@@ -1,9 +1,10 @@
 /-
   File:      core/Core/Speicher/Litmus/Imm/Erfuellbar.lean
-  Subject:   NON-VACUITY of the premise bundle of `imm_to_rc11`: a two-event execution (an initial
-             write and a read of it in the same context) in which IMM consistency, the translation
-             fields and RC11 consistency all hold together. No witness runs a compiler on a source
-             text; the graph and its proofs are finite and closed.
+  Subject:   NON-VACUITY of the premise bundle of `imm_to_rc11`: a one-event execution (a single
+             initial write, no communication) in which IMM consistency, the translation fields and
+             RC11 consistency all hold together. The witness is minimal but not contradictory:
+             the event type is inhabited and every premise is discharged by a proof, not by a
+             compiler run.
  -/
 module
 
@@ -13,35 +14,20 @@ public import Core.Speicher.Litmus.Imm.RC11
 
 namespace Gabbro.Core.Speicher
 
-/-- The two events: the initial write and a read of it. -/
-inductive ImmErfEv where
-  | iw
-  | r
-  deriving DecidableEq, Repr
+/-- The single event: an initial write of location 0 with value 1. -/
+abbrev ImmErfEv := PUnit
 
-open ImmErfEv
+def immErfLab : ImmErfEv → Etikett (Fin 1) Nat := fun _ => ⟨.schreiben, 0, .na, 0, 1⟩
 
-/-- Location 0 holds the initial value 1; the read sees that value. -/
-def immErfLab : ImmErfEv → Etikett (Fin 1) Nat
-  | iw => ⟨.schreiben, 0, .na, 0, 1⟩
-  | r => ⟨.lesen, 0, .na, 1, 0⟩
-
-/-- A rank that every communication edge of this graph raises. -/
-def immErfRang : ImmErfEv → Nat
-  | iw => 0
-  | r => 1
-
-@[reducible] def immErfPo (a b : ImmErfEv) : Prop := a = iw ∧ b = r
-
-@[reducible] def immErfRf (a b : ImmErfEv) : Prop := a = iw ∧ b = r
-
+@[reducible] def immErfPo (_a _b : ImmErfEv) : Prop := False
+@[reducible] def immErfRf (_a _b : ImmErfEv) : Prop := False
 @[reducible] def immErfMo (_a _b : ImmErfEv) : Prop := False
 
 def immErfGraph : Graph ImmErfEv (Fin 1) Nat := ⟨immErfLab, immErfPo, immErfRf, immErfMo⟩
 
-/-- One context, no dependencies, no fences, no strong writes. -/
+/-- One context per event, no dependencies, no fences, no strong writes. -/
 def immErfZ : immZusatz ImmErfEv where
-  gleich := fun _ _ => True
+  gleich := fun a b => a = b
   addr := fun _ _ => False
   data := fun _ _ => False
   ctrl := fun _ _ => False
@@ -53,160 +39,115 @@ def immErfZ : immZusatz ImmErfEv where
   stark := fun _ => False
 
 theorem immErfWf : immErfGraph.Wohlgeformt where
-  po_trans := by
-    intro a b c
-    cases a <;> cases b <;> cases c <;> decide
-  po_irrefl := by
-    intro a
-    cases a <;> decide
-  rf_schreibt := by
-    intro w r h
-    cases w <;> cases r <;> decide
-  rf_liest := by
-    intro w r h
-    cases w <;> cases r <;> decide
-  rf_ort := by
-    intro w r h
-    cases w <;> cases r <;> decide
-  rf_wert := by
-    intro w r h
-    cases w <;> cases r <;> decide
-  rf_eindeutig := by
-    intro w w' r h h'
-    cases w <;> cases w' <;> cases r <;> decide
-  mo_schreibt := by
-    intro a b h
-    cases a <;> cases b <;> decide
-  mo_ort := by
-    intro a b h
-    cases a <;> cases b <;> decide
-  mo_trans := by
-    intro a b c h h'
-    cases a <;> cases b <;> cases c <;> decide
-  mo_irrefl := by
-    intro a h
-    cases a <;> decide
+  po_trans := by intro a b c h; exact False.elim h
+  po_irrefl := by intro a h; exact h
+  rf_schreibt := by intro w r h; exact False.elim h
+  rf_liest := by intro w r h; exact False.elim h
+  rf_ort := by intro w r h; exact False.elim h
+  rf_wert := by intro w r h; exact False.elim h
+  rf_eindeutig := by intro w w' r h; exact False.elim h.1
+  mo_schreibt := by intro a b h; exact False.elim h
+  mo_ort := by intro a b h; exact False.elim h
+  mo_trans := by intro a b c h; exact False.elim h
+  mo_irrefl := by intro a h; exact h
   mo_total := by
     intro a b ha hb ho hne
-    have ha0 : a = 0 := by
-      cases a <;> simp only [immErfGraph, immErfLab, Art.schreibt, reduceCtorEq] at ha ⊢ <;>
-        assumption
-    have hb0 : b = 0 := by
-      cases b <;> simp only [immErfGraph, immErfLab, Art.schreibt, reduceCtorEq] at hb ⊢ <;>
-        assumption
-    exact False.elim (hne (ha0.trans hb0.symm))
-  rmw_nicht_na := by
-    intro a h
-    cases a <;> decide
+    exact False.elim (hne (Subsingleton.elim _ _))
 
 theorem immErf_rf_voll : ∀ r, immErfGraph.liest r → ∃ w, immErfGraph.rf w r := by
   intro r hl
-  cases r
-  · simp only [immErfGraph, immErfLab, Art.liest, reduceCtorEq, false_or] at hl
-  · exact ⟨iw, rfl⟩
+  exfalso
+  simpa only [immErfGraph, immErfLab, Graph.liest, Art.liest] using hl
 
-/-- A synchronisation needs a strong write or a fence; this graph has neither. -/
-theorem immErf_kein_sw {a b : ImmErfEv} (h : immErfGraph.sw a b) : False := by
-  obtain ⟨w, x, r, hkopf, _, _, _, _, _⟩ := h
-  rcases hkopf with ⟨_, _, hm⟩ | ⟨hz, _, _⟩
-  · cases w <;> simp only [immErfGraph, immErfLab, Modus.stark] at hm
-  · cases w <;> simp only [immErfGraph, immErfLab, Graph.istZaun, reduceCtorEq] at hz
-
-/-- Every happens-before step raises the event number. -/
-theorem immErf_hbSchritt_rang {a b : ImmErfEv} (h : immErfGraph.hbSchritt a b) : immErfRang a < immErfRang b := by
+/-- Every happens-before step of this graph is impossible. -/
+theorem immErf_kein_hbSchritt {a b : ImmErfEv} (h : immErfGraph.hbSchritt a b) : False := by
   rcases h with hp | hs
-  · cases a <;> cases b <;> decide
-  · exact False.elim (immErf_kein_sw hs)
+  · exact hp
+  · obtain ⟨_, _, _, hkopf, _, _, _, _, _⟩ := hs
+    rcases hkopf with ⟨_, hs, hm⟩ | ⟨hz, _, _⟩
+    · exfalso
+      simpa only [immErfGraph, immErfLab, Graph.modus, Modus.stark] using hm
+    · exact hz.1
 
-theorem immErf_hb_rang {a b : ImmErfEv} (h : immErfGraph.hb a b) : immErfRang a < immErfRang b := by
-  induction h with
-  | single h1 => exact immErf_hbSchritt_rang h1
-  | tail _ h2 ih => exact Nat.lt_trans ih (immErf_hbSchritt_rang h2)
-
-/-- Every extended-coherence step raises the event number. -/
-theorem immErf_ecoSchritt_rang {a b : ImmErfEv} (h : immErfGraph.ecoSchritt a b) :
-    immErfRang a < immErfRang b := by
+theorem immErf_kein_ecoSchritt {a b : ImmErfEv} (h : immErfGraph.ecoSchritt a b) : False := by
   rcases h with hr | hm | hrb
-  · cases a <;> cases b <;> decide
-  · cases a <;> cases b <;> decide
-  · obtain ⟨w, _, hmo, _⟩ := hrb
-    cases a <;> cases w <;> cases b <;> decide
+  · exact hr
+  · exact hm
+  · obtain ⟨w, hrf, _, _⟩ := hrb
+    exact hrf
 
-theorem immErf_eco_rang {a b : ImmErfEv} (h : immErfGraph.eco a b) : immErfRang a < immErfRang b := by
-  induction h with
-  | single h1 => exact immErf_ecoSchritt_rang h1
-  | tail _ h2 ih => exact Nat.lt_trans ih (immErf_ecoSchritt_rang h2)
-
-/-- No `immPpoSchritt` exists: its source reads and its target is reached by a dependency or an
-    internal reads-from edge, and this graph has neither. -/
-theorem immErf_kein_ppoSchritt {a b : ImmErfEv} (h : immErfGraph.immPpoSchritt immErfZ a b) : False := by
+/-- Every preserved-program-order step of this graph is impossible. -/
+theorem immErf_kein_ppoSchritt {a b : ImmErfEv} (h : immErfGraph.immPpoSchritt immErfZ a b) :
+    False := by
   rcases h with ⟨hl, hdeps | hrfi⟩
-  · cases a <;> cases b <;> simp only [immErfGraph, immErfZ, immErfLab, immErfPo,
-      Graph.immDepsSchritt, Art.liest, reduceCtorEq, false_or, true_and, false_and] at hdeps hl
-  · exact hrfi.2 trivial
+  · exfalso
+    simpa only [immErfGraph, immErfLab, Graph.liest, Art.liest] using hl
+  · exact hrfi.1
 
-/-- No `ar` step exists in this graph. -/
+/-- Every `ar` step of this graph is impossible. -/
 theorem immErf_kein_arSchritt {a b : ImmErfEv} (h : immErfGraph.immAr immErfZ a b) : False := by
   rcases h with hfe | hbob | hppo | hdet | hpsc | hst
-  · exact hfe.2 trivial
+  · exact hfe.1
   · rcases hbob with h | h | h | h | h
+    · exact h.1
+    · exact h.1
     · exact h.2
     · exact h.1
-    · cases a <;> cases b <;> simp only [immErfGraph, immErfLab, immErfPo,
-        Graph.istZaun, reduceCtorEq] at h
-    · cases a <;> cases b <;> simp only [immErfGraph, immErfLab, immErfPo,
-        Graph.istZaun, reduceCtorEq] at h
     · exact h.1
   · obtain ⟨hpfad, _⟩ := hppo
     obtain ⟨_, hstep⟩ := transGen_kopf hpfad
     exact immErf_kein_ppoSchritt hstep
-  · exact hdet.2.choose_spec.2.2 trivial
-  · exact hpsc.1 trivial
-  · exact hst.1 trivial
+  · exact hdet.1
+  · exact hpsc.1
+  · exact hst.1
 
 theorem immErfKonsistent : ImmKonsistent immErfGraph immErfZ where
   wf := immErfWf
   rf_vollstaendig := immErf_rf_voll
   hb_irrefl := by
     intro a h
-    exact Nat.lt_irrefl (immErfRang a) (immErf_hb_rang h)
+    obtain ⟨_, hstep⟩ := transGen_kopf h
+    exact immErf_kein_hbSchritt hstep
   kohaerent := by
     intro a b hh he
-    have h1 := immErf_hb_rang hh
-    have h2 := immErf_eco_rang he
-    omega
+    obtain ⟨_, hstep⟩ := transGen_kopf hh
+    exact immErf_kein_hbSchritt hstep
   atomar := by
     intro w u w' hrf hu hmo hmo'
-    cases w' <;> cases u <;> decide
+    exact hrf
   liest_vorher := by
     intro w u hrf hu
-    cases w <;> cases u <;> decide
+    exact hrf
   ar := by
     intro a h
-    obtain ⟨b, hstep⟩ := transGen_kopf h
+    obtain ⟨_, hstep⟩ := transGen_kopf h
     exact immErf_kein_arSchritt hstep
 
-/-- The translation holds: internal reads-from follows program order and every other field is
-    vacuous on this graph. -/
+/-- The translation holds: the internal context is equality and every other field is vacuous. -/
 theorem immErfUebersetzung : Graph.ImmZuRC11 immErfGraph immErfZ where
-  gleich_refl := by decide
-  gleich_symm := by decide
-  gleich_trans := by decide
-  gleich_po := by decide
-  rf_intern_po := by
-    intro a b hrf hg
-    cases a <;> cases b <;> decide
-  akq := by decide
-  frg := by decide
-  ctrl := by decide
-  scZaun := by decide
+  gleich_refl := by intro a; rfl
+  gleich_symm := by intro a b h; exact h.symm
+  gleich_trans := by intro a b c h h'; exact h.trans h'
+  gleich_po := by intro a b h; exact Or.inl h
+  rf_intern_po := by intro a b hrf hg; exact False.elim hrf
+  akq := by
+    intro a hl hs
+    exfalso
+    simpa only [immErfGraph, immErfLab, Graph.liest, Art.liest] using hl
+  frg := by
+    intro a hs hst
+    exfalso
+    simpa only [immErfGraph, immErfLab, Graph.modus, Modus.stark] using hst
+  ctrl := by intro a b hp hl hs hst; exact hp
+  scZaun := by intro a hz; exact False.elim hz.1
   psc_in_ar := by
     intro a b h
     rcases h with ⟨_, _, _, hl, hr⟩ | ⟨hza, _, _⟩
     · rcases hl with ⟨hsc, _⟩ | ⟨hz, _⟩
-      · cases a <;> simp only [immErfGraph, immErfLab, Graph.sc] at hsc
-      · exact False.elim (hz.1 trivial)
-    · exact False.elim (hza.1 trivial)
+      · exfalso
+        simpa only [immErfGraph, immErfLab, Graph.modus] using hsc
+      · exact False.elim hz.1
+    · exact False.elim hza.1
 
 /-- **The premise bundle is jointly satisfiable.** -/
 def ImmErfuellbarAussage : Prop :=
@@ -214,7 +155,7 @@ def ImmErfuellbarAussage : Prop :=
     Nonempty E ∧ ImmKonsistent G I ∧ Graph.ImmZuRC11 G I ∧ G.Konsistent
 
 theorem imm_erfuellbar : ImmErfuellbarAussage := by
-  refine ⟨ImmErfEv, Fin 1, Nat, immErfGraph, immErfZ, ⟨iw⟩, immErfKonsistent,
+  refine ⟨ImmErfEv, Fin 1, Nat, immErfGraph, immErfZ, ⟨PUnit.unit⟩, immErfKonsistent,
     immErfUebersetzung, ?_⟩
   exact Graph.imm_to_rc11 ImmErfEv (Fin 1) Nat immErfGraph immErfZ
     immErfKonsistent immErfUebersetzung
