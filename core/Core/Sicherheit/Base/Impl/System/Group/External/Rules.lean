@@ -56,7 +56,7 @@ def extQuestion : BQuestion := ⟨0, 7, 0⟩
 /-- The device register and its handle. -/
 def extDev : Nat := 42
 
-def extCap : Ref.Cap := ⟨extDev, 1, true⟩
+def extCap : Ref.Cap := ⟨extDev, 1, true, 0⟩
 
 def extCell : Ref.Cell := ⟨4, 0, 1, 0, .data, 0, .live⟩
 

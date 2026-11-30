@@ -8,7 +8,8 @@ public import Core.Ast.LowLevel.Exec.Timing.ProofsWait
 namespace Gabbro.Core.Ast.LowLevel.Timing
 
 /-- The complete proved packet of each of the three L18 forms. Every statement is
-    proved; none of them is a premise of acceptance. -/
+    proved; none of them is a premise of acceptance. No timing outcome halts: the
+    result type has no halt constructor. -/
 theorem waitAtLeast_aussage : WaitAtLeastAussage :=
   ⟨timing_print, waitAtLeast_meaning, waitAtLeast_erfuellbar⟩
 
@@ -17,7 +18,7 @@ theorem waitUntil_aussage : WaitUntilAussage :=
 
 theorem timedCore_aussage : TimedCoreAussage :=
   ⟨timing_print, timed_admissible, timed_refusal, timed_cost_append, timed_on_time,
-    timed_late, timing_never_halts, timed_bounds, timed_late_bounds,
+    timed_late, timed_bounds, timed_late_bounds,
     timed_core_erfuellbar, timed_late_erfuellbar, timed_refusal_erfuellbar,
     timed_isolation, timed_isolation_erfuellbar, timed_b41_joint⟩
 

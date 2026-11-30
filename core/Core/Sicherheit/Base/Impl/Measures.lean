@@ -14,6 +14,14 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Annahme.Klausel
 
+/-- The standalone descent condition over two environments. It is not a premise of the checked
+    bundle: a loop's condition is the induction step of its written invariant instead. Kept as the
+    interface to an accepted clause formula. -/
+def MeasureVC {scope : Scope} (condition : Expr scope .bool) (measure : Measure scope) : Prop :=
+  ∀ (before after : Umgebung scope),
+    exprBool before condition = true →
+    measureValue after measure < measureValue before measure
+
 /-! The premise bundle of the checked core fragment is indexed by program point. A loop carries a
     written invariant and a written measure; its condition is the induction step, conditional on the
     invariant and on the invariants of the enclosing loops. Divisions and indirect targets are
@@ -169,6 +177,25 @@ theorem divisionVC_all (invs : (l : LoopSite) → LoopInv l) (site : DivisionSit
     DivisionVC invs site := by
   intro env _h
   exact exprDividesByZero_false env site.expression
+
+/-- The interface to the clause calculus. Acceptance gives soundness over the finite domain; the
+    two remaining premises state what the formula means and how a pair of runtime environments is
+    read as an assignment. -/
+theorem MeasureVC_of_clauseAccepted {scope : Scope} (condition : Expr scope .bool)
+    (measure : Measure scope) (φ : Formula) (accepted : decide φ = .valid)
+    (meaning : ∀ e : Env, Holds e φ →
+      evalInt e (Term.intVar 0) > evalInt e (Term.intVar 1))
+    (interpret : ∀ (before after : Umgebung scope), exprBool before condition = true →
+      ∃ e : Env, e ∈ environments φ.sig ∧ Holds e φ ∧
+        evalInt e (Term.intVar 0) = (measureValue before measure : Int) ∧
+        evalInt e (Term.intVar 1) = (measureValue after measure : Int)) :
+    MeasureVC condition measure := by
+  intro before after headCond
+  obtain ⟨e, inDomain, holds, beforeEq, afterEq⟩ := interpret before after headCond
+  have sound : Holds e φ := decide_sound φ accepted e inDomain
+  have descent := meaning e sound
+  rw [beforeEq, afterEq] at descent
+  omega
 
 end Gabbro.Core.Base.Impl
 

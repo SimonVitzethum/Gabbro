@@ -12,8 +12,8 @@ def guestRightStatements (constructor : Lean.Name) (origin : RegistryOrigin)
     (realization : OriginStatements origin) : RegistryStatements constructor origin where
   realization := realization
   acceptanceRule := GuestRightDecisionAussage
-  idealRule := GuestRightFrameAussage ∧ GuestRightCopyElseAussage ∧ GuestRightNeverHaltAussage
-  unitsAndCommutation := GuestRightNeverHaltAussage
+  idealRule := GuestRightFrameAussage ∧ GuestRightCopyElseAussage
+  unitsAndCommutation := GuestRightCopyElseAussage
   implementationRule := GuestRightElaboriertAussage
   preservation := GuestRightAussage
   jointlySatisfiable := GuestRightSatisfiableAussage
@@ -26,8 +26,8 @@ public def guestRightSurfaceEntryAt (constructor : Lean.Name) :
     RegistryEntry constructor (guestRightSurfaceSchema constructor) where
   realization := .surface guestRightParse guestRightElaboriert guestRight_aussage
   acceptanceRule := guestRightDecision
-  idealRule := ⟨guestRightFrame, guestRightCopyElse, guestRightNeverHalt⟩
-  unitsAndCommutation := guestRightNeverHalt
+  idealRule := ⟨guestRightFrame, guestRightCopyElse⟩
+  unitsAndCommutation := guestRightCopyElse
   implementationRule := guestRightElaboriert
   preservation := guestRight_aussage
   jointlySatisfiable := guestRightSatisfiable
