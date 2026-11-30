@@ -14,7 +14,7 @@ open Gabbro.Core.Ast.Semantik
     lemmas that assume no matching frame below the loop frame. -/
 
 /-- Advancing a block pushes the same block frame on both continuations. -/
-theorem advance_proj {result before after : Scope} {scope : Scope} (outer : BCont scope)
+theorem advance_proj {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
     (env : Umgebung before) (block : BBlock result before after)
     {a b : BCont after} (h : ContProj outer a b) (status : BStatus)
     (functions : List BFunction) :
@@ -24,7 +24,7 @@ theorem advance_proj {result before after : Scope} {scope : Scope} (outer : BCon
   exact ConfigProj.proj _ _ _ (ContProj.push_same outer (BFrame.block block) h)
 
 /-- Entering a braced body pushes the same block and braced frames on both continuations. -/
-theorem enterBraced_proj {result before after : Scope} {scope : Scope} (outer : BCont scope)
+theorem enterBraced_proj {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
     (block : BBlock result before after) {a b : BCont before} (h : ContProj outer a b)
     (env : Umgebung before) (status : BStatus) (functions : List BFunction) :
     ∃ na nb : BaseConfig, enterBraced block a env status functions = some na ∧
@@ -35,7 +35,7 @@ theorem enterBraced_proj {result before after : Scope} {scope : Scope} (outer : 
       (BBlock.bindings_append block)) h))
 
 /-- Halting with the continuation rebuilt from the projected tail keeps both configurations equal. -/
-theorem haltRest_proj {result before after : Scope} {scope : Scope} (outer : BCont scope)
+theorem haltRest_proj {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
     (env : Umgebung before) (rest : BBlock result before after)
     {a b : BCont after} (h : ContProj outer a b)
     (functions : List BFunction) (reason : Abschluss) :
@@ -46,7 +46,7 @@ theorem haltRest_proj {result before after : Scope} {scope : Scope} (outer : BCo
   exact ConfigProj.proj _ _ _ (ContProj.push_same outer (BFrame.block rest) h)
 
 /-- A break search that stays above the loop frame yields a projected pair of steps. -/
-theorem breakStep_proj {result before after : Scope} {scope : Scope} (outer : BCont scope)
+theorem breakStep_proj {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
     (env : Umgebung before) (functions : List BFunction) (label : Identifier)
     (rest : BBlock result before after) {a b : BCont after} (h : ContProj outer a b)
     (noBottom : seekBreak label functions outer = none)
@@ -57,7 +57,7 @@ theorem breakStep_proj {result before after : Scope} {scope : Scope} (outer : BC
   exact stepA
 
 /-- A return search that stays above the loop frame yields a projected pair of steps. -/
-theorem returnStep_proj {result before after rScope : Scope} {scope : Scope} (outer : BCont scope)
+theorem returnStep_proj {result : Option (Ty .value)} {before after rScope : Scope} {scope : Scope} (outer : BCont scope)
     (env : Umgebung rScope) (functions : List BFunction) (slot : Option Slot)
     (rest : BBlock result before after) {a b : BCont after} (h : ContProj outer a b)
     (noBottom : seekReturn slot env functions outer = none)
@@ -68,7 +68,7 @@ theorem returnStep_proj {result before after rScope : Scope} {scope : Scope} (ou
   exact stepA
 
 /-- Convert the explicit witnesses of `advance_proj` to a step at a given successor. -/
-theorem proj_of_advance {result before after : Scope} {scope : Scope} (outer : BCont scope)
+theorem proj_of_advance {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
     (env : Umgebung before) (block : BBlock result before after)
     {a b : BCont after} (h : ContProj outer a b) (status : BStatus)
     (functions : List BFunction) {nextA : BaseConfig}
@@ -81,7 +81,7 @@ theorem proj_of_advance {result before after : Scope} {scope : Scope} (outer : B
   exact ⟨nb, hb, hp⟩
 
 /-- Convert the witnesses of `enterBraced_proj` to a step at a given successor. -/
-theorem proj_of_enterBraced {result before after : Scope} {scope : Scope} (outer : BCont scope)
+theorem proj_of_enterBraced {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
     (block : BBlock result before after) {a b : BCont before} (h : ContProj outer a b)
     (env : Umgebung before) (status : BStatus) (functions : List BFunction)
     {nextA : BaseConfig}
