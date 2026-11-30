@@ -23,6 +23,16 @@ theorem fitTypes_empty_fst :
 /-- The invariant assignment of the iterated witness. -/
 def witnessInvs : (l : LoopSite) → LoopInv l := fun _ _ => True
 
+theorem branchCallResolves : directCallResolves witnessFunctions branchCall = true := by
+  simp only [directCallResolves, findFunction, witnessFunctions, List.find?, witnessName_beq,
+    if_pos, callArgsFit, callee, fitTypes, List.map_nil, List.reverse_nil, branchCall,
+    witnessDirectName, witnessOrdinary]
+
+theorem witnessCallResolves : directCallResolves witnessFunctions witnessCall = true := by
+  simp only [directCallResolves, findFunction, witnessFunctions, List.find?, witnessName_beq,
+    if_pos, callArgsFit, callee, fitTypes, List.map_nil, List.reverse_nil, witnessCall,
+    witnessDirectName, witnessOrdinary]
+
 theorem witnessBCoreChecked : BCoreChecked witnessFunctions := by
   refine ⟨witnessInvs, ?_, ?_, ?_, ?_, ?_⟩
   · intro fn hmem
@@ -43,9 +53,9 @@ theorem witnessBCoreChecked : BCoreChecked witnessFunctions := by
     · simp only [mainFn, witnessBlock, witnessRange, witnessAfterRange, witnessForever,
         rangeBody, rangeBodyBlock, branchBody, branchBodyBlock, BBraced.callsResolved,
         BBlock.callsResolved, BStmt.callsResolved, BCore.callsResolved, directCallResolves,
-        findFunction, witnessFunctions, witnessName_beq, List.find?_cons, if_pos,
-        callArgsFit, fitTypes, List.map_nil, List.reverse_nil, callee, branchCall,
-        witnessCall, witnessDirectName, fitTypes_empty_mapped, fitTypes_empty_fst, Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or, Bool.false_or, Bool.or_true]
+        branchCallResolves, witnessCallResolves, callee, branchCall, witnessCall,
+        witnessDirectName, Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or,
+        Bool.false_or, Bool.or_true]
   · intro fn hmem occ hocc
     simp only [witnessFunctions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with rfl | rfl
