@@ -81,7 +81,9 @@ theorem refBarrierCompleteViolated : ∃ init steps, ¬ BarrierComplete init ste
   intro h
   simp only [barrierCompleteAt] at h
   rcases h with ⟨_, hmem⟩
-  have hb := hmem 1 (by decide) (by decide)
+  have hmem1 : 1 ∈ ([0, 1] : List Nat) := List.Mem.tail 0 (List.Mem.head ([] : List Nat))
+  have hne10 : (1 : Nat) ≠ 0 := by intro heq; cases heq
+  have hb := hmem 1 hmem1 hne10
   change 1 ∈ ([] : List Nat) at hb
   cases hb
 
