@@ -31,7 +31,7 @@ theorem firstContextStep : SysStep twoContextStart none afterFirstContext := by
     (by rfl) (by rfl) step_c0
     (by
       intro d hd
-      simp only [BaseSystem.withContext, Ref.upd, if_neg hd])
+      simp only [afterFirstContext, BaseSystem.withContext, Ref.upd, if_neg hd])
     rfl rfl rfl
 
 /-- The second context steps after the first, again with no shared change and no event. -/
@@ -40,7 +40,7 @@ theorem secondContextStep : SysStep afterFirstContext none afterSecondContext :=
     (by rfl) (by rfl) step_c0
     (by
       intro d hd
-      simp only [BaseSystem.withContext, Ref.upd, if_neg hd])
+      simp only [afterSecondContext, BaseSystem.withContext, Ref.upd, if_neg hd])
     rfl rfl rfl
 
 /-- A non-empty run of two core steps, one from each of two contexts. -/
