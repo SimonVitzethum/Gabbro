@@ -87,15 +87,25 @@ theorem worldApply_preserves (tree : WorldTree form) (s : WorldState) :
 
 /-- Isolation: a physical protection admitted by the checker is disjoint from every span another
     world already holds. The counterexample for a refusal is the conflicting region. -/
+theorem worldEvaluate_protectPhysical (region : Identifier) (world : WorldKind)
+    (otherwise : Identifier) (s : WorldState) :
+    worldEvaluate (.protectPhysical region world otherwise) s =
+      if s.protectAdmitted region world = true then
+        match s.regionBinding region with
+        | some (_, boundSpan) => some (.memoryProtected region world boundSpan)
+        | none => none
+      else none := by
+  rfl
+
 theorem world_protect_isolated (region : Identifier) (world : WorldKind) (otherwise : Identifier)
     (s : WorldState) (span : Strecke)
     (h : worldEvaluate (.protectPhysical region world otherwise) s =
       some (.memoryProtected region world span)) :
     ∀ other otherWorld otherSpan, (other, otherWorld, otherSpan) ∈ s.regions →
       other.val != region.val → otherWorld ≠ world → otherSpan.getrennt span := by
-  unfold worldEvaluate at h
-  split at h
-  · rename_i admitted
+  rw [worldEvaluate_protectPhysical] at h
+  by_cases admitted : s.protectAdmitted region world = true
+  · simp only [admitted, if_true] at h
     cases bound : s.regionBinding region with
     | none => simp only [bound] at h
     | some pair =>
@@ -103,6 +113,7 @@ theorem world_protect_isolated (region : Identifier) (world : WorldKind) (otherw
         simp only [bound, Option.some.injEq] at h
         cases h
         exact (WorldState.protectAdmitted_disjoint admitted).2
-  · cases h
+  · simp only [admitted, Bool.false_eq_true, if_false] at h
+    cases h
 
 end Gabbro.Core.Ast.LowLevel
