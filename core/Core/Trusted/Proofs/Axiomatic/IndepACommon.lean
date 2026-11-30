@@ -146,11 +146,9 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
 
 
 
-theorem probe_have_rcases (s : Nat) (e : Ev) (h : True) : True := by
-  have hcl : (s = 0 ∧ Ev.suspend e.ctx = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) := by
-    cases s with
-    | zero => exact Or.inl ⟨rfl, rfl⟩
-    | succ n => exact Or.inr ⟨rfl, rfl⟩
+theorem probe_have_rcases (s : Nat) (e : Ev)
+    (h0 : (s = 0 ∧ Ev.suspend e.ctx = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none)) : True := by
+  have hcl : (s = 0 ∧ Ev.suspend e.ctx = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) := h0
   rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · simp at heq
   · simp at heq
