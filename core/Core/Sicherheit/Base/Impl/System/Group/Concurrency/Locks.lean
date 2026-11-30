@@ -37,14 +37,16 @@ def enqueueShared (s : Shared) (c : Ref.Ctx) (l : Nat) : Shared :=
 def releaseShared (s : Shared) (l : Nat) : Shared :=
   match s.lockQueue l with
   | [] => { s with lockOwner := Ref.upd s.lockOwner l none }
-  | c' :: rest =>
-      { s with lockOwner := Ref.upd s.lockOwner l (some c'),
-        lockQueue := Ref.upd s.lockQueue l rest }
+  | next :: rest =>
+      let lo := Ref.upd s.lockOwner l (some next)
+      let lq := Ref.upd s.lockQueue l rest
+      { s with lockOwner := lo, lockQueue := lq }
 
 /-- Shared state after waiting on lock `l`: release it and join its queue. -/
 def waitShared (s : Shared) (c : Ref.Ctx) (l : Nat) : Shared :=
-  { s with lockOwner := Ref.upd s.lockOwner l none,
-    lockQueue := Ref.upd s.lockQueue l (s.lockQueue l ++ [c]) }
+  let lo := Ref.upd s.lockOwner l none
+  let lq := Ref.upd s.lockQueue l (s.lockQueue l ++ [c])
+  { s with lockOwner := lo, lockQueue := lq }
 
 /-- Precondition of a successful acquire: an active context, a respected rank, and either a free
     lock or a lock held by a different context with room in the queue. -/
