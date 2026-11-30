@@ -7,7 +7,7 @@
 -/
 module
 
-public import Core.Speicher.Litmus.Lowering.X86Tso.ZeugeAussagen
+public import Core.Speicher.Litmus.Lowering.X86Tso.KonkretAussagen
 
 @[expose] public section
 
@@ -98,80 +98,83 @@ theorem sbf_ghb_rang {a b : SbFEv} (h : sbfGraph.ghb a b) : sbfRang a < sbfRang 
 theorem sbf_ghb_azyklisch : Azyklisch sbfGraph.ghb :=
   azyklisch_von_rang sbfRang (fun a b h => sbf_ghb_rang h)
 
-set_option maxHeartbeats 400000 in
+theorem sbf_po_trans : ∀ a b c, sbfPo a b → sbfPo b c → sbfPo a c := by
+  intro a b c hp hq
+  change sbfPo a c
+  revert hp hq
+  cases a <;> cases b <;> cases c <;> sbf_klein
+
+theorem sbf_po_irrefl : ∀ a, ¬ sbfPo a a := by
+  intro a
+  cases a <;> sbf_klein
+
+theorem sbf_rf_schreibt : ∀ w r, sbfRf w r → (sbfLab w).art.schreibt := by
+  intro w r h
+  revert h
+  cases w <;> cases r <;> sbf_klein
+
+theorem sbf_rf_liest : ∀ w r, sbfRf w r → (sbfLab r).art.liest := by
+  intro w r h
+  revert h
+  cases w <;> cases r <;> sbf_klein
+
+theorem sbf_rf_wert : ∀ w r, sbfRf w r → (sbfLab w).geschrieben = (sbfLab r).gelesen := by
+  intro w r h
+  revert h
+  cases w <;> cases r <;> sbf_klein
+
+theorem sbf_rf_eindeutig : ∀ w w' r, sbfRf w r → sbfRf w' r → w = w' := by
+  intro w w' r h h'
+  revert h h'
+  cases w <;> cases w' <;> cases r <;> decide
+
+theorem sbf_mo_schreibt : ∀ a b, sbfMo a b → (sbfLab a).art.schreibt ∧ (sbfLab b).art.schreibt := by
+  intro a b h
+  revert h
+  cases a <;> cases b <;> sbf_klein
+
+theorem sbf_mo_trans : ∀ a b c, sbfMo a b → sbfMo b c → sbfMo a c := by
+  intro a b c h h'
+  change sbfMo a c
+  revert h h'
+  cases a <;> cases b <;> cases c <;> sbf_klein
+
+theorem sbf_mo_irrefl : ∀ a, ¬ sbfMo a a := by
+  intro a
+  cases a <;> sbf_klein
+
+theorem sbf_mo_total : ∀ a b, (sbfLab a).art.schreibt → (sbfLab b).art.schreibt →
+    (sbfLab a).ort = (sbfLab b).ort → a ≠ b → sbfMo a b ∨ sbfMo b a := by
+  intro a b ha hb ho hne
+  revert ha hb hne
+  cases a <;> cases b <;> sbf_klein
+
+theorem sbf_rmw_nicht_na : ∀ a, (sbfLab a).art = .rmw → (sbfLab a).modus ≠ .na := by
+  intro a h
+  cases a <;> sbf_klein
+
 theorem sbf_wf : sbfGraph.Wohlgeformt where
-  po_trans := by
-    intro a b c hp hq
-    change sbfPo a b at hp
-    change sbfPo b c at hq
-    change sbfPo a c
-    revert hp hq
-    cases a <;> cases b <;> cases c <;> sbf_klein
-  po_irrefl := by
-    intro a
-    change ¬ sbfPo a a
-    cases a <;> sbf_klein
-  rf_schreibt := by
-    intro w r h
-    change sbfRf w r at h
-    change (sbfLab w).art.schreibt
-    revert h
-    cases w <;> cases r <;> sbf_klein
-  rf_liest := by
-    intro w r h
-    change sbfRf w r at h
-    change (sbfLab r).art.liest
-    revert h
-    cases w <;> cases r <;> sbf_klein
+  po_trans := sbf_po_trans
+  po_irrefl := sbf_po_irrefl
+  rf_schreibt := sbf_rf_schreibt
+  rf_liest := sbf_rf_liest
   rf_ort := by
     intro w r h
     change sbfRf w r at h
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     all_goals rfl
-  rf_wert := by
-    intro w r h
-    change sbfRf w r at h
-    revert h
-    cases w <;> cases r <;> sbf_klein
-  rf_eindeutig := by
-    intro w w' r h h'
-    change sbfRf w r at h
-    change sbfRf w' r at h'
-    revert h h'
-    cases w <;> cases w' <;> cases r <;> decide
-  mo_schreibt := by
-    intro a b h
-    change sbfMo a b at h
-    change (sbfLab a).art.schreibt ∧ (sbfLab b).art.schreibt
-    revert h
-    cases a <;> cases b <;> sbf_klein
+  rf_wert := sbf_rf_wert
+  rf_eindeutig := sbf_rf_eindeutig
+  mo_schreibt := sbf_mo_schreibt
   mo_ort := by
     intro a b h
     change sbfMo a b at h
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     all_goals rfl
-  mo_trans := by
-    intro a b c h h'
-    change sbfMo a b at h
-    change sbfMo b c at h'
-    change sbfMo a c
-    revert h h'
-    cases a <;> cases b <;> cases c <;> sbf_klein
-  mo_irrefl := by
-    intro a
-    change ¬ sbfMo a a
-    cases a <;> sbf_klein
-  mo_total := by
-    intro a b ha hb ho hne
-    change (sbfLab a).art.schreibt at ha
-    change (sbfLab b).art.schreibt at hb
-    change sbfMo a b ∨ sbfMo b a
-    revert ha hb hne
-    cases a <;> cases b <;> sbf_klein
-  rmw_nicht_na := by
-    intro a h
-    change (sbfLab a).art = .rmw at h
-    cases a <;> sbf_klein
+  mo_trans := sbf_mo_trans
+  mo_irrefl := sbf_mo_irrefl
+  mo_total := sbf_mo_total
+  rmw_nicht_na := sbf_rmw_nicht_na
 
 theorem sbfXtsoKonsistent : sbfGraph.XtsoKonsistent where
   wf := sbf_wf

@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Speicher/Litmus/Lowering/X86Tso/ZeugeKonsistent.lean
+  File:      core/Core/Speicher/Litmus/Lowering.X86Tso.KonkretKonsistent.lean
   Subject:   The target witness graph is x86-TSO consistent. Every edge of preserved order and of
              the three external communication relations raises a rank, which gives acyclicity;
              extended coherence also raises the rank, which gives coherence. The remaining
@@ -7,7 +7,7 @@
 -/
 module
 
-public import Core.Speicher.Litmus.Lowering.X86Tso.Zeuge
+public import Core.Speicher.Litmus.Lowering.X86Tso.Konkret
 
 @[expose] public section
 
@@ -80,78 +80,80 @@ theorem tx_ghb_rang {a b : TxEreignis} (h : txGraph.ghb a b) : txRang a < txRang
 theorem tx_ghb_azyklisch : Azyklisch txGraph.ghb :=
   azyklisch_von_rang txRang (fun a b h => tx_ghb_rang h)
 
-set_option maxHeartbeats 400000 in
+theorem tx_po_trans : ∀ a b c, txPo a b → txPo b c → txPo a c := by
+  intro a b c hp hq
+  change txPo a c
+  revert hp hq
+  cases a <;> cases b <;> cases c <;> decide
+
+theorem tx_po_irrefl : ∀ a, ¬ txPo a a := by
+  intro a
+  cases a <;> tx_klein
+
+theorem tx_rf_schreibt : ∀ w r, txRf w r → (txLab w).art.schreibt := by
+  intro w r h
+  revert h
+  cases w <;> cases r <;> tx_klein
+
+theorem tx_rf_liest : ∀ w r, txRf w r → (txLab r).art.liest := by
+  intro w r h
+  revert h
+  cases w <;> cases r <;> tx_klein
+
+theorem tx_rf_wert : ∀ w r, txRf w r → (txLab w).geschrieben = (txLab r).gelesen := by
+  intro w r h
+  revert h
+  cases w <;> cases r <;> tx_klein
+
+theorem tx_rf_eindeutig : ∀ w w' r, txRf w r → txRf w' r → w = w' := by
+  intro w w' r h h'
+  revert h h'
+  cases w <;> cases w' <;> cases r <;> decide
+
+theorem tx_mo_schreibt : ∀ a b, txMo a b → (txLab a).art.schreibt ∧ (txLab b).art.schreibt := by
+  intro a b h
+  revert h
+  cases a <;> cases b <;> tx_klein
+
+theorem tx_mo_trans : ∀ a b c, txMo a b → txMo b c → txMo a c := by
+  intro a b c h h'
+  change txMo a c
+  revert h h'
+  cases a <;> cases b <;> cases c <;> decide
+
+theorem tx_mo_irrefl : ∀ a, ¬ txMo a a := by
+  intro a
+  cases a <;> tx_klein
+
+theorem tx_mo_total : ∀ a b, (txLab a).art.schreibt → (txLab b).art.schreibt →
+    (txLab a).ort = (txLab b).ort → a ≠ b → txMo a b ∨ txMo b a := by
+  intro a b ha hb ho hne
+  revert ha hb hne
+  cases a <;> cases b <;> tx_klein
+
+theorem tx_rmw_nicht_na : ∀ a, (txLab a).art = .rmw → (txLab a).modus ≠ .na := by
+  intro a h
+  revert h
+  cases a <;> tx_klein
+
 theorem tx_wf : txGraph.Wohlgeformt where
-  po_trans := by
-    intro a b c hp hq
-    change txPo a b at hp
-    change txPo b c at hq
-    change txPo a c
-    revert hp hq
-    cases a <;> cases b <;> cases c <;> decide
-  po_irrefl := by
-    intro a
-    change ¬ txPo a a
-    cases a <;> tx_klein
-  rf_schreibt := by
-    intro w r h
-    change txRf w r at h
-    change (txLab w).art.schreibt
-    revert h
-    cases w <;> cases r <;> tx_klein
-  rf_liest := by
-    intro w r h
-    change txRf w r at h
-    change (txLab r).art.liest
-    revert h
-    cases w <;> cases r <;> tx_klein
+  po_trans := tx_po_trans
+  po_irrefl := tx_po_irrefl
+  rf_schreibt := tx_rf_schreibt
+  rf_liest := tx_rf_liest
   rf_ort := by
     intro w r h
     cases w <;> cases r <;> rfl
-  rf_wert := by
-    intro w r h
-    change txRf w r at h
-    revert h
-    cases w <;> cases r <;> tx_klein
-  rf_eindeutig := by
-    intro w w' r h h'
-    change txRf w r at h
-    change txRf w' r at h'
-    revert h h'
-    cases w <;> cases w' <;> cases r <;> decide
-  mo_schreibt := by
-    intro a b h
-    change txMo a b at h
-    change (txLab a).art.schreibt ∧ (txLab b).art.schreibt
-    revert h
-    cases a <;> cases b <;> tx_klein
+  rf_wert := tx_rf_wert
+  rf_eindeutig := tx_rf_eindeutig
+  mo_schreibt := tx_mo_schreibt
   mo_ort := by
     intro a b h
     cases a <;> cases b <;> rfl
-  mo_trans := by
-    intro a b c h h'
-    change txMo a b at h
-    change txMo b c at h'
-    change txMo a c
-    revert h h'
-    cases a <;> cases b <;> cases c <;> decide
-  mo_irrefl := by
-    intro a
-    change ¬ txMo a a
-    cases a <;> tx_klein
-  mo_total := by
-    intro a b ha hb ho hne
-    change (txLab a).art.schreibt at ha
-    change (txLab b).art.schreibt at hb
-    change txMo a b ∨ txMo b a
-    revert ha hb hne
-    cases a <;> cases b <;> tx_klein
-  rmw_nicht_na := by
-    intro a h
-    change (txLab a).art = .rmw at h
-    change (txLab a).modus ≠ .na
-    revert h
-    cases a <;> tx_klein
+  mo_trans := tx_mo_trans
+  mo_irrefl := tx_mo_irrefl
+  mo_total := tx_mo_total
+  rmw_nicht_na := tx_rmw_nicht_na
 
 theorem txXtsoKonsistent : txGraph.XtsoKonsistent where
   wf := tx_wf
