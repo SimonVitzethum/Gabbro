@@ -6,7 +6,7 @@ public import Core.Ast.LowLevel.Exec.Irq.Execution
 
 namespace Gabbro.Core.Ast.LowLevel
 
-open Gabbro.Core.Text Katalog Maschine Waechter
+open Gabbro.Core.Text Katalog Maschine
 
 /-- Enter `offers.length` nested handlers on one core, in arrival order. The
     interrupted context and its NMI state are pushed once per occurrence. -/
@@ -33,7 +33,7 @@ theorem irqVerschachteltRahmen : IrqVerschachteltRahmenAussage := by
   induction offers generalizing s with
   | nil => rfl
   | cons offer rest ih =>
-      change irqLeaveN (irqLeave (irqEnterN (irqEnter s k offer) k rest)) k rest.length = s
+      change irqLeaveN (irqLeave (irqEnterN (irqEnter s k offer) k rest) k) k rest.length = s
       rw [ih (irqEnter s k offer)]
       exact irqEnterLeave s k offer
 
