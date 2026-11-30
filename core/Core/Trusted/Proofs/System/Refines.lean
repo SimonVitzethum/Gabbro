@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.System.ToRef
 public import Core.Trusted.Proofs.System.Group.CommonRef
 public import Core.Trusted.Proofs.System.Group.Memory.Core
 public import Core.Trusted.Properties
+public import Core.Trusted.Properties2
 
 /-
   The system-level refinement theorem of PERFECT-MODEL §2.7. One uniform obligation per group rule
@@ -90,6 +91,11 @@ theorem memSilentRule_refines : GroupRuleRefinesAussage Memory.silentRule := by
   refine ⟨rfl, ?_⟩
   rw [ht]
 
+/-- The scheduler gate: only a running context performs an effect; status transitions and
+    a crash are not effects. The `activeOnly` guarantee follows from the step, not from the rules. -/
+def ActiveGate (s : BaseSystem) (e : Option BaseEvent) : Prop :=
+  ∀ r, BaseEvent.toRefOpt e = some r → Ref.activeOnlyAt s.toRef r
+
 /-- A step uses a rule record when it came from a field of that record; a local core step uses none.
     An inductive predicate is used here so that the constructors, not a stuck matcher, expose the
     equality of the embedded record with the fixed record. -/
@@ -103,16 +109,16 @@ inductive SysStepUsesRules (rules : GroupRules) :
       SysStepUsesRules rules (SysStep.local s t c cfg cfg' source target step
         otherContexts domain status shared)
   | memStep {rs : GroupRules} (hrs : rs = rules) (name : BName) (s t : BaseSystem)
-      (e : Option BaseEvent) (rule : rs.rule name s e t) :
+      (e : Option BaseEvent) (rule : rs.rule name s e t) (active : ActiveGate s e) :
       SysStepUsesRules rules (SysStep.memStep rs name s t e rule)
   | concStep {rs : GroupRules} (hrs : rs = rules) (name : BName) (s t : BaseSystem)
-      (e : Option BaseEvent) (rule : rs.rule name s e t) :
+      (e : Option BaseEvent) (rule : rs.rule name s e t) (active : ActiveGate s e) :
       SysStepUsesRules rules (SysStep.concStep rs name s t e rule)
   | extStep {rs : GroupRules} (hrs : rs = rules) (name : BName) (s t : BaseSystem)
-      (e : Option BaseEvent) (rule : rs.rule name s e t) :
+      (e : Option BaseEvent) (rule : rs.rule name s e t) (active : ActiveGate s e) :
       SysStepUsesRules rules (SysStep.extStep rs name s t e rule)
   | secStep {rs : GroupRules} (hrs : rs = rules) (name : BName) (s t : BaseSystem)
-      (e : Option BaseEvent) (rule : rs.rule name s e t) :
+      (e : Option BaseEvent) (rule : rs.rule name s e t) (active : ActiveGate s e) :
       SysStepUsesRules rules (SysStep.secStep rs name s t e rule)
   | error (s t : BaseSystem) (kind : ErrorKind) {rs : GroupRules} (hrs : rs = rules)
       (name : BName) (rule : rs.rule name s (some (.error kind)) t) :
@@ -138,16 +144,16 @@ theorem sysStep_refines (rules : GroupRules) (hrefs : GroupRulesRefinesAussage r
   | «local» s t c cfg cfg' source target step otherContexts domain status shared =>
       right
       exact ⟨rfl, SysStep.local_toRef source target step otherContexts domain status shared⟩
-  | memStep hrs name s t e rule =>
+  | memStep hrs name s t e rule _ =>
       rw [hrs] at rule
       exact hrefs name s t e rule
-  | concStep hrs name s t e rule =>
+  | concStep hrs name s t e rule _ =>
       rw [hrs] at rule
       exact hrefs name s t e rule
-  | extStep hrs name s t e rule =>
+  | extStep hrs name s t e rule _ =>
       rw [hrs] at rule
       exact hrefs name s t e rule
-  | secStep hrs name s t e rule =>
+  | secStep hrs name s t e rule _ =>
       rw [hrs] at rule
       exact hrefs name s t e rule
   | error s t kind hrs name rule =>

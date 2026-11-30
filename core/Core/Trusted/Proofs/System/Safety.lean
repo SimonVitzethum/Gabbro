@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.System.Simulates
+public import Core.Trusted.Proofs.Ref.SimulationProofs
 public import Core.Trusted.Proofs.System.Group.Aussagen
 public import Core.Trusted.Properties
 

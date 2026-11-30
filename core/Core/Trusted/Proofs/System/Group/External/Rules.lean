@@ -64,6 +64,7 @@ def extCell : Ref.Cell := ⟨4, 0, 1, 0, .device, 0, .live⟩
 def extShared : Shared :=
   { Shared.empty (fun c => c) with
     questions := [extQuestion]
+    asked := [7]
     cells := fun loc => if loc = extDev then some extCell else none
     held := fun c => if c = 0 then [extCap] else []
     devices := fun dev => if dev = extDev then 5 else 0 }
@@ -103,7 +104,7 @@ theorem extAskStep : SysStep extSystem extAskEvent extAfterAsk := by
   apply SysStep.extStep (externalRules GroupRules.empty) .ask
   change askRule extSystem extAskEvent extAfterAsk
   change ∃ c, askRuleAt c extSystem extAskEvent extAfterAsk
-  refine ⟨0, Or.inl ⟨?_, Or.inl ⟨extQuestion, extMsg, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩⟩
+  refine ⟨0, Or.inl ⟨?_, Or.inl ⟨extQuestion, extMsg, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩⟩
   · exact ⟨⟨c0, rfl⟩, extQuestion, by simp only [extSystem, extShared, extQuestion, List.mem_singleton], rfl⟩
   · simp only [extSystem, extShared, extQuestion, List.mem_singleton]
   · rfl
@@ -111,6 +112,7 @@ theorem extAskStep : SysStep extSystem extAskEvent extAfterAsk := by
   · rfl
   · change extMsg ∉ (Shared.empty (fun c => c)).answered
     simp only [Shared.empty, List.not_mem_nil, not_false_eq_true]
+  · simp only [extSystem, extShared, extMsg, List.mem_singleton]
   · rfl
   · rfl
 

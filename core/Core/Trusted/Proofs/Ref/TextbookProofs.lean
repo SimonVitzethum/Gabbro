@@ -1,0 +1,159 @@
+module
+
+public import Core.Trusted.Textbook
+
+/-
+  Proofs of the textbook implications of `Textbook`. Every theorem here is a leaf checked by the
+  kernel: the pinned guarantees imply their textbook formulations, prefix agreement gives TINI,
+  and the run-length reading of TINI is refuted by a two-run counterexample.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- Memory safety gives spatial safety. -/
+theorem memorySafe_spatial : memorySafe_spatialAussage := by
+  intro init steps h
+  intro k st hk
+  have hms := h k st hk
+  cases st with
+  | access c via ev authBy dur =>
+      simp only [memorySafeAt] at hms
+      rcases hms with ⟨_, cell, hcell, hle, hlt, _⟩
+      simp only [spatialSafeAt]
+      exact ⟨cell, hcell, hle, hlt⟩
+  | _ => simp only [spatialSafeAt]
+
+/-- Memory safety gives temporal safety. -/
+theorem memorySafe_temporal : memorySafe_temporalAussage := by
+  intro init steps h
+  intro k st hk
+  have hms := h k st hk
+  cases st with
+  | access c via ev authBy dur =>
+      simp only [memorySafeAt] at hms
+      rcases hms with ⟨hus, _⟩
+      simp only [Usable] at hus
+      rcases hus with ⟨_, cell, hcell, hlive, hgen⟩
+      simp only [temporalSafeAt]
+      exact ⟨cell, hcell, hlive, hgen⟩
+  | free c via dur =>
+      simp only [memorySafeAt] at hms
+      rcases hms with ⟨hus, _⟩
+      simp only [Usable] at hus
+      rcases hus with ⟨_, cell, hcell, hlive, hgen⟩
+      simp only [temporalSafeAt]
+      exact ⟨cell, hcell, hlive, hgen⟩
+  | _ => simp only [temporalSafeAt]
+
+/-- Race freedom gives the C11 formulation. -/
+theorem raceFree_c11 : raceFree_c11Aussage := by
+  intro init steps h
+  intro i j a b ha hb hconf hatom
+  by_cases hij : HB (init.after steps).events i j
+  · exact Or.inl hij
+  · by_cases hji : HB (init.after steps).events j i
+    · exact Or.inr hji
+    · exfalso
+      apply h i j
+      exact ⟨a, b, ha, hb, hconf, hatom, hij, hji⟩
+
+/-- Two conflicting atomic events are never a race. -/
+theorem atomicConflictNotRace : atomicConflictNotRaceAussage := by
+  intro es i j a b ha hb hat hbt
+  intro hr
+  rcases hr with ⟨a', b', ha', hb', _, hatom', _, _⟩
+  rw [ha] at ha'
+  cases ha'
+  rw [hb] at hb'
+  cases hb'
+  rcases hatom' with hatom' | hatom'
+  · rw [hat] at hatom'
+    cases hatom'
+  · rw [hbt] at hatom'
+    cases hatom'
+
+/-- Prefix lists agree on the shorter length. -/
+theorem prefix_take_min_eq : prefix_take_min_eqAussage := by
+  intro α l₁ l₂ h
+  rcases h with h | h
+  · rcases h with ⟨t, ht⟩
+    have hlen : l₁.length ≤ l₂.length := by
+      rw [← ht, List.length_append]
+      exact Nat.le_add_right _ _
+    rw [Nat.min_eq_left hlen, List.take_length, ← ht, List.take_append_length]
+  · rcases h with ⟨t, ht⟩
+    have hlen : l₂.length ≤ l₁.length := by
+      rw [← ht, List.length_append]
+      exact Nat.le_add_right _ _
+    rw [Nat.min_eq_right hlen, List.take_length, ← ht, List.take_append_length]
+
+/-- Non-interference gives TINI on the shorter output trace. -/
+theorem ni_tini : ni_tiniAussage := by
+  intro runs h
+  intro r₁ r₂ hr1 hr2 hlow
+  exact prefix_take_min_eq (h r₁ r₂ hr1 hr2 hlow)
+
+/-- The run-length reading of TINI is not derivable from `NI`. -/
+theorem ni_not_runPrefixTini : ni_not_runPrefixTiniAussage := by
+  let out1 : Msg := { qid := 0, label := 0, payload := 1 }
+  let out2 : Msg := { qid := 1, label := 0, payload := 2 }
+  let r₁ : Run := [.send 0 out1 0 false none, .send 0 out2 0 false none]
+  let r₂ : Run := [.send 0 out1 0 false none, .clockRead 0 0, .send 0 out2 0 false none]
+  let runs : Run → Prop := fun r => r = r₁ ∨ r = r₂
+  refine ⟨runs, ?_, ?_⟩
+  · intro x y hx hy hlow
+    rcases hx with rfl | rfl
+    · rcases hy with rfl | rfl
+      · left; exact ⟨[], rfl⟩
+      · left; exact ⟨[], rfl⟩
+    · rcases hy with rfl | rfl
+      · left; exact ⟨[], rfl⟩
+      · left; exact ⟨[], rfl⟩
+  · intro hclaim
+    have hc := hclaim r₁ r₂ (Or.inl rfl) (Or.inr rfl) (by rfl)
+    change [1, 2] = [1] at hc
+    cases hc
+
+/-- Freedom from time-of-check/time-of-use gives no stale effect. -/
+theorem toctouFree_noStale : toctouFree_noStaleAussage := by
+  intro init steps h
+  intro k st hk
+  have ht := h k st hk
+  cases st with
+  | access c via ev auth dur =>
+      cases auth with
+      | none => simp only [noStaleAt]
+      | some a =>
+          simp only [toctouFreeAt, NewestAnswer] at ht
+          simpa only [noStaleAt, NewestAnswer] using ht
+  | send c m channel released auth =>
+      cases auth with
+      | none => simp only [noStaleAt]
+      | some a =>
+          simp only [toctouFreeAt, NewestAnswer] at ht
+          simpa only [noStaleAt, NewestAnswer] using ht
+  | grant c d cap auth =>
+      cases auth with
+      | none => simp only [noStaleAt]
+      | some a =>
+          simp only [toctouFreeAt, NewestAnswer] at ht
+          simpa only [noStaleAt, NewestAnswer] using ht
+  | _ => simp only [noStaleAt]
+
+/-- Leak freedom gives clean context ends. -/
+theorem leakFree_clean : leakFree_cleanAussage := by
+  intro init steps h
+  intro k st hk
+  have hl := h k st hk
+  cases st with
+  | endCtx c =>
+      simp only [leakFreeAt] at hl
+      simp only [ctxEndsCleanAt]
+      intro hcon
+      rcases hcon with ⟨cap, hcap, cell, hcell, hgen, hlive⟩
+      exact hl cap hcap cell hcell hgen hlive
+  | _ => simp only [ctxEndsCleanAt]
+
+end Gabbro.Core.Ref
