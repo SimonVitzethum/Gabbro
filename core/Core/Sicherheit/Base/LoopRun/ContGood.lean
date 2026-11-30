@@ -188,6 +188,3 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
       | .narrowElse _ _ _ _ _ _ _ => True
 termination_by n
 end
-
-
-#check (ContGood.eq_def : False)
