@@ -215,15 +215,36 @@ theorem accelSpace_take_back : AccelTakeBackAussage := by
         simp only [hfind] at hunmap
         cases hunmap
         rfl
+  have hnextGen : next.generations = s.generations := by
+    unfold evaluateUnmap at hunmap
+    cases hfind : mappingAt s space address with
+    | none =>
+        simp only [hfind] at hunmap
+        cases hunmap
+    | some found =>
+        simp only [hfind] at hunmap
+        cases hunmap
+        rfl
+  have hnext2Map : next2.mappings = next.mappings := by
+    unfold evaluateFlush at hflush
+    cases hb : flushAdmissible next space mapping.generation with
+    | false =>
+        simp only [hb, if_true] at hflush
+        cases hflush
+    | true =>
+        simp only [hb, Bool.true_eq_false, if_false] at hflush
+        cases hflush
+        rfl
   have hgenNext : ∀ m ∈ next.mappings, m.space = space → m.generation = next.generations space := by
     intro m hmem hmspace
     rw [hnextMap] at hmem
     have hmemS := (List.mem_filter.mp hmem).1
+    rw [hnextGen]
     exact hgen m hmemS hmspace
   have hgone := accelSpace_flush next space mapping.generation handler next2 hgenNext hflush
   refine ⟨?_, ?_⟩
   · intro m hmem hmregion
-    rw [hnextMap] at hmem
+    rw [hnext2Map, hnextMap] at hmem
     have hmemS := (List.mem_filter.mp hmem).1
     have hkept := (List.mem_filter.mp hmem).2
     have heq := huniq m hmemS hmregion
@@ -231,7 +252,8 @@ theorem accelSpace_take_back : AccelTakeBackAussage := by
     rw [hu.2.2.1] at hkept
     exact (bne_iff_ne.mp hkept) rfl
   · intro m hmem hmregion
-    exact hgone.1.2 m hmem hmregion
+    rw [hgone.2.2] at hmem
+    cases hmem
 
 theorem accelSpace_satisfiable : AccelSpaceSatisfiableAussage := by
   let s : AccelSpaceState :=
@@ -246,7 +268,7 @@ theorem accelSpace_satisfiable : AccelSpaceSatisfiableAussage := by
   · refine ⟨[AccelMapRight.read], ?_, ?_, ?_⟩
     · simp only [mapping, regionRights, s, List.find?_cons, beq_self_eq_true, if_true]
     · simp only [mapping, List.contains_cons, beq_self_eq_true, Bool.true_or]
-    · simp only [s, List.contains_cons, beq_self_eq_true, Bool.true_or]
+    · simp only [mapping, s, List.contains_cons, beq_self_eq_true, Bool.true_or]
   · simp only [next, List.mem_cons]
     exact Or.inl True.intro
 
