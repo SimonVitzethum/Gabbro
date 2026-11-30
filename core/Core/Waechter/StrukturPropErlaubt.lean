@@ -22,6 +22,7 @@ public meta def strukturPropErlaubt : Array (Name × Name) := #[
   (`Gabbro.Core.Ziel.Rahmen, `GleichePolitik),
   (`Gabbro.Core.Ziel.Rahmen, `Haengt),
   (`Gabbro.Core.Ziel.Rahmen, `Hardware),
+  (`Gabbro.Core.Ziel.Rahmen, `HardwareCore),
   (`Gabbro.Core.Ziel.Rahmen, `IdealFortschritt),
   (`Gabbro.Core.Ziel.Rahmen, `IdealLaeufe),
   (`Gabbro.Core.Ziel.Rahmen, `ImSchranken),

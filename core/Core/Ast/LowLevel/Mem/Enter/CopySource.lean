@@ -44,6 +44,10 @@ theorem guestCopyElaboriert : GuestCopyElaboriertAussage := by
     obtain ⟨⟨label, pc⟩, knownFault, resolved⟩ := Option.bind_eq_some_iff.mp resolved
     cases Option.some.inj resolved
     exact ⟨vm, buffer, fault, label, rfl, knownVm, knownBuffer, knownFault, rfl⟩
+  | assignVmDevice _ _ =>
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    cases resolved
 
 def GuestCopyRealisiertAussage : Prop :=
   ∀ {scope tree text k code host copy s w plans u},
