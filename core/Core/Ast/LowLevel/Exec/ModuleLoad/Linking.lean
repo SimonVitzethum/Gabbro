@@ -66,18 +66,14 @@ theorem module_link : ModuleLinkAussage := by
         (iface.exports.all (fun declared => m.exporte.contains declared)) = true) ∧
         (m.exporte.all (fun exported => iface.exports.contains exported)) = true := by
       simpa only [Bool.and_eq_true] using hmProv
-    have heMem : e ∈ m.exporte := by
-      have hc := (List.all_eq_true.mp hmParts.1.2) e he
-      rw [List.contains_eq_mem] at hc
-      exact of_decide_eq_true hc
+    have heMem : e ∈ m.exporte :=
+      List.contains_iff_mem.mp ((List.all_eq_true.mp hmParts.1.2) e he)
     have hok' := hok
     simp only [bauplanOk, Bool.and_eq_true] at hok'
     have hExp : exporteDefiniert plan = true := hok'.1.1.2
     have hmExp := (List.all_eq_true.mp hExp) m hmMem
-    have hc := (List.all_eq_true.mp hmExp) e heMem
-    rw [List.contains_eq_mem] at hc
     have heDefs : e.toList ∈ (alleDefinitionen plan).map (fun d => d.name.val) :=
-      of_decide_eq_true hc
+      List.contains_iff_mem.mp ((List.all_eq_true.mp hmExp) e heMem)
     obtain ⟨d, hdMem, hdEq⟩ := List.mem_map.mp heDefs
     exact List.any_eq_true.mpr ⟨d, hdMem, by simpa only [beq_iff_eq] using hdEq⟩
 
@@ -135,17 +131,16 @@ theorem module_link_satisfiable : ModuleLinkSatisfiableAussage := by
   · exact beispielOk
   · rfl
   · exact beispielAkzeptiert
-  · decide
+  · simp only [moduleLoadExampleInterface, List.length_cons, List.length_nil]
+    omega
   · intro e he
     simp only [moduleLoadExampleInterface, List.mem_singleton] at he
     subst e
     have hok' := beispielOk
     simp only [bauplanOk, Bool.and_eq_true, exporteDefiniert] at hok'
     have hm := (List.all_eq_true.mp hok'.1.1.2) modulDef List.mem_cons_self
-    have hc := (List.all_eq_true.mp hm) "main" List.mem_cons_self
-    rw [List.contains_eq_mem] at hc
     have hmem : "main".toList ∈ (alleDefinitionen beispielPlan).map (fun d => d.name.val) :=
-      of_decide_eq_true hc
+      List.contains_iff_mem.mp ((List.all_eq_true.mp hm) "main" List.mem_cons_self)
     obtain ⟨d, hd, hdEq⟩ := List.mem_map.mp hmem
     exact List.any_eq_true.mpr ⟨d, hd, by simpa only [beq_iff_eq] using hdEq⟩
 
