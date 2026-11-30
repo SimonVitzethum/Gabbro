@@ -175,7 +175,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltRahmenAussage, 7718700285144629876),
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltErfuellbarAussage, 10579121864423085419),
   (`Gabbro.Core.Ast.LowLevel.IrqLaufVerfeinerungAussage, 15828424484904046290),
-  (`Gabbro.Core.Ast.SurfaceEffect.SurfaceEffectAussage, 13537948913124139317)
+  (`Gabbro.Core.Ast.SurfaceEffect.SurfaceEffectAussage, 13537948913124139317),
+  (`Gabbro.Core.Ast.DevicePart.DevicePartAussage, 0)
 ]
 
 end Gabbro.Core.Waechter

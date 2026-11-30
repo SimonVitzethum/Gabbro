@@ -383,6 +383,12 @@ public import Core.Ast.LowLevel.Accel.Space.Meaning
 public import Core.Ast.LowLevel.Accel.Space.Obligations
 public import Core.Ast.LowLevel.Accel.Space.Proofs
 public import Core.Ast.LowLevel.Accel.Space.Registry
+public import Core.Ast.Aggregate.Carrier.DevicePart.Syntax
+public import Core.Ast.Aggregate.Carrier.DevicePart.State
+public import Core.Ast.Aggregate.Carrier.DevicePart.Meaning
+public import Core.Ast.Aggregate.Carrier.DevicePart.Obligations
+public import Core.Ast.Aggregate.Carrier.DevicePart.Proofs
+public import Core.Ast.Aggregate.Carrier.DevicePart.Registry
 public import Core.Ast.Aggregate.Carrier.Effects.Surface.Syntax
 public import Core.Ast.Aggregate.Carrier.Effects.Surface.State
 public import Core.Ast.Aggregate.Carrier.Effects.Surface.Meaning

@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 594 inventory entries: 184 covered, 205 productions, 205 open
-  (45 sofort, 9 substrat, 1 pegel, 150 entwurf).
+  Counts over the 594 inventory entries: 190 covered, 205 productions, 199 open
+  (39 sofort, 9 substrat, 1 pegel, 150 entwurf).
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
 -/
@@ -41,7 +41,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 45 entries. -/
+/-- 39 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -83,13 +83,6 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SAnw.callElse", "CallElse", "Stmt", .sofort, "Fallible foreign statement call; an empty reason name discards the reason."⟩,
     ⟨"surface.SAnw.retires", "Retires", "Stmt", .sofort, "`retires m;`: consume the held linear mark, without a runtime value."⟩,
     ⟨"surface.SAnw.callIndElse", "CallIndElse", "Stmt", .sofort, "Fallible statement call through a parenthesized function-pointer expression."⟩,
-    ⟨"surface.FnSig.mk", "Mk", "Ast", .sofort, "The written function header, arguments, result, reasons, clauses and generic parameters."⟩,
-    ⟨"surface.SGerTeil.copy", "Copy", "Decl (device/register)", .sofort, "A declared copy between two device places."⟩,
-    ⟨"surface.SGerTeil.reg", "Reg", "Decl (device/register)", .sofort, "A register declaration in the device layout."⟩,
-    ⟨"surface.SGerTeil.bank", "Bank", "Decl (device/register)", .sofort, "A register bank with its written range."⟩,
-    ⟨"surface.SGerTeil.trans", "Trans", "Decl (device/register)", .sofort, "A transition of the device protocol."⟩,
-    ⟨"surface.SWeg.mk", "Mk", "Decl (device/register)", .sofort, "A `walk` declaration: SYNTAX.md section 9 `walkdecl`."⟩,
-
   ]
 /-- 9 entries. -/
 def offenSubstrat : List OffeneForm :=
