@@ -50,7 +50,6 @@ theorem getAt_vec_map {α β : Type} {n : Nat} (v : Vector α n) (f : α → β)
   rw [getAt_map_eq k f v.toArray.toList (by simpa [hvlen] using hk)]
   congr 1
   cases v
-  rfl
 
 /-- **Term translation soundness**: for both snapshots, a translated term evaluates in the
     clause assignment built from one runtime environment to the clause value of the source
@@ -69,51 +68,54 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
   | .lit value => by
       simp only [termOfExprLayer] at h
       cases h
-      simp only [evalTerm, Expr.wert, Zahl.literal, valOfWert]
+      simp only [evalTerm, Expr.wert, Zahl.literal]
+      rw [valOfWert_int]
   | .negativeLit magnitude => by
       simp only [termOfExprLayer] at h
       cases h
-      simp only [evalTerm, Expr.wert, Zahl.literal, valOfWert]
+      simp only [evalTerm, Expr.wert, Zahl.literal]
+      rw [valOfWert_int]
   | .trueLit => by
       simp only [termOfExprLayer] at h
       cases h
+      rw [valOfWert_bool]
       rfl
   | .falseLit => by
       simp only [termOfExprLayer] at h
       cases h
+      rw [valOfWert_bool]
       rfl
   | .variable ref visible ordinary => by
       simp only [termOfExprLayer] at h
-      rw [localBindingType ref] at h
-      cases hty : ty with
+      cases htb : ref.binding.type with
       | int lo hi =>
           by_cases hold : old
-          · simp only [hty, hold] at h
+          · simp only [htb, hold] at h
             cases h
             simp only [envOfUmgebung, envPair, evalTerm]
             rw [getAt_valsOfScope, valOfWert_int]
-          · simp only [hty, hold] at h
+          · simp only [htb, hold] at h
             cases h
             simp only [envOfUmgebung, envPair, evalTerm]
             rw [getAt_valsOfScope, valOfWert_int]
       | bool =>
           by_cases hold : old
-          · simp only [hty, hold] at h
+          · simp only [htb, hold] at h
             cases h
-          · simp only [hty, hold] at h
+          · simp only [htb, hold] at h
             cases h
             simp only [envOfUmgebung, envPair, evalTerm]
             rw [getAt_valsOfScope, valOfWert_bool]
       | array element count =>
           by_cases hold : old
-          · simp only [hty, hold] at h
+          · simp only [htb, hold] at h
             cases h
-          · simp only [hty, hold] at h
+          · simp only [htb, hold] at h
             cases h
             simp only [envOfUmgebung, envPair, evalTerm]
             rw [getAt_valsOfScope, valOfWert_array]
       | _ =>
-          simp only [hty] at h
+          simp only [htb] at h
           cases h
   | .neg operand => by
       cases hn : termOfExprLayer old operand with
@@ -125,7 +127,8 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
           cases h
           have heq := termOfExprLayer_sound old operand ρ t' hn
           rw [evalTerm, heq]
-          simp only [Expr.wert, Zahl.neg, valOfWert_int]
+          repeat rw [valOfWert_int]
+          simp only [Zahl.neg]
   | .binary op left right => by
       cases op with
       | add =>
@@ -141,7 +144,7 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
               have hr' := termOfExprLayer_sound old right ρ tr hr
               rw [evalTerm, hl', hr']
               simp only [Expr.wert, Arith.auswerten, Arith.result, Arith.bounds]
-              rw [valOfWert_int]
+              repeat rw [valOfWert_int]
       | sub =>
           cases hl : termOfExprLayer old left with
           | none => simp only [termOfExprLayer, hl] at h; cases h
@@ -157,7 +160,7 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
               rw [evalTerm]
               rw [hr']
               simp only [Expr.wert, Arith.auswerten, Arith.result, Arith.bounds]
-              rw [valOfWert_int]
+              repeat rw [valOfWert_int]
       | mul =>
           cases hl : termOfExprLayer old left with
           | none => simp only [termOfExprLayer, hl] at h; cases h
@@ -171,7 +174,7 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
               have hr' := termOfExprLayer_sound old right ρ tr hr
               rw [evalTerm, hl', hr']
               simp only [Expr.wert, Arith.auswerten, Arith.result, Arith.bounds]
-              rw [valOfWert_int]
+              repeat rw [valOfWert_int]
   | .arrayIndex base index lower upper => by
       by_cases hold : old
       · simp only [termOfExprLayer, hold] at h
@@ -188,6 +191,10 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
             have hi' := termOfExprLayer_sound false index ρ ti hi
             rw [evalTerm, hb', hi']
             rw [valOfWert_array, valOfWert_int]
+            change Option.getD (getAt (((index.wert ρ).wert - 0).toNat)
+                ((base.wert ρ).toArray.toList.map (valOfWert _))) (.int 0) =
+              valOfWert _ ((base.wert ρ)[(indexPosition (index.wert ρ) lower upper).val]' 
+                (indexPosition (index.wert ρ) lower upper).isLt)
             have hpos : (indexPosition (index.wert ρ) lower upper).val =
                 ((index.wert ρ).wert).toNat := rfl
             rw [Int.sub_zero, ← hpos]
