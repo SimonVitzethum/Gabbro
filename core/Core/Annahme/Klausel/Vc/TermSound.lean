@@ -43,7 +43,6 @@ theorem getAt_vec_map {α β : Type} {n : Nat} (v : Vector α n) (f : α → β)
     simpa using v.2
   rw [getAt_map_eq k f v.toArray.toList (by simpa [hvlen] using hk)]
   congr 1
-  cases v
 
 /-- **Integer term soundness**: a translated integer expression evaluates to the integer
     projection of the source expression, in either snapshot. -/
@@ -62,6 +61,7 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
       simp only [evalTerm, Expr.wert, Zahl.literal]
   | .variable ref visible ordinary => by
       simp only [termOfExprLayer] at h
+      rw [localBindingType ref] at h
       by_cases hold : old
       · simp only [hold] at h
         cases h
@@ -79,7 +79,7 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
           cases h
           have ih := termOfExprLayer_int_sound old operand ρ t' hn
           rw [evalTerm, ih]
-          simp only [Zahl.neg]
+          simp only [Expr.wert, Zahl.neg]
   | .binary op left right => by
       cases op with
       | add =>
@@ -110,6 +110,7 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
               rw [evalTerm]
               rw [hr']
               simp only [Expr.wert, Arith.auswerten]
+              rw [Int.sub_eq_add_neg]
       | mul =>
           cases hl : termOfExprLayer old left with
           | none => simp only [termOfExprLayer, hl] at h; cases h
@@ -135,22 +136,33 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
           | some ti =>
             simp only [termOfExprLayer, hold, hb, hi] at h
             cases h
-            have hb' := termOfExprLayer_int_sound false base ρ tb hb
+            have hb' := termOfExprLayer_array_sound base ρ tb hb
             have hi' := termOfExprLayer_int_sound false index ρ ti hi
-            have hsel : evalTerm (envOfUmgebung scope ρ) (Term.arrSelect tb ti) =
+            rw [evalTerm, hb', hi']
+            rw [valOfWert_int]
+            change Option.getD (getAt (((index.wert ρ).wert - 0).toNat)
+              ((base.wert ρ).toArray.toList.map (valOfWert _))) (.int 0) =
                 .int ((base.wert ρ)[(indexPosition (index.wert ρ) lower upper).val]'
-                  (indexPosition (index.wert ρ) lower upper).isLt).wert := by
-              rw [evalTerm, hb', hi']
-              rw [valOfWert_array, valOfWert_int]
-              change Option.getD (getAt (((index.wert ρ).wert - 0).toNat)
-                ((base.wert ρ).toArray.toList.map (valOfWert _))) (.int 0) =
-                  .int ((base.wert ρ)[(indexPosition (index.wert ρ) lower upper).val]'
-                    (indexPosition (index.wert ρ) lower upper).isLt).wert
-              rw [Int.sub_zero]
-              rw [getAt_vec_map (base.wert ρ) (valOfWert _)
-                _ (indexPosition (index.wert ρ) lower upper).isLt]
-              rfl
-            exact hsel
+                  (indexPosition (index.wert ρ) lower upper).isLt).wert
+            rw [Int.sub_zero]
+            rw [getAt_vec_map (base.wert ρ) (valOfWert _)
+              _ (indexPosition (index.wert ρ) lower upper).isLt]
+            rfl
+  | _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+
+/-- The array locals the term layer translates evaluate to their clause array value. -/
+theorem termOfExprLayer_array_sound {scope : Scope} {element : Ty .value} {count : Nat}
+    (e : Expr scope (.array element count)) (ρ : Umgebung scope) (t : Term)
+    (h : termOfExprLayer false e = some t) :
+    evalTerm (envOfUmgebung scope ρ) t = valOfWert (.array element count) (e.wert ρ) :=
+  match e with
+  | .variable ref visible ordinary => by
+      simp only [termOfExprLayer] at h
+      cases h
+      simp only [envOfUmgebung, envPair, evalTerm, Expr.wert]
+      rw [getAt_valsOfScope, valOfWert_array]
   | _ => by
       simp only [termOfExprLayer] at h
       cases h
@@ -159,22 +171,22 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
     evaluate to the source Boolean. -/
 theorem termOfExpr_bool_sound {scope : Scope} (e : Expr scope .bool) (ρ : Umgebung scope)
     (t : Term) (h : termOfExpr e = some t) :
-    evalTerm (envOfUmgebung scope ρ) t = .bool (exprBool ρ e) := by
-  cases e with
-  | trueLit =>
+    evalTerm (envOfUmgebung scope ρ) t = .bool (e.wert ρ) :=
+  match e with
+  | .trueLit => by
       simp only [termOfExpr, termOfExprLayer] at h
       cases h
       rfl
-  | falseLit =>
+  | .falseLit => by
       simp only [termOfExpr, termOfExprLayer] at h
       cases h
       rfl
-  | variable ref visible ordinary =>
+  | .variable ref visible ordinary => by
       simp only [termOfExpr, termOfExprLayer] at h
       cases h
-      simp only [envOfUmgebung, envPair, evalTerm, exprBool, Expr.wert]
+      simp only [envOfUmgebung, envPair, evalTerm, Expr.wert]
       rw [getAt_valsOfScope, valOfWert_bool]
-  | _ =>
+  | _ => by
       simp only [termOfExpr, termOfExprLayer] at h
       cases h
 
@@ -186,7 +198,7 @@ def TermTranslationAussage : Prop :=
         evalTerm (envOfUmgebung scope ρ) t = .int (e.wert ρ).wert) ∧
   (∀ {scope : Scope} (e : Expr scope .bool) (ρ : Umgebung scope) {t : Term},
       termOfExpr e = some t →
-        evalTerm (envOfUmgebung scope ρ) t = .bool (exprBool ρ e))
+        evalTerm (envOfUmgebung scope ρ) t = .bool (e.wert ρ))
 
 theorem termOfExpr_sound : TermTranslationAussage := by
   constructor
@@ -217,4 +229,4 @@ theorem mul_formula_accepted : decide mulFormula = .valid := by
 
 end Gabbro.Core.Annahme.Klausel.Vc
 
-(End of file - total 225 lines)
+(End of file - total 238 lines)
