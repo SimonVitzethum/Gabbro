@@ -19,6 +19,7 @@ public import Core.Ast.Semantik.Runtime.Klasse.Beweise.SpeicherPrivat
 public import Core.Ast.Semantik.Runtime.Klasse.Beweise.Speicherfolge
 public import Core.Ast.Semantik.Runtime.Klasse.Beweise.Fragen
 public import Core.Ast.Semantik.Runtime.Klasse.Beweise.RegisterCommit
+public import Core.Ast.Semantik.Runtime.Klasse.Beweise.Sperrwortbein
 
 @[expose] public section
 
@@ -26,12 +27,13 @@ namespace Gabbro.Core.Ast.Semantik
 
 open Maschine Katalog
 
-/-- **The four class-determined safety legs of one class** (`KlassenSicherheitAussage`). Only the booking leg
+/-- **The class-determined safety legs of one class** (`KlassenSicherheitAussage`). Only the booking leg
     needs a case split. The lock class closes it vacuously, through the contradictory premise
     `beruehrtSperrwort = false`; the machine-level gap behind that premise is the MK-05 finding in
-    `Klasse/Sicherheit`. -/
+    `Klasse/Sicherheit`. The fifth conjunct is the lock-word authority, proved once for every class
+    by `klassenSperrwortbein`. -/
 theorem klassenSicherheit (k : Wirkungsklasse) : KlassenSicherheitAussage k := by
-  refine ⟨?_, klassenFragenbein k, klassenRegisterbein k, klassenCommitbein k⟩
+  refine ⟨?_, klassenFragenbein k, klassenRegisterbein k, klassenCommitbein k, klassenSperrwortbein k⟩
   cases k with
   | lokal => exact klassenSpeicherbein_privat .lokal (Or.inl rfl)
   | ruf => exact klassenSpeicherbein_privat .ruf (Or.inr (Or.inl rfl))
