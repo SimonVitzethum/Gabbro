@@ -43,8 +43,8 @@ theorem absContexts_save (cs : List SavedContext) (cur : Nat) (live : Nat × Nat
   apply List.map_congr_left
   intro p hp
   by_cases h : (p.slot == cur) = true
-  · simp only [Function.comp_apply, h, if_true, liveContext]
-  · simp only [Function.comp_apply, h, if_false, Bool.false_eq_true_eq_False, liveContext]
+  · simp only [Function.comp_apply, if_pos h, liveContext]
+  · simp only [Function.comp_apply, if_neg h, liveContext]
 
 /-- Restoring a slot commutes with the abstraction of the thread table. -/
 theorem contextAt_absContexts (cs : List SavedContext) (target : Nat) :
@@ -59,9 +59,8 @@ theorem contextAt_absContexts (cs : List SavedContext) (target : Nat) :
   | cons p ps ih =>
       simp only [absContexts] at ih
       by_cases h : (p.slot == target) = true
-      · simp only [absContexts, List.map_cons, List.find?_cons, h, ih, liveContext, if_true]
-      · simp only [absContexts, List.map_cons, List.find?_cons, h, ih, liveContext, if_false,
-          Bool.false_eq_true_eq_False]
+      · simp only [absContexts, List.map_cons, List.find?_cons, if_pos h, ih, liveContext]
+      · simp only [absContexts, List.map_cons, List.find?_cons, if_neg h, ih, liveContext]
 
 theorem contextAt_absFrameRaw (f : Frame) (target : Nat) :
     contextAt
@@ -95,7 +94,7 @@ theorem firstEntryAbsSwitchSim : FirstEntryAbsSwitchSimAussage := by
   intro L Ort Wert Raum Grund s c target h
   simp only [Niedrig.switch, h, Bool.true_eq_false, if_false, withFrame, absFirstEntry,
     Function.update_self, FirstEntryMachine.switchTo]
-  ext <;> simp only [absFrame, absContexts_save, contextAt_absFrameRaw]
+  apply ThreadState.ext <;> simp only [absFrame, absContexts_save, contextAt_absFrameRaw]
 
 /-- An inadmissible switch leaves the abstracted thread table unchanged. -/
 def FirstEntryAbsSwitchElseAussage : Prop :=
