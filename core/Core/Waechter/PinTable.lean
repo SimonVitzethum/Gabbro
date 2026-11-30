@@ -222,7 +222,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.Memory.SilentAussage, 17518843990020923329),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKorrektStandardAussage, 18205412353821649242),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKorrektStandardTeil2Aussage, 5539160960000747990),
-  (`Gabbro.Core.Policy.PolicyReleaseParseAgreementAussage, 13322255231105410439),
+  (`Gabbro.Core.Policy.PolicyReleaseParseAgreementAussage, 17532139438378491955),
   (`Gabbro.Core.Policy.PolicyLabelParseAgreementAussage, 4831505041116866396),
   (`Gabbro.Core.Policy.PolicyInterfaceParseAgreementAussage, 9664041233060495204),
   (`Gabbro.Core.Policy.PolicyParseErfuellbarAussage, 10097350767390042192),
