@@ -72,6 +72,11 @@ structure LowerAArch64 (ab : E → F) : Prop where
   /-- Reads-from inside one declared context follows program order. Without this clause a
       cross-context reads-from edge could be declared internal and disappear from `a64ob`. -/
   rf_intern_po : ∀ {a b}, G.rf a b → Z.gleich (ab a) (ab b) → G.po a b
+  /-- One declared context is a program-order chain: two source events whose images lie in the
+      same context are equal or program-ordered. Without this clause two events of one location
+      could be declared internal without being program-ordered, hiding the return edge of a
+      coherence cycle from `a64ob` (the RC11-inconsistent / AArch64-consistent counterexample). -/
+  gleich_po : ∀ a b, Z.gleich (ab a) (ab b) → a = b ∨ G.po a b ∨ G.po b a
 
 variable {G H Z} {ab : E → F}
 
