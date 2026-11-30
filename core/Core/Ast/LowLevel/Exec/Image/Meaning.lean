@@ -210,17 +210,17 @@ def PublicationProtocolAussage : Prop :=
 
 theorem publication_protocol : PublicationProtocolAussage := by
   intro row member
+  have rows := member
   simp only [codePublicationRows, List.mem_cons, List.not_mem_nil] at member
-  rcases member with rfl | member
-  · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, x86PublicationRow]
-    exact ⟨⟨by rfl, by intro _; trivial⟩, by trivial, by trivial⟩
-  · rcases member with rfl | member
-    · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, aarch64PublicationRow]
-      exact ⟨⟨by rfl, by intro _; trivial⟩, by trivial, by trivial⟩
-    · rcases member with rfl | impossible
-      · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, riscv64PublicationRow]
-        exact ⟨⟨by rfl, by intro _; trivial⟩, by trivial, by trivial⟩
-      · cases impossible
+  refine ⟨codePublicationRows_gut row rows, ?_, ?_⟩
+  all_goals
+    rcases member with rfl | rest
+    · rfl
+    · rcases rest with rfl | rest
+      · rfl
+      · rcases rest with rfl | impossible
+        · rfl
+        · cases impossible
 
 def ImageMeaningAussage : Prop :=
   ImagePrintAussage ∧ ImageLayoutAussage ∧ ImageEntryTooLargeRefusedAussage ∧
