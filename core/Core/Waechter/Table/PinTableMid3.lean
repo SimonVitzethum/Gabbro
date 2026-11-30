@@ -8,14 +8,14 @@ namespace Gabbro.Core.Waechter
 /-- The second middle block of measured pin hashes; `pinTable` appends the newest block. -/
 public meta def pinTableMid3 : Array (Name × UInt64) :=
 #[
-  (`Gabbro.Core.Ast.LowLevel.InterruptsOffAussage, 4666967442390024450),
-  (`Gabbro.Core.Ast.LowLevel.PriorityAtLeastAussage, 5146639573811487061),
-  (`Gabbro.Core.Ast.LowLevel.SendInterruptAussage, 12766251640626053796),
-  (`Gabbro.Core.Ast.LowLevel.RouteLineAussage, 1520586575197458443),
-  (`Gabbro.Core.Ast.LowLevel.TimerSetAussage, 13357531495082522353),
-  (`Gabbro.Core.Ast.LowLevel.WatchAussage, 11916821266268475006),
-  (`Gabbro.Core.Ast.LowLevel.DebugEntryAussage, 13573340616899277124),
-  (`Gabbro.Core.Ast.LowLevel.StepAussage, 1109437820220971457)
+  (`Gabbro.Core.Ast.LowLevel.InterruptsOffAussage, 3872417237173128599),
+  (`Gabbro.Core.Ast.LowLevel.PriorityAtLeastAussage, 172742394376013292),
+  (`Gabbro.Core.Ast.LowLevel.SendInterruptAussage, 3729622024725587001),
+  (`Gabbro.Core.Ast.LowLevel.RouteLineAussage, 6171158235975290466),
+  (`Gabbro.Core.Ast.LowLevel.TimerSetAussage, 12099156183597610864),
+  (`Gabbro.Core.Ast.LowLevel.WatchAussage, 13914074650091440827),
+  (`Gabbro.Core.Ast.LowLevel.DebugEntryAussage, 5496557218011704129),
+  (`Gabbro.Core.Ast.LowLevel.StepAussage, 5167573092751137216)
 ]
 
 end Gabbro.Core.Waechter
