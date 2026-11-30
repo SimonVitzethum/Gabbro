@@ -425,6 +425,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWVerbotenAussage, 14825779737983273133),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoRRErlaubtAussage, 384983129322185157),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWErlaubtAussage, 513045766068047932),
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKatalogAussage, 10299192419065512946),
   (`Gabbro.Core.Ast.Index.IndexFormsAussage, 3302924520577501811),
   (`Gabbro.Core.Ast.Index.ForInFormAussage, 4845785521601663691),
   (`Gabbro.Core.Ast.Index.ForEnumerateFormAussage, 11812515865675463809),
