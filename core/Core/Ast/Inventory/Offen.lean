@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 594 inventory entries: 171 covered, 205 productions, 218 open
-  (58 sofort, 9 substrat, 1 pegel, 150 entwurf).
+  Counts over the 594 inventory entries: 172 covered, 205 productions, 217 open
+  (57 sofort, 9 substrat, 1 pegel, 150 entwurf).
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
 -/
@@ -41,14 +41,13 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 58 entries. -/
+/-- 57 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
     ⟨"surface.SExpr.call", "Call", "Expr", .sofort, "A call to a named function, constructor or builtin with ordered arguments."⟩,
     ⟨"surface.SExpr.built", "Built", "Expr", .sofort, "A built-in operation selected by its source head."⟩,
     ⟨"surface.SExpr.old", "Old", "Expr", .sofort, "Refer to an expression's value at entry to a contract."⟩,
-    ⟨"surface.SExpr.res", "Res", "Expr", .sofort, "Refer to the result bound by a postcondition."⟩,
     ⟨"surface.SExpr.ext", "Ext", "Expr", .sofort, "Extended forms, including ordered arrays (layout at `XKind`). The token printer spells them separate"⟩,
     ⟨"surface.STyp.wrap", "Wrap", "WrittenType / Ty", .sofort, "A wrapping integer representation."⟩,
     ⟨"surface.STyp.embed", "Embed", "WrittenType / Ty", .sofort, "A type embedded at a named bit range, with optional scaling."⟩,
