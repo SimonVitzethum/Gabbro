@@ -145,12 +145,20 @@ def arRun : SysRun ansStart [some (.ref ansGoodStep), some (.ref (lockAcquireSte
   SysRun.cons arStepLoad (SysRun.cons arStepAcq (SysRun.cons arStepRel
     (SysRun.cons arStepSpawn (SysRun.cons arStepClock (SysRun.nil arSpawn)))))
 
-def arUsesRun : SysRunUsesRules allRules arRun :=
-  SysRunUsesRules.cons arStepLoad arUsesLoad arStepAcq
-    (SysRunUsesRules.cons arStepAcq arUsesAcq arStepRel
-      (SysRunUsesRules.cons arStepRel arUsesRel arStepSpawn
-        (SysRunUsesRules.cons arStepSpawn arUsesSpawn arStepClock
-          (SysRunUsesRules.cons arStepClock arUsesClock (SysRunUsesRules.nil arSpawn)))))
+def arUsesRun : SysRunUsesRules allRules arRun := by
+  unfold arRun
+  exact SysRunUsesRules.cons arStepLoad arUsesLoad
+    (SysRun.cons arStepAcq (SysRun.cons arStepRel
+      (SysRun.cons arStepSpawn (SysRun.cons arStepClock (SysRun.nil arSpawn)))))
+    (SysRunUsesRules.cons arStepAcq arUsesAcq
+      (SysRun.cons arStepRel (SysRun.cons arStepSpawn
+        (SysRun.cons arStepClock (SysRun.nil arSpawn))))
+      (SysRunUsesRules.cons arStepRel arUsesRel
+        (SysRun.cons arStepSpawn (SysRun.cons arStepClock (SysRun.nil arSpawn)))
+        (SysRunUsesRules.cons arStepSpawn arUsesSpawn
+          (SysRun.cons arStepClock (SysRun.nil arSpawn))
+          (SysRunUsesRules.cons arStepClock arUsesClock (SysRun.nil arSpawn)
+            (SysRunUsesRules.nil arSpawn)))))
 
 /-- The combined premises hold jointly with the real run: refinement, the six step properties,
     five distinct group fields, an answer-supported access and a complete lock acquisition and
@@ -185,6 +193,7 @@ theorem allRules_erfuellbar : AllRulesErfuellbarAussage := by
     arRun, ?_, ?_, allRules_refines, ?_, arUsesRun, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [ansStart]
+    exact Option.some_ne_none c0
   · simp only [ansStart, if_neg (by omega : (1 : Nat) ≠ 0)]
   · exact ⟨allRules_guarantee_memorySafe, allRules_guarantee_toctouFree,
       allRules_guarantee_leakFree, allRules_guarantee_noDownFlow,
