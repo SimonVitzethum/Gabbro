@@ -61,7 +61,17 @@ def applyStep (s : BaseSystem) (step : Ref.Step) : BaseSystem :=
         answered := rs'.answered
         elapsed := rs'.elapsed
         noncesSeen := rs'.noncesSeen
-        ended := rs'.ended } }
+        ended := rs'.ended
+        locks := rs'.locks
+        refLockQueue := rs'.lockQueue
+        asked := rs'.asked
+        status := rs'.status
+        refCoreOf := rs'.coreOf
+        durable := rs'.durable
+        devPhase := rs'.devPhase
+        declared := rs'.declared
+        groupMembers := rs'.groupMembers
+        barriersReached := rs'.barriersReached } }
 
 theorem applyStep_toRef (s : BaseSystem) (step : Ref.Step) :
     (applyStep s step).toRef = Ref.Step.apply s.toRef step := by

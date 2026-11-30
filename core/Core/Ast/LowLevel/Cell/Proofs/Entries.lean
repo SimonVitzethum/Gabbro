@@ -48,21 +48,30 @@ theorem cellOrigin : CellOriginAussage := by
 
 theorem cellMeaning : CellMeaningAussage := by
   intro form tree s
-  rfl
+  exact cellEvaluate_eq_spec tree s
 
 theorem cellTotal : CellTotalAussage := by
   intro form tree s
   exact (cellEvaluate_total tree s).symm
 
+theorem cellApplyProof : CellApplyAussage := by
+  intro form tree s value specified
+  exact cellApply_result tree s value specified
+
+theorem cellEffectProof : CellEffectAussage := by
+  intro form tree s
+  exact cellApply_effect tree s
+
 theorem cellPurity : CellPurityAussage := by
+  refine ⟨cellApplyProof, cellEffectProof, ?_⟩
   intro form tree s
   cases h : cellEvaluate tree s with
   | none =>
       rw [cellApply, h]
-      exact ⟨rfl, rfl⟩
+      exact ⟨rfl, rfl, fun _ => rfl⟩
   | some value =>
       rw [cellApply, h]
-      exact ⟨rfl, rfl⟩
+      exact ⟨rfl, rfl, fun impossible => by cases impossible⟩
 
 theorem cellElse : CellElseAussage := by
   intro form tree s h
@@ -91,7 +100,7 @@ theorem cellRefinement : CellRefinementAussage := by
 
 def cellEntry (constructor : Lean.Name) : RegistryEntry constructor (cellSchema constructor) :=
   ⟨OriginProofs.surface cellSyntax cellOrigin cellOrigin,
-    ⟨cellMeaning, cellTotal⟩, cellTotal, cellPurity, cellRefinement,
+    ⟨cellMeaning, cellTotal⟩, ⟨cellMeaning, cellTotal⟩, cellElse, cellRefinement,
     ⟨cellPurity, cellElse⟩, cellSatisfiable⟩
 
 def mmaEntry : RegistryEntry ``CellTree.mma (cellSchema ``CellTree.mma) :=
