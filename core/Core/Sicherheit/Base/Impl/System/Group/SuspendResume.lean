@@ -146,10 +146,13 @@ theorem suspendResume_erfuellbar :
       status := fun c => if c = 0 then .running else .running
       shared := Shared.empty (fun c => c) }
   refine ⟨?_, ?_, ?_⟩
-  · exact ⟨0, by simp only [s, if_pos]⟩
+  · refine ⟨s, 0, ?_⟩
+    simp only [s, if_pos]
+    exact Option.some_ne_none c0
   · refine ⟨s, 0, ?_⟩
     refine ⟨?_, ?_⟩
     · simp only [s, if_pos]
+      exact Option.some_ne_none c0
     · simp only [s, if_pos]
   · let sHeld : BaseSystem := { s with status := fun c => .held heldReason }
     refine ⟨sHeld, 0, ?_⟩
