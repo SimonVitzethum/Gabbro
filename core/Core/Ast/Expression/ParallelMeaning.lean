@@ -114,7 +114,7 @@ theorem parallelRunEnd (s : ParallelState) (answers : Nat → Nat) (ws : List Pa
         have hfindCons : (w :: ws).find? (fun v : ParallelStep => v.loc == loc) = some w := by
           simpa only [List.find?_cons, hpos]
         have hlocSym : loc = w.loc := hloc.symm
-        rw [runParallelSteps, ih (applyParallelStep s w) answers uniqTail]
+        rw [runParallelSteps, ih (applyParallelStep s w) uniqTail]
         unfold parallelEndValue
         rw [hfindTail, hfindCons]
         simp only [applyParallelStep, beq_iff_eq, hlocSym, if_pos]
@@ -125,7 +125,7 @@ theorem parallelRunEnd (s : ParallelState) (answers : Nat → Nat) (ws : List Pa
               have : w.loc = loc := beq_iff_eq.mp hbeq
               exact (hloc this).elim
         have hloc' : loc ≠ w.loc := by intro eq; exact hloc eq.symm
-        rw [runParallelSteps, ih (applyParallelStep s w) answers uniqTail]
+        rw [runParallelSteps, ih (applyParallelStep s w) uniqTail]
         simp only [parallelEndValue, List.find?_cons, hbool, if_false,
           applyParallelStep, beq_iff_eq, hloc', if_neg]
 
