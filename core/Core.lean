@@ -99,6 +99,7 @@ public import Core.Linken.Montage.Abgeschlossen
 public import Core.Linken.Montage.Bruecke
 public import Core.Linken.Montage.Band
 public import Core.Linken.Montage.EintritteImBand
+public import Core.Linken.Montage.EintritteAusLink
 public import Core.Linken.Montage.SegmentChirurgie
 public import Core.Linken.Montage.SegmentEintritt
 public import Core.Linken.Montage.SegmentStart
