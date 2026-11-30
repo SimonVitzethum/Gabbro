@@ -121,7 +121,15 @@ theorem dstep5 : BaseStep d5 d6 := by rfl
 theorem dstep6 : BaseStep d6 d7 := by rfl
 theorem dstep7 : BaseStep d7 d8 := by rfl
 theorem dstep8 : BaseStep d8 d9 := by rfl
-theorem dstep9 : BaseStep d9 d10 := by rfl
+theorem dstep9 : BaseStep d9 d10 := by
+  simp only [BaseStep, baseStep, stepFrameTotal, stepFrame, stepBlock, stepStmt, stepCore,
+    enterBraced, enterDirect, restCont, findFunction, bindArgsFor, bindParams, d9, d10, mk,
+    dCallBlock, dBindCall, dBindWritten, dBindBinding, dCallFrame, dRestBlock, dDoneBlock,
+    callee, calleeBody, calleeBodyBlock, BBlock.bindings, BStmt.bindings, BCore.bindings,
+    List.find?, List.map_nil, List.reverse_nil, if_pos, if_neg, Option.getD,
+    List.nil_append, witnessName_beq, witnessValBeq, dBindWrittenValid, dBindOrdinary,
+    witnessDirectName, witnessOrdinary]
+  rfl
 theorem dstep10 : BaseStep d10 d11 := by rfl
 theorem dstep11 : BaseStep d11 d12 := by rfl
 theorem dstep12 : BaseStep d12 d13 := by rfl
