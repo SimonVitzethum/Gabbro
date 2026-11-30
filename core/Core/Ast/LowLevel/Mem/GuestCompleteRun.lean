@@ -102,16 +102,43 @@ theorem guestRunExitFrame_erfuellbar : GuestRunExitFrameErfuellbarAussage := by
   exact ⟨k, h, u, code, start, s, config, trace, last, hardware, row, admitted, accepted, reach,
     steps, .memory 0 .write, leaves⟩
 
+/-- The infinite run starts at the reached state, executes a real committed byte step at its
+    first cut and continues with non-exit actions. A constant state with an all-none trace is
+    not a witness: it leaves the event clauses of `GuestRunInfiniteFrameAussage` vacuous. -/
 def GuestRunInfiniteFrameErfuellbarAussage : Prop :=
   ∃ (k : Katalog) (h : Katalog.Umgebung) (u : VirtUnit) (code : List MemInstruction)
-    (start : AussenStart) (s : MemState) (config : VirtConfig),
+    (start : AussenStart) (s : MemState) (config : VirtConfig)
+    (states : Nat → MemState) (trace : Nat → Option (SchrittSpur Nat UInt8)),
     Hardware k h ∧ VirtUnitAussage k h u ∧ (memProgram k code).ZulStart h start ∧
     (memProgram k code).system.IErreichbar (I.startzustand (memProgram k code) start).2 s ∧
-    GuestRunInfinite h u start.regions entryContext 0 0 config 2 (fun _ => s) (fun _ => none)
+    states 0 = s ∧ GuestRunInfinite h u start.regions entryContext 0 0 config 2 states trace ∧
+    (trace 0).isSome = true
+
+private theorem boundVirtStep_graph {h u s c core slot config request result}
+    (step : BoundVirtStep h u s c core slot config request result)
+    (graph : SpeicherGraph Nat UInt8) :
+    BoundVirtStep h u { s with graph := graph } c core slot config request result := by
+  obtain ⟨entry, bind, estep⟩ := step
+  refine ⟨entry, ?_, estep⟩
+  unfold bindVirtEntry stageTwoReady stageTwoTableReady MemFrame.covered
+    MemFrame.stageTwoPageReady MemRegion.live at bind ⊢
+  exact bind
 
 theorem guestRunInfiniteFrame_erfuellbar : GuestRunInfiniteFrameErfuellbarAussage := by
-  obtain ⟨k, h, u, code, start, s, config, hardware, row, admitted, reach,
-    _, _, _, _, step⟩ := stageTwoEntry_erfuellbar
-  exact ⟨k, h, u, code, start, s, config, hardware, row, admitted, reach, fun _ => .proceed step⟩
+  obtain ⟨k, h, u, code, start, s, config, value, trace, next, hardware, row, admitted,
+    accepted, reach, implReach, read, writeFault, proceed⟩ := guestMemory_erfuellbar
+  obtain ⟨physical, generation, byte, translated, binding, execute⟩ := read
+  have nextFrame : next = { s with graph := next.graph } :=
+    (GuestByteAccess.execute_iff.mp execute).2.1
+  refine ⟨k, h, u, code, start, s, config,
+    (fun n => match n with | 0 => s | _ + 1 => next),
+    (fun n => match n with | 0 => some trace | _ + 1 => none),
+    hardware, row, admitted, reach, rfl, ?_, rfl⟩
+  intro n
+  cases n with
+  | zero => exact .memory read
+  | succ n =>
+      rw [nextFrame]
+      exact .proceed (boundVirtStep_graph proceed next.graph)
 
 end Gabbro.Core.Ast.LowLevel
