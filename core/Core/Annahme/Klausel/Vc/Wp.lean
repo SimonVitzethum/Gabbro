@@ -56,6 +56,7 @@ def substTerm (i : Nat) (t : Term) : Term → Term
   | .setEmpty => .setEmpty
   | .setInsert a b => .setInsert (substTerm i t a) (substTerm i t b)
   | .setCard a => .setCard (substTerm i t a)
+  | .intMul a b => .intMul (substTerm i t a) (substTerm i t b)
 
 /-- Substitute in a formula body. -/
 def substForm (i : Nat) (t : Term) : Form → Form
@@ -85,6 +86,7 @@ def shiftOldTerm : Term → Term
   | .intAdd a b => .intAdd (shiftOldTerm a) (shiftOldTerm b)
   | .intNeg a => .intNeg (shiftOldTerm a)
   | .intMulConst k a => .intMulConst k (shiftOldTerm a)
+  | .intMul a b => .intMul (shiftOldTerm a) (shiftOldTerm b)
   | a => a
 
 /-- Transport a whole formula to the old snapshot. -/

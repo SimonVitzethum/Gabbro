@@ -105,6 +105,9 @@ def evalTerm (env : Env) : Term → Val
   | .setCard s => match evalTerm env s with
       | .set s' => .int (s'.length : Int)
       | _ => .int 0
+  | .intMul a b => match evalTerm env a, evalTerm env b with
+      | .int x, .int y => .int (x * y)
+      | _, _ => .int 0
 
 mutual
   /-- Boolean equality of values; used by the equality atom. -/

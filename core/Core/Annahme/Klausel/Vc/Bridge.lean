@@ -90,7 +90,11 @@ def termOfExprLayer (old : Bool) {scope : Scope} {ty : Ty .value} : Expr scope t
           match termOfExprLayer old left, termOfExprLayer old right with
           | some l, some r => some (.intAdd l (.intNeg r))
           | _, _ => none
-      | .mul => none
+       | .mul =>
+           match termOfExprLayer old left, termOfExprLayer old right with
+           | some l, some r => some (.intMul l r)
+           | _, _ => none
+
   | .arrayIndex base index _ _ =>
       match old with
       | true => none
