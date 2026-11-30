@@ -76,24 +76,38 @@ end Gabbro.Core.Speicher
   row's `intern` axiom closes it. No counterexample to the cheap mapping (standard instructions
   plus the fake relaxed-load/control dependency) has been found.
 
-  STATUS (this wave). The following steps are proved in `KohaerenzQuer.lean`:
-    - `obs_intern`: every observed-by step (`rfe`, `fre`, `coe`) is an internal-visibility step;
-      hence internal paths stay at one location.
-    - `po_mo`: program order between two writes of one location is modification order (the
-      opposite modification order would close an internal cycle).
-    - `HbFolge` and `hbMitSw_folge`: a synchronising `hb` path splits into maximal program-order
-      segments joined by `sw` edges.
-    - `mo_sc_in_ob` and `rb_sc_in_ob`: modification order and reads-before between two `seq_cst`
-      accesses are ordered-before (external step: observed-by; internal step: the context clause
-      forces program order, whose opposite would close an internal cycle).
+  STATUS. Proved in `KohaerenzQuer.lean`:
+    - `obs_intern`, `po_mo`, `HbFolge`, `hbMitSw_folge`, `hbFolge_als_pfad`;
+    - `mo_sc_in_ob`, `rb_sc_in_ob`: modification order and reads-before between two `seq_cst`
+      accesses are ordered-before;
+    - `rs_mo_oder_gleich`, `rs_ob_von_po_freigabe`: a release store carries every program-order
+      predecessor into ordered-before each member of its release sequence, including a final
+      relaxed read-modify-write. The head precedes each member in modification order, so the
+      internal reads-from step into an update is replaced by the release-sequence clause of
+      `a64bob`; the previously reported obstruction at a relaxed update is closed;
+    - `psc_in_ob_von_hb`: partial SC is ordered-before whenever happens-before is (program order
+      is itself happens-before, so the two sides of the cross-location SC-base case are carried).
 
-  The missing step is the contraction itself, at `KohaerenzQuer.lean`: with `HbFolge` in hand, show
-  that every maximal `po` segment is ordered-before (a segment into a release by
-  `a64bob_von_freigabe`, one out of an acquire by `a64bob_von_akquire`), that every `sw` edge is
-  either observed-by (external reads-from) or internal (`sw_intern_zugriff`), and then close the
-  mixed cycle. The obstruction is a release sequence ending in a relaxed read-modify-write: its
-  internal reads-from step is internal but not ordered-before, so the ob path stops there. The
-  contraction must switch from ob to internal exactly at such a step; a precise lemma for that
-  switch is still open. Removing `hhb`/`heco` from `lowerAArch64KorrektAussage` and proving `hpsc`
-  both depend on this switch.
+  THE REMAINING STEP. With `HbFolge`, a synchronising `hb` path splits into maximal program-order
+  segments joined by `sw` edges. Each segment is `a64ob` (into a release by
+  `a64bob_von_freigabe`, out of an acquire by `a64bob_von_akquire`); each `sw` edge is an internal
+  path (`sw_intern_zugriff`), and each `eco` step is internal (`obs_intern`). The cycle is therefore
+  a closed alternating path of `a64ob` segments and internal segments. What is still missing is the
+  contraction of that alternating path into a single cycle in one relation: a lemma of the shape
+
+    theorem ob_intern_kontraktion (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+      {a b : E} (hh : HbFolge G a b) (he : G.eco b a) :
+      (Relation.TransGen (H.a64ob Z) (ab a) (ab b) ∧
+        H.a64ob Z (ab b) (ab a)) ∨
+      (Relation.TransGen H.a64internSchritt (ab a) (ab b) ∧
+        Relation.TransGen H.a64internSchritt (ab b) (ab a))
+
+  whose two conclusions are refuted by `hk.extern` and `hk.intern`. The proof must find a boundary
+  edge that is both ordered-before and internal (a same-location program order into a release or
+  out of an acquire, or an internal reads-from from an update into an acquire) and show that one
+  whole side of the cycle stays in the chosen relation. A final reads-from into a relaxed plain
+  write of the release sequence is internal only; such a synchronisation cannot be carried into
+  `a64ob` by the clauses above and must be handled on the internal side. Removing `hhb`/`heco`
+  from `lowerAArch64KorrektAussage` and pinning an unconditional statement depend on this
+  contraction. No counterexample to the mapping has been found.
   -/
