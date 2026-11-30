@@ -250,11 +250,7 @@ public meta def pinTableMid2 : Array (Name × UInt64) :=
   (`Gabbro.Core.Annahme.Klausel.ClauseCompleteAussage, 10531746926922055239),
   (`Gabbro.Core.Annahme.Klausel.ClauseDecisionAussage, 10816289496749035850),
   (`Gabbro.Core.Annahme.Klausel.ClauseSatisfiableAussage, 16223705120775065143),
-  (`Gabbro.Core.Ast.LowLevel.Timing.TimingAussage, 1424222924792759415),
-  (`Gabbro.Core.Ast.LowLevel.WorldSyntaxAussage, 10749090920923687307),
-  (`Gabbro.Core.Ast.LowLevel.WorldOriginAussage, 14153893920196049858),
-  (`Gabbro.Core.Ast.LowLevel.WorldMeaningAussage, 15354186687069100726),
-  (`Gabbro.Core.Ast.LowLevel.WorldTotalAussage, 245596560305666154)
+  (`Gabbro.Core.Ast.LowLevel.Timing.TimingAussage, 1424222924792759415)
 ]
 
 end Gabbro.Core.Waechter
