@@ -44,12 +44,16 @@ def reinesSchreiben (a : E) : Prop := G.schreibt a ∧ ¬ G.liest a
 /-- A plain read: reads but does not write. -/
 def reinesLesen (a : E) : Prop := G.liest a ∧ ¬ G.schreibt a
 
-/-- **Preserved program order of x86-TSO.** Program order is preserved for every pair except a
-     write followed by a read of a different location (the read may bypass the buffered write);
-     a same-location pair is always preserved, and any pair touching a barrier is preserved. -/
+/-- **Preserved program order of x86-TSO** (`po \ (W × R)` with implied barriers). Every
+     program-order pair is preserved except a write followed by a read: the read may bypass the
+     buffered write, even at the same location (store forwarding). A pair touching an MFENCE or a
+     LOCK'd update is preserved in either direction; those are the implied barriers of
+     Owens/Sarkar/Sewell 2009 and of `x86tso.cat`'s `implied`/`mfence`. Same-location coherence is
+     NOT carried by `ppo` but by `kohaerent`/`fifo` below, exactly as in the published model's
+     `acyclic (po-loc | amo | com)` axiom. -/
 def ppo (a b : E) : Prop :=
   G.po a b ∧
-    (G.ort a = G.ort b ∨ ¬ (G.schreibt a ∧ G.liest b) ∨ G.barriere a ∨ G.barriere b)
+    (¬ (G.schreibt a ∧ G.liest b) ∨ G.barriere a ∨ G.barriere b)
 
 /-- External reads-from. -/
 def rfe (a b : E) : Prop := G.rf a b ∧ G.extern a b
@@ -104,26 +108,26 @@ theorem ghb_zyklisch (hxt : G.XtsoKonsistent) (a : E) (h : G.ghb a a) : False :=
   hxt.ghb a (.single h)
 
 theorem ppo_von_po {a b : E} (p : G.po a b)
-    (h : G.ort a = G.ort b ∨ ¬ (G.schreibt a ∧ G.liest b) ∨ G.barriere a ∨ G.barriere b) :
+    (h : ¬ (G.schreibt a ∧ G.liest b) ∨ G.barriere a ∨ G.barriere b) :
     G.ppo a b := ⟨p, h⟩
 
 theorem ppo_lesen_lesen {a b : E} (p : G.po a b) (ha : G.reinesLesen a) (hb : G.reinesLesen b) :
     G.ppo a b :=
-  ⟨p, Or.inr (Or.inl (fun h => ha.2 h.1))⟩
+  ⟨p, Or.inl (fun h => ha.2 h.1)⟩
 
 theorem ppo_lesen_schreiben {a b : E} (p : G.po a b) (ha : G.reinesLesen a)
     (hb : G.reinesSchreiben b) : G.ppo a b :=
-  ⟨p, Or.inr (Or.inl (fun h => ha.2 h.1))⟩
+  ⟨p, Or.inl (fun h => ha.2 h.1)⟩
 
 theorem ppo_schreiben_schreiben {a b : E} (p : G.po a b) (ha : G.reinesSchreiben a)
     (hb : G.reinesSchreiben b) : G.ppo a b :=
-  ⟨p, Or.inr (Or.inl (fun h => hb.2 h.2))⟩
+  ⟨p, Or.inl (fun h => hb.2 h.2)⟩
 
 theorem ppo_vor_barriere {a b : E} (p : G.po a b) (hb : G.barriere b) : G.ppo a b :=
-  ⟨p, Or.inr (Or.inr (Or.inr hb))⟩
+  ⟨p, Or.inr (Or.inr hb)⟩
 
 theorem ppo_nach_barriere {a b : E} (p : G.po a b) (ha : G.barriere a) : G.ppo a b :=
-  ⟨p, Or.inr (Or.inr (Or.inl ha))⟩
+  ⟨p, Or.inr (Or.inl ha)⟩
 
 theorem rfe_von_rf {a b : E} (h : G.rf a b) (e : G.extern a b) : G.rfe a b := ⟨h, e⟩
 

@@ -39,8 +39,7 @@ abbrev sbGhbKlein (a b : SbEv) : Prop :=
 theorem sb_ppo_klein {m : Modus} {a b : SbEv} (h : (sbGraph m).ppo a b) : sbPpoKlein a b := by
   revert h
   change sbPo a b ∧
-      ((sbLab m a).ort = (sbLab m b).ort ∨
-        ¬ ((sbLab m a).art.schreibt ∧ (sbLab m b).art.liest) ∨
+      (¬ ((sbLab m a).art.schreibt ∧ (sbLab m b).art.liest) ∨
         ((sbLab m a).art = .zaun ∨ (sbLab m a).art = .rmw) ∨
         ((sbLab m b).art = .zaun ∨ (sbLab m b).art = .rmw)) →
     sbPpoKlein a b
