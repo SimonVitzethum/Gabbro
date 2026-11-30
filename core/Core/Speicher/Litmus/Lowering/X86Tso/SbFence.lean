@@ -105,7 +105,7 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     change sbfPo b c at hq
     change sbfPo a c
     revert hp hq
-    cases a <;> cases b <;> cases c <;> sbf_klein
+    cases a <;> cases b <;> cases c <;> decide
   po_irrefl := by
     intro a
     change ¬ sbfPo a a
@@ -135,7 +135,7 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     change sbfRf w r at h
     change sbfRf w' r at h'
     revert h h'
-    cases w <;> cases w' <;> cases r <;> sbf_klein
+    cases w <;> cases w' <;> cases r <;> decide
   mo_schreibt := by
     intro a b h
     change sbfMo a b at h
@@ -151,7 +151,7 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     change sbfMo b c at h'
     change sbfMo a c
     revert h h'
-    cases a <;> cases b <;> cases c <;> sbf_klein
+    cases a <;> cases b <;> cases c <;> decide
   mo_irrefl := by
     intro a
     change ¬ sbfMo a a
@@ -184,7 +184,8 @@ theorem sbfXtsoKonsistent : sbfGraph.XtsoKonsistent where
     cases a <;> cases b <;> sbf_klein
   atomar := by
     intro w u w' hrf hu hmo hmo'
-    exact hmo'
+    change (sbfLab u).art = .rmw at hu
+    cases u <;> sbf_klein
   liest_vorher := by
     intro w u hrf hu
     change sbfRf w u at hrf

@@ -87,7 +87,7 @@ theorem tx_wf : txGraph.Wohlgeformt where
     change txPo b c at hq
     change txPo a c
     revert hp hq
-    cases a <;> cases b <;> cases c <;> tx_klein
+    cases a <;> cases b <;> cases c <;> decide
   po_irrefl := by
     intro a
     change ¬ txPo a a
@@ -117,7 +117,7 @@ theorem tx_wf : txGraph.Wohlgeformt where
     change txRf w r at h
     change txRf w' r at h'
     revert h h'
-    cases w <;> cases w' <;> cases r <;> tx_klein
+    cases w <;> cases w' <;> cases r <;> decide
   mo_schreibt := by
     intro a b h
     change txMo a b at h
@@ -133,7 +133,7 @@ theorem tx_wf : txGraph.Wohlgeformt where
     change txMo b c at h'
     change txMo a c
     revert h h'
-    cases a <;> cases b <;> cases c <;> tx_klein
+    cases a <;> cases b <;> cases c <;> decide
   mo_irrefl := by
     intro a
     change ¬ txMo a a
@@ -168,7 +168,11 @@ theorem txXtsoKonsistent : txGraph.XtsoKonsistent where
     cases a <;> cases b <;> tx_klein
   atomar := by
     intro w u w' hrf hu hmo hmo'
-    exact hmo'
+    change txRf w u at hrf
+    change (txLab u).art = .rmw at hu
+    change txMo w w' at hmo
+    change txMo w' u at hmo'
+    cases w <;> cases u <;> cases w' <;> tx_klein
   liest_vorher := by
     intro w u hrf hu
     change txRf w u at hrf
