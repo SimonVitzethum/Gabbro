@@ -44,7 +44,7 @@ def regionRights (s : AccelSpaceState) (region : Nat) : Option (List AccelMapRig
     row, and the region is not mapped twice. -/
 def mapAdmissible (s : AccelSpaceState) (space region : Nat) (right : AccelMapRight) : Bool :=
   decide (s.spaces.contains space = true ∧ (regionRights s region).isSome = true ∧
-    (regionRights s region).getD [].contains right = true ∧
+    ((regionRights s region).getD []).contains right = true ∧
     s.rowRights.contains right = true ∧ s.mappings.all (fun m => m.region != region) = true)
 
 theorem mapAdmissible_iff (s : AccelSpaceState) (space region : Nat) (right : AccelMapRight) :
