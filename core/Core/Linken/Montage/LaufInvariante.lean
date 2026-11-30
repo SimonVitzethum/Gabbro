@@ -12,14 +12,6 @@ open Gabbro.Core.Annahme
 open Gabbro.Core.Maschine
 open Gabbro.Core.Katalog
 
-/-- The proposed run invariant: a running context carries no outstanding return value and no stop
-    reason. This definition is stated so the model rule it needs can be refuted explicitly. -/
-def LaeufendTraegtKeinenAbschluss (frag : Fragment) (platform : Plattform)
-    (ρ : I.Lauf (frag.einheit platform)) : Prop :=
-  ∀ j c, (ρ.zeit.zustand j).status c = .laeuft →
-    ((ρ.zeit.zustand j).lokal c).rueckgabe = none ∧
-      ((ρ.zeit.zustand j).lokal c).stopp = none
-
 /-- A frame with no stored continuation answers a `rueckVoid` with a finished stop reason and no
     return value. This is the local half of the counterexample; the frame's status field is not
     touched by the evaluation, so a running context keeps its status while gaining a stop reason. -/
@@ -251,11 +243,14 @@ theorem rv_forceStep (ρ : I.Lauf E_rv) (hρ : I.Laeufe E_rv ρ)
   | wartet label _ _ =>
     cases label
 
-/-- The running-context invariant is false in the model: there is a valid ideal run of the linked
-    return fragment whose first successor still runs the entry context but carries a stop reason. -/
+/-- The discarded running-context claim is false in the model: there is a valid ideal run of the
+    linked return fragment whose first successor still runs the entry context but carries a stop
+    reason. -/
 theorem laeufend_traegt_keinen_abschluss_widerlegt :
     ∃ (ρ : I.Lauf E_rv) (hρ : I.Laeufe E_rv ρ),
-      ¬ LaeufendTraegtKeinenAbschluss fragRV .x86_64 ρ := by
+      ∃ j c, (ρ.zeit.zustand j).status c = .laeuft ∧
+        (((ρ.zeit.zustand j).lokal c).rueckgabe ≠ none ∨
+          ((ρ.zeit.zustand j).lokal c).stopp ≠ none) := by
   obtain ⟨h, hwF, hardwareH, fairH⟩ :=
     katalog_nichtLeer E_rv.katalog (Plattform.katalog_wohlgeformt .x86_64)
   have imageH : E_rv.bild.gueltig E_rv.katalog.plattform.ziel :=
@@ -328,10 +323,9 @@ theorem laeufend_traegt_keinen_abschluss_widerlegt :
     rw [st0.2.1]
     simp only [Befehl.nach, Function.update_self, Befehl.auswerten, Rahmen.rueckkehr,
       rv_start_fortsetzungen s, Option.isSome_none, Bool.false_eq_true, if_false]
-  refine ⟨ρ, hρ, ?_⟩
-  intro hinv
-  have hconj := hinv 1 eintritt hstatus1
-  rw [hstopp1] at hconj
-  cases hconj.2
+  refine ⟨ρ, hρ, 1, eintritt, hstatus1, Or.inr ?_⟩
+  rw [hstopp1]
+  intro h
+  cases h
 
 end Gabbro.Core.Linken
