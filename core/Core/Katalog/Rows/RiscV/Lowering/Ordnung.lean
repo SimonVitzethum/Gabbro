@@ -66,8 +66,40 @@ theorem ecoInKoh (L : LowerRiscV G H W ab) {a b : E} (h : G.eco a b) :
         · exact Or.inl ((L.einbettung.mo _ _).1 hmo)
         · exact Or.inr (Or.inr (Or.inl (L.einbettung.rb hrb))))
 
-/-- Every program-order edge of an `seq_cst` source is ordered-before by rule 7. -/
-theorem poInOb (L : LowerRiscV G H W ab) (hsc : ∀ e, G.sc e)
+/-- A control dependency into a store is preserved program order (RVWMO rule 11). -/
+theorem ppoVonCtrl {a b : F} (ha : mem H W a) (hd : W.ctrlDep a b)
+    (hb : schreibe H W b) : ppo H W a b := by
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    (Or.inr (Or.inl ⟨ha, hd, hb⟩))))))))))
+
+/-- Every program-order edge of an embedded source is ordered-before. The order is DERIVED from
+    the compiler data in `poSicherung`: rule 5 for an acquire annotation, rule 6 for a release
+    annotation, rule 7 for two RCsc annotations, rule 4 for an inserted or source fence, rule 11
+    for the control dependency after a relaxed load. No order is assumed. -/
+theorem poInOb (L : LowerRiscV G H W ab) {a b : E} (hpo : G.po a b)
+    (ha : G.liest a ∨ G.schreibt a) (hb : G.liest b ∨ G.schreibt b) :
+    rvwmoOb H W (ab a) (ab b) := by
+  have hma : mem H W (ab a) := (L.memBild a).2 ha
+  have hmb : mem H W (ab b) := (L.memBild b).2 hb
+  have hpo' : H.po (ab a) (ab b) := (L.einbettung.po a b).1 hpo
+  rcases L.poSicherung a b hpo ha hb with hs | hs | hs | hs | hs | hs
+  · exact obVonPpo (ppoVonErwerb (L.erwerbBild a hs.1 hs.2.1) hpo' hmb)
+  · exact obVonPpo (ppoVonFreigabe hma hpo' (L.freigabeBild b hs.2.1 hs.2.2))
+  · exact obVonPpo (ppoVonRcsc (L.rcscBild a hs.1) hpo' (L.rcscBild b hs.2))
+  · exact obVonPpo (fence_ppo_rwrw hs hma hmb)
+  · exact obVonPpo (ppoVonCtrl hma hs.2.2.2 ((L.schreibt b).2 hs.2.1))
+  · rcases hs with ⟨f, _, hfa, hfb, hst⟩
+    have hf : W.fence (ab f) = .rwrw := by
+      rcases hst with hst | hst
+      · exact L.syncZaun f hst
+      · exact L.scZaun f hst
+    exact obVonPpo (fence_ppo_rwrw
+      (⟨ab f, (L.einbettung.po a f).1 hfa, hf, (L.einbettung.po f b).1 hfb⟩) hma hmb)
+
+/-- The SC fragment is also discharged directly by rule 7; used by the conditional statement,
+    which does not assume that every event is a memory access. -/
+theorem poInObSc (L : LowerRiscV G H W ab) (hsc : ∀ e, G.sc e)
     {a b : E} (hpo : G.po a b) : rvwmoOb H W (ab a) (ab b) := by
   exact obVonPpo (ppoVonRcsc (rcscBild L a (hsc a))
     ((L.einbettung.po a b).1 hpo) (rcscBild L b (hsc b)))
@@ -82,19 +114,12 @@ theorem ecoInOb (L : LowerRiscV G H W ab) (hsc : ∀ e, G.sc e)
     rcases hst with hrfxy | hmo | hrb
     · rcases L.rfExternOderPo hrfxy with hne | hpo
       · exact obVonRfe ⟨(L.einbettung.rf x y).1 hrfxy, hne⟩
-      · exact L.poInOb hsc hpo
+      · exact L.poInObSc hsc hpo
     · exact obVonMo ((L.einbettung.mo x y).1 hmo)
     · exact obVonRb (L.einbettung.rb hrb)
   induction h with
   | single hst => exact step hst
   | tail y hy ih => exact rvwmoOb_trans ih (step hy)
-
-/-- A control dependency into a store is preserved program order (RVWMO rule 11). -/
-theorem ppoVonCtrl {a b : F} (ha : mem H W a) (hd : W.ctrlDep a b)
-    (hb : schreibe H W b) : ppo H W a b := by
-  simp only [ppo]
-  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inl ⟨ha, hd, hb⟩))))))))))
 
 /-- A source release sequence reaches an equal image or an ordered-before image. A `po` member
     is ordered by rule 1 (both endpoints write at one location), an `rmw` member by modification
@@ -133,7 +158,7 @@ theorem swInOb (L : LowerRiscV G H W ab) (hk : RvwmoKonsistent H W)
   have hxb : rvwmoOb H W (ab x) (ab b) := by
     rcases L.rfExternOderPo hrfxb with hne | hpo
     · exact obVonRfe ⟨(L.einbettung.rf x b).1 hrfxb, hne⟩
-    · exact L.poInOb hsc hpo
+    · exact L.poInObSc hsc hpo
   rcases hxob with heq | hob
   · simpa only [heq] using hxb
   · exact rvwmoOb_trans hob hxb
@@ -146,12 +171,12 @@ theorem hbInOb (L : LowerRiscV G H W ab) (hk : RvwmoKonsistent H W)
   induction h with
   | single hst =>
       rcases hst with hpo | hsw
-      · exact L.poInOb hsc hpo
+      · exact L.poInObSc hsc hpo
       · exact L.swInOb hk hsc hf hsw
   | tail _ hst ih =>
       exact rvwmoOb_trans ih (by
         rcases hst with hpo | hsw
-        · exact L.poInOb hsc hpo
+        · exact L.poInObSc hsc hpo
         · exact L.swInOb hk hsc hf hsw)
 
 /-- No thin air of an `seq_cst` source: every `po u rf` step is ordered-before. An internal
@@ -159,19 +184,19 @@ theorem hbInOb (L : LowerRiscV G H W ab) (hk : RvwmoKonsistent H W)
 theorem porfInOb (L : LowerRiscV G H W ab) (hsc : ∀ e, G.sc e)
     {a b : E} (h : G.porf a b) : rvwmoOb H W (ab a) (ab b) := by
   rcases h with hpo | hrfxb
-  · exact L.poInOb hsc hpo
+  · exact L.poInObSc hsc hpo
   · rcases L.rfExternOderPo hrfxb with hne | hpo
     · exact obVonRfe ⟨(L.einbettung.rf a b).1 hrfxb, hne⟩
-    · exact L.poInOb hsc hpo
+    · exact L.poInObSc hsc hpo
 
 /-- The SC base of an `seq_cst`, fence-free source is ordered-before. -/
 theorem scbInOb (L : LowerRiscV G H W ab) (hk : RvwmoKonsistent H W)
     (hsc : ∀ e, G.sc e) (hf : G.OhneZaun)
     {a b : E} (h : G.scb a b) : rvwmoOb H W (ab a) (ab b) := by
   rcases h with hpo | ⟨c, d, hac, _, hcd, hdb, _⟩ | ⟨hhb, _⟩ | hmo | hrb
-  · exact L.poInOb hsc hpo
-  · exact rvwmoOb_trans (L.poInOb hsc hac)
-      (rvwmoOb_trans (L.hbInOb hk hsc hf hcd) (L.poInOb hsc hdb))
+  · exact L.poInObSc hsc hpo
+  · exact rvwmoOb_trans (L.poInObSc hsc hac)
+      (rvwmoOb_trans (L.hbInOb hk hsc hf hcd) (L.poInObSc hsc hdb))
   · exact L.hbInOb hk hsc hf hhb
   · exact obVonMo ((L.einbettung.mo a b).1 hmo)
   · exact obVonRb (L.einbettung.rb hrb)

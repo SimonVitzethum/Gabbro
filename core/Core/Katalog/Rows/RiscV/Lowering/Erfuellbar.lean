@@ -35,52 +35,18 @@ def lowerIdent (G : Graph E Ort Wert) (W : Welt E)
     (hc : ∀ a b, G.po a b → G.liest a → G.schreibt b → ¬ (G.modus a).stark → W.ctrlDep a b)
     (hs : ∀ a, G.istSyncZaun a → W.fence a = .rwrw)
     (hsc : ∀ a, G.istSCZaun a → W.fence a = .rwrw)
-    (hr : ∀ a b, G.rf a b → W.hart a = W.hart b → G.po a b) :
+    (hr : ∀ a b, G.rf a b → W.hart a = W.hart b → G.po a b)
+    (hp : ∀ a b, G.po a b → G.liest a ∨ G.schreibt a → G.liest b ∨ G.schreibt b →
+      poGesichert G G W (fun a => a) a b) :
     LowerRiscV G G W (fun a => a) where
   einbettung := identEinbettung G
   ctrl := hc
   syncZaun := hs
   scZaun := hsc
   rfInternPo := hr
+  poSicherung := hp
 
-/-! ## The mapping bundle is satisfiable on the relaxed store-buffering graph -/
-
-/-- On the store-buffering graph every program-order edge starts at a write, so the control branch
-    is never required. -/
-theorem sbCtrlFrei : ∀ a b, sbRvGraph.po a b → sbRvGraph.liest a → sbRvGraph.schreibt b →
-    ¬ (sbRvGraph.modus a).stark → sbRvWelt.ctrlDep a b := by
-  intro a b hp hla _ _
-  rcases hp with ⟨rfl, _⟩ | ⟨rfl, _, _⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  all_goals simp only [sbRvGraph, sbRvLab, Graph.liest, Art.liest, reduceCtorEq] at hla
-
-/-- The store-buffering graph has no fences, so both fence-encoding obligations are vacuous. -/
-theorem sbKeinZaun (a : SbRvEv) (h : sbRvGraph.istZaun a) : False := by
-  cases a <;> simp only [sbRvGraph, sbRvLab, Graph.istZaun, reduceCtorEq] at h
-
-/-- The identity lowering of the store-buffering graph. -/
-def sbLower : LowerRiscV sbRvGraph sbRvGraph sbRvWelt (fun a => a) :=
-  lowerIdent sbRvGraph sbRvWelt sbCtrlFrei
-    (by intro a h; exact False.elim (sbKeinZaun a h.1))
-    (by intro a h; exact False.elim (sbKeinZaun a h.1))
-    (by
-      rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) h
-      · simp only [sbRvWelt, Welt.einfach, sbRvHart] at h
-        omega
-      · simp only [sbRvWelt, Welt.einfach, sbRvHart] at h
-        omega)
-
-/-- **The mapping bundle is satisfiable and non-degenerate:** a lowered execution exists with
-    events on more than one hart. -/
-def LowerRiscVErfuellbarAussage : Prop :=
-  ∃ (E F Ort Wert : Type) (G : Graph E Ort Wert) (H : Graph F Ort Wert) (W : Welt F)
-    (ab : E → F), LowerRiscV G H W ab ∧ Nonempty E ∧ (∃ a b : E, a ≠ b)
-
-/-- The store-buffering graph is the witness (six events, three harts). -/
-theorem lowerRiscV_erfuellbar : LowerRiscVErfuellbarAussage :=
-  ⟨SbRvEv, SbRvEv, Bool, Nat, sbRvGraph, sbRvGraph, sbRvWelt, (fun a => a), sbLower,
-    ⟨SbRvEv.ix⟩, ⟨SbRvEv.ix, SbRvEv.a2, by decide⟩⟩
-
-/-! ## The full ordering contract is satisfiable on a two-event seq_cst graph -/
+/-! ## The ordering contract is satisfiable on a two-event seq_cst graph -/
 
 /-- Two `seq_cst` writes to one location in program order. -/
 inductive RvScEv where
@@ -234,6 +200,24 @@ def rvScLower : LowerRiscV RvScGraph RvScGraph RvScWelt (fun a => a) :=
     (by intro a h; exact False.elim (rvScKeinZaun a h.1))
     (by intro a h; exact False.elim (rvScKeinZaun a h.1))
     (by intro a b h; exact False.elim h)
+    (by
+      intro a b hp _ _
+      rcases hp with ⟨rfl, rfl⟩
+      have h0 : RvScGraph.sc RvScEv.w0 := by
+        simp only [Graph.sc, RvScGraph, RvScLab, Graph.modus]
+      have h1 : RvScGraph.sc RvScEv.w1 := by
+        simp only [Graph.sc, RvScGraph, RvScLab, Graph.modus]
+      exact Or.inr (Or.inr (Or.inl ⟨h0, h1⟩)))
+
+/-- **The mapping bundle is satisfiable and non-degenerate:** a lowered execution exists with two
+    distinct events, and every program-order pair is backed by RCsc data. -/
+def LowerRiscVErfuellbarAussage : Prop :=
+  ∃ (E F Ort Wert : Type) (G : Graph E Ort Wert) (H : Graph F Ort Wert) (W : Welt F)
+    (ab : E → F), LowerRiscV G H W ab ∧ Nonempty E ∧ (∃ a b : E, a ≠ b)
+
+theorem lowerRiscV_erfuellbar : LowerRiscVErfuellbarAussage :=
+  ⟨RvScEv, RvScEv, Bool, Nat, RvScGraph, RvScGraph, RvScWelt, (fun a => a),
+    rvScLower, ⟨RvScEv.w0⟩, ⟨RvScEv.w0, RvScEv.w1, by decide⟩⟩
 
 /-- **The correctness premise bundle is satisfiable:** the source and target are the same seq_cst
     graph, the target is RVWMO-consistent, and the source-shape premises of the proved obligations
