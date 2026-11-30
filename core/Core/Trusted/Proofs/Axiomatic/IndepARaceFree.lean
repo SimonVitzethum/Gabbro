@@ -136,7 +136,7 @@ theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
       · cases heq2
         cases hctx
       · cases heq2
-        decide
+        omega
       · cases heq2
         cases hctx
     · cases heq

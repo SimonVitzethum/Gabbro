@@ -240,6 +240,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepADisjoint
 public import Core.Trusted.Proofs.Axiomatic.IndepARaceFree
 public import Core.Trusted.Proofs.Axiomatic.IndepARaceFreeB
 public import Core.Trusted.Proofs.Axiomatic.IndepACurrent
+public import Core.Trusted.Proofs.Axiomatic.IndepACurrentB
 public import Core.Trusted.Proofs.Axiomatic.IndepANoLeak
 public import Core.Trusted.Proofs.Axiomatic.IndepAConfined
 public import Core.Trusted.Proofs.Axiomatic.IndepARightsShrink
