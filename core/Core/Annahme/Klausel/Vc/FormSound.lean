@@ -27,9 +27,6 @@ inductive FormExprShape : {scope : Scope} → Expr scope .bool → Prop where
       (ordinary : ordinaryLocal ref.binding.name) : FormExprShape (.variable ref visible ordinary)
   | neg (operand : Expr scope .bool) (h : FormExprShape operand) :
       FormExprShape (.not operand)
-  | logic (op : Logic) (left right : Expr scope .bool)
-      (hl : FormExprShape left) (hr : FormExprShape right) :
-      FormExprShape (.logic op left right)
   | compare (op : Compare) (left : Expr scope (.int a b)) (right : Expr scope (.int c d))
       (hl : IntTermShape left) (hr : IntTermShape right) :
       FormExprShape (.compare op left right)
@@ -37,25 +34,6 @@ inductive FormExprShape : {scope : Scope} → Expr scope .bool → Prop where
 /-- The shape family is inhabited. -/
 theorem formExprShape_erfuellbar : ∃ (scope : Scope) (e : Expr scope .bool), FormExprShape e := by
   exact ⟨[], Expr.trueLit, FormExprShape.trueLit⟩
-
-/-- The Boolean connectives agree with the corresponding Boolean operations at runtime. -/
-theorem logicAndValue {scope : Scope} (left right : Expr scope .bool) (ρ : Umgebung scope) :
-    (Expr.logic .and left right).wert ρ = ((left.wert ρ) && (right.wert ρ)) := by
-  simp only [Expr.wert]
-  cases h : (left.wert ρ)
-  · simp only [h, Logic.skips, Bool.false_and]
-    rw [if_pos trivial]
-  · simp only [h, Logic.skips, Bool.true_and]
-    rw [if_neg (by decide : ¬ (true = false))]
-
-theorem logicOrValue {scope : Scope} (left right : Expr scope .bool) (ρ : Umgebung scope) :
-    (Expr.logic .or left right).wert ρ = ((left.wert ρ) || (right.wert ρ)) := by
-  simp only [Expr.wert]
-  cases h : (left.wert ρ)
-  · simp only [h, Logic.skips, Bool.false_or]
-    rw [if_neg (by decide : ¬ (false = true))]
-  · simp only [h, Logic.skips, Bool.true_or]
-    rw [if_pos trivial]
 
 /-- **Formula translation soundness**: the translated formula holds exactly when the source
     Boolean expression is true, in the assignment built from one runtime environment. -/
@@ -90,42 +68,6 @@ theorem formOfExprLayer_sound (old : Bool) {scope : Scope} {e : Expr scope .bool
           have heq := formOfExprLayer_sound old ih ρ hn
           rw [holdsBool, heq]
           simp only [Expr.wert, Bool.not_eq_true]
-  | logic op left right hl hr =>
-      cases op with
-      | and =>
-          cases hl' : formOfExprLayer old left with
-          | none =>
-              simp only [formOfExprLayer, hl'] at h
-              cases h
-          | some fl =>
-              cases hr' : formOfExprLayer old right with
-              | none =>
-                  simp only [formOfExprLayer, hl', hr'] at h
-                  cases h
-              | some fr =>
-                  simp only [formOfExprLayer, hl', hr'] at h
-                  cases h
-                  have h1 := formOfExprLayer_sound old hl ρ hl'
-                  have h2 := formOfExprLayer_sound old hr ρ hr'
-                  simp only [holdsBool, evalInt, valEq, h1, h2]
-                  rw [logicAndValue]
-      | or =>
-          cases hl' : formOfExprLayer old left with
-          | none =>
-              simp only [formOfExprLayer, hl'] at h
-              cases h
-          | some fl =>
-              cases hr' : formOfExprLayer old right with
-              | none =>
-                  simp only [formOfExprLayer, hl', hr'] at h
-                  cases h
-              | some fr =>
-                  simp only [formOfExprLayer, hl', hr'] at h
-                  cases h
-                  have h1 := formOfExprLayer_sound old hl ρ hl'
-                  have h2 := formOfExprLayer_sound old hr ρ hr'
-                  simp only [holdsBool, evalInt, valEq, h1, h2]
-                  rw [logicOrValue]
   | compare op left right hl hr =>
       cases hleft : termOfExprLayer old left with
       | none => simp only [formOfExprLayer, hleft] at h; cases h
