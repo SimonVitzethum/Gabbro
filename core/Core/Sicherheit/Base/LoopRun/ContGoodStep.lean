@@ -104,7 +104,7 @@ theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {func
 
 /-- A step that does not expose a loop frame is good by the caller's own checked conditions. The
     premise covers the frame and core forms whose conditions are not yet in the invariant. -/
-def OtherStepGoodAussage : Prop :=
+abbrev OtherStepGoodAussage : Prop :=
   ∀ (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction) {c target : BaseConfig},
     ConfigGood invs functions c → BaseStep c target →
     (match c.rest with
@@ -123,7 +123,6 @@ def BaseStepGoodAussage : Prop :=
 
 theorem baseStep_good : BaseStepGoodAussage := by
   intro invs functions hother c target hgood step k
-  unfold OtherStepGoodAussage at hother
   unfold BaseStep baseStep at step
   cases hstatus : c.status with
   | held _ => simp only [hstatus] at step; cases step
