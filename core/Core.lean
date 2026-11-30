@@ -133,5 +133,9 @@ public import Core.Katalog.Rows.RiscV.Lowering.StandardVergleich
 
 
 
+public import Core.Sicherheit.Ref.Policy.Vocab
+public import Core.Sicherheit.Ref.Policy.Scan
+public import Core.Sicherheit.Ref.Policy.Agreement
+public import Core.Sicherheit.Ref.Policy.Erfuellbar
 
 #check_core
