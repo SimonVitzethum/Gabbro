@@ -51,14 +51,15 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
         cases h
     · intro h
       have hlen : i < evs.length := h
-      match he : evs[i]? with
+      have hsome : (evs[i]?).isSome = true := h
+      cases hev : evs[i]? with
       | some v =>
-        have e : (Execution.ofList evs dom0 members).event i = some v := he
+        have e : (Execution.ofList evs dom0 members).event i = some v := hev
         rw [e]
         rfl
       | none =>
-        have hno : ¬ i < evs.length := getElem?_eq_none_iff.mp he
-        exact absurd hlen hno
+        rw [hev] at hsome
+        cases hsome
   · intro i j e1 e2 h h1 h2
     obtain ⟨_, a, b, ha, hb, hctx⟩ := h
     have e1eq : evs[i]? = some e1 := h1
@@ -76,9 +77,9 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
     have bb : b = b' := by
       have e : evs[j]? = some b := hb1
       rw [hb2] at e
-      exact Option.some.inj e
+      exact (Option.some.inj e).symm
     subst bb
-    refine ⟨by omega, a, c, ha, hc2, ?_⟩
+    refine ⟨by omega, _, _, ha, hc2, ?_⟩
     exact hc1.trans hc3
   · intro i j e1 e2 hne h1 h2 hctx
     have e1eq : evs[i]? = some e1 := h1
@@ -86,14 +87,14 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
     have hi : i < evs.length := (List.getElem_of_getElem? e1eq).1
     have hj : j < evs.length := (List.getElem_of_getElem? e2eq).1
     by_cases hlt : i < j
-    · exact Or.inl ⟨hlt, e1, e2, e1eq, e2eq, hctx⟩
+    · exact Or.inl ⟨hlt, _, _, e1eq, e2eq, hctx⟩
     · have hgt : j < i := by omega
-      exact Or.inr ⟨hgt, e1, e2, e1eq, e2eq, hctx⟩
+      exact Or.inr ⟨hgt, _, _, e1eq, e2eq, hctx⟩
   · intro i j h
     obtain ⟨_, c, c', l, rank, hi, hj, _⟩ := h
     have hi' : (Execution.ofList evs dom0 members).event i = some (.lockRelease c l) := hi
     have hj' : (Execution.ofList evs dom0 members).event j = some (.lockAcquire c' l rank) := hj
-    exact ⟨c, c', l, rank, hi', hj'⟩
+    exact ⟨_, _, _, _, hi', hj'⟩
   · intro i h
     have hlt := hb_forward_of (ofList_po_forward evs dom0 members) hsw h
     omega
