@@ -85,7 +85,7 @@ theorem lane : LaneAussage := by
     · rw [hs.2.2]
       exact applyStep_toRef s (laneStep c lane)
     · rcases hs.1 with ⟨_, hstatus⟩
-      simpa only [laneStep, Ref.activeOnlyAt, BaseSystem.toRef] using hstatus
+      simpa only [laneStep, Ref.activeOnlyAt, Ref.Step.ctx, BaseSystem.toRef] using hstatus
     · simp only [laneStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt,
         Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self]
   · exact Or.inr ⟨ErrorKind.accessWithoutHandle, hs.2.1, hs.2.2⟩
@@ -209,7 +209,7 @@ theorem specialCell : SpecialCellAussage := by
     · rw [hs.2.2]
       exact applyStep_toRef s (specialCellStep c cell)
     · rcases hs.1 with ⟨_, hstatus⟩
-      simpa only [specialCellStep, Ref.activeOnlyAt, BaseSystem.toRef] using hstatus
+      simpa only [specialCellStep, Ref.activeOnlyAt, Ref.Step.ctx, BaseSystem.toRef] using hstatus
     · simp only [specialCellStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
         Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
         and_self]
