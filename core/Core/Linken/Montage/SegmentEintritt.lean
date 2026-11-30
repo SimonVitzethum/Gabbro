@@ -80,10 +80,9 @@ theorem eintritt_nach_kontrollschritt (plan : Bauplan) (frag : Fragment)
   have hpcin : off ≤ (u.lokal c).pc ∧ (u.lokal c).pc < off + m.fragment.code.length := by
     rw [← hlokal, hki]
     exact hpc_i
-  apply eintrittszustand_gleich m off c
-  · rw [← hki, hstatus]
-  · rw [← hki, hlokal]
-  · exact eintrittszustand_nach_eigener_adresse plan (verknuepfteFragmente plan) hlink hpriv
-      ρ hρ k m off c b u hband hhead hu hustatus hurueck hustopp hpcin hb
+  exact eintrittszustand_gleich m off c (s := u) (s' := ρ.zeit.zustand i)
+    (by rw [← hki, hstatus]) (by rw [← hki, hlokal])
+    (eintrittszustand_nach_eigener_adresse plan (verknuepfteFragmente plan) hlink hpriv
+      ρ hρ k m off c b u hband hhead hu hustatus hurueck hustopp hpcin hb)
 
 end Gabbro.Core.Linken
