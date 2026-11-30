@@ -50,6 +50,14 @@ theorem worldMeaningProof : WorldMeaningAussage := by
   intro form tree s result
   exact worldEvaluate_iff_spec tree s result
 
+theorem worldTotalProof : WorldTotalAussage := by
+  intro form tree s
+  constructor
+  · rintro ⟨result, evaluated⟩
+    exact ⟨result, (worldEvaluate_iff_spec tree s result).1 evaluated⟩
+  · rintro ⟨result, specified⟩
+    exact ⟨result, (worldEvaluate_iff_spec tree s result).2 specified⟩
+
 theorem worldDecisionProof : WorldDecisionAussage := by
   intro form tree s
   unfold worldDecides
@@ -84,14 +92,14 @@ theorem worldIsolationProof : WorldIsolationAussage := by
   exact world_protect_isolated region world otherwise s span h
 
 theorem worldAussageProof : WorldAussage := by
-  refine ⟨worldSyntaxProof, worldOriginProof, worldMeaningProof, worldEvaluate_total,
+  refine ⟨worldSyntaxProof, worldOriginProof, worldMeaningProof, worldTotalProof,
     worldPurityProof, worldElseProof, worldDecisionProof, worldIsolationProof,
     worldSatisfiable⟩
 
 def worldEntry (constructor : Lean.Name) : RegistryEntry constructor (worldSchema constructor) :=
   ⟨OriginProofs.surface worldSyntaxProof worldOriginProof worldOriginProof,
     ⟨worldDecisionProof, worldIsolationProof⟩,
-    ⟨worldMeaningProof, worldEvaluate_total⟩,
+    ⟨worldMeaningProof, worldTotalProof⟩,
     worldElseProof,
     ⟨worldPurityProof, worldElseProof⟩,
     ⟨worldPurityProof, worldElseProof⟩,
