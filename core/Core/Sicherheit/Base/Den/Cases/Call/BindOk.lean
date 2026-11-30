@@ -164,7 +164,7 @@ theorem denSound_bindOk_returnedWrong {functions : List BFunction} {result : Opt
   have hc' : c = final := by
     rw [hc]
     unfold final
-    simp only [rest', seekReturn, Option.getD, neq, if_neg, halt]
+    simp only [rest', seekReturn, Option.getD, binding, neq, if_neg, halt]
   refine ⟨final, ?_, ?_⟩
   · rw [hstart]
     refine run.trans ?_
@@ -220,7 +220,7 @@ theorem denSound_bindOk_broke {functions : List BFunction} {result : Option (Ty 
       ⟨calleeScopeEnv, hc⟩
     rw [hc, hseek]
     rcases caught with ⟨next, hnext⟩
-    refine ⟨env.toEnv, ?_⟩
+    refine ⟨next.env, ?_⟩
     rw [hnext]
     simp only [Option.getD]
 
