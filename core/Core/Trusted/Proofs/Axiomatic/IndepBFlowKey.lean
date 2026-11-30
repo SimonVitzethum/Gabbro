@@ -218,7 +218,8 @@ theorem xFlow_viol : ¬ NoDownFlow xFlow := by
   have hd := h 0 0 ⟨0, 5, 42⟩ 3 false none rfl
   rcases hd with h | h
   · cases h
-  · exact absurd h (by omega)
+  · have h5 : (5 : ℕ) ≤ 3 := h
+    omega
 
 /-- No downward flow is independent: the flow run satisfies every other guarantee. -/
 theorem noDownFlow_independent : ∃ x d budget,
