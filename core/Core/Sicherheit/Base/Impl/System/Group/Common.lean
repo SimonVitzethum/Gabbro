@@ -91,7 +91,7 @@ theorem allocToRef (spec : AllocSpec → Prop) : AllocToRefAussage spec := by
   constructor
   · rfl
   constructor
-  · simpa only [memorySafeAt, allocStep, allocCan, BaseSystem.toRef] using hcan
+  · simpa only [memorySafeAt, allocStep, allocCan, allocFresh, BaseSystem.toRef] using hcan
   · simp only [cryptoHygienicAt, allocStep]
 
 /-- The error event occurs exactly when the allocation's precondition fails. -/
