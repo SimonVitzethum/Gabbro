@@ -1,4 +1,4 @@
 module
 public import Core.Sicherheit.Base.Syntax
-#check BVariantArms.rec
-#check BVariantArms.recOn
+#check Gabbro.Core.Base.BVariantArms.rec
+#check Gabbro.Core.Base.BVariantArms.recOn
