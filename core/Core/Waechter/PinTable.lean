@@ -44,7 +44,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.LocalToRefAussage, 10358283915705821164),
   (`Gabbro.Core.Base.Impl.BaseSystemSatisfiableAussage, 1320842287776810033),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 16824506951751062431),
-  (`Gabbro.Core.Base.Impl.Memory.MemoryGroupAussage, 7781925096456152322)
+  (`Gabbro.Core.Base.Impl.Memory.MemoryGroupAussage, 9302323004612006817)
 ]
 
 end Gabbro.Core.Waechter
