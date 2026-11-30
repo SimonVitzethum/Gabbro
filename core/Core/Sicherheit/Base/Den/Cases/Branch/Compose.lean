@@ -16,6 +16,13 @@ theorem Option.getD_match_some {α : Type} (o : Option α) (default' chosen : α
       match o with | some next => next | none => chosen := by
   cases o <;> rfl
 
+/-- The expanded form of the previous equation, used when `getD` has already been unfolded. -/
+theorem Option.match_some_match {α : Type} (o : Option α) (default' chosen : α) :
+    (match (match o with | some next => some next | none => some chosen) with
+      | some next => next | none => default') =
+      match o with | some next => next | none => chosen := by
+  cases o <;> rfl
+
 /-- Starting a braced subject is entering its block below a scope-exit frame. -/
 theorem startOfSubject_braced {functions : List BFunction} {result : Option (Ty .value)}
     {before after : Scope} (block : BBlock result before after) (env : DenEnv before)
