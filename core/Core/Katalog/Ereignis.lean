@@ -62,16 +62,14 @@ def unterbrechungen (m : Maske) : Unterbrechung → Eintritt
   | .nmi => if m.nmiAktiv then .ausstehend else .handler
   | .machineCheck => if m.machineCheckAktiv then .shutdown else .handler
 
-/-- An EOI clears one in-service line, after which the controller may deliver it again. -/
+/-- An EOI clears the in-service line, after which the controller may deliver it again. -/
 def Maske.quittiere (m : Maske) (irq : Unterbrechung) : Maske :=
-  { m with inService := m.inService.erase irq }
+  { m with inService := m.inService.filter (fun x => ! (x == irq)) }
 
 theorem quittiere_entfernt (m : Maske) (irq : Unterbrechung) :
     irq ∉ (m.quittiere irq).inService := by
-  simp only [Maske.quittiere, List.erase_eq_eraseP']
-  induction m.inService with
-  | nil => simp
-  | cons x xs ih => by_cases h : x = irq <;> simp [h, ih]
+  simp only [Maske.quittiere, List.mem_filter, beq_self_eq_true, Bool.not_true,
+    Bool.false_eq_true, and_false, not_false_eq_true]
 
 theorem eoi_stellt_zustellung_wieder (m : Maske) (vektor prioritaet : Nat)
     (unmasked : m.normale = false) (genuegend : m.minimum ≤ prioritaet)
@@ -85,11 +83,16 @@ theorem eoi_stellt_zustellung_wieder (m : Maske) (vektor prioritaet : Nat)
     decide_eq_false_iff_not.mpr (by exact quittiere_entfernt m irq)
   have hprio : decide (prioritaet < m.minimum) = false :=
     decide_eq_false_iff_not.mpr (Nat.not_lt.mpr genuegend)
+  have hnorm : (m.quittiere irq).normale = false := by
+    simp only [Maske.quittiere, unmasked]
+  have hprioNach : decide (prioritaet < (m.quittiere irq).minimum) = false := by
+    change decide (prioritaet < m.minimum) = false
+    exact hprio
   constructor
   · simp only [irq] at hvor ⊢
     simp only [unterbrechungen, hvor, Bool.true_or, ite_true]
   · simp only [irq] at hnach ⊢
-    simp only [unterbrechungen, hnach, unmasked, hprio, Bool.false_or, Bool.or_false, ite_false]
+    simp only [unterbrechungen, hnach, hnorm, hprioNach, Bool.false_or, Bool.or_false, ite_false]
 
 theorem nmi_unabhaengig (m : Maske) :
     unterbrechungen { m with normale := true } .nmi = unterbrechungen m .nmi := rfl
