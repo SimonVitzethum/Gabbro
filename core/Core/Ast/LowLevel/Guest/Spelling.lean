@@ -76,7 +76,8 @@ def GuestRightTree.print (tree : GuestRightTree form) : RawText :=
 
 private theorem printValues (tree : GuestRightTree form) :
     tree.printPieces.map PrintedToken.value = tree.tokens := by
-  cases tree <;> rfl
+  cases tree <;> first | rfl | (by_cases h : read <;>
+    simp only [h, GuestRightTree.printPieces, GuestRightTree.tokens])
 
 theorem guestRightPrintProduces (tree : GuestRightTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
@@ -192,25 +193,18 @@ theorem guestRightUnique {tokens : List Token} (a b : GuestRightTree form)
   | grantRegister register guest read =>
       cases b with
       | grantRegister otherRegister otherGuest otherRead =>
-          by_cases hread : read <;> by_cases hother : otherRead <;>
-            simp only [hread, hother, GuestRightTree.production, GuestRightTree.tokens,
-              List.cons.injEq, Token.word.injEq, Token.natural.injEq, and_true, true_and] at ha hb
-          · have eq := ha.symm.trans hb
-            obtain ⟨hregister, hguest, _⟩ := eq
-            cases hregister
-            cases identifierEq hguest
-            subst otherRead
-            rfl
-          · have eq := ha.symm.trans hb
-            simp at eq
-          · have eq := ha.symm.trans hb
-            simp at eq
-          · have eq := ha.symm.trans hb
-            obtain ⟨hregister, hguest, _⟩ := eq
-            cases hregister
-            cases identifierEq hguest
-            subst otherRead
-            rfl
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
+          obtain ⟨hregister, hguest, haccess⟩ := eq
+          have hbool : read = otherRead := by
+            cases read <;> cases otherRead <;>
+              simp only [Bool.false_eq_true, reduceCtorEq, ↓reduceIte] at haccess ⊢
+          subst otherRegister
+          subst otherRead
+          have hge : guest = otherGuest := identifierEq hguest
+          subst otherGuest
+          rfl
       | _ =>
           have eq := ha.symm.trans hb
           simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
