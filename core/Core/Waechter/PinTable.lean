@@ -471,8 +471,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.NoPublicationRefusedAussage, 9997026446379833846),
   (`Gabbro.Core.Ast.LowLevel.RevokeAliasesAussage, 4994280822569280953),
   (`Gabbro.Core.Ast.LowLevel.MakeExecutableFrameAussage, 12206308760897330668),
-  (`Gabbro.Core.Ast.LowLevel.PublicationProtocolAussage, 14648917638941467755),
-  (`Gabbro.Core.Ast.LowLevel.ImageMeaningAussage, 7134359245922056857),
+  (`Gabbro.Core.Ast.LowLevel.PublicationProtocolAussage, 15763212610632352240),
+  (`Gabbro.Core.Ast.LowLevel.ImageMeaningAussage, 11138195007401926834),
   (`Gabbro.Core.Ast.LowLevel.ImageDeclSatisfiableAussage, 13686551595535025743),
   (`Gabbro.Core.Ast.LowLevel.ImageTooLargeSatisfiableAussage, 17272654842898403641),
   (`Gabbro.Core.Ast.LowLevel.PlacementSatisfiableAussage, 16910710405822984193),
@@ -480,7 +480,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.MakeExecutableSatisfiableAussage, 9435375579608686685),
   (`Gabbro.Core.Ast.LowLevel.MakeExecutableRefusedSatisfiableAussage, 15393418666422950337),
   (`Gabbro.Core.Ast.LowLevel.ImageSatisfiableAussage, 18093328277615323244),
-  (`Gabbro.Core.Ast.LowLevel.ImageAussage, 8688480341071104861)
+  (`Gabbro.Core.Ast.LowLevel.ImageAussage, 11746559286868857766)
 ]
 
 end Gabbro.Core.Waechter
