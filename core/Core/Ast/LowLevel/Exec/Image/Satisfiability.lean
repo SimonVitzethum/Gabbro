@@ -6,7 +6,7 @@ public import Core.Ast.LowLevel.Exec.Image.Meaning
 
 namespace Gabbro.Core.Ast.LowLevel
 
-open Gabbro.Core.Text Gabbro.Core.Katalog
+open Gabbro.Core.Text Gabbro.Core.Katalog Gabbro.Core.Ast.LowLevel.ModuleLoad
 
 def imageSampleName : Identifier :=
   keywordName 'i' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)

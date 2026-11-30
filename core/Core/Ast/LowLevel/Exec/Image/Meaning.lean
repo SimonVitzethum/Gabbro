@@ -6,7 +6,7 @@ public import Core.Ast.LowLevel.Exec.Image.State
 
 namespace Gabbro.Core.Ast.LowLevel
 
-open Gabbro.Core.Text Gabbro.Core.Katalog
+open Gabbro.Core.Text Gabbro.Core.Katalog Gabbro.Core.Ast.LowLevel.ModuleLoad
 
 /-- Every image form prints to exactly its canonical token production. -/
 def ImagePrintAussage : Prop :=
