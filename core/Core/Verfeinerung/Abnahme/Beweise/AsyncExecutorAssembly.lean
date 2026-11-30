@@ -119,31 +119,18 @@ private theorem epochPrefixHistory (u : AsyncExecutorUnit capacity) (steps : Asy
 
 theorem asyncExecutorLibrary (u : AsyncExecutorUnit capacity)
     (accepted : Annahme.Quelle.Lokal u.sourceMachine)
-    (rules : AsyncExecutorCommitRulesAussage u) (steps : AsyncExecutorEpochStepsAussage u)
-    (replay : AsyncExecutorConcreteReplayAussage u) : AsyncExecutorLibraryAussage u := by
-  refine ⟨accepted, rules, steps, ?_, ?_⟩
-  · intro ideal concrete valid matched start length segment
-    have same : u.prefixHistory concrete.zeit.spur start length =
-        u.prefixHistory ideal.zeit.spur start length := by
-      funext offset
-      by_cases within : offset < length
-      · simpa only [AsyncExecutorUnit.prefixHistory, ite_eq_left within] using
-          matched.effekte u.sight (start + offset)
-      · simp only [AsyncExecutorUnit.prefixHistory, ite_eq_right within]
-    rw [same]
-    exact epochPrefixHistory u steps valid segment
-  · obtain ⟨environment, concrete, valid, pattern⟩ := replay
-    obtain ⟨ideal, idealValid, matched, _, env⟩ := laufabgleich rules.1.abgleich valid valid.start_erlaubt
-    refine ⟨ideal, concrete, idealValid, env.symm ▸ valid, matched, ?_⟩
-    have sameTrace : u.commits concrete.zeit.spur = u.commits ideal.zeit.spur := by
-      funext tick
-      exact congrArg (fun cut => cut.map fun (_, op, reply) => (op, reply))
-        (u.returnEffectMatches matched tick)
-    have sameEpoch : (fun tick => (concrete.zeit.zustand tick).map Zustand.epoche) =
-        (fun tick => some (ideal.zeit.zustand tick).epoche) := by
-      funext tick
-      simp only [u.sourceStateMatches matched tick, Option.map_some]
-    rw [sameTrace, sameEpoch] at pattern
-    exact pattern
+    (rules : AsyncExecutorCommitRulesAussage u) (steps : AsyncExecutorEpochStepsAussage u) :
+    AsyncExecutorLibraryAussage u := by
+  refine ⟨accepted, rules, steps, ?_⟩
+  intro ideal concrete valid matched start length segment
+  have same : u.prefixHistory concrete.zeit.spur start length =
+      u.prefixHistory ideal.zeit.spur start length := by
+    funext offset
+    by_cases within : offset < length
+    · simpa only [AsyncExecutorUnit.prefixHistory, ite_eq_left within] using
+        matched.effekte u.sight (start + offset)
+    · simp only [AsyncExecutorUnit.prefixHistory, ite_eq_right within]
+  rw [same]
+  exact epochPrefixHistory u steps valid segment
 
 end Gabbro.Core.Ast.Semantik

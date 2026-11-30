@@ -438,8 +438,8 @@ def stepFrame {outer inner : Scope} (env : Umgebung inner) (functions : List BFu
       | .braces block => enterBraced block (BCont.cons (BFrame.foreverLoop body) outerRest)
           env .running functions
   | .breakMark .. => none
-  | .callReturnVoid .. => none
-  | .callReturnBind .. => none
+  | .callReturnVoid callerEnv callerRest => some (mk callerEnv callerRest .running functions)
+  | .callReturnBind callerEnv _ _ _ => some (halt callerEnv .nil functions .ungueltigerWert)
 
 /-- The total version of the frame step, used by the deterministic step function. -/
 def stepFrameTotal {outer inner : Scope} (env : Umgebung inner) (functions : List BFunction)
