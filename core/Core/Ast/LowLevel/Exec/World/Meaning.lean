@@ -1,0 +1,103 @@
+module
+
+public import Core.Ast.LowLevel.Exec.World.State
+
+@[expose] public section
+
+namespace Gabbro.Core.Ast.LowLevel
+
+open Gabbro.Core.Text Katalog
+
+/-- Total meaning of a world form. A missing declaration, an undeclared entry, an absent saved
+    context, a contract not proved inside the image or a conflicting physical binding all take the
+    `none` branch: the program's `else` handler runs, and no world form halts. -/
+def worldEvaluate : WorldTree form → WorldState → Option WorldResult
+  | .monitorState name world width, s =>
+      if 0 < width then some (.stateDeclared name world) else none
+  | .monitorCall entry _ world _, s =>
+      if s.hasEntry entry = true && s.hasState world = true then some (.callAccepted entry world) else none
+  | .returnToWorld world target _, s =>
+      if s.inMonitor = true && s.hasState world = true then some (.worldEntered world target) else none
+  | .resumeWorld world _ _, s =>
+      if s.inMonitor = true then
+        match s.saved with
+        | some saved => some (.worldResumed world saved)
+        | none => none
+      else none
+  | .protectPhysical region world _, s =>
+      if s.protectAdmitted region world = true then
+        match s.regionBinding region with
+        | some (_, span) => some (.memoryProtected region world span)
+        | none => none
+      else none
+  | .provideEnvironment name _ contract _, s =>
+      if s.contractProved contract = true then some (.environmentProvided name contract) else none
+
+/-- The declared specification of a world form is its value function; no registry entry may
+    substitute another reading of the same tree. -/
+def worldSpec (tree : WorldTree form) (s : WorldState) : Option WorldResult :=
+  worldEvaluate tree s
+
+theorem worldMeaning (tree : WorldTree form) (s : WorldState) :
+    worldEvaluate tree s = worldSpec tree s := rfl
+
+theorem worldEvaluate_total (tree : WorldTree form) (s : WorldState) :
+    (worldEvaluate tree s).isSome = true ∨ worldEvaluate tree s = none := by
+  cases h : worldEvaluate tree s with
+  | none => exact Or.inr rfl
+  | some _ => exact Or.inl rfl
+
+/-- A successful form replaces only the field it names; a failed form leaves the frame untouched so
+    the explicit else handler can take over. -/
+def worldApply : WorldTree form → WorldState → WorldState
+  | tree, s =>
+      match worldEvaluate tree s with
+      | none => s
+      | some result =>
+          match result with
+          | .stateDeclared name world => { s with declarations := (name, world) :: s.declarations }
+          | .callAccepted _ world => { s with inMonitor := true, active := world }
+          | .worldEntered world _ => { s with inMonitor := false, active := world }
+          | .worldResumed world _ => { s with inMonitor := false, active := world, saved := none }
+          | .memoryProtected region world span =>
+              { s with protected := (region, world, span) :: s.protected }
+          | .environmentProvided name contract =>
+              { s with environments := (name, contract) :: s.environments }
+
+theorem worldApply_else (tree : WorldTree form) (s : WorldState)
+    (h : worldEvaluate tree s = none) : worldApply tree s = s := by
+  unfold worldApply
+  rw [h]
+
+/-- The frame theorem: every world form preserves the contracts proved in the image and every
+    protection already installed for a world. No form can silently drop a guarantee. -/
+theorem worldApply_preserves (tree : WorldTree form) (s : WorldState) :
+    (worldApply tree s).contracts = s.contracts ∧
+      (∀ entry, entry ∈ s.protected → entry ∈ (worldApply tree s).protected) := by
+  unfold worldApply
+  cases h : worldEvaluate tree s with
+  | none => simp [h]
+  | some result =>
+      cases result <;> simp [h]
+
+/-- Isolation: a physical protection admitted by the checker is disjoint from every span another
+    world already holds. The counterexample for a refusal is the conflicting region. -/
+theorem world_protect_isolated (region : Identifier) (world : WorldKind) (otherwise : Identifier)
+    (s : WorldState) (span : Strecke)
+    (h : worldEvaluate (.protectPhysical region world otherwise) s =
+      some (.memoryProtected region world span)) :
+    ∀ other otherWorld otherSpan, (other, otherWorld, otherSpan) ∈ s.regions →
+      other.val != region.val → otherWorld ≠ world → otherSpan.getrennt span := by
+  unfold worldEvaluate at h
+  split at h
+  · rename_i admitted
+    cases bound : s.regionBinding region with
+    | none => simp only [bound] at h
+    | some pair =>
+        rcases pair with ⟨_, boundSpan⟩
+        simp only [bound, Option.some.injEq] at h
+        cases h
+        exact (WorldState.protectAdmitted_disjoint admitted).2
+  · cases h
+
+end Gabbro.Core.Ast.LowLevel

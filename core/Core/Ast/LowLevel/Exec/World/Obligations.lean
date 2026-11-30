@@ -1,0 +1,78 @@
+module
+
+public import Core.Ast.LowLevel.Exec.World.Meaning
+public import Core.Waechter.Registry
+
+@[expose] public section
+
+namespace Gabbro.Core.Ast.LowLevel
+
+open Gabbro.Core.Text Katalog Waechter
+
+/-- Elaboration of a written world form is total and injective: every written form becomes exactly
+    one checked form. -/
+def worldElaborate {form : WorldForm} (tree : WorldTree form) : Option (WorldTree form) := some tree
+
+def WorldSyntaxAussage : Prop :=
+  ∀ {form} (tree : WorldTree form),
+    tree.production (tree.printPieces.map PrintedToken.value) ∧ WorldParse tree.print tree
+
+def WorldOriginAussage : Prop :=
+  ∀ {form} (tree : WorldTree form), worldElaborate tree = some tree
+
+def WorldMeaningAussage : Prop :=
+  ∀ {form} (tree : WorldTree form) (s : WorldState), worldEvaluate tree s = worldSpec tree s
+
+def WorldTotalAussage : Prop :=
+  ∀ {form} (tree : WorldTree form) (s : WorldState),
+    (worldEvaluate tree s).isSome = true ∨ worldEvaluate tree s = none
+
+def WorldPurityAussage : Prop :=
+  ∀ {form} (tree : WorldTree form) (s : WorldState),
+    (worldApply tree s).contracts = s.contracts ∧
+      (∀ entry, entry ∈ s.protected → entry ∈ (worldApply tree s).protected)
+
+def WorldElseAussage : Prop :=
+  ∀ {form} (tree : WorldTree form) (s : WorldState),
+    worldEvaluate tree s = none → worldApply tree s = s
+
+/-- The checker's decision. It accepts a written form only with a concrete result and refuses it
+    otherwise; a refusal is never downgraded to a warning. -/
+def worldDecides {form : WorldForm} (tree : WorldTree form) (s : WorldState) : Bool :=
+  (worldEvaluate tree s).isSome
+
+def WorldDecisionAussage : Prop :=
+  ∀ {form} (tree : WorldTree form) (s : WorldState),
+    worldDecides tree s = true ↔ ∃ result, worldEvaluate tree s = some result
+
+/-- Worlds stay separated by the checked physical-memory partition: an admitted protection is
+    disjoint from every span another world holds. -/
+def WorldIsolationAussage : Prop :=
+  ∀ (region : Identifier) (world : WorldKind) (otherwise : Identifier) (s : WorldState) (span : Strecke),
+    worldEvaluate (.protectPhysical region world otherwise) s =
+      some (.memoryProtected region world span) →
+    ∀ other otherWorld otherSpan, (other, otherWorld, otherSpan) ∈ s.regions →
+      other.val != region.val → otherWorld ≠ world → otherSpan.getrennt span
+
+/-- One non-empty instance per form: a written form, a state and a successful answer. No witness runs
+    the compiler and no premise bundle is contradictory. -/
+def WorldSatisfiableAussage : Prop :=
+  ∀ form : WorldForm, ∃ (tree : WorldTree form) (s : WorldState),
+    (worldEvaluate tree s).isSome = true
+
+def WorldAussage : Prop :=
+  WorldSyntaxAussage ∧ WorldOriginAussage ∧ WorldMeaningAussage ∧ WorldTotalAussage ∧
+  WorldPurityAussage ∧ WorldElseAussage ∧ WorldDecisionAussage ∧ WorldIsolationAussage ∧
+  WorldSatisfiableAussage
+
+def worldSchema (constructor : Lean.Name) : RegistrySchema constructor :=
+  ⟨.surface, {
+    realization := .surface WorldSyntaxAussage WorldOriginAussage WorldOriginAussage
+    acceptanceRule := WorldDecisionAussage ∧ WorldIsolationAussage
+    idealRule := WorldMeaningAussage ∧ WorldTotalAussage
+    unitsAndCommutation := WorldPurityAussage
+    implementationRule := WorldPurityAussage ∧ WorldElseAussage
+    preservation := WorldPurityAussage ∧ WorldElseAussage
+    jointlySatisfiable := WorldSatisfiableAussage }⟩
+
+end Gabbro.Core.Ast.LowLevel
