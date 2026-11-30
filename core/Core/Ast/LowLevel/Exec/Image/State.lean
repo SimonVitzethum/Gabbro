@@ -9,7 +9,7 @@ public import Core.Katalog.Rows.CodePublication
 
 namespace Gabbro.Core.Ast.LowLevel
 
-open Gabbro.Core.Text Gabbro.Core.Katalog
+open Gabbro.Core.Text Gabbro.Core.Katalog Gabbro.Core.Ast.LowLevel.ModuleLoad
 
 /-- A resolved placement decision. `below` and `at` differ in the loader's use of the address, not in
     the check: both require the address to be a positive multiple of the alignment. -/
