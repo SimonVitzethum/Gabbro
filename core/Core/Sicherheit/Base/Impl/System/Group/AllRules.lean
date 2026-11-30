@@ -53,9 +53,9 @@ def AllRulesFieldsAussage : Prop :=
   allRules.letRegion = Memory.memLetRegionRule ∧
   allRules.fence = Memory.memFenceRule ∧
   allRules.takeBack = Memory.memTakeBackRule ∧
-  allRules.lockAcquire = lockAcquireRule concRank ∧
-  allRules.lockRelease = lockReleaseRule ∧
-  allRules.ask = askRule ∧
+  allRules.lockAcquire = Group.lockAcquireRule concRank ∧
+  allRules.lockRelease = Group.lockReleaseRule ∧
+  allRules.ask = Group.askRule ∧
   allRules.persist = Group.persistRule ∧
   allRules.protect = Group.protectRule ∧
   allRules.stateDecl = Group.stateDeclRule ∧
@@ -330,7 +330,7 @@ theorem attestRuleRefines : GroupRuleRefinesAussage Gabbro.Core.Base.Impl.attest
           exact ⟨rfl, by rw [ht]⟩
 
 /-- The erasure rule refines. -/
-theorem eraseHighRuleRefines : GroupRuleRefinesAussage eraseHighRule := by
+theorem eraseHighRuleRefines : GroupRuleRefinesAussage Group.eraseHighRule := by
   apply stepAussageRefines (fun op : Gabbro.Core.Base.Impl.AccessOp =>
     Gabbro.Core.Base.Impl.eraseStep op) eraseHighRule
   intro s e t hr
@@ -341,21 +341,21 @@ theorem eraseHighRuleRefines : GroupRuleRefinesAussage eraseHighRule := by
 
 /-- The lock rules refine. -/
 theorem lockAcquireRuleRefines (rank : Nat → Nat) : GroupRuleRefinesAussage (lockAcquireRule rank) := by
-  apply stepAussageRefines (fun p : Nat × Nat => lockAcquireStep rank p.1 p.2) (lockAcquireRule rank)
+  apply stepAussageRefines (fun p : Nat × Nat => Group.lockAcquireStep rank p.1 p.2) (lockAcquireRule rank)
   intro s e t hr
-  rcases lockAcquire rank s e t hr with ⟨c, l, _, he, htref, _, _⟩ | ⟨k, he, ht⟩
+  rcases Group.lockAcquire rank s e t hr with ⟨c, l, _, he, htref, _, _⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨(c, l), he, htref⟩
   · exact Or.inr ⟨k, he, ht⟩
 
-theorem lockReleaseRuleRefines : GroupRuleRefinesAussage lockReleaseRule := by
-  apply stepAussageRefines (fun p : Nat × Nat => lockReleaseStep p.1 p.2) lockReleaseRule
+theorem lockReleaseRuleRefines : GroupRuleRefinesAussage Group.lockReleaseRule := by
+  apply stepAussageRefines (fun p : Nat × Nat => Group.lockReleaseStep p.1 p.2) lockReleaseRule
   intro s e t hr
-  rcases lockRelease s e t hr with ⟨c, l, _, he, htref, _, _⟩ | ⟨k, he, ht⟩
+  rcases Group.lockRelease s e t hr with ⟨c, l, _, he, htref, _, _⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨(c, l), he, htref⟩
   · exact Or.inr ⟨k, he, ht⟩
 
 /-- The ask and consume rules refine. -/
-theorem askRuleRefines : GroupRuleRefinesAussage askRule := by
+theorem askRuleRefines : GroupRuleRefinesAussage Group.askRule := by
   intro s t e hr
   rcases hr with ⟨c, hr⟩
   have hc := (ask_consume_toRef.1 s c e t hr).1
@@ -371,7 +371,7 @@ theorem askRuleRefines : GroupRuleRefinesAussage askRule := by
     · rw [he]
       exact ⟨rfl, by rw [ht]⟩
 
-theorem consumeAnswerRuleRefines : GroupRuleRefinesAussage consumeAnswerRule := by
+theorem consumeAnswerRuleRefines : GroupRuleRefinesAussage Group.consumeAnswerRule := by
   intro s t e hr
   rcases hr with ⟨c, hr⟩
   by_cases hsel : ∃ st, BaseEvent.toRefOpt e = some st
@@ -416,7 +416,7 @@ theorem waitConditionRefines (rank : Nat → Nat) :
     exact ⟨rfl, by rw [hs.2.2]⟩
 
 /-- The channel rules refine. -/
-theorem emitRuleRefines : GroupRuleRefinesAussage emitRule := by
+theorem emitRuleRefines : GroupRuleRefinesAussage Group.emitRule := by
   apply compatRefines emitRule
   · intro s e t hr
     rcases hr with ⟨c, h⟩
@@ -427,19 +427,18 @@ theorem emitRuleRefines : GroupRuleRefinesAussage emitRule := by
     · cases he
     · cases he
 
-theorem releaseRuleRefines : GroupRuleRefinesAussage releaseRule := by
+theorem releaseRuleRefines : GroupRuleRefinesAussage Group.releaseRule := by
   apply compatRefines releaseRule
   · intro s e t hr
     rcases hr with ⟨c, h⟩
     exact channel_toRef.2 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
-    rcases h with ⟨_, he, _⟩ | ⟨_, he, _⟩
-    · cases he
-    · cases he
+    exfalso
+    simpa only [releaseRuleAt] using h
 
 /-- The device access rules refine; their silent branch keeps the projection. -/
-theorem deviceReadRuleRefines : GroupRuleRefinesAussage deviceReadRule := by
+theorem deviceReadRuleRefines : GroupRuleRefinesAussage Group.deviceReadRule := by
   apply compatRefines deviceReadRule
   · intro s e t hr
     rcases hr with ⟨c, h⟩
@@ -454,7 +453,7 @@ theorem deviceReadRuleRefines : GroupRuleRefinesAussage deviceReadRule := by
     · rcases h with ⟨_, _, he, _⟩
       cases he
 
-theorem deviceWriteRuleRefines : GroupRuleRefinesAussage deviceWriteRule := by
+theorem deviceWriteRuleRefines : GroupRuleRefinesAussage Group.deviceWriteRule := by
   apply compatRefines deviceWriteRule
   · intro s e t hr
     rcases hr with ⟨c, h⟩
@@ -469,7 +468,7 @@ theorem deviceWriteRuleRefines : GroupRuleRefinesAussage deviceWriteRule := by
     · rcases h with ⟨_, _, he, _⟩
       cases he
 
-theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage deviceFallibleReadRule := by
+theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage Group.deviceFallibleReadRule := by
   apply compatRefines deviceFallibleReadRule
   · intro s e t hr
     rcases hr with ⟨c, h⟩
@@ -487,14 +486,14 @@ theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage deviceFallibleRe
       cases he
 
 /-- The suspend and resume rules refine. -/
-theorem suspendSystemRefines : GroupRuleRefinesAussage suspendSystemRule := by
+theorem suspendSystemRefines : GroupRuleRefinesAussage Group.suspendSystemRule := by
   apply stepAussageRefines (fun c : Ref.Ctx => Group.suspendCoreStep c) suspendSystemRule
   intro s e t hr
   rcases Group.suspendSystem s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨c, he, htref⟩
   · exact Or.inr ⟨k, he, ht⟩
 
-theorem resumeArrivalRefines : GroupRuleRefinesAussage resumeArrivalRule := by
+theorem resumeArrivalRefines : GroupRuleRefinesAussage Group.resumeArrivalRule := by
   apply stepAussageRefines (fun p : Ref.Ctx × BaseSystem => Group.resumeArrivalStep p.1 p.2) resumeArrivalRule
   intro s e t hr
   rcases Group.resumeArrival s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
@@ -502,7 +501,7 @@ theorem resumeArrivalRefines : GroupRuleRefinesAussage resumeArrivalRule := by
   · exact Or.inr ⟨k, he, ht⟩
 
 /-- The clock, protected-read and comparison rules refine. -/
-theorem clockReadRuleRefines : GroupRuleRefinesAussage clockReadRule := by
+theorem clockReadRuleRefines : GroupRuleRefinesAussage Group.clockReadRule := by
   intro s t e hr
   rcases (clockRead.2.2 s e t hr) with ⟨st, he, htref, _, _, _, _, _⟩ | ⟨he, htref⟩
   · left
@@ -512,15 +511,15 @@ theorem clockReadRuleRefines : GroupRuleRefinesAussage clockReadRule := by
   · right
     exact ⟨he, htref⟩
 
-theorem protectedReadRuleRefines : GroupRuleRefinesAussage protectedReadRule := by
-  exact directRefines protectedReadRule (fun s e t h => (protectedRead.2.2 s e t h).elim
+theorem protectedReadRuleRefines : GroupRuleRefinesAussage Group.protectedReadRule := by
+  exact directRefines Group.protectedReadRule (fun s e t h => (protectedRead.2.2 s e t h).elim
     (fun ⟨st, he, htref, _, _, _, _, _⟩ => Or.inl ⟨st, he, htref⟩) Or.inr)
 
-theorem redundantCompareRuleRefines : GroupRuleRefinesAussage redundantCompareRule := by
-  apply stepAussageRefines (fun p : Ref.Ctx × Nat × Nat => redundantCompareStep p.1 p.2.1 p.2.2)
+theorem redundantCompareRuleRefines : GroupRuleRefinesAussage Group.redundantCompareRule := by
+  apply stepAussageRefines (fun p : Ref.Ctx × Nat × Nat => Group.redundantCompareStep p.1 p.2.1 p.2.2)
     redundantCompareRule
   intro s e t hr
-  rcases redundantCompare s e t hr with ⟨c, a, b, _, he, htref, _, _⟩ | ⟨k, he, ht⟩
+  rcases Group.redundantCompare s e t hr with ⟨c, a, b, _, he, htref, _, _⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨(c, a, b), he, htref⟩
   · exact Or.inr ⟨k, he, ht⟩
 
