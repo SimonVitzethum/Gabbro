@@ -4,7 +4,7 @@ public import Core.Sicherheit.Base.Impl.System.Rules
 
 /-
   The system small-step relation. One constructor per group is the extension point on which the
-  group agents hang their rules; before they fill them, those constructors admit no step. A run is
+  group agents hang their rules; before they fill them, those constructors allow no step. A run is
   any sequence of steps: there is no scheduler, domain or core choice in the model.
 -/
 
