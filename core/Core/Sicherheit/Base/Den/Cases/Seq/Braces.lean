@@ -34,7 +34,7 @@ theorem denSound_braces_normal {functions : List BFunction} {result : Option (Ty
     unfold final restB x
     rfl
   · unfold final
-    simp only [DenTarget, Outcome.shrink]
+    simp only [DenTarget, Outcome.shrink, Outcome.top]
     congr
 
 /-- Braces with an erroneous body: the held configuration is already the outer error witness,
