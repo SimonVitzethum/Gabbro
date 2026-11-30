@@ -36,14 +36,14 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
     simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.weiter,
       Rahmen.installSchema, Rahmen.bindeRegion, Zugriffsform.uebertrag,
       Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.pass, Rahmen.setzeMass,
-      schnittSprungZiele, Id.run, pure, List.mem_union_iff, List.mem_singleton,
+      schnittSprungZiele, Id.run, pure, Rahmen.halt, List.mem_union_iff, List.mem_singleton,
       List.mem_cons, List.not_mem_nil, or_false, false_or, true_or, or_true] at hstop hmove ⊢
     repeat' first
       | split at hstop
       | split at hmove
       | split at ⊢
   all_goals
-    (simp [List.mem_union_iff] at hstop hmove ⊢) <;> first
+    (simp [List.mem_union_iff, Rahmen.halt] at hstop hmove ⊢) <;> first
       | exact List.mem_singleton_self _
       | exact Or.inr (List.mem_singleton_self _)
       | exact Or.inl (List.mem_singleton_self _)
