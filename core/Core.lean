@@ -264,4 +264,7 @@ public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.SpawnJoin
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Rules
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Satisfiable
 
+public import Core.Katalog.HardwareCore.Form
+public import Core.Katalog.HardwareCore.Proofs
+
 #check_core
