@@ -155,6 +155,22 @@ theorem falschesLiteralForm_anderesBefehl (n : Nat) :
 theorem falschesLiteralForm_impl_vakuös : falschesLiteralForm.ImplAussage :=
   implAussage_allQuellformen falschesLiteralForm
 
+/-- The register implementation duty is no longer the vacuous `ImplAussage` alone: it also demands
+    that the form's command is the one its production elaborates to at the form's root position.
+    The wrong literal fails that duty although its `ImplAussage` still holds. -/
+theorem falschesLiteralForm_verletztRegisterPflicht :
+    ¬ (falschesLiteralForm.RegelAmOrt ∧ falschesLiteralForm.ImplAussage) := by
+  rintro ⟨ort, _⟩
+  have h := ort 0
+  change some (Befehl.literal 0 0) = some Befehl.ende at h
+  cases h
+
+/-- The real literal form satisfies the strengthened duty: its command is the root instruction and
+    its implementation step agrees with its ideal step. -/
+theorem literalForm_erfuelltRegisterPflicht (scope : Gabbro.Core.Ast.Scope) :
+    (literalForm scope).RegelAmOrt ∧ (literalForm scope).ImplAussage :=
+  ⟨literal_am_ort scope, implAussage_allQuellformen (literalForm scope)⟩
+
 theorem falschesLiteralForm_einheit_vakuös : falschesLiteralForm.EinheitAussage :=
   einheitAussage_allQuellformen falschesLiteralForm
 
