@@ -308,8 +308,7 @@ def cellSpec {form : CellForm} (tree : CellTree form) (s : CellState) : Option C
 /-- Each cell computes exactly its declared operation. -/
 theorem cellEvaluate_eq_spec {form : CellForm} (tree : CellTree form) (s : CellState) :
     cellEvaluate tree s = cellSpec tree s := by
-  unfold cellEvaluate cellSpec cellEvalWith
-  rw [mmaOutput_fun_eq_specTile]
+  cases tree <;> simp only [cellEvaluate, cellSpec, cellEvalWith, mmaOutput_eq_specTile]
 
 theorem cellEvaluate_total (tree : CellTree form) (s : CellState) :
     (cellEvaluate tree s).isSome = true ∨ cellEvaluate tree s = none := by
@@ -363,10 +362,9 @@ theorem cellApply_effect {form : CellForm} (tree : CellTree form) (s : CellState
   rw [← cellEvaluate_eq_spec tree s]
   cases h : cellEvaluate tree s with
   | none =>
-      rw [cellApply, h]
+      rw [h, cellApply, h]
   | some value =>
-      rw [cellApply, h]
-      rfl
+      rw [h, cellApply, h]
 
 /-- The result slot of a successful cell holds exactly the specified value. -/
 theorem cellApply_result {form : CellForm} (tree : CellTree form) (s : CellState) (value : CellValue)
