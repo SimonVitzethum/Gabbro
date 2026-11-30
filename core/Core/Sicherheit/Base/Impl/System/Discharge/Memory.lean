@@ -53,11 +53,12 @@ def dischargeMemoryRules (r : GroupRules) : GroupRules :=
     swap := dischargeMemRule Memory.rmwShape Memory.accessProp Memory.accessErrorKind
     cas := dischargeMemRule Memory.rmwShape Memory.accessProp Memory.accessErrorKind
     fetchAdd := dischargeMemRule Memory.rmwShape Memory.accessProp Memory.accessErrorKind
+    fence := dischargeMemRule Memory.fenceShape Memory.fenceProp Memory.fenceErrorKind
     confirm := dischargeMemRule Memory.acquireShape Memory.accessProp Memory.accessErrorKind
     publish := dischargeMemRule Memory.releaseShape Memory.accessProp Memory.accessErrorKind
     grant := dischargeMemRule Memory.grantShape Memory.transferProp Memory.transferErrorKind
     lend := dischargeMemRule Memory.grantShape Memory.transferProp Memory.transferErrorKind
-    takeBack := dischargeMemRule Memory.quarantineShape Memory.regionProp Memory.releaseErrorKind }
+    takeBack := dischargeMemRule Memory.takeBackShape Memory.takeBackProp Memory.releaseErrorKind }
 
 /-- The discharged memory group over the empty scaffold. -/
 def dischargeMemGroupRules : GroupRules := dischargeMemoryRules GroupRules.empty
