@@ -6,10 +6,9 @@ public import Core.Trusted.Proofs.System.Discharge.Memory
 public import Core.Trusted.Proofs.System.Discharge.CoreConc
 
 /-
-  Per-rule carriers of the six reference properties that the group Aussagen actually establish.
-  Cryptographic hygiene is deliberately not part of `goodNoCrypto`: the four device-access rules
-  emit `Ref.access` without requiring the cell at the device location to be non-key (see
-  `DeviceCryptoGap`). All other rules carry the full bundle `refStepGood`.
+  Per-rule carriers of the full bundle `refStepGood` that the group Aussagen establish. The four
+  device-access rules require a cell of device kind at the device location, so their accesses never
+  touch a key cell.
 -/
 
 @[expose] public section
@@ -18,18 +17,9 @@ namespace Gabbro.Core.Base.Impl
 
 open Gabbro.Core.Ref
 
-/-- The six properties of `refStepGood` other than cryptographic hygiene. -/
-def goodNoCrypto (st : Ref.State) (step : Ref.Step) : Prop :=
-  Ref.memorySafeAt st step ∧ Ref.toctouFreeAt st step ∧ Ref.leakFreeAt st step ∧
-    Ref.noDownFlowAt st step ∧ Ref.confinementAt st step ∧ Ref.erasureAt st step
-
 theorem refGood_of_guarantees (st : Ref.State) (step : Ref.Step)
     (h : Group.RefGuarantees st step) : refStepGood st step := by
   exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.2, h.2.2.2.2.2.1⟩
-
-theorem refGood_to_noCrypto {st : Ref.State} {step : Ref.Step}
-    (h : refStepGood st step) : goodNoCrypto st step :=
-  ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2⟩
 
 theorem guaranteesSplit_good {α : Type} {Q : BaseSystem → BaseSystem → α → Prop}
     {step : α → Ref.Step} {rule : GroupRule}
@@ -199,16 +189,16 @@ theorem deviceTakeBackGood : GroupRuleGuarantee refStepGood deviceTakeBackRule :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
-/-- Device reads and writes carry every property except cryptographic hygiene. -/
-theorem deviceReadGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceReadRule := by
+/-- Device reads, writes and consumptions carry the full bundle. -/
+theorem deviceReadGood : GroupRuleGuarantee refStepGood deviceReadRule := by
   intro s t e hr
   rcases hr with ⟨c, hr⟩
   rcases hr with hr | hr | hr
   · rcases hr with ⟨dev, cap, hok, hloc, husable, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, goodNoCrypto, Ref.leakFreeAt, Ref.erasureAt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.leakFreeAt, Ref.erasureAt]
     refine ⟨devAccessSafe s c dev (s.shared.devices dev) .read cap (Or.inl hok.2) hloc husable ?_,
-      ?_, trivial, ?_, ?_, trivial⟩
+      ?_, trivial, ?_, devAccessCrypto s c dev (s.shared.devices dev) .read cap (Or.inl hok.2) hloc, ?_, trivial⟩
     · intro h
       cases h
     · simp only [Ref.toctouFreeAt]
@@ -221,15 +211,15 @@ theorem deviceReadGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceReadRule 
     rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
-theorem deviceWriteGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceWriteRule := by
+theorem deviceWriteGood : GroupRuleGuarantee refStepGood deviceWriteRule := by
   intro s t e hr
   rcases hr with ⟨c, hr⟩
   rcases hr with hr | hr | hr
   · rcases hr with ⟨dev, value, cap, hok, hloc, hwrite, husable, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, goodNoCrypto, Ref.leakFreeAt, Ref.erasureAt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.leakFreeAt, Ref.erasureAt]
     refine ⟨devAccessSafe s c dev value .write cap (Or.inr hok.2) hloc husable ?_,
-      ?_, trivial, ?_, ?_, trivial⟩
+      ?_, trivial, ?_, devAccessCrypto s c dev value .write cap (Or.inr hok.2) hloc, ?_, trivial⟩
     · intro _
       exact hwrite
     · simp only [Ref.toctouFreeAt]
@@ -242,15 +232,15 @@ theorem deviceWriteGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceWriteRul
     rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
-theorem deviceFallibleReadGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceFallibleReadRule := by
+theorem deviceFallibleReadGood : GroupRuleGuarantee refStepGood deviceFallibleReadRule := by
   intro s t e hr
   rcases hr with ⟨c, hr⟩
   rcases hr with hr | hr | hr | hr
   · rcases hr with ⟨dev, cap, hok, hloc, husable, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, goodNoCrypto, Ref.leakFreeAt, Ref.erasureAt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.leakFreeAt, Ref.erasureAt]
     refine ⟨devAccessSafe s c dev (s.shared.devices dev) .read cap (Or.inl hok.2) hloc husable ?_,
-      ?_, trivial, ?_, ?_, trivial⟩
+      ?_, trivial, ?_, devAccessCrypto s c dev (s.shared.devices dev) .read cap (Or.inl hok.2) hloc, ?_, trivial⟩
     · intro h
       cases h
     · simp only [Ref.toctouFreeAt]
@@ -266,15 +256,15 @@ theorem deviceFallibleReadGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceF
     rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
-theorem deviceConsumeGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceConsumeRule := by
+theorem deviceConsumeGood : GroupRuleGuarantee refStepGood deviceConsumeRule := by
   intro s t e hr
   rcases hr with ⟨c, hr⟩
   rcases hr with hr | hr | hr
   · rcases hr with ⟨dev, m, cap, hok, hloc, husable, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, goodNoCrypto, Ref.leakFreeAt, Ref.erasureAt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.leakFreeAt, Ref.erasureAt]
     refine ⟨devAccessSafe s c dev m.payload .read cap (Or.inl hok.1) hloc husable ?_,
-      ?_, trivial, ?_, ?_, trivial⟩
+      ?_, trivial, ?_, devAccessCrypto s c dev m.payload .read cap (Or.inl hok.1) hloc, ?_, trivial⟩
     · intro h
       cases h
     · simpa only [Ref.toctouFreeAt] using hok.2.2.2.2
