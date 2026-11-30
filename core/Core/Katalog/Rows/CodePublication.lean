@@ -75,10 +75,13 @@ theorem codePublicationRows_gut : ∀ row ∈ codePublicationRows, CodePublicati
   rcases member with rfl | member
   · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, x86PublicationRow]
     decide
-  · rcases member with rfl | impossible
+  · rcases member with rfl | member
     · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, aarch64PublicationRow]
       decide
-    · cases impossible
+    · rcases member with rfl | impossible
+      · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, riscv64PublicationRow]
+        decide
+      · cases impossible
 
 theorem codePublicationRow_gut (platform : Plattform) :
     CodePublicationRow.gut (codePublicationRow platform) := by
