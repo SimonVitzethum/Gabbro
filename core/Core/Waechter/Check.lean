@@ -131,11 +131,11 @@ private meta def acceptance : AcceptanceSpec := {
     `Gabbro.Core.Annahme.Quelle.Lokal,
     `Gabbro.Core.Annahme.Quelle.Akzeptiert,
     `Gabbro.Core.Annahme.akzeptiert_katalog],
-  syntaxModules := #[`Core.Ast, `Core.Text.Token, `Core.Text.Lexeme],
+  syntaxModules := #[`Core.Ast, `Core.Trusted.Token, `Core.Text.Lexeme],
   -- `Core.Speicher` is the shared M3 state foundation both machines step over: `I` runs
   -- quantify over `Zustand`, so the ideal layer includes it.
   idealModules := #[`Core.Maschine, `Core.Ideal, `Core.Speicher],
-  catalogueModules := #[`Core.Katalog, `Core.Aussen],
+  catalogueModules := #[`Core.Katalog, `Core.Aussen.Aussen],
     -- Meaning change (MK-17): the isolation row of `Lokal` constrains the recorded
     -- implementation steps through `Regel.impl`. Source acceptance also binds the whole unit
     -- to canonical elaboration. It does so without projecting the loader or inspecting runs.
