@@ -177,6 +177,29 @@ theorem memStepRuleRefines (shape : Ref.Step → Prop) (prop : BaseSystem → Re
     rw [he]
     exact ⟨rfl, by rw [ht]⟩
 
+
+/-- The success branch of one guarded memory step refines. -/
+theorem memStepSuccessRefines (shape : Ref.Step → Prop) (prop : BaseSystem → Ref.Step → Prop)
+    (step : Ref.Step) :
+    GroupRuleRefinesAussage (fun s e t =>
+      Memory.memGuard shape prop s step ∧ e = some (BaseEvent.ref step) ∧
+        t = Memory.applyRefStep s step) := by
+  intro s t e hr
+  left
+  refine ⟨step, ?_, ?_⟩
+  · exact hr.2.1
+  · rw [hr.2.2]
+    exact Memory.applyRefStep_toRef s step
+
+/-- The error branch of one guarded memory step refines. -/
+theorem memStepErrorRefines (shape : Ref.Step → Prop) (prop : BaseSystem → Ref.Step → Prop)
+    (kind : BaseSystem → Ref.Step → ErrorKind) (step : Ref.Step) :
+    GroupRuleRefinesAussage (fun s e t =>
+      ¬ Memory.memGuard shape prop s step ∧ e = some (BaseEvent.error (kind s step)) ∧ t = s) := by
+  intro s t e hr
+  right
+  exact ⟨by rw [hr.2.1], by rw [hr.2.2]⟩
+
 /-- The refinement obligation holds for every field of the combined rule record, with no premise
     bundle left over. -/
 def AllRulesRefinesAussage : Prop := GroupRulesRefinesAussage allRules
@@ -193,8 +216,8 @@ theorem allRules_refines : AllRulesRefinesAussage := by
       | apply ruleFromStepRefines
       | apply ruleFromSilentRefines; intro s; rfl
       | apply invisibleRefines; intro s; rfl
-      | change GroupRuleRefinesAussage (Memory.memStepRule _ _ _ _)
-        apply memStepRuleRefines
+      | apply memStepSuccessRefines
+      | apply memStepErrorRefines
       | apply memRule_refines
       | apply memSilentRule_refines
       | exact noRule_refines
