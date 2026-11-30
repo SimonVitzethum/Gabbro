@@ -82,10 +82,10 @@ theorem installs_aus_loaderCountStrong (p : Fragment) (P : Plattform)
 /-- The function-bound invariant without a separate install premise. The
     counting leg is derived from the run of the plain unit fragment. -/
 theorem funktionenPassen_lauf_ohne_installs (P : Plattform)
-    (bounds : Beobachtung.Schrankendaten Nat Rahmen)
+    (bounds : Beobachtung.Schrankendaten Nat Rahmen) (u : Ast.Unit)
     {ρ : Lauf ((fragment .unit u).einheit P bounds)} {h : Katalog.Umgebung}
     (run : Laeufe ((fragment .unit u).einheit P bounds) h ρ)
-    (u : Ast.Unit) (codeEq : (fragment .unit u).code = (programm u).code)
+    (codeEq : (fragment .unit u).code = (programm u).code)
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : ∀ c, FunktionenPassen (s.lokal c) := by
   let zaehl : ∀ (t : Nat) (s : Zustand), ρ.zeit.zustand t = some s →
       ∀ c, LaderZaehlung u (s.lokal c) :=
@@ -104,10 +104,10 @@ private theorem finde_mem {funktionen : List Funktion} {name : Identifier} {call
 /-- The entry height at a reached function body without a separate install
     premise or an explicit counting premise. -/
 theorem funktionsEintritt_laenge_lauf_ohne_installs (P : Plattform)
-    (bounds : Beobachtung.Schrankendaten Nat Rahmen)
+    (bounds : Beobachtung.Schrankendaten Nat Rahmen) (u : Ast.Unit)
     {ρ : Lauf ((fragment .unit u).einheit P bounds)} {h : Katalog.Umgebung}
     (run : Laeufe ((fragment .unit u).einheit P bounds) h ρ)
-    (u : Ast.Unit) (codeEq : (fragment .unit u).code = (programm u).code)
+    (codeEq : (fragment .unit u).code = (programm u).code)
     (t : Nat) (cut : ρ.zeit.zustand t = some s) (c : Kontext)
     {before : Scope} (parameters : List (Parameter before)) (name : Identifier)
     (callee : Funktion) (args : List (Option Dynamisch))
