@@ -18,6 +18,12 @@ public import Core.Trusted.Proofs.Ref.RefutableaLeak
 public import Core.Trusted.Proofs.Ref.RefutableaFlow
 public import Core.Trusted.Proofs.Ref.RefutableaCrypto
 public import Core.Trusted.Proofs.Ref.RefutableaErasure
+public import Core.Trusted.Proofs.Ref.RefutablebConfinement
+public import Core.Trusted.Proofs.Ref.RefutablebLockDiscipline
+public import Core.Trusted.Proofs.Ref.RefutablebAskProvenance
+public import Core.Trusted.Proofs.Ref.RefutablebDevicePhase
+public import Core.Trusted.Proofs.Ref.RefutablebActiveOnly
+public import Core.Trusted.Proofs.Ref.RefutablebCrashConsistent
 public import Core.Trusted.Proofs.Ref.PersistGap
 public import Core.Trusted.Textbook
 public import Core.Katalog.Rows.Typen
