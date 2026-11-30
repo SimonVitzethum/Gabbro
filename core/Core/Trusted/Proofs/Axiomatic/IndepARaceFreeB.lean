@@ -103,9 +103,9 @@ theorem runRaceFree_activeonly : ActiveOnly runRaceFree := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl := runRaceFree_event s (Ev.suspend e.ctx) h
+  · have hcl := (runRaceFree_event s (Ev.suspend e.ctx) h)
         rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · have hcl := runRaceFree_event s (Ev.stopCore e.ctx k) h
+  · have hcl := (runRaceFree_event s (Ev.stopCore e.ctx k) h)
         rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_crashconsistent : CrashConsistent runRaceFree := by

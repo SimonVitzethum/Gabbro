@@ -162,9 +162,9 @@ theorem runDisjoint_activeonly : ActiveOnly runDisjoint := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl := runDisjoint_event s (Ev.suspend e.ctx) h
+  · have hcl := (runDisjoint_event s (Ev.suspend e.ctx) h)
         rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · have hcl := runDisjoint_event s (Ev.stopCore e.ctx k) h
+  · have hcl := (runDisjoint_event s (Ev.stopCore e.ctx k) h)
         rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_crashconsistent : CrashConsistent runDisjoint := by

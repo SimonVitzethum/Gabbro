@@ -159,8 +159,9 @@ theorem runRaceFree_wf : runRaceFree.WellFormed := by
   exact w
 
 /-- Happens-before of the run goes forward in the index. -/
-theorem runRaceFree_fwd : ∀ i j, Hb runRaceFree i j → i < j :=
-  hb_forward_of (fun a b (hh : runRaceFree.po a b) => hh.1) runRaceFree_sw
+theorem runRaceFree_fwd : ∀ i j, Hb runRaceFree i j → i < j := by
+  intro i j h
+  exact hb_forward_of (fun a b (hh : runRaceFree.po a b) => hh.1) runRaceFree_sw h
 
 theorem runRaceFree_hb01 : Hb runRaceFree 0 1 := by
   have hpo : runRaceFree.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl

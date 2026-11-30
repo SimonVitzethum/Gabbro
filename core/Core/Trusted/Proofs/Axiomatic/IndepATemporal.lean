@@ -132,10 +132,10 @@ theorem runTemporal_activeonly : ActiveOnly runTemporal := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl := runTemporal_event s (Ev.suspend e.ctx) h
+  · have hcl := (runTemporal_event s (Ev.suspend e.ctx) h)
         obtain ⟨rfl, heq⟩ := hcl
         cases heq
-  · have hcl := runTemporal_event s (Ev.stopCore e.ctx k) h
+  · have hcl := (runTemporal_event s (Ev.stopCore e.ctx k) h)
         obtain ⟨rfl, heq⟩ := hcl
         cases heq
 
