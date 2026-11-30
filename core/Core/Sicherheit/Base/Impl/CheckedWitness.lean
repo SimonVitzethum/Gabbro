@@ -14,7 +14,7 @@ open Gabbro.Core.Ast.Semantik
     statement, and the written run holds range frames at two successive indices. -/
 
 /-- The written name reduces to its character list under the checker's equality. -/
-theorem witnessValBeq : (['v'] : List Char) == ['v'] = true := by decide
+theorem witnessValBeq : ((['v'] : List Char) == ['v']) = true := by decide
 
 /-- The invariant assignment of the iterated witness. -/
 def witnessInvs : (l : LoopSite) → LoopInv l := fun _ _ => True
@@ -42,6 +42,7 @@ theorem witnessBCoreChecked : BCoreChecked witnessFunctions := by
         findFunction, witnessFunctions, witnessName_beq, witnessValBeq, List.find?_cons, if_pos,
         callArgsFit, fitTypes, List.map_nil, List.reverse_nil, callee, branchCall,
         witnessCall, witnessDirectName, witnessName, Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or, Bool.false_or, Bool.or_true]
+        decide
   · intro fn hmem occ hocc
     simp only [witnessFunctions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with rfl | rfl
