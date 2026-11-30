@@ -355,5 +355,6 @@ public import Core.Ast.LowLevel.Exec.DeviceCoherence.Effect
 public import Core.Ast.LowLevel.Exec.FirstEntry.Effect
 public import Core.Maschine.Schritte.Niedrig
 public import Core.Ast.LowLevel.Exec.CodeIn.Embedding
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Embedding
 
 #check_core
