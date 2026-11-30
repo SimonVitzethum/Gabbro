@@ -9,6 +9,7 @@
 module
 
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderKopfZaehlung
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderZaehlungBasis
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsEintrittUnbedingt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBodyRun
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Lader.LaderLauf
@@ -20,12 +21,6 @@ namespace Gabbro.Core.Ast.InternalState
 
 open Semantik Maschine Katalog
 open Gabbro.Core.Beobachtung
-
-/-- The globals of a loader frame cover every extension in the executed program
-    prefix. The rule applies only to an unactivated frame at a loader position. -/
-def LaderZaehlung (u : Ast.Unit) (r : Rahmen) : Prop :=
-  r.funktion = none → LaderPcUnit u r.pc →
-    zaehleVerlaengert ((programm u).code.take r.pc) ≤ r.globale.length
 
 /-- The header's globals operand fits the acting frame's globals: the operand is
     the extension count of the executed prefix and the loader invariant bounds
