@@ -43,7 +43,23 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.ImageAussage, 11746559286868857766),
   (`Gabbro.Core.Base.Impl.LocalToRefAussage, 10358283915705821164),
   (`Gabbro.Core.Base.Impl.BaseSystemSatisfiableAussage, 1320842287776810033),
-  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 16824506951751062431)
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 16824506951751062431),
+  (`Gabbro.Core.Base.Impl.ToRefCompatAussage, 0),
+  (`Gabbro.Core.Base.Impl.AskToRefAussage, 0),
+  (`Gabbro.Core.Base.Impl.AskErrorIffAussage, 0),
+  (`Gabbro.Core.Base.Impl.ConsumeToctouAussage, 0),
+  (`Gabbro.Core.Base.Impl.AskFrameAussage, 0),
+  (`Gabbro.Core.Base.Impl.ChannelToRefAussage, 0),
+  (`Gabbro.Core.Base.Impl.ChannelErrorIffAussage, 0),
+  (`Gabbro.Core.Base.Impl.ChannelFrameAussage, 0),
+  (`Gabbro.Core.Base.Impl.DeviceErrorIffAussage, 0),
+  (`Gabbro.Core.Base.Impl.DeviceToRefAussage, 0),
+  (`Gabbro.Core.Base.Impl.DeviceFrameAussage, 0),
+  (`Gabbro.Core.Base.Impl.DeviceControlToRefAussage, 0),
+  (`Gabbro.Core.Base.Impl.TransitionToRefAussage, 0),
+  (`Gabbro.Core.Base.Impl.DeviceControlErrorIffAussage, 0),
+  (`Gabbro.Core.Base.Impl.DeviceControlFrameAussage, 0),
+  (`Gabbro.Core.Base.Impl.ExternalSatisfiableAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
