@@ -16,7 +16,7 @@ private theorem derivesSymbols {form : GuestRightForm} (ts : List LocatedToken) 
   | cons t ts ih => exact DerivesSymbols.terminal ih
 
 theorem guestRightParse : GuestRightParseAussage := by
-  intro text tree
+  intro form text tree
   constructor
   · intro parsed
     rcases parsed with ⟨root, pieces, lex, derives⟩
@@ -32,7 +32,7 @@ theorem guestRightParse : GuestRightParseAussage := by
     simpa only [canonicalTokens] using prod
 
 theorem guestRightPrint : GuestRightPrintAussage := by
-  intro tree
+  intro form tree
   obtain ⟨pieces, lexical, align⟩ := PrintedToken.renderLexed 0 tree.printPieces
   refine ⟨True.intro, pieces, lexical, ?_⟩
   refine Derives.production ⟨semanticTokens pieces, rfl, ?_⟩
