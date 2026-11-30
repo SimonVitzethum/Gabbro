@@ -460,15 +460,15 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Crypto.CryptoNoOutsideAlgorithmAussage, 9034303074219970692),
   (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082),
   (`Gabbro.Core.Ast.LowLevel.GuestRightParseAussage, 17390121310188059856),
-  (`Gabbro.Core.Ast.LowLevel.GuestRightPrintAussage, 16085103003460084736),
+  (`Gabbro.Core.Ast.LowLevel.GuestRightPrintAussage, 18239652062187585160),
   (`Gabbro.Core.Ast.LowLevel.GuestRightDecisionAussage, 2625933414128078062),
   (`Gabbro.Core.Ast.LowLevel.GuestRightFrameAussage, 1899197285463619355),
   (`Gabbro.Core.Ast.LowLevel.GuestRightCopyElseAussage, 11729052569011832730),
   (`Gabbro.Core.Ast.LowLevel.GuestRightNeverHaltAussage, 7629559873596594414),
   (`Gabbro.Core.Ast.LowLevel.GuestRightElaboriertAussage, 12170835465704846562),
   (`Gabbro.Core.Ast.LowLevel.GuestRightSatisfiableAussage, 5094801080654715520),
-  (`Gabbro.Core.Ast.LowLevel.GuestRightAussage, 10046720327695352968),
-  (`Gabbro.Core.Ast.LowLevel.guestRightSurfaceSchema, 16915449418652408028)
+  (`Gabbro.Core.Ast.LowLevel.GuestRightAussage, 8467093190314718544),
+  (`Gabbro.Core.Ast.LowLevel.guestRightSurfaceSchema, 13963340021355755300)
 ]
 
 end Gabbro.Core.Waechter
