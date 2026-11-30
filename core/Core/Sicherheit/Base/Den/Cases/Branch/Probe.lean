@@ -13,8 +13,8 @@ open Gabbro.Core.Base.Impl
 #check seekReturn
 #check stepCore
 #check startOfSubject
-#check coreNormalSound
-#check coreReturnSound
+#check Den.coreNormalSound
+#check Den.coreReturnSound
 #check BaseConfig
 
 end Gabbro.Core.Base.Den
