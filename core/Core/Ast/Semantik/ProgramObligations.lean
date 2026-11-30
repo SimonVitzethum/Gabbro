@@ -106,7 +106,7 @@ def returnVoidProofs : RegistryEntry ``Stmt.retVoid
   acceptanceRule := fun _ => returnVoid_annahme [] none
   idealRule := fun _ => returnVoid_ideal [] none
   unitsAndCommutation := fun _ => returnVoid_einheit [] none
-  implementationRule := fun _ => returnVoid_impl [] none
+  implementationRule := fun _ => ⟨(returnVoid_ideal [] none).1, returnVoid_impl [] none⟩
   preservation := fun _ => returnVoid_erhaltung [] none
   jointlySatisfiable := returnVoid_erfuellbar
 
@@ -209,7 +209,7 @@ def mutableLocalProofs : RegistryEntry ``Stmt.letMutable
   acceptanceRule := fun ctx => mutableLocal_annahme ctx.1 ctx.2
   idealRule := fun ctx => mutableLocal_ideal ctx.1 ctx.2
   unitsAndCommutation := fun ctx => mutableLocal_einheit ctx.1 ctx.2
-  implementationRule := fun ctx => mutableLocal_impl ctx.1 ctx.2
+  implementationRule := fun ctx => ⟨(mutableLocal_ideal ctx.1 ctx.2).1, mutableLocal_impl ctx.1 ctx.2⟩
   preservation := fun ctx => mutableLocal_erhaltung ctx.1 ctx.2
   jointlySatisfiable := mutableLocal_erfuellbar
 
@@ -294,7 +294,7 @@ def directCallProofs : RegistryEntry ``Stmt.directCall
   acceptanceRule := fun ctx => directCall_annahme ctx.1 ctx.2
   idealRule := fun ctx => directCall_ideal ctx.1 ctx.2
   unitsAndCommutation := fun ctx => directCall_einheit ctx.1 ctx.2
-  implementationRule := fun ctx => directCall_impl ctx.1 ctx.2
+  implementationRule := fun ctx => ⟨(directCall_ideal ctx.1 ctx.2).1, directCall_impl ctx.1 ctx.2⟩
   preservation := fun ctx => directCall_erhaltung ctx.1 ctx.2
   jointlySatisfiable := directCall_erfuellbar
 
@@ -379,7 +379,7 @@ def bindDirectProofs : RegistryEntry ``Stmt.bindDirect
   acceptanceRule := fun ctx => bindDirect_annahme ctx.1 ctx.2
   idealRule := fun ctx => bindDirect_ideal ctx.1 ctx.2
   unitsAndCommutation := fun ctx => bindDirect_einheit ctx.1 ctx.2
-  implementationRule := fun ctx => bindDirect_impl ctx.1 ctx.2
+  implementationRule := fun ctx => ⟨(bindDirect_ideal ctx.1 ctx.2).1, bindDirect_impl ctx.1 ctx.2⟩
   preservation := fun ctx => bindDirect_erhaltung ctx.1 ctx.2
   jointlySatisfiable := bindDirect_erfuellbar
 
