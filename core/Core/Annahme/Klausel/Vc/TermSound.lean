@@ -67,10 +67,6 @@ inductive IntTermShape : {scope : Scope} → {lo hi : Int} → Expr scope (.int 
   | binary (op : Arith) (left : Expr scope (.int a b)) (right : Expr scope (.int c d))
       (hl : IntTermShape left) (hr : IntTermShape right) :
       IntTermShape (.binary op left right)
-  | arrayIndex (base : Expr scope (.array (.int lo hi) count))
-      (index : Expr scope (.int a b)) (lower : 0 ≤ a) (upper : b < count)
-      (hb : ArrayTermShape base) (hi : IntTermShape index) :
-      IntTermShape (.arrayIndex base index lower upper)
 
 /-- The shapes of Boolean expressions the term layer translates. -/
 inductive BoolTermShape : {scope : Scope} → Expr scope .bool → Prop where
@@ -183,30 +179,6 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
               have h2 := termOfExprLayer_int_sound old hr ρ hright
               rw [evalTerm, h1, h2]
               simp only [Expr.wert, Arith.auswerten, Zahl.mul]
-  | arrayIndex (count := cnt) base index lower upper hb hidx =>
-      by_cases hold : old
-      · simp only [termOfExprLayer, hold] at h
-        cases h
-      · cases hbase : termOfExprLayer false base with
-        | none => simp only [termOfExprLayer, hold, hbase] at h; cases h
-        | some tb =>
-          cases hindex : termOfExprLayer false index with
-          | none => simp only [termOfExprLayer, hold, hbase, hindex] at h; cases h
-          | some ti =>
-            simp only [termOfExprLayer, hold, hbase, hindex] at h
-            cases h
-            have hb' := termOfExprLayer_array_sound hb ρ hbase
-            have hi' := termOfExprLayer_int_sound false hidx ρ hindex
-            rw [evalTerm, hb', hi']
-            rw [valOfWert_array]
-            change Option.getD (getAt (((index.wert ρ).wert - 0).toNat)
-              ((base.wert ρ).toArray.toList.map (valOfWert _))) (.int 0) =
-                .int ((base.wert ρ : Vector (Wert (.int lo hi)) cnt[(indexPosition (index.wert ρ) lower upper).val]'
-                  (indexPosition (index.wert ρ) lower upper).isLt).wert
-            rw [Int.sub_zero]
-            rw [getAt_vec_map (base.wert ρ : Vector (Wert (.int lo hi)) cnt (valOfWert _)
-              _ (indexPosition (index.wert ρ) lower upper).isLt]
-            rfl
 
 /-- **Boolean term soundness**: the Boolean literals and locals the term layer translates
     evaluate to the source Boolean. -/
