@@ -44,6 +44,7 @@ theorem auswerten_stopp_bei_move (b : Befehl) (r : Rahmen) (live : Nat → Bool)
       Rahmen.installSchema, Rahmen.bindeRegion, Rahmen.pass, Rahmen.setzeMass,
       Rahmen.rueckkehr, Rahmen.ruf, Zugriffsform.uebertrag, Fadenform.uebertrag,
       Rahmen.bindeGelesen, Id.run, pure, bind_pure_comp, reduceCtorEq] at hmove ⊢ <;>
+    repeat' split at hmove ⊢ <;>
     first
     | exact hstop
     | contradiction
