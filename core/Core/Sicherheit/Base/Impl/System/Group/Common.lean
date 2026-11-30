@@ -62,4 +62,37 @@ theorem invisibleAussage (ok : BaseSystem → Prop) (after : BaseSystem → Base
       exact hframe s
     · cases h.2.1
 
+/-- The error case of an invisible rule is complete: an error event occurs exactly when the success
+    precondition fails. -/
+theorem invisibleRule_error_iff (ok : BaseSystem → Prop) (after : BaseSystem → BaseSystem)
+    (kind : ErrorKind) (s t : BaseSystem) :
+    invisibleRule ok after kind s (some (.error kind)) t ↔ t = s ∧ ¬ ok s := by
+  constructor
+  · intro h
+    rcases h with h | h
+    · cases h.2.1
+    · exact ⟨h.2.2, h.1⟩
+  · intro h
+    exact Or.inr ⟨h.2, rfl, h.1⟩
+
+/-- Both outcomes of an invisible rule are invisible to `Ref` and keep the projection. -/
+theorem invisibleRule_toRef (ok : BaseSystem → Prop) (after : BaseSystem → BaseSystem)
+    (kind : ErrorKind) (hafter : ∀ s, (after s).toRef = s.toRef) (s e t : BaseSystem)
+    (h : invisibleRule ok after kind s e t) : BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef := by
+  rcases h with h | h
+  · rw [h.2.1]
+    exact ⟨rfl, by rw [h.2.2, hafter]⟩
+  · rw [h.2.1]
+    exact ⟨rfl, by rw [h.2.2]⟩
+
+/-- A successful invisible step obeys the caller's frame predicate. -/
+theorem invisibleRule_frame (ok : BaseSystem → Prop) (after : BaseSystem → BaseSystem)
+    (kind : ErrorKind) (frameP : BaseSystem → BaseSystem → Prop)
+    (hframe : ∀ s, frameP s (after s)) (s t : BaseSystem)
+    (h : invisibleRule ok after kind s none t) : frameP s t := by
+  rcases h with h | h
+  · rw [h.2.2]
+    exact hframe s
+  · cases h.2.1
+
 end Gabbro.Core.Base.Impl.Group
