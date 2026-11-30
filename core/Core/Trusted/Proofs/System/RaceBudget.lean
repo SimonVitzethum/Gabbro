@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.System.Simulates
 public import Core.Trusted.Simulation
+public import Core.Trusted.Proofs.Ref.SimulationProofs
 
 /-
   The two properties that compare states rather than single steps: race freedom is a predicate on
