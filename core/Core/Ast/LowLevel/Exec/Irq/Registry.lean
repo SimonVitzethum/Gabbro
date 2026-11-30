@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Exec.Irq.Proofs.Control
 public import Core.Ast.LowLevel.Exec.Irq.Proofs.Debug
+public import Core.Ast.LowLevel.Exec.Irq.Proofs.Real
 
 @[expose] public section
 

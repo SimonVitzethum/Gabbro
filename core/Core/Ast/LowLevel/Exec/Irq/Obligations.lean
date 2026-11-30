@@ -55,10 +55,46 @@ def IrqEinheitAussage (form : IrqForm) : Prop :=
   ∀ k scope (tree : IrqTree form) op, elaborateIrq scope tree = some op →
     (irqUnit k op).stotterLaenge op = 0 ∧ (irqUnit k op).lokalerBezug = Eq
 
-def IrqImplAussage (form : IrqForm) : Prop :=
+/-- **Refinement** (the implementation rule of the form). Every implementation step is
+    either the ideal atomic step on the same state and choice, or a machine-G interruption
+    point between atomic steps: an accepted offer whose handler entry is undone bit for bit
+    by the return (`irqLeave next k = s`). Deleting interruption points leaves an ideal run. -/
+def IrqVerfeinerungAussage (form : IrqForm) : Prop :=
   ∀ k scope (tree : IrqTree form) op, elaborateIrq scope tree = some op →
-    let rule := (irqUnit k op).system.regel op
-    ∀ c s w plans next, rule.impl c s w plans next ↔ rule.ideal c s w plans next
+    ∀ c s w plans next, ((irqUnit k op).system.regel op).impl c s w plans next →
+      ((irqUnit k op).system.regel op).ideal c s w plans next ∨
+      (plans = [] ∧ ∃ offer, irqDelivery s (irqCore c) offer ∧
+        irqLeave next (irqCore c) = s)
+
+/-- **Atomic blocks are not split while masked.** With the core's NMI state active no
+    vector is deliverable, so no interruption point can be inserted into an atomic or
+    critical section. -/
+def IrqAtomarAussage : Prop :=
+  ∀ (s : IrqState) (c : Kontext), (s.kerne (irqCore c)).nmiAktiv = true →
+    ∀ offer : IrqOffer, ¬ irqDelivery s (irqCore c) offer
+
+/-- **The saved frame returns bit-identically.** Acceptance and return are inverse on
+    the whole state: no erasure or confinement field of the program frame is changed. -/
+def IrqRahmenErhaltungAussage : Prop :=
+  ∀ (s : IrqState) (k : Nat) (offer : IrqOffer),
+    irqLeave (irqEnter s k offer) k = s
+
+/-- **Non-degeneracy of the interruption premise bundle.** A reachable arrival frame on
+    an unmasked core accepts an offer and takes the implementation interruption point.
+    No compiler run is involved. -/
+def IrqUnterbrechungErfuellbarAussage : Prop :=
+  ∃ (k : Katalog) (scope : IrqScope) (tree : IrqTree .interruptsOff) (op : IrqInstruction)
+    (offer : IrqOffer) (s next : IrqState),
+    elaborateIrq scope tree = some op ∧
+    irqDelivery s (irqCore entryContext) offer ∧
+    ((irqUnit k op).system.regel op).impl entryContext s () [] next ∧
+    next = irqEnter s (irqCore entryContext) offer
+
+/-- The implementation packet: refinement, atomicity, frame restoration and a jointly
+    satisfiable interruption premise bundle. -/
+def IrqImplAussage (form : IrqForm) : Prop :=
+  IrqVerfeinerungAussage form ∧ IrqAtomarAussage ∧
+  IrqRahmenErhaltungAussage ∧ IrqUnterbrechungErfuellbarAussage
 
 def IrqFortschrittAussage (form : IrqForm) : Prop :=
   ∀ k scope (tree : IrqTree form) op, elaborateIrq scope tree = some op →
@@ -126,9 +162,6 @@ theorem irqElaboriert (form : IrqForm) : IrqElaboriertAussage form :=
   fun _ _ _ op elaborated => ⟨op, elaborated, rfl⟩
 
 theorem irqEinheit (form : IrqForm) : IrqEinheitAussage form := fun _ _ _ _ _ => ⟨rfl, rfl⟩
-
-theorem irqImpl (form : IrqForm) : IrqImplAussage form :=
-  fun _ _ _ _ _ _ _ _ _ _ => Iff.rfl
 
 theorem irqSchranken : IrqSchrankenAussage := fun _ _ => rfl
 theorem irqEtiketten : IrqEtikettenAussage := fun _ _ => rfl
