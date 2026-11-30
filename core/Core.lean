@@ -71,6 +71,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBo
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionHasContinuation
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.NachfolgerPcSchnitt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LagerAusLage
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LagerLageLaufFragment
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.RestbudgetBeweise.Mass.FunktionenHerkunftLauf
 public import Core.Ast.LowLevel.Mem.Proofs.Tabelle.FrameOps
 public import Core.Ast.LowLevel.Dma.Value
@@ -216,6 +217,7 @@ public import Core.Speicher.Litmus.Lowering.AArch64.Root
 public import Core.Speicher.Litmus.Lowering.AArch64.Hb
 public import Core.Speicher.Litmus.Lowering.AArch64.Ob
 public import Core.Speicher.Litmus.Lowering.AArch64.Fragment
+public import Core.Speicher.Litmus.Lowering.AArch64.KohaerenzRest
 public import Core.Speicher.Litmus.Imm.Katalog
 public import Core.Speicher.Litmus.Imm.PaperAxiome
 public import Core.Speicher.Litmus.Imm.Hardware
