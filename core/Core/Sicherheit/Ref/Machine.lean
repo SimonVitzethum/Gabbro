@@ -171,8 +171,6 @@ inductive Step where
   | erase (c : Ctx) (via : Cap)
   /-- Take a handle back: erase its cell, then quarantine it, in that order. -/
   | takeBack (c : Ctx) (via : Cap)
-  /-- Use an accelerator cell (lane, matrix, ray-tracing, grid or group) at index `idx`. -/
-  | accel (c : Ctx) (idx : Nat)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used. -/
@@ -293,7 +291,6 @@ def Step.apply (s : State) : Step → State
       { s with
         word := upd s.word via.loc 0
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
-  | .accel .. => s
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step
