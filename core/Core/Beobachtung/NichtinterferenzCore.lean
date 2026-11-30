@@ -48,9 +48,16 @@ structure NIPflichtenCore : Prop where
   pause : PausenNIPflichtCore (E := E)
 
 /-- Core obligations serve the full-premise chain: a full comparison is a core comparison. -/
-theorem nipflichtenCore_zu_nipflichten (pflicht : NIPflichtenCore (E := E)) : NIPflichten E :=
-  ⟨fun v => pflicht.start v.core, fun f v => pflicht.regel f v.core,
-    fun v => pflicht.protokoll v.core, fun v => pflicht.pause v.core⟩
+theorem nipflichtenCore_zu_nipflichten (pflicht : NIPflichtenCore (E := E)) : NIPflichten E := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro h₁ h₂ ρ₁ ρ₂ v
+    exact pflicht.start v.core
+  · intro f h₁ h₂ ρ₁ ρ₂ v
+    exact pflicht.regel f v.core
+  · intro h₁ h₂ ρ₁ ρ₂ v
+    exact pflicht.protokoll v.core
+  · intro h₁ h₂ ρ₁ ρ₂ v
+    exact pflicht.pause v.core
 
 private theorem anfangUndSchritteCore (pflicht : NIPflichtenCore (E := E)) {h₁ h₂ ρ₁ ρ₂}
     (vergleich : VergleichCore E h₁ h₂ ρ₁ ρ₂) (predictor : Praediktor) (t : Nat) :
