@@ -8,13 +8,6 @@ namespace Gabbro.Core.Ast.LowLevel
 
 open Gabbro.Core.Text Katalog Maschine
 
-private theorem wordValue (head : Char) (tail : List Char)
-    (first : isNameStart head) (others : ∀ c ∈ tail, isNamePart c) :
-    (word head tail first others).value = .word (head :: tail) := by
-  rfl
-
-private theorem rangeValue : printClosedRange.value = closedRange := by rfl
-
 def GuestRightTree.tokens : GuestRightTree form → List Token
   | .enterGuest guest =>
     [keyword "enter", keyword "guest", .word guest.val, semicolon]
@@ -83,37 +76,154 @@ def GuestRightTree.print (tree : GuestRightTree form) : RawText :=
 
 private theorem printValues (tree : GuestRightTree form) :
     tree.printPieces.map PrintedToken.value = tree.tokens := by
-  cases tree <;>
-    simp only [GuestRightTree.printPieces, GuestRightTree.tokens, List.map_cons,
-      List.map_nil, wordValue, rangeValue, Identifier.print, printSemicolon,
-      printOpen, printClose, printComma, printInteger, printAssignment,
-      lowWord, word, PrintedToken.value, ↓reduceIte]
+  cases tree <;> rfl
 
 theorem guestRightPrintProduces (tree : GuestRightTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
   rw [printValues]
   rfl
 
+private theorem identifierEq {a b : Identifier} (h : a.val = b.val) : a = b :=
+  Subtype.ext h
+
 theorem guestRightUnique {tokens : List Token} (a b : GuestRightTree form)
     (ha : a.production tokens) (hb : b.production tokens) : a = b := by
-  cases a <;> cases b <;>
-    simp only [GuestRightTree.production, GuestRightTree.tokens] at ha hb <;>
-    try { have eq := ha.symm.trans hb; simp only [
-      List.cons.injEq, Token.word.injEq, Token.natural.injEq, Token.punctuation.injEq,
-      and_true, true_and] at eq }
-  all_goals
-    try { cases eq; rfl }
-  all_goals
-    try { subst_vars; rfl }
+  cases a with
+  | enterGuest guest =>
+      cases b with
+      | enterGuest other =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, and_true, true_and] at eq
+          cases identifierEq eq
+          rfl
+      | _ =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
+  | entrySyscall name arguments body =>
+      cases b with
+      | entrySyscall otherName otherArguments otherBody =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, and_true, true_and] at eq
+          obtain ⟨hname, hargs, hbody⟩ := eq
+          cases identifierEq hname
+          cases identifierEq hargs
+          cases identifierEq hbody
+          rfl
+      | _ =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
+  | copyFromGuest address count buffer fault =>
+      cases b with
+      | copyFromGuest otherAddress otherCount otherBuffer otherFault =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
+          obtain ⟨haddress, hcount, hbuffer, hfault⟩ := eq
+          cases haddress
+          cases hcount
+          cases identifierEq hbuffer
+          cases identifierEq hfault
+          rfl
+      | _ =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
+  | copyToGuest address count buffer fault =>
+      cases b with
+      | copyToGuest otherAddress otherCount otherBuffer otherFault =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
+          obtain ⟨haddress, hcount, hbuffer, hfault⟩ := eq
+          cases haddress
+          cases hcount
+          cases identifierEq hbuffer
+          cases identifierEq hfault
+          rfl
+      | _ =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
+  | grantPorts portStart portEnd guest =>
+      cases b with
+      | grantPorts otherStart otherEnd otherGuest =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
+          obtain ⟨hstart, hend, hguest⟩ := eq
+          cases hstart
+          cases hend
+          cases identifierEq hguest
+          rfl
+      | _ =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
+  | grantDevice device guest =>
+      cases b with
+      | grantDevice otherDevice otherGuest =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, and_true, true_and] at eq
+          obtain ⟨hdevice, hguest⟩ := eq
+          cases identifierEq hdevice
+          cases identifierEq hguest
+          rfl
+      | _ =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
+  | grantCycles guest =>
+      cases b with
+      | grantCycles otherGuest =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, and_true, true_and] at eq
+          cases identifierEq eq
+          rfl
+      | _ =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
+  | grantRegister register guest read =>
+      cases b with
+      | grantRegister otherRegister otherGuest otherRead =>
+          by_cases hread : read <;> by_cases hother : otherRead <;>
+            simp only [hread, hother, GuestRightTree.production, GuestRightTree.tokens,
+              List.cons.injEq, Token.word.injEq, Token.natural.injEq, and_true, true_and] at ha hb
+          · have eq := ha.symm.trans hb
+            obtain ⟨hregister, hguest, _⟩ := eq
+            cases hregister
+            cases identifierEq hguest
+            subst otherRead
+            rfl
+          · have eq := ha.symm.trans hb
+            simp at eq
+          · have eq := ha.symm.trans hb
+            simp at eq
+          · have eq := ha.symm.trans hb
+            obtain ⟨hregister, hguest, _⟩ := eq
+            cases hregister
+            cases identifierEq hguest
+            subst otherRead
+            rfl
+      | _ =>
+          have eq := ha.symm.trans hb
+          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
+            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
 
-def GuestRightParse (text : RawText) (tree : GuestRightTree form) : Prop :=
+def GuestRightParse {form : GuestRightForm} (text : RawText) (tree : GuestRightTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (t : GuestRightTree form) => t.production tokens)) text tree
 
 def GuestRightParseAussage : Prop :=
-  ∀ (text : RawText) (tree : GuestRightTree form), GuestRightParse text tree ↔
+  ∀ {form : GuestRightForm} (text : RawText) (tree : GuestRightTree form), GuestRightParse text tree ↔
     ∃ pieces, Lexed text pieces ∧ tree.production (canonicalTokens pieces)
 
 def GuestRightPrintAussage : Prop :=
-  ∀ (tree : GuestRightTree form), GuestRightParse tree.print tree
+  ∀ {form : GuestRightForm} (tree : GuestRightTree form), GuestRightParse tree.print tree
 
 end Gabbro.Core.Ast.LowLevel
