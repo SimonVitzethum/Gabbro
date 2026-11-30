@@ -115,6 +115,8 @@ public import Core.Speicher.Litmus.X86Tso.Aussagen
 public import Core.Speicher.Litmus.Lowering.X86Tso.Abbildung
 public import Core.Speicher.Litmus.Lowering.X86Tso.Beziehung
 public import Core.Speicher.Litmus.Lowering.X86Tso.Korrekt
+public import Core.Speicher.Litmus.Lowering.X86Tso.Pfad
+public import Core.Speicher.Litmus.Lowering.X86Tso.Azyklisch
 public import Core.Speicher.Litmus.Lowering.X86Tso.Erfuellbar
 public import Core.Speicher.Litmus.Lowering.X86Tso.Litmus
 public import Core.Speicher.Litmus.Lowering.X86Tso.Aussagen
