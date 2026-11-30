@@ -101,12 +101,16 @@ theorem ask_step : AskStepAussage := by
       rcases hrule with hgood | ⟨hnot, herr, ht⟩
       · rcases hgood with ⟨_, hcase⟩
         rcases hcase with hA | hB
-        · rcases hA with ⟨q, m, _, _, _, _, _, heq, _⟩
+        · rcases hA with ⟨q, m, _, _, _, _, _, heq, ht⟩
           rw [heq] at hst
           simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Option.some.injEq] at hst
           subst st
-          simp only [RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt,
-            Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self]
+          constructor
+          · rw [ht]
+            simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
+              Ref.State.charge, Ref.State.mk.injEq, true_and]
+          · simp only [RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt,
+              Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self]
         · rcases hB with ⟨q, _, _, heq, ht⟩
           rw [heq] at hst
           simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Option.some.injEq] at hst
@@ -140,9 +144,7 @@ theorem ask_step : AskStepAussage := by
         exact toRef_applyStep s _
       · rcases hok with ⟨_, hqid⟩
         simpa only [consumeStep, Ref.askProvenanceAt, BaseSystem.toRef] using hqid
-      · rcases hok with ⟨hpre, _⟩
-        rcases hpre with ⟨_, q, hq, hqc, hqid, hmem, hnewest⟩
-        simp only [consumeStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
+      · simp only [consumeStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
           Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt,
           Ref.confinementAt, and_self]
     · exact Or.inr ⟨ErrorKind.effectFromOlderAnswer, he, ht⟩
@@ -163,7 +165,9 @@ theorem ask_consume_erfuellbar :
         answered := [m] } }
   constructor
   · refine ⟨s, 0, ?_⟩
-    exact ⟨⟨c0, by simp only [s, if_pos]⟩, q, by simp only [s, q, List.mem_singleton]⟩
+    refine ⟨⟨c0, by simp only [s, if_pos]⟩, q, ?_, ?_⟩
+    · simp only [s, q, List.mem_singleton]
+    · simp only [q]
   · refine ⟨s, 0, m, ?_⟩
     refine ⟨?_, ?_⟩
     · refine ⟨⟨c0, by simp only [s, if_pos]⟩, q, ?_, ?_, ?_, ?_, ?_⟩
@@ -171,7 +175,7 @@ theorem ask_consume_erfuellbar :
       · simp only [q, m]
       · rfl
       · simp only [s, m, List.mem_singleton]
-      · simp only [s, m, List.filter_cons, List.getLast?_cons, List.filter_nil, List.getLast?_nil]
+      · simp only [Ref.NewestAnswer, BaseSystem.toRef, s, m, List.filter_cons, List.filter_nil]
     · simp only [s, List.mem_singleton]
 
 /-- Every non-error step of ask and consume satisfies the common reference compatibility contract. -/
@@ -187,7 +191,7 @@ theorem ask_consume_toRef : AskToRefAussage := by
     · intro st hst
       rcases (hs.1 s c e t hrule).1 st hst with ⟨htref, hguar⟩
       refine ⟨htref, ?_⟩
-      exact ⟨hguar.1, hguar.2.1, hguar.2.2.2.1, hguar.2.2.2.2.2.2.2⟩
+      exact ⟨hguar.1, hguar.2.1, hguar.2.2.2.1, hguar.2.2.2.2.2.2⟩
     · exact (hs.1 s c e t hrule).2
   · intro s c e t hrule
     constructor
@@ -200,7 +204,7 @@ theorem ask_consume_toRef : AskToRefAussage := by
         · rw [ht]
           exact toRef_applyStep s _
         · simp only [consumeStep, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.noDownFlowAt,
-            Ref.confinementAt]
+            Ref.confinementAt, and_self]
       · rw [he] at hst
         simp only [BaseEvent.toRefOpt, errorToRef] at hst
         cases hst
@@ -226,13 +230,12 @@ theorem ask_error_iff : AskErrorIffAussage := by
     constructor
     · rintro ⟨e, t, hrule, he⟩
       rcases hrule with hgood | ⟨hnot, herr, ht⟩
-      · rcases hgood with ⟨hpre, hcase⟩
+      · rcases hgood with ⟨_, hcase⟩
         rcases hcase with hA | hB
-        · rcases hA with ⟨q, m, hq, hqc, hqid, hlabel, hfresh, heq, ht⟩
+        · rcases hA with ⟨q, m, _, _, _, _, _, heq, _⟩
           rw [heq] at he
           cases he
-      · rcases hB with ⟨q, hq, hqc, heq, ht⟩
-
+        · rcases hB with ⟨q, _, _, heq, _⟩
           rw [heq] at he
           cases he
       · exact hnot
@@ -285,24 +288,25 @@ theorem ask_frame : AskFrameAussage := by
   constructor
   · intro s c e t hrule
     rcases hrule with hgood | ⟨hnot, herr, ht⟩
-    · rcases hgood with ⟨hpre, hcase⟩
+    · rcases hgood with ⟨_, hcase⟩
       rcases hcase with hA | hB
-      · rcases hA with ⟨q, m, hq, hqc, hqid, hlabel, hfresh, heq, ht⟩
+      · rcases hA with ⟨q, m, _, _, _, _, _, heq, ht⟩
         subst t
-        simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, Ref.State.mk.injEq, true_and]
-       · rcases hB with ⟨q, hq, hqc, heq, ht⟩
-         subst t
-         simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
-           Ref.State.charge, Ref.State.mk.injEq, true_and]
-     · rw [ht]
-       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
+        simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
+          Ref.State.charge, Ref.State.mk.injEq, true_and]
+      · rcases hB with ⟨q, _, _, heq, ht⟩
+        subst t
+        simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
+          Ref.State.charge, Ref.State.mk.injEq, true_and]
+    · subst t
+      simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
   · intro s c e t hrule
     rcases hrule with ⟨m, hok, heq, ht⟩ | ⟨hnot, herr, ht⟩
     · subst t
       simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
         consumeStep, Ref.State.charge, Ref.State.mk.injEq, true_and]
-    · rw [ht]
+    · subst t
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
 
-
+end Gabbro.Core.Base.Impl
 end Gabbro.Core.Base.Impl
