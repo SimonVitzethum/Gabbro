@@ -181,7 +181,7 @@ theorem step_c2 : BaseStep c2 c3 := by
   simp only [BaseStep, baseStep, stepFrameTotal, stepFrame, stepBlock, stepStmt, stepCore,
     enterBraced, enterDirect, restCont, findFunction, bindArgsFor, bindParams, witnessFunctions,
     c2, c3, mk, calleeRest, branchRest, branchCont, belowBranch, branchCall, callee, calleeBody,
-    calleeBodyBlock, BBlock.bindings, BStmt.bindings, BCore.bindings,
+    calleeBodyBlock, branchBodyBlock, BBlock.bindings, BStmt.bindings, BCore.bindings,
     List.find?, List.map_nil, List.reverse_nil, bindParams, if_pos, if_neg,
     Option.getD, List.nil_append]
 theorem step_c3 : BaseStep c3 c4 := by rfl
