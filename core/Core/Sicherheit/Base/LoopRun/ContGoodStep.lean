@@ -105,3 +105,80 @@ theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {func
 end Gabbro.Core.Base.Impl
 
 end
+
+/-- A step that does not expose a loop frame is good by the caller's own checked conditions. The
+    premise covers the frame and core forms whose conditions are not yet in the invariant. -/
+def OtherStepGoodAussage : Prop :=
+  ∀ (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction) {c target : BaseConfig},
+    ConfigGood invs functions c → BaseStep c target →
+    (match c.rest with
+     | .cons (.loop _ _ _ _) _ => False
+     | .cons (.braced _ _) _ => False
+     | .cons (.block _) _ => False
+     | _ => True) →
+    ConfigGood invs functions target
+
+/-- Local step preservation for the loop and braced frames and for block frames in the handled
+    core fragment. The remaining forms are covered by the explicit `OtherStepGoodAussage` premise. -/
+def BaseStepGoodAussage : Prop :=
+  ∀ (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction) {c target : BaseConfig},
+    OtherStepGoodAussage invs functions →
+    ConfigGood invs functions c → BaseStep c target → ConfigGood invs functions target
+
+theorem baseStep_good : BaseStepGoodAussage := by
+  intro invs functions hother c target hgood step k
+  unfold BaseStep baseStep at step
+  cases hstatus : c.status with
+  | held _ => simp only [hstatus] at step; cases step
+  | done _ => simp only [hstatus] at step; cases step
+  | running =>
+      simp only [hstatus] at step
+      cases k with
+      | zero => trivial
+      | succ k =>
+          cases k with
+          | zero => trivial
+          | succ n =>
+              cases hrest : c.rest with
+              | nil =>
+                  simp only [hrest] at step
+                  cases step
+              | cons frame outer =>
+                  simp only [hrest] at step
+                  injection step with htarget
+                  subst target
+                  cases frame with
+                  | braced bindings identity =>
+                      exact contGood_braced_frame (n := Nat.succ n) bindings identity outer c.env
+                        (by simpa only [hrest] using hgood (Nat.succ (Nat.succ (Nat.succ n))))
+                  | loop condition measure body remaining =>
+                      have hg := contGood_loop_frame (n := Nat.succ n) condition measure body
+                        remaining outer c.env
+                        (by simpa only [hrest] using hgood (Nat.succ (Nat.succ (Nat.succ n))))
+                      by_cases hcond : exprBool c.env condition = false
+                      · simp only [stepFrameTotal, stepFrame, hcond, ↓reduceIte]
+                        exact hg.2.2.2 hcond
+                      · have hcondtrue : exprBool c.env condition = true := by
+                          cases exprBool c.env condition <;> simp_all
+                        simp only [stepFrameTotal, stepFrame, hcondtrue, Bool.not_true, ↓reduceIte]
+                        by_cases hnext : measureValue c.env measure ≥ remaining
+                        · simp only [hnext, ↓reduceIte]
+                          trivial
+                        · simp only [hnext, ↓reduceIte]
+                          cases body with
+                          | braces block =>
+                              simpa only [enterBraced] using hg.2.2.1
+                  | block current =>
+                      have hg := contGood_block_frame (n := Nat.succ n) current c.env outer
+                        (by simpa only [hrest] using hgood (Nat.succ (Nat.succ (Nat.succ n))))
+                      cases hblock : current with
+                      | done =>
+                          simp only [stepFrameTotal, stepFrame, stepBlock, hblock]
+                          simpa only [BlockGood.eq_def, Nat.succ_eq_add_one] using hg
+                      | step stmt rest =>
+                          simp only [stepFrameTotal, stepFrame, stepBlock, hblock]
+                          exact hother invs functions hgood step (by simp only [hrest, hblock])
+                  | _ =>
+                      exact hother invs functions hgood (by
+                        simpa only [hrest, BaseStep, baseStep, hstatus] using step) (by
+                        simp only [hrest])
