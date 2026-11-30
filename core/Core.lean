@@ -177,6 +177,7 @@ public import Core.Sicherheit.Base.Impl.Reachable
 public import Core.Sicherheit.Base.Impl.ActiveLoops
 public import Core.Sicherheit.Base.Impl.ActiveLoopsRun
 public import Core.Sicherheit.Base.LoopRun.BodyProjection
+public import Core.Sicherheit.Base.LoopRun.Probe
 public import Core.Sicherheit.Base.Impl.RealLoop
 public import Core.Sicherheit.Base.Impl.BindCallRun
 public import Core.Sicherheit.Base.Impl.Registry
