@@ -115,7 +115,7 @@ theorem formOfExprLayer_sound (old : Bool) {scope : Scope} {e : Expr scope .bool
                   have h1 := formOfExprLayer_sound old hl ρ hl'
                   have h2 := formOfExprLayer_sound old hr ρ hr'
                   simp only [holdsBool, evalInt, valEq, h1, h2]
-                  rw [logicAndValue]
+                  rw [logicOrValue]
   | compare op left right hl hr =>
       cases hleft : termOfExprLayer old left with
       | none => simp only [formOfExprLayer, hleft] at h; cases h
