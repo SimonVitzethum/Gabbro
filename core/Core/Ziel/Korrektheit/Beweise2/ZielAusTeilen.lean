@@ -12,6 +12,7 @@ public import Core.Ziel.Korrektheit.Frontend
 public import Core.Ziel.Korrektheit.Verfeinerung
 public import Core.Ziel.Korrektheit.Beweise.NIAkzeptiert
 public import Core.Ziel.Korrektheit.Beweise2.ZielNI
+public import Core.Ziel.Korrektheit.Beweise2.VergleichSpurenCore
 import Core.Ziel.Korrektheit.Beweise.Zusammensetzung.VergleichSpuren
 public import Core.Ziel.Korrektheit.Beweise2.EinheitHerkunft
 public import Core.Ziel.Korrektheit.SchrankenAkzeptiert
@@ -151,12 +152,12 @@ theorem zielAusTeilenFortschritt {P : Katalog.Plattform} (B : FormBeleg) :
 
 /-- The goal over `R₀` follows from the listed proof obligations. -/
 theorem zielAusTeilen (P : Katalog.Plattform) (B : FormBeleg) : ZielAusTeilenAussage P B := by
-  intro bildG formG _ schranken _ spuren
+  intro bildG formG _ schranken _
   unfold Ziel.GabbroZielForm
   refine ⟨?_, ?_, ?_, ?_⟩
   · exact zielAusTeilenNichtLeer P B bildG formG
   · exact zielAusTeilenVerfeinerungKern B schranken
   · exact zielAusTeilenFortschritt B
-  · exact (zielNI_core_iff_vergleich P B).2 spuren
+  · exact (zielNI_core_iff_vergleich P B).2 vergleichSpurenCore
 
 end Gabbro.Core.Ziel.Korrektheit

@@ -21,7 +21,6 @@
 module
 
 public import Core.Ziel.Korrektheit.Instanz
-public import Core.Ziel.Korrektheit.Beweise2.ZielNI
 public import Core.Ziel.Korrektheit.Verfeinerung
 public import Core.Katalog.Erfuellbar
 public import Core.Ast.Program.Linken
@@ -68,8 +67,7 @@ for `R₀ P B` (the proved legs are not hypotheses). Proof sketch: instantiate e
 `deadlockfrei_aus_waechter` for the class `deadlockFree`. The casts are the tag equalities of `R₀`. -/
 def ZielAusTeilenAussage (P : Katalog.Plattform) (B : FormBeleg) : Prop :=
   BildGueltigAussage P → FormenGedecktAussage P B → FortschrittAkzeptiertAussage →
-    SchrankenAkzeptiertAussage P → NIAkzeptiertAussage P →
-    VergleichCoreSpurenAussage → Ziel.GabbroZielForm (R₀ P B)
+    SchrankenAkzeptiertAussage P → NIAkzeptiertAussage P → Ziel.GabbroZielForm (R₀ P B)
 
 /-- THE FOUR SAFETY PROPERTIES FOR EVERY ACCEPTED ELABORATED UNIT: memory safety, preservation of the declared
 invariants, race freedom and TOCTOU freedom hold on every run. Feeds: `sicherheit_aus_regeln`,
