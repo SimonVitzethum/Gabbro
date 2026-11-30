@@ -259,7 +259,11 @@ theorem accelSpace_satisfiable : AccelSpaceSatisfiableAussage := by
   let s : AccelSpaceState :=
     { devices := [0], spaces := [0], rowRights := [AccelMapRight.read]
       regions := [(0, [AccelMapRight.read])] }
-  have hadm : mapAdmissible s 0 0 AccelMapRight.read = true := by decide
+  have hadm : mapAdmissible s 0 0 AccelMapRight.read = true := by
+    unfold mapAdmissible
+    simp only [s, regionRights, List.find?_cons, beq_self_eq_true, if_true,
+      decide_eq_true_eq, List.contains_cons, Bool.true_or, List.contains_nil,
+      Bool.not_eq_true, and_self, true_and]
   let mapping : Mapping := ⟨0, 0, AccelMapRight.read, 0, 0⟩
   let next : AccelSpaceState := { s with pc := s.pc + 1, mappings := [mapping], nextAddress := 1 }
   refine ⟨.map 0 0 AccelMapRight.read 0, s, next, mapping, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
