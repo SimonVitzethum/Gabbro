@@ -232,5 +232,6 @@ public import Core.Sicherheit.Base.Impl.System.Group.Persist
 public import Core.Sicherheit.Base.Impl.System.Group.SuspendResume
 public import Core.Sicherheit.Base.Impl.System.Group.Accelerator
 public import Core.Sicherheit.Base.Impl.System.Group.RedundantCompare
+public import Core.Sicherheit.Base.Impl.System.Group.BExternalPart3
 
 #check_core
