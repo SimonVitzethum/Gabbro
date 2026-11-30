@@ -47,7 +47,7 @@ def ActiveLoopsInvRunExposedPremisesAussage : Prop :=
 theorem activeLoopsInvRunExposed_erfuellbar : ActiveLoopsInvRunExposedPremisesAussage := by
   refine ⟨fun _ _ => True, [], mk leereUmgebung BCont.nil .running [], ?_, ?_⟩
   · simp only [ActiveLoopsInv, mk]
-  · intro x y _ condition measure body remaining outer hrest
+  · intro x y _ result condition measure body remaining outer hrest
     simp only
 
 end Gabbro.Core.Base.Impl
