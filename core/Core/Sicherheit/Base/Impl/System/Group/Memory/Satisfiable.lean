@@ -85,7 +85,7 @@ theorem satGuardAlloc1 : memGuard allocShape regionProp satS1 satAlloc1 := by
   · simp only [allocShape, satAlloc1]
   constructor
   · intro b cell hb hl
-    rw [applyRefStep_toRef satStart satAlloc0] at hb
+    rw [satS1, applyRefStep_toRef satStart satAlloc0] at hb
     simp only [satAlloc0, Ref.Step.apply, Ref.upd, satStart, BaseSystem.toRef, Shared.empty,
       Ref.State.empty] at hb
     by_cases h : b = 100
@@ -107,7 +107,7 @@ theorem satGuardAlloc2 : memGuard allocShape regionProp satS2 satAlloc2 := by
   · simp only [allocShape, satAlloc2]
   constructor
   · intro b cell hb hl
-    rw [applyRefStep_toRef satS1 satAlloc1, applyRefStep_toRef satStart satAlloc0] at hb
+    rw [satS2, applyRefStep_toRef satS1 satAlloc1, satS1, applyRefStep_toRef satStart satAlloc0] at hb
     simp only [satAlloc0, satAlloc1, Ref.Step.apply, Ref.upd, satStart, BaseSystem.toRef,
       Shared.empty, Ref.State.empty] at hb
     by_cases h200 : b = 200
