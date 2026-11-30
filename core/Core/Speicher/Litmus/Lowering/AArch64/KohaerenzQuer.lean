@@ -125,6 +125,61 @@ theorem hbFolge_als_pfad (L : LowerAArch64 G H Z ab) {a b : E} (h : HbFolge G a 
         (transGen_mono (fun _ _ hp => G.hb_von_po hp) hpo))
   | sw_nach _ hsw ih => exact G.hb_trans ih (G.hb_von_sw hsw)
 
+/-- A release sequence stays at its head's modification order: the head equals the last write of
+    the sequence or precedes it in modification order. An internal reads-from step into a relaxed
+    update is covered by the row's `liest_vorher` clause, so the update is placed after the write
+    it reads. -/
+theorem rs_mo_oder_gleich (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+    {w x : E} (h : G.Rs w x) : w = x ∨ G.mo w x := by
+  have hw : G.Wohlgeformt := L.wf hk
+  induction h with
+  | selbst _ _ => exact Or.inl rfl
+  | po hs hpo hx ho _ =>
+      rename_i xmid
+      exact Or.inr (L.po_mo hk hpo hs hx ho.symm)
+  | rmw hrs hrf hu ih =>
+      rename_i xmid umid
+      rcases ih with heq | hmowx
+      · subst xmid
+        exact Or.inr (L.liest_vorher hk w umid hrf hu)
+      · exact Or.inr (hw.mo_trans _ _ _ hmowx (L.liest_vorher hk xmid umid hrf hu))
+
+/-- A release store carries every program-order predecessor into ordered-before each member of its
+    release sequence. A member is either external modification order (an observed-by step) or an
+    internal coherence successor of the release, which the release-sequence clause of `a64bob`
+    orders. A final relaxed read-modify-write therefore does not stop the ordered path: its
+    internal reads-from step is replaced by the release's coherence step to the update. -/
+theorem rs_ob_von_po_freigabe (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+    {a w x : E} (hpo : G.po a w) (hfr : H.a64istFreigabe (ab w)) (h : G.Rs w x) :
+    H.a64ob Z (ab a) (ab x) := by
+  have hw : G.Wohlgeformt := L.wf hk
+  have hobaw : H.a64ob Z (ab a) (ab w) :=
+    a64ob_von_schritt (a64bob_von_freigabe ⟨(L.einbettung.po a w).1 hpo, hfr⟩)
+  induction h with
+  | selbst _ _ => exact hobaw
+  | po hs hpow hx ho hat =>
+      rename_i xmid
+      have hmowl : G.mo w xmid := L.po_mo hk hpow hs hx ho.symm
+      by_cases hgl : Z.gleich (ab w) (ab xmid)
+      · exact a64ob_von_schritt (a64bob_von_freigabe_coi
+          ⟨ab w, (L.einbettung.po a w).1 hpo, hfr,
+            ⟨(L.einbettung.mo w xmid).1 hmowl, hgl⟩⟩)
+      · exact a64ob_trans hobaw
+          (a64ob_von_schritt (a64obs_von_coe ⟨(L.einbettung.mo w xmid).1 hmowl, hgl⟩))
+  | rmw hrs hrf hu ih =>
+      rename_i xmid umid
+      have hmowu : G.mo w umid := by
+        rcases L.rs_mo_oder_gleich hk hrs with heq | hmowx
+        · subst xmid
+          exact L.liest_vorher hk w umid hrf hu
+        · exact hw.mo_trans _ _ _ hmowx (L.liest_vorher hk xmid umid hrf hu)
+      by_cases hgl : Z.gleich (ab w) (ab umid)
+      · exact a64ob_von_schritt (a64bob_von_freigabe_coi
+          ⟨ab w, (L.einbettung.po a w).1 hpo, hfr,
+            ⟨(L.einbettung.mo w umid).1 hmowu, hgl⟩⟩)
+      · exact a64ob_trans hobaw
+          (a64ob_von_schritt (a64obs_von_coe ⟨(L.einbettung.mo w umid).1 hmowu, hgl⟩))
+
 end LowerAArch64
 
 end Graph
