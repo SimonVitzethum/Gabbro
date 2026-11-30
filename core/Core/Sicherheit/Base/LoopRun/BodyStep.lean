@@ -96,26 +96,25 @@ theorem proj_of_enterBraced {result : Option (Ty .value)} {before after : Scope}
 /-- Entering a direct or indirect call pushes the caller's return frame on both continuations. -/
 theorem enterDirect_proj {result : Option (Ty .value)} {scope callee : Scope} (outer : BCont scope)
     (fn : BFunction) (args : List (TypedExpr scope)) (callerEnv : Umgebung scope)
-    (returnFrame : BFrame scope callee) {a b : BCont scope} (h : ContProj outer a b)
-    (functions : List BFunction) {nextA : BaseConfig}
+    (returnFrame : BFrame scope fn.parameters.reverse) {a b : BCont scope}
+    (h : ContProj outer a b) (functions : List BFunction) {nextA : BaseConfig}
     (stepA : enterDirect (result := result) fn args callerEnv returnFrame a functions = some nextA) :
     ∃ nextB : BaseConfig,
       enterDirect (result := result) fn args callerEnv returnFrame b functions = some nextB ∧
       ConfigProj outer nextA nextB := by
   unfold enterDirect at stepA
-  split at stepA
-  · cases stepA
+  by_cases hbad : bindArgsFor callerEnv args fn.parameters = none
+  · simp only [hbad, ↓reduceIte] at stepA
+    cases stepA
     refine ⟨halt callerEnv b functions (.ungueltigerRuf fn.name), ?_, ?_⟩
     · unfold enterDirect
-      split
-      · rfl
-      · rename_i hsome
-        cases hsome
+      simp only [hbad, ↓reduceIte]
     · exact ConfigProj.proj _ _ _ h
-  · rename_i calleeEnv
+  · simp only [hbad, ↓reduceIte] at stepA
+    obtain ⟨calleeEnv, hcallee⟩ := Option.ne_none_iff_exists'.mp hbad
     cases hbody : fn.body with
     | braces block =>
-        simp only [hbody, enterBraced] at stepA ⊢
+        simp only [hbody, hcallee, enterBraced] at stepA ⊢
         exact proj_of_enterBraced outer block
           (ContProj.push_same outer returnFrame h) calleeEnv .running functions stepA
 
@@ -132,13 +131,13 @@ theorem enterForIteration_proj {result : Option (Ty .value)} {scope : Scope} (ou
       enterForIteration binding rlo rhi start stop current typeEq startLower stopUpper
         fromStart inside body env b functions = some nextB ∧ ConfigProj outer nextA nextB := by
   unfold enterForIteration at stepA
-  cases hbody : body with
+  cases body with
   | braces block =>
-      simp only [hbody, enterBraced] at stepA ⊢
+      simp only [enterBraced] at stepA ⊢
       exact proj_of_enterBraced outer block
         (ContProj.push_same outer (BFrame.braced [binding] (by rfl))
           (ContProj.push_same outer (BFrame.forLoop binding rlo rhi start stop current
-            typeEq startLower stopUpper fromStart body) h))
+            typeEq startLower stopUpper fromStart (BBraced.braces block)) h))
         (Umgebung.erweitere env binding _) .running functions stepA
 
 /-- A variant-arm search pushes the same arm frames on both continuations. -/
@@ -150,7 +149,7 @@ theorem runVariantArms_proj {result : Option (Ty .value)} {scope : Scope} (outer
     (stepA : runVariantArms index payload env functions a status arms = some nextA) :
     ∃ nextB : BaseConfig, runVariantArms index payload env functions b status arms = some nextB ∧
       ConfigProj outer nextA nextB := by
-  induction arms with
+  induction arms using BVariantArms.rec with
   | done => simp only [runVariantArms] at stepA; cases stepA
   | nullary _ _ body rest ih =>
       by_cases hi : index = 0
