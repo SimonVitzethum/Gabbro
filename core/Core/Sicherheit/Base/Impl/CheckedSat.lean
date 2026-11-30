@@ -74,7 +74,8 @@ theorem satTargetVC : TargetVC satFunctions satInvs
       arguments := [], enclosing := [] } := by
   intro env _hencl
   change 0 < satFunctions.length
-  decide
+  simp only [satFunctions, List.length_cons, List.length_nil]
+  omega
 
 /-- The bundle is inhabited. The loop premise holds because its written condition is never true;
     the division premise is discharged by the static divisor witness, and the target premise by the
