@@ -30,7 +30,7 @@ theorem nonceCreateFrame : AllocFrameAussage := allocFrame
 theorem nonceCreateCan_erfuellbar : ∃ (s : BaseSystem) (o : AllocSpec), nonceCreateSpec o ∧ allocCan s o := by
   refine ⟨allocApply groupStart keyCreateOp0, nonceCreateOp0, ?_, ?_⟩
   · simp only [nonceCreateSpec, nonceCreateOp0, reduceCtorEq, and_self]
-  · exact allocCan_next groupStart keyCreateOp0 nonceCreateOp0 (allocFresh_none 100 1)
+  · exact allocCan_next groupStart keyCreateOp0 nonceCreateOp0 (allocFresh_none 200 1)
       (Or.inl (by decide))
 
 end Gabbro.Core.Base.Impl
