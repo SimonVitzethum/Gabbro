@@ -37,7 +37,6 @@ theorem activeLoopsInv_run_of_exposed : ActiveLoopsInvRunExposedAussage := by
   | tail step rest ih =>
       apply ih
       · exact activeLoopsInv_step invs step hstart (hexposed step)
-      · exact hexposed
 
 /-- The premise bundle of the run-level theorem is jointly satisfiable. -/
 def ActiveLoopsInvRunExposedPremisesAussage : Prop :=
@@ -49,7 +48,7 @@ theorem activeLoopsInvRunExposed_erfuellbar : ActiveLoopsInvRunExposedPremisesAu
   refine ⟨fun _ _ => True, [], mk leereUmgebung BCont.nil .running [], ?_, ?_⟩
   · simp only [ActiveLoopsInv, mk]
   · intro x y _ condition measure body remaining outer hrest
-    trivial
+    simp only
 
 end Gabbro.Core.Base.Impl
 
