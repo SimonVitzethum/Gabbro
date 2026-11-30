@@ -56,8 +56,9 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
 
 /-- Memory safety: every access is inside the extent of a live allocation, through a held handle of its
-    generation (with a write right for a write); a new allocation overlaps no live one. Handles come only
-    from `alloc` and `grant`, so no address is made from a number. -/
+    generation (with a write right for a write); a new allocation overlaps no live one. Persist and protect
+    also need a usable handle, and a comparison needs two live cells. Handles come only from `alloc` and
+    `grant`, so no address is made from a number. -/
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size .. =>
       ∀ b cell, s.cells b = some cell → cell.state = .live → b + cell.size ≤ base ∨ base + size ≤ b
@@ -71,6 +72,11 @@ def memorySafeAt (s : State) : Step → Prop
   | .erase c via => Usable s c via
   | .revoke c via => Usable s c via
   | .takeBack c via => Usable s c via
+  | .persist c via => Usable s c via
+  | .protect c via _ => Usable s c via
+  | .ctEq _ a b _ =>
+      (∃ cell, s.cells a = some cell ∧ cell.state = .live) ∧
+        ∃ cell, s.cells b = some cell ∧ cell.state = .live
   | _ => True
 
 def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memorySafeAt

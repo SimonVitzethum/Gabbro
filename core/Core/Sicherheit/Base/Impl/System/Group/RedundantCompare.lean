@@ -20,10 +20,10 @@ open Gabbro.Core.Ref
 /-- The declared duration of a comparison; it does not depend on the compared values. -/
 def ctEqFixedDur : Nat := 0
 
-/-- A redundant comparison needs a live context and two cells to compare. -/
+/-- A redundant comparison needs a live context and two live cells to compare. -/
 def redundantCompareOk (c : Ref.Ctx) (a b : Ref.Loc) (s : BaseSystem) : Prop :=
-  s.contexts c ≠ none ∧ (∃ cell, s.shared.cells a = some cell) ∧
-  (∃ cell, s.shared.cells b = some cell)
+  s.contexts c ≠ none ∧ (∃ cell, s.shared.cells a = some cell ∧ cell.state = .live) ∧
+  (∃ cell, s.shared.cells b = some cell ∧ cell.state = .live)
 
 /-- The reference step of a comparison. -/
 def redundantCompareStep (c : Ref.Ctx) (a b : Ref.Loc) : Ref.Step :=
@@ -64,7 +64,8 @@ theorem redundantCompare : RedundantCompareAussage := by
     · simp only [redundantCompareStep, Ref.ctEqDurAt]
     · simp only [redundantCompareStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
         Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
-        and_self]
+        and_self, BaseSystem.toRef]
+      exact ⟨hok.2.1, hok.2.2⟩
   · rcases hs with ⟨_, he, ht⟩
     exact Or.inr ⟨ErrorKind.accessWithoutHandle, he, ht⟩
 
@@ -84,7 +85,7 @@ theorem redundantCompare_erfuellbar :
   · change (if (0 : Nat) = 0 then some c0 else if 0 = 1 then some c0 else none) ≠ none
     rw [if_pos rfl]
     exact Option.some_ne_none c0
-  · exact ⟨cell, rfl⟩
-  · exact ⟨cell, rfl⟩
+  · exact ⟨cell, rfl, rfl⟩
+  · exact ⟨cell, rfl, rfl⟩
 
 end Gabbro.Core.Base.Impl.Group
