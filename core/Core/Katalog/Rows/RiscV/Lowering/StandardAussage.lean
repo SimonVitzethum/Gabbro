@@ -96,13 +96,15 @@ theorem lowerRiscVKorrektStandardTeil2 : LowerRiscVKorrektStandardTeil2Aussage :
    H.Konsistent -> G.Konsistent`, with `I` the pullback of `rvwmoImmZusatz W` along `ab` and the
    last step `Einbettung.konsistent`. The hardware-side transfer is `rvwmo_to_imm` in
    `Speicher/Litmus/Imm/RiscV.lean`; its basis clauses (shape, completeness, RMW atomicity,
-   source-before-update) and the external `ar` edges are proved there. Two obligations block it:
-   the `hb;eco` transfer of (1) above, which needs the restricted alternation lemma described in
-   `Imm/RiscV.lean` (global `ObOderKohSchritt` acyclicity is false), and the missing `scBasisInAr`
-   datum: `ImmZuRC11.scBasisInAr` is a premise of `imm_to_rc11`, but no rule of `Modell.lean`'s
-   `ppo` carries source `pscBasis` into IMM `ar` for the cheap mapping. The unblessed-fence,
-   dependency-chain and strong-RMW `ar` clauses of `rvwmo_to_imm` likewise have no counterpart in
-   RVWMO rules 1-13; these are modelling gaps, not proof gaps.
+    source-before-update) and the external `ar` edges are proved there. The model was aligned with
+    the authoritative RVWMO definition: rules 12/13 require the intervening instruction in program
+    order, and rule 14 carries transitive dependency chains; `immDepsKetteInModell` transfers those
+    chains. Under the full-barrier-fence premise of the cheap lowering, `immBobZaunPfadInModell`
+    contracts IMM fence barriers and `scBasisInArVonZaunen` carries SC-fence `pscBasis`; the
+    same-location strong-RMW case is `starkPoLocInModell`. The remaining blockers are: the
+    `hb;eco` transfer of (1) above (the restricted alternation lemma; global
+    `ObOderKohSchritt` acyclicity is false), the strong-RMW cross-location `ar` clause, the
+    SC-access branch of `scBasisInAr`, and IMM `bob` fences without a full-barrier premise.
    -/
 
 end Gabbro.Core.Katalog.Rows.RiscV.Lowering
