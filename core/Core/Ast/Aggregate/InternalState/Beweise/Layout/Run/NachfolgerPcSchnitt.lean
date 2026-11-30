@@ -49,6 +49,8 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       | exact Or.inl (List.mem_singleton_self _)
       | exact List.mem_union_left _ (List.mem_singleton_self _)
       | exact List.mem_union_right _ (List.mem_singleton_self _)
+      | aesop
+      | omega
       | contradiction
 
 end Gabbro.Core.Ast.InternalState
