@@ -63,8 +63,69 @@ theorem termOfExprLayer_array_sound {scope : Scope} {element : Ty .value} {count
       simp only [envOfUmgebung, envPair, evalTerm, Expr.wert]
       rw [getAt_valsOfScope, valOfWert_array]
       rfl
-  | _ => by
-      cases e <;> simp only [termOfExprLayer] at h <;> cases h
+  | .not _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .div _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .compare _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .logic _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .arrayValue _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .tupleValue _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .tupleField _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .recordValue _ _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .recordField _ _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .variantValue _ _ _ _ _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .textLiteral _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .textConcat _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .textIndex _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .substring _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .textLength _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .optionIsSome _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .lit _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .binary _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .negativeLit _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .trueLit  => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .falseLit  => by
+      simp only [termOfExprLayer] at h
+      cases h
 
 /-- **Integer term soundness**: a translated integer expression evaluates to the integer
     projection of the source expression, in either snapshot. -/
@@ -167,7 +228,7 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
             have hb' := termOfExprLayer_array_sound base ρ tb hb
             have hi' := termOfExprLayer_int_sound false index ρ ti hi
             rw [evalTerm, hb', hi']
-            rw [valOfWert_array, valOfWert_int]
+            rw [valOfWert_array]
             change Option.getD (getAt (((index.wert ρ).wert - 0).toNat)
               ((base.wert ρ).toArray.toList.map (valOfWert _))) (.int 0) =
                 .int ((base.wert ρ)[(indexPosition (index.wert ρ) lower upper).val]'
@@ -176,8 +237,54 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
             rw [getAt_vec_map (base.wert ρ) (valOfWert _)
               _ (indexPosition (index.wert ρ) lower upper).isLt]
             rfl
-  | _ => by
-      cases e <;> simp only [termOfExprLayer] at h <;> cases h
+  | .not _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .div _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .compare _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .logic _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .arrayValue _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .tupleValue _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .tupleField _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .recordValue _ _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .recordField _ _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .variantValue _ _ _ _ _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .textLiteral _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .textConcat _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .textIndex _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .substring _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .textLength _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .optionIsSome _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
 
 /-- **Boolean term soundness**: the Boolean literals and locals the term layer translates
     evaluate to the source Boolean. -/
@@ -200,8 +307,63 @@ theorem termOfExpr_bool_sound {scope : Scope} (e : Expr scope .bool) (ρ : Umgeb
       simp only [envOfUmgebung, envPair, evalTerm, Expr.wert]
       rw [getAt_valsOfScope, valOfWert_bool]
       rfl
-  | _ => by
-      cases e <;> simp only [termOfExpr, termOfExprLayer] at h <;> cases h
+  | .not _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .div _ _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .compare _ _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .logic _ _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .arrayValue _ _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .tupleValue _ _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .tupleField _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .recordValue _ _ _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .recordField _ _ _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .variantValue _ _ _ _ _ _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .textLiteral _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .textConcat _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .textIndex _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .substring _ _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .textLength _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .optionIsSome _ _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .lit _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .binary _ _ _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
+  | .negativeLit _ => by
+      simp only [termOfExpr, termOfExprLayer] at h
+      cases h
 
 /-- The packaged statement of term translation soundness. -/
 def TermTranslationAussage : Prop :=
