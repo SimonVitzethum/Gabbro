@@ -101,10 +101,14 @@ private theorem irqTimerInj {a b : TimerKind} (h : (timerKindWord a).value = (ti
   · rfl
   · exfalso
     simp only [irqTimerVal] at h
-    exact (by decide : (keyword "at" : Token) ≠ keyword "after") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqTimerVal] at h
-    exact (by decide : (keyword "after" : Token) ≠ keyword "at") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · rfl
 
 private theorem irqWatchInj {a b : WatchMode} (h : (watchModeWord a).value = (watchModeWord b).value) :
@@ -113,23 +117,35 @@ private theorem irqWatchInj {a b : WatchMode} (h : (watchModeWord a).value = (wa
   · rfl
   · exfalso
     simp only [irqWatchVal] at h
-    exact (by decide : (keyword "read" : Token) ≠ keyword "write") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqWatchVal] at h
-    exact (by decide : (keyword "read" : Token) ≠ keyword "read_write") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqWatchVal] at h
-    exact (by decide : (keyword "write" : Token) ≠ keyword "read") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · rfl
   · exfalso
     simp only [irqWatchVal] at h
-    exact (by decide : (keyword "write" : Token) ≠ keyword "read_write") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqWatchVal] at h
-    exact (by decide : (keyword "read_write" : Token) ≠ keyword "read") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqWatchVal] at h
-    exact (by decide : (keyword "read_write" : Token) ≠ keyword "write") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · rfl
 
 private theorem irqDebugInj {a b : DebugEntryKind} (h : (debugEntryWord a).value = (debugEntryWord b).value) :
@@ -138,10 +154,14 @@ private theorem irqDebugInj {a b : DebugEntryKind} (h : (debugEntryWord a).value
   · rfl
   · exfalso
     simp only [irqDebugVal] at h
-    exact (by decide : (keyword "watchpoint" : Token) ≠ keyword "breakpoint") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqDebugVal] at h
-    exact (by decide : (keyword "breakpoint" : Token) ≠ keyword "watchpoint") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · rfl
 
 private theorem irqStepInj {a b : StepTarget} (h : (stepTargetWord a).value = (stepTargetWord b).value) :
@@ -150,23 +170,35 @@ private theorem irqStepInj {a b : StepTarget} (h : (stepTargetWord a).value = (s
   · rfl
   · exfalso
     simp only [irqStepVal] at h
-    exact (by decide : (keyword "thread" : Token) ≠ keyword "guest") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqStepVal] at h
-    exact (by decide : (keyword "thread" : Token) ≠ keyword "virtual_core") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqStepVal] at h
-    exact (by decide : (keyword "guest" : Token) ≠ keyword "thread") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · rfl
   · exfalso
     simp only [irqStepVal] at h
-    exact (by decide : (keyword "guest" : Token) ≠ keyword "virtual_core") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqStepVal] at h
-    exact (by decide : (keyword "virtual_core" : Token) ≠ keyword "thread") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqStepVal] at h
-    exact (by decide : (keyword "virtual_core" : Token) ≠ keyword "guest") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · rfl
 
 private theorem irqEventInj {a b : CounterEvent} (h : (counterEventWord a).value = (counterEventWord b).value) :
@@ -175,42 +207,66 @@ private theorem irqEventInj {a b : CounterEvent} (h : (counterEventWord a).value
   · rfl
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "cycles" : Token) ≠ keyword "instructions") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "cycles" : Token) ≠ keyword "cache_misses") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "cycles" : Token) ≠ keyword "branch_misses") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "instructions" : Token) ≠ keyword "cycles") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · rfl
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "instructions" : Token) ≠ keyword "cache_misses") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "instructions" : Token) ≠ keyword "branch_misses") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "cache_misses" : Token) ≠ keyword "cycles") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "cache_misses" : Token) ≠ keyword "instructions") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · rfl
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "cache_misses" : Token) ≠ keyword "branch_misses") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "branch_misses" : Token) ≠ keyword "cycles") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "branch_misses" : Token) ≠ keyword "instructions") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · exfalso
     simp only [irqEventVal] at h
-    exact (by decide : (keyword "branch_misses" : Token) ≠ keyword "cache_misses") h
+    injection h with hl
+    simp only [String.reduceToList, List.cons.injEq, Char.reduceEq] at hl
+    tauto
   · rfl
 
 private theorem irqTokensInj {form : IrqForm} {a b : IrqTree form} (h : irqTokens a = irqTokens b) :

@@ -14,16 +14,23 @@ open Gabbro.Core.Aussen
 private def irqNameA : Identifier := keywordName 'a' [] (by decide) (by intro c h; cases h)
 private def irqNameC : Identifier := keywordName 'c' [] (by decide) (by intro c h; cases h)
 private def irqNameE : Identifier := keywordName 'e' [] (by decide) (by intro c h; cases h)
-private def irqNameF : Identifier := keywordName 'f' [] (by decide) (by intro c h; cases h)
 
 private def irqDebugScope : IrqScope where
   orte := [irqNameA]
-  werte := [irqNameC, irqNameF]
+  werte := [irqNameC]
   eintraege := [irqNameE]
 
-private theorem irqScopeNodupO : (irqDebugScope.orte.map Subtype.val).Nodup := by decide
-private theorem irqScopeNodupW : (irqDebugScope.werte.map Subtype.val).Nodup := by decide
-private theorem irqScopeNodupE : (irqDebugScope.eintraege.map Subtype.val).Nodup := by decide
+private theorem irqScopeNodupO : (irqDebugScope.orte.map Subtype.val).Nodup := by
+  simp only [irqDebugScope, List.map_cons, List.map_nil]
+  exact List.nodup_singleton _
+
+private theorem irqScopeNodupW : (irqDebugScope.werte.map Subtype.val).Nodup := by
+  simp only [irqDebugScope, List.map_cons, List.map_nil]
+  exact List.nodup_singleton _
+
+private theorem irqScopeNodupE : (irqDebugScope.eintraege.map Subtype.val).Nodup := by
+  simp only [irqDebugScope, List.map_cons, List.map_nil]
+  exact List.nodup_singleton _
 
 /-- Arming a watch slot has exactly two outcomes: an armed slot carrying the
     outside answer, or the explicit else handler when no row answers. Neither
@@ -143,10 +150,10 @@ theorem perfOverflowMeaning : PerfOverflowMeaningAussage := by
   exact debugEntryMeaning name .perfOverflow s c frame heval
 
 theorem watchErfuellbar : IrqErfuellbarAussage .watch := by
-  let tree : IrqTree .watch := .watch irqNameA 8 .onWrite irqNameF
-  let op : IrqInstruction := .armWatch 0 8 .onWrite 1
+  let tree : IrqTree .watch := .watch irqNameA 8 .onWrite irqNameC
+  let op : IrqInstruction := .armWatch 0 8 .onWrite 0
   let state := irqRefState op
-  let next : IrqFrame := { (state.lokal entryContext) with result := some (.watchElse 1) }
+  let next : IrqFrame := { (state.lokal entryContext) with result := some (.watchElse 0) }
   have heval : op.evaluate state entryContext = some next := by
     simp only [op, state, next, IrqInstruction.evaluate, IrqFrame.armWatchFrame,
       irqRefFrame, Bool.false_eq_true, reduceIte, List.all_nil]
@@ -181,10 +188,10 @@ theorem stepErfuellbar : IrqErfuellbarAussage .step := by
     irqScopeNodupO irqScopeNodupW irqScopeNodupE
 
 theorem counterStartErfuellbar : IrqErfuellbarAussage .counterStart := by
-  let tree : IrqTree .counterStart := .counterStart irqNameC .cycles irqNameF
-  let op : IrqInstruction := .startCounter 0 .cycles 1
+  let tree : IrqTree .counterStart := .counterStart irqNameC .cycles irqNameC
+  let op : IrqInstruction := .startCounter 0 .cycles 0
   let state := irqRefState op
-  let next : IrqFrame := { (state.lokal entryContext) with result := some (.counterElse 1) }
+  let next : IrqFrame := { (state.lokal entryContext) with result := some (.counterElse 0) }
   have heval : op.evaluate state entryContext = some next := by
     simp only [op, state, next, IrqInstruction.evaluate, IrqFrame.startCounterFrame,
       irqRefFrame, Bool.false_eq_true, reduceIte, List.all_nil]
