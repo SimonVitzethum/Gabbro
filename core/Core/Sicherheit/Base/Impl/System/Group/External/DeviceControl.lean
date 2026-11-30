@@ -89,7 +89,7 @@ theorem deviceTransition_erfuellbar : ∃ (s : BaseSystem) (c dev : Nat),
         held := fun c => if c = 0 then [({ loc := 10, gen := 0, write := true } : Ref.Cap)] else [] } }
   refine ⟨s, 0, 10, ?_⟩
   refine ⟨?_, ?_⟩
-  · refine ⟨10, rfl, rfl, ?_, ?_⟩
+  · refine ⟨({ loc := 10, gen := 0, write := true } : Ref.Cap), rfl, rfl, ?_, ?_⟩
     · refine ⟨?_, ?_⟩
       · simp only [s, BaseSystem.toRef, if_pos, List.mem_singleton]
       · refine ⟨cell, ?_, ?_, ?_⟩
@@ -184,10 +184,11 @@ theorem deviceTakeBack_order (s : BaseSystem) (c d : Ref.Ctx) (cap : Ref.Cap)
   simp only [BaseSystem.toRef] at hcell
   simp only [deviceTakeBackStep, Ref.takeBackOrderAt]
   intro cell' hcell'
+  simp only [BaseSystem.toRef] at hcell'
   rw [hcell] at hcell'
   injection hcell' with hc'
   subst cell'
-  exact herase cell hcell
+  simpa only [BaseSystem.toRef] using herase cell hcell
 
 /-- A successful take-back emits the reference step, projects onto its application and satisfies
     `Ref.takeBackOrderAt`; an error leaves the state unchanged. -/
@@ -234,12 +235,8 @@ theorem deviceTakeBack_erfuellbar : ∃ (s : BaseSystem) (c d : Ref.Ctx) (cap : 
         held := fun c => if c = 1 then [cap] else [] } }
   refine ⟨s, 0, 1, cap, ?_⟩
   refine ⟨?_, ?_, ?_, ?_⟩
-  · change (if (0 : Nat) = 0 then some c0 else if 0 = 1 then some c0 else none) ≠ none
-    rw [if_pos rfl]
-    exact Option.some_ne_none c0
-  · change (if (1 : Nat) = 0 then some c0 else if 1 = 1 then some c0 else none) ≠ none
-    rw [if_neg (by omega), if_pos rfl]
-    exact Option.some_ne_none c0
+  · exact ⟨c0, by simp only [s, if_pos]⟩
+  · exact ⟨c0, by simp only [s, if_neg (by omega : (1 : Nat) ≠ 0), if_pos]⟩
   · refine ⟨?_, ?_⟩
     · simp only [s, BaseSystem.toRef, if_pos, cap, List.mem_singleton]
     · refine ⟨cell, ?_, ?_, ?_⟩
@@ -250,6 +247,7 @@ theorem deviceTakeBack_erfuellbar : ∃ (s : BaseSystem) (c d : Ref.Ctx) (cap : 
     simp only [s, if_pos] at hcell'
     injection hcell' with hc
     subst cell'
+    intro _
     simp only [s, Shared.empty]
 
 end Gabbro.Core.Base.Impl
