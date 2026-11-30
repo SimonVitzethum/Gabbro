@@ -138,13 +138,6 @@ theorem getAt_array_vals {element : Ty .value} {count : Nat}
   simp only [Option.map_some]
   congr 1
 
-/-- Integer projection of a term whose evaluation equals a translated bounded integer. -/
-theorem evalTerm_int_eq {lo hi : Int} (z : Zahl lo hi) (t : Term) (env : Env)
-    (h : evalTerm env t = valOfWert (.int lo hi) z) : evalInt env t = z.wert := by
-  unfold evalInt
-  rw [h]
-  simp only [valOfWert]
-
 /-- Translation preserves evaluation for every expression it accepts. The `old` flag selects the
     snapshot: current-snapshot terms are read in `now`, old-snapshot terms in `old`. -/
 theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
@@ -160,11 +153,13 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
     ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
     ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue ty e
-  · intro value t ht
+  · intros
+    rename_i value t ht
     simp only [termOfExprLayer] at ht
     cases ht
     rfl
-  · intro op left right leftIH rightIH t ht
+  · intros
+    rename_i op left right leftIH rightIH t ht
     cases op with
     | add =>
         simp only [termOfExprLayer] at ht
@@ -182,8 +177,7 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
                 have hr : evalTerm (envPair scope before after) rt =
                     .int ((right.wert (if old then before else after)).wert) := by
                   simpa only [valOfWert] using rightIH rt hR
-                rw [hl, hr]
-                rfl
+                simpa only [evalTerm, valOfWert, hl, hr]
     | sub =>
         simp only [termOfExprLayer] at ht
         cases hL : termOfExprLayer old left with
@@ -200,8 +194,7 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
                 have hr : evalTerm (envPair scope before after) rt =
                     .int ((right.wert (if old then before else after)).wert) := by
                   simpa only [valOfWert] using rightIH rt hR
-                rw [hl, hr]
-                rfl
+                simpa only [evalTerm, valOfWert, Int.sub_eq_add_neg, hl, hr]
     | mul =>
         simp only [termOfExprLayer] at ht
         cases hL : termOfExprLayer old left with
@@ -217,11 +210,7 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
                 have hr : evalTerm (envPair scope before after) rt =
                     .int ((right.wert (if old then before else after)).wert) := by
                   simpa only [valOfWert] using rightIH rt hR
-                rw [hr]
-                simp only [evalInt]
-                rw [hr]
-                rw [hk]
-                rfl
+                simpa only [evalTerm, valOfWert, hr, hk]
         | _ =>
             cases hR : termOfExprLayer old right with
             | some (.intLit k) =>
@@ -236,21 +225,20 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
                     have hl : evalTerm (envPair scope before after) lt =
                         .int ((left.wert (if old then before else after)).wert) := by
                       simpa only [valOfWert] using leftIH lt hL'
-                    rw [hl]
-                    simp only [evalInt]
-                    rw [hl]
-                    rw [hk]
-                    ring
+                    simpa only [evalTerm, valOfWert, Int.mul_comm, hl, hk]
             | _ => simp only [hL, hR] at ht; cases ht
-  · intro t ht
+  · intros
+    rename_i t ht
     simp only [termOfExprLayer] at ht
     cases ht
     rfl
-  · intro t ht
+  · intros
+    rename_i t ht
     simp only [termOfExprLayer] at ht
     cases ht
     rfl
-  · intro ref visible ordinary t ht
+  · intros
+    rename_i ref visible ordinary t ht
     cases hty : ref.binding.type with
     | int lo hi =>
         by_cases hold : old
@@ -277,11 +265,13 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
     | _ =>
         simp only [termOfExprLayer, hty] at ht
         cases ht
-  · intro magnitude t ht
+  · intros
+    rename_i magnitude t ht
     simp only [termOfExprLayer] at ht
     cases ht
     rfl
-  · intro operand ih t ht
+  · intros
+    rename_i operand ih t ht
     simp only [termOfExprLayer] at ht
     cases hO : termOfExprLayer old operand with
     | none => simp only [hO] at ht; cases ht
@@ -291,12 +281,28 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
         have hoval := ih ot hO
         rw [hoval]
         rfl
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro base index lower upper baseIH indexIH t ht
+  · intros
+    rename_i operand ih t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i left right nonzero leftIH rightIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i op left right leftIH rightIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i op left right leftIH rightIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i items principal fits itemsIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i base index lower upper baseIH indexIH t ht
     cases hold : old with
     | true => simp only [termOfExprLayer, hold] at ht; cases ht
     | false =>
@@ -309,30 +315,61 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
             | some it =>
                 simp only [hB, hI] at ht
                 cases ht
-                have hb := baseIH bt (by simp only [termOfExprLayer, hold, hB])
-                have hi := indexIH it (by simp only [termOfExprLayer, hold, hI])
-                have hb' : evalTerm (envPair scope before after) bt =
+                have hb : evalTerm (envPair scope before after) bt =
                     .array 0 ((base.wert after).toArray.toList.map (valOfWert _)) := by
-                  simpa only [valOfWert] using hb
-                have hi' : evalTerm (envPair scope before after) it =
+                  simpa only [valOfWert] using baseIH bt (by simp only [termOfExprLayer, hold, hB])
+                have hi : evalTerm (envPair scope before after) it =
                     .int ((index.wert after).wert) := by
-                  simpa only [valOfWert] using hi
-                let pos := indexPosition (index.wert after) lower upper
+                  simpa only [valOfWert] using indexIH it (by simp only [termOfExprLayer, hold, hI])
                 have hk : (index.wert after).wert.toNat < (base.wert after).toArray.size := by
+                  have pos := indexPosition (index.wert after) lower upper
                   simpa only [Vector.size_toArray] using pos.isLt
-                rw [hb', hi']
-                simp only [evalTerm, Int.sub_zero]
-                rw [getAt_array_vals (base.wert after) (index.wert after).wert.toNat (by simpa only [Vector.size_toArray] using pos.isLt)]
-                rfl
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
-  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+                simpa only [evalTerm, valOfWert, Int.sub_zero, hb, hi,
+                  getAt_array_vals (base.wert after) (index.wert after).wert.toNat hk]
+  · intros
+    rename_i first second rest firstIH secondIH restIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i base index baseIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i ref args fields fits argsIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i base field index written baseIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i ref label index written ordinary available payload payloadIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i decoded t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i left right leftIH rightIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i base offset baseIH offsetIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i base first last baseIH firstIH lastIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i base baseIH t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+  · intros
+    rename_i ref visible ordinary t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
   · intros; trivial
   · intros; trivial
   · intros; trivial
