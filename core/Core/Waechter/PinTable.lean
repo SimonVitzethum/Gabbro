@@ -72,9 +72,9 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.Device.ReleaseQuarantineErfuellbarAussage, 12647759964557398750),
   (`Gabbro.Core.Ast.LowLevel.Device.ConsumeGenauEinmalAussage, 1630081788739302335),
   (`Gabbro.Core.Ast.LowLevel.Device.ConsumeErfuellbarAussage, 1984684505663604962),
-  (`Gabbro.Core.Ast.LowLevel.CapsAussage, 5862972267456348488),
-  (`Gabbro.Core.Ast.LowLevel.CyclesAussage, 13225318191443920885),
-  (`Gabbro.Core.Ast.LowLevel.cpuFormsNichtReserviert, 12243624818652985482),
+  (`Gabbro.Core.Ast.LowLevel.CapsAussage, 17119962378014065628),
+  (`Gabbro.Core.Ast.LowLevel.CyclesAussage, 14902631186167849425),
+  (`Gabbro.Core.Ast.LowLevel.cpuFormsNichtReserviert, 11655042627237820829),
   (`Gabbro.Core.Ast.LowLevel.RegionAtElseAussage, 1973622327398986714),
   (`Gabbro.Core.Ast.LowLevel.RegionAtErfuellbarAussage, 18015773782565414374),
   (`Gabbro.Core.Ast.LowLevel.Device.DeviceAnswerNeverFailsAussage, 5612391119940792835),
@@ -118,8 +118,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrWriteAussage, 17154595442195463594),
   (`Gabbro.Core.Ast.LowLevel.Device.DmaAddrErfuellbarAussage, 16160767427716459730),
   (`Gabbro.Core.Ast.LowLevel.Device.DmaValueAussage, 17661853565843709496),
-  (`Gabbro.Core.Ast.LowLevel.MeasureAussage, 8423905861472379214),
-  (`Gabbro.Core.Ast.LowLevel.AttestAussage, 10136819829776183097),
+  (`Gabbro.Core.Ast.LowLevel.MeasureAussage, 2059378723732122858),
+  (`Gabbro.Core.Ast.LowLevel.AttestAussage, 9129878615415433053),
   (`Gabbro.Core.Aussenfrage.VerbraucheFehlerBeendetUebertragAussage, 10164369324113816660),
   (`Gabbro.Core.Aussenfrage.VerbraucheFehlerElseAussage, 16649941701194496089),
   (`Gabbro.Core.Aussenfrage.VerbraucheFehlerElseErfuellbarAussage, 16298995922279485320),
@@ -253,11 +253,11 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Annahme.Klausel.ClauseDecisionAussage, 10816289496749035850),
   (`Gabbro.Core.Annahme.Klausel.ClauseSatisfiableAussage, 16223705120775065143),
   (`Gabbro.Core.Ast.LowLevel.Timing.TimingAussage, 1424222924792759415),
-  (`Gabbro.Core.Ast.LowLevel.SuspendSystemAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.SuspendCoreAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.ResumeArrivalAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.CpuUpdateMicrocodeAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.StartCoreAussage, 0)
+  (`Gabbro.Core.Ast.LowLevel.SuspendSystemAussage, 11634650893197707656),
+  (`Gabbro.Core.Ast.LowLevel.SuspendCoreAussage, 2019707436447765100),
+  (`Gabbro.Core.Ast.LowLevel.ResumeArrivalAussage, 761006969025705207),
+  (`Gabbro.Core.Ast.LowLevel.CpuUpdateMicrocodeAussage, 15597290347757880963),
+  (`Gabbro.Core.Ast.LowLevel.StartCoreAussage, 3339402111863996760)
 ]
 
 end Gabbro.Core.Waechter
