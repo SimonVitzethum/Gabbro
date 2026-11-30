@@ -71,8 +71,8 @@ def elaborateSharedSlot (scope : SharedSlotScope) :
       let b ← scope.buffer into
       let h ← scope.handler elseHandler
       some (.copy .fromShared r slot count b h)
-  | .copyToShared from ring slot count elseHandler => do
-      let src ← scope.buffer from
+  | .copyToShared source ring slot count elseHandler => do
+      let src ← scope.buffer source
       let r ← scope.ring ring
       let h ← scope.handler elseHandler
       some (.copy .toShared r slot count src h)
@@ -84,8 +84,8 @@ def SharedSlotElaborationResult (tree : SharedSlotTree form) (scope : SharedSlot
   | .copyFromShared ring slot count into elseHandler =>
       ∃ r b h, scope.ring ring = some r ∧ scope.buffer into = some b ∧
         scope.handler elseHandler = some h ∧ op = .copy .fromShared r slot count b h
-  | .copyToShared from ring slot count elseHandler =>
-      ∃ src r h, scope.buffer from = some src ∧ scope.ring ring = some r ∧
+  | .copyToShared source ring slot count elseHandler =>
+      ∃ src r h, scope.buffer source = some src ∧ scope.ring ring = some r ∧
         scope.handler elseHandler = some h ∧ op = .copy .toShared r slot count src h
 
 end Gabbro.Core.Ast.LowLevel.SharedSlot

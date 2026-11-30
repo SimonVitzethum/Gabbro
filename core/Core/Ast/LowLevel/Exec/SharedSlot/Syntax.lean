@@ -21,7 +21,7 @@ inductive SharedSlotForm where
 inductive SharedSlotTree : SharedSlotForm → Type where
   | copyFromShared (ring slot count : Nat) (into elseHandler : Identifier) :
       SharedSlotTree .copyFromShared
-  | copyToShared (from : Identifier) (ring slot count : Nat) (elseHandler : Identifier) :
+  | copyToShared (source : Identifier) (ring slot count : Nat) (elseHandler : Identifier) :
       SharedSlotTree .copyToShared
 
 def SharedSlotTree.printPieces : SharedSlotTree form → List PrintedToken
@@ -30,8 +30,8 @@ def SharedSlotTree.printPieces : SharedSlotTree form → List PrintedToken
         printInteger ring, printComma, printInteger slot, printComma, printInteger count,
         printClose, lowWord 'i' "nto", into.print, lowWord 'e' "lse", elseHandler.print,
         printSemicolon]
-  | .copyToShared from ring slot count elseHandler =>
-      [lowWord 'c' "opy", lowWord 't' "o", lowWord 's' "hared", printOpen, from.print,
+  | .copyToShared source ring slot count elseHandler =>
+      [lowWord 'c' "opy", lowWord 't' "o", lowWord 's' "hared", printOpen, source.print,
         printComma, printInteger ring, printComma, printInteger slot, printComma,
         printInteger count, printClose, lowWord 'e' "lse", elseHandler.print, printSemicolon]
 
@@ -40,8 +40,8 @@ def SharedSlotTree.production : SharedSlotTree form → List Token → Prop
       tokens = [keyword "copy", keyword "from", keyword "shared", openParen,
         .natural ring, comma, .natural slot, comma, .natural count, closeParen,
         keyword "into", .word into.val, keyword "else", .word elseHandler.val, semicolon]
-  | .copyToShared from ring slot count elseHandler => fun tokens =>
-      tokens = [keyword "copy", keyword "to", keyword "shared", openParen, .word from.val,
+  | .copyToShared source ring slot count elseHandler => fun tokens =>
+      tokens = [keyword "copy", keyword "to", keyword "shared", openParen, .word source.val,
         comma, .natural ring, comma, .natural slot, comma, .natural count, closeParen,
         keyword "else", .word elseHandler.val, semicolon]
 
