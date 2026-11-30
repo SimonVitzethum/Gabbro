@@ -60,13 +60,13 @@ def PerCoreIsolationAussage : Prop :=
     returns that value. Together with isolation, no other core's store can
     change what this core loads. -/
 def PerCoreOwnAccessAussage : Prop :=
-  ∀ s slot core value,
+  ∀ (s : PerCoreState) slot core value,
     perCoreLoad (perCoreStore { s with core := core } slot core value) slot = some value
 
 /-- A non-degenerate instance: a declared slot in a two-core context installs
     both cells and an admitted declaration reaches the else-free channel. -/
 def PerCoreSatisfiableAussage : Prop :=
-  ∃ op s outcome,
+  ∃ (op : PerCoreInstruction) (s : PerCoreState) (outcome : PerCoreState × PerCoreResult),
     op = .declare 0 4 0 ∧ s.coreCount = 2 ∧ s.core = 0 ∧
     evaluatePerCore s 0 4 0 = some outcome ∧ outcome.2 = .declared ∧
     perCoreInstalled outcome.1 0
