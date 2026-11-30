@@ -47,16 +47,17 @@ theorem hardwareCore_strict : ∃ k h, HardwareCore k h ∧ ¬ Hardware k h := b
   let h : Umgebung := { h0 with politik := { h0.politik with antwort := fun _ _ _ => .warten } }
   refine ⟨k, h, ?_, ?_⟩
   · let hw := Umgebung.referenz_hardware k 2 sicht (Plattform.katalog_wohlgeformt .x86_64) (by decide)
-    exact { katalog := hw.katalog
-      ziel := hw.ziel
-      abi := hw.abi
-      kerne := hw.kerne
-      float := hw.float
-      lader := hw.lader
-      mmu := hw.mmu
-      pages := hw.pages
-      interrupts := hw.interrupts
-      persistence := hw.persistence }
+    exact
+      { katalog := hw.katalog
+        ziel := hw.ziel
+        abi := hw.abi
+        kerne := hw.kerne
+        float := hw.float
+        lader := hw.lader
+        mmu := hw.mmu
+        pages := hw.pages
+        interrupts := hw.interrupts
+        persistence := hw.persistence }
   · intro hw
     have selected : k.enthaelt (.endpoint q.endpoint) := by
       rw [hqend]
