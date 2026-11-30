@@ -13,6 +13,25 @@ open Gabbro.Core.Aussen
 
 /-- Grammar and acceptance ingredients shared by the low-level execution forms. -/
 
+theorem execIdentVal (i : Identifier) : i.print.value = Token.word i.val := by rfl
+theorem execOpenVal : printOpen.value = openParen := by rfl
+theorem execCloseVal : printClose.value = closeParen := by rfl
+theorem execCommaVal : printComma.value = comma := by rfl
+theorem execSemiVal : printSemicolon.value = semicolon := by rfl
+
+theorem execPrintArgs (args : List Identifier) :
+    ((args.map Identifier.print).intersperse printComma).map PrintedToken.value =
+      (args.map (fun a => Token.word a.val)).intersperse comma := by
+  induction args with
+  | nil => rfl
+  | cons x xs ih =>
+      cases xs with
+      | nil => simp only [List.map_cons, List.map_nil, List.intersperse_singleton, execIdentVal]
+      | cons y ys =>
+          simp only [List.intersperse_cons_cons, List.map_cons]
+          rw [execIdentVal x, execCommaVal]
+          exact congrArg (fun l => Token.word x.val :: comma :: l) ih
+
 theorem execDerivesSymbols {form : ExecForm} (ts : List LocatedToken) :
     DerivesSymbols (tokenGrammar (fun tokens (t : ExecTree form) => t.production tokens))
       (ts.map Symbol.terminal) ts := by
@@ -66,6 +85,102 @@ theorem execDruckAll (form : ExecForm)
     ExecDruckAussage form := by
   intro tree
   exact ⟨prints tree, execParseOfPrint tree (prints tree)⟩
+
+/-- A list of identifiers is determined by the word tokens of its comma-separated spelling. -/
+theorem execIdentListOfTokens {a b : List Identifier}
+    (h : List.intersperse comma (a.map (fun x => Token.word x.val)) =
+      List.intersperse comma (b.map (fun x => Token.word x.val))) : a = b := by
+  induction a generalizing b with
+  | nil =>
+      cases b with
+      | nil => rfl
+      | cons y ys =>
+          have hl := congrArg List.length h
+          simp only [List.length_nil, List.length_intersperse, List.length_map,
+            List.length_cons] at hl
+          omega
+  | cons x xs ih =>
+      cases b with
+      | nil =>
+          have hl := congrArg List.length h
+          simp only [List.length_nil, List.length_intersperse, List.length_map,
+            List.length_cons] at hl
+          omega
+      | cons y ys =>
+          cases xs with
+          | nil =>
+              cases ys with
+              | nil =>
+                  have hh := congrArg List.head? h
+                  change some (Token.word x.val) = some (Token.word y.val) at hh
+                  have hval : x.val = y.val := by
+                    injection hh with hword
+                    simpa only [Token.word.injEq] using hword
+                  have hxy : x = y := Subtype.ext hval
+                  subst y
+                  rfl
+              | cons z zs =>
+                  have hh := congrArg List.head? h
+                  change some (Token.word x.val) = some (Token.word y.val) at hh
+                  have hval : x.val = y.val := by
+                    injection hh with hword
+                    simpa only [Token.word.injEq] using hword
+                  have hxy : x = y := Subtype.ext hval
+                  subst y
+                  have hl := congrArg List.length h
+                  simp only [List.length_intersperse, List.length_map, List.length_cons,
+                    List.length_nil] at hl
+                  omega
+          | cons w ws =>
+              cases ys with
+              | nil =>
+                  have hh := congrArg List.head? h
+                  change some (Token.word x.val) = some (Token.word y.val) at hh
+                  have hval : x.val = y.val := by
+                    injection hh with hword
+                    simpa only [Token.word.injEq] using hword
+                  have hxy : x = y := Subtype.ext hval
+                  subst y
+                  have hl := congrArg List.length h
+                  simp only [List.length_intersperse, List.length_map, List.length_cons,
+                    List.length_nil] at hl
+                  omega
+              | cons z zs =>
+                  injection h with hheadEq htail1
+                  injection htail1 with hcomma htail
+                  have hval : x.val = y.val := by
+                    simpa only [Token.word.injEq] using hheadEq
+                  have hxy : x = y := Subtype.ext hval
+                  subst y
+                  exact congrArg (List.cons x) (ih htail)
+
+theorem execCommaNeClose : comma != closeParen := by decide
+
+theorem execIdentWordNeClose (i : Identifier) : Token.word i.val != closeParen := by rfl
+
+theorem execArgsTakeWhile (args : List Identifier) (tail : List Token) :
+    ((args.map (fun a => Token.word a.val)).intersperse comma ++ closeParen :: tail).takeWhile
+        (fun t => t != closeParen) =
+      (args.map (fun a => Token.word a.val)).intersperse comma := by
+  induction args with
+  | nil => rfl
+  | cons x xs ih =>
+      cases xs with
+      | nil => simp [execIdentWordNeClose]
+      | cons y ys =>
+          simp [execIdentWordNeClose, execCommaNeClose]
+          simpa only [List.map_cons] using ih
+
+theorem execHeadAt (k : Katalog) (code : List ExecInstruction) (s : ExecState)
+    (op : ExecInstruction) (i : Nat) (hstatus : s.status entryContext = .laeuft)
+    (hpc : (s.lokal entryContext).pc = i) (hget : code[i]? = some op)
+    (heval : (op.evaluate s entryContext).isSome = true) :
+    (execProgram k code).system.kopf s entryContext = some op := by
+  change execHead code s entryContext = some op
+  unfold execHead
+  rw [if_pos rfl, hstatus, hpc, hget]
+  dsimp
+  rw [if_pos heval]
 
 theorem execImageGueltigX86 : image.gueltig (Plattform.x86_64).ziel := by
   refine ⟨List.Mem.head _, ?_, ?_⟩
