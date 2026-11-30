@@ -245,5 +245,10 @@ public import Core.Sicherheit.Base.Impl.System.Group.SuspendResume
 public import Core.Sicherheit.Base.Impl.System.Group.Accelerator
 public import Core.Sicherheit.Base.Impl.System.Group.RedundantCompare
 public import Core.Sicherheit.Base.Impl.System.Group.BExternalPart3
+public import Core.Sicherheit.Base.Impl.System.Group.Memory.Core
+public import Core.Sicherheit.Base.Impl.System.Group.Memory.Rules
+public import Core.Sicherheit.Base.Impl.System.Group.Memory.Bundle
+public import Core.Sicherheit.Base.Impl.System.Group.Memory.Aussagen
+public import Core.Sicherheit.Base.Impl.System.Group.Memory.Satisfiable
 
 #check_core
