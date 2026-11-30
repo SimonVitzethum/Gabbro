@@ -31,23 +31,13 @@ def ImageLayoutAussage : Prop :=
 
 theorem image_layout : ImageLayoutAussage := by
   intro record ok
-  have decomposed :
-      record.entries.all record.format.entryFits = true ∧
-      (record.entries.map (fun entry => entry.name.val)).eraseDups.length ==
-        record.entries.length ∧
-      (record.entries.filterMap ImageEntry.address).eraseDups.length ==
-        (record.entries.filterMap ImageEntry.address).length ∧
-      (record.placements.map (fun placement => placement.item.val)).eraseDups.length ==
-        record.placements.length ∧
-      record.placements.all (fun placement =>
-        !(placement.alignment == 0) && placement.address % placement.alignment == 0) = true := by
-    simpa only [ImageRecord.layoutOk, Bool.and_eq_true] using ok
-  rcases decomposed with ⟨fits, names, addresses, placedNames, aligned⟩
-  refine ⟨?_, names, addresses, ?_⟩
+  have h := ok
+  simp only [ImageRecord.layoutOk, Bool.and_eq_true] at h
+  refine ⟨?_, h.1.1.1.2, h.1.1.2, ?_⟩
   · intro entry member
-    exact List.all_eq_true.mp fits entry member
+    exact List.all_eq_true.mp h.1.1.1.1 entry member
   · intro placement member
-    have each := List.all_eq_true.mp aligned placement member
+    have each := List.all_eq_true.mp h.2 placement member
     simp only [Bool.and_eq_true, Bool.not_eq_true] at each
     exact ⟨Nat.pos_of_ne_zero (bne_iff_ne.mp each.1), each.2⟩
 
