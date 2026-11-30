@@ -70,7 +70,7 @@ theorem hardwareCore_strict : ∃ k h, HardwareCore k h ∧ ¬ Hardware k h := b
       exact List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))
     have eqn := hw.antwort 0 [] q selected
     have eqn' : Entscheidung.warten = atomar Plattform.x86_64 s q := by
-      simpa only [h, h0, Umgebung.referenz, k] using eqn
+      simpa only [h, h0, Umgebung.referenz, k, sicht, Plattform.katalog] using eqn
     rw [hatomar] at eqn'
     cases eqn'
 
