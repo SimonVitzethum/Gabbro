@@ -42,7 +42,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 86 entries. -/
+/-- 81 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -107,10 +107,6 @@ def offenSofort : List OffeneForm :=
 
     ⟨"low.L2.6", "6", "Device / DeviceSyntax", .sofort, "copy from or to a shared device slot"⟩,
     ⟨"low.L2.8", "8", "Device / DeviceSyntax", .sofort, "enable dma"⟩,
-    ⟨"low.L4.9", "9", "ExecTree / ExecForm", .sofort, "suspend system"⟩, -- skeleton (rejected)
-    ⟨"low.L4.10", "10", "ExecTree / ExecForm", .sofort, "suspend core"⟩, -- skeleton (rejected)
-    ⟨"low.L4.11", "11", "ExecTree / ExecForm", .sofort, "Resume arrival"⟩, -- skeleton (rejected)
-    ⟨"low.L4.12", "12", "ExecTree / ExecForm", .sofort, "cpu.update microcode"⟩,
     ⟨"low.L5.7", "7", "ExecTree / Device", .sofort, "switch to a thread"⟩,
     ⟨"low.L5.8", "8", "ExecTree / Device", .sofort, "backtrace"⟩,
     ⟨"low.L7.4", "4", "ExecTree / ExecForm", .sofort, "interrupts off"⟩,
@@ -123,7 +119,6 @@ def offenSofort : List OffeneForm :=
     ⟨"low.L7.11", "11", "ExecTree / ExecForm", .sofort, "step a thread, guest or virtual core"⟩,
     ⟨"low.L7.12", "12", "ExecTree / ExecForm", .sofort, "counter.start"⟩,
     ⟨"low.L7.13", "13", "ExecTree / ExecForm", .sofort, "Performance overflow entry"⟩,
-    ⟨"low.L9.1", "1", "ExecTree / ExecForm", .sofort, "start core with its arrival frame"⟩,
     ⟨"low.L13.1", "1", "Decl / ExecTree", .sofort, "Image declaration"⟩,
     ⟨"low.L13.2", "2", "Decl / ExecTree", .sofort, "place a code item"⟩,
     ⟨"low.L13.3", "3", "Decl / ExecTree", .sofort, "make executable"⟩,
