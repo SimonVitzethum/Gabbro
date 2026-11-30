@@ -21,8 +21,8 @@ def collect : Expr → Array Expr → Array Expr
 
 end IndepBProbe
 
-open IndepBProbe in
-#eval show Lean.Elab.Command.CommandElabM Unit from do
+open Lean Elab Lean.Elab.Command IndepBProbe in
+#eval show CommandElabM Unit from do
   let env ← getEnv
   let mut found : Array (String × String × Bool) := #[]
   for (name, info) in env.constants do
