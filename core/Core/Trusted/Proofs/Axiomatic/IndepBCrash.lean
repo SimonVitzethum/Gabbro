@@ -124,8 +124,8 @@ theorem xCrash_temporal : Temporal xCrash := by
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, rfl⟩
     · exact (hu : False).elim
     · cases he
-      have hHh : h = hC := hu.1
-      have hctx : (0 : Ctx) = c := hu.2.1
+      have hu' : h = hC ∧ (eWr).ctx = c := hu
+      obtain ⟨hHh, hctx⟩ := hu'
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
@@ -158,8 +158,20 @@ theorem xCrash_disjointRace : Disjoint xCrash ∧ RaceFree xCrash := by
   refine ⟨?_, ?_⟩
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     obtain ⟨c, dur, heq⟩ := ha
-    have hc := xCrash_cases a _ heq
-    rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
+    obtain ⟨c', dur', heq'⟩ := hb
+    have ha0 : a = 0 := by
+      have hc := xCrash_cases a _ heq
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+      · cases heq2
+    have hb0 : b = 0 := by
+      have hc := xCrash_cases b _ heq'
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+      · cases heq2
+    exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hi1 : i = 1 := by
       have hc := xCrash_cases i _ hi

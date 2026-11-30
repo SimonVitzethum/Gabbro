@@ -121,8 +121,18 @@ theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase �
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     obtain ⟨c, dur, heq⟩ := ha
-    have hc := xErase_cases a _ heq
-    rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
+    obtain ⟨c', dur', heq'⟩ := hb
+    have ha0 : a = 0 := by
+      have hc := xErase_cases a _ heq
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    have hb0 : b = 0 := by
+      have hc := xErase_cases b _ heq'
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -321,8 +331,8 @@ theorem xTake_temporal : Temporal xTake := by
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
     · exact (hu : False).elim
     · cases he
-      have hHh : h = hTb := hu.2.1
-      have hctx : c = 0 := hu.1
+      have hu' : c = 0 ∧ h = hTb := hu
+      obtain ⟨hctx, hHh⟩ := hu'
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
@@ -391,8 +401,18 @@ theorem xTake_memory : Disjoint xTake ∧ RaceFree xTake ∧
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     obtain ⟨c, dur, heq⟩ := ha
-    have hc := xTake_cases a _ heq
-    rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
+    obtain ⟨c', dur', heq'⟩ := hb
+    have ha0 : a = 0 := by
+      have hc := xTake_cases a _ heq
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    have hb0 : b = 0 := by
+      have hc := xTake_cases b _ heq'
+      rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    exact absurd (ha0.trans hb0.symm) hne
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
     have hc := xTake_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
