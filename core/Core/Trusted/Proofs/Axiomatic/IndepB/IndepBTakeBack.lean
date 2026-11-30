@@ -96,8 +96,9 @@ theorem xTake_temporal : Temporal xTake := by
       · exact ⟨0, Hb.po xTake_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, rfl, rfl⟩, fun l hl1 hl2 => by
           have g1 := xTake_hb _ _ hl1
           have g2 := xTake_hb _ _ hl2
-          have hcon : False := by omega
-          exact hcon.elim⟩
+          have h01 : l = 0 := Nat.lt_one_iff.mp g2
+          subst h01
+          exact absurd g1 (lt_irrefl 0)⟩
       · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, rfl⟩, Hb.po xTake_po01, fun f hf => by
           simp only [Execution.Ends] at hf
           rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩
@@ -246,7 +247,7 @@ theorem xTake_memory : Disjoint xTake ∧ RaceFree xTake ∧
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xTake_mem_cases he with rfl | rfl <;> exact le_rfl)
-      (by omega)
+      (by rw [Nat.mul_zero])
 
 /-- The take-back run violates take-back order: the secret cell is not zero at take-back. -/
 theorem xTake_viol : ¬ TakeBackOrder xTake := by

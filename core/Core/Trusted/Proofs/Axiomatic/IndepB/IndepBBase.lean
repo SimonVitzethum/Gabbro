@@ -57,14 +57,14 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
     constructor
     · intro h
       by_contra hc
-      have hc' : evs.length ≤ i := by omega
+      have hc' : evs.length ≤ i := not_lt.mp hc
       rw [List.getElem?_eq_none_iff.mpr hc'] at h
       cases h
     · intro h
       have hne : evs[i]? ≠ none := by
         intro he
         rw [List.getElem?_eq_none_iff] at he
-        omega
+        exact absurd he (not_le.mpr h)
       cases h' : evs[i]? with
       | none => exact absurd h' hne
       | some _ => rfl
@@ -92,7 +92,7 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
     simp only [ofList_po, ofList_event] at he1 he2 ⊢
     by_cases h : i < j
     · exact Or.inl ⟨h, e1, e2, he1, he2, hctx⟩
-    · have h' : j < i := by omega
+    · have h' : j < i := lt_of_le_of_ne (not_lt.mp h) (Ne.symm hne)
       exact Or.inr ⟨h', e2, e1, he2, he1, hctx.symm⟩
   · intro i j h
     simp only [ofList_event] at h ⊢
@@ -130,7 +130,8 @@ theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
     have hdur : e.duration ≤ D := hdur e (List.mem_of_getElem? he')
     rw [he] at hxi
     simp only [Option.map_some, Option.some.injEq] at hxi
-    omega
+    rw [hxi] at hdur
+    exact hdur
   have h4 := List.sum_le_length_nsmul _ _ hmem
   simp only [nsmul_eq_mul] at h4
   have h5 : (is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0) (fun _ => [])).event i).map Ev.duration)).length ≤
