@@ -77,8 +77,9 @@ theorem invisibleRule_error_iff (ok : BaseSystem → Prop) (after : BaseSystem �
 
 /-- Both outcomes of an invisible rule are invisible to `Ref` and keep the projection. -/
 theorem invisibleRule_toRef (ok : BaseSystem → Prop) (after : BaseSystem → BaseSystem)
-    (kind : ErrorKind) (hafter : ∀ s, (after s).toRef = s.toRef) (s e t : BaseSystem)
-    (h : invisibleRule ok after kind s e t) : BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef := by
+    (kind : ErrorKind) (hafter : ∀ s, (after s).toRef = s.toRef) (s t : BaseSystem)
+    (e : Option BaseEvent) (h : invisibleRule ok after kind s e t) :
+    BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef := by
   rcases h with h | h
   · rw [h.2.1]
     exact ⟨rfl, by rw [h.2.2, hafter]⟩
