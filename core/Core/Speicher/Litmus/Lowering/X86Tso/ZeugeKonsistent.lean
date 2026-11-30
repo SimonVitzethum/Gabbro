@@ -175,14 +175,14 @@ theorem txXtsoKonsistent : txGraph.XtsoKonsistent where
     change txMo w' u at hmo'
     cases u <;> simp only [txLab, reduceCtorEq] at hu
     case ru' =>
-      simp only [txRf, reduceCtorEq, false_and, and_false, true_and, and_true,
-        false_or, or_false] at hrf
-      simp only [txMo, reduceCtorEq, false_and, and_false, true_and, and_true,
-        false_or, or_false] at hmo hmo'
-      rcases hrf with rfl
-      rcases hmo with rfl
-      simp only [reduceCtorEq] at hmo'
-      exact hmo'.elim
+      rcases hrf with ⟨_, hf⟩ | ⟨_, hf⟩ | ⟨hw, _⟩
+      · cases hf
+      · cases hf
+      · subst w
+        rcases hmo with ⟨hf, _⟩ | ⟨hf, _⟩ | ⟨hf, _⟩ | ⟨hf, _⟩ | ⟨hf, _⟩ | ⟨_, hw'⟩
+        all_goals first
+          | cases hf
+          | (subst w'; rcases hmo' with h | h | h <;> cases h)
     all_goals contradiction
   liest_vorher := by
     intro w u hrf hu
