@@ -153,34 +153,35 @@ inductive WpNode (result : Option (Ty .value)) where
 
 /-- Generate the weakest precondition and the accumulated conditions for one node. -/
 def wpNode (ctx : SpecEnv) {result : Option (Ty .value)} (node : WpNode result) : Formula →
-    Option (Formula × VCList)
-  | .block .done, post => some (post, [])
-  | .block (.step stmt rest), post => do
+    Option (Formula × VCList) :=
+  match node with
+  | .block .done => fun post => some (post, [])
+  | .block (.step stmt rest) => fun post => do
       let (p, vs) ← wpNode ctx (.block rest) post
       let (q, ws) ← wpNode ctx (.stmt stmt) p
       some (q, ws ++ vs)
-  | .braced (.braces block), post => wpNode ctx (.block block) post
-  | .stmt .empty, post => some (post, [])
-  | .stmt (.seq first second), post => do
+  | .braced (.braces block) => fun post => wpNode ctx (.block block) post
+  | .stmt .empty => fun post => some (post, [])
+  | .stmt (.seq first second) => fun post => do
       let (p, vs) ← wpNode ctx (.stmt second) post
       let (q, ws) ← wpNode ctx (.stmt first) p
       some (q, ws ++ vs)
-  | .stmt (.core form), post => wpNode ctx (.core form) post
-  | .stmt (.memory _) , _ => none
-  | .stmt (.concurrency _), _ => none
-  | .stmt (.external _), _ => none
-  | .stmt (.security _), _ => none
-  | .core (.letImmutable _ _ value), post => bindSubst value post 0
-  | .core (.letMutableValue _ _ value), post => bindSubst value post 0
-  | .core (.assign ref _ _ value _), post => bindSubst value post ref.index
-  | .core (.ite condition yes no), post =>
+  | .stmt (.core form) => fun post => wpNode ctx (.core form) post
+  | .stmt (.memory _)  => fun _ => none
+  | .stmt (.concurrency _) => fun _ => none
+  | .stmt (.external _) => fun _ => none
+  | .stmt (.security _) => fun _ => none
+  | .core (.letImmutable _ _ value) => fun post => bindSubst value post 0
+  | .core (.letMutableValue _ _ value) => fun post => bindSubst value post 0
+  | .core (.assign ref _ _ value _) => fun post => bindSubst value post ref.index
+  | .core (.ite condition yes no) => fun post =>
       match formOfExprLayer false condition with
       | none => none
       | some c => do
           let (py, vy) ← wpNode ctx (.braced yes) post
           let (pn, vn) ← wpNode ctx (.braced no) post
           some (formulaOf post.sig (.andF (.impF c py.body) (.impF (.notF c) pn.body)), vy ++ vn)
-  | .core (.whileMeasure condition measure body), post =>
+  | .core (.whileMeasure condition measure body) => fun post =>
       match formOfExprLayer false condition, formOfExprLayer true condition,
           termOfExpr measure.expression, termOfExprLayer true measure.expression with
       | some cNew, some cOld, some mNew, some mOld => do
@@ -193,15 +194,15 @@ def wpNode (ctx : SpecEnv) {result : Option (Ty .value)} (node : WpNode result) 
           let exitVc : VC := ⟨.ensures, formulaOf inv.sig exitBody⟩
           some (inv, stepVc :: exitVc :: vb)
       | _, _, _, _ => none
-  | .core (.forRange _ _ _ _ _ _ body), post =>
+  | .core (.forRange _ _ _ _ _ _ body) => fun post =>
       do
         let (pb, vb) ← wpNode ctx (.braced body) post
         some (ctx.invariant, ⟨.loopInvariant, ctx.invariant⟩ :: vb)
-  | .core (.callDirect _), _ => callResult ctx
-  | .core (.callIndirect _ _), _ => callResult ctx
-  | .core (.returnValue _ _ _), post => some (post, [])
-  | .core (.returnVoid _), post => some (post, [])
-  | .core _, _ => none
+  | .core (.callDirect _) => fun _ => callResult ctx
+  | .core (.callIndirect _ _) => fun _ => callResult ctx
+  | .core (.returnValue _ _ _) => fun post => some (post, [])
+  | .core (.returnVoid _) => fun post => some (post, [])
+  | .core _ => fun _ => none
 termination_by structural node
 where
     bindSubst {scope : Scope} {ty : Ty .value} (value : Expr scope ty)
