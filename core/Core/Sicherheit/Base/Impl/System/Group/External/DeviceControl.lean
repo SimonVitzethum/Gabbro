@@ -98,7 +98,7 @@ theorem deviceTransition_erfuellbar : ∃ (s : BaseSystem) (c dev : Nat),
         · simp only [cell]
     · refine ⟨cell, ?_, ?_⟩
       · simp only [s, if_pos]
-      · simp only [cell]
+      · decide
   · exact ⟨cell, by simp only [s, if_pos], by simp only [cell]⟩
 
 /-- A device answer may be consumed only for its own question and while it is newest. -/
