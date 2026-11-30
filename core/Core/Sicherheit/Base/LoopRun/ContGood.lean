@@ -140,13 +140,17 @@ def StmtGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
   | 0 => True
   | n + 1 =>
       match stmt with
-      | .empty => BlockGood n invs functions rest env outerRest post
-      | .seq first second => StmtGood n invs functions first env (BBlock.step second rest) outerRest post
+      | .empty => post env (BCont.cons (BFrame.block rest) outerRest)
+      | .seq first second =>
+          post env (BCont.cons (BFrame.block (BBlock.step first (BBlock.step second rest))) outerRest)
       | .core form => CoreGood n invs functions form env rest outerRest post
       | .memory _ | .concurrency _ | .external _ | .security _ => True
 termination_by n
 
-/-- The structural VC invariant of a core form at depth `n`. -/
+/-- The structural VC invariant of a core form at depth `n`. It is the continuation condition of
+    the form's deterministic successor at the caller's post: every branch, call and return is
+    described by the same machine step the run uses, so no separate per-form case can drift from
+    the step semantics. -/
 def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
     {result : Option (Ty .value)} {before middle after : Scope}
     (form : BCore result before middle) (env : Umgebung before)
@@ -154,107 +158,7 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
   match n with
   | 0 => True
   | n + 1 =>
-      match form with
-      | .letImmutable name _ value =>
-          let binding : Binding := ⟨name, exprType value, false, false, false⟩
-          BlockGood n invs functions rest (Umgebung.erweitere env binding (value.wert env)) outerRest post
-      | .letMutable name _ written _ value fits =>
-          let binding := written.binding name true false
-          let widened := Wert.widen (exprType value) written.type fits (value.wert env)
-          BlockGood n invs functions rest (Umgebung.erweitere env binding widened) outerRest post
-      | .letMutableValue name _ value =>
-          let binding : Binding := ⟨name, exprType value, true, false, false⟩
-          BlockGood n invs functions rest (Umgebung.erweitere env binding (value.wert env)) outerRest post
-      | .assign ref _ _ value fits =>
-          BlockGood n invs functions rest
-            (Umgebung.update ref (Wert.widen (exprType value) _ fits (value.wert env)) env) outerRest post
-      | .assignField ref _ _ _ index written value fits =>
-          let old := env ref
-          let types := recordTypes ref
-          let widened := Wert.widen (exprType value) (types.get index) fits (value.wert env)
-          BlockGood n invs functions rest (Umgebung.update ref (tupleSet types index widened old) env)
-            outerRest post
-      | .ite condition yes no =>
-          match (if exprBool env condition then yes else no) with
-          | .braces block =>
-              let bs := BBlock.bindings block
-              let identity := BBlock.bindings_append block
-              BlockGood n invs functions block env
-                (BCont.cons (BFrame.braced bs identity) (restCont rest outerRest)) post
-      | .whileMeasure condition measure body =>
-          invs (.while condition measure body) env ∧
-          (exprBool env condition = false → BlockGood n invs functions rest env outerRest post) ∧
-          (exprBool env condition = true →
-            match body with
-            | .braces block =>
-                let next := measureValue env measure
-                let below := BCont.cons (BFrame.loop condition measure body next)
-                  (restCont rest outerRest)
-                let below' := BCont.cons
-                  (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) below
-                BlockGood n invs functions block env below' post)
-      | .variantMatch value arms =>
-          match stepCore env functions (BCore.variantMatch value arms) rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .optionMatch value binder ordinary someBranch noneBranch =>
-          match stepCore env functions
-            (BCore.optionMatch value binder ordinary someBranch noneBranch) rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .forRange name ordinary lo hi staticLo staticHi body =>
-          match stepCore env functions
-            (BCore.forRange name ordinary lo hi staticLo staticHi body) rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .forever label body =>
-          match stepCore env functions (BCore.forever label body) rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .callDirect callee =>
-          match stepCore env functions (BCore.callDirect callee) rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .callIndirect target arguments =>
-          match stepCore env functions (BCore.callIndirect target arguments) rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .returnValue declared value fits =>
-          match stepCore env functions (BCore.returnValue declared value fits) rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .returnVoid declared =>
-          match stepCore env functions (BCore.returnVoid declared) rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .break label =>
-          match stepCore env functions (BCore.break label) rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .letTuple pattern annotation checked value =>
-          match stepCore env functions (BCore.letTuple pattern annotation checked value)
-              rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .letOption mutable name ordinary carrier resolved value =>
-          match stepCore env functions
-            (BCore.letOption mutable name ordinary carrier resolved value) rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .bindCall name ordinary written valid call =>
-          match stepCore env functions (BCore.bindCall name ordinary written valid call)
-              rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .returnOption declared value =>
-          match stepCore env functions (BCore.returnOption declared value) rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-      | .narrowElse source visible publicSource lower upper ordered failure =>
-          match stepCore env functions
-            (BCore.narrowElse source visible publicSource lower upper ordered failure)
-              rest outerRest with
-          | some next => post next.env next.rest
-          | none => True
-termination_by n
+      match stepCore env functions form rest outerRest with
+      | some next => post next.env next.rest
+      | none => True
 end

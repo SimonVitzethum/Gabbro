@@ -156,9 +156,10 @@ theorem stmtGood_mono {invs : (l : LoopSite) → LoopInv l} {functions : List BF
       simp only at h ⊢
       cases stmt with
       | empty =>
-          exact blockGood_mono (n := n) rest env outerRest hpost h
+          exact hpost env (BCont.cons (BFrame.block rest) outerRest) h
       | seq first second =>
-          exact stmtGood_mono (n := n) first env (BBlock.step second rest) outerRest hpost h
+          exact hpost env (BCont.cons
+            (BFrame.block (BBlock.step first (BBlock.step second rest))) outerRest) h
       | core form =>
           exact coreGood_mono (n := n) form env rest outerRest hpost h
       | memory _ | concurrency _ | external _ | security _ =>
@@ -181,172 +182,12 @@ theorem coreGood_mono {invs : (l : LoopSite) → LoopInv l} {functions : List BF
       trivial
   | succ n =>
       intro h
-      cases form with
-      | letImmutable name _ value =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          exact blockGood_mono (n := n) rest
-            (Umgebung.erweitere env ⟨name, exprType value, false, false, false⟩ (value.wert env))
-            outerRest hpost h
-      | letMutable name _ written _ value fits =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          exact blockGood_mono (n := n) rest
-            (Umgebung.erweitere env (written.binding name true false)
-              (Wert.widen (exprType value) written.type fits (value.wert env))) outerRest hpost h
-      | letMutableValue name _ value =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          exact blockGood_mono (n := n) rest
-            (Umgebung.erweitere env ⟨name, exprType value, true, false, false⟩ (value.wert env))
-            outerRest hpost h
-      | assign ref _ _ value fits =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          exact blockGood_mono (n := n) rest
-            (Umgebung.update ref (Wert.widen (exprType value) _ fits (value.wert env)) env)
-            outerRest hpost h
-      | assignField ref _ _ _ index _ value fits =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          exact blockGood_mono (n := n) rest _ outerRest hpost h
-      | ite condition yes no =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          by_cases hcond : exprBool env condition = true
-          · simp only [hcond, ↓reduceIte] at h ⊢
-            cases yes with
-            | braces block =>
-                exact blockGood_mono (n := n) block env
-                  (BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block))
-                    (restCont rest outerRest)) hpost h
-          · simp only [hcond, ↓reduceIte] at h ⊢
-            cases no with
-            | braces block =>
-                exact blockGood_mono (n := n) block env
-                  (BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block))
-                    (restCont rest outerRest)) hpost h
-      | whileMeasure condition measure body =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          rcases h with ⟨hinv, hexit, hbody⟩
-          refine ⟨hinv, ?_, ?_⟩
-          · intro hfalse
-            exact blockGood_mono (n := n) rest env outerRest hpost (hexit hfalse)
-          · intro htrue
-            cases body with
-            | braces block =>
-                exact blockGood_mono (n := n) block env
-                  (BCont.cons
-                    (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block))
-                    (BCont.cons (BFrame.loop condition measure (BBraced.braces block)
-                      (measureValue env measure))
-                      (restCont rest outerRest))) hpost (hbody htrue)
-      | variantMatch value arms =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.variantMatch value arms) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.variantMatch value arms) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.variantMatch value arms) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | optionMatch value binder ordinary someBranch noneBranch =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.optionMatch value binder ordinary someBranch noneBranch) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.optionMatch value binder ordinary someBranch noneBranch) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.optionMatch value binder ordinary someBranch noneBranch) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | forRange name ordinary lo hi staticLo staticHi body =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.forRange name ordinary lo hi staticLo staticHi body) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.forRange name ordinary lo hi staticLo staticHi body) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.forRange name ordinary lo hi staticLo staticHi body) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | forever label body =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.forever label body) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.forever label body) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.forever label body) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | callDirect callee =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.callDirect callee) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.callDirect callee) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.callDirect callee) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | callIndirect target arguments =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.callIndirect target arguments) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.callIndirect target arguments) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.callIndirect target arguments) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | returnValue declared value fits =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.returnValue declared value fits) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.returnValue declared value fits) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.returnValue declared value fits) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | returnVoid declared =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.returnVoid declared) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.returnVoid declared) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.returnVoid declared) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | «break» label =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.break label) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.break label) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.break label) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | letTuple pattern annotation checked value =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.letTuple pattern annotation checked value) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.letTuple pattern annotation checked value) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.letTuple pattern annotation checked value) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | letOption mutable name ordinary carrier resolved value =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.letOption mutable name ordinary carrier resolved value) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.letOption mutable name ordinary carrier resolved value) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.letOption mutable name ordinary carrier resolved value) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | bindCall name ordinary written valid call =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.bindCall name ordinary written valid call) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.bindCall name ordinary written valid call) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.bindCall name ordinary written valid call) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | returnOption declared value =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.returnOption declared value) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.returnOption declared value) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.returnOption declared value) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
-      | narrowElse source visible publicSource lower upper ordered failure =>
-          rw [CoreGood.eq_def (n + 2) invs functions (BCore.narrowElse source visible publicSource lower upper ordered failure) env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions (BCore.narrowElse source visible publicSource lower upper ordered failure) env rest outerRest post']
-          simp only at h ⊢
-          cases hstep : stepCore env functions (BCore.narrowElse source visible publicSource lower upper ordered failure) rest outerRest with
-          | none => trivial
-          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      rw [CoreGood.eq_def (n + 2) invs functions form env rest outerRest post] at h
+      rw [CoreGood.eq_def (n + 1) invs functions form env rest outerRest post']
+      simp only at h ⊢
+      cases hstep : stepCore env functions form rest outerRest with
+      | none => trivial
+      | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
 termination_by n
 end
 
