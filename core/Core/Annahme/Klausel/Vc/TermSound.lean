@@ -122,13 +122,13 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
         cases h
         simp only [envOfUmgebung, envPair, evalTerm]
         rw [getAt_valsOfScope, valOfWert_int]
-        change Val.int (ρ ref).wert = Val.int (e.wert ρ).wert
+        change Val.int (ρ ref).wert = Val.int ((Expr.variable ref visible ordinary).wert ρ).wert
         rfl
       · simp only [hold] at h
         cases h
         simp only [envOfUmgebung, envPair, evalTerm]
         rw [getAt_valsOfScope, valOfWert_int]
-        change Val.int (ρ ref).wert = Val.int (e.wert ρ).wert
+        change Val.int (ρ ref).wert = Val.int ((Expr.variable ref visible ordinary).wert ρ).wert
         rfl
   | neg operand ih =>
       cases hn : termOfExprLayer old operand with
@@ -201,10 +201,10 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
             rw [valOfWert_array]
             change Option.getD (getAt (((index.wert ρ).wert - 0).toNat)
               ((base.wert ρ).toArray.toList.map (valOfWert _))) (.int 0) =
-                .int ((base.wert ρ : Vector (Wert _) _)[(indexPosition (index.wert ρ) lower upper).val]'
+                .int ((base.wert ρ : Vector (Wert (.int lo hi)) _)[(indexPosition (index.wert ρ) lower upper).val]'
                   (indexPosition (index.wert ρ) lower upper).isLt).wert
             rw [Int.sub_zero]
-            rw [getAt_vec_map (base.wert ρ : Vector (Wert _) _) (valOfWert _)
+            rw [getAt_vec_map (base.wert ρ : Vector (Wert (.int lo hi)) _) (valOfWert _)
               _ (indexPosition (index.wert ρ) lower upper).isLt]
             rfl
 
