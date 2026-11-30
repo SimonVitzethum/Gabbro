@@ -30,9 +30,23 @@ def LockAcquireFrameAussage : Prop :=
     (lockAcquireSuccess rank c l s e t → Shared.sameExceptLocks s.shared t.shared) ∧
     (lockAcquireError rank c l s e t → t = s)
 
+/-- The acquire error is the rank-discipline error and changes no state. -/
+def LockAcquireErrorKindAussage : Prop :=
+  ∀ (rank : Nat → Nat) (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
+    (∃ c l, lockAcquireError rank c l s e t) →
+      e = some (.error .brokenLockDiscipline) ∧ t = s
+
+theorem lockAcquire_errorKind : LockAcquireErrorKindAussage := by
+  intro rank s e t h
+  rcases h with ⟨c, l, herr⟩
+  unfold lockAcquireError at herr
+  rcases herr with ⟨_, he, ht⟩
+  exact ⟨he, ht⟩
+
 /-- The acquire bundle. -/
 def LockAcquireAussage : Prop :=
-  LockAcquireToRefAussage ∧ LockAcquireErrorIffAussage ∧ LockAcquireFrameAussage
+  LockAcquireToRefAussage ∧ LockAcquireErrorIffAussage ∧ LockAcquireFrameAussage ∧
+    LockAcquireErrorKindAussage
 
 theorem lockAcquire_toRef : LockAcquireToRefAussage := by
   intro rank s c l e t h
@@ -75,7 +89,7 @@ theorem lockAcquire_frame : LockAcquireFrameAussage := by
     rfl
 
 theorem lockAcquire_aussage : LockAcquireAussage := by
-  exact ⟨lockAcquire_toRef, lockAcquire_error_iff, lockAcquire_frame⟩
+  exact ⟨lockAcquire_toRef, lockAcquire_error_iff, lockAcquire_frame, lockAcquire_errorKind⟩
 
 /-- A successful release invents no `Ref` step and leaves the projection unchanged. -/
 def LockReleaseToRefAussage : Prop :=
@@ -95,9 +109,23 @@ def LockReleaseFrameAussage : Prop :=
     (lockReleaseSuccess c l s e t → Shared.sameExceptLocks s.shared t.shared) ∧
     (lockReleaseError c l s e t → t = s)
 
+/-- The release error is the release-of-foreign error and changes no state. -/
+def LockReleaseErrorKindAussage : Prop :=
+  ∀ (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
+    (∃ c l, lockReleaseError c l s e t) →
+      e = some (.error .releaseOfFreedOrForeign) ∧ t = s
+
+theorem lockRelease_errorKind : LockReleaseErrorKindAussage := by
+  intro s e t h
+  rcases h with ⟨c, l, herr⟩
+  unfold lockReleaseError at herr
+  rcases herr with ⟨_, he, ht⟩
+  exact ⟨he, ht⟩
+
 /-- The release bundle. -/
 def LockReleaseAussage : Prop :=
-  LockReleaseToRefAussage ∧ LockReleaseErrorIffAussage ∧ LockReleaseFrameAussage
+  LockReleaseToRefAussage ∧ LockReleaseErrorIffAussage ∧ LockReleaseFrameAussage ∧
+    LockReleaseErrorKindAussage
 
 theorem lockRelease_toRef : LockReleaseToRefAussage := by
   intro s c l e t h
@@ -136,7 +164,7 @@ theorem lockRelease_frame : LockReleaseFrameAussage := by
     rfl
 
 theorem lockRelease_aussage : LockReleaseAussage := by
-  exact ⟨lockRelease_toRef, lockRelease_error_iff, lockRelease_frame⟩
+  exact ⟨lockRelease_toRef, lockRelease_error_iff, lockRelease_frame, lockRelease_errorKind⟩
 
 /-- A successful wait invents no `Ref` step and leaves the projection unchanged. -/
 def WaitConditionToRefAussage : Prop :=
@@ -157,9 +185,23 @@ def WaitConditionFrameAussage : Prop :=
     (waitConditionSuccess rank c l s e t → Shared.sameExceptLocks s.shared t.shared) ∧
     (waitConditionError rank c l s e t → t = s)
 
+/-- The wait error is the rank-discipline error and changes no state. -/
+def WaitConditionErrorKindAussage : Prop :=
+  ∀ (rank : Nat → Nat) (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
+    (∃ c l, waitConditionError rank c l s e t) →
+      e = some (.error .brokenLockDiscipline) ∧ t = s
+
+theorem waitCondition_errorKind : WaitConditionErrorKindAussage := by
+  intro rank s e t h
+  rcases h with ⟨c, l, herr⟩
+  unfold waitConditionError at herr
+  rcases herr with ⟨_, he, ht⟩
+  exact ⟨he, ht⟩
+
 /-- The wait bundle. -/
 def WaitConditionAussage : Prop :=
-  WaitConditionToRefAussage ∧ WaitConditionErrorIffAussage ∧ WaitConditionFrameAussage
+  WaitConditionToRefAussage ∧ WaitConditionErrorIffAussage ∧ WaitConditionFrameAussage ∧
+    WaitConditionErrorKindAussage
 
 theorem waitCondition_toRef : WaitConditionToRefAussage := by
   intro rank s c l e t h
@@ -198,6 +240,6 @@ theorem waitCondition_frame : WaitConditionFrameAussage := by
     rfl
 
 theorem waitCondition_aussage : WaitConditionAussage := by
-  exact ⟨waitCondition_toRef, waitCondition_error_iff, waitCondition_frame⟩
+  exact ⟨waitCondition_toRef, waitCondition_error_iff, waitCondition_frame, waitCondition_errorKind⟩
 
 end Gabbro.Core.Base.Impl
