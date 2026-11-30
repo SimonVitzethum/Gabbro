@@ -1,6 +1,6 @@
 /-
   File:      core/Core/Annahme/Klausel/Syntax.lean
-  Subject:   The syntax of the pinned clause language (PERFECT-MODEL §2.1, step M5).
+  Subject:   The grammar of the pinned clause language (PERFECT-MODEL §2.1, step M5).
 
   A clause is a finite-domain formula. This module fixes the sorts, the values, the terms, the
   formulas, the environment shape, the clause kinds and the complete enumeration of every finite
