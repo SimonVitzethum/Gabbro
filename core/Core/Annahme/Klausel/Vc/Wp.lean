@@ -17,6 +17,7 @@ public import Core.Annahme.Klausel.Vc.Bridge
 namespace Gabbro.Core.Annahme.Klausel.Vc
 
 open Gabbro.Core.Ast
+open Gabbro.Core.Base
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Annahme.Klausel
 
@@ -30,7 +31,7 @@ abbrev VCList := List VC
 
 /-- All conditions of a program are valid. -/
 def VCsValid (vcs : VCList) : Prop :=
-  ∀ vc ∈ vcs, decide vc.formula = .valid
+  ∀ vc ∈ vcs, Gabbro.Core.Annahme.Klausel.decide vc.formula = Decision.valid
 
 /-- Substitute a clause variable by a term in a term. The variable is an index of the current
     snapshot; old-snapshot variables keep their index. -/
