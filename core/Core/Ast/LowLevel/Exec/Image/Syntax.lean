@@ -41,9 +41,7 @@ theorem imageEntry_production_print (entry : ImageEntry) :
     entry.production = entry.printPieces.map PrintedToken.value := by
   cases entry with
   | mk name size address =>
-    cases address <;> simp only [ImageEntry.production, ImageEntry.printPieces, Option.map_none,
-      Option.map_some, Option.getD_none, Option.getD_some, List.map_append, List.map_nil,
-      keyword, PrintedToken.unquoted, lowWord, word, Identifier.print, String.reduceToList]
+    cases address <;> simp [ImageEntry.production, ImageEntry.printPieces]
 
 def imageEntriesPrintPieces : List ImageEntry → List PrintedToken
   | [] => []
@@ -60,9 +58,8 @@ theorem imageEntries_production_print : ∀ entries : List ImageEntry,
   | [] => rfl
   | [entry] => imageEntry_production_print entry
   | entry :: rest => by
-    simp only [imageEntriesProduction, imageEntriesPrintPieces, List.map_append, List.map_cons,
-      List.map_nil, imageEntry_production_print, imageEntries_production_print rest,
-      PrintedToken.unquoted, printPunctuation, printSemicolon, semicolon]
+    simp [imageEntriesProduction, imageEntriesPrintPieces, imageEntry_production_print,
+      imageEntries_production_print rest]
 
 def ImageTree.printPieces : ImageTree form → List PrintedToken
   | .imageDecl name format entries =>
@@ -97,19 +94,10 @@ theorem imageTree_production_print (tree : ImageTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
   cases tree with
   | imageDecl name format entries =>
-    cases format
-    simp only [ImageTree.production, ImageTree.printPieces, imageEntries_production_print,
-      List.map_append, List.map_cons, List.map_nil, ImageFormat.token, ImageFormat.print,
-      keyword, PrintedToken.unquoted, lowWord, word, Identifier.print, printInteger,
-      printOpenBrace, printCloseBrace, printSemicolon, printPunctuation, openBrace, closeBrace,
-      semicolon]
+    cases format <;> simp [ImageTree.production, ImageTree.printPieces, imageEntries_production_print]
   | place item kind address alignment =>
-    cases kind
-    simp only [ImageTree.production, ImageTree.printPieces, keyword, PrintedToken.unquoted,
-      lowWord, word, Identifier.print, printInteger, printSemicolon, printPunctuation,
-      PlacementKind.token, PlacementKind.print, semicolon]
+    cases kind <;> simp [ImageTree.production, ImageTree.printPieces]
   | makeExecutable code cores =>
-    simp only [ImageTree.production, ImageTree.printPieces, keyword, PrintedToken.unquoted,
-      lowWord, word, Identifier.print, printSemicolon, printPunctuation, semicolon]
+    simp [ImageTree.production, ImageTree.printPieces]
 
 end Gabbro.Core.Ast.LowLevel
