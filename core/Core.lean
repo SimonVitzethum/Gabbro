@@ -86,7 +86,7 @@ public import Core.Linken.Chirurgie.FrameLauf
 public import Core.Linken.Chirurgie.BandZuordnung
 public import Core.Linken.Chirurgie.EintrittBand
 public import Core.Linken.Chirurgie.PrivatZiel
-public import Core.Linken.Chirurgie.LaufInvariante
+public import Core.Linken.Montage.LaufInvariante
 public import Core.Linken.Montage.Bruecke
 public import Core.Linken.Montage.Band
 public import Core.Linken.Montage.EintritteImBand
