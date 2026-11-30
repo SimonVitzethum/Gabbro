@@ -211,7 +211,12 @@ theorem pruefeNeustart_richtig (ps : List Praedikat) :
   pruefeStart_richtig _ _
 
 /-- The denotation `⟦·⟧ : Praedikat → Zustand → Prop`: the predicate holds of the unit's
-    memory content. -/
+    memory content. In the current frame-only model this is the immutable `s.initial`, so
+    `InvariantenErhalten` is preserved by every step without consulting the checker; the
+    footprint verdict of `pruefeBefehlErhalt` becomes load-bearing only once `gilt` reads the
+    CURRENT content of a cell (the last write in `s.graph`). That current-content denotation
+    is the missing building block; until it exists this denotation is honestly read as
+    "invariants over initial memory" and not as "preservation decided by the checker". -/
 def Praedikat.gilt (q : Praedikat) (s : Zustand) : Prop :=
   q.haelt s.initial
 

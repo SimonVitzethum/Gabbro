@@ -42,7 +42,9 @@ theorem contGood_loop_frame {invs : (l : LoopSite) → LoopInv l} {functions : L
     invs (.while condition measure body) env ∧
     measureValue env measure ≤ remaining ∧
     LoopBodyGood n invs functions condition measure body env outer ∧
-    (exprBool env condition = false → ContGood n invs functions outer env) := by
+    (exprBool env condition = false → ContGood n invs functions outer env) ∧
+    (exprBool env condition = true → measureValue env measure = remaining →
+      ContGood n invs functions outer env) := by
   rw [ContGood.eq_def (Nat.succ (Nat.succ n)) invs functions
     (BCont.cons (BFrame.loop condition measure body remaining) outer) env] at h
   simp only at h
