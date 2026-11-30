@@ -32,11 +32,11 @@ def valOfWert : (ty : Ty .value) → Wert ty → Val
 
 /-- Projection of a bounded integer runtime value into the clause value. -/
 theorem valOfWert_int (lo hi : Int) (z : Zahl lo hi) : valOfWert (.int lo hi) z = .int z.wert := by
-  simp only [valOfWert]
+  simp only [Wert, valOfWert]
 
 /-- Projection of a Boolean runtime value into the clause value. -/
 theorem valOfWert_bool (b : Bool) : valOfWert .bool b = .bool b := by
-  simp only [valOfWert]
+  simp only [Wert, valOfWert]
 
 /-- The clause `now` list of a scope, newest binding first. The index of a local is exactly its
     position in this list. -/
