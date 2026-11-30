@@ -67,6 +67,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyEn
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBodyTransport
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBodyAuswerten
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBodyRun
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionHasContinuation
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.NachfolgerPcSchnitt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LagerAusLage
