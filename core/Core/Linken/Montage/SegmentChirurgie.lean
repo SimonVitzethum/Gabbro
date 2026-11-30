@@ -50,7 +50,7 @@ theorem chirurgieSegment_aus_eintritt (plan : Bauplan)
     apply kopf_im_band' plan (ρ.zeit.zustand j) c b off m hband
       (hdaten.1 j hj₀ (Nat.le_of_lt hj)).1 (hdaten.1 j hj₀ (Nat.le_of_lt hj)).2
     · intro hnot
-      exact (hdaten.2.2.1 j hj₀ (Nat.le_of_lt hj)) ⟨hnot.1, by rw [hnot.2]; exact hb⟩
+      exact (hdaten.2.2.1 j hj₀ (Nat.le_of_lt hj)) ⟨hnot.1, by simpa only [hnot.2] using hb⟩
     · exact hb
 
 /-- Linker acceptance for a private linked whole whose segment entry half is supplied. -/
