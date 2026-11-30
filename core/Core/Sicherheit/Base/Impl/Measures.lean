@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Impl.Sites
+public import Core.Sicherheit.Base.Impl.FrameMeasure
 public import Core.Sicherheit.Base.Impl.Proofs
 public import Core.Sicherheit.Base.Impl.Run
 public import Core.Sicherheit.Base.Impl.Satisfiable
@@ -60,18 +61,6 @@ def BodyRel {scope : Scope} {result : Option (Ty .value)}
 /-- The invariant holds at loop entry under the enclosing invariants. -/
 def InvEntry (invs : (l : LoopSite) → LoopInv l) (occ : LoopOccurrence) : Prop :=
   ∀ env, EnclosingInv invs occ.enclosing env → invs occ.loop env
-
-/-- The remaining-iteration measure of a range frame at its head. Advancing the current index by one
-    strictly lowers this measure. -/
-def forLoopRemaining (stop current : Int) : Int := stop - current
-
-/-- Whether a continuation holds a range frame with the given endpoint and current index. -/
-def HasForLoopFrame (stop current : Int) : {scope : Scope} → BCont scope → Prop
-  | _, .nil => False
-  | _, .cons frame outer =>
-      (match frame with
-       | .forLoop _ _ _ _ stop' current' _ _ _ _ _ => stop' = stop ∧ current' = current
-       | _ => False) ∨ HasForLoopFrame stop current outer
 
 /-- The counter variant of a range loop. A step from a range frame at the head whose current index
     is inside the range produces a continuation holding the frame of the next index, with a strictly
