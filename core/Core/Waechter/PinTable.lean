@@ -189,7 +189,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Policy.PolicyLabelParseAgreementAussage, 4831505041116866396),
   (`Gabbro.Core.Policy.PolicyInterfaceParseAgreementAussage, 9664041233060495204),
   (`Gabbro.Core.Policy.PolicyParseErfuellbarAussage, 10097350767390042192),
-  (`Gabbro.Core.Policy.PolicyInterfaceErfuellbarAussage, 10296209211889177235)
+  (`Gabbro.Core.Policy.PolicyInterfaceErfuellbarAussage, 10296209211889177235),
+  (`Gabbro.Core.Policy.PolicyInterfaceTextAgreementAussage, 349177393309318395)
 ]
 
 end Gabbro.Core.Waechter
