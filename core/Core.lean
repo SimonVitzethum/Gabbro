@@ -16,6 +16,10 @@ public import Core.Katalog.Rows.Beweise
 public import Core.Katalog.Rows.ZielAnbindung
 public import Core.Katalog.Rows.Attestation
 public import Core.Ast.LowLevel.Exec.Proofs.ExecAttestJointProofs
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecCommon
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecSuspend
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecMicrocode
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecStartCore
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufZielBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufEintrittAdresse
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufCalleeTiefe
@@ -182,6 +186,8 @@ public import Core.Speicher.Litmus.Lowering.AArch64.Root
 public import Core.Speicher.Litmus.Lowering.AArch64.Hb
 public import Core.Speicher.Litmus.Lowering.AArch64.Ob
 public import Core.Speicher.Litmus.Lowering.AArch64.Fragment
+public import Core.Speicher.Litmus.Imm.Katalog
+public import Core.Speicher.Litmus.Imm.Hardware
 
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
