@@ -73,11 +73,25 @@ theorem codePublicationRows_gut : ∀ row ∈ codePublicationRows, CodePublicati
   intro row member
   simp only [codePublicationRows, List.mem_cons, List.mem_singleton] at member
   rcases member with rfl | rfl | rfl
-  all_goals decide
+  · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, x86PublicationRow]
+    decide
+  · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, aarch64PublicationRow]
+    decide
+  · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, riscv64PublicationRow]
+    decide
 
 theorem codePublicationRow_gut (platform : Plattform) :
     CodePublicationRow.gut (codePublicationRow platform) := by
-  cases platform <;> decide
+  cases platform
+  · simp only [codePublicationRow, CodePublicationRow.gut, CodePublicationRow.ordersPublication,
+      x86PublicationRow]
+    decide
+  · simp only [codePublicationRow, CodePublicationRow.gut, CodePublicationRow.ordersPublication,
+      aarch64PublicationRow]
+    decide
+  · simp only [codePublicationRow, CodePublicationRow.gut, CodePublicationRow.ordersPublication,
+      riscv64PublicationRow]
+    decide
 
 theorem codePublicationRow_publishes (platform : Plattform) :
     (codePublicationRow platform).publishes = true := by

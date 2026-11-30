@@ -196,7 +196,13 @@ def PublicationProtocolAussage : Prop :=
 theorem publication_protocol : PublicationProtocolAussage := by
   intro row member
   simp only [codePublicationRows, List.mem_cons, List.mem_singleton] at member
-  rcases member with rfl | rfl | rfl <;> decide
+  rcases member with rfl | rfl | rfl
+  · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, x86PublicationRow]
+    decide
+  · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, aarch64PublicationRow]
+    decide
+  · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, riscv64PublicationRow]
+    decide
 
 def ImageMeaningAussage : Prop :=
   ImagePrintAussage ∧ ImageLayoutAussage ∧ ImageEntryTooLargeRefusedAussage ∧

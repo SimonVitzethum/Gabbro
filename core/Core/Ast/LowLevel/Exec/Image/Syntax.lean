@@ -79,10 +79,10 @@ def ImageTree.printPieces : ImageTree form → List PrintedToken
     the spelling carries only the name and the optional address. -/
 def ImageTree.production : ImageTree form → List Token → Prop
   | .imageDecl name format entries => fun tokens =>
-    tokens = [keyword "image", .word name.val, keyword "format", format.keyword, openBrace] ++
+    tokens = [keyword "image", .word name.val, keyword "format", format.token, openBrace] ++
       imageEntriesProduction entries ++ [closeBrace, semicolon]
   | .place item kind address alignment => fun tokens =>
-    tokens = [keyword "place", .word item.val, kind.keyword, .natural address,
+    tokens = [keyword "place", .word item.val, kind.token, .natural address,
       keyword "aligned", .natural alignment, semicolon]
   | .makeExecutable code cores => fun tokens =>
     tokens = [keyword "make", keyword "executable", .word code.val, keyword "on",
@@ -99,7 +99,7 @@ theorem imageTree_production_print (tree : ImageTree form) :
   | imageDecl name format entries =>
     cases format
     simp only [ImageTree.production, ImageTree.printPieces, imageEntries_production_print,
-      List.map_append, List.map_cons, List.map_nil, ImageFormat.keyword, ImageFormat.print,
+      List.map_append, List.map_cons, List.map_nil, ImageFormat.token, ImageFormat.print,
       keyword, PrintedToken.unquoted, lowWord, word, Identifier.print, printInteger,
       printOpenBrace, printCloseBrace, printSemicolon, printPunctuation, openBrace, closeBrace,
       semicolon]
@@ -107,7 +107,7 @@ theorem imageTree_production_print (tree : ImageTree form) :
     cases kind
     simp only [ImageTree.production, ImageTree.printPieces, keyword, PrintedToken.unquoted,
       lowWord, word, Identifier.print, printInteger, printSemicolon, printPunctuation,
-      PlacementKind.keyword, PlacementKind.print, semicolon]
+      PlacementKind.token, PlacementKind.print, semicolon]
   | makeExecutable code cores =>
     simp only [ImageTree.production, ImageTree.printPieces, keyword, PrintedToken.unquoted,
       lowWord, word, Identifier.print, printSemicolon, printPunctuation, semicolon]

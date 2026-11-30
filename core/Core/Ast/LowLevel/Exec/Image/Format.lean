@@ -37,7 +37,7 @@ def ImageFormat.name : ImageFormat → String
   | .flash => "flash"
   | .elf => "elf"
 
-def ImageFormat.keyword : ImageFormat → Token
+def ImageFormat.token : ImageFormat → Token
   | .uefi => keyword "uefi"
   | .bootSector => keyword "boot_sector"
   | .flash => keyword "flash"
@@ -62,7 +62,7 @@ def ImageFormat.entryFits (format : ImageFormat) (entry : ImageEntry) : Bool :=
   | none => true
   | some limit => entry.size ≤ limit
 
-def PlacementKind.keyword : PlacementKind → Token
+def PlacementKind.token : PlacementKind → Token
   | .below => keyword "below"
   | .at => keyword "at"
 
@@ -74,8 +74,8 @@ theorem ImageFormat.name_injective : Function.Injective ImageFormat.name := by
   intro a b same
   cases a <;> cases b <;> simp only [ImageFormat.name, String.reduceEq] at same ⊢
 
-theorem PlacementKind.keyword_injective : Function.Injective PlacementKind.keyword := by
+theorem PlacementKind.token_injective : Function.Injective PlacementKind.token := by
   intro a b same
-  cases a <;> cases b <;> simp only [PlacementKind.keyword, reduceCtorEq] at same ⊢
+  cases a <;> cases b <;> simp only [PlacementKind.token, reduceCtorEq] at same ⊢
 
 end Gabbro.Core.Ast.LowLevel
