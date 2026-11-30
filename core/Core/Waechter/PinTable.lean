@@ -402,19 +402,19 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWVerbotenAussage, 14825779737983273133),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoRRErlaubtAussage, 384983129322185157),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWErlaubtAussage, 513045766068047932),
-  (`Gabbro.Core.Ast.Index.IndexFormsAussage, 0),
-  (`Gabbro.Core.Ast.Index.ForInFormAussage, 0),
-  (`Gabbro.Core.Ast.Index.ForEnumerateFormAussage, 0),
-  (`Gabbro.Core.Ast.Index.IndicesFormAussage, 0),
-  (`Gabbro.Core.Ast.Index.PositionFormAussage, 0),
-  (`Gabbro.Core.Ast.Index.IndexElseFormAussage, 0),
-  (`Gabbro.Core.Ast.Index.AccessFormAussage, 0),
-  (`Gabbro.Core.Ast.Index.SplitAtFormAussage, 0),
-  (`Gabbro.Core.Ast.Index.ChunksFormAussage, 0),
-  (`Gabbro.Core.Ast.Index.WindowsFormAussage, 0),
-  (`Gabbro.Core.Ast.Index.ZipFormAussage, 0),
-  (`Gabbro.Core.Ast.Index.PrefixFormAussage, 0),
-  (`Gabbro.Core.Ast.Index.ResizeFormAussage, 0)
+  (`Gabbro.Core.Ast.Index.IndexFormsAussage, 3302924520577501811),
+  (`Gabbro.Core.Ast.Index.ForInFormAussage, 4845785521601663691),
+  (`Gabbro.Core.Ast.Index.ForEnumerateFormAussage, 11812515865675463809),
+  (`Gabbro.Core.Ast.Index.IndicesFormAussage, 6763616305338793039),
+  (`Gabbro.Core.Ast.Index.PositionFormAussage, 16893220942819574948),
+  (`Gabbro.Core.Ast.Index.IndexElseFormAussage, 2073934689408550932),
+  (`Gabbro.Core.Ast.Index.AccessFormAussage, 9998884100393753381),
+  (`Gabbro.Core.Ast.Index.SplitAtFormAussage, 9589230111818846182),
+  (`Gabbro.Core.Ast.Index.ChunksFormAussage, 15299745263102080916),
+  (`Gabbro.Core.Ast.Index.WindowsFormAussage, 11233354883410894052),
+  (`Gabbro.Core.Ast.Index.ZipFormAussage, 1821082377008342523),
+  (`Gabbro.Core.Ast.Index.PrefixFormAussage, 12967508936613490596),
+  (`Gabbro.Core.Ast.Index.ResizeFormAussage, 9660776748980629022)
 ]
 
 end Gabbro.Core.Waechter
