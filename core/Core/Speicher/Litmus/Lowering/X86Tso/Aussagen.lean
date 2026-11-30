@@ -1,10 +1,8 @@
 /-
   File:      core/Core/Speicher/Litmus/Lowering/X86Tso/Aussagen.lean
   Subject:   The single catalogue-facing root of the x86-TSO lowering. It joins the proved
-             statements, the conditional correctness statement, the full correctness statement,
-             the litmus outcomes and the satisfiability statement. The full correctness statement
-             is deliberately a definition, not a theorem: its proof still needs the three lift
-             obligations named in `Korrekt.lean`.
+             statements, the unconditional correctness theorem, the litmus outcomes and the
+             satisfiability statement. No conditional correctness claim remains.
 -/
 module
 
@@ -15,19 +13,15 @@ public import Core.Speicher.Litmus.Lowering.X86Tso.Erfuellbar
 
 namespace Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
 
-/-- **The x86-TSO lowering statements.** The first nine conjuncts are proved; the tenth is the
-    full correctness claim whose three lift obligations are stated in `Korrekt.lean`. -/
+/-- **The x86-TSO lowering statements.** Every conjunct is proved. -/
 def XLowerAussage : Prop :=
-  XLowerAtomarAussage ∧ XLowerKohaerenzUnterAussage ∧ XLowerHbUnterAussage ∧
-    XLowerOhneLBUnterAussage ∧ XLowerPscUnterAussage ∧ XLowerKorrektUnterAussage ∧
-    XLowerKorrektAussage ∧ XLowerLitmusAussage ∧ XLowerSbScAussage ∧ XLowerErfuellbarAussage
+  XLowerAtomarAussage ∧ XLowerHbIrreflexivAussage ∧ XLowerKohaerenzAussage ∧
+    XLowerOhneLBAussage ∧ XLowerPscAussage ∧ XLowerKorrektAussage ∧
+    XLowerLitmusAussage ∧ XLowerSbScAussage ∧ XLowerErfuellbarAussage
 
 /-- Everything proved in this lowering module. -/
-theorem xlower_bewiesen :
-    XLowerAtomarAussage ∧ XLowerKohaerenzUnterAussage ∧ XLowerHbUnterAussage ∧
-      XLowerOhneLBUnterAussage ∧ XLowerPscUnterAussage ∧ XLowerKorrektUnterAussage ∧
-      XLowerLitmusAussage ∧ XLowerSbScAussage ∧ XLowerErfuellbarAussage :=
-  ⟨xlower_atomar, xlower_kohaerenz_unter, xlower_hb_unter, xlower_ohne_lb_unter,
-    xlower_psc_unter, xlower_korrekt_unter, xlower_litmus, xlower_sb_sc, xlower_erfuellbar⟩
+theorem xlower_bewiesen : XLowerAussage :=
+  ⟨xlower_atomar, xlower_hb_irreflexiv, xlower_kohaerenz, xlower_ohne_lb_aussage,
+    xlower_psc_aussage, xlower_korrekt, xlower_litmus, xlower_sb_sc, xlower_erfuellbar⟩
 
 end Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
