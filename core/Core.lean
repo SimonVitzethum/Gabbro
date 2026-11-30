@@ -288,5 +288,7 @@ public import Core.Sicherheit.Base.Impl.System.Group.Security.EraseHigh
 public import Core.Sicherheit.Base.Impl.System.Group.Security.All
 public import Core.Katalog.Rows.HardwareCore.Form
 public import Core.Katalog.Rows.HardwareCore.Proofs
+public import Core.Maschine.Schritte.LaeufeCore
+public import Core.Maschine.Schritte.LaeufeCoreNonEmpty
 
 #check_core

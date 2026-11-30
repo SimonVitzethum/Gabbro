@@ -39,13 +39,14 @@ theorem hardwareCore_nonempty : ∃ h, HardwareCore Plattform.x86_64.katalog h :
     outside policy refuses every answer. A hosted read whose row answer is an `antwort` is
     answered with `warten`, so the environment row of `Hardware` fails while `HardwareCore`
     holds. This is a concrete, small run-free counterexample. -/
-theorem hardwareCore_strict : ∃ k h, HardwareCore k h ∧ ¬ Hardware k h := by
+theorem hardwareCore_strict_x86 :
+    ∃ h, HardwareCore Plattform.x86_64.katalog h ∧ ¬ Hardware Plattform.x86_64.katalog h := by
   let k : Katalog := Plattform.x86_64.katalog
   obtain ⟨s, q, a, hqend, hqop, hatomar, hres⟩ := hosted_lesen_erfuellbar Plattform.x86_64 []
   let sicht : Nat → AussenVerlauf → AussenSicht := fun _ _ => s
   let h0 : Umgebung := Umgebung.referenz k 2 sicht
   let h : Umgebung := { h0 with politik := { h0.politik with antwort := fun _ _ _ => .warten } }
-  refine ⟨k, h, ?_, ?_⟩
+  refine ⟨h, ?_, ?_⟩
   · let hw := Umgebung.referenz_hardware k 2 sicht (Plattform.katalog_wohlgeformt .x86_64) (by decide)
     exact
       { katalog := hw.katalog
@@ -73,5 +74,11 @@ theorem hardwareCore_strict : ∃ k h, HardwareCore k h ∧ ¬ Hardware k h := b
       simpa only [h, h0, Umgebung.referenz, k, sicht, Plattform.katalog] using eqn
     rw [hatomar] at eqn'
     cases eqn'
+
+/-- Non-degeneracy as a catalogue witness: the environment that breaks its row is named by a
+    catalogue too, so it can be used as a premise of a run (see `hardwareCore_strict_lauf`). -/
+theorem hardwareCore_strict : ∃ k h, HardwareCore k h ∧ ¬ Hardware k h := by
+  obtain ⟨h, core, fail⟩ := hardwareCore_strict_x86
+  exact ⟨Plattform.x86_64.katalog, h, core, fail⟩
 
 end Gabbro.Core.Katalog
