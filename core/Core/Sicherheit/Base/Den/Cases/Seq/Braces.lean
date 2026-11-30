@@ -22,7 +22,7 @@ theorem denSound_braces_normal {functions : List BFunction} {result : Option (Ty
   let restB : BCont afterInner :=
     BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) rest
   rcases ih restB with ⟨c, run, target⟩
-  have hc := by simpa only [DenTarget] using target
+  have hc := by simpa only [DenTarget, Outcome.top] using target
   subst c
   let x : Umgebung before := Umgebung.schrumpfe (BBlock.bindings block)
     ((BBlock.bindings_append block) ▸ inner.toEnv)
@@ -50,7 +50,7 @@ theorem denSound_braces_error {functions : List BFunction} {result : Option (Ty 
     BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) rest
   rcases ih restB with ⟨c, run, target⟩
   refine ⟨c, run, ?_⟩
-  simpa only [DenTarget, Outcome.shrink] using target
+  simpa only [DenTarget, Outcome.shrink, Outcome.top] using target
 
 end Gabbro.Core.Base.Den
 
