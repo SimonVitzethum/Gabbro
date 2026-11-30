@@ -9,7 +9,7 @@ namespace Gabbro.Core.Waechter
 /-- The machine shares some modules with the ideal meaning. Check their declaration names
     as well as the module boundaries, including the names of private Core helpers. -/
 public meta def safetyErrors (env : Environment) (index : DependencyIndex) (roots : Array Name) : Array String := Id.run do
-  let allowed := #[`Core.Sicherheit, `Core.Maschine, `Core.Speicher, `Core.Aussen, `Core.Katalog]
+  let allowed := #[`Core.Sicherheit, `Core.Maschine, `Core.Speicher, `Core.Aussen, `Core.Trusted, `Core.Katalog]
   let forbidden := #[`I, `Sim, `Verfeinert, `Akzeptiert]
   let mut errors := #[]
   for root in roots do

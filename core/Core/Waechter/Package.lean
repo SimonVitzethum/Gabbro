@@ -55,18 +55,18 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
     only through these files; they must stay below `trustedBaseLimit` lines in total. A module that belongs to
     tier 1 is listed here, so that growing the trusted text is a visible change of this file. -/
 public meta def trustedBaseModules : List Name :=
-  [`Core.Sicherheit.Ref.Machine, `Core.Sicherheit.Ref.Properties, `Core.Sicherheit.Ref.Properties2,
-   `Core.Sicherheit.Ref.Textbook, `Core.Sicherheit.Base.Impl.System.ToRef,
-   `Core.Sicherheit.Base.Impl.System.Refines, `Core.Sicherheit.Base.Impl.System.Safety,
-   `Core.Sicherheit.Base.Impl.System.RaceBudget, `Core.Sicherheit.Ref.Policy.Vocab,
-   `Core.Sicherheit.Ref.Policy.Scan, `Core.Text.Token]
+  [`Core.Trusted.Machine, `Core.Trusted.Properties, `Core.Trusted.Properties2,
+   `Core.Trusted.Textbook, `Core.Trusted.ToRef,
+   `Core.Trusted.Refines, `Core.Trusted.Safety,
+   `Core.Trusted.RaceBudget, `Core.Trusted.PolicyVocab,
+   `Core.Trusted.PolicyScan, `Core.Trusted.Token]
 
 /-- The part of tier 1 that is self-contained: the reference machine, its properties and `PolicyParse` use only
     definitions and statements from the trusted base itself (theorems are leaves, a proof may live anywhere).
     The guard rejects a trusted definition that is hidden in a module outside the counted text. -/
 public meta def trustedPureModules : List Name :=
-  [`Core.Sicherheit.Ref.Machine, `Core.Sicherheit.Ref.Properties, `Core.Sicherheit.Ref.Properties2,
-   `Core.Sicherheit.Ref.Policy.Vocab, `Core.Sicherheit.Ref.Policy.Scan]
+  [`Core.Trusted.Machine, `Core.Trusted.Properties, `Core.Trusted.Properties2,
+   `Core.Trusted.PolicyVocab, `Core.Trusted.PolicyScan]
 
 /-- The size limit of tier 1, in lines of Lean. -/
 public meta def trustedBaseLimit : Nat := 2000

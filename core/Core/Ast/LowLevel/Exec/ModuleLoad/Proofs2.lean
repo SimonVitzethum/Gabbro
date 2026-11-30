@@ -71,25 +71,42 @@ theorem update_atomic_swap : UpdateAtomicSwapAussage := by
         simp only [List.mem_cons, eq_self]
         exact Or.inl trivial
 
-/-- Every failure of an update leaves the input state as the only state: no new code and no new
-    handle is published, and the old module stays loaded. -/
+/-- A refused update publishes nothing and is tied to a concrete failed gate: the module is absent,
+    not all handles are back or the grace period is incomplete, the datum is malformed, or the
+    migration was refused. No failure is downgraded to a partial successor. -/
 def UpdateKeptElseUnchangedAussage : Prop :=
   ∀ (s : ModuleState) (id : Nat) (region : CodeRegion) (declared : Identifier)
     (image : ModuleImage) (migrateOK executeOnly : Bool),
     match s.updateModule id region declared image migrateOK executeOnly with
-    | .kept => (s.updateModule id region declared image migrateOK executeOnly).state = none
+    | .kept =>
+        ¬ (s.canRetire id = true ∧ image.formatOk region = true ∧
+          (image.descriptor.val == declared.val) = true ∧ migrateOK = true)
     | .updated _ _ => True
 
 theorem update_kept_else_unchanged : UpdateKeptElseUnchangedAussage := by
   intro s id region declared image migrateOK executeOnly
   cases hmodule : s.module id with
-  | none => simp only [ModuleState.updateModule, hmodule, UpdateOutcome.state, reduceCtorEq]
+  | none =>
+      simp only [ModuleState.updateModule, hmodule, reduceCtorEq]
+      intro hguards
+      have hno : s.canRetire id = false := by
+        unfold ModuleState.canRetire
+        rw [hmodule]
+        rfl
+      simp only [hno, Bool.false_eq_true] at hguards
+      exact hguards.1.elim
   | some old =>
-    cases hcond : s.canRetire id && image.formatOk region &&
-        image.descriptor.val == declared.val && migrateOK
-    · simp only [ModuleState.updateModule, hmodule, hcond, Bool.false_eq_true, reduceIte,
-        UpdateOutcome.state, reduceCtorEq]
-    · simp only [ModuleState.updateModule, hmodule, hcond, Bool.true_eq_false, reduceIte]
+      cases hcond : s.canRetire id && image.formatOk region &&
+          image.descriptor.val == declared.val && migrateOK
+      · simp only [ModuleState.updateModule, hmodule, hcond, Bool.false_eq_true, reduceIte]
+        intro hguards
+        have htrue : (s.canRetire id && image.formatOk region &&
+            image.descriptor.val == declared.val && migrateOK) = true := by
+          rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true]
+          exact ⟨⟨⟨hguards.1, hguards.2.1⟩, hguards.2.2.1⟩, hguards.2.2.2⟩
+        rw [htrue] at hcond
+        cases hcond
+      · simp only [ModuleState.updateModule, hmodule, hcond, Bool.true_eq_false, reduceIte]
 
 def moduleLoadSampleNextImage : ModuleImage :=
   ⟨[3, 4], moduleLoadSampleInterface, [0], [moduleLoadSampleEntry]⟩
