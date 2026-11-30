@@ -199,18 +199,18 @@ theorem baseStep_good : BaseStepGoodAussage := by
                               simpa only [mk] using hg
                           | step stmt restBlock =>
                               simp only [stepFrameTotal, stepFrame, stepBlock, hblock]
-                              exact hcore invs functions hgood (by
-                                simpa only [BaseStep, baseStep] using step)
+                              exact (hcore invs functions hgood hstepOrig (by trivial))
+                                (Nat.succ (Nat.succ n))
                       | forLoop binding rlo rhi start stop currentValue typeEq startLower stopUpper fromStart body =>
-                          exact hother invs functions hgood hstepOrig (by trivial)
+                          exact (hother invs functions hgood hstepOrig (by trivial)) (Nat.succ (Nat.succ n))
                       | foreverLoop body =>
-                          exact hother invs functions hgood hstepOrig (by trivial)
+                          exact (hother invs functions hgood hstepOrig (by trivial)) (Nat.succ (Nat.succ n))
                       | breakMark label loopEnv =>
-                          exact hother invs functions hgood hstepOrig (by trivial)
+                          exact (hother invs functions hgood hstepOrig (by trivial)) (Nat.succ (Nat.succ n))
                       | callReturnVoid callerEnv callerRest =>
-                          exact hother invs functions hgood hstepOrig (by trivial)
+                          exact (hother invs functions hgood hstepOrig (by trivial)) (Nat.succ (Nat.succ n))
                       | callReturnBind callerEnv binding block outerRest =>
-                          exact hother invs functions hgood hstepOrig (by trivial)
+                          exact (hother invs functions hgood hstepOrig (by trivial)) (Nat.succ (Nat.succ n))
 
 end Gabbro.Core.Base.Impl
 
