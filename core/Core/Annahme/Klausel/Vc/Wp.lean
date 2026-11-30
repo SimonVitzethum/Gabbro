@@ -152,7 +152,7 @@ inductive WpNode (result : Option (Ty .value)) where
   | core {before after : Scope} : BCore result before after → WpNode result
 
 /-- Generate the weakest precondition and the accumulated conditions for one node. -/
-def wpNode (ctx : SpecEnv) {result : Option (Ty .value)} : WpNode result → Formula →
+def wpNode (ctx : SpecEnv) {result : Option (Ty .value)} (node : WpNode result) : Formula →
     Option (Formula × VCList)
   | .block .done, post => some (post, [])
   | .block (.step stmt rest), post => do
