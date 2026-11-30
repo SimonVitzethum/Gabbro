@@ -56,7 +56,7 @@ theorem mapAdmissible_iff (s : AccelSpaceState) (space region : Nat) (right : Ac
   cases hreg : regionRights s region with
   | none =>
       simp only [hreg, decide_eq_true_eq, Option.isSome_none, Option.getD_none,
-        Bool.false_eq_true, and_false]
+        Bool.false_eq_true, false_and, and_false]
       constructor
       · intro h
         cases h
