@@ -50,6 +50,13 @@ theorem ecoSchritt_nicht_zaun (A : Abbildung H G g) (hw : H.Wohlgeformt) {a b : 
     exact ⟨fun hz => (Abbildung.keinZaunLesen A hz) (hw.rf_liest _ _ hrf),
       fun hz => (Abbildung.keinZaunSchreiben A hz) (hw.mo_schreibt _ _ hmo).2⟩
 
+/-- One extended-coherence step keeps its location. -/
+theorem ecoSchritt_ort (hw : H.Wohlgeformt) {a b : F} (h : H.ecoSchritt a b) : H.ort a = H.ort b := by
+  rcases h with hrf | hmo | hrb
+  · exact hw.rf_ort _ _ hrf
+  · exact hw.mo_ort _ _ hmo
+  · exact H.rb_ort hw hrb
+
 /-- Extended coherence keeps its location and stays off fences. -/
 theorem eco_ort (A : Abbildung H G g) (hw : H.Wohlgeformt) {a b : F} (h : H.eco a b) :
     H.ort a = H.ort b := by
@@ -59,13 +66,7 @@ theorem eco_ort (A : Abbildung H G g) (hw : H.Wohlgeformt) {a b : F} (h : H.eco 
       · exact hw.rf_ort _ _ hrf
       · exact hw.mo_ort _ _ hmo
       · exact H.rb_ort hw hrb
-  | tail h1 h2 ih =>
-      have hstep : H.ort _ = H.ort _ := by
-        rcases h2 with hrf | hmo | hrb
-        · exact hw.rf_ort _ _ hrf
-        · exact hw.mo_ort _ _ hmo
-        · exact H.rb_ort hw hrb
-      exact ih.trans hstep
+  | tail h1 h2 ih => exact ih.trans (ecoSchritt_ort hw h2)
 
 theorem eco_nicht_zaun (A : Abbildung H G g) (hw : H.Wohlgeformt) {a b : F} (h : H.eco a b) :
     ¬ H.istZaun a ∧ ¬ H.istZaun b := by
