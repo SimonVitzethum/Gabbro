@@ -139,3 +139,18 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
     omega
 
 end Gabbro.Core.Axiomatic
+
+theorem probe_nomatch (e : Ev) (h : Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) : False := by
+  nomatch h
+
+theorem probe_noconfusion (e : Ev) (h : Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) : False :=
+  Ev.noConfusion h
+
+theorem probe_simp (e : Ev) (h : Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) : False := by
+  simp at h
+
+theorem probe_cases (e : Ev) (h : Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) : False := by
+  cases h
+
+theorem probe_absurd (e : Ev) (h : Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) : False := by
+  exact absurd h (by simp)
