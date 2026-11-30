@@ -205,7 +205,7 @@ public import Core.Trusted.Proofs.System.Group.Combined.AllRulesACrashConsistent
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesASystemRun
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesAAskProvenanceRules
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesAAskProvenance
-public import Core.Trusted.Proofs.System.Group.Combined.AllRulesAActiveOnly
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesAGate
 public import Core.Ast.Expression.SExprRes
 public import Core.Ast.Program.Sugar.Elsif
 public import Core.Ast.Program.Sugar.AwaitSwap

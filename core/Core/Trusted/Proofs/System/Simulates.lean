@@ -41,7 +41,7 @@ theorem sysStep_guarantee (rules : GroupRules) (hrefs : GroupRulesRefinesAussage
   | «local» s t c cfg cfg' source target step otherContexts domain status shared =>
       right
       exact ⟨rfl, SysStep.local_toRef source target step otherContexts domain status shared⟩
-  | memStep hrs name s t e rule =>
+  | memStep hrs name s t e rule _ =>
       rw [hrs] at rule
       rcases hrefs name s t e rule with ⟨st, he, htref⟩ | hinv
       · left
@@ -50,7 +50,7 @@ theorem sysStep_guarantee (rules : GroupRules) (hrefs : GroupRulesRefinesAussage
         exact ⟨st, he, htref, hp⟩
       · right
         exact hinv
-  | concStep hrs name s t e rule =>
+  | concStep hrs name s t e rule _ =>
       rw [hrs] at rule
       rcases hrefs name s t e rule with ⟨st, he, htref⟩ | hinv
       · left
@@ -59,7 +59,7 @@ theorem sysStep_guarantee (rules : GroupRules) (hrefs : GroupRulesRefinesAussage
         exact ⟨st, he, htref, hp⟩
       · right
         exact hinv
-  | extStep hrs name s t e rule =>
+  | extStep hrs name s t e rule _ =>
       rw [hrs] at rule
       rcases hrefs name s t e rule with ⟨st, he, htref⟩ | hinv
       · left
@@ -68,7 +68,7 @@ theorem sysStep_guarantee (rules : GroupRules) (hrefs : GroupRulesRefinesAussage
         exact ⟨st, he, htref, hp⟩
       · right
         exact hinv
-  | secStep hrs name s t e rule =>
+  | secStep hrs name s t e rule _ =>
       rw [hrs] at rule
       rcases hrefs name s t e rule with ⟨st, he, htref⟩ | hinv
       · left
