@@ -42,40 +42,6 @@ theorem seekBreak_braced {scope outer inner : Scope} (label : Identifier) (funct
     seekBreak label functions rest = some target := by
   simpa only [seekBreak] using found
 
-/-- Every return search finds a configuration, whatever continuation it is given. A call-return
-     frame resumes the caller, a missing frame finishes the run, and every other frame is skipped. -/
-theorem seekReturn_some {cScope rScope : Scope} (slot : Option Slot) (env : Umgebung cScope)
-    (functions : List BFunction) (cont : BCont rScope) : ∃ c, seekReturn slot env functions cont = some c := by
-  match cont with
-  | .nil => exact ⟨mk env .nil (.done slot) functions, rfl⟩
-  | .cons frame outer =>
-      cases frame with
-      | callReturnVoid callerEnv callerRest => exact ⟨mk callerEnv callerRest .running functions, rfl⟩
-      | callReturnBind callerEnv binding restBlock outerRest =>
-          cases slot with
-          | none => exact ⟨halt callerEnv .nil functions .ungueltigerWert, rfl⟩
-          | some value =>
-              by_cases h : value.1 = binding.type
-              · exact ⟨advance (Umgebung.erweitere callerEnv binding
-                  (cast (congrArg Wert h) value.2)) restBlock outerRest .running functions, rfl⟩
-              · exact ⟨halt callerEnv .nil functions .ungueltigerWert, rfl⟩
-      | block current => exact seekReturn_some slot env functions outer
-      | braced bindings identity => exact seekReturn_some slot env functions outer
-      | loop condition measure body remaining => exact seekReturn_some slot env functions outer
-      | forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body =>
-          exact seekReturn_some slot env functions outer
-      | foreverLoop body => exact seekReturn_some slot env functions outer
-      | breakMark label loopEnv => exact seekReturn_some slot env functions outer
-termination_by cont
-
-/-- The default of a successful return search does not affect its result. -/
-theorem seekReturn_getD_eq {cScope rScope : Scope} (slot : Option Slot) (env : Umgebung cScope)
-    (functions : List BFunction) (cont : BCont rScope) (default₁ default₂ : BaseConfig)
-    (h : seekReturn slot env functions cont = some c) :
-    (seekReturn slot env functions cont).getD default₁ = c := by
-  rw [h]
-  rfl
-
 end Gabbro.Core.Base.Den
 
 end
