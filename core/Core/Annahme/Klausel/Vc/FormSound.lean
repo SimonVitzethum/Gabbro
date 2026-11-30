@@ -82,7 +82,7 @@ theorem formOfExprLayer_sound (old : Bool) {scope : Scope} {e : Expr scope .bool
           cases h
           have h1 := formOfExprLayer_sound old hl ρ hl'
           have h2 := formOfExprLayer_sound old hr ρ hr'
-          rw [holdsBool, h1, h2]
+          simp only [holdsBool, evalInt, valEq, h1, h2]
           cases op with
           | and =>
               simp only [Expr.wert, Logic.skips]
@@ -103,34 +103,34 @@ theorem formOfExprLayer_sound (old : Bool) {scope : Scope} {e : Expr scope .bool
           | eq =>
               simp only [formOfExprLayer, hleft, hright] at h
               cases h
-              rw [holdsBool, h1, h2]
+              simp only [holdsBool, evalInt, valEq, h1, h2]
               simp only [valEq, Expr.wert, Compare.eval]
           | ne =>
               simp only [formOfExprLayer, hleft, hright] at h
               cases h
-              rw [holdsBool, h1, h2]
+              simp only [holdsBool, evalInt, valEq, h1, h2]
               simp only [valEq, Expr.wert, Compare.eval]
               by_cases heq : (left.wert ρ).wert = (right.wert ρ).wert <;>
                 simp only [heq, decide_true, decide_false, Bool.not_true, Bool.not_false]
           | lt =>
               simp only [formOfExprLayer, hleft, hright] at h
               cases h
-              rw [holdsBool, h1, h2]
+              simp only [holdsBool, evalInt, valEq, h1, h2]
               simp only [evalInt, valEq, Expr.wert, Compare.eval]
           | le =>
               simp only [formOfExprLayer, hleft, hright] at h
               cases h
-              rw [holdsBool, h1, h2]
+              simp only [holdsBool, evalInt, valEq, h1, h2]
               simp only [evalInt, valEq, Expr.wert, Compare.eval]
           | gt =>
               simp only [formOfExprLayer, hleft, hright] at h
               cases h
-              rw [holdsBool, h1, h2]
+              simp only [holdsBool, evalInt, valEq, h1, h2]
               simp only [evalInt, valEq, Expr.wert, Compare.eval]
           | ge =>
               simp only [formOfExprLayer, hleft, hright] at h
               cases h
-              rw [holdsBool, h1, h2]
+              simp only [holdsBool, evalInt, valEq, h1, h2]
               simp only [evalInt, valEq, Expr.wert, Compare.eval]
 
 /-- The packaged statement of formula translation soundness. -/
