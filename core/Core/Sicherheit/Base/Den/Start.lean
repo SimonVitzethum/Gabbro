@@ -91,6 +91,46 @@ theorem denTarget_top_terminal {functions : List BFunction} {scope : Scope}
       subst c
       rfl
 
+/-- A top-level target realises the topped denotational outcome under scope-erased agreement. A
+     normal completion wraps its environment, so the denotational round trip restores it; an abrupt
+     break becomes an overflow error at the top, exactly what the halted machine reports. -/
+theorem DenTarget.agrees {functions : List BFunction} {scope : Scope}
+    {result : Option (Ty .value)} {out : Outcome result scope} {c : BaseConfig}
+    (target : DenTarget functions BCont.nil out c) :
+    OutcomeAgree (Outcome.ofConfig c) (Outcome.top out) := by
+  cases out with
+  | normal env' =>
+      have hc : c = mk env'.toEnv BCont.nil .running functions := by
+        simpa only [DenTarget] using target
+      subst c
+      simp only [Outcome.ofConfig, DenEnv.ofEnv_toEnv]
+      exact .normal env'
+  | error kind =>
+      rcases (by simpa only [DenTarget] using target :
+        c.status = .held kind ∧ baseStep c = none) with ⟨status, _⟩
+      cases c with
+      | mk env rest st funcs =>
+          dsimp only [BaseConfig.status] at status
+          subst st
+          simp only [Outcome.ofConfig]
+          exact .error kind
+  | returned value =>
+      rcases (by simpa only [DenTarget] using target :
+        ∃ env : Umgebung scope,
+          c = (seekReturn value env functions BCont.nil).getD
+            (mk env BCont.nil (.done value) functions)) with ⟨env, hc⟩
+      subst c
+      simp only [seekReturn, Option.getD, Outcome.ofConfig]
+      exact .returned value
+  | broke label pack =>
+      rcases (by simpa only [DenTarget] using target :
+        ∃ env : Umgebung scope,
+          c = (seekBreak label functions BCont.nil).getD
+            (halt env BCont.nil functions (.ueberlauf (some label)))) with ⟨env, hc⟩
+      subst c
+      simp only [seekBreak, Option.getD, halt, mk, Outcome.ofConfig, Outcome.top]
+      exact .error (.ueberlauf (some label))
+
 end Gabbro.Core.Base.Den
 
 end
