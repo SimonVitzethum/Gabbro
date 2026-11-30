@@ -113,10 +113,10 @@ theorem coherenceMaintenanceFrame : CoherenceMaintenanceFrameAussage := by
   cases h : m.coherent with
   | true =>
       simp only [CoherenceMachine.maintain, h]
-      exact ⟨trivial, h⟩
+      exact ⟨trivial, trivial⟩
   | false =>
       simp only [CoherenceMachine.maintain, h]
-      exact ⟨trivial, h⟩
+      exact ⟨trivial, trivial⟩
 
 /-- A non-degenerate instance of the maintenance premises: coherent hardware whose two views
     already agree at the byte. -/
