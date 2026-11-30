@@ -409,8 +409,8 @@ theorem waitConditionRefines (rank : Nat → Nat) :
   intro s t e hr
   rcases hr with ⟨c, l, hs | hs⟩
   · right
-    subst e
-    exact ⟨rfl, (waitCondition_toRef rank s c l none t hs).2.2⟩
+    rw [hs.2.1]
+    exact ⟨rfl, (waitCondition_toRef rank s c l e t hs).2.2⟩
   · right
     rw [hs.2.1]
     exact ⟨rfl, by rw [hs.2.2]⟩
@@ -420,10 +420,10 @@ theorem emitRuleRefines : GroupRuleRefinesAussage emitRule := by
   apply compatRefines emitRule
   · intro s e t hr
     rcases hr with ⟨c, h⟩
-    exact channel_toRef.1 c s e t h
+    exact channel_toRef.1 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
-    rcases h with ⟨_, he, _⟩ | ⟨_, he, _⟩
+    rcases h with ⟨_, _, _, he, _⟩ | ⟨_, he, _⟩
     · cases he
     · cases he
 
@@ -431,10 +431,10 @@ theorem releaseRuleRefines : GroupRuleRefinesAussage releaseRule := by
   apply compatRefines releaseRule
   · intro s e t hr
     rcases hr with ⟨c, h⟩
-    exact channel_toRef.2.2 c s e t h
+    exact channel_toRef.2.2 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
-    rcases h with ⟨_, he, _⟩ | ⟨_, he, _⟩
+    rcases h with ⟨_, _, he, _⟩ | ⟨_, he, _⟩
     · cases he
     · cases he
 
@@ -443,7 +443,7 @@ theorem deviceReadRuleRefines : GroupRuleRefinesAussage deviceReadRule := by
   apply compatRefines deviceReadRule
   · intro s e t hr
     rcases hr with ⟨c, h⟩
-    exact device_toRef.1 c s e t h
+    exact device_toRef.1 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
     rcases h with ⟨_, _, _, _, he, _⟩ | ⟨_, he, _⟩ | ⟨_, _, he, _⟩
@@ -455,7 +455,7 @@ theorem deviceWriteRuleRefines : GroupRuleRefinesAussage deviceWriteRule := by
   apply compatRefines deviceWriteRule
   · intro s e t hr
     rcases hr with ⟨c, h⟩
-    exact device_toRef.2.1 c s e t h
+    exact device_toRef.2.1 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
     rcases h with ⟨_, _, _, _, he, _⟩ | ⟨_, he, _⟩ | ⟨_, _, he, _⟩
@@ -467,7 +467,7 @@ theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage deviceFallibleRe
   apply compatRefines deviceFallibleReadRule
   · intro s e t hr
     rcases hr with ⟨c, h⟩
-    exact device_toRef.2.2 c s e t h
+    exact device_toRef.2.2 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
     rcases h with ⟨_, _, _, _, he, _⟩ | ⟨_, he, _⟩ | ⟨_, _, he, _⟩
