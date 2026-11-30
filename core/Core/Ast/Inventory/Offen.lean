@@ -140,12 +140,6 @@ def offenSofort : List OffeneForm :=
     ⟨"low.L16.2", "2", "ExecTree / Device", .sofort, "Discover an isolation group with group_of"⟩,
     ⟨"low.L16.3", "3", "ExecTree / Device", .sofort, "attach group with PASID and ATS policy"⟩,
     ⟨"low.L16.4", "4", "ExecTree / Device", .sofort, "DMA fault entry"⟩,
-    ⟨"low.L17.1", "1", "ExecTree / Device", .sofort, "Monitor execution state with worlds"⟩,
-    ⟨"low.L17.2", "2", "ExecTree / Device", .sofort, "Monitor call entry"⟩,
-    ⟨"low.L17.3", "3", "ExecTree / Device", .sofort, "return to world"⟩,
-    ⟨"low.L17.4", "4", "ExecTree / Device", .sofort, "resume world"⟩,
-    ⟨"low.L17.5", "5", "ExecTree / Device", .sofort, "protect physical memory for a world"⟩,
-    ⟨"low.L17.6", "6", "ExecTree / Device", .sofort, "Provide an environment in the verified image"⟩,
     ⟨"low.L18.1", "1", "ExecTree / ExecForm", .sofort, "wait at least"⟩,
     ⟨"low.L18.2", "2", "ExecTree / ExecForm", .sofort, "wait until"⟩,
     ⟨"low.L18.3", "3", "ExecTree / ExecForm", .sofort, "timed core within a deadline with a late exit"⟩
