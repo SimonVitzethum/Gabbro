@@ -23,7 +23,7 @@ theorem denSound_letTuple {functions : List BFunction} {result : Option (Ty .val
           (pattern.bindings (tupleTypes value)) with
        | none => .error .ungueltigerWert
        | some extended => .normal (DenEnv.ofEnv extended))
-      (Den.letTuple (result := result) pattern annotation checked value env) := by
+      (Den.letTuple (functions := functions) (result := result) pattern annotation checked value env) := by
   intro rest
   cases h : prependSlots env.toEnv
       (tupleNamedSlots pattern (tupleTypes value) (value.wert env.toEnv))
