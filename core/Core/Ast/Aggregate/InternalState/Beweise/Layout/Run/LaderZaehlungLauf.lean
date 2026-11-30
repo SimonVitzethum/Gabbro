@@ -282,7 +282,7 @@ private theorem lzvIdeal (u : Ast.Unit) {b : Befehl}
     | inr allowed =>
         have hEq := allowed.2.2
         rw [hEq]
-        exact lzvFaedenNach u ok here lookup
+        exact lzvFaedenNach (u := u) (stapel := stapel) ok here lookup
 
 /-- The full loader count is an invariant of every frame of an admitted run. -/
 theorem laderZaehlung_lauf_fragment {P : Plattform} (u : Ast.Unit)
