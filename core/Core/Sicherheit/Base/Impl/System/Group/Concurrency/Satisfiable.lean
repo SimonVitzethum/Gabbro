@@ -69,7 +69,9 @@ theorem concStepRelease0 : SysStep concAcq0 concRelEvent concRel0 := by
 
 /-- The two lock steps leave the context map unchanged. -/
 theorem concRel0_contexts : concRel0.contexts = concStart.contexts := by
-  rw [(Group.applyStep_frame concAcq0 (lockReleaseStep 0 0)).1,
+  unfold concRel0 concAcq0
+  rw [(Group.applyStep_frame (Group.applyStep concStart (lockAcquireStep concRank 0 0))
+      (lockReleaseStep 0 0)).1,
     (Group.applyStep_frame concStart (lockAcquireStep concRank 0 0)).1]
 
 theorem concStepSpawn1 : SysStep concRel0 (some (.ref (.spawn 0 1 1))) concFinal := by
@@ -109,6 +111,7 @@ theorem concurrency_satisfiable : ConcurrencySatisfiableAussage := by
     simp only [concStart, if_pos] at h
     cases h
   · simp only [concFinal, spawnSucc, Ref.upd, if_pos]
+    exact Option.some_ne_none c0
   · exact SysRun.cons concStepAcquire0
       (SysRun.cons concStepRelease0
         (SysRun.cons concStepSpawn1 (SysRun.nil concFinal)))
