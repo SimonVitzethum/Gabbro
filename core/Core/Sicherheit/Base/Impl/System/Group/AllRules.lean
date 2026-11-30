@@ -193,7 +193,8 @@ theorem allRules_refines : AllRulesRefinesAussage := by
       | apply ruleFromStepRefines
       | apply ruleFromSilentRefines; intro s; rfl
       | apply invisibleRefines; intro s; rfl
-      | apply memStepRuleRefines
+      | change GroupRuleRefinesAussage (Memory.memStepRule _ _ _ _)
+        apply memStepRuleRefines
       | apply memRule_refines
       | apply memSilentRule_refines
       | exact noRule_refines
