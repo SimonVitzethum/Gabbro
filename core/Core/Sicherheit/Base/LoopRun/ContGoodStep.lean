@@ -160,19 +160,24 @@ theorem baseStep_good : BaseStepGoodAussage := by
                   | cons frame outer =>
                       change some (stepFrameTotal env fns frame outer) = some target at step
                       injection step with htarget
-                      subst target
+                      have hstepOrig : BaseStep (mk env (BCont.cons frame outer) .running fns) target := by
+                        simpa only [BaseStep, baseStep] using step
                       cases frame with
                       | braced bindings identity =>
+                          subst target
                           exact contGood_braced_frame (n := Nat.succ n) bindings identity outer env
                             (hgood (Nat.succ (Nat.succ (Nat.succ n))))
                       | loop condition measure body remaining =>
+                          subst target
                           have hg := contGood_loop_frame (n := Nat.succ n) condition measure body
                             remaining outer env (hgood (Nat.succ (Nat.succ (Nat.succ n))))
                           by_cases hcond : exprBool env condition = false
                           · simp only [stepFrameTotal, stepFrame, hcond, ↓reduceIte]
                             exact hg.2.2.2 hcond
                           · have hcondtrue : exprBool env condition = true := by
-                              cases exprBool env condition <;> simp_all
+                              cases hbv : exprBool env condition
+                              · exact False.elim (hcond hbv)
+                              · exact hbv
                             simp only [stepFrameTotal, stepFrame, hcondtrue, Bool.not_true, ↓reduceIte]
                             by_cases hnext : measureValue env measure ≥ remaining
                             · simp only [hnext, ↓reduceIte]
@@ -182,12 +187,13 @@ theorem baseStep_good : BaseStepGoodAussage := by
                               | braces block =>
                                   simpa only [enterBraced] using hg.2.2.1
                       | block current =>
+                          subst target
                           have hg := contGood_block_frame (n := Nat.succ n) current env outer
                             (hgood (Nat.succ (Nat.succ (Nat.succ n))))
                           cases hblock : current with
                           | done =>
                               simp only [stepFrameTotal, stepFrame, stepBlock, hblock]
-                              simpa only [BlockGood.eq_def] using hg
+                              simpa only [BlockGood.eq_def, Option.getD_some] using hg
                           | step stmt restBlock =>
                               simp only [stepFrameTotal, stepFrame, stepBlock, hblock]
                               exact hcore invs functions hgood (by
