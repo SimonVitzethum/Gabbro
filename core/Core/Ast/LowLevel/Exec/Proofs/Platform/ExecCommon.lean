@@ -152,7 +152,7 @@ theorem execOneBeqOne : (1 == 1) = true := by decide
 theorem execCommaNeClose : comma != closeParen := by decide
 
 theorem execIdentWordNeClose (i : Identifier) : Token.word i.val != closeParen := by rfl
-theorem execCloseParenStop : (closeParen != closeParen) = false := by decide
+theorem execCloseParenStop : (closeParen != closeParen) = false := by rfl
 
 theorem execTakeWhileSingle (i : Identifier) (tail : List Token) :
     (Token.word i.val :: closeParen :: tail).takeWhile (fun t => t != closeParen) =
