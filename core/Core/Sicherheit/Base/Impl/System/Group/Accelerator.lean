@@ -1,7 +1,10 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.Group.Common
+public import Core.Sicherheit.Base.Impl.System.Group.CommonRef
 public import Core.Sicherheit.Base.External
+public import Core.Sicherheit.Ref.Properties2
+public import Core.Sicherheit.Base.Impl.Satisfiable
 
 /-
   Lanes, group barriers and special cells (matrix, ray tracing, grid, group, lane) are accelerator
@@ -103,56 +106,71 @@ theorem lane : LaneAussage := by
 
 /- A group barrier. -/
 
-/-- A barrier is entered only by a live context. -/
-def barrierOk (c : Ref.Ctx) (_group : Nat) (s : BaseSystem) : Prop := s.contexts c ≠ none
+/-- A barrier is passed only by the last member of its group: the acting context is a member and every
+    other member has already arrived. -/
+def barrierOk (c : Ref.Ctx) (group : Nat) (s : BaseSystem) : Prop :=
+  s.contexts c ≠ none ∧ c ∈ s.shared.groupMembers group ∧
+    ∀ c' ∈ s.shared.groupMembers group, c' ≠ c → c' ∈ s.shared.barriersReached group
 
-/-- A barrier resets the group's device counter. -/
-def barrierAfter (group : Nat) (s : BaseSystem) : BaseSystem :=
-  { s with shared := { s.shared with devices := Ref.upd s.shared.devices group 0 } }
+/-- The reference step of a barrier. -/
+def barrierStep (c : Ref.Ctx) (group : Nat) : Ref.Step := Ref.Step.barrier c group
 
-/-- The `barrier` rule. -/
+/-- The barrier rule: a real `Ref.Step.barrier` or the no-live-context error. -/
 def barrierRule : GroupRule := fun s e t =>
-  ∃ c group, invisibleRule (barrierOk c group) (barrierAfter group) .accessWithoutHandle s e t
+  ∃ c group, ruleFrom (fun u => barrierOk c group u) (some (barrierStep c group))
+    (fun u => applyStep u (barrierStep c group)) ErrorKind.accessWithoutHandle s e t
 
 /-- Set only the `barrier` field. -/
 def barrierRules (r : GroupRules) : GroupRules := { r with barrier := barrierRule }
 
-/-- Obligations for `barrier`. -/
+/-- The barrier premise is exactly the reference barrier-completion guarantee. -/
+theorem barrier_complete (s : BaseSystem) (c group : Nat) (h : barrierOk c group s) :
+    Ref.barrierCompleteAt s.toRef (barrierStep c group) := by
+  rcases h with ⟨_, hmem, hrest⟩
+  simp only [barrierStep, Ref.barrierCompleteAt, BaseSystem.toRef]
+  exact ⟨hmem, hrest⟩
+
+/-- A successful barrier projects onto its `Ref` application, satisfies `Ref.barrierCompleteAt` and
+    the common trace guarantees; an error changes nothing. -/
 def BarrierAussage : Prop :=
-  (∀ s e t, barrierRule s e t →
-      ∃ c group, (barrierOk c group s ∧ e = none ∧ t = barrierAfter group s) ∨
-                 (¬ barrierOk c group s ∧ e = some (.error .accessWithoutHandle) ∧ t = s)) ∧
-  (∀ s t, barrierRule s (some (.error .accessWithoutHandle)) t ↔
-      t = s ∧ ∃ c group, ¬ barrierOk c group s) ∧
-  (∀ s e t, barrierRule s e t → BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef) ∧
-  (∀ s t, barrierRule s none t → ∃ group, devicesFrameP group s t)
+  ∀ s e t, barrierRule s e t →
+    (∃ c group, barrierOk c group s ∧
+      e = some (.ref (barrierStep c group)) ∧
+      t.toRef = Ref.Step.apply s.toRef (barrierStep c group) ∧
+      Ref.barrierCompleteAt s.toRef (barrierStep c group) ∧
+      RefGuarantees s.toRef (barrierStep c group)) ∨
+    (∃ k : ErrorKind, e = some (.error k) ∧ t = s)
 
 theorem barrier : BarrierAussage := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro s e t h
-    rcases h with ⟨c, group, h⟩
-    exact ⟨c, group, h⟩
-  · intro s t
-    constructor
-    · intro h
-      rcases h with ⟨c, group, h⟩
-      have h' := (invisibleRule_error_iff (barrierOk c group) (barrierAfter group)
-        .accessWithoutHandle s t).1 h
-      exact ⟨h'.1, ⟨c, group, h'.2⟩⟩
-    · intro h
-      rcases h.2 with ⟨c, group, hnot⟩
-      exact ⟨c, group, (invisibleRule_error_iff (barrierOk c group) (barrierAfter group)
-        .accessWithoutHandle s t).2 ⟨h.1, hnot⟩⟩
-  · intro s e t h
-    rcases h with ⟨c, group, h⟩
-    exact invisibleRule_toRef (barrierOk c group) (barrierAfter group) .accessWithoutHandle
-      (fun s => devicesFrameP_toRef group 0 s) s t e h
-  · intro s t h
-    rcases h with ⟨c, group, h⟩
-    rcases h with h | h
-    · rw [h.2.2]
-      exact ⟨group, devicesFrameP_after group 0 s⟩
-    · cases h.2.1
+  intro s e t hr
+  rcases hr with ⟨c, group, hs | hs⟩
+  · rcases hs with ⟨hok, he, ht⟩
+    left
+    refine ⟨c, group, hok, ?_, ?_, barrier_complete s c group hok, ?_⟩
+    · simpa only [Option.map_some] using he
+    · rw [ht]
+      exact applyStep_toRef s (barrierStep c group)
+    · simp only [barrierStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt,
+        Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self]
+  · exact Or.inr ⟨ErrorKind.accessWithoutHandle, hs.2.1, hs.2.2⟩
+
+/-- The barrier premise is jointly satisfiable: a live lone member of its group has arrived. -/
+theorem barrier_erfuellbar : ∃ (s : BaseSystem) (c group : Nat), barrierOk c group s := by
+  let s : BaseSystem :=
+    { contexts := fun c => if c = 0 then some c0 else none
+      domain := fun c => c
+      status := fun _ => .running
+      shared := { (Shared.empty (fun c => c)) with groupMembers := fun _ => [0] } }
+  refine ⟨s, 0, 3, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
+  · change (if (0 : Nat) = 0 then some c0 else none) ≠ none
+    rw [if_pos rfl]
+    exact Option.some_ne_none c0
+  · simp only [s, BaseSystem.toRef, List.mem_singleton]
+  · intro c' hc' hne
+    simp only [s, List.mem_singleton] at hc'
+    subst c'
+    exact (hne rfl).elim
 
 /- A special cell. -/
 
