@@ -25,7 +25,7 @@ theorem denSound_blockNormal {functions : List BFunction} {result : Option (Ty .
   let headStart : BaseConfig :=
     mk env.toEnv (BCont.cons (BFrame.block (BBlock.step first BBlock.done)) restHead)
       .running functions
-  have step1 : BaseStep (startOfSubject (DenSubject.block (BBlock.step first tail) env) rest
+  have step1 : BaseStep (startOfSubject (DenSubject.block (BBlock.step first tail) env) rest)
       functions headStart := by
     unfold BaseStep
     change baseStep (mk env.toEnv
@@ -59,7 +59,7 @@ theorem denSound_blockAbrupt {functions : List BFunction} {result : Option (Ty .
   let headStart : BaseConfig :=
     mk env.toEnv (BCont.cons (BFrame.block (BBlock.step first BBlock.done)) restHead)
       .running functions
-  have step1 : BaseStep (startOfSubject (DenSubject.block (BBlock.step first tail) env) rest
+  have step1 : BaseStep (startOfSubject (DenSubject.block (BBlock.step first tail) env) rest)
       functions headStart := by
     unfold BaseStep
     change baseStep (mk env.toEnv
