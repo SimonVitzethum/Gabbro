@@ -137,12 +137,17 @@ theorem emitGood : GroupRuleGuarantee refStepGood emitRule := by
   rcases hr with ⟨c, hr⟩
   rcases hr with ⟨m, channel, authBy, hpre, hlabel, he, ht⟩ | ⟨hnot, he, ht⟩
   · rw [he]
-    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.memorySafeAt,
-      Ref.leakFreeAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, reduceCtorEq, and_self, and_true, true_and, true_or]
-    refine ⟨trivial, ?_, trivial, hlabel, trivial, trivial, trivial⟩
-    cases authBy with
-    | none => simp only [Ref.toctouFreeAt]
-    | some a => simpa only [Ref.toctouFreeAt] using hpre.2 a rfl
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simp only [Ref.memorySafeAt]
+    · cases authBy with
+      | none => simp only [Ref.toctouFreeAt]
+      | some a => simpa only [Ref.toctouFreeAt] using hpre.2 a rfl
+    · simp only [Ref.leakFreeAt]
+    · simpa only [Ref.noDownFlowAt] using hlabel
+    · simp only [Ref.cryptoHygienicAt]
+    · simp only [Ref.confinementAt]
+    · simp only [Ref.erasureAt]
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
@@ -202,9 +207,11 @@ theorem deviceReadGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceReadRule 
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, goodNoCrypto, Ref.leakFreeAt, Ref.erasureAt]
     refine ⟨devAccessSafe s c dev (s.shared.devices dev) .read cap (Or.inl hok.2) hloc husable ?_,
       ?_, trivial, ?_, ?_, trivial⟩
-    · rfl
-    · rfl
-    · rfl
+    · intro h
+      cases h
+    · simp only [Ref.toctouFreeAt]
+    · simp only [Ref.noDownFlowAt]
+    · simp only [Ref.confinementAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
@@ -221,9 +228,11 @@ theorem deviceWriteGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceWriteRul
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, goodNoCrypto, Ref.leakFreeAt, Ref.erasureAt]
     refine ⟨devAccessSafe s c dev value .write cap (Or.inr hok.2) hloc husable ?_,
       ?_, trivial, ?_, ?_, trivial⟩
-    · rfl
-    · rfl
-    · rfl
+    · intro _
+      exact hwrite
+    · simp only [Ref.toctouFreeAt]
+    · simp only [Ref.noDownFlowAt]
+    · simp only [Ref.confinementAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
@@ -240,9 +249,11 @@ theorem deviceFallibleReadGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceF
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, goodNoCrypto, Ref.leakFreeAt, Ref.erasureAt]
     refine ⟨devAccessSafe s c dev (s.shared.devices dev) .read cap (Or.inl hok.2) hloc husable ?_,
       ?_, trivial, ?_, ?_, trivial⟩
-    · rfl
-    · rfl
-    · rfl
+    · intro h
+      cases h
+    · simp only [Ref.toctouFreeAt]
+    · simp only [Ref.noDownFlowAt]
+    · simp only [Ref.confinementAt]
   · rcases hr with ⟨dev, hok, he, ht⟩
     rw [he]
     simp only [BaseEvent.toRefOpt]
