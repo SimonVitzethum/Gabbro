@@ -34,6 +34,10 @@ inductive ExecInstruction where
   /-- Internal: select the attestation row from the catalogue for this core. No source form
       elaborates to it; the row is supplied by the selected catalogue, never by the program. -/
   | setAttestationRow (row : AttestationRow)
+  /-- Internal: the answer of the selected sleep/start service row. No source form elaborates to it. -/
+  | setServiceAnswer (answer : Bool)
+  /-- Internal: the platform's microcode revision rows. No source form elaborates to it. -/
+  | setMicrocodeRows (rows : List MicrocodeRow)
 
 /-- Name resolution uses the arrival-contract scope. A `jump` pins the
     state its target code item runs in; a `jump long` pins the destination
@@ -289,6 +293,14 @@ def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext
   | .setAttestationRow row =>
       if frame.current.isSome ∧ ¬ frame.halted then
         some { frame with attestation := { frame.attestation with row := some row } }
+      else none
+  | .setServiceAnswer answer =>
+      if frame.current.isSome ∧ ¬ frame.halted then
+        some { frame with serviceAntwort := answer }
+      else none
+  | .setMicrocodeRows rows =>
+      if frame.current.isSome ∧ ¬ frame.halted then
+        some { frame with microcodeRows := rows }
       else none
 
 /-- Evaluation reads only the acting frame. -/
