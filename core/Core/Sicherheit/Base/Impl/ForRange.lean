@@ -12,10 +12,10 @@ open Gabbro.Core.Ast.Semantik
 /-- Every range frame descends its counter by one. The step from a frame at the head keeps the
     endpoint, advances the current index and leaves the advanced frame in the continuation; the
     remaining count therefore drops strictly. -/
-def ForLoopFrameDescendsAussage : Prop :=
-  ∀ (functions : List BFunction), ForRangeCounterVC functions
+def ForLoopFrameDescendsAussage (scope : Scope) : Prop :=
+  ∀ (functions : List BFunction), ForRangeCounterVC (scope := scope) functions
 
-theorem forLoop_frame_descends : ForLoopFrameDescendsAussage := by
+theorem forLoop_frame_descends (scope : Scope) : ForLoopFrameDescendsAussage scope := by
   intro functions result binding body rlo rhi start stop current
     typeEq startLower stopUpper fromStart env outerRest inside
   cases body with
@@ -50,7 +50,7 @@ theorem forRangeLoopVC (functions : List BFunction) (invs : (l : LoopSite) → L
     (enclosing : List (EnclosingLoop scope)) :
     LoopVC functions invs ⟨.forRange name ordinary lo hi staticLo staticHi body, enclosing⟩ := by
   intro env _hencl _hinv
-  exact forLoop_frame_descends functions
+  exact forLoop_frame_descends scope functions
 
 end Gabbro.Core.Base.Impl
 
