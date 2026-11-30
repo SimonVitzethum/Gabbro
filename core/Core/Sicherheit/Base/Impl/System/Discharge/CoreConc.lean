@@ -328,10 +328,11 @@ theorem coreConcSpawnStep :
   constructor
   · constructor
     · intro h
-      simp only [concRel0, concAcq0, concStart, if_pos] at h
+      rw [concRel0_contexts] at h
+      simp only [concStart, if_pos] at h
       cases h
-    · simp only [concRel0, concAcq0, concStart, if_pos,
-        if_neg (by omega : (1 : Nat) ≠ 0)]
+    · rw [concRel0_contexts]
+      simp only [concStart, if_pos, if_neg (by omega : (1 : Nat) ≠ 0)]
   · constructor <;> rfl
 
 /-- Joint satisfiability: the bundles hold together with a non-empty run using a real spawn. -/
@@ -346,18 +347,17 @@ theorem coreConcDischarge_erfuellbar : CoreConcDischargeErfuellbarAussage := by
     some (.ref (.spawn 0 1 1)), coreConcRefinesRules, coreConcGuaranteeGood, ?_, ?_,
     coreConcSpawnStep, ?_, ?_, SysRun.cons coreConcSpawnStep (SysRun.nil _)⟩
   · intro h
-    simp only [concRel0, concAcq0, concStart, if_pos] at h
+    rw [concRel0_contexts] at h
+    simp only [concStart, if_pos] at h
     cases h
-  · simp only [concRel0, concAcq0, concStart, if_pos,
-      if_neg (by omega : (1 : Nat) ≠ 0)]
+  · rw [concRel0_contexts]
+    simp only [concStart, if_pos, if_neg (by omega : (1 : Nat) ≠ 0)]
   · intro h
-    simp only [concFinal, spawnSucc, concRel0, concAcq0,
-      concStart, Ref.upd, if_pos, if_neg] at h
+    simp only [concFinal, spawnSucc, Ref.upd, if_pos, if_neg] at h
+    rw [concRel0_contexts] at h
+    simp only [concStart, if_pos] at h
     cases h
-  · intro h
-    simp only [concFinal, spawnSucc, concRel0, concAcq0,
-      concStart, Ref.upd, if_pos, if_neg] at h
-    cases h
+  · simp only [concFinal, spawnSucc, Ref.upd, if_pos]
 
 /-- The pin root of the core/concurrency discharge. -/
 def CoreConcDischargeAussage : Prop :=
