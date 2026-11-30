@@ -51,8 +51,7 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       | split at hmove
       | split at ⊢
   all_goals
-    (simp only [List.mem_union_iff, Rahmen.halt, List.mem_cons, List.mem_nil,
-      List.not_mem_nil, or_false, false_or, true_or, or_true, reduceCtorEq,
+    (try simp only [List.mem_union_iff, Rahmen.halt, List.mem_cons, List.not_mem_nil, or_false, false_or, true_or, or_true, reduceCtorEq,
       eq_self_iff_true, id_eq] at hstop hmove ⊢) <;> first
       | exact List.mem_singleton_self _
       | exact Or.inr (List.mem_singleton_self _)
