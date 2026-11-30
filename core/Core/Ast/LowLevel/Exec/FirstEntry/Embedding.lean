@@ -43,23 +43,31 @@ theorem absContexts_save (cs : List SavedContext) (cur : Nat) (live : Nat × Nat
   apply List.map_congr_left
   intro p hp
   by_cases h : (p.slot == cur) = true
-  · simp only [h, if_true, liveContext]
-  · simp only [h, if_false, liveContext]
+  · simp only [Function.comp_apply, h, if_true, liveContext]
+  · simp only [Function.comp_apply, h, if_false, liveContext]
 
 /-- Restoring a slot commutes with the abstraction of the thread table. -/
+theorem contextAt_absContexts (cs : List SavedContext) (target : Nat) :
+    (match (absContexts cs).find? (fun p => p.1 == target) with
+      | some p => p.2
+      | none => ({} : ThreadContext)) =
+    (match cs.find? (fun p => p.slot == target) with
+      | some p => liveContext (p.pc, p.cycles)
+      | none => ({} : ThreadContext)) := by
+  induction cs with
+  | nil => rfl
+  | cons p ps ih =>
+      by_cases h : (p.slot == target) = true
+      · simp only [absContexts, List.map_cons, List.find?_cons, h, ih, liveContext, if_true]
+      · simp only [absContexts, List.map_cons, List.find?_cons, h, ih, liveContext, if_false]
+
 theorem contextAt_absFrameRaw (f : Frame) (target : Nat) :
     contextAt
       { current := f.threadCurrent, contexts := absContexts f.threadContexts,
         domains := f.threadDomains, transitions := f.threadTransitions,
         live := liveContext f.threadLive } target = liveContext (savedAt f target) := by
-  unfold contextAt savedAt absContexts
-  generalize hcs : f.threadContexts = cs
-  induction cs with
-  | nil => rfl
-  | cons p ps ih =>
-      by_cases h : (p.slot == target) = true
-      · simp only [List.map_cons, List.find?_cons, h, ih, liveContext, if_true]
-      · simp only [List.map_cons, List.find?_cons, h, ih, liveContext, if_false]
+  unfold contextAt savedAt
+  simpa only [contextAt_absContexts, liveContext] using (contextAt_absContexts f.threadContexts target)
 
 /-- The real installation step agrees with the focused installation operation. -/
 def FirstEntryAbsInstallSimAussage : Prop :=
@@ -86,7 +94,7 @@ theorem firstEntryAbsSwitchSim : FirstEntryAbsSwitchSimAussage := by
   simp only [Niedrig.switch, h, Bool.true_eq_false, if_false, withFrame, absFirstEntry,
     Function.update_self, FirstEntryMachine.switchTo]
   unfold absFrame
-  rw [absContexts_save, contextAt_absFrameRaw]
+  simp only [absContexts_save, contextAt_absFrameRaw]
 
 /-- An inadmissible switch leaves the abstracted thread table unchanged. -/
 def FirstEntryAbsSwitchElseAussage : Prop :=
