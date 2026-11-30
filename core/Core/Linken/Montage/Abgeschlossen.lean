@@ -33,7 +33,7 @@ theorem abgeschlossen_ohne_kopf (code : List Befehl) (s : Zustand) (c : Kontext)
     FrameAbgeschlossen s c → kopf code s c = none := by
   intro h
   cases hk : kopf code s c with
-  | none => exact hk
+  | none => rfl
   | some b =>
       have ha := kopf_aktiv code s c b hk
       rcases h with hr | hs
@@ -64,9 +64,10 @@ theorem abgeschlossen_bleibt_ohne_kopf (plan : Bauplan) (frag : Fragment)
           by_cases hcc : c0 = c
           · subst c0
             obtain ⟨i, hi, _⟩ := regel
-            exfalso
-            exact (abgeschlossen_ohne_kopf (verknuepfteFragmente plan).code
-              (ρ.zeit.zustand j) c hab) hi
+            have hnone := abgeschlossen_ohne_kopf (verknuepfteFragmente plan).code
+              (ρ.zeit.zustand j) c hab
+            rw [hi] at hnone
+            cases hnone
           · obtain ⟨i, hi, idealStep⟩ := regel
             have hbpriv : i.Privat := hpriv i (kopf_mem hi)
             exact frameAbgeschlossen_nach_lokal c
@@ -114,7 +115,7 @@ theorem abgeschlossen_vorwaerts (plan : Bauplan) (frag : Fragment)
       · have hbi := ih i hit'
           (fun j hj hjt => hstatus j hj (by omega))
           (fun j hj hjt => hcrash j hj (by omega)) hi
-        exact abgeschlossen_bleibt_ohne_kopf plan (verknuepfteFragmente plan) rfl hpriv ρ hρ c t
+        exact abgeschlossen_bleibt_ohne_kopf plan (verknuepfteFragmente plan) hlink hpriv ρ hρ c t
           (hcrash t hit' (by omega)) (hstatus t hit' (by omega)) hbi
       · have hi_eq : i = t + 1 := by omega
         subst i
