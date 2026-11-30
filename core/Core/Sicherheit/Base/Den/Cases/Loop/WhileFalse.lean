@@ -16,7 +16,7 @@ theorem denSound_whileFalse {functions : List BFunction} {before : Scope}
     {result : Option (Ty .value)} (condition : Expr before .bool) (measure : Measure before)
     (body : BBraced result before) (env : DenEnv before)
     (holds : exprBool env.toEnv condition = false) :
-    DenSound (Den.whileFalse condition measure body env holds) := by
+    DenSound (Den.whileFalse (functions := functions) condition measure body env holds) := by
   intro rest
   apply Den.coreNormalSound env (.whileMeasure condition measure body) env.toEnv rest
   unfold startOfSubject
