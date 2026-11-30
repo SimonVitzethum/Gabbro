@@ -20,6 +20,12 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Annahme.Klausel
 
+/-- The type index of a local equals the type of the binding it resolves to. -/
+theorem localBindingType (ref : Local scope type) : ref.binding.type = type := by
+  induction ref with
+  | here => rfl
+  | there ref ih => exact ih
+
 /-- The bridge's `getAt` agrees with the standard list element lookup. -/
 theorem getAt_eq_getElem? {α : Type} (k : Nat) (xs : List α) : getAt k xs = xs[k]? := by
   induction xs generalizing k with
@@ -43,6 +49,22 @@ theorem getAt_vec_map {α β : Type} {n : Nat} (v : Vector α n) (f : α → β)
     simpa using v.2
   rw [getAt_map_eq k f v.toArray.toList (by simpa [hvlen] using hk)]
   congr 1
+
+/-- The array locals the term layer translates evaluate to their clause array value. -/
+theorem termOfExprLayer_array_sound {scope : Scope} {element : Ty .value} {count : Nat}
+    (e : Expr scope (.array element count)) (ρ : Umgebung scope) (t : Term)
+    (h : termOfExprLayer false e = some t) :
+    evalTerm (envOfUmgebung scope ρ) t = valOfWert (.array element count) (e.wert ρ) :=
+  match e with
+  | .variable ref visible ordinary => by
+      simp only [termOfExprLayer] at h
+      rw [localBindingType ref] at h
+      cases h
+      simp only [envOfUmgebung, envPair, evalTerm, Expr.wert]
+      rw [getAt_valsOfScope, valOfWert_array]
+  | _ => by
+      simp only [termOfExprLayer] at h
+      cases h
 
 /-- **Integer term soundness**: a translated integer expression evaluates to the integer
     projection of the source expression, in either snapshot. -/
@@ -152,21 +174,6 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
       simp only [termOfExprLayer] at h
       cases h
 
-/-- The array locals the term layer translates evaluate to their clause array value. -/
-theorem termOfExprLayer_array_sound {scope : Scope} {element : Ty .value} {count : Nat}
-    (e : Expr scope (.array element count)) (ρ : Umgebung scope) (t : Term)
-    (h : termOfExprLayer false e = some t) :
-    evalTerm (envOfUmgebung scope ρ) t = valOfWert (.array element count) (e.wert ρ) :=
-  match e with
-  | .variable ref visible ordinary => by
-      simp only [termOfExprLayer] at h
-      cases h
-      simp only [envOfUmgebung, envPair, evalTerm, Expr.wert]
-      rw [getAt_valsOfScope, valOfWert_array]
-  | _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-
 /-- **Boolean term soundness**: the Boolean literals and locals the term layer translates
     evaluate to the source Boolean. -/
 theorem termOfExpr_bool_sound {scope : Scope} (e : Expr scope .bool) (ρ : Umgebung scope)
@@ -183,6 +190,7 @@ theorem termOfExpr_bool_sound {scope : Scope} (e : Expr scope .bool) (ρ : Umgeb
       rfl
   | .variable ref visible ordinary => by
       simp only [termOfExpr, termOfExprLayer] at h
+      rw [localBindingType ref] at h
       cases h
       simp only [envOfUmgebung, envPair, evalTerm, Expr.wert]
       rw [getAt_valsOfScope, valOfWert_bool]
