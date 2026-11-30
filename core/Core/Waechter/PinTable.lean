@@ -260,7 +260,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.CounterStartAussage, 7069332364335232656),
   (`Gabbro.Core.Ast.LowLevel.PerfOverflowAussage, 9532026656933212557),
   (`Gabbro.Core.Ast.LowLevel.SharedSlot.SharedSlotAussage, 17035246187645781848),
-  (`Gabbro.Core.Ast.LowLevel.ThreadSwitch.ThreadSwitchAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.ThreadSwitch.ThreadSwitchAussage, 9225882566855658713),
   (`Gabbro.Core.Ast.LowLevel.Backtrace.BacktraceAussage, 11775936715827701446)
 ]
 
