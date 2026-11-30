@@ -27,7 +27,6 @@ def NachfolgerPcSchnittAussage : Prop :=
     (b.auswerten r live).pc ≠ r.pc →
     (b.auswerten r live).pc ∈ schnittSprungZiele b r.pc ∪ {r.pc + 1}
 
-set_option maxHeartbeats 800000 in
 theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
   intro b r live hcall hstop hmove
   cases b <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true,
@@ -52,16 +51,19 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       | split at hmove
       | split at ⊢
   all_goals
-    (simp [List.mem_union_iff, Rahmen.halt] at hstop hmove ⊢) <;> first
+    (simp only [List.mem_union_iff, Rahmen.halt, List.mem_cons, List.mem_nil,
+      List.not_mem_nil, or_false, false_or, true_or, or_true, reduceCtorEq,
+      eq_self_iff_true, id_eq] at hstop hmove ⊢) <;> first
       | exact List.mem_singleton_self _
       | exact Or.inr (List.mem_singleton_self _)
       | exact Or.inl (List.mem_singleton_self _)
       | exact List.mem_union_left _ (List.mem_singleton_self _)
       | exact List.mem_union_right _ (List.mem_singleton_self _)
-      | aesop
+      | aesop (config := { maxRuleApplications := 100, maxNormIterations := 20 })
       | simp_all
       | omega
-      | (apply Or.inl; apply Or.inr; aesop)
+      | (apply Or.inl; apply Or.inr;
+          aesop (config := { maxRuleApplications := 100, maxNormIterations := 20 }))
       | contradiction
 
 end Gabbro.Core.Ast.InternalState
