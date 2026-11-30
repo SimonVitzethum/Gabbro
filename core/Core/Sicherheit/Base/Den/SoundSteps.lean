@@ -55,11 +55,17 @@ theorem seekReturn_some {cScope rScope : Scope} (slot : Option Slot) (env : Umge
           match slot with
           | none => exact ⟨halt callerEnv .nil functions .ungueltigerWert, rfl⟩
           | some value =>
-              if h : value.1 = binding.type then
-                exact ⟨advance (Umgebung.erweitere callerEnv binding
+              by_cases h : value.1 = binding.type
+              · exact ⟨advance (Umgebung.erweitere callerEnv binding
                   (cast (congrArg Wert h) value.2)) restBlock outerRest .running functions, rfl⟩
-              else exact ⟨halt callerEnv .nil functions .ungueltigerWert, rfl⟩
-      | _ => exact seekReturn_some slot env functions outer
+              · exact ⟨halt callerEnv .nil functions .ungueltigerWert, rfl⟩
+      | .block current => exact seekReturn_some slot env functions outer
+      | .braced bindings identity => exact seekReturn_some slot env functions outer
+      | .loop condition measure body remaining => exact seekReturn_some slot env functions outer
+      | .forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body =>
+          exact seekReturn_some slot env functions outer
+      | .foreverLoop body => exact seekReturn_some slot env functions outer
+      | .breakMark label loopEnv => exact seekReturn_some slot env functions outer
 termination_by cont
 
 /-- The default of a successful return search does not affect its result. -/
