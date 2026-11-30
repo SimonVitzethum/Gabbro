@@ -33,9 +33,9 @@ theorem xlower_erfuellbar_scFence : XLowerErfuellbarScFenceAussage := by
     · change sxRf .wr .rr
       decide
     · change (sxLab .rr).modus.atomar
-      decide
+      sx_klein
     · change (sxLab .rr).art.liest
-      decide
+      sx_klein
     · exact Or.inl ⟨rfl, by sx_klein, by sx_klein⟩
   have hrf : sxGraph.rf .wr .rr := by
     change sxRf .wr .rr
