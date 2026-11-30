@@ -15,7 +15,7 @@ theorem attachIoGroupRouting : AttachIoGroupRoutingAussage := by
   intro frame groupId domain ats next evaluated
   obtain ⟨k, load, root, group, catalogue, grants, reserved, located, ready, rfl⟩ :=
     MemFrame.attachIoGroup_exact.mp evaluated
-  let binding : IoAttachment := ⟨group, domain, ats⟩
+  let binding : IoAttachment := ⟨group, domain, ats, unassignedVmOwner⟩
   have identified : group.id = groupId := beq_iff_eq.mp
     (List.find?_some (p := fun candidate : IommuGroup => candidate.id == groupId) located)
   refine ⟨group, identified, ready.2.2.1, ?_, ?_, ?_, ?_⟩

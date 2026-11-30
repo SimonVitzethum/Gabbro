@@ -162,6 +162,14 @@ public import Core.Sicherheit.Base.Impl.System.Rules
 public import Core.Sicherheit.Base.Impl.System.Step
 public import Core.Sicherheit.Base.Impl.System.ToRef
 public import Core.Sicherheit.Base.Impl.System.Satisfiable
+public import Core.Sicherheit.Base.Impl.System.Group.External.CommonExt1
+public import Core.Sicherheit.Base.Impl.System.Group.External.Ask
+public import Core.Sicherheit.Base.Impl.System.Group.External.Channel
+public import Core.Sicherheit.Base.Impl.System.Group.External.Device
+public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceProofs
+public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceControl
+public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceControlProofs
+public import Core.Sicherheit.Base.Impl.System.Group.External.Rules
 public import Core.Sicherheit.Base.Impl.System.Group.Common
 public import Core.Sicherheit.Base.Impl.System.Group.CommonRef
 public import Core.Sicherheit.Base.Impl.System.Group.AddressSpace
@@ -181,6 +189,7 @@ public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Kette
 public import Core.Ast.Expression.Index.Registry
+public import Core.Ast.LowLevel.Iommu.Assign.AssignVmDeviceRegistry
 public import Core.Ast.LowLevel.Exec.Guest.Registry
 public import Core.Ast.LowLevel.Exec.Timing.Syntax
 public import Core.Ast.LowLevel.Exec.Timing.State
@@ -247,5 +256,15 @@ public import Core.Sicherheit.Base.Impl.System.Group.SuspendResume
 public import Core.Sicherheit.Base.Impl.System.Group.Accelerator
 public import Core.Sicherheit.Base.Impl.System.Group.RedundantCompare
 public import Core.Sicherheit.Base.Impl.System.Group.BExternalPart3
+public import Core.Sicherheit.Base.Impl.System.Group.Memory.Core
+public import Core.Sicherheit.Base.Impl.System.Group.Memory.Rules
+public import Core.Sicherheit.Base.Impl.System.Group.Memory.Bundle
+public import Core.Sicherheit.Base.Impl.System.Group.Memory.Aussagen
+public import Core.Sicherheit.Base.Impl.System.Group.Memory.Satisfiable
+public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Locks
+public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.LocksProofs
+public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.SpawnJoin
+public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Rules
+public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Satisfiable
 
 #check_core

@@ -19,6 +19,7 @@ meta import Core.Ast.LowLevel.Iommu.SpaceEntry
 meta import Core.Ast.LowLevel.Iommu.DiscoveryEntry
 meta import Core.Ast.LowLevel.Iommu.AttachmentEntry
 meta import Core.Ast.LowLevel.Iommu.FaultEntry
+meta import Core.Ast.LowLevel.Iommu.Assign.AssignVmDeviceRegistry
 meta import Core.Ast.LowLevel.Exec.Proofs.Entries
 meta import Core.Ast.LowLevel.Exec.Irq.Entries
 meta import Core.Ast.LowLevel.Cell.Proofs.Entries
@@ -53,8 +54,10 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.GuestTree.enterVm, `Gabbro.Core.Ast.LowLevel.guestEnterSurfaceEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestTree.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectSurfaceEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestTree.copyVm, `Gabbro.Core.Ast.LowLevel.guestCopySurfaceEntry),
-    (`Gabbro.Core.Ast.LowLevel.GuestTree.createNestedVcpu, `Gabbro.Core.Ast.LowLevel.nestedVcpuSurfaceEntry)], #[]⟩,
+    (`Gabbro.Core.Ast.LowLevel.GuestTree.createNestedVcpu, `Gabbro.Core.Ast.LowLevel.nestedVcpuSurfaceEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestTree.assignVmDevice, `Gabbro.Core.Ast.LowLevel.guestAssignSurfaceEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.GuestInstruction, `Gabbro.Core.Ast.LowLevel.guestEnterCoreSchema, #[
+    (`Gabbro.Core.Ast.LowLevel.GuestInstruction.assignVmDevice, `Gabbro.Core.Ast.LowLevel.guestAssignCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.enterVm, `Gabbro.Core.Ast.LowLevel.guestEnterCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.copyVm, `Gabbro.Core.Ast.LowLevel.guestCopyCoreEntry),
@@ -223,6 +226,8 @@ public meta def constructorSchemas : Array (Name × Name) := #[
   (`Gabbro.Core.Ast.LowLevel.GuestTree.createNestedVcpu, `Gabbro.Core.Ast.LowLevel.nestedVcpuSurfaceSchema),
   (`Gabbro.Core.Ast.LowLevel.GuestInstruction.createNestedVcpu, `Gabbro.Core.Ast.LowLevel.nestedVcpuCoreSchema),
   (`Gabbro.Core.Ast.LowLevel.GuestInstruction.enterNestedVm, `Gabbro.Core.Ast.LowLevel.nestedVcpuCoreSchema),
+  (`Gabbro.Core.Ast.LowLevel.GuestTree.assignVmDevice, `Gabbro.Core.Ast.LowLevel.guestAssignSurfaceSchema),
+  (`Gabbro.Core.Ast.LowLevel.GuestInstruction.assignVmDevice, `Gabbro.Core.Ast.LowLevel.guestAssignCoreSchema),
   (`Gabbro.Core.Ast.LowLevel.GuestTree.copyVm, `Gabbro.Core.Ast.LowLevel.guestCopySurfaceSchema),
   (`Gabbro.Core.Ast.LowLevel.GuestInstruction.copyVm, `Gabbro.Core.Ast.LowLevel.guestCopyCoreSchema),
   (`Gabbro.Core.Ast.LowLevel.GuestTree.injectInterrupt, `Gabbro.Core.Ast.LowLevel.guestInjectSurfaceSchema),
@@ -283,6 +288,9 @@ public meta def scopedEntries : Array RegistryPacket := #[
 public meta def auxiliaryEntries : Array RegistryPacket := #[
   ⟨`Gabbro.Core.Ast.LowLevel.GuestInstruction.enterVm, `Gabbro.Core.Ast.LowLevel.GuestEnterCoreAussage,
     some `Gabbro.Core.Ast.LowLevel.guestEnterCorePacket⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.GuestInstruction.assignVmDevice,
+    `Gabbro.Core.Ast.LowLevel.AssignVmDeviceJointAussage,
+    some `Gabbro.Core.Ast.LowLevel.guestAssignJointPacket⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemInstruction.newGuestSpace, `Gabbro.Core.Ast.LowLevel.NewGuestSpaceCoreAussage,
     some `Gabbro.Core.Ast.LowLevel.newGuestSpaceCorePacket⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemInstruction.mapDevice, `Gabbro.Core.Ast.LowLevel.MapDeviceCoreAussage,

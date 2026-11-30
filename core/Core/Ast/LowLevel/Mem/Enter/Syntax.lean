@@ -16,6 +16,7 @@ inductive GuestTree where
   | copyVm (direction : GuestCopyDirection) (vm : Identifier) (guestAddress count : Nat)
       (buffer fault : Identifier)
   | createNestedVcpu (vm : Identifier) (id pc width : Nat)
+  | assignVmDevice (device vm : Identifier)
 
 /-- A vCPU name resolves to an identity in the VM that declared it. -/
 structure GuestScope where
@@ -49,6 +50,9 @@ def GuestTree.printPieces : GuestTree → List PrintedToken
       printOpen, printInteger guestAddress, printComma, printInteger count, printClose,
       direction.printBufferMarker, buffer.print, lowWord 'e' "lse", fault.print]
   | .createNestedVcpu vm id pc width => nestedVcpuPrint vm id pc width
+  | .assignVmDevice device vm =>
+    [lowWord 'a' "ssign", lowWord 'd' "evice", device.print, lowWord 't' "o",
+      lowWord 'v' "m", vm.print]
 
 def GuestTree.production : GuestTree → List Token → Prop
   | .enterVm vm vcpu => fun tokens =>
@@ -64,6 +68,9 @@ def GuestTree.production : GuestTree → List Token → Prop
     tokens = [.word vm.val, printDot.value, keyword "vcpu", openParen, .natural id, comma,
       keyword "entry_pc", printAssignment.value, .natural pc, comma, keyword "width", printAssignment.value,
       .natural width, comma, keyword "privilege", printAssignment.value, keyword "hypervisor", closeParen]
+  | .assignVmDevice device vm => fun tokens =>
+    tokens = [keyword "assign", keyword "device", .word device.val, keyword "to",
+      keyword "vm", .word vm.val]
 
 def GuestTree.print (tree : GuestTree) : RawText := PrintedToken.render tree.printPieces
 
@@ -82,6 +89,8 @@ def guestSyntax : Text.Syntax GuestTree where
         cases Token.word.inj (List.cons.inj (left.symm.trans right)).1
       | createNestedVcpu _ _ _ _ =>
         cases (List.cons.inj (List.cons.inj (left.symm.trans right)).2).1
+      | assignVmDevice _ _ =>
+        cases Token.word.inj (List.cons.inj (left.symm.trans right)).1
     | injectInterrupt firstVector firstVm firstCpu =>
       cases second with
       | enterVm _ _ | copyVm _ _ _ _ _ _ =>
@@ -96,6 +105,8 @@ def guestSyntax : Text.Syntax GuestTree where
         rfl
       | createNestedVcpu _ _ _ _ =>
         cases (List.cons.inj (List.cons.inj (left.symm.trans right)).2).1
+      | assignVmDevice _ _ =>
+        cases Token.word.inj (List.cons.inj (left.symm.trans right)).1
     | copyVm firstDirection firstVm firstAddress firstCount firstBuffer firstFault =>
       cases second with
       | enterVm _ _ | injectInterrupt _ _ _ =>
@@ -117,6 +128,8 @@ def guestSyntax : Text.Syntax GuestTree where
         rfl
       | createNestedVcpu _ _ _ _ =>
         cases firstDirection <;> cases (List.cons.inj (List.cons.inj (left.symm.trans right)).2).1
+      | assignVmDevice _ _ =>
+        cases Token.word.inj (List.cons.inj (left.symm.trans right)).1
     | createNestedVcpu firstVm firstId firstPc firstWidth =>
       cases second with
       | enterVm _ _ | injectInterrupt _ _ _ =>
@@ -131,6 +144,21 @@ def guestSyntax : Text.Syntax GuestTree where
         cases id
         cases pc
         cases width
+        rfl
+      | assignVmDevice _ _ =>
+        cases (List.cons.inj (List.cons.inj (left.symm.trans right)).2).1
+    | assignVmDevice firstDevice firstVm =>
+      cases second with
+      | enterVm _ _ | injectInterrupt _ _ _ | copyVm _ _ _ _ _ _ =>
+        cases Token.word.inj (List.cons.inj (left.symm.trans right)).1
+      | createNestedVcpu _ _ _ _ =>
+        cases (List.cons.inj (List.cons.inj (left.symm.trans right)).2).1
+      | assignVmDevice secondDevice secondVm =>
+        have equal := left.symm.trans right
+        simp only [List.cons.injEq, Token.word.injEq, true_and, and_true] at equal
+        obtain ⟨device, vm⟩ := equal
+        cases Subtype.ext device
+        cases Subtype.ext vm
         rfl
   printPieces := GuestTree.printPieces
   reads_print := by
@@ -158,6 +186,10 @@ def elaborateGuest (scope : GuestScope) : GuestTree → Option GuestInstruction
   | .createNestedVcpu vm id pc width => do
     let vmId ← scope.memory.slotVm vm
     some (.createNestedVcpu vmId id pc width)
+  | .assignVmDevice device vm => do
+    let object ← scope.memory.ioDevice device
+    let vmId ← scope.memory.slotVm vm
+    some (.assignVmDevice object vmId)
 
 def GuestParseAussage : Prop :=
   ∀ (tree : GuestTree) (text : RawText), GuestParse text tree ↔
