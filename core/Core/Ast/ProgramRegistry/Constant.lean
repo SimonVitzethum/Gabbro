@@ -113,7 +113,7 @@ def constantProofs : RegistryEntry ``Decl.constant
   acceptanceRule := constant_annahme
   idealRule := constant_ideal
   unitsAndCommutation := constant_einheit
-  implementationRule := constant_impl
+  implementationRule := fun scope => ⟨(constant_ideal scope).1, constant_impl scope⟩
   preservation := constant_erhaltung
   jointlySatisfiable := constant_erfuellbar
 
