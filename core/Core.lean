@@ -310,6 +310,7 @@ public import Core.Annahme.Klausel.Vc.FormSound
 public import Core.Annahme.Klausel.Vc.MeasureConcrete
 public import Core.Annahme.Klausel.Vc.Wp
 public import Core.Annahme.Klausel.Vc.Sound
+public import Core.Annahme.Klausel.Vc.MeasureFor
 public import Core.Annahme.Klausel.Vc.Accept
 public import Core.Linken.Montage.Siegel.Sprungziel
 public import Core.Linken.Montage.Siegel.Versiegelung
