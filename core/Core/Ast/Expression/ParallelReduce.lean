@@ -108,7 +108,6 @@ theorem reduceRefusal : ReduceRefusalAussage := by
   have notSafe : ¬ parallelBlockSafe facts := by
     intro safe
     simp only [parallelBlockSafe, hclause, ReduceClause.assoc, reduceCtorEq, and_false] at safe
-    exact safe
   exact ⟨ParallelDecision.refused notSafe, rfl⟩
 
 end Gabbro.Core.Ast.Parallel
