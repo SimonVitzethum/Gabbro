@@ -78,8 +78,8 @@ theorem denSound_variantOk {functions : List BFunction} {result : Option (Ty .va
         | none => halt env.toEnv restInner functions .ungueltigerWert)
     generalize hR : runVariantArms selected.1 selected.2 env.toEnv functions restInner .running arms = o
     cases o with
-    | none => simp only [Option.getD]; rfl
-    | some next => simp only [Option.getD]; rfl
+    | none => simp only [Option.getD]
+    | some next => simp only [Option.getD]
   rw [hstart]
   rcases ih restInner with ⟨c, run, target⟩
   rcases DenTarget.top_popDone outcome rest target with ⟨c', run', target'⟩
