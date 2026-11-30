@@ -88,23 +88,24 @@ def DescentPremiseAussage : Prop :=
 
 theorem descentPremiseAussage_erfuellbar : DescentPremiseAussage := by
   let binding : Binding := ⟨Gabbro.Core.Base.Impl.witnessName, .int 0 2, true, false, false⟩
-  let ref : Local [binding] (.int 0 2) := .here
-  let visible : ref.visible := by trivial
   let counter : Expr [binding] (.int 0 2) :=
-    Expr.variable ref visible Gabbro.Core.Base.Impl.witnessOrdinary
+    Expr.variable (Local.here : Local [binding] (.int 0 2)) (by trivial)
+      Gabbro.Core.Base.Impl.witnessOrdinary
   let measure : Measure [binding] := ⟨0, 2, counter, by omega⟩
-  let before : Umgebung [binding] := fun {ty} r => by
-    cases r with
-    | here => exact (⟨2, by omega, by omega⟩ : Zahl 0 2)
-    | there r => cases r
-  let after : Umgebung [binding] := fun {ty} r => by
-    cases r with
-    | here => exact (⟨1, by omega, by omega⟩ : Zahl 0 2)
-    | there r => cases r
+  let before : Umgebung [binding] :=
+    Umgebung.erweitere leereUmgebung binding (⟨2, by omega, by omega⟩ : Zahl 0 2)
+  let after : Umgebung [binding] :=
+    Umgebung.erweitere leereUmgebung binding (⟨1, by omega, by omega⟩ : Zahl 0 2)
   refine ⟨[binding], Expr.trueLit, measure, before, after, ?_, ?_⟩
   · rfl
-  · simp only [measureValue, counter, Expr.wert]
-    decide
+  · have hb : before (Local.here : Local [binding] (.int 0 2)) =
+        (⟨2, by omega, by omega⟩ : Zahl 0 2) := by
+      rfl
+    have ha : after (Local.here : Local [binding] (.int 0 2)) =
+        (⟨1, by omega, by omega⟩ : Zahl 0 2) := by
+      rfl
+    simp only [measureValue, measure, counter, Expr.wert, hb, ha]
+    omega
 
 /-- The related-pair interpretation premise bundle is jointly satisfiable with a concrete related
     pair, so no step is proved over contradictory premises. -/
