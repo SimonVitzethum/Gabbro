@@ -62,8 +62,7 @@ def joinRule : GroupRule := fun s e t =>
 /-- `spawnSucc` commutes with `toRef`: the `Ref` step sets exactly the child's domain. -/
 theorem spawnToRefLemma (s : BaseSystem) (c c' : Ref.Ctx) (cfg' : BaseConfig) :
     (spawnSucc s c c' cfg').toRef = Ref.Step.apply s.toRef (.spawn c c' c') := by
-  apply Ref.State.ext <;>
-    simp only [BaseSystem.toRef, spawnSucc, Ref.Step.apply, Ref.upd]
+  ext <;> simp only [BaseSystem.toRef, spawnSucc, Ref.Step.apply, Ref.upd]
 
 /-- `joinSucc` commutes with `toRef`: the `Ref` join step leaves the state unchanged. -/
 theorem joinToRefLemma (s : BaseSystem) (c' : Ref.Ctx) :
@@ -74,13 +73,13 @@ theorem joinToRefLemma (s : BaseSystem) (c' : Ref.Ctx) :
 theorem spawnRefGood (st : Ref.State) (c c' d : Nat) : refStepGood st (.spawn c c' d) := by
   unfold refStepGood
   simp only [Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt,
-    Ref.cryptoHygienicAt, Ref.confinementAt, Ref.erasureAt]
+    Ref.cryptoHygienicAt, Ref.confinementAt, Ref.erasureAt, true_and, and_true]
 
 /-- A `Ref` join step satisfies every `Ref` property: each property is `True` on `join`. -/
 theorem joinRefGood (st : Ref.State) (c c' : Nat) : refStepGood st (.join c c') := by
   unfold refStepGood
   simp only [Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt,
-    Ref.cryptoHygienicAt, Ref.confinementAt, Ref.erasureAt]
+    Ref.cryptoHygienicAt, Ref.confinementAt, Ref.erasureAt, true_and, and_true]
 
 /-- A successful spawn emits a good `Ref` spawn step and commutes with `toRef`. -/
 def SpawnToRefAussage : Prop :=
