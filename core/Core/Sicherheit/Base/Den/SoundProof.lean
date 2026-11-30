@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Den.Sound
+public import Core.Sicherheit.Base.Impl.Measures
 
 @[expose] public section
 
@@ -259,6 +260,82 @@ theorem Den.letMutableValue_sound {functions : List BFunction} {before : Scope}
         BBlock result (⟨name, exprType value, true, false, false⟩ :: before)
           (⟨name, exprType value, true, false, false⟩ :: before))) rest) .running functions
   rfl
+
+/-- A value return reaches the returned outcome: the return search is already the machine's target. -/
+theorem Den.returnValueOk_sound {functions : List BFunction} {before : Scope}
+    {result : Option (Ty .value)} (declared : result = some expected) (value : Expr before ty)
+    (fits : Fits ty expected) (env : DenEnv before) (safe : exprDividesByZero env.toEnv value = false)
+    (rest : BCont before) :
+    ∃ c, BaseSteps (startOfSubject
+      (DenSubject.core (.returnValue declared value fits : BCore result before before) env)
+        rest functions) c ∧
+      DenTarget functions rest
+        (.returned (some ⟨expected,
+          Wert.widen (exprType value) expected fits (value.wert env.toEnv)⟩) : Outcome result before) c := by
+  let slot : Option Slot := some ⟨expected,
+    Wert.widen (exprType value) expected fits (value.wert env.toEnv)⟩
+  apply Den.coreReturnSound env (.returnValue declared value fits) slot env.toEnv rest
+    ((seekReturn slot env.toEnv functions
+      (restCont (BBlock.done : BBlock result before before) rest)).getD
+      (mk env.toEnv BCont.nil (.done slot) functions))
+  · rfl
+  · rfl
+
+/-- A void return reaches the returned-none outcome. -/
+theorem Den.returnVoid_sound {functions : List BFunction} {before : Scope}
+    {result : Option (Ty .value)} (declared : result = none) (env : DenEnv before)
+    (rest : BCont before) :
+    ∃ c, BaseSteps (startOfSubject
+      (DenSubject.core (.returnVoid declared : BCore result before before) env) rest functions) c ∧
+      DenTarget functions rest (.returned none : Outcome result before) c := by
+  apply Den.coreReturnSound env (.returnVoid declared) none env.toEnv rest
+    ((seekReturn none env.toEnv functions
+      (restCont (BBlock.done : BBlock result before before) rest)).getD
+      (mk env.toEnv BCont.nil (.done none) functions))
+  · rfl
+  · rfl
+
+/-- An option return reaches the returned carrier outcome. -/
+theorem Den.returnOption_sound {functions : List BFunction} {before : Scope}
+    {result : Option (Ty .value)} (declared : result = some (indexOptionType count))
+    (initializer : OptionInitializer before count) (env : DenEnv before) (rest : BCont before) :
+    ∃ c, BaseSteps (startOfSubject
+      (DenSubject.core (.returnOption declared initializer : BCore result before before) env)
+        rest functions) c ∧
+      DenTarget functions rest
+        (.returned (some ⟨indexOptionType count,
+          match initializer with
+          | .absent => optionAbsent
+          | .present expression fits =>
+              optionPresent (Wert.widen (exprType expression) (indexType _) fits
+                (expression.wert env.toEnv))⟩) : Outcome result before) c := by
+  let carrier :=
+    match initializer with
+    | .absent => optionAbsent
+    | .present expression fits =>
+        optionPresent (Wert.widen (exprType expression) (indexType _) fits (expression.wert env.toEnv))
+  let slot : Option Slot := some ⟨indexOptionType count, carrier⟩
+  apply Den.coreReturnSound env (.returnOption declared initializer) slot env.toEnv rest
+    ((seekReturn slot env.toEnv functions
+      (restCont (BBlock.done : BBlock result before before) rest)).getD
+      (mk env.toEnv BCont.nil (.done slot) functions))
+  · change Option.getD
+      (stepCore env.toEnv functions (.returnOption declared initializer)
+        (BBlock.done : BBlock result before before) rest) _ =
+      (seekReturn slot env.toEnv functions
+        (restCont (BBlock.done : BBlock result before before) rest)).getD
+        (mk env.toEnv BCont.nil (.done slot) functions)
+    rfl
+  · rfl
+
+/-- A value return with a zero divisor cannot occur: every typed expression has a nonzero divisor. -/
+theorem Den.returnValueError_impossible {functions : List BFunction} {before : Scope}
+    {result : Option (Ty .value)} (declared : result = some expected) (value : Expr before ty)
+    (fits : Fits ty expected) (env : DenEnv before)
+    (zero : exprDividesByZero env.toEnv value = true) : False := by
+  have safe := exprDividesByZero_false env.toEnv value
+  rw [safe] at zero
+  cases zero
 
 end Gabbro.Core.Base.Den
 
