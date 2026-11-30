@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.System.Group.AllRulesSystemRun
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesSystemRun
 public import Core.Trusted.Proofs.System.Discharge.Memory
 public import Core.Trusted.Proofs.System.Erfuellbar
 public import Core.Trusted.Proofs.System.Group.Concurrency.Satisfiable

@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.System.Group.AllRulesGuarantee
-public import Core.Trusted.Proofs.System.Group.AllRulesRefines
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesGuarantee
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesRefines
 public import Core.Trusted.Proofs.System.Discharge.Init
 
 /-

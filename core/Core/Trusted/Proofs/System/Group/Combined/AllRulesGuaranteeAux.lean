@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.System.Group.AllRules
+public import Core.Trusted.Proofs.System.Group.Combined.AllRules
 public import Core.Trusted.Safety
 public import Core.Trusted.Proofs.System.Discharge.Memory
 public import Core.Trusted.Proofs.System.Discharge.CoreConc

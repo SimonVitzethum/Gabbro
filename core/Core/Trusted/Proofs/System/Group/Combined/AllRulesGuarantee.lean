@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.System.Group.AllRulesGuaranteeAux
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesGuaranteeAux
 public import Core.Trusted.Proofs.System.Group.BExternalPart3
 
 /-
