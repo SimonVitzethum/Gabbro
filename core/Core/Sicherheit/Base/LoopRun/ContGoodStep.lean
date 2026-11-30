@@ -22,11 +22,11 @@ theorem contGood_loop_head {invs : (l : LoopSite) → LoopInv l} {functions : Li
     {n : Nat} {scope : Scope} {result : Option (Ty .value)}
     (condition : Expr scope .bool) (measure : Measure scope) (body : BBraced result scope)
     (remaining : Nat) (outer : BCont scope) (env : Umgebung scope)
-    (h : ContGood (n + 2) invs functions
+    (h : ContGood (Nat.succ (Nat.succ n)) invs functions
       (BCont.cons (BFrame.loop condition measure body remaining) outer) env) :
     invs (.while condition measure body) env := by
-  rw [ContGood.eq_def (n + 2) invs functions (BCont.cons (BFrame.loop condition measure body remaining) outer) env] at h
-  rw [FrameGood.eq_def (n + 1) invs functions (BFrame.loop condition measure body remaining) outer env] at h
+  rw [ContGood.eq_def (Nat.succ (Nat.succ n)) invs functions (BCont.cons (BFrame.loop condition measure body remaining) outer) env] at h
+  rw [FrameGood.eq_def (Nat.succ n) invs functions (BFrame.loop condition measure body remaining) outer env] at h
   exact h.1
 
 theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
