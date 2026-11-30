@@ -12,8 +12,8 @@ namespace Gabbro.Core.Waechter
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid ++ pinTableMid2 ++ pinTableMid3 ++ 
 #[
-  (`Gabbro.Core.Ast.LowLevel.CounterStartAussage, 7069332364335232656),
-  (`Gabbro.Core.Ast.LowLevel.PerfOverflowAussage, 9532026656933212557),
+  (`Gabbro.Core.Ast.LowLevel.CounterStartAussage, 7993106187567346571),
+  (`Gabbro.Core.Ast.LowLevel.PerfOverflowAussage, 5012685373616381478),
   (`Gabbro.Core.Ast.InternalState.NachfolgerPcSchnittAussage, 1637787066958081596),
   (`Gabbro.Core.Ast.LowLevel.Device.EnableDmaAussage, 11336060657494253820),
   (`Gabbro.Core.Ast.LowLevel.SharedSlot.SharedSlotAussage, 17035246187645781848),
@@ -45,7 +45,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.BaseSystemSatisfiableAussage, 1320842287776810033),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 16824506951751062431),
   (`Gabbro.Core.Linken.EintritteImModulAussage, 12781734665664018129),
-  (`Gabbro.Core.Linken.EintrittAmSegmentStartAussage, 6925662663235335293)
+  (`Gabbro.Core.Linken.EintrittAmSegmentStartAussage, 13119344677292919710)
 ]
 
 end Gabbro.Core.Waechter
