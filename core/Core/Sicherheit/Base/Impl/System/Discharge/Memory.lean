@@ -286,9 +286,9 @@ theorem ansGuardGood : Memory.memGuard Memory.readShape Memory.accessProp ansSta
     simp only [ansStart, Shared.empty, List.getElem?_nil] at hr
     rcases hr with ⟨a, b, hnone, _⟩
     cases hnone
-  · unfold Memory.stepToctouFree Ref.toctouFreeAt Ref.NewestAnswer ansGoodStep ansStart
-      BaseSystem.toRef
-    decide
+  · unfold Memory.stepToctouFree
+    simp only [ansGoodStep, Ref.toctouFreeAt, Ref.NewestAnswer, ansStart, BaseSystem.toRef,
+      memAnsOld, memAnsNew]
   · unfold Memory.stepCryptoHygienic Ref.cryptoHygienicAt
     simp only [ansGoodStep, ansStart, BaseSystem.toRef, memCap, if_pos]
     intro cell hcell
@@ -302,8 +302,10 @@ theorem ansGuardStale : ¬ Memory.memGuard Memory.readShape Memory.accessProp an
     simpa only [Memory.stepToctouFree, Ref.toctouFreeAt, ansStaleStep] using ht
   have hne : ¬ Ref.NewestAnswer ansMid.toRef memAnsOld := by
     rw [ansMid, Memory.applyRefStep_toRef]
-    unfold Ref.NewestAnswer ansGoodStep ansStart BaseSystem.toRef
-    decide
+    simp only [ansGoodStep, Ref.Step.apply, Ref.State.charge, Ref.upd, ansStart, BaseSystem.toRef,
+      Ref.NewestAnswer, memAnsOld, memAnsNew]
+    intro h
+    cases h
   exact hne hn
 
 theorem ansStepGood : SysStep ansStart (some (.ref ansGoodStep)) ansMid := by
