@@ -1,6 +1,8 @@
 module
 
 public import Core.Linken.Chirurgie.PrivatSchluss
+public import Core.Linken.Chirurgie.KontextGleich
+public import Core.Linken.Montage.SegmentEintritt
 
 @[expose] public section
 
@@ -11,11 +13,6 @@ open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Annahme
 open Gabbro.Core.Maschine
 open Gabbro.Core.Katalog
-
-/-- Two states agree at context `c`: the same status and the same frame. The head, the guard use
-    and the entry condition at `c` read only these two. -/
-def StimmtAmKontext (c : Kontext) (s s' : Zustand) : Prop :=
-  s.status c = s'.status c ∧ s.lokal c = s'.lokal c
 
 /-- The interleaved segment data of the open run surgery at a guard use: the acting module and
     context, the relocated entry state at the segment start, the relocated guard use, and for every
@@ -40,5 +37,25 @@ def ChirurgieSegment (plan : Bauplan) : Prop :=
             kopf m.fragment.code (zustandImModul off c (ρ.zeit.zustand j)) c = some b ∧
             StimmtAmKontext c (zustandImModul off c (ρ.zeit.zustand (j + 1)))
               (b.nach c (zustandImModul off c (ρ.zeit.zustand j)))
+
+/-- The interleaved segment surgery for a private linked whole: the entry half is derived from
+    the link, the privacy of the whole's code and the declared entries. -/
+theorem chirurgieSegment_privat (plan : Bauplan) (frag : Fragment)
+    (hlink : linke plan = some frag)
+    (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
+    (hwell : EintritteImModulAussage plan) :
+    ChirurgieSegment plan :=
+  chirurgieSegment_aus_eintritt plan hpriv (eintrittAmSegmentStart plan frag hlink hpriv hwell)
+
+/-- Linker acceptance for a private linked whole with an open module layout. -/
+theorem linker_akzeptiert_aus_offen_segment_privat (plan : Bauplan) (frag : Fragment)
+    (hlink : linke plan = some frag)
+    (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
+    (offen : (verknuepfteFragmente plan).hatGeheimeLokale = false)
+    (hoff : ∀ m ∈ plan.module, OffenAkzeptiertAussage m plan.plattform)
+    (hwell : EintritteImModulAussage plan) :
+    Akzeptiert (frag.einheit plan.plattform) :=
+  linker_akzeptiert_aus_offen_segment_aus_eintritt plan frag hlink hpriv offen hoff
+    (eintrittAmSegmentStart plan frag hlink hpriv hwell)
 
 end Gabbro.Core.Linken
