@@ -1,13 +1,15 @@
 /-
   File:      core/Core/Ast/Semantik/Runtime/Faden/Offen.lean
-  Subject:   THE OPEN DUTIES OF THE LIFECYCLE INSTRUCTIONS (MK-07), pinned under `FadenBefehlAussage` for the registry
+  Subject:   THE DUTIES OF THE LIFECYCLE INSTRUCTIONS (MK-07), pinned under `FadenBefehlAussage` for the registry
              entry of `Befehl.faden` (the kernel statements that are proved are `FadenAussagen`,
-             `Faden/Aussagen.lean`):
+             `Faden/Aussagen.lean`). None of these duties is open any more; the file name is historical:
              * composability of a step the machine accepts, one independent unit per action
                (`FadenVerweigertKomponierbarAussage`, `StarteKomponierbarAussage`, `VerbindeKomponierbarAussage`,
                `BeendeKomponierbarAussage`, `WechsleKomponierbarAussage`) and the common statement
-               `FadenKomponierbarAussage`;
-             * the progress of a join under hardware fairness (`VerbindeFortschrittAussage`).
+               `FadenKomponierbarAussage`, all proved in `Beweise/Komponierbar.lean`;
+             * the progress of a join under hardware fairness (`VerbindeFortschrittAussage`), proved in
+               `Beweise/VerbindeFortschritt.lean` from `FortschrittAkzeptiertAussage` as the per-context
+               instance of the general progress theorem.
 -/
 module
 

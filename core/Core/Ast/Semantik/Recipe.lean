@@ -66,6 +66,7 @@ def Quellform.ElaboriertAussage : Prop :=
 def Quellform.RealisiertAussage : Prop :=
   ∀ platform args s, s.status eintritt = .laeuft →
     (s.lokal eintritt).rueckgabe = none →
+    (s.lokal eintritt).stopp.isNone = true →
     (s.lokal eintritt).pc = form.position args → Realisiert form platform args s
 
 def Quellform.AnnahmeAussage : Prop :=
@@ -82,7 +83,7 @@ def Quellform.AnnahmeAussage : Prop :=
 def Quellform.IdealAussage : Prop :=
   form.RegelAmOrt ∧ ∀ args, Ideal.RegelBestimmt (form.befehl args).regel ∧
     ∀ c s w plans u, (form.befehl args).ideal c s w plans u ↔
-      plans = [plan] ∧ u = (form.befehl args).nach c s
+      plans = [(form.befehl args).plan (s.lokal c) 0] ∧ u = (form.befehl args).nach c s
 
 def Quellform.EinheitAussage : Prop :=
   ∀ platform args,
@@ -92,7 +93,7 @@ def Quellform.EinheitAussage : Prop :=
 
 def Quellform.ImplAussage : Prop :=
   ∀ args c s w plans u, (form.befehl args).impl c s w plans u ↔
-    plans = [plan] ∧ u = (form.befehl args).nach c s
+    plans = [(form.befehl args).plan (s.lokal c) 0] ∧ u = (form.befehl args).nach c s
 
 def Quellform.SicherheitsAussage : Prop :=
   ∀ platform args,

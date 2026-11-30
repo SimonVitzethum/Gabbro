@@ -7,7 +7,8 @@ namespace Gabbro.Core.Registry
 universe u v
 
 /-- A surface realisation ties a source occurrence to the unit or matched run.
-    A core-only origin comes from checked elaboration or checked runtime. -/
+    A core-only origin must pass both checks that the origin can supply: checked
+    elaboration and checked runtime. -/
 inductive OriginRequirements (Case : Type v) where
   | surface (parse elaborates realisation : Case → Prop)
   | coreOnly (checkedElaboration checkedRuntime : Case → Prop)
@@ -15,7 +16,7 @@ inductive OriginRequirements (Case : Type v) where
 def OriginRequirements.Holds (origin : OriginRequirements Case) (c : Case) : Prop :=
   match origin with
   | .surface parse elaborates realisation => parse c ∧ elaborates c ∧ realisation c
-  | .coreOnly checkedElaboration checkedRuntime => checkedElaboration c ∨ checkedRuntime c
+  | .coreOnly checkedElaboration checkedRuntime => checkedElaboration c ∧ checkedRuntime c
 
 /-- The pinned statements for each real constructor. Their case type can
     include the source occurrence, machine states and a matched execution.
