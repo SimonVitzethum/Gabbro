@@ -166,7 +166,7 @@ def MemoryGroupAussage : Prop :=
   MemRuleAussage fenceShape fenceProp fenceErrorKind ∧
   (∀ (s : BaseSystem) (step : Ref.Step), memGuard fenceShape fenceProp s step →
     Ref.activeOnlyAt s.toRef step) ∧
-  SilentAussage ∧
+  MemRuleAussage allocShape regionProp allocErrorKind ∧
   MemorySatisfiableAussage
 
 theorem memoryGroup : MemoryGroupAussage := by
@@ -181,6 +181,6 @@ theorem memoryGroup : MemoryGroupAussage := by
     memRuleAussage quarantineShape regionProp releaseErrorKind,
     memRuleAussage takeBackShape takeBackProp releaseErrorKind, takeBack_order,
     memRuleAussage fenceShape fenceProp fenceErrorKind, fence_active,
-    silentAussageProof, memory_satisfiable⟩
+    memRuleAussage allocShape regionProp allocErrorKind, memory_satisfiable⟩
 
 end Gabbro.Core.Base.Impl.Memory
