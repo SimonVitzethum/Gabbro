@@ -56,7 +56,9 @@ theorem denSound_nullaryHere {functions : List BFunction} {result : Option (Ty .
       startOfSubject (DenSubject.braced body env) rest functions
     simp only [runVariantArms]
     rw [if_pos here]
-    rfl
+    cases body with
+    | braces block =>
+        rw [startOfSubject_braced]
   rw [hstart]
   exact ih rest
 
@@ -89,57 +91,6 @@ theorem denSound_nullaryLater {functions : List BFunction} {result : Option (Ty 
     rw [if_neg later]
   rw [hstart]
   exact ih rest
-
-/-- The selected payload arm binds its value in the arm body and shrinks the body's outcome. The
-     return case of the inner outcome needs a call frame in the continuation and is reported open. -/
-theorem denSound_payloadHere_of_noReturn {functions : List BFunction} {result : Option (Ty .value)}
-    {before : Scope} {allow : Bool} {labels : List Identifier}
-    {payloads : List (Option (Ty .value))}
-    (index : Nat) (payload : Option DenValue) (label binder : Identifier)
-    (ordinary : ordinaryLocal binder) (armType : Ty .value)
-    (body : BBraced result (payloadBinding binder armType :: before))
-    (restArms : BVariantArms result before true labels payloads) (env : DenEnv before)
-    (value : DenValue) (outcome : Outcome result before) (here : index = 0)
-    (selected : payload = some value) (typeEq : value.1 = armType)
-    (inner : Outcome result (payloadBinding binder armType :: before))
-    (evalBody : Den functions (DenSubject.braced body
-      (DenEnv.ofEnv (Umgebung.erweitere env.toEnv (payloadBinding binder armType)
-        (cast (congrArg Wert typeEq) value.2)))) inner)
-    (shrink : outcome = Outcome.shrink [payloadBinding binder armType] rfl inner)
-    (hnret : ¬ ∃ v, inner = .returned v)
-    (ih : DenSoundTop evalBody) :
-    ∀ rest : BCont before,
-      ∃ c, BaseSteps (startOfSubject
-        (DenSubject.arms index payload (.payload (allowWildcard := allow) label binder ordinary body restArms) env)
-        rest functions) c ∧ DenTarget functions rest (Outcome.top outcome) c := by
-  intro rest
-  let binding := payloadBinding binder armType
-  let restBraced : BCont (binding :: before) :=
-    BCont.cons (BFrame.braced [binding] (by rfl)) rest
-  have hstart : startOfSubject
-      (DenSubject.arms index payload (.payload (allowWildcard := allow) label binder ordinary body restArms) env) rest functions =
-      startOfSubject (DenSubject.braced body
-        (DenEnv.ofEnv (Umgebung.erweitere env.toEnv binding
-          (cast (congrArg Wert typeEq) value.2)))) restBraced functions := by
-    change (match runVariantArms index payload env.toEnv functions rest .running
-      (.payload (allowWildcard := allow) (type := armType) label binder ordinary body restArms) with
-      | some next => next
-      | none => halt env.toEnv rest functions .ungueltigerWert) =
-      startOfSubject (DenSubject.braced body
-        (DenEnv.ofEnv (Umgebung.erweitere env.toEnv binding
-          (cast (congrArg Wert typeEq) value.2)))) restBraced functions
-    simp only [runVariantArms]
-    rw [here, selected]
-    cases value with
-    | mk ty val =>
-      rw [dif_pos typeEq]
-    rw [startOfSubject_braced]
-    simp only [binding, restBraced, restCont, Option.getD]
-  rw [hstart]
-  rcases ih restBraced with ⟨c, run, target⟩
-  rcases DenTarget.top_bracedFrame [binding] rfl rest inner hnret target with ⟨c', run', target'⟩
-  rw [shrink]
-  exact ⟨c', BaseSteps.trans run run', target'⟩
 
 /-- A later payload arm decrements the tag and re-enters the remaining arms. -/
 theorem denSound_payloadLater {functions : List BFunction} {result : Option (Ty .value)}
