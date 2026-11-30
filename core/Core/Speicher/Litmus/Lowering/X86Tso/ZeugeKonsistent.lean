@@ -80,6 +80,7 @@ theorem tx_ghb_rang {a b : TxEreignis} (h : txGraph.ghb a b) : txRang a < txRang
 theorem tx_ghb_azyklisch : Azyklisch txGraph.ghb :=
   azyklisch_von_rang txRang (fun a b h => tx_ghb_rang h)
 
+set_option maxHeartbeats 400000 in
 theorem tx_wf : txGraph.Wohlgeformt where
   po_trans := by
     intro a b c hp hq
@@ -172,7 +173,17 @@ theorem txXtsoKonsistent : txGraph.XtsoKonsistent where
     change (txLab u).art = .rmw at hu
     change txMo w w' at hmo
     change txMo w' u at hmo'
-    cases w <;> cases u <;> cases w' <;> tx_klein
+    cases u <;> simp only [txLab, reduceCtorEq] at hu
+    case ru' =>
+      simp only [txRf, reduceCtorEq, false_and, and_false, true_and, and_true,
+        false_or, or_false] at hrf
+      simp only [txMo, reduceCtorEq, false_and, and_false, true_and, and_true,
+        false_or, or_false] at hmo hmo'
+      rcases hrf with rfl
+      rcases hmo with rfl
+      simp only [reduceCtorEq] at hmo'
+      exact hmo'.elim
+    all_goals contradiction
   liest_vorher := by
     intro w u hrf hu
     change txRf w u at hrf
