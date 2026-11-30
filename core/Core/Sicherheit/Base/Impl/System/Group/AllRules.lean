@@ -431,7 +431,7 @@ theorem releaseRuleRefines : GroupRuleRefinesAussage releaseRule := by
   apply compatRefines releaseRule
   · intro s e t hr
     rcases hr with ⟨c, h⟩
-    exact channel_toRef.2.2 s c e t h
+    exact channel_toRef.2 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
     rcases h with ⟨_, _, he, _⟩ | ⟨_, he, _⟩
@@ -446,10 +446,13 @@ theorem deviceReadRuleRefines : GroupRuleRefinesAussage deviceReadRule := by
     exact device_toRef.1 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
-    rcases h with ⟨_, _, _, _, he, _⟩ | ⟨_, he, _⟩ | ⟨_, _, he, _⟩
-    · cases he
-    · rfl
-    · cases he
+    rcases h with h | h | h
+    · rcases h with ⟨_, _, _, _, he, _⟩
+      cases he
+    · rcases h with ⟨_, he, _⟩
+      cases he
+    · rcases h with ⟨_, _, he, _⟩
+      cases he
 
 theorem deviceWriteRuleRefines : GroupRuleRefinesAussage deviceWriteRule := by
   apply compatRefines deviceWriteRule
@@ -458,10 +461,13 @@ theorem deviceWriteRuleRefines : GroupRuleRefinesAussage deviceWriteRule := by
     exact device_toRef.2.1 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
-    rcases h with ⟨_, _, _, _, he, _⟩ | ⟨_, he, _⟩ | ⟨_, _, he, _⟩
-    · cases he
-    · cases he
-    · cases he
+    rcases h with h | h | h
+    · rcases h with ⟨_, _, _, _, he, _⟩
+      cases he
+    · rcases h with ⟨_, he, _⟩
+      cases he
+    · rcases h with ⟨_, _, he, _⟩
+      cases he
 
 theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage deviceFallibleReadRule := by
   apply compatRefines deviceFallibleReadRule
@@ -470,10 +476,15 @@ theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage deviceFallibleRe
     exact device_toRef.2.2 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
-    rcases h with ⟨_, _, _, _, he, _⟩ | ⟨_, he, _⟩ | ⟨_, _, he, _⟩
-    · cases he
-    · cases he
-    · cases he
+    rcases h with h | h | h | h
+    · rcases h with ⟨_, _, _, _, he, _⟩
+      cases he
+    · rcases h with ⟨_, he, ht⟩
+      rw [ht]
+    · rcases h with ⟨_, he, _⟩
+      cases he
+    · rcases h with ⟨_, _, he, _⟩
+      cases he
 
 /-- The device control rules refine. -/
 theorem deviceControlRefines (rule : Ref.Ctx → GroupRule) (hrule : GroupRule)
