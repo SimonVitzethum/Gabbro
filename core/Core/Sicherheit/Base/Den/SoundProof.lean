@@ -333,6 +333,7 @@ theorem Den.returnOption_sound {functions : List BFunction} {before : Scope}
         (BBlock.done : BBlock result before before) BCont.nil)
       (mk env.toEnv BCont.nil .running functions) = _
     simp only [stepCore, restCont, seekReturn, slot, initializerCount, carrier, Option.getD_some]
+    rfl
   · rfl
 
 /-- A value return with a zero divisor cannot occur: every typed expression has a nonzero divisor. -/
