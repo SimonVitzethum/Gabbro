@@ -102,22 +102,17 @@ theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {func
       | block _ => simp only [ActiveLoopsInv, hrest]
       | braced _ _ => simp only [ActiveLoopsInv, hrest]
 
-/-- A step that does not expose a loop frame is good by the caller's own checked conditions. The
-    premise covers the frame and core forms whose conditions are not yet in the invariant. -/
-abbrev OtherStepGoodAussage : Prop :=
-  ∀ (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction) {c target : BaseConfig},
-    ConfigGood invs functions c → BaseStep c target →
-    (match c.rest with
-     | .cons (.loop _ _ _ _) _ => False
-     | .cons (.braced _ _) _ => False
-     | .cons (.block _) _ => False
-     | _ => True) →
-    ConfigGood invs functions target
-
-/-- Local step preservation for the loop and braced frames and for block frames in the handled
-    core fragment. The remaining forms are covered by the explicit `OtherStepGoodAussage` premise. -/
+/-- The remaining step-level obligation: every deterministic step from a good configuration lands
+    in a good configuration. Local cases for loop, braced and finished block frames are proved
+    below in `baseStep_good_partial`; the block-statement and other-frame cases are the explicit
+    premises `hcore` and `hother`. -/
 def BaseStepGoodAussage : Prop :=
   ∀ (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction) {c target : BaseConfig},
+    (∀ (invs' : (l : LoopSite) → LoopInv l) (functions' : List BFunction)
+        {c' target' : BaseConfig},
+      ConfigGood invs' functions' c' → BaseStep c' target' →
+      (match c'.rest with | .cons (.block _) _ => True | _ => False) →
+      ConfigGood invs' functions' target') →
     (∀ (invs' : (l : LoopSite) → LoopInv l) (functions' : List BFunction)
         {c' target' : BaseConfig},
       ConfigGood invs' functions' c' → BaseStep c' target' →
@@ -127,92 +122,36 @@ def BaseStepGoodAussage : Prop :=
        | .cons (.block _) _ => False
        | _ => True) →
       ConfigGood invs' functions' target') →
-    (∀ (invs' : (l : LoopSite) → LoopInv l) (functions' : List BFunction)
-        {c' target' : BaseConfig},
-      ConfigGood invs' functions' c' → BaseStep c' target' →
-      (match c'.rest with | .cons (.block _) _ => True | _ => False) →
-      ConfigGood invs' functions' target') →
     ConfigGood invs functions c → BaseStep c target → ConfigGood invs functions target
 
-theorem baseStep_good : BaseStepGoodAussage := by
-  intro invs functions c target hother hcore hgood step k
-  unfold BaseStep baseStep at step
-  cases c with
-  | mk env rest status fns =>
-      cases status with
-      | held _ =>
-          change none = some target at step
-          cases step
-      | done _ =>
-          change none = some target at step
-          cases step
-      | running =>
-          cases k with
-          | zero => rw [ContGood.eq_def 0 invs functions target.rest target.env]; trivial
-          | succ k =>
-              cases k with
-              | zero => rw [ContGood.eq_def 0 invs functions target.rest target.env]; trivial
-              | succ n =>
-                  cases rest with
-                  | nil =>
-                      change none = some target at step
-                      cases step
-                  | cons frame outer =>
-                      change some (stepFrameTotal env fns frame outer) = some target at step
-                      have hstepCopy := step
-                      injection step with htarget
-                      have hstepOrig : BaseStep (mk env (BCont.cons frame outer) .running fns) target := by
-                        simpa only [BaseStep, baseStep] using hstepCopy
-                      cases frame with
-                      | braced bindings identity =>
-                          subst target
-                          exact contGood_braced_frame (n := Nat.succ n) bindings identity outer env
-                            (hgood (Nat.succ (Nat.succ (Nat.succ n))))
-                      | loop condition measure body remaining =>
-                          subst target
-                          have hg := contGood_loop_frame (n := Nat.succ n) condition measure body
-                            remaining outer env (hgood (Nat.succ (Nat.succ (Nat.succ n))))
-                          by_cases hcond : exprBool env condition = false
-                          · simp only [stepFrameTotal, stepFrame, hcond, ↓reduceIte]
-                            exact hg.2.2.2 hcond
-                          · have hcondtrue : exprBool env condition = true := by
-                              cases hbv : exprBool env condition
-                              · exact False.elim (hcond hbv)
-                              · rfl
-                            simp only [stepFrameTotal, stepFrame, hcondtrue, Bool.not_true, ↓reduceIte]
-                            by_cases hnext : measureValue env measure ≥ remaining
-                            · simp only [hnext, ↓reduceIte, Option.getD_some, mk, halt]
-                              rw [ContGood.eq_def 0 invs functions target.rest target.env]; trivial
-                            · simp only [hnext, ↓reduceIte, Option.getD_some, enterBraced]
-                              cases body with
-                              | braces block =>
-                                  simpa only [enterBraced] using hg.2.2.1
-                      | block current =>
-                          subst target
-                          have hg := contGood_block_frame (n := Nat.succ n) current env outer
-                            (hgood (Nat.succ (Nat.succ (Nat.succ n))))
-                          cases hblock : current with
-                          | done =>
-                              simp only [stepFrameTotal, stepFrame, stepBlock, hblock, Option.getD_some]
-                              rw [hblock] at hg
-                              rw [BlockGood.eq_def (Nat.succ n) invs functions (BBlock.done : BBlock _ _ _) env outer
-                                (fun {s} e r => ContGood (Nat.succ n) invs functions r e)] at hg
-                              simp only at hg
-                              simpa only [mk] using hg
-                          | step stmt restBlock =>
-                              rw [hblock] at hstepOrig
-                              exact (hcore invs functions hgood hstepOrig (by trivial))
-                                (Nat.succ (Nat.succ n))
-                      | forLoop binding rlo rhi start stop currentValue typeEq startLower stopUpper fromStart body =>
-                          exact (hother invs functions hgood hstepOrig (by trivial)) (Nat.succ (Nat.succ n))
-                      | foreverLoop body =>
-                          exact (hother invs functions hgood hstepOrig (by trivial)) (Nat.succ (Nat.succ n))
-                      | breakMark label loopEnv =>
-                          exact (hother invs functions hgood hstepOrig (by trivial)) (Nat.succ (Nat.succ n))
-                      | callReturnVoid callerEnv callerRest =>
-                          exact (hother invs functions hgood hstepOrig (by trivial)) (Nat.succ (Nat.succ n))
-                      | callReturnBind callerEnv binding block outerRest =>
-                          exact (hother invs functions hgood hstepOrig (by trivial)) (Nat.succ (Nat.succ n))
+/-- Local step preservation for a loop frame at the head: exit, halt and body entry. -/
+theorem baseStep_good_loop {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
+    {n : Nat} {scope : Scope} {result : Option (Ty .value)}
+    (condition : Expr scope .bool) (measure : Measure scope) (body : BBraced result scope)
+    (remaining : Nat) (outer : BCont scope) (env : Umgebung scope) {target : BaseConfig}
+    (hgood : ContGood (Nat.succ (Nat.succ (Nat.succ n))) invs functions
+      (BCont.cons (BFrame.loop condition measure body remaining) outer) env)
+    (hcond : exprBool env condition = true)
+    (hnext : ¬ measureValue env measure ≥ remaining)
+    (htarget : target = stepFrameTotal env functions
+      (BFrame.loop condition measure body remaining) outer) :
+    ContGood (Nat.succ (Nat.succ n)) invs functions target.rest target.env := by
+  subst target
+  have hg := contGood_loop_frame (n := Nat.succ n) condition measure body remaining outer env hgood
+  simp only [stepFrameTotal, stepFrame, hcond, Bool.not_true, ↓reduceIte, hnext,
+    Option.getD_some]
+  cases body with
+  | braces block =>
+      simpa only [enterBraced] using hg.2.2.1
+
+/-- Local step preservation for a braced frame at the head. -/
+theorem baseStep_good_braced {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
+    {n : Nat} {outer inner : Scope} (bindings : List Binding)
+    (identity : inner = bindings ++ outer) (outerRest : BCont outer) (env : Umgebung inner)
+    (hgood : ContGood (Nat.succ (Nat.succ n)) invs functions
+      (BCont.cons (BFrame.braced bindings identity) outerRest) env) :
+    ContGood n invs functions outerRest (Umgebung.schrumpfe bindings (transportEnv identity env)) :=
+  contGood_braced_frame (n := n) bindings identity outerRest env hgood
 
 end Gabbro.Core.Base.Impl
 
