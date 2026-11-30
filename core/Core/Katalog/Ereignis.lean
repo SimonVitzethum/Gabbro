@@ -91,7 +91,7 @@ theorem eoi_stellt_zustellung_wieder (m : Maske) (vektor prioritaet : Nat)
   constructor
   · simp only [irq] at hvor ⊢
     simp only [unterbrechungen, hvor, Bool.true_or, ite_true]
-  · simp only [irq] at hnach ⊢
+  · simp only [irq] at hnach hnorm hprioNach ⊢
     simp only [unterbrechungen, hnach, hnorm, hprioNach, Bool.false_or, Bool.or_false, ite_false]
 
 theorem nmi_unabhaengig (m : Maske) :
