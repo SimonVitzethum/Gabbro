@@ -204,6 +204,12 @@ structure NIPflichtenCore : Prop where
   protokoll : ProtokollNIPflichtCore (E := E)
   pause : PausenNIPflichtCore (E := E)
 
+/-- A core rule obligation discharges the full-premise one: a full comparison is a core comparison. -/
+theorem regelNIPflichtCore_voll {f : Form} (h : RegelNIPflichtCore (E := E) f) :
+    RegelNIPflicht E f := by
+  intro h₁ h₂ ρ₁ ρ₂ v predictor t c w spur vor zustand kopf spurGlied kopplung
+  exact h v.core predictor t c w spur vor zustand kopf spurGlied kopplung
+
 /-- A paused cut appends no observation; shared by the per-unit pause proofs. -/
 theorem beob_pause (ρ : Lauf E) (predictor : Praediktor) (t : Nat) (idle : ρ.zeit.spur t = none) :
     NiedrigeBeob E ρ predictor (t + 1) = NiedrigeBeob E ρ predictor t := by
