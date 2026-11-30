@@ -20,6 +20,7 @@ meta import Core.Ast.LowLevel.Iommu.DiscoveryEntry
 meta import Core.Ast.LowLevel.Iommu.AttachmentEntry
 meta import Core.Ast.LowLevel.Iommu.FaultEntry
 meta import Core.Ast.LowLevel.Exec.Proofs.Entries
+meta import Core.Ast.LowLevel.Exec.Irq.Entries
 meta import Core.Ast.LowLevel.Cell.Proofs.Entries
 meta import Core.Ast.LowLevel.Exec.Guest.Registry
 meta import Core.Ast.LowLevel.Exec.World.Proofs.Entries
@@ -86,6 +87,17 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.MemTree.attachIoGroup, `Gabbro.Core.Ast.LowLevel.attachIoGroupEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.dmaFaultEntry, `Gabbro.Core.Ast.LowLevel.dmaFaultEntryEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.deviceAt, `Gabbro.Core.Ast.LowLevel.deviceAtEntry)], #[]⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.IrqTree, `Gabbro.Core.Ast.LowLevel.schemaIrq, #[
+    (`Gabbro.Core.Ast.LowLevel.IrqTree.interruptsOff, `Gabbro.Core.Ast.LowLevel.interruptsOffEntry),
+    (`Gabbro.Core.Ast.LowLevel.IrqTree.priorityAtLeast, `Gabbro.Core.Ast.LowLevel.priorityAtLeastEntry),
+    (`Gabbro.Core.Ast.LowLevel.IrqTree.sendInterrupt, `Gabbro.Core.Ast.LowLevel.sendInterruptEntry),
+    (`Gabbro.Core.Ast.LowLevel.IrqTree.routeLine, `Gabbro.Core.Ast.LowLevel.routeLineEntry),
+    (`Gabbro.Core.Ast.LowLevel.IrqTree.timerSet, `Gabbro.Core.Ast.LowLevel.timerSetEntry),
+    (`Gabbro.Core.Ast.LowLevel.IrqTree.watch, `Gabbro.Core.Ast.LowLevel.watchEntry),
+    (`Gabbro.Core.Ast.LowLevel.IrqTree.debugEntry, `Gabbro.Core.Ast.LowLevel.debugEntryEntry),
+    (`Gabbro.Core.Ast.LowLevel.IrqTree.step, `Gabbro.Core.Ast.LowLevel.stepEntry),
+    (`Gabbro.Core.Ast.LowLevel.IrqTree.counterStart, `Gabbro.Core.Ast.LowLevel.counterStartEntry),
+    (`Gabbro.Core.Ast.LowLevel.IrqTree.perfOverflowEntry, `Gabbro.Core.Ast.LowLevel.perfOverflowEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.ExecTree, `Gabbro.Core.Ast.LowLevel.schemaExec, #[
     (`Gabbro.Core.Ast.LowLevel.ExecTree.stateDecl, `Gabbro.Core.Ast.LowLevel.stateDeclEntry),
     (`Gabbro.Core.Ast.LowLevel.ExecTree.jump, `Gabbro.Core.Ast.LowLevel.jumpEntry),

@@ -122,6 +122,112 @@ theorem ppoVonTso {a b f : E} (hf : W.fence f = .tso) (p₁ : G.po a f) (p₂ : 
 theorem rfeVonRf {a b : E} (h : G.rf a b) (hh : W.hart a ≠ W.hart b) : rfe G W a b :=
   ⟨h, hh⟩
 
+/-! ## Rule 4 from compiler fence data: `fenceBetween` is the datum; rule 4 turns it into
+    preserved program order. One lemma per blessed fence art, with exactly the predecessor/
+    successor sets that art orders. -/
+
+/-- `fence r,r` orders a read before a later read. -/
+theorem fence_ppo_rr {a b : E} (hf : fenceBetween G W .rr a b)
+    (ha : lese G W a) (hb : lese G W b) : ppo G W a b := by
+  rcases hf with ⟨f, h₁, hf', h₂⟩
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inl ⟨⟨f, h₁, hf', h₂⟩, ha, hb⟩
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
+
+/-- `fence r,w` orders a read before a later write. -/
+theorem fence_ppo_rw {a b : E} (hf : fenceBetween G W .rw a b)
+    (ha : lese G W a) (hb : schreibe G W b) : ppo G W a b := by
+  rcases hf with ⟨f, h₁, hf', h₂⟩
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inr (Or.inl ⟨⟨f, h₁, hf', h₂⟩, ha, hb⟩)
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
+
+/-- `fence r,rw` orders a read before any later access. -/
+theorem fence_ppo_rrw {a b : E} (hf : fenceBetween G W .rrw a b)
+    (ha : lese G W a) (hb : mem G W b) : ppo G W a b := by
+  rcases hf with ⟨f, h₁, hf', h₂⟩
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inr (Or.inr (Or.inl ⟨⟨f, h₁, hf', h₂⟩, ha, hb⟩))
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
+
+/-- `fence w,r` orders a write before a later read. -/
+theorem fence_ppo_wr {a b : E} (hf : fenceBetween G W .wr a b)
+    (ha : schreibe G W a) (hb : lese G W b) : ppo G W a b := by
+  rcases hf with ⟨f, h₁, hf', h₂⟩
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨f, h₁, hf', h₂⟩, ha, hb⟩)))
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
+
+/-- `fence w,w` orders a write before a later write. -/
+theorem fence_ppo_ww {a b : E} (hf : fenceBetween G W .ww a b)
+    (ha : schreibe G W a) (hb : schreibe G W b) : ppo G W a b := by
+  rcases hf with ⟨f, h₁, hf', h₂⟩
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨f, h₁, hf', h₂⟩, ha, hb⟩))))
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
+
+/-- `fence w,rw` orders a write before any later access. -/
+theorem fence_ppo_wrw {a b : E} (hf : fenceBetween G W .wrw a b)
+    (ha : schreibe G W a) (hb : mem G W b) : ppo G W a b := by
+  rcases hf with ⟨f, h₁, hf', h₂⟩
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨f, h₁, hf', h₂⟩, ha, hb⟩)))))
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
+
+/-- `fence rw,r` orders any access before a later read. -/
+theorem fence_ppo_rwr {a b : E} (hf : fenceBetween G W .rwr a b)
+    (ha : mem G W a) (hb : lese G W b) : ppo G W a b := by
+  rcases hf with ⟨f, h₁, hf', h₂⟩
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨f, h₁, hf', h₂⟩, ha, hb⟩))))))
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
+
+/-- `fence rw,w` orders any access before a later write. -/
+theorem fence_ppo_rww {a b : E} (hf : fenceBetween G W .rww a b)
+    (ha : mem G W a) (hb : schreibe G W b) : ppo G W a b := by
+  rcases hf with ⟨f, h₁, hf', h₂⟩
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨f, h₁, hf', h₂⟩, ha, hb⟩)))))))
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
+
+/-- `fence rw,rw` orders any access before any later access. -/
+theorem fence_ppo_rwrw {a b : E} (hf : fenceBetween G W .rwrw a b)
+    (ha : mem G W a) (hb : mem G W b) : ppo G W a b := by
+  rcases hf with ⟨f, h₁, hf', h₂⟩
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨⟨f, h₁, hf', h₂⟩, ha, hb⟩))))))))
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
+
+/-- `fence.tso` orders W→W and R→M only, never W→R. -/
+theorem fence_ppo_tso {a b : E} (hf : fenceBetween G W .tso a b)
+    (h : (schreibe G W a ∧ schreibe G W b) ∨ (lese G W a ∧ mem G W b)) : ppo G W a b := by
+  rcases hf with ⟨f, h₁, hf', h₂⟩
+  have h4 : ppo4 G W a b := by
+    simp only [ppo4]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr ⟨⟨f, h₁, hf', h₂⟩, h⟩))))))))
+  simp only [ppo]
+  exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
+
 /-! ## The forbidden outcomes -/
 
 /-- **Store buffering is forbidden when preserved program order orders store before load.**
