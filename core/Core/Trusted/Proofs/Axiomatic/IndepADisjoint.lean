@@ -50,7 +50,7 @@ theorem runDisjoint_event : ∀ i v, runDisjoint.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runDisjoint_noEnds : ∀ f base gen, ¬ runDisjoint.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev⟩ | ⟨c, h, hev⟩
+  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
   · rcases runDisjoint_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runDisjoint_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runDisjoint_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -119,7 +119,7 @@ theorem runDisjoint_not_disjoint : ¬ Disjoint runDisjoint := by
   · exact runDisjoint_noEnds f 5 0 hends
 
 theorem runDisjoint_racefree : RaceFree runDisjoint := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _ _ _
+  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_current : Current runDisjoint := by
@@ -161,11 +161,9 @@ theorem runDisjoint_devicephase : DevicePhase runDisjoint := by
 theorem runDisjoint_activeonly : ActiveOnly runDisjoint := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
-  rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
+  rcases hshape with h | ⟨k, h⟩
+  · rcases runDisjoint_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · rcases runDisjoint_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_crashconsistent : CrashConsistent runDisjoint := by
   intro i hc

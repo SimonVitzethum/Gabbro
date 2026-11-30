@@ -48,7 +48,7 @@ theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runNoLeak_noEnds : ∀ f base gen, ¬ runNoLeak.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev⟩ | ⟨c, h, hev⟩
+  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -124,7 +124,7 @@ theorem runNoLeak_disjoint : Disjoint runNoLeak := by
   exact absurd rfl hne
 
 theorem runNoLeak_racefree : RaceFree runNoLeak := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _ _ _
+  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_current : Current runNoLeak := by
@@ -178,11 +178,9 @@ theorem runNoLeak_devicephase : DevicePhase runNoLeak := by
 theorem runNoLeak_activeonly : ActiveOnly runNoLeak := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
-  rcases runNoLeak_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
+  rcases hshape with h | ⟨k, h⟩
+  · rcases runNoLeak_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · rcases runNoLeak_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_crashconsistent : CrashConsistent runNoLeak := by
   intro i hc

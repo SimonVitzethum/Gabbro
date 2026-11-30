@@ -73,7 +73,7 @@ theorem runConfined_temporal : Temporal runConfined := by
     cases heq
     cases huses
   · intro f g base gen hf hg
-    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev⟩ | ⟨c, h, hev⟩
+    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
     · obtain ⟨rfl, heq⟩ := runConfined_event f _ hev
       cases heq
     · obtain ⟨rfl, heq⟩ := runConfined_event f _ hev
@@ -92,7 +92,7 @@ theorem runConfined_disjoint : Disjoint runConfined := by
   cases heq
 
 theorem runConfined_racefree : RaceFree runConfined := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _ _ _
+  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
   cases heq
 
@@ -148,9 +148,11 @@ theorem runConfined_devicephase : DevicePhase runConfined := by
 theorem runConfined_activeonly : ActiveOnly runConfined := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
-  obtain ⟨rfl, heq⟩ := runConfined_event i _ hev
-  cases heq
-  rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
+  rcases hshape with h | ⟨k, h⟩
+  · obtain ⟨rfl, heq⟩ := runConfined_event s _ h
+        cases heq
+  · obtain ⟨rfl, heq⟩ := runConfined_event s _ h
+        cases heq
 
 theorem runConfined_crashconsistent : CrashConsistent runConfined := by
   intro i hc

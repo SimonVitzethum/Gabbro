@@ -70,7 +70,7 @@ theorem runRightsShrink_event : ∀ i v, runRightsShrink.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runRightsShrink_noEnds : ∀ f base gen, ¬ runRightsShrink.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev⟩ | ⟨c, h, hev⟩
+  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
   · rcases runRightsShrink_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runRightsShrink_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
@@ -227,7 +227,7 @@ theorem runRightsShrink_disjoint : Disjoint runRightsShrink := by
   exact absurd rfl hne
 
 theorem runRightsShrink_racefree : RaceFree runRightsShrink := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _ _ _
+  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   rcases runRightsShrink_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -342,16 +342,9 @@ theorem runRightsShrink_devicephase : DevicePhase runRightsShrink := by
 theorem runRightsShrink_activeonly : ActiveOnly runRightsShrink := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
-  rcases runRightsShrink_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
+  rcases hshape with h | ⟨k, h⟩
+  · rcases runRightsShrink_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · rcases runRightsShrink_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRightsShrink_crashconsistent : CrashConsistent runRightsShrink := by
   intro i hc
