@@ -102,7 +102,8 @@ theorem update_kept_else_unchanged : UpdateKeptElseUnchangedAussage := by
         intro hguards
         have htrue : (s.canRetire id && image.formatOk region &&
             image.descriptor.val == declared.val && migrateOK) = true := by
-          exact Bool.and_eq_true.mpr ⟨⟨⟨hguards.1, hguards.2.1⟩, hguards.2.2.1⟩, hguards.2.2.2⟩
+          rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true]
+          exact ⟨⟨⟨hguards.1, hguards.2.1⟩, hguards.2.2.1⟩, hguards.2.2.2⟩
         rw [htrue] at hcond
         cases hcond
       · simp only [ModuleState.updateModule, hmodule, hcond, Bool.true_eq_false, reduceIte]
