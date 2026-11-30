@@ -94,7 +94,7 @@ theorem protectedRead : ProtectedReadAussage := by
       · unfold protectedReadStep Ref.toctouFreeAt
         cases hauth : authBy with
         | none => exact True.intro
-        | some m => exact hnewest m rfl
+        | some m => exact hnewest m hauth
       · unfold protectedReadStep
         simp only [Ref.leakFreeAt]
       · unfold protectedReadStep
