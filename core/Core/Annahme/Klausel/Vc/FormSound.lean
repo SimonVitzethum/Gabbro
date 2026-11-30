@@ -72,24 +72,55 @@ theorem formOfExprLayer_sound (old : Bool) {scope : Scope} {e : Expr scope .bool
           rw [holdsBool, heq]
           simp only [Expr.wert, Bool.not_eq_true]
   | logic op left right hl hr =>
-      cases hl' : formOfExprLayer old left with
-      | none => simp only [formOfExprLayer, hl'] at h; cases h
-      | some fl =>
-        cases hr' : formOfExprLayer old right with
-        | none => simp only [formOfExprLayer, hl', hr'] at h; cases h
-        | some fr =>
-          simp only [formOfExprLayer, hl', hr'] at h
-          cases h
-          have h1 := formOfExprLayer_sound old hl ρ hl'
-          have h2 := formOfExprLayer_sound old hr ρ hr'
-          simp only [holdsBool, evalInt, valEq, h1, h2]
-          cases op with
-          | and =>
-              simp only [Expr.wert, Logic.skips]
-              cases hb : (left.wert ρ) <;> simp only [hb]
-          | or =>
-              simp only [Expr.wert, Logic.skips]
-              cases hb : (left.wert ρ) <;> simp only [hb]
+      cases op with
+      | and =>
+          cases hl' : formOfExprLayer old left with
+          | none =>
+              change (match formOfExprLayer old left, formOfExprLayer old right with
+                | some a, some b => some (.andF a b) | _, _ => none) = some f at h
+              rw [hl'] at h
+              cases h
+          | some fl =>
+              cases hr' : formOfExprLayer old right with
+              | none =>
+                  change (match formOfExprLayer old left, formOfExprLayer old right with
+                    | some a, some b => some (.andF a b) | _, _ => none) = some f at h
+                  rw [hl', hr'] at h
+                  cases h
+              | some fr =>
+                  change (match formOfExprLayer old left, formOfExprLayer old right with
+                    | some a, some b => some (.andF a b) | _, _ => none) = some f at h
+                  rw [hl', hr'] at h
+                  cases h
+                  have h1 := formOfExprLayer_sound old hl ρ hl'
+                  have h2 := formOfExprLayer_sound old hr ρ hr'
+                  simp only [holdsBool, evalInt, valEq, h1, h2]
+                  simp only [Expr.wert, Logic.skips]
+                  cases hb : (left.wert ρ) <;> simp only [hb]
+      | or =>
+          cases hl' : formOfExprLayer old left with
+          | none =>
+              change (match formOfExprLayer old left, formOfExprLayer old right with
+                | some a, some b => some (.orF a b) | _, _ => none) = some f at h
+              rw [hl'] at h
+              cases h
+          | some fl =>
+              cases hr' : formOfExprLayer old right with
+              | none =>
+                  change (match formOfExprLayer old left, formOfExprLayer old right with
+                    | some a, some b => some (.orF a b) | _, _ => none) = some f at h
+                  rw [hl', hr'] at h
+                  cases h
+              | some fr =>
+                  change (match formOfExprLayer old left, formOfExprLayer old right with
+                    | some a, some b => some (.orF a b) | _, _ => none) = some f at h
+                  rw [hl', hr'] at h
+                  cases h
+                  have h1 := formOfExprLayer_sound old hl ρ hl'
+                  have h2 := formOfExprLayer_sound old hr ρ hr'
+                  simp only [holdsBool, evalInt, valEq, h1, h2]
+                  simp only [Expr.wert, Logic.skips]
+                  cases hb : (left.wert ρ) <;> simp only [hb]
   | compare op left right hl hr =>
       cases hleft : termOfExprLayer old left with
       | none => simp only [formOfExprLayer, hleft] at h; cases h
