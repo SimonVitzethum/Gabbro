@@ -176,7 +176,9 @@ def witnessRun : List BaseConfig :=
   [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14]
 
 theorem step_c0 : BaseStep c0 c1 := by rfl
-theorem step_c1 : BaseStep c1 c2 := by rfl
+theorem step_c1 : BaseStep c1 c2 := by
+  unfold BaseStep baseStep c1 c2 indexEnv rangeRest branchRest branchCont belowBranch loopFrame
+  rfl
 theorem step_c2 : BaseStep c2 c3 := by rfl
 theorem step_c3 : BaseStep c3 c4 := by rfl
 theorem step_c4 : BaseStep c4 c5 := by rfl
