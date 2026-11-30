@@ -106,7 +106,7 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     change sbfPo b c at hq
     change sbfPo a c
     revert hp hq
-    cases a <;> cases b <;> cases c <;> decide
+    cases a <;> cases b <;> cases c <;> sbf_klein
   po_irrefl := by
     intro a
     change ¬ sbfPo a a
@@ -152,7 +152,7 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     change sbfMo b c at h'
     change sbfMo a c
     revert h h'
-    cases a <;> cases b <;> cases c <;> decide
+    cases a <;> cases b <;> cases c <;> sbf_klein
   mo_irrefl := by
     intro a
     change ¬ sbfMo a a
