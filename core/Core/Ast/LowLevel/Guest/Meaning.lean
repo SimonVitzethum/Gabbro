@@ -131,7 +131,9 @@ theorem guestRightDecision : GuestRightDecisionAussage := by
     simp only [evaluateGuestRight, hfault, if_true, Bool.not_true]
     simp only [hbuffer, Bool.not_false, if_false]
     simp only [hrange, decide_eq_true_eq, Bool.not_false, if_false]
-    simp only [hconsumed, if_false, Option.isSome_some]
+    simp only [hconsumed, if_false]
+    simp only [Bool.false_eq_true, Bool.not_true, decide_true, if_false,
+      Option.isSome_some]
   · intro policy guest s h
     simp only [evaluateGuestRight, h, if_true, if_false,
       Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
