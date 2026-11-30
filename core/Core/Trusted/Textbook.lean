@@ -1,12 +1,12 @@
 module
 
-public import Core.Trusted.Proofs.Ref.NonEmpty
+public import Core.Trusted.Properties
 
 /-
   Standard textbook formulations of the guarantees of `Ref` (PERFECT-MODEL §2.7) and the proved
   implications from the pinned definitions in `Properties`. Each formulation below is written over
-  the run itself, independently of `memorySafeAt`; the theorems are not vacuous because
-  `textbook_satisfiable` reuses the non-trivial run of `NonEmpty`.
+  the run itself, independently of `memorySafeAt`; `textbook_satisfiable` (module
+  `Proofs/Ref/TextbookSatisfiable`) shows that they hold together on a non-trivial run.
 -/
 
 @[expose] public section
@@ -207,16 +207,5 @@ theorem leakFree_clean (init : State) (steps : Run) (h : LeakFree init steps) : 
       rcases hcon with ⟨cap, hcap, cell, hcell, hgen, hlive⟩
       exact hl cap hcap cell hcell hgen hlive
   | _ => simp only [ctxEndsCleanAt]
-
-/-! One non-empty run satisfies all five standard formulations together, so none of the
-    implications above rests on contradictory premises. -/
-
-theorem textbook_satisfiable :
-    ∃ init steps, steps ≠ [] ∧ SpatiallySafe init steps ∧ TemporallySafe init steps ∧
-      NoStaleEffect init steps ∧ CtxEndsClean init steps := by
-  rcases refSatisfyingRunNonTrivial with ⟨init, steps, hne, hmem, _, htoctou, hleak, _, _, _, _⟩
-  exact ⟨init, steps, hne, memorySafe_spatial init steps hmem,
-    memorySafe_temporal init steps hmem, toctouFree_noStale init steps htoctou,
-    leakFree_clean init steps hleak⟩
 
 end Gabbro.Core.Ref

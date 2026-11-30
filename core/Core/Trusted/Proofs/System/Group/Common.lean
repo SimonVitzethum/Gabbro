@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.System.Rules
-public import Core.Trusted.ToRef
+public import Core.Trusted.Proofs.System.ToRef
 
 /-
   Shared shape for the BExternal part-3 rules. Every success step of an invisible construct emits no
