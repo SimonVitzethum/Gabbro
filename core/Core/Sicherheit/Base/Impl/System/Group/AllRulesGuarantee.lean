@@ -16,6 +16,7 @@ public import Core.Sicherheit.Base.Impl.System.Group.BExternalPart3
 namespace Gabbro.Core.Base.Impl
 
 open Gabbro.Core.Ref
+open Gabbro.Core.Base.Impl.Group
 
 /-- A part-three rule whose success Aussage records `RefGuarantees`. -/
 theorem persistGood : GroupRuleGuarantee refStepGood Group.persistRule := by
@@ -92,7 +93,7 @@ theorem redundantCompareGood : GroupRuleGuarantee refStepGood Group.redundantCom
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A clock observation is good at every state. -/
-theorem clockReadGood : GroupRuleGuarantee refStepGood clockReadRule := by
+theorem clockReadGood : GroupRuleGuarantee refStepGood Group.clockReadRule := by
   intro s t e hr
   rcases hr with ⟨c, observed, hok, he, ht⟩ | ⟨c, hnot, he, ht⟩
   · rw [he]
@@ -113,86 +114,168 @@ theorem protectedReadGood : GroupRuleGuarantee refStepGood Group.protectedReadRu
     rcases hok with ⟨husable, hcell, hnewest, hkey⟩
     rcases hcell with ⟨cell, hcells, hle, hlt⟩
     refine ⟨?_, ?_, ?_, trivial, ?_, ?_, trivial⟩
-    · exact ⟨husable, cell, by simpa only [Group.protectedReadEv] using hle,
-        by simpa only [Group.protectedReadEv] using hlt, by
-          simp only [Group.protectedReadEv, Ref.AccessKind.writes]⟩
+    · refine ⟨husable, cell, ?_, ?_, ?_, ?_⟩
+      · simpa only [BaseSystem.toRef] using hcells
+      · simpa only [Group.protectedReadEv] using hle
+      · simpa only [Group.protectedReadEv] using hlt
+      · simp only [Group.protectedReadEv, Ref.AccessKind.writes]
     · cases hauth : authBy with
       | none => simp only [Group.protectedReadStep, Ref.toctouFreeAt]
       | some a => simpa only [Group.protectedReadStep, Ref.toctouFreeAt] using hnewest a hauth
-    · simp only [Ref.leakFreeAt]
+    · simp only [Group.protectedReadStep, Ref.leakFreeAt]
     · exact hkey
     · simp only [Group.protectedReadStep, Ref.confinementAt]
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
-/-- Every field of the combined record carries the six properties proved by the groups. -/
-theorem allRules_goodNoCrypto : GroupRulesGuarantee goodNoCrypto allRules := by
+/-- The security record carries the full bundle for its five concurrency-backed fields and for
+    erasure; every other field stays closed. -/
+theorem eraseHighGood : GroupRuleGuarantee refStepGood eraseHighRule := by
+  apply guaranteesSplit_good (α := AccessOp) (step := fun op => eraseStep op)
+    (Q := fun s t op => eraseHighSpec op ∧ accessCan s op ∧
+      t.toRef = Ref.Step.apply s.toRef (eraseStep op))
+  intro s e t hr
+  rcases Group.eraseHighToRef s e t hr with
+    ⟨op, hspec, hcan, he, htref, hg⟩ | ⟨k, he, ht⟩
+  · exact Or.inl ⟨op, he, hg, hspec, hcan, htref⟩
+  · exact Or.inr ⟨k, he, ht⟩
+
+theorem securityRulesGood : GroupRulesGuarantee goodNoCrypto securityRules := by
   intro name s t e hr
   cases he : BaseEvent.toRefOpt e with
   | none => simp only [he]
   | some step =>
       simp only [he]
       cases name <;>
-        simp only [allRules, Group.bExternalPart3Rules, Group.externalRules, externalRules,
-          concurrencyRules, Memory.memoryRules, securityRules, GroupRules.rule] at hr ⊢
+        simp only [securityRules, GroupRules.rule] at hr ⊢
       all_goals first
-        | exact refGood_to_noCrypto (memoryGood BName.letRegion s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.allocRegion s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.freeRegion s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.load s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.store s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.swap s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.cas s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.fetchAdd s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.fence s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.confirm s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.publish s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.grant s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.lend s t e hr)
-        | exact refGood_to_noCrypto (memoryGood BName.takeBack s t e hr)
-        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.spawn s t e hr)
-        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.join s t e hr)
-        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.clockRead s t e hr)
         | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.keyCreate s t e hr)
         | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.nonceCreate s t e hr)
         | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.wrap s t e hr)
         | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.measure s t e hr)
         | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.attest s t e hr)
-        | exact refGood_to_noCrypto (lockAcquireGood concRank s t e hr)
-        | exact refGood_to_noCrypto (lockReleaseGood s t e hr)
-        | exact refGood_to_noCrypto (waitConditionGood concRank s t e hr)
-        | exact refGood_to_noCrypto (askGood s t e hr)
-        | exact refGood_to_noCrypto (consumeAnswerGood s t e hr)
-        | exact refGood_to_noCrypto (emitGood s t e hr)
-        | exact refGood_to_noCrypto (releaseGood s t e hr)
-        | exact deviceReadGoodNoCrypto s t e hr
-        | exact deviceWriteGoodNoCrypto s t e hr
-        | exact deviceFallibleReadGoodNoCrypto s t e hr
-        | exact refGood_to_noCrypto (deviceTransitionGood s t e hr)
-        | exact deviceConsumeGoodNoCrypto s t e hr
-        | exact refGood_to_noCrypto (deviceLendGood s t e hr)
-        | exact refGood_to_noCrypto (deviceTakeBackGood s t e hr)
-        | exact refGood_to_noCrypto (partTwoGood BName.map s t e hr)
-        | exact refGood_to_noCrypto (partTwoGood BName.unmap s t e hr)
-        | exact refGood_to_noCrypto (partTwoGood BName.protect s t e hr)
-        | exact refGood_to_noCrypto (partTwoGood BName.flush s t e hr)
-        | exact refGood_to_noCrypto (partTwoGood BName.stateDecl s t e hr)
-        | exact refGood_to_noCrypto (partTwoGood BName.jump s t e hr)
-        | exact refGood_to_noCrypto (partTwoGood BName.jumpLong s t e hr)
-        | exact refGood_to_noCrypto (partTwoGood BName.entryDecl s t e hr)
-        | exact refGood_to_noCrypto (partTwoGood BName.waitInterrupt s t e hr)
-        | exact refGood_to_noCrypto (partTwoGood BName.stopCore s t e hr)
-        | exact refGood_to_noCrypto (persistGood s t e hr)
-        | exact refGood_to_noCrypto (protectedReadGood s t e hr)
-        | exact refGood_to_noCrypto (redundantCompareGood s t e hr)
-        | exact refGood_to_noCrypto (laneGood s t e hr)
-        | exact refGood_to_noCrypto (barrierGood s t e hr)
-        | exact refGood_to_noCrypto (specialCellGood s t e hr)
-        | exact refGood_to_noCrypto (clockReadGood s t e hr)
-        | exact refGood_to_noCrypto (suspendSystemGood s t e hr)
-        | exact refGood_to_noCrypto (suspendCoreGood s t e hr)
-        | exact refGood_to_noCrypto (resumeArrivalGood s t e hr)
-        | exact noRule_guarantee goodNoCrypto
+        | exact refGood_to_noCrypto (eraseHighGood s t e hr)
+        | exfalso; exact hr
+
+theorem memoryRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto r) :
+    GroupRulesGuarantee goodNoCrypto (Memory.memoryRules r) := by
+  intro name s t e hstep
+  cases he : BaseEvent.toRefOpt e with
+  | none => simp only [he]
+  | some step =>
+      simp only [he] at hr ⊢
+      cases name <;>
+        simp only [Memory.memoryRules, GroupRules.rule] at hstep ⊢
+      all_goals first
+        | exact refGood_to_noCrypto (memoryGood BName.letRegion s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.allocRegion s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.freeRegion s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.load s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.store s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.swap s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.cas s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.fetchAdd s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.fence s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.confirm s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.publish s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.grant s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.lend s t e hstep)
+        | exact refGood_to_noCrypto (memoryGood BName.takeBack s t e hstep)
+        | exact hr name s t e hstep
+        | exfalso; exact hstep
+
+theorem concurrencyRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto r) :
+    GroupRulesGuarantee goodNoCrypto (concurrencyRules concRank r) := by
+  intro name s t e hstep
+  cases he : BaseEvent.toRefOpt e with
+  | none => simp only [he]
+  | some step =>
+      simp only [he] at hr ⊢
+      cases name <;>
+        simp only [concurrencyRules, GroupRules.rule] at hstep ⊢
+      all_goals first
+        | exact refGood_to_noCrypto (lockAcquireGood concRank s t e hstep)
+        | exact refGood_to_noCrypto (lockReleaseGood s t e hstep)
+        | exact refGood_to_noCrypto (waitConditionGood concRank s t e hstep)
+        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.spawn s t e hstep)
+        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.join s t e hstep)
+        | exact hr name s t e hstep
+        | exfalso; exact hstep
+
+theorem externalRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto r) :
+    GroupRulesGuarantee goodNoCrypto (externalRules r) := by
+  intro name s t e hstep
+  cases he : BaseEvent.toRefOpt e with
+  | none => simp only [he]
+  | some step =>
+      simp only [he] at hr ⊢
+      cases name <;>
+        simp only [externalRules, GroupRules.rule] at hstep ⊢
+      all_goals first
+        | exact refGood_to_noCrypto (askGood s t e hstep)
+        | exact refGood_to_noCrypto (consumeAnswerGood s t e hstep)
+        | exact refGood_to_noCrypto (emitGood s t e hstep)
+        | exact refGood_to_noCrypto (releaseGood s t e hstep)
+        | exact deviceReadGoodNoCrypto s t e hstep
+        | exact deviceWriteGoodNoCrypto s t e hstep
+        | exact deviceFallibleReadGoodNoCrypto s t e hstep
+        | exact refGood_to_noCrypto (deviceTransitionGood s t e hstep)
+        | exact deviceConsumeGoodNoCrypto s t e hstep
+        | exact refGood_to_noCrypto (deviceLendGood s t e hstep)
+        | exact refGood_to_noCrypto (deviceTakeBackGood s t e hstep)
+        | exact hr name s t e hstep
+        | exfalso; exact hstep
+
+theorem groupExternalRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto r) :
+    GroupRulesGuarantee goodNoCrypto (Group.externalRules r) := by
+  intro name s t e hstep
+  cases he : BaseEvent.toRefOpt e with
+  | none => simp only [he]
+  | some step =>
+      simp only [he] at hr ⊢
+      cases name <;>
+        simp only [Group.externalRules, GroupRules.rule] at hstep ⊢
+      all_goals first
+        | exact refGood_to_noCrypto (partTwoGood BName.map s t e hstep)
+        | exact refGood_to_noCrypto (partTwoGood BName.unmap s t e hstep)
+        | exact refGood_to_noCrypto (partTwoGood BName.protect s t e hstep)
+        | exact refGood_to_noCrypto (partTwoGood BName.flush s t e hstep)
+        | exact refGood_to_noCrypto (partTwoGood BName.stateDecl s t e hstep)
+        | exact refGood_to_noCrypto (partTwoGood BName.jump s t e hstep)
+        | exact refGood_to_noCrypto (partTwoGood BName.jumpLong s t e hstep)
+        | exact refGood_to_noCrypto (partTwoGood BName.entryDecl s t e hstep)
+        | exact refGood_to_noCrypto (partTwoGood BName.waitInterrupt s t e hstep)
+        | exact refGood_to_noCrypto (partTwoGood BName.stopCore s t e hstep)
+        | exact hr name s t e hstep
+        | exfalso; exact hstep
+
+theorem bExternalPart3RulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto r) :
+    GroupRulesGuarantee goodNoCrypto (Group.bExternalPart3Rules r) := by
+  intro name s t e hstep
+  cases he : BaseEvent.toRefOpt e with
+  | none => simp only [he]
+  | some step =>
+      simp only [he] at hr ⊢
+      cases name <;>
+        simp only [Group.bExternalPart3Rules, GroupRules.rule] at hstep ⊢
+      all_goals first
+        | exact refGood_to_noCrypto (persistGood s t e hstep)
+        | exact refGood_to_noCrypto (protectedReadGood s t e hstep)
+        | exact refGood_to_noCrypto (redundantCompareGood s t e hstep)
+        | exact refGood_to_noCrypto (laneGood s t e hstep)
+        | exact refGood_to_noCrypto (barrierGood s t e hstep)
+        | exact refGood_to_noCrypto (specialCellGood s t e hstep)
+        | exact refGood_to_noCrypto (clockReadGood s t e hstep)
+        | exact refGood_to_noCrypto (suspendSystemGood s t e hstep)
+        | exact refGood_to_noCrypto (suspendCoreGood s t e hstep)
+        | exact refGood_to_noCrypto (resumeArrivalGood s t e hstep)
+        | exact hr name s t e hstep
+        | exfalso; exact hstep
+
+/-- Every field of the combined record carries the six properties proved by the groups. -/
+theorem allRules_goodNoCrypto : GroupRulesGuarantee goodNoCrypto allRules := by
+  exact bExternalPart3RulesGood (groupExternalRulesGood (externalRulesGood
+    (concurrencyRulesGood (memoryRulesGood securityRulesGood))))
 
 /-- Projection of the six-property carrier onto one property. -/
 theorem guarantee_of_noCrypto {P : Ref.State → Ref.Step → Prop}
