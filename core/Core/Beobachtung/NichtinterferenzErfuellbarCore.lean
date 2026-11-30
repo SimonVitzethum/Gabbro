@@ -14,6 +14,7 @@ public import Core.Maschine.Schritte.LaeufeCoreNonEmpty
 namespace Gabbro.Core.Beobachtung
 
 open Katalog Maschine Annahme
+open Annahme.Hosted
 
 /-- The hardware-core NI comparison premises hold jointly at the generic unit type: two low-equal core
     runs of an accepted unit under core environments with the same public policy. -/
