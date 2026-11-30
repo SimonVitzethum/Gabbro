@@ -29,8 +29,15 @@ def ImageLayoutAussage : Prop :=
 
 theorem image_layout : ImageLayoutAussage := by
   intro record ok
-  simp only [ImageRecord.layoutOk, Bool.and_eq_true] at ok
-  rcases ok with ⟨fits, names, addresses, placedNames, aligned⟩
+  have decomposed :
+      record.entries.all record.format.entryFits = true ∧
+      (record.entries.map (fun entry => entry.name.val)).Nodup ∧
+      (record.entries.filterMap ImageEntry.address).Nodup ∧
+      (record.placements.map (fun placement => placement.item.val)).Nodup ∧
+      record.placements.all (fun placement =>
+        !(placement.alignment == 0) && placement.address % placement.alignment == 0) = true := by
+    simpa only [ImageRecord.layoutOk, Bool.and_eq_true] using ok
+  rcases decomposed with ⟨fits, names, addresses, placedNames, aligned⟩
   refine ⟨?_, names, addresses, ?_⟩
   · intro entry member
     exact List.all_eq_true.mp fits entry member
@@ -51,32 +58,44 @@ theorem image_entry_too_large_refused : ImageEntryTooLargeRefusedAussage := by
   intro record entry limit found sized
   simp only [ImageRecord.decide, found, sized, Option.getD_some]
 
-/-- A placement of a declared item at a positive, aligned address is decided as placed. -/
+/-- A positive alignment whose address is a multiple of it makes the placement condition false.
+    This is the arithmetic step behind the decision, proved separately from the `if`. -/
+def PlacementConditionAussage : Prop :=
+  ∀ (placement : Placement),
+    placement.alignment > 0 →
+    (placement.address % placement.alignment == 0) = true →
+    (placement.alignment == 0 || placement.address % placement.alignment != 0) = false
+
+theorem placement_condition : PlacementConditionAussage := by
+  intro placement positive aligned
+  cases zero : (placement.alignment == 0) with
+  | true => exact (Nat.ne_of_gt positive (beq_iff_eq.mp zero)).elim
+  | false =>
+    cases remainder : (placement.address % placement.alignment == 0) with
+    | true => simp only [zero, remainder, Bool.not_true, Bool.false_or]
+    | false => rw [aligned] at remainder; cases remainder
+
+/-- A placement of a declared item whose condition is false is decided as placed. -/
 def PlacementDecisionAussage : Prop :=
   ∀ (record : ImageRecord) (placement : Placement),
     record.entries.any (fun entry => entry.name.val == placement.item.val) = true →
-    placement.alignment > 0 →
-    (placement.address % placement.alignment == 0) = true →
+    (placement.alignment == 0 || placement.address % placement.alignment != 0) = false →
     record.placeDecision placement = .placed placement
 
 theorem placement_decision : PlacementDecisionAussage := by
-  intro record placement known positive aligned
-  simp only [ImageRecord.placeDecision, known, Bool.not_true, reduceIte,
-    beq_iff_eq, Nat.ne_of_gt positive, aligned, Bool.true_eq_false, Bool.false_or,
-    Bool.false_eq_true, reduceIte]
+  intro record placement known bad
+  simp only [ImageRecord.placeDecision, known, Bool.not_true, reduceIte, bad, reduceIte]
 
-/-- A placement at an address that is not a multiple of the alignment is refused with the placement
-    as its counterexample. -/
+/-- A placement whose condition is true is refused with the placement as its counterexample. -/
 def PlacementRefusedAussage : Prop :=
   ∀ (record : ImageRecord) (placement : Placement),
     record.entries.any (fun entry => entry.name.val == placement.item.val) = true →
-    (placement.address % placement.alignment == 0) = false →
+    (placement.alignment == 0 || placement.address % placement.alignment != 0) = true →
     record.placeDecision placement = .refusedAlignment placement
 
 theorem placement_refused : PlacementRefusedAussage := by
-  intro record placement known misaligned
-  simp only [ImageRecord.placeDecision, known, Bool.not_true, reduceIte, misaligned,
-    Bool.false_eq_true, reduceIte]
+  intro record placement known bad
+  simp only [ImageRecord.placeDecision, known, Bool.not_true, reduceIte, bad, reduceIte]
 
 /-- A published code value can only have come from the image record or a loaded module; raw bytes
     are refused. The restriction is structural in the decision, not a run-time check of a clause. -/
@@ -130,7 +149,8 @@ theorem make_executable : MakeExecutableAussage := by
         injection published with authorityEq publicationEq
         subst authority
         subst publication
-        exact ⟨rfl, rfl, rfl, rfl, rfl, rowPub, ⟨producer, region, rfl, rfl⟩⟩
+        simp only [rowPub]
+        exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, ⟨producer, region, rfl, rfl⟩⟩
 
 /-- A remaining writable alias, a raw value and a row that does not publish are all named refusals.
     None of them changes the state. -/
@@ -184,8 +204,7 @@ def MakeExecutableFrameAussage : Prop :=
 
 theorem make_executable_frame : MakeExecutableFrameAussage := by
   intro s value row cores authority publication published
-  simp only [ExecutableState.commit]
-  exact ⟨rfl, rfl, List.mem_append_right _ List.mem_singleton⟩
+  simp [ExecutableState.commit]
 
 /-- The three target rows are well-formed, publish, and execute their core step on every core of the
     set. The step names stay catalogue data; no instruction name appears in the model. -/
@@ -209,13 +228,15 @@ theorem publication_protocol : PublicationProtocolAussage := by
 
 def ImageMeaningAussage : Prop :=
   ImagePrintAussage ∧ ImageLayoutAussage ∧ ImageEntryTooLargeRefusedAussage ∧
-  PlacementDecisionAussage ∧ PlacementRefusedAussage ∧ CodeValueProducerAussage ∧
+  PlacementConditionAussage ∧ PlacementDecisionAussage ∧ PlacementRefusedAussage ∧
+  CodeValueProducerAussage ∧
   MakeExecutableAussage ∧ MakeExecutableRefusedAussage ∧ NoPublicationRefusedAussage ∧
   RevokeAliasesAussage ∧ MakeExecutableFrameAussage ∧ PublicationProtocolAussage
 
 theorem image_meaning : ImageMeaningAussage :=
-  ⟨image_print, image_layout, image_entry_too_large_refused, placement_decision,
-    placement_refused, code_value_producer, make_executable, make_executable_refused,
+  ⟨image_print, image_layout, image_entry_too_large_refused, placement_condition,
+    placement_decision, placement_refused, code_value_producer, make_executable,
+    make_executable_refused,
     no_publication_refused, revoke_aliases, make_executable_frame, publication_protocol⟩
 
 end Gabbro.Core.Ast.LowLevel
