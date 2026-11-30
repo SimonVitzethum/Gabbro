@@ -19,7 +19,7 @@ def witnessInvs : (l : LoopSite) → LoopInv l := fun _ _ => True
 theorem witnessBCoreChecked : BCoreChecked witnessFunctions := by
   refine ⟨witnessInvs, ?_, ?_, ?_, ?_, ?_⟩
   · intro fn hmem
-    simp only [witnessFunctions, List.mem_cons, List.mem_singleton] at hmem
+    simp only [witnessFunctions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with rfl | rfl
     · simp only [callee, calleeBody, calleeBodyBlock, BBraced.breakLabelsOk,
         BBlock.breakLabelsOk, BStmt.breakLabelsOk, BCore.breakLabelsOk, List.any_nil,
@@ -29,7 +29,7 @@ theorem witnessBCoreChecked : BCoreChecked witnessFunctions := by
         BBlock.breakLabelsOk, BStmt.breakLabelsOk, BCore.breakLabelsOk, witnessName_beq,
         List.any_cons, List.any_nil, Bool.or_true, Bool.and_true]
   · intro fn hmem
-    simp only [witnessFunctions, List.mem_cons, List.mem_singleton] at hmem
+    simp only [witnessFunctions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with rfl | rfl
     · simp only [callee, calleeBody, calleeBodyBlock, BBraced.callsResolved,
         BBlock.callsResolved, BStmt.callsResolved, BCore.callsResolved]
@@ -39,7 +39,7 @@ theorem witnessBCoreChecked : BCoreChecked witnessFunctions := by
         findFunction, witnessFunctions, witnessName_beq, List.find?_cons, if_pos,
         callArgsFit, fitTypes, List.map_nil, List.reverse_nil]
   · intro fn hmem occ hocc
-    simp only [witnessFunctions, List.mem_cons, List.mem_singleton] at hmem
+    simp only [witnessFunctions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with rfl | rfl
     · simp only [callee, calleeBody, calleeBodyBlock, BFunction.loopSites, BBraced.loops,
         BBlock.loops, BStmt.loops, BCore.loops, List.mem_singleton] at hocc
@@ -57,7 +57,7 @@ theorem witnessBCoreChecked : BCoreChecked witnessFunctions := by
             (by simp only [Expr.static]) (by simp only [Expr.static]) rangeBody []
       · cases hremaining
   · intro fn hmem site hsite
-    simp only [witnessFunctions, List.mem_cons, List.mem_singleton] at hmem
+    simp only [witnessFunctions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with rfl | rfl <;>
       simp only [BFunction.indirectSites, BBraced.indirectCalls, BBlock.indirectCalls,
         BStmt.indirectCalls, BCore.indirectCalls, callee, calleeBody, calleeBodyBlock,
@@ -76,8 +76,10 @@ def WitnessCheckedRealLoopAussage : Prop :=
 
 theorem witnessCheckedRealLoop_erfuellbar : WitnessCheckedRealLoopAussage := by
   refine ⟨witnessFunctions, witnessBCoreChecked, ?_, ?_, ?_, ?_⟩
-  · simp only [c1, rangeRest, belowLoop, mk, HasForLoopFrame, false_or, true_and, true_or]
-  · simp only [c10, rangeRest, belowLoop, mk, HasForLoopFrame, false_or, true_and, true_or]
+  · simp only [c1, c10, rangeRest, belowLoop, restAfterRange, mk, bracedRange, bracedFor,
+      loopFrame, HasForLoopFrame, false_or, true_and, true_or]
+  · simp only [c1, c10, rangeRest, belowLoop, restAfterRange, mk, bracedRange, bracedFor,
+      loopFrame, HasForLoopFrame, false_or, true_and, true_or]
   · simp only [forLoopRemaining]
     omega
   · intro h
