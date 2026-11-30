@@ -64,8 +64,10 @@ theorem memoryGuarantee_memorySafe : GroupRulesGuarantee Ref.memorySafeAt Memory
       Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
       Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
       Memory.memLendRule, Memory.memTakeBackRule]
-  · exact silentRule_guarantee _
-  · exact noRule_guarantee _
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
   all_goals
     apply memGuard_guarantee
     intro s step h
@@ -92,8 +94,10 @@ theorem memoryGuarantee_toctouFree : GroupRulesGuarantee Ref.toctouFreeAt Memory
       Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
       Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
       Memory.memLendRule, Memory.memTakeBackRule]
-  · exact silentRule_guarantee _
-  · exact noRule_guarantee _
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
   all_goals
     apply memGuard_guarantee
     intro s step h
@@ -120,8 +124,10 @@ theorem memoryGuarantee_leakFree : GroupRulesGuarantee Ref.leakFreeAt Memory.mem
       Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
       Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
       Memory.memLendRule, Memory.memTakeBackRule]
-  · exact silentRule_guarantee _
-  · exact noRule_guarantee _
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
   all_goals
     apply memGuard_guarantee
     intro s step h
@@ -140,8 +146,10 @@ theorem memoryGuarantee_noDownFlow : GroupRulesGuarantee Ref.noDownFlowAt Memory
       Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
       Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
       Memory.memLendRule, Memory.memTakeBackRule]
-  · exact silentRule_guarantee _
-  · exact noRule_guarantee _
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
   all_goals
     apply memGuard_guarantee
     intro s step h
@@ -160,8 +168,10 @@ theorem memoryGuarantee_cryptoHygienic : GroupRulesGuarantee Ref.cryptoHygienicA
       Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
       Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
       Memory.memLendRule, Memory.memTakeBackRule]
-  · exact silentRule_guarantee _
-  · exact noRule_guarantee _
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
   all_goals
     apply memGuard_guarantee
     intro s step h
@@ -187,8 +197,10 @@ theorem memoryGuarantee_confinement : GroupRulesGuarantee Ref.confinementAt Memo
       Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
       Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
       Memory.memLendRule, Memory.memTakeBackRule]
-  · exact silentRule_guarantee _
-  · exact noRule_guarantee _
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
   all_goals
     apply memGuard_guarantee
     intro s step h
@@ -214,8 +226,10 @@ theorem memoryGuarantee_erasure : GroupRulesGuarantee Ref.erasureAt Memory.memGr
       Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
       Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
       Memory.memLendRule, Memory.memTakeBackRule]
-  · exact silentRule_guarantee _
-  · exact noRule_guarantee _
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
   all_goals
     apply memGuard_guarantee
     intro s step h
