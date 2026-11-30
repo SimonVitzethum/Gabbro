@@ -47,7 +47,8 @@ theorem cxAskQMem : cxAskQ ∈ cxAskState.shared.questions := by
 theorem cxAskFresh : cxAskM ∉ cxAskState.shared.answered := by
   have h : cxAskState.shared.answered = [] := rfl
   rw [h]
-  exact by decide
+  intro hm
+  cases hm
 
 theorem cxAskPre : askPre cxAskState 0 :=
   ⟨cxAskCtx, cxAskQ, cxAskQMem, rfl⟩
@@ -70,6 +71,6 @@ theorem allRules_askProvenanceAt_false :
   have hf := h BName.ask cxAskState cxAskT (some (.ref (Ref.Step.recv 0 cxAskM))) cxAskFires
   simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.askProvenanceAt, BaseSystem.toRef,
     cxAskState, cxAskQ, cxAskM, Shared.empty] at hf
-  exact absurd hf (by decide)
+  exact nomatch hf
 
 end Gabbro.Core.Base.Impl
