@@ -160,6 +160,23 @@ theorem compatRefines (rule : GroupRule)
               rw [ht]
 
 
+
+/-- One guarded memory step refines. -/
+theorem memStepRuleRefines (shape : Ref.Step → Prop) (prop : BaseSystem → Ref.Step → Prop)
+    (kind : BaseSystem → Ref.Step → ErrorKind) (step : Ref.Step) :
+    GroupRuleRefinesAussage (Memory.memStepRule shape prop kind step) := by
+  intro s t e hr
+  rcases hr with ⟨_, he, ht⟩ | ⟨_, he, ht⟩
+  · left
+    refine ⟨step, ?_, ?_⟩
+    · rw [he]
+      rfl
+    · rw [ht]
+      exact Memory.applyRefStep_toRef s step
+  · right
+    rw [he]
+    exact ⟨rfl, by rw [ht]⟩
+
 /-- The refinement obligation holds for every field of the combined rule record, with no premise
     bundle left over. -/
 def AllRulesRefinesAussage : Prop := GroupRulesRefinesAussage allRules
@@ -176,6 +193,7 @@ theorem allRules_refines : AllRulesRefinesAussage := by
       | apply ruleFromStepRefines
       | apply ruleFromSilentRefines; intro s; rfl
       | apply invisibleRefines; intro s; rfl
+      | apply memStepRuleRefines
       | apply memRule_refines
       | apply memSilentRule_refines
       | exact noRule_refines
