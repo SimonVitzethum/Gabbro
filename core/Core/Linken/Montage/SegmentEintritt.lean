@@ -24,6 +24,17 @@ open Gabbro.Core.Maschine
 open Gabbro.Core.Katalog
 open Gabbro.Core.Ast.InternalState
 
+/-- The control classifier names exactly the four forms that can enter a module. -/
+theorem istRufOderRueckkehr_forms (b : Befehl) (h : IstRufOderRueckkehr b = true) :
+    (∃ name args bind, b = .rufe name args bind) ∨ (∃ name, b = .starte name) ∨
+      (∃ src typ, b = .zurueck src typ) ∨ b = .rueckVoid := by
+  cases b with
+  | rufe name args bind => exact Or.inl ⟨name, args, bind, rfl⟩
+  | starte name => exact Or.inr (Or.inl ⟨name, rfl⟩)
+  | zurueck src typ => exact Or.inr (Or.inr (Or.inl ⟨src, typ, rfl⟩))
+  | rueckVoid => exact Or.inr (Or.inr (Or.inr rfl))
+  | _ => simp only [IstRufOderRueckkehr, Bool.false_eq_true] at h
+
 /-- A control instruction at a boundary enters its module: its successor is running, in the band
     and open. The last two come from the backward argument over the crash-free running span, not
     from the refuted running invariant. -/
@@ -276,17 +287,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
               · subst c0
                 have head_k : kopf (verknuepfteFragmente plan).code (ρ.zeit.zustand k) c = some b0 := head_k0
                 by_cases hcall : IstRufOderRueckkehr b0 = true
-                · have hbforms :
-                    (∃ name args bind, b0 = .rufe name args bind) ∨ (∃ name, b0 = .starte name) ∨
-                      (∃ src typ, b0 = .zurueck src typ) ∨ b0 = .rueckVoid := by
-                    cases b0 <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true] at hcall ⊢
-                    all_goals
-                      first
-                      | trivial
-                      | exact Or.inl ⟨_, _, _, rfl⟩
-                      | exact Or.inr (Or.inl ⟨_, rfl⟩)
-                      | exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
-                      | exact Or.inr (Or.inr (Or.inr rfl))
+                · have hbforms := istRufOderRueckkehr_forms b0 hcall
                 exact eintritt_nach_kontrollschritt plan (verknuepfteFragmente plan) hlink hpriv
                   ρ hρ t.val i₀ k m off c b0 u0 w0 plan0 spur0 hband hki hi₀t hseg₀ head_k
                   hbforms regel aus hnotclosed_t
