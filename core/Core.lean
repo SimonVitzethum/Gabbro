@@ -171,6 +171,8 @@ public import Core.Trusted.Proofs.System.Group.Combined.AllRulesGuaranteeAux
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesGuarantee
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesSystemRun
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesErfuellbar
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesAHelpers
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesALockDiscipline
 public import Core.Ast.Expression.SExprRes
 public import Core.Ast.Program.Sugar.Elsif
 public import Core.Ast.Program.Sugar.AwaitSwap
