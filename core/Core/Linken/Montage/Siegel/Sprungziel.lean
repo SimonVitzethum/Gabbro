@@ -66,9 +66,11 @@ theorem istAbschluss_am_ende (m : Modul) (letzter : Bool)
     module: its successor is either unchanged, a back edge, or a sealed forward target. -/
 theorem auswerten_nicht_fallthrough_am_ende (b : Befehl) (r : Rahmen) (live : Nat → Bool)
     (pos len : Nat) (hlen : pos + 1 = len)
+    (hcall : IstRufOderRueckkehr b = false)
     (hziel : sprungZielInnen pos len b = true) (hclosed : istAbschluss b = true) :
     (b.auswerten r live).pc ≠ r.pc + 1 := by
-  cases b <;> simp only [istAbschluss, Bool.false_eq_true, Bool.true_eq_false] at hclosed
+  cases b <;> simp only [IstRufOderRueckkehr, istAbschluss, Bool.false_eq_true,
+    Bool.true_eq_false] at hcall hclosed
   case ende => simp only [Befehl.auswerten]; omega
   case springe distance =>
     simp only [Befehl.auswerten, sprungZielInnen, decide_eq_true_eq] at hziel ⊢
