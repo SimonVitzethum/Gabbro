@@ -185,7 +185,7 @@ theorem askAtGuarantee_devicePhase (c : Ref.Ctx) :
     GroupRuleGuarantee Ref.devicePhaseAt (askRuleAt c) := by
   intro s t e hr
   rcases hr with ⟨hpre, hA | hB⟩ | ⟨hnot, he, ht⟩
-  · rcases hA with ⟨q, m, _, _, _, _, _, he, ht⟩
+  · rcases hA with ⟨q, m, _, _, _, _, _, _, he, ht⟩
     rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.devicePhaseAt]
   · rcases hB with ⟨q, _, _, he, ht⟩
