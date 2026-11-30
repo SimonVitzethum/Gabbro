@@ -84,8 +84,8 @@ theorem groupSample_mapOk : mapOk groupSample sampleMap := by
       change some groupSampleCell = some cell at hb
       injection hb with hc
       subst cell
+      change 10 + 4 ≤ 20 ∨ 20 + 4 ≤ 10
       left
-      simp only [sampleMap, groupSampleCell]
       omega
     · have hnone : groupSample.shared.cells b = none := by
         simp only [groupSample, if_neg hb10]
@@ -140,7 +140,7 @@ theorem stopCoreGroupStep : SysStep s1 e2 s1 := by
     ErrorKind.accessWithoutHandle s1 e2 s1
   refine ⟨sampleStop, Or.inl ⟨?_, rfl, rfl⟩⟩
   exact ⟨applyStep_active groupSample (mapStep sampleMap) 0 groupSample_active0,
-    by simp only [s1, applyStep, sampleStop, groupSample]⟩
+    by simp only [s1, applyStep, sampleStop, groupSample, Shared.empty]⟩
 
 def ExternalGroupSatisfiableAussage : Prop :=
   ∃ (s t : BaseSystem) (es : SysEvents),
