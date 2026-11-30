@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 594 inventory entries: 124 covered, 205 productions, 265 open
-  (103 sofort, 9 substrat, 1 pegel, 152 entwurf). The three L4 forms marked
+  Counts over the 594 inventory entries: 151 covered, 205 productions, 238 open
+  (76 sofort, 9 substrat, 1 pegel, 152 entwurf). The three L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,7 +42,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 103 entries. -/
+/-- 76 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -113,24 +113,6 @@ def offenSofort : List OffeneForm :=
     ⟨"low.L4.12", "12", "ExecTree / ExecForm", .sofort, "cpu.update microcode"⟩,
     ⟨"low.L5.7", "7", "ExecTree / Device", .sofort, "switch to a thread"⟩,
     ⟨"low.L5.8", "8", "ExecTree / Device", .sofort, "backtrace"⟩,
-    ⟨"low.L7.4", "4", "ExecTree / ExecForm", .sofort, "interrupts off"⟩,
-    ⟨"low.L7.5", "5", "ExecTree / ExecForm", .sofort, "priority at least"⟩,
-    ⟨"low.L7.6", "6", "ExecTree / ExecForm", .sofort, "send interrupt"⟩,
-    ⟨"low.L7.7", "7", "ExecTree / ExecForm", .sofort, "route line"⟩,
-    ⟨"low.L7.8", "8", "ExecTree / ExecForm", .sofort, "timer.at and timer.after"⟩,
-    ⟨"low.L7.9", "9", "ExecTree / ExecForm", .sofort, "watch"⟩,
-    ⟨"low.L7.10", "10", "ExecTree / ExecForm", .sofort, "Watchpoint and breakpoint entries"⟩,
-    ⟨"low.L7.11", "11", "ExecTree / ExecForm", .sofort, "step a thread, guest or virtual core"⟩,
-    ⟨"low.L7.12", "12", "ExecTree / ExecForm", .sofort, "counter.start"⟩,
-    ⟨"low.L7.13", "13", "ExecTree / ExecForm", .sofort, "Performance overflow entry"⟩,
-    ⟨"low.L8.1", "1", "ExecTree / Device", .sofort, "enter guest"⟩,
-    ⟨"low.L8.2", "2", "ExecTree / Device", .sofort, "System-call entry"⟩,
-    ⟨"low.L8.3", "3", "ExecTree / Device", .sofort, "copy from guest"⟩,
-    ⟨"low.L8.4", "4", "ExecTree / Device", .sofort, "copy to guest"⟩,
-    ⟨"low.L8.5", "5", "ExecTree / Device", .sofort, "grant ports"⟩,
-    ⟨"low.L8.6", "6", "ExecTree / Device", .sofort, "grant device"⟩,
-    ⟨"low.L8.7", "7", "ExecTree / Device", .sofort, "grant cycles"⟩,
-    ⟨"low.L8.8", "8", "ExecTree / Device", .sofort, "grant register"⟩,
     ⟨"low.L9.1", "1", "ExecTree / ExecForm", .sofort, "start core with its arrival frame"⟩,
     ⟨"low.L13.1", "1", "Decl / ExecTree", .sofort, "Image declaration"⟩,
     ⟨"low.L13.2", "2", "Decl / ExecTree", .sofort, "place a code item"⟩,
@@ -139,10 +121,7 @@ def offenSofort : List OffeneForm :=
     ⟨"low.L16.1", "1", "ExecTree / Device", .sofort, "io.space.new"⟩,
     ⟨"low.L16.2", "2", "ExecTree / Device", .sofort, "Discover an isolation group with group_of"⟩,
     ⟨"low.L16.3", "3", "ExecTree / Device", .sofort, "attach group with PASID and ATS policy"⟩,
-    ⟨"low.L16.4", "4", "ExecTree / Device", .sofort, "DMA fault entry"⟩,
-    ⟨"low.L18.1", "1", "ExecTree / ExecForm", .sofort, "wait at least"⟩,
-    ⟨"low.L18.2", "2", "ExecTree / ExecForm", .sofort, "wait until"⟩,
-    ⟨"low.L18.3", "3", "ExecTree / ExecForm", .sofort, "timed core within a deadline with a late exit"⟩
+    ⟨"low.L16.4", "4", "ExecTree / Device", .sofort, "DMA fault entry"⟩
   ]
 /-- 9 entries. -/
 def offenSubstrat : List OffeneForm :=
