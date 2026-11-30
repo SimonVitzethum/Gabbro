@@ -115,7 +115,7 @@ theorem suspendCore : SuspendCoreAussage := by
   · intro s e t h
     rcases h with ⟨c, h⟩
     exact invisibleRule_toRef (suspendCoreOk c) (suspendCoreAfter c) .brokenLockDiscipline
-      (fun s => suspendCoreAfter_toRef c s) s e t h
+      (fun s => suspendCoreAfter_toRef c s) s t e h
   · intro s t h
     rcases h with ⟨c, h⟩
     exact ⟨c, invisibleRule_frame (suspendCoreOk c) (suspendCoreAfter c) .brokenLockDiscipline
@@ -184,7 +184,7 @@ theorem resumeArrival : ResumeArrivalAussage := by
   · intro s e t h
     rcases h with ⟨c, h⟩
     exact invisibleRule_toRef (resumeArrivalOk c) (resumeArrivalAfter c) .brokenLockDiscipline
-      (fun s => resumeArrivalAfter_toRef c s) s e t h
+      (fun s => resumeArrivalAfter_toRef c s) s t e h
   · intro s t h
     rcases h with ⟨c, h⟩
     exact ⟨c, invisibleRule_frame (resumeArrivalOk c) (resumeArrivalAfter c) .brokenLockDiscipline
