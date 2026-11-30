@@ -45,7 +45,7 @@ theorem immErfWf : immErfGraph.Wohlgeformt where
   rf_liest := by intro w r h; exact False.elim h
   rf_ort := by intro w r h; exact False.elim h
   rf_wert := by intro w r h; exact False.elim h
-  rf_eindeutig := by intro w w' r h h'; exact h.1
+  rf_eindeutig := by intro w w' r h h'; exact h
   mo_schreibt := by intro a b h; exact False.elim h
   mo_ort := by intro a b h; exact False.elim h
   mo_trans := by intro a b c h; exact False.elim h
@@ -55,8 +55,8 @@ theorem immErfWf : immErfGraph.Wohlgeformt where
     exact False.elim (hne (Subsingleton.elim _ _))
   rmw_nicht_na := by
     intro a h
-    exfalso
-    simpa only [immErfGraph, immErfLab, Graph.istRmw] using h
+    simp only [immErfGraph, immErfLab, Graph.istRmw] at h
+    cases h
 
 theorem immErf_rf_voll : ∀ r, immErfGraph.liest r → ∃ w, immErfGraph.rf w r := by
   intro r hl
@@ -65,8 +65,8 @@ theorem immErf_rf_voll : ∀ r, immErfGraph.liest r → ∃ w, immErfGraph.rf w 
 
 theorem immErf_kein_zaun (a : ImmErfEv) : ¬ immErfGraph.istZaun a := by
   intro hz
-  exfalso
-  simpa only [immErfGraph, immErfLab, Graph.istZaun] using hz
+  simp only [immErfGraph, immErfLab, Graph.istZaun] at hz
+  cases hz
 
 /-- Every happens-before step of this graph is impossible. -/
 theorem immErf_kein_hbSchritt {a b : ImmErfEv} (h : immErfGraph.hbSchritt a b) : False := by
@@ -153,8 +153,8 @@ theorem immErfUebersetzung : Graph.ImmZuRC11 immErfGraph immErfZ where
     intro a b h
     rcases h with ⟨_, _, _, hl, hr⟩ | ⟨hza, _, _⟩
     · rcases hl with ⟨hsc, _⟩ | ⟨hz, _⟩
-      · exfalso
-        simpa only [immErfGraph, immErfLab, Graph.sc, Graph.modus] using hsc
+      · simp only [immErfGraph, immErfLab, Graph.sc, Graph.modus] at hsc
+        cases hsc
       · exact False.elim (immErf_kein_zaun a hz.1)
     · exact False.elim (immErf_kein_zaun a hza.1)
 
