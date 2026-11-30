@@ -30,16 +30,6 @@ theorem memoryRefinesRules : GroupRulesRefinesAussage Memory.memGroupRules := by
     | exact memRule_refines _ _ _
     | exact noRule_refines
 
-/-- Filling the memory group preserves refinement of every other group's field. -/
-theorem memoryRefinesRules_preserve (r : GroupRules) (hr : GroupRulesRefinesAussage r) :
-    GroupRulesRefinesAussage (Memory.memoryRules r) := by
-  intro name
-  cases name <;> simp only [Memory.memoryRules, GroupRules.rule, noRule]
-  all_goals first
-    | exact memSilentRule_refines
-    | exact memRule_refines _ _ _
-    | exact hr name
-
 /-- The success premise of a discharged memory rule: the group's own premise plus all seven
     `Ref` properties on the state before the step. -/
 def dischargeProp (prop : BaseSystem → Ref.Step → Prop) (s : BaseSystem) (step : Ref.Step) : Prop :=
@@ -188,20 +178,22 @@ theorem allocExtra (s : BaseSystem) (step : Ref.Step) (h : Memory.allocShape ste
     Ref.noDownFlowAt s.toRef step ∧ Ref.cryptoHygienicAt s.toRef step ∧
     Ref.erasureAt s.toRef step ∧ Ref.confinementAt s.toRef step := by
   cases step <;> simp only [Memory.allocShape, Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt,
-    Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt] at h ⊢
+    Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_true, true_and] at h ⊢
 
 /-- Joint satisfiability: a non-empty run of three real memory steps with the full discharge bundles. -/
 def MemoryDischargeErfuellbarAussage : Prop :=
-  ∃ (rules : GroupRules) (s t u v : BaseSystem) (es : SysEvents) (e : Option BaseEvent),
+  ∃ (rules : GroupRules) (s t u v : BaseSystem) (es : SysEvents)
+    (e1 e2 e3 : Option BaseEvent),
     GroupRulesRefinesAussage rules ∧ GroupRulesGuarantee Ref.memorySafeAt rules ∧
     GroupRulesGuarantee Ref.toctouFreeAt rules ∧ GroupRulesGuarantee Ref.leakFreeAt rules ∧
     GroupRulesGuarantee Ref.noDownFlowAt rules ∧ GroupRulesGuarantee Ref.cryptoHygienicAt rules ∧
     GroupRulesGuarantee Ref.erasureAt rules ∧ GroupRulesGuarantee Ref.confinementAt rules ∧
     s.contexts 0 = some c0 ∧ s.contexts 1 = some c0 ∧
-    SysStep s e t ∧ SysStep t e u ∧ SysStep u e v ∧ SysRun s [e, e, e] v ∧ es = [e, e, e]
+    SysStep s e1 t ∧ SysStep t e2 u ∧ SysStep u e3 v ∧
+    SysRun s [e1, e2, e3] v ∧ es = [e1, e2, e3]
 
 theorem memoryDischarge_erfuellbar : MemoryDischargeErfuellbarAussage := by
-  have hstep0 : SysStep dischargeMemGroupRules Memory.satStep0 Memory.satStart Memory.satS1 := by
+  have hstep0 : SysStep Memory.satStart Memory.satStep0 Memory.satS1 := by
     apply SysStep.memStep dischargeMemGroupRules .allocRegion
     simp only [GroupRules.rule, dischargeMemGroupRules, dischargeMemoryRules, Memory.memoryRules,
       dischargeMemRule, Memory.memAllocRegionRule, Memory.memRule, Memory.satStep0]
@@ -209,7 +201,7 @@ theorem memoryDischarge_erfuellbar : MemoryDischargeErfuellbarAussage := by
     · exact Memory.memStepRule_success Memory.allocShape Memory.regionProp Memory.allocErrorKind
         Memory.satStart Memory.satAlloc0 Memory.satGuardAlloc0
     · exact ⟨Memory.satGuardAlloc0.2.2.1, allocExtra Memory.satStart Memory.satAlloc0 (by simp only [Memory.allocShape])⟩
-  have hstep1 : SysStep dischargeMemGroupRules Memory.satStep1 Memory.satS1 Memory.satS2 := by
+  have hstep1 : SysStep Memory.satS1 Memory.satStep1 Memory.satS2 := by
     apply SysStep.memStep dischargeMemGroupRules .allocRegion
     simp only [GroupRules.rule, dischargeMemGroupRules, dischargeMemoryRules, Memory.memoryRules,
       dischargeMemRule, Memory.memAllocRegionRule, Memory.memRule, Memory.satStep1]
@@ -217,7 +209,7 @@ theorem memoryDischarge_erfuellbar : MemoryDischargeErfuellbarAussage := by
     · exact Memory.memStepRule_success Memory.allocShape Memory.regionProp Memory.allocErrorKind
         Memory.satS1 Memory.satAlloc1 Memory.satGuardAlloc1
     · exact ⟨Memory.satGuardAlloc1.2.2.1, allocExtra Memory.satS1 Memory.satAlloc1 (by simp only [Memory.allocShape])⟩
-  have hstep2 : SysStep dischargeMemGroupRules Memory.satStep2 Memory.satS2 Memory.satS3 := by
+  have hstep2 : SysStep Memory.satS2 Memory.satStep2 Memory.satS3 := by
     apply SysStep.memStep dischargeMemGroupRules .allocRegion
     simp only [GroupRules.rule, dischargeMemGroupRules, dischargeMemoryRules, Memory.memoryRules,
       dischargeMemRule, Memory.memAllocRegionRule, Memory.memRule, Memory.satStep2]
@@ -226,10 +218,11 @@ theorem memoryDischarge_erfuellbar : MemoryDischargeErfuellbarAussage := by
         Memory.satS2 Memory.satAlloc2 Memory.satGuardAlloc2
     · exact ⟨Memory.satGuardAlloc2.2.2.1, allocExtra Memory.satS2 Memory.satAlloc2 (by simp only [Memory.allocShape])⟩
   refine ⟨dischargeMemGroupRules, Memory.satStart, Memory.satS1, Memory.satS2, Memory.satS3,
-    [Memory.satStep0, Memory.satStep1, Memory.satStep2], Memory.satStep0,
-    dischargeMemRefinesRules, memoryGuarantee_memorySafe, memoryGuarantee_toctouFree,
-    memoryGuarantee_leakFree, memoryGuarantee_noDownFlow, memoryGuarantee_cryptoHygienic,
-    memoryGuarantee_erasure, memoryGuarantee_confinement, ?_, ?_, hstep0, hstep1, hstep2, ?_, rfl⟩
+    [Memory.satStep0, Memory.satStep1, Memory.satStep2], Memory.satStep0, Memory.satStep1,
+    Memory.satStep2, dischargeMemRefinesRules, memoryGuarantee_memorySafe,
+    memoryGuarantee_toctouFree, memoryGuarantee_leakFree, memoryGuarantee_noDownFlow,
+    memoryGuarantee_cryptoHygienic, memoryGuarantee_erasure, memoryGuarantee_confinement,
+    ?_, ?_, hstep0, hstep1, hstep2, ?_, rfl⟩
   · simp only [Memory.satStart]
   · simp only [Memory.satStart]
   · exact SysRun.cons hstep0 (SysRun.cons hstep1 (SysRun.cons hstep2 (SysRun.nil _)))
