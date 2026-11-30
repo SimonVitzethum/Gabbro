@@ -34,7 +34,7 @@ private def gapStep : Ref.Step :=
 
 private theorem gapUsable : Ref.Usable gapSys.toRef 0 gapCap := by
   refine ⟨?_, ?_⟩
-  · simp only [gapSys, BaseSystem.toRef, List.mem_singleton]
+  · simp only [gapSys, BaseSystem.toRef, if_pos, List.mem_singleton]
   · refine ⟨gapCell, ?_, rfl, rfl⟩
     simp only [gapSys, BaseSystem.toRef, if_pos]
 
@@ -54,8 +54,8 @@ private theorem gapFire0 :
 
 private theorem gapFire :
     allRules.rule BName.deviceRead gapSys (some (.ref gapStep)) (gapSys.applyStep gapStep) := by
-  simpa only [allRules, Group.bExternalPart3Rules, Group.externalRules, externalRules,
-    concurrencyRules, Memory.memoryRules, securityRules, GroupRules.rule] using gapFire0
+  change deviceReadRule gapSys (some (.ref gapStep)) (gapSys.applyStep gapStep)
+  exact gapFire0
 
 /-- The unqualified cryptographic-hygiene guarantee of the combined rule record is false: a device
     read through a live handle to a key cell fires and emits an access that the pinned property
