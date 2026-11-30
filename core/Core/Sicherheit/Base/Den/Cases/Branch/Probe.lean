@@ -10,10 +10,12 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
-set_option linter.unusedVariables false in
-theorem probe_all {functions : List BFunction} {subject : DenSubject}
-    {out : Outcome subject.result subject.scope} (h : Den functions subject out) : True := by
-  induction h <;> trace_state <;> trivial
+#check seekReturn
+#check stepCore
+#check startOfSubject
+#check coreNormalSound
+#check coreReturnSound
+#check BaseConfig
 
 end Gabbro.Core.Base.Den
 
