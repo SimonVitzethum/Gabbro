@@ -143,7 +143,7 @@ theorem evalTerm_int_eq {lo hi : Int} (z : Zahl lo hi) (t : Term) (env : Env)
     (h : evalTerm env t = valOfWert (.int lo hi) z) : evalInt env t = z.wert := by
   unfold evalInt
   rw [h]
-  rfl
+  simp only [valOfWert]
 
 /-- Translation preserves evaluation for every expression it accepts. The `old` flag selects the
     snapshot: current-snapshot terms are read in `now`, old-snapshot terms in `old`. -/
@@ -156,7 +156,7 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
     (fun {ty} e => ∀ t, termOfExprLayer old e = some t →
       evalTerm (envPair scope before after) t = valOfWert ty (e.wert (if old then before else after)))
     (fun _ _ => True) (fun _ _ _ => True) (fun _ _ => True)
-    ?lit ?binary ?trueLit ?falseLit ?variable ?negativeLit ?neg ?not ?div ?compare ?logic
+    ?lit ?binary ?trueLit ?falseLit ?«variable» ?negativeLit ?neg ?not ?div ?compare ?logic
     ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
     ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
     ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue ty e
