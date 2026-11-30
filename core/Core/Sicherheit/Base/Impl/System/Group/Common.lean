@@ -209,7 +209,7 @@ theorem stepRule_errorIff {α : Type} {P : BaseSystem → α → Prop} {step : �
   · intro hr
     rcases (h s (some (.error k')) t).mp hr with ⟨p, hp⟩
     rcases hp with ⟨hP, he, ht⟩ | ⟨hnot, he, ht⟩
-    · simpa only [Option.map_some] at he
+    · simp only [Option.map_some] at he
       cases he
     · refine ⟨p, hnot, ht, ?_⟩
       cases he
