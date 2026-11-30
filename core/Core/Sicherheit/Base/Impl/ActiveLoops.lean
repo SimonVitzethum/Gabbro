@@ -10,17 +10,16 @@ namespace Gabbro.Core.Base.Impl
 open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 
-/-! A step preserves the written invariant of a loop frame it exposes at the head. The invariant of
-    a frame already at the head is carried by the step; the locally discharged cases are loop entry,
-    iteration and the exposure after a labelled break or an exit. Popping the braced body of a loop
-    exposes its frame again; the invariant at that point is the induction step of the written loop
-    condition over a full iteration and is supplied as a named premise. -/
+/-! Local step only. This module records the single-step shape of `ActiveLoopsInv`; it is not the
+    run-level preservation guarantee. Its last premise is the invariant of every loop frame the
+    successor exposes at the head, which in the body-exit case is the very assertion to be proved.
+    `ActiveLoopsRun` replaces that premise with the written `LoopVC` induction step over a body run
+    and names the remaining bridge. -/
 
-/-- The step preservation obligation for the written invariant of active loops. The last premise is
-    the invariant of any loop frame the successor exposes at its head; for a frame reached by entry
-    it is discharged by `InvEntry`, for a frame reached by iteration by the induction step of
-    `LoopVC`, and for a frame reached by a labelled break or an exit by the invariant recorded at
-    the corresponding mark. -/
+/-- Local step obligation only, not a standalone preservation theorem: the last premise is the
+    invariant of any loop frame the successor exposes at its head. A loop frame is exposed at the
+    head by popping the braced frame of its body; there that premise is the claim itself, so this
+    obligation does not establish preservation on its own. -/
 def ActiveLoopsInvStepAussage : Prop :=
   ∀ (invs : (l : LoopSite) → LoopInv l) {c next : BaseConfig},
     BaseStep c next →

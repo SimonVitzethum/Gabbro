@@ -24,12 +24,12 @@ theorem externalRefinesRules : GroupRulesRefinesAussage Group.externalGroupRules
   all_goals first
     | exact stepRuleCase_refines Group.map_case
     | exact stepRuleCase_refines Group.unmap_case
-    | exact silentRuleCase_refines Group.protect_case
+    | exact stepRuleCase_refines Group.protect_case
     | exact stepRuleCase_refines Group.flush_case
-    | exact silentRuleCase_refines Group.stateDecl_case
-    | exact silentRuleCase_refines Group.jump_case
-    | exact silentRuleCase_refines Group.jumpLong_case
-    | exact silentRuleCase_refines Group.entryDecl_case
+    | exact stepRuleCase_refines Group.stateDecl_case
+    | exact stepRuleCase_refines Group.jump_case
+    | exact stepRuleCase_refines Group.jumpLong_case
+    | exact stepRuleCase_refines Group.entryDecl_case
     | exact silentRuleCase_refines Group.waitInterrupt_case
     | exact silentRuleCase_refines Group.stopCore_case
     | exact noRule_refines
@@ -41,21 +41,21 @@ def GroupStepFires (rules : GroupRules) (name : BName) (s t : BaseSystem)
 
 /-- Joint satisfiability: the premise bundle and a non-empty run with four different group steps. -/
 def ImplRefinesRefErfuellbarAussage : Prop :=
-  ∃ (rules : GroupRules) (s s1 s2 s3 : BaseSystem) (e1 e2 : Option BaseEvent),
+  ∃ (rules : GroupRules) (s s1 s2 : BaseSystem) (e1 e2 eDecl : Option BaseEvent),
     GroupRulesRefinesAussage rules ∧
     s.contexts 0 ≠ none ∧ s.contexts 1 ≠ none ∧
     GroupStepFires rules BName.map s s1 e1 ∧
-    GroupStepFires rules BName.stateDecl s1 s2 e2 ∧
-    GroupStepFires rules BName.waitInterrupt s2 s3 e2 ∧
-    GroupStepFires rules BName.stopCore s3 s3 e2 ∧
-    SysRun s [e1, e2, e2, e2] s3 ∧
+    GroupStepFires rules BName.waitInterrupt s1 s1 e2 ∧
+    GroupStepFires rules BName.stopCore s1 s1 e2 ∧
+    GroupStepFires rules BName.stateDecl s1 s2 eDecl ∧
+    SysRun s [e1, e2, e2, eDecl] s2 ∧
     BName.map ≠ BName.stateDecl ∧ BName.map ≠ BName.waitInterrupt ∧
     BName.map ≠ BName.stopCore ∧ BName.stateDecl ≠ BName.waitInterrupt ∧
     BName.stateDecl ≠ BName.stopCore ∧ BName.waitInterrupt ≠ BName.stopCore
 
 theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
-  refine ⟨Group.externalGroupRules, Group.groupSample, Group.s1, Group.s1, Group.s1,
-    Group.e1, Group.e2, externalRefinesRules, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨Group.externalGroupRules, Group.groupSample, Group.s1, Group.s2,
+    Group.e1, Group.e2, Group.eDecl, externalRefinesRules, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · change (if (0 : Nat) = 0 then some c0 else if 0 = 1 then some c0 else none) ≠ none
     rw [if_pos rfl]
     exact Option.some_ne_none c0
@@ -69,13 +69,6 @@ theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
       exact ⟨Group.sampleMap, Or.inl ⟨Group.groupSample_mapOk, rfl, rfl⟩⟩
     exact ⟨Group.mapGroupStep, SysStepUsesRules.extStep rfl BName.map Group.groupSample Group.s1
       Group.e1 hrule, hrule⟩
-  · have hrule : Group.externalGroupRules.rule BName.stateDecl Group.s1 Group.e2 Group.s1 := by
-      change ∃ p : Group.StateDeclReq, Group.ruleFrom (fun u => Group.stateDeclOk u p) none
-        (fun u => u) ErrorKind.accessWithoutHandle Group.s1 Group.e2 Group.s1
-      exact ⟨Group.sampleStateDecl, Or.inl ⟨Group.applyStep_active Group.groupSample
-        (Group.mapStep Group.sampleMap) 1 Group.groupSample_active1, rfl, rfl⟩⟩
-    exact ⟨Group.stateDeclGroupStep, SysStepUsesRules.extStep rfl BName.stateDecl Group.s1 Group.s1
-      Group.e2 hrule, hrule⟩
   · have hrule : Group.externalGroupRules.rule BName.waitInterrupt Group.s1 Group.e2 Group.s1 := by
       change ∃ p : Group.WaitInterruptReq, Group.ruleFrom (fun u => Group.waitInterruptOk u p) none
         (fun u => u) ErrorKind.accessWithoutHandle Group.s1 Group.e2 Group.s1
@@ -92,25 +85,34 @@ theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
           simp only [Group.s1, Group.applyStep, Group.sampleStop, Group.groupSample, Shared.empty]⟩
     exact ⟨Group.stopCoreGroupStep, SysStepUsesRules.extStep rfl BName.stopCore Group.s1 Group.s1
       Group.e2 hrule, hrule⟩
-  · exact SysRun.cons Group.mapGroupStep (SysRun.cons Group.stateDeclGroupStep
-      (SysRun.cons Group.waitInterruptGroupStep
-        (SysRun.cons Group.stopCoreGroupStep (SysRun.nil Group.s1))))
+  · have hrule : Group.externalGroupRules.rule BName.stateDecl Group.s1 Group.eDecl Group.s2 := by
+      change ∃ p : Group.StateDeclReq, Group.ruleFrom (fun u => Group.stateDeclOk u p)
+        (some (Group.stateDeclStep p)) (fun u => Group.applyStep u (Group.stateDeclStep p))
+        ErrorKind.accessWithoutHandle Group.s1 Group.eDecl Group.s2
+      exact ⟨Group.sampleStateDecl, Or.inl ⟨Group.applyStep_active Group.groupSample
+        (Group.mapStep Group.sampleMap) 1 Group.groupSample_active1, rfl, rfl⟩⟩
+    exact ⟨Group.stateDeclGroupStep, SysStepUsesRules.extStep rfl BName.stateDecl Group.s1 Group.s2
+      Group.eDecl hrule, hrule⟩
   · constructor
-    · intro h
-      cases h
-    constructor
-    · intro h
-      cases h
-    constructor
-    · intro h
-      cases h
-    constructor
-    · intro h
-      cases h
-    constructor
-    · intro h
-      cases h
-    · intro h
-      cases h
+    · exact SysRun.cons Group.mapGroupStep (SysRun.cons Group.waitInterruptGroupStep
+        (SysRun.cons Group.stopCoreGroupStep
+          (SysRun.cons Group.stateDeclGroupStep (SysRun.nil Group.s2))))
+    · constructor
+      · intro h
+        cases h
+      constructor
+      · intro h
+        cases h
+      constructor
+      · intro h
+        cases h
+      constructor
+      · intro h
+        cases h
+      constructor
+      · intro h
+        cases h
+      · intro h
+        cases h
 
 end Gabbro.Core.Base.Impl
