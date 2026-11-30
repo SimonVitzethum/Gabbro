@@ -85,10 +85,8 @@ theorem tso_immPpo_ghb (hk : G.XtsoKonsistent) {a b : E}
     · exact tso_immDeps_po hk.wf hd
     · exact tso_immRfi_po hk hrf
   have hpo : G.po a b := transGen_von_trans hk.wf.po_trans (transGen_mono hstep h.1)
-  obtain ⟨x, hfirst⟩ := transGen_kopf h.1
-  have hlx : G.liest x := hfirst.1
-  obtain ⟨_, hfrom⟩ := transGen_kopf h.1
-  have hla : G.liest a := hfrom.1
+  obtain ⟨_, hfirst⟩ := transGen_kopf h.1
+  have hla : G.liest a := hfirst.1
   by_cases hsa : G.schreibt a
   · have hu : G.istRmw a := G.xtso_istRmw_von_schreibt_liest hsa hla
     exact G.ghb_von_ppo (G.ppo_von_po hpo (Or.inr (Or.inr (Or.inl (Or.inr hu)))))
@@ -101,13 +99,13 @@ theorem tso_immBob_ppo (hk : G.XtsoKonsistent) {a b : E}
   · have hs : G.schreibt b := h.2.1
     by_cases hl : G.liest b
     · have hu : G.istRmw b := G.xtso_istRmw_von_schreibt_liest hs hl
-      exact G.ppo_von_po h.1 (Or.inr (Or.inr (Or.inl (Or.inr hu))))
+      exact G.ppo_von_po h.1 (Or.inr (Or.inr (Or.inr (Or.inr hu))))
     · exact G.ppo_von_po h.1 (Or.inr (Or.inl (fun hh => hl hh.2)))
   · have hl : G.liest a := h.1.1
     by_cases hs : G.schreibt a
     · have hu : G.istRmw a := G.xtso_istRmw_von_schreibt_liest hs hl
-      exact G.ppo_von_po h.1.2 (Or.inr (Or.inr (Or.inl (Or.inr hu))))
-    · exact G.ppo_von_po h.1.2 (Or.inr (Or.inl (fun hh => hs hh.1)))
+      exact G.ppo_von_po h.2 (Or.inr (Or.inr (Or.inl (Or.inr hu))))
+    · exact G.ppo_von_po h.2 (Or.inr (Or.inl (fun hh => hs hh.1)))
   · exact G.ppo_vor_barriere h.1 (Or.inl h.2)
   · exact G.ppo_nach_barriere h.2 (Or.inl h.1)
   · exact G.ppo_von_po h.2.1.1 (Or.inl h.2.1.2)
@@ -130,7 +128,7 @@ theorem tso_immAr_in_ghb (hk : G.XtsoKonsistent)
   · exact tso_immPpo_ghb hk hppo
   · exact tso_immDetour_ghb hk hdet
   · exact hpsc a b hpsc'
-  · exact hst.1
+  · exact False.elim hst.1
 
 /-- The IMM acyclicity axiom over a TSO execution. -/
 theorem tso_immAr_azyklisch (hk : G.XtsoKonsistent)
