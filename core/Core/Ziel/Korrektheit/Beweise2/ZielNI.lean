@@ -122,7 +122,17 @@ theorem zielNI_core_iff_vergleich (P : Katalog.Plattform) (B : FormBeleg) :
 theorem zielNI_core_zu_NIAlt (P : Katalog.Plattform) (B : FormBeleg) :
     Ziel.NI (R₀ P B) → Ziel.NIAlt (R₀ P B) := by
   intro ni E H₁ H₂ ρ₁ s₂ akzeptiert hw₁ hw₂ lauf umgebung zul niedrig
-  exact ni E H₁ H₂ ρ₁ s₂ akzeptiert (Katalog.hardware_to_core hw₁)
+  have kern := ni E H₁ H₂ ρ₁ s₂ akzeptiert (Katalog.hardware_to_core hw₁)
     (Katalog.hardware_to_core hw₂) ⟨lauf.1, lauf.2.core⟩ umgebung zul niedrig
+  rcases kern.1 with ⟨ρ₂, kernLauf, start, politik⟩
+  rcases ρ₂ with ⟨E₂, rechts⟩
+  change E₂ = E ∧ Maschine.LaeufeCore E₂ H₂ rechts at kernLauf
+  have tag : E₂ = E := kernLauf.1
+  subst E₂
+  have vollLauf : Maschine.Laeufe E H₂ rechts :=
+    ⟨hw₂, kernLauf.2.1, kernLauf.2.2.1, kernLauf.2.2.2.1, kernLauf.2.2.2.2⟩
+  refine ⟨⟨⟨E, rechts⟩, ⟨rfl, vollLauf⟩, start, politik⟩, ?_⟩
+  intro ρ₂ voll₂ start₂ politik₂
+  exact kern.2 ρ₂ ⟨voll₂.1, voll₂.2.core⟩ start₂ politik₂
 
 end Gabbro.Core.Ziel.Korrektheit
