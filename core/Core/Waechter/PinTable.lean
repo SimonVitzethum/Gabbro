@@ -459,7 +459,15 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Crypto.CtEqCostAussage, 10606890679753637931),
   (`Gabbro.Core.Crypto.CtEqDataAussage, 7165974803516623882),
   (`Gabbro.Core.Crypto.CryptoNoOutsideAlgorithmAussage, 9034303074219970692),
-  (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082)
+  (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082),
+  (`Gabbro.Core.Ast.LowLevel.AssignVmDeviceMeaningAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.AssignVmDeviceFrameAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.AssignVmDeviceRefusalAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.AssignVmDeviceJointAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.GuestAssignElaboriertAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.GuestAssignRealisiertAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.guestAssignSurfaceSchema, 0),
+  (`Gabbro.Core.Ast.LowLevel.guestAssignCoreSchema, 0)
 ]
 
 end Gabbro.Core.Waechter
