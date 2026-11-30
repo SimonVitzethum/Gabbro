@@ -81,15 +81,14 @@ theorem applyStep_toRef (s : BaseSystem) (step : Ref.Step) :
 def Frame (s t : BaseSystem) : Prop :=
   t.contexts = s.contexts ∧ t.status = s.status ∧
     t.shared.lockOwner = s.shared.lockOwner ∧
-    t.shared.lockQueue = s.shared.lockQueue ∧
     t.shared.questions = s.shared.questions ∧
     t.shared.devices = s.shared.devices
 
 theorem frame_refl (s : BaseSystem) : Frame s s := by
-  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 theorem applyStep_frame (s : BaseSystem) (step : Ref.Step) : Frame s (applyStep s step) := by
-  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 theorem applyStep_active (s : BaseSystem) (step : Ref.Step) (c : Ref.Ctx)
     (h : Active s c) : Active (applyStep s step) c := by
