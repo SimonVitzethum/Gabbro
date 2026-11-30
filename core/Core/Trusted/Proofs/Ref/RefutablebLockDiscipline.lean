@@ -10,4 +10,40 @@ namespace Gabbro.Core.Ref
 theorem lockDiscipline_refutable : ∃ init steps, ¬ LockDiscipline init steps :=
   refLockDisciplineViolated
 
+/-- Lock discipline is independent: acquiring below a held rank violates only lock
+    discipline; every other per-step guarantee holds for the same run (the step touches no
+    memory, message, device or crash state, and its context runs). -/
+theorem lockDiscipline_independent : ∀ d, ∃ init run, ¬ LockDiscipline init run ∧
+    MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧ NoDownFlow init run ∧
+    CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
+    AskProvenance init run ∧ DevicePhase init run ∧ ActiveOnly init run ∧
+    CrashConsistent init run ∧ ConstTime d init run ∧ BarrierComplete init run ∧
+    RightsOnlyShrink init run ∧ JumpDeclared init run ∧ ErasureOrder init run := by
+  intro d
+  let step : Step := .lockAcquire 0 1 0
+  let init : State := { State.empty (fun _ => 0) with locks := fun _ => some (0, 5) }
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · apply notAllSteps_of_notAt
+    intro h
+    simp only [lockDisciplineAt] at h
+    rcases h with ⟨hrank, _⟩
+    have hbad := hrank 1 5 rfl
+    cases hbad
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ rfl
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of _ _ trivial
+
 end Gabbro.Core.Ref
