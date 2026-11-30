@@ -58,8 +58,9 @@ theorem runLockDiscipline_wf : runLockDiscipline.WellFormed := by
   exact w
 
 /-- Happens-before of the run goes forward in the index. -/
-theorem runLockDiscipline_fwd : ∀ i j, Hb runLockDiscipline i j → i < j :=
-  hb_forward_of (fun a b (hh : runLockDiscipline.po a b) => hh.1) runLockDiscipline_sw
+theorem runLockDiscipline_fwd : ∀ i j, Hb runLockDiscipline i j → i < j := by
+  intro i j h
+  exact hb_forward_of (fun a b (hh : runLockDiscipline.po a b) => hh.1) runLockDiscipline_sw h
 
 theorem runLockDiscipline_spatial : Spatial runLockDiscipline := by
   intro i h e a d hacc
@@ -145,10 +146,10 @@ theorem runLockDiscipline_activeonly : ActiveOnly runLockDiscipline := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl := runLockDiscipline_event s (Ev.suspend e.ctx) h
+  · have hcl := (runLockDiscipline_event s (Ev.suspend e.ctx) h)
         obtain ⟨rfl, heq⟩ := hcl
         cases heq
-  · have hcl := runLockDiscipline_event s (Ev.stopCore e.ctx k) h
+  · have hcl := (runLockDiscipline_event s (Ev.stopCore e.ctx k) h)
         obtain ⟨rfl, heq⟩ := hcl
         cases heq
 

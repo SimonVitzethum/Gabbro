@@ -135,8 +135,9 @@ theorem runRightsShrink_wf : runRightsShrink.WellFormed := by
   exact w
 
 /-- Happens-before of the run goes forward in the index. -/
-theorem runRightsShrink_fwd : ∀ i j, Hb runRightsShrink i j → i < j :=
-  hb_forward_of (fun a b (hh : runRightsShrink.po a b) => hh.1) runRightsShrink_sw
+theorem runRightsShrink_fwd : ∀ i j, Hb runRightsShrink i j → i < j := by
+  intro i j h
+  exact hb_forward_of (fun a b (hh : runRightsShrink.po a b) => hh.1) runRightsShrink_sw h
 
 theorem runRightsShrink_hb01 : Hb runRightsShrink 0 1 := by
   have hpo : runRightsShrink.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
@@ -343,9 +344,9 @@ theorem runRightsShrink_activeonly : ActiveOnly runRightsShrink := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl := runRightsShrink_event s (Ev.suspend e.ctx) h
+  · have hcl := (runRightsShrink_event s (Ev.suspend e.ctx) h)
         rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · have hcl := runRightsShrink_event s (Ev.stopCore e.ctx k) h
+  · have hcl := (runRightsShrink_event s (Ev.stopCore e.ctx k) h)
         rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRightsShrink_crashconsistent : CrashConsistent runRightsShrink := by

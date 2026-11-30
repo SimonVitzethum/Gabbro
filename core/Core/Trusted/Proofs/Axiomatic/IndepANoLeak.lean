@@ -92,8 +92,9 @@ theorem runNoLeak_wf : runNoLeak.WellFormed := by
   exact w
 
 /-- Happens-before of the run goes forward in the index. -/
-theorem runNoLeak_fwd : ∀ i j, Hb runNoLeak i j → i < j :=
-  hb_forward_of (fun a b (hh : runNoLeak.po a b) => hh.1) runNoLeak_sw
+theorem runNoLeak_fwd : ∀ i j, Hb runNoLeak i j → i < j := by
+  intro i j h
+  exact hb_forward_of (fun a b (hh : runNoLeak.po a b) => hh.1) runNoLeak_sw h
 
 theorem runNoLeak_hb01 : Hb runNoLeak 0 1 := by
   have hpo : runNoLeak.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
@@ -179,9 +180,9 @@ theorem runNoLeak_activeonly : ActiveOnly runNoLeak := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl := runNoLeak_event s (Ev.suspend e.ctx) h
+  · have hcl := (runNoLeak_event s (Ev.suspend e.ctx) h)
         rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · have hcl := runNoLeak_event s (Ev.stopCore e.ctx k) h
+  · have hcl := (runNoLeak_event s (Ev.stopCore e.ctx k) h)
         rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_crashconsistent : CrashConsistent runNoLeak := by

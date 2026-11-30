@@ -151,8 +151,9 @@ theorem runCurrent_wf : runCurrent.WellFormed := by
   exact w
 
 /-- Happens-before of the run goes forward in the index. -/
-theorem runCurrent_fwd : ∀ i j, Hb runCurrent i j → i < j :=
-  hb_forward_of (fun a b (hh : runCurrent.po a b) => hh.1) runCurrent_sw
+theorem runCurrent_fwd : ∀ i j, Hb runCurrent i j → i < j := by
+  intro i j h
+  exact hb_forward_of (fun a b (hh : runCurrent.po a b) => hh.1) runCurrent_sw h
 
 theorem runCurrent_hb12 : Hb runCurrent 1 2 := by
   have hpo : runCurrent.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
@@ -364,9 +365,9 @@ theorem runCurrent_activeonly : ActiveOnly runCurrent := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl := runCurrent_event s (Ev.suspend e.ctx) h
+  · have hcl := (runCurrent_event s (Ev.suspend e.ctx) h)
         rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · have hcl := runCurrent_event s (Ev.stopCore e.ctx k) h
+  · have hcl := (runCurrent_event s (Ev.stopCore e.ctx k) h)
         rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_crashconsistent : CrashConsistent runCurrent := by
