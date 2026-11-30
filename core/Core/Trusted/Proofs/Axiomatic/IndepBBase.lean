@@ -1,0 +1,138 @@
+module
+
+public import Core.Trusted.Axiomatic
+import Init.Omega
+import Mathlib.Tactic.IntervalCases
+
+/-
+  Shared tools for the independence witnesses of the guarantees 12 to 22 of machine B
+  (`NonVacuous.GuaranteeList`): every witness run is read off a concrete event list with
+  `Execution.ofList`, so program order is the index order within one context and every
+  happens-before edge goes forward once synchronisation does. The three helpers here are
+  generic in the list: happens-before implies index order, well-formedness from that fact,
+  and the budget bound from per-event durations.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- The event projection of an event-list run is the list lookup. -/
+theorem ofList_event (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx) (i : Nat) :
+    (Execution.ofList evs dom0 members).event i = evs[i]? := rfl
+
+/-- The size of an event-list run is the list length. -/
+theorem ofList_size (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx) :
+    (Execution.ofList evs dom0 members).size = evs.length := rfl
+
+/-- Program order of an event-list run is the index order within one context. -/
+theorem ofList_po (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx) (i j : Nat) :
+    (Execution.ofList evs dom0 members).po i j =
+      (i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx) := rfl
+
+/-- Every happens-before edge of an event-list run whose synchronisation edges go forward
+    goes forward in the index order. -/
+theorem ofList_hb_lt {evs : List Ev} {dom0 : Ctx → Nat} {members : Nat → List Ctx}
+    (hsw : ∀ i j, Sw (Execution.ofList evs dom0 members) i j → i < j)
+    (a b : Nat) (h : Hb (Execution.ofList evs dom0 members) a b) : a < b := by
+  induction h with
+  | po h =>
+    rw [ofList_po] at h
+    exact h.1
+  | sw h => exact hsw _ _ h
+  | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
+
+/-- An event-list run is well formed once every synchronisation edge goes forward. -/
+theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx)
+    (hsw : ∀ i j, Sw (Execution.ofList evs dom0 members) i j → i < j) :
+    (Execution.ofList evs dom0 members).WellFormed := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i
+    rw [ofList_event]
+    constructor
+    · intro h
+      by_contra hc
+      have hc' : evs.length ≤ i := by omega
+      rw [List.getElem?_eq_none_iff.mpr hc'] at h
+      cases h
+    · intro h
+      have hne : evs[i]? ≠ none := by
+        intro he
+        rw [List.getElem?_eq_none_iff] at he
+        omega
+      cases h' : evs[i]? with
+      | none => exact absurd h' hne
+      | some _ => rfl
+  · intro i j e1 e2 h he1 he2
+    simp only [ofList_po, ofList_event] at h he1 he2
+    obtain ⟨_, a, b, ha, hb2, hctx⟩ := h
+    rw [he1] at ha
+    rw [he2] at hb2
+    have ha' : e1 = a := Option.some.inj.mp ha
+    have hb' : e2 = b := Option.some.inj.mp hb2
+    rw [ha', hb']
+    exact hctx
+  · intro i h
+    rw [ofList_po] at h
+    exact absurd h.1 (Nat.lt_irrefl i)
+  · intro i j k h1 h2
+    simp only [ofList_po] at h1 h2 ⊢
+    obtain ⟨lt1, a, b, ha, hb, hctx⟩ := h1
+    obtain ⟨lt2, c, d, hc, hd, hctx2⟩ := h2
+    rw [hc] at hb
+    have hbc : b = c := Option.some.inj.mp hb
+    subst hbc
+    exact ⟨Nat.lt_trans lt1 lt2, a, d, ha, hd, hctx.trans hctx2⟩
+  · intro i j e1 e2 hne he1 he2 hctx
+    simp only [ofList_po, ofList_event] at he1 he2 ⊢
+    by_cases h : i < j
+    · exact Or.inl ⟨h, e1, e2, he1, he2, hctx⟩
+    · have h' : j < i := by omega
+      exact Or.inr ⟨h', e2, e1, he2, he1, hctx.symm⟩
+  · intro i j h
+    simp only [ofList_event] at h ⊢
+    obtain ⟨_, _, c, c', l, rank, hi, hj, _⟩ := h
+    exact ⟨c, c', l, rank, hi, hj⟩
+  · intro i h
+    exact absurd (ofList_hb_lt hsw i i h) (Nat.lt_irrefl i)
+
+/-- An event-list run meets every budget once the list length times the per-event duration
+    bound fits: every indexed event lies below the length, and every charged duration is
+    bounded by `D`. -/
+theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
+    (hdur : ∀ e ∈ evs, e.duration ≤ D) (hle : evs.length * D ≤ B) :
+    BudgetsMet (Execution.ofList evs (fun _ => 0) (fun _ => [])) (fun _ => some B) := by
+  intro d b hb is hnodup hall
+  have hbB : b = B := Option.some.inj.mp hb
+  rw [hbB]
+  have hlen : is.length ≤ evs.length := by
+    have hsub : is.toFinset ⊆ Finset.range evs.length := by
+      intro i hi
+      have hmem : i ∈ is := List.mem_toFinset.mp hi
+      obtain ⟨e, he, _⟩ := hall i hmem
+      have he' : evs[i]? = some e := he
+      have hlt : i < evs.length := (List.getElem?_eq_some_iff.mp he').1
+      exact Finset.mem_range.mpr hlt
+    have hcard := Finset.card_le_card hsub
+    rw [Finset.card_range, List.toFinset_card_of_nodup hnodup] at hcard
+    exact hcard
+  have hmem : ∀ x ∈ is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0) (fun _ => [])).event i).map Ev.duration),
+      x ≤ D := by
+    intro x hx
+    obtain ⟨i, hi, hxi⟩ := List.mem_filterMap.mp hx
+    obtain ⟨e, he, _⟩ := hall i hi
+    have he' : evs[i]? = some e := he
+    have hdur : e.duration ≤ D := hdur e (List.mem_of_getElem? he')
+    rw [he] at hxi
+    simp only [Option.map_some, Option.some.injEq] at hxi
+    omega
+  have h4 := List.sum_le_length_nsmul _ _ hmem
+  simp only [nsmul_eq_mul] at h4
+  have h5 : (is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0) (fun _ => [])).event i).map Ev.duration)).length ≤
+      is.length :=
+    List.length_filterMap_le _ _
+  exact Nat.le_trans h4 (Nat.le_trans (Nat.mul_le_mul h5 le_rfl) hle)
+
+end Gabbro.Core.Axiomatic
