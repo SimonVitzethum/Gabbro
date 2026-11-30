@@ -46,7 +46,7 @@ theorem relRule_bundle {α : Type} (spec : α → Prop)
     (hsucc : ∀ s o st t, Rel s o (some (.ref st)) t → st = mkStep s o ∧ can s o ∧ t = mkApply s o)
     (herr : ∀ s o k t, Rel s o (some (.error k)) t → k = err s o ∧ ¬ can s o ∧ t = s)
     (hnone : ∀ s o t, Rel s o none t → False)
-    (htoref : ∀ s o, can s o → (mkApply s o).toRef = Ref.Step.apply s.toRef (mkStep s o))
+    (htoref : ∀ s o, spec o → can s o → (mkApply s o).toRef = Ref.Step.apply s.toRef (mkStep s o))
     (hgood : ∀ s o, spec o → can s o → refStepGood s.toRef (mkStep s o)) :
     GroupRuleRefinesAussage rule ∧ GroupRuleGuarantee refStepGood rule := by
   constructor
@@ -63,7 +63,7 @@ theorem relRule_bundle {α : Type} (spec : α → Prop)
           · rw [hst]
             rfl
           · rw [ht, hst]
-            exact htoref s o hcan
+            exact htoref s o hspec hcan
       | error k =>
           rcases herr s o k t hrel with ⟨hk, hnot, ht⟩
           right
@@ -172,8 +172,8 @@ theorem allocRule_bundle (spec : AllocSpec → Prop) :
     simpa only [allocRel] using h
   · intro s o t h
     simpa only [allocRel] using h
-  · intro s o h
-    exact (allocToRef spec s o h).1
+  · intro s o hspec h
+    exact (allocToRef spec s o hspec h).1
   · intro s o hspec h
     have ha := allocToRef spec s o hspec h
     refine ⟨ha.2.1, ?_, ?_, ?_, ha.2.2, ?_, ?_⟩ <;>
@@ -195,7 +195,7 @@ theorem wrapRule_bundle : GroupRuleRefinesAussage wrapRule ∧ GroupRuleGuarante
     simpa only [wrapRel] using h
   · intro s o t h
     simpa only [wrapRel] using h
-  · intro s o h
+  · intro s o _ h
     exact (wrapToRef s o h).1
   · intro s o _ h
     have hw := wrapToRef s o h
@@ -215,7 +215,7 @@ theorem measureRule_bundle : GroupRuleRefinesAussage measureRule ∧ GroupRuleGu
     simpa only [accessRel] using h
   · intro s o t h
     simpa only [accessRel] using h
-  · intro s o h
+  · intro s o _ h
     exact (accessToRef s o h).1
   · intro s o _ h
     have ha := accessToRef s o h
@@ -239,7 +239,7 @@ theorem attestRule_bundle : GroupRuleRefinesAussage attestRule ∧ GroupRuleGuar
     simpa only [attestRel] using h
   · intro s o t h
     simpa only [attestRel] using h
-  · intro s o h
+  · intro s o _ h
     exact (attestToRef s o h).1
   · intro s o _ h
     refine ⟨?_, ?_, ?_, (attestToRef s o h).2, ?_, ?_, ?_⟩ <;>
@@ -290,38 +290,31 @@ theorem guarantee_of_good {P : Ref.State → Ref.Step → Prop}
         simpa only [GroupRuleGuarantee, he] using hg s t e hr
       simpa only [he] using hproj s.toRef step hgood
 
-theorem coreConcGuarantee_memorySafe : GroupRulesGuarantee Ref.memorySafeAt coreConcGroupRules :=
-by
+theorem coreConcGuarantee_memorySafe : GroupRulesGuarantee Ref.memorySafeAt coreConcGroupRules  := by
   intro name
   guarantee_of_good (fun _ _ h => h.1) (coreConcGuaranteeGood name)
 
-theorem coreConcGuarantee_toctouFree : GroupRulesGuarantee Ref.toctouFreeAt coreConcGroupRules :=
-by
+theorem coreConcGuarantee_toctouFree : GroupRulesGuarantee Ref.toctouFreeAt coreConcGroupRules  := by
   intro name
   guarantee_of_good (fun _ _ h => h.2.1) (coreConcGuaranteeGood name)
 
-theorem coreConcGuarantee_leakFree : GroupRulesGuarantee Ref.leakFreeAt coreConcGroupRules :=
-by
+theorem coreConcGuarantee_leakFree : GroupRulesGuarantee Ref.leakFreeAt coreConcGroupRules  := by
   intro name
   guarantee_of_good (fun _ _ h => h.2.2.1) (coreConcGuaranteeGood name)
 
-theorem coreConcGuarantee_noDownFlow : GroupRulesGuarantee Ref.noDownFlowAt coreConcGroupRules :=
-by
+theorem coreConcGuarantee_noDownFlow : GroupRulesGuarantee Ref.noDownFlowAt coreConcGroupRules  := by
   intro name
   guarantee_of_good (fun _ _ h => h.2.2.2.1) (coreConcGuaranteeGood name)
 
-theorem coreConcGuarantee_cryptoHygienic : GroupRulesGuarantee Ref.cryptoHygienicAt coreConcGroupRules :=
-by
+theorem coreConcGuarantee_cryptoHygienic : GroupRulesGuarantee Ref.cryptoHygienicAt coreConcGroupRules  := by
   intro name
   guarantee_of_good (fun _ _ h => h.2.2.2.2.1) (coreConcGuaranteeGood name)
 
-theorem coreConcGuarantee_confinement : GroupRulesGuarantee Ref.confinementAt coreConcGroupRules :=
-by
+theorem coreConcGuarantee_confinement : GroupRulesGuarantee Ref.confinementAt coreConcGroupRules  := by
   intro name
   guarantee_of_good (fun _ _ h => h.2.2.2.2.2.1) (coreConcGuaranteeGood name)
 
-theorem coreConcGuarantee_erasure : GroupRulesGuarantee Ref.erasureAt coreConcGroupRules :=
-by
+theorem coreConcGuarantee_erasure : GroupRulesGuarantee Ref.erasureAt coreConcGroupRules  := by
   intro name
   guarantee_of_good (fun _ _ h => h.2.2.2.2.2.2) (coreConcGuaranteeGood name)
 
