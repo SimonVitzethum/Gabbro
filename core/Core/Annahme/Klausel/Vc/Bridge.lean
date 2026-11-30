@@ -28,7 +28,21 @@ def valOfWert : (ty : Ty .value) → Wert ty → Val
   | .int _ _, z => .int z.wert
   | .bool, b => .bool b
   | .array element _, vec => .array 0 (vec.toArray.toList.map (valOfWert element))
-  | _, _ => .int 0
+  | .productEnd, _ => .int 0
+  | .product _, _, _ => .int 0
+  | .record .., _ => .int 0
+  | .recordSchema .., _ => .int 0
+  | .sumEnd, _ => .int 0
+  | .sum .., _ => .int 0
+  | .variant .., _ => .int 0
+  | .variantSchema .., _ => .int 0
+  | .text _, _ => .int 0
+  | .carrierSchema .., _ => .int 0
+  | .effectGroupSchema _, _ => .int 0
+  | .address _, _ => .int 0
+  | .ownedRegion, _ => .int 0
+  | .regionView _, _ => .int 0
+  | .ptr .., _ => .int 0
 
 theorem valOfWert_int {lo hi : Int} (z : Zahl lo hi) : valOfWert (.int lo hi) z = .int z.wert := rfl
 
@@ -204,32 +218,35 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
     cases ht
     simp only [evalTerm, valOfWert_bool, Expr.wert]
   · intros
-    rename_i ty ref visible ordinary t ht
-    cases ty with
+    rename_i ref visible ordinary t ht
+    cases hty : ref.binding.type with
     | int lo hi =>
+        rw [hty] at ht
         by_cases hold : old
-        · simp only [termOfExprLayer, Local.binding, if_pos hold] at ht
+        · simp only [termOfExprLayer, if_pos hold] at ht
           cases ht
           simp only [evalTerm, envPair, valOfWert_int, valOfWert_bool, valOfWert_array, Expr.wert, Local.binding, if_pos hold, getAt_valsOfScope]
-        · simp only [termOfExprLayer, Local.binding, if_neg hold] at ht
+        · simp only [termOfExprLayer, if_neg hold] at ht
           cases ht
           simp only [evalTerm, envPair, valOfWert_int, valOfWert_bool, valOfWert_array, Expr.wert, Local.binding, if_neg hold, getAt_valsOfScope]
     | bool =>
+        rw [hty] at ht
         by_cases hold : old
-        · simp only [termOfExprLayer, Local.binding, if_pos hold] at ht
+        · simp only [termOfExprLayer, if_pos hold] at ht
           cases ht
-        · simp only [termOfExprLayer, Local.binding, if_neg hold] at ht
+        · simp only [termOfExprLayer, if_neg hold] at ht
           cases ht
           simp only [evalTerm, envPair, valOfWert_int, valOfWert_bool, valOfWert_array, Expr.wert, Local.binding, getAt_valsOfScope]
     | array element count =>
+        rw [hty] at ht
         by_cases hold : old
-        · simp only [termOfExprLayer, Local.binding, if_pos hold] at ht
+        · simp only [termOfExprLayer, if_pos hold] at ht
           cases ht
-        · simp only [termOfExprLayer, Local.binding, if_neg hold] at ht
+        · simp only [termOfExprLayer, if_neg hold] at ht
           cases ht
           simp only [evalTerm, envPair, valOfWert_int, valOfWert_bool, valOfWert_array, Expr.wert, Local.binding, getAt_valsOfScope]
     | _ =>
-        simp only [termOfExprLayer, Local.binding] at ht
+        simp only [termOfExprLayer] at ht
         cases ht
   · intros
     rename_i magnitude t ht
@@ -283,13 +300,13 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
                 cases ht
                 have hb : evalTerm (envPair scope before after) bt =
                     .array 0 ((base.wert after).toArray.toList.map (valOfWert _)) := by
-                  simpa only [valOfWert_int, valOfWert_bool, valOfWert_array] using baseIH bt (by simp only [termOfExprLayer, hB])
+                  simpa only [valOfWert_int, valOfWert_bool, valOfWert_array] using baseIH bt (by simp only [termOfExprLayer, Bool.false_eq_true, if_false, hB])
                 have hi : evalTerm (envPair scope before after) it =
                     .int ((index.wert after).wert) := by
-                  simpa only [valOfWert_int, valOfWert_bool, valOfWert_array] using indexIH it (by simp only [termOfExprLayer, hI])
+                  simpa only [valOfWert_int, valOfWert_bool, valOfWert_array] using indexIH it (by simp only [termOfExprLayer, Bool.false_eq_true, if_false, hI])
                 have hk : (index.wert after).wert.toNat < count := by
                   have pos := indexPosition (index.wert after) lower upper
-                  simpa only [Vector.size_toArray] using pos.isLt
+                  simpa only [Vector.size_toArray, pos] using pos.isLt
                 simpa only [evalTerm, valOfWert_int, valOfWert_bool, valOfWert_array, Expr.wert, Int.sub_zero, hb, hi,
                   getAt_array_vals (base.wert after) (index.wert after).wert.toNat hk]
   · intros
