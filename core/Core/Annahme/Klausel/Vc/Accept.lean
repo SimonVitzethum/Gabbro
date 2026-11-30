@@ -37,6 +37,7 @@ theorem accepted_iff_vcs_valid (vcs : VCList) :
       · intro accepted
         cases decided : Gabbro.Core.Annahme.Klausel.decide vc.formula with
         | valid =>
+            simp only [acceptVcs, decided] at accepted
             intro w mem
             simp only [List.mem_cons] at mem
             rcases mem with rfl | mem
@@ -47,10 +48,10 @@ theorem accepted_iff_vcs_valid (vcs : VCList) :
             cases accepted
       · intro hv
         have headValid : Gabbro.Core.Annahme.Klausel.decide vc.formula = Decision.valid :=
-          hv vc (by simp only [List.mem_cons])
+          hv vc (List.mem_cons_self vc rest)
         have tailValid : VCsValid rest := by
           intro w mem
-          exact hv w (by simp only [List.mem_cons]; right; exact mem)
+          exact hv w (List.mem_cons_of_mem vc mem)
         simp only [acceptVcs, headValid]
         exact ih.mpr tailValid
 
@@ -67,12 +68,12 @@ theorem refused_has_counterexample (vcs : VCList) (r : Refusal)
       | valid =>
           simp only [acceptVcs, decided] at h
           rcases ih h with ⟨w, mem, kind, cex, dom, bad⟩
-          exact ⟨w, by simp only [List.mem_cons]; right; exact mem, kind, cex, dom, bad⟩
+          exact ⟨w, List.mem_cons_of_mem vc mem, kind, cex, dom, bad⟩
       | counterexample e =>
           simp only [acceptVcs, decided] at h
           cases h
           have facts := Gabbro.Core.Annahme.Klausel.decide_counterexample vc.formula e decided
-          exact ⟨vc, by simp only [List.mem_cons], rfl, decided, facts.1, facts.2⟩
+          exact ⟨vc, List.mem_cons_self vc rest, rfl, decided, facts.1, facts.2⟩
 
 /-- A loop condition whose invariant and measure are valid on the written finite domain: the
     measure slot starts at 1 and the next-snapshot slot at 0. -/
