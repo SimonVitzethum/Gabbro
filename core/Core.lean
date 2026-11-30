@@ -164,6 +164,12 @@ public import Core.Ast.LowLevel.Exec.Timing.ProofsWait
 public import Core.Ast.LowLevel.Exec.Timing.ProofsTimed
 public import Core.Ast.LowLevel.Exec.Timing.ProofsIsolation
 public import Core.Ast.LowLevel.Exec.Timing.Registry
+public import Core.Ast.LowLevel.Exec.SharedSlot.Syntax
+public import Core.Ast.LowLevel.Exec.SharedSlot.State
+public import Core.Ast.LowLevel.Exec.SharedSlot.Meaning
+public import Core.Ast.LowLevel.Exec.SharedSlot.Obligations
+public import Core.Ast.LowLevel.Exec.SharedSlot.Proofs
+public import Core.Ast.LowLevel.Exec.SharedSlot.Registry
 
 public import Core.Annahme.Klausel.Syntax
 public import Core.Annahme.Klausel.Domain
