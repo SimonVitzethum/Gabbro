@@ -44,7 +44,8 @@ theorem zielNI_core_aus_spuren (P : Katalog.Plattform) (B : FormBeleg)
           ((R₀ P B).NiedrigeBeob E ρ₂) := by
   intro E H₁ H₂ ρ₁ s₂ hw₁ hw₂ links umgebung zul niedrig
   rcases ρ₁ with ⟨E₁, linksLauf⟩
-  change E₁ = E at links
+  change E₁ = E ∧ Maschine.LaeufeCore E₁ H₁ linksLauf at links
+  have tag : E₁ = E := links.1
   subst E₁
   change Katalog.HardwareCore E.katalog H₁ at hw₁
   change Katalog.HardwareCore E.katalog H₂ at hw₂
@@ -63,7 +64,7 @@ theorem zielNI_core_aus_spuren (P : Katalog.Plattform) (B : FormBeleg)
     change rechtsLauf.start = s₂ at start₂
     change (E = E ∧ ∃ h : E = E, Beobachtung.GleichePolitik E linksLauf (h ▸ rechtsLauf)) at politik
     obtain ⟨_, htag, gleich⟩ := politik
-    subst htag
+    cases htag
     change Beobachtung.NiedrigAequiv E (Beobachtung.NiedrigeBeob E linksLauf)
       (Beobachtung.NiedrigeBeob E rechtsLauf)
     exact spuren links.2 coreRechts.2 umgebung (start₂.symm ▸ niedrig) gleich
