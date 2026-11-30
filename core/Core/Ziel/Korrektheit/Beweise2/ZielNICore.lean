@@ -55,11 +55,14 @@ theorem zielNI_core_aus_spuren (P : Katalog.Plattform) (B : FormBeleg)
   obtain ⟨rechts, admitted, start, policy⟩ :=
     Beobachtung.vergleichslauf_core E links.2 hw₂ umgebung zul niedrig
   refine ⟨?_, ?_⟩
-  · refine ⟨⟨E, rechts⟩, rfl, admitted, rfl, ?_⟩
-    exact ⟨rfl, rfl, policy⟩
+  · refine ⟨⟨E, rechts⟩, rfl, admitted, ?_, ?_⟩
+    · change rechts.start = s₂
+      exact start
+    · exact ⟨rfl, rfl, policy⟩
   · intro ρ₂ coreRechts start₂ politik
     rcases ρ₂ with ⟨E₂, rechtsLauf⟩
-    change E₂ = E at coreRechts
+    change E₂ = E ∧ Maschine.LaeufeCore E₂ H₂ rechtsLauf at coreRechts
+    have tag₂ : E₂ = E := coreRechts.1
     subst E₂
     change rechtsLauf.start = s₂ at start₂
     change (E = E ∧ ∃ h : E = E, Beobachtung.GleichePolitik E linksLauf (h ▸ rechtsLauf)) at politik
