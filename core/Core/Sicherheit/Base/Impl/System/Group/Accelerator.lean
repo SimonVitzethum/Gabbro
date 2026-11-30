@@ -56,8 +56,8 @@ theorem devicesFrameP_toRef (idx value : Nat) (s : BaseSystem) :
 def laneOk (c : Ref.Ctx) (_lane : Nat) (s : BaseSystem) : Prop :=
   Active s c ∧ s.shared.status c = Ref.Status.running
 
-/-- The reference step of a lane use. -/
-def laneStep (c : Ref.Ctx) (lane : Nat) : Ref.Step := Ref.Step.accel c lane
+/-- The location-free reference event used for a lane use. -/
+def laneStep (c : Ref.Ctx) (lane : Nat) : Ref.Step := Ref.Step.fence c .sc
 
 /-- The lane rule: a real reference accelerator step or the no-live-context error. -/
 def laneRule : GroupRule := fun s e t =>
@@ -178,9 +178,9 @@ theorem barrier_erfuellbar : ∃ (s : BaseSystem) (c group : Nat), barrierOk c g
 def specialCellOk (c : Ref.Ctx) (_cell : BSpecialCell) (s : BaseSystem) : Prop :=
   Active s c ∧ s.shared.status c = Ref.Status.running
 
-/-- The reference step of a special-cell use. -/
+/-- The location-free reference event used for a special-cell use. -/
 def specialCellStep (c : Ref.Ctx) (cell : BSpecialCell) : Ref.Step :=
-  Ref.Step.accel c (specialCellIndex cell)
+  Ref.Step.fence c .sc
 
 /-- The special-cell rule: a real reference accelerator step or the no-live-context error. -/
 def specialCellRule : GroupRule := fun s e t =>
