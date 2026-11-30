@@ -199,4 +199,50 @@ theorem abbildung_hb_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.W
     G.ghb (g a) (g b) :=
   hbPfad_ghb A hk hw (HbPfad.vonHb hh) (Or.inl rfl) hcond
 
+
+/-- A source happens-before path either lifts to target global happens-before or is plain program
+    order. Used when an SC endpoint makes a plain program-order path order-preserving by itself. -/
+theorem hbPfad_ghb_oder_po (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgeformt)
+    {b c : F} (p : HbPfad H b c) {a : F} (hp : a = b ∨ H.po a b) :
+    G.ghb (g a) (g c) ∨ H.po a c := by
+  revert a
+  induction p with
+  | single h =>
+      rename_i b0 c0
+      intro a hp
+      rcases h with hpo | hs
+      · right
+        rcases hp with rfl | hp
+        · exact hpo
+        · exact hw.po_trans _ _ _ hp hpo
+      · left
+        have hsw : SwBild A (g b0) (g c0) := ⟨b0, c0, rfl, rfl, hs⟩
+        have hbc : G.ghb (g b0) (g c0) := swBild_ghb A hk hsw
+        rcases hp with rfl | hp
+        · exact hbc
+        · exact G.ghb_trans (G.ghb_von_ppo (ppo_in_swquelle A hsw ((A.po a b0).1 hp))) hbc
+  | tail h p' ih =>
+      rename_i b0 b1 c0
+      intro a hp
+      rcases h with hpo | hs
+      · have hp' : a = b1 ∨ H.po a b1 := by
+          rcases hp with rfl | hp
+          · exact Or.inr hpo
+          · exact Or.inr (hw.po_trans _ _ _ hp hpo)
+        exact ih hp'
+      · left
+        have hsw : SwBild A (g b0) (g b1) := ⟨b0, b1, rfl, rfl, hs⟩
+        have hbb' : G.ghb (g b0) (g b1) := swBild_ghb A hk hsw
+        have hb'c : G.ghb (g b1) (g c0) :=
+          hbPfad_ghb A hk hw p' (Or.inl rfl) (Or.inl (swBild_gut_rechts A hsw))
+        rcases hp with rfl | hp
+        · exact G.ghb_trans hbb' hb'c
+        · exact G.ghb_trans (G.ghb_von_ppo (ppo_in_swquelle A hsw ((A.po a b0).1 hp)))
+            (G.ghb_trans hbb' hb'c)
+
+/-- A source happens-before path either lifts or is plain program order. -/
+theorem hb_ghb_oder_po (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgeformt)
+    {a b : F} (hh : H.hb a b) : G.ghb (g a) (g b) ∨ H.po a b :=
+  hbPfad_ghb_oder_po A hk hw (HbPfad.vonHb hh) (Or.inl rfl)
+
 end Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
