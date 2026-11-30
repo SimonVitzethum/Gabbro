@@ -9,6 +9,7 @@
 module
 
 public import Core.Annahme.Klausel.Vc.TermSound
+public import Core.Annahme.Klausel.Vc.Wp
 
 @[expose] public section
 
