@@ -141,7 +141,7 @@ def formOfExprLayer (old : Bool) {scope : Scope} : Expr scope .bool → Option F
 /-- Build a closed formula from a body over a given signature. -/
 def formulaOf (sig : Signature) (body : Form) : Formula := ⟨sig, body⟩
 
-end
+end Gabbro.Core.Annahme.Klausel.Vc
 
 namespace Gabbro.Core.Annahme.Klausel.Vc
 
