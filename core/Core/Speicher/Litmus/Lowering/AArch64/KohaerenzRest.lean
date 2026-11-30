@@ -33,8 +33,8 @@ theorem kohaerent_intern_kontext (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64K
   · subst b
     exact hk.intern (ab a) (L.eco_intern he)
   · exact L.kohaerent_von_po hk hw hpo he
-  · have hhb : G.hb b a := hb_von_po hpo
-    exact (L.hb_irrefl_aus_abbildung hk a) (hb_trans hh hhb)
+  · have hhb : G.hb b a := G.hb_von_po hpo
+    exact (L.hb_irrefl_aus_abbildung hk a) (G.hb_trans hh hhb)
 
 /-- **The same-context coherence statement**, with no ordering hypothesis. -/
 def lowerAArch64KohaerenzInternAussage : Prop :=
