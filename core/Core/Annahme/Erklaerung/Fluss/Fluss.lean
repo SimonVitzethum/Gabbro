@@ -192,10 +192,10 @@ def leckFlowGraph (platform : Plattform) : FlowGraph where
     intro a ha
     by_cases h0 : a = 0
     · subst a
-      exact Or.inr ⟨1, by decide, by decide⟩
+      exact Or.inr ⟨1, rfl, by decide⟩
     · have h1 : a = 1 := by omega
       subst a
-      exact Or.inl (by decide)
+      exact Or.inl rfl
 
 /-- The source node is high: it is precisely the secret-local level used by the leaking unit. -/
 theorem leckFlowGraph_high (platform : Plattform) :
@@ -246,6 +246,8 @@ theorem flow_accepted_erfuellbar : FlowAcceptedErfuellbarAussage := by
     subst a
     rcases hr.2.2.2 with ⟨b, hit, hhigh, hlow⟩
     have hpub : oeffentlich (∅ : Etikett) = false := by simpa only [g] using hhigh
-    exact (by decide : ¬ oeffentlich (∅ : Etikett) = false) hpub
+    have hoeff : oeffentlich (∅ : Etikett) = true := oeffentlich_leer
+    rw [hoeff] at hpub
+    cases hpub
 
 end Gabbro.Core.Annahme.Erklaerung.Fluss

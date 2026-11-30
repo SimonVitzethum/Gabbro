@@ -168,10 +168,10 @@ def kreuzWaitGraph : WaitGraph where
     intro a ha
     by_cases h0 : a = 0
     · subst a
-      exact Or.inr ⟨1, by decide, by decide⟩
+      exact Or.inr ⟨1, rfl, by decide⟩
     · have h1 : a = 1 := by omega
       subst a
-      exact Or.inr ⟨0, by decide, by decide⟩
+      exact Or.inr ⟨0, rfl, by decide⟩
 
 /-- The rejected premise bundle is not vacuous: the cross-waiting unit has a closed waiting set,
     and the induced finite wait graph has a cycle the procedure prints. -/
@@ -186,7 +186,7 @@ theorem rankCycle_erfuellbar : RankCycleErfuellbarAussage := by
   refine ⟨E, s, C, hC, ?_⟩
   have hcyc : WaitGraphHasCycle kreuzWaitGraph := by
     refine ⟨[0, 1, 0], 0, 2, ?_, rfl⟩
-    exact (rankCycleReturnBool_iff kreuzWaitGraph 0 2).mp (by decide)
+    exact (rankCycleReturnBool_iff kreuzWaitGraph 0 2).mp rfl
   rcases findCycle_complete kreuzWaitGraph hcyc with ⟨w, hw⟩
   exact ⟨w, hw, findCycle_sound kreuzWaitGraph hw⟩
 
@@ -202,10 +202,10 @@ theorem rankCycle_accepted_erfuellbar : RankCycleAcceptedErfuellbarAussage := by
         intro a ha
         by_cases h0 : a = 0
         · subst a
-          exact Or.inr ⟨1, by decide, by decide⟩
+          exact Or.inr ⟨1, rfl, by decide⟩
         · have h1 : a = 1 := by omega
           subst a
-          exact Or.inl (by decide) }
+          exact Or.inl rfl }
   refine ⟨g, ?_, ?_⟩
   · rfl
   · intro hcyc
@@ -215,12 +215,24 @@ theorem rankCycle_accepted_erfuellbar : RankCycleAcceptedErfuellbarAussage := by
     have ha : a = 0 ∨ a = 1 := by omega
     have hkpos : 0 < k := hr.2.1
     have hk : k = 1 ∨ k = 2 := by omega
+    have iter10 : WaitGraph.iterate g 1 0 = some 1 := by rfl
+    have iter20 : WaitGraph.iterate g 2 0 = none := by rfl
+    have iter11 : WaitGraph.iterate g 1 1 = none := by rfl
+    have iter21 : WaitGraph.iterate g 2 1 = none := by rfl
     rcases ha with rfl | rfl
     · rcases hk with rfl | rfl
-      · exact (by decide : ¬ WaitGraph.iterate g 1 0 = some 0) hr.2.2.2
-      · exact (by decide : ¬ WaitGraph.iterate g 2 0 = some 0) hr.2.2.2
+      · have heq := hr.2.2.2
+        rw [iter10] at heq
+        cases heq
+      · have heq := hr.2.2.2
+        rw [iter20] at heq
+        cases heq
     · rcases hk with rfl | rfl
-      · exact (by decide : ¬ WaitGraph.iterate g 1 1 = some 1) hr.2.2.2
-      · exact (by decide : ¬ WaitGraph.iterate g 2 1 = some 1) hr.2.2.2
+      · have heq := hr.2.2.2
+        rw [iter11] at heq
+        cases heq
+      · have heq := hr.2.2.2
+        rw [iter21] at heq
+        cases heq
 
 end Gabbro.Core.Annahme.Erklaerung.Fluss
