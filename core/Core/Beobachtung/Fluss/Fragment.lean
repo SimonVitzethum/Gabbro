@@ -15,7 +15,7 @@ open Ast.Semantik (Fragment Befehl LokalFamilie)
 
 def FamilienNI (familie : LokalFamilie) : Prop :=
   ∀ (p : Fragment) (plattform : Plattform) (f : Befehl), f.familie = familie →
-    RegelFluss (p.einheit plattform) f → RegelNIPflicht (p.einheit plattform) f
+    RegelFluss (p.einheit plattform) f → RegelNIPflichtCore (p.einheit plattform) f
 
 /-- **Information flow of the access instructions** (MK-04, open): a load, a store and an atomic update keep the
     coupling of two runs when the unit's flow rule holds for them. The flow rule of the labelled unit refuses an
@@ -31,7 +31,7 @@ def ZugriffNIAussage : Prop :=
 def ProtokollwahlNI (form : SchrittWahl PUnit → Prop) : Prop :=
   ∀ (p : Fragment) (plattform : Plattform),
     let E := p.einheit plattform
-    ∀ {h₁ h₂ ρ₁ ρ₂}, Vergleich E h₁ h₂ ρ₁ ρ₂ → ∀ predictor t w spur,
+    ∀ {h₁ h₂ ρ₁ ρ₂}, VergleichCore E h₁ h₂ ρ₁ ρ₂ → ∀ predictor t w spur,
       ρ₁.zeit.spur t = some (w, spur) → form w →
       Kopplung E ρ₁ ρ₂ predictor t t → Kopplung E ρ₁ ρ₂ predictor (t + 1) (t + 1)
 
@@ -51,16 +51,16 @@ theorem fragment_geladen (p : Fragment) (plattform : Plattform) {h : Umgebung}
   rw [Ast.Semantik.laden_offen (kanaele := p.oeffentlicheKanaele s), if_pos ⟨start, byte⟩]
   rfl
 
-/-- Admitted fragment runs always have a state: the loader succeeds and steps
-    preserve definedness. Supplies the right-hand state for coupling proofs. -/
-theorem fragment_zustand_some {p : Fragment} {plattform : Plattform}
-    {h : Umgebung} {ρ : Lauf (p.einheit plattform)} (lauf : Laeufe (p.einheit plattform) h ρ) (t : Nat) :
+/-- Hardware-core fragment runs always have a state: the loader row is already a `HardwareCore`
+    row and steps preserve definedness. Supplies the right-hand state for coupling proofs. -/
+theorem fragment_zustand_some_core {p : Fragment} {plattform : Plattform}
+    {h : Umgebung} {ρ : Lauf (p.einheit plattform)} (lauf : LaeufeCore (p.einheit plattform) h ρ) (t : Nat) :
     ∃ s, ρ.zeit.zustand t = some s := by
   induction t with
   | zero =>
     refine ⟨(I.startzustand (p.einheit plattform) ρ.start).2, ?_⟩
     rw [lauf.anfang]
-    exact fragment_geladen p plattform (hardware_to_core lauf.1) lauf.2.2.1
+    exact fragment_geladen p plattform lauf.1 lauf.2.2.1
   | succ t ih =>
     obtain ⟨s, hs⟩ := ih
     have ht := ρ.zeit.takt t
@@ -77,6 +77,12 @@ theorem fragment_zustand_some {p : Fragment} {plattform : Plattform}
         | schritt _ => exact ⟨n, rfl⟩
     | wartet _ gleich _ =>
       exact ⟨s, gleich⟩
+
+/-- Full fragment runs are hardware-core runs, so they inherit definedness. -/
+theorem fragment_zustand_some {p : Fragment} {plattform : Plattform}
+    {h : Umgebung} {ρ : Lauf (p.einheit plattform)} (lauf : Laeufe (p.einheit plattform) h ρ) (t : Nat) :
+    ∃ s, ρ.zeit.zustand t = some s :=
+  fragment_zustand_some_core lauf.core t
 
 /-- The head a run steps at time `t` is frame-only, when the head of the stepping state is. -/
 theorem privat_am_kopf {p : Fragment} {plattform : Plattform} {ρ : Lauf (p.einheit plattform)} {t : Nat}
@@ -158,7 +164,7 @@ theorem fragment_kontext_schritt_ausgabe
 /-- Same-cut offers select matching frame-only steps and append equivalent public events. -/
 theorem rahmenschritt_koppelt
     {p : Fragment} {plattform : Plattform} {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (p.einheit plattform)}
-    (vergleich : Vergleich (p.einheit plattform) h₁ h₂ ρ₁ ρ₂)
+    (vergleich : VergleichCore (p.einheit plattform) h₁ h₂ ρ₁ ρ₂)
     {f : Befehl} {predictor : Praediktor} {t : Nat} {c : Kontext} {w : PUnit}
     {spur : SchrittSpur Ast.Semantik.Zelle Int} {vor : Ast.Semantik.Zustand}
     (zustand : ρ₁.zeit.zustand t = some vor)
@@ -171,7 +177,7 @@ theorem rahmenschritt_koppelt
     Kopplung (p.einheit plattform) ρ₁ ρ₂ predictor (t + 1) (t + 1) := by
   classical
   obtain ⟨cov, st, len⟩ := kopplung
-  obtain ⟨w₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
+  obtain ⟨w₂, zustand₂⟩ := fragment_zustand_some_core vergleich.rechts t
   have quellGleich := (st vor w₂ zustand zustand₂).1
   obtain ⟨⟨lokGleich, _, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
     epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st vor w₂ zustand zustand₂
@@ -428,7 +434,7 @@ theorem rahmenschritt_koppelt
     `ZugriffNIAussage` (MK-13). -/
 def PauseNIAussage : Prop :=
   ∀ (p : Fragment) (plattform : Plattform), (∀ b ∈ p.code, b.Privat) → ∀ {h₁ h₂ ρ₁ ρ₂},
-    Vergleich (p.einheit plattform) h₁ h₂ ρ₁ ρ₂ → ∀ predictor t,
+    VergleichCore (p.einheit plattform) h₁ h₂ ρ₁ ρ₂ → ∀ predictor t,
       ρ₁.zeit.spur t = none →
       Kopplung (p.einheit plattform) ρ₁ ρ₂ predictor t t →
       Kopplung (p.einheit plattform) ρ₁ ρ₂ predictor (t + 1) (t + 1)
