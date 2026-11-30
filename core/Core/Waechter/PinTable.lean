@@ -151,6 +151,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.ActiveLoopsInvStepVCAussage, 3470793943934540139),
   (`Gabbro.Core.Base.Impl.ActiveLoopsInvStepVCPremisesAussage, 578212907048174035),
   (`Gabbro.Core.Base.Impl.BodyRelRunAussage, 4616964745504663119),
+  (`Gabbro.Core.Base.Impl.BaseStepGoodAussage, 4928970999087157885),
+  (`Gabbro.Core.Base.Impl.ActiveLoopsInvRunAussage, 14826362537096125972),
   (`Gabbro.Core.Base.Impl.ActiveLoopsInvRunExposedAussage, 5220820758786423991),
   (`Gabbro.Core.Base.Impl.ActiveLoopsInvRunExposedPremisesAussage, 14405156277127395791),
   (`Gabbro.Core.Base.Impl.ForLoopFrameDescendsAussage, 11496454970327309080),
