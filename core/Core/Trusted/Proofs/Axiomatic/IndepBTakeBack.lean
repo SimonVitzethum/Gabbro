@@ -247,7 +247,7 @@ theorem xTake_memory : Disjoint xTake ∧ RaceFree xTake ∧
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xTake_mem_cases he with rfl | rfl <;> exact le_rfl)
-      (by rw [Nat.mul_zero]; exact le_rfl)
+      (by rw [Nat.mul_zero])
 
 /-- The take-back run violates take-back order: the secret cell is not zero at take-back. -/
 theorem xTake_viol : ¬ TakeBackOrder xTake := by
