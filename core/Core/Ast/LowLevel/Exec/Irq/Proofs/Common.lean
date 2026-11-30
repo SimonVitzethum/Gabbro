@@ -130,7 +130,7 @@ theorem irqErfuellbarVon
     exact ⟨next, hEval, rfl, rfl⟩
   have himpl : E.system.ImplSchritt entryContext s () [plan] (next.advance entryContext s) := by
     refine ⟨op, hhead, ?_⟩
-    exact ⟨next, hEval, rfl, rfl⟩
+    exact Or.inl ⟨next, hEval, rfl, rfl⟩
   have hbezeichnet : BezeichnetIrq k scope tree.print (irqUnit k op) form := by
     refine ⟨tree, hparse, ?_⟩
     exact ⟨op, helab, rfl⟩
