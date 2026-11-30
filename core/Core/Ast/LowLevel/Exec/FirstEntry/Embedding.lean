@@ -35,28 +35,31 @@ def absFirstEntry {L Ort Wert Raum Grund} (s : Zustand L Ort Wert Raum Frame Gru
 /-- Saving the live context commutes with the abstraction of the thread table. -/
 theorem absContexts_save (cs : List SavedContext) (cur : Nat) (live : Nat × Nat) :
     absContexts (cs.map (fun p =>
-      if p.slot == cur then { p with pc := live.1, cycles := live.2 } else p)) =
+      if (p.slot == cur) = true then { p with pc := live.1, cycles := live.2 } else p)) =
       (absContexts cs).map (fun p =>
-        if p.1 == cur then (p.1, liveContext live) else p) := by
-  induction cs with
-  | nil => rfl
-  | cons p ps ih =>
-      by_cases h : p.slot == cur
-      · simp only [absContexts, List.map_cons, h, ih, liveContext, ↓reduceIte]
-      · simp only [absContexts, List.map_cons, h, ih, liveContext, ↓reduceIte]
+        if (p.1 == cur) = true then (p.1, liveContext live) else p) := by
+  unfold absContexts
+  rw [List.map_map, List.map_map]
+  apply List.map_congr_left
+  intro p hp
+  by_cases h : (p.slot == cur) = true
+  · simp only [h, if_true, liveContext]
+  · simp only [h, if_false, liveContext]
 
 /-- Restoring a slot commutes with the abstraction of the thread table. -/
-theorem contextAt_absFrame (f : Frame) (target : Nat) :
-    contextAt (absFrame f) target = liveContext (savedAt f target) := by
-  unfold absFrame contextAt savedAt
+theorem contextAt_absFrameRaw (f : Frame) (target : Nat) :
+    contextAt
+      { current := f.threadCurrent, contexts := absContexts f.threadContexts,
+        domains := f.threadDomains, transitions := f.threadTransitions,
+        live := liveContext f.threadLive } target = liveContext (savedAt f target) := by
+  unfold contextAt savedAt absContexts
   generalize hcs : f.threadContexts = cs
-  rw [hcs]
   induction cs with
   | nil => rfl
   | cons p ps ih =>
-      by_cases h : p.slot == target
-      · simp only [absContexts, List.map_cons, List.find?_cons, h, ih, liveContext, ↓reduceIte]
-      · simp only [absContexts, List.map_cons, List.find?_cons, h, ih, liveContext, ↓reduceIte]
+      by_cases h : (p.slot == target) = true
+      · simp only [List.map_cons, List.find?_cons, h, ih, liveContext, if_true]
+      · simp only [List.map_cons, List.find?_cons, h, ih, liveContext, if_false]
 
 /-- The real installation step agrees with the focused installation operation. -/
 def FirstEntryAbsInstallSimAussage : Prop :=
@@ -74,21 +77,22 @@ theorem firstEntryAbsInstallSim : FirstEntryAbsInstallSimAussage := by
 def FirstEntryAbsSwitchSimAussage : Prop :=
   ∀ {L Ort Wert Raum Grund} (s : Zustand L Ort Wert Raum Frame Grund) (c : Kontext)
     (target : Nat),
-    switchAdmissible (s.lokal c) (s.lokal c).threadCurrent target = true →
+    Niedrig.switchAdmissible (s.lokal c) (s.lokal c).threadCurrent target = true →
     absFirstEntry (switch s c target) c =
       FirstEntryMachine.switchTo (absFirstEntry s c) target
 
 theorem firstEntryAbsSwitchSim : FirstEntryAbsSwitchSimAussage := by
   intro L Ort Wert Raum Grund s c target h
-  simp only [Niedrig.switch, h, Bool.true_eq_false, if_false, withFrame, absFirstEntry, absFrame,
+  simp only [Niedrig.switch, h, Bool.true_eq_false, if_false, withFrame, absFirstEntry,
     Function.update_self, FirstEntryMachine.switchTo]
-  rw [absContexts_save, contextAt_absFrame]
+  unfold absFrame
+  rw [absContexts_save, contextAt_absFrameRaw]
 
 /-- An inadmissible switch leaves the abstracted thread table unchanged. -/
 def FirstEntryAbsSwitchElseAussage : Prop :=
   ∀ {L Ort Wert Raum Grund} (s : Zustand L Ort Wert Raum Frame Grund) (c : Kontext)
     (target : Nat),
-    switchAdmissible (s.lokal c) (s.lokal c).threadCurrent target = false →
+    Niedrig.switchAdmissible (s.lokal c) (s.lokal c).threadCurrent target = false →
     absFirstEntry (switch s c target) c = absFirstEntry s c
 
 theorem firstEntryAbsSwitchElse : FirstEntryAbsSwitchElseAussage := by
@@ -107,19 +111,24 @@ theorem firstEntryGFrameEntry : FirstEntryGFrameEntryAussage :=
 def FirstEntryGRoundtripAussage : Prop :=
   ∀ {L Ort Wert Raum Grund} (s : Zustand L Ort Wert Raum Frame Grund) (c : Kontext)
     (entry target : Nat), (s.lokal c).threadCurrent ≠ entry →
-    switchAdmissible (Niedrig.install s c entry target |>.lokal c) (s.lokal c).threadCurrent entry = true →
-    let s1 := Niedrig.install s c entry target
-    let s2 := Niedrig.switch s1 c entry
-    (absFirstEntry s2 c).current = entry ∧
-    (absFirstEntry s2 c).live = FirstEntryMachine.frame entry target ∧
-    (absFirstEntry s2 c).live.pc = target
+    Niedrig.switchAdmissible (Niedrig.install s c entry target |>.lokal c)
+      (s.lokal c).threadCurrent entry = true →
+    (absFirstEntry (Niedrig.switch (Niedrig.install s c entry target) c entry) c).current = entry ∧
+    (absFirstEntry (Niedrig.switch (Niedrig.install s c entry target) c entry) c).live =
+      FirstEntryMachine.frame entry target ∧
+    (absFirstEntry (Niedrig.switch (Niedrig.install s c entry target) c entry) c).live.pc = target
 
 theorem firstEntryGRoundtrip : FirstEntryGRoundtripAussage := by
   intro L Ort Wert Raum Grund s c entry target hne hadm
   let s1 := Niedrig.install s c entry target
+  have hadm' : Niedrig.switchAdmissible (s1.lokal c) (s1.lokal c).threadCurrent entry = true := by
+    simpa only [s1, Niedrig.install, withFrame, Function.update_self] using hadm
   have hsim : absFirstEntry (Niedrig.switch s1 c entry) c =
       FirstEntryMachine.switchTo (absFirstEntry s1 c) entry :=
-    firstEntryAbsSwitchSim s1 c entry hadm
+    firstEntryAbsSwitchSim s1 c entry hadm'
+  change (absFirstEntry (Niedrig.switch s1 c entry) c).current = entry ∧
+    (absFirstEntry (Niedrig.switch s1 c entry) c).live = FirstEntryMachine.frame entry target ∧
+    (absFirstEntry (Niedrig.switch s1 c entry) c).live.pc = target
   rw [hsim, firstEntryAbsInstallSim s c entry target]
   exact firstEntryFrameRoundtrip (absFirstEntry s c) entry target hne
 
@@ -127,7 +136,7 @@ theorem firstEntryGRoundtrip : FirstEntryGRoundtripAussage := by
 theorem firstEntryEmbedding_erfuellbar :
     ∃ (s : Zustand PUnit Nat UInt8 PUnit Frame PUnit) (c : Kontext) (entry target : Nat),
       (s.lokal c).threadCurrent ≠ entry ∧
-      switchAdmissible (Niedrig.install s c entry target |>.lokal c)
+      Niedrig.switchAdmissible (Niedrig.install s c entry target |>.lokal c)
         (s.lokal c).threadCurrent entry = true := by
   let f : Frame :=
     { threadCurrent := 0
@@ -135,10 +144,7 @@ theorem firstEntryEmbedding_erfuellbar :
       threadDomains := [(0, 0), (1, 0)] }
   refine ⟨Niedrig.startFrame f, .faden 0, 1, 7, ?_, ?_⟩
   · decide
-  · simp only [Niedrig.install, withFrame, Niedrig.startFrame, Zustand.start, Function.update_self,
-      switchAdmissible, hasThread, sameDomainOrDeclared, domainOf, f,
-      List.any_cons, beq_self_eq_true, Bool.true_or, List.find?_cons, ↓reduceIte,
-      Bool.and_true]
+  · decide
 
 /-- The machine-level first-entry effect of the real machine: both simulations, both channels of
     the switch, and the two independent specifications of the focused machine. -/

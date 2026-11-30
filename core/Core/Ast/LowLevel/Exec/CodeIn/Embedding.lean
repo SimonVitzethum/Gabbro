@@ -50,7 +50,7 @@ def CodeGBeforeNotExecutableAussage : Prop :=
 theorem codeGBeforeNotExecutable : CodeGBeforeNotExecutableAussage := by
   intro L Ort Wert Raum Grund s c code state h hex
   have hno : !((s.lokal c).authorities.any (fun p => p.1 == code)) = true :=
-    (Bool.and_eq_true.mp (Bool.and_eq_true.mp h).2).2
+    (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp h).2).2
   rcases hex with ⟨a, ha, hbase, _⟩
   rcases List.mem_map.mp ha with ⟨p, hp, hfg⟩
   rw [← hfg] at hbase
