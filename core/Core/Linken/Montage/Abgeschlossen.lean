@@ -63,27 +63,22 @@ theorem abgeschlossen_bleibt_ohne_kopf (plan : Bauplan) (frag : Fragment)
               (ρ.zeit.zustand j) c hab) hi
           · obtain ⟨i, hi, idealStep⟩ := regel
             have hbpriv : i.Privat := hpriv i (kopf_mem hi)
-            apply frameAbgeschlossen_nach_lokal c
-            exact (StimmtAmKontext_nach_kontext_anderer (verknuepfteFragmente plan)
-              plan.plattform ρ.hw j c0 c (ρ.zeit.zustand j) (ρ.zeit.zustand (j + 1))
-              w0 spur0 i plan0 hbpriv hclaeuft (fun h => hcc h) hi u0 ⟨i, hi, idealStep⟩ aus).2
+            exact frameAbgeschlossen_nach_lokal c
+              ((StimmtAmKontext_nach_kontext_anderer (verknuepfteFragmente plan)
+                plan.plattform ρ.hw j c0 c (ρ.zeit.zustand j) (ρ.zeit.zustand (j + 1))
+                w0 spur0 i plan0 hbpriv hclaeuft (fun h => hcc h) hi u0 ⟨i, hi, idealStep⟩ aus).2)
+              hab
       | antwort _ astep =>
           obtain ⟨_, _, _, hnext⟩ := astep
-          apply frameAbgeschlossen_nach_lokal c
-          rw [hnext]
-          rfl
+          exact frameAbgeschlossen_nach_lokal c (by rw [hnext]; rfl) hab
       | interrupt _ istep =>
           obtain ⟨kk, irq, cc, nmi, _, _, _, _, _, _, hnext⟩ := istep
           by_cases hcw : c = cc
-          · subst c
-            apply frameAbgeschlossen_nach_lokal c
-            rw [hnext]
-            rfl
-          · apply frameAbgeschlossen_nach_lokal c
-            exact (StimmtAmKontext_nach_interrupt c istep hclaeuft).2
+          · exact frameAbgeschlossen_nach_lokal c (by rw [hnext]; rfl) hab
+          · exact frameAbgeschlossen_nach_lokal c
+              ((StimmtAmKontext_nach_interrupt c istep hclaeuft).2) hab
       | iommu dma =>
-          apply frameAbgeschlossen_nach_lokal c
-          exact (StimmtAmKontext_nach_iommu c dma).2
+          exact frameAbgeschlossen_nach_lokal c ((StimmtAmKontext_nach_iommu c dma).2) hab
       | absturz crash =>
           exact (hcrash crash.1).elim
 
@@ -110,7 +105,7 @@ theorem abgeschlossen_vorwaerts (plan : Bauplan) (frag : Fragment)
       by_cases hit' : i ≤ t
       · have hbi := ih i hit'
           (fun j hj hjt => hstatus j hj (by omega))
-          (fun j hj hjt => hcrash j hj hjt) hi
+          (fun j hj hjt => hcrash j hj (by omega)) hi
         exact abgeschlossen_bleibt_ohne_kopf plan frag hlink hpriv ρ hρ c t
           (hcrash t hit' (by omega)) (hstatus t hit' (by omega)) hbi
       · have hi_eq : i = t + 1 := by omega
