@@ -16,7 +16,7 @@ def worldEvaluate : WorldTree form → WorldState → Option WorldResult
       if 0 < width then some (.stateDeclared name world) else none
   | .monitorCall entry _ world _, s =>
       if s.hasEntry entry = true && s.hasState world = true then some (.callAccepted entry world) else none
-  | .returnToWorld world target _, s =>
+  | .returnToWorld world target _ _, s =>
       if s.inMonitor = true && s.hasState world = true then some (.worldEntered world target) else none
   | .resumeWorld world _ _, s =>
       if s.inMonitor = true then
@@ -49,9 +49,8 @@ theorem worldEvaluate_total (tree : WorldTree form) (s : WorldState) :
 
 /-- A successful form replaces only the field it names; a failed form leaves the frame untouched so
     the explicit else handler can take over. -/
-def worldApply : WorldTree form → WorldState → WorldState
-  | tree, s =>
-      match worldEvaluate tree s with
+def worldApply {form : WorldForm} (tree : WorldTree form) (s : WorldState) : WorldState :=
+  match worldEvaluate tree s with
       | none => s
       | some result =>
           match result with
@@ -78,7 +77,12 @@ theorem worldApply_preserves (tree : WorldTree form) (s : WorldState) :
   cases h : worldEvaluate tree s with
   | none => simp [h]
   | some result =>
-      cases result <;> simp [h]
+      cases result with
+      | memoryProtected region world span =>
+          refine ⟨rfl, ?_⟩
+          intro entry member
+          exact List.mem_cons_of_mem _ member
+      | _ => simp [h]
 
 /-- Isolation: a physical protection admitted by the checker is disjoint from every span another
     world already holds. The counterexample for a refusal is the conflicting region. -/
