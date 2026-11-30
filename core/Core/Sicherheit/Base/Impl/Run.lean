@@ -47,11 +47,11 @@ theorem BaseSteps.trans {a b c : BaseConfig} (left : BaseSteps a b) (right : Bas
     a reflexive-transitive chain of single deterministic steps. -/
 theorem runSteps_sound : ∀ (n : Nat) (c target : BaseConfig),
     runSteps n c = some target → BaseSteps c target
-  | 0, c, target, run =>
+  | 0, c, target, run => by
       change some c = some target at run
       cases run
       exact .refl
-  | n + 1, c, target, run =>
+  | n + 1, c, target, run => by
       cases stepped : baseStep c with
       | none =>
           simp only [runSteps, stepped] at run
@@ -64,11 +64,11 @@ theorem runSteps_sound : ∀ (n : Nat) (c target : BaseConfig),
 /-- The counted version of interpreter soundness. -/
 theorem runSteps_sound_length : ∀ (n : Nat) (c target : BaseConfig),
     runSteps n c = some target → BaseStepsOfLength n c target
-  | 0, c, target, run =>
+  | 0, c, target, run => by
       change some c = some target at run
       cases run
       exact .refl
-  | n + 1, c, target, run =>
+  | n + 1, c, target, run => by
       cases stepped : baseStep c with
       | none =>
           simp only [runSteps, stepped] at run
