@@ -76,14 +76,20 @@ theorem worldApply_preserves (tree : WorldTree form) (s : WorldState) :
       (∀ entry, entry ∈ s.installed → entry ∈ (worldApply tree s).installed) := by
   unfold worldApply
   cases h : worldEvaluate tree s with
-  | none => simp [h]
+  | none =>
+      refine ⟨rfl, ?_⟩
+      intro entry member
+      exact member
   | some result =>
       cases result with
       | memoryProtected region world span =>
           refine ⟨rfl, ?_⟩
           intro entry member
           exact List.mem_cons_of_mem _ member
-      | _ => simp [h]
+      | _ =>
+          refine ⟨rfl, ?_⟩
+          intro entry member
+          exact member
 
 /-- Isolation: a physical protection admitted by the checker is disjoint from every span another
     world already holds. The counterexample for a refusal is the conflicting region. -/
