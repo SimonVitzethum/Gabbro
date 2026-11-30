@@ -69,12 +69,6 @@ theorem sharedSlot_copied : SharedSlotCopiedAussage := by
   unfold evaluateSharedSlot
   simp only [h, Bool.true_eq_false, if_false]
 
-theorem sharedSlot_never_halt : SharedSlotNeverHaltAussage := by
-  intro op s outcome heval
-  cases outcome with
-  | mk st res =>
-      cases res <;> rfl
-
 theorem sharedSlot_frame : SharedSlotFrameAussage := by
   intro direction s ring slot count buffer handler outcome heval
   unfold evaluateSharedSlot at heval

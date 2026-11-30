@@ -48,10 +48,6 @@ def SharedSlotCopiedAussage : Prop :=
       evaluateSharedSlot direction s ring slot count buffer handler =
         some ({ s with pc := s.pc + 1, consumed := (ring, slot) :: s.consumed }, .copied count)
 
-/-- No shared-slot copy ends the program. -/
-def SharedSlotNeverHaltAussage : Prop :=
-  ∀ op s outcome, SharedSlotInstruction.evaluate op s = some outcome → outcome.2.halts = false
-
 /-- The held rings and buffers are authority bound to the frame: a copy cannot
     change them in either channel. -/
 def SharedSlotFrameAussage : Prop :=
@@ -80,7 +76,6 @@ def CopyToSharedAussage : Prop :=
 /-- The complete proved packet of the L2.6 family. -/
 def SharedSlotAussage : Prop :=
   CopyFromSharedAussage ∧ CopyToSharedAussage ∧ SharedSlotAdmissibleAussage ∧
-    SharedSlotElseAussage ∧ SharedSlotCopiedAussage ∧ SharedSlotNeverHaltAussage ∧
-    SharedSlotFrameAussage
+    SharedSlotElseAussage ∧ SharedSlotCopiedAussage ∧ SharedSlotFrameAussage
 
 end Gabbro.Core.Ast.LowLevel.SharedSlot

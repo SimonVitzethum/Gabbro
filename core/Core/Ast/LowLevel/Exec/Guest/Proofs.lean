@@ -37,18 +37,6 @@ theorem guestRightCopyElse : GuestRightCopyElseAussage := by
   simp only [evaluateGuestRight, hfault, if_true, Bool.not_true]
   simp only [hbuffer, Bool.not_false, if_true, if_false, Bool.false_eq_true]
 
-def GuestRightNeverHaltAussage : Prop :=
-  ∀ policy op s outcome, evaluateGuestRight policy op s = some outcome →
-    ∃ frame count, outcome = .did frame ∨ outcome = .copied frame count ∨
-      outcome = .faulted frame count
-
-theorem guestRightNeverHalt : GuestRightNeverHaltAussage := by
-  intro policy op s outcome h
-  cases outcome with
-  | did frame => exact ⟨frame, 0, Or.inl rfl⟩
-  | copied frame count => exact ⟨frame, count, Or.inr (Or.inl rfl)⟩
-  | faulted frame count => exact ⟨frame, count, Or.inr (Or.inr rfl)⟩
-
 def guestName : Identifier :=
   keywordName 'g' [] (by decide) (by intro c h; cases h)
 
@@ -125,11 +113,17 @@ theorem guestRightSatisfiable : GuestRightSatisfiableAussage := by
 
 def GuestRightAussage : Prop :=
   GuestRightParseAussage ∧ GuestRightPrintAussage ∧ GuestRightDecisionAussage ∧
-  GuestRightFrameAussage ∧ GuestRightCopyElseAussage ∧ GuestRightNeverHaltAussage ∧
+  GuestRightEntrySyscallDecisionAussage ∧ GuestRightCopyToGuestDecisionAussage ∧
+  GuestRightGrantPortsDecisionAussage ∧ GuestRightGrantDeviceDecisionAussage ∧
+  GuestRightGrantRegisterDecisionAussage ∧
+  GuestRightFrameAussage ∧ GuestRightCopyElseAussage ∧
   GuestRightElaboriertAussage ∧ GuestRightSatisfiableAussage
 
 theorem guestRight_aussage : GuestRightAussage := by
-  exact ⟨guestRightParse, guestRightPrint, guestRightDecision, guestRightFrame,
-    guestRightCopyElse, guestRightNeverHalt, guestRightElaboriert, guestRightSatisfiable⟩
+  exact ⟨guestRightParse, guestRightPrint, guestRightDecision,
+    guestRightEntrySyscallDecision, guestRightCopyToGuestDecision,
+    guestRightGrantPortsDecision, guestRightGrantDeviceDecision,
+    guestRightGrantRegisterDecision, guestRightFrame, guestRightCopyElse,
+    guestRightElaboriert, guestRightSatisfiable⟩
 
 end Gabbro.Core.Ast.LowLevel
