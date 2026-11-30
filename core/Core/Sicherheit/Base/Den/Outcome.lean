@@ -11,6 +11,42 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
+/-- The environment of a denotational subject or outcome, with its type binder made explicit.
+     `Umgebung` stores that binder implicitly, which eta-expands in an index and defeats dependent
+     elimination when two denotational derivations of the same subject are compared. Holding it in a
+     structure with an explicit binder keeps subjects and outcomes first-class indices; the round-trip
+     maps connect it to the operational environment used by evaluation and by the small-step machine. -/
+structure DenEnv (scope : Scope) where
+  get : (type : Ty .value) → Local scope type → Wert type
+
+/-- Wrap an operational environment as a denotational one. -/
+def DenEnv.ofEnv (env : Umgebung scope) : DenEnv scope :=
+  ⟨fun type ref => env (type := type) ref⟩
+
+/-- Read a denotational environment as an operational one. -/
+def DenEnv.toEnv (env : DenEnv scope) : Umgebung scope :=
+  fun {type} ref => env.get type ref
+
+/-- A denotational environment coerces to the operational one wherever the latter is expected. -/
+instance : Coe (DenEnv scope) (Umgebung scope) := ⟨DenEnv.toEnv⟩
+
+/-- The operational round trip is the identity at every local. -/
+theorem DenEnv.toEnv_ofEnv_apply (env : Umgebung scope) {ty : Ty .value}
+    (ref : Local scope ty) : DenEnv.toEnv (DenEnv.ofEnv env) ref = env ref := rfl
+
+/-- The denotational round trip is the identity at every local. -/
+theorem DenEnv.ofEnv_toEnv_get (env : DenEnv scope) (ty : Ty .value)
+    (ref : Local scope ty) : (DenEnv.ofEnv (DenEnv.toEnv env)).get ty ref = env.get ty ref := rfl
+
+/-- Denotational environments that agree at every local are equal. -/
+theorem DenEnv.ext_get {a b : DenEnv scope}
+    (h : ∀ ty (ref : Local scope ty), a.get ty ref = b.get ty ref) : a = b := by
+  cases a
+  cases b
+  congr
+  funext ty ref
+  exact h ty ref
+
 /-- A runtime value paired with its type witness, in the denotational namespace. This is the value
     domain of a returned outcome; it is definitionally the same carrier as the small-step slot. -/
 abbrev DenValue := Sigma fun ty : Ty .value => Wert ty
@@ -27,7 +63,7 @@ structure EnvPack where
     carries the model's closing reason. A break is an abrupt outcome consumed by an enclosing
     labelled construct; at the top level it becomes an overflow error. -/
 inductive Outcome (result : Option (Ty .value)) : Scope → Type where
-  | normal : Umgebung scope → Outcome result scope
+  | normal : DenEnv scope → Outcome result scope
   | returned (value : Option DenValue) : Outcome result scope
   | broke (label : Identifier) (pack : EnvPack) : Outcome result scope
   | error (kind : Abschluss) : Outcome result scope
@@ -54,7 +90,8 @@ def Outcome.shrink {result : Option (Ty .value)} {before after : Scope}
     (bindings : List Binding) (identity : after = bindings ++ before)
     (inside : Outcome result after) : Outcome result before :=
   match inside with
-  | .normal envInner => .normal (Umgebung.schrumpfe bindings (identity ▸ envInner))
+  | .normal envInner =>
+      .normal (DenEnv.ofEnv (Umgebung.schrumpfe bindings (identity ▸ envInner.toEnv)))
   | .returned value => .returned value
   | .broke label pack => .broke label pack
   | .error kind => .error kind
@@ -72,7 +109,7 @@ def Outcome.ofConfig (c : BaseConfig) : Outcome result c.scope :=
   match c.status with
   | .done value => .returned value
   | .held reason => .error reason
-  | .running => .normal c.env
+  | .running => .normal (DenEnv.ofEnv c.env)
 
 end Gabbro.Core.Base.Den
 
