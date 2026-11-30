@@ -336,6 +336,7 @@ public import Core.Katalog.Rows.HardwareCore.Proofs
 public import Core.Maschine.Schritte.LaeufeCore
 public import Core.Maschine.Schritte.LaeufeCoreNonEmpty
 public import Core.Ziel.Korrektheit.Beweise2.ZielNICore
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungBand
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungZiel
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungErfuellbar
 public import Core.Sicherheit.Base.Impl.System.Discharge.Init
