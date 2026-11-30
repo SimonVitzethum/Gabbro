@@ -171,6 +171,31 @@ theorem immDepsKetteInModell {a b : E} (hl : G.liest a)
     modellSchritt G W a b :=
   schritt_ppo (ppoVonDepsKette G W hl (transGen_mono (fun _ _ h => immDepsInDeps G W h) hk) hb)
 
+/-- The SC base between two events lies in happens-before or in extended coherence. -/
+theorem scbInHbOderEco {c d : E} (h : G.scb c d) : G.hb c d ∨ G.eco c d := by
+  rcases h with hpo | hmid | hhb | hmo | hrb
+  · exact Or.inl (Relation.TransGen.single (Or.inl hpo))
+  · rcases hmid with ⟨x, y, hcx, _, hxy, hyd, _⟩
+    exact Or.inl (Relation.TransGen.trans
+      (Relation.TransGen.trans (Relation.TransGen.single (Or.inl hcx)) hxy)
+      (Relation.TransGen.single (Or.inl hyd)))
+  · exact Or.inl hhb
+  · exact Or.inr (G.eco_von_mo hmo)
+  · exact Or.inr (G.eco_von_rb hrb)
+
+/-- An SC-base link strictly between two SC fences becomes IMM `psc`, hence IMM `ar`, when all
+    fences are full barriers. This is the SC-fence part of `ImmZuRC11.scBasisInAr`; the SC-access
+    branch needs the lowering of an SC access to a fence-plus-annotation pair. -/
+theorem scBasisInArVonZaunen (hfb : ∀ f, G.istZaun f → W.fence f = .rwrw)
+    {a b c d : E} (hcd : G.scb c d) (hac : G.hb a c) (hdb : G.hb d b)
+    (hza : G.istSCZaun a) (hzb : G.istSCZaun b) :
+    G.immAr (G.rvwmoImmZusatz W) a b := by
+  apply immAr_von_psc
+  refine ⟨hfb a hza.1, hfb b hzb.1, ?_⟩
+  rcases scbInHbOderEco G hcd with hhb | heco
+  · exact Or.inl (Relation.TransGen.trans hac (Relation.TransGen.trans hhb hdb))
+  · exact Or.inr ⟨c, d, hac, heco, hdb⟩
+
 /-- When every fence of the execution is the full barrier `rwrw`, an IMM fence-mediated barrier
     contracts to one rule-4 step. The cheap lowering inserts only `rwrw` fences, so its target
     satisfies the premise. -/
