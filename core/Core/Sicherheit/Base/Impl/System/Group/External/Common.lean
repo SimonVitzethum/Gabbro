@@ -35,8 +35,7 @@ def Shared.applyStep (sh : Shared) (dom : Ref.Ctx → Ref.Domain) (st : Ref.Step
 theorem toRef_applyStep (s : BaseSystem) (st : Ref.Step) :
     ({ s with shared := s.shared.applyStep s.domain st } : BaseSystem).toRef =
       Ref.Step.apply s.toRef st := by
-  unfold Shared.applyStep BaseSystem.toRef
-  cases st <;> rfl
+  cases st <;> simp only [Shared.applyStep, BaseSystem.toRef, Ref.Step.apply, Ref.State.mk.injEq]
 
 /-- A copied step leaves every gap field of `Shared` unchanged. -/
 theorem applyStep_gap (sh : Shared) (dom : Ref.Ctx → Ref.Domain) (st : Ref.Step) :
