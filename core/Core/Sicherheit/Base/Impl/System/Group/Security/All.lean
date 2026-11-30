@@ -45,7 +45,7 @@ theorem sec2_wrapCan : wrapCan sec2 wrapOp0 := by
   unfold wrapCan wrapEnv
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_⟩
-    · change (⟨100, 0, true⟩ : Ref.Cap) ∈ (allocApply sec1 nonceCreateOp0).toRef.held 0
+    · change (⟨100, 0, true, 0⟩ : Ref.Cap) ∈ (allocApply sec1 nonceCreateOp0).toRef.held 0
       rw [allocHeld_other sec1 nonceCreateOp0 0 (by decide : (0 : Nat) ≠ 1)]
       exact allocCap_held groupStart keyCreateOp0
     · refine ⟨allocCell groupStart keyCreateOp0, ?_, rfl, rfl⟩
@@ -80,7 +80,7 @@ theorem sec2_wrapCan : wrapCan sec2 wrapOp0 := by
 theorem sec3_measureCan : accessCan sec3 measureOp0 := by
   unfold accessCan
   refine ⟨allocCell sec1 nonceCreateOp0, rfl, ?_, rfl, rfl, ?_, ?_, ?_⟩
-  · change (⟨200, 0, true⟩ : Ref.Cap) ∈ sec2.toRef.held 1
+  · change (⟨200, 0, true, 0⟩ : Ref.Cap) ∈ sec2.toRef.held 1
     exact allocCap_held sec1 nonceCreateOp0
   · intro h
     cases h
@@ -90,7 +90,7 @@ theorem sec3_measureCan : accessCan sec3 measureOp0 := by
 theorem sec5_eraseCan : accessCan sec5 eraseOp0 := by
   unfold accessCan
   refine ⟨allocCell sec1 nonceCreateOp0, rfl, ?_, rfl, rfl, ?_, ?_, ?_⟩
-  · change (⟨200, 0, true⟩ : Ref.Cap) ∈ sec2.toRef.held 1
+  · change (⟨200, 0, true, 0⟩ : Ref.Cap) ∈ sec2.toRef.held 1
     exact allocCap_held sec1 nonceCreateOp0
   · intro h
     cases h
