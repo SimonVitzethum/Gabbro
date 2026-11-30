@@ -352,6 +352,36 @@ theorem kohaerent_von_sw_direkt (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Ko
     · exact Relation.TransGen.head' hy (hrest.tail hrfint)
   exact hk.intern (ab a) (Relation.TransGen.trans hab (L.eco_intern heco))
 
+/-- A program-order cycle is impossible. -/
+theorem hb_po_zyklus_falsch (hw : G.Wohlgeformt) {a : E} (h : Relation.TransGen G.po a a) : False :=
+  hw.po_irrefl a (transGen_von_trans hw.po_trans h)
+
+/-- A synchronisation cannot connect an access to itself: its release sequence and its reads-from
+    edge would form an internal-visibility cycle. -/
+theorem sw_zugriff_irrefl (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+    {a : E} (hza : G.liest a ∨ G.schreibt a) (hsw : G.sw a a) : False := by
+  have hnza : ¬ G.istZaun a := zugriff_nicht_zaun hza
+  obtain ⟨w, x, r, hkopf, hrs, hrf, _, _, hschwanz⟩ := hsw
+  have hwa : a = w := by
+    rcases hkopf with ⟨h, _, _⟩ | ⟨hzaun, _, _⟩
+    · exact h
+    · exact False.elim (hnza hzaun.1)
+  have hra : r = a := by
+    rcases hschwanz with ⟨h, _, _⟩ | ⟨_, _, _, hzaun⟩
+    · exact h
+    · exact False.elim (hnza hzaun.1)
+  subst w
+  subst r
+  have hrsint : Relation.ReflTransGen H.a64internSchritt (ab a) (ab x) :=
+    L.Rs_intern (L.wf hk) hrs
+  have hrfint : H.a64internSchritt (ab x) (ab a) := Or.inr (Or.inr ((L.einbettung.rf x a).1 hrf))
+  have hab : Relation.TransGen H.a64internSchritt (ab a) (ab a) := by
+    rcases Relation.ReflTransGen.cases_head hrsint with heq | ⟨y, hy, hrest⟩
+    · rw [← heq] at hrfint
+      exact Relation.TransGen.single hrfint
+    · exact Relation.TransGen.head' hy (hrest.tail hrfint)
+  exact hk.intern (ab a) hab
+
 /-- An `seq_cst` event has at least release/acquire strength. -/
 theorem sc_stark {a : E} (h : G.sc a) : (G.modus a).stark := by
   unfold Graph.sc at h
