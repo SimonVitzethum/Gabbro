@@ -109,7 +109,8 @@ theorem world_protect_isolated (region : Identifier) (world : WorldKind) (otherw
     obtain ⟨admittedSpan, binding, disjoint⟩ := WorldState.protectAdmitted_disjoint admitted
     cases bound : s.regionBinding region with
     | none =>
-        cases binding
+        have impossible : none = some (world, admittedSpan) := bound.symm.trans binding
+        cases impossible
     | some pair =>
         rcases pair with ⟨boundWorld, boundSpan⟩
         rw [bound] at binding
