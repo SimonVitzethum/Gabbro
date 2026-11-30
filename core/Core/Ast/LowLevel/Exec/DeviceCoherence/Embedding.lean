@@ -11,7 +11,7 @@ open Gabbro.Core.Maschine
 open Gabbro.Core.Maschine.Niedrig
 
 /-- The machine's numeric maintenance codes, in issued order: clean, invalidate, fence. -/
-def CoherenceOp.ofNat : Nat → CoherenceOp
+def coherenceOpOfNat : Nat → CoherenceOp
   | 0 => .clean
   | 1 => .invalidate
   | _ => .fence
@@ -23,7 +23,7 @@ def absCoherence {L Ort Wert Raum Grund} (s : Zustand L Ort Wert Raum Frame Grun
   { cpuView := f.cpuView
     deviceView := f.deviceView
     coherent := f.coherent
-    operations := f.operations.map CoherenceOp.ofNat }
+    operations := f.operations.map coherenceOpOfNat }
 
 /-- The real maintenance step agrees with the focused maintenance operation. There is no refusal
     channel here: the generated maintenance applies on every machine state. -/
@@ -38,7 +38,7 @@ theorem coherenceAbsMaintainSim : CoherenceAbsMaintainSimAussage := by
       simp only [Niedrig.maintain, h, absCoherence, CoherenceMachine.maintain]
   | false =>
       simp only [Niedrig.maintain, h, withFrame, absCoherence, Function.update_self,
-        CoherenceMachine.maintain, List.map_append, CoherenceOp.ofNat]
+        CoherenceMachine.maintain, List.map_append, List.map_cons, List.map_nil, coherenceOpOfNat]
 
 /-- After real maintenance the CPU and device views of the byte agree. -/
 def CoherenceGAfterMaintenanceAussage : Prop :=
