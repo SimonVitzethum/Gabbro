@@ -13,15 +13,14 @@ open Gabbro.Core.Base.Impl
 
 /-- A successful break search returns the loop environment captured at the matching mark, at the
     scope of the searched continuation. -/
-theorem seekBreak_found_env {functions : List BFunction} {scope : Scope} (label : Identifier)
-    {rest : BCont scope} {next : BaseConfig}
-    (found : seekBreak label functions rest = some next) :
-    ∃ env : Umgebung scope, ∃ outer : BCont scope, next = mk env outer .running functions := by
-  induction rest with
-  | nil =>
+theorem seekBreak_found_env {functions : List BFunction} (label : Identifier) :
+    ∀ {scope : Scope} (rest : BCont scope) {next : BaseConfig},
+      seekBreak label functions rest = some next →
+      ∃ env : Umgebung scope, ∃ outer : BCont scope, next = mk env outer .running functions
+  | .nil, next, found => by
       simp only [seekBreak] at found
       cases found
-  | cons frame outer ih =>
+  | .cons frame outer, next, found => by
       cases frame with
       | breakMark foundLabel loopEnv =>
           by_cases same : foundLabel.val == label.val
@@ -29,28 +28,29 @@ theorem seekBreak_found_env {functions : List BFunction} {scope : Scope} (label 
             subst next
             exact ⟨loopEnv, outer, rfl⟩
           · simp only [seekBreak, same] at found
-            exact ih found
+            exact seekBreak_found_env label outer found
       | block _ =>
           simp only [seekBreak] at found
-          exact ih found
+          exact seekBreak_found_env label outer found
       | braced _ _ =>
           simp only [seekBreak] at found
-          exact ih found
+          exact seekBreak_found_env label outer found
       | loop _ _ _ _ =>
           simp only [seekBreak] at found
-          exact ih found
+          exact seekBreak_found_env label outer found
       | forLoop _ _ _ _ _ _ _ _ _ _ =>
           simp only [seekBreak] at found
-          exact ih found
+          exact seekBreak_found_env label outer found
       | foreverLoop _ =>
           simp only [seekBreak] at found
-          exact ih found
+          exact seekBreak_found_env label outer found
       | callReturnVoid _ _ =>
           simp only [seekBreak] at found
-          exact ih found
+          exact seekBreak_found_env label outer found
       | callReturnBind _ _ _ _ =>
           simp only [seekBreak] at found
-          exact ih found
+          exact seekBreak_found_env label outer found
+termination_by rest => rest
 
 /-- Entering a well-formed binding call places the callee body below the bind-return frame, exactly
     where the braced-body subject starts under that continuation. -/
