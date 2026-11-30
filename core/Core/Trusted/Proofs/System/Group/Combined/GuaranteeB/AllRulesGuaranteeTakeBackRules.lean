@@ -55,7 +55,7 @@ theorem spawnRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) spawnRule 
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
   · rcases he with ⟨_, heq, ht⟩
     rw [heq]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A join emits a `join` step, never a take-back. -/
 theorem joinRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) joinRule := by
@@ -66,7 +66,7 @@ theorem joinRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) joinRule :=
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
   · rcases he with ⟨_, heq, ht⟩
     rw [heq]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lock acquisition emits a `lockAcquire` step, never a take-back. -/
 theorem lockAcquireRule_takeBack (rank : Nat → Nat) :
@@ -76,7 +76,7 @@ theorem lockAcquireRule_takeBack (rank : Nat → Nat) :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, lockAcquireStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lock release emits a `lockRelease` step, never a take-back. -/
 theorem lockReleaseRule_takeBack :
@@ -86,7 +86,7 @@ theorem lockReleaseRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, lockReleaseStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A wait emits no reference step. -/
 theorem waitConditionRule_takeBack (rank : Nat → Nat) :
@@ -94,9 +94,9 @@ theorem waitConditionRule_takeBack (rank : Nat → Nat) :
   intro s t e hr
   rcases hr with ⟨c, l, hs | hs⟩
   · rw [hs.2.1]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rw [hs.2.1]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An answer arrival or question registration emits `recv` or `ask`, never a take-back. -/
 theorem askRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) askRule := by
@@ -112,7 +112,7 @@ theorem askRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) askRule := b
       rw [he]
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Consuming an answer emits `recv`, never a take-back. -/
 theorem consumeAnswerRule_takeBack :
@@ -123,7 +123,7 @@ theorem consumeAnswerRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, consumeStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An emit is a `send`, never a take-back. -/
 theorem emitRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) emitRule := by
@@ -133,7 +133,7 @@ theorem emitRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) emitRule :=
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A release is a `send`, never a take-back. -/
 theorem releaseRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) releaseRule := by
@@ -143,7 +143,7 @@ theorem releaseRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) releaseR
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device read is an `access`, never a take-back. -/
 theorem deviceReadRule_takeBack :
@@ -156,10 +156,10 @@ theorem deviceReadRule_takeBack :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device write is an `access`, never a take-back. -/
 theorem deviceWriteRule_takeBack :
@@ -172,10 +172,10 @@ theorem deviceWriteRule_takeBack :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A fallible device read is an `access` or an error, never a take-back. -/
 theorem deviceFallibleReadRule_takeBack :
@@ -188,13 +188,13 @@ theorem deviceFallibleReadRule_takeBack :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
   · rcases hr with ⟨dev, hok, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A phase transition is a `devicePhase` step, never a take-back. -/
 theorem deviceTransitionRule_takeBack :
@@ -205,7 +205,7 @@ theorem deviceTransitionRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, deviceTransitionStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Consuming a device answer is an `access`, never a take-back. -/
 theorem deviceConsumeRule_takeBack :
@@ -218,10 +218,10 @@ theorem deviceConsumeRule_takeBack :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
   · rcases hr with ⟨hhandle, hnotok, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hnohandle, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device lend is a `grant`, never a take-back. -/
 theorem deviceLendRule_takeBack :
@@ -232,7 +232,7 @@ theorem deviceLendRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Part-two cases: every success step below takes back only what it erased. -/
 theorem stepCaseGuarantee_takeBack {α : Type} {ok : BaseSystem → α → Prop} {step : α → Ref.Step}
@@ -245,7 +245,7 @@ theorem stepCaseGuarantee_takeBack {α : Type} {ok : BaseSystem → α → Prop}
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
     exact hP s p hok
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 theorem mapRule_takeBack : GroupRuleGuarantee Ref.takeBackOrderAt Group.mapRule :=
   stepCaseGuarantee_takeBack Group.map_case
     (fun _ _ _ => by simp only [Group.mapStep, Ref.takeBackOrderAt])
@@ -288,7 +288,7 @@ theorem persistRule_takeBack :
     rcases p with ⟨c, via, bs⟩
     cases bs <;> simp only [Group.persistStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A protected read is an `access`, never a take-back. -/
 theorem protectedReadRule_takeBack :
@@ -298,7 +298,7 @@ theorem protectedReadRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.protectedReadStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A successful comparison emits a `ctEq`, never a take-back. -/
 theorem redundantCompareRule_takeBack :
@@ -310,7 +310,7 @@ theorem redundantCompareRule_takeBack :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.redundantCompareStep,
       Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lane use is a `fence`, never a take-back. -/
 theorem laneRule_takeBack :
@@ -320,7 +320,7 @@ theorem laneRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.laneStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A barrier is a `barrier`, never a take-back. -/
 theorem barrierRule_takeBack :
@@ -330,7 +330,7 @@ theorem barrierRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.barrierStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A special-cell use is a `fence`, never a take-back. -/
 theorem specialCellRule_takeBack :
@@ -341,7 +341,7 @@ theorem specialCellRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.specialCellStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A clock observation is a `clockRead`, never a take-back. -/
 theorem clockReadRule_takeBack :
@@ -351,7 +351,7 @@ theorem clockReadRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Suspending a system is a `suspend`, never a take-back. -/
 theorem suspendSystemRule_takeBack :
@@ -361,7 +361,7 @@ theorem suspendSystemRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.suspendCoreStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Suspending a core is a `suspend`, never a take-back. -/
 theorem suspendCoreRule_takeBack :
@@ -371,7 +371,7 @@ theorem suspendCoreRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.suspendCoreStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Resuming is a `resume`, never a take-back. -/
 theorem resumeArrivalRule_takeBack :
@@ -381,7 +381,7 @@ theorem resumeArrivalRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.resumeArrivalStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A key allocation is an `alloc`, never a take-back. -/
 theorem keyCreateRule_takeBack :
@@ -399,7 +399,7 @@ theorem keyCreateRule_takeBack :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, allocStep, Ref.takeBackOrderAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A nonce allocation is an `alloc`, never a take-back. -/
 theorem nonceCreateRule_takeBack :
@@ -417,7 +417,7 @@ theorem nonceCreateRule_takeBack :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, allocStep, Ref.takeBackOrderAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A wrap is a `crypto` or a `wrap`, never a take-back. -/
 theorem wrapRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) wrapRule := by
@@ -435,7 +435,7 @@ theorem wrapRule_takeBack : GroupRuleGuarantee (Ref.takeBackOrderAt) wrapRule :=
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
       cases hm : op.mode <;> simp only [wrapStep, hm, Ref.takeBackOrderAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A measurement is an `access`, never a take-back. -/
 theorem measureRule_takeBack :
@@ -453,7 +453,7 @@ theorem measureRule_takeBack :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, accessStep, Ref.takeBackOrderAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An attestation is a `send`, never a take-back. -/
 theorem attestRule_takeBack :
@@ -471,7 +471,7 @@ theorem attestRule_takeBack :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, attestStep, Ref.takeBackOrderAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A high erasure is an `erase`, never a take-back. -/
 theorem eraseHighRule_takeBack :
@@ -481,6 +481,6 @@ theorem eraseHighRule_takeBack :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, eraseStep, Ref.takeBackOrderAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 end Gabbro.Core.Base.Impl

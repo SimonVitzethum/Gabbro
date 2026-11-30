@@ -54,7 +54,7 @@ theorem spawnRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) spawnRule
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
   · rcases he with ⟨_, heq, ht⟩
     rw [heq]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A join emits a `join` step, never a rights change. -/
 theorem joinRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) joinRule := by
@@ -65,7 +65,7 @@ theorem joinRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) joinRule :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
   · rcases he with ⟨_, heq, ht⟩
     rw [heq]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lock acquisition emits a `lockAcquire` step, never a rights change. -/
 theorem lockAcquireRule_rights (rank : Nat → Nat) :
@@ -75,7 +75,7 @@ theorem lockAcquireRule_rights (rank : Nat → Nat) :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, lockAcquireStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lock release emits a `lockRelease` step, never a rights change. -/
 theorem lockReleaseRule_rights :
@@ -85,7 +85,7 @@ theorem lockReleaseRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, lockReleaseStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A wait emits no reference step. -/
 theorem waitConditionRule_rights (rank : Nat → Nat) :
@@ -93,9 +93,9 @@ theorem waitConditionRule_rights (rank : Nat → Nat) :
   intro s t e hr
   rcases hr with ⟨c, l, hs | hs⟩
   · rw [hs.2.1]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rw [hs.2.1]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An answer arrival or question registration emits `recv` or `ask`, never a rights change. -/
 theorem askRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) askRule := by
@@ -111,7 +111,7 @@ theorem askRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) askRule := 
       rw [he]
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Consuming an answer emits `recv`, never a rights change. -/
 theorem consumeAnswerRule_rights :
@@ -122,7 +122,7 @@ theorem consumeAnswerRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, consumeStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An emit is a `send`, never a rights change. -/
 theorem emitRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) emitRule := by
@@ -132,7 +132,7 @@ theorem emitRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) emitRule :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A release is a `send`, never a rights change. -/
 theorem releaseRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) releaseRule := by
@@ -142,7 +142,7 @@ theorem releaseRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) release
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device read is an `access`, never a rights change. -/
 theorem deviceReadRule_rights :
@@ -155,10 +155,10 @@ theorem deviceReadRule_rights :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device write is an `access`, never a rights change. -/
 theorem deviceWriteRule_rights :
@@ -171,10 +171,10 @@ theorem deviceWriteRule_rights :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A fallible device read is an `access` or an error, never a rights change. -/
 theorem deviceFallibleReadRule_rights :
@@ -187,13 +187,13 @@ theorem deviceFallibleReadRule_rights :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
   · rcases hr with ⟨dev, hok, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A phase transition is a `devicePhase` step, never a rights change. -/
 theorem deviceTransitionRule_rights :
@@ -204,7 +204,7 @@ theorem deviceTransitionRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, deviceTransitionStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Consuming a device answer is an `access`, never a rights change. -/
 theorem deviceConsumeRule_rights :
@@ -217,10 +217,10 @@ theorem deviceConsumeRule_rights :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
   · rcases hr with ⟨hhandle, hnotok, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hnohandle, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device lend is a `grant`, never a rights change. -/
 theorem deviceLendRule_rights :
@@ -231,7 +231,7 @@ theorem deviceLendRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device take-back is a `takeBack`, never a rights change. -/
 theorem deviceTakeBackRule_rights :
@@ -242,7 +242,7 @@ theorem deviceTakeBackRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, deviceTakeBackStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Part-two cases: every success step below only shrinks rights where it protects. -/
 theorem stepCaseGuarantee_rights {α : Type} {ok : BaseSystem → α → Prop} {step : α → Ref.Step}
@@ -255,7 +255,7 @@ theorem stepCaseGuarantee_rights {α : Type} {ok : BaseSystem → α → Prop} {
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
     exact hP s p hok
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 theorem mapRule_rights : GroupRuleGuarantee Ref.rightsOnlyShrinkAt Group.mapRule :=
   stepCaseGuarantee_rights Group.map_case
     (fun _ _ _ => by simp only [Group.mapStep, Ref.rightsOnlyShrinkAt])
@@ -296,7 +296,7 @@ theorem persistRule_rights :
     rcases p with ⟨c, via, bs⟩
     cases bs <;> simp only [Group.persistStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A protected read is an `access`, never a rights change. -/
 theorem protectedReadRule_rights :
@@ -306,7 +306,7 @@ theorem protectedReadRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.protectedReadStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A successful comparison emits a `ctEq`, never a rights change. -/
 theorem redundantCompareRule_rights :
@@ -318,7 +318,7 @@ theorem redundantCompareRule_rights :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.redundantCompareStep,
       Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lane use is a `fence`, never a rights change. -/
 theorem laneRule_rights :
@@ -328,7 +328,7 @@ theorem laneRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.laneStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A barrier is a `barrier`, never a rights change. -/
 theorem barrierRule_rights :
@@ -338,7 +338,7 @@ theorem barrierRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.barrierStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A special-cell use is a `fence`, never a rights change. -/
 theorem specialCellRule_rights :
@@ -349,7 +349,7 @@ theorem specialCellRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.specialCellStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A clock observation is a `clockRead`, never a rights change. -/
 theorem clockReadRule_rights :
@@ -359,7 +359,7 @@ theorem clockReadRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Suspending a system is a `suspend`, never a rights change. -/
 theorem suspendSystemRule_rights :
@@ -369,7 +369,7 @@ theorem suspendSystemRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.suspendCoreStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Suspending a core is a `suspend`, never a rights change. -/
 theorem suspendCoreRule_rights :
@@ -379,7 +379,7 @@ theorem suspendCoreRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.suspendCoreStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Resuming is a `resume`, never a rights change. -/
 theorem resumeArrivalRule_rights :
@@ -389,7 +389,7 @@ theorem resumeArrivalRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.resumeArrivalStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A key allocation is an `alloc`, never a rights change. -/
 theorem keyCreateRule_rights :
@@ -407,7 +407,7 @@ theorem keyCreateRule_rights :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, allocStep, Ref.rightsOnlyShrinkAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A nonce allocation is an `alloc`, never a rights change. -/
 theorem nonceCreateRule_rights :
@@ -425,7 +425,7 @@ theorem nonceCreateRule_rights :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, allocStep, Ref.rightsOnlyShrinkAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A wrap is a `crypto` or a `wrap`, never a rights change. -/
 theorem wrapRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) wrapRule := by
@@ -443,7 +443,7 @@ theorem wrapRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) wrapRule :
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
       cases hm : op.mode <;> simp only [wrapStep, hm, Ref.rightsOnlyShrinkAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A measurement is an `access`, never a rights change. -/
 theorem measureRule_rights :
@@ -461,7 +461,7 @@ theorem measureRule_rights :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, accessStep, Ref.rightsOnlyShrinkAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An attestation is a `send`, never a rights change. -/
 theorem attestRule_rights :
@@ -479,7 +479,7 @@ theorem attestRule_rights :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, attestStep, Ref.rightsOnlyShrinkAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A high erasure is an `erase`, never a rights change. -/
 theorem eraseHighRule_rights :
@@ -489,6 +489,6 @@ theorem eraseHighRule_rights :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, eraseStep, Ref.rightsOnlyShrinkAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 end Gabbro.Core.Base.Impl

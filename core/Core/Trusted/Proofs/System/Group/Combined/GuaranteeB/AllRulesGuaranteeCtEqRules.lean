@@ -55,7 +55,7 @@ theorem spawnRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) s
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.ctEqDurAt]
   · rcases he with ⟨_, heq, ht⟩
     rw [heq]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A join emits a `join` step, never a comparison. -/
 theorem joinRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) joinRule := by
@@ -66,7 +66,7 @@ theorem joinRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) jo
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.ctEqDurAt]
   · rcases he with ⟨_, heq, ht⟩
     rw [heq]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lock acquisition emits a `lockAcquire` step, never a comparison. -/
 theorem lockAcquireRule_ctEq (rank : Nat → Nat) :
@@ -76,7 +76,7 @@ theorem lockAcquireRule_ctEq (rank : Nat → Nat) :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, lockAcquireStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lock release emits a `lockRelease` step, never a comparison. -/
 theorem lockReleaseRule_ctEq :
@@ -86,7 +86,7 @@ theorem lockReleaseRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, lockReleaseStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A wait emits no reference step. -/
 theorem waitConditionRule_ctEq (rank : Nat → Nat) :
@@ -94,9 +94,9 @@ theorem waitConditionRule_ctEq (rank : Nat → Nat) :
   intro s t e hr
   rcases hr with ⟨c, l, hs | hs⟩
   · rw [hs.2.1]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rw [hs.2.1]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An answer arrival or question registration emits `recv` or `ask`, never a comparison. -/
 theorem askRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) askRule := by
@@ -112,7 +112,7 @@ theorem askRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) ask
       rw [he]
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Consuming an answer emits `recv`, never a comparison. -/
 theorem consumeAnswerRule_ctEq :
@@ -123,7 +123,7 @@ theorem consumeAnswerRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, consumeStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An emit is a `send`, never a comparison. -/
 theorem emitRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) emitRule := by
@@ -133,7 +133,7 @@ theorem emitRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) em
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A release is a `send`, never a comparison. -/
 theorem releaseRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) releaseRule := by
@@ -143,7 +143,7 @@ theorem releaseRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur)
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device read is an `access`, never a comparison. -/
 theorem deviceReadRule_ctEq :
@@ -156,10 +156,10 @@ theorem deviceReadRule_ctEq :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.ctEqDurAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device write is an `access`, never a comparison. -/
 theorem deviceWriteRule_ctEq :
@@ -172,10 +172,10 @@ theorem deviceWriteRule_ctEq :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.ctEqDurAt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A fallible device read is an `access` or an error, never a comparison. -/
 theorem deviceFallibleReadRule_ctEq :
@@ -188,13 +188,13 @@ theorem deviceFallibleReadRule_ctEq :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.ctEqDurAt]
   · rcases hr with ⟨dev, hok, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A phase transition is a `devicePhase` step, never a comparison. -/
 theorem deviceTransitionRule_ctEq :
@@ -205,7 +205,7 @@ theorem deviceTransitionRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, deviceTransitionStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Consuming a device answer is an `access`, never a comparison. -/
 theorem deviceConsumeRule_ctEq :
@@ -218,10 +218,10 @@ theorem deviceConsumeRule_ctEq :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.ctEqDurAt]
   · rcases hr with ⟨hhandle, hnotok, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hnohandle, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device lend is a `grant`, never a comparison. -/
 theorem deviceLendRule_ctEq :
@@ -232,7 +232,7 @@ theorem deviceLendRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A device take-back is a `takeBack`, never a comparison. -/
 theorem deviceTakeBackRule_ctEq :
@@ -243,7 +243,7 @@ theorem deviceTakeBackRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, deviceTakeBackStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Part-two cases: every success step below has a shape different from `ctEq`. -/
 theorem stepCaseGuarantee_ctEq {α : Type} {ok : BaseSystem → α → Prop} {step : α → Ref.Step}
@@ -257,7 +257,7 @@ theorem stepCaseGuarantee_ctEq {α : Type} {ok : BaseSystem → α → Prop} {st
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
     exact hP s p hok
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 theorem mapRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) Group.mapRule :=
   stepCaseGuarantee_ctEq Group.map_case (fun _ _ _ => by simp only [Group.mapStep, Ref.ctEqDurAt])
 theorem unmapRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) Group.unmapRule :=
@@ -300,7 +300,7 @@ theorem persistRule_ctEq :
     rcases p with ⟨c, via, bs⟩
     cases bs <;> simp only [Group.persistStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A protected read is an `access`, never a comparison. -/
 theorem protectedReadRule_ctEq :
@@ -310,7 +310,7 @@ theorem protectedReadRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.protectedReadStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A successful comparison carries the fixed duration; an error carries nothing. -/
 theorem redundantCompareRule_ctEq :
@@ -322,7 +322,7 @@ theorem redundantCompareRule_ctEq :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
     exact hct
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A lane use is a `fence`, never a comparison. -/
 theorem laneRule_ctEq :
@@ -332,7 +332,7 @@ theorem laneRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.laneStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A barrier is a `barrier`, never a comparison. -/
 theorem barrierRule_ctEq :
@@ -342,7 +342,7 @@ theorem barrierRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.barrierStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A special-cell use is a `fence`, never a comparison. -/
 theorem specialCellRule_ctEq :
@@ -353,7 +353,7 @@ theorem specialCellRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.specialCellStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A clock observation is a `clockRead`, never a comparison. -/
 theorem clockReadRule_ctEq :
@@ -363,7 +363,7 @@ theorem clockReadRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Suspending a system is a `suspend`, never a comparison. -/
 theorem suspendSystemRule_ctEq :
@@ -373,7 +373,7 @@ theorem suspendSystemRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.suspendCoreStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Suspending a core is a `suspend`, never a comparison. -/
 theorem suspendCoreRule_ctEq :
@@ -383,7 +383,7 @@ theorem suspendCoreRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.suspendCoreStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Resuming is a `resume`, never a comparison. -/
 theorem resumeArrivalRule_ctEq :
@@ -393,7 +393,7 @@ theorem resumeArrivalRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Group.resumeArrivalStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A key allocation is an `alloc`, never a comparison. -/
 theorem keyCreateRule_ctEq :
@@ -411,7 +411,7 @@ theorem keyCreateRule_ctEq :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, allocStep, Ref.ctEqDurAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A nonce allocation is an `alloc`, never a comparison. -/
 theorem nonceCreateRule_ctEq :
@@ -429,7 +429,7 @@ theorem nonceCreateRule_ctEq :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, allocStep, Ref.ctEqDurAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A wrap is a `crypto` or a `wrap`, never a comparison. -/
 theorem wrapRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) wrapRule := by
@@ -447,7 +447,7 @@ theorem wrapRule_ctEq : GroupRuleGuarantee (Ref.ctEqDurAt Group.ctEqFixedDur) wr
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
       cases hm : op.mode <;> simp only [wrapStep, hm, Ref.ctEqDurAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A measurement is an `access`, never a comparison. -/
 theorem measureRule_ctEq :
@@ -465,7 +465,7 @@ theorem measureRule_ctEq :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, accessStep, Ref.ctEqDurAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- An attestation is a `send`, never a comparison. -/
 theorem attestRule_ctEq :
@@ -483,7 +483,7 @@ theorem attestRule_ctEq :
       subst st
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, attestStep, Ref.ctEqDurAt]
     | error k =>
-      simp only [BaseEvent.toRefOpt]
+      simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A high erasure is an `erase`, never a comparison. -/
 theorem eraseHighRule_ctEq :
@@ -493,6 +493,6 @@ theorem eraseHighRule_ctEq :
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, eraseStep, Ref.ctEqDurAt]
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 end Gabbro.Core.Base.Impl

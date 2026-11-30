@@ -38,7 +38,7 @@ theorem deviceTakeBackRule_takeBackOrder :
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, deviceTakeBackStep, Ref.takeBackOrderAt]
     exact deviceTakeBack_order s c d cap hok
   · rw [he]
-    simp only [BaseEvent.toRefOpt]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Every field of the combined record carries the guarantee. -/
 theorem allRules_guarantee_takeBackOrder :
