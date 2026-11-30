@@ -100,7 +100,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.LocalToRefAussage, 2418683576645341568),
   (`Gabbro.Core.Base.Impl.LockAcquireAussage, 3266939240921894964),
   (`Gabbro.Core.Base.Impl.LockReleaseAussage, 15765011194714043328),
-  (`Gabbro.Core.Base.Impl.Memory.MemoryGroupAussage, 4865685939503090181),
+  (`Gabbro.Core.Base.Impl.Memory.MemoryGroupAussage, 8523160952000380744),
   (`Gabbro.Core.Base.Impl.SecurityGroupSatisfiableAussage, 5665193260593011511),
   (`Gabbro.Core.Base.Impl.SingleStepErrorIffAussage, 11660395451754601280),
   (`Gabbro.Core.Base.Impl.SpawnAussage, 3636261830368588835),
@@ -157,10 +157,10 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence.CoherenceEffectAussage, 15755984606468584180),
   (`Gabbro.Core.Ast.LowLevel.FirstEntry.FirstEntryFrameEffectAussage, 112016936771745949),
   (`Gabbro.Core.Base.Impl.RaceBudgetInitDischargeAussage, 6113559005974413884),
-  (`Gabbro.Core.Base.Impl.MemoryDischargeAussage, 17313269485080830215),
+  (`Gabbro.Core.Base.Impl.MemoryDischargeAussage, 6715656268430343097),
   (`Gabbro.Core.Base.Impl.CoreConcDischargeAussage, 18339006026195533151),
-  (`Gabbro.Core.Base.Impl.AllRulesFieldsAussage, 4731402869774311657),
-  (`Gabbro.Core.Base.Impl.AllRulesFilledAussage, 1767457500517753264),
+  (`Gabbro.Core.Base.Impl.AllRulesFieldsAussage, 16526964752629993400),
+  (`Gabbro.Core.Base.Impl.AllRulesFilledAussage, 13786847225021908501),
   (`Gabbro.Core.Base.Impl.EraseHighAussage, 3403984075340372322),
   (`Gabbro.Core.Base.Impl.EraseHighErrorIffAussage, 1423374800956086826),
   (`Gabbro.Core.Base.Impl.EraseHighFrameAussage, 7033497108236308965),
@@ -176,7 +176,13 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltErfuellbarAussage, 10579121864423085419),
   (`Gabbro.Core.Ast.LowLevel.IrqLaufVerfeinerungAussage, 15828424484904046290),
   (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KohaerenzInternAussage, 17218636779801144634),
-  (`Gabbro.Core.Ast.LowLevel.CodeIn.CodeEmbeddingEffectAussage, 15744997287266479211)
+  (`Gabbro.Core.Ast.LowLevel.CodeIn.CodeEmbeddingEffectAussage, 15744997287266479211),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseIndexExplainsAussage, 13905045180112162337),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseIndexErfuellbarAussage, 9742886463055716984),
+  (`Gabbro.Core.Annahme.Erklaerung.AcceptIndexErfuellbarAussage, 15105279748831516118),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseUnhandledExplainsAussage, 4281975417191974066),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseUnhandledErfuellbarAussage, 16780926393979129093),
+  (`Gabbro.Core.Annahme.Erklaerung.AcceptUnhandledErfuellbarAussage, 6262397815599006941)
 ]
 
 end Gabbro.Core.Waechter
