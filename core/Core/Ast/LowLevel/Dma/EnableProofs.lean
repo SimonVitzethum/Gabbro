@@ -80,7 +80,7 @@ private theorem x86HasIommu : Plattform.x86_64.katalog.enthaelt .iommu := by
     List.map_cons, List.mem_append, List.mem_cons, eq_self, or_true, true_or]
 
 private def attachedFrame : MemFrame :=
-  { ioAttachments := [⟨⟨0, [enableDevice], [], false⟩, 0, false⟩] }
+  { ioAttachments := [⟨⟨0, [enableDevice], [], false⟩, 0, false, unassignedVmOwner⟩] }
 
 private def enableMemDevice : MemDevice :=
   ⟨⟨0, 16⟩, enableLayoutName, some 0, 0⟩
@@ -113,7 +113,7 @@ theorem enableDmaIommu_erfuellbar : EnableDmaIommuErfuellbarAussage := by
   left
   constructor
   · exact x86HasIommu
-  · refine ⟨⟨⟨0, [enableDevice], [], false⟩, 0, false⟩, ?_, ?_⟩
+  · refine ⟨⟨⟨0, [enableDevice], [], false⟩, 0, false, unassignedVmOwner⟩, ?_, ?_⟩
     · simp only [attachedFrame, List.mem_singleton]
     · simp only [List.mem_singleton, enableDevice]
 
