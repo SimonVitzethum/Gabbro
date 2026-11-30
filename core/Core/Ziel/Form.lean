@@ -102,13 +102,22 @@ def NichtLeer (R : Rahmen) : Prop :=
         R.FairLaeufe (R.katalog E) H h → ∃ ρ, R.Laeufe E H ρ ∧ R.start ρ = s ∧ R.hw ρ = h)
   ∧ (∀ E, R.Akzeptiert E → R.Bestimmt E ∧ R.IdealFortschritt E)
 
-/-- §2.1: an implementation run `ρ` refines the ideal run `ι` — same effects in the same order, today's guarantee
-on every cut, no context hangs on a fair hardware history, and the run stays in its bounds. -/
-def Verfeinert (R : Rahmen) (E : R.Einheit) (H : R.Umgebung) (ρ : R.Lauf) (ι : R.IdealLauf) : Prop :=
+/-- §2.1, §2.4: the non-progress part of refinement — same effects in the same order, today's guarantee on
+    every cut and the run's bounds. None of it needs an environment row; its premise is `HardwareCore`. -/
+def VerfeinertKern (R : Rahmen) (E : R.Einheit) (H : R.Umgebung) (ρ : R.Lauf) (ι : R.IdealLauf) : Prop :=
     R.Sim E ρ ι
   ∧ (∀ t : R.Schnitt ρ, R.ZielFX E H ρ t)
-  ∧ (R.FairLaeufe (R.katalog E) H (R.hw ρ) → (∀ c, ¬ R.Haengt E ρ ι c) ∧ R.Fortschritt (R.klasse E) ρ ι)
   ∧ R.ImSchranken E ρ
+
+/-- §2.1, §2.4: the progress part of refinement — on a fair hardware history no context hangs and the run
+    makes progress in its declared class. This is the only leg that names the full `Hardware`. -/
+def VerfeinertFortschritt (R : Rahmen) (E : R.Einheit) (H : R.Umgebung) (ρ : R.Lauf) (ι : R.IdealLauf) : Prop :=
+  R.FairLaeufe (R.katalog E) H (R.hw ρ) →
+    (∀ c, ¬ R.Haengt E ρ ι c) ∧ R.Fortschritt (R.klasse E) ρ ι
+
+/-- §2.1: the two parts together: an implementation run `ρ` refines the ideal run `ι`. -/
+def Verfeinert (R : Rahmen) (E : R.Einheit) (H : R.Umgebung) (ρ : R.Lauf) (ι : R.IdealLauf) : Prop :=
+  VerfeinertKern R E H ρ ι ∧ VerfeinertFortschritt R E H ρ ι
 
 /-- §3.8: noninterference. For every run and every low-equal start, a comparison run under the same
 policies exists, and every such run shows a related low trace. -/
@@ -124,9 +133,11 @@ def NI (R : Rahmen) : Prop :=
 accepted program refines ONE ideal run; no secret leaks. -/
 def GabbroZielForm (R : Rahmen) : Prop :=
     NichtLeer R
+  ∧ (∀ a E, R.Bezeichnet a E → R.Akzeptiert E → ∀ H, R.HardwareCore (R.katalog E) H →
+      ∀ ρ, R.Laeufe E H ρ → ∃ ι, R.IdealLaeufe E ι ∧ VerfeinertKern R E H ρ ι)
   ∧ (∀ a E, R.Bezeichnet a E → R.Akzeptiert E → ∀ H, R.Hardware (R.katalog E) H →
       (∀ s, R.ZulStart E H s → ∃ ρ, R.Laeufe E H ρ ∧ R.start ρ = s)
-    ∧ ∀ ρ, R.Laeufe E H ρ → ∃ ι, R.IdealLaeufe E ι ∧ Verfeinert R E H ρ ι)
+    ∧ ∀ ρ, R.Laeufe E H ρ → ∃ ι, R.IdealLaeufe E ι ∧ VerfeinertFortschritt R E H ρ ι)
   ∧ NI R
 
 end Gabbro.Core.Ziel
