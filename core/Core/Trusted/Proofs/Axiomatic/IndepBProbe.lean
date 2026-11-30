@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.IndepBEraseTakeBack
 public import Core.Trusted.Proofs.Axiomatic.IndepBTakeBack
-import Lean.Elab.Command
+public meta import Lean.Elab.Command
 
 namespace IndepBProbe
 
