@@ -53,6 +53,20 @@ def a64sbLower : LowerAArch64 a64sbGraph a64sbGraph a64sbZ id where
     apply a64sb_kein_stark a
     rw [hs]
     trivial
+  gleich_refl := by
+    intro a
+    cases a <;> simp only [a64sbZ, reduceCtorEq]
+  gleich_symm := by
+    intro a b h
+    cases a <;> cases b <;> simp only [a64sbZ, reduceCtorEq] at h ⊢ <;> tauto
+  gleich_trans := by
+    intro a b c h₁ h₂
+    cases a <;> cases b <;> cases c <;>
+      simp only [a64sbZ, reduceCtorEq] at h₁ h₂ ⊢ <;> tauto
+  rf_intern_po := by
+    intro a b hrf hgl
+    rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      simp only [a64sbZ, reduceCtorEq] at hgl <;> tauto
 
 /-- **The lowering is satisfiable with several contexts.** -/
 def lowerAArch64ErfuellbarAussage : Prop :=

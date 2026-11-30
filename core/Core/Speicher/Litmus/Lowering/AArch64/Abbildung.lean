@@ -60,6 +60,18 @@ structure LowerAArch64 (ab : E → F) : Prop where
   syncZaun : ∀ a, G.istSyncZaun a → Z.dmbVoll (ab a)
   /-- A seq_cst fence becomes DMB ISH. -/
   scZaun : ∀ a, G.istSCZaun a → Z.dmbVoll (ab a)
+  /-- The declared context relation of the extra relations is an equivalence on the images of
+      source events. This is the well-formedness of `Z` that the mapping carries: a relation that
+      is not an equivalence would let cross-context edges be declared internal. -/
+  gleich_refl : ∀ a, Z.gleich (ab a) (ab a)
+  /-- Symmetry of the declared context relation. -/
+  gleich_symm : ∀ {a b}, Z.gleich (ab a) (ab b) → Z.gleich (ab b) (ab a)
+  /-- Transitivity of the declared context relation. -/
+  gleich_trans : ∀ {a b c}, Z.gleich (ab a) (ab b) → Z.gleich (ab b) (ab c) →
+    Z.gleich (ab a) (ab c)
+  /-- Reads-from inside one declared context follows program order. Without this clause a
+      cross-context reads-from edge could be declared internal and disappear from `a64ob`. -/
+  rf_intern_po : ∀ {a b}, G.rf a b → Z.gleich (ab a) (ab b) → G.po a b
 
 variable {G H Z} {ab : E → F}
 
@@ -110,6 +122,13 @@ theorem frg_von_sc (L : LowerAArch64 G H Z ab) (a : E) (hs : G.schreibt a) (hm :
   unfold Graph.sc at hm
   rw [hm]
   exact trivial
+
+/-- A reads-from edge is internal program order or external visibility. -/
+theorem rf_intern_oder_extern (L : LowerAArch64 G H Z ab) {a b : E} (hrf : G.rf a b) :
+    G.po a b ∨ ¬ Z.gleich (ab a) (ab b) := by
+  by_cases h : Z.gleich (ab a) (ab b)
+  · exact Or.inl (L.rf_intern_po hrf h)
+  · exact Or.inr h
 
 end LowerAArch64
 
