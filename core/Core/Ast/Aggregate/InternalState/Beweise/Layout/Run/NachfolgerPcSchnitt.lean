@@ -43,6 +43,12 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       | split at hmove
       | split at ⊢
   all_goals
-    simp [List.mem_union_iff] at hstop hmove ⊢
+    (simp [List.mem_union_iff] at hstop hmove ⊢) <;> first
+      | exact List.mem_singleton_self _
+      | exact Or.inr (List.mem_singleton_self _)
+      | exact Or.inl (List.mem_singleton_self _)
+      | exact List.mem_union_left _ (List.mem_singleton_self _)
+      | exact List.mem_union_right _ (List.mem_singleton_self _)
+      | contradiction
 
 end Gabbro.Core.Ast.InternalState
