@@ -41,6 +41,7 @@ theorem allRules_filled : AllRulesFilledAussage := by
     intro hg
     rcases hg with ⟨⟨cfg, hcfg⟩, _, _⟩
     simp only [BaseSystem.empty] at hcfg
+    cases hcfg
   rw [hc] at happ
   exact happ
 
