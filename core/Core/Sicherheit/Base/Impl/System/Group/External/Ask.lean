@@ -178,7 +178,8 @@ theorem ask_consume_erfuellbar :
       · unfold Ref.NewestAnswer
         rw [show s.toRef.answered = [m] from by simp only [BaseSystem.toRef, s]]
         simp only [List.filter_cons, List.filter_nil]
-        rw [if_pos rfl]
+        rw [show decide True = true from rfl]
+        rfl
     · simp only [s, m, List.mem_singleton]
 
 /-- Every non-error step of ask and consume satisfies the common reference compatibility contract. -/
