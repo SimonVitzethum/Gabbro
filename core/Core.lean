@@ -353,4 +353,6 @@ public import Core.Ast.LowLevel.Exec.FirstEntry.Obligations
 public import Core.Ast.LowLevel.Exec.FirstEntry.Proofs
 public import Core.Ast.LowLevel.Exec.FirstEntry.Registry
 
+#check Gabbro.Core.Base.Impl.ActiveLoopsInvRunExposedAussage
+#check Gabbro.Core.Base.Impl.ActiveLoopsInvRunExposedPremisesAussage
 #check_core
