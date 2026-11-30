@@ -1,10 +1,10 @@
 module
 
-public import Core.Ast.LowLevel.DeviceCoherence.Proofs
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Proofs
 
 @[expose] public section
 
-namespace Gabbro.Core.Ast.LowLevel.DeviceCoherence
+namespace Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence
 
 /-- The complete proved statement of the L2.7 form. Every statement is proved;
     none of them is a premise of acceptance. No declaration halts: the result
@@ -16,4 +16,4 @@ theorem deviceCoherence_aussage : DeviceCoherenceAussage :=
   ⟨coherenceDecl_aussage, coherence_admissible, coherence_else, coherence_declared,
     coherence_frame⟩
 
-end Gabbro.Core.Ast.LowLevel.DeviceCoherence
+end Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence

@@ -4,7 +4,7 @@ public import Core.Ast.LowLevel.Syntax
 
 @[expose] public section
 
-namespace Gabbro.Core.Ast.LowLevel.DeviceCoherence
+namespace Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence
 
 open Gabbro.Core.Text
 
@@ -92,4 +92,4 @@ theorem coherence_production_print (tree : DeviceCoherenceTree form) :
           coherenceLowWord_value, coherenceIdentifier_print_value, coherenceSemicolon_value,
           keyword, String.reduceToList, List.map_cons, List.map_nil]
 
-end Gabbro.Core.Ast.LowLevel.DeviceCoherence
+end Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence
