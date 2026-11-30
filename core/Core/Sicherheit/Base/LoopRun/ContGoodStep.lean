@@ -194,7 +194,7 @@ theorem baseStep_good : BaseStepGoodAussage := by
                           | done =>
                               simp only [stepFrameTotal, stepFrame, stepBlock, hblock, Option.getD_some]
                               rw [hblock] at hg
-                              rw [BlockGood.eq_def (Nat.succ n) invs functions (BBlock.done : BBlock result✝ scope✝ scope✝) env outer
+                              rw [BlockGood.eq_def (Nat.succ n) invs functions (BBlock.done : BBlock _ _ _) env outer
                                 (fun {s} e r => ContGood (Nat.succ n) invs functions r e)] at hg
                               simp only at hg
                               simpa only [mk] using hg
