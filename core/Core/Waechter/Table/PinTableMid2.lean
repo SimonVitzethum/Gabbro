@@ -158,7 +158,7 @@ public meta def pinTableMid2 : Array (Name × UInt64) :=
   (`Gabbro.Core.Speicher.LowerAArch64.lowerAArch64ErfuellbarAussage, 15618454440258467760),
   (`Gabbro.Core.Speicher.lowerAArch64KatalogAussage, 7004156376602497669),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModulePrintAussage, 17975057189888744036),
-  (`Gabbro.Core.Speicher.Litmus.Lowering.X86Tso.XLowerAussage, 15645125490490785616),
+  (`Gabbro.Core.Speicher.Litmus.Lowering.X86Tso.XLowerAussage, 10983413808860566609),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.LoadMalformedElseUnchangedAussage, 4812706325602675252),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.LoadHandlesLinearAussage, 2180990181776110028),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.UnloadRequiresHandlesBackAussage, 3043455387119043067),

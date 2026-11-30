@@ -8,7 +8,7 @@ module
 
 public import Core.Speicher.Litmus.Lowering.X86Tso.Litmus
 public import Core.Speicher.Litmus.Lowering.X86Tso.Erfuellbar
-public import Core.Speicher.Litmus.Lowering.X86Tso.ZeugeAussagen
+public import Core.Speicher.Litmus.Lowering.X86Tso.KonkretAussagen
 public import Core.Speicher.Litmus.Lowering.X86Tso.SbFence
 
 @[expose] public section

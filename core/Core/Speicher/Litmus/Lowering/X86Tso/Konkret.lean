@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Speicher/Litmus/Lowering/X86Tso/Zeuge.lean
+  File:      core/Core/Speicher/Litmus/Lowering.X86Tso.Konkret.lean
   Subject:   A concrete satisfiable x86-TSO lowering with every field exercised: relaxed, acquire
              and release accesses, acquire/release fences (invisible no-ops), a `seq_cst` fence
              (MFENCE), a `seq_cst` write with an inserted MFENCE before its successor, and a LOCK'd

@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Speicher/Litmus/Lowering/X86Tso/ZeugeAussagen.lean
+  File:      core/Core/Speicher/Litmus/Lowering.X86Tso.KonkretAussagen.lean
   Subject:   Non-vacuity statements for the x86-TSO lowering. One concrete source graph with four
              contexts, an acquire/release synchronisation, a `seq_cst` fence, an `seq_cst` write
              with a following event, and a LOCK'd update instantiates every field of `Abbildung`
@@ -7,7 +7,7 @@
 -/
 module
 
-public import Core.Speicher.Litmus.Lowering.X86Tso.ZeugeKonsistent
+public import Core.Speicher.Litmus.Lowering.X86Tso.KonkretKonsistent
 
 @[expose] public section
 
