@@ -29,7 +29,11 @@ theorem denSound_seqNormal {functions : List BFunction} {result : Option (Ty .va
       .running functions
   have step1 : BaseStep (startOfSubject (DenSubject.stmt (.seq first second) env) rest functions)
       headStart := by
-    unfold BaseStep baseStep headStart startOfSubject stepFrameTotal stepFrame stepBlock stepStmt
+    unfold BaseStep
+    change baseStep (mk env.toEnv
+      (BCont.cons (BFrame.block (BBlock.step first (BBlock.step second BBlock.done))) rest)
+      .running functions) = some headStart
+    unfold baseStep stepFrameTotal stepFrame stepBlock stepStmt headStart
     rfl
   rcases ihHead restHead with ⟨cHead, runHead, targetHead⟩
   have hcHead : cHead = mk envMiddle.toEnv restHead .running functions := by
@@ -61,7 +65,11 @@ theorem denSound_seqAbrupt {functions : List BFunction} {result : Option (Ty .va
       .running functions
   have step1 : BaseStep (startOfSubject (DenSubject.stmt (.seq first second) env) rest functions)
       headStart := by
-    unfold BaseStep baseStep headStart startOfSubject stepFrameTotal stepFrame stepBlock stepStmt
+    unfold BaseStep
+    change baseStep (mk env.toEnv
+      (BCont.cons (BFrame.block (BBlock.step first (BBlock.step second BBlock.done))) rest)
+      .running functions) = some headStart
+    unfold baseStep stepFrameTotal stepFrame stepBlock stepStmt headStart
     rfl
   rcases ihHead restHead with ⟨c, run, target⟩
   refine ⟨c, (BaseStep.steps step1).trans run, ?_⟩
@@ -95,7 +103,11 @@ theorem denSound_blockNormal {functions : List BFunction} {result : Option (Ty .
       .running functions
   have step1 : BaseStep (startOfSubject (DenSubject.block (BBlock.step first tail)) env) rest
       functions headStart := by
-    unfold BaseStep baseStep headStart startOfSubject stepFrameTotal stepFrame stepBlock stepStmt
+    unfold BaseStep
+    change baseStep (mk env.toEnv
+      (BCont.cons (BFrame.block (BBlock.step first tail)) rest)
+      .running functions) = some headStart
+    unfold baseStep stepFrameTotal stepFrame stepBlock stepStmt headStart
     rfl
   rcases ihHead restHead with ⟨cHead, runHead, targetHead⟩
   have hcHead : cHead = mk envMiddle.toEnv restHead .running functions := by
@@ -126,7 +138,11 @@ theorem denSound_blockAbrupt {functions : List BFunction} {result : Option (Ty .
       .running functions
   have step1 : BaseStep (startOfSubject (DenSubject.block (BBlock.step first tail)) env) rest
       functions headStart := by
-    unfold BaseStep baseStep headStart startOfSubject stepFrameTotal stepFrame stepBlock stepStmt
+    unfold BaseStep
+    change baseStep (mk env.toEnv
+      (BCont.cons (BFrame.block (BBlock.step first tail)) rest)
+      .running functions) = some headStart
+    unfold baseStep stepFrameTotal stepFrame stepBlock stepStmt headStart
     rfl
   rcases ihHead restHead with ⟨c, run, target⟩
   refine ⟨c, (BaseStep.steps step1).trans run, ?_⟩
