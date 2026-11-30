@@ -138,7 +138,6 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
     have hlt := hb_forward_of (ofList_po_forward evs dom0 members) hsw h
     omega
 
-end Gabbro.Core.Axiomatic
 
 theorem probe_nomatch (e : Ev) (h : Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) : False := by
   nomatch h
@@ -154,3 +153,6 @@ theorem probe_cases (e : Ev) (h : Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true,
 
 theorem probe_absurd (e : Ev) (h : Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) : False := by
   exact absurd h (by simp)
+
+end Gabbro.Core.Axiomatic
+
