@@ -15,7 +15,7 @@ open Ast.Semantik (Fragment Befehl LokalFamilie)
 
 def FamilienNI (familie : LokalFamilie) : Prop :=
   ∀ (p : Fragment) (plattform : Plattform) (f : Befehl), f.familie = familie →
-    RegelFluss (p.einheit plattform) f → RegelNIPflichtCore (p.einheit plattform) f
+    RegelFluss (p.einheit plattform) f → RegelNIPflichtCore (E := p.einheit plattform) f
 
 /-- **Information flow of the access instructions** (MK-04, open): a load, a store and an atomic update keep the
     coupling of two runs when the unit's flow rule holds for them. The flow rule of the labelled unit refuses an
