@@ -39,7 +39,7 @@ theorem denSound_forRange {functions : List BFunction} {before : Scope}
             (.forRange name ordinary lo hi staticLo staticHi (.braces block)) env) rest functions =
             startOfSubject (DenSubject.range name (denRangeBounds name env.toEnv lo hi)
               (lo.wert env.toEnv).wert (le_refl _) (.braces block) env) rangeRest functions := by
-        dsimp only [startOfSubject, stepCore, denRangeBounds, restCont, advance, rangeRest]
+        dsimp only [startOfSubject, stepCore, denRangeBounds, restCont, advance, rangeRest, enterForIteration]
         by_cases inside : (lo.wert env.toEnv).wert ≤ (hi.wert env.toEnv).wert
         · simp only [dif_pos inside, Option.getD]
         · simp only [dif_neg inside, Option.getD]
