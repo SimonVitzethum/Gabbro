@@ -53,6 +53,7 @@ def a64lbZ (mitDaten : Bool) : a64Zusatz a64LbEv where
   dmbVoll _ := False
   dmbLese _ := False
   dmbSchreibe _ := False
+  q _ := False
 
 theorem a64lb_kein_rmw (u : a64LbEv) : ¬ a64lbGraph.istRmw u := by
   intro h
@@ -159,7 +160,9 @@ theorem a64lb_kein_bob_false (a b : a64LbEv) : ¬ a64lbGraph.a64bob (a64lbZ fals
   · exact (a64lb_kein_freigabe a) h.1
   · obtain ⟨f, _, hf, _⟩ := h.2
     exact hf
-  · exact (a64lb_kein_akquire a) h.1
+  · rcases h.1 with ha | hq
+    · exact (a64lb_kein_akquire a) ha
+    · exact hq.2
   · obtain ⟨f, _, hf, _, _⟩ := h.2
     exact hf
   · exact (a64lb_kein_freigabe b) h.2
