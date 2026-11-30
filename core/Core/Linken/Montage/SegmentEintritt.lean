@@ -281,6 +281,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                       (∃ src typ, b0 = .zurueck src typ) ∨ b0 = .rueckVoid := by
                     cases b0 <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true] at hcall ⊢ <;>
                       first
+                      | trivial
                       | exact Or.inl ⟨_, _, _, rfl⟩
                       | exact Or.inr (Or.inl ⟨_, rfl⟩)
                       | exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
@@ -389,7 +390,9 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                     rw [nextEq, hlokalf, hlokalu]
                   exact eintritt_nach_ruhendem_frame plan (verknuepfteFragmente plan) hlink hpriv
                     hwell ρ hρ m off c k hband hruht hlokalnext
-                    (hd₀.1 i₀ (by omega) hi₀t).1 (hd₀.1 i₀ (by omega) hi₀t).2 hstat_i
+                    (by simpa only [← hki] using (hd₀.1 i₀ (by omega) hi₀t).1)
+                    (by simpa only [← hki] using (hd₀.1 i₀ (by omega) hi₀t).2)
+                    (by simpa only [← hki] using hstat_i)
           | antwort keinA astep =>
               obtain ⟨_, _, _, hnext⟩ := astep
               have hstatusgl : (ρ.zeit.zustand (k + 1)).status c = (ρ.zeit.zustand k).status c := by
@@ -402,9 +405,15 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
               apply hfail
               exact segmentPredicate_nach_stimmt plan m off c ρ t.val k hklt
                   (by simpa only [← hki] using hseg₀)
-                (stimmtAmKontext_nach_antwort c (ρ.zeit.zustand k) _)
+                (by
+                  constructor
+                  · rw [hnext]
+                    rfl
+                  · rw [hnext]
+                    rfl)
                 (by intro hcr; have hc := hcr.2; rw [keinA] at hc; cases hc)
           | interrupt keinInt istep =>
+              have istepK := istep
               obtain ⟨kk, irq, cc, nmi, _, _, _, hruhtcc, _, _, hnextI⟩ := istep
               by_cases hcw : c = cc
               · subst cc
@@ -425,7 +434,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                 apply hfail
                 exact segmentPredicate_nach_stimmt plan m off c ρ t.val k hklt
                   (by simpa only [← hki] using hseg₀)
-                  (StimmtAmKontext_nach_interrupt c istep hclaeuft_k)
+                  (StimmtAmKontext_nach_interrupt c istepK hclaeuft_k)
                   (by intro hcr; have hc := hcr.2; rw [keinInt] at hc; cases hc)
           | iommu dma =>
               have hnocrash : ¬ AbsturzAngeboten ((verknuepfteFragmente plan).einheit
