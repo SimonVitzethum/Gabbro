@@ -54,6 +54,7 @@ def a64irZ : a64Zusatz a64IriwEv where
   dmbVoll _ := False
   dmbLese _ := False
   dmbSchreibe _ := False
+  q _ := False
 
 theorem a64ir_kein_rmw (u : a64IriwEv) : ¬ a64irGraph.istRmw u := by
   intro h
@@ -154,7 +155,9 @@ theorem a64ir_kein_bob (a b : a64IriwEv) : ¬ a64irGraph.a64bob a64irZ a b := by
   · exact (a64ir_kein_freigabe a) h.1
   · obtain ⟨f, _, hf, _⟩ := h.2
     exact hf
-  · exact (a64ir_kein_akquire a) h.1
+  · rcases h.1 with ha | hq
+    · exact (a64ir_kein_akquire a) ha
+    · exact hq.2
   · obtain ⟨f, _, hf, _, _⟩ := h.2
     exact hf
   · exact (a64ir_kein_freigabe b) h.2
