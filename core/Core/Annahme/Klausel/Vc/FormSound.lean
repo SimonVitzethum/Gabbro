@@ -61,7 +61,7 @@ theorem formOfExprLayer_sound (old : Bool) {scope : Scope} {e : Expr scope .bool
         cases h
         simp only [holdsBool, valEq, evalTerm, envOfUmgebung, envPair]
         rw [getAt_valsOfScope, valOfWert_bool]
-        cases hb : (ρ ref) <;> simp only [hb, Expr.wert, valEq]
+        cases hb : (ρ ref) <;> simp only [hb, Expr.wert, valEq] <;> decide
   | neg operand ih =>
       cases hn : formOfExprLayer old operand with
       | none => simp only [formOfExprLayer, hn] at h; cases h
