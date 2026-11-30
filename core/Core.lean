@@ -130,6 +130,12 @@ public import Core.Sicherheit.Base.LoopRun.BodyRelErase
 public import Core.Sicherheit.Base.LoopRun.ActiveLoopsInvRun
 public import Core.Speicher.Litmus.Lowering.AArch64.KohaerenzQuer
 public import Core.Speicher.Litmus.Imm.Armv8ZuImm
+public import Core.Sicherheit.Base.Den.Cases.Branch.Compose
+public import Core.Sicherheit.Base.Den.Cases.Branch.Ite
+public import Core.Sicherheit.Base.Den.Cases.Branch.Variant
+public import Core.Sicherheit.Base.Den.Cases.Branch.Arms
+public import Core.Sicherheit.Base.Den.Cases.Branch.Option
+public import Core.Sicherheit.Base.Den.Cases.Branch.Narrow
 
 public import Core.Katalog.Rows.RiscV.Lowering.Standard
 public import Core.Katalog.Rows.RiscV.Lowering.StandardOrdnung
