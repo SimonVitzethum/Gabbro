@@ -168,16 +168,17 @@ theorem runSteps_fourteen : runSteps 14 c0 = some c14 := by
   apply runSteps_succ_of_step step_c13
   rfl
 
-/-- The same run as a reflexive-transitive chain of fourteen single steps, composed explicitly
-    from the single-step lemmas. -/
-theorem witnessSteps : BaseSteps c0 c14 :=
+/-- The same run as a counted chain of fourteen single steps, composed explicitly from the
+    single-step lemmas. -/
+theorem witnessSteps : BaseStepsOfLength 14 c0 c14 :=
   .tail step_c0 <| .tail step_c1 <| .tail step_c2 <| .tail step_c3 <|
   .tail step_c4 <| .tail step_c5 <| .tail step_c6 <| .tail step_c7 <|
   .tail step_c8 <| .tail step_c9 <| .tail step_c10 <| .tail step_c11 <|
   .tail step_c12 <| .tail step_c13 <| .refl
 
-/-- The interpreter soundness lemma applied to the concrete run gives the same chain. -/
-theorem witnessSteps_sound : BaseSteps c0 c14 := runSteps_sound 14 c0 c14 runSteps_fourteen
+/-- The interpreter soundness lemma applied to the concrete run gives the same counted chain. -/
+theorem witnessSteps_sound : BaseStepsOfLength 14 c0 c14 :=
+  runSteps_sound_length 14 c0 c14 runSteps_fourteen
 
 /-- There is a checked core run with range iteration, a branch, a call whose return value is bound,
     and a labelled break. The chain has fourteen steps, hence at least twelve; it is composed from
@@ -185,8 +186,8 @@ theorem witnessSteps_sound : BaseSteps c0 c14 := runSteps_sound 14 c0 c14 runSte
 theorem baseImplCore_satisfiable :
     ∃ unit : BaseUnit, ∃ fn : BFunction,
       fn ∈ unit.functions ∧ BFunction.hasCall fn = true ∧ BFunction.hasMeasure fn = true ∧
-      ∃ chain : BaseSteps c0 c14, 12 ≤ chain.length := by
-  refine ⟨witnessUnit, mainFn, ?_, ?_, ?_, witnessSteps, ?_⟩
+      ∃ m : Nat, 12 ≤ m ∧ BaseStepsOfLength m c0 c14 := by
+  refine ⟨witnessUnit, mainFn, ?_, ?_, ?_, 14, ?_, witnessSteps⟩
   · simp only [witnessFunctions, List.mem_cons, List.mem_singleton, eq_self, true_or]
   · simp only [BFunction.hasCall, BBraced.has, BBlock.has, BStmt.hasCall, BCore.hasCall,
       mainFn, witnessBlock, witnessRange, witnessForever, Bool.false_or, Bool.true_or,
@@ -194,7 +195,6 @@ theorem baseImplCore_satisfiable :
   · simp only [BFunction.hasMeasure, BBraced.has, BBlock.has, BStmt.hasMeasure,
       BCore.hasMeasure, mainFn, witnessBlock, witnessRange, witnessForever,
       Bool.false_or, Bool.true_or, Bool.or_false, Bool.or_true]
-  · have counted : witnessSteps.length = 14 := rfl
-    omega
+  · omega
 
 end Gabbro.Core.Base.Impl
