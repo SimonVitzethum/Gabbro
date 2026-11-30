@@ -173,10 +173,10 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Annahme.Erklaerung.Fluss.ExplainsConfigErfuellbarAussage, 1123449849679904763),
   (`Gabbro.Core.Annahme.Erklaerung.Fluss.ExplainsConfigAcceptedErfuellbarAussage, 15094670877545600613),
   (`Gabbro.Core.Annahme.Erklaerung.Fluss.RankCycleExplainsAussage, 10244479812837817751),
-  (`Gabbro.Core.Annahme.Erklaerung.Fluss.RankCycleErfuellbarAussage, 2635785056126946026),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.RankCycleErfuellbarAussage, 11396333995382295647),
   (`Gabbro.Core.Annahme.Erklaerung.Fluss.RankCycleAcceptedErfuellbarAussage, 9963595628368777243),
   (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowExplainsAussage, 5212128518974305400),
-  (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowErfuellbarAussage, 6884612403247567549),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowErfuellbarAussage, 9277512303469668516),
   (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowAcceptedErfuellbarAussage, 9870317372634825010)
 ]
 
