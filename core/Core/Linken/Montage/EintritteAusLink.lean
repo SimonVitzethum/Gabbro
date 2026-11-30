@@ -26,7 +26,8 @@ theorem quelle_ohneEintritte (category : Category) (tree : category.Tree) :
   | block scope result =>
       exact ohneEintritte_mitGrenzen _ _ _ (bracedBlock_ohneEintritte tree)
   | unit =>
-      simpa only [Semantik.fragment, programmMitInvarianten] using programm_ohneEintritte tree
+      simpa only [Semantik.fragment, programmMitInvarianten, OhneEintritte] using
+        programm_ohneEintritte tree
   | declaration scope =>
       exact ohneEintritte_mitGrenzen _ _ _ (decl_ohneEintritte tree.2)
 
@@ -39,10 +40,10 @@ theorem modul_ohneEintritte (m : Modul) (h : m.hatQuelle = true) : OhneEintritte
   | quelle category tree =>
       simpa only [Modul.fragment, Modul.bindefragment] using quelle_ohneEintritte category tree
   | bibliothek tree =>
-      simpa only [Modul.fragment, Modul.bindefragment, if_false] using
-        (ohneEintritte_anhaengen (unitBody_ohneEintritte tree.2) (ohneEintritte_einzel .ende))
+      simpa only [Modul.fragment, Modul.bindefragment] using
+        (ohneEintritte_anhaengen (unitBody_ohneEintritte tree.2) (ohneEintritte_einzel _))
   | mitInvarianten u =>
-      simpa only [Modul.fragment, Modul.bindefragment, programmMitInvarianten] using
+      simpa only [Modul.fragment, Modul.bindefragment, programmMitInvarianten, OhneEintritte] using
         programm_ohneEintritte u.baum
 
 /-- A successful link forces every module entry declaration to lie inside its own module: the link
@@ -52,7 +53,7 @@ theorem eintritteImModul_aus_link (plan : Bauplan) (frag : Fragment)
   obtain ⟨hok, _⟩ := linke_eq_some hlink
   have hquellen : plan.module.all Modul.hatQuelle = true := by
     simp only [bauplanOk, Bool.and_eq_true] at hok
-    exact hok.1
+    tauto
   intro m hm c p hp
   have hn := modul_ohneEintritte m (List.all_eq_true.mp hquellen m hm) c
   rw [hn] at hp
