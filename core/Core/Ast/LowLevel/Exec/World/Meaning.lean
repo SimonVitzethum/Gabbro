@@ -106,13 +106,22 @@ theorem world_protect_isolated (region : Identifier) (world : WorldKind) (otherw
   rw [worldEvaluate_protectPhysical] at h
   by_cases admitted : s.protectAdmitted region world = true
   · simp only [admitted, if_true] at h
+    obtain ⟨admittedSpan, binding, disjoint⟩ := WorldState.protectAdmitted_disjoint admitted
     cases bound : s.regionBinding region with
-    | none => simp only [bound] at h
+    | none =>
+        simp only [bound] at binding
     | some pair =>
-        rcases pair with ⟨_, boundSpan⟩
+        rcases pair with ⟨boundWorld, boundSpan⟩
+        have spanEqBound : admittedSpan = boundSpan := by
+          rw [bound] at binding
+          have pairs : (world, admittedSpan) = (boundWorld, boundSpan) :=
+            Option.some.inj (binding.symm.trans bound)
+          exact congrArg Prod.snd pairs
         simp only [bound, Option.some.injEq] at h
-        cases h
-        exact (WorldState.protectAdmitted_disjoint admitted).2
+        have boundSpanEq : boundSpan = span := h
+        subst boundSpanEq
+        subst spanEqBound
+        exact disjoint
   · simp only [admitted, Bool.false_eq_true, if_false] at h
     cases h
 
