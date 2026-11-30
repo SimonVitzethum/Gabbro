@@ -113,16 +113,16 @@ theorem xKey_temporal : Temporal xKey := by
   · intro i ev c h hi hu
     have hc := xKey_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
-    · simp only [Ev.Uses] at hu
+    · exact (hu : False).elim
     · cases he
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xKey_po01, ⟨1, 0, 0, .key, 0, 0, rfl, rfl⟩,
+      · exact ⟨0, Hb.po xKey_po01, Or.inl ⟨1, 0, 0, .key, 0, 0, rfl, rfl⟩,
           fun l _ _ => xKey_noEndsLoses.2 _ _ _⟩
       · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, rfl⟩, Hb.po xKey_po01,
           fun f hf => (xKey_noEndsLoses.1 f 0 0 hf).elim⟩
   · intro f g base gen hf hg
     exact (xKey_noEndsLoses.1 f base gen hf).elim
-  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, heq⟩ := hca
     obtain ⟨c', dur', heq'⟩ := hcb
     have ha0 : a = 0 := by
@@ -159,7 +159,7 @@ theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
     subst hj1
     rw [hj] at hi
     simp only [Option.some.injEq, Ev.access.injEq] at hi
-    have he12 : e1 = e2 := hi.2.1
+    have he12 : e2 = e1 := hi.2.1
     rw [he12] at hctx
     exact (hctx rfl).elim
 
@@ -231,10 +231,10 @@ theorem xKey_controlFlow : LockDiscipline xKey ∧ AskProvenance xKey ∧ Device
 theorem xKey_rest : Erasure xKey ∧ TakeBackOrder xKey ∧ CrashConsistent xKey ∧
     BudgetsMet xKey (fun _ => some 0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt hzero
+  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h hi n size owner label kind purpose hcr hlabel hzero
+  · intro i c h hi n size owner label kind purpose hcr hlabel
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i hi w l hw hb

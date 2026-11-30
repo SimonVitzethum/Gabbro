@@ -90,10 +90,10 @@ theorem xErase_temporal : Temporal xErase := by
   refine ⟨?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xErase_cases i _ hi
-    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [Ev.Uses] at hu
+    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact (hu : False).elim
   · intro f g base gen hf hg
     exact (xErase_noGivesEnds.2 f base gen hf).elim
-  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, heq⟩ := hca
     obtain ⟨c', dur', heq'⟩ := hcb
     have ha0 : a = 0 := by
@@ -191,7 +191,7 @@ theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase �
     · intro i c key dest hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h hi n size owner label kind purpose hcr hlabel hzero
+  · intro i c h hi n size owner label kind purpose hcr hlabel
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
@@ -211,7 +211,7 @@ theorem xErase_viol : ¬ Erasure xErase := by
     · cases heq2
     · exact absurd hs1 (by omega)
   have hdom : xErase.DomainAt 0 1 0 := Or.inr ⟨hno, rfl⟩
-  have hz := hsw 0 hdom 0 0 1 0 1 0 .data 0 ⟨0, 0, rfl⟩ (by decide) (Hb.po xErase_po01)
+  have hz := hsw 0 hdom 0 0 1 0 1 .data 0 ⟨0, 0, rfl⟩ (by decide) (Hb.po xErase_po01)
   obtain ⟨e, c, hh, heq, _, _, _, _⟩ := hz
   have hc := xErase_cases e _ heq
   rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
@@ -318,10 +318,10 @@ theorem xTake_temporal : Temporal xTake := by
   · intro i ev c h hi hu
     have hc := xTake_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
-    · simp only [Ev.Uses] at hu
+    · exact (hu : False).elim
     · cases he
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xTake_po01, ⟨1, 0, 1, .data, 0, 0, rfl, rfl⟩, fun l hl1 hl2 => by
+      · exact ⟨0, Hb.po xTake_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, rfl, rfl⟩, fun l hl1 hl2 => by
           have g1 := xTake_hb _ _ hl1
           have g2 := xTake_hb _ _ hl2
           have hcon : False := by omega
@@ -361,7 +361,7 @@ theorem xTake_temporal : Temporal xTake := by
         · cases heq2
         · exact hg1
     exact hf1.trans hg1.symm
-  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, heq⟩ := hca
     obtain ⟨c', dur', heq'⟩ := hcb
     have ha0 : a = 0 := by
@@ -456,7 +456,7 @@ theorem xTake_memory : Disjoint xTake ∧ RaceFree xTake ∧
     · intro i c key dest hi
       have hc := xTake_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt hzero
+  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
     have hc := xTake_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
@@ -467,7 +467,7 @@ theorem xTake_memory : Disjoint xTake ∧ RaceFree xTake ∧
 /-- The take-back run violates take-back order: the secret cell is not zero at take-back. -/
 theorem xTake_viol : ¬ TakeBackOrder xTake := by
   intro h
-  have hz := h 1 0 hTb rfl 0 1 0 1 0 .data 0 ⟨0, 0, rfl⟩ (by decide)
+  have hz := h 1 0 hTb rfl 0 1 0 1 .data 0 ⟨0, 0, rfl⟩ (by decide)
   obtain ⟨e, c, hh, heq, _, _, _, _⟩ := hz
   have hc := xTake_cases e _ heq
   rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2

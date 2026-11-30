@@ -87,10 +87,10 @@ theorem xFlow_temporal : Temporal xFlow := by
   · intro i ev c h hi hu
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
-    simp only [Ev.Uses] at hu
+    exact (hu : False).elim
   · intro f g base gen hf hg
     exact (xFlow_noEnds f base gen hf).elim
-  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, heq⟩ := hca
     have hc := xFlow_cases a _ heq
     rcases hc with ⟨_, heq2⟩
@@ -198,11 +198,11 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow ∧
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt hzero
+  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c h hi n size owner label kind purpose hcr hlabel hzero
+  · intro i c h hi n size owner label kind purpose hcr hlabel
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
