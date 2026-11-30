@@ -1,0 +1,59 @@
+module
+
+public import Core.Trusted.Properties2
+public import Core.Trusted.Proofs.Ref.NonEmpty
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- Every constant duration is refuted by a comparison step with a different duration. -/
+theorem constTime_refutable (d : Nat) : ∃ init run, ¬ ConstTime d init run := by
+  let step : Step := .ctEq 0 1 2 (d + 1)
+  let init : State := State.empty (fun _ => 0)
+  refine ⟨init, [step], ?_⟩
+  apply notAllSteps_of_notAt
+  intro h
+  simp only [ctEqDurAt] at h
+  omega
+
+/-- The constant-time counterexample violates exactly that guarantee: both cells are live,
+    the context runs, and every other step property holds vacuously for the comparison. -/
+theorem constTime_independent (d : Nat) :
+    ∃ init run, ¬ ConstTime d init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
+      LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧
+      Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧
+      DevicePhase init run ∧ ActiveOnly init run ∧ CrashConsistent init run ∧
+      BarrierComplete init run ∧ RightsOnlyShrink init run ∧ JumpDeclared init run ∧
+      ErasureOrder init run := by
+  let cell1 : Cell :=
+    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
+  let cell2 : Cell :=
+    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
+  let step : Step := .ctEq 0 1 2 (d + 1)
+  let init : State :=
+    { State.empty (fun _ => 0) with
+      cells := fun l => if l = 1 then some cell1 else if l = 2 then some cell2 else none }
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · apply notAllSteps_of_notAt
+    intro h
+    simp only [ctEqDurAt] at h
+    omega
+  · exact allSteps_singleton_of init step ⟨⟨cell1, rfl, rfl⟩, ⟨cell2, rfl, rfl⟩⟩
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step rfl
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+
+end Gabbro.Core.Ref

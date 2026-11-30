@@ -120,24 +120,75 @@ def arStepClock : SysStep arSpawn (some (.ref (.clockRead 0 7))) arSpawn :=
   SysStep.extStep allRules BName.clockRead arSpawn arSpawn
     (some (.ref (.clockRead 0 7))) arClockRule
 
+/-- Every witness state runs context zero: the status is never touched by these steps. -/
+theorem ansStart_toRef_status0 : ansStart.toRef.status 0 = .running := rfl
+
+/-- The access successor still runs context zero. -/
+theorem ansMid_toRef_status0 : ansMid.toRef.status 0 = .running := rfl
+
+/-- The acquire successor still runs context zero. -/
+theorem arAcq_toRef_status0 : arAcq.toRef.status 0 = .running := rfl
+
+/-- The release successor still runs context zero. -/
+theorem arRel_toRef_status0 : arRel.toRef.status 0 = .running := rfl
+
+/-- The spawn successor still runs context zero. -/
+theorem arSpawn_toRef_status0 : arSpawn.toRef.status 0 = .running := rfl
+
+/-- The scheduler gate holds for the load step. -/
+theorem arGateLoad : ActiveGate ansStart (some (.ref ansGoodStep)) := by
+  intro r hr
+  simp only [BaseEvent.toRefOpt, BaseEvent.toRef] at hr
+  cases hr
+  simp only [Ref.activeOnlyAt, Ref.Step.ctx, ansGoodStep, ansStart_toRef_status0]
+
+/-- The scheduler gate holds for the acquire step. -/
+theorem arGateAcq : ActiveGate ansMid (some (.ref (lockAcquireStep concRank 0 0))) := by
+  intro r hr
+  simp only [BaseEvent.toRefOpt, BaseEvent.toRef] at hr
+  cases hr
+  simp only [Ref.activeOnlyAt, Ref.Step.ctx, lockAcquireStep, ansMid_toRef_status0]
+
+/-- The scheduler gate holds for the release step. -/
+theorem arGateRel : ActiveGate arAcq (some (.ref (lockReleaseStep 0 0))) := by
+  intro r hr
+  simp only [BaseEvent.toRefOpt, BaseEvent.toRef] at hr
+  cases hr
+  simp only [Ref.activeOnlyAt, Ref.Step.ctx, lockReleaseStep, arAcq_toRef_status0]
+
+/-- The scheduler gate holds for the spawn step. -/
+theorem arGateSpawn : ActiveGate arRel (some (.ref (.spawn 0 1 1))) := by
+  intro r hr
+  simp only [BaseEvent.toRefOpt, BaseEvent.toRef] at hr
+  cases hr
+  simp only [Ref.activeOnlyAt, Ref.Step.ctx, arRel_toRef_status0]
+
+/-- The scheduler gate holds for the clock observation. -/
+theorem arGateClock : ActiveGate arSpawn (some (.ref (.clockRead 0 7))) := by
+  intro r hr
+  simp only [BaseEvent.toRefOpt, BaseEvent.toRef] at hr
+  cases hr
+  simp only [Ref.activeOnlyAt, Ref.Step.ctx, arSpawn_toRef_status0]
+
 theorem arUsesLoad : SysStepUsesRules allRules arStepLoad :=
   SysStepUsesRules.memStep rfl BName.load ansStart ansMid (some (.ref ansGoodStep)) arLoadRule
+    arGateLoad
 
 theorem arUsesAcq : SysStepUsesRules allRules arStepAcq :=
   SysStepUsesRules.concStep rfl BName.lockAcquire ansMid arAcq
-    (some (.ref (lockAcquireStep concRank 0 0))) arAcqRule
+    (some (.ref (lockAcquireStep concRank 0 0))) arAcqRule arGateAcq
 
 theorem arUsesRel : SysStepUsesRules allRules arStepRel :=
   SysStepUsesRules.concStep rfl BName.lockRelease arAcq arRel
-    (some (.ref (lockReleaseStep 0 0))) arRelRule
+    (some (.ref (lockReleaseStep 0 0))) arRelRule arGateRel
 
 theorem arUsesSpawn : SysStepUsesRules allRules arStepSpawn :=
   SysStepUsesRules.concStep rfl BName.spawn arRel arSpawn
-    (some (.ref (.spawn 0 1 1))) arSpawnRule
+    (some (.ref (.spawn 0 1 1))) arSpawnRule arGateSpawn
 
 theorem arUsesClock : SysStepUsesRules allRules arStepClock :=
   SysStepUsesRules.extStep rfl BName.clockRead arSpawn arSpawn
-    (some (.ref (.clockRead 0 7))) arClockRule
+    (some (.ref (.clockRead 0 7))) arClockRule arGateClock
 
 /-- The five-step run uses only the combined rule record. -/
 def arRun : SysRun ansStart [some (.ref ansGoodStep), some (.ref (lockAcquireStep concRank 0 0)),
