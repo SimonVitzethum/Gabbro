@@ -151,6 +151,7 @@ theorem denSound_callOk_broke {functions : List BFunction} {result : Option (Ty 
     simp only [hnext, Option.getD]
     refine ⟨env.toEnv, ?_⟩
     rw [hnext]
+    simp only [Option.getD]
 
 end Gabbro.Core.Base.Den
 
