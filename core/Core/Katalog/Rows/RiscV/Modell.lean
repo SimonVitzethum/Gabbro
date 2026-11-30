@@ -192,13 +192,16 @@ abbrev ppo10 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
 abbrev ppo11 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
   mem G W a ∧ W.ctrlDep a b ∧ schreibe G W b
 
-/-- Rule 12: a store derived from a load by address/data dependency, read internally by a load. -/
+/-- Rule 12: a store derived from a load by address/data dependency, read internally by a load.
+     The store must lie program-ordered between the two accesses, as the source requires. -/
 abbrev ppo12 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
-  ∃ m : E, lese G W a ∧ (W.addrDep a m ∨ W.dataDep a m) ∧ schreibe G W m ∧ rfi G W m b ∧ lese G W b
+  ∃ m : E, lese G W a ∧ (W.addrDep a m ∨ W.dataDep a m) ∧ schreibe G W m ∧ rfi G W m b ∧
+    lese G W b ∧ G.po a m ∧ G.po m b
 
-/-- Rule 13: an address-dependent access before a later store. -/
+/-- Rule 13: an address-dependent access before a later store. The dependent instruction must lie
+     program-ordered between the two accesses, as the source requires. -/
 abbrev ppo13 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
-  ∃ m : E, lese G W a ∧ W.addrDep a m ∧ mem G W m ∧ G.po m b ∧ schreibe G W b
+  ∃ m : E, lese G W a ∧ W.addrDep a m ∧ mem G W m ∧ G.po m b ∧ schreibe G W b ∧ G.po a m
 
 /-- **Preserved program order:** the union of rules 1-13. -/
 abbrev ppo (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
