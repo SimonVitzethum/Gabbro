@@ -79,11 +79,14 @@ def zweiRlxLowerStandard : LowerRiscVStandard ZweiRlxGraph ZweiRlxGraph ZweiRlxW
     cases a <;> simp only [ZweiRlxGraph, ZweiRlxLab, Graph.liest, Art.liest, reduceCtorEq] at hla
   syncZaun := by
     intro a h
-    cases a <;> simp only [ZweiRlxGraph, ZweiRlxLab, Graph.istZaun, reduceCtorEq] at h
+    rcases h with ⟨hz, _⟩
+    unfold Graph.istZaun at hz
+    cases a <;> simp only [ZweiRlxGraph, ZweiRlxLab, reduceCtorEq] at hz
   scZaun := by
     intro a h
-    cases a <;> simp only [Graph.istSCZaun, ZweiRlxGraph, ZweiRlxLab, Graph.istZaun,
-      reduceCtorEq] at h
+    rcases h with ⟨hz, _⟩
+    unfold Graph.istZaun at hz
+    cases a <;> simp only [ZweiRlxGraph, ZweiRlxLab, reduceCtorEq] at hz
   rfInternPo := by intro a b h; exact False.elim h
   hart_po := by
     intro a b h
@@ -96,15 +99,19 @@ def zweiRlxLowerStandard : LowerRiscVStandard ZweiRlxGraph ZweiRlxGraph ZweiRlxW
 theorem zweiRlxKeineSicherung :
     ¬ poGesichert ZweiRlxGraph ZweiRlxGraph ZweiRlxWelt (fun a => a) ZweiRlxEv.s0 ZweiRlxEv.s1 := by
   intro h
-  rcases h with h | h | h | h | h
+  rcases h with h | h | h | h | h | h
   · simpa only [ZweiRlxGraph, ZweiRlxLab, Graph.liest, Art.liest, reduceCtorEq] using h.1
   · have hst : (ZweiRlxGraph.modus ZweiRlxEv.s1).stark := h.2.2
     simpa only [ZweiRlxGraph, ZweiRlxLab, Graph.modus, Modus.stark, reduceCtorEq] using hst
   · have hs : ZweiRlxGraph.sc ZweiRlxEv.s0 := h.1
     simpa only [ZweiRlxGraph, ZweiRlxLab, Graph.sc, Graph.modus, reduceCtorEq] using hs
+  · rcases h with ⟨f, hf1, hf2, hf3⟩
+    cases f <;> simp only [ZweiRlxGraph, ZweiRlxPo, reduceCtorEq, true_and, and_true] at hf1 hf3
+    · simp only [ZweiRlxWelt, Welt.einfach, reduceCtorEq] at hf2
+    · simp only [ZweiRlxWelt, Welt.einfach, reduceCtorEq] at hf2
   · simpa only [ZweiRlxGraph, ZweiRlxLab, Graph.liest, Art.liest, reduceCtorEq] using h.1
   · rcases h with ⟨f, hf, _, _, _⟩
-    cases f <;> simpa only [ZweiRlxGraph, ZweiRlxLab, Graph.istZaun, reduceCtorEq] using hf
+    cases f <;> simp only [ZweiRlxGraph, ZweiRlxLab, Graph.istZaun, reduceCtorEq] at hf
 
 /-- **The cheap mapping does not imply the over-fenced field.** The two-store execution satisfies
     every cheap field, yet one of its program-order edges carries no compiler data at all. -/
