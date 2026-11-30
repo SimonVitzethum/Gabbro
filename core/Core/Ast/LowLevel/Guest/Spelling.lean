@@ -223,10 +223,10 @@ def GuestRightParse {form : GuestRightForm} (text : RawText) (tree : GuestRightT
   Text.Parse (tokenGrammar (fun tokens (t : GuestRightTree form) => t.production tokens)) text tree
 
 def GuestRightParseAussage : Prop :=
-  ∀ {form : GuestRightForm} (text : RawText) (tree : GuestRightTree form), GuestRightParse text tree ↔
+  ∀ (form : GuestRightForm) (text : RawText) (tree : GuestRightTree form), GuestRightParse text tree ↔
     ∃ pieces, Lexed text pieces ∧ tree.production (canonicalTokens pieces)
 
 def GuestRightPrintAussage : Prop :=
-  ∀ {form : GuestRightForm} (tree : GuestRightTree form), GuestRightParse tree.print tree
+  ∀ (form : GuestRightForm) (tree : GuestRightTree form), GuestRightParse tree.print tree
 
 end Gabbro.Core.Ast.LowLevel
