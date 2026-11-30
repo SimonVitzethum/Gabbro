@@ -2,10 +2,10 @@
   File:      core/Core/Annahme/Klausel/Vc/TermSound.lean
   Subject:   Soundness of the translation of source expressions into clause terms.
 
-  Under the named slot agreement of the bridge, a translated term evaluates to exactly the
-  clause value of the source expression. The theorem covers every construct the term layer
-  translates, including bounded multiplication; the translation of a comparison or a Boolean
-  connective lives in the formula layer and is proved there.
+  Under the bridge's slot agreement, a translated term evaluates to exactly the clause value
+  of the source expression. The theorem covers every construct the term layer translates,
+  including bounded multiplication and bounded array selection. Comparisons and Boolean
+  connectives are translated by the formula layer.
 -/
 module
 
@@ -34,10 +34,10 @@ theorem getAt_vec_map {α β : Type} {n : Nat} (v : Vector α n) (f : α → β)
     (hk : k < n) : getAt k (v.toArray.toList.map f) = some (f (v[k])) := by
   have hv : v.toArray.toList = v.toList := by cases v; rfl
   rw [hv]
-  rw [← Vector.toList_map]
+  rw [← List.Vector.toList_map]
   rw [getAt_eq_getElem?]
   rw [List.getElem?_eq_getElem (by simpa using hk)]
-  exact congrArg some (Vector.getElem_map v f hk)
+  exact congrArg some (List.Vector.getElem_map v f hk)
 
 /-- **Term translation soundness**: for both snapshots, a translated term evaluates in the
     clause assignment built from one runtime environment to the clause value of the source
@@ -48,39 +48,35 @@ def TermTranslationAussage : Prop :=
     termOfExprLayer old e = some t →
       evalTerm (envOfUmgebung scope ρ) t = valOfWert ty (e.wert ρ)
 
-theorem termOfExpr_sound : TermTranslationAussage := by
-  intro old scope ty e
-  induction e generalizing old with
-  | lit value => by
-      intro ρ t h
+theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
+    (e : Expr scope ty) (ρ : Umgebung scope) (t : Term)
+    (h : termOfExprLayer old e = some t) :
+    evalTerm (envOfUmgebung scope ρ) t = valOfWert ty (e.wert ρ) :=
+  match e with
+  | .lit value => by
       simp only [termOfExprLayer] at h
       cases h
       rfl
-  | negativeLit magnitude => by
-      intro ρ t h
+  | .negativeLit magnitude => by
       simp only [termOfExprLayer] at h
       cases h
       rfl
-  | trueLit => by
-      intro ρ t h
+  | .trueLit => by
       simp only [termOfExprLayer] at h
       cases h
       rfl
-  | falseLit => by
-      intro ρ t h
+  | .falseLit => by
       simp only [termOfExprLayer] at h
       cases h
       rfl
-  | variable ref visible ordinary => by
-      intro ρ t h
+  | .variable ref visible ordinary => by
       have hty : ty = ref.binding.type := (local_binding_type ref).symm
       rw [hty]
       change evalTerm (envOfUmgebung scope ρ) t = valOfWert ref.binding.type (ρ ref)
       cases htb : ref.binding.type with
       | int lo hi =>
           by_cases hold : old
-          · subst old
-            simp only [termOfExprLayer, hold] at h
+          · simp only [termOfExprLayer, hold] at h
             cases h
             simp only [envOfUmgebung, envPair, evalTerm]
             rw [getAt_valsOfScope]
@@ -111,8 +107,7 @@ theorem termOfExpr_sound : TermTranslationAussage := by
       | _ =>
           simp only [termOfExprLayer, htb] at h
           cases h
-  | neg operand ih => by
-      intro ρ t h
+  | .neg operand => by
       cases hn : termOfExprLayer old operand with
       | none =>
           simp only [termOfExprLayer, hn] at h
@@ -120,11 +115,10 @@ theorem termOfExpr_sound : TermTranslationAussage := by
       | some t' =>
           simp only [termOfExprLayer, hn] at h
           cases h
-          have heq := ih old ρ t' hn
+          have heq := termOfExprLayer_sound old operand ρ t' hn
           rw [evalTerm, heq]
           rfl
-  | binary op left right ihl ihr => by
-      intro ρ t h
+  | .binary op left right => by
       cases op with
       | add =>
           cases hl : termOfExprLayer old left with
@@ -135,8 +129,8 @@ theorem termOfExpr_sound : TermTranslationAussage := by
             | some tr =>
               simp only [termOfExprLayer, hl, hr] at h
               cases h
-              have hl' := ihl old ρ tl hl
-              have hr' := ihr old ρ tr hr
+              have hl' := termOfExprLayer_sound old left ρ tl hl
+              have hr' := termOfExprLayer_sound old right ρ tr hr
               rw [evalTerm, hl', hr']
               rfl
       | sub =>
@@ -148,8 +142,8 @@ theorem termOfExpr_sound : TermTranslationAussage := by
             | some tr =>
               simp only [termOfExprLayer, hl, hr] at h
               cases h
-              have hl' := ihl old ρ tl hl
-              have hr' := ihr old ρ tr hr
+              have hl' := termOfExprLayer_sound old left ρ tl hl
+              have hr' := termOfExprLayer_sound old right ρ tr hr
               rw [evalTerm, hl', hr']
               rfl
       | mul =>
@@ -161,15 +155,13 @@ theorem termOfExpr_sound : TermTranslationAussage := by
             | some tr =>
               simp only [termOfExprLayer, hl, hr] at h
               cases h
-              have hl' := ihl old ρ tl hl
-              have hr' := ihr old ρ tr hr
+              have hl' := termOfExprLayer_sound old left ρ tl hl
+              have hr' := termOfExprLayer_sound old right ρ tr hr
               rw [evalTerm, hl', hr']
               rfl
-  | arrayIndex base index lower upper ihb ihi => by
-      intro ρ t h
+  | .arrayIndex base index lower upper => by
       by_cases hold : old
-      · subst old
-        simp only [termOfExprLayer] at h
+      · simp only [termOfExprLayer, hold] at h
         cases h
       · cases hb : termOfExprLayer false base with
         | none => simp only [termOfExprLayer, hold, hb] at h; cases h
@@ -179,8 +171,8 @@ theorem termOfExpr_sound : TermTranslationAussage := by
           | some ti =>
             simp only [termOfExprLayer, hold, hb, hi] at h
             cases h
-            have hb' := ihb false ρ tb hb
-            have hi' := ihi false ρ ti hi
+            have hb' := termOfExprLayer_sound false base ρ tb hb
+            have hi' := termOfExprLayer_sound false index ρ ti hi
             rw [evalTerm, hb', hi']
             simp only [valOfWert]
             have hpos : (indexPosition (index.wert ρ) lower upper).val =
@@ -190,30 +182,36 @@ theorem termOfExpr_sound : TermTranslationAussage := by
               _ (indexPosition (index.wert ρ) lower upper).isLt]
             rfl
   | _ => by
-      intro ρ t h
       simp only [termOfExprLayer] at h
       cases h
 
+theorem termOfExpr_sound : TermTranslationAussage := by
+  intro old scope ty e ρ t h
+  exact termOfExprLayer_sound old e ρ t h
+
 /-- Multiplication over the finite domain is still decided completely. The decision procedure
     enumerates assignments, so its soundness and witness soundness do not depend on the term
-    constructors; the new term is therefore covered by the same two theorems. -/
+    constructors; the new term is covered by the same two theorems. -/
 def MulDecidableAussage : Prop :=
   ∀ φ : Formula,
-    (decide φ = .valid → ∀ e : Env, e ∈ environments φ.sig → Holds e φ) ∧
-    (∀ e : Env, decide φ = .counterexample e → e ∈ environments φ.sig ∧ ¬ Holds e φ)
+    (Gabbro.Core.Annahme.Klausel.decide φ = .valid →
+      ∀ e : Env, e ∈ environments φ.sig → Holds e φ) ∧
+    (∀ e : Env, Gabbro.Core.Annahme.Klausel.decide φ = .counterexample e →
+      e ∈ environments φ.sig ∧ ¬ Holds e φ)
 
 theorem mulDecidable : MulDecidableAussage := by
   intro φ
-  exact ⟨decide_sound φ, decide_counterexample φ⟩
+  exact ⟨Gabbro.Core.Annahme.Klausel.decide_sound φ,
+    Gabbro.Core.Annahme.Klausel.decide_counterexample φ⟩
 
 /-- A tiny closed product formula is decided over its finite domain. -/
 def mulFormula : Formula :=
   ⟨⟨[.int 0 1, .int 0 1], []⟩,
     .leF (.intMul (.intVar 0) (.intVar 1)) (.intLit 1)⟩
 
-theorem mul_formula_accepted : decide mulFormula = .valid := by
+theorem mul_formula_accepted : Gabbro.Core.Annahme.Klausel.decide mulFormula = .valid := by
   rfl
 
 end Gabbro.Core.Annahme.Klausel.Vc
 
-(End of file - total 213 lines)
+(End of file - total 232 lines)
