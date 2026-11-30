@@ -148,7 +148,7 @@ theorem extern_rf_zyklus_falsch (L : ImmZuRC11 G I) (hk : ImmKonsistent G I) {x 
   have hyx : Relation.TransGen (G.immAr I) y x :=
     L.porf_pfad_ar_bis_schreiber hk.wf hzyklus (hk.wf.rf_liest _ _ hrf) x
       (hk.wf.rf_schreibt _ _ hrf) (Or.inl rfl)
-  exact hk.ar x (Relation.TransGen.tail hyx hxy)
+  exact hk.ar x (Relation.TransGen.trans (.single hxy) hyx)
 
 /-- **No thin air over the translation.** `po ∪ rf` is acyclic. -/
 theorem ohneLB (L : ImmZuRC11 G I) (hk : ImmKonsistent G I) : Azyklisch G.porf := by
