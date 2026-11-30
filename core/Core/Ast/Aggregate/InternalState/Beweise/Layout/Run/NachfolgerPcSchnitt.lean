@@ -50,6 +50,7 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       | exact List.mem_union_left _ (List.mem_singleton_self _)
       | exact List.mem_union_right _ (List.mem_singleton_self _)
       | aesop
+      | simp_all
       | omega
       | contradiction
 
