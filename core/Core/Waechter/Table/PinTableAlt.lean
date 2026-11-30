@@ -402,7 +402,7 @@ public meta def pinTableAlt : Array (Name × UInt64) :=
   (`Gabbro.Core.Beobachtung.SchrankenbindungGeprueftAussage, 4065789006732205249),
   (`Gabbro.Core.Beobachtung.SchrankenSpielraumAussage, 2399328971980973595),
   (`Gabbro.Core.Beobachtung.GebundenAkzeptiertAussage, 17286564825650366395),
-  (`Gabbro.Core.Beobachtung.GebundenKHAussage, 11960262222495895596),
+  (`Gabbro.Core.Beobachtung.GebundenKHAussage, 11960262222495895596)
 ]
 
 end Gabbro.Core.Waechter

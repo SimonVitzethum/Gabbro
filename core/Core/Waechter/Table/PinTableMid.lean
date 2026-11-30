@@ -250,7 +250,7 @@ public meta def pinTableMid : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.LowLevel.AttachIoGroupAussage, 12780939186289496847),
   (`Gabbro.Core.Ast.LowLevel.AttachIoGroupCoreAussage, 17452373790134031364),
   (`Gabbro.Core.Ast.LowLevel.DmaFaultEntryAussage, 13283763879138878631),
-  (`Gabbro.Core.Ast.LowLevel.DmaFaultEntryCoreAussage, 7200656392583613997),
+  (`Gabbro.Core.Ast.LowLevel.DmaFaultEntryCoreAussage, 7200656392583613997)
 ]
 
 end Gabbro.Core.Waechter
