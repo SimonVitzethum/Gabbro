@@ -240,8 +240,8 @@ theorem pause_klassenrein (existiert : ZugriffSchrittExistiertAussage)
     environment row is used by any obligation. -/
 theorem zugriffNIFragmentAusFamilieCore (zugriff : ZugriffNIAussage)
     (existiert : ZugriffSchrittExistiertAussage)
-    (p : Fragment) (plattform : Plattform) (mitZugriff : p.MitZugriff)
-    (akzeptiert : Akzeptiert (p.einheit plattform)) :
+    (p : Ast.Semantik.Fragment) (plattform : Katalog.Plattform) (mitZugriff : p.MitZugriff)
+    (akzeptiert : Annahme.Akzeptiert (p.einheit plattform)) :
     NichtinterferentCore (p.einheit plattform) := by
   have klassenrein : p.KlassenRein := mitZugriff.1
   apply niAkzeptierterEinheitCore (p.einheit plattform) akzeptiert
