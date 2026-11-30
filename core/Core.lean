@@ -173,6 +173,11 @@ public import Core.Trusted.Proofs.System.Group.Combined.AllRulesSystemRun
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesErfuellbar
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesAHelpers
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesALockDiscipline
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesADevicePhase
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesACrashConsistent
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesASystemRun
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesAAskProvenance
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesAActiveOnly
 public import Core.Ast.Expression.SExprRes
 public import Core.Ast.Program.Sugar.Elsif
 public import Core.Ast.Program.Sugar.AwaitSwap
