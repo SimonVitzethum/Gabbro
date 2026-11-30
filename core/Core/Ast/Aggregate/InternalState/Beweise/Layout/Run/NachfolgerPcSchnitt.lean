@@ -58,11 +58,7 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       | exact Or.inl (List.mem_singleton_self _)
       | exact List.mem_union_left _ (List.mem_singleton_self _)
       | exact List.mem_union_right _ (List.mem_singleton_self _)
-      | aesop (config := { maxRuleApplications := 100, maxNormIterations := 20 })
-      | simp_all
       | omega
-      | (apply Or.inl; apply Or.inr;
-          aesop (config := { maxRuleApplications := 100, maxNormIterations := 20 }))
       | contradiction
 
 end Gabbro.Core.Ast.InternalState
