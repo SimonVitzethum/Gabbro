@@ -70,7 +70,7 @@ def HasForLoopFrame (stop current : Int) : {scope : Scope} → BCont scope → P
   | _, .nil => False
   | _, .cons frame outer =>
       (match frame with
-       | .forLoop _ _ _ stop' current' _ _ _ _ _ _ => stop' = stop ∧ current' = current
+       | .forLoop _ _ _ _ stop' current' _ _ _ _ _ => stop' = stop ∧ current' = current
        | _ => False) ∨ HasForLoopFrame stop current outer
 
 /-- The counter variant of a range loop. A step from a range frame at the head whose current index
