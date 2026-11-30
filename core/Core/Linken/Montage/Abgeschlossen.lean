@@ -24,17 +24,21 @@ theorem frameAbgeschlossen_nach_lokal (c : Kontext) {s s' : Zustand}
     (hlokal : s'.lokal c = s.lokal c) :
     FrameAbgeschlossen s c → FrameAbgeschlossen s' c := by
   intro h
+  unfold FrameAbgeschlossen at h ⊢
   rw [hlokal]
   exact h
 
 /-- A closed frame has no head: a head makes the return value and the stop reason absent. -/
 theorem abgeschlossen_ohne_kopf (code : List Befehl) (s : Zustand) (c : Kontext) :
     FrameAbgeschlossen s c → kopf code s c = none := by
-  intro h hsome
-  have ha := kopf_aktiv code s c _ hsome
-  rcases h with hr | hs
-  · exact hr ha.2.1
-  · exact hs ha.2.2
+  intro h
+  cases hk : kopf code s c with
+  | none => exact hk
+  | some b =>
+      have ha := kopf_aktiv code s c b hk
+      rcases h with hr | hs
+      · exact (hr ha.2.1).elim
+      · exact (hs ha.2.2).elim
 
 /-- A closed frame stays closed across one non-crash tick. A step of the acting context would need
     a head, which a closed frame does not have; every other step kind leaves the frame untouched. -/
@@ -46,6 +50,8 @@ theorem abgeschlossen_bleibt_ohne_kopf (plan : Bauplan) (frag : Fragment)
     (hcrash : ¬ AbsturzAngeboten (frag.einheit plan.plattform).katalog ρ.hw j)
     (hclaeuft : (ρ.zeit.zustand j).status c = .laeuft) :
     FrameAbgeschlossen (ρ.zeit.zustand j) c → FrameAbgeschlossen (ρ.zeit.zustand (j + 1)) c := by
+  obtain ⟨_, hfrag⟩ := linke_eq_some hlink
+  subst hfrag
   intro hab
   cases ρ.zeit.takt j with
   | wartet _ eq _ =>
@@ -53,7 +59,7 @@ theorem abgeschlossen_bleibt_ohne_kopf (plan : Bauplan) (frag : Fragment)
       exact hab
   | schritt _ step =>
       cases step with
-      | kontext _ _ regel aus =>
+      | kontext keinAbsturzN bereitN regel aus =>
           rename_i u0 plan0 spur0 c0 w0 snext
           by_cases hcc : c0 = c
           · subst c0
@@ -72,11 +78,11 @@ theorem abgeschlossen_bleibt_ohne_kopf (plan : Bauplan) (frag : Fragment)
           obtain ⟨_, _, _, hnext⟩ := astep
           exact frameAbgeschlossen_nach_lokal c (by rw [hnext]; rfl) hab
       | interrupt _ istep =>
+          have hstimm := StimmtAmKontext_nach_interrupt c istep hclaeuft
           obtain ⟨kk, irq, cc, nmi, _, _, _, _, _, _, hnext⟩ := istep
           by_cases hcw : c = cc
           · exact frameAbgeschlossen_nach_lokal c (by rw [hnext]; rfl) hab
-          · exact frameAbgeschlossen_nach_lokal c
-              ((StimmtAmKontext_nach_interrupt c istep hclaeuft).2) hab
+          · exact frameAbgeschlossen_nach_lokal c hstimm.2 hab
       | iommu dma =>
           exact frameAbgeschlossen_nach_lokal c ((StimmtAmKontext_nach_iommu c dma).2) hab
       | absturz crash =>
@@ -93,6 +99,8 @@ theorem abgeschlossen_vorwaerts (plan : Bauplan) (frag : Fragment)
     (hcrash : ∀ j, i ≤ j → j < t →
       ¬ AbsturzAngeboten (frag.einheit plan.plattform).katalog ρ.hw j) :
     FrameAbgeschlossen (ρ.zeit.zustand i) c → FrameAbgeschlossen (ρ.zeit.zustand t) c := by
+  obtain ⟨_, hfrag⟩ := linke_eq_some hlink
+  subst hfrag
   revert i
   induction t with
   | zero =>
@@ -106,7 +114,7 @@ theorem abgeschlossen_vorwaerts (plan : Bauplan) (frag : Fragment)
       · have hbi := ih i hit'
           (fun j hj hjt => hstatus j hj (by omega))
           (fun j hj hjt => hcrash j hj (by omega)) hi
-        exact abgeschlossen_bleibt_ohne_kopf plan frag hlink hpriv ρ hρ c t
+        exact abgeschlossen_bleibt_ohne_kopf plan (verknuepfteFragmente plan) rfl hpriv ρ hρ c t
           (hcrash t hit' (by omega)) (hstatus t hit' (by omega)) hbi
       · have hi_eq : i = t + 1 := by omega
         subst i
