@@ -139,6 +139,55 @@ def ZielDaten.virtuell (z : ZielDaten) (addr : Nat) : Prop :=
 instance (z : ZielDaten) (addr : Nat) : Decidable (z.virtuell addr) :=
   inferInstanceAs (Decidable (_ ∨ (_ ∧ _)))
 
+/-- The effect-level hardware events of the translation caches. `ungueltig` is the shared effect
+    of x86-64 `invlpg`, AArch64 `tlbi` and RISC-V `sfence.vma`: one core loses one cached
+    translation. A fill installs the table entry the walk used. -/
+inductive MmuEreignis where
+  | ungueltig (core space page : Nat)
+  | gefuellt (core space page : Nat) (entry : Seiteneintrag)
+  deriving DecidableEq, Repr
+
+/-- The hardware row behind those events. A fill or an invalidation changes only the named cached
+    entry of the named core; the installed tables and every other cached entry are unchanged.
+    Without this row a cached translation could still be used after the language's invalidation
+    protocol completed, which is not what the three architectures do. -/
+def MmuSicht.schritt (vor : MmuSicht) : MmuEreignis → MmuSicht → Prop
+  | .ungueltig core space page, nach =>
+      nach.tables = vor.tables ∧
+      (∀ c s p, c = core ∧ s = space ∧ p = page → nach.tlb c s p = none) ∧
+      ∀ c s p, ¬ (c = core ∧ s = space ∧ p = page) → nach.tlb c s p = vor.tlb c s p
+  | .gefuellt core space page entry, nach =>
+      nach.tables = vor.tables ∧
+      (∀ c s p, c = core ∧ s = space ∧ p = page → nach.tlb c s p = some entry) ∧
+      ∀ c s p, ¬ (c = core ∧ s = space ∧ p = page) → nach.tlb c s p = vor.tlb c s p
+
+/-- The premises of the invalidation row hold jointly on an explicit cached state: core 0 keeps a
+    stale translation for (space 1, page 7) and loses it at the invalidation, while the installed
+    table entry stays put. This is a proof over two finite states, not a checker run. -/
+theorem mmu_sicht_erfuellbar :
+    ∃ (s t : MmuSicht), s.schritt (.ungueltig 0 1 7) t ∧
+      s.tlb 0 1 7 = some ⟨9, [.read, .write], 0, .normal⟩ ∧
+      t.tlb 0 1 7 = none ∧
+      t.tables 1 7 = some ⟨2, [.read], 0, .normal⟩ := by
+  let tab : Nat → Nat → Option Seiteneintrag := fun _ _ => some ⟨2, [.read], 0, .normal⟩
+  let s : MmuSicht := ⟨tab, fun _ _ _ => some ⟨9, [.read, .write], 0, .normal⟩⟩
+  let t : MmuSicht := ⟨tab, fun c sp pg =>
+    if c = 0 ∧ sp = 1 ∧ pg = 7 then none else s.tlb c sp pg⟩
+  refine ⟨s, t, ?_, rfl, ?_, rfl⟩
+  · refine ⟨rfl, ?_, ?_⟩
+    · intro c sp pg h
+      simp only [t]
+      rw [if_pos ⟨h.1, h.2.1, h.2.2⟩]
+    · intro c sp pg h
+      simp only [t]
+      rw [if_neg h]
+  · simp only [t, true_and, if_true]
+
+/-- An invalidation removes exactly the cached translation it names. -/
+theorem mmu_invalidierung_entfernt_eintrag (s t : MmuSicht) (core space page : Nat)
+    (h : s.schritt (.ungueltig core space page) t) : t.tlb core space page = none :=
+  h.2.1 core space page ⟨rfl, rfl, rfl⟩
+
 /-- Decode a translation from a local cached mapping or the installed table. A core may use a cached
     translation until the language's invalidation protocol removes it. -/
 def uebersetze (z : ZielDaten) (s : MmuSicht) (core space addr : Nat) (right : Speicherdienst) :

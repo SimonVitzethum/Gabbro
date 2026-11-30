@@ -33,6 +33,11 @@ structure Maske where
   minimum : Nat
   nmiAktiv : Bool
   machineCheckAktiv : Bool
+  /-- Maskable lines not yet acknowledged. x2APIC holds them in the in-service register until
+      an EOI write, GICv3 holds them active until `ICC_EOIR1_EL1`, and AIA holds them until the
+      IMSIC eoi register is written. The default empty list describes a controller with no
+      outstanding acknowledgement. -/
+  inService : List Unterbrechung := []
   deriving DecidableEq, Repr
 
 def ZielDaten.unterstuetzt (z : ZielDaten) : Unterbrechung → Prop
@@ -46,13 +51,49 @@ inductive Eintritt where
   | shutdown
   deriving DecidableEq, Repr
 
-/-- Delivery after an offered interrupt meets the core's architectural mask state. A pending line and
-    an offer are separate: the offer stays recorded even if the line remains pending. -/
+/-- Delivery after an offered interrupt meets the core's architectural mask state and the
+    controller's outstanding acknowledgements. A line in service stays pending until EOI even
+    when its priority is high enough and normal interrupts are unmasked: without this the row
+    would let one raise be delivered again before it is acknowledged. NMI and machine check end
+    by their own return path, not by an EOI write. -/
 def unterbrechungen (m : Maske) : Unterbrechung → Eintritt
-  | .maskierbar _ priority =>
-    if m.normale || priority < m.minimum then .ausstehend else .handler
+  | irq@(.maskierbar _ priority) =>
+    if decide (irq ∈ m.inService) || m.normale || priority < m.minimum then .ausstehend else .handler
   | .nmi => if m.nmiAktiv then .ausstehend else .handler
   | .machineCheck => if m.machineCheckAktiv then .shutdown else .handler
+
+/-- An EOI clears the in-service line, after which the controller may deliver it again. -/
+def Maske.quittiere (m : Maske) (irq : Unterbrechung) : Maske :=
+  { m with inService := m.inService.filter (fun x => ! (x == irq)) }
+
+theorem quittiere_entfernt (m : Maske) (irq : Unterbrechung) :
+    irq ∉ (m.quittiere irq).inService := by
+  simp only [Maske.quittiere, List.mem_filter, beq_self_eq_true, Bool.not_true,
+    Bool.false_eq_true, and_false, not_false_eq_true]
+
+theorem eoi_stellt_zustellung_wieder (m : Maske) (vektor prioritaet : Nat)
+    (unmasked : m.normale = false) (genuegend : m.minimum ≤ prioritaet)
+    (imDienst : (.maskierbar vektor prioritaet : Unterbrechung) ∈ m.inService) :
+    unterbrechungen m (.maskierbar vektor prioritaet) = .ausstehend ∧
+    unterbrechungen (m.quittiere (.maskierbar vektor prioritaet))
+      (.maskierbar vektor prioritaet) = .handler := by
+  let irq : Unterbrechung := .maskierbar vektor prioritaet
+  have hvor : decide (irq ∈ m.inService) = true := decide_eq_true_eq.mpr imDienst
+  have hnach : decide (irq ∈ (m.quittiere irq).inService) = false :=
+    decide_eq_false_iff_not.mpr (by exact quittiere_entfernt m irq)
+  have hprio : decide (prioritaet < m.minimum) = false :=
+    decide_eq_false_iff_not.mpr (Nat.not_lt.mpr genuegend)
+  have hnorm : (m.quittiere irq).normale = false := by
+    simp only [Maske.quittiere, unmasked]
+  have hprioNach : decide (prioritaet < (m.quittiere irq).minimum) = false := by
+    change decide (prioritaet < m.minimum) = false
+    exact hprio
+  constructor
+  · simp only [irq] at hvor ⊢
+    simp only [unterbrechungen, hvor, Bool.true_or, ite_true]
+  · simp only [irq] at hnach hnorm hprioNach ⊢
+    simp only [unterbrechungen, hnach, hnorm, hprioNach, Bool.false_or, Bool.or_false,
+      Bool.false_eq_true, if_false, ite_false]
 
 theorem nmi_unabhaengig (m : Maske) :
     unterbrechungen { m with normale := true } .nmi = unterbrechungen m .nmi := rfl
