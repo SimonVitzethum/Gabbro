@@ -147,4 +147,8 @@ def guestAssignCoreEntry :
   preservation := guestAssignSurfaceEntry.preservation
   jointlySatisfiable := guestAssignSurfaceEntry.jointlySatisfiable
 
+def guestAssignJointPacket :
+    RegistryPacketProof ``GuestInstruction.assignVmDevice AssignVmDeviceJointAussage :=
+  ⟨assignVmDevice_erfuellbar⟩
+
 end Gabbro.Core.Ast.LowLevel
