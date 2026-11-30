@@ -232,7 +232,7 @@ theorem uniqRecv : ∀ i c m, occursEvs[i]? = some (.recv c m) → i = 26 ∧ c 
 theorem uniqEndCtx : ∀ i c, occursEvs[i]? = some (.endCtx c) → (i = 27 ∧ c = 2) ∨ (i = 29 ∧ c = 99) := by
   intro i c h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> (exact Or.inl ⟨rfl, rfl⟩ <|> exact Or.inr ⟨rfl, rfl⟩)
+  interval_cases i <;> cases h <;> decide
 
 theorem uniqJoin : ∀ i c c', occursEvs[i]? = some (.join c c') → i = 28 ∧ c = 0 ∧ c' = 2 := by
   intro i c c' h

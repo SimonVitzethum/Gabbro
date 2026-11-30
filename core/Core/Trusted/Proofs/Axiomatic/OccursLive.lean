@@ -283,7 +283,7 @@ theorem occursCreatedOnce : ∀ a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2,
   rcases ha10.2 with h | h | h | h | h | h | h | h | h | h <;>
     obtain ⟨rfl, hB, _, _⟩ := h <;> subst hB <;>
     (rcases hb10.2 with h' | h' | h' | h' | h' | h' | h' | h' | h' | h' <;>
-      (obtain ⟨rfl, hB', _, _⟩ := h' <;> (rfl <|> exact absurd hB' (by decide)))
+      (obtain ⟨rfl, hB', _, _⟩ := h' <;> omega)
 
 /-- Allocations of the witness run never overlap. -/
 theorem occursDisjoint : Disjoint occursX := by
@@ -301,7 +301,6 @@ theorem occursDisjoint : Disjoint occursX := by
   rcases ha10.2 with h | h | h | h | h | h | h | h | h | h <;>
     obtain ⟨rfl, hB, _, _⟩ := h <;> subst hB <;>
     (rcases hb10.2 with h' | h' | h' | h' | h' | h' | h' | h' | h' | h' <;>
-      (obtain ⟨rfl, hB', _, _⟩ := h' <;>
-        (exact absurd rfl hne <|> exact absurd hB' (by decide)))
+      (obtain ⟨rfl, hB', _, _⟩ := h' <;> exact False.elim (by omega : False))
 
 end Gabbro.Core.Axiomatic

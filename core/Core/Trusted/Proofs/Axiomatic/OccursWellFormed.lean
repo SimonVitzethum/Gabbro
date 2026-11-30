@@ -33,7 +33,7 @@ theorem accessAcquiresFalse : ∀ i h e a d, occursEvs[i]? = some (.access h e a
 theorem ctx1Idx : ∀ j e, occursEvs[j]? = some e → e.ctx = 1 → j = 26 := by
   intro j e hj hc
   have hb := occursEvLt j _ hj
-  interval_cases j <;> cases hj <;> (rfl <|> exact absurd hc (by decide))
+  interval_cases j <;> cases hj <;> cases hc <;> rfl
 
 /-- Every synchronisation edge of the witness run goes forward in the list. -/
 theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
