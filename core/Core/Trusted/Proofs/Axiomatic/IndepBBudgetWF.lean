@@ -78,12 +78,12 @@ theorem xBudget_temporal : Temporal xBudget := by
   · intro i ev c h hi hu
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
-    simp only [Ev.Uses] at hu
+    exact (hu : False).elim
   · intro f g base gen hf hg
     simp only [Execution.Ends] at hf
     rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rcases xBudget_mem_cases (xBudget_mem_of heq) with h <;> cases h
-  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, heq⟩ := hca
     obtain ⟨c', dur', heq'⟩ := hcb
     have ha0 : a = 0 := by
@@ -205,11 +205,11 @@ theorem xBudget_rest : Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt hzero
+  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c h hi n size owner label kind purpose hcr hlabel hzero
+  · intro i c h hi n size owner label kind purpose hcr hlabel
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -287,7 +287,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     simp only [Execution.Ends] at hf
     rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rw [xWfBad_event] at heq <;> cases heq
-  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, heq⟩ := hca
     rw [xWfBad_event] at heq
     cases heq
@@ -359,10 +359,10 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     · intro i c key dest hi
       rw [xWfBad_event] at hi
       cases hi
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt hzero
+  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
     rw [xWfBad_event] at hi
     cases hi
-  · intro i c h hi n size owner label kind purpose hcr hlabel hzero
+  · intro i c h hi n size owner label kind purpose hcr hlabel
     rw [xWfBad_event] at hi
     cases hi
   · intro d b hb is hnodup hall
