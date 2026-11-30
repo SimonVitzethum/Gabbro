@@ -32,12 +32,13 @@ theorem persistFreedHandleSharpeningIsReal :
     ¬ MemorySafe persistGapState [persistGapStep] := by
   constructor
   · apply allSteps_singleton_of
-    rfl
+    simp only [persistGapStep]
   · intro h
     have hnot : ¬ memorySafeAt persistGapState persistGapStep := by
       intro hm
       simp only [memorySafeAt, persistGapStep, Usable, persistGapState, persistGapCap,
         State.empty, List.not_mem_nil] at hm
+      exact hm.1
     exact notAllSteps_of_notAt persistGapState persistGapStep hnot h
 
 end Gabbro.Core.Ref
