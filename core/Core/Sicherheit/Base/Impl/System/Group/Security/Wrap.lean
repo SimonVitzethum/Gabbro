@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.CommonSec
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Common
 public import Core.Sicherheit.Crypto.Meaning
 
 /-

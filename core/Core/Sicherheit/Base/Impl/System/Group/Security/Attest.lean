@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.CommonSec
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Common
 
 /-
   The `attest` rule. An attestation quote is an outside send at a public channel; the reference

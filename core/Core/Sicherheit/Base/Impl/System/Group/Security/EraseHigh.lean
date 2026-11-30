@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.CommonSec
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Common
 
 /-
   The `eraseHigh` rule. At the end of a high value's lifetime its storage is overwritten as part of
