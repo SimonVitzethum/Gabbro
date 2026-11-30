@@ -12,8 +12,12 @@
   assumed. Happens-before, coherence and atomicity are shared with Core.Speicher, so the SC part
   of the translation is carried by two pieces of compiler data: SC fences become IMM SC fences,
   and source `pscBasis` (seq_cst accesses and their surrounding fences) becomes IMM `ar`.
-  From those data `psc_in_ar` is derived, not assumed.
- -/
+  From those data `psc_in_ar` is derived, not assumed. Coherence (`hb;eco?` irreflexive) is a
+  SHARED axiom of IMM (Definition 3.11 of the paper) and RC11, not an RC11 premise imported into
+  IMM: `imm_to_rc11` discharges the SC and no-thin-air clauses from `acyclic(ar)` and leaves the
+  shared coherence clause as the paper leaves it. `Imm/PaperAxiome.lean` records the finding that
+  replacing that shared axiom by `acyclic(po|loc ∪ rf ∪ co ∪ fr)` would make the theorem false.
+  -/
 module
 
 public import Core.Speicher.Litmus.Imm.Relationen
@@ -199,10 +203,11 @@ theorem ohneLB (L : ImmZuRC11 G I) (hk : ImmKonsistent G I) : Azyklisch G.porf :
 
 end ImmZuRC11
 
-/-- **IMM-consistency implies RC11-consistency** (paper section 5, Theorem 1). Every RC11 axiom
-    is discharged: coherence, atomicity and happens-before irreflexivity are carried by IMM
-    consistency; the SC condition is carried by the derived `ImmZuRC11.psc_in_ar` from the
-    seq_cst and SC-fence encoding data; no thin air follows from the translation alone. -/
+/-- **IMM-consistency implies RC11-consistency** (paper section 5, Theorem 1). Coherence is a
+    shared axiom of the two models (Definition 3.11 and section 5 of the paper); atomicity and
+    happens-before irreflexivity are carried by IMM consistency. The content of this direction is
+    the SC condition, carried by the derived `ImmZuRC11.psc_in_ar` from the seq_cst and SC-fence
+    encoding data, and no thin air, proved from `acyclic(ar)` by `ohneLB`. -/
 def ImmToRC11Aussage : Prop :=
   ∀ (E Ort Wert : Type) (G : Graph E Ort Wert) (I : immZusatz E),
     ImmKonsistent G I → ImmZuRC11 G I → G.Konsistent
