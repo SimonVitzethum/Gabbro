@@ -187,7 +187,8 @@ theorem memStepSuccessRefines (shape : Ref.Step → Prop) (prop : BaseSystem →
   intro s t e hr
   left
   refine ⟨step, ?_, ?_⟩
-  · exact hr.2.1
+  · rw [hr.2.1]
+    rfl
   · rw [hr.2.2]
     exact Memory.applyRefStep_toRef s step
 
@@ -198,7 +199,35 @@ theorem memStepErrorRefines (shape : Ref.Step → Prop) (prop : BaseSystem → R
       ¬ Memory.memGuard shape prop s step ∧ e = some (BaseEvent.error (kind s step)) ∧ t = s) := by
   intro s t e hr
   right
-  exact ⟨by rw [hr.2.1], by rw [hr.2.2]⟩
+  refine ⟨?_, ?_⟩
+  · rw [hr.2.1]
+    rfl
+  · rw [hr.2.2]
+
+
+/-- A success branch that emits its reference step refines when its successor projects correctly. -/
+theorem branchStepRefines (P : BaseSystem → Prop) (step : Ref.Step) (F : BaseSystem → BaseSystem)
+    (hF : ∀ s, (F s).toRef = Ref.Step.apply s.toRef step) :
+    GroupRuleRefinesAussage (fun s e t => P s ∧ e = some (BaseEvent.ref step) ∧ t = F s) := by
+  intro s t e hr
+  left
+  refine ⟨step, ?_, ?_⟩
+  · rw [hr.2.1]
+    rfl
+  · rw [hr.2.2]
+    exact hF s
+
+/-- An error branch with an unchanged successor refines. -/
+theorem branchErrorRefines (P : BaseSystem → Prop) (F : BaseSystem → BaseSystem) (k : ErrorKind)
+    (hF : ∀ s, (F s).toRef = s.toRef) :
+    GroupRuleRefinesAussage (fun s e t => ¬ P s ∧ e = some (BaseEvent.error k) ∧ t = F s) := by
+  intro s t e hr
+  right
+  refine ⟨?_, ?_⟩
+  · rw [hr.2.1]
+    rfl
+  · rw [hr.2.2]
+    exact hF s
 
 /-- The refinement obligation holds for every field of the combined rule record, with no premise
     bundle left over. -/
@@ -211,6 +240,10 @@ theorem allRules_refines : AllRulesRefinesAussage := by
       concurrencyRules, Memory.memoryRules, securityRules, GroupRules.rule, noRule]
   all_goals
     repeat first
+      | apply branchStepRefines; intro s; exact Group.applyStep_toRef s _
+      | apply branchStepRefines; intro s; exact Memory.applyRefStep_toRef s _
+      | apply branchStepRefines; intro s; rfl
+      | apply branchErrorRefines; intro s; rfl
       | apply existsRefines; intro p
       | apply orRefines
       | apply ruleFromStepRefines
