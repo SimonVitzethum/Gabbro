@@ -34,15 +34,15 @@ instance : Coe (DenEnv scope) (Umgebung scope) := ⟨DenEnv.toEnv⟩
 theorem DenEnv.toEnv_ofEnv_apply (env : Umgebung scope) {ty : Ty .value}
     (ref : Local scope ty) : DenEnv.toEnv (DenEnv.ofEnv env) ref = env ref := rfl
 
-/-- The operational round trip is the identity as an environment. The eta-expansion in `toEnv`
-     defeats `rfl` at the environment level, so this lemma is applied uniformly wherever a wrapped
-     environment returns to the operational representation. -/
-theorem DenEnv.toEnv_ofEnv (env : Umgebung scope) : DenEnv.toEnv (DenEnv.ofEnv env) = env := by
-  rfl
-
 /-- The denotational round trip is the identity at every local. -/
 theorem DenEnv.ofEnv_toEnv_get (env : DenEnv scope) (ty : Ty .value)
     (ref : Local scope ty) : (DenEnv.ofEnv (DenEnv.toEnv env)).get ty ref = env.get ty ref := rfl
+
+/-- The denotational round trip is the identity as an environment. This lemma is applied uniformly
+     wherever an outcome carries a wrapped operational environment back into the denotational one. -/
+theorem DenEnv.ofEnv_toEnv (env : DenEnv scope) : DenEnv.ofEnv (DenEnv.toEnv env) = env := by
+  apply DenEnv.ext_get
+  exact DenEnv.ofEnv_toEnv_get env
 
 /-- Denotational environments that agree at every local are equal. -/
 theorem DenEnv.ext_get {a b : DenEnv scope}
