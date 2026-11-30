@@ -169,7 +169,7 @@ theorem dischargeMemStep_of_bare {shape : Ref.Step → Prop} {prop : BaseSystem 
       Ref.confinementAt s.toRef step) :
     Memory.memStepRule shape (dischargeProp prop) kind step s e t := by
   rcases h with ⟨hg, he, ht⟩ | ⟨hng, he, ht⟩
-  · exact Or.inl ⟨⟨hg.2.2, hextra⟩, he, ht⟩
+  · exact Or.inl ⟨⟨hg.1, hg.2.1, ⟨hg.2.2, hextra⟩⟩, he, ht⟩
   · exact Or.inr ⟨hng, he, ht⟩
 
 /-- An allocation step satisfies every `Ref` property except memory safety itself. -/
@@ -200,7 +200,7 @@ theorem memoryDischarge_erfuellbar : MemoryDischargeErfuellbarAussage := by
     refine ⟨Memory.satAlloc0, dischargeMemStep_of_bare ?_ ?_⟩
     · exact Memory.memStepRule_success Memory.allocShape Memory.regionProp Memory.allocErrorKind
         Memory.satStart Memory.satAlloc0 Memory.satGuardAlloc0
-    · exact ⟨Memory.satGuardAlloc0.2.2.1, allocExtra Memory.satStart Memory.satAlloc0 (by simp only [Memory.allocShape])⟩
+    · exact ⟨Memory.satGuardAlloc0.2.2.1, allocExtra Memory.satStart Memory.satAlloc0 (by simp only [Memory.allocShape, Memory.satAlloc0])⟩
   have hstep1 : SysStep Memory.satS1 Memory.satStep1 Memory.satS2 := by
     apply SysStep.memStep dischargeMemGroupRules .allocRegion
     simp only [GroupRules.rule, dischargeMemGroupRules, dischargeMemoryRules, Memory.memoryRules,
@@ -208,7 +208,7 @@ theorem memoryDischarge_erfuellbar : MemoryDischargeErfuellbarAussage := by
     refine ⟨Memory.satAlloc1, dischargeMemStep_of_bare ?_ ?_⟩
     · exact Memory.memStepRule_success Memory.allocShape Memory.regionProp Memory.allocErrorKind
         Memory.satS1 Memory.satAlloc1 Memory.satGuardAlloc1
-    · exact ⟨Memory.satGuardAlloc1.2.2.1, allocExtra Memory.satS1 Memory.satAlloc1 (by simp only [Memory.allocShape])⟩
+    · exact ⟨Memory.satGuardAlloc1.2.2.1, allocExtra Memory.satS1 Memory.satAlloc1 (by simp only [Memory.allocShape, Memory.satAlloc1])⟩
   have hstep2 : SysStep Memory.satS2 Memory.satStep2 Memory.satS3 := by
     apply SysStep.memStep dischargeMemGroupRules .allocRegion
     simp only [GroupRules.rule, dischargeMemGroupRules, dischargeMemoryRules, Memory.memoryRules,
@@ -216,7 +216,7 @@ theorem memoryDischarge_erfuellbar : MemoryDischargeErfuellbarAussage := by
     refine ⟨Memory.satAlloc2, dischargeMemStep_of_bare ?_ ?_⟩
     · exact Memory.memStepRule_success Memory.allocShape Memory.regionProp Memory.allocErrorKind
         Memory.satS2 Memory.satAlloc2 Memory.satGuardAlloc2
-    · exact ⟨Memory.satGuardAlloc2.2.2.1, allocExtra Memory.satS2 Memory.satAlloc2 (by simp only [Memory.allocShape])⟩
+    · exact ⟨Memory.satGuardAlloc2.2.2.1, allocExtra Memory.satS2 Memory.satAlloc2 (by simp only [Memory.allocShape, Memory.satAlloc2])⟩
   refine ⟨dischargeMemGroupRules, Memory.satStart, Memory.satS1, Memory.satS2, Memory.satS3,
     [Memory.satStep0, Memory.satStep1, Memory.satStep2], Memory.satStep0, Memory.satStep1,
     Memory.satStep2, dischargeMemRefinesRules, memoryGuarantee_memorySafe,
