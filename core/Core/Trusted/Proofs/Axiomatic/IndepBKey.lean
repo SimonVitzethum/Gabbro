@@ -105,7 +105,7 @@ theorem xKey_spatial : Spatial xKey := by
     constructor
     · intro hw
       cases hw
-    · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, rfl⟩, le_rfl, by omega⟩
+    · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega)⟩
 
 /-- The key run is temporally safe. -/
 theorem xKey_temporal : Temporal xKey := by
@@ -116,7 +116,9 @@ theorem xKey_temporal : Temporal xKey := by
     · exact (hu : False).elim
     · cases he
       have hHh : h = hK := hu.1
+      have hctx : (0 : Ctx) = c := hu.2.1
       subst hHh
+      subst hctx
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xKey_po01, Or.inl ⟨1, 0, 0, .key, 0, 0, rfl, rfl⟩,
           fun l _ _ => xKey_noEndsLoses.2 _ _ _⟩
@@ -245,7 +247,7 @@ theorem xKey_rest : Erasure xKey ∧ TakeBackOrder xKey ∧ CrashConsistent xKey
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xKey_mem_cases he with rfl | rfl <;> exact le_rfl)
-      (by omega)
+      (by show (0:ℕ) ≤ 0; omega)
 
 /-- The key run violates cryptographic hygiene: it reads a key cell. -/
 theorem xKey_viol : ¬ CryptoHygiene xKey := by

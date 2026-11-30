@@ -210,7 +210,7 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow ∧
       (by intro e he
           rcases xFlow_mem_cases he with rfl
           exact le_rfl)
-      (by omega)
+      (by show (0:ℕ) ≤ 0; omega)
 
 /-- The flow run violates no downward flow: its label exceeds the channel without release. -/
 theorem xFlow_viol : ¬ NoDownFlow xFlow := by

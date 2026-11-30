@@ -186,8 +186,6 @@ theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase �
       have hcases := xErase_cases n _ heq
       rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩
       · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
-        cases heq2
-      · cases heq2
     · intro i c key nonce purpose algo d hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -324,7 +322,9 @@ theorem xTake_temporal : Temporal xTake := by
     · exact (hu : False).elim
     · cases he
       have hHh : h = hTb := hu.2.1
+      have hctx : c = 0 := hu.1
       subst hHh
+      subst hctx
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xTake_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, rfl, rfl⟩, fun l hl1 hl2 => by
           have g1 := xTake_hb _ _ hl1
@@ -456,8 +456,6 @@ theorem xTake_memory : Disjoint xTake ∧ RaceFree xTake ∧
       have hcases := xTake_cases n _ heq
       rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩
       · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
-        cases heq2
-      · cases heq2
     · intro i c key nonce purpose algo d hi
       have hc := xTake_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

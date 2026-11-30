@@ -86,7 +86,6 @@ theorem xTime_noEnds : ∀ f base gen, ¬ xTime.Ends f base gen := by
   rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xTime_mem_cases (xTime_mem_of heq) with h <;> cases h
 
-/-- The time run satisfies every guarantee that needs a memory event. -/
 /-- The time run is temporally safe. -/
 theorem xTime_temporal : Temporal xTime := by
   refine ⟨?_, ?_, ?_⟩
@@ -218,7 +217,7 @@ theorem xTime_rest : LockDiscipline xTime ∧ AskProvenance xTime ∧ DevicePhas
       (by intro e he
           rcases xTime_mem_cases he with rfl
           exact le_rfl)
-      (by omega)
+      (by show (1:ℕ) ≤ 8; omega)
 
 /-- The time run violates constant time: its comparison does not take the declared duration. -/
 theorem xTime_viol : ¬ ConstTime xTime 0 := by

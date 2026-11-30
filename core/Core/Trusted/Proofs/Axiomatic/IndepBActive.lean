@@ -206,7 +206,7 @@ theorem xActive_budgets : BudgetsMet xActive (fun _ => some 8) :=
         rcases xActive_mem_cases he with rfl | rfl
         · exact Nat.zero_le 1
         · exact le_rfl)
-    (by omega)
+    (by show (2:ℕ) ≤ 8; omega)
 
 /-- The active run violates active-context safety: the comparison after the suspension is an
     effect of an inactive context. -/
