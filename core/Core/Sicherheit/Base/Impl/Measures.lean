@@ -61,10 +61,40 @@ def BodyRel {scope : Scope} {result : Option (Ty .value)}
 def InvEntry (invs : (l : LoopSite) → LoopInv l) (occ : LoopOccurrence) : Prop :=
   ∀ env, EnclosingInv invs occ.enclosing env → invs occ.loop env
 
+/-- The remaining-iteration measure of a range frame at its head. Advancing the current index by one
+    strictly lowers this measure. -/
+def forLoopRemaining (stop current : Int) : Int := stop - current
+
+/-- Whether a continuation holds a range frame with the given endpoint and current index. -/
+def HasForLoopFrame (stop current : Int) : {scope : Scope} → BCont scope → Prop
+  | _, .nil => False
+  | _, .cons frame outer =>
+      (match frame with
+       | .forLoop _ _ _ stop' current' _ _ _ _ _ _ => stop' = stop ∧ current' = current
+       | _ => False) ∨ HasForLoopFrame stop current outer
+
+/-- The counter variant of a range loop. A step from a range frame at the head whose current index
+    is inside the range produces a continuation holding the frame of the next index, with a strictly
+    smaller remaining count. The condition is independent of the particular loop and its invariant;
+    the generic frame step discharges it for every range frame. -/
+def ForRangeCounterVC (functions : List BFunction) {scope : Scope} : Prop :=
+  ∀ {result : Option (Ty .value)} (binding : Binding) (body : BBraced result (binding :: scope))
+    (rlo rhi start stop current : Int)
+    (typeEq : binding.type = .int rlo rhi) (startLower : rlo ≤ start)
+    (stopUpper : stop ≤ rhi) (fromStart : start ≤ current)
+    (env : Umgebung scope) (outerRest : BCont scope),
+    current ≤ stop →
+    ∃ next : BaseConfig,
+      BaseStep (mk env (BCont.cons
+        (BFrame.forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body)
+        outerRest) .running functions) next ∧
+      HasForLoopFrame stop (current + 1) next.rest ∧
+      forLoopRemaining stop (current + 1) < forLoopRemaining stop current
+
 /-- The verification condition of one loop occurrence. A `whileMeasure` loop must preserve its
     written invariant and strictly descend its written measure over one full iteration whose head
-    condition holds. A `forRange` loop has no written measure: its descent is discharged by the
-    generic frame step, which advances its current index by one, and is stated separately. -/
+    condition holds. A `forRange` loop carries the counter variant: an iteration advances its index
+    and strictly lowers the frame's remaining count. -/
 def LoopVC (functions : List BFunction) (invs : (l : LoopSite) → LoopInv l)
     (occ : LoopOccurrence) : Prop :=
   match occ with
@@ -76,7 +106,8 @@ def LoopVC (functions : List BFunction) (invs : (l : LoopSite) → LoopInv l)
           invs loop env' ∧ measureValue env' measure < measureValue env measure
   | ⟨.forRange (scope := scope) name ordinary lo hi staticLo staticHi body, enclosing⟩ =>
       let loop : LoopSite := .forRange name ordinary lo hi staticLo staticHi body
-      ∀ env : Umgebung scope, EnclosingInv invs enclosing env → invs loop env → True
+      ∀ env : Umgebung scope, EnclosingInv invs enclosing env → invs loop env →
+        ForRangeCounterVC functions
 
 /-- The target of an indirect call at this occurrence denotes a declared function. -/
 def TargetVC (functions : List BFunction) (invs : (l : LoopSite) → LoopInv l)
