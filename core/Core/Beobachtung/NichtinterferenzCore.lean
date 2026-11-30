@@ -49,7 +49,7 @@ structure NIPflichtenCore : Prop where
 
 /-- Core obligations serve the full-premise chain: a full comparison is a core comparison. -/
 theorem nipflichtenCore_zu_nipflichten (pflicht : NIPflichtenCore (E := E)) : NIPflichten E :=
-  ⟨fun v => pflicht.start v.core, fun f => pflicht.regel f,
+  ⟨fun v => pflicht.start v.core, fun f v => pflicht.regel f v.core,
     fun v => pflicht.protokoll v.core, fun v => pflicht.pause v.core⟩
 
 private theorem anfangUndSchritteCore (pflicht : NIPflichtenCore (E := E)) {h₁ h₂ ρ₁ ρ₂}
@@ -92,7 +92,7 @@ private theorem relationCoreUmkehren {a b : List (NiedrigesEreignis Ort Wert Gru
     List.Forall₂ (EreignisAequiv d) b a := by
   induction h with
   | nil => exact .nil
-  | cons h _ ih => exact .cons h.umkehren ih
+  | cons h _ ih => exact .cons (EreignisAequivCore.umkehren h) ih
 
 /-- The low traces of every admitted hardware-core comparison are related. -/
 theorem niSpurAusPflichtenCore (pflicht : NIPflichtenCore (E := E)) {h₁ h₂ ρ₁ ρ₂}
