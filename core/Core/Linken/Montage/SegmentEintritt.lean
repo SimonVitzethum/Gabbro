@@ -279,7 +279,12 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                 · have hbforms :
                     (∃ name args bind, b0 = .rufe name args bind) ∨ (∃ name, b0 = .starte name) ∨
                       (∃ src typ, b0 = .zurueck src typ) ∨ b0 = .rueckVoid := by
-                    cases b0 <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true] at hcall ⊢
+                    cases b0 <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true] at hcall ⊢ <;>
+                      first
+                      | exact Or.inl ⟨_, _, _, rfl⟩
+                      | exact Or.inr (Or.inl ⟨_, rfl⟩)
+                      | exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
+                      | exact Or.inr (Or.inr (Or.inr rfl))
                 exact eintritt_nach_kontrollschritt plan (verknuepfteFragmente plan) hlink hpriv
                   ρ hρ t.val i₀ k m off c b0 u0 w0 plan0 spur0 hband hki hi₀t hseg₀ head_k
                   hbforms regel aus hnotclosed_t
