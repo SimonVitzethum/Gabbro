@@ -2,10 +2,11 @@
   File:      core/Core/Speicher/Litmus/Lowering/X86Tso/Pfad.lean
   Subject:   Mapping source happens-before into target global order. A source `hb` path becomes a
              target path whose steps are program order or the image of a synchronises-with edge.
-             Splitting at the first synchronisation, every program-order segment is preserved by
-             x86-TSO because it starts at a read/no-op or ends at a write/barrier. This yields an
-             unconditional lift except for a plain program-order path between different locations,
-             which is handled separately as same-location program order by coherence.
+             Induction from the front keeps the starting node generalized: program order into the
+             source of a synchronisation is preserved because that source writes or bars, and every
+             step out of a synchronisation target is preserved because that target reads or bars.
+             A plain program-order path lifts when its start is safe, its target bars, or both ends
+             have one location.
 -/
 module
 
@@ -26,58 +27,26 @@ def Gut (G : Graph E Ort Wert) (a : E) : Prop := ¬ G.schreibt a ∨ G.barriere 
 def SwBild (A : Abbildung H G g) (a b : E) : Prop :=
   ∃ x y : F, g x = a ∧ g y = b ∧ H.sw x y
 
-/-- One step of a mapped happens-before path. -/
-def SchrittBild (A : Abbildung H G g) (a b : E) : Prop := G.po a b ∨ SwBild A a b
+/-- A source happens-before path, with the source graph as an explicit parameter. -/
+inductive HbPfad (H : Graph F Ort Wert) : F → F → Prop where
+  | single {a b : F} (h : H.po a b ∨ H.sw a b) : HbPfad H a b
+  | tail {a b c : F} (h : H.po a b ∨ H.sw a b) (p : HbPfad H b c) : HbPfad H a c
 
-/-- A path of mapped happens-before steps. -/
-inductive PfadBild (A : Abbildung H G g) : E → E → Prop where
-  | single {a b : E} (h : SchrittBild A a b) : PfadBild A a b
-  | tail {a b c : E} (h : SchrittBild A a b) (p : PfadBild A b c) : PfadBild A a c
+namespace HbPfad
 
-namespace PfadBild
-
-/-- Append one step at the end of a mapped path. -/
-def append {A : Abbildung H G g} {a b c : E} (p : PfadBild A a b)
-    (h : SchrittBild A b c) : PfadBild A a c :=
+/-- Append one step at the end. -/
+def append {a b c : F} (p : HbPfad H a b) (h : H.po b c ∨ H.sw b c) : HbPfad H a c :=
   match p with
   | .single h1 => .tail h1 (.single h)
   | .tail h1 p' => .tail h1 (p'.append h)
 
-/-- Every source happens-before path maps to a mapped path. -/
-theorem vonHb (A : Abbildung H G g) {a b : F} (hh : H.hb a b) : PfadBild A (g a) (g b) := by
+/-- Every source happens-before path is such a path. -/
+theorem vonHb {a b : F} (hh : H.hb a b) : HbPfad H a b := by
   induction hh with
-  | single h =>
-      rcases h with hp | hs
-      · exact .single (Or.inl ((A.po _ _).1 hp))
-      · exact .single (Or.inr ⟨_, _, rfl, rfl, hs⟩)
-  | tail hpre hstep ih =>
-      exact ih.append (by
-        rcases hstep with hp | hs
-        · exact Or.inl ((A.po _ _).1 hp)
-        · exact Or.inr ⟨_, _, rfl, rfl, hs⟩)
+  | single h => exact .single h
+  | tail hpre hstep ih => exact ih.append hstep
 
-/-- A mapped path is plain program order, or splits at its first synchronisation step. -/
-theorem zerlege (G : Graph E Ort Wert) (hw : G.Wohlgeformt) {a c : E} (p : PfadBild A a c) :
-    G.po a c ∨ ∃ b d : E, (a = b ∨ G.po a b) ∧ SwBild A b d ∧ (d = c ∨ PfadBild A d c) := by
-  revert hw
-  induction p with
-  | single h =>
-      intro hw
-      rcases h with hp | hs
-      · exact Or.inl hp
-      · exact Or.inr ⟨_, _, Or.inl rfl, hs, Or.inl rfl⟩
-  | tail h p' ih =>
-      intro hw
-      rcases h with hp | hs
-      · rcases ih hw with hp' | ⟨x, y, hax, hxy, hyc⟩
-        · exact Or.inl (hw.po_trans _ _ _ hp hp')
-        · refine Or.inr ⟨x, y, ?_, hxy, hyc⟩
-          rcases hax with rfl | hax
-          · exact Or.inr hp
-          · exact Or.inr (hw.po_trans _ _ _ hp hax)
-      · exact Or.inr ⟨_, _, Or.inl rfl, hs, Or.inr p'⟩
-
-end PfadBild
+end HbPfad
 
 /-- Program order starting at a safe node is preserved. -/
 theorem ppo_von_gut {a b : E} (hg : Gut G a) (hp : G.po a b) : G.ppo a b := by
@@ -124,7 +93,7 @@ theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs 
       rename_i w x u _ hrfx _ ih
       exact G.ghb_trans (ih hrfx) (G.xtso_rf_ghb hk ((A.rf u r).1 hrf))
 
-/-- The target of a mapped synchronisation is not read, or is a barrier: the head is a release
+/-- The source of a mapped synchronisation is not read, or is a barrier: the head is a release
     write (a plain store) or a synchronising fence. -/
 theorem swBild_quelle (A : Abbildung H G g) {a b : E} (h : SwBild A a b) :
     ¬ G.liest a ∨ G.barriere a := by
@@ -167,63 +136,50 @@ theorem swBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : E} (h : 
       exact G.ghb_trans (G.ghb_trans hxw hwr) (G.ghb_von_ppo (G.ppo_von_po ((A.po r y).1 hp')
         (Or.inr (Or.inl hn'))))
 
-/-- A mapped path reached by program order from a safe node lifts to target global
-    happens-before. The recursion is structural on the path. -/
-theorem pfbild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {b c : E}
-    (p : PfadBild A b c) {a : E} (hp : a = b ∨ G.po a b) (ha : Gut G a) : G.ghb a c := by
+/-- A source happens-before path lifts to target global happens-before when the start is safe, the
+    target bars, or both endpoints have one location. Induction is from the front; the start stays
+    generalized so a suffix after a synchronisation can be restarted at its safe target. -/
+theorem hbPfad_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgeformt)
+    {b c : F} (p : HbPfad H b c) {a : F} (hp : a = b ∨ H.po a b)
+    (hcond : Gut (g a) ∨ G.barriere (g c) ∨ G.ort (g a) = G.ort (g c)) : G.ghb (g a) (g c) := by
   induction p with
   | single h =>
-      rcases h with hpo | hsw
-      · have hpoac : G.po a c := by
+      rcases h with hpo | hs
+      · have hpac : H.po a c := by
           rcases hp with rfl | hp
           · exact hpo
-          · exact hk.wf.po_trans _ _ _ hp hpo
-        exact G.ghb_von_ppo (ppo_von_gut ha hpoac)
-      · rcases hp with rfl | hp
-        · exact swBild_ghb A hk hsw
-        · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp)) (swBild_ghb A hk hsw)
+          · exact hw.po_trans _ _ _ hp hpo
+        rcases hcond with hgut | hrest
+        · exact G.ghb_von_ppo (ppo_von_gut hgut ((A.po a c).1 hpac))
+        · rcases hrest with hbarr | ho
+          · exact G.ghb_von_ppo (G.ppo_vor_barriere ((A.po a c).1 hpac) hbarr)
+          · exact G.ghb_von_ppo (G.ppo_von_po ((A.po a c).1 hpac) (Or.inl ho))
+      · have hbc : G.ghb (g b) (g c) := swBild_ghb A hk ⟨b, c, rfl, rfl, hs⟩
+        rcases hp with rfl | hp
+        · exact hbc
+        · have hab : G.ghb (g a) (g b) :=
+            G.ghb_von_ppo (ppo_in_swquelle A ⟨b, c, rfl, rfl, hs⟩ ((A.po a b).1 hp))
+          exact G.ghb_trans hab hbc
   | tail h p' ih =>
-      rcases h with hpo | hsw
-      · have hp' : a = _ ∨ G.po a _ := by
+      rcases h with hpo | hs
+      · have hp' : a = _ ∨ H.po a _ := by
           rcases hp with rfl | hp
           · exact Or.inr hpo
-          · exact Or.inr (hk.wf.po_trans _ _ _ hp hpo)
-        exact ih hp' ha
-      · rcases hp with rfl | hp
-        · exact G.ghb_trans (swBild_ghb A hk hsw)
-            (ih (Or.inl rfl) (swBild_gut_rechts A hsw))
-        · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp))
-            (G.ghb_trans (swBild_ghb A hk hsw)
-              (ih (Or.inl rfl) (swBild_gut_rechts A hsw)))
+          · exact Or.inr (hw.po_trans _ _ _ hp hpo)
+        exact ih hp' hcond
+      · have hbb' : G.ghb (g b) (g _) := swBild_ghb A hk ⟨b, _, rfl, rfl, hs⟩
+        rcases hp with rfl | hp
+        · exact G.ghb_trans hbb' (ih (Or.inl rfl) (Or.inl (swBild_gut_rechts A ⟨b, _, rfl, rfl, hs⟩)))
+        · have hab : G.ghb (g a) (g b) :=
+            G.ghb_von_ppo (ppo_in_swquelle A ⟨b, _, rfl, rfl, hs⟩ ((A.po a b).1 hp))
+          exact G.ghb_trans hab (G.ghb_trans hbb'
+            (ih (Or.inl rfl) (Or.inl (swBild_gut_rechts A ⟨b, _, rfl, rfl, hs⟩))))
 
-/-- A source happens-before path lifts to target global happens-before when its start is safe, its
-    target is a barrier, or both endpoints have one location. The condition is only used for a
-    plain program-order path; a path with a synchronisation lifts unconditionally. -/
-theorem abbildung_hb_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : F}
-    (hcond : Gut G (g a) ∨ G.barriere (g b) ∨ G.ort (g a) = G.ort (g b)) (hh : H.hb a b) :
-    G.ghb (g a) (g b) := by
-  have p : PfadBild A (g a) (g b) := PfadBild.vonHb A hh
-  rcases PfadBild.zerlege G hk.wf p with hp | ⟨c, d, hac, hsw, hdb⟩
-  · rcases hcond with hgut | hrest
-    · exact G.ghb_von_ppo (ppo_von_gut hgut hp)
-    · rcases hrest with hbarr | ho
-      · exact G.ghb_von_ppo (G.ppo_vor_barriere hp hbarr)
-      · exact G.ghb_von_ppo (G.ppo_von_po hp (Or.inl ho))
-  · have hcd : G.ghb c d := swBild_ghb A hk hsw
-    have hac' : g a = c ∨ G.ghb (g a) c := by
-      rcases hac with rfl | hpac
-      · exact Or.inl rfl
-      · exact Or.inr (G.ghb_von_ppo (ppo_in_swquelle A hsw hpac))
-    have hdb' : d = g b ∨ G.ghb d (g b) := by
-      rcases hdb with rfl | hdb
-      · exact Or.inl rfl
-      · exact Or.inr (pfbild_ghb A hk hdb (Or.inl rfl) (swBild_gut_rechts A hsw))
-    rcases hac' with rfl | hac'
-    · rcases hdb' with rfl | hdb'
-      · exact hcd
-      · exact G.ghb_trans hcd hdb'
-    · rcases hdb' with rfl | hdb'
-      · exact G.ghb_trans hac' hcd
-      · exact G.ghb_trans (G.ghb_trans hac' hcd) hdb'
+/-- A source happens-before path lifts when its start is safe, its target bars, or both endpoints
+    have one location. -/
+theorem abbildung_hb_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgeformt)
+    {a b : F} (hcond : Gut (g a) ∨ G.barriere (g b) ∨ G.ort (g a) = G.ort (g b)) (hh : H.hb a b) :
+    G.ghb (g a) (g b) :=
+  hbPfad_ghb A hk hw (HbPfad.vonHb hh) (Or.inl rfl) hcond
 
 end Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
