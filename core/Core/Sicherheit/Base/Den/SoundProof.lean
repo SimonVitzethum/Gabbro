@@ -54,11 +54,12 @@ theorem Den.memory_sound_general {functions : List BFunction} {before after : Sc
 theorem Den.coreNormalSound {functions : List BFunction} {before after : Scope}
     {result : Option (Ty .value)} (env : DenEnv before) (form : BCore result before after)
     (extended : Umgebung after) (rest : BCont after)
-    (step : stepCore env.toEnv functions form BBlock.done rest =
-      some (advance extended BBlock.done rest .running functions)) :
+    (step : stepCore env.toEnv functions form (BBlock.done : BBlock result after after) rest =
+      some (advance extended (BBlock.done : BBlock result after after) rest .running functions)) :
     ∃ c, BaseSteps (startOfSubject (DenSubject.core form env) rest functions) c ∧
       DenTarget functions rest (.normal (DenEnv.ofEnv extended) : Outcome result after) c := by
-  let mid : BaseConfig := mk extended (BCont.cons (BFrame.block BBlock.done) rest) .running functions
+  let mid : BaseConfig := mk extended
+    (BCont.cons (BFrame.block (BBlock.done : BBlock result after after)) rest) .running functions
   let final : BaseConfig := mk extended rest .running functions
   refine ⟨final, ?_, ?_⟩
   · have hstart : startOfSubject (DenSubject.core form env) rest functions = mid := by
@@ -99,16 +100,18 @@ theorem Den.coreErrorSound {functions : List BFunction} {before after : Scope}
      and the two agree because the search skips the trailing done block. -/
 theorem Den.coreReturnSound {functions : List BFunction} {before after : Scope}
     {result : Option (Ty .value)} (env : DenEnv before) (form : BCore result before after)
-    (slot : Option Slot) (rest : BCont after) (target : BaseConfig)
+    (slot : Option Slot) (envAfter : Umgebung after) (rest : BCont after) (target : BaseConfig)
     (start : startOfSubject (DenSubject.core form env) rest functions = target)
-    (search : target = seekReturn slot env.toEnv functions (restCont BBlock.done rest) .getD
-      (mk env.toEnv BCont.nil (.done slot) functions)) :
+    (search : target =
+      (seekReturn slot envAfter functions
+        (restCont (BBlock.done : BBlock result after after) rest)).getD
+        (mk envAfter BCont.nil (.done slot) functions)) :
     ∃ c, BaseSteps (startOfSubject (DenSubject.core form env) rest functions) c ∧
       DenTarget functions rest (.returned slot : Outcome result after) c := by
   refine ⟨target, ?_, ?_⟩
   · rw [start]
     exact .refl
-  · refine ⟨env.toEnv, ?_⟩
+  · refine ⟨envAfter, ?_⟩
     rw [search]
     unfold restCont
     simp only [seekReturn]
