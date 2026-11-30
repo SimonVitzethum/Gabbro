@@ -52,7 +52,7 @@ theorem pc_im_band_am_kontextschritt
   let live := Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand k)
   have hlokal_c : (ρ.zeit.zustand (k + 1)).lokal c = b.auswerten r live := by
     rw [hlokal, hu]
-    simp only [r, live]
+    simp only [Befehl.nach, Function.update_self, r, live]
   have hpcP := (segmentPredicate_daten plan m off c ρ t (k + 1) hP).1
     (k + 1) (by omega) (by omega)
   by_cases hmove : (b.auswerten r live).pc = r.pc
@@ -112,7 +112,7 @@ theorem pc_im_band_am_kontextschritt
             exact hnofall hpc'aus
       · have ht : ((ρ.zeit.zustand (k + 1)).lokal c).pc ∈
             schnittSprungZiele b ((ρ.zeit.zustand k).lokal c).pc := by
-          rcases hnach' with htmem | htmem
+          rcases (List.mem_union_iff.mp hnach') with htmem | htmem
           · exact htmem
           · have hsingle : ((ρ.zeit.zustand (k + 1)).lokal c).pc ∈
                 [((ρ.zeit.zustand k).lokal c).pc + 1] := htmem
