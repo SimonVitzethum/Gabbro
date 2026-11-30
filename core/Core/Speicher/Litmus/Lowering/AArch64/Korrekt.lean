@@ -47,6 +47,26 @@ theorem kohaerent_von_ob (hk : H.a64AArch64Konsistent Z)
   intro a b hh he
   exact hk.extern (ab a) (a64ob_trans (hhb a b hh) (heco b a he))
 
+/-- A program-order path from a read to a write is ordered: an acquire read orders what follows,
+    a relaxed read controls the later write. This is the compressed segment of a `po ∪ rf` cycle. -/
+theorem po_pfad_in_ob (L : LowerAArch64 G H Z ab) (hw : G.Wohlgeformt) {a b : E}
+    (h : Relation.TransGen G.po a b) (hl : G.liest a) (hs : G.schreibt b) :
+    H.a64ob Z (ab a) (ab b) := by
+  have hpo : G.po a b := transGen_von_trans hw.po_trans h
+  by_cases hst : (G.modus a).stark
+  · exact a64ob_von_schritt (a64bob_von_akquire ⟨L.akq a hl hst, (L.einbettung.po a b).1 hpo⟩)
+  · exact a64ob_von_schritt (Or.inr (Or.inl (Or.inr (Or.inr
+      (Or.inl ⟨L.ctrl a b hpo hl hs hst, (L.schreibt b).2 hs⟩)))))
+
+/-- A `po ∪ rf` step is either a target-observed step or program order. -/
+theorem porf_schritt_in_ob_oder_po (L : LowerAArch64 G H Z ab) {a b : E} (h : G.porf a b) :
+    H.a64ob Z (ab a) (ab b) ∨ G.po a b := by
+  rcases h with hpo | hrf
+  · exact Or.inr hpo
+  · rcases L.rf_intern_oder_extern hrf with hpo | hne
+    · exact Or.inr hpo
+    · exact Or.inl (a64ob_von_schritt (a64obs_von_rfe ⟨(L.einbettung.rf a b).1 hrf, hne⟩))
+
 /-- **Part (b), no thin air.** `po ∪ rf` is acyclic: each step is carried into `a64ob`. -/
 theorem ohneLB_von_ob (hk : H.a64AArch64Konsistent Z)
     (hporf : ∀ a b, G.porf a b → H.a64ob Z (ab a) (ab b)) : Azyklisch G.porf :=
