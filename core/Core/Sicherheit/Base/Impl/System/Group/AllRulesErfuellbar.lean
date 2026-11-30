@@ -25,12 +25,13 @@ def arRel : BaseSystem := Group.applyStep arAcq (lockReleaseStep 0 0)
 def arSpawn : BaseSystem := spawnSucc arRel 0 1 c0
 
 private theorem ansMid_context0 : ansMid.contexts 0 ≠ none := by
-  change (Memory.applyRefStep ansStart ansGoodStep).contexts 0 ≠ none
-  simp only [Memory.applyRefStep, ansStart, if_pos]
+  unfold ansMid Memory.applyRefStep ansGoodStep
+  simp only [ansStart, if_pos]
+  exact Option.some_ne_none c0
 
 private theorem ansMid_locks_none (l : Nat) : ansMid.shared.locks l = none := by
-  change (Memory.applyRefStep ansStart ansGoodStep).shared.locks l = none
-  simp only [Memory.applyRefStep, BaseSystem.toRef, Ref.Step.apply, ansStart, Shared.empty]
+  unfold ansMid Memory.applyRefStep ansGoodStep
+  rfl
 
 private theorem arRel_context0 : arRel.contexts 0 ≠ none := by
   change (Group.applyStep arAcq (lockReleaseStep 0 0)).contexts 0 ≠ none
@@ -66,6 +67,7 @@ private theorem arAcqRule :
     rw [ansMid_locks_none] at h
     cases h
   · rw [ansMid_locks_none]
+    rfl
 
 /-- The release rule fires at the combined record. -/
 private theorem arRelRule :
@@ -75,10 +77,11 @@ private theorem arRelRule :
   unfold lockReleaseSuccess
   refine ⟨?_, rfl, rfl⟩
   unfold lockReleaseOk
-  change ∃ r, (Group.applyStep ansMid (lockAcquireStep concRank 0 0)).shared.locks 0 = some (0, r)
+  change ∃ r, arAcq.shared.locks 0 = some (0, r)
   refine ⟨0, ?_⟩
-  simp only [Group.applyStep, Ref.Step.apply, Ref.State.charge, ansMid, Memory.applyRefStep,
-    BaseSystem.toRef, ansStart, Shared.empty, Ref.upd, if_pos]
+  unfold arAcq Group.applyStep
+  simp only [BaseSystem.toRef, Ref.Step.apply, lockAcquireStep, concRank,
+    ansMid_locks_none, Ref.upd, if_pos]
 
 /-- The spawn rule fires at the combined record. -/
 private theorem arSpawnRule :
