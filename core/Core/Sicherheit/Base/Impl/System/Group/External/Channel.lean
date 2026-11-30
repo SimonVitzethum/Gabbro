@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.External.Common
+public import Core.Sicherheit.Base.Impl.System.Group.External.CommonExt1
 
 /-
   Output channels. `emit` is a `Ref.Step.send` with `released = false`: its label must fit the

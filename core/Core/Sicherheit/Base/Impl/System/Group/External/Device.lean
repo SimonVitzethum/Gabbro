@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.External.Common
+public import Core.Sicherheit.Base.Impl.System.Group.External.CommonExt1
 
 /-
   Device register accesses. A device handle is a `Ref.Cap` whose location is the device id and whose
