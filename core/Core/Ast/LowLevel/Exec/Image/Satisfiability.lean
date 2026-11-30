@@ -20,7 +20,7 @@ def imageSampleOther : Identifier :=
   keywordName 'o' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
 
 def imageSampleEntry : ImageEntry := ⟨imageSampleEntryName, 256, some 4096⟩
-def imageSamplePlacement : Placement := ⟨imageSampleItem, .below, 655360, 4096⟩
+def imageSamplePlacement : Placement := ⟨imageSampleEntryName, .below, 655360, 4096⟩
 def imageSampleRecord : ImageRecord :=
   ⟨imageSampleName, .uefi, [imageSampleEntry], [imageSamplePlacement]⟩
 
@@ -56,7 +56,7 @@ theorem placement_satisfiable : PlacementSatisfiableAussage := by
   rfl
 
 /-- The placement form has a non-empty refusal instance: an unaligned address on a declared item. -/
-def imageMisalignedPlacement : Placement := ⟨imageSampleItem, .at, 10, 3⟩
+def imageMisalignedPlacement : Placement := ⟨imageSampleEntryName, .at, 10, 3⟩
 
 def PlacementRefusedSatisfiableAussage : Prop :=
   ∃ (record : ImageRecord) (placement : Placement),
