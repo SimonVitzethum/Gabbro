@@ -18,6 +18,10 @@ public import Core.Katalog.Rows.Beweise
 public import Core.Katalog.Rows.ZielAnbindung
 public import Core.Katalog.Rows.Attestation
 public import Core.Ast.LowLevel.Exec.Proofs.ExecAttestJointProofs
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecCommon
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecSuspend
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecMicrocode
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecStartCore
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufZielBasis
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufEintrittAdresse
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Sprung.RufCalleeTiefe
@@ -184,11 +188,14 @@ public import Core.Speicher.Litmus.Lowering.AArch64.Root
 public import Core.Speicher.Litmus.Lowering.AArch64.Hb
 public import Core.Speicher.Litmus.Lowering.AArch64.Ob
 public import Core.Speicher.Litmus.Lowering.AArch64.Fragment
+public import Core.Speicher.Litmus.Imm.Katalog
+public import Core.Speicher.Litmus.Imm.Hardware
 
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Kette
 public import Core.Ast.Expression.Index.Registry
+public import Core.Ast.LowLevel.Iommu.Assign.AssignVmDeviceRegistry
 public import Core.Ast.LowLevel.Exec.Guest.Registry
 public import Core.Ast.LowLevel.Exec.Timing.Syntax
 public import Core.Ast.LowLevel.Exec.Timing.State
@@ -265,5 +272,23 @@ public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.LocksProofs
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.SpawnJoin
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Rules
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Satisfiable
+public import Core.Annahme.Klausel.Vc.Bridge
+public import Core.Annahme.Klausel.Vc.Wp
+public import Core.Annahme.Klausel.Vc.Sound
+public import Core.Annahme.Klausel.Vc.Accept
+public import Core.Linken.Montage.Siegel.Sprungziel
+public import Core.Linken.Montage.Siegel.Versiegelung
+public import Core.Linken.Montage.Siegel.Siegel
+
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Common
+public import Core.Sicherheit.Base.Impl.System.Group.Security.KeyCreate
+public import Core.Sicherheit.Base.Impl.System.Group.Security.NonceCreate
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Wrap
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Measure
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Attest
+public import Core.Sicherheit.Base.Impl.System.Group.Security.EraseHigh
+public import Core.Sicherheit.Base.Impl.System.Group.Security.All
+public import Core.Katalog.Rows.HardwareCore.Form
+public import Core.Katalog.Rows.HardwareCore.Proofs
 
 #check_core

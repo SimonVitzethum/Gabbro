@@ -88,7 +88,7 @@ theorem handler_abschluss_erfuellbar :
   subst kern
   let z := (Maschine.I.startzustand E start).2
   have loaded : E.laden start (HV.lade E.bild) = some z :=
-    Beobachtung.fragment_geladen p .x86_64 fairV.hardware zul
+    Beobachtung.fragment_geladen p .x86_64 (Katalog.hardware_to_core fairV.hardware) zul
   let event := Ereignis.interrupt 0 irqV .handler
   let label := aussenEtikett E.einrichtung event
   obtain ⟨graph, append⟩ := Speicher.Zustand.schritt_ohne_lesen
@@ -215,7 +215,7 @@ private theorem trivialUnit_fair_verdraengt :
   have loaded : ρ.zeit.zustand 0 = some z := by
     rw [lauf.anfang, startEq]
     exact Beobachtung.fragment_geladen (Ast.Semantik.fragment Ast.Category.unit trivialUnit)
-      .x86_64 fairV.hardware zul
+      .x86_64 (Katalog.hardware_to_core fairV.hardware) zul
   obtain ⟨boot, assigned⟩ := zul.2.2.1 0 (Nat.zero_lt_succ 0)
   have bootZero : boot = 0 := by
     have bound := (zul.2.2.2.1 0 boot assigned).2

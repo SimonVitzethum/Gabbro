@@ -15,15 +15,15 @@ def AttachIoGroupMeaningAussage : Prop :=
         (s.lokal c).deviceCatalogue = some k ∧ (s.lokal c).ioLoad = some load ∧
         (s.lokal c).ioSpaces[domain]? = some root ∧
         load.topology.groups.find? (fun candidate => candidate.id == groupId) = some group ∧
-        (s.lokal c).attachReady k load ⟨group, domain, ats⟩ ∧
-        next = (s.lokal c).bindIoGroup ⟨group, domain, ats⟩
+        (s.lokal c).attachReady k load ⟨group, domain, ats, unassignedVmOwner⟩ ∧
+        next = (s.lokal c).bindIoGroup ⟨group, domain, ats, unassignedVmOwner⟩
 
 def AttachIoGroupRoutingAussage : Prop :=
   ∀ frame groupId domain ats next,
     MemFrame.attachIoGroup frame groupId domain ats = some next →
     ∃ group, group.id = groupId ∧
       (ats = true → group.atsTrusted = true) ∧
-      (∀ requester ∈ group.requesters, next.ioRoute requester = some ⟨group, domain, ats⟩) ∧
+      (∀ requester ∈ group.requesters, next.ioRoute requester = some ⟨group, domain, ats, unassignedVmOwner⟩) ∧
       (∀ requester, requester ∉ group.requesters → next.ioRoute requester = frame.ioRoute requester) ∧
       (∀ prior ∈ frame.ioAttachments, group.id ≠ prior.group.id ∧ domain ≠ prior.domain ∧
         ∀ requester ∈ group.requesters, ∀ other ∈ prior.group.requesters, requester.id ≠ other.id) ∧
@@ -51,8 +51,8 @@ def AttachIoGroupJointAussage : Prop :=
     E.system.ISchritt entryContext before () [op.schrittPlan before entryContext] after ∧
     E.system.ImplSchritt entryContext before () [op.schrittPlan before entryContext] after ∧
     (before.lokal entryContext).ioRoute ⟨0, none⟩ = none ∧
-    (after.lokal entryContext).ioRoute ⟨0, none⟩ = some ⟨group, addressSpace, policy.getD false⟩ ∧
-    (after.lokal entryContext).ioRoute ⟨0, some 1⟩ = some ⟨group, addressSpace, policy.getD false⟩
+    (after.lokal entryContext).ioRoute ⟨0, none⟩ = some ⟨group, addressSpace, policy.getD false, unassignedVmOwner⟩ ∧
+    (after.lokal entryContext).ioRoute ⟨0, some 1⟩ = some ⟨group, addressSpace, policy.getD false, unassignedVmOwner⟩
 
 def AttachIoGroupAussage : Prop :=
   memObligationsKern .attachIoGroup ∧ AttachIoGroupMeaningAussage ∧
