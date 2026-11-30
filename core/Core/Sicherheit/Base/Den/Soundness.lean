@@ -10,10 +10,10 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
-/-- The empty statement's big-step outcome and its operational end configuration coincide. This is
-    the base case of `impl_den`: the run needs two steps, one to advance past the statement and one
+/-- The empty statement's denotational outcome and its operational end configuration coincide. This
+    is the base case of `impl_den`: the run needs two steps, one to advance past the statement and one
     to pop the block frame. -/
-theorem EvalStmt.empty_sound {result : Option (Ty .value)} {scope : Scope}
+theorem Den.empty_sound {result : Option (Ty .value)} {scope : Scope}
     (env : Umgebung scope) (functions : List BFunction) :
     BaseStepsOfLength 2 (startOfStmt (.empty : BStmt result scope scope) env functions)
       (mk (scope := scope) env .nil .running functions) := by
