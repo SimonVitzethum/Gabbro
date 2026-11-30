@@ -149,14 +149,13 @@ theorem immErfUebersetzung : Graph.ImmZuRC11 immErfGraph immErfZ where
     simpa only [immErfGraph, immErfLab, Graph.modus, Modus.stark] using hst
   ctrl := by intro a b hp hl hs hst; exact hp
   scZaun := by intro a hz; exact False.elim (immErf_kein_zaun a hz.1)
-  psc_in_ar := by
+  scBasisInAr := by
     intro a b h
-    rcases h with ⟨_, _, _, hl, hr⟩ | ⟨hza, _, _⟩
-    · rcases hl with ⟨hsc, _⟩ | ⟨hz, _⟩
-      · simp only [immErfGraph, immErfLab, Graph.sc, Graph.modus] at hsc
-        cases hsc
-      · exact False.elim (immErf_kein_zaun a hz.1)
-    · exact False.elim (immErf_kein_zaun a hza.1)
+    rcases h with ⟨_, _, _, hl, hr⟩
+    rcases hl with ⟨hsc, _⟩ | ⟨hz, _⟩
+    · simp only [immErfGraph, immErfLab, Graph.sc, Graph.modus] at hsc
+      cases hsc
+    · exact False.elim (immErf_kein_zaun a hz.1)
 
 /-- **The premise bundle is jointly satisfiable.** -/
 def ImmErfuellbarAussage : Prop :=

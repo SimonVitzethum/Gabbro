@@ -24,7 +24,10 @@ def dropQuestion (questions : List BQuestion) (q : BQuestion) : List BQuestion :
 def Shared.copyFrom (sh : Shared) (rs : Ref.State) : Shared :=
   { sh with
     cells := rs.cells, word := rs.word, held := rs.held, ended := rs.ended,
-    events := rs.events, answered := rs.answered, elapsed := rs.elapsed, noncesSeen := rs.noncesSeen }
+    events := rs.events, answered := rs.answered, elapsed := rs.elapsed, noncesSeen := rs.noncesSeen,
+    locks := rs.locks, refLockQueue := rs.lockQueue, asked := rs.asked, status := rs.status,
+    refCoreOf := rs.coreOf, durable := rs.durable, devPhase := rs.devPhase, declared := rs.declared,
+    groupMembers := rs.groupMembers, barriersReached := rs.barriersReached }
 
 /-- Apply a reference step to a system; the gap fields survive unchanged. -/
 def BaseSystem.applyStep (s : BaseSystem) (st : Ref.Step) : BaseSystem :=

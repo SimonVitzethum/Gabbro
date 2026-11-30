@@ -1,8 +1,10 @@
 /-
   File:      core/Core/Speicher/Litmus/Lowering/AArch64/Root.lean
-  Subject:   THE LOWERING-ROW ROOT: one proposition joining the correctness theorem of the RC11 to
-             AArch64 lowering, the lowered seq_cst litmus statements and satisfiability. This is
-             the single pinned root of the group; the guard covers every lowering statement
+  Subject:   THE LOWERING-ROW ROOT: one proposition joining the conditional correctness statement
+             `lowerAArch64_korrekt`, the lowered seq_cst litmus statements and satisfiability. The
+             correctness statement assumes the four ordering obligations (hb, porf, eco, psc) as
+             premises; it is proved for the fragment where they are discharged, not unconditionally.
+             This is the single pinned root of the group; the guard covers every lowering statement
              reachable from it.
  -/
 module
