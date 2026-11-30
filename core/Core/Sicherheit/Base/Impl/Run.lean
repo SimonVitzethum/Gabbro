@@ -18,15 +18,23 @@ def runSteps : Nat → BaseConfig → Option BaseConfig
       | none => none
       | some next => runSteps n next
 
-/-- Zero or more deterministic steps, with their number carried as data. -/
-inductive BaseSteps : BaseConfig → BaseConfig → Type where
+/-- Zero or more deterministic steps. -/
+inductive BaseSteps : BaseConfig → BaseConfig → Prop where
   | refl : BaseSteps c c
   | tail : BaseStep c next → BaseSteps next target → BaseSteps c target
 
-/-- The number of steps in a run. -/
-def BaseSteps.length {source target : BaseConfig} : BaseSteps source target → Nat
-  | .refl => 0
-  | .tail _ rest => 1 + rest.length
+/-- A run of a written length: the length is a Prop index, never a computable witness. -/
+inductive BaseStepsOfLength : Nat → BaseConfig → BaseConfig → Prop where
+  | refl : BaseStepsOfLength 0 c c
+  | tail : BaseStep c next → BaseStepsOfLength n next target →
+      BaseStepsOfLength (n + 1) c target
+
+/-- Forget the length of a counted run. -/
+theorem BaseStepsOfLength.toSteps {n : Nat} {source target : BaseConfig}
+    (run : BaseStepsOfLength n source target) : BaseSteps source target := by
+  induction run with
+  | refl => exact .refl
+  | tail step rest ih => exact .tail step ih
 
 /-- Transitivity of the step relation. -/
 theorem BaseSteps.trans {a b c : BaseConfig} (left : BaseSteps a b) (right : BaseSteps b c) :
@@ -52,6 +60,23 @@ theorem runSteps_sound : ∀ (n : Nat) (c target : BaseConfig),
           have recursed : runSteps n next = some target := by
             simpa only [runSteps, stepped] using run
           exact .tail stepped (runSteps_sound n next target recursed)
+
+/-- The counted version of interpreter soundness. -/
+theorem runSteps_sound_length : ∀ (n : Nat) (c target : BaseConfig),
+    runSteps n c = some target → BaseStepsOfLength n c target
+  | 0, c, target, run =>
+      change some c = some target at run
+      cases run
+      exact .refl
+  | n + 1, c, target, run =>
+      cases stepped : baseStep c with
+      | none =>
+          simp only [runSteps, stepped] at run
+          cases run
+      | some next =>
+          have recursed : runSteps n next = some target := by
+            simpa only [runSteps, stepped] using run
+          exact .tail stepped (runSteps_sound_length n next target recursed)
 
 /-- Prepend one deterministic step to an interpreter run. -/
 theorem runSteps_succ_of_step {c next target : BaseConfig} {n : Nat}
