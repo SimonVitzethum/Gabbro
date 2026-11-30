@@ -55,7 +55,7 @@ theorem denSound_nullaryHere {functions : List BFunction} {result : Option (Ty .
       | none => halt env.toEnv rest functions .ungueltigerWert) =
       startOfSubject (DenSubject.braced body env) rest functions
     simp only [runVariantArms]
-    rw [here]
+    rw [if_pos rfl]
     rfl
   rw [hstart]
   exact ih rest
@@ -87,7 +87,6 @@ theorem denSound_nullaryLater {functions : List BFunction} {result : Option (Ty 
         | none => halt env.toEnv rest functions .ungueltigerWert)
     simp only [runVariantArms]
     rw [if_neg later]
-  rfl
   rw [hstart]
   exact ih rest
 
@@ -131,7 +130,9 @@ theorem denSound_payloadHere_of_noReturn {functions : List BFunction} {result : 
           (cast (congrArg Wert typeEq) value.2)))) restBraced functions
     simp only [runVariantArms]
     rw [here, selected]
-    rw [dif_pos typeEq]
+    cases value with
+    | mk ty val =>
+      rw [dif_pos typeEq]
     rw [startOfSubject_braced]
     simp only [binding, restBraced, restCont, Option.getD]
   rw [hstart]
@@ -168,7 +169,6 @@ theorem denSound_payloadLater {functions : List BFunction} {result : Option (Ty 
         | none => halt env.toEnv rest functions .ungueltigerWert)
     simp only [runVariantArms]
     rw [if_neg later]
-  rfl
   rw [hstart]
   exact ih rest
 
