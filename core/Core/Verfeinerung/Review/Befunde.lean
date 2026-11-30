@@ -51,6 +51,7 @@ theorem GabbroZielForm.vakuos : ∃ R : Rahmen, GabbroZielForm R := by
       KatalogWohlgeformt := fun _ => False
       Umgebung := PUnit
       Hardware := fun _ _ => False
+      HardwareCore := fun _ _ => False
       HwLauf := PUnit
       FairLaeufe := fun _ _ _ => False
       Lauf := PUnit
@@ -84,7 +85,7 @@ theorem GabbroZielForm.vakuos : ∃ R : Rahmen, GabbroZielForm R := by
   unfold NI
   dsimp only [R]
   refine ⟨?_, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro a
       constructor
       · intro h
@@ -96,6 +97,8 @@ theorem GabbroZielForm.vakuos : ∃ R : Rahmen, GabbroZielForm R := by
     · intro f
       cases f
     · intro E h
+      cases h
+    · intro K H h
       cases h
     · intro K h
       cases h

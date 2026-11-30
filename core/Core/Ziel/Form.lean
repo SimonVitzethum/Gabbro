@@ -40,7 +40,12 @@ structure Rahmen where
   katalog : Einheit → Katalog
   KatalogWohlgeformt : Katalog → Prop
   Umgebung : Type
+  /-- The full catalogue assumption: hardware rows plus the environment rows (outside answers, DMA). Only the
+      progress leg of the goal names it. -/
   Hardware : Katalog → Umgebung → Prop
+  /-- The hardware rows alone (§2.4): the environment parties may break their rows. Every safety, flow and
+      non-progress refinement leg names this weaker premise. `NichtLeer` records `Hardware → HardwareCore`. -/
+  HardwareCore : Katalog → Umgebung → Prop
   HwLauf : Type
   FairLaeufe : Katalog → Umgebung → HwLauf → Prop
   /-- Implementation runs (§3.5): `Laeufe` contains the maximal runs under row-conformant outside behaviour,
@@ -90,6 +95,7 @@ def NichtLeer (R : Rahmen) : Prop :=
   ∧ (∀ a E E', R.Bezeichnet a E → R.Bezeichnet a E' → E = E')
   ∧ (∀ f : R.Form, ∃ a E, R.enthaelt a f ∧ R.Bezeichnet a E ∧ R.Akzeptiert E ∧ R.realisiert f a E)
   ∧ (∀ E, R.Akzeptiert E → R.KatalogWohlgeformt (R.katalog E))
+  ∧ (∀ K H, R.Hardware K H → R.HardwareCore K H)
   ∧ (∀ K, R.KatalogWohlgeformt K → ∃ H h, R.Hardware K H ∧ R.FairLaeufe K H h)
   ∧ (∀ a E, R.Bezeichnet a E → R.Akzeptiert E → ∀ H, R.Hardware (R.katalog E) H → ∃ s, R.ZulStart E H s)
   ∧ (∀ a E, R.Bezeichnet a E → R.Akzeptiert E → ∀ H s h, R.Hardware (R.katalog E) H → R.ZulStart E H s →
