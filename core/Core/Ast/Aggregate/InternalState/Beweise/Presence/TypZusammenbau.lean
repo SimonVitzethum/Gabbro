@@ -214,32 +214,4 @@ theorem textLength_operandPresence_ohne {capacity : Nat}
       Option.bind_some, pure, Option.pure_def]
     rfl
 
-/-- The elaboration-side duties that the parallel `TypElab.lean` discharges.
-    Until that module lands they are carried here as explicit named hypotheses. -/
-structure TypElabPraemissen (tree : Ast.Unit) : Prop where
-  /-- A local-free jump keeps its source scope at the target. -/
-  sprungZielScope :
-    let p := fragment .unit tree
-    ∀ (b : Befehl) (r : Rahmen) (live : Nat → Bool),
-      p.code[r.pc]? = some b → IstLokalfreierSprung b = true →
-      p.quellScopeAt (b.auswerten r live).pc = p.quellScopeAt r.pc
-  /-- The declaration constants occupy the top of the caller's global store,
-      typed with the bindings of the caller's source scope. -/
-  konstantenInGlobale :
-    ∀ (before : Scope) (callee : Funktion) (r : Rahmen),
-      callee.konstanten ≤ r.globale.length ∧
-      ∀ {t : Ty .value} (ref : Local before t), ∃ w : Wert t,
-        r.globale[(r.globale.length - callee.konstanten) + ref.index]? = some (some ⟨t, w⟩)
-  /-- Every source text-index expression satisfies the two checker bounds. -/
-  textIndexWaechterFrei :
-    ∀ {s : Scope} (env : Umgebung s) {c : Nat} {lo hi : Int}
-      (base : Expr s (.text c)) (offset : Expr s (.int lo hi)),
-      (Expr.textIndex base offset).WaechterFrei env
-  /-- Every source substring expression satisfies the two checker bounds. -/
-  substringWaechterFrei :
-    ∀ {s : Scope} (env : Umgebung s) {c : Nat} {lo₁ hi₁ lo₂ hi₂ : Int}
-      (base : Expr s (.text c)) (first : Expr s (.int lo₁ hi₁))
-      (last : Expr s (.int lo₂ hi₂)),
-      (Expr.substring base first last).WaechterFrei env
-
 end Gabbro.Core.Ast.InternalState
