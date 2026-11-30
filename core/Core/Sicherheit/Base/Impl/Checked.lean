@@ -215,8 +215,18 @@ theorem bindParams_some_of_fit (parameters : List Binding) (slots : List Slot)
           | none =>
               have tailBound := ih slots tailFit
               simp only [bound, Option.isSome] at tailBound
+              cases tailBound
           | some inner =>
-              simp only [bindParams, bound, typeEq, ↓reduceDIte, Option.bind, Option.isSome]
+              rw [bindParams]
+              simp only [bound, typeEq, ↓reduceDIte, Option.isSome]
+
+/-- The types of the argument slots of `bindArgsFor`, in bind order. -/
+theorem argumentSlotTypes {scope : Scope} (env : Umgebung scope) (args : List (TypedExpr scope)) :
+    ((args.map (fun a => (⟨a.1, a.2.wert env⟩ : Slot))).reverse).map Sigma.fst =
+      (args.map (fun a => a.1)).reverse := by
+  rw [List.map_reverse]
+  simp only [List.map_map, Function.comp_apply]
+  rfl
 
 /-- A resolved call has fitting arguments, hence a successful bind into the callee environment. -/
 theorem bindArgsFor_some_of_fit {scope : Scope} (env : Umgebung scope) (args : List (TypedExpr scope))
@@ -224,7 +234,8 @@ theorem bindArgsFor_some_of_fit {scope : Scope} (env : Umgebung scope) (args : L
     (bindArgsFor env args parameters).isSome = true := by
   unfold bindArgsFor
   apply bindParams_some_of_fit
-  simpa only [callArgsFit, List.map_reverse, List.map_map, Function.comp_apply, Sigma.fst] using fit
+  rw [argumentSlotTypes]
+  exact fit
 
 /-- A resolved direct call finds a function and fits its parameters. -/
 theorem directCallResolves_some (functions : List BFunction) {scope : Scope} (call : DirectCall scope)
