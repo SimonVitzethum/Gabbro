@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.Program.StatementInversions
+public import Core.Ast.Program.Comparison.StatementInversions
 
 @[expose] public section
 

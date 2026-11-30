@@ -51,14 +51,21 @@ theorem position_satisfiable : PositionSatisfiable := by
   refine ⟨xs, (fun _ => true), ⟨0, by change 0 < 1; omega⟩, ?_, rfl⟩
   rfl
 
+/-- The index-else premise bundle holds at a non-degenerate instance: a collection longer than one
+    with an in-bounds position proceeds with a typed index, while the outside answer actually takes
+    the written else channel. Both outcomes are exercised, not merely equated to themselves. -/
 def IndexElseSatisfiable : Prop :=
-  ∃ (xs : Collection) (answer : OutsideAnswer) (otherwise : Outcome (Idx xs)),
-    ∃ result : Outcome (Idx xs), result = indexElse xs answer otherwise
+  ∃ (xs : Collection) (position : Nat) (bound : position < xs.length),
+    indexElse xs (.inRange position) .elseBranch = .proceed ⟨position, bound⟩ ∧
+    indexElse xs .outside .elseBranch = .elseBranch ∧
+    1 < xs.length
 
 theorem indexElse_satisfiable : IndexElseSatisfiable := by
-  refine ⟨sampleCollection, .inRange 1, .elseBranch, ?_⟩
-  exact ⟨.proceed ⟨1, by change 1 < 3; omega⟩,
-    indexElse_inRange sampleCollection 1 (by change 1 < 3; omega) .elseBranch⟩
+  let bound : 1 < sampleCollection.length := by change 1 < 3; omega
+  refine ⟨sampleCollection, 1, bound, ?_, rfl, ?_⟩
+  · exact indexElse_inRange sampleCollection 1 bound .elseBranch
+  · change 1 < 3
+    omega
 
 def AccessSatisfiable : Prop :=
   ∃ (xs : Collection) (i : Idx xs), decideAccess xs i = .accepted

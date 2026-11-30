@@ -5,7 +5,7 @@
              entries leaves the cost/hold legs vacuous; no stack or memory ceiling leaves
              both resource legs vacuous. The per-form and protocol duties of those
              families therefore close for every form. For a finite declaration the same
-             duties need a static bound premise: the footprint of `klassenSchranken` on
+             duties need a static bound premise: the footprint of `boundDutyOfClass` on
              the checker side and its analogue on the cost/hold side. This file records
              the unconditional half; the finite half is the exact open obligation.
 -/

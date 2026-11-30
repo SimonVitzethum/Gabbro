@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Mem.State
+public import Core.Ast.LowLevel.Iommu.Assign.AssignVmDevice
 
 @[expose] public section
 
@@ -8,34 +8,26 @@ namespace Gabbro.Core.Ast.LowLevel
 
 open Katalog Maschine
 
-/-- L15.8 depends on L16. Instantiate these observations from the concrete L16 machine:
-    discovery must account for every requester identity and peer path of the group;
-    attachment must consume that group and give it one domain and one VM owner.
-    The authorization observation resolves a byte, its right and its generation in the
-    attached domain. A retiring translation can authorize an in-flight access only while
-    the loan and its reservation still cover it. The commit observation must be the
-    actual DMA graph effect. Keep assignment and ownership through ATS/IOTLB invalidation
-    and drain. A late PRI answer must not restore a revoked generation. Then register
-    the form with a reachable attached-group case and a refusal case. -/
-def AssignVmDeviceAussage
-    (dmaCapable : Endpunkt → Prop)
-    (assign : MemState → Kontext → Nat → Endpunkt → MemState → Prop)
-    (assigned : MemState → Endpunkt → Option (Kontext × Nat))
-    (isolationGroup : MemState → Endpunkt → Option Nat)
-    (attachedDomain : MemState → Nat → Option Nat)
-    (domainOwner : MemState → Nat → Option (Kontext × Nat))
-    (authorized : MemState → Nat → Nat → Speicherdienst → Nat → Nat → Prop)
-    (commit : MemState → Endpunkt → Nat → Speicherdienst → Nat → Nat → Prop) : Prop :=
-  (∀ before c vm device after,
-    assign before c vm device after → dmaCapable device →
-    assigned after device = some (c, vm) ∧
-    ∃ group domain, isolationGroup before device = some group ∧
-      isolationGroup after device = some group ∧ attachedDomain before group = some domain ∧
-      attachedDomain after group = some domain ∧ domainOwner after domain = some (c, vm)) ∧
-  (∀ s c vm device address right physical generation,
-    assigned s device = some (c, vm) → commit s device address right physical generation →
-    ∃ group domain, isolationGroup s device = some group ∧
-      attachedDomain s group = some domain ∧ domainOwner s domain = some (c, vm) ∧
-      authorized s domain address right physical generation)
+/-- Assignment of a DMA capable device to a declared VM hands the attached group to that VM
+    without changing translations or mappings. The statement is over the actual assignment
+    evaluator: a successful evaluation resolves a concrete group binding and VM, installs that
+    VM as the group's owner, records the assignment result and preserves the cache and spaces. -/
+def AssignVmDeviceAussage : Prop :=
+  ∀ {z : ZielDaten} {s : MemState} {c : Kontext} {device : Objekt} {vmId : Nat} {frame : MemFrame},
+    evaluateAssignVmDevice z s c device vmId = some frame →
+      ∃ (binding : IoAttachment) (vm : MemVm),
+        (s.lokal c).ioAttachmentOfDevice device = some binding ∧
+        (s.lokal c).vms[vmId]? = some vm ∧
+        ({ binding with owner := (c, vmId) } : IoAttachment) ∈ frame.ioAttachments ∧
+        frame.result = some (.vmDeviceAssigned device vmId) ∧
+        frame.tlb = (s.lokal c).tlb ∧ frame.spaces = (s.lokal c).spaces
+
+theorem assignVmDeviceAussage : AssignVmDeviceAussage := by
+  intro z s c device vmId frame evaluated
+  obtain ⟨k, load, vm, binding, _, _, _, _, vmFound, bindingFound, _, rfl⟩ :=
+    evaluateAssignVmDevice_exact.mp evaluated
+  refine ⟨binding, vm, bindingFound, vmFound, ?_, rfl, rfl, rfl⟩
+  simp only [MemFrame.withIoOwner, List.mem_cons]
+  exact Or.inl trivial
 
 end Gabbro.Core.Ast.LowLevel

@@ -8,7 +8,7 @@ public import Core.Sicherheit.Base.External
 public import Core.Sicherheit.Base.Security
 public import Core.Ast.Tree.Root
 public import Core.Ast.Tree.Statement
-public import Core.Sicherheit.Ref.Machine
+public import Core.Trusted.Machine
 public import Core.Ast.LowLevel.AddressSpace
 
 @[expose] public section
