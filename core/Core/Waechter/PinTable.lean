@@ -44,12 +44,12 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.LocalToRefAussage, 10358283915705821164),
   (`Gabbro.Core.Base.Impl.BaseSystemSatisfiableAussage, 1320842287776810033),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 16824506951751062431),
-  (`Gabbro.Core.Base.Impl.LockAcquireAussage, 0),
-  (`Gabbro.Core.Base.Impl.LockReleaseAussage, 0),
-  (`Gabbro.Core.Base.Impl.WaitConditionAussage, 0),
-  (`Gabbro.Core.Base.Impl.SpawnAussage, 0),
-  (`Gabbro.Core.Base.Impl.JoinAussage, 0),
-  (`Gabbro.Core.Base.Impl.ConcurrencySatisfiableAussage, 0)
+  (`Gabbro.Core.Base.Impl.LockAcquireAussage, 1225973022004132944),
+  (`Gabbro.Core.Base.Impl.LockReleaseAussage, 2177393019912256839),
+  (`Gabbro.Core.Base.Impl.WaitConditionAussage, 18043895992179229277),
+  (`Gabbro.Core.Base.Impl.SpawnAussage, 16504538546952074674),
+  (`Gabbro.Core.Base.Impl.JoinAussage, 9915019054662670647),
+  (`Gabbro.Core.Base.Impl.ConcurrencySatisfiableAussage, 4688146396600534733)
 ]
 
 end Gabbro.Core.Waechter
