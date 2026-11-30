@@ -53,6 +53,20 @@ theorem BaseStepsOfLength.terminal_unique : ∀ {n₁ n₂ : Nat} {a b c : BaseC
           cases nextEq
           exact BaseStepsOfLength.terminal_unique rest₁ rest₂ stoppedB stoppedC
 
+/-- The interpreter form of terminal uniqueness: two fuel-limited runs that both return a
+    configuration with no successor returned the same configuration. -/
+theorem runSteps_terminal_unique {n₁ n₂ : Nat} {c c₁ c₂ : BaseConfig}
+    (h₁ : runSteps n₁ c = some c₁) (h₂ : runSteps n₂ c = some c₂)
+    (stopped₁ : baseStep c₁ = none) (stopped₂ : baseStep c₂ = none) : c₁ = c₂ :=
+  BaseStepsOfLength.terminal_unique (runSteps_sound_length n₁ c c₁ h₁)
+    (runSteps_sound_length n₂ c c₂ h₂) stopped₁ stopped₂
+
+/-- The empty statement's final configuration reads back as its denotational outcome. -/
+theorem Den.empty_sound_outcome {result : Option (Ty .value)} {scope : Scope}
+    (env : Umgebung scope) (functions : List BFunction) :
+    (Outcome.ofConfig (mk (scope := scope) env .nil .running functions) : Outcome result scope) =
+      .normal (DenEnv.ofEnv env) := rfl
+
 end Gabbro.Core.Base.Den
 
 end
