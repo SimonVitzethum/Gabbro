@@ -86,7 +86,9 @@ def FrameGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List 
           invs (.while condition measure body) env ∧
           measureValue env measure ≤ remaining ∧
           LoopBodyGood n invs functions condition measure body env rest ∧
-          (exprBool env condition = false → ContGood n invs functions rest env)
+          (exprBool env condition = false → ContGood n invs functions rest env) ∧
+          (exprBool env condition = true → measureValue env measure = remaining →
+            ContGood n invs functions rest env)
       | .forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body =>
           (stop < current → ContGood n invs functions rest env) ∧
           (match body with
