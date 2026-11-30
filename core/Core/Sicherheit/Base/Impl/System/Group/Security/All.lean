@@ -1,12 +1,12 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.CommonSec
-public import Core.Sicherheit.Base.Impl.System.Group.KeyCreate
-public import Core.Sicherheit.Base.Impl.System.Group.NonceCreate
-public import Core.Sicherheit.Base.Impl.System.Group.Wrap
-public import Core.Sicherheit.Base.Impl.System.Group.Measure
-public import Core.Sicherheit.Base.Impl.System.Group.Attest
-public import Core.Sicherheit.Base.Impl.System.Group.EraseHigh
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Common
+public import Core.Sicherheit.Base.Impl.System.Group.Security.KeyCreate
+public import Core.Sicherheit.Base.Impl.System.Group.Security.NonceCreate
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Wrap
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Measure
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Attest
+public import Core.Sicherheit.Base.Impl.System.Group.Security.EraseHigh
 
 /-
   The combined security rule set and one non-empty run. Every field is set only by its own rules

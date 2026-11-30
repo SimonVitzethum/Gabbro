@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.CommonSec
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Common
 
 /-
   The `nonceCreate` rule. A nonce is a linear cell: one creation binds one handle, and the reference

@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.CommonSec
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Common
 
 /-
   The `measure` rule. Extending the measurement log is modelled as an acquiring-ordered read that
