@@ -37,8 +37,7 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       Rahmen.installSchema, Rahmen.bindeRegion, Zugriffsform.uebertrag,
       Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.pass, Rahmen.setzeMass,
       schnittSprungZiele, Id.run, List.mem_union_iff, List.mem_singleton,
-      List.mem_cons, List.not_mem_nil, or_false, false_or, true_or, or_true] at
-      hstop hmove ⊢
+      List.mem_cons, List.not_mem_nil, or_false, false_or, true_or, or_true] at hstop hmove ⊢
     repeat' first
       | split at hstop
       | split at hmove
