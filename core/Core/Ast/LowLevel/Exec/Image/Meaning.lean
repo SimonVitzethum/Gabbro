@@ -199,7 +199,7 @@ def MakeExecutableFrameAussage : Prop :=
 
 theorem make_executable_frame : MakeExecutableFrameAussage := by
   intro s value row cores authority publication published
-  simp [ExecutableState.commit]
+  simp only [ExecutableState.commit, List.mem_append, List.mem_singleton, or_true]
 
 /-- The three target rows are well-formed, publish, and execute their core step on every core of the
     set. The step names stay catalogue data; no instruction name appears in the model. -/
