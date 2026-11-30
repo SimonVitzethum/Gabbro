@@ -240,7 +240,6 @@ public meta def pinTableMid2 : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.LowLevel.GuestRightDecisionAussage, 2625933414128078062),
   (`Gabbro.Core.Ast.LowLevel.GuestRightFrameAussage, 1899197285463619355),
   (`Gabbro.Core.Ast.LowLevel.GuestRightCopyElseAussage, 11729052569011832730),
-  (`Gabbro.Core.Ast.LowLevel.GuestRightNeverHaltAussage, 7629559873596594414),
   (`Gabbro.Core.Ast.LowLevel.GuestRightElaboriertAussage, 12170835465704846562),
   (`Gabbro.Core.Ast.LowLevel.GuestRightSatisfiableAussage, 5094801080654715520),
   (`Gabbro.Core.Ast.LowLevel.GuestRightAussage, 8467093190314718544),
