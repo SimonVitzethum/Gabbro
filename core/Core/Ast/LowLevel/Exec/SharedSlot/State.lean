@@ -40,9 +40,8 @@ def sharedSlotAdmissible (s : SharedSlotState) (ring slot count buffer : Nat) : 
   match slotLength s ring slot with
   | none => false
   | some len =>
-      s.rings.contains ring && s.buffers.contains buffer &&
-      decide (count ≤ len && count ≤ s.sharedBytes) &&
-      decide (s.consumed.contains (ring, slot) = false)
+      decide (s.rings.contains ring = true ∧ s.buffers.contains buffer = true ∧
+        count ≤ len ∧ count ≤ s.sharedBytes ∧ s.consumed.contains (ring, slot) = false)
 
 theorem sharedSlotAdmissible_iff (s : SharedSlotState) (ring slot count buffer : Nat) :
     sharedSlotAdmissible s ring slot count buffer = true ↔
@@ -52,12 +51,14 @@ theorem sharedSlotAdmissible_iff (s : SharedSlotState) (ring slot count buffer :
   unfold sharedSlotAdmissible
   cases hlen : slotLength s ring slot with
   | none =>
-      simp only [hlen, Bool.false_eq_true, iff_false]
-      rintro ⟨len, h, _⟩
-      rw [hlen] at h
-      cases h
+      constructor
+      · intro h
+        cases h
+      · rintro ⟨len, h, _⟩
+        rw [hlen] at h
+        cases h
   | some len =>
-      simp only [hlen, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true]
+      simp only [hlen, decide_eq_true_eq]
       constructor
       · rintro ⟨hring, hbuf, hcount, hbytes, hcons⟩
         exact ⟨len, rfl, hring, hbuf, hcount, hbytes, hcons⟩

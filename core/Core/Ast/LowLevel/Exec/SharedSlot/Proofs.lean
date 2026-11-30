@@ -99,7 +99,7 @@ theorem sharedSlot_test_admissible :
   · simp only [List.contains_cons, beq_self, Bool.true_or]
   · omega
   · omega
-  · simp only [Prod.mk.injEq, Nat.zero_eq, false_and, List.not_mem_nil, Bool.not_false]
+  · simp only [List.contains_nil]
 
 theorem copyFromShared_satisfiable : CopyFromSharedSatisfiableAussage := by
   let s : SharedSlotState :=
