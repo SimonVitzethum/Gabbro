@@ -157,7 +157,7 @@ theorem kopf_im_band (plan : Bauplan) (s : Zustand) (c : Kontext) (b : Befehl)
   exact head'
 
 /-- Head localization with the generated bridge excluded only at the last slot of its own band.
-    A user instruction `springe 1` inside a band is admitted; the premise rules out exactly the
+    A written `springe 1` inside a band is allowed; the premise rules out exactly the
     synthesized transfer, which `bindefragment` places at the band's last slot. -/
 theorem kopf_foldl_mitBand' (ms : List Modul) (acc : Fragment) (s : Zustand) (c : Kontext) (b : Befehl)
     (hleacc : acc.code.length ≤ (s.lokal c).pc)
