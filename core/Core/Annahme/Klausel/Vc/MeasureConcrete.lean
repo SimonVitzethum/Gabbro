@@ -66,19 +66,24 @@ def ConcreteMeasurePremiseAussage : Prop :=
 theorem concreteMeasurePremiseAussage_erfuellbar : ConcreteMeasurePremiseAussage := by
   exact ⟨1, 0, by omega⟩
 
-/-- From the decidable descent of one iteration to a concrete interpretation premise. The
-    iteration pair is fixed by the loop condition; no existential assignment is assumed. -/
-theorem measureInterpretPremise_concrete {scope : Scope} (condition : Expr scope .bool)
+/-- The fixed-iteration interpretation premise: for one loop iteration the clause assignment is
+    built from the two measure values. This is the concrete instance of the measure bridge;
+    promoting it to the universally quantified `MeasureInterpretPremise` needs the body relation
+    pinning the after-environment of an iteration. -/
+def IterationMeasurePremise {scope : Scope} (condition : Expr scope .bool)
+    (measure : Measure scope) (before after : Umgebung scope) (φ : Formula) : Prop :=
+  exprBool before condition = true →
+    ∃ e : Env, e ∈ environments φ.sig ∧ Holds e φ ∧
+      evalInt e (Term.intVar 0) = (measureValue before measure : Int) ∧
+      evalInt e (Term.intVar 1) = (measureValue after measure : Int)
+
+/-- A concrete interpretation of one loop iteration. -/
+theorem iterationMeasurePremise_concrete {scope : Scope} (condition : Expr scope .bool)
     (measure : Measure scope) (before after : Umgebung scope)
-    (heq : ∀ b a : Umgebung scope, exprBool b condition = true →
-      b = before ∧ a = after)
     (hdesc : measureValue after measure < measureValue before measure) :
-    MeasureInterpretPremise condition measure
+    IterationMeasurePremise condition measure before after
       (measurePairFormula (measureValue before measure : Int) (measureValue after measure : Int)) := by
-  intro b a hcond
-  rcases heq b a hcond with ⟨hb, ha⟩
-  cases hb
-  cases ha
+  intro _
   let m : Int := (measureValue before measure : Int)
   let n : Int := (measureValue after measure : Int)
   refine ⟨⟨[.int m, .int n], [.int m, .int n], []⟩,
