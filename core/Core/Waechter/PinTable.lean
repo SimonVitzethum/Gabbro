@@ -116,7 +116,19 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Speicher.ImmKatalogAussage, 15149164947934871314),
   (`Gabbro.Core.Speicher.Graph.ImmPaperAussage, 9325069057077638695),
   (`Gabbro.Core.Ast.Index.FirstPositionAuxAussage, 13873389600311054579),
-  (`Gabbro.Core.Base.Impl.SysStepErrorIffAussage, 5531796190682611392)
+  (`Gabbro.Core.Base.Impl.SysStepErrorIffAussage, 5531796190682611392),
+  (`Gabbro.Core.Base.Impl.GroupRuleRefinesAussage, 0),
+  (`Gabbro.Core.Base.Impl.GroupRulesRefinesAussage, 0),
+  (`Gabbro.Core.Base.Impl.ImplRefinesRefErfuellbarAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunBudgetsMetAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunConfinementAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunCryptoHygienicAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunErasureAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunLeakFreeAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunMemorySafeAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunRaceFreeAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
