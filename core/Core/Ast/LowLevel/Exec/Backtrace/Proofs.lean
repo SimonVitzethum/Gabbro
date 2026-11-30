@@ -32,8 +32,8 @@ theorem backtrace_depth : BacktraceDepthAussage := by
   intro s depth values h
   have hle := walkBacktrace_length_le s s.stack (backtraceLimit s depth) values h
   constructor
-  · exact le_trans hle (Nat.min_le_left depth s.stackBound)
-  · exact le_trans hle (Nat.min_le_right depth s.stackBound)
+  · exact Nat.le_trans hle (Nat.min_le_left depth s.stackBound)
+  · exact Nat.le_trans hle (Nat.min_le_right depth s.stackBound)
 
 theorem backtrace_no_address : BacktraceNoAddressAussage := by
   intro s depth values h
@@ -86,8 +86,9 @@ theorem backtrace_satisfiable : BacktraceSatisfiableAussage := by
     refine ⟨0, ?_⟩
     simp only [codeName, s, List.find?_cons, beq_self_eq_true, Option.map_some]
   · have hw : walkBacktrace s s.stack (backtraceLimit s 4) = some values := by
-      simp only [s, backtraceLimit, walkBacktrace, codeName, values, List.find?_cons,
-        beq_self_eq_true, Option.map_some]
+      change walkBacktrace s s.stack 4 = some values
+      simp only [s, walkBacktrace, codeName, values, List.find?_cons,
+        beq_self_eq_true, Option.map_some, Bool.true_eq_false, if_false]
     simp only [evaluateBacktrace, hw]
 
 end Gabbro.Core.Ast.LowLevel.Backtrace
