@@ -74,6 +74,7 @@ theorem GabbroSicherheitForm.vakuos : ∃ (R : Rahmen) (S : Sicherheit R), Gabbr
       FairLaeufe := fun _ _ _ => False
       Lauf := PUnit
       Laeufe := fun _ _ _ => True
+      LaeufeCore := fun _ _ _ => True
       Schnitt := fun _ => PUnit
       hw := fun _ => ()
       Start := PUnit
