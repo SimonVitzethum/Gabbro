@@ -10,16 +10,6 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
-/-- The operational environment carried by a denotational subject. -/
-def DenSubject.envUmgebung (subject : DenSubject) : Umgebung subject.scope := by
-  cases subject with
-  | stmt _ env => simpa only [DenSubject.scope] using env.toEnv
-  | block _ env => simpa only [DenSubject.scope] using env.toEnv
-  | braced _ env => simpa only [DenSubject.scope] using env.toEnv
-  | core _ env => simpa only [DenSubject.scope] using env.toEnv
-  | arms _ _ _ env => simpa only [DenSubject.scope] using env.toEnv
-  | range _ _ _ _ _ env => simpa only [DenSubject.scope] using env.toEnv
-
 /-- The configuration that starts a denotational subject below a written continuation. Every
     subject kind is placed in the continuation its operational counterpart expects: a statement or
     block runs inside one block frame, a braced body adds its scope-exit frame, a core form runs
@@ -62,7 +52,8 @@ def DenTarget (functions : List BFunction) {scope : Scope} (env : Umgebung scope
   | .normal env' => c = mk env'.toEnv rest .running functions
   | .error kind =>
       c = mk env rest (.held kind) functions ∨ c = mk env BCont.nil (.held kind) functions
-  | .returned value => c = seekReturn value env functions rest
+  | .returned value =>
+      c = (seekReturn value env functions rest).getD (mk env BCont.nil (.done value) functions)
   | .broke label _ =>
       c = (seekBreak label functions rest).getD
         (halt env rest functions (.ueberlauf (some label)))
@@ -89,36 +80,8 @@ theorem denTarget_top_terminal {functions : List BFunction} {scope : Scope}
         c = mk env BCont.nil (.held kind) functions ∨
         c = mk env BCont.nil (.held kind) functions) with hc | hc <;> subst c <;> rfl
   | returned value =>
-      have hc : c = seekReturn value env functions (BCont.nil : BCont scope) := by
-        simpa only [DenTarget] using target
-      subst c
-      rfl
-  | broke label pack =>
-      have hc : c = (seekBreak label functions (BCont.nil : BCont scope)).getD
-        (halt env BCont.nil functions (.ueberlauf (some label))) := by
-        simpa only [DenTarget] using target
-      subst c
-      rfl
-
-/-- Reading the target of a top-level run gives the normalised outcome. -/
-theorem Outcome.ofConfig_denTarget_top {functions : List BFunction} {scope : Scope}
-    (env : Umgebung scope) {result : Option (Ty .value)} (out : Outcome result scope)
-    {c : BaseConfig} (hs : c.scope = scope)
-    (target : DenTarget functions env BCont.nil out c) :
-    Outcome.ofConfig c = Outcome.top out := by
-  subst scope
-  cases out with
-  | normal env' =>
-      have hc : c = mk env'.toEnv BCont.nil .running functions := by
-        simpa only [DenTarget] using target
-      subst c
-      rfl
-  | error kind =>
-      rcases (by simpa only [DenTarget] using target :
-        c = mk env BCont.nil (.held kind) functions ∨
-        c = mk env BCont.nil (.held kind) functions) with hc | hc <;> subst c <;> rfl
-  | returned value =>
-      have hc : c = seekReturn value env functions (BCont.nil : BCont scope) := by
+      have hc : c = (seekReturn value env functions (BCont.nil : BCont scope)).getD
+          (mk env BCont.nil (.done value) functions) := by
         simpa only [DenTarget] using target
       subst c
       rfl
