@@ -47,6 +47,10 @@ theorem guestInjectElaboriert : GuestInjectElaboriertAussage := by
   | createNestedVcpu _ _ _ _ =>
     obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
     cases resolved
+  | assignVmDevice _ _ =>
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    cases resolved
 
 def GuestInjectRealisiertAussage : Prop :=
   ∀ {scope tree text k code host vmId cpuId vector s plans u},

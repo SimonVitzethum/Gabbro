@@ -5,6 +5,7 @@ public import Core.Ast.LowLevel.Mem.Enter.Interrupt
 public import Core.Ast.LowLevel.Mem.Enter.CopyProgress
 public import Core.Ast.LowLevel.Mem.Enter.Nested.Machine
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
+public import Core.Ast.LowLevel.Iommu.Assign.AssignVmDevice
 
 @[expose] public section
 
@@ -19,6 +20,7 @@ inductive GuestInstruction where
   | copyVm (copy : GuestCopySpan)
   | createNestedVcpu (vmId cpuId pc width : Nat)
   | enterNestedVm (vmId cpuId : Nat)
+  | assignVmDevice (device : Objekt) (vmId : Nat)
 
 abbrev GuestProgramInstruction := Sum MemInstruction GuestInstruction
 abbrev GuestProgramChoice := Sum PUnit GuestDecision
@@ -58,6 +60,11 @@ def guestProgramRule (z : ZielDaten) :
     ⟨step, step⟩
   | .inr (.enterNestedVm vmId cpuId) =>
     ⟨nestedGuestProgramStep z vmId cpuId, nestedGuestProgramStep z vmId cpuId⟩
+  | .inr (.assignVmDevice device vmId) =>
+    let step := fun c s w plans next => match w with
+      | .inl _ => assignVmDeviceStep z device vmId c s plans next
+      | .inr _ => False
+    ⟨step, step⟩
 
 def GuestInstruction.enabled (z : ZielDaten) (s : MemState) (c : Kontext) : GuestInstruction → Bool
   | .enterVm vmId cpuId => (guestMachineLaunch z s c vmId cpuId).isSome
@@ -65,6 +72,7 @@ def GuestInstruction.enabled (z : ZielDaten) (s : MemState) (c : Kontext) : Gues
   | .copyVm _ => true
   | .createNestedVcpu vmId cpuId pc width => (evaluateNestedVcpu z s c vmId cpuId pc width).isSome
   | .enterNestedVm vmId cpuId => (nestedGuestLaunch z s c vmId cpuId).isSome
+  | .assignVmDevice device vmId => (evaluateAssignVmDevice z s c device vmId).isSome
 
 def guestProgramHead (z : ZielDaten) (lookup : Nat → Option GuestProgramInstruction)
     (s : MemState) (c : Kontext) : Option GuestProgramInstruction :=
@@ -190,6 +198,16 @@ theorem guestProgramRule_bestimmt (z : ZielDaten) (op : GuestProgramInstruction)
         cases decision <;> try exact False.elim left
         case nested choice =>
           exact nestedGuestRule_bestimmt z vmId cpuId c s choice plans plans' next next' left right
+    | assignVmDevice device vmId =>
+      cases w with
+      | inr _ => exact False.elim left
+      | inl _ =>
+        obtain ⟨frame, eval, rfl, rfl⟩ :=
+          (show assignVmDeviceStep z device vmId c s plans next from left)
+        obtain ⟨frame', eval', rfl, rfl⟩ :=
+          (show assignVmDeviceStep z device vmId c s plans' next' from right)
+        cases Option.some.inj (eval.symm.trans eval')
+        exact ⟨rfl, rfl⟩
 
 theorem guestProgramRule_local (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) (op : GuestProgramInstruction) :
@@ -253,6 +271,14 @@ theorem guestProgramRule_local (k : Katalog) (code : List GuestProgramInstructio
             (show nestedGuestStep k.plattform.ziel vmId cpuId c s choice [p] next from rule)
           cases List.singleton_inj.mp eq
           exact action.authorized _ rfl
+    | assignVmDevice device vmId =>
+      cases w with
+      | inr _ => exact False.elim rule
+      | inl _ =>
+        obtain ⟨_, _, eq, _⟩ :=
+          (show assignVmDeviceStep k.plattform.ziel device vmId c s [p] next from rule)
+        cases (List.cons.inj eq).1
+        exact ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim⟩
 
 theorem guestProgramRule_progress (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) (vmId cpuId : Nat) :
@@ -298,6 +324,16 @@ theorem nestedGuest_progress (k : Katalog) (code : List GuestProgramInstruction)
   obtain ⟨_, selected⟩ := Option.isSome_iff_exists.mp ready
   obtain ⟨choice, plans, next, step⟩ := nestedGuestStep_progress selected
   exact Or.inl ⟨.inr (.nested choice), plans, next, step⟩
+
+theorem assignVmDevice_progress (k : Katalog) (code : List GuestProgramInstruction)
+    (host : Option MemVirtHost) (device : Objekt) (vmId : Nat) :
+    Ideal.RegelFortschritt (guestProgram k code host).system (.inr (.assignVmDevice device vmId)) := by
+  intro s c head
+  have ready := guestProgramHead_checked head
+  simp only [GuestInstruction.enabled] at ready
+  change (evaluateAssignVmDevice k.plattform.ziel s c device vmId).isSome = true at ready
+  obtain ⟨frame, evaluate⟩ := Option.isSome_iff_exists.mp ready
+  exact Or.inl ⟨.inl (), [plan], frame.advance c s, frame, evaluate, rfl, rfl⟩
 
 /-- In a prefix of ordinary instructions, the guest-capable machine selects exactly the same
     host instruction as the host-only machine, including shootdown handlers. -/
