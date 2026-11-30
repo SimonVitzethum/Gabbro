@@ -210,7 +210,12 @@ theorem bindParams_some_of_fit (parameters : List Binding) (slots : List Slot)
       | cons slot slots =>
           simp only [List.map_cons, fitTypes, Bool.and_eq_true] at fit
           obtain ⟨headFit, tailFit⟩ := fit
-          have typeEq : parameter.type = slot.1 := of_decide_eq_true headFit
+          have typeEq : parameter.type = slot.1 := by
+            by_contra different
+            have falseFit : decide (parameter.type = slot.1) = false :=
+              decide_eq_false_iff_not.mpr different
+            rw [falseFit] at headFit
+            cases headFit
           cases bound : bindParams slots rest with
           | none =>
               have tailBound := ih slots tailFit
