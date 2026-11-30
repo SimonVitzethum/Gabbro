@@ -170,7 +170,13 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.IrqMaskiertAtomarAussage, 3589692238671203957),
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltRahmenAussage, 7718700285144629876),
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltErfuellbarAussage, 10579121864423085419),
-  (`Gabbro.Core.Ast.LowLevel.IrqLaufVerfeinerungAussage, 15828424484904046290)
+  (`Gabbro.Core.Ast.LowLevel.IrqLaufVerfeinerungAussage, 15828424484904046290),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseIndexExplainsAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseIndexErfuellbarAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.AcceptIndexErfuellbarAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseUnhandledExplainsAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseUnhandledErfuellbarAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.AcceptUnhandledErfuellbarAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
