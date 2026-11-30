@@ -54,21 +54,16 @@ theorem Den.memory_sound_general {functions : List BFunction} {before after : Sc
 theorem Den.coreNormalSound {functions : List BFunction} {before after : Scope}
     {result : Option (Ty .value)} (env : DenEnv before) (form : BCore result before after)
     (extended : Umgebung after) (rest : BCont after)
-    (step : stepCore env.toEnv functions form (BBlock.done : BBlock result after after) rest =
-      some (advance extended (BBlock.done : BBlock result after after) rest .running functions)) :
+    (hstart : startOfSubject (DenSubject.core form env) rest functions =
+      mk extended (BCont.cons (BFrame.block (BBlock.done : BBlock result after after)) rest)
+        .running functions) :
     ∃ c, BaseSteps (startOfSubject (DenSubject.core form env) rest functions) c ∧
       DenTarget functions rest (.normal (DenEnv.ofEnv extended) : Outcome result after) c := by
   let mid : BaseConfig := mk extended
     (BCont.cons (BFrame.block (BBlock.done : BBlock result after after)) rest) .running functions
   let final : BaseConfig := mk extended rest .running functions
   refine ⟨final, ?_, ?_⟩
-  · have hstart : startOfSubject (DenSubject.core form env) rest functions = mid := by
-      change Option.getD
-        (stepCore env.toEnv functions form (BBlock.done : BBlock result after after) rest)
-        (mk env.toEnv BCont.nil .running functions) = mid
-      simp only [step]
-      rfl
-    rw [hstart]
+  · rw [hstart]
     refine .tail (next := final) ?stepFinal .refl
     unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock
     unfold mid final
@@ -117,6 +112,27 @@ theorem Den.coreReturnSound {functions : List BFunction} {before after : Scope}
     rw [search]
     unfold restCont
     simp only [seekReturn]
+
+/-- An immutable binding reaches its normal outcome: the core step installs the local and the
+     trailing done block pops itself. -/
+theorem Den.letImmutable_sound {functions : List BFunction} {before : Scope}
+    {result : Option (Ty .value)} (name : Identifier) (ordinary : name.val ≠ "mut".toList)
+    (value : Expr before ty) (env : DenEnv before) (rest : BCont before) :
+    ∃ c, BaseSteps (startOfSubject
+      (DenSubject.core (.letImmutable name ordinary value : BCore result before before) env)
+        rest functions) c ∧
+      DenTarget functions rest
+        (.normal (DenEnv.ofEnv (Umgebung.erweitere env.toEnv
+          ⟨name, exprType value, false, false, false⟩ (value.wert env.toEnv))) : Outcome result before) c := by
+  apply Den.coreNormalSound env (.letImmutable name ordinary value)
+    (Umgebung.erweitere env.toEnv ⟨name, exprType value, false, false, false⟩ (value.wert env.toEnv)) rest
+  change Option.getD
+    (stepCore env.toEnv functions (.letImmutable name ordinary value)
+      (BBlock.done : BBlock result before before) rest)
+    (mk env.toEnv BCont.nil .running functions) =
+    mk (Umgebung.erweitere env.toEnv ⟨name, exprType value, false, false, false⟩ (value.wert env.toEnv))
+      (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest) .running functions
+  rfl
 
 end Gabbro.Core.Base.Den
 
