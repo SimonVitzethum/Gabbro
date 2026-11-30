@@ -176,8 +176,9 @@ theorem flush_memorySafe (s : BaseSystem) (p : FlushReq) (h : flushOk s p) :
   refine ⟨⟨hheld, cell, hcell, hstate, hgen⟩, ?_⟩
   refine ⟨cell, ?_, ?_, ?_, ?_⟩
   · exact hcell
-  · omega
-  · rw [← hloc]
+  · change via.loc ≤ base
+    omega
+  · change base < via.loc + cell.size
     omega
   · intro hw
     change false = true at hw
