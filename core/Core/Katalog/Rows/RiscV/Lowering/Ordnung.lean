@@ -147,6 +147,65 @@ theorem rsObOderGleich (L : LowerRiscV G H W ab) (hk : RvwmoKonsistent H W)
         exact obVonMo ((L.einbettung.mo _ _).1 hmo)
       · exact rvwmoOb_trans hob (obVonMo ((L.einbettung.mo _ _).1 hmo))
 
+/-- A memory access is not a fence. -/
+theorem memNichtZaun {a : E} (h : G.liest a ∨ G.schreibt a) : ¬ G.istZaun a := by
+  intro hz
+  unfold Graph.istZaun at hz
+  cases hl : (G.lab a).art <;>
+    simp only [Graph.liest, Graph.schreibt, Art.liest, Art.schreibt, hl, reduceCtorEq,
+      true_or, false_or] at h hz
+
+/-- A synchronisation whose endpoints are memory accesses has the classic shape even when the
+    source contains fences elsewhere: a fence head would make the left endpoint a fence, a fence
+    tail would make the right endpoint one. The `OhneZaun` premise is therefore not needed here. -/
+theorem swAcc (L : LowerRiscV G H W ab) (hk : RvwmoKonsistent H W)
+    {a b : E} (h : G.sw a b) (ha : G.liest a ∨ G.schreibt a)
+    (hb : G.liest b ∨ G.schreibt b) : rvwmoOb H W (ab a) (ab b) := by
+  obtain ⟨_, _, _, _, x, hrs, hrfxb⟩ := sw_klassisch (memNichtZaun ha) (memNichtZaun hb) h
+  have hxob := L.rsObOderGleich hk hrs
+  have hxschr : G.schreibt x := by
+    induction hrs with
+    | selbst hs _ => exact hs
+    | po _ _ hs _ _ => exact hs
+    | rmw _ _ hu _ =>
+        unfold Graph.schreibt
+        unfold Graph.istRmw at hu
+        rw [hu]
+        trivial
+  have hxb : rvwmoOb H W (ab x) (ab b) := by
+    rcases L.rfExternOderPo hrfxb with hne | hpo
+    · exact obVonRfe ⟨(L.einbettung.rf x b).1 hrfxb, hne⟩
+    · exact L.poInOb hpo (Or.inr hxschr) (Or.inl ((L.wf hk).rf_liest x b hrfxb))
+  rcases hxob with heq | hob
+  · simpa only [heq] using hxb
+  · exact rvwmoOb_trans hob hxb
+
+/-- An access before a source fence and an access after it are ordered by rule 4: `po` is
+    transitive, so the source fence itself need not be a node of the proof relation. -/
+theorem poUeberZaun (L : LowerRiscV G H W ab) (hwf : G.Wohlgeformt) {a f b : E}
+    (hf : G.istZaun f) (h₁ : G.po a f) (h₂ : G.po f b)
+    (ha : G.liest a ∨ G.schreibt a) (hb : G.liest b ∨ G.schreibt b) :
+    rvwmoOb H W (ab a) (ab b) := by
+  exact L.poInOb (hwf.po_trans a f b h₁ h₂) ha hb
+
+/- Open step towards the unconditional statement: an `hb` path may have a fence as an
+    intermediate node, and the access-chain lemma that collapses such a path to a chain whose
+    nodes are accesses only is not yet proved. What is proved above is enough for an `hb` step
+    between two accesses, for a synchronisation between two accesses without `OhneZaun`, and for
+    a fence spanned by program order. The missing lemma is `hbAccKette`:
+
+    theorem hbAccKette (L : LowerRiscV G H W ab) (hk : RvwmoKonsistent H W)
+      {a b : E} (h : G.hb a b) (ha : G.liest a ∨ G.schreibt a)
+      (hb : G.liest b ∨ G.schreibt b) :
+      Relation.TransGen (fun x y => rvwmoOb H W (ab x) (ab y)) (ab a) (ab b)
+
+    Sketch: induct on `h`. A step between two accesses is discharged by `poInOb` (from
+    `poSicherung` and rules 4-7/11) or by `swAcc`. If the induction reaches a fence node `f`, take
+    the neighbouring accesses `p` (with `po p f`) and `q` (with `po f q`, or the write head / read
+    tail of the synchronisation at `f`); `poUeberZaun` gives `ob p q`, and the induction continues
+    from `q`. The same collapse is needed for `psc` and for `po ∪ rf` paths; with it,
+    `konsistentVonOb` needs no fragment premise. -/
+
 /-- A direct synchronisation of a fence-free source is ordered-before: its release sequence is
     ordered (lemma above), and its reads-from edge is external or, by the mapping's hart field,
     a program-order edge of an `seq_cst` source. -/
