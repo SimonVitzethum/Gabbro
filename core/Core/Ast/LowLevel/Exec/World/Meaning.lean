@@ -187,12 +187,6 @@ theorem worldEvaluate_iff_spec {form : WorldForm} (tree : WorldTree form) (s : W
       simp only [worldEvaluate, worldSpec, proved, decide_true, if_true, Option.some.injEq]
       exact resultEq.symm
 
-theorem worldEvaluate_total (tree : WorldTree form) (s : WorldState) :
-    (worldEvaluate tree s).isSome = true ∨ worldEvaluate tree s = none := by
-  cases h : worldEvaluate tree s with
-  | none => exact Or.inr rfl
-  | some _ => exact Or.inl rfl
-
 /-- A successful form replaces only the field it names; a failed form leaves the frame untouched so
     the explicit else handler can take over. -/
 def worldApply {form : WorldForm} (tree : WorldTree form) (s : WorldState) : WorldState :=

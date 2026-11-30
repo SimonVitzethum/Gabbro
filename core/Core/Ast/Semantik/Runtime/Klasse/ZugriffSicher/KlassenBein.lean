@@ -33,7 +33,7 @@ theorem Zugriffsform.beruehrtSperrwort_false (z : Zugriffsform) :
 theorem zugriffRegelPflichten (p : Fragment) (platform : Plattform) (ps : List Praedikat)
     (tab : p.klauseln.invariant = ps.map Praedikat.gilt) (z : Zugriffsform) :
     RegelPflichtenOhneRennen (p.sicherheitsEinheit platform) (.zugriff z) := by
-  obtain ⟨speicherBein, fragenBein, registerBein, commitBein⟩ := klassenSicherheit z.klasse
+  obtain ⟨speicherBein, fragenBein, registerBein, commitBein, _⟩ := klassenSicherheit z.klasse
   have emb : (Befehl.zugriff z).form.Eingebettet (p.sicherheitsEinheit platform).maschine (.zugriff z) :=
     Befehl.eingebettet p platform (.zugriff z)
   constructor
