@@ -70,20 +70,6 @@ def idsPrint : List Identifier → List PrintedToken
   | [id] => [id.print]
   | id :: next :: rest => id.print :: printComma :: idsPrint (next :: rest)
 
-def idsTokens : List Identifier → List Token
-  | [] => []
-  | [id] => [.word id.val]
-  | id :: next :: rest => .word id.val :: comma :: idsTokens (next :: rest)
-
-def idsPrintTokens (ids : List Identifier) : (idsPrint ids).map PrintedToken.value = idsTokens ids := by
-  induction ids with
-  | nil => rfl
-  | cons id ids ih =>
-      cases ids with
-      | nil => rfl
-      | cons next rest =>
-          simp [idsPrint, idsTokens, ih]
-
 def WorldTree.printPieces : WorldTree form → List PrintedToken
   | .monitorState name world width =>
       [lowWord 's' "tate", name.print, printOpenBrace, lowWord 'w' "orld", worldKindPrint world,
