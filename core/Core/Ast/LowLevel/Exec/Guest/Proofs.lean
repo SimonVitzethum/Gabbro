@@ -60,11 +60,11 @@ def GuestRightSatisfiableAussage : Prop :=
   (∃ policy s, (evaluateGuestRight policy (.grantRegister 1 0 true) s).isSome)
 
 private def satPolicy : GuestRightPolicy :=
-  ⟨65535, [1], []⟩
+  ⟨65535, [1], [0], [(0, 7)]⟩
 
 private def satFrame : GuestRightFrame :=
   { guests := [0], devices := [0], buffers := [0, 1, 2], faultTargets := [7],
-    iommuAttached := [], guestMemoryBytes := 4096, rights := [], syscallEntries := [] }
+    iommuAttachments := [(7, 0)], guestMemoryBytes := 4096, rights := [], syscallEntries := [] }
 
 theorem enterGuest_satisfiable :
     ∃ policy s, (evaluateGuestRight policy (.enterGuest 0) s).isSome := by
