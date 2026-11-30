@@ -113,23 +113,29 @@ theorem porf_zerlege (hk : G.XtsoKonsistent) {a c : E} (p : PorfPfad G a c) :
 
 /-- x86-TSO excludes load buffering: `po ∪ rf` is acyclic. -/
 theorem xtso_porf_azyklisch (hk : G.XtsoKonsistent) : Azyklisch G.porf := by
-  intro a h
-  have p : PorfPfad G a a := PorfPfad.vonTransGen h
-  rcases porf_zerlege hk p with hpo | ⟨b, d, hab, hrf, hda⟩
-  · exact hk.wf.po_irrefl a hpo
+  intro s hz
+  have p : PorfPfad G s s := PorfPfad.vonTransGen hz
+  rcases porf_zerlege hk p with hpo | ⟨b, d, hsb, hrf, hds⟩
+  · exact hk.wf.po_irrefl s hpo
   · have hbd : G.ghb b d := G.xtso_rf_ghb hk hrf
-    have hda' : d = a ∨ G.ghb d a := by
-      rcases hda with rfl | hda
-      · exact Or.inl rfl
-      · exact Or.inr (porfPfad_ghb hk hda (Or.inl rfl) (rf_gut hk hrf))
-    rcases hab with rfl | hab
-    · rcases hda' with rfl | hda'
-      · exact hk.ghb b (.single hbd)
-      · exact hk.ghb b (.single (G.ghb_trans hbd hda'))
-    · have hab' : G.ghb a b := G.ghb_von_ppo (ppo_in_rfquelle hk hrf hab)
-      rcases hda' with rfl | hda'
-      · exact hk.ghb d (.single (G.ghb_trans hab' hbd))
-      · exact hk.ghb a (.single (G.ghb_trans (G.ghb_trans hab' hbd) hda'))
+    have hsb' : s = b ∨ G.ghb s b := by
+      rcases hsb with hsb | hsb
+      · exact Or.inl hsb
+      · exact Or.inr (G.ghb_von_ppo (ppo_in_rfquelle hk hrf hsb))
+    have hds' : d = s ∨ G.ghb d s := by
+      rcases hds with hds | hds
+      · exact Or.inl hds
+      · exact Or.inr (porfPfad_ghb hk hds (Or.inl rfl) (rf_gut hk hrf))
+    rcases hsb' with hsb | hsb
+    · subst s
+      rcases hds' with hds | hds
+      · subst d
+        exact hk.ghb b (.single hbd)
+      · exact hk.ghb b (.single (G.ghb_trans hbd hds))
+    · rcases hds' with hds | hds
+      · subst d
+        exact hk.ghb s (.single (G.ghb_trans hsb hbd))
+      · exact hk.ghb s (.single (G.ghb_trans (G.ghb_trans hsb hbd) hds))
 
 /-- **No thin air under the lowering.** A source `po ∪ rf` cycle would map to a target
     `po ∪ rf` cycle, which x86-TSO forbids. -/
