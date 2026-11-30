@@ -166,6 +166,14 @@ public import Core.Sicherheit.Base.Impl.System.Rules
 public import Core.Sicherheit.Base.Impl.System.Step
 public import Core.Sicherheit.Base.Impl.System.ToRef
 public import Core.Sicherheit.Base.Impl.System.Satisfiable
+public import Core.Sicherheit.Base.Impl.System.Group.External.CommonExt1
+public import Core.Sicherheit.Base.Impl.System.Group.External.Ask
+public import Core.Sicherheit.Base.Impl.System.Group.External.Channel
+public import Core.Sicherheit.Base.Impl.System.Group.External.Device
+public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceProofs
+public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceControl
+public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceControlProofs
+public import Core.Sicherheit.Base.Impl.System.Group.External.Rules
 public import Core.Sicherheit.Base.Impl.System.Group.Common
 public import Core.Sicherheit.Base.Impl.System.Group.CommonRef
 public import Core.Sicherheit.Base.Impl.System.Group.AddressSpace
@@ -183,6 +191,7 @@ public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Kette
 public import Core.Ast.Expression.Index.Registry
+public import Core.Ast.LowLevel.Iommu.Assign.AssignVmDeviceRegistry
 public import Core.Ast.LowLevel.Exec.Guest.Registry
 public import Core.Ast.LowLevel.Exec.Timing.Syntax
 public import Core.Ast.LowLevel.Exec.Timing.State
@@ -259,5 +268,16 @@ public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.LocksProofs
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.SpawnJoin
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Rules
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Satisfiable
+
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Common
+public import Core.Sicherheit.Base.Impl.System.Group.Security.KeyCreate
+public import Core.Sicherheit.Base.Impl.System.Group.Security.NonceCreate
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Wrap
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Measure
+public import Core.Sicherheit.Base.Impl.System.Group.Security.Attest
+public import Core.Sicherheit.Base.Impl.System.Group.Security.EraseHigh
+public import Core.Sicherheit.Base.Impl.System.Group.Security.All
+public import Core.Katalog.Rows.HardwareCore.Form
+public import Core.Katalog.Rows.HardwareCore.Proofs
 
 #check_core

@@ -144,6 +144,7 @@ inductive MemResult where
   | selected (before selected after : MemRegion)
   | outside (handler : Nat)
   | device (device : MemDevice)
+  | vmDeviceAssigned (device : Objekt) (vm : Nat)
 
 structure VirtVcpu where
   id : Nat

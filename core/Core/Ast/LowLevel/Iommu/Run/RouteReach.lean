@@ -35,7 +35,7 @@ private def frame0 : MemFrame := { s0.lokal entryContext with result := some (.i
 private def s1 := allocate.successor frame0 0 entryContext s0
 private def frame1 := (s1.lokal entryContext).reportIoGroup 2 (some exampleGroup)
 private def s2 := discover.successor frame1 1 entryContext s1
-private def binding : IoAttachment := ⟨exampleGroup, 0, true⟩
+private def binding : IoAttachment := ⟨exampleGroup, 0, true, unassignedVmOwner⟩
 private def frame2 := (s2.lokal entryContext).bindIoGroup binding
 private def s3 := attach.successor frame2 2 entryContext s2
 private def mappedRoot : Adressraum := { space with entries := [(0, ⟨1, rights, 0, .normal⟩)] }
