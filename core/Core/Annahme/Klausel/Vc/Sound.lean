@@ -32,7 +32,7 @@ theorem vc_sound_holds (vcs : VCList) (hv : VCsValid vcs) (vc : VC) (mem : vc �
     domains. This is the part of the guarantee that lives entirely inside the decidable language. -/
 theorem wp_sound (ctx : SpecEnv) {result : Option (Ty .value)} {before after : Scope}
     (stmt : BStmt result before after) (post : Formula) (vcs : VCList)
-    (gen : wp ctx stmt post = some vcs) (hv : VCsValid vcs) :
+    (gen : Gabbro.Core.Annahme.Klausel.Vc.wp ctx stmt post = some vcs) (hv : VCsValid vcs) :
     ∀ vc ∈ vcs, ∀ env ∈ environments vc.formula.sig, Holds env vc.formula := by
   intro vc mem env inDomain
   exact vc_sound_holds vcs hv vc mem env inDomain
@@ -45,7 +45,7 @@ def measureVCFormula (lo hi : Int) : Formula :=
     indeed makes the first slot larger than the second. -/
 theorem measureMeaning (lo hi : Int) (e : Env) (h : Holds e (measureVCFormula lo hi)) :
     evalInt e (Term.intVar 0) > evalInt e (Term.intVar 1) := by
-  have hd : decide (evalInt e (Term.intVar 1) < evalInt e (Term.intVar 0)) = true := by
+  have hd : _root_.decide (evalInt e (Term.intVar 1) < evalInt e (Term.intVar 0)) = true := by
     simpa only [Holds, measureVCFormula, holdsBool] using h
   have hlt : evalInt e (Term.intVar 1) < evalInt e (Term.intVar 0) :=
     of_decide_eq_true hd
@@ -64,10 +64,14 @@ def MeasureInterpretPremise {scope : Scope} (condition : Expr scope .bool)
 /-- From an accepted descent clause and its interpretation, the machine-level measure condition
     follows. This is the core fragment's named bridge, connected to the clause calculus. -/
 theorem measureVC_of_accepted_clause {scope : Scope} (condition : Expr scope .bool)
-    (measure : Measure scope) (φ : Formula) (accepted : decide φ = Decision.valid)
-    (interpret : MeasureInterpretPremise condition measure φ) :
+    (measure : Measure scope)
+    (accepted : Gabbro.Core.Annahme.Klausel.decide
+      (measureVCFormula measure.lo measure.hi) = Decision.valid)
+    (interpret : MeasureInterpretPremise condition measure
+      (measureVCFormula measure.lo measure.hi)) :
     MeasureVC condition measure := by
-  exact MeasureVC_of_clauseAccepted condition measure φ accepted measureMeaning interpret
+  exact MeasureVC_of_clauseAccepted condition measure (measureVCFormula measure.lo measure.hi)
+    accepted (measureMeaning measure.lo measure.hi) interpret
 
 /-- Assemble the checked core bundle from its five fields. The measure field is supplied by an
     accepted clause through the bridge above. -/
