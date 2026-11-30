@@ -49,10 +49,10 @@ theorem coreId_stability : CoreIdStabilityAussage := by
   · simp only [h, Bool.true_eq_false, if_false] at heval
     cases heval
     refine ⟨rfl, rfl, rfl, ?_, ?_, ?_⟩
-    · simp only [bindCoreId, if_pos rfl]
+    ·         simp only [bindCoreId, if_pos rfl, if_true]
     · intro value hv
       have hbound : (bindCoreId s destination).werte destination = some s.core := by
-        simp only [bindCoreId, if_pos rfl]
+        simp only [bindCoreId, if_pos rfl, if_true]
       rw [hbound] at hv
       exact Option.some.inj hv.symm
     · intro slot hneq
@@ -70,6 +70,6 @@ theorem coreId_satisfiable : CoreIdSatisfiableAussage := by
   have hadm : coreIdAdmissible s = true := by decide
   refine ⟨.read 0 0, s, (bindCoreId s 0, .read 2), rfl, rfl, rfl, ?_, rfl, ?_⟩
   · simp only [evaluateCoreId, hadm, Bool.true_eq_false, if_false, s]
-  · simp only [bindCoreId, s, if_pos rfl]
+  · simp only [bindCoreId, s, if_pos rfl, if_true]
 
 end Gabbro.Core.Ast.LowLevel.CoreId
