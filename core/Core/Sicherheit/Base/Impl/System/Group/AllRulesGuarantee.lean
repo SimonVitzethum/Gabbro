@@ -148,7 +148,8 @@ theorem securityRulesGood : GroupRulesGuarantee goodNoCrypto securityRules := by
   | some step =>
       simp only [he]
       cases name <;>
-        simp only [securityRules, GroupRules.rule] at hr ⊢
+        simp only [securityRules, keyCreateRules, nonceCreateRules, wrapRules, measureRules,
+          attestRules, eraseHighRules, GroupRules.rule, noRule] at hr ⊢
       all_goals first
         | simpa only [he] using refGood_to_noCrypto (coreConcGuaranteeGood BName.keyCreate s t e hr)
         | simpa only [he] using refGood_to_noCrypto (coreConcGuaranteeGood BName.nonceCreate s t e hr)
@@ -166,7 +167,7 @@ theorem memoryRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto 
   | some step =>
       simp only [he] at hr ⊢
       cases name <;>
-        simp only [Memory.memoryRules, GroupRules.rule] at hstep ⊢
+        simp only [Memory.memoryRules, GroupRules.rule, noRule] at hstep ⊢
       all_goals first
         | simpa only [he] using refGood_to_noCrypto (memoryGood BName.letRegion s t e hstep)
         | simpa only [he] using refGood_to_noCrypto (memoryGood BName.allocRegion s t e hstep)
@@ -193,7 +194,7 @@ theorem concurrencyRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCr
   | some step =>
       simp only [he] at hr ⊢
       cases name <;>
-        simp only [concurrencyRules, GroupRules.rule] at hstep ⊢
+        simp only [concurrencyRules, GroupRules.rule, noRule] at hstep ⊢
       all_goals first
         | simpa only [he] using refGood_to_noCrypto (lockAcquireGood concRank s t e hstep)
         | simpa only [he] using refGood_to_noCrypto (lockReleaseGood s t e hstep)
@@ -211,7 +212,7 @@ theorem externalRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypt
   | some step =>
       simp only [he] at hr ⊢
       cases name <;>
-        simp only [externalRules, GroupRules.rule] at hstep ⊢
+        simp only [externalRules, GroupRules.rule, noRule] at hstep ⊢
       all_goals first
         | simpa only [he] using refGood_to_noCrypto (askGood s t e hstep)
         | simpa only [he] using refGood_to_noCrypto (consumeAnswerGood s t e hstep)
@@ -235,7 +236,7 @@ theorem groupExternalRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNo
   | some step =>
       simp only [he] at hr ⊢
       cases name <;>
-        simp only [Group.externalRules, GroupRules.rule] at hstep ⊢
+        simp only [Group.externalRules, GroupRules.rule, noRule] at hstep ⊢
       all_goals first
         | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.map s t e hstep)
         | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.unmap s t e hstep)
@@ -258,7 +259,7 @@ theorem bExternalPart3RulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodN
   | some step =>
       simp only [he] at hr ⊢
       cases name <;>
-        simp only [Group.bExternalPart3Rules, GroupRules.rule] at hstep ⊢
+        simp only [Group.bExternalPart3Rules, GroupRules.rule, noRule] at hstep ⊢
       all_goals first
         | simpa only [he] using refGood_to_noCrypto (persistGood s t e hstep)
         | simpa only [he] using refGood_to_noCrypto (protectedReadGood s t e hstep)
