@@ -358,6 +358,7 @@ theorem coreConcDischarge_erfuellbar : CoreConcDischargeErfuellbarAussage := by
     simp only [concStart, if_pos] at h
     cases h
   · simp only [concFinal, spawnSucc, Ref.upd, if_pos]
+    exact Option.some_ne_none c0
 
 /-- The pin root of the core/concurrency discharge. -/
 def CoreConcDischargeAussage : Prop :=
