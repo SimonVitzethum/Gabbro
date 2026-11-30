@@ -31,6 +31,9 @@ def externalRules (r : GroupRules) : GroupRules :=
     waitInterrupt := waitInterruptRule
     stopCore := stopCoreRule }
 
+/-- The concrete bundle used by the satisfiable run. -/
+def externalGroupRules : GroupRules := externalRules GroupRules.empty
+
 /-- A small system with a live data cell at 10 held by context 0 and a second live context. -/
 def groupSampleCell : Ref.Cell :=
   { size := 4, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
@@ -51,16 +54,23 @@ def sampleWait : WaitInterruptReq := { c := 1, vector := 7 }
 def sampleStop : StopCoreReq := { c := 0, core := 0 }
 
 theorem groupSample_active0 : Active groupSample 0 := by
-  simp only [Active, groupSample, if_pos, Option.some_ne_none]
+  refine ⟨?_, rfl⟩
+  change (if (0 : Nat) = 0 then some c0 else if 0 = 1 then some c0 else none) ≠ none
+  rw [if_pos rfl]
+  exact Option.some_ne_none c0
 
 theorem groupSample_active1 : Active groupSample 1 := by
-  simp only [Active, groupSample, if_pos, if_neg, Option.some_ne_none]
+  refine ⟨?_, rfl⟩
+  change (if (1 : Nat) = 0 then some c0 else if 1 = 1 then some c0 else none) ≠ none
+  rw [if_neg (by omega), if_pos rfl]
+  exact Option.some_ne_none c0
 
 theorem groupSample_usable0 : Ref.Usable groupSample.toRef 0 groupSampleCap := by
   refine ⟨?_, ?_⟩
   · simp only [BaseSystem.toRef, groupSample, if_pos, groupSampleCap, List.mem_singleton]
   · refine ⟨groupSampleCell, ?_, ?_, ?_⟩
-    · simp only [BaseSystem.toRef, groupSample, if_pos]
+    · simp only [BaseSystem.toRef, groupSample, groupSampleCap]
+      rw [if_pos rfl]
     · simp only [BaseSystem.toRef, groupSample, if_pos, groupSampleCell, groupSampleCap]
     · simp only [groupSampleCell, groupSampleCap]
 
@@ -70,19 +80,20 @@ theorem groupSample_mapOk : mapOk groupSample sampleMap := by
   · intro b cell hb hlive
     by_cases hb10 : b = 10
     · subst b
-      have hcell : cell = groupSampleCell := by
-        simpa only [groupSample] using hb
+      simp only [groupSample] at hb
+      rw [if_pos rfl] at hb
+      injection hb with hc
       subst cell
       left
-      simp only [groupSampleCell]
+      simp only [sampleMap, groupSampleCell]
       omega
     · have hnone : groupSample.shared.cells b = none := by
         simp only [groupSample, if_neg hb10]
       rw [hnone] at hb
       cases hb
   · intro cell hb
-    have hnone : groupSample.shared.cells 20 = none := by
-      simp only [groupSample, if_neg (by omega : 20 ≠ 10)]
+    have hnone : groupSample.shared.cells sampleMap.base = none := by
+      simp only [sampleMap, groupSample, if_neg (by omega : 20 ≠ 10)]
     rw [hnone] at hb
     cases hb
 
@@ -104,27 +115,27 @@ def e1 : Option BaseEvent := some (.ref (mapStep sampleMap))
 def e2 : Option BaseEvent := none
 
 theorem mapGroupStep : SysStep groupSample e1 s1 := by
-  apply SysStep.extStep externalRules BName.map groupSample s1 e1
+  apply SysStep.extStep externalGroupRules BName.map groupSample s1 e1
   change ∃ p : MapReq, ruleFrom (fun u => mapOk u p) (some (mapStep p))
     (fun u => applyStep u (mapStep p)) ErrorKind.accessWithoutHandle groupSample e1 s1
   exact ⟨sampleMap, Or.inl ⟨groupSample_mapOk, rfl, rfl⟩⟩
 
 theorem stateDeclGroupStep : SysStep s1 e2 s1 := by
-  apply SysStep.extStep externalRules BName.stateDecl s1 s1 e2
+  apply SysStep.extStep externalGroupRules BName.stateDecl s1 s1 e2
   change ∃ p : StateDeclReq, ruleFrom (fun u => stateDeclOk u p) none (fun u => u)
     ErrorKind.accessWithoutHandle s1 e2 s1
   exact ⟨sampleStateDecl, Or.inl
     ⟨applyStep_active groupSample (mapStep sampleMap) 1 groupSample_active1, rfl, rfl⟩⟩
 
 theorem waitInterruptGroupStep : SysStep s1 e2 s1 := by
-  apply SysStep.extStep externalRules BName.waitInterrupt s1 s1 e2
+  apply SysStep.extStep externalGroupRules BName.waitInterrupt s1 s1 e2
   change ∃ p : WaitInterruptReq, ruleFrom (fun u => waitInterruptOk u p) none (fun u => u)
     ErrorKind.accessWithoutHandle s1 e2 s1
   exact ⟨sampleWait, Or.inl
     ⟨applyStep_active groupSample (mapStep sampleMap) 1 groupSample_active1, rfl, rfl⟩⟩
 
 theorem stopCoreGroupStep : SysStep s1 e2 s1 := by
-  apply SysStep.extStep externalRules BName.stopCore s1 s1 e2
+  apply SysStep.extStep externalGroupRules BName.stopCore s1 s1 e2
   change ∃ p : StopCoreReq, ruleFrom (fun u => stopCoreOk u p) none (fun u => u)
     ErrorKind.accessWithoutHandle s1 e2 s1
   refine ⟨sampleStop, Or.inl ⟨?_, rfl, rfl⟩⟩
@@ -137,8 +148,12 @@ def ExternalGroupSatisfiableAussage : Prop :=
 
 theorem externalGroup_satisfiable : ExternalGroupSatisfiableAussage := by
   refine ⟨groupSample, s1, [e1, e2, e2, e2], ?_, ?_, ?_, ?_⟩
-  · simpa only [groupSample, if_pos] using (Option.some_ne_none c0)
-  · simpa only [groupSample, if_pos, if_neg] using (Option.some_ne_none c0)
+  · change (if (0 : Nat) = 0 then some c0 else if 0 = 1 then some c0 else none) ≠ none
+    rw [if_pos rfl]
+    exact Option.some_ne_none c0
+  · change (if (1 : Nat) = 0 then some c0 else if 1 = 1 then some c0 else none) ≠ none
+    rw [if_neg (by omega), if_pos rfl]
+    exact Option.some_ne_none c0
   · simp only [List.length_cons, List.length_nil]
     omega
   · exact SysRun.cons mapGroupStep (SysRun.cons stateDeclGroupStep
