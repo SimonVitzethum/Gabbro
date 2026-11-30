@@ -381,11 +381,10 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
           rw [hTake, zaehleVerlaengert_append]
           have hnull : zaehleVerlaengert ((decl d0).code.take (expr 0 value).code.length) = 0 := by
             apply zaehleVerlaengert_code_null
-            apply ausdruckKeinVerlaengertPrefix
             intro j b' lk
             have hji : j < (expr 0 value).code.length := by
-              have := (List.getElem?_eq_some_iff.mp lk).1
-              simp only [List.length_take] at this
+              have hj := (List.getElem?_eq_some_iff.mp lk).1
+              simp only [List.length_take] at hj
               omega
             have jDecl : (decl d0).code[j]? = some b' := by
               rw [← List.getElem?_take_of_lt hji]
