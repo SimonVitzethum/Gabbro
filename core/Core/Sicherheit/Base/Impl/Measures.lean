@@ -60,18 +60,19 @@ theorem seekBreak_of_breakMarks {scope : Scope} (label : Identifier) (functions 
   induction marks with
   | nil =>
       simp only [List.any_nil] at inScope
+      cases inScope
   | mark found env rest ih =>
       by_cases same : (found.val == label.val) = true
-      · simp only [seekBreak, same, Option.isSome]
+      · simp only [seekBreak, if_pos, Option.isSome]
       · simp only [List.any_cons, same, Bool.false_or] at inScope
         simp only [seekBreak, same]
         exact ih inScope
-  | skip frame cont ih =>
+  | skip frame cont rest ih =>
       cases frame with
       | breakMark found env =>
           by_cases same : (found.val == label.val) = true
-          · simp only [seekBreak, same, Option.isSome]
-          · simp only [seekBreak, same]
+          · simp only [seekBreak, if_pos, Option.isSome]
+          · simp only [seekBreak, if_neg]
             exact ih inScope
       | block current => simp only [seekBreak]; exact ih inScope
       | braced bindings identity => simp only [seekBreak]; exact ih inScope
@@ -95,7 +96,7 @@ structure CoreErrorFree (c : BaseConfig) : Prop where
       exprBool before condition = true → remaining = measureValue before measure →
       measureValue after measure < remaining
   /-- A break in a continuation carrying its label finds a mark. -/
-  break : ∀ {scope : Scope} (label : Identifier) {labels : List Identifier} {cont : BCont scope},
+  breakMarkFound : ∀ {scope : Scope} (label : Identifier) {labels : List Identifier} {cont : BCont scope},
       BreakMarks labels cont → labels.any (fun enclosing => enclosing.val == label.val) = true →
       (seekBreak label c.functions cont).isSome = true
   /-- Every direct call of every declared function resolves in the table. -/
@@ -115,7 +116,7 @@ theorem no_error_step_of_checked (c : BaseConfig) (checked : BCoreChecked c.func
     have descent := checked.measureDescends condition measure before after headCond
     rw [← remainingEq]
     exact descent
-  break := by
+  breakMarkFound := by
     intro scope label labels cont marks inScope
     exact seekBreak_of_breakMarks label c.functions marks inScope
   calls := checked.callsResolved
