@@ -203,11 +203,43 @@ abbrev ppo12 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
 abbrev ppo13 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
   ∃ m : E, lese G W a ∧ W.addrDep a m ∧ mem G W m ∧ G.po m b ∧ schreibe G W b ∧ G.po a m
 
-/-- **Preserved program order:** the union of rules 1-13. -/
+/-- One step of a syntactic dependency between memory events, as the source composes it through
+     registers: an address dependency (with the optional program-order tail), a data dependency,
+     a control dependency into a store, or forwarding from an update. -/
+abbrev depsSchritt (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  (∃ x : E, W.addrDep a x ∧ (x = b ∨ G.po x b)) ∨
+  W.dataDep a b ∨ (W.ctrlDep a b ∧ schreibe G W b) ∨ (G.istRmw a ∧ G.po a b)
+
+/-- The transitive closure of a syntactic dependency. The source composes dependencies through
+     register chains, so a chain of single steps is again a dependency. -/
+abbrev depsKette (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  Relation.TransGen (depsSchritt G W) a b
+
+/-- Rule 14: a load chained by syntactic dependencies to a later store. With a transitive `addrDep`
+     this is rule 9; keeping the chain explicit makes the model match the source when the relation
+     is supplied one step at a time. -/
+abbrev ppo14 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
+  lese G W a ∧ depsKette G W a b ∧ schreibe G W b
+
+/-- **Preserved program order:** the union of rules 1-14. -/
 abbrev ppo (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
   ppo1 G W a b ∨ ppo2 G W a b ∨ ppo3 G W a b ∨ ppo4 G W a b ∨
   ppo5 G W a b ∨ ppo6 G W a b ∨ ppo7 G W a b ∨ ppo8 G W a b ∨
-  ppo9 G W a b ∨ ppo10 G W a b ∨ ppo11 G W a b ∨ ppo12 G W a b ∨ ppo13 G W a b
+  ppo9 G W a b ∨ ppo10 G W a b ∨ ppo11 G W a b ∨ ppo12 G W a b ∨
+  ppo13 G W a b ∨ ppo14 G W a b
+
+/-- With no dependencies and no updates no single dependency step exists. -/
+theorem depsSchritt_unmoeglich (G : Graph E Ort Wert) (W : Welt E)
+    (ha : ∀ e f, ¬ W.addrDep e f) (hd : ∀ e f, ¬ W.dataDep e f)
+    (hc : ∀ e f, ¬ W.ctrlDep e f) (hr : ∀ e, ¬ G.istRmw e) :
+    ∀ a b, ¬ depsSchritt G W a b := by
+  intro a b h
+  rcases h with h | h | h | h
+  · rcases h with ⟨x, hax, _⟩
+    exact ha a x hax
+  · exact hd a b h
+  · exact hc a b h.1
+  · exact hr a h.1
 
 /-- One step of the coherence relation `co | rf | fr | po-loc`. -/
 abbrev kohaerenzSchritt (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
@@ -244,7 +276,7 @@ theorem ppoNurPoLoc (G : Graph E Ort Wert) (W : Welt E) (hm : ∀ e, G.modus e =
     (ha : ∀ e f, ¬ W.addrDep e f) (hd : ∀ e f, ¬ W.dataDep e f)
     (hc : ∀ e f, ¬ W.ctrlDep e f) (hp : ∀ e f, ¬ W.paar e f)
     (hr : ∀ e, ¬ G.istRmw e) {a b : E} (h : ppo G W a b) : poLoc G W a b := by
-  rcases h with h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13
+  rcases h with h1 | h2 | h3 | h4 | h5 | h6 | h7 | h8 | h9 | h10 | h11 | h12 | h13 | h14
   · exact h1.2.1
   · exact h2.2.2.1.1
   · rcases h3.1 with hu | hs
@@ -305,5 +337,9 @@ theorem ppoNurPoLoc (G : Graph E Ort Wert) (W : Welt E) (hm : ∀ e, G.modus e =
     · exact False.elim (hd a m hd')
   · rcases h13 with ⟨m, h13'⟩
     exact False.elim (ha a m h13'.2.1)
+  · rcases h14 with ⟨_, hk, _⟩
+    induction hk with
+    | single hs => exact False.elim (depsSchritt_unmoeglich G W ha hd hc hr _ _ hs)
+    | tail _ hs ih => exact False.elim ih
 
 end Gabbro.Core.Katalog.Rows.RiscV
