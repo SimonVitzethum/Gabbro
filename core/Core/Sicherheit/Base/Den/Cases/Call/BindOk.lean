@@ -35,6 +35,7 @@ theorem bindCall_start_eq_braced {functions : List BFunction} {result : Option (
       unfold startOfSubject
       simp only [stepCore, findFunction, found, Option.getD, bindArgsFor, bound, enterBraced, mk, hbody]
       congr
+      rfl
 
 end Gabbro.Core.Base.Den
 
