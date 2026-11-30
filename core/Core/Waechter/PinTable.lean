@@ -141,9 +141,9 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Beobachtung.LaderNIPflichtCore, 10254832382676736643),
   (`Gabbro.Core.Beobachtung.StartNIPflichtCore, 6804361930681127755),
   (`Gabbro.Core.Beobachtung.PausenNIPflichtCore, 9052755571097098698),
-  (`Gabbro.Core.Beobachtung.ProtokollNIPflichtCore, 11602071965213732668),
-  (`Gabbro.Core.Beobachtung.RegelNIPflichtCore, 1248680866637842117),
-  (`Gabbro.Core.Beobachtung.NIKernErfuellbarAussage, 15768153997659437473),
+  (`Gabbro.Core.Beobachtung.ProtokollNIPflichtCore, 9416270776221805279),
+  (`Gabbro.Core.Beobachtung.RegelNIPflichtCore, 9589241345864440490),
+  (`Gabbro.Core.Beobachtung.NIKernErfuellbarAussage, 12242620328512678606),
   (`Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence.DeviceCoherenceAussage, 873488256449742297),
   (`Gabbro.Core.Ast.LowLevel.CodeIn.CodeInAussage, 13625292813566718259),
   (`Gabbro.Core.Ast.LowLevel.FirstEntry.FirstEntryAussage, 9901481206781366947),
@@ -228,17 +228,17 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Policy.PolicyParseErfuellbarAussage, 10097350767390042192),
   (`Gabbro.Core.Policy.PolicyInterfaceErfuellbarAussage, 10296209211889177235),
   (`Gabbro.Core.Policy.PolicyInterfaceTextAgreementAussage, 349177393309318395),
-  (`Gabbro.Core.Ast.SExpr.ResSugarAussage, 18287279849210904356),
+  (`Gabbro.Core.Ast.SExpr.ResSugarAussage, 16681047435348110779),
   (`Gabbro.Core.Ast.SExpr.ResPremisesSatisfiableAussage, 7020954990774588775),
   (`Gabbro.Core.Speicher.Graph.Armv8ZuImmAussage, 17252522277351105412),
   (`Gabbro.Core.Speicher.Graph.Armv8ZuImmErfuellbarAussage, 14386921841901806764),
   (`Gabbro.Core.Ast.FutureOwnership.FutureOwnershipDoubleDischargeRejectedAussage, 363061889303447877),
   (`Gabbro.Core.Base.Impl.VoidCalleeFallsThroughAussage, 3200074457252122257),
   (`Gabbro.Core.Base.Impl.BindCalleeFallsThroughAussage, 7255642263111676863),
-  (`Gabbro.Core.Linken.LinkAkzeptanzInhaltAussage, 16781338220861190454),
-  (`Gabbro.Core.Linken.LinkAkzeptanzInhaltErfuellbarAussage, 17653407699422750755),
+  (`Gabbro.Core.Linken.LinkAkzeptanzInhaltAussage, 8874445785785151585),
+  (`Gabbro.Core.Linken.LinkAkzeptanzInhaltErfuellbarAussage, 1097173507602930244),
   (`Gabbro.Core.Ast.Semantik.PointerTypeBindingErfuellbarAussage, 12141533757914434880),
-  (`Gabbro.Core.Ast.Semantik.PointerTypeUseEigenAussage, 3971991986820913214)
+  (`Gabbro.Core.Ast.Semantik.PointerTypeUseEigenAussage, 14834435383698242461)
 ]
 
 end Gabbro.Core.Waechter
