@@ -114,7 +114,7 @@ def foreverProofs : RegistryEntry ``Stmt.forever
   acceptanceRule := fun ctx => forever_annahme ctx.1 ctx.2
   idealRule := fun ctx => forever_ideal ctx.1 ctx.2
   unitsAndCommutation := fun ctx => forever_einheit ctx.1 ctx.2
-  implementationRule := fun ctx => forever_impl ctx.1 ctx.2
+  implementationRule := fun ctx => ⟨(forever_ideal ctx.1 ctx.2).1, forever_impl ctx.1 ctx.2⟩
   preservation := fun ctx => forever_erhaltung ctx.1 ctx.2
   jointlySatisfiable := forever_erfuellbar
 
