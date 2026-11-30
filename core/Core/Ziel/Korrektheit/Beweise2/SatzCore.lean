@@ -1,11 +1,11 @@
 /-
-  File:      core/Core/Beobachtung/SatzCore.lean
+  File:      core/Core/Ziel/Korrektheit/Beweise2/SatzCore.lean
   Subject:   M10, PERFECT-MODEL §2.4 — the statement-level lift of noninterference to hardware-core
              environments and runs. The earlier full-premise statement is derived from the core one.
 -/
 module
 
-public import Core.Beobachtung.NichtinterferenzCore
+public import Core.Ziel.Korrektheit.Beweise2.NichtinterferenzCore
 public import Core.Beobachtung.Satz
 
 @[expose] public section

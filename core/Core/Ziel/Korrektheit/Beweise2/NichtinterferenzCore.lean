@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Beobachtung/NichtinterferenzCore.lean
+  File:      core/Core/Ziel/Korrektheit/Beweise2/NichtinterferenzCore.lean
   Subject:   M10, PERFECT-MODEL §2.4 — the noninterference chain over hardware-core runs. The public trace
              of every core comparison follows from local obligations whose premise is `VergleichCore`; the
              earlier full-premise chain is derived from it by wrapping full runs and hardware.
