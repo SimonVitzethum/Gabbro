@@ -125,14 +125,14 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     cases w <;> cases r <;> sbf_klein
   rf_ort := by
     intro w r h
-    cases w <;> cases r <;> simp only [sbfLab]
+    cases w <;> cases r <;> rfl
   rf_wert := by
     intro w r h
     change sbfRf w r at h
     revert h
     cases w <;> cases r <;> sbf_klein
   rf_eindeutig := by
-    intro w w' r h h' hne
+    intro w w' r h h'
     change sbfRf w r at h
     change sbfRf w' r at h'
     revert h h'
@@ -145,7 +145,7 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     cases a <;> cases b <;> sbf_klein
   mo_ort := by
     intro a b h
-    cases a <;> cases b <;> simp only [sbfLab]
+    cases a <;> cases b <;> rfl
   mo_trans := by
     intro a b c h h'
     change sbfMo a b at h
