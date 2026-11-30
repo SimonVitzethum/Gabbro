@@ -60,7 +60,7 @@ theorem psc_von_ob (hk : H.a64AArch64Konsistent Z)
 /-- Every extended-coherence order step is an internal-visibility step of the target: `rf`, `mo`
     and `rb` are all clauses of `a64internSchritt` (the latter two through `a64ca`). -/
 theorem eco_schritt_intern (L : LowerAArch64 G H Z ab) {a b : E} (h : G.ecoSchritt a b) :
-    H.a64internSchritt Z (ab a) (ab b) := by
+    H.a64internSchritt (ab a) (ab b) := by
   rcases h with hrf | hmo | hrb
   · exact Or.inr (Or.inr ((L.einbettung.rf a b).1 hrf))
   · exact Or.inr (Or.inl (Or.inr ((L.einbettung.mo a b).1 hmo)))
@@ -68,14 +68,23 @@ theorem eco_schritt_intern (L : LowerAArch64 G H Z ab) {a b : E} (h : G.ecoSchri
 
 /-- Every `eco` path is an internal-visibility path of the target. -/
 theorem eco_intern (L : LowerAArch64 G H Z ab) {a b : E} (h : G.eco a b) :
-    Relation.TransGen (H.a64internSchritt Z) (ab a) (ab b) :=
+    Relation.TransGen H.a64internSchritt (ab a) (ab b) :=
   transGen_abbild ab (fun _ _ hstep => L.eco_schritt_intern hstep) h
+
+/-- A transitive path of transitive paths is a transitive path: `TransGen (TransGen r)` collapses
+     to `TransGen r`. -/
+theorem transGen_vereinfacht {r : E → E → Prop} {a b : E}
+    (h : Relation.TransGen (Relation.TransGen r) a b) : Relation.TransGen r a b := by
+  induction h with
+  | single h1 => exact h1
+  | tail _ h2 ih => exact Relation.TransGen.tail ih h2
 
 /-- **Extended coherence order is acyclic**, without any ordering hypothesis: it is carried into
     the internal-visibility order, which the row makes acyclic. -/
 theorem eco_azyklisch (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z) : Azyklisch G.eco := by
   intro a ha
-  exact hk.intern (ab a) (transGen_abbild ab (fun _ _ hstep => L.eco_schritt_intern hstep) ha)
+  exact hk.intern (ab a) (transGen_abbild ab (fun _ _ hstep => L.eco_schritt_intern hstep)
+    (transGen_vereinfacht ha))
 
 /-- An extended-coherence step stays at one location. -/
 theorem ecoSchritt_ort (hw : G.Wohlgeformt) {a b : E} (h : G.ecoSchritt a b) : G.ort a = G.ort b := by
@@ -116,12 +125,12 @@ theorem hb_oder_po_oder_sw (hw : G.Wohlgeformt) {a b : E} (h : G.hb a b) :
     internal-visibility cycle, which the row forbids. -/
 theorem kohaerent_von_po (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
     (hw : G.Wohlgeformt) {a b : E} (hpo : G.po a b) (heco : G.eco b a) : False := by
-  have hiol : H.a64poLoc Z (ab a) (ab b) := by
+  have hiol : H.a64poLoc (ab a) (ab b) := by
     refine ⟨(L.einbettung.po a b).1 hpo, ?_⟩
     rw [L.ort a, L.ort b]
     exact (eco_ort hw heco).symm
-  have hintern : Relation.TransGen (H.a64internSchritt Z) (ab b) (ab a) := L.eco_intern heco
-  have ha_zu_b : H.a64internSchritt Z (ab a) (ab b) := Or.inl hiol
+  have hintern : Relation.TransGen H.a64internSchritt (ab b) (ab a) := L.eco_intern heco
+  have ha_zu_b : H.a64internSchritt (ab a) (ab b) := Or.inl hiol
   exact hk.intern (ab a) (Relation.TransGen.tail hintern ha_zu_b)
 
 /-- **The correctness theorem.** An AArch64-consistent target satisfying the four ordering
