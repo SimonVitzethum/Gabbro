@@ -115,6 +115,12 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Linken.EintritteImModulAussage, 17711560029956496526),
   (`Gabbro.Core.Speicher.ImmKatalogAussage, 15149164947934871314),
   (`Gabbro.Core.Speicher.Graph.ImmPaperAussage, 9325069057077638695),
+  (`Gabbro.Core.Annahme.Klausel.Vc.TermTranslationAussage, 0),
+  (`Gabbro.Core.Annahme.Klausel.Vc.MulDecidableAussage, 0),
+  (`Gabbro.Core.Annahme.Klausel.Vc.FormTranslationAussage, 0),
+  (`Gabbro.Core.Annahme.Klausel.Vc.MeasureVCAussage, 0),
+  (`Gabbro.Core.Annahme.Klausel.Vc.CheckedFromFieldsAussage, 0),
+  (`Gabbro.Core.Annahme.Klausel.Vc.ConcreteMeasurePremiseAussage, 0),
   (`Gabbro.Core.Ast.Index.FirstPositionAuxAussage, 13873389600311054579),
   (`Gabbro.Core.Base.Impl.SysStepErrorIffAussage, 5531796190682611392)
 ]
