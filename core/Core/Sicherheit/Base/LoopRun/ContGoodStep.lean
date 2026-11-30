@@ -21,7 +21,7 @@ def ConfigGood (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction
 /-- The invariant at the head of a loop frame is part of `FrameGood`. -/
 theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
     {c : BaseConfig} (h : ConfigGood invs functions c) : ActiveLoopsInv invs c := by
-  have hc := h 2
+  have hc := h (Nat.succ (Nat.succ 0))
   cases hrest : c.rest with
   | nil => simp only [ActiveLoopsInv, hrest]
   | cons frame outer =>
