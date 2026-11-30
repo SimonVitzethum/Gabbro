@@ -42,7 +42,7 @@ theorem witnessBCoreChecked : BCoreChecked witnessFunctions := by
         findFunction, witnessFunctions, witnessName_beq, witnessValBeq, List.find?_cons, if_pos,
         callArgsFit, fitTypes, List.map_nil, List.reverse_nil, callee, branchCall,
         witnessCall, witnessDirectName, witnessName, Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or, Bool.false_or, Bool.or_true]
-        decide
+      decide
   · intro fn hmem occ hocc
     simp only [witnessFunctions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with rfl | rfl
