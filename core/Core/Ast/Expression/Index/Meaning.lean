@@ -141,9 +141,9 @@ theorem indexElse_noHalt : IndexElseNoHaltAussage := by
       · refine ⟨?_, ?_, ?_, ?_⟩
         · intro impossible
           cases impossible
-        · intro position equality contradiction
+        · intro position equality impossible
           cases equality
-          exact (contradiction bound).elim
+          exact (bound impossible).elim
         · intro position equality _
           cases equality
           exact indexElse_outOfRange current n bound otherwise
