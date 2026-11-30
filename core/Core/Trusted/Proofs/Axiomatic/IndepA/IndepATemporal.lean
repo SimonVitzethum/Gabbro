@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.IndepACommon
+public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 
 /-
   Temporal safety is independent: a run with a single erased handle breaks temporal safety

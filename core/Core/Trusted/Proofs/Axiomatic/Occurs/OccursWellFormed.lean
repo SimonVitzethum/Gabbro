@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.OccursRun
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursRun
 import Mathlib.Tactic.IntervalCases
 
 /-

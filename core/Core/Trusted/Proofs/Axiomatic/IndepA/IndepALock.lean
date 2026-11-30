@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.IndepACommon
+public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 
 /-
   Lock discipline and answer provenance are independent. Releasing a lock nobody holds

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.IndepBBase
+public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 

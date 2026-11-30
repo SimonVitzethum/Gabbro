@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.IndepACommon
+public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 
 /-
   Device phases are independent: changing a device phase without any device handle breaks

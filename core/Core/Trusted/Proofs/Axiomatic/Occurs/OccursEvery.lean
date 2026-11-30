@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.OccursConsistent
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 
 /-
   Every kind of event occurs in a consistent run: the witness run is consistent and holds each of the
