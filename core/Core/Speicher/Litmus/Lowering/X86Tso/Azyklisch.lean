@@ -82,7 +82,7 @@ theorem porfPfad_ghb (hk : G.XtsoKonsistent) {b c : E} (p : PorfPfad G b c)
       rename_i b0 b1 c0
       intro a hp ha
       rcases h with hpo | hrf
-      · have hp' : a = _ ∨ G.po a _ := by
+      · have hp' : a = b1 ∨ G.po a b1 := by
           rcases hp with rfl | hp
           · exact Or.inr hpo
           · exact Or.inr (hk.wf.po_trans _ _ _ hp hpo)
@@ -124,8 +124,8 @@ theorem xtso_porf_azyklisch (hk : G.XtsoKonsistent) : Azyklisch G.porf := by
       · exact Or.inr (porfPfad_ghb hk hda (Or.inl rfl) (rf_gut hk hrf))
     rcases hab with rfl | hab
     · rcases hda' with rfl | hda'
-      · exact hk.ghb a (.single hbd)
-      · exact hk.ghb a (.single (G.ghb_trans hbd hda'))
+      · exact hk.ghb b (.single hbd)
+      · exact hk.ghb b (.single (G.ghb_trans hbd hda'))
     · have hab' : G.ghb a b := G.ghb_von_ppo (ppo_in_rfquelle hk hrf hab)
       rcases hda' with rfl | hda'
       · exact hk.ghb a (.single (G.ghb_trans hab' hbd))
