@@ -31,10 +31,21 @@ structure ParallelStep where
 def applyParallelStep (s : ParallelState) (w : ParallelStep) : ParallelState :=
   fun l => if l == w.loc then w.val else s l
 
-/-- Execute an interleaving, folding its write steps in order. -/
-def runParallelSteps (s : ParallelState) : List ParallelStep → ParallelState
+/-- Execute an interleaving with the block's outer answers. The block makes no outside choice:
+    the answers travel with the run but are never read by a write step. -/
+def runParallelSteps (s : ParallelState) (answers : Nat → Nat) : List ParallelStep → ParallelState
   | [] => s
-  | w :: ws => runParallelSteps (applyParallelStep s w) ws
+  | w :: ws => runParallelSteps (applyParallelStep s w) answers ws
+
+/-- The end state of a write-only block does not depend on the outer answers. -/
+theorem parallel_answers_irrelevant (s : ParallelState) (answers₁ answers₂ : Nat → Nat)
+    (ws : List ParallelStep) :
+    runParallelSteps s answers₁ ws = runParallelSteps s answers₂ ws := by
+  induction ws generalizing s with
+  | nil => rfl
+  | cons w ws ih =>
+      simp only [runParallelSteps]
+      exact ih (applyParallelStep s w)
 
 /-- Disjoint writes: no step repeated, and no two distinct steps write the same cell. -/
 def parallelStepsUnique (ws : List ParallelStep) : Prop :=
@@ -76,9 +87,9 @@ theorem parallelFindPerm {α : Type} (p : α → Bool)
           rfl
 
 /-- Executing a disjoint interleaving equals the closed end state. -/
-theorem parallelRunEnd (s : ParallelState) (ws : List ParallelStep)
+theorem parallelRunEnd (s : ParallelState) (answers : Nat → Nat) (ws : List ParallelStep)
     (unique : parallelStepsUnique ws) :
-    runParallelSteps s ws = parallelEndValue s ws := by
+    runParallelSteps s answers ws = parallelEndValue s ws := by
   funext loc
   induction ws generalizing s with
   | nil => rfl
@@ -140,13 +151,14 @@ theorem parallelDiamond : ParallelDiamondAussage := by
 
 /-- Two disjoint interleavings of the same steps reach the same end state. -/
 def ParallelRunsConvergeAussage : Prop :=
-  ∀ (s : ParallelState) (l₁ l₂ : List ParallelStep), List.Perm l₁ l₂ →
-    parallelStepsUnique l₁ → parallelStepsUnique l₂ →
-    runParallelSteps s l₁ = runParallelSteps s l₂
+  ∀ (s : ParallelState) (answers₁ answers₂ : Nat → Nat) (l₁ l₂ : List ParallelStep),
+    List.Perm l₁ l₂ → parallelStepsUnique l₁ → parallelStepsUnique l₂ →
+    runParallelSteps s answers₁ l₁ = runParallelSteps s answers₂ l₂
 
 theorem parallelRunsConverge : ParallelRunsConvergeAussage := by
-  intro s l₁ l₂ hperm unique₁ unique₂
-  rw [parallelRunEnd s l₁ unique₁, parallelRunEnd s l₂ unique₂]
+  intro s answers₁ answers₂ l₁ l₂ hperm unique₁ unique₂
+  rw [parallel_answers_irrelevant s answers₁ answers₂ l₁]
+  rw [parallelRunEnd s answers₂ l₁ unique₁, parallelRunEnd s answers₂ l₂ unique₂]
   funext loc
   have huniqPred : ∀ a ∈ l₁, ∀ b ∈ l₁,
       (fun w : ParallelStep => w.loc == loc) a = true →
@@ -160,11 +172,11 @@ theorem parallelRunsConverge : ParallelRunsConvergeAussage := by
 
 /-- A cell no step writes keeps its start value: the frame theorem of a parallel block. -/
 def ParallelFrameAussage : Prop :=
-  ∀ (s : ParallelState) (ws : List ParallelStep) (loc : Nat),
-    (∀ w ∈ ws, w.loc ≠ loc) → runParallelSteps s ws loc = s loc
+  ∀ (s : ParallelState) (answers : Nat → Nat) (ws : List ParallelStep) (loc : Nat),
+    (∀ w ∈ ws, w.loc ≠ loc) → runParallelSteps s answers ws loc = s loc
 
 theorem parallelFrame : ParallelFrameAussage := by
-  intro s ws loc hnone
+  intro s answers ws loc hnone
   induction ws generalizing s with
   | nil => rfl
   | cons w ws ih =>
@@ -210,10 +222,11 @@ def ParallelDeterminismAussage : Prop :=
   ∀ (s : ParallelState) (answers₁ answers₂ : Nat → Nat), answers₁ = answers₂ →
     ∀ (steps₁ steps₂ : List ParallelStep), List.Perm steps₁ steps₂ →
       parallelStepsUnique steps₁ → parallelStepsUnique steps₂ →
-      runParallelSteps s steps₁ = runParallelSteps s steps₂
+      runParallelSteps s answers₁ steps₁ = runParallelSteps s answers₂ steps₂
 
 theorem gabbro_deterministic_block : ParallelDeterminismAussage := by
   intro s answers₁ answers₂ sameAnswers steps₁ steps₂ hperm unique₁ unique₂
-  exact parallelRunsConverge s steps₁ steps₂ hperm unique₁ unique₂
+  subst answers₂
+  exact parallelRunsConverge s answers₁ answers₁ steps₁ steps₂ hperm unique₁ unique₂
 
 end Gabbro.Core.Ast.Parallel

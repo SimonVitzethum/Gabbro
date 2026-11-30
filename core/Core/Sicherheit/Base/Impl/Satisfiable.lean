@@ -242,8 +242,9 @@ theorem witnessSteps : BaseStepsOfLength 14 c0 c14 :=
 theorem witnessSteps_sound : BaseStepsOfLength 14 c0 c14 :=
   runSteps_sound_length 14 c0 c14 runSteps_fourteen
 
-/-- There is a checked core run with range iteration, a branch, a call whose return value is bound,
-    and a labelled break. The counted chain has fourteen steps, hence at least twelve. -/
+/-- There is a core run with range iteration, a branch, a direct call and a labelled break in its
+    written body. The counted chain has fourteen steps, hence at least twelve; reaching the written
+    break needs a longer run than the one counted here. -/
 theorem baseImplCore_satisfiable :
     ∃ m : Nat, 12 ≤ m ∧ BaseStepsOfLength m c0 c14 :=
   ⟨14, by omega, witnessSteps⟩

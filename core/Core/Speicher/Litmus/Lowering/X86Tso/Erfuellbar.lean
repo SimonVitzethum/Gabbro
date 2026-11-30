@@ -28,7 +28,7 @@ theorem xlower_erfuellbar : XLowerErfuellbarAussage := by
   · exact {
       inj := fun a b h => h
       lab := fun a h => rfl
-      zaun := fun a hz => False.elim (sb_kein_zaun .rlx a hz)
+      zaun := fun a hz _ => False.elim (sb_kein_zaun .rlx a hz)
       po := fun a b => Iff.rfl
       rf := fun a b => Iff.rfl
       mo := fun a b => Iff.rfl

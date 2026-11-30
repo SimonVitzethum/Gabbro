@@ -40,12 +40,16 @@ theorem indices_satisfiable : IndicesSatisfiable := by
   simp only [indicesOf, List.mem_ofFn]
   exact ⟨⟨1, by change 1 < 3; omega⟩, rfl⟩
 
+/-- An instance of the first-position generator: an accepting predicate and the first index it
+    accepts, not the whole list of in-bounds indices. -/
 def PositionSatisfiable : Prop :=
-  ∃ (xs : Collection) (found : Idx xs),
-    found ∈ indicesOf xs ∧ found.position < xs.length
+  ∃ (xs : Collection) (accepts : Nat → Bool) (found : Idx xs),
+    firstPosition xs accepts = some found ∧ accepts found.position = true
 
 theorem position_satisfiable : PositionSatisfiable := by
-  exact indices_satisfiable
+  let xs : Collection := ⟨sampleCollection.name, 1⟩
+  refine ⟨xs, (fun _ => true), ⟨0, by change 0 < 1; omega⟩, ?_, rfl⟩
+  rfl
 
 def IndexElseSatisfiable : Prop :=
   ∃ (xs : Collection) (answer : OutsideAnswer) (otherwise : Outcome (Idx xs)),

@@ -15,17 +15,17 @@ namespace Gabbro.Core.Ast.Index
 open Gabbro.Core.Waechter
 
 theorem forInPacket : RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.forIn ForInFormAussage :=
-  ⟨forIn_satisfiable⟩
+  ⟨⟨forIn_satisfiable, forIn_meaning⟩⟩
 
 theorem forEnumeratePacket :
     RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.forEnumerate ForEnumerateFormAussage :=
-  ⟨forEnumerate_satisfiable⟩
+  ⟨⟨forEnumerate_satisfiable, forEnumerate_meaning⟩⟩
 
 theorem indicesPacket : RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.indices IndicesFormAussage :=
-  ⟨indices_satisfiable⟩
+  ⟨⟨indices_satisfiable, indices_meaning⟩⟩
 
 theorem positionPacket : RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.position PositionFormAussage :=
-  ⟨position_satisfiable⟩
+  ⟨⟨position_satisfiable, firstPosition_spec⟩⟩
 
 theorem indexElsePacket :
     RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.indexElse IndexElseFormAussage :=
@@ -35,7 +35,7 @@ theorem accessPacket : RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.access A
   ⟨access_satisfiable, idx_access_inbounds⟩
 
 theorem splitAtPacket : RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.splitAt SplitAtFormAussage :=
-  ⟨splitAt_satisfiable⟩
+  ⟨⟨splitAt_satisfiable, splitAt_meaning⟩⟩
 
 theorem chunksPacket : RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.chunks ChunksFormAussage :=
   ⟨chunks_satisfiable, chunkLengths_bounded⟩
@@ -44,10 +44,10 @@ theorem windowsPacket : RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.windows
   ⟨windows_satisfiable, windowLengths_bounded⟩
 
 theorem zipPacket : RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.zip ZipFormAussage :=
-  ⟨zip_satisfiable⟩
+  ⟨⟨zip_satisfiable, zip_meaning⟩⟩
 
 theorem prefixPacket : RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.prefix PrefixFormAussage :=
-  ⟨prefix_satisfiable⟩
+  ⟨⟨prefix_satisfiable, prefix_meaning⟩⟩
 
 theorem resizePacket : RegistryPacketProof `Gabbro.Core.Ast.Index.Forms.resize ResizeFormAussage :=
   ⟨resize_satisfiable, idx_invalid_after_resize⟩

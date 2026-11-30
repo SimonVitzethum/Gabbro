@@ -102,7 +102,4 @@ end
 
 theorem toBase_returns (s : Stmt result before after) : s.toBase.returns = s.returns := s.toBaseReturns
 
-theorem toBase_scope (s : Stmt result before after) :
-    ∃ t : BStmt result before after, t = s.toBase := ⟨s.toBase, rfl⟩
-
 end Gabbro.Core.Ast

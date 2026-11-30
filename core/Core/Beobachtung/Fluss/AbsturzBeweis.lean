@@ -161,8 +161,8 @@ theorem absturzNI : AbsturzNIAussage := by
     let crashEvent : NiedrigesEreignis Ast.Semantik.Zelle Int PUnit Befehl := .katalog (.persistenz .crash)
     obtain ⟨cov, st, len⟩ := kopplung
     have offer₁ : AbsturzAngeboten E.katalog ρ₁.hw t := absturz_offer_aus_tick tick
-    obtain ⟨s₁, hs₁⟩ := fragment_zustand_some vergleich.links t
-    obtain ⟨s₂, hs₂⟩ := fragment_zustand_some vergleich.rechts t
+    obtain ⟨s₁, hs₁⟩ := fragment_zustand_some_core vergleich.links t
+    obtain ⟨s₂, hs₂⟩ := fragment_zustand_some_core vergleich.rechts t
     have offer₂ : AbsturzAngeboten E.katalog ρ₂.hw t :=
       ⟨offer₁.1, by rw [← crash_angebot_gleich vergleich.politik t]; exact offer₁.2⟩
     have crash₁ := crash_schrittBeob (ρ := ρ₁) ⟨s₁, hs₁⟩ offer₁ (p := predictor)

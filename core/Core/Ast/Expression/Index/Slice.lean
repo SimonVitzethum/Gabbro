@@ -34,12 +34,43 @@ def prefixSlice (s : Slice element n) (k : Nat) (le : k ≤ n) : Slice element k
 theorem prefixSlice_length (s : Slice element n) (k : Nat) (le : k ≤ n) :
     (prefixSlice s k le).span = k := rfl
 
+/-- Meaning of `split_at(k)`: the first slice reads the first k elements, the second reads the
+    rest, and their declared lengths are k and n−k. -/
+def SplitAtMeaningAussage : Prop :=
+  ∀ {element : Type} {n : Nat} (s : Slice element n) (k : Nat) (le : k ≤ n),
+    (splitAtSlice s k le).1.span = k ∧ (splitAtSlice s k le).2.span = n - k ∧
+      (∀ j : Fin k, (splitAtSlice s k le).1.data j = s.data ⟨j.val, Nat.lt_of_lt_of_le j.isLt le⟩) ∧
+      (∀ j : Fin (n - k), (splitAtSlice s k le).2.data j = s.data ⟨k + j.val, by omega⟩)
+
+theorem splitAt_meaning : SplitAtMeaningAussage := by
+  intro element n s k le
+  exact ⟨rfl, rfl, (fun _ => rfl), (fun _ => rfl)⟩
+
+/-- Meaning of `prefix(k)`: length k and the first k elements of the source. -/
+def PrefixMeaningAussage : Prop :=
+  ∀ {element : Type} {n : Nat} (s : Slice element n) (k : Nat) (le : k ≤ n) (j : Fin k),
+    (prefixSlice s k le).data j = s.data ⟨j.val, Nat.lt_of_lt_of_le j.isLt le⟩ ∧
+      (prefixSlice s k le).span = k
+
+theorem prefix_meaning : PrefixMeaningAussage := by
+  intro element n s k le j
+  exact ⟨rfl, rfl⟩
+
 /-- `zip` keeps the common length: two slices of `[T; n]` zip to `[(T, U); n]`. -/
 def zipSlice (s : Slice element n) (t : Slice other n) : Slice (element × other) n :=
   ⟨fun j => (s.data j, t.data j)⟩
 
 theorem zipSlice_length (s : Slice element n) (t : Slice other n) :
     (zipSlice s t).span = n := rfl
+
+/-- Meaning of `zip`: the pair at every position is the pair of the two source elements. -/
+def ZipMeaningAussage : Prop :=
+  ∀ {element other : Type} {n : Nat} (s : Slice element n) (t : Slice other n) (j : Fin n),
+    (zipSlice s t).data j = (s.data j, t.data j) ∧ (zipSlice s t).span = n
+
+theorem zip_meaning : ZipMeaningAussage := by
+  intro element other n s t j
+  exact ⟨rfl, rfl⟩
 
 /-- `windows(k)` under `k ≤ n`: every window has length `k`, and there are `n - k + 1`. -/
 def windowLengths (n k : Nat) : List Nat := List.replicate (n - k + 1) k

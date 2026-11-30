@@ -121,8 +121,11 @@ theorem irqFortschritt (form : IrqForm) : IrqFortschrittAussage form := by
 
 theorem irqImplTransfer {op : IrqInstruction} {c : Kontext}
     {s : IrqState} {w : PUnit} {plans : List Plan} {u : IrqState}
-    (h : op.step c s w plans u) :
-    ∃ frame, op.evaluate s c = some frame ∧ plans = [plan] ∧ u = frame.advance c s := h
+    (hplans : plans ≠ []) (h : op.impl c s w plans u) :
+    ∃ frame, op.evaluate s c = some frame ∧ plans = [plan] ∧ u = frame.advance c s := by
+  rcases h with hstep | ⟨offer, hdel, hnil, hu⟩
+  · exact hstep
+  · exact (hplans hnil).elim
 
 theorem irqVollzug (frame : IrqFrame) (t : Nat) (c : Kontext) (s : IrqState) :
     FuehrtSchrittAus irqSetup t c s (frame.advance c s) plan ⟨[], []⟩ (frame.advance c s) := by
@@ -161,7 +164,7 @@ theorem irqGenauInternal {t : Nat} {c : Kontext} {s u : IrqState}
 theorem irqDomaenenLokal (k : Katalog) (code : List IrqInstruction) :
     DomaenenLokal (irqProgram k code) := by
   refine ⟨eineTabelle_akzeptiert, fun s c i _ t c' sv u sv' w qq spur himpl haus => ?_⟩
-  obtain ⟨_, _, planEq, _⟩ := himpl
+  obtain ⟨_, _, planEq, _⟩ := irqImplTransfer (op := i) (w := w) (by intro h; cases h) himpl
   cases (List.cons.inj planEq).1
   obtain ⟨rfl, _⟩ := irqGenauInternal haus
   exact spurRespektiert_leer _ _ _
@@ -174,7 +177,7 @@ theorem irqAbgleich (k : Katalog) (op : IrqInstruction) :
   change { s with lokal := i.lokal } = i at protocol
   rw [← frames] at protocol
   subst i
-  obtain ⟨frame, evaluate, planEq, hu⟩ := irqImplTransfer (op := op) (w := w) impl
+  obtain ⟨frame, evaluate, planEq, hu⟩ := irqImplTransfer (op := op) (w := w) (by intro h; cases h) impl
   subst u
   exact Or.inl ⟨s', .kontext normal ready ⟨op, head, ⟨frame, evaluate, planEq, rfl⟩⟩ irqute,
     I.ProtokollBezug.refl _, rfl⟩
@@ -182,7 +185,7 @@ theorem irqAbgleich (k : Katalog) (op : IrqInstruction) :
 theorem irqKomponierbar (k : Katalog) (op : IrqInstruction) :
     I.RegelKomponierbar (irqUnit k op).einrichtung (irqUnit k op).system op := by
   intro t s c w plans u head gut ideal
-  obtain ⟨frame, evaluate, planEq, hu⟩ := irqImplTransfer (op := op) (w := w) ideal
+  obtain ⟨frame, evaluate, planEq, hu⟩ := ideal
   subst u
   exact ⟨plan, ⟨[], []⟩, frame.advance c s, planEq, irqVollzug frame t c s⟩
 
@@ -193,7 +196,7 @@ theorem irqErhaltung (form : IrqForm) : IrqErhaltungAussage form := by
 theorem irqRegelSicher (k : Katalog) (op : IrqInstruction) :
     Gabbro.Core.Sicherheit.RegelSicher (irqSafetyUnit k op) op := by
   intro H ρ t c w vor zwischen nach stepPlan trace head impl irqute
-  obtain ⟨frame, _, planEq, _⟩ := irqImplTransfer (op := op) (w := w) impl
+  obtain ⟨frame, _, planEq, _⟩ := irqImplTransfer (op := op) (w := w) (by intro h; cases h) impl
   subst zwischen
   cases (List.cons.inj planEq).1
   obtain ⟨traceEq, nextEq⟩ := irqGenauInternal irqute
@@ -228,7 +231,7 @@ theorem irqRegelAntwortSicher (form : IrqForm) : IrqRegelAntwortSicherAussage fo
   intro k scope tree op _
   constructor
   · intro t c w vor zwischen nach p trace _ impl irqute befugt
-    obtain ⟨frame, _, planEq, rfl⟩ := impl
+    obtain ⟨frame, _, planEq, rfl⟩ := irqImplTransfer (op := op) (w := w) (by intro h; cases h) impl
     cases (List.cons.inj planEq).1
     rcases trace with ⟨memory, events⟩
     obtain ⟨_, _, _, _, action, _, after⟩ := irqute
@@ -265,7 +268,7 @@ theorem irqKostenUnit (k : Katalog) (op : IrqInstruction) :
       FuehrtSchrittAus (irqUnit k op).einrichtung t c s middle p trace next →
       trace = ⟨[], []⟩ ∧ (irqUnit k op).stotterLaenge op = 0 := by
   intro t c s w middle next p trace impl irqute
-  obtain ⟨_, _, hp, _⟩ := irqImplTransfer (op := op) (w := w) impl
+  obtain ⟨_, _, hp, _⟩ := impl
   cases (List.cons.inj hp).1
   exact ⟨(irqGenauInternal irqute).1, rfl⟩
 

@@ -114,37 +114,37 @@ theorem channel_toRef : ChannelToRefAussage := by
 
 /-- An error step occurs exactly when the success precondition of the rule fails. -/
 def ChannelErrorIffAussage : Prop :=
-  (∀ s c, (∃ e t, emitRuleAt c s e t ∧ ∃ k, e = some (BaseEvent.error k)) ↔
+  (∀ s c, (∃ e t, emitRuleAt c s e t ∧
+      e = some (BaseEvent.error ErrorKind.effectFromOlderAnswer)) ↔
     ¬ (∃ authBy : Option Ref.Msg, emitPre s c authBy)) ∧
-  (∀ s c, (∃ e t, releaseRuleAt c s e t ∧ ∃ k, e = some (BaseEvent.error k)) ↔
+  (∀ s c, (∃ e t, releaseRuleAt c s e t ∧
+      e = some (BaseEvent.error ErrorKind.releaseOfFreedOrForeign)) ↔
     ¬ (∃ m : Ref.Msg, releasePre s c m))
 
 theorem channel_error_iff : ChannelErrorIffAussage := by
   constructor
   · intro s c
     constructor
-    · rintro ⟨e, t, hrule, k, hk⟩
+    · rintro ⟨e, t, hrule, he⟩
       rcases hrule with hrule | ⟨hnot, herr, ht⟩
       · rcases hrule with ⟨m, channel, authBy, hpre, hlabel, heq, ht⟩
-        rw [heq] at hk
-        cases hk
+        rw [heq] at he
+        cases he
       · exact hnot
     · intro hnot
-      refine ⟨some (BaseEvent.error ErrorKind.effectFromOlderAnswer), s, ?_, ?_⟩
-      · exact Or.inr ⟨hnot, rfl, rfl⟩
-      · exact ⟨ErrorKind.effectFromOlderAnswer, rfl⟩
+      refine ⟨some (BaseEvent.error ErrorKind.effectFromOlderAnswer), s, ?_, rfl⟩
+      exact Or.inr ⟨hnot, rfl, rfl⟩
   · intro s c
     constructor
-    · rintro ⟨e, t, hrule, k, hk⟩
+    · rintro ⟨e, t, hrule, he⟩
       rcases hrule with hrule | ⟨hnot, herr, ht⟩
       · rcases hrule with ⟨m, channel, hpre, heq, ht⟩
-        rw [heq] at hk
-        cases hk
+        rw [heq] at he
+        cases he
       · exact hnot
     · intro hnot
-      refine ⟨some (BaseEvent.error ErrorKind.releaseOfFreedOrForeign), s, ?_, ?_⟩
-      · exact Or.inr ⟨hnot, rfl, rfl⟩
-      · exact ⟨ErrorKind.releaseOfFreedOrForeign, rfl⟩
+      refine ⟨some (BaseEvent.error ErrorKind.releaseOfFreedOrForeign), s, ?_, rfl⟩
+      exact Or.inr ⟨hnot, rfl, rfl⟩
 
 /-- A send changes only the fields that `Ref.Step.apply` records for sends (none of the shared state). -/
 def ChannelFrameAussage : Prop :=

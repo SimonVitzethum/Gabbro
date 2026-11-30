@@ -46,24 +46,32 @@ theorem worldOriginProof : WorldOriginAussage := by
   intro form tree
   rfl
 
+theorem worldMeaningProof : WorldMeaningAussage := by
+  intro form tree s result
+  exact worldEvaluate_iff_spec tree s result
+
 theorem worldDecisionProof : WorldDecisionAussage := by
   intro form tree s
   unfold worldDecides
-  cases h : worldEvaluate tree s with
-  | none =>
-      constructor
-      · intro impossible
-        cases impossible
-      · rintro ⟨result, impossible⟩
-        cases impossible
-  | some result =>
-      constructor
-      · intro _
-        exact ⟨result, rfl⟩
-      · intro _
-        rfl
+  constructor
+  · intro h
+    cases result : worldEvaluate tree s with
+    | none =>
+        rw [result] at h
+        simp only [Option.isSome_none, Bool.false_eq_true] at h
+    | some value =>
+        exact ⟨value, (worldEvaluate_iff_spec tree s value).mp result⟩
+  · rintro ⟨result, specified⟩
+    have evaluated : worldEvaluate tree s = some result := (worldEvaluate_iff_spec tree s result).mpr specified
+    rw [evaluated]
+    rfl
+
+theorem worldEffectProof : WorldEffectAussage := by
+  intro form tree s
+  exact worldApply_effect tree s
 
 theorem worldPurityProof : WorldPurityAussage := by
+  refine ⟨worldEffectProof, ?_⟩
   intro form tree s
   exact worldApply_preserves tree s
 
@@ -76,15 +84,15 @@ theorem worldIsolationProof : WorldIsolationAussage := by
   exact world_protect_isolated region world otherwise s span h
 
 theorem worldAussageProof : WorldAussage := by
-  refine ⟨worldSyntaxProof, worldOriginProof, worldMeaning, worldEvaluate_total,
+  refine ⟨worldSyntaxProof, worldOriginProof, worldMeaningProof, worldEvaluate_total,
     worldPurityProof, worldElseProof, worldDecisionProof, worldIsolationProof,
     worldSatisfiable⟩
 
 def worldEntry (constructor : Lean.Name) : RegistryEntry constructor (worldSchema constructor) :=
   ⟨OriginProofs.surface worldSyntaxProof worldOriginProof worldOriginProof,
     ⟨worldDecisionProof, worldIsolationProof⟩,
-    ⟨worldMeaning, worldEvaluate_total⟩,
-    worldPurityProof,
+    ⟨worldMeaningProof, worldEvaluate_total⟩,
+    worldElseProof,
     ⟨worldPurityProof, worldElseProof⟩,
     ⟨worldPurityProof, worldElseProof⟩,
     worldSatisfiable⟩

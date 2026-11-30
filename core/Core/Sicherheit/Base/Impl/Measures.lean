@@ -1,7 +1,10 @@
 module
 
-public import Core.Sicherheit.Base.Impl.Checked
+public import Core.Sicherheit.Base.Impl.Sites
+public import Core.Sicherheit.Base.Impl.FrameMeasure
 public import Core.Sicherheit.Base.Impl.Proofs
+public import Core.Sicherheit.Base.Impl.Run
+public import Core.Sicherheit.Base.Impl.Satisfiable
 public import Core.Annahme.Klausel.Decision
 
 @[expose] public section
@@ -12,120 +15,192 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Annahme.Klausel
 
-/-! The named premise bundle of the checked core fragment. Two of its fields are decided by
-    syntactic local rules (`breakScoped`, `callsResolved`), two are runtime facts about the
-    environment and the function table (`divisorSafe`, `targetSafe`), and one is a verification
-    condition over environments (`measureDescends`). Nothing here is a witness and nothing is
-    checked at run time. -/
-
-/-- A loop's descent verification condition: whenever the loop head is entered and one full
-    iteration has run, the measure at the next head is strictly smaller. -/
+/-- The standalone descent condition over two environments. It is not a premise of the checked
+    bundle: a loop's condition is the induction step of its written invariant instead. Kept as the
+    interface to an accepted clause formula. -/
 def MeasureVC {scope : Scope} (condition : Expr scope .bool) (measure : Measure scope) : Prop :=
   ∀ (before after : Umgebung scope),
     exprBool before condition = true →
     measureValue after measure < measureValue before measure
 
-/-- The facts the checker decides about a function table. The two syntactic fields are proved by
-    the walks of `Checked`; the measure field is delivered later by the clause calculus (M5). -/
-structure BCoreChecked (functions : List BFunction) : Prop where
-  /-- Every written break stands below a matching label (decidable local rule). -/
-  breakScoped : ∀ fn ∈ functions, BBraced.breakLabelsOk [] fn.body = true
-  /-- Every direct call names a declared function with fitting parameter types (decidable). -/
-  callsResolved : ∀ fn ∈ functions, BBraced.callsResolved functions fn.body = true
-  /-- Every loop's measure strictly descends (verification condition). -/
-  measureDescends : ∀ {scope : Scope} (condition : Expr scope .bool) (measure : Measure scope),
-    MeasureVC condition measure
-  /-- No checked expression divides by zero in the current environment. -/
-  divisorSafe : ∀ {scope : Scope} (env : Umgebung scope) (ty : Ty .value) (e : Expr scope ty),
-    exprDividesByZero env e = false
-  /-- Every indirect target index denotes a function of the table. -/
-  targetSafe : ∀ n : Nat, (functions[n]?).isSome = true
+/-! The premise bundle of the checked core fragment is indexed by program point. A loop carries a
+    written invariant and a written measure; its condition is the induction step, conditional on the
+    invariant and on the invariants of the enclosing loops. Divisions and indirect targets are
+    indexed by their occurrence, not by all environments or all table indices. -/
 
-/-- A continuation carries the marks of its enclosing labelled loops. The list records the labels
-    still in scope; every other frame is transparent. -/
-inductive BreakMarks : {scope : Scope} → List Identifier → BCont scope → Prop where
-  | nil {scope : Scope} : BreakMarks (scope := scope) [] .nil
-  | mark {scope : Scope} (label : Identifier) (env : Umgebung scope)
-      {labels : List Identifier} {outer : BCont scope} (rest : BreakMarks labels outer) :
-      BreakMarks (label :: labels) (BCont.cons (BFrame.breakMark label env) outer)
-  | skip {outer inner : Scope} (frame : BFrame outer inner) (cont : BCont outer)
-      {labels : List Identifier} (rest : BreakMarks labels cont) :
-      BreakMarks labels (BCont.cons frame cont)
+/-- The invariant assigned to one loop occurrence. -/
+abbrev LoopInv (l : LoopSite) := Umgebung l.scope → Prop
 
-/-- A break whose label is in the carried list finds its mark. -/
-theorem seekBreak_of_breakMarks {scope : Scope} (label : Identifier) (functions : List BFunction)
-    {labels : List Identifier} {cont : BCont scope} (marks : BreakMarks labels cont)
-    (inScope : labels.any (fun enclosing => enclosing.val == label.val) = true) :
-    (seekBreak label functions cont).isSome = true := by
-  induction marks with
-  | nil =>
-      simp only [List.any_nil] at inScope
-      cases inScope
-  | mark found env rest ih =>
-      by_cases same : (found.val == label.val) = true
-      · simp only [seekBreak, if_pos same, Option.isSome]
-      · simp only [List.any_cons, same, Bool.false_or] at inScope
-        simp only [seekBreak, same]
-        exact ih inScope
-  | skip frame cont rest ih =>
-      cases frame with
-      | breakMark found env =>
-          by_cases same : (found.val == label.val) = true
-          · simp only [seekBreak, if_pos same, Option.isSome]
-          · simp only [seekBreak, if_neg same]
-            exact ih inScope
-      | block current => simp only [seekBreak]; exact ih inScope
-      | braced bindings identity => simp only [seekBreak]; exact ih inScope
-      | loop condition measure body remaining => simp only [seekBreak]; exact ih inScope
-      | forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body =>
-          simp only [seekBreak]; exact ih inScope
-      | foreverLoop body => simp only [seekBreak]; exact ih inScope
-      | callReturnVoid callerEnv callerRest => simp only [seekBreak]; exact ih inScope
-      | callReturnBind callerEnv binding restBlock outerRest =>
-          simp only [seekBreak]; exact ih inScope
+/-- The environment of an enclosing loop at a site: shrink the site's environment by the recorded
+    binder prefix. -/
+def EnclosingLoop.envAt {scope : Scope} (e : EnclosingLoop scope) (env : Umgebung scope) :
+    Umgebung e.loop.scope :=
+  Umgebung.schrumpfe e.bs (transportEnv e.eq env)
 
-/-- Each error-producing guard of the core step relation is excluded by the checker facts. -/
-structure CoreErrorFree (c : BaseConfig) : Prop where
-  /-- No checked expression has a zero divisor. -/
-  divisor : ∀ (ty : Ty .value) (e : Expr c.scope ty), exprDividesByZero c.env e = false
-  /-- No indirect target is missing. -/
-  indirect : ∀ n : Nat, c.functions[n]? ≠ none
-  /-- A loop whose head condition holds descends strictly after one iteration. -/
-  measure : ∀ {scope : Scope} (condition : Expr scope .bool) (measure : Measure scope)
-      (before after : Umgebung scope) (remaining : Nat),
-      exprBool before condition = true → remaining = measureValue before measure →
-      measureValue after measure < remaining
-  /-- A break in a continuation carrying its label finds a mark. -/
-  breakMarkFound : ∀ {scope : Scope} (label : Identifier) {labels : List Identifier} {cont : BCont scope},
-      BreakMarks labels cont → labels.any (fun enclosing => enclosing.val == label.val) = true →
-      (seekBreak label c.functions cont).isSome = true
-  /-- Every direct call of every declared function resolves in the table. -/
-  calls : ∀ fn ∈ c.functions, BBraced.callsResolved c.functions fn.body = true
-  /-- Every break of every declared function stands below a matching label. -/
-  breaksScoped : ∀ fn ∈ c.functions, BBraced.breakLabelsOk [] fn.body = true
+/-- A site's environment satisfies every enclosing loop invariant. -/
+def EnclosingInv (invs : (l : LoopSite) → LoopInv l) {scope : Scope}
+    (enclosing : List (EnclosingLoop scope)) (env : Umgebung scope) : Prop :=
+  ∀ e ∈ enclosing, invs e.loop (e.envAt env)
 
-/-- From the named premise bundle to the exclusion of every error step. No assumption beyond
-    `BCoreChecked` is needed: the two syntactic fields are decided, the measure field is a VC, and
-    the break field is discharged against the continuation invariant carried in `CoreErrorFree`. -/
-theorem no_error_step_of_checked (c : BaseConfig) (checked : BCoreChecked c.functions) :
-    CoreErrorFree c where
-  divisor := fun ty e => checked.divisorSafe c.env ty e
-  indirect := fun n missing => call_error_excluded c.functions n (checked.targetSafe n) missing
-  measure := by
-    intro scope condition measure before after remaining headCond remainingEq
-    have descent := checked.measureDescends condition measure before after headCond
-    rw [remainingEq]
-    exact descent
-  breakMarkFound := by
-    intro scope label labels cont marks inScope
-    exact seekBreak_of_breakMarks label c.functions marks inScope
-  calls := checked.callsResolved
-  breaksScoped := checked.breakScoped
+/-- One iteration of a written loop, from the loop head back to the next loop head. The relation is
+    the deterministic small-step relation: the body is entered below a fresh loop frame and the run
+    ends when that frame is at the head again. -/
+def BodyRel {scope : Scope} {result : Option (Ty .value)}
+    (functions : List BFunction) (condition : Expr scope .bool) (measure : Measure scope)
+    (body : BBraced result scope) (env env' : Umgebung scope) : Prop :=
+  match body with
+  | .braces block =>
+      let loopFrame : BFrame scope scope :=
+        .loop condition measure body (measureValue env measure)
+      ∃ (_final : BaseConfig), BaseSteps
+        (mk env (BCont.cons (BFrame.block block)
+          (BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block))
+            (BCont.cons loopFrame BCont.nil))) .running functions)
+        (mk env' (BCont.cons loopFrame BCont.nil) .running functions)
 
-/-- The interface to the clause calculus. Acceptance gives soundness: the formula holds on every
-    assignment in its finite domain. The remaining two premises state what the formula means and
-    how a pair of runtime environments is read as an assignment. They are the vocabulary bridge;
-    the clause language itself carries no `Umgebung`, so the bridge cannot be proved inside it. -/
+/-- The invariant holds at loop entry under the enclosing invariants. -/
+def InvEntry (invs : (l : LoopSite) → LoopInv l) (occ : LoopOccurrence) : Prop :=
+  ∀ env, EnclosingInv invs occ.enclosing env → invs occ.loop env
+
+/-- The counter variant of a range loop. A step from a range frame at the head whose current index
+    is inside the range produces a continuation holding the frame of the next index, with a strictly
+    smaller remaining count. The condition is independent of the particular loop and its invariant;
+    the generic frame step discharges it for every range frame. -/
+def ForRangeCounterVC (functions : List BFunction) {scope : Scope} : Prop :=
+  ∀ {result : Option (Ty .value)} (binding : Binding) (body : BBraced result (binding :: scope))
+    (rlo rhi start stop current : Int)
+    (typeEq : binding.type = .int rlo rhi) (startLower : rlo ≤ start)
+    (stopUpper : stop ≤ rhi) (fromStart : start ≤ current)
+    (env : Umgebung scope) (outerRest : BCont scope),
+    current ≤ stop →
+    ∃ next : BaseConfig,
+      stepFrame env functions
+        (BFrame.forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body)
+        outerRest = some next ∧
+      HasForLoopFrame stop (current + 1) next.rest ∧
+      forLoopRemaining stop (current + 1) < forLoopRemaining stop current
+
+/-- The verification condition of one loop occurrence. A `whileMeasure` loop must preserve its
+    written invariant and strictly descend its written measure over one full iteration whose head
+    condition holds. A `forRange` loop carries the counter variant: an iteration advances its index
+    and strictly lowers the frame's remaining count. -/
+def LoopVC (functions : List BFunction) (invs : (l : LoopSite) → LoopInv l)
+    (occ : LoopOccurrence) : Prop :=
+  match occ with
+  | ⟨.while (scope := scope) condition measure body, enclosing⟩ =>
+      let loop : LoopSite := .while condition measure body
+      ∀ env : Umgebung scope, EnclosingInv invs enclosing env → invs loop env →
+        exprBool env condition = true →
+        ∀ env', BodyRel functions condition measure body env env' →
+          invs loop env' ∧ measureValue env' measure < measureValue env measure
+  | ⟨.forRange (scope := scope) name ordinary lo hi staticLo staticHi body, enclosing⟩ =>
+      let loop : LoopSite := .forRange name ordinary lo hi staticLo staticHi body
+      ∀ env : Umgebung scope, EnclosingInv invs enclosing env → invs loop env →
+        ForRangeCounterVC (scope := scope) functions
+
+/-- The target of an indirect call at this occurrence denotes a declared function. -/
+def TargetVC (functions : List BFunction) (invs : (l : LoopSite) → LoopInv l)
+    (site : IndirectCallSite) : Prop :=
+  ∀ env : Umgebung site.scope, EnclosingInv invs site.enclosing env →
+    (site.target.wert env).wert.toNat < functions.length
+
+/-- No checked division has a zero divisor. The static `Divisor` witness discharges this for every
+    environment, so the clause calculus carries no premise for it. -/
+def DivisionVC (invs : (l : LoopSite) → LoopInv l) (site : DivisionSite) : Prop :=
+  ∀ env : Umgebung site.scope, EnclosingInv invs site.enclosing env →
+    exprDividesByZero env site.expression = false
+
+/-- The named premise bundle: written break scopes and resolved direct calls are decidable local
+    rules; the remaining three fields existentially quantify the invariant assignment supplied by
+    the written clauses. No field is a datum of the checker. -/
+def BCoreChecked (functions : List BFunction) : Prop :=
+  ∃ invs : (l : LoopSite) → LoopInv l,
+    (∀ fn ∈ functions, BBraced.breakLabelsOk [] fn.body = true) ∧
+    (∀ fn ∈ functions, BBraced.callsResolved functions fn.body = true) ∧
+    (∀ fn ∈ functions, ∀ occ ∈ BFunction.loopSites fn,
+      InvEntry invs occ ∧ LoopVC functions invs occ) ∧
+    (∀ fn ∈ functions, ∀ site ∈ BFunction.indirectSites fn, TargetVC functions invs site) ∧
+    (∀ fn ∈ functions, ∀ site ∈ BFunction.divisionSites fn, DivisionVC invs site)
+
+/- Every typed expression has a nonzero divisor at every runtime value. The `Divisor` witness at
+   each division node proves its own right operand nonzero; the remaining nodes recurse. -/
+mutual
+
+theorem exprDividesByZero_false {scope : Scope} {ty : Ty .value} (env : Umgebung scope) :
+    (e : Expr scope ty) → exprDividesByZero env e = false
+  | .div left right nonzero => by
+      simp only [exprDividesByZero]
+      have hz : ((right.wert env).wert == 0) = false :=
+        beq_eq_false_iff_ne.mpr (div_node_no_zero env right nonzero)
+      simp only [hz, false_or, exprDividesByZero_false env left,
+        exprDividesByZero_false env right, Bool.false_or]
+  | .binary _ left right => by
+      simp only [exprDividesByZero, exprDividesByZero_false env left,
+        exprDividesByZero_false env right, Bool.false_or]
+  | .neg operand | .not operand => by
+      simp only [exprDividesByZero, exprDividesByZero_false env operand]
+  | .compare _ left right | .logic _ left right => by
+      simp only [exprDividesByZero, exprDividesByZero_false env left,
+        exprDividesByZero_false env right, Bool.false_or]
+  | .arrayValue items _ _ => by
+      simp only [exprDividesByZero, itemsDividesByZero_false env items]
+  | .arrayIndex base index _ _ => by
+      simp only [exprDividesByZero, exprDividesByZero_false env base,
+        exprDividesByZero_false env index, Bool.false_or]
+  | .tupleValue first second tail => by
+      simp only [exprDividesByZero, exprDividesByZero_false env first,
+        exprDividesByZero_false env second, itemsDividesByZero_false env tail, Bool.false_or]
+  | .tupleField base _ => by
+      simp only [exprDividesByZero, exprDividesByZero_false env base]
+  | .recordValue _ args _ _ => by
+      simp only [exprDividesByZero, labeledDividesByZero_false env args]
+  | .recordField base _ _ _ => by
+      simp only [exprDividesByZero, exprDividesByZero_false env base]
+  | .variantValue _ _ _ _ _ _ payload => by
+      simp only [exprDividesByZero, caseDividesByZero_false env payload]
+  | .textConcat left right | .substring left _ right => by
+      simp only [exprDividesByZero, exprDividesByZero_false env left,
+        exprDividesByZero_false env right, Bool.false_or]
+  | .textIndex base offset => by
+      simp only [exprDividesByZero, exprDividesByZero_false env base,
+        exprDividesByZero_false env offset, Bool.false_or]
+  | .textLength base => by
+      simp only [exprDividesByZero, exprDividesByZero_false env base]
+  | .lit _ | .trueLit | .falseLit | .negativeLit _ | .textLiteral _ => rfl
+  | .variable _ _ _ | .optionIsSome _ _ _ => rfl
+
+theorem itemsDividesByZero_false {scope : Scope} {types : List (Ty .value)}
+    (env : Umgebung scope) : (items : ExprItems scope types) → itemsDividesByZero env items = false
+  | .empty => rfl
+  | .next head tail => by
+      simp only [itemsDividesByZero, exprDividesByZero_false env head,
+        itemsDividesByZero_false env tail, Bool.false_or]
+
+theorem labeledDividesByZero_false {scope : Scope} {labels : List Identifier}
+    {types : List (Ty .value)} (env : Umgebung scope) :
+    (items : LabeledItems scope labels types) → labeledDividesByZero env items = false
+  | .empty => rfl
+  | .next _ head tail => by
+      simp only [labeledDividesByZero, exprDividesByZero_false env head,
+        labeledDividesByZero_false env tail, Bool.false_or]
+
+theorem caseDividesByZero_false {scope : Scope} {ty : Option (Ty .value)}
+    (env : Umgebung scope) : (payload : CasePayload scope ty) → caseDividesByZero env payload = false
+  | .nullary _ => rfl
+  | .value expression => exprDividesByZero_false env expression
+
+end
+
+/-- The division premise is discharged generically: no environment and no invariant can defeat the
+    written divisor witness. -/
+theorem divisionVC_all (invs : (l : LoopSite) → LoopInv l) (site : DivisionSite) :
+    DivisionVC invs site := by
+  intro env _h
+  exact exprDividesByZero_false env site.expression
+
+/-- The interface to the clause calculus. Acceptance gives soundness over the finite domain; the
+    two remaining premises state what the formula means and how a pair of runtime environments is
+    read as an assignment. -/
 theorem MeasureVC_of_clauseAccepted {scope : Scope} (condition : Expr scope .bool)
     (measure : Measure scope) (φ : Formula) (accepted : decide φ = .valid)
     (meaning : ∀ e : Env, Holds e φ →
@@ -143,3 +218,5 @@ theorem MeasureVC_of_clauseAccepted {scope : Scope} (condition : Expr scope .boo
   omega
 
 end Gabbro.Core.Base.Impl
+
+end
