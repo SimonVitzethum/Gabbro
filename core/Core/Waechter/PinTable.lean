@@ -228,13 +228,17 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Policy.PolicyParseErfuellbarAussage, 10097350767390042192),
   (`Gabbro.Core.Policy.PolicyInterfaceErfuellbarAussage, 10296209211889177235),
   (`Gabbro.Core.Policy.PolicyInterfaceTextAgreementAussage, 349177393309318395),
-  (`Gabbro.Core.Ast.SExpr.ResSugarAussage, 7340766941333625019),
+  (`Gabbro.Core.Ast.SExpr.ResSugarAussage, 18287279849210904356),
   (`Gabbro.Core.Ast.SExpr.ResPremisesSatisfiableAussage, 7020954990774588775),
   (`Gabbro.Core.Speicher.Graph.Armv8ZuImmAussage, 17252522277351105412),
   (`Gabbro.Core.Speicher.Graph.Armv8ZuImmErfuellbarAussage, 14386921841901806764),
   (`Gabbro.Core.Ast.FutureOwnership.FutureOwnershipDoubleDischargeRejectedAussage, 363061889303447877),
   (`Gabbro.Core.Base.Impl.VoidCalleeFallsThroughAussage, 3200074457252122257),
-  (`Gabbro.Core.Base.Impl.BindCalleeFallsThroughAussage, 7255642263111676863)
+  (`Gabbro.Core.Base.Impl.BindCalleeFallsThroughAussage, 7255642263111676863),
+  (`Gabbro.Core.Linken.LinkAkzeptanzInhaltAussage, 16781338220861190454),
+  (`Gabbro.Core.Linken.LinkAkzeptanzInhaltErfuellbarAussage, 17653407699422750755),
+  (`Gabbro.Core.Ast.Semantik.PointerTypeBindingErfuellbarAussage, 12141533757914434880),
+  (`Gabbro.Core.Ast.Semantik.PointerTypeUseEigenAussage, 3971991986820913214)
 ]
 
 end Gabbro.Core.Waechter
