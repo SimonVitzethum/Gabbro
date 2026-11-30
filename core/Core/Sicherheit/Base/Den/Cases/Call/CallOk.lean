@@ -43,7 +43,7 @@ theorem denSound_callOk_returned {functions : List BFunction} {result : Option (
     (evalBody : Den functions (DenSubject.braced fn.body calleeEnv) (.returned value))
     (evalBody_ih : ∀ rest : BCont fn.parameters.reverse,
       ∃ c, BaseSteps (startOfSubject (DenSubject.braced fn.body calleeEnv) rest functions) c ∧
-        DenTarget functions rest (.returned value) c) :
+        DenTarget functions rest (.returned value : Outcome fn.result fn.parameters.reverse) c) :
     ∀ rest : BCont before,
       ∃ c, BaseSteps (startOfSubject
           (DenSubject.core (result := result) (.callDirect callee) env) rest functions) c ∧
@@ -66,7 +66,9 @@ theorem denSound_callOk_returned {functions : List BFunction} {result : Option (
     simp only [rest', seekReturn, Option.getD]
   let final : BaseConfig := mk env.toEnv rest .running functions
   refine ⟨final, ?_, ?_⟩
-  · rw [hstart, hc']
+  · rw [hstart]
+    refine run.trans ?_
+    rw [hc']
     apply BaseStep.steps
     unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock
     simp only [calleeRest, restCont]
