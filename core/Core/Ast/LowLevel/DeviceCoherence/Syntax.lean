@@ -74,6 +74,14 @@ def CoherenceParse (text : RawText) (tree : DeviceCoherenceTree form) : Prop :=
 def DeviceCoherenceTree.print (tree : DeviceCoherenceTree form) : RawText :=
   PrintedToken.render tree.printPieces
 
+theorem coherenceLowWord_value {head : Char} {tail : String}
+    (first : isNameStart head) (others : ∀ c ∈ tail.toList, isNamePart c) :
+    (lowWord head tail first others).value = .word (head :: tail.toList) := rfl
+
+theorem coherenceIdentifier_print_value (name : Identifier) : name.print.value = .word name.val := rfl
+
+theorem coherenceSemicolon_value : printSemicolon.value = semicolon := by rfl
+
 theorem coherence_production_print (tree : DeviceCoherenceTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
   cases tree with
@@ -81,6 +89,7 @@ theorem coherence_production_print (tree : DeviceCoherenceTree form) :
       cases mode <;> cases retention <;>
         simp only [DeviceCoherenceTree.production, DeviceCoherenceTree.printPieces,
           coherenceModeKeyword, coherenceModePrint, retentionKeyword, retentionPrint,
-          List.map_cons, List.map_nil]
+          coherenceLowWord_value, coherenceIdentifier_print_value, coherenceSemicolon_value,
+          keyword, String.reduceToList, List.map_cons, List.map_nil]
 
 end Gabbro.Core.Ast.LowLevel.DeviceCoherence
