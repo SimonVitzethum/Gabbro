@@ -72,8 +72,10 @@ def wrapShared (s : BaseSystem) (op : WrapOp) : Shared :=
 def wrapApply (s : BaseSystem) (op : WrapOp) : BaseSystem := s.withShared (wrapShared s op)
 
 /-- An outside algorithm is an effect from an older answer; any other failure is a missing handle. -/
-def wrapError (s : BaseSystem) (op : WrapOp) : ErrorKind :=
-  if ¬ algorithmAdmissible (wrapEnv s op) then .effectFromOlderAnswer else .accessWithoutHandle
+def wrapError (_ : BaseSystem) (op : WrapOp) : ErrorKind :=
+  match op.origin with
+  | .outside => .effectFromOlderAnswer
+  | _ => .accessWithoutHandle
 
 def wrapRel (s : BaseSystem) (op : WrapOp) : Option BaseEvent → BaseSystem → Prop
   | some (.ref st), t => st = wrapStep s op ∧ wrapCan s op ∧ t = wrapApply s op
@@ -93,25 +95,27 @@ def WrapToRefAussage : Prop :=
 theorem wrapToRef : WrapToRefAussage := by
   intro s op hcan
   rcases hcan with ⟨husable, hadm, hrest⟩
-  constructor
-  · cases op.mode <;> rfl
-  constructor
-  · cases hop : op.mode with
-    | operation =>
-        have hkey : keyUsable (wrapEnv s op) op.purpose := by simpa only [hop] using hrest.1
-        have hnonce : match op.nonce with | none => True | some _ => nonceFresh (wrapEnv s op) := by
-          simpa only [hop] using hrest.2
-        have hhyg := cryptoStepHygienic op.purpose (wrapEnv s op) hkey hnonce hadm
-        simpa only [wrapStep, hop, cryptoHygienicAt] using hhyg
-    | egress =>
-        have hkeyAny : keyUsableAny (wrapEnv s op) := by simpa only [hop] using hrest.1
-        have hhyg := wrapStepHygienic (wrapEnv s op) hkeyAny
-        simpa only [wrapStep, hop, cryptoHygienicAt] using hhyg
-  · cases hop : op.mode with
-    | operation =>
-        simpa only [wrapStep, hop, memorySafeAt] using husable
-    | egress =>
-        simp only [wrapStep, hop, memorySafeAt]
+  cases hop : op.mode with
+  | operation =>
+      rw [hop] at hrest
+      have hkey : keyUsable (wrapEnv s op) op.purpose := hrest.1
+      have hnonce : match op.nonce with | none => True | some _ => nonceFresh (wrapEnv s op) := hrest.2
+      have hhyg := cryptoStepHygienic op.purpose (wrapEnv s op) hkey hnonce hadm
+      constructor
+      · simp only [wrapApply, BaseSystem.withShared, wrapShared, hop, wrapStep,
+          BaseSystem.toRef, Step.apply, State.charge]
+      constructor
+      · simpa only [wrapStep, hop, cryptoHygienicAt, wrapEnv] using hhyg
+      · simpa only [wrapStep, hop, memorySafeAt] using husable
+  | egress =>
+      rw [hop] at hrest
+      have hkeyAny : keyUsableAny (wrapEnv s op) := hrest.1
+      have hhyg := wrapStepHygienic (wrapEnv s op) hkeyAny
+      constructor
+      · simp only [wrapApply, BaseSystem.withShared, wrapShared, hop, wrapStep, BaseSystem.toRef]
+      constructor
+      · simpa only [wrapStep, hop, cryptoHygienicAt, wrapEnv] using hhyg
+      · simp only [wrapStep, hop, memorySafeAt]
         exact ⟨husable, hrest.2⟩
 
 /-- The error event of a wrap use occurs exactly when its precondition fails. -/
@@ -162,25 +166,39 @@ def WrapFrameAussage : Prop :=
 
 theorem wrapFrame : WrapFrameAussage := by
   intro s op
-  simp only [wrapApply, BaseSystem.withShared, wrapShared]
+  cases op.mode <;>
+    simp only [wrapApply, BaseSystem.withShared, wrapShared, and_self, true_and, and_true]
 
 /-- One admitted wrap operation exists with all its premises satisfied. -/
 def wrapOp0 : WrapOp := ⟨0, ⟨100, 0, true⟩, some 200, 7, 300, .operation, .compileTime, none, 0⟩
 
-def wrapTestStart : BaseSystem :=
-  let s := groupStart
-  { s with shared :=
-    { s.shared with
-      cells := Ref.upd (Ref.upd s.shared.cells 100 (some ⟨1, 0, 0, 1, .key, 7, .live⟩))
-        200 (some ⟨1, 0, 0, 0, .nonce, 0, .live⟩)
-      held := Ref.upd s.shared.held 0 [⟨100, 0, true⟩] } }
+def wrapTestShared : Shared where
+  cells := fun l => match l with
+    | 100 => some ⟨1, 0, 0, 1, .key, 7, .live⟩
+    | 200 => some ⟨1, 0, 0, 0, .nonce, 0, .live⟩
+    | _ => none
+  word := fun _ => 0
+  held := fun c => match c with
+    | 0 => [⟨100, 0, true⟩]
+    | _ => []
+  events := []
+  answered := []
+  elapsed := fun _ => 0
+  noncesSeen := []
+  ended := fun _ => false
+  lockOwner := fun _ => none
+  lockQueue := fun _ => []
+  questions := []
+  devices := fun _ => 0
+  coreOf := fun c => c
+
+def wrapTestStart : BaseSystem := { groupStart with shared := wrapTestShared }
 
 theorem wrapCan_erfuellbar : ∃ (s : BaseSystem) (op : WrapOp), wrapCan s op := by
   refine ⟨wrapTestStart, wrapOp0, ?_⟩
   unfold wrapCan wrapEnv
-  simp only [wrapOp0, wrapTestStart, BaseSystem.toRef, Ref.upd,
-    if_pos rfl, if_neg (by decide : (100 : Nat) ≠ 200), if_neg (by decide : (0 : Nat) ≠ 1),
+  simp only [wrapOp0, wrapTestStart, wrapTestShared, BaseSystem.toRef,
     Usable, List.mem_cons, List.not_mem_nil, or_false,
-    keyUsable, keyCell, nonceFresh, algorithmAdmissible, reduceCtorEq, and_self]
+    keyUsable, keyCell, nonceFresh, algorithmAdmissible, reduceCtorEq, and_self, true_and, and_true]
 
 end Gabbro.Core.Base.Impl
