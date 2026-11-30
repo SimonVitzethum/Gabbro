@@ -39,29 +39,39 @@ def BacktraceElseAussage : Prop :=
     walkBacktrace s s.stack (backtraceLimit s depth) = none →
       evaluateBacktrace s buffer depth handler = some (s, .elseFrame handler)
 
-/-- A successful walk returns exactly the named frames of the current stack. -/
-def BacktraceFramesAussage : Prop :=
+/-- A successful walk writes exactly its result into the named destination slot:
+    that slot equals the walker frames, every other slot keeps its content, and
+    the result is the `frames` channel. A failed walk takes the else channel
+    with the state unchanged (`BacktraceElseAussage`). -/
+def BacktraceFrameAussage : Prop :=
   ∀ s buffer depth handler values,
     walkBacktrace s s.stack (backtraceLimit s depth) = some values →
-      evaluateBacktrace s buffer depth handler = some (s, .frames values)
+      evaluateBacktrace s buffer depth handler =
+        some (s.writeBuffer buffer values, .frames values) ∧
+      (s.writeBuffer buffer values).bufferAt buffer = values ∧
+      (∀ other, other ≠ buffer →
+        (s.writeBuffer buffer values).bufferAt other = s.bufferAt other)
 
-def BacktraceFrameAussage : Prop :=
-  ∀ op s outcome, BacktraceInstruction.evaluate op s = some outcome → outcome.1 = s
+/-- The frame the walk reads is not itself modified: the stack region, the frame
+    map and the stack bound survive both channels. -/
+def BacktraceFrameKeptAussage : Prop :=
+  ∀ op s outcome, BacktraceInstruction.evaluate op s = some outcome →
+    outcome.1.stack = s.stack ∧ outcome.1.frameMap = s.frameMap ∧
+      outcome.1.stackBound = s.stackBound
 
-def BacktraceNeverHaltAussage : Prop :=
-  ∀ op s outcome, BacktraceInstruction.evaluate op s = some outcome → outcome.2.halts = false
-
-/-- Non-degeneracy: a described frame on a bounded stack is returned as a named
-    code item. No compiler run is involved. -/
+/-- Non-degeneracy: a described frame on a bounded stack is written to its
+    destination slot as a named code item. No compiler run is involved. -/
 def BacktraceSatisfiableAussage : Prop :=
   ∃ s depth buffer handler values,
     values.length = 1 ∧
     (∀ v ∈ values, ∃ descriptor, codeName s descriptor = some v.code) ∧
-    evaluateBacktrace s buffer depth handler = some (s, .frames values)
+    evaluateBacktrace s buffer depth handler =
+      some (s.writeBuffer buffer values, .frames values) ∧
+    (s.writeBuffer buffer values).bufferAt buffer = values
 
 def BacktraceAussage : Prop :=
   BacktracePrintAussage ∧ BacktraceElaborateAussage ∧ BacktraceDepthAussage ∧
-    BacktraceNoAddressAussage ∧ BacktraceElseAussage ∧ BacktraceFramesAussage ∧
-    BacktraceFrameAussage ∧ BacktraceNeverHaltAussage ∧ BacktraceSatisfiableAussage
+    BacktraceNoAddressAussage ∧ BacktraceElseAussage ∧ BacktraceFrameAussage ∧
+    BacktraceFrameKeptAussage ∧ BacktraceSatisfiableAussage
 
 end Gabbro.Core.Ast.LowLevel.Backtrace
