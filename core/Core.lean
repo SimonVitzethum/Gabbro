@@ -92,13 +92,16 @@ public import Core.Katalog.Rows.Hammering
 public import Core.Linken.Chirurgie.RahmenFelder
 public import Core.Linken.Chirurgie.FrameLauf
 public import Core.Linken.Chirurgie.BandZuordnung
+public import Core.Linken.Chirurgie.Satz.KontextGleich
 public import Core.Linken.Chirurgie.EintrittBand
 public import Core.Linken.Chirurgie.PrivatZiel
 public import Core.Linken.Montage.LaufInvariante
+public import Core.Linken.Montage.Abgeschlossen
 public import Core.Linken.Montage.Bruecke
 public import Core.Linken.Montage.Band
 public import Core.Linken.Montage.EintritteImBand
 public import Core.Linken.Montage.SegmentChirurgie
+public import Core.Linken.Montage.SegmentEintritt
 public import Core.Linken.Montage.SegmentStart
 public import Core.Linken.Montage.Grenze
 public import Core.Linken.Montage.StartEintritt

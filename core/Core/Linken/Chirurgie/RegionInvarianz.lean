@@ -1,6 +1,6 @@
 module
 
-public import Core.Linken.Chirurgie.SegmentStimmt
+public import Core.Linken.Chirurgie.Satz.SegmentStimmt
 
 @[expose] public section
 

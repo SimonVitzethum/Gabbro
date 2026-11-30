@@ -1,6 +1,6 @@
 module
 
-public import Core.Linken.Chirurgie.Segment
+public import Core.Linken.Chirurgie.Satz.KontextGleich
 public import Core.Linken.Abgeschottet
 
 @[expose] public section
