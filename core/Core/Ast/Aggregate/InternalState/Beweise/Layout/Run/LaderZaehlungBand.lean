@@ -154,19 +154,18 @@ private theorem bandSchrittEinzel {before after : Scope} (d : Decl before after)
     | cons c cs => simp_all
   have countPc : zaehleVerlaengert ((pre ++ (decl d).code ++ tail).take off) =
       zaehleVerlaengert pre := by
-    rw [← hlen]
-    rw [List.take_left]
+    rw [← hlen, List.append_assoc, List.take_left]
   have countOut : zaehleVerlaengert ((pre ++ (decl d).code ++ tail).take out.pc) =
       zaehleVerlaengert pre + (if verlaengertGlobale b then 1 else 0) := by
     rw [outPc, ← hlen, codeSingle]
     rw [show (pre ++ [b] ++ tail).take (pre.length + 1) = pre ++ [b] by
-      rw [List.append_assoc]
       apply List.take_left'
-      simp only [List.length_cons, List.length_nil]]
+      simp only [List.length_append, List.length_cons, List.length_nil]]
     rw [zaehleVerlaengert_append]
     simp only [zaehleVerlaengert, List.take_nil, Nat.add_zero]
   simp only [Nat.add_zero]
   rw [countPc, countOut]
+  exact le_rfl
 
 theorem bandSchritt{before after : Scope} (d : Decl before after)
     (pre tail : List Befehl) {off : Nat} (hlen : pre.length = off)
@@ -216,24 +215,23 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
         rw [rpc, codeLen]
         omega
       have countPc : zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take off) =
-          zaehleVerlaengert pre := by rw [← hlen]; rw [List.take_left]
+          zaehleVerlaengert pre := by rw [← hlen, List.append_assoc, List.take_left]
       have countOut : zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take out.pc) =
           zaehleVerlaengert pre := by
         rw [outPc]
         rw [show (pre ++ (decl d0).code ++ tail).take (off + (decl d0).code.length) =
             pre ++ (decl d0).code by
-          rw [← List.append_assoc]
           apply List.take_left'
-          simp only [List.length_append, hlen]]
+          rw [List.length_append, hlen]]
         rw [zaehleVerlaengert_append]
         have hd : zaehleVerlaengert (decl d0).code = 0 := by
           rw [decl_zaehleVerlaengert d0]
           rfl
         rw [hd, Nat.add_zero]
-      simp only [Nat.add_zero]
-      rw [countPc, countOut]
       dsimp only [head, functionInstruction, Fragment.functionHeader]
       simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
+      simp only [Nat.add_zero]
+      rw [countPc, countOut]
   | asyncFunction args =>
       have hlen1 : (LaderDeclCode d0).length = 1 := by
         dsimp only [d0]
@@ -274,26 +272,26 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
         rw [hout]
         simp only [Befehl.auswerten, head, asyncFunctionHeader, Fragment.functionHeader, Id.run]
         rw [rpc, codeLen]
+        dsimp only [poll, d0]
         omega
       have countPc : zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take off) =
-          zaehleVerlaengert pre := by rw [← hlen]; rw [List.take_left]
+          zaehleVerlaengert pre := by rw [← hlen, List.append_assoc, List.take_left]
       have countOut : zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take out.pc) =
           zaehleVerlaengert pre := by
         rw [outPc]
         rw [show (pre ++ (decl d0).code ++ tail).take (off + (decl d0).code.length) =
             pre ++ (decl d0).code by
-          rw [← List.append_assoc]
           apply List.take_left'
-          simp only [List.length_append, hlen]]
+          rw [List.length_append, hlen]]
         rw [zaehleVerlaengert_append]
         have hd : zaehleVerlaengert (decl d0).code = 0 := by
           rw [decl_zaehleVerlaengert d0]
           rfl
         rw [hd, Nat.add_zero]
-      simp only [Nat.add_zero]
-      rw [countPc, countOut]
       dsimp only [head, asyncFunctionHeader, Fragment.functionHeader]
       simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
+      simp only [Nat.add_zero]
+      rw [countPc, countOut]
   | constant cn ordinary written valid value static fits =>
       have declLen : (decl d0).code.length = (expr 0 value).code.length + 1 := by
         dsimp only [d0]
@@ -321,7 +319,7 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
               have lk' : (pre ++ ((decl d0).code ++ tail))[j]? = some b' := by
                 simpa only [List.append_assoc] using lk
               rw [List.getElem?_append_right (by rw [hlen]; omega)] at lk'
-              simpa only [Nat.add_sub_cancel_left] using lk'
+              simpa only [hlen, Nat.add_sub_cancel_left] using lk'
             have jExpr : (expr 0 value).code[j - off]? = some b' := by
               have ji : j - off < (expr 0 value).code.length := by omega
               simpa only [d0, decl, Fragment.anhaengen, Fragment.einzel,
@@ -331,10 +329,13 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
               zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take (off + i)) :=
             zaehleVerlaengert_take_gleich _ outGe hfree
           rw [countEq]
+          dsimp only [d0]
           simp only [hb, Bool.false_eq_true, if_false, Nat.add_zero]
         · have outPc : out.pc = off + i := by
-            rw [hout, stopped, rpc]
+            rw [hout, stopped, Rahmen.halt]
+            exact rpc
           rw [outPc]
+          dsimp only [d0]
           simp only [hb, Bool.false_eq_true, if_false, Nat.add_zero]
       · have hiD : i < (decl d0).code.length := by
           simpa only [d0, LaderDeclCode] using inside
