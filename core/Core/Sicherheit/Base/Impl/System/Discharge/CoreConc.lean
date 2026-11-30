@@ -292,31 +292,31 @@ theorem guarantee_of_good {P : Ref.State → Ref.Step → Prop}
 
 theorem coreConcGuarantee_memorySafe : GroupRulesGuarantee Ref.memorySafeAt coreConcGroupRules  := by
   intro name
-  guarantee_of_good (fun _ _ h => h.1) (coreConcGuaranteeGood name)
+  exact guarantee_of_good (fun _ _ h => h.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_toctouFree : GroupRulesGuarantee Ref.toctouFreeAt coreConcGroupRules  := by
   intro name
-  guarantee_of_good (fun _ _ h => h.2.1) (coreConcGuaranteeGood name)
+  exact guarantee_of_good (fun _ _ h => h.2.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_leakFree : GroupRulesGuarantee Ref.leakFreeAt coreConcGroupRules  := by
   intro name
-  guarantee_of_good (fun _ _ h => h.2.2.1) (coreConcGuaranteeGood name)
+  exact guarantee_of_good (fun _ _ h => h.2.2.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_noDownFlow : GroupRulesGuarantee Ref.noDownFlowAt coreConcGroupRules  := by
   intro name
-  guarantee_of_good (fun _ _ h => h.2.2.2.1) (coreConcGuaranteeGood name)
+  exact guarantee_of_good (fun _ _ h => h.2.2.2.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_cryptoHygienic : GroupRulesGuarantee Ref.cryptoHygienicAt coreConcGroupRules  := by
   intro name
-  guarantee_of_good (fun _ _ h => h.2.2.2.2.1) (coreConcGuaranteeGood name)
+  exact guarantee_of_good (fun _ _ h => h.2.2.2.2.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_confinement : GroupRulesGuarantee Ref.confinementAt coreConcGroupRules  := by
   intro name
-  guarantee_of_good (fun _ _ h => h.2.2.2.2.2.1) (coreConcGuaranteeGood name)
+  exact guarantee_of_good (fun _ _ h => h.2.2.2.2.2.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_erasure : GroupRulesGuarantee Ref.erasureAt coreConcGroupRules  := by
   intro name
-  guarantee_of_good (fun _ _ h => h.2.2.2.2.2.2) (coreConcGuaranteeGood name)
+  exact guarantee_of_good (fun _ _ h => h.2.2.2.2.2.2) (coreConcGuaranteeGood name)
 
 /-- A real spawn step of the core/concurrency record over the two-context concurrency start. -/
 theorem coreConcSpawnStep :
