@@ -62,8 +62,11 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Presence.Cut.SprungzielBe
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBody
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyZieleBasis
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyZiele
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyZieleStrikt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionBodyEnd
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBody
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBodyTransport
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBodyAuswerten
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.FunctionHasContinuation
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.NachfolgerPcSchnitt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LagerAusLage
