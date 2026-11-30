@@ -79,10 +79,10 @@ public import Core.Trusted.Proofs.System.State
 public import Core.Trusted.Proofs.System.Event
 public import Core.Trusted.Proofs.System.Rules
 public import Core.Trusted.Proofs.System.Step
-public import Core.Trusted.ToRef
-public import Core.Trusted.Refines
-public import Core.Trusted.Safety
-public import Core.Trusted.RaceBudget
+public import Core.Trusted.Proofs.System.ToRef
+public import Core.Trusted.Proofs.System.Refines
+public import Core.Trusted.Proofs.System.Safety
+public import Core.Trusted.Proofs.System.RaceBudget
 public import Core.Trusted.Proofs.System.Erfuellbar
 public import Core.Trusted.Proofs.System.Satisfiable
 public import Core.Trusted.Proofs.System.Group.External.CommonExt1

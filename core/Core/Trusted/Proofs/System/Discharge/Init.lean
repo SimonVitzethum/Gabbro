@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.RaceBudget
+public import Core.Trusted.Proofs.System.RaceBudget
 
 /-
   The initial premises of the race and budget consequences. A start state carries an empty event

@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.System.Group.BExternalPart3
-public import Core.Trusted.Refines
+public import Core.Trusted.Proofs.System.Refines
 public import Core.Trusted.Proofs.System.Group.Common
 public import Core.Trusted.Proofs.System.Group.Aussagen
 public import Core.Trusted.Proofs.System.Group.Concurrency.Rules

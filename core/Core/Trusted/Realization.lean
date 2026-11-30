@@ -1,0 +1,81 @@
+module
+
+public import Core.Trusted.Simulation
+public import Core.Trusted.Properties2
+
+/-
+  The single interface through which the whole of `Core` is judged. The model contains no runnable
+  code: it is a model of the language. Unsafe behavior in the model machine is only a stopping error
+  step, so every step of every program carries all per-step guarantees; acceptance only rules out
+  error steps. `Realization` is the bridge from such a model machine to the reference machine `Ref`:
+  its steps follow `Ref` and every program, accepted or not, satisfies the guarantees. The statement
+  `Realization.Correct` adds non-degeneracy. Whatever else `Core` defines matters for correctness
+  only as far as the kernel needs it to construct a realization. This file holds definitions and
+  statements only; their proofs live in `Trusted/Proofs/Ref/RealizationProofs`.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- All per-step guarantees of the reference machine at once; `d` is the declared constant duration. -/
+def stepGuarantees (d : Nat) (s : State) (r : Step) : Prop :=
+  memorySafeAt s r ∧ toctouFreeAt s r ∧ leakFreeAt s r ∧ noDownFlowAt s r ∧ cryptoHygienicAt s r ∧
+  erasureAt s r ∧ confinementAt s r ∧ lockDisciplineAt s r ∧ askProvenanceAt s r ∧ devicePhaseAt s r ∧
+  activeOnlyAt s r ∧ crashConsistentAt s r ∧ ctEqDurAt d s r ∧ barrierCompleteAt s r ∧
+  rightsOnlyShrinkAt s r ∧ jumpDeclaredAt s r ∧ takeBackOrderAt s r
+
+/-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/
+structure RunGuarantees (d : Nat) (init : State) (run : Run) : Prop where
+  memorySafe : MemorySafe init run
+  toctouFree : ToctouFree init run
+  leakFree : LeakFree init run
+  noDownFlow : NoDownFlow init run
+  cryptoHygienic : CryptoHygienic init run
+  erasure : Erasure init run
+  confinement : Confinement init run
+  lockDiscipline : LockDiscipline init run
+  askProvenance : AskProvenance init run
+  devicePhase : DevicePhase init run
+  activeOnly : ActiveOnly init run
+  crashConsistent : CrashConsistent init run
+  constTime : ConstTime d init run
+  barrierComplete : BarrierComplete init run
+  rightsOnlyShrink : RightsOnlyShrink init run
+  jumpDeclared : JumpDeclared init run
+  erasureOrder : ErasureOrder init run
+
+/-- A model machine bridged to `Ref`: every step follows its emitted reference step or is invisible,
+    every step of every program carries the guarantees, and an accepted program never makes an error
+    step. `accepts` is a proposition, not a Boolean checker: decidability of acceptance is a theorem. -/
+structure Realization where
+  Program : Type
+  Sys : Type
+  Ev : Type
+  init : Program → Sys
+  step : Program → Sys → Option Ev → Sys → Prop
+  emit : Option Ev → Option Step
+  abs : Sys → State
+  isError : Ev → Prop
+  accepts : Program → Prop
+  constDuration : Nat
+  simulates : ∀ p, Simulates (step p) emit abs
+  stepsGuaranteed : ∀ p, VisibleSteps (step p) emit abs (stepGuarantees constDuration)
+  progress : ∀ p, accepts p → ∀ s e t, Reaches (step p) (init p) s → step p s e t →
+    ∀ ev, e = some ev → ¬ isError ev
+
+/-- A degenerate realization cannot satisfy this: accepted and rejected programs exist, and every
+    constructor of `Ref.Step` is emitted at a reachable step of some accepted program. -/
+def Realization.NonVacuous (R : Realization) : Prop :=
+  (∃ p, R.accepts p) ∧ (∃ p, ¬ R.accepts p) ∧
+  ∀ r : Step, ∃ p, R.accepts p ∧ ∃ s e t r', Reaches (R.step p) (R.init p) s ∧ R.step p s e t ∧
+    R.emit e = some r' ∧ r'.ctorIdx = r.ctorIdx
+
+/-- The single claim of the whole model: the realization is non-degenerate and every finite run of
+    every program satisfies all per-step guarantees. -/
+def Realization.Correct (R : Realization) : Prop :=
+  R.NonVacuous ∧ ∀ p, ∀ {u}, Reaches (R.step p) (R.init p) u →
+    ∃ run : Run, R.abs u = State.after (R.abs (R.init p)) run ∧
+      RunGuarantees R.constDuration (R.abs (R.init p)) run
+
+end Gabbro.Core.Ref
