@@ -308,7 +308,7 @@ theorem deviceControl_frame : DeviceControlFrameAussage := by
     · rcases hrule with ⟨d, cap, hok, heq, ht⟩
       subst t
       simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
-        Ref.State.charge, Ref.State.mk.injEq, true_and]
+        deviceTakeBackStep, Ref.State.charge, Ref.State.mk.injEq, true_and]
     · rw [ht]
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
 
