@@ -190,6 +190,4 @@ termination_by n
 end
 
 
-#check (ContGood.eq_1 : False)
 #check (ContGood.eq_def : False)
-#check (FrameGood.eq_1 : False)
