@@ -459,18 +459,18 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Crypto.CtEqDataAussage, 7165974803516623882),
   (`Gabbro.Core.Crypto.CryptoNoOutsideAlgorithmAussage, 9034303074219970692),
   (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082),
-  (`Gabbro.Core.Ast.LowLevel.IrqAussagen, 0),
-  (`Gabbro.Core.Ast.LowLevel.InterruptsOffAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.PriorityAtLeastAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.SendInterruptAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.RouteLineAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.TimerSetAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.WatchAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.DebugEntryAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.StepAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.CounterStartAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.PerfOverflowAussage, 0),
-  (`Gabbro.Core.Ast.LowLevel.schemaIrq, 0)
+  (`Gabbro.Core.Ast.LowLevel.IrqAussagen, 1938053375986985315),
+  (`Gabbro.Core.Ast.LowLevel.InterruptsOffAussage, 15708713020831429530),
+  (`Gabbro.Core.Ast.LowLevel.PriorityAtLeastAussage, 3088859174717944157),
+  (`Gabbro.Core.Ast.LowLevel.SendInterruptAussage, 7784228654412727580),
+  (`Gabbro.Core.Ast.LowLevel.RouteLineAussage, 11913401746047436915),
+  (`Gabbro.Core.Ast.LowLevel.TimerSetAussage, 11518230061439935529),
+  (`Gabbro.Core.Ast.LowLevel.WatchAussage, 14932943691372802150),
+  (`Gabbro.Core.Ast.LowLevel.DebugEntryAussage, 8640928096434583868),
+  (`Gabbro.Core.Ast.LowLevel.StepAussage, 10638142617764228409),
+  (`Gabbro.Core.Ast.LowLevel.CounterStartAussage, 7069332364335232656),
+  (`Gabbro.Core.Ast.LowLevel.PerfOverflowAussage, 9532026656933212557),
+  (`Gabbro.Core.Ast.LowLevel.schemaIrq, 10782874406359896740)
 ]
 
 end Gabbro.Core.Waechter
