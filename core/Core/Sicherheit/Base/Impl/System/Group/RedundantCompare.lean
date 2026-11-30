@@ -64,7 +64,7 @@ theorem redundantCompare : RedundantCompareAussage := by
     · simp only [redundantCompareStep, Ref.ctEqDurAt]
     · simp only [redundantCompareStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
         Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
-        and_self, BaseSystem.toRef]
+        and_self, and_true, BaseSystem.toRef]
       exact ⟨hok.2.1, hok.2.2⟩
   · rcases hs with ⟨_, he, ht⟩
     exact Or.inr ⟨ErrorKind.accessWithoutHandle, he, ht⟩
