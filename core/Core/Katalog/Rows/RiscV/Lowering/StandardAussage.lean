@@ -87,10 +87,22 @@ theorem lowerRiscVKorrektStandardTeil2 : LowerRiscVKorrektStandardTeil2Aussage :
         contradicting `hk.2.1` or `hk.2.2.1`. A finite proof needs an explicit case split on the
         first `koh`-only step, with the `rfInternPo` attachment of standard mapping.
 
-  Once (1)–(5) are proved, `lowerRiscVKorrektStandard : LowerRiscVKorrektStandardAussage` follows by
-  `konsistentVonOb` (KorrektUnbedingt.lean:61) adapted to the combined relation, and the old
-  `lowerRiscVKorrekt` is then `fun L hk => lowerRiscVKorrektStandard (standardVonUeberfenzt L) hk`
-  (StandardVergleich.lean:26).
-  -/
+   Once (1)–(5) are proved, `lowerRiscVKorrektStandard : LowerRiscVKorrektStandardAussage` follows by
+   `konsistentVonOb` (KorrektUnbedingt.lean:61) adapted to the combined relation, and the old
+   `lowerRiscVKorrekt` is then `fun L hk => lowerRiscVKorrektStandard (standardVonUeberfenzt L) hk`
+   (StandardVergleich.lean:26).
+
+   IMM ROUTE (not completed). The alternative is `RvwmoKonsistent H W -> ImmKonsistent H I ->
+   H.Konsistent -> G.Konsistent`, with `I` the pullback of `rvwmoImmZusatz W` along `ab` and the
+   last step `Einbettung.konsistent`. The hardware-side transfer is `rvwmo_to_imm` in
+   `Speicher/Litmus/Imm/RiscV.lean`; its basis clauses (shape, completeness, RMW atomicity,
+   source-before-update) and the external `ar` edges are proved there. Two obligations block it:
+   the `hb;eco` transfer of (1) above, which needs the restricted alternation lemma described in
+   `Imm/RiscV.lean` (global `ObOderKohSchritt` acyclicity is false), and the missing `scBasisInAr`
+   datum: `ImmZuRC11.scBasisInAr` is a premise of `imm_to_rc11`, but no rule of `Modell.lean`'s
+   `ppo` carries source `pscBasis` into IMM `ar` for the cheap mapping. The unblessed-fence,
+   dependency-chain and strong-RMW `ar` clauses of `rvwmo_to_imm` likewise have no counterpart in
+   RVWMO rules 1-13; these are modelling gaps, not proof gaps.
+   -/
 
 end Gabbro.Core.Katalog.Rows.RiscV.Lowering
