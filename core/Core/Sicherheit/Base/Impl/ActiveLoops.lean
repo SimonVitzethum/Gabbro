@@ -41,8 +41,9 @@ theorem activeLoopsInv_step : ActiveLoopsInvStepAussage := by
       cases frame with
       | loop condition measure body remaining =>
           simp only [ActiveLoopsInv, hrest]
-          simpa only [transportEnv] using
-            exposed (result := _) condition measure body remaining outer hrest
+          exact ⟨trivial, by
+            simpa only [transportEnv] using
+              exposed (result := _) condition measure body remaining outer hrest⟩
       | forLoop binding rlo rhi start stop currentValue typeEq startLower stopUpper fromStart body =>
           simp only [ActiveLoopsInv, hrest]
       | foreverLoop body =>
