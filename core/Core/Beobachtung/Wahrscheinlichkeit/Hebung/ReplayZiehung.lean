@@ -73,7 +73,7 @@ theorem drawHwlauf_konform {k : Katalog} {h : Umgebung} (t : Nat) (endpunkt : En
       cases mem
     constructor
     · intro e he
-      simp at he
+      simp only [Bool.false_eq_true] at he
     · intro offer
       cases offer with
       | inl medium => cases medium
@@ -184,12 +184,13 @@ theorem drawReplay_erfuellbar :
   have marker : Zufallsfrage B q.question := rfl
   have pending : q ∈ s.fragen := by
     change q ∈ basis.fragen ++ [q]
-    simp
+    simp only [List.mem_append, List.mem_singleton, or_true]
   have einmal : ∀ e ∈ s.antworten, e.questionInstance ≠ q.questionInstance := by
-    simp [s, basis, Zustand.start, Zustand.frage]
+    intro e mem
+    simp only [s, basis, Zustand.start, Zustand.frage, List.not_mem_nil] at mem
   have delivery : (hwbase.angebot 1).delivery q.question.endpoint = true := by
     change decide (q.question.endpoint = .cProcess) = true
-    simp [q]
+    simp only [q, decide_true]
   have supported : k.plattform.operationAngeboten q.question = true := rfl
   have valid : q.question.zugriffe.all
       ((hbase.politik.sicht 1 s.verlauf).gueltig q.question.endpoint) = true := by
@@ -213,7 +214,7 @@ theorem drawReplay_erfuellbar :
       einmal delivery supported valid ready
       Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig code baseBand index0
   have keinAbsturz : (run'.angebot 1).crash = false := by
-    simp [run', hwbase, drawHwlauf, drawAngebot]
+    simp only [run', hwbase, drawHwlauf, drawAngebot, if_pos rfl, if_true]
   have impl : ImplSchritt E0.einrichtung E0.system k run' 1 s
       (SchrittWahl.antwort (Wahl := Unit) a, spur) s' :=
     ImplSchritt.antwort keinAbsturz schritt
@@ -242,15 +243,16 @@ theorem drawReplay_erfuellbar :
         cases n with
         | zero =>
             exact .wartet rfl rfl (leerLauffolge_keinSchritt E' run' 0
-              (by simp [run', hwbase, drawHwlauf, drawAngebot])
-              (by simp [run', hwbase, drawHwlauf]) s)
+              (by simp only [run', hwbase, drawHwlauf, drawAngebot, if_neg (by decide : (0 : Nat) ≠ 1)])
+              (by simp only [run', hwbase, drawHwlauf]) s)
         | succ n =>
             cases n with
             | zero => exact .schritt rfl (Lauffolge.schritt impl)
             | succ n =>
+                have hne1 : n + 2 ≠ 1 := by omega
                 exact .wartet rfl rfl (leerLauffolge_keinSchritt E' run' (n + 2)
-                  (by simp [run', hwbase, drawHwlauf, drawAngebot])
-                  (by simp [run', hwbase, drawHwlauf]) s') }
+                  (by simp only [run', hwbase, drawHwlauf, drawAngebot, if_neg hne1])
+                  (by simp only [run', hwbase, drawHwlauf]) s') }
   let zeitIdle : Zeitlauf (Lauffolge E' hwIdle) :=
     { zustand := fun _ => some s
       spur := fun _ => none
@@ -265,11 +267,11 @@ theorem drawReplay_erfuellbar :
   have repDraw : ∀ b : Band, b B.quelle.id 0 = 0 →
       replay b = (⟨start, run', zeitDraw⟩ : Maschine.Lauf E') := by
     intro b hb
-    simp [replay, hb]
+    simp only [replay, if_pos hb]
   have repIdle : ∀ b : Band, b B.quelle.id 0 ≠ 0 →
       replay b = (⟨start, hwIdle, zeitIdle⟩ : Maschine.Lauf E') := by
     intro b hb
-    simp [replay, hb]
+    simp only [replay, if_neg hb]
   let S : Scheduler := ⟨fun _ _ => 0⟩
   have zulaessig : ∀ band, Maschine.Laeufe E' h' (replay band) := by
     intro band
@@ -293,11 +295,11 @@ theorem drawReplay_erfuellbar :
             exact h
     by_cases hb1 : b1 B.quelle.id 0 = 0
     · have hb2 : b2 B.quelle.id 0 = 0 := hbband.1 hb1
-      have gl : replay b1 = replay b2 := by simp [replay, hb1, hb2]
+      have gl : replay b1 = replay b2 := by simp only [replay, if_pos hb1, if_pos hb2]
       rw [gl]
       exact ⟨rfl, rfl⟩
     · have hb2 : b2 B.quelle.id 0 ≠ 0 := fun h => hb1 (hbband.2 h)
-      have gl : replay b1 = replay b2 := by simp [replay, hb1, hb2]
+      have gl : replay b1 = replay b2 := by simp only [replay, if_neg hb1, if_neg hb2]
       rw [gl]
       exact ⟨rfl, rfl⟩
   have folgt : ∀ (band : Band) (t : Nat) (c : Kontext) (w : Unit)
@@ -313,7 +315,7 @@ theorem drawReplay_erfuellbar :
       | zero => rw [zs0] at folge; cases folge
       | succ t =>
           cases t with
-          | zero => rw [zs1] at folge; simp at folge
+          | zero => rw [zs1] at folge; cases folge
           | succ t => rw [zs2 t] at folge; cases folge
     · rw [repIdle band hb] at folge
       rw [zsi t] at folge
@@ -329,12 +331,12 @@ theorem drawReplay_erfuellbar :
       rw [praefixAntworten, List.mem_flatMap] at mem
       obtain ⟨i, _, hit⟩ := mem
       cases i with
-      | zero => rw [zs0] at hit; simp at hit
+      | zero => rw [zs0] at hit; cases hit
       | succ i =>
           cases i with
           | zero =>
               rw [zs1] at hit
-              simp [haussen, hfrag] at hit
+              simp only [haussen, List.filterMap_cons, List.filterMap_nil, hfrag, ↓reduceIte, List.mem_singleton] at hit
               subst a'
               refine ⟨body, ?_⟩
               have hres := congrArg Antwort.result reply
@@ -342,12 +344,12 @@ theorem drawReplay_erfuellbar :
               | mk origin checked result =>
                   have hr : result = .ok (.exchanged B.kennung body) := by simpa only [hrep, body] using hres
                   rw [hr]
-          | succ i => rw [zs2 i] at hit; simp at hit
+          | succ i => rw [zs2 i] at hit; cases hit
     · rw [repIdle band hb] at mem
       rw [praefixAntworten, List.mem_flatMap] at mem
       obtain ⟨i, _, hit⟩ := mem
       rw [zsi i] at hit
-      simp at hit
+      cases hit
   let mass := massBuendel_erfuellbar B
   let hb : Hebebuendel B S E' h' :=
     { mu := mass.mu
@@ -364,9 +366,9 @@ theorem drawReplay_erfuellbar :
       change a ∈ praefixAntworten B (replay baseBand) 2
       rw [repDraw baseBand rfl]
       rw [praefixAntworten, List.mem_flatMap]
-      refine ⟨1, by simp, ?_⟩
+      refine ⟨1, by decide, ?_⟩
       rw [zs1]
-      simp [haussen, hfrag]
+      simp only [haussen, List.filterMap_cons, List.filterMap_nil, hfrag, ↓reduceIte, List.mem_singleton]
     intro empty
     rw [empty] at hmem
     cases hmem
@@ -381,5 +383,31 @@ theorem drawReplay_erfuellbar :
     rw [zs1] at hs
     rw [zsi 1] at hs
     cases hs
+
+/- OPEN REMAINDER (precise). The pinned general lift asks for one bundle for every unit,
+   hardware row, random row and admissible start, with a replay following the scheduler at
+   real context choices and consuming the band draw at every draw cut in trace order. What
+   is proved here is the degenerate idle bundle (`BuendelUnterZulStart`), the recursion over
+   cuts with causal draw-count conservation (`Teilbuendel.kausalReplay_ausPraefixSchritt`,
+   `MehrSchnitt.schnittIndex_stimmtÜberein`), and one concrete non-constant replay with a
+   real marked arrival at a single cut. Three gaps remain, each with its own name and shape:
+
+   1. Scheduler-following context step. `drawReplay_erfuellbar.folgt` is discharged because
+      the only real step is an arrival; no replay here contains a `.kontext` choice. To close:
+      manufacture an admitted `ImplSchritt.kontext` whose `FuehrtAus ... .frage q` installs
+      the pending exchange and whose context equals `S.waehle t (band.sicht t)`, then apply
+      `Teilbuendel.drawFreierPraefixSchritt` at that cut.
+   2. Band-dependent exchange body under one fixed environment. `Hebebuendel` is indexed by
+      one `h`, and `Laeufe` pins `ρ.hw.politik = h.politik`, while `AussenPolitik` has no band
+      argument. Hence a replay with different bodies for different bands cannot be admitted
+      under a single `h`; the concrete bundle uses the constant code and one draw value and
+      pauses on every other band. Closing this needs a machine-level draw construct whose
+      answer is the band draw (not a policy rewrite); it is a model change, not a lemma.
+   3. Recursion over all cuts. `Teilbuendel.kausalReplay_ausPraefixSchritt` proves causality
+      of a replay whose cuts are driven by `F` (draw) and `G` (draw-free), but no constructed
+      replay is yet shown to satisfy its `hfolgt` premise at every cut of a general program.
+      That construction, together with (1) and (2), is the remaining Ionescu-Tulcea lift.
+
+   No claim is made that the general lift is proved. -/
 
 end Gabbro.Core.Beobachtung
