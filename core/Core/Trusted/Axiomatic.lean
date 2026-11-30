@@ -15,3 +15,4 @@ public import Core.Trusted.Axiomatic.Control
 public import Core.Trusted.Axiomatic.Flow
 public import Core.Trusted.Axiomatic.Relational
 public import Core.Trusted.Axiomatic.Consistent
+public import Core.Trusted.Axiomatic.NonVacuous
