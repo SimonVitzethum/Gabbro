@@ -54,7 +54,8 @@ theorem witnessBCoreChecked : BCoreChecked witnessFunctions := by
         rangeBody, rangeBodyBlock, branchBody, branchBodyBlock, BBraced.callsResolved,
         BBlock.callsResolved, BStmt.callsResolved, BCore.callsResolved, directCallResolves,
         branchCallResolves, witnessCallResolves, callee, branchCall, witnessCall,
-        witnessDirectName, Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or,
+        findFunction, witnessFunctions, witnessName_beq, List.find?, if_pos, callArgsFit,
+        fitTypes, List.map_nil, List.reverse_nil, witnessDirectName, Bool.and_true, Bool.true_and, Bool.or_false, Bool.true_or,
         Bool.false_or, Bool.or_true]
   · intro fn hmem occ hocc
     simp only [witnessFunctions, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hmem
