@@ -104,10 +104,15 @@ theorem parallelRunEnd (s : ParallelState) (ws : List ParallelStep)
           simpa only [List.find?_cons, hpos]
         have hlocSym : loc = w.loc := hloc.symm
         rw [runParallelSteps, ih (applyParallelStep s w) uniqTail]
-        simp only [parallelEndValue, hfindTail, hfindCons, applyParallelStep, beq_iff_eq,
-          hlocSym, if_pos]
+        unfold parallelEndValue
+        rw [hfindTail, hfindCons]
+        simp only [applyParallelStep, beq_iff_eq, hlocSym, if_pos]
       · have hbool : (w.loc == loc) = false := by
-          simpa only [beq_iff_eq] using hloc
+          cases hbeq : (w.loc == loc) with
+          | false => rfl
+          | true =>
+              have : w.loc = loc := beq_iff_eq.mp hbeq
+              exact (hloc this).elim
         have hloc' : loc ≠ w.loc := by intro eq; exact hloc eq.symm
         rw [runParallelSteps, ih (applyParallelStep s w) uniqTail]
         simp only [parallelEndValue, List.find?_cons, hbool, if_false,
@@ -196,7 +201,7 @@ theorem parallelAnswerNeverHalts : ParallelAnswerNeverHaltsAussage := by
   · refine ⟨.answerElse s, ?_, rfl⟩
     simp only [parallelAnswerStep, h, if_pos]
   · refine ⟨.done s, ?_, rfl⟩
-    simp only [parallelAnswerStep, h, if_neg]
+    simp only [parallelAnswerStep, h, if_neg, if_false]
 
 /-- Determinism of a parallel block: two runs with the same outside answers reach the same end
     state on every interleaving. This is the model-level statement; the connection from the
