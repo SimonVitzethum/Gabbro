@@ -110,6 +110,7 @@ theorem RiceAussage_erfuellbar (s : SimulationsSubstrat) :
     have hsome : Nat.Partrec.Code.eval (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 =
         Part.some 0 := (s.treue (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 0).2 h
     rw [heval] at hsome
-    cases hsome
+    have hmem : (0 : Nat) ∈ (Part.some 0 : Part Nat) := ⟨trivial, rfl⟩
+    exact (Part.eq_none_iff.mp hsome.symm) 0 hmem
 
 end Gabbro.Core.Beobachtung.Unentscheidbar
