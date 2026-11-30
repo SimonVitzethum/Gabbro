@@ -192,7 +192,8 @@ elab "#check_core" : command => do
   let reachableSources := sources.filter (reached.contains ·.moduleName)
   let env ← auditEnvironment imported reachableSources
   let scanned := scans.flatMap (·.get)
-  let mut errors := layoutErrors ++ hygiene ++ (scanned.flatMap (·.2.errors))
+  let mut errors := layoutErrors ++ hygiene ++ (scanned.flatMap (·.2.errors)) ++
+    trustedClosureErrors imported trustedBaseModules trustedPureModules
   let env := withAxiomSummaries (env.setExporting false)
   let elaboratedErrors ← liftTermElabM <| withEnv env do
     let declarationTask ← Meta.MetaM.asTask' (phase "decision proofs" (proofErrors (coreDeclarations env)))

@@ -50,6 +50,31 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
       | .other => pure ()
   return (sources, errors)
 
+/-- Tier 1 of the trusted base (PERFECT-MODEL §7): the reference machine `Ref`, its properties, the
+    abstraction function `toRef`, the theorem texts over `Ref` and `PolicyParse`. Every guarantee is trusted
+    only through these files; they must stay below `trustedBaseLimit` lines in total. A module that belongs to
+    tier 1 is listed here, so that growing the trusted text is a visible change of this file. -/
+public meta def trustedBaseModules : List Name :=
+  [`Core.Sicherheit.Ref.Machine, `Core.Sicherheit.Ref.Properties, `Core.Sicherheit.Ref.Properties2,
+   `Core.Sicherheit.Ref.Textbook, `Core.Sicherheit.Base.Impl.System.ToRef,
+   `Core.Sicherheit.Base.Impl.System.Refines, `Core.Sicherheit.Base.Impl.System.Safety,
+   `Core.Sicherheit.Base.Impl.System.RaceBudget, `Core.Sicherheit.Ref.Policy.Vocab,
+   `Core.Sicherheit.Ref.Policy.Scan, `Core.Text.Token]
+
+/-- The part of tier 1 that is self-contained: the reference machine, its properties and `PolicyParse` use only
+    definitions and statements from the trusted base itself (theorems are leaves, a proof may live anywhere).
+    The guard rejects a trusted definition that is hidden in a module outside the counted text. -/
+public meta def trustedPureModules : List Name :=
+  [`Core.Sicherheit.Ref.Machine, `Core.Sicherheit.Ref.Properties, `Core.Sicherheit.Ref.Properties2,
+   `Core.Sicherheit.Ref.Policy.Vocab, `Core.Sicherheit.Ref.Policy.Scan]
+
+/-- The size limit of tier 1, in lines of Lean. -/
+public meta def trustedBaseLimit : Nat := 2000
+
+/-- The number of lines of a source text. -/
+private meta def lineCount (input : String) : Nat :=
+  (input.splitOn "\n").length - (if input.endsWith "\n" then 1 else 0)
+
 /-- Checks module headers, line counts, package import boundaries and reachability from Core, including
     private source imports. It runs whenever Lean elaborates Core.lean. Lake may reuse the root's artifact
     when an orphan is the only filesystem change, so that case requires a fresh root elaboration. -/
@@ -81,6 +106,13 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
   for source in sources do
     unless reached.contains source.moduleName do
       errors := errors.push s!"unreachable module {source.moduleName} in {source.path}"
+  let mut trusted := 0
+  for name in trustedBaseModules do
+    match sources.find? (·.moduleName == name) with
+    | some source => trusted := trusted + lineCount source.input
+    | none => errors := errors.push s!"trusted base module {name} has no source in this package"
+  if trusted > trustedBaseLimit then
+    errors := errors.push s!"the trusted base (tier 1) has {trusted} lines (limit {trustedBaseLimit})"
   return (errors, reached)
 
 /-- At the exported level Lean can read just the interface of a known foreign module. Supplying
