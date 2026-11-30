@@ -9,6 +9,17 @@ namespace Gabbro.Core.Waechter
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
 #[
+  (`Gabbro.Core.Ast.LowLevel.WorldSyntaxAussage, 10749090920923687307),
+  (`Gabbro.Core.Ast.LowLevel.WorldOriginAussage, 14153893920196049858),
+  (`Gabbro.Core.Ast.LowLevel.WorldMeaningAussage, 15354186687069100726),
+  (`Gabbro.Core.Ast.LowLevel.WorldTotalAussage, 245596560305666154),
+  (`Gabbro.Core.Ast.LowLevel.WorldPurityAussage, 12168476842051747351),
+  (`Gabbro.Core.Ast.LowLevel.WorldElseAussage, 1694334823605865822),
+  (`Gabbro.Core.Ast.LowLevel.WorldDecisionAussage, 8643007761229968113),
+  (`Gabbro.Core.Ast.LowLevel.WorldIsolationAussage, 10538811996676553047),
+  (`Gabbro.Core.Ast.LowLevel.WorldSatisfiableAussage, 12679567705122231000),
+  (`Gabbro.Core.Ast.LowLevel.WorldAussage, 9309363743464702051),
+  (`Gabbro.Core.Ast.LowLevel.worldSchema, 5899656520092405363),
   (`Gabbro.Core.Ast.LowLevel.RegionAtAussage, 6927812507977214975),
   (`Gabbro.Core.Ast.LowLevel.DeviceAtAussage, 3323506393389529100),
   (`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 15883150993564829495),
@@ -383,7 +394,15 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Speicher.XTsoSbErlaubtAussage, 2234565913123304863),
   (`Gabbro.Core.Speicher.XTsoErfuellbarAussage, 4640078261856367202),
   (`Gabbro.Core.Speicher.XTsoLitmusAussage, 13813527783794423002),
+  (`Gabbro.Core.Speicher.a64AArch64KatalogAussage, 18247128929915375617),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KorrektAussage, 15880675921316615837),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64SbScVerbotenAussage, 14118669607013380881),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64MpScVerbotenAussage, 11885762929077433980),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64IriwScVerbotenAussage, 17894711160587729720),
+  (`Gabbro.Core.Speicher.LowerAArch64.lowerAArch64ErfuellbarAussage, 17535025267662661343),
+  (`Gabbro.Core.Speicher.lowerAArch64KatalogAussage, 2373587927395310782),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModulePrintAussage, 17975057189888744036),
+  (`Gabbro.Core.Speicher.Litmus.Lowering.X86Tso.XLowerAussage, 15645125490490785616),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.LoadMalformedElseUnchangedAussage, 4812706325602675252),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.LoadHandlesLinearAussage, 2180990181776110028),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.UnloadRequiresHandlesBackAussage, 3043455387119043067),
@@ -406,7 +425,6 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModuleLinkSatisfiableAussage, 16572714117876924055),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModuleLinkingAussage, 14891914860437121269),
   (`Gabbro.Core.Ast.LowLevel.ModuleLoad.ModuleLoadAussage, 4894523550362691646),
-  (`Gabbro.Core.Speicher.a64AArch64KatalogAussage, 18247128929915375617),
   (`Gabbro.Core.Katalog.Rows.RiscV.RiscVKatalogAussage, 2508912597959402747),
   (`Gabbro.Core.Katalog.Rows.RiscV.RvwmoErfuellbarAussage, 7086110672642353474),
   (`Gabbro.Core.Katalog.Rows.RiscV.SbVerbotenAussage, 1538544354387603959),
@@ -425,6 +443,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWVerbotenAussage, 14825779737983273133),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoRRErlaubtAussage, 384983129322185157),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWErlaubtAussage, 513045766068047932),
+  (`Gabbro.Core.Ast.Parallel.ParallelBlockAussage, 13822695269932817007),
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKatalogAussage, 10299192419065512946),
   (`Gabbro.Core.Ast.Index.IndexFormsAussage, 3302924520577501811),
   (`Gabbro.Core.Ast.Index.ForInFormAussage, 4845785521601663691),
   (`Gabbro.Core.Ast.Index.ForEnumerateFormAussage, 11812515865675463809),
@@ -459,7 +479,12 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Crypto.CtEqDataAussage, 7165974803516623882),
   (`Gabbro.Core.Crypto.CryptoNoOutsideAlgorithmAussage, 9034303074219970692),
   (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082),
-  (`Gabbro.Core.Ast.LowLevel.Timing.TimingAussage, 1424222924792759415)
+  (`Gabbro.Core.Ast.LowLevel.Timing.TimingAussage, 1424222924792759415),
+  (`Gabbro.Core.Annahme.Klausel.ClauseSyntaxAussage, 14048336241423576915),
+  (`Gabbro.Core.Annahme.Klausel.ClauseSoundAussage, 4336730027279093850),
+  (`Gabbro.Core.Annahme.Klausel.ClauseCompleteAussage, 10531746926922055239),
+  (`Gabbro.Core.Annahme.Klausel.ClauseDecisionAussage, 10816289496749035850),
+  (`Gabbro.Core.Annahme.Klausel.ClauseSatisfiableAussage, 16223705120775065143)
 ]
 
 end Gabbro.Core.Waechter
