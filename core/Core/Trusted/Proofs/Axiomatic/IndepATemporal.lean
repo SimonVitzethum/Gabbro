@@ -132,13 +132,16 @@ theorem runTemporal_activeonly : ActiveOnly runTemporal := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl := (runTemporal_event s (Ev.suspend e.ctx) h)
-        obtain ⟨rfl, heq⟩ := hcl
-        cases heq
-  · have hcl := (runTemporal_event s (Ev.stopCore e.ctx k) h)
-        obtain ⟨rfl, heq⟩ := hcl
-        cases heq
-
+  ·
+    have hcl : s = 0 ∧ (Ev.suspend e.ctx) = Ev.erase 0 ⟨7, 3, true, 0⟩ :=
+      runTemporal_event s (Ev.suspend e.ctx) h
+    obtain ⟨rfl, heq⟩ := hcl
+    cases heq
+  ·
+    have hcl : s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.erase 0 ⟨7, 3, true, 0⟩ :=
+      runTemporal_event s (Ev.stopCore e.ctx k) h
+    obtain ⟨rfl, heq⟩ := hcl
+    cases heq
 theorem runTemporal_crashconsistent : CrashConsistent runTemporal := by
   intro i hc
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hc

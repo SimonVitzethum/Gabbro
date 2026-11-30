@@ -247,14 +247,14 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
     refine ⟨?_, ?_⟩
     · intro hw
       cases hw
-    · refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, ?_, ?_, ?_⟩
+    · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_, ?_⟩
       · exact ⟨0, 0, rfl⟩
       · exact ⟨by decide, by decide⟩
   · cases heq
     refine ⟨?_, ?_⟩
     · intro hw
       rfl
-    · refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, ?_, ?_, ?_⟩
+    · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_, ?_⟩
       · exact ⟨0, 0, rfl⟩
       · exact ⟨by decide, by decide⟩
 
@@ -304,7 +304,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
         have hc : Execution.Created runRaceFree 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
-        refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc, runRaceFree_hb03, ?_⟩
+        refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runRaceFree_hb03, ?_⟩
         intro f hf
         exact False.elim (runRaceFree_noEnds f 0 0 hf)
     · cases heq
@@ -378,7 +378,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
         have hc : Execution.Created runRaceFree 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
-        refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc, runRaceFree_hb04, ?_⟩
+        refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runRaceFree_hb04, ?_⟩
         intro f hf
         exact False.elim (runRaceFree_noEnds f 0 0 hf)
   · intro f g base gen hf hg
