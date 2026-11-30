@@ -205,5 +205,6 @@ public import Core.Sicherheit.Base.Den.Cases.Call.Option
 public import Core.Sicherheit.Base.Den.Cases.Call.CallOk
 public import Core.Sicherheit.Base.Den.Cases.Call.IndirectOk
 public import Core.Sicherheit.Base.Den.Cases.Call.BindOk
+public import Core.Linken.Montage.LinkAkzeptanzInhalt
 
 #check_core
