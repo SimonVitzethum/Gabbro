@@ -217,5 +217,6 @@ public import Core.Ast.Semantik.Runtime.Klasse.PraedikatJetzt
 public import Core.Speicher.Litmus.X86Tso.Paper
 public import Core.Linken.Montage.LinkAkzeptanzInhalt
 public import Core.Ast.Inventory.Entries.PointerTypeUseEigen
+public import Core.Ziel.PlanLuecken
 
 #check_core

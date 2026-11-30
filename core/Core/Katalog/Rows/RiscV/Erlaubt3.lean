@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Katalog/Rows/RiscV/Erlaubt2.lean
+  File:      core/Core/Katalog/Rows/RiscV/Erlaubt3.lean
   Subject:   The remaining allowed outcomes of RVWMO (load buffering, message passing, write-read
              causality, IRIW, coherence and 2+2W), each exhibited as a consistent small execution
              over the shared event structure. The per-event facts are decided by finite case
