@@ -40,13 +40,17 @@ theorem seekReturn_isSome {cScope rScope : Scope} (slot : Option Slot) (env : Um
       | callReturnBind callerEnv binding tailBlock outerRest =>
           cases slot with
           | none =>
-              exact ⟨halt callerEnv BCont.nil functions .ungueltigerWert, by simp only [seekReturn]⟩
+              refine ⟨halt callerEnv BCont.nil functions .ungueltigerWert, ?_⟩
+              simp only [seekReturn]
           | some val =>
               rcases val with ⟨ty, value⟩
               by_cases h : ty = binding.type
-              · exact ⟨advance (Umgebung.erweitere callerEnv binding (cast (congrArg Wert h) value))
-                  tailBlock outerRest .running functions, by simp only [seekReturn, h]⟩
-              · exact ⟨halt callerEnv BCont.nil functions .ungueltigerWert, by simp only [seekReturn, h]⟩
+              · refine ⟨(advance (Umgebung.erweitere callerEnv binding (cast (congrArg Wert h) value))
+                    tailBlock outerRest .running functions).getD
+                    (mk callerEnv BCont.nil .running functions), ?_⟩
+                simp only [seekReturn, dif_pos h, advance, Option.getD]
+              · refine ⟨halt callerEnv BCont.nil functions .ungueltigerWert, ?_⟩
+                simp only [seekReturn, dif_neg h]
       | block current => simpa only [seekReturn] using ih
       | braced bindings identity => simpa only [seekReturn] using ih
       | loop condition measure body remaining => simpa only [seekReturn] using ih
@@ -54,7 +58,7 @@ theorem seekReturn_isSome {cScope rScope : Scope} (slot : Option Slot) (env : Um
           simpa only [seekReturn] using ih
       | foreverLoop body => simpa only [seekReturn] using ih
       | breakMark label loopEnv => simpa only [seekReturn] using ih
-termination_by cont
+termination_by sizeOf cont
 
 /-- A return search skips a block frame by definition. -/
 theorem seekReturn_block_option {cScope after inner : Scope} {result : Option (Ty .value)}
