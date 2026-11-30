@@ -57,28 +57,39 @@ structure EnvPack where
   {scope : Scope}
   env : Umgebung scope
 
-/-- The result domain of the second semantics. A normal completion carries the environment after
-    its bindings, with its scope made explicit in the constructor so the outcome itself needs no
-    scope index; a return carries its value; a break carries its label and the environment captured
-    at the break; an error carries the model's closing reason. Leaving the scope out of the index is
-    what makes two derivations of one subject comparable by dependent elimination. -/
-inductive Outcome (result : Option (Ty .value)) : Type where
-  | normal {scope : Scope} : DenEnv scope → Outcome result
-  | returned (value : Option DenValue) : Outcome result
-  | broke (label : Identifier) (pack : EnvPack) : Outcome result
-  | error (kind : Abschluss) : Outcome result
+/-- The result domain of the second semantics, indexed by the scope in which a normal completion
+    leaves its environment. A normal completion carries the environment after its bindings; a return
+    carries its value; a break carries its label and the environment captured at the break; an error
+    carries the model's closing reason. A break is an abrupt outcome consumed by an enclosing
+    labelled construct; at the top level it becomes an overflow error. -/
+inductive Outcome (result : Option (Ty .value)) : Scope → Type where
+  | normal : DenEnv scope → Outcome result scope
+  | returned (value : Option DenValue) : Outcome result scope
+  | broke (label : Identifier) (pack : EnvPack) : Outcome result scope
+  | error (kind : Abschluss) : Outcome result scope
+
+/-- An outcome with its scope packed away. `Den` is indexed by this pack rather than by the scoped
+    outcome itself, so a dependent elimination on two derivations compares only the subject and a
+    single opaque index; it never has to solve equations between computed scope expressions. -/
+structure OutcomePack (result : Option (Ty .value)) where
+  scope : Scope
+  out : Outcome result scope
+
+/-- A scoped outcome coerces to its pack wherever the opaque index is expected. -/
+instance outcomePackCoe {result : Option (Ty .value)} {scope : Scope} :
+    CoeHTCT (Outcome result scope) (OutcomePack result) := ⟨fun out => ⟨scope, out⟩⟩
 
 /-- Propagate an abrupt outcome through a statement whose trailing scope differs from the scope in
     which the abrupt outcome arose. A normal outcome cannot be propagated this way: a statement that
     completes normally must run the statements that follow it. -/
-inductive Outcome.propagate {result : Option (Ty .value)} :
-    Outcome result → Outcome result → Prop where
+inductive Outcome.propagate {result : Option (Ty .value)} {middle after : Scope} :
+    Outcome result middle → Outcome result after → Prop where
   | returned (value : Option DenValue) : Outcome.propagate (.returned value) (.returned value)
   | broke (label : Identifier) (pack : EnvPack) : Outcome.propagate (.broke label pack) (.broke label pack)
   | error (kind : Abschluss) : Outcome.propagate (.error kind) (.error kind)
 
-theorem Outcome.propagate_det {result : Option (Ty .value)}
-    {inside outer other : Outcome result}
+theorem Outcome.propagate_det {result : Option (Ty .value)} {middle after : Scope}
+    {inside outer other : Outcome result middle}
     (left : Outcome.propagate inside outer) (right : Outcome.propagate inside other) : outer = other := by
   cases left <;> cases right <;> rfl
 
@@ -88,11 +99,10 @@ theorem Outcome.propagate_det {result : Option (Ty .value)}
     it never inspects a small-step configuration. -/
 def Outcome.shrink {result : Option (Ty .value)} {before after : Scope}
     (bindings : List Binding) (identity : after = bindings ++ before)
-    (inside : Outcome result) : Outcome result :=
+    (inside : Outcome result after) : Outcome result before :=
   match inside with
   | .normal envInner =>
-      let envAfter : DenEnv after := envInner
-      .normal (DenEnv.ofEnv (Umgebung.schrumpfe bindings (identity ▸ envAfter.toEnv)))
+      .normal (DenEnv.ofEnv (Umgebung.schrumpfe bindings (identity ▸ envInner.toEnv)))
   | .returned value => .returned value
   | .broke label pack => .broke label pack
   | .error kind => .error kind
@@ -106,7 +116,7 @@ def startOfStmt {result : Option (Ty .value)} {before after : Scope}
 
 /-- Read the outcome of a configuration whose continuation is empty. A held configuration is an
     error, a finished one is a return, and a running one with no frames is a normal completion. -/
-def Outcome.ofConfig (c : BaseConfig) : Outcome result :=
+def Outcome.ofConfig (c : BaseConfig) : Outcome result c.scope :=
   match c.status with
   | .done value => .returned value
   | .held reason => .error reason
