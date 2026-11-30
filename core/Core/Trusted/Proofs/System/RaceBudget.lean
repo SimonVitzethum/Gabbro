@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Safety
+public import Core.Trusted.Proofs.System.Safety
 
 /-
   The two properties that compare states rather than single steps: race freedom is a predicate on

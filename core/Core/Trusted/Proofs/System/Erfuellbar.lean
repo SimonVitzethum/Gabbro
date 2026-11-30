@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.RaceBudget
+public import Core.Trusted.Proofs.System.RaceBudget
 public import Core.Trusted.Proofs.System.Group.Aussagen
 
 /-

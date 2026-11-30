@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.ToRef
+public import Core.Trusted.Proofs.System.ToRef
 public import Core.Trusted.Properties
 
 /-

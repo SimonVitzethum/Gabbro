@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.System.Rules
-public import Core.Trusted.ToRef
+public import Core.Trusted.Proofs.System.ToRef
 public import Core.Sicherheit.Base.Impl.Satisfiable
 public import Core.Sicherheit.Crypto.Syntax
 public import Core.Trusted.Properties

@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Refines
-public import Core.Trusted.Safety
+public import Core.Trusted.Proofs.System.Refines
+public import Core.Trusted.Proofs.System.Safety
 public import Core.Trusted.Proofs.System.Group.Memory.Bundle
 public import Core.Trusted.Proofs.System.Group.Memory.Satisfiable
 

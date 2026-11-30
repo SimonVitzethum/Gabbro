@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.System.Group.AllRules
-public import Core.Trusted.Refines
+public import Core.Trusted.Proofs.System.Refines
 
 /-
   Generic refinement combinators and the group-level proofs that instantiate the refinement
