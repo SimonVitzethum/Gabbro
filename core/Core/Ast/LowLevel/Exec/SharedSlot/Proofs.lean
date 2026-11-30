@@ -94,11 +94,11 @@ theorem sharedSlot_test_admissible :
     ({ rings := [0], slotCounts := [(0, 0, 8)], buffers := [0], sharedBytes := 16 } :
       SharedSlotState) 0 0 4 0).2
   refine ⟨8, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [slotLength, List.find?_cons, List.find?_nil, beq_self, Bool.and_self]
-  · simp only [List.contains_cons, beq_self, Bool.true_or]
-  · simp only [List.contains_cons, beq_self, Bool.true_or]
-  · omega
-  · omega
+  · simp only [slotLength, List.find?_cons, List.find?_nil, beq_self_eq_true, Bool.and_self]
+  · simp only [List.contains_cons, beq_self_eq_true, Bool.true_or]
+  · simp only [List.contains_cons, beq_self_eq_true, Bool.true_or]
+  · decide
+  · decide
   · simp only [List.contains_nil]
 
 theorem copyFromShared_satisfiable : CopyFromSharedSatisfiableAussage := by
