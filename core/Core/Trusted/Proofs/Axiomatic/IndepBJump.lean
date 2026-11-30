@@ -211,13 +211,13 @@ theorem xJump_rest : NoDownFlow xJump ∧ Erasure xJump ∧
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xJump_mem_cases he with rfl
-          decide)
-      (by decide)
+          exact le_rfl)
+      (by omega)
 
 /-- The jump run violates declared jumps: nothing declares its target. -/
 theorem xJump_viol : ¬ JumpDeclared xJump := by
   intro h
-  obtain ⟨d, c', hd⟩ := h 0 3 rfl
+  obtain ⟨d, c', hd⟩ := h 0 0 3 rfl
   have hc := xJump_cases d _ hd
   rcases hc with ⟨_, heq⟩
   cases heq
