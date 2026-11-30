@@ -50,16 +50,18 @@ def WorldState.regionBinding (s : WorldState) (region : Identifier) : Option (Wo
 def WorldState.spansClear : List (Identifier × WorldKind × Strecke) → Strecke → WorldKind → Bool
   | [], _, _ => true
   | (_, boundWorld, span) :: rest, candidate, world =>
-      (decide (boundWorld = world) || decide (span.getrennt candidate)) &&
+      (decide (boundWorld = world) || decide (span.bis ≤ candidate.von ∨ candidate.bis ≤ span.von)) &&
         WorldState.spansClear rest candidate world
 
 theorem WorldState.spansClear_other_disjoint {regions : List (Identifier × WorldKind × Strecke)}
-    {candidate span : Strecke} {world : WorldKind}
+    {candidate : Strecke} {world : WorldKind}
     (hclear : WorldState.spansClear regions candidate world = true) :
     ∀ region boundWorld boundSpan, (region, boundWorld, boundSpan) ∈ regions →
       boundWorld ≠ world → boundSpan.getrennt candidate := by
   induction regions with
-  | nil => simp only [WorldState.spansClear, List.not_mem_nil, false_implies, forall_const] at hclear ⊢
+  | nil =>
+      intro region boundWorld boundSpan membership different
+      cases membership
   | cons binding rest ih =>
       rcases binding with ⟨region, boundWorld, boundSpan⟩
       simp only [WorldState.spansClear, Bool.and_eq_true] at hclear
@@ -67,7 +69,7 @@ theorem WorldState.spansClear_other_disjoint {regions : List (Identifier × Worl
       simp only [List.mem_cons] at membership
       rcases membership with same | tail
       · cases same
-        have headClear : (decide (boundWorld = world) || decide (boundSpan.getrennt candidate)) = true := hclear.1
+        have headClear : (decide (boundWorld = world) || decide (boundSpan.bis ≤ candidate.von ∨ candidate.bis ≤ boundSpan.von)) = true := hclear.1
         by_cases boundEq : boundWorld = world
         · exact (different boundEq).elim
         · simp [boundEq] at headClear
