@@ -15,7 +15,9 @@ theorem denSound_indirectMissing {functions : List BFunction} {result : Option (
     {before : Scope} {lo hi : Int} (target : Expr before (.int lo hi))
     (args : List (TypedExpr before)) (env : DenEnv before)
     (missing : functions[(target.wert env.toEnv).wert.toNat]? = none) :
-    DenSound (Den.indirectMissing target args env missing) := by
+    @DenSound functions (DenSubject.core (result := result) (.callIndirect target args) env)
+      (.error .ungueltigerWert)
+      (Den.indirectMissing (result := result) target args env missing) := by
   intro rest
   apply Den.coreErrorSound env (.callIndirect target args) .ungueltigerWert rest
     (mk env.toEnv (restCont (BBlock.done : BBlock result before before) rest)
@@ -35,7 +37,9 @@ theorem denSound_indirectBindFail {functions : List BFunction} {result : Option 
     (args : List (TypedExpr before)) (env : DenEnv before) (fn : BFunction)
     (present : functions[(target.wert env.toEnv).wert.toNat]? = some fn)
     (failed : bindArgsFor env.toEnv args fn.parameters = none) :
-    DenSound (Den.indirectBindFail target args env fn present failed) := by
+    @DenSound functions (DenSubject.core (result := result) (.callIndirect target args) env)
+      (.error .ungueltigerWert)
+      (Den.indirectBindFail (result := result) target args env fn present failed) := by
   intro rest
   apply Den.coreErrorSound env (.callIndirect target args) .ungueltigerWert rest
     (mk env.toEnv (restCont (BBlock.done : BBlock result before before) rest)

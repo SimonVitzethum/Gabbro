@@ -16,7 +16,10 @@ theorem denSound_bindMissing {functions : List BFunction} {result : Option (Ty .
     (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name) (written : WrittenType)
     (valid : written.valid before) (call : DirectCall before) (env : DenEnv before)
     (missing : findFunction functions call.name = none) :
-    DenSound (Den.bindMissing name ordinary written valid call env missing) := by
+    @DenSound functions
+      (DenSubject.core (result := result) (.bindCall name ordinary written valid call) env)
+      (.error (.ungueltigerRuf call.name))
+      (Den.bindMissing (result := result) name ordinary written valid call env missing) := by
   intro rest
   apply Den.coreErrorSound env (.bindCall name ordinary written valid call)
     (.ungueltigerRuf call.name) rest
@@ -27,7 +30,7 @@ theorem denSound_bindMissing {functions : List BFunction} {result : Option (Ty .
         (written.binding name false false :: before)) rest)
       (mk env.toEnv BCont.nil .running functions) =
       mk env.toEnv BCont.nil (.held (.ungueltigerRuf call.name)) functions
-    simp only [stepCore, findFunction, missing, Option.getD, mk]
+    simp only [stepCore, missing, Option.getD, mk]
   · rfl
 
 /-- A binding call whose arguments do not bind halts at the invalid-value reason. -/
@@ -37,7 +40,10 @@ theorem denSound_bindFail {functions : List BFunction} {result : Option (Ty .val
     (valid : written.valid before) (call : DirectCall before) (env : DenEnv before) (fn : BFunction)
     (found : findFunction functions call.name = some fn)
     (failed : bindArgsFor env.toEnv call.args fn.parameters = none) :
-    DenSound (Den.bindFail name ordinary written valid call env fn found failed) := by
+    @DenSound functions
+      (DenSubject.core (result := result) (.bindCall name ordinary written valid call) env)
+      (.error .ungueltigerWert)
+      (Den.bindFail (result := result) name ordinary written valid call env fn found failed) := by
   intro rest
   apply Den.coreErrorSound env (.bindCall name ordinary written valid call)
     .ungueltigerWert rest
@@ -48,7 +54,7 @@ theorem denSound_bindFail {functions : List BFunction} {result : Option (Ty .val
         (written.binding name false false :: before)) rest)
       (mk env.toEnv BCont.nil .running functions) =
       mk env.toEnv BCont.nil (.held .ungueltigerWert) functions
-    simp only [stepCore, findFunction, found, bindArgsFor, failed, Option.getD, mk]
+    simp only [stepCore, found, failed, Option.getD, mk]
   · rfl
 
 end Gabbro.Core.Base.Den
