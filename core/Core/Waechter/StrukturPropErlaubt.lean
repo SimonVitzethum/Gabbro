@@ -28,6 +28,8 @@ public meta def strukturPropErlaubt : Array (Name × Name) := #[
   (`Gabbro.Core.Ziel.Rahmen, `ImSchranken),
   (`Gabbro.Core.Ziel.Rahmen, `KatalogWohlgeformt),
   (`Gabbro.Core.Ziel.Rahmen, `Laeufe),
+  -- LaeufeCore: R₀ (Ziel/Korrektheit/Instanz.lean) binds it to Maschine.LaeufeCore, the hardware-only runs.
+  (`Gabbro.Core.Ziel.Rahmen, `LaeufeCore),
   (`Gabbro.Core.Ziel.Rahmen, `NiedrigAequiv),
   (`Gabbro.Core.Ziel.Rahmen, `NiedrigGleich),
   (`Gabbro.Core.Ziel.Rahmen, `realisiert),
