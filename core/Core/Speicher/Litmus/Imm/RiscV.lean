@@ -152,7 +152,7 @@ theorem immDepsInDeps {a b : E} (h : G.immDepsSchritt (G.rvwmoImmZusatz W) a b) 
     depsSchritt G W a b := by
   rcases h with h | h | h | h | h
   · exact Or.inr (Or.inl h)
-  · exact Or.inr (Or.inr (Or.inl (by simpa only [schreibe] using h)))
+  · exact Or.inr (Or.inr (Or.inl (by simpa only [rvwmoImmZusatz, schreibe] using h)))
   · exact Or.inl h
   · exact False.elim h
   · exact Or.inr (Or.inr (Or.inr h))
@@ -162,14 +162,14 @@ theorem ppoVonDepsKette {a b : E} (hl : G.liest a) (hk : depsKette G W a b) (hb 
     ppo G W a b := by
   simp only [ppo, ppo14]
   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hl, hk, hb⟩)))))))))))))
+    (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hl, hk, hb⟩))))))))))))
 
 /-- An IMM dependency chain that ends in a write is a model step: every dependency step is a row
     step, the chain is a row chain, and rule 14 orders its endpoints. -/
 theorem immDepsKetteInModell {a b : E} (hl : G.liest a)
     (hk : Relation.TransGen (G.immDepsSchritt (G.rvwmoImmZusatz W)) a b) (hb : G.schreibt b) :
     modellSchritt G W a b :=
-  schritt_ppo (ppoVonDepsKette hl (transGen_mono (fun _ _ h => immDepsInDeps G W h) hk) hb)
+  schritt_ppo (ppoVonDepsKette G W hl (transGen_mono (fun _ _ h => immDepsInDeps G W h) hk) hb)
 
 /-- An IMM detour is a reads-from edge composed with a coherence-order edge; both are model steps,
     so the detour is a model path. Acyclicity then rules out an `ar` cycle through a detour. -/
