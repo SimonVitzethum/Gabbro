@@ -444,13 +444,8 @@ theorem deviceReadRuleRefines : GroupRuleRefinesAussage deviceReadRule := by
     exact device_toRef.1 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
-    rcases h with h | h | h
-    · rcases h with ⟨_, _, _, _, he, _⟩
-      cases he
-    · rcases h with ⟨_, he, _⟩
-      cases he
-    · rcases h with ⟨_, _, he, _⟩
-      cases he
+    exfalso
+    simpa only [deviceReadRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
 
 theorem deviceWriteRuleRefines : GroupRuleRefinesAussage deviceWriteRule := by
   apply compatRefines deviceWriteRule
@@ -459,13 +454,8 @@ theorem deviceWriteRuleRefines : GroupRuleRefinesAussage deviceWriteRule := by
     exact device_toRef.2.1 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
-    rcases h with h | h | h
-    · rcases h with ⟨_, _, _, _, he, _⟩
-      cases he
-    · rcases h with ⟨_, he, _⟩
-      cases he
-    · rcases h with ⟨_, _, he, _⟩
-      cases he
+    exfalso
+    simpa only [deviceWriteRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
 
 theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage deviceFallibleReadRule := by
   apply compatRefines deviceFallibleReadRule
@@ -475,10 +465,10 @@ theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage deviceFallibleRe
   · intro s t h
     rcases h with ⟨c, h⟩
     rcases h with h | h | h | h
-    · rcases h with ⟨_, _, _, _, he, _⟩
+    · rcases h with ⟨_, _, _, _, _, he, _⟩
       cases he
-    · rcases h with ⟨_, he, ht⟩
-      rw [ht.2]
+    · rcases h with ⟨_, _, he, ht⟩
+      rw [ht]
     · rcases h with ⟨_, he, _⟩
       cases he
     · rcases h with ⟨_, _, he, _⟩
@@ -546,16 +536,6 @@ theorem clockReadRuleRefines : GroupRuleRefinesAussage Group.clockReadRule := by
     exact ⟨rfl, by rw [ht]⟩
 
 /-- The clock, protected-read and comparison rules refine. -/
-theorem clockReadRuleRefines : GroupRuleRefinesAussage Group.clockReadRule := by
-  intro s t e hr
-  rcases (Group.clockRead.2.2 s e t hr) with ⟨st, he, htref, _, _, _, _, _⟩ | ⟨he, htref⟩
-  · left
-    refine ⟨st, he, ?_⟩
-    rw [htref]
-    cases st <;> simp only [Ref.Step.apply, Ref.State.charge, Ref.State.mk.injEq, true_and]
-  · right
-    exact ⟨he, htref⟩
-
 theorem protectedReadRuleRefines : GroupRuleRefinesAussage Group.protectedReadRule := by
   exact directRefines Group.protectedReadRule (fun s e t h => (Group.protectedRead.2.2 s e t h).elim
     (fun ⟨st, he, htref, _, _, _, _, _⟩ => Or.inl ⟨st, he, htref⟩) Or.inr)
