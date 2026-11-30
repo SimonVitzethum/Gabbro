@@ -84,6 +84,8 @@ public import Core.Linken.Chirurgie.EintrittBand
 public import Core.Linken.Chirurgie.PrivatZiel
 public import Core.Linken.Montage.Bruecke
 public import Core.Linken.Montage.Band
+public import Core.Linken.Montage.EintritteImBand
+public import Core.Linken.Montage.SegmentChirurgie
 public import Core.Linken.Montage.SegmentStart
 public import Core.Linken.Montage.Grenze
 public import Core.Linken.Montage.StartEintritt
@@ -163,6 +165,7 @@ public import Core.Sicherheit.Base.Impl.System.Satisfiable
 public import Core.Sicherheit.Crypto.Proofs.Entries
 public import Core.Speicher.Litmus.Hardware.AArch64.Katalog
 public import Core.Speicher.Litmus.Lowering.AArch64.Root
+public import Core.Speicher.Litmus.Lowering.AArch64.Hb
 
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
