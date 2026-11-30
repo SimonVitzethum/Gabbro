@@ -114,7 +114,6 @@ theorem xKey_temporal : Temporal xKey := by
     have hc := xKey_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
     · simp only [Ev.Uses] at hu
-      cases hu
     · cases he
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xKey_po01, ⟨1, 0, 0, .key, 0, 0, rfl, rfl⟩,
@@ -167,12 +166,19 @@ theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
 /-- The key run has no pending effects, leaks, grants or shrunk rights. -/
 theorem xKey_noEffectLeak : Current xKey ∧ NoLeak xKey ∧ Confined xKey ∧ RightsShrink xKey := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro i h e a d hi
-    have hc := xKey_cases i _ hi
-    rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · cases heq
-    · rw [Ev.access.injEq] at heq
-      cases heq.2.2.1
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      have hc := xKey_cases i _ hi
+      rcases hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+      · cases heq
+      · rw [Ev.access.injEq] at heq
+        cases heq.2.2.1
+    · intro i c m ch r a hi
+      have hc := xKey_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c d h a hi
+      have hc := xKey_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c h hi hh
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

@@ -94,7 +94,6 @@ theorem xTime_temporal : Temporal xTime := by
     have hc := xTime_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩
     simp only [Ev.Uses] at hu
-    cases hu
   · intro f g base gen hf hg
     exact (xTime_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
@@ -120,10 +119,19 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
     have hc := xTime_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i h e a d hi
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      have hc := xTime_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c m ch r a hi
+      have hc := xTime_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c d h a hi
+      have hc := xTime_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · intro i c h hi hh
     have hc := xTime_cases i _ hi
     rcases hc with ⟨_, heq⟩

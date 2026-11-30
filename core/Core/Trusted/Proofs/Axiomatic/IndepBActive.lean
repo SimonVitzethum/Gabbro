@@ -97,7 +97,7 @@ theorem xActive_temporal : Temporal xActive := by
   refine ⟨?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xActive_cases i _ hi
-    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [Ev.Uses] at hu <;> cases hu
+    rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [Ev.Uses] at hu
   · intro f g base gen hf hg
     exact (xActive_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 hca hcb
@@ -122,9 +122,16 @@ theorem xActive_spatialDisjoint : Spatial xActive ∧ Disjoint xActive ∧ RaceF
 /-- The active run has no pending effects, leaks, grants or shrunk rights. -/
 theorem xActive_noEffectLeak : Current xActive ∧ NoLeak xActive ∧ Confined xActive ∧ RightsShrink xActive := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro i h e a d hi
-    have hc := xActive_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      have hc := xActive_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c m ch r a hi
+      have hc := xActive_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c d h a hi
+      have hc := xActive_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c h hi hh
     have hc := xActive_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
