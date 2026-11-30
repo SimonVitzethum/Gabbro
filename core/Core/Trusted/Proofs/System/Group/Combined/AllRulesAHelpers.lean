@@ -93,12 +93,12 @@ theorem securityRulesGoodA {P : Ref.State → Ref.Step → Prop}
         simp only [securityRules, keyCreateRules, nonceCreateRules, wrapRules, measureRules,
           attestRules, eraseHighRules, GroupRules.rule, noRule] at hr ⊢
       all_goals first
-        | exact guarantee_of_matchA (t := t) he (hkey s t e hr)
-        | exact guarantee_of_matchA (t := t) he (hnonce s t e hr)
-        | exact guarantee_of_matchA (t := t) he (hwrap s t e hr)
-        | exact guarantee_of_matchA (t := t) he (hmeasure s t e hr)
-        | exact guarantee_of_matchA (t := t) he (hattest s t e hr)
-        | exact guarantee_of_matchA (t := t) he (herase s t e hr)
+        | exact guarantee_of_matchA he (hkey s t e hr)
+        | exact guarantee_of_matchA he (hnonce s t e hr)
+        | exact guarantee_of_matchA he (hwrap s t e hr)
+        | exact guarantee_of_matchA he (hmeasure s t e hr)
+        | exact guarantee_of_matchA he (hattest s t e hr)
+        | exact guarantee_of_matchA he (herase s t e hr)
         | exfalso; exact hr
 
 /-- The memory layer carries `P` when its own record and the tail record do. -/
@@ -115,21 +115,21 @@ theorem memoryRulesGoodA {P : Ref.State → Ref.Step → Prop} {r : GroupRules}
       cases name <;>
         simp only [Memory.memoryRules, GroupRules.rule, noRule] at hstep ⊢
       all_goals first
-        | exact guarantee_of_matchA (t := t) he (hmem BName.letRegion s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.allocRegion s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.freeRegion s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.load s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.store s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.swap s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.cas s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.fetchAdd s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.fence s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.confirm s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.publish s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.grant s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.lend s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hmem BName.takeBack s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hr nm s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.letRegion s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.allocRegion s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.freeRegion s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.load s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.store s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.swap s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.cas s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.fetchAdd s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.fence s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.confirm s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.publish s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.grant s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.lend s t e hstep)
+        | exact guarantee_of_matchA he (hmem BName.takeBack s t e hstep)
+        | exact guarantee_of_matchA he (hr nm s t e hstep)
         | exfalso; exact hstep
 
 /-- The concurrency layer carries `P` when its five fields and the tail record do. -/
@@ -150,12 +150,12 @@ theorem concurrencyRulesGoodA {P : Ref.State → Ref.Step → Prop} {r : GroupRu
       cases name <;>
         simp only [concurrencyRules, GroupRules.rule, noRule] at hstep ⊢
       all_goals first
-        | exact guarantee_of_matchA (t := t) he (hacq s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hrel s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hwait s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hspawn s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hjoin s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hr nm s t e hstep)
+        | exact guarantee_of_matchA he (hacq s t e hstep)
+        | exact guarantee_of_matchA he (hrel s t e hstep)
+        | exact guarantee_of_matchA he (hwait s t e hstep)
+        | exact guarantee_of_matchA he (hspawn s t e hstep)
+        | exact guarantee_of_matchA he (hjoin s t e hstep)
+        | exact guarantee_of_matchA he (hr nm s t e hstep)
         | exfalso; exact hstep
 
 /-- The external layer carries `P` when its eleven fields and the tail record do. -/
@@ -182,18 +182,18 @@ theorem externalRulesGoodA {P : Ref.State → Ref.Step → Prop} {r : GroupRules
       cases name <;>
         simp only [externalRules, GroupRules.rule, noRule] at hstep ⊢
       all_goals first
-        | exact guarantee_of_matchA (t := t) he (hask s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hconsume s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hemit s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hrelease s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hread s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hwrite s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hfallible s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (htrans s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hconsumeDev s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hlend s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (htakeBack s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hr nm s t e hstep)
+        | exact guarantee_of_matchA he (hask s t e hstep)
+        | exact guarantee_of_matchA he (hconsume s t e hstep)
+        | exact guarantee_of_matchA he (hemit s t e hstep)
+        | exact guarantee_of_matchA he (hrelease s t e hstep)
+        | exact guarantee_of_matchA he (hread s t e hstep)
+        | exact guarantee_of_matchA he (hwrite s t e hstep)
+        | exact guarantee_of_matchA he (hfallible s t e hstep)
+        | exact guarantee_of_matchA he (htrans s t e hstep)
+        | exact guarantee_of_matchA he (hconsumeDev s t e hstep)
+        | exact guarantee_of_matchA he (hlend s t e hstep)
+        | exact guarantee_of_matchA he (htakeBack s t e hstep)
+        | exact guarantee_of_matchA he (hr nm s t e hstep)
         | exfalso; exact hstep
 
 /-- The part-two layer carries `P` when its ten fields and the tail record do. -/
@@ -219,17 +219,17 @@ theorem groupExternalRulesGoodA {P : Ref.State → Ref.Step → Prop} {r : Group
       cases name <;>
         simp only [Group.externalRules, GroupRules.rule, noRule] at hstep ⊢
       all_goals first
-        | exact guarantee_of_matchA (t := t) he (hmap s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hunmap s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hprotect s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hflush s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hstateDecl s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hjump s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hjumpLong s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hentryDecl s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hwaitInterrupt s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hstopCore s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hr nm s t e hstep)
+        | exact guarantee_of_matchA he (hmap s t e hstep)
+        | exact guarantee_of_matchA he (hunmap s t e hstep)
+        | exact guarantee_of_matchA he (hprotect s t e hstep)
+        | exact guarantee_of_matchA he (hflush s t e hstep)
+        | exact guarantee_of_matchA he (hstateDecl s t e hstep)
+        | exact guarantee_of_matchA he (hjump s t e hstep)
+        | exact guarantee_of_matchA he (hjumpLong s t e hstep)
+        | exact guarantee_of_matchA he (hentryDecl s t e hstep)
+        | exact guarantee_of_matchA he (hwaitInterrupt s t e hstep)
+        | exact guarantee_of_matchA he (hstopCore s t e hstep)
+        | exact guarantee_of_matchA he (hr nm s t e hstep)
         | exfalso; exact hstep
 
 /-- The part-two layer carries `P` when its bundle over the empty scaffold and the tail do. -/
@@ -246,17 +246,17 @@ theorem groupExternalRulesBundleA {P : Ref.State → Ref.Step → Prop} {r : Gro
       cases name <;>
         simp only [Group.externalRules, GroupRules.rule, noRule] at hstep ⊢
       all_goals first
-        | exact guarantee_of_matchA (t := t) he (hpart BName.map s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hpart BName.unmap s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hpart BName.protect s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hpart BName.flush s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hpart BName.stateDecl s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hpart BName.jump s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hpart BName.jumpLong s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hpart BName.entryDecl s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hpart BName.waitInterrupt s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hpart BName.stopCore s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hr nm s t e hstep)
+        | exact guarantee_of_matchA he (hpart BName.map s t e hstep)
+        | exact guarantee_of_matchA he (hpart BName.unmap s t e hstep)
+        | exact guarantee_of_matchA he (hpart BName.protect s t e hstep)
+        | exact guarantee_of_matchA he (hpart BName.flush s t e hstep)
+        | exact guarantee_of_matchA he (hpart BName.stateDecl s t e hstep)
+        | exact guarantee_of_matchA he (hpart BName.jump s t e hstep)
+        | exact guarantee_of_matchA he (hpart BName.jumpLong s t e hstep)
+        | exact guarantee_of_matchA he (hpart BName.entryDecl s t e hstep)
+        | exact guarantee_of_matchA he (hpart BName.waitInterrupt s t e hstep)
+        | exact guarantee_of_matchA he (hpart BName.stopCore s t e hstep)
+        | exact guarantee_of_matchA he (hr nm s t e hstep)
         | exfalso; exact hstep
 
 /-- The part-three layer carries `P` when its ten fields and the tail record do. -/
@@ -282,17 +282,17 @@ theorem bExternalPart3RulesGoodA {P : Ref.State → Ref.Step → Prop} {r : Grou
       cases name <;>
         simp only [Group.bExternalPart3Rules, GroupRules.rule, noRule] at hstep ⊢
       all_goals first
-        | exact guarantee_of_matchA (t := t) he (hpersist s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hprotectedRead s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hredundantCompare s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hlane s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hbarrier s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hspecialCell s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hclockRead s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hsuspendSystem s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hsuspendCore s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hresumeArrival s t e hstep)
-        | exact guarantee_of_matchA (t := t) he (hr nm s t e hstep)
+        | exact guarantee_of_matchA he (hpersist s t e hstep)
+        | exact guarantee_of_matchA he (hprotectedRead s t e hstep)
+        | exact guarantee_of_matchA he (hredundantCompare s t e hstep)
+        | exact guarantee_of_matchA he (hlane s t e hstep)
+        | exact guarantee_of_matchA he (hbarrier s t e hstep)
+        | exact guarantee_of_matchA he (hspecialCell s t e hstep)
+        | exact guarantee_of_matchA he (hclockRead s t e hstep)
+        | exact guarantee_of_matchA he (hsuspendSystem s t e hstep)
+        | exact guarantee_of_matchA he (hsuspendCore s t e hstep)
+        | exact guarantee_of_matchA he (hresumeArrival s t e hstep)
+        | exact guarantee_of_matchA he (hr nm s t e hstep)
         | exfalso; exact hstep
 
 end Gabbro.Core.Base.Impl
