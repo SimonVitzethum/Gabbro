@@ -122,19 +122,24 @@ def loopFrame (current : Int) (h0 : 0 ≤ current) : BFrame [] [] :=
 
 def restAfterRange : BCont [] := BCont.cons (BFrame.block witnessAfterRange) .nil
 
-def belowBranch (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
-  BCont.cons bracedRange <| BCont.cons bracedFor <|
-  BCont.cons (loopFrame current h0) restAfterRange
+def belowLoop (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
+  BCont.cons bracedFor <| BCont.cons (loopFrame current h0) restAfterRange
+
+def contBelowBranchBody (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
+  BCont.cons (BFrame.block (result := some (.int 0 0)) BBlock.done) <|
+  BCont.cons bracedRange <| belowLoop current h0
 
 def rangeRest (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
-  BCont.cons (BFrame.block rangeBodyBlock) <| belowBranch current h0
+  BCont.cons (BFrame.block rangeBodyBlock) <| BCont.cons bracedRange <|
+  belowLoop current h0
 
 def branchCont (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
-  BCont.cons (BFrame.block (result := some (.int 0 0)) BBlock.done) <| belowBranch current h0
+  BCont.cons (BFrame.block (result := some (.int 0 0)) BBlock.done) <|
+  BCont.cons bracedBranch <| contBelowBranchBody current h0
 
 def branchRest (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
   BCont.cons (BFrame.block branchBodyBlock) <| BCont.cons bracedBranch <|
-  branchCont current h0
+  contBelowBranchBody current h0
 
 def calleeRest (current : Int) (h0 : 0 ≤ current) (callerEnv : Umgebung [indexBinding]) : BCont [] :=
   BCont.cons (BFrame.block calleeBodyBlock) <| BCont.cons bracedCallee <|
@@ -154,36 +159,29 @@ def c2 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (branchRest 1 (by o
 def c3 : BaseConfig := mk leereUmgebung (calleeRest 1 (by omega) (c2.env))
   .running witnessFunctions
 def c4 : BaseConfig := mk (c2.env) (branchCont 1 (by omega)) .running witnessFunctions
-def c5 : BaseConfig := mk (c2.env) (belowBranch 1 (by omega)) .running witnessFunctions
-def c6 : BaseConfig := mk (c2.env) (BCont.cons bracedFor
-  (BCont.cons (loopFrame 1 (by omega)) restAfterRange)) .running witnessFunctions
-def c7 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 1 (by omega)) restAfterRange)
+def c5 : BaseConfig := mk (c2.env) (BCont.cons bracedBranch (contBelowBranchBody 1 (by omega)))
   .running witnessFunctions
-def c8 : BaseConfig := mk (indexEnv 1 (by omega) (by omega)) (rangeRest 2 (by omega))
+def c6 : BaseConfig := mk (c2.env) (contBelowBranchBody 1 (by omega)) .running witnessFunctions
+def c7 : BaseConfig := mk (c2.env) (belowLoop 1 (by omega)) .running witnessFunctions
+def c8 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 1 (by omega)) restAfterRange)
   .running witnessFunctions
-def c9 : BaseConfig := mk (indexEnv 1 (by omega) (by omega)) (branchRest 2 (by omega))
+def c9 : BaseConfig := mk (indexEnv 1 (by omega) (by omega)) (rangeRest 2 (by omega))
   .running witnessFunctions
-def c10 : BaseConfig := mk leereUmgebung (calleeRest 2 (by omega) (c9.env))
+def c10 : BaseConfig := mk (indexEnv 1 (by omega) (by omega)) (branchRest 2 (by omega))
   .running witnessFunctions
-def c11 : BaseConfig := mk (c9.env) (branchCont 2 (by omega)) .running witnessFunctions
-def c12 : BaseConfig := mk (c9.env) (belowBranch 2 (by omega)) .running witnessFunctions
-def c13 : BaseConfig := mk (c9.env) (BCont.cons bracedFor
-  (BCont.cons (loopFrame 2 (by omega)) restAfterRange)) .running witnessFunctions
-def c14 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 2 (by omega)) restAfterRange)
+def c11 : BaseConfig := mk leereUmgebung (calleeRest 2 (by omega) (c10.env))
   .running witnessFunctions
+def c12 : BaseConfig := mk (c10.env) (branchCont 2 (by omega)) .running witnessFunctions
+def c13 : BaseConfig := mk (c10.env) (BCont.cons bracedBranch (contBelowBranchBody 2 (by omega)))
+  .running witnessFunctions
+def c14 : BaseConfig := mk (c10.env) (contBelowBranchBody 2 (by omega)) .running witnessFunctions
 
 def witnessRun : List BaseConfig :=
   [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14]
 
 theorem step_c0 : BaseStep c0 c1 := by rfl
 theorem step_c1 : BaseStep c1 c2 := by rfl
-theorem step_c2 : BaseStep c2 c3 := by
-  simp only [BaseStep, baseStep, stepFrameTotal, stepFrame, stepBlock, stepStmt, stepCore,
-    enterBraced, enterDirect, restCont, findFunction, bindArgsFor, bindParams, witnessFunctions,
-    c2, c3, mk, calleeRest, branchRest, branchCont, belowBranch, branchCall, callee, calleeBody,
-    calleeBodyBlock, branchBodyBlock, BBlock.bindings, BStmt.bindings, BCore.bindings,
-    List.find?, List.map_nil, List.reverse_nil, bindParams, if_pos, if_neg,
-    Option.getD, List.nil_append]
+theorem step_c2 : BaseStep c2 c3 := by rfl
 theorem step_c3 : BaseStep c3 c4 := by rfl
 theorem step_c4 : BaseStep c4 c5 := by rfl
 theorem step_c5 : BaseStep c5 c6 := by rfl
