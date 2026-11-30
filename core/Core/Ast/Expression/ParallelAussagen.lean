@@ -204,8 +204,8 @@ theorem parWitnessStepsUnique : parallelStepsUnique parWitnessSteps := by
       at hw hv
     rcases hw with rfl | rfl <;> rcases hv with rfl | rfl
     · rfl
-    · omega
-    · omega
+    · norm_num at hloc
+    · norm_num at hloc
     · rfl
 
 theorem parWitnessStepsOtherUnique : parallelStepsUnique parWitnessStepsOther := by
@@ -216,8 +216,8 @@ theorem parWitnessStepsOtherUnique : parallelStepsUnique parWitnessStepsOther :=
       at hw hv
     rcases hw with rfl | rfl <;> rcases hv with rfl | rfl
     · rfl
-    · omega
-    · omega
+    · norm_num at hloc
+    · norm_num at hloc
     · rfl
 
 theorem parWitnessPerm : List.Perm parWitnessSteps parWitnessStepsOther := by
