@@ -234,5 +234,11 @@ public import Core.Trusted.Proofs.Ref.TextbookSatisfiable
 public import Core.Ziel.PlanLuecken
 public import Core.Trusted.Axiomatic
 public import Core.Trusted.Proofs.Axiomatic.Constructions
+public import Core.Trusted.Proofs.Axiomatic.OccursRun
+public import Core.Trusted.Proofs.Axiomatic.OccursWellFormed
+public import Core.Trusted.Proofs.Axiomatic.OccursHolds
+public import Core.Trusted.Proofs.Axiomatic.OccursLive
+public import Core.Trusted.Proofs.Axiomatic.OccursConsistent
+public import Core.Trusted.Proofs.Axiomatic.OccursEvery
 
 #check_core
