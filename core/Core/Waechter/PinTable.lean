@@ -270,7 +270,19 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.SystemRunLeakFreeAllRulesAussage, 5609975800237218723),
   (`Gabbro.Core.Base.Impl.SystemRunMemorySafeAllRulesAussage, 6505307294147779577),
   (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAllRulesAussage, 15545175714555392729),
-  (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAllRulesAussage, 15865122367197515763)
+  (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAllRulesAussage, 15865122367197515763),
+  (`Gabbro.Core.Ref.leakFree_cleanAussage, 0),
+  (`Gabbro.Core.Ref.memorySafe_spatialAussage, 0),
+  (`Gabbro.Core.Ref.memorySafe_temporalAussage, 0),
+  (`Gabbro.Core.Ref.ni_not_runPrefixTiniAussage, 0),
+  (`Gabbro.Core.Ref.ni_tiniAussage, 0),
+  (`Gabbro.Core.Ref.prefix_take_min_eqAussage, 0),
+  (`Gabbro.Core.Ref.raceFree_c11Aussage, 0),
+  (`Gabbro.Core.Ref.simulates_allStepsAussage, 0),
+  (`Gabbro.Core.Ref.simulates_budgetFinalAussage, 0),
+  (`Gabbro.Core.Ref.simulates_budgetsMetAussage, 0),
+  (`Gabbro.Core.Ref.simulates_raceFreeAussage, 0),
+  (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
