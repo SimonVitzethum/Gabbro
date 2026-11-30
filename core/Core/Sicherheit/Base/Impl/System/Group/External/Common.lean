@@ -4,9 +4,9 @@ public import Core.Sicherheit.Base.Impl.System.ToRef
 public import Core.Sicherheit.Ref.Properties
 
 /-
-  Shared helpers for the external group rules. `Shared.applyStep` copies the effect of a reference
-  step into the shared state and leaves the fields that `Ref` does not project alone. The gap
-  fields (locks, questions, devices, core assignment) stay owned by the system layer.
+  Shared helpers for the external group rules. `BaseSystem.applyStep` copies a reference step onto
+  the system and leaves the fields `Ref` does not project (locks, questions, devices, core
+  assignment, scheduling status) alone. Those gap fields are owned by the system layer.
 -/
 
 @[expose] public section
@@ -20,29 +20,29 @@ def hasContext (s : BaseSystem) (c : Ref.Ctx) : Prop := ∃ cfg, s.contexts c = 
 def dropQuestion (questions : List BQuestion) (q : BQuestion) : List BQuestion :=
   questions.filter fun q' => q' ≠ q
 
-/-- Copy a reference step onto a shared state. Only the fields `Ref.State` projects are rewritten. -/
-def Shared.applyStep (sh : Shared) (dom : Ref.Ctx → Ref.Domain) (st : Ref.Step) : Shared :=
-  let rs : Ref.State :=
-    { cells := sh.cells, word := sh.word, held := sh.held, dom := dom, ended := sh.ended,
-      events := sh.events, answered := sh.answered, elapsed := sh.elapsed, noncesSeen := sh.noncesSeen }
-  let rs' := Ref.Step.apply rs st
+/-- Overwrite the projected fields of a shared state with those of a reference state. -/
+def Shared.copyFrom (sh : Shared) (rs : Ref.State) : Shared :=
   { sh with
-    cells := rs'.cells, word := rs'.word, held := rs'.held, ended := rs'.ended,
-    events := rs'.events, answered := rs'.answered, elapsed := rs'.elapsed,
-    noncesSeen := rs'.noncesSeen }
+    cells := rs.cells, word := rs.word, held := rs.held, ended := rs.ended,
+    events := rs.events, answered := rs.answered, elapsed := rs.elapsed, noncesSeen := rs.noncesSeen }
+
+/-- Apply a reference step to a system; the gap fields survive unchanged. -/
+def BaseSystem.applyStep (s : BaseSystem) (st : Ref.Step) : BaseSystem :=
+  let rs' := Ref.Step.apply s.toRef st
+  { s with domain := rs'.dom, shared := s.shared.copyFrom rs' }
 
 /-- The projection after a copied step is exactly the reference step applied to the projection. -/
 theorem toRef_applyStep (s : BaseSystem) (st : Ref.Step) :
-    ({ s with shared := s.shared.applyStep s.domain st } : BaseSystem).toRef =
-      Ref.Step.apply s.toRef st := by
-  cases st <;> simp only [Shared.applyStep, BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, Ref.State.mk.injEq]
+    (s.applyStep st).toRef = Ref.Step.apply s.toRef st := by
+  cases st <;> simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef,
+    Ref.Step.apply, Ref.State.charge, Ref.State.mk.injEq]
 
 /-- A copied step leaves every gap field of `Shared` unchanged. -/
-theorem applyStep_gap (sh : Shared) (dom : Ref.Ctx → Ref.Domain) (st : Ref.Step) :
-    let sh' := sh.applyStep dom st
+theorem applyStep_gap (sh : Shared) (rs : Ref.State) :
+    let sh' := sh.copyFrom rs
     sh'.lockOwner = sh.lockOwner ∧ sh'.lockQueue = sh.lockQueue ∧
     sh'.questions = sh.questions ∧ sh'.devices = sh.devices ∧ sh'.coreOf = sh.coreOf := by
-  dsimp only [Shared.applyStep]
+  dsimp only [Shared.copyFrom]
   exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The compatibility obligation of an external rule: a reference event rewrites the projection as
