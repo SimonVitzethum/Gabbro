@@ -3,8 +3,8 @@ module
 public import Core.Trusted.Proofs.Axiomatic.IndepBEraseTakeBack
 public import Core.Trusted.Proofs.Axiomatic.IndepBTakeBack
 
-open Lean Elab Command in
-#eval show CommandElabM Unit from do
+open Lean Elab Lean.Elab.Command in
+#eval show Lean.Elab.Command.CommandElabM Unit from do
   let env ← getEnv
   let mut found : Array (String × String × Bool) := #[]
   for (name, info) in env.constants do
