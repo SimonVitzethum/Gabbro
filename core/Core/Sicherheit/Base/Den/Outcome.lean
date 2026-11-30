@@ -34,6 +34,13 @@ instance : Coe (DenEnv scope) (Umgebung scope) := ⟨DenEnv.toEnv⟩
 theorem DenEnv.toEnv_ofEnv_apply (env : Umgebung scope) {ty : Ty .value}
     (ref : Local scope ty) : DenEnv.toEnv (DenEnv.ofEnv env) ref = env ref := rfl
 
+/-- The operational round trip is the identity as an environment. The eta-expansion in `toEnv`
+     defeats `rfl` at the environment level, so this lemma is applied uniformly wherever a wrapped
+     environment returns to the operational representation. -/
+theorem DenEnv.toEnv_ofEnv (env : Umgebung scope) : DenEnv.toEnv (DenEnv.ofEnv env) = env := by
+  funext ty ref
+  rfl
+
 /-- The denotational round trip is the identity at every local. -/
 theorem DenEnv.ofEnv_toEnv_get (env : DenEnv scope) (ty : Ty .value)
     (ref : Local scope ty) : (DenEnv.ofEnv (DenEnv.toEnv env)).get ty ref = env.get ty ref := rfl
@@ -81,6 +88,42 @@ theorem Outcome.propagate_det {result : Option (Ty .value)} {middle after : Scop
     {inside outer other : Outcome result middle}
     (left : Outcome.propagate inside outer) (right : Outcome.propagate inside other) : outer = other := by
   cases left <;> cases right <;> rfl
+
+/-- Scope-erased agreement of two denotational outcomes. A binder erases the scope of an abrupt
+     outcome on the machine side while the denotational outcome keeps the written after-scope, so
+     the two cannot be compared by equality; agreement compares only the payload and, for a normal
+     completion, demands the same scope and the same environment. -/
+inductive OutcomeAgree {result : Option (Ty .value)} {before : Scope} :
+    Outcome result before → {after : Scope} → Outcome result after → Prop where
+  | normal {scope : Scope} (env : DenEnv scope) :
+      OutcomeAgree (.normal env : Outcome result scope) (.normal env)
+  | returned (value : Option DenValue) : OutcomeAgree (.returned value) (.returned value)
+  | broke (label : Identifier) (pack : EnvPack) : OutcomeAgree (.broke label pack) (.broke label pack)
+  | error (kind : Abschluss) : OutcomeAgree (.error kind) (.error kind)
+
+/-- Agreement at one and the same scope is equality. -/
+theorem OutcomeAgree.eq_of_same_scope {result : Option (Ty .value)} {scope : Scope}
+    {a b : Outcome result scope} (h : OutcomeAgree a b) : a = b := by
+  cases h <;> rfl
+
+/-- Agreement is right-unique: fixing the left outcome fixes the right one at a given scope. This
+     is the step that turns two soundness witnesses into one denotational outcome in the proof of
+     determinism. -/
+theorem OutcomeAgree.eq_right {result : Option (Ty .value)} {before after : Scope}
+    {a : Outcome result before} {b₁ b₂ : Outcome result after}
+    (h₁ : OutcomeAgree a b₁) (h₂ : OutcomeAgree a b₂) : b₁ = b₂ := by
+  cases h₁ <;> cases h₂ <;> rfl
+
+/-- A normal outcome agrees with itself. -/
+theorem OutcomeAgree.normal_self {result : Option (Ty .value)} {scope : Scope}
+    (env : DenEnv scope) :
+    OutcomeAgree (.normal env : Outcome result scope) (.normal env) := .normal env
+
+/-- An error outcome agrees with itself at any two scopes. -/
+theorem OutcomeAgree.error_self {result : Option (Ty .value)} {scope₁ scope₂ : Scope}
+    (kind : Abschluss) :
+    OutcomeAgree (.error kind : Outcome result scope₁) (.error kind : Outcome result scope₂) :=
+  .error kind
 
 /-- Restrict a normal environment from an inner scope back to the scope outside a binder prefix.
     Abrupt outcomes pass through unchanged: a matching loop supplies its own environment when it
