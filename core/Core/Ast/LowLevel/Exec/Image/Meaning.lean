@@ -24,7 +24,7 @@ def ImageLayoutAussage : Prop :=
     record.layoutOk = true →
       (∀ entry ∈ record.entries, record.format.entryFits entry = true) ∧
       (∀ placement ∈ record.placements,
-        !(placement.alignment == 0) = true ∧
+        (!(placement.alignment == 0)) = true ∧
         placement.address % placement.alignment == 0 = true)
 
 theorem image_layout : ImageLayoutAussage := by
@@ -55,7 +55,7 @@ def PlacementConditionAussage : Prop :=
   ∀ (placement : Placement),
     placement.alignment > 0 →
     (placement.address % placement.alignment == 0) = true →
-    (placement.alignment == 0 || !(placement.address % placement.alignment == 0)) = false
+    (placement.alignment == 0 || (!(placement.address % placement.alignment == 0))) = false
 
 theorem placement_condition : PlacementConditionAussage := by
   intro placement positive aligned
@@ -70,7 +70,7 @@ theorem placement_condition : PlacementConditionAussage := by
 def PlacementDecisionAussage : Prop :=
   ∀ (record : ImageRecord) (placement : Placement),
     record.entries.any (fun entry => entry.name.val == placement.item.val) = true →
-    (placement.alignment == 0 || !(placement.address % placement.alignment == 0)) = false →
+    (placement.alignment == 0 || (!(placement.address % placement.alignment == 0))) = false →
     record.placeDecision placement = .placed placement
 
 theorem placement_decision : PlacementDecisionAussage := by
@@ -82,7 +82,7 @@ theorem placement_decision : PlacementDecisionAussage := by
 def PlacementRefusedAussage : Prop :=
   ∀ (record : ImageRecord) (placement : Placement),
     record.entries.any (fun entry => entry.name.val == placement.item.val) = true →
-    (placement.alignment == 0 || !(placement.address % placement.alignment == 0)) = true →
+    (placement.alignment == 0 || (!(placement.address % placement.alignment == 0))) = true →
     record.placeDecision placement = .refusedAlignment placement
 
 theorem placement_refused : PlacementRefusedAussage := by
