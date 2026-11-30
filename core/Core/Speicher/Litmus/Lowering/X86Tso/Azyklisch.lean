@@ -1,10 +1,10 @@
 /-
   File:      core/Core/Speicher/Litmus/Lowering/X86Tso/Azyklisch.lean
-  Subject:   Acyclicity of `po ∪ rf` and of `psc` under the x86-TSO lowering. On x86-TSO a
+  Subject:   Acyclicity of `po ∪ rf` and its lift under the x86-TSO lowering. On x86-TSO a
              `po ∪ rf` cycle is a load-buffering cycle: every program-order step into the source of
              a reads-from edge is preserved because that source writes, and every step out of the
              target of a reads-from edge is preserved because that target reads. The cycle is thus
-             a global-happens-before cycle. The source relations are carried along the event map.
+             a global-happens-before cycle. The source relation maps along the event map.
 -/
 module
 
@@ -17,7 +17,7 @@ namespace Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
 variable {F E Ort Wert : Type}
 variable {H : Graph F Ort Wert} {G : Graph E Ort Wert} {g : F → E}
 
-/-- A path of program-order and reads-from steps of the target. -/
+/-- A path of program-order and reads-from steps of the target, with the graph explicit. -/
 inductive PorfPfad (G : Graph E Ort Wert) : E → E → Prop where
   | single {a b : E} (h : G.po a b ∨ G.rf a b) : PorfPfad G a b
   | tail {a b c : E} (h : G.po a b ∨ G.rf a b) (p : PorfPfad G b c) : PorfPfad G a c
@@ -30,32 +30,11 @@ def append {a b c : E} (p : PorfPfad G a b) (h : G.po b c ∨ G.rf b c) : PorfPf
   | .single h1 => .tail h1 (.single h)
   | .tail h1 p' => .tail h1 (p'.append h)
 
-/-- Every transitive `po ∪ rf` path is a path. -/
+/-- Every transitive `po ∪ rf` path is such a path. -/
 theorem vonTransGen {a b : E} (h : Relation.TransGen G.porf a b) : PorfPfad G a b := by
   induction h with
   | single h1 => exact .single h1
   | tail h1 h2 ih => exact ih.append h2
-
-/-- A path is plain program order, or splits at its first reads-from step. -/
-theorem zerlege (G : Graph E Ort Wert) (hw : G.Wohlgeformt) {a c : E} (p : PorfPfad G a c) :
-    G.po a c ∨ ∃ b d : E, (a = b ∨ G.po a b) ∧ G.rf b d ∧ (d = c ∨ PorfPfad G d c) := by
-  revert hw
-  induction p with
-  | single h =>
-      intro hw
-      rcases h with hp | hr
-      · exact Or.inl hp
-      · exact Or.inr ⟨_, _, Or.inl rfl, hr, Or.inl rfl⟩
-  | tail h p' ih =>
-      intro hw
-      rcases h with hp | hr
-      · rcases ih hw with hp' | ⟨x, y, hax, hxy, hyc⟩
-        · exact Or.inl (hw.po_trans _ _ _ hp hp')
-        · refine Or.inr ⟨x, y, ?_, hxy, hyc⟩
-          rcases hax with rfl | hax
-          · exact Or.inr hp
-          · exact Or.inr (hw.po_trans _ _ _ hp hax)
-      · exact Or.inr ⟨_, _, Or.inl rfl, hr, Or.inr p'⟩
 
 end PorfPfad
 
@@ -82,7 +61,7 @@ theorem ppo_in_rfquelle (hk : G.XtsoKonsistent) {x a b : E} (hrf : G.rf a b) (hp
   · exact G.ppo_vor_barriere hp hb
 
 /-- A target `po ∪ rf` path reached by program order from a safe node lifts to global
-    happens-before. -/
+    happens-before. Induction is from the front; the start stays generalized. -/
 theorem porfPfad_ghb (hk : G.XtsoKonsistent) {b c : E} (p : PorfPfad G b c)
     {a : E} (hp : a = b ∨ G.po a b) (ha : Gut G a) : G.ghb a c := by
   induction p with
@@ -103,18 +82,35 @@ theorem porfPfad_ghb (hk : G.XtsoKonsistent) {b c : E} (p : PorfPfad G b c)
           · exact Or.inr hpo
           · exact Or.inr (hk.wf.po_trans _ _ _ hp hpo)
         exact ih hp' ha
-      · rcases hp with rfl | hp
-        · exact G.ghb_trans (G.xtso_rf_ghb hk hrf)
-            (ih (Or.inl rfl) (rf_gut hk hrf))
+      · have hbb' : G.ghb b _ := G.xtso_rf_ghb hk hrf
+        rcases hp with rfl | hp
+        · exact G.ghb_trans hbb' (ih (Or.inl rfl) (rf_gut hk hrf))
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp))
-            (G.ghb_trans (G.xtso_rf_ghb hk hrf)
-              (ih (Or.inl rfl) (rf_gut hk hrf)))
+            (G.ghb_trans hbb' (ih (Or.inl rfl) (rf_gut hk hrf)))
+
+/-- A target `po ∪ rf` path is plain program order, or splits at its first reads-from step. -/
+theorem porf_zerlege (hk : G.XtsoKonsistent) {a c : E} (p : PorfPfad G a c) :
+    G.po a c ∨ ∃ b d : E, (a = b ∨ G.po a b) ∧ G.rf b d ∧ (d = c ∨ PorfPfad G d c) := by
+  induction p with
+  | single h =>
+      rcases h with hp | hr
+      · exact Or.inl hp
+      · exact Or.inr ⟨_, _, Or.inl rfl, hr, Or.inl rfl⟩
+  | tail h p' ih =>
+      rcases h with hp | hr
+      · rcases ih with hp' | ⟨x, y, hax, hxy, hyc⟩
+        · exact Or.inl (hk.wf.po_trans _ _ _ hp hp')
+        · refine Or.inr ⟨x, y, ?_, hxy, hyc⟩
+          rcases hax with rfl | hax
+          · exact Or.inr hp
+          · exact Or.inr (hk.wf.po_trans _ _ _ hp hax)
+      · exact Or.inr ⟨_, _, Or.inl rfl, hr, Or.inr p'⟩
 
 /-- x86-TSO excludes load buffering: `po ∪ rf` is acyclic. -/
 theorem xtso_porf_azyklisch (hk : G.XtsoKonsistent) : Azyklisch G.porf := by
   intro a h
   have p : PorfPfad G a a := PorfPfad.vonTransGen h
-  rcases PorfPfad.zerlege G hk.wf p with hpo | ⟨b, d, hab, hrf, hda⟩
+  rcases porf_zerlege hk p with hpo | ⟨b, d, hab, hrf, hda⟩
   · exact hk.wf.po_irrefl a hpo
   · have hbd : G.ghb b d := G.xtso_rf_ghb hk hrf
     have hda' : d = a ∨ G.ghb d a := by
