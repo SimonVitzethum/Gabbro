@@ -150,23 +150,17 @@ private theorem bandSchrittEinzel {before after : Scope} (d : Decl before after)
     rw [hout, einzelPc d hlenD inside lookup r, rpc]
   have codeSingle : (decl d).code = [b] := by
     cases hlist : (decl d).code with
-    | nil => simp only [List.length_nil] at hlenD; omega
-    | cons c cs =>
-        simp only [List.length_cons, List.length_nil, Nat.succ.injEq] at hlenD
-        have hnil : cs = [] := by cases cs <;> simp_all
-        subst cs
-        simp only [List.getElem?_cons_zero, Option.some.injEq] at lookup
-        subst b
-        rfl
+    | nil => simp_all
+    | cons c cs => simp_all
   have countPc : zaehleVerlaengert ((pre ++ (decl d).code ++ tail).take off) =
       zaehleVerlaengert pre := by
     rw [← hlen]
-    apply List.take_left
+    rw [List.take_left]
   have countOut : zaehleVerlaengert ((pre ++ (decl d).code ++ tail).take out.pc) =
       zaehleVerlaengert pre + (if verlaengertGlobale b then 1 else 0) := by
     rw [outPc, ← hlen, codeSingle]
     rw [show (pre ++ [b] ++ tail).take (pre.length + 1) = pre ++ [b] by
-      rw [← List.append_assoc]
+      rw [List.append_assoc]
       apply List.take_left'
       simp only [List.length_cons, List.length_nil]]
     rw [zaehleVerlaengert_append]
@@ -198,7 +192,8 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
             List.length_append, List.length_cons, List.length_nil]
           omega
         omega
-      have i0 : i = 0 := by omega
+      have inside' : i < (LaderDeclCode d0).length := by simpa only [d0] using inside
+      have i0 : i = 0 := by rw [hlen1] at inside'; omega
       subst i
       let head := functionInstruction before fn parameters result measure.isSome
         (functionCode result measure body) (declaredEffects effects)
@@ -215,16 +210,16 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
           List.length_cons, List.length_append, List.length_singleton, List.length_nil,
           Nat.zero_add]
         omega
-      have outPc : out.pc = off + (functionCode result measure body).code.length + 1 := by
+      have outPc : out.pc = off + (decl d0).code.length := by
         rw [hout]
         simp only [Befehl.auswerten, head, functionInstruction, Fragment.functionHeader, Id.run]
-        rw [rpc]
+        rw [rpc, codeLen]
         omega
       have countPc : zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take off) =
-          zaehleVerlaengert pre := by rw [← hlen]; apply List.take_left
+          zaehleVerlaengert pre := by rw [← hlen]; rw [List.take_left]
       have countOut : zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take out.pc) =
           zaehleVerlaengert pre := by
-        rw [outPc, codeLen]
+        rw [outPc]
         rw [show (pre ++ (decl d0).code ++ tail).take (off + (decl d0).code.length) =
             pre ++ (decl d0).code by
           rw [← List.append_assoc]
@@ -237,6 +232,7 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
         rw [hd, Nat.add_zero]
       simp only [Nat.add_zero]
       rw [countPc, countOut]
+      dsimp only [head, functionInstruction, Fragment.functionHeader]
       simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
   | asyncFunction args =>
       have hlen1 : (LaderDeclCode d0).length = 1 := by
@@ -253,7 +249,8 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
             List.length_append, List.length_cons, List.length_nil]
           omega
         omega
-      have i0 : i = 0 := by omega
+      have inside' : i < (LaderDeclCode d0).length := by simpa only [d0] using inside
+      have i0 : i = 0 := by rw [hlen1] at inside'; omega
       subst i
       let poll := asyncPollBody args.1.name
         (args.1.parameters.map fun p => (Parameter.written p).type)
@@ -272,17 +269,17 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
         simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
           Fragment.einzel, List.length_cons, List.length_append, List.length_singleton,
           List.length_nil, Nat.zero_add]
-      have outPc : out.pc = off + poll.code.length + 1 := by
+        omega
+      have outPc : out.pc = off + (decl d0).code.length := by
         rw [hout]
         simp only [Befehl.auswerten, head, asyncFunctionHeader, Fragment.functionHeader, Id.run]
-        rw [rpc]
-        dsimp only [poll]
+        rw [rpc, codeLen]
         omega
       have countPc : zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take off) =
-          zaehleVerlaengert pre := by rw [← hlen]; apply List.take_left
+          zaehleVerlaengert pre := by rw [← hlen]; rw [List.take_left]
       have countOut : zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take out.pc) =
           zaehleVerlaengert pre := by
-        rw [outPc, codeLen]
+        rw [outPc]
         rw [show (pre ++ (decl d0).code ++ tail).take (off + (decl d0).code.length) =
             pre ++ (decl d0).code by
           rw [← List.append_assoc]
@@ -295,6 +292,7 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
         rw [hd, Nat.add_zero]
       simp only [Nat.add_zero]
       rw [countPc, countOut]
+      dsimp only [head, asyncFunctionHeader, Fragment.functionHeader]
       simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
   | constant cn ordinary written valid value static fits =>
       have declLen : (decl d0).code.length = (expr 0 value).code.length + 1 := by
@@ -311,10 +309,10 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
         rcases stepAll r with adv | stopped
         · rcases adv with ⟨lt, upper, same⟩
           have outLe : out.pc ≤ off + (expr 0 value).code.length := by
-            rw [hout, rpc]
+            rw [hout]
             omega
           have outGe : off + i ≤ out.pc := by
-            rw [hout, rpc]
+            rw [hout]
             omega
           have hfree : ∀ j, off + i ≤ j → j < out.pc → ∀ b',
               (pre ++ (decl d0).code ++ tail)[j]? = some b' → verlaengertGlobale b' = false := by
