@@ -96,7 +96,7 @@ theorem proj_of_enterBraced {result : Option (Ty .value)} {before after : Scope}
 /-- A variant-arm search pushes the same arm frames on both continuations. The arms form one
     inductive of the base mutual family, so a structural recursion on `rest` is used rather than the
     induction tactic. -/
-theorem runVariantArms_proj {result : Option (Ty .value)} {scope : Scope} (outer : BCont scope)
+theorem runVariantArms_proj {result : Option (Ty .value)} {scope bottomScope : Scope} (outer : BCont bottomScope)
     (index : Nat) (payload : Option Dynamisch) (env : Umgebung scope) (functions : List BFunction)
     {a b : BCont scope} (h : ContProj outer a b) (status : BStatus)
     {labels : List Identifier} {payloads : List (Option (Ty .value))} {allow : Bool}
@@ -142,7 +142,7 @@ theorem runVariantArms_proj {result : Option (Ty .value)} {scope : Scope} (outer
           exact proj_of_enterBraced outer block h env status functions stepA
 
 /-- Entering a direct or indirect call pushes the caller's return frame on both continuations. -/
-theorem enterDirect_proj {result : Option (Ty .value)} {scope callee : Scope} (outer : BCont scope)
+theorem enterDirect_proj {result : Option (Ty .value)} {scope bottomScope : Scope} (outer : BCont bottomScope)
     (fn : BFunction) (args : List (TypedExpr scope)) (callerEnv : Umgebung scope)
     (returnFrame : BFrame scope fn.parameters.reverse) {a b : BCont scope} (h : ContProj outer a b)
     (functions : List BFunction) {nextA : BaseConfig}
@@ -165,7 +165,7 @@ theorem enterDirect_proj {result : Option (Ty .value)} {scope callee : Scope} (o
             calleeEnv .running functions stepA
 
 /-- Entering a range iteration pushes the braced and next-index frames on both continuations. -/
-theorem enterForIteration_proj {result : Option (Ty .value)} {scope : Scope} (outer : BCont scope)
+theorem enterForIteration_proj {result : Option (Ty .value)} {scope bottomScope : Scope} (outer : BCont bottomScope)
     (binding : Binding) (rlo rhi start stop current : Int)
     (typeEq : binding.type = .int rlo rhi) (startLower : rlo ≤ start)
     (stopUpper : stop ≤ rhi) (fromStart : start ≤ current) (inside : current ≤ stop)
