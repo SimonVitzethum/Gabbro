@@ -49,7 +49,7 @@ theorem pc_im_band_am_kontextschritt
   obtain ⟨_, hlokal, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ :=
     b.vollzug_genau_privat hbpriv (w := w) himpl aus
   let r := (ρ.zeit.zustand k).lokal c
-  let live := (ρ.zeit.zustand k).regionLive
+  let live := Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand k)
   have hlokal_c : (ρ.zeit.zustand (k + 1)).lokal c = b.auswerten r live := by
     rw [hlokal, hu]
     simp only [Befehl.nach, Function.update_self]
