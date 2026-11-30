@@ -76,6 +76,11 @@ def DeviceCoherenceTree.print (tree : DeviceCoherenceTree form) : RawText :=
 
 theorem coherence_production_print (tree : DeviceCoherenceTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
-  cases tree <;> rfl
+  cases tree with
+  | coherenceDecl device mode retention elseHandler =>
+      cases mode <;> cases retention <;>
+        simp only [DeviceCoherenceTree.production, DeviceCoherenceTree.printPieces,
+          coherenceModeKeyword, coherenceModePrint, retentionKeyword, retentionPrint,
+          List.map_cons, List.map_nil]
 
 end Gabbro.Core.Ast.LowLevel.DeviceCoherence
