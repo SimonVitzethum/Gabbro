@@ -226,23 +226,18 @@ theorem lowerRiscV_erfuellbar : LowerRiscVErfuellbarAussage :=
   ⟨RvScEv, RvScEv, Bool, Nat, RvScGraph, RvScGraph, RvScWelt, (fun a => a),
     rvScLower, ⟨RvScEv.w0⟩, ⟨RvScEv.w0, RvScEv.w1, by decide⟩⟩
 
-/-- **The correctness premise bundle is satisfiable:** the source and target are the same seq_cst
-    graph, the target is RVWMO-consistent, and the source-shape premises of the proved obligations
-    hold non-vacuously (two distinct events, a genuine `hb` edge, no fences, no reads-from). -/
+/-- **The correctness premise bundle is satisfiable:** the source and target are the same graph,
+    the target is RVWMO-consistent and all mapping fields hold non-vacuously. No fragment premise
+    is needed; the mixed witness below shows that fences are covered as well. -/
 def LowerRiscVKorrektErfuellbarAussage : Prop :=
   ∃ (E F Ort Wert : Type) (G : Graph E Ort Wert) (H : Graph F Ort Wert) (W : Welt F)
     (ab : E → F), LowerRiscV G H W ab ∧ RvwmoKonsistent H W ∧
-      (∀ e, G.sc e) ∧ G.OhneZaun ∧
       Nonempty E ∧ (∃ a b : E, a ≠ b)
 
 theorem lowerRiscVKorrekt_erfuellbar : LowerRiscVKorrektErfuellbarAussage := by
   refine ⟨RvScEv, RvScEv, Bool, Nat, RvScGraph, RvScGraph, RvScWelt, (fun a => a),
-    rvScLower, RvScKonsistent, ?_, ?_, ⟨RvScEv.w0⟩,
+    rvScLower, RvScKonsistent, ⟨RvScEv.w0⟩,
     ⟨RvScEv.w0, RvScEv.w1, by decide⟩⟩
-  · intro e
-    cases e <;> simp only [RvScGraph, RvScLab, Graph.sc, Graph.modus]
-  · intro e h
-    exact rvScKeinZaun e h
 
 /-! ## A source with acquire, release, relaxed, seq_cst AND a synchronising fence -/
 
