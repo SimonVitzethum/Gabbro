@@ -52,8 +52,10 @@ def AsyncExecutorConcreteReplayAussage (u : AsyncExecutorUnit capacity) : Prop :
 
 /-- The deployed unit supplies actual commit rules and the executor transition
     equation at load, ordinary ticks and restart. Every epoch prefix of a
-    matched concrete run linearises from an empty executor. The same unit
-    executes the wake-during-poll replay at real concrete cuts. -/
+    matched concrete run linearises from an empty executor. Progress and the
+    wake-during-poll replay are deliberately not claimed: local source flow
+    refuses every decoded commit, so a real replay cannot coexist with these
+    premises (S8 leaves progress and fairness unclaimed). -/
 def AsyncExecutorLibraryAussage (u : AsyncExecutorUnit capacity) : Prop :=
   Annahme.Quelle.Lokal u.sourceMachine ∧
     AsyncExecutorCommitRulesAussage u ∧ AsyncExecutorEpochStepsAussage u ∧
@@ -61,18 +63,6 @@ def AsyncExecutorLibraryAussage (u : AsyncExecutorUnit capacity) : Prop :=
       I.Laeufe u.sourceMachine ideal → Laufabgleich concrete ideal → ∀ start length,
       AsyncExecutorEpochPrefix u ideal start length →
       LockFreeLinearisiert (u.prefixHistory concrete.zeit.spur start length)
-        (AsyncExecutorState.start capacity) (fun before op reply after => before.step op = (reply, after))) ∧
-    ∃ (ideal : I.Lauf u.sourceMachine) (concrete : Maschine.Lauf u.sourceMachine),
-      I.Laeufe u.sourceMachine ideal ∧ Maschine.Laeufe u.sourceMachine ideal.umgebung concrete ∧
-      Laufabgleich concrete ideal ∧
-      AsyncExecutorReplay (u.commits ideal.zeit.spur) (fun tick => some (ideal.zeit.zustand tick).epoche)
-
-/-- The universal commit duties and the concrete replay concern one
-    executable unit. -/
-def AsyncExecutorLibraryErfuellbarAussage : Prop :=
-  ∃ u : AsyncExecutorUnit 0,
-    Annahme.Quelle.Lokal u.sourceMachine ∧
-      AsyncExecutorCommitRulesAussage u ∧ AsyncExecutorEpochStepsAussage u ∧
-      AsyncExecutorConcreteReplayAussage u
+        (AsyncExecutorState.start capacity) (fun before op reply after => before.step op = (reply, after)))
 
 end Gabbro.Core.Ast.Semantik
