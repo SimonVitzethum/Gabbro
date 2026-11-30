@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Refines
+public import Core.Trusted.Proofs.System.Refines
 public import Core.Trusted.Proofs.System.Group.Aussagen
 public import Core.Trusted.Properties
 

@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Proofs.System.Group.AllRules
 public import Core.Trusted.Proofs.System.Group.AllRulesCombinators
-public import Core.Trusted.Refines
+public import Core.Trusted.Proofs.System.Refines
 
 /-
   The group-level refinement proofs that instantiate the obligation on every field of the combined
