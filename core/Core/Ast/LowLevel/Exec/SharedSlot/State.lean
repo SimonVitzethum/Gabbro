@@ -55,7 +55,6 @@ theorem sharedSlotAdmissible_iff (s : SharedSlotState) (ring slot count buffer :
       · intro h
         cases h
       · rintro ⟨len, h, _⟩
-        rw [hlen] at h
         cases h
   | some len =>
       simp only [hlen, decide_eq_true_eq]
