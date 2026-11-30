@@ -96,7 +96,7 @@ theorem WorldState.protectAdmitted_disjoint {s : WorldState} {region : Identifie
   | some pair =>
       rcases pair with ⟨boundWorld, span⟩
       simp only [bound, Bool.and_eq_true] at admitted
-      have worldEq : boundWorld = world := of_decide_eq_true admitted.1
+      have worldEq : boundWorld = world := by simpa only [decide_eq_true_eq] using admitted.1
       cases worldEq
       refine ⟨span, rfl, ?_⟩
       have clear := WorldState.spansClear_other_disjoint admitted.2
