@@ -133,6 +133,14 @@ theorem tlbGedeckt_erreichbar (k : Katalog) (code : List MemInstruction) (start 
     obtain ⟨op, _, ideal⟩ := step
     exact MemInstruction.tlbGedeckt_schritt k.plattform.ziel op c _ w es _ ideal ih
 
+/-- Model name (PERFECT-MODEL §3.4): no reachable state caches a translation of a range that has
+    neither a table entry nor a pending release token, so `map` needs no clearing of the range. -/
+theorem tlbCovered_reachable (k : Katalog) (code : List MemInstruction) (start : AussenStart)
+    {s : MemState}
+    (reach : (memProgram k code).system.IErreichbar (I.startzustand (memProgram k code) start).2 s) :
+    s.TlbGedeckt :=
+  tlbGedeckt_erreichbar k code start reach
+
 /-- On every reachable state, clearing the page range `map` writes is the identity: `map` needs no
     table entry and no pending token there, so `tlbGedeckt_erreichbar` leaves no cell to clear. The
     clearing of all cores in one step has therefore been dropped from `map` in the model without
