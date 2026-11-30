@@ -1,10 +1,10 @@
 module
 
-public import Core.Ast.LowLevel.DeviceCoherence.Syntax
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Syntax
 
 @[expose] public section
 
-namespace Gabbro.Core.Ast.LowLevel.DeviceCoherence
+namespace Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence
 
 open Gabbro.Core.Text
 
@@ -37,4 +37,4 @@ theorem coherenceAdmissible_iff (s : CoherenceState) (device : Nat) :
   unfold coherenceAdmissible
   simp only [decide_eq_true_eq]
 
-end Gabbro.Core.Ast.LowLevel.DeviceCoherence
+end Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence

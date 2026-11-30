@@ -1,10 +1,10 @@
 module
 
-public import Core.Ast.LowLevel.DeviceCoherence.Meaning
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Meaning
 
 @[expose] public section
 
-namespace Gabbro.Core.Ast.LowLevel.DeviceCoherence
+namespace Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence
 
 open Gabbro.Core.Text
 
@@ -73,4 +73,4 @@ def DeviceCoherenceAussage : Prop :=
   CoherenceDeclAussage ∧ CoherenceAdmissibleAussage ∧ CoherenceElseAussage ∧
     CoherenceDeclaredAussage ∧ CoherenceFrameAussage
 
-end Gabbro.Core.Ast.LowLevel.DeviceCoherence
+end Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence

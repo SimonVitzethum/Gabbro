@@ -1,10 +1,10 @@
 module
 
-public import Core.Ast.LowLevel.DeviceCoherence.Obligations
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Obligations
 
 @[expose] public section
 
-namespace Gabbro.Core.Ast.LowLevel.DeviceCoherence
+namespace Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence
 
 theorem coherence_print : CoherencePrintAussage := by
   intro form tree
@@ -79,4 +79,4 @@ theorem coherence_satisfiable : CoherenceSatisfiableAussage := by
   have hdecl := coherence_declared s 0 .coherent .retained 0 hadm
   simpa only [CoherenceInstruction.evaluate, op, outcome] using hdecl
 
-end Gabbro.Core.Ast.LowLevel.DeviceCoherence
+end Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence

@@ -1,10 +1,10 @@
 module
 
-public import Core.Ast.LowLevel.DeviceCoherence.State
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.State
 
 @[expose] public section
 
-namespace Gabbro.Core.Ast.LowLevel.DeviceCoherence
+namespace Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence
 
 open Gabbro.Core.Text
 
@@ -84,4 +84,4 @@ def CoherenceElaborationResult (tree : DeviceCoherenceTree form) (scope : Cohere
       ∃ d h, scope.device device = some d ∧ scope.handler elseHandler = some h ∧
         op = .declare d mode retention h
 
-end Gabbro.Core.Ast.LowLevel.DeviceCoherence
+end Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence
