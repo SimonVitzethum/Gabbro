@@ -11,7 +11,7 @@
 module
 
 public import Core.Annahme.Klausel.Vc.Wp
-public import Core.Sicherheit.Base.Impl.Measures
+public import Core.Sicherheit.Base.Impl.Reachable
 
 @[expose] public section
 
@@ -78,23 +78,25 @@ theorem measureVC_of_accepted_clause {scope : Scope} (condition : Expr scope .bo
   exact MeasureVC_of_clauseAccepted condition measure (measureVCFormula measure.lo measure.hi)
     accepted (measureMeaning measure.lo measure.hi) interpret
 
-/-- Assemble the checked core bundle from its five fields. The measure field is supplied by an
-    accepted clause through the bridge above. -/
+/-- Assemble the checked core bundle from the written clause assignment and the program-point
+    conditions. Divisor safety is discharged generically by the static divisor witness. -/
 theorem coreChecked_of_fields (functions : List BFunction)
+    (invs : (l : LoopSite) → LoopInv l)
     (breakScoped : ∀ fn ∈ functions, BBraced.breakLabelsOk [] fn.body = true)
     (callsResolved : ∀ fn ∈ functions, BBraced.callsResolved functions fn.body = true)
-    (measureDescends : ∀ {scope : Scope} (condition : Expr scope .bool) (measure : Measure scope),
-      MeasureVC condition measure)
-    (divisorSafe : ∀ {scope : Scope} (env : Umgebung scope) (ty : Ty .value) (e : Expr scope ty),
-      exprDividesByZero env e = false)
-    (targetSafe : ∀ n : Nat, (functions[n]?).isSome = true) :
+    (loopVCs : ∀ fn ∈ functions, ∀ occ ∈ BFunction.loopSites fn,
+      InvEntry invs occ ∧ LoopVC functions invs occ)
+    (targetVCs : ∀ fn ∈ functions, ∀ site ∈ BFunction.indirectSites fn,
+      TargetVC functions invs site)
+    (divisionVCs : ∀ fn ∈ functions, ∀ site ∈ BFunction.divisionSites fn,
+      DivisionVC invs site) :
     BCoreChecked functions :=
-  ⟨breakScoped, callsResolved, measureDescends, divisorSafe, targetSafe⟩
+  ⟨invs, breakScoped, callsResolved, loopVCs, targetVCs, divisionVCs⟩
 
 /-- A program whose clauses are accepted and whose checked bundle is assembled takes no core error
     step. This is the connection to the machine semantics of the core fragment. -/
-theorem no_error_of_checked (c : BaseConfig) (checked : BCoreChecked c.functions) :
-    CoreErrorFree c :=
-  no_error_step_of_checked c checked
+theorem no_error_of_checked (P : BaseUnit) (c : BaseConfig) (reach : Reachable P c)
+    (checked : BCoreChecked P.functions) : CoreErrorFree c :=
+  no_error_step_of_checked P c reach checked
 
 end Gabbro.Core.Annahme.Klausel.Vc
