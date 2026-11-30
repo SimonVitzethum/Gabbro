@@ -46,15 +46,6 @@ theorem splitAt_meaning : SplitAtMeaningAussage := by
   intro element n s k le
   exact ⟨rfl, rfl, (fun _ => rfl), (fun _ => rfl)⟩
 
-/-- Meaning of `zip`: the pair at every position is the pair of the two source elements. -/
-def ZipMeaningAussage : Prop :=
-  ∀ {element other : Type} {n : Nat} (s : Slice element n) (t : Slice other n) (j : Fin n),
-    (zipSlice s t).data j = (s.data j, t.data j) ∧ (zipSlice s t).span = n
-
-theorem zip_meaning : ZipMeaningAussage := by
-  intro element other n s t j
-  exact ⟨rfl, rfl⟩
-
 /-- Meaning of `prefix(k)`: length k and the first k elements of the source. -/
 def PrefixMeaningAussage : Prop :=
   ∀ {element : Type} {n : Nat} (s : Slice element n) (k : Nat) (le : k ≤ n) (j : Fin k),
@@ -71,6 +62,15 @@ def zipSlice (s : Slice element n) (t : Slice other n) : Slice (element × other
 
 theorem zipSlice_length (s : Slice element n) (t : Slice other n) :
     (zipSlice s t).span = n := rfl
+
+/-- Meaning of `zip`: the pair at every position is the pair of the two source elements. -/
+def ZipMeaningAussage : Prop :=
+  ∀ {element other : Type} {n : Nat} (s : Slice element n) (t : Slice other n) (j : Fin n),
+    (zipSlice s t).data j = (s.data j, t.data j) ∧ (zipSlice s t).span = n
+
+theorem zip_meaning : ZipMeaningAussage := by
+  intro element other n s t j
+  exact ⟨rfl, rfl⟩
 
 /-- `windows(k)` under `k ≤ n`: every window has length `k`, and there are `n - k + 1`. -/
 def windowLengths (n k : Nat) : List Nat := List.replicate (n - k + 1) k
