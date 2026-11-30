@@ -15,19 +15,21 @@ open Gabbro.Core.Base.Impl
     Its denotational evaluation is a returned outcome, so the run of Impl/Satisfiable is a witness of
     the denotational semantics as well. -/
 theorem witnessCallee_satisfiable :
-    Den witnessFunctions (DenSubject.braced calleeBody leereUmgebung)
+    Den witnessFunctions (DenSubject.braced calleeBody (DenEnv.ofEnv leereUmgebung))
       ((.returned (some ⟨.int 0 0, (Expr.lit 0 : Expr [] (.int 0 0)).wert leereUmgebung⟩)) :
         Outcome (some (.int 0 0)) []) := by
   let inner : Outcome (some (.int 0 0)) [] :=
     .returned (some ⟨.int 0 0, (Expr.lit 0 : Expr [] (.int 0 0)).wert leereUmgebung⟩)
-  have hblock : Den witnessFunctions (DenSubject.block calleeBodyBlock leereUmgebung) inner := by
+  have hblock : Den witnessFunctions (DenSubject.block calleeBodyBlock (DenEnv.ofEnv leereUmgebung)) inner := by
     apply Den.blockAbrupt
     · apply Den.core
       apply Den.returnValueOk
       rfl
     · apply Outcome.propagate.returned
-  change Den witnessFunctions (DenSubject.braced (BBraced.braces calleeBodyBlock) leereUmgebung) inner
-  exact Den.braces (functions := witnessFunctions) calleeBodyBlock leereUmgebung inner hblock
+  change Den witnessFunctions (DenSubject.braced (BBraced.braces calleeBodyBlock)
+    (DenEnv.ofEnv leereUmgebung)) inner
+  exact Den.braces (functions := witnessFunctions) calleeBodyBlock
+    (DenEnv.ofEnv leereUmgebung) inner hblock
 
 end Gabbro.Core.Base.Den
 
