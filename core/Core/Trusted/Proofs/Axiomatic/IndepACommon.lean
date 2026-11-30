@@ -39,7 +39,7 @@ theorem ofList_po_forward (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
 /-- A grant hands its handle to the receiving context. -/
 theorem gives_grant_of {x : Execution} {c : Ctx} {h : Handle} {s d : Nat} {a : Option Nat}
     (hev : x.event s = some (.grant d c h a)) : x.Gives c h s :=
-  Or.inr (Exists.intro d (Exists.intro a hev))
+  Or.inr (Or.inl (Exists.intro d (Exists.intro a hev)))
 
 /-- An allocation hands a writable handle of its cell to the allocating context. -/
 theorem gives_alloc_of {x : Execution} {c : Ctx} {h : Handle} {s : Nat}
@@ -47,7 +47,7 @@ theorem gives_alloc_of {x : Execution} {c : Ctx} {h : Handle} {s : Nat}
     (hev : x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur))
     (hw : h.write = true) : x.Gives c h s :=
   Or.inl (Exists.intro size (Exists.intro owner (Exists.intro label (Exists.intro kind
-    (Exists.intro purpose (Exists.intro dur (And.intro hev hw))))))))
+    (Exists.intro purpose (Exists.intro dur (And.intro hev hw)))))))
 
 /-- An allocation event creates its cell. -/
 theorem created_of {x : Execution} {a base size gen owner label : Nat} {kind : CellKind}
@@ -61,7 +61,7 @@ theorem sw_spawn_of {x : Execution} {i j c c' d : Nat} {e : Ev}
     (hi : x.event i = some (.spawn c c' d)) (hj : x.event j = some e)
     (hctx : e.ctx = c') : Sw x i j :=
   Or.inr (Or.inr (Or.inl (Exists.intro c (Exists.intro c'
-    (Exists.intro d (Exists.intro e (And.intro hi (And.intro hj hctx)))))))))
+    (Exists.intro d (Exists.intro e (And.intro hi (And.intro hj hctx))))))))
 
 /-- An event that occurs in an event-list run lies below the length of the list. -/
 theorem ofList_some_bound {evs : List Ev} {dom0 : Ctx → Nat} {members : Nat → List Ctx}
