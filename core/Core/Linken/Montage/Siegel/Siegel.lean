@@ -75,36 +75,13 @@ theorem pc_im_band_am_kontextschritt
         hvers hleacc hnotbridge head with
       ⟨o, m0, letzter, hband0, hlo0, hhi0, hzi, hsealm0, hend⟩
     have hpos : ((ρ.zeit.zustand k).lokal c).pc - o < m0.fragment.code.length := by omega
-    have hpceq : ((ρ.zeit.zustand k).lokal c).pc =
-        o + (((ρ.zeit.zustand k).lokal c).pc - o) := by omega
-    have hnach'' : ((ρ.zeit.zustand (k + 1)).lokal c).pc ∈
-        schnittSprungZiele b ((ρ.zeit.zustand k).lokal c).pc ∨
-        ((ρ.zeit.zustand (k + 1)).lokal c).pc = ((ρ.zeit.zustand k).lokal c).pc + 1 := by
-      simpa only [List.mem_union_iff, List.mem_singleton] using hnach'
+    have hpceq : o + (((ρ.zeit.zustand k).lokal c).pc - o) =
+        ((ρ.zeit.zustand k).lokal c).pc := by omega
     have hpcInBand0 : o ≤ ((ρ.zeit.zustand (k + 1)).lokal c).pc ∧
         ((ρ.zeit.zustand (k + 1)).lokal c).pc < o + m0.fragment.code.length := by
-      rcases hnach'' with ht | ht
-      · have hback := sprungZielInnen_rueck
-          (((ρ.zeit.zustand k).lokal c).pc - o) m0.fragment.code.length b hzi
-        have ho_le : o ≤ ((ρ.zeit.zustand (k + 1)).lokal c).pc := by
-          have htshift : ((ρ.zeit.zustand (k + 1)).lokal c).pc ∈
-              schnittSprungZiele b (o + (((ρ.zeit.zustand k).lokal c).pc - o)) := by
-            simpa only [hpceq] using ht
-          exact schnittSprungZiele_ge hback htshift
-        have htpos : ((ρ.zeit.zustand (k + 1)).lokal c).pc - o ∈
-            schnittSprungZiele b (((ρ.zeit.zustand k).lokal c).pc - o) := by
-          have htshift : o + (((ρ.zeit.zustand (k + 1)).lokal c).pc - o) ∈
-              schnittSprungZiele b (o + (((ρ.zeit.zustand k).lokal c).pc - o)) := by
-            rw [Nat.add_sub_of_le ho_le]
-            simpa only [hpceq] using ht
-          exact schnittSprungZiele_verschoben_zurueck hback htshift
-        have hlt' : ((ρ.zeit.zustand (k + 1)).lokal c).pc - o < m0.fragment.code.length :=
-          sprungZielInnen_ziele (((ρ.zeit.zustand k).lokal c).pc - o)
-            m0.fragment.code.length b hpos hcall hzi _ htpos
-        exact ⟨ho_le, by omega⟩
-      · have hfall : ((ρ.zeit.zustand (k + 1)).lokal c).pc =
-            ((ρ.zeit.zustand k).lokal c).pc + 1 := ht
-        by_cases hlt : ((ρ.zeit.zustand k).lokal c).pc + 1 < o + m0.fragment.code.length
+      by_cases hfall : ((ρ.zeit.zustand (k + 1)).lokal c).pc =
+          ((ρ.zeit.zustand k).lokal c).pc + 1
+      · by_cases hlt : ((ρ.zeit.zustand k).lokal c).pc + 1 < o + m0.fragment.code.length
         · omega
         · exfalso
           have heqend : ((ρ.zeit.zustand k).lokal c).pc + 1 = o + m0.fragment.code.length := by
@@ -133,6 +110,33 @@ theorem pc_im_band_am_kontextschritt
             have hpc'aus : (b.auswerten r live).pc = r.pc + 1 := by
               rw [← hlokal_c, hfall]
             exact hnofall hpc'aus
+      · have ht : ((ρ.zeit.zustand (k + 1)).lokal c).pc ∈
+            schnittSprungZiele b ((ρ.zeit.zustand k).lokal c).pc := by
+          rcases hnach' with htmem | htmem
+          · exact htmem
+          · have hsingle : ((ρ.zeit.zustand (k + 1)).lokal c).pc ∈
+                [((ρ.zeit.zustand k).lokal c).pc + 1] := htmem
+            rw [List.mem_singleton] at hsingle
+            exact (hfall hsingle).elim
+        have hback := sprungZielInnen_rueck
+          (((ρ.zeit.zustand k).lokal c).pc - o) m0.fragment.code.length b hzi
+        have ho_le : o ≤ ((ρ.zeit.zustand (k + 1)).lokal c).pc := by
+          have htshift : ((ρ.zeit.zustand (k + 1)).lokal c).pc ∈
+              schnittSprungZiele b (o + (((ρ.zeit.zustand k).lokal c).pc - o)) := by
+            rw [hpceq]
+            exact ht
+          exact schnittSprungZiele_ge hback htshift
+        have htpos : ((ρ.zeit.zustand (k + 1)).lokal c).pc - o ∈
+            schnittSprungZiele b (((ρ.zeit.zustand k).lokal c).pc - o) := by
+          have htshift : o + (((ρ.zeit.zustand (k + 1)).lokal c).pc - o) ∈
+              schnittSprungZiele b (o + (((ρ.zeit.zustand k).lokal c).pc - o)) := by
+            rw [Nat.add_sub_of_le ho_le, hpceq]
+            exact ht
+          exact schnittSprungZiele_verschoben_zurueck hback htshift
+        have hlt' : ((ρ.zeit.zustand (k + 1)).lokal c).pc - o < m0.fragment.code.length :=
+          sprungZielInnen_ziele (((ρ.zeit.zustand k).lokal c).pc - o)
+            m0.fragment.code.length b hpos hcall hzi _ htpos
+        exact ⟨ho_le, by omega⟩
     have hbandeq := modulBaender_eindeutig plan.module 0
       ((ρ.zeit.zustand (k + 1)).lokal c).pc o m0 hband0 hpcInBand0 off m hband hpcP
     have ho_eq : o = off := congrArg Prod.fst hbandeq
@@ -167,7 +171,11 @@ theorem segmentPredicate_am_kontextschritt
     · subst j
       refine ⟨hpc.1, hpc.2, hsaktiv.1, ?_⟩
       intro hbr
-      exact hnotbridge hbr.2
+      have hbbridge : b = .springe 1 := by
+        have hheadbridge := hbr.2
+        rw [head] at hheadbridge
+        exact Option.some.inj hheadbridge
+      exact hnotbridge hbbridge
     · have hjge : k + 1 ≤ j := by omega
       exact hP.1 j hjge hjle
   · intro j hj hjlt
