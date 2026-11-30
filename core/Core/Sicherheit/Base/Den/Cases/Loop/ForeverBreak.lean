@@ -17,7 +17,9 @@ theorem denSound_foreverBreak {functions : List BFunction} {before : Scope}
     {result : Option (Ty .value)} (label : Identifier) (body : BBraced result before)
     (env : DenEnv before) (pack : EnvPack)
     (evalBody : Den functions (DenSubject.braced body env) ((.broke label pack) : Outcome result before))
-    (ihBody : DenSound evalBody) :
+    (ihBody : ∀ rest : BCont before,
+      ∃ c, BaseSteps (startOfSubject (DenSubject.braced body env) rest functions) c ∧
+        DenTarget functions rest ((.broke label pack) : Outcome result before) c) :
     DenSound (Den.foreverBreak (functions := functions) label body env pack evalBody) := by
   intro rest
   cases body with
