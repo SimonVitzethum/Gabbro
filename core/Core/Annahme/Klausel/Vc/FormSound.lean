@@ -110,8 +110,13 @@ theorem formOfExprLayer_sound (old : Bool) {scope : Scope} {e : Expr scope .bool
               cases h
               simp only [holdsBool, evalInt, valEq, h1, h2]
               simp only [valEq, Expr.wert, Compare.eval]
-              by_cases heq : (left.wert ρ).wert = (right.wert ρ).wert <;>
-                simp only [heq, decide_true, decide_false, Bool.not_true, Bool.not_false]
+              by_cases heq : (left.wert ρ).wert = (right.wert ρ).wert
+              · have hne : ¬ ((left.wert ρ).wert ≠ (right.wert ρ).wert) := by
+                  intro hbad
+                  exact hbad heq
+                simp only [heq, hne, decide_true, decide_false, Bool.not_true, Bool.not_false]
+              · have hne : (left.wert ρ).wert ≠ (right.wert ρ).wert := heq
+                simp only [heq, hne, decide_true, decide_false, Bool.not_true, Bool.not_false]
           | lt =>
               simp only [formOfExprLayer, hleft, hright] at h
               cases h
