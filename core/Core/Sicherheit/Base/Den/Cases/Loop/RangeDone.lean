@@ -19,10 +19,9 @@ theorem denSound_rangeDone {functions : List BFunction} {before : Scope}
     DenSound (Den.rangeDone (functions := functions) name bounds current fromStart body env past) := by
   intro rest
   refine ⟨mk env.toEnv rest .running functions, ?_, ?_⟩
-  · unfold startOfSubject
-    rw [dif_neg]
-    · exact .refl
-    · omega
+  · simp only [startOfSubject]
+    rw [dif_neg (by omega)]
+    exact .refl
   · simp only [DenTarget]
 
 end Gabbro.Core.Base.Den
