@@ -218,7 +218,8 @@ theorem bindParams_some_of_fit (parameters : List Binding) (slots : List Slot)
               cases tailBound
           | some inner =>
               rw [bindParams]
-              simp only [bound, typeEq, ↓reduceDIte, Option.isSome]
+              simp only [bound, typeEq, ↓reduceDIte]
+              rfl
 
 /-- The types of the argument slots of `bindArgsFor`, in bind order. -/
 theorem argumentSlotTypes {scope : Scope} (env : Umgebung scope) (args : List (TypedExpr scope)) :
