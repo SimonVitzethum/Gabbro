@@ -85,7 +85,7 @@ theorem porfPfad_ghb (hk : G.XtsoKonsistent) {a b c : E} (hp : a = b ∨ G.po a 
   cases p with
   | single h =>
       rcases h with hpo | hrf
-      · have hpoac : G.po a _ := by
+      · have hpoac : G.po a c := by
           rcases hp with rfl | hp
           · exact hpo
           · exact hk.wf.po_trans _ _ _ hp hpo
@@ -93,9 +93,9 @@ theorem porfPfad_ghb (hk : G.XtsoKonsistent) {a b c : E} (hp : a = b ∨ G.po a 
       · rcases hp with rfl | hp
         · exact G.xtso_rf_ghb hk hrf
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp)) (G.xtso_rf_ghb hk hrf)
-  | tail h p' =>
+  | tail (b := b') h p' =>
       rcases h with hpo | hrf
-      · have hp' : a = _ ∨ G.po a _ := by
+      · have hp' : a = b' ∨ G.po a b' := by
           rcases hp with rfl | hp
           · exact Or.inr hpo
           · exact Or.inr (hk.wf.po_trans _ _ _ hp hpo)
@@ -106,7 +106,7 @@ theorem porfPfad_ghb (hk : G.XtsoKonsistent) {a b c : E} (hp : a = b ∨ G.po a 
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp))
             (G.ghb_trans (G.xtso_rf_ghb hk hrf)
               (porfPfad_ghb hk (Or.inl rfl) (rf_gut hk hrf) p'))
-termination_by p
+termination_by sizeOf p
 
 /-- x86-TSO excludes load buffering: `po ∪ rf` is acyclic. -/
 theorem xtso_porf_azyklisch (hk : G.XtsoKonsistent) : Azyklisch G.porf := by
