@@ -12,7 +12,7 @@ open Gabbro.Core.Base.Impl
 
 /-- The two environments of equal normal outcomes are equal. -/
 theorem DenEnv.eq_of_normal_eq {result : Option (Ty .value)} {a b : DenEnv scope}
-    (h : (.normal a : Outcome result scope) = .normal b) : a = b := by
+    (h : (.normal a : Outcome result) = .normal b) : a = b := by
   injection h
 
 /-- The selected tag and payload of a variant expression. This is pure expression evaluation; it
@@ -71,8 +71,8 @@ def denBreakMatches (label : Option Identifier) {result : Option (Ty .value)} {s
 
 /-- The value of a void call result: a callee that returns a value discards it and resumes the
     caller, an abrupt result unwinds through the call. -/
-inductive VoidCallResult {calleeResult callerResult : Option (Ty .value)} {scope callee : Scope}
-    (callerEnv : Umgebung scope) : Outcome calleeResult callee → Outcome callerResult scope → Prop where
+inductive VoidCallResult {calleeResult callerResult : Option (Ty .value)} {scope : Scope}
+    (callerEnv : Umgebung scope) : Outcome calleeResult → Outcome callerResult → Prop where
   | normal (envCallee : DenEnv callee) :
       VoidCallResult callerEnv (.normal envCallee) (.normal (DenEnv.ofEnv callerEnv))
   | returned (value : Option DenValue) :
@@ -82,9 +82,9 @@ inductive VoidCallResult {calleeResult callerResult : Option (Ty .value)} {scope
 
 /-- The value of a binding call: a fitting returned value is installed in the caller, a missing or
     ill-typed value is an error, and an abrupt result unwinds through the call. -/
-inductive BindCallResult {calleeResult callerResult : Option (Ty .value)} {scope callee : Scope}
+inductive BindCallResult {calleeResult callerResult : Option (Ty .value)} {scope : Scope}
     (callerEnv : Umgebung scope) (binding : Binding) :
-    Outcome calleeResult callee → Outcome callerResult (binding :: scope) → Prop where
+    Outcome calleeResult → Outcome callerResult → Prop where
   | returned (value : DenValue) (eq : value.1 = binding.type) :
       BindCallResult callerEnv binding (.returned (some value))
         (.normal (DenEnv.ofEnv (Umgebung.erweitere callerEnv binding (cast (congrArg Wert eq) value.2))))
@@ -98,9 +98,9 @@ inductive BindCallResult {calleeResult callerResult : Option (Ty .value)} {scope
   | error (kind : Abschluss) : BindCallResult callerEnv binding (.error kind) (.error kind)
 
 /-- A void call result is determined by the callee outcome and the caller environment. -/
-theorem VoidCallResult.det {calleeResult callerResult : Option (Ty .value)} {scope callee : Scope}
-    (callerEnv : Umgebung scope) {inner : Outcome calleeResult callee}
-    {o₁ o₂ : Outcome callerResult scope}
+theorem VoidCallResult.det {calleeResult callerResult : Option (Ty .value)} {scope : Scope}
+    (callerEnv : Umgebung scope) {inner : Outcome calleeResult}
+    {o₁ o₂ : Outcome callerResult}
     (left : VoidCallResult callerEnv inner o₁) (right : VoidCallResult callerEnv inner o₂) : o₁ = o₂ := by
   cases inner with
   | normal envCallee =>
@@ -122,9 +122,9 @@ theorem VoidCallResult.det {calleeResult callerResult : Option (Ty .value)} {sco
 
 /-- A binding call result is determined by the callee outcome, the binding and the caller
      environment: a returned value either fits or does not, never both. -/
-theorem BindCallResult.det {calleeResult callerResult : Option (Ty .value)} {scope callee : Scope}
-    (callerEnv : Umgebung scope) (binding : Binding) {inner : Outcome calleeResult callee}
-    {o₁ o₂ : Outcome callerResult (binding :: scope)}
+theorem BindCallResult.det {calleeResult callerResult : Option (Ty .value)} {scope : Scope}
+    (callerEnv : Umgebung scope) (binding : Binding) {inner : Outcome calleeResult}
+    {o₁ o₂ : Outcome callerResult}
     (left : BindCallResult callerEnv binding inner o₁)
     (right : BindCallResult callerEnv binding inner o₂) : o₁ = o₂ := by
   cases inner with
