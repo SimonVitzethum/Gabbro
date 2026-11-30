@@ -21,6 +21,16 @@ namespace LowerAArch64
 theorem a64sb_kein_stark (a : a64SbEv) : ¬ (a64sbLab a).modus.stark := by
   cases a <;> simp only [a64sbLab, Modus.stark, reduceCtorEq] <;> trivial
 
+/-- The context groups of `a64sbZ` are disjoint. -/
+theorem a64sbZ_getrennt01 {a : a64SbEv} (h0 : a = ix ∨ a = iy) (h1 : a = wx ∨ a = ry ∨ a = d1) : False := by
+  cases a <;> simp only [reduceCtorEq] at h0 h1 <;> tauto
+
+theorem a64sbZ_getrennt02 {a : a64SbEv} (h0 : a = ix ∨ a = iy) (h2 : a = wy ∨ a = rx ∨ a = d2) : False := by
+  cases a <;> simp only [reduceCtorEq] at h0 h2 <;> tauto
+
+theorem a64sbZ_getrennt12 {a : a64SbEv} (h1 : a = wx ∨ a = ry ∨ a = d1) (h2 : a = wy ∨ a = rx ∨ a = d2) : False := by
+  cases a <;> simp only [reduceCtorEq] at h1 h2 <;> tauto
+
 /-- The identity is a lowering of the store-buffering graph: no event is strong, no program-order
     edge runs from a read to a write, and there are no synchronising fences. -/
 def a64sbLower : LowerAArch64 a64sbGraph a64sbGraph a64sbZ id where
@@ -55,14 +65,34 @@ def a64sbLower : LowerAArch64 a64sbGraph a64sbGraph a64sbZ id where
     trivial
   gleich_refl := by
     intro a
-    cases a <;> simp only [a64sbZ, reduceCtorEq]
+    change a64sbZ.gleich a a
+    dsimp only [a64sbZ]
+    cases a <;> simp only [reduceCtorEq] <;> tauto
   gleich_symm := by
     intro a b h
-    cases a <;> cases b <;> simp only [a64sbZ, reduceCtorEq] at h ⊢ <;> tauto
+    change a64sbZ.gleich b a
+    change a64sbZ.gleich a b at h
+    dsimp only [a64sbZ] at h ⊢
+    rcases h with h | h | h
+    · exact Or.inl ⟨h.2, h.1⟩
+    · exact Or.inr (Or.inl ⟨h.2, h.1⟩)
+    · exact Or.inr (Or.inr ⟨h.2, h.1⟩)
   gleich_trans := by
     intro a b c h₁ h₂
-    cases a <;> cases b <;> cases c <;>
-      simp only [a64sbZ, reduceCtorEq] at h₁ h₂ ⊢ <;> tauto
+    change a64sbZ.gleich a b at h₁
+    change a64sbZ.gleich b c at h₂
+    change a64sbZ.gleich a c
+    dsimp only [a64sbZ] at h₁ h₂ ⊢
+    rcases h₁ with h₁ | h₁ | h₁ <;> rcases h₂ with h₂ | h₂ | h₂
+    · exact Or.inl ⟨h₁.1, h₂.2⟩
+    · exact False.elim (a64sbZ_getrennt01 b h₁.2 h₂.1)
+    · exact False.elim (a64sbZ_getrennt02 b h₁.2 h₂.1)
+    · exact False.elim (a64sbZ_getrennt01 b h₂.2 h₁.1)
+    · exact Or.inr (Or.inl ⟨h₁.1, h₂.2⟩)
+    · exact False.elim (a64sbZ_getrennt12 b h₁.2 h₂.1)
+    · exact False.elim (a64sbZ_getrennt02 b h₂.2 h₁.1)
+    · exact False.elim (a64sbZ_getrennt12 b h₂.2 h₁.1)
+    · exact Or.inr (Or.inr ⟨h₁.1, h₂.2⟩)
   rf_intern_po := by
     intro a b hrf hgl
     rcases hrf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
