@@ -52,18 +52,18 @@ theorem seekBreak_proj {scope : Scope} (outer : BCont scope) {s : Scope} {a b : 
       cases frame with
       | breakMark found env =>
           by_cases same : found.val == label.val
-          · simp only [seekBreak, if_pos same] at foundA
+          · simp only [seekBreak, if_pos same] at foundA ⊢
             cases foundA
-            exact ⟨mk env _ .running functions, rfl, ConfigProj.proj _ _ _ rest⟩
-          · simp only [seekBreak, if_neg same] at foundA
+            exact ⟨_, rfl, ConfigProj.proj _ _ _ rest⟩
+          · simp only [seekBreak, if_neg same] at foundA ⊢
             exact ih foundA
-      | block _ => simp only [seekBreak] at foundA; exact ih foundA
-      | braced _ _ => simp only [seekBreak] at foundA; exact ih foundA
-      | loop _ _ _ _ => simp only [seekBreak] at foundA; exact ih foundA
-      | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [seekBreak] at foundA; exact ih foundA
-      | foreverLoop _ => simp only [seekBreak] at foundA; exact ih foundA
-      | callReturnVoid _ _ => simp only [seekBreak] at foundA; exact ih foundA
-      | callReturnBind _ _ _ _ => simp only [seekBreak] at foundA; exact ih foundA
+      | block _ => simp only [seekBreak] at foundA ⊢; exact ih foundA
+      | braced _ _ => simp only [seekBreak] at foundA ⊢; exact ih foundA
+      | loop _ _ _ _ => simp only [seekBreak] at foundA ⊢; exact ih foundA
+      | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [seekBreak] at foundA ⊢; exact ih foundA
+      | foreverLoop _ => simp only [seekBreak] at foundA ⊢; exact ih foundA
+      | callReturnVoid _ _ => simp only [seekBreak] at foundA ⊢; exact ih foundA
+      | callReturnBind _ _ _ _ => simp only [seekBreak] at foundA ⊢; exact ih foundA
 
 /-- A return search that stays above the bottom finds the same return frame on both sides. -/
 theorem seekReturn_proj {scope : Scope} (outer : BCont scope) {s : Scope} {a b : BCont s}
@@ -80,19 +80,31 @@ theorem seekReturn_proj {scope : Scope} (outer : BCont scope) {s : Scope} {a b :
   | push frame rest ih =>
       cases frame with
       | callReturnVoid _ _ =>
-          simp only [seekReturn] at foundA
+          simp only [seekReturn] at foundA ⊢
           cases foundA
           exact ⟨_, rfl, ConfigProj.same _⟩
-      | callReturnBind _ _ _ _ =>
-          simp only [seekReturn] at foundA
-          cases foundA
-          exact ⟨_, rfl, ConfigProj.same _⟩
-      | breakMark _ _ => simp only [seekReturn] at foundA; exact ih foundA
-      | block _ => simp only [seekReturn] at foundA; exact ih foundA
-      | braced _ _ => simp only [seekReturn] at foundA; exact ih foundA
-      | loop _ _ _ _ => simp only [seekReturn] at foundA; exact ih foundA
-      | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [seekReturn] at foundA; exact ih foundA
-      | foreverLoop _ => simp only [seekReturn] at foundA; exact ih foundA
+      | callReturnBind callerEnv binding restBlock outerRest =>
+          simp only [seekReturn] at foundA ⊢
+          cases slot with
+          | none =>
+              simp only at foundA
+              cases foundA
+              exact ⟨_, rfl, ConfigProj.same _⟩
+          | some payload =>
+              rcases payload with ⟨ty, value⟩
+              by_cases hty : ty = binding.type
+              · simp only [hty, ↓reduceDIte] at foundA ⊢
+                cases foundA
+                exact ⟨_, rfl, ConfigProj.same _⟩
+              · simp only [hty, ↓reduceDIte] at foundA ⊢
+                cases foundA
+                exact ⟨_, rfl, ConfigProj.same _⟩
+      | breakMark _ _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
+      | block _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
+      | braced _ _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
+      | loop _ _ _ _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
+      | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
+      | foreverLoop _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
 
 end Gabbro.Core.Base.Impl
 
