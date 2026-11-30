@@ -29,8 +29,8 @@ def MemFrame.assignableIoDevice (frame : MemFrame) (k : Katalog) (device : Objek
 def MemFrame.withIoOwner (frame : MemFrame) (binding : IoAttachment)
     (device : Objekt) (vmId : Nat) (owner : Kontext × Nat) : MemFrame :=
   { frame with
-    ioAttachments := frame.ioAttachments.map fun other =>
-      if other.group.id == binding.group.id then { other with owner := owner } else other
+    ioAttachments := { binding with owner := owner } ::
+      frame.ioAttachments.filter (fun other => other.group.id != binding.group.id)
     result := some (.vmDeviceAssigned device vmId) }
 
 /-- An assignment needs a live hypervisor context, a declared VM and an
