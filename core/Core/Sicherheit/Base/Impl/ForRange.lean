@@ -26,7 +26,7 @@ theorem forLoop_frame_descends (scope : Scope) : ForLoopFrameDescendsAussage sco
         rw [typeEq]
         exact ⟨current, lower, upper⟩
       let nextFrame : BFrame scope scope :=
-        .forLoop binding rlo rhi start stop (current + 1) typeEq startLower stopUpper (by omega) body
+        .forLoop binding rlo rhi start stop (current + 1) typeEq startLower stopUpper (by omega) (.braces block)
       let bracedFrame : BFrame scope (binding :: scope) := BFrame.braced [binding] (by rfl)
       refine ⟨mk (Umgebung.erweitere env binding index)
         (BCont.cons (BFrame.block block)
