@@ -25,10 +25,10 @@ def BaseSystem.toRef (s : BaseSystem) : Ref.State where
   elapsed := s.shared.elapsed
   noncesSeen := s.shared.noncesSeen
   locks := s.shared.locks
-  lockQueue := s.shared.lockQueue
+  lockQueue := s.shared.refLockQueue
   asked := s.shared.asked
   status := s.shared.status
-  coreOf := s.shared.coreOf
+  coreOf := s.shared.refCoreOf
   durable := s.shared.durable
   devPhase := s.shared.devPhase
   declared := s.shared.declared
