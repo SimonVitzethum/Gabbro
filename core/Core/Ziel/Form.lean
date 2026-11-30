@@ -53,6 +53,9 @@ structure Rahmen where
   projection, their start, and the catalogue-conformant starts, defined independently of loader success. -/
   Lauf : Type
   Laeufe : Einheit → Umgebung → Lauf → Prop
+  /-- The hardware-only runs (§2.4): the same maximal runs under `HardwareCore`, so an environment party may
+      break its own row. Every non-progress guarantee names this weaker premise; `Laeufe` implies `LaeufeCore`. -/
+  LaeufeCore : Einheit → Umgebung → Lauf → Prop
   Schnitt : Lauf → Type
   hw : Lauf → HwLauf
   Start : Type
@@ -119,9 +122,21 @@ def VerfeinertFortschritt (R : Rahmen) (E : R.Einheit) (H : R.Umgebung) (ρ : R.
 def Verfeinert (R : Rahmen) (E : R.Einheit) (H : R.Umgebung) (ρ : R.Lauf) (ι : R.IdealLauf) : Prop :=
   VerfeinertKern R E H ρ ι ∧ VerfeinertFortschritt R E H ρ ι
 
-/-- §3.8: noninterference. For every run and every low-equal start, a comparison run under the same
-policies exists, and every such run shows a related low trace. -/
+/-- §3.8, §2.4: noninterference. For every hardware-core run and every low-equal start, a hardware-core
+comparison run under the same policies exists, and every such run shows a related low trace. Only the
+hardware rows are premises; an environment party may break its row (PERFECT-MODEL §2.4). -/
 def NI (R : Rahmen) : Prop :=
+  ∀ E H₁ H₂ ρ₁ s₂, R.Akzeptiert E → R.HardwareCore (R.katalog E) H₁ → R.HardwareCore (R.katalog E) H₂ →
+    R.LaeufeCore E H₁ ρ₁ → R.GleicheNiedrigeUmgebung E H₁ H₂ → R.ZulStart E H₂ s₂ →
+    R.NiedrigGleich E (R.start ρ₁) s₂ →
+      (∃ ρ₂, R.LaeufeCore E H₂ ρ₂ ∧ R.start ρ₂ = s₂ ∧ R.GleichePolitik E ρ₁ ρ₂)
+    ∧ ∀ ρ₂, R.LaeufeCore E H₂ ρ₂ → R.start ρ₂ = s₂ → R.GleichePolitik E ρ₁ ρ₂ →
+        R.NiedrigAequiv E (R.NiedrigeBeob E ρ₁) (R.NiedrigeBeob E ρ₂)
+
+/-- The earlier, full-premise noninterference statement. Kept only as the weaker consequence of `NI`:
+    the core statement is the language promise, this one is implied by it (`Laeufe` implies `LaeufeCore`,
+    `Hardware` implies `HardwareCore`). -/
+def NIAlt (R : Rahmen) : Prop :=
   ∀ E H₁ H₂ ρ₁ s₂, R.Akzeptiert E → R.Hardware (R.katalog E) H₁ → R.Hardware (R.katalog E) H₂ →
     R.Laeufe E H₁ ρ₁ → R.GleicheNiedrigeUmgebung E H₁ H₂ → R.ZulStart E H₂ s₂ →
     R.NiedrigGleich E (R.start ρ₁) s₂ →
