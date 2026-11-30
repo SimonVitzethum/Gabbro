@@ -7,8 +7,8 @@ public import Core.Sicherheit.Ref.Properties2
   The fourteen memory constructs with a reference counterpart: their step shapes, and the one rule
   per field of `GroupRules`. `letRegion` has no `Ref` step and is silent; the gap is reported to the
   lead. `fence` is a real `Ref.Step.fence` at a location-free event. `lend` reuses the grant step
-  (the revocation contract is not in `Ref`) and `takeBack` reuses quarantine (there is no erasure
-  step in `Ref`).
+  (the revoke contract is not in `Ref`) and `takeBack` is a real `Ref.Step.takeBack` that requires
+  the high cell to be erased before it is quarantined.
 -/
 
 @[expose] public section
@@ -98,7 +98,30 @@ def memGrantRule : GroupRule := memRule grantShape transferProp transferErrorKin
 
 def memLendRule : GroupRule := memRule grantShape transferProp transferErrorKind
 
-def memTakeBackRule : GroupRule := memRule quarantineShape regionProp releaseErrorKind
+def takeBackShape : Ref.Step → Prop
+  | .takeBack .. => True
+  | _ => False
+
+/-- A take back needs a usable handle and an already erased high cell. -/
+def takeBackProp (s : BaseSystem) (step : Ref.Step) : Prop :=
+  regionProp s step ∧
+    match step with
+    | .takeBack _ via =>
+        ∀ cell, s.shared.cells via.loc = some cell → 0 < cell.label → s.shared.word via.loc = 0
+    | _ => False
+
+def memTakeBackRule : GroupRule := memRule takeBackShape takeBackProp releaseErrorKind
+
+/-- The take-back premise is exactly the reference erasure-order guarantee. -/
+theorem takeBack_order (s : BaseSystem) (step : Ref.Step)
+    (h : memGuard takeBackShape takeBackProp s step) : Ref.takeBackOrderAt s.toRef step := by
+  cases step with
+  | takeBack c via =>
+      change ∀ cell, s.shared.cells via.loc = some cell → 0 < cell.label → s.shared.word via.loc = 0
+      exact h.2.2.2
+  | _ =>
+      exfalso
+      exact h.2.1
 
 /-- A successful fence runs in a context with the running status. -/
 theorem fence_active (s : BaseSystem) (step : Ref.Step)

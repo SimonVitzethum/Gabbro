@@ -160,6 +160,9 @@ def MemoryGroupAussage : Prop :=
   MemRuleAussage releaseShape accessProp accessErrorKind ∧
   MemRuleAussage grantShape transferProp transferErrorKind ∧
   MemRuleAussage quarantineShape regionProp releaseErrorKind ∧
+  MemRuleAussage takeBackShape takeBackProp releaseErrorKind ∧
+  (∀ (s : BaseSystem) (step : Ref.Step), memGuard takeBackShape takeBackProp s step →
+    Ref.takeBackOrderAt s.toRef step) ∧
   MemRuleAussage fenceShape fenceProp fenceErrorKind ∧
   (∀ (s : BaseSystem) (step : Ref.Step), memGuard fenceShape fenceProp s step →
     Ref.activeOnlyAt s.toRef step) ∧
@@ -176,6 +179,7 @@ theorem memoryGroup : MemoryGroupAussage := by
     memRuleAussage releaseShape accessProp accessErrorKind,
     memRuleAussage grantShape transferProp transferErrorKind,
     memRuleAussage quarantineShape regionProp releaseErrorKind,
+    memRuleAussage takeBackShape takeBackProp releaseErrorKind, takeBack_order,
     memRuleAussage fenceShape fenceProp fenceErrorKind, fence_active,
     silentAussageProof, memory_satisfiable⟩
 
