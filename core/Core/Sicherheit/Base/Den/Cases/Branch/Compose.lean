@@ -11,10 +11,20 @@ open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
 /-- The default of an option that already wraps a default is the wrapped default. -/
-theorem Option.getD_match_some {α : Type} (o : Option α) (default' : α) :
-    (match o with | some next => some next | none => some default').getD default' =
-      match o with | some next => next | none => default' := by
+theorem Option.getD_match_some {α : Type} (o : Option α) (default' chosen : α) :
+    (match o with | some next => some next | none => some chosen).getD default' =
+      match o with | some next => next | none => chosen := by
   cases o <;> rfl
+
+/-- Starting a braced subject is entering its block below a scope-exit frame. -/
+theorem startOfSubject_braced {functions : List BFunction} {result : Option (Ty .value)}
+    {before after : Scope} (block : BBlock result before after) (env : DenEnv before)
+    (rest : BCont before) :
+    startOfSubject (DenSubject.braced (.braces block) env) rest functions =
+      (enterBraced block
+        (BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) rest)
+        env.toEnv .running functions) := by
+  rfl
 
 /-- Denotational soundness with the top-level normalisation of abrupt breaks: running the subject's
      operational counterpart below any continuation reaches a configuration realising the topped
