@@ -53,7 +53,6 @@ theorem denSound_whileAbrupt {functions : List BFunction} {before : Scope}
             refine ⟨envS, ?_⟩
             rw [hc]
             simp only [loopRest, seekReturn]
-            rfl
         | broke label pack =>
             have sbSome : (seekBreak label functions rest).isSome = true := caught label pack rfl
             rcases Option.isSome_iff_exists.mp sbSome with ⟨next, hnext⟩

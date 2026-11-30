@@ -36,7 +36,6 @@ theorem denSound_foreverBreak {functions : List BFunction} {before : Scope}
           some (mk env.toEnv (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
             .running functions) := by
         simp only [innerRest, seekBreak, beq_self_eq_true, if_true]
-        rfl
       rcases ihBody innerRest with ⟨cBody, runBody, targetBody⟩
       simp only [DenTarget] at targetBody
       rcases targetBody with ⟨envS, hc⟩
