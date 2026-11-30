@@ -40,7 +40,7 @@ theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {func
           have hl := contGood_loop_head (n := 0) condition measure body remaining outer c.env
             (by simpa only [← hrest] using h 2)
           simp only [ActiveLoopsInv, hrest]
-          exact ⟨rfl, hl⟩
+          exact ⟨trivial, hl⟩
       | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [ActiveLoopsInv, hrest]
       | foreverLoop _ => simp only [ActiveLoopsInv, hrest]
       | breakMark _ _ => simp only [ActiveLoopsInv, hrest]
