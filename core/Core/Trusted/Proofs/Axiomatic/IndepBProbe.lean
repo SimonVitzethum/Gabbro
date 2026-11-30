@@ -1,7 +1,16 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.IndepBBase
+public import Core.Trusted.Proofs.Axiomatic.IndepBActive
+public import Core.Trusted.Proofs.Axiomatic.IndepBCrash
+public import Core.Trusted.Proofs.Axiomatic.IndepBTime
+public import Core.Trusted.Proofs.Axiomatic.IndepBBarrier
+public import Core.Trusted.Proofs.Axiomatic.IndepBJump
+public import Core.Trusted.Proofs.Axiomatic.IndepBFlowKey
+public import Core.Trusted.Proofs.Axiomatic.IndepBKey
 public import Core.Trusted.Proofs.Axiomatic.IndepBEraseTakeBack
 public import Core.Trusted.Proofs.Axiomatic.IndepBTakeBack
+public import Core.Trusted.Proofs.Axiomatic.IndepBBudgetWF
 public meta import Lean.Elab.Command
 import Lean.Expr
 
@@ -18,7 +27,7 @@ def collect (e : Expr) (acc : Array Expr) : Array Expr :=
   | .app f a => collect f (collect a acc)
   | .lam _ _ b _ => collect b acc
   | .forallE _ d b _ => collect d (collect b acc)
-  | .letE _ t v b _ => collect t (collect v (collect b acc))
+  | .letE _ t v b _ => collect t (collect v b acc)
   | .mdata _ b => collect b acc
   | .proj _ _ b => collect b acc
   | _ => acc
@@ -31,7 +40,7 @@ open Lean Elab Lean.Elab.Command IndepBProbe in
   let mut found : Array (String × String × Bool) := #[]
   for (name, info) in env.constants do
     let s := name.toString
-    if s.contains "xErase_memory" || s.contains "xTake_memory" then
+    if s.contains "IndepB" && !s.contains "Probe" then
       if let some body := info.value? then
         for goal in collect body #[] do
           let head := goal.getAppFn.constName?.map toString |>.getD "?"
@@ -39,14 +48,3 @@ open Lean Elab Lean.Elab.Command IndepBProbe in
   for (s, head, hasVar) in found do
     logError m!"DECIDE {s} head={head} hasVar={hasVar}"
   logError m!"done, {found.size} of_decide nodes"
-  let mut nmatched := 0
-  for (name, _) in env.constants do
-    let s := name.toString
-    if s.contains "xErase_memory" || s.contains "xTake_memory" then
-      nmatched := nmatched + 1
-      logError m!"MATCHED {s}"
-  for (name, info) in env.constants do
-    let s := name.toString
-    if s.contains "xErase_memory" || s.contains "xTake_memory" then
-      if info.getUsedConstantsAsSet.contains ``of_decide_eq_true then
-        logError m!"USED-CONSTANTS {s} mentions of_decide_eq_true"
