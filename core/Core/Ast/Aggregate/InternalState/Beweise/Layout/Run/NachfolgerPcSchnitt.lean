@@ -43,14 +43,21 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
             exact (hmove rfl).elim
       all_goals
         simp only [Befehl.auswerten, Zugriffsform.uebertrag, Rahmen.bindeGelesen,
-          Rahmen.weiter, Rahmen.schreibe, schnittSprungZiele,
-          List.mem_union_iff, List.mem_singleton]
-        exact Or.inr (List.mem_singleton_self _)
+          Rahmen.weiter, Rahmen.schreibe, Rahmen.halt, schnittSprungZiele,
+          List.mem_union_iff, List.mem_singleton, reduceCtorEq] at hstop ⊢
+        repeat' split at *
+        all_goals first
+          | exact Or.inr (List.mem_singleton_self _)
+          | contradiction
   case faden form =>
       cases form <;> simp only [Befehl.auswerten, Fadenform.uebertrag,
-        Rahmen.bindeGelesen, Rahmen.weiter, Rahmen.schreibe, schnittSprungZiele,
-        List.mem_union_iff, List.mem_singleton]
-      all_goals exact Or.inr (List.mem_singleton_self _)
+        Rahmen.bindeGelesen, Rahmen.weiter, Rahmen.schreibe, Rahmen.halt,
+        schnittSprungZiele, List.mem_union_iff, List.mem_singleton,
+        reduceCtorEq] at hstop ⊢
+      repeat' split at *
+      all_goals first
+        | exact Or.inr (List.mem_singleton_self _)
+        | contradiction
   case waehleVariante source name labels cases branches =>
       rcases hval : (r.temp source).bind (wertAls (variantValueType name labels cases)) with _ | value
       · simp only [Befehl.auswerten, Id.run, hval, Rahmen.halt, reduceCtorEq] at hstop
