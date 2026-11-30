@@ -71,7 +71,7 @@ theorem swBild_gut_rechts (A : Abbildung H G g) {a b : E} (h : SwBild A a b) : G
         contradiction)
     · by_cases hschr : H.schreibt y
       · exact Or.inr (A.rmw_barriere (G.xtso_istRmw_von_schreibt_liest
-          ((A.schreibt hzaun).1 hschr) ((A.liest hzaun).2 hly)))
+          ((A.schreibt hzaun).1 hschr) ((A.liest hzaun).1 hly)))
       · exact Or.inl (fun hsw => hschr ((A.schreibt hzaun).2 hsw))
   · exact Or.inl (fun hsw => (A.zaun y hzy.1).2.1 hsw)
 
@@ -83,6 +83,7 @@ theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs 
   | selbst hsw hat =>
       exact G.xtso_rf_ghb hk ((A.rf w r).1 hrf)
   | po hsw hp hsx ho hat =>
+      rename_i x
       have hnw : ¬ H.istZaun w := fun hz => (Abbildung.keinZaunSchreiben A hz) hsw
       have hnx : ¬ H.istZaun x := fun hz => (Abbildung.keinZaunSchreiben A hz) hsx
       have ho' : G.ort (g w) = G.ort (g x) :=
@@ -91,6 +92,7 @@ theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs 
         G.ghb_von_ppo (G.ppo_von_po ((A.po w x).1 hp) (Or.inl ho'))
       exact G.ghb_trans hwx (G.xtso_rf_ghb hk ((A.rf x r).1 hrf))
   | rmw hrs hrfx hu ih =>
+      rename_i u
       exact G.ghb_trans (ih hrfx) (G.xtso_rf_ghb hk ((A.rf u r).1 hrf))
 
 /-- The source of a mapped synchronisation is not read, or is a barrier: the head is a release
