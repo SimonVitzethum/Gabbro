@@ -221,7 +221,7 @@ theorem denSound_bindOk_returned {functions : List BFunction} {result : Option (
           (mk env' BCont.nil (.done (some ⟨value.1, value.2⟩)) functions)) with ⟨env', hc⟩
   have hc' : c = mk extended calleeRest .running functions := by
     rw [hc]
-    simp only [rest', seekReturn, Option.getD, binding, extended, dif_pos eq, advance, mk]
+    simp only [rest', seekReturn, Option.getD, binding, extended, dif_pos eq, advance, mk, calleeRest, restCont]
   let final : BaseConfig := mk extended rest .running functions
   refine ⟨final, ?_, ?_⟩
   · rw [hstart]
