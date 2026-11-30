@@ -58,7 +58,7 @@ def walkBacktrace (s : BacktraceState) (frames : List StackFrame) (limit : Nat) 
 theorem walkBacktrace_length_le (s : BacktraceState) (frames : List StackFrame)
     (limit : Nat) (values : List FrameValue)
     (h : walkBacktrace s frames limit = some values) : values.length ≤ limit := by
-  induction frames generalizing limit with
+  induction frames generalizing limit values with
   | nil =>
       simp only [walkBacktrace] at h
       cases h
@@ -99,7 +99,7 @@ theorem walkBacktrace_named (s : BacktraceState) (frames : List StackFrame)
     (limit : Nat) (values : List FrameValue)
     (h : walkBacktrace s frames limit = some values) :
     ∀ v ∈ values, ∃ descriptor, codeName s descriptor = some v.code := by
-  induction frames generalizing limit with
+  induction frames generalizing limit values with
   | nil =>
       simp only [walkBacktrace] at h
       cases h
