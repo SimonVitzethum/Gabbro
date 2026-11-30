@@ -1,6 +1,10 @@
 module
 
+public import Core.Sicherheit.Base.Impl.System.Group.External.Ask
+public import Core.Sicherheit.Base.Impl.System.Group.External.Channel
+public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceProofs
 public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceControlProofs
+public import Core.Sicherheit.Base.Impl.Satisfiable
 
 /-
   The external group's complete rule record. Every field below is filled by one of the group's own
@@ -26,8 +30,8 @@ namespace Gabbro.Core.Base.Impl
 
 /-- Fill all eleven fields owned by the external group; no other field changes. -/
 def externalRules (r : GroupRules) : GroupRules :=
-  (( (((((((((askRules r).consumeAnswerRules).emitRules).releaseRules).deviceReadRules).deviceWriteRules)
-    .deviceFallibleReadRules).deviceTransitionRules).deviceConsumeRules).deviceLendRules)
+  (askRules r).consumeAnswerRules.emitRules.releaseRules.deviceReadRules.deviceWriteRules
+    .deviceFallibleReadRules.deviceTransitionRules.deviceConsumeRules.deviceLendRules
     .deviceTakeBackRules
 
 /-- The eleven fields of `externalRules` are the group's own rules. -/
