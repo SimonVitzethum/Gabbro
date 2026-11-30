@@ -11,6 +11,7 @@ module
 
 public import Core.Annahme.Klausel.Vc.Bridge
 public import Core.Annahme.Klausel.Decision
+public import Core.Sicherheit.Base.Impl.Satisfiable
 
 @[expose] public section
 
@@ -67,6 +68,10 @@ inductive IntTermShape : {scope : Scope} → {lo hi : Int} → Expr scope (.int 
   | binary (op : Arith) (left : Expr scope (.int a b)) (right : Expr scope (.int c d))
       (hl : IntTermShape left) (hr : IntTermShape right) :
       IntTermShape (.binary op left right)
+  | arrayIndex (base : Expr scope (.array (.int a b) count)) (index : Expr scope (.int lo hi))
+      (lower : 0 ≤ lo) (upper : hi < count)
+      (hb : ArrayTermShape base) (hi : IntTermShape index) :
+      IntTermShape (.arrayIndex base index lower upper)
 
 /-- The shapes of Boolean expressions the term layer translates. -/
 inductive BoolTermShape : {scope : Scope} → Expr scope .bool → Prop where
@@ -82,6 +87,32 @@ theorem intTermShape_erfuellbar : ∃ (scope : Scope) (lo hi : Int) (e : Expr sc
 
 theorem boolTermShape_erfuellbar : ∃ (scope : Scope) (e : Expr scope .bool), BoolTermShape e := by
   exact ⟨[], Expr.trueLit, BoolTermShape.trueLit⟩
+
+/-- The array shape family is inhabited. -/
+theorem arrayTermShape_erfuellbar :
+    ∃ (scope : Scope) (element : Ty .value) (count : Nat)
+      (e : Expr scope (.array element count)), ArrayTermShape e := by
+  let binding : Binding := ⟨Gabbro.Core.Base.Impl.witnessName, .array (.int 0 0) 1, false, false, false⟩
+  let scope : Scope := [binding]
+  let ref : Local scope (.array (.int 0 0) 1) := .here
+  let visible : ref.visible := by trivial
+  exact ⟨scope, .int 0 0, 1, Expr.variable ref visible Gabbro.Core.Base.Impl.witnessOrdinary,
+    ArrayTermShape.var ref visible Gabbro.Core.Base.Impl.witnessOrdinary⟩
+
+/-- The array-index shape is inhabited, so its soundness case is not vacuous. -/
+theorem intArrayIndexTermShape_erfuellbar :
+    ∃ (scope : Scope) (lo hi : Int) (e : Expr scope (.int lo hi)),
+      @IntTermShape scope lo hi e := by
+  let binding : Binding := ⟨Gabbro.Core.Base.Impl.witnessName, .array (.int 0 0) 1, false, false, false⟩
+  let scope : Scope := [binding]
+  let ref : Local scope (.array (.int 0 0) 1) := .here
+  let visible : ref.visible := by trivial
+  let base : Expr scope (.array (.int 0 0) 1) :=
+    Expr.variable ref visible Gabbro.Core.Base.Impl.witnessOrdinary
+  let index : Expr scope (.int 0 0) := Expr.lit 0
+  exact ⟨scope, 0, 0, Expr.arrayIndex base index (by omega) (by omega),
+    IntTermShape.arrayIndex base index (by omega) (by omega)
+      (ArrayTermShape.var ref visible Gabbro.Core.Base.Impl.witnessOrdinary) (IntTermShape.lit 0)⟩
 
 /-- **Array term soundness**: a translated array local evaluates to its clause array value. -/
 theorem termOfExprLayer_array_sound {scope : Scope} {element : Ty .value} {count : Nat}
@@ -167,19 +198,45 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
               rw [h2]
               simp only [Expr.wert, Arith.auswerten]
               rw [Int.sub_eq_add_neg]
-      | mul =>
-          cases hleft : termOfExprLayer old left with
-          | none => simp only [termOfExprLayer, hleft] at h; cases h
-          | some tl =>
-            cases hright : termOfExprLayer old right with
-            | none => simp only [termOfExprLayer, hleft, hright] at h; cases h
-            | some tr =>
-              simp only [termOfExprLayer, hleft, hright] at h
-              cases h
-              have h1 := termOfExprLayer_int_sound old hl ρ hleft
-              have h2 := termOfExprLayer_int_sound old hr ρ hright
-              rw [evalTerm, h1, h2]
-              simp only [Expr.wert, Arith.auswerten, Zahl.mul]
+       | mul =>
+           cases hleft : termOfExprLayer old left with
+           | none => simp only [termOfExprLayer, hleft] at h; cases h
+           | some tl =>
+             cases hright : termOfExprLayer old right with
+             | none => simp only [termOfExprLayer, hleft, hright] at h; cases h
+             | some tr =>
+               simp only [termOfExprLayer, hleft, hright] at h
+               cases h
+               have h1 := termOfExprLayer_int_sound old hl ρ hleft
+               have h2 := termOfExprLayer_int_sound old hr ρ hright
+               rw [evalTerm, h1, h2]
+               simp only [Expr.wert, Arith.auswerten, Zahl.mul]
+  | arrayIndex base index lower upper hb hi =>
+      by_cases hold : old
+      · simp only [termOfExprLayer, hold] at h
+        cases h
+      · simp only [termOfExprLayer, hold] at h
+        cases hbase : termOfExprLayer false base with
+        | none => simp only [hbase] at h; cases h
+        | some tb =>
+          cases hindex : termOfExprLayer false index with
+          | none => simp only [hbase, hindex] at h; cases h
+          | some ti =>
+            simp only [hbase, hindex] at h
+            cases h
+            have hB := termOfExprLayer_array_sound hb ρ hbase
+            have hI := termOfExprLayer_int_sound false hi ρ hindex
+            rw [evalTerm, hB, hI]
+            simp only [valOfWert_array, Int.sub_zero]
+            have hpos : (index.wert ρ).wert.toNat =
+                (indexPosition (index.wert ρ) lower upper).val := rfl
+            rw [hpos]
+            rw [getAt_vec_map (base.wert ρ) (valOfWert _)
+              (indexPosition (index.wert ρ) lower upper).val
+              (indexPosition (index.wert ρ) lower upper).isLt]
+            simp only [Option.getD]
+            rw [valOfWert_int]
+            simp only [Expr.wert]
 
 /-- **Boolean term soundness**: the Boolean literals and locals the term layer translates
     evaluate to the source Boolean. -/
