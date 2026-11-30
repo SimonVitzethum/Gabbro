@@ -325,5 +325,6 @@ public import Core.Katalog.Rows.HardwareCore.Proofs
 public import Core.Maschine.Schritte.LaeufeCore
 public import Core.Maschine.Schritte.LaeufeCoreNonEmpty
 public import Core.Ziel.Korrektheit.Beweise2.ZielNICore
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungErfuellbar
 
 #check_core
