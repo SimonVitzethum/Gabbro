@@ -303,7 +303,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.SystemRunRightsOnlyShrinkAllRulesAussage, 353963066166531929),
   (`Gabbro.Core.Base.Impl.SystemRunRightsOnlyShrinkAussage, 5290554143294551693),
   (`Gabbro.Core.Base.Impl.SystemRunAskProvenanceAllRulesAussage, 3433174577699687985),
-  (`Gabbro.Core.Base.Impl.SystemRunAskProvenanceAussage, 9203149265302237349)
+  (`Gabbro.Core.Base.Impl.SystemRunAskProvenanceAussage, 9203149265302237349),
+  (`Gabbro.Core.Base.Impl.SystemRunActiveOnlyAllRulesAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
