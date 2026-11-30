@@ -87,8 +87,26 @@ def FrameGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List 
           measureValue env measure ≤ remaining ∧
           LoopBodyGood n invs functions condition measure body env rest ∧
           (exprBool env condition = false → ContGood n invs functions rest env)
-      | .forLoop _ _ _ _ _ _ _ _ _ _ _ => True
-      | .foreverLoop _ => True
+      | .forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body =>
+          (stop < current → ContGood n invs functions rest env) ∧
+          (match body with
+           | .braces block =>
+               let next : BFrame scope scope := .forLoop binding rlo rhi start stop
+                 (current + 1) typeEq startLower stopUpper (by omega) body
+               let below := BCont.cons next rest
+               let below' := BCont.cons
+                 (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) below
+               ∀ value : Wert binding.type,
+                 BlockGood n invs functions block (Umgebung.erweitere env binding value) below'
+                   (fun {s} e r => ContGood n invs functions r e))
+      | .foreverLoop body =>
+          match body with
+          | .braces block =>
+              let below := BCont.cons (BFrame.foreverLoop body) rest
+              let below' := BCont.cons
+                (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) below
+              BlockGood n invs functions block env below'
+                (fun {s} e r => ContGood n invs functions r e)
       | .breakMark _ _ => True
       | .callReturnVoid callerEnv callerRest => ContGood n invs functions callerRest callerEnv
       | .callReturnBind callerEnv binding block outerRest =>
