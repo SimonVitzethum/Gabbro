@@ -134,6 +134,7 @@ def Ev.ctx : Ev → Ctx
   | .resume c .. => c
   | .stopCore c .. => c
   | .persist c .. => c
+  | .protect c .. => c
   | .crash => 0
   | .ctEq c .. => c
   | .barrier c .. => c
