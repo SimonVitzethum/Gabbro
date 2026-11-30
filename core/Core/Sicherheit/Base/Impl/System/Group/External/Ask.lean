@@ -173,9 +173,9 @@ theorem ask_consume_erfuellbar :
     · refine ⟨⟨c0, by simp only [s, if_pos]⟩, q, ?_, ?_, ?_, ?_, ?_⟩
       · simp only [s, q, List.mem_singleton]
       · simp only [q, m]
-      · rfl
+      · simp only [q, m]
       · simp only [s, m, List.mem_singleton]
-      · simp only [Ref.NewestAnswer, BaseSystem.toRef, s, m, List.filter_cons, List.filter_nil]
+      · decide
     · simp only [s, List.mem_singleton]
 
 /-- Every non-error step of ask and consume satisfies the common reference compatibility contract. -/
@@ -308,5 +308,4 @@ theorem ask_frame : AskFrameAussage := by
     · subst t
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
 
-end Gabbro.Core.Base.Impl
 end Gabbro.Core.Base.Impl
