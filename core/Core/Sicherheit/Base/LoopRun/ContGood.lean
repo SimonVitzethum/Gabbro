@@ -171,6 +171,7 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
       | .bindCall _ _ _ _ _ => True
       | .returnOption _ _ => True
       | .narrowElse _ _ _ _ _ _ _ => True
+termination_by n
 end
 
 /-- A configuration is good at depth `n` when its continuation is. -/
