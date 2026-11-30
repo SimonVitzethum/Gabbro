@@ -126,8 +126,10 @@ theorem numericTransferFromBounds_erfuellbar (platform : Plattform) (start : Aus
   exact ⟨tree, s, operands, reached, head, rfl, decoded,
     numericBoundsAtHead rows head rfl rowAt describes, trivial⟩
 
-/-- Preserve the source type of the base and source values that the span
-    decoder does not inspect. Call and loop edges must restore these types. -/
+/-- Open run obligation (the typed-carrier leg used by `numericDirectExecution_of`
+    and by `numericDirectExecution_of_sound`). Preserve the source type of the base
+    and source values that the span decoder does not inspect. Call and loop edges
+    must restore these types; the checker does not supply that transport. -/
 def SourceNumericOperandPresenceAussage : Prop :=
   ∀ (tree : Ast.Unit), checkSourceNumericFacts tree = true →
     let p := fragment .unit tree

@@ -154,7 +154,7 @@ def forRangeProofs : RegistryEntry ``Stmt.forRange
   acceptanceRule := fun ctx => forRange_annahme ctx.1 ctx.2
   idealRule := fun ctx => forRange_ideal ctx.1 ctx.2
   unitsAndCommutation := fun ctx => forRange_einheit ctx.1 ctx.2
-  implementationRule := fun ctx => forRange_impl ctx.1 ctx.2
+  implementationRule := fun ctx => ⟨(forRange_ideal ctx.1 ctx.2).1, forRange_impl ctx.1 ctx.2⟩
   preservation := fun ctx => forRange_erhaltung ctx.1 ctx.2
   jointlySatisfiable := forRange_erfuellbar
 

@@ -147,7 +147,7 @@ def boundedWhileProofs : RegistryEntry ``Stmt.whileBounded
   acceptanceRule := fun ctx => boundedWhile_annahme ctx.1 ctx.2
   idealRule := fun ctx => boundedWhile_ideal ctx.1 ctx.2
   unitsAndCommutation := fun ctx => boundedWhile_einheit ctx.1 ctx.2
-  implementationRule := fun ctx => boundedWhile_impl ctx.1 ctx.2
+  implementationRule := fun ctx => ⟨(boundedWhile_ideal ctx.1 ctx.2).1, boundedWhile_impl ctx.1 ctx.2⟩
   preservation := fun ctx => boundedWhile_erhaltung ctx.1 ctx.2
   jointlySatisfiable := boundedWhile_erfuellbar
 

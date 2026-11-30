@@ -48,7 +48,7 @@ realization := .surface (∀ scope, (forms scope).ParseAussage)
 acceptanceRule := ∀ scope, (forms scope).AnnahmeAussage
 idealRule := ∀ scope, (forms scope).IdealAussage
 unitsAndCommutation := ∀ scope, (forms scope).EinheitAussage
-implementationRule := ∀ scope, (forms scope).ImplAussage
+implementationRule := ∀ scope, (forms scope).RegelAmOrt ∧ (forms scope).ImplAussage
 preservation := ∀ scope, (forms scope).ErhaltungsAussage
 jointlySatisfiable := joint
 ```
