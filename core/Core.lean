@@ -127,5 +127,8 @@ public import Core.Speicher.Litmus.Hardware.AArch64.Katalog
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
 public import Core.Ast.Expression.Index.Registry
+public import Core.Linken.Chirurgie.Ruhend.Invariante
+public import Core.Linken.Chirurgie.Ruhend.Aufwecken
+public import Core.Linken.Chirurgie.Ruhend.Erfuellbar
 
 #check_core
