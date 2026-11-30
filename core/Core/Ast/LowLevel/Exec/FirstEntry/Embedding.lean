@@ -95,6 +95,7 @@ theorem firstEntryAbsSwitchSim : FirstEntryAbsSwitchSimAussage := by
     Function.update_self, FirstEntryMachine.switchTo]
   simp only [absFrame, absContexts_save, contextAt_absFrameRaw, ThreadState.mk.injEq,
     and_true, true_and]
+  rfl
 
 /-- An inadmissible switch leaves the abstracted thread table unchanged. -/
 def FirstEntryAbsSwitchElseAussage : Prop :=
