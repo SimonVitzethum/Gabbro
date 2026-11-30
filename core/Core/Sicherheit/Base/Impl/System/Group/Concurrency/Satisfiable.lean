@@ -26,46 +26,45 @@ def concStart : BaseSystem :=
     status := fun _ => .running
     shared := Shared.empty (fun c => c) }
 
+/-- The event of the acquire step of the witness. -/
+def concAcqEvent : Option BaseEvent := some (.ref (lockAcquireStep concRank 0 0))
+
+/-- The event of the release step of the witness. -/
+def concRelEvent : Option BaseEvent := some (.ref (lockReleaseStep 0 0))
+
 /-- After context 0 acquires the free lock 0. -/
-def concAcq0 : BaseSystem :=
-  { concStart with shared := acquireFreeShared concStart.shared 0 0 }
+def concAcq0 : BaseSystem := Group.applyStep concStart (lockAcquireStep concRank 0 0)
 
 /-- After context 0 releases lock 0. -/
-def concRel0 : BaseSystem :=
-  { concAcq0 with shared := releaseShared concAcq0.shared 0 }
+def concRel0 : BaseSystem := Group.applyStep concAcq0 (lockReleaseStep 0 0)
 
 /-- After context 0 spawns context 1 into its own domain. -/
 def concFinal : BaseSystem := spawnSucc concRel0 0 1 c0
 
-theorem concStepAcquire0 : SysStep concStart none concAcq0 := by
+theorem concStepAcquire0 : SysStep concStart concAcqEvent concAcq0 := by
   apply SysStep.concStep concRules .lockAcquire
   simp only [concRules, concurrencyRules_lockAcquire, lockAcquireRule]
   refine ⟨0, 0, Or.inl ?_⟩
-  unfold lockAcquireSuccess acquirePre heldBelow
-  constructor
-  · constructor
-    · intro h
-      simp only [concStart, if_pos] at h
-      cases h
-    · constructor
-      · intro h hh
-        simp only [concStart, Shared.empty] at hh
-        cases hh
-      · left
-        rfl
-  · constructor
-    · rfl
-    · left
-      constructor <;> rfl
+  unfold lockAcquireSuccess
+  refine ⟨?_, rfl, rfl⟩
+  refine ⟨?_, ?_, ?_⟩
+  · change (if (0 : Nat) = 0 then some c0 else none) ≠ none
+    rw [if_pos rfl]
+    exact Option.some_ne_none c0
+  · intro l' r' h
+    simp only [concStart, Shared.empty] at h
+    cases h
+  · simp only [concStart, Shared.empty]
 
-theorem concStepRelease0 : SysStep concAcq0 none concRel0 := by
+theorem concStepRelease0 : SysStep concAcq0 concRelEvent concRel0 := by
   apply SysStep.concStep concRules .lockRelease
   simp only [concRules, concurrencyRules_lockRelease, lockReleaseRule]
   refine ⟨0, 0, Or.inl ?_⟩
   unfold lockReleaseSuccess
-  constructor
-  · simp only [concAcq0, acquireFreeShared, concStart, Shared.empty, Ref.upd, if_pos]
-  · constructor <;> rfl
+  refine ⟨?_, rfl, rfl⟩
+  change ∃ r, concAcq0.shared.locks 0 = some (0, r)
+  refine ⟨0, ?_⟩
+  simp only [concAcq0, Group.applyStep, concStart, Shared.empty, Ref.Step.apply, Ref.upd, if_pos]
 
 theorem concStepSpawn1 : SysStep concRel0 (some (.ref (.spawn 0 1 1))) concFinal := by
   apply SysStep.concStep concRules .spawn
@@ -84,11 +83,11 @@ theorem concStepSpawn1 : SysStep concRel0 (some (.ref (.spawn 0 1 1))) concFinal
 def ConcurrencySatisfiableAussage : Prop :=
   ∃ (s : BaseSystem),
     s.contexts 0 ≠ none ∧ s.contexts 1 = none ∧
-    SysStep s none concAcq0 ∧
-    SysStep concAcq0 none concRel0 ∧
+    SysStep s concAcqEvent concAcq0 ∧
+    SysStep concAcq0 concRelEvent concRel0 ∧
     SysStep concRel0 (some (.ref (.spawn 0 1 1))) concFinal ∧
     concFinal.contexts 0 ≠ none ∧ concFinal.contexts 1 ≠ none ∧
-    SysRun s [none, none, some (.ref (.spawn 0 1 1))] concFinal
+    SysRun s [concAcqEvent, concRelEvent, some (.ref (.spawn 0 1 1))] concFinal
 
 theorem concurrency_satisfiable : ConcurrencySatisfiableAussage := by
   refine ⟨concStart, ?_, ?_, concStepAcquire0, concStepRelease0, concStepSpawn1, ?_, ?_, ?_⟩
