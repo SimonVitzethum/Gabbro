@@ -67,7 +67,10 @@ theorem coreId_bound : CoreIdBoundAussage := by
 
 theorem coreId_satisfiable : CoreIdSatisfiableAussage := by
   let s : CoreIdState := { coreCount := 4, core := 2 }
-  have hadm : coreIdAdmissible s = true := by decide
+  have hadm : coreIdAdmissible s = true := by
+    unfold coreIdAdmissible
+    simp only [decide_eq_true_eq, s]
+    constructor <;> omega
   refine ⟨.read 0 0, s, (bindCoreId s 0, .read 2), rfl, rfl, rfl, ?_, rfl, ?_⟩
   · simp only [evaluateCoreId, hadm, Bool.true_eq_false, if_false, s]
   · simp only [bindCoreId, s, if_pos rfl, if_true]

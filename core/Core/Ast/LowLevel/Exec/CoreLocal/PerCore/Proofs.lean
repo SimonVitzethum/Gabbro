@@ -76,7 +76,14 @@ theorem perCore_satisfiable : PerCoreSatisfiableAussage := by
       slots := 0 :: s.slots
       sizes := (0, 4) :: s.sizes
       cells := installCells s.coreCount 0 }, .declared)
-  have hadm : perCoreAdmissible s 0 4 = true := by decide
+  have hadm : perCoreAdmissible s 0 4 = true := by
+    unfold perCoreAdmissible
+    simp only [decide_eq_true_eq, s]
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · omega
+    · omega
+    · omega
+    · rfl
   refine ⟨.declare 0 4 0, s, outcome, rfl, rfl, rfl, ?_, rfl, ?_⟩
   · simp only [evaluatePerCore, hadm, Bool.true_eq_false, if_false, outcome]
   · intro core hc

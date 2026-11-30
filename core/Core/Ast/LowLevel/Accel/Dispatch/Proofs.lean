@@ -138,7 +138,10 @@ theorem accelDispatch_satisfiable : AccelDispatchSatisfiableAussage := by
   let s : AccelDispatchState :=
     { layout := 2, devices := [0], codes := [⟨0, 2⟩], argumentRecords := [⟨0, 2⟩]
       fenceValue := 5, completionAnswer := true, budget := 1 }
-  have hadm : dispatchAdmissible s 0 0 0 = true := by decide
+  have hadm : dispatchAdmissible s 0 0 0 = true := by
+    unfold dispatchAdmissible typedPair
+    simp only [s, List.getElem?_cons_zero, List.getElem?_nil, decide_eq_true_eq,
+      List.contains_cons, beq_self_eq_true, Bool.true_or, and_self, reduceCtorEq]
   let entry : DispatchEntry := ⟨0, ⟨0, 2⟩, ⟨0, 2⟩, 3⟩
   let next : AccelDispatchState := { s with pc := s.pc + 1, submitted := [entry] }
   let next2 : AccelDispatchState :=
