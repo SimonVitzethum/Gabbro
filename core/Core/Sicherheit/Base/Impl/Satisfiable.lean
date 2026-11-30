@@ -200,7 +200,14 @@ theorem step_c7 : BaseStep c7 c8 := by rfl
 theorem step_c8 : BaseStep c8 c9 := by rfl
 theorem step_c9 : BaseStep c9 c10 := by rfl
 theorem step_c10 : BaseStep c10 c11 := by rfl
-theorem step_c11 : BaseStep c11 c12 := by rfl
+theorem step_c11 : BaseStep c11 c12 := by
+  simp only [BaseStep, baseStep, stepFrameTotal, stepFrame, stepBlock, stepStmt, stepCore,
+    enterBraced, enterDirect, restCont, findFunction, bindArgsFor, bindParams, witnessFunctions,
+    c11, c12, mk, calleeRest, branchRest, branchCont, contBelowBranchBody, belowLoop, branchCall,
+    callee, calleeBody, calleeBodyBlock, branchBodyBlock, BBlock.bindings, BStmt.bindings,
+    BCore.bindings, List.find?, List.map_nil, List.reverse_nil, if_pos, if_neg,
+    Option.getD, List.nil_append, witnessName_beq]
+  rfl
 theorem step_c12 : BaseStep c12 c13 := by rfl
 theorem step_c13 : BaseStep c13 c14 := by rfl
 
