@@ -10,6 +10,33 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
+/-- The environment of a denotational subject, with its type binder made explicit. `Umgebung` stores
+     that binder implicitly, which eta-expands in an index and defeats dependent elimination when two
+     denotational derivations of the same subject are compared. Holding it in a structure with an
+     explicit binder keeps the subject a first-class index; the round-trip maps below connect it to
+     the operational environment used by expression evaluation and by the small-step machine. -/
+structure DenEnv (scope : Scope) where
+  get : (type : Ty .value) → Local scope type → Wert type
+
+/-- Wrap an operational environment as a denotational one. -/
+def DenEnv.ofEnv (env : Umgebung scope) : DenEnv scope :=
+  ⟨fun type ref => env (type := type) ref⟩
+
+/-- Read a denotational environment as an operational one. -/
+def DenEnv.toEnv (env : DenEnv scope) : Umgebung scope :=
+  fun {type} ref => env.get type ref
+
+/-- A denotational environment coerces to the operational one wherever the latter is expected. -/
+instance : Coe (DenEnv scope) (Umgebung scope) := ⟨DenEnv.toEnv⟩
+
+/-- The operational round trip is the identity at every local. -/
+theorem DenEnv.toEnv_ofEnv_apply (env : Umgebung scope) {ty : Ty .value}
+    (ref : Local scope ty) : DenEnv.toEnv (DenEnv.ofEnv env) ref = env ref := rfl
+
+/-- The denotational round trip is the identity at every local. -/
+theorem DenEnv.ofEnv_toEnv_get (env : DenEnv scope) (ty : Ty .value)
+    (ref : Local scope ty) : (DenEnv.ofEnv (DenEnv.toEnv env)).get ty ref = env.get ty ref := rfl
+
 /-- The selected tag and payload of a variant expression. This is pure expression evaluation; it
     mentions no configuration and no step. -/
 def denVariantSelection {scope : Scope} {name : List Char} {labels : List Identifier}
