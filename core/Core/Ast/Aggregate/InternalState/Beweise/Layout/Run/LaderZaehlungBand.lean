@@ -165,7 +165,6 @@ private theorem bandSchrittEinzel {before after : Scope} (d : Decl before after)
     simp only [zaehleVerlaengert, List.take_nil, Nat.add_zero]
   simp only [Nat.add_zero]
   rw [countPc, countOut]
-  exact le_rfl
 
 theorem bandSchritt{before after : Scope} (d : Decl before after)
     (pre tail : List Befehl) {off : Nat} (hlen : pre.length = off)
@@ -230,8 +229,8 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
         rw [hd, Nat.add_zero]
       dsimp only [head, functionInstruction, Fragment.functionHeader]
       simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
-      simp only [Nat.add_zero]
       rw [countPc, countOut]
+      exact le_rfl
   | asyncFunction args =>
       have hlen1 : (LaderDeclCode d0).length = 1 := by
         dsimp only [d0]
@@ -263,7 +262,7 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
       have bEq : b = head := Option.some.inj (lookup.symm.trans headLookup)
       subst b
       have codeLen : (decl d0).code.length = poll.code.length + 1 := by
-        dsimp only [d0]
+        dsimp only [d0, poll]
         simp only [decl, Fragment.mitScope_code, asyncFunctionFragment, Fragment.anhaengen,
           Fragment.einzel, List.length_cons, List.length_append, List.length_singleton,
           List.length_nil, Nat.zero_add]
@@ -290,8 +289,8 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
         rw [hd, Nat.add_zero]
       dsimp only [head, asyncFunctionHeader, Fragment.functionHeader]
       simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
-      simp only [Nat.add_zero]
       rw [countPc, countOut]
+      exact le_rfl
   | constant cn ordinary written valid value static fits =>
       have declLen : (decl d0).code.length = (expr 0 value).code.length + 1 := by
         dsimp only [d0]
@@ -315,11 +314,17 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
           have hfree : ∀ j, off + i ≤ j → j < out.pc → ∀ b',
               (pre ++ (decl d0).code ++ tail)[j]? = some b' → verlaengertGlobale b' = false := by
             intro j hjlo hjhi b' lk
-            have jDecl : (decl d0).code[j - off]? = some b' := by
+            have jRel : ((decl d0).code ++ tail)[j - off]? = some b' := by
               have lk' : (pre ++ ((decl d0).code ++ tail))[j]? = some b' := by
                 simpa only [List.append_assoc] using lk
               rw [List.getElem?_append_right (by rw [hlen]; omega)] at lk'
               simpa only [hlen, Nat.add_sub_cancel_left] using lk'
+            have jDecl : (decl d0).code[j - off]? = some b' := by
+              rw [List.getElem?_append_left (by
+                have := (List.getElem?_eq_some_iff.mp jRel).1
+                simp only [List.length_append] at this
+                omega)] at jRel
+              exact jRel
             have jExpr : (expr 0 value).code[j - off]? = some b' := by
               have ji : j - off < (expr 0 value).code.length := by omega
               simpa only [d0, decl, Fragment.anhaengen, Fragment.einzel,
@@ -335,7 +340,6 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
             rw [hout, stopped, Rahmen.halt]
             exact rpc
           rw [outPc]
-          dsimp only [d0]
           simp only [hb, Bool.false_eq_true, if_false, Nat.add_zero]
       · have hiD : i < (decl d0).code.length := by
           simpa only [d0, LaderDeclCode] using inside
@@ -350,61 +354,84 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
         have bEq : b = .bindeWert 0 written.type true :=
           Option.some.inj (lookup.symm.trans lastLookup)
         subst b
-        have outPc : out.pc = off + (expr 0 value).code.length + 1 := by
+        have outPc : out.pc = off + (decl d0).code.length := by
           rw [hout]
           simp only [Befehl.auswerten, Rahmen.schreibe]
-          rw [rpc]
+          rw [rpc, declLen]
+        have hn : off + (expr 0 value).code.length ≤ off + (decl d0).code.length := by omega
+        have hTake : (pre ++ (decl d0).code ++ tail).take
+            (off + (expr 0 value).code.length) =
+            pre ++ (decl d0).code.take (expr 0 value).code.length := by
+          calc
+            (pre ++ (decl d0).code ++ tail).take (off + (expr 0 value).code.length) =
+                ((pre ++ (decl d0).code ++ tail).take (off + (decl d0).code.length)).take
+                  (off + (expr 0 value).code.length) := by
+              rw [List.take_take, Nat.min_eq_right hn]
+            _ = (pre ++ (decl d0).code).take (off + (expr 0 value).code.length) := by
+              rw [show (pre ++ (decl d0).code ++ tail).take (off + (decl d0).code.length) =
+                  pre ++ (decl d0).code by
+                apply List.take_left'
+                rw [List.length_append, hlen]]
+            _ = pre ++ (decl d0).code.take (expr 0 value).code.length := by
+              rw [← hlen]
+              exact take_append_prefix pre (decl d0).code (by rw [declLen]; omega)
         have countPc : zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take
             (off + (expr 0 value).code.length)) = zaehleVerlaengert pre := by
-          rw [show (pre ++ (decl d0).code ++ tail).take (off + (expr 0 value).code.length) =
-              pre ++ (decl d0).code.take (expr 0 value).code.length by
-            rw [← List.append_assoc]
-            apply List.take_left'
-            simp only [List.length_append, hlen, declLen]]
-          rw [zaehleVerlaengert_append]
+          rw [hTake, zaehleVerlaengert_append]
           have hnull : zaehleVerlaengert ((decl d0).code.take (expr 0 value).code.length) = 0 := by
             apply zaehleVerlaengert_code_null
             apply ausdruckKeinVerlaengertPrefix
             intro j b' lk
+            have hji : j < (expr 0 value).code.length := by
+              have := (List.getElem?_eq_some_iff.mp lk).1
+              simp only [List.length_take] at this
+              omega
+            have jDecl : (decl d0).code[j]? = some b' := by
+              rw [← List.getElem?_take_of_lt (by simpa only [List.length_take]; omega)]
+              exact lk
             have jExpr : (expr 0 value).code[j]? = some b' := by
-              simpa only [d0, decl, Fragment.anhaengen, Fragment.einzel,
-                Fragment.mitScope_code,
-                List.getElem?_append_left ((List.getElem?_eq_some_iff.mp lk).1)] using lk
+              dsimp only [d0] at jDecl
+              simpa only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
+                List.getElem?_append_left hji] using jDecl
             exact ausdruck_keinVerlaengert 0 value j b' jExpr
           rw [hnull, Nat.add_zero]
         have countOut : zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take out.pc) =
             zaehleVerlaengert pre + 1 := by
-          rw [outPc, declLen]
+          rw [outPc]
           rw [show (pre ++ (decl d0).code ++ tail).take (off + (decl d0).code.length) =
               pre ++ (decl d0).code by
-            rw [← List.append_assoc]
             apply List.take_left'
-            simp only [List.length_append, hlen]]
+            rw [List.length_append, hlen]]
           rw [zaehleVerlaengert_append, decl_zaehleVerlaengert d0]
           simp only [globaleDeklZahl]
-        rw [countPc, countOut]
         simp only [verlaengertGlobale, if_true]
+        rw [countPc, countOut]
+        exact le_rfl
   | record exported cn fields valid distinct =>
-      exact bandSchrittEinzel d0 pre tail hlen inside lookup hout rpc (by
+      exact bandSchrittEinzel d0 pre tail hlen (by
         dsimp only [d0]
         simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.length_singleton])
-  | tagged exported cn first tail valid distinct =>
-      exact bandSchrittEinzel d0 pre tail hlen inside lookup hout rpc (by
+        inside lookup hout rpc
+  | tagged exported cn first restMembers valid distinct =>
+      exact bandSchrittEinzel d0 pre tail hlen (by
         dsimp only [d0]
         simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.length_singleton])
+        inside lookup hout rpc
   | table item =>
-      exact bandSchrittEinzel d0 pre tail hlen inside lookup hout rpc (by
+      exact bandSchrittEinzel d0 pre tail hlen (by
         dsimp only [d0]
         simp only [decl, Fragment.einzel, Fragment.mitScope_code, tableInstruction,
-          List.length_singleton])
+          List.length_singleton]) inside lookup hout rpc
   | effectGroup item =>
-      exact bandSchrittEinzel d0 pre tail hlen inside lookup hout rpc (by
+      exact bandSchrittEinzel d0 pre tail hlen (by
         dsimp only [d0]
         simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.length_singleton])
+        inside lookup hout rpc
   | environment cn abi row secret =>
-      exact bandSchrittEinzel d0 pre tail hlen inside lookup hout rpc (by
+      exact bandSchrittEinzel d0 pre tail hlen (by
         dsimp only [d0]
         simp only [decl, Fragment.einzel, Fragment.mitScope_code, List.length_singleton])
+        inside lookup hout rpc
 
 theorem laderSpansUntergrenze : ∀ {before after : Scope} (tree : UnitBody before after)
     (off : Nat), ∀ sp ∈ LaderSpans tree off, off ≤ sp.1 := by
