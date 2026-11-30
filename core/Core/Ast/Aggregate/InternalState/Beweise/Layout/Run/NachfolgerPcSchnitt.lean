@@ -27,9 +27,6 @@ def NachfolgerPcSchnittAussage : Prop :=
     (b.auswerten r live).pc ≠ r.pc →
     (b.auswerten r live).pc ∈ schnittSprungZiele b r.pc ∪ {r.pc + 1}
 
-private theorem mem_union_singleton_probe (l : List Nat) (x : Nat) : x ∈ l ∪ {x} := by
-  exact List.mem_union_right l (List.mem_singleton_self x)
-
 set_option maxHeartbeats 800000 in
 theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
   intro b r live hcall hstop hmove
@@ -46,10 +43,13 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       | split at hmove
       | split at ⊢
   all_goals
-    try simp only [List.mem_union_iff, List.mem_singleton, List.mem_cons,
-      List.not_mem_nil, Multiset.mem_union, Multiset.mem_singleton, Multiset.mem_coe,
-      Set.mem_singleton_iff, Finset.mem_singleton, Finset.mem_union,
-      or_false, false_or, true_or, or_true,
-      eq_self_iff_true, id_eq] at hstop hmove ⊢
+    first
+    | exact List.mem_singleton_self _
+    | exact Or.inr (List.mem_singleton_self _)
+    | exact Or.inl (List.mem_singleton_self _)
+    | exact List.mem_union_left _ (List.mem_singleton_self _)
+    | exact List.mem_union_right _ (List.mem_singleton_self _)
+    | contradiction
+    | omega
 
 end Gabbro.Core.Ast.InternalState
