@@ -388,8 +388,9 @@ theorem constant_initialisiert (a : Surface.ConstantArgs scope) (env : Umgebung 
   · simp only [bind, body, Befehl.auswerten, tmp, Option.bind_some, value, atEnd, locals, globals,
       List.length_append, List.length_cons, List.length_nil, Nat.zero_add, if_true, and_true]
 
-/-- Counted transitions are public step units even when they transfer control
-    backwards or across a caller boundary. A bound of zero refers to private steps. -/
+/-- The default stutter length of a fragment unit is zero for every command. This is a
+    definitional fact about `stotterLaenge`; it is not a statement about public step units,
+    counted transitions or backward control transfer. -/
 theorem program_stotterLaenge (p : Fragment) (platform : Plattform) (b : Befehl) :
     (p.einheit platform).stotterLaenge b = 0 := by
   rfl

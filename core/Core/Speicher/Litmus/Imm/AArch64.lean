@@ -107,9 +107,8 @@ end Gabbro.Core.Speicher
 
   (3) `immPpo`. A single `immPpoSchritt` from a read through `addr`/`data`/`ctrl` lands in `a64dob`
       only when its target writes; intermediate steps into reads and the `[R_ex];po` step have no
-      `a64dob` clause. The paper's `dob` clauses with `coi` and `rfi` tails
-      (`Relationen.lean:100-101`) cover the remaining cases but need the full `deps`-path
-      induction.
+      `a64dob` clause. The paper's `dob` clauses with `coi` and `rfi` tails (the last two clauses
+      of `a64dob`) cover the remaining cases but need the full `deps`-path induction.
 
   (4) `immDetour` and `immPsc`. `immDetour` contains a plain `po a b` that the row orders only at
       synchronisation points; its two external edges are proved above. `immPsc` needs the `hb`
