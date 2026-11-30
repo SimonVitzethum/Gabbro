@@ -148,8 +148,9 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
             match body with
             | .braces block =>
                 let next := measureValue env measure
+                let loopFrame : BFrame before before := BFrame.loop condition measure body next
                 BlockGood n invs functions block env
-                  (BCont.cons (BFrame.loop condition measure body next) (restCont rest outerRest)) post)
+                  (BCont.cons loopFrame (restCont rest outerRest)) post)
       | .variantMatch _ _ => True
       | .optionMatch _ _ _ _ _ => True
       | .forRange _ _ _ _ _ _ _ => True
@@ -164,12 +165,7 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
       | .bindCall _ _ _ _ _ => True
       | .returnOption _ _ => True
       | .narrowElse _ _ _ _ _ _ _ => True
-termination_by
-  ContGood n => n
-  FrameGood n => n
-  BlockGood n => n
-  StmtGood n => n
-  CoreGood n => n
+termination_by n
 end
 
 /-- A configuration is good at depth `n` when its continuation is. -/
