@@ -183,7 +183,7 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
               have h2 := termOfExprLayer_int_sound old hr ρ hright
               rw [evalTerm, h1, h2]
               simp only [Expr.wert, Arith.auswerten, Zahl.mul]
-  | arrayIndex base index lower upper hb hi =>
+  | arrayIndex base index lower upper hb hidx =>
       by_cases hold : old
       · simp only [termOfExprLayer, hold] at h
         cases h
@@ -196,7 +196,7 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
             simp only [termOfExprLayer, hold, hbase, hindex] at h
             cases h
             have hb' := termOfExprLayer_array_sound hb ρ hbase
-            have hi' := termOfExprLayer_int_sound false hi ρ hindex
+            have hi' := termOfExprLayer_int_sound false hidx ρ hindex
             rw [evalTerm, hb', hi']
             rw [valOfWert_array]
             change Option.getD (getAt (((index.wert ρ).wert - 0).toNat)
