@@ -55,12 +55,20 @@ theorem runRaceFree_confined : Confined runRaceFree := by
   · cases heq
   · cases heq
     refine ⟨?_, ?_⟩
-    · refine ⟨0, runRaceFree_hb01, ⟨10, 0, 0, CellKind.data, 0, 0, rfl, rfl⟩, ?_⟩
+    · have eAlloc : runRaceFree.event 0 =
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+      have hg : Execution.Gives 0 ⟨0, 0, true, 0⟩ 0 :=
+        gives_alloc_of eAlloc rfl
+      refine ⟨0, runRaceFree_hb01, hg, ?_⟩
       intro l h1l h2l
       have l1 := runRaceFree_fwd _ _ h1l
       have l2 := runRaceFree_fwd _ _ h2l
       omega
-    · refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, ⟨0, 0, rfl⟩, runRaceFree_hb01, ?_⟩
+    · have eAlloc : runRaceFree.event 0 =
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+      have hc : Execution.Created 0 0 10 0 0 0 CellKind.data 0 :=
+        created_of eAlloc
+      refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc, runRaceFree_hb01, ?_⟩
       intro f hf
       exact False.elim (runRaceFree_noEnds f 0 0 hf)
   · cases heq

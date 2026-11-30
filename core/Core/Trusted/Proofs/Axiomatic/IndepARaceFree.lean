@@ -48,34 +48,34 @@ theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
         some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
     rw [e0] at h
     cases h
-    exact Or.inl ⟨rfl, rfl⟩
+    exact Or.inl (And.intro rfl rfl)
   · by_cases h1 : i = 1
     · subst h1
       have e1 : runRaceFree.event 1 =
           some (Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) := rfl
       rw [e1] at h
       cases h
-      exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+      exact Or.inr (Or.inl (And.intro rfl rfl))
     · by_cases h2 : i = 2
       · subst h2
         have e2 : runRaceFree.event 2 = some (Ev.spawn 0 1 0) := rfl
         rw [e2] at h
         cases h
-        exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
+        exact Or.inr (Or.inr (Or.inl (And.intro rfl rfl)))
       · by_cases h3 : i = 3
         · subst h3
           have e3 : runRaceFree.event 3 =
               some (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) := rfl
           rw [e3] at h
           cases h
-          exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+          exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro rfl rfl))))
         · by_cases h4 : i = 4
           · subst h4
             have e4 : runRaceFree.event 4 =
                 some (Ev.access ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0) := rfl
             rw [e4] at h
             cases h
-            exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+            exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro rfl rfl))))
           · exfalso
             omega
 
@@ -162,18 +162,27 @@ theorem runRaceFree_wf : runRaceFree.WellFormed := by
 theorem runRaceFree_fwd : ∀ i j, Hb runRaceFree i j → i < j :=
   hb_forward_of (ofList_po_forward _ _ _) runRaceFree_sw
 
-theorem runRaceFree_hb01 : Hb runRaceFree 0 1 := Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem runRaceFree_hb01 : Hb runRaceFree 0 1 := by
+  have hpo : runRaceFree.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  exact Hb.po hpo
 
-theorem runRaceFree_hb12 : Hb runRaceFree 1 2 := Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem runRaceFree_hb12 : Hb runRaceFree 1 2 := by
+  have hpo : runRaceFree.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  exact Hb.po hpo
 
-theorem runRaceFree_hb23 : Hb runRaceFree 2 3 :=
-  Hb.sw (Or.inr (Or.inr (Or.inl ⟨0, 1, 0,
-    Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0, rfl, rfl, rfl⟩)))
+theorem runRaceFree_hb23 : Hb runRaceFree 2 3 := by
+  have e2eq : runRaceFree.event 2 = some (Ev.spawn 0 1 0) := rfl
+  have e3eq : runRaceFree.event 3 =
+      some (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) := rfl
+  have hsw : Sw runRaceFree 2 3 := sw_spawn_of e2eq e3eq rfl
+  exact Hb.sw hsw
 
 theorem runRaceFree_hb03 : Hb runRaceFree 0 3 :=
   Hb.trans runRaceFree_hb01 (Hb.trans runRaceFree_hb12 runRaceFree_hb23)
 
-theorem runRaceFree_hb04 : Hb runRaceFree 0 4 := Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem runRaceFree_hb04 : Hb runRaceFree 0 4 := by
+  have hpo : runRaceFree.po 0 4 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  exact Hb.po hpo
 
 theorem runRaceFree_hb13 : Hb runRaceFree 1 3 :=
   Hb.trans runRaceFree_hb12 runRaceFree_hb23
@@ -263,7 +272,10 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
       obtain ⟨rfl, hctx⟩ := huses
       subst hctx
       refine ⟨?_, ?_⟩
-      · refine ⟨1, runRaceFree_hb13, ⟨0, none, rfl⟩, ?_⟩
+      · have eGrant : runRaceFree.event 1 =
+            some (Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) := rfl
+        have hg : Execution.Gives 1 ⟨0, 0, true, 0⟩ 1 := gives_grant_of eGrant
+        refine ⟨1, runRaceFree_hb13, hg, ?_⟩
         intro l h1l h2l
         have l1 := runRaceFree_fwd _ _ h1l
         have l2 := runRaceFree_fwd _ _ h2l
@@ -287,14 +299,22 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
           cases hev2
         · rw [e2eq] at hev2
           cases hev2
-      · refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, ⟨0, 0, rfl⟩, runRaceFree_hb03, ?_⟩
+      · have eAlloc : runRaceFree.event 0 =
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+        have hc : Execution.Created 0 0 10 0 0 0 CellKind.data 0 :=
+          created_of eAlloc
+        refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc, runRaceFree_hb03, ?_⟩
         intro f hf
         exact False.elim (runRaceFree_noEnds f 0 0 hf)
     · cases heq
       obtain ⟨rfl, hctx⟩ := huses
       subst hctx
       refine ⟨?_, ?_⟩
-      · refine ⟨0, runRaceFree_hb04, ⟨10, 0, 0, CellKind.data, 0, 0, rfl, rfl⟩, ?_⟩
+      · have eAlloc : runRaceFree.event 0 =
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+        have hg : Execution.Gives 0 ⟨0, 0, true, 1⟩ 0 :=
+          gives_alloc_of eAlloc rfl
+        refine ⟨0, runRaceFree_hb04, hg, ?_⟩
         intro l h1l h2l
         have l1 := runRaceFree_fwd _ _ h1l
         have l2 := runRaceFree_fwd _ _ h2l
@@ -353,7 +373,11 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
             cases hev3
           · rw [e3eq] at hev3
             cases hev3
-      · refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, ⟨0, 0, rfl⟩, runRaceFree_hb04, ?_⟩
+      · have eAlloc : runRaceFree.event 0 =
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+        have hc : Execution.Created 0 0 10 0 0 0 CellKind.data 0 :=
+          created_of eAlloc
+        refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc, runRaceFree_hb04, ?_⟩
         intro f hf
         exact False.elim (runRaceFree_noEnds f 0 0 hf)
   · intro f g base gen hf hg

@@ -35,13 +35,13 @@ theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
         some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
     rw [e0] at h
     cases h
-    exact Or.inl ⟨rfl, rfl⟩
+    exact Or.inl (And.intro rfl rfl)
   · by_cases h1 : i = 1
     · subst h1
       have e1 : runNoLeak.event 1 = some (Ev.endCtx 0) := rfl
       rw [e1] at h
       cases h
-      exact Or.inr ⟨rfl, rfl⟩
+      exact Or.inr (And.intro rfl rfl)
     · exfalso
       omega
 
@@ -95,7 +95,9 @@ theorem runNoLeak_wf : runNoLeak.WellFormed := by
 theorem runNoLeak_fwd : ∀ i j, Hb runNoLeak i j → i < j :=
   hb_forward_of (ofList_po_forward _ _ _) runNoLeak_sw
 
-theorem runNoLeak_hb01 : Hb runNoLeak 0 1 := Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem runNoLeak_hb01 : Hb runNoLeak 0 1 := by
+  have hpo : runNoLeak.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  exact Hb.po hpo
 
 theorem runNoLeak_spatial : Spatial runNoLeak := by
   intro i h e a d hacc
@@ -136,8 +138,11 @@ theorem runNoLeak_current : Current runNoLeak := by
 
 theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
   intro h
+  have eAlloc : runNoLeak.event 0 =
+      some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+  have hg : Execution.Gives 0 ⟨0, 0, true, 5⟩ 0 := gives_alloc_of eAlloc rfl
   have hholds : runNoLeak.Holds 0 ⟨0, 0, true, 5⟩ 1 :=
-    ⟨0, runNoLeak_hb01, ⟨10, 0, 0, CellKind.data, 0, 0, rfl, rfl⟩, by
+    ⟨0, runNoLeak_hb01, hg, by
       intro l h1l h2l
       have l1 := runNoLeak_fwd _ _ h1l
       have l2 := runNoLeak_fwd _ _ h2l

@@ -29,7 +29,7 @@ theorem runConfined_event : ∀ i v, runConfined.event i = some v →
         some (Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) := rfl
     rw [e0] at h
     cases h
-    exact ⟨rfl, rfl⟩
+    exact (And.intro rfl rfl)
   · exfalso
     omega
 

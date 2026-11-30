@@ -28,7 +28,7 @@ theorem runAskProvenance_event : ∀ i v, runAskProvenance.event i = some v →
     have e0 : runAskProvenance.event 0 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
     rw [e0] at h
     cases h
-    exact ⟨rfl, rfl⟩
+    exact (And.intro rfl rfl)
   · exfalso
     omega
 
