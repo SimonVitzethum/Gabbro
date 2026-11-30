@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.OccursHolds
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursHolds
 
 /-
   Liveness in the witness run: every handle use follows its allocation and no cell that it needs is

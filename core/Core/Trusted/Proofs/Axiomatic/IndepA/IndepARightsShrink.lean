@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.IndepACommon
+public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 
 /-
   Rights shrinking is independent: shrinking a handle to rights the context was never given

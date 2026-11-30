@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.IndepACommon
+public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 
 /-
   Answer provenance is independent: receiving an answer nobody asked for breaks answer

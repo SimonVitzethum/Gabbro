@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.IndepACurrent
+public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACurrent
 
 /-
   Currency, continued: the remaining single-run guarantees of the stale-answer run and

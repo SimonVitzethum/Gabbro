@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.OccursWellFormed
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursWellFormed
 
 /-
   Handle ownership in the witness run: the contexts that act hold the handles they use. Handles that

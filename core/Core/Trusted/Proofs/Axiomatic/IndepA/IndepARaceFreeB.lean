@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Axiomatic.IndepARaceFree
+public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepARaceFree
 
 /-
   Race freedom, continued: the remaining single-run guarantees of the shared-cell run and
