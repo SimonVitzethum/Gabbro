@@ -405,7 +405,7 @@ theorem directRefines (rule : GroupRule)
 
 /-- A wait keeps the projection unchanged. -/
 theorem waitConditionRefines (rank : Nat → Nat) :
-    GroupRuleRefinesAussage (Group.waitConditionRule rank) := by
+    GroupRuleRefinesAussage (waitConditionRule rank) := by
   intro s t e hr
   rcases hr with ⟨c, l, hs | hs⟩
   · right
@@ -435,7 +435,7 @@ theorem releaseRuleRefines : GroupRuleRefinesAussage releaseRule := by
   · intro s t h
     rcases h with ⟨c, h⟩
     exfalso
-    simpa only [releaseRuleAt, reduceCtorEq, and_false, false_and, or_false] using h
+    simpa only [releaseRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
 
 /-- The device access rules refine; their silent branch keeps the projection. -/
 theorem deviceReadRuleRefines : GroupRuleRefinesAussage deviceReadRule := by
@@ -495,7 +495,7 @@ theorem deviceConsumeRuleRefines : GroupRuleRefinesAussage deviceConsumeRule := 
   · intro s t h
     rcases h with ⟨c, h⟩
     exfalso
-    simpa only [deviceConsumeRuleAt, reduceCtorEq, and_false, false_and, or_false] using h
+    simpa only [deviceConsumeRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
 
 theorem deviceLendRuleRefines : GroupRuleRefinesAussage deviceLendRule := by
   apply compatRefines deviceLendRule
@@ -505,7 +505,7 @@ theorem deviceLendRuleRefines : GroupRuleRefinesAussage deviceLendRule := by
   · intro s t h
     rcases h with ⟨c, h⟩
     exfalso
-    simpa only [deviceLendRuleAt, reduceCtorEq, and_false, false_and, or_false] using h
+    simpa only [deviceLendRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
 
 theorem deviceTakeBackRuleRefines : GroupRuleRefinesAussage deviceTakeBackRule := by
   apply compatRefines deviceTakeBackRule
@@ -515,18 +515,18 @@ theorem deviceTakeBackRuleRefines : GroupRuleRefinesAussage deviceTakeBackRule :
   · intro s t h
     rcases h with ⟨c, h⟩
     exfalso
-    simpa only [deviceTakeBackRuleAt, reduceCtorEq, and_false, false_and, or_false] using h
+    simpa only [deviceTakeBackRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
 
 /-- The suspend and resume rules refine. -/
 theorem suspendSystemRefines : GroupRuleRefinesAussage Group.suspendSystemRule := by
-  apply stepAussageRefines (fun c : Ref.Ctx => Group.suspendCoreStep c) suspendSystemRule
+  apply stepAussageRefines (fun c : Ref.Ctx => Group.suspendCoreStep c) Group.suspendSystemRule
   intro s e t hr
   rcases Group.suspendSystem s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨c, he, htref⟩
   · exact Or.inr ⟨k, he, ht⟩
 
 theorem resumeArrivalRefines : GroupRuleRefinesAussage Group.resumeArrivalRule := by
-  apply stepAussageRefines (fun p : Ref.Ctx × BaseSystem => Group.resumeArrivalStep p.1 p.2) resumeArrivalRule
+  apply stepAussageRefines (fun p : Ref.Ctx × BaseSystem => Group.resumeArrivalStep p.1 p.2) Group.resumeArrivalRule
   intro s e t hr
   rcases Group.resumeArrival s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨(c, s), he, htref⟩
@@ -535,7 +535,7 @@ theorem resumeArrivalRefines : GroupRuleRefinesAussage Group.resumeArrivalRule :
 /-- The clock, protected-read and comparison rules refine. -/
 theorem clockReadRuleRefines : GroupRuleRefinesAussage Group.clockReadRule := by
   intro s t e hr
-  rcases (clockRead.2.2 s e t hr) with ⟨st, he, htref, _, _, _, _, _⟩ | ⟨he, htref⟩
+  rcases (Group.clockRead.2.2 s e t hr) with ⟨st, he, htref, _, _, _, _, _⟩ | ⟨he, htref⟩
   · left
     refine ⟨st, he, ?_⟩
     rw [htref]
@@ -544,12 +544,12 @@ theorem clockReadRuleRefines : GroupRuleRefinesAussage Group.clockReadRule := by
     exact ⟨he, htref⟩
 
 theorem protectedReadRuleRefines : GroupRuleRefinesAussage Group.protectedReadRule := by
-  exact directRefines Group.protectedReadRule (fun s e t h => (protectedRead.2.2 s e t h).elim
+  exact directRefines Group.protectedReadRule (fun s e t h => (Group.protectedRead.2.2 s e t h).elim
     (fun ⟨st, he, htref, _, _, _, _, _⟩ => Or.inl ⟨st, he, htref⟩) Or.inr)
 
 theorem redundantCompareRuleRefines : GroupRuleRefinesAussage Group.redundantCompareRule := by
   apply stepAussageRefines (fun p : Ref.Ctx × Nat × Nat => Group.redundantCompareStep p.1 p.2.1 p.2.2)
-    redundantCompareRule
+    Group.redundantCompareRule
   intro s e t hr
   rcases Group.redundantCompare s e t hr with ⟨c, a, b, _, he, htref, _, _⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨(c, a, b), he, htref⟩
