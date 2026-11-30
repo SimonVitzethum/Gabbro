@@ -24,6 +24,7 @@ namespace Gabbro.Core.Speicher
 def a64AArch64KatalogAussage : Prop :=
   a64SbErlaubtAussage ∧ a64SbDmbVerbotenAussage ∧ a64SbArVerbotenAussage ∧
     a64MpErlaubtAussage ∧ a64MpDmbVerbotenAussage ∧ a64MpArVerbotenAussage ∧
+      a64MpCtrlIsbVerbotenAussage ∧ a64MpQVerbotenAussage ∧
     a64LbErlaubtAussage ∧ a64LbDatenVerbotenAussage ∧
     a64IriwErlaubtAussage ∧ a64IriwDmbVerbotenAussage ∧
     a64WrcErlaubtAussage ∧ a64WrcArVerbotenAussage ∧
@@ -34,6 +35,7 @@ def a64AArch64KatalogAussage : Prop :=
 theorem a64aarch64Katalog : a64AArch64KatalogAussage :=
   ⟨a64sb_erlaubt, a64sb_dmb_verboten, a64sb_ar_verboten,
     a64mp_erlaubt, a64mp_dmb_verboten, a64mp_ar_verboten,
+    a64mp_ctrl_isb_verboten, a64mp_q_verboten,
     a64lb_erlaubt, a64lb_daten_verboten,
     a64iriw_erlaubt, a64iriw_dmb_verboten,
     a64wrc_erlaubt, a64wrc_ar_verboten,

@@ -9,9 +9,9 @@
   definition, ordered-before is a64ob = (a64obs | a64dob | a64aob | a64bob)+. A candidate execution is
   permitted iff internal visibility holds (po-loc | a64ca | rf acyclic), a64ob is irreflexive, and
   atomicity holds (no write between an update and the write it reads). The external/internal
-  split and the dependency, ISB and DMB relations are not fields of Graph; they are carried as
-  relations of the event structure in a64Zusatz and passed explicitly, so every fact about them
-  stays decidable at the event level.
+  split and the dependency, ISB, DMB and acquirePC (Q) classes are not fields of Graph; they are
+  carried as relations of the event structure in a64Zusatz and passed explicitly, so every fact
+  about them stays decidable at the event level.
 
   Collapse caveat. The published model has two events for a read-modify-write (a read part and a
   write part) and puts rmw itself into a64aob. Core.Speicher has ONE event that both reads and
@@ -30,7 +30,8 @@ namespace Gabbro.Core.Speicher
 
 /-- The extra event-structure relations of an AArch64 candidate execution: same-context
     (thread), address, data and control dependencies, the ISB event class, and the three DMB
-    categories used by the published model (full, load-only, store-only). -/
+    categories used by the published model (full, load-only, store-only). The last field is the
+    acquirePC (Q) event class of the published model; it is a read of at most acquirePC strength. -/
 structure a64Zusatz (E : Type) where
   gleich : E → E → Prop
   addr : E → E → Prop
@@ -40,6 +41,7 @@ structure a64Zusatz (E : Type) where
   dmbVoll : E → Prop
   dmbLese : E → Prop
   dmbSchreibe : E → Prop
+  q : E → Prop
 
 namespace Graph
 
@@ -60,6 +62,13 @@ def a64istFreigabe (a : E) : Prop := G.schreibt a ∧ (G.modus a).stark
 /-- An acquire event (LDAR, with or without control dependence): a read of at least acquire
     strength. -/
 def a64istAkquire (a : E) : Prop := G.liest a ∧ (G.modus a).stark
+
+/-- An acquirePC event (LDAPR): the Q class of the published model. It is a read, but it is not
+    at acquire strength, so it does not close `[L]; po; [A]`; it does take part in `[A | Q]`. -/
+def a64istAkquirePC (a : E) : Prop := G.liest a ∧ Z.q a
+
+/-- The published `[A | Q]` event class: an acquire or acquirePC read. -/
+def a64istAkOderQ (a : E) : Prop := G.a64istAkquire a ∨ G.a64istAkquirePC Z a
 
 /-- External reads-from. -/
 def a64rfe (a b : E) : Prop := G.rf a b ∧ ¬ Z.gleich a b
@@ -100,18 +109,19 @@ def a64dob (a b : E) : Prop :=
     (∃ x, (Z.ctrl a x ∨ Z.data a x) ∧ G.a64coi Z x b) ∨
     (∃ x, (Z.addr a x ∨ Z.data a x) ∧ G.a64rfi Z x b)
 
-/-- Atomic-ordered-before. The rmw clause is absent for the single-event update of
-    Core.Speicher; the second clause, from an update to a following acquire read by internal
-    reads-from, is kept. -/
-def a64aob (a b : E) : Prop := G.istRmw a ∧ G.a64rfi Z a b ∧ G.a64istAkquire b
+/-- Atomic-ordered-before. The `rmw` clause is absent for the single-event update of
+    Core.Speicher; the second clause, `[range(rmw)]; rfi; [A | Q]`, is kept with its full event
+    class: a following acquire or acquirePC read by internal reads-from. -/
+def a64aob (a b : E) : Prop := G.istRmw a ∧ G.a64rfi Z a b ∧ G.a64istAkOderQ Z b
 
 /-- Barrier-ordered-before: a64bob as in the published definition, with the three inner-shareable
-    DMB categories. -/
+    DMB categories. `[A | Q]; po` uses the full acquire-or-acquirePC class; `[L]; po; [A]` stays
+    restricted to acquire, exactly as the source states it. -/
 def a64bob (a b : E) : Prop :=
   (∃ f, G.po a f ∧ Z.dmbVoll f ∧ G.po f b) ∨
     (G.a64istFreigabe a ∧ G.po a b ∧ G.a64istAkquire b) ∨
     (G.liest a ∧ ∃ f, G.po a f ∧ Z.dmbLese f ∧ G.po f b) ∨
-    (G.a64istAkquire a ∧ G.po a b) ∨
+    (G.a64istAkOderQ Z a ∧ G.po a b) ∨
     (G.schreibt a ∧ ∃ f, G.po a f ∧ Z.dmbSchreibe f ∧ G.po f b ∧ G.schreibt b) ∨
     (G.po a b ∧ G.a64istFreigabe b) ∨
     (∃ x, G.po a x ∧ G.a64istFreigabe x ∧ G.a64coi Z x b)
@@ -176,6 +186,13 @@ theorem a64dob_von_addr {a b : E} (h : Z.addr a b) : G.a64obSchritt Z a b := Or.
 theorem a64dob_von_data {a b : E} (h : Z.data a b) : G.a64obSchritt Z a b :=
   Or.inr (Or.inl (Or.inr (Or.inl h)))
 
+/-- A control or address dependency through an ISB to a later read is dependency-ordered-before:
+    the `[ISB]` clause of `a64dob`. -/
+theorem a64dob_von_isb {a b : E}
+    (h : ∃ x, (Z.ctrl a x ∨ ∃ y, Z.addr a y ∧ G.po y x) ∧ Z.isb x ∧ G.po x b ∧ G.liest b) :
+    G.a64obSchritt Z a b :=
+  Or.inr (Or.inl (Or.inr (Or.inr (Or.inr (Or.inl h)))))
+
 theorem a64bob_von_dmb_voll {a b : E} (h : ∃ f, G.po a f ∧ Z.dmbVoll f ∧ G.po f b) :
     G.a64obSchritt Z a b := Or.inr (Or.inr (Or.inr (Or.inl h)))
 
@@ -187,7 +204,16 @@ theorem a64bob_von_dmb_ld {a b : E} (h : G.liest a ∧ ∃ f, G.po a f ∧ Z.dmb
   Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
 
 theorem a64bob_von_akquire {a b : E} (h : G.a64istAkquire a ∧ G.po a b) : G.a64obSchritt Z a b :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inl h.1, h.2⟩))))))
+
+/-- An acquirePC read takes part in the `[A | Q]; po` clause of `a64bob`. -/
+theorem a64bob_von_q {a b : E} (h : G.a64istAkquirePC Z a ∧ G.po a b) : G.a64obSchritt Z a b :=
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inr h.1, h.2⟩))))))
+
+/-- An update forwarding internally to an acquire or acquirePC read is atomic-ordered-before. -/
+theorem a64aob_von_rfi {a b : E} (hu : G.istRmw a) (hf : G.a64rfi Z a b)
+    (hq : G.a64istAkOderQ Z b) : G.a64obSchritt Z a b :=
+  Or.inr (Or.inr (Or.inl ⟨hu, hf, hq⟩))
 
 theorem a64bob_von_dmb_st {a b : E} (h : G.schreibt a ∧ ∃ f, G.po a f ∧ Z.dmbSchreibe f ∧
     G.po f b ∧ G.schreibt b) : G.a64obSchritt Z a b :=
