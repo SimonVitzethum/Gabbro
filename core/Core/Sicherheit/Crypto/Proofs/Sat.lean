@@ -37,7 +37,17 @@ private def witnessState (purpose : Nat) : Ref.State :=
     events := []
     answered := []
     elapsed := fun _ => 0
-    noncesSeen := [] }
+    noncesSeen := []
+    locks := fun _ => none
+    lockQueue := fun _ => []
+    asked := []
+    status := fun _ => .running
+    coreOf := fun _ => 0
+    durable := fun _ => 0
+    devPhase := fun _ => 0
+    declared := []
+    groupMembers := fun _ => []
+    barriersReached := fun _ => [] }
 
 /-- One concrete environment per form: a live key of the written purpose, a fresh nonce, ordinary
     MAC data, a live low destination and a compile-time algorithm. Only the form-dependent fields
@@ -45,7 +55,7 @@ private def witnessState (purpose : Nat) : Ref.State :=
 private def witnessEnv (f : CryptoForm) : CheckEnv :=
   { state := witnessState (formPurpose f)
     ctx := 0
-    key := ⟨1, 0, false⟩
+    key := ⟨1, 0, false, 0⟩
     nonce := some 2
     purpose := formPurpose f
     source :=

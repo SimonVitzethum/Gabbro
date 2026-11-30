@@ -20,11 +20,24 @@ abbrev Ctx := Nat
 abbrev Domain := Nat
 /-- A label; `0` is public, larger is more secret. -/
 abbrev Label := Nat
+abbrev Lock := Nat
+abbrev Dev := Nat
+abbrev Phase := Nat
+abbrev GroupId := Nat
 
 inductive Kind where
   | data
   | key
   | nonce
+  | device
+  deriving DecidableEq
+
+/-- The execution status of a context. -/
+inductive Status where
+  | running
+  | waiting
+  | suspended
+  | stopped
   deriving DecidableEq
 
 inductive CellState where
@@ -43,11 +56,13 @@ structure Cell where
   purpose : Nat
   state : CellState
 
-/-- A handle: the authority to the allocation at `loc` in one generation. -/
+/-- A handle: the authority to the allocation at `loc` in one generation. `rights` is a bit set of
+    additional rights (beyond `write`); `protect` may only shrink it. -/
 structure Cap where
   loc : Loc
   gen : Nat
   write : Bool
+  rights : Nat := 0
   deriving DecidableEq
 
 /-- RC11 memory orders. -/
@@ -120,6 +135,42 @@ inductive Step where
   | crypto (c : Ctx) (key : Cap) (nonce : Option Loc) (purpose : Nat) (algoFrom : Option Msg) (dur : Nat)
   /-- The sanctioned way for a key to leave: wrapped into the cell at `dest`. -/
   | wrap (c : Ctx) (key : Cap) (dest : Loc)
+  /-- Acquire the lock `l` at the declared rank; a held lock of another context is joined, not seized. -/
+  | lockAcquire (c : Ctx) (l : Lock) (rank : Nat)
+  /-- Release the lock `l`. -/
+  | lockRelease (c : Ctx) (l : Lock)
+  /-- Register the question `qid` with the outside. -/
+  | ask (c : Ctx) (qid : Nat)
+  /-- Change the phase of the device `dev`. -/
+  | devicePhase (c : Ctx) (dev : Dev) (phase : Phase)
+  /-- Move a context to the suspended status. -/
+  | suspend (c : Ctx)
+  /-- Resume a context on the core `core`. -/
+  | resume (c : Ctx) (core : Nat)
+  /-- Stop the core `core` occupied by a context. -/
+  | stopCore (c : Ctx) (core : Nat)
+  /-- Make the current contents of `via` durable. -/
+  | persist (c : Ctx) (via : Cap)
+  /-- A crash restores the last durable contents. -/
+  | crash
+  /-- Compare two cell values at a fixed, value-independent duration. -/
+  | ctEq (c : Ctx) (a b : Loc) (dur : Nat)
+  /-- A context reaches the barrier of its group. -/
+  | barrier (c : Ctx) (grp : GroupId)
+  /-- Shrink the rights of the handle `via`. -/
+  | protect (c : Ctx) (via : Cap) (rights : Nat)
+  /-- Declare the state `s` as a jump target. -/
+  | declare (c : Ctx) (s : Nat)
+  /-- Jump to the declared state `s`. -/
+  | jump (c : Ctx) (s : Nat)
+  /-- A memory-ordering fence; an event without a location. -/
+  | fence (c : Ctx) (order : Order)
+  /-- Revoke a lent handle. -/
+  | revoke (c : Ctx) (via : Cap)
+  /-- Erase the contents of `via` to zero. -/
+  | erase (c : Ctx) (via : Cap)
+  /-- Take a handle back: erase its cell, then quarantine it, in that order. -/
+  | takeBack (c : Ctx) (via : Cap)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used. -/
@@ -133,6 +184,16 @@ structure State where
   answered : List Msg
   elapsed : Domain → Nat
   noncesSeen : List (Loc × Nat)
+  locks : Lock → Option (Ctx × Nat)
+  lockQueue : Lock → List Ctx
+  asked : List Nat
+  status : Ctx → Status
+  coreOf : Ctx → Nat
+  durable : Loc → Nat
+  devPhase : Dev → Phase
+  declared : List Nat
+  groupMembers : GroupId → List Ctx
+  barriersReached : GroupId → List Ctx
 
 def State.empty (dom : Ctx → Domain) : State where
   cells := fun _ => none
@@ -144,12 +205,23 @@ def State.empty (dom : Ctx → Domain) : State where
   answered := []
   elapsed := fun _ => 0
   noncesSeen := []
+  locks := fun _ => none
+  lockQueue := fun _ => []
+  asked := []
+  status := fun _ => .running
+  coreOf := fun _ => 0
+  durable := fun _ => 0
+  devPhase := fun _ => 0
+  declared := []
+  groupMembers := fun _ => []
+  barriersReached := fun _ => []
 
 def Step.dur : Step → Nat
   | .alloc _ _ _ _ _ _ d => d
   | .free _ _ d => d
   | .access _ _ _ _ d => d
   | .crypto _ _ _ _ _ d => d
+  | .ctEq _ _ _ d => d
   | _ => 0
 
 /-- Charge the duration of a step to the domain of its context. -/
@@ -188,6 +260,37 @@ def Step.apply (s : State) : Step → State
           | none => s.noncesSeen
           | some n => (key.loc, s.word n) :: s.noncesSeen }).charge c dur
   | .wrap .. => s
+  | .lockAcquire c l rank =>
+      let q := s.lockQueue l
+      let free := s.locks l = none
+      { s with
+        locks := upd s.locks l (if free then some (c, rank) else s.locks l)
+        lockQueue := upd s.lockQueue l (if free then q.filter (fun c' => c' ≠ c) else if c ∈ q then q else q ++ [c]) }
+  | .lockRelease c l => { s with locks := upd s.locks l none }
+  | .ask _ qid => { s with asked := s.asked ++ [qid] }
+  | .devicePhase _ dev phase => { s with devPhase := upd s.devPhase dev phase }
+  | .suspend c => { s with status := upd s.status c .suspended }
+  | .resume c core => { s with status := upd s.status c .running, coreOf := upd s.coreOf c core }
+  | .stopCore c core => { s with status := upd s.status c .stopped, coreOf := upd s.coreOf c core }
+  | .persist _ via => { s with durable := upd s.durable via.loc (s.word via.loc) }
+  | .crash => { s with word := s.durable }
+  | .ctEq c _ _ dur => s.charge c dur
+  | .barrier c grp => { s with barriersReached := upd s.barriersReached grp (c :: s.barriersReached grp) }
+  | .protect c via rights =>
+      { s with held := upd s.held c ((s.held c).map fun cap =>
+          if cap.loc = via.loc ∧ cap.gen = via.gen then { cap with rights := rights } else cap) }
+  | .declare _ st => { s with declared := s.declared ++ [st] }
+  | .jump .. => s
+  | .fence .. => s
+  | .revoke c via =>
+      { s with
+        held := upd s.held c ((s.held c).filter fun x => x ≠ via)
+        cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
+  | .erase _ via => { s with word := upd s.word via.loc 0 }
+  | .takeBack _ via =>
+      { s with
+        word := upd s.word via.loc 0
+        cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step
