@@ -117,21 +117,27 @@ theorem guestRightDecision : GuestRightDecisionAussage := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro policy guest s h
     simp only [evaluateGuestRight, h, if_true, if_false,
-      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
+      Bool.not_false, Bool.not_true, Option.isSome_some] <;> rfl
   · intro policy guest s h
     simp only [evaluateGuestRight, h, if_true, if_false,
-      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
+      Bool.not_false, Bool.not_true, Option.isSome_some] <;> rfl
   · intro policy address count buffer fault s h
     simp only [evaluateGuestRight, h, if_true, if_false,
-      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
+      Bool.not_false, Bool.not_true, Option.isSome_some] <;> rfl
   · intro policy address count buffer fault s h
     simp only [evaluateGuestRight, h, if_true, if_false,
-      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
+      Bool.not_false, Bool.not_true, Option.isSome_some] <;> rfl
   · intro policy guest s h
     simp only [evaluateGuestRight, h, if_true, if_false,
-      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
+      Bool.not_false, Bool.not_true, Option.isSome_some] <;> rfl
   · intro policy guest s h
     simp only [evaluateGuestRight, h, if_true, if_false,
-      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
+      Bool.not_false, Bool.not_true, Option.isSome_some] <;> rfl
 
 end Gabbro.Core.Ast.LowLevel
