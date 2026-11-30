@@ -133,7 +133,7 @@ theorem baseStep_good : BaseStepGoodAussage := by
   intro invs functions hother c target hgood step k
   unfold BaseStep baseStep at step
   cases c with
-  | mk scope env rest status fns =>
+  | mk env rest status fns =>
       cases status with
       | held _ =>
           change none = some target at step
