@@ -36,7 +36,7 @@ private theorem gapUsable : Ref.Usable gapSys.toRef 0 gapCap := by
   refine ⟨?_, ?_⟩
   · simp only [gapSys, BaseSystem.toRef, if_pos, List.mem_singleton]
   · refine ⟨gapCell, ?_, rfl, rfl⟩
-    simp only [gapSys, BaseSystem.toRef, if_pos]
+    simp only [gapSys, BaseSystem.toRef, gapCap, if_pos]
 
 private theorem gapReadOk : deviceReadOk gapSys 0 0 := by
   refine ⟨?_, ?_⟩
@@ -65,5 +65,7 @@ theorem allRules_cryptoGuarantee_false : ¬ GroupRulesGuarantee Ref.cryptoHygien
   have hbad := hguar BName.deviceRead gapSys (gapSys.applyStep gapStep) (some (.ref gapStep)) gapFire
   simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.cryptoHygienicAt, gapStep,
     gapSys, BaseSystem.toRef, gapCap, gapCell, if_pos, reduceCtorEq] at hbad
+  have hno := hbad gapCell rfl
+  exact hno rfl
 
 end Gabbro.Core.Base.Impl
