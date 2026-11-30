@@ -46,6 +46,10 @@ theorem guestEnterElaboriert : GuestEnterElaboriertAussage := by
     obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
     obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
     cases resolved
+  | assignVmDevice _ _ =>
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    obtain ⟨_, _, resolved⟩ := Option.bind_eq_some_iff.mp resolved
+    cases resolved
 
 def GuestEnterRealisiertAussage : Prop :=
   ∀ {scope tree text k code virtHost vmId cpuId s w plans u},

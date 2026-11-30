@@ -60,41 +60,56 @@ public theorem cpuFormsNichtReserviert :
         keyword "cycles", semicolon]) at hn
     exact hn rfl
 
-/-- The remaining L4 skeletons still have neither spelling nor meaning. -/
+/-- The three suspend/resume skeletons now have spelling and meaning. The blanket refusals are
+    false; their statements and pins are removed, not kept as legacy. -/
 
-@[expose] public def SuspendSystemAbgelehntAussage : Prop :=
-  (∀ scope resume arguments failure,
-    elaborateExec scope (ExecTree.suspendSystem resume arguments failure) = none) ∧
-  ∀ tokens resume arguments failure,
-    ¬ (ExecTree.suspendSystem resume arguments failure).production tokens
+private def suspendStateName : Identifier :=
+  keywordName 's' [] (by decide) (by intro c h; cases h)
 
-theorem suspendSystemAbgelehnt : SuspendSystemAbgelehntAussage := by
-  refine ⟨?_, ?_⟩
-  · intro scope resume arguments failure
-    rfl
-  · intro tokens resume arguments failure
-    simp only [ExecTree.production, not_false_eq_true]
-
-@[expose] public def SuspendCoreAbgelehntAussage : Prop :=
-  (∀ scope resume, elaborateExec scope (ExecTree.suspendCore resume) = none) ∧
-  ∀ tokens resume, ¬ (ExecTree.suspendCore resume).production tokens
-
-theorem suspendCoreAbgelehnt : SuspendCoreAbgelehntAussage := by
-  refine ⟨?_, ?_⟩
-  · intro scope resume
-    rfl
-  · intro tokens resume
-    simp only [ExecTree.production, not_false_eq_true]
-
-@[expose] public def ResumeArrivalAbgelehntAussage : Prop :=
-  (∀ scope state, elaborateExec scope (ExecTree.resumeArrival state) = none) ∧
-  ∀ tokens state, ¬ (ExecTree.resumeArrival state).production tokens
-
-theorem resumeArrivalAbgelehnt : ResumeArrivalAbgelehntAussage := by
-  refine ⟨?_, ?_⟩
-  · intro scope state
-    rfl
-  · intro tokens state
-    simp only [ExecTree.production, not_false_eq_true]
+public theorem suspendFormsNichtReserviert :
+    (¬ (∀ scope resume arguments failure,
+      elaborateExec scope (ExecTree.suspendSystem resume arguments failure) = none)) ∧
+    (¬ (∀ tokens resume arguments failure,
+      ¬ (ExecTree.suspendSystem resume arguments failure).production tokens)) ∧
+    (¬ (∀ scope resume, elaborateExec scope (ExecTree.suspendCore resume) = none)) ∧
+    (¬ (∀ tokens resume, ¬ (ExecTree.suspendCore resume).production tokens)) ∧
+    (¬ (∀ scope state, elaborateExec scope (ExecTree.resumeArrival state) = none)) ∧
+    (¬ (∀ tokens state, ¬ (ExecTree.resumeArrival state).production tokens)) := by
+  let x : Identifier := keywordName 'x' [] (by decide) (by intro c h; cases h)
+  let f : Identifier := keywordName 'f' [] (by decide) (by intro c h; cases h)
+  let h : Identifier := keywordName 'h' [] (by decide) (by intro c h; cases h)
+  let scope : ExecScope := ⟨[suspendStateName], [], [], [(f, suspendStateName), (h, suspendStateName)], [], [x], []⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro claim
+    have hn := claim scope f [x] h
+    have hsome : elaborateExec scope (ExecTree.suspendSystem f [x] h) =
+        some (ExecInstruction.suspendSystem 0 [0] 1) := by rfl
+    rw [hsome] at hn
+    cases hn
+  · intro claim
+    have hn := claim [keyword "suspend", keyword "system", keyword "resume", keyword "at",
+      .word f.val, openParen, .word x.val, closeParen, keyword "else", .word h.val, semicolon]
+      f [x] h
+    exact hn rfl
+  · intro claim
+    have hn := claim scope f
+    have hsome : elaborateExec scope (ExecTree.suspendCore f) =
+        some (ExecInstruction.suspendCore 0) := by rfl
+    rw [hsome] at hn
+    cases hn
+  · intro claim
+    have hn := claim [keyword "suspend", keyword "core", keyword "resume", keyword "at",
+      .word f.val, semicolon] f
+    exact hn rfl
+  · intro claim
+    have hn := claim scope suspendStateName
+    have hsome : elaborateExec scope (ExecTree.resumeArrival suspendStateName) =
+        some (ExecInstruction.resumeArrival 0) := by rfl
+    rw [hsome] at hn
+    cases hn
+  · intro claim
+    have hn := claim [keyword "resume", keyword "arrival", .word suspendStateName.val,
+      semicolon] suspendStateName
+    exact hn rfl
 
 end Gabbro.Core.Ast.LowLevel

@@ -33,7 +33,7 @@ def MemFrame.attachIoGroup (frame : MemFrame) (groupId domain : Nat) (ats : Bool
   let load ← frame.ioLoad
   let _root ← frame.ioSpaces[domain]?
   let group ← load.topology.groups.find? fun candidate => candidate.id == groupId
-  let attachment : IoAttachment := ⟨group, domain, ats⟩
+  let attachment : IoAttachment := ⟨group, domain, ats, unassignedVmOwner⟩
   if frame.attachReady k load attachment then
     some (frame.bindIoGroup attachment)
   else none
@@ -43,8 +43,8 @@ theorem MemFrame.attachIoGroup_exact {frame next : MemFrame} {groupId domain : N
       ∃ (k : Katalog) (load : IommuLoad) (root : Adressraum) (group : IommuGroup),
         frame.deviceCatalogue = some k ∧ frame.ioLoad = some load ∧ frame.ioSpaces[domain]? = some root ∧
         load.topology.groups.find? (fun candidate => candidate.id == groupId) = some group ∧
-        frame.attachReady k load ⟨group, domain, ats⟩ ∧
-        next = frame.bindIoGroup ⟨group, domain, ats⟩ := by
+        frame.attachReady k load ⟨group, domain, ats, unassignedVmOwner⟩ ∧
+        next = frame.bindIoGroup ⟨group, domain, ats, unassignedVmOwner⟩ := by
   unfold attachIoGroup
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff]
   constructor
