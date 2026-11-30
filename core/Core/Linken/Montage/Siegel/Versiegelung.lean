@@ -34,25 +34,35 @@ theorem seal_zu_versiegelt (ms : List Modul)
     · apply ih
       rw [List.all_eq_true]
       intro i hi
-      have hi' : i + 1 < (m :: rest).length := by simp; omega
+      have hi' : i + 1 < (m :: rest).length := by
+        simpa only [List.length_cons, Nat.succ_eq_add_one] using Nat.succ_lt_succ hi
       have hm := (List.all_eq_true.mp h) (i + 1) (List.mem_range.mpr hi')
       have hb : (i + 1 == (m :: rest).length - 1) = (i == rest.length - 1) := by
         cases rest with
-        | nil => exact (List.not_mem_nil i hi).elim
+        | nil => cases hi
         | cons r rs =>
-          simp only [List.length_cons, Nat.add_sub_cancel]
-          by_cases hlt : i + 1 = (r :: rs).length
-          · have hieq : i = (r :: rs).length - 1 := by omega
+          simp only [List.length_cons]
+          rw [Nat.add_sub_cancel]
+          by_cases hlt : i + 1 = rs.length + 1
+          · have hieq : i = rs.length := by omega
             simp [hlt, hieq]
-          · have hine : i ≠ (r :: rs).length - 1 := by omega
+          · have hine : i ≠ rs.length := by omega
             simp [hlt, hine]
       simpa only [List.getElem?_cons_succ, hb] using hm
 
 /-- A successful link seals every module of the plan. -/
 theorem versiegelt_aus_link {plan : Bauplan} {frag : Fragment} (h : linke plan = some frag) :
     versiegelt plan.module := by
-  apply seal_zu_versiegelt
-  exact seal_aus_link h
+  obtain ⟨hok, _⟩ := linke_eq_some h
+  simp only [bauplanOk] at hok
+  rw [Bool.and_eq_true] at hok
+  unfold kontrollflussAbgeschottet at hok
+  cases hmods : plan.module with
+  | nil => trivial
+  | cons m rest =>
+    rw [hmods]
+    apply seal_zu_versiegelt
+    simpa only [hmods] using hok.2
 
 /-- A head of a folded layout lies in a band whose module keeps all static targets of the head
     inside its own code. The generated transfer at a band's last slot is excluded. -/
@@ -96,7 +106,7 @@ theorem kopf_foldl_versiegelt (ms : List Modul) (acc : Fragment) (s : Zustand) (
       · rcases hbr with ⟨rfl, _, _⟩
         exact (hnotbridge rfl).elim
     · have hge : (acc.anhaengen bound).code.length ≤ (s.lokal c).pc := Nat.le_of_not_gt hlt
-      rcases ih (acc.anhaengen bound) hge hvers.2 head with ⟨o, m', hmem, hle', hlt', hzi⟩
+      rcases ih (acc.anhaengen bound) hvers.2 hge head with ⟨o, m', hmem, hle', hlt', hzi⟩
       refine ⟨o, m', ?_, hle', hlt', hzi⟩
       simp only [modulBaender, List.mem_cons]
       exact Or.inr (by simpa only [hlenbound] using hmem)
