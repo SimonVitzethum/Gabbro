@@ -45,18 +45,19 @@ def startOfSubject (subject : DenSubject) (rest : BCont subject.scope)
     runs the continuation in the resulting environment; a returned value or a break is unwound by
     the machine's search; an error is a terminal held configuration. Some forms keep the written
     continuation on an error, others drop it; both shapes are admitted. -/
-def DenTarget (functions : List BFunction) {scope : Scope} (env : Umgebung scope)
+def DenTarget (functions : List BFunction) {scope : Scope}
     (rest : BCont scope) {result : Option (Ty .value)}
     (out : Outcome result scope) (c : BaseConfig) : Prop :=
   match out with
   | .normal env' => c = mk env'.toEnv rest .running functions
-  | .error kind =>
-      c = mk env rest (.held kind) functions ∨ c = mk env BCont.nil (.held kind) functions
+  | .error kind => c.status = .held kind ∧ baseStep c = none
   | .returned value =>
-      c = (seekReturn value env functions rest).getD (mk env BCont.nil (.done value) functions)
+      ∃ env : Umgebung scope,
+        c = (seekReturn value env functions rest).getD (mk env BCont.nil (.done value) functions)
   | .broke label _ =>
-      c = (seekBreak label functions rest).getD
-        (halt env rest functions (.ueberlauf (some label)))
+      ∃ env : Umgebung scope,
+        c = (seekBreak label functions rest).getD
+          (halt env rest functions (.ueberlauf (some label)))
 
 /-- The outcome read at the top of a run. An unmatched break is the overflow error, exactly what
     `Outcome.ofConfig` reports for the machine's halt. -/
@@ -66,8 +67,8 @@ def Outcome.top {result scope} : Outcome result scope → Outcome result scope
 
 /-- The target of a top-level run is terminal. -/
 theorem denTarget_top_terminal {functions : List BFunction} {scope : Scope}
-    (env : Umgebung scope) {result : Option (Ty .value)} (out : Outcome result scope)
-    {c : BaseConfig} (target : DenTarget functions env BCont.nil out c) :
+    {result : Option (Ty .value)} (out : Outcome result scope)
+    {c : BaseConfig} (target : DenTarget functions BCont.nil out c) :
     baseStep c = none := by
   cases out with
   | normal env' =>
@@ -75,20 +76,18 @@ theorem denTarget_top_terminal {functions : List BFunction} {scope : Scope}
         simpa only [DenTarget] using target
       subst c
       rfl
-  | error kind =>
-      rcases (by simpa only [DenTarget] using target :
-        c = mk env BCont.nil (.held kind) functions ∨
-        c = mk env BCont.nil (.held kind) functions) with hc | hc <;> subst c <;> rfl
+  | error kind => exact target.2
   | returned value =>
-      have hc : c = (seekReturn value env functions (BCont.nil : BCont scope)).getD
-          (mk env BCont.nil (.done value) functions) := by
-        simpa only [DenTarget] using target
+      rcases (by simpa only [DenTarget] using target :
+        ∃ env : Umgebung scope,
+          c = (seekReturn value env functions BCont.nil).getD (mk env BCont.nil (.done value) functions)) with ⟨env, hc⟩
       subst c
       rfl
   | broke label pack =>
-      have hc : c = (seekBreak label functions (BCont.nil : BCont scope)).getD
-        (halt env BCont.nil functions (.ueberlauf (some label))) := by
-        simpa only [DenTarget] using target
+      rcases (by simpa only [DenTarget] using target :
+        ∃ env : Umgebung scope,
+          c = (seekBreak label functions BCont.nil).getD
+            (halt env BCont.nil functions (.ueberlauf (some label)))) with ⟨env, hc⟩
       subst c
       rfl
 

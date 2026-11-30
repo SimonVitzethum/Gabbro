@@ -184,6 +184,8 @@ public import Core.Sicherheit.Base.Den.Helpers
 public import Core.Sicherheit.Base.Den.Eval
 public import Core.Sicherheit.Base.Den.Start
 public import Core.Sicherheit.Base.Den.SoundSteps
+public import Core.Sicherheit.Base.Den.Sound
+public import Core.Sicherheit.Base.Den.SoundProof
 public import Core.Sicherheit.Base.Den.Determinism
 public import Core.Sicherheit.Base.Den.Soundness
 public import Core.Sicherheit.Base.Den.Satisfiable

@@ -1,0 +1,36 @@
+module
+
+public import Core.Sicherheit.Base.Den.Sound
+
+@[expose] public section
+
+namespace Gabbro.Core.Base.Den
+
+open Gabbro.Core.Ast
+open Gabbro.Core.Ast.Semantik
+open Gabbro.Core.Base.Impl
+
+theorem Den.empty_sound_general {functions : List BFunction} {scope : Scope}
+    (env : Umgebung scope) {result : Option (Ty .value)}
+    (rest : BCont scope) :
+    ∃ c, BaseSteps (startOfSubject
+      (DenSubject.stmt (.empty : BStmt result scope scope) (DenEnv.ofEnv env)) rest functions) c ∧
+      DenTarget functions rest ((.normal (DenEnv.ofEnv env)) : Outcome result scope) c := by
+  let mid : BaseConfig := mk env
+    (BCont.cons (BFrame.block (BBlock.done : BBlock result scope scope)) rest) .running functions
+  let final : BaseConfig := mk env rest .running functions
+  refine ⟨final, ?_, ?_⟩
+  · refine .tail (next := mid) ?s1 (.tail (next := final) ?s2 .refl)
+    · unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock stepStmt advance startOfSubject
+      unfold mid
+      rfl
+    · unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock
+      unfold mid final
+      rfl
+  · unfold final
+    simp only [DenTarget]
+    congr
+
+end Gabbro.Core.Base.Den
+
+end
