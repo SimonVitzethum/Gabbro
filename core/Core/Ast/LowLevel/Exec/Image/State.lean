@@ -43,9 +43,12 @@ inductive ImageDecision where
     and every placement is aligned. This is a Boolean decision over the declaration. -/
 def ImageRecord.layoutOk (record : ImageRecord) : Bool :=
   record.entries.all record.format.entryFits &&
-    (record.entries.map (fun entry => entry.name.val)).Nodup &&
-    (record.entries.filterMap ImageEntry.address).Nodup &&
-    (record.placements.map (fun placement => placement.item.val)).Nodup &&
+    (record.entries.map (fun entry => entry.name.val)).eraseDups.length ==
+      record.entries.length &&
+    (record.entries.filterMap ImageEntry.address).eraseDups.length ==
+      (record.entries.filterMap ImageEntry.address).length &&
+    (record.placements.map (fun placement => placement.item.val)).eraseDups.length ==
+      record.placements.length &&
     record.placements.all (fun placement =>
       !(placement.alignment == 0) && placement.address % placement.alignment == 0)
 
@@ -54,14 +57,14 @@ def ImageRecord.decide (record : ImageRecord) : ImageDecision :=
   | some entry => .entryTooLarge entry (record.format.sizeLimit.getD 0)
   | none =>
     match record.placements.find? (fun placement =>
-        placement.alignment == 0 || placement.address % placement.alignment != 0) with
+        placement.alignment == 0 || !(placement.address % placement.alignment == 0)) with
     | some placement => .misaligned placement
     | none => .accepted record
 
 def ImageRecord.placeDecision (record : ImageRecord) (placement : Placement) : PlacementDecision :=
   if !(record.entries.any (fun entry => entry.name.val == placement.item.val)) then
     .refusedUnknownItem placement.item
-  else if placement.alignment == 0 || placement.address % placement.alignment != 0 then
+  else if placement.alignment == 0 || !(placement.address % placement.alignment == 0) then
     .refusedAlignment placement
   else
     .placed placement
