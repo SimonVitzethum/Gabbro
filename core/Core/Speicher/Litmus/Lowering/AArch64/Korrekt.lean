@@ -352,6 +352,26 @@ theorem kohaerent_von_sw_direkt (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Ko
     · exact Relation.TransGen.head' hy (hrest.tail hrfint)
   exact hk.intern (ab a) (Relation.TransGen.trans hab (L.eco_intern heco))
 
+/-- An `seq_cst` event has at least release/acquire strength. -/
+theorem sc_stark {a : E} (h : G.sc a) : (G.modus a).stark := by
+  unfold Graph.sc at h
+  rw [h]
+  trivial
+
+/-- Program order between two `seq_cst` accesses is observed-by: the earlier one is an LDAR or
+    the later one is an STLR, and both clauses of `a64bob` apply. -/
+theorem po_sc_in_ob (L : LowerAArch64 G H Z ab) {a b : E} (ha : G.sc a) (hb : G.sc b)
+    (hla : G.liest a ∨ G.schreibt a) (hlb : G.liest b ∨ G.schreibt b) (hpo : G.po a b) :
+    H.a64ob Z (ab a) (ab b) := by
+  rcases hla with hla | hsa
+  · exact a64ob_von_schritt (a64bob_von_akquire ⟨L.akq a hla (sc_stark ha),
+      (L.einbettung.po a b).1 hpo⟩)
+  · rcases hlb with hlb | hsb
+    · exact a64ob_von_schritt (a64bob_von_ar ⟨L.frg a hsa (sc_stark ha),
+        (L.einbettung.po a b).1 hpo, L.akq b hlb (sc_stark hb)⟩)
+    · exact a64ob_von_schritt (a64bob_von_freigabe ⟨(L.einbettung.po a b).1 hpo,
+        L.frg b hsb (sc_stark hb)⟩)
+
 /-- **The correctness theorem.** An AArch64-consistent target satisfying the remaining ordering
     obligations has an RC11-consistent source: no behaviour of the target is outside the source.
     No-thin-air is already carried by the mapping alone. -/
