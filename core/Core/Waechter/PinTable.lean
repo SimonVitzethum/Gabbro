@@ -271,18 +271,18 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.SystemRunMemorySafeAllRulesAussage, 6505307294147779577),
   (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAllRulesAussage, 15545175714555392729),
   (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAllRulesAussage, 15865122367197515763),
-  (`Gabbro.Core.Ref.leakFree_cleanAussage, 0),
-  (`Gabbro.Core.Ref.memorySafe_spatialAussage, 0),
-  (`Gabbro.Core.Ref.memorySafe_temporalAussage, 0),
-  (`Gabbro.Core.Ref.ni_not_runPrefixTiniAussage, 0),
-  (`Gabbro.Core.Ref.ni_tiniAussage, 0),
-  (`Gabbro.Core.Ref.prefix_take_min_eqAussage, 0),
-  (`Gabbro.Core.Ref.raceFree_c11Aussage, 0),
-  (`Gabbro.Core.Ref.simulates_allStepsAussage, 0),
-  (`Gabbro.Core.Ref.simulates_budgetFinalAussage, 0),
-  (`Gabbro.Core.Ref.simulates_budgetsMetAussage, 0),
-  (`Gabbro.Core.Ref.simulates_raceFreeAussage, 0),
-  (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 0)
+  (`Gabbro.Core.Ref.leakFree_cleanAussage, 13032781332180681948),
+  (`Gabbro.Core.Ref.memorySafe_spatialAussage, 13268412211072093308),
+  (`Gabbro.Core.Ref.memorySafe_temporalAussage, 10612234321482939629),
+  (`Gabbro.Core.Ref.ni_not_runPrefixTiniAussage, 650453372291240630),
+  (`Gabbro.Core.Ref.ni_tiniAussage, 13148274836485697467),
+  (`Gabbro.Core.Ref.prefix_take_min_eqAussage, 3353565354019291563),
+  (`Gabbro.Core.Ref.raceFree_c11Aussage, 9065238194751246408),
+  (`Gabbro.Core.Ref.simulates_allStepsAussage, 3809854355654795018),
+  (`Gabbro.Core.Ref.simulates_budgetFinalAussage, 15634102027076113555),
+  (`Gabbro.Core.Ref.simulates_budgetsMetAussage, 6965229798392983733),
+  (`Gabbro.Core.Ref.simulates_raceFreeAussage, 5650734939244076687),
+  (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 11626047528780300605)
 ]
 
 end Gabbro.Core.Waechter
