@@ -135,7 +135,7 @@ private meta def acceptance : AcceptanceSpec := {
   -- `Core.Speicher` is the shared M3 state foundation both machines step over: `I` runs
   -- quantify over `Zustand`, so the ideal layer includes it.
   idealModules := #[`Core.Maschine, `Core.Ideal, `Core.Speicher],
-  catalogueModules := #[`Core.Katalog, `Core.Aussen.Aussen],
+  catalogueModules := #[`Core.Katalog, `Core.Aussen],
     -- Meaning change (MK-17): the isolation row of `Lokal` constrains the recorded
     -- implementation steps through `Regel.impl`. Source acceptance also binds the whole unit
     -- to canonical elaboration. It does so without projecting the loader or inspecting runs.
@@ -144,7 +144,9 @@ private meta def acceptance : AcceptanceSpec := {
       `Gabbro.Core.Maschine.Lauf, `Gabbro.Core.Maschine.Laeufe, `Gabbro.Core.Maschine.Schnitt,
       `Gabbro.Core.Maschine.System.ImplSchritt, `Gabbro.Core.Maschine.System.ImplErreichbar,
       `Gabbro.Core.Maschine.Einheit.laden],
-  forbiddenModules := #[`Core.Verfeinerung, `Core.Sicherheit],
+  forbiddenModules := #[`Core.Verfeinerung, `Core.Sicherheit, `Core.Trusted.Machine, `Core.Trusted.Properties,
+    `Core.Trusted.Properties2, `Core.Trusted.Textbook, `Core.Trusted.PolicyVocab, `Core.Trusted.PolicyScan,
+    `Core.Trusted.Proofs],
   ideal := #[`Gabbro.Core.Maschine.I.Schritt, `Gabbro.Core.Maschine.I.start, `Gabbro.Core.Maschine.I.Laeufe] }
 
 private meta def wildcardRoots : Array Name := #[
