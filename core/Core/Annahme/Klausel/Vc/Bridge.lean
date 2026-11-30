@@ -61,4 +61,98 @@ theorem getAt_valsOfScope {scope : Scope} {ty : Ty .value}
           exact getAt_valsOfScope (fun {u} r => env (Local.there r : Local (binding :: rest) u)) older
 termination_by scope.length
 
+/-- A literal integer expression, when the expression is a compile-time constant. -/
+def intConstOfExpr {scope : Scope} {lo hi : Int} : Expr scope (.int lo hi) → Option Int
+  | .lit value => some (value : Int)
+  | .negativeLit magnitude => some (-(magnitude : Int))
+  | _ => none
+
+/-- Translate a pure expression into a clause term. `old = true` reads int locals from the old
+    snapshot; the other fragments have no old-snapshot term and are refused there. Comparisons and
+    Boolean connectives have no term constructor and are translated by `formOfExprLayer`. -/
+def termOfExprLayer (old : Bool) {scope : Scope} {ty : Ty .value} : Expr scope ty → Option Term
+  | .lit value => some (.intLit (value : Int))
+  | .negativeLit magnitude => some (.intLit (-(magnitude : Int)))
+  | .trueLit => some (.boolLit true)
+  | .falseLit => some (.boolLit false)
+  | .variable ref _ _ =>
+      match ref.binding.type with
+      | .int _ _ =>
+          if old then some (.oldIntVar ref.index) else some (.intVar ref.index)
+      | .bool => if old then none else some (.boolVar ref.index)
+      | .array _ _ => if old then none else some (.arrVar ref.index)
+      | _ => none
+  | .neg operand =>
+      match termOfExprLayer old operand with
+      | some t => some (.intNeg t)
+      | none => none
+  | .binary op left right =>
+      match op with
+      | .add =>
+          match termOfExprLayer old left, termOfExprLayer old right with
+          | some l, some r => some (.intAdd l r)
+          | _, _ => none
+      | .sub =>
+          match termOfExprLayer old left, termOfExprLayer old right with
+          | some l, some r => some (.intAdd l (.intNeg r))
+          | _, _ => none
+      | .mul =>
+          match intConstOfExpr left, termOfExprLayer old right with
+          | some k, some r => some (.intMulConst k r)
+          | none, _ =>
+              match intConstOfExpr right, termOfExprLayer old left with
+              | some k, some l => some (.intMulConst k l)
+              | _, _ => none
+  | .arrayIndex base index _ _ =>
+      match old with
+      | true => none
+      | false =>
+          match termOfExprLayer false base, termOfExprLayer false index with
+          | some b, some i => some (.arrSelect b i)
+          | _, _ => none
+  | _ => none
+
+/-- The current-snapshot term translator. -/
+def termOfExpr {scope : Scope} {ty : Ty .value} (e : Expr scope ty) : Option Term :=
+  termOfExprLayer false e
+
+/-- A constant expression evaluates to the integer it denotes. -/
+theorem intConstOfExpr_sound {scope : Scope} {lo hi : Int}
+    (e : Expr scope (.int lo hi)) (k : Int) (env : Umgebung scope)
+    (h : intConstOfExpr e = some k) : (e.wert env).wert = k := by
+  cases e with
+  | lit value =>
+      simp only [intConstOfExpr, Expr.wert, Zahl.literal] at h
+      cases h
+      rfl
+  | negativeLit magnitude =>
+      simp only [intConstOfExpr, Expr.wert, Zahl.literal] at h
+      cases h
+      rfl
+  | _ => simp only [intConstOfExpr] at h; cases h
+
+/-- The custom list lookup agrees with the standard optional lookup. -/
+theorem getAt_eq_getElem? {α : Type} : ∀ (l : List α) (k : Nat), getAt k l = l[k]? := by
+  intro l
+  induction l with
+  | nil => intro k; cases k <;> rfl
+  | cons x xs ih =>
+      intro k
+      cases k with
+      | zero => rfl
+      | succ k => simp only [getAt, List.getElem?_cons_succ, ih]
+
+/-- Reading a mapped array value list recovers the translated element. -/
+theorem getAt_array_vals {element : Ty .value} {count : Nat}
+    (vec : Vector (Wert element) count) (k : Nat) (hk : k < count) :
+    getAt k (vec.toArray.toList.map (valOfWert element)) =
+      some (valOfWert element (vec.get ⟨k, hk⟩)) := by
+  rw [getAt_eq_getElem?]
+  simp only [List.getElem?_map, List.getElem?_toList]
+  rw [Array.getElem?_eq_some_getElem vec.toArray k (by simpa only [Vector.size_toArray] using hk)]
+  simp only [Option.map_some]
+  congr 1
+  simp only [Vector.get, Vector.size_toArray]
+  congr 1
+
 end Gabbro.Core.Annahme.Klausel.Vc
