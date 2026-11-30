@@ -123,6 +123,6 @@ theorem zielNI_core_zu_NIAlt (P : Katalog.Plattform) (B : FormBeleg) :
     Ziel.NI (R₀ P B) → Ziel.NIAlt (R₀ P B) := by
   intro ni E H₁ H₂ ρ₁ s₂ akzeptiert hw₁ hw₂ lauf umgebung zul niedrig
   exact ni E H₁ H₂ ρ₁ s₂ akzeptiert (Katalog.hardware_to_core hw₁)
-    (Katalog.hardware_to_core hw₂) ⟨ρ₁.1, lauf.2.core⟩ umgebung zul niedrig
+    (Katalog.hardware_to_core hw₂) ⟨lauf.1, lauf.2.core⟩ umgebung zul niedrig
 
 end Gabbro.Core.Ziel.Korrektheit
