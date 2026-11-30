@@ -44,6 +44,18 @@ theorem nichtinterferent_zu_vergleich {E : Ast.Semantik.Einheit}
   exact (ni H₁ H₂ ρ₁ ρ₂.start v.links.1 v.rechts.1 v.links v.umgebung v.rechts.2.2.1 v.start).2
     ρ₂ v.rechts rfl v.politik
 
+/-- From hardware-core noninterference to the core comparison-trace conclusion: the comparison
+    supplies its own hardware-core runs, start and policy, so no environment row is needed. -/
+theorem nichtinterferentCore_zu_vergleich {E : Ast.Semantik.Einheit}
+    (ni : Beobachtung.NichtinterferentCore E) :
+    ∀ {H₁ H₂ : Katalog.Umgebung} {ρ₁ ρ₂ : Maschine.Lauf E},
+      Beobachtung.VergleichCore E H₁ H₂ ρ₁ ρ₂ →
+      Beobachtung.NiedrigAequiv E (Beobachtung.NiedrigeBeob E ρ₁)
+        (Beobachtung.NiedrigeBeob E ρ₂) := by
+  intro H₁ H₂ ρ₁ ρ₂ v
+  exact (ni H₁ H₂ ρ₁ ρ₂.start v.links.1 v.rechts.1 v.links v.umgebung v.rechts.2.2.1 v.start).2
+    ρ₂ v.rechts rfl v.politik
+
 /-- **A successfully linked unit is noninterferent at its actual fragment.** Checked link provenance gives
     `frag.KlassenRein`; the two classes are then discharged by the generic fragment theorems, without asking
     for a source tree that denotes the linked result. -/
@@ -76,6 +88,46 @@ theorem vergleichSpuren_quelle (P : Katalog.Plattform) (t : Ast.Unit)
         (Beobachtung.NiedrigeBeob (einheitVon P t) ρ₁)
         (Beobachtung.NiedrigeBeob (einheitVon P t) ρ₂) := by
   exact nichtinterferent_zu_vergleich (niAkzeptiert P t hacc.regeln)
+
+/-- The hardware-core twin of `ni_linkAkzeptiert`: both classes are discharged by the core fragment legs. -/
+theorem niLinkAkzeptiertCore (plan : Bauplan) (frag : Fragment)
+    (hlink : linke plan = some frag)
+    (hacc : Annahme.Akzeptiert (frag.einheit plan.plattform)) :
+    Beobachtung.NichtinterferentCore (frag.einheit plan.plattform) := by
+  by_cases rein : frag.Rein
+  · exact akzeptiertes_fragment_niCore fragmentNIBeweise frag plan.plattform rein hacc
+  · exact zugriffNichtinterferentCore zugriffSchrittExistiert Beobachtung.zugriffFormNI
+      frag plan.plattform ⟨linke_klassenrein hlink, rein⟩ hacc
+
+/-- **The linked half of `VergleichCoreSpurenAussage`.** -/
+theorem vergleichSpurenCore_verlinkt (plan : Bauplan) (frag : Fragment)
+    (hlink : linke plan = some frag)
+    (hacc : Annahme.Quelle.Akzeptiert (frag.einheit plan.plattform)) :
+    ∀ {H₁ H₂ : Katalog.Umgebung} {ρ₁ ρ₂ : Maschine.Lauf (frag.einheit plan.plattform)},
+      Beobachtung.VergleichCore (frag.einheit plan.plattform) H₁ H₂ ρ₁ ρ₂ →
+      Beobachtung.NiedrigAequiv (frag.einheit plan.plattform)
+        (Beobachtung.NiedrigeBeob (frag.einheit plan.plattform) ρ₁)
+        (Beobachtung.NiedrigeBeob (frag.einheit plan.plattform) ρ₂) := by
+  exact nichtinterferentCore_zu_vergleich (niLinkAkzeptiertCore plan frag hlink hacc.regeln)
+
+/-- **The source-denoted half of `VergleichCoreSpurenAussage`.** -/
+theorem niAkzeptiertCore (P : Katalog.Plattform) (t : Ast.Unit)
+    (hacc : Annahme.Quelle.Akzeptiert (einheitVon P t)) :
+    Beobachtung.NichtinterferentCore (einheitVon P t) := by
+  by_cases rein : (fragment Ast.Category.unit t).Rein
+  · exact akzeptiertes_fragment_niCore fragmentNIBeweise (fragment Ast.Category.unit t) P rein hacc.regeln
+  · exact zugriffNichtinterferentCore zugriffSchrittExistiert Beobachtung.zugriffFormNI
+      (fragment Ast.Category.unit t) P ⟨Ast.Semantik.fragment_klassenrein Ast.Category.unit t, rein⟩ hacc.regeln
+
+/-- The source comparison-trace conclusion over hardware-core runs. -/
+theorem vergleichSpurenCore_quelle (P : Katalog.Plattform) (t : Ast.Unit)
+    (hacc : Annahme.Quelle.Akzeptiert (einheitVon P t)) :
+    ∀ {H₁ H₂ : Katalog.Umgebung} {ρ₁ ρ₂ : Maschine.Lauf (einheitVon P t)},
+      Beobachtung.VergleichCore (einheitVon P t) H₁ H₂ ρ₁ ρ₂ →
+      Beobachtung.NiedrigAequiv (einheitVon P t)
+        (Beobachtung.NiedrigeBeob (einheitVon P t) ρ₁)
+        (Beobachtung.NiedrigeBeob (einheitVon P t) ρ₂) := by
+  exact nichtinterferentCore_zu_vergleich (niAkzeptiertCore P t hacc)
 
 /-- The two halves are jointly satisfiable: the accepted two-module example links and is noninterferent. -/
 theorem ni_link_erfuellbar :

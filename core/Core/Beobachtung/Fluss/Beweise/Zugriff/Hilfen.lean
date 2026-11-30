@@ -36,13 +36,13 @@ theorem fragment_zelle_oeffentlich (p : Ast.Semantik.Fragment) (plattform : Plat
 /-- Every state of an accepted run has a consistent complete graph. -/
 theorem fragment_speicher_gut {p : Ast.Semantik.Fragment} {plattform : Plattform}
     {h : Umgebung} {ρ : Lauf (p.einheit plattform)}
-    (lauf : Laeufe (p.einheit plattform) h ρ) (t : Nat) :
+    (lauf : LaeufeCore (p.einheit plattform) h ρ) (t : Nat) :
     ∃ z, ρ.zeit.zustand t = some z ∧ z.SpeicherGut := by
   induction t with
   | zero =>
     refine ⟨(I.startzustand (p.einheit plattform) ρ.start).2, ?_, ?_⟩
     rw [lauf.anfang]
-    exact fragment_geladen p plattform (Katalog.hardware_to_core lauf.1) lauf.2.2.1
+    exact fragment_geladen p plattform lauf.1 lauf.2.2.1
     change Speicher.Zustand.leer.graph.Konsistent ∧ Speicher.Zustand.leer.graph.Vollstaendig
     exact ⟨Speicher.Zustand.leer_konsistent, Speicher.Zustand.leer_vollstaendig⟩
   | succ t ih =>

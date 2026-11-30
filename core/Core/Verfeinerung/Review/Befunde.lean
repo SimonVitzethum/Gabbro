@@ -56,6 +56,7 @@ theorem GabbroZielForm.vakuos : ∃ R : Rahmen, GabbroZielForm R := by
       FairLaeufe := fun _ _ _ => False
       Lauf := PUnit
       Laeufe := fun _ _ _ => False
+      LaeufeCore := fun _ _ _ => False
       Schnitt := fun _ => PUnit
       hw := fun _ => ()
       Start := PUnit
