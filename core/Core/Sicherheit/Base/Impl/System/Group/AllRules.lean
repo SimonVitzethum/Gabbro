@@ -159,4 +159,25 @@ theorem compatRefines (rule : GroupRule)
               have ht := (hcomp s (some (BaseEvent.error k)) t hr).2 k rfl
               rw [ht]
 
+
+/-- The refinement obligation holds for every field of the combined rule record, with no premise
+    bundle left over. -/
+def AllRulesRefinesAussage : Prop := GroupRulesRefinesAussage allRules
+
+theorem allRules_refines : AllRulesRefinesAussage := by
+  intro name
+  cases name <;>
+    simp only [allRules, Group.bExternalPart3Rules, Group.externalRules, externalRules,
+      concurrencyRules, Memory.memoryRules, securityRules, GroupRules.rule, noRule]
+  all_goals
+    repeat first
+      | apply existsRefines; intro p
+      | apply orRefines
+      | apply ruleFromStepRefines
+      | apply ruleFromSilentRefines; intro s; rfl
+      | apply invisibleRefines; intro s; rfl
+      | apply memRule_refines
+      | apply memSilentRule_refines
+      | exact noRule_refines
+
 end Gabbro.Core.Base.Impl
