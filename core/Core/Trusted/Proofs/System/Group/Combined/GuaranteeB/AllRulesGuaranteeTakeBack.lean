@@ -118,7 +118,7 @@ def SystemRunErasureOrderAussage : Prop :=
 
 theorem systemRun_erasureOrder : SystemRunErasureOrderAussage := by
   intro rules hrefs hg s u es hrun huses
-  have hs := simulates_allSteps (rulesStep_simulates rules hrefs)
+  have hs := Ref.simulates_allSteps (rulesStep_simulates rules hrefs)
     (rulesStep_visible (P := Ref.takeBackOrderAt) hg hrefs) (sysRun_reaches rules huses)
   simpa only [Ref.ErasureOrder] using hs
 
