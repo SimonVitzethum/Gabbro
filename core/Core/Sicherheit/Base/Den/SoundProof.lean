@@ -261,62 +261,57 @@ theorem Den.letMutableValue_sound {functions : List BFunction} {before : Scope}
           (⟨name, exprType value, true, false, false⟩ :: before))) rest) .running functions
   rfl
 
-/-- A value return reaches the returned outcome: the return search is already the machine's target. -/
+/-- A value return reaches the returned outcome: at the top of a run the return search finishes
+     the machine with the value, and its default configuration is unreachable. -/
 theorem Den.returnValueOk_sound {functions : List BFunction} {before : Scope}
     {result : Option (Ty .value)} (declared : result = some expected) (value : Expr before ty)
-    (fits : Fits ty expected) (env : DenEnv before) (safe : exprDividesByZero env.toEnv value = false)
-    (rest : BCont before) :
+    (fits : Fits ty expected) (env : DenEnv before)
+    (safe : exprDividesByZero env.toEnv value = false) :
     ∃ c, BaseSteps (startOfSubject
       (DenSubject.core (.returnValue declared value fits : BCore result before before) env)
-        rest functions) c ∧
-      DenTarget functions rest
+        BCont.nil functions) c ∧
+      DenTarget functions BCont.nil
         (.returned (some ⟨expected,
           Wert.widen (exprType value) expected fits (value.wert env.toEnv)⟩) : Outcome result before) c := by
   let slot : Option Slot := some ⟨expected,
     Wert.widen (exprType value) expected fits (value.wert env.toEnv)⟩
-  apply Den.coreReturnSound env (.returnValue declared value fits) slot env.toEnv rest
+  apply Den.coreReturnSound env (.returnValue declared value fits) slot env.toEnv BCont.nil
     ((seekReturn slot env.toEnv functions
-      (restCont (BBlock.done : BBlock result before before) rest)).getD
+      (restCont (BBlock.done : BBlock result before before) BCont.nil)).getD
       (mk env.toEnv BCont.nil (.done slot) functions))
   · change Option.getD
       (stepCore env.toEnv functions (.returnValue declared value fits)
-        (BBlock.done : BBlock result before before) rest)
-      (mk env.toEnv BCont.nil .running functions) =
-      (seekReturn slot env.toEnv functions
-        (restCont (BBlock.done : BBlock result before before) rest)).getD
-        (mk env.toEnv BCont.nil (.done slot) functions)
-    simp only [stepCore, restCont, seekReturn]
+        (BBlock.done : BBlock result before before) BCont.nil)
+      (mk env.toEnv BCont.nil .running functions) = _
+    rfl
   · rfl
 
-/-- A void return reaches the returned-none outcome. -/
+/-- A void return reaches the returned-none outcome at the top of a run. -/
 theorem Den.returnVoid_sound {functions : List BFunction} {before : Scope}
-    {result : Option (Ty .value)} (declared : result = none) (env : DenEnv before)
-    (rest : BCont before) :
+    {result : Option (Ty .value)} (declared : result = none) (env : DenEnv before) :
     ∃ c, BaseSteps (startOfSubject
-      (DenSubject.core (.returnVoid declared : BCore result before before) env) rest functions) c ∧
-      DenTarget functions rest (.returned none : Outcome result before) c := by
-  apply Den.coreReturnSound env (.returnVoid declared) none env.toEnv rest
+      (DenSubject.core (.returnVoid declared : BCore result before before) env)
+        BCont.nil functions) c ∧
+      DenTarget functions BCont.nil (.returned none : Outcome result before) c := by
+  apply Den.coreReturnSound env (.returnVoid declared) none env.toEnv BCont.nil
     ((seekReturn none env.toEnv functions
-      (restCont (BBlock.done : BBlock result before before) rest)).getD
+      (restCont (BBlock.done : BBlock result before before) BCont.nil)).getD
       (mk env.toEnv BCont.nil (.done none) functions))
   · change Option.getD
       (stepCore env.toEnv functions (.returnVoid declared)
-        (BBlock.done : BBlock result before before) rest)
-      (mk env.toEnv BCont.nil .running functions) =
-      (seekReturn none env.toEnv functions
-        (restCont (BBlock.done : BBlock result before before) rest)).getD
-        (mk env.toEnv BCont.nil (.done none) functions)
-    simp only [stepCore, restCont, seekReturn]
+        (BBlock.done : BBlock result before before) BCont.nil)
+      (mk env.toEnv BCont.nil .running functions) = _
+    rfl
   · rfl
 
-/-- An option return reaches the returned carrier outcome. -/
+/-- An option return reaches the returned carrier outcome at the top of a run. -/
 theorem Den.returnOption_sound {functions : List BFunction} {before : Scope}
     {result : Option (Ty .value)} (declared : result = some (indexOptionType count))
-    (initializer : OptionInitializer before count) (env : DenEnv before) (rest : BCont before) :
+    (initializer : OptionInitializer before count) (env : DenEnv before) :
     ∃ c, BaseSteps (startOfSubject
       (DenSubject.core (.returnOption declared initializer : BCore result before before) env)
-        rest functions) c ∧
-      DenTarget functions rest
+        BCont.nil functions) c ∧
+      DenTarget functions BCont.nil
         (.returned (some ⟨indexOptionType count,
           match initializer with
           | .absent => optionAbsent
@@ -329,17 +324,15 @@ theorem Den.returnOption_sound {functions : List BFunction} {before : Scope}
     | .present expression fits =>
         optionPresent (Wert.widen (exprType expression) (indexType _) fits (expression.wert env.toEnv))
   let slot : Option Slot := some ⟨indexOptionType count, carrier⟩
-  apply Den.coreReturnSound env (.returnOption declared initializer) slot env.toEnv rest
+  apply Den.coreReturnSound env (.returnOption declared initializer) slot env.toEnv BCont.nil
     ((seekReturn slot env.toEnv functions
-      (restCont (BBlock.done : BBlock result before before) rest)).getD
+      (restCont (BBlock.done : BBlock result before before) BCont.nil)).getD
       (mk env.toEnv BCont.nil (.done slot) functions))
   · change Option.getD
       (stepCore env.toEnv functions (.returnOption declared initializer)
-        (BBlock.done : BBlock result before before) rest) _ =
-      (seekReturn slot env.toEnv functions
-        (restCont (BBlock.done : BBlock result before before) rest)).getD
-        (mk env.toEnv BCont.nil (.done slot) functions)
-    simp only [stepCore, restCont, seekReturn]
+        (BBlock.done : BBlock result before before) BCont.nil)
+      (mk env.toEnv BCont.nil .running functions) = _
+    rfl
   · rfl
 
 /-- A value return with a zero divisor cannot occur: every typed expression has a nonzero divisor. -/
