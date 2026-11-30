@@ -148,7 +148,7 @@ theorem pfad_extern_rf_oder_po (L : LowerAArch64 G H Z ab) {a b : E}
         · exact Or.inr (Relation.TransGen.trans hpo (.single hpo'))
         · by_cases hgl : Z.gleich (ab m) (ab b')
           · exact Or.inr (Relation.TransGen.trans hpo (.single (L.rf_intern_po hrf' hgl)))
-          · exact Or.inl ⟨m, b', hrf', hgl, Or.inr (transGen_mono (fun _ _ h => Or.inl h) hpo), Or.inl rfl⟩
+          · exact Or.inl ⟨m, b', hrf', hgl, Or.inr (transGen_mono (r := G.po) (s := G.porf) (fun _ _ h => Or.inl h) hpo), Or.inl rfl⟩
 
 /-- An external reads-from edge whose target can reach its source closes an observed-by cycle. -/
 theorem extern_rf_zyklus_falsch (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
@@ -190,7 +190,7 @@ theorem ohneLB_aus_abbildung (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsi
             · exact Relation.TransGen.trans hsuf (Relation.TransGen.trans (.single (Or.inl hpoxy)) hprä)
         exact L.extern_rf_zyklus_falsch hk hw hrf' hne hpfad_v_u
       · exact hw.po_irrefl x (Relation.TransGen.trans (.single (Or.inl hpoxy))
-          (transGen_mono (fun _ _ h => Or.inl h) hpo'))
+          (transGen_mono (r := G.po) (s := G.porf) (fun _ _ h => Or.inl h) hpo'))
     · exact L.extern_rf_zyklus_falsch hk hw hrf hgl hyx
   · exact hw.po_irrefl a (transGen_von_trans hw.po_trans hpo)
 
