@@ -65,18 +65,18 @@ theorem UnterbrechungAusstehend.transport
 inductive NimmtUnterbrechung (z : KernZustand Raum) (k : Kern) (instanceId : Nat) :
     Unterbrechung → Kontext → Bool → Prop where
   | handler {vector priority} (maske : z.NimmtAn vector)
-      (row : unterbrechungen ⟨z.maske vector || z.nmiAktiv, z.untergrenze, z.nmiAktiv, false⟩
+      (row : unterbrechungen ⟨z.maske vector || z.nmiAktiv, z.untergrenze, z.nmiAktiv, false, []⟩
         (.maskierbar vector priority) = .handler) :
       NimmtUnterbrechung z k instanceId (.maskierbar vector priority) (.handler k vector instanceId) false
   | nmi (maske : z.NimmtNmiAn)
-      (row : unterbrechungen ⟨false, 0, z.nmiAktiv, false⟩ .nmi = .handler) :
+      (row : unterbrechungen ⟨false, 0, z.nmiAktiv, false, []⟩ .nmi = .handler) :
       NimmtUnterbrechung z k instanceId .nmi (.nmi k instanceId) true
 
 theorem NimmtUnterbrechung.handler_bei {z : KernZustand Raum} {k i v p}
     (can : z.NimmtAn v) (priority : z.untergrenze ≤ p) :
     NimmtUnterbrechung z k i (.maskierbar v p) (.handler k v i) false :=
   .handler can (by simp only [unterbrechungen, can.1, can.2, Bool.false_or, Nat.not_lt.mpr priority,
-    decide_false, Bool.false_eq_true, ite_false])
+    List.mem_nil_iff, decide_false, Bool.false_eq_true, if_false, ite_false])
 
 theorem NimmtUnterbrechung.nmi_bei {z : KernZustand Raum} {k i}
     (can : z.NimmtNmiAn) : NimmtUnterbrechung z k i .nmi (.nmi k i) true :=
