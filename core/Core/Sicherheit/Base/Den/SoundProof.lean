@@ -285,7 +285,7 @@ theorem Den.returnValueOk_sound {functions : List BFunction} {before : Scope}
       (seekReturn slot env.toEnv functions
         (restCont (BBlock.done : BBlock result before before) rest)).getD
         (mk env.toEnv BCont.nil (.done slot) functions)
-    rfl
+    simp only [stepCore, restCont, seekReturn]
   · rfl
 
 /-- A void return reaches the returned-none outcome. -/
@@ -306,7 +306,7 @@ theorem Den.returnVoid_sound {functions : List BFunction} {before : Scope}
       (seekReturn none env.toEnv functions
         (restCont (BBlock.done : BBlock result before before) rest)).getD
         (mk env.toEnv BCont.nil (.done none) functions)
-    rfl
+    simp only [stepCore, restCont, seekReturn]
   · rfl
 
 /-- An option return reaches the returned carrier outcome. -/
@@ -339,7 +339,7 @@ theorem Den.returnOption_sound {functions : List BFunction} {before : Scope}
       (seekReturn slot env.toEnv functions
         (restCont (BBlock.done : BBlock result before before) rest)).getD
         (mk env.toEnv BCont.nil (.done slot) functions)
-    rfl
+    simp only [stepCore, restCont, seekReturn]
   · rfl
 
 /-- A value return with a zero divisor cannot occur: every typed expression has a nonzero divisor. -/
