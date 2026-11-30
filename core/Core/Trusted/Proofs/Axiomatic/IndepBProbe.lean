@@ -38,13 +38,23 @@ open Lean Elab Lean.Elab.Command IndepBProbe in
 #eval show CommandElabM Unit from do
   let env ← getEnv
   let mut found : Array (String × String × Bool) := #[]
+  let mut ndecls := 0
   for (name, info) in env.constants do
     let s := name.toString
-    if s.contains "IndepB" && !s.contains "Probe" then
-      if let some body := info.value? then
-        for goal in collect body #[] do
-          let head := goal.getAppFn.constName?.map toString |>.getD "?"
-          found := found.push (s, head, goal.hasFVar || goal.hasLooseBVars || goal.hasMVar)
+    if s.contains "Probe" then continue
+    let inScope :=
+      match env.getModuleIdxFor? name with
+      | some idx =>
+        match env.header.modules[idx]? with
+        | some mod => ("IndepB" |> mod.toString.contains) || mod.toString == "Core.Trusted.Proofs.Axiomatic.IndepBProbe"
+        | none => false
+      | none => false
+    if !inScope then continue
+    ndecls := ndecls + 1
+    if let some body := info.value? then
+      for goal in collect body #[] do
+        let head := goal.getAppFn.constName?.map toString |>.getD "?"
+        found := found.push (s, head, goal.hasFVar || goal.hasLooseBVars || goal.hasMVar)
   for (s, head, hasVar) in found do
     logError m!"DECIDE {s} head={head} hasVar={hasVar}"
-  logError m!"done, {found.size} of_decide nodes"
+  logError m!"done, {found.size} of_decide nodes in {ndecls} decls"
