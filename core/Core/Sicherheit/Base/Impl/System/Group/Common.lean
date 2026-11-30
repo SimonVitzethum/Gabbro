@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.Rules
+public import Core.Sicherheit.Base.Impl.System.ToRef
 
 /-
   Shared shape for the BExternal part-3 rules. Every success step of an invisible construct emits no
