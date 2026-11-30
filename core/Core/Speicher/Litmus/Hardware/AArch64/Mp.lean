@@ -256,4 +256,36 @@ theorem a64mp_ar_verboten : a64MpArVerbotenAussage := by
   exact a64mp_geordnet_verboten hk (a64bob_von_freigabe ⟨p₁, fw⟩) (a64bob_von_akquire ⟨ar, p₂⟩)
     f e₁ rb e₂
 
+/-- **MP with a control dependency through an ISB to the data read is forbidden.** This is the
+    `[ISB]` clause of `a64dob`: `ctrl; [ISB]; po; [R]`. -/
+def a64MpCtrlIsbVerbotenAussage : Prop :=
+  ¬ ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (Z : a64Zusatz E),
+    G.a64AArch64Konsistent Z ∧ ∃ wd wf rF i rD f₁ : E,
+      G.schreibt wd ∧ G.po wd f₁ ∧ Z.dmbSchreibe f₁ ∧ G.po f₁ wf ∧ G.schreibt wf ∧
+        G.liest rF ∧ Z.ctrl rF i ∧ Z.isb i ∧ G.po i rD ∧ G.liest rD ∧
+        G.rf wf rF ∧ G.rb rD wd ∧ ¬ Z.gleich wf rF ∧ ¬ Z.gleich rD wd
+
+theorem a64mp_ctrl_isb_verboten : a64MpCtrlIsbVerbotenAussage := by
+  rintro ⟨E, Ort, Wert, G, Z, hk, wd, wf, rF, i, rD, f₁,
+    swd, p₁, hd₁, p₁', swf, lF, hc, hi, pi, lD, f, rb, e₁, e₂⟩
+  exact a64mp_geordnet_verboten hk
+    (a64bob_von_dmb_st ⟨swd, f₁, p₁, hd₁, p₁', swf⟩)
+    (a64dob_von_isb ⟨i, Or.inl hc, hi, pi, lD⟩) f e₁ rb e₂
+
+/-- **MP with an acquirePC (Q) flag read is forbidden.** The reader's `[A | Q]; po` clause of
+    `a64bob` closes the cycle; `[L]; po; [A]` alone would not, since a Q event is not an acquire. -/
+def a64MpQVerbotenAussage : Prop :=
+  ¬ ∃ (E Ort Wert : Type) (G : Graph E Ort Wert) (Z : a64Zusatz E),
+    G.a64AArch64Konsistent Z ∧ ∃ wd wf rF rD f₁ : E,
+      G.schreibt wd ∧ G.po wd f₁ ∧ Z.dmbSchreibe f₁ ∧ G.po f₁ wf ∧ G.schreibt wf ∧
+        G.liest rF ∧ Z.q rF ∧ G.po rF rD ∧
+        G.rf wf rF ∧ G.rb rD wd ∧ ¬ Z.gleich wf rF ∧ ¬ Z.gleich rD wd
+
+theorem a64mp_q_verboten : a64MpQVerbotenAussage := by
+  rintro ⟨E, Ort, Wert, G, Z, hk, wd, wf, rF, rD, f₁,
+    swd, p₁, hd₁, p₁', swf, lF, hq, p₂, f, rb, e₁, e₂⟩
+  exact a64mp_geordnet_verboten hk
+    (a64bob_von_dmb_st ⟨swd, f₁, p₁, hd₁, p₁', swf⟩)
+    (a64bob_von_q ⟨⟨lF, hq⟩, p₂⟩) f e₁ rb e₂
+
 end Gabbro.Core.Speicher

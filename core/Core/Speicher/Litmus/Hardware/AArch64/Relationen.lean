@@ -186,6 +186,13 @@ theorem a64dob_von_addr {a b : E} (h : Z.addr a b) : G.a64obSchritt Z a b := Or.
 theorem a64dob_von_data {a b : E} (h : Z.data a b) : G.a64obSchritt Z a b :=
   Or.inr (Or.inl (Or.inr (Or.inl h)))
 
+/-- A control or address dependency through an ISB to a later read is dependency-ordered-before:
+    the `[ISB]` clause of `a64dob`. -/
+theorem a64dob_von_isb {a b : E}
+    (h : ∃ x, (Z.ctrl a x ∨ ∃ y, Z.addr a y ∧ G.po y x) ∧ Z.isb x ∧ G.po x b ∧ G.liest b) :
+    G.a64obSchritt Z a b :=
+  Or.inr (Or.inl (Or.inr (Or.inr (Or.inr (Or.inl h)))))
+
 theorem a64bob_von_dmb_voll {a b : E} (h : ∃ f, G.po a f ∧ Z.dmbVoll f ∧ G.po f b) :
     G.a64obSchritt Z a b := Or.inr (Or.inr (Or.inr (Or.inl h)))
 
