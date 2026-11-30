@@ -25,10 +25,11 @@ theorem devAccessSafe (s : BaseSystem) (c : Ref.Ctx) (dev : Nat) (value : Nat)
   rcases hcell with ⟨cell, hcells, hsize⟩
   simp only [Ref.memorySafeAt]
   refine ⟨husable, cell, ?_, ?_, ?_, ?_⟩
-  · simpa only [BaseSystem.toRef] using hcells
+  · simpa only [BaseSystem.toRef, hcaploc] using hcells
   · simp only [devEvent, hcaploc]
+    exact le_rfl
   · simp only [devEvent, hcaploc]
-    omega
+    exact Nat.lt_add_of_pos_right hsize
   · exact hwrite
 
 /-- The racy, missing-handle and success cases of a device read form a complete partition. -/
@@ -149,7 +150,8 @@ theorem device_toRef : DeviceToRefAussage := by
         · exact toRef_applyStep s _
         · rcases hok with ⟨hntrace, hcap⟩
           refine ⟨devAccessSafe s c dev (s.shared.devices dev) .read cap (Or.inl hcap) hloc husable ?_, ?_, ?_, ?_⟩
-          · simp only [devEvent, Ref.AccessKind.writes]
+          · intro hfalse
+            cases hfalse
           · simp only [Ref.toctouFreeAt]
           · simp only [Ref.noDownFlowAt]
           · simp only [Ref.confinementAt]
@@ -187,7 +189,8 @@ theorem device_toRef : DeviceToRefAussage := by
             Ref.State.charge, Ref.State.mk.injEq, true_and]
         · rcases hok with ⟨hntrace, hcap⟩
           refine ⟨devAccessSafe s c dev value .write cap (Or.inr hcap) hloc husable ?_, ?_, ?_, ?_⟩
-          · simp only [devEvent, Ref.AccessKind.writes, hwrite]
+          · intro h
+            exact h
           · simp only [Ref.toctouFreeAt]
           · simp only [Ref.noDownFlowAt]
           · simp only [Ref.confinementAt]
@@ -223,7 +226,8 @@ theorem device_toRef : DeviceToRefAussage := by
         · exact toRef_applyStep s _
         · rcases hok with ⟨hntrace, hcap⟩
           refine ⟨devAccessSafe s c dev (s.shared.devices dev) .read cap (Or.inl hcap) hloc husable ?_, ?_, ?_, ?_⟩
-          · simp only [devEvent, Ref.AccessKind.writes]
+          · intro hfalse
+            cases hfalse
           · simp only [Ref.toctouFreeAt]
           · simp only [Ref.noDownFlowAt]
           · simp only [Ref.confinementAt]
