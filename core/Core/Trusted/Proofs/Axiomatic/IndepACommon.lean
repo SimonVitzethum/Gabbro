@@ -144,10 +144,10 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
 
 
 
-theorem probe_shape (s : Nat) (e : Ev)
-    (hcl : (s = 0 ∧ Ev.suspend e.ctx = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none)) : False := by
-  rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-  · simp at heq
-  · simp at heq
+
+theorem probe_noconf_disj (e : Ev) (h : Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) : (∃ c, e = Ev.suspend c) ∨ True :=
+  Ev.noConfusion h
+
+
 end Gabbro.Core.Axiomatic
 
