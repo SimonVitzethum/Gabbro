@@ -22,7 +22,7 @@ def LockAcquireToRefAussage : Prop :=
 def LockAcquireErrorIffAussage : Prop :=
   ∀ (rank : Nat → Nat) (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
     lockAcquireRule rank s e t →
-      (∃ c l, lockAcquireError rank c l s e t) ↔ ¬ (∃ c l, lockAcquireSuccess rank c l s e t)
+      ((∃ c l, lockAcquireError rank c l s e t) ↔ ¬ (∃ c l, lockAcquireSuccess rank c l s e t))
 
 /-- An acquire changes only the lock owner and the lock queue; an error changes nothing. -/
 def LockAcquireFrameAussage : Prop :=
@@ -87,7 +87,7 @@ def LockReleaseToRefAussage : Prop :=
 def LockReleaseErrorIffAussage : Prop :=
   ∀ (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
     lockReleaseRule s e t →
-      (∃ c l, lockReleaseError c l s e t) ↔ ¬ (∃ c l, lockReleaseSuccess c l s e t)
+      ((∃ c l, lockReleaseError c l s e t) ↔ ¬ (∃ c l, lockReleaseSuccess c l s e t))
 
 /-- A release changes only the lock owner and the lock queue; an error changes nothing. -/
 def LockReleaseFrameAussage : Prop :=
@@ -129,8 +129,7 @@ theorem lockRelease_frame : LockReleaseFrameAussage := by
   · intro hs
     unfold lockReleaseSuccess at hs
     rcases hs with ⟨_, _, rfl⟩
-    unfold Shared.sameExceptLocks releaseShared
-    split <;> simp only [Shared.sameExceptLocks, releaseShared, true_and, and_true, Ref.upd]
+    simp only [Shared.sameExceptLocks, releaseShared, true_and, and_true]
   · intro he
     unfold lockReleaseError at he
     rcases he with ⟨_, _, rfl⟩
@@ -149,8 +148,8 @@ def WaitConditionToRefAussage : Prop :=
 def WaitConditionErrorIffAussage : Prop :=
   ∀ (rank : Nat → Nat) (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
     waitConditionRule rank s e t →
-      (∃ c l, waitConditionError rank c l s e t) ↔
-        ¬ (∃ c l, waitConditionSuccess rank c l s e t)
+      ((∃ c l, waitConditionError rank c l s e t) ↔
+        ¬ (∃ c l, waitConditionSuccess rank c l s e t))
 
 /-- A wait changes only the lock owner and the lock queue; an error changes nothing. -/
 def WaitConditionFrameAussage : Prop :=

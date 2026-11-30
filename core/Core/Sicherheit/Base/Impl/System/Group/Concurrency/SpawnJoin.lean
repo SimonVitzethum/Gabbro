@@ -93,7 +93,7 @@ def SpawnToRefAussage : Prop :=
 def SpawnErrorIffAussage : Prop :=
   ∀ (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
     spawnRule s e t →
-      (∃ c c', spawnError c c' s e t) ↔ ¬ (∃ c c' cfg', spawnSuccess c c' cfg' s e t)
+      ((∃ c c', spawnError c c' s e t) ↔ ¬ (∃ c c' cfg', spawnSuccess c c' cfg' s e t))
 
 /-- A spawn changes only the child's context and domain; `Shared` is untouched. -/
 def SpawnFrameAussage : Prop :=
@@ -162,7 +162,7 @@ def JoinToRefAussage : Prop :=
 def JoinErrorIffAussage : Prop :=
   ∀ (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
     joinRule s e t →
-      (∃ c c', joinError c c' s e t) ↔ ¬ (∃ c c', joinSuccess c c' s e t)
+      ((∃ c c', joinError c c' s e t) ↔ ¬ (∃ c c', joinSuccess c c' s e t))
 
 /-- A join changes only the child's context; `Shared` and domains are untouched. -/
 def JoinFrameAussage : Prop :=
