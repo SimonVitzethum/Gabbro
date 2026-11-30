@@ -354,7 +354,7 @@ public meta def pinTableAlt : Array (Name × UInt64) :=
   (`Gabbro.Core.Beobachtung.PausenNIPflicht, 4351814425377376954),
   (`Gabbro.Core.Beobachtung.Kopplung, 6218453322177801171),
   (`Gabbro.Core.Beobachtung.PauseNIAussage, 9570362357104029436),
-  (`Gabbro.Core.Ziel.Korrektheit.KorrektheitAussagen, 16779100953520249445),
+  (`Gabbro.Core.Ziel.Korrektheit.KorrektheitAussagen, 8455250287010486347),
   (`Gabbro.Core.Ziel.Korrektheit.VergleichSpurenAussage, 4955516169913294066),
   (`Gabbro.Core.Ziel.Korrektheit.FairSimMitRueckkehrAussage, 3705175376766738063),
   (`Gabbro.Core.Beobachtung.ZugriffFormNIAussage, 7359374269765578168),
