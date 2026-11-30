@@ -13,27 +13,47 @@ open Gabbro.Core.Base.Impl
 /-- A denotational subject: one structured tree together with the environment in which it runs and
     any extra data its evaluation needs. The result type is carried by the subject itself, so a call
     evaluates its callee body at that function's result without any transport equality. -/
-inductive DenSubject (result : Option (Ty .value)) : Type where
-  | stmt {before after : Scope} : BStmt result before after → DenEnv before → DenSubject result
-  | block {before after : Scope} : BBlock result before after → DenEnv before → DenSubject result
-  | braced {before : Scope} : BBraced result before → DenEnv before → DenSubject result
-  | core {before after : Scope} : BCore result before after → DenEnv before → DenSubject result
-  | arms {before : Scope} {allow : Bool}
+inductive DenSubject : Type where
+  | stmt {result : Option (Ty .value)} {before after : Scope} :
+      BStmt result before after → DenEnv before → DenSubject
+  | block {result : Option (Ty .value)} {before after : Scope} :
+      BBlock result before after → DenEnv before → DenSubject
+  | braced {result : Option (Ty .value)} {before : Scope} :
+      BBraced result before → DenEnv before → DenSubject
+  | core {result : Option (Ty .value)} {before after : Scope} :
+      BCore result before after → DenEnv before → DenSubject
+  | arms {result : Option (Ty .value)} {before : Scope} {allow : Bool}
       {labels : List Identifier} {payloads : List (Option (Ty .value))} :
       Nat → Option DenValue → BVariantArms result before allow labels payloads →
-      DenEnv before → DenSubject result
-  | range {before : Scope} (name : Identifier) (bounds : RangeBounds)
+      DenEnv before → DenSubject
+  | range {result : Option (Ty .value)} {before : Scope} (name : Identifier) (bounds : RangeBounds)
       (current : Int) (fromStart : bounds.start ≤ current)
-      (body : BBraced result (bounds.binding :: before)) (env : DenEnv before) : DenSubject result
+      (body : BBraced result (bounds.binding :: before)) (env : DenEnv before) : DenSubject
+
+/-- The result type carried by a denotational subject. -/
+def DenSubject.result : DenSubject → Option (Ty .value)
+  | .stmt (result := r) _ _ => r
+  | .block (result := r) _ _ => r
+  | .braced (result := r) _ _ => r
+  | .core (result := r) _ _ => r
+  | .arms (result := r) _ _ _ _ => r
+  | .range (result := r) _ _ _ _ _ _ => r
+
+/-- The scope in which a denotational subject leaves its outcome. -/
+def DenSubject.scope : DenSubject → Scope
+  | .stmt (after := a) _ _ => a
+  | .block (after := a) _ _ => a
+  | .braced (before := b) _ _ => b
+  | .core (after := a) _ _ => a
+  | .arms (before := b) _ _ _ _ => b
+  | .range (before := b) _ _ _ _ _ _ => b
 
 /-- Big-step evaluation of one denotational subject. The relation is structural over the subject
     tree: no program counter, no continuation frame and no reference to `baseStep` occur in its
     definition. An error is an ordinary outcome, so every rule is total in the operand. Recursive
-    calls name their own subject, so a callee body is evaluated at the callee's own result. The
-    outcome index is opaque about the scope; this is what lets two derivations of one subject be
-    compared without solving equations between computed scope expressions. -/
-inductive Den (functions : List BFunction) : {result : Option (Ty .value)} →
-    (subject : DenSubject result) → OutcomePack result → Prop where
+    calls name their own subject, so a callee body is evaluated at the callee's own result. -/
+inductive Den (functions : List BFunction) : (subject : DenSubject) →
+    Outcome subject.result subject.scope → Prop where
   | empty {result : Option (Ty .value)} {scope : Scope} (env : DenEnv scope) :
       Den functions (DenSubject.stmt (.empty : BStmt result scope scope) env) (.normal env)
   | seqNormal {result : Option (Ty .value)} {before middle after : Scope}

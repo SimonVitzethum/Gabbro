@@ -68,17 +68,6 @@ inductive Outcome (result : Option (Ty .value)) : Scope → Type where
   | broke (label : Identifier) (pack : EnvPack) : Outcome result scope
   | error (kind : Abschluss) : Outcome result scope
 
-/-- An outcome with its scope packed away. `Den` is indexed by this pack rather than by the scoped
-    outcome itself, so a dependent elimination on two derivations compares only the subject and a
-    single opaque index; it never has to solve equations between computed scope expressions. -/
-structure OutcomePack (result : Option (Ty .value)) where
-  scope : Scope
-  out : Outcome result scope
-
-/-- A scoped outcome coerces to its pack wherever the opaque index is expected. -/
-instance outcomePackCoe {result : Option (Ty .value)} {scope : Scope} :
-    CoeHTCT (Outcome result scope) (OutcomePack result) := ⟨fun out => ⟨scope, out⟩⟩
-
 /-- Propagate an abrupt outcome through a statement whose trailing scope differs from the scope in
     which the abrupt outcome arose. A normal outcome cannot be propagated this way: a statement that
     completes normally must run the statements that follow it. -/
