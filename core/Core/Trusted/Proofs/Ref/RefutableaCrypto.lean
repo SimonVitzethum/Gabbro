@@ -58,7 +58,6 @@ theorem CryptoHygienic_independent :
   · exact allSteps_double_of init allocStep accessStep trivial trivial
   · exact allSteps_double_of init allocStep accessStep trivial trivial
   · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
   · exact allSteps_double_of init allocStep accessStep rfl rfl
   · exact allSteps_double_of init allocStep accessStep trivial trivial
   · exact allSteps_double_of init allocStep accessStep trivial trivial

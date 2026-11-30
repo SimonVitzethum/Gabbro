@@ -70,7 +70,6 @@ theorem ToctouFree_independent :
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step rfl
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
