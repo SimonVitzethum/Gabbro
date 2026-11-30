@@ -262,7 +262,8 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
         hd₀.1 i₀ (by omega) hi₀t
       cases ρ.zeit.takt k with
       | wartet label eq hp =>
-          exact (grenz_nicht_pause plan m off c ρ t.val k hklt hfail hseg₀ label).elim
+          exact (grenz_nicht_pause plan m off c ρ t.val k hklt hfail
+            (by simpa only [← hki] using hseg₀) label).elim
       | schritt label step =>
           cases step with
           | kontext keinAbsturz bereit regel aus =>
@@ -367,7 +368,8 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                     exact hstat_i
                   exfalso
                   apply hfail
-                  exact segmentPredicate_nach_stimmt plan m off c ρ t.val k hklt hseg₀
+                  exact segmentPredicate_nach_stimmt plan m off c ρ t.val k hklt
+                  (by simpa only [← hki] using hseg₀)
                     (StimmtAmKontext_nach_kontext_anderer (verknuepfteFragmente plan)
                       plan.plattform ρ.hw k c0 c (ρ.zeit.zustand k) (ρ.zeit.zustand (k + 1))
                       w0 spur0 b0 plan0 hbpriv0 hclaeuft_k (fun h => hcc h) head_k0 u0
@@ -387,11 +389,12 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                 rw [hnext]
                 rfl
               have hclaeuft_k : (ρ.zeit.zustand k).status c = .laeuft := by
-                rw [← hstatusgl, ← hki]
+                rw [← hstatusgl, hki]
                 exact hstat_i
               exfalso
               apply hfail
-              exact segmentPredicate_nach_stimmt plan m off c ρ t.val k hklt hseg₀
+              exact segmentPredicate_nach_stimmt plan m off c ρ t.val k hklt
+                  (by simpa only [← hki] using hseg₀)
                 (stimmtAmKontext_nach_antwort c (ρ.zeit.zustand k) _)
                 (by intro hcr; have hc := hcr.2; rw [keinA] at hc; cases hc)
           | interrupt keinInt istep =>
@@ -409,11 +412,12 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                     (ρ.zeit.zustand k).status c
                   rw [Function.update_of_ne (fun h => hcw h.symm)]
                 have hclaeuft_k : (ρ.zeit.zustand k).status c = .laeuft := by
-                  rw [← hstatusgl, ← hki]
+                  rw [← hstatusgl, hki]
                   exact hstat_i
                 exfalso
                 apply hfail
-                exact segmentPredicate_nach_stimmt plan m off c ρ t.val k hklt hseg₀
+                exact segmentPredicate_nach_stimmt plan m off c ρ t.val k hklt
+                  (by simpa only [← hki] using hseg₀)
                   (StimmtAmKontext_nach_interrupt c istep hclaeuft_k)
                   (by intro hcr; have hc := hcr.2; rw [keinInt] at hc; cases hc)
           | iommu dma =>
@@ -425,11 +429,12 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                 cases hc.1
               have hstatusgl := (StimmtAmKontext_nach_iommu c dma).1
               have hclaeuft_k : (ρ.zeit.zustand k).status c = .laeuft := by
-                rw [← hstatusgl, ← hki]
+                rw [← hstatusgl, hki]
                 exact hstat_i
               exfalso
               apply hfail
-              exact segmentPredicate_nach_stimmt plan m off c ρ t.val k hklt hseg₀
+              exact segmentPredicate_nach_stimmt plan m off c ρ t.val k hklt
+                  (by simpa only [← hki] using hseg₀)
                 (StimmtAmKontext_nach_iommu c dma) hnocrash
           | absturz crash =>
               exact grenz_eintrag_nach_absturz plan (verknuepfteFragmente plan) hlink m hm off c
