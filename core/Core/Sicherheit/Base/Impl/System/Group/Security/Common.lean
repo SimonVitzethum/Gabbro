@@ -367,7 +367,7 @@ def eraseOp0 : AccessOp := ⟨1, ⟨200, 0, true⟩, false, 0, 0⟩
 theorem accessCan_measure : accessCan accessTestStart measureOp0 := by
   unfold accessCan
   dsimp [measureOp0, accessTestStart, accessTestShared, BaseSystem.toRef]
-  have hmem : (⟨200, 0, true⟩ : Ref.Cap) ∈ [⟨200, 0, true⟩] := List.mem_cons_self _ _
+  have hmem : (⟨200, 0, true⟩ : Ref.Cap) ∈ [⟨200, 0, true⟩] := List.mem_cons_self
   refine ⟨⟨1, 1, 0, 0, .nonce, 0, .live⟩, rfl, hmem, rfl, rfl, ?_, ?_, ?_⟩
   · intro h
     cases h
@@ -377,7 +377,7 @@ theorem accessCan_measure : accessCan accessTestStart measureOp0 := by
 theorem accessCan_erase : accessCan accessTestStart eraseOp0 := by
   unfold accessCan
   dsimp [eraseOp0, accessTestStart, accessTestShared, BaseSystem.toRef]
-  have hmem : (⟨200, 0, true⟩ : Ref.Cap) ∈ [⟨200, 0, true⟩] := List.mem_cons_self _ _
+  have hmem : (⟨200, 0, true⟩ : Ref.Cap) ∈ [⟨200, 0, true⟩] := List.mem_cons_self
   refine ⟨⟨1, 1, 0, 0, .nonce, 0, .live⟩, rfl, hmem, rfl, rfl, ?_, ?_, ?_⟩
   · intro h
     cases h
