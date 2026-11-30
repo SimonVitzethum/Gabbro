@@ -16,7 +16,8 @@ open Gabbro.Core.Ast.Semantik
 /-- Run-level preservation of the active-loop invariant from a good start configuration. -/
 def ActiveLoopsInvRunAussage : Prop :=
   ∀ (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction) {c target : BaseConfig},
-    BaseStepGoodAussage invs functions →
+    (∀ {x y : BaseConfig}, ConfigGood invs functions x → BaseStep x y →
+      ConfigGood invs functions y) →
     ConfigGood invs functions c → BaseSteps c target → ActiveLoopsInv invs target
 
 theorem activeLoopsInv_run : ActiveLoopsInvRunAussage := by
