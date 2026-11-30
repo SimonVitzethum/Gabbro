@@ -87,10 +87,24 @@ theorem lowerRiscVKorrektStandardTeil2 : LowerRiscVKorrektStandardTeil2Aussage :
         contradicting `hk.2.1` or `hk.2.2.1`. A finite proof needs an explicit case split on the
         first `koh`-only step, with the `rfInternPo` attachment of standard mapping.
 
-  Once (1)–(5) are proved, `lowerRiscVKorrektStandard : LowerRiscVKorrektStandardAussage` follows by
-  `konsistentVonOb` (KorrektUnbedingt.lean:61) adapted to the combined relation, and the old
-  `lowerRiscVKorrekt` is then `fun L hk => lowerRiscVKorrektStandard (standardVonUeberfenzt L) hk`
-  (StandardVergleich.lean:26).
-  -/
+   Once (1)–(5) are proved, `lowerRiscVKorrektStandard : LowerRiscVKorrektStandardAussage` follows by
+   `konsistentVonOb` (KorrektUnbedingt.lean:61) adapted to the combined relation, and the old
+   `lowerRiscVKorrekt` is then `fun L hk => lowerRiscVKorrektStandard (standardVonUeberfenzt L) hk`
+   (StandardVergleich.lean:26).
+
+   IMM ROUTE (not completed). The alternative is `RvwmoKonsistent H W -> ImmKonsistent H I ->
+   H.Konsistent -> G.Konsistent`, with `I` the pullback of `rvwmoImmZusatz W` along `ab` and the
+   last step `Einbettung.konsistent`. The hardware-side transfer is `rvwmo_to_imm` in
+   `Speicher/Litmus/Imm/RiscV.lean`; its basis clauses (shape, completeness, RMW atomicity,
+    source-before-update) and the external `ar` edges are proved there. The model was aligned with
+    the authoritative RVWMO definition: rules 12/13 require the intervening instruction in program
+    order, and rule 14 carries transitive dependency chains; `immDepsKetteInModell` transfers those
+    chains. Under the full-barrier-fence premise of the cheap lowering, `immBobZaunPfadInModell`
+    contracts IMM fence barriers and `scBasisInArVonZaunen` carries SC-fence `pscBasis`; the
+    same-location strong-RMW case is `starkPoLocInModell`. The remaining blockers are: the
+    `hb;eco` transfer of (1) above (the restricted alternation lemma; global
+    `ObOderKohSchritt` acyclicity is false), the strong-RMW cross-location `ar` clause, the
+    SC-access branch of `scBasisInAr`, and IMM `bob` fences without a full-barrier premise.
+   -/
 
 end Gabbro.Core.Katalog.Rows.RiscV.Lowering
