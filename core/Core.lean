@@ -84,6 +84,8 @@ public import Core.Linken.Chirurgie.EintrittBand
 public import Core.Linken.Chirurgie.PrivatZiel
 public import Core.Linken.Montage.Bruecke
 public import Core.Linken.Montage.Band
+public import Core.Linken.Montage.EintritteImBand
+public import Core.Linken.Montage.SegmentChirurgie
 public import Core.Linken.Montage.SegmentStart
 public import Core.Linken.Montage.Grenze
 public import Core.Linken.Montage.StartEintritt
