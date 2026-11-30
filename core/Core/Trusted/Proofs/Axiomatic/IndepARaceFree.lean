@@ -254,14 +254,14 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
     refine ⟨?_, ?_⟩
     · intro hw
       cases hw
-    · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_, ?_⟩
+    · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
       · exact ⟨0, 0, rfl⟩
       · exact ⟨by decide, by decide⟩
   · cases heq
     refine ⟨?_, ?_⟩
     · intro hw
       rfl
-    · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_, ?_⟩
+    · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
       · exact ⟨0, 0, rfl⟩
       · exact ⟨by decide, by decide⟩
 

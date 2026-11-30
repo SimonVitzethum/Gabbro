@@ -149,8 +149,8 @@ theorem runDevicePhase_activeonly : ActiveOnly runDevicePhase := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl : s = 0 ∧ (Ev.suspend e.ctx) = Ev.devicePhase 0 7 1 := (runDevicePhase_event s (Ev.suspend e.ctx) h); obtain ⟨rfl, heq⟩ := hcl; cases heq
-  · have hcl : s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.devicePhase 0 7 1 := (runDevicePhase_event s (Ev.stopCore e.ctx k) h); obtain ⟨rfl, heq⟩ := hcl; cases heq
+  · have hcl : s = 0 ∧ (Ev.suspend e.ctx) = Ev.devicePhase 0 7 1 := (runDevicePhase_event s (Ev.suspend e.ctx) h); obtain ⟨rfl, heq⟩ := hcl; simp at heq
+  · have hcl : s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.devicePhase 0 7 1 := (runDevicePhase_event s (Ev.stopCore e.ctx k) h); obtain ⟨rfl, heq⟩ := hcl; simp at heq
 theorem runDevicePhase_crashconsistent : CrashConsistent runDevicePhase := by
   intro i hc
   obtain ⟨rfl, heq⟩ := runDevicePhase_event i _ hc

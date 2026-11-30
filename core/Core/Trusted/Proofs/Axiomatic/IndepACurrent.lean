@@ -187,7 +187,7 @@ theorem runCurrent_spatial : Spatial runCurrent := by
     refine ⟨?_, ?_⟩
     · intro hw
       cases hw
-    · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_, ?_⟩
+    · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
       · exact ⟨0, 0, rfl⟩
       · exact ⟨by decide, by decide⟩
 
@@ -365,8 +365,8 @@ theorem runCurrent_activeonly : ActiveOnly runCurrent := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.ask 0 0) ∨ (s = 2 ∧ (Ev.suspend e.ctx) = Ev.recv 0 ⟨0, 0, 0⟩) ∨ (s = 3 ∧ (Ev.suspend e.ctx) = Ev.recv 0 ⟨0, 9, 0⟩) ∨ (s = 4 ∧ (Ev.suspend e.ctx) = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none⟩ (some 2) 0) := (runCurrent_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; cases heq
-  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.ask 0 0) ∨ (s = 2 ∧ (Ev.stopCore e.ctx k) = Ev.recv 0 ⟨0, 0, 0⟩) ∨ (s = 3 ∧ (Ev.stopCore e.ctx k) = Ev.recv 0 ⟨0, 9, 0⟩) ∨ (s = 4 ∧ (Ev.stopCore e.ctx k) = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none⟩ (some 2) 0) := (runCurrent_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; cases heq
+  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.ask 0 0) ∨ (s = 2 ∧ (Ev.suspend e.ctx) = Ev.recv 0 ⟨0, 0, 0⟩) ∨ (s = 3 ∧ (Ev.suspend e.ctx) = Ev.recv 0 ⟨0, 9, 0⟩) ∨ (s = 4 ∧ (Ev.suspend e.ctx) = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none⟩ (some 2) 0) := (runCurrent_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; simp at heq
+  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.ask 0 0) ∨ (s = 2 ∧ (Ev.stopCore e.ctx k) = Ev.recv 0 ⟨0, 0, 0⟩) ∨ (s = 3 ∧ (Ev.stopCore e.ctx k) = Ev.recv 0 ⟨0, 9, 0⟩) ∨ (s = 4 ∧ (Ev.stopCore e.ctx k) = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none⟩ (some 2) 0) := (runCurrent_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; simp at heq
 theorem runCurrent_crashconsistent : CrashConsistent runCurrent := by
   intro i hc
   rcases runCurrent_event i _ hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
@@ -403,7 +403,7 @@ theorem runCurrent_cryptohygiene : CryptoHygiene runCurrent := by
     · cases heq
     · cases heq
       obtain ⟨c, dur, hev⟩ := hcr
-      have ha0 := runCurrent_allocAt n h.base size h.gen owner label CellKind.key purpose hcr
+      have ha0 := runCurrent_allocAt n 0 size 0 owner label CellKind.key purpose hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runCurrent.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
