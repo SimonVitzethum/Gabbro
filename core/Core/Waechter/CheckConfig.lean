@@ -22,6 +22,7 @@ meta import Core.Ast.LowLevel.Iommu.FaultEntry
 meta import Core.Ast.LowLevel.Exec.Proofs.Entries
 meta import Core.Ast.LowLevel.Cell.Proofs.Entries
 meta import Core.Ast.LowLevel.Exec.Guest.Registry
+meta import Core.Ast.LowLevel.Exec.World.Proofs.Entries
 meta import Core.Ast.LowLevel.Proofs.RegionRegistry
 meta import Core.Ast.Semantik.Runtime.Klasse.Pflichten
 meta import Core.Ast.Semantik.Runtime.Atom.Aussagen
@@ -125,6 +126,13 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.CellTree.reorder, `Gabbro.Core.Ast.LowLevel.reorderEntry),
     (`Gabbro.Core.Ast.LowLevel.CellTree.sample, `Gabbro.Core.Ast.LowLevel.sampleEntry),
     (`Gabbro.Core.Ast.LowLevel.CellTree.gather, `Gabbro.Core.Ast.LowLevel.gatherEntry)], #[]⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.WorldTree, `Gabbro.Core.Ast.LowLevel.worldSchema, #[
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.monitorState, `Gabbro.Core.Ast.LowLevel.monitorStateEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.monitorCall, `Gabbro.Core.Ast.LowLevel.monitorCallEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.returnToWorld, `Gabbro.Core.Ast.LowLevel.returnToWorldEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.resumeWorld, `Gabbro.Core.Ast.LowLevel.resumeWorldEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.protectPhysical, `Gabbro.Core.Ast.LowLevel.protectPhysicalEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.provideEnvironment, `Gabbro.Core.Ast.LowLevel.provideEnvironmentEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.Expr, `Gabbro.Core.Ast.Semantik.exprSchema, #[
     (`Gabbro.Core.Ast.Expr.lit, `Gabbro.Core.Ast.Semantik.literalEntry),
     (`Gabbro.Core.Ast.Expr.binary, `Gabbro.Core.Ast.Semantik.binaryEntry),
