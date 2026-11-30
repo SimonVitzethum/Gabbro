@@ -49,7 +49,6 @@ theorem codeIn_placed : CodeInPlacedAussage := by
   intro s code state handler h
   unfold evaluateCodeIn
   simp only [h, Bool.true_eq_false, if_false]
-  rfl
 
 theorem codeIn_frame : CodeInFrameAussage := by
   intro s code state handler outcome heval
