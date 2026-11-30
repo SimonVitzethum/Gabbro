@@ -67,8 +67,8 @@ theorem lockAcquire_frame : LockAcquireFrameAussage := by
     unfold lockAcquireSuccess at hs
     rcases hs with ⟨_, _, hcase⟩
     rcases hcase with ⟨_, rfl⟩ | ⟨_, _, _, _, rfl⟩
-    · simp only [Shared.sameExceptLocks, acquireFreeShared]
-    · simp only [Shared.sameExceptLocks, enqueueShared]
+    · simp only [Shared.sameExceptLocks, acquireFreeShared, true_and, and_true]
+    · simp only [Shared.sameExceptLocks, enqueueShared, true_and, and_true]
   · intro he
     unfold lockAcquireError at he
     rcases he with ⟨_, _, rfl⟩
@@ -130,7 +130,7 @@ theorem lockRelease_frame : LockReleaseFrameAussage := by
     unfold lockReleaseSuccess at hs
     rcases hs with ⟨_, _, rfl⟩
     unfold Shared.sameExceptLocks releaseShared
-    split <;> simp only
+    split <;> simp only [Shared.sameExceptLocks, releaseShared, true_and, and_true, Ref.upd]
   · intro he
     unfold lockReleaseError at he
     rcases he with ⟨_, _, rfl⟩
@@ -192,7 +192,7 @@ theorem waitCondition_frame : WaitConditionFrameAussage := by
   · intro hs
     unfold waitConditionSuccess at hs
     rcases hs with ⟨_, _, rfl⟩
-    simp only [Shared.sameExceptLocks, waitShared]
+    simp only [Shared.sameExceptLocks, waitShared, true_and, and_true]
   · intro he
     unfold waitConditionError at he
     rcases he with ⟨_, _, rfl⟩
