@@ -100,6 +100,11 @@ def MemShootdownAussage : Prop :=
       uebersetze k.plattform.ziel (next.lokal c).mmuSicht core token.raum addr right =
         .error .absent
 
+/-- Model name (PERFECT-MODEL §3.4): the frame-release protocol observes the absence of
+    translations on every core. `mem_shootdown` proves this statement. -/
+def FlushProtocol : Prop :=
+  MemShootdownAussage
+
 theorem mem_shootdown : MemShootdownAussage := by
   intro k code hw t s next c name token head step frames
   obtain ⟨op, frame, chosen, eval, label, rfl⟩ := memKontextSchrittGenau step
@@ -122,6 +127,8 @@ theorem mem_shootdown : MemShootdownAussage := by
   change uebersetze k.plattform.ziel frame.mmuSicht core token.raum addr right = .error .absent
   unfold uebersetze MemFrame.mmuSicht
   simp only [virtual, not_true_eq_false, if_false, cache, miss, absent] <;> rfl
+
+theorem flushProtocol : FlushProtocol := mem_shootdown
 
 /-- An invalidation step changes neither the installed tables nor the cells of a different
     core, space or page. A release must therefore have observed every such cell absent. -/
