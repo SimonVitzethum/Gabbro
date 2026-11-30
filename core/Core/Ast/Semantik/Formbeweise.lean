@@ -42,7 +42,8 @@ def Quellform.eintrag {cat : Scope → Category} {args : Scope → Type}
     ⟨atRoot scope, fun a => ⟨(forms scope).bestimmt a,
       fun c s w plans u => ((forms scope).befehl a).ideal_privat ((forms scope).privat a) c s w plans u⟩⟩
   unitsAndCommutation := fun scope _ a => ⟨rfl, ((forms scope).befehl a).kommutation⟩
-  implementationRule := fun scope a c s w plans u => ((forms scope).befehl a).impl_privat ((forms scope).privat a) c s w plans u
+  implementationRule := fun scope => ⟨atRoot scope,
+    fun a c s w plans u => ((forms scope).befehl a).impl_privat ((forms scope).privat a) c s w plans u⟩
   preservation := fun scope => (forms scope).erhaltung (ohneInvarianten scope)
   jointlySatisfiable := erfuellbar
 
