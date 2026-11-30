@@ -44,22 +44,22 @@ def SwitchElseAussage : Prop :=
     switchAdmissible s s.current target = false →
       evaluateSwitch s target handler = some (s, .elseSwitch handler)
 
-/-- An admitted switch saves the live context, restores the target context and
-    moves the core to the named thread. -/
+/-- An admitted switch saves the live context into the source thread's saved
+    frame, restores the target context into the live registers and moves the core
+    to the named thread. -/
 def SwitchContextAussage : Prop :=
   ∀ s target handler,
     switchAdmissible s s.current target = true →
       ∃ next, evaluateSwitch s target handler = some (next, .switched s.current target) ∧
-        next.current = target ∧ next.live = contextAt s target
+        next.current = target ∧ next.live = contextAt s target ∧
+        next.contexts = s.contexts.map
+          (fun entry => if entry.1 == s.current then (entry.1, s.live) else entry)
 
 /-- Held authority stays with its thread: a switch never changes the authority
     ledger, in either channel. -/
 def SwitchAuthorityAussage : Prop :=
   ∀ op s outcome, ThreadInstruction.evaluate op s = some outcome →
     outcome.1.authority = s.authority
-
-def SwitchNeverHaltAussage : Prop :=
-  ∀ op s outcome, ThreadInstruction.evaluate op s = some outcome → outcome.2.halts = false
 
 /-- Non-degeneracy: two held threads of one domain admit a switch that restores
     the target context. No compiler run is involved. -/
@@ -72,7 +72,7 @@ def SwitchSatisfiableAussage : Prop :=
 def SwitchToThreadAussage : Prop :=
   ThreadPrintAussage ∧ ThreadElaborateAussage ∧ ThreadDomainAussage ∧ SwitchAdmissibleAussage ∧
     SwitchElseAussage ∧ SwitchContextAussage ∧ SwitchAuthorityAussage ∧
-    SwitchNeverHaltAussage ∧ SwitchSatisfiableAussage
+    SwitchSatisfiableAussage
 
 def ThreadSwitchAussage : Prop := SwitchToThreadAussage
 

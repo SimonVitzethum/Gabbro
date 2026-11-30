@@ -21,16 +21,23 @@ def WorldOriginAussage : Prop :=
   ∀ {form} (tree : WorldTree form), worldElaborate tree = some tree
 
 def WorldMeaningAussage : Prop :=
-  ∀ {form} (tree : WorldTree form) (s : WorldState), worldEvaluate tree s = worldSpec tree s
+  ∀ {form} (tree : WorldTree form) (s : WorldState) (result : WorldResult),
+    worldEvaluate tree s = some result ↔ worldSpec tree s result
 
 def WorldTotalAussage : Prop :=
   ∀ {form} (tree : WorldTree form) (s : WorldState),
     (worldEvaluate tree s).isSome = true ∨ worldEvaluate tree s = none
 
+/-- The effect statement: the applied world form replaces exactly the field its admitted
+    transition names and changes no other part of the frame. -/
+def WorldEffectAussage : Prop :=
+  ∀ {form} (tree : WorldTree form) (s : WorldState), worldEffect tree s (worldApply tree s)
+
 def WorldPurityAussage : Prop :=
-  ∀ {form} (tree : WorldTree form) (s : WorldState),
-    (worldApply tree s).contracts = s.contracts ∧
-      (∀ entry, entry ∈ s.installed → entry ∈ (worldApply tree s).installed)
+  WorldEffectAussage ∧
+    ∀ {form} (tree : WorldTree form) (s : WorldState),
+      (worldApply tree s).contracts = s.contracts ∧
+        (∀ entry, entry ∈ s.installed → entry ∈ (worldApply tree s).installed)
 
 def WorldElseAussage : Prop :=
   ∀ {form} (tree : WorldTree form) (s : WorldState),
@@ -43,7 +50,7 @@ def worldDecides {form : WorldForm} (tree : WorldTree form) (s : WorldState) : B
 
 def WorldDecisionAussage : Prop :=
   ∀ {form} (tree : WorldTree form) (s : WorldState),
-    worldDecides tree s = true ↔ ∃ result, worldEvaluate tree s = some result
+    worldDecides tree s = true ↔ ∃ result, worldSpec tree s result
 
 /-- Worlds stay separated by the checked physical-memory partition: an admitted protection is
     disjoint from every span another world holds. -/
@@ -70,7 +77,7 @@ def worldSchema (constructor : Lean.Name) : RegistrySchema constructor :=
     realization := .surface WorldSyntaxAussage WorldOriginAussage WorldOriginAussage
     acceptanceRule := WorldDecisionAussage ∧ WorldIsolationAussage
     idealRule := WorldMeaningAussage ∧ WorldTotalAussage
-    unitsAndCommutation := WorldPurityAussage
+    unitsAndCommutation := WorldElseAussage
     implementationRule := WorldPurityAussage ∧ WorldElseAussage
     preservation := WorldPurityAussage ∧ WorldElseAussage
     jointlySatisfiable := WorldSatisfiableAussage }⟩

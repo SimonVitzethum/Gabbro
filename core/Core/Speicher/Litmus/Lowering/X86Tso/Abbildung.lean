@@ -39,17 +39,20 @@ variable {F E Ort Wert : Type}
     labels are preserved; acquire/release fences become invisible no-ops; a `seq_cst` fence
     becomes a barrier; and a `seq_cst` write is followed by a barrier before any later source
     event (MFENCE) or is itself a barrier (XCHG). `po`, `rf` and `mo` between images are exactly
-    the source relations: the barriers add order but never change communication or coherence. -/
+    the source relations: the barriers add order but never change communication or coherence.
+    A fence image never reads or writes memory; only a non-`seq_cst` fence image has no barrier
+    at all (a `seq_cst` fence is the barrier itself). -/
 structure Abbildung (H : Graph F Ort Wert) (G : Graph E Ort Wert) (g : F → E) : Prop where
   inj : ∀ a b, g a = g b → a = b
   lab : ∀ a, ¬ H.istZaun a → H.lab a = G.lab (g a)
-  zaun : ∀ a, H.istZaun a → ¬ G.liest (g a) ∧ ¬ G.schreibt (g a) ∧ ¬ G.barriere (g a)
+  zaun : ∀ a, H.istZaun a → ¬ H.istSCZaun a →
+      ¬ G.liest (g a) ∧ ¬ G.schreibt (g a) ∧ ¬ G.barriere (g a)
   po : ∀ a b, H.po a b ↔ G.po (g a) (g b)
   rf : ∀ a b, H.rf a b ↔ G.rf (g a) (g b)
   mo : ∀ a b, H.mo a b ↔ G.mo (g a) (g b)
   scSchreiben : ∀ a b, H.schreibt a → H.sc a → H.po a b →
       G.barriere (g a) ∨ ∃ z : E, G.barriere z ∧ G.po (g a) z ∧ G.po z (g b)
-  scZaun : ∀ a, H.istSCZaun a → G.barriere (g a)
+  scZaun : ∀ a, H.istSCZaun a → G.istZaun (g a)
 
 namespace Abbildung
 
@@ -79,6 +82,37 @@ theorem sc (A : Abbildung H G g) {a : F} (h : ¬ H.istZaun a) : H.sc a ↔ G.sc 
   unfold Graph.sc
   rw [A.modus (a := a) h]
 
+/-- The image of a source fence never reads, whatever its mode: a `seq_cst` fence is an MFENCE
+    (a target fence) and an acquire/release fence is an invisible no-op. -/
+theorem zaun_liest_nicht (A : Abbildung H G g) {a : F} (hz : H.istZaun a) : ¬ G.liest (g a) := by
+  by_cases hsc : H.istSCZaun a
+  · have hza : G.istZaun (g a) := A.scZaun a hsc
+    intro hl
+    unfold Graph.istZaun at hza
+    unfold Graph.liest at hl
+    rw [hza] at hl
+    cases hl
+  · exact (A.zaun a hz hsc).1
+
+/-- The image of a source fence never writes, whatever its mode. -/
+theorem zaun_schreibt_nicht (A : Abbildung H G g) {a : F} (hz : H.istZaun a) : ¬ G.schreibt (g a) := by
+  by_cases hsc : H.istSCZaun a
+  · have hza : G.istZaun (g a) := A.scZaun a hsc
+    intro hs
+    unfold Graph.istZaun at hza
+    unfold Graph.schreibt at hs
+    rw [hza] at hs
+    cases hs
+  · exact (A.zaun a hz hsc).2.1
+
+/-- Only the image of a non-`seq_cst` fence has no barrier: a `seq_cst` fence is the barrier. -/
+theorem zaun_barriere_frei (A : Abbildung H G g) {a : F} (hz : H.istZaun a)
+    (hnsc : ¬ H.istSCZaun a) : ¬ G.barriere (g a) := (A.zaun a hz hnsc).2.2
+
+/-- The image of a `seq_cst` fence is a hardware barrier. -/
+theorem scZaun_barriere (A : Abbildung H G g) (a : F) (h : H.istSCZaun a) : G.barriere (g a) :=
+  Or.inl (A.scZaun a h)
+
 theorem keinZaunSchreiben {a : F} (A : Abbildung H G g) (hz : H.istZaun a) : ¬ H.schreibt a := by
   unfold Graph.istZaun at hz
   unfold Graph.schreibt
@@ -102,11 +136,11 @@ theorem rmw_barriere (A : Abbildung H G g) {a : F} (h : H.istRmw a) : G.barriere
 
 theorem schreibt_ist_kein_zaun {a : F} (A : Abbildung H G g) (hs : G.schreibt (g a)) : ¬ H.istZaun a := by
   intro hz
-  exact (A.zaun a hz).2.1 hs
+  exact (A.zaun_schreibt_nicht hz) hs
 
 theorem liest_ist_kein_zaun {a : F} (A : Abbildung H G g) (hl : G.liest (g a)) : ¬ H.istZaun a := by
   intro hz
-  exact (A.zaun a hz).1 hl
+  exact (A.zaun_liest_nicht hz) hl
 
 theorem rb (A : Abbildung H G g) {r w : F} (hr : H.rb r w) : G.rb (g r) (g w) := by
   obtain ⟨w', hrf, hm, hne⟩ := hr

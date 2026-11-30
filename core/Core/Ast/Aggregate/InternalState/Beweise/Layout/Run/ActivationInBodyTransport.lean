@@ -63,6 +63,5 @@ theorem auswerten_stopp_pc (b : Befehl) (r : Rahmen) (live : Nat → Bool)
       | exact (hstop rStopp).elim
       | contradiction
       | omega
-      | aesop
 
 end Gabbro.Core.Ast.InternalState

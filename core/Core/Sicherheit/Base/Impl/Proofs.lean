@@ -32,21 +32,6 @@ def envValueValid : {ty : Ty .value} → Wert ty → Prop
   | .int lo hi, value => lo ≤ value.wert ∧ value.wert ≤ hi
   | _, _ => True
 
-def EnvWf {scope : Scope} (env : Umgebung scope) : Prop :=
-  ∀ (ty : Ty .value) (ref : Local scope ty), envValueValid (env ref)
-
-theorem envValueValid_int (value : Zahl lo hi) : envValueValid (ty := .int lo hi) value :=
-  ⟨value.unten, value.oben⟩
-
-/-- A step preserves environment well-formedness: every installed value is a `Zahl` with its
-    bounds or a value inherited from an already well-formed environment. -/
-theorem baseStep_preserves_env_wf (c next : BaseConfig) (wf : EnvWf c.env)
-    (step : BaseStep c next) : EnvWf next.env := by
-  intro ty ref
-  cases ty with
-  | int lo hi => exact envValueValid_int (next.env ref)
-  | _ => trivial
-
 /-- The divisor witness of a `div` node keeps its runtime value away from zero. -/
 theorem div_node_no_zero {scope : Scope} {lo hi : Int} (env : Umgebung scope)
     (right : Expr scope (.int lo hi)) (nonzero : Divisor lo hi) :

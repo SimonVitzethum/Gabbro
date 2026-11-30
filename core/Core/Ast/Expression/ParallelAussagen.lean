@@ -243,14 +243,15 @@ def ParallelInterleavingSatisfiableAussage : Prop :=
     let l₁ := parWitnessSteps
     let l₂ := parWitnessStepsOther
     parallelStepsUnique l₁ ∧ parallelStepsUnique l₂ ∧ List.Perm l₁ l₂ ∧
-    runParallelSteps s l₁ = runParallelSteps s l₂
+    runParallelSteps s (fun _ => 0) l₁ = runParallelSteps s (fun _ => 0) l₂
 
 theorem parallelInterleaving_satisfiable : ParallelInterleavingSatisfiableAussage := by
   refine ⟨fun _ => 0, fun _ => 0, fun _ => 0, rfl, ?_, ?_, parWitnessPerm, ?_⟩
   · exact parWitnessStepsUnique
   · exact parWitnessStepsOtherUnique
-  · exact parallelRunsConverge (fun _ => 0) parWitnessSteps parWitnessStepsOther
-      parWitnessPerm parWitnessStepsUnique parWitnessStepsOtherUnique
+  · exact parallelRunsConverge (fun _ => 0) (fun _ => 0) (fun _ => 0)
+      parWitnessSteps parWitnessStepsOther parWitnessPerm
+      parWitnessStepsUnique parWitnessStepsOtherUnique
 
 /-- The joint statement of the deterministic parallel block model. It is the pin root. -/
 def ParallelBlockAussage : Prop :=

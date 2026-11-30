@@ -67,7 +67,11 @@ private theorem bzgDeclOhneLetzte {before after : Scope} (d : Decl before after)
           asyncPollPrologue args.1.name params 0) ++
           (((measurePrologue none).code ++ (bracedBlock args.1.body).code) ++
             [Befehl.rueckVoid]))))
-      rw [List.dropLast_append_of_ne_nil (by simp)]
+      rw [List.dropLast_append_of_ne_nil (by
+        intro hEq
+        have hLen := congrArg List.length hEq
+        simp only [List.length_append, List.length_cons, List.length_nil, Nat.add_zero] at hLen
+        omega)]
       rw [List.dropLast_concat]
       exact szgAppend hpre (szgAppend (bzgZieleMeasurePrologue none)
         (anweisungsZieleBeschraenkt.2.2.1 _ _ args.1.body))
