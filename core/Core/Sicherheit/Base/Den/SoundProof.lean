@@ -278,7 +278,14 @@ theorem Den.returnValueOk_sound {functions : List BFunction} {before : Scope}
     ((seekReturn slot env.toEnv functions
       (restCont (BBlock.done : BBlock result before before) rest)).getD
       (mk env.toEnv BCont.nil (.done slot) functions))
-  · rfl
+  · change Option.getD
+      (stepCore env.toEnv functions (.returnValue declared value fits)
+        (BBlock.done : BBlock result before before) rest)
+      (mk env.toEnv BCont.nil .running functions) =
+      (seekReturn slot env.toEnv functions
+        (restCont (BBlock.done : BBlock result before before) rest)).getD
+        (mk env.toEnv BCont.nil (.done slot) functions)
+    rfl
   · rfl
 
 /-- A void return reaches the returned-none outcome. -/
@@ -292,7 +299,14 @@ theorem Den.returnVoid_sound {functions : List BFunction} {before : Scope}
     ((seekReturn none env.toEnv functions
       (restCont (BBlock.done : BBlock result before before) rest)).getD
       (mk env.toEnv BCont.nil (.done none) functions))
-  · rfl
+  · change Option.getD
+      (stepCore env.toEnv functions (.returnVoid declared)
+        (BBlock.done : BBlock result before before) rest)
+      (mk env.toEnv BCont.nil .running functions) =
+      (seekReturn none env.toEnv functions
+        (restCont (BBlock.done : BBlock result before before) rest)).getD
+        (mk env.toEnv BCont.nil (.done none) functions)
+    rfl
   · rfl
 
 /-- An option return reaches the returned carrier outcome. -/
