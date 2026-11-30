@@ -1,8 +1,17 @@
 /-
   File:      core/Core/Ast/Aggregate/InternalState/Beweise/SourceFactsSound.lean
-  Subject:   SOUNDNESS OF THE SOURCE NUMERIC ROWS from the slot-layout premise (S9).
-             Slot commands use the layout rows; guarded commands use the frame
-             invariant at every ideal cut. No definition or pinned statement changes.
+  Subject:   CONDITIONAL SOUNDNESS OF THE SOURCE NUMERIC ROWS (S9). The pinned
+             `SourceNumericFactsSoundAussage` is not claimed outright: it is derived
+             from three OPEN run obligations, each named and equipped with its own
+             satisfiability lemma. (1) `SourceNumericSlotLayoutAussage`: the emitted
+             scope describes the live frame at every reached slot head. (2)
+             `SourceNumericDecodedPresenceAussage`: the span decoder finds its
+             operands at every reached numeric head. (3)
+             `SourceNumericOperandPresenceAussage`: the typed carrier values are in
+             the frame at every such head (consumed by `numericDirectExecution_of`).
+             Transporting these obligations across calls, returns and loop back
+             edges is the remaining M9 duty; none is proved here from the checker.
+             No definition or pinned statement changes.
 -/
 module
 
@@ -226,6 +235,12 @@ theorem sourceNumericDecodedPresence_erfuellbar :
     sourceSlotRow_describes tree _ _ scope (kopf_code head) slot emitted length
   exact ⟨tree, platform, run, cut, c, checked, valid, head, rfl, operands, decoded⟩
 
+/-- The pinned statement is derived, not assumed and not proved outright: its
+    premises are the two run invariants named below, with the typed-carrier
+    obligation `SourceNumericOperandPresenceAussage` carried by
+    `numericDirectExecution_of`. All three are OPEN run obligations with their own
+    satisfiability lemmas; transporting them across calls and loops is a further
+    duty. This theorem records the dependency, it does not discharge it. -/
 theorem sourceNumericFactsSound_of_layout_and_decoded
     (layout : SourceNumericSlotLayoutAussage)
     (decodedAtHead : SourceNumericDecodedPresenceAussage) :

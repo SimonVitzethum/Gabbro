@@ -133,7 +133,13 @@ theorem LockFreeFamilienAussage.konkret
   exact takte.linearisiert (absTreue_gibt_sequenziell U η treue)
 
 /-- The family duty is satisfiable: with no member rules, a decoder that emits nothing and a
-    constant abstraction, every unit admits the empty operation history and the trivial spec. -/
+    constant abstraction, every unit admits the empty operation history and the trivial spec.
+    This witness is degenerate: it has no member rule and emits no operation at any tick.
+    A non-degenerate witness needs a member with `RegelSimulation`, a decoder that emits a
+    real operation, and a faithful abstraction. Because `EffektSicht.privat` forces every
+    frame-only step to emit nothing, the decoder can only recognise an operation on a step
+    with a non-empty memory trace; supplying such an accepted stepping unit together with its
+    operation-level abstraction is the missing step. -/
 theorem LockFreeFamilienAussage.erfuellbar
     (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl F) :
     ∃ U : LockFreeEinheit L Ort Wert Raum Lok Grund Bedingung Wahl F,

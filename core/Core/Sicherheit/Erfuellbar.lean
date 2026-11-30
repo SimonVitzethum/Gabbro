@@ -18,7 +18,13 @@ theorem sicherheit_nichtLeer :
     (∃ (E : Modell) (H : Umgebung) (ρ : Lauf E), Maschine.Laeufe E.maschine H ρ ∧ ¬ ToctouFrei E H ρ) :=
   ⟨speichersicher_nichtLeer, invarianten_nichtLeer, rennfrei_nichtLeer, toctoufrei_nichtLeer⟩
 
-/-- A loaded unit with a true declaration and no offered steps satisfies all four predicates. -/
+/-- A loaded unit with a true declaration and no offered steps satisfies all four predicates.
+    This witness is degenerate: its hardware offers nothing and the run never steps. A
+    non-degenerate witness must execute at least one recorded write step under non-empty
+    hardware while the four predicates still hold. The building blocks exist in
+    `Laufkonstruktion` (`ausfuehren`, `schreiben`, `laeuft`); assembling them into a stepping
+    run whose memory, lock and book legs discharge `Speichersicher`, `InvariantenErhalten`,
+    `Rennfrei` and `ToctouFrei` is the missing step, not a model extension. -/
 theorem sicherheit_erfuellbar :
     ∃ (E : Modell) (H : Umgebung) (ρ : Lauf E), Maschine.Laeufe E.maschine H ρ ∧
       Speichersicher E H ρ ∧ InvariantenErhalten E H ρ ∧ Rennfrei E H ρ ∧ ToctouFrei E H ρ := by
