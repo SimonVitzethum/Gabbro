@@ -106,13 +106,16 @@ theorem codeEmbedding_erfuellbar :
       ¬ CodeExecMachine.writableCode (absCode s c) code := by
   let f : Frame := { codeItems := [0], states := [0], authorities := [], writable := [1] }
   refine ⟨Niedrig.startFrame f, .faden 0, 0, 0, ?_, ?_, ?_⟩
-  · decide
+  · simp only [Niedrig.startFrame, Zustand.start, placeAdmissible, f, List.contains_cons,
+      beq_self_eq_true, List.any_nil, Bool.true_or, Bool.and_true]
   · intro k hwk hek
     rcases hek with ⟨a, ha, hbase, _⟩
     simp only [absCode, Niedrig.startFrame, Zustand.start, f, List.map_nil, List.not_mem_nil] at ha
-  · simp only [absCode, Niedrig.startFrame, Zustand.start, f, CodeExecMachine.writableCode,
-      List.mem_singleton]
-    decide
+  · intro hw
+    have hmem : (0 : Nat) ∈ [1] := by
+      simpa only [absCode, Niedrig.startFrame, Zustand.start, f, CodeExecMachine.writableCode] using hw
+    simp only [List.mem_singleton] at hmem
+    exact Nat.zero_ne_one hmem
 
 /-- The machine-level placement effect of the real machine: the simulation in both channels and all
     four independent specifications of the focused machine, now stated over machine G. -/
