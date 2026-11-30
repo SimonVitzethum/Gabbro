@@ -1,6 +1,7 @@
 module
 
 public import Core.Beobachtung.Satz
+public import Core.Katalog.Rows.HardwareCore.Proofs
 public import Core.Beobachtung.Fluss.Quellfragment
 public import Core.Beobachtung.Fluss.Beschriftung.Beweise.Ausgabe
 public import Core.Verfeinerung.Formen.Familie
@@ -34,9 +35,10 @@ def ProtokollwahlNI (form : SchrittWahl PUnit → Prop) : Prop :=
       ρ₁.zeit.spur t = some (w, spur) → form w →
       Kopplung E ρ₁ ρ₂ predictor t t → Kopplung E ρ₁ ρ₂ predictor (t + 1) (t + 1)
 
-/-- The selected loader row yields the canonical initial state of this fragment. -/
+/-- The selected loader hardware row yields the canonical initial state of this fragment. Only the target and
+    the loader row are used, so the environment rows are not a premise (§2.4). -/
 theorem fragment_geladen (p : Fragment) (plattform : Plattform) {h : Umgebung}
-    {s : AussenStart} (hardware : Hardware (p.einheit plattform).katalog h)
+    {s : AussenStart} (hardware : HardwareCore (p.einheit plattform).katalog h)
     (zul : (p.einheit plattform).ZulStart h s) :
     (p.einheit plattform).laden s (h.lade (p.einheit plattform).bild) =
       some (I.startzustand (p.einheit plattform) s).2 := by
@@ -58,7 +60,7 @@ theorem fragment_zustand_some {p : Fragment} {plattform : Plattform}
   | zero =>
     refine ⟨(I.startzustand (p.einheit plattform) ρ.start).2, ?_⟩
     rw [lauf.anfang]
-    exact fragment_geladen p plattform lauf.1 lauf.2.2.1
+    exact fragment_geladen p plattform (hardware_to_core lauf.1) lauf.2.2.1
   | succ t ih =>
     obtain ⟨s, hs⟩ := ih
     have ht := ρ.zeit.takt t
@@ -436,8 +438,8 @@ def PauseNIAussage : Prop :=
 theorem fragment_start_ni (p : Fragment) (plattform : Plattform) :
     StartFlussLokal (p.einheit plattform) → StartNIPflicht (p.einheit plattform) := by
   intro quelle h₁ h₂ ρ₁ ρ₂ vergleich predictor
-  have lad₁ := fragment_geladen p plattform vergleich.links.1 vergleich.links.2.2.1
-  have lad₂ := fragment_geladen p plattform vergleich.rechts.1 vergleich.rechts.2.2.1
+  have lad₁ := fragment_geladen p plattform (hardware_to_core vergleich.links.1) vergleich.links.2.2.1
+  have lad₂ := fragment_geladen p plattform (hardware_to_core vergleich.rechts.1) vergleich.rechts.2.2.1
   have z₁ : ρ₁.zeit.zustand 0 = some (I.startzustand (p.einheit plattform) ρ₁.start).2 := by
     rw [vergleich.links.anfang, lad₁]
   have z₂ : ρ₂.zeit.zustand 0 = some (I.startzustand (p.einheit plattform) ρ₂.start).2 := by
