@@ -59,7 +59,22 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.TransitionToRefAussage, 14993326737207422236),
   (`Gabbro.Core.Base.Impl.DeviceControlErrorIffAussage, 8904954867537909018),
   (`Gabbro.Core.Base.Impl.DeviceControlFrameAussage, 13702782360790130332),
-  (`Gabbro.Core.Base.Impl.ExternalSatisfiableAussage, 645921618686843876)
+  (`Gabbro.Core.Base.Impl.ExternalSatisfiableAussage, 645921618686843876),
+  (`Gabbro.Core.Linken.EintritteImModulAussage, 12781734665664018129),
+  (`Gabbro.Core.Linken.EintrittAmSegmentStartAussage, 13119344677292919710),
+  (`Gabbro.Core.Base.Impl.Group.InvisibleAussage, 16328699103535614065),
+  (`Gabbro.Core.Base.Impl.Group.ClockReadAussage, 2583508496147322746),
+  (`Gabbro.Core.Base.Impl.Group.ProtectedReadAussage, 9770106815798959022),
+  (`Gabbro.Core.Base.Impl.Group.PersistAussage, 15663313278525065035),
+  (`Gabbro.Core.Base.Impl.Group.SuspendSystemAussage, 8879710763755551984),
+  (`Gabbro.Core.Base.Impl.Group.SuspendCoreAussage, 5841840914938731441),
+  (`Gabbro.Core.Base.Impl.Group.ResumeArrivalAussage, 4822988146094600552),
+  (`Gabbro.Core.Base.Impl.Group.LaneAussage, 16610161188035134628),
+  (`Gabbro.Core.Base.Impl.Group.BarrierAussage, 12538095213690723424),
+  (`Gabbro.Core.Base.Impl.Group.SpecialCellAussage, 3193001862876000126),
+  (`Gabbro.Core.Base.Impl.Group.RedundantCompareAussage, 6635781815771155691),
+  (`Gabbro.Core.Base.Impl.Group.BExternalPart3SatisfiableAussage, 2591718081717398708),
+  (`Gabbro.Core.Base.Impl.Group.BExternalPart3FilledAussage, 8329847822421029367)
 ]
 
 end Gabbro.Core.Waechter
