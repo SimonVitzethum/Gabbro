@@ -42,18 +42,16 @@ theorem formExprShape_erfuellbar : ∃ (scope : Scope) (e : Expr scope .bool), F
 theorem logicAndValue {scope : Scope} (left right : Expr scope .bool) (ρ : Umgebung scope) :
     (Expr.logic .and left right).wert ρ = ((left.wert ρ) && (right.wert ρ)) := by
   simp only [Expr.wert]
-  cases h : (left.wert ρ) <;> cases (right.wert ρ) <;>
-    simp only [h, Logic.skips, Bool.true_eq_false, Bool.false_eq_true, if_true, if_false,
-      Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
-      Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false]
+  cases h : (left.wert ρ)
+  · simp only [h, Logic.skips, if_pos rfl, Bool.false_and]
+  · simp only [h, Logic.skips, if_neg (by decide : ¬ (true = false)), Bool.true_and]
 
 theorem logicOrValue {scope : Scope} (left right : Expr scope .bool) (ρ : Umgebung scope) :
     (Expr.logic .or left right).wert ρ = ((left.wert ρ) || (right.wert ρ)) := by
   simp only [Expr.wert]
-  cases h : (left.wert ρ) <;> cases (right.wert ρ) <;>
-    simp only [h, Logic.skips, Bool.true_eq_false, Bool.false_eq_true, if_true, if_false,
-      Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
-      Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false]
+  cases h : (left.wert ρ)
+  · simp only [h, Logic.skips, if_neg (by decide : ¬ (false = true)), Bool.false_or]
+  · simp only [h, Logic.skips, if_pos rfl, Bool.true_or]
 
 /-- **Formula translation soundness**: the translated formula holds exactly when the source
     Boolean expression is true, in the assignment built from one runtime environment. -/
