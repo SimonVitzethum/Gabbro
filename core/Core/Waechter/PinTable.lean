@@ -233,7 +233,9 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Speicher.Graph.Armv8ZuImmAussage, 17252522277351105412),
   (`Gabbro.Core.Speicher.Graph.Armv8ZuImmErfuellbarAussage, 14386921841901806764),
   (`Gabbro.Core.Linken.LinkAkzeptanzInhaltAussage, 16781338220861190454),
-  (`Gabbro.Core.Linken.LinkAkzeptanzInhaltErfuellbarAussage, 17653407699422750755)
+  (`Gabbro.Core.Linken.LinkAkzeptanzInhaltErfuellbarAussage, 17653407699422750755),
+  (`Gabbro.Core.Ast.Semantik.PointerTypeBindingErfuellbarAussage, 0),
+  (`Gabbro.Core.Ast.Semantik.PointerTypeUseEigenAussage, 0)
 ]
 
 end Gabbro.Core.Waechter

@@ -206,5 +206,6 @@ public import Core.Sicherheit.Base.Den.Cases.Call.CallOk
 public import Core.Sicherheit.Base.Den.Cases.Call.IndirectOk
 public import Core.Sicherheit.Base.Den.Cases.Call.BindOk
 public import Core.Linken.Montage.LinkAkzeptanzInhalt
+public import Core.Ast.Inventory.Entries.PointerTypeUseEigen
 
 #check_core
