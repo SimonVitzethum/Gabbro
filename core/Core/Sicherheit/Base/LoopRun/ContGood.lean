@@ -189,3 +189,7 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
 termination_by n
 end
 
+
+#check ContGood.eq_1
+#check ContGood.eq_def
+#check FrameGood.eq_1
