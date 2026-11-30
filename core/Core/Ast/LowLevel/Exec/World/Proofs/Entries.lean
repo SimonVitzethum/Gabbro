@@ -73,7 +73,7 @@ def worldEntry (constructor : Lean.Name) : RegistryEntry constructor (worldSchem
     ⟨worldDecisionProof, worldIsolationProof⟩,
     ⟨worldMeaning, worldEvaluate_total⟩,
     worldPurityProof,
-    worldPurityProof,
+    ⟨worldPurityProof, worldElseProof⟩,
     ⟨worldPurityProof, worldElseProof⟩,
     worldSatisfiable⟩
 
