@@ -21,7 +21,7 @@ meta import Core.Ast.LowLevel.Iommu.AttachmentEntry
 meta import Core.Ast.LowLevel.Iommu.FaultEntry
 meta import Core.Ast.LowLevel.Exec.Proofs.Entries
 meta import Core.Ast.LowLevel.Cell.Proofs.Entries
-meta import Core.Ast.LowLevel.Guest.Registry
+meta import Core.Ast.LowLevel.Exec.Guest.Registry
 meta import Core.Ast.LowLevel.Proofs.RegionRegistry
 meta import Core.Ast.Semantik.Runtime.Klasse.Pflichten
 meta import Core.Ast.Semantik.Runtime.Atom.Aussagen

@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Guest.Spelling
+public import Core.Ast.LowLevel.Exec.Guest.Spelling
 
 @[expose] public section
 

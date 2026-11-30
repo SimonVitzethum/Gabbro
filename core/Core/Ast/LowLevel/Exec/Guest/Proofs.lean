@@ -1,7 +1,7 @@
 module
 
-public import Core.Ast.LowLevel.Guest.Parse
-public import Core.Ast.LowLevel.Guest.Meaning
+public import Core.Ast.LowLevel.Exec.Guest.Parse
+public import Core.Ast.LowLevel.Exec.Guest.Meaning
 
 @[expose] public section
 
@@ -44,7 +44,10 @@ def GuestRightNeverHaltAussage : Prop :=
 
 theorem guestRightNeverHalt : GuestRightNeverHaltAussage := by
   intro policy op s outcome h
-  cases outcome <;> simp
+  cases outcome with
+  | did frame => exact ⟨frame, 0, Or.inl rfl⟩
+  | copied frame count => exact ⟨frame, count, Or.inr (Or.inl rfl)⟩
+  | faulted frame count => exact ⟨frame, count, Or.inr (Or.inr rfl)⟩
 
 def guestName : Identifier :=
   keywordName 'g' [] (by decide) (by intro c h; cases h)
