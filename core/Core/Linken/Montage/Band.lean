@@ -156,4 +156,92 @@ theorem kopf_im_band (plan : Bauplan) (s : Zustand) (c : Kontext) (b : Befehl)
   cases heq
   exact head'
 
+/-- Head localization with the generated bridge excluded only at the last slot of its own band.
+    A user instruction `springe 1` inside a band is admitted; the premise rules out exactly the
+    synthesized transfer, which `bindefragment` places at the band's last slot. -/
+theorem kopf_foldl_mitBand' (ms : List Modul) (acc : Fragment) (s : Zustand) (c : Kontext) (b : Befehl)
+    (hleacc : acc.code.length ≤ (s.lokal c).pc)
+    (hnotbridge : ∀ o m, (o, m) ∈ modulBaender ms acc.code.length →
+      o ≤ (s.lokal c).pc → (s.lokal c).pc < o + m.fragment.code.length →
+      ¬ ((s.lokal c).pc = o + m.fragment.code.length - 1 ∧ b = .springe 1))
+    (head : kopf ((bindefragmente ms).foldl Fragment.anhaengen acc).code s c = some b) :
+    ∃ o m, (o, m) ∈ modulBaender ms acc.code.length ∧
+      o ≤ (s.lokal c).pc ∧ (s.lokal c).pc < o + m.fragment.code.length ∧
+      kopf m.fragment.code (zustandImModul o c s) c = some b := by
+  induction ms generalizing acc s with
+  | nil =>
+      have hcode := kopf_code head
+      change acc.code[(s.lokal c).pc]? = some b at hcode
+      rw [List.getElem?_eq_none hleacc] at hcode
+      cases hcode
+  | cons m rest ih =>
+      let bound := m.bindefragment (hatFortsetzung rest)
+      have hlenbound : (acc.anhaengen bound).code.length =
+          acc.code.length + m.fragment.code.length := by
+        simp only [bound, fragment_anhaengen_code, List.length_append, bindefragment_laenge]
+      change kopf ((bindefragmente rest).foldl Fragment.anhaengen (acc.anhaengen bound)).code s c = some b at head
+      by_cases hlt : (s.lokal c).pc < (acc.anhaengen bound).code.length
+      · have hbound := kopf_foldl_anhaengen_vorne (bindefragmente rest) (acc.anhaengen bound) s c b hlt head
+        by_cases hacc_lt : (s.lokal c).pc < acc.code.length
+        · omega
+        · have hge : acc.code.length ≤ (s.lokal c).pc := Nat.le_of_not_gt hacc_lt
+          have head_bound := kopf_anhaengen_hinten acc bound s c b hge hbound
+          have lookup : bound.code[((zustandImModul acc.code.length c s).lokal c).pc]? = some b := kopf_code head_bound
+          rcases bindefragment_befehl m rest _ b lookup with input | bridge
+          · refine ⟨acc.code.length, m, ?_, hge, ?_, ?_⟩
+            · simp only [modulBaender, List.mem_cons]
+              exact Or.inl trivial
+            · have hpos := (List.getElem?_eq_some_iff.mp input).1
+              rw [zustandImModul_lokal_pc] at hpos
+              omega
+            · rw [kopf_gleich_am_pc m.fragment.code bound.code
+                (zustandImModul acc.code.length c s) c (input.trans lookup.symm)]
+              exact head_bound
+          · obtain ⟨hbeq, hposlen, _⟩ := bridge
+            have hrelpos : ((zustandImModul acc.code.length c s).lokal c).pc =
+                (s.lokal c).pc - acc.code.length := by
+              rw [zustandImModul_lokal_pc]
+            rw [hrelpos] at hposlen
+            have hltmod : (s.lokal c).pc < acc.code.length + m.fragment.code.length := by omega
+            exfalso
+            exact (hnotbridge acc.code.length m (by
+                simp only [modulBaender, List.mem_cons]
+                exact Or.inl trivial) hge hltmod ⟨by omega, hbeq⟩)
+      · have hge : (acc.anhaengen bound).code.length ≤ (s.lokal c).pc := Nat.le_of_not_gt hlt
+        rcases ih (acc.anhaengen bound) s hge (fun o m' hmem' ho hl' => by
+            intro hb
+            apply hnotbridge o m'
+            · simp only [modulBaender, List.mem_cons]
+              exact Or.inr (by simpa only [hlenbound] using hmem')
+            · exact ho
+            · exact hl'
+            · exact hb) head with ⟨o, m', hmem, hle', hlt', headm'⟩
+        refine ⟨o, m', ?_, hle', hlt', headm'⟩
+        simp only [modulBaender, List.mem_cons]
+        exact Or.inr (by simpa only [hlenbound] using hmem)
+
+/-- The band-indexed head localization whose bridge premise holds only at the band's last slot.
+    This is the form used by the surgery: the segment predicate excludes the generated transfer
+    only at that slot. -/
+theorem kopf_im_band' (plan : Bauplan) (s : Zustand) (c : Kontext) (b : Befehl)
+    (o : Nat) (m : Modul) (hband : (o, m) ∈ modulBaender plan.module 0)
+    (hle : o ≤ (s.lokal c).pc) (hlt : (s.lokal c).pc < o + m.fragment.code.length)
+    (hnotbridge : ¬ ((s.lokal c).pc = o + m.fragment.code.length - 1 ∧ b = .springe 1))
+    (head : kopf (verknuepfteFragmente plan).code s c = some b) :
+    kopf m.fragment.code (zustandImModul o c s) c = some b := by
+  unfold verknuepfteFragmente at head
+  rcases kopf_foldl_mitBand' plan.module Fragment.leer s c b
+      (by simp only [Fragment.leer, List.length_nil, Nat.zero_le])
+      (fun o' m' hband' hle' hlt' => by
+        intro hb
+        have heq := modulBaender_eindeutig plan.module 0 (s.lokal c).pc o m hband ⟨hle, hlt⟩
+          o' m' hband' ⟨hle', hlt'⟩
+        cases heq
+        exact hnotbridge hb)
+      head with ⟨o', m', hband', hle', hlt', head'⟩
+  have heq := modulBaender_eindeutig plan.module 0 (s.lokal c).pc o m hband ⟨hle, hlt⟩
+    o' m' hband' ⟨hle', hlt'⟩
+  cases heq
+  exact head'
+
 end Gabbro.Core.Linken
