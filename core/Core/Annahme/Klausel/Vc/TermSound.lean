@@ -50,6 +50,21 @@ theorem getAt_vec_map {α β : Type} {n : Nat} (v : Vector α n) (f : α → β)
   rw [getAt_map_eq k f v.toArray.toList (by simpa [hvlen] using hk)]
   congr 1
 
+  | .div _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .tupleField _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .recordField _ _ _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .textIndex _ _ => by
+      simp only [termOfExprLayer] at h
+      cases h
+  | .textLength _ => by
+      simp only [termOfExprLayer] at h
+      cases h
 /-- The array locals the term layer translates evaluate to their clause array value. -/
 theorem termOfExprLayer_array_sound {scope : Scope} {element : Ty .value} {count : Nat}
     (e : Expr scope (.array element count)) (ρ : Umgebung scope) (t : Term)
@@ -62,68 +77,13 @@ theorem termOfExprLayer_array_sound {scope : Scope} {element : Ty .value} {count
       cases h
       simp only [envOfUmgebung, envPair, evalTerm, Expr.wert]
       rw [getAt_valsOfScope, valOfWert_array]
-      rfl
-  | .not _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .div _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .compare _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .logic _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
   | .arrayValue _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .tupleValue _ _ _ => by
       simp only [termOfExprLayer] at h
       cases h
   | .tupleField _ _ => by
       simp only [termOfExprLayer] at h
       cases h
-  | .recordValue _ _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
   | .recordField _ _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .variantValue _ _ _ _ _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .textLiteral _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .textConcat _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .textIndex _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .substring _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .textLength _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .optionIsSome _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .lit _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .binary _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .negativeLit _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .trueLit  => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .falseLit  => by
       simp only [termOfExprLayer] at h
       cases h
 
@@ -231,58 +191,25 @@ theorem termOfExprLayer_int_sound (old : Bool) {scope : Scope} {lo hi : Int}
             rw [valOfWert_array]
             change Option.getD (getAt (((index.wert ρ).wert - 0).toNat)
               ((base.wert ρ).toArray.toList.map (valOfWert _))) (.int 0) =
-                .int ((base.wert ρ)[(indexPosition (index.wert ρ) lower upper).val]'
+                .int ((base.wert ρ : Vector (Wert _) _)[(indexPosition (index.wert ρ) lower upper).val]'
                   (indexPosition (index.wert ρ) lower upper).isLt).wert
             rw [Int.sub_zero]
-            rw [getAt_vec_map (base.wert ρ) (valOfWert _)
+            rw [getAt_vec_map (base.wert ρ : Vector (Wert _) _) (valOfWert _)
               _ (indexPosition (index.wert ρ) lower upper).isLt]
             rfl
-  | .not _ => by
-      simp only [termOfExprLayer] at h
-      cases h
   | .div _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .compare _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .logic _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .arrayValue _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .tupleValue _ _ _ => by
       simp only [termOfExprLayer] at h
       cases h
   | .tupleField _ _ => by
       simp only [termOfExprLayer] at h
       cases h
-  | .recordValue _ _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
   | .recordField _ _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .variantValue _ _ _ _ _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .textLiteral _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .textConcat _ _ => by
       simp only [termOfExprLayer] at h
       cases h
   | .textIndex _ _ => by
       simp only [termOfExprLayer] at h
       cases h
-  | .substring _ _ _ => by
-      simp only [termOfExprLayer] at h
-      cases h
   | .textLength _ => by
-      simp only [termOfExprLayer] at h
-      cases h
-  | .optionIsSome _ _ _ => by
       simp only [termOfExprLayer] at h
       cases h
 
@@ -306,11 +233,7 @@ theorem termOfExpr_bool_sound {scope : Scope} (e : Expr scope .bool) (ρ : Umgeb
       cases h
       simp only [envOfUmgebung, envPair, evalTerm, Expr.wert]
       rw [getAt_valsOfScope, valOfWert_bool]
-      rfl
   | .not _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .div _ _ _ => by
       simp only [termOfExpr, termOfExprLayer] at h
       cases h
   | .compare _ _ _ => by
@@ -319,49 +242,7 @@ theorem termOfExpr_bool_sound {scope : Scope} (e : Expr scope .bool) (ρ : Umgeb
   | .logic _ _ _ => by
       simp only [termOfExpr, termOfExprLayer] at h
       cases h
-  | .arrayValue _ _ _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .tupleValue _ _ _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .tupleField _ _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .recordValue _ _ _ _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .recordField _ _ _ _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .variantValue _ _ _ _ _ _ _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .textLiteral _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .textConcat _ _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .textIndex _ _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .substring _ _ _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .textLength _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
   | .optionIsSome _ _ _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .lit _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .binary _ _ _ => by
-      simp only [termOfExpr, termOfExprLayer] at h
-      cases h
-  | .negativeLit _ => by
       simp only [termOfExpr, termOfExprLayer] at h
       cases h
 
