@@ -458,7 +458,28 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Crypto.CtEqCostAussage, 10606890679753637931),
   (`Gabbro.Core.Crypto.CtEqDataAussage, 7165974803516623882),
   (`Gabbro.Core.Crypto.CryptoNoOutsideAlgorithmAussage, 9034303074219970692),
-  (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082)
+  (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082),
+  (`Gabbro.Core.Ast.LowLevel.ImagePrintAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.ImageLayoutAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.ImageEntryTooLargeRefusedAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.PlacementDecisionAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.PlacementRefusedAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.CodeValueProducerAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.MakeExecutableAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.MakeExecutableRefusedAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.NoPublicationRefusedAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.RevokeAliasesAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.MakeExecutableFrameAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.PublicationProtocolAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.ImageMeaningAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.ImageDeclSatisfiableAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.ImageTooLargeSatisfiableAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.PlacementSatisfiableAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.PlacementRefusedSatisfiableAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.MakeExecutableSatisfiableAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.MakeExecutableRefusedSatisfiableAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.ImageSatisfiableAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.ImageAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
