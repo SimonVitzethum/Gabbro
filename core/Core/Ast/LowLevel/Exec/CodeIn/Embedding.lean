@@ -108,6 +108,7 @@ theorem codeEmbedding_erfuellbar :
   refine ⟨Niedrig.startFrame f, .faden 0, 0, 0, ?_, ?_, ?_⟩
   · simp only [Niedrig.startFrame, Zustand.start, placeAdmissible, f, List.contains_cons,
       beq_self_eq_true, List.any_nil, Bool.true_or, Bool.and_true]
+    rfl
   · intro k hwk hek
     rcases hek with ⟨a, ha, hbase, _⟩
     simp only [absCode, Niedrig.startFrame, Zustand.start, f, List.map_nil, List.not_mem_nil] at ha
