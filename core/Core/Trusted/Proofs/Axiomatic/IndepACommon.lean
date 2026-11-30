@@ -25,6 +25,13 @@ theorem hb_forward_of {x : Execution} (hpo : ∀ i j, x.po i j → i < j)
   | trans _ _ ih1 ih2 => omega
 
 /-- Program order of an event-list run goes forward in the index. -/
+theorem ofList_po_mk (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx)
+    (i j : Nat) (e1 e2 : Ev) (hlt : i < j)
+    (e1eq : evs[i]? = some e1) (e2eq : evs[j]? = some e2) (hctx : e1.ctx = e2.ctx) :
+    (Execution.ofList evs dom0 members).po i j :=
+  And.intro hlt (Exists.intro e1 (Exists.intro e2 (And.intro e1eq (And.intro e2eq hctx))))
+
+/-- Program order of an event-list run goes forward in the index. -/
 theorem ofList_po_forward (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx)
     (i j : Nat) (h : (Execution.ofList evs dom0 members).po i j) : i < j :=
   h.1
@@ -51,13 +58,14 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
         cases h
     · intro h
       have hlen : i < evs.length := h
-      have hsome : (evs[i]?).isSome = true := h
       cases hev : evs[i]? with
       | some v =>
         have e : (Execution.ofList evs dom0 members).event i = some v := hev
         rw [e]
         rfl
       | none =>
+        have hsome : evs[i]? = some evs[i] :=
+          (List.getElem?_eq_some_getElem_iff hlen).mpr trivial
         rw [hev] at hsome
         cases hsome
   · intro i j e1 e2 h h1 h2
