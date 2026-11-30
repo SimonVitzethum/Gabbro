@@ -13,6 +13,8 @@ public import Core.Speicher.Litmus.Lowering.X86Tso.ZeugeKonsistent
 
 namespace Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
 
+local macro "sx_klein" : tactic => `(tactic| simp only [sxGraph, sxLab, sxPo, sxRf, sxMo, Graph.po, Graph.rf, Graph.mo, Graph.schreibt, Graph.liest, Graph.modus, Graph.istZaun, Graph.istSCZaun, Graph.istRmw, Graph.sc, Modus.stark, Modus.atomar, Art.schreibt, Art.liest, reduceCtorEq] <;> decide)
+
 /-- **The lowering with an SC fence is satisfiable and non-trivial.** The source has an
     `seq_cst` fence, a non-`seq_cst` fence, a real release/acquire synchronisation with a reads-from
     edge, and two program-order incomparable events in different contexts. -/
@@ -26,22 +28,22 @@ def XLowerErfuellbarScFenceAussage : Prop :=
 theorem xlower_erfuellbar_scFence : XLowerErfuellbarScFenceAussage := by
   have hsw : sxGraph.sw .wr .rr := by
     refine ⟨.wr, .wr, .rr, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · exact Or.inl ⟨rfl, by decide, by decide⟩
-    · exact Graph.Rs.selbst (by decide) (by decide)
+    · exact Or.inl ⟨rfl, by sx_klein, by sx_klein⟩
+    · exact Graph.Rs.selbst (by sx_klein) (by sx_klein)
     · change sxRf .wr .rr
       decide
     · change (sxLab .rr).modus.atomar
       decide
     · change (sxLab .rr).art.liest
       decide
-    · exact Or.inl ⟨rfl, by decide, by decide⟩
+    · exact Or.inl ⟨rfl, by sx_klein, by sx_klein⟩
   have hrf : sxGraph.rf .wr .rr := by
     change sxRf .wr .rr
     decide
   refine ⟨SxEreignis, TxEreignis, Bool, Nat, sxGraph, txGraph, sxZuTx, sxAbbildung,
     txXtsoKonsistent, ?_, ?_, ?_, ?_⟩
-  · exact ⟨.fs, by decide⟩
-  · exact ⟨.fr, by decide, by decide⟩
+  · exact ⟨.fs, by sx_klein⟩
+  · exact ⟨.fr, by sx_klein, by sx_klein⟩
   · exact ⟨.wr, .rr, hsw, hrf⟩
   · refine ⟨.rr, .ws, ?_, ?_, ?_⟩
     · decide
@@ -65,13 +67,13 @@ def XLowerFelderErfuellbarAussage : Prop :=
 theorem xlower_felder_erfuellbar : XLowerFelderErfuellbarAussage := by
   refine ⟨SxEreignis, TxEreignis, Bool, Nat, sxGraph, txGraph, sxZuTx, sxAbbildung,
     txXtsoKonsistent, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact ⟨.ns, by decide, Or.inl rfl⟩
-  · exact ⟨.fr, by decide, by decide⟩
-  · exact ⟨.ws, .ns, by decide, by decide, by decide⟩
-  · exact ⟨.fr, .wr, by decide⟩
-  · exact ⟨.wr, .rr, by decide⟩
-  · exact ⟨.xi, .wr, by decide⟩
-  · exact ⟨.fs, by decide⟩
-  · exact ⟨.ru, by decide⟩
+  · exact ⟨.ns, by sx_klein, Or.inl rfl⟩
+  · exact ⟨.fr, by sx_klein, by sx_klein⟩
+  · exact ⟨.ws, .ns, by sx_klein, by sx_klein, by sx_klein⟩
+  · exact ⟨.fr, .wr, by sx_klein⟩
+  · exact ⟨.wr, .rr, by sx_klein⟩
+  · exact ⟨.xi, .wr, by sx_klein⟩
+  · exact ⟨.fs, by sx_klein⟩
+  · exact ⟨.ru, by sx_klein⟩
 
 end Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
