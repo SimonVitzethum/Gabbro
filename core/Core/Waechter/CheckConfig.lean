@@ -21,6 +21,7 @@ meta import Core.Ast.LowLevel.Iommu.AttachmentEntry
 meta import Core.Ast.LowLevel.Iommu.FaultEntry
 meta import Core.Ast.LowLevel.Exec.Proofs.Entries
 meta import Core.Ast.LowLevel.Cell.Proofs.Entries
+meta import Core.Ast.LowLevel.Guest.Registry
 meta import Core.Ast.LowLevel.Proofs.RegionRegistry
 meta import Core.Ast.Semantik.Runtime.Klasse.Pflichten
 meta import Core.Ast.Semantik.Runtime.Atom.Aussagen
@@ -57,6 +58,15 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.copyVm, `Gabbro.Core.Ast.LowLevel.guestCopyCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.createNestedVcpu, `Gabbro.Core.Ast.LowLevel.nestedVcpuCreateCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.enterNestedVm, `Gabbro.Core.Ast.LowLevel.nestedVcpuEnterCoreEntry)], #[]⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.GuestRightTree, `Gabbro.Core.Ast.LowLevel.guestRightSurfaceSchema, #[
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.enterGuest, `Gabbro.Core.Ast.LowLevel.enterGuestEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.entrySyscall, `Gabbro.Core.Ast.LowLevel.entrySyscallEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.copyFromGuest, `Gabbro.Core.Ast.LowLevel.copyFromGuestEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.copyToGuest, `Gabbro.Core.Ast.LowLevel.copyToGuestEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantPorts, `Gabbro.Core.Ast.LowLevel.grantPortsEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantDevice, `Gabbro.Core.Ast.LowLevel.grantDeviceEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantCycles, `Gabbro.Core.Ast.LowLevel.grantCyclesEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantRegister, `Gabbro.Core.Ast.LowLevel.grantRegisterEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemTree, `Gabbro.Core.Ast.LowLevel.schemaMem, #[
     (`Gabbro.Core.Ast.LowLevel.MemTree.splitAt, `Gabbro.Core.Ast.LowLevel.splitAtEntry), (`Gabbro.Core.Ast.LowLevel.MemTree.regionAt, `Gabbro.Core.Ast.LowLevel.regionAtEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.splitPages, `Gabbro.Core.Ast.LowLevel.splitPagesEntry),
