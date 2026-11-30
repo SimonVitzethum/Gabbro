@@ -126,5 +126,6 @@ public import Core.Speicher.Litmus.Hardware.AArch64.Katalog
 
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Ast.Expression.Index.Registry
+public import Core.Ast.LowLevel.Guest.Registry
 
 #check_core
