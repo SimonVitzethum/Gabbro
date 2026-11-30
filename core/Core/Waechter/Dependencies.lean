@@ -165,5 +165,29 @@ public meta def acceptanceErrors (env : Environment) (index : DependencyIndex) (
       if isAcceptance name then
         errors := errors.push s!"ideal dependency {root} -> {name} reaches acceptance"
   return errors
-
+/-- Tier 1 must not hide trusted text: every definition and statement that a self-contained trusted module
+    uses lies in a module of the trusted base. Theorems are leaves, since the kernel checks their proofs. -/
+public meta def trustedClosureErrors (env : Environment) (trusted pure : List Name) : Array String := Id.run do
+  let mut errors := #[]
+  let mut seen : Std.HashSet Name := {}
+  let mut pending : List Name := []
+  for modName in pure do
+    match env.getModuleIdx? modName with
+    | some index => pending := env.header.moduleData[index.toNat]!.constNames.toList ++ pending
+    | none => errors := errors.push s!"self-contained trusted module {modName} is not imported"
+  while let name :: rest := pending do
+    pending := rest
+    if seen.contains name then continue
+    seen := seen.insert name
+    let some info := env.find? name | continue
+    if info matches .thmInfo _ then continue
+    for dep in info.getUsedConstantsAsSet.toArray do
+      if !isCoreConstant env dep then continue
+      if (env.find? dep).any (· matches .thmInfo _) then continue
+      if let some index := env.getModuleIdxFor? dep then
+        let declaring := env.header.modules[index.toNat]!.module
+        unless trusted.contains declaring do
+          errors := errors.push s!"trusted text {name} uses {dep} from {declaring}, outside the trusted base"
+      pending := dep :: pending
+  return errors
 end Gabbro.Core.Waechter
