@@ -137,6 +137,8 @@ def witnessRun : List BaseConfig :=
 theorem step_c0 : BaseStep c0 c1 := by rfl
 theorem step_c1 : BaseStep c1 c2 := by rfl
 theorem step_c2 : BaseStep c2 c3 := by rfl
+theorem probe_c3_status : c3.status = .running := by rfl
+
 theorem step_c3 : BaseStep c3 c4 := by
   simp only [BaseStep, baseStep, stepNext, c0, c1, c2, c3, c4, witnessStart, mk,
     restCont, stepFrameTotal, stepFrame, stepBlock, stepStmt, stepCore, findFunction,
