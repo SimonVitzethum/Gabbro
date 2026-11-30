@@ -289,9 +289,9 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                 have head_k : kopf (verknuepfteFragmente plan).code (ρ.zeit.zustand k) c = some b0 := head_k0
                 by_cases hcall : IstRufOderRueckkehr b0 = true
                 · have hbforms := istRufOderRueckkehr_forms b0 hcall
-                exact eintritt_nach_kontrollschritt plan (verknuepfteFragmente plan) hlink hpriv
-                  ρ hρ t.val i₀ k m off c b0 u0 w0 plan0 spur0 hband hki hi₀t hseg₀ head_k
-                  hbforms regelK aus hnotclosed_t
+                  exact eintritt_nach_kontrollschritt plan (verknuepfteFragmente plan) hlink hpriv
+                    ρ hρ t.val i₀ k m off c b0 u0 w0 plan0 spur0 hband hki hi₀t hseg₀ head_k
+                    hbforms regelK aus hnotclosed_t
                 · have hcallfalse : IstRufOderRueckkehr b0 = false := by
                     cases hval : IstRufOderRueckkehr b0 <;> simp_all
                   by_cases hbridge : b0 = .springe 1
@@ -391,11 +391,13 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                       plan0.aktion sperren spur0.aussen fa
                   have hlokalnext : (ρ.zeit.zustand (k + 1)).lokal c = (ρ.zeit.zustand k).lokal c := by
                     rw [nextEq, hlokalf, hlokalu]
-                  exact eintritt_nach_ruhendem_frame plan (verknuepfteFragmente plan) hlink hpriv
-                    hwell ρ hρ m off c k hband hruht hlokalnext
-                    (by simpa only [← hki] using (hd₀.1 i₀ (by omega) hi₀t).1)
-                    (by simpa only [← hki] using (hd₀.1 i₀ (by omega) hi₀t).2)
-                    (by simpa only [← hki] using hstat_i)
+                  exact eintrittszustand_gleich m off c (s := ρ.zeit.zustand (k + 1))
+                    (s' := ρ.zeit.zustand i₀) (by rw [← hki]) (by rw [← hki])
+                    (eintritt_nach_ruhendem_frame plan (verknuepfteFragmente plan) hlink hpriv
+                      hwell ρ hρ m off c k hband hruht hlokalnext
+                      (by simpa only [← hki] using (hd₀.1 i₀ (by omega) hi₀t).1)
+                      (by simpa only [← hki] using (hd₀.1 i₀ (by omega) hi₀t).2)
+                      (by simpa only [← hki] using hstat_i))
           | antwort keinA astep =>
               obtain ⟨_, _, _, hnext⟩ := astep
               have hstatusgl : (ρ.zeit.zustand (k + 1)).status c = (ρ.zeit.zustand k).status c := by
@@ -420,11 +422,14 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
               obtain ⟨kk, irq, cc, nmi, _, _, _, hruhtcc, _, _, hnextI⟩ := istep
               by_cases hcw : c = cc
               · subst cc
-                exact eintritt_nach_ruhendem_frame plan (verknuepfteFragmente plan) hlink hpriv
-                  hwell ρ hρ m off c k hband hruhtcc
-                  (by rw [hnextI]; rfl)
-                  (by simpa only [← hki] using hpc_i.1) (by simpa only [← hki] using hpc_i.2)
-                  (by simpa only [← hki] using hstat_i)
+                exact eintrittszustand_gleich m off c (s := ρ.zeit.zustand (k + 1))
+                  (s' := ρ.zeit.zustand i₀) (by rw [← hki]) (by rw [← hki])
+                  (eintritt_nach_ruhendem_frame plan (verknuepfteFragmente plan) hlink hpriv
+                    hwell ρ hρ m off c k hband hruhtcc
+                    (by rw [hnextI]; rfl)
+                    (by simpa only [← hki] using hpc_i.1)
+                    (by simpa only [← hki] using hpc_i.2)
+                    (by simpa only [← hki] using hstat_i))
               · have hstatusgl : (ρ.zeit.zustand (k + 1)).status c = (ρ.zeit.zustand k).status c := by
                   rw [hnextI]
                   simp only [Zustellzustand, Function.update_of_ne (fun h => hcw h.symm)]
