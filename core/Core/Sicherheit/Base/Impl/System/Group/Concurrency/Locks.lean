@@ -36,8 +36,8 @@ def enqueueShared (s : Shared) (c : Ref.Ctx) (l : Nat) : Shared :=
 
 /-- Shared state after releasing lock `l`: hand it to the queue head, or leave it free. -/
 def releaseShared (s : Shared) (l : Nat) : Shared :=
-  let lo := Ref.upd s.lockOwner l (s.lockQueue l).head?
-  let lq := Ref.upd s.lockQueue l (s.lockQueue l).drop 1
+  let lo := Ref.upd s.lockOwner l (List.head? (s.lockQueue l))
+  let lq := Ref.upd s.lockQueue l (List.drop 1 (s.lockQueue l))
   { s with lockOwner := lo, lockQueue := lq }
 
 /-- Shared state after waiting on lock `l`: release it and join its queue. -/
