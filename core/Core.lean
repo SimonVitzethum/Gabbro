@@ -166,6 +166,8 @@ public import Core.Katalog.Rows.RiscV.Lowering.StandardAussage
 public import Core.Trusted.Proofs.System.Group.AllRulesCombinators
 public import Core.Trusted.Proofs.System.Group.AllRulesRefines
 public import Core.Ast.Expression.SExprRes
+public import Core.Ast.Program.Sugar.Elsif
+public import Core.Ast.Program.Sugar.AwaitSwap
 
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungBand
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungZiel
