@@ -41,7 +41,8 @@ def CodePublicationRow.ordersPublication (row : CodePublicationRow) : Bool :=
 /-- Structural well-formedness: no step is named twice and a row may claim to publish only when its
     steps order publication. Nothing about hardware is narrowed by this condition. -/
 def CodePublicationRow.gut (row : CodePublicationRow) : Prop :=
-  row.steps.Nodup ∧ (row.publishes = true → row.ordersPublication = true)
+  row.steps.eraseDups.length == row.steps.length = true ∧
+    (row.publishes = true → row.ordersPublication = true)
 
 /-- The row for x86-64: one serialising step on every core of the set. -/
 def x86PublicationRow : CodePublicationRow :=
@@ -74,13 +75,13 @@ theorem codePublicationRows_gut : ∀ row ∈ codePublicationRows, CodePublicati
   simp only [codePublicationRows, List.mem_cons, List.not_mem_nil] at member
   rcases member with rfl | member
   · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, x86PublicationRow]
-    decide
+    exact ⟨rfl, fun _ => rfl⟩
   · rcases member with rfl | member
     · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, aarch64PublicationRow]
-      decide
+      exact ⟨rfl, fun _ => rfl⟩
     · rcases member with rfl | impossible
       · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, riscv64PublicationRow]
-        decide
+        exact ⟨rfl, fun _ => rfl⟩
       · cases impossible
 
 theorem codePublicationRow_gut (platform : Plattform) :
@@ -88,13 +89,13 @@ theorem codePublicationRow_gut (platform : Plattform) :
   cases platform
   · simp only [codePublicationRow, CodePublicationRow.gut, CodePublicationRow.ordersPublication,
       x86PublicationRow]
-    decide
+    exact ⟨rfl, fun _ => rfl⟩
   · simp only [codePublicationRow, CodePublicationRow.gut, CodePublicationRow.ordersPublication,
       aarch64PublicationRow]
-    decide
+    exact ⟨rfl, fun _ => rfl⟩
   · simp only [codePublicationRow, CodePublicationRow.gut, CodePublicationRow.ordersPublication,
       riscv64PublicationRow]
-    decide
+    exact ⟨rfl, fun _ => rfl⟩
 
 theorem codePublicationRow_publishes (platform : Plattform) :
     (codePublicationRow platform).publishes = true := by

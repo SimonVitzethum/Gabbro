@@ -44,7 +44,7 @@ def ImageTooLargeSatisfiableAussage : Prop :=
 
 theorem image_too_large_satisfiable : ImageTooLargeSatisfiableAussage := by
   refine ⟨imageTooLargeRecord, imageTooLargeEntry, 510, rfl, ?_⟩
-  decide
+  omega
 
 /-- The placement form has a non-empty accepted instance. -/
 def PlacementSatisfiableAussage : Prop :=
