@@ -123,7 +123,7 @@ meta import Core.Waechter.Check
 public import Core.Waechter.Table.RootImports3
 public import Core.Sicherheit.Base.LoopRun.BodyProjection
 public import Core.Sicherheit.Base.LoopRun.BodyStep
-public import Core.Sicherheit.Base.LoopRun.StepCoreProj
+public import Core.Sicherheit.Base.LoopRun.Erase
 public import Core.Sicherheit.Base.LoopRun.ActiveLoopsInvRun
 
 public import Core.Katalog.Rows.RiscV.Lowering.Standard
