@@ -182,7 +182,7 @@ theorem txXtsoKonsistent : txGraph.XtsoKonsistent where
         rcases hmo with ⟨hf, _⟩ | ⟨hf, _⟩ | ⟨hf, _⟩ | ⟨hf, _⟩ | ⟨hf, _⟩ | ⟨_, hw'⟩
         all_goals first
           | cases hf
-          | (subst w'; rcases hmo' with h | h | h <;> cases h)
+          | (subst w'; rcases hmo' with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> cases h)
     all_goals contradiction
   liest_vorher := by
     intro w u hrf hu
