@@ -375,9 +375,10 @@ theorem stepFrame_erase {outer inner : Scope} (env : Umgebung inner) (functions 
   | breakMark label loopEnv =>
       simp only [eraseFrame, stepFrame, Option.map_none]
   | callReturnVoid callerEnv callerRest =>
-      simp only [eraseFrame, stepFrame, Option.map_none]
+      simp only [eraseFrame, stepFrame, Option.map_some]
+      rfl
   | callReturnBind callerEnv binding rest outerRest' =>
-      simp only [eraseFrame, stepFrame, Option.map_none]
+      simp only [eraseFrame, stepFrame, Option.map_some, halt, mk, eraseConfig, eraseCont]
 
 theorem stepFrameTotal_erase {outer inner : Scope} (env : Umgebung inner) (functions : List BFunction)
     (frame : BFrame outer inner) (outerRest : BCont outer) :

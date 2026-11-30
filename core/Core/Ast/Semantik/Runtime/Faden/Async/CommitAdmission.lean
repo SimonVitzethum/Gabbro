@@ -221,16 +221,17 @@ theorem AsyncExecutorUnit.no_admitted_commit (u : AsyncExecutorUnit capacity)
       u.decoded_rmw_head run tick seen
     exact (u.no_admitted_rmw_head accepted (run.zeit.zustand tick) context z mode kind head granted).elim
 
-/-- The required replay cannot be supplied by any current canonical source
-    unit. The conclusion uses the replay of the same real machine. -/
-theorem asyncExecutorLibrary_refuted : ¬ ∃ (u : AsyncExecutorUnit 0), AsyncExecutorLibraryAussage u := by
-  rintro ⟨u, accepted, _, _, _, ideal, _, _, _, _, replay⟩
+/-- The library's safety premises rule out the wake-during-poll replay: local
+    source flow refuses every decoded commit, so the wake cut cannot be
+    observed on an ideal run of the same unit. This is why the replay is not a
+    conjunct of the library claim (S8 leaves progress unclaimed). -/
+theorem asyncExecutorLibrary_replay_refuted (u : AsyncExecutorUnit 0)
+    (lib : AsyncExecutorLibraryAussage u) (ideal : I.Lauf u.sourceMachine) :
+    ¬ AsyncExecutorReplay (u.commits ideal.zeit.spur)
+        (fun tick => some (ideal.zeit.zustand tick).epoche) := by
+  intro replay
   obtain ⟨tick, _, _, _, _, _, _, _, _, _, _, _, _, _, _, claimed, _⟩ := replay
-  simp only [AsyncExecutorUnit.commits, u.no_admitted_commit accepted ideal tick, Option.map_none] at claimed
+  simp only [AsyncExecutorUnit.commits, u.no_admitted_commit lib.1 ideal tick, Option.map_none] at claimed
   cases claimed
-
-theorem asyncExecutorLibraryErfuellbar_refuted : ¬ AsyncExecutorLibraryErfuellbarAussage := by
-  rintro ⟨u, accepted, rules, steps, replay⟩
-  exact asyncExecutorLibrary_refuted ⟨u, asyncExecutorLibrary u accepted rules steps replay⟩
 
 end Gabbro.Core.Ast.Semantik

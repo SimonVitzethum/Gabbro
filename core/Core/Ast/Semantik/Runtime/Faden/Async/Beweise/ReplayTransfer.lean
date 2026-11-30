@@ -30,27 +30,4 @@ theorem asyncExecutorReplay_transfer (u : AsyncExecutorUnit capacity)
   rw [sameTrace, sameEpoch]
   exact pattern
 
-/-- The concrete-replay duty is discharged by the library's matched replay
-    witness; no weaker or degenerate run is used. -/
-theorem asyncExecutorConcreteReplay_of_library (u : AsyncExecutorUnit capacity)
-    (lib : AsyncExecutorLibraryAussage u) : AsyncExecutorConcreteReplayAussage u := by
-  obtain ⟨ideal, concrete, _, valid, matched, pattern⟩ := lib.2.2.2.2
-  refine ⟨ideal.umgebung, concrete, valid, ?_⟩
-  exact asyncExecutorReplay_transfer u matched pattern
-
-/-- Any unit satisfying the library statement also satisfies the joint
-    satisfiability statement: acceptance, commit rules and epoch steps are
-    its leading conjuncts, and the concrete replay follows from its last. -/
-theorem asyncExecutorLibraryErfuellbar_of_library (u : AsyncExecutorUnit 0)
-    (lib : AsyncExecutorLibraryAussage u) : AsyncExecutorLibraryErfuellbarAussage := by
-  exact ⟨u, lib.1, lib.2.1, lib.2.2.1, asyncExecutorConcreteReplay_of_library u lib⟩
-
-/-- The joint satisfiability statement reduces exactly to the satisfiability
-    of the library statement; no separate witness construction is duplicated. -/
-theorem asyncExecutorLibraryErfuellbar_of_library_existential
-    (existenz : ∃ u : AsyncExecutorUnit 0, AsyncExecutorLibraryAussage u) :
-    AsyncExecutorLibraryErfuellbarAussage := by
-  obtain ⟨u, lib⟩ := existenz
-  exact asyncExecutorLibraryErfuellbar_of_library u lib
-
 end Gabbro.Core.Ast.Semantik
