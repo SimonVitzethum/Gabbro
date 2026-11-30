@@ -30,11 +30,11 @@ theorem ruhendTraegtEintritt_erfuellbar :
       (Zustandseintritt s 0 (0, 0) c false).lokal c = s.lokal c := by
   let c : Kontext := .handler 0 0 0
   let a : AussenStart := ⟨0, fun _ => none, [], fun _ => none, AussenSicht.leer⟩
+  have hne : ¬(c = eintritt) := by unfold c; intro h; cases h
   refine ⟨inhaltsloserEintritt, .x86_64, a, c, ?_, ?_, ?_, ?_, ?_⟩
-  · have hne : ¬(c = eintritt) := by unfold c; intro h; cases h
-    simp only [I.startzustand, Zustand.start, Fragment.einheit, startdaten, hne, if_false]
+  · simp only [I.startzustand, Zustand.start, Fragment.einheit, startdaten, hne, if_false]
   · simp only [I.startzustand, Zustand.start, Fragment.einheit, startdaten, Eintrittsframe,
-      Rahmen.start, c, if_neg (by intro h; cases h)]
+      Rahmen.start, c, hne, if_false]
   · simp only [inhaltsloserEintritt, c, if_true, Option.getD_some]
   · simp only [Zustandseintritt, Function.update_self]
   · rfl
