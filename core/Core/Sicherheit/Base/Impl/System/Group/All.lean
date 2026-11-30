@@ -65,15 +65,16 @@ theorem sec2_wrapCan : wrapCan sec2 wrapOp0 := by
         rw [allocCells_other sec1 nonceCreateOp0 100 (by decide : (100 : Nat) ≠ 200)]
         exact allocCells_self groupStart keyCreateOp0
       rw [hcell100]
-      simp only [allocCell, reduceCtorEq, and_self, true_and, and_true]
+      simp only [allocCell, keyCreateOp0, reduceCtorEq, and_self, true_and, and_true]
     · simp only [nonceFresh, wrapEnv]
       dsimp [wrapOp0]
       have hcell200 : sec2.toRef.cells 200 = some (allocCell sec1 nonceCreateOp0) := by
         change (allocApply sec1 nonceCreateOp0).toRef.cells 200 = some (allocCell sec1 nonceCreateOp0)
         exact allocCells_self sec1 nonceCreateOp0
       rw [hcell200]
-      simp only [allocCell, sec2, sec1, sec0, groupStart, allocApply, BaseSystem.withShared,
-        allocShared, BaseSystem.toRef, reduceCtorEq, and_self, true_and, and_true]
+      simp only [allocCell, nonceCreateOp0, sec2, sec1, sec0, groupStart, allocApply,
+        BaseSystem.withShared, allocShared, BaseSystem.toRef, BaseSystem.empty, Shared.empty,
+        reduceCtorEq, and_self, true_and, and_true]
 
 theorem sec3_measureCan : accessCan sec3 measureOp0 := by
   unfold accessCan
