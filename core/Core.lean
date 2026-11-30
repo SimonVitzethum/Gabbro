@@ -309,6 +309,8 @@ public import Core.Katalog.Rows.HardwareCore.Form
 public import Core.Katalog.Rows.HardwareCore.Proofs
 public import Core.Maschine.Schritte.LaeufeCore
 public import Core.Maschine.Schritte.LaeufeCoreNonEmpty
+public import Core.Beobachtung.NichtinterferenzCore
+public import Core.Beobachtung.SatzCore
 public import Core.Ziel.Korrektheit.Beweise2.ZielNICore
 
 #check_core
