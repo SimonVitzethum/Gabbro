@@ -324,6 +324,8 @@ theorem laeufend_traegt_keinen_abschluss_widerlegt :
     simp only [Befehl.nach, Function.update_self, Befehl.auswerten, Rahmen.rueckkehr,
       rv_start_fortsetzungen s, Option.isSome_none, Bool.false_eq_true, if_false]
   refine ⟨ρ, hρ, 1, eintritt, hstatus1, Or.inr ?_⟩
-  simp [hstopp1]
+  rw [hstopp1]
+  intro h
+  cases h
 
 end Gabbro.Core.Linken
