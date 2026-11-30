@@ -106,22 +106,12 @@ theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {func
     in a good configuration. Local cases for loop, braced and finished block frames are proved
     below in `baseStep_good_partial`; the block-statement and other-frame cases are the explicit
     premises `hcore` and `hother`. -/
-def BaseStepGoodAussage : Prop :=
+/-- Every deterministic step preserves the continuation-indexed invariant. This step-level
+    obligation is stated but not yet discharged: the loop-body entry case needs the structural
+    loop-body condition of `FrameGood` to be supplied by the checked bundle; the block-statement
+    and call cases need their own structural statement conditions. -/
+abbrev BaseStepGoodAussage :=
   ∀ (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction) {c target : BaseConfig},
-    (∀ (invs' : (l : LoopSite) → LoopInv l) (functions' : List BFunction)
-        {c' target' : BaseConfig},
-      ConfigGood invs' functions' c' → BaseStep c' target' →
-      (match c'.rest with | .cons (.block _) _ => True | _ => False) →
-      ConfigGood invs' functions' target') →
-    (∀ (invs' : (l : LoopSite) → LoopInv l) (functions' : List BFunction)
-        {c' target' : BaseConfig},
-      ConfigGood invs' functions' c' → BaseStep c' target' →
-      (match c'.rest with
-       | .cons (.loop _ _ _ _) _ => False
-       | .cons (.braced _ _) _ => False
-       | .cons (.block _) _ => False
-       | _ => True) →
-      ConfigGood invs' functions' target') →
     ConfigGood invs functions c → BaseStep c target → ConfigGood invs functions target
 
 /-- Local step preservation for a braced frame at the head. -/
