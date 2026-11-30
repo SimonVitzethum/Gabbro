@@ -79,9 +79,15 @@ theorem switch_satisfiable : SwitchSatisfiableAussage := by
   have hadm : switchAdmissible s s.current 1 = true := by
     apply (switchAdmissible_iff s 0 1).2
     refine ⟨?_, ?_, ?_⟩
-    · decide
-    · decide
-    · exact sameDomainAdmits s 0 1 5 (by decide) (by decide)
+    · simp only [hasThread, s, List.any_cons, List.any_nil, beq_self_eq_true, Bool.true_or]
+    · simp only [hasThread, s, List.any_cons, List.any_nil,
+        beq_eq_false_iff_ne.mpr Nat.zero_ne_one, beq_self_eq_true, Bool.false_or,
+        Bool.true_or]
+    · exact sameDomainAdmits s 0 1 5
+        (by simp only [threadDomain, s, List.find?_cons, beq_self_eq_true, Option.map_some])
+        (by simp only [threadDomain, s, List.find?_cons, List.find?_nil,
+          beq_eq_false_iff_ne.mpr Nat.zero_ne_one, beq_self_eq_true, if_false, if_true,
+          Option.map_some])
   obtain ⟨next, heval, hcurrent, hlive⟩ := switch_context s 1 0 hadm
   exact ⟨s, 1, 0, (next, .switched s.current 1), hadm, heval, rfl, hcurrent⟩
 
