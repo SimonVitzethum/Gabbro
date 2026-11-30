@@ -254,8 +254,9 @@ theorem LaderZaehlungVoll.auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {li
                 unfold Rahmen.bindeRegion
                 simp only [Id.run, pure, Pure.pure, Monad.toApplicative]
                 repeat' first | exact Or.inl rfl | exact Or.inr rfl | split
-              have glen : (r.bindeRegion receiver init live).globale.length =
+              have glen : ((Befehl.bindeRegion receiver init).auswerten r live).globale.length =
                   r.globale.length := by
+                change (r.bindeRegion receiver init live).globale.length = r.globale.length
                 unfold Rahmen.bindeRegion
                 simp only [Id.run, pure, Pure.pure, Monad.toApplicative]
                 repeat' first | rfl | split
@@ -313,14 +314,19 @@ theorem LaderZaehlungVoll.auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {li
       · by_cases hr : ∃ name args bind, b = .rufe name args bind
         · rcases hr with ⟨name, args, bind, rfl⟩
           change k ∈ (r.ruf name args bind).fortsetzungen at mem
+          change zaehleVerlaengert ((programm u).code.take k.pc) ≤
+            (r.ruf name args bind).globale.length
           rcases lzvRufFortsetzungen r name args bind with hs | hs
           · rw [hs] at mem
-            have glen : (r.ruf name args bind).globale.length = r.globale.length := ruf_globale _ _ _ _
+            have glen : (r.ruf name args bind).globale.length = r.globale.length :=
+              congrArg List.length (ruf_globale r name args bind)
             rw [glen]
             exact good.2 k mem kfun
           · rw [hs] at mem
             rcases List.mem_cons.mp mem with hk | memRest
             · subst k
+              change zaehleVerlaengert ((programm u).code.take (r.pc + 1)) ≤
+                (r.ruf name args bind).globale.length
               have rfun : r.funktion = none := by
                 simpa only [lzvFortsetzung] using kfun
               have countEq : zaehleVerlaengert ((programm u).code.take (r.pc + 1)) =
@@ -328,10 +334,12 @@ theorem LaderZaehlungVoll.auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {li
                 rw [zaehleVerlaengert_take_succ _ head]
                 simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
               rw [countEq]
-              have glen : (r.ruf name args bind).globale.length = r.globale.length := ruf_globale _ _ _ _
+              have glen : (r.ruf name args bind).globale.length = r.globale.length :=
+              congrArg List.length (ruf_globale r name args bind)
               rw [glen]
               exact good.1 rfun (here.1 rfun)
-            · have glen : (r.ruf name args bind).globale.length = r.globale.length := ruf_globale _ _ _ _
+            · have glen : (r.ruf name args bind).globale.length = r.globale.length :=
+              congrArg List.length (ruf_globale r name args bind)
               rw [glen]
               exact good.2 k memRest kfun
         · by_cases hs' : ∃ name, b = .starte name
@@ -372,8 +380,9 @@ theorem LaderZaehlungVoll.auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {li
               have fields := lzvBindeRegionFelder r receiver init live
               change k ∈ (r.bindeRegion receiver init live).fortsetzungen at mem
               rw [fields.2] at mem
-              have glen : (r.bindeRegion receiver init live).globale.length =
+              have glen : ((Befehl.bindeRegion receiver init).auswerten r live).globale.length =
                   r.globale.length := by
+                change (r.bindeRegion receiver init live).globale.length = r.globale.length
                 unfold Rahmen.bindeRegion
                 simp only [Id.run, pure, Pure.pure, Monad.toApplicative]
                 repeat' first | rfl | split
