@@ -41,17 +41,21 @@ theorem cxAskCtx : hasContext cxAskState 0 := by
   show (if (0 : Nat) = 0 then some c0 else none) = some c0
   rw [if_pos rfl]
 
+theorem cxAskPre : askPre cxAskState 0 :=
+  ⟨cxAskCtx, cxAskQ, cxAskQMem, rfl⟩
+
 theorem cxAskQMem : cxAskQ ∈ cxAskState.shared.questions := by
   simp only [cxAskState, cxAskQ, List.mem_singleton]
 
 theorem cxAskFresh : cxAskM ∉ cxAskState.shared.answered := by
-  simp only [cxAskState, Shared.empty, List.not_mem_nil]
+  change cxAskM ∉ (Shared.empty (fun c => c)).answered
+  simp only [Shared.empty, List.not_mem_nil]
 
 /-- The ask rule fires a receive for the unasked question. -/
 theorem cxAskFires :
     allRules.rule BName.ask cxAskState (some (.ref (Ref.Step.recv 0 cxAskM))) cxAskT := by
   show askRule cxAskState (some (.ref (Ref.Step.recv 0 cxAskM))) cxAskT
-  refine ⟨0, Or.inl ⟨cxAskCtx, Or.inl ⟨cxAskQ, cxAskM, ?_, ?_, ?_, ?_, ?_, rfl, rfl⟩⟩⟩
+  refine ⟨0, Or.inl ⟨cxAskPre, Or.inl ⟨cxAskQ, cxAskM, ?_, ?_, ?_, ?_, ?_, rfl, rfl⟩⟩⟩
   · exact cxAskQMem
   · rfl
   · rfl
