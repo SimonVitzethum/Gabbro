@@ -1,7 +1,7 @@
 module
 
-public import Core.Sicherheit.Ref.Machine
-public import Core.Sicherheit.Ref.Properties
+public import Core.Trusted.Machine
+public import Core.Trusted.Properties
 
 /-
   The surface forms of B36 (cryptographic hygiene) in the reference vocabulary. A key carries its

@@ -38,6 +38,9 @@ structure GuestRightPolicy where
   portLimit : Nat
   userRegisters : List Nat
   dmaDevices : List Nat
+  /-- The isolation group of each DMA-capable device, from discovery (`LOW-LEVEL-SYNTAX-PLAN`
+      §4.12). The group, never the bare device, is the unit of IOMMU attachment. -/
+  deviceGroups : List (Nat × Nat) := []
 
 /-- Source leaves of the eight L8 forms. Names resolve through `GuestRightScope`;
     there is no number-as-authority. -/

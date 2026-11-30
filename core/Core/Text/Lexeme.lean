@@ -1,6 +1,6 @@
 module
 
-public import Core.Text.Token
+public import Core.Trusted.Token
 public import Init.Data.Int.Basic
 
 @[expose] public section

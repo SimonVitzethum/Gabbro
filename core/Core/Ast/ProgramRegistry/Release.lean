@@ -49,7 +49,10 @@ def releaseProofs : RegistryEntry ``Stmt.release
   idealRule := fun ctx =>
     ⟨release_am_ort _ _, fun a => ⟨(releaseForm ctx.1 ctx.2).bestimmt a, fun _ _ _ _ _ => Iff.rfl⟩⟩
   unitsAndCommutation := fun ctx _ a => ⟨rfl, ((releaseForm ctx.1 ctx.2).befehl a).kommutation⟩
-  implementationRule := fun _ _ _ _ _ _ _ => Iff.rfl
+  implementationRule := fun ctx => ⟨release_am_ort _ _, by
+    intro args c s w plans u
+    exact ((releaseForm ctx.1 ctx.2).befehl args).impl_privat ((releaseForm ctx.1 ctx.2).privat args)
+      c s w plans u⟩
   preservation := by
     intro ctx platform args
     let form := releaseForm ctx.1 ctx.2
