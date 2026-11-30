@@ -144,9 +144,9 @@ public import Core.Speicher.Litmus.Lowering.AArch64.Root
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
 public import Core.Ast.Expression.Index.Registry
-public import Core.Linken.Chirurgie.Ruhend.Invariante
-public import Core.Linken.Chirurgie.Ruhend.Aufwecken
-public import Core.Linken.Chirurgie.Ruhend.Erfuellbar
+public import Core.Linken.Montage.Ruhend.Invariante
+public import Core.Linken.Montage.Ruhend.Aufwecken
+public import Core.Linken.Montage.Ruhend.Erfuellbar
 
 public import Core.Annahme.Klausel.Syntax
 public import Core.Annahme.Klausel.Domain

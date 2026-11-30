@@ -1,6 +1,6 @@
 module
 
-public import Core.Linken.Chirurgie.Ruhend.Aufwecken
+public import Core.Linken.Montage.Ruhend.Aufwecken
 
 @[expose] public section
 
@@ -34,7 +34,7 @@ theorem ruhendTraegtEintritt_erfuellbar :
   · have hne : ¬(c = eintritt) := by unfold c; intro h; cases h
     simp only [I.startzustand, Zustand.start, Fragment.einheit, startdaten, hne, if_false]
   · simp only [I.startzustand, Zustand.start, Fragment.einheit, startdaten, Eintrittsframe,
-      Rahmen.start, c, if_neg (by decide : ¬(.handler 0 0 0 : Kontext) = eintritt)]
+      Rahmen.start, c, if_neg (by intro h; cases h)]
   · simp only [inhaltsloserEintritt, c, if_true, Option.getD_some]
   · simp only [Zustandseintritt, Function.update_self]
   · rfl

@@ -1,6 +1,6 @@
 module
 
-public import Core.Linken.Chirurgie.Ruhend.Invariante
+public import Core.Linken.Montage.Ruhend.Invariante
 public import Core.Linken.Chirurgie.Eintritt
 
 @[expose] public section
