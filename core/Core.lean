@@ -342,5 +342,11 @@ public import Core.Ast.LowLevel.Exec.FirstEntry.Meaning
 public import Core.Ast.LowLevel.Exec.FirstEntry.Obligations
 public import Core.Ast.LowLevel.Exec.FirstEntry.Proofs
 public import Core.Ast.LowLevel.Exec.FirstEntry.Registry
+public import Core.Ast.LowLevel.Exec.CoreLocal.PerCore.Syntax
+public import Core.Ast.LowLevel.Exec.CoreLocal.PerCore.State
+public import Core.Ast.LowLevel.Exec.CoreLocal.PerCore.Meaning
+public import Core.Ast.LowLevel.Exec.CoreLocal.PerCore.Obligations
+public import Core.Ast.LowLevel.Exec.CoreLocal.PerCore.Proofs
+public import Core.Ast.LowLevel.Exec.CoreLocal.PerCore.Registry
 
 #check_core
