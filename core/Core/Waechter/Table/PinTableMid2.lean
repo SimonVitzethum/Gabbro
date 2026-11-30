@@ -199,7 +199,7 @@ public meta def pinTableMid2 : Array (Name × UInt64) :=
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWVerbotenAussage, 14656569047710043351),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoRRErlaubtAussage, 3998847160367212879),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWErlaubtAussage, 2849093987411265962),
-  (`Gabbro.Core.Ast.Parallel.ParallelBlockAussage, 4806223482755043618),
+  (`Gabbro.Core.Ast.Parallel.ParallelBlockAussage, 3471210457281144661),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKatalogAussage, 4798381650292120166),
   (`Gabbro.Core.Ast.Index.IndexFormsAussage, 1740314378913890787),
   (`Gabbro.Core.Ast.Index.ForInFormAussage, 1062949348174336708),
