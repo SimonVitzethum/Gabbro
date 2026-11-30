@@ -68,7 +68,7 @@ theorem cellPurity : CellPurityAussage := by
   cases h : cellEvaluate tree s with
   | none =>
       rw [cellApply, h]
-      exact ⟨rfl, rfl, rfl⟩
+      exact ⟨rfl, rfl, fun _ => rfl⟩
   | some value =>
       rw [cellApply, h]
       exact ⟨rfl, rfl, fun impossible => by cases impossible⟩
