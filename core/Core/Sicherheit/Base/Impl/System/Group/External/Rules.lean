@@ -30,9 +30,9 @@ namespace Gabbro.Core.Base.Impl
 
 /-- Fill all eleven fields owned by the external group; no other field changes. -/
 def externalRules (r : GroupRules) : GroupRules :=
-  (askRules r).consumeAnswerRules.emitRules.releaseRules.deviceReadRules.deviceWriteRules
-    .deviceFallibleReadRules.deviceTransitionRules.deviceConsumeRules.deviceLendRules
-    .deviceTakeBackRules
+  deviceTakeBackRules (deviceLendRules (deviceConsumeRules (deviceTransitionRules
+    (deviceFallibleReadRules (deviceWriteRules (deviceReadRules
+      (releaseRules (emitRules (consumeAnswerRules (askRules r))))))))))
 
 /-- The eleven fields of `externalRules` are the group's own rules. -/
 theorem externalRules_fields (r : GroupRules) :
