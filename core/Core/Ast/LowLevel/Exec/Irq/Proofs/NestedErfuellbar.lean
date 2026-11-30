@@ -18,9 +18,8 @@ theorem irqDelivery_enter (s : IrqState) (k : Nat) (first second : IrqOffer)
     (hdeliverable : irqDelivery s k second) :
     irqDelivery (irqEnter s k first) k second := by
   rcases hdeliverable with ⟨accepts, floor⟩
-  unfold irqDelivery irqEnter
-  rw [Function.update_self]
-  simp only [KernZustand.NimmtAn, KernZustand.unterbrechen, Bool.false_or]
+  simp only [irqDelivery, irqEnter, Function.update_self, KernZustand.NimmtAn,
+    KernZustand.unterbrechen, Bool.false_or]
   exact ⟨accepts, floor⟩
 
 /-- **Non-degeneracy of the nested-interruption premise bundle.** There is an
