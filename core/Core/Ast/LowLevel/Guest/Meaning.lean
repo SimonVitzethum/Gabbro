@@ -107,6 +107,8 @@ def GuestRightDecisionAussage : Prop :=
   (∀ policy address count buffer fault s, s.faultTargets.contains fault = false →
     evaluateGuestRight policy (.copy .fromGuest address count buffer fault) s = none) ∧
   (∀ policy address count buffer fault s, s.faultTargets.contains fault = true →
+    s.buffers.contains buffer = true → address + count ≤ s.guestMemoryBytes →
+    s.consumed.any (fun range => guestRangesOverlap range (address, count)) = false →
     (evaluateGuestRight policy (.copy .fromGuest address count buffer fault) s).isSome) ∧
   (∀ policy guest s, s.guests.contains guest = true →
     (evaluateGuestRight policy (.grantCycles guest) s).isSome) ∧
@@ -123,10 +125,11 @@ theorem guestRightDecision : GuestRightDecisionAussage := by
     simp only [evaluateGuestRight, h, if_true, if_false,
       Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
       Bool.not_false, Bool.not_true, Option.isSome_some] <;> rfl
-  · intro policy address count buffer fault s h
-    simp only [evaluateGuestRight, h, if_true, if_false,
-      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
-      Bool.not_false, Bool.not_true, Option.isSome_some] <;> rfl
+  · intro policy address count buffer fault s hfault hbuffer hrange hconsumed
+    simp only [evaluateGuestRight, hfault, if_true, Bool.not_true]
+    simp only [hbuffer, Bool.not_false, if_false]
+    simp only [hrange, decide_eq_true_eq, Bool.not_false, if_false]
+    simp only [hconsumed, if_false, Option.isSome_some]
   · intro policy address count buffer fault s h
     simp only [evaluateGuestRight, h, if_true, if_false,
       Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
