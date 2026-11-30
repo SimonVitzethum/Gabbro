@@ -51,8 +51,7 @@ theorem coe_in_modell {a b : E} (h : G.immCoe (G.rvwmoImmZusatz W) a b) :
 /-- External from-read of IMM is the row's `fre`, hence a model step. -/
 theorem fre_in_modell {a b : E} (h : G.immFre (G.rvwmoImmZusatz W) a b) :
     modellSchritt G W a b := by
-  have hf : fre G W a b := And.intro h.1 h.2
-  exact Or.inr (Or.inr (Or.inl hf))
+  exact Or.inr (Or.inr (Or.inl h.1))
 
 /-- **Acyclicity reduction.** If every IMM `ar` step is a model step, the row's model axiom gives
     acyclicity of `ar`. -/
