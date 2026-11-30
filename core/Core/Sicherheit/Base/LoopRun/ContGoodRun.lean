@@ -13,11 +13,6 @@ open Gabbro.Core.Ast.Semantik
     stated as `BaseStepGoodAussage` and remains open: the loop-body, block-statement and call cases
     need the structural loop-body verification condition to be supplied by the checked bundle. -/
 
-/-- Every deterministic step preserves the continuation-indexed invariant. -/
-def BaseStepGoodAussage : Prop :=
-  ∀ (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction) {c target : BaseConfig},
-    ConfigGood invs functions c → BaseStep c target → ConfigGood invs functions target
-
 /-- Run-level preservation of the active-loop invariant from a good start configuration. -/
 def ActiveLoopsInvRunAussage : Prop :=
   ∀ (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction) {c target : BaseConfig},
