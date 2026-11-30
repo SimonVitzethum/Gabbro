@@ -57,6 +57,32 @@ theorem installs_aus_laderZaehlung (p : Fragment) (P : Plattform)
   have counted := definiere_globale_zaehle_unit u position headDef
   omega
 
+/-- The install premise at a definition header follows from the strong loader
+     count at the acting frame alone: the header's globals operand is exactly the
+     extension count of the taken prefix. This isolates the counting leg of
+     `installs_aus_laderZaehlung` from its loader-position and activation legs. -/
+theorem installs_aus_loaderCountStrong (p : Fragment) (P : Plattform)
+    (bounds : Beobachtung.Schrankendaten Nat Rahmen)
+    {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
+    (run : Laeufe (p.einheit P bounds) h ρ)
+    (u : Ast.Unit) (codeEq : p.code = (programm u).code)
+    (zaehl : ∀ (t : Nat) (s : Zustand), ρ.zeit.zustand t = some s →
+      ∀ c, zaehleVerlaengert ((programm u).code.take (s.lokal c).pc) ≤
+        (s.lokal c).globale.length)
+    (t : Nat) (s : Zustand) (c : Kontext) (b : Befehl)
+    (atCut : ρ.zeit.zustand t = some s)
+    (head : kopf p.code s c = some b)
+    {name ps res g skip m calls eff}
+    (bEq : b = Befehl.definiere name ps res g skip m calls eff) :
+    g ≤ (s.lokal c).globale.length := by
+  have headPos := kopf_position head
+  rw [codeEq] at headPos
+  have here : LaderPcUnit u (s.lokal c).pc :=
+    laderPcUnit_beiDefiniere u (by simpa only [bEq] using headPos)
+  have counted := definiere_globale_zaehle_unit u here (by simpa only [bEq] using headPos)
+  have bound := zaehl t s atCut c
+  omega
+
 /-- The function-bound invariant without a separate install premise, under the
     explicit loader counting premise. -/
 theorem funktionenPassen_lauf_ohne_installs (p : Fragment) (P : Plattform)
