@@ -50,7 +50,7 @@ def CodeExecMachine.of (s : CodeInState) (writable : List Nat) : CodeExecMachine
 
 /-- Connection of the old rfl placement statement to the machine view: after an admitted placement
     the machine's published authorities are the new authority in front of the old ones. -/
-lemma codeExecMachine_placed_authorities (s : CodeInState) (code state handler : Nat)
+theorem codeExecMachine_placed_authorities (s : CodeInState) (code state handler : Nat)
     (hadm : codeInAdmissible s code state = true) (writable : List Nat) :
     (CodeExecMachine.of (evaluateCodeIn s code state handler).1 writable).authorities =
       (⟨⟨code, 0⟩, true, true⟩ : CodeAuthority) ::
@@ -67,13 +67,18 @@ def CodeBeforeNotExecutableAussage : Prop :=
 
 theorem codeBeforeNotExecutable : CodeBeforeNotExecutableAussage := by
   intro s code state hnone writable hex
-  simp only [placedIn] at hnone
-  rcases hex with ⟨a, ha, hbase, _⟩
-  rcases List.mem_map.mp ha with ⟨p, hp, hfp⟩
-  rw [← hfp] at hbase
-  have hnp := (List.find?_eq_none.mp hnone) p hp
-  rw [hbase, beq_self_eq_true] at hnp
-  cases hnp
+  unfold placedIn at hnone
+  cases hfind : s.placed.find? (fun p => p.1 == code) with
+  | none =>
+      rcases hex with ⟨a, ha, hbase, _⟩
+      rcases List.mem_map.mp ha with ⟨p, hp, hfp⟩
+      rw [← hfp] at hbase
+      have hnp := (List.find?_eq_none.mp hfind) p hp
+      rw [hbase, beq_self_eq_true] at hnp
+      cases hnp
+  | some p =>
+      simp only [hfind] at hnone
+      cases hnone
 
 /-- After a machine placement the item is executable, because the placement publishes an executable
     authority for it. -/
@@ -85,6 +90,7 @@ theorem codeAfterExecutable : CodeAfterExecutableAussage := by
   intro m code state
   refine ⟨⟨⟨code, 0⟩, true, true⟩, ?_, rfl, rfl⟩
   simp only [CodeExecMachine.place, List.mem_cons]
+  exact Or.inl rfl
 
 /-- A machine placement changes only the placed item: every other item keeps its executable and
     writable status. -/
@@ -107,10 +113,17 @@ theorem codePlaceFrame : CodePlaceFrameAussage := by
       · exact ⟨a, ha, habase, haexec⟩
     · intro hex
       rcases hex with ⟨a, ha, habase, haexec⟩
-      exact ⟨a, Or.inr ha, habase, haexec⟩
-  · simp only [CodeExecMachine.writableCode, CodeExecMachine.place, List.mem_filter]
-    have hneq : (other == code) = false := beq_eq_false_iff_ne.mpr hne
-    simp only [hneq, Bool.not_false, and_true]
+      refine ⟨a, ?_, habase, haexec⟩
+      simp only [CodeExecMachine.place, List.mem_cons]
+      exact Or.inr ha
+  · constructor
+    · intro hw
+      simp only [CodeExecMachine.writableCode, CodeExecMachine.place, List.mem_filter] at hw
+      exact hw.1
+    · intro hw
+      simp only [CodeExecMachine.writableCode, CodeExecMachine.place, List.mem_filter]
+      have hneq : (other == code) = false := beq_eq_false_iff_ne.mpr hne
+      exact ⟨hw, by simpa only [hneq]⟩
 
 /-- Placement preserves W^X: from a machine with no writable-and-executable item and no writable
     alias for the placed item, the placed machine still has W^X. -/
@@ -123,16 +136,17 @@ theorem codeWXPreserved : CodeWXPreservedAussage := by
   intro m code state hwx hnowrite other hwrit hexec
   by_cases h : other = code
   · subst other
-    simp only [CodeExecMachine.writableCode, CodeExecMachine.place, List.mem_filter,
-      beq_self_eq_true, Bool.not_true, Bool.false_eq_true, and_false] at hwrit
-    cases hwrit
+    have hw : CodeExecMachine.writableCode m code := by
+      simp only [CodeExecMachine.writableCode, CodeExecMachine.place, List.mem_filter] at hwrit
+      exact hwrit.1
+    exact (hnowrite hw).elim
   · have hw := (codePlaceFrame m code state other h).2.mp hwrit
     have he := (codePlaceFrame m code state other h).1.mp hexec
     exact hwx other hw he
 
 /-- A non-degenerate instance of the placement premises: an item held by the frame, not yet placed,
     with a writable alias on a different item, so W^X holds and the placed item has no alias. -/
-lemma codeExecMachine_erfuellbar :
+theorem codeExecMachine_erfuellbar :
     ∃ (s : CodeInState) (code state : Nat) (writable : List Nat),
       placedIn s code = none ∧
       codeInAdmissible s code state = true ∧
