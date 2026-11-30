@@ -90,19 +90,7 @@ def termOfExprLayer (old : Bool) {scope : Scope} {ty : Ty .value} : Expr scope t
           match termOfExprLayer old left, termOfExprLayer old right with
           | some l, some r => some (.intAdd l (.intNeg r))
           | _, _ => none
-      | .mul =>
-          match termOfExprLayer old left with
-          | some (.intLit k) =>
-              match termOfExprLayer old right with
-              | some r => some (.intMulConst k r)
-              | none => none
-          | _ =>
-              match termOfExprLayer old right with
-              | some (.intLit k) =>
-                  match termOfExprLayer old left with
-                  | some l => some (.intMulConst k l)
-                  | none => none
-              | _ => none
+      | .mul => none
   | .arrayIndex base index _ _ =>
       match old with
       | true => none
@@ -157,7 +145,7 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
     rename_i value t ht
     simp only [termOfExprLayer] at ht
     cases ht
-    rfl
+    simp only [evalTerm, valOfWert, Expr.wert, Zahl.literal]
   · intros
     rename_i op left right leftIH rightIH t ht
     cases op with
@@ -177,7 +165,7 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
                 have hr : evalTerm (envPair scope before after) rt =
                     .int ((right.wert (if old then before else after)).wert) := by
                   simpa only [valOfWert] using rightIH rt hR
-                simpa only [evalTerm, valOfWert, hl, hr]
+                simpa only [evalTerm, valOfWert, Expr.wert, Arith.auswerten, hl, hr]
     | sub =>
         simp only [termOfExprLayer] at ht
         cases hL : termOfExprLayer old left with
@@ -194,39 +182,7 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
                 have hr : evalTerm (envPair scope before after) rt =
                     .int ((right.wert (if old then before else after)).wert) := by
                   simpa only [valOfWert] using rightIH rt hR
-                simpa only [evalTerm, valOfWert, Int.sub_eq_add_neg, hl, hr]
-    | mul =>
-        simp only [termOfExprLayer] at ht
-        cases hL : termOfExprLayer old left with
-        | some (.intLit k) =>
-            cases hR : termOfExprLayer old right with
-            | none => simp only [hL, hR] at ht; cases ht
-            | some rt =>
-                simp only [hL, hR] at ht
-                cases ht
-                have hl := leftIH (.intLit k) hL
-                simp only [valOfWert, evalTerm] at hl
-                injection hl with hk
-                have hr : evalTerm (envPair scope before after) rt =
-                    .int ((right.wert (if old then before else after)).wert) := by
-                  simpa only [valOfWert] using rightIH rt hR
-                simpa only [evalTerm, valOfWert, hr, hk]
-        | _ =>
-            cases hR : termOfExprLayer old right with
-            | some (.intLit k) =>
-                cases hL' : termOfExprLayer old left with
-                | none => simp only [hL, hR, hL'] at ht; cases ht
-                | some lt =>
-                    simp only [hL, hR, hL'] at ht
-                    cases ht
-                    have hr := rightIH (.intLit k) hR
-                    simp only [valOfWert, evalTerm] at hr
-                    injection hr with hk
-                    have hl : evalTerm (envPair scope before after) lt =
-                        .int ((left.wert (if old then before else after)).wert) := by
-                      simpa only [valOfWert] using leftIH lt hL'
-                    simpa only [evalTerm, valOfWert, Int.mul_comm, hl, hk]
-            | _ => simp only [hL, hR] at ht; cases ht
+                simpa only [evalTerm, valOfWert, Expr.wert, Arith.auswerten, Int.sub_eq_add_neg, hl, hr]
   · intros
     rename_i t ht
     simp only [termOfExprLayer] at ht
@@ -279,8 +235,7 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
         simp only [hO] at ht
         cases ht
         have hoval := ih ot hO
-        rw [hoval]
-        rfl
+        simpa only [evalTerm, valOfWert, Expr.wert, Zahl.neg, hoval]
   · intros
     rename_i operand ih t ht
     simp only [termOfExprLayer] at ht
@@ -324,7 +279,7 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
                 have hk : (index.wert after).wert.toNat < (base.wert after).toArray.size := by
                   have pos := indexPosition (index.wert after) lower upper
                   simpa only [Vector.size_toArray] using pos.isLt
-                simpa only [evalTerm, valOfWert, Int.sub_zero, hb, hi,
+                simpa only [evalTerm, valOfWert, Expr.wert, Int.sub_zero, hb, hi,
                   getAt_array_vals (base.wert after) (index.wert after).wert.toNat hk]
   · intros
     rename_i first second rest firstIH secondIH restIH t ht
