@@ -65,9 +65,9 @@ theorem eintritt_nach_kontrollschritt (plan : Bauplan) (frag : Fragment)
   have hlokal_c : (ρ.zeit.zustand (k + 1)).lokal c = u.lokal c := by rw [hlokal]
   have hu_offen : ¬ FrameAbgeschlossen u c := by
     intro hcl
-    apply hoffen_i
-    rw [hki]
-    exact frameAbgeschlossen_nach_lokal c hlokal_c hcl
+    exact hoffen_i (by
+      rw [← hki]
+      exact frameAbgeschlossen_nach_lokal c hlokal_c hcl)
   have hurueck : (u.lokal c).rueckgabe = none := by
     by_contra h
     exact hu_offen (Or.inl h)
