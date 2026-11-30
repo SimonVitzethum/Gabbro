@@ -116,7 +116,7 @@ theorem runRightsShrink_sw : ∀ i j, Sw runRightsShrink i j → i < j := by
       · cases heq2
         cases hctx
       · cases heq2
-        decide
+        omega
     · cases heq
   · obtain ⟨c, c', hi, hj⟩ := h
     rcases runRightsShrink_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
