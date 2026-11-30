@@ -12,6 +12,12 @@ public import Core.Trusted.Properties
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.NonEmpty
 public import Core.Trusted.Proofs.Ref.NonEmpty2
+public import Core.Trusted.Proofs.Ref.RefutableaMemorySafe
+public import Core.Trusted.Proofs.Ref.RefutableaToctou
+public import Core.Trusted.Proofs.Ref.RefutableaLeak
+public import Core.Trusted.Proofs.Ref.RefutableaFlow
+public import Core.Trusted.Proofs.Ref.RefutableaCrypto
+public import Core.Trusted.Proofs.Ref.RefutableaErasure
 public import Core.Trusted.Proofs.Ref.PersistGap
 public import Core.Trusted.Textbook
 public import Core.Katalog.Rows.Typen
