@@ -24,7 +24,7 @@ theorem proto_uniq_crash : ∀ i, protoEvs[i]? = some .crash → i = 0 := by
     rw [h] at hn
     cases hn
   have hb2 : i < 3 := by rw [← proto_len]; exact hb
-  interval_cases i <;> cases h
+  interval_cases i <;> cases h <;> rfl
 
 theorem proto_uniq_access : ∀ i h e a d, protoEvs[i]? = some (.access h e a d) → i = 2 := by
   intro i h e a d hh
@@ -35,7 +35,7 @@ theorem proto_uniq_access : ∀ i h e a d, protoEvs[i]? = some (.access h e a d)
     rw [hh] at hn
     cases hn
   have hb2 : i < 3 := by rw [← proto_len]; exact hb
-  interval_cases i <;> cases hh
+  interval_cases i <;> cases hh <;> rfl
 
 theorem proto_ctorIdx : ∀ e : Ev, e = .crash ∨ True := by
   intro e
