@@ -164,7 +164,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltRahmenAussage, 7718700285144629876),
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltErfuellbarAussage, 10579121864423085419),
   (`Gabbro.Core.Ast.LowLevel.IrqLaufVerfeinerungAussage, 15828424484904046290),
-  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KohaerenzInternAussage, 0)
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KohaerenzInternAussage, 17218636779801144634)
 ]
 
 end Gabbro.Core.Waechter
