@@ -140,12 +140,12 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAussage, 9588263905148419340),
   (`Gabbro.Core.Base.Impl.SystemRunRaceFreeAussage, 12917529992479299849),
   (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAussage, 14647405645113683112),
-  (`Gabbro.Core.Base.Impl.AskStepAussage, 0),
-  (`Gabbro.Core.Base.Impl.DeviceTransitionAussage, 0),
-  (`Gabbro.Core.Base.Impl.DeviceTakeBackAussage, 0),
-  (`Gabbro.Core.Base.Impl.AllRulesRefinesAussage, 0),
-  (`Gabbro.Core.Base.Impl.AllRulesNoEmptyAussage, 0),
-  (`Gabbro.Core.Base.Impl.AllRulesImplRefinesRefAussage, 0),
+  (`Gabbro.Core.Base.Impl.AskStepAussage, 10538742001123870144),
+  (`Gabbro.Core.Base.Impl.DeviceTransitionAussage, 17105188118196081694),
+  (`Gabbro.Core.Base.Impl.DeviceTakeBackAussage, 11679333429681456965),
+  (`Gabbro.Core.Base.Impl.AllRulesRefinesAussage, 16161981130668796084),
+  (`Gabbro.Core.Base.Impl.AllRulesNoEmptyAussage, 17175742276447197665),
+  (`Gabbro.Core.Base.Impl.AllRulesImplRefinesRefAussage, 2103869528137307947),
 ]
 
 end Gabbro.Core.Waechter
