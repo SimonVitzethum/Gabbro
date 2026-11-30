@@ -137,7 +137,7 @@ theorem nativeFloat_verlangt_ieee {hw : GleitHardware} (h : nativeFloat hw) :
     hw.steuerung.rundung = .neutral ∧ hw.steuerung.denormal = .ieee := by
   rcases h with ⟨steuerung, _, _⟩
   rw [steuerung]
-  rfl
+  constructor <;> rfl
 
 theorem nativeFloat_verweigert_fkr (hw : GleitHardware)
     (festgestellt : hw.steuerung ≠ GleitSteuerung.ieee) : ¬ nativeFloat hw := by
@@ -145,7 +145,7 @@ theorem nativeFloat_verweigert_fkr (hw : GleitHardware)
   exact festgestellt h.1
 
 theorem gleit_erfuellbar : ∃ hw, nativeFloat hw :=
-  ⟨⟨binary32.rechne, binary64.rechne⟩, rfl,
+  ⟨⟨binary32.rechne, binary64.rechne, GleitSteuerung.ieee⟩, rfl,
     fun q => binary32.antwortGleich_refl (binary32.rechne q),
     fun q => binary64.antwortGleich_refl (binary64.rechne q)⟩
 
