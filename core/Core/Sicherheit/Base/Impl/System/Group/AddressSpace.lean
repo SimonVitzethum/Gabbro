@@ -165,6 +165,8 @@ theorem flush_memorySafe (s : BaseSystem) (p : FlushReq) (h : flushOk s p) :
   simp only [flushOk, Active, BaseSystem.toRef, flushStep, flushEvent,
     Ref.memorySafeAt, Ref.AccessKind.writes] at h ⊢
   rcases h with ⟨_, husable, hloc, hcellProp⟩
+  change via.loc = base at hloc
+  change ∀ cell, s.shared.cells base = some cell → 0 < cell.size ∧ cell.kind ≠ .key at hcellProp
   rcases husable with ⟨hheld, hex⟩
   rcases hex with ⟨cell, hcell, hstate, hgen⟩
   have hcellBase : s.shared.cells base = some cell := by
@@ -189,6 +191,8 @@ theorem flush_guarantees (s : BaseSystem) (p : FlushReq) (h : flushOk s p) :
   · exact flush_memorySafe s ⟨c, base, via, dur⟩ h
   · intro cell' hcell'
     rcases h with ⟨_, _, hloc, hcellProp⟩
+    change via.loc = base at hloc
+    change ∀ cell, s.shared.cells base = some cell → 0 < cell.size ∧ cell.kind ≠ .key at hcellProp
     have hcellBase : s.shared.cells base = some cell' := by
       rw [← hloc]
       simpa only [BaseSystem.toRef] using hcell'
@@ -215,7 +219,7 @@ theorem flush_records (s t : BaseSystem) (p : FlushReq)
     (ht : t = applyStep s (flushStep p)) : FlushedAt t p.base := by
   rw [ht]
   refine ⟨flushEvent p.c p.base, ?_, ?_, ?_⟩
-  · simp only [applyStep, BaseSystem.toRef, Ref.Step.apply, flushStep, flushEvent,
+  · simp only [applyStep, BaseSystem.toRef, Ref.Step.apply, State.charge, flushStep, flushEvent,
       List.mem_append, List.mem_singleton]
     exact Or.inr rfl
   · rfl
