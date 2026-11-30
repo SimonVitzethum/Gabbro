@@ -59,13 +59,19 @@ theorem eco_ort (A : Abbildung H G g) (hw : H.Wohlgeformt) {a b : F} (h : H.eco 
       · exact hw.rf_ort _ _ hrf
       · exact hw.mo_ort _ _ hmo
       · exact H.rb_ort hw hrb
-  | tail h1 h2 ih1 ih2 => exact ih1.trans ih2
+  | tail h1 h2 ih =>
+      have hstep : H.ort _ = H.ort _ := by
+        rcases h2 with hrf | hmo | hrb
+        · exact hw.rf_ort _ _ hrf
+        · exact hw.mo_ort _ _ hmo
+        · exact H.rb_ort hw hrb
+      exact ih.trans hstep
 
 theorem eco_nicht_zaun (A : Abbildung H G g) (hw : H.Wohlgeformt) {a b : F} (h : H.eco a b) :
     ¬ H.istZaun a ∧ ¬ H.istZaun b := by
   induction h with
   | single h => exact ecoSchritt_nicht_zaun A hw h
-  | tail h1 h2 ih1 ih2 => exact ⟨ih1.1, ih2.2⟩
+  | tail h1 h2 ih => exact ⟨ih.1, (ecoSchritt_nicht_zaun A hw h2).2⟩
 
 /-- **Happens-before is irreflexive under the lowering.** A source `hb` loop maps either to a
     target `ghb` loop or to plain program order, and x86-TSO forbids both. -/
@@ -91,7 +97,7 @@ theorem xlower_kohaerenz : XLowerKohaerenzAussage := by
   have hw : H.Wohlgeformt := A.wf hk.wf
   have hn := eco_nicht_zaun A hw heco
   have ho : G.ort (g a) = G.ort (g b) := by
-    rw [A.ort (a := a) hn.2, A.ort (a := b) hn.1]
+    rw [← A.ort (a := a) hn.2, ← A.ort (a := b) hn.1]
     exact (eco_ort A hw heco).symm
   have hghb₁ : G.ghb (g a) (g b) := abbildung_hb_ghb A hk hw (Or.inr (Or.inr ho)) hab
   have hghb₂ : G.ghb (g b) (g a) := G.xtso_eco_ghb hk (A.eco heco)
