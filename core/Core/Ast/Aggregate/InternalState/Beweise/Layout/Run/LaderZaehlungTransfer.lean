@@ -261,6 +261,8 @@ theorem LaderZaehlungVoll.auswerten (u : Ast.Unit) {r : Rahmen} {b : Befehl} {li
                 simp only [Id.run, pure, Pure.pure, Monad.toApplicative]
                 repeat' first | rfl | split
               rw [glen]
+              change zaehleVerlaengert ((programm u).code.take
+                (r.bindeRegion receiver init live).pc) ≤ r.globale.length
               rcases pcStep with hp | hp
               · rw [hp]
                 exact good.1 rfun (here.1 rfun)
