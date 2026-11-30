@@ -43,6 +43,27 @@ def execBoot (regions : List Strecke) (core : Option Nat) :
     fun n => ⟨if some n = core then some entryContext else none, .nutzer, (),
       fun _ => false, 0, false, []⟩, ⟨fun i => decide (i < regions.length), fun _ => 0⟩⟩
 
+/-- The machine-level restart attached to a resume arrival. It reuses the crash/restart machinery:
+     volatile entry data is cleared by `verwerfen`, the durable image is kept, the global ledgers stay,
+     and the resume generation is the machine epoch. -/
+def execWiederanlauf (arrival : ExecFrame) (core : Nat) :
+    Wiederanlauf PUnit UInt8 PUnit ExecFrame PUnit :=
+  let boot := execBoot [] (some core)
+  { eintritt := entryContext
+    kern := core
+    daten := fun _ => { boot with lokal := fun c => if c = entryContext then arrival else boot.lokal c }
+    initial := fun _ _ => ()
+    verwerfen := ExecFrame.verwerfen }
+
+/-- A resume arrival is the entry frame of the machine's restart at the advanced generation. -/
+def execResumeState (s : ExecState) (arrival : ExecFrame) (core t : Nat) : ExecState :=
+  s.wiederanlauf (execWiederanlauf arrival core) t s.persistenz
+
+/-- The frame at the resume entry is exactly the arrival frame with its volatile part discarded. -/
+theorem execResumeFrame (s : ExecState) (arrival : ExecFrame) (core t : Nat) :
+    (execResumeState s arrival core t).lokal entryContext = arrival.verwerfen := by
+  simp only [execResumeState, Zustand.wiederanlauf, Zustand.start, execWiederanlauf, ↓reduceIte]
+
 def execSetup : Einrichtung PUnit Nat UInt8 PUnit ExecFrame PUnit PUnit :=
   ⟨fun _ => 0, fun _ => 0, fun _ => 0, fun _ => 0, fun _ _ _ => False, fun _ _ => True,
     ⟨0, 0⟩, ⟨entryContext, 0, fun _ => execBoot [] (some 0), fun _ _ => 0, id⟩,
