@@ -189,7 +189,13 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.FirstEntry.FirstEntryEmbeddingEffectAussage, 17086671794734566959),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKorrektStandardTeilAussage, 337745146210934700),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardErfuellbarAussage, 551125701249664955),
-  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardNichtUeberfencedAussage, 17006239517409541242)
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardNichtUeberfencedAussage, 17006239517409541242),
+  (`Gabbro.Core.Policy.PolicyReleaseParseAgreementAussage, 13322255231105410439),
+  (`Gabbro.Core.Policy.PolicyLabelParseAgreementAussage, 4831505041116866396),
+  (`Gabbro.Core.Policy.PolicyInterfaceParseAgreementAussage, 9664041233060495204),
+  (`Gabbro.Core.Policy.PolicyParseErfuellbarAussage, 10097350767390042192),
+  (`Gabbro.Core.Policy.PolicyInterfaceErfuellbarAussage, 10296209211889177235),
+  (`Gabbro.Core.Policy.PolicyInterfaceTextAgreementAussage, 349177393309318395)
 ]
 
 end Gabbro.Core.Waechter
