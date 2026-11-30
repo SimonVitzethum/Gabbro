@@ -354,7 +354,9 @@ theorem memoryRun_toctou_crypto : MemoryRunGuaranteeAussage := by
         have h2 := memoryGuarantee_cryptoHygienic name s t e hr
         simp only [he] at h1 h2 ⊢
         exact ⟨h1, h2⟩
-  rcases sysRun_allSteps Memory.memGroupRules memoryRefinesRules hgood huses with
+  rcases simulates_allSteps (rulesStep_simulates Memory.memGroupRules memoryRefinesRules)
+      (rulesStep_visible (P := fun st step => Ref.toctouFreeAt st step ∧ Ref.cryptoHygienicAt st step)
+        hgood memoryRefinesRules) (sysRun_reaches Memory.memGroupRules huses) with
     ⟨steps, hfinal, hall⟩
   refine ⟨steps, hfinal, ?_, ?_⟩
   · exact fun k st hk => (hall k st hk).1
