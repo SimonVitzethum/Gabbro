@@ -234,7 +234,22 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Speicher.Graph.Armv8ZuImmErfuellbarAussage, 14386921841901806764),
   (`Gabbro.Core.Ast.FutureOwnership.FutureOwnershipDoubleDischargeRejectedAussage, 363061889303447877),
   (`Gabbro.Core.Base.Impl.VoidCalleeFallsThroughAussage, 3200074457252122257),
-  (`Gabbro.Core.Base.Impl.BindCalleeFallsThroughAussage, 7255642263111676863)
+  (`Gabbro.Core.Base.Impl.BindCalleeFallsThroughAussage, 7255642263111676863),
+  (`Gabbro.Core.Policy.PolicyClauseParseAgreementAussage, 1743874106377812583),
+  (`Gabbro.Core.Policy.PolicyDomainParseAgreementAussage, 6473043302703848983),
+  (`Gabbro.Core.Policy.PolicyBudgetParseAgreementAussage, 13531445420974764134),
+  (`Gabbro.Core.Policy.PolicyProtectedParseAgreementAussage, 1839884565234964416),
+  (`Gabbro.Core.Policy.PolicyGenuineParseAgreementAussage, 17507100652784440871),
+  (`Gabbro.Core.Policy.PolicyClauseTextAgreementAussage, 13112724776256461688),
+  (`Gabbro.Core.Policy.PolicyDomainTextAgreementAussage, 11239650592705479406),
+  (`Gabbro.Core.Policy.PolicyBudgetTextAgreementAussage, 7817445679624732030),
+  (`Gabbro.Core.Policy.PolicyProtectedTextAgreementAussage, 4011237708958104190),
+  (`Gabbro.Core.Policy.PolicyGenuineTextAgreementAussage, 3652036162448940303),
+  (`Gabbro.Core.Policy.PolicyClauseErfuellbarAussage, 11043790597585303963),
+  (`Gabbro.Core.Policy.PolicyDomainErfuellbarAussage, 9026953918232222896),
+  (`Gabbro.Core.Policy.PolicyBudgetErfuellbarAussage, 5515466399977819109),
+  (`Gabbro.Core.Policy.PolicyProtectedErfuellbarAussage, 16239335959769569170),
+  (`Gabbro.Core.Policy.PolicyGenuineErfuellbarAussage, 2842140787036493522)
 ]
 
 end Gabbro.Core.Waechter
