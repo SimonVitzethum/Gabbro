@@ -47,12 +47,12 @@ def execBoot (regions : List Strecke) (core : Option Nat) :
      volatile entry data is cleared by `verwerfen`, the durable image is kept, the global ledgers stay,
      and the resume generation is the machine epoch. -/
 def execWiederanlauf (arrival : ExecFrame) (core : Nat) :
-    Wiederanlauf PUnit UInt8 PUnit ExecFrame PUnit :=
+    Wiederanlauf Nat UInt8 PUnit ExecFrame PUnit :=
   let boot := execBoot [] (some core)
   { eintritt := entryContext
     kern := core
     daten := fun _ => { boot with lokal := fun c => if c = entryContext then arrival else boot.lokal c }
-    initial := fun _ _ => ()
+    initial := fun _ _ => 0
     verwerfen := ExecFrame.verwerfen }
 
 /-- A resume arrival is the entry frame of the machine's restart at the advanced generation. -/
