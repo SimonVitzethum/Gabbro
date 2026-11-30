@@ -316,5 +316,11 @@ public import Core.Ast.LowLevel.Exec.DeviceCoherence.Meaning
 public import Core.Ast.LowLevel.Exec.DeviceCoherence.Obligations
 public import Core.Ast.LowLevel.Exec.DeviceCoherence.Proofs
 public import Core.Ast.LowLevel.Exec.DeviceCoherence.Registry
+public import Core.Ast.LowLevel.Exec.CodeIn.Syntax
+public import Core.Ast.LowLevel.Exec.CodeIn.State
+public import Core.Ast.LowLevel.Exec.CodeIn.Meaning
+public import Core.Ast.LowLevel.Exec.CodeIn.Obligations
+public import Core.Ast.LowLevel.Exec.CodeIn.Proofs
+public import Core.Ast.LowLevel.Exec.CodeIn.Registry
 
 #check_core
