@@ -81,9 +81,10 @@ theorem frameGood_mono {invs : (l : LoopSite) → LoopInv l} {functions : List B
       | braced bindings identity =>
           exact contGood_mono (n := n) rest (Umgebung.schrumpfe bindings (transportEnv identity env)) h
       | loop condition measure body remaining =>
-          rcases h with ⟨hinv, hle, hbody, hexit⟩
+          rcases h with ⟨hinv, hle, hbody, hexit, hhalt⟩
           exact ⟨hinv, hle, loopBodyGood_mono (n := n) condition measure body env rest hbody,
-            fun hfalse => contGood_mono (n := n) rest env (hexit hfalse)⟩
+            fun hfalse => contGood_mono (n := n) rest env (hexit hfalse),
+            fun htrue heq => contGood_mono (n := n) rest env (hhalt htrue heq)⟩
       | forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body =>
           rcases h with ⟨hdone, hiter⟩
           constructor
