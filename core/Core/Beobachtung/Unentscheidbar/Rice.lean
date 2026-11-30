@@ -78,4 +78,33 @@ def RiceAussage : Prop :=
     ((∃ c, Q (s.programm c)) ∧ (∃ c, ¬ Q (s.programm c))) →
     ¬ ComputablePred (fun i => ∃ p, s.dekodiere i = some p ∧ Q p)
 
+/-- The premises of `RiceAussage` hold jointly at a non-degenerate property: halting on
+    input zero with output zero depends only on the substrate's halting behaviour, the
+    constant-zero code realises it, and minimisation of the constant-one code never does. -/
+theorem RiceAussage_erfuellbar (s : SimulationsSubstrat) :
+    ∃ Q : List Befehl → Prop,
+      (∀ p₁ p₂, GleichVerhalten s p₁ p₂ → (Q p₁ ↔ Q p₂)) ∧
+      ((∃ c, Q (s.programm c)) ∧ (∃ c, ¬ Q (s.programm c))) := by
+  refine ⟨fun p => HaeltMit p (s.startVon 0) 0, ?_, ?_, ?_⟩
+  · intro p₁ p₂ h
+    exact h 0 0
+  · refine ⟨Nat.Partrec.Code.const 0, ?_⟩
+    exact (s.treue (Nat.Partrec.Code.const 0) 0 0).1 (by simp)
+  · refine ⟨Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1), ?_⟩
+    intro h
+    have heval : Nat.Partrec.Code.eval (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 =
+        Part.none := by
+      rw [Nat.Partrec.Code.eval]
+      unfold Nat.unpaired
+      simp only [Nat.unpair_zero, Nat.Partrec.Code.eval_const]
+      apply Part.eq_none_iff.2
+      intro k hk
+      have hdom : (Nat.rfind (fun _ => (some False : Part Bool))).Dom := hk.fst
+      rcases (Nat.rfind_dom).1 hdom with ⟨n, htrue, _⟩
+      simp at htrue
+    have hsome : Nat.Partrec.Code.eval (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 =
+        Part.some 0 := (s.treue (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 0).2 h
+    rw [heval] at hsome
+    cases hsome
+
 end Gabbro.Core.Beobachtung.Unentscheidbar
