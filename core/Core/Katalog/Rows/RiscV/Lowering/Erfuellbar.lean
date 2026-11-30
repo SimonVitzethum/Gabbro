@@ -129,9 +129,9 @@ theorem RvScPpo {a b : RvScEv} (h : ppo RvScGraph RvScWelt a b) :
     exact False.elim (by simpa only [RvScWelt, Welt.einfach] using h13'.2.1)
   · rcases h14 with ⟨_, hk, _⟩
     exact False.elim (depsKette_unmoeglich RvScGraph RvScWelt
-      (by intro e f; simp only [RvScWelt, Welt.einfach])
-      (by intro e f; simp only [RvScWelt, Welt.einfach])
-      (by intro e f; simp only [RvScWelt, Welt.einfach])
+      (by intro e f h; simpa only [RvScWelt, Welt.einfach] using h)
+      (by intro e f h; simpa only [RvScWelt, Welt.einfach] using h)
+      (by intro e f h; simpa only [RvScWelt, Welt.einfach] using h)
       (by intro e h; cases e <;> simp only [RvScGraph, RvScLab, Graph.istRmw, reduceCtorEq] at h) _ _ hk)
 
 theorem RvScKonsistent : RvwmoKonsistent RvScGraph RvScWelt := by
@@ -348,9 +348,9 @@ theorem RvMixPpo {a b : RvMixEv} (h : ppo RvMixGraph RvMixWelt a b) : RvMixIdx a
     exact False.elim (by simpa only [RvMixWelt] using h13'.2.1)
   · rcases h14 with ⟨_, hk, _⟩
     exact False.elim (depsKette_unmoeglich RvMixGraph RvMixWelt
-      (by intro e f; simp only [RvMixWelt])
-      (by intro e f; simp only [RvMixWelt])
-      (by intro e f; simp only [RvMixWelt])
+      (by intro e f h; simpa only [RvMixWelt] using h)
+      (by intro e f h; simpa only [RvMixWelt] using h)
+      (by intro e f h; simpa only [RvMixWelt] using h)
       (by intro e h; cases e <;> simp only [RvMixGraph, RvMixLab, Graph.istRmw, reduceCtorEq] at h) _ _ hk)
 
 theorem RvMixKonsistent : RvwmoKonsistent RvMixGraph RvMixWelt := by
