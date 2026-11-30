@@ -12,6 +12,7 @@ public import Core.Ziel.Korrektheit.Frontend
 public import Core.Ziel.Korrektheit.Verfeinerung
 public import Core.Ziel.Korrektheit.Beweise.NIAkzeptiert
 public import Core.Ziel.Korrektheit.Beweise2.ZielNI
+public import Core.Ziel.Korrektheit.Beweise2.VergleichSpurenCore
 import Core.Ziel.Korrektheit.Beweise.Zusammensetzung.VergleichSpuren
 public import Core.Ziel.Korrektheit.Beweise2.EinheitHerkunft
 public import Core.Ziel.Korrektheit.SchrankenAkzeptiert
@@ -157,6 +158,6 @@ theorem zielAusTeilen (P : Katalog.Plattform) (B : FormBeleg) : ZielAusTeilenAus
   · exact zielAusTeilenNichtLeer P B bildG formG
   · exact zielAusTeilenVerfeinerungKern B schranken
   · exact zielAusTeilenFortschritt B
-  · exact (zielNI_iff_vergleich P B).2 vergleichSpuren
+  · exact (zielNI_core_iff_vergleich P B).2 vergleichSpurenCore
 
 end Gabbro.Core.Ziel.Korrektheit

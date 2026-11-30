@@ -22,7 +22,7 @@ theorem fragmentNIBeweise : FragmentNIBeweise where
   aggregat := aggregatNI
   text := textNI
   variante := varianteNI
-  antwort := antwortNI
+  antwort := antwortNICore
   interrupt := interruptNI
   absturz := absturzNI
   pause := pauseNI
