@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Guest.Parse
+public import Core.Ast.LowLevel.Guest.Meaning
 
 @[expose] public section
 
