@@ -6,7 +6,7 @@
              (`Fussabdruck`): a `lokal` step keeps the live set and deepens no frame, a `ruf` step keeps the
              live set and leaves every frame within the declared depth. A duty never quantifies over a free
              rule of the unit without that footprint: the earlier per-form statements did, and were refuted.
-             * `klassenSchranken`: the duty from the footprint of the class of the instruction.
+             * `boundDutyOfClass`: the duty from the footprint of the class of the instruction.
              * `schranken_lokal_einheit`: for the elaborated unit with declared bounds, a `lokal` instruction
                pays only its stack effect (`Befehl.Stapelwirkung 0`); the footprint follows from the rule.
              * `speicherverwaltungSchranken`: the same shape for space management, whose steps may allocate
@@ -79,7 +79,7 @@ def KlassenFuss (E : Semantik.Einheit) (k : Semantik.Wirkungsklasse) (vor nach :
   LebendeZellen nach ⊆ LebendeZellen vor ∧ klassenStapelFuss E vor nach k
 
 /-- **The bound duty of an instruction from the footprint of its class.** -/
-theorem klassenSchranken (E : Semantik.Einheit) (b : Semantik.Befehl)
+theorem boundDutyOfClass (E : Semantik.Einheit) (b : Semantik.Befehl)
     (fuss : Fussabdruck E b (KlassenFuss E b.klasse)) : RegelSchranken E b := by
   intro η lauf t c w spur vor nach vorEq kopf spurEq nachEq step stapelVor speicherVor
   obtain ⟨live, stack⟩ := fuss lauf t c w spur vor nach vorEq kopf spurEq nachEq step
@@ -105,7 +105,7 @@ theorem schranken_lokal_einheit (p : Semantik.Fragment) (platform : Plattform)
     (tiefe : ∀ r, grenzen.stapelTiefe r = r.fortsetzungen.length) (b : Semantik.Befehl)
     (klasse : b.klasse = .lokal) (stapel : b.Stapelwirkung 0) :
     RegelSchranken { p.einheit platform with schranken := grenzen } b := by
-  apply klassenSchranken
+  apply boundDutyOfClass
   intro η lauf t c w spur vor nach vorEq kopf spurEq nachEq step
   cases step with
   | kontext _ _ regel aus =>
