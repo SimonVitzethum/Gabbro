@@ -42,7 +42,7 @@ theorem denSound_narrowOk {functions : List BFunction} {result : Option (Ty .val
       (BCont.cons (BFrame.block (BBlock.done : BBlock result (binding :: before) (binding :: before)))
         rest) .running functions
   simp only [stepCore]
-  rw [if_pos inside]
+  rw [dif_pos inside]
   rfl
 
 /-- A zero divisor in a failing value narrow cannot occur: every typed expression has a nonzero
@@ -63,7 +63,7 @@ theorem denSound_narrowFailValueZero {functions : List BFunction} {result : Opti
         DenTarget functions rest
           (Outcome.top (.error .ungueltigerWert : Outcome result (binding :: before))) c := by
   intro binding rest
-  exact (Den.returnValueError_impossible declared value fits env zero).elim
+  exact (Den.returnValueError_impossible (functions := functions) declared value fits env zero).elim
 
 end Gabbro.Core.Base.Den
 
