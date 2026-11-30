@@ -78,6 +78,39 @@ theorem measureVC_of_accepted_clause {scope : Scope} (condition : Expr scope .bo
   exact MeasureVC_of_clauseAccepted condition measure (measureVCFormula measure.lo measure.hi)
     accepted (measureMeaning measure.lo measure.hi) interpret
 
+/-- The measure bridge as a pin-worthy obligation: checker acceptance of the written descent
+    clause and its interpretation give the machine-level measure condition. -/
+def MeasureVCAussage : Prop :=
+  ∀ {scope : Scope} (condition : Expr scope .bool) (measure : Measure scope),
+    decide (measureVCFormula measure.lo measure.hi) = Decision.valid →
+    MeasureInterpretPremise condition measure (measureVCFormula measure.lo measure.hi) →
+    MeasureVC condition measure
+
+/-- From checker acceptance and the named interpretation premise to the measure condition. -/
+theorem MeasureVC_of_accepted_clause : MeasureVCAussage := by
+  intro scope condition measure accepted interpret
+  exact measureVC_of_accepted_clause condition measure accepted interpret
+
+/-- The checked bundle as a pin-worthy obligation: the invariant assignment is supplied by the
+    written clauses, and the syntactic rules are checker decisions. -/
+def CheckedFromFieldsAussage : Prop :=
+  ∀ (functions : List BFunction),
+    ∀ (invs : (l : LoopSite) → LoopInv l),
+    (∀ fn ∈ functions, BBraced.breakLabelsOk [] fn.body = true) →
+    (∀ fn ∈ functions, BBraced.callsResolved functions fn.body = true) →
+    (∀ fn ∈ functions, ∀ occ ∈ BFunction.loopSites fn,
+      InvEntry invs occ ∧ LoopVC functions invs occ) →
+    (∀ fn ∈ functions, ∀ site ∈ BFunction.indirectSites fn,
+      TargetVC functions invs site) →
+    (∀ fn ∈ functions, ∀ site ∈ BFunction.divisionSites fn,
+      DivisionVC invs site) →
+    BCoreChecked functions
+
+/-- The bridge to the new existential `BCoreChecked`: assemble the bundle from its fields. -/
+theorem checkedFromFields : CheckedFromFieldsAussage := by
+  intro functions invs hbreak hcalls hloops htargets hdivs
+  exact ⟨invs, hbreak, hcalls, hloops, htargets, hdivs⟩
+
 /-- Assemble the checked core bundle from the written clause assignment and the program-point
     conditions. Divisor safety is discharged generically by the static divisor witness. -/
 theorem coreChecked_of_fields (functions : List BFunction)
