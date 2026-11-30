@@ -57,11 +57,16 @@ theorem versiegelt_aus_link {plan : Bauplan} {frag : Fragment} (h : linke plan =
   obtain ⟨hok, _⟩ := linke_eq_some h
   simp only [bauplanOk] at hok
   rw [Bool.and_eq_true] at hok
-  unfold kontrollflussAbgeschottet at hok
+  have hsealplan := hok.2
+  unfold kontrollflussAbgeschottet at hsealplan
   cases hmods : plan.module with
   | nil => trivial
   | cons m rest =>
-    exact seal_zu_versiegelt (m :: rest) (by simpa only [hmods] using hok.2)
+    change ((List.range (m :: rest).length).all (fun i =>
+      match (m :: rest)[i]? with
+      | some m' => modulAbgeschottet m' (i == (m :: rest).length - 1)
+      | none => true) = true) at hsealplan
+    exact seal_zu_versiegelt (m :: rest) hsealplan
 
 /-- A head of a folded layout lies in a band whose module keeps all static targets of the head
     inside its own code. The generated transfer at a band's last slot is excluded. -/
