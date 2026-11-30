@@ -284,7 +284,7 @@ theorem ansGuardGood : Memory.memGuard Memory.readShape Memory.accessProp ansSta
   · unfold Memory.stepRaceFree Ref.Race
     intro i j hr
     simp only [ansStart, Shared.empty, List.getElem?_nil] at hr
-    rcases hr with ⟨b, hnone, _⟩
+    rcases hr with ⟨a, b, hnone, _⟩
     cases hnone
   · unfold Memory.stepToctouFree Ref.toctouFreeAt Ref.NewestAnswer ansGoodStep ansStart
       BaseSystem.toRef
