@@ -74,17 +74,20 @@ theorem foldl_eintritte (ms : List Modul) (acc : Fragment) (c : Kontext) :
                   omega
 
 /-- Moving a band layout forward adds the start to every offset. -/
-theorem modulBaender_von_vorne (ms : List Modul) (start : Nat) :
-    ∀ o m, (o, m) ∈ modulBaender ms 0 → (start + o, m) ∈ modulBaender ms start := by
-  induction ms generalizing start with
+theorem modulBaender_von_vorne (ms : List Modul) (base delta : Nat) :
+    ∀ o m, (o, m) ∈ modulBaender ms base →
+      (delta + o, m) ∈ modulBaender ms (base + delta) := by
+  induction ms generalizing base with
   | nil => intro o m h; cases h
   | cons m' rest ih =>
       intro o m h
       simp only [modulBaender, List.mem_cons] at h ⊢
       rcases h with heq | htail
       · cases heq
-        exact Or.inl (by congr 1; omega)
-      · exact Or.inr (ih (start + m'.fragment.code.length) o m htail)
+        exact Or.inl (by omega)
+      · right
+        have hres := ih (base + m'.fragment.code.length) delta o m htail
+        convert hres using 2 <;> omega
 
 /-- Moving a band layout back to start zero subtracts the original start from every offset. -/
 theorem modulBaender_verschiebe (ms : List Modul) (start : Nat) :
@@ -100,11 +103,13 @@ theorem modulBaender_verschiebe (ms : List Modul) (start : Nat) :
       · right
         have hge := modulBaender_ge rest (start + m'.fragment.code.length) o m htail
         have hih := ih (start + m'.fragment.code.length) o m htail
+        have heqsub : o - (start + m'.fragment.code.length) =
+            o - start - m'.fragment.code.length := by omega
         have hih' : (o - start - m'.fragment.code.length, m) ∈ modulBaender rest 0 := by
-          convert hih using 1 <;> omega
+          simpa only [heqsub] using hih
         have hlen : o - start = m'.fragment.code.length + (o - start - m'.fragment.code.length) := by omega
         rw [hlen]
-        exact modulBaender_von_vorne rest m'.fragment.code.length
+        exact modulBaender_von_vorne rest 0 m'.fragment.code.length
           (o - start - m'.fragment.code.length) m hih'
 
 /-- Entry localization in the folded layout: a declared entry of the whole that lies in a module's
@@ -122,7 +127,7 @@ theorem eintritteFold_im_band (ms : List Modul) (c : Kontext) (p off : Nat) (m :
       simp only [modulBaender, List.mem_cons, Nat.zero_add] at hband
       cases hm0 : m0.fragment.eintritte c with
       | some q =>
-          have hq := hwell m0 (List.mem_cons_self m0 rest) c q hm0
+          have hq := hwell m0 (by simp only [List.mem_cons]) c q hm0
           simp only [hm0, Option.or] at hentry
           cases hentry
           rcases hband with heq | htail
