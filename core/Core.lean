@@ -174,6 +174,7 @@ public import Core.Speicher.Litmus.Lowering.AArch64.Root
 public import Core.Speicher.Litmus.Lowering.AArch64.Hb
 public import Core.Speicher.Litmus.Lowering.AArch64.Ob
 public import Core.Speicher.Litmus.Lowering.AArch64.Fragment
+public import Core.Speicher.Litmus.Imm.Katalog
 
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
