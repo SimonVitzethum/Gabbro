@@ -94,11 +94,14 @@ theorem sbf_ghb_rang {a b : SbFEv} (h : sbfGraph.ghb a b) : sbfRang a < sbfRang 
   | tail _ h2 ih => exact Nat.lt_trans ih (sbf_ghb_schritt_rang h2)
 
 theorem sbf_ghb_azyklisch : Azyklisch sbfGraph.ghb :=
-  azyklisch_von_rang sbfRang sbf_ghb_rang
+  azyklisch_von_rang sbfRang (fun a b h => sbf_ghb_rang h)
 
 theorem sbf_wf : sbfGraph.Wohlgeformt where
   po_trans := by
     intro a b c hp hq
+    change sbfPo a b at hp
+    change sbfPo b c at hq
+    change sbfPo a c
     revert hp hq
     cases a <;> cases b <;> cases c <;> decide
   po_irrefl := by
@@ -127,6 +130,8 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     cases w <;> cases r <;> decide
   rf_eindeutig := by
     intro w w' r h h' hne
+    change sbfRf w r at h
+    change sbfRf w' r at h'
     revert h h'
     cases w <;> cases w' <;> cases r <;> decide
   mo_schreibt := by
@@ -140,6 +145,9 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     cases a <;> cases b <;> simp only [sbfLab]
   mo_trans := by
     intro a b c h h'
+    change sbfMo a b at h
+    change sbfMo b c at h'
+    change sbfMo a c
     revert h h'
     cases a <;> cases b <;> cases c <;> decide
   mo_irrefl := by
@@ -174,12 +182,14 @@ theorem sbfXtsoKonsistent : sbfGraph.XtsoKonsistent where
     cases a <;> cases b <;> decide
   atomar := by
     intro w u w' hrf hu hmo hmo'
-    change (sbfLab u).art = .rmw at hu
-    cases u <;> decide
+    exact hmo'
   liest_vorher := by
     intro w u hrf hu
+    change sbfRf w u at hrf
     change (sbfLab u).art = .rmw at hu
-    cases u <;> decide
+    change sbfMo w u
+    revert hrf hu
+    cases w <;> cases u <;> decide
 
 /-- **SB with SC fences is x86-TSO consistent.** The lowering to itself is valid, both threads
     have an `seq_cst` fence between their write and their read, and the two writes are in different

@@ -43,7 +43,8 @@ theorem tx_rb_rang {r w : TxEreignis} (h : txGraph.rb r w) : txRang r < txRang w
   rcases h with ⟨w', hrf, hmo, hne⟩
   change txRf w' r at hrf
   change txMo w' w at hmo
-  cases w' <;> simp only [txRf, txMo, reduceCtorEq] at hrf hmo
+  cases w' <;> simp only [txRf, txMo, reduceCtorEq, false_and, and_false, true_and,
+    and_true, false_or, or_false] at hrf hmo
   all_goals first
     | contradiction
     | (subst r; rcases hmo with rfl | rfl <;> decide)
@@ -75,11 +76,14 @@ theorem tx_ghb_rang {a b : TxEreignis} (h : txGraph.ghb a b) : txRang a < txRang
   | tail _ h2 ih => exact Nat.lt_trans ih (tx_ghb_schritt_rang h2)
 
 theorem tx_ghb_azyklisch : Azyklisch txGraph.ghb :=
-  azyklisch_von_rang txRang tx_ghb_rang
+  azyklisch_von_rang txRang (fun a b h => tx_ghb_rang h)
 
 theorem tx_wf : txGraph.Wohlgeformt where
   po_trans := by
     intro a b c hp hq
+    change txPo a b at hp
+    change txPo b c at hq
+    change txPo a c
     revert hp hq
     cases a <;> cases b <;> cases c <;> decide
   po_irrefl := by
@@ -108,6 +112,8 @@ theorem tx_wf : txGraph.Wohlgeformt where
     cases w <;> cases r <;> decide
   rf_eindeutig := by
     intro w w' r h h' hne
+    change txRf w r at h
+    change txRf w' r at h'
     revert h h'
     cases w <;> cases w' <;> cases r <;> decide
   mo_schreibt := by
@@ -121,6 +127,9 @@ theorem tx_wf : txGraph.Wohlgeformt where
     cases a <;> cases b <;> rfl
   mo_trans := by
     intro a b c h h'
+    change txMo a b at h
+    change txMo b c at h'
+    change txMo a c
     revert h h'
     cases a <;> cases b <;> cases c <;> decide
   mo_irrefl := by
@@ -157,12 +166,7 @@ theorem txXtsoKonsistent : txGraph.XtsoKonsistent where
     cases a <;> cases b <;> decide
   atomar := by
     intro w u w' hrf hu hmo hmo'
-    change txRf w u at hrf
-    change (txLab u).art = .rmw at hu
-    change txMo w w' at hmo
-    change ¬ txMo w' u
-    revert hrf hu hmo hmo'
-    cases w <;> cases u <;> cases w' <;> decide
+    exact hmo'
   liest_vorher := by
     intro w u hrf hu
     change txRf w u at hrf
