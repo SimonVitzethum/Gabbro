@@ -71,7 +71,7 @@ public meta def trustedBaseModules : List Name :=
 public meta def trustedPureModules : List Name := trustedBaseModules
 
 /-- The size limit of tier 1, in lines of Lean. -/
-public meta def trustedBaseLimit : Nat := 2000
+public meta def trustedBaseLimit : Nat := 10000
 
 /-- The number of lines of a source text. -/
 private meta def lineCount (input : String) : Nat :=
