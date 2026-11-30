@@ -14,7 +14,6 @@ open Gabbro.Core.Text Katalog
 structure SavedContext where
   pc : Nat
   entry : Identifier
-  deriving DecidableEq
 
 /-- The execution state the world forms read and write. The physical partition is a list of named
     region bindings; the checker admits a protection only when its span is clear of every span bound
@@ -27,10 +26,9 @@ structure WorldState where
   inMonitor : Bool := false
   saved : Option SavedContext := none
   regions : List (Identifier × WorldKind × Strecke) := []
-  protected : List (Identifier × WorldKind × Strecke) := []
+  installed : List (Identifier × WorldKind × Strecke) := []
   environments : List (Identifier × Identifier) := []
   contracts : List Identifier := []
-  deriving DecidableEq
 
 def WorldState.hasState (s : WorldState) (w : WorldKind) : Bool :=
   s.declarations.any (fun declaration => decide (declaration.2 = w))
@@ -99,7 +97,7 @@ theorem WorldState.protectAdmitted_disjoint {s : WorldState} {region : Identifie
       simp only [bound, Bool.and_eq_true] at admitted
       have worldEq : boundWorld = world := of_decide_eq_true admitted.1
       cases worldEq
-      refine ⟨span, bound, ?_⟩
+      refine ⟨span, rfl, ?_⟩
       have clear := WorldState.spansClear_other_disjoint admitted.2
       intro other otherWorld otherSpan member otherName different
       apply clear other otherWorld otherSpan
@@ -116,6 +114,5 @@ inductive WorldResult where
   | worldResumed (world : WorldKind) (saved : SavedContext)
   | memoryProtected (region : Identifier) (world : WorldKind) (span : Strecke)
   | environmentProvided (name : Identifier) (contract : Identifier)
-  deriving DecidableEq
 
 end Gabbro.Core.Ast.LowLevel
