@@ -101,6 +101,9 @@ inductive BName where
   | measure
   | attest
   | eraseHigh
+  | bindCall
+  | returnOption
+  | narrowElse
   deriving DecidableEq, Repr
 
 /-- A register row: the construct name, its group and the surface forms that translate to it. -/
@@ -126,7 +129,8 @@ def all : List BName :=
    .flush, .stateDecl, .jump, .jumpLong, .entryDecl, .waitInterrupt, .stopCore,
    .suspendSystem, .suspendCore, .resumeArrival, .persist, .protectedRead, .redundantCompare,
    .lane, .barrier, .specialCell, .clockRead,
-   .keyCreate, .nonceCreate, .wrap, .measure, .attest, .eraseHigh]
+    .keyCreate, .nonceCreate, .wrap, .measure, .attest, .eraseHigh,
+    .bindCall, .returnOption, .narrowElse]
 
 /-- Every closed construct name occurs in the enumeration. Proved by structural case analysis,
     never by evaluating a decision procedure over the enumeration. -/
@@ -157,7 +161,7 @@ def entryFor : BName → ConstructorEntry
   | .callDirect => ⟨.callDirect, .core, ["Stmt.directCall", "Befehl.rufe"]⟩
   | .callIndirect => ⟨.callIndirect, .core, ["Befehl.rufe (function value)"]⟩
   | .returnValue => ⟨.returnValue, .core, ["Stmt.ret", "Befehl.zurueck"]⟩
-  | .returnVoid => ⟨.returnVoid, .core, ["Stmt.retVoid", "Stmt.retOption", "Befehl.rueckVoid"]⟩
+  | .returnVoid => ⟨.returnVoid, .core, ["Stmt.retVoid", "Befehl.rueckVoid"]⟩
   | .break => ⟨.break, .core, ["Stmt.whileBounded.overflow", "Befehl.zurueckSprung"]⟩
   | .letTuple => ⟨.letTuple, .core, ["Stmt.tupleBind", "Befehl.bindeTupel"]⟩
   | .letOption => ⟨.letOption, .core, ["Stmt.letOption", "Befehl.optionIstBesetzt"]⟩
@@ -217,6 +221,9 @@ def entryFor : BName → ConstructorEntry
   | .measure => ⟨.measure, .security, ["ExecForm.measure", "Ref.Step.crypto"]⟩
   | .attest => ⟨.attest, .security, ["ExecForm.attest", "Katalog.Rows.Attestation"]⟩
   | .eraseHigh => ⟨.eraseHigh, .security, ["Ref.Properties.erasureAt", "Befehl.release"]⟩
+  | .bindCall => ⟨.bindCall, .core, ["Stmt.bindDirect"]⟩
+  | .returnOption => ⟨.returnOption, .core, ["Stmt.retOption"]⟩
+  | .narrowElse => ⟨.narrowElse, .core, ["Stmt.narrowElse"]⟩
 
 /-- The rows of the register, in one-to-one correspondence with `BName.all`. -/
 def constructors : List ConstructorEntry := BName.all.map entryFor
