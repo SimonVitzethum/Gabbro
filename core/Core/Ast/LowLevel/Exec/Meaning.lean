@@ -158,8 +158,11 @@ def microcodeRowOf (frame : ExecFrame) (blob : Nat) : Option MicrocodeRow :=
      previous result are gone, and the resume generation has advanced. The durable tables, entries,
      stacks and microcode rows survive; the machine-level counterpart is `execResumeFrame`. -/
 def ExecFrame.resumeFrame (frame : ExecFrame) (state : Nat) : ExecFrame :=
-  let arrival : ExecFrame := { frame with pc := 0, current := some state,
-    resumeSlot := some state, generation := frame.generation.succ }
+  let arrival : ExecFrame := { frame with
+    pc := 0
+    current := some state
+    resumeSlot := some state
+    generation := frame.generation.succ }
   { arrival.verwerfen with result := some (.resumed state arrival.generation) }
 
 /-- One `measure` step appends exactly one entry: the digest the row reports for the region and the
@@ -271,7 +274,8 @@ def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext
       if frame.current.isSome ∧ ¬ frame.halted then
         match microcodeRowOf frame blob with
         | some row =>
-            some { frame with activeRevision := some row.revision,
+            some { frame with
+              activeRevision := some row.revision
               result := some (.microcodeUpdated row.revision) }
         | none => some { frame with result := some (.microcodeElse failure) }
       else none
