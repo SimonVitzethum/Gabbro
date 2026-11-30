@@ -166,20 +166,14 @@ theorem flush_memorySafe (s : BaseSystem) (p : FlushReq) (h : flushOk s p) :
     Ref.memorySafeAt, Ref.AccessKind.writes] at h ⊢
   rcases h with ⟨_, husable, hloc, hcellProp⟩
   change via.loc = base at hloc
-  change ∀ cell, s.shared.cells base = some cell → 0 < cell.size ∧ cell.kind ≠ .key at hcellProp
+  subst base
+  change ∀ cell, s.shared.cells via.loc = some cell → 0 < cell.size ∧ cell.kind ≠ .key at hcellProp
   rcases husable with ⟨hheld, hex⟩
   rcases hex with ⟨cell, hcell, hstate, hgen⟩
-  have hcellBase : s.shared.cells base = some cell := by
-    rw [← hloc]
-    exact hcell
-  have hsize : 0 < cell.size := (hcellProp cell hcellBase).1
+  have hsize : 0 < cell.size := (hcellProp cell hcell).1
   refine ⟨⟨hheld, cell, hcell, hstate, hgen⟩, ?_⟩
-  refine ⟨cell, ?_, ?_, ?_, ?_⟩
-  · exact hcell
-  · change via.loc ≤ base
-    omega
-  · change base < via.loc + cell.size
-    omega
+  refine ⟨cell, hcell, le_rfl, ?_, ?_⟩
+  · exact Nat.lt_add_of_pos_right hsize
   · intro hw
     change false = true at hw
     cases hw
@@ -220,9 +214,8 @@ theorem flush_records (s t : BaseSystem) (p : FlushReq)
     (ht : t = applyStep s (flushStep p)) : FlushedAt t p.base := by
   rw [ht]
   refine ⟨flushEvent p.c p.base, ?_, ?_, ?_⟩
-  · simp only [applyStep, BaseSystem.toRef, Ref.Step.apply, State.charge, flushStep, flushEvent,
+  ·     simp only [applyStep, BaseSystem.toRef, Ref.Step.apply, State.charge, flushStep, flushEvent,
       List.mem_append, List.mem_singleton]
-    exact Or.inr rfl
   · rfl
   · rfl
 
