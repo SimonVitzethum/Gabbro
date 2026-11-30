@@ -28,7 +28,9 @@ theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {func
       cases frame with
       | loop condition measure body remaining =>
           rw [hrest] at hc
-          change (invs (.while condition measure body) c.env ∧ _ ∧ _ ∧ _) at hc
+          rw [ContGood.eq_def] at hc
+          rw [FrameGood.eq_def] at hc
+          simp only at hc
           simp only [ActiveLoopsInv, hrest]
           exact ⟨rfl, hc.1⟩
       | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [ActiveLoopsInv, hrest]
