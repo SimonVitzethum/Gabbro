@@ -18,6 +18,17 @@ def ConfigGood (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction
     (c : BaseConfig) : Prop :=
   ∀ n, ContGood n invs functions c.rest c.env
 
+theorem contGood_loop_head {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
+    {n : Nat} {scope : Scope} {result : Option (Ty .value)}
+    (condition : Expr scope .bool) (measure : Measure scope) (body : BBraced result scope)
+    (remaining : Nat) (outer : BCont scope) (env : Umgebung scope)
+    (h : ContGood (n + 2) invs functions
+      (BCont.cons (BFrame.loop condition measure body remaining) outer) env) :
+    invs (.while condition measure body) env := by
+  rw [ContGood.eq_def] at h
+  rw [FrameGood.eq_def] at h
+  exact h.1
+
 example {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
     {scope : Scope} (rest : BCont scope) (env : Umgebung scope) :
     ContGood 1 invs functions rest env =
