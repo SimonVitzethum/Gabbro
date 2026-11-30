@@ -6,6 +6,7 @@
 module
 public import Core.Waechter.RootImports
 public import Core.Waechter.RootImports2
+public import Core.Trusted.Event
 public import Core.Trusted.Machine
 public import Core.Trusted.Properties
 public import Core.Trusted.Properties2

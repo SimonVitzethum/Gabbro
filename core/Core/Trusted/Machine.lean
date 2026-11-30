@@ -1,9 +1,12 @@
 module
 
+public import Core.Trusted.Event
+
 /-
   The reference machine `Ref` (PERFECT-MODEL §2.7): the one small vocabulary in which every guarantee is
   stated. It is a TRACE semantics. A step records what happened and updates the state; it checks nothing.
   The guarantees are predicates over runs (`Core.Trusted.Properties`), so a run can violate them.
+  The event vocabulary lives in `Event`, shared with the independent axiomatic base machine.
 -/
 
 @[expose] public section
@@ -14,9 +17,6 @@ namespace Gabbro.Core.Ref
 def upd {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) : α → β :=
   fun x => if x = a then b else f x
 
-/-- An address. -/
-abbrev Loc := Nat
-abbrev Ctx := Nat
 abbrev Domain := Nat
 /-- A label; `0` is public, larger is more secret. -/
 abbrev Label := Nat
@@ -64,47 +64,6 @@ structure Cap where
   write : Bool
   rights : Nat := 0
   deriving DecidableEq
-
-/-- RC11 memory orders. -/
-inductive Order where
-  | na
-  | rlx
-  | acq
-  | rel
-  | acqRel
-  | sc
-  deriving DecidableEq
-
-def Order.acquires : Order → Bool
-  | .acq | .acqRel | .sc => true
-  | _ => false
-
-def Order.releases : Order → Bool
-  | .rel | .acqRel | .sc => true
-  | _ => false
-
-def Order.atomic : Order → Bool
-  | .na => false
-  | _ => true
-
-inductive AccessKind where
-  | read
-  | write
-  | rmw
-  deriving DecidableEq
-
-def AccessKind.writes : AccessKind → Bool
-  | .read => false
-  | _ => true
-
-/-- An RC11 access event at an address; a read names the write event it reads from. -/
-structure Event where
-  ctx : Ctx
-  kind : AccessKind
-  loc : Loc
-  order : Order
-  value : Nat
-  rf : Option Nat
 
 /-- A message to or from the outside, with the label of its data. -/
 structure Msg where
