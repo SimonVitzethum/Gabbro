@@ -30,7 +30,7 @@ theorem denSound_whileAbrupt {functions : List BFunction} {before : Scope}
   intro rest caught
   cases body with
   | braces block =>
-      let loopRest : BCont before :=
+      let loopRest : BCont (DenSubject.braced (.braces block) env).scope :=
         BCont.cons (BFrame.loop condition measure (.braces block) (measureValue env.toEnv measure))
           (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
       have start :
@@ -61,8 +61,7 @@ theorem denSound_whileAbrupt {functions : List BFunction} {before : Scope}
             rcases targetBody with ⟨envS, hc⟩
             refine ⟨envS, ?_⟩
             rw [hc]
-            rw [hnextLoop]
-            rfl
+            simpa only [hnextLoop, hnext, Option.getD]
         | error kind =>
             simpa only [DenTarget] using targetBody
 
