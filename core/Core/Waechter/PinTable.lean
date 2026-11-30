@@ -234,7 +234,10 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Speicher.Graph.Armv8ZuImmErfuellbarAussage, 14386921841901806764),
   (`Gabbro.Core.Ast.FutureOwnership.FutureOwnershipDoubleDischargeRejectedAussage, 363061889303447877),
   (`Gabbro.Core.Base.Impl.VoidCalleeFallsThroughAussage, 3200074457252122257),
-  (`Gabbro.Core.Base.Impl.BindCalleeFallsThroughAussage, 7255642263111676863)
+  (`Gabbro.Core.Base.Impl.BindCalleeFallsThroughAussage, 7255642263111676863),
+  (`Gabbro.Core.Speicher.XTsoN5VerbotenAussage, 4467098343451683550),
+  (`Gabbro.Core.Speicher.XTsoN6ErlaubtAussage, 11836203353778248712),
+  (`Gabbro.Core.Speicher.XTsoN7ErlaubtAussage, 13433405862469935361)
 ]
 
 end Gabbro.Core.Waechter
