@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.Common
+public import Core.Sicherheit.Base.Impl.System.Group.CommonSec
 public import Core.Sicherheit.Base.Impl.System.Group.KeyCreate
 public import Core.Sicherheit.Base.Impl.System.Group.NonceCreate
 public import Core.Sicherheit.Base.Impl.System.Group.Wrap
@@ -82,8 +82,9 @@ theorem sec3_measureCan : accessCan sec3 measureOp0 := by
   refine ⟨allocCell sec1 nonceCreateOp0, rfl, ?_, rfl, rfl, ?_, ?_, ?_⟩
   · change (⟨200, 0, true⟩ : Ref.Cap) ∈ sec2.toRef.held 1
     exact allocCap_held sec1 nonceCreateOp0
-  · decide
-  · decide
+  · intro h
+    cases h
+  · exact Nat.succ_pos _
   · exact Or.inl rfl
 
 theorem sec5_eraseCan : accessCan sec5 eraseOp0 := by
@@ -91,8 +92,9 @@ theorem sec5_eraseCan : accessCan sec5 eraseOp0 := by
   refine ⟨allocCell sec1 nonceCreateOp0, rfl, ?_, rfl, rfl, ?_, ?_, ?_⟩
   · change (⟨200, 0, true⟩ : Ref.Cap) ∈ sec2.toRef.held 1
     exact allocCap_held sec1 nonceCreateOp0
-  · decide
-  · decide
+  · intro h
+    cases h
+  · exact Nat.succ_pos _
   · exact Or.inr rfl
 
 theorem secStep1 : SysStep sec0 secEv1 sec1 := by
