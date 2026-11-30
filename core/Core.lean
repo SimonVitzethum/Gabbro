@@ -176,6 +176,9 @@ public import Core.Ast.LowLevel.Exec.Irq.Proofs.Control
 public import Core.Ast.LowLevel.Exec.Irq.Proofs.Debug
 public import Core.Ast.LowLevel.Exec.Irq.Registry
 public import Core.Ast.LowLevel.Exec.Irq.Entries
+public import Core.Linken.Montage.Ruhend.Invariante
+public import Core.Linken.Montage.Ruhend.Aufwecken
+public import Core.Linken.Montage.Ruhend.Erfuellbar
 
 public import Core.Annahme.Klausel.Syntax
 public import Core.Annahme.Klausel.Domain
