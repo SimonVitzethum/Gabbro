@@ -34,12 +34,14 @@ def identEinbettung (G : Graph E Ort Wert) : Graph.Einbettung G G (fun a => a) w
 def lowerIdent (G : Graph E Ort Wert) (W : Welt E)
     (hc : ∀ a b, G.po a b → G.liest a → G.schreibt b → ¬ (G.modus a).stark → W.ctrlDep a b)
     (hs : ∀ a, G.istSyncZaun a → W.fence a = .rwrw)
-    (hsc : ∀ a, G.istSCZaun a → W.fence a = .rwrw) :
+    (hsc : ∀ a, G.istSCZaun a → W.fence a = .rwrw)
+    (hr : ∀ a b, G.rf a b → W.hart a = W.hart b → G.po a b) :
     LowerRiscV G G W (fun a => a) where
   einbettung := identEinbettung G
   ctrl := hc
   syncZaun := hs
   scZaun := hsc
+  rfInternPo := hr
 
 /-! ## The mapping bundle is satisfiable on the relaxed store-buffering graph -/
 
@@ -60,6 +62,12 @@ def sbLower : LowerRiscV sbRvGraph sbRvGraph sbRvWelt (fun a => a) :=
   lowerIdent sbRvGraph sbRvWelt sbCtrlFrei
     (by intro a h; exact False.elim (sbKeinZaun a h.1))
     (by intro a h; exact False.elim (sbKeinZaun a h.1))
+    (by
+      rintro a b (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) h
+      · simp only [sbRvWelt, Welt.einfach, sbRvHart] at h
+        omega
+      · simp only [sbRvWelt, Welt.einfach, sbRvHart] at h
+        omega)
 
 /-- **The mapping bundle is satisfiable and non-degenerate:** a lowered execution exists with
     events on more than one hart. -/
@@ -225,6 +233,7 @@ def rvScLower : LowerRiscV RvScGraph RvScGraph RvScWelt (fun a => a) :=
       simp only [RvScGraph, RvScLab, Graph.liest, Art.liest, reduceCtorEq] at hla))
     (by intro a h; exact False.elim (rvScKeinZaun a h.1))
     (by intro a h; exact False.elim (rvScKeinZaun a h.1))
+    (by intro a b h; exact False.elim h)
 
 /-- **The correctness premise bundle is satisfiable:** the source and target are the same seq_cst
     graph, the target is RVWMO-consistent, and the source-shape premises of the proved obligations
@@ -233,18 +242,15 @@ def LowerRiscVKorrektErfuellbarAussage : Prop :=
   ∃ (E F Ort Wert : Type) (G : Graph E Ort Wert) (H : Graph F Ort Wert) (W : Welt F)
     (ab : E → F), LowerRiscV G H W ab ∧ RvwmoKonsistent H W ∧
       (∀ e, G.sc e) ∧ G.OhneZaun ∧
-      (∀ x r, G.rf x r → W.hart (ab x) ≠ W.hart (ab r) ∨ G.po x r) ∧
       Nonempty E ∧ (∃ a b : E, a ≠ b)
 
 theorem lowerRiscVKorrekt_erfuellbar : LowerRiscVKorrektErfuellbarAussage := by
   refine ⟨RvScEv, RvScEv, Bool, Nat, RvScGraph, RvScGraph, RvScWelt, (fun a => a),
-    rvScLower, RvScKonsistent, ?_, ?_, ?_, ⟨RvScEv.w0⟩,
+    rvScLower, RvScKonsistent, ?_, ?_, ⟨RvScEv.w0⟩,
     ⟨RvScEv.w0, RvScEv.w1, by decide⟩⟩
   · intro e
-    cases e <;> decide
+    cases e <;> simp only [RvScGraph, RvScLab, Graph.sc, Graph.modus]
   · intro e h
     exact rvScKeinZaun e h
-  · intro x r h
-    exact False.elim h
 
 end Gabbro.Core.Katalog.Rows.RiscV.Lowering
