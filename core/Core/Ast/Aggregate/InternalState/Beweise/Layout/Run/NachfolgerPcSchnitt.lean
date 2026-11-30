@@ -44,7 +44,8 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       | split at ⊢
   all_goals
     try simp only [List.mem_union_iff, List.mem_singleton, List.mem_cons,
-      List.not_mem_nil, or_false, false_or, true_or, or_true,
+      List.not_mem_nil, Multiset.mem_union, Multiset.mem_singleton, Multiset.mem_coe,
+      Set.mem_singleton_iff, or_false, false_or, true_or, or_true,
       eq_self_iff_true, id_eq] at hstop hmove ⊢
 
 end Gabbro.Core.Ast.InternalState
