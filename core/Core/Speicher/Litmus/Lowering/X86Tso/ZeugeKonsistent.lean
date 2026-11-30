@@ -27,30 +27,27 @@ def txRang : TxEreignis → Nat
   | .ns' => 8
   | .ru' => 9
 
-/-- The finite checks below use the same simplification set. -/
-local macro "tx_entscheid" : tactic => `(tactic|
-  simp only [txPo, txMo, txRf, txLab, txRang, Art.schreibt, Art.liest,
-    reduceCtorEq, ne_eq, not_false_eq_true, not_true_eq_false, false_or, or_false,
-    true_or, or_true, false_and, and_false, true_and, and_true, iff_true, iff_false]
-  <;> decide)
-
 theorem tx_po_rang {a b : TxEreignis} (h : txPo a b) : txRang a < txRang b := by
   revert h
-  cases a <;> cases b <;> tx_entscheid
+  cases a <;> cases b <;> decide
 
 theorem tx_mo_rang {a b : TxEreignis} (h : txMo a b) : txRang a < txRang b := by
   revert h
-  cases a <;> cases b <;> tx_entscheid
+  cases a <;> cases b <;> decide
 
 theorem tx_rf_rang {a b : TxEreignis} (h : txRf a b) : txRang a < txRang b := by
   revert h
-  cases a <;> cases b <;> tx_entscheid
+  cases a <;> cases b <;> decide
 
 theorem tx_rb_rang {r w : TxEreignis} (h : txGraph.rb r w) : txRang r < txRang w := by
-  change ∃ w', txRf w' r ∧ txMo w' w ∧ r ≠ w at h
   rcases h with ⟨w', hrf, hmo, hne⟩
-  revert hrf hmo hne
-  cases w' <;> cases r <;> cases w <;> tx_entscheid
+  change txRf w' r at hrf
+  change txMo w' w at hmo
+  cases w' <;> simp only [txRf, txMo, reduceCtorEq] at hrf hmo
+  all_goals first
+    | contradiction
+    | (subst r; rcases hmo with rfl | rfl <;> decide)
+    | (subst w; rcases hrf with rfl | rfl <;> (first | decide | contradiction))
 
 theorem tx_eco_schritt_rang {a b : TxEreignis} (h : txGraph.ecoSchritt a b) :
     txRang a < txRang b := by
@@ -72,72 +69,77 @@ theorem tx_ghb_schritt_rang {a b : TxEreignis} (h : txGraph.ghbSchritt a b) :
   · exact tx_rb_rang hfre.1
   · exact tx_mo_rang hcoe.1
 
+theorem tx_ghb_rang {a b : TxEreignis} (h : txGraph.ghb a b) : txRang a < txRang b := by
+  induction h with
+  | single h => exact tx_ghb_schritt_rang h
+  | tail _ h2 ih => exact Nat.lt_trans ih (tx_ghb_schritt_rang h2)
+
 theorem tx_ghb_azyklisch : Azyklisch txGraph.ghb :=
-  azyklisch_von_rang txRang tx_ghb_schritt_rang
+  azyklisch_von_rang txRang tx_ghb_rang
 
 theorem tx_wf : txGraph.Wohlgeformt where
   po_trans := by
     intro a b c hp hq
     revert hp hq
-    cases a <;> cases b <;> cases c <;> tx_entscheid
+    cases a <;> cases b <;> cases c <;> decide
   po_irrefl := by
     intro a
     change ¬ txPo a a
-    cases a <;> tx_entscheid
+    cases a <;> decide
   rf_schreibt := by
     intro w r h
     change txRf w r at h
     change (txLab w).art.schreibt
     revert h
-    cases w <;> cases r <;> tx_entscheid
+    cases w <;> cases r <;> decide
   rf_liest := by
     intro w r h
     change txRf w r at h
     change (txLab r).art.liest
     revert h
-    cases w <;> cases r <;> tx_entscheid
+    cases w <;> cases r <;> decide
   rf_ort := by
     intro w r h
-    cases w <;> cases r <;> simp only [txLab]
+    cases w <;> cases r <;> rfl
   rf_wert := by
     intro w r h
     change txRf w r at h
     revert h
-    cases w <;> cases r <;> tx_entscheid
+    cases w <;> cases r <;> decide
   rf_eindeutig := by
     intro w w' r h h' hne
     revert h h'
-    cases w <;> cases w' <;> cases r <;> tx_entscheid
+    cases w <;> cases w' <;> cases r <;> decide
   mo_schreibt := by
     intro a b h
     change txMo a b at h
     change (txLab a).art.schreibt ∧ (txLab b).art.schreibt
     revert h
-    cases a <;> cases b <;> tx_entscheid
+    cases a <;> cases b <;> decide
   mo_ort := by
     intro a b h
-    cases a <;> cases b <;> simp only [txLab]
+    cases a <;> cases b <;> rfl
   mo_trans := by
     intro a b c h h'
     revert h h'
-    cases a <;> cases b <;> cases c <;> tx_entscheid
+    cases a <;> cases b <;> cases c <;> decide
   mo_irrefl := by
     intro a
     change ¬ txMo a a
-    cases a <;> tx_entscheid
+    cases a <;> decide
   mo_total := by
     intro a b ha hb ho hne
     change (txLab a).art.schreibt at ha
     change (txLab b).art.schreibt at hb
     change txMo a b ∨ txMo b a
     revert ha hb hne
-    cases a <;> cases b <;> tx_entscheid
+    cases a <;> cases b <;> decide
   rmw_nicht_na := by
     intro a h
     change (txLab a).art = .rmw at h
     change (txLab a).modus ≠ .na
     revert h
-    cases a <;> tx_entscheid
+    cases a <;> decide
 
 theorem txXtsoKonsistent : txGraph.XtsoKonsistent where
   wf := tx_wf
@@ -152,7 +154,7 @@ theorem txXtsoKonsistent : txGraph.XtsoKonsistent where
     change (txLab b).art.schreibt at hb
     change txMo a b
     revert hp ha hb
-    cases a <;> cases b <;> tx_entscheid
+    cases a <;> cases b <;> decide
   atomar := by
     intro w u w' hrf hu hmo hmo'
     change txRf w u at hrf
@@ -160,13 +162,13 @@ theorem txXtsoKonsistent : txGraph.XtsoKonsistent where
     change txMo w w' at hmo
     change ¬ txMo w' u
     revert hrf hu hmo hmo'
-    cases w <;> cases u <;> cases w' <;> tx_entscheid
+    cases w <;> cases u <;> cases w' <;> decide
   liest_vorher := by
     intro w u hrf hu
     change txRf w u at hrf
     change (txLab u).art = .rmw at hu
     change txMo w u
     revert hrf hu
-    cases w <;> cases u <;> tx_entscheid
+    cases w <;> cases u <;> decide
 
 end Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
