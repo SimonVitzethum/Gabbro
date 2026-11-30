@@ -16,23 +16,21 @@ def UnloadOutcome.state : UnloadOutcome → Option ModuleState
   | .unloaded s => some s
   | .busy => none
 
-/-- A malformed outside datum produces no state and publishes no authority. The original state is a
-    pure input, so nothing in it changes on this channel; there is no halt outcome. -/
+/-- The malformed channel is taken exactly when the outside datum fails the format or descriptor
+    gate. No state is published on that channel: a malformed datum is an honest refusal tied to a
+    concrete gate failure, not an arbitrary outcome. -/
 def LoadMalformedElseUnchangedAussage : Prop :=
   ∀ (region : CodeRegion) (declared : Identifier) (image : ModuleImage)
     (executeOnly : Bool) (s : ModuleState),
-    s.loadModule region declared image executeOnly = .malformed →
-      (image.formatOk region && image.descriptor.val == declared.val) = false ∧
-      (s.loadModule region declared image executeOnly).state = none
+    s.loadModule region declared image executeOnly = .malformed ↔
+      (image.formatOk region && image.descriptor.val == declared.val) = false
 
 theorem load_malformed_else_unchanged : LoadMalformedElseUnchangedAussage := by
-  intro region declared image executeOnly s evaluated
+  intro region declared image executeOnly s
   cases hcond : image.formatOk region && image.descriptor.val == declared.val
-  · have outcome : s.loadModule region declared image executeOnly = .malformed := by
-      simp only [ModuleState.loadModule, hcond, Bool.false_eq_true, reduceIte]
-    exact ⟨rfl, by rw [outcome]; rfl⟩
-  · simp only [ModuleState.loadModule, hcond, Bool.true_eq_false, reduceIte] at evaluated
-    cases evaluated
+  · simp only [ModuleState.loadModule, hcond, Bool.false_eq_true, reduceIte]
+  · simp only [ModuleState.loadModule, hcond, Bool.true_eq_false, reduceIte,
+      reduceCtorEq, Bool.true_eq_false]
 
 theorem handlesFor_length (entries : List Identifier) (id first : Nat) :
     (handlesFor entries id first).length = entries.length := by
@@ -176,6 +174,22 @@ def moduleLoadSampleLoaded : LoadedModule :=
 def moduleLoadSampleLoadedState : ModuleState :=
   ⟨[moduleLoadSampleLoaded], [], [⟨7, 1, [0]⟩], [], 9⟩
 
+/-- The loaded module with its handles back and no grace period yet. -/
+def moduleLoadSampleRetiringState : ModuleState :=
+  ⟨[moduleLoadSampleLoaded], [], [], [], 9⟩
+
+/-- The retireable example is not hand-built: it is reached by beginning a grace period on a loaded
+    module whose handles are back and then passing the single quiescent point. Both operations are
+    exercised, and the resulting state can actually be unloaded. -/
+def GraceReachableAussage : Prop :=
+  (moduleLoadSampleRetiringState.beginGrace 7 1).passQuiescent 7 0 =
+      moduleLoadSampleLoadedState ∧
+    moduleLoadSampleLoadedState.canRetire 7 = true ∧
+    (moduleLoadSampleLoadedState.unloadModule 7).state.isSome = true
+
+theorem grace_reachable : GraceReachableAussage := by
+  refine ⟨rfl, rfl, rfl⟩
+
 def LoadSatisfiableAussage : Prop :=
   ∃ (successor : ModuleState) (handles : List ModuleHandle),
     moduleLoadSampleState.loadModule moduleLoadSampleRegion moduleLoadSampleInterface
@@ -221,12 +235,13 @@ theorem unload_busy_satisfiable : UnloadBusySatisfiableAussage := by
 def LoadUnloadAussage : Prop :=
   LoadMalformedElseUnchangedAussage ∧ LoadHandlesLinearAussage ∧
   UnloadRequiresHandlesBackAussage ∧ UnloadRevokesBeforeReuseAussage ∧
+  GraceReachableAussage ∧
   LoadSatisfiableAussage ∧ LoadMalformedSatisfiableAussage ∧
   UnloadSatisfiableAussage ∧ UnloadBusySatisfiableAussage
 
-theorem loadUnload_aussage : LoadUnloadAussage :=
-  ⟨load_malformed_else_unchanged, load_handles_linear, unload_requires_handles_back,
-    unload_revokes_before_reuse, load_satisfiable, load_malformed_satisfiable,
+theorem loadUnload_aussage : LoadUnloadAussage := by
+  refine ⟨load_malformed_else_unchanged, load_handles_linear, unload_requires_handles_back,
+    unload_revokes_before_reuse, grace_reachable, load_satisfiable, load_malformed_satisfiable,
     unload_satisfiable, unload_busy_satisfiable⟩
 
 end Gabbro.Core.Ast.LowLevel.ModuleLoad

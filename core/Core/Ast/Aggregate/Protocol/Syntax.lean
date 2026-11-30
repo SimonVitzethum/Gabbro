@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Protocol/Syntax.lean
+  File:      Core/Ast/Aggregate/Protocol/Syntax.lean
   Subject:   Session protocol syntax and its involution (`dokumente/PLAN-COMPILER-READY.md` B34,
              `dokumente/PERFECT-MODEL.md` §2.6). The two endpoints of a channel carry dual
              protocols; `dual_dual` is the involution law of that pairing.

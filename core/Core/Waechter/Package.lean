@@ -50,23 +50,21 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
       | .other => pure ()
   return (sources, errors)
 
-/-- Tier 1 of the trusted base (PERFECT-MODEL §7): the reference machine `Ref`, its properties, the
-    abstraction function `toRef`, the theorem texts over `Ref` and `PolicyParse`. Every guarantee is trusted
-    only through these files; they must stay below `trustedBaseLimit` lines in total. A module that belongs to
-    tier 1 is listed here, so that growing the trusted text is a visible change of this file. -/
+/-- Tier 1 of the trusted base (PERFECT-MODEL §7): the reference machine `Ref`, its properties, the textbook
+    formulations, the simulation statements that say what it means to implement `Ref`, and `PolicyParse`.
+    Every guarantee is trusted only through these files; they must stay below `trustedBaseLimit` lines in
+    total, sit directly in `Core/Trusted`, and import nothing but each other and the libraries (the base is
+    standalone). A module that belongs to tier 1 is listed here, so that growing the trusted text is a
+    visible change of this file. Proofs live in `Core/Trusted/Proofs`. -/
 public meta def trustedBaseModules : List Name :=
-  [`Core.Sicherheit.Ref.Machine, `Core.Sicherheit.Ref.Properties, `Core.Sicherheit.Ref.Properties2,
-   `Core.Sicherheit.Ref.Textbook, `Core.Sicherheit.Base.Impl.System.ToRef,
-   `Core.Sicherheit.Base.Impl.System.Refines, `Core.Sicherheit.Base.Impl.System.Safety,
-   `Core.Sicherheit.Base.Impl.System.RaceBudget, `Core.Sicherheit.Ref.Policy.Vocab,
-   `Core.Sicherheit.Ref.Policy.Scan, `Core.Text.Token]
+  [`Core.Trusted.Machine, `Core.Trusted.Properties, `Core.Trusted.Properties2,
+   `Core.Trusted.Textbook, `Core.Trusted.Simulation, `Core.Trusted.Realization, `Core.Trusted.PolicyVocab,
+   `Core.Trusted.PolicyScan, `Core.Trusted.Token]
 
-/-- The part of tier 1 that is self-contained: the reference machine, its properties and `PolicyParse` use only
-    definitions and statements from the trusted base itself (theorems are leaves, a proof may live anywhere).
-    The guard rejects a trusted definition that is hidden in a module outside the counted text. -/
-public meta def trustedPureModules : List Name :=
-  [`Core.Sicherheit.Ref.Machine, `Core.Sicherheit.Ref.Properties, `Core.Sicherheit.Ref.Properties2,
-   `Core.Sicherheit.Ref.Policy.Vocab, `Core.Sicherheit.Ref.Policy.Scan]
+/-- All of tier 1 is self-contained: its definitions and statements depend only on tier 1 itself (theorems
+    are leaves, a proof may live anywhere). The guard rejects a trusted definition hidden in a module
+    outside the counted text. -/
+public meta def trustedPureModules : List Name := trustedBaseModules
 
 /-- The size limit of tier 1, in lines of Lean. -/
 public meta def trustedBaseLimit : Nat := 2000
@@ -91,6 +89,9 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
     for imp in source.header.imports do
       unless allowedImport imp.module do
         errors := errors.push s!"{source.moduleName} imports {imp.module}, outside the package boundary"
+      if trustedBaseModules.contains source.moduleName &&
+          !(trustedBaseModules.contains imp.module || libraryRoots.contains imp.module.getRoot) then
+        errors := errors.push s!"trusted module {source.moduleName} imports {imp.module}; the trusted base imports only itself and the libraries"
   let mut reached : NameSet := {}
   let mut pending : List Name := [`Core]
   while let name :: rest := pending do

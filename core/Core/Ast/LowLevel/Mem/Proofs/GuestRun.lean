@@ -111,6 +111,6 @@ theorem guestRunFrame_erfuellbar : GuestRunFrameErfuellbarAussage := by
   have frame := (guestRunFrame row run).1
   refine ⟨k, h, u, code, start, s, config, trace, next, hardware, row, admitted, accepted, reach, run, ?_⟩
   rw [frame]
-  exact exit
+  exact exit.1
 
 end Gabbro.Core.Ast.LowLevel

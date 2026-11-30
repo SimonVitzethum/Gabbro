@@ -156,9 +156,10 @@ theorem stmtGood_mono {invs : (l : LoopSite) → LoopInv l} {functions : List BF
       simp only at h ⊢
       cases stmt with
       | empty =>
-          exact blockGood_mono (n := n) rest env outerRest hpost h
+          exact hpost env (BCont.cons (BFrame.block rest) outerRest) h
       | seq first second =>
-          exact stmtGood_mono (n := n) first env (BBlock.step second rest) outerRest hpost h
+          exact hpost env (BCont.cons
+            (BFrame.block (BBlock.step first (BBlock.step second rest))) outerRest) h
       | core form =>
           exact coreGood_mono (n := n) form env rest outerRest hpost h
       | memory _ | concurrency _ | external _ | security _ =>
@@ -181,78 +182,12 @@ theorem coreGood_mono {invs : (l : LoopSite) → LoopInv l} {functions : List BF
       trivial
   | succ n =>
       intro h
-      cases form with
-      | letImmutable name _ value =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          exact blockGood_mono (n := n) rest
-            (Umgebung.erweitere env ⟨name, exprType value, false, false, false⟩ (value.wert env))
-            outerRest hpost h
-      | letMutable name _ written _ value fits =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          exact blockGood_mono (n := n) rest
-            (Umgebung.erweitere env (written.binding name true false)
-              (Wert.widen (exprType value) written.type fits (value.wert env))) outerRest hpost h
-      | letMutableValue name _ value =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          exact blockGood_mono (n := n) rest
-            (Umgebung.erweitere env ⟨name, exprType value, true, false, false⟩ (value.wert env))
-            outerRest hpost h
-      | assign ref _ _ value fits =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          exact blockGood_mono (n := n) rest
-            (Umgebung.update ref (Wert.widen (exprType value) _ fits (value.wert env)) env)
-            outerRest hpost h
-      | assignField ref _ _ _ index _ value fits =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          exact blockGood_mono (n := n) rest _ outerRest hpost h
-      | ite condition yes no =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          by_cases hcond : exprBool env condition = true
-          · simp only [hcond, ↓reduceIte] at h ⊢
-            cases yes with
-            | braces block =>
-                exact blockGood_mono (n := n) block env
-                  (BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block))
-                    (restCont rest outerRest)) hpost h
-          · simp only [hcond, ↓reduceIte] at h ⊢
-            cases no with
-            | braces block =>
-                exact blockGood_mono (n := n) block env
-                  (BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block))
-                    (restCont rest outerRest)) hpost h
-      | whileMeasure condition measure body =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
-          rcases h with ⟨hinv, hexit, hbody⟩
-          refine ⟨hinv, ?_, ?_⟩
-          · intro hfalse
-            exact blockGood_mono (n := n) rest env outerRest hpost (hexit hfalse)
-          · intro htrue
-            cases body with
-            | braces block =>
-                exact blockGood_mono (n := n) block env
-                  (BCont.cons
-                    (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block))
-                    (BCont.cons (BFrame.loop condition measure (BBraced.braces block)
-                      (measureValue env measure))
-                      (restCont rest outerRest))) hpost (hbody htrue)
-      | _ =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
-          simp only at h ⊢
+      rw [CoreGood.eq_def (n + 2) invs functions form env rest outerRest post] at h
+      rw [CoreGood.eq_def (n + 1) invs functions form env rest outerRest post']
+      simp only at h ⊢
+      cases hstep : stepCore env functions form rest outerRest with
+      | none => trivial
+      | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
 termination_by n
 end
 
