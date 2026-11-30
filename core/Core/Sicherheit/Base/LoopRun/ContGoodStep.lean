@@ -47,18 +47,15 @@ example {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
 /-- The invariant at the head of a loop frame is part of `FrameGood`. -/
 theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
     {c : BaseConfig} (h : ConfigGood invs functions c) : ActiveLoopsInv invs c := by
-  have hc := h (Nat.succ (Nat.succ 0))
   cases hrest : c.rest with
   | nil => simp only [ActiveLoopsInv, hrest]
   | cons frame outer =>
       cases frame with
       | loop condition measure body remaining =>
-          rw [hrest] at hc
-          rw [ContGood.eq_def] at hc
-          rw [FrameGood.eq_def] at hc
-          simp only at hc
+          have hl := contGood_loop_head (n := 0) condition measure body remaining outer c.env
+            (by simpa only [← hrest] using h 2)
           simp only [ActiveLoopsInv, hrest]
-          exact ⟨rfl, hc.1⟩
+          exact ⟨rfl, hl⟩
       | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [ActiveLoopsInv, hrest]
       | foreverLoop _ => simp only [ActiveLoopsInv, hrest]
       | breakMark _ _ => simp only [ActiveLoopsInv, hrest]
