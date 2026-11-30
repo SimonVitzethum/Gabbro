@@ -68,9 +68,8 @@ theorem explains_index : RefuseIndexExplainsAussage := by
   intro current position h
   have unproven : ¬ position < current.length := by
     by_cases bound : position < current.length
-    ·       have accepted : decideNumber current position = .accepted := by
-        simp only [decideNumber]
-        simp only [if_pos bound]
+    · have accepted : decideNumber current position = .accepted :=
+        decideNumber_accepts_bound current position bound
       rw [accepted] at h
       cases h
     · exact bound
