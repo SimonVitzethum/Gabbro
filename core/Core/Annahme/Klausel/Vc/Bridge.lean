@@ -32,12 +32,24 @@ def valOfWert (ty : Ty .value) (v : Wert ty) : Val :=
       .array 0 ((show Vector (Wert element) count from v).toArray.toList.map (valOfWert element))
   | _ => .int 0
 
-theorem valOfWert_int {lo hi : Int} (z : Zahl lo hi) : valOfWert (.int lo hi) z = .int z.wert := rfl
+theorem valOfWert_int {lo hi : Int} (z : Zahl lo hi) : valOfWert (.int lo hi) z = .int z.wert := by
+  change (match (.int lo hi : Ty .value) with
+    | .int lo hi => .int (show Zahl lo hi from z).wert
+    | _ => .int 0) = .int z.wert
+  rfl
 
-theorem valOfWert_bool (b : Bool) : valOfWert .bool b = .bool b := rfl
+theorem valOfWert_bool (b : Bool) : valOfWert .bool b = .bool b := by
+  change (match (.bool : Ty .value) with
+    | .bool => .bool (show Bool from b)
+    | _ => .int 0) = .bool b
+  rfl
 
 theorem valOfWert_array {element : Ty .value} {count : Nat} (vec : Vector (Wert element) count) :
-    valOfWert (.array element count) vec = .array 0 (vec.toArray.toList.map (valOfWert element)) := rfl
+    valOfWert (.array element count) vec = .array 0 (vec.toArray.toList.map (valOfWert element)) := by
+  change (match (.array element count : Ty .value) with
+    | .array element count => .array 0 ((show Vector (Wert element) count from vec).toArray.toList.map (valOfWert element))
+    | _ => .int 0) = .array 0 (vec.toArray.toList.map (valOfWert element))
+  rfl
 
 /-- The clause `now` list of a scope, newest binding first. The index of a local is exactly its
     position in this list. -/
