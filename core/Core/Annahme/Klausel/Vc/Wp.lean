@@ -202,11 +202,8 @@ def wpNode (ctx : SpecEnv) {result : Option (Ty .value)} : WpNode result → For
   | .core (.returnValue _ _ _), post => some (post, [])
   | .core (.returnVoid _), post => some (post, [])
   | .core _, _ => none
-termination_by node => sizeOf node
-decreasing_by
-  all_goals simp_wf
-  all_goals omega
-  where
+termination_by structural node
+where
     bindSubst {scope : Scope} {ty : Ty .value} (value : Expr scope ty)
         (post : Formula) (index : Nat) : Option (Formula × VCList) :=
       match termOfExpr value with
