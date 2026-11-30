@@ -54,6 +54,20 @@ open Gabbro.Core.Katalog.Rows.RiscV
 
 variable {E F Ort Wert : Type}
 
+/-- **The compiler data backing one source program-order edge between two accesses.** Each branch
+    is a datum of the target execution (an acquire/release/RCsc annotation, a fence, a control
+    dependency, or the encoding of a source fence). No branch mentions `ppo`, `ob` or any order:
+    the order is derived from these data by RVWMO rules 4-7 and 11 in `Ordnung.lean`. -/
+def poGesichert (G : Graph E Ort Wert) (H : Graph F Ort Wert) (W : Welt F) (ab : E → F)
+    (a b : E) : Prop :=
+  (G.liest a ∧ (G.modus a).stark ∧ (G.liest b ∨ G.schreibt b)) ∨
+  ((G.liest a ∨ G.schreibt a) ∧ G.schreibt b ∧ (G.modus b).stark) ∨
+  (G.sc a ∧ G.sc b) ∨
+  fenceBetween H W .rwrw (ab a) (ab b) ∨
+  (G.liest a ∧ G.schreibt b ∧ ¬ (G.modus a).stark ∧ W.ctrlDep (ab a) (ab b)) ∨
+  (∃ f : E, G.istZaun f ∧ G.po a f ∧ G.po f b ∧
+    (G.istSyncZaun f ∨ G.istSCZaun f))
+
 /-- **The RC11 -> RISC-V lowering relation.** `ab` embeds the source events into the target;
     `po`, `rf` and `mo` between images are exactly the source relations; a control dependency is
     inserted after each relaxed load before a later store; synchronising and seq_cst fences get
@@ -77,6 +91,10 @@ structure LowerRiscV (G : Graph E Ort Wert) (H : Graph F Ort Wert) (W : Welt F) 
       declared internal, removing the external reads-from edge the model relation needs; a
       load-buffering cycle would then be accepted although the source forbids it. -/
   rfInternPo : ∀ a b, G.rf a b → W.hart (ab a) = W.hart (ab b) → G.po a b
+  /-- Every source program-order edge between two accesses is backed by compiler data in the
+      target. Requiring the data, not the order, is what makes the ordering proof honest. -/
+  poSicherung : ∀ a b, G.po a b → (G.liest a ∨ G.schreibt a) → (G.liest b ∨ G.schreibt b) →
+    poGesichert G H W ab a b
 
 variable {G : Graph E Ort Wert} {H : Graph F Ort Wert} {W : Welt F} {ab : E → F}
 
@@ -89,6 +107,11 @@ theorem liest (L : LowerRiscV G H W ab) (a : E) : H.liest (ab a) ↔ G.liest a :
 /-- The image writes exactly when the source does. -/
 theorem schreibt (L : LowerRiscV G H W ab) (a : E) : H.schreibt (ab a) ↔ G.schreibt a :=
   (L.einbettung.schreibt a).symm
+
+/-- The image is a memory access exactly when the source is. -/
+theorem memBild (L : LowerRiscV G H W ab) (a : E) : mem H W (ab a) ↔ (G.liest a ∨ G.schreibt a) := by
+  unfold mem
+  rw [← (L.einbettung.liest a), ← (L.einbettung.schreibt a)]
 
 /-- The image is an update exactly when the source is. -/
 theorem istRmw (L : LowerRiscV G H W ab) (a : E) : H.istRmw (ab a) ↔ G.istRmw a :=
