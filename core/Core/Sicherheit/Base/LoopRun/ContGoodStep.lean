@@ -123,6 +123,7 @@ def BaseStepGoodAussage : Prop :=
 
 theorem baseStep_good : BaseStepGoodAussage := by
   intro invs functions hother c target hgood step k
+  unfold OtherStepGoodAussage at hother
   unfold BaseStep baseStep at step
   cases hstatus : c.status with
   | held _ => simp only [hstatus] at step; cases step
@@ -178,8 +179,6 @@ theorem baseStep_good : BaseStepGoodAussage := by
                       exact hother invs functions hgood (by
                         simpa only [hrest, BaseStep, baseStep, hstatus] using step) (by
                         simp only [hrest])
-
-end Gabbro.Core.Base.Impl
 
 end Gabbro.Core.Base.Impl
 
