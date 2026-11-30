@@ -182,6 +182,7 @@ def armv8ErfZ : a64Zusatz ImmErfEv where
   dmbVoll := fun _ => False
   dmbLese := fun _ => False
   dmbSchreibe := fun _ => False
+  q := fun _ => False
 
 theorem armv8ErfWohldefiniert : a64ImmWohldefiniert immErfGraph armv8ErfZ where
   rf_intern_po := by intro a b h _; exact False.elim h

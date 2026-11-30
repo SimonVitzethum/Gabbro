@@ -17,9 +17,11 @@ namespace Gabbro.Core.Ast.InternalState
 
 open Semantik Maschine Katalog
 
-/-- The executable targets of a command at position `i`, as absolute positions.
-    A conditional jump includes its fall-through and a loop test its continue
-    edge; a call contributes its return position. -/
+/-- The non-fall-through executable targets of a command at position `i`, as
+    absolute positions. A conditional jump contributes only its taken edge, a
+    loop test only its taken edge, and a call its return position; the implicit
+    fall-through `i + 1` is deliberately not listed. The variant that includes
+    fall-through is `typSprungZiele` in `TypSprungBasis`. -/
 def schnittSprungZiele (b : Befehl) (i : Nat) : List Nat :=
   match b with
   | .springe distance => [i + distance]

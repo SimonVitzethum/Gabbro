@@ -131,7 +131,7 @@ private meta def acceptance : AcceptanceSpec := {
     `Gabbro.Core.Annahme.Quelle.Lokal,
     `Gabbro.Core.Annahme.Quelle.Akzeptiert,
     `Gabbro.Core.Annahme.akzeptiert_katalog],
-  syntaxModules := #[`Core.Ast, `Core.Text.Token, `Core.Text.Lexeme],
+  syntaxModules := #[`Core.Ast, `Core.Trusted.Token, `Core.Text.Lexeme],
   -- `Core.Speicher` is the shared M3 state foundation both machines step over: `I` runs
   -- quantify over `Zustand`, so the ideal layer includes it.
   idealModules := #[`Core.Maschine, `Core.Ideal, `Core.Speicher],
@@ -144,7 +144,9 @@ private meta def acceptance : AcceptanceSpec := {
       `Gabbro.Core.Maschine.Lauf, `Gabbro.Core.Maschine.Laeufe, `Gabbro.Core.Maschine.Schnitt,
       `Gabbro.Core.Maschine.System.ImplSchritt, `Gabbro.Core.Maschine.System.ImplErreichbar,
       `Gabbro.Core.Maschine.Einheit.laden],
-  forbiddenModules := #[`Core.Verfeinerung, `Core.Sicherheit],
+  forbiddenModules := #[`Core.Verfeinerung, `Core.Sicherheit, `Core.Trusted.Machine, `Core.Trusted.Properties,
+    `Core.Trusted.Properties2, `Core.Trusted.Textbook, `Core.Trusted.PolicyVocab, `Core.Trusted.PolicyScan,
+    `Core.Trusted.Proofs],
   ideal := #[`Gabbro.Core.Maschine.I.Schritt, `Gabbro.Core.Maschine.I.start, `Gabbro.Core.Maschine.I.Laeufe] }
 
 private meta def wildcardRoots : Array Name := #[
