@@ -145,9 +145,21 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
 
 
 
-theorem probe_noconf_disj (e : Ev) (h : Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) : (∃ c, e = Ev.suspend c) ∨ True :=
-  Ev.noConfusion h
 
+theorem probe_have_rcases (s : Nat) (e : Ev) (h : True) : True := by
+  have hcl : (s = 0 ∧ Ev.suspend e.ctx = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) := by
+    cases s with
+    | zero => exact Or.inl ⟨rfl, rfl⟩
+    | succ n => exact Or.inr ⟨rfl, rfl⟩
+  rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+  · simp at heq
+  · simp at heq
+  trivial
 
+theorem probe_direct_rcases (s : Nat) (e : Ev) (h : (s = 0 ∧ Ev.suspend e.ctx = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ Ev.suspend e.ctx = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none)) : True := by
+  rcases h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+  · simp at heq
+  · simp at heq
+  trivial
 end Gabbro.Core.Axiomatic
 
