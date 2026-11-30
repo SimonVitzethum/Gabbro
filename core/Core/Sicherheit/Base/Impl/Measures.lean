@@ -85,9 +85,9 @@ def ForRangeCounterVC (functions : List BFunction) {scope : Scope} : Prop :=
     (env : Umgebung scope) (outerRest : BCont scope),
     current ≤ stop →
     ∃ next : BaseConfig,
-      BaseStep (mk env (BCont.cons
+      stepFrame env functions
         (BFrame.forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body)
-        outerRest) .running functions) next ∧
+        outerRest = some next ∧
       HasForLoopFrame stop (current + 1) next.rest ∧
       forLoopRemaining stop (current + 1) < forLoopRemaining stop current
 
