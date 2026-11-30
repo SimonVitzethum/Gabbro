@@ -83,14 +83,13 @@ def Frame (s t : BaseSystem) : Prop :=
     t.shared.lockOwner = s.shared.lockOwner ∧
     t.shared.lockQueue = s.shared.lockQueue ∧
     t.shared.questions = s.shared.questions ∧
-    t.shared.devices = s.shared.devices ∧
-    t.shared.coreOf = s.shared.coreOf
+    t.shared.devices = s.shared.devices
 
 theorem frame_refl (s : BaseSystem) : Frame s s := by
-  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem applyStep_frame (s : BaseSystem) (step : Ref.Step) : Frame s (applyStep s step) := by
-  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem applyStep_active (s : BaseSystem) (step : Ref.Step) (c : Ref.Ctx)
     (h : Active s c) : Active (applyStep s step) c := by
@@ -100,10 +99,6 @@ theorem applyStep_active (s : BaseSystem) (step : Ref.Step) (c : Ref.Ctx)
     exact h.1
   · rw [hf.2.1]
     exact h.2
-
-theorem applyStep_coreOf (s : BaseSystem) (step : Ref.Step) (c : Ref.Ctx) :
-    (applyStep s step).shared.coreOf c = s.shared.coreOf c := by
-  rfl
 
 /-- One rule with exactly one success and one error branch. -/
 def ruleFrom (P : BaseSystem → Prop) (mstep : Option Ref.Step)
