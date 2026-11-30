@@ -40,13 +40,12 @@ theorem denSound_forRange {functions : List BFunction} {before : Scope}
             (.forRange name ordinary lo hi staticLo staticHi (.braces block)) env) rest functions =
             startOfSubject (DenSubject.range name bounds (lo.wert env.toEnv).wert
               (le_refl _) (.braces block) env) rangeRest functions := by
+        simp only [startOfSubject, stepCore, denRangeBounds, restCont, bounds]
         by_cases inside : (lo.wert env.toEnv).wert ≤ (hi.wert env.toEnv).wert
-        · simp only [startOfSubject, stepCore, denRangeBounds, restCont, bounds, inside, dif_pos]
+        · rw [dif_pos inside, dif_pos inside]
           rfl
-        · have hnot : ¬ (lo.wert env.toEnv).wert ≤ bounds.stop := by
-            simpa only [bounds, denRangeBounds] using inside
-          simp only [startOfSubject, stepCore, denRangeBounds, restCont, bounds, inside, hnot,
-            dif_pos, dif_neg]
+        · have hnot : ¬ (lo.wert env.toEnv).wert ≤ (hi.wert env.toEnv).wert := inside
+          rw [dif_neg hnot, dif_neg hnot]
           rfl
       rcases ih rangeRest with ⟨cMid, runMid, targetMid⟩
       cases outcome with
