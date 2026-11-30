@@ -37,7 +37,8 @@ theorem image_layout : ImageLayoutAussage := by
         record.entries.length ∧
       (record.entries.filterMap ImageEntry.address).eraseDups.length ==
         (record.entries.filterMap ImageEntry.address).length ∧
-      (record.placements.map (fun placement => placement.item.val)).Nodup ∧
+      (record.placements.map (fun placement => placement.item.val)).eraseDups.length ==
+        record.placements.length ∧
       record.placements.all (fun placement =>
         !(placement.alignment == 0) && placement.address % placement.alignment == 0) = true := by
     simpa only [ImageRecord.layoutOk, Bool.and_eq_true] using ok
