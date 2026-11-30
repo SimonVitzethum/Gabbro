@@ -148,9 +148,8 @@ private theorem deviceTransition_neNoRule : deviceTransitionRule ≠ noRule := b
   refine ⟨0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rcases h with ⟨dev, hok, _⟩
-  have hdev : devCapWrite neEmptySys 0 dev := hok.1
-  unfold devCapWrite at hdev
-  rcases hdev with ⟨cap, hloc, hwrite, husable, hcell⟩
+  unfold devCapWrite at hok
+  rcases hok with ⟨cap, hloc, hwrite, husable, hcell⟩
   exact neEmpty_usableFalse husable
 
 private theorem deviceConsume_neNoRule : deviceConsumeRule ≠ noRule := by
