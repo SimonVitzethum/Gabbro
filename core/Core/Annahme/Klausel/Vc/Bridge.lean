@@ -30,6 +30,19 @@ def valOfWert : (ty : Ty .value) → Wert ty → Val
   | .array element _, vec => .array 0 (vec.toArray.toList.map (valOfWert element))
   | _, _ => .int 0
 
+/-- Projection of a bounded integer runtime value into the clause value. -/
+theorem valOfWert_int (lo hi : Int) (z : Wert (.int lo hi)) : valOfWert (.int lo hi) z = .int z.wert := by
+  simp only [valOfWert]
+
+/-- Projection of a Boolean runtime value into the clause value. -/
+theorem valOfWert_bool (b : Wert .bool) : valOfWert .bool b = .bool b := by
+  simp only [valOfWert]
+
+/-- Projection of an array runtime value into the clause value. -/
+theorem valOfWert_array {element : Ty .value} {count : Nat} (v : Wert (.array element count)) :
+    valOfWert (.array element count) v = .array 0 (v.toArray.toList.map (valOfWert element)) := by
+  simp only [valOfWert]
+
 /-- The clause `now` list of a scope, newest binding first. The index of a local is exactly its
     position in this list. -/
 def valsOfScope : (scope : Scope) → Umgebung scope → List Val
@@ -90,7 +103,11 @@ def termOfExprLayer (old : Bool) {scope : Scope} {ty : Ty .value} : Expr scope t
           match termOfExprLayer old left, termOfExprLayer old right with
           | some l, some r => some (.intAdd l (.intNeg r))
           | _, _ => none
-      | .mul => none
+       | .mul =>
+           match termOfExprLayer old left, termOfExprLayer old right with
+           | some l, some r => some (.intMul l r)
+           | _, _ => none
+
   | .arrayIndex base index _ _ =>
       match old with
       | true => none
