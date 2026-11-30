@@ -21,7 +21,6 @@ structure StackFrame where
 structure FrameValue where
   code : Identifier
   offset : Nat
-  deriving DecidableEq
 
 /-- The state the generated walker reads: the current stack region, the frame
     map from descriptors to named code items, and the stack bound that caps the
@@ -30,7 +29,6 @@ structure BacktraceState where
   stack : List StackFrame := []
   frameMap : List (Nat × Identifier) := []
   stackBound : Nat := 0
-  deriving DecidableEq
 
 /-- The named code item of a frame descriptor, resolved from the generated map. -/
 def codeName (s : BacktraceState) (descriptor : Nat) : Option Identifier :=
@@ -44,16 +42,16 @@ def backtraceLimit (s : BacktraceState) (depth : Nat) : Nat := min depth s.stack
     undescribed frame makes the whole walk fail; it never invents a code item. -/
 def walkBacktrace (s : BacktraceState) (frames : List StackFrame) (limit : Nat) :
     Option (List FrameValue) :=
-  match frames with
-  | [] => some []
-  | frame :: rest =>
-      if limit = 0 then some []
-      else if frame.valid = false then none
+  match frames, limit with
+  | [], _ => some []
+  | _, 0 => some []
+  | frame :: rest, n + 1 =>
+      if frame.valid = false then none
       else
         match codeName s frame.descriptor with
         | none => none
         | some code =>
-            (walkBacktrace s rest (limit - 1)).map
+            (walkBacktrace s rest n).map
               (fun values => { code := code, offset := frame.offset } :: values)
 
 /-- The length of a successful walk is bounded by its limit. -/
@@ -64,27 +62,27 @@ theorem walkBacktrace_length_le (s : BacktraceState) (frames : List StackFrame)
   | nil =>
       simp only [walkBacktrace] at h
       cases h
+      simp only [List.length_nil]
       omega
   | cons frame rest ih =>
       cases hlim : limit with
       | zero =>
-          simp only [walkBacktrace, hlim, if_true] at h
+          simp only [walkBacktrace, hlim] at h
           cases h
+          simp only [List.length_nil]
           omega
       | succ n =>
           cases hv : frame.valid with
           | false =>
-              simp only [walkBacktrace, hlim, Nat.succ_ne_zero, if_false, hv, if_true] at h
+              simp only [walkBacktrace, hlim, hv, if_true] at h
               cases h
           | true =>
               cases hc : codeName s frame.descriptor with
               | none =>
-                  simp only [walkBacktrace, hlim, Nat.succ_ne_zero, if_false, hv, if_false,
-                    hc] at h
+                  simp only [walkBacktrace, hlim, hv, if_false, hc] at h
                   cases h
               | some code =>
-                  simp only [walkBacktrace, hlim, Nat.succ_ne_zero, if_false, hv, if_true,
-                    hc] at h
+                  simp only [walkBacktrace, hlim, hv, if_false, hc] at h
                   cases hr : walkBacktrace s rest n with
                   | none =>
                       simp only [hr, Option.map_none] at h
@@ -110,24 +108,22 @@ theorem walkBacktrace_named (s : BacktraceState) (frames : List StackFrame)
   | cons frame rest ih =>
       cases hlim : limit with
       | zero =>
-          simp only [walkBacktrace, hlim, if_true] at h
+          simp only [walkBacktrace, hlim] at h
           cases h
           intro v hv
           cases hv
       | succ n =>
           cases hv : frame.valid with
           | false =>
-              simp only [walkBacktrace, hlim, Nat.succ_ne_zero, if_false, hv, if_true] at h
+              simp only [walkBacktrace, hlim, hv, if_true] at h
               cases h
           | true =>
               cases hc : codeName s frame.descriptor with
               | none =>
-                  simp only [walkBacktrace, hlim, Nat.succ_ne_zero, if_false, hv, if_false,
-                    hc] at h
+                  simp only [walkBacktrace, hlim, hv, if_false, hc] at h
                   cases h
               | some code =>
-                  simp only [walkBacktrace, hlim, Nat.succ_ne_zero, if_false, hv, if_true,
-                    hc] at h
+                  simp only [walkBacktrace, hlim, hv, if_false, hc] at h
                   cases hr : walkBacktrace s rest n with
                   | none =>
                       simp only [hr, Option.map_none] at h

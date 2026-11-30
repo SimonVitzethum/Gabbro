@@ -11,7 +11,6 @@ namespace Gabbro.Core.Ast.LowLevel.Backtrace
 inductive BacktraceResult where
   | frames (values : List FrameValue)
   | elseFrame (handler : Nat)
-  deriving DecidableEq
 
 def BacktraceResult.channel : BacktraceResult → Option Nat
   | .frames _ => none
