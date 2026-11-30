@@ -16,14 +16,16 @@ theorem denSound_letTuple {functions : List BFunction} {result : Option (Ty .val
     (pattern : TuplePattern) (annotation : Option WrittenType)
     (checked : pattern.valid before annotation (first :: second :: types))
     (value : Expr before (tupleType (first :: second :: types))) (env : DenEnv before) :
-    @DenSound functions
-      (DenSubject.core (result := result) (.letTuple pattern annotation checked value) env)
-      (match prependSlots env.toEnv
-          (tupleNamedSlots pattern (tupleTypes value) (value.wert env.toEnv))
-          (pattern.bindings (tupleTypes value)) with
-       | none => (.error .ungueltigerWert : Outcome result (pattern.bindings (tupleTypes value) ++ before))
-       | some extended => (.normal (DenEnv.ofEnv extended) : Outcome result (pattern.bindings (tupleTypes value) ++ before)))
-      (Den.letTuple (functions := functions) (result := result) pattern annotation checked value env) := by
+    ∀ rest : BCont (pattern.bindings (tupleTypes value) ++ before),
+      ∃ c, BaseSteps (startOfSubject
+          (DenSubject.core (result := result) (.letTuple pattern annotation checked value) env)
+          rest functions) c ∧
+        DenTarget functions rest
+          (match prependSlots env.toEnv
+              (tupleNamedSlots pattern (tupleTypes value) (value.wert env.toEnv))
+              (pattern.bindings (tupleTypes value)) with
+           | none => (.error .ungueltigerWert : Outcome result (pattern.bindings (tupleTypes value) ++ before))
+           | some extended => (.normal (DenEnv.ofEnv extended) : Outcome result (pattern.bindings (tupleTypes value) ++ before))) c := by
   intro rest
   cases h : prependSlots env.toEnv
       (tupleNamedSlots pattern (tupleTypes value) (value.wert env.toEnv))
