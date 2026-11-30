@@ -53,6 +53,42 @@ def ImplRefinesRefErfuellbarAussage : Prop :=
     BName.map ≠ BName.stopCore ∧ BName.stateDecl ≠ BName.waitInterrupt ∧
     BName.stateDecl ≠ BName.stopCore ∧ BName.waitInterrupt ≠ BName.stopCore
 
+/-- The map step runs in a running context. -/
+theorem groupSample_toRef_status0 : Group.groupSample.toRef.status 0 = .running := rfl
+
+/-- The declare step runs in a running context. -/
+theorem s1_toRef_status1 : Group.s1.toRef.status 1 = .running := rfl
+
+/-- The scheduler gate holds for the map step. -/
+theorem groupSample_gateMap : ActiveGate Group.groupSample Group.e1 := by
+  intro r hr
+  simp only [Group.e1, BaseEvent.toRefOpt, BaseEvent.toRef] at hr
+  cases hr
+  simp only [Ref.activeOnlyAt, Ref.Step.ctx, Group.mapStep, Group.sampleMap,
+    groupSample_toRef_status0]
+
+/-- The scheduler gate holds for the declare step. -/
+theorem s1_gateDecl : ActiveGate Group.s1 Group.eDecl := by
+  intro r hr
+  simp only [Group.eDecl, BaseEvent.toRefOpt, BaseEvent.toRef] at hr
+  cases hr
+  simp only [Ref.activeOnlyAt, Ref.Step.ctx, Group.stateDeclStep, Group.sampleStateDecl,
+    s1_toRef_status1]
+
+/-- The scheduler gate holds for the wait step: a suspend is no effect. -/
+theorem s2_gateWait : ActiveGate Group.s2 Group.eWait := by
+  intro r hr
+  simp only [Group.eWait, BaseEvent.toRefOpt, BaseEvent.toRef] at hr
+  cases hr
+  simp only [Ref.activeOnlyAt, Group.waitInterruptStep, Group.sampleWait]
+
+/-- The scheduler gate holds for the stop step: stopping a core is no effect. -/
+theorem sWait_gateStop : ActiveGate Group.sWait Group.eStop := by
+  intro r hr
+  simp only [Group.eStop, BaseEvent.toRefOpt, BaseEvent.toRef] at hr
+  cases hr
+  simp only [Ref.activeOnlyAt, Group.stopCoreStep, Group.sampleStop]
+
 theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
   refine ⟨Group.externalGroupRules, Group.groupSample, Group.s1, Group.s2, Group.sWait, Group.sStop,
     Group.e1, Group.eDecl, Group.eWait, Group.eStop, externalRefinesRules,
@@ -69,7 +105,7 @@ theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
         Group.groupSample Group.e1 Group.s1
       exact ⟨Group.sampleMap, Or.inl ⟨Group.groupSample_mapOk, rfl, rfl⟩⟩
     exact ⟨Group.mapGroupStep, SysStepUsesRules.extStep rfl BName.map Group.groupSample Group.s1
-      Group.e1 hrule, hrule⟩
+      Group.e1 hrule groupSample_gateMap, hrule⟩
   · have hrule : Group.externalGroupRules.rule BName.stateDecl Group.s1 Group.eDecl Group.s2 := by
       change ∃ p : Group.StateDeclReq, Group.ruleFrom (fun u => Group.stateDeclOk u p)
         (some (Group.stateDeclStep p)) (fun u => Group.applyStep u (Group.stateDeclStep p))
@@ -77,7 +113,7 @@ theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
       exact ⟨Group.sampleStateDecl, Or.inl ⟨Group.applyStep_active Group.groupSample
         (Group.mapStep Group.sampleMap) 1 Group.groupSample_active1, rfl, rfl⟩⟩
     exact ⟨Group.stateDeclGroupStep, SysStepUsesRules.extStep rfl BName.stateDecl Group.s1 Group.s2
-      Group.eDecl hrule, hrule⟩
+      Group.eDecl hrule s1_gateDecl, hrule⟩
   · have hrule : Group.externalGroupRules.rule BName.waitInterrupt Group.s2 Group.eWait Group.sWait := by
       change ∃ p : Group.WaitInterruptReq, Group.ruleFrom (fun u => Group.waitInterruptOk u p)
         (some (Group.waitInterruptStep p)) (fun u => Group.applyStep u (Group.waitInterruptStep p))
@@ -87,7 +123,7 @@ theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
             (Group.applyStep_active Group.groupSample (Group.mapStep Group.sampleMap) 1
               Group.groupSample_active1), rfl, rfl⟩⟩
     exact ⟨Group.waitInterruptGroupStep, SysStepUsesRules.extStep rfl BName.waitInterrupt Group.s2
-      Group.sWait Group.eWait hrule, hrule⟩
+      Group.sWait Group.eWait hrule s2_gateWait, hrule⟩
   · have hrule : Group.externalGroupRules.rule BName.stopCore Group.sWait Group.eStop Group.sStop := by
       change ∃ p : Group.StopCoreReq, Group.ruleFrom (fun u => Group.stopCoreOk u p)
         (some (Group.stopCoreStep p)) (fun u => Group.applyStep u (Group.stopCoreStep p))
@@ -102,7 +138,7 @@ theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
           Ref.Step.apply, Group.sampleStop, Group.sampleStateDecl, Group.groupSample, Shared.empty,
           Ref.upd, if_pos]
     exact ⟨Group.stopCoreGroupStep, SysStepUsesRules.extStep rfl BName.stopCore Group.sWait
-      Group.sStop Group.eStop hrule, hrule⟩
+      Group.sStop Group.eStop hrule sWait_gateStop, hrule⟩
   · constructor
     · exact SysRun.cons Group.mapGroupStep (SysRun.cons Group.stateDeclGroupStep
         (SysRun.cons Group.waitInterruptGroupStep
