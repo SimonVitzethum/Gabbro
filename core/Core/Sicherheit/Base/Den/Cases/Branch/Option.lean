@@ -93,6 +93,7 @@ theorem denSound_optionSome_of_noReturn {functions : List BFunction} {result : O
         rw [startOfSubject_braced]
         simp only [enterBraced, restCont, restBraced, binding, optionBinder,
           Option.getD]
+        congr
   rw [hstart]
   rcases ih restBraced with ⟨c, run, target⟩
   rcases DenTarget.top_shrinkFrame [binding] rfl rest inner hnret target with ⟨c', run', target'⟩
