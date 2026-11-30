@@ -229,5 +229,9 @@ public import Core.Sicherheit.Base.Impl.System.Group.Common
 public import Core.Sicherheit.Base.Impl.System.Group.KeyCreate
 public import Core.Sicherheit.Base.Impl.System.Group.NonceCreate
 public import Core.Sicherheit.Base.Impl.System.Group.Wrap
+public import Core.Sicherheit.Base.Impl.System.Group.Measure
+public import Core.Sicherheit.Base.Impl.System.Group.Attest
+public import Core.Sicherheit.Base.Impl.System.Group.EraseHigh
+public import Core.Sicherheit.Base.Impl.System.Group.All
 
 #check_core
