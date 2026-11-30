@@ -27,6 +27,34 @@ theorem BaseStep.steps (h : BaseStep a b) : BaseSteps a b := .tail h .refl
 theorem BaseStep.steps_trans (h : BaseStep a b) (run : BaseSteps b c) : BaseSteps a c :=
   .tail h run
 
+/-- A return search always finds a configuration: either a call-return frame consumes the value, or
+     the empty continuation finishes the run. This lets the default of `getD` be ignored. -/
+theorem seekReturn_isSome {cScope rScope : Scope} (slot : Option Slot) (env : Umgebung cScope)
+    (functions : List BFunction) (cont : BCont rScope) :
+    ∃ c, seekReturn slot env functions cont = some c := by
+  induction cont with
+  | nil => exact ⟨mk env BCont.nil (.done slot) functions, rfl⟩
+  | @cons outer inner frame rest ih =>
+      cases frame with
+      | callReturnVoid callerEnv callerRest =>
+          exact ⟨mk callerEnv callerRest .running functions, rfl⟩
+      | callReturnBind callerEnv binding tailBlock outerRest =>
+          cases slot with
+          | none =>
+              exact ⟨halt callerEnv BCont.nil functions .ungueltigerWert, by simp only [seekReturn]⟩
+          | some ⟨ty, value⟩ =>
+              by_cases h : ty = binding.type
+              · exact ⟨advance (Umgebung.erweitere callerEnv binding (cast (congrArg Wert h) value))
+                  tailBlock outerRest .running functions, by simp only [seekReturn, h]⟩
+              · exact ⟨halt callerEnv BCont.nil functions .ungueltigerWert, by simp only [seekReturn, h]⟩
+      | block current => simpa only [seekReturn] using ih
+      | braced bindings identity => simpa only [seekReturn] using ih
+      | loop condition measure body remaining => simpa only [seekReturn] using ih
+      | forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body =>
+          simpa only [seekReturn] using ih
+      | foreverLoop body => simpa only [seekReturn] using ih
+      | breakMark label loopEnv => simpa only [seekReturn] using ih
+
 /-- A return search skips a block frame by definition. -/
 theorem seekReturn_block_option {cScope after inner : Scope} {result : Option (Ty .value)}
     (slot : Option Slot) (env : Umgebung cScope) (functions : List BFunction)
