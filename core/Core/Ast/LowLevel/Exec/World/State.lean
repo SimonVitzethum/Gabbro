@@ -72,8 +72,7 @@ theorem WorldState.spansClear_other_disjoint {regions : List (Identifier × Worl
         have headClear : (decide (boundWorld = world) || decide (boundSpan.bis ≤ candidate.von ∨ candidate.bis ≤ boundSpan.von)) = true := hclear.1
         by_cases boundEq : boundWorld = world
         · exact (different boundEq).elim
-        · simp [boundEq] at headClear
-          exact of_decide_eq_true headClear
+        · simpa [boundEq, Strecke.getrennt] using headClear
       · exact ih hclear.2 region2 world2 span2 tail different
 
 /-- A protection is admitted only for a held region already bound to that same world and clear of all
