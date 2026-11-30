@@ -10,6 +10,11 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
+/-- The two environments of equal normal outcomes are equal. -/
+theorem DenEnv.eq_of_normal_eq {result : Option (Ty .value)} {a b : DenEnv scope}
+    (h : (.normal a : Outcome result scope) = .normal b) : a = b := by
+  injection h
+
 /-- The selected tag and payload of a variant expression. This is pure expression evaluation; it
     mentions no configuration and no step. -/
 def denVariantSelection {scope : Scope} {name : List Char} {labels : List Identifier}
@@ -68,8 +73,10 @@ def denBreakMatches (label : Option Identifier) {result : Option (Ty .value)} {s
     caller, an abrupt result unwinds through the call. -/
 inductive VoidCallResult {calleeResult callerResult : Option (Ty .value)} {scope callee : Scope}
     (callerEnv : Umgebung scope) : Outcome calleeResult callee → Outcome callerResult scope → Prop where
-  | normal (envCallee : Umgebung callee) : VoidCallResult callerEnv (.normal envCallee) (.normal callerEnv)
-  | returned (value : Option DenValue) : VoidCallResult callerEnv (.returned value) (.normal callerEnv)
+  | normal (envCallee : DenEnv callee) :
+      VoidCallResult callerEnv (.normal envCallee) (.normal (DenEnv.ofEnv callerEnv))
+  | returned (value : Option DenValue) :
+      VoidCallResult callerEnv (.returned value) (.normal (DenEnv.ofEnv callerEnv))
   | broke (label : Identifier) (pack : EnvPack) : VoidCallResult callerEnv (.broke label pack) (.broke label pack)
   | error (kind : Abschluss) : VoidCallResult callerEnv (.error kind) (.error kind)
 
@@ -80,16 +87,75 @@ inductive BindCallResult {calleeResult callerResult : Option (Ty .value)} {scope
     Outcome calleeResult callee → Outcome callerResult (binding :: scope) → Prop where
   | returned (value : DenValue) (eq : value.1 = binding.type) :
       BindCallResult callerEnv binding (.returned (some value))
-        (.normal (Umgebung.erweitere callerEnv binding (cast (congrArg Wert eq) value.2)))
+        (.normal (DenEnv.ofEnv (Umgebung.erweitere callerEnv binding (cast (congrArg Wert eq) value.2))))
   | returnedNone : BindCallResult callerEnv binding (.returned none) (.error .ungueltigerWert)
   | returnedWrong (value : DenValue) (eq : value.1 ≠ binding.type) :
       BindCallResult callerEnv binding (.returned (some value)) (.error .ungueltigerWert)
-  | fellThrough (envCallee : Umgebung callee) :
+  | fellThrough (envCallee : DenEnv callee) :
       BindCallResult callerEnv binding (.normal envCallee) (.error .ungueltigerWert)
   | broke (label : Identifier) (pack : EnvPack) :
       BindCallResult callerEnv binding (.broke label pack) (.broke label pack)
   | error (kind : Abschluss) : BindCallResult callerEnv binding (.error kind) (.error kind)
 
+/-- A void call result is determined by the callee outcome and the caller environment. -/
+theorem VoidCallResult.det {calleeResult callerResult : Option (Ty .value)} {scope callee : Scope}
+    (callerEnv : Umgebung scope) {inner : Outcome calleeResult callee}
+    {o₁ o₂ : Outcome callerResult scope}
+    (left : VoidCallResult callerEnv inner o₁) (right : VoidCallResult callerEnv inner o₂) : o₁ = o₂ := by
+  cases inner with
+  | normal envCallee =>
+      cases left
+      cases right
+      rfl
+  | returned value =>
+      cases left
+      cases right
+      rfl
+  | broke label pack =>
+      cases left
+      cases right
+      rfl
+  | error kind =>
+      cases left
+      cases right
+      rfl
+
+/-- A binding call result is determined by the callee outcome, the binding and the caller
+     environment: a returned value either fits or does not, never both. -/
+theorem BindCallResult.det {calleeResult callerResult : Option (Ty .value)} {scope callee : Scope}
+    (callerEnv : Umgebung scope) (binding : Binding) {inner : Outcome calleeResult callee}
+    {o₁ o₂ : Outcome callerResult (binding :: scope)}
+    (left : BindCallResult callerEnv binding inner o₁)
+    (right : BindCallResult callerEnv binding inner o₂) : o₁ = o₂ := by
+  cases inner with
+  | normal envCallee =>
+      cases left
+      cases right
+      rfl
+  | returned value =>
+      cases value with
+      | none =>
+          cases left
+          cases right
+          rfl
+      | some v =>
+          cases left with
+          | returned _ eq =>
+              cases right with
+              | returned _ eq₂ => rfl
+              | returnedWrong _ neq => exact (neq eq).elim
+          | returnedWrong _ neq =>
+              cases right with
+              | returned _ eq => exact (neq eq).elim
+              | returnedWrong _ neq₂ => rfl
+  | broke label pack =>
+      cases left
+      cases right
+      rfl
+  | error kind =>
+      cases left
+      cases right
+      rfl
 
 end Gabbro.Core.Base.Den
 
