@@ -102,18 +102,9 @@ theorem runRaceFree_devicephase : DevicePhase runRaceFree := by
 theorem runRaceFree_activeonly : ActiveOnly runRaceFree := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
-  rcases runRaceFree_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
+  rcases hshape with h | ⟨k, h⟩
+  · rcases runRaceFree_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · rcases runRaceFree_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_crashconsistent : CrashConsistent runRaceFree := by
   intro i hc

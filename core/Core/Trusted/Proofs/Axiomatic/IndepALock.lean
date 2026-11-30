@@ -73,7 +73,7 @@ theorem runLockDiscipline_temporal : Temporal runLockDiscipline := by
     cases heq
     cases huses
   · intro f g base gen hf hg
-    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev⟩ | ⟨c, h, hev⟩
+    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event f _ hev
       cases heq
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event f _ hev
@@ -92,7 +92,7 @@ theorem runLockDiscipline_disjoint : Disjoint runLockDiscipline := by
   cases heq
 
 theorem runLockDiscipline_racefree : RaceFree runLockDiscipline := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _ _ _
+  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
   cases heq
 
@@ -144,9 +144,11 @@ theorem runLockDiscipline_devicephase : DevicePhase runLockDiscipline := by
 theorem runLockDiscipline_activeonly : ActiveOnly runLockDiscipline := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
-  obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev
-  cases heq
-  rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
+  rcases hshape with h | ⟨k, h⟩
+  · obtain ⟨rfl, heq⟩ := runLockDiscipline_event s _ h
+        cases heq
+  · obtain ⟨rfl, heq⟩ := runLockDiscipline_event s _ h
+        cases heq
 
 theorem runLockDiscipline_crashconsistent : CrashConsistent runLockDiscipline := by
   intro i hc

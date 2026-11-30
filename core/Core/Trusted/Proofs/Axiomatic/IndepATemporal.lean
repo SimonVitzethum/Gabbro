@@ -78,7 +78,7 @@ theorem runTemporal_disjoint : Disjoint runTemporal := by
   cases heq
 
 theorem runTemporal_racefree : RaceFree runTemporal := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _ _ _
+  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hi
   cases heq
 
@@ -131,16 +131,11 @@ theorem runTemporal_devicephase : DevicePhase runTemporal := by
 theorem runTemporal_activeonly : ActiveOnly runTemporal := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
-  obtain ⟨rfl, heq⟩ := runTemporal_event i _ hev
-  rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce
-  · cases heq
-    cases hce
-  · cases heq
-    cases hce
-  · cases heq
-    cases hce
-  · cases heq
-    cases hce
+  rcases hshape with h | ⟨k, h⟩
+  · obtain ⟨rfl, heq⟩ := runTemporal_event s _ h
+        cases heq
+  · obtain ⟨rfl, heq⟩ := runTemporal_event s _ h
+        cases heq
 
 theorem runTemporal_crashconsistent : CrashConsistent runTemporal := by
   intro i hc

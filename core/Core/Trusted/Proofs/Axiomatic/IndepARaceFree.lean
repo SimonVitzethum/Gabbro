@@ -82,7 +82,7 @@ theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runRaceFree_noEnds : ∀ f base gen, ¬ runRaceFree.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev⟩ | ⟨c, h, hev⟩
+  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
   · rcases runRaceFree_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runRaceFree_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |

@@ -78,7 +78,7 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runCurrent_noEnds : ∀ f base gen, ¬ runCurrent.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev⟩ | ⟨c, h, hev⟩
+  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
   · rcases runCurrent_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runCurrent_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
@@ -302,7 +302,7 @@ theorem runCurrent_not_current : ¬ Current runCurrent := by
   exact hbad
 
 theorem runCurrent_racefree : RaceFree runCurrent := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne _ _ _ _ _
+  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne _ _ _
   rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
@@ -363,18 +363,9 @@ theorem runCurrent_devicephase : DevicePhase runCurrent := by
 theorem runCurrent_activeonly : ActiveOnly runCurrent := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
-  rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
-  · cases heq
-    rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
+  rcases hshape with h | ⟨k, h⟩
+  · rcases runCurrent_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · rcases runCurrent_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_crashconsistent : CrashConsistent runCurrent := by
   intro i hc

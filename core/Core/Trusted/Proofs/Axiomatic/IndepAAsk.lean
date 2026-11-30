@@ -67,7 +67,7 @@ theorem runAskProvenance_temporal : Temporal runAskProvenance := by
     cases heq
     cases huses
   · intro f g base gen hf hg
-    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev⟩ | ⟨c, h, hev⟩
+    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
     · obtain ⟨rfl, heq⟩ := runAskProvenance_event f _ hev
       cases heq
     · obtain ⟨rfl, heq⟩ := runAskProvenance_event f _ hev
@@ -86,7 +86,7 @@ theorem runAskProvenance_disjoint : Disjoint runAskProvenance := by
   cases heq
 
 theorem runAskProvenance_racefree : RaceFree runAskProvenance := by
-  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _ _ _
+  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
   obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hi
   cases heq
 
@@ -142,9 +142,11 @@ theorem runAskProvenance_devicephase : DevicePhase runAskProvenance := by
 theorem runAskProvenance_activeonly : ActiveOnly runAskProvenance := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hev
-  cases heq
-  rcases hshape with ⟨c, hce⟩ | ⟨c, k, hce⟩ | ⟨c, k, hce⟩ | hce <;> cases hce
+  rcases hshape with h | ⟨k, h⟩
+  · obtain ⟨rfl, heq⟩ := runAskProvenance_event s _ h
+        cases heq
+  · obtain ⟨rfl, heq⟩ := runAskProvenance_event s _ h
+        cases heq
 
 theorem runAskProvenance_crashconsistent : CrashConsistent runAskProvenance := by
   intro i hc
