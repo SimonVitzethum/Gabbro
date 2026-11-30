@@ -189,8 +189,3 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
 termination_by n
 end
 
-/-- A configuration is good at depth `n` when its continuation is. -/
-def ConfigGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
-    (c : BaseConfig) : Prop :=
-  c.status = .running → ContGood n invs functions c.rest c.env
-
