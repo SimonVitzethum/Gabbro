@@ -61,7 +61,6 @@ theorem clockRead : ClockReadAussage := by
       · rw [he]
         rfl
       · rw [ht]
-        rfl
       · simp only [Ref.memorySafeAt]
       · simp only [Ref.toctouFreeAt]
       · simp only [Ref.leakFreeAt]

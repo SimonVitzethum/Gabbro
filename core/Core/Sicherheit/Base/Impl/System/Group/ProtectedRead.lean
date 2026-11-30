@@ -82,7 +82,6 @@ theorem protectedRead : ProtectedReadAussage := by
       · rw [he]
         rfl
       · rw [ht]
-        rfl
       · rcases hok with ⟨husable, hcell, hnewest, hkey⟩
         unfold protectedReadStep protectedReadEv Ref.memorySafeAt
         constructor
