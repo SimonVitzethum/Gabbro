@@ -130,7 +130,7 @@ def BaseStepGoodAussage : Prop :=
     ConfigGood invs functions c → BaseStep c target → ConfigGood invs functions target
 
 theorem baseStep_good : BaseStepGoodAussage := by
-  intro invs functions hother c target hgood step k
+  intro invs functions c target hother hgood step k
   unfold BaseStep baseStep at step
   cases c with
   | mk env rest status fns =>
