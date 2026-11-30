@@ -131,7 +131,7 @@ def rangeRest (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
   belowBranch current h0
 
 def branchCont (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
-  BCont.cons (BFrame.block BBlock.done) <| belowBranch current h0
+  BCont.cons (BFrame.block (result := some (.int 0 0)) BBlock.done) <| belowBranch current h0
 
 def branchRest (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
   BCont.cons (BFrame.block branchBodyBlock) <| BCont.cons bracedBranch <|
@@ -156,8 +156,8 @@ def c3 : BaseConfig := mk leereUmgebung (calleeRest 0 (by omega) (c2.env))
   .running witnessFunctions
 def c4 : BaseConfig := mk (c2.env) (branchCont 0 (by omega)) .running witnessFunctions
 def c5 : BaseConfig := mk (c2.env) (belowBranch 0 (by omega)) .running witnessFunctions
-def c6 : BaseConfig := mk leereUmgebung (BCont.cons bracedFor
-  (BCont.cons (loopFrame 0 (by omega)) restAfterRange)) .running witnessFunctions
+def c6 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 0 (by omega)) restAfterRange)
+  .running witnessFunctions
 def c7 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 0 (by omega)) restAfterRange)
   .running witnessFunctions
 def c8 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (rangeRest 0 (by omega))
@@ -168,8 +168,8 @@ def c10 : BaseConfig := mk leereUmgebung (calleeRest 0 (by omega) (c9.env))
   .running witnessFunctions
 def c11 : BaseConfig := mk (c9.env) (branchCont 0 (by omega)) .running witnessFunctions
 def c12 : BaseConfig := mk (c9.env) (belowBranch 0 (by omega)) .running witnessFunctions
-def c13 : BaseConfig := mk leereUmgebung (BCont.cons bracedFor
-  (BCont.cons (loopFrame 0 (by omega)) restAfterRange)) .running witnessFunctions
+def c13 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 0 (by omega)) restAfterRange)
+  .running witnessFunctions
 def c14 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 0 (by omega)) restAfterRange)
   .running witnessFunctions
 
@@ -231,8 +231,8 @@ theorem baseImplCore_satisfiable :
   refine ⟨witnessUnit, mainFn, ?_, ?_, ?_, 14, ?_, witnessSteps⟩
   · simp only [witnessFunctions, List.mem_cons, List.mem_singleton, eq_self, true_or]
   · simp only [BFunction.hasCall, BBraced.has, BBlock.has, BStmt.hasCall, BCore.hasCall,
-      mainFn, witnessBlock, witnessRange, witnessForever, Bool.false_or, Bool.true_or,
-      Bool.or_false, Bool.or_true]
+      mainFn, witnessBlock, witnessAfterRange, witnessRange, witnessForever, witnessCall,
+      Bool.false_or, Bool.true_or, Bool.or_false, Bool.or_true]
   · simp only [BFunction.hasMeasure, BBraced.has, BBlock.has, BStmt.hasMeasure,
       BCore.hasMeasure, mainFn, witnessBlock, witnessRange, witnessForever,
       Bool.false_or, Bool.true_or, Bool.or_false, Bool.or_true]
