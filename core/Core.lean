@@ -176,6 +176,12 @@ public import Core.Ast.LowLevel.Exec.ThreadSwitch.Meaning
 public import Core.Ast.LowLevel.Exec.ThreadSwitch.Obligations
 public import Core.Ast.LowLevel.Exec.ThreadSwitch.Proofs
 public import Core.Ast.LowLevel.Exec.ThreadSwitch.Registry
+public import Core.Ast.LowLevel.Exec.Backtrace.Syntax
+public import Core.Ast.LowLevel.Exec.Backtrace.State
+public import Core.Ast.LowLevel.Exec.Backtrace.Meaning
+public import Core.Ast.LowLevel.Exec.Backtrace.Obligations
+public import Core.Ast.LowLevel.Exec.Backtrace.Proofs
+public import Core.Ast.LowLevel.Exec.Backtrace.Registry
 
 public import Core.Annahme.Klausel.Syntax
 public import Core.Annahme.Klausel.Domain
