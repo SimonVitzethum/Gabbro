@@ -46,12 +46,12 @@ def CryptoHygiene (x : Execution) : Prop :=
     ∃ b size gen owner label kind purpose n, x.Created n b size gen owner label kind purpose ∧
       b ≤ dest ∧ dest < b + size ∧ x.LiveAt i b gen)
 
-/-- Erasure: when a context switches domain, every secret cell of its domain is zero: erased before the
-    switch, and not written since. -/
+/-- Erasure: when a context switches domain, every secret cell of its domain is zero, whether or not its life
+    has ended: erased before the switch, and not written since. -/
 def Erasure (x : Execution) : Prop :=
   ∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
     ∀ n base size gen label kind purpose, x.Created n base size gen d label kind purpose → 0 < label →
-      Hb x n i → (∀ f, x.Ends f base gen → ¬ Hb x f i) → x.ZeroAt i base gen size
+      Hb x n i → x.ZeroAt i base gen size
 
 /-- Erasure order: a take-back finds a secret cell already erased and not written since. -/
 def TakeBackOrder (x : Execution) : Prop :=
