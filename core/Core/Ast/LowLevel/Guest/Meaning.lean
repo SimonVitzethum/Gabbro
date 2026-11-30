@@ -126,15 +126,12 @@ theorem guestRightDecision : GuestRightDecisionAussage := by
       Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
       Bool.not_false, Bool.not_true, Option.isSome_some] <;> rfl
   · intro policy address count buffer fault s hfault
-    simp only [evaluateGuestRight, hfault, if_true, Bool.not_true]
+    simp only [evaluateGuestRight, hfault, if_true, if_false, Bool.not_false]
   · intro policy address count buffer fault s hfault hbuffer hrange hconsumed
     simp only [evaluateGuestRight, hfault, if_true, Bool.not_true]
     simp only [hbuffer, Bool.not_false, if_false]
     simp only [hrange, decide_eq_true_eq, Bool.not_false, if_false]
     simp only [hconsumed, if_false, Option.isSome_some]
-    simp only [evaluateGuestRight, h, if_true, if_false,
-      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
-      Bool.not_false, Bool.not_true, Option.isSome_some] <;> rfl
   · intro policy guest s h
     simp only [evaluateGuestRight, h, if_true, if_false,
       Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true,
