@@ -117,16 +117,16 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Speicher.Graph.ImmPaperAussage, 9325069057077638695),
   (`Gabbro.Core.Ast.Index.FirstPositionAuxAussage, 13873389600311054579),
   (`Gabbro.Core.Base.Impl.SysStepErrorIffAussage, 5531796190682611392),
-  (`Gabbro.Core.Ziel.NIAlt, 0),
-  (`Gabbro.Core.Ziel.Korrektheit.VergleichCoreSpurenAussage, 0),
-  (`Gabbro.Core.Beobachtung.NichtinterferentCore, 0),
-  (`Gabbro.Core.Beobachtung.NIPflichtenCore, 0),
-  (`Gabbro.Core.Beobachtung.LaderNIPflichtCore, 0),
-  (`Gabbro.Core.Beobachtung.StartNIPflichtCore, 0),
-  (`Gabbro.Core.Beobachtung.PausenNIPflichtCore, 0),
-  (`Gabbro.Core.Beobachtung.ProtokollNIPflichtCore, 0),
-  (`Gabbro.Core.Beobachtung.RegelNIPflichtCore, 0),
-  (`Gabbro.Core.Beobachtung.NIKernErfuellbarAussage, 0)
+  (`Gabbro.Core.Ziel.NIAlt, 10762157756860457988),
+  (`Gabbro.Core.Ziel.Korrektheit.VergleichCoreSpurenAussage, 10499639159199844866),
+  (`Gabbro.Core.Beobachtung.NichtinterferentCore, 7768680332703302778),
+  (`Gabbro.Core.Beobachtung.NIPflichtenCore, 855591934284846360),
+  (`Gabbro.Core.Beobachtung.LaderNIPflichtCore, 10463086110674876917),
+  (`Gabbro.Core.Beobachtung.StartNIPflichtCore, 12885330853852342332),
+  (`Gabbro.Core.Beobachtung.PausenNIPflichtCore, 3391472726182069797),
+  (`Gabbro.Core.Beobachtung.ProtokollNIPflichtCore, 11602071965213732668),
+  (`Gabbro.Core.Beobachtung.RegelNIPflichtCore, 1248680866637842117),
+  (`Gabbro.Core.Beobachtung.NIKernErfuellbarAussage, 15768153997659437473)
 ]
 
 end Gabbro.Core.Waechter
