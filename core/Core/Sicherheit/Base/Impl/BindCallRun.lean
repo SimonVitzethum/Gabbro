@@ -129,7 +129,6 @@ theorem dstep9 : BaseStep d9 d10 := by
     List.find?, List.map_nil, List.reverse_nil, if_pos, if_neg, Option.getD,
     List.nil_append, witnessName_beq, witnessValBeq, dBindWrittenValid, dBindOrdinary,
     witnessDirectName, witnessOrdinary]
-  rfl
 theorem dstep10 : BaseStep d10 d11 := by rfl
 theorem dstep11 : BaseStep d11 d12 := by rfl
 theorem dstep12 : BaseStep d12 d13 := by rfl
