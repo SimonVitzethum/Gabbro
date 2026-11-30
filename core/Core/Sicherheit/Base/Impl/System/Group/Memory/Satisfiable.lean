@@ -92,7 +92,7 @@ theorem satGuardAlloc1 : memGuard allocShape regionProp satS1 satAlloc1 := by
     · subst b
       cases hb
       left
-      decide
+      omega
     · cases hb
   · exact stepRaceFree_of_events_nil satS1 satAlloc1 satEventsNil1
 
@@ -112,12 +112,12 @@ theorem satGuardAlloc2 : memGuard allocShape regionProp satS2 satAlloc2 := by
     · subst b
       cases hb
       left
-      decide
+      omega
     · split at hb
       · subst b
         cases hb
         left
-        decide
+        omega
       · cases hb
   · exact stepRaceFree_of_events_nil satS2 satAlloc2 satEventsNil2
 
