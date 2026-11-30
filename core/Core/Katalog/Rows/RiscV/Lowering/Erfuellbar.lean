@@ -226,68 +226,25 @@ def rvScLower : LowerRiscV RvScGraph RvScGraph RvScWelt (fun a => a) :=
     (by intro a h; exact False.elim (rvScKeinZaun a h.1))
     (by intro a h; exact False.elim (rvScKeinZaun a h.1))
 
-/-- All four ordering obligations hold on this graph. -/
-private theorem rvScObligationen :
-    (∀ a b, Graph.hb RvScGraph a b → rvwmoOb RvScGraph RvScWelt a b) ∧
-    (∀ a b, Graph.eco RvScGraph a b → rvwmoOb RvScGraph RvScWelt a b) ∧
-    (∀ a b, Graph.porf RvScGraph a b → rvwmoOb RvScGraph RvScWelt a b) ∧
-    (∀ a b, Graph.psc RvScGraph a b → rvwmoOb RvScGraph RvScWelt a b) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro a b h
-    exact rvScOb (RvScHb h)
-  · intro a b h
-    exact rvScOb (RvScEco h)
-  · intro a b h
-    rcases h with hpo | hrf
-    · exact rvScOb hpo
-    · exact False.elim hrf
-  · intro a b h
-    rcases h with hpb | hza
-    · rcases hpb with ⟨c, d, hscb, haEnd, hbEnd⟩
-      have hcd : c = RvScEv.w0 ∧ d = RvScEv.w1 := by
-        rcases hscb with hpo | hmid | hhb | hmo | hrb
-        · exact hpo
-        · rcases hmid with ⟨e, f, _, _, hef, hfd, _⟩
-          rcases RvScHb hef with ⟨rfl, rfl⟩
-          exact False.elim (by simpa only [RvScGraph, RvScPoRel, reduceCtorEq] using hfd.1)
-        · exact RvScHb hhb.1
-        · exact hmo
-        · rcases hrb with ⟨w, hrf, _, _⟩
-          exact False.elim hrf
-      rcases hcd with ⟨rfl, rfl⟩
-      have ha0 : a = RvScEv.w0 := by
-        rcases haEnd with ⟨_, rfl⟩ | hz
-        · rfl
-        · exact False.elim (by
-            rcases hz.1 with ⟨hza, _⟩
-            exact rvScKeinZaun a hza)
-      have hb1 : b = RvScEv.w1 := by
-        rcases hbEnd with ⟨_, rfl⟩ | hz
-        · rfl
-        · exact False.elim (by
-            rcases hz.1 with ⟨hza, _⟩
-            exact rvScKeinZaun b hza)
-      subst a
-      subst b
-      exact rvScObVonPo
-    · exact False.elim (rvScKeinZaun a hza.1.1)
-
-/-- **The full ordering contract is satisfiable:** the source and target are the same seq_cst
-    graph, the target is RVWMO-consistent and every RC11 ordering edge is carried into `rvwmoOb`.
-    The premises hold non-vacuously: the graph has two distinct events and a genuine `hb` edge. -/
+/-- **The correctness premise bundle is satisfiable:** the source and target are the same seq_cst
+    graph, the target is RVWMO-consistent, and the source-shape premises of the proved obligations
+    hold non-vacuously (two distinct events, a genuine `hb` edge, no fences, no reads-from). -/
 def LowerRiscVKorrektErfuellbarAussage : Prop :=
   ∃ (E F Ort Wert : Type) (G : Graph E Ort Wert) (H : Graph F Ort Wert) (W : Welt F)
     (ab : E → F), LowerRiscV G H W ab ∧ RvwmoKonsistent H W ∧
-      (∀ a b, G.hb a b → rvwmoOb H W (ab a) (ab b)) ∧
-      (∀ a b, G.eco a b → rvwmoOb H W (ab a) (ab b)) ∧
-      (∀ a b, G.porf a b → rvwmoOb H W (ab a) (ab b)) ∧
-      (∀ a b, G.psc a b → rvwmoOb H W (ab a) (ab b)) ∧
+      (∀ e, G.sc e) ∧ G.OhneZaun ∧
+      (∀ x r, G.rf x r → W.hart (ab x) ≠ W.hart (ab r) ∨ G.po x r) ∧
       Nonempty E ∧ (∃ a b : E, a ≠ b)
 
 theorem lowerRiscVKorrekt_erfuellbar : LowerRiscVKorrektErfuellbarAussage := by
-  rcases rvScObligationen with ⟨hhb, heco, hporf, hpsc⟩
-  exact ⟨RvScEv, RvScEv, Bool, Nat, RvScGraph, RvScGraph, RvScWelt, (fun a => a), rvScLower,
-    RvScKonsistent, hhb, heco, hporf, hpsc,
-    ⟨RvScEv.w0⟩, ⟨RvScEv.w0, RvScEv.w1, by decide⟩⟩
+  refine ⟨RvScEv, RvScEv, Bool, Nat, RvScGraph, RvScGraph, RvScWelt, (fun a => a),
+    rvScLower, RvScKonsistent, ?_, ?_, ?_, ⟨RvScEv.w0⟩,
+    ⟨RvScEv.w0, RvScEv.w1, by decide⟩⟩
+  · intro e
+    cases e <;> decide
+  · intro e h
+    exact rvScKeinZaun e h
+  · intro x r h
+    exact False.elim h
 
 end Gabbro.Core.Katalog.Rows.RiscV.Lowering

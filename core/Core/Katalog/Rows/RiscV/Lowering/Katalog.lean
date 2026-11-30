@@ -8,6 +8,7 @@ module
 
 public import Core.Katalog.Rows.RiscV.Lowering.Litmus
 public import Core.Katalog.Rows.RiscV.Lowering.Erfuellbar
+public import Core.Katalog.Rows.RiscV.Lowering.Ordnung
 
 @[expose] public section
 
