@@ -80,6 +80,78 @@ theorem denSound_callOk_returned {functions : List BFunction} {result : Option (
     simp only [DenTarget]
     congr
 
+
+/-- A direct call whose callee stops at an error leaves the caller below the same held reason. -/
+theorem denSound_callOk_error {functions : List BFunction} {result : Option (Ty .value)}
+    {before : Scope} (callee : DirectCall before) (env : DenEnv before) (fn : BFunction)
+    (calleeEnv : DenEnv fn.parameters.reverse)
+    (found : findFunction functions callee.name = some fn)
+    (bound : bindArgsFor env.toEnv callee.args fn.parameters =
+      (some calleeEnv.toEnv : Option (Umgebung fn.parameters.reverse)))
+    (kind : Abschluss)
+    (evalBody : Den functions (DenSubject.braced fn.body calleeEnv) (.error kind))
+    (evalBody_ih : ∀ rest : BCont fn.parameters.reverse,
+      ∃ c, BaseSteps (startOfSubject (DenSubject.braced fn.body calleeEnv) rest functions) c ∧
+        DenTarget functions rest (.error kind : Outcome fn.result fn.parameters.reverse) c) :
+    ∀ rest : BCont before,
+      ∃ c, BaseSteps (startOfSubject
+          (DenSubject.core (result := result) (.callDirect callee) env) rest functions) c ∧
+        DenTarget functions rest (.error kind : Outcome result before) c := by
+  intro rest
+  let calleeRest : BCont before := restCont (BBlock.done : BBlock result before before) rest
+  let rest' : BCont fn.parameters.reverse :=
+    BCont.cons (.callReturnVoid env.toEnv calleeRest) calleeRest
+  have hstart := callDirect_start_eq_braced (functions := functions) (result := result)
+    callee env fn calleeEnv found bound rest
+  change startOfSubject (DenSubject.core (result := result) (.callDirect callee) env) rest functions =
+    startOfSubject (DenSubject.braced fn.body calleeEnv) rest' functions at hstart
+  rcases evalBody_ih rest' with ⟨c, run, target⟩
+  refine ⟨c, ?_, ?_⟩
+  · rw [hstart]
+    exact run
+  · simpa only [DenTarget] using target
+
+/-- A direct call whose callee breaks to a mark in the caller resumes at that mark: the call-return
+    and done frames are skipped by the break search. -/
+theorem denSound_callOk_broke {functions : List BFunction} {result : Option (Ty .value)}
+    {before : Scope} (callee : DirectCall before) (env : DenEnv before) (fn : BFunction)
+    (calleeEnv : DenEnv fn.parameters.reverse)
+    (found : findFunction functions callee.name = some fn)
+    (bound : bindArgsFor env.toEnv callee.args fn.parameters =
+      (some calleeEnv.toEnv : Option (Umgebung fn.parameters.reverse)))
+    (label : Identifier) (pack : EnvPack)
+    (evalBody : Den functions (DenSubject.braced fn.body calleeEnv) (.broke label pack))
+    (evalBody_ih : ∀ rest : BCont fn.parameters.reverse,
+      ∃ c, BaseSteps (startOfSubject (DenSubject.braced fn.body calleeEnv) rest functions) c ∧
+        DenTarget functions rest (.broke label pack : Outcome fn.result fn.parameters.reverse) c) :
+    ∀ rest : BCont before, (∃ next : BaseConfig, seekBreak label functions rest = some next) →
+      ∃ c, BaseSteps (startOfSubject
+          (DenSubject.core (result := result) (.callDirect callee) env) rest functions) c ∧
+        DenTarget functions rest (.broke label pack : Outcome result before) c := by
+  intro rest caught
+  let calleeRest : BCont before := restCont (BBlock.done : BBlock result before before) rest
+  let rest' : BCont fn.parameters.reverse :=
+    BCont.cons (.callReturnVoid env.toEnv calleeRest) calleeRest
+  have hstart := callDirect_start_eq_braced (functions := functions) (result := result)
+    callee env fn calleeEnv found bound rest
+  change startOfSubject (DenSubject.core (result := result) (.callDirect callee) env) rest functions =
+    startOfSubject (DenSubject.braced fn.body calleeEnv) rest' functions at hstart
+  rcases evalBody_ih rest' with ⟨c, run, target⟩
+  have hseek : seekBreak label functions rest' = seekBreak label functions rest := by
+    simp only [rest', calleeRest, restCont, seekBreak]
+  refine ⟨c, ?_, ?_⟩
+  · rw [hstart]
+    exact run
+  · rcases (by simpa only [DenTarget] using target :
+        ∃ calleeScopeEnv : Umgebung fn.parameters.reverse,
+          c = (seekBreak label functions rest').getD
+            (halt calleeScopeEnv rest' (.ueberlauf (some label)))) with ⟨calleeScopeEnv, hc⟩
+    rw [hc, hseek]
+    rcases caught with ⟨next, hnext⟩
+    simp only [hnext, Option.getD]
+    refine ⟨env.toEnv, ?_⟩
+    rw [hnext]
+
 end Gabbro.Core.Base.Den
 
 end
