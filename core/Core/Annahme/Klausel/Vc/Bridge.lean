@@ -99,6 +99,10 @@ def termOfExprLayer (old : Bool) {scope : Scope} {ty : Ty .value} : Expr scope t
       | .mul =>
           match intConstOfExpr left, termOfExprLayer old right with
           | some k, some r => some (.intMulConst k r)
+          | some k, none =>
+              match intConstOfExpr right, termOfExprLayer old left with
+              | some k', some l => some (.intMulConst k' l)
+              | _, _ => none
           | none, _ =>
               match intConstOfExpr right, termOfExprLayer old left with
               | some k, some l => some (.intMulConst k l)
@@ -120,7 +124,7 @@ def termOfExpr {scope : Scope} {ty : Ty .value} (e : Expr scope ty) : Option Ter
 theorem intConstOfExpr_sound {scope : Scope} {lo hi : Int}
     (e : Expr scope (.int lo hi)) (k : Int) (env : Umgebung scope)
     (h : intConstOfExpr e = some k) : (e.wert env).wert = k := by
-  cases e with
+  induction e generalizing lo hi with
   | lit value =>
       simp only [intConstOfExpr, Expr.wert, Zahl.literal] at h
       cases h
@@ -148,7 +152,7 @@ theorem getAt_array_vals {element : Ty .value} {count : Nat}
     getAt k (vec.toArray.toList.map (valOfWert element)) =
       some (valOfWert element (vec.get ⟨k, hk⟩)) := by
   rw [getAt_eq_getElem?]
-  simp only [List.getElem?_map, List.getElem?_toList]
+  simp only [List.getElem?_map, Array.getElem?_toList]
   rw [Array.getElem?_eq_some_getElem vec.toArray k (by simpa only [Vector.size_toArray] using hk)]
   simp only [Option.map_some]
   congr 1
