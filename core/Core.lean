@@ -168,6 +168,7 @@ public import Core.Sicherheit.Base.Impl.Sites
 public import Core.Sicherheit.Base.Impl.Measures
 public import Core.Sicherheit.Base.Impl.CheckedSat
 public import Core.Sicherheit.Base.Impl.Reachable
+public import Core.Sicherheit.Base.Impl.ActiveLoops
 public import Core.Sicherheit.Base.Impl.Registry
 public import Core.Sicherheit.Base.Den.Outcome
 public import Core.Sicherheit.Base.Den.Eval
