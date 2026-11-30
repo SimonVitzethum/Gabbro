@@ -85,7 +85,7 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
     obtain ⟨lt1, a, b, ha, hb, hctx⟩ := h1
     obtain ⟨lt2, c, d, hc, hd, hctx2⟩ := h2
     rw [hc] at hb
-    have hbc : b = c := Option.some_inj.mp hb
+    have hbc : c = b := Option.some_inj.mp hb
     subst hbc
     exact ⟨Nat.lt_trans lt1 lt2, a, d, ha, hd, hctx.trans hctx2⟩
   · intro i j e1 e2 hne he1 he2 hctx
@@ -108,8 +108,8 @@ theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
     (hdur : ∀ e ∈ evs, e.duration ≤ D) (hle : evs.length * D ≤ B) :
     BudgetsMet (Execution.ofList evs (fun _ => 0) (fun _ => [])) (fun _ => some B) := by
   intro d b hb is hnodup hall
-  have hbB : b = B := Option.some_inj.mp hb
-  rw [hbB]
+  have hbB : B = b := Option.some_inj.mp hb
+  rw [←hbB]
   have hlen : is.length ≤ evs.length := by
     have hsub : is.toFinset ⊆ Finset.range evs.length := by
       intro i hi
@@ -136,6 +136,7 @@ theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
   have h5 : (is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0) (fun _ => [])).event i).map Ev.duration)).length ≤
       is.length :=
     List.length_filterMap_le _ _
-  exact Nat.le_trans h4 (Nat.le_trans (Nat.mul_le_mul h5 le_rfl) hle)
+  exact Nat.le_trans h4
+    (Nat.le_trans (Nat.mul_le_mul h5 le_rfl) (Nat.le_trans (Nat.mul_le_mul hlen le_rfl) hle))
 
 end Gabbro.Core.Axiomatic
