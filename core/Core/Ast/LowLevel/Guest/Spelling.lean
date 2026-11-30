@@ -85,8 +85,7 @@ private theorem printValues (tree : GuestRightTree form) :
   | grantDevice device guest => rfl
   | grantCycles guest => rfl
   | grantRegister register guest read =>
-      by_cases h : read = true <;>
-        simp only [h, GuestRightTree.printPieces, GuestRightTree.tokens]
+      by_cases h : read = true <;> simp only [h] <;> rfl
 
 theorem guestRightPrintProduces (tree : GuestRightTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
