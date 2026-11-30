@@ -100,7 +100,7 @@ theorem nonCoherentMaintenanceOps : NonCoherentMaintenanceOpsAussage := by
       cases h
   | false =>
       simp only [CoherenceMachine.maintain, hc]
-      exact ⟨rfl, rfl⟩
+      exact ⟨trivial, trivial⟩
 
 /-- Maintenance leaves the CPU view and the coherence mode untouched. -/
 def CoherenceMaintenanceFrameAussage : Prop :=
@@ -113,10 +113,10 @@ theorem coherenceMaintenanceFrame : CoherenceMaintenanceFrameAussage := by
   cases h : m.coherent with
   | true =>
       simp only [CoherenceMachine.maintain, h]
-      exact ⟨rfl, h⟩
+      exact ⟨trivial, h⟩
   | false =>
       simp only [CoherenceMachine.maintain, h]
-      exact ⟨rfl, h⟩
+      exact ⟨trivial, h⟩
 
 /-- A non-degenerate instance of the maintenance premises: coherent hardware whose two views
     already agree at the byte. -/
