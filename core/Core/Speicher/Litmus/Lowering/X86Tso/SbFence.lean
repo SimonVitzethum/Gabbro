@@ -50,23 +50,25 @@ def sbfRang : SbFEv → Nat
   | .ar => 6
   | .br => 7
 
+local macro "sbf_klein" : tactic => `(tactic| simp only [sbfPo, sbfMo, sbfRf, sbfLab, sbfRang, Art.schreibt, Art.liest, reduceCtorEq, ne_eq, not_false_eq_true, not_true_eq_false, false_or, or_false, true_or, or_true, false_and, and_false, true_and, and_true, false_implies, true_implies, imp_true_iff] <;> decide)
+
 theorem sbf_po_rang {a b : SbFEv} (h : sbfPo a b) : sbfRang a < sbfRang b := by
   revert h
-  cases a <;> cases b <;> decide
+  cases a <;> cases b <;> sbf_klein
 
 theorem sbf_mo_rang {a b : SbFEv} (h : sbfMo a b) : sbfRang a < sbfRang b := by
   revert h
-  cases a <;> cases b <;> decide
+  cases a <;> cases b <;> sbf_klein
 
 theorem sbf_rf_rang {a b : SbFEv} (h : sbfRf a b) : sbfRang a < sbfRang b := by
   revert h
-  cases a <;> cases b <;> decide
+  cases a <;> cases b <;> sbf_klein
 
 theorem sbf_rb_leer {r w : SbFEv} (h : sbfGraph.rb r w) : False := by
   change ∃ w', sbfRf w' r ∧ sbfMo w' w ∧ r ≠ w at h
   rcases h with ⟨w', hrf, hmo, hne⟩
   revert hrf hmo hne
-  cases w' <;> cases r <;> cases w <;> decide
+  cases w' <;> cases r <;> cases w <;> sbf_klein
 
 theorem sbf_eco_schritt_rang {a b : SbFEv} (h : sbfGraph.ecoSchritt a b) :
     sbfRang a < sbfRang b := by
@@ -103,23 +105,23 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     change sbfPo b c at hq
     change sbfPo a c
     revert hp hq
-    cases a <;> cases b <;> cases c <;> decide
+    cases a <;> cases b <;> cases c <;> sbf_klein
   po_irrefl := by
     intro a
     change ¬ sbfPo a a
-    cases a <;> decide
+    cases a <;> sbf_klein
   rf_schreibt := by
     intro w r h
     change sbfRf w r at h
     change (sbfLab w).art.schreibt
     revert h
-    cases w <;> cases r <;> decide
+    cases w <;> cases r <;> sbf_klein
   rf_liest := by
     intro w r h
     change sbfRf w r at h
     change (sbfLab r).art.liest
     revert h
-    cases w <;> cases r <;> decide
+    cases w <;> cases r <;> sbf_klein
   rf_ort := by
     intro w r h
     cases w <;> cases r <;> simp only [sbfLab]
@@ -127,19 +129,19 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     intro w r h
     change sbfRf w r at h
     revert h
-    cases w <;> cases r <;> decide
+    cases w <;> cases r <;> sbf_klein
   rf_eindeutig := by
     intro w w' r h h' hne
     change sbfRf w r at h
     change sbfRf w' r at h'
     revert h h'
-    cases w <;> cases w' <;> cases r <;> decide
+    cases w <;> cases w' <;> cases r <;> sbf_klein
   mo_schreibt := by
     intro a b h
     change sbfMo a b at h
     change (sbfLab a).art.schreibt ∧ (sbfLab b).art.schreibt
     revert h
-    cases a <;> cases b <;> decide
+    cases a <;> cases b <;> sbf_klein
   mo_ort := by
     intro a b h
     cases a <;> cases b <;> simp only [sbfLab]
@@ -149,22 +151,22 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     change sbfMo b c at h'
     change sbfMo a c
     revert h h'
-    cases a <;> cases b <;> cases c <;> decide
+    cases a <;> cases b <;> cases c <;> sbf_klein
   mo_irrefl := by
     intro a
     change ¬ sbfMo a a
-    cases a <;> decide
+    cases a <;> sbf_klein
   mo_total := by
     intro a b ha hb ho hne
     change (sbfLab a).art.schreibt at ha
     change (sbfLab b).art.schreibt at hb
     change sbfMo a b ∨ sbfMo b a
     revert ha hb hne
-    cases a <;> cases b <;> decide
+    cases a <;> cases b <;> sbf_klein
   rmw_nicht_na := by
     intro a h
     change (sbfLab a).art = .rmw at h
-    cases a <;> decide
+    cases a <;> sbf_klein
 
 theorem sbfXtsoKonsistent : sbfGraph.XtsoKonsistent where
   wf := sbf_wf
@@ -179,7 +181,7 @@ theorem sbfXtsoKonsistent : sbfGraph.XtsoKonsistent where
     change (sbfLab b).art.schreibt at hb
     change sbfMo a b
     revert hp ha hb
-    cases a <;> cases b <;> decide
+    cases a <;> cases b <;> sbf_klein
   atomar := by
     intro w u w' hrf hu hmo hmo'
     exact hmo'
@@ -189,7 +191,7 @@ theorem sbfXtsoKonsistent : sbfGraph.XtsoKonsistent where
     change (sbfLab u).art = .rmw at hu
     change sbfMo w u
     revert hrf hu
-    cases w <;> cases u <;> decide
+    cases w <;> cases u <;> sbf_klein
 
 /-- **SB with SC fences is x86-TSO consistent.** The lowering to itself is valid, both threads
     have an `seq_cst` fence between their write and their read, and the two writes are in different
@@ -231,28 +233,28 @@ theorem xlower_sb_scFence_konsistent : XLowerSbScFenceKonsistentAussage := by
     }
   · refine ⟨.aw, .af, .ar, .bw, .bf, .br, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · change (sbfLab .aw).art.schreibt
-      decide
+      sbf_klein
     · change (sbfLab .af).art = .zaun ∧ (sbfLab .af).modus = .sc
-      decide
+      sbf_klein
     · change (sbfLab .ar).art.liest
-      decide
+      sbf_klein
     · change sbfPo .aw .af
-      decide
+      sbf_klein
     · change sbfPo .af .ar
-      decide
+      sbf_klein
     · change (sbfLab .bw).art.schreibt
-      decide
+      sbf_klein
     · change (sbfLab .bf).art = .zaun ∧ (sbfLab .bf).modus = .sc
-      decide
+      sbf_klein
     · change (sbfLab .br).art.liest
-      decide
+      sbf_klein
     · change sbfPo .bw .bf
-      decide
+      sbf_klein
     · change sbfPo .bf .br
-      decide
+      sbf_klein
     · change ¬ sbfPo .aw .bw
-      decide
+      sbf_klein
     · change ¬ sbfPo .bw .aw
-      decide
+      sbf_klein
 
 end Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
