@@ -4,8 +4,8 @@ public import Core.Sicherheit.Base.Impl.System.Group.External.DeviceControl
 
 /-
   Proofs for the device control forms: reference compatibility, completeness of the error split and
-  the frame of each success step. The phase transition has no reference event; its success keeps the
-  projection unchanged because only a gap field moves.
+  the frame of each success step. The phase transition emits `Ref.Step.devicePhase`; taking a handle
+  back emits `Ref.Step.takeBack`. Both project onto their reference application.
 -/
 
 @[expose] public section
@@ -14,7 +14,10 @@ namespace Gabbro.Core.Base.Impl
 
 /-- The device control success steps satisfy the common reference compatibility contract. -/
 def DeviceControlToRefAussage : Prop :=
-  (∀ s c e t, deviceTransitionRuleAt c s e t → ToRefCompatAussage s t e) ∧
+  (∀ s c e t, deviceTransitionRuleAt c s e t →
+    (∀ st, BaseEvent.toRefOpt e = some st →
+      t.toRef = Ref.Step.apply s.toRef st ∧ Ref.devicePhaseAt s.toRef st) ∧
+    (∀ k, e = some (BaseEvent.error k) → t = s)) ∧
   (∀ s c e t, deviceConsumeRuleAt c s e t → ToRefCompatAussage s t e) ∧
   (∀ s c e t, deviceLendRuleAt c s e t → ToRefCompatAussage s t e) ∧
   (∀ s c e t, deviceTakeBackRuleAt c s e t → ToRefCompatAussage s t e)
@@ -27,7 +30,12 @@ theorem deviceControl_toRef : DeviceControlToRefAussage := by
       rcases hrule with hrule | ⟨hnot, herr, ht⟩
       · rcases hrule with ⟨dev, next, hok, heq, ht⟩
         rw [heq] at hst
-        cases hst
+        simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Option.some.injEq] at hst
+        subst st
+        constructor
+        · rw [ht]
+          exact toRef_applyStep s _
+        · simpa only [deviceTransitionStep] using deviceTransition_phase s c dev next hok
       · rw [herr] at hst
         cases hst
     · intro k hk
@@ -115,12 +123,12 @@ theorem deviceControl_toRef : DeviceControlToRefAussage := by
         subst t
         constructor
         · exact toRef_applyStep s _
-        · rcases hok with ⟨hc, hd, husable⟩
+        · rcases hok with ⟨hc, hd, husable, herase⟩
           refine ⟨?_, ?_, ?_, ?_⟩
-          · simp only [Ref.memorySafeAt]
-          · simp only [Ref.toctouFreeAt]
-          · simp only [Ref.noDownFlowAt]
-          · simpa only [Ref.confinementAt, Ref.Step.ctx] using husable
+          · simpa only [deviceTakeBackStep, Ref.memorySafeAt] using husable
+          · simp only [deviceTakeBackStep, Ref.toctouFreeAt]
+          · simp only [deviceTakeBackStep, Ref.noDownFlowAt]
+          · simp only [deviceTakeBackStep, Ref.confinementAt]
       · rw [herr] at hst
         cases hst
     · intro k hk
@@ -132,18 +140,24 @@ theorem deviceControl_toRef : DeviceControlToRefAussage := by
         cases hk
         exact ht
 
-/-- A phase transition hidden from `Ref` leaves the projection unchanged. -/
+/-- A phase transition emits exactly its reference step; an error leaves the state unchanged. -/
 def TransitionToRefAussage : Prop :=
   ∀ s c e t, deviceTransitionRuleAt c s e t →
-    (∀ k, e = some (BaseEvent.error k) → t = s) → t.toRef = s.toRef
+    (∀ k, e = some (BaseEvent.error k) → t = s) →
+    (∀ st, BaseEvent.toRefOpt e = some st → t.toRef = Ref.Step.apply s.toRef st)
 
 theorem transition_toRef_same : TransitionToRefAussage := by
-  intro s c e t hrule herr
+  intro s c e t hrule herr st hst
   rcases hrule with hrule | ⟨hnot, heq, ht⟩
   · rcases hrule with ⟨dev, next, hok, heq, ht⟩
-    subst t
-    rfl
-  · rw [ht]
+    rw [heq] at hst
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Option.some.injEq] at hst
+    subst st
+    rw [ht]
+    exact toRef_applyStep s _
+  · rw [heq] at hst
+    simp only [BaseEvent.toRefOpt, errorToRef] at hst
+    cases hst
 
 /-- An error step occurs exactly when the success precondition of a device control rule fails. -/
 def DeviceControlErrorIffAussage : Prop :=
@@ -229,7 +243,8 @@ def DeviceControlFrameAussage : Prop :=
     t.shared.answered = s.shared.answered ∧ t.shared.elapsed = s.shared.elapsed ∧
     t.shared.noncesSeen = s.shared.noncesSeen ∧ t.shared.ended = s.shared.ended ∧
     t.shared.lockOwner = s.shared.lockOwner ∧ t.shared.lockQueue = s.shared.lockQueue ∧
-    t.shared.questions = s.shared.questions ∧ t.shared.coreOf = s.shared.coreOf) ∧
+    t.shared.questions = s.shared.questions ∧ t.shared.devices = s.shared.devices ∧
+    t.shared.coreOf = s.shared.coreOf) ∧
   (∀ s c e t, deviceConsumeRuleAt c s e t →
     t.contexts = s.contexts ∧ t.status = s.status ∧ t.domain = s.domain ∧
     t.shared.cells = s.shared.cells ∧ t.shared.word = s.shared.word ∧
@@ -248,7 +263,6 @@ def DeviceControlFrameAussage : Prop :=
     t.shared.devices = s.shared.devices ∧ t.shared.coreOf = s.shared.coreOf) ∧
   (∀ s c e t, deviceTakeBackRuleAt c s e t →
     t.contexts = s.contexts ∧ t.status = s.status ∧ t.domain = s.domain ∧
-    t.shared.cells = s.shared.cells ∧ t.shared.word = s.shared.word ∧
     t.shared.events = s.shared.events ∧ t.shared.answered = s.shared.answered ∧
     t.shared.elapsed = s.shared.elapsed ∧ t.shared.noncesSeen = s.shared.noncesSeen ∧
     t.shared.ended = s.shared.ended ∧ t.shared.lockOwner = s.shared.lockOwner ∧
@@ -261,9 +275,11 @@ theorem deviceControl_frame : DeviceControlFrameAussage := by
     rcases hrule with hrule | ⟨hnot, heq, ht⟩
     · rcases hrule with ⟨dev, next, hok, heq, ht⟩
       subst t
-      simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
+      simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
+        deviceTransitionStep, Ref.State.charge, Ref.State.mk.injEq, true_and]
     · rw [ht]
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
+
   constructor
   · intro s c e t hrule
     rcases hrule with hrule | hrule | hrule
@@ -292,7 +308,7 @@ theorem deviceControl_frame : DeviceControlFrameAussage := by
     · rcases hrule with ⟨d, cap, hok, heq, ht⟩
       subst t
       simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
-        Ref.State.charge, Ref.State.mk.injEq, true_and]
+        deviceTakeBackStep, Ref.State.charge, Ref.State.mk.injEq, true_and]
     · rw [ht]
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
 
