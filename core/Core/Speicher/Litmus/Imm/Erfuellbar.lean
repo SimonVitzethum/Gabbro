@@ -45,7 +45,7 @@ theorem immErfWf : immErfGraph.Wohlgeformt where
   rf_liest := by intro w r h; exact False.elim h
   rf_ort := by intro w r h; exact False.elim h
   rf_wert := by intro w r h; exact False.elim h
-  rf_eindeutig := by intro w w' r h h'; exact h
+  rf_eindeutig := by intro w w' r h h'; exfalso; exact h
   mo_schreibt := by intro a b h; exact False.elim h
   mo_ort := by intro a b h; exact False.elim h
   mo_trans := by intro a b c h; exact False.elim h
@@ -100,8 +100,8 @@ theorem immErf_kein_arSchritt {a b : ImmErfEv} (h : immErfGraph.immAr immErfZ a 
   · rcases hbob with h | h | h | h | h
     · exact h.1
     · exact h.1
-    · exact h.2
-    · exact h.1
+    · exact immErf_kein_zaun b h.2
+    · exact immErf_kein_zaun a h.1
     · exact h.1
   · obtain ⟨hpfad, _⟩ := hppo
     obtain ⟨_, hstep⟩ := transGen_kopf hpfad
