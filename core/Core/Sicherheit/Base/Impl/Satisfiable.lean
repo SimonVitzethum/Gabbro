@@ -179,7 +179,8 @@ theorem step_c0 : BaseStep c0 c1 := by rfl
 theorem step_c1 : BaseStep c1 c2 := by
   simp only [BaseStep, baseStep, stepFrameTotal, stepFrame, stepBlock, stepStmt, stepCore,
     enterBraced, restCont, c1, c2, mk, indexEnv, rangeRest, branchRest, branchCont,
-    belowBranch, loopFrame]
+    belowBranch, loopFrame, rangeBodyBlock, branchBodyBlock, branchBody,
+    BBlock.bindings, BStmt.bindings, BCore.bindings, exprBool]
 theorem step_c2 : BaseStep c2 c3 := by rfl
 theorem step_c3 : BaseStep c3 c4 := by rfl
 theorem step_c4 : BaseStep c4 c5 := by rfl
