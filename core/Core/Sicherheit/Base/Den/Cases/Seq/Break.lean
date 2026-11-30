@@ -17,7 +17,7 @@ open Gabbro.Core.Base.Impl
 theorem denSound_break {functions : List BFunction} {result : Option (Ty .value)}
     {before : Scope} (label : Identifier) (env : DenEnv before)
     (rest : BCont before) (noMark : HasNoBreakMark rest) :
-    ∃ c, BaseSteps (startOfSubject (DenSubject.core (.break label) env) rest functions) c ∧
+    ∃ c, BaseSteps (startOfSubject (DenSubject.core (BCore.break (result := result) label) env) rest functions) c ∧
       DenTarget functions rest
         (Outcome.top ((.broke label ⟨env.toEnv⟩) : Outcome result before)) c := by
   let cont : BCont before :=
@@ -28,7 +28,7 @@ theorem denSound_break {functions : List BFunction} {result : Option (Ty .value)
       (seekBreak_eq_none_of_hasNoBreakMark (functions := functions) label noMark)
   refine ⟨held, ?_, ?_⟩
   · apply BaseStep.steps
-    unfold BaseStep baseStep startOfSubject stepCore held
+    unfold BaseStep baseStep startOfSubject stepCore restCont held
     rw [hseek]
     rfl
   · unfold held DenTarget Outcome.top
