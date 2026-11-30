@@ -351,5 +351,8 @@ public import Core.Ast.LowLevel.Exec.FirstEntry.Meaning
 public import Core.Ast.LowLevel.Exec.FirstEntry.Obligations
 public import Core.Ast.LowLevel.Exec.FirstEntry.Proofs
 public import Core.Ast.LowLevel.Exec.FirstEntry.Registry
+public import Core.Ast.LowLevel.Exec.CodeIn.Effect
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Effect
+public import Core.Ast.LowLevel.Exec.FirstEntry.Effect
 
 #check_core
