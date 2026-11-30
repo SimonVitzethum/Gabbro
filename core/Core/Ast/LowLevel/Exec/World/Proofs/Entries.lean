@@ -56,7 +56,8 @@ theorem worldTotalProof : WorldTotalAussage := by
   | none =>
       right
       refine ⟨rfl, ?_⟩
-      rintro ⟨result, evaluated, specified⟩
+      rintro ⟨result, hres⟩
+      have evaluated : worldEvaluate tree s = some result := hres.1
       rw [h] at evaluated
       cases evaluated
   | some result =>
