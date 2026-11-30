@@ -236,6 +236,18 @@ theorem Praedikat.gilt_of_initial (q : Praedikat) (s₁ s₂ : Zustand)
   change (s₁.graph.graph).wertInMo s₁.initial z = (s₂.graph.graph).wertInMo s₂.initial z
   rw [hi, hg]
 
+/-- At a state with an empty graph the current content is the declared initial content. -/
+theorem Praedikat.gilt_of_leerGraph (q : Praedikat) (s : Zustand)
+    (hg : s.graph = Speicher.Zustand.leer) (h : q.haelt s.initial) : q.gilt s := by
+  unfold Praedikat.gilt Zustand.inhalt
+  rw [hg]
+  apply q.haelt_stabil s.initial (fun z => Speicher.Zustand.leer.graph.wertInMo s.initial z)
+  · intro z _
+    exact (Speicher.Graph.wertInMo_ohneSchreiben
+      (G := Speicher.Zustand.leer.graph) s.initial z
+      (fun w _ _ => Speicher.Zustand.leer_elim w)).symm
+  · exact h
+
 /-- A step appending one event preserves the denotation when that event writes none of the cells
     the predicate observes. This is the footprint rule of the checker, now load-bearing. -/
 theorem Praedikat.gilt_nachSchritt (q : Praedikat) {Z Z' : Speicher.Zustand (Maschine.SpeicherAkteur Zelle) Zelle Int}
