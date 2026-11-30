@@ -24,7 +24,7 @@ open Gabbro.Core.Annahme.Klausel
 /-- A singleton integer interval enumerates as its one value. -/
 theorem intRange_self (z : Int) : intRange z z = [z] := by
   simp only [intRange, Int.lt_irrefl, if_false, Int.sub_self, Int.toNat_zero,
-    List.range_one, List.map_singleton, Int.add_zero]
+    List.range_succ, List.range_zero, List.nil_append, List.map_singleton, Int.add_zero]
 
 /-- The environment domain of a pair of singleton integer slots. -/
 theorem environments_singleton_pair (m n : Int) :
@@ -60,10 +60,10 @@ def ConcreteMeasurePremise {scope : Scope} (condition : Expr scope .bool)
     measureValue after measure < measureValue before measure
 
 /-- The descent premise bundle is jointly satisfiable. -/
-def ConcreteMeasurePremiseBundle : Prop :=
+def ConcreteMeasurePremiseAussage : Prop :=
   ∃ m n : Nat, n < m
 
-theorem concreteMeasurePremise_erfuellbar : ConcreteMeasurePremiseBundle := by
+theorem concreteMeasurePremiseAussage_erfuellbar : ConcreteMeasurePremiseAussage := by
   exact ⟨1, 0, by omega⟩
 
 /-- From the decidable descent of one iteration to a concrete interpretation premise. -/
