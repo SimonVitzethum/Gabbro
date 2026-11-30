@@ -205,41 +205,44 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
       rcases runRaceFree_event k b hb2 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
         ⟨rfl, heq⟩ | ⟨rfl, heq⟩
       · cases heq
-        cases hctx
+        exact Ev.noConfusion hctx
       · cases heq
-        cases hctx
+        exact Ev.noConfusion hctx
       · cases heq
-        cases hctx
+        exact Ev.noConfusion hctx
       · cases heq
         omega
       · cases heq
-        cases hctx
+        exact Ev.noConfusion hctx
     | sw h =>
       intro hm
       subst hm
-    rcases h with h | h | h | h | h
-    · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
-      have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
-          Ev.access h1 e1 a1 d1 := Option.some.inj hi
-      cases e3eq
-      cases hw
-    · obtain ⟨hlt, c, c', l, rank, hi, hj, _⟩ := h
-      have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
-          Ev.lockRelease c l := Option.some.inj hi
-      cases e3eq
-    · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
-      have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
-          Ev.spawn c c' d := Option.some.inj hi
-      cases e3eq
-    · obtain ⟨c, c', hi, hj⟩ := h
-      have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
-          Ev.endCtx c' := Option.some.inj hi
-      cases e3eq
-    · obtain ⟨c, c', m, q, hi, hj, hq⟩ := h
-      have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
-          Ev.ask c q := Option.some.inj hi
-      cases e3eq
-  | trans h1 h2 ih1 ih2 => exact ih1
+      rcases h with h | h | h | h | h
+      · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
+        have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
+            Ev.access h1 e1 a1 d1 := Option.some.inj hi
+        cases e3eq
+        cases hw
+      · obtain ⟨hlt, c, c', l, rank, hi, hj, _⟩ := h
+        have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
+            Ev.lockRelease c l := Option.some.inj hi
+        exact Ev.noConfusion e3eq
+      · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
+        have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
+            Ev.spawn c c' d := Option.some.inj hi
+        exact Ev.noConfusion e3eq
+      · obtain ⟨c, c', hi, hj⟩ := h
+        have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
+            Ev.endCtx c' := Option.some.inj hi
+        exact Ev.noConfusion e3eq
+      · obtain ⟨c, c', m, q, hi, hj, hq⟩ := h
+        have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
+            Ev.ask c q := Option.some.inj hi
+        exact Ev.noConfusion e3eq
+    | trans h1 h2 ih1 ih2 =>
+      intro hm
+      exact ih1 hm
+  exact gen 3 k rfl hb
 
 /-- There is no happens-before edge from the read to the write. -/
 theorem runRaceFree_noHb34 : ¬ Hb runRaceFree 3 4 :=
