@@ -124,6 +124,106 @@ theorem denSound_bindOk_returnedNone {functions : List BFunction} {result : Opti
     · unfold baseStep
       rfl
 
+
+/-- A binding call whose callee returns a value of the wrong type halts at the invalid-value reason. -/
+theorem denSound_bindOk_returnedWrong {functions : List BFunction} {result : Option (Ty .value)}
+    {before : Scope} (name : Identifier)
+    (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name) (written : WrittenType)
+    (valid : written.valid before) (call : DirectCall before) (env : DenEnv before) (fn : BFunction)
+    (calleeEnv : DenEnv fn.parameters.reverse)
+    (found : findFunction functions call.name = some fn)
+    (bound : bindArgsFor env.toEnv call.args fn.parameters =
+      (some calleeEnv.toEnv : Option (Umgebung fn.parameters.reverse)))
+    (value : DenValue) (neq : value.1 ≠ (written.binding name false false).type)
+    (evalBody : Den functions (DenSubject.braced fn.body calleeEnv) (.returned (some value)))
+    (evalBody_ih : ∀ rest : BCont fn.parameters.reverse,
+      ∃ c, BaseSteps (startOfSubject (DenSubject.braced fn.body calleeEnv) rest functions) c ∧
+        DenTarget functions rest (.returned (some value) : Outcome fn.result fn.parameters.reverse) c) :
+    ∀ rest : BCont (written.binding name false false :: before),
+      ∃ c, BaseSteps (startOfSubject (DenSubject.core (result := result)
+        (.bindCall name ordinary written valid call) env) rest functions) c ∧
+        DenTarget functions rest (.error .ungueltigerWert : Outcome result (written.binding name false false :: before)) c := by
+  intro rest
+  let binding : Binding := written.binding name false false
+  let calleeRest : BCont (written.binding name false false :: before) :=
+    restCont (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest
+  let rest' : BCont fn.parameters.reverse :=
+    BCont.cons (.callReturnBind env.toEnv binding
+      (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest) calleeRest
+  have hstart := bindCall_start_eq_braced (functions := functions) (result := result)
+    name ordinary written valid call env fn calleeEnv found bound rest
+  change startOfSubject (DenSubject.core (result := result)
+    (.bindCall name ordinary written valid call) env) rest functions =
+    startOfSubject (DenSubject.braced fn.body calleeEnv) rest' functions at hstart
+  rcases evalBody_ih rest' with ⟨c, run, target⟩
+  rcases (by simpa only [DenTarget] using target :
+      ∃ env' : Umgebung fn.parameters.reverse,
+        c = (seekReturn (some ⟨value.1, value.2⟩) env' functions rest').getD
+          (mk env' BCont.nil (.done (some ⟨value.1, value.2⟩)) functions)) with ⟨env', hc⟩
+  let final : BaseConfig := mk env.toEnv BCont.nil (.held .ungueltigerWert) functions
+  have hc' : c = final := by
+    rw [hc]
+    unfold final
+    simp only [rest', seekReturn, Option.getD, neq, if_neg, halt]
+  refine ⟨final, ?_, ?_⟩
+  · rw [hstart]
+    refine run.trans ?_
+    rw [hc']
+    exact .refl
+  · unfold final
+    constructor
+    · rfl
+    · unfold baseStep
+      rfl
+
+/-- A binding call whose callee breaks to a mark in the caller resumes at that mark. -/
+theorem denSound_bindOk_broke {functions : List BFunction} {result : Option (Ty .value)}
+    {before : Scope} (name : Identifier)
+    (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name) (written : WrittenType)
+    (valid : written.valid before) (call : DirectCall before) (env : DenEnv before) (fn : BFunction)
+    (calleeEnv : DenEnv fn.parameters.reverse)
+    (found : findFunction functions call.name = some fn)
+    (bound : bindArgsFor env.toEnv call.args fn.parameters =
+      (some calleeEnv.toEnv : Option (Umgebung fn.parameters.reverse)))
+    (label : Identifier) (pack : EnvPack)
+    (evalBody : Den functions (DenSubject.braced fn.body calleeEnv) (.broke label pack))
+    (evalBody_ih : ∀ rest : BCont fn.parameters.reverse,
+      ∃ c, BaseSteps (startOfSubject (DenSubject.braced fn.body calleeEnv) rest functions) c ∧
+        DenTarget functions rest (.broke label pack : Outcome fn.result fn.parameters.reverse) c) :
+    ∀ rest : BCont (written.binding name false false :: before),
+      (∃ next : BaseConfig, seekBreak label functions rest = some next) →
+      ∃ c, BaseSteps (startOfSubject (DenSubject.core (result := result)
+        (.bindCall name ordinary written valid call) env) rest functions) c ∧
+        DenTarget functions rest (.broke label pack : Outcome result (written.binding name false false :: before)) c := by
+  intro rest caught
+  let binding : Binding := written.binding name false false
+  let calleeRest : BCont (written.binding name false false :: before) :=
+    restCont (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest
+  let rest' : BCont fn.parameters.reverse :=
+    BCont.cons (.callReturnBind env.toEnv binding
+      (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest) calleeRest
+  have hstart := bindCall_start_eq_braced (functions := functions) (result := result)
+    name ordinary written valid call env fn calleeEnv found bound rest
+  change startOfSubject (DenSubject.core (result := result)
+    (.bindCall name ordinary written valid call) env) rest functions =
+    startOfSubject (DenSubject.braced fn.body calleeEnv) rest' functions at hstart
+  rcases evalBody_ih rest' with ⟨c, run, target⟩
+  have hseek : seekBreak label functions rest' = seekBreak label functions rest := by
+    simp only [rest', calleeRest, restCont, seekBreak]
+  refine ⟨c, ?_, ?_⟩
+  · rw [hstart]
+    exact run
+  · rcases (by simpa only [DenTarget] using target :
+        ∃ calleeScopeEnv : Umgebung fn.parameters.reverse,
+          c = (seekBreak label functions rest').getD
+            (halt calleeScopeEnv rest' functions (Abschluss.ueberlauf (some label)))) with
+      ⟨calleeScopeEnv, hc⟩
+    rw [hc, hseek]
+    rcases caught with ⟨next, hnext⟩
+    refine ⟨env.toEnv, ?_⟩
+    rw [hnext]
+    simp only [Option.getD]
+
 end Gabbro.Core.Base.Den
 
 end
