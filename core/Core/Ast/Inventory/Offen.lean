@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 594 inventory entries: 152 covered, 205 productions, 237 open
-  (75 sofort, 9 substrat, 1 pegel, 152 entwurf). The three L4 forms marked
+  Counts over the 594 inventory entries: 155 covered, 205 productions, 234 open
+  (72 sofort, 9 substrat, 1 pegel, 152 entwurf). The three L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,7 +42,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 75 entries. -/
+/-- 72 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -105,13 +105,10 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SGerTeil.trans", "Trans", "Decl (device/register)", .sofort, "A transition of the device protocol."⟩,
     ⟨"surface.SWeg.mk", "Mk", "Decl (device/register)", .sofort, "A `walk` declaration: SYNTAX.md section 9 `walkdecl`."⟩,
 
-    ⟨"low.L2.6", "6", "Device / DeviceSyntax", .sofort, "copy from or to a shared device slot"⟩,
     ⟨"low.L4.9", "9", "ExecTree / ExecForm", .sofort, "suspend system"⟩, -- skeleton (rejected)
     ⟨"low.L4.10", "10", "ExecTree / ExecForm", .sofort, "suspend core"⟩, -- skeleton (rejected)
     ⟨"low.L4.11", "11", "ExecTree / ExecForm", .sofort, "Resume arrival"⟩, -- skeleton (rejected)
     ⟨"low.L4.12", "12", "ExecTree / ExecForm", .sofort, "cpu.update microcode"⟩,
-    ⟨"low.L5.7", "7", "ExecTree / Device", .sofort, "switch to a thread"⟩,
-    ⟨"low.L5.8", "8", "ExecTree / Device", .sofort, "backtrace"⟩,
     ⟨"low.L9.1", "1", "ExecTree / ExecForm", .sofort, "start core with its arrival frame"⟩,
     ⟨"low.L13.1", "1", "Decl / ExecTree", .sofort, "Image declaration"⟩,
     ⟨"low.L13.2", "2", "Decl / ExecTree", .sofort, "place a code item"⟩,
