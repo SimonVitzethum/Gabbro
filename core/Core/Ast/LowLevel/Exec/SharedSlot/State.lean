@@ -8,23 +8,24 @@ namespace Gabbro.Core.Ast.LowLevel.SharedSlot
 
 open Gabbro.Core.Text
 
+/-- The checked direction of a copy, never inferred from a number. -/
+inductive SharedSlotDirection where
+  | fromShared
+  | toShared
+  deriving DecidableEq
+
 /-- The neutral authority frame of a core handling a device ring. Rings and private
     buffers are held as authority; a slot is selected by a checked number and may be
     handled at most once per handling. `sharedBytes` bounds the content of any
-    device answer. -/
+    device answer. The consumed log records the direction of each handled slot, so a
+    device-to-private copy and a private-to-device copy are distinguishable effects. -/
 structure SharedSlotState where
   pc : Nat := 0
   rings : List Nat := []
   slotCounts : List (Nat × Nat × Nat) := []
   buffers : List Nat := []
-  consumed : List (Nat × Nat) := []
+  consumed : List (Nat × Nat × SharedSlotDirection) := []
   sharedBytes : Nat := 0
-  deriving DecidableEq
-
-/-- The checked direction of a copy, never inferred from a number. -/
-inductive SharedSlotDirection where
-  | fromShared
-  | toShared
   deriving DecidableEq
 
 /-- The declared length of a slot, resolved from the held ring layout. -/
@@ -41,13 +42,14 @@ def sharedSlotAdmissible (s : SharedSlotState) (ring slot count buffer : Nat) : 
   | none => false
   | some len =>
       decide (s.rings.contains ring = true ∧ s.buffers.contains buffer = true ∧
-        count ≤ len ∧ count ≤ s.sharedBytes ∧ s.consumed.contains (ring, slot) = false)
+        count ≤ len ∧ count ≤ s.sharedBytes ∧
+        s.consumed.any (fun handled => handled.1 == ring && handled.2.1 == slot) = false)
 
 theorem sharedSlotAdmissible_iff (s : SharedSlotState) (ring slot count buffer : Nat) :
     sharedSlotAdmissible s ring slot count buffer = true ↔
       ∃ len, slotLength s ring slot = some len ∧ s.rings.contains ring = true ∧
         s.buffers.contains buffer = true ∧ count ≤ len ∧ count ≤ s.sharedBytes ∧
-        s.consumed.contains (ring, slot) = false := by
+        s.consumed.any (fun handled => handled.1 == ring && handled.2.1 == slot) = false := by
   unfold sharedSlotAdmissible
   cases hlen : slotLength s ring slot with
   | none =>

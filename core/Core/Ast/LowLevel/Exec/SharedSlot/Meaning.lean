@@ -11,13 +11,13 @@ open Gabbro.Core.Text
 /-- Observable outcome of one shared-slot copy. Every device answer has an
     explicit else case; there is no halt constructor. -/
 inductive SharedSlotResult where
-  | copied (count : Nat)
+  | copied (count : Nat) (direction : SharedSlotDirection)
   | elseCopy (handler : Nat)
   deriving DecidableEq
 
 /-- The else channel taken by a result, if any. -/
 def SharedSlotResult.channel : SharedSlotResult → Option Nat
-  | .copied _ => none
+  | .copied _ _ => none
   | .elseCopy handler => some handler
 
 /-- No shared-slot copy ends the program. -/
@@ -31,15 +31,17 @@ inductive SharedSlotInstruction where
   deriving DecidableEq
 
 /-- A copy whose range or rights decision fails takes the else channel with an
-    unchanged frame; an admitted copy records the slot as handled and advances the
-    program point. The held rings and buffers are unchanged in both cases. -/
+    unchanged frame; an admitted copy records the slot together with its direction as
+    handled and advances the program point. Both the frame and the result carry the
+    direction, so a device-to-private copy and a private-to-device copy are distinct
+    outcomes. The held rings and buffers are unchanged in both cases. -/
 def evaluateSharedSlot (direction : SharedSlotDirection) (s : SharedSlotState)
     (ring slot count buffer handler : Nat) : Option (SharedSlotState × SharedSlotResult) :=
   if sharedSlotAdmissible s ring slot count buffer = false then
     some (s, .elseCopy handler)
   else
-    let advanced := { s with pc := s.pc + 1, consumed := (ring, slot) :: s.consumed }
-    some (advanced, .copied count)
+    let advanced := { s with pc := s.pc + 1, consumed := (ring, slot, direction) :: s.consumed }
+    some (advanced, .copied count direction)
 
 def SharedSlotInstruction.evaluate (op : SharedSlotInstruction) (s : SharedSlotState) :
     Option (SharedSlotState × SharedSlotResult) :=
