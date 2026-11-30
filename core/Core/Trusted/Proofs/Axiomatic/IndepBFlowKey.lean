@@ -1,0 +1,256 @@
+module
+
+public import Core.Trusted.Proofs.Axiomatic.IndepBBase
+import Init.Omega
+import Mathlib.Tactic.IntervalCases
+
+/-
+  Independence of guarantee 17 of machine B (`NonVacuous.GuaranteeList`): no downward
+  flow. The witness sends a labelled message down a lower channel without a release;
+  its only effect carries no authorisation.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- The event list for flow independence: one unreleased downward send. -/
+def evsN : List Ev := [.send 0 ⟨0, 5, 42⟩ 3 false none]
+
+/-- The run for flow independence. -/
+def xFlow : Execution := Execution.ofList evsN (fun _ => 0) (fun _ => [])
+
+/-- The only event of the flow run is its send. -/
+theorem xFlow_cases : ∀ i (e : Ev), xFlow.event i = some e →
+    i = 0 ∧ e = .send 0 ⟨0, 5, 42⟩ 3 false none := by
+  intro i e h
+  have h' : ([.send 0 ⟨0, 5, 42⟩ 3 false none] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  interval_cases i
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+/-- Membership in the flow list is the send. -/
+theorem xFlow_mem_cases : ∀ {e : Ev}, e ∈ evsN → e = .send 0 ⟨0, 5, 42⟩ 3 false none := by
+  intro e he
+  simp only [evsN, List.mem_cons, List.not_mem_nil, or_false] at he
+  exact he
+
+/-- An event of the flow run lies in its list. -/
+theorem xFlow_mem_of {l : Nat} {e : Ev} (h : xFlow.event l = some e) : e ∈ evsN :=
+  List.mem_of_getElem? h
+
+/-- The flow run has no synchronisation. -/
+theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
+  intro i j h
+  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
+    ⟨c, c', hi, hj⟩ | ⟨c, c', m, q, hi, hj⟩
+  · have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · obtain ⟨_, _, _, _, _, hi, _, _⟩ := h
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+
+/-- The flow run is well formed. -/
+theorem xFlow_wf : xFlow.WellFormed := ofList_wellFormed _ _ _ xFlow_noSw
+
+/-- The flow run gives away no handle. -/
+theorem xFlow_noGives : ∀ c h s, ¬ xFlow.Gives c h s := by
+  intro c h s hg
+  simp only [Execution.Gives] at hg
+  rcases hg with ⟨size, owner, label, kind, purpose, dur, heq, _⟩ | ⟨d, a, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
+    rcases xFlow_mem_cases (xFlow_mem_of heq) with h <;> cases h
+
+/-- The flow run ends no cell. -/
+theorem xFlow_noEnds : ∀ f base gen, ¬ xFlow.Ends f base gen := by
+  intro f base gen hE
+  simp only [Execution.Ends] at hE
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases xFlow_mem_cases (xFlow_mem_of heq) with h <;> cases h
+
+/-- The flow run is temporally safe. -/
+theorem xFlow_temporal : Temporal xFlow := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i ev c h hi hu
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨rfl, rfl⟩
+    exact (hu : False).elim
+  · intro f g base gen hf hg
+    exact (xFlow_noEnds f base gen hf).elim
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
+    obtain ⟨c, dur, heq⟩ := hca
+    have hc := xFlow_cases a _ heq
+    rcases hc with ⟨_, heq2⟩
+    cases heq2
+
+/-- The flow run satisfies every memory, effect and lock guarantee. -/
+theorem xFlow_memory : Spatial xFlow ∧ Disjoint xFlow ∧ RaceFree xFlow ∧
+    NoLeak xFlow ∧ Confined xFlow ∧ RightsShrink xFlow ∧
+    LockDiscipline xFlow ∧ AskProvenance xFlow ∧ DevicePhase xFlow ∧ ActiveOnly xFlow ∧
+    CrashConsistent xFlow ∧ ConstTime xFlow 0 ∧ BarrierComplete xFlow ∧ JumpDeclared xFlow := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i h e a d hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+    obtain ⟨c, dur, heq⟩ := ha
+    have hc := xFlow_cases a _ heq
+    rcases hc with ⟨_, heq2⟩
+    cases heq2
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c h hi hh
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c d h a hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c h r hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · constructor
+    · intro i c l rank hi
+      have hc := xFlow_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c l hi
+      have hc := xFlow_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+  · intro i c m hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c dev phase hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i e hi hin
+    obtain ⟨s, hs, hstat, _⟩ := hin
+    rcases hstat with h | ⟨k, h⟩ <;>
+      (have hc := xFlow_cases s _ h;
+       rcases hc with ⟨_, heq⟩
+       cases heq)
+  · intro i hi w l hw hb
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c a b dur hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c g hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c s hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+
+/-- The flow run is current, keeps hygiene and secrets, and meets its budgets. -/
+theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow ∧
+    TakeBackOrder xFlow ∧ BudgetsMet xFlow (fun _ => some 0) := by
+  refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      have hc := xFlow_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c m ch r a hi
+      have hc := xFlow_cases i _ hi
+      rcases hc with ⟨rfl, heq⟩
+      rw [Ev.send.injEq] at heq
+      cases heq.2.2.2.2
+    · intro i c d h a hi
+      have hc := xFlow_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+  · intro i h e a d hi n size owner label purpose hc
+    obtain ⟨c, dur, heq⟩ := hc
+    have hcases := xFlow_cases n _ heq
+    rcases hcases with ⟨_, heq2⟩
+    cases heq2
+  · intro i c key nonce purpose algo d hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c key dest hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c h hi n size owner label kind purpose hcr hlabel
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · exact ofList_budgetsMet _ 0 0
+      (by intro e he
+          rcases xFlow_mem_cases he with rfl
+          exact le_rfl)
+      (by show (0:ℕ) ≤ 0; omega)
+
+/-- The flow run violates no downward flow: its label exceeds the channel without release. -/
+theorem xFlow_viol : ¬ NoDownFlow xFlow := by
+  intro h
+  have hd := h 0 0 ⟨0, 5, 42⟩ 3 false none rfl
+  rcases hd with h | h
+  · cases h
+  · have h5 : (5 : ℕ) ≤ 3 := h
+    omega
+
+/-- No downward flow is independent: the flow run satisfies every other guarantee. -/
+theorem noDownFlow_independent : ∃ x d budget,
+    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList x d budget)[j]!) ∧
+    ¬ (GuaranteeList x d budget)[17]! := by
+  refine ⟨xFlow, 0, fun _ => some 0, ?_, ?_⟩
+  · intro j hj hne
+    have hj' : j < 22 := hj
+    interval_cases j
+    · show xFlow.WellFormed; exact xFlow_wf
+    · show Spatial xFlow; exact xFlow_memory.1
+    · show Temporal xFlow; exact xFlow_temporal
+    · show Disjoint xFlow; exact xFlow_memory.2.1
+    · show RaceFree xFlow; exact xFlow_memory.2.2.1
+    · show Current xFlow; exact xFlow_rest.1
+    · show NoLeak xFlow; exact xFlow_memory.2.2.2.1
+    · show Confined xFlow; exact xFlow_memory.2.2.2.2.1
+    · show RightsShrink xFlow; exact xFlow_memory.2.2.2.2.2.1
+    · show LockDiscipline xFlow; exact xFlow_memory.2.2.2.2.2.2.1
+    · show AskProvenance xFlow; exact xFlow_memory.2.2.2.2.2.2.2.1
+    · show DevicePhase xFlow; exact xFlow_memory.2.2.2.2.2.2.2.2.1
+    · show ActiveOnly xFlow; exact xFlow_memory.2.2.2.2.2.2.2.2.2.1
+    · show CrashConsistent xFlow; exact xFlow_memory.2.2.2.2.2.2.2.2.2.2.1
+    · show ConstTime xFlow 0; exact xFlow_memory.2.2.2.2.2.2.2.2.2.2.2.1
+    · show BarrierComplete xFlow; exact xFlow_memory.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · show JumpDeclared xFlow; exact xFlow_memory.2.2.2.2.2.2.2.2.2.2.2.2.2
+    · exact (hne rfl).elim
+    · show CryptoHygiene xFlow; exact xFlow_rest.2.1
+    · show Erasure xFlow; exact xFlow_rest.2.2.1
+    · show TakeBackOrder xFlow; exact xFlow_rest.2.2.2.1
+    · show BudgetsMet xFlow (fun _ => some 0); exact xFlow_rest.2.2.2.2
+  · show ¬ NoDownFlow xFlow; exact xFlow_viol
+
+end Gabbro.Core.Axiomatic

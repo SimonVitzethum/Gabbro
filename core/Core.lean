@@ -284,6 +284,17 @@ public import Core.Trusted.Proofs.Axiomatic.IndepARightsShrink
 public import Core.Trusted.Proofs.Axiomatic.IndepALock
 public import Core.Trusted.Proofs.Axiomatic.IndepAAsk
 public import Core.Trusted.Proofs.Axiomatic.IndepADevice
+public import Core.Trusted.Proofs.Axiomatic.IndepBBase
+public import Core.Trusted.Proofs.Axiomatic.IndepBActive
+public import Core.Trusted.Proofs.Axiomatic.IndepBCrash
+public import Core.Trusted.Proofs.Axiomatic.IndepBTime
+public import Core.Trusted.Proofs.Axiomatic.IndepBBarrier
+public import Core.Trusted.Proofs.Axiomatic.IndepBJump
+public import Core.Trusted.Proofs.Axiomatic.IndepBFlowKey
+public import Core.Trusted.Proofs.Axiomatic.IndepBKey
+public import Core.Trusted.Proofs.Axiomatic.IndepBEraseTakeBack
+public import Core.Trusted.Proofs.Axiomatic.IndepBTakeBack
+public import Core.Trusted.Proofs.Axiomatic.IndepBBudgetWF
 public import Core.Trusted.Proofs.Axiomatic.OccursRun
 public import Core.Trusted.Proofs.Axiomatic.OccursWellFormed
 public import Core.Trusted.Proofs.Axiomatic.OccursHolds
