@@ -44,12 +44,11 @@ theorem denSound_whileBadMeasure {functions : List BFunction} {before : Scope}
         change baseStep (mk envBody.toEnv loopRest .running functions) = some halted
         have hge : measureValue envBody.toEnv measure >= measureValue env.toEnv measure := by omega
         simp only [baseStep, mk, stepFrameTotal, stepFrame, loopRest, halted, still,
-          Bool.not_true, Bool.false_eq_true, hge, if_false, if_true, halt]
+          Bool.not_true, Bool.false_eq_true, hge, if_false, if_true, halt, Option.getD]
       refine ⟨halted, ?_, ?_⟩
       · rw [start]
         exact runBody.trans (BaseStep.steps stepHalt)
-      · simp only [DenTarget, halted, mk]
-        constructor <;> rfl
+      · simp only [DenTarget, halted, mk, baseStep]
 
 end Gabbro.Core.Base.Den
 
