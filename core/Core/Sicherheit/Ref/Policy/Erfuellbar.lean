@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Policy.Agreement
+public import Core.Sicherheit.Ref.Policy.Agreement
 
 @[expose] public section
 

@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Policy.Scan
+public import Core.Sicherheit.Ref.Policy.Scan
 public import Core.Ast.Program.StatementGrammar
 public import Core.Ast.Program.WrittenTypeGrammar
 public import Core.Ast.LowLevel.Exec.ModuleLoad.Syntax
