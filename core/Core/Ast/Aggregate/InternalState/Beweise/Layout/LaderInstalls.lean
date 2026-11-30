@@ -67,7 +67,8 @@ theorem installs_aus_loaderCountStrong (p : Fragment) (P : Plattform)
     (run : Laeufe (p.einheit P bounds) h ρ)
     (u : Ast.Unit) (codeEq : p.code = (programm u).code)
     (zaehl : ∀ (t : Nat) (s : Zustand), ρ.zeit.zustand t = some s →
-      ∀ c, LoaderCountStrong u (s.lokal c))
+      ∀ c, zaehleVerlaengert ((programm u).code.take (s.lokal c).pc) ≤
+        (s.lokal c).globale.length)
     (t : Nat) (s : Zustand) (c : Kontext) (b : Befehl)
     (atCut : ρ.zeit.zustand t = some s)
     (head : kopf p.code s c = some b)
@@ -80,7 +81,6 @@ theorem installs_aus_loaderCountStrong (p : Fragment) (P : Plattform)
     laderPcUnit_beiDefiniere u (by simpa only [bEq] using headPos)
   have counted := definiere_globale_zaehle_unit u here (by simpa only [bEq] using headPos)
   have bound := zaehl t s atCut c
-  dsimp only [LoaderCountStrong] at bound
   omega
 
 /-- The function-bound invariant without a separate install premise, under the
