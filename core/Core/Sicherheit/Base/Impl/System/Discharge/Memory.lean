@@ -288,7 +288,8 @@ theorem ansGuardGood : Memory.memGuard Memory.readShape Memory.accessProp ansSta
     cases hnone
   · unfold Memory.stepToctouFree
     simp only [ansGoodStep, Ref.toctouFreeAt, Ref.NewestAnswer, ansStart, BaseSystem.toRef,
-      memAnsOld, memAnsNew, List.filter_cons, List.getLast?_cons, decide_eq_true_eq, if_pos]
+      memAnsOld, memAnsNew, List.filter_cons, List.filter_nil, List.getLast?_cons, List.getLast?_nil,
+      Option.getD_none, Option.getD_some, decide_eq_true_eq, if_pos]
   · unfold Memory.stepCryptoHygienic Ref.cryptoHygienicAt
     simp only [ansGoodStep, ansStart, BaseSystem.toRef, memCap, if_pos]
     intro cell hcell
