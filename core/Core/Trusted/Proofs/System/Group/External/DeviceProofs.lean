@@ -28,9 +28,9 @@ theorem devAccessSafe (s : BaseSystem) (c : Ref.Ctx) (dev : Nat) (value : Nat)
     Ref.memorySafeAt s.toRef
       (Ref.Step.access c cap (devEvent c dev value kind) none 0) := by
   have hcell : ∃ cell, s.shared.cells dev = some cell ∧ 0 < cell.size := by
-    rcases hcap with ⟨_, _, _, h⟩ | ⟨_, _, _, _, h⟩
-    · exact h
-    · exact h
+    rcases hcap with ⟨_, _, _, cell, hc, hs, _⟩ | ⟨_, _, _, _, cell, hc, hs, _⟩
+    · exact ⟨cell, hc, hs⟩
+    · exact ⟨cell, hc, hs⟩
   rcases hcell with ⟨cell, hcells, hsize⟩
   simp only [Ref.memorySafeAt]
   refine ⟨husable, cell, ?_, ?_, ?_, ?_⟩
