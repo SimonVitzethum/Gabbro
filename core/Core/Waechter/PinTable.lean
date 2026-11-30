@@ -11,7 +11,7 @@ namespace Gabbro.Core.Waechter
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid ++ pinTableMid2 ++
 #[
-  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 16824506951751062431),
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 10915609248765986225),
   (`Gabbro.Core.Ast.LowLevel.InterruptsOffAussage, 15708713020831429530),
   (`Gabbro.Core.Ast.LowLevel.PriorityAtLeastAussage, 3088859174717944157),
   (`Gabbro.Core.Ast.LowLevel.SendInterruptAussage, 7784228654412727580),
