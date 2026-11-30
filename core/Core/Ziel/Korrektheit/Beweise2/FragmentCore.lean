@@ -6,7 +6,7 @@
 -/
 module
 
-public import Core.Beobachtung.SatzCore
+public import Core.Ziel.Korrektheit.Beweise2.SatzCore
 public import Core.Beobachtung.Fluss.Fragment
 
 @[expose] public section

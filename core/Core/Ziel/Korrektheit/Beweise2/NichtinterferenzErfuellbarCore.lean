@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Beobachtung/NichtinterferenzErfuellbarCore.lean
+  File:      core/Core/Ziel/Korrektheit/Beweise2/NichtinterferenzErfuellbarCore.lean
   Subject:   M10, PERFECT-MODEL §2.1/§2.4 — non-vacuity of the hardware-core NI premise bundle. The bundle
              is satisfiable at the generic unit type; `hardwareCore_strict_lauf` shows separately that a
              row-breaking environment carries a maximal core run.

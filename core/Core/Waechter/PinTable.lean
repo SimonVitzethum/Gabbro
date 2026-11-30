@@ -116,7 +116,17 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Speicher.ImmKatalogAussage, 15149164947934871314),
   (`Gabbro.Core.Speicher.Graph.ImmPaperAussage, 9325069057077638695),
   (`Gabbro.Core.Ast.Index.FirstPositionAuxAussage, 13873389600311054579),
-  (`Gabbro.Core.Base.Impl.SysStepErrorIffAussage, 5531796190682611392)
+  (`Gabbro.Core.Base.Impl.SysStepErrorIffAussage, 5531796190682611392),
+  (`Gabbro.Core.Ziel.NIAlt, 0),
+  (`Gabbro.Core.Ziel.Korrektheit.VergleichCoreSpurenAussage, 0),
+  (`Gabbro.Core.Beobachtung.NichtinterferentCore, 0),
+  (`Gabbro.Core.Beobachtung.NIPflichtenCore, 0),
+  (`Gabbro.Core.Beobachtung.LaderNIPflichtCore, 0),
+  (`Gabbro.Core.Beobachtung.StartNIPflichtCore, 0),
+  (`Gabbro.Core.Beobachtung.PausenNIPflichtCore, 0),
+  (`Gabbro.Core.Beobachtung.ProtokollNIPflichtCore, 0),
+  (`Gabbro.Core.Beobachtung.RegelNIPflichtCore, 0),
+  (`Gabbro.Core.Beobachtung.NIKernErfuellbarAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
