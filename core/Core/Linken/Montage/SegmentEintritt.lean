@@ -369,7 +369,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                   exfalso
                   apply hfail
                   exact segmentPredicate_nach_stimmt plan m off c ρ t.val k hklt
-                  (by simpa only [← hki] using hseg₀)
+                   (by simpa only [← hki] using hseg₀)
                     (StimmtAmKontext_nach_kontext_anderer (verknuepfteFragmente plan)
                       plan.plattform ρ.hw k c0 c (ρ.zeit.zustand k) (ρ.zeit.zustand (k + 1))
                       w0 spur0 b0 plan0 hbpriv0 hclaeuft_k (fun h => hcc h) head_k0 u0
