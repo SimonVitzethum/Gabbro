@@ -154,6 +154,7 @@ public import Core.Speicher.Litmus.Lowering.AArch64.Root
 
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
+public import Core.Katalog.Rows.RiscV.Lowering.Kette
 public import Core.Ast.Expression.Index.Registry
 public import Core.Ast.LowLevel.Exec.Guest.Registry
 public import Core.Ast.LowLevel.Exec.Timing.Syntax
