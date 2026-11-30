@@ -321,7 +321,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     have hD1 : occursX.Created 1 100 1 0 0 0 .data 0 := ⟨0, 0, rfl⟩
     refine ⟨?_, ?_⟩
     · exact ⟨9, 1, 0, 0, 5, hC9w⟩
-    · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by omega, by omega, liveH0at15⟩
+    · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15⟩
 
 theorem occursErasure : Erasure occursX := by
   intro i c d' _ d _ n base size gen label kind purpose hc hlabel _
