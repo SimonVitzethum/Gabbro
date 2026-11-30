@@ -60,8 +60,11 @@ theorem denSound_variantOk {functions : List BFunction} {result : Option (Ty .va
       (match runVariantArms selected.1 selected.2 env.toEnv functions restInner .running arms with
         | some next => next
         | none => halt env.toEnv restInner functions .ungueltigerWert)
-    simp only [stepCore, denVariantSelection]
-    rw [safe]
+    have hfalse : ¬ exprDividesByZero env.toEnv value = true := by
+      rw [safe]
+      decide
+    simp only [stepCore, denVariantSelection, selected, restCont, restInner, Option.getD]
+    rw [if_neg hfalse]
     rfl
   rw [hstart]
   rcases ih restInner with ⟨c, run, target⟩

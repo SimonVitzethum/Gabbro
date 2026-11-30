@@ -24,7 +24,12 @@ theorem denSound_iteTrue {functions : List BFunction} {result : Option (Ty .valu
     BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest
   have hstart : startOfSubject (DenSubject.core (.ite condition yes no) env) rest functions =
       startOfSubject (DenSubject.braced yes env) restInner functions := by
-    unfold startOfSubject stepCore
+    change Option.getD
+      (stepCore env.toEnv functions (.ite condition yes no)
+        (BBlock.done : BBlock result before before) rest)
+      (mk env.toEnv BCont.nil .running functions) =
+      startOfSubject (DenSubject.braced yes env) restInner functions
+    simp only [stepCore]
     rw [holds]
     rfl
   rw [hstart]
@@ -45,7 +50,12 @@ theorem denSound_iteFalse {functions : List BFunction} {result : Option (Ty .val
     BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest
   have hstart : startOfSubject (DenSubject.core (.ite condition yes no) env) rest functions =
       startOfSubject (DenSubject.braced no env) restInner functions := by
-    unfold startOfSubject stepCore
+    change Option.getD
+      (stepCore env.toEnv functions (.ite condition yes no)
+        (BBlock.done : BBlock result before before) rest)
+      (mk env.toEnv BCont.nil .running functions) =
+      startOfSubject (DenSubject.braced no env) restInner functions
+    simp only [stepCore]
     rw [holds]
     rfl
   rw [hstart]
