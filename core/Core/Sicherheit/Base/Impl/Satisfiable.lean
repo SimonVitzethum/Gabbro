@@ -177,7 +177,11 @@ def witnessRun : List BaseConfig :=
 
 theorem step_c0 : BaseStep c0 c1 := by rfl
 theorem step_c1 : BaseStep c1 c2 := by rfl
-theorem step_c2 : BaseStep c2 c3 := by rfl
+theorem step_c2 : BaseStep c2 c3 := by
+  simp only [BaseStep, baseStep, stepFrameTotal, stepFrame, stepBlock, stepStmt, stepCore,
+    enterBraced, enterDirect, restCont, findFunction, bindArgsFor, bindParams, witnessFunctions,
+    c2, c3, mk, calleeRest, branchCont, belowBranch, branchCall, callee, calleeBody,
+    calleeBodyBlock, BBlock.bindings, BStmt.bindings, BCore.bindings]
 theorem step_c3 : BaseStep c3 c4 := by rfl
 theorem step_c4 : BaseStep c4 c5 := by rfl
 theorem step_c5 : BaseStep c5 c6 := by rfl
@@ -229,12 +233,8 @@ theorem baseImplCore_satisfiable :
       ∃ m : Nat, 12 ≤ m ∧ BaseStepsOfLength m c0 c14 := by
   refine ⟨witnessUnit, mainFn, ?_, ?_, ?_, 14, ?_, witnessSteps⟩
   · simp only [witnessFunctions, List.mem_cons, List.mem_singleton, eq_self, true_or]
-  · simp only [BFunction.hasCall, BBraced.has, BBlock.has, BStmt.hasCall, BCore.hasCall,
-      mainFn, witnessBlock, witnessAfterRange, witnessRange, witnessForever, witnessCall,
-      Bool.false_or, Bool.true_or, Bool.or_false, Bool.or_true]
-  · simp only [BFunction.hasMeasure, BBraced.has, BBlock.has, BStmt.hasMeasure,
-      BCore.hasMeasure, mainFn, witnessBlock, witnessRange, witnessForever,
-      Bool.false_or, Bool.true_or, Bool.or_false, Bool.or_true]
+  · rfl
+  · rfl
   · omega
 
 end Gabbro.Core.Base.Impl
