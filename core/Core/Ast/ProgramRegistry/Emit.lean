@@ -48,7 +48,10 @@ def emitProofs : RegistryEntry ``Stmt.emit
   idealRule := fun ctx =>
     ⟨emit_am_ort _ _, fun a => ⟨(emitForm ctx.1 ctx.2).bestimmt a, fun _ _ _ _ _ => Iff.rfl⟩⟩
   unitsAndCommutation := fun ctx _ a => ⟨rfl, ((emitForm ctx.1 ctx.2).befehl a).kommutation⟩
-  implementationRule := fun _ _ _ _ _ _ _ => Iff.rfl
+  implementationRule := fun ctx => ⟨emit_am_ort _ _, by
+    intro args c s w plans u
+    exact ((emitForm ctx.1 ctx.2).befehl args).impl_privat ((emitForm ctx.1 ctx.2).privat args)
+      c s w plans u⟩
   preservation := by
     intro ctx platform args
     let form := emitForm ctx.1 ctx.2

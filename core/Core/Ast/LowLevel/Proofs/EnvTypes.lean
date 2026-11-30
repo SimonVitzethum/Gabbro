@@ -78,7 +78,7 @@ def environmentProofs : RegistryEntry ``Decl.environment
   acceptanceRule := fun _ => environmentUnit_annahme
   idealRule := fun _ => environmentUnit_ideal
   unitsAndCommutation := fun _ => environmentUnit_einheit
-  implementationRule := fun _ => environmentUnit_impl
+  implementationRule := fun _ => ⟨environmentUnit_ideal.1, environmentUnit_impl⟩
   preservation := fun _ => environmentUnit_erhaltung
   jointlySatisfiable := environmentUnit_erfuellbar
 
