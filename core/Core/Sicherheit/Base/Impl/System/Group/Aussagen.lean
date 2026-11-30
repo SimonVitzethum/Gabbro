@@ -70,7 +70,7 @@ theorem groupSample_usable0 : Ref.Usable groupSample.toRef 0 groupSampleCap := b
   · simp only [BaseSystem.toRef, groupSample, if_pos, groupSampleCap, List.mem_singleton]
   · refine ⟨groupSampleCell, ?_, ?_, ?_⟩
     · simp only [BaseSystem.toRef, groupSample, groupSampleCap]
-      rw [if_pos rfl]
+      rfl
     · simp only [BaseSystem.toRef, groupSample, if_pos, groupSampleCell, groupSampleCap]
     · simp only [groupSampleCell, groupSampleCap]
 
@@ -81,7 +81,7 @@ theorem groupSample_mapOk : mapOk groupSample sampleMap := by
     by_cases hb10 : b = 10
     · subst b
       simp only [groupSample] at hb
-      rw [if_pos rfl] at hb
+      change some groupSampleCell = some cell at hb
       injection hb with hc
       subst cell
       left
@@ -140,7 +140,7 @@ theorem stopCoreGroupStep : SysStep s1 e2 s1 := by
     ErrorKind.accessWithoutHandle s1 e2 s1
   refine ⟨sampleStop, Or.inl ⟨?_, rfl, rfl⟩⟩
   exact ⟨applyStep_active groupSample (mapStep sampleMap) 0 groupSample_active0,
-    by rw [applyStep_coreOf]; rfl⟩
+    by simp only [s1, applyStep, sampleStop, groupSample]⟩
 
 def ExternalGroupSatisfiableAussage : Prop :=
   ∃ (s t : BaseSystem) (es : SysEvents),
