@@ -76,7 +76,7 @@ theorem ask_consume_toRef : AskToRefAussage := by
         rcases hcase with hA | hB
         · rcases hA with ⟨q, m, hq, hqc, hqid, hlabel, hfresh, heq, ht⟩
           rw [heq] at hst
-          simp only [BaseEvent.toRef, Option.some.injEq] at hst
+          simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Option.some.injEq] at hst
           subst st
           subst t
           constructor
@@ -185,8 +185,7 @@ theorem ask_frame : AskFrameAussage := by
       rcases hcase with hA | hB
       · rcases hA with ⟨q, m, hq, hqc, hqid, hlabel, hfresh, heq, ht⟩
         subst t
-        simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
-          Ref.State.charge, Ref.State.mk.injEq]
+        simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, Ref.State.mk.injEq, true_and]
       · rcases hB with ⟨q, hq, hqc, heq, ht⟩
         subst t
         simp only [Shared.copyFrom, BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
