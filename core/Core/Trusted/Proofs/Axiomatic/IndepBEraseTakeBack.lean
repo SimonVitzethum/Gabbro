@@ -184,7 +184,10 @@ theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase �
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, heq⟩ := hc
       have hcases := xErase_cases n _ heq
-      rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
+      rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩
+      · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
+        cases heq2
+      · cases heq2
     · intro i c key nonce purpose algo d hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -451,7 +454,10 @@ theorem xTake_memory : Disjoint xTake ∧ RaceFree xTake ∧
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, heq⟩ := hc
       have hcases := xTake_cases n _ heq
-      rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
+      rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩
+      · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
+        cases heq2
+      · cases heq2
     · intro i c key nonce purpose algo d hi
       have hc := xTake_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
