@@ -220,9 +220,10 @@ theorem ctx6Cases : ∀ i e, occursEvs[i]? = some e → e.ctx = 6 →
     (∃ c, e = .suspend c) ∨ (∃ c k, e = .resume c k) ∨ (∃ c k, e = .stopCore c k) := by
   intro i e hev hc
   have hb := occursEvLt i _ hev
-  interval_cases i <;> cases hev <;>
-    (exact absurd hc (by decide) <|> exact Or.inl ⟨_, rfl⟩ <|>
-      exact Or.inr (Or.inl ⟨_, _, rfl⟩) <|> exact Or.inr (Or.inr ⟨_, _, rfl⟩))
+  interval_cases i <;> cases hev <;> cases hc
+  · exact Or.inl ⟨6, rfl⟩
+  · exact Or.inr (Or.inl ⟨6, 0, rfl⟩)
+  · exact Or.inr (Or.inr ⟨6, 0, rfl⟩)
 
 theorem occursActiveOnly : ActiveOnly occursX := by
   intro i e hev hin
