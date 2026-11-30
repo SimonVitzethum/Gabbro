@@ -226,5 +226,6 @@ public import Core.Trusted.Proofs.Ref.RealizationProofs
 public import Core.Trusted.Proofs.Ref.SimulationSatisfiable
 public import Core.Trusted.Proofs.Ref.TextbookSatisfiable
 public import Core.Ziel.PlanLuecken
+public import Core.Trusted.Axiomatic
 
 #check_core
