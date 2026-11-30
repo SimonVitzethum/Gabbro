@@ -41,7 +41,7 @@ def threadDomain (s : ThreadState) (thread : Nat) : Option Nat :=
 def sameDomainOrDeclared (s : ThreadState) (source target : Nat) : Bool :=
   match threadDomain s source, threadDomain s target with
   | some fromDomain, some toDomain =>
-      decide (fromDomain = toDomain) ||
+      fromDomain == toDomain ||
         s.transitions.any (fun p => p.1 == source && p.2 == target)
   | _, _ => false
 
@@ -56,6 +56,11 @@ theorem switchAdmissible_iff (s : ThreadState) (source target : Nat) :
         sameDomainOrDeclared s source target = true := by
   unfold switchAdmissible
   simp only [Bool.and_eq_true]
+  constructor
+  · rintro ⟨⟨ha, hb⟩, hc⟩
+    exact ⟨ha, hb, hc⟩
+  · rintro ⟨ha, hb, hc⟩
+    exact ⟨⟨ha, hb⟩, hc⟩
 
 /-- Two threads of the same domain admit a switch; a cross-domain switch without
     a declared transition is refused. -/
@@ -63,7 +68,7 @@ theorem sameDomainAdmits (s : ThreadState) (source target domain : Nat)
     (hs : threadDomain s source = some domain) (ht : threadDomain s target = some domain) :
     sameDomainOrDeclared s source target = true := by
   unfold sameDomainOrDeclared
-  simp only [hs, ht, decide_eq_true_eq, Bool.true_or]
+  simp only [hs, ht, beq_self_eq_true, Bool.true_or]
 
 theorem crossDomainRefused (s : ThreadState) (source target fromDomain toDomain : Nat)
     (hs : threadDomain s source = some fromDomain) (ht : threadDomain s target = some toDomain)
@@ -71,6 +76,6 @@ theorem crossDomainRefused (s : ThreadState) (source target fromDomain toDomain 
     (htrans : s.transitions.any (fun p => p.1 == source && p.2 == target) = false) :
     sameDomainOrDeclared s source target = false := by
   unfold sameDomainOrDeclared
-  simp only [hs, ht, hne, Bool.false_or, htrans]
+  simp only [hs, ht, beq_eq_false_iff_ne.mpr hne, Bool.false_or, htrans]
 
 end Gabbro.Core.Ast.LowLevel.ThreadSwitch
