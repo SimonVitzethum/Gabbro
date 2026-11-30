@@ -2,14 +2,15 @@
   File:      core/Core/Ast/Aggregate/InternalState/Beweise/Layout/LaderInstalls.lean
   Subject:   Discharge the install premise of the function-bound invariant from
              the loader counting invariant at a definition header, and lift the
-             entry-height theorem to that setting. The loader-position and
-             counting premises are explicit: `laderLage_lauf` (the run-level
-             loader-position invariant) is not available in the model yet.
+             entry-height theorem to that setting. An activated definition header
+             is unactivated by the frame body invariant; the loader position at
+             that header is static. The counting premise is explicit.
 -/
 module
 
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderKopfZaehlung
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsEintrittUnbedingt
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBodyRun
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Lader.LaderLauf
 import Init.Omega
 
@@ -34,11 +35,6 @@ theorem installs_aus_laderZaehlung (p : Fragment) (P : Plattform)
     {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
     (run : Laeufe (p.einheit P bounds) h ρ)
     (u : Ast.Unit) (codeEq : p.code = (programm u).code)
-    (lager : ∀ (t : Nat) (s : Zustand) (c : Kontext),
-      ρ.zeit.zustand t = some s →
-      ∀ name ps res g skip m calls eff,
-        kopf p.code s c = some (.definiere name ps res g skip m calls eff) →
-          (s.lokal c).funktion = none ∧ LaderPcUnit u (s.lokal c).pc)
     (zaehl : ∀ (t : Nat) (s : Zustand), ρ.zeit.zustand t = some s →
       ∀ c, LaderZaehlung u (s.lokal c))
     (t : Nat) (s : Zustand) (c : Kontext) (b : Befehl)
@@ -48,33 +44,32 @@ theorem installs_aus_laderZaehlung (p : Fragment) (P : Plattform)
     {name ps res g skip m calls eff}
     (bEq : b = Befehl.definiere name ps res g skip m calls eff) :
     g ≤ (s.lokal c).globale.length := by
-  subst b
   have headPos := kopf_position head
   rw [codeEq] at headPos
-  obtain ⟨unactivated, position⟩ :=
-    lager t s c atCut name ps res g skip m calls eff head
+  have headDef : (programm u).code[(s.lokal c).pc]? =
+      some (Befehl.definiere name ps res g skip m calls eff) := by
+    simpa only [bEq] using headPos
+  have unactivated : (s.lokal c).funktion = none :=
+    ActivationInBody_beiDefiniere u
+      ((activationInBody_run p P bounds run u codeEq t atCut) c) headDef rfl
+  have position : LaderPcUnit u (s.lokal c).pc := laderPcUnit_beiDefiniere u headDef
   have bound := zaehl t s atCut c unactivated position
-  have counted := definiere_globale_zaehle_unit u position headPos
+  have counted := definiere_globale_zaehle_unit u position headDef
   omega
 
 /-- The function-bound invariant without a separate install premise, under the
-    two explicit loader premises. -/
+    explicit loader counting premise. -/
 theorem funktionenPassen_lauf_ohne_installs (p : Fragment) (P : Plattform)
     (bounds : Beobachtung.Schrankendaten Nat Rahmen)
     {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
     (run : Laeufe (p.einheit P bounds) h ρ)
     (u : Ast.Unit) (codeEq : p.code = (programm u).code)
-    (lager : ∀ (t : Nat) (s : Zustand) (c : Kontext),
-      ρ.zeit.zustand t = some s →
-      ∀ name ps res g skip m calls eff,
-        kopf p.code s c = some (.definiere name ps res g skip m calls eff) →
-          (s.lokal c).funktion = none ∧ LaderPcUnit u (s.lokal c).pc)
     (zaehl : ∀ (t : Nat) (s : Zustand), ρ.zeit.zustand t = some s →
       ∀ c, LaderZaehlung u (s.lokal c))
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : ∀ c, FunktionenPassen (s.lokal c) := by
   apply funktionenPassen_lauf p P bounds run _ t cut
   intro t' s' c' b atCut head tick name ps res g skip m calls eff bEq
-  exact installs_aus_laderZaehlung p P bounds run u codeEq lager zaehl
+  exact installs_aus_laderZaehlung p P bounds run u codeEq zaehl
     t' s' c' b atCut head tick (name := name) (ps := ps) (res := res) (g := g)
     (skip := skip) (m := m) (calls := calls) (eff := eff) bEq
 
@@ -84,17 +79,12 @@ private theorem finde_mem {funktionen : List Funktion} {name : Identifier} {call
   exact List.mem_of_find?_eq_some h
 
 /-- The entry height at a reached function body without a separate install
-    premise, under the two explicit loader premises. -/
+    premise, under the explicit loader counting premise. -/
 theorem funktionsEintritt_laenge_lauf_ohne_installs (p : Fragment) (P : Plattform)
     (bounds : Beobachtung.Schrankendaten Nat Rahmen)
     {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
     (run : Laeufe (p.einheit P bounds) h ρ)
     (u : Ast.Unit) (codeEq : p.code = (programm u).code)
-    (lager : ∀ (t : Nat) (s : Zustand) (c : Kontext),
-      ρ.zeit.zustand t = some s →
-      ∀ name ps res g skip m calls eff,
-        kopf p.code s c = some (.definiere name ps res g skip m calls eff) →
-          (s.lokal c).funktion = none ∧ LaderPcUnit u (s.lokal c).pc)
     (zaehl : ∀ (t : Nat) (s : Zustand), ρ.zeit.zustand t = some s →
       ∀ c, LaderZaehlung u (s.lokal c))
     (t : Nat) (cut : ρ.zeit.zustand t = some s) (c : Kontext)
@@ -110,7 +100,7 @@ theorem funktionsEintritt_laenge_lauf_ohne_installs (p : Fragment) (P : Plattfor
   apply funktionsEintritt_laenge before parameters callee args (s.lokal c).globale hparams hkonst
   · rw [rufArgumente_laenge (s.lokal c) 0 callee.parameter callee.parameter args hargconv, hparams]
     simp only [List.length_map]
-  · exact funktionenPassen_lauf_ohne_installs p P bounds run u codeEq lager zaehl t cut c
+  · exact funktionenPassen_lauf_ohne_installs p P bounds run u codeEq zaehl t cut c
       callee (finde_mem hfind)
 
 end Gabbro.Core.Ast.InternalState
