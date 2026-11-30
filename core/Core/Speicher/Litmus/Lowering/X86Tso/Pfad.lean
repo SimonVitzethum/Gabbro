@@ -10,7 +10,7 @@
 -/
 module
 
-public import Core.Speicher.Litmus.Lowering.X86Tso.Korrekt
+public import Core.Speicher.Litmus.Lowering.X86Tso.Beziehung
 
 @[expose] public section
 
