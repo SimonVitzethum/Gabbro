@@ -30,10 +30,10 @@ inductive DenSubject (result : Option (Ty .value)) : Type where
     tree: no program counter, no continuation frame and no reference to `baseStep` occur in its
     definition. An error is an ordinary outcome, so every rule is total in the operand. Recursive
     calls name their own subject, so a callee body is evaluated at the callee's own result. The
-    result is an explicit index; the scope stays inside the syntax and the normal environment, so
-    dependent elimination on two derivations never compares computed scope expressions. -/
+    outcome index is opaque about the scope; this is what lets two derivations of one subject be
+    compared without solving equations between computed scope expressions. -/
 inductive Den (functions : List BFunction) : {result : Option (Ty .value)} →
-    (subject : DenSubject result) → Outcome result → Prop where
+    (subject : DenSubject result) → OutcomePack result → Prop where
   | empty {result : Option (Ty .value)} {scope : Scope} (env : DenEnv scope) :
       Den functions (DenSubject.stmt (.empty : BStmt result scope scope) env) (.normal env)
   | seqNormal {result : Option (Ty .value)} {before middle after : Scope}

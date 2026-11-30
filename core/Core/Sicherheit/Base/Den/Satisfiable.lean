@@ -17,8 +17,8 @@ open Gabbro.Core.Base.Impl
 theorem witnessCallee_satisfiable :
     Den witnessFunctions (DenSubject.braced calleeBody (DenEnv.ofEnv leereUmgebung))
       ((.returned (some ⟨.int 0 0, (Expr.lit 0 : Expr [] (.int 0 0)).wert leereUmgebung⟩)) :
-        Outcome (some (.int 0 0))) := by
-  let inner : Outcome (some (.int 0 0)) :=
+        Outcome (some (.int 0 0)) []) := by
+  let inner : Outcome (some (.int 0 0)) [] :=
     .returned (some ⟨.int 0 0, (Expr.lit 0 : Expr [] (.int 0 0)).wert leereUmgebung⟩)
   have hblock : Den witnessFunctions (DenSubject.block calleeBodyBlock (DenEnv.ofEnv leereUmgebung)) inner := by
     apply Den.blockAbrupt
