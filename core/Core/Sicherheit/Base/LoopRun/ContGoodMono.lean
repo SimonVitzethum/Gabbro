@@ -249,10 +249,104 @@ theorem coreGood_mono {invs : (l : LoopSite) → LoopInv l} {functions : List BF
                     (BCont.cons (BFrame.loop condition measure (BBraced.braces block)
                       (measureValue env measure))
                       (restCont rest outerRest))) hpost (hbody htrue)
-      | _ =>
-          rw [CoreGood.eq_def (n + 2) invs functions _ env rest outerRest post] at h
-          rw [CoreGood.eq_def (n + 1) invs functions _ env rest outerRest post']
+      | variantMatch value arms =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.variantMatch value arms) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.variantMatch value arms) env rest outerRest post']
           simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.variantMatch value arms) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | optionMatch value binder ordinary someBranch noneBranch =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.optionMatch value binder ordinary someBranch noneBranch) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.optionMatch value binder ordinary someBranch noneBranch) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.optionMatch value binder ordinary someBranch noneBranch) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | forRange name ordinary lo hi staticLo staticHi body =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.forRange name ordinary lo hi staticLo staticHi body) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.forRange name ordinary lo hi staticLo staticHi body) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.forRange name ordinary lo hi staticLo staticHi body) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | forever label body =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.forever label body) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.forever label body) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.forever label body) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | callDirect callee =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.callDirect callee) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.callDirect callee) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.callDirect callee) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | callIndirect target arguments =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.callIndirect target arguments) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.callIndirect target arguments) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.callIndirect target arguments) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | returnValue declared value fits =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.returnValue declared value fits) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.returnValue declared value fits) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.returnValue declared value fits) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | returnVoid declared =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.returnVoid declared) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.returnVoid declared) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.returnVoid declared) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | «break» label =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.break label) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.break label) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.break label) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | letTuple pattern annotation checked value =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.letTuple pattern annotation checked value) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.letTuple pattern annotation checked value) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.letTuple pattern annotation checked value) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | letOption mutable name ordinary carrier resolved value =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.letOption mutable name ordinary carrier resolved value) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.letOption mutable name ordinary carrier resolved value) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.letOption mutable name ordinary carrier resolved value) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | bindCall name ordinary written valid call =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.bindCall name ordinary written valid call) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.bindCall name ordinary written valid call) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.bindCall name ordinary written valid call) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | returnOption declared value =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.returnOption declared value) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.returnOption declared value) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.returnOption declared value) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
+      | narrowElse source visible publicSource lower upper ordered failure =>
+          rw [CoreGood.eq_def (n + 2) invs functions (BCore.narrowElse source visible publicSource lower upper ordered failure) env rest outerRest post] at h
+          rw [CoreGood.eq_def (n + 1) invs functions (BCore.narrowElse source visible publicSource lower upper ordered failure) env rest outerRest post']
+          simp only at h ⊢
+          cases hstep : stepCore env functions (BCore.narrowElse source visible publicSource lower upper ordered failure) rest outerRest with
+          | none => trivial
+          | some next => exact hpost next.env next.rest (by simpa only [hstep] using h)
 termination_by n
 end
 

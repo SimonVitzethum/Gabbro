@@ -193,19 +193,68 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
                 let below' := BCont.cons
                   (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) below
                 BlockGood n invs functions block env below' post)
-      | .variantMatch _ _ => True
-      | .optionMatch _ _ _ _ _ => True
-      | .forRange _ _ _ _ _ _ _ => True
-      | .forever _ _ => True
-      | .callDirect _ => True
-      | .callIndirect _ _ => True
-      | .returnValue _ _ _ => True
-      | .returnVoid _ => True
-      | .break _ => True
-      | .letTuple _ _ _ _ => True
-      | .letOption _ _ _ _ _ _ => True
-      | .bindCall _ _ _ _ _ => True
-      | .returnOption _ _ => True
-      | .narrowElse _ _ _ _ _ _ _ => True
+      | .variantMatch value arms =>
+          match stepCore env functions (BCore.variantMatch value arms) rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .optionMatch value binder ordinary someBranch noneBranch =>
+          match stepCore env functions
+            (BCore.optionMatch value binder ordinary someBranch noneBranch) rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .forRange name ordinary lo hi staticLo staticHi body =>
+          match stepCore env functions
+            (BCore.forRange name ordinary lo hi staticLo staticHi body) rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .forever label body =>
+          match stepCore env functions (BCore.forever label body) rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .callDirect callee =>
+          match stepCore env functions (BCore.callDirect callee) rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .callIndirect target arguments =>
+          match stepCore env functions (BCore.callIndirect target arguments) rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .returnValue declared value fits =>
+          match stepCore env functions (BCore.returnValue declared value fits) rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .returnVoid declared =>
+          match stepCore env functions (BCore.returnVoid declared) rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .break label =>
+          match stepCore env functions (BCore.break label) rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .letTuple pattern annotation checked value =>
+          match stepCore env functions (BCore.letTuple pattern annotation checked value)
+              rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .letOption mutable name ordinary carrier resolved value =>
+          match stepCore env functions
+            (BCore.letOption mutable name ordinary carrier resolved value) rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .bindCall name ordinary written valid call =>
+          match stepCore env functions (BCore.bindCall name ordinary written valid call)
+              rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .returnOption declared value =>
+          match stepCore env functions (BCore.returnOption declared value) rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
+      | .narrowElse source visible publicSource lower upper ordered failure =>
+          match stepCore env functions
+            (BCore.narrowElse source visible publicSource lower upper ordered failure)
+              rest outerRest with
+          | some next => post next.env next.rest
+          | none => True
 termination_by n
 end
