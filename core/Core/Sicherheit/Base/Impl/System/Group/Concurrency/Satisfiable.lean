@@ -64,7 +64,8 @@ theorem concStepRelease0 : SysStep concAcq0 concRelEvent concRel0 := by
   refine ⟨?_, rfl, rfl⟩
   change ∃ r, concAcq0.shared.locks 0 = some (0, r)
   refine ⟨0, ?_⟩
-  simp only [concAcq0, Group.applyStep, concStart, Shared.empty, Ref.Step.apply, Ref.upd, if_pos]
+  simp only [concAcq0, Group.applyStep, concStart, Shared.empty, BaseSystem.toRef,
+    Ref.Step.apply, lockAcquireStep, Ref.upd, if_pos]
 
 theorem concStepSpawn1 : SysStep concRel0 (some (.ref (.spawn 0 1 1))) concFinal := by
   apply SysStep.concStep concRules .spawn
