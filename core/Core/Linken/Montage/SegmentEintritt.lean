@@ -333,7 +333,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                           have : ((ρ.zeit.zustand i₀).lokal c).pc =
                               off + m.fragment.code.length := by omega
                           omega
-                        · exact hd₀.1 j (by omega) hjle
+                        · exact hseg₀.1 j (by omega) hjle
                       · intro j hj hjlt
                         by_cases hjk : j = k
                         · subst j
@@ -349,10 +349,11 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                       (by rw [← hki, hlokal, hu])
                       (eintrittszustand_nach_bruecken_schritt plan (verknuepfteFragmente plan)
                         hlink hpriv (ρ.zeit.zustand k) u0 (ρ.zeit.zustand (k + 1)) k c
-                        w0 plan0 spur0 m off head_k hoffeq regel aus)
+                        w0 plan0 spur0 m off head_k hoffeq regelK aus)
                   · exfalso
                     exact hfail (segmentPredicate_am_kontextschritt plan (verknuepfteFragmente plan)
-                      hlink hpriv m off hband c ρ k t.val hklt hseg₀ w0 plan0 spur0 u0
+                      hlink hpriv m off hband c ρ k t.val hklt
+                      (by simpa only [← hki] using hseg₀) w0 plan0 spur0 u0
                       keinAbsturz regelK aus b0 head_k0 hcallfalse hbridge)
               · have hbpriv0 : b0.Privat := hpriv b0 (kopf_mem head_k0)
                 have idealPrivat0 : b0.ideal c0 (ρ.zeit.zustand k) w0 [plan0] u0 := by
@@ -432,7 +433,8 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                     (by simpa only [← hki] using hstat_i))
               · have hstatusgl : (ρ.zeit.zustand (k + 1)).status c = (ρ.zeit.zustand k).status c := by
                   rw [hnextI]
-                  simp only [Zustellzustand, Function.update_of_ne (fun h => hcw h.symm)]
+                  simp only [Zustellzustand, Zustandseintritt,
+                    Function.update_of_ne (fun h => hcw h.symm)]
                 have hclaeuft_k : (ρ.zeit.zustand k).status c = .laeuft := by
                   rw [← hstatusgl, hki]
                   exact hstat_i
@@ -446,7 +448,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
               have hnocrash : ¬ AbsturzAngeboten ((verknuepfteFragmente plan).einheit
                   plan.plattform).katalog ρ.hw k := by
                 intro hoffer
-                have hc := absturz_am_schnitt ρ hoffer
+                have hc := I.absturz_am_schnitt ρ hoffer
                 rw [label] at hc
                 cases hc.1
               have hstatusgl := (StimmtAmKontext_nach_iommu c dma).1
@@ -459,9 +461,11 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                   (by simpa only [← hki] using hseg₀)
                 (StimmtAmKontext_nach_iommu c dma) hnocrash
           | absturz crash =>
-              exact grenz_eintrag_nach_absturz plan (verknuepfteFragmente plan) hlink m hm off c
-                ρ k crash.1 (by simpa only [← hki] using hstat_i)
-                (by simpa only [← hki] using hpc_i)
+              exact eintrittszustand_gleich m off c (s := ρ.zeit.zustand (k + 1))
+                (s' := ρ.zeit.zustand i₀) (by rw [← hki]) (by rw [← hki])
+                (grenz_eintrag_nach_absturz plan (verknuepfteFragmente plan) hlink m hm off c
+                  ρ k crash.1 (by simpa only [← hki] using hstat_i)
+                  (by simpa only [← hki] using hpc_i))
   exact ⟨m, hm, off, c, i₀, hband, hi₀t, hentry, needm, hseg₀⟩
 
 end Gabbro.Core.Linken
