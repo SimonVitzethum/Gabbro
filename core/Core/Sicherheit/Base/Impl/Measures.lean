@@ -107,7 +107,7 @@ def LoopVC (functions : List BFunction) (invs : (l : LoopSite) → LoopInv l)
   | ⟨.forRange (scope := scope) name ordinary lo hi staticLo staticHi body, enclosing⟩ =>
       let loop : LoopSite := .forRange name ordinary lo hi staticLo staticHi body
       ∀ env : Umgebung scope, EnclosingInv invs enclosing env → invs loop env →
-        ForRangeCounterVC functions
+        ForRangeCounterVC (scope := scope) functions
 
 /-- The target of an indirect call at this occurrence denotes a declared function. -/
 def TargetVC (functions : List BFunction) (invs : (l : LoopSite) → LoopInv l)
