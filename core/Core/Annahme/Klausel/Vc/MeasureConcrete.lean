@@ -31,7 +31,7 @@ theorem environments_singleton_pair (m n : Int) :
     environments ⟨[.int m m, .int n n], []⟩ =
       [⟨[.int m, .int n], [.int m, .int n], []⟩] := by
   simp only [environments, List.map_cons, List.map_nil, sortValues, intRange_self,
-    List.map_singleton, prodLists, bindList]
+    List.map_singleton, prodLists, bindList, List.append_nil, List.nil_append]
 
 /-- The clause formula that states descent between the two measured values. -/
 def measurePairFormula (m n : Int) : Formula :=
