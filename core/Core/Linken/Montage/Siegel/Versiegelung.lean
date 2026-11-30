@@ -31,7 +31,7 @@ theorem seal_zu_versiegelt (ms : List Modul)
   | cons m rest ih =>
     constructor
     · simpa using (List.all_eq_true.mp h) 0 (by
-        simp only [List.mem_range]
+        rw [List.mem_range]
         omega)
     · apply ih
       rw [List.all_eq_true]
@@ -44,13 +44,13 @@ theorem seal_zu_versiegelt (ms : List Modul)
         cases rest with
         | nil => cases hi
         | cons r rs =>
-          simp only [List.length_cons]
-          rw [Nat.add_sub_cancel]
+          simp only [List.length_cons, beq_iff_eq, Nat.add_sub_cancel]
           by_cases hlt : i + 1 = rs.length + 1
           · have hieq : i = rs.length := by omega
-            simp only [hlt, hieq, reduceCtorEq]
+            simp only [hlt, hieq, decide_eq_true_eq]
           · have hine : i ≠ rs.length := by omega
-            simp only [hlt, hine, reduceCtorEq]
+            simp only [hlt, hine, decide_eq_false_iff_not, Bool.false_eq_true,
+              Bool.true_eq_false]
       simpa only [List.getElem?_cons_succ, hb] using hm
 
 /-- A successful link seals every module of the plan. -/
