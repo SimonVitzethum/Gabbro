@@ -58,10 +58,10 @@ theorem denSound_bindOk_error {functions : List BFunction} {result : Option (Ty 
   intro rest
   let binding : Binding := written.binding name false false
   let calleeRest : BCont (written.binding name false false :: before) :=
-    restCont (BBlock.done : BBlock result binding binding) rest
+    restCont (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest
   let rest' : BCont fn.parameters.reverse :=
     BCont.cons (.callReturnBind env.toEnv binding
-      (BBlock.done : BBlock result binding binding) rest) calleeRest
+      (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest) calleeRest
   have hstart := bindCall_start_eq_braced (functions := functions) (result := result)
     name ordinary written valid call env fn calleeEnv found bound rest
   change startOfSubject (DenSubject.core (result := result)
@@ -94,10 +94,10 @@ theorem denSound_bindOk_returnedNone {functions : List BFunction} {result : Opti
   intro rest
   let binding : Binding := written.binding name false false
   let calleeRest : BCont (written.binding name false false :: before) :=
-    restCont (BBlock.done : BBlock result binding binding) rest
+    restCont (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest
   let rest' : BCont fn.parameters.reverse :=
     BCont.cons (.callReturnBind env.toEnv binding
-      (BBlock.done : BBlock result binding binding) rest) calleeRest
+      (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest) calleeRest
   have hstart := bindCall_start_eq_braced (functions := functions) (result := result)
     name ordinary written valid call env fn calleeEnv found bound rest
   change startOfSubject (DenSubject.core (result := result)
