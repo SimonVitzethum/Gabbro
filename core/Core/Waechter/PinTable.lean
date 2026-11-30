@@ -113,7 +113,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 10915609248765986225),
   (`Gabbro.Core.Linken.EintrittAmSegmentStartAussage, 13381448443408588133),
   (`Gabbro.Core.Linken.EintritteImModulAussage, 17711560029956496526),
-  (`Gabbro.Core.Speicher.ImmKatalogAussage, 4968294403844011272)
+  (`Gabbro.Core.Speicher.ImmKatalogAussage, 15149164947934871314)
 ]
 
 end Gabbro.Core.Waechter
