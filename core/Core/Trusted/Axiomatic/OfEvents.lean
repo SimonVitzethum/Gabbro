@@ -1,0 +1,30 @@
+module
+
+public import Core.Trusted.Axiomatic.Consistent
+
+/-
+  The event graph of a sequential interleaving. A run of a machine that executes one step at a time
+  is a list of events; machine B reads it as a graph: events of one context are ordered by their
+  position, a lock is handed from each release to the next acquire of the same lock, and every other
+  synchronisation is derived from the events themselves (`Sw`). This is how a model run is turned into
+  an execution of B; nothing about the machine that produced the list is needed.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- The `i`-th event of an event list, if there is one. -/
+def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx) : Execution where
+  size := evs.length
+  event := fun i => evs[i]?
+  po := fun i j => i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx
+  handoff := fun i j => i < j ∧ ∃ c c' l rank, evs[i]? = some (.lockRelease c l) ∧
+    evs[j]? = some (.lockAcquire c' l rank) ∧
+    ∀ k, i < k → k < j → ∀ c'' r, evs[k]? ≠ some (.lockRelease c'' l) ∧ evs[k]? ≠ some (.lockAcquire c'' l r)
+  domain0 := dom0
+  members := members
+
+end Gabbro.Core.Axiomatic
