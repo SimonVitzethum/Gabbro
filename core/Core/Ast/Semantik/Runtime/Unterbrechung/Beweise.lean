@@ -231,7 +231,7 @@ theorem prioritaetFilter_erfuellbar : ∃ (m : Maske) (v p : Nat), p < m.minimum
 /-- `PrioritaetFilterAussage` is informative: an unfiltered line is delivered. -/
 theorem prioritaetFilter_nichtTrivial :
     ∃ (m : Maske) (v p : Nat), unterbrechungen m (.maskierbar v p) = .handler :=
-  ⟨⟨false, 0, false, false, []⟩, 0, 0, by decide⟩
+  ⟨⟨false, 0, false, false, []⟩, 0, 0, rfl⟩
 
 /-- The model represents the lost send: a raise that is never selected. Only the checker (with
     the selection-fairness row) excludes it. -/
