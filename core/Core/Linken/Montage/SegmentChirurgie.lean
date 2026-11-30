@@ -1,6 +1,7 @@
 module
 
 public import Core.Linken.Montage.EintritteImBand
+public import Core.Linken.Montage.SegmentStart
 public import Core.Linken.Chirurgie.SegmentSchluss
 
 @[expose] public section
@@ -37,8 +38,10 @@ theorem chirurgieSegment_aus_eintritt (plan : Bauplan)
     (hstart : EintrittAmSegmentStartAussage plan) :
     ChirurgieSegment plan := by
   intro frag hlink ρ hρ t op args need
+  obtain ⟨_, hfrag⟩ := linke_eq_some hlink
+  subst hfrag
   obtain ⟨m, hm, off, c, i₀, hband, hle, hentry, hguard, hseg⟩ :=
-    hstart frag hlink ρ hρ t op args need
+    hstart (verknuepfteFragmente plan) hlink ρ hρ t op args need
   refine segment_daten_aus_eintritt plan hpriv m hm off c i₀ ρ hρ t op args
     hle hentry hguard ?_ ?_ ?_ ?_
   · exact (segmentPredicate_daten plan m off c ρ t.val i₀ hseg).1
