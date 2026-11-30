@@ -2,6 +2,7 @@ module
 
 public import Core.Sicherheit.Base.Impl.System.Discharge.Memory
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.SpawnJoin
+public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Satisfiable
 public import Core.Sicherheit.Base.Impl.System.Group.ClockRead
 public import Core.Sicherheit.Base.Impl.System.Group.Security.All
 
@@ -46,11 +47,11 @@ theorem relRule_bundle {α : Type} (spec : α → Prop)
     (herr : ∀ s o k t, Rel s o (some (.error k)) t → k = err s o ∧ ¬ can s o ∧ t = s)
     (hnone : ∀ s o t, Rel s o none t → False)
     (htoref : ∀ s o, can s o → (mkApply s o).toRef = Ref.Step.apply s.toRef (mkStep s o))
-    (hgood : ∀ s o, can s o → refStepGood s.toRef (mkStep s o)) :
+    (hgood : ∀ s o, spec o → can s o → refStepGood s.toRef (mkStep s o)) :
     GroupRuleRefinesAussage rule ∧ GroupRuleGuarantee refStepGood rule := by
   constructor
   · intro s t e hr
-    rcases (hrule s e t).mp hr with ⟨o, _, hrel⟩
+    rcases (hrule s e t).mp hr with ⟨o, hspec, hrel⟩
     cases e with
     | none => exact (hnone s o t hrel).elim
     | some ev =>
@@ -69,7 +70,7 @@ theorem relRule_bundle {α : Type} (spec : α → Prop)
           rw [ht]
           exact ⟨rfl, rfl⟩
   · intro s t e hr
-    rcases (hrule s e t).mp hr with ⟨o, _, hrel⟩
+    rcases (hrule s e t).mp hr with ⟨o, hspec, hrel⟩
     cases e with
     | none => exact (hnone s o t hrel).elim
     | some ev =>
@@ -78,7 +79,7 @@ theorem relRule_bundle {α : Type} (spec : α → Prop)
           rcases hsucc s o st t hrel with ⟨hst, hcan, ht⟩
           rw [hst]
           simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
-          exact hgood s o hcan
+          exact hgood s o hspec hcan
       | error k =>
           simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
@@ -96,8 +97,8 @@ theorem spawnRule_bundle : GroupRuleRefinesAussage spawnRule ∧ GroupRuleGuaran
         exact spawnToRefLemma s c c' cfg'
     · rcases he with ⟨_, heq, ht⟩
       right
-      rw [heq]
-      exact ⟨rfl, ht⟩
+      rw [heq, ht]
+      exact ⟨rfl, rfl⟩
   · intro s t e hr
     rcases hr with ⟨c, c', cfg', hs | he⟩
     · rcases hs with ⟨_, heq, ht⟩
@@ -122,8 +123,8 @@ theorem joinRule_bundle : GroupRuleRefinesAussage joinRule ∧ GroupRuleGuarante
         simpa only [Ref.Step.apply] using joinToRefLemma s c'
     · rcases he with ⟨_, heq, ht⟩
       right
-      rw [heq]
-      exact ⟨rfl, ht⟩
+      rw [heq, ht]
+      exact ⟨rfl, rfl⟩
   · intro s t e hr
     rcases hr with ⟨c, c', hs | he⟩
     · rcases hs with ⟨_, heq, ht⟩
@@ -147,8 +148,8 @@ theorem clockReadRule_bundle :
       · rw [ht]
         rfl
     · right
-      rw [he]
-      exact ⟨rfl, ht⟩
+      rw [he, ht]
+      exact ⟨rfl, rfl⟩
   · intro s t e hr
     rcases hr with ⟨c, o, hok, he, ht⟩ | ⟨c, hnot, he, ht⟩
     · rw [he]
@@ -173,8 +174,8 @@ theorem allocRule_bundle (spec : AllocSpec → Prop) :
     simpa only [allocRel] using h
   · intro s o h
     exact (allocToRef spec s o h).1
-  · intro s o h
-    have ha := allocToRef spec s o h
+  · intro s o hspec h
+    have ha := allocToRef spec s o hspec h
     refine ⟨ha.2.1, ?_, ?_, ?_, ha.2.2, ?_, ?_⟩ <;>
       simp only [allocStep, Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt,
         Ref.confinementAt, Ref.erasureAt]
@@ -196,7 +197,7 @@ theorem wrapRule_bundle : GroupRuleRefinesAussage wrapRule ∧ GroupRuleGuarante
     simpa only [wrapRel] using h
   · intro s o h
     exact (wrapToRef s o h).1
-  · intro s o h
+  · intro s o _ h
     have hw := wrapToRef s o h
     refine ⟨hw.2.2, ?_, ?_, ?_, hw.2.1, ?_, ?_⟩
     all_goals cases hm : o.mode <;> simp only [wrapStep, hm, Ref.toctouFreeAt, Ref.leakFreeAt,
@@ -216,7 +217,7 @@ theorem measureRule_bundle : GroupRuleRefinesAussage measureRule ∧ GroupRuleGu
     simpa only [accessRel] using h
   · intro s o h
     exact (accessToRef s o h).1
-  · intro s o h
+  · intro s o _ h
     have ha := accessToRef s o h
     refine ⟨ha.2.2, ?_, ?_, ?_, ha.2.1, ?_, ?_⟩ <;>
       simp only [accessStep, Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt,
@@ -240,7 +241,7 @@ theorem attestRule_bundle : GroupRuleRefinesAussage attestRule ∧ GroupRuleGuar
     simpa only [attestRel] using h
   · intro s o h
     exact (attestToRef s o h).1
-  · intro s o h
+  · intro s o _ h
     refine ⟨?_, ?_, ?_, (attestToRef s o h).2, ?_, ?_, ?_⟩ <;>
       simp only [attestStep, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt,
         Ref.cryptoHygienicAt, Ref.confinementAt, Ref.erasureAt]
@@ -290,25 +291,39 @@ theorem guarantee_of_good {P : Ref.State → Ref.Step → Prop}
       simpa only [he] using hproj s.toRef step hgood
 
 theorem coreConcGuarantee_memorySafe : GroupRulesGuarantee Ref.memorySafeAt coreConcGroupRules :=
-  guarantee_of_good (fun _ _ h => h.1) coreConcGuaranteeGood
+by
+  intro name
+  guarantee_of_good (fun _ _ h => h.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_toctouFree : GroupRulesGuarantee Ref.toctouFreeAt coreConcGroupRules :=
-  guarantee_of_good (fun _ _ h => h.2.1) coreConcGuaranteeGood
+by
+  intro name
+  guarantee_of_good (fun _ _ h => h.2.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_leakFree : GroupRulesGuarantee Ref.leakFreeAt coreConcGroupRules :=
-  guarantee_of_good (fun _ _ h => h.2.2.1) coreConcGuaranteeGood
+by
+  intro name
+  guarantee_of_good (fun _ _ h => h.2.2.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_noDownFlow : GroupRulesGuarantee Ref.noDownFlowAt coreConcGroupRules :=
-  guarantee_of_good (fun _ _ h => h.2.2.2.1) coreConcGuaranteeGood
+by
+  intro name
+  guarantee_of_good (fun _ _ h => h.2.2.2.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_cryptoHygienic : GroupRulesGuarantee Ref.cryptoHygienicAt coreConcGroupRules :=
-  guarantee_of_good (fun _ _ h => h.2.2.2.2.1) coreConcGuaranteeGood
+by
+  intro name
+  guarantee_of_good (fun _ _ h => h.2.2.2.2.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_confinement : GroupRulesGuarantee Ref.confinementAt coreConcGroupRules :=
-  guarantee_of_good (fun _ _ h => h.2.2.2.2.2.1) coreConcGuaranteeGood
+by
+  intro name
+  guarantee_of_good (fun _ _ h => h.2.2.2.2.2.1) (coreConcGuaranteeGood name)
 
 theorem coreConcGuarantee_erasure : GroupRulesGuarantee Ref.erasureAt coreConcGroupRules :=
-  guarantee_of_good (fun _ _ h => h.2.2.2.2.2.2) coreConcGuaranteeGood
+by
+  intro name
+  guarantee_of_good (fun _ _ h => h.2.2.2.2.2.2) (coreConcGuaranteeGood name)
 
 /-- A real spawn step of the core/concurrency record over the two-context concurrency start. -/
 theorem coreConcSpawnStep :
