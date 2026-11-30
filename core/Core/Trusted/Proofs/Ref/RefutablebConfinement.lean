@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Ref.NonEmpty
+public import Core.Trusted.Proofs.Ref.NonEmpty2
 
 @[expose] public section
 
