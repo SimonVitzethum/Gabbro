@@ -31,9 +31,9 @@ def GuestRightTree.tokens : GuestRightTree form → List Token
       .natural address, comma, .natural count, closeParen, keyword "from",
       .word buffer.val, keyword "else", keyword "fault", openParen,
       .word fault.val, closeParen, semicolon]
-  | .grantPorts from to guest =>
-    [keyword "grant", keyword "ports", .natural from, closedRange,
-      .natural to, keyword "to", keyword "guest", .word guest.val, semicolon]
+  | .grantPorts portStart portEnd guest =>
+    [keyword "grant", keyword "ports", .natural portStart, closedRange,
+      .natural portEnd, keyword "to", keyword "guest", .word guest.val, semicolon]
   | .grantDevice device guest =>
     [keyword "grant", keyword "device", .word device.val, keyword "to",
       keyword "guest", .word guest.val, semicolon]
@@ -64,9 +64,9 @@ def GuestRightTree.printPieces : GuestRightTree form → List PrintedToken
       printInteger address, printComma, printInteger count, printClose,
       lowWord 'f' "rom", buffer.print, lowWord 'e' "lse", lowWord 'f' "ault",
       printOpen, fault.print, printClose, printSemicolon]
-  | .grantPorts from to guest =>
-    [lowWord 'g' "rant", lowWord 'p' "orts", printInteger from, printClosedRange,
-      printInteger to, lowWord 't' "o", lowWord 'g' "uest", guest.print, printSemicolon]
+  | .grantPorts portStart portEnd guest =>
+    [lowWord 'g' "rant", lowWord 'p' "orts", printInteger portStart, printClosedRange,
+      printInteger portEnd, lowWord 't' "o", lowWord 'g' "uest", guest.print, printSemicolon]
   | .grantDevice device guest =>
     [lowWord 'g' "rant", lowWord 'd' "evice", device.print, lowWord 't' "o",
       lowWord 'g' "uest", guest.print, printSemicolon]
