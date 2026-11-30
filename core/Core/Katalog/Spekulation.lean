@@ -50,7 +50,6 @@ theorem spekulationshuelle_offen_erfuellbar :
   refine ⟨Plattform.x86_64.spekulationshuelle, [some 0, none, some 1], ?_, ?_, ?_⟩
   · exact plattform_spekulationshuelle_offen .x86_64
   · exact spekulationshuelle_offen_zugriffe _ (plattform_spekulationshuelle_offen .x86_64) _
-  · simp only [List.filterMap_cons, Option.map_some, List.filterMap_nil, List.length_cons,
-      List.length_nil]
+  · simp only [List.filterMap_cons, id_eq, List.filterMap_nil, List.length_cons, List.length_nil]
 
 end Gabbro.Core.Katalog
