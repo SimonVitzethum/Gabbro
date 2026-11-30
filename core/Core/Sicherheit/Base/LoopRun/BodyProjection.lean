@@ -99,12 +99,12 @@ theorem seekReturn_proj {scope : Scope} (outer : BCont scope) {s : Scope} {a b :
               · simp only [hty, ↓reduceDIte] at foundA ⊢
                 cases foundA
                 exact ⟨_, rfl, ConfigProj.same _⟩
-      | breakMark _ _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
-      | block _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
-      | braced _ _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
-      | loop _ _ _ _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
-      | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
-      | foreverLoop _ => simp only [seekReturn] at foundA ⊢; exact ih foundA
+      | breakMark _ _ => simp only [seekReturn] at foundA ⊢; exact ih _ foundA
+      | block _ => simp only [seekReturn] at foundA ⊢; exact ih _ foundA
+      | braced _ _ => simp only [seekReturn] at foundA ⊢; exact ih _ foundA
+      | loop _ _ _ _ => simp only [seekReturn] at foundA ⊢; exact ih _ foundA
+      | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [seekReturn] at foundA ⊢; exact ih _ foundA
+      | foreverLoop _ => simp only [seekReturn] at foundA ⊢; exact ih _ foundA
 
 end Gabbro.Core.Base.Impl
 
