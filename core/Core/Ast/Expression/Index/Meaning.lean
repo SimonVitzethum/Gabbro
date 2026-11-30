@@ -8,6 +8,7 @@ module
 
 public import Core.Ast.Expression.Index.Decision
 public import Mathlib.Data.Nat.Init
+public import Mathlib.Data.List.OfFn
 
 @[expose] public section
 
@@ -111,36 +112,42 @@ theorem indexElse_noHalt : IndexElseNoHaltAussage := by
   intro current answer otherwise
   cases answer with
   | outside =>
-      refine ⟨rfl, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · intro _
+        rfl
       · intro position impossible
         cases impossible
       · intro position impossible
         cases impossible
       · intro result equal
         rw [← equal]
-        exact Or.inr rfl
-  | inRange position =>
-      by_cases bound : position < current.length
+        cases otherwise with
+        | proceed i => exact Or.inl ⟨i, rfl, i.bound⟩
+        | elseBranch => exact Or.inr rfl
+  | inRange n =>
+      by_cases bound : n < current.length
       · refine ⟨?_, ?_, ?_, ?_⟩
         · intro impossible
           cases impossible
         · intro _ _ _
-          exact ⟨⟨position, bound⟩, indexElse_inRange current position bound otherwise, rfl⟩
+          exact ⟨⟨n, bound⟩, indexElse_inRange current n bound otherwise, rfl⟩
         · intro _ _ contradiction
           exact (contradiction bound).elim
         · intro result equal
-          rw [← equal, indexElse_inRange current position bound otherwise]
-          exact Or.inl ⟨⟨position, bound⟩, rfl, bound⟩
+          rw [← equal, indexElse_inRange current n bound otherwise]
+          exact Or.inl ⟨⟨n, bound⟩, rfl, bound⟩
       · refine ⟨?_, ?_, ?_, ?_⟩
         · intro impossible
           cases impossible
         · intro _ _ contradiction
           exact (contradiction bound).elim
         · intro _ _
-          exact indexElse_outOfRange current position bound otherwise
+          exact indexElse_outOfRange current n bound otherwise
         · intro result equal
-          rw [← equal, indexElse_outOfRange current position bound otherwise]
-          exact Or.inr rfl
+          rw [← equal, indexElse_outOfRange current n bound otherwise]
+          cases otherwise with
+          | proceed i => exact Or.inl ⟨i, rfl, i.bound⟩
+          | elseBranch => exact Or.inr rfl
 
 /-- Meaning of `for x in xs`: an index belongs to the generator stream exactly when it is in
     bounds; its position is the position the loop sees. -/
@@ -237,7 +244,7 @@ theorem firstPositionAux_first : FirstPositionAuxAussage := by
         simp only [List.mem_cons] at member
         rcases member with same | tail
         · subst other
-          exact rejected
+          exact Bool.eq_false_of_not_eq_true rejected
         · exact previous.2 other tail smaller
 
 def PositionMeaningAussage : Prop :=
