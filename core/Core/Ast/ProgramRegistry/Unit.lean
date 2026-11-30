@@ -135,7 +135,7 @@ def programProofs : RegistryEntry ``UnitBody.step
   acceptanceRule := fun _ => program_annahme
   idealRule := fun _ => program_ideal
   unitsAndCommutation := fun _ => program_einheit
-  implementationRule := fun _ => program_impl
+  implementationRule := fun _ => ⟨program_ideal.1, program_impl⟩
   preservation := fun _ => program_erhaltung
   jointlySatisfiable := program_erfuellbar
 

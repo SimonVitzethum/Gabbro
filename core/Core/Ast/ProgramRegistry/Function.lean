@@ -162,7 +162,7 @@ def functionProofs : RegistryEntry ``Decl.function
   acceptanceRule := function_annahme
   idealRule := function_ideal
   unitsAndCommutation := function_einheit
-  implementationRule := function_impl
+  implementationRule := fun scope => ⟨(function_ideal scope).1, function_impl scope⟩
   preservation := function_erhaltung
   jointlySatisfiable := function_erfuellbar
 

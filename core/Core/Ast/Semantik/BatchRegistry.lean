@@ -15,7 +15,7 @@ def trueLitProofs : RegistryEntry ``Expr.trueLit ⟨.surface, Quellform.statemen
   acceptanceRule := trueLit_annahme
   idealRule := trueLit_ideal
   unitsAndCommutation := trueLit_einheit
-  implementationRule := trueLit_impl
+  implementationRule := fun scope => ⟨(trueLit_ideal scope).1, trueLit_impl scope⟩
   preservation := trueLit_erhaltung
   jointlySatisfiable := trueLit_erfuellbar
 
@@ -24,7 +24,7 @@ def falseLitProofs : RegistryEntry ``Expr.falseLit ⟨.surface, Quellform.statem
   acceptanceRule := falseLit_annahme
   idealRule := falseLit_ideal
   unitsAndCommutation := falseLit_einheit
-  implementationRule := falseLit_impl
+  implementationRule := fun scope => ⟨(falseLit_ideal scope).1, falseLit_impl scope⟩
   preservation := falseLit_erhaltung
   jointlySatisfiable := falseLit_erfuellbar
 
@@ -33,7 +33,7 @@ def variableProofs : RegistryEntry ``Expr.variable ⟨.surface, Quellform.statem
   acceptanceRule := variable_annahme
   idealRule := variable_ideal
   unitsAndCommutation := variable_einheit
-  implementationRule := variable_impl
+  implementationRule := fun scope => ⟨(variable_ideal scope).1, variable_impl scope⟩
   preservation := variable_erhaltung
   jointlySatisfiable := variable_erfuellbar
 
@@ -42,7 +42,7 @@ def negativeLitProofs : RegistryEntry ``Expr.negativeLit ⟨.surface, Quellform.
   acceptanceRule := negativeLit_annahme
   idealRule := negativeLit_ideal
   unitsAndCommutation := negativeLit_einheit
-  implementationRule := negativeLit_impl
+  implementationRule := fun scope => ⟨(negativeLit_ideal scope).1, negativeLit_impl scope⟩
   preservation := negativeLit_erhaltung
   jointlySatisfiable := negativeLit_erfuellbar
 
@@ -51,7 +51,7 @@ def negProofs : RegistryEntry ``Expr.neg ⟨.surface, Quellform.statements negFo
   acceptanceRule := neg_annahme
   idealRule := neg_ideal
   unitsAndCommutation := neg_einheit
-  implementationRule := neg_impl
+  implementationRule := fun scope => ⟨(neg_ideal scope).1, neg_impl scope⟩
   preservation := neg_erhaltung
   jointlySatisfiable := neg_erfuellbar
 
@@ -60,7 +60,7 @@ def notValueProofs : RegistryEntry ``Expr.not ⟨.surface, Quellform.statements 
   acceptanceRule := notValue_annahme
   idealRule := notValue_ideal
   unitsAndCommutation := notValue_einheit
-  implementationRule := notValue_impl
+  implementationRule := fun scope => ⟨(notValue_ideal scope).1, notValue_impl scope⟩
   preservation := notValue_erhaltung
   jointlySatisfiable := notValue_erfuellbar
 
@@ -69,7 +69,7 @@ def divisionProofs : RegistryEntry ``Expr.div ⟨.surface, Quellform.statements 
   acceptanceRule := division_annahme
   idealRule := division_ideal
   unitsAndCommutation := division_einheit
-  implementationRule := division_impl
+  implementationRule := fun scope => ⟨(division_ideal scope).1, division_impl scope⟩
   preservation := division_erhaltung
   jointlySatisfiable := division_erfuellbar
 
@@ -78,7 +78,7 @@ def comparisonProofs : RegistryEntry ``Expr.compare ⟨.surface, Quellform.state
   acceptanceRule := comparison_annahme
   idealRule := comparison_ideal
   unitsAndCommutation := comparison_einheit
-  implementationRule := comparison_impl
+  implementationRule := fun scope => ⟨(comparison_ideal scope).1, comparison_impl scope⟩
   preservation := comparison_erhaltung
   jointlySatisfiable := comparison_erfuellbar
 
@@ -87,7 +87,7 @@ def logicProofs : RegistryEntry ``Expr.logic ⟨.surface, Quellform.statements l
   acceptanceRule := logic_annahme
   idealRule := logic_ideal
   unitsAndCommutation := logic_einheit
-  implementationRule := logic_impl
+  implementationRule := fun scope => ⟨(logic_ideal scope).1, logic_impl scope⟩
   preservation := logic_erhaltung
   jointlySatisfiable := logic_erfuellbar
 
@@ -96,7 +96,7 @@ def assignVarProofs : RegistryEntry ``Stmt.assignVar ⟨.surface, Quellform.stat
   acceptanceRule := assignVar_annahme
   idealRule := assignVar_ideal
   unitsAndCommutation := assignVar_einheit
-  implementationRule := assignVar_impl
+  implementationRule := fun scope => ⟨(assignVar_ideal scope).1, assignVar_impl scope⟩
   preservation := assignVar_erhaltung
   jointlySatisfiable := assignVar_erfuellbar
 
@@ -105,7 +105,7 @@ def returnValueProofs : RegistryEntry ``Stmt.ret ⟨.surface, Quellform.statemen
   acceptanceRule := returnValue_annahme
   idealRule := returnValue_ideal
   unitsAndCommutation := returnValue_einheit
-  implementationRule := returnValue_impl
+  implementationRule := fun scope => ⟨(returnValue_ideal scope).1, returnValue_impl scope⟩
   preservation := returnValue_erhaltung
   jointlySatisfiable := returnValue_erfuellbar
 
@@ -114,7 +114,7 @@ def ifElseProofs : RegistryEntry ``Stmt.ite ⟨.surface, Quellform.statements if
   acceptanceRule := ifElse_annahme
   idealRule := ifElse_ideal
   unitsAndCommutation := ifElse_einheit
-  implementationRule := ifElse_impl
+  implementationRule := fun scope => ⟨(ifElse_ideal scope).1, ifElse_impl scope⟩
   preservation := ifElse_erhaltung
   jointlySatisfiable := ifElse_erfuellbar
 
@@ -123,7 +123,7 @@ def bracedProofs : RegistryEntry ``BracedBlock.braces ⟨.surface, Quellform.sta
   acceptanceRule := braced_annahme
   idealRule := braced_ideal
   unitsAndCommutation := braced_einheit
-  implementationRule := braced_impl
+  implementationRule := fun scope => ⟨(braced_ideal scope).1, braced_impl scope⟩
   preservation := braced_erhaltung
   jointlySatisfiable := braced_erfuellbar
 
@@ -132,7 +132,7 @@ def subtractionProofs : RegistryEntry ``Arith.sub ⟨.surface, Quellform.stateme
   acceptanceRule := subtraction_annahme
   idealRule := subtraction_ideal
   unitsAndCommutation := subtraction_einheit
-  implementationRule := subtraction_impl
+  implementationRule := fun scope => ⟨(subtraction_ideal scope).1, subtraction_impl scope⟩
   preservation := subtraction_erhaltung
   jointlySatisfiable := subtraction_erfuellbar
 
@@ -141,7 +141,7 @@ def thenJumpProofs : RegistryEntry ``Befehl.springe ⟨.surface, Quellform.state
   acceptanceRule := thenJump_annahme
   idealRule := thenJump_ideal
   unitsAndCommutation := thenJump_einheit
-  implementationRule := thenJump_impl
+  implementationRule := fun scope => ⟨(thenJump_ideal scope).1, thenJump_impl scope⟩
   preservation := thenJump_erhaltung
   jointlySatisfiable := thenJump_erfuellbar
 
