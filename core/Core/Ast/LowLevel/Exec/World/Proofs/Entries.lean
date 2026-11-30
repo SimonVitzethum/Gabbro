@@ -52,17 +52,11 @@ theorem worldMeaningProof : WorldMeaningAussage := by
 
 theorem worldTotalProof : WorldTotalAussage := by
   intro form tree s
-  cases h : worldEvaluate tree s with
-  | none =>
-      right
-      refine ⟨rfl, ?_⟩
-      rintro ⟨result, hres⟩
-      have evaluated : worldEvaluate tree s = some result := hres.1
-      rw [h] at evaluated
-      cases evaluated
-  | some result =>
-      left
-      exact ⟨result, rfl, (worldEvaluate_iff_spec tree s result).1 h⟩
+  constructor
+  · rintro ⟨result, evaluated⟩
+    exact ⟨result, (worldEvaluate_iff_spec tree s result).1 evaluated⟩
+  · rintro ⟨result, specified⟩
+    exact ⟨result, (worldEvaluate_iff_spec tree s result).2 specified⟩
 
 theorem worldDecisionProof : WorldDecisionAussage := by
   intro form tree s
