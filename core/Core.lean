@@ -310,11 +310,11 @@ public import Core.Katalog.Rows.HardwareCore.Proofs
 public import Core.Maschine.Schritte.LaeufeCore
 public import Core.Maschine.Schritte.LaeufeCoreNonEmpty
 public import Core.Ziel.Korrektheit.Beweise2.ZielNICore
-public import Core.Ast.LowLevel.DeviceCoherence.Syntax
-public import Core.Ast.LowLevel.DeviceCoherence.State
-public import Core.Ast.LowLevel.DeviceCoherence.Meaning
-public import Core.Ast.LowLevel.DeviceCoherence.Obligations
-public import Core.Ast.LowLevel.DeviceCoherence.Proofs
-public import Core.Ast.LowLevel.DeviceCoherence.Registry
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Syntax
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.State
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Meaning
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Obligations
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Proofs
+public import Core.Ast.LowLevel.Exec.DeviceCoherence.Registry
 
 #check_core
