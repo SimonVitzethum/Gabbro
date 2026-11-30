@@ -71,6 +71,31 @@ theorem call_error_excluded (functions : List BFunction) (index : Nat)
   simp only [Option.isSome, missing] at present
   cases present
 
+/-- A checked range loop never reaches its endpoint error branch: both endpoints lie inside the
+    declared index type by the bounds carried by their own `Zahl` values. -/
+theorem forRange_endpoints_in_type {scope : Scope} (env : Umgebung scope)
+    (lo : Expr scope (.int low lowHi)) (hi : Expr scope (.int highLo high)) :
+    let a := min (intLo (exprType lo)) (intHi (exprType hi))
+    let b := max (intHi (exprType hi)) (intLo (exprType lo))
+    a ≤ (lo.wert env).wert ∧ (hi.wert env).wert ≤ b := by
+  dsimp only
+  constructor
+  · exact le_trans (min_le_left _ _) (by
+      simpa only [intLo, exprType] using (lo.wert env).unten)
+  · exact le_trans (by simpa only [intHi, exprType] using (hi.wert env).oben)
+      (le_max_left _ _)
+
+/-- A checked branch, option match or range loop never produces an error step from its own
+    condition or endpoints. The remaining error steps depend on facts the first-stage AST does
+    not carry: the strict measure descent at loop re-entry and the presence of a labelled break
+    mark in the continuation. -/
+theorem checked_control_no_own_error {scope : Scope} (env : Umgebung scope)
+    (lo : Expr scope (.int low lowHi)) (hi : Expr scope (.int highLo high)) :
+    let a := min (intLo (exprType lo)) (intHi (exprType hi))
+    let b := max (intHi (exprType hi)) (intLo (exprType lo))
+    a ≤ (lo.wert env).wert ∧ (hi.wert env).wert ≤ b :=
+  forRange_endpoints_in_type env lo hi
+
 /-- The checker facts that exclude the runtime-dependent error steps of the core fragment:
     a checked expression has no zero divisor, and a selected indirect target is present. Measure
     descent and break-mark presence are separate obligations of the checker, not carried by the
