@@ -42,7 +42,7 @@ theorem contGood_loop_frame {invs : (l : LoopSite) → LoopInv l} {functions : L
     invs (.while condition measure body) env ∧
     measureValue env measure ≤ remaining ∧
     LoopBodyGood n invs functions condition measure body env outer ∧
-    (exprBool env condition = false → ContGood (Nat.succ n) invs functions outer env) := by
+    (exprBool env condition = false → ContGood n invs functions outer env) := by
   rw [ContGood.eq_def (Nat.succ (Nat.succ n)) invs functions
     (BCont.cons (BFrame.loop condition measure body remaining) outer) env] at h
   simp only at h
@@ -57,7 +57,7 @@ theorem contGood_braced_frame {invs : (l : LoopSite) → LoopInv l} {functions :
     (identity : inner = bindings ++ outer) (outerRest : BCont outer) (env : Umgebung inner)
     (h : ContGood (Nat.succ (Nat.succ n)) invs functions
       (BCont.cons (BFrame.braced bindings identity) outerRest) env) :
-    ContGood (Nat.succ n) invs functions outerRest
+    ContGood n invs functions outerRest
       (Umgebung.schrumpfe bindings (transportEnv identity env)) := by
   rw [ContGood.eq_def (Nat.succ (Nat.succ n)) invs functions
     (BCont.cons (BFrame.braced bindings identity) outerRest) env] at h
@@ -73,8 +73,8 @@ theorem contGood_block_frame {invs : (l : LoopSite) → LoopInv l} {functions : 
     (block : BBlock result before after) (env : Umgebung before) (outerRest : BCont after)
     (h : ContGood (Nat.succ (Nat.succ n)) invs functions
       (BCont.cons (BFrame.block block) outerRest) env) :
-    BlockGood (Nat.succ n) invs functions block env outerRest
-      (fun {s} e r => ContGood (Nat.succ n) invs functions r e) := by
+    BlockGood n invs functions block env outerRest
+      (fun {s} e r => ContGood n invs functions r e) := by
   rw [ContGood.eq_def (Nat.succ (Nat.succ n)) invs functions
     (BCont.cons (BFrame.block block) outerRest) env] at h
   simp only at h
