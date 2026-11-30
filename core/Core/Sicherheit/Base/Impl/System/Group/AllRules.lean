@@ -434,7 +434,7 @@ theorem releaseRuleRefines : GroupRuleRefinesAussage releaseRule := by
     exact channel_toRef.2 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
-    rcases h with ⟨_, _, he, _⟩ | ⟨_, he, _⟩
+    rcases h with ⟨_, he, _⟩ | ⟨_, he, _⟩
     · cases he
     · cases he
 
@@ -486,32 +486,18 @@ theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage deviceFallibleRe
     · rcases h with ⟨_, _, he, _⟩
       cases he
 
-/-- The device control rules refine. -/
-theorem deviceControlRefines (rule : Ref.Ctx → GroupRule) (hrule : GroupRule)
-    (hcomp : ∀ s e t, hrule s e t → ToRefCompatAussage s t e) :
-    GroupRuleRefinesAussage hrule := by
-  apply compatRefines hrule hcomp
-  intro s t h
-  exfalso
-  rcases h with ⟨c, h⟩
-  rcases h with ⟨_, he, _⟩ | ⟨_, he, _⟩ | ⟨_, he, _⟩ | ⟨_, he, _⟩
-  · cases he
-  · cases he
-  · cases he
-  · cases he
-
 /-- The suspend and resume rules refine. -/
 theorem suspendSystemRefines : GroupRuleRefinesAussage suspendSystemRule := by
-  apply stepAussageRefines (fun c : Ref.Ctx => suspendCoreStep c) suspendSystemRule
+  apply stepAussageRefines (fun c : Ref.Ctx => Group.suspendCoreStep c) suspendSystemRule
   intro s e t hr
-  rcases suspendSystem s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
+  rcases Group.suspendSystem s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨c, he, htref⟩
   · exact Or.inr ⟨k, he, ht⟩
 
 theorem resumeArrivalRefines : GroupRuleRefinesAussage resumeArrivalRule := by
-  apply stepAussageRefines (fun p : Ref.Ctx × BaseSystem => resumeArrivalStep p.1 p.2) resumeArrivalRule
+  apply stepAussageRefines (fun p : Ref.Ctx × BaseSystem => Group.resumeArrivalStep p.1 p.2) resumeArrivalRule
   intro s e t hr
-  rcases resumeArrival s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
+  rcases Group.resumeArrival s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨(c, s), he, htref⟩
   · exact Or.inr ⟨k, he, ht⟩
 
