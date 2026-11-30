@@ -194,7 +194,7 @@ private theorem lzvNach (u : Ast.Unit) {b : Befehl} {c : Kontext} {s : Zustand}
   exact lzvUpdate u ok (lzvTransferGrenze u here lookup s.regionLive stapel v (ok c))
 
 private theorem lzvFaedenNach (u : Ast.Unit) {b : Befehl}
-    {c : Kontext} {s : Zustand} {plans : List Plan} {stapel : Option Nat}
+    {c : Kontext} {s : Zustand} {stapel : Option Nat}
     (ok : ∀ d, LaderZaehlungVoll u (s.lokal d))
     (here : LaderLage u (s.lokal c))
     (lookup : (programm u).code[(s.lokal c).pc]? = some b) :
