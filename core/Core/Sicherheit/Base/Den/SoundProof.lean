@@ -98,18 +98,18 @@ theorem Den.coreErrorSound {functions : List BFunction} {before after : Scope}
      and the two agree because the search skips the trailing done block. -/
 theorem Den.coreReturnSound {functions : List BFunction} {before after : Scope}
     {result : Option (Ty .value)} (env : DenEnv before) (form : BCore result before after)
-    (slot : Option Slot) (envAfter : Umgebung after) (rest : BCont after) (target : BaseConfig)
+    (slot : Option Slot) (pack : EnvPack) (rest : BCont after) (target : BaseConfig)
     (start : startOfSubject (DenSubject.core form env) rest functions = target)
     (search : target =
-      (seekReturn slot envAfter functions
+      (seekReturn slot pack.env functions
         (restCont (BBlock.done : BBlock result after after) rest)).getD
-        (mk envAfter BCont.nil (.done slot) functions)) :
+        (mk pack.env BCont.nil (.done slot) functions)) :
     ∃ c, BaseSteps (startOfSubject (DenSubject.core form env) rest functions) c ∧
       DenTarget functions rest (.returned slot : Outcome result after) c := by
   refine ⟨target, ?_, ?_⟩
   · rw [start]
     exact .refl
-  · refine ⟨⟨envAfter⟩, ?_⟩
+  · refine ⟨pack, ?_⟩
     rw [search]
     unfold restCont
     simp only [seekReturn]
@@ -275,7 +275,7 @@ theorem Den.returnValueOk_sound {functions : List BFunction} {before : Scope}
           Wert.widen (exprType value) expected fits (value.wert env.toEnv)⟩) : Outcome result before) c := by
   let slot : Option Slot := some ⟨expected,
     Wert.widen (exprType value) expected fits (value.wert env.toEnv)⟩
-  apply Den.coreReturnSound env (.returnValue declared value fits) slot env.toEnv BCont.nil
+  apply Den.coreReturnSound env (.returnValue declared value fits) slot ⟨env.toEnv⟩ BCont.nil
     ((seekReturn slot env.toEnv functions
       (restCont (BBlock.done : BBlock result before before) BCont.nil)).getD
       (mk env.toEnv BCont.nil (.done slot) functions))
@@ -293,7 +293,7 @@ theorem Den.returnVoid_sound {functions : List BFunction} {before : Scope}
       (DenSubject.core (.returnVoid declared : BCore result before before) env)
         BCont.nil functions) c ∧
       DenTarget functions BCont.nil (.returned none : Outcome result before) c := by
-  apply Den.coreReturnSound env (.returnVoid declared) none env.toEnv BCont.nil
+  apply Den.coreReturnSound env (.returnVoid declared) none ⟨env.toEnv⟩ BCont.nil
     ((seekReturn none env.toEnv functions
       (restCont (BBlock.done : BBlock result before before) BCont.nil)).getD
       (mk env.toEnv BCont.nil (.done none) functions))
