@@ -22,7 +22,7 @@ abbrev ConfigPost := {s : Scope} → Umgebung s → BCont s → Prop
 /-- The semantic body condition of a loop: the written induction step holds for every body run
     that returns to the loop head. -/
 def BodyGood (functions : List BFunction) (invs : (l : LoopSite) → LoopInv l)
-    {scope result : Scope} (condition : Expr scope .bool) (measure : Measure scope)
+    {scope : Scope} {result : Option (Ty .value)} (condition : Expr scope .bool) (measure : Measure scope)
     (body : BBraced result scope) (env : Umgebung scope) (post : Umgebung scope → Prop) : Prop :=
   invs (.while condition measure body) env →
   exprBool env condition = true →
@@ -32,7 +32,7 @@ def BodyGood (functions : List BFunction) (invs : (l : LoopSite) → LoopInv l)
     induction step over its body. This is the structural side of the checked loop bundle; the
     machine-level `LoopVC` carries the same step as a semantic condition over `BodyRel`. -/
 def LoopVCsGood (functions : List BFunction) (invs : (l : LoopSite) → LoopInv l) : Prop :=
-  ∀ {scope result : Scope} (condition : Expr scope .bool) (measure : Measure scope)
+  ∀ {scope : Scope} {result : Option (Ty .value)} (condition : Expr scope .bool) (measure : Measure scope)
     (body : BBraced result scope) (env : Umgebung scope),
     invs (.while condition measure body) env →
     exprBool env condition = true →
@@ -150,6 +150,8 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
                 let next := measureValue env measure
                 BlockGood n invs functions block env
                   (BCont.cons (BFrame.loop condition measure body next) (restCont rest outerRest)) post)
+      | .variantMatch _ _ => True
+      | .optionMatch _ _ _ _ _ => True
       | .forRange _ _ _ _ _ _ _ => True
       | .forever _ _ => True
       | .callDirect _ => True
@@ -162,25 +164,16 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
       | .bindCall _ _ _ _ _ => True
       | .returnOption _ _ => True
       | .narrowElse _ _ _ _ _ _ _ => True
-end
 termination_by
   ContGood n => n
   FrameGood n => n
   BlockGood n => n
   StmtGood n => n
   CoreGood n => n
+end
 
 /-- A configuration is good at depth `n` when its continuation is. -/
 def ConfigGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
     (c : BaseConfig) : Prop :=
   c.status = .running → ContGood n invs functions c.rest c.env
 
-/-- The invariant at the head of a loop frame is part of `FrameGood`. -/
-theorem activeLoopsInv_of_contGood {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
-    {n : Nat} {scope : Scope} {rest : BCont scope} {env : Umgebung scope}
-    (h : ContGood (n + 1) invs functions (BCont.cons rest rest) env) : True := by
-  trivial
-
-end Gabbro.Core.Base.Impl
-
-end
