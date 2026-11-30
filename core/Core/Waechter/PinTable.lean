@@ -285,7 +285,23 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 11626047528780300605),
   (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 5435198555702674116),
   (`Gabbro.Core.Ref.elapsed_prefix_leAussage, 12156627123845432745),
-  (`Gabbro.Core.Ref.elapsed_step_leAussage, 12968318521441959503)
+  (`Gabbro.Core.Ref.elapsed_step_leAussage, 12968318521441959503),
+  (`Gabbro.Core.Base.Impl.SystemRunBarrierCompleteAllRulesAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunBarrierCompleteAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunConstTimeAllRulesAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunConstTimeAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunCrashConsistentAllRulesAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunCrashConsistentAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunDevicePhaseAllRulesAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunDevicePhaseAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunErasureOrderAllRulesAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunErasureOrderAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunJumpDeclaredAllRulesAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunJumpDeclaredAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunLockDisciplineAllRulesAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunLockDisciplineAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunRightsOnlyShrinkAllRulesAussage, 0),
+  (`Gabbro.Core.Base.Impl.SystemRunRightsOnlyShrinkAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
