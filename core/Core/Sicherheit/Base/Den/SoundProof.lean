@@ -62,9 +62,10 @@ theorem Den.coreNormalSound {functions : List BFunction} {before after : Scope}
     (BCont.cons (BFrame.block (BBlock.done : BBlock result after after)) rest) .running functions
   let final : BaseConfig := mk extended rest .running functions
   refine ⟨final, ?_, ?_⟩
-  · have hstart : startOfSubject (DenSubject.core form env) rest functions = mid := by
-      unfold startOfSubject
-      rw [step]
+  ·     have hstart : startOfSubject (DenSubject.core form env) rest functions = mid := by
+      change (stepCore env.toEnv functions form (BBlock.done : BBlock result after after) rest).getD
+        (mk env.toEnv BCont.nil .running functions) = mid
+      simp only [step]
       rfl
     rw [hstart]
     refine .tail (next := final) ?stepFinal .refl
