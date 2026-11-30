@@ -97,7 +97,7 @@ theorem runNoLeak_fwd : ∀ i j, Hb runNoLeak i j → i < j := by
   exact hb_forward_of (fun a b (hh : runNoLeak.po a b) => hh.1) runNoLeak_sw h
 
 theorem runNoLeak_hb01 : Hb runNoLeak 0 1 := by
-  have hpo : runNoLeak.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  have hpo : runNoLeak.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runNoLeak_spatial : Spatial runNoLeak := by
@@ -180,8 +180,8 @@ theorem runNoLeak_activeonly : ActiveOnly runNoLeak := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.endCtx 0) := (runNoLeak_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩; simp at heq
-  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.endCtx 0) := (runNoLeak_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩; simp at heq
+  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.endCtx 0) := (runNoLeak_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩; exact Ev.noConfusion heq
+  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.endCtx 0) := (runNoLeak_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩; exact Ev.noConfusion heq
 theorem runNoLeak_crashconsistent : CrashConsistent runNoLeak := by
   intro i hc
   rcases runNoLeak_event i _ hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

@@ -156,23 +156,23 @@ theorem runCurrent_fwd : ∀ i j, Hb runCurrent i j → i < j := by
   exact hb_forward_of (fun a b (hh : runCurrent.po a b) => hh.1) runCurrent_sw h
 
 theorem runCurrent_hb12 : Hb runCurrent 1 2 := by
-  have hpo : runCurrent.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  have hpo : runCurrent.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb13 : Hb runCurrent 1 3 := by
-  have hpo : runCurrent.po 1 3 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  have hpo : runCurrent.po 1 3 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb23 : Hb runCurrent 2 3 := by
-  have hpo : runCurrent.po 2 3 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  have hpo : runCurrent.po 2 3 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb34 : Hb runCurrent 3 4 := by
-  have hpo : runCurrent.po 3 4 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  have hpo : runCurrent.po 3 4 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb04 : Hb runCurrent 0 4 := by
-  have hpo : runCurrent.po 0 4 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  have hpo : runCurrent.po 0 4 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_spatial : Spatial runCurrent := by
@@ -189,7 +189,7 @@ theorem runCurrent_spatial : Spatial runCurrent := by
       cases hw
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
       · exact ⟨0, 0, rfl⟩
-      · exact ⟨by decide, by decide⟩
+      · exact ⟨by omega, by omega⟩
 
 theorem runCurrent_temporal : Temporal runCurrent := by
   refine ⟨?_, ?_, ?_⟩
@@ -299,7 +299,7 @@ theorem runCurrent_not_current : ¬ Current runCurrent := by
   rw [e2eq] at hrecv
   cases hrecv
   have e3eq : runCurrent.event 3 = some (Ev.recv 0 ⟨0, 9, 0⟩) := rfl
-  have hbad := hnone 3 0 ⟨0, 9, 0⟩ e3eq rfl (by decide) ⟨runCurrent_hb23, runCurrent_hb34⟩
+  have hbad := hnone 3 0 ⟨0, 9, 0⟩ e3eq rfl (by omega) ⟨runCurrent_hb23, runCurrent_hb34⟩
   exact hbad
 
 theorem runCurrent_racefree : RaceFree runCurrent := by
@@ -365,8 +365,8 @@ theorem runCurrent_activeonly : ActiveOnly runCurrent := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.ask 0 0) ∨ (s = 2 ∧ (Ev.suspend e.ctx) = Ev.recv 0 ⟨0, 0, 0⟩) ∨ (s = 3 ∧ (Ev.suspend e.ctx) = Ev.recv 0 ⟨0, 9, 0⟩) ∨ (s = 4 ∧ (Ev.suspend e.ctx) = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none⟩ (some 2) 0) := (runCurrent_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; simp at heq
-  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.ask 0 0) ∨ (s = 2 ∧ (Ev.stopCore e.ctx k) = Ev.recv 0 ⟨0, 0, 0⟩) ∨ (s = 3 ∧ (Ev.stopCore e.ctx k) = Ev.recv 0 ⟨0, 9, 0⟩) ∨ (s = 4 ∧ (Ev.stopCore e.ctx k) = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none⟩ (some 2) 0) := (runCurrent_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; simp at heq
+  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.ask 0 0) ∨ (s = 2 ∧ (Ev.suspend e.ctx) = Ev.recv 0 ⟨0, 0, 0⟩) ∨ (s = 3 ∧ (Ev.suspend e.ctx) = Ev.recv 0 ⟨0, 9, 0⟩) ∨ (s = 4 ∧ (Ev.suspend e.ctx) = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none⟩ (some 2) 0) := (runCurrent_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; exact Ev.noConfusion heq
+  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.ask 0 0) ∨ (s = 2 ∧ (Ev.stopCore e.ctx k) = Ev.recv 0 ⟨0, 0, 0⟩) ∨ (s = 3 ∧ (Ev.stopCore e.ctx k) = Ev.recv 0 ⟨0, 9, 0⟩) ∨ (s = 4 ∧ (Ev.stopCore e.ctx k) = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none⟩ (some 2) 0) := (runCurrent_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; exact Ev.noConfusion heq
 theorem runCurrent_crashconsistent : CrashConsistent runCurrent := by
   intro i hc
   rcases runCurrent_event i _ hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |

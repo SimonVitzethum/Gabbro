@@ -164,11 +164,11 @@ theorem runRaceFree_fwd : ∀ i j, Hb runRaceFree i j → i < j := by
   exact hb_forward_of (fun a b (hh : runRaceFree.po a b) => hh.1) runRaceFree_sw h
 
 theorem runRaceFree_hb01 : Hb runRaceFree 0 1 := by
-  have hpo : runRaceFree.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  have hpo : runRaceFree.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRaceFree_hb12 : Hb runRaceFree 1 2 := by
-  have hpo : runRaceFree.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  have hpo : runRaceFree.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRaceFree_hb23 : Hb runRaceFree 2 3 := by
@@ -182,7 +182,7 @@ theorem runRaceFree_hb03 : Hb runRaceFree 0 3 :=
   Hb.trans runRaceFree_hb01 (Hb.trans runRaceFree_hb12 runRaceFree_hb23)
 
 theorem runRaceFree_hb04 : Hb runRaceFree 0 4 := by
-  have hpo : runRaceFree.po 0 4 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  have hpo : runRaceFree.po 0 4 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRaceFree_hb13 : Hb runRaceFree 1 3 :=
@@ -256,14 +256,14 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
       cases hw
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
       · exact ⟨0, 0, rfl⟩
-      · exact ⟨by decide, by decide⟩
+      · exact ⟨by omega, by omega⟩
   · cases heq
     refine ⟨?_, ?_⟩
     · intro hw
       rfl
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
       · exact ⟨0, 0, rfl⟩
-      · exact ⟨by decide, by decide⟩
+      · exact ⟨by omega, by omega⟩
 
 theorem runRaceFree_temporal : Temporal runRaceFree := by
   refine ⟨?_, ?_, ?_⟩
