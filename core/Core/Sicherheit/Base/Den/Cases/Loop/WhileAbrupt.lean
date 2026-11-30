@@ -20,7 +20,9 @@ theorem denSound_whileAbrupt {functions : List BFunction} {before : Scope}
     (body : BBraced result before) (env : DenEnv before) (abrupt outcome : Outcome result before)
     (holds : exprBool env.toEnv condition = true)
     (evalBody : Den functions (DenSubject.braced body env) abrupt)
-    (ihBody : DenSound evalBody) (prop : Outcome.propagate abrupt outcome) :
+    (ihBody : ∀ rest : BCont before,
+      ∃ c, BaseSteps (startOfSubject (DenSubject.braced body env) rest functions) c ∧
+        DenTarget functions rest abrupt c) (prop : Outcome.propagate abrupt outcome) :
     ∀ rest : BCont before,
       (∀ (label : Identifier) (pack : EnvPack), abrupt = .broke label pack →
         (seekBreak label functions rest).isSome = true) →
@@ -30,7 +32,7 @@ theorem denSound_whileAbrupt {functions : List BFunction} {before : Scope}
   intro rest caught
   cases body with
   | braces block =>
-      let loopRest : BCont (DenSubject.braced (.braces block) env).scope :=
+      let loopRest : BCont before :=
         BCont.cons (BFrame.loop condition measure (.braces block) (measureValue env.toEnv measure))
           (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
       have start :
@@ -51,7 +53,6 @@ theorem denSound_whileAbrupt {functions : List BFunction} {before : Scope}
             refine ⟨envS, ?_⟩
             rw [hc]
             simp only [loopRest, seekReturn]
-            rfl
         | broke label pack =>
             have sbSome : (seekBreak label functions rest).isSome = true := caught label pack rfl
             rcases Option.isSome_iff_exists.mp sbSome with ⟨next, hnext⟩

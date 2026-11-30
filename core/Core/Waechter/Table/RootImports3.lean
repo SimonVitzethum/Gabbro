@@ -219,7 +219,7 @@ public import Core.Trusted.Proofs.System.Group.Security.Measure
 public import Core.Trusted.Proofs.System.Group.Security.Attest
 public import Core.Trusted.Proofs.System.Group.Security.EraseHigh
 public import Core.Trusted.Proofs.System.Group.Security.All
-public import Core.Trusted.Proofs.System.Group.AllRules
+public import Core.Trusted.Proofs.System.Group.Combined.AllRules
 public import Core.Katalog.Rows.HardwareCore.Form
 public import Core.Katalog.Rows.HardwareCore.Proofs
 public import Core.Maschine.Schritte.LaeufeCore
