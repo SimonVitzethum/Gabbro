@@ -2,8 +2,8 @@ module
 
 public import Core.Trusted.Proofs.System.Group.AllRules
 public import Core.Trusted.Safety
-public import Core.Trusted.Discharge.Memory
-public import Core.Trusted.Discharge.CoreConc
+public import Core.Trusted.Proofs.System.Discharge.Memory
+public import Core.Trusted.Proofs.System.Discharge.CoreConc
 
 /-
   Per-rule carriers of the six reference properties that the group Aussagen actually establish.

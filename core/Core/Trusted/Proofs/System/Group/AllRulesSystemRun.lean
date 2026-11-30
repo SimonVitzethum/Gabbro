@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Proofs.System.Group.AllRulesGuarantee
 public import Core.Trusted.Proofs.System.Group.AllRulesRefines
-public import Core.Trusted.Discharge.Init
+public import Core.Trusted.Proofs.System.Discharge.Init
 
 /-
   The trace consequences for `allRules`: the six step properties now hold without any bundle
