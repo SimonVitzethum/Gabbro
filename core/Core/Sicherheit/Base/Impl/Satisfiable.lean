@@ -127,8 +127,7 @@ def belowBranch (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
   BCont.cons (loopFrame current h0) restAfterRange
 
 def rangeRest (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
-  BCont.cons (BFrame.block rangeBodyBlock) <| BCont.cons bracedRange <|
-  belowBranch current h0
+  BCont.cons (BFrame.block rangeBodyBlock) <| belowBranch current h0
 
 def branchCont (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
   BCont.cons (BFrame.block (result := some (.int 0 0)) BBlock.done) <| belowBranch current h0
@@ -176,9 +175,7 @@ def c14 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 2 (by omega)) re
 def witnessRun : List BaseConfig :=
   [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14]
 
-theorem step_c0 : BaseStep c0 c1 := by
-  unfold BaseStep baseStep c0 c1 witnessStart indexEnv rangeRest belowBranch loopFrame
-  rfl
+theorem step_c0 : BaseStep c0 c1 := by rfl
 theorem step_c1 : BaseStep c1 c2 := by rfl
 theorem step_c2 : BaseStep c2 c3 := by rfl
 theorem step_c3 : BaseStep c3 c4 := by rfl
