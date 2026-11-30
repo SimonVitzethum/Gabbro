@@ -304,3 +304,33 @@ theorem armv8ZuImmErfuellbar : Armv8ZuImmErfuellbarAussage := by
 end Graph
 
 end Gabbro.Core.Speicher
+
+/-
+  OPEN STEP (`armv8_to_imm`, unconditional). `armv8ZuImm` above is proved; the three premises of
+  `Armv8ZuImmAussage` that are not discharged here are still obligations:
+
+  (1) `hb_irrefl` and `kohaerent`. `eco_intern` shows the whole return edge of the coherence cycle
+      is an internal-visibility path and `sw_intern_zugriff` shows every synchronisation between
+      accesses is internal. What remains is the cross-location `po` segment of an `hb` path: it is
+      not a `a64internSchritt` (which contains only same-location `po`) and it is not `a64ob`
+      unless it begins at an acquire or ends at a release. The missing lemma is
+
+        theorem kohaerent_von_sw_quer (hwf : a64ImmWohldefiniert G Z)
+          (hk : G.a64AArch64Konsistent Z) {a b : E} (h : G.hb a b) (heco : G.eco b a) : False
+
+      Sketch: decompose `h` into maximal internal segments (`Ob.lean`'s `InternKette`) joined by
+      cross-location `po`; at each join the `billigCtrl` edge closes a read-to-store segment in
+      `a64dob`, and a write-to-read or write-to-write segment must be closed in `a64ob` at a
+      release head or acquire tail. Contract the mixed `a64ob`/internal cycle to one of `hk.extern`
+      or `hk.intern`. `hb_irrefl` is the same contraction with `heco` trivial. This is the same
+      gap as `Lowering/AArch64/Ob.lean` (after its line 91) and `Imm/Komposition.lean` (line 40);
+      no counterexample to the clause has been found.
+
+  (2) Remaining `immAr` inclusions into `a64ob`. `rfe`, the release/acquire `bob` clauses, `ppo`
+      (`ppo_in_ob`) and `detour` (`detour_in_ob`) are proved. Missing: `immBob`'s fence clauses
+      (`po;[F]`, `[F];po`) because the row's DMB clauses require `po` on both sides; `immPsc`,
+      which needs (1) and `a64bob_von_dmb_voll` at SC fence endpoints; the strong-write clause
+      `(I.stark a ∧ po a b ∧ schreibt b)`, which has no `a64dob` counterpart for a cross-location
+      pair of writes. Each must be closed by a path contraction as in (2) of `Imm/AArch64.lean`,
+      not by weakening `ImmKonsistent`.
+ -/
