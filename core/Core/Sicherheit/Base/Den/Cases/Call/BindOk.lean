@@ -48,7 +48,7 @@ theorem denSound_bindOk_error {functions : List BFunction} {result : Option (Ty 
       (some calleeEnv.toEnv : Option (Umgebung fn.parameters.reverse)))
     (kind : Abschluss)
     (evalBody : Den functions (DenSubject.braced fn.body calleeEnv) (.error kind))
-    (evalBody_ih : ∀ rest : BCont (written.binding name false false :: before),
+    (evalBody_ih : ∀ rest : BCont fn.parameters.reverse,
       ∃ c, BaseSteps (startOfSubject (DenSubject.braced fn.body calleeEnv) rest functions) c ∧
         DenTarget functions rest (.error kind : Outcome fn.result fn.parameters.reverse) c) :
     ∀ rest : BCont (written.binding name false false :: before),
@@ -84,7 +84,7 @@ theorem denSound_bindOk_returnedNone {functions : List BFunction} {result : Opti
     (bound : bindArgsFor env.toEnv call.args fn.parameters =
       (some calleeEnv.toEnv : Option (Umgebung fn.parameters.reverse)))
     (evalBody : Den functions (DenSubject.braced fn.body calleeEnv) (.returned none))
-    (evalBody_ih : ∀ rest : BCont (written.binding name false false :: before),
+    (evalBody_ih : ∀ rest : BCont fn.parameters.reverse,
       ∃ c, BaseSteps (startOfSubject (DenSubject.braced fn.body calleeEnv) rest functions) c ∧
         DenTarget functions rest (.returned none : Outcome fn.result fn.parameters.reverse) c) :
     ∀ rest : BCont (written.binding name false false :: before),
