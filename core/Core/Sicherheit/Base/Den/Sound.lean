@@ -41,12 +41,12 @@ theorem seekReturn_isSome {cScope rScope : Scope} (slot : Option Slot) (env : Um
           cases slot with
           | none =>
               exact ⟨halt callerEnv BCont.nil functions .ungueltigerWert, by simp only [seekReturn]⟩
-          | some ⟨ty, value⟩ =>
-              if h : ty = binding.type then
-                exact ⟨advance (Umgebung.erweitere callerEnv binding (cast (congrArg Wert h) value))
+          | some val =>
+              rcases val with ⟨ty, value⟩
+              by_cases h : ty = binding.type
+              · exact ⟨advance (Umgebung.erweitere callerEnv binding (cast (congrArg Wert h) value))
                   tailBlock outerRest .running functions, by simp only [seekReturn, h]⟩
-              else
-                exact ⟨halt callerEnv BCont.nil functions .ungueltigerWert, by simp only [seekReturn, h]⟩
+              · exact ⟨halt callerEnv BCont.nil functions .ungueltigerWert, by simp only [seekReturn, h]⟩
       | block current => simpa only [seekReturn] using ih
       | braced bindings identity => simpa only [seekReturn] using ih
       | loop condition measure body remaining => simpa only [seekReturn] using ih
