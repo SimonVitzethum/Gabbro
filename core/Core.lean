@@ -131,6 +131,6 @@ public import Core.Katalog.Rows.RiscV.Lowering.StandardKorrekt
 public import Core.Katalog.Rows.RiscV.Lowering.StandardVergleich
 
 
-public import Core.Ast.SExpr.Res
+public import Core.Ast.Expression.SExprRes
 
 #check_core
