@@ -49,7 +49,7 @@ def groupSample : BaseSystem where
     held := fun c => if c = 0 then [groupSampleCap] else [] }
 
 def sampleMap : MapReq := { c := 0, space := 0, base := 20, size := 4, label := 0, dur := 0 }
-def sampleStateDecl : StateDeclReq := { c := 1 }
+def sampleStateDecl : StateDeclReq := { c := 1, state := 7 }
 def sampleWait : WaitInterruptReq := { c := 1, vector := 7 }
 def sampleStop : StopCoreReq := { c := 0, core := 0 }
 
@@ -113,6 +113,8 @@ def s1 : BaseSystem := applyStep groupSample (mapStep sampleMap)
 
 def e1 : Option BaseEvent := some (.ref (mapStep sampleMap))
 def e2 : Option BaseEvent := none
+def eDecl : Option BaseEvent := some (.ref (.declare 1 7))
+def s2 : BaseSystem := applyStep s1 (stateDeclStep sampleStateDecl)
 
 theorem mapGroupStep : SysStep groupSample e1 s1 := by
   apply SysStep.extStep externalGroupRules BName.map groupSample s1 e1
@@ -120,10 +122,10 @@ theorem mapGroupStep : SysStep groupSample e1 s1 := by
     (fun u => applyStep u (mapStep p)) ErrorKind.accessWithoutHandle groupSample e1 s1
   exact ⟨sampleMap, Or.inl ⟨groupSample_mapOk, rfl, rfl⟩⟩
 
-theorem stateDeclGroupStep : SysStep s1 e2 s1 := by
-  apply SysStep.extStep externalGroupRules BName.stateDecl s1 s1 e2
-  change ∃ p : StateDeclReq, ruleFrom (fun u => stateDeclOk u p) none (fun u => u)
-    ErrorKind.accessWithoutHandle s1 e2 s1
+theorem stateDeclGroupStep : SysStep s1 eDecl s2 := by
+  apply SysStep.extStep externalGroupRules BName.stateDecl s1 s2 eDecl
+  change ∃ p : StateDeclReq, ruleFrom (fun u => stateDeclOk u p) (some (stateDeclStep p))
+    (fun u => applyStep u (stateDeclStep p)) ErrorKind.accessWithoutHandle s1 eDecl s2
   exact ⟨sampleStateDecl, Or.inl
     ⟨applyStep_active groupSample (mapStep sampleMap) 1 groupSample_active1, rfl, rfl⟩⟩
 
@@ -147,7 +149,7 @@ def ExternalGroupSatisfiableAussage : Prop :=
     s.contexts 0 ≠ none ∧ s.contexts 1 ≠ none ∧ es.length ≥ 3 ∧ SysRun s es t
 
 theorem externalGroup_satisfiable : ExternalGroupSatisfiableAussage := by
-  refine ⟨groupSample, s1, [e1, e2, e2, e2], ?_, ?_, ?_, ?_⟩
+  refine ⟨groupSample, s2, [e1, e2, e2, eDecl], ?_, ?_, ?_, ?_⟩
   · change (if (0 : Nat) = 0 then some c0 else if 0 = 1 then some c0 else none) ≠ none
     rw [if_pos rfl]
     exact Option.some_ne_none c0
@@ -156,8 +158,8 @@ theorem externalGroup_satisfiable : ExternalGroupSatisfiableAussage := by
     exact Option.some_ne_none c0
   · simp only [List.length_cons, List.length_nil]
     omega
-  · exact SysRun.cons mapGroupStep (SysRun.cons stateDeclGroupStep
-      (SysRun.cons waitInterruptGroupStep (SysRun.cons stopCoreGroupStep (SysRun.nil s1))))
+  · exact SysRun.cons mapGroupStep (SysRun.cons waitInterruptGroupStep
+      (SysRun.cons stopCoreGroupStep (SysRun.cons stateDeclGroupStep (SysRun.nil s2))))
 
 def ExternalGroupToRefAussage : Prop :=
   mapCase ∧ unmapCase ∧ protectCase ∧ flushCase ∧ stateDeclCase ∧ jumpCase ∧
