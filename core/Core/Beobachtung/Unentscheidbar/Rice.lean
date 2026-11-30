@@ -89,7 +89,7 @@ theorem RiceAussage_erfuellbar (s : SimulationsSubstrat) :
   · intro p₁ p₂ h
     exact h 0 0
   · refine ⟨Nat.Partrec.Code.const 0, ?_⟩
-    exact (s.treue (Nat.Partrec.Code.const 0) 0 0).1 (by simp)
+    exact (s.treue (Nat.Partrec.Code.const 0) 0 0).1 (by simp only [Nat.Partrec.Code.eval_const])
   · refine ⟨Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1), ?_⟩
     intro h
     have heval : Nat.Partrec.Code.eval (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 =
@@ -106,7 +106,7 @@ theorem RiceAussage_erfuellbar (s : SimulationsSubstrat) :
         rcases (Nat.rfind_dom).1 hdom with ⟨n, htrue, _⟩
         simp at htrue
       rw [hr]
-      simp
+      simp only [Part.map_none]
     have hsome : Nat.Partrec.Code.eval (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 =
         Part.some 0 := (s.treue (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 0).2 h
     rw [heval] at hsome
