@@ -64,11 +64,13 @@ theorem abgeschlossen_bleibt_ohne_kopf (plan : Bauplan) (frag : Fragment)
           by_cases hcc : c0 = c
           · subst c0
             obtain ⟨i, hi, _⟩ := regel
+            change kopf (verknuepfteFragmente plan).code (ρ.zeit.zustand j) c = some i at hi
             have hnone := abgeschlossen_ohne_kopf (verknuepfteFragmente plan).code
               (ρ.zeit.zustand j) c hab
             rw [hi] at hnone
             cases hnone
           · obtain ⟨i, hi, idealStep⟩ := regel
+            change kopf (verknuepfteFragmente plan).code (ρ.zeit.zustand j) c0 = some i at hi
             have hbpriv : i.Privat := hpriv i (kopf_mem hi)
             exact frameAbgeschlossen_nach_lokal c
               ((StimmtAmKontext_nach_kontext_anderer (verknuepfteFragmente plan)
