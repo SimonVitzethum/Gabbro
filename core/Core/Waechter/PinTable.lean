@@ -264,13 +264,13 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Speicher.XTsoN5VerbotenAussage, 4467098343451683550),
   (`Gabbro.Core.Speicher.XTsoN6ErlaubtAussage, 11836203353778248712),
   (`Gabbro.Core.Speicher.XTsoN7ErlaubtAussage, 13433405862469935361),
-  (`Gabbro.Core.Base.Impl.AllRulesErfuellbarAussage, 1),
-  (`Gabbro.Core.Base.Impl.SystemRunConfinementAllRulesAussage, 1),
-  (`Gabbro.Core.Base.Impl.SystemRunErasureAllRulesAussage, 1),
-  (`Gabbro.Core.Base.Impl.SystemRunLeakFreeAllRulesAussage, 1),
-  (`Gabbro.Core.Base.Impl.SystemRunMemorySafeAllRulesAussage, 1),
-  (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAllRulesAussage, 1),
-  (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAllRulesAussage, 1)
+  (`Gabbro.Core.Base.Impl.AllRulesErfuellbarAussage, 3711418762799016309),
+  (`Gabbro.Core.Base.Impl.SystemRunConfinementAllRulesAussage, 4302324234961774140),
+  (`Gabbro.Core.Base.Impl.SystemRunErasureAllRulesAussage, 1502792859894683835),
+  (`Gabbro.Core.Base.Impl.SystemRunLeakFreeAllRulesAussage, 1944022193863350601),
+  (`Gabbro.Core.Base.Impl.SystemRunMemorySafeAllRulesAussage, 3876374020972295747),
+  (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAllRulesAussage, 11335517351574797723),
+  (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAllRulesAussage, 4257852848777592697)
 ]
 
 end Gabbro.Core.Waechter
