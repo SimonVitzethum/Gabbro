@@ -13,6 +13,7 @@ meta import Core.Ast.Inventory.Entries.Tuples
 meta import Core.Ast.Inventory.Entries.WrittenTypeStatements
 meta import Core.Ast.Inventory.Entries.Text
 meta import Core.Ast.Inventory.Entries.ScalarTypes
+meta import Core.Ast.Expression.Index.Registry
 meta import Core.Ast.LowLevel.Mem.Proofs.Entries
 meta import Core.Ast.LowLevel.Iommu.SpaceEntry
 meta import Core.Ast.LowLevel.Iommu.DiscoveryEntry
@@ -20,12 +21,15 @@ meta import Core.Ast.LowLevel.Iommu.AttachmentEntry
 meta import Core.Ast.LowLevel.Iommu.FaultEntry
 meta import Core.Ast.LowLevel.Exec.Proofs.Entries
 meta import Core.Ast.LowLevel.Cell.Proofs.Entries
+meta import Core.Ast.LowLevel.Exec.Guest.Registry
+meta import Core.Ast.LowLevel.Exec.World.Proofs.Entries
 meta import Core.Ast.LowLevel.Proofs.RegionRegistry
 meta import Core.Ast.Semantik.Runtime.Klasse.Pflichten
 meta import Core.Ast.Semantik.Runtime.Atom.Aussagen
 meta import Core.Ast.Semantik.Runtime.Faden.Aussagen
 meta import Core.Ast.Semantik.Runtime.Faden.Offen
 meta import Core.Ast.Semantik.Runtime.Faden.Beweise.Registry
+meta import Core.Sicherheit.Crypto.Proofs.Entries
 public meta import Core.Waechter.AussagePins
 public meta import Core.Waechter.AussagenErweitert
 public meta import Core.Waechter.Binder
@@ -55,6 +59,15 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.copyVm, `Gabbro.Core.Ast.LowLevel.guestCopyCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.createNestedVcpu, `Gabbro.Core.Ast.LowLevel.nestedVcpuCreateCoreEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestInstruction.enterNestedVm, `Gabbro.Core.Ast.LowLevel.nestedVcpuEnterCoreEntry)], #[]⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.GuestRightTree, `Gabbro.Core.Ast.LowLevel.guestRightSurfaceSchema, #[
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.enterGuest, `Gabbro.Core.Ast.LowLevel.enterGuestEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.entrySyscall, `Gabbro.Core.Ast.LowLevel.entrySyscallEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.copyFromGuest, `Gabbro.Core.Ast.LowLevel.copyFromGuestEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.copyToGuest, `Gabbro.Core.Ast.LowLevel.copyToGuestEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantPorts, `Gabbro.Core.Ast.LowLevel.grantPortsEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantDevice, `Gabbro.Core.Ast.LowLevel.grantDeviceEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantCycles, `Gabbro.Core.Ast.LowLevel.grantCyclesEntry),
+    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantRegister, `Gabbro.Core.Ast.LowLevel.grantRegisterEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.MemTree, `Gabbro.Core.Ast.LowLevel.schemaMem, #[
     (`Gabbro.Core.Ast.LowLevel.MemTree.splitAt, `Gabbro.Core.Ast.LowLevel.splitAtEntry), (`Gabbro.Core.Ast.LowLevel.MemTree.regionAt, `Gabbro.Core.Ast.LowLevel.regionAtEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.splitPages, `Gabbro.Core.Ast.LowLevel.splitPagesEntry),
@@ -92,6 +105,18 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.Tree.regionAddress, `Gabbro.Core.Ast.LowLevel.regionAddressTreeEntry),
     (`Gabbro.Core.Ast.LowLevel.Tree.view, `Gabbro.Core.Ast.LowLevel.viewTreeEntry),
     (`Gabbro.Core.Ast.LowLevel.Tree.environment, `Gabbro.Core.Ast.LowLevel.environmentTreeEntry)], #[]⟩,
+  ⟨`Gabbro.Core.Crypto.CryptoForm, `Gabbro.Core.Crypto.cryptoSchema, #[
+    (`Gabbro.Core.Crypto.CryptoForm.keyOfPurpose, `Gabbro.Core.Crypto.keyOfPurposeEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.nonceFromCounter, `Gabbro.Core.Crypto.nonceFromCounterEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.nonceFromRandomRow, `Gabbro.Core.Crypto.nonceFromRandomRowEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.cryptoOperation, `Gabbro.Core.Crypto.cryptoOperationEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.ctEq, `Gabbro.Core.Crypto.ctEqEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.wrap, `Gabbro.Core.Crypto.wrapEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.algorithmFromCompileTime, `Gabbro.Core.Crypto.algorithmFromCompileTimeEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.algorithmFromAllowList, `Gabbro.Core.Crypto.algorithmFromAllowListEntry)], #[
+    (`Gabbro.Core.Crypto.CryptoForm.purposeMismatch, `Gabbro.Core.Crypto.PurposeMismatchRefusedAussage),
+    (`Gabbro.Core.Crypto.CryptoForm.macEquality, `Gabbro.Core.Crypto.MacEqualityRefusedAussage),
+    (`Gabbro.Core.Crypto.CryptoForm.algorithmFromOutside, `Gabbro.Core.Crypto.OutsideAlgorithmRefusedAussage)]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.CellTree, `Gabbro.Core.Ast.LowLevel.cellSchema, #[
     (`Gabbro.Core.Ast.LowLevel.CellTree.mma, `Gabbro.Core.Ast.LowLevel.mmaEntry),
     (`Gabbro.Core.Ast.LowLevel.CellTree.mmaSparse, `Gabbro.Core.Ast.LowLevel.mmaSparseEntry),
@@ -101,6 +126,13 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.CellTree.reorder, `Gabbro.Core.Ast.LowLevel.reorderEntry),
     (`Gabbro.Core.Ast.LowLevel.CellTree.sample, `Gabbro.Core.Ast.LowLevel.sampleEntry),
     (`Gabbro.Core.Ast.LowLevel.CellTree.gather, `Gabbro.Core.Ast.LowLevel.gatherEntry)], #[]⟩,
+  ⟨`Gabbro.Core.Ast.LowLevel.WorldTree, `Gabbro.Core.Ast.LowLevel.worldSchema, #[
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.monitorState, `Gabbro.Core.Ast.LowLevel.monitorStateEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.monitorCall, `Gabbro.Core.Ast.LowLevel.monitorCallEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.returnToWorld, `Gabbro.Core.Ast.LowLevel.returnToWorldEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.resumeWorld, `Gabbro.Core.Ast.LowLevel.resumeWorldEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.protectPhysical, `Gabbro.Core.Ast.LowLevel.protectPhysicalEntry),
+    (`Gabbro.Core.Ast.LowLevel.WorldTree.provideEnvironment, `Gabbro.Core.Ast.LowLevel.provideEnvironmentEntry)], #[]⟩,
   ⟨`Gabbro.Core.Ast.Expr, `Gabbro.Core.Ast.Semantik.exprSchema, #[
     (`Gabbro.Core.Ast.Expr.lit, `Gabbro.Core.Ast.Semantik.literalEntry),
     (`Gabbro.Core.Ast.Expr.binary, `Gabbro.Core.Ast.Semantik.binaryEntry),
@@ -268,7 +300,19 @@ public meta def auxiliaryEntries : Array RegistryPacket := #[
   ⟨`Gabbro.Core.Ast.WrittenType.ownedRegion, `Gabbro.Core.Ast.Semantik.OwnedRegionTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.ownedRegionTypeEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.ptr, `Gabbro.Core.Ast.Semantik.PointerTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.pointerTypeEntry⟩,
   ⟨`Gabbro.Core.Ast.WrittenType.classified, `Gabbro.Core.Ast.Semantik.ClassifiedTypeRegistryAussage, some `Gabbro.Core.Ast.Semantik.classifiedTypeEntry⟩,
-  ⟨`Gabbro.Core.Ast.Semantik.optionMatchForm, `Gabbro.Core.Ast.Semantik.OptionMatchProofPacket, some `Gabbro.Core.Ast.Semantik.optionMatchEntry⟩]
+  ⟨`Gabbro.Core.Ast.Semantik.optionMatchForm, `Gabbro.Core.Ast.Semantik.OptionMatchProofPacket, some `Gabbro.Core.Ast.Semantik.optionMatchEntry⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.forIn, `Gabbro.Core.Ast.Index.ForInFormAussage, some `Gabbro.Core.Ast.Index.forInPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.forEnumerate, `Gabbro.Core.Ast.Index.ForEnumerateFormAussage, some `Gabbro.Core.Ast.Index.forEnumeratePacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.indices, `Gabbro.Core.Ast.Index.IndicesFormAussage, some `Gabbro.Core.Ast.Index.indicesPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.position, `Gabbro.Core.Ast.Index.PositionFormAussage, some `Gabbro.Core.Ast.Index.positionPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.indexElse, `Gabbro.Core.Ast.Index.IndexElseFormAussage, some `Gabbro.Core.Ast.Index.indexElsePacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.access, `Gabbro.Core.Ast.Index.AccessFormAussage, some `Gabbro.Core.Ast.Index.accessPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.splitAt, `Gabbro.Core.Ast.Index.SplitAtFormAussage, some `Gabbro.Core.Ast.Index.splitAtPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.chunks, `Gabbro.Core.Ast.Index.ChunksFormAussage, some `Gabbro.Core.Ast.Index.chunksPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.windows, `Gabbro.Core.Ast.Index.WindowsFormAussage, some `Gabbro.Core.Ast.Index.windowsPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.zip, `Gabbro.Core.Ast.Index.ZipFormAussage, some `Gabbro.Core.Ast.Index.zipPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.prefix, `Gabbro.Core.Ast.Index.PrefixFormAussage, some `Gabbro.Core.Ast.Index.prefixPacket⟩,
+  ⟨`Gabbro.Core.Ast.Index.Forms.resize, `Gabbro.Core.Ast.Index.ResizeFormAussage, some `Gabbro.Core.Ast.Index.resizePacket⟩]
 
 public meta def openAuxiliaryEntries : Array (Name × Name) := #[
   (`Gabbro.Core.Ast.Semantik.Wirkungsklasse.lokal, `Gabbro.Core.Ast.Semantik.KlassenAussagen),

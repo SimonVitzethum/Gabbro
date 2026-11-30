@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 591 inventory entries: 106 covered, 205 productions, 280 open
-  (115 sofort, 9 substrat, 1 pegel, 155 entwurf). The three L4 forms marked
+  Counts over the 594 inventory entries: 141 covered, 205 productions, 248 open
+  (86 sofort, 9 substrat, 1 pegel, 152 entwurf). The three L4 forms marked
   `skeleton` below have rejected constructors in `Core.Ast.LowLevel.Exec.Syntax`.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,7 +42,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 115 entries. -/
+/-- 86 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -123,44 +123,15 @@ def offenSofort : List OffeneForm :=
     ⟨"low.L7.11", "11", "ExecTree / ExecForm", .sofort, "step a thread, guest or virtual core"⟩,
     ⟨"low.L7.12", "12", "ExecTree / ExecForm", .sofort, "counter.start"⟩,
     ⟨"low.L7.13", "13", "ExecTree / ExecForm", .sofort, "Performance overflow entry"⟩,
-    ⟨"low.L8.1", "1", "ExecTree / Device", .sofort, "enter guest"⟩,
-    ⟨"low.L8.2", "2", "ExecTree / Device", .sofort, "System-call entry"⟩,
-    ⟨"low.L8.3", "3", "ExecTree / Device", .sofort, "copy from guest"⟩,
-    ⟨"low.L8.4", "4", "ExecTree / Device", .sofort, "copy to guest"⟩,
-    ⟨"low.L8.5", "5", "ExecTree / Device", .sofort, "grant ports"⟩,
-    ⟨"low.L8.6", "6", "ExecTree / Device", .sofort, "grant device"⟩,
-    ⟨"low.L8.7", "7", "ExecTree / Device", .sofort, "grant cycles"⟩,
-    ⟨"low.L8.8", "8", "ExecTree / Device", .sofort, "grant register"⟩,
     ⟨"low.L9.1", "1", "ExecTree / ExecForm", .sofort, "start core with its arrival frame"⟩,
     ⟨"low.L13.1", "1", "Decl / ExecTree", .sofort, "Image declaration"⟩,
     ⟨"low.L13.2", "2", "Decl / ExecTree", .sofort, "place a code item"⟩,
     ⟨"low.L13.3", "3", "Decl / ExecTree", .sofort, "make executable"⟩,
-    ⟨"low.L13.4", "4", "Decl / ExecTree", .sofort, "Module interface"⟩,
-    ⟨"low.L13.5", "5", "Decl / ExecTree", .sofort, "load module with linear handles"⟩,
-    ⟨"low.L13.6", "6", "Decl / ExecTree", .sofort, "unload after handles and a grace period"⟩,
-    ⟨"low.L13.7", "7", "Decl / ExecTree", .sofort, "update module with state migration"⟩,
-    ⟨"low.L13.8", "8", "Decl / ExecTree", .sofort, "rerandomize code at run time"⟩,
-    ⟨"low.L15.2", "2", "ExecTree / Device", .sofort, "vm.new with mandatory isolation controls and optional intercepts"⟩,
-    ⟨"low.L15.3", "3", "ExecTree / Device", .sofort, "Create a virtual CPU with named registers"⟩,
-    ⟨"low.L15.4", "4", "ExecTree / Device", .sofort, "enter vm"⟩,
-    ⟨"low.L15.5", "5", "ExecTree / Device", .sofort, "Neutral VM exit value"⟩,
-    ⟨"low.L15.6", "6", "ExecTree / Device", .sofort, "inject interrupt"⟩,
-    ⟨"low.L15.7", "7", "ExecTree / Device", .sofort, "copy from or to VM memory"⟩,
     ⟨"low.L15.8", "8", "ExecTree / Device", .sofort, "assign device to VM"⟩,
-    ⟨"low.L15.9", "9", "ExecTree / Device", .sofort, "Nested hypervisor virtual CPU"⟩,
     ⟨"low.L16.1", "1", "ExecTree / Device", .sofort, "io.space.new"⟩,
     ⟨"low.L16.2", "2", "ExecTree / Device", .sofort, "Discover an isolation group with group_of"⟩,
     ⟨"low.L16.3", "3", "ExecTree / Device", .sofort, "attach group with PASID and ATS policy"⟩,
-    ⟨"low.L16.4", "4", "ExecTree / Device", .sofort, "DMA fault entry"⟩,
-    ⟨"low.L17.1", "1", "ExecTree / Device", .sofort, "Monitor execution state with worlds"⟩,
-    ⟨"low.L17.2", "2", "ExecTree / Device", .sofort, "Monitor call entry"⟩,
-    ⟨"low.L17.3", "3", "ExecTree / Device", .sofort, "return to world"⟩,
-    ⟨"low.L17.4", "4", "ExecTree / Device", .sofort, "resume world"⟩,
-    ⟨"low.L17.5", "5", "ExecTree / Device", .sofort, "protect physical memory for a world"⟩,
-    ⟨"low.L17.6", "6", "ExecTree / Device", .sofort, "Provide an environment in the verified image"⟩,
-    ⟨"low.L18.1", "1", "ExecTree / ExecForm", .sofort, "wait at least"⟩,
-    ⟨"low.L18.2", "2", "ExecTree / ExecForm", .sofort, "wait until"⟩,
-    ⟨"low.L18.3", "3", "ExecTree / ExecForm", .sofort, "timed core within a deadline with a late exit"⟩
+    ⟨"low.L16.4", "4", "ExecTree / Device", .sofort, "DMA fault entry"⟩
   ]
 /-- 9 entries. -/
 def offenSubstrat : List OffeneForm :=
@@ -180,7 +151,7 @@ def offenPegel : List OffeneForm :=
   [
     ⟨"surface.SAnw.emit", "Emit", "Stmt", .pegel, "Assign an atomic value with a written publication payload."⟩
   ]
-/-- 158 entries. -/
+/-- 152 entries. -/
 def offenEntwurf : List OffeneForm :=
   [
     ⟨"surface.XKind.all", "All", "Predicate (new)", .entwurf, "Universal quantification over the named domain."⟩,
@@ -327,9 +298,6 @@ def offenEntwurf : List OffeneForm :=
     ⟨"further.parallel.for", "For", "Stmt", .entwurf, "Deterministic parallel loop with disjoint writes"⟩,
     ⟨"further.parallel.block", "Block", "Stmt", .entwurf, "Deterministic parallel branches with disjoint writes"⟩,
     ⟨"further.parallel.reduce", "Reduce", "Expr", .entwurf, "Parallel reduction with a decided associativity clause"⟩,
-    ⟨"further.crypto.key", "Key", "WrittenType", .entwurf, "Key type with a purpose that never mixes"⟩,
-    ⟨"further.crypto.nonce", "Nonce", "WrittenType", .entwurf, "Linear nonce used at most once per key"⟩,
-    ⟨"further.crypto.wrap", "Wrap", "Expr", .entwurf, "The only release of a key: wrapping under another key"⟩,
     ⟨"further.persistence.migrate", "Migrate", "Decl", .entwurf, "Crash-atomic migration of a persistent table version"⟩,
     ⟨"further.privacy.budget", "Budget", "Decl", .entwurf, "Declare the privacy budget of a data source"⟩,
     ⟨"further.privacy.release", "Release", "Expr", .entwurf, "Release from high data with noise within the budget"⟩,
