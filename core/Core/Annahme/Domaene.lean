@@ -211,7 +211,14 @@ theorem trivial_laufisolation : LaufIsolation trivialeEinheit eineDomaene := by
         simp at label
       | iommu _ => cases label
 
-/-- Satisfiability of the access isolation: the single-domain plan over the trivial unit. -/
+/-- Satisfiability of the access isolation: the single-domain plan over the trivial unit.
+    This witness is degenerate: `IsolationErfuellbarAussage` fixes every unit parameter to
+    `Unit`, and the only accepted unit of that shape (`trivialeEinheit`) takes no context step,
+    so `LaufIsolation` holds vacuously. A genuine non-degenerate witness needs either a
+    stepping accepted unit of that exact parameter shape (none is supplied) or a
+    generalisation of `IsolationErfuellbarAussage` over the unit parameters so the already
+    stepping `Hosted.einheit` can be used; that generalisation changes the pinned
+    `DomaenenAussage` and is therefore not made here. -/
 theorem isolation_erfuellbar : IsolationErfuellbarAussage :=
   ⟨trivialeEinheit, eineDomaene, eineDomaene_wohlgeformt, akzeptiert_trivial,
     eineDomaene_kohaerent, trivial_laufisolation⟩
