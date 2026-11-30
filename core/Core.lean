@@ -240,5 +240,6 @@ public import Core.Trusted.Proofs.Ref.SimulationSatisfiable
 public import Core.Trusted.Proofs.Ref.TextbookSatisfiable
 public import Core.Ziel.PlanLuecken
 public import Core.Trusted.Axiomatic
+public import Core.Trusted.Proofs.Axiomatic.Constructions
 
 #check_core
