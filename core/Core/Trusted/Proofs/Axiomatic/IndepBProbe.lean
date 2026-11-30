@@ -34,5 +34,5 @@ open Lean Elab Lean.Elab.Command IndepBProbe in
           let head := goal.getAppFn.constName?.map toString |>.getD "?"
           found := found.push (s, head, goal.hasFVar || goal.hasLooseBVars || goal.hasMVar)
   for (s, head, hasVar) in found do
-    logInfo m!"DECIDE {s} head={head} hasVar={hasVar}"
-  logInfo m!"done, {found.size} of_decide nodes"
+    logError m!"DECIDE {s} head={head} hasVar={hasVar}"
+  logError m!"done, {found.size} of_decide nodes"
