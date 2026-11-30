@@ -106,9 +106,9 @@ theorem modulBaender_hat_modul (ms : List Modul) (start off : Nat) (m : Modul)
 /-- A context step of another context keeps a context's status unless it is the freshly started
     thread, which was at rest beforehand. -/
 theorem status_nach_kontext_anderer (plan : Bauplan) (c0 c : Kontext) (s u v : Zustand)
-    (p : Plan) (sperren : List (Speicher.Etikett Zelle Int)) (ereignisse : List Ereignis)
+    (t : Nat) (p : Plan) (sperren : List (Speicher.Etikett Zelle Int)) (ereignisse : List Ereignis)
     (fa : FuehrtAus ((verknuepfteFragmente plan).einheit plan.plattform).einrichtung
-      0 c0 s u p.aktion sperren ereignisse v)
+      t c0 s u p.aktion sperren ereignisse v)
     (hu : u.status = s.status) :
     v.status c = s.status c ∨ s.status c = .ruht := by
   generalize hA : p.aktion = a at fa
@@ -356,7 +356,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                 have ausK := aus
                 rcases ausK with ⟨_, _, sperren, v, fa, _, nextEq⟩
                 have hstatusv := status_nach_kontext_anderer plan c0 c (ρ.zeit.zustand k)
-                  u0 v plan0 sperren spur0.aussen fa hstatusu
+                  u0 v k plan0 sperren spur0.aussen fa hstatusu
                 have hstatusnext : (ρ.zeit.zustand (k + 1)).status c = v.status c := by
                   rw [nextEq]
                   rfl
