@@ -1,11 +1,12 @@
 /-
   File:      core/Core/Speicher/Litmus/Lowering/AArch64/Fragment.lean
   Subject:   A CORRECTNESS FRAGMENT WITH NO ORDERING HYPOTHESIS. For a strong, fence-free,
-             memory-only source with direct synchronisation, every RC11 obligation is discharged
-             from the mapping alone: happens-before, extended coherence and partial SC are carried
-             into target ordered-before, no-thin-air and happens-before irreflexivity are already
-             mapping consequences. This removes all four ordering hypotheses of the conditional
-             statement on that fragment and is the pattern the unconditional statement extends.
+             memory-only source, every RC11 obligation is discharged from the mapping alone:
+             happens-before (with general release sequences), extended coherence and partial SC are
+             carried into target ordered-before; no-thin-air and happens-before irreflexivity are
+             already mapping consequences. This removes all four ordering hypotheses of the
+             conditional statement on that fragment and is the pattern the unconditional statement
+             extends.
   -/
 module
 
@@ -22,6 +23,58 @@ variable {E F Ort Wert : Type} {G : Graph E Ort Wert} {H : Graph F Ort Wert}
   {Z : a64Zusatz F} {ab : E → F}
 
 namespace LowerAArch64
+
+/-- The end of a release sequence writes. -/
+theorem rs_schreibt {w x : E} (h : G.Rs w x) : G.schreibt x := by
+  induction h with
+  | selbst hs _ => exact hs
+  | po _ _ hs _ _ => exact hs
+  | rmw _ _ hu _ =>
+      unfold Graph.schreibt
+      unfold Graph.istRmw at hu
+      rw [hu]
+      trivial
+
+/-- A release sequence of a strong source reaches an equal image or an ordered-before image: a
+    program-order member joins two strong writes, an update member an internal or external
+    reads-from edge. -/
+theorem rs_ob_oder_gleich_stark (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+    (hstark : ∀ a, (G.modus a).stark) {w x : E} (h : G.Rs w x) :
+    w = x ∨ H.a64ob Z (ab w) (ab x) := by
+  induction h with
+  | selbst _ _ => exact Or.inl rfl
+  | po hsw hpo hsx ho hat =>
+      rename_i x₁
+      exact Or.inr (L.po_in_ob_of_schreibt_stark hpo hsx (hstark x₁))
+  | rmw hrs hrf hu ih =>
+      rename_i x u
+      have hxu : H.a64ob Z (ab x) (ab u) := by
+        by_cases hgl : Z.gleich (ab x) (ab u)
+        · exact L.po_in_ob_of_freigabe_akquire (L.rf_intern_po hrf hgl)
+            (rs_schreibt hrs) (hstark x)
+            ((L.wf hk).rf_liest x u hrf) (hstark u)
+        · exact L.rf_extern_in_ob hrf hgl
+      rcases ih with heq | hob
+      · rw [heq]
+        exact Or.inr hxu
+      · exact Or.inr (a64ob_trans hob hxu)
+
+/-- A synchronisation of a strong, fence-free source is target-ordered, with general release
+    sequences; no direct-synchronisation premise is needed. -/
+theorem sw_in_ob_stark (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+    (hf : G.OhneZaun) (hstark : ∀ a, (G.modus a).stark) {a b : E} (h : G.sw a b) :
+    H.a64ob Z (ab a) (ab b) := by
+  obtain ⟨_, _, _, _, x, hrs, hrf⟩ := sw_klassisch (hf a) (hf b) h
+  have hxb : H.a64ob Z (ab x) (ab b) := by
+    by_cases hgl : Z.gleich (ab x) (ab b)
+    · exact L.po_in_ob_of_freigabe_akquire (L.rf_intern_po hrf hgl)
+        (rs_schreibt hrs) (hstark x)
+        ((L.wf hk).rf_liest x b hrf) (hstark b)
+    · exact L.rf_extern_in_ob hrf hgl
+  rcases L.rs_ob_oder_gleich_stark hk hstark hrs with heq | hob
+  · rw [heq]
+    exact hxb
+  · exact a64ob_trans hob hxb
 
 /-- An extended-coherence step of a strong source is target-ordered: an external step is observed-by,
     an internal one is program order (the mapping's context clause), which a strong source orders. -/
@@ -50,24 +103,38 @@ theorem eco_in_ob_of_stark (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsist
   | single hst => exact L.eco_schritt_in_ob_of_stark hk hf hmem hstark hst
   | tail _ hst ih => exact a64ob_trans ih (L.eco_schritt_in_ob_of_stark hk hf hmem hstark hst)
 
-/-- The SC base of a strong, fence-free source with direct synchronisation is target-ordered. -/
+/-- Happens-before of a strong, fence-free, memory-only source is target-ordered, with general
+    synchronisation; no direct-synchronisation premise is needed. -/
+theorem hb_in_ob_stark (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+    (hf : G.OhneZaun) (hmem : NurSpeicher G) (hstark : ∀ a, (G.modus a).stark) {a b : E}
+    (h : G.hb a b) : H.a64ob Z (ab a) (ab b) := by
+  induction h with
+  | single hst =>
+      rcases hst with hpo | hsw
+      · exact L.po_in_ob_of_stark hf hmem hstark hpo
+      · exact L.sw_in_ob_stark hk hf hstark hsw
+  | tail _ hst ih =>
+      exact a64ob_trans ih (by
+        rcases hst with hpo | hsw
+        · exact L.po_in_ob_of_stark hf hmem hstark hpo
+        · exact L.sw_in_ob_stark hk hf hstark hsw)
+
+/-- The SC base of a strong, fence-free source is target-ordered. -/
 theorem scb_in_ob_of_stark (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
-    (hf : G.OhneZaun) (hmem : NurSpeicher G) (hstark : ∀ a, (G.modus a).stark)
-    (hsw : ∀ a b, G.sw a b → G.rf a b ∧ ¬ Z.gleich (ab a) (ab b)) {a b : E}
+    (hf : G.OhneZaun) (hmem : NurSpeicher G) (hstark : ∀ a, (G.modus a).stark) {a b : E}
     (h : G.scb a b) : H.a64ob Z (ab a) (ab b) := by
   rcases h with hpo | ⟨c, d, hac, _, hcd, hdb, _⟩ | ⟨hhb, _⟩ | hmo | hrb
   · exact L.po_in_ob_of_stark hf hmem hstark hpo
   · exact a64ob_trans (L.po_in_ob_of_stark hf hmem hstark hac)
-      (a64ob_trans (L.hb_in_ob_of_stark_direkt hf hmem hstark hsw hcd)
+      (a64ob_trans (L.hb_in_ob_stark hk hf hmem hstark hcd)
         (L.po_in_ob_of_stark hf hmem hstark hdb))
-  · exact L.hb_in_ob_of_stark_direkt hf hmem hstark hsw hhb
+  · exact L.hb_in_ob_stark hk hf hmem hstark hhb
   · exact L.eco_schritt_in_ob_of_stark hk hf hmem hstark (Or.inr (Or.inl hmo))
   · exact L.eco_schritt_in_ob_of_stark hk hf hmem hstark (Or.inr (Or.inr hrb))
 
-/-- Partial SC of a strong, fence-free source with direct synchronisation is target-ordered. -/
+/-- Partial SC of a strong, fence-free source is target-ordered. -/
 theorem psc_in_ob_of_stark (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
-    (hf : G.OhneZaun) (hmem : NurSpeicher G) (hstark : ∀ a, (G.modus a).stark)
-    (hsw : ∀ a b, G.sw a b → G.rf a b ∧ ¬ Z.gleich (ab a) (ab b)) {a b : E}
+    (hf : G.OhneZaun) (hmem : NurSpeicher G) (hstark : ∀ a, (G.modus a).stark) {a b : E}
     (h : G.psc a b) : H.a64ob Z (ab a) (ab b) := by
   rcases h with ⟨c, d, hscb, hl, hr⟩ | ⟨hza, _, _⟩
   · have haeq : a = c := by
@@ -80,26 +147,25 @@ theorem psc_in_ob_of_stark (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsist
       · exact False.elim (hf b hzb.1)
     subst a
     subst b
-    exact L.scb_in_ob_of_stark hk hf hmem hstark hsw hscb
+    exact L.scb_in_ob_of_stark hk hf hmem hstark hscb
   · exact False.elim (hf a hza.1)
 
 /-- **Correctness of the strong, fence-free fragment from the mapping alone.** No ordering
-    hypothesis is assumed: every obligation is carried by the lowering. -/
+    hypothesis and no direct-synchronisation hypothesis is assumed. -/
 theorem konsistent_von_ob_stark (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
-    (hf : G.OhneZaun) (hmem : NurSpeicher G) (hstark : ∀ a, (G.modus a).stark)
-    (hsw : ∀ a b, G.sw a b → G.rf a b ∧ ¬ Z.gleich (ab a) (ab b)) : G.Konsistent where
+    (hf : G.OhneZaun) (hmem : NurSpeicher G) (hstark : ∀ a, (G.modus a).stark) : G.Konsistent where
   wf := L.wf hk
   hb_irrefl := L.hb_irrefl_aus_abbildung hk
   kohaerent := by
     intro a b hh he
     exact hk.extern (ab a) (a64ob_trans
-      (L.hb_in_ob_of_stark_direkt hf hmem hstark hsw hh)
+      (L.hb_in_ob_stark hk hf hmem hstark hh)
       (L.eco_in_ob_of_stark hk hf hmem hstark he))
   atomar := L.atomar hk
   psc := by
     intro a ha
     exact a64ob_azyklisch hk (ab a) (transGen_abbild ab
-      (fun x y hxy => L.psc_in_ob_of_stark hk hf hmem hstark hsw hxy) ha)
+      (fun x y hxy => L.psc_in_ob_of_stark hk hf hmem hstark hxy) ha)
   ohneLB := L.ohneLB_aus_abbildung hk
   liest_vorher := L.liest_vorher hk
 
