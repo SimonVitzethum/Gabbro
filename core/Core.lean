@@ -134,6 +134,7 @@ public import Core.Katalog.Rows.RiscV.Lowering.StandardPfad
 public import Core.Katalog.Rows.RiscV.Lowering.StandardAussage
 
 
+public import Core.Ast.Expression.SExprRes
 
 public import Core.Ast.Aggregate.Carrier.DevicePart.Syntax
 public import Core.Ast.Aggregate.Carrier.DevicePart.State
