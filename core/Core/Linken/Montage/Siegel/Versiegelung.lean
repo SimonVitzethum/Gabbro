@@ -115,7 +115,6 @@ theorem kopf_foldl_versiegelt (ms : List Modul) (acc : Fragment) (s : Zustand) (
           | nil =>
             simp only [sumBreiten, List.map_cons, List.sum_cons, List.map_nil, List.sum_nil,
               List.length_cons, Nat.add_zero]
-            omega
           | cons r rs =>
             simp only [List.length_cons, Nat.add_sub_cancel] at hl
             cases hl
