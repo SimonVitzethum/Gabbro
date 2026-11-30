@@ -360,5 +360,11 @@ public import Core.Ast.LowLevel.Accel.Dispatch.Meaning
 public import Core.Ast.LowLevel.Accel.Dispatch.Obligations
 public import Core.Ast.LowLevel.Accel.Dispatch.Proofs
 public import Core.Ast.LowLevel.Accel.Dispatch.Registry
+public import Core.Ast.LowLevel.Accel.Space.Syntax
+public import Core.Ast.LowLevel.Accel.Space.State
+public import Core.Ast.LowLevel.Accel.Space.Meaning
+public import Core.Ast.LowLevel.Accel.Space.Obligations
+public import Core.Ast.LowLevel.Accel.Space.Proofs
+public import Core.Ast.LowLevel.Accel.Space.Registry
 
 #check_core
