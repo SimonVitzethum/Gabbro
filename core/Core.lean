@@ -84,6 +84,8 @@ public import Core.Linken.Chirurgie.EintrittBand
 public import Core.Linken.Chirurgie.PrivatZiel
 public import Core.Linken.Montage.Bruecke
 public import Core.Linken.Montage.Band
+public import Core.Linken.Montage.EintritteImBand
+public import Core.Linken.Montage.SegmentChirurgie
 public import Core.Linken.Montage.SegmentStart
 public import Core.Linken.Montage.Grenze
 public import Core.Linken.Montage.StartEintritt
@@ -163,6 +165,7 @@ public import Core.Sicherheit.Base.Impl.System.Satisfiable
 public import Core.Sicherheit.Crypto.Proofs.Entries
 public import Core.Speicher.Litmus.Hardware.AArch64.Katalog
 public import Core.Speicher.Litmus.Lowering.AArch64.Root
+public import Core.Speicher.Litmus.Lowering.AArch64.Hb
 
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
@@ -233,5 +236,12 @@ public import Core.Sicherheit.Base.Impl.System.Group.Measure
 public import Core.Sicherheit.Base.Impl.System.Group.Attest
 public import Core.Sicherheit.Base.Impl.System.Group.EraseHigh
 public import Core.Sicherheit.Base.Impl.System.Group.All
+public import Core.Sicherheit.Base.Impl.System.Group.ClockRead
+public import Core.Sicherheit.Base.Impl.System.Group.ProtectedRead
+public import Core.Sicherheit.Base.Impl.System.Group.Persist
+public import Core.Sicherheit.Base.Impl.System.Group.SuspendResume
+public import Core.Sicherheit.Base.Impl.System.Group.Accelerator
+public import Core.Sicherheit.Base.Impl.System.Group.RedundantCompare
+public import Core.Sicherheit.Base.Impl.System.Group.BExternalPart3
 
 #check_core
