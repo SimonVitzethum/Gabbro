@@ -36,6 +36,33 @@ theorem ofList_po_forward (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
     (i j : Nat) (h : (Execution.ofList evs dom0 members).po i j) : i < j :=
   h.1
 
+/-- A grant hands its handle to the receiving context. -/
+theorem gives_grant_of {x : Execution} {c : Ctx} {h : Handle} {s d : Nat} {a : Option Nat}
+    (hev : x.event s = some (.grant d c h a)) : x.Gives c h s :=
+  Or.inr (Exists.intro d (Exists.intro a hev))
+
+/-- An allocation hands a writable handle of its cell to the allocating context. -/
+theorem gives_alloc_of {x : Execution} {c : Ctx} {h : Handle} {s : Nat}
+    {size owner label : Nat} {kind : CellKind} {purpose dur : Nat}
+    (hev : x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur))
+    (hw : h.write = true) : x.Gives c h s :=
+  Or.inl (Exists.intro size (Exists.intro owner (Exists.intro label (Exists.intro kind
+    (Exists.intro purpose (Exists.intro dur (And.intro hev hw))))))))
+
+/-- An allocation event creates its cell. -/
+theorem created_of {x : Execution} {a base size gen owner label : Nat} {kind : CellKind}
+    {purpose : Nat} {c dur : Nat}
+    (hev : x.event a = some (.alloc c base size gen owner label kind purpose dur)) :
+    x.Created a base size gen owner label kind purpose :=
+  Exists.intro c (Exists.intro dur hev)
+
+/-- A spawn synchronises with every later event of the spawned context. -/
+theorem sw_spawn_of {x : Execution} {i j c c' d : Nat} {e : Ev}
+    (hi : x.event i = some (.spawn c c' d)) (hj : x.event j = some e)
+    (hctx : e.ctx = c') : Sw x i j :=
+  Or.inr (Or.inr (Or.inl (Exists.intro c (Exists.intro c'
+    (Exists.intro d (Exists.intro e (And.intro hi (And.intro hj hctx)))))))))
+
 /-- An event that occurs in an event-list run lies below the length of the list. -/
 theorem ofList_some_bound {evs : List Ev} {dom0 : Ctx → Nat} {members : Nat → List Ctx}
     {i : Nat} {v : Ev} (h : (Execution.ofList evs dom0 members).event i = some v) :
@@ -95,19 +122,13 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
     have hi : i < evs.length := (List.getElem_of_getElem? e1eq).1
     have hj : j < evs.length := (List.getElem_of_getElem? e2eq).1
     by_cases hlt : i < j
-    · refine Or.inl ⟨hlt, ?_, ?_, ?_, ?_, ?_⟩
-      · exact e1
-      · exact e2
-      · exact e1eq
-      · exact e2eq
-      · exact hctx
+    · have hpo : (Execution.ofList evs dom0 members).po i j :=
+        ofList_po_mk _ _ _ _ _ _ _ hlt e1eq e2eq hctx
+      exact Or.inl hpo
     · have hgt : j < i := by omega
-      refine Or.inr ⟨hgt, ?_, ?_, ?_, ?_, ?_⟩
-      · exact e1
-      · exact e2
-      · exact e1eq
-      · exact e2eq
-      · exact hctx
+      have hpo : (Execution.ofList evs dom0 members).po j i :=
+        ofList_po_mk _ _ _ _ _ _ _ hgt e2eq e1eq hctx.symm
+      exact Or.inr hpo
   · intro i j h
     obtain ⟨_, c, c', l, rank, hi, hj, _⟩ := h
     have hi' : (Execution.ofList evs dom0 members).event i = some (.lockRelease c l) := hi
