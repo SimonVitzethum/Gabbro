@@ -110,44 +110,13 @@ private theorem takt_antwortAnkunft
         rw [dma.aussen] at mem
         exact (List.not_mem_nil mem).elim
 
-/-- Every replay satisfying the current bundle omits all marked replies. This applies to
-    arbitrary admitted replays, not just the particular idle construction. -/
-theorem Hebebuendel.praefixAntworten_leer {B : Zufallsbindung} {S : Scheduler}
-    (hb : Hebebuendel B S E h) (band : Band) (t : Nat) :
-    praefixAntworten B (hb.replay band) t = [] := by
-  suffices kein : ∀ a, a ∉ praefixAntworten B (hb.replay band) t by
-    cases eq : praefixAntworten B (hb.replay band) t with
-    | nil => rfl
-    | cons a as =>
-      exfalso
-      apply kein a
-      rw [eq]
-      exact List.mem_cons_self
-  intro a mem
-  obtain ⟨index, draw⟩ := hb.replayZiehungen band t a mem
-  rw [praefixAntworten, List.mem_flatMap] at mem
-  obtain ⟨i, _, hit⟩ := mem
-  cases mark : (hb.replay band).zeit.spur i with
-  | none =>
-    rw [mark] at hit
-    exact List.not_mem_nil hit
-  | some label =>
-    rw [mark, List.mem_filterMap] at hit
-    obtain ⟨event, enthalten, test⟩ := hit
-    cases event <;> try cases test
-    rename_i antwort
-    by_cases zufall : Zufallsfrage B antwort.question
-    · change istZufallsfrage B antwort.question = true at zufall
-      simp only [zufall, ↓reduceIte] at test
-      cases Option.some.inj test
-      have takt := (hb.replay band).zeit.takt i
-      rw [mark] at takt
-      obtain ⟨_, _, ankunft⟩ := takt_antwortAnkunft takt enthalten
-      have zul := hb.replayZulaessig band
-      exact antwortSchritt_keineZiehungsAntwort zul.1 zul.2.1 ankunft zufall _ draw
-    · change ¬ istZufallsfrage B antwort.question = true at zufall
-      simp only [ite_eq_right zufall, reduceCtorEq] at test
-
+/- The old claim that every bundle's marked reply prefix is empty is deliberately not kept.
+   It followed only from the register encoding of `ZiehungsAntwort`, which is refused at
+   every admitted arrival (`antwortSchritt_keineZiehungsAntwort`). With the exchanged form
+   of `Hebebuendel.replayZiehungen` the prefix can be nonempty: `Teilbuendel` builds a real
+   draw answer step and `ReplayZiehung` constructs a bundle whose prefix contains it. The
+   helper `takt_antwortAnkunft` above still recovers the arrival behind a trace answer and
+   is used there. -/
 end Replay
 
 /-- Replace only the body of the selected object in the commit snapshot. -/

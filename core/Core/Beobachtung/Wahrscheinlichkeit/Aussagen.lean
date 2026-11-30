@@ -131,9 +131,11 @@ def ReduktionPflicht (B : Zufallsbindung)
     admissible unit with an invalid image has no bundle (the former unsharpened
     form was refuted). The bundle's fields (cylinder-faithful measure, admitted
     replay, causality, scheduler discipline, band answers) are the whole
-    specification; the proof is the model-side Ionescu-Tulcea construction,
-    replaying the machine deterministically and consuming band draws in trace
-    order. Consistency (Hy4): `massErhalt` quantifies only over key-`Nodup`
+    specification. Status: the pinned statement is closed by the idle replay of
+    `BuendelUnterZulStart`, whose draw and scheduler fields hold vacuously; the
+    Ionescu-Tulcea construction with band draws consumed in trace order is not
+    yet proved in general and is the open remainder named in `ReplayZiehung`.
+    Consistency (Hy4): `massErhalt` quantifies only over key-`Nodup`
     cylinders — a contradictory path (one position, two outcomes) denotes the
     empty band set while the law product is positive, so no law mentions such
     objects. Difficulty: schwer. Sketch: build the replay by recursion over cuts

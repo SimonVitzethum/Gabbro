@@ -135,8 +135,8 @@ def KausalReplay
     characteristic properties every per-form statement assumes. The measure agrees
     with the cylinder weights on key-`Nodup` cylinders (`massErhalt`); inconsistent
     paths denote the empty set and no law mentions them. The replay lands in
-    admitted runs, is causal, follows the scheduler unless its choice is stuck,
-    and answers every random question from the band. -/
+  admitted runs, is causal, follows the scheduler unless its choice is stuck,
+  and records every random answer of the prefix as an exchanged draw answer. -/
 structure Hebebuendel (B : Zufallsbindung) (S : Scheduler)
     {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
     (E : Maschine.Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
@@ -155,9 +155,17 @@ structure Hebebuendel (B : Zufallsbindung) (S : Scheduler)
         S.waehle t (band.sicht t) = c.nummer ∨
           Maschine.KeinSchritt (Maschine.Lauffolge E (replay band).hw) t
             ((replay band).zeit.zustand t)
+  /-- A random answer consumed below `t` is the ordinary `exchanged` answer manufactured by
+      the real draw delivery (`KatalogAnkunft.zufallsAnkunft`): its reply carries the mark
+      `B.kennung` and a body. The register encoding is refused at every admitted arrival
+      (`KatalogAnkunft.antwortSchritt_keineZiehungsAntwort`), so an exchanged answer is the
+      only form a draw can take in an admitted run. That the body is the code of the band
+      draw at the answer's trace position is established per replay by
+      `Teilbuendel.IstZufallsAnkunftSchritt` and `MehrSchnitt.schnittIndex`. -/
   replayZiehungen : ∀ (band : Band) (t : Nat) (a : AntwortEreignis),
       a ∈ praefixAntworten B (replay band) t →
-        ∃ k : Nat, a.reply = ZiehungsAntwort a.reply.origin (Ziehung B.quelle band k).val
+        ∃ body : List UInt8,
+          a.reply = ⟨a.reply.origin, a.reply.checkedObjects, .ok (.exchanged B.kennung body)⟩
 
 /-- Measure preservation, proved: any two bundles for the same source agree on every
     consistent cylinder, since both extend the same weights. The declared laws
