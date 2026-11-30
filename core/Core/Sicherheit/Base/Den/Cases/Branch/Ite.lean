@@ -31,9 +31,11 @@ theorem denSound_iteTrue {functions : List BFunction} {result : Option (Ty .valu
       startOfSubject (DenSubject.braced yes env) restInner functions
     simp only [stepCore]
     rw [if_pos holds]
-    rw [startOfSubject_braced]
-    simp only [enterBraced, restCont, restInner, Option.getD]
-    rfl
+    cases yes with
+    | braces yesBlock =>
+        rw [startOfSubject_braced]
+        simp only [enterBraced, restCont, restInner, Option.getD]
+        rfl
   rw [hstart]
   rcases ih restInner with ⟨c, run, target⟩
   rcases DenTarget.top_popDone outcome rest target with ⟨c', run', target'⟩
@@ -62,9 +64,11 @@ theorem denSound_iteFalse {functions : List BFunction} {result : Option (Ty .val
       rw [holds]
       decide
     rw [if_neg hn]
-    rw [startOfSubject_braced]
-    simp only [enterBraced, restCont, restInner, Option.getD]
-    rfl
+    cases no with
+    | braces noBlock =>
+        rw [startOfSubject_braced]
+        simp only [enterBraced, restCont, restInner, Option.getD]
+        rfl
   rw [hstart]
   rcases ih restInner with ⟨c, run, target⟩
   rcases DenTarget.top_popDone outcome rest target with ⟨c', run', target'⟩
