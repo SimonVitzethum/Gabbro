@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.System.Group.AllRules
-public import Core.Trusted.Proofs.System.Group.AllRulesCombinators
+public import Core.Trusted.Proofs.System.Group.Combined.AllRules
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesCombinators
 public import Core.Trusted.Proofs.System.Group.Concurrency.Satisfiable
 public import Core.Trusted.Proofs.System.Group.Security.All
 

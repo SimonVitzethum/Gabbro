@@ -163,14 +163,14 @@ public import Core.Katalog.Rows.RiscV.Lowering.StandardVergleich
 public import Core.Katalog.Rows.RiscV.Lowering.StandardPfad
 public import Core.Katalog.Rows.RiscV.Lowering.StandardAussage
 
-public import Core.Trusted.Proofs.System.Group.AllRulesCombinators
-public import Core.Trusted.Proofs.System.Group.AllRulesRefines
-public import Core.Trusted.Proofs.System.Group.AllRulesNoEmpty
-public import Core.Trusted.Proofs.System.Group.DeviceCryptoGap
-public import Core.Trusted.Proofs.System.Group.AllRulesGuaranteeAux
-public import Core.Trusted.Proofs.System.Group.AllRulesGuarantee
-public import Core.Trusted.Proofs.System.Group.AllRulesSystemRun
-public import Core.Trusted.Proofs.System.Group.AllRulesErfuellbar
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesCombinators
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesRefines
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesNoEmpty
+public import Core.Trusted.Proofs.System.Group.Combined.DeviceCryptoGap
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesGuaranteeAux
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesGuarantee
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesSystemRun
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesErfuellbar
 public import Core.Ast.Expression.SExprRes
 public import Core.Ast.Program.Sugar.Elsif
 public import Core.Ast.Program.Sugar.AwaitSwap
