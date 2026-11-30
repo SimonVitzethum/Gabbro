@@ -19,7 +19,7 @@ meta import Core.Ast.LowLevel.Iommu.SpaceEntry
 meta import Core.Ast.LowLevel.Iommu.DiscoveryEntry
 meta import Core.Ast.LowLevel.Iommu.AttachmentEntry
 meta import Core.Ast.LowLevel.Iommu.FaultEntry
-meta import Core.Ast.LowLevel.Iommu.AssignVmDeviceRegistry
+meta import Core.Ast.LowLevel.Iommu.Assign.AssignVmDeviceRegistry
 meta import Core.Ast.LowLevel.Exec.Proofs.Entries
 meta import Core.Ast.LowLevel.Cell.Proofs.Entries
 meta import Core.Ast.LowLevel.Proofs.RegionRegistry

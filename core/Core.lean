@@ -127,6 +127,6 @@ public import Core.Speicher.Litmus.Hardware.AArch64.Katalog
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
 public import Core.Ast.Expression.Index.Registry
-public import Core.Ast.LowLevel.Iommu.AssignVmDeviceRegistry
+public import Core.Ast.LowLevel.Iommu.Assign.AssignVmDeviceRegistry
 
 #check_core

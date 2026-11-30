@@ -5,7 +5,7 @@ public import Core.Ast.LowLevel.Mem.Enter.Interrupt
 public import Core.Ast.LowLevel.Mem.Enter.CopyProgress
 public import Core.Ast.LowLevel.Mem.Enter.Nested.Machine
 import Core.Ast.LowLevel.Mem.Proofs.Flush.Protocol
-public import Core.Ast.LowLevel.Iommu.AssignVmDevice
+public import Core.Ast.LowLevel.Iommu.Assign.AssignVmDevice
 
 @[expose] public section
 
