@@ -51,6 +51,7 @@ def ContGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
       match rest with
       | .nil => True
       | .cons frame outer => FrameGood n invs functions frame outer env
+termination_by n
 
 /-- The VC invariant of one continuation frame at depth `n`. -/
 def FrameGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
@@ -79,6 +80,7 @@ def FrameGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List 
           ∀ value : Wert binding.type,
             BlockGood n invs functions block (Umgebung.erweitere callerEnv binding value) outerRest
               (fun {s} e r => ContGood n invs functions r e)
+termination_by n
 
 /-- The structural VC invariant of a block at depth `n`. -/
 def BlockGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
@@ -91,6 +93,7 @@ def BlockGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List 
       match block with
       | .done => post env outerRest
       | .step stmt rest => StmtGood n invs functions stmt env rest outerRest post
+termination_by n
 
 /-- The structural VC invariant of a statement at depth `n`. -/
 def StmtGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
@@ -105,6 +108,7 @@ def StmtGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
       | .seq first second => StmtGood n invs functions first env (BBlock.step second rest) outerRest post
       | .core form => CoreGood n invs functions form env rest outerRest post
       | .memory _ | .concurrency _ | .external _ | .security _ => True
+termination_by n
 
 /-- The structural VC invariant of a core form at depth `n`. -/
 def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
@@ -150,7 +154,9 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
                 let next := measureValue env measure
                 let below := BCont.cons (BFrame.loop condition measure body next)
                   (restCont rest outerRest)
-                BlockGood n invs functions block env below post)
+                let below' := BCont.cons
+                  (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) below
+                BlockGood n invs functions block env below' post)
       | .variantMatch _ _ => True
       | .optionMatch _ _ _ _ _ => True
       | .forRange _ _ _ _ _ _ _ => True
@@ -165,7 +171,6 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
       | .bindCall _ _ _ _ _ => True
       | .returnOption _ _ => True
       | .narrowElse _ _ _ _ _ _ _ => True
-termination_by n
 end
 
 /-- A configuration is good at depth `n` when its continuation is. -/
