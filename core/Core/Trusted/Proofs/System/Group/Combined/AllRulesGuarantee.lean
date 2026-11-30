@@ -294,7 +294,7 @@ theorem allRules_good : GroupRulesGuarantee refStepGood allRules := by
     (concurrencyRulesGood (memoryRulesGood securityRulesGood))))
 
 /-- Projection of the full carrier onto one property. -/
-theorem guarantee_of_good {P : Ref.State → Ref.Step → Prop}
+theorem guarantee_of_allRulesGood {P : Ref.State → Ref.Step → Prop}
     (hproj : ∀ st step, refStepGood st step → P st step) :
     GroupRulesGuarantee P allRules := by
   intro name s t e hr
@@ -306,24 +306,24 @@ theorem guarantee_of_good {P : Ref.State → Ref.Step → Prop}
       exact hproj s.toRef step h
 
 theorem allRules_guarantee_memorySafe : GroupRulesGuarantee Ref.memorySafeAt allRules :=
-  guarantee_of_good (fun _ _ h => h.1)
+  guarantee_of_allRulesGood (fun _ _ h => h.1)
 
 theorem allRules_guarantee_toctouFree : GroupRulesGuarantee Ref.toctouFreeAt allRules :=
-  guarantee_of_good (fun _ _ h => h.2.1)
+  guarantee_of_allRulesGood (fun _ _ h => h.2.1)
 
 theorem allRules_guarantee_leakFree : GroupRulesGuarantee Ref.leakFreeAt allRules :=
-  guarantee_of_good (fun _ _ h => h.2.2.1)
+  guarantee_of_allRulesGood (fun _ _ h => h.2.2.1)
 
 theorem allRules_guarantee_noDownFlow : GroupRulesGuarantee Ref.noDownFlowAt allRules :=
-  guarantee_of_good (fun _ _ h => h.2.2.2.1)
+  guarantee_of_allRulesGood (fun _ _ h => h.2.2.2.1)
 
 theorem allRules_guarantee_cryptoHygienic : GroupRulesGuarantee Ref.cryptoHygienicAt allRules :=
-  guarantee_of_good (fun _ _ h => h.2.2.2.2.1)
+  guarantee_of_allRulesGood (fun _ _ h => h.2.2.2.2.1)
 
 theorem allRules_guarantee_confinement : GroupRulesGuarantee Ref.confinementAt allRules :=
-  guarantee_of_good (fun _ _ h => h.2.2.2.2.2.1)
+  guarantee_of_allRulesGood (fun _ _ h => h.2.2.2.2.2.1)
 
 theorem allRules_guarantee_erasure : GroupRulesGuarantee Ref.erasureAt allRules :=
-  guarantee_of_good (fun _ _ h => h.2.2.2.2.2.2)
+  guarantee_of_allRulesGood (fun _ _ h => h.2.2.2.2.2.2)
 
 end Gabbro.Core.Base.Impl
