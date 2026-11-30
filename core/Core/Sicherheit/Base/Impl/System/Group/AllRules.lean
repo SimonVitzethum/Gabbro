@@ -35,10 +35,12 @@ theorem allRules_filled : AllRulesFilledAussage := by
   intro h
   have hc := congrArg GroupRules.letRegion h
   change Memory.memLetRegionRule = noRule at hc
-  have happ : Memory.memLetRegionRule (BaseSystem.empty (fun _ => 0)) none
-      (BaseSystem.empty (fun _ => 0)) := by
-    change none = none ∧ (BaseSystem.empty (fun _ => 0)) = (BaseSystem.empty (fun _ => 0))
-    exact ⟨rfl, rfl⟩
+  have happ : Memory.memLetRegionRule (BaseSystem.empty (fun _ => 0))
+      (some (.error ErrorKind.accessWithoutHandle)) (BaseSystem.empty (fun _ => 0)) := by
+    refine ⟨Ref.Step.alloc 0 10 4 0 .data 0 1, Or.inr ⟨?_, rfl, rfl⟩⟩
+    intro hg
+    rcases hg with ⟨⟨cfg, hcfg⟩, _, _⟩
+    simp only [BaseSystem.empty] at hcfg
   rw [hc] at happ
   exact happ
 
