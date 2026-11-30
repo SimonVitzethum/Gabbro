@@ -34,9 +34,9 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
     Bool.true_eq_false] at hcall
   case waehleVariante source name labels cases branches =>
       rcases hval : (r.temp source).bind (wertAls (variantValueType name labels cases)) with _ | value
-      · simp only [Befehl.auswerten, Id.run, Rahmen.halt, reduceCtorEq] at hstop
+      · simp only [Befehl.auswerten, Id.run, hval, Rahmen.halt, reduceCtorEq] at hstop
       · rcases hbr : branches[(variantCase cases value).1]? with _ | entry
-        · simp only [Befehl.auswerten, Id.run, Rahmen.halt, reduceCtorEq] at hstop
+        · simp only [Befehl.auswerten, Id.run, hval, hbr, Rahmen.halt, reduceCtorEq] at hstop
         · obtain ⟨offset, bind⟩ := entry
           simp only [Befehl.auswerten, Id.run, hval, hbr, schnittSprungZiele,
             List.mem_union_iff, List.mem_map]
