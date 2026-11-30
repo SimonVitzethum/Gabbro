@@ -268,43 +268,34 @@ def ansStaleStep : Ref.Step := .access 0 memCap memEvent (some memAnsOld) 1
 def ansMid : BaseSystem := Memory.applyRefStep ansStart ansGoodStep
 
 theorem ansGuardGood : Memory.memGuard Memory.readShape Memory.accessProp ansStart ansGoodStep := by
-  unfold Memory.memGuard Memory.contextAlive Memory.accessProp Memory.stepMemorySafe Memory.stepRaceFree
-  constructor
+  unfold Memory.memGuard Memory.contextAlive Memory.accessProp
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [ansGoodStep, Ref.Step.ctx, ansStart]
     exact ⟨c0, rfl⟩
-  constructor
   · simp only [Memory.readShape, ansGoodStep, memEvent]
-  constructor
-  · intro c cell hc hl
-    simp only [ansGoodStep, ansStart, BaseSystem.toRef, memDataCell, memCap, memEvent, Ref.upd,
-      if_pos, if_neg (by omega : (10 : Nat) ≠ 0)] at hc ⊢
-    simp only [Ref.Usable, List.mem_singleton, memCap, ansStart, BaseSystem.toRef, if_pos]
-    refine ⟨?_, ?_⟩
-    · exact ⟨rfl, rfl, rfl, rfl⟩
-    · refine ⟨10, ?_, memDataCell, ?_⟩
-      · simp only [ansStart, BaseSystem.toRef, if_pos]
-      · exact ⟨rfl, by decide, by decide, by simp only [Ref.AccessKind.writes]⟩
-  constructor
-  · intro i j hr
-    simp only [ansStart, Shared.empty, List.getElem?_nil] at hr
+  · unfold Memory.stepMemorySafe Ref.memorySafeAt Ref.Usable
+    simp only [ansGoodStep, ansStart, BaseSystem.toRef, memCap, memEvent, memDataCell,
+      if_pos, if_neg (by omega : (10 : Nat) ≠ 0), List.mem_singleton, Ref.AccessKind.writes]
+  · unfold Memory.stepRaceFree
+    intro i j hr
+    simp only [ansStart, Shared.empty] at hr
     cases hr
-  constructor
-  · decide
-  · simp only [Memory.stepCryptoHygienic, ansGoodStep, ansStart, BaseSystem.toRef, memCap,
-      Ref.cryptoHygienicAt, if_pos]
+  · unfold Memory.stepToctouFree Ref.toctouFreeAt Ref.NewestAnswer
+    decide
+  · unfold Memory.stepCryptoHygienic Ref.cryptoHygienicAt
+    simp only [ansGoodStep, ansStart, BaseSystem.toRef, memCap, if_pos]
     intro cell hcell
     cases hcell
-    simp only [memDataCell]
+    decide
 
 theorem ansGuardStale : ¬ Memory.memGuard Memory.readShape Memory.accessProp ansMid ansStaleStep := by
   intro h
-  have ht : Memory.stepToctouFree ansMid ansStaleStep := h.2.2.1
+  have ht : Memory.stepToctouFree ansMid ansStaleStep := h.2.2.2.2.1
   have hn : Ref.NewestAnswer ansMid.toRef memAnsOld := by
     simpa only [Memory.stepToctouFree, Ref.toctouFreeAt, ansStaleStep] using ht
-  simp only [Ref.NewestAnswer, ansMid, Memory.applyRefStep_toRef, ansStart, BaseSystem.toRef,
-    ansGoodStep, Ref.Step.apply, Ref.State.charge, memAnsOld, memAnsNew, List.filter_cons,
-    List.getLast?_cons] at hn
-  cases hn
+  unfold Ref.NewestAnswer at hn
+  simp only [ansMid, Memory.applyRefStep_toRef, ansStart, BaseSystem.toRef, memAnsOld, memAnsNew] at hn
+  decide at hn
 
 theorem ansStepGood : SysStep ansStart (some (.ref ansGoodStep)) ansMid := by
   apply SysStep.memStep Memory.memGroupRules .load
@@ -343,8 +334,9 @@ theorem memoryRun_toctou_crypto : MemoryRunGuaranteeAussage := by
   have hgood : GroupRulesGuarantee
       (fun st step => Ref.toctouFreeAt st step ∧ Ref.cryptoHygienicAt st step)
       Memory.memGroupRules := by
-    intro name
-    exact ⟨memoryGuarantee_toctouFree name, memoryGuarantee_cryptoHygienic name⟩
+    intro name s t e hr
+    exact ⟨memoryGuarantee_toctouFree name s t e hr,
+      memoryGuarantee_cryptoHygienic name s t e hr⟩
   rcases sysRun_allSteps Memory.memGroupRules memoryRefinesRules hgood huses with
     ⟨steps, hfinal, hall⟩
   refine ⟨steps, hfinal, ?_, ?_⟩
