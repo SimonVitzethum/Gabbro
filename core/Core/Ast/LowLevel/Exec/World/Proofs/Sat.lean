@@ -24,37 +24,36 @@ private def idC : Identifier := wid 'c' (wStart 'c' (by decide) (by decide))
 theorem monitorState_satisfiable : ∃ tree : WorldTree .monitorState, ∃ s : WorldState,
     (worldEvaluate tree s).isSome = true := by
   refine ⟨.monitorState idA .secure 64, {}, ?_⟩
-  simp [worldEvaluate]
+  decide
 
 theorem monitorCall_satisfiable : ∃ tree : WorldTree .monitorCall, ∃ s : WorldState,
     (worldEvaluate tree s).isSome = true := by
   refine ⟨.monitorCall idA idB .secure idC,
     { entry := some (idA, .secure), declarations := [(idA, .secure)] }, ?_⟩
-  simp [worldEvaluate, WorldState.hasEntry, WorldState.hasState]
+  decide
 
 theorem returnToWorld_satisfiable : ∃ tree : WorldTree .returnToWorld, ∃ s : WorldState,
     (worldEvaluate tree s).isSome = true := by
   refine ⟨.returnToWorld .normal idA [idB] idC,
     { inMonitor := true, declarations := [(idB, .normal)] }, ?_⟩
-  simp [worldEvaluate, WorldState.hasState]
+  decide
 
 theorem resumeWorld_satisfiable : ∃ tree : WorldTree .resumeWorld, ∃ s : WorldState,
     (worldEvaluate tree s).isSome = true := by
   refine ⟨.resumeWorld .normal idA idC,
     { inMonitor := true, saved := some ⟨0, idA⟩ }, ?_⟩
-  simp [worldEvaluate]
+  decide
 
 theorem protectPhysical_satisfiable : ∃ tree : WorldTree .protectPhysical, ∃ s : WorldState,
     (worldEvaluate tree s).isSome = true := by
   refine ⟨.protectPhysical idA .secure idC,
     { regions := [(idA, .secure, ⟨0, 10⟩)] }, ?_⟩
-  simp [worldEvaluate, WorldState.protectAdmitted, WorldState.regionBinding,
-    WorldState.spansClear]
+  decide
 
 theorem provideEnvironment_satisfiable : ∃ tree : WorldTree .provideEnvironment, ∃ s : WorldState,
     (worldEvaluate tree s).isSome = true := by
   refine ⟨.provideEnvironment idA idB idC idC, { contracts := [idC] }, ?_⟩
-  simp [worldEvaluate, WorldState.contractProved]
+  decide
 
 theorem worldSatisfiable : WorldSatisfiableAussage := by
   intro form

@@ -49,7 +49,19 @@ theorem worldOriginProof : WorldOriginAussage := by
 theorem worldDecisionProof : WorldDecisionAussage := by
   intro form tree s
   unfold worldDecides
-  cases h : worldEvaluate tree s <;> simp [h]
+  cases h : worldEvaluate tree s with
+  | none =>
+      constructor
+      · intro impossible
+        cases impossible
+      · rintro ⟨result, impossible⟩
+        cases impossible
+  | some result =>
+      constructor
+      · intro _
+        exact ⟨result, rfl⟩
+      · intro _
+        rfl
 
 theorem worldPurityProof : WorldPurityAussage := by
   intro form tree s
