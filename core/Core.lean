@@ -162,7 +162,7 @@ public import Core.Sicherheit.Base.Impl.System.Rules
 public import Core.Sicherheit.Base.Impl.System.Step
 public import Core.Sicherheit.Base.Impl.System.ToRef
 public import Core.Sicherheit.Base.Impl.System.Satisfiable
-public import Core.Sicherheit.Base.Impl.System.Group.External.Common
+public import Core.Sicherheit.Base.Impl.System.Group.External.CommonExt1
 public import Core.Sicherheit.Base.Impl.System.Group.External.Ask
 public import Core.Sicherheit.Base.Impl.System.Group.External.Channel
 public import Core.Sicherheit.Base.Impl.System.Group.External.Device

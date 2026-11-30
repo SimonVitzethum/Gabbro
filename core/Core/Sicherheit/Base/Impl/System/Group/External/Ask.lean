@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.External.Common
+public import Core.Sicherheit.Base.Impl.System.Group.External.CommonExt1
 
 /-
   Outside questions and answer consumption. `ask` is modelled as the arrival of one answer
