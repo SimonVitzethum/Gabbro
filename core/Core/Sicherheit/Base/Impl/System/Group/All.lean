@@ -113,7 +113,7 @@ theorem secStep5 : SysStep securityRules .attest sec4 secEv5 sec5 := by
   refine SysStep.secStep securityRules .attest sec4 sec5 secEv5 ?_
   change attestRule sec4 secEv5 sec5
   refine ⟨attestOp0, ?_⟩
-  exact ⟨rfl, by decide, rfl⟩
+  exact ⟨rfl, by unfold attestCan; decide, rfl⟩
 
 theorem secStep6 : SysStep securityRules .eraseHigh sec5 secEv6 sec6 := by
   refine SysStep.secStep securityRules .eraseHigh sec5 sec6 secEv6 ?_

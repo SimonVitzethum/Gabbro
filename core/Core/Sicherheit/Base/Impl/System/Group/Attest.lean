@@ -50,7 +50,7 @@ theorem attestToRef : AttestToRefAussage := by
   intro s op hcan
   constructor
   · rfl
-  · simpa only [attestStep, noDownFlowAt, reduceCtorEq, false_or] using hcan
+  · simpa only [attestStep, noDownFlowAt, attestCan, reduceCtorEq, false_or] using hcan
 
 /-- The error event of a quote occurs exactly when its label exceeds the channel. -/
 def AttestErrorIffAussage : Prop :=
@@ -95,6 +95,6 @@ theorem attestFrame : AttestFrameAussage := by
   rfl
 
 theorem attestCan_erfuellbar : ∃ (s : BaseSystem) (op : AttestOp), attestCan s op :=
-  ⟨groupStart, ⟨0, ⟨1, 0, 0⟩, 0⟩, by decide⟩
+  ⟨groupStart, ⟨0, ⟨1, 0, 0⟩, 0⟩, by unfold attestCan; decide⟩
 
 end Gabbro.Core.Base.Impl
