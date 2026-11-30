@@ -383,6 +383,12 @@ public import Core.Ast.LowLevel.Accel.Space.Meaning
 public import Core.Ast.LowLevel.Accel.Space.Obligations
 public import Core.Ast.LowLevel.Accel.Space.Proofs
 public import Core.Ast.LowLevel.Accel.Space.Registry
+public import Core.Ast.Aggregate.Carrier.Effects.Surface.Syntax
+public import Core.Ast.Aggregate.Carrier.Effects.Surface.State
+public import Core.Ast.Aggregate.Carrier.Effects.Surface.Meaning
+public import Core.Ast.Aggregate.Carrier.Effects.Surface.Obligations
+public import Core.Ast.Aggregate.Carrier.Effects.Surface.Proofs
+public import Core.Ast.Aggregate.Carrier.Effects.Surface.Registry
 public import Core.Ast.LowLevel.Exec.CodeIn.Effect
 public import Core.Ast.LowLevel.Exec.DeviceCoherence.Effect
 public import Core.Ast.LowLevel.Exec.FirstEntry.Effect
