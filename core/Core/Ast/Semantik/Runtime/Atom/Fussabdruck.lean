@@ -238,4 +238,68 @@ theorem Befehl.plan_schreibt_fussabdruck (b : Befehl) (r : Rahmen) (v : Int) (x 
   subst same
   exact z.plan_schreibt r v x h
 
+/-- A write label in a plan's read list is an update label and therefore writes a cell in the
+    instruction's footprint. -/
+theorem Zugriffsform.plan_label_imFussabdruck (z : Zugriffsform) (r : Rahmen) (v : Int)
+    {l : Speicher.Etikett Zelle Int}
+    (hll : l ∈ (z.klasse.plan (z.operand r) v).lesen)
+    (hsch : l.art.schreibt) : z.schreibtMoeglich l.ort = true := by
+  apply z.plan_schreibt r v l.ort
+  right
+  refine ⟨l, hll, ?_, rfl⟩
+  cases z with
+  | lade m region index width aenderung wert =>
+      simp only [Zugriffsform.klasse, Wirkungsklasse.plan, List.mem_singleton] at hll
+      subst l
+      simp only [Art.schreibt] at hsch
+  | speichere m region index width wert =>
+      simp only [Zugriffsform.klasse, Wirkungsklasse.plan] at hll
+      cases hll
+  | tausche m region index width aenderung wert =>
+      simp only [Zugriffsform.klasse, Wirkungsklasse.plan, List.mem_singleton] at hll
+      subst l
+      by_cases hg : aenderung.art v = .rmw
+      · exact hg
+      · have hles : aenderung.art v = .lesen := by
+          cases ha : aenderung.art v <;> simp only [Art.schreibt] at hsch ⊢
+          exact ha
+        simp only [hles, Art.schreibt] at hsch
+  | vergleicheTausche m region index width erwartet wert =>
+      simp only [Zugriffsform.klasse, Wirkungsklasse.plan, List.mem_singleton] at hll
+      subst l
+      by_cases hg : (if v = erwartet then Art.rmw else Art.lesen) = .rmw
+      · exact hg
+      · simp only [Art.schreibt] at hsch
+        split at hsch
+        · contradiction
+        · simp only at hsch
+  | holeUndAddiere m region index width wert =>
+      simp only [Zugriffsform.klasse, Wirkungsklasse.plan, List.mem_singleton] at hll
+      subst l
+      cases ha : ((holeUndAddiere m region index width wert modus✝).operand r).aenderung <;>
+        simp only [Aenderung.art, ha, Art.schreibt] at hsch ⊢
+  | erwarte m region index width wert =>
+      simp only [Zugriffsform.klasse, Wirkungsklasse.plan, List.mem_singleton] at hll
+      subst l
+      simp only [Art.schreibt] at hsch
+  | veroeffentliche .. =>
+      simp only [Zugriffsform.klasse, Wirkungsklasse.plan] at hll
+      cases hll
+  | zaun m =>
+      simp only [Zugriffsform.klasse, Wirkungsklasse.plan] at hll
+      cases hll
+
+/-- A write event from the footprint part of a plan names a cell in the instruction's footprint. -/
+theorem Zugriffsform.plan_schreibEreignis_imFussabdruck (z : Zugriffsform) (r : Rahmen) (v : Int)
+    {l : Speicher.Etikett Zelle Int}
+    (hl : l ∈ schreibEreignisse (z.klasse.plan (z.operand r) v).fuss
+      (z.klasse.plan (z.operand r) v).schreibt
+      (z.klasse.plan (z.operand r) v).modus (z.klasse.plan (z.operand r) v).wert) :
+    z.schreibtMoeglich l.ort = true := by
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hl
+  obtain ⟨hx, hs⟩ := List.mem_filter.mp hx
+  apply z.plan_schreibt r v x
+  left
+  exact ⟨hx, hs⟩
+
 end Gabbro.Core.Ast.Semantik
