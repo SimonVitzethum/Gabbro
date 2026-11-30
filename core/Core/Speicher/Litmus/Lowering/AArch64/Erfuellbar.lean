@@ -161,7 +161,7 @@ theorem lowerAArch64_erfuellbar : lowerAArch64ErfuellbarAussage := by
   · exact ⟨ix⟩
   · refine ⟨wx, wy, ?_⟩
     show ¬ wx = wy
-    simp only [reduceCtorEq]
+    decide
   · exact a64sbLowerId
 
 end LowerAArch64
