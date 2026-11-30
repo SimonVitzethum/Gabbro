@@ -343,10 +343,10 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                           cases hc
                         · exact hd₀.2.2.2 j (by omega) hjlt
                     exact eintrittszustand_gleich m off c
-                      (s := ((Befehl.springe 1).nach c (ρ.zeit.zustand k)))
+                      (s := ρ.zeit.zustand (k + 1))
                       (s' := ρ.zeit.zustand i₀)
-                      (by rw [← hki, hstatusB, hu])
-                      (by rw [← hki, hlokal, hu])
+                      (by rw [← hki])
+                      (by rw [← hki])
                       (eintrittszustand_nach_bruecken_schritt plan (verknuepfteFragmente plan)
                         hlink hpriv (ρ.zeit.zustand k) u0 (ρ.zeit.zustand (k + 1)) k c
                         w0 plan0 spur0 m off head_k hoffeq regelK aus)
@@ -433,8 +433,8 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                     (by simpa only [← hki] using hstat_i))
               · have hstatusgl : (ρ.zeit.zustand (k + 1)).status c = (ρ.zeit.zustand k).status c := by
                   rw [hnextI]
-                  simp only [Zustellzustand, Zustandseintritt,
-                    Function.update_of_ne (fun h => hcw h.symm)]
+                  simp only [Zustellzustand, Zustandseintritt]
+                  rw [Function.update_of_ne (fun h => hcw h.symm)]
                 have hclaeuft_k : (ρ.zeit.zustand k).status c = .laeuft := by
                   rw [← hstatusgl, hki]
                   exact hstat_i
@@ -448,7 +448,8 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
               have hnocrash : ¬ AbsturzAngeboten ((verknuepfteFragmente plan).einheit
                   plan.plattform).katalog ρ.hw k := by
                 intro hoffer
-                have hc := I.absturz_am_schnitt ρ hoffer
+                have hc := I.absturz_am_schnitt ((verknuepfteFragmente plan).einheit
+                  plan.plattform) ρ hoffer
                 rw [label] at hc
                 cases hc.1
               have hstatusgl := (StimmtAmKontext_nach_iommu c dma).1
