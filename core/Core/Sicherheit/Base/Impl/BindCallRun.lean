@@ -18,7 +18,8 @@ open Gabbro.Core.Ast.Semantik
 def dBindWritten : WrittenType := .integer true 8 (some (0, 0))
 
 theorem dBindWrittenValid : dBindWritten.valid [] := by
-  simp only [dBindWritten, WrittenType.valid, WrittenType.storage]
+  simp only [dBindWritten, WrittenType.valid, WrittenType.storage, ↓reduceIte,
+    Option.getD]
   omega
 
 def dBindBinding : Binding := dBindWritten.binding witnessName false false
@@ -65,6 +66,8 @@ def dBreakMark : BFrame [dBindBinding] [dBindBinding] :=
 def dForeverFrame : BFrame [dBindBinding] [dBindBinding] :=
   .foreverLoop dForeverBody
 
+def dDoneBlock : BBlock (some (.int 0 0)) [dBindBinding] [dBindBinding] := BBlock.done
+
 def dStartBlock : BBlock (some (.int 0 0)) [] [dBindBinding] := dEmpties 9 dCallBlock
 
 def d0 : BaseConfig := mk leereUmgebung (BCont.cons (BFrame.block dStartBlock) .nil)
@@ -101,10 +104,10 @@ def d12 : BaseConfig := mk dBoundEnv
   (BCont.cons (BFrame.block dBoundBodyBlock)
     (BCont.cons (BFrame.braced [] (by rfl))
       (BCont.cons dForeverFrame
-        (BCont.cons dBreakMark (BCont.cons (BFrame.block BBlock.done) .nil)))))
+        (BCont.cons dBreakMark (BCont.cons (BFrame.block dDoneBlock) .nil)))))
   .running [callee]
 
-def d13 : BaseConfig := mk dBoundEnv (BCont.cons (BFrame.block BBlock.done) .nil)
+def d13 : BaseConfig := mk dBoundEnv (BCont.cons (BFrame.block dDoneBlock) .nil)
   .running [callee]
 
 def d14 : BaseConfig := mk dBoundEnv .nil .running [callee]
@@ -145,13 +148,10 @@ theorem dBindRun_fourteen : runSteps 14 d0 = some d14 := by
 /-- A run of at least fourteen steps that steps a bound call and a labelled break. -/
 def BindCallBreakRunAussage : Prop :=
   ∃ (start final : BaseConfig) (n : Nat), 14 ≤ n ∧ runSteps n start = some final ∧
-    (∃ c next, BaseStep c next ∧ c.rest = BCont.cons (BFrame.block dCallBlock) .nil) ∧
-    (∃ c next, BaseStep c next ∧ c.rest = BCont.cons (BFrame.block dBoundBodyBlock) .nil)
+    start = d0 ∧ final = d14 ∧ BaseStep d9 d10 ∧ BaseStep d12 d13
 
 theorem bindCallBreakRun : BindCallBreakRunAussage := by
-  refine ⟨d0, d14, 14, le_rfl, dBindRun_fourteen, ?_, ?_⟩
-  · exact ⟨d9, d10, dstep9, rfl⟩
-  · exact ⟨d12, d13, dstep12, rfl⟩
+  exact ⟨d0, d14, 14, le_rfl, dBindRun_fourteen, rfl, rfl, dstep9, dstep12⟩
 
 end Gabbro.Core.Base.Impl
 
