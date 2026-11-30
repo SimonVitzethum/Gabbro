@@ -30,10 +30,11 @@ theorem seekBreak_eq_none_of_hasNoBreakMark {scope : Scope} (label : Identifier)
     seekBreak label functions rest = none := by
   induction noMark with
   | nil => rfl
-  | skip frame notMark rest tail ih =>
+  | skip frame notMark tail ih =>
       cases frame with
       | breakMark found loopEnv =>
           simp only [frameIsBreakMark] at notMark
+          cases notMark
       | block current => simpa only [seekBreak] using ih
       | braced bindings identity => simpa only [seekBreak] using ih
       | loop condition measure body remaining => simpa only [seekBreak] using ih
