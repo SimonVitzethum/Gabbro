@@ -93,7 +93,7 @@ theorem runNoLeak_wf : runNoLeak.WellFormed := by
 
 /-- Happens-before of the run goes forward in the index. -/
 theorem runNoLeak_fwd : ∀ i j, Hb runNoLeak i j → i < j :=
-  hb_forward_of (ofList_po_forward _ _ _) runNoLeak_sw
+  hb_forward_of (fun a b (hh : runNoLeak.po a b) => hh.1) runNoLeak_sw
 
 theorem runNoLeak_hb01 : Hb runNoLeak 0 1 := by
   have hpo : runNoLeak.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
@@ -140,7 +140,7 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
   intro h
   have eAlloc : runNoLeak.event 0 =
       some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
-  have hg : Execution.Gives 0 ⟨0, 0, true, 5⟩ 0 := gives_alloc_of eAlloc rfl
+  have hg : Execution.Gives runNoLeak 0 ⟨0, 0, true, 5⟩ 0 := gives_alloc_of eAlloc rfl
   have hholds : runNoLeak.Holds 0 ⟨0, 0, true, 5⟩ 1 :=
     ⟨0, runNoLeak_hb01, hg, by
       intro l h1l h2l
@@ -179,8 +179,10 @@ theorem runNoLeak_activeonly : ActiveOnly runNoLeak := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · rcases runNoLeak_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · rcases runNoLeak_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · have hcl := runNoLeak_event s (Ev.suspend e.ctx) h
+        rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · have hcl := runNoLeak_event s (Ev.stopCore e.ctx k) h
+        rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_crashconsistent : CrashConsistent runNoLeak := by
   intro i hc

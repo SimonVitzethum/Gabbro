@@ -59,7 +59,7 @@ theorem runConfined_wf : runConfined.WellFormed := by
 
 /-- Happens-before of the run goes forward in the index. -/
 theorem runConfined_fwd : ∀ i j, Hb runConfined i j → i < j :=
-  hb_forward_of (ofList_po_forward _ _ _) runConfined_sw
+  hb_forward_of (fun a b (hh : runConfined.po a b) => hh.1) runConfined_sw
 
 theorem runConfined_spatial : Spatial runConfined := by
   intro i h e a d hacc
@@ -149,9 +149,11 @@ theorem runConfined_activeonly : ActiveOnly runConfined := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · obtain ⟨rfl, heq⟩ := runConfined_event s _ h
+  · have hcl := runConfined_event s (Ev.suspend e.ctx) h
+        obtain ⟨rfl, heq⟩ := hcl
         cases heq
-  · obtain ⟨rfl, heq⟩ := runConfined_event s _ h
+  · have hcl := runConfined_event s (Ev.stopCore e.ctx k) h
+        obtain ⟨rfl, heq⟩ := hcl
         cases heq
 
 theorem runConfined_crashconsistent : CrashConsistent runConfined := by

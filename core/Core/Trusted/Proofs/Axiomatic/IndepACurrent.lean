@@ -152,7 +152,7 @@ theorem runCurrent_wf : runCurrent.WellFormed := by
 
 /-- Happens-before of the run goes forward in the index. -/
 theorem runCurrent_fwd : ∀ i j, Hb runCurrent i j → i < j :=
-  hb_forward_of (ofList_po_forward _ _ _) runCurrent_sw
+  hb_forward_of (fun a b (hh : runCurrent.po a b) => hh.1) runCurrent_sw
 
 theorem runCurrent_hb12 : Hb runCurrent 1 2 := by
   have hpo : runCurrent.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
@@ -209,7 +209,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
       refine ⟨?_, ?_⟩
       · have eAlloc : runCurrent.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
-        have hg : Execution.Gives 0 ⟨0, 0, true, 0⟩ 0 :=
+        have hg : Execution.Gives runCurrent 0 ⟨0, 0, true, 0⟩ 0 :=
           gives_alloc_of eAlloc rfl
         refine ⟨0, runCurrent_hb04, hg, ?_⟩
         intro l h1l h2l
@@ -270,7 +270,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
             cases hev3
       · have eAlloc : runCurrent.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
-        have hc : Execution.Created 0 0 10 0 0 0 CellKind.data 0 :=
+        have hc : Execution.Created runCurrent 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
         refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc, runCurrent_hb04, ?_⟩
         intro f hf
@@ -364,8 +364,10 @@ theorem runCurrent_activeonly : ActiveOnly runCurrent := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · rcases runCurrent_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · rcases runCurrent_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · have hcl := runCurrent_event s (Ev.suspend e.ctx) h
+        rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · have hcl := runCurrent_event s (Ev.stopCore e.ctx k) h
+        rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_crashconsistent : CrashConsistent runCurrent := by
   intro i hc

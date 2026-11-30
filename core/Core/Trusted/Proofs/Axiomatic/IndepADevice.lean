@@ -58,7 +58,7 @@ theorem runDevicePhase_wf : runDevicePhase.WellFormed := by
 
 /-- Happens-before of the run goes forward in the index. -/
 theorem runDevicePhase_fwd : ∀ i j, Hb runDevicePhase i j → i < j :=
-  hb_forward_of (ofList_po_forward _ _ _) runDevicePhase_sw
+  hb_forward_of (fun a b (hh : runDevicePhase.po a b) => hh.1) runDevicePhase_sw
 
 theorem runDevicePhase_spatial : Spatial runDevicePhase := by
   intro i h e a d hacc
@@ -148,9 +148,11 @@ theorem runDevicePhase_activeonly : ActiveOnly runDevicePhase := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · obtain ⟨rfl, heq⟩ := runDevicePhase_event s _ h
+  · have hcl := runDevicePhase_event s (Ev.suspend e.ctx) h
+        obtain ⟨rfl, heq⟩ := hcl
         cases heq
-  · obtain ⟨rfl, heq⟩ := runDevicePhase_event s _ h
+  · have hcl := runDevicePhase_event s (Ev.stopCore e.ctx k) h
+        obtain ⟨rfl, heq⟩ := hcl
         cases heq
 
 theorem runDevicePhase_crashconsistent : CrashConsistent runDevicePhase := by
