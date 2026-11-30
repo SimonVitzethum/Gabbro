@@ -102,14 +102,6 @@ private theorem rvScKeinZaunSchritt {v : FenceArt} (hv : v ≠ .kein) {a b : RvS
   simp only [RvScWelt, Welt.einfach] at hf
   exact hv hf.symm
 
-/-- This graph carries no dependencies and no updates, so no dependency-chain step can occur. -/
-private theorem rvScKeinDepsSchritt {a b : RvScEv} (h : depsSchritt RvScGraph RvScWelt a b) : False := by
-  rcases h with ⟨x, hax, _⟩ | h | h | h
-  · exact (by simpa only [RvScWelt, Welt.einfach] using hax)
-  · exact (by simpa only [RvScWelt, Welt.einfach] using h)
-  · exact (by simpa only [RvScWelt, Welt.einfach] using h.1)
-  · exact (by cases a <;> simp only [RvScGraph, RvScLab, Graph.istRmw, reduceCtorEq] at h)
-
 /-- Every preserved-program-order step of this graph is its one program-order edge. -/
 theorem RvScPpo {a b : RvScEv} (h : ppo RvScGraph RvScWelt a b) :
     poLoc RvScGraph RvScWelt a b := by
@@ -136,9 +128,11 @@ theorem RvScPpo {a b : RvScEv} (h : ppo RvScGraph RvScWelt a b) :
   · rcases h13 with ⟨m, h13'⟩
     exact False.elim (by simpa only [RvScWelt, Welt.einfach] using h13'.2.1)
   · rcases h14 with ⟨_, hk, _⟩
-    induction hk with
-    | single hs => exact False.elim (rvScKeinDepsSchritt hs)
-    | tail _ hs ih => exact False.elim ih
+    exact False.elim (depsKette_unmoeglich RvScGraph RvScWelt
+      (by intro e f; simp only [RvScWelt, Welt.einfach])
+      (by intro e f; simp only [RvScWelt, Welt.einfach])
+      (by intro e f; simp only [RvScWelt, Welt.einfach])
+      (by intro e; cases e <;> simp only [RvScGraph, RvScLab, Graph.istRmw, reduceCtorEq]) _ _ hk)
 
 theorem RvScKonsistent : RvwmoKonsistent RvScGraph RvScWelt := by
   apply konsistentVonRang RvScGraph RvScWelt RvScRang RvScWf
@@ -325,14 +319,6 @@ theorem RvMixWf : RvMixGraph.Wohlgeformt where
     intro a h
     cases a <;> simp only [RvMixGraph, RvMixLab, Graph.istRmw, reduceCtorEq] at h
 
-/-- This graph carries no dependencies and no updates, so no dependency-chain step can occur. -/
-private theorem rvMixKeinDepsSchritt {a b : RvMixEv} (h : depsSchritt RvMixGraph RvMixWelt a b) : False := by
-  rcases h with ⟨x, hax, _⟩ | h | h | h
-  · exact (by simpa only [RvMixWelt] using hax)
-  · exact (by simpa only [RvMixWelt] using h)
-  · exact (by simpa only [RvMixWelt] using h.1)
-  · exact (by cases a <;> simp only [RvMixGraph, RvMixLab, Graph.istRmw, reduceCtorEq] at h)
-
 /-- Every preserved-program-order step of this graph raises the program-order rank: annotations
     follow program order, and a fence step spans a program-order interval. -/
 theorem RvMixPpo {a b : RvMixEv} (h : ppo RvMixGraph RvMixWelt a b) : RvMixIdx a < RvMixIdx b := by
@@ -361,9 +347,11 @@ theorem RvMixPpo {a b : RvMixEv} (h : ppo RvMixGraph RvMixWelt a b) : RvMixIdx a
   · rcases h13 with ⟨m, h13'⟩
     exact False.elim (by simpa only [RvMixWelt] using h13'.2.1)
   · rcases h14 with ⟨_, hk, _⟩
-    induction hk with
-    | single hs => exact False.elim (rvMixKeinDepsSchritt hs)
-    | tail _ hs ih => exact False.elim ih
+    exact False.elim (depsKette_unmoeglich RvMixGraph RvMixWelt
+      (by intro e f; simp only [RvMixWelt])
+      (by intro e f; simp only [RvMixWelt])
+      (by intro e f; simp only [RvMixWelt])
+      (by intro e; cases e <;> simp only [RvMixGraph, RvMixLab, Graph.istRmw, reduceCtorEq]) _ _ hk)
 
 theorem RvMixKonsistent : RvwmoKonsistent RvMixGraph RvMixWelt := by
   apply konsistentVonRang RvMixGraph RvMixWelt RvMixIdx RvMixWf
