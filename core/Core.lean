@@ -290,6 +290,7 @@ public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.SpawnJoin
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Rules
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Satisfiable
 public import Core.Annahme.Klausel.Vc.Bridge
+public import Core.Annahme.Klausel.Vc.TermSound
 public import Core.Annahme.Klausel.Vc.Wp
 public import Core.Annahme.Klausel.Vc.Sound
 public import Core.Annahme.Klausel.Vc.Accept

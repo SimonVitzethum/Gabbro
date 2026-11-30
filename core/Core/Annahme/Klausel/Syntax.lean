@@ -112,6 +112,7 @@ inductive Term : Type where
   | setEmpty : Term
   | setInsert : Term → Term → Term
   | setCard : Term → Term
+  | intMul : Term → Term → Term
 
 /-- Formulas of the clause language. The only quantifiers are `forallIntF` (bounded integer
     interval), `forallIndexF` (bounded array indices) and `forallSetF` (elements of a finite set).
