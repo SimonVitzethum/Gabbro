@@ -43,11 +43,9 @@ def regionRights (s : AccelSpaceState) (region : Nat) : Option (List AccelMapRig
 /-- A mapping is admitted when its right is held on the region, granted by the
     row, and the region is not mapped twice. -/
 def mapAdmissible (s : AccelSpaceState) (space region : Nat) (right : AccelMapRight) : Bool :=
-  decide (s.spaces.contains space = true ∧
-    match regionRights s region with
-    | none => False
-    | some held => held.contains right = true ∧ s.rowRights.contains right = true ∧
-        s.mappings.all (fun m => m.region != region) = true)
+  decide (s.spaces.contains space = true ∧ (regionRights s region).isSome = true ∧
+    (regionRights s region).getD [].contains right = true ∧
+    s.rowRights.contains right = true ∧ s.mappings.all (fun m => m.region != region) = true)
 
 theorem mapAdmissible_iff (s : AccelSpaceState) (space region : Nat) (right : AccelMapRight) :
     mapAdmissible s space region right = true ↔
@@ -57,18 +55,20 @@ theorem mapAdmissible_iff (s : AccelSpaceState) (space region : Nat) (right : Ac
   unfold mapAdmissible
   cases hreg : regionRights s region with
   | none =>
-      simp only [hreg, decide_eq_true_eq]
+      simp only [hreg, decide_eq_true_eq, Option.isSome_none, Option.getD_none,
+        Bool.false_eq_true, and_false]
       constructor
       · intro h
-        exact False.elim h.2
+        cases h
       · rintro ⟨_, h, _⟩
         cases h
   | some held =>
-      simp only [hreg, decide_eq_true_eq]
+      simp only [hreg, decide_eq_true_eq, Option.isSome_some, Option.getD_some, true_and]
       constructor
       · intro h
-        exact ⟨h.1, held, rfl, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
-      · rintro ⟨hsp, _, hheld, hrow, hall⟩
+        exact ⟨h.1, held, rfl, h.2.1, h.2.2.1, h.2.2.2⟩
+      · rintro ⟨hsp, held', hp, hheld, hrow, hall⟩
+        cases hp
         exact ⟨hsp, hheld, hrow, hall⟩
 
 /-- The installation, removal and revocation decisions are boolean tests on
