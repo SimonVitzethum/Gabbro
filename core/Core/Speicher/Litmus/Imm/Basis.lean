@@ -102,13 +102,13 @@ theorem imm_fre_oder_fri {a b : E} (h : G.rb a b) : G.immFre I a b ∨ G.immFri 
   · exact Or.inl ⟨h, hg⟩
 
 /-- An external reads-from step is an `eco` step. -/
-theorem imm_eco_von_rfe {a b : E} (h : G.immRfe I a b) : G.eco a b := eco_von_rf h.1
+theorem imm_eco_von_rfe {a b : E} (h : G.immRfe I a b) : G.eco a b := G.eco_von_rf h.1
 
 /-- An external modification-order step is an `eco` step. -/
-theorem imm_eco_von_coe {a b : E} (h : G.immCoe I a b) : G.eco a b := eco_von_mo h.1
+theorem imm_eco_von_coe {a b : E} (h : G.immCoe I a b) : G.eco a b := G.eco_von_mo h.1
 
 /-- An external from-read step is an `eco` step. -/
-theorem imm_eco_von_fre {a b : E} (h : G.immFre I a b) : G.eco a b := eco_von_rb h.1
+theorem imm_eco_von_fre {a b : E} (h : G.immFre I a b) : G.eco a b := G.eco_von_rb h.1
 
 end Graph
 
