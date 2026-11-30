@@ -26,7 +26,9 @@ theorem surfaceEffect_sound : SurfaceEffectSoundAussage := by
   | locks place shared =>
       cases hp : scope.place place with
       | none => simp only [resolveSurfaceEffect, hp, Option.map_none]
-      | some i => simp only [resolveSurfaceEffect, hp, Option.map_some, SurfaceEffectDuty.correct]
+      | some i =>
+          simp only [resolveSurfaceEffect, hp, Option.map_some, SurfaceEffectDuty.correct,
+            true_and, and_self]
   | masks name =>
       cases hp : scope.place name with
       | none => simp only [resolveSurfaceEffect, hp, Option.map_none]
@@ -95,7 +97,7 @@ theorem surfaceEffect_erfuellbar : SurfaceEffectErfuellbarAussage := by
       · simp only [resolveSurfaceEffect, sample_place, Option.map_some]
   | locks =>
       refine ⟨.locks sampleName true, sampleScope, .holdLock 0 true, ?_, ?_⟩
-      · simp only [SurfaceEffectDuty.correct, sample_place]
+      · simp only [SurfaceEffectDuty.correct, sample_place, true_and, and_self]
       · simp only [resolveSurfaceEffect, sample_place, Option.map_some]
   | masks =>
       refine ⟨.masks sampleName, sampleScope, .interruptMask 0, ?_, ?_⟩
