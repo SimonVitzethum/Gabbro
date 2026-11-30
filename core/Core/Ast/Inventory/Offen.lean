@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 594 inventory entries: 170 covered, 205 productions, 219 open
-  (59 sofort, 9 substrat, 1 pegel, 150 entwurf).
+  Counts over the 594 inventory entries: 191 covered, 205 productions, 198 open
+  (38 sofort, 9 substrat, 1 pegel, 150 entwurf).
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
 -/
@@ -41,7 +41,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 59 entries. -/
+/-- 38 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -64,7 +64,6 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SAnw.elsif", "Elsif", "Stmt", .sofort, "One ordered else-if arm of a conditional."⟩,
     ⟨"surface.SAnw.each", "Each", "Stmt", .sofort, "`traverse b [of e] over KIND of S by MODE [decreases …] [touches …] [invariant p] { … }`: binder, `o"⟩,
     ⟨"surface.SAnw.waive", "Waive", "Stmt", .sofort, "An assertion-check block with a list of named checks."⟩,
-    ⟨"surface.SAnw.trim", "Trim", "Stmt", .sofort, "Narrow a value with an explicit failure body."⟩,
     ⟨"surface.SAnw.locks", "Locks", "Stmt", .sofort, "Execute a block holding the written lock, optionally shared."⟩,
     ⟨"surface.SAnw.watch", "Watch", "Stmt", .sofort, "Execute an observes block over a named group."⟩,
     ⟨"surface.SAnw.leave", "Leave", "Stmt", .sofort, "Leave the indicated traversal."⟩,
@@ -83,27 +82,6 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SAnw.callElse", "CallElse", "Stmt", .sofort, "Fallible foreign statement call; an empty reason name discards the reason."⟩,
     ⟨"surface.SAnw.retires", "Retires", "Stmt", .sofort, "`retires m;`: consume the held linear mark, without a runtime value."⟩,
     ⟨"surface.SAnw.callIndElse", "CallIndElse", "Stmt", .sofort, "Fallible statement call through a parenthesized function-pointer expression."⟩,
-    ⟨"surface.SEffekt.reads", "Reads", "CarrierEffect", .sofort, "Read the indicated place."⟩,
-    ⟨"surface.SEffekt.writes", "Writes", "CarrierEffect", .sofort, "Write the indicated place."⟩,
-    ⟨"surface.SEffekt.locks", "Locks", "CarrierEffect", .sofort, "Acquire the indicated lock, optionally in shared mode."⟩,
-    ⟨"surface.SEffekt.masks", "Masks", "CarrierEffect", .sofort, "Run with the indicated interrupt mask."⟩,
-    ⟨"surface.SEffekt.allocs", "Allocs", "CarrierEffect", .sofort, "Allocate in the indicated region."⟩,
-    ⟨"surface.SEffekt.takes", "Takes", "CarrierEffect", .sofort, "Acquire authority from the indicated place."⟩,
-    ⟨"surface.SEffekt.posts", "Posts", "CarrierEffect", .sofort, "Publish a value at the indicated place."⟩,
-    ⟨"surface.SEffekt.loops", "Loops", "CarrierEffect", .sofort, "Declare the ability to loop."⟩,
-    ⟨"surface.SEffekt.pure", "Pure", "CarrierEffect", .sofort, "Declare the absence of effects."⟩,
-    ⟨"surface.SEffekt.param", "Param", "CarrierEffect", .sofort, "Refer to a named effect parameter or group."⟩,
-    ⟨"surface.SEffekt.instanceEffects", "InstanceEffects", "CarrierEffect", .sofort, "Refer to the effects of a named specification instance at concrete types."⟩,
-    ⟨"surface.SEffekt.borrows", "Borrows", "CarrierEffect", .sofort, "`borrows m` (C12): a call-scoped loan of the owner mark `m` -- the callee holds it during the call, "⟩,
-    ⟨"surface.SEffekt.moves", "Moves", "CarrierEffect", .sofort, "`moves m` (C09): a linear handoff of the owner mark `m` -- the callee receives the same nominal iden"⟩,
-    ⟨"surface.SEffekt.mints", "Mints", "CarrierEffect", .sofort, "`mints m` (C09): the checked mint of the owner mark `m` -- the minter holds the fresh owner from its"⟩,
-    ⟨"surface.FnSig.mk", "Mk", "Ast", .sofort, "The written function header, arguments, result, reasons, clauses and generic parameters."⟩,
-    ⟨"surface.SGerTeil.copy", "Copy", "Decl (device/register)", .sofort, "A declared copy between two device places."⟩,
-    ⟨"surface.SGerTeil.reg", "Reg", "Decl (device/register)", .sofort, "A register declaration in the device layout."⟩,
-    ⟨"surface.SGerTeil.bank", "Bank", "Decl (device/register)", .sofort, "A register bank with its written range."⟩,
-    ⟨"surface.SGerTeil.trans", "Trans", "Decl (device/register)", .sofort, "A transition of the device protocol."⟩,
-    ⟨"surface.SWeg.mk", "Mk", "Decl (device/register)", .sofort, "A `walk` declaration: SYNTAX.md section 9 `walkdecl`."⟩,
-
   ]
 /-- 9 entries. -/
 def offenSubstrat : List OffeneForm :=
