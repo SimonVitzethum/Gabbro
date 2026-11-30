@@ -47,7 +47,7 @@ theorem cxAskQMem : cxAskQ ∈ cxAskState.shared.questions := by
 theorem cxAskFresh : cxAskM ∉ cxAskState.shared.answered := by
   have h : cxAskState.shared.answered = [] := rfl
   rw [h]
-  exact List.not_mem_nil _
+  exact by decide
 
 theorem cxAskPre : askPre cxAskState 0 :=
   ⟨cxAskCtx, cxAskQ, cxAskQMem, rfl⟩
