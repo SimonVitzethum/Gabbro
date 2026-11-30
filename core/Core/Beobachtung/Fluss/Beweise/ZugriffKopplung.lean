@@ -44,7 +44,7 @@ def SpeicherGraphKopplung [DecidableEq L] (E : Einheit L Ort Wert Raum Lok Grund
     step-level results of `ZugriffSchritt` lack; the lemmas below show it is exactly what closes one cut. -/
 def SpeicherGraphKopplungAussage : Prop :=
   ∀ (p : Fragment) (plattform : Plattform) {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (p.einheit plattform)},
-    Vergleich (p.einheit plattform) h₁ h₂ ρ₁ ρ₂ → ∀ (predictor : Praediktor) (t : Nat),
+    VergleichCore (p.einheit plattform) h₁ h₂ ρ₁ ρ₂ → ∀ (predictor : Praediktor) (t : Nat),
       Kopplung (p.einheit plattform) ρ₁ ρ₂ predictor t t →
         SpeicherGraphKopplung (p.einheit plattform) ρ₁ ρ₂ predictor t
 
