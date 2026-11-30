@@ -162,4 +162,6 @@ public import Core.Annahme.Erklaerung.Fluss.Konfiguration
 public import Core.Annahme.Erklaerung.Fluss.Rang
 public import Core.Annahme.Erklaerung.Fluss.Fluss
 
+public import Core.Beobachtung.Wahrscheinlichkeit.Hebung.ReplayZiehung
+
 #check_core
