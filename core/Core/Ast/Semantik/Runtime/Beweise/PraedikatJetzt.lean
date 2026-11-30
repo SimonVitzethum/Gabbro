@@ -10,7 +10,7 @@
 module
 
 public import Core.Ast.Semantik.Runtime.Praedikat
-public import Core.Speicher.CurrentContent
+public import Core.Speicher.Beweise.CurrentContent
 public import Core.Ast.Semantik.Runtime.Klasse.Pflichten
 
 @[expose] public section
@@ -103,11 +103,12 @@ theorem sicher_braucht_ok :
     rw [hinitial]
   have hlenZ : Z'.ev.length = 1 := by
     change (s.graph.senke t l (fun _ => False) 0).ev.length = 1
-    simp [Speicher.Zustand.senke, Speicher.Zustand.anhaengen, Speicher.Zustand.leer, hsInit]
+    simp only [Speicher.Zustand.senke, Speicher.Zustand.anhaengen, Speicher.Zustand.leer, hsInit,
+      List.length_append, List.length_singleton, List.length_nil, Nat.zero_add]
   let j : Fin Z'.ev.length := ⟨0, by change 0 < Z'.ev.length; rw [hlenZ]; omega⟩
   have hgetj : (Z'.ev[j.val]'j.isLt) = ⟨t, l⟩ := by
-    simp [j, Z', s, l, hsInit, Speicher.Zustand.leer, Speicher.Zustand.senke,
-      Speicher.Zustand.anhaengen]
+    simp only [j, Z', s, l, hsInit, Speicher.Zustand.leer, Speicher.Zustand.senke,
+      Speicher.Zustand.anhaengen, List.nil_append, List.getElem_cons_zero]
   have letzt : Z'.graph.MoLetzte z j := by
     refine ⟨?_, ?_, ?_⟩
     · simpa only [Gabbro.Core.Speicher.Graph.schreibt, Gabbro.Core.Speicher.Zustand.graph,
