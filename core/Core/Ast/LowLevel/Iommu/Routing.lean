@@ -43,7 +43,7 @@ theorem iommuGroupRoute : IommuGroupRouteAussage := by
   have identified : group.id = id := beq_iff_eq.mp
     (List.find?_some (p := fun candidate : IommuGroup => candidate.id == id) selected)
   have complete := unit.covered.2.2 group member
-  refine ⟨⟨group, domain, ats⟩, identified, rfl, rfl, loaded, member, List.Mem.head _,
+  refine ⟨⟨group, domain, ats, unassignedVmOwner⟩, identified, rfl, rfl, loaded, member, List.Mem.head _,
     ⟨root, space⟩, ?_, ?_, ?_, ?_, ?_⟩
   · intro device deviceMember
     exact decide_eq_true_eq.mp (List.all_eq_true.mp ready.2.2.2.1 device deviceMember)

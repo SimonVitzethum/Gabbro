@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Auswahl
+public import Core.Maschine.Kontext
 
 @[expose] public section
 
@@ -37,10 +38,17 @@ structure IommuGroup where
   requesters : List IommuRequester
   atsTrusted : Bool
 
+/-- The owner recorded before a group is handed to a VM. -/
+def unassignedVmOwner : Gabbro.Core.Maschine.Kontext × Nat :=
+  (Gabbro.Core.Maschine.Kontext.faden 0, 0)
+
 structure IoAttachment where
   group : IommuGroup
   domain : Nat
   ats : Bool
+  /-- The context and VM that own the group's requester identities. The default
+      is the unassigned owner; assignment overwrites it for one attached group. -/
+  owner : Gabbro.Core.Maschine.Kontext × Nat := unassignedVmOwner
 
 def IoAttachment.disjoint (next prior : IoAttachment) : Bool :=
   next.group.id != prior.group.id && next.domain != prior.domain &&
@@ -99,14 +107,16 @@ def IommuDiscoveryAussage (k : Katalog) (paths : IommuPaths) (topology : IommuTo
     group.devices.Nodup ∧ group.requesters.Nodup ∧
     (∀ other ∈ topology.groups, other.id ≠ group.id →
       (∀ device ∈ group.devices, device ∉ other.devices) ∧
-      (∀ requester ∈ group.requesters, ∀ alias ∈ other.requesters, requester.id ≠ alias.id)) ∧
+      (∀ requester ∈ group.requesters, ∀ peerRequester ∈ other.requesters,
+        requester.id ≠ peerRequester.id)) ∧
     (∀ requester ∈ group.requesters, ∃ device ∈ group.devices, paths.requester device requester) ∧
     ∀ device ∈ group.devices,
       (∃ requester, paths.requester device requester) ∧
       (∀ requester, paths.requester device requester → requester ∈ group.requesters) ∧
       (∀ other, paths.peer device other ∨ paths.peer other device → other ∈ group.devices) ∧
-      (∀ other requester alias, paths.requester device requester → paths.requester other alias →
-        requester.id = alias.id → other ∈ group.devices) ∧
+      (∀ other requester peerRequester, paths.requester device requester →
+        paths.requester other peerRequester →
+        requester.id = peerRequester.id → other ∈ group.devices) ∧
       (group.atsTrusted = true → paths.trustedAts device)
 
 /-- A loader supplies a topology only with evidence for the selected row.
