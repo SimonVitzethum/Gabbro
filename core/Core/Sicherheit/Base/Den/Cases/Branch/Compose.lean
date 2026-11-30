@@ -10,6 +10,12 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
+/-- The default of an option that already wraps a default is the wrapped default. -/
+theorem Option.getD_match_some {α : Type} (o : Option α) (default' : α) :
+    (match o with | some next => some next | none => some default').getD default' =
+      match o with | some next => next | none => default' := by
+  cases o <;> rfl
+
 /-- Denotational soundness with the top-level normalisation of abrupt breaks: running the subject's
      operational counterpart below any continuation reaches a configuration realising the topped
      denotational outcome. -/
