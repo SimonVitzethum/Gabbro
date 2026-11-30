@@ -81,6 +81,14 @@ theorem istRmw (L : LowerAArch64 G H Z ab) (a : E) : H.istRmw (ab a) ↔ G.istRm
 theorem istZaun (L : LowerAArch64 G H Z ab) (a : E) : H.istZaun (ab a) ↔ G.istZaun a :=
   (L.einbettung.istZaun a).symm
 
+/-- Reads-before is carried forward by the embedding: its `rf` and `mo` witnesses map, and
+    injectivity preserves the inequality of the endpoints. -/
+theorem rb_vorwaerts (L : LowerAArch64 G H Z ab) {a b : E} (h : G.rb a b) : H.rb (ab a) (ab b) := by
+  obtain ⟨w, hrf, hmo, hne⟩ := h
+  refine ⟨ab w, (L.einbettung.rf w a).1 hrf, (L.einbettung.mo w b).1 hmo, ?_⟩
+  intro he
+  exact hne (L.einbettung.inj _ _ he)
+
 /-- Locations and modes are preserved by the embedding. -/
 theorem ort (L : LowerAArch64 G H Z ab) (a : E) : H.ort (ab a) = G.ort a :=
   (L.einbettung.ort a).symm

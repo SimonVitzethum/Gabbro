@@ -57,6 +57,73 @@ theorem psc_von_ob (hk : H.a64AArch64Konsistent Z)
     (hpsc : ∀ a b, G.psc a b → H.a64ob Z (ab a) (ab b)) : Azyklisch G.psc :=
   azyklisch_abbild ab (fun _ _ h => hpsc _ _ h) (a64ob_azyklisch hk)
 
+/-- Every extended-coherence order step is an internal-visibility step of the target: `rf`, `mo`
+    and `rb` are all clauses of `a64internSchritt` (the latter two through `a64ca`). -/
+theorem eco_schritt_intern (L : LowerAArch64 G H Z ab) {a b : E} (h : G.ecoSchritt a b) :
+    H.a64internSchritt Z (ab a) (ab b) := by
+  rcases h with hrf | hmo | hrb
+  · exact Or.inr (Or.inr ((L.einbettung.rf a b).1 hrf))
+  · exact Or.inr (Or.inl (Or.inr ((L.einbettung.mo a b).1 hmo)))
+  · exact Or.inr (Or.inl (Or.inl (L.rb_vorwaerts hrb)))
+
+/-- Every `eco` path is an internal-visibility path of the target. -/
+theorem eco_intern (L : LowerAArch64 G H Z ab) {a b : E} (h : G.eco a b) :
+    Relation.TransGen (H.a64internSchritt Z) (ab a) (ab b) :=
+  transGen_abbild ab (fun _ _ hstep => L.eco_schritt_intern hstep) h
+
+/-- **Extended coherence order is acyclic**, without any ordering hypothesis: it is carried into
+    the internal-visibility order, which the row makes acyclic. -/
+theorem eco_azyklisch (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z) : Azyklisch G.eco := by
+  intro a ha
+  exact hk.intern (ab a) (transGen_abbild ab (fun _ _ hstep => L.eco_schritt_intern hstep) ha)
+
+/-- An extended-coherence step stays at one location. -/
+theorem ecoSchritt_ort (hw : G.Wohlgeformt) {a b : E} (h : G.ecoSchritt a b) : G.ort a = G.ort b := by
+  rcases h with hrf | hmo | hrb
+  · exact hw.rf_ort _ _ hrf
+  · exact hw.mo_ort _ _ hmo
+  · exact rb_ort (G := G) hw hrb
+
+/-- Extended coherence stays at one location. -/
+theorem eco_ort (hw : G.Wohlgeformt) {a b : E} (h : G.eco a b) : G.ort a = G.ort b := by
+  induction h with
+  | single h => exact ecoSchritt_ort hw h
+  | tail _ h2 ih => exact ih.trans (ecoSchritt_ort hw h2)
+
+/-- An `hb` path with at least one synchronisation step. -/
+inductive HbMitSw (G : Graph E Ort Wert) : E → E → Prop where
+  | sw {a b : E} (h : G.sw a b) : HbMitSw G a b
+  | po_link {a b c : E} (hpo : G.po a b) (h : HbMitSw G b c) : HbMitSw G a c
+  | step {a b c : E} (h : HbMitSw G a b) (hs : G.hbSchritt b c) : HbMitSw G a c
+
+/-- Every `hb` path either is a program-order path or carries a synchronisation step. -/
+theorem hb_oder_po_oder_sw (hw : G.Wohlgeformt) {a b : E} (h : G.hb a b) :
+    G.po a b ∨ HbMitSw G a b := by
+  induction h with
+  | single hstep =>
+      rcases hstep with hpo | hsw
+      · exact Or.inl hpo
+      · exact Or.inr (HbMitSw.sw hsw)
+  | tail _ hstep ih =>
+      rcases ih with hpo | hms
+      · rcases hstep with hpo' | hsw
+        · exact Or.inl (hw.po_trans _ _ _ hpo hpo')
+        · exact Or.inr (HbMitSw.po_link hpo (HbMitSw.sw hsw))
+      · exact Or.inr (HbMitSw.step hms hstep)
+
+/-- **Coherence for a program-order `hb` edge**, without any ordering hypothesis: `po` between
+    two events of one location is `po-loc`, and `eco` is internal; together they would close an
+    internal-visibility cycle, which the row forbids. -/
+theorem kohaerent_von_po (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+    (hw : G.Wohlgeformt) {a b : E} (hpo : G.po a b) (heco : G.eco b a) : False := by
+  have hiol : H.a64poLoc Z (ab a) (ab b) := by
+    refine ⟨(L.einbettung.po a b).1 hpo, ?_⟩
+    rw [L.ort a, L.ort b]
+    exact (eco_ort hw heco).symm
+  have hintern : Relation.TransGen (H.a64internSchritt Z) (ab b) (ab a) := L.eco_intern heco
+  have ha_zu_b : H.a64internSchritt Z (ab a) (ab b) := Or.inl hiol
+  exact hk.intern (ab a) (Relation.TransGen.tail hintern ha_zu_b)
+
 /-- **The correctness theorem.** An AArch64-consistent target satisfying the four ordering
     obligations has an RC11-consistent source: no behaviour of the target is outside the source.
     Shape and atomicity come from Part (a), the four orderings from Parts (b) and (c). -/
