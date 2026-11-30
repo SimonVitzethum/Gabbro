@@ -189,9 +189,8 @@ theorem ohneLB_aus_abbildung (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsi
             · exact Relation.TransGen.trans hsuf (.single (Or.inl hpoxy))
             · exact Relation.TransGen.trans hsuf (Relation.TransGen.trans (.single (Or.inl hpoxy)) hprä)
         exact L.extern_rf_zyklus_falsch hk hw hrf' hne hpfad_v_u
-      · have hxy : G.porf x y := Or.inl hpoxy
-        exact hw.po_irrefl x (Relation.TransGen.trans (.single hxy)
-          (transGen_mono (r := G.po) (s := G.porf) (fun _ _ h => Or.inl h) hpo'))
+      · exact hw.po_irrefl x (transGen_von_trans hw.po_trans
+          (Relation.TransGen.trans (.single hpoxy) hpo'))
     · exact L.extern_rf_zyklus_falsch hk hw hrf hgl hyx
   · exact hw.po_irrefl a (transGen_von_trans hw.po_trans hpo)
 
