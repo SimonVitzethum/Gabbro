@@ -152,8 +152,9 @@ theorem firstEntryEmbedding_erfuellbar :
       threadContexts := [{ slot := 0, pc := 0, cycles := 0 }]
       threadDomains := [(0, 0), (1, 0)] }
   refine ⟨Niedrig.startFrame f, .faden 0, 1, 7, ?_, ?_⟩
-  · omega
-  ·     have h10 : ((1 : Nat) == 0) = false := rfl
+  · simp only [Niedrig.startFrame, Zustand.start, f]
+    omega
+  · have h10 : ((1 : Nat) == 0) = false := rfl
     have h01 : ((0 : Nat) == 1) = false := rfl
     simp only [Niedrig.install, withFrame, Niedrig.startFrame, Zustand.start, Function.update_self,
       Niedrig.switchAdmissible, Niedrig.hasThread, Niedrig.sameDomainOrDeclared, Niedrig.domainOf,
