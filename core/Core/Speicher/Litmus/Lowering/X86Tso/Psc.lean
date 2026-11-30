@@ -30,7 +30,7 @@ theorem sc_po_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a x : F}
       · exact G.ghb_trans (G.ghb_von_ppo (G.ppo_vor_barriere hpaz hbz))
           (G.ghb_von_ppo (G.ppo_nach_barriere hzx hbz))
     · exact G.ghb_von_ppo (G.ppo_von_po ((A.po a x).1 hp)
-        (Or.inl (fun hs => hsw ((A.schreibt hza).2 hs.1))))
+        (Or.inr (Or.inl (fun hs => hsw ((A.schreibt hza).2 hs.1)))))
 
 /-- The SC base is either happens-before or coherence. -/
 theorem scb_hb_oder_eco {c d : F} (h : H.scb c d) : H.hb c d ∨ H.eco c d := by

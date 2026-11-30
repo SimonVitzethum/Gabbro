@@ -89,8 +89,8 @@ theorem tso_immPpo_ghb (hk : G.XtsoKonsistent) {a b : E}
   have hla : G.liest a := hfirst.1
   by_cases hsa : G.schreibt a
   · have hu : G.istRmw a := G.xtso_istRmw_von_schreibt_liest hsa hla
-    exact G.ghb_von_ppo (G.ppo_von_po hpo (Or.inr (Or.inl hu)))
-  · exact G.ghb_von_ppo (G.ppo_von_po hpo (Or.inl (fun hh => hsa hh.1)))
+    exact G.ghb_von_ppo (G.ppo_von_po hpo (Or.inr (Or.inr (Or.inl (Or.inr hu)))))
+  · exact G.ghb_von_ppo (G.ppo_von_po hpo (Or.inr (Or.inl (fun hh => hsa hh.1))))
 
 /-- Barrier order of the TSO instance is preserved program order. -/
 theorem tso_immBob_ppo (hk : G.XtsoKonsistent) {a b : E}
@@ -99,19 +99,16 @@ theorem tso_immBob_ppo (hk : G.XtsoKonsistent) {a b : E}
   · have hs : G.schreibt b := h.2.1
     by_cases hl : G.liest b
     · have hu : G.istRmw b := G.xtso_istRmw_von_schreibt_liest hs hl
-      exact G.ppo_von_po h.1 (Or.inr (Or.inr hu))
-    · exact G.ppo_von_po h.1 (Or.inl (fun hh => hl hh.2))
+      exact G.ppo_von_po h.1 (Or.inr (Or.inr (Or.inr (Or.inr hu))))
+    · exact G.ppo_von_po h.1 (Or.inr (Or.inl (fun hh => hl hh.2)))
   · have hl : G.liest a := h.1.1
     by_cases hs : G.schreibt a
     · have hu : G.istRmw a := G.xtso_istRmw_von_schreibt_liest hs hl
-      exact G.ppo_von_po h.2 (Or.inr (Or.inl hu))
-    · exact G.ppo_von_po h.2 (Or.inl (fun hh => hs hh.1))
+      exact G.ppo_von_po h.2 (Or.inr (Or.inr (Or.inl (Or.inr hu))))
+    · exact G.ppo_von_po h.2 (Or.inr (Or.inl (fun hh => hs hh.1)))
   · exact G.ppo_vor_barriere h.1 (Or.inl h.2)
   · exact G.ppo_nach_barriere h.2 (Or.inl h.1)
-  · by_cases hbrmw : G.istRmw b
-    · exact G.ppo_vor_barriere h.2.1.1 (Or.inr hbrmw)
-    · exact G.ppo_von_po h.2.1.1 (Or.inl (fun hh =>
-        hbrmw (G.xtso_istRmw_von_schreibt_liest h.2.2 hh.2)))
+  · exact G.ppo_von_po h.2.1.1 (Or.inl h.2.1.2)
 
 /-- A detour is already the composition of an external coherence edge and an external reads-from
     edge, both of which TSO orders. -/
