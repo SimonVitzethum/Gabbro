@@ -165,10 +165,7 @@ theorem denSound_bindOk_returnedWrong {functions : List BFunction} {result : Opt
   have hc' : c = final := by
     rw [hc]
     unfold final
-    simp only [rest', seekReturn, Option.getD, binding, halt]
-    split
-    · exact (neq ‹_›).elim
-    · rfl
+    simp only [rest', seekReturn, Option.getD, binding, halt, dif_neg neq]
   refine ⟨final, ?_, ?_⟩
   · rw [hstart]
     refine run.trans ?_
