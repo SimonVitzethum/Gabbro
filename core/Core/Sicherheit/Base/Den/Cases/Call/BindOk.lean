@@ -10,6 +10,48 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
+
+/-- A successful break search returns the loop environment captured at the matching mark, at the
+    scope of the searched continuation. -/
+theorem seekBreak_found_env {functions : List BFunction} {scope : Scope} (label : Identifier)
+    {rest : BCont scope} {next : BaseConfig}
+    (found : seekBreak label functions rest = some next) :
+    ∃ env : Umgebung scope, ∃ outer : BCont scope, next = mk env outer .running functions := by
+  induction rest with
+  | nil =>
+      simp only [seekBreak] at found
+      cases found
+  | cons frame outer ih =>
+      cases frame with
+      | breakMark foundLabel loopEnv =>
+          by_cases same : foundLabel.val == label.val
+          · simp only [seekBreak, same, Option.some.injEq] at found
+            subst next
+            exact ⟨loopEnv, outer, rfl⟩
+          · simp only [seekBreak, same] at found
+            exact ih found
+      | block _ =>
+          simp only [seekBreak] at found
+          exact ih found
+      | braced _ _ =>
+          simp only [seekBreak] at found
+          exact ih found
+      | loop _ _ _ _ =>
+          simp only [seekBreak] at found
+          exact ih found
+      | forLoop _ _ _ _ _ _ _ _ _ _ =>
+          simp only [seekBreak] at found
+          exact ih found
+      | foreverLoop _ =>
+          simp only [seekBreak] at found
+          exact ih found
+      | callReturnVoid _ _ =>
+          simp only [seekBreak] at found
+          exact ih found
+      | callReturnBind _ _ _ _ =>
+          simp only [seekBreak] at found
+          exact ih found
+
 /-- Entering a well-formed binding call places the callee body below the bind-return frame, exactly
     where the braced-body subject starts under that continuation. -/
 theorem bindCall_start_eq_braced {functions : List BFunction} {result : Option (Ty .value)}
@@ -164,7 +206,7 @@ theorem denSound_bindOk_returnedWrong {functions : List BFunction} {result : Opt
   have hc' : c = final := by
     rw [hc]
     unfold final
-    simp only [rest', seekReturn, Option.getD, binding, neq, if_neg, halt]
+    simp only [rest', seekReturn, Option.getD, binding, neq, if_neg, if_false, halt]
   refine ⟨final, ?_, ?_⟩
   · rw [hstart]
     refine run.trans ?_
@@ -220,9 +262,11 @@ theorem denSound_bindOk_broke {functions : List BFunction} {result : Option (Ty 
       ⟨calleeScopeEnv, hc⟩
     rw [hc, hseek]
     rcases caught with ⟨next, hnext⟩
-    refine ⟨next.env, ?_⟩
+    rcases seekBreak_found_env label hnext with ⟨loopEnv, outer, hnextEq⟩
+    refine ⟨loopEnv, ?_⟩
     rw [hnext]
     simp only [Option.getD]
+    rw [hnextEq]
 
 end Gabbro.Core.Base.Den
 
