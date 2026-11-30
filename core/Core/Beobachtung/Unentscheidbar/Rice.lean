@@ -96,12 +96,17 @@ theorem RiceAussage_erfuellbar (s : SimulationsSubstrat) :
         Part.none := by
       rw [Nat.Partrec.Code.eval]
       unfold Nat.unpaired
-      simp only [Nat.unpair_zero, Nat.Partrec.Code.eval_const]
-      apply Part.eq_none_iff.2
-      intro k hk
-      have hdom : (Nat.rfind (fun _ => (some False : Part Bool))).Dom := hk.fst
-      rcases (Nat.rfind_dom).1 hdom with ⟨n, htrue, _⟩
-      simp at htrue
+      simp only [Nat.unpair_zero, Nat.add_zero, Nat.Partrec.Code.eval_const]
+      have hr : Nat.rfind (fun n => (fun m : Nat => decide (m = 0)) <$>
+          (Part.some 1 : Part Nat)) = Part.none := by
+        apply Part.eq_none_iff.2
+        intro k hk
+        have hdom : (Nat.rfind (fun n => (fun m : Nat => decide (m = 0)) <$>
+            (Part.some 1 : Part Nat))).Dom := hk.fst
+        rcases (Nat.rfind_dom).1 hdom with ⟨n, htrue, _⟩
+        simp at htrue
+      rw [hr]
+      simp
     have hsome : Nat.Partrec.Code.eval (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 =
         Part.some 0 := (s.treue (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 0).2 h
     rw [heval] at hsome
