@@ -194,27 +194,31 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
     intro m k hb hm
     revert hm
     induction hb with
-    | po h =>
+    | @po i j h =>
       intro hm
       subst hm
       obtain ⟨hlt, a, b, ha, hb', hctx⟩ := h
       have ea : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) = a :=
         Option.some.inj ha
       subst ea
-      have hb2 : runRaceFree.event k = some b := hb'
-      rcases runRaceFree_event k b hb2 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      have hb2 : runRaceFree.event j = some b := hb'
+      rcases runRaceFree_event j b hb2 with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
         ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-      · cases heq
-        exact Ev.noConfusion hctx
-      · cases heq
-        exact Ev.noConfusion hctx
-      · cases heq
-        exact Ev.noConfusion hctx
-      · cases heq
+      · subst heq
+        have hc : (1 : Nat) = 0 := hctx
         omega
-      · cases heq
-        exact Ev.noConfusion hctx
-    | sw h =>
+      · subst heq
+        have hc : (1 : Nat) = 0 := hctx
+        omega
+      · subst heq
+        have hc : (1 : Nat) = 0 := hctx
+        omega
+      · subst heq
+        omega
+      · subst heq
+        have hc : (1 : Nat) = 0 := hctx
+        omega
+    | @sw i j h =>
       intro hm
       subst hm
       rcases h with h | h | h | h | h
