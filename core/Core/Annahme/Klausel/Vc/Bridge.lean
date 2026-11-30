@@ -24,31 +24,37 @@ open Gabbro.Core.Annahme.Klausel
 
 /-- The clause value of a runtime value, for the sorts the clause language can carry. Unsupported
     sorts get a canonical integer value; such a value is never used by a successful translation. -/
+def intOfWert (ty : Ty .value) (v : Wert ty) : Int :=
+  match ty with
+  | .int lo hi => (show Zahl lo hi from v).wert
+  | _ => 0
+
+def boolOfWert (ty : Ty .value) (v : Wert ty) : Bool :=
+  match ty with
+  | .bool => show Bool from v
+  | _ => false
+
+def arrayOfWert (ty : Ty .value) (v : Wert ty) : List Val :=
+  match ty with
+  | .array element count =>
+      (show Vector (Wert element) count from v).toArray.toList.map (valOfWert element)
+  | _ => []
+
 def valOfWert (ty : Ty .value) (v : Wert ty) : Val :=
   match ty with
-  | .int lo hi => .int (show Zahl lo hi from v).wert
-  | .bool => .bool (show Bool from v)
-  | .array element count =>
-      .array 0 ((show Vector (Wert element) count from v).toArray.toList.map (valOfWert element))
+  | .int _ _ => .int (intOfWert ty v)
+  | .bool => .bool (boolOfWert ty v)
+  | .array _ _ => .array 0 (arrayOfWert ty v)
   | _ => .int 0
 
 theorem valOfWert_int {lo hi : Int} (z : Zahl lo hi) : valOfWert (.int lo hi) z = .int z.wert := by
-  change (match (Ty.int lo hi : Ty .value) with
-    | Ty.int lo hi => Val.int (show Zahl lo hi from z).wert
-    | _ => Val.int 0) = Val.int z.wert
   rfl
 
 theorem valOfWert_bool (b : Bool) : valOfWert .bool b = .bool b := by
-  change (match (Ty.bool : Ty .value) with
-    | Ty.bool => Val.bool (show Bool from b)
-    | _ => Val.int 0) = Val.bool b
   rfl
 
 theorem valOfWert_array {element : Ty .value} {count : Nat} (vec : Vector (Wert element) count) :
     valOfWert (.array element count) vec = .array 0 (vec.toArray.toList.map (valOfWert element)) := by
-  change (match (Ty.array element count : Ty .value) with
-    | Ty.array element count => Val.array 0 ((show Vector (Wert element) count from vec).toArray.toList.map (valOfWert element))
-    | _ => Val.int 0) = Val.array 0 (vec.toArray.toList.map (valOfWert element))
   rfl
 
 /-- The clause `now` list of a scope, newest binding first. The index of a local is exactly its
