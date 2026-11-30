@@ -62,6 +62,7 @@ theorem versiegelt_aus_link {plan : Bauplan} {frag : Fragment} (h : linke plan =
   cases hmods : plan.module with
   | nil => trivial
   | cons m rest =>
+    rw [hmods] at hsealplan
     change ((List.range (m :: rest).length).all (fun i =>
       match (m :: rest)[i]? with
       | some m' => modulAbgeschottet m' (i == (m :: rest).length - 1)
