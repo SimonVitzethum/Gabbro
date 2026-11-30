@@ -1,0 +1,111 @@
+module
+
+public import Core.Trusted.Axiomatic.Vocabulary
+
+/-
+  A run of machine B: a finite set of events (indices below `size`) with the relations the axioms
+  read. Program order orders the events of one context. Synchronisation is derived from the events:
+  a release write read by an acquire read, a lock hand-over, spawn and join, and a question followed
+  by its answer. Happens-before is the transitive closure of program order and synchronisation.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- A finite run. `event i` is the `i`-th event for `i < size`. `po` is program order. `handoff i j`
+    says that the acquire `j` takes the lock that the release `i` gave up. `domain0 c` is the domain
+    context `c` starts in. `members g` lists the contexts of barrier group `g`. -/
+structure Execution where
+  size : Nat
+  event : Nat → Option Ev
+  po : Nat → Nat → Prop
+  handoff : Nat → Nat → Prop
+  domain0 : Ctx → Nat
+  members : Nat → List Ctx
+
+/-- Synchronises-with: a releasing write read by an acquiring read; a lock hand-over; a spawn before
+    every event of the new context; the end of a context before its join; a question before an
+    answer to it. -/
+def Sw (x : Execution) (i j : Nat) : Prop :=
+  (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
+      e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i) ∨
+  x.handoff i j ∨
+  (∃ c c' d e, x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c') ∨
+  (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c')) ∨
+  (∃ c c' m q, x.event i = some (.ask c q) ∧ x.event j = some (.recv c' m) ∧ m.qid = q)
+
+/-- Happens-before: the transitive closure of program order and synchronises-with. -/
+inductive Hb (x : Execution) : Nat → Nat → Prop where
+  | po {i j : Nat} : x.po i j → Hb x i j
+  | sw {i j : Nat} : Sw x i j → Hb x i j
+  | trans {i j k : Nat} : Hb x i j → Hb x j k → Hb x i k
+
+/-- The run is well formed: events exist exactly below `size`; program order is a strict total order
+    on the events of each context and relates only events of one context; a lock hand-over goes from a
+    release to an acquire of the same lock; no event happens before itself. -/
+structure Execution.WellFormed (x : Execution) : Prop where
+  domain : ∀ i, (x.event i).isSome = true ↔ i < x.size
+  poSameCtx : ∀ i j e1 e2, x.po i j → x.event i = some e1 → x.event j = some e2 → e1.ctx = e2.ctx
+  poIrrefl : ∀ i, ¬ x.po i i
+  poTrans : ∀ i j k, x.po i j → x.po j k → x.po i k
+  poTotal : ∀ i j e1 e2, i ≠ j → x.event i = some e1 → x.event j = some e2 → e1.ctx = e2.ctx →
+    x.po i j ∨ x.po j i
+  handoffShape : ∀ i j, x.handoff i j → ∃ c c' l rank, x.event i = some (.lockRelease c l) ∧
+    x.event j = some (.lockAcquire c' l rank)
+  hbIrrefl : ∀ i, ¬ Hb x i i
+
+/-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/
+def Execution.Created (x : Execution) (a base size gen owner label : Nat) (kind : CellKind) (purpose : Nat) : Prop :=
+  ∃ c dur, x.event a = some (.alloc c base size gen owner label kind purpose dur)
+
+/-- Event `f` ends the life of the cell `(base, gen)`: a free, a quarantine or a take-back. -/
+def Execution.Ends (x : Execution) (f base gen : Nat) : Prop :=
+  (∃ c h d, x.event f = some (.free c h d) ∧ h.base = base ∧ h.gen = gen) ∨
+  (∃ c h, x.event f = some (.quarantine c h) ∧ h.base = base ∧ h.gen = gen) ∨
+  (∃ c h, x.event f = some (.takeBack c h) ∧ h.base = base ∧ h.gen = gen)
+
+/-- Event `i` writes the location `l`. -/
+def Execution.WritesAt (x : Execution) (i l : Nat) : Prop :=
+  ∃ h e a d, x.event i = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l
+
+/-- The cell `(base, gen)` is in use at event `i`: it was created before `i` in happens-before, and every
+    event that ends its life is `i` itself or comes after `i`. -/
+def Execution.LiveAt (x : Execution) (i base gen : Nat) : Prop :=
+  ∃ a size owner label kind purpose, x.Created a base size gen owner label kind purpose ∧ Hb x a i ∧
+    ∀ f, x.Ends f base gen → f = i ∨ Hb x i f
+
+/-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended, taken back,
+    revoked, shrunk, or the context ends. -/
+def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
+  (∃ d a, x.event l = some (.grant c d h a)) ∨
+  (∃ d, x.event l = some (.free c h d)) ∨
+  x.event l = some (.quarantine c h) ∨
+  x.event l = some (.takeBack c h) ∨
+  x.event l = some (.revoke c h) ∨
+  (∃ r, x.event l = some (.protect c h r)) ∨
+  x.event l = some (.endCtx c)
+
+/-- Event `s` gives the context `c` the handle `h`: the creation of the cell, a grant to `c`, or a
+    shrinking of a handle `c` held. -/
+def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
+  (∃ size owner label kind purpose dur, x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur) ∧
+      h.write = true) ∨
+  (∃ d a, x.event s = some (.grant d c h a)) ∨
+  (∃ h0, x.event s = some (.protect c h0 h.rights) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h0.write = h.write)
+
+/-- The context `c` holds the handle `h` at event `i`: some earlier event gave it, and no event between
+    took it away. -/
+def Execution.Holds (x : Execution) (c : Ctx) (h : Handle) (i : Nat) : Prop :=
+  ∃ s, Hb x s i ∧ x.Gives c h s ∧ ∀ l, Hb x s l → Hb x l i → ¬ x.Loses c h l
+
+/-- The domain of context `c` at event `i` is `d`: the last domain switch of `c` before `i` in program
+    order names `d`, or there is none and `d` is its starting domain. -/
+def Execution.DomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
+  (∃ s, x.po s i ∧ x.event s = some (.switchDomain c d) ∧
+      ∀ t d', x.po s t → x.po t i → x.event t ≠ some (.switchDomain c d')) ∨
+  ((∀ s d', x.po s i → x.event s ≠ some (.switchDomain c d')) ∧ x.domain0 c = d)
+
+end Gabbro.Core.Axiomatic

@@ -1,0 +1,90 @@
+module
+
+public import Core.Trusted.Axiomatic.Execution
+
+/-
+  The memory guarantees of machine B, stated over the event graph: spatial and temporal safety of
+  every use of a cell, disjoint allocations, race freedom in the C11 sense, answers that are still
+  current, no leak of a handle at the end of a context, confinement of grants, and erasure.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- Event `i` uses the handle `h` of the context `c`: an access, a free, a quarantine, a grant, a
+    shrinking, a cryptographic operation, a wrap, an erase, a persist, a revoke or a take-back. -/
+def Ev.Uses : Ev → Ctx → Handle → Prop
+  | .access h e .., c, h' => h' = h ∧ e.ctx = c
+  | .free c h .., c', h' => c' = c ∧ h' = h
+  | .quarantine c h, c', h' => c' = c ∧ h' = h
+  | .grant c _ h _, c', h' => c' = c ∧ h' = h
+  | .protect c h _, c', h' => c' = c ∧ h' = h
+  | .crypto c key .., c', h' => c' = c ∧ h' = key
+  | .wrap c key _, c', h' => c' = c ∧ h' = key
+  | .erase c h, c', h' => c' = c ∧ h' = h
+  | .persist c h, c', h' => c' = c ∧ h' = h
+  | .revoke c h, c', h' => c' = c ∧ h' = h
+  | .takeBack c h, c', h' => c' = c ∧ h' = h
+  | _, _, _ => False
+
+/-- Spatial safety: an access lies inside the extent of the cell of its handle, through a handle the
+    context holds, and a write needs the write right. -/
+def Spatial (x : Execution) : Prop :=
+  ∀ i h e a d, x.event i = some (.access h e a d) →
+    x.Holds e.ctx h i ∧ (e.kind.writes = true → h.write = true) ∧
+    ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
+      h.base ≤ e.loc ∧ e.loc < h.base + size
+
+/-- Temporal safety: every event that uses a handle uses a held handle of a cell that is alive at that
+    event; a cell is ended at most once, and a cell is created once. -/
+def Temporal (x : Execution) : Prop :=
+  (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen) ∧
+  (∀ f g base gen, x.Ends f base gen → x.Ends g base gen → f = g) ∧
+  (∀ a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2,
+      x.Created a base size1 gen o1 l1 k1 p1 → x.Created b base size2 gen o2 l2 k2 p2 → a = b)
+
+/-- Allocations do not overlap: of two cells with overlapping extents, the life of one ends before the
+    other is created. -/
+def Disjoint (x : Execution) : Prop :=
+  ∀ a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2,
+    x.Created a b1 s1 g1 o1 l1 k1 p1 → x.Created b b2 s2 g2 o2 l2 k2 p2 → a ≠ b →
+    b1 < b2 + s2 → b2 < b1 + s1 →
+    (∃ f, x.Ends f b1 g1 ∧ Hb x f b) ∨ (∃ f, x.Ends f b2 g2 ∧ Hb x f a)
+
+/-- Race freedom in the C11 sense: two conflicting accesses of different contexts, one of which writes
+    and one of which is non-atomic, are ordered by happens-before. -/
+def RaceFree (x : Execution) : Prop :=
+  ∀ i j h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) →
+    x.event j = some (.access h2 e2 a2 d2) → e1.ctx ≠ e2.ctx → e1.loc = e2.loc →
+    (e1.kind.writes = true ∨ e2.kind.writes = true) → (e1.order.atomic = false ∨ e2.order.atomic = false) →
+    Hb x i j ∨ Hb x j i
+
+/-- The answer `a` is the current answer to its question at event `i`: it is an answer that
+    happened before `i`, and no other answer to the same question lies between. -/
+def Execution.Current (x : Execution) (a i : Nat) : Prop :=
+  ∃ c m, x.event a = some (.recv c m) ∧ Hb x a i ∧
+    ∀ b c' m', x.event b = some (.recv c' m') → m'.qid = m.qid → b ≠ a → ¬ (Hb x a b ∧ Hb x b i)
+
+/-- No effect rests on an answer that a newer answer has replaced. -/
+def Current (x : Execution) : Prop :=
+  (∀ i h e a d, x.event i = some (.access h e (some a) d) → x.Current a i) ∧
+  (∀ i c m ch r a, x.event i = some (.send c m ch r (some a)) → x.Current a i) ∧
+  (∀ i c d h a, x.event i = some (.grant c d h (some a)) → x.Current a i)
+
+/-- No leak: when a context ends, every cell whose handle it holds has been ended. -/
+def NoLeak (x : Execution) : Prop :=
+  ∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i → ∃ f, x.Ends f h.base h.gen ∧ Hb x f i
+
+/-- Confinement: a grant passes only a handle that the granting context holds. -/
+def Confined (x : Execution) : Prop :=
+  ∀ i c d h a, x.event i = some (.grant c d h a) → x.Holds c h i
+
+/-- Rights only shrink: a shrunken handle keeps a subset of the rights of a handle the context held. -/
+def RightsShrink (x : Execution) : Prop :=
+  ∀ i c h r, x.event i = some (.protect c h r) →
+    ∃ h0, x.Holds c h0 i ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ Nat.land r h0.rights = r
+
+end Gabbro.Core.Axiomatic
