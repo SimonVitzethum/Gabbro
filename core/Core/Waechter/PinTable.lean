@@ -161,7 +161,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.Group.JumpDeclaredAussage, 14392342896342433209),
   (`Gabbro.Core.Base.Impl.Group.ProtectRightsAussage, 11939550412943513934),
   (`Gabbro.Core.Annahme.Klausel.Vc.AcceptVcsExplainsAussage, 7971431228869024260),
-  (`Gabbro.Core.Annahme.Klausel.Vc.ExplainsRefusalAussage, 0),
+  (`Gabbro.Core.Annahme.Klausel.Vc.ExplainsRefusalAussage, 366243468257058834),
   (`Gabbro.Core.Annahme.Klausel.Vc.CounterexampleSoundAussage, 13668174242142956469),
   (`Gabbro.Core.Annahme.Klausel.Vc.CounterexampleCompleteAussage, 516872700287954864),
   (`Gabbro.Core.Annahme.Klausel.Vc.RefusedNotLocalAussage, 6324015751959665853)
