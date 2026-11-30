@@ -14,9 +14,9 @@ open Gabbro.Core.Ast.Semantik
     a run of the program. -/
 
 /-- A configuration is good when every depth of its continuation is good. -/
-def ConfigGood (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
+def ConfigGood (invs : (l : LoopSite) → LoopInv l) (_functions : List BFunction)
     (c : BaseConfig) : Prop :=
-  ∀ n, ContGood n invs functions c.rest c.env
+  ∀ n, ContGood n invs c.functions c.rest c.env
 
 theorem contGood_loop_head {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
     {n : Nat} {scope : Scope} {result : Option (Ty .value)}
@@ -92,7 +92,8 @@ theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {func
   | cons frame outer =>
       cases frame with
       | loop condition measure body remaining =>
-          have hl := contGood_loop_head (n := 0) condition measure body remaining outer c.env
+          have hl := contGood_loop_head (invs := invs) (functions := c.functions) (n := 0)
+            condition measure body remaining outer c.env
             (by simpa only [← hrest] using h 2)
           simp only [ActiveLoopsInv, hrest]
           exact ⟨trivial, hl⟩
