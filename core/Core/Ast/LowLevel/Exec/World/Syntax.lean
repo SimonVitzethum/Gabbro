@@ -82,8 +82,7 @@ def idsPrintTokens (ids : List Identifier) : (idsPrint ids).map PrintedToken.val
       cases ids with
       | nil => rfl
       | cons next rest =>
-          simp only [idsPrint, idsTokens, List.map_cons, List.map_nil, Identifier.print,
-            PrintedToken.unquoted, printPunctuation, printComma, comma, ih]
+          simp [idsPrint, idsTokens, ih]
 
 def WorldTree.printPieces : WorldTree form → List PrintedToken
   | .monitorState name world width =>
