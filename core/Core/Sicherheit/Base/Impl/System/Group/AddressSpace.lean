@@ -216,6 +216,7 @@ theorem flush_records (s t : BaseSystem) (p : FlushReq)
   refine ⟨flushEvent p.c p.base, ?_, ?_, ?_⟩
   ·     simp only [applyStep, BaseSystem.toRef, Ref.Step.apply, State.charge, flushStep, flushEvent,
       List.mem_append, List.mem_singleton]
+    exact Or.inr trivial
   · rfl
   · rfl
 
