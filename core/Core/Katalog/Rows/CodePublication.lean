@@ -41,7 +41,7 @@ def CodePublicationRow.ordersPublication (row : CodePublicationRow) : Bool :=
 /-- Structural well-formedness: no step is named twice and a row may claim to publish only when its
     steps order publication. Nothing about hardware is narrowed by this condition. -/
 def CodePublicationRow.gut (row : CodePublicationRow) : Prop :=
-  row.steps.eraseDups.length == row.steps.length = true ∧
+  (row.steps.eraseDups.length == row.steps.length) = true ∧
     (row.publishes = true → row.ordersPublication = true)
 
 /-- The row for x86-64: one serialising step on every core of the set. -/
