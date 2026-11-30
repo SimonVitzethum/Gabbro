@@ -18,6 +18,7 @@ namespace Gabbro.Core.Maschine
 open Gabbro.Core.Katalog
 
 variable {L Ort Wert Raum Lok Grund Bedingung Wahl ι : Type}
+variable [DecidableEq L]
 variable (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι)
 
 /-- Maximal implementation runs whose hardware premise contains no environment row. The
