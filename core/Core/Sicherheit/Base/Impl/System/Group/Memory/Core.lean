@@ -160,9 +160,8 @@ theorem memStepRule_frame (shape prop kind) (s t : BaseSystem) (step : Ref.Step)
       t.shared.coreOf = s.shared.coreOf := by
   rcases h with h | h
   · rw [h.2.2]
-    unfold applyRefStep
-    repeat' constructor <;> rfl
+    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · rw [h.2.2]
-    repeat' constructor <;> rfl
+    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Base.Impl.Memory
