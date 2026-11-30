@@ -223,14 +223,18 @@ theorem parallelAnswerNeverHalts : ParallelAnswerNeverHaltsAussage := by
       · intro _; exact h
       · intro _; exact step
     · constructor
-      · intro eq; cases eq
+      · intro eq
+        rw [step] at eq
+        cases eq
       · intro ne; exact (ne h).elim
     · rw [step]; rfl
   · have step : parallelAnswerStep answers s q = .done s := by
       simp only [parallelAnswerStep, h, if_neg, if_false]
     refine ⟨?_, ?_, ?_⟩
     · constructor
-      · intro eq; cases eq
+      · intro eq
+        rw [step] at eq
+        cases eq
       · intro zero; exact (h zero).elim
     · constructor
       · intro _; exact h
