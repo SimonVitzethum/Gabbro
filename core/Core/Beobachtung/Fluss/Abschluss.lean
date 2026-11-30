@@ -9,7 +9,7 @@ public import Core.Beobachtung.Fluss.Text
 public import Core.Beobachtung.Fluss.Variante
 public import Core.Beobachtung.Fluss.Beweise.Antwort
 public import Core.Beobachtung.Fluss.Interrupt
-public import Core.Ziel.Korrektheit.Beweise2.SatzCore
+public import Core.Ziel.Korrektheit.Beweise2.FragmentCore
 public import Core.Beobachtung.Fluss.Absturz
 
 @[expose] public section
@@ -66,6 +66,6 @@ theorem akzeptiertes_fragment_ni (beweise : FragmentNIBeweise)
     (p : Fragment) (plattform : Plattform) (rein : ∀ b ∈ p.code, b.Privat)
     (h : Akzeptiert (p.einheit plattform)) :
     Nichtinterferent (p.einheit plattform) :=
-  nichtinterferentCore_zu_nichtinterferent (akzeptiertes_fragment_niCore beweise p plattform rein h)
+  nichtinterferentCore_zu_nichtinterferent (p.einheit plattform) (akzeptiertes_fragment_niCore beweise p plattform rein h)
 
 end Gabbro.Core.Beobachtung
