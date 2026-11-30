@@ -423,9 +423,8 @@ theorem emitRuleRefines : GroupRuleRefinesAussage emitRule := by
     exact channel_toRef.1 s c e t h
   · intro s t h
     rcases h with ⟨c, h⟩
-    rcases h with ⟨_, _, _, he, _⟩ | ⟨_, he, _⟩
-    · cases he
-    · cases he
+    exfalso
+    simpa only [emitRuleAt, reduceCtorEq, and_false, false_and, or_false, exists_false] using h
 
 theorem releaseRuleRefines : GroupRuleRefinesAussage releaseRule := by
   apply compatRefines releaseRule
@@ -531,6 +530,20 @@ theorem resumeArrivalRefines : GroupRuleRefinesAussage Group.resumeArrivalRule :
   rcases Group.resumeArrival s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨(c, s), he, htref⟩
   · exact Or.inr ⟨k, he, ht⟩
+
+/-- The clock, protected-read and comparison rules refine. -/
+theorem clockReadRuleRefines : GroupRuleRefinesAussage Group.clockReadRule := by
+  intro s t e hr
+  rcases Group.clockRead.1 s e t hr with ⟨c, o, _, he, ht⟩ | ⟨c, _, he, ht⟩
+  · left
+    refine ⟨Ref.Step.clockRead c o, ?_, ?_⟩
+    · rw [he]
+      rfl
+    · rw [ht]
+      rfl
+  · right
+    rw [he]
+    exact ⟨rfl, by rw [ht]⟩
 
 /-- The clock, protected-read and comparison rules refine. -/
 theorem clockReadRuleRefines : GroupRuleRefinesAussage Group.clockReadRule := by
