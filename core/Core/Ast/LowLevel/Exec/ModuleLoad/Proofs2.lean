@@ -90,8 +90,11 @@ theorem update_kept_else_unchanged : UpdateKeptElseUnchangedAussage := by
       simp only [ModuleState.updateModule, hmodule, reduceCtorEq]
       intro hguards
       have hno : s.canRetire id = false := by
-        simp only [ModuleState.canRetire, hmodule, Bool.false_and]
-      simp only [hno, Bool.false_eq_true, False.and] at hguards
+        unfold ModuleState.canRetire
+        rw [hmodule]
+        rfl
+      simp only [hno, Bool.false_eq_true] at hguards
+      exact hguards.1.elim
   | some old =>
       cases hcond : s.canRetire id && image.formatOk region &&
           image.descriptor.val == declared.val && migrateOK
@@ -99,7 +102,7 @@ theorem update_kept_else_unchanged : UpdateKeptElseUnchangedAussage := by
         intro hguards
         have htrue : (s.canRetire id && image.formatOk region &&
             image.descriptor.val == declared.val && migrateOK) = true := by
-          simpa only [Bool.and_eq_true] using hguards
+          exact Bool.and_eq_true.mpr ⟨⟨⟨hguards.1, hguards.2.1⟩, hguards.2.2.1⟩, hguards.2.2.2⟩
         rw [htrue] at hcond
         cases hcond
       · simp only [ModuleState.updateModule, hmodule, hcond, Bool.true_eq_false, reduceIte]
