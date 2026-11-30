@@ -194,11 +194,12 @@ theorem baseStep_good : BaseStepGoodAussage := by
                           | done =>
                               simp only [stepFrameTotal, stepFrame, stepBlock, hblock, Option.getD_some]
                               rw [hblock] at hg
-                              rw [BlockGood.eq_def (Nat.succ n) invs functions current env outer
+                              rw [BlockGood.eq_def (Nat.succ n) invs functions (BBlock.done : BBlock result✝ scope✝ scope✝) env outer
                                 (fun {s} e r => ContGood (Nat.succ n) invs functions r e)] at hg
                               simp only at hg
                               simpa only [mk] using hg
                           | step stmt restBlock =>
+                              rw [hblock] at hstepOrig
                               exact (hcore invs functions hgood hstepOrig (by trivial))
                                 (Nat.succ (Nat.succ n))
                       | forLoop binding rlo rhi start stop currentValue typeEq startLower stopUpper fromStart body =>
