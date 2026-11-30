@@ -73,7 +73,7 @@ theorem pscBasis_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlg
     rcases hright with ⟨hscb', hdb⟩ | ⟨hzd, hpdb⟩
     · subst d
       exact Or.inl rfl
-    · have hbarr : G.barriere (g b) := A.scZaun b ⟨hzd, hzd.2⟩
+    · have hbarr : G.barriere (g b) := A.scZaun b ⟨hzd.1, hzd.2⟩
       rcases hpdb with rfl | hhb
       · exact Or.inl rfl
       · exact Or.inr (abbildung_hb_ghb A hk hw (Or.inr (Or.inl hbarr)) hhb)
@@ -84,14 +84,14 @@ theorem pscBasis_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlg
         rcases hb_ghb_oder_po A hk hw hhb_cd with hghb | hpo'
         · exact hghb
         · exact sc_po_ghb A hk hsc hpo'
-      · have hbarr : G.barriere (g a) := A.scZaun a ⟨hza, hza.2⟩
+      · have hbarr : G.barriere (g a) := A.scZaun a ⟨hza.1, hza.2⟩
         rcases hpac with rfl | hhb
         · exact abbildung_hb_ghb A hk hw (Or.inl (Or.inr hbarr)) hhb_cd
         · exact abbildung_hb_ghb A hk hw (Or.inl (Or.inr hbarr)) (H.hb_trans hhb hhb_cd)
     · rcases hleft with ⟨hsc, hac⟩ | ⟨hza, hpac⟩
       · subst c
         exact G.xtso_eco_ghb hk (A.eco heco_cd)
-      · have hbarr : G.barriere (g a) := A.scZaun a ⟨hza, hza.2⟩
+      · have hbarr : G.barriere (g a) := A.scZaun a ⟨hza.1, hza.2⟩
         rcases hpac with rfl | hhb
         · exact G.xtso_eco_ghb hk (A.eco heco_cd)
         · exact G.ghb_trans (abbildung_hb_ghb A hk hw (Or.inl (Or.inr hbarr)) hhb)
