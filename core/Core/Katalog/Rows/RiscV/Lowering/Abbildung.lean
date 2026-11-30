@@ -72,6 +72,11 @@ structure LowerRiscV (G : Graph E Ort Wert) (H : Graph F Ort Wert) (W : Welt F) 
   syncZaun : ∀ a, G.istSyncZaun a → W.fence (ab a) = .rwrw
   /-- A seq_cst fence becomes `fence rw,rw`. -/
   scZaun : ∀ a, G.istSCZaun a → W.fence (ab a) = .rwrw
+  /-- Hart identity is context identity: a reads-from edge whose endpoints the execution puts on
+      one hart is program order. Without this field a cross-context reads-from edge could be
+      declared internal, removing the external reads-from edge the model relation needs; a
+      load-buffering cycle would then be accepted although the source forbids it. -/
+  rfInternPo : ∀ a b, G.rf a b → W.hart (ab a) = W.hart (ab b) → G.po a b
 
 variable {G : Graph E Ort Wert} {H : Graph F Ort Wert} {W : Welt F} {ab : E → F}
 
