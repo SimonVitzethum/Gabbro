@@ -127,10 +127,15 @@ def BaseStepGoodAussage : Prop :=
        | .cons (.block _) _ => False
        | _ => True) →
       ConfigGood invs' functions' target') →
+    (∀ (invs' : (l : LoopSite) → LoopInv l) (functions' : List BFunction)
+        {c' target' : BaseConfig},
+      ConfigGood invs' functions' c' → BaseStep c' target' →
+      (match c'.rest with | .cons (.block _) _ => True | _ => False) →
+      ConfigGood invs' functions' target') →
     ConfigGood invs functions c → BaseStep c target → ConfigGood invs functions target
 
 theorem baseStep_good : BaseStepGoodAussage := by
-  intro invs functions c target hother hgood step k
+  intro invs functions c target hother hcore hgood step k
   unfold BaseStep baseStep at step
   cases c with
   | mk env rest status fns =>
@@ -185,10 +190,34 @@ theorem baseStep_good : BaseStepGoodAussage := by
                               simpa only [BlockGood.eq_def] using hg
                           | step stmt restBlock =>
                               simp only [stepFrameTotal, stepFrame, stepBlock, hblock]
-                              exact hother invs functions hgood step (by simp only [hblock])
-                      | _ =>
+                              exact hcore invs functions hgood (by
+                                simpa only [BaseStep, baseStep] using step)
+                      | forLoop binding rlo rhi start stop currentValue typeEq startLower stopUpper fromStart body =>
                           exact hother invs functions hgood
-                            (show BaseStep (mk env (BCont.cons frame outer) .running fns) target from by
+                            (show BaseStep (mk env (BCont.cons
+                              (BFrame.forLoop binding rlo rhi start stop currentValue typeEq
+                                startLower stopUpper fromStart body) outer) .running fns) target from by
+                              simpa only [BaseStep, baseStep] using step) (by trivial)
+                      | foreverLoop body =>
+                          exact hother invs functions hgood
+                            (show BaseStep (mk env (BCont.cons (BFrame.foreverLoop body) outer)
+                              .running fns) target from by
+                              simpa only [BaseStep, baseStep] using step) (by trivial)
+                      | breakMark label loopEnv =>
+                          exact hother invs functions hgood
+                            (show BaseStep (mk env (BCont.cons (BFrame.breakMark label loopEnv) outer)
+                              .running fns) target from by
+                              simpa only [BaseStep, baseStep] using step) (by trivial)
+                      | callReturnVoid callerEnv callerRest =>
+                          exact hother invs functions hgood
+                            (show BaseStep (mk env (BCont.cons (BFrame.callReturnVoid callerEnv callerRest) outer)
+                              .running fns) target from by
+                              simpa only [BaseStep, baseStep] using step) (by trivial)
+                      | callReturnBind callerEnv binding block outerRest =>
+                          exact hother invs functions hgood
+                            (show BaseStep (mk env (BCont.cons
+                              (BFrame.callReturnBind callerEnv binding block outerRest) outer)
+                              .running fns) target from by
                               simpa only [BaseStep, baseStep] using step) (by trivial)
 
 end Gabbro.Core.Base.Impl
