@@ -362,9 +362,9 @@ theorem cellApply_effect {form : CellForm} (tree : CellTree form) (s : CellState
   rw [← cellEvaluate_eq_spec tree s]
   cases h : cellEvaluate tree s with
   | none =>
-      rw [h, cellApply, h]
+      rw [cellApply, h]
   | some value =>
-      rw [h, cellApply, h]
+      rw [cellApply, h]
 
 /-- The result slot of a successful cell holds exactly the specified value. -/
 theorem cellApply_result {form : CellForm} (tree : CellTree form) (s : CellState) (value : CellValue)
