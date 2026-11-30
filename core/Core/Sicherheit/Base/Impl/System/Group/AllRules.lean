@@ -239,7 +239,9 @@ theorem stepAussageRefines {α : Type} (step : α → Ref.Step) (rule : GroupRul
   intro s t e hr
   rcases h s e t hr with ⟨p, he, htref⟩ | ⟨k, he, ht⟩
   · left
-    exact ⟨step p, he, htref⟩
+    refine ⟨step p, ?_, htref⟩
+    rw [he]
+    rfl
   · right
     rw [he]
     exact ⟨rfl, by rw [ht]⟩
@@ -356,7 +358,7 @@ theorem lockReleaseRuleRefines : GroupRuleRefinesAussage lockReleaseRule := by
 theorem askRuleRefines : GroupRuleRefinesAussage askRule := by
   intro s t e hr
   rcases hr with ⟨c, hr⟩
-  have hc := (ask_consume_toRef.1 c s e t hr).1
+  have hc := (ask_consume_toRef.1 s c e t hr).1
   by_cases hsel : ∃ st, BaseEvent.toRefOpt e = some st
   · rcases hsel with ⟨st, hst⟩
     left
@@ -364,10 +366,8 @@ theorem askRuleRefines : GroupRuleRefinesAussage askRule := by
   · right
     rcases hr with ⟨_, hcase⟩ | ⟨_, he, ht⟩
     · rcases hcase with ⟨_, _, _, _, _, _, _, he, _⟩ | ⟨_, _, _, he, _⟩
-      · rw [he] at hsel
-        simp only [BaseEvent.toRefOpt, BaseEvent.toRef] at hsel
-      · rw [he] at hsel
-        simp only [BaseEvent.toRefOpt, BaseEvent.toRef] at hsel
+      · exact False.elim (hsel ⟨_, by rw [he]; rfl⟩)
+      · exact False.elim (hsel ⟨_, by rw [he]; rfl⟩)
     · rw [he]
       exact ⟨rfl, by rw [ht]⟩
 
@@ -389,8 +389,7 @@ theorem consumeAnswerRuleRefines : GroupRuleRefinesAussage consumeAnswerRule := 
       cases hst
   · right
     rcases hr with ⟨m, _, he, ht⟩ | ⟨_, he, ht⟩
-    · rw [he] at hsel
-      simp only [BaseEvent.toRefOpt, BaseEvent.toRef] at hsel
+    · exact False.elim (hsel ⟨_, by rw [he]; rfl⟩)
     · rw [he]
       exact ⟨rfl, by rw [ht]⟩
 
