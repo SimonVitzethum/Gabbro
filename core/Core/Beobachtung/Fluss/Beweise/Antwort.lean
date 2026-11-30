@@ -276,12 +276,15 @@ theorem antwortNI : AntwortNIAussage := by
                       rw [zLeer] at qmem
                       cases qmem
 
+/-- The hardware-core answer obligation. -/
+def AntwortNIAussageCore : Prop :=
+  ∀ (p : Fragment) (plattform : Plattform) (h : Umgebung) (ρ : Lauf (p.einheit plattform)),
+    LaeufeCore (p.einheit plattform) h ρ → ∀ t a spur,
+      ρ.zeit.spur t ≠ some (.antwort a, spur)
+
 /-- The hardware-core twin: a canonical fragment never records an answer on a core run either.
     No environment row is used; the pending-question ledger alone rules out the answer step. -/
-theorem antwortNICore :
-    ∀ (p : Fragment) (plattform : Plattform) (h : Umgebung) (ρ : Lauf (p.einheit plattform)),
-      LaeufeCore (p.einheit plattform) h ρ → ∀ t a spur,
-        ρ.zeit.spur t ≠ some (.antwort a, spur) := by
+theorem antwortNICore : AntwortNIAussageCore := by
   intro p plattform h ρ lauf t a spur gleich
   have tick := ρ.zeit.takt t
   rw [gleich] at tick

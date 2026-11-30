@@ -13,13 +13,13 @@ open Ast.Semantik (Fragment)
 /-- Every implementation state along an admitted fragment run has a consistent complete graph. -/
 private theorem fragment_speicher_gut {p : Fragment} {plattform : Plattform}
     {h : Umgebung} {ρ : Lauf (p.einheit plattform)}
-    (lauf : Laeufe (p.einheit plattform) h ρ) (t : Nat) :
+    (lauf : LaeufeCore (p.einheit plattform) h ρ) (t : Nat) :
     ∃ z, ρ.zeit.zustand t = some z ∧ z.SpeicherGut := by
   induction t with
   | zero =>
     refine ⟨(I.startzustand (p.einheit plattform) ρ.start).2, ?_, ?_⟩
     rw [lauf.anfang]
-    exact fragment_geladen p plattform (Katalog.hardware_to_core lauf.1) lauf.2.2.1
+    exact fragment_geladen p plattform lauf.1 lauf.2.2.1
     change Speicher.Zustand.leer.graph.Konsistent ∧ Speicher.Zustand.leer.graph.Vollstaendig
     exact ⟨Speicher.Zustand.leer_konsistent, Speicher.Zustand.leer_vollstaendig⟩
   | succ t ih =>
@@ -50,8 +50,8 @@ theorem pauseNI : PauseNIAussage := by
   have warte₁ := ρ₁.zeit.wartet idle₁
   have keinSchritt₁ : KeinSchritt (Lauffolge E ρ₁.hw) t (ρ₁.zeit.zustand t) := warte₁.2
   have zustandGleich₁ : ρ₁.zeit.zustand (t + 1) = ρ₁.zeit.zustand t := warte₁.1
-  obtain ⟨v₁, zustand₁⟩ := fragment_zustand_some vergleich.links t
-  obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
+  obtain ⟨v₁, zustand₁⟩ := fragment_zustand_some_core vergleich.links t
+  obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some_core vergleich.rechts t
   obtain ⟨cov, st, len⟩ := kopplung
   obtain ⟨⟨lokGleich, _, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
     epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st v₁ v₂ zustand₁ zustand₂
@@ -149,7 +149,7 @@ theorem pauseNI : PauseNIAussage := by
           exact (keinSchritt₁ (.kontext c₂ w₂, ⟨[], []⟩) (some (f₂.maschinennach t c₂ v₁ (f₂.nach c₂ v₁)))
             (by rw [zustand₁]; exact Lauffolge.schritt step₁)).elim
       | antwort a =>
-        exact (antwortNI p plattform h₂ ρ₂ vergleich.rechts t a spur' label').elim
+        exact (antwortNICore p plattform h₂ ρ₂ vergleich.rechts t a spur' label').elim
       | interrupt irqId =>
         cases impl₂ with
         | interrupt keinAbsturz₂ enters₂ =>
