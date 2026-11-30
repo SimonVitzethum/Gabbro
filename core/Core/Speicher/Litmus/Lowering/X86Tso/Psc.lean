@@ -22,7 +22,7 @@ variable {H : Graph F Ort Wert} {G : Graph E Ort Wert} {g : F → E}
 theorem sc_po_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a x : F}
     (hsca : H.sc a) (hp : H.po a x) : G.ghb (g a) (g x) := by
   by_cases hza : H.istZaun a
-  · have hbarr : G.barriere (g a) := A.scZaun ⟨hza, hsca⟩
+  · have hbarr : G.barriere (g a) := A.scZaun a ⟨hza, hsca⟩
     exact G.ghb_von_ppo (G.ppo_nach_barriere ((A.po a x).1 hp) hbarr)
   · by_cases hsw : H.schreibt a
     · rcases A.scSchreiben a x hsw hsca hp with hbarr | ⟨z, hbz, hpaz, hzx⟩
@@ -36,7 +36,7 @@ theorem sc_po_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a x : F}
 theorem scb_hb_oder_eco {c d : F} (h : H.scb c d) : H.hb c d ∨ H.eco c d := by
   rcases h with hp | h2 | h3 | hmo | hrb
   · exact Or.inl (H.hb_von_po hp)
-  · obtain ⟨x, y, hcx, hxy, hyd⟩ := h2
+  · obtain ⟨x, y, hcx, hox, hxy, hyd, hoy⟩ := h2
     exact Or.inl (H.hb_trans (H.hb_von_po hcx) (H.hb_trans hxy (H.hb_von_po hyd)))
   · exact Or.inl h3.1
   · exact Or.inr (H.eco_von_mo hmo)
@@ -47,16 +47,16 @@ theorem scb_ghb_sc (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgef
     {c d : F} (hscb : H.scb c d) (hsc : H.sc c) (hsd : H.sc d) : G.ghb (g c) (g d) := by
   rcases hscb with hpo | h2 | h3 | hmo | hrb
   · exact sc_po_ghb A hk hsc hpo
-  · obtain ⟨x, y, hcx, hxy, hyd⟩ := h2
+  · obtain ⟨x, y, hcx, hox, hxy, hyd, hoy⟩ := h2
     have hhb : H.hb c d := H.hb_trans (H.hb_von_po hcx) (H.hb_trans hxy (H.hb_von_po hyd))
     rcases hb_ghb_oder_po A hk hw hhb with hghb | hpo'
     · exact hghb
     · exact sc_po_ghb A hk hsc hpo'
   · by_cases hzc : H.istZaun c
-    · have hbarr : G.barriere (g c) := A.scZaun ⟨hzc, hsc⟩
+    · have hbarr : G.barriere (g c) := A.scZaun c ⟨hzc, hsc⟩
       exact abbildung_hb_ghb A hk hw (Or.inl (Or.inr hbarr)) h3.1
     · by_cases hzd : H.istZaun d
-      · have hbarr : G.barriere (g d) := A.scZaun ⟨hzd, hsd⟩
+      · have hbarr : G.barriere (g d) := A.scZaun d ⟨hzd, hsd⟩
         exact abbildung_hb_ghb A hk hw (Or.inr (Or.inl hbarr)) h3.1
       · have ho : G.ort (g c) = G.ort (g d) := by
           rw [← A.ort (a := c) hzc, ← A.ort (a := d) hzd]
@@ -70,28 +70,28 @@ theorem pscBasis_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlg
     {a b : F} (h : H.pscBasis a b) : G.ghb (g a) (g b) := by
   rcases h with ⟨c, d, hscb, hleft, hright⟩
   have hlink_r : d = b ∨ G.ghb (g d) (g b) := by
-    rcases hright with ⟨hscb', hdb⟩ | ⟨hzd, hpdb, hhb_db⟩
+    rcases hright with ⟨hscb', hdb⟩ | ⟨hzd, hpdb⟩
     · subst d
       exact Or.inl rfl
-    · have hbarr : G.barriere (g b) := A.scZaun ⟨hzd, hzd.2⟩
+    · have hbarr : G.barriere (g b) := A.scZaun b ⟨hzd, hzd.2⟩
       rcases hpdb with rfl | hhb
       · exact Or.inl rfl
       · exact Or.inr (abbildung_hb_ghb A hk hw (Or.inr (Or.inl hbarr)) hhb)
   have hacd : G.ghb (g a) (g d) := by
     rcases scb_hb_oder_eco hscb with hhb_cd | heco_cd
-    · rcases hleft with ⟨hsc, hac⟩ | ⟨hza, hpac, hhb_ac⟩
+    · rcases hleft with ⟨hsc, hac⟩ | ⟨hza, hpac⟩
       · subst c
         rcases hb_ghb_oder_po A hk hw hhb_cd with hghb | hpo'
         · exact hghb
         · exact sc_po_ghb A hk hsc hpo'
-      · have hbarr : G.barriere (g a) := A.scZaun ⟨hza, hza.2⟩
+      · have hbarr : G.barriere (g a) := A.scZaun a ⟨hza, hza.2⟩
         rcases hpac with rfl | hhb
         · exact abbildung_hb_ghb A hk hw (Or.inl (Or.inr hbarr)) hhb_cd
         · exact abbildung_hb_ghb A hk hw (Or.inl (Or.inr hbarr)) (H.hb_trans hhb hhb_cd)
-    · rcases hleft with ⟨hsc, hac⟩ | ⟨hza, hpac, hhb_ac⟩
+    · rcases hleft with ⟨hsc, hac⟩ | ⟨hza, hpac⟩
       · subst c
         exact G.xtso_eco_ghb hk (A.eco heco_cd)
-      · have hbarr : G.barriere (g a) := A.scZaun ⟨hza, hza.2⟩
+      · have hbarr : G.barriere (g a) := A.scZaun a ⟨hza, hza.2⟩
         rcases hpac with rfl | hhb
         · exact G.xtso_eco_ghb hk (A.eco heco_cd)
         · exact G.ghb_trans (abbildung_hb_ghb A hk hw (Or.inl (Or.inr hbarr)) hhb)
@@ -104,10 +104,10 @@ theorem pscBasis_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlg
 theorem pscZaun_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgeformt)
     {a b : F} (h : H.pscZaun a b) : G.ghb (g a) (g b) := by
   rcases h with ⟨hza, hzb, hrest⟩
-  have hbarr_a : G.barriere (g a) := A.scZaun hza
+  have hbarr_a : G.barriere (g a) := A.scZaun a hza
   rcases hrest with hhb | ⟨c, d, hhb_ac, heco_cd, hhb_db⟩
   · exact abbildung_hb_ghb A hk hw (Or.inl (Or.inr hbarr_a)) hhb
-  · have hbarr_b : G.barriere (g b) := A.scZaun hzb
+  · have hbarr_b : G.barriere (g b) := A.scZaun b hzb
     have hac : G.ghb (g a) (g c) := abbildung_hb_ghb A hk hw (Or.inl (Or.inr hbarr_a)) hhb_ac
     have hcd : G.ghb (g c) (g d) := G.xtso_eco_ghb hk (A.eco heco_cd)
     have hdb : G.ghb (g d) (g b) := abbildung_hb_ghb A hk hw (Or.inr (Or.inl hbarr_b)) hhb_db
