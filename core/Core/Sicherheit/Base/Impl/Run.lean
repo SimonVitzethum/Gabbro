@@ -18,8 +18,8 @@ def runSteps : Nat → BaseConfig → Option BaseConfig
       | none => none
       | some next => runSteps n next
 
-/-- Zero or more deterministic steps. -/
-inductive BaseSteps : BaseConfig → BaseConfig → Prop where
+/-- Zero or more deterministic steps, with their number carried as data. -/
+inductive BaseSteps : BaseConfig → BaseConfig → Type where
   | refl : BaseSteps c c
   | tail : BaseStep c next → BaseSteps next target → BaseSteps c target
 
@@ -40,8 +40,8 @@ theorem BaseSteps.trans {a b c : BaseConfig} (left : BaseSteps a b) (right : Bas
 theorem runSteps_sound : ∀ (n : Nat) (c target : BaseConfig),
     runSteps n c = some target → BaseSteps c target
   | 0, c, target, run =>
-      have same : target = c := Option.some.inj run
-      subst target
+      change some c = some target at run
+      cases run
       exact .refl
   | n + 1, c, target, run =>
       cases stepped : baseStep c with
