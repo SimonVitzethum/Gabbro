@@ -1,0 +1,99 @@
+module
+
+public import Core.Sicherheit.Base.LoopRun.BodyProjection
+
+@[expose] public section
+
+namespace Gabbro.Core.Base.Impl
+
+open Gabbro.Core.Ast
+open Gabbro.Core.Ast.Semantik
+
+/-! Step commutation for the continuation projection. Every frame operation above the loop frame
+    pushes the same frames onto both continuations; the two search operations are handled by the
+    lemmas that assume no matching frame below the loop frame. -/
+
+/-- Advancing a block pushes the same block frame on both continuations. -/
+theorem advance_proj {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
+    (env : Umgebung before) (block : BBlock result before after)
+    {a b : BCont after} (h : ContProj outer a b) (status : BStatus)
+    (functions : List BFunction) :
+    ∃ na nb : BaseConfig, advance env block a status functions = some na ∧
+      advance env block b status functions = some nb ∧ ConfigProj outer na nb := by
+  refine ⟨_, _, rfl, rfl, ?_⟩
+  exact ConfigProj.proj _ _ _ (ContProj.push_same outer (BFrame.block block) h)
+
+/-- Entering a braced body pushes the same block and braced frames on both continuations. -/
+theorem enterBraced_proj {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
+    (block : BBlock result before after) {a b : BCont before} (h : ContProj outer a b)
+    (env : Umgebung before) (status : BStatus) (functions : List BFunction) :
+    ∃ na nb : BaseConfig, enterBraced block a env status functions = some na ∧
+      enterBraced block b env status functions = some nb ∧ ConfigProj outer na nb := by
+  refine ⟨_, _, rfl, rfl, ?_⟩
+  exact ConfigProj.proj _ _ _ (ContProj.push_same outer (BFrame.block block)
+    (ContProj.push_same outer (BFrame.braced (BBlock.bindings block)
+      (BBlock.bindings_append block)) h))
+
+/-- Halting with the continuation rebuilt from the projected tail keeps both configurations equal. -/
+theorem haltRest_proj {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
+    (env : Umgebung before) (rest : BBlock result before after)
+    {a b : BCont after} (h : ContProj outer a b)
+    (functions : List BFunction) (reason : Abschluss) :
+    ∃ na nb : BaseConfig,
+      halt env (restCont rest a) functions reason = na ∧
+      halt env (restCont rest b) functions reason = nb ∧ ConfigProj outer na nb := by
+  refine ⟨_, _, rfl, rfl, ?_⟩
+  exact ConfigProj.proj _ _ _ (ContProj.push_same outer (BFrame.block rest) h)
+
+/-- A break search that stays above the loop frame yields a projected pair of steps. -/
+theorem breakStep_proj {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
+    (env : Umgebung before) (functions : List BFunction) (label : Identifier)
+    (rest : BBlock result before after) {a b : BCont after} (h : ContProj outer a b)
+    (noBottom : seekBreak label functions outer = none)
+    {nextA : BaseConfig} (stepA : seekBreak label functions (restCont rest a) = some nextA) :
+    ∃ nextB : BaseConfig, seekBreak label functions (restCont rest b) = some nextB ∧
+      ConfigProj outer nextA nextB := by
+  apply seekBreak_proj outer (ContProj.push_same outer (BFrame.block rest) h) label functions noBottom
+  exact stepA
+
+/-- A return search that stays above the loop frame yields a projected pair of steps. -/
+theorem returnStep_proj {result : Option (Ty .value)} {before after rScope : Scope} {scope : Scope} (outer : BCont scope)
+    (env : Umgebung rScope) (functions : List BFunction) (slot : Option Slot)
+    (rest : BBlock result before after) {a b : BCont after} (h : ContProj outer a b)
+    (noBottom : seekReturn slot env functions outer = none)
+    {nextA : BaseConfig} (stepA : seekReturn slot env functions (restCont rest a) = some nextA) :
+    ∃ nextB : BaseConfig, seekReturn slot env functions (restCont rest b) = some nextB ∧
+      ConfigProj outer nextA nextB := by
+  apply seekReturn_proj outer (ContProj.push_same outer (BFrame.block rest) h) slot env functions noBottom
+  exact stepA
+
+/-- Convert the explicit witnesses of `advance_proj` to a step at a given successor. -/
+theorem proj_of_advance {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
+    (env : Umgebung before) (block : BBlock result before after)
+    {a b : BCont after} (h : ContProj outer a b) (status : BStatus)
+    (functions : List BFunction) {nextA : BaseConfig}
+    (stepA : advance env block a status functions = some nextA) :
+    ∃ nextB : BaseConfig, advance env block b status functions = some nextB ∧
+      ConfigProj outer nextA nextB := by
+  obtain ⟨na, nb, ha, hb, hp⟩ := advance_proj outer env block h status functions
+  have eq : na = nextA := Option.some.inj (ha.symm.trans stepA)
+  subst na
+  exact ⟨nb, hb, hp⟩
+
+/-- Convert the witnesses of `enterBraced_proj` to a step at a given successor. -/
+theorem proj_of_enterBraced {result : Option (Ty .value)} {before after : Scope} {scope : Scope} (outer : BCont scope)
+    (block : BBlock result before after) {a b : BCont before} (h : ContProj outer a b)
+    (env : Umgebung before) (status : BStatus) (functions : List BFunction)
+    {nextA : BaseConfig}
+    (stepA : enterBraced block a env status functions = some nextA) :
+    ∃ nextB : BaseConfig, enterBraced block b env status functions = some nextB ∧
+      ConfigProj outer nextA nextB := by
+  obtain ⟨na, nb, ha, hb, hp⟩ := enterBraced_proj outer block h env status functions
+  have eq : na = nextA := Option.some.inj (ha.symm.trans stepA)
+  subst na
+  exact ⟨nb, hb, hp⟩
+
+
+end Gabbro.Core.Base.Impl
+
+end
