@@ -331,6 +331,51 @@ theorem redundantCompareRuleRefines : GroupRuleRefinesAussage Group.redundantCom
   · exact Or.inl ⟨(c, a, b), he, htref⟩
   · exact Or.inr ⟨k, he, ht⟩
 
+theorem allRules_refines : AllRulesRefinesAussage := by
+  intro name
+  cases name <;>
+    simp only [allRules, Group.bExternalPart3Rules, Group.externalRules, externalRules,
+      concurrencyRules, Memory.memoryRules, securityRules, GroupRules.rule, noRule]
+  all_goals
+    repeat first
+      | exact waitConditionRefines _
+      | exact emitRuleRefines
+      | exact releaseRuleRefines
+      | exact deviceConsumeRuleRefines
+      | exact deviceLendRuleRefines
+      | exact deviceTakeBackRuleRefines
+      | exact deviceReadRuleRefines
+      | exact deviceWriteRuleRefines
+      | exact deviceFallibleReadRuleRefines
+      | exact suspendSystemRefines
+      | exact resumeArrivalRefines
+      | exact clockReadRuleRefines
+      | exact protectedReadRuleRefines
+      | exact redundantCompareRuleRefines
+      | exact allocRuleRefines _
+      | exact accessSpecRuleRefines _
+      | exact wrapRuleRefines
+      | exact attestRuleRefines
+      | exact eraseHighRuleRefines
+      | exact lockAcquireRuleRefines _
+      | exact lockReleaseRuleRefines
+      | exact askRuleRefines
+      | exact consumeAnswerRuleRefines
+      | apply branchStepRefines; intro s; exact Group.applyStep_toRef s _
+      | apply branchStepRefines; intro s; exact Memory.applyRefStep_toRef s _
+      | apply branchStepRefines; intro s; rfl
+      | apply branchErrorRefines; intro s; rfl
+      | apply existsRefines; intro p
+      | apply orRefines
+      | apply ruleFromStepRefines
+      | apply ruleFromSilentRefines; intro s; rfl
+      | apply invisibleRefines; intro s; rfl
+      | apply memStepSuccessRefines
+      | apply memStepErrorRefines
+      | apply memRule_refines
+      | apply memSilentRule_refines
+      | exact noRule_refines
+
 /-- The refinement obligation holds for every field of the combined rule record, with no premise
 
 theorem impl_refines_ref_allRules : AllRulesImplRefinesRefAussage := by
