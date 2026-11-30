@@ -201,7 +201,7 @@ theorem a64bob_von_akquire {a b : E} (h : G.a64istAkquire a ∧ G.po a b) : G.a6
 
 /-- An acquirePC read takes part in the `[A | Q]; po` clause of `a64bob`. -/
 theorem a64bob_von_q {a b : E} (h : G.a64istAkquirePC Z a ∧ G.po a b) : G.a64obSchritt Z a b :=
-  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inr h.1, h.2⟩)))))))
+  Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inr h.1, h.2⟩))))))
 
 /-- An update forwarding internally to an acquire or acquirePC read is atomic-ordered-before. -/
 theorem a64aob_von_rfi {a b : E} (hu : G.istRmw a) (hf : G.a64rfi Z a b)
