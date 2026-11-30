@@ -82,7 +82,7 @@ theorem LaderZaehlung_erfuellbar :
       rw [codeEq]
       apply keinVerlaengert_vonListe
       intro b mem
-      simp only [List.mem_cons, List.mem_singleton] at mem
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl <;> rfl
     intro t s' atCut c unactivated position
     have hnull : zaehleVerlaengert ((programm u).code.take (s'.lokal c).pc) = 0 :=
