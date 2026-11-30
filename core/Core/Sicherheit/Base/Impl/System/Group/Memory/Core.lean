@@ -65,9 +65,10 @@ def stepConfinement (s : BaseSystem) (step : Ref.Step) : Prop :=
 def accessProp (s : BaseSystem) (step : Ref.Step) : Prop :=
   stepMemorySafe s step ∧ stepRaceFree s step
 
-/-- Region property: a new allocation overlaps no live one; a release uses a usable handle. -/
+/-- Region property: a new allocation overlaps no live one, a release uses a usable handle, and no
+    recorded race is present. -/
 def regionProp (s : BaseSystem) (step : Ref.Step) : Prop :=
-  stepMemorySafe s step
+  stepMemorySafe s step ∧ stepRaceFree s step
 
 /-- Transfer property: memory safe, newest answer, confined. -/
 def transferProp (s : BaseSystem) (step : Ref.Step) : Prop :=
