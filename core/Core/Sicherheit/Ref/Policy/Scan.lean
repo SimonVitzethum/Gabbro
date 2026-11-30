@@ -47,6 +47,31 @@ def interfaceAt : List Token → Option InterfaceDecl
     .word bytes :: .word ['a', 's'] :: .word iface :: _ => some ⟨bytes, iface⟩
 | _ => none
 
+/-- One declared clause read at the head of a token stream. -/
+def clauseAt : List Token → Option ClauseDecl
+| .word ['c', 'l', 'a', 'u', 's', 'e'] :: .word sort :: .word body :: _ => some ⟨sort, body⟩
+| _ => none
+
+/-- One isolation domain read at the head of a token stream. -/
+def domainAt : List Token → Option DomainDecl
+| .word ['d', 'o', 'm', 'a', 'i', 'n'] :: .natural id :: _ => some ⟨id⟩
+| _ => none
+
+/-- One named budget read at the head of a token stream. -/
+def budgetAt : List Token → Option BudgetDecl
+| .word ['b', 'u', 'd', 'g', 'e', 't'] :: .word name :: .natural amount :: _ => some ⟨name, amount⟩
+| _ => none
+
+/-- One `protected` part read at the head of a token stream. -/
+def protectedAt : List Token → Option ProtectedDecl
+| .word ['p', 'r', 'o', 't', 'e', 'c', 't', 'e', 'd'] :: .word name :: _ => some ⟨name⟩
+| _ => none
+
+/-- One `Genuine` interface descriptor read at the head of a token stream. -/
+def genuineAt : List Token → Option GenuineDecl
+| .word ['g', 'e', 'n', 'u', 'i', 'n', 'e'] :: .word descriptor :: _ => some ⟨descriptor⟩
+| _ => none
+
 /-- Releases: `release ch, v, …`. -/
 def releaseDecls : List Token → List ReleaseDecl
 | .word kw :: .natural ch :: .punctuation [','] :: .word v :: .punctuation [','] :: rest =>
