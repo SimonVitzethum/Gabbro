@@ -1,0 +1,42 @@
+module
+
+public import Core.Linken.Montage.Band
+public import Core.Linken.Abgeschottet
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.NachfolgerPcSchnitt
+
+@[expose] public section
+
+namespace Gabbro.Core.Linken
+
+open Gabbro.Core.Ast
+open Gabbro.Core.Ast.Semantik
+open Gabbro.Core.Annahme
+open Gabbro.Core.Maschine
+open Gabbro.Core.Katalog
+open Gabbro.Core.Ast.InternalState
+
+/-- Every executable static target of a sealed instruction stays inside its own module. -/
+theorem sprungZielInnen_ziele (pos len : Nat) (b : Befehl)
+    (h : sprungZielInnen pos len b = true) :
+    ∀ t ∈ schnittSprungZiele b pos, t < len := by
+  cases b <;>
+    simp only [sprungZielInnen, schnittSprungZiele, List.mem_singleton, List.mem_map,
+      List.not_mem_nil, Bool.and_eq_true, List.all_eq_true, reduceCtorEq] at h ⊢ <;>
+    omega
+
+/-- An instruction that advances the program counter cannot have halted: halting leaves the
+    counter where it was. This is the stop premise `nachfolgerPcSchnitt` asks for. -/
+theorem auswerten_stopp_bei_move (b : Befehl) (r : Rahmen) (live : Nat → Bool)
+    (hstop : r.stopp = none) (hmove : (b.auswerten r live).pc ≠ r.pc) :
+    (b.auswerten r live).stopp = none := by
+  cases b <;>
+    simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.weiter, Rahmen.halt,
+      Rahmen.installSchema, Rahmen.bindeRegion, Rahmen.pass, Rahmen.setzeMass,
+      Rahmen.rueckkehr, Rahmen.ruf, Zugriffsform.uebertrag, Fadenform.uebertrag,
+      Rahmen.bindeGelesen, Id.run, pure, bind_pure_comp, reduceCtorEq] at hmove ⊢ <;>
+    first
+    | exact hstop
+    | contradiction
+    | omega
+
+end Gabbro.Core.Linken

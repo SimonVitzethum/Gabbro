@@ -255,5 +255,6 @@ public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.LocksProofs
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.SpawnJoin
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Rules
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Satisfiable
+public import Core.Linken.Montage.Siegel.Sprungziel
 
 #check_core
