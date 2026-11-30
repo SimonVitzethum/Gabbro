@@ -212,7 +212,7 @@ theorem xBarrier_rest : JumpDeclared xBarrier ∧ NoDownFlow xBarrier ∧
       (by intro e he
           rcases xBarrier_mem_cases he with rfl
           exact le_rfl)
-      (by omega)
+      (by show (0:ℕ) ≤ 0; omega)
 
 /-- The barrier run violates barrier completeness: its group is empty. -/
 theorem xBarrier_viol : ¬ BarrierComplete xBarrier := by

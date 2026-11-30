@@ -113,7 +113,7 @@ theorem xCrash_spatial : Spatial xCrash := by
     constructor
     · intro _
       rfl
-    · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, rfl⟩, le_rfl, by omega⟩
+    · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega)⟩
   · cases heq
 
 /-- The crash run is temporally safe. -/
@@ -125,7 +125,9 @@ theorem xCrash_temporal : Temporal xCrash := by
     · exact (hu : False).elim
     · cases he
       have hHh : h = hC := hu.1
+      have hctx : (0 : Ctx) = c := hu.2.1
       subst hHh
+      subst hctx
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xCrash_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, rfl, rfl⟩,
           fun l _ _ => xCrash_noLoses _ _ _⟩
@@ -254,7 +256,6 @@ theorem xCrash_rest : CryptoHygiene xCrash ∧ Erasure xCrash ∧ TakeBackOrder 
       have hcases := xCrash_cases n _ heq
       rcases hcases with ⟨rfl, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
       · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
-        cases heq2
       · cases heq2
       · cases heq2
     · intro i c key nonce purpose algo d hi
@@ -272,7 +273,7 @@ theorem xCrash_rest : CryptoHygiene xCrash ∧ Erasure xCrash ∧ TakeBackOrder 
   · exact ofList_budgetsMet _ 0 8
       (by intro e he
           rcases xCrash_mem_cases he with rfl | rfl | rfl <;> exact le_rfl)
-      (by omega)
+      (by show (0:ℕ) ≤ 8; omega)
 
 /-- The crash run violates crash consistency: the write before the crash was never persisted. -/
 theorem xCrash_viol : ¬ CrashConsistent xCrash := by
