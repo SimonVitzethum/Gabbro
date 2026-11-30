@@ -189,7 +189,9 @@ theorem runCurrent_spatial : Spatial runCurrent := by
       cases hw
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
       · exact ⟨0, 0, rfl⟩
-      · exact ⟨by omega, by omega⟩
+      · have hb1 : (0 : Nat) ≤ 5 := by omega
+        have hb2 : (5 : Nat) < 0 + 10 := by omega
+        exact ⟨hb1, hb2⟩
 
 theorem runCurrent_temporal : Temporal runCurrent := by
   refine ⟨?_, ?_, ?_⟩
