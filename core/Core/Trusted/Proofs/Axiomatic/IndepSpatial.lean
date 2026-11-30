@@ -56,7 +56,7 @@ theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
     ⟨c, c', hi, hj⟩ | ⟨c, c', m, q, hi, hj⟩
-  · obtain ⟨hr1, _, _, _⟩ := hw1
+  · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
     · cases heq
@@ -278,7 +278,11 @@ theorem xSpatial_viol : ¬ Spatial xSpatial := by
     · exact h0
     · cases heq2
   subst hn
-  simp only [Ev.alloc.injEq] at heq
+  have heq2 : (.alloc 0 0 1 0 0 0 .data 0 0 : Ev) =
+      .alloc c 0 size 0 owner label kind purpose dur :=
+    Option.some_inj.mp heq
+  simp only [Ev.alloc.injEq] at heq2
+  have hlt' : (1 : Nat) < 0 + size := hlt
   omega
 
 /-- The spatial run is crash consistent: it never crashes. -/
