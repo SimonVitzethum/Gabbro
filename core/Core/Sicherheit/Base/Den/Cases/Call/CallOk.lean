@@ -70,8 +70,12 @@ theorem denSound_callOk_returned {functions : List BFunction} {result : Option (
     refine run.trans ?_
     rw [hc']
     apply BaseStep.steps
-    unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock
-    simp only [calleeRest, restCont]
+    unfold BaseStep
+    change baseStep (mk env.toEnv
+      (restCont (BBlock.done : BBlock result before before) rest) .running functions) = some final
+    unfold final
+    unfold baseStep stepFrameTotal stepFrame stepBlock restCont
+    rfl
   · unfold final
     simp only [DenTarget]
     congr
