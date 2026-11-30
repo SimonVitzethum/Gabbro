@@ -26,11 +26,18 @@ theorem denSound_break {functions : List BFunction} {result : Option (Ty .value)
   have hseek : seekBreak label functions cont = none := by
     simpa only [cont, seekBreak] using
       (seekBreak_eq_none_of_hasNoBreakMark (functions := functions) label noMark)
-  refine ⟨held, ?_, ?_⟩
-  · apply BaseStep.steps
-    unfold BaseStep baseStep startOfSubject stepCore restCont held
+  have hstart : startOfSubject (DenSubject.core (BCore.break (result := result) label) env)
+      rest functions = held := by
+    change Option.getD
+      (stepCore env.toEnv functions (BCore.break (result := result) label)
+        (BBlock.done : BBlock result before before) rest)
+      (mk env.toEnv BCont.nil .running functions) = held
+    unfold stepCore
     rw [hseek]
     rfl
+  refine ⟨held, ?_, ?_⟩
+  · rw [hstart]
+    exact .refl
   · unfold held DenTarget Outcome.top
     constructor <;> rfl
 
