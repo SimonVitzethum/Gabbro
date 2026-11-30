@@ -241,6 +241,16 @@ theorem depsSchritt_unmoeglich (G : Graph E Ort Wert) (W : Welt E)
   · exact hc a b h.1
   · exact hr a h.1
 
+/-- With no dependencies and no updates no dependency chain exists. -/
+theorem depsKette_unmoeglich (G : Graph E Ort Wert) (W : Welt E)
+    (ha : ∀ e f, ¬ W.addrDep e f) (hd : ∀ e f, ¬ W.dataDep e f)
+    (hc : ∀ e f, ¬ W.ctrlDep e f) (hr : ∀ e, ¬ G.istRmw e) :
+    ∀ a b, ¬ depsKette G W a b := by
+  intro a b h
+  induction h with
+  | single hs => exact depsSchritt_unmoeglich G W ha hd hc hr _ _ hs
+  | tail _ hs ih => exact ih
+
 /-- One step of the coherence relation `co | rf | fr | po-loc`. -/
 abbrev kohaerenzSchritt (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
   G.mo a b ∨ G.rf a b ∨ G.rb a b ∨ poLoc G W a b
@@ -338,8 +348,6 @@ theorem ppoNurPoLoc (G : Graph E Ort Wert) (W : Welt E) (hm : ∀ e, G.modus e =
   · rcases h13 with ⟨m, h13'⟩
     exact False.elim (ha a m h13'.2.1)
   · rcases h14 with ⟨_, hk, _⟩
-    induction hk with
-    | single hs => exact False.elim (depsSchritt_unmoeglich G W ha hd hc hr _ _ hs)
-    | tail _ hs ih => exact False.elim ih
+    exact False.elim (depsKette_unmoeglich G W ha hd hc hr _ _ hk)
 
 end Gabbro.Core.Katalog.Rows.RiscV
