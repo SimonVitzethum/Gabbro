@@ -22,6 +22,7 @@ open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Annahme
 open Gabbro.Core.Maschine
 open Gabbro.Core.Katalog
+open Gabbro.Core.Ast.InternalState
 
 /-- A control instruction at a boundary enters its module: its successor is running, in the band
     and open. The last two come from the backward argument over the crash-free running span, not
