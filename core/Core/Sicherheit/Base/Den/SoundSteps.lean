@@ -46,25 +46,21 @@ theorem seekBreak_braced {scope outer inner : Scope} (label : Identifier) (funct
      frame resumes the caller, a missing frame finishes the run, and every other frame is skipped. -/
 theorem seekReturn_some {cScope rScope : Scope} (slot : Option Slot) (env : Umgebung cScope)
     (functions : List BFunction) (cont : BCont rScope) : ∃ c, seekReturn slot env functions cont = some c := by
-  induction cont with
-  | nil => exact ⟨mk env .nil (.done slot) functions, rfl⟩
-  | cons frame outer ih =>
-      cases frame with
-      | callReturnVoid callerEnv callerRest => exact ⟨mk callerEnv callerRest .running functions, rfl⟩
-      | callReturnBind callerEnv binding restBlock outerRest =>
-          cases slot with
+  match cont with
+  | .nil => exact ⟨mk env .nil (.done slot) functions, rfl⟩
+  | .cons frame outer =>
+      match frame with
+      | .callReturnVoid callerEnv callerRest => exact ⟨mk callerEnv callerRest .running functions, rfl⟩
+      | .callReturnBind callerEnv binding restBlock outerRest =>
+          match slot with
           | none => exact ⟨halt callerEnv .nil functions .ungueltigerWert, rfl⟩
           | some value =>
-              by_cases h : value.1 = binding.type
-              · exact ⟨advance (Umgebung.erweitere callerEnv binding
+              if h : value.1 = binding.type then
+                exact ⟨advance (Umgebung.erweitere callerEnv binding
                   (cast (congrArg Wert h) value.2)) restBlock outerRest .running functions, rfl⟩
-              · exact ⟨halt callerEnv .nil functions .ungueltigerWert, rfl⟩
-      | block current => exact ih
-      | braced bindings identity => exact ih
-      | loop condition measure body remaining => exact ih
-      | forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body => exact ih
-      | foreverLoop body => exact ih
-      | breakMark label loopEnv => exact ih
+              else exact ⟨halt callerEnv .nil functions .ungueltigerWert, rfl⟩
+      | _ => exact seekReturn_some slot env functions outer
+termination_by cont
 
 /-- The default of a successful return search does not affect its result. -/
 theorem seekReturn_getD_eq {cScope rScope : Scope} (slot : Option Slot) (env : Umgebung cScope)
