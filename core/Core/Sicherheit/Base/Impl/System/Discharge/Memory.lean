@@ -275,12 +275,18 @@ theorem ansGuardGood : Memory.memGuard Memory.readShape Memory.accessProp ansSta
   · simp only [Memory.readShape, ansGoodStep, memEvent]
   · unfold Memory.stepMemorySafe Ref.memorySafeAt Ref.Usable
     simp only [ansGoodStep, ansStart, BaseSystem.toRef, memCap, memEvent, memDataCell,
-      if_pos, if_neg (by omega : (10 : Nat) ≠ 0), List.mem_singleton, Ref.AccessKind.writes]
-  · unfold Memory.stepRaceFree
+      if_pos, List.mem_singleton, Ref.AccessKind.writes]
+    refine ⟨⟨trivial, ?_⟩, ?_⟩
+    · exact ⟨memDataCell, rfl, rfl, rfl⟩
+    · refine ⟨memDataCell, rfl, by decide, by decide, ?_⟩
+      intro h
+      cases h
+  · unfold Memory.stepRaceFree Ref.Race
     intro i j hr
-    simp only [ansStart, Shared.empty] at hr
+    simp only [ansStart, Shared.empty, List.getElem?_nil] at hr
     cases hr
-  · unfold Memory.stepToctouFree Ref.toctouFreeAt Ref.NewestAnswer
+  · unfold Memory.stepToctouFree Ref.toctouFreeAt Ref.NewestAnswer ansGoodStep ansStart
+      BaseSystem.toRef
     decide
   · unfold Memory.stepCryptoHygienic Ref.cryptoHygienicAt
     simp only [ansGoodStep, ansStart, BaseSystem.toRef, memCap, if_pos]
@@ -293,9 +299,11 @@ theorem ansGuardStale : ¬ Memory.memGuard Memory.readShape Memory.accessProp an
   have ht : Memory.stepToctouFree ansMid ansStaleStep := h.2.2.2.2.1
   have hn : Ref.NewestAnswer ansMid.toRef memAnsOld := by
     simpa only [Memory.stepToctouFree, Ref.toctouFreeAt, ansStaleStep] using ht
-  unfold Ref.NewestAnswer at hn
-  simp only [ansMid, Memory.applyRefStep_toRef, ansStart, BaseSystem.toRef, memAnsOld, memAnsNew] at hn
-  decide at hn
+  have hne : ¬ Ref.NewestAnswer ansMid.toRef memAnsOld := by
+    rw [ansMid, Memory.applyRefStep_toRef]
+    unfold Ref.NewestAnswer ansGoodStep ansStart BaseSystem.toRef
+    decide
+  exact hne hn
 
 theorem ansStepGood : SysStep ansStart (some (.ref ansGoodStep)) ansMid := by
   apply SysStep.memStep Memory.memGroupRules .load
@@ -335,8 +343,13 @@ theorem memoryRun_toctou_crypto : MemoryRunGuaranteeAussage := by
       (fun st step => Ref.toctouFreeAt st step ∧ Ref.cryptoHygienicAt st step)
       Memory.memGroupRules := by
     intro name s t e hr
-    exact ⟨memoryGuarantee_toctouFree name s t e hr,
-      memoryGuarantee_cryptoHygienic name s t e hr⟩
+    cases he : BaseEvent.toRefOpt e with
+    | none => simp only [he]
+    | some step =>
+        have h1 := memoryGuarantee_toctouFree name s t e hr
+        have h2 := memoryGuarantee_cryptoHygienic name s t e hr
+        simp only [he] at h1 h2 ⊢
+        exact ⟨h1, h2⟩
   rcases sysRun_allSteps Memory.memGroupRules memoryRefinesRules hgood huses with
     ⟨steps, hfinal, hall⟩
   refine ⟨steps, hfinal, ?_, ?_⟩
