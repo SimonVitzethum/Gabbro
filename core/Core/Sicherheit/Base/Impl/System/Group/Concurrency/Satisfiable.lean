@@ -65,7 +65,12 @@ theorem concStepRelease0 : SysStep concAcq0 concRelEvent concRel0 := by
   change ∃ r, concAcq0.shared.locks 0 = some (0, r)
   refine ⟨0, ?_⟩
   simp only [concAcq0, Group.applyStep, concStart, Shared.empty, BaseSystem.toRef,
-    Ref.Step.apply, lockAcquireStep, Ref.upd, if_pos]
+    Ref.Step.apply, lockAcquireStep, concRank, Ref.upd, if_pos]
+
+/-- The two lock steps leave the context map unchanged. -/
+theorem concRel0_contexts : concRel0.contexts = concStart.contexts := by
+  rw [(Group.applyStep_frame concAcq0 (lockReleaseStep 0 0)).1,
+    (Group.applyStep_frame concStart (lockAcquireStep concRank 0 0)).1]
 
 theorem concStepSpawn1 : SysStep concRel0 (some (.ref (.spawn 0 1 1))) concFinal := by
   apply SysStep.concStep concRules .spawn
@@ -75,9 +80,11 @@ theorem concStepSpawn1 : SysStep concRel0 (some (.ref (.spawn 0 1 1))) concFinal
   constructor
   · constructor
     · intro h
-      simp only [concRel0, concAcq0, concStart, if_pos] at h
+      rw [concRel0_contexts] at h
+      simp only [concStart, if_pos] at h
       cases h
-    · simp only [concRel0, concAcq0, concStart, if_pos, if_neg (by omega : (1 : Nat) ≠ 0)]
+    · rw [concRel0_contexts]
+      simp only [concStart, if_pos, if_neg (by omega : (1 : Nat) ≠ 0)]
   · constructor <;> rfl
 
 /-- A non-empty run of three real concurrency steps over two live contexts. -/
@@ -97,11 +104,11 @@ theorem concurrency_satisfiable : ConcurrencySatisfiableAussage := by
     cases h
   · simp only [concStart, if_pos, if_neg (by omega : (1 : Nat) ≠ 0)]
   · intro h
-    simp only [concFinal, spawnSucc, concRel0, concAcq0, concStart, Ref.upd, if_pos, if_neg] at h
+    simp only [concFinal, spawnSucc, Ref.upd, if_pos, if_neg] at h
+    rw [concRel0_contexts] at h
+    simp only [concStart, if_pos] at h
     cases h
-  · intro h
-    simp only [concFinal, spawnSucc, concRel0, concAcq0, concStart, Ref.upd, if_pos, if_neg] at h
-    cases h
+  · simp only [concFinal, spawnSucc, Ref.upd, if_pos]
   · exact SysRun.cons concStepAcquire0
       (SysRun.cons concStepRelease0
         (SysRun.cons concStepSpawn1 (SysRun.nil concFinal)))
