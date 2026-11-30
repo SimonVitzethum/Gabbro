@@ -56,6 +56,14 @@ def denRangeBounds (name : Identifier) {scope : Scope} (env : Umgebung scope)
       dsimp only [b]
       exact le_trans (by simpa only [hiTy, exprType, intHi] using (hi.wert env).oben) (le_max_left _ _) }
 
+/-- Whether an abrupt outcome is a break matching the label of an enclosing unbounded loop. -/
+def denBreakMatches (label : Option Identifier) {result : Option (Ty .value)} {scope : Scope} :
+    Outcome result scope → Bool
+  | .broke found _ => match label with
+      | some written => found.val == written.val
+      | none => false
+  | _ => false
+
 /-- The value of a void call result: a callee that returns a value discards it and resumes the
     caller, an abrupt result unwinds through the call. -/
 inductive VoidCallResult {calleeResult callerResult : Option (Ty .value)} {scope callee : Scope}
@@ -238,11 +246,7 @@ inductive EvalCore (functions : List BFunction) :
   | foreverAbrupt {result : Option (Ty .value)} {before after : Scope} (label : Option Identifier) (body : BBraced result before)
       (env : Umgebung before) (abrupt : Outcome result before) (outcome : Outcome result before)
       (evalBody : EvalBraced functions body env abrupt) (prop : Outcome.propagate abrupt outcome)
-      (unmatched : match abrupt with
-        | .broke found _ => match label with
-            | some written => found.val ≠ written.val
-            | none => true
-        | _ => true) :
+      (unmatched : denBreakMatches label abrupt = false) :
       EvalCore functions (.forever label body) env outcome
   | foreverBreak {result : Option (Ty .value)} {before after : Scope} (label : Identifier) (body : BBraced result before)
       (env : Umgebung before) (pack : EnvPack)
