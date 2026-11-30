@@ -9,19 +9,72 @@ namespace Gabbro.Core.Ast.LowLevel
 
 open Gabbro.Core.Text Katalog Maschine
 
-/-- A granted right is appended to the held ledger and the site advances. -/
+/-- Every admitted grant form advances the site and appends exactly its right to the held ledger;
+    an admitted guest entry sets the guest mode, and an admitted syscall entry records its name.
+    The frame leg is not restricted to one grant form. -/
 def GuestRightFrameAussage : Prop :=
-  ∀ policy guest s outcome,
-    evaluateGuestRight policy (.grantCycles guest) s = some outcome →
-      outcome.frame.pc = s.pc + 1 ∧ outcome.frame.rights = s.rights ++ [.cycles]
+  (∀ policy guest s outcome,
+      evaluateGuestRight policy (.grantCycles guest) s = some outcome →
+        outcome.frame.pc = s.pc + 1 ∧ outcome.frame.rights = s.rights ++ [.cycles]) ∧
+  (∀ policy portStart portEnd guest s outcome,
+      evaluateGuestRight policy (.grantPorts portStart portEnd guest) s = some outcome →
+        outcome.frame.pc = s.pc + 1 ∧
+        outcome.frame.rights = s.rights ++ [.ports portStart portEnd]) ∧
+  (∀ policy device guest s outcome,
+      evaluateGuestRight policy (.grantDevice device guest) s = some outcome →
+        outcome.frame.pc = s.pc + 1 ∧ outcome.frame.rights = s.rights ++ [.device device]) ∧
+  (∀ policy register guest read s outcome,
+      evaluateGuestRight policy (.grantRegister register guest read) s = some outcome →
+        outcome.frame.pc = s.pc + 1 ∧
+        outcome.frame.rights = s.rights ++ [.register register read]) ∧
+  (∀ policy guest s outcome,
+      evaluateGuestRight policy (.enterGuest guest) s = some outcome →
+        outcome.frame.pc = s.pc + 1 ∧ outcome.frame.mode = .guest) ∧
+  (∀ policy name arguments body s outcome,
+      evaluateGuestRight policy (.entrySyscall name arguments body) s = some outcome →
+        outcome.frame.pc = s.pc + 1 ∧ outcome.frame.mode = .syscall ∧
+        outcome.frame.syscallEntries = s.syscallEntries ++ [name])
 
 theorem guestRightFrame : GuestRightFrameAussage := by
-  intro policy guest s outcome h
-  simp only [evaluateGuestRight] at h
-  split at h
-  · cases h
-    exact ⟨rfl, rfl⟩
-  · cases h
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro policy guest s outcome h
+    simp only [evaluateGuestRight] at h
+    split at h
+    · cases h
+      exact ⟨rfl, rfl⟩
+    · cases h
+  · intro policy portStart portEnd guest s outcome h
+    simp only [evaluateGuestRight] at h
+    split at h
+    · cases h
+      exact ⟨rfl, rfl⟩
+    · cases h
+  · intro policy device guest s outcome h
+    simp only [evaluateGuestRight] at h
+    split at h
+    · cases h
+      exact ⟨rfl, rfl⟩
+    · cases h
+  · intro policy register guest read s outcome h
+    simp only [evaluateGuestRight] at h
+    split at h
+    · cases h
+      exact ⟨rfl, rfl⟩
+    · cases h
+  · intro policy guest s outcome h
+    simp only [evaluateGuestRight] at h
+    split at h
+    · cases h
+      exact ⟨rfl, rfl⟩
+    · cases h
+  · intro policy name arguments body s outcome h
+    simp only [evaluateGuestRight] at h
+    split at h
+    · cases h
+    · split at h
+      · cases h
+        exact ⟨rfl, rfl, rfl⟩
+      · cases h
 
 /-- A bad buffer leaves through the else channel with the fault site as the new
     program counter. No copy step halts the machine. -/

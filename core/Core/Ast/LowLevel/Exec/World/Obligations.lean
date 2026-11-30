@@ -24,9 +24,13 @@ def WorldMeaningAussage : Prop :=
   ∀ {form} (tree : WorldTree form) (s : WorldState) (result : WorldResult),
     worldEvaluate tree s = some result ↔ worldSpec tree s result
 
+/-- Evaluation is total and honest: a form admits an evaluated result exactly when the independent
+    specification admits one, in every state. A refusal is therefore a specification with no admitted
+    result, not an arbitrary `Option` case. -/
 def WorldTotalAussage : Prop :=
   ∀ {form} (tree : WorldTree form) (s : WorldState),
-    (worldEvaluate tree s).isSome = true ∨ worldEvaluate tree s = none
+    (∃ result, worldEvaluate tree s = some result) ↔
+      (∃ result, worldSpec tree s result)
 
 /-- The effect statement: the applied world form replaces exactly the field its admitted
     transition names and changes no other part of the frame. -/
