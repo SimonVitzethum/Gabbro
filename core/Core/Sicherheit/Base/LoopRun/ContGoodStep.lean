@@ -27,9 +27,10 @@ theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {func
   | cons frame outer =>
       cases frame with
       | loop condition measure body remaining =>
+          rw [hrest] at hc
           unfold ContGood at hc
           unfold FrameGood at hc
-          simp only [hrest] at hc
+          simp only at hc
           simp only [ActiveLoopsInv, hrest]
           exact ⟨rfl, hc.1⟩
       | forLoop _ _ _ _ _ _ _ _ _ _ _ => simp only [ActiveLoopsInv, hrest]
