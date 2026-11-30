@@ -8,7 +8,9 @@
   installs an exchange body in one object and lets the machine admit the resulting ordinary
   answer step. This module keeps the generic causal recursion of the lift, replaces the
   excluded register premise by that manufactured exchange step, and proves conservation of
-  the consumed draw count. The full bundle is not claimed closed.
+  the consumed draw count. This is the recursion half of the lift only; the full bundle
+  is not claimed closed here. A concrete non-constant bundle with one real arrival step
+  and an exactly named open remainder is built in `ReplayZiehung`.
 -/
 module
 

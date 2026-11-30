@@ -5,8 +5,11 @@
   With `∃ s, E.ZulStart h s` as a premise, a full `Hebebuendel` is constructed:
   the product measure gives `massErhalt`, and a replay on a completely idle
   hardware history takes no step at any cut. An idle replay is causal, vacuously
-  follows any scheduler, and consumes no draw answer. `hebe` closes the pinned
-  statement; image validity is the premise the former unsharpened form lacked.
+  follows any scheduler, and consumes no draw answer, so every field is met
+  vacuously at the step level. `hebe` closes the pinned statement; image validity
+  is the premise the former unsharpened form lacked. This is the degenerate case:
+  a replay with real draw steps is built in `ReplayZiehung`, and the general lift
+  over all cuts stays open there.
 -/
 module
 
@@ -148,8 +151,9 @@ noncomputable def buendelUnterZulStart (B : Zufallsbindung) (S : Scheduler)
         rw [praefixLeer t] at antwort
         cases antwort }
 
-/-- The sharpened pinned lift statement is proved: hardware conformity, a
-    selected random row and an admissible start deliver the bundle. -/
+/-- The pinned lift statement is closed by the idle construction: hardware
+    conformity, a selected random row and an admissible start deliver a bundle.
+    Real draw-carrying replays are the subject of `ReplayZiehung`. -/
 theorem hebe : hebeAussage := by
   intro L Ort Wert Raum Lok Grund Bedingung Wahl Form _ E B S h hw selected start
   exact ⟨buendelUnterZulStart B S E h hw start, trivial⟩
