@@ -57,7 +57,7 @@ theorem DenEnv.ofEnv_toEnv (env : DenEnv scope) : DenEnv.ofEnv (DenEnv.toEnv env
      dependent implicit type binder is made explicit once in the statement so that the eta expansion
      does not obstruct equality of configurations. -/
 theorem DenEnv.toEnv_ofEnv {scope : Scope} (env : Umgebung scope) :
-    (DenEnv.toEnv (DenEnv.ofEnv env) : Umgebung scope) = env := by
+    DenEnv.toEnv (DenEnv.ofEnv env) = env := by
   rfl
 
 /-- A runtime value paired with its type witness, in the denotational namespace. This is the value
