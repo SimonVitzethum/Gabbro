@@ -275,6 +275,133 @@ theorem kohaerent_von_po (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsisten
   have ha_zu_b : H.a64internSchritt (ab a) (ab b) := Or.inl hiol
   exact hk.intern (ab b) (Relation.TransGen.tail hintern ha_zu_b)
 
+/-- A write is not a fence. -/
+theorem schreibt_nicht_zaun {a : E} (h : G.schreibt a) : ¬ G.istZaun a := by
+  cases hlab : (G.lab a).art <;>
+    simp only [Graph.schreibt, Graph.istZaun, Art.schreibt, hlab,
+      reduceCtorEq, not_false_eq_true] at h ⊢
+
+/-- A read is not a fence. -/
+theorem liest_nicht_zaun {a : E} (h : G.liest a) : ¬ G.istZaun a := by
+  cases hlab : (G.lab a).art <;>
+    simp only [Graph.liest, Graph.istZaun, Art.liest, hlab, reduceCtorEq,
+      not_false_eq_true] at h ⊢
+
+/-- An access is not a fence. -/
+theorem zugriff_nicht_zaun {a : E} (h : G.liest a ∨ G.schreibt a) : ¬ G.istZaun a := by
+  rcases h with hl | hs
+  · exact liest_nicht_zaun hl
+  · exact schreibt_nicht_zaun hs
+
+/-- A fence neither reads nor writes. -/
+theorem zaun_nicht_schreibt {a : E} (h : G.istZaun a) : ¬ G.schreibt a := by
+  intro hs
+  exact schreibt_nicht_zaun hs h
+
+/-- An extended-coherence step touches only accesses. -/
+theorem ecoSchritt_zugriff (hw : G.Wohlgeformt) {a b : E} (h : G.ecoSchritt a b) :
+    (G.liest a ∨ G.schreibt a) ∧ (G.liest b ∨ G.schreibt b) := by
+  rcases h with hrf | hmo | hrb
+  · exact ⟨Or.inr (hw.rf_schreibt _ _ hrf), Or.inl (hw.rf_liest _ _ hrf)⟩
+  · exact ⟨Or.inr (hw.mo_schreibt _ _ hmo).1, Or.inr (hw.mo_schreibt _ _ hmo).2⟩
+  · exact ⟨Or.inl (hw.rf_liest _ _ hrb.choose_spec.1), Or.inr (rb_schreibt hw hrb)⟩
+
+/-- An extended-coherence path touches only accesses. -/
+theorem eco_zugriff (hw : G.Wohlgeformt) {a b : E} (h : G.eco a b) :
+    (G.liest a ∨ G.schreibt a) ∧ (G.liest b ∨ G.schreibt b) := by
+  induction h with
+  | single hstep => exact ecoSchritt_zugriff hw hstep
+  | tail _ hstep ih => exact ⟨ih.1, (ecoSchritt_zugriff hw hstep).2⟩
+
+/-- A release sequence is an internal-visibility path (possibly of length zero). -/
+theorem Rs_intern (L : LowerAArch64 G H Z ab) (hw : G.Wohlgeformt) {w x : E} (h : G.Rs w x) :
+    Relation.ReflTransGen H.a64internSchritt (ab w) (ab x) := by
+  induction h with
+  | selbst _ _ => exact Relation.ReflTransGen.refl
+  | po _ hpo _ ho _ =>
+      exact Relation.ReflTransGen.single (Or.inl ⟨(L.einbettung.po _ _).1 hpo, by
+        rw [L.ort, L.ort]
+        exact ho.symm⟩)
+  | rmw _ hrf _ ih =>
+      exact Relation.ReflTransGen.tail ih (Or.inr (Or.inr ((L.einbettung.rf _ _).1 hrf)))
+
+/-- **Coherence for a synchronisation whose endpoints are accesses.** The release sequence and the
+    reads-from edge are internal-visibility steps; with the coherence path back they close an
+    internal-visibility cycle. -/
+theorem kohaerent_von_sw_direkt (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+    (hw : G.Wohlgeformt) {a b : E} (hsw : G.sw a b) (heco : G.eco b a) : False := by
+  have hnza : ¬ G.istZaun a := zugriff_nicht_zaun (eco_zugriff hw heco).2
+  have hnzb : ¬ G.istZaun b := zugriff_nicht_zaun (eco_zugriff hw heco).1
+  obtain ⟨w, x, r, hkopf, hrs, hrf, _, _, hschwanz⟩ := hsw
+  have hwa : a = w := by
+    rcases hkopf with ⟨h, _, _⟩ | ⟨hzaun, _, _⟩
+    · exact h
+    · exact False.elim (hnza hzaun.1)
+  have hrb : r = b := by
+    rcases hschwanz with ⟨h, _, _⟩ | ⟨_, _, _, hzaun⟩
+    · exact h
+    · exact False.elim (hnzb hzaun.1)
+  subst w
+  subst r
+  have hrsint : Relation.ReflTransGen H.a64internSchritt (ab a) (ab x) := L.Rs_intern hw hrs
+  have hrfint : H.a64internSchritt (ab x) (ab b) := Or.inr (Or.inr ((L.einbettung.rf x b).1 hrf))
+  have hab : Relation.TransGen H.a64internSchritt (ab a) (ab b) := by
+    rcases Relation.ReflTransGen.cases_head hrsint with heq | ⟨y, hy, hrest⟩
+    · rw [← heq] at hrfint
+      exact Relation.TransGen.single hrfint
+    · exact Relation.TransGen.head' hy (hrest.tail hrfint)
+  exact hk.intern (ab a) (Relation.TransGen.trans hab (L.eco_intern heco))
+
+/-- A program-order cycle is impossible. -/
+theorem hb_po_zyklus_falsch (hw : G.Wohlgeformt) {a : E} (h : Relation.TransGen G.po a a) : False :=
+  hw.po_irrefl a (transGen_von_trans hw.po_trans h)
+
+/-- A synchronisation cannot connect an access to itself: its release sequence and its reads-from
+    edge would form an internal-visibility cycle. -/
+theorem sw_zugriff_irrefl (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+    {a : E} (hza : G.liest a ∨ G.schreibt a) (hsw : G.sw a a) : False := by
+  have hnza : ¬ G.istZaun a := zugriff_nicht_zaun hza
+  obtain ⟨w, x, r, hkopf, hrs, hrf, _, _, hschwanz⟩ := hsw
+  have hwa : a = w := by
+    rcases hkopf with ⟨h, _, _⟩ | ⟨hzaun, _, _⟩
+    · exact h
+    · exact False.elim (hnza hzaun.1)
+  have hra : r = a := by
+    rcases hschwanz with ⟨h, _, _⟩ | ⟨_, _, _, hzaun⟩
+    · exact h
+    · exact False.elim (hnza hzaun.1)
+  subst w
+  subst r
+  have hrsint : Relation.ReflTransGen H.a64internSchritt (ab a) (ab x) :=
+    L.Rs_intern (L.wf hk) hrs
+  have hrfint : H.a64internSchritt (ab x) (ab a) := Or.inr (Or.inr ((L.einbettung.rf x a).1 hrf))
+  have hab : Relation.TransGen H.a64internSchritt (ab a) (ab a) := by
+    rcases Relation.ReflTransGen.cases_head hrsint with heq | ⟨y, hy, hrest⟩
+    · rw [← heq] at hrfint
+      exact Relation.TransGen.single hrfint
+    · exact Relation.TransGen.head' hy (hrest.tail hrfint)
+  exact hk.intern (ab a) hab
+
+/-- An `seq_cst` event has at least release/acquire strength. -/
+theorem sc_stark {a : E} (h : G.sc a) : (G.modus a).stark := by
+  unfold Graph.sc at h
+  rw [h]
+  trivial
+
+/-- Program order between two `seq_cst` accesses is observed-by: the earlier one is an LDAR or
+    the later one is an STLR, and both clauses of `a64bob` apply. -/
+theorem po_sc_in_ob (L : LowerAArch64 G H Z ab) {a b : E} (ha : G.sc a) (hb : G.sc b)
+    (hla : G.liest a ∨ G.schreibt a) (hlb : G.liest b ∨ G.schreibt b) (hpo : G.po a b) :
+    H.a64ob Z (ab a) (ab b) := by
+  rcases hla with hla | hsa
+  · exact a64ob_von_schritt (a64bob_von_akquire ⟨L.akq a hla (sc_stark ha),
+      (L.einbettung.po a b).1 hpo⟩)
+  · rcases hlb with hlb | hsb
+    · exact a64ob_von_schritt (a64bob_von_ar ⟨L.frg a hsa (sc_stark ha),
+        (L.einbettung.po a b).1 hpo, L.akq b hlb (sc_stark hb)⟩)
+    · exact a64ob_von_schritt (a64bob_von_freigabe ⟨(L.einbettung.po a b).1 hpo,
+        L.frg b hsb (sc_stark hb)⟩)
+
 /-- **The correctness theorem.** An AArch64-consistent target satisfying the remaining ordering
     obligations has an RC11-consistent source: no behaviour of the target is outside the source.
     No-thin-air is already carried by the mapping alone. -/
