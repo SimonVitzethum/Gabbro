@@ -26,7 +26,7 @@ theorem denSound_letOption {functions : List BFunction} {result : Option (Ty .va
          | .present expression fits =>
              optionPresent (Wert.widen (exprType expression) (indexType _) fits
                (expression.wert env.toEnv))))))
-      (Den.letOption (result := result) mutable name ordinary carrier resolved initializer env) := by
+      (Den.letOption (functions := functions) (result := result) mutable name ordinary carrier resolved initializer env) := by
   intro rest
   let binding : Binding := ⟨name, indexOptionType count, mutable, false, false⟩
   let carried : Wert (indexOptionType count) :=
