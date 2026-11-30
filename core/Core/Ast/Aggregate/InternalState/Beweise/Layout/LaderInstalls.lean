@@ -121,7 +121,7 @@ theorem funktionsEintritt_laenge_lauf_ohne_installs (P : Plattform)
   apply funktionsEintritt_laenge before parameters callee args (s.lokal c).globale hparams hkonst
   · rw [rufArgumente_laenge (s.lokal c) 0 callee.parameter callee.parameter args hargconv, hparams]
     simp only [List.length_map]
-  · exact funktionenPassen_lauf_ohne_installs P bounds run u codeEq t cut c
+  · exact funktionenPassen_lauf_ohne_installs P bounds u run codeEq t cut c
       callee (finde_mem hfind)
 
 end Gabbro.Core.Ast.InternalState
