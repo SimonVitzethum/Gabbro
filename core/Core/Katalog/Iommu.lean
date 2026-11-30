@@ -75,6 +75,61 @@ def translateIoByte (route : IommuRequester → Option IoAttachment)
   else if access.right = .execute ∨ access.right ∉ entry.rights then .error .rights
   else .ok ⟨binding, entry, physical⟩
 
+/-- Effect-level IOMMU invalidation. VT-d IOTLB/context-cache invalidate, the SMMUv3 TLBI
+    command and RISC-V IOMMU IOTLB INVAL all stop using cached translations of one requester
+    in one domain; `none` names every requester of the domain. -/
+structure IommuInvalidierung where
+  einheit : Nat
+  domain : Nat
+  requester : Option IommuRequester
+  deriving DecidableEq
+
+/-- The controller's cached translations, keyed by requester identity and page. -/
+structure IommuUebersetzungsCache where
+  eintraege : IommuRequester → Nat → Option IoTranslation
+
+/-- The hardware row for IOMMU invalidation. An invalidation removes at least the named cached
+    translations and may evict more; it never installs a translation. The old row had no such
+    effect, so a controller could keep using a translation after the language revoked it. -/
+def IommuUebersetzungsCache.invalidiert (vor : IommuUebersetzungsCache)
+    (inv : IommuInvalidierung) (nach : IommuUebersetzungsCache) : Prop :=
+  ∀ req page, inv.requester = none ∨ inv.requester = some req →
+    nach.eintraege req page = none
+
+theorem iommu_invalidierung_entfernt (s t : IommuUebersetzungsCache)
+    (inv : IommuInvalidierung) (h : s.invalidiert inv t) (req : IommuRequester) (page : Nat)
+    (named : inv.requester = none ∨ inv.requester = some req) :
+    t.eintraege req page = none :=
+  h req page named
+
+/-- The premises of the invalidation row hold jointly on an explicit controller cache: the
+    requester identity (7, PASID 3) keeps a translation in domain 1 and loses it at the
+    invalidation. -/
+theorem iommu_cache_erfuellbar :
+    ∃ (s t : IommuUebersetzungsCache) (inv : IommuInvalidierung),
+      s.invalidiert inv t ∧
+      s.eintraege (⟨7, some 3⟩ : IommuRequester) 9 ≠ none ∧
+      t.eintraege (⟨7, some 3⟩ : IommuRequester) 9 = none := by
+  let req : IommuRequester := ⟨7, some 3⟩
+  let binding : IoAttachment := ⟨⟨0, [], [req], false⟩, 1, false, unassignedVmOwner⟩
+  let tr : IoTranslation := ⟨binding, ⟨2, [.read], 0, .normal⟩, 8192⟩
+  let s : IommuUebersetzungsCache := ⟨fun _ _ => some tr⟩
+  let inv : IommuInvalidierung := ⟨0, 1, some req⟩
+  let t : IommuUebersetzungsCache := ⟨fun r pg => if r = req then none else s.eintraege r pg⟩
+  refine ⟨s, t, inv, ?_, ?_, ?_⟩
+  · intro r pg named
+    have reqName : r = req := by
+      cases named with
+      | inl all => cases all
+      | inr single =>
+          simp only [inv] at single
+          exact (Option.some.inj single).symm
+    simp only [t, reqName, if_true]
+  · simp only [s]
+    intro empty
+    cases empty
+  · simp only [t, req, if_true]
+
 structure IommuTopology where
   groups : List IommuGroup
 

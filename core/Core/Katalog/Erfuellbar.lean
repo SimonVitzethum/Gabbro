@@ -13,7 +13,7 @@ def Umgebung.referenz (k : Katalog) (cores : Nat) (sicht : Nat → AussenVerlauf
   ziel := k.plattform.ziel
   systemAbi := k.plattform.systemAbi
   kernzahl := cores
-  float := ⟨binary32.rechne, binary64.rechne⟩
+  float := ⟨binary32.rechne, binary64.rechne, GleitSteuerung.ieee⟩
   ladeBild := Bild.lade
   translate := uebersetze k.plattform.ziel
   pages := SeitenSchritt k.plattform.ziel
@@ -29,7 +29,7 @@ theorem Umgebung.referenz_hardware (k : Katalog) (cores : Nat) (sicht : Nat → 
   abi := rfl
   kerne := positive
   float :=
-    ⟨fun q => binary32.antwortGleich_refl (binary32.rechne q),
+    ⟨rfl, fun q => binary32.antwortGleich_refl (binary32.rechne q),
       fun q => binary64.antwortGleich_refl (binary64.rechne q)⟩
   lader := fun b hb => b.lader_lade hb
   mmu := rfl
