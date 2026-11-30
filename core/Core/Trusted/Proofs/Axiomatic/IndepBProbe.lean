@@ -4,7 +4,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepBEraseTakeBack
 public import Core.Trusted.Proofs.Axiomatic.IndepBTakeBack
 import Lean.Elab.Command
 
-open Lean Elab in
+open Lean Elab Lean.Elab.Command in
 #eval show CommandElabM Unit from do
   let env ← getEnv
   let mut found : Array (String × String × Bool) := #[]
