@@ -126,8 +126,8 @@ private theorem boundVirtStep_graph {h u s c core slot config request result}
 
 theorem guestRunInfiniteFrame_erfuellbar : GuestRunInfiniteFrameErfuellbarAussage := by
   obtain ⟨k, h, u, code, start, s, config, value, trace, next, hardware, row, admitted,
-    accepted, reach, implReach, read, writeFault, proceed⟩ := guestMemory_erfuellbar
-  obtain ⟨physical, generation, byte, translated, binding, execute⟩ := read
+    accepted, reach, implReach, readStep, writeFault, proceed⟩ := guestMemory_erfuellbar
+  obtain ⟨physical, generation, byte, translated, binding, execute⟩ := readStep
   have nextFrame : next = { s with graph := next.graph } :=
     (GuestByteAccess.execute_iff.mp execute).2.1
   refine ⟨k, h, u, code, start, s, config,
@@ -136,7 +136,7 @@ theorem guestRunInfiniteFrame_erfuellbar : GuestRunInfiniteFrameErfuellbarAussag
     hardware, row, admitted, reach, rfl, ?_, rfl⟩
   intro n
   cases n with
-  | zero => exact .memory read
+  | zero => exact .memory readStep
   | succ n =>
       rw [nextFrame]
       exact .proceed (boundVirtStep_graph proceed next.graph)
