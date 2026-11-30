@@ -11,6 +11,7 @@
 module
 
 public import Core.Annahme.Klausel.Vc.Bridge
+public import Core.Annahme.Klausel.Decision
 
 @[expose] public section
 
@@ -191,7 +192,7 @@ def wpNode (ctx : SpecEnv) {result : Option (Ty .value)} : WpNode result → For
           let stepVc : VC := ⟨.loopInvariant, formulaOf inv.sig stepBody⟩
           let exitVc : VC := ⟨.ensures, formulaOf inv.sig exitBody⟩
           some (inv, stepVc :: exitVc :: vb)
-      | _ => none
+      | _, _, _, _ => none
   | .core (.forRange _ _ _ _ _ _ body), post =>
       do
         let (pb, vb) ← wpNode ctx (.braced body) post
@@ -210,6 +211,7 @@ def wpNode (ctx : SpecEnv) {result : Option (Ty .value)} : WpNode result → For
     callResult (contract : SpecEnv) : Option (Formula × VCList) :=
       some (contract.ensures,
         [⟨.requires, contract.requires⟩, ⟨.ensures, contract.ensures⟩])
+termination_by node => sizeOf node
 
 /-- The weakest precondition of a statement: the postcondition plus all generated conditions. -/
 def wp (ctx : SpecEnv) {result : Option (Ty .value)} {before after : Scope}
