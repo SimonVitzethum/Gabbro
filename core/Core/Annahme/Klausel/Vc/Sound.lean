@@ -45,10 +45,8 @@ def measureVCFormula (lo hi : Int) : Formula :=
     indeed makes the first slot larger than the second. -/
 theorem measureMeaning (lo hi : Int) (e : Env) (h : Holds e (measureVCFormula lo hi)) :
     evalInt e (Term.intVar 0) > evalInt e (Term.intVar 1) := by
-  have hd : _root_.decide (evalInt e (Term.intVar 1) < evalInt e (Term.intVar 0)) = true := by
-    simpa only [Holds, measureVCFormula, holdsBool] using h
   have hlt : evalInt e (Term.intVar 1) < evalInt e (Term.intVar 0) :=
-    of_decide_eq_true hd
+    of_decide_eq_true (by simpa only [Holds, measureVCFormula, holdsBool] using h)
   omega
 
 /-- The interpretation premise of the measure bridge, stated as an explicit obligation. It is the
