@@ -41,7 +41,7 @@ theorem interruptNI : InterruptNIAussage := by
         | schritt impl =>
           cases impl with
           | interrupt h _ => exact h
-    obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some vergleich.rechts t
+    obtain ⟨v₂, zustand₂⟩ := fragment_zustand_some_core vergleich.rechts t
     obtain ⟨cov, st, len⟩ := kopplung
     obtain ⟨⟨lokGleich, endeGleich, initialGleich, rechteGleich, leihenGleich, antwortGleich⟩,
       epocheEq, geliefertEq, kerneEq, statusEq, softwareEq⟩ := st v₁ v₂ zustand₁ zustand₂
@@ -77,7 +77,7 @@ theorem interruptNI : InterruptNIAussage := by
     have init₂ : ∃ z, ρ₂.zeit.zustand 0 = some z ∧ I.ProtokollBezug z (I.startzustand E ρ₂.start).2 := by
       refine ⟨(I.startzustand E ρ₂.start).2, ?_, I.ProtokollBezug.refl _⟩
       rw [vergleich.rechts.anfang]
-      exact fragment_geladen p plattform (Katalog.hardware_to_core vergleich.rechts.1) vergleich.rechts.2.2.1
+      exact fragment_geladen p plattform vergleich.rechts.1 vergleich.rechts.2.2.1
     obtain ⟨wGut, atW, gutW, _⟩ := speicher_verbrauch_im_lauf (E := E) init₂ t
     have wGl : wGut = v₂ := Option.some.inj (atW.symm.trans zustand₂)
     subst wGut

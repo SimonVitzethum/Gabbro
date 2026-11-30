@@ -9,6 +9,7 @@ public import Core.Beobachtung.Fluss.Text
 public import Core.Beobachtung.Fluss.Variante
 public import Core.Beobachtung.Fluss.Beweise.Antwort
 public import Core.Beobachtung.Fluss.Interrupt
+public import Core.Ziel.Korrektheit.Beweise2.SatzCore
 public import Core.Beobachtung.Fluss.Absturz
 
 @[expose] public section
@@ -25,19 +26,19 @@ structure FragmentNIBeweise : Prop where
   aggregat : AggregatNIAussage
   text : TextNIAussage
   variante : VarianteNIAussage
-  antwort : AntwortNIAussage
+  antwort : AntwortNIAussageCore
   interrupt : InterruptNIAussage
   absturz : AbsturzNIAussage
   pause : PauseNIAussage
 
-/-- Every accepted fragment has the two NI conclusions once its instruction and
-    protocol proof packets are filled. The coupling start is proved; pause, interrupt
-    and crash remain pinned for the prover. -/
-theorem akzeptiertes_fragment_ni (beweise : FragmentNIBeweise)
+/-- Every accepted fragment has the hardware-core NI conclusion once its instruction and
+    protocol proof packets are filled. No environment row is used by any obligation. -/
+theorem akzeptiertes_fragment_niCore (beweise : FragmentNIBeweise)
     (p : Fragment) (plattform : Plattform) (rein : ∀ b ∈ p.code, b.Privat)
     (h : Akzeptiert (p.einheit plattform)) :
-    Nichtinterferent (p.einheit plattform) := by
-  apply ni_akzeptierter_einheit (p.einheit plattform) h (fragment_start_ni p plattform)
+    NichtinterferentCore (p.einheit plattform) := by
+  apply niAkzeptierterEinheitCore (p.einheit plattform) h
+  · exact fragmentStartNICore p plattform (akzeptiert_fluss h).1
   · intro f quelle
     cases familie : f.familie with
     | skalar => exact beweise.skalar p plattform f familie quelle
@@ -58,5 +59,13 @@ theorem akzeptiertes_fragment_ni (beweise : FragmentNIBeweise)
     | iommu offer read => exact (Maschine.Lauf.ohneIommu (p.einheit plattform) ρ₁ rfl tick).elim
   · intro h₁ h₂ ρ₁ ρ₂ v predictor t idle kopplung
     exact beweise.pause p plattform rein v predictor t idle kopplung
+
+/-- Every accepted fragment has the earlier full-premise NI conclusions too: a full comparison
+    is a core comparison and a full run is a core run. -/
+theorem akzeptiertes_fragment_ni (beweise : FragmentNIBeweise)
+    (p : Fragment) (plattform : Plattform) (rein : ∀ b ∈ p.code, b.Privat)
+    (h : Akzeptiert (p.einheit plattform)) :
+    Nichtinterferent (p.einheit plattform) :=
+  nichtinterferentCore_zu_nichtinterferent (akzeptiertes_fragment_niCore beweise p plattform rein h)
 
 end Gabbro.Core.Beobachtung
