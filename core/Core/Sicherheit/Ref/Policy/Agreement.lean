@@ -61,4 +61,14 @@ theorem PolicyInterfaceParseAgreementAussage {form} (tree : LowLevel.ModuleTree 
     interfaceAt tokens = interfaceOfModule tree := by
   cases tree <;> simp only [LowLevel.ModuleTree.production] at prod <;> subst tokens <;> rfl
 
+/-- For every text the full parser reads as a module form, the trusted interface reader agrees
+    with the interface extracted from the parse tree. -/
+theorem PolicyInterfaceTextAgreementAussage {text : RawText} {form : LowLevel.ModuleForm}
+    {tree : LowLevel.ModuleTree form} (parsed : LowLevel.ModuleParse text tree) :
+    ∃ tokens, interfaceAt tokens = interfaceOfModule tree := by
+  obtain ⟨_, pieces, lex, derives⟩ := parsed
+  rcases derives with ⟨production, children⟩
+  rcases production with ⟨located, symbols, prod⟩
+  exact ⟨located.map LocatedToken.value, PolicyInterfaceParseAgreementAussage tree _ prod⟩
+
 end Gabbro.Core.Policy
