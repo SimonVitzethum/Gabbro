@@ -25,10 +25,10 @@ theorem callDirect_start_eq_braced {functions : List BFunction} {result : Option
           (restCont (BBlock.done : BBlock result before before) rest))
           (restCont (BBlock.done : BBlock result before before) rest)) functions := by
   intro rest
-  cases fn.body with
+  cases hbody : fn.body with
   | braces block =>
       unfold startOfSubject
-      simp only [stepCore, found, Option.getD, enterDirect, bound, enterBraced, mk]
+      simp only [stepCore, found, Option.getD, enterDirect, bound, enterBraced, mk, hbody]
 
 end Gabbro.Core.Base.Den
 
