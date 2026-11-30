@@ -57,7 +57,7 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
     constructor
     · intro h
       by_contra hc
-      have hc' : evs.length ≤ i := by omega
+      have hc' : evs.length ≤ i := not_lt.mp hc
       rw [List.getElem?_eq_none_iff.mpr hc'] at h
       cases h
     · intro h
@@ -92,7 +92,7 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
     simp only [ofList_po, ofList_event] at he1 he2 ⊢
     by_cases h : i < j
     · exact Or.inl ⟨h, e1, e2, he1, he2, hctx⟩
-    · have h' : j < i := by omega
+    · have h' : j < i := lt_of_le_of_ne (not_lt.mp h) (Ne.symm hne)
       exact Or.inr ⟨h', e2, e1, he2, he1, hctx.symm⟩
   · intro i j h
     simp only [ofList_event] at h ⊢
