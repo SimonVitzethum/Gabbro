@@ -44,8 +44,7 @@ theorem seal_zu_versiegelt (ms : List Modul)
         cases rest with
         | nil => cases hi
         | cons r rs =>
-          simp only [List.length_cons]
-          rw [Nat.add_sub_cancel]
+          simp only [List.length_cons, Nat.add_sub_cancel]
           by_cases hlt : i + 1 = rs.length + 1
           · have hieq : i = rs.length := by omega
             rw [hlt, hieq]
