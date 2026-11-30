@@ -51,7 +51,7 @@ end HbPfad
 /-- Program order starting at a safe node is preserved. -/
 theorem ppo_von_gut {a b : E} (hg : Gut G a) (hp : G.po a b) : G.ppo a b := by
   rcases hg with hn | hb
-  · exact G.ppo_von_po hp (Or.inr (Or.inl (fun hs => hn hs.1)))
+  · exact G.ppo_von_po hp (Or.inl (fun hs => hn hs.1))
   · exact G.ppo_nach_barriere hp hb
 
 /-- The target of a mapped synchronisation is safe as a first node: an acquire read does not write,
@@ -89,8 +89,12 @@ theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs 
       have hnx : ¬ H.istZaun x := fun hz => (Abbildung.keinZaunSchreiben A hz) hsx
       have ho' : G.ort (g w) = G.ort (g x) :=
         (A.ort (a := w) hnw).symm.trans (ho.symm.trans (A.ort (a := x) hnx))
-      have hwx : G.ghb (g w) (g x) :=
-        G.ghb_von_ppo (G.ppo_von_po ((A.po w x).1 hp) (Or.inl ho'))
+      have hwx : G.ghb (g w) (g x) := by
+        by_cases hxrmw : G.istRmw (g x)
+        · exact G.ghb_von_ppo (G.ppo_vor_barriere ((A.po w x).1 hp) (Or.inr hxrmw))
+        · exact G.ghb_von_ppo (G.ppo_von_po ((A.po w x).1 hp)
+            (Or.inl (fun hc => hxrmw
+              (G.xtso_istRmw_von_schreibt_liest ((A.schreibt hnx).1 hsx) hc.2))))
       exact G.ghb_trans hwx (G.xtso_rf_ghb hk ((A.rf x r).1 hrf))
   | rmw hrs hrfx hu ih =>
       rename_i u
@@ -118,7 +122,7 @@ theorem swBild_quelle (A : Abbildung H G g) {a b : E} (h : SwBild A a b) :
 theorem ppo_in_swquelle (A : Abbildung H G g) {x c d : E} (h : SwBild A c d) (hp : G.po x c) :
     G.ppo x c := by
   rcases swBild_quelle A h with hnl | hb
-  · exact G.ppo_von_po hp (Or.inr (Or.inl (fun hs => hnl hs.2)))
+  · exact G.ppo_von_po hp (Or.inl (fun hs => hnl hs.2))
   · exact G.ppo_vor_barriere hp hb
 
 /-- Every mapped synchronises-with edge is target global happens-before. -/
@@ -136,16 +140,16 @@ theorem swBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : E} (h : 
       exact hwr
     · have hn : ¬ (G.schreibt (g r) ∧ G.liest (g y)) := fun hs => (A.zaun_liest_nicht hzb.1) hs.2
       exact G.ghb_trans hwr (G.ghb_von_ppo (G.ppo_von_po ((A.po r y).1 hp')
-        (Or.inr (Or.inl hn))))
+        (Or.inl hn)))
   · have hn : ¬ (G.schreibt (g x) ∧ G.liest (g w)) := fun hs => (A.zaun_schreibt_nicht hza.1) hs.1
     have hxw : G.ghb (g x) (g w) := G.ghb_von_ppo (G.ppo_von_po ((A.po x w).1 hp)
-      (Or.inr (Or.inl hn)))
+      (Or.inl hn))
     rcases hschwanz with ⟨hry, hlyr', _⟩ | ⟨_, _, hp', hzb⟩
     · subst r
       exact G.ghb_trans hxw hwr
     · have hn' : ¬ (G.schreibt (g r) ∧ G.liest (g y)) := fun hs => (A.zaun_liest_nicht hzb.1) hs.2
       exact G.ghb_trans (G.ghb_trans hxw hwr) (G.ghb_von_ppo (G.ppo_von_po ((A.po r y).1 hp')
-        (Or.inr (Or.inl hn'))))
+        (Or.inl hn')))
 
 /-- A source happens-before path lifts to target global happens-before when the start is safe, the
     target bars, or both endpoints have one location. Induction is from the front; the start stays

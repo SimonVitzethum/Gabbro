@@ -57,7 +57,7 @@ theorem rf_quelle (hk : G.XtsoKonsistent) {a b : E} (hrf : G.rf a b) :
 theorem ppo_in_rfquelle (hk : G.XtsoKonsistent) {x a b : E} (hrf : G.rf a b) (hp : G.po x a) :
     G.ppo x a := by
   rcases rf_quelle hk hrf with hnl | hb
-  · exact G.ppo_von_po hp (Or.inr (Or.inl (fun hs => hnl hs.2)))
+  · exact G.ppo_von_po hp (Or.inl (fun hs => hnl hs.2))
   · exact G.ppo_vor_barriere hp hb
 
 /-- A target `po ∪ rf` path reached by program order from a safe node lifts to global

@@ -85,8 +85,10 @@ theorem xtso_mo_ghb (hk : G.XtsoKonsistent) {a b : E} (hm : G.mo a b) : G.ghb a 
     have hs := hk.wf.mo_schreibt _ _ hm
     rcases hgl with rfl | hp | hp
     · exact False.elim (hk.wf.mo_irrefl a hm)
-    · have ho : G.ort a = G.ort b := hk.wf.mo_ort _ _ hm
-      exact G.ghb_von_ppo (G.ppo_von_po hp (Or.inl ho))
+    · by_cases hb : G.istRmw b
+      · exact G.ghb_von_ppo (G.ppo_vor_barriere hp (Or.inr hb))
+      · exact G.ghb_von_ppo (G.ppo_von_po hp
+          (Or.inl (fun hc => hb (G.xtso_istRmw_von_schreibt_liest hs.2 hc.2))))
     · have ho : G.ort b = G.ort a := (hk.wf.mo_ort _ _ hm).symm
       have hm' : G.mo b a := hk.fifo b a hp hs.2 hs.1 ho
       exact False.elim (hk.wf.mo_irrefl a (hk.wf.mo_trans a b a hm hm'))
@@ -112,7 +114,11 @@ theorem xtso_rb_ghb (hk : G.XtsoKonsistent) {r w : E} (hr : G.rb r w) : G.ghb r 
               · exact h3 h))
     rcases hgl with rfl | hp | hp
     · exact False.elim (hne rfl)
-    · exact G.ghb_von_ppo (G.ppo_von_po hp (Or.inl hort))
+    · by_cases hr : G.istRmw r
+      · exact G.ghb_von_ppo (G.ppo_nach_barriere hp (Or.inr hr))
+      · have hl : G.liest r := hk.wf.rf_liest _ _ hrf
+        exact G.ghb_von_ppo (G.ppo_von_po hp
+          (Or.inl (fun hc => hr (G.xtso_istRmw_von_schreibt_liest hc.1 hl))))
     · exact False.elim (hk.kohaerent w r hp hort.symm (G.eco_von_rb hr_all))
 
 /-- Extended coherence order lies in global happens-before. -/
@@ -131,8 +137,12 @@ theorem xtso_rs_rf_ghb (hk : G.XtsoKonsistent) {w x : E} (hrs : G.Rs w x) {r : E
     (hrf : G.rf x r) : G.ghb w r := by
   induction hrs generalizing r with
   | selbst _ _ => exact G.xtso_rf_ghb hk hrf
-  | po _ hp _ ho _ =>
-      have hwx : G.ghb _ _ := G.ghb_von_ppo (G.ppo_von_po hp (Or.inl ho.symm))
+  | po _ hp hsx ho _ =>
+      have hwx : G.ghb _ _ := by
+        by_cases hx : G.istRmw x
+        · exact G.ghb_von_ppo (G.ppo_vor_barriere hp (Or.inr hx))
+        · exact G.ghb_von_ppo (G.ppo_von_po hp
+            (Or.inl (fun hc => hx (G.xtso_istRmw_von_schreibt_liest hsx hc.2))))
       exact G.ghb_trans hwx (G.xtso_rf_ghb hk hrf)
   | rmw _ hrfx _ ih =>
       exact G.ghb_trans (ih hrfx) (G.xtso_rf_ghb hk hrf)
