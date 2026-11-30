@@ -211,13 +211,13 @@ theorem xBarrier_rest : JumpDeclared xBarrier ∧ NoDownFlow xBarrier ∧
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xBarrier_mem_cases he with rfl
-          decide)
-      (by decide)
+          exact le_rfl)
+      (by omega)
 
 /-- The barrier run violates barrier completeness: its group is empty. -/
 theorem xBarrier_viol : ¬ BarrierComplete xBarrier := by
   intro h
-  have hm : (0 : Ctx) ∈ ([] : List Ctx) := (h 0 7 rfl).1
+  have hm : (0 : Ctx) ∈ ([] : List Ctx) := (h 0 0 7 rfl).1
   exact List.not_mem_nil hm
 
 /-- Barrier completeness is independent: the barrier run satisfies every other guarantee. -/

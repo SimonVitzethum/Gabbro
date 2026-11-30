@@ -70,7 +70,7 @@ theorem xErase_hb : ∀ a b, Hb xErase a b → a < b := ofList_hb_lt xErase_noSw
 theorem xErase_wf : xErase.WellFormed := ofList_wellFormed _ _ _ xErase_noSw
 
 /-- Program order of the erasure run links allocation to the switch. -/
-theorem xErase_po01 : xErase.po 0 1 := ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem xErase_po01 : xErase.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 
 /-- The erasure run gives away no handle and ends no cell. -/
 theorem xErase_noGivesEnds : (∀ c h s, ¬ xErase.Gives c h s) ∧
@@ -196,8 +196,8 @@ theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase �
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
-          rcases xErase_mem_cases he with rfl | rfl <;> decide)
-      (by decide)
+          rcases xErase_mem_cases he with rfl | rfl <;> exact le_rfl)
+      (by omega)
 
 /-- The erasure run violates erasure: the secret cell is not zero at the switch. -/
 theorem xErase_viol : ¬ Erasure xErase := by
@@ -211,7 +211,7 @@ theorem xErase_viol : ¬ Erasure xErase := by
     · cases heq2
     · exact absurd hs1 (by omega)
   have hdom : xErase.DomainAt 0 1 0 := Or.inr ⟨hno, rfl⟩
-  have hz := hsw 0 hdom 0 0 1 0 1 .data 0 ⟨0, 0, rfl⟩ (by decide) (Hb.po xErase_po01)
+  have hz := hsw 0 hdom 0 0 1 0 1 .data 0 ⟨0, 0, rfl⟩ (by omega) (Hb.po xErase_po01)
   obtain ⟨e, c, hh, heq, _, _, _, _⟩ := hz
   have hc := xErase_cases e _ heq
   rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
@@ -304,7 +304,7 @@ theorem xTake_hb : ∀ a b, Hb xTake a b → a < b := ofList_hb_lt xTake_noSw
 theorem xTake_wf : xTake.WellFormed := ofList_wellFormed _ _ _ xTake_noSw
 
 /-- Program order of the take-back run links allocation to the take-back. -/
-theorem xTake_po01 : xTake.po 0 1 := ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem xTake_po01 : xTake.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 
 /-- The take-back run is spatially safe. -/
 theorem xTake_spatial : Spatial xTake := by
@@ -320,6 +320,8 @@ theorem xTake_temporal : Temporal xTake := by
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
     · exact (hu : False).elim
     · cases he
+      have hHh : h = hTb := hu.2.1
+      subst hHh
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xTake_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, rfl, rfl⟩, fun l hl1 hl2 => by
           have g1 := xTake_hb _ _ hl1
@@ -461,13 +463,13 @@ theorem xTake_memory : Disjoint xTake ∧ RaceFree xTake ∧
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
-          rcases xTake_mem_cases he with rfl | rfl <;> decide)
-      (by decide)
+          rcases xTake_mem_cases he with rfl | rfl <;> exact le_rfl)
+      (by omega)
 
 /-- The take-back run violates take-back order: the secret cell is not zero at take-back. -/
 theorem xTake_viol : ¬ TakeBackOrder xTake := by
   intro h
-  have hz := h 1 0 hTb rfl 0 1 0 1 .data 0 ⟨0, 0, rfl⟩ (by decide)
+  have hz := h 1 0 hTb rfl 0 1 0 1 .data 0 ⟨0, 0, rfl⟩ (by omega)
   obtain ⟨e, c, hh, heq, _, _, _, _⟩ := hz
   have hc := xTake_cases e _ heq
   rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2

@@ -62,7 +62,7 @@ theorem xKey_noSw : ∀ i j, ¬ Sw xKey i j := by
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
     · cases heq
     · cases he
-      exact absurd hr1 (by decide)
+      cases hr1
   · obtain ⟨_, _, _, _, _, hi, _, _⟩ := h
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -80,7 +80,7 @@ theorem xKey_hb : ∀ a b, Hb xKey a b → a < b := ofList_hb_lt xKey_noSw
 theorem xKey_wf : xKey.WellFormed := ofList_wellFormed _ _ _ xKey_noSw
 
 /-- Program order of the key run links allocation to the read. -/
-theorem xKey_po01 : xKey.po 0 1 := ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem xKey_po01 : xKey.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 
 /-- The key run ends no cell and loses no handle. -/
 theorem xKey_noEndsLoses : (∀ f base gen, ¬ xKey.Ends f base gen) ∧
@@ -105,7 +105,7 @@ theorem xKey_spatial : Spatial xKey := by
     constructor
     · intro hw
       cases hw
-    · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, rfl⟩, by decide, by decide⟩
+    · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, rfl⟩, le_rfl, by omega⟩
 
 /-- The key run is temporally safe. -/
 theorem xKey_temporal : Temporal xKey := by
@@ -115,6 +115,8 @@ theorem xKey_temporal : Temporal xKey := by
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
     · exact (hu : False).elim
     · cases he
+      have hHh : h = hK := hu.1
+      subst hHh
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xKey_po01, Or.inl ⟨1, 0, 0, .key, 0, 0, rfl, rfl⟩,
           fun l _ _ => xKey_noEndsLoses.2 _ _ _⟩
@@ -242,8 +244,8 @@ theorem xKey_rest : Erasure xKey ∧ TakeBackOrder xKey ∧ CrashConsistent xKey
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
-          rcases xKey_mem_cases he with rfl | rfl <;> decide)
-      (by decide)
+          rcases xKey_mem_cases he with rfl | rfl <;> exact le_rfl)
+      (by omega)
 
 /-- The key run violates cryptographic hygiene: it reads a key cell. -/
 theorem xKey_viol : ¬ CryptoHygiene xKey := by

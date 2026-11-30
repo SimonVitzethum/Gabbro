@@ -65,7 +65,7 @@ theorem xCrash_noSw : ∀ i j, ¬ Sw xCrash i j := by
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩
     · cases heq
     · cases he
-      exact absurd hr1 (by decide)
+      cases hr1
     · cases heq
   · obtain ⟨_, _, _, _, _, hi, _, _⟩ := h
     have hc := xCrash_cases i _ hi
@@ -84,10 +84,10 @@ theorem xCrash_hb : ∀ a b, Hb xCrash a b → a < b := ofList_hb_lt xCrash_noSw
 theorem xCrash_wf : xCrash.WellFormed := ofList_wellFormed _ _ _ xCrash_noSw
 
 /-- Program order links allocation to the write and the write to the crash. -/
-theorem xCrash_po01 : xCrash.po 0 1 := ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem xCrash_po01 : xCrash.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 
 /-- Program order links the write to the crash. -/
-theorem xCrash_po12 : xCrash.po 1 2 := ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem xCrash_po12 : xCrash.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 
 /-- The crash run ends no cell. -/
 theorem xCrash_noEnds : ∀ f base gen, ¬ xCrash.Ends f base gen := by
@@ -113,7 +113,7 @@ theorem xCrash_spatial : Spatial xCrash := by
     constructor
     · intro _
       rfl
-    · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, rfl⟩, by decide, by decide⟩
+    · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, rfl⟩, le_rfl, by omega⟩
   · cases heq
 
 /-- The crash run is temporally safe. -/
@@ -124,6 +124,8 @@ theorem xCrash_temporal : Temporal xCrash := by
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, rfl⟩
     · exact (hu : False).elim
     · cases he
+      have hHh : h = hC := hu.1
+      subst hHh
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xCrash_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, rfl, rfl⟩,
           fun l _ _ => xCrash_noLoses _ _ _⟩
@@ -269,8 +271,8 @@ theorem xCrash_rest : CryptoHygiene xCrash ∧ Erasure xCrash ∧ TakeBackOrder 
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 8
       (by intro e he
-          rcases xCrash_mem_cases he with rfl | rfl | rfl <;> decide)
-      (by decide)
+          rcases xCrash_mem_cases he with rfl | rfl | rfl <;> exact le_rfl)
+      (by omega)
 
 /-- The crash run violates crash consistency: the write before the crash was never persisted. -/
 theorem xCrash_viol : ¬ CrashConsistent xCrash := by

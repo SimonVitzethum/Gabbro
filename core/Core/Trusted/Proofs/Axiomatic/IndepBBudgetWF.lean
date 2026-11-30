@@ -224,7 +224,7 @@ theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
     subst hi
     exact ⟨_, rfl, Or.inr ⟨fun s d' hs =>
       absurd (ofList_hb_lt xBudget_noSw s 0 (Hb.po hs)) (Nat.not_lt_zero s), rfl⟩⟩
-  have hsum := h 0 0 rfl [0] (by decide) hall
+  have hsum := h 0 0 rfl [0] (List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) hall
   have heq : (([0].filterMap fun i => (xBudget.event i).map Ev.duration)).sum = 1 := rfl
   rw [heq] at hsum
   omega

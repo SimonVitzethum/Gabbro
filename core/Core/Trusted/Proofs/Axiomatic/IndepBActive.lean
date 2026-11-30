@@ -70,7 +70,7 @@ theorem xActive_hb : ∀ a b, Hb xActive a b → a < b := ofList_hb_lt xActive_n
 theorem xActive_wf : xActive.WellFormed := ofList_wellFormed _ _ _ xActive_noSw
 
 /-- Program order of the active run links its two events. -/
-theorem xActive_po01 : xActive.po 0 1 := ⟨by decide, _, _, rfl, rfl, rfl⟩
+theorem xActive_po01 : xActive.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 
 /-- The active run gives away no handle. -/
 theorem xActive_noGives : ∀ c h s, ¬ xActive.Gives c h s := by
@@ -203,8 +203,10 @@ theorem xActive_rest : BarrierComplete xActive ∧ JumpDeclared xActive ∧ NoDo
 theorem xActive_budgets : BudgetsMet xActive (fun _ => some 8) :=
   ofList_budgetsMet _ 1 8
     (by intro e he
-        rcases xActive_mem_cases he with rfl | rfl <;> decide)
-    (by decide)
+        rcases xActive_mem_cases he with rfl | rfl
+        · exact Nat.zero_le 1
+        · exact le_rfl)
+    (by omega)
 
 /-- The active run violates active-context safety: the comparison after the suspension is an
     effect of an inactive context. -/

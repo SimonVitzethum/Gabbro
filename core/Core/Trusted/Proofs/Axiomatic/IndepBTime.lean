@@ -217,8 +217,8 @@ theorem xTime_rest : LockDiscipline xTime ∧ AskProvenance xTime ∧ DevicePhas
   · exact ofList_budgetsMet _ 1 8
       (by intro e he
           rcases xTime_mem_cases he with rfl
-          decide)
-      (by decide)
+          exact le_rfl)
+      (by omega)
 
 /-- The time run violates constant time: its comparison does not take the declared duration. -/
 theorem xTime_viol : ¬ ConstTime xTime 0 := by
