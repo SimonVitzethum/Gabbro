@@ -179,7 +179,7 @@ theorem scbInHbOderEco {c d : E} (h : G.scb c d) : G.hb c d ∨ G.eco c d := by
     exact Or.inl (Relation.TransGen.trans
       (Relation.TransGen.trans (Relation.TransGen.single (Or.inl hcx)) hxy)
       (Relation.TransGen.single (Or.inl hyd)))
-  · exact Or.inl hhb
+  · exact Or.inl hhb.1
   · exact Or.inr (G.eco_von_mo hmo)
   · exact Or.inr (G.eco_von_rb hrb)
 
