@@ -106,7 +106,7 @@ theorem enterDirect_proj {result : Option (Ty .value)} {scope callee : Scope} (o
   by_cases hbad : bindArgsFor callerEnv args fn.parameters = none
   · simp only [hbad, ↓reduceIte] at stepA
     cases stepA
-    refine ⟨halt callerEnv b functions (.ungueltigerRuf fn.name), ?_, ?_⟩
+    refine ⟨halt callerEnv b functions .ungueltigerWert, ?_, ?_⟩
     · unfold enterDirect
       simp only [hbad, ↓reduceIte]
     · exact ConfigProj.proj _ _ _ h
@@ -114,7 +114,7 @@ theorem enterDirect_proj {result : Option (Ty .value)} {scope callee : Scope} (o
     obtain ⟨calleeEnv, hcallee⟩ := Option.ne_none_iff_exists'.mp hbad
     cases hbody : fn.body with
     | braces block =>
-        simp only [hbody, hcallee, enterBraced] at stepA ⊢
+        simp only [hbody, hcallee, enterBraced, enterDirect] at stepA ⊢
         exact proj_of_enterBraced outer block
           (ContProj.push_same outer returnFrame h) calleeEnv .running functions stepA
 
@@ -133,7 +133,7 @@ theorem enterForIteration_proj {result : Option (Ty .value)} {scope : Scope} (ou
   unfold enterForIteration at stepA
   cases body with
   | braces block =>
-      simp only [enterBraced] at stepA ⊢
+      simp only [enterForIteration, enterBraced] at stepA ⊢
       exact proj_of_enterBraced outer block
         (ContProj.push_same outer (BFrame.braced [binding] (by rfl))
           (ContProj.push_same outer (BFrame.forLoop binding rlo rhi start stop current
@@ -159,7 +159,7 @@ theorem runVariantArms_proj {result : Option (Ty .value)} {scope : Scope} (outer
             exact proj_of_enterBraced outer block h env status functions stepA
       · simp only [runVariantArms, hi] at stepA ⊢
         exact ih stepA
-  | payload binder armType _ body rest ih =>
+  | payload (type := armType) _ binder _ body rest ih =>
       by_cases hi : index = 0
       · simp only [runVariantArms, hi] at stepA
         cases payload with
