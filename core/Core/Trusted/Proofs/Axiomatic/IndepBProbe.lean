@@ -38,7 +38,7 @@ open Lean Elab Lean.Elab.Command IndepBProbe in
 #eval show CommandElabM Unit from do
   let env ← getEnv
   let mut found : Array (String × String × Bool) := #[]
-  let mut ndecls := 0
+  let mut ndecls : Nat := 0
   for (name, info) in env.constants do
     let s := name.toString
     if s.contains "Probe" then continue
