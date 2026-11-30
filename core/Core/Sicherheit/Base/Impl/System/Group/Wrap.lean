@@ -104,6 +104,7 @@ theorem wrapToRef : WrapToRefAussage := by
       constructor
       · simp only [wrapApply, BaseSystem.withShared, wrapShared, hop, wrapStep,
           BaseSystem.toRef, Step.apply, State.charge]
+        rfl
       constructor
       · simpa only [wrapStep, hop, cryptoHygienicAt, wrapEnv] using hhyg
       · simpa only [wrapStep, hop, memorySafeAt] using husable
@@ -112,7 +113,8 @@ theorem wrapToRef : WrapToRefAussage := by
       have hkeyAny : keyUsableAny (wrapEnv s op) := hrest.1
       have hhyg := wrapStepHygienic (wrapEnv s op) hkeyAny
       constructor
-      · simp only [wrapApply, BaseSystem.withShared, wrapShared, hop, wrapStep, BaseSystem.toRef]
+      · simp only [wrapApply, BaseSystem.withShared, wrapShared, hop, wrapStep, BaseSystem.toRef, Step.apply]
+        rfl
       constructor
       · simpa only [wrapStep, hop, cryptoHygienicAt, wrapEnv] using hhyg
       · simp only [wrapStep, hop, memorySafeAt]
@@ -166,8 +168,8 @@ def WrapFrameAussage : Prop :=
 
 theorem wrapFrame : WrapFrameAussage := by
   intro s op
-  cases op.mode <;>
-    simp only [wrapApply, BaseSystem.withShared, wrapShared, and_self, true_and, and_true]
+  cases hop : op.mode <;>
+    simp only [hop, wrapApply, BaseSystem.withShared, wrapShared, and_self, true_and, and_true]
 
 /-- One admitted wrap operation exists with all its premises satisfied. -/
 def wrapOp0 : WrapOp := ⟨0, ⟨100, 0, true⟩, some 200, 7, 300, .operation, .compileTime, none, 0⟩
@@ -200,5 +202,10 @@ theorem wrapCan_erfuellbar : ∃ (s : BaseSystem) (op : WrapOp), wrapCan s op :=
   simp only [wrapOp0, wrapTestStart, wrapTestShared, BaseSystem.toRef,
     Usable, List.mem_cons, List.not_mem_nil, or_false,
     keyUsable, keyCell, nonceFresh, algorithmAdmissible, reduceCtorEq, and_self, true_and, and_true]
+  refine ⟨?_, ?_, ?_⟩
+  · exact ⟨⟨1, 0, 0, 1, .key, 7, .live⟩, rfl, rfl, rfl⟩
+  · exact ⟨by decide, fun h => h⟩
+  · intro h
+    exact h
 
 end Gabbro.Core.Base.Impl
