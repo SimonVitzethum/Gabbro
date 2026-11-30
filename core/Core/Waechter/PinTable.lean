@@ -462,6 +462,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.LowLevel.ImagePrintAussage, 0),
   (`Gabbro.Core.Ast.LowLevel.ImageLayoutAussage, 0),
   (`Gabbro.Core.Ast.LowLevel.ImageEntryTooLargeRefusedAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.PlacementConditionAussage, 0),
   (`Gabbro.Core.Ast.LowLevel.PlacementDecisionAussage, 0),
   (`Gabbro.Core.Ast.LowLevel.PlacementRefusedAussage, 0),
   (`Gabbro.Core.Ast.LowLevel.CodeValueProducerAussage, 0),
