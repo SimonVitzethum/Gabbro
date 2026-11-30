@@ -8,6 +8,7 @@ public import Core.Linken.Montage.StartEintritt
 public import Core.Linken.Montage.Band
 public import Core.Linken.Montage.Grenze
 public import Core.Linken.Montage.Bruecke
+public import Core.Linken.Montage.SegmentChirurgie
 public import Core.Linken.Chirurgie.SegmentEintritt
 public import Core.Linken.DeckungsZustand
 
