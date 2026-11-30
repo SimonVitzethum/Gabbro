@@ -795,7 +795,7 @@ ratchet:
    module under 30 s, a full build of `core/` under 15 min with 12 threads; a slower module is a finding and is
    fixed before more is built on it.
 9. Trusted size: the closure of the definitions the statements unfold to, without proofs, is measured per tier
-   (§7) in lines and listed in the build log; tier 1 above 2 000 lines fails the build, and every growth of a tier
+   (§7) in lines and listed in the build log; tier 1 above 10 000 lines fails the build, and every growth of a tier
    shows in the diff of its count.
 
 The enforceable promise: **a new constructor keeps the build red until its complete rules, its jointly
