@@ -6,12 +6,10 @@ public import Core.Sicherheit.Base.Impl.System.Group.Memory.Bundle
 public import Core.Sicherheit.Base.Impl.System.Group.Memory.Satisfiable
 
 /-
-  Discharge of the memory group's two premise bundles. The refinement bundle uses the existing
-  `memRule_refines` / `memSilentRule_refines` conversions field by field. The guarantee bundle needs
-  the seven `Ref` properties in each success premise: the bare group premises carry only memory
-  safety (and a recorded-race condition), so a stale outside answer or a key read as data is not
-  excluded there. `dischargeProp` adds exactly those missing conjuncts; no rule shape, event
-  conversion or state write is changed. The gap is reported to the lead.
+  The memory group's two premise bundles are discharged against its real rules. The access premise
+  now requires the newest answer and refuses a key cell, so every installed rule carries the `Ref`
+  properties it emits and no second rule record is needed. The witness run exercises both an
+  answer-supported access and an access resting on a replaced answer, which is refused.
 -/
 
 @[expose] public section
@@ -29,39 +27,6 @@ theorem memoryRefinesRules : GroupRulesRefinesAussage Memory.memGroupRules := by
     | exact memSilentRule_refines
     | exact memRule_refines _ _ _
     | exact noRule_refines
-
-/-- The success premise of a discharged memory rule: the group's own premise plus all seven
-    `Ref` properties on the state before the step. -/
-def dischargeProp (prop : BaseSystem → Ref.Step → Prop) (s : BaseSystem) (step : Ref.Step) : Prop :=
-  prop s step ∧ Ref.memorySafeAt s.toRef step ∧ Ref.toctouFreeAt s.toRef step ∧
-    Ref.leakFreeAt s.toRef step ∧ Ref.noDownFlowAt s.toRef step ∧
-    Ref.cryptoHygienicAt s.toRef step ∧ Ref.erasureAt s.toRef step ∧
-    Ref.confinementAt s.toRef step
-
-/-- A memory step with the discharged premise. -/
-def dischargeMemRule (shape : Ref.Step → Prop) (prop : BaseSystem → Ref.Step → Prop)
-    (kind : BaseSystem → Ref.Step → ErrorKind) : GroupRule :=
-  Memory.memRule shape (dischargeProp prop) kind
-
-/-- The memory group with discharged access premises. The other fields are left as supplied. -/
-def dischargeMemoryRules (r : GroupRules) : GroupRules :=
-  { Memory.memoryRules r with
-    allocRegion := dischargeMemRule Memory.allocShape Memory.regionProp Memory.allocErrorKind
-    freeRegion := dischargeMemRule Memory.freeShape Memory.regionProp Memory.releaseErrorKind
-    load := dischargeMemRule Memory.readShape Memory.accessProp Memory.accessErrorKind
-    store := dischargeMemRule Memory.writeShape Memory.accessProp Memory.accessErrorKind
-    swap := dischargeMemRule Memory.rmwShape Memory.accessProp Memory.accessErrorKind
-    cas := dischargeMemRule Memory.rmwShape Memory.accessProp Memory.accessErrorKind
-    fetchAdd := dischargeMemRule Memory.rmwShape Memory.accessProp Memory.accessErrorKind
-    fence := dischargeMemRule Memory.fenceShape Memory.fenceProp Memory.fenceErrorKind
-    confirm := dischargeMemRule Memory.acquireShape Memory.accessProp Memory.accessErrorKind
-    publish := dischargeMemRule Memory.releaseShape Memory.accessProp Memory.accessErrorKind
-    grant := dischargeMemRule Memory.grantShape Memory.transferProp Memory.transferErrorKind
-    lend := dischargeMemRule Memory.grantShape Memory.transferProp Memory.transferErrorKind
-    takeBack := dischargeMemRule Memory.takeBackShape Memory.takeBackProp Memory.releaseErrorKind }
-
-/-- The discharged memory group over the empty scaffold. -/
-def dischargeMemGroupRules : GroupRules := dischargeMemoryRules GroupRules.empty
 
 /-- A memory rule whose guard implies `P` carries `P` at the pre-state; errors carry none. -/
 theorem memGuard_guarantee {P : Ref.State → Ref.Step → Prop} {shape : Ref.Step → Prop}
@@ -90,162 +55,327 @@ theorem noRule_guarantee (P : Ref.State → Ref.Step → Prop) : GroupRuleGuaran
   intro s t e hr
   cases hr
 
-/-- One discharged memory rule carries `P` when the projection from the discharged premise does. -/
-theorem dischargeMemRule_guarantee {P : Ref.State → Ref.Step → Prop}
-    {shape : Ref.Step → Prop} {prop : BaseSystem → Ref.Step → Prop}
-    {kind : BaseSystem → Ref.Step → ErrorKind}
-    (hproj : ∀ (s : BaseSystem) (step : Ref.Step), dischargeProp prop s step → P s.toRef step) :
-    GroupRuleGuarantee P (dischargeMemRule shape prop kind) := by
-  apply memGuard_guarantee
-  intro s step h
-  exact hproj s step h.2.2
-
-/-- Every field of the discharged memory record carries `P` from the group premise alone. -/
-theorem dischargeMemRules_guarantee_of {P : Ref.State → Ref.Step → Prop}
-    (hproj : ∀ (p : BaseSystem → Ref.Step → Prop) (s : BaseSystem) (step : Ref.Step),
-      dischargeProp p s step → P s.toRef step) :
-    GroupRulesGuarantee P dischargeMemGroupRules := by
+/-- Every field of the real memory record carries memory safety. -/
+theorem memoryGuarantee_memorySafe : GroupRulesGuarantee Ref.memorySafeAt Memory.memGroupRules := by
   intro name
   cases name <;>
-    simp only [dischargeMemGroupRules, dischargeMemoryRules, Memory.memoryRules, GroupRules.empty,
-      GroupRules.rule, noRule, dischargeMemRule, Memory.memLetRegionRule, Memory.memFenceRule]
+    simp only [Memory.memGroupRules, Memory.memoryRules, GroupRules.empty, GroupRules.rule, noRule,
+      Memory.memLetRegionRule, Memory.memFenceRule, Memory.memAllocRegionRule, Memory.memFreeRegionRule,
+      Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
+      Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
+      Memory.memLendRule, Memory.memTakeBackRule]
   all_goals first
-    | exact silentRule_guarantee P
-    | exact dischargeMemRule_guarantee (hproj _)
-    | exact noRule_guarantee P
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
+  all_goals
+    apply memGuard_guarantee
+    intro s step h
+    rcases h with ⟨_, hshape, hprop⟩
+    cases step <;>
+      simp only [Ref.memorySafeAt, Memory.allocShape, Memory.freeShape, Memory.readShape,
+        Memory.writeShape, Memory.rmwShape, Memory.acquireShape, Memory.releaseShape,
+        Memory.grantShape, Memory.quarantineShape, Memory.takeBackShape, Memory.fenceShape,
+        Memory.regionProp, Memory.accessProp, Memory.transferProp, Memory.fenceProp,
+        Memory.takeBackProp, Memory.stepMemorySafe, Memory.stepRaceFree, Memory.stepToctouFree,
+        Memory.stepCryptoHygienic, Memory.stepConfinement, Ref.toctouFreeAt, Ref.cryptoHygienicAt,
+        Ref.confinementAt] at hshape hprop ⊢
+    all_goals first
+      | exact hprop.1
+      | exact hprop.1.1
+      | trivial
 
-/-- The discharged memory group refines field by field. -/
-theorem dischargeMemRefinesRules : GroupRulesRefinesAussage dischargeMemGroupRules := by
+/-- Every field of the real memory record carries toctou freedom. -/
+theorem memoryGuarantee_toctouFree : GroupRulesGuarantee Ref.toctouFreeAt Memory.memGroupRules := by
   intro name
   cases name <;>
-    simp only [dischargeMemGroupRules, dischargeMemoryRules, Memory.memoryRules, GroupRules.empty,
-      GroupRules.rule, noRule, dischargeMemRule, Memory.memLetRegionRule, Memory.memFenceRule]
+    simp only [Memory.memGroupRules, Memory.memoryRules, GroupRules.empty, GroupRules.rule, noRule,
+      Memory.memLetRegionRule, Memory.memFenceRule, Memory.memAllocRegionRule, Memory.memFreeRegionRule,
+      Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
+      Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
+      Memory.memLendRule, Memory.memTakeBackRule]
   all_goals first
-    | exact memSilentRule_refines
-    | exact memRule_refines _ _ _
-    | exact noRule_refines
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
+  all_goals
+    apply memGuard_guarantee
+    intro s step h
+    rcases h with ⟨_, hshape, hprop⟩
+    cases step <;>
+      simp only [Ref.toctouFreeAt, Memory.allocShape, Memory.freeShape, Memory.readShape,
+        Memory.writeShape, Memory.rmwShape, Memory.acquireShape, Memory.releaseShape,
+        Memory.grantShape, Memory.quarantineShape, Memory.takeBackShape, Memory.fenceShape,
+        Memory.regionProp, Memory.accessProp, Memory.transferProp, Memory.fenceProp,
+        Memory.takeBackProp, Memory.stepMemorySafe, Memory.stepRaceFree, Memory.stepToctouFree,
+        Memory.stepCryptoHygienic, Memory.stepConfinement, Ref.memorySafeAt, Ref.cryptoHygienicAt,
+        Ref.confinementAt] at hshape hprop ⊢
+    all_goals first
+      | exact hprop.2.2.1
+      | exact hprop.2.1
+      | trivial
 
-theorem memoryGuarantee_memorySafe : GroupRulesGuarantee Ref.memorySafeAt dischargeMemGroupRules := by
-  apply dischargeMemRules_guarantee_of
-  intro p s step h
-  exact h.2.1
+/-- Every field of the real memory record carries leak freedom. -/
+theorem memoryGuarantee_leakFree : GroupRulesGuarantee Ref.leakFreeAt Memory.memGroupRules := by
+  intro name
+  cases name <;>
+    simp only [Memory.memGroupRules, Memory.memoryRules, GroupRules.empty, GroupRules.rule, noRule,
+      Memory.memLetRegionRule, Memory.memFenceRule, Memory.memAllocRegionRule, Memory.memFreeRegionRule,
+      Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
+      Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
+      Memory.memLendRule, Memory.memTakeBackRule]
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
+  all_goals
+    apply memGuard_guarantee
+    intro s step h
+    rcases h with ⟨_, hshape, _⟩
+    cases step <;>
+      simp only [Ref.leakFreeAt, Memory.allocShape, Memory.freeShape, Memory.readShape,
+        Memory.writeShape, Memory.rmwShape, Memory.acquireShape, Memory.releaseShape,
+        Memory.grantShape, Memory.quarantineShape, Memory.takeBackShape, Memory.fenceShape] at hshape ⊢
 
-theorem memoryGuarantee_toctouFree : GroupRulesGuarantee Ref.toctouFreeAt dischargeMemGroupRules := by
-  apply dischargeMemRules_guarantee_of
-  intro p s step h
-  exact h.2.2.1
+/-- Every field of the real memory record carries the no-down-flow property. -/
+theorem memoryGuarantee_noDownFlow : GroupRulesGuarantee Ref.noDownFlowAt Memory.memGroupRules := by
+  intro name
+  cases name <;>
+    simp only [Memory.memGroupRules, Memory.memoryRules, GroupRules.empty, GroupRules.rule, noRule,
+      Memory.memLetRegionRule, Memory.memFenceRule, Memory.memAllocRegionRule, Memory.memFreeRegionRule,
+      Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
+      Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
+      Memory.memLendRule, Memory.memTakeBackRule]
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
+  all_goals
+    apply memGuard_guarantee
+    intro s step h
+    rcases h with ⟨_, hshape, _⟩
+    cases step <;>
+      simp only [Ref.noDownFlowAt, Memory.allocShape, Memory.freeShape, Memory.readShape,
+        Memory.writeShape, Memory.rmwShape, Memory.acquireShape, Memory.releaseShape,
+        Memory.grantShape, Memory.quarantineShape, Memory.takeBackShape, Memory.fenceShape] at hshape ⊢
 
-theorem memoryGuarantee_leakFree : GroupRulesGuarantee Ref.leakFreeAt dischargeMemGroupRules := by
-  apply dischargeMemRules_guarantee_of
-  intro p s step h
-  exact h.2.2.2.1
+/-- Every field of the real memory record carries cryptographic hygiene. -/
+theorem memoryGuarantee_cryptoHygienic : GroupRulesGuarantee Ref.cryptoHygienicAt Memory.memGroupRules := by
+  intro name
+  cases name <;>
+    simp only [Memory.memGroupRules, Memory.memoryRules, GroupRules.empty, GroupRules.rule, noRule,
+      Memory.memLetRegionRule, Memory.memFenceRule, Memory.memAllocRegionRule, Memory.memFreeRegionRule,
+      Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
+      Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
+      Memory.memLendRule, Memory.memTakeBackRule]
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
+  all_goals
+    apply memGuard_guarantee
+    intro s step h
+    rcases h with ⟨_, hshape, hprop⟩
+    cases step <;>
+      simp only [Ref.cryptoHygienicAt, Memory.allocShape, Memory.freeShape, Memory.readShape,
+        Memory.writeShape, Memory.rmwShape, Memory.acquireShape, Memory.releaseShape,
+        Memory.grantShape, Memory.quarantineShape, Memory.takeBackShape, Memory.fenceShape,
+        Memory.regionProp, Memory.accessProp, Memory.transferProp, Memory.fenceProp,
+        Memory.takeBackProp, Memory.stepMemorySafe, Memory.stepRaceFree, Memory.stepToctouFree,
+        Memory.stepCryptoHygienic, Memory.stepConfinement, Ref.memorySafeAt, Ref.toctouFreeAt,
+        Ref.confinementAt] at hshape hprop ⊢
+    all_goals first
+      | exact hprop.2.2.2
+      | trivial
 
-theorem memoryGuarantee_noDownFlow : GroupRulesGuarantee Ref.noDownFlowAt dischargeMemGroupRules := by
-  apply dischargeMemRules_guarantee_of
-  intro p s step h
-  exact h.2.2.2.2.1
+/-- Every field of the real memory record carries confinement. -/
+theorem memoryGuarantee_confinement : GroupRulesGuarantee Ref.confinementAt Memory.memGroupRules := by
+  intro name
+  cases name <;>
+    simp only [Memory.memGroupRules, Memory.memoryRules, GroupRules.empty, GroupRules.rule, noRule,
+      Memory.memLetRegionRule, Memory.memFenceRule, Memory.memAllocRegionRule, Memory.memFreeRegionRule,
+      Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
+      Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
+      Memory.memLendRule, Memory.memTakeBackRule]
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
+  all_goals
+    apply memGuard_guarantee
+    intro s step h
+    rcases h with ⟨_, hshape, hprop⟩
+    cases step <;>
+      simp only [Ref.confinementAt, Memory.allocShape, Memory.freeShape, Memory.readShape,
+        Memory.writeShape, Memory.rmwShape, Memory.acquireShape, Memory.releaseShape,
+        Memory.grantShape, Memory.quarantineShape, Memory.takeBackShape, Memory.fenceShape,
+        Memory.regionProp, Memory.accessProp, Memory.transferProp, Memory.fenceProp,
+        Memory.takeBackProp, Memory.stepMemorySafe, Memory.stepRaceFree, Memory.stepToctouFree,
+        Memory.stepCryptoHygienic, Memory.stepConfinement, Ref.memorySafeAt, Ref.toctouFreeAt,
+        Ref.cryptoHygienicAt] at hshape hprop ⊢
+    all_goals first
+      | exact hprop.2.2
+      | trivial
 
-theorem memoryGuarantee_cryptoHygienic : GroupRulesGuarantee Ref.cryptoHygienicAt dischargeMemGroupRules := by
-  apply dischargeMemRules_guarantee_of
-  intro p s step h
-  exact h.2.2.2.2.2.1
+/-- Every field of the real memory record carries erasure. -/
+theorem memoryGuarantee_erasure : GroupRulesGuarantee Ref.erasureAt Memory.memGroupRules := by
+  intro name
+  cases name <;>
+    simp only [Memory.memGroupRules, Memory.memoryRules, GroupRules.empty, GroupRules.rule, noRule,
+      Memory.memLetRegionRule, Memory.memFenceRule, Memory.memAllocRegionRule, Memory.memFreeRegionRule,
+      Memory.memLoadRule, Memory.memStoreRule, Memory.memSwapRule, Memory.memCasRule,
+      Memory.memFetchAddRule, Memory.memConfirmRule, Memory.memPublishRule, Memory.memGrantRule,
+      Memory.memLendRule, Memory.memTakeBackRule]
+  all_goals first
+    | exact silentRule_guarantee _
+    | exact noRule_guarantee _
+    | skip
+  all_goals
+    apply memGuard_guarantee
+    intro s step h
+    rcases h with ⟨_, hshape, _⟩
+    cases step <;>
+      simp only [Ref.erasureAt, Memory.allocShape, Memory.freeShape, Memory.readShape,
+        Memory.writeShape, Memory.rmwShape, Memory.acquireShape, Memory.releaseShape,
+        Memory.grantShape, Memory.quarantineShape, Memory.takeBackShape, Memory.fenceShape] at hshape ⊢
 
-theorem memoryGuarantee_erasure : GroupRulesGuarantee Ref.erasureAt dischargeMemGroupRules := by
-  apply dischargeMemRules_guarantee_of
-  intro p s step h
-  exact h.2.2.2.2.2.2.1
+/-- The answer that first authorises an access, and the newer answer to the same question. -/
+def memAnsOld : Ref.Msg := { qid := 7, label := 0, payload := 1 }
+def memAnsNew : Ref.Msg := { qid := 7, label := 0, payload := 2 }
 
-theorem memoryGuarantee_confinement : GroupRulesGuarantee Ref.confinementAt dischargeMemGroupRules := by
-  apply dischargeMemRules_guarantee_of
-  intro p s step h
-  exact h.2.2.2.2.2.2.2
+/-- A writable handle to a live data region, and the read event through it. -/
+def memCap : Ref.Cap := { loc := 10, gen := 0, write := true }
+def memDataCell : Ref.Cell :=
+  { size := 8, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
+def memEvent : Ref.Event := { ctx := 0, kind := .read, loc := 10, order := .rlx, value := 0, rf := none }
 
-/-- A bare memory step that already satisfies every `Ref` property also fires its discharged rule. -/
-theorem dischargeMemStep_of_bare {shape : Ref.Step → Prop} {prop : BaseSystem → Ref.Step → Prop}
-    {kind : BaseSystem → Ref.Step → ErrorKind} {s t : BaseSystem} {e : Option BaseEvent}
-    {step : Ref.Step} (h : Memory.memStepRule shape prop kind step s e t)
-    (hextra : Ref.memorySafeAt s.toRef step ∧ Ref.toctouFreeAt s.toRef step ∧
-      Ref.leakFreeAt s.toRef step ∧ Ref.noDownFlowAt s.toRef step ∧
-      Ref.cryptoHygienicAt s.toRef step ∧ Ref.erasureAt s.toRef step ∧
-      Ref.confinementAt s.toRef step) :
-    Memory.memStepRule shape (dischargeProp prop) kind step s e t := by
-  rcases h with ⟨hg, he, ht⟩ | ⟨hng, he, ht⟩
-  · exact Or.inl ⟨⟨hg.1, hg.2.1, ⟨hg.2.2, hextra⟩⟩, he, ht⟩
-  · refine Or.inr ⟨?_, he, ht⟩
-    intro hstrong
-    exact hng ⟨hstrong.1, hstrong.2.1, hstrong.2.2.1⟩
+/-- One live data region, a usable handle and two answers to one question; the newer answer is last. -/
+def ansStart : BaseSystem :=
+  { contexts := fun c => match c with | 0 => some c0 | _ => none
+    domain := fun c => c
+    status := fun _ => .running
+    shared := { Shared.empty (fun c => c) with
+      cells := fun b => if b = 10 then some memDataCell else none
+      held := fun c => if c = 0 then [memCap] else []
+      answered := [memAnsOld, memAnsNew] } }
 
-/-- An allocation step satisfies every `Ref` property except memory safety itself. -/
-theorem allocExtra (s : BaseSystem) (step : Ref.Step) (h : Memory.allocShape step) :
-    Ref.toctouFreeAt s.toRef step ∧ Ref.leakFreeAt s.toRef step ∧
-    Ref.noDownFlowAt s.toRef step ∧ Ref.cryptoHygienicAt s.toRef step ∧
-    Ref.erasureAt s.toRef step ∧ Ref.confinementAt s.toRef step := by
-  cases step <;> simp only [Memory.allocShape, Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt,
-    Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_true, true_and] at h ⊢
+/-- The access authorised by the newest answer. -/
+def ansGoodStep : Ref.Step := .access 0 memCap memEvent (some memAnsNew) 1
 
-/-- Joint satisfiability: a non-empty run of three real memory steps with the full discharge bundles. -/
-def MemoryDischargeErfuellbarAussage : Prop :=
-  ∃ (rules : GroupRules) (s t u v : BaseSystem) (es : SysEvents)
-    (e1 e2 e3 : Option BaseEvent),
-    GroupRulesRefinesAussage rules ∧ GroupRulesGuarantee Ref.memorySafeAt rules ∧
-    GroupRulesGuarantee Ref.toctouFreeAt rules ∧ GroupRulesGuarantee Ref.leakFreeAt rules ∧
-    GroupRulesGuarantee Ref.noDownFlowAt rules ∧ GroupRulesGuarantee Ref.cryptoHygienicAt rules ∧
-    GroupRulesGuarantee Ref.erasureAt rules ∧ GroupRulesGuarantee Ref.confinementAt rules ∧
-    s.contexts 0 = some c0 ∧ s.contexts 1 = some c0 ∧
-    SysStep s e1 t ∧ SysStep t e2 u ∧ SysStep u e3 v ∧
-    SysRun s [e1, e2, e3] v ∧ es = [e1, e2, e3]
+/-- The access resting on the answer that the newer one replaced. -/
+def ansStaleStep : Ref.Step := .access 0 memCap memEvent (some memAnsOld) 1
 
-theorem memoryDischarge_erfuellbar : MemoryDischargeErfuellbarAussage := by
-  have hstep0 : SysStep Memory.satStart Memory.satStep0 Memory.satS1 := by
-    apply SysStep.memStep dischargeMemGroupRules .allocRegion
-    simp only [GroupRules.rule, dischargeMemGroupRules, dischargeMemoryRules, Memory.memoryRules,
-      dischargeMemRule, Memory.memAllocRegionRule, Memory.memRule, Memory.satStep0]
-    refine ⟨Memory.satAlloc0, dischargeMemStep_of_bare ?_ ?_⟩
-    · exact Memory.memStepRule_success Memory.allocShape Memory.regionProp Memory.allocErrorKind
-        Memory.satStart Memory.satAlloc0 Memory.satGuardAlloc0
-    · exact ⟨Memory.satGuardAlloc0.2.2.1, allocExtra Memory.satStart Memory.satAlloc0 (by simp only [Memory.allocShape, Memory.satAlloc0])⟩
-  have hstep1 : SysStep Memory.satS1 Memory.satStep1 Memory.satS2 := by
-    apply SysStep.memStep dischargeMemGroupRules .allocRegion
-    simp only [GroupRules.rule, dischargeMemGroupRules, dischargeMemoryRules, Memory.memoryRules,
-      dischargeMemRule, Memory.memAllocRegionRule, Memory.memRule, Memory.satStep1]
-    refine ⟨Memory.satAlloc1, dischargeMemStep_of_bare ?_ ?_⟩
-    · exact Memory.memStepRule_success Memory.allocShape Memory.regionProp Memory.allocErrorKind
-        Memory.satS1 Memory.satAlloc1 Memory.satGuardAlloc1
-    · exact ⟨Memory.satGuardAlloc1.2.2.1, allocExtra Memory.satS1 Memory.satAlloc1 (by simp only [Memory.allocShape, Memory.satAlloc1])⟩
-  have hstep2 : SysStep Memory.satS2 Memory.satStep2 Memory.satS3 := by
-    apply SysStep.memStep dischargeMemGroupRules .allocRegion
-    simp only [GroupRules.rule, dischargeMemGroupRules, dischargeMemoryRules, Memory.memoryRules,
-      dischargeMemRule, Memory.memAllocRegionRule, Memory.memRule, Memory.satStep2]
-    refine ⟨Memory.satAlloc2, dischargeMemStep_of_bare ?_ ?_⟩
-    · exact Memory.memStepRule_success Memory.allocShape Memory.regionProp Memory.allocErrorKind
-        Memory.satS2 Memory.satAlloc2 Memory.satGuardAlloc2
-    · exact ⟨Memory.satGuardAlloc2.2.2.1, allocExtra Memory.satS2 Memory.satAlloc2 (by simp only [Memory.allocShape, Memory.satAlloc2])⟩
-  refine ⟨dischargeMemGroupRules, Memory.satStart, Memory.satS1, Memory.satS2, Memory.satS3,
-    [Memory.satStep0, Memory.satStep1, Memory.satStep2], Memory.satStep0, Memory.satStep1,
-    Memory.satStep2, dischargeMemRefinesRules, memoryGuarantee_memorySafe,
-    memoryGuarantee_toctouFree, memoryGuarantee_leakFree, memoryGuarantee_noDownFlow,
-    memoryGuarantee_cryptoHygienic, memoryGuarantee_erasure, memoryGuarantee_confinement,
-    ?_, ?_, hstep0, hstep1, hstep2, ?_, rfl⟩
-  · simp only [Memory.satStart]
-  · simp only [Memory.satStart]
-  · exact SysRun.cons hstep0 (SysRun.cons hstep1 (SysRun.cons hstep2 (SysRun.nil _)))
+def ansMid : BaseSystem := Memory.applyRefStep ansStart ansGoodStep
 
-/-- The pin root of the memory discharge. -/
+theorem ansGuardGood : Memory.memGuard Memory.readShape Memory.accessProp ansStart ansGoodStep := by
+  unfold Memory.memGuard Memory.contextAlive Memory.accessProp
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [ansGoodStep, Ref.Step.ctx, ansStart]
+    exact ⟨c0, rfl⟩
+  · simp only [Memory.readShape, ansGoodStep, memEvent]
+  · unfold Memory.stepMemorySafe Ref.memorySafeAt Ref.Usable
+    simp only [ansGoodStep, ansStart, BaseSystem.toRef, memCap, memEvent, memDataCell,
+      if_pos, List.mem_singleton, Ref.AccessKind.writes]
+    refine ⟨⟨trivial, ?_⟩, ?_⟩
+    · exact ⟨memDataCell, rfl, rfl, rfl⟩
+    · refine ⟨memDataCell, rfl, by decide, by decide, ?_⟩
+      intro h
+      cases h
+  · unfold Memory.stepRaceFree Ref.Race
+    intro i j hr
+    simp only [ansStart, Shared.empty, List.getElem?_nil] at hr
+    rcases hr with ⟨a, b, hnone, _⟩
+    cases hnone
+  · unfold Memory.stepToctouFree
+    simp only [ansGoodStep, Ref.toctouFreeAt, Ref.NewestAnswer, ansStart, BaseSystem.toRef,
+      memAnsOld, memAnsNew, List.filter_cons, List.filter_nil, List.getLast?_cons, List.getLast?_nil,
+      Option.getD_none, Option.getD_some, decide_eq_true_eq, if_pos]
+  · unfold Memory.stepCryptoHygienic Ref.cryptoHygienicAt
+    simp only [ansGoodStep, ansStart, BaseSystem.toRef, memCap, if_pos]
+    intro cell hcell
+    cases hcell
+    decide
+
+theorem ansGuardStale : ¬ Memory.memGuard Memory.readShape Memory.accessProp ansMid ansStaleStep := by
+  intro h
+  have ht : Memory.stepToctouFree ansMid ansStaleStep := h.2.2.2.2.1
+  have hn : Ref.NewestAnswer ansMid.toRef memAnsOld := by
+    simpa only [Memory.stepToctouFree, Ref.toctouFreeAt, ansStaleStep] using ht
+  have hne : ¬ Ref.NewestAnswer ansMid.toRef memAnsOld := by
+    rw [ansMid, Memory.applyRefStep_toRef]
+    simp only [ansGoodStep, Ref.Step.apply, Ref.State.charge, Ref.upd, ansStart, BaseSystem.toRef,
+      Ref.NewestAnswer, memAnsOld, memAnsNew]
+    intro h
+    cases h
+  exact hne hn
+
+theorem ansStepGood : SysStep ansStart (some (.ref ansGoodStep)) ansMid := by
+  apply SysStep.memStep Memory.memGroupRules .load
+  simp only [GroupRules.rule, Memory.memGroupRules, Memory.memoryRules, Memory.memLoadRule, Memory.memRule]
+  exact ⟨ansGoodStep, Or.inl ⟨ansGuardGood, rfl, rfl⟩⟩
+
+theorem ansStepStale :
+    SysStep ansMid (some (.error (Memory.accessErrorKind ansMid ansStaleStep))) ansMid := by
+  apply SysStep.memStep Memory.memGroupRules .load
+  simp only [GroupRules.rule, Memory.memGroupRules, Memory.memoryRules, Memory.memLoadRule, Memory.memRule]
+  exact ⟨ansStaleStep, Memory.memStepRule_error _ _ _ _ _ ansGuardStale⟩
+
+/-- A run with an answer-supported access that fires and a stale-answer access that is refused. -/
+def MemoryAnswerErfuellbarAussage : Prop :=
+  ∃ (s t : BaseSystem) (e1 e2 : Option BaseEvent),
+    s.contexts 0 = some c0 ∧
+    SysStep s e1 t ∧ SysStep t e2 t ∧ SysRun s [e1, e2] t ∧
+    e1 = some (.ref ansGoodStep) ∧ e2 = some (.error (Memory.accessErrorKind t ansStaleStep))
+
+theorem memoryAnswer_erfuellbar : MemoryAnswerErfuellbarAussage := by
+  refine ⟨ansStart, ansMid, some (.ref ansGoodStep),
+    some (.error (Memory.accessErrorKind ansMid ansStaleStep)), ?_, ansStepGood, ansStepStale, ?_, rfl, rfl⟩
+  · simp only [ansStart]
+  · exact SysRun.cons ansStepGood (SysRun.cons ansStepStale (SysRun.nil _))
+
+/-- A system run over the real rules refines a reference run that is toctou free and cryptographically
+    hygienic, with no extra premise on the run. -/
+def MemoryRunGuaranteeAussage : Prop :=
+  ∀ {s u : BaseSystem} {es : SysEvents} {hrun : SysRun s es u},
+    SysRunUsesRules Memory.memGroupRules hrun →
+    ∃ steps : Ref.Run, u.toRef = Ref.State.after s.toRef steps ∧
+      Ref.ToctouFree s.toRef steps ∧ Ref.CryptoHygienic s.toRef steps
+
+theorem memoryRun_toctou_crypto : MemoryRunGuaranteeAussage := by
+  intro s u es hrun huses
+  have hgood : GroupRulesGuarantee
+      (fun st step => Ref.toctouFreeAt st step ∧ Ref.cryptoHygienicAt st step)
+      Memory.memGroupRules := by
+    intro name s t e hr
+    cases he : BaseEvent.toRefOpt e with
+    | none => simp only [he]
+    | some step =>
+        have h1 := memoryGuarantee_toctouFree name s t e hr
+        have h2 := memoryGuarantee_cryptoHygienic name s t e hr
+        simp only [he] at h1 h2 ⊢
+        exact ⟨h1, h2⟩
+  rcases sysRun_allSteps Memory.memGroupRules memoryRefinesRules hgood huses with
+    ⟨steps, hfinal, hall⟩
+  refine ⟨steps, hfinal, ?_, ?_⟩
+  · exact fun k st hk => (hall k st hk).1
+  · exact fun k st hk => (hall k st hk).2
+
+/-- The pin root of the memory discharge against the real rules. -/
 def MemoryDischargeAussage : Prop :=
-  MemoryDischargeErfuellbarAussage ∧ GroupRulesRefinesAussage Memory.memGroupRules ∧
-    GroupRulesRefinesAussage dischargeMemGroupRules ∧
-    GroupRulesGuarantee Ref.memorySafeAt dischargeMemGroupRules ∧
-    GroupRulesGuarantee Ref.toctouFreeAt dischargeMemGroupRules ∧
-    GroupRulesGuarantee Ref.leakFreeAt dischargeMemGroupRules ∧
-    GroupRulesGuarantee Ref.noDownFlowAt dischargeMemGroupRules ∧
-    GroupRulesGuarantee Ref.cryptoHygienicAt dischargeMemGroupRules ∧
-    GroupRulesGuarantee Ref.erasureAt dischargeMemGroupRules ∧
-    GroupRulesGuarantee Ref.confinementAt dischargeMemGroupRules
+  MemoryAnswerErfuellbarAussage ∧ MemoryRunGuaranteeAussage ∧
+    GroupRulesRefinesAussage Memory.memGroupRules ∧
+    GroupRulesGuarantee Ref.memorySafeAt Memory.memGroupRules ∧
+    GroupRulesGuarantee Ref.toctouFreeAt Memory.memGroupRules ∧
+    GroupRulesGuarantee Ref.leakFreeAt Memory.memGroupRules ∧
+    GroupRulesGuarantee Ref.noDownFlowAt Memory.memGroupRules ∧
+    GroupRulesGuarantee Ref.cryptoHygienicAt Memory.memGroupRules ∧
+    GroupRulesGuarantee Ref.confinementAt Memory.memGroupRules ∧
+    GroupRulesGuarantee Ref.erasureAt Memory.memGroupRules
 
 theorem memoryDischarge : MemoryDischargeAussage := by
-  exact ⟨memoryDischarge_erfuellbar, memoryRefinesRules, dischargeMemRefinesRules,
+  exact ⟨memoryAnswer_erfuellbar, memoryRun_toctou_crypto, memoryRefinesRules,
     memoryGuarantee_memorySafe, memoryGuarantee_toctouFree, memoryGuarantee_leakFree,
-    memoryGuarantee_noDownFlow, memoryGuarantee_cryptoHygienic, memoryGuarantee_erasure,
-    memoryGuarantee_confinement⟩
+    memoryGuarantee_noDownFlow, memoryGuarantee_cryptoHygienic, memoryGuarantee_confinement,
+    memoryGuarantee_erasure⟩
 
 end Gabbro.Core.Base.Impl

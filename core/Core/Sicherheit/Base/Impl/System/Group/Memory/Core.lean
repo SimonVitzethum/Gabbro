@@ -67,13 +67,18 @@ def stepRaceFree (s : BaseSystem) (step : Ref.Step) : Prop :=
 def stepToctouFree (s : BaseSystem) (step : Ref.Step) : Prop :=
   Ref.toctouFreeAt s.toRef step
 
+/-- A data access never touches a cell of key material. -/
+def stepCryptoHygienic (s : BaseSystem) (step : Ref.Step) : Prop :=
+  Ref.cryptoHygienicAt s.toRef step
+
 /-- A grant passes only a handle the granting context can use. -/
 def stepConfinement (s : BaseSystem) (step : Ref.Step) : Prop :=
   Ref.confinementAt s.toRef step
 
-/-- Access property: memory safe and no recorded race. -/
+/-- Access property: memory safe, no recorded race, an answer-supported access uses the newest answer,
+    and no key cell is read or written as data. -/
 def accessProp (s : BaseSystem) (step : Ref.Step) : Prop :=
-  stepMemorySafe s step ∧ stepRaceFree s step
+  stepMemorySafe s step ∧ stepRaceFree s step ∧ stepToctouFree s step ∧ stepCryptoHygienic s step
 
 /-- Region property: a new allocation overlaps no live one, a release uses a usable handle, and no
     recorded race is present. -/
