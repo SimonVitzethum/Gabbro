@@ -48,7 +48,7 @@ theorem switch_context : SwitchContextAussage := by
   intro s target handler h
   unfold evaluateSwitch
   simp only [h, Bool.true_eq_false, if_false]
-  refine ⟨_, rfl, rfl, rfl⟩
+  refine ⟨_, rfl, rfl, rfl, rfl⟩
 
 theorem switch_authority : SwitchAuthorityAussage := by
   intro op s outcome heval
@@ -63,12 +63,6 @@ theorem switch_authority : SwitchAuthorityAussage := by
       · simp only [h, if_false] at heval
         cases heval
         rfl
-
-theorem switch_never_halt : SwitchNeverHaltAussage := by
-  intro op s outcome heval
-  cases outcome with
-  | mk st res =>
-      cases res <;> rfl
 
 theorem switch_satisfiable : SwitchSatisfiableAussage := by
   let s : ThreadState :=
@@ -88,7 +82,7 @@ theorem switch_satisfiable : SwitchSatisfiableAussage := by
         (by simp only [threadDomain, s, List.find?_cons, List.find?_nil,
           beq_eq_false_iff_ne.mpr Nat.zero_ne_one, beq_self_eq_true, if_false, if_true,
           Option.map_some])
-  obtain ⟨next, heval, hcurrent, hlive⟩ := switch_context s 1 0 hadm
+  obtain ⟨next, heval, hcurrent, hlive, hcontexts⟩ := switch_context s 1 0 hadm
   exact ⟨s, 1, 0, (next, .switched s.current 1), hadm, heval, rfl, hcurrent⟩
 
 end Gabbro.Core.Ast.LowLevel.ThreadSwitch

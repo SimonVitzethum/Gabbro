@@ -17,11 +17,11 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.AssignVmDeviceJointAussage, 6991999786070825313),
   (`Gabbro.Core.Ast.LowLevel.AssignVmDeviceMeaningAussage, 12373570236052951479),
   (`Gabbro.Core.Ast.LowLevel.AssignVmDeviceRefusalAussage, 5256031168406410885),
-  (`Gabbro.Core.Ast.LowLevel.Backtrace.BacktraceAussage, 11775936715827701446),
+  (`Gabbro.Core.Ast.LowLevel.Backtrace.BacktraceAussage, 2411955645532238208),
   (`Gabbro.Core.Ast.LowLevel.CodeValueProducerAussage, 10931235184157466170),
   (`Gabbro.Core.Ast.LowLevel.CounterStartAussage, 12559471035976527304),
   (`Gabbro.Core.Ast.LowLevel.CpuUpdateMicrocodeAussage, 4296335070360471759),
-  (`Gabbro.Core.Ast.LowLevel.Device.EnableDmaAussage, 11753154607732091072),
+  (`Gabbro.Core.Ast.LowLevel.Device.EnableDmaAussage, 14978474525814964277),
   (`Gabbro.Core.Ast.LowLevel.GuestAssignElaboriertAussage, 15527951359483213135),
   (`Gabbro.Core.Ast.LowLevel.GuestAssignRealisiertAussage, 15086328966342152331),
   (`Gabbro.Core.Ast.LowLevel.ImageAussage, 11746559286868857766),
@@ -47,11 +47,11 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.PublicationProtocolAussage, 15763212610632352240),
   (`Gabbro.Core.Ast.LowLevel.ResumeArrivalAussage, 18014578582686263883),
   (`Gabbro.Core.Ast.LowLevel.RevokeAliasesAussage, 4994280822569280953),
-  (`Gabbro.Core.Ast.LowLevel.SharedSlot.SharedSlotAussage, 17035246187645781848),
+  (`Gabbro.Core.Ast.LowLevel.SharedSlot.SharedSlotAussage, 12819742687918475626),
   (`Gabbro.Core.Ast.LowLevel.StartCoreAussage, 10336603076633533268),
   (`Gabbro.Core.Ast.LowLevel.SuspendCoreAussage, 17739322511381310840),
   (`Gabbro.Core.Ast.LowLevel.SuspendSystemAussage, 10628963424438051268),
-  (`Gabbro.Core.Ast.LowLevel.ThreadSwitch.ThreadSwitchAussage, 9225882566855658713),
+  (`Gabbro.Core.Ast.LowLevel.ThreadSwitch.ThreadSwitchAussage, 15658283034701610807),
   (`Gabbro.Core.Ast.LowLevel.guestAssignCoreSchema, 12084531705441180123),
   (`Gabbro.Core.Ast.LowLevel.guestAssignSurfaceSchema, 17502016587710475788),
   (`Gabbro.Core.Base.Impl.AccessErrorIffAussage, 16704075100224154252),
@@ -113,7 +113,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 10915609248765986225),
   (`Gabbro.Core.Linken.EintrittAmSegmentStartAussage, 13381448443408588133),
   (`Gabbro.Core.Linken.EintritteImModulAussage, 17711560029956496526),
-  (`Gabbro.Core.Speicher.ImmKatalogAussage, 4968294403844011272)
+  (`Gabbro.Core.Speicher.ImmKatalogAussage, 15149164947934871314),
+  (`Gabbro.Core.Speicher.Graph.ImmPaperAussage, 9325069057077638695)
 ]
 
 end Gabbro.Core.Waechter

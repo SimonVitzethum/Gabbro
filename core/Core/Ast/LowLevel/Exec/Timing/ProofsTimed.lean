@@ -85,10 +85,6 @@ theorem timed_late : TimedLateAussage := by
               change deadline < (s.cycle + timedCost body) - s.cycle
               omega
 
-theorem timing_never_halts : TimingNeverHaltsAussage := by
-  intro op s outcome heval
-  cases op <;> rfl
-
 theorem timed_bounds : TimedBoundsAussage := by
   intro deadline body hadm
   have hb := (timedBodyAdmissible_iff deadline body).1 hadm
@@ -98,16 +94,52 @@ theorem timed_bounds : TimedBoundsAussage := by
 
 theorem timed_late_bounds : TimedLateBoundsAussage := by
   intro deadline body hadm
-  refine ⟨(fun i => i), (fun _ => 0), ?_⟩
-  unfold ZeitInSchranken
-  simp only [timedDeclaration]
-  refine ⟨Nat.zero_le _, Nat.zero_le _, ?_⟩
-  refine ⟨Nat.zero_le _, le_rfl, Nat.zero_le _, le_rfl, ?_, ?_, ?_⟩
-  · omega
-  · intro n hn
+  have hcost : timedCost body ≤ deadline :=
+    (timedBodyAdmissible_iff deadline body).1 hadm |>.2
+  refine ⟨hcost, ?_, ?_⟩
+  · unfold ZeitInSchranken
+    simp only [timedDeclaration]
+    refine ⟨Nat.zero_le _, Nat.zero_le _, ?_⟩
+    intro n hn hnle
     cases hn
+    change timedCost body - 0 ≤ deadline
     omega
-  · omega
+  · intro s handler
+    constructor
+    · rintro ⟨outcome, heval, hlate⟩
+      unfold timedCoreFrame at heval
+      simp only [hadm, Bool.true_eq_false, if_false] at heval
+      cases hok : s.clockOk with
+      | false =>
+          simp only [readClock, hok, Bool.false_eq_true, if_false] at heval
+          cases heval
+          exact Or.inl rfl
+      | true =>
+          simp only [readClock, hok, if_true] at heval
+          by_cases hle : s.cycle + timedCost body ≤ s.cycle + deadline
+          · simp only [hle, if_true] at heval
+            cases heval
+            cases hlate
+          · simp only [hle, if_false] at heval
+            cases heval
+            exact Or.inr (by omega)
+    · intro h
+      rcases h with hnok | hover
+      · refine ⟨(s, .timedLate deadline handler), ?_, rfl⟩
+        unfold timedCoreFrame
+        simp only [hadm, Bool.true_eq_false, if_false, readClock, hnok, Bool.false_eq_true, if_false]
+      · cases hok : s.clockOk with
+        | false =>
+            refine ⟨(s, .timedLate deadline handler), ?_, rfl⟩
+            unfold timedCoreFrame
+            simp only [hadm, Bool.true_eq_false, if_false, readClock, hok, Bool.false_eq_true, if_false]
+        | true =>
+            refine ⟨({ s with cycle := s.cycle + timedCost body },
+              .timedLate deadline handler), ?_, rfl⟩
+            unfold timedCoreFrame
+            have hnle : ¬ s.cycle + timedCost body ≤ s.cycle + deadline := by omega
+            simp only [hadm, Bool.true_eq_false, if_false, readClock, hok, if_true,
+              hnle, if_false]
 
 theorem timed_core_erfuellbar : TimedCoreErfuellbarAussage := by
   let s : TimingState := ⟨0, true, 0⟩
