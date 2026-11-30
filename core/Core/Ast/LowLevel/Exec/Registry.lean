@@ -6,7 +6,7 @@ public import Core.Ast.LowLevel.Exec.Obligations
 
 namespace Gabbro.Core.Ast.LowLevel
 
-open Waechter Katalog
+open Waechter Katalog Maschine
 
 /-- Declaring a state appends it; the first declaration starts the core in
     the arrival state. -/
@@ -165,6 +165,155 @@ def AttestElseJointAussage : Prop :=
      quote, and a reachable run whose unadmitted row takes the `else` channel. -/
 def MeasureAttestJointAussage : Prop := AttestJointAussage ∧ AttestElseJointAussage
 
+def SuspendSystemMeaningAussage : Prop :=
+  ∀ resume arguments failure s c frame,
+    (ExecInstruction.suspendSystem resume arguments failure).evaluate s c = some frame →
+    (s.lokal c).current.isSome ∧ ¬ (s.lokal c).halted ∧ ¬ (s.lokal c).suspended ∧
+    ((s.lokal c).serviceAntwort = false →
+      frame.result = some (.systemSuspendElse failure) ∧
+      frame.suspended = false ∧ frame.generation = (s.lokal c).generation) ∧
+    ((s.lokal c).serviceAntwort = true →
+      frame.result = some (.systemSuspended resume failure) ∧
+      frame.suspended = true ∧ frame.generation = (s.lokal c).generation) ∧
+    frame.states = (s.lokal c).states ∧
+    ∀ a, a ∈ arguments → frame.werte a = (s.lokal c).werte a
+
+/-- A per-core deep idle suspend always parks the core and never takes a terminal halt. -/
+def SuspendCoreMeaningAussage : Prop :=
+  ∀ resume s c frame,
+    (ExecInstruction.suspendCore resume).evaluate s c = some frame →
+    (s.lokal c).current.isSome ∧ ¬ (s.lokal c).halted ∧ ¬ (s.lokal c).suspended ∧
+    frame.result = some (.coreSuspended resume) ∧ frame.suspended = true ∧
+    frame.states = (s.lokal c).states
+
+/-- The resume arrival comes up in the declared state with a fresh volatile frame, an advanced
+     generation and no value carried over from before the suspend. -/
+def ResumeMeaningAussage : Prop :=
+  ∀ state s c frame,
+    (ExecInstruction.resumeArrival state).evaluate s c = some frame →
+    state < (s.lokal c).states.length ∧
+    frame.current = some state ∧ frame.pc = 0 ∧
+    frame.generation = (s.lokal c).generation.succ ∧
+    frame.resumeSlot = some state ∧
+    (∀ i, frame.werte i = none) ∧
+    frame.result = some (.resumed state frame.generation) ∧
+    frame.halted = false ∧ frame.suspended = false ∧
+    frame.states = (s.lokal c).states ∧
+    frame.microcodeRows = (s.lokal c).microcodeRows ∧
+    frame.activeRevision = (s.lokal c).activeRevision
+
+/-- The frame-level arrival is the entry frame of the machine's existing restart machinery: durable
+     bytes survive, volatile state is discarded, the global ledgers stay and the epoch advances. -/
+def ResumeWiederanlaufAussage : Prop :=
+  ∀ (s : ExecState) (arrival : ExecFrame) (core t : Nat),
+    (execResumeState s arrival core t).lokal entryContext = arrival.verwerfen ∧
+    (execResumeState s arrival core t).epoche = t + 1 ∧
+    (execResumeState s arrival core t).status entryContext = .laeuft ∧
+    (execResumeState s arrival core t).persistenz.dauerhaft = s.persistenz.dauerhaft ∧
+    (execResumeState s arrival core t).verbraucht = s.verbraucht
+
+/-- A blob whose revision has a platform row activates exactly that revision; a blob without a row
+     takes the else channel. Neither case stops the machine. -/
+def MicrocodeMeaningAussage : Prop :=
+  ∀ blob failure s c frame,
+    (ExecInstruction.updateMicrocode blob failure).evaluate s c = some frame →
+    (s.lokal c).current.isSome ∧ ¬ (s.lokal c).halted ∧
+    (match microcodeRowOf (s.lokal c) blob with
+      | some row =>
+          frame.activeRevision = some row.revision ∧
+          frame.result = some (.microcodeUpdated row.revision) ∧
+          frame.microcodeRows = (s.lokal c).microcodeRows
+      | none =>
+          frame.result = some (.microcodeElse failure) ∧
+          frame.activeRevision = (s.lokal c).activeRevision)
+
+/-- A further core starts at its platform arrival frame: its frame is the boot frame of a state
+     that assigns that core, at the first instruction, with the context running. -/
+def CoreArrivalAussage : Prop :=
+  ∀ (regions : List Strecke) (core : Nat),
+    let d := execBoot regions (some core)
+    ((d.lokal entryContext).pc = 0 ∧ (d.kerne core).laeuft = some entryContext ∧
+      d.status entryContext = .laeuft)
+
+/-- A start with a withheld service answer takes the else channel and changes nothing the caller
+     owns; an accepted start records the core and target and keeps the caller running. -/
+def StartCoreMeaningAussage : Prop :=
+  ∀ core target args stack failure s c frame,
+    (ExecInstruction.startCore core target args stack failure).evaluate s c = some frame →
+    (s.lokal c).current.isSome ∧ ¬ (s.lokal c).halted ∧
+    ((s.lokal c).serviceAntwort = false →
+      frame.result = some (.coreStartElse failure) ∧
+      frame.activeSpace = (s.lokal c).activeSpace ∧
+      frame.stapel = (s.lokal c).stapel) ∧
+    ((s.lokal c).serviceAntwort = true →
+      frame.result = some (.coreStarted core target) ∧
+      frame.stapel = (s.lokal c).stapel) ∧
+    frame.states = (s.lokal c).states
+
+/-- Non-degeneracy: a suspend form and its else channel both have an instance in which the source
+     elaborates and the instruction evaluates. The witness is a frame, not a compiler run. -/
+def SuspendSystemJointAussage : Prop :=
+  (∃ (scope : ExecScope) (tree : ExecTree .suspendSystem) (op : ExecInstruction)
+      (s : ExecState) (c : Kontext) (frame : ExecFrame),
+    elaborateExec scope tree = some op ∧ op.evaluate s c = some frame ∧
+      frame.result = some (.systemSuspended 0 1) ∧ frame.suspended = true) ∧
+  (∃ (scope : ExecScope) (tree : ExecTree .suspendSystem) (op : ExecInstruction)
+      (s : ExecState) (c : Kontext) (frame : ExecFrame),
+    elaborateExec scope tree = some op ∧ op.evaluate s c = some frame ∧
+      frame.result = some (.systemSuspendElse 1) ∧ frame.suspended = false)
+
+def SuspendCoreJointAussage : Prop :=
+  ∃ (scope : ExecScope) (tree : ExecTree .suspendCore) (op : ExecInstruction)
+      (s : ExecState) (c : Kontext) (frame : ExecFrame),
+    elaborateExec scope tree = some op ∧ op.evaluate s c = some frame ∧
+      frame.result = some (.coreSuspended 0) ∧ frame.suspended = true
+
+def ResumeJointAussage : Prop :=
+  ∃ (scope : ExecScope) (tree : ExecTree .resumeArrival) (op : ExecInstruction)
+      (s : ExecState) (c : Kontext) (frame : ExecFrame),
+    elaborateExec scope tree = some op ∧ op.evaluate s c = some frame ∧
+    (∃ state, frame.result = some (.resumed state frame.generation) ∧
+      frame.current = some state ∧ frame.werte = fun _ => none)
+
+def MicrocodeJointAussage : Prop :=
+  (∃ (scope : ExecScope) (tree : ExecTree .cpuUpdateMicrocode) (op : ExecInstruction)
+      (s : ExecState) (c : Kontext) (frame : ExecFrame),
+    elaborateExec scope tree = some op ∧ op.evaluate s c = some frame ∧
+      (∃ revision, frame.result = some (.microcodeUpdated revision) ∧
+        frame.activeRevision = some revision)) ∧
+  (∃ (scope : ExecScope) (tree : ExecTree .cpuUpdateMicrocode) (op : ExecInstruction)
+      (s : ExecState) (c : Kontext) (frame : ExecFrame),
+    elaborateExec scope tree = some op ∧ op.evaluate s c = some frame ∧
+      frame.result = some (.microcodeElse 1))
+
+def StartCoreJointAussage : Prop :=
+  (∃ (scope : ExecScope) (tree : ExecTree .startCore) (op : ExecInstruction)
+      (s : ExecState) (c : Kontext) (frame : ExecFrame),
+    elaborateExec scope tree = some op ∧ op.evaluate s c = some frame ∧
+      frame.result = some (.coreStarted 0 0)) ∧
+  (∃ (scope : ExecScope) (tree : ExecTree .startCore) (op : ExecInstruction)
+      (s : ExecState) (c : Kontext) (frame : ExecFrame),
+    elaborateExec scope tree = some op ∧ op.evaluate s c = some frame ∧
+      frame.result = some (.coreStartElse 1))
+
+def SuspendSystemAussage : Prop :=
+  execObligationsKern .suspendSystem ∧ SuspendSystemMeaningAussage ∧ SuspendSystemJointAussage
+
+def SuspendCoreAussage : Prop :=
+  execObligationsKern .suspendCore ∧ SuspendCoreMeaningAussage ∧ SuspendCoreJointAussage
+
+def ResumeArrivalAussage : Prop :=
+  execObligationsKern .resumeArrival ∧ ResumeMeaningAussage ∧
+    ResumeWiederanlaufAussage ∧ ResumeJointAussage
+
+def CpuUpdateMicrocodeAussage : Prop :=
+  execObligationsKern .cpuUpdateMicrocode ∧ MicrocodeMeaningAussage ∧
+    MicrocodeHardwareAussage ∧ MicrocodeJointAussage
+
+def StartCoreAussage : Prop :=
+  execObligationsKern .startCore ∧ StartCoreMeaningAussage ∧ CoreArrivalAussage ∧
+    StartCoreJointAussage
+
 def MeaningAussageExec : ExecForm → Prop
   | .stateDecl => StateDeclMeaningAussage
   | .jump => JumpMeaningAussage
@@ -176,7 +325,11 @@ def MeaningAussageExec : ExecForm → Prop
   | .cpuCycles => CyclesMeaningAussage
   | .measure => MeasureMeaningAussage
   | .attest => AttestReflectsAussage ∧ AttestElseAussage
-  | form => ExecErfuellbarAussage form
+  | .suspendSystem => SuspendSystemMeaningAussage
+  | .suspendCore => SuspendCoreMeaningAussage
+  | .resumeArrival => ResumeMeaningAussage ∧ ResumeWiederanlaufAussage
+  | .cpuUpdateMicrocode => MicrocodeMeaningAussage ∧ MicrocodeHardwareAussage
+  | .startCore => StartCoreMeaningAussage ∧ CoreArrivalAussage
 
 def JointAussageExec : ExecForm → Prop
   | .jump => JumpJointAussage
@@ -187,8 +340,16 @@ def JointAussageExec : ExecForm → Prop
   | .cpuCycles => CyclesJointAussage
   | .measure => MeasureJointAussage
   | .attest => AttestJointAussage ∧ MeasureAttestJointAussage
+  | .suspendSystem => SuspendSystemJointAussage
+  | .suspendCore => SuspendCoreJointAussage
+  | .resumeArrival => ResumeJointAussage
+  | .cpuUpdateMicrocode => MicrocodeJointAussage
+  | .startCore => StartCoreJointAussage
   | form => ExecErfuellbarAussage form
 
+/-- A system suspend takes the else channel when the sleep service withholds its answer and keeps
+     the core running; an accepted request parks the core without a terminal halt. Arguments and
+     the durable tables stay in the frame, so nothing pre-suspend is reused unchecked. -/
 def StateDeclAussage : Prop :=
   execObligationsKern .stateDecl ∧ StateDeclMeaningAussage ∧ ExecErfuellbarAussage .stateDecl
 
@@ -246,7 +407,9 @@ def schemaExec (constructor : Lean.Name) : RegistrySchema constructor :=
     else if constructor == ``ExecTree.suspendCore then .suspendCore
     else if constructor == ``ExecTree.resumeArrival then .resumeArrival
     else if constructor == ``ExecTree.measure then .measure
-    else ExecForm.attest
+    else if constructor == ``ExecTree.attest then .attest
+    else if constructor == ``ExecTree.cpuUpdateMicrocode then .cpuUpdateMicrocode
+    else ExecForm.startCore
   ⟨.surface, statementsExec constructor form⟩
 
 end Gabbro.Core.Ast.LowLevel

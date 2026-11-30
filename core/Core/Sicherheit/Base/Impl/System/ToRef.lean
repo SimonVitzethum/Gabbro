@@ -24,6 +24,16 @@ def BaseSystem.toRef (s : BaseSystem) : Ref.State where
   answered := s.shared.answered
   elapsed := s.shared.elapsed
   noncesSeen := s.shared.noncesSeen
+  locks := s.shared.locks
+  lockQueue := s.shared.refLockQueue
+  asked := s.shared.asked
+  status := s.shared.status
+  coreOf := s.shared.refCoreOf
+  durable := s.shared.durable
+  devPhase := s.shared.devPhase
+  declared := s.shared.declared
+  groupMembers := s.shared.groupMembers
+  barriersReached := s.shared.barriersReached
 
 /-- Compatibility of the local step with `toRef`: unchanged projection, no reference step. -/
 def LocalToRefAussage : Prop :=

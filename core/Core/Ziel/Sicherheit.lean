@@ -41,11 +41,12 @@ def SicherheitNichtLeer (R : Rahmen) (S : Sicherheit R) : Prop :=
   ∧ (∃ E H ρ, R.Laeufe E H ρ ∧ ¬ S.ToctouFrei E H ρ)
 
 /-- The safety theorems of PERFECT-MODEL §2.2: every run of every accepted program denoted by raw text, on
-catalogue-conformant hardware, fair or not, is memory safe, preserves the invariants, is race free and TOCTOU
-free; and none of the four properties is trivially true. -/
+hardware satisfying the hardware rows alone (§2.4; the environment parties may break their rows), fair or not,
+is memory safe, preserves the invariants, is race free and TOCTOU free; and none of the four properties is
+trivially true. -/
 def GabbroSicherheitForm (R : Rahmen) (S : Sicherheit R) : Prop :=
     SicherheitNichtLeer R S
-  ∧ ∀ a E, R.Bezeichnet a E → R.Akzeptiert E → ∀ H, R.Hardware (R.katalog E) H → ∀ ρ, R.Laeufe E H ρ →
+  ∧ ∀ a E, R.Bezeichnet a E → R.Akzeptiert E → ∀ H, R.HardwareCore (R.katalog E) H → ∀ ρ, R.Laeufe E H ρ →
       S.Speichersicher E H ρ ∧ S.InvariantenErhalten E H ρ ∧ S.Rennfrei E H ρ ∧ S.ToctouFrei E H ρ
 
 end Gabbro.Core.Ziel

@@ -171,7 +171,7 @@ theorem wrapFrame : WrapFrameAussage := by
     simp only [hop, wrapApply, BaseSystem.withShared, wrapShared, and_self, true_and, and_true]
 
 /-- One admitted wrap operation exists with all its premises satisfied. -/
-def wrapOp0 : WrapOp := ⟨0, ⟨100, 0, true⟩, some 200, 7, 300, .operation, .compileTime, none, 0⟩
+def wrapOp0 : WrapOp := ⟨0, ⟨100, 0, true, 0⟩, some 200, 7, 300, .operation, .compileTime, none, 0⟩
 
 def wrapTestShared : Shared where
   cells := fun l => match l with
@@ -180,7 +180,7 @@ def wrapTestShared : Shared where
     | _ => none
   word := fun _ => 0
   held := fun c => match c with
-    | 0 => [⟨100, 0, true⟩]
+    | 0 => [⟨100, 0, true, 0⟩]
     | _ => []
   events := []
   answered := []
@@ -192,6 +192,16 @@ def wrapTestShared : Shared where
   questions := []
   devices := fun _ => 0
   coreOf := fun c => c
+  locks := fun _ => none
+  refLockQueue := fun _ => []
+  refCoreOf := fun _ => 0
+  asked := []
+  status := fun _ => Ref.Status.running
+  durable := fun _ => 0
+  devPhase := fun _ => 0
+  declared := []
+  groupMembers := fun _ => []
+  barriersReached := fun _ => []
 
 def wrapTestStart : BaseSystem := { groupStart with shared := wrapTestShared }
 

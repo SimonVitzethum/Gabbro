@@ -9,6 +9,14 @@
   `bob` in section 3.3, `detour` just before Example 3.7, `psc` in section 3.3 (Example 3.8), the
   strong-RMW clause before Example 3.10, and consistency in Definition 3.11.
 
+  Definition 3.11, read relation by relation: (1) `rf`-completeness (`rf_vollstaendig`; `co`-totality
+  is `Wohlgeformt.mo_total`); (2) COHERENCE `irreflexive(hb ; eco?)`, equivalently
+  `acyclic(hb|loc ∪ rf ∪ co ∪ fr)` (`hb_irrefl` and `kohaerent`); (3) ATOMICITY
+  `rmw ∩ (fre ; coe) = ∅` (`atomar` and `liest_vorher`); (4) GLOBAL `acyclic(ar)` (`ar`). Section 3.1
+  introduces `acyclic(po|loc ∪ rf ∪ co ∪ fr)` explicitly as the HARDWARE form of coherence and says
+  language models strengthen it by replacing `po` with `hb`; IMM takes the strengthened form. So the
+  two coherence fields are the paper's axiom, not an import from RC11 that the proof smuggles in.
+
   Deviations, documented: (i) the paper's `psc` is `[F sc];hb;eco;hb;[F sc]`; we also put the
   `hb`-only branch `[F sc];hb;[F sc]` into `immPsc`, which is RC11's `pscZaun` first branch and is
   needed for the source-side theorem over RC11 graphs. (ii) The paper's single `hb;eco?`
@@ -16,7 +24,9 @@
   (iii) The paper's RMW atomicity clause `rmw ∩ (fre;coe) = ∅` is vacuous for the single-event
   update of Core.Speicher, so the equivalent no-write-between and source-before-update clauses
   are carried directly. (iv) `casdep` and `[R_ex];po` are fields/instances of the single event.
- -/
+  (v) The claim that the paper's coherence is `acyclic(po|loc ∪ rf ∪ co ∪ fr)` is refuted in
+  `Imm/PaperAxiome.lean`: that weaker axiom does not yield RC11 coherence (proved counterexample).
+  -/
 module
 
 public import Core.Speicher.Litmus.Imm.Basis
@@ -141,8 +151,9 @@ theorem immAr_pfad_trans {a b c : E} (h1 : Relation.TransGen (G.immAr I) a b)
 end Graph
 
 /-- **IMM consistency**, Definition 3.11 of the paper, with the deviations recorded in the file
-    header. `rf`-completeness and `co`-totality are already clauses of `Wohlgeformt` here (every
-    read has a source is not in `Wohlgeformt`, so it is stated explicitly). -/
+    header. `co`-totality is a clause of `Wohlgeformt`; `rf`-completeness is not, so it is stated
+    explicitly. The fields `hb_irrefl` and `kohaerent` are the paper's coherence axiom (the paper
+    writes it as `irreflexive(hb ; eco?)`), not an imported RC11 premise. -/
 structure ImmKonsistent {E Ort Wert : Type} (G : Graph E Ort Wert) (I : immZusatz E) : Prop where
   wf : G.Wohlgeformt
   rf_vollstaendig : ∀ r, G.liest r → ∃ w, G.rf w r

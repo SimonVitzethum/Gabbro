@@ -23,12 +23,32 @@ structure FrameValue where
   offset : Nat
 
 /-- The state the generated walker reads: the current stack region, the frame
-    map from descriptors to named code items, and the stack bound that caps the
-    walk depth. -/
+    map from descriptors to named code items, the stack bound that caps the walk
+    depth, and the destination slots filled by a successful walk. -/
 structure BacktraceState where
   stack : List StackFrame := []
   frameMap : List (Nat × Identifier) := []
   stackBound : Nat := 0
+  buffers : Nat → List FrameValue := fun _ => []
+
+/-- The frames written into one destination slot; an unwritten slot is empty. -/
+def BacktraceState.bufferAt (s : BacktraceState) (buffer : Nat) : List FrameValue :=
+  s.buffers buffer
+
+/-- A successful walk replaces exactly one destination slot with the frames it
+    read; every other slot keeps its content and the caller's frame is untouched. -/
+def BacktraceState.writeBuffer (s : BacktraceState) (buffer : Nat) (values : List FrameValue) :
+    BacktraceState :=
+  { s with buffers := fun other => if other = buffer then values else s.buffers other }
+
+theorem BacktraceState.writeBuffer_self (s : BacktraceState) (buffer : Nat)
+    (values : List FrameValue) : (s.writeBuffer buffer values).bufferAt buffer = values := by
+  simp only [BacktraceState.bufferAt, BacktraceState.writeBuffer, if_pos rfl, if_true]
+
+theorem BacktraceState.writeBuffer_other (s : BacktraceState) (buffer other : Nat)
+    (values : List FrameValue) (h : other ≠ buffer) :
+    (s.writeBuffer buffer values).bufferAt other = s.bufferAt other := by
+  simp only [BacktraceState.bufferAt, BacktraceState.writeBuffer, if_neg h]
 
 /-- The named code item of a frame descriptor, resolved from the generated map. -/
 def codeName (s : BacktraceState) (descriptor : Nat) : Option Identifier :=
