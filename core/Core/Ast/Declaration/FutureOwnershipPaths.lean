@@ -203,4 +203,20 @@ theorem futureOwnership_erfuellbar : FutureOwnershipErfuellbarAussage := by
   · exact .seqNext .event (.seqStopped (.branchLeft (.seqNext .event .exit)))
   · exact .seqNext .event (.seqNext (.branchRight .event) (.seqNext .event .event))
 
+/-- A future is discharged at most once. The second disposition has no live
+    future to consume, so the checker refuses create-then-consume-then-consume
+    independently of the dispositions: awaiting twice and awaiting then
+    cancelling are both rejected. -/
+def FutureOwnershipDoubleDischargeRejectedAussage : Prop :=
+  ∀ (slot : Nat) (first second : Disposition),
+    Flow.check (.seq (.event (.create slot))
+      (.seq (.event (.consume slot first)) (.event (.consume slot second)))) = false
+
+theorem futureOwnership_doubleDischarge_rejected :
+    FutureOwnershipDoubleDischargeRejectedAussage := by
+  intro slot first second
+  simp only [Flow.check, Flow.analyze, Event.update, Finset.notMem_empty, if_false,
+    Finset.mem_singleton, if_true, Finset.insert_empty, Finset.notMem_erase,
+    Option.map_some, Option.map_none, Option.bind_some, Option.bind_none]
+
 end Gabbro.Core.Ast.FutureOwnership
