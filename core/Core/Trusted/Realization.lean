@@ -4,14 +4,13 @@ public import Core.Trusted.Simulation
 public import Core.Trusted.Properties2
 
 /-
-  The single interface through which the whole of `Core` is judged. The base defines an ideal model
-  and its runs, independent of any surface syntax: an `IdealProgram` is a control state and the
-  reference steps it may take there. Everything syntax-like is mapped onto that model outside the
-  base by the field `image`, and a realization says that the system's steps follow the image. The
-  statement `Realization.Correct` is the whole claim: for an accepted program, every finite system
-  run follows an allowed ideal run that satisfies all per-step guarantees. Whatever else `Core`
-  defines matters for correctness only as far as the kernel needs it to construct a realization.
-  `Realization.NonVacuous` rules out degenerate instances. This file holds definitions and
+  The single interface through which the whole of `Core` is judged. The model contains no runnable
+  code: it is a model of the language. Unsafe behavior in the model machine is only a stopping error
+  step, so every step of every program carries all per-step guarantees; acceptance only rules out
+  error steps. `Realization` is the bridge from such a model machine to the reference machine `Ref`:
+  its steps follow `Ref` and every program, accepted or not, satisfies the guarantees. The statement
+  `Realization.Correct` adds non-degeneracy. Whatever else `Core` defines matters for correctness
+  only as far as the kernel needs it to construct a realization. This file holds definitions and
   statements only; their proofs live in `Trusted/Proofs/Ref/RealizationProofs`.
 -/
 
@@ -46,25 +45,9 @@ structure RunGuarantees (d : Nat) (init : State) (run : Run) : Prop where
   jumpDeclared : JumpDeclared init run
   erasureOrder : ErasureOrder init run
 
-/-- An ideal program: a control state and the reference steps it may take at that state. -/
-structure IdealProgram where
-  Ctrl : Type
-  start : Ctrl
-  next : Ctrl → State → Step → Ctrl → Prop
-
-/-- An ideal program is safe when every step it allows satisfies all per-step guarantees. -/
-def IdealProgram.Safe (P : IdealProgram) (d : Nat) : Prop :=
-  ∀ c s r c', P.next c s r c' → stepGuarantees d s r
-
-/-- The runs an ideal program allows, starting at control `c` and state `s`. -/
-inductive IdealProgram.Runs (P : IdealProgram) : P.Ctrl → State → Run → Prop where
-  | nil (c : P.Ctrl) (s : State) : Runs P c s []
-  | cons {c : P.Ctrl} {s : State} {r : Step} {c' : P.Ctrl} {run : Run}
-      (hnext : P.next c s r c') (hrun : Runs P c' (Step.apply s r) run) : Runs P c s (r :: run)
-
-/-- A realization of the language on top of the reference machine. A system step either performs exactly
-    the reference step its image allows at the current control state, or is invisible and keeps both the
-    projection and the control state. -/
+/-- A model machine bridged to `Ref`: every step follows its emitted reference step or is invisible,
+    every step of every program carries the guarantees, and an accepted program never makes an error
+    step. `accepts` is a proposition, not a Boolean checker: decidability of acceptance is a theorem. -/
 structure Realization where
   Program : Type
   Sys : Type
@@ -73,16 +56,13 @@ structure Realization where
   step : Program → Sys → Option Ev → Sys → Prop
   emit : Option Ev → Option Step
   abs : Sys → State
+  isError : Ev → Prop
   accepts : Program → Prop
   constDuration : Nat
-  image : Program → IdealProgram
-  control : ∀ p, Sys → (image p).Ctrl
-  startsAtStart : ∀ p, control p (init p) = (image p).start
-  refines : ∀ p s e t, step p s e t →
-    (∃ r, emit e = some r ∧ abs t = Step.apply (abs s) r ∧
-      (image p).next (control p s) (abs s) r (control p t)) ∨
-    (emit e = none ∧ abs t = abs s ∧ control p t = control p s)
-  imageSafe : ∀ p, accepts p → (image p).Safe constDuration
+  simulates : ∀ p, Simulates (step p) emit abs
+  stepsGuaranteed : ∀ p, VisibleSteps (step p) emit abs (stepGuarantees constDuration)
+  progress : ∀ p, accepts p → ∀ s e t, Reaches (step p) (init p) s → step p s e t →
+    ∀ ev, e = some ev → ¬ isError ev
 
 /-- A degenerate realization cannot satisfy this: accepted and rejected programs exist, and every
     constructor of `Ref.Step` is emitted at a reachable step of some accepted program. -/
@@ -91,12 +71,11 @@ def Realization.NonVacuous (R : Realization) : Prop :=
   ∀ r : Step, ∃ p, R.accepts p ∧ ∃ s e t r', Reaches (R.step p) (R.init p) s ∧ R.step p s e t ∧
     R.emit e = some r' ∧ r'.ctorIdx = r.ctorIdx
 
-/-- The single claim of the whole model: the realization is non-degenerate and every finite run of an
-    accepted program follows an allowed ideal run that satisfies all per-step guarantees. -/
+/-- The single claim of the whole model: the realization is non-degenerate and every finite run of
+    every program satisfies all per-step guarantees. -/
 def Realization.Correct (R : Realization) : Prop :=
-  R.NonVacuous ∧ ∀ p, R.accepts p → ∀ {u}, Reaches (R.step p) (R.init p) u →
-    ∃ run : Run, (R.image p).Runs (R.image p).start (R.abs (R.init p)) run ∧
-      R.abs u = State.after (R.abs (R.init p)) run ∧
+  R.NonVacuous ∧ ∀ p, ∀ {u}, Reaches (R.step p) (R.init p) u →
+    ∃ run : Run, R.abs u = State.after (R.abs (R.init p)) run ∧
       RunGuarantees R.constDuration (R.abs (R.init p)) run
 
 end Gabbro.Core.Ref
