@@ -87,6 +87,7 @@ def sicherheitVon (E : Ast.Semantik.Einheit) :
   FairLaeufe := fun K H h => Katalog.FairLaeufe K H h
   Lauf := Σ E : Ast.Semantik.Einheit, Maschine.Lauf E
   Laeufe := fun E H ρ => ρ.1 = E ∧ Maschine.Laeufe ρ.1 H ρ.2
+  LaeufeCore := fun E H ρ => ρ.1 = E ∧ Maschine.LaeufeCore ρ.1 H ρ.2
   Schnitt := fun ρ => Maschine.Schnitt ρ.1 ρ.2
   hw := fun ρ => ρ.2.hw
   Start := Katalog.AussenStart

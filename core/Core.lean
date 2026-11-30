@@ -136,6 +136,11 @@ public import Core.Katalog.Rows.RiscV.Lowering.StandardAussage
 
 public import Core.Ast.Expression.SExprRes
 
+public import Core.Ziel.Korrektheit.Beweise2.NichtinterferenzCore
+public import Core.Ziel.Korrektheit.Beweise2.SatzCore
+public import Core.Ziel.Korrektheit.Beweise2.FragmentCore
+public import Core.Ziel.Korrektheit.Beweise2.NichtinterferenzErfuellbarCore
+public import Core.Ziel.Korrektheit.Beweise2.VergleichSpurenCore
 public import Core.Ast.Aggregate.Carrier.DevicePart.Syntax
 public import Core.Ast.Aggregate.Carrier.DevicePart.State
 public import Core.Ast.Aggregate.Carrier.DevicePart.Meaning
