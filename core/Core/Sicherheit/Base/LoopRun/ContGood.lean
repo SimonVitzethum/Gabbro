@@ -91,7 +91,7 @@ def FrameGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List 
           (stop < current → ContGood n invs functions rest env) ∧
           (match body with
            | .braces block =>
-               let next : BFrame scope scope := .forLoop binding rlo rhi start stop
+               let next := BFrame.forLoop binding rlo rhi start stop
                  (current + 1) typeEq startLower stopUpper (by omega) body
                let below := BCont.cons next rest
                let below' := BCont.cons
