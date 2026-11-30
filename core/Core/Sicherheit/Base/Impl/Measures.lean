@@ -38,8 +38,7 @@ def EnclosingInv (invs : (l : LoopSite) → LoopInv l) {scope : Scope}
     ends when that frame is at the head again. -/
 def BodyRel {scope : Scope} {result : Option (Ty .value)}
     (functions : List BFunction) (condition : Expr scope .bool) (measure : Measure scope)
-    (body : BBraced result scope) (outerRest : BCont scope)
-    (env env' : Umgebung scope) : Prop :=
+    (body : BBraced result scope) (env env' : Umgebung scope) : Prop :=
   match body with
   | .braces block =>
       let loopFrame : BFrame scope scope :=
@@ -47,8 +46,8 @@ def BodyRel {scope : Scope} {result : Option (Ty .value)}
       ∃ (_final : BaseConfig), BaseSteps
         (mk env (BCont.cons (BFrame.block block)
           (BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block))
-            (BCont.cons loopFrame outerRest))) .running functions)
-        (mk env' (BCont.cons loopFrame outerRest) .running functions)
+            (BCont.cons loopFrame BCont.nil))) .running functions)
+        (mk env' (BCont.cons loopFrame BCont.nil) .running functions)
 
 /-- The invariant holds at loop entry under the enclosing invariants. -/
 def InvEntry (invs : (l : LoopSite) → LoopInv l) (occ : LoopOccurrence) : Prop :=
@@ -65,7 +64,7 @@ def LoopVC (functions : List BFunction) (invs : (l : LoopSite) → LoopInv l)
       let loop : LoopSite := .while condition measure body
       ∀ env : Umgebung scope, EnclosingInv invs enclosing env → invs loop env →
         exprBool env condition = true →
-        ∀ outerRest env', BodyRel functions condition measure body outerRest env env' →
+        ∀ env', BodyRel functions condition measure body env env' →
           invs loop env' ∧ measureValue env' measure < measureValue env measure
   | ⟨.forRange (scope := scope) name ordinary lo hi staticLo staticHi body, enclosing⟩ =>
       let loop : LoopSite := .forRange name ordinary lo hi staticLo staticHi body
