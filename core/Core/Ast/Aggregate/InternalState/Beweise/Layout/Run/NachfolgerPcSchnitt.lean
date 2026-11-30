@@ -36,7 +36,7 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
     simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.weiter,
       Rahmen.installSchema, Rahmen.bindeRegion, Zugriffsform.uebertrag,
       Fadenform.uebertrag, Rahmen.bindeGelesen, Rahmen.pass, Rahmen.setzeMass,
-      schnittSprungZiele, Id.run, List.mem_union_iff, List.mem_singleton,
+      schnittSprungZiele, Id.run, pure, List.mem_union_iff, List.mem_singleton,
       List.mem_cons, List.not_mem_nil, or_false, false_or, true_or, or_true] at hstop hmove ⊢
     repeat' first
       | split at hstop
