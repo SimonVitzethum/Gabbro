@@ -245,7 +245,9 @@ end Gabbro.Core.Speicher
   OPEN STEP (`rvwmo_to_imm`). The basis clauses are proved above: `rvwmoToImmBasis` discharges
   shape, `rf`-completeness, RMW atomicity and source-before-update from RVWMO's coherence axiom;
   `rfe_in_modell`, `coe_in_modell`, `fre_in_modell`, `detour_in_modell_pfad` and the single-step
-  `bob`/`ppo` inclusions discharge the external edges of `ar`. Four obligations remain:
+  `bob`/`ppo` inclusions discharge the external edges of `ar`. The work against the authoritative
+  RVWMO specification added rule 14 (transitive dependency chains) to `Modell.lean` and tightened
+  rules 12/13 to require the intervening instruction in program order. The remaining obligations:
 
   (1) `hb_irrefl` and `kohaerent`. A shortest `hb`-path alternates maximal `po` runs and `sw`
       steps. Each maximal `po` run bounded by `sw` runs from an acquire read to a release write,
@@ -261,21 +263,22 @@ end Gabbro.Core.Speicher
       cycle in `kohaerenzSchritt`, otherwise all coherence edges are external and the cycle lies
       in `modellSchritt`, contradicting `hk.2.2.1`.
 
-  (2) `immAr`'s `immBob` fence clauses read `G.istZaun`, but the row orders only blessed fences
-      ("blessed" = `W.fence f` of a rule-4 variant) through `ppo4`. An unblessed fence is an IMM
-      barrier with no `modellSchritt`: this is a modelling gap, not a proof gap. `scFence` in
-      `rvwmoImmZusatz` already uses `.rwrw` and is covered by `ppoVonZaunRwrw` when the fence is
-      strictly between two memory accesses.
+  (2) `immAr`'s `immBob` fence clauses read `G.istZaun`, while rule 4 needs a blessed encoding.
+      Under the premise that every fence is the full barrier `rwrw` -- which the cheap lowering's
+      target satisfies -- `immBobZaunPfadInModell` contracts a fence-mediated barrier to one rule-4
+      step. Without that premise an arbitrary fence variant gives an IMM barrier with no RVWMO
+      order: the IMM `[F]` counts every fence, the source orders only the predecessor/successor
+      pairs of the chosen encoding.
 
-  (3) `immPpo` is `[R];(deps ∪ rfi)+;[W]`. The row's `ppo9`-`ppo11` cover single steps ending in
-      a write; intermediate steps ending in a read and an internal `rfi` from a non-AMO have no
-      rule. The paper's dependency-chain PPO rules (its rules 9-13 over `deps⁺`) are missing from
-      `Modell.lean`'s rules 1-13: a transitive `addr`/`data` chain is not a single `ppo9`/`ppo10`
-      step. This is a modelling gap; `immPpoVonCtrl` and `immPpoVonRfi` cover the single-step
-      cases in `Imm/Relationen.lean`.
+  (3) `immPpo` is `[R];(deps ∪ rfi)+;[W]`. With rule 14, `immDepsInDeps` and
+      `immDepsKetteInModell` discharge dependency chains ending in a write. The `immRfi` steps of a
+      mixed chain are coherence steps (`rf`), so such a chain is an alternating model/coherence
+      path handled by (1) rather than by a single model step.
 
-  (4) `immAr`'s strong-RMW clause `stark a ∧ po a b ∧ schreibt b` has no rule: rule 1 requires
-      `poLoc`, so a strong RMW before a write at another location is not in `modellSchritt`. The
-      paper orders every access after a strong write; the row's rule set does not. `immPsc`
-      additionally needs the `hb` transfer of (1).
+  (4) `immAr`'s strong-RMW clause `stark a ∧ po a b ∧ schreibt b`: `starkPoLocInModell` discharges
+      the same-location case by rule 1; a strong write followed by a write at another location has
+      no rule (rule 1 requires `poLoc`) and needs the source's strong-write ordering as a premise.
+      `immPsc` needs the `hb` transfer of (1). For `ImmZuRC11.scBasisInAr`,
+      `scBasisInArVonZaunen` carries the SC-fence branch into IMM `ar` under full-barrier fences;
+      the SC-access branch needs the lowering of an SC access to a fence-plus-annotation pair.
 -/
