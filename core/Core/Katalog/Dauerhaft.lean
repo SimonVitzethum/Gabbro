@@ -82,6 +82,30 @@ def Plattform.persistenzhuelle : Plattform → Persistenzhuelle
 theorem Plattform.persistenzhuelle_einheit (p : Plattform) : p.persistenzhuelle.einheit = 1 := by
   cases p <;> rfl
 
+/-- The half-open atomic flush unit that contains one address. x86 CLWB/CLFLUSHOPT and AArch64
+    DC CVAP bring a whole cache line to the persistence domain, so a flush of one byte reaches
+    the other bytes of its unit as well. The old row declared a granule but left the `flush`
+    event free of any reach, which does not describe either instruction. A row with a wider
+    granule must coarsen its flush event to this unit. -/
+def Persistenzhuelle.einheitUm (h : Persistenzhuelle) (addr : Nat) : Strecke :=
+  ⟨addr - addr % h.einheit, addr - addr % h.einheit + h.einheit⟩
+
+/-- On every approved row the atomic unit is one byte, so the reach of a flush is exactly the
+    one-byte extent the `persistenz` step uses. -/
+theorem plattform_einheitUm_einByte (p : Plattform) (addr : Nat) :
+    p.persistenzhuelle.einheitUm addr = ⟨addr, addr + 1⟩ := by
+  cases p <;>
+    simp only [Plattform.persistenzhuelle, Persistenzhuelle.einheitUm,
+      Nat.mod_one, Nat.sub_zero, Nat.add_one]
+
+/-- The declared granule and the byte-level flush step are jointly satisfiable: flushing the
+    atomic unit of one address is an admitted state change on every platform row. -/
+theorem plattform_flush_einByte_erfuellbar (p : Plattform) (r : Strecke) (addr : Nat)
+    (innen : r.enthaelt (p.persistenzhuelle.einheitUm addr)) :
+    ∃ (s t : PersistZustand), persistenz r s (.flush (p.persistenzhuelle.einheitUm addr)) t := by
+  let s : PersistZustand := PersistZustand.leer (fun _ => 0)
+  exact ⟨s, s, .flush innen⟩
+
 /-- A durable step persists exactly its byte: every other address keeps its durable value.
     This is the model side of the envelope granule. -/
 theorem persistenz_dauerhaft_einByte {r : Strecke} {s : PersistZustand} {w : PersistSchreib}
