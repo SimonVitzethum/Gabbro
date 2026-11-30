@@ -60,7 +60,7 @@ def worldApply : WorldTree form → WorldState → WorldState
           | .worldEntered world _ => { s with inMonitor := false, active := world }
           | .worldResumed world _ => { s with inMonitor := false, active := world, saved := none }
           | .memoryProtected region world span =>
-              { s with protected := (region, world, span) :: s.protected }
+              { s with installed := (region, world, span) :: s.installed }
           | .environmentProvided name contract =>
               { s with environments := (name, contract) :: s.environments }
 
@@ -73,7 +73,7 @@ theorem worldApply_else (tree : WorldTree form) (s : WorldState)
     protection already installed for a world. No form can silently drop a guarantee. -/
 theorem worldApply_preserves (tree : WorldTree form) (s : WorldState) :
     (worldApply tree s).contracts = s.contracts ∧
-      (∀ entry, entry ∈ s.protected → entry ∈ (worldApply tree s).protected) := by
+      (∀ entry, entry ∈ s.installed → entry ∈ (worldApply tree s).installed) := by
   unfold worldApply
   cases h : worldEvaluate tree s with
   | none => simp [h]

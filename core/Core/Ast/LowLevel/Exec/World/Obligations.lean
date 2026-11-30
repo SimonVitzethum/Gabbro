@@ -30,7 +30,7 @@ def WorldTotalAussage : Prop :=
 def WorldPurityAussage : Prop :=
   ∀ {form} (tree : WorldTree form) (s : WorldState),
     (worldApply tree s).contracts = s.contracts ∧
-      (∀ entry, entry ∈ s.protected → entry ∈ (worldApply tree s).protected)
+      (∀ entry, entry ∈ s.installed → entry ∈ (worldApply tree s).installed)
 
 def WorldElseAussage : Prop :=
   ∀ {form} (tree : WorldTree form) (s : WorldState),
