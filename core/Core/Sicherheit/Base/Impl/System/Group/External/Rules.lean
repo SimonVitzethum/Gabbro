@@ -110,7 +110,7 @@ theorem extAskStep : SysStep extSystem extAskEvent extAfterAsk := by
   · rfl
   · rfl
   · change extMsg ∉ (Shared.empty (fun c => c)).answered
-    simp only [Shared.empty, List.not_mem_nil]
+    simp only [Shared.empty, List.not_mem_nil, not_false_eq_true]
   · rfl
   · rfl
 
@@ -133,24 +133,22 @@ theorem extReadStep : SysStep extAfterEmit extReadEvent extAfterRead := by
   apply SysStep.extStep (externalRules GroupRules.empty) .deviceRead
   change deviceReadRule extAfterEmit extReadEvent extAfterRead
   change ∃ c, deviceReadRuleAt c extAfterEmit extReadEvent extAfterRead
-  refine ⟨0, Or.inl ⟨extDev, extCap, ?_, ?_, ?_, ?_, ?_⟩⟩
+  refine ⟨0, Or.inl ⟨extDev, extCap, ?_, rfl, ?_, rfl, rfl⟩⟩
   · refine ⟨?_, ?_⟩
     · rintro ⟨ev, hmem, hctx, horder⟩
       change ev ∈ (Shared.empty (fun c => c)).events at hmem
-      simp only [Shared.empty, List.not_mem_nil] at hmem
-    · refine ⟨extCap, ?_, ?_, ?_⟩
-      · rfl
+      simp only [Shared.empty, List.not_mem_nil, not_false_eq_true] at hmem
+      exact False.elim hmem
+    · refine ⟨extCap, rfl, ?_, ?_, rfl⟩
       · change extCap ∈ extShared.held 0
         simp only [extShared, extCap, if_true, List.mem_singleton]
       · change extShared.cells extDev = some extCell
         simp only [extShared, extDev, extCell, if_true]
-      · rfl
-  · rfl
-  · change extCap ∈ extShared.held 0
-    simp only [extShared, extCap, if_true, List.mem_singleton]
-  · change extShared.cells extDev = some extCell
-    simp only [extShared, extDev, extCell, if_true]
-  · rfl
+  · refine ⟨?_, extCell, ?_, rfl, rfl⟩
+    · change extCap ∈ extShared.held 0
+      simp only [extShared, extCap, if_true, List.mem_singleton]
+    · change extShared.cells extDev = some extCell
+      simp only [extShared, extDev, extCell, if_true]
 
 /-- A non-empty run of three real steps of the external group over two contexts. -/
 def ExternalSatisfiableAussage : Prop :=
