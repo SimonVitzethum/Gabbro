@@ -27,6 +27,9 @@ def NachfolgerPcSchnittAussage : Prop :=
     (b.auswerten r live).pc ≠ r.pc →
     (b.auswerten r live).pc ∈ schnittSprungZiele b r.pc ∪ {r.pc + 1}
 
+private theorem mem_union_singleton_probe (l : List Nat) (x : Nat) : x ∈ l ∪ {x} := by
+  simp
+
 set_option maxHeartbeats 800000 in
 theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
   intro b r live hcall hstop hmove
