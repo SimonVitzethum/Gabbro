@@ -14,13 +14,11 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- Event `i` uses the handle `h` of the context `c`: an access, a free, a quarantine, a grant, a
-    shrinking, a cryptographic operation, a wrap, an erase, a persist, a revoke or a take-back. -/
+/-- Event `i` uses the handle `h` of the context `c`: an access, a free, a quarantine, a shrinking, a cryptographic operation, a wrap, an erase, a persist, a revoke or a take-back. -/
 def Ev.Uses : Ev → Ctx → Handle → Prop
   | .access h e .., c, h' => h' = h ∧ e.ctx = c
   | .free c h .., c', h' => c' = c ∧ h' = h
   | .quarantine c h, c', h' => c' = c ∧ h' = h
-  | .grant c _ h _, c', h' => c' = c ∧ h' = h
   | .protect c h _, c', h' => c' = c ∧ h' = h
   | .crypto c key .., c', h' => c' = c ∧ h' = key
   | .wrap c key _, c', h' => c' = c ∧ h' = key
@@ -30,16 +28,16 @@ def Ev.Uses : Ev → Ctx → Handle → Prop
   | .takeBack c h, c', h' => c' = c ∧ h' = h
   | _, _, _ => False
 
-/-- Spatial safety: an access lies inside the extent of the cell of its handle, through a handle the
-    context holds, and a write needs the write right. -/
+/-- Spatial safety: an access lies inside the extent of the cell of its handle, and a write needs the
+    write right. -/
 def Spatial (x : Execution) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) →
-    x.Holds e.ctx h i ∧ (e.kind.writes = true → h.write = true) ∧
+    (e.kind.writes = true → h.write = true) ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
       h.base ≤ e.loc ∧ e.loc < h.base + size
 
-/-- Temporal safety: every event that uses a handle uses a held handle of a cell that is alive at that
-    event; a cell is ended at most once, and a cell is created once. -/
+/-- Temporal safety: every event that uses a handle (other than a grant, see `Confined`) uses a held handle of
+    a cell that is alive at that event; a cell is ended at most once, and a cell is created once. -/
 def Temporal (x : Execution) : Prop :=
   (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen) ∧
   (∀ f g base gen, x.Ends f base gen → x.Ends g base gen → f = g) ∧
@@ -78,9 +76,9 @@ def Current (x : Execution) : Prop :=
 def NoLeak (x : Execution) : Prop :=
   ∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i → ∃ f, x.Ends f h.base h.gen ∧ Hb x f i
 
-/-- Confinement: a grant passes only a handle that the granting context holds. -/
+/-- Confinement: a grant passes only a handle that the granting context holds and whose cell is alive. -/
 def Confined (x : Execution) : Prop :=
-  ∀ i c d h a, x.event i = some (.grant c d h a) → x.Holds c h i
+  ∀ i c d h a, x.event i = some (.grant c d h a) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
 
 /-- Rights only shrink: a shrunken handle keeps a subset of the rights of a handle the context held. -/
 def RightsShrink (x : Execution) : Prop :=
