@@ -152,8 +152,13 @@ theorem firstEntryEmbedding_erfuellbar :
       threadContexts := [{ slot := 0, pc := 0, cycles := 0 }]
       threadDomains := [(0, 0), (1, 0)] }
   refine ⟨Niedrig.startFrame f, .faden 0, 1, 7, ?_, ?_⟩
-  · decide
-  · decide
+  · omega
+  · have h10 : (1 : Nat) == 0 = false := rfl
+    have h01 : (0 : Nat) == 1 = false := rfl
+    simp only [Niedrig.install, withFrame, Niedrig.startFrame, Zustand.start, Function.update_self,
+      Niedrig.switchAdmissible, Niedrig.hasThread, Niedrig.sameDomainOrDeclared, Niedrig.domainOf,
+      f, List.any_cons, List.any_nil, List.find?_cons, List.find?_nil,
+      beq_self_eq_true, h10, h01, Option.map_some, Bool.true_or, Bool.and_true]
 
 /-- The machine-level first-entry effect of the real machine: both simulations, both channels of
     the switch, and the two independent specifications of the focused machine. -/
