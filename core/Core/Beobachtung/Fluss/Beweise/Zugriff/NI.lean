@@ -23,7 +23,7 @@ open Ast.Semantik (Fragment Befehl)
 def ZugriffFormNIAussage : Prop :=
   ∀ (p : Fragment) (plattform : Plattform) (z : Ast.Semantik.Zugriffsform),
     RegelFluss (p.einheit plattform) (Befehl.zugriff z) →
-      RegelNIPflicht (p.einheit plattform) (Befehl.zugriff z)
+      RegelNIPflichtCore (E := p.einheit plattform) (Befehl.zugriff z)
 
 theorem zugriffFormNI : ZugriffFormNIAussage := by
   intro p plattform z fluss

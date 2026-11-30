@@ -172,15 +172,29 @@ theorem VergleichSpurenAussage.erfuellbar (P : Plattform) :
   exact ⟨einheitVon P trivialUnit, H, H, ρ, ρ, (Annahme.Quelle.akzeptiert_elaboriert_iff P trivialUnit).2 (trivialUnit_akzeptiert P),
     ⟨lauf, lauf, rfl, rfl, rfl⟩⟩
 
+/-- The premises of the core trace-comparison obligation hold jointly: the accepted empty unit's
+    admitted run is a reflexive hardware-core comparison. -/
+theorem vergleichCoreSpuren_erfuellbar :
+    ∃ (E : Ast.Semantik.Einheit) (H₁ H₂ : Umgebung) (ρ₁ ρ₂ : Lauf E),
+      Annahme.Quelle.Akzeptiert E ∧ Beobachtung.VergleichCore E H₁ H₂ ρ₁ ρ₂ := by
+  obtain ⟨H, _, _, ρ, lauf⟩ := trivialUnit_lauf Plattform.x86_64
+  exact ⟨einheitVon Plattform.x86_64 trivialUnit, H, H, ρ, ρ,
+    (Annahme.Quelle.akzeptiert_elaboriert_iff Plattform.x86_64 trivialUnit).2
+      (trivialUnit_akzeptiert Plattform.x86_64),
+    ⟨lauf.core, lauf.core, rfl, rfl, rfl⟩⟩
+
 /-- The five legs of the goal hold jointly as soon as the two open ones are supplied: image validity, form
     coverage, progress and noninterference are proved here; `SchrankenAkzeptiertAussage` is the leg still
     open (M9). The progress leg is closed by `fortschritt_akzeptiert` from the two run premises. -/
 theorem ZielAusTeilenAussage.erfuellbar
     (fortschritt : FortschrittAkzeptiertAussage)
-    (schranken : SchrankenAkzeptiertAussage Plattform.x86_64) :
-    ∃ (P : Plattform) (B : FormBeleg), BildGueltigAussage P ∧ FormenGedecktAussage P B ∧
+    (schranken : SchrankenAkzeptiertAussage Plattform.x86_64)
+    (spuren : VergleichCoreSpurenAussage) :
+    ∃ (P : Plattform) (B : FormBeleg),
+      BildGueltigAussage P ∧ FormenGedecktAussage P B ∧
       FortschrittAkzeptiertAussage ∧ SchrankenAkzeptiertAussage P ∧ NIAkzeptiertAussage P :=
-  ⟨Plattform.x86_64, beleg, bildGueltig _, beleg_gedeckt, fortschritt, schranken, niAkzeptiert _⟩
+  ⟨Plattform.x86_64, beleg, bildGueltig _, beleg_gedeckt,
+    fortschritt, schranken, niAkzeptiert _⟩
 
 /-- A leg of the composition is a real restriction: a registry whose form never occurs breaks coverage. -/
 theorem ZielAusTeilenAussage.nichtTrivial :

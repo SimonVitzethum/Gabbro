@@ -72,4 +72,26 @@ theorem zielNI_core_aus_spuren (P : Katalog.Plattform) (B : FormBeleg)
       (Beobachtung.NiedrigeBeob E rechtsLauf)
     exact spuren links.2 coreRechts.2 umgebung (start₂.symm ▸ niedrig) gleich
 
+/-- The lifted frame statement follows from hwcore3's core trace obligation: the earlier theorem already
+    quantifies over `HardwareCore` environments and `LaeufeCore` runs, so adding the acceptance premise of
+    `Ziel.NI` is the only difference. -/
+theorem zielNI_core_fertig (P : Katalog.Plattform) (B : FormBeleg)
+    (spuren : ∀ {E : Ast.Semantik.Einheit} {H₁ H₂ : Katalog.Umgebung}
+        {ρ₁ ρ₂ : Maschine.Lauf E},
+      Maschine.LaeufeCore E H₁ ρ₁ → Maschine.LaeufeCore E H₂ ρ₂ →
+      Beobachtung.GleicheNiedrigeUmgebung E H₁ H₂ →
+      Beobachtung.NiedrigGleich E ρ₁.start ρ₂.start →
+      Beobachtung.GleichePolitik E ρ₁ ρ₂ →
+      Beobachtung.NiedrigAequiv E (Beobachtung.NiedrigeBeob E ρ₁)
+        (Beobachtung.NiedrigeBeob E ρ₂)) :
+    Ziel.NI (R₀ P B) := by
+  intro E H₁ H₂ ρ₁ s₂ _ hw₁ hw₂ lauf umgebung zul niedrig
+  obtain ⟨exist, spur⟩ :=
+    zielNI_core_aus_spuren P B spuren E H₁ H₂ ρ₁ s₂ hw₁ hw₂ lauf umgebung zul niedrig
+  rcases exist with ⟨ρ₂, tag₂, kern₂, start, politik⟩
+  refine ⟨?_, ?_⟩
+  · exact ⟨ρ₂, ⟨tag₂, kern₂⟩, start, politik⟩
+  · intro ρ₂ kern₂' start' politik'
+    exact spur ρ₂ kern₂' start' politik'
+
 end Gabbro.Core.Ziel.Korrektheit
