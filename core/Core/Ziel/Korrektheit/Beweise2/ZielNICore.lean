@@ -89,8 +89,9 @@ theorem zielNI_core_fertig (P : Katalog.Plattform) (B : FormBeleg)
   obtain ⟨exist, spur⟩ :=
     zielNI_core_aus_spuren P B spuren E H₁ H₂ ρ₁ s₂ hw₁ hw₂ lauf umgebung zul niedrig
   rcases exist with ⟨ρ₂, tag₂, kern₂, start, politik⟩
-  refine ⟨⟨⟨ρ₂, ⟨tag₂, kern₂⟩, start, politik⟩, ?_⟩⟩
-  intro ρ₂ kern₂' start' politik'
-  exact spur ρ₂ kern₂' start' politik'
+  refine ⟨?_, ?_⟩
+  · exact ⟨ρ₂, ⟨tag₂, kern₂⟩, start, politik⟩
+  · intro ρ₂ kern₂' start' politik'
+    exact spur ρ₂ kern₂' start' politik'
 
 end Gabbro.Core.Ziel.Korrektheit
