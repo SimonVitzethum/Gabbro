@@ -235,7 +235,7 @@ theorem parWitnessPerm : List.Perm parWitnessSteps parWitnessStepsOther := by
   simp only [parWitnessSteps, parWitnessStepsOther]
   exact List.Perm.swap _ _ []
 
-/-- The two interleavings reach the same end state; the premises of `gabbro_deterministic_block`
+/-- The two interleavings reach the same end state; the premises of `parallelModelDeterministic`
     hold jointly, so the determinism statement is not vacuous. -/
 def ParallelInterleavingSatisfiableAussage : Prop :=
   ∃ (s : ParallelState) (answers₁ answers₂ : Nat → Nat),
@@ -264,7 +264,7 @@ def ParallelBlockAussage : Prop :=
 
 theorem parallelBlock_aussage : ParallelBlockAussage := by
   refine ⟨parallelIndexInjective, parallelWriteDisjoint, parallelDecision, parallelDiamond,
-    parallelRunsConverge, parallelFrame, parallelAnswerNeverHalts, gabbro_deterministic_block,
+    parallelRunsConverge, parallelFrame, parallelAnswerNeverHalts, parallelModelDeterministic,
     reduceFixedOrder, reduceOrderIndependent, reduceRefusal, parallelFor_satisfiable,
     parallelAnd_satisfiable, reduce_satisfiable, parallelInterleaving_satisfiable⟩
 
