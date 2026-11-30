@@ -52,7 +52,7 @@ theorem pc_im_band_am_kontextschritt
   let live := Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand k)
   have hlokal_c : (ρ.zeit.zustand (k + 1)).lokal c = b.auswerten r live := by
     rw [hlokal, hu]
-    rfl
+    simp only [r, live]
   have hpcP := (segmentPredicate_daten plan m off c ρ t (k + 1) hP).1
     (k + 1) (by omega) (by omega)
   by_cases hmove : (b.auswerten r live).pc = r.pc
@@ -77,9 +77,13 @@ theorem pc_im_band_am_kontextschritt
     have hpos : ((ρ.zeit.zustand k).lokal c).pc - o < m0.fragment.code.length := by omega
     have hpceq : ((ρ.zeit.zustand k).lokal c).pc =
         o + (((ρ.zeit.zustand k).lokal c).pc - o) := by omega
+    have hnach'' : ((ρ.zeit.zustand (k + 1)).lokal c).pc ∈
+        schnittSprungZiele b ((ρ.zeit.zustand k).lokal c).pc ∨
+        ((ρ.zeit.zustand (k + 1)).lokal c).pc = ((ρ.zeit.zustand k).lokal c).pc + 1 := by
+      simpa only [List.mem_union_iff, List.mem_singleton] using hnach'
     have hpcInBand0 : o ≤ ((ρ.zeit.zustand (k + 1)).lokal c).pc ∧
         ((ρ.zeit.zustand (k + 1)).lokal c).pc < o + m0.fragment.code.length := by
-      rcases hnach' with ht | ht
+      rcases hnach'' with ht | ht
       · have hback := sprungZielInnen_rueck
           (((ρ.zeit.zustand k).lokal c).pc - o) m0.fragment.code.length b hzi
         have ho_le : o ≤ ((ρ.zeit.zustand (k + 1)).lokal c).pc := by
@@ -99,8 +103,7 @@ theorem pc_im_band_am_kontextschritt
             m0.fragment.code.length b hpos hcall hzi _ htpos
         exact ⟨ho_le, by omega⟩
       · have hfall : ((ρ.zeit.zustand (k + 1)).lokal c).pc =
-            ((ρ.zeit.zustand k).lokal c).pc + 1 := by
-          simpa only [List.mem_singleton] using ht
+            ((ρ.zeit.zustand k).lokal c).pc + 1 := ht
         by_cases hlt : ((ρ.zeit.zustand k).lokal c).pc + 1 < o + m0.fragment.code.length
         · omega
         · exfalso
@@ -145,7 +148,7 @@ theorem segmentPredicate_am_kontextschritt
     (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
     (m : Modul) (off : Nat) (hband : (off, m) ∈ modulBaender plan.module 0) (c : Kontext)
     (ρ : I.Lauf ((verknuepfteFragmente plan).einheit plan.plattform)) (k t : Nat)
-    (hP : segmentPredicate plan m off c ρ t (k + 1))
+    (hkt : k < t) (hP : segmentPredicate plan m off c ρ t (k + 1))
     (w : PUnit) (p : Plan) (spur : SchrittSpur Zelle Int) (u : Zustand)
     (keinAbsturz : (ρ.hw.angebot k).crash = false)
     (regel : ((verknuepfteFragmente plan).einheit plan.plattform).system.ISchritt
