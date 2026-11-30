@@ -50,7 +50,7 @@ def sbfRang : SbFEv → Nat
   | .ar => 6
   | .br => 7
 
-local macro "sbf_klein" : tactic => `(tactic| simp only [sbfPo, sbfMo, sbfRf, sbfLab, sbfRang, Art.schreibt, Art.liest, reduceCtorEq, ne_eq, not_false_eq_true, not_true_eq_false, false_or, or_false, true_or, or_true, false_and, and_false, true_and, and_true, false_implies, true_implies, imp_true_iff] <;> decide)
+local macro "sbf_klein" : tactic => `(tactic| simp only [sbfPo, sbfMo, sbfRf, sbfLab, sbfRang, Art.schreibt, Art.liest, reduceCtorEq, ne_eq, not_false_eq_true, not_true_eq_false, false_or, or_false, true_or, or_true, false_and, and_false, true_and, and_true, false_implies, true_implies, imp_true_iff] <;> (first | contradiction | decide))
 
 theorem sbf_po_rang {a b : SbFEv} (h : sbfPo a b) : sbfRang a < sbfRang b := by
   revert h
