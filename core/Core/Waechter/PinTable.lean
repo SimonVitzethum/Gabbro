@@ -177,6 +177,17 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltRahmenAussage, 7718700285144629876),
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltErfuellbarAussage, 10579121864423085419),
   (`Gabbro.Core.Ast.LowLevel.IrqLaufVerfeinerungAussage, 15828424484904046290),
+  (`Gabbro.Core.Ast.SurfaceEffect.SurfaceEffectAussage, 13537948913124139317),
+  (`Gabbro.Core.Ast.DevicePart.DevicePartAussage, 906131820859447671),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.ExplainsConfigAussage, 16801278195231747369),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.ExplainsConfigErfuellbarAussage, 1123449849679904763),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.ExplainsConfigAcceptedErfuellbarAussage, 15094670877545600613),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.RankCycleExplainsAussage, 10244479812837817751),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.RankCycleErfuellbarAussage, 11396333995382295647),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.RankCycleAcceptedErfuellbarAussage, 9963595628368777243),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowExplainsAussage, 5212128518974305400),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowErfuellbarAussage, 9277512303469668516),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowAcceptedErfuellbarAussage, 9870317372634825010),
   (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KohaerenzInternAussage, 17218636779801144634),
   (`Gabbro.Core.Ast.LowLevel.CodeIn.CodeEmbeddingEffectAussage, 15744997287266479211),
   (`Gabbro.Core.Annahme.Erklaerung.RefuseIndexExplainsAussage, 13905045180112162337),
@@ -191,7 +202,13 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardErfuellbarAussage, 551125701249664955),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardNichtUeberfencedAussage, 17006239517409541242),
   (`Gabbro.Core.Ast.SExpr.ResSugarAussage, 7340766941333625019),
-  (`Gabbro.Core.Ast.SExpr.ResPremisesSatisfiableAussage, 7020954990774588775)
+  (`Gabbro.Core.Ast.SExpr.ResPremisesSatisfiableAussage, 7020954990774588775),
+  (`Gabbro.Core.Policy.PolicyReleaseParseAgreementAussage, 13322255231105410439),
+  (`Gabbro.Core.Policy.PolicyLabelParseAgreementAussage, 4831505041116866396),
+  (`Gabbro.Core.Policy.PolicyInterfaceParseAgreementAussage, 9664041233060495204),
+  (`Gabbro.Core.Policy.PolicyParseErfuellbarAussage, 10097350767390042192),
+  (`Gabbro.Core.Policy.PolicyInterfaceErfuellbarAussage, 10296209211889177235),
+  (`Gabbro.Core.Policy.PolicyInterfaceTextAgreementAussage, 349177393309318395)
 ]
 
 end Gabbro.Core.Waechter
