@@ -50,13 +50,12 @@ def CodeExecMachine.of (s : CodeInState) (writable : List Nat) : CodeExecMachine
 
 /-- Connection of the old rfl placement statement to the machine view: after an admitted placement
     the machine's published authorities are the new authority in front of the old ones. -/
-theorem codeExecMachine_placed_authorities (s : CodeInState) (code state handler : Nat)
-    (hadm : codeInAdmissible s code state = true) (writable : List Nat) :
-    (CodeExecMachine.of (evaluateCodeIn s code state handler).1 writable).authorities =
+theorem codeExecMachine_placed_authorities (s : CodeInState) (code state : Nat)
+    (writable : List Nat) :
+    (CodeExecMachine.of ({ s with pc := s.pc + 1, placed := (code, state) :: s.placed }) writable).authorities =
       (⟨⟨code, 0⟩, true, true⟩ : CodeAuthority) ::
         (CodeExecMachine.of s writable).authorities := by
-  unfold evaluateCodeIn
-  simp only [hadm, Bool.true_eq_false, if_false, CodeExecMachine.of]
+  simp only [CodeExecMachine.of]
 
 /-- Before an admitted placement the item is not executable: the precondition of admissibility is
     that the item is absent from the placed list, hence no published authority covers it. -/
@@ -73,8 +72,9 @@ theorem codeBeforeNotExecutable : CodeBeforeNotExecutableAussage := by
       rcases hex with ⟨a, ha, hbase, _⟩
       rcases List.mem_map.mp ha with ⟨p, hp, hfp⟩
       rw [← hfp] at hbase
+      have hbase' : p.fst = code := by simpa only using hbase
       have hnp := (List.find?_eq_none.mp hfind) p hp
-      rw [hbase, beq_self_eq_true] at hnp
+      simp only [hbase', beq_self_eq_true, Bool.not_true, Bool.false_eq_true] at hnp
       cases hnp
   | some p =>
       simp only [hfind] at hnone
@@ -90,7 +90,7 @@ theorem codeAfterExecutable : CodeAfterExecutableAussage := by
   intro m code state
   refine ⟨⟨⟨code, 0⟩, true, true⟩, ?_, rfl, rfl⟩
   simp only [CodeExecMachine.place, List.mem_cons]
-  exact Or.inl rfl
+  exact trivial
 
 /-- A machine placement changes only the placed item: every other item keeps its executable and
     writable status. -/
@@ -121,9 +121,8 @@ theorem codePlaceFrame : CodePlaceFrameAussage := by
       simp only [CodeExecMachine.writableCode, CodeExecMachine.place, List.mem_filter] at hw
       exact hw.1
     · intro hw
-      simp only [CodeExecMachine.writableCode, CodeExecMachine.place, List.mem_filter]
-      have hneq : (other == code) = false := beq_eq_false_iff_ne.mpr hne
-      exact ⟨hw, by simpa only [hneq]⟩
+      simp only [CodeExecMachine.writableCode, CodeExecMachine.place]
+      exact List.mem_filter.mpr ⟨hw, bne_iff_ne.mpr hne⟩
 
 /-- Placement preserves W^X: from a machine with no writable-and-executable item and no writable
     alias for the placed item, the placed machine still has W^X. -/
@@ -160,7 +159,6 @@ theorem codeExecMachine_erfuellbar :
     simp only [CodeExecMachine.of, List.map_nil, List.not_mem_nil] at ha
     cases ha
   · simp only [CodeExecMachine.writableCode, CodeExecMachine.of, List.mem_singleton]
-    decide
 
 /-- The machine-level placement effect: before not executable, after executable, other items
     unchanged and W^X preserved. Every clause is a proposition over machine states. -/

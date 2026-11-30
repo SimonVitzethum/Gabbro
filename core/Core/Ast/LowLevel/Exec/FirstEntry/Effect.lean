@@ -28,14 +28,16 @@ def FirstEntryMachine.switchTo (ts : ThreadState) (target : Nat) : ThreadState :
     the installed list, matching the frame installed into the thread table. -/
 theorem firstEntryMachine_installed_of_evaluate (s : FirstEntryState) (entry target handler : Nat)
     (hadm : firstEntryAdmissible s entry target = true) :
-    (evaluateFirstEntry s entry target handler).1.installed = entry :: s.installed := by
+    evaluateFirstEntry s entry target handler =
+      some ({ s with pc := s.pc + 1, installed := entry :: s.installed }, .frameInstalled) := by
   unfold evaluateFirstEntry
   simp only [hadm, Bool.true_eq_false, if_false]
 
 /-- The machine switch agrees with the admitted branch of the context switch rule. -/
 theorem firstEntryMachine_switch_of_evaluate (ts : ThreadState) (target handler : Nat)
     (hadm : switchAdmissible ts ts.current target = true) :
-    FirstEntryMachine.switchTo ts target = (evaluateSwitch ts target handler).1 := by
+    evaluateSwitch ts target handler =
+      some (FirstEntryMachine.switchTo ts target, .switched ts.current target) := by
   unfold evaluateSwitch
   simp only [hadm, Bool.true_eq_false, if_false, FirstEntryMachine.switchTo]
 
@@ -60,6 +62,7 @@ theorem firstEntryFrameRoundtrip : FirstEntryFrameRoundtripAussage := by
   intro ts entry target hne
   simp only [FirstEntryMachine.switchTo, FirstEntryMachine.install, FirstEntryMachine.frame,
     contextAt, List.find?_cons, beq_self_eq_true, reduceIte, Option.map_some]
+  exact ⟨trivial, trivial, trivial⟩
 
 /-- A freshly installed slot is held by the core, so the context switch rule admits the switch into
     it once the domain condition holds. -/

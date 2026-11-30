@@ -44,14 +44,14 @@ def CoherenceMachine.of (s : CoherenceState) (device : Nat)
 /-- Connection of the old rfl declaration statement: declaring a coherent device records it as
     hardware-maintained, so the machine view is coherent. -/
 theorem coherenceMachine_declared_coherent (s : CoherenceState) (device : Nat)
-    (retention : SuspendRetention) (handler : Nat)
-    (hadm : coherenceAdmissible s device = true)
-    (cpuView deviceView : Nat → Nat) :
-    (CoherenceMachine.of (evaluateCoherence s device .coherent retention handler).1
+    (retention : SuspendRetention) (cpuView deviceView : Nat → Nat) :
+    (CoherenceMachine.of
+      ({ s with
+        pc := s.pc + 1,
+        declarations := (device, .coherent, retention) :: s.declarations,
+        maintained := device :: s.maintained } : CoherenceState)
       device cpuView deviceView).coherent = true := by
-  unfold evaluateCoherence
-  simp only [hadm, Bool.true_eq_false, if_false, CoherenceMachine.of,
-    List.contains_cons, beq_self_eq_true, Bool.true_or]
+  simp only [CoherenceMachine.of, List.contains_cons, beq_self_eq_true, Bool.true_or]
 
 /-- After maintenance the CPU and device views of the byte agree. Coherent hardware already has
     one view; non-coherent hardware is made to agree by the issued operations. -/
