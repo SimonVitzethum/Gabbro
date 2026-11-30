@@ -56,10 +56,10 @@ theorem persist : PersistAussage := by
     rcases h with h | h
     · rcases h with ⟨c, step, hok, he, ht⟩
       rw [he]
-      exact ⟨rfl, rfl⟩
+      exact ⟨rfl, by rw [ht]⟩
     · rcases h with ⟨c, step, hnot, he, ht⟩
       rw [he]
-      exact ⟨rfl, rfl⟩
+      exact ⟨rfl, by rw [ht]⟩
   · intro s t h
     rcases h with h | h
     · rcases h with ⟨c, step, hok, he, ht⟩

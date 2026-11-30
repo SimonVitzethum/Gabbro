@@ -77,13 +77,13 @@ theorem protectedRead : ProtectedReadAussage := by
   · intro s e t h
     rcases h with h | h
     · rcases h with ⟨c, via, loc, authBy, hok, he, ht⟩
+      rcases hok with ⟨husable, hcell, hnewest, hkey⟩
       left
       refine ⟨protectedReadStep s c via loc authBy, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · rw [he]
         rfl
       · rw [ht]
-      · rcases hok with ⟨husable, hcell, hnewest, hkey⟩
-        unfold protectedReadStep protectedReadEv Ref.memorySafeAt
+      · unfold protectedReadStep protectedReadEv Ref.memorySafeAt
         constructor
         · exact husable
         · rcases hcell with ⟨cell, hcells, hlo, hhi⟩
