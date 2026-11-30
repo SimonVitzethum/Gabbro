@@ -156,14 +156,16 @@ theorem protect_rights (s : BaseSystem) (p : ProtectReq) (h : protectOk s p) :
 theorem protect_guarantees (s : BaseSystem) (p : ProtectReq) (h : protectOk s p) :
     RefGuarantees s.toRef (protectStep p) := by
   simp only [protectStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt,
-    Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self]
+    Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self, and_true]
+  exact h.2.1
 
 def protectCase : Prop := StepRuleCase protectOk protectStep protectRule
 
 theorem protect_case : protectCase := by
-  exact stepRule_case (fun _ _ _ => by
+  exact stepRule_case (fun p s h => by
     simp only [protectStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt,
-      Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self])
+      Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self, and_true]
+    exact h.2.1)
     (fun _ _ _ => Iff.rfl)
 
 /-- The rights guarantee of a successful protect follows from its premises. -/
