@@ -1,7 +1,9 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.Group.CommonRef
+public import Core.Sicherheit.Base.Impl.Satisfiable
 public import Core.Sicherheit.Base.External
+public import Core.Sicherheit.Ref.Properties2
 
 /-
   Address space rules: `map`, `unmap`, `protect`, `flush`. A map is a `Ref.alloc`, an unmap is a
@@ -112,34 +114,109 @@ def unmapFrame : Prop := RuleFrame unmapRule
 theorem unmap_frame : unmapFrame := by
   exact stepRule_frame (fun _ _ _ => Iff.rfl)
 
-/-- `protect` has no reference step: rights are not represented in `Ref.State`. -/
+/-- The bit of one checked protection right in the rights set of a handle. -/
+def rightBit : BRight → Nat
+  | .read => 1
+  | .write => 2
+  | .execute => 4
+
+/-- The rights set carried by a `Ref.Step.protect`. -/
+def rightsNat : List BRight → Nat
+  | [] => 0
+  | r :: rs => rightBit r + rightsNat rs
+
 structure ProtectReq where
   c : Ref.Ctx
   base : Nat
   via : Ref.Cap
   rights : List BRight
 
+/-- A protect needs a usable handle and must only shrink its rights: the encoded rights must already
+    be contained in the rights of the held handle of the same generation. -/
 def protectOk (s : BaseSystem) (p : ProtectReq) : Prop :=
-  Active s p.c ∧ Ref.Usable s.toRef p.c p.via ∧ p.via.loc = p.base
+  Active s p.c ∧ Ref.Usable s.toRef p.c p.via ∧ p.via.loc = p.base ∧
+    ∃ old ∈ s.toRef.held p.c, old.loc = p.via.loc ∧ old.gen = p.via.gen ∧
+      Nat.land (rightsNat p.rights) old.rights = rightsNat p.rights
+
+/-- The reference step of a protect. -/
+def protectStep (p : ProtectReq) : Ref.Step :=
+  Ref.Step.protect p.c p.via (rightsNat p.rights)
 
 def protectRule : GroupRule := fun s e t =>
-  ∃ p : ProtectReq, ruleFrom (fun u => protectOk u p) none (fun u => u)
-    ErrorKind.accessWithoutHandle s e t
+  ∃ p : ProtectReq, ruleFrom (fun u => protectOk u p) (some (protectStep p))
+    (fun u => applyStep u (protectStep p)) ErrorKind.accessWithoutHandle s e t
 
-def protectCase : Prop := SilentRuleCase protectOk protectRule
+/-- The shrink premise implies the reference rights guarantee. -/
+theorem protect_rights (s : BaseSystem) (p : ProtectReq) (h : protectOk s p) :
+    Ref.rightsOnlyShrinkAt s.toRef (protectStep p) := by
+  rcases h with ⟨_, _, _, old, hold, hloc, hgen, hshrink⟩
+  simp only [protectStep, Ref.rightsOnlyShrinkAt]
+  exact ⟨old, hold, hloc, hgen, hshrink⟩
+
+theorem protect_guarantees (s : BaseSystem) (p : ProtectReq) (h : protectOk s p) :
+    RefGuarantees s.toRef (protectStep p) := by
+  simp only [protectStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt,
+    Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self]
+
+def protectCase : Prop := StepRuleCase protectOk protectStep protectRule
 
 theorem protect_case : protectCase := by
-  exact silentRule_case (fun _ _ _ => Iff.rfl)
+  exact stepRule_case (fun _ _ _ => by
+    simp only [protectStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt,
+      Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self])
+    (fun _ _ _ => Iff.rfl)
+
+/-- The rights guarantee of a successful protect follows from its premises. -/
+def ProtectRightsAussage : Prop :=
+  ∀ s e t, protectRule s e t →
+    (∃ p : ProtectReq, protectOk s p ∧ Ref.rightsOnlyShrinkAt s.toRef (protectStep p)) ∨
+    (e = some (.error ErrorKind.accessWithoutHandle) ∧ t = s)
+
+theorem protect_rights_aussage : ProtectRightsAussage := by
+  intro s e t hr
+  rcases hr with ⟨p, hp | hp⟩
+  · exact Or.inl ⟨p, hp.1, protect_rights s p hp.1⟩
+  · exact Or.inr ⟨hp.2.1, hp.2.2⟩
 
 def protectErrorIff : Prop := RuleErrorIff protectOk ErrorKind.accessWithoutHandle protectRule
 
 theorem protect_errorIff : protectErrorIff := by
-  exact silentRule_errorIff (fun _ _ _ => Iff.rfl)
+  exact stepRule_errorIff (fun _ _ _ => Iff.rfl)
 
 def protectFrame : Prop := RuleFrame protectRule
 
 theorem protect_frame : protectFrame := by
-  exact silentRule_frame (fun _ _ _ => Iff.rfl)
+  exact stepRule_frame (fun _ _ _ => Iff.rfl)
+
+/-- The protect premises are jointly satisfiable: a live context with a held handle and no added
+    rights. -/
+theorem protect_erfuellbar : ∃ (s : BaseSystem) (p : ProtectReq), protectOk s p := by
+  let cell : Ref.Cell :=
+    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
+  let cap : Ref.Cap := { loc := 10, gen := 0, write := true }
+  let s : BaseSystem :=
+    { contexts := fun c => if c = 0 then some c0 else none
+      domain := fun c => c
+      status := fun _ => .running
+      shared := { (Shared.empty (fun c => c)) with
+        cells := fun b => if b = 10 then some cell else none
+        held := fun c => if c = 0 then [cap] else [] } }
+  refine ⟨s, ⟨0, 10, cap, []⟩, ?_⟩
+  refine ⟨?_, ?_, rfl, ?_⟩
+  · refine ⟨?_, ?_⟩
+    · change (if (0 : Nat) = 0 then some c0 else none) ≠ none
+      rw [if_pos rfl]
+      exact Option.some_ne_none c0
+    · rfl
+  · refine ⟨?_, ?_⟩
+    · simp only [s, BaseSystem.toRef, cap, if_pos, List.mem_singleton]
+    · refine ⟨cell, ?_, ?_, ?_⟩
+      · simp only [s, BaseSystem.toRef, cap, if_pos]
+      · simp only [cell]
+      · simp only [cap, cell]
+  · refine ⟨cap, ?_, rfl, rfl, ?_⟩
+    · simp only [s, BaseSystem.toRef, cap, if_pos, List.mem_singleton]
+    · simp only [rightsNat, cap]; rfl
 
 /-- The parameters of a flush step. -/
 structure FlushReq where
