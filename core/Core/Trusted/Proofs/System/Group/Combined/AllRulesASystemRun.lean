@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesALockDiscipline
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesADevicePhase
 public import Core.Trusted.Proofs.System.Group.Combined.AllRulesACrashConsistent
+public import Core.Trusted.Proofs.System.Group.Combined.AllRulesRefines
 
 /-
   The trace consequences for the three provable agent-A guarantees: each step property now holds
