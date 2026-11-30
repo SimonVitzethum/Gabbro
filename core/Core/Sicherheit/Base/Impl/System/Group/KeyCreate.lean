@@ -1,6 +1,6 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.Common
+public import Core.Sicherheit.Base.Impl.System.Group.CommonSec
 
 /-
   The `keyCreate` rule. A key cell is created at a fresh location and its checked handle is bound in
