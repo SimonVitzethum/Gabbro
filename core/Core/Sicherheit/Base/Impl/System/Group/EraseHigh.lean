@@ -27,6 +27,6 @@ theorem eraseHighErrorIff : AccessErrorIffAussage := accessErrorIff
 theorem eraseHighFrame : AccessFrameAussage := accessFrame
 
 theorem eraseHighCan_erfuellbar : ∃ (s : BaseSystem) (op : AccessOp), eraseHighSpec op ∧ accessCan s op :=
-  ⟨accessTestStart, eraseOp0, rfl, rfl, accessCan_erase⟩
+  ⟨accessTestStart, eraseOp0, ⟨rfl, rfl⟩, accessCan_erase⟩
 
 end Gabbro.Core.Base.Impl
