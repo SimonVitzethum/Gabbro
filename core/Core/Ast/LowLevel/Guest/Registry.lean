@@ -22,7 +22,7 @@ def guestRightSurfaceSchema (constructor : Lean.Name) : RegistrySchema construct
   ⟨.surface, guestRightStatements constructor .surface
     (.surface GuestRightParseAussage GuestRightElaboriertAussage GuestRightAussage)⟩
 
-private def guestRightSurfaceEntryAt (constructor : Lean.Name) :
+public def guestRightSurfaceEntryAt (constructor : Lean.Name) :
     RegistryEntry constructor (guestRightSurfaceSchema constructor) where
   realization := .surface guestRightParse guestRightElaboriert guestRight_aussage
   acceptanceRule := guestRightDecision
