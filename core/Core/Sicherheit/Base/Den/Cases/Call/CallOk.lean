@@ -58,9 +58,9 @@ theorem denSound_callOk_returned {functions : List BFunction} {result : Option (
     startOfSubject (DenSubject.braced fn.body calleeEnv) rest' functions at hstart
   rcases evalBody_ih rest' with ⟨c, run, target⟩
   rcases (by simpa only [DenTarget] using target :
-      ∃ env' : Umgebung fn.parameters.reverse,
-        c = (seekReturn value env' functions rest').getD
-          (mk env' BCont.nil (.done value) functions)) with ⟨env', hc⟩
+      ∃ pack : EnvPack,
+        c = (seekReturn value pack.env functions rest').getD
+          (mk pack.env BCont.nil (.done value) functions)) with ⟨pack, hc⟩
   have hc' : c = mk env.toEnv calleeRest .running functions := by
     rw [hc]
     simp only [rest', seekReturn, Option.getD]

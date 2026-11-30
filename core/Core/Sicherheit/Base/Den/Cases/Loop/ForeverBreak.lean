@@ -17,12 +17,14 @@ theorem denSound_foreverBreak {functions : List BFunction} {before : Scope}
     {result : Option (Ty .value)} (label : Identifier) (body : BBraced result before)
     (env : DenEnv before) (pack : EnvPack)
     (evalBody : Den functions (DenSubject.braced body env) ((.broke label pack) : Outcome result before))
-    (ihBody : DenSound evalBody) :
+    (ihBody : ∀ rest : BCont before,
+      ∃ c, BaseSteps (startOfSubject (DenSubject.braced body env) rest functions) c ∧
+        DenTarget functions rest ((.broke label pack) : Outcome result before) c) :
     DenSound (Den.foreverBreak (functions := functions) label body env pack evalBody) := by
   intro rest
   cases body with
   | braces block =>
-      let innerRest : BCont (DenSubject.braced (.braces block) env).scope := BCont.cons (BFrame.foreverLoop (.braces block))
+      let innerRest : BCont before := BCont.cons (BFrame.foreverLoop (.braces block))
         (BCont.cons (BFrame.breakMark label env.toEnv)
           (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest))
       have start :
@@ -34,7 +36,6 @@ theorem denSound_foreverBreak {functions : List BFunction} {before : Scope}
           some (mk env.toEnv (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
             .running functions) := by
         simp only [innerRest, seekBreak, beq_self_eq_true, if_true]
-        rfl
       rcases ihBody innerRest with ⟨cBody, runBody, targetBody⟩
       simp only [DenTarget] at targetBody
       rcases targetBody with ⟨envS, hc⟩

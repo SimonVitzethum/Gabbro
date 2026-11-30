@@ -106,9 +106,9 @@ theorem denSound_bindOk_returnedNone {functions : List BFunction} {result : Opti
     startOfSubject (DenSubject.braced fn.body calleeEnv) rest' functions at hstart
   rcases evalBody_ih rest' with ⟨c, run, target⟩
   rcases (by simpa only [DenTarget] using target :
-      ∃ env' : Umgebung fn.parameters.reverse,
-        c = (seekReturn none env' functions rest').getD
-          (mk env' BCont.nil (.done none) functions)) with ⟨env', hc⟩
+      ∃ pack : EnvPack,
+        c = (seekReturn none pack.env functions rest').getD
+          (mk pack.env BCont.nil (.done none) functions)) with ⟨pack, hc⟩
   let final : BaseConfig := mk env.toEnv BCont.nil (.held .ungueltigerWert) functions
   have hc' : c = final := by
     rw [hc]
@@ -158,9 +158,9 @@ theorem denSound_bindOk_returnedWrong {functions : List BFunction} {result : Opt
     startOfSubject (DenSubject.braced fn.body calleeEnv) rest' functions at hstart
   rcases evalBody_ih rest' with ⟨c, run, target⟩
   rcases (by simpa only [DenTarget] using target :
-      ∃ env' : Umgebung fn.parameters.reverse,
-        c = (seekReturn (some ⟨value.1, value.2⟩) env' functions rest').getD
-          (mk env' BCont.nil (.done (some ⟨value.1, value.2⟩)) functions)) with ⟨env', hc⟩
+      ∃ pack : EnvPack,
+        c = (seekReturn (some ⟨value.1, value.2⟩) pack.env functions rest').getD
+          (mk pack.env BCont.nil (.done (some ⟨value.1, value.2⟩)) functions)) with ⟨pack, hc⟩
   let final : BaseConfig := mk env.toEnv BCont.nil (.held .ungueltigerWert) functions
   have hc' : c = final := by
     rw [hc]
@@ -216,9 +216,9 @@ theorem denSound_bindOk_returned {functions : List BFunction} {result : Option (
     startOfSubject (DenSubject.braced fn.body calleeEnv) rest' functions at hstart
   rcases evalBody_ih rest' with ⟨c, run, target⟩
   rcases (by simpa only [DenTarget] using target :
-      ∃ env' : Umgebung fn.parameters.reverse,
-        c = (seekReturn (some ⟨value.1, value.2⟩) env' functions rest').getD
-          (mk env' BCont.nil (.done (some ⟨value.1, value.2⟩)) functions)) with ⟨env', hc⟩
+      ∃ pack : EnvPack,
+        c = (seekReturn (some ⟨value.1, value.2⟩) pack.env functions rest').getD
+          (mk pack.env BCont.nil (.done (some ⟨value.1, value.2⟩)) functions)) with ⟨pack, hc⟩
   have hc' : c = mk extended calleeRest .running functions := by
     rw [hc]
     simp only [rest', seekReturn, Option.getD, binding, extended, dif_pos eq, advance, mk, calleeRest, restCont]
