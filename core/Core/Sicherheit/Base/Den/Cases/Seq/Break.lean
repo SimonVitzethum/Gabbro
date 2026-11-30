@@ -33,9 +33,7 @@ theorem denSound_break {functions : List BFunction} {result : Option (Ty .value)
       (stepCore env.toEnv functions (BCore.break (result := result) label)
         (BBlock.done : BBlock result before before) rest)
       (mk env.toEnv BCont.nil .running functions) = held
-    unfold stepCore restCont
-    rw [hseek]
-    rfl
+    simp only [stepCore, hseek, Option.getD, restCont, halt, held, mk]
   refine ⟨held, ?_, ?_⟩
   · rw [hstart]
     exact .refl
