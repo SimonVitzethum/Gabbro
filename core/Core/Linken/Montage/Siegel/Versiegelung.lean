@@ -45,7 +45,13 @@ theorem seal_zu_versiegelt (ms : List Modul)
         | nil => cases hi
         | cons r rs =>
           simp only [List.length_cons]
-          omega
+          rw [Nat.add_sub_cancel]
+          apply Bool.eq_iff_iff.mpr
+          constructor <;> intro hval
+          · have hEq : i + 1 = rs.length + 1 := beq_iff_eq.mp hval
+            omega
+          · have hEq : i = rs.length := beq_iff_eq.mp hval
+            omega
       simpa only [List.getElem?_cons_succ, hb] using hm
 
 /-- A successful link seals every module of the plan. -/
