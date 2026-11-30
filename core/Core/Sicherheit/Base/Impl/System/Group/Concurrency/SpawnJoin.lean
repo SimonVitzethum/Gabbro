@@ -62,7 +62,9 @@ def joinRule : GroupRule := fun s e t =>
 /-- `spawnSucc` commutes with `toRef`: the `Ref` step sets exactly the child's domain. -/
 theorem spawnToRefLemma (s : BaseSystem) (c c' : Ref.Ctx) (cfg' : BaseConfig) :
     (spawnSucc s c c' cfg').toRef = Ref.Step.apply s.toRef (.spawn c c' c') := by
-  ext <;> simp only [BaseSystem.toRef, spawnSucc, Ref.Step.apply, Ref.upd]
+  cases s with
+  | mk contexts domain status shared =>
+      rfl
 
 /-- `joinSucc` commutes with `toRef`: the `Ref` join step leaves the state unchanged. -/
 theorem joinToRefLemma (s : BaseSystem) (c' : Ref.Ctx) :
