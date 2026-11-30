@@ -61,8 +61,7 @@ theorem versiegelt_aus_link {plan : Bauplan} {frag : Fragment} (h : linke plan =
   cases hmods : plan.module with
   | nil => trivial
   | cons m rest =>
-    apply seal_zu_versiegelt
-    simpa only [hmods] using hok.2
+    exact seal_zu_versiegelt (m :: rest) (by simpa only [hmods] using hok.2)
 
 /-- A head of a folded layout lies in a band whose module keeps all static targets of the head
     inside its own code. The generated transfer at a band's last slot is excluded. -/
