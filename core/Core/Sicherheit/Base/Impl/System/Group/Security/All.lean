@@ -32,14 +32,14 @@ def sec2 : BaseSystem := allocApply sec1 nonceCreateOp0
 def sec3 : BaseSystem := wrapApply sec2 wrapOp0
 def sec4 : BaseSystem := accessApply sec3 measureOp0
 def sec5 : BaseSystem := attestApply sec4 attestOp0
-def sec6 : BaseSystem := accessApply sec5 eraseOp0
+def sec6 : BaseSystem := eraseApply sec5 eraseOp0
 
 def secEv1 : Option BaseEvent := some (.ref (allocStep keyCreateOp0))
 def secEv2 : Option BaseEvent := some (.ref (allocStep nonceCreateOp0))
 def secEv3 : Option BaseEvent := some (.ref (wrapStep sec2 wrapOp0))
 def secEv4 : Option BaseEvent := some (.ref (accessStep sec3 measureOp0))
 def secEv5 : Option BaseEvent := some (.ref (attestStep sec4 attestOp0))
-def secEv6 : Option BaseEvent := some (.ref (accessStep sec5 eraseOp0))
+def secEv6 : Option BaseEvent := some (.ref (eraseStep eraseOp0))
 
 theorem sec2_wrapCan : wrapCan sec2 wrapOp0 := by
   unfold wrapCan wrapEnv
@@ -133,9 +133,8 @@ theorem secStep5 : SysStep sec4 secEv5 sec5 := by
 theorem secStep6 : SysStep sec5 secEv6 sec6 := by
   refine SysStep.secStep securityRules .eraseHigh sec5 sec6 secEv6 ?_
   change eraseHighRule sec5 secEv6 sec6
-  refine ⟨eraseOp0, ?_, ?_⟩
-  · exact ⟨rfl, rfl⟩
-  · exact ⟨rfl, sec5_eraseCan, rfl⟩
+  refine ⟨eraseOp0, ⟨rfl, rfl⟩, ?_⟩
+  exact Or.inl ⟨sec5_eraseCan, rfl, rfl⟩
 
 /-- Six real security steps over two contexts form a non-empty run. -/
 def SecurityGroupSatisfiableAussage : Prop :=
