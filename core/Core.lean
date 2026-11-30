@@ -130,6 +130,10 @@ public import Core.Speicher.Litmus.Lowering.X86Tso.Psc
 public import Core.Speicher.Litmus.Lowering.X86Tso.Erfuellbar
 public import Core.Speicher.Litmus.Lowering.X86Tso.Litmus
 public import Core.Speicher.Litmus.Lowering.X86Tso.Aussagen
+public import Core.Speicher.Litmus.Lowering.X86Tso.Zeuge
+public import Core.Speicher.Litmus.Lowering.X86Tso.ZeugeKonsistent
+public import Core.Speicher.Litmus.Lowering.X86Tso.ZeugeAussagen
+public import Core.Speicher.Litmus.Lowering.X86Tso.SbFence
 public import Core.Ast.LowLevel.Exec.ModuleLoad.Syntax
 public import Core.Ast.LowLevel.Exec.ModuleLoad.State
 public import Core.Ast.LowLevel.Exec.ModuleLoad.Proofs
