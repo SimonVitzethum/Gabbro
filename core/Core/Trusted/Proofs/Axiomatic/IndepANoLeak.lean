@@ -117,7 +117,7 @@ theorem runNoLeak_temporal : Temporal runNoLeak := by
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
     obtain ⟨rfl, _, _⟩ := runNoLeak_allocAt a base size1 gen o1 l1 k1 p1 ha
     obtain ⟨rfl, _, _⟩ := runNoLeak_allocAt b base size2 gen o2 l2 k2 p2 hb
-
+    rfl
 theorem runNoLeak_disjoint : Disjoint runNoLeak := by
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
   obtain ⟨rfl, _, _⟩ := runNoLeak_allocAt a b1 s1 g1 o1 l1 k1 p1 ha
@@ -180,16 +180,8 @@ theorem runNoLeak_activeonly : ActiveOnly runNoLeak := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  ·
-    have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.endCtx 0) :=
-      runNoLeak_event s (Ev.suspend e.ctx) h
-    rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    cases heq
-  ·
-    have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.endCtx 0) :=
-      runNoLeak_event s (Ev.stopCore e.ctx k) h
-    rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    cases heq
+  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.endCtx 0) := (runNoLeak_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩; cases heq
+  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.endCtx 0) := (runNoLeak_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩; cases heq
 theorem runNoLeak_crashconsistent : CrashConsistent runNoLeak := by
   intro i hc
   rcases runNoLeak_event i _ hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
