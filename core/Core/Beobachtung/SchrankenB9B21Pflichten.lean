@@ -15,7 +15,7 @@
     simulation matching, M6 side) to the per-form implementation obligations;
   * footprint (`kontrollflussSkalarSchranken`): the `RegelSchranken` instance of an instruction
     whose steps keep both bounds. The footprint of the other effect classes is the premise of
-    `SchrankenBeweise/Klasse` (`klassenSchranken`, `speicherverwaltungSchranken`); a duty never
+    `SchrankenBeweise/Klasse` (`boundDutyOfClass`, `speicherverwaltungSchranken`); a duty never
     quantifies over a free rule of the unit without the footprint of its class as a premise
     (the earlier per-form statements for calls, aggregates, text, regions and space management
     were refuted exactly for that reason and are gone). Undecidable static bounds refuse the
