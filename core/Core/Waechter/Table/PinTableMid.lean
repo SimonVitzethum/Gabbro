@@ -93,7 +93,7 @@ public meta def pinTableMid : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.Semantik.AsyncExecutorConcreteReplayAussage, 15816119892018675923),
   (`Gabbro.Core.Ast.Semantik.AsyncAwaitSourceLayoutAussage, 17653332581384991852),
   (`Gabbro.Core.Ast.Semantik.AsyncAwaitSourceResumeAussage, 15128127551987094306),
-  (`Gabbro.Core.Ast.Semantik.AsyncAwaitSourceErfuellbarAussage, 2927446427102365730),
+  (`Gabbro.Core.Ast.Semantik.AsyncAwaitSourceErfuellbarAussage, 4228469857272459255),
   (`Gabbro.Core.Beobachtung.SchrankenbindungOffenTeilAussage, 11173957259573095287),
   (`Gabbro.Core.Ast.Semantik.AsyncExecutorEpochStepsAussage, 13430223752837123294),
   (`Gabbro.Core.Annahme.DomaenenTabellenAussage, 15588532784491517986),
