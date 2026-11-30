@@ -109,7 +109,7 @@ theorem extAskStep : SysStep extSystem extAskEvent extAfterAsk := by
   · rfl
   · rfl
   · rfl
-  · simp only [extSystem, extShared, extMsg]
+  · simp only [extSystem, extShared, extMsg, List.not_mem_nil]
   · rfl
   · rfl
 
@@ -120,7 +120,8 @@ theorem extEmitStep : SysStep extAfterAsk extEmitEvent extAfterEmit := by
   change ∃ c, emitRuleAt c extAfterAsk extEmitEvent extAfterEmit
   refine ⟨1, Or.inl ⟨⟨0, 0, 123⟩, 0, none, ?_, ?_, ?_, ?_⟩⟩
   · exact ⟨⟨c0, by simp only [extAfterAsk, extSystem, BaseSystem.applyStep, Shared.copyFrom,
-      BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, Ref.State.mk.injEq, true_and]⟩,
+      BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, Ref.State.mk.injEq,
+      if_false, if_true, eq_self_iff_true, Nat.reduceEqDiff, reduceCtorEq, true_and]⟩,
       by intro a h; cases h⟩
   · exact Nat.le_refl 0
   · rfl
@@ -135,19 +136,22 @@ theorem extReadStep : SysStep extAfterEmit extReadEvent extAfterRead := by
   · refine ⟨?_, ?_⟩
     · rintro ⟨ev, hmem, hctx, horder⟩
       simp only [extAfterEmit, extAfterAsk, extSystem, BaseSystem.applyStep, Shared.copyFrom,
-        BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, List.nil_append, List.not_mem_nil] at hmem
+        BaseSystem.toRef, Ref.Step.apply, Ref.State.charge, List.nil_append, List.not_mem_nil,
+        extShared] at hmem
     · refine ⟨extCap, ?_, ?_, ?_⟩
       · rfl
       · exact ⟨by simp only [extAfterEmit, extAfterAsk, extSystem, BaseSystem.applyStep,
           Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply, Ref.State.charge,
-          Ref.State.mk.injEq, true_and, extShared, extCap],
-          extCell, by simp only [extShared, extDev, extCell], rfl, rfl⟩
-      · exact ⟨extCell, by simp only [extShared, extDev, extCell], by decide⟩
+          Ref.State.mk.injEq, true_and, extShared, extCap, if_true, if_false,
+          eq_self_iff_true, Nat.reduceEqDiff, reduceCtorEq, List.mem_singleton],
+          extCell, by simp only [extShared, extDev, extCell, if_true], rfl, rfl⟩
+      · exact ⟨extCell, by simp only [extShared, extDev, extCell, if_true], by decide⟩
   · rfl
   · exact ⟨by simp only [extAfterEmit, extAfterAsk, extSystem, BaseSystem.applyStep,
       Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply, Ref.State.charge,
-      Ref.State.mk.injEq, true_and, extShared, extCap], extCell,
-      by simp only [extShared, extDev, extCell], rfl, rfl⟩
+      Ref.State.mk.injEq, true_and, extShared, extCap, if_true, if_false,
+      eq_self_iff_true, Nat.reduceEqDiff, reduceCtorEq, List.mem_singleton], extCell,
+      by simp only [extShared, extDev, extCell, if_true], rfl, rfl⟩
   · rfl
   · rfl
 
