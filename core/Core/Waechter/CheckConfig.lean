@@ -27,6 +27,7 @@ meta import Core.Ast.Semantik.Runtime.Atom.Aussagen
 meta import Core.Ast.Semantik.Runtime.Faden.Aussagen
 meta import Core.Ast.Semantik.Runtime.Faden.Offen
 meta import Core.Ast.Semantik.Runtime.Faden.Beweise.Registry
+meta import Core.Sicherheit.Crypto.Proofs.Entries
 public meta import Core.Waechter.AussagePins
 public meta import Core.Waechter.AussagenErweitert
 public meta import Core.Waechter.Binder
@@ -93,6 +94,18 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.Tree.regionAddress, `Gabbro.Core.Ast.LowLevel.regionAddressTreeEntry),
     (`Gabbro.Core.Ast.LowLevel.Tree.view, `Gabbro.Core.Ast.LowLevel.viewTreeEntry),
     (`Gabbro.Core.Ast.LowLevel.Tree.environment, `Gabbro.Core.Ast.LowLevel.environmentTreeEntry)], #[]⟩,
+  ⟨`Gabbro.Core.Crypto.CryptoForm, `Gabbro.Core.Crypto.cryptoSchema, #[
+    (`Gabbro.Core.Crypto.CryptoForm.keyOfPurpose, `Gabbro.Core.Crypto.keyOfPurposeEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.nonceFromCounter, `Gabbro.Core.Crypto.nonceFromCounterEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.nonceFromRandomRow, `Gabbro.Core.Crypto.nonceFromRandomRowEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.cryptoOperation, `Gabbro.Core.Crypto.cryptoOperationEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.ctEq, `Gabbro.Core.Crypto.ctEqEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.wrap, `Gabbro.Core.Crypto.wrapEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.algorithmFromCompileTime, `Gabbro.Core.Crypto.algorithmFromCompileTimeEntry),
+    (`Gabbro.Core.Crypto.CryptoForm.algorithmFromAllowList, `Gabbro.Core.Crypto.algorithmFromAllowListEntry)], #[
+    (`Gabbro.Core.Crypto.CryptoForm.purposeMismatch, `Gabbro.Core.Crypto.PurposeMismatchRefusedAussage),
+    (`Gabbro.Core.Crypto.CryptoForm.macEquality, `Gabbro.Core.Crypto.MacEqualityRefusedAussage),
+    (`Gabbro.Core.Crypto.CryptoForm.algorithmFromOutside, `Gabbro.Core.Crypto.OutsideAlgorithmRefusedAussage)]⟩,
   ⟨`Gabbro.Core.Ast.LowLevel.CellTree, `Gabbro.Core.Ast.LowLevel.cellSchema, #[
     (`Gabbro.Core.Ast.LowLevel.CellTree.mma, `Gabbro.Core.Ast.LowLevel.mmaEntry),
     (`Gabbro.Core.Ast.LowLevel.CellTree.mmaSparse, `Gabbro.Core.Ast.LowLevel.mmaSparseEntry),
