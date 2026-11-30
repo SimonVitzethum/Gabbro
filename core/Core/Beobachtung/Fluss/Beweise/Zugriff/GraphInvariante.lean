@@ -28,7 +28,7 @@ variable {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form}
     the observation side counts only writes since the last boundary. -/
 def SpeicherGraphInvariantAussage : Prop :=
   ∀ (p : Fragment) (plattform : Plattform) {h : Umgebung} {ρ : Lauf (p.einheit plattform)},
-    Laeufe (p.einheit plattform) h ρ → ∀ (predictor : Praediktor) (t : Nat) (x : Ast.Semantik.Zelle),
+    LaeufeCore (p.einheit plattform) h ρ → ∀ (predictor : Praediktor) (t : Nat) (x : Ast.Semantik.Zelle),
       match ρ.zeit.zustand t with
       | none => True
       | some s =>
@@ -38,11 +38,11 @@ def SpeicherGraphInvariantAussage : Prop :=
 /-- The premises of the invariant occur jointly: an admitted fragment run exists. -/
 theorem SpeicherGraphInvariantAussage_erfuellbar :
     ∃ (p : Fragment) (plattform : Plattform) (h : Umgebung) (ρ : Lauf (p.einheit plattform)),
-      Laeufe (p.einheit plattform) h ρ := by
+      LaeufeCore (p.einheit plattform) h ρ := by
   obtain ⟨h, ρ, _vor, _, vergleich, _, _, _, _⟩ :=
     fragment_ni_form_erfuellbar (Befehl.literal 0 0)
       (by simp only [Befehl.Privat, Befehl.klasse, true_or])
-  exact ⟨Fragment.einzel (Befehl.literal 0 0), .x86_64, h, ρ, vergleich.links⟩
+  exact ⟨Fragment.einzel (Befehl.literal 0 0), .x86_64, h, ρ, vergleich.links.core⟩
 
 /-- The bound to the last crash is necessary: a write before a crash is in the full trace but not
     counted after the boundary, exactly as the graph is rebuilt empty at the crash. -/
@@ -110,7 +110,7 @@ theorem speicherGraphInvariant : SpeicherGraphInvariantAussage := by
     | none => simp only
     | some s =>
       have hload := lauf.anfang
-      have hgel := fragment_geladen p plattform (Katalog.hardware_to_core lauf.1) lauf.2.2.1
+      have hgel := fragment_geladen p plattform lauf.1 lauf.2.2.1
       have hs : s = (I.startzustand E ρ.start).2 := Option.some.inj (hz0.symm.trans (hload.trans hgel))
       have hgraphLeer : s.graph = Speicher.Zustand.leer := by
         rw [hs]
