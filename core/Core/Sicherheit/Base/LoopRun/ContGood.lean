@@ -41,6 +41,23 @@ def LoopVCsGood (functions : List BFunction) (invs : (l : LoopSite) → LoopInv 
         measureValue env' measure < measureValue env measure)
 
 mutual
+/-- The structural body condition of a loop frame at depth `n`: the body block is good with the
+    postcondition of the continuation below its own fresh loop frame. -/
+def LoopBodyGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
+    {scope : Scope} {result : Option (Ty .value)} (condition : Expr scope .bool)
+    (measure : Measure scope) (body : BBraced result scope) (env : Umgebung scope)
+    (outer : BCont scope) : Prop :=
+  match n with
+  | 0 => True
+  | n + 1 =>
+      match body with
+      | .braces block =>
+          let below := BCont.cons (BFrame.loop condition measure body (measureValue env measure)) outer
+          let below' := BCont.cons
+            (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) below
+          BlockGood n invs functions block env below' (fun {s} e r => ContGood n invs functions r e)
+termination_by n
+
 
 /-- The VC invariant of a continuation at depth `n`. -/
 def ContGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
@@ -171,18 +188,6 @@ def CoreGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List B
       | .narrowElse _ _ _ _ _ _ _ => True
 termination_by n
 end
-
-/-- The structural body condition of a loop frame at depth `n`: the body block is good with the
-    postcondition of the continuation below its own fresh loop frame. -/
-def LoopBodyGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
-    {scope result : Scope} (condition : Expr scope .bool) (measure : Measure scope)
-    (body : BBraced result scope) (env : Umgebung scope) (outer : BCont scope) : Prop :=
-  match body with
-  | .braces block =>
-      let below := BCont.cons (BFrame.loop condition measure body (measureValue env measure)) outer
-      let below' := BCont.cons
-        (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) below
-      BlockGood n invs functions block env below' (fun {s} e r => ContGood n invs functions r e)
 
 /-- A configuration is good at depth `n` when its continuation is. -/
 def ConfigGood (n : Nat) (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction)
