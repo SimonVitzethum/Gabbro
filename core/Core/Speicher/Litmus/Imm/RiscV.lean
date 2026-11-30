@@ -171,6 +171,23 @@ theorem immDepsKetteInModell {a b : E} (hl : G.liest a)
     modellSchritt G W a b :=
   schritt_ppo (ppoVonDepsKette G W hl (transGen_mono (fun _ _ h => immDepsInDeps G W h) hk) hb)
 
+/-- When every fence of the execution is the full barrier `rwrw`, an IMM fence-mediated barrier
+    contracts to one rule-4 step. The cheap lowering inserts only `rwrw` fences, so its target
+    satisfies the premise. -/
+theorem immBobZaunPfadInModell (hfb : ∀ f, G.istZaun f → W.fence f = .rwrw)
+    {a f b : E} (h₁ : G.po a f) (hz : G.istZaun f) (h₂ : G.po f b)
+    (ha : mem G W a) (hb : mem G W b) : Relation.TransGen (modellSchritt G W) a b :=
+  Relation.TransGen.single (schritt_ppo (ppoVonZaunRwrw G W (hfb f hz) h₁ h₂ ha hb))
+
+/-- An IMM strong write ordered before a later write at the same location is rule 1. The
+    different-location branch is the remaining strong-RMW gap: rule 1 needs `poLoc`. -/
+theorem starkPoLocInModell {a b : E}
+    (hst : (G.rvwmoImmZusatz W).stark a) (hpo : G.po a b)
+    (hort : G.ort a = G.ort b) (hb : G.schreibt b) : modellSchritt G W a b := by
+  exact schritt_ppo (by
+    simp only [ppo, ppo1, rvwmoImmZusatz, mem, schreibe, poLoc]
+    exact Or.inl ⟨Or.inr hst.2, ⟨hpo, hort⟩, hb⟩)
+
 /-- An IMM detour is a reads-from edge composed with a coherence-order edge; both are model steps,
     so the detour is a model path. Acyclicity then rules out an `ar` cycle through a detour. -/
 theorem detour_in_modell_pfad {a b : E}
