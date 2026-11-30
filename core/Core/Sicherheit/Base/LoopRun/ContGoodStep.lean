@@ -102,10 +102,6 @@ theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {func
       | block _ => simp only [ActiveLoopsInv, hrest]
       | braced _ _ => simp only [ActiveLoopsInv, hrest]
 
-/-- The remaining step-level obligation: every deterministic step from a good configuration lands
-    in a good configuration. Local cases for loop, braced and finished block frames are proved
-    below in `baseStep_good_partial`; the block-statement and other-frame cases are the explicit
-    premises `hcore` and `hother`. -/
 /-- Every deterministic step preserves the continuation-indexed invariant. This step-level
     obligation is stated but not yet discharged: the loop-body entry case needs the structural
     loop-body condition of `FrameGood` to be supplied by the checked bundle; the block-statement
