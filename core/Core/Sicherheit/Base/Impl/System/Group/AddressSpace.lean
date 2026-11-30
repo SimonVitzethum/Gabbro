@@ -214,10 +214,10 @@ theorem flush_records (s t : BaseSystem) (p : FlushReq)
     (ht : t = applyStep s (flushStep p)) : FlushedAt t p.base := by
   rw [ht]
   refine ⟨flushEvent p.c p.base, ?_, ?_, ?_⟩
-  ·     simp only [applyStep, BaseSystem.toRef, Ref.Step.apply, State.charge, flushStep, flushEvent,
+  · simp only [applyStep, BaseSystem.toRef, Ref.Step.apply, State.charge, flushStep, flushEvent,
       List.mem_append, List.mem_singleton]
     exact Or.inr trivial
-  · rfl
-  · rfl
+  · simp only [flushEvent]
+  · simp only [flushEvent]
 
 end Gabbro.Core.Base.Impl.Group
