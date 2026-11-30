@@ -66,13 +66,17 @@ def ConcreteMeasurePremiseAussage : Prop :=
 theorem concreteMeasurePremiseAussage_erfuellbar : ConcreteMeasurePremiseAussage := by
   exact ⟨1, 0, by omega⟩
 
-/-- From the decidable descent of one iteration to a concrete interpretation premise. -/
+/-- From the decidable descent of one iteration to a concrete interpretation premise. The
+    iteration pair is fixed by the loop condition; no existential assignment is assumed. -/
 theorem measureInterpretPremise_concrete {scope : Scope} (condition : Expr scope .bool)
     (measure : Measure scope) (before after : Umgebung scope)
+    (heq : ∀ b a : Umgebung scope, exprBool b condition = true →
+      b = before ∧ a = after)
     (hdesc : measureValue after measure < measureValue before measure) :
     MeasureInterpretPremise condition measure
       (measurePairFormula (measureValue before measure : Int) (measureValue after measure : Int)) := by
-  intro b a _
+  intro b a hcond
+  rcases heq b a hcond with ⟨rfl, rfl⟩
   let m : Int := (measureValue before measure : Int)
   let n : Int := (measureValue after measure : Int)
   refine ⟨⟨[.int m, .int n], [.int m, .int n], []⟩,
@@ -80,8 +84,8 @@ theorem measureInterpretPremise_concrete {scope : Scope} (condition : Expr scope
   have hlt : n < m := by
     dsimp only [m, n]
     omega
-  exact decide_sound (measurePairFormula m n) (measurePair_accepted hlt) _
-    (mem_environments_singleton_pair m n)
+  · exact decide_sound (measurePairFormula m n) (measurePair_accepted hlt) _
+      (mem_environments_singleton_pair m n)
   · dsimp only [m]
     rfl
   · dsimp only [n]
