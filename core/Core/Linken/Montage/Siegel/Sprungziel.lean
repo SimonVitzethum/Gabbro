@@ -24,10 +24,11 @@ theorem sprungZielInnen_ziele (pos len : Nat) (b : Befehl) (hpos : pos < len)
     simp only [sprungZielInnen, List.all_eq_true] at h
     simp only [schnittSprungZiele, List.mem_map]
     rintro t ⟨⟨offset, bind⟩, hmem, rfl⟩
-    exact h (offset, bind) hmem
+    exact of_decide_eq_true (h (offset, bind) hmem)
   all_goals
     simp only [sprungZielInnen, schnittSprungZiele, List.mem_singleton, List.mem_map,
-      List.not_mem_nil, Bool.and_eq_true, List.all_eq_true, reduceCtorEq] at h ⊢ <;>
+      List.not_mem_nil, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
+      reduceCtorEq] at h ⊢ <;>
     omega
 
 /-- An instruction that advances the program counter cannot have halted: halting leaves the
