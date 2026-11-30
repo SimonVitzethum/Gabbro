@@ -246,7 +246,7 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
     | trans h1 h2 ih1 ih2 =>
       intro hm
       exact ih1 hm
-  exact gen 3 k rfl hb
+  exact gen 3 k hb rfl
 
 /-- There is no happens-before edge from the read to the write. -/
 theorem runRaceFree_noHb34 : ¬ Hb runRaceFree 3 4 :=
