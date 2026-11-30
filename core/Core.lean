@@ -170,6 +170,12 @@ public import Core.Ast.LowLevel.Exec.SharedSlot.Meaning
 public import Core.Ast.LowLevel.Exec.SharedSlot.Obligations
 public import Core.Ast.LowLevel.Exec.SharedSlot.Proofs
 public import Core.Ast.LowLevel.Exec.SharedSlot.Registry
+public import Core.Ast.LowLevel.Exec.ThreadSwitch.Syntax
+public import Core.Ast.LowLevel.Exec.ThreadSwitch.State
+public import Core.Ast.LowLevel.Exec.ThreadSwitch.Meaning
+public import Core.Ast.LowLevel.Exec.ThreadSwitch.Obligations
+public import Core.Ast.LowLevel.Exec.ThreadSwitch.Proofs
+public import Core.Ast.LowLevel.Exec.ThreadSwitch.Registry
 
 public import Core.Annahme.Klausel.Syntax
 public import Core.Annahme.Klausel.Domain
