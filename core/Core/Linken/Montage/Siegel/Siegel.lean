@@ -23,7 +23,7 @@ theorem pc_im_band_am_kontextschritt
     (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
     (m : Modul) (off : Nat) (hband : (off, m) ∈ modulBaender plan.module 0) (c : Kontext)
     (ρ : I.Lauf ((verknuepfteFragmente plan).einheit plan.plattform)) (k t : Nat)
-    (hP : segmentPredicate plan m off c ρ t (k + 1))
+    (hkt : k < t) (hP : segmentPredicate plan m off c ρ t (k + 1))
     (w : PUnit) (p : Plan) (spur : SchrittSpur Zelle Int) (u : Zustand)
     (regel : ((verknuepfteFragmente plan).einheit plan.plattform).system.ISchritt
       c (ρ.zeit.zustand k) w [p] u)
@@ -52,7 +52,7 @@ theorem pc_im_band_am_kontextschritt
   let live := Gabbro.Core.Ast.Semantik.Zustand.regionLive (ρ.zeit.zustand k)
   have hlokal_c : (ρ.zeit.zustand (k + 1)).lokal c = b.auswerten r live := by
     rw [hlokal, hu]
-    simp only [Befehl.nach, Function.update_self]
+    rfl
   have hpcP := (segmentPredicate_daten plan m off c ρ t (k + 1) hP).1
     (k + 1) (by omega) (by omega)
   by_cases hmove : (b.auswerten r live).pc = r.pc
@@ -132,7 +132,10 @@ theorem pc_im_band_am_kontextschritt
             exact hnofall hpc'aus
     have hbandeq := modulBaender_eindeutig plan.module 0
       ((ρ.zeit.zustand (k + 1)).lokal c).pc o m0 hband0 hpcInBand0 off m hband hpcP
-    cases hbandeq
+    have ho_eq : o = off := congrArg Prod.fst hbandeq
+    have hm_eq : m0 = m := congrArg Prod.snd hbandeq
+    subst off
+    subst m
     exact ⟨hlo0, hhi0⟩
 
 /-- The seal lemma: a non-call context step at the predecessor of a minimal segment start keeps
@@ -152,7 +155,7 @@ theorem segmentPredicate_am_kontextschritt
     (b : Befehl) (head : kopf (verknuepfteFragmente plan).code (ρ.zeit.zustand k) c = some b)
     (hcall : IstRufOderRueckkehr b = false) (hnotbridge : b ≠ .springe 1) :
     segmentPredicate plan m off c ρ t k := by
-  have hpc := pc_im_band_am_kontextschritt plan frag hlink hpriv m off hband c ρ k t hP
+  have hpc := pc_im_band_am_kontextschritt plan frag hlink hpriv m off hband c ρ k t hkt hP
     w p spur u regel aus b head hcall hnotbridge
   have hsaktiv := kopf_aktiv (verknuepfteFragmente plan).code (ρ.zeit.zustand k) c b head
   refine ⟨?_, ?_⟩
