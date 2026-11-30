@@ -3,6 +3,9 @@ module
 public import Core.Trusted.Axiomatic
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
+import Mathlib.Data.Finset.Card
+import Mathlib.Data.Finset.Range
+import Mathlib.Algebra.Order.BigOperators.Group.List
 
 /-
   Shared tools for the independence witnesses of the guarantees 12 to 22 of machine B
@@ -50,7 +53,7 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
     (Execution.ofList evs dom0 members).WellFormed := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
-    rw [ofList_event]
+    simp only [ofList_event, ofList_size]
     constructor
     · intro h
       by_contra hc
@@ -70,8 +73,8 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
     obtain ⟨_, a, b, ha, hb2, hctx⟩ := h
     rw [he1] at ha
     rw [he2] at hb2
-    have ha' : e1 = a := Option.some.inj.mp ha
-    have hb' : e2 = b := Option.some.inj.mp hb2
+    have ha' : e1 = a := Option.some_inj.mp ha
+    have hb' : e2 = b := Option.some_inj.mp hb2
     rw [ha', hb']
     exact hctx
   · intro i h
@@ -82,7 +85,7 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
     obtain ⟨lt1, a, b, ha, hb, hctx⟩ := h1
     obtain ⟨lt2, c, d, hc, hd, hctx2⟩ := h2
     rw [hc] at hb
-    have hbc : b = c := Option.some.inj.mp hb
+    have hbc : b = c := Option.some_inj.mp hb
     subst hbc
     exact ⟨Nat.lt_trans lt1 lt2, a, d, ha, hd, hctx.trans hctx2⟩
   · intro i j e1 e2 hne he1 he2 hctx
@@ -93,7 +96,7 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
       exact Or.inr ⟨h', e2, e1, he2, he1, hctx.symm⟩
   · intro i j h
     simp only [ofList_event] at h ⊢
-    obtain ⟨_, _, c, c', l, rank, hi, hj, _⟩ := h
+    obtain ⟨_, c, c', l, rank, hi, hj, _⟩ := h
     exact ⟨c, c', l, rank, hi, hj⟩
   · intro i h
     exact absurd (ofList_hb_lt hsw i i h) (Nat.lt_irrefl i)
@@ -105,7 +108,7 @@ theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
     (hdur : ∀ e ∈ evs, e.duration ≤ D) (hle : evs.length * D ≤ B) :
     BudgetsMet (Execution.ofList evs (fun _ => 0) (fun _ => [])) (fun _ => some B) := by
   intro d b hb is hnodup hall
-  have hbB : b = B := Option.some.inj.mp hb
+  have hbB : b = B := Option.some_inj.mp hb
   rw [hbB]
   have hlen : is.length ≤ evs.length := by
     have hsub : is.toFinset ⊆ Finset.range evs.length := by
