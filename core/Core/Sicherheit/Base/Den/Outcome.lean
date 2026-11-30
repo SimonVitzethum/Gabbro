@@ -53,6 +53,13 @@ theorem DenEnv.ofEnv_toEnv (env : DenEnv scope) : DenEnv.ofEnv (DenEnv.toEnv env
   apply DenEnv.ext_get
   exact DenEnv.ofEnv_toEnv_get env
 
+/-- An operational environment wrapped and unwrapped is the same environment at machine level. The
+     dependent implicit type binder is made explicit once in the statement so that the eta expansion
+     does not obstruct equality of configurations. -/
+theorem DenEnv.toEnv_ofEnv {scope : Scope} (env : Umgebung scope) :
+    (DenEnv.toEnv (DenEnv.ofEnv env) : Umgebung scope) = env := by
+  rfl
+
 /-- A runtime value paired with its type witness, in the denotational namespace. This is the value
     domain of a returned outcome; it is definitionally the same carrier as the small-step slot. -/
 abbrev DenValue := Sigma fun ty : Ty .value => Wert ty
