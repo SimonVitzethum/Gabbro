@@ -43,13 +43,16 @@ def extAfterThird : BaseSystem := suspendCoreAfter 0 extStart
 /-- Context 0 is live in the start state. -/
 theorem extStart_live0 : extStart.contexts 0 ≠ none := by
   unfold extStart twoContextStart
-  simp only [if_pos rfl, if_true, if_false, reduceCtorEq, not_false_eq_true]
+  simp only [if_pos rfl, if_true, if_false]
+  intro h
+  cases h
 
 /-- Context 1 is live in the start state. -/
 theorem extStart_live1 : extStart.contexts 1 ≠ none := by
   unfold extStart twoContextStart
-  simp only [if_neg (by decide : (1 : Nat) ≠ 0), if_pos rfl, if_true, if_false,
-    reduceCtorEq, not_false_eq_true]
+  simp only [if_neg (by decide : (1 : Nat) ≠ 0), if_pos rfl, if_true, if_false]
+  intro h
+  cases h
 
 /-- Core 0 is running in the start state. -/
 theorem extStart_running0 : extStart.status 0 = .running := by
