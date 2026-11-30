@@ -43,14 +43,10 @@ theorem denSound_forRange {functions : List BFunction} {before : Scope}
         simp only [startOfSubject, stepCore, denRangeBounds, restCont, bounds]
         by_cases inside : (lo.wert env.toEnv).wert ≤ (hi.wert env.toEnv).wert
         · rw [dif_pos inside]
-          split
-          · rfl
-          · exact (inside ‹_›).elim
+          rfl
         · have hnot : ¬ (lo.wert env.toEnv).wert ≤ (hi.wert env.toEnv).wert := inside
           rw [dif_neg hnot]
-          split
-          · exact (inside ‹_›).elim
-          · rfl
+          rfl
       rcases ih rangeRest with ⟨cMid, runMid, targetMid⟩
       cases outcome with
       | normal envFinal =>
