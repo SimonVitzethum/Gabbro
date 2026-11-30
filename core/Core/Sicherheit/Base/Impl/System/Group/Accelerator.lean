@@ -53,7 +53,8 @@ theorem devicesFrameP_toRef (idx value : Nat) (s : BaseSystem) :
 /- A lane operation. -/
 
 /-- A lane is entered only by an active context. -/
-def laneOk (c : Ref.Ctx) (_lane : Nat) (s : BaseSystem) : Prop := Active s c
+def laneOk (c : Ref.Ctx) (_lane : Nat) (s : BaseSystem) : Prop :=
+  Active s c ∧ s.shared.status c = Ref.Status.running
 
 /-- The reference step of a lane use. -/
 def laneStep (c : Ref.Ctx) (lane : Nat) : Ref.Step := Ref.Step.accel c lane
@@ -84,7 +85,7 @@ theorem lane : LaneAussage := by
     · rw [hs.2.2]
       exact applyStep_toRef s (laneStep c lane)
     · rcases hs.1 with ⟨_, hstatus⟩
-      simpa only [laneStep, Ref.activeOnlyAt] using hstatus
+      simpa only [laneStep, Ref.activeOnlyAt, BaseSystem.toRef] using hstatus
     · simp only [laneStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt,
         Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self]
   · exact Or.inr ⟨ErrorKind.accessWithoutHandle, hs.2.1, hs.2.2⟩
@@ -97,10 +98,11 @@ theorem lane_erfuellbar : ∃ (s : BaseSystem) (c lane : Nat), laneOk c lane s :
       status := fun _ => .running
       shared := Shared.empty (fun c => c) }
   refine ⟨s, 0, 0, ?_⟩
-  refine ⟨?_, rfl⟩
-  change (if (0 : Nat) = 0 then some c0 else none) ≠ none
-  rw [if_pos rfl]
-  exact Option.some_ne_none c0
+  refine ⟨⟨?_, rfl⟩, ?_⟩
+  · change (if (0 : Nat) = 0 then some c0 else none) ≠ none
+    rw [if_pos rfl]
+    exact Option.some_ne_none c0
+  · simp only [s, Shared.empty]
 
 /- A group barrier. -/
 
@@ -173,7 +175,8 @@ theorem barrier_erfuellbar : ∃ (s : BaseSystem) (c group : Nat), barrierOk c g
 /- A special cell. -/
 
 /-- A special cell is used only by an active context. -/
-def specialCellOk (c : Ref.Ctx) (_cell : BSpecialCell) (s : BaseSystem) : Prop := Active s c
+def specialCellOk (c : Ref.Ctx) (_cell : BSpecialCell) (s : BaseSystem) : Prop :=
+  Active s c ∧ s.shared.status c = Ref.Status.running
 
 /-- The reference step of a special-cell use. -/
 def specialCellStep (c : Ref.Ctx) (cell : BSpecialCell) : Ref.Step :=
@@ -206,7 +209,7 @@ theorem specialCell : SpecialCellAussage := by
     · rw [hs.2.2]
       exact applyStep_toRef s (specialCellStep c cell)
     · rcases hs.1 with ⟨_, hstatus⟩
-      simpa only [specialCellStep, Ref.activeOnlyAt] using hstatus
+      simpa only [specialCellStep, Ref.activeOnlyAt, BaseSystem.toRef] using hstatus
     · simp only [specialCellStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
         Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
         and_self]
@@ -221,9 +224,10 @@ theorem specialCell_erfuellbar : ∃ (s : BaseSystem) (c : Ref.Ctx) (cell : BSpe
       status := fun _ => .running
       shared := Shared.empty (fun c => c) }
   refine ⟨s, 0, .matrix, ?_⟩
-  refine ⟨?_, rfl⟩
-  change (if (0 : Nat) = 0 then some c0 else none) ≠ none
-  rw [if_pos rfl]
-  exact Option.some_ne_none c0
+  refine ⟨⟨?_, rfl⟩, ?_⟩
+  · change (if (0 : Nat) = 0 then some c0 else none) ≠ none
+    rw [if_pos rfl]
+    exact Option.some_ne_none c0
+  · simp only [s, Shared.empty]
 
 end Gabbro.Core.Base.Impl.Group
