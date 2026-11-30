@@ -23,8 +23,9 @@ theorem denSound_break {functions : List BFunction} {result : Option (Ty .value)
   let cont : BCont before :=
     BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest
   let held : BaseConfig := mk env.toEnv cont (.held (.ueberlauf (some label))) functions
-  have hseek : seekBreak label functions cont = none := by
-    simpa only [cont, seekBreak] using
+  have hseek : seekBreak label functions
+      (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest) = none := by
+    simpa only [seekBreak] using
       (seekBreak_eq_none_of_hasNoBreakMark (functions := functions) label noMark)
   have hstart : startOfSubject (DenSubject.core (BCore.break (result := result) label) env)
       rest functions = held := by
@@ -32,7 +33,7 @@ theorem denSound_break {functions : List BFunction} {result : Option (Ty .value)
       (stepCore env.toEnv functions (BCore.break (result := result) label)
         (BBlock.done : BBlock result before before) rest)
       (mk env.toEnv BCont.nil .running functions) = held
-    unfold stepCore
+    unfold stepCore restCont
     rw [hseek]
     rfl
   refine ⟨held, ?_, ?_⟩
