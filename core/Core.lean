@@ -282,6 +282,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepBKey
 public import Core.Trusted.Proofs.Axiomatic.IndepBEraseTakeBack
 public import Core.Trusted.Proofs.Axiomatic.IndepBTakeBack
 public import Core.Trusted.Proofs.Axiomatic.IndepBBudgetWF
+public import Core.Trusted.Proofs.Axiomatic.IndepSpatial
 public import Core.Trusted.Proofs.Axiomatic.OccursRun
 public import Core.Trusted.Proofs.Axiomatic.OccursWellFormed
 public import Core.Trusted.Proofs.Axiomatic.OccursHolds
