@@ -25,10 +25,10 @@ def ActiveLoopsInvStepAussage : Prop :=
   ∀ (invs : (l : LoopSite) → LoopInv l) {c next : BaseConfig},
     BaseStep c next →
     ActiveLoopsInv invs c →
-    (∀ {scope : Scope} (condition : Expr scope .bool) (measure : Measure scope)
-        (result : Option (Ty .value)) (body : BBraced result scope) (remaining : Nat)
-        (outer : BCont scope),
-      next.rest = BCont.cons (.loop condition measure body remaining) outer →
+    (∀ {result : Option (Ty .value)} (condition : Expr next.scope .bool)
+        (measure : Measure next.scope) (body : BBraced result next.scope) (remaining : Nat)
+        (outer : BCont next.scope),
+      next.rest = BCont.cons (BFrame.loop condition measure body remaining) outer →
       invs (.while condition measure body) next.env) →
     ActiveLoopsInv invs next
 
@@ -41,9 +41,8 @@ theorem activeLoopsInv_step : ActiveLoopsInvStepAussage := by
       cases frame with
       | loop condition measure body remaining =>
           simp only [ActiveLoopsInv, hrest]
-          exact ⟨rfl, by
-            simpa only [transportEnv] using
-              exposed (scope := next.scope) condition measure body remaining outer hrest⟩
+          simpa only [transportEnv] using
+            exposed (result := _) condition measure body remaining outer hrest
       | forLoop binding rlo rhi start stop currentValue typeEq startLower stopUpper fromStart body =>
           simp only [ActiveLoopsInv, hrest]
       | foreverLoop body =>
