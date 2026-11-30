@@ -437,7 +437,28 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Ast.Index.WindowsFormAussage, 11233354883410894052),
   (`Gabbro.Core.Ast.Index.ZipFormAussage, 1821082377008342523),
   (`Gabbro.Core.Ast.Index.PrefixFormAussage, 12967508936613490596),
-  (`Gabbro.Core.Ast.Index.ResizeFormAussage, 9660776748980629022)
+  (`Gabbro.Core.Ast.Index.ResizeFormAussage, 9660776748980629022),
+  (`Gabbro.Core.Crypto.CryptoFormsHygienicAussage, 13256426888105531792),
+  (`Gabbro.Core.Crypto.CryptoCheckerAussage, 8155221617327985389),
+  (`Gabbro.Core.Crypto.CryptoDecisionAussage, 8023532277515461575),
+  (`Gabbro.Core.Crypto.CryptoPurposeAussage, 6060315486041044705),
+  (`Gabbro.Core.Crypto.CryptoAlgorithmAussage, 16391688409012181489),
+  (`Gabbro.Core.Crypto.CryptoFlowAussage, 10179837379873131991),
+  (`Gabbro.Core.Crypto.MacEqualityRefusedAussage, 15174990480375531414),
+  (`Gabbro.Core.Crypto.OutsideAlgorithmRefusedAussage, 5566037210527310698),
+  (`Gabbro.Core.Crypto.PurposeMismatchRefusedAussage, 4736921947552598356),
+  (`Gabbro.Core.Crypto.CryptoMeaningAussage, 12205575645019259396),
+  (`Gabbro.Core.Crypto.CryptoSyntaxAussage, 8927570374078444026),
+  (`Gabbro.Core.Crypto.CryptoOriginAussage, 9328308332221526770),
+  (`Gabbro.Core.Crypto.CryptoTotalAussage, 15462645205703477350),
+  (`Gabbro.Core.Crypto.CryptoPurityAussage, 11071607693405729765),
+  (`Gabbro.Core.Crypto.CryptoRefinementAussage, 12633574605489245768),
+  (`Gabbro.Core.Crypto.CryptoElseAussage, 1949066379508173365),
+  (`Gabbro.Core.Crypto.CryptoSatisfiableAussage, 8872389226309178479),
+  (`Gabbro.Core.Crypto.CtEqCostAussage, 10606890679753637931),
+  (`Gabbro.Core.Crypto.CtEqDataAussage, 7165974803516623882),
+  (`Gabbro.Core.Crypto.CryptoNoOutsideAlgorithmAussage, 9034303074219970692),
+  (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082)
 ]
 
 end Gabbro.Core.Waechter
