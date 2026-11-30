@@ -25,8 +25,8 @@ def Shared.copyFrom (sh : Shared) (rs : Ref.State) : Shared :=
   { sh with
     cells := rs.cells, word := rs.word, held := rs.held, ended := rs.ended,
     events := rs.events, answered := rs.answered, elapsed := rs.elapsed, noncesSeen := rs.noncesSeen,
-    locks := rs.locks, lockQueue := rs.lockQueue, asked := rs.asked, status := rs.status,
-    coreOf := rs.coreOf, durable := rs.durable, devPhase := rs.devPhase, declared := rs.declared,
+    locks := rs.locks, refLockQueue := rs.lockQueue, asked := rs.asked, status := rs.status,
+    refCoreOf := rs.coreOf, durable := rs.durable, devPhase := rs.devPhase, declared := rs.declared,
     groupMembers := rs.groupMembers, barriersReached := rs.barriersReached }
 
 /-- Apply a reference step to a system; the gap fields survive unchanged. -/
@@ -43,9 +43,10 @@ theorem toRef_applyStep (s : BaseSystem) (st : Ref.Step) :
 /-- A copied step leaves every gap field of `Shared` unchanged. -/
 theorem applyStep_gap (sh : Shared) (rs : Ref.State) :
     let sh' := sh.copyFrom rs
-    sh'.lockOwner = sh.lockOwner ∧ sh'.questions = sh.questions ∧ sh'.devices = sh.devices := by
+    sh'.lockOwner = sh.lockOwner ∧ sh'.lockQueue = sh.lockQueue ∧
+    sh'.questions = sh.questions ∧ sh'.devices = sh.devices ∧ sh'.coreOf = sh.coreOf := by
   dsimp only [Shared.copyFrom]
-  exact ⟨rfl, rfl, rfl⟩
+  exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The compatibility obligation of an external rule: a reference event rewrites the projection as
     `Ref.Step.apply` and satisfies the trace guarantees; an error event invents no reference step and

@@ -36,10 +36,10 @@ def applyRefStep (s : BaseSystem) (step : Ref.Step) : BaseSystem :=
       noncesSeen := st'.noncesSeen
       ended := st'.ended
       locks := st'.locks
-      lockQueue := st'.lockQueue
+      refLockQueue := st'.lockQueue
       asked := st'.asked
       status := st'.status
-      coreOf := st'.coreOf
+      refCoreOf := st'.coreOf
       durable := st'.durable
       devPhase := st'.devPhase
       declared := st'.declared
@@ -166,12 +166,13 @@ theorem memStepRule_error_toRef (shape prop kind) (s : BaseSystem) (step : Ref.S
 theorem memStepRule_frame (shape prop kind) (s t : BaseSystem) (step : Ref.Step)
     (e : Option BaseEvent) (h : memStepRule shape prop kind step s e t) :
     t.contexts = s.contexts ∧ t.status = s.status ∧
-      t.shared.lockOwner = s.shared.lockOwner ∧
-      t.shared.questions = s.shared.questions ∧ t.shared.devices = s.shared.devices := by
+      t.shared.lockOwner = s.shared.lockOwner ∧ t.shared.lockQueue = s.shared.lockQueue ∧
+      t.shared.questions = s.shared.questions ∧ t.shared.devices = s.shared.devices ∧
+      t.shared.coreOf = s.shared.coreOf := by
   rcases h with h | h
   · rw [h.2.2]
-    exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · rw [h.2.2]
-    exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Base.Impl.Memory

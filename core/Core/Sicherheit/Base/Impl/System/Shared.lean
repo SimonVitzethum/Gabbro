@@ -37,6 +37,8 @@ structure Shared where
   devices : Nat → Nat
   coreOf : Ref.Ctx → Nat
   locks : Ref.Lock → Option (Ref.Ctx × Nat)
+  refLockQueue : Ref.Lock → List Ref.Ctx
+  refCoreOf : Ref.Ctx → Nat
   asked : List Nat
   status : Ref.Ctx → Ref.Status
   durable : Ref.Loc → Nat
@@ -61,6 +63,8 @@ def Shared.empty (coreOf : Ref.Ctx → Nat) : Shared where
   devices := fun _ => 0
   coreOf := coreOf
   locks := fun _ => none
+  refLockQueue := fun _ => []
+  refCoreOf := fun _ => 0
   asked := []
   status := fun _ => Ref.Status.running
   durable := fun _ => 0
