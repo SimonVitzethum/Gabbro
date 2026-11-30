@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Axiomatic.OccursRun
+import Mathlib.Tactic.IntervalCases
 
 /-
   The witness run is well formed. Every happens-before edge goes from a smaller index to a larger one:
@@ -16,15 +17,15 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The single access of the run never releases. -/
-theorem accessReleasesFalse : ∀ i h e a d, occursEvs[i]? = some (.access h e a d) →
-    e.order.releases = false := by
+theorem accessReleasesFalse : ∀ (i : Nat) (h : Handle) (e : Event) (a : Option Nat) (d : Nat),
+    occursEvs[i]? = some (.access h e a d) → e.order.releases = false := by
   intro i h e a d hh
   obtain ⟨rfl, _, rfl, _, _⟩ := uniqAccess i h e a d hh
   rfl
 
 /-- The single access of the run never acquires. -/
-theorem accessAcquiresFalse : ∀ i h e a d, occursEvs[i]? = some (.access h e a d) →
-    e.order.acquires = false := by
+theorem accessAcquiresFalse : ∀ (i : Nat) (h : Handle) (e : Event) (a : Option Nat) (d : Nat),
+    occursEvs[i]? = some (.access h e a d) → e.order.acquires = false := by
   intro i h e a d hh
   obtain ⟨rfl, _, rfl, _, _⟩ := uniqAccess i h e a d hh
   rfl
@@ -49,7 +50,7 @@ theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
     have hj26 := ctx1Idx j e hj hctx
     omega
   · obtain ⟨c, c', hi, hj⟩ := h
-    rcases uniqEndCtx i c hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    rcases uniqEndCtx i c' hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · obtain ⟨rfl, _, _⟩ := uniqJoin j c 2 hj
       decide
     · obtain ⟨_, _, hc⟩ := uniqJoin j c 99 hj
@@ -75,6 +76,7 @@ theorem occursWf : occursX.WellFormed := by
     · intro h
       have h' : (occursEvs[i]?).isSome = true := h
       by_contra hc
+      have hc' : ¬ i < occursEvs.length := hc
       have hle : occursEvs.length ≤ i := by omega
       have hn : occursEvs[i]? = none := List.getElem?_eq_none_iff.mpr hle
       rw [hn] at h'
@@ -107,7 +109,7 @@ theorem occursWf : occursX.WellFormed := by
     have he2' : occursEvs[j]? = some e2 := he2
     rcases lt_or_gt_of_ne hne with hlt | hlt
     · exact Or.inl ⟨hlt, e1, e2, he1', he2', hctx⟩
-    · exact Or.inr ⟨hlt, e1, e2, he1', he2', hctx⟩
+    · exact Or.inr ⟨hlt, e2, e1, he2', he1', hctx.symm⟩
   · intro i j h
     obtain ⟨_, c, c', l, rank, hrel, hacq, _⟩ := h
     exact ⟨c, c', l, rank, hrel, hacq⟩

@@ -145,20 +145,20 @@ theorem occursTemporal : Temporal occursX := by
 
 theorem occursRaceFree : RaceFree occursX := by
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hne hloc hw hna
-  obtain ⟨rfl, _, _, _, _⟩ := uniqAccess i h1 e1 a1 d1 hi
-  obtain ⟨rfl, _, _, _, _⟩ := uniqAccess j h2 e2 a2 d2 hj
+  obtain ⟨rfl, _, rfl, _, _⟩ := uniqAccess i h1 e1 a1 d1 hi
+  obtain ⟨rfl, _, rfl, _, _⟩ := uniqAccess j h2 e2 a2 d2 hj
   exact absurd rfl hne
 
 theorem occursCurrent : Current occursX := by
   refine ⟨?_, ?_, ?_⟩
-  · intro i h e a d hev _
-    obtain ⟨_, _, _, ha, _⟩ := uniqAccess i h e a d hev
+  · intro i h e a d hev
+    obtain ⟨_, _, _, ha, _⟩ := uniqAccess i h e (some a) d hev
     cases ha
-  · intro i c m ch r a hev _
-    obtain ⟨_, _, _, _, _, ha⟩ := uniqSend i c m ch r a hev
+  · intro i c m ch r a hev
+    obtain ⟨_, _, _, _, _, ha⟩ := uniqSend i c m ch r (some a) hev
     cases ha
-  · intro i c d h a hev _
-    obtain ⟨_, _, _, _, ha⟩ := uniqGrant i c d h a hev
+  · intro i c d h a hev
+    obtain ⟨_, _, _, _, ha⟩ := uniqGrant i c d h (some a) hev
     cases ha
 
 theorem occursNoLeak : NoLeak occursX := by
@@ -192,13 +192,14 @@ theorem occursLockDiscipline : LockDiscipline occursX := by
     · intro s l' r' hpo hevs hhold
       obtain ⟨rfl, _, _, _⟩ := uniqLockAcquire s 0 l' r' hevs
       obtain ⟨s2, rk2, hpo2, hevs2, _⟩ := hhold
-      obtain ⟨rfl, _, _, _⟩ := uniqLockAcquire s2 0 0 rk2 hevs2
+      obtain ⟨rfl, _, _, _⟩ := uniqLockAcquire s2 0 l' rk2 hevs2
       obtain ⟨hlt2, _⟩ := hpo2
       exact False.elim (Nat.lt_irrefl 32 hlt2)
   · intro i c l hev
     obtain ⟨rfl, rfl, rfl⟩ := uniqLockRelease i c l hev
+    unfold Execution.HoldsLock
     refine ⟨32, 5, ?_, ?_, ?_⟩
-    · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+    · exact ⟨by decide, _, _, rfl, rfl, rfl⟩
     · rfl
     · intro t h1 h2 hcon
       obtain ⟨rfl, _, _⟩ := uniqLockRelease t 0 0 hcon
@@ -216,7 +217,7 @@ theorem occursDevicePhase : DevicePhase occursX := by
   exact ⟨occursHdev, holdsHdevPhase, rfl, rfl, 10, 1, 0, 0, 0, ⟨0, 0, rfl⟩⟩
 
 /-- Only the status events of context 6 run in context 6. -/
-theorem ctx6Cases : ∀ i e, occursEvs[i]? = some e → e.ctx = 6 →
+theorem ctx6Cases : ∀ (i : Nat) (e : Ev), occursEvs[i]? = some e → e.ctx = 6 →
     (∃ c, e = .suspend c) ∨ (∃ c k, e = .resume c k) ∨ (∃ c k, e = .stopCore c k) := by
   intro i e hev hc
   have hb := occursEvLt i _ hev
@@ -262,8 +263,9 @@ theorem occursBarrierComplete : BarrierComplete occursX := by
     rw [occursMembers7]
     decide
   · intro c' hm hne
-    rw [occursMembers7] at hm
-    have hc' : c' = 5 := List.eq_of_mem_singleton hm
+    have hm' : c' ∈ occursMembers 7 := hm
+    rw [occursMembers7] at hm'
+    have hc' : c' = 5 := List.eq_of_mem_singleton hm'
     subst hc'
     exact absurd rfl hne
 
@@ -283,7 +285,8 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess i h e a d hev
     obtain ⟨c, dur, ha⟩ := hc
     have hA := allocCases n c 100 size 0 owner label .key purpose dur ha
-    rcases hA.2 with h' | h' | h' | h' | h' | h' | h' | h' | h' | h'
+    obtain ⟨_, _, _, _, _, _, hOr⟩ := hA
+    rcases hOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h'
     · obtain ⟨_, _, hkk, _⟩ := h'
       exact absurd hkk (by decide)
     · obtain ⟨_, hbb, _, _⟩ := h'
@@ -306,16 +309,19 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
       exact absurd hbb (by decide)
   · intro i c key nonce purpose algo d hev
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCrypto i c key nonce purpose algo d hev
+    have hC9 : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, rfl⟩
     refine ⟨?_, ?_, ?_⟩
-    · exact ⟨9, 1, 0, 0, ⟨0, 0, rfl⟩⟩
+    · exact ⟨9, 1, 0, 0, hC9⟩
     · rfl
     · intro nl hn
       cases hn
   · intro i c key dest hev
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hev
+    have hC9w : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, rfl⟩
+    have hD1 : occursX.Created 1 100 1 0 0 0 .data 0 := ⟨0, 0, rfl⟩
     refine ⟨?_, ?_⟩
-    · exact ⟨9, 1, 0, 0, ⟨0, 0, rfl⟩⟩
-    · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, ⟨0, 0, rfl⟩, by decide, by decide, liveH0at15⟩
+    · exact ⟨9, 1, 0, 0, 5, hC9w⟩
+    · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15⟩
 
 theorem occursErasure : Erasure occursX := by
   intro i c d' _ d _ n base size gen label kind purpose hc hlabel _
@@ -323,7 +329,7 @@ theorem occursErasure : Erasure occursX := by
   have hA := allocCases n c0 base size gen d label kind purpose dur ha
   obtain ⟨_, _, _, _, hl0, _, _⟩ := hA
   subst hl0
-  exact (Nat.lt_irrefl 0) hlabel
+  exact absurd hlabel (Nat.lt_irrefl 0)
 
 theorem occursTakeBackOrder : TakeBackOrder occursX := by
   intro i c h hev n size owner label kind purpose hc hlabel
@@ -332,10 +338,10 @@ theorem occursTakeBackOrder : TakeBackOrder occursX := by
   have hA := allocCases n c0 occursHtb.base size occursHtb.gen owner label kind purpose dur ha
   obtain ⟨_, _, _, _, hl0, _, _⟩ := hA
   subst hl0
-  exact (Nat.lt_irrefl 0) hlabel
+  exact absurd hlabel (Nat.lt_irrefl 0)
 
 theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
-  intro d b hb is hnod hdom hsum
+  intro d b hb is hnod hdom
   have hb' : (none : Option Nat) = some b := hb
   cases hb'
 
