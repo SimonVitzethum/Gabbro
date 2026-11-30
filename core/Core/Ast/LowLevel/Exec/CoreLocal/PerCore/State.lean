@@ -19,7 +19,6 @@ structure PerCoreState where
   slots : List Nat := []
   sizes : List (Nat × Nat) := []
   cells : (Nat × Nat) → Option Nat := fun _ => none
-  deriving DecidableEq
 
 /-- The declared byte count of a slot, resolved from the slot table. -/
 def slotSize (s : PerCoreState) (slot : Nat) : Option Nat :=
@@ -34,7 +33,7 @@ def perCoreCell (s : PerCoreState) (slot core : Nat) : Option Nat :=
 /-- Store into exactly one core's cell. The cells of every other core keep their
     keys and their values. -/
 def perCoreStore (s : PerCoreState) (slot core value : Nat) : PerCoreState :=
-  { s with cells := Function.update s.cells (slot, core) (some value) }
+  { s with cells := fun pair => if pair = (slot, core) then some value else s.cells pair }
 
 /-- Load the cell of the acting core. -/
 def perCoreLoad (s : PerCoreState) (slot : Nat) : Option Nat :=
