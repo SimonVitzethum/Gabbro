@@ -74,7 +74,7 @@ private theorem optionLet_not_tupleBind (mutable : Bool) (name : Identifier) {in
     (same : letKeyword :: openParen :: input = optionLetHead mutable name ++ tail) : False := by
   cases mutable <;> cases (List.cons.inj (List.cons.inj same).2).1
 
-private theorem tupleBind_inversion : Surface.TupleBindInversionAussage := by
+public theorem tupleBindInversion : Surface.TupleBindInversionAussage := by
   intro scope result input tree rest read
   generalize htok : letKeyword :: openParen :: input = tokens at read
   cases read

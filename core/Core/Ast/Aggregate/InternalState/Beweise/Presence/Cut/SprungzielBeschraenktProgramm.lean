@@ -1,9 +1,10 @@
 /-
   File:      core/Core/Ast/Aggregate/InternalState/Beweise/Presence/Cut/SprungzielBeschraenktProgramm.lean
-  Subject:   Program-wide boundedness of static jump targets: every target of a
-             command in the code of a whole source unit stays inside that code
-             and every back edge is valid at its own position. No definition,
-             model or pinned statement changes.
+  Subject:   Boundedness of static jump targets for the expression, argument,
+             option and access fragments emitted by a source unit. The helpers
+             here cover those fragments only; a statement over the code of a
+             whole unit, statements or blocks is not proved in this file.
+             No definition, model or pinned statement changes.
 -/
 module
 
