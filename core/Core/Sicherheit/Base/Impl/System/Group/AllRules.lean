@@ -405,7 +405,7 @@ theorem directRefines (rule : GroupRule)
 
 /-- A wait keeps the projection unchanged. -/
 theorem waitConditionRefines (rank : Nat → Nat) :
-    GroupRuleRefinesAussage (waitConditionRule rank) := by
+    GroupRuleRefinesAussage (Group.waitConditionRule rank) := by
   intro s t e hr
   rcases hr with ⟨c, l, hs | hs⟩
   · right
@@ -435,7 +435,7 @@ theorem releaseRuleRefines : GroupRuleRefinesAussage releaseRule := by
   · intro s t h
     rcases h with ⟨c, h⟩
     exfalso
-    simpa only [releaseRuleAt] using h
+    simpa only [releaseRuleAt, reduceCtorEq, and_false, false_and, or_false] using h
 
 /-- The device access rules refine; their silent branch keeps the projection. -/
 theorem deviceReadRuleRefines : GroupRuleRefinesAussage deviceReadRule := by
@@ -479,11 +479,43 @@ theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage deviceFallibleRe
     · rcases h with ⟨_, _, _, _, he, _⟩
       cases he
     · rcases h with ⟨_, he, ht⟩
-      rw [ht]
+      rw [ht.2]
     · rcases h with ⟨_, he, _⟩
       cases he
     · rcases h with ⟨_, _, he, _⟩
       cases he
+
+
+/-- The device-control rules refine. -/
+theorem deviceConsumeRuleRefines : GroupRuleRefinesAussage deviceConsumeRule := by
+  apply compatRefines deviceConsumeRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact deviceControl_toRef.2.1 s c e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    exfalso
+    simpa only [deviceConsumeRuleAt, reduceCtorEq, and_false, false_and, or_false] using h
+
+theorem deviceLendRuleRefines : GroupRuleRefinesAussage deviceLendRule := by
+  apply compatRefines deviceLendRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact deviceControl_toRef.2.2.1 s c e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    exfalso
+    simpa only [deviceLendRuleAt, reduceCtorEq, and_false, false_and, or_false] using h
+
+theorem deviceTakeBackRuleRefines : GroupRuleRefinesAussage deviceTakeBackRule := by
+  apply compatRefines deviceTakeBackRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact deviceControl_toRef.2.2.2 s c e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    exfalso
+    simpa only [deviceTakeBackRuleAt, reduceCtorEq, and_false, false_and, or_false] using h
 
 /-- The suspend and resume rules refine. -/
 theorem suspendSystemRefines : GroupRuleRefinesAussage Group.suspendSystemRule := by
@@ -537,6 +569,9 @@ theorem allRules_refines : AllRulesRefinesAussage := by
       | exact waitConditionRefines _
       | exact emitRuleRefines
       | exact releaseRuleRefines
+      | exact deviceConsumeRuleRefines
+      | exact deviceLendRuleRefines
+      | exact deviceTakeBackRuleRefines
       | exact deviceReadRuleRefines
       | exact deviceWriteRuleRefines
       | exact deviceFallibleReadRuleRefines
