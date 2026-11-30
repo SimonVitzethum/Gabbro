@@ -10,7 +10,15 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
-/-- Advance a topped target through the trailing done block of a core form. Only a normal completion
+/-- Denotational soundness with the top-level normalisation of abrupt breaks: running the subject's
+     operational counterpart below any continuation reaches a configuration realising the topped
+     denotational outcome. -/
+def DenSoundTop {functions : List BFunction} {subject : DenSubject}
+    {out : Outcome subject.result subject.scope} (_ : Den functions subject out) : Prop :=
+  ∀ rest : BCont subject.scope,
+    ∃ c, BaseSteps (startOfSubject subject rest functions) c ∧ DenTarget functions rest (Outcome.top out) c
+
+/-- Advance a topped target through a trailing done block of a core form. Only a normal completion
      performs a machine step; errors and returns already have frame-independent targets, and a break
      is normalised to an overflow error by `Outcome.top`. -/
 theorem DenTarget.top_popDone {functions : List BFunction} {scope : Scope}
@@ -82,6 +90,37 @@ theorem DenTarget.top_shrinkFrame {functions : List BFunction} {result : Option 
   | error kind =>
       exact ⟨c, .refl, by
         simpa only [Outcome.top, Outcome.shrink, DenTarget] using target⟩
+  | returned value =>
+      exact (hret ⟨value, rfl⟩).elim
+
+/-- Advance a topped inner target through a scope-exit frame without a trailing done block, as a
+     variant-arm branch does. The normal completion takes one step; abrupt and erroneous outcomes
+     pass through. A returned outcome needs a call frame in the continuation to erase the inner
+     scope from the witness environment, so it is excluded here. -/
+theorem DenTarget.top_bracedFrame {functions : List BFunction} {result : Option (Ty .value)}
+    {before after : Scope} (bindings : List Binding) (identity : after = bindings ++ before)
+    (rest : BCont before) (inner : Outcome result after) {c : BaseConfig}
+    (hret : ¬ ∃ value, inner = .returned value)
+    (target : DenTarget functions (BCont.cons (BFrame.braced bindings identity) rest) (Outcome.top inner) c) :
+    ∃ c', BaseSteps c c' ∧ DenTarget functions rest (Outcome.top (Outcome.shrink bindings identity inner)) c' := by
+  cases inner with
+  | broke label pack =>
+      exact ⟨c, .refl, by simpa only [Outcome.top, Outcome.shrink, DenTarget] using target⟩
+  | normal envInner =>
+      have hc : c = mk envInner.toEnv
+          (BCont.cons (BFrame.braced bindings identity) rest) .running functions := by
+        simpa only [Outcome.top, DenTarget] using target
+      subst c
+      let outerEnv : Umgebung before :=
+        Umgebung.schrumpfe bindings (transportEnv identity envInner.toEnv)
+      refine ⟨mk outerEnv rest .running functions, ?_, ?_⟩
+      · apply BaseStep.steps
+        unfold BaseStep baseStep stepFrameTotal stepFrame outerEnv
+        rfl
+      · simp only [Outcome.top, Outcome.shrink, DenTarget]
+        congr
+  | error kind =>
+      exact ⟨c, .refl, by simpa only [Outcome.top, Outcome.shrink, DenTarget] using target⟩
   | returned value =>
       exact (hret ⟨value, rfl⟩).elim
 
