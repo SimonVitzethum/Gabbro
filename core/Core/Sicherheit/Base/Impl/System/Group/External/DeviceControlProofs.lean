@@ -96,12 +96,12 @@ theorem deviceControl_toRef : DeviceControlToRefAussage := by
         subst t
         constructor
         · exact toRef_applyStep s _
-      · rcases hok with ⟨hc, hd, husable, herase⟩
-        refine ⟨?_, ?_, ?_, ?_⟩
-        · simpa only [deviceTakeBackStep, Ref.memorySafeAt] using husable
-        · simp only [deviceTakeBackStep, Ref.toctouFreeAt]
-        · simp only [deviceTakeBackStep, Ref.noDownFlowAt]
-        · simp only [deviceTakeBackStep, Ref.confinementAt]
+        · rcases hok with ⟨hc, hd, husable⟩
+          refine ⟨?_, ?_, ?_, ?_⟩
+          · simp only [Ref.memorySafeAt]
+          · simp only [Ref.toctouFreeAt]
+          · simp only [Ref.noDownFlowAt]
+          · simpa only [Ref.confinementAt, Ref.Step.ctx] using husable
       · rw [herr] at hst
         cases hst
     · intro k hk
@@ -113,7 +113,6 @@ theorem deviceControl_toRef : DeviceControlToRefAussage := by
         cases hk
         exact ht
   · intro s c e t hrule
-
     constructor
     · intro st hst
       rcases hrule with hrule | ⟨hnot, herr, ht⟩
@@ -124,12 +123,12 @@ theorem deviceControl_toRef : DeviceControlToRefAussage := by
         subst t
         constructor
         · exact toRef_applyStep s _
-        · rcases hok with ⟨hc, hd, husable⟩
+        · rcases hok with ⟨hc, hd, husable, herase⟩
           refine ⟨?_, ?_, ?_, ?_⟩
-          · simp only [Ref.memorySafeAt]
-          · simp only [Ref.toctouFreeAt]
-          · simp only [Ref.noDownFlowAt]
-          · simpa only [Ref.confinementAt, Ref.Step.ctx] using husable
+          · simpa only [deviceTakeBackStep, Ref.memorySafeAt] using husable
+          · simp only [deviceTakeBackStep, Ref.toctouFreeAt]
+          · simp only [deviceTakeBackStep, Ref.noDownFlowAt]
+          · simp only [deviceTakeBackStep, Ref.confinementAt]
       · rw [herr] at hst
         cases hst
     · intro k hk
