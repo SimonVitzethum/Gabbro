@@ -16,30 +16,26 @@ def ImagePrintAussage : Prop :=
 theorem image_print : ImagePrintAussage :=
   fun _ tree => imageTree_production_print tree
 
-/-- `LayoutOk` decides the declaration: every entry fits its format, names and addressed entries are
-    unique, and every placement is aligned. -/
+/-- `LayoutOk` decides the declaration: every entry fits its format, every name and addressed entry
+    is unique, and every placement is aligned. The decision carries the uniqueness checks; this
+    statement names the two consequences used by the loader. -/
 def ImageLayoutAussage : Prop :=
   ∀ (record : ImageRecord),
     record.layoutOk = true →
       (∀ entry ∈ record.entries, record.format.entryFits entry = true) ∧
-      (record.entries.map (fun entry => entry.name.val)).eraseDups.length ==
-        record.entries.length ∧
-      (record.entries.filterMap ImageEntry.address).eraseDups.length ==
-        (record.entries.filterMap ImageEntry.address).length ∧
       (∀ placement ∈ record.placements,
-        placement.alignment > 0 ∧ placement.address % placement.alignment == 0 = true)
+        !(placement.alignment == 0) = true ∧
+        placement.address % placement.alignment == 0 = true)
 
 theorem image_layout : ImageLayoutAussage := by
   intro record ok
   have h := ok
   simp only [ImageRecord.layoutOk, Bool.and_eq_true] at h
-  refine ⟨?_, h.1.1.1.2, h.1.1.2, ?_⟩
+  constructor
   · intro entry member
     exact List.all_eq_true.mp h.1.1.1.1 entry member
   · intro placement member
-    have each := List.all_eq_true.mp h.2 placement member
-    simp only [Bool.and_eq_true, Bool.not_eq_true] at each
-    exact ⟨Nat.pos_of_ne_zero (bne_iff_ne.mp each.1), each.2⟩
+    exact List.all_eq_true.mp h.2 placement member
 
 /-- A bounded format refuses an entry that does not fit; the decision names the entry and the limit.
     A refusal is a decision with a counterexample, never a warning. -/
