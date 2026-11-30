@@ -92,7 +92,7 @@ theorem orRefines (r₁ r₂ : GroupRule)
 
 /-- A `ruleFrom` whose success applies its reference step refines. -/
 theorem ruleFromStepRefines (P : BaseSystem → Prop) (step : Ref.Step) (k : ErrorKind) :
-    GroupRuleRefinesAussage (ruleFrom P (some step) (fun u => applyStep u step) k) := by
+    GroupRuleRefinesAussage (Group.ruleFrom P (some step) (fun u => Group.applyStep u step) k) := by
   intro s t e hr
   rcases hr with ⟨hP, he, ht⟩ | ⟨hnot, he, ht⟩
   · left
@@ -100,7 +100,7 @@ theorem ruleFromStepRefines (P : BaseSystem → Prop) (step : Ref.Step) (k : Err
     · rw [he]
       rfl
     · rw [ht]
-      exact applyStep_toRef s step
+      exact Group.applyStep_toRef s step
   · right
     rw [he]
     refine ⟨rfl, ?_⟩
@@ -109,7 +109,7 @@ theorem ruleFromStepRefines (P : BaseSystem → Prop) (step : Ref.Step) (k : Err
 /-- A silent `ruleFrom` that leaves the projection unchanged refines. -/
 theorem ruleFromSilentRefines (P : BaseSystem → Prop) (F : BaseSystem → BaseSystem) (k : ErrorKind)
     (hF : ∀ s, (F s).toRef = s.toRef) :
-    GroupRuleRefinesAussage (ruleFrom P none F k) := by
+    GroupRuleRefinesAussage (Group.ruleFrom P none F k) := by
   intro s t e hr
   right
   rcases hr with ⟨_, he, ht⟩ | ⟨_, he, ht⟩
@@ -121,7 +121,7 @@ theorem ruleFromSilentRefines (P : BaseSystem → Prop) (F : BaseSystem → Base
 /-- An invisible rule whose successor keeps the projection refines. -/
 theorem invisibleRefines (P : BaseSystem → Prop) (F : BaseSystem → BaseSystem) (k : ErrorKind)
     (hF : ∀ s, (F s).toRef = s.toRef) :
-    GroupRuleRefinesAussage (invisibleRule P F k) := by
+    GroupRuleRefinesAussage (Group.invisibleRule P F k) := by
   intro s t e hr
   right
   rcases hr with ⟨_, he, ht⟩ | ⟨_, he, ht⟩
@@ -140,7 +140,7 @@ theorem compatRefines (rule : GroupRule)
   by_cases hsel : ∃ st, BaseEvent.toRefOpt e = some st
   · rcases hsel with ⟨st, hst⟩
     left
-    exact ⟨st, hst, ((hcomp s t e hr).1 st hst).1⟩
+    exact ⟨st, hst, ((hcomp s e t hr).1 st hst).1⟩
   · right
     refine ⟨?_, ?_⟩
     · cases e with
@@ -157,7 +157,7 @@ theorem compatRefines (rule : GroupRule)
           | ref step =>
               simp only [BaseEvent.toRefOpt, BaseEvent.toRef] at hsel
           | error k =>
-              have ht := (hcomp s t e hr).2 k rfl
+              have ht := (hcomp s e t hr).2 k rfl
               rw [ht]
 
 end Gabbro.Core.Base.Impl
