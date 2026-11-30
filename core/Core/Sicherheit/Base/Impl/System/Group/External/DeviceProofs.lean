@@ -17,7 +17,7 @@ theorem refUpd_self {α β : Type} [DecidableEq α] (f : α → β) (a : α) :
   funext x
   by_cases h : x = a
   · subst x
-    simp only [Ref.upd, if_pos rfl]
+    simp only [Ref.upd, if_pos rfl, if_true]
   · simp only [Ref.upd, if_neg h]
 
 /-- A device access through a usable handle of a non-empty allocation is memory safe. -/
