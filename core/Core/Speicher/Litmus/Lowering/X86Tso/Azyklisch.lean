@@ -37,7 +37,7 @@ theorem vonTransGen {a b : E} (h : Relation.TransGen G.porf a b) : PorfPfad G a 
   | tail h1 h2 ih => exact ih.append h2
 
 /-- A path is plain program order, or splits at its first reads-from step. -/
-theorem zerlege (hw : G.Wohlgeformt) {a c : E} (p : PorfPfad G a c) :
+theorem zerlege (G : Graph E Ort Wert) (hw : G.Wohlgeformt) {a c : E} (p : PorfPfad G a c) :
     G.po a c ∨ ∃ b d : E, (a = b ∨ G.po a b) ∧ G.rf b d ∧ (d = c ∨ PorfPfad G d c) := by
   induction p with
   | single h =>
@@ -93,7 +93,8 @@ theorem porfPfad_ghb (hk : G.XtsoKonsistent) {a b c : E} (hp : a = b ∨ G.po a 
       · rcases hp with rfl | hp
         · exact G.xtso_rf_ghb hk hrf
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp)) (G.xtso_rf_ghb hk hrf)
-  | tail (b := b') h p' =>
+  | tail h p' =>
+      rename_i b'
       rcases h with hpo | hrf
       · have hp' : a = b' ∨ G.po a b' := by
           rcases hp with rfl | hp
@@ -112,7 +113,7 @@ termination_by sizeOf p
 theorem xtso_porf_azyklisch (hk : G.XtsoKonsistent) : Azyklisch G.porf := by
   intro a h
   have p : PorfPfad G a a := PorfPfad.vonTransGen h
-  rcases PorfPfad.zerlege hk.wf p with hpo | ⟨b, d, hab, hrf, hda⟩
+  rcases PorfPfad.zerlege G hk.wf p with hpo | ⟨b, d, hab, hrf, hda⟩
   · exact hk.wf.po_irrefl a hpo
   · have hbd : G.ghb b d := G.xtso_rf_ghb hk hrf
     have hda' : d = a ∨ G.ghb d a := by
