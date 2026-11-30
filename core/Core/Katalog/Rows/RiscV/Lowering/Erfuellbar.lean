@@ -36,6 +36,7 @@ def lowerIdent (G : Graph E Ort Wert) (W : Welt E)
     (hs : ∀ a, G.istSyncZaun a → W.fence a = .rwrw)
     (hsc : ∀ a, G.istSCZaun a → W.fence a = .rwrw)
     (hr : ∀ a b, G.rf a b → W.hart a = W.hart b → G.po a b)
+    (hh : ∀ a b, W.hart a = W.hart b → a = b ∨ G.po a b ∨ G.po b a)
     (hp : ∀ a b, G.po a b → G.liest a ∨ G.schreibt a → G.liest b ∨ G.schreibt b →
       poGesichert G G W (fun a => a) a b) :
     LowerRiscV G G W (fun a => a) where
@@ -44,6 +45,7 @@ def lowerIdent (G : Graph E Ort Wert) (W : Welt E)
   syncZaun := hs
   scZaun := hsc
   rfInternPo := hr
+  hart_po := hh
   poSicherung := hp
 
 /-! ## The ordering contract is satisfiable on a two-event seq_cst graph -/
@@ -198,16 +200,21 @@ def rvScLower : LowerRiscV RvScGraph RvScGraph RvScWelt (fun a => a) :=
       rcases hp with ⟨rfl, rfl⟩
       simp only [RvScGraph, RvScLab, Graph.liest, Art.liest, reduceCtorEq] at hla))
     (by intro a h; exact False.elim (rvScKeinZaun a h.1))
-    (by intro a h; exact False.elim (rvScKeinZaun a h.1))
-    (by intro a b h; exact False.elim h)
-    (by
-      intro a b hp _ _
-      rcases hp with ⟨rfl, rfl⟩
-      have h0 : RvScGraph.sc RvScEv.w0 := by
-        simp only [Graph.sc, RvScGraph, RvScLab, Graph.modus]
-      have h1 : RvScGraph.sc RvScEv.w1 := by
-        simp only [Graph.sc, RvScGraph, RvScLab, Graph.modus]
-      exact Or.inr (Or.inr (Or.inl ⟨h0, h1⟩)))
+     (by intro a h; exact False.elim (rvScKeinZaun a h.1))
+     (by intro a b h; exact False.elim h)
+     (by
+       intro a b h
+       cases a <;> cases b <;>
+         simp only [RvScGraph, RvScPoRel, reduceCtorEq, and_true, true_and, and_false,
+           false_and, or_true, true_or, or_false, false_or])
+     (by
+       intro a b hp _ _
+       rcases hp with ⟨rfl, rfl⟩
+       have h0 : RvScGraph.sc RvScEv.w0 := by
+         simp only [Graph.sc, RvScGraph, RvScLab, Graph.modus]
+       have h1 : RvScGraph.sc RvScEv.w1 := by
+         simp only [Graph.sc, RvScGraph, RvScLab, Graph.modus]
+       exact Or.inr (Or.inr (Or.inl ⟨h0, h1⟩)))
 
 /-- **The mapping bundle is satisfiable and non-degenerate:** a lowered execution exists with two
     distinct events, and every program-order pair is backed by RCsc data. -/
@@ -382,39 +389,44 @@ def rvMixLower : LowerRiscV RvMixGraph RvMixGraph RvMixWelt (fun a => a) :=
         simp only [RvMixGraph, RvMixLab, Graph.istZaun, Graph.istSCZaun, Graph.modus,
           RvMixWelt, reduceCtorEq, false_and, and_false, true_and] at h ⊢ <;>
         try contradiction)
-    (by intro a b h; exact False.elim h)
-    (by
-      intro a b hp ha hb
-      by_cases hf : ∃ f : RvMixEv, RvMixGraph.istZaun f ∧ RvMixGraph.po a f ∧
-          RvMixGraph.po f b ∧ (RvMixGraph.istSyncZaun f ∨ RvMixGraph.istSCZaun f)
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hf))))
-      · cases a <;> cases b <;>
-          simp only [poGesichert, fenceBetween, zaunSchritt, RvMixGraph, RvMixLab, Graph.po,
-            RvMixPo, RvMixIdx, Graph.liest, Graph.schreibt, Graph.modus, Graph.istZaun,
-            Graph.istSyncZaun, Graph.istSCZaun, Graph.sc, Art.liest, Art.schreibt, Modus.stark,
-            RvMixWelt, reduceCtorEq, Nat.reduceLT, false_or, true_or, and_true, true_and,
-            false_and, and_false, not_false_eq_true] at hf hp ha hb ⊢
-        all_goals
-          first
-          | exact Or.inl ⟨trivial, trivial, Or.inr trivial⟩
-          | exact Or.inr (Or.inl ⟨Or.inr trivial, trivial, trivial⟩)
-          | exact Or.inr (Or.inr (Or.inl ⟨trivial, trivial⟩))
-          | exact False.elim (hf
-              ⟨RvMixEv.f,
-                by simp only [RvMixGraph, RvMixLab, Graph.istZaun, reduceCtorEq],
-                by decide,
-                by decide,
-                Or.inl (by simp only [RvMixGraph, RvMixLab, Graph.istSyncZaun, Graph.istZaun,
-                  Graph.modus, Modus.stark, RvMixWelt, reduceCtorEq, true_and, and_true,
-                  false_or, or_false, true_or, or_true])⟩)
-          | exact False.elim (hf
-              ⟨RvMixEv.g,
-                by simp only [RvMixGraph, RvMixLab, Graph.istZaun, reduceCtorEq],
-                by decide,
-                by decide,
-                Or.inr (by simp only [RvMixGraph, RvMixLab, Graph.istSCZaun, Graph.istZaun,
-                  Graph.modus, RvMixWelt, reduceCtorEq, true_and, and_true, false_or, or_false])⟩)
-          | contradiction)
+     (by intro a b h; exact False.elim h)
+     (by
+       intro a b h
+       cases a <;> cases b <;>
+         simp only [RvMixGraph, RvMixPo, RvMixIdx, reduceCtorEq, Nat.reduceLT,
+           and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or])
+     (by
+       intro a b hp ha hb
+       by_cases hf : ∃ f : RvMixEv, RvMixGraph.istZaun f ∧ RvMixGraph.po a f ∧
+           RvMixGraph.po f b ∧ (RvMixGraph.istSyncZaun f ∨ RvMixGraph.istSCZaun f)
+       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hf))))
+       · cases a <;> cases b <;>
+           simp only [poGesichert, fenceBetween, zaunSchritt, RvMixGraph, RvMixLab, Graph.po,
+             RvMixPo, RvMixIdx, Graph.liest, Graph.schreibt, Graph.modus, Graph.istZaun,
+             Graph.istSyncZaun, Graph.istSCZaun, Graph.sc, Art.liest, Art.schreibt, Modus.stark,
+             RvMixWelt, reduceCtorEq, Nat.reduceLT, false_or, true_or, and_true, true_and,
+             false_and, and_false, not_false_eq_true] at hf hp ha hb ⊢
+         all_goals
+           first
+           | exact Or.inl ⟨trivial, trivial, Or.inr trivial⟩
+           | exact Or.inr (Or.inl ⟨Or.inr trivial, trivial, trivial⟩)
+           | exact Or.inr (Or.inr (Or.inl ⟨trivial, trivial⟩))
+           | exact False.elim (hf
+               ⟨RvMixEv.f,
+                 by simp only [RvMixGraph, RvMixLab, Graph.istZaun, reduceCtorEq],
+                 by decide,
+                 by decide,
+                 Or.inl (by simp only [RvMixGraph, RvMixLab, Graph.istSyncZaun, Graph.istZaun,
+                   Graph.modus, Modus.stark, RvMixWelt, reduceCtorEq, true_and, and_true,
+                   false_or, or_false, true_or, or_true])⟩)
+           | exact False.elim (hf
+               ⟨RvMixEv.g,
+                 by simp only [RvMixGraph, RvMixLab, Graph.istZaun, reduceCtorEq],
+                 by decide,
+                 by decide,
+                 Or.inr (by simp only [RvMixGraph, RvMixLab, Graph.istSCZaun, Graph.istZaun,
+                   Graph.modus, RvMixWelt, reduceCtorEq, true_and, and_true, false_or, or_false])⟩)
+           | contradiction)
 
 /-- **The mixed premise bundle is satisfiable and non-degenerate:** a source with acquire,
     release, relaxed and seq_cst accesses AND a synchronising fence lowers to an RVWMO-consistent
