@@ -150,16 +150,8 @@ theorem runConfined_activeonly : ActiveOnly runConfined := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  ·
-    have hcl : s = 0 ∧ (Ev.suspend e.ctx) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none :=
-      runConfined_event s (Ev.suspend e.ctx) h
-    obtain ⟨rfl, heq⟩ := hcl
-    cases heq
-  ·
-    have hcl : s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none :=
-      runConfined_event s (Ev.stopCore e.ctx k) h
-    obtain ⟨rfl, heq⟩ := hcl
-    cases heq
+  · have hcl : s = 0 ∧ (Ev.suspend e.ctx) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none := (runConfined_event s (Ev.suspend e.ctx) h); obtain ⟨rfl, heq⟩ := hcl; cases heq
+  · have hcl : s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none := (runConfined_event s (Ev.stopCore e.ctx k) h); obtain ⟨rfl, heq⟩ := hcl; cases heq
 theorem runConfined_crashconsistent : CrashConsistent runConfined := by
   intro i hc
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hc

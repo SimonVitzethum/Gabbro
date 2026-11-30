@@ -143,16 +143,8 @@ theorem runAskProvenance_activeonly : ActiveOnly runAskProvenance := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  ·
-    have hcl : s = 0 ∧ (Ev.suspend e.ctx) = Ev.recv 0 ⟨0, 0, 0⟩ :=
-      runAskProvenance_event s (Ev.suspend e.ctx) h
-    obtain ⟨rfl, heq⟩ := hcl
-    cases heq
-  ·
-    have hcl : s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.recv 0 ⟨0, 0, 0⟩ :=
-      runAskProvenance_event s (Ev.stopCore e.ctx k) h
-    obtain ⟨rfl, heq⟩ := hcl
-    cases heq
+  · have hcl : s = 0 ∧ (Ev.suspend e.ctx) = Ev.recv 0 ⟨0, 0, 0⟩ := (runAskProvenance_event s (Ev.suspend e.ctx) h); obtain ⟨rfl, heq⟩ := hcl; cases heq
+  · have hcl : s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.recv 0 ⟨0, 0, 0⟩ := (runAskProvenance_event s (Ev.stopCore e.ctx k) h); obtain ⟨rfl, heq⟩ := hcl; cases heq
 theorem runAskProvenance_crashconsistent : CrashConsistent runAskProvenance := by
   intro i hc
   obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hc

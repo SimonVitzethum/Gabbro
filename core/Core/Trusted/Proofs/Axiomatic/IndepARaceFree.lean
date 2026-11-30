@@ -188,20 +188,26 @@ theorem runRaceFree_hb04 : Hb runRaceFree 0 4 := by
 theorem runRaceFree_hb13 : Hb runRaceFree 1 3 :=
   Hb.trans runRaceFree_hb12 runRaceFree_hb23
 
-/-- There is no happens-before edge from the read to the write. -/
-theorem runRaceFree_noHb34 : ¬ Hb runRaceFree 3 4 := by
-  intro hb
+/-- There is no happens-before edge out of the read. -/
+theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
   induction hb with
   | po h =>
-    obtain ⟨_, a, b, ha, hb', hctx⟩ := h
+    obtain ⟨hlt, a, b, ha, hb', hctx⟩ := h
     have ea : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) = a :=
       Option.some.inj ha
-    have eb : (Ev.access ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0) = b :=
-      Option.some.inj hb'
     subst ea
-    subst eb
-    have hc : (1 : Nat) = 0 := hctx
-    omega
+    rcases runRaceFree_event k _ hb' with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+    · cases heq
+      cases hctx
+    · cases heq
+      cases hctx
+    · cases heq
+      cases hctx
+    · cases heq
+      omega
+    · cases heq
+      cases hctx
   | sw h =>
     rcases h with h | h | h | h | h
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
@@ -225,10 +231,11 @@ theorem runRaceFree_noHb34 : ¬ Hb runRaceFree 3 4 := by
       have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
           Ev.ask c q := Option.some.inj hi
       cases e3eq
-  | trans h1 h2 _ _ =>
-    have l1 := runRaceFree_fwd _ _ h1
-    have l2 := runRaceFree_fwd _ _ h2
-    omega
+  | trans h1 h2 ih1 ih2 => exact ih1
+
+/-- There is no happens-before edge from the read to the write. -/
+theorem runRaceFree_noHb34 : ¬ Hb runRaceFree 3 4 :=
+  fun hb => runRaceFree_noHb3 4 hb
 
 /-- There is no happens-before edge from the write to the read. -/
 theorem runRaceFree_noHb43 : ¬ Hb runRaceFree 4 3 := by
@@ -386,7 +393,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
     obtain ⟨rfl, _, _⟩ := runRaceFree_allocAt a base size1 gen o1 l1 k1 p1 ha
     obtain ⟨rfl, _, _⟩ := runRaceFree_allocAt b base size2 gen o2 l2 k2 p2 hb
-
+    rfl
 theorem runRaceFree_disjoint : Disjoint runRaceFree := by
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
   obtain ⟨rfl, _, _⟩ := runRaceFree_allocAt a b1 s1 g1 o1 l1 k1 p1 ha
