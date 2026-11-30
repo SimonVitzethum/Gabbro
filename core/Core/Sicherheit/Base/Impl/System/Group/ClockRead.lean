@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.Group.Common
+public import Core.Sicherheit.Ref.Properties
 
 /-
   `clockRead` (ExecForm.cpuCycles, Ref.Step.clockRead) is the one external part-3 construct with a
@@ -47,7 +48,8 @@ theorem clockRead : ClockReadAussage := by
       rcases h with h | h
       · rcases h with ⟨c, observed, hok, he, ht⟩
         cases he
-      · exact ⟨h.2.2.2, ⟨h.1, h.2.1⟩⟩
+      · rcases h with ⟨c, hnot, he, ht⟩
+        exact ⟨ht, ⟨c, hnot⟩⟩
     · intro h
       rcases h.2 with ⟨c, hnot⟩
       exact Or.inr ⟨c, hnot, rfl, h.1⟩
@@ -65,10 +67,11 @@ theorem clockRead : ClockReadAussage := by
       · simp only [Ref.leakFreeAt]
       · simp only [Ref.confinementAt]
       · simp only [Ref.cryptoHygienicAt]
-    · right
+    · rcases h with ⟨c, hnot, he, ht⟩
+      right
       refine ⟨?_, ?_⟩
-      · rw [h.2.2.1]
+      · rw [he]
         rfl
-      · rw [h.2.2.2]
+      · rw [ht]
 
 end Gabbro.Core.Base.Impl.Group

@@ -69,7 +69,8 @@ theorem protectedRead : ProtectedReadAussage := by
       rcases h with h | h
       · rcases h with ⟨c, via, loc, authBy, hok, he, ht⟩
         cases he
-      · exact ⟨h.2.2.2, h.2.1⟩
+      · rcases h with ⟨c, via, loc, authBy, hnot, he, ht⟩
+        exact ⟨ht, ⟨c, via, loc, authBy, hnot⟩⟩
     · intro h
       rcases h.2 with ⟨c, via, loc, authBy, hnot⟩
       exact Or.inr ⟨c, via, loc, authBy, hnot, rfl, h.1⟩
@@ -103,10 +104,11 @@ theorem protectedRead : ProtectedReadAussage := by
         simp only [Ref.cryptoHygienicAt]
         intro cell hcell'
         exact hkey cell hcell'
-    · right
+    · rcases h with ⟨c, via, loc, authBy, hnot, he, ht⟩
+      right
       refine ⟨?_, ?_⟩
-      · rw [h.2.2.1]
+      · rw [he]
         rfl
-      · rw [h.2.2.2]
+      · rw [ht]
 
 end Gabbro.Core.Base.Impl.Group

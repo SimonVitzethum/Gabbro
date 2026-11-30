@@ -47,20 +47,25 @@ theorem persist : PersistAussage := by
       rcases h with h | h
       · rcases h with ⟨c, step, hok, he, ht⟩
         cases he
-      · exact ⟨h.2.2.2, h.2.1⟩
+      · rcases h with ⟨c, step, hnot, he, ht⟩
+        exact ⟨ht, ⟨c, step, hnot⟩⟩
     · intro h
       rcases h.2 with ⟨c, step, hnot⟩
       exact Or.inr ⟨c, step, hnot, rfl, h.1⟩
   · intro s e t h
     rcases h with h | h
-    · rw [h.2.2.1]
+    · rcases h with ⟨c, step, hok, he, ht⟩
+      rw [he]
       exact ⟨rfl, rfl⟩
-    · rw [h.2.2.1]
+    · rcases h with ⟨c, step, hnot, he, ht⟩
+      rw [he]
       exact ⟨rfl, rfl⟩
   · intro s t h
     rcases h with h | h
-    · rw [h.2.2.2]
+    · rcases h with ⟨c, step, hok, he, ht⟩
+      rw [ht]
       exact ⟨rfl, rfl, rfl, rfl⟩
-    · cases h.2.1
+    · rcases h with ⟨c, step, hnot, he, ht⟩
+      cases he
 
 end Gabbro.Core.Base.Impl.Group
