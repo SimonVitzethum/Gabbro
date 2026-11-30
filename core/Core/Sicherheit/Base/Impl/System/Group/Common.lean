@@ -250,14 +250,15 @@ theorem accessToRef : AccessToRefAussage := by
   · have himp : (accessEvent s op).kind.writes = true → op.via.write = true := by
       cases hread : op.read with
       | false =>
-          simp only [accessEvent, hread, reduceCtorEq]
+          rw [hread] at hright
+          intro hwrite
           cases hright with
           | inl h => cases h
           | inr h => exact h
       | true =>
-          simp only [accessEvent, hread, reduceCtorEq]
-          intro h
-          cases h
+          intro hwrite
+          simp only [accessEvent, hread, AccessKind.writes, reduceCtorEq] at hwrite
+          cases hwrite
     simp only [accessStep, memorySafeAt]
     refine ⟨⟨hheld, ⟨cell, hcell, hlive, hgen⟩⟩, ?_⟩
     refine ⟨cell, hcell, le_rfl, Nat.lt_add_of_pos_right hsize, himp⟩
@@ -320,7 +321,7 @@ def groupStart : BaseSystem :=
 theorem allocCap_held (s : BaseSystem) (o : AllocSpec) :
     allocCap s o ∈ (allocApply s o).toRef.held o.ctx := by
   simp only [allocApply, BaseSystem.withShared, allocShared, BaseSystem.toRef, Ref.upd,
-    if_pos rfl, if_true, if_false, List.mem_cons]
+    if_pos rfl, if_true, if_false, List.mem_cons, true_or, or_true, false_or, and_true, true_and]
 
 theorem allocHeld_other (s : BaseSystem) (o : AllocSpec) (c : Ref.Ctx) (hc : c ≠ o.ctx) :
     (allocApply s o).toRef.held c = s.toRef.held c := by
