@@ -21,9 +21,10 @@ theorem startOfSubject_braced {functions : List BFunction} {result : Option (Ty 
     {before after : Scope} (block : BBlock result before after) (env : DenEnv before)
     (rest : BCont before) :
     startOfSubject (DenSubject.braced (.braces block) env) rest functions =
-      (enterBraced block
-        (BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) rest)
-        env.toEnv .running functions) := by
+      mk env.toEnv
+        (BCont.cons (BFrame.block block)
+          (BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) rest))
+        .running functions := by
   rfl
 
 /-- Denotational soundness with the top-level normalisation of abrupt breaks: running the subject's
