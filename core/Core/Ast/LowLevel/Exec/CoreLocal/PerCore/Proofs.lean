@@ -62,11 +62,11 @@ theorem perCore_isolation : PerCoreIsolationAussage := by
     have hc : core₂ = core₁ := congrArg Prod.snd hp
     exact hneq hc.symm
   simp only [perCoreCell, perCoreStore]
-  exact Function.update_of_ne hne (some value) s.cells
+  rw [if_neg hne]
 
 theorem perCore_own_access : PerCoreOwnAccessAussage := by
   intro s slot core value
-  simp only [perCoreLoad, perCoreStore, perCoreCell, Function.update_self]
+  simp only [perCoreLoad, perCoreStore, perCoreCell, if_pos]
 
 theorem perCore_satisfiable : PerCoreSatisfiableAussage := by
   let s : PerCoreState := { coreCount := 2, core := 0 }
