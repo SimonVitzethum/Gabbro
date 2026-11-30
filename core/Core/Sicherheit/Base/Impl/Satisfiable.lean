@@ -138,7 +138,7 @@ theorem step_c0 : BaseStep c0 c1 := by rfl
 theorem step_c1 : BaseStep c1 c2 := by rfl
 theorem step_c2 : BaseStep c2 c3 := by rfl
 theorem step_c3 : BaseStep c3 c4 := by
-  unfold BaseStep baseStep c3 c4 stepNext
+  unfold BaseStep baseStep c3 c4 stepNext c2 c1 c0
   rfl
 theorem step_c4 : BaseStep c4 c5 := by rfl
 theorem step_c5 : BaseStep c5 c6 := by rfl
