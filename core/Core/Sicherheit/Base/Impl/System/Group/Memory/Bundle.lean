@@ -29,4 +29,7 @@ def memoryRules (r : GroupRules) : GroupRules :=
     lend := memLendRule
     takeBack := memTakeBackRule }
 
+/-- The memory group installed over the empty rule record. -/
+def memGroupRules : GroupRules := memoryRules GroupRules.empty
+
 end Gabbro.Core.Base.Impl.Memory

@@ -42,10 +42,10 @@ def satStep1 : Option BaseEvent := some (.ref satAlloc1)
 def satStep2 : Option BaseEvent := some (.ref satAlloc2)
 
 theorem satEventsNil1 : satS1.shared.events = [] := by
-  simp only [satS1, applyRefStep, satAlloc0, Ref.Step.apply, Shared.empty, BaseSystem.toRef, satStart]
+  simp only [satS1, applyRefStep, satAlloc0, Ref.Step.apply, Ref.State.charge, Shared.empty, BaseSystem.toRef, satStart]
 
 theorem satEventsNil2 : satS2.shared.events = [] := by
-  simp only [satS2, satS1, applyRefStep, satAlloc0, satAlloc1, Ref.Step.apply, Shared.empty,
+  simp only [satS2, satS1, applyRefStep, satAlloc0, satAlloc1, Ref.Step.apply, Ref.State.charge, Shared.empty,
     BaseSystem.toRef, satStart]
 
 theorem stepRaceFree_of_events_nil (s : BaseSystem) (step : Ref.Step) (h : s.shared.events = []) :
@@ -128,18 +128,18 @@ theorem satGuardAlloc2 : memGuard allocShape regionProp satS2 satAlloc2 := by
   · exact stepRaceFree_of_events_nil satS2 satAlloc2 satEventsNil2
 
 theorem satSysStep0 : SysStep satStart satStep0 satS1 := by
-  apply SysStep.memStep memoryRules .allocRegion satStart satS1 satStep0
-  simp only [GroupRules.rule, memoryRules, memAllocRegionRule, memRule, satStep0]
+  apply SysStep.memStep memGroupRules .allocRegion satStart satS1 satStep0
+  simp only [GroupRules.rule, memGroupRules, memoryRules, memAllocRegionRule, memRule, satStep0]
   exact ⟨satAlloc0, Or.inl ⟨satGuardAlloc0, rfl, rfl⟩⟩
 
 theorem satSysStep1 : SysStep satS1 satStep1 satS2 := by
-  apply SysStep.memStep memoryRules .allocRegion satS1 satS2 satStep1
-  simp only [GroupRules.rule, memoryRules, memAllocRegionRule, memRule, satStep1]
+  apply SysStep.memStep memGroupRules .allocRegion satS1 satS2 satStep1
+  simp only [GroupRules.rule, memGroupRules, memoryRules, memAllocRegionRule, memRule, satStep1]
   exact ⟨satAlloc1, Or.inl ⟨satGuardAlloc1, rfl, rfl⟩⟩
 
 theorem satSysStep2 : SysStep satS2 satStep2 satS3 := by
-  apply SysStep.memStep memoryRules .allocRegion satS2 satS3 satStep2
-  simp only [GroupRules.rule, memoryRules, memAllocRegionRule, memRule, satStep2]
+  apply SysStep.memStep memGroupRules .allocRegion satS2 satS3 satStep2
+  simp only [GroupRules.rule, memGroupRules, memoryRules, memAllocRegionRule, memRule, satStep2]
   exact ⟨satAlloc2, Or.inl ⟨satGuardAlloc2, rfl, rfl⟩⟩
 
 /-- A non-empty run of three real memory steps over two contexts. -/
