@@ -13,6 +13,11 @@ example (s t : BaseSystem) (e : Option BaseEvent) (hr : keyCreateRule s e t) :
     | none => True := by
   exact coreConcGuaranteeGood BName.keyCreate s t e hr
 
+example (s t : BaseSystem) (e : Option BaseEvent) (step : Ref.Step)
+    (he : BaseEvent.toRefOpt e = some step) (hr : keyCreateRule s e t) :
+    goodNoCrypto s.toRef step := by
+  exact refGood_to_noCrypto (refGood_of_match he (coreConcGuaranteeGood BName.keyCreate s t e hr))
+
 example (name : BName) (s t : BaseSystem) (e : Option BaseEvent) (hr : securityRules.rule name s e t) :
     GroupRuleGuarantee goodNoCrypto (securityRules.rule name) := by
   intro s' t' e' hr'
