@@ -24,7 +24,7 @@ theorem denSound_foreverBreak {functions : List BFunction} {before : Scope}
   intro rest
   cases body with
   | braces block =>
-      let innerRest : BCont (DenSubject.braced (.braces block) env).scope := BCont.cons (BFrame.foreverLoop (.braces block))
+      let innerRest : BCont before := BCont.cons (BFrame.foreverLoop (.braces block))
         (BCont.cons (BFrame.breakMark label env.toEnv)
           (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest))
       have start :

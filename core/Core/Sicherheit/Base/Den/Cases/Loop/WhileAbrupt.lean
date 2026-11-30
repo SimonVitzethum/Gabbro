@@ -32,7 +32,7 @@ theorem denSound_whileAbrupt {functions : List BFunction} {before : Scope}
   intro rest caught
   cases body with
   | braces block =>
-      let loopRest : BCont (DenSubject.braced (.braces block) env).scope :=
+      let loopRest : BCont before :=
         BCont.cons (BFrame.loop condition measure (.braces block) (measureValue env.toEnv measure))
           (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
       have start :
