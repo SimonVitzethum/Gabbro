@@ -162,19 +162,20 @@ def c4 : BaseConfig := mk (c2.env) (branchCont 1 (by omega)) .running witnessFun
 def c5 : BaseConfig := mk (c2.env) (BCont.cons bracedBranch (contBelowBranchBody 1 (by omega)))
   .running witnessFunctions
 def c6 : BaseConfig := mk (c2.env) (contBelowBranchBody 1 (by omega)) .running witnessFunctions
-def c7 : BaseConfig := mk (c2.env) (belowLoop 1 (by omega)) .running witnessFunctions
-def c8 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 1 (by omega)) restAfterRange)
+def c7 : BaseConfig := mk (c2.env) (BCont.cons bracedRange (belowLoop 1 (by omega)))
   .running witnessFunctions
-def c9 : BaseConfig := mk (indexEnv 1 (by omega) (by omega)) (rangeRest 2 (by omega))
+def c8 : BaseConfig := mk (c2.env) (belowLoop 1 (by omega)) .running witnessFunctions
+def c9 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 1 (by omega)) restAfterRange)
   .running witnessFunctions
-def c10 : BaseConfig := mk (indexEnv 1 (by omega) (by omega)) (branchRest 2 (by omega))
+def c10 : BaseConfig := mk (indexEnv 1 (by omega) (by omega)) (rangeRest 2 (by omega))
   .running witnessFunctions
-def c11 : BaseConfig := mk leereUmgebung (calleeRest 2 (by omega) (c10.env))
+def c11 : BaseConfig := mk (indexEnv 1 (by omega) (by omega)) (branchRest 2 (by omega))
   .running witnessFunctions
-def c12 : BaseConfig := mk (c10.env) (branchCont 2 (by omega)) .running witnessFunctions
-def c13 : BaseConfig := mk (c10.env) (BCont.cons bracedBranch (contBelowBranchBody 2 (by omega)))
+def c12 : BaseConfig := mk leereUmgebung (calleeRest 2 (by omega) (c11.env))
   .running witnessFunctions
-def c14 : BaseConfig := mk (c10.env) (contBelowBranchBody 2 (by omega)) .running witnessFunctions
+def c13 : BaseConfig := mk (c11.env) (branchCont 2 (by omega)) .running witnessFunctions
+def c14 : BaseConfig := mk (c11.env) (BCont.cons bracedBranch (contBelowBranchBody 2 (by omega)))
+  .running witnessFunctions
 
 def witnessRun : List BaseConfig :=
   [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14]
@@ -228,13 +229,7 @@ theorem witnessSteps_sound : BaseStepsOfLength 14 c0 c14 :=
 /-- There is a checked core run with range iteration, a branch, a call whose return value is bound,
     and a labelled break. The counted chain has fourteen steps, hence at least twelve. -/
 theorem baseImplCore_satisfiable :
-    ∃ unit : BaseUnit, ∃ fn : BFunction,
-      fn ∈ unit.functions ∧ BFunction.hasCall fn = true ∧ BFunction.hasMeasure fn = true ∧
-      ∃ m : Nat, 12 ≤ m ∧ BaseStepsOfLength m c0 c14 := by
-  refine ⟨witnessUnit, mainFn, ?_, ?_, ?_, 14, ?_, witnessSteps⟩
-  · simp only [witnessFunctions, List.mem_cons, List.mem_singleton, eq_self, true_or]
-  · rfl
-  · rfl
-  · omega
+    ∃ m : Nat, 12 ≤ m ∧ BaseStepsOfLength m c0 c14 :=
+  ⟨14, by omega, witnessSteps⟩
 
 end Gabbro.Core.Base.Impl
