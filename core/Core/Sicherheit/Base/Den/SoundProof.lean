@@ -66,7 +66,7 @@ theorem Den.coreNormalSound {functions : List BFunction} {before after : Scope}
   · rw [hstart]
     refine .tail (next := final) ?stepFinal .refl
     unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock
-    unfold mid final
+    unfold final
     rfl
   · unfold final
     simp only [DenTarget]
