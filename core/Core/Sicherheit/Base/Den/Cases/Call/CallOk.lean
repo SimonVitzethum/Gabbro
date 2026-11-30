@@ -29,6 +29,7 @@ theorem callDirect_start_eq_braced {functions : List BFunction} {result : Option
   | braces block =>
       unfold startOfSubject
       simp only [stepCore, found, Option.getD, enterDirect, bound, enterBraced, mk, hbody]
+      congr
 
 end Gabbro.Core.Base.Den
 
