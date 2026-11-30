@@ -52,6 +52,7 @@ def a64wrcZ : a64Zusatz a64WrcEv where
   dmbVoll _ := False
   dmbLese _ := False
   dmbSchreibe _ := False
+  q _ := False
 
 theorem a64wrc_kein_rmw (u : a64WrcEv) : ¬ a64wrcGraph.istRmw u := by
   intro h
@@ -178,7 +179,9 @@ theorem a64wrc_kein_bob (a b : a64WrcEv) : ¬ a64wrcGraph.a64bob a64wrcZ a b := 
   · exact (a64wrc_kein_freigabe a) h.1
   · obtain ⟨f, _, hf, _⟩ := h.2
     exact hf
-  · exact (a64wrc_kein_akquire a) h.1
+  · rcases h.1 with ha | hq
+    · exact (a64wrc_kein_akquire a) ha
+    · exact hq.2
   · obtain ⟨f, _, hf, _, _⟩ := h.2
     exact hf
   · exact (a64wrc_kein_freigabe b) h.2
