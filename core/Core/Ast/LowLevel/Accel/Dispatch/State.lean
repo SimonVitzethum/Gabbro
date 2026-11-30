@@ -93,11 +93,13 @@ theorem dispatchAdmissible_iff (s : AccelDispatchState) (device code args : Nat)
       · rintro ⟨_, _, h, _⟩
         cases h
   | some pair =>
+      rcases pair with ⟨c, a⟩
       simp only [hpair, decide_eq_true_eq]
       constructor
       · rintro ⟨hdev, hkernel, hcode, hargs⟩
-        exact ⟨pair.1, pair.2, hpair, hdev, hkernel, hcode, hargs⟩
-      · rintro ⟨c, a, hp, hdev, hkernel, hcode, hargs⟩
+        exact ⟨c, a, hpair, hdev, hkernel, hcode, hargs⟩
+      · rintro ⟨c', a', hp, hdev, hkernel, hcode, hargs⟩
+        rw [hpair] at hp
         cases hp
         exact ⟨hdev, hkernel, hcode, hargs⟩
 
