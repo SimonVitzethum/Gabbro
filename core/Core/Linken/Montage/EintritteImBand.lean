@@ -46,7 +46,8 @@ theorem foldl_eintritte (ms : List Modul) (acc : Fragment) (c : Kontext) :
       (acc.eintritte c).or ((eintritteFold ms c).map (fun p => p + acc.code.length)) := by
   induction ms generalizing acc with
   | nil =>
-      simp only [bindefragmente, List.foldl_nil, eintritteFold, Option.or, Option.map]
+      cases h : acc.eintritte c <;>
+        simp only [bindefragmente, List.foldl_nil, eintritteFold, h, Option.or, Option.map]
   | cons m rest ih =>
       let bound := m.bindefragment (hatFortsetzung rest)
       have hlenbound : (acc.anhaengen bound).code.length =
@@ -63,9 +64,6 @@ theorem foldl_eintritte (ms : List Modul) (acc : Fragment) (c : Kontext) :
           cases hm : m.fragment.eintritte c with
           | some q =>
               simp only [Option.or, Option.map]
-              rw [hlenbound]
-              congr 1
-              omega
           | none =>
               cases hr : eintritteFold rest c with
               | none => simp only [Option.or, Option.map]
@@ -78,15 +76,15 @@ theorem foldl_eintritte (ms : List Modul) (acc : Fragment) (c : Kontext) :
 /-- Moving a band layout forward adds the start to every offset. -/
 theorem modulBaender_von_vorne (ms : List Modul) (start : Nat) :
     ∀ o m, (o, m) ∈ modulBaender ms 0 → (start + o, m) ∈ modulBaender ms start := by
-  induction ms with
+  induction ms generalizing start with
   | nil => intro o m h; cases h
   | cons m' rest ih =>
       intro o m h
       simp only [modulBaender, List.mem_cons] at h ⊢
       rcases h with heq | htail
       · cases heq
-        exact Or.inl rfl
-      · exact Or.inr (ih o m htail)
+        exact Or.inl (by congr 1; omega)
+      · exact Or.inr (ih (start + m'.fragment.code.length) o m htail)
 
 /-- Moving a band layout back to start zero subtracts the original start from every offset. -/
 theorem modulBaender_verschiebe (ms : List Modul) (start : Nat) :
@@ -98,14 +96,16 @@ theorem modulBaender_verschiebe (ms : List Modul) (start : Nat) :
       simp only [modulBaender, List.mem_cons] at h ⊢
       rcases h with heq | htail
       · cases heq
-        exact Or.inl rfl
+        exact Or.inl (by congr 1; omega)
       · right
         have hge := modulBaender_ge rest (start + m'.fragment.code.length) o m htail
         have hih := ih (start + m'.fragment.code.length) o m htail
+        have hih' : (o - start - m'.fragment.code.length, m) ∈ modulBaender rest 0 := by
+          convert hih using 1 <;> omega
         have hlen : o - start = m'.fragment.code.length + (o - start - m'.fragment.code.length) := by omega
         rw [hlen]
         exact modulBaender_von_vorne rest m'.fragment.code.length
-          (o - start - m'.fragment.code.length) m hih
+          (o - start - m'.fragment.code.length) m hih'
 
 /-- Entry localization in the folded layout: a declared entry of the whole that lies in a module's
     band comes from that module's own declaration, relocated by the band's offset. -/
@@ -115,21 +115,19 @@ theorem eintritteFold_im_band (ms : List Modul) (c : Kontext) (p off : Nat) (m :
     (hwell : ∀ m' ∈ ms, ∀ c' p', m'.fragment.eintritte c' = some p' → p' < m'.fragment.code.length)
     (hentry : eintritteFold ms c = some p) :
     m.fragment.eintritte c = some (p - off) := by
-  induction ms with
+  induction ms generalizing c p off with
   | nil => simp only [modulBaender, List.not_mem_nil] at hband
   | cons m0 rest ih =>
       simp only [eintritteFold] at hentry
-      simp only [modulBaender, List.mem_cons] at hband
+      simp only [modulBaender, List.mem_cons, Nat.zero_add] at hband
       cases hm0 : m0.fragment.eintritte c with
       | some q =>
-          have hq := hwell m0 (by simp only [List.mem_cons]) c q hm0
+          have hq := hwell m0 (List.mem_cons_self m0 rest) c q hm0
           simp only [hm0, Option.or] at hentry
           cases hentry
           rcases hband with heq | htail
           · cases heq
-            rw [hm0]
-            congr 1
-            omega
+            simpa using hm0
           · have hge := modulBaender_ge rest m0.fragment.code.length off m htail
             omega
       | none =>
@@ -146,7 +144,7 @@ theorem eintritteFold_im_band (ms : List Modul) (c : Kontext) (p off : Nat) (m :
                 have hband' : (off - m0.fragment.code.length, m) ∈ modulBaender rest 0 :=
                   modulBaender_verschiebe rest m0.fragment.code.length off m htail
                 have hp' : q = p - m0.fragment.code.length := by omega
-                have hres := ih c (p - m0.fragment.code.length) (off - m0.fragment.code.length) m
+                have hres := ih c (p - m0.fragment.code.length) (off - m0.fragment.code.length)
                   hband' (by omega) (by omega)
                   (fun m' hm' c' p'' hp'' => hwell m' (List.mem_cons_of_mem m0 hm') c' p'' hp'')
                   (by simpa only [hp'] using hr)
@@ -165,8 +163,13 @@ theorem eintritte_im_band (plan : Bauplan) (c : Kontext) (p off : Nat) (m : Modu
     m.fragment.eintritte c = some (p - off) := by
   unfold verknuepfteFragmente at hentry
   rw [foldl_eintritte] at hentry
-  simp only [Fragment.leer, Option.or, Option.map] at hentry
-  exact eintritteFold_im_band plan.module c p off m hband hlo hhi hwell hentry
+  simp only [Fragment.leer, Option.or] at hentry
+  cases h : eintritteFold plan.module c with
+  | none => simp only [h, List.length_nil, Option.map] at hentry; cases hentry
+  | some q =>
+      simp only [h, List.length_nil, Nat.add_zero, Option.map] at hentry
+      cases hentry
+      exact eintritteFold_im_band plan.module c p off m hband hlo hhi hwell h
 
 /-- The well-formedness condition holds for the two-module example plan: neither module declares
     a context entry. -/
