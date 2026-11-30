@@ -113,8 +113,9 @@ theorem ruleFromSilentRefines (P : BaseSystem → Prop) (F : BaseSystem → Base
   intro s t e hr
   right
   rcases hr with ⟨_, he, ht⟩ | ⟨_, he, ht⟩
-  · rw [he]
-    exact ⟨rfl, by rw [ht]⟩
+  · simp only [Option.map_none] at he
+    subst e
+    exact ⟨rfl, by rw [ht, hF]⟩
   · rw [he]
     exact ⟨rfl, by rw [ht]⟩
 
@@ -147,17 +148,15 @@ theorem compatRefines (rule : GroupRule)
       | none => rfl
       | some ev =>
           cases ev with
-          | ref step =>
-              simp only [BaseEvent.toRefOpt, BaseEvent.toRef] at hsel
+          | ref step => exact False.elim (hsel ⟨step, rfl⟩)
           | error k => rfl
     · cases e with
       | none => exact hsilent s t hr
       | some ev =>
           cases ev with
-          | ref step =>
-              simp only [BaseEvent.toRefOpt, BaseEvent.toRef] at hsel
+          | ref step => exact False.elim (hsel ⟨step, rfl⟩)
           | error k =>
-              have ht := (hcomp s e t hr).2 k rfl
+              have ht := (hcomp s (some (BaseEvent.error k)) t hr).2 k rfl
               rw [ht]
 
 end Gabbro.Core.Base.Impl
