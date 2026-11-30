@@ -55,7 +55,7 @@ theorem map_guarantees (s : BaseSystem) (p : MapReq) (h : mapOk s p) :
 def mapCase : Prop := StepRuleCase mapOk mapStep mapRule
 
 theorem map_case : mapCase := by
-  exact stepRule_case map_guarantees (fun _ _ _ => Iff.rfl)
+  exact stepRule_case (fun p s h => map_guarantees s p h) (fun _ _ _ => Iff.rfl)
 
 def mapErrorIff : Prop := RuleErrorIff mapOk ErrorKind.accessWithoutHandle mapRule
 
@@ -100,7 +100,7 @@ theorem unmap_guarantees (s : BaseSystem) (p : UnmapReq) (h : unmapOk s p) :
 def unmapCase : Prop := StepRuleCase unmapOk unmapStep unmapRule
 
 theorem unmap_case : unmapCase := by
-  exact stepRule_case unmap_guarantees (fun _ _ _ => Iff.rfl)
+  exact stepRule_case (fun p s h => unmap_guarantees s p h) (fun _ _ _ => Iff.rfl)
 
 def unmapErrorIff : Prop := RuleErrorIff unmapOk ErrorKind.releaseOfFreedOrForeign unmapRule
 
@@ -162,12 +162,16 @@ def flushRule : GroupRule := fun s e t =>
 theorem flush_memorySafe (s : BaseSystem) (p : FlushReq) (h : flushOk s p) :
     Ref.memorySafeAt s.toRef (flushStep p) := by
   rcases p with ⟨c, base, via, dur⟩
-  simp only [flushOk, Active, BaseSystem.toRef, Ref.Usable, flushStep, flushEvent,
+  simp only [flushOk, Active, BaseSystem.toRef, flushStep, flushEvent,
     Ref.memorySafeAt, Ref.AccessKind.writes] at h ⊢
-  rcases h with ⟨_, hheld, hex, hloc, hcellProp⟩
+  rcases h with ⟨_, husable, hloc, hcellProp⟩
+  rcases husable with ⟨hheld, hex⟩
   rcases hex with ⟨cell, hcell, hstate, hgen⟩
-  have hsize : 0 < cell.size := (hcellProp cell (by simpa only [hloc] using hcell)).1
-  refine ⟨hheld, ?_⟩
+  have hcellBase : s.shared.cells base = some cell := by
+    rw [← hloc]
+    exact hcell
+  have hsize : 0 < cell.size := (hcellProp cell hcellBase).1
+  refine ⟨⟨hheld, cell, hcell, hstate, hgen⟩, ?_⟩
   refine ⟨cell, ?_, ?_, ?_, ?_⟩
   · exact hcell
   · omega
@@ -185,12 +189,15 @@ theorem flush_guarantees (s : BaseSystem) (p : FlushReq) (h : flushOk s p) :
   · exact flush_memorySafe s ⟨c, base, via, dur⟩ h
   · intro cell' hcell'
     rcases h with ⟨_, _, hloc, hcellProp⟩
-    exact (hcellProp cell' (by simpa only [BaseSystem.toRef, hloc] using hcell')).2
+    have hcellBase : s.shared.cells base = some cell' := by
+      rw [← hloc]
+      simpa only [BaseSystem.toRef] using hcell'
+    exact (hcellProp cell' hcellBase).2
 
 def flushCase : Prop := StepRuleCase flushOk flushStep flushRule
 
 theorem flush_case : flushCase := by
-  exact stepRule_case flush_guarantees (fun _ _ _ => Iff.rfl)
+  exact stepRule_case (fun p s h => flush_guarantees s p h) (fun _ _ _ => Iff.rfl)
 
 def flushErrorIff : Prop := RuleErrorIff flushOk ErrorKind.accessWithoutHandle flushRule
 
@@ -208,7 +215,8 @@ theorem flush_records (s t : BaseSystem) (p : FlushReq)
     (ht : t = applyStep s (flushStep p)) : FlushedAt t p.base := by
   rw [ht]
   refine ⟨flushEvent p.c p.base, ?_, ?_, ?_⟩
-  · simp only [applyStep, BaseSystem.toRef, Ref.Step.apply, List.mem_append, List.mem_singleton]
+  · simp only [applyStep, BaseSystem.toRef, Ref.Step.apply, flushStep, flushEvent,
+      List.mem_append, List.mem_singleton]
     exact Or.inr rfl
   · rfl
   · rfl
