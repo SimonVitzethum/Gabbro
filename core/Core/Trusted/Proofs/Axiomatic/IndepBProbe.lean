@@ -9,16 +9,19 @@ namespace IndepBProbe
 
 open Lean Elab Lean.Elab.Command
 
-def collect : Expr → Array Expr → Array Expr
-  | .app (.app (.app (.const n _) goal) _) _, acc =>
-    if n == ``of_decide_eq_true then acc.push goal else acc
-  | .app f a, acc => collect f (collect a acc)
-  | .lam _ _ b _, acc => collect b acc
-  | .forallE _ d b _, acc => collect d (collect b acc)
-  | .letE _ t v b _, acc => collect t (collect v (collect b acc))
-  | .mdata _ b, acc => collect b acc
-  | .proj _ _ b, acc => collect b acc
-  | _, acc => acc
+def collect (e : Expr) (acc : Array Expr) : Array Expr :=
+  let acc := match e with
+    | .app (.app (.app (.const n _) goal) _) _ =>
+      if n == ``of_decide_eq_true then acc.push goal else acc
+    | _ => acc
+  match e with
+  | .app f a => collect f (collect a acc)
+  | .lam _ _ b _ => collect b acc
+  | .forallE _ d b _ => collect d (collect b acc)
+  | .letE _ t v b _ => collect t (collect v (collect b acc))
+  | .mdata _ b => collect b acc
+  | .proj _ _ b => collect b acc
+  | _ => acc
 
 end IndepBProbe
 
