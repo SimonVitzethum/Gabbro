@@ -1,5 +1,6 @@
 module
 
+public import Core.Linken.Chirurgie.KontextGleich
 public import Core.Linken.Chirurgie.SegmentStimmt
 public import Core.Linken.Chirurgie.Eintritt
 
