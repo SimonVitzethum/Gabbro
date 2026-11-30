@@ -277,27 +277,26 @@ theorem kohaerent_von_po (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsisten
 
 /-- A write is not a read. -/
 theorem schreibt_nicht_liest {a : E} (h : G.schreibt a) : ¬ G.liest a := by
-  unfold Graph.schreibt Graph.liest at h ⊢
   cases hlab : (G.lab a).art <;>
-    simp only [Art.schreibt, Art.liest, hlab, reduceCtorEq] at h ⊢
+    simp only [Graph.schreibt, Graph.liest, Art.schreibt, Art.liest, hlab,
+      reduceCtorEq] at h ⊢
 
 /-- A read is not a write. -/
 theorem liest_nicht_schreibt {a : E} (h : G.liest a) : ¬ G.schreibt a := by
-  unfold Graph.schreibt Graph.liest at h ⊢
   cases hlab : (G.lab a).art <;>
-    simp only [Art.schreibt, Art.liest, hlab, reduceCtorEq] at h ⊢
+    simp only [Graph.schreibt, Graph.liest, Art.schreibt, Art.liest, hlab,
+      reduceCtorEq] at h ⊢
 
 /-- A write is not a fence. -/
 theorem schreibt_nicht_zaun {a : E} (h : G.schreibt a) : ¬ G.istZaun a := by
-  unfold Graph.schreibt Graph.istZaun at h ⊢
   cases hlab : (G.lab a).art <;>
-    simp only [Art.schreibt, hlab, reduceCtorEq] at h ⊢
+    simp only [Graph.schreibt, Graph.istZaun, Art.schreibt, hlab,
+      reduceCtorEq] at h ⊢
 
 /-- A read is not a fence. -/
 theorem liest_nicht_zaun {a : E} (h : G.liest a) : ¬ G.istZaun a := by
-  unfold Graph.liest Graph.istZaun at h ⊢
   cases hlab : (G.lab a).art <;>
-    simp only [Art.liest, hlab, reduceCtorEq] at h ⊢
+    simp only [Graph.liest, Graph.istZaun, Art.liest, hlab, reduceCtorEq] at h ⊢
 
 /-- A fence neither reads nor writes. -/
 theorem zaun_nicht_schreibt {a : E} (h : G.istZaun a) : ¬ G.schreibt a := by
@@ -324,23 +323,23 @@ theorem sw_nicht_liest_links {a b : E} (h : G.sw a b) : ¬ G.liest a := by
   obtain ⟨w, x, r, hkopf, _, _, _, _, _⟩ := h
   rcases hkopf with ⟨rfl, ha, _⟩ | ⟨hza, _, _⟩
   · exact schreibt_nicht_liest ha
-  · exact liest_nicht_zaun hza
+  · exact liest_nicht_zaun hza.1
 
 /-- The acquire end of a synchronisation is not a write. -/
 theorem sw_nicht_schreibt_rechts {a b : E} (h : G.sw a b) : ¬ G.schreibt b := by
   obtain ⟨w, x, r, _, _, _, _, _, hschwanz⟩ := h
   rcases hschwanz with ⟨rfl, hb, _⟩ | ⟨_, _, _, hzb⟩
   · exact liest_nicht_schreibt hb
-  · exact zaun_nicht_schreibt hzb
+  · exact zaun_nicht_schreibt hzb.1
 
 /-- A release sequence is an internal-visibility path (possibly of length zero). -/
 theorem Rs_intern (L : LowerAArch64 G H Z ab) (hw : G.Wohlgeformt) {w x : E} (h : G.Rs w x) :
     Relation.ReflTransGen H.a64internSchritt (ab w) (ab x) := by
   induction h with
   | selbst _ _ => exact Relation.ReflTransGen.refl
-  | po w hpo x _ ho _ =>
-      exact Relation.ReflTransGen.single (Or.inl ⟨(L.einbettung.po w x).1 hpo, by
-        rw [L.ort w, L.ort x]
+  | po _ hpo _ ho _ =>
+      exact Relation.ReflTransGen.single (Or.inl ⟨(L.einbettung.po _ _).1 hpo, by
+        rw [L.ort, L.ort]
         exact ho.symm⟩)
   | rmw _ hrf _ ih =>
       exact Relation.ReflTransGen.tail ih (Or.inr (Or.inr ((L.einbettung.rf _ _).1 hrf)))
@@ -362,22 +361,21 @@ theorem kohaerent_von_sw_direkt (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Ko
   have hwa : a = w := by
     rcases hkopf with ⟨h, _, _⟩ | ⟨hzaun, _, _⟩
     · exact h
-    · exact False.elim (schreibt_nicht_zaun hza hzaun)
+    · exact False.elim (schreibt_nicht_zaun hza hzaun.1)
   have hrb : r = b := by
     rcases hschwanz with ⟨h, _, _⟩ | ⟨_, _, _, hzaun⟩
     · exact h
-    · exact False.elim (liest_nicht_zaun hlb hzaun)
+    · exact False.elim (liest_nicht_zaun hlb hzaun.1)
   subst w
   subst r
   have hrsint : Relation.ReflTransGen H.a64internSchritt (ab a) (ab x) := L.Rs_intern hw hrs
   have hrfint : H.a64internSchritt (ab x) (ab b) := Or.inr (Or.inr ((L.einbettung.rf x b).1 hrf))
-  have hab : H.a64internSchritt (ab a) (ab b) := by
+  have hab : Relation.TransGen H.a64internSchritt (ab a) (ab b) := by
     rcases Relation.ReflTransGen.cases_head hrsint with heq | ⟨y, hy, hrest⟩
     · rw [← heq] at hrfint
-      exact hrfint
+      exact Relation.TransGen.single hrfint
     · exact Relation.TransGen.head' hy (hrest.tail hrfint)
-  exact hk.intern (ab a) (Relation.TransGen.trans_left (Relation.TransGen.single hab)
-    (L.eco_intern heco))
+  exact hk.intern (ab a) (Relation.TransGen.trans_left hab (L.eco_intern heco))
 
 /-- **The correctness theorem.** An AArch64-consistent target satisfying the remaining ordering
     obligations has an RC11-consistent source: no behaviour of the target is outside the source.
