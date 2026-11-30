@@ -45,6 +45,22 @@ theorem Praedikat.giltJetzt_nachSchritt (q : Praedikat) {Z Z' : SpeicherGraph Ze
   apply q.haelt_stabil _ _ (fun z mem => Z.wertInMo_nachSchritt hs initial z (hfp z mem))
   exact hq
 
+/-- The checker's footprint verdict makes the current-content denotation preserved by any step that
+    writes only cells in the command's footprint. Without `ok` the premise is unavailable and a
+    writing step can break the invariant (`sicher_braucht_ok`). -/
+theorem pruefeBefehlErhalt_erhaelt_giltJetzt (ps : List Praedikat) (b : Befehl) (q : Praedikat)
+    (hmem : q ∈ ps) (ok : pruefeBefehlErhalt ps b = true)
+    {Z Z' : SpeicherGraph Zelle Int} {t : SpeicherAkteur Zelle} {l : Etikett Zelle Int}
+    (hs : Z.Schritt t l Z') (initial : Zelle → Int)
+    (hstep : ∀ z, l.art.schreibt → l.ort = z → b.schreibtMoeglich z = true)
+    (hq : q.haelt (fun z => Z.graph.wertInMo initial z)) :
+    q.haelt (fun z => Z'.graph.wertInMo initial z) := by
+  apply q.giltJetzt_nachSchritt hs initial
+  · intro z hz hsw hox
+    have fp := pruefeBefehlErhalt_richtig ps b q hmem ok z hz
+    exact Bool.false_ne_true (by rw [← hstep z hsw hox]; exact fp.symm)
+  · exact hq
+
 /-- **The checker verdict is load-bearing.** There is a predicate, a state satisfying it over
     current content, and a single write step at an observed cell after which it fails. A command
     whose footprint contains that cell is refused by `pruefeBefehlErhalt`; accepting it without the
