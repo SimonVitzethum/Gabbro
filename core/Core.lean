@@ -354,5 +354,11 @@ public import Core.Ast.LowLevel.Exec.CoreLocal.CoreId.Meaning
 public import Core.Ast.LowLevel.Exec.CoreLocal.CoreId.Obligations
 public import Core.Ast.LowLevel.Exec.CoreLocal.CoreId.Proofs
 public import Core.Ast.LowLevel.Exec.CoreLocal.CoreId.Registry
+public import Core.Ast.LowLevel.Accel.Dispatch.Syntax
+public import Core.Ast.LowLevel.Accel.Dispatch.State
+public import Core.Ast.LowLevel.Accel.Dispatch.Meaning
+public import Core.Ast.LowLevel.Accel.Dispatch.Obligations
+public import Core.Ast.LowLevel.Accel.Dispatch.Proofs
+public import Core.Ast.LowLevel.Accel.Dispatch.Registry
 
 #check_core
