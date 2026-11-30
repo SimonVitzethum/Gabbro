@@ -63,7 +63,7 @@ theorem seekBreak_of_breakMarks {scope : Scope} (label : Identifier) (functions 
       cases inScope
   | mark found env rest ih =>
       by_cases same : (found.val == label.val) = true
-      · simp only [seekBreak, if_pos, Option.isSome]
+      · simp only [seekBreak, if_pos same, Option.isSome]
       · simp only [List.any_cons, same, Bool.false_or] at inScope
         simp only [seekBreak, same]
         exact ih inScope
@@ -71,8 +71,8 @@ theorem seekBreak_of_breakMarks {scope : Scope} (label : Identifier) (functions 
       cases frame with
       | breakMark found env =>
           by_cases same : (found.val == label.val) = true
-          · simp only [seekBreak, if_pos, Option.isSome]
-          · simp only [seekBreak, if_neg]
+          · simp only [seekBreak, if_pos same, Option.isSome]
+          · simp only [seekBreak, if_neg same]
             exact ih inScope
       | block current => simp only [seekBreak]; exact ih inScope
       | braced bindings identity => simp only [seekBreak]; exact ih inScope
@@ -114,7 +114,7 @@ theorem no_error_step_of_checked (c : BaseConfig) (checked : BCoreChecked c.func
   measure := by
     intro scope condition measure before after remaining headCond remainingEq
     have descent := checked.measureDescends condition measure before after headCond
-    rw [← remainingEq]
+    rw [remainingEq]
     exact descent
   breakMarkFound := by
     intro scope label labels cont marks inScope
