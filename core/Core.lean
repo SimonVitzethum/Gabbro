@@ -131,6 +131,15 @@ public import Core.Sicherheit.Crypto.Proofs.Entries
 public import Core.Speicher.Litmus.Hardware.AArch64.Katalog
 
 public import Core.Katalog.Rows.RiscV.Katalog
+public import Core.Katalog.Rows.RiscV.Lowering.Katalog
 public import Core.Ast.Expression.Index.Registry
+
+public import Core.Annahme.Klausel.Syntax
+public import Core.Annahme.Klausel.Domain
+public import Core.Annahme.Klausel.Semantics
+public import Core.Annahme.Klausel.Decision
+public import Core.Annahme.Klausel.Coverage
+public import Core.Annahme.Klausel.Aussagen
+public import Core.Annahme.Klausel.Fragments
 
 #check_core

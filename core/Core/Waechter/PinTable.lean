@@ -436,6 +436,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWVerbotenAussage, 14825779737983273133),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoRRErlaubtAussage, 384983129322185157),
   (`Gabbro.Core.Katalog.Rows.RiscV.CoWWErlaubtAussage, 513045766068047932),
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKatalogAussage, 10299192419065512946),
   (`Gabbro.Core.Ast.Index.IndexFormsAussage, 3302924520577501811),
   (`Gabbro.Core.Ast.Index.ForInFormAussage, 4845785521601663691),
   (`Gabbro.Core.Ast.Index.ForEnumerateFormAussage, 11812515865675463809),
@@ -469,7 +470,12 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Crypto.CtEqCostAussage, 10606890679753637931),
   (`Gabbro.Core.Crypto.CtEqDataAussage, 7165974803516623882),
   (`Gabbro.Core.Crypto.CryptoNoOutsideAlgorithmAussage, 9034303074219970692),
-  (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082)
+  (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082),
+  (`Gabbro.Core.Annahme.Klausel.ClauseSyntaxAussage, 14048336241423576915),
+  (`Gabbro.Core.Annahme.Klausel.ClauseSoundAussage, 4336730027279093850),
+  (`Gabbro.Core.Annahme.Klausel.ClauseCompleteAussage, 10531746926922055239),
+  (`Gabbro.Core.Annahme.Klausel.ClauseDecisionAussage, 10816289496749035850),
+  (`Gabbro.Core.Annahme.Klausel.ClauseSatisfiableAussage, 16223705120775065143)
 ]
 
 end Gabbro.Core.Waechter
