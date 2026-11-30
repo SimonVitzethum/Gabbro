@@ -63,8 +63,7 @@ theorem denSound_variantOk {functions : List BFunction} {result : Option (Ty .va
     have hfalse : ¬ exprDividesByZero env.toEnv value = true := by
       rw [safe]
       decide
-    unfold startOfSubject
-    simp only [stepCore]
+    simp only [stepCore, startOfSubject]
     rw [if_neg hfalse]
     change (match runVariantArms selected.1 selected.2 env.toEnv functions
               (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
