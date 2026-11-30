@@ -165,6 +165,7 @@ public import Core.Sicherheit.Base.Impl.System.Group.AllRulesCombinators
 public import Core.Sicherheit.Base.Impl.System.Group.AllRulesRefines
 public import Core.Ast.Expression.SExprRes
 public import Core.Ast.Program.Sugar.Elsif
+public import Core.Ast.Program.Sugar.AwaitSwap
 
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungBand
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungZiel

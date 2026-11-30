@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 594 inventory entries: 193 covered, 205 productions, 198 open
-  (36 sofort, 9 substrat, 1 pegel, 150 entwurf).
+  Counts over the 594 inventory entries: 195 covered, 205 productions, 196 open
+  (34 sofort, 9 substrat, 1 pegel, 150 entwurf).
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
 -/
@@ -41,7 +41,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 36 entries. -/
+/-- 34 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -66,8 +66,6 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SAnw.watch", "Watch", "Stmt", .sofort, "Execute an observes block over a named group."⟩,
     ⟨"surface.SAnw.leave", "Leave", "Stmt", .sofort, "Leave the indicated traversal."⟩,
     ⟨"surface.SAnw.next", "Next", "Stmt", .sofort, "Continue the indicated traversal."⟩,
-    ⟨"surface.SAnw.await", "Await", "Stmt", .sofort, "Bind the value acquired from an atomic, with its payload."⟩,
-    ⟨"surface.SAnw.swap", "Swap", "Stmt", .sofort, "Bind the result of an atomic exchange or a guarded update."⟩,
     ⟨"surface.SAnw.step", "Step", "Stmt", .sofort, "Advance a named progress stage to its successor."⟩,
     ⟨"surface.SAnw.alloc", "Alloc", "Stmt", .sofort, "Allocate in an arena with an optional failure block."⟩,
     ⟨"surface.SAnw.reset", "Reset", "Stmt", .sofort, "`reset A [at i count n];`"⟩,
