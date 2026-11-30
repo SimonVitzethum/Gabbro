@@ -181,7 +181,7 @@ theorem mmu_sicht_erfuellbar :
     · intro c sp pg h
       simp only [t]
       rw [if_neg h]
-  · simp only [t]
+  · simp only [t, true_and, if_true]
 
 /-- An invalidation removes exactly the cached translation it names. -/
 theorem mmu_invalidierung_entfernt_eintrag (s t : MmuSicht) (core space page : Nat)
