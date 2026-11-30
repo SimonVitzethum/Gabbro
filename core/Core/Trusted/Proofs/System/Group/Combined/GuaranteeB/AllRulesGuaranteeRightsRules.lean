@@ -104,7 +104,7 @@ theorem askRule_rights : GroupRuleGuarantee (Ref.rightsOnlyShrinkAt) askRule := 
   rcases hr with hgood | ⟨hnot, he, ht⟩
   · rcases hgood with ⟨_, hcase⟩
     rcases hcase with hA | hB
-    · rcases hA with ⟨q, m, _, _, _, _, _, he, ht⟩
+    · rcases hA with ⟨q, m, _, _, _, _, _, _, he, ht⟩
       rw [he]
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Ref.rightsOnlyShrinkAt]
     · rcases hB with ⟨q, _, _, he, ht⟩

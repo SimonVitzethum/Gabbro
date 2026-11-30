@@ -148,7 +148,7 @@ theorem askRuleRefines : GroupRuleRefinesAussage askRule := by
     exact ⟨st, hst, (hc st hst).1⟩
   · right
     rcases hr with ⟨_, hcase⟩ | ⟨_, he, ht⟩
-    · rcases hcase with ⟨_, _, _, _, _, _, _, he, _⟩ | ⟨_, _, _, he, _⟩
+    · rcases hcase with ⟨_, _, _, _, _, _, _, _, he, _⟩ | ⟨_, _, _, he, _⟩
       · exact False.elim (hsel ⟨_, by rw [he]; rfl⟩)
       · exact False.elim (hsel ⟨_, by rw [he]; rfl⟩)
     · rw [he]

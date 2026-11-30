@@ -28,7 +28,7 @@ def askRuleAt (c : Ref.Ctx) : GroupRule := fun s e t =>
   (askPre s c ∧
     ((∃ (q : BQuestion) (m : Ref.Msg),
         q ∈ s.shared.questions ∧ q.ctx = c ∧ q.qid = m.qid ∧ q.label = m.label ∧
-        m ∉ s.shared.answered ∧
+        m ∉ s.shared.answered ∧ m.qid ∈ s.shared.asked ∧
         e = some (BaseEvent.ref (Ref.Step.recv c m)) ∧
         t = { s.applyStep (Ref.Step.recv c m) with
               shared := { (s.applyStep (Ref.Step.recv c m)).shared with
@@ -101,7 +101,7 @@ theorem ask_step : AskStepAussage := by
       rcases hrule with hgood | ⟨hnot, herr, ht⟩
       · rcases hgood with ⟨_, hcase⟩
         rcases hcase with hA | hB
-        · rcases hA with ⟨q, m, _, _, _, _, _, heq, ht⟩
+        · rcases hA with ⟨q, m, _, _, _, _, _, _, heq, ht⟩
           rw [heq] at hst
           simp only [BaseEvent.toRefOpt, BaseEvent.toRef, Option.some.injEq] at hst
           subst st
@@ -127,7 +127,7 @@ theorem ask_step : AskStepAussage := by
       rcases hrule with hgood | ⟨hnot, herr, ht⟩
       · rcases hgood with ⟨_, hcase⟩
         rcases hcase with hA | hB
-        · rcases hA with ⟨q, m, _, _, _, _, _, heq, _⟩
+        · rcases hA with ⟨q, m, _, _, _, _, _, _, heq, _⟩
           rw [heq] at hk
           cases hk
         · rcases hB with ⟨q, _, _, heq, _⟩
@@ -236,7 +236,7 @@ theorem ask_error_iff : AskErrorIffAussage := by
       rcases hrule with hgood | ⟨hnot, herr, ht⟩
       · rcases hgood with ⟨_, hcase⟩
         rcases hcase with hA | hB
-        · rcases hA with ⟨q, m, _, _, _, _, _, heq, _⟩
+        · rcases hA with ⟨q, m, _, _, _, _, _, _, heq, _⟩
           rw [heq] at he
           cases he
         · rcases hB with ⟨q, _, _, heq, _⟩
@@ -294,7 +294,7 @@ theorem ask_frame : AskFrameAussage := by
     rcases hrule with hgood | ⟨hnot, herr, ht⟩
     · rcases hgood with ⟨_, hcase⟩
       rcases hcase with hA | hB
-      · rcases hA with ⟨q, m, _, _, _, _, _, heq, ht⟩
+      · rcases hA with ⟨q, m, _, _, _, _, _, _, heq, ht⟩
         subst t
         simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
           Ref.State.charge, Ref.State.mk.injEq, true_and]
