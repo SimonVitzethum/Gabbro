@@ -339,6 +339,7 @@ public import Core.Ziel.Korrektheit.Beweise2.ZielNICore
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungBand
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungZiel
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungTransfer
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungLauf
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungErfuellbar
 public import Core.Sicherheit.Base.Impl.System.Discharge.Init
 public import Core.Sicherheit.Base.Impl.System.Discharge.Memory
