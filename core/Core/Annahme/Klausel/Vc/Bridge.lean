@@ -30,6 +30,12 @@ def valOfWert : (ty : Ty .value) → Wert ty → Val
   | .array element _, vec => .array 0 (vec.toArray.toList.map (valOfWert element))
   | _, _ => .int 0
 
+/-- Projection of a bounded integer runtime value into the clause value. -/
+theorem valOfWert_int (lo hi : Int) (z : Zahl lo hi) : valOfWert (.int lo hi) z = .int z.wert := rfl
+
+/-- Projection of a Boolean runtime value into the clause value. -/
+theorem valOfWert_bool (b : Bool) : valOfWert .bool b = .bool b := rfl
+
 /-- The clause `now` list of a scope, newest binding first. The index of a local is exactly its
     position in this list. -/
 def valsOfScope : (scope : Scope) → Umgebung scope → List Val
