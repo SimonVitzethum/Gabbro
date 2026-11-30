@@ -1,5 +1,7 @@
 module
 
+public import Core.Linken.Chirurgie.PrivatSchluss
+
 @[expose] public section
 
 namespace Gabbro.Core.Linken
