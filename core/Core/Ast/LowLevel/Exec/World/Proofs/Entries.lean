@@ -59,7 +59,6 @@ theorem worldDecisionProof : WorldDecisionAussage := by
     | none =>
         rw [result] at h
         simp only [Option.isSome_none, Bool.false_eq_true] at h
-        exact False.elim h
     | some value =>
         exact ⟨value, (worldEvaluate_iff_spec tree s value).mp result⟩
   · rintro ⟨result, specified⟩
