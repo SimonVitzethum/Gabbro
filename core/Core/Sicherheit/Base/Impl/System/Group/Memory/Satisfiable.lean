@@ -29,9 +29,9 @@ def satStart : BaseSystem :=
     shared := Shared.empty (fun c => c) }
 
 /-- Three allocations in distinct regions, by contexts zero, one and zero. -/
-def satAlloc0 : Ref.Step := .alloc 0 100 8 0 .data 0 1
-def satAlloc1 : Ref.Step := .alloc 1 200 8 0 .data 0 1
-def satAlloc2 : Ref.Step := .alloc 0 300 8 0 .data 0 1
+def satAlloc0 : Ref.Step := .alloc 0 10 4 0 .data 0 1
+def satAlloc1 : Ref.Step := .alloc 1 20 4 0 .data 0 1
+def satAlloc2 : Ref.Step := .alloc 0 30 4 0 .data 0 1
 
 def satS1 : BaseSystem := applyRefStep satStart satAlloc0
 def satS2 : BaseSystem := applyRefStep satS1 satAlloc1
@@ -91,9 +91,8 @@ theorem satGuardAlloc1 : memGuard allocShape regionProp satS1 satAlloc1 := by
     split at hb
     · subst b
       cases hb
-      change 100 + 8 ≤ 200 ∨ 200 + 8 ≤ 100
       left
-      omega
+      exact (by decide : 10 + 4 ≤ 20)
     · cases hb
   · exact stepRaceFree_of_events_nil satS1 satAlloc1 satEventsNil1
 
@@ -112,15 +111,13 @@ theorem satGuardAlloc2 : memGuard allocShape regionProp satS2 satAlloc2 := by
     split at hb
     · subst b
       cases hb
-      change 200 + 8 ≤ 300 ∨ 300 + 8 ≤ 200
       left
-      omega
+      exact (by decide : 20 + 4 ≤ 30)
     · split at hb
       · subst b
         cases hb
-        change 100 + 8 ≤ 300 ∨ 300 + 8 ≤ 100
         left
-        omega
+        exact (by decide : 10 + 4 ≤ 30)
       · cases hb
   · exact stepRaceFree_of_events_nil satS2 satAlloc2 satEventsNil2
 
