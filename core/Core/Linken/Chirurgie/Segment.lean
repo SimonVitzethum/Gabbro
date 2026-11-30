@@ -1,7 +1,7 @@
 module
 
 public import Core.Linken.Chirurgie.PrivatSchluss
-public import Core.Linken.Chirurgie.KontextGleich
+public import Core.Linken.Chirurgie.Satz.KontextGleich
 public import Core.Linken.Montage.SegmentEintritt
 
 @[expose] public section

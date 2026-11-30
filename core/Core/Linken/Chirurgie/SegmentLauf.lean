@@ -1,7 +1,7 @@
 module
 
-public import Core.Linken.Chirurgie.KontextGleich
-public import Core.Linken.Chirurgie.SegmentStimmt
+public import Core.Linken.Chirurgie.Satz.KontextGleich
+public import Core.Linken.Chirurgie.Satz.SegmentStimmt
 public import Core.Linken.Chirurgie.Eintritt
 
 @[expose] public section
