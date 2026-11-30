@@ -55,7 +55,7 @@ theorem codeExecMachine_placed_authorities (s : CodeInState) (code state : Nat)
     (CodeExecMachine.of ({ s with pc := s.pc + 1, placed := (code, state) :: s.placed }) writable).authorities =
       (⟨⟨code, 0⟩, true, true⟩ : CodeAuthority) ::
         (CodeExecMachine.of s writable).authorities := by
-  simp only [CodeExecMachine.of]
+  simp only [CodeExecMachine.of, List.map_cons]
 
 /-- Before an admitted placement the item is not executable: the precondition of admissibility is
     that the item is absent from the placed list, hence no published authority covers it. -/
@@ -74,8 +74,8 @@ theorem codeBeforeNotExecutable : CodeBeforeNotExecutableAussage := by
       rw [← hfp] at hbase
       have hbase' : p.fst = code := by simpa only using hbase
       have hnp := (List.find?_eq_none.mp hfind) p hp
-      simp only [hbase', beq_self_eq_true, Bool.not_true, Bool.false_eq_true] at hnp
-      cases hnp
+      simp only [hbase', beq_self_eq_true, Bool.not_true] at hnp
+      exact hnp trivial
   | some p =>
       simp only [hfind] at hnone
       cases hnone
@@ -90,7 +90,7 @@ theorem codeAfterExecutable : CodeAfterExecutableAussage := by
   intro m code state
   refine ⟨⟨⟨code, 0⟩, true, true⟩, ?_, rfl, rfl⟩
   simp only [CodeExecMachine.place, List.mem_cons]
-  exact trivial
+  exact Or.inl trivial
 
 /-- A machine placement changes only the placed item: every other item keeps its executable and
     writable status. -/
@@ -157,8 +157,8 @@ theorem codeExecMachine_erfuellbar :
   · intro k hwk hek
     rcases hek with ⟨a, ha, hbase, _⟩
     simp only [CodeExecMachine.of, List.map_nil, List.not_mem_nil] at ha
-    cases ha
   · simp only [CodeExecMachine.writableCode, CodeExecMachine.of, List.mem_singleton]
+    decide
 
 /-- The machine-level placement effect: before not executable, after executable, other items
     unchanged and W^X preserved. Every clause is a proposition over machine states. -/

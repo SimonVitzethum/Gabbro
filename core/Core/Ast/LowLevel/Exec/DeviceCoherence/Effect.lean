@@ -26,11 +26,12 @@ structure CoherenceMachine where
     already presents one view; otherwise the machine cleans, invalidates and fences, after which
     the device sees the CPU's bytes. -/
 def CoherenceMachine.maintain (m : CoherenceMachine) (addr : Nat) : CoherenceMachine :=
-  if m.coherent = true then m
-  else
-    { m with
-      deviceView := m.cpuView
-      operations := [.clean, .invalidate, .fence] ++ m.operations }
+  match m.coherent with
+  | true => m
+  | false =>
+      { m with
+        deviceView := m.cpuView
+        operations := [.clean, .invalidate, .fence] ++ m.operations }
 
 /-- The machine view of a coherence declaration. A device recorded as maintained has hardware
     coherence; the declared mode decides this through the generated maintenance bookkeeping. -/
@@ -62,10 +63,12 @@ def CoherenceAfterMaintenanceAussage : Prop :=
 
 theorem coherenceAfterMaintenance : CoherenceAfterMaintenanceAussage := by
   intro m addr hcoh
-  by_cases h : m.coherent = true
-  · simp only [CoherenceMachine.maintain, h, if_true]
-    exact (hcoh h).symm
-  · simp only [CoherenceMachine.maintain, h, Bool.true_eq_false, if_false]
+  cases h : m.coherent with
+  | true =>
+      simp only [CoherenceMachine.maintain, h]
+      exact (hcoh h).symm
+  | false =>
+      simp only [CoherenceMachine.maintain, h]
 
 /-- Coherent hardware needs no maintenance: the machine issues no operation and keeps its view. -/
 def CoherentNoOperationAussage : Prop :=
@@ -74,7 +77,12 @@ def CoherentNoOperationAussage : Prop :=
 
 theorem coherentNoOperation : CoherentNoOperationAussage := by
   intro m addr h
-  simp only [CoherenceMachine.maintain, h, if_true]
+  cases hc : m.coherent with
+  | true =>
+      simp only [CoherenceMachine.maintain, hc]
+  | false =>
+      rw [hc] at h
+      cases h
 
 /-- Non-coherent hardware issues the ordered clean/invalidate/fence operations and copies the CPU
     view to the device view. -/
@@ -86,7 +94,13 @@ def NonCoherentMaintenanceOpsAussage : Prop :=
 
 theorem nonCoherentMaintenanceOps : NonCoherentMaintenanceOpsAussage := by
   intro m addr h
-  simp only [CoherenceMachine.maintain, h, Bool.true_eq_false, if_false]
+  cases hc : m.coherent with
+  | true =>
+      rw [hc] at h
+      cases h
+  | false =>
+      simp only [CoherenceMachine.maintain, hc]
+      exact ⟨rfl, rfl⟩
 
 /-- Maintenance leaves the CPU view and the coherence mode untouched. -/
 def CoherenceMaintenanceFrameAussage : Prop :=
@@ -96,9 +110,13 @@ def CoherenceMaintenanceFrameAussage : Prop :=
 
 theorem coherenceMaintenanceFrame : CoherenceMaintenanceFrameAussage := by
   intro m addr
-  by_cases h : m.coherent = true
-  · simp only [CoherenceMachine.maintain, h, if_true]
-  · simp only [CoherenceMachine.maintain, h, Bool.true_eq_false, if_false]
+  cases h : m.coherent with
+  | true =>
+      simp only [CoherenceMachine.maintain, h]
+      exact ⟨rfl, h⟩
+  | false =>
+      simp only [CoherenceMachine.maintain, h]
+      exact ⟨rfl, h⟩
 
 /-- A non-degenerate instance of the maintenance premises: coherent hardware whose two views
     already agree at the byte. -/
