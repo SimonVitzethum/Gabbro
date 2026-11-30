@@ -129,9 +129,11 @@ theorem indexElse_noHalt : IndexElseNoHaltAussage := by
       · refine ⟨?_, ?_, ?_, ?_⟩
         · intro impossible
           cases impossible
-        · intro _ _ _
+        · intro position equality _
+          cases equality
           exact ⟨⟨n, bound⟩, indexElse_inRange current n bound otherwise, rfl⟩
-        · intro _ _ contradiction
+        · intro position equality contradiction
+          cases equality
           exact (contradiction bound).elim
         · intro result equal
           rw [← equal, indexElse_inRange current n bound otherwise]
@@ -139,9 +141,11 @@ theorem indexElse_noHalt : IndexElseNoHaltAussage := by
       · refine ⟨?_, ?_, ?_, ?_⟩
         · intro impossible
           cases impossible
-        · intro _ _ contradiction
+        · intro position equality contradiction
+          cases equality
           exact (contradiction bound).elim
-        · intro _ _
+        · intro position equality _
+          cases equality
           exact indexElse_outOfRange current n bound otherwise
         · intro result equal
           rw [← equal, indexElse_outOfRange current n bound otherwise]
