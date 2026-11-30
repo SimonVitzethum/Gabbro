@@ -12,8 +12,8 @@ namespace Gabbro.Core.Waechter
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid ++ pinTableMid2 ++ pinTableMid3 ++ 
 #[
-  (`Gabbro.Core.Ast.LowLevel.CounterStartAussage, 7069332364335232656),
-  (`Gabbro.Core.Ast.LowLevel.PerfOverflowAussage, 9532026656933212557),
+  (`Gabbro.Core.Ast.LowLevel.CounterStartAussage, 7993106187567346571),
+  (`Gabbro.Core.Ast.LowLevel.PerfOverflowAussage, 5012685373616381478),
   (`Gabbro.Core.Ast.InternalState.NachfolgerPcSchnittAussage, 1637787066958081596),
   (`Gabbro.Core.Ast.LowLevel.Device.EnableDmaAussage, 11336060657494253820),
   (`Gabbro.Core.Ast.LowLevel.SharedSlot.SharedSlotAussage, 17035246187645781848),
@@ -42,7 +42,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.ImageSatisfiableAussage, 18093328277615323244),
   (`Gabbro.Core.Ast.LowLevel.ImageAussage, 11746559286868857766),
   (`Gabbro.Core.Base.Impl.LocalToRefAussage, 10358283915705821164),
-  (`Gabbro.Core.Base.Impl.BaseSystemSatisfiableAussage, 7405341201578440283),
+  (`Gabbro.Core.Base.Impl.BaseSystemSatisfiableAussage, 1320842287776810033),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 16824506951751062431)
 ]
 
