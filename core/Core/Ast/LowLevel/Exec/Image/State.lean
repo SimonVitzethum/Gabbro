@@ -38,6 +38,9 @@ inductive ImageDecision where
   | accepted (record : ImageRecord)
   | entryTooLarge (entry : ImageEntry) (limit : Nat)
   | misaligned (placement : Placement)
+  | duplicateEntryNames
+  | duplicateEntryAddresses
+  | duplicatePlacementItems
 
 /-- `LayoutOk` of a declaration: every entry fits the format, names and placed addresses are unique,
     and every placement is aligned. This is a Boolean decision over the declaration. -/
@@ -56,10 +59,18 @@ def ImageRecord.decide (record : ImageRecord) : ImageDecision :=
   match record.entries.find? (fun entry => record.format.entryFits entry = false) with
   | some entry => .entryTooLarge entry (record.format.sizeLimit.getD 0)
   | none =>
-    match record.placements.find? (fun placement =>
-        placement.alignment == 0 || (!(placement.address % placement.alignment == 0))) with
-    | some placement => .misaligned placement
-    | none => .accepted record
+    if (record.entries.map (fun entry => entry.name.val)).eraseDups.length == record.entries.length then
+      if (record.entries.filterMap ImageEntry.address).eraseDups.length ==
+          (record.entries.filterMap ImageEntry.address).length then
+        if (record.placements.map (fun placement => placement.item.val)).eraseDups.length ==
+            record.placements.length then
+          match record.placements.find? (fun placement =>
+              placement.alignment == 0 || (!(placement.address % placement.alignment == 0))) with
+          | some placement => .misaligned placement
+          | none => .accepted record
+        else .duplicatePlacementItems
+      else .duplicateEntryAddresses
+    else .duplicateEntryNames
 
 def ImageRecord.placeDecision (record : ImageRecord) (placement : Placement) : PlacementDecision :=
   if !(record.entries.any (fun entry => entry.name.val == placement.item.val)) then
