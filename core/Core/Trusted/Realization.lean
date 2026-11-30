@@ -91,4 +91,17 @@ def Realization.NonVacuous (R : Realization) : Prop :=
   ∀ r : Step, ∃ p, R.accepts p ∧ ∃ s e t r', Reaches (R.step p) (R.init p) s ∧ R.step p s e t ∧
     R.emit e = some r' ∧ r'.ctorIdx = r.ctorIdx
 
+/-- The single claim of the whole model: the realization is non-degenerate and every finite run of an
+    accepted program satisfies all per-step guarantees. -/
+def Realization.Correct (R : Realization) : Prop :=
+  R.NonVacuous ∧ ∀ p, R.accepts p → ∀ {u}, Reaches (R.step p) (R.init p) u →
+    ∃ run : Run, R.abs u = State.after (R.abs (R.init p)) run ∧
+      RunGuarantees R.constDuration (R.abs (R.init p)) run
+
+/-- Non-degeneracy is the only extra premise: the run guarantee follows from the simulation alone. -/
+theorem Realization.correct_of_nonVacuous (R : Realization) (h : R.NonVacuous) : R.Correct := by
+  refine ⟨h, ?_⟩
+  intro p hp u hrun
+  exact Realization.guarantees R p hp hrun
+
 end Gabbro.Core.Ref
