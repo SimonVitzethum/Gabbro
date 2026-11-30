@@ -24,14 +24,14 @@ open Gabbro.Core.Annahme.Klausel
 /-- A singleton integer interval enumerates as its one value. -/
 theorem intRange_self (z : Int) : intRange z z = [z] := by
   simp only [intRange, Int.lt_irrefl, if_false, Int.sub_self, Int.toNat_zero,
-    List.range_succ, List.range_zero, List.nil_append, List.map_singleton, Int.add_zero]
+    List.range_succ, List.range_zero, List.nil_append, List.map_singleton, Nat.cast_zero, Int.add_zero]
 
 /-- The environment domain of a pair of singleton integer slots. -/
 theorem environments_singleton_pair (m n : Int) :
     environments ⟨[.int m m, .int n n], []⟩ =
       [⟨[.int m, .int n], [.int m, .int n], []⟩] := by
-  simp only [environments, sortValues, intRange_self, List.map_singleton,
-    prodLists, bindList, List.map_nil]
+  simp only [environments, List.map_cons, List.map_nil, sortValues, intRange_self,
+    List.map_singleton, prodLists, bindList]
 
 /-- The clause formula that states descent between the two measured values. -/
 def measurePairFormula (m n : Int) : Formula :=
@@ -76,11 +76,15 @@ theorem measureInterpretPremise_concrete {scope : Scope} (condition : Expr scope
   let m : Int := (measureValue before measure : Int)
   let n : Int := (measureValue after measure : Int)
   refine ⟨⟨[.int m, .int n], [.int m, .int n], []⟩,
-    mem_environments_singleton_pair m n, ?_, rfl, rfl⟩
+    mem_environments_singleton_pair m n, ?_, ?_, ?_⟩
   have hlt : n < m := by
     dsimp only [m, n]
     omega
   exact decide_sound (measurePairFormula m n) (measurePair_accepted hlt) _
     (mem_environments_singleton_pair m n)
+  · dsimp only [m]
+    rfl
+  · dsimp only [n]
+    rfl
 
 end Gabbro.Core.Annahme.Klausel.Vc
