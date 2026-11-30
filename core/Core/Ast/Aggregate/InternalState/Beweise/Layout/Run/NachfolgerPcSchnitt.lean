@@ -31,6 +31,26 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
   intro b r live hcall hstop hmove
   cases b <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true,
     Bool.true_eq_false] at hcall
+  case zugriff form =>
+      cases form
+      case erwarte ziel region index erwartet typ modus =>
+          by_cases hmatch : (0 : Int) = erwartet
+          · simp only [Befehl.auswerten, Zugriffsform.uebertrag, hmatch, if_true,
+              Rahmen.bindeGelesen, Rahmen.schreibe, schnittSprungZiele,
+              List.mem_union_iff, List.mem_singleton]
+            exact Or.inr (List.mem_singleton_self _)
+          · simp only [Befehl.auswerten, Zugriffsform.uebertrag, hmatch, if_false] at hmove
+            exact (hmove rfl).elim
+      all_goals
+        simp only [Befehl.auswerten, Zugriffsform.uebertrag, Rahmen.bindeGelesen,
+          Rahmen.weiter, Rahmen.schreibe, schnittSprungZiele,
+          List.mem_union_iff, List.mem_singleton]
+        exact Or.inr (List.mem_singleton_self _)
+  case faden form =>
+      cases form <;> simp only [Befehl.auswerten, Fadenform.uebertrag,
+        Rahmen.bindeGelesen, Rahmen.weiter, Rahmen.schreibe, schnittSprungZiele,
+        List.mem_union_iff, List.mem_singleton]
+      all_goals exact Or.inr (List.mem_singleton_self _)
   case waehleVariante source name labels cases branches =>
       rcases hval : (r.temp source).bind (wertAls (variantValueType name labels cases)) with _ | value
       · simp only [Befehl.auswerten, Id.run, hval, Rahmen.halt, reduceCtorEq] at hstop
