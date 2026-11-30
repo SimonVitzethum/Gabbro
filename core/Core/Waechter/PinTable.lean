@@ -254,6 +254,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Linken.LinkAkzeptanzInhaltErfuellbarAussage, 17653407699422750755),
   (`Gabbro.Core.Ast.Semantik.PointerTypeBindingErfuellbarAussage, 12141533757914434880),
   (`Gabbro.Core.Ast.Semantik.PointerTypeUseEigenAussage, 3971991986820913214),
+  (`Gabbro.Core.Ziel.PlanLueckenAussage, 14578933393464688693),
   (`Gabbro.Core.Speicher.XTsoN5VerbotenAussage, 4467098343451683550),
   (`Gabbro.Core.Speicher.XTsoN6ErlaubtAussage, 11836203353778248712),
   (`Gabbro.Core.Speicher.XTsoN7ErlaubtAussage, 13433405862469935361)

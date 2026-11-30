@@ -1,8 +1,10 @@
 /-
   File:      core/Core/Ast/Aggregate/InternalState/Beweise/Presence/Cut/AussenElaborierung.lean
-  Subject:   The outer case of the expression cut carried through elaboration:
-             every fragment built by the span recursion is outer-safe and has
-             valid back edges. No definition, model or pinned statement changes.
+  Subject:   Outer-case helpers of the expression cut under elaboration: argument,
+             option, call, narrow-failure and measure-prologue fragments are
+             outer-safe with valid back edges. Statements, blocks and whole
+             units are not covered here. No definition, model or pinned
+             statement changes.
 -/
 module
 

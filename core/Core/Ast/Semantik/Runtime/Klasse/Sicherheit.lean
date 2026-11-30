@@ -26,9 +26,10 @@
               would alias region objects (`Zelle.objekt` maps lock words to `0`) and require memory-plan
               data in `Zustand.griff`, a state and setup change across `Frame`, `Start` and `Mehrkontext`;
               the machine already owns the protocol fields (`Zustandsrahmen`: forms never touch `sperren`).
-              `KlassenSperrwortbeinAussage` below pins the contentful leg; wiring it into
-              `KlassenSicherheitAussage` is follow-up work.
- -/
+               `KlassenSperrwortbeinAussage` below pins the contentful leg; it is wired into
+               `KlassenSicherheitAussage` as its fifth conjunct, so a class carries the lock-word
+               authority together with the other four class-determined safety legs.
+  -/
 module
 
 public import Core.Ast.Semantik.Runtime.Klasse.Einbettung
@@ -132,9 +133,11 @@ def KlassenCommitbeinAussage (k : Wirkungsklasse) : Prop :=
       FuehrtSchrittAus E.maschine.einrichtung t c vor zwischen plan spur nach →
       Sicherheit.CommitImSchritt E H ρ t vor spur nach
 
-/-- **The class-determined safety legs of one class, together.** -/
+/-- **The class-determined safety legs of one class, together.** The first four are the legs already
+    carried by the registry; the fifth is the lock-word authority. Adding it strengthens the statement:
+    the original four-conjunct proposition still follows by projection. -/
 def KlassenSicherheitAussage (k : Wirkungsklasse) : Prop :=
   KlassenSpeicherbeinAussage k ∧ KlassenFragenbeinAussage k ∧ KlassenRegisterbeinAussage k ∧
-    KlassenCommitbeinAussage k
+    KlassenCommitbeinAussage k ∧ KlassenSperrwortbeinAussage k
 
 end Gabbro.Core.Ast.Semantik

@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Protocol/WellFormed.lean
+  File:      Core/Ast/Aggregate/Protocol/WellFormed.lean
   Subject:   Well-formedness (closed and guarded recursion) and one unfolding step for the
              session protocol model (`dokumente/PLAN-COMPILER-READY.md` B34).
 -/
