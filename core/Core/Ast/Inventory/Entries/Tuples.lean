@@ -82,48 +82,42 @@ public def tupleValueEntry :
     RegistryPacketEntry ``Expr.tupleValue (exprSchema ``Expr.tupleValue) TupleValueProofPacket where
   entry := by
     simp only [exprSchema, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
-    exact ⟨.surface tupleValue_parse tupleValue_elaboriert tupleValue_realisiert, tupleValue_annahme,
-      tupleValue_ideal, tupleValue_einheit, tupleValue_impl, tupleValue_erhaltung, tupleValue_erfuellbar⟩
+    exact ⟨.surface tupleValue_parse tupleValue_elaboriert tupleValue_realisiert, tupleValue_annahme, tupleValue_ideal, tupleValue_einheit, fun scope => ⟨(tupleValue_ideal scope).1, tupleValue_impl scope⟩, tupleValue_erhaltung, tupleValue_erfuellbar⟩
   packetProof := tupleValuePacket
 
 public def tupleFieldEntry :
     RegistryPacketEntry ``Expr.tupleField (exprSchema ``Expr.tupleField) TupleFieldProofPacket where
   entry := by
     simp only [exprSchema, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
-    exact ⟨.surface TupleFieldParse TupleFieldElaboriert TupleFieldRealisiert, TupleFieldAnnahme,
-      TupleFieldIdeal, TupleFieldEinheit, TupleFieldImpl, TupleFieldErhaltung, TupleFieldErfuellbarAm⟩
+    exact ⟨.surface TupleFieldParse TupleFieldElaboriert TupleFieldRealisiert, TupleFieldAnnahme, TupleFieldIdeal, TupleFieldEinheit, fun scope => ⟨(TupleFieldIdeal scope).1, TupleFieldImpl scope⟩, TupleFieldErhaltung, TupleFieldErfuellbarAm⟩
   packetProof := tupleFieldPacket
 
 public def tupleBindEntry :
     RegistryPacketEntry ``Stmt.tupleBind (stmtSchema ``Stmt.tupleBind) TupleBindProofPacket where
   entry := by
     simp only [stmtSchema, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
-    exact ⟨.surface tupleBind_parse tupleBind_elaboriert tupleBind_realisiert, tupleBind_annahme,
-      tupleBind_ideal, tupleBind_einheit, tupleBind_impl, tupleBind_erhaltung, tupleBind_erfuellbar⟩
+    exact ⟨.surface tupleBind_parse tupleBind_elaboriert tupleBind_realisiert, tupleBind_annahme, tupleBind_ideal, tupleBind_einheit, fun scope => ⟨(tupleBind_ideal scope).1, tupleBind_impl scope⟩, tupleBind_erhaltung, tupleBind_erfuellbar⟩
   packetProof := tupleBindPacket
 
 public def buildTupleEntry :
     RegistryPacketEntry ``Befehl.baueTupel (befehlSchema ``Befehl.baueTupel) TupleValueProofPacket where
   entry := by
     simp only [befehlSchema, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
-    exact ⟨.core ⟨aus_elaborierung, fun scope => (tupleValue_ideal scope).1⟩, tupleValue_annahme,
-      tupleValue_ideal, tupleValue_einheit, tupleValue_impl, tupleValue_erhaltung, tupleValue_erfuellbar⟩
+    exact ⟨.core ⟨aus_elaborierung, fun scope => (tupleValue_ideal scope).1⟩, tupleValue_annahme, tupleValue_ideal, tupleValue_einheit, fun scope => ⟨(tupleValue_ideal scope).1, tupleValue_impl scope⟩, tupleValue_erhaltung, tupleValue_erfuellbar⟩
   packetProof := tupleValuePacket
 
 public def liesTupleFieldEntry :
     RegistryPacketEntry ``Befehl.liesTupelfeld (befehlSchema ``Befehl.liesTupelfeld) TupleFieldProofPacket where
   entry := by
     simp only [befehlSchema, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
-    exact ⟨.core ⟨aus_elaborierung, fun scope => (TupleFieldIdeal scope).1⟩, TupleFieldAnnahme,
-      TupleFieldIdeal, TupleFieldEinheit, TupleFieldImpl, TupleFieldErhaltung, TupleFieldErfuellbarAm⟩
+    exact ⟨.core ⟨aus_elaborierung, fun scope => (TupleFieldIdeal scope).1⟩, TupleFieldAnnahme, TupleFieldIdeal, TupleFieldEinheit, fun scope => ⟨(TupleFieldIdeal scope).1, TupleFieldImpl scope⟩, TupleFieldErhaltung, TupleFieldErfuellbarAm⟩
   packetProof := tupleFieldPacket
 
 public def bindeTupleEntry :
     RegistryPacketEntry ``Befehl.bindeTupel (befehlSchema ``Befehl.bindeTupel) TupleBindProofPacket where
   entry := by
     simp only [befehlSchema, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
-    exact ⟨.core ⟨aus_elaborierung, fun ctx => (tupleBind_ideal ctx).1⟩, tupleBind_annahme,
-      tupleBind_ideal, tupleBind_einheit, tupleBind_impl, tupleBind_erhaltung, tupleBind_erfuellbar⟩
+    exact ⟨.core ⟨aus_elaborierung, fun ctx => (tupleBind_ideal ctx).1⟩, tupleBind_annahme, tupleBind_ideal, tupleBind_einheit, fun scope => ⟨(tupleBind_ideal scope).1, tupleBind_impl scope⟩, tupleBind_erhaltung, tupleBind_erfuellbar⟩
   packetProof := tupleBindPacket
 
 public theorem tupleTypeEntry : RegistryPacketProof ``WrittenType.tuple TupleTypeProofPacket :=

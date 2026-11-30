@@ -51,6 +51,13 @@ def resolveAt : SelTree α → Config → α
   | .selectStmt cond yes no, c => if cond.eval c then resolveAt yes c else resolveAt no c
   | .selectExpr cond yes no, c => if cond.eval c then resolveAt yes c else resolveAt no c
 
+/-- The leaves a selection tree can resolve to, independent of any configuration. -/
+def SelTree.leaves : SelTree α → List α
+  | .leaf v => [v]
+  | .selectItem _ yes no => yes.leaves ++ no.leaves
+  | .selectStmt _ yes no => yes.leaves ++ no.leaves
+  | .selectExpr _ yes no => yes.leaves ++ no.leaves
+
 /-- A unit whose items, statements and expressions may carry compile-time selections. -/
 structure SelUnit (α : Type) where
   flags : List Flag
