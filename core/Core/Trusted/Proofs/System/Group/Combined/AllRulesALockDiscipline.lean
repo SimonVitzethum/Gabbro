@@ -107,7 +107,7 @@ theorem concRulesLockDiscipline {r : GroupRules}
 /-- A key creation emits an allocation, which is no lock step. -/
 theorem keyCreateGuarantee_lockDiscipline :
     GroupRuleGuarantee Ref.lockDisciplineAt keyCreateRule :=
-  relRule_guaranteeA (fun s e t => Iff.rfl)
+  relRule_guaranteeA (spec := keyCreateSpec) (Rel := allocRel) (fun s e t => Iff.rfl)
     (fun s o st t h => by simpa only [allocRel] using h)
     (fun s o t h => by simpa only [allocRel] using h)
     (fun s o _ _ => by simp only [allocStep, Ref.lockDisciplineAt])
@@ -115,7 +115,7 @@ theorem keyCreateGuarantee_lockDiscipline :
 /-- A nonce creation emits an allocation, which is no lock step. -/
 theorem nonceCreateGuarantee_lockDiscipline :
     GroupRuleGuarantee Ref.lockDisciplineAt nonceCreateRule :=
-  relRule_guaranteeA (fun s e t => Iff.rfl)
+  relRule_guaranteeA (spec := nonceCreateSpec) (Rel := allocRel) (fun s e t => Iff.rfl)
     (fun s o st t h => by simpa only [allocRel] using h)
     (fun s o t h => by simpa only [allocRel] using h)
     (fun s o _ _ => by simp only [allocStep, Ref.lockDisciplineAt])
@@ -123,7 +123,13 @@ theorem nonceCreateGuarantee_lockDiscipline :
 /-- A wrap emits a crypto or wrap step, neither a lock step. -/
 theorem wrapGuarantee_lockDiscipline :
     GroupRuleGuarantee Ref.lockDisciplineAt wrapRule :=
-  relRule_guaranteeA (fun s e t => Iff.rfl)
+  relRule_guaranteeA (spec := fun _ : WrapOp => True) (Rel := wrapRel)
+    (fun s e t => by
+      constructor
+      · rintro ⟨op, h⟩
+        exact ⟨op, trivial, h⟩
+      · rintro ⟨op, _, h⟩
+        exact ⟨op, h⟩)
     (fun s o st t h => by simpa only [wrapRel] using h)
     (fun s o t h => by simpa only [wrapRel] using h)
     (fun s o _ _ => by cases hm : o.mode <;> simp only [wrapStep, hm, Ref.lockDisciplineAt])
@@ -131,7 +137,7 @@ theorem wrapGuarantee_lockDiscipline :
 /-- A measurement emits an access, which is no lock step. -/
 theorem measureGuarantee_lockDiscipline :
     GroupRuleGuarantee Ref.lockDisciplineAt measureRule :=
-  relRule_guaranteeA (fun s e t => Iff.rfl)
+  relRule_guaranteeA (spec := measureSpec) (Rel := accessRel) (fun s e t => Iff.rfl)
     (fun s o st t h => by simpa only [accessRel] using h)
     (fun s o t h => by simpa only [accessRel] using h)
     (fun s o _ _ => by simp only [accessStep, Ref.lockDisciplineAt])
@@ -139,7 +145,13 @@ theorem measureGuarantee_lockDiscipline :
 /-- An attestation emits a send, which is no lock step. -/
 theorem attestGuarantee_lockDiscipline :
     GroupRuleGuarantee Ref.lockDisciplineAt attestRule :=
-  relRule_guaranteeA (fun s e t => Iff.rfl)
+  relRule_guaranteeA (spec := fun _ : AttestOp => True) (Rel := attestRel)
+    (fun s e t => by
+      constructor
+      · rintro ⟨op, h⟩
+        exact ⟨op, trivial, h⟩
+      · rintro ⟨op, _, h⟩
+        exact ⟨op, h⟩)
     (fun s o st t h => by simpa only [attestRel] using h)
     (fun s o t h => by simpa only [attestRel] using h)
     (fun s o _ _ => by simp only [attestStep, Ref.lockDisciplineAt])
