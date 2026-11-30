@@ -130,7 +130,7 @@ theorem zielNI_core_zu_NIAlt (P : Katalog.Plattform) (B : FormBeleg) :
   have tag : E₂ = E := kernLauf.1
   subst E₂
   have vollLauf : Maschine.Laeufe E H₂ rechts :=
-    ⟨hw₂, kernLauf.2.1, kernLauf.2.2.1, kernLauf.2.2.2.1, kernLauf.2.2.2.2⟩
+    ⟨hw₂, kernLauf.2.2.1, kernLauf.2.2.2.1, kernLauf.2.2.2.2.1, kernLauf.2.2.2.2.2⟩
   refine ⟨⟨⟨E, rechts⟩, ⟨rfl, vollLauf⟩, start, politik⟩, ?_⟩
   intro ρ₂ voll₂ start₂ politik₂
   exact kern.2 ρ₂ ⟨voll₂.1, voll₂.2.core⟩ start₂ politik₂
