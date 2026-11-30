@@ -24,16 +24,18 @@ open Gabbro.Core.Beobachtung
 private theorem kopf_stopp_none {code : List Befehl} {s : Zustand} {c : Kontext} {b : Befehl}
     (h : kopf code s c = some b) : (s.lokal c).stopp = none := by
   unfold kopf at h
-  cases hstatus : s.status c <;> rw [hstatus] at h
+  cases hstatus : s.status c <;> simp only [hstatus] at h
   case ruht => cases h
   case beendet => cases h
   case laeuft =>
-    cases hreturn : (s.lokal c).rueckgabe <;> rw [hreturn] at h
+    cases hr : (s.lokal c).rueckgabe <;> simp only [hr] at h
     case some => cases h
     case none =>
-      cases hstop : (s.lokal c).stopp <;> rw [hstop] at h
-      case some => cases h
-      case none => rfl
+      cases hstop : (s.lokal c).stopp with
+      | none => rfl
+      | some _ =>
+          simp only [Option.isNone, if_false] at h
+          cases h
 
 private theorem activationInBodyUpdate {u : Ast.Unit} {frames : Kontext → Rahmen} {r : Rahmen}
     {c : Kontext} (ok : ∀ d, ActivationInBody u (frames d)) (new : ActivationInBody u r) :
@@ -52,7 +54,7 @@ private theorem activationInBodyTransferGrenze (u : Ast.Unit) {r : Rahmen} {b : 
     ActivationInBody u ((b.form.mitStapelgrenze stapel).uebertrag r live v) := by
   cases stapel with
   | none =>
-      simpa only [Schrittform.mitStapelgrenze] using
+      simpa only [Schrittform.mitStapelgrenze, Befehl.form] using
         (ActivationInBodyUebertrag u head rStopp herkunft fhc ok (v := v))
   | some n =>
       simp only [Schrittform.mitStapelgrenze]
@@ -227,9 +229,9 @@ theorem activationInBody_run (p : Fragment) (P : Plattform)
                           simp only [Befehl.klasse, Zugriffsform.klasse] at hverb
                           cases z <;> cases hverb
                       have allOk : ∀ d, ActivationInBody u (prev.lokal d) := ok
-                      have herkunft := funktionenHerkunft_lauf p P bounds run u codeEq t before c
-                      have fhc := functionHasContinuation_lauf p P bounds run t before c
-                      exact activationInBodyIdeal u allOk headPos rStopp herkunft fhc
+                      exact activationInBodyIdeal u allOk headPos rStopp
+                        ((funktionenHerkunft_lauf p P bounds run u codeEq t before) _)
+                        ((functionHasContinuation_lauf p P bounds run t before) _)
                         notVerbrauche (stapel := bounds.stapel) instruction d
                   | antwort _ answer =>
                       obtain ⟨_, _, _, after⟩ := answer
@@ -239,9 +241,9 @@ theorem activationInBody_run (p : Fragment) (P : Plattform)
                       obtain ⟨_, _, _, _, _, _, _, _, _, _, after⟩ := interrupt
                       rw [after]
                       exact ok
-                  | absturz crash =>
-                      obtain ⟨_, _, _, _, rfl⟩ := crash
-                      exact fun _ => ActivationInBody.start u p.eingang 0 .x86_64 [] (fun _ _ => none)
+                   | absturz crash =>
+                       obtain ⟨_, _, _, _, rfl⟩ := crash
+                       exact fun _ => ActivationInBody.start u p.eingang _ _ _ _
                   | iommu dma => rw [dma.lokal]; exact ok
 
 end Gabbro.Core.Ast.InternalState
