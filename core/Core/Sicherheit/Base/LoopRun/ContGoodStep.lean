@@ -26,6 +26,7 @@ theorem contGood_loop_head {invs : (l : LoopSite) → LoopInv l} {functions : Li
       (BCont.cons (BFrame.loop condition measure body remaining) outer) env) :
     invs (.while condition measure body) env := by
   rw [ContGood.eq_def (Nat.succ (Nat.succ n)) invs functions (BCont.cons (BFrame.loop condition measure body remaining) outer) env] at h
+  simp only at h
   rw [FrameGood.eq_def (Nat.succ n) invs functions (BFrame.loop condition measure body remaining) outer env] at h
   simp only at h
   exact h.1
