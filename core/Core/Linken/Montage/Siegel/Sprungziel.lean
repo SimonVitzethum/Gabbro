@@ -46,7 +46,9 @@ theorem auswerten_stopp_bei_move (b : Befehl) (r : Rahmen) (live : Nat → Bool)
       Zugriffsform.uebertrag, Fadenform.uebertrag,
       Rahmen.bindeGelesen, Id.run, pure, bind_pure_comp, reduceCtorEq] at hmove ⊢
   all_goals
-    repeat' split at hmove ⊢
+    repeat' split at hmove
+  all_goals
+    repeat' split at ⊢
   all_goals
     first
     | exact hstop
