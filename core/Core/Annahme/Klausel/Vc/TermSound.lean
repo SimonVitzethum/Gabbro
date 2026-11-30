@@ -10,6 +10,7 @@
 module
 
 public import Core.Annahme.Klausel.Vc.Bridge
+public import Core.Annahme.Klausel.Decision
 
 @[expose] public section
 
@@ -18,6 +19,12 @@ namespace Gabbro.Core.Annahme.Klausel.Vc
 open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Annahme.Klausel
+
+/-- The type index of a local equals the type of the binding it resolves to. -/
+theorem localBindingType (ref : Local scope type) : ref.binding.type = type := by
+  induction ref with
+  | here => rfl
+  | there ref ih => exact ih
 
 /-- The bridge's `getAt` agrees with the standard list element lookup. -/
 theorem getAt_eq_getElem? {α : Type} (k : Nat) (xs : List α) : getAt k xs = xs[k]? := by
@@ -28,16 +35,25 @@ theorem getAt_eq_getElem? {α : Type} (k : Nat) (xs : List α) : getAt k xs = xs
       | zero => rfl
       | succ k => exact ih k
 
-/-- Selecting from the clause value of a vector recovers the mapped element, for every in-range
-    index. -/
+/-- Selecting from a list map at an in-range index recovers the mapped element. -/
+theorem getAt_map_eq {α β : Type} (k : Nat) (f : α → β) (xs : List α) (hk : k < xs.length) :
+    getAt k (xs.map f) = some (f (xs[k])) := by
+  rw [getAt_eq_getElem?]
+  rw [List.getElem?_eq_getElem hk]
+  rw [List.getElem_map]
+
+/-- Selecting from the clause value of a vector recovers the mapped element. -/
 theorem getAt_vec_map {α β : Type} {n : Nat} (v : Vector α n) (f : α → β) (k : Nat)
     (hk : k < n) : getAt k (v.toArray.toList.map f) = some (f (v[k])) := by
-  have hv : v.toArray.toList = v.toList := by cases v; rfl
-  rw [hv]
-  rw [← List.Vector.toList_map]
-  rw [getAt_eq_getElem?]
-  rw [List.getElem?_eq_getElem (by simpa using hk)]
-  exact congrArg some (List.Vector.getElem_map v f hk)
+  have hvlen : (v.toArray.toList).length = n := by cases v; simp
+  rw [getAt_map_eq k f v.toArray.toList hvlen]
+  congr 1
+  cases v
+  rfl
+
+theorem valOfWert_int (lo hi : Int) (z : Zahl lo hi) : valOfWert (.int lo hi) z = .int z.wert := rfl
+
+theorem valOfWert_bool (b : Bool) : valOfWert .bool b = .bool b := rfl
 
 /-- **Term translation soundness**: for both snapshots, a translated term evaluates in the
     clause assignment built from one runtime environment to the clause value of the source
@@ -56,11 +72,11 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
   | .lit value => by
       simp only [termOfExprLayer] at h
       cases h
-      rfl
+      simp only [evalTerm, Expr.wert, Zahl.literal, valOfWert]
   | .negativeLit magnitude => by
       simp only [termOfExprLayer] at h
       cases h
-      rfl
+      simp only [evalTerm, Expr.wert, Zahl.literal, valOfWert]
   | .trueLit => by
       simp only [termOfExprLayer] at h
       cases h
@@ -70,8 +86,8 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
       cases h
       rfl
   | .variable ref visible ordinary => by
-      have hty : ty = ref.binding.type := (local_binding_type ref).symm
-      rw [hty]
+      have hty : ref.binding.type = ty := localBindingType ref
+      subst ty
       change evalTerm (envOfUmgebung scope ρ) t = valOfWert ref.binding.type (ρ ref)
       cases htb : ref.binding.type with
       | int lo hi =>
@@ -80,12 +96,12 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
             cases h
             simp only [envOfUmgebung, envPair, evalTerm]
             rw [getAt_valsOfScope]
-            simp only [valOfWert]
+            simp only [valOfWert_int]
           · simp only [termOfExprLayer, hold] at h
             cases h
             simp only [envOfUmgebung, envPair, evalTerm]
             rw [getAt_valsOfScope]
-            simp only [valOfWert]
+            simp only [valOfWert_int]
       | bool =>
           by_cases hold : old
           · simp only [termOfExprLayer, hold] at h
@@ -94,7 +110,7 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
             cases h
             simp only [envOfUmgebung, envPair, evalTerm]
             rw [getAt_valsOfScope]
-            simp only [valOfWert]
+            simp only [valOfWert_bool]
       | array element count =>
           by_cases hold : old
           · simp only [termOfExprLayer, hold] at h
@@ -103,7 +119,7 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
             cases h
             simp only [envOfUmgebung, envPair, evalTerm]
             rw [getAt_valsOfScope]
-            simp only [valOfWert]
+            rfl
       | _ =>
           simp only [termOfExprLayer, htb] at h
           cases h
@@ -116,8 +132,8 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
           simp only [termOfExprLayer, hn] at h
           cases h
           have heq := termOfExprLayer_sound old operand ρ t' hn
-          rw [evalTerm, heq]
-          rfl
+          rw [evalTerm, heq, valOfWert_int]
+          simp only [Expr.wert, Zahl.neg, valOfWert_int]
   | .binary op left right => by
       cases op with
       | add =>
@@ -131,8 +147,8 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
               cases h
               have hl' := termOfExprLayer_sound old left ρ tl hl
               have hr' := termOfExprLayer_sound old right ρ tr hr
-              rw [evalTerm, hl', hr']
-              rfl
+              rw [evalTerm, hl', hr', valOfWert_int, valOfWert_int]
+              simp only [Expr.wert, Arith.auswerten, valOfWert_int]
       | sub =>
           cases hl : termOfExprLayer old left with
           | none => simp only [termOfExprLayer, hl] at h; cases h
@@ -144,8 +160,10 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
               cases h
               have hl' := termOfExprLayer_sound old left ρ tl hl
               have hr' := termOfExprLayer_sound old right ρ tr hr
-              rw [evalTerm, hl', hr']
-              rfl
+              rw [evalTerm, hl']
+              rw [evalTerm]
+              rw [hr', valOfWert_int, valOfWert_int]
+              simp only [Expr.wert, Arith.auswerten, valOfWert_int]
       | mul =>
           cases hl : termOfExprLayer old left with
           | none => simp only [termOfExprLayer, hl] at h; cases h
@@ -157,8 +175,8 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
               cases h
               have hl' := termOfExprLayer_sound old left ρ tl hl
               have hr' := termOfExprLayer_sound old right ρ tr hr
-              rw [evalTerm, hl', hr']
-              rfl
+              rw [evalTerm, hl', hr', valOfWert_int, valOfWert_int]
+              simp only [Expr.wert, Arith.auswerten, valOfWert_int]
   | .arrayIndex base index lower upper => by
       by_cases hold : old
       · simp only [termOfExprLayer, hold] at h
@@ -174,7 +192,6 @@ theorem termOfExprLayer_sound (old : Bool) {scope : Scope} {ty : Ty .value}
             have hb' := termOfExprLayer_sound false base ρ tb hb
             have hi' := termOfExprLayer_sound false index ρ ti hi
             rw [evalTerm, hb', hi']
-            simp only [valOfWert]
             have hpos : (indexPosition (index.wert ρ) lower upper).val =
                 ((index.wert ρ).wert).toNat := rfl
             rw [Int.sub_zero, ← hpos]
@@ -194,24 +211,21 @@ theorem termOfExpr_sound : TermTranslationAussage := by
     constructors; the new term is covered by the same two theorems. -/
 def MulDecidableAussage : Prop :=
   ∀ φ : Formula,
-    (Gabbro.Core.Annahme.Klausel.decide φ = .valid →
-      ∀ e : Env, e ∈ environments φ.sig → Holds e φ) ∧
-    (∀ e : Env, Gabbro.Core.Annahme.Klausel.decide φ = .counterexample e →
-      e ∈ environments φ.sig ∧ ¬ Holds e φ)
+    (decide φ = .valid → ∀ e : Env, e ∈ environments φ.sig → Holds e φ) ∧
+    (∀ e : Env, decide φ = .counterexample e → e ∈ environments φ.sig ∧ ¬ Holds e φ)
 
 theorem mulDecidable : MulDecidableAussage := by
   intro φ
-  exact ⟨Gabbro.Core.Annahme.Klausel.decide_sound φ,
-    Gabbro.Core.Annahme.Klausel.decide_counterexample φ⟩
+  exact ⟨decide_sound φ, decide_counterexample φ⟩
 
 /-- A tiny closed product formula is decided over its finite domain. -/
 def mulFormula : Formula :=
   ⟨⟨[.int 0 1, .int 0 1], []⟩,
     .leF (.intMul (.intVar 0) (.intVar 1)) (.intLit 1)⟩
 
-theorem mul_formula_accepted : Gabbro.Core.Annahme.Klausel.decide mulFormula = .valid := by
+theorem mul_formula_accepted : decide mulFormula = .valid := by
   rfl
 
 end Gabbro.Core.Annahme.Klausel.Vc
 
-(End of file - total 232 lines)
+(End of file - total 238 lines)
