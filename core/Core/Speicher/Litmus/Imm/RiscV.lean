@@ -64,6 +64,80 @@ theorem ar_azyklisch_von_modell (hk : RvwmoKonsistent G W)
 theorem rf_vollstaendig_von_vollstaendig (hv : G.Vollstaendig) :
     ∀ r, G.liest r → ∃ w, G.rf w r := hv
 
+/-- A write never reads from itself: a single `rf` edge is a coherence cycle. -/
+theorem rfIrrefl (hk : RvwmoKonsistent G W) (a : E) : ¬ G.rf a a := by
+  intro h
+  exact hk.2.1 a (Relation.TransGen.single (Or.inr (Or.inl h)))
+
+/-- An update writes, so modification order is total between its source and itself. -/
+private theorem rmwSchreibt (u : E) (hu : G.istRmw u) : G.schreibt u := by
+  unfold Graph.schreibt
+  unfold Graph.istRmw at hu
+  rw [hu]
+  trivial
+
+/-- The write an update reads precedes the update in modification order. A `mo` edge the other
+    way closes the coherence cycle `u ->mo w ->rf u`. -/
+theorem liestVorherVonModell (hk : RvwmoKonsistent G W) {w u : E}
+    (hrf : G.rf w u) (hu : G.istRmw u) : G.mo w u := by
+  have hw : G.schreibt w := hk.1.rf_schreibt w u hrf
+  have hu' : G.schreibt u := rmwSchreibt G u hu
+  have ho : G.ort w = G.ort u := hk.1.rf_ort w u hrf
+  have hne : w ≠ u := by
+    intro he
+    exact rfIrrefl G W hk u (by simpa only [he] using hrf)
+  rcases hk.1.mo_total w u hw hu' ho hne with hmo | hmo
+  · exact hmo
+  · exfalso
+    exact hk.2.1 u (Relation.TransGen.tail
+      (Relation.TransGen.single (Or.inl hmo)) (Or.inr (Or.inl hrf)))
+
+/-- No write sits strictly between the source of an update and the update. The from-read edge
+    `u ->rb w'` followed by `w' ->mo u` closes a coherence cycle. -/
+theorem atomarVonModell (hk : RvwmoKonsistent G W) {w u w' : E}
+    (hrf : G.rf w u) (_hu : G.istRmw u) (hmo : G.mo w w') : ¬ G.mo w' u := by
+  intro hmo'
+  have hne : u ≠ w' := by
+    intro he
+    exact hk.1.mo_irrefl w' (by simpa only [he] using hmo')
+  have hrb : G.rb u w' := ⟨w, hrf, hmo, hne⟩
+  exact hk.2.1 u (Relation.TransGen.tail
+    (Relation.TransGen.single (Or.inr (Or.inr (Or.inl hrb)))) (Or.inl hmo'))
+
+/-- The four IMM clauses that RVWMO discharges directly: shape, completeness, RMW atomicity and
+    the source-before-update clause. Happens-before coherence and `ar` are the remaining ones. -/
+theorem rvwmoToImmBasis (hk : RvwmoKonsistent G W) (hv : G.Vollstaendig) :
+    G.Wohlgeformt ∧ (∀ r, G.liest r → ∃ w, G.rf w r) ∧
+      (∀ w u w', G.rf w u → G.istRmw u → G.mo w w' → ¬ G.mo w' u) ∧
+      (∀ w u, G.rf w u → G.istRmw u → G.mo w u) := by
+  refine ⟨hk.1, hv, ?_, ?_⟩
+  · intro w u w' hrf hu hmo
+    exact atomarVonModell G W hk hrf hu hmo
+  · intro w u hrf hu
+    exact liestVorherVonModell G W hk hrf hu
+
+/-- An IMM detour is a reads-from edge composed with a coherence-order edge; both are model steps,
+    so the detour is a model path. Acyclicity then rules out an `ar` cycle through a detour. -/
+theorem detour_in_modell_pfad {a b : E}
+    (h : G.immDetour (G.rvwmoImmZusatz W) a b) :
+    Relation.TransGen (modellSchritt G W) a b := by
+  obtain ⟨_, w, hcoe, hrfe⟩ := h
+  exact Relation.TransGen.trans
+    (Relation.TransGen.single (coe_in_modell G W hcoe))
+    (Relation.TransGen.single (rfe_in_modell G W hrfe))
+
+/-- An IMM `ar` path whose steps are each a model *path* is a model path. This is the form in which
+    `detour` and the `sw` core enter the acyclicity reduction; a single-step inclusion is too
+    strong for them. -/
+theorem ar_pfad_in_modell_pfad
+    (hall : ∀ a b, G.immAr (G.rvwmoImmZusatz W) a b →
+      Relation.TransGen (modellSchritt G W) a b)
+    {a b : E} (h : Relation.TransGen (G.immAr (G.rvwmoImmZusatz W)) a b) :
+    Relation.TransGen (modellSchritt G W) a b := by
+  induction h with
+  | single hs => exact hall _ _ hs
+  | tail _ hs ih => exact Relation.TransGen.trans ih (hall _ _ hs)
+
 end rvwmoImm
 
 end Graph
