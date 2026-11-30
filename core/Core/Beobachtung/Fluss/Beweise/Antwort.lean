@@ -272,9 +272,9 @@ theorem antwortNI : AntwortNIAussage := by
                   | antwort _ arrives =>
                       obtain ⟨angebot, _, _, _⟩ := arrives
                       have zLeer := antwort_fragen_leer_an p plattform lauf t before
-                       obtain ⟨q, qmem, _⟩ := angebot.2.2.2.1
-                       rw [zLeer] at qmem
-                       cases qmem
+                      obtain ⟨q, qmem, _⟩ := angebot.2.2.2.1
+                      rw [zLeer] at qmem
+                      cases qmem
 
 /-- The hardware-core twin: a canonical fragment never records an answer on a core run either.
     No environment row is used; the pending-question ledger alone rules out the answer step. -/
