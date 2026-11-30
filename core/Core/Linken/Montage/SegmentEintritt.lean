@@ -22,7 +22,7 @@ open Gabbro.Core.Katalog
 theorem eintritt_nach_kontrollschritt (plan : Bauplan) (frag : Fragment)
     (hlink : linke plan = some frag)
     (hpriv : ∀ b ∈ (verknuepfteFragmente plan).code, b.Privat)
-    (ρ : I.Lauf (frag.einheit plan.plattform)) (hρ : I.Laeufe _ ρ)
+    (ρ : I.Lauf ((verknuepfteFragmente plan).einheit plan.plattform)) (hρ : I.Laeufe _ ρ)
     (t i k : Nat) (m : Modul) (off : Nat) (c : Kontext) (b : Befehl)
     (u : Zustand) (w : PUnit) (p : Plan) (spur : SchrittSpur Zelle Int)
     (hband : (off, m) ∈ modulBaender plan.module 0)
@@ -61,7 +61,7 @@ theorem eintritt_nach_kontrollschritt (plan : Bauplan) (frag : Fragment)
     exact hnotclosed_t (abgeschlossen_vorwaerts plan (verknuepfteFragmente plan) hlink hpriv
       ρ hρ c i t hit
       (fun j hj hjt => hd.2.1 j hj hjt)
-      (fun j hj hjt => hd.2.2 j hj hjt) hcl)
+      (fun j hj hjt => hd.2.2.2 j hj hjt) hcl)
   have hlokal_c : (ρ.zeit.zustand (k + 1)).lokal c = u.lokal c := by rw [hlokal]
   have hu_offen : ¬ FrameAbgeschlossen u c := by
     intro hcl
