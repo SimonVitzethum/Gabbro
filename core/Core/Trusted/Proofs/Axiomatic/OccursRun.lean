@@ -135,7 +135,24 @@ theorem allocCases : ∀ i c b s g o l k p d,
       (i = 9 ∧ b = 300 ∧ k = .key ∧ p = 5) ∨ (i = 10 ∧ b = 500 ∧ k = .device ∧ p = 0)) := by
   intro i c b s g o l k p d h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> decide
+  interval_cases i <;> cases h
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inl ⟨rfl, rfl, rfl, rfl⟩⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl,
+      Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)))⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))))⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)))))⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))))))⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)))))))⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))))))))⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl,
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl, rfl⟩)))))))))⟩
 
 theorem uniqAccess : ∀ i h e a d, occursEvs[i]? = some (.access h e a d) →
     i = 11 ∧ h = occursH0 ∧ e = occursRead ∧ a = none ∧ d = 0 := by

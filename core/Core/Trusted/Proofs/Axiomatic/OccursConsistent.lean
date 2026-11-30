@@ -261,7 +261,7 @@ theorem occursBarrierComplete : BarrierComplete occursX := by
   refine ⟨?_, ?_⟩
   · show (5 : Ctx) ∈ occursMembers 7
     rw [occursMembers7]
-    decide
+    exact List.mem_singleton_self 5
   · intro c' hm hne
     have hm' : c' ∈ occursMembers 7 := hm
     rw [occursMembers7] at hm'
@@ -288,25 +288,25 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     obtain ⟨_, _, _, _, _, _, hOr⟩ := hA
     rcases hOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h'
     · obtain ⟨_, _, hkk, _⟩ := h'
-      exact absurd hkk (by decide)
+      cases hkk
     · obtain ⟨_, hbb, _, _⟩ := h'
-      exact absurd hbb (by decide)
+      cases hbb
     · obtain ⟨_, hbb, _, _⟩ := h'
-      exact absurd hbb (by decide)
+      cases hbb
     · obtain ⟨_, hbb, _, _⟩ := h'
-      exact absurd hbb (by decide)
+      cases hbb
     · obtain ⟨_, hbb, _, _⟩ := h'
-      exact absurd hbb (by decide)
+      cases hbb
     · obtain ⟨_, hbb, _, _⟩ := h'
-      exact absurd hbb (by decide)
+      cases hbb
     · obtain ⟨_, hbb, _, _⟩ := h'
-      exact absurd hbb (by decide)
+      cases hbb
     · obtain ⟨_, hbb, _, _⟩ := h'
-      exact absurd hbb (by decide)
+      cases hbb
     · obtain ⟨_, hbb, _, _⟩ := h'
-      exact absurd hbb (by decide)
+      cases hbb
     · obtain ⟨_, hbb, _, _⟩ := h'
-      exact absurd hbb (by decide)
+      cases hbb
   · intro i c key nonce purpose algo d hev
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCrypto i c key nonce purpose algo d hev
     have hC9 : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, rfl⟩
@@ -321,7 +321,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     have hD1 : occursX.Created 1 100 1 0 0 0 .data 0 := ⟨0, 0, rfl⟩
     refine ⟨?_, ?_⟩
     · exact ⟨9, 1, 0, 0, 5, hC9w⟩
-    · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15⟩
+    · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by omega, by omega, liveH0at15⟩
 
 theorem occursErasure : Erasure occursX := by
   intro i c d' _ d _ n base size gen label kind purpose hc hlabel _

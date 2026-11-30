@@ -22,13 +22,13 @@ theorem liveH0at11 : occursX.LiveAt 11 100 0 := by
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveH0at12 : occursX.LiveAt 12 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
@@ -38,13 +38,13 @@ theorem liveH0at12 : occursX.LiveAt 12 100 0 := by
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveH0at15 : occursX.LiveAt 15 100 0 := by
   refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
@@ -54,13 +54,13 @@ theorem liveH0at15 : occursX.LiveAt 15 100 0 := by
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveHeAt13 : occursX.LiveAt 13 180 0 := by
   refine ⟨6, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
@@ -70,13 +70,13 @@ theorem liveHeAt13 : occursX.LiveAt 13 180 0 := by
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveH1at14 : occursX.LiveAt 14 116 0 := by
   refine ⟨2, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
@@ -86,61 +86,61 @@ theorem liveH1at14 : occursX.LiveAt 14 116 0 := by
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveHkeyAt15 : occursX.LiveAt 15 300 0 := by
   refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_, ?_⟩
   · exact ⟨0, 0, rfl⟩
-  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+  · exact Hb.po ⟨by omega, _, _, rfl, rfl, rfl⟩
   · intro f hf
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveHkeyAt16 : occursX.LiveAt 16 300 0 := by
   refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_, ?_⟩
   · exact ⟨0, 0, rfl⟩
-  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+  · exact Hb.po ⟨by omega, _, _, rfl, rfl, rfl⟩
   · intro f hf
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveHdevAt17 : occursX.LiveAt 17 500 0 := by
   refine ⟨10, 1, 0, 0, .device, 0, ?_, ?_, ?_⟩
   · exact ⟨0, 0, rfl⟩
-  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
+  · exact Hb.po ⟨by omega, _, _, rfl, rfl, rfl⟩
   · intro f hf
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveHpAt18 : occursX.LiveAt 18 212 0 := by
   refine ⟨8, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
@@ -150,13 +150,13 @@ theorem liveHpAt18 : occursX.LiveAt 18 212 0 := by
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveHqat19 : occursX.LiveAt 19 132 0 := by
   refine ⟨3, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
@@ -166,13 +166,13 @@ theorem liveHqat19 : occursX.LiveAt 19 132 0 := by
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, _, _⟩ := hf
       obtain ⟨rfl, _, _⟩ := uniqQuarantine f c h hev
       exact Or.inl rfl
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveHfAt20 : occursX.LiveAt 20 148 0 := by
   refine ⟨4, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
@@ -185,10 +185,10 @@ theorem liveHfAt20 : occursX.LiveAt 20 148 0 := by
       exact Or.inl rfl
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveHrAt21 : occursX.LiveAt 21 164 0 := by
   refine ⟨5, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
@@ -198,13 +198,13 @@ theorem liveHrAt21 : occursX.LiveAt 21 164 0 := by
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
 
 theorem liveHtbAt22 : occursX.LiveAt 22 196 0 := by
   refine ⟨7, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
@@ -214,10 +214,10 @@ theorem liveHtbAt22 : occursX.LiveAt 22 196 0 := by
     rcases hf with hf | hf | hf
     · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, hb1, _⟩ := hf
       obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
-      exact absurd hb1 (by decide)
+      cases hb1
     · obtain ⟨c, h, hev, _, _⟩ := hf
       obtain ⟨rfl, _, _⟩ := uniqTakeBack f c h hev
       exact Or.inl rfl
