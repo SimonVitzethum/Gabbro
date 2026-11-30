@@ -21,7 +21,7 @@ def ActiveLoopsInvRunAussage : Prop :=
     ConfigGood invs functions c → BaseSteps c target → ActiveLoopsInv invs target
 
 theorem activeLoopsInv_run : ActiveLoopsInvRunAussage := by
-  intro invs functions hstep hgood run
+  intro invs functions c target hstep hgood run
   induction run with
   | refl => exact activeLoopsInv_of_configGood hgood
   | tail step rest ih =>
