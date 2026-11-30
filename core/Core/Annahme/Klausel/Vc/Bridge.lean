@@ -43,13 +43,16 @@ def valOfWert (ty : Ty .value) (v : Wert ty) : Val :=
   | _ => .int 0
 
 theorem valOfWert_int {lo hi : Int} (z : Zahl lo hi) : valOfWert (.int lo hi) z = .int z.wert := by
+  unfold valOfWert intOfWert
   rfl
 
 theorem valOfWert_bool (b : Bool) : valOfWert .bool b = .bool b := by
+  unfold valOfWert boolOfWert
   rfl
 
 theorem valOfWert_array {element : Ty .value} {count : Nat} (vec : Vector (Wert element) count) :
     valOfWert (.array element count) vec = .array 0 (vec.toArray.toList.map (valOfWert element)) := by
+  unfold valOfWert
   rfl
 
 /-- The clause `now` list of a scope, newest binding first. The index of a local is exactly its
