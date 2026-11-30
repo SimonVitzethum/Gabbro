@@ -8,7 +8,7 @@ namespace Gabbro.Core.Waechter
 
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
-#[        (`Gabbro.Core.Ast.LowLevel.RegionAtAussage, 372153148382298772),
+#[          (`Gabbro.Core.Ast.LowLevel.RegionAtAussage, 372153148382298772),
   (`Gabbro.Core.Beobachtung.SchrankenbindungTeilAussage, 18256277463207907972),
   (`Gabbro.Core.Katalog.NestedGuestTranslationAussage, 10669856826395855646),
   (`Gabbro.Core.Ast.LowLevel.NestedVcpuCreateAussage, 4558718314631630142),
@@ -458,5 +458,6 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++
   (`Gabbro.Core.Crypto.CtEqCostAussage, 10606890679753637931),
   (`Gabbro.Core.Crypto.CtEqDataAussage, 7165974803516623882),
   (`Gabbro.Core.Crypto.CryptoNoOutsideAlgorithmAussage, 9034303074219970692),
-  (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082)
+  (`Gabbro.Core.Crypto.cryptoSchema, 8617505069890129082),
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKatalogAussage, 10299192419065512946)
 ]

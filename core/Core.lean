@@ -127,6 +127,7 @@ public import Core.Sicherheit.Crypto.Proofs.Entries
 public import Core.Speicher.Litmus.Hardware.AArch64.Katalog
 
 public import Core.Katalog.Rows.RiscV.Katalog
+public import Core.Katalog.Rows.RiscV.Lowering.Katalog
 public import Core.Ast.Expression.Index.Registry
 
 #check_core
