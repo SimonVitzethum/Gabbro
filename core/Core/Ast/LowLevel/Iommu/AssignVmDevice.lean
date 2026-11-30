@@ -115,6 +115,28 @@ theorem evaluateAssignVmDevice_frame {z s c device vmId next}
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, rfl⟩ := evaluateAssignVmDevice_exact.mp eval
   exact ⟨rfl, rfl, rfl, rfl⟩
 
+def AssignVmDeviceMeaningAussage : Prop :=
+  ∀ {z s c device vmId frame},
+    evaluateAssignVmDevice z s c device vmId = some frame ↔
+      ∃ (k : Katalog) (load : IommuLoad) (vm : MemVm) (binding : IoAttachment),
+        (s.lokal c).deviceCatalogue = some k ∧ (s.lokal c).ioLoad = some load ∧
+        MemFrame.virtCoreReady s c = true ∧ (s.lokal c).assignableIoDevice k device = true ∧
+        (s.lokal c).vms[vmId]? = some vm ∧ (s.lokal c).ioAttachmentOfDevice device = some binding ∧
+        (s.lokal c).virtSupported z vm.config = true ∧
+        frame = (s.lokal c).withIoOwner binding device vmId (c, vmId)
+
+theorem assignVmDeviceMeaning : AssignVmDeviceMeaningAussage :=
+  fun {z s c device vmId frame} => evaluateAssignVmDevice_exact
+
+def AssignVmDeviceFrameAussage : Prop :=
+  ∀ {z s c device vmId next},
+    evaluateAssignVmDevice z s c device vmId = some next →
+      next.tlb = (s.lokal c).tlb ∧ next.spaces = (s.lokal c).spaces ∧
+        next.regions = (s.lokal c).regions ∧ next.verengt = (s.lokal c).verengt
+
+theorem assignVmDeviceFrame : AssignVmDeviceFrameAussage :=
+  fun {z s c device vmId next} => evaluateAssignVmDevice_frame
+
 /-- A device with no attachment cannot be assigned: the else channel is taken. -/
 def AssignVmDeviceRefusalAussage : Prop :=
   ∀ {z s c device vmId},

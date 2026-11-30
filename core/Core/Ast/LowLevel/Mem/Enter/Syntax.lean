@@ -145,12 +145,14 @@ def guestSyntax : Text.Syntax GuestTree where
         cases pc
         cases width
         rfl
+      | assignVmDevice _ _ =>
+        cases (List.cons.inj (List.cons.inj (left.symm.trans right)).2).1
     | assignVmDevice firstDevice firstVm =>
       cases second with
       | enterVm _ _ | injectInterrupt _ _ _ | copyVm _ _ _ _ _ _ =>
         cases Token.word.inj (List.cons.inj (left.symm.trans right)).1
       | createNestedVcpu _ _ _ _ =>
-        cases Token.word.inj (List.cons.inj (List.cons.inj (left.symm.trans right)).2).1
+        cases (List.cons.inj (List.cons.inj (left.symm.trans right)).2).1
       | assignVmDevice secondDevice secondVm =>
         have equal := left.symm.trans right
         simp only [List.cons.injEq, Token.word.injEq, true_and, and_true] at equal
