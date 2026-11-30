@@ -226,6 +226,10 @@ public import Core.Speicher.Litmus.Imm.Komposition
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Kette
+public import Core.Katalog.Rows.RiscV.Lowering.Standard
+public import Core.Katalog.Rows.RiscV.Lowering.StandardOrdnung
+public import Core.Katalog.Rows.RiscV.Lowering.StandardKorrekt
+public import Core.Katalog.Rows.RiscV.Lowering.StandardVergleich
 public import Core.Ast.Expression.Index.Registry
 public import Core.Ast.LowLevel.Iommu.Assign.AssignVmDeviceRegistry
 public import Core.Ast.LowLevel.Exec.Guest.Registry
