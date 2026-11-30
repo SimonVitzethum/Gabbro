@@ -70,8 +70,8 @@ theorem ar_azyklisch_von_ob (hk : G.a64AArch64Konsistent Z)
     (hall : ∀ a b, G.immAr (G.a64ImmZusatz Z) a b → G.a64ob Z a b) :
     Azyklisch (G.immAr (G.a64ImmZusatz Z)) := by
   intro a hcyc
-  exact hk.extern a (transGen_von_trans (fun x y z hxy hyz => a64ob_trans hxy hyz)
-    (transGen_mono hall hcyc))
+  exact hk.extern a (transGen_von_trans (r := fun x y : E => G.a64ob Z x y)
+    (fun x y z hxy hyz => a64ob_trans hxy hyz) (transGen_mono hall hcyc))
 
 /-- `rf`-completeness is the completeness predicate already carried by the run. -/
 theorem rf_vollstaendig_von_vollstaendig (hv : G.Vollstaendig) :
