@@ -319,6 +319,8 @@ public import Core.Annahme.Klausel.Vc.MeasureFor
 public import Core.Annahme.Klausel.Vc.Accept
 public import Core.Annahme.Klausel.Vc.Explain
 public import Core.Annahme.Klausel.Vc.ExplainLocal
+public import Core.Annahme.Erklaerung.Index
+public import Core.Annahme.Erklaerung.Unhandled
 public import Core.Linken.Montage.Siegel.Sprungziel
 public import Core.Linken.Montage.Siegel.Versiegelung
 public import Core.Linken.Montage.Siegel.Siegel
