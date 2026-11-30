@@ -23,6 +23,7 @@ theorem denSound_rangeDone {functions : List BFunction} {before : Scope}
     rw [dif_neg (by omega)]
     exact .refl
   · simp only [DenTarget]
+    rfl
 
 end Gabbro.Core.Base.Den
 
