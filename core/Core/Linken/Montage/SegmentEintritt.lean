@@ -119,7 +119,9 @@ theorem status_nach_kontext_anderer (plan : Bauplan) (c0 c : Kontext) (s u v : Z
           change Function.update u.status (.faden s.naechsterFaden) Status.laeuft c = s.status c
           rw [Function.update_of_ne (fun h => hthread h.symm), hu])
   | _ =>
-      exact Or.inl (by rw [hu])
+      exact Or.inl (by
+        change u.status c = s.status c
+        exact congrFun hu c)
 
 /-- The segment predicate survives to the predecessor when the acting frame and status are
     unchanged and no crash is offered there. -/
