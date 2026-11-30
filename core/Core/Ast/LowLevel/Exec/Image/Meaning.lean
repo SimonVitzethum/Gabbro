@@ -22,8 +22,10 @@ def ImageLayoutAussage : Prop :=
   ∀ (record : ImageRecord),
     record.layoutOk = true →
       (∀ entry ∈ record.entries, record.format.entryFits entry = true) ∧
-      (record.entries.map (fun entry => entry.name.val)).Nodup ∧
-      (record.entries.filterMap ImageEntry.address).Nodup ∧
+      (record.entries.map (fun entry => entry.name.val)).eraseDups.length ==
+        record.entries.length ∧
+      (record.entries.filterMap ImageEntry.address).eraseDups.length ==
+        (record.entries.filterMap ImageEntry.address).length ∧
       (∀ placement ∈ record.placements,
         placement.alignment > 0 ∧ placement.address % placement.alignment == 0 = true)
 
@@ -31,8 +33,10 @@ theorem image_layout : ImageLayoutAussage := by
   intro record ok
   have decomposed :
       record.entries.all record.format.entryFits = true ∧
-      (record.entries.map (fun entry => entry.name.val)).Nodup ∧
-      (record.entries.filterMap ImageEntry.address).Nodup ∧
+      (record.entries.map (fun entry => entry.name.val)).eraseDups.length ==
+        record.entries.length ∧
+      (record.entries.filterMap ImageEntry.address).eraseDups.length ==
+        (record.entries.filterMap ImageEntry.address).length ∧
       (record.placements.map (fun placement => placement.item.val)).Nodup ∧
       record.placements.all (fun placement =>
         !(placement.alignment == 0) && placement.address % placement.alignment == 0) = true := by
@@ -64,7 +68,7 @@ def PlacementConditionAussage : Prop :=
   ∀ (placement : Placement),
     placement.alignment > 0 →
     (placement.address % placement.alignment == 0) = true →
-    (placement.alignment == 0 || placement.address % placement.alignment != 0) = false
+    (placement.alignment == 0 || !(placement.address % placement.alignment == 0)) = false
 
 theorem placement_condition : PlacementConditionAussage := by
   intro placement positive aligned
@@ -79,23 +83,25 @@ theorem placement_condition : PlacementConditionAussage := by
 def PlacementDecisionAussage : Prop :=
   ∀ (record : ImageRecord) (placement : Placement),
     record.entries.any (fun entry => entry.name.val == placement.item.val) = true →
-    (placement.alignment == 0 || placement.address % placement.alignment != 0) = false →
+    (placement.alignment == 0 || !(placement.address % placement.alignment == 0)) = false →
     record.placeDecision placement = .placed placement
 
 theorem placement_decision : PlacementDecisionAussage := by
   intro record placement known bad
-  simp only [ImageRecord.placeDecision, known, Bool.not_true, reduceIte, bad, reduceIte]
+  simp only [ImageRecord.placeDecision, known, Bool.not_true, Bool.false_eq_true,
+    reduceIte, bad, reduceIte]
 
 /-- A placement whose condition is true is refused with the placement as its counterexample. -/
 def PlacementRefusedAussage : Prop :=
   ∀ (record : ImageRecord) (placement : Placement),
     record.entries.any (fun entry => entry.name.val == placement.item.val) = true →
-    (placement.alignment == 0 || placement.address % placement.alignment != 0) = true →
+    (placement.alignment == 0 || !(placement.address % placement.alignment == 0)) = true →
     record.placeDecision placement = .refusedAlignment placement
 
 theorem placement_refused : PlacementRefusedAussage := by
   intro record placement known bad
-  simp only [ImageRecord.placeDecision, known, Bool.not_true, reduceIte, bad, reduceIte]
+  simp only [ImageRecord.placeDecision, known, Bool.not_true, Bool.false_eq_true,
+    reduceIte, bad, reduceIte]
 
 /-- A published code value can only have come from the image record or a loaded module; raw bytes
     are refused. The restriction is structural in the decision, not a run-time check of a clause. -/
@@ -149,8 +155,10 @@ theorem make_executable : MakeExecutableAussage := by
         injection published with authorityEq publicationEq
         subst authority
         subst publication
-        simp only [rowPub]
-        exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, ⟨producer, region, rfl, rfl⟩⟩
+        refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first
+          | exact rowPub
+          | exact ⟨producer, region, rfl, rfl⟩
+          | rfl
 
 /-- A remaining writable alias, a raw value and a row that does not publish are all named refusals.
     None of them changes the state. -/
