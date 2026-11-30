@@ -39,14 +39,17 @@ theorem vonTransGen {a b : E} (h : Relation.TransGen G.porf a b) : PorfPfad G a 
 /-- A path is plain program order, or splits at its first reads-from step. -/
 theorem zerlege (G : Graph E Ort Wert) (hw : G.Wohlgeformt) {a c : E} (p : PorfPfad G a c) :
     G.po a c ∨ ∃ b d : E, (a = b ∨ G.po a b) ∧ G.rf b d ∧ (d = c ∨ PorfPfad G d c) := by
+  revert hw
   induction p with
   | single h =>
+      intro hw
       rcases h with hp | hr
       · exact Or.inl hp
       · exact Or.inr ⟨_, _, Or.inl rfl, hr, Or.inl rfl⟩
   | tail h p' ih =>
+      intro hw
       rcases h with hp | hr
-      · rcases ih with hp' | ⟨x, y, hax, hxy, hyc⟩
+      · rcases ih hw with hp' | ⟨x, y, hax, hxy, hyc⟩
         · exact Or.inl (hw.po_trans _ _ _ hp hp')
         · refine Or.inr ⟨x, y, ?_, hxy, hyc⟩
           rcases hax with rfl | hax
@@ -80,9 +83,9 @@ theorem ppo_in_rfquelle (hk : G.XtsoKonsistent) {x a b : E} (hrf : G.rf a b) (hp
 
 /-- A target `po ∪ rf` path reached by program order from a safe node lifts to global
     happens-before. -/
-theorem porfPfad_ghb (hk : G.XtsoKonsistent) {a b c : E} (hp : a = b ∨ G.po a b)
-    (ha : Gut G a) (p : PorfPfad G b c) : G.ghb a c := by
-  cases p with
+theorem porfPfad_ghb (hk : G.XtsoKonsistent) {b c : E} (p : PorfPfad G b c)
+    {a : E} (hp : a = b ∨ G.po a b) (ha : Gut G a) : G.ghb a c := by
+  induction p with
   | single h =>
       rcases h with hpo | hrf
       · have hpoac : G.po a c := by
@@ -93,21 +96,19 @@ theorem porfPfad_ghb (hk : G.XtsoKonsistent) {a b c : E} (hp : a = b ∨ G.po a 
       · rcases hp with rfl | hp
         · exact G.xtso_rf_ghb hk hrf
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp)) (G.xtso_rf_ghb hk hrf)
-  | tail h p' =>
-      rename_i b'
+  | tail h p' ih =>
       rcases h with hpo | hrf
-      · have hp' : a = b' ∨ G.po a b' := by
+      · have hp' : a = _ ∨ G.po a _ := by
           rcases hp with rfl | hp
           · exact Or.inr hpo
           · exact Or.inr (hk.wf.po_trans _ _ _ hp hpo)
-        exact porfPfad_ghb hk hp' ha p'
+        exact ih hp' ha
       · rcases hp with rfl | hp
         · exact G.ghb_trans (G.xtso_rf_ghb hk hrf)
-            (porfPfad_ghb hk (Or.inl rfl) (rf_gut hk hrf) p')
+            (ih (Or.inl rfl) (rf_gut hk hrf))
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp))
             (G.ghb_trans (G.xtso_rf_ghb hk hrf)
-              (porfPfad_ghb hk (Or.inl rfl) (rf_gut hk hrf) p'))
-termination_by sizeOf p
+              (ih (Or.inl rfl) (rf_gut hk hrf)))
 
 /-- x86-TSO excludes load buffering: `po ∪ rf` is acyclic. -/
 theorem xtso_porf_azyklisch (hk : G.XtsoKonsistent) : Azyklisch G.porf := by
@@ -119,7 +120,7 @@ theorem xtso_porf_azyklisch (hk : G.XtsoKonsistent) : Azyklisch G.porf := by
     have hda' : d = a ∨ G.ghb d a := by
       rcases hda with rfl | hda
       · exact Or.inl rfl
-      · exact Or.inr (porfPfad_ghb hk (Or.inl rfl) (rf_gut hk hrf) hda)
+      · exact Or.inr (porfPfad_ghb hk hda (Or.inl rfl) (rf_gut hk hrf))
     rcases hab with rfl | hab
     · rcases hda' with rfl | hda'
       · exact hk.ghb a (.single hbd)
