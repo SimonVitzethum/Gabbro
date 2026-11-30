@@ -202,6 +202,10 @@ def wpNode (ctx : SpecEnv) {result : Option (Ty .value)} : WpNode result → For
   | .core (.returnValue _ _ _), post => some (post, [])
   | .core (.returnVoid _), post => some (post, [])
   | .core _, _ => none
+termination_by node => sizeOf node
+decreasing_by
+  all_goals simp_wf
+  all_goals omega
   where
     bindSubst {scope : Scope} {ty : Ty .value} (value : Expr scope ty)
         (post : Formula) (index : Nat) : Option (Formula × VCList) :=
@@ -211,7 +215,6 @@ def wpNode (ctx : SpecEnv) {result : Option (Ty .value)} : WpNode result → For
     callResult (contract : SpecEnv) : Option (Formula × VCList) :=
       some (contract.ensures,
         [⟨.requires, contract.requires⟩, ⟨.ensures, contract.ensures⟩])
-termination_by node => sizeOf node
 
 /-- The weakest precondition of a statement: the postcondition plus all generated conditions. -/
 def wp (ctx : SpecEnv) {result : Option (Ty .value)} {before after : Scope}
