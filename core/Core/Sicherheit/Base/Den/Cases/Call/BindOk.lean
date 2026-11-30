@@ -11,47 +11,6 @@ open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
 
-/-- A successful break search returns the loop environment captured at the matching mark, at the
-    scope of the searched continuation. -/
-theorem seekBreak_found_env {functions : List BFunction} (label : Identifier) :
-    ∀ {scope : Scope} (rest : BCont scope) {next : BaseConfig},
-      seekBreak label functions rest = some next →
-      ∃ env : Umgebung scope, ∃ outer : BCont scope, next = mk env outer .running functions
-  | .nil, next, found => by
-      simp only [seekBreak] at found
-      cases found
-  | .cons frame outer, next, found => by
-      cases frame with
-      | breakMark foundLabel loopEnv =>
-          by_cases same : foundLabel.val == label.val
-          · simp only [seekBreak, same, Option.some.injEq] at found
-            subst next
-            exact ⟨loopEnv, outer, rfl⟩
-          · simp only [seekBreak, same] at found
-            exact seekBreak_found_env label outer found
-      | block _ =>
-          simp only [seekBreak] at found
-          exact seekBreak_found_env label outer found
-      | braced _ _ =>
-          simp only [seekBreak] at found
-          exact seekBreak_found_env label outer found
-      | loop _ _ _ _ =>
-          simp only [seekBreak] at found
-          exact seekBreak_found_env label outer found
-      | forLoop _ _ _ _ _ _ _ _ _ _ =>
-          simp only [seekBreak] at found
-          exact seekBreak_found_env label outer found
-      | foreverLoop _ =>
-          simp only [seekBreak] at found
-          exact seekBreak_found_env label outer found
-      | callReturnVoid _ _ =>
-          simp only [seekBreak] at found
-          exact seekBreak_found_env label outer found
-      | callReturnBind _ _ _ _ =>
-          simp only [seekBreak] at found
-          exact seekBreak_found_env label outer found
-termination_by rest => rest
-
 /-- Entering a well-formed binding call places the callee body below the bind-return frame, exactly
     where the braced-body subject starts under that continuation. -/
 theorem bindCall_start_eq_braced {functions : List BFunction} {result : Option (Ty .value)}
@@ -206,7 +165,10 @@ theorem denSound_bindOk_returnedWrong {functions : List BFunction} {result : Opt
   have hc' : c = final := by
     rw [hc]
     unfold final
-    simp only [rest', seekReturn, Option.getD, binding, neq, if_neg, if_false, halt]
+    simp only [rest', seekReturn, Option.getD, binding, halt]
+    split
+    · exact (neq ‹_›).elim
+    · rfl
   refine ⟨final, ?_, ?_⟩
   · rw [hstart]
     refine run.trans ?_
@@ -218,55 +180,6 @@ theorem denSound_bindOk_returnedWrong {functions : List BFunction} {result : Opt
     · unfold baseStep
       rfl
 
-/-- A binding call whose callee breaks to a mark in the caller resumes at that mark. -/
-theorem denSound_bindOk_broke {functions : List BFunction} {result : Option (Ty .value)}
-    {before : Scope} (name : Identifier)
-    (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name) (written : WrittenType)
-    (valid : written.valid before) (call : DirectCall before) (env : DenEnv before) (fn : BFunction)
-    (calleeEnv : DenEnv fn.parameters.reverse)
-    (found : findFunction functions call.name = some fn)
-    (bound : bindArgsFor env.toEnv call.args fn.parameters =
-      (some calleeEnv.toEnv : Option (Umgebung fn.parameters.reverse)))
-    (label : Identifier) (pack : EnvPack)
-    (evalBody : Den functions (DenSubject.braced fn.body calleeEnv) (.broke label pack))
-    (evalBody_ih : ∀ rest : BCont fn.parameters.reverse,
-      ∃ c, BaseSteps (startOfSubject (DenSubject.braced fn.body calleeEnv) rest functions) c ∧
-        DenTarget functions rest (.broke label pack : Outcome fn.result fn.parameters.reverse) c) :
-    ∀ rest : BCont (written.binding name false false :: before),
-      (∃ next : BaseConfig, seekBreak label functions rest = some next) →
-      ∃ c, BaseSteps (startOfSubject (DenSubject.core (result := result)
-        (.bindCall name ordinary written valid call) env) rest functions) c ∧
-        DenTarget functions rest (.broke label pack : Outcome result (written.binding name false false :: before)) c := by
-  intro rest caught
-  let binding : Binding := written.binding name false false
-  let calleeRest : BCont (written.binding name false false :: before) :=
-    restCont (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest
-  let rest' : BCont fn.parameters.reverse :=
-    BCont.cons (.callReturnBind env.toEnv binding
-      (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest) calleeRest
-  have hstart := bindCall_start_eq_braced (functions := functions) (result := result)
-    name ordinary written valid call env fn calleeEnv found bound rest
-  change startOfSubject (DenSubject.core (result := result)
-    (.bindCall name ordinary written valid call) env) rest functions =
-    startOfSubject (DenSubject.braced fn.body calleeEnv) rest' functions at hstart
-  rcases evalBody_ih rest' with ⟨c, run, target⟩
-  have hseek : seekBreak label functions rest' = seekBreak label functions rest := by
-    simp only [rest', calleeRest, restCont, seekBreak]
-  refine ⟨c, ?_, ?_⟩
-  · rw [hstart]
-    exact run
-  · rcases (by simpa only [DenTarget] using target :
-        ∃ calleeScopeEnv : Umgebung fn.parameters.reverse,
-          c = (seekBreak label functions rest').getD
-            (halt calleeScopeEnv rest' functions (Abschluss.ueberlauf (some label)))) with
-      ⟨calleeScopeEnv, hc⟩
-    rw [hc, hseek]
-    rcases caught with ⟨next, hnext⟩
-    rcases seekBreak_found_env label hnext with ⟨loopEnv, outer, hnextEq⟩
-    refine ⟨loopEnv, ?_⟩
-    rw [hnext]
-    simp only [Option.getD]
-    rw [hnextEq]
 
 end Gabbro.Core.Base.Den
 
