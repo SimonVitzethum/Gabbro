@@ -10,6 +10,7 @@ module
 public import Core.Speicher.Litmus.Imm.RC11
 public import Core.Speicher.Einbettung
 public import Core.Katalog.Rows.RiscV.Modell
+public import Core.Katalog.Rows.RiscV.Beweise
 
 @[expose] public section
 
@@ -116,6 +117,34 @@ theorem rvwmoToImmBasis (hk : RvwmoKonsistent G W) (hv : G.Vollstaendig) :
   · intro w u hrf hu
     exact liestVorherVonModell G W hk hrf hu
 
+/-- An ordered-before step of the form `po ; [Wrel]` with a memory event on the left is rule 6. -/
+theorem bobFreigabeInModell {a b : E} (hmema : mem G W a) (hpo : G.po a b)
+    (hfrg : G.schreibt b ∧ ((G.modus b) = .ra ∨ (G.modus b) = .sc)) :
+    modellSchritt G W a b := by
+  exact schritt_ppo (ppoVonFreigabe hmema hpo hfrg)
+
+/-- An ordered-before step of the form `[Racq] ; po` with a memory event on the right is rule 5. -/
+theorem bobAkquireInModell {a b : E}
+    (hakq : G.liest a ∧ ((G.modus a) = .ra ∨ (G.modus a) = .sc))
+    (hpo : G.po a b) (hmemb : mem G W b) : modellSchritt G W a b := by
+  exact schritt_ppo (ppoVonErwerb hakq hpo hmemb)
+
+/-- A release write ordered before a later write at the same location is rule 1. -/
+theorem bobFreigabePoLocInModell {a b : E}
+    (hfrg : G.schreibt a ∧ ((G.modus a) = .ra ∨ (G.modus a) = .sc))
+    (hpol : poLoc G W a b) (hb : G.schreibt b) : modellSchritt G W a b := by
+  exact schritt_ppo (by
+    simp only [ppo]
+    exact Or.inl ⟨Or.inr hfrg.1, hpol, hb⟩)
+
+/-- A control dependency into a later store is rule 11. -/
+theorem ppoCtrlInModell {a b : E} (hmema : mem G W a)
+    (hctrl : W.ctrlDep a b ∧ G.schreibt b) : modellSchritt G W a b := by
+  exact schritt_ppo (by
+    simp only [ppo]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inl ⟨hmema, hctrl.1, hctrl.2⟩)))))))))))
+
 /-- An IMM detour is a reads-from edge composed with a coherence-order edge; both are model steps,
     so the detour is a model path. Acyclicity then rules out an `ar` cycle through a detour. -/
 theorem detour_in_modell_pfad {a b : E}
@@ -145,24 +174,40 @@ end Graph
 end Gabbro.Core.Speicher
 
 /-
-  OPEN STEP (`rvwmo_to_imm`). From `RvwmoKonsistent G W` and `G.Vollstaendig` the following
-  clauses of `ImmKonsistent` still have to be discharged:
+  OPEN STEP (`rvwmo_to_imm`). The basis clauses are proved above: `rvwmoToImmBasis` discharges
+  shape, `rf`-completeness, RMW atomicity and source-before-update from RVWMO's coherence axiom;
+  `rfe_in_modell`, `coe_in_modell`, `fre_in_modell`, `detour_in_modell_pfad` and the single-step
+  `bob`/`ppo` inclusions discharge the external edges of `ar`. Four obligations remain:
 
-  (1) `hb_irrefl` and `kohaerent`. `G.hb` contains cross-hart program order, which is neither a
-      `kohaerenzSchritt` nor a `modellSchritt`; a synchronisation between memory accesses is a
-      `ppo5`/`ppo6` step, so an `hb` path alternates between non-model `po` segments and model
-      steps. The missing contraction is the `zkSchritt` access-chain lemma of
-      `Katalog/Rows/RiscV/Lowering/Kette.lean`, applied with `ab = id` and `H = G`. The standard
-      mapping (no `poSicherung` for relaxed-relaxed pairs) makes the plain-`po` segment a real
-      gap; the over-fenced mapping class of `LowerRiscVKorrekt` closes it by assumption.
+  (1) `hb_irrefl` and `kohaerent`. A shortest `hb`-path alternates maximal `po` runs and `sw`
+      steps. Each maximal `po` run bounded by `sw` runs from an acquire read to a release write,
+      so `po` transitivity compresses it to one `ppo5`/`ppo6` model step; each `sw` core is a
+      `kohaerenzSchritt` path (`rs` is `po-loc | rf | mo`, its `rf` is `rf`). An `hb;eco` cycle
+      therefore alternates model steps and coherence paths. The missing lemma is the analogue of
+      `Katalog/Rows/RiscV/Lowering/Kette.lean`'s `kettenZustandZyklusFalsch` with `ab = id` over
+      this restricted alternation: global `Azyklisch (modellSchritt ∪ kohaerenzSchritt)` is false
+      (a `po-loc ; ppo9` cycle on two relaxed loads of one write with a backwards `addrDep`
+      satisfies both RVWMO axioms), so no union-acyclicity argument applies. Sketch: take a
+      shortest alternation, collapse maximal runs of one kind, and split on the first coherence
+      step that is internal (`rfi`/`coi`/`po-loc`): with `po` transitivity it forces a `po-loc`
+      cycle in `kohaerenzSchritt`, otherwise all coherence edges are external and the cycle lies
+      in `modellSchritt`, contradicting `hk.2.2.1`.
 
-  (2) `immBob` with a fence endpoint uses `G.istZaun`, while the row orders only blessed fences
-      (`W.fence f ≠ .kein` of the right variant) through `ppo4`; the instance above uses `.rwrw`
-      for the SC fence only.
+  (2) `immAr`'s `immBob` fence clauses read `G.istZaun`, but the row orders only blessed fences
+      ("blessed" = `W.fence f` of a rule-4 variant) through `ppo4`. An unblessed fence is an IMM
+      barrier with no `modellSchritt`: this is a modelling gap, not a proof gap. `scFence` in
+      `rvwmoImmZusatz` already uses `.rwrw` and is covered by `ppoVonZaunRwrw` when the fence is
+      strictly between two memory accesses.
 
-  (3) `immPpo` includes a dependency chain into a write and an internal reads-from step; the row's
-      `ppo9`-`ppo13` cover single steps, but the transitive `[R];(deps ∪ rfi)+;[W]` chain needs the
-      full induction.
+  (3) `immPpo` is `[R];(deps ∪ rfi)+;[W]`. The row's `ppo9`-`ppo11` cover single steps ending in
+      a write; intermediate steps ending in a read and an internal `rfi` from a non-AMO have no
+      rule. The paper's dependency-chain PPO rules (its rules 9-13 over `deps⁺`) are missing from
+      `Modell.lean`'s rules 1-13: a transitive `addr`/`data` chain is not a single `ppo9`/`ppo10`
+      step. This is a modelling gap; `immPpoVonCtrl` and `immPpoVonRfi` cover the single-step
+      cases in `Imm/Relationen.lean`.
 
-  (4) `immDetour` and `immPsc` contain plain `po` segments and the `hb` transfer of (1).
+  (4) `immAr`'s strong-RMW clause `stark a ∧ po a b ∧ schreibt b` has no rule: rule 1 requires
+      `poLoc`, so a strong RMW before a write at another location is not in `modellSchritt`. The
+      paper orders every access after a strong write; the row's rule set does not. `immPsc`
+      additionally needs the `hb` transfer of (1).
 -/
