@@ -126,7 +126,8 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
   rf_ort := by
     intro w r h
     change sbfRf w r at h
-    cases w <;> cases r <;> sbf_klein
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    all_goals rfl
   rf_wert := by
     intro w r h
     change sbfRf w r at h
@@ -147,7 +148,8 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
   mo_ort := by
     intro a b h
     change sbfMo a b at h
-    cases a <;> cases b <;> sbf_klein
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    all_goals rfl
   mo_trans := by
     intro a b c h h'
     change sbfMo a b at h
