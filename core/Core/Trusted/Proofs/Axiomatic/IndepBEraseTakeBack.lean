@@ -72,18 +72,13 @@ theorem xErase_wf : xErase.WellFormed := ofList_wellFormed _ _ _ xErase_noSw
 /-- Program order of the erasure run links allocation to the switch. -/
 theorem xErase_po01 : xErase.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 
-/-- The erasure run gives away no handle and ends no cell. -/
-theorem xErase_noGivesEnds : (∀ c h s, ¬ xErase.Gives c h s) ∧
-    (∀ f base gen, ¬ xErase.Ends f base gen) := by
-  constructor
-  · intro c h s hg
-    simp only [Execution.Gives] at hg
-    rcases hg with ⟨size, owner, label, kind, purpose, dur, heq, _⟩ | ⟨d, a, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
-      rcases xErase_mem_cases (xErase_mem_of heq) with h | h <;> cases h
-  · intro f base gen hE
-    simp only [Execution.Ends] at hE
-    rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
-      rcases xErase_mem_cases (xErase_mem_of heq) with h | h <;> cases h
+/-- The erasure run ends no cell. (It does give its cell away by allocating it, so there
+    is no no-gives claim: temporal safety needs no uses, of which there are none.) -/
+theorem xErase_noEnds : ∀ f base gen, ¬ xErase.Ends f base gen := by
+  intro f base gen hE
+  simp only [Execution.Ends] at hE
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases xErase_mem_cases (xErase_mem_of heq) with h | h <;> cases h
 
 /-- The erasure run is temporally safe. -/
 theorem xErase_temporal : Temporal xErase := by
@@ -92,7 +87,7 @@ theorem xErase_temporal : Temporal xErase := by
     have hc := xErase_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact (hu : False).elim
   · intro f g base gen hf hg
-    exact (xErase_noGivesEnds.2 f base gen hf).elim
+    exact (xErase_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, heq⟩ := hca
     obtain ⟨c', dur', heq'⟩ := hcb
@@ -196,6 +191,7 @@ theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase �
       have hcases := xErase_cases n _ heq
       rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩
       · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
+      · exact Ev.noConfusion heq2
     · intro i c key nonce purpose algo d hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -476,6 +472,7 @@ theorem xTake_memory : Disjoint xTake ∧ RaceFree xTake ∧
       have hcases := xTake_cases n _ heq
       rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩
       · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
+      · exact Ev.noConfusion heq2
     · intro i c key nonce purpose algo d hi
       have hc := xTake_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

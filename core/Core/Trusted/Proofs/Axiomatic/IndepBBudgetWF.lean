@@ -276,7 +276,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     CrashConsistent xWfBad ∧ ConstTime xWfBad 0 ∧ BarrierComplete xWfBad ∧ JumpDeclared xWfBad ∧
     NoDownFlow xWfBad ∧ CryptoHygiene xWfBad ∧ Erasure xWfBad ∧ TakeBackOrder xWfBad ∧
     BudgetsMet xWfBad (fun _ => some 0) := by
-  refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ??_, ?_⟩
   · intro i h e a d hi
     rw [xWfBad_event] at hi
     cases hi
