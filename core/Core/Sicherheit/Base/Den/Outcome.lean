@@ -38,10 +38,6 @@ theorem DenEnv.toEnv_ofEnv_apply (env : Umgebung scope) {ty : Ty .value}
      defeats `rfl` at the environment level, so this lemma is applied uniformly wherever a wrapped
      environment returns to the operational representation. -/
 theorem DenEnv.toEnv_ofEnv (env : Umgebung scope) : DenEnv.toEnv (DenEnv.ofEnv env) = env := by
-  apply funext
-  intro type
-  apply funext
-  intro ref
   rfl
 
 /-- The denotational round trip is the identity at every local. -/
