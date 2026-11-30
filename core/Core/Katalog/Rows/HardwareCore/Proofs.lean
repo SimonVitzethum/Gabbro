@@ -1,12 +1,12 @@
 /-
-  File:      core/Core/Katalog/HardwareCore/Proofs.lean
+  File:      core/Core/Katalog/Rows/HardwareCore/Proofs.lean
   Subject:   M10, PERFECT-MODEL §2.4 — the full hardware assumption implies the hardware core,
              the core is strictly weaker (an environment party breaks its row), and the core is
              satisfiable for the example catalogue. No witnesses run the compiler.
 -/
 module
 public import Core.Katalog.Erfuellbar
-public import Core.Katalog.HardwareCore.Form
+public import Core.Katalog.Rows.HardwareCore.Form
 
 @[expose] public section
 

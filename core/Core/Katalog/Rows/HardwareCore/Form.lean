@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Katalog/HardwareCore/Form.lean
+  File:      core/Core/Katalog/Rows/HardwareCore/Form.lean
   Subject:   M10, PERFECT-MODEL §2.4 — the hardware-only part of the catalogue assumption.
              `HardwareCore k h` keeps every hardware row of `Hardware k h` and leaves each
              environment party free. It is the premise of refinement, the six safety properties,
