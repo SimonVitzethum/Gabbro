@@ -5,7 +5,8 @@
   A Base `Umgebung` is a typed function over de Bruijn locals; a clause `Env` is a list of tagged
   values with a current and an old snapshot. This module maps the fragments that have a clause
   counterpart (bounded integers, booleans, fixed arrays) and translates pure expressions into
-  clause terms or formulas. The compatibility theorems show that translation preserves evaluation.
+  clause terms. The compatibility theorem shows that translation preserves evaluation for literals,
+  variables, addition, subtraction, negation, constant multiplication and array access.
   Expressions outside the fragments are refused (`none`), never translated approximately.
 -/
 module
@@ -61,12 +62,6 @@ theorem getAt_valsOfScope {scope : Scope} {ty : Ty .value}
           exact getAt_valsOfScope (fun {u} r => env (Local.there r : Local (binding :: rest) u)) older
 termination_by scope.length
 
-/-- A literal integer expression, when the expression is a compile-time constant. -/
-def intConstOfExpr {scope : Scope} {lo hi : Int} : Expr scope (.int lo hi) → Option Int
-  | .lit value => some (value : Int)
-  | .negativeLit magnitude => some (-(magnitude : Int))
-  | _ => none
-
 /-- Translate a pure expression into a clause term. `old = true` reads int locals from the old
     snapshot; the other fragments have no old-snapshot term and are refused there. Comparisons and
     Boolean connectives have no term constructor and are translated by `formOfExprLayer`. -/
@@ -77,8 +72,7 @@ def termOfExprLayer (old : Bool) {scope : Scope} {ty : Ty .value} : Expr scope t
   | .falseLit => some (.boolLit false)
   | .variable ref _ _ =>
       match ref.binding.type with
-      | .int _ _ =>
-          if old then some (.oldIntVar ref.index) else some (.intVar ref.index)
+      | .int _ _ => if old then some (.oldIntVar ref.index) else some (.intVar ref.index)
       | .bool => if old then none else some (.boolVar ref.index)
       | .array _ _ => if old then none else some (.arrVar ref.index)
       | _ => none
@@ -97,16 +91,18 @@ def termOfExprLayer (old : Bool) {scope : Scope} {ty : Ty .value} : Expr scope t
           | some l, some r => some (.intAdd l (.intNeg r))
           | _, _ => none
       | .mul =>
-          match intConstOfExpr left, termOfExprLayer old right with
-          | some k, some r => some (.intMulConst k r)
-          | some k, none =>
-              match intConstOfExpr right, termOfExprLayer old left with
-              | some k', some l => some (.intMulConst k' l)
-              | _, _ => none
-          | none, _ =>
-              match intConstOfExpr right, termOfExprLayer old left with
-              | some k, some l => some (.intMulConst k l)
-              | _, _ => none
+          match termOfExprLayer old left with
+          | some (.intLit k) =>
+              match termOfExprLayer old right with
+              | some r => some (.intMulConst k r)
+              | none => none
+          | _ =>
+              match termOfExprLayer old right with
+              | some (.intLit k) =>
+                  match termOfExprLayer old left with
+                  | some l => some (.intMulConst k l)
+                  | none => none
+              | _ => none
   | .arrayIndex base index _ _ =>
       match old with
       | true => none
@@ -119,23 +115,6 @@ def termOfExprLayer (old : Bool) {scope : Scope} {ty : Ty .value} : Expr scope t
 /-- The current-snapshot term translator. -/
 def termOfExpr {scope : Scope} {ty : Ty .value} (e : Expr scope ty) : Option Term :=
   termOfExprLayer false e
-
-/-- A constant expression evaluates to the integer it denotes. -/
-theorem intConstOfExpr_sound {scope : Scope} {lo hi : Int}
-    (e : Expr scope (.int lo hi)) (k : Int) (env : Umgebung scope)
-    (h : intConstOfExpr e = some k) : (e.wert env).wert = k :=
-  match e with
-  | .lit value => by
-      simp only [intConstOfExpr, Expr.wert, Zahl.literal] at h
-      cases h
-      rfl
-  | .negativeLit magnitude => by
-      simp only [intConstOfExpr, Expr.wert, Zahl.literal] at h
-      cases h
-      rfl
-  | _ => by
-      simp only [intConstOfExpr] at h
-      cases h
 
 /-- The custom list lookup agrees with the standard optional lookup. -/
 theorem getAt_eq_getElem? {α : Type} : ∀ (l : List α) (k : Nat), getAt k l = l[k]? := by
@@ -158,5 +137,215 @@ theorem getAt_array_vals {element : Ty .value} {count : Nat}
   rw [Array.getElem?_eq_some_getElem vec.toArray k (by simpa only [Vector.size_toArray] using hk)]
   simp only [Option.map_some]
   congr 1
+
+/-- Integer projection of a term whose evaluation equals a translated bounded integer. -/
+theorem evalTerm_int_eq {lo hi : Int} (z : Zahl lo hi) (t : Term) (env : Env)
+    (h : evalTerm env t = valOfWert (.int lo hi) z) : evalInt env t = z.wert := by
+  unfold evalInt
+  rw [h]
+  rfl
+
+/-- Translation preserves evaluation for every expression it accepts. The `old` flag selects the
+    snapshot: current-snapshot terms are read in `now`, old-snapshot terms in `old`. -/
+theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
+    (e : Expr scope ty) (t : Term) (before after : Umgebung scope)
+    (h : termOfExprLayer old e = some t) :
+    evalTerm (envPair scope before after) t = valOfWert ty (e.wert (if old then before else after)) := by
+  revert t
+  refine @Expr.rec scope
+    (fun {ty} e => ∀ t, termOfExprLayer old e = some t →
+      evalTerm (envPair scope before after) t = valOfWert ty (e.wert (if old then before else after)))
+    (fun _ _ => True) (fun _ _ _ => True) (fun _ _ => True)
+    ?lit ?binary ?trueLit ?falseLit ?variable ?negativeLit ?neg ?not ?div ?compare ?logic
+    ?arrayValue ?arrayIndex ?tupleValue ?tupleField ?recordValue ?recordField ?variantValue
+    ?textLiteral ?textConcat ?textIndex ?substring ?textLength ?optionIsSome
+    ?itemsEmpty ?itemsNext ?labeledEmpty ?labeledNext ?payloadNullary ?payloadValue ty e
+  · intro value t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+    rfl
+  · intro op left right leftIH rightIH t ht
+    cases op with
+    | add =>
+        simp only [termOfExprLayer] at ht
+        cases hL : termOfExprLayer old left with
+        | none => simp only [hL] at ht; cases ht
+        | some lt =>
+            cases hR : termOfExprLayer old right with
+            | none => simp only [hL, hR] at ht; cases ht
+            | some rt =>
+                simp only [hL, hR] at ht
+                cases ht
+                have hl : evalTerm (envPair scope before after) lt =
+                    .int ((left.wert (if old then before else after)).wert) := by
+                  simpa only [valOfWert] using leftIH lt hL
+                have hr : evalTerm (envPair scope before after) rt =
+                    .int ((right.wert (if old then before else after)).wert) := by
+                  simpa only [valOfWert] using rightIH rt hR
+                rw [hl, hr]
+                rfl
+    | sub =>
+        simp only [termOfExprLayer] at ht
+        cases hL : termOfExprLayer old left with
+        | none => simp only [hL] at ht; cases ht
+        | some lt =>
+            cases hR : termOfExprLayer old right with
+            | none => simp only [hL, hR] at ht; cases ht
+            | some rt =>
+                simp only [hL, hR] at ht
+                cases ht
+                have hl : evalTerm (envPair scope before after) lt =
+                    .int ((left.wert (if old then before else after)).wert) := by
+                  simpa only [valOfWert] using leftIH lt hL
+                have hr : evalTerm (envPair scope before after) rt =
+                    .int ((right.wert (if old then before else after)).wert) := by
+                  simpa only [valOfWert] using rightIH rt hR
+                rw [hl, hr]
+                rfl
+    | mul =>
+        simp only [termOfExprLayer] at ht
+        cases hL : termOfExprLayer old left with
+        | some (.intLit k) =>
+            cases hR : termOfExprLayer old right with
+            | none => simp only [hL, hR] at ht; cases ht
+            | some rt =>
+                simp only [hL, hR] at ht
+                cases ht
+                have hl := leftIH (.intLit k) hL
+                simp only [valOfWert, evalTerm] at hl
+                injection hl with hk
+                have hr : evalTerm (envPair scope before after) rt =
+                    .int ((right.wert (if old then before else after)).wert) := by
+                  simpa only [valOfWert] using rightIH rt hR
+                rw [hr]
+                simp only [evalInt]
+                rw [hr]
+                rw [hk]
+                rfl
+        | _ =>
+            cases hR : termOfExprLayer old right with
+            | some (.intLit k) =>
+                cases hL' : termOfExprLayer old left with
+                | none => simp only [hL, hR, hL'] at ht; cases ht
+                | some lt =>
+                    simp only [hL, hR, hL'] at ht
+                    cases ht
+                    have hr := rightIH (.intLit k) hR
+                    simp only [valOfWert, evalTerm] at hr
+                    injection hr with hk
+                    have hl : evalTerm (envPair scope before after) lt =
+                        .int ((left.wert (if old then before else after)).wert) := by
+                      simpa only [valOfWert] using leftIH lt hL'
+                    rw [hl]
+                    simp only [evalInt]
+                    rw [hl]
+                    rw [hk]
+                    ring
+            | _ => simp only [hL, hR] at ht; cases ht
+  · intro t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+    rfl
+  · intro t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+    rfl
+  · intro ref visible ordinary t ht
+    cases hty : ref.binding.type with
+    | int lo hi =>
+        by_cases hold : old
+        · simp only [termOfExprLayer, hty, if_pos hold] at ht
+          cases ht
+          simp only [evalTerm, envPair, valOfWert, hty, if_pos hold, getAt_valsOfScope]
+        · simp only [termOfExprLayer, hty, if_neg hold] at ht
+          cases ht
+          simp only [evalTerm, envPair, valOfWert, hty, if_neg hold, getAt_valsOfScope]
+    | bool =>
+        by_cases hold : old
+        · simp only [termOfExprLayer, hty, if_pos hold] at ht
+          cases ht
+        · simp only [termOfExprLayer, hty, if_neg hold] at ht
+          cases ht
+          simp only [evalTerm, envPair, valOfWert, hty, getAt_valsOfScope]
+    | array element count =>
+        by_cases hold : old
+        · simp only [termOfExprLayer, hty, if_pos hold] at ht
+          cases ht
+        · simp only [termOfExprLayer, hty, if_neg hold] at ht
+          cases ht
+          simp only [evalTerm, envPair, valOfWert, hty, getAt_valsOfScope]
+    | _ =>
+        simp only [termOfExprLayer, hty] at ht
+        cases ht
+  · intro magnitude t ht
+    simp only [termOfExprLayer] at ht
+    cases ht
+    rfl
+  · intro operand ih t ht
+    simp only [termOfExprLayer] at ht
+    cases hO : termOfExprLayer old operand with
+    | none => simp only [hO] at ht; cases ht
+    | some ot =>
+        simp only [hO] at ht
+        cases ht
+        have hoval := ih ot hO
+        rw [hoval]
+        rfl
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro base index lower upper baseIH indexIH t ht
+    cases hold : old with
+    | true => simp only [termOfExprLayer, hold] at ht; cases ht
+    | false =>
+        simp only [termOfExprLayer, hold] at ht
+        cases hB : termOfExprLayer false base with
+        | none => simp only [hB] at ht; cases ht
+        | some bt =>
+            cases hI : termOfExprLayer false index with
+            | none => simp only [hB, hI] at ht; cases ht
+            | some it =>
+                simp only [hB, hI] at ht
+                cases ht
+                have hb := baseIH bt (by simp only [termOfExprLayer, hold, hB])
+                have hi := indexIH it (by simp only [termOfExprLayer, hold, hI])
+                have hb' : evalTerm (envPair scope before after) bt =
+                    .array 0 ((base.wert after).toArray.toList.map (valOfWert _)) := by
+                  simpa only [valOfWert] using hb
+                have hi' : evalTerm (envPair scope before after) it =
+                    .int ((index.wert after).wert) := by
+                  simpa only [valOfWert] using hi
+                let pos := indexPosition (index.wert after) lower upper
+                have hk : (index.wert after).wert.toNat < (base.wert after).toArray.size := by
+                  simpa only [Vector.size_toArray] using pos.isLt
+                rw [hb', hi']
+                simp only [evalTerm, Int.sub_zero]
+                rw [getAt_array_vals (base.wert after) (index.wert after).wert.toNat (by simpa only [Vector.size_toArray] using pos.isLt)]
+                rfl
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intro t ht; simp only [termOfExprLayer] at ht; cases ht
+  · intros; trivial
+  · intros; trivial
+  · intros; trivial
+  · intros; trivial
+  · intros; trivial
+  · intros; trivial
+
+/-- The current-snapshot compatibility theorem. -/
+theorem termOfExpr_sound {scope : Scope} {ty : Ty .value}
+    (e : Expr scope ty) (t : Term) (env : Umgebung scope)
+    (h : termOfExpr e = some t) :
+    evalTerm (envOfUmgebung scope env) t = valOfWert ty (e.wert env) := by
+  have hs := termOfExprLayer_sound false e t env env h
+  simpa only [envOfUmgebung, Bool.false_eq_true, if_false] using hs
 
 end Gabbro.Core.Annahme.Klausel.Vc
