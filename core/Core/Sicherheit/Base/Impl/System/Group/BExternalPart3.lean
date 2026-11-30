@@ -74,9 +74,10 @@ theorem extStep1 : SysStep extAfterFirst (some (.ref (.clockRead 1 9))) extAfter
       exact Or.inl ⟨1, 9, extStart_live1, rfl, rfl⟩)
 
 /-- Step three: context 0 is suspended. -/
-theorem extStep2 : SysStep extAfterSecond none extAfterThird := by
-  exact SysStep.extStep extRules .suspendCore extAfterSecond extAfterThird none (by
-    change suspendCoreRule extAfterSecond none extAfterThird
+theorem extStep2 : SysStep extAfterSecond (some (.ref (suspendCoreStep 0))) extAfterThird := by
+  exact SysStep.extStep extRules .suspendCore extAfterSecond extAfterThird
+    (some (.ref (suspendCoreStep 0))) (by
+    change suspendCoreRule extAfterSecond (some (.ref (suspendCoreStep 0))) extAfterThird
     exact ⟨0, Or.inl ⟨⟨extStart_live0, extStart_running0⟩, rfl, rfl⟩⟩)
 
 /-- A non-empty three-step run with real part-3 rules over two contexts. -/
@@ -85,8 +86,9 @@ def BExternalPart3SatisfiableAussage : Prop :=
     s.contexts 0 ≠ none ∧ s.contexts 1 ≠ none ∧
     SysStep s (some (.ref (.clockRead 0 7))) t ∧
     SysStep t (some (.ref (.clockRead 1 9))) u ∧
-    SysStep u none v ∧
-    SysRun s [some (.ref (.clockRead 0 7)), some (.ref (.clockRead 1 9)), none] v
+    SysStep u (some (.ref (suspendCoreStep 0))) v ∧
+    SysRun s [some (.ref (.clockRead 0 7)), some (.ref (.clockRead 1 9)),
+      some (.ref (suspendCoreStep 0))] v
 
 theorem bExternalPart3_satisfiable : BExternalPart3SatisfiableAussage := by
   refine ⟨extStart, extAfterFirst, extAfterSecond, extAfterThird,

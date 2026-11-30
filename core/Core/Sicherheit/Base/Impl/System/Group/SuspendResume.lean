@@ -1,12 +1,13 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.Group.Common
+public import Core.Sicherheit.Base.Impl.System.Group.CommonRef
+public import Core.Sicherheit.Base.Impl.Satisfiable
 
 /-
-  Suspend, core suspension and resume on arrival are execution-state transitions. `Ref` has no
-  step for scheduling status or for arrival (the report to the lead lists both gaps), so all three
-  success sides are `Ref`-invisible and their error sides are the discipline error. No step halts the
-  system: an error keeps the whole state unchanged.
+  Suspend, core suspension and resume on arrival are execution-state transitions with a real
+  reference counterpart: `Ref.Step.suspend` and `Ref.Step.resume`. The scheduling status of the
+  system is carried beside the projected reference status. An error keeps the whole state unchanged.
 -/
 
 @[expose] public section
@@ -15,181 +16,143 @@ namespace Gabbro.Core.Base.Impl.Group
 
 abbrev heldReason := Gabbro.Core.Ast.Semantik.Abschluss.fertig
 
-/- Suspend the whole system. -/
+/-- The reference step that suspends one context. -/
+def suspendCoreStep (c : Ref.Ctx) : Ref.Step := Ref.Step.suspend c
+
+/-- The system state after a suspension: the projected status moves with `Ref`, and the scheduling
+    status records why the context is held. -/
+def suspendCoreAfter (c : Ref.Ctx) (s : BaseSystem) : BaseSystem :=
+  { applyStep s (suspendCoreStep c) with status := Ref.upd s.status c (.held heldReason) }
 
 /-- Suspending the system needs at least one live context. -/
 def suspendSystemOk (s : BaseSystem) : Prop := ∃ c, s.contexts c ≠ none
 
-/-- Every context is held; only the scheduling status changes. -/
-def suspendSystemAfter (s : BaseSystem) : BaseSystem :=
-  { s with status := fun _ => .held heldReason }
+/-- Every context is held; the reference projection suspends the acting context. -/
+def suspendSystemAfter (c : Ref.Ctx) (s : BaseSystem) : BaseSystem := suspendCoreAfter c s
 
-/-- Suspend changes the status only. -/
-def suspendSystemFrameP (s t : BaseSystem) : Prop :=
-  t.contexts = s.contexts ∧ t.domain = s.domain ∧ t.shared = s.shared
+/-- The suspend-system rule: one live context takes the reference suspend step. -/
+def suspendSystemRule : GroupRule := fun s e t =>
+  ∃ c, s.contexts c ≠ none ∧
+    ruleFrom (fun u => u.contexts c ≠ none) (some (suspendCoreStep c))
+      (fun u => suspendSystemAfter c u) ErrorKind.brokenLockDiscipline s e t
 
-/-- The `suspendSystem` rule. -/
-def suspendSystemRule : GroupRule :=
-  invisibleRule suspendSystemOk suspendSystemAfter .brokenLockDiscipline
-
-/-- Set only the `suspendSystem` field. -/
 def suspendSystemRules (r : GroupRules) : GroupRules :=
   { r with suspendSystem := suspendSystemRule }
 
-/-- Obligations for `suspendSystem`. -/
+/-- A successful suspension projects onto its reference step, an error leaves the state unchanged. -/
 def SuspendSystemAussage : Prop :=
-  InvisibleAussage suspendSystemOk suspendSystemAfter .brokenLockDiscipline suspendSystemFrameP
-
-theorem suspendSystemAfter_toRef (s : BaseSystem) : (suspendSystemAfter s).toRef = s.toRef := by
-  unfold BaseSystem.toRef suspendSystemAfter
-  rfl
-
-theorem suspendSystem_frame (s : BaseSystem) : suspendSystemFrameP s (suspendSystemAfter s) := by
-  unfold suspendSystemFrameP suspendSystemAfter
-  exact ⟨rfl, rfl, rfl⟩
+  ∀ s e t, suspendSystemRule s e t →
+    (∃ c, s.contexts c ≠ none ∧ e = some (.ref (suspendCoreStep c)) ∧
+      t.toRef = Ref.Step.apply s.toRef (suspendCoreStep c) ∧
+      RefGuarantees s.toRef (suspendCoreStep c)) ∨
+    (∃ k : ErrorKind, e = some (.error k) ∧ t = s)
 
 theorem suspendSystem : SuspendSystemAussage := by
-  exact invisibleAussage suspendSystemOk suspendSystemAfter .brokenLockDiscipline
-    suspendSystemFrameP suspendSystemAfter_toRef suspendSystem_frame
-
-/- Suspend one core. -/
+  intro s e t hr
+  rcases hr with ⟨c, hc, hs | hs⟩
+  · left
+    refine ⟨c, hc, ?_, ?_, ?_⟩
+    · simpa only [Option.map_some] using hs.2.1
+    · rw [hs.2.2]
+      exact applyStep_toRef s (suspendCoreStep c)
+    · simp only [suspendCoreStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
+        Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
+        and_self]
+  · exact Or.inr ⟨ErrorKind.brokenLockDiscipline, hs.2.1, hs.2.2⟩
 
 /-- A core may be suspended only while its context is live and running. -/
 def suspendCoreOk (c : Ref.Ctx) (s : BaseSystem) : Prop :=
   s.contexts c ≠ none ∧ s.status c = .running
 
-/-- Hold the status of one context. -/
-def suspendCoreAfter (c : Ref.Ctx) (s : BaseSystem) : BaseSystem :=
-  { s with status := Ref.upd s.status c (.held heldReason) }
-
-/-- Suspending a core changes only that context's status. -/
-def suspendCoreFrameP (c : Ref.Ctx) (s t : BaseSystem) : Prop :=
-  t.contexts = s.contexts ∧ t.domain = s.domain ∧ t.shared = s.shared ∧
-  ∀ d, d ≠ c → t.status d = s.status d
-
-/-- The `suspendCore` rule: one context selected by its id. -/
+/-- The suspend-core rule. -/
 def suspendCoreRule : GroupRule := fun s e t =>
-  ∃ c, invisibleRule (suspendCoreOk c) (suspendCoreAfter c) .brokenLockDiscipline s e t
+  ∃ c, ruleFrom (fun u => suspendCoreOk c u) (some (suspendCoreStep c))
+    (fun u => suspendCoreAfter c u) ErrorKind.brokenLockDiscipline s e t
 
-/-- Set only the `suspendCore` field. -/
 def suspendCoreRules (r : GroupRules) : GroupRules :=
   { r with suspendCore := suspendCoreRule }
 
-/-- Obligations for `suspendCore`. -/
+/-- The suspend-core case split, with its reference guarantees. -/
 def SuspendCoreAussage : Prop :=
-  (∀ s e t, suspendCoreRule s e t →
-      ∃ c, (suspendCoreOk c s ∧ e = none ∧ t = suspendCoreAfter c s) ∨
-           (¬ suspendCoreOk c s ∧ e = some (.error .brokenLockDiscipline) ∧ t = s)) ∧
-  (∀ s t, suspendCoreRule s (some (.error .brokenLockDiscipline)) t ↔
-      t = s ∧ ∃ c, ¬ suspendCoreOk c s) ∧
-  (∀ s e t, suspendCoreRule s e t → BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef) ∧
-  (∀ s t, suspendCoreRule s none t → ∃ c, suspendCoreFrameP c s t)
-
-theorem suspendCoreAfter_toRef (c : Ref.Ctx) (s : BaseSystem) :
-    (suspendCoreAfter c s).toRef = s.toRef := by
-  unfold BaseSystem.toRef suspendCoreAfter
-  rfl
-
-theorem suspendCore_frame (c : Ref.Ctx) (s : BaseSystem) :
-    suspendCoreFrameP c s (suspendCoreAfter c s) := by
-  unfold suspendCoreFrameP suspendCoreAfter
-  refine ⟨rfl, rfl, rfl, ?_⟩
-  intro d hd
-  simp only [Ref.upd, if_neg hd]
+  ∀ s e t, suspendCoreRule s e t →
+    (∃ c, suspendCoreOk c s ∧ e = some (.ref (suspendCoreStep c)) ∧
+      t.toRef = Ref.Step.apply s.toRef (suspendCoreStep c) ∧
+      RefGuarantees s.toRef (suspendCoreStep c)) ∨
+    (∃ k : ErrorKind, e = some (.error k) ∧ t = s)
 
 theorem suspendCore : SuspendCoreAussage := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro s e t h
-    rcases h with ⟨c, h⟩
-    exact ⟨c, h⟩
-  · intro s t
-    constructor
-    · intro h
-      rcases h with ⟨c, h⟩
-      have h' := (invisibleRule_error_iff (suspendCoreOk c) (suspendCoreAfter c)
-        .brokenLockDiscipline s t).1 h
-      exact ⟨h'.1, ⟨c, h'.2⟩⟩
-    · intro h
-      rcases h.2 with ⟨c, hnot⟩
-      exact ⟨c, (invisibleRule_error_iff (suspendCoreOk c) (suspendCoreAfter c)
-        .brokenLockDiscipline s t).2 ⟨h.1, hnot⟩⟩
-  · intro s e t h
-    rcases h with ⟨c, h⟩
-    exact invisibleRule_toRef (suspendCoreOk c) (suspendCoreAfter c) .brokenLockDiscipline
-      (fun s => suspendCoreAfter_toRef c s) s t e h
-  · intro s t h
-    rcases h with ⟨c, h⟩
-    exact ⟨c, invisibleRule_frame (suspendCoreOk c) (suspendCoreAfter c) .brokenLockDiscipline
-      (suspendCoreFrameP c) (fun s => suspendCore_frame c s) s t h⟩
-
-/- Resume on arrival. -/
+  intro s e t hr
+  rcases hr with ⟨c, hs | hs⟩
+  · left
+    refine ⟨c, hs.1, ?_, ?_, ?_⟩
+    · simpa only [Option.map_some] using hs.2.1
+    · rw [hs.2.2]
+      exact applyStep_toRef s (suspendCoreStep c)
+    · simp only [suspendCoreStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
+        Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
+        and_self]
+  · exact Or.inr ⟨ErrorKind.brokenLockDiscipline, hs.2.1, hs.2.2⟩
 
 /-- A context may resume when it is held at some reason. -/
 def resumeArrivalOk (c : Ref.Ctx) (s : BaseSystem) : Prop :=
   ∃ reason, s.status c = .held reason
 
-/-- Resume by returning the context to the running status. -/
+/-- The reference step that resumes one context on its core. -/
+def resumeArrivalStep (c : Ref.Ctx) (s : BaseSystem) : Ref.Step :=
+  Ref.Step.resume c (s.shared.refCoreOf c)
+
+/-- The system state after a resume. -/
 def resumeArrivalAfter (c : Ref.Ctx) (s : BaseSystem) : BaseSystem :=
-  { s with status := Ref.upd s.status c .running }
+  { applyStep s (resumeArrivalStep c s) with status := Ref.upd s.status c .running }
 
-/-- Resuming a context changes only that context's status. -/
-def resumeArrivalFrameP (c : Ref.Ctx) (s t : BaseSystem) : Prop :=
-  t.contexts = s.contexts ∧ t.domain = s.domain ∧ t.shared = s.shared ∧
-  ∀ d, d ≠ c → t.status d = s.status d
-
-/-- The `resumeArrival` rule: one context selected by its id. -/
+/-- The resume rule. -/
 def resumeArrivalRule : GroupRule := fun s e t =>
-  ∃ c, invisibleRule (resumeArrivalOk c) (resumeArrivalAfter c) .brokenLockDiscipline s e t
+  ∃ c, ruleFrom (fun u => resumeArrivalOk c u) (some (resumeArrivalStep c s))
+    (fun u => resumeArrivalAfter c u) ErrorKind.brokenLockDiscipline s e t
 
-/-- Set only the `resumeArrival` field. -/
 def resumeArrivalRules (r : GroupRules) : GroupRules :=
   { r with resumeArrival := resumeArrivalRule }
 
-/-- Obligations for `resumeArrival`. -/
+/-- The resume case split, with its reference guarantees. -/
 def ResumeArrivalAussage : Prop :=
-  (∀ s e t, resumeArrivalRule s e t →
-      ∃ c, (resumeArrivalOk c s ∧ e = none ∧ t = resumeArrivalAfter c s) ∨
-           (¬ resumeArrivalOk c s ∧ e = some (.error .brokenLockDiscipline) ∧ t = s)) ∧
-  (∀ s t, resumeArrivalRule s (some (.error .brokenLockDiscipline)) t ↔
-      t = s ∧ ∃ c, ¬ resumeArrivalOk c s) ∧
-  (∀ s e t, resumeArrivalRule s e t → BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef) ∧
-  (∀ s t, resumeArrivalRule s none t → ∃ c, resumeArrivalFrameP c s t)
-
-theorem resumeArrivalAfter_toRef (c : Ref.Ctx) (s : BaseSystem) :
-    (resumeArrivalAfter c s).toRef = s.toRef := by
-  unfold BaseSystem.toRef resumeArrivalAfter
-  rfl
-
-theorem resumeArrival_frame (c : Ref.Ctx) (s : BaseSystem) :
-    resumeArrivalFrameP c s (resumeArrivalAfter c s) := by
-  unfold resumeArrivalFrameP resumeArrivalAfter
-  refine ⟨rfl, rfl, rfl, ?_⟩
-  intro d hd
-  simp only [Ref.upd, if_neg hd]
+  ∀ s e t, resumeArrivalRule s e t →
+    (∃ c, resumeArrivalOk c s ∧ e = some (.ref (resumeArrivalStep c s)) ∧
+      t.toRef = Ref.Step.apply s.toRef (resumeArrivalStep c s) ∧
+      RefGuarantees s.toRef (resumeArrivalStep c s)) ∨
+    (∃ k : ErrorKind, e = some (.error k) ∧ t = s)
 
 theorem resumeArrival : ResumeArrivalAussage := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro s e t h
-    rcases h with ⟨c, h⟩
-    exact ⟨c, h⟩
-  · intro s t
-    constructor
-    · intro h
-      rcases h with ⟨c, h⟩
-      have h' := (invisibleRule_error_iff (resumeArrivalOk c) (resumeArrivalAfter c)
-        .brokenLockDiscipline s t).1 h
-      exact ⟨h'.1, ⟨c, h'.2⟩⟩
-    · intro h
-      rcases h.2 with ⟨c, hnot⟩
-      exact ⟨c, (invisibleRule_error_iff (resumeArrivalOk c) (resumeArrivalAfter c)
-        .brokenLockDiscipline s t).2 ⟨h.1, hnot⟩⟩
-  · intro s e t h
-    rcases h with ⟨c, h⟩
-    exact invisibleRule_toRef (resumeArrivalOk c) (resumeArrivalAfter c) .brokenLockDiscipline
-      (fun s => resumeArrivalAfter_toRef c s) s t e h
-  · intro s t h
-    rcases h with ⟨c, h⟩
-    exact ⟨c, invisibleRule_frame (resumeArrivalOk c) (resumeArrivalAfter c) .brokenLockDiscipline
-      (resumeArrivalFrameP c) (fun s => resumeArrival_frame c s) s t h⟩
+  intro s e t hr
+  rcases hr with ⟨c, hs | hs⟩
+  · left
+    refine ⟨c, hs.1, ?_, ?_, ?_⟩
+    · simpa only [Option.map_some] using hs.2.1
+    · rw [hs.2.2]
+      exact applyStep_toRef s (resumeArrivalStep c s)
+    · simp only [resumeArrivalStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
+        Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
+        and_self]
+  · exact Or.inr ⟨ErrorKind.brokenLockDiscipline, hs.2.1, hs.2.2⟩
+
+/-- The three scheduling premises are jointly satisfiable: one live running context, suspended and
+    then resumed. -/
+theorem suspendResume_erfuellbar :
+    (∃ (s : BaseSystem), suspendSystemOk s) ∧
+    (∃ (s : BaseSystem) (c : Ref.Ctx), suspendCoreOk c s) ∧
+    (∃ (s : BaseSystem) (c : Ref.Ctx), resumeArrivalOk c s) := by
+  let s : BaseSystem :=
+    { contexts := fun c => if c = 0 then some c0 else none
+      domain := fun c => c
+      status := fun c => if c = 0 then .running else .running
+      shared := Shared.empty (fun c => c) }
+  refine ⟨?_, ?_, ?_⟩
+  · exact ⟨0, by simp only [s, if_pos]⟩
+  · refine ⟨s, 0, ?_⟩
+    refine ⟨?_, ?_⟩
+    · simp only [s, if_pos]
+    · simp only [s, if_pos]
+  · let sHeld : BaseSystem := { s with status := fun c => .held heldReason }
+    refine ⟨sHeld, 0, ?_⟩
+    exact ⟨heldReason, rfl⟩
 
 end Gabbro.Core.Base.Impl.Group
