@@ -47,13 +47,15 @@ language and its syntax are not touched until it is done. `PERFECT-MODEL.md` §7
 1. **Base A** — done on `dev`: `Simulation`, `Realization` (statements) and their proofs in `Proofs/Ref`; the
    system-run theorems derive from the generic ones. Open: move the remaining proofs out of `Simulation` and
    `Textbook`; `…_refutable` per guarantee in `Properties`; relational forms of NI, erasure and time isolation.
-2. **Base B** — in progress: `Vocabulary` (33 event kinds), `Execution` (`Hb`, handles, lifetimes, domains),
-   `Memory` (spatial, temporal, disjointness, races, current answers, leaks, confinement, rights). Open:
-   locks, answers, devices, status, crash, constant time, barriers, jumps, erasure, crypto, flows, budgets, the
-   relational guarantees, `Consistent`, and the refutations in `Proofs/Axiomatic`.
-3. **Model machine** — complete the group rules (`allRules`): the device rule must require a device cell (the
-   proved gap `allRules_cryptoGuarantee_false`), the guarantees for all 56 rule fields, `progress` for accepted
-   programs, `coreRealization` and `coreRealization_nonVacuous`.
+2. **Base B** — done on `dev` apart from its non-degeneracy proofs: `Vocabulary` (33 event kinds), `Execution`
+   (`Hb`, handles, lifetimes, domains), `Memory`, `Control`, `Flow`, `Relational`, `Consistent`, `NonVacuous`
+   (statements) and `OfEvents` (an event list read as an execution). Open: `GuaranteesIndependent` and
+   `EveryEventOccurs` in `Proofs/Axiomatic`; known gap: a nonce cell rewritten with the same value counts as fresh.
+3. **Model machine** — the group rules (`allRules`) are non-empty and refine `Ref`; guarantees proved for memory
+   safety, TOCTOU, leaks, flow, confinement and erasure. Open: the device rule must require a device cell (the
+   proved gap `allRules_cryptoGuarantee_false`) so that cryptographic hygiene holds; the guarantees for locks, answers,
+   devices, activity, crash, constant time, barriers, rights, jumps and take-back order; `progress` for accepted
+   programs; `coreRealization` and `coreRealization_nonVacuous`.
 4. **Bridge A** — instantiate `Realization` with the model machine; `Realization.Correct` for it.
 5. **Bridge B** — events of the model machine are total and injective on memory, authority and outside effects;
    every run is a consistent execution of B.
