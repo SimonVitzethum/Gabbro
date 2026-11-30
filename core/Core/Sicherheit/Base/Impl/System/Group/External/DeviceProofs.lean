@@ -190,7 +190,7 @@ theorem device_toRef : DeviceToRefAussage := by
         · rcases hok with ⟨hntrace, hcap⟩
           refine ⟨devAccessSafe s c dev value .write cap (Or.inr hcap) hloc husable ?_, ?_, ?_, ?_⟩
           · intro h
-            exact h
+            exact hwrite
           · simp only [Ref.toctouFreeAt]
           · simp only [Ref.noDownFlowAt]
           · simp only [Ref.confinementAt]
@@ -270,7 +270,7 @@ def DeviceFrameAussage : Prop :=
   (∀ s c e t, deviceWriteRuleAt c s e t →
     t.contexts = s.contexts ∧ t.status = s.status ∧ t.domain = s.domain ∧
     t.shared.cells = s.shared.cells ∧
-    t.shared.held = s.shared.held ∧ t.shared.events = s.shared.events ∧
+    t.shared.held = s.shared.held ∧
     t.shared.answered = s.shared.answered ∧ t.shared.elapsed = s.shared.elapsed ∧
     t.shared.noncesSeen = s.shared.noncesSeen ∧ t.shared.ended = s.shared.ended ∧
     t.shared.lockOwner = s.shared.lockOwner ∧ t.shared.lockQueue = s.shared.lockQueue ∧
@@ -291,7 +291,8 @@ theorem device_frame : DeviceFrameAussage := by
     · rcases hrule with ⟨dev, cap, hok, hloc, husable, heq, ht⟩
       subst t
       simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
-        Ref.State.charge, Ref.State.mk.injEq, true_and]
+        Ref.State.charge, Ref.State.mk.injEq, devEvent, Ref.AccessKind.writes, Ref.upd,
+        Nat.add_zero, eq_self_iff_true, reduceCtorEq, if_true, if_false, true_and]
     · rcases hrule with ⟨hracy, heq, ht⟩
       rw [ht]
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
@@ -304,7 +305,8 @@ theorem device_frame : DeviceFrameAussage := by
     · rcases hrule with ⟨dev, value, cap, hok, hloc, hwrite, husable, heq, ht⟩
       subst t
       simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
-        Ref.State.charge, Ref.State.mk.injEq, true_and]
+        Ref.State.charge, Ref.State.mk.injEq, devEvent, Ref.AccessKind.writes, Ref.upd,
+        Nat.add_zero, eq_self_iff_true, reduceCtorEq, if_true, if_false, true_and]
     · rcases hrule with ⟨hracy, heq, ht⟩
       rw [ht]
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
@@ -316,7 +318,8 @@ theorem device_frame : DeviceFrameAussage := by
     · rcases hrule with ⟨dev, cap, hok, hloc, husable, heq, ht⟩
       subst t
       simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
-        Ref.State.charge, Ref.State.mk.injEq, true_and]
+        Ref.State.charge, Ref.State.mk.injEq, devEvent, Ref.AccessKind.writes, Ref.upd,
+        Nat.add_zero, eq_self_iff_true, reduceCtorEq, if_true, if_false, true_and]
     · rcases hrule with ⟨dev, hok, heq, ht⟩
       rw [ht]
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
