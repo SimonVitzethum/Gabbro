@@ -116,7 +116,7 @@ theorem vergleichslauf_core {h₁ h₂ : Umgebung} {ρ₁ : Lauf E} {s₂ : Auss
     have valid := signals irq offer
     cases irq <;> simp only [Gelegenheit.interruptGueltig, kerne, ziel] at valid ⊢ <;> exact valid
   have passt := (startRegionVoll_niedrig E startGleich).symm.trans
-    (LaeufeCore.start_erlaubt E run)
+    (LaeufeCore.start_erlaubt run)
   obtain ⟨ρ₂, admitted, start, schedule⟩ := lauf_mit_hw_core E hardware zul konform passt
   refine ⟨ρ₂, admitted, start, ?_⟩
   unfold GleichePolitik hwPolitikProjektion
