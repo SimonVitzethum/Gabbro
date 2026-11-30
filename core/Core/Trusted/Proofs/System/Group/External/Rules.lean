@@ -58,7 +58,7 @@ def extDev : Nat := 42
 
 def extCap : Ref.Cap := ⟨extDev, 1, true, 0⟩
 
-def extCell : Ref.Cell := ⟨4, 0, 1, 0, .data, 0, .live⟩
+def extCell : Ref.Cell := ⟨4, 0, 1, 0, .device, 0, .live⟩
 
 /-- A shared state with one question, one live device allocation and one held handle. -/
 def extShared : Shared :=
