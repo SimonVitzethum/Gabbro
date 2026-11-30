@@ -41,13 +41,7 @@ theorem witnessOrdinary : ordinaryLocal witnessName := by
         · intro h
           cases h
 
-/-- The witness name is not the reserved mutable marker. -/
-def witnessNotMut : witnessName.val ≠ "mut".toList := by
-  intro h
-  cases h
-
-/-- The witness name is a valid direct-call target. -/
-theorem witnessDirectName : directName witnessName := by
+def witnessDirectName : directName witnessName := by
   change ordinaryLocal witnessName ∧ witnessName.val ∉
     ["let", "if", "return", "while", "for", "leave", "next", "match", "forever", "mem"].map String.toList
   constructor
@@ -55,31 +49,35 @@ theorem witnessDirectName : directName witnessName := by
   · simp only [witnessName, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
     rintro (h | h | h | h | h | h | h | h | h | h) <;> cases h
 
-def witnessCall : DirectCall [] := ⟨witnessName, witnessDirectName, []⟩
-
-/-- The callee returns the literal zero. -/
-def calleeBody : BBraced (some (.int 0 0)) [] :=
-  BBraced.braces (BBlock.step
-    (BStmt.core (.returnValue (expected := .int 0 0) (by rfl) (Expr.lit 0) (by simp only [Fits]; omega)))
-    BBlock.done)
-
-def callee : BFunction := ⟨witnessName, [], some (.int 0 0), calleeBody⟩
-
 /-- The loop index binding used by the witness range. -/
 def indexBinding : Binding := rangeBinding witnessName 0 2
 
 def branchCall : DirectCall [indexBinding] := ⟨witnessName, witnessDirectName, []⟩
 
-/-- The then-branch calls the callee; the else-branch is empty. Both run in the index scope. -/
-def branchBody : BBraced (some (.int 0 0)) [indexBinding] :=
-  BBraced.braces (BBlock.step (BStmt.core (.callDirect branchCall)) BBlock.done)
+/-- The body that calls the callee; it is the yes-branch of the range body. -/
+def branchBodyBlock : BBlock (some (.int 0 0)) [indexBinding] [indexBinding] :=
+  BBlock.step (BStmt.core (.callDirect branchCall)) BBlock.done
 
-def rangeBody : BBraced (some (.int 0 0)) [indexBinding] :=
-  BBraced.braces (BBlock.step
-    (BStmt.core (.ite Expr.trueLit branchBody (BBraced.braces BBlock.done)))
-    BBlock.done)
+def branchBody : BBraced (some (.int 0 0)) [indexBinding] := BBraced.braces branchBodyBlock
 
-/-- The range iterates the index over 0, 1 and 2. -/
+/-- The body of one range iteration: a branch over the call. -/
+def rangeBodyBlock : BBlock (some (.int 0 0)) [indexBinding] [indexBinding] :=
+  BBlock.step (BStmt.core (.ite Expr.trueLit branchBody (BBraced.braces BBlock.done)))
+    BBlock.done
+
+def rangeBody : BBraced (some (.int 0 0)) [indexBinding] := BBraced.braces rangeBodyBlock
+
+/-- The callee returns the literal zero. -/
+def calleeBodyBlock : BBlock (some (.int 0 0)) [] [] :=
+  BBlock.step
+    (BStmt.core (.returnValue (expected := .int 0 0) (by rfl) (Expr.lit 0) (by simp only [Fits]; omega)))
+    BBlock.done
+
+def calleeBody : BBraced (some (.int 0 0)) [] := BBraced.braces calleeBodyBlock
+
+def callee : BFunction := ⟨witnessName, [], some (.int 0 0), calleeBody⟩
+
+/-- The range iterates over 0, 1 and 2. -/
 def witnessRange : BCore (some (.int 0 0)) [] [] :=
   .forRange witnessName witnessOrdinary
     (Expr.lit 0 : Expr [] (.int 0 0)) (Expr.lit 2 : Expr [] (.int 2 2))
@@ -91,11 +89,12 @@ def witnessForever : BCore (some (.int 0 0)) [] [] :=
     (BBraced.braces (BBlock.step (BStmt.core (.break witnessName)) BBlock.done))
 
 /-- The witness program: range loop, branch, call, then a break out of a labelled forever loop. -/
-def witnessBlock : BBlock (some (.int 0 0)) [] [] :=
-  BBlock.step (BStmt.core witnessRange)
-    (BBlock.step (BStmt.core witnessForever) BBlock.done)
+def witnessAfterRange : BBlock (some (.int 0 0)) [] [] :=
+  BBlock.step (BStmt.core witnessForever) BBlock.done
 
-/-- The main function carries the run's call and loop. -/
+def witnessBlock : BBlock (some (.int 0 0)) [] [] :=
+  BBlock.step (BStmt.core witnessRange) witnessAfterRange
+
 def mainFn : BFunction := ⟨witnessName, [], some (.int 0 0), BBraced.braces witnessBlock⟩
 
 def witnessFunctions : List BFunction := [callee, mainFn]
@@ -104,35 +103,73 @@ def witnessUnit : BaseUnit :=
   { functions := witnessFunctions, types := [], regionTables := [], entries := [],
     channels := [], rowChoices := [] }
 
-/-- The initial configuration. -/
-def witnessStart : BaseConfig :=
-  mk leereUmgebung (restCont witnessBlock .nil) .running witnessFunctions
+/-! Explicit continuation data. Every configuration below is a record built from a written
+    continuation and a written environment, so a single step reduces without unfolding a chain of
+    previous configurations. This is the kernel-reduction remedy: the long run is decomposed into
+    shallow intermediate configurations, never reduced as one deep term. -/
 
-/-- The successor of a running configuration with a nonempty continuation. -/
-def stepNext (c : BaseConfig) : BaseConfig :=
-  match c.rest with
-  | .cons frame outer => stepFrameTotal c.env c.functions frame outer
-  | .nil => c
+def bracedWitness : BFrame [] [] := .braced [] rfl
+def bracedRange : BFrame [] [indexBinding] := .braced [] rfl
+def bracedBranch : BFrame [indexBinding] [indexBinding] := .braced [] rfl
+def bracedCallee : BFrame [] [] := .braced [] rfl
 
-/-- Force the running status on a configuration; the witness steps never halt. -/
-def forceRunning (c : BaseConfig) : BaseConfig := { c with status := .running }
+def loopFrame (current : Int) (h0 : 0 ≤ current) : BFrame [indexBinding] [indexBinding] :=
+  .forLoop indexBinding 0 2 0 2 current (by rfl) (by omega) (by omega) h0 rangeBody
 
-/-- Fifteen configurations: the initial one and fourteen successive steps. -/
-def c0 : BaseConfig := forceRunning witnessStart
-def c1 : BaseConfig := forceRunning (stepNext c0)
-def c2 : BaseConfig := forceRunning (stepNext c1)
-def c3 : BaseConfig := forceRunning (stepNext c2)
-def c4 : BaseConfig := forceRunning (stepNext c3)
-def c5 : BaseConfig := forceRunning (stepNext c4)
-def c6 : BaseConfig := forceRunning (stepNext c5)
-def c7 : BaseConfig := forceRunning (stepNext c6)
-def c8 : BaseConfig := forceRunning (stepNext c7)
-def c9 : BaseConfig := forceRunning (stepNext c8)
-def c10 : BaseConfig := forceRunning (stepNext c9)
-def c11 : BaseConfig := forceRunning (stepNext c10)
-def c12 : BaseConfig := forceRunning (stepNext c11)
-def c13 : BaseConfig := forceRunning (stepNext c12)
-def c14 : BaseConfig := forceRunning (stepNext c13)
+def restAfterRange : BCont [] := BCont.cons (BFrame.block witnessAfterRange) .nil
+
+def rangeRest (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
+  BCont.cons (BFrame.block rangeBodyBlock) <|
+  BCont.cons bracedRange <|
+  BCont.cons (loopFrame current h0) restAfterRange
+
+def branchCont (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
+  BCont.cons (BFrame.block BBlock.done) <|
+  BCont.cons bracedBranch <|
+  BCont.cons bracedRange <|
+  BCont.cons (loopFrame current h0) restAfterRange
+
+def branchRest (current : Int) (h0 : 0 ≤ current) : BCont [indexBinding] :=
+  BCont.cons (BFrame.block branchBodyBlock) <| BCont.cons bracedBranch <|
+  BCont.cons bracedRange <| BCont.cons (loopFrame current h0) restAfterRange
+
+def calleeRest (current : Int) (h0 : 0 ≤ current) (callerEnv : Umgebung [indexBinding]) : BCont [] :=
+  BCont.cons (BFrame.block calleeBodyBlock) <| BCont.cons bracedCallee <|
+  BCont.cons (BFrame.callReturnVoid callerEnv (branchCont current h0)) (branchCont current h0)
+
+def indexEnv (value : Int) (h0 : 0 ≤ value) (h2 : value ≤ 2) : Umgebung [indexBinding] :=
+  Umgebung.erweitere leereUmgebung indexBinding ⟨value, h0, h2⟩
+
+def witnessStart : BaseConfig := mk leereUmgebung (BCont.cons (BFrame.block witnessBlock) .nil)
+  .running witnessFunctions
+
+def c0 : BaseConfig := witnessStart
+def c1 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (rangeRest 0 (by omega))
+  .running witnessFunctions
+def c2 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (branchRest 0 (by omega))
+  .running witnessFunctions
+def c3 : BaseConfig := mk leereUmgebung (calleeRest 0 (by omega) (c2.env))
+  .running witnessFunctions
+def c4 : BaseConfig := mk (c2.env) (branchCont 0 (by omega)) .running witnessFunctions
+def c5 : BaseConfig := mk (c2.env) (BCont.cons bracedBranch (BCont.cons bracedRange
+  (BCont.cons (loopFrame 0 (by omega)) restAfterRange))) .running witnessFunctions
+def c6 : BaseConfig := mk leereUmgebung (BCont.cons bracedRange
+  (BCont.cons (loopFrame 0 (by omega)) restAfterRange)) .running witnessFunctions
+def c7 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 0 (by omega)) restAfterRange)
+  .running witnessFunctions
+def c8 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (rangeRest 0 (by omega))
+  .running witnessFunctions
+def c9 : BaseConfig := mk (indexEnv 0 (by omega) (by omega)) (branchRest 0 (by omega))
+  .running witnessFunctions
+def c10 : BaseConfig := mk leereUmgebung (calleeRest 0 (by omega) (c9.env))
+  .running witnessFunctions
+def c11 : BaseConfig := mk (c9.env) (branchCont 0 (by omega)) .running witnessFunctions
+def c12 : BaseConfig := mk (c9.env) (BCont.cons bracedBranch (BCont.cons bracedRange
+  (BCont.cons (loopFrame 0 (by omega)) restAfterRange))) .running witnessFunctions
+def c13 : BaseConfig := mk leereUmgebung (BCont.cons bracedRange
+  (BCont.cons (loopFrame 0 (by omega)) restAfterRange)) .running witnessFunctions
+def c14 : BaseConfig := mk leereUmgebung (BCont.cons (loopFrame 0 (by omega)) restAfterRange)
+  .running witnessFunctions
 
 def witnessRun : List BaseConfig :=
   [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14]
@@ -140,14 +177,7 @@ def witnessRun : List BaseConfig :=
 theorem step_c0 : BaseStep c0 c1 := by rfl
 theorem step_c1 : BaseStep c1 c2 := by rfl
 theorem step_c2 : BaseStep c2 c3 := by rfl
-theorem step_c3 : BaseStep c3 c4 := by
-  have hrun : c3.status = .running := rfl
-  cases hc : c3.rest with
-  | nil =>
-      simp only [BaseStep, baseStep, forceRunning, stepNext, hrun, hc]
-  | cons frame outer =>
-      simp only [BaseStep, baseStep, forceRunning, stepNext, hrun, hc]
-
+theorem step_c3 : BaseStep c3 c4 := by rfl
 theorem step_c4 : BaseStep c4 c5 := by rfl
 theorem step_c5 : BaseStep c5 c6 := by rfl
 theorem step_c6 : BaseStep c6 c7 := by rfl
@@ -191,8 +221,7 @@ theorem witnessSteps_sound : BaseStepsOfLength 14 c0 c14 :=
   runSteps_sound_length 14 c0 c14 runSteps_fourteen
 
 /-- There is a checked core run with range iteration, a branch, a call whose return value is bound,
-    and a labelled break. The chain has fourteen steps, hence at least twelve; it is composed from
-    the single-step lemmas and transported through the interpreter's soundness lemma. -/
+    and a labelled break. The counted chain has fourteen steps, hence at least twelve. -/
 theorem baseImplCore_satisfiable :
     ∃ unit : BaseUnit, ∃ fn : BFunction,
       fn ∈ unit.functions ∧ BFunction.hasCall fn = true ∧ BFunction.hasMeasure fn = true ∧
