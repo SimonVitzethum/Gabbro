@@ -205,5 +205,7 @@ public import Core.Sicherheit.Base.Den.Cases.Call.Option
 public import Core.Sicherheit.Base.Den.Cases.Call.CallOk
 public import Core.Sicherheit.Base.Den.Cases.Call.IndirectOk
 public import Core.Sicherheit.Base.Den.Cases.Call.BindOk
+public import Core.Speicher.CurrentContent
+public import Core.Ast.Semantik.Runtime.PraedikatJetzt
 
 #check_core
