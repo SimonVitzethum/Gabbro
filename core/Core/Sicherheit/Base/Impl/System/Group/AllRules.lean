@@ -597,4 +597,21 @@ theorem allRules_refines : AllRulesRefinesAussage := by
       | apply memSilentRule_refines
       | exact noRule_refines
 
+/-- No group field of the combined record is the closed rule. Core and statement names are excluded:
+    their rules live in `BaseStep`, so `GroupRules.rule` returns the closed rule for them by design. -/
+def AllRulesNoEmptyAussage : Prop :=
+  ∀ name : BName, (Base.entryFor name).group ≠ .stmt → (Base.entryFor name).group ≠ .core →
+    allRules.rule name ≠ noRule
+
+/-- The system-refinement theorem for the combined record, without a premise bundle. -/
+def AllRulesImplRefinesRefAussage : Prop :=
+  ∀ {s u : BaseSystem} {es : SysEvents} {hrun : SysRun s es u},
+    SysRunUsesRules allRules hrun →
+    ∃ steps : Ref.Run, u.toRef = Ref.State.after s.toRef steps ∧ steps.length ≤ es.length
+
+theorem impl_refines_ref_allRules : AllRulesImplRefinesRefAussage := by
+  intro s u es hrun huses
+  exact impl_refines_ref allRules allRules_refines huses
+
+
 end Gabbro.Core.Base.Impl
