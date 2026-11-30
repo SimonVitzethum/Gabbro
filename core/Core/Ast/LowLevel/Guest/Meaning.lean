@@ -61,12 +61,12 @@ def evaluateGuestRight (policy : GuestRightPolicy) (op : GuestRightInstruction)
   match op with
   | .enterGuest guest =>
     if s.guests.contains guest then
-      some (.did { s with pc := s.pc + 1, mode := .guest })
+      some (.did { s with pc := s.pc + 1, mode := GuestMode.guest })
     else none
   | .entrySyscall name arguments body =>
     if s.syscallEntries.contains name then none
     else if s.buffers.contains arguments && s.buffers.contains body then
-      some (.did { s with pc := s.pc + 1, mode := .syscall,
+      some (.did { s with pc := s.pc + 1, mode := GuestMode.syscall,
         syscallEntries := s.syscallEntries ++ [name] })
     else none
   | .copy direction address count buffer fault =>
@@ -114,23 +114,16 @@ def GuestRightDecisionAussage : Prop :=
 theorem guestRightDecision : GuestRightDecisionAussage := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro policy guest s h
-    simp only [evaluateGuestRight, Option.isSome_eq_exists]
-    exact ⟨_, by rw [if_pos h]⟩
+    simp only [evaluateGuestRight, h]
   · intro policy guest s h
-    simp only [evaluateGuestRight]
-    rw [if_neg (Bool.eq_false_iff.mpr h)]
+    simp only [evaluateGuestRight, h]
   · intro policy address count buffer fault s h
-    simp only [evaluateGuestRight]
-    rw [if_neg (Bool.eq_false_iff.mpr h)]
+    simp only [evaluateGuestRight, h]
   · intro policy address count buffer fault s h
-    simp only [evaluateGuestRight, Option.isSome_eq_exists]
-    rw [if_pos h]
-    exact ⟨_, rfl⟩
+    simp only [evaluateGuestRight, h]
   · intro policy guest s h
-    simp only [evaluateGuestRight, Option.isSome_eq_exists]
-    exact ⟨_, by rw [if_pos h]⟩
+    simp only [evaluateGuestRight, h]
   · intro policy guest s h
-    simp only [evaluateGuestRight]
-    rw [if_neg (Bool.eq_false_iff.mpr h)]
+    simp only [evaluateGuestRight, h]
 
 end Gabbro.Core.Ast.LowLevel
