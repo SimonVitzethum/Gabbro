@@ -102,7 +102,8 @@ theorem suspendCore : SuspendCoreAussage := by
   · intro s e t h
     rcases h with ⟨c, h⟩
     exact ⟨c, h⟩
-  · constructor
+  · intro s t
+    constructor
     · intro h
       rcases h with ⟨c, h⟩
       have h' := (invisibleRule_error_iff (suspendCoreOk c) (suspendCoreAfter c)
@@ -171,7 +172,8 @@ theorem resumeArrival : ResumeArrivalAussage := by
   · intro s e t h
     rcases h with ⟨c, h⟩
     exact ⟨c, h⟩
-  · constructor
+  · intro s t
+    constructor
     · intro h
       rcases h with ⟨c, h⟩
       have h' := (invisibleRule_error_iff (resumeArrivalOk c) (resumeArrivalAfter c)
