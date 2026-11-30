@@ -87,9 +87,19 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List C
     have hi : i < evs.length := (List.getElem_of_getElem? e1eq).1
     have hj : j < evs.length := (List.getElem_of_getElem? e2eq).1
     by_cases hlt : i < j
-    · exact Or.inl ⟨hlt, _, _, e1eq, e2eq, hctx⟩
+    · refine Or.inl ⟨hlt, ?_, ?_, ?_, ?_, ?_⟩
+      · exact e1
+      · exact e2
+      · exact e1eq
+      · exact e2eq
+      · exact hctx
     · have hgt : j < i := by omega
-      exact Or.inr ⟨hgt, _, _, e1eq, e2eq, hctx⟩
+      refine Or.inr ⟨hgt, ?_, ?_, ?_, ?_, ?_⟩
+      · exact e1
+      · exact e2
+      · exact e1eq
+      · exact e2eq
+      · exact hctx
   · intro i j h
     obtain ⟨_, c, c', l, rank, hi, hj, _⟩ := h
     have hi' : (Execution.ofList evs dom0 members).event i = some (.lockRelease c l) := hi
