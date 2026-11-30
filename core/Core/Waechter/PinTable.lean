@@ -206,7 +206,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowExplainsAussage, 5212128518974305400),
   (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowErfuellbarAussage, 9277512303469668516),
   (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowAcceptedErfuellbarAussage, 9870317372634825010),
-  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KohaerenzInternAussage, 2645138851247800692),
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KohaerenzInternAussage, 17218636779801144634),
   (`Gabbro.Core.Ast.LowLevel.CodeIn.CodeEmbeddingEffectAussage, 15744997287266479211),
   (`Gabbro.Core.Annahme.Erklaerung.RefuseIndexExplainsAussage, 13905045180112162337),
   (`Gabbro.Core.Annahme.Erklaerung.RefuseIndexErfuellbarAussage, 9742886463055716984),
@@ -230,8 +230,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Policy.PolicyInterfaceTextAgreementAussage, 349177393309318395),
   (`Gabbro.Core.Ast.SExpr.ResSugarAussage, 18287279849210904356),
   (`Gabbro.Core.Ast.SExpr.ResPremisesSatisfiableAussage, 7020954990774588775),
-  (`Gabbro.Core.Speicher.Graph.Armv8ZuImmAussage, 6792257396400962870),
-  (`Gabbro.Core.Speicher.Graph.Armv8ZuImmErfuellbarAussage, 13924189661193210682),
+  (`Gabbro.Core.Speicher.Graph.Armv8ZuImmAussage, 17252522277351105412),
+  (`Gabbro.Core.Speicher.Graph.Armv8ZuImmErfuellbarAussage, 14386921841901806764),
   (`Gabbro.Core.Ast.FutureOwnership.FutureOwnershipDoubleDischargeRejectedAussage, 363061889303447877),
   (`Gabbro.Core.Base.Impl.VoidCalleeFallsThroughAussage, 3200074457252122257),
   (`Gabbro.Core.Base.Impl.BindCalleeFallsThroughAussage, 7255642263111676863),
@@ -253,7 +253,10 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Linken.LinkAkzeptanzInhaltAussage, 16781338220861190454),
   (`Gabbro.Core.Linken.LinkAkzeptanzInhaltErfuellbarAussage, 17653407699422750755),
   (`Gabbro.Core.Ast.Semantik.PointerTypeBindingErfuellbarAussage, 12141533757914434880),
-  (`Gabbro.Core.Ast.Semantik.PointerTypeUseEigenAussage, 3971991986820913214)
+  (`Gabbro.Core.Ast.Semantik.PointerTypeUseEigenAussage, 3971991986820913214),
+  (`Gabbro.Core.Speicher.XTsoN5VerbotenAussage, 4467098343451683550),
+  (`Gabbro.Core.Speicher.XTsoN6ErlaubtAussage, 11836203353778248712),
+  (`Gabbro.Core.Speicher.XTsoN7ErlaubtAussage, 13433405862469935361)
 ]
 
 end Gabbro.Core.Waechter
