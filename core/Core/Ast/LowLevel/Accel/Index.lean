@@ -35,6 +35,57 @@ def accelIndexBase (kind : AccelIndexKind) (context : LaneContext) : Nat :=
 def accelIndexValue (expr : AccelIndexExpr) (context : LaneContext) : Nat :=
   expr.scale * accelIndexBase expr.kind context + expr.offset
 
+/-- The source language an index expression can be built from. Memory, device answers and mutable
+    locals are constructors of this type, so a read of one is visible structurally. -/
+inductive AccelIndexSource where
+  | constant (value : Nat)
+  | lane
+  | group
+  | grid
+  | memory (slot : Identifier)
+  | device (name : Identifier)
+  | local (slot : Identifier)
+  | scale (factor : Nat) (source : AccelIndexSource)
+  | add (left right : AccelIndexSource)
+
+/-- The slots a source expression reads. Only the three read constructors contribute. -/
+def AccelIndexSource.reads : AccelIndexSource → List Identifier
+  | .constant _ | .lane | .group | .grid => []
+  | .memory slot => [slot]
+  | .device name => [name]
+  | .local slot => [slot]
+  | .scale _ source => source.reads
+  | .add left right => left.reads ++ right.reads
+
+/-- Denotation of the source language in a lane context. Read constructors have no value in a
+    lane context; they can only denote after a frame or an answer is supplied, which this type
+    deliberately does not carry. -/
+def AccelIndexSource.denote : AccelIndexSource → LaneContext → Nat
+  | .constant value, _ => value
+  | .lane, context => context.lane
+  | .group, context => context.group
+  | .grid, context => context.grid
+  | .memory _, _ => 0
+  | .device _, _ => 0
+  | .local _, _ => 0
+  | .scale factor source, context => factor * source.denote context
+  | .add left right, context => left.denote context + right.denote context
+
+/-- The structural reading of an index expression: a scaled lane, group or grid base and a
+    constant offset, with no read constructor. -/
+def AccelIndexExpr.asSource (expr : AccelIndexExpr) : AccelIndexSource :=
+  let base := match expr.kind with
+    | .grid => AccelIndexSource.grid
+    | .group => AccelIndexSource.group
+    | .lane => AccelIndexSource.lane
+  .add (.scale expr.scale base) (.constant expr.offset)
+
+theorem accelIndex_asSource_denote (expr : AccelIndexExpr) (context : LaneContext) :
+    expr.asSource.denote context = accelIndexValue expr context := by
+  cases expr with
+  | mk kind scale offset =>
+      cases kind <;> rfl
+
 /-- The range type of an index expression for a declared bound. Its endpoints are computed
     from the bound, the scale and the offset; no user type is needed. -/
 def accelIndexType (expr : AccelIndexExpr) (size : Nat) : Ty .value :=
@@ -96,15 +147,20 @@ theorem accelIndexType_bound : AccelIndexTypeAussage := by
     exact Nat.add_le_add_right (Nat.mul_le_mul_left expr.scale basePred) expr.offset
   exact ⟨Int.ofNat_le.mpr lowerNat, Int.ofNat_le.mpr upperNat⟩
 
-/-- Purity: the value depends on the context and the expression alone. -/
-def AccelIndexPureAussage : Prop :=
-  ∀ (expr : AccelIndexExpr) (first second : LaneContext),
-    first = second → accelIndexValue expr first = accelIndexValue expr second
+/-- Structural purity: an index expression reads no memory, no device answer and no mutable
+    local. Its only sources are the lane, group and grid bases and constants, and that reading
+    denotes exactly the value the evaluator uses. -/
+def AccelIndexNoReadAussage : Prop :=
+  ∀ (expr : AccelIndexExpr),
+    expr.asSource.reads = [] ∧
+      (∀ context, expr.asSource.denote context = accelIndexValue expr context)
 
-theorem accelIndexPure : AccelIndexPureAussage := by
-  intro expr first second equal
-  subst second
-  rfl
+theorem accelIndexNoRead : AccelIndexNoReadAussage := by
+  intro expr
+  refine ⟨?_, accelIndex_asSource_denote expr⟩
+  cases expr with
+  | mk kind scale offset =>
+      cases kind <;> rfl
 
 /-- Satisfiability: one concrete bounded expression inside a concrete lane context. -/
 def AccelIndexSatisfiableAussage : Prop :=
@@ -132,10 +188,10 @@ theorem accelIndex_satisfiable : AccelIndexSatisfiableAussage := by
 
 def AccelIndexAussage : Prop :=
   AccelIndexGuardAussage ∧ AccelIndexContextAussage ∧ AccelIndexTypeAussage ∧
-    AccelIndexPureAussage ∧ AccelIndexSatisfiableAussage
+    AccelIndexNoReadAussage ∧ AccelIndexSatisfiableAussage
 
 theorem accelIndex_aussage : AccelIndexAussage :=
-  ⟨accelIndexGuard, accelIndexContext, accelIndexType_bound, accelIndexPure,
+  ⟨accelIndexGuard, accelIndexContext, accelIndexType_bound, accelIndexNoRead,
     accelIndex_satisfiable⟩
 
 end Gabbro.Core.Ast.LowLevel

@@ -34,11 +34,30 @@ inductive SysStep : BaseSystem → Option BaseEvent → BaseSystem → Prop wher
   /-- The security group's extension point. -/
   | secStep (rules : GroupRules) (name : BName) (s t : BaseSystem) (e : Option BaseEvent)
       (rule : rules.rule name s e t) : SysStep s e t
-  /-- An error step is an event; it changes no state, so it cannot hide an effect from `Ref`. -/
-  | error (s : BaseSystem) (kind : ErrorKind) : SysStep s (some (.error kind)) s
+  /-- An error step is the error branch of a group rule; it emits the rule's kind and is produced by
+      the rule's own premise. There is no free-standing error constructor. -/
+  | error (s t : BaseSystem) (kind : ErrorKind) (rules : GroupRules) (name : BName)
+      (rule : rules.rule name s (some (.error kind)) t) : SysStep s (some (.error kind)) t
 
 /-- The events of a run; `none` marks a step invisible to `Ref`. -/
 abbrev SysEvents := List (Option BaseEvent)
+
+/-- An error step occurs exactly when a group rule produces an error event. -/
+def SysStepErrorIffAussage : Prop :=
+  ∀ (s t : BaseSystem) (k : ErrorKind),
+    SysStep s (some (.error k)) t ↔
+      ∃ (rules : GroupRules) (name : BName), rules.rule name s (some (.error k)) t
+
+theorem sysStep_error_iff : SysStepErrorIffAussage := by
+  intro s t k
+  constructor
+  · intro h
+    rcases h with _ | ⟨rules, name, _, _, _, rule⟩ | ⟨rules, name, _, _, _, rule⟩ |
+      ⟨rules, name, _, _, _, rule⟩ | ⟨rules, name, _, _, _, rule⟩ |
+      ⟨_, _, _, rules, name, rule⟩
+    all_goals exact ⟨rules, name, rule⟩
+  · rintro ⟨rules, name, rule⟩
+    exact .error s t k rules name rule
 
 /-- A run is any interleaving of system steps for every context. -/
 inductive SysRun : BaseSystem → SysEvents → BaseSystem → Prop where

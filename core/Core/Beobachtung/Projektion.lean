@@ -1,6 +1,7 @@
 module
 
 public import Core.Maschine.Start
+public import Core.Maschine.Schritte.LaeufeCore
 
 @[expose] public section
 
@@ -91,6 +92,32 @@ theorem vergleichslauf {h₁ h₂ : Umgebung} {ρ₁ : Lauf E} {s₂ : AussenSta
     cases irq <;> simp only [Gelegenheit.interruptGueltig, kerne, ziel] at valid ⊢ <;> exact valid
   have passt := (startRegionVoll_niedrig E startGleich).symm.trans run.start_erlaubt
   obtain ⟨ρ₂, admitted, start, schedule⟩ := lauf_mit_hw E hardware zul konform passt
+  refine ⟨ρ₂, admitted, start, ?_⟩
+  unfold GleichePolitik hwPolitikProjektion
+  rw [schedule, run.2.1.1]
+  exact Prod.ext rfl (congrArg (fun p => p.2.2.2.2.2) umgebung)
+
+/-- The comparison run needs no environment row. With `HardwareCore` on the right, the
+    same schedule and the right environment's own policy give a `LaeufeCore` run; the
+    public policy projection is unchanged. -/
+theorem vergleichslauf_core {h₁ h₂ : Umgebung} {ρ₁ : Lauf E} {s₂ : AussenStart}
+    (run : LaeufeCore E h₁ ρ₁) (hardware : HardwareCore E.katalog h₂)
+    (umgebung : GleicheNiedrigeUmgebung E h₁ h₂) (zul : E.ZulStart h₂ s₂)
+    (startGleich : NiedrigGleich E ρ₁.start s₂) :
+    ∃ ρ₂, LaeufeCore E h₂ ρ₂ ∧ ρ₂.start = s₂ ∧ GleichePolitik E ρ₁ ρ₂ := by
+  let hw₂ : HwLauf := { ρ₁.hw with politik := h₂.politik }
+  have kerne : h₁.kernzahl = h₂.kernzahl := congrArg (fun p => p.2.2.2.1) umgebung
+  have konform : hw₂.konform E.katalog h₂ := by
+    refine ⟨rfl, fun t => ?_⟩
+    obtain ⟨core, interrupt, signals, delivery, medium⟩ := run.2.1.2 t
+    refine ⟨fun c offer => kerne ▸ core c offer, fun c offer => kerne ▸ interrupt c offer,
+      fun irq offer => ?_, delivery, medium⟩
+    have ziel : h₁.ziel = h₂.ziel := run.1.ziel.trans hardware.ziel.symm
+    have valid := signals irq offer
+    cases irq <;> simp only [Gelegenheit.interruptGueltig, kerne, ziel] at valid ⊢ <;> exact valid
+  have passt := (startRegionVoll_niedrig E startGleich).symm.trans
+    (LaeufeCore.start_erlaubt run)
+  obtain ⟨ρ₂, admitted, start, schedule⟩ := lauf_mit_hw_core E hardware zul konform passt
   refine ⟨ρ₂, admitted, start, ?_⟩
   unfold GleichePolitik hwPolitikProjektion
   rw [schedule, run.2.1.1]

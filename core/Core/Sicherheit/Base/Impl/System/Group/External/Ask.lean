@@ -118,47 +118,47 @@ theorem ask_consume_toRef : AskToRefAussage := by
 
 /-- An error step occurs exactly when the success precondition of the rule fails. -/
 def AskErrorIffAussage : Prop :=
-  (∀ s c, (∃ e t, askRuleAt c s e t ∧ ∃ k, e = some (BaseEvent.error k)) ↔ ¬ askPre s c) ∧
-  (∀ s c, (∃ e t, consumeAnswerRuleAt c s e t ∧ ∃ k, e = some (BaseEvent.error k)) ↔
+  (∀ s c, (∃ e t, askRuleAt c s e t ∧
+      e = some (BaseEvent.error ErrorKind.effectFromOlderAnswer)) ↔ ¬ askPre s c) ∧
+  (∀ s c, (∃ e t, consumeAnswerRuleAt c s e t ∧
+      e = some (BaseEvent.error ErrorKind.effectFromOlderAnswer)) ↔
     ¬ (∃ m : Ref.Msg, consumePre s c m))
 
 theorem ask_error_iff : AskErrorIffAussage := by
   constructor
   · intro s c
     constructor
-    · rintro ⟨e, t, hrule, k, hk⟩
+    · rintro ⟨e, t, hrule, he⟩
       rcases hrule with hgood | ⟨hnot, herr, ht⟩
       · rcases hgood with ⟨hpre, hcase⟩
         rcases hcase with hA | hB
         · rcases hA with ⟨q, m, hq, hqc, hqid, hlabel, hfresh, heq, ht⟩
-          rw [heq] at hk
-          cases hk
+          rw [heq] at he
+          cases he
         · rcases hB with ⟨q, hq, hqc, heq, ht⟩
-          rw [heq] at hk
-          cases hk
+          rw [heq] at he
+          cases he
       · exact hnot
     · intro hnot
-      refine ⟨some (BaseEvent.error ErrorKind.effectFromOlderAnswer), s, ?_, ?_⟩
-      · exact Or.inr ⟨hnot, rfl, rfl⟩
-      · exact ⟨ErrorKind.effectFromOlderAnswer, rfl⟩
+      refine ⟨some (BaseEvent.error ErrorKind.effectFromOlderAnswer), s, ?_, rfl⟩
+      exact Or.inr ⟨hnot, rfl, rfl⟩
   · intro s c
     constructor
-    · rintro ⟨e, t, hrule, k, hk⟩
+    · rintro ⟨e, t, hrule, he⟩
       rcases hrule with ⟨m, hpre, heq, ht⟩ | ⟨hnot, herr, ht⟩
-      · rw [heq] at hk
-        cases hk
+      · rw [heq] at he
+        cases he
       · exact hnot
     · intro hnot
-      refine ⟨some (BaseEvent.error ErrorKind.effectFromOlderAnswer), s, ?_, ?_⟩
-      · exact Or.inr ⟨hnot, rfl, rfl⟩
-      · exact ⟨ErrorKind.effectFromOlderAnswer, rfl⟩
+      refine ⟨some (BaseEvent.error ErrorKind.effectFromOlderAnswer), s, ?_, rfl⟩
+      exact Or.inr ⟨hnot, rfl, rfl⟩
 
 /-- An answer may authorise an effect only while it is the newest answer to its question. -/
 def ConsumeToctouAussage : Prop := ∀ s c m, consumePre s c m →
-  Ref.toctouFreeAt s.toRef (Ref.Step.access c (⟨m.qid, 0, false⟩ : Ref.Cap)
+  Ref.toctouFreeAt s.toRef (Ref.Step.access c (⟨m.qid, 0, false, 0⟩ : Ref.Cap)
     (⟨c, .read, m.qid, .sc, m.payload, none⟩ : Ref.Event) (some m) 0) ∧
   Ref.toctouFreeAt s.toRef (Ref.Step.send c m 0 false (some m)) ∧
-  Ref.toctouFreeAt s.toRef (Ref.Step.grant c 1 (⟨m.qid, 0, false⟩ : Ref.Cap) (some m))
+  Ref.toctouFreeAt s.toRef (Ref.Step.grant c 1 (⟨m.qid, 0, false, 0⟩ : Ref.Cap) (some m))
 
 theorem consumeAnswer_toctou : ConsumeToctouAussage := by
   intro s c m hpre

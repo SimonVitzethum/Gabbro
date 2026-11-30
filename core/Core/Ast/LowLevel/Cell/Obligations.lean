@@ -9,11 +9,6 @@ namespace Gabbro.Core.Ast.LowLevel
 
 open Gabbro.Core.Text Katalog Waechter
 
-/-- The declared specification of a cell is the value function itself; a registry entry may not
-    substitute another reading of the same tree. -/
-def cellSpec (tree : CellTree form) (s : CellState) : Option CellValue :=
-  cellEvaluate tree s
-
 /-- The internal instruction of a cell is the checked tree. Elaboration is total and injective:
     every written cell becomes exactly one cell instruction. -/
 def cellElaborate (tree : CellTree form) : Option (CellTree form) := some tree
@@ -32,9 +27,22 @@ def CellTotalAussage : Prop :=
   ∀ {form} (tree : CellTree form) (s : CellState),
     cellEvaluate tree s = none ∨ (cellEvaluate tree s).isSome = true
 
+/-- The result slot of a successful cell holds exactly the value its specification names. -/
+def CellApplyAussage : Prop :=
+  ∀ {form} (tree : CellTree form) (s : CellState) (value : CellValue),
+    cellSpec tree s = some value →
+      (cellApply tree s).values.find? (fun entry => entry.1.val == (cellOut tree).val) =
+        some (cellOut tree, value)
+
+/-- The cell effect: only the named result slot changes, and only for a specified value. -/
+def CellEffectAussage : Prop :=
+  ∀ {form} (tree : CellTree form) (s : CellState), cellEffect tree s (cellApply tree s)
+
 def CellPurityAussage : Prop :=
-  ∀ {form} (tree : CellTree form) (s : CellState),
-    (cellApply tree s).bytes = s.bytes ∧ (cellApply tree s).handles = s.handles
+  CellApplyAussage ∧ CellEffectAussage ∧
+    ∀ {form} (tree : CellTree form) (s : CellState),
+      (cellApply tree s).bytes = s.bytes ∧ (cellApply tree s).handles = s.handles ∧
+        (cellEvaluate tree s = none → cellApply tree s = s)
 
 def CellElseAussage : Prop :=
   ∀ {form} (tree : CellTree form) (s : CellState),
@@ -94,8 +102,8 @@ def cellSchema (constructor : Lean.Name) : RegistrySchema constructor :=
   ⟨.surface, {
     realization := .surface CellSyntaxAussage CellOriginAussage CellOriginAussage
     acceptanceRule := CellMeaningAussage ∧ CellTotalAussage
-    idealRule := CellTotalAussage
-    unitsAndCommutation := CellPurityAussage
+    idealRule := CellMeaningAussage ∧ CellTotalAussage
+    unitsAndCommutation := CellElseAussage
     implementationRule := CellRefinementAussage
     preservation := CellPurityAussage ∧ CellElseAussage
     jointlySatisfiable := CellSatisfiableAussage }⟩

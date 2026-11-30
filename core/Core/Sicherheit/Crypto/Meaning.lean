@@ -10,7 +10,7 @@ open Gabbro.Core.Ref
 
 /-- The handle used for a constant-time comparison. It names only ordinary data; a key cell is
     never compared this way. -/
-def macCap (e : CheckEnv) : Ref.Cap := ⟨e.compared, 0, false⟩
+def macCap (e : CheckEnv) : Ref.Cap := ⟨e.compared, 0, false, 0⟩
 
 def macEvent (e : CheckEnv) : Ref.Event :=
   ⟨e.ctx, .read, e.compared, .sc, 0, none⟩

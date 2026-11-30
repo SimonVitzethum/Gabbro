@@ -15,6 +15,7 @@
 module
 
 public import Core.Ast.Semantik.Runtime.Regeln
+public import Core.Maschine.Schritte.LaeufeCore
 public import Core.Ast.Semantik.Runtime.Klasse.Zugriff
 public import Core.Ast.Semantik.Runtime.Faden.Erhalt
 public import Core.Ast.Semantik.Runtime.Atom.Quelle
@@ -200,15 +201,16 @@ private theorem startzustand_ohne_aussengriff (p : Fragment) (platform : Plattfo
   simpa [I.startzustand, Fragment.einheit, startbuchung, Beobachtung.handoffBooking,
     Buchung.leer] using hg
 
-/-- Every reachable state of an implementation run of a fragment has no outside authority. -/
-theorem fragment_ohne_aussengriff_lauf (p : Fragment) (platform : Plattform) {h : Katalog.Umgebung}
-    {ρ : Lauf (p.einheit platform)} (lauf : Laeufe (p.einheit platform) h ρ) :
+/-- Every reachable state of a hardware-core fragment run has no outside authority. The loader row
+    is already a `HardwareCore` row, so no environment row is used. -/
+theorem fragment_ohne_aussengriff_lauf_core (p : Fragment) (platform : Plattform) {h : Katalog.Umgebung}
+    {ρ : Lauf (p.einheit platform)} (lauf : LaeufeCore (p.einheit platform) h ρ) :
     ∀ t s, ρ.zeit.zustand t = some s → FragmentOhneAussengriff p platform s := by
   intro t
   induction t with
   | zero =>
       intro s atS
-      have geladen := (p.laden_start platform .leer ((Laeufe.anfang lauf).symm.trans atS)).1
+      have geladen := (p.laden_start platform .leer ((LaeufeCore.anfang lauf).symm.trans atS)).1
       rw [geladen]
       exact startzustand_ohne_aussengriff p platform ρ.start
   | succ t ih =>
@@ -242,6 +244,12 @@ theorem fragment_ohne_aussengriff_lauf (p : Fragment) (platform : Plattform) {h 
                       exact absturzSchritt_ohne_aussengriff h
                   | iommu h =>
                       exact iommuSchritt_ohne_aussengriff h (ih vor hbefore)
+
+/-- Full runs inherit the hardware-core conclusion. -/
+theorem fragment_ohne_aussengriff_lauf (p : Fragment) (platform : Plattform) {h : Katalog.Umgebung}
+    {ρ : Lauf (p.einheit platform)} (lauf : Laeufe (p.einheit platform) h ρ) :
+    ∀ t s, ρ.zeit.zustand t = some s → FragmentOhneAussengriff p platform s :=
+  fragment_ohne_aussengriff_lauf_core p platform lauf.core
 
 /-- Every reachable state of an ideal run of a fragment has no outside authority. -/
 theorem fragment_ohne_aussengriff_ideal (p : Fragment) (platform : Plattform)
@@ -319,15 +327,23 @@ theorem fragment_aktion_still_ohne_aussengriff (p : Fragment) (platform : Plattf
         exact absurd (Befehl.privat_von_kein_zugriff (fun _ eq => by cases eq)
           (fun _ eq => by cases eq) (fun _ eq => by cases eq)) hp
 
-/-- Every context step of an implementation run of a fragment plans a still action. -/
-theorem fragment_aktion_still_lauf (p : Fragment) (platform : Plattform) {h : Katalog.Umgebung}
-    {ρ : Lauf (p.einheit platform)} (lauf : Laeufe (p.einheit platform) h ρ) :
+/-- Every context step of a hardware-core fragment run plans a still action. -/
+theorem fragment_aktion_still_lauf_core (p : Fragment) (platform : Plattform) {h : Katalog.Umgebung}
+    {ρ : Lauf (p.einheit platform)} (lauf : LaeufeCore (p.einheit platform) h ρ) :
     ∀ t : Nat, ∀ c : Kontext, ∀ s : Zustand, ∀ w : PUnit, ∀ plan : Plan, ∀ u : Zustand,
       ρ.zeit.zustand t = some s →
       (p.einheit platform).system.ImplSchritt c s w [plan] u → plan.aktion.Still := by
   intro t c s w plan u atS impl
   exact fragment_aktion_still_ohne_aussengriff p platform
-    (fragment_ohne_aussengriff_lauf p platform lauf t s atS) impl
+    (fragment_ohne_aussengriff_lauf_core p platform lauf t s atS) impl
+
+/-- Full runs inherit the hardware-core conclusion. -/
+theorem fragment_aktion_still_lauf (p : Fragment) (platform : Plattform) {h : Katalog.Umgebung}
+    {ρ : Lauf (p.einheit platform)} (lauf : Laeufe (p.einheit platform) h ρ) :
+    ∀ t : Nat, ∀ c : Kontext, ∀ s : Zustand, ∀ w : PUnit, ∀ plan : Plan, ∀ u : Zustand,
+      ρ.zeit.zustand t = some s →
+      (p.einheit platform).system.ImplSchritt c s w [plan] u → plan.aktion.Still :=
+  fragment_aktion_still_lauf_core p platform lauf.core
 
 /-- Every context step of an ideal run of a fragment plans a still action. -/
 theorem fragment_aktion_still_ideal (p : Fragment) (platform : Plattform)

@@ -343,7 +343,7 @@ def accessTestShared : Shared where
     | _ => none
   word := fun _ => 0
   held := fun c => match c with
-    | 1 => [⟨200, 0, true⟩]
+    | 1 => [⟨200, 0, true, 0⟩]
     | _ => []
   events := []
   answered := []
@@ -355,19 +355,29 @@ def accessTestShared : Shared where
   questions := []
   devices := fun _ => 0
   coreOf := fun c => c
+  locks := fun _ => none
+  refLockQueue := fun _ => []
+  refCoreOf := fun _ => 0
+  asked := []
+  status := fun _ => Ref.Status.running
+  durable := fun _ => 0
+  devPhase := fun _ => 0
+  declared := []
+  groupMembers := fun _ => []
+  barriersReached := fun _ => []
 
 def accessTestStart : BaseSystem := { groupStart with shared := accessTestShared }
 
 /-- The concrete operations used by the group runs. -/
 def keyCreateOp0 : AllocSpec := ⟨0, 100, 1, .key, 7, 0⟩
 def nonceCreateOp0 : AllocSpec := ⟨1, 200, 0, .nonce, 0, 0⟩
-def measureOp0 : AccessOp := ⟨1, ⟨200, 0, true⟩, true, 0, 0⟩
-def eraseOp0 : AccessOp := ⟨1, ⟨200, 0, true⟩, false, 0, 0⟩
+def measureOp0 : AccessOp := ⟨1, ⟨200, 0, true, 0⟩, true, 0, 0⟩
+def eraseOp0 : AccessOp := ⟨1, ⟨200, 0, true, 0⟩, false, 0, 0⟩
 
 theorem accessCan_measure : accessCan accessTestStart measureOp0 := by
   unfold accessCan
   dsimp [measureOp0, accessTestStart, accessTestShared, BaseSystem.toRef]
-  have hmem : (⟨200, 0, true⟩ : Ref.Cap) ∈ [⟨200, 0, true⟩] := List.mem_cons_self
+  have hmem : (⟨200, 0, true, 0⟩ : Ref.Cap) ∈ [⟨200, 0, true, 0⟩] := List.mem_cons_self
   refine ⟨⟨1, 1, 0, 0, .nonce, 0, .live⟩, rfl, hmem, rfl, rfl, ?_, ?_, ?_⟩
   · intro h
     cases h
@@ -377,7 +387,7 @@ theorem accessCan_measure : accessCan accessTestStart measureOp0 := by
 theorem accessCan_erase : accessCan accessTestStart eraseOp0 := by
   unfold accessCan
   dsimp [eraseOp0, accessTestStart, accessTestShared, BaseSystem.toRef]
-  have hmem : (⟨200, 0, true⟩ : Ref.Cap) ∈ [⟨200, 0, true⟩] := List.mem_cons_self
+  have hmem : (⟨200, 0, true, 0⟩ : Ref.Cap) ∈ [⟨200, 0, true, 0⟩] := List.mem_cons_self
   refine ⟨⟨1, 1, 0, 0, .nonce, 0, .live⟩, rfl, hmem, rfl, rfl, ?_, ?_, ?_⟩
   · intro h
     cases h

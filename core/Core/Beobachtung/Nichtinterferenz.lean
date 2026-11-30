@@ -24,6 +24,23 @@ structure Vergleich (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
 theorem Vergleich.symm {h₁ h₂ ρ₁ ρ₂} (h : Vergleich E h₁ h₂ ρ₁ ρ₂) : Vergleich E h₂ h₁ ρ₂ ρ₁ :=
   ⟨h.rechts, h.links, Eq.symm h.umgebung, Eq.symm h.start, Eq.symm h.politik⟩
 
+/-- The comparison premise with the hardware-only run constraint. `LaeufeCore` admits runs whose
+    environment party breaks a row; every full comparison is a core comparison (`Vergleich.core`). -/
+structure VergleichCore (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
+    (h₁ h₂ : Umgebung) (ρ₁ ρ₂ : Lauf E) : Prop where
+  links : LaeufeCore E h₁ ρ₁
+  rechts : LaeufeCore E h₂ ρ₂
+  umgebung : GleicheNiedrigeUmgebung E h₁ h₂
+  start : NiedrigGleich E ρ₁.start ρ₂.start
+  politik : GleichePolitik E ρ₁ ρ₂
+
+theorem Vergleich.core {h₁ h₂ ρ₁ ρ₂} (h : Vergleich E h₁ h₂ ρ₁ ρ₂) : VergleichCore E h₁ h₂ ρ₁ ρ₂ :=
+  ⟨h.links.core, h.rechts.core, h.umgebung, h.start, h.politik⟩
+
+theorem VergleichCore.symm {h₁ h₂ ρ₁ ρ₂} (h : VergleichCore E h₁ h₂ ρ₁ ρ₂) :
+    VergleichCore E h₂ h₁ ρ₂ ρ₁ :=
+  ⟨h.rechts, h.links, Eq.symm h.umgebung, Eq.symm h.start, Eq.symm h.politik⟩
+
 /-- One finite public prefix is matched by the other run, possibly at a different hardware cut. -/
 def PraefixAbgedeckt (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form) (ρ₁ ρ₂ : Lauf E)
     (predictor : Praediktor) (t : Nat) : Prop :=
@@ -157,6 +174,41 @@ structure NIPflichten (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form
   pause : ∀ {h₁ h₂ ρ₁ ρ₂}, Vergleich E h₁ h₂ ρ₁ ρ₂ → ∀ predictor t,
     ρ₁.zeit.spur t = none →
     Kopplung E ρ₁ ρ₂ predictor t t → Kopplung E ρ₁ ρ₂ predictor (t + 1) (t + 1)
+
+/-- The start obligation over a hardware-core comparison. -/
+def StartNIPflichtCore : Prop :=
+  ∀ {h₁ h₂ ρ₁ ρ₂}, VergleichCore E h₁ h₂ ρ₁ ρ₂ → ∀ predictor, Kopplung E ρ₁ ρ₂ predictor 0 0
+
+/-- An idle left cut of a hardware-core comparison keeps the coupling. -/
+def PausenNIPflichtCore : Prop :=
+  ∀ {h₁ h₂ ρ₁ ρ₂}, VergleichCore E h₁ h₂ ρ₁ ρ₂ → ∀ predictor t,
+    ρ₁.zeit.spur t = none → Kopplung E ρ₁ ρ₂ predictor t t → Kopplung E ρ₁ ρ₂ predictor (t + 1) (t + 1)
+
+/-- A non-form protocol step of a hardware-core comparison keeps the coupling. -/
+def ProtokollNIPflichtCore : Prop :=
+  ∀ {h₁ h₂ ρ₁ ρ₂}, VergleichCore E h₁ h₂ ρ₁ ρ₂ → ∀ predictor t w spur,
+    ρ₁.zeit.spur t = some (w, spur) → ProtokollWahl w →
+    Kopplung E ρ₁ ρ₂ predictor t t → Kopplung E ρ₁ ρ₂ predictor (t + 1) (t + 1)
+
+/-- One source form of a hardware-core comparison keeps the coupling. -/
+def RegelNIPflichtCore (f : Form) : Prop :=
+  ∀ {h₁ h₂ ρ₁ ρ₂}, VergleichCore E h₁ h₂ ρ₁ ρ₂ → ∀ predictor t c w spur vor,
+    ρ₁.zeit.zustand t = some vor → E.system.kopf vor c = some f →
+    ρ₁.zeit.spur t = some (.kontext c w, spur) →
+    Kopplung E ρ₁ ρ₂ predictor t t → Kopplung E ρ₁ ρ₂ predictor (t + 1) (t + 1)
+
+/-- The local obligations for two hardware-core runs to have related low traces. -/
+structure NIPflichtenCore : Prop where
+  start : StartNIPflichtCore (E := E)
+  regel : ∀ f, RegelNIPflichtCore (E := E) f
+  protokoll : ProtokollNIPflichtCore (E := E)
+  pause : PausenNIPflichtCore (E := E)
+
+/-- A core rule obligation discharges the full-premise one: a full comparison is a core comparison. -/
+theorem regelNIPflichtCore_voll {f : Form} (h : RegelNIPflichtCore (E := E) f) :
+    RegelNIPflicht E f := by
+  intro h₁ h₂ ρ₁ ρ₂ v predictor t c w spur vor zustand kopf spurGlied kopplung
+  exact h v.core predictor t c w spur vor zustand kopf spurGlied kopplung
 
 /-- A paused cut appends no observation; shared by the per-unit pause proofs. -/
 theorem beob_pause (ρ : Lauf E) (predictor : Praediktor) (t : Nat) (idle : ρ.zeit.spur t = none) :
