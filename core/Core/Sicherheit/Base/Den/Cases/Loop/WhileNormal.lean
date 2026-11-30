@@ -37,10 +37,7 @@ theorem denSound_whileNormal {functions : List BFunction} {before : Scope}
         unfold startOfSubject
         simp only [stepCore, holds, Bool.not_true, if_false, advance, enterBraced, restCont]
         rfl
-      rcases ihBody loopRest with ⟨cBody, runBody, targetBody⟩
-      have cBodyEq : cBody = mk envBody.toEnv loopRest .running functions := by
-        simpa only [DenTarget] using targetBody
-      subst cBody
+      rcases ihBody loopRest with ⟨cBody, runBody, rfl⟩
       rcases ihLoop rest with ⟨cFinal, runFinal, targetFinal⟩
       refine ⟨cFinal, ?_, targetFinal⟩
       rw [start]
@@ -53,10 +50,10 @@ theorem denSound_whileNormal {functions : List BFunction} {before : Scope}
             some (startOfSubject
               (DenSubject.core (.whileMeasure condition measure (.braces block)) envBody)
               rest functions)
-          unfold baseStep stepFrameTotal stepFrame startOfSubject
+          simp only [baseStep, mk, stepFrameTotal, stepFrame, startOfSubject, loopRest]
           simp only [here, Bool.not_true, if_false]
           have hge : ¬ measureValue envBody.toEnv measure >= measureValue env.toEnv measure := by omega
-          simp only [hge, if_false, enterBraced, restCont]
+          simp only [hge, if_false, enterBraced, restCont, stepCore]
           rfl
         exact runBody.trans ((BaseStep.steps stepReenter).trans runFinal)
       · have hereFalse : exprBool envBody.toEnv condition = false := by
@@ -69,8 +66,8 @@ theorem denSound_whileNormal {functions : List BFunction} {before : Scope}
             some (startOfSubject
               (DenSubject.core (.whileMeasure condition measure (.braces block)) envBody)
               rest functions)
-          unfold baseStep stepFrameTotal stepFrame startOfSubject
-          simp only [hereFalse, Bool.not_false, if_true, advance, restCont]
+          simp only [baseStep, mk, stepFrameTotal, stepFrame, startOfSubject, loopRest]
+          simp only [hereFalse, Bool.not_false, if_true, advance, restCont, stepCore]
           rfl
         exact runBody.trans ((BaseStep.steps stepPop).trans runFinal)
 
