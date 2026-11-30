@@ -38,6 +38,15 @@ inductive FormExprShape : {scope : Scope} → Expr scope .bool → Prop where
 theorem formExprShape_erfuellbar : ∃ (scope : Scope) (e : Expr scope .bool), FormExprShape e := by
   exact ⟨[], Expr.trueLit, FormExprShape.trueLit⟩
 
+/-- The Boolean connectives agree with the corresponding Boolean operations at runtime. -/
+theorem logicAndValue {scope : Scope} (left right : Expr scope .bool) (ρ : Umgebung scope) :
+    (Expr.logic .and left right).wert ρ = ((left.wert ρ) && (right.wert ρ)) := by
+  cases (left.wert ρ) <;> rfl
+
+theorem logicOrValue {scope : Scope} (left right : Expr scope .bool) (ρ : Umgebung scope) :
+    (Expr.logic .or left right).wert ρ = ((left.wert ρ) || (right.wert ρ)) := by
+  cases (left.wert ρ) <;> rfl
+
 /-- **Formula translation soundness**: the translated formula holds exactly when the source
     Boolean expression is true, in the assignment built from one runtime environment. -/
 theorem formOfExprLayer_sound (old : Bool) {scope : Scope} {e : Expr scope .bool}
@@ -89,9 +98,7 @@ theorem formOfExprLayer_sound (old : Bool) {scope : Scope} {e : Expr scope .bool
                   have h1 := formOfExprLayer_sound old hl ρ hl'
                   have h2 := formOfExprLayer_sound old hr ρ hr'
                   simp only [holdsBool, evalInt, valEq, h1, h2]
-                  simp only [Expr.wert, Logic.skips]
-                  cases hb : (left.wert ρ) <;> cases hb2 : (right.wert ρ) <;>
-                    simp only [hb, hb2, Expr.wert, Logic.skips] <;> decide
+                  rw [logicAndValue]
       | or =>
           cases hl' : formOfExprLayer old left with
           | none =>
@@ -108,9 +115,7 @@ theorem formOfExprLayer_sound (old : Bool) {scope : Scope} {e : Expr scope .bool
                   have h1 := formOfExprLayer_sound old hl ρ hl'
                   have h2 := formOfExprLayer_sound old hr ρ hr'
                   simp only [holdsBool, evalInt, valEq, h1, h2]
-                  simp only [Expr.wert, Logic.skips]
-                  cases hb : (left.wert ρ) <;> cases hb2 : (right.wert ρ) <;>
-                    simp only [hb, hb2, Expr.wert, Logic.skips] <;> decide
+                  rw [logicAndValue]
   | compare op left right hl hr =>
       cases hleft : termOfExprLayer old left with
       | none => simp only [formOfExprLayer, hleft] at h; cases h
