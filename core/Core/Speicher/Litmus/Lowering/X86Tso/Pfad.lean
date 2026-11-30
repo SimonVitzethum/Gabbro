@@ -59,14 +59,17 @@ theorem vonHb (A : Abbildung H G g) {a b : F} (hh : H.hb a b) : PfadBild A (g a)
 /-- A mapped path is plain program order, or splits at its first synchronisation step. -/
 theorem zerlege (G : Graph E Ort Wert) (hw : G.Wohlgeformt) {a c : E} (p : PfadBild A a c) :
     G.po a c ∨ ∃ b d : E, (a = b ∨ G.po a b) ∧ SwBild A b d ∧ (d = c ∨ PfadBild A d c) := by
+  revert hw
   induction p with
   | single h =>
+      intro hw
       rcases h with hp | hs
       · exact Or.inl hp
       · exact Or.inr ⟨_, _, Or.inl rfl, hs, Or.inl rfl⟩
   | tail h p' ih =>
+      intro hw
       rcases h with hp | hs
-      · rcases ih with hp' | ⟨x, y, hax, hxy, hyc⟩
+      · rcases ih hw with hp' | ⟨x, y, hax, hxy, hyc⟩
         · exact Or.inl (hw.po_trans _ _ _ hp hp')
         · refine Or.inr ⟨x, y, ?_, hxy, hyc⟩
           rcases hax with rfl | hax
@@ -166,9 +169,9 @@ theorem swBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : E} (h : 
 
 /-- A mapped path reached by program order from a safe node lifts to target global
     happens-before. The recursion is structural on the path. -/
-theorem pfbild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b c : E}
-    (hp : a = b ∨ G.po a b) (ha : Gut G a) (p : PfadBild A b c) : G.ghb a c := by
-  cases p with
+theorem pfbild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {b c : E}
+    (p : PfadBild A b c) {a : E} (hp : a = b ∨ G.po a b) (ha : Gut G a) : G.ghb a c := by
+  induction p with
   | single h =>
       rcases h with hpo | hsw
       · have hpoac : G.po a c := by
@@ -179,21 +182,19 @@ theorem pfbild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b c : E}
       · rcases hp with rfl | hp
         · exact swBild_ghb A hk hsw
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp)) (swBild_ghb A hk hsw)
-  | tail h p' =>
-      rename_i b'
+  | tail h p' ih =>
       rcases h with hpo | hsw
-      · have hp' : a = b' ∨ G.po a b' := by
+      · have hp' : a = _ ∨ G.po a _ := by
           rcases hp with rfl | hp
           · exact Or.inr hpo
           · exact Or.inr (hk.wf.po_trans _ _ _ hp hpo)
-        exact pfbild_ghb A hk hp' ha p'
+        exact ih hp' ha
       · rcases hp with rfl | hp
         · exact G.ghb_trans (swBild_ghb A hk hsw)
-            (pfbild_ghb A hk (Or.inl rfl) (swBild_gut_rechts A hsw) p')
+            (ih (Or.inl rfl) (swBild_gut_rechts A hsw))
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp))
             (G.ghb_trans (swBild_ghb A hk hsw)
-              (pfbild_ghb A hk (Or.inl rfl) (swBild_gut_rechts A hsw) p'))
-termination_by sizeOf p
+              (ih (Or.inl rfl) (swBild_gut_rechts A hsw)))
 
 /-- A source happens-before path lifts to target global happens-before when its start is safe, its
     target is a barrier, or both endpoints have one location. The condition is only used for a
@@ -216,7 +217,7 @@ theorem abbildung_hb_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : F}
     have hdb' : d = g b ∨ G.ghb d (g b) := by
       rcases hdb with rfl | hdb
       · exact Or.inl rfl
-      · exact Or.inr (pfbild_ghb A hk (Or.inl rfl) (swBild_gut_rechts A hsw) hdb)
+      · exact Or.inr (pfbild_ghb A hk hdb (Or.inl rfl) (swBild_gut_rechts A hsw))
     rcases hac' with rfl | hac'
     · rcases hdb' with rfl | hdb'
       · exact hcd
