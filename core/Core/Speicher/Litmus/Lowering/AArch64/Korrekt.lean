@@ -77,7 +77,7 @@ theorem transGen_vereinfacht {r : E → E → Prop} {a b : E}
     (h : Relation.TransGen (Relation.TransGen r) a b) : Relation.TransGen r a b := by
   induction h with
   | single h1 => exact h1
-  | tail _ h2 ih => exact Relation.TransGen.tail ih h2
+  | tail _ h2 ih => exact Relation.TransGen.trans ih h2
 
 /-- **Extended coherence order is acyclic**, without any ordering hypothesis: it is carried into
     the internal-visibility order, which the row makes acyclic. -/
@@ -131,7 +131,7 @@ theorem kohaerent_von_po (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsisten
     exact (eco_ort hw heco).symm
   have hintern : Relation.TransGen H.a64internSchritt (ab b) (ab a) := L.eco_intern heco
   have ha_zu_b : H.a64internSchritt (ab a) (ab b) := Or.inl hiol
-  exact hk.intern (ab a) (Relation.TransGen.tail hintern ha_zu_b)
+  exact hk.intern (ab b) (Relation.TransGen.tail hintern ha_zu_b)
 
 /-- **The correctness theorem.** An AArch64-consistent target satisfying the four ordering
     obligations has an RC11-consistent source: no behaviour of the target is outside the source.
