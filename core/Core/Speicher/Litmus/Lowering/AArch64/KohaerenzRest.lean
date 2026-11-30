@@ -75,4 +75,25 @@ end Gabbro.Core.Speicher
   steps (hence internal-visibility steps as well), the whole cycle is `a64internSchritt`, and the
   row's `intern` axiom closes it. No counterexample to the cheap mapping (standard instructions
   plus the fake relaxed-load/control dependency) has been found.
- -/
+
+  STATUS (this wave). The following steps are proved in `KohaerenzQuer.lean`:
+    - `obs_intern`: every observed-by step (`rfe`, `fre`, `coe`) is an internal-visibility step;
+      hence internal paths stay at one location.
+    - `po_mo`: program order between two writes of one location is modification order (the
+      opposite modification order would close an internal cycle).
+    - `HbFolge` and `hbMitSw_folge`: a synchronising `hb` path splits into maximal program-order
+      segments joined by `sw` edges.
+    - `mo_sc_in_ob` and `rb_sc_in_ob`: modification order and reads-before between two `seq_cst`
+      accesses are ordered-before (external step: observed-by; internal step: the context clause
+      forces program order, whose opposite would close an internal cycle).
+
+  The missing step is the contraction itself, at `KohaerenzQuer.lean`: with `HbFolge` in hand, show
+  that every maximal `po` segment is ordered-before (a segment into a release by
+  `a64bob_von_freigabe`, one out of an acquire by `a64bob_von_akquire`), that every `sw` edge is
+  either observed-by (external reads-from) or internal (`sw_intern_zugriff`), and then close the
+  mixed cycle. The obstruction is a release sequence ending in a relaxed read-modify-write: its
+  internal reads-from step is internal but not ordered-before, so the ob path stops there. The
+  contraction must switch from ob to internal exactly at such a step; a precise lemma for that
+  switch is still open. Removing `hhb`/`heco` from `lowerAArch64KorrektAussage` and proving `hpsc`
+  both depend on this switch.
+  -/
