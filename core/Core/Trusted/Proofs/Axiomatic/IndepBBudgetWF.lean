@@ -196,6 +196,7 @@ theorem xBudget_rest : Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget
       obtain ⟨c, dur, heq⟩ := hc
       have hcases := xBudget_cases n _ heq
       rcases hcases with ⟨_, heq2⟩
+      simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
       cases heq2
     · intro i c key nonce purpose algo d hi
       have hc := xBudget_cases i _ hi
