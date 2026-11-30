@@ -247,20 +247,20 @@ theorem accessToRef : AccessToRefAussage := by
     injection hcell' with heq
     cases heq
     exact hkind
-  · cases hread : op.read with
-    | true =>
-        simp only [accessStep, accessEvent, hread, memorySafeAt, reduceCtorEq]
-        refine ⟨⟨hheld, ⟨cell, hcell, hlive, hgen⟩⟩, ?_⟩
-        refine ⟨cell, hcell, le_rfl, Nat.lt_add_of_pos_right hsize, ?_⟩
-        intro h
-        cases h
-    | false =>
-        simp only [accessStep, accessEvent, hread, memorySafeAt, reduceCtorEq]
-        refine ⟨⟨hheld, ⟨cell, hcell, hlive, hgen⟩⟩, ?_⟩
-        refine ⟨cell, hcell, le_rfl, Nat.lt_add_of_pos_right hsize, ?_⟩
-        cases hright with
-        | inl h => cases h
-        | inr h => exact h
+  · have himp : (accessEvent s op).kind.writes = true → op.via.write = true := by
+      cases hread : op.read with
+      | false =>
+          simp only [accessEvent, hread, reduceCtorEq]
+          cases hright with
+          | inl h => cases h
+          | inr h => exact h
+      | true =>
+          simp only [accessEvent, hread, reduceCtorEq]
+          intro h
+          cases h
+    simp only [accessStep, memorySafeAt]
+    refine ⟨⟨hheld, ⟨cell, hcell, hlive, hgen⟩⟩, ?_⟩
+    refine ⟨cell, hcell, le_rfl, Nat.lt_add_of_pos_right hsize, himp⟩
 
 /-- The error event of an access occurs exactly when its precondition fails. -/
 def AccessErrorIffAussage : Prop :=
@@ -320,15 +320,16 @@ def groupStart : BaseSystem :=
 theorem allocCap_held (s : BaseSystem) (o : AllocSpec) :
     allocCap s o ∈ (allocApply s o).toRef.held o.ctx := by
   simp only [allocApply, BaseSystem.withShared, allocShared, BaseSystem.toRef, Ref.upd,
-    if_pos rfl, List.mem_cons]
+    if_pos rfl, if_true, if_false, List.mem_cons]
 
 theorem allocHeld_other (s : BaseSystem) (o : AllocSpec) (c : Ref.Ctx) (hc : c ≠ o.ctx) :
     (allocApply s o).toRef.held c = s.toRef.held c := by
-  simp only [allocApply, BaseSystem.withShared, allocShared, BaseSystem.toRef, Ref.upd, if_neg hc]
+  simp only [allocApply, BaseSystem.withShared, allocShared, BaseSystem.toRef, Ref.upd,
+    if_neg hc, if_true, if_false]
 
 theorem allocCells_self (s : BaseSystem) (o : AllocSpec) :
     (allocApply s o).toRef.cells o.loc = some (allocCell s o) := by
-  rfl
+  simp only [allocApply, BaseSystem.withShared, allocShared, BaseSystem.toRef, Ref.upd, if_pos rfl, if_true]
 
 theorem allocCells_other (s : BaseSystem) (o : AllocSpec) (l : Ref.Loc) (hl : l ≠ o.loc) :
     (allocApply s o).toRef.cells l = s.toRef.cells l := by
@@ -365,7 +366,7 @@ def eraseOp0 : AccessOp := ⟨1, ⟨200, 0, true⟩, false, 0, 0⟩
 theorem accessCan_measure : accessCan accessTestStart measureOp0 := by
   unfold accessCan
   dsimp [measureOp0, accessTestStart, accessTestShared, BaseSystem.toRef]
-  refine ⟨⟨1, 1, 0, 0, .nonce, 0, .live⟩, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
+  refine ⟨⟨1, 1, 0, 0, .nonce, 0, .live⟩, rfl, by decide, rfl, rfl, ?_, ?_, ?_⟩
   · decide
   · decide
   · exact Or.inl rfl
@@ -373,7 +374,7 @@ theorem accessCan_measure : accessCan accessTestStart measureOp0 := by
 theorem accessCan_erase : accessCan accessTestStart eraseOp0 := by
   unfold accessCan
   dsimp [eraseOp0, accessTestStart, accessTestShared, BaseSystem.toRef]
-  refine ⟨⟨1, 1, 0, 0, .nonce, 0, .live⟩, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
+  refine ⟨⟨1, 1, 0, 0, .nonce, 0, .live⟩, rfl, by decide, rfl, rfl, ?_, ?_, ?_⟩
   · decide
   · decide
   · exact Or.inr rfl
