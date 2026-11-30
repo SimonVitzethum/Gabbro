@@ -19,6 +19,7 @@ public import Core.Ziel.Korrektheit.Beweise.Fortschritt.SchedulerEinheit
 public import Core.Ziel.Korrektheit.Zugriff
 public import Core.Annahme.Annahme
 public import Core.Katalog.Erfuellbar
+public import Core.Katalog.Rows.HardwareCore.Proofs
 public import Core.Katalog.Start
 public import Core.Maschine.Start
 public import Core.Fortschritt.Saetze
@@ -45,7 +46,7 @@ theorem fairSim_mitRueckkehr (P : Katalog.Plattform) : FairSimMitRueckkehrAussag
 theorem zielAusTeilenNichtLeer (P : Katalog.Plattform) (B : FormBeleg)
     (bildG : BildGueltigAussage P) (formG : FormenGedecktAussage P B) : Ziel.NichtLeer (R₀ P B) := by
   unfold Ziel.NichtLeer
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a
     exact text_wohlgeformt P a
   · intro a E E' hE hE'
@@ -59,6 +60,8 @@ theorem zielAusTeilenNichtLeer (P : Katalog.Plattform) (B : FormBeleg)
     exact ⟨a, E, enthaelt, bezeichnet, h, realisiert⟩
   · intro E hE
     exact Annahme.akzeptiert_katalog E hE.regeln
+  · intro K H hw
+    exact Katalog.hardware_to_core hw
   · intro K hK
     exact Katalog.katalog_nichtLeer K hK
   · intro a E hbez hacc H hwH

@@ -81,6 +81,7 @@ def sicherheitVon (E : Ast.Semantik.Einheit) :
   KatalogWohlgeformt := fun K => Katalog.KatalogWohlgeformt K
   Umgebung := Katalog.Umgebung
   Hardware := fun K H => Katalog.Hardware K H
+  HardwareCore := fun K H => Katalog.HardwareCore K H
   HwLauf := Katalog.HwLauf
   FairLaeufe := fun K H h => Katalog.FairLaeufe K H h
   Lauf := Σ E : Ast.Semantik.Einheit, Maschine.Lauf E

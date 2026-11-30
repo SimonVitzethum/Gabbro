@@ -69,6 +69,7 @@ theorem GabbroSicherheitForm.vakuos : ∃ (R : Rahmen) (S : Sicherheit R), Gabbr
       KatalogWohlgeformt := fun _ => False
       Umgebung := PUnit
       Hardware := fun _ _ => False
+      HardwareCore := fun _ _ => False
       HwLauf := PUnit
       FairLaeufe := fun _ _ _ => False
       Lauf := PUnit
