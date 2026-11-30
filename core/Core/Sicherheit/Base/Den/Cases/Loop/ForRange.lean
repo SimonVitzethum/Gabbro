@@ -53,18 +53,21 @@ theorem denSound_forRange {functions : List BFunction} {before : Scope}
             exact targetMid
           subst cMid
           refine ⟨mk envFinal.toEnv rest .running functions, ?_, ?_⟩
-          · rw [start]
-            refine runMid.tail ?_
-            refine .tail ?step .refl
-            change baseStep (mk envFinal.toEnv rangeRest .running functions) =
-              some (mk envFinal.toEnv rest .running functions)
-            simp only [baseStep, mk, stepFrameTotal, stepBlock]
+          · have tailRun : BaseSteps (startOfSubject
+                (DenSubject.range name (denRangeBounds name env.toEnv lo hi)
+                  (lo.wert env.toEnv).wert (le_refl _) (.braces block) env) rangeRest functions)
+                (mk envFinal.toEnv rest .running functions) := by
+              refine runMid.tail ?_
+              refine .tail ?step .refl
+              change baseStep (mk envFinal.toEnv rangeRest .running functions) =
+                some (mk envFinal.toEnv rest .running functions)
+              simp only [baseStep, mk, stepFrameTotal, stepBlock]
+            simpa only [← start] using tailRun
           · simp only [DenTarget]
             rfl
       | returned value =>
           refine ⟨cMid, ?_, ?_⟩
-          · rw [start]
-            exact runMid
+          · simpa only [← start] using runMid
           · simpa only [DenTarget, seekReturn] using targetMid
       | broke label pack =>
           have sbSome : (seekBreak label functions rest).isSome = true := caught label pack rfl
@@ -72,8 +75,7 @@ theorem denSound_forRange {functions : List BFunction} {before : Scope}
           have hnextRange : seekBreak label functions rangeRest = some next := by
             simpa only [rangeRest, seekBreak] using hnext
           refine ⟨cMid, ?_, ?_⟩
-          · rw [start]
-            exact runMid
+          · simpa only [← start] using runMid
           · simp only [DenTarget] at targetMid ⊢
             rcases targetMid with ⟨envS, hc⟩
             refine ⟨envS, ?_⟩
@@ -82,8 +84,7 @@ theorem denSound_forRange {functions : List BFunction} {before : Scope}
             rfl
       | error kind =>
           refine ⟨cMid, ?_, ?_⟩
-          · rw [start]
-            exact runMid
+          · simpa only [← start] using runMid
           · simpa only [DenTarget] using targetMid
 
 end Gabbro.Core.Base.Den
