@@ -19,20 +19,34 @@ def emptyEx : Execution :=
   { size := 0, event := fun _ => none, po := fun _ _ => False, handoff := fun _ _ => False,
     domain0 := fun _ => 0, members := fun _ => [] }
 
+theorem emptyEx_event (i : Nat) : emptyEx.event i = none := rfl
+
+theorem emptyEx_event_none {i : Nat} {e : Ev} (h : emptyEx.event i = some e) : False := by
+  rw [emptyEx_event] at h
+  cases h
+
 theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
   intro hb
   induction hb with
   | po h => exact h
-  | sw h => simp [Gabbro.Core.Axiomatic.Sw, emptyEx] at h
+  | sw h =>
+    rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | h | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩
+    · exact emptyEx_event_none hi
+    · exact h
+    · exact emptyEx_event_none hi
+    · exact emptyEx_event_none hi
+    · exact emptyEx_event_none hi
   | trans _ _ ih1 _ => exact ih1
 
 theorem emptyEx_wf : emptyEx.WellFormed := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i; simp [emptyEx]
+  · intro i
+    rw [emptyEx_event]
+    exact ⟨fun h => (by cases h), fun h => absurd h (Nat.not_lt_zero i)⟩
   · intro i j e1 e2 h; exact h.elim
   · intro i h; exact h
   · intro i j k h; exact h.elim
-  · intro i j e1 e2 hne h1; simp [emptyEx] at h1
+  · intro i j e1 e2 hne h1; exact (emptyEx_event_none h1).elim
   · intro i j h; exact h.elim
   · intro i; exact emptyEx_noHb i i
 
@@ -41,26 +55,49 @@ def oneAccess : Execution :=
   { size := 1, event := fun i => if i = 0 then some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none⟩ none 0) else none,
     po := fun _ _ => False, handoff := fun _ _ => False, domain0 := fun _ => 0, members := fun _ => [] }
 
+theorem oneAccess_event_zero :
+    oneAccess.event 0 = some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none⟩ none 0) := rfl
+
+theorem oneAccess_event_succ {i : Nat} (h : i ≠ 0) : oneAccess.event i = none := by
+  show (if i = 0 then _ else none) = none
+  simp only [h, ↓reduceIte]
+
+theorem oneAccess_event_some {i : Nat} {ev : Ev} (h : oneAccess.event i = some ev) :
+    ev = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none⟩ none 0 := by
+  by_cases hi : i = 0
+  · subst hi
+    rw [oneAccess_event_zero] at h
+    exact (Option.some.inj h).symm
+  · rw [oneAccess_event_succ hi] at h
+    cases h
+
 theorem oneAccess_noHb (a b : Nat) : ¬ Hb oneAccess a b := by
   intro hb
   induction hb with
   | po h => exact h
   | sw h =>
     rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, _⟩ | h | ⟨c, c', d, e, hi, _⟩ | ⟨c, c', hi, _⟩ | ⟨c, c', m, q, hi, _⟩
-    · simp [oneAccess] at hi
-      obtain ⟨_, _, rfl, _⟩ := hi
-      simp [AccessKind.writes] at hw
+    · have hev := oneAccess_event_some hi
+      cases hev
+      exact absurd hw (by decide)
     · exact h
-    · simp [oneAccess] at hi
-    · simp [oneAccess] at hi
-    · simp [oneAccess] at hi
+    · have hev := oneAccess_event_some hi
+      cases hev
+    · have hev := oneAccess_event_some hi
+      cases hev
+    · have hev := oneAccess_event_some hi
+      cases hev
   | trans _ _ ih1 _ => exact ih1
 
 theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ Spatial x := by
   refine ⟨oneAccess, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i
-      by_cases h : i = 0 <;> simp [oneAccess, h]
+      by_cases h : i = 0
+      · subst h
+        exact ⟨fun _ => Nat.zero_lt_one, fun _ => rfl⟩
+      · rw [oneAccess_event_succ h]
+        exact ⟨fun h' => (by cases h'), fun hi => absurd (Nat.lt_one_iff.mp hi) h⟩
     · intro i j e1 e2 h; exact h.elim
     · intro i h; exact h
     · intro i j k h; exact h.elim
@@ -69,10 +106,10 @@ theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ S
     · intro i j h; exact h.elim
     · intro i; exact oneAccess_noHb i i
   · intro h
-    obtain ⟨_, n, size, owner, label, kind, purpose, hc, _⟩ := h 0 ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none⟩ none 0 (by simp [oneAccess])
+    obtain ⟨_, n, size, owner, label, kind, purpose, hc, _⟩ :=
+      h 0 ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none⟩ none 0 oneAccess_event_zero
     obtain ⟨c, dur, hn⟩ := hc
-    by_cases hn0 : n = 0
-    · subst hn0; simp [oneAccess] at hn
-    · simp [oneAccess, hn0] at hn
+    have hev := oneAccess_event_some hn
+    cases hev
 
 end Gabbro.Core.Axiomatic
