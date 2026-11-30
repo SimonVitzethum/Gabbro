@@ -20,6 +20,7 @@ public import Core.Ast.Expression.Index.Meaning
 namespace Gabbro.Core.Annahme.Erklaerung
 
 open Gabbro.Core.Annahme
+open Gabbro.Core.Maschine
 open Gabbro.Core.Ast.Index
 
 /-- A concrete witness for an index that is out of range at its use site: the numeric value, the
@@ -56,7 +57,6 @@ theorem refuseIndex_some (current : Collection) (position : Nat)
     refuseIndex current position = some ⟨current, position, unproven⟩ := by
   simp only [refuseIndex]
   simp only [dif_neg unproven]
-  rfl
 
 /-- Every numeric-index refusal is explained by the witness the decider delivers. -/
 def RefuseIndexExplainsAussage : Prop :=
@@ -68,9 +68,9 @@ theorem explains_index : RefuseIndexExplainsAussage := by
   intro current position h
   have unproven : ¬ position < current.length := by
     by_cases bound : position < current.length
-    · have accepted : decideNumber current position = .accepted := by
+    ·       have accepted : decideNumber current position = .accepted := by
         simp only [decideNumber]
-        simp only [dif_pos bound]
+        simp only [if_pos bound]
       rw [accepted] at h
       cases h
     · exact bound
