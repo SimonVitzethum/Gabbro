@@ -92,7 +92,7 @@ private def dmaExampleLoans : LoanState :=
   ⟨Zustand.start (fun _ => {}) (fun _ => .ruht)
       (fun _ => ⟨none, .nutzer, (), fun _ => false, 0, false, []⟩)
       ⟨fun _ => false, fun _ => 0⟩ (fun _ => 0) (.leer (fun _ => 0)),
-    fun _ => none, dmaExampleSessions, []⟩
+    fun _ => none, dmaExampleSessions, [], fun _ => false⟩
 
 private theorem dmaExampleValid : DmaValue.valid dmaExampleLoans dmaExampleValue := by
   unfold DmaValue.valid dmaExampleLoans dmaExampleSessions dmaExampleValue dmaExampleDevice

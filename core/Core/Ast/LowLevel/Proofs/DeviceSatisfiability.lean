@@ -127,7 +127,7 @@ theorem registerTransition_erfuellbar : TransitionErfuellbarAussage := by
 private def mapped : LoanState :=
   ⟨readyState .ready, fun o =>
     if o = selectedDevice.object then some ⟨ownedRegion.handle, ownedRegion.extent, true, true⟩ else none,
-    fun _ => none, []⟩
+    fun _ => none, [], fun _ => true⟩
 
 private def lentState : LoanState :=
   setLoan mapped owner selectedDevice.object 0 (.lending ownedRegion.loan)
@@ -162,7 +162,8 @@ theorem deviceDma_erfuellbar :
     · exact Nat.zero_lt_succ _
     · change 1 ≤ 4096
       omega
-  exact ⟨_, selectedDevice, ownedRegion, owner, mapped, _, lentState, _, _, selectedLend, .issue allowed⟩
+  exact ⟨_, selectedDevice, ownedRegion, owner, mapped, _, lentState, _, _, selectedLend,
+    .issue allowed rfl⟩
 
 private theorem loanAtStage {state : LoanState} {session : LoanSession}
     (lent : selectedDevice.Lent state owner session) (stage : Revocation) :
