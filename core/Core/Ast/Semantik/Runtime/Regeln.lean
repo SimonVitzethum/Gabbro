@@ -337,12 +337,12 @@ theorem Befehl.fussabdruck_treu (b : Befehl) (c : Kontext) (s : Zustand) (z : Ze
     (_ : b.schreibtMoeglich z = false) : (b.nach c s).initial z = s.initial z :=
   congrFun (b.nach_initial c s) z
 
-/-- Preservation across the frame transfer: it touches only the acting frame and leaves the
-    graph and the memory plan unchanged, so every cell keeps its current content. -/
+/-- Preservation across the frame transfer for predicates whose observed cells the command
+    does not write. -/
 theorem Praedikat.gilt_nach (q : Praedikat) (b : Befehl) (c : Kontext) (s : Zustand)
-    (_ : ∀ z ∈ q.beobachtet, b.schreibtMoeglich z = false) : q.gilt s → q.gilt (b.nach c s) := by
+    (h : ∀ z ∈ q.beobachtet, b.schreibtMoeglich z = false) : q.gilt s → q.gilt (b.nach c s) := by
   intro hq
-  exact q.gilt_of_inhalt s (b.nach c s) rfl hq
+  exact q.haelt_stabil _ _ (fun z mem => (b.fussabdruck_treu c s z (h z mem)).symm) hq
 
 
 
