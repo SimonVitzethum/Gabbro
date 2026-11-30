@@ -304,38 +304,6 @@ theorem Den.returnVoid_sound {functions : List BFunction} {before : Scope}
     rfl
   · rfl
 
-/-- An option return reaches the returned carrier outcome at the top of a run. -/
-theorem Den.returnOption_sound {functions : List BFunction} {before : Scope}
-    {result : Option (Ty .value)} (declared : result = some (indexOptionType count))
-    (initializer : OptionInitializer before count) (env : DenEnv before) :
-    ∃ c, BaseSteps (startOfSubject
-      (DenSubject.core (.returnOption declared initializer : BCore result before before) env)
-        BCont.nil functions) c ∧
-      DenTarget functions BCont.nil
-        (.returned (some ⟨indexOptionType count,
-          match initializer with
-          | .absent => optionAbsent
-          | .present expression fits =>
-              optionPresent (Wert.widen (exprType expression) (indexType _) fits
-                (expression.wert env.toEnv))⟩) : Outcome result before) c := by
-  let carrier :=
-    match initializer with
-    | .absent => optionAbsent
-    | .present expression fits =>
-        optionPresent (Wert.widen (exprType expression) (indexType _) fits (expression.wert env.toEnv))
-  let slot : Option Slot := some ⟨indexOptionType count, carrier⟩
-  apply Den.coreReturnSound env (.returnOption declared initializer) slot env.toEnv BCont.nil
-    ((seekReturn slot env.toEnv functions
-      (restCont (BBlock.done : BBlock result before before) BCont.nil)).getD
-      (mk env.toEnv BCont.nil (.done slot) functions))
-  · change Option.getD
-      (stepCore env.toEnv functions (.returnOption declared initializer)
-        (BBlock.done : BBlock result before before) BCont.nil)
-      (mk env.toEnv BCont.nil .running functions) = _
-    simp only [stepCore, restCont, seekReturn, slot, initializerCount, carrier, Option.getD_some]
-    rfl
-  · rfl
-
 /-- A value return with a zero divisor cannot occur: every typed expression has a nonzero divisor. -/
 theorem Den.returnValueError_impossible {functions : List BFunction} {before : Scope}
     {result : Option (Ty .value)} (declared : result = some expected) (value : Expr before ty)
