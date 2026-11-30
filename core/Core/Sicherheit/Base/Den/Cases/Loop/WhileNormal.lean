@@ -53,7 +53,6 @@ theorem denSound_whileNormal {functions : List BFunction} {before : Scope}
           have hge : ¬ measureValue envBody.toEnv measure >= measureValue env.toEnv measure := by omega
           simp only [baseStep, mk, stepFrameTotal, stepFrame, startOfSubject, loopRest, stepCore,
             here, Bool.not_true, Bool.false_eq_true, hge, if_false, enterBraced, restCont]
-          rfl
         exact runBody.trans ((BaseStep.steps stepReenter).trans runFinal)
       · have hereFalse : exprBool envBody.toEnv condition = false := by
           cases h : exprBool envBody.toEnv condition <;> simp_all
