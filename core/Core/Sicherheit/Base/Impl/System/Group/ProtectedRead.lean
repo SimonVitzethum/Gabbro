@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.Group.ClockRead
+public import Core.Sicherheit.Base.Impl.System.Group.CommonRef
 
 /-
   `protected … else fault` (Inventory.Further.fault.block) is modelled as a `Ref.Step.access` read
@@ -34,7 +35,8 @@ def protectedReadOk (s : BaseSystem) (c : Ref.Ctx) (via : Ref.Cap)
 /-- The `protectedRead` rule: a `Ref.access` read or the fault error. -/
 def protectedReadRule : GroupRule := fun s e t =>
   (∃ c via loc authBy, protectedReadOk s c via loc authBy ∧
-      e = some (.ref (protectedReadStep s c via loc authBy)) ∧ t = s) ∨
+      e = some (.ref (protectedReadStep s c via loc authBy)) ∧
+      t = applyStep s (protectedReadStep s c via loc authBy)) ∨
   (∃ c via loc authBy, ¬ protectedReadOk s c via loc authBy ∧
       e = some (.error .accessWithoutHandle) ∧ t = s)
 
@@ -47,13 +49,14 @@ def protectedReadRules (r : GroupRules) : GroupRules :=
 def ProtectedReadAussage : Prop :=
   (∀ s e t, protectedReadRule s e t →
       (∃ c via loc authBy, protectedReadOk s c via loc authBy ∧
-          e = some (.ref (protectedReadStep s c via loc authBy)) ∧ t = s) ∨
+          e = some (.ref (protectedReadStep s c via loc authBy)) ∧
+          t = applyStep s (protectedReadStep s c via loc authBy)) ∨
       (∃ c via loc authBy, ¬ protectedReadOk s c via loc authBy ∧
           e = some (.error .accessWithoutHandle) ∧ t = s)) ∧
   (∀ s t, protectedReadRule s (some (.error .accessWithoutHandle)) t ↔
       t = s ∧ ∃ c via loc authBy, ¬ protectedReadOk s c via loc authBy) ∧
   (∀ s e t, protectedReadRule s e t →
-      (∃ step, BaseEvent.toRefOpt e = some step ∧ t.toRef = s.toRef ∧
+      (∃ step, BaseEvent.toRefOpt e = some step ∧ t.toRef = Ref.Step.apply s.toRef step ∧
         Ref.memorySafeAt s.toRef step ∧ Ref.toctouFreeAt s.toRef step ∧
         Ref.leakFreeAt s.toRef step ∧ Ref.confinementAt s.toRef step ∧
         Ref.cryptoHygienicAt s.toRef step) ∨
@@ -83,6 +86,7 @@ theorem protectedRead : ProtectedReadAussage := by
       · rw [he]
         rfl
       · rw [ht]
+        exact applyStep_toRef s (protectedReadStep s c via loc authBy)
       · unfold protectedReadStep protectedReadEv Ref.memorySafeAt
         constructor
         · exact husable
