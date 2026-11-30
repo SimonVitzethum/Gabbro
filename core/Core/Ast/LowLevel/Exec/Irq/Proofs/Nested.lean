@@ -19,6 +19,17 @@ def irqLeaveN (s : IrqState) (k : Nat) : Nat → IrqState
   | 0 => s
   | n + 1 => irqLeaveN (irqLeave s k) k n
 
+/-- A first return commutes with the remaining returns: both sides apply the
+    same `irqLeave` operation `n + 1` times to the starting state. -/
+theorem irqLeaveN_leave (s : IrqState) (k : Nat) (n : Nat) :
+    irqLeaveN (irqLeave s k) k n = irqLeave (irqLeaveN s k n) k := by
+  induction n generalizing s with
+  | zero => rfl
+  | succ n ih =>
+      change irqLeaveN (irqLeave (irqLeave s k) k) k n =
+        irqLeave (irqLeaveN (irqLeave s k) k n) k
+      exact ih (irqLeave s k)
+
 /-- **Nested frames are restored bit for bit.** A stack of `n` preempted
     contexts returns to the exact state before the first acceptance: every
     saved frame, mask, floor and NMI state comes back unchanged. -/
@@ -34,6 +45,7 @@ theorem irqVerschachteltRahmen : IrqVerschachteltRahmenAussage := by
   | nil => rfl
   | cons offer rest ih =>
       change irqLeaveN (irqLeave (irqEnterN (irqEnter s k offer) k rest) k) k rest.length = s
+      rw [irqLeaveN_leave]
       rw [ih (irqEnter s k offer)]
       exact irqEnterLeave s k offer
 
