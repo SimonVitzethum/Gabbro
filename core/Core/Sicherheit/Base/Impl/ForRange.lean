@@ -32,8 +32,9 @@ theorem forLoop_frame_descends (scope : Scope) : ForLoopFrameDescendsAussage sco
         (BCont.cons (BFrame.block block)
           (BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block))
             (BCont.cons bracedFrame (BCont.cons nextFrame outerRest)))) .running functions, ?_, ?_, ?_⟩
-      · unfold stepFrame enterForIteration enterBraced
-        simp only [inside, ↓reduceDIte, nextFrame, bracedFrame, index]
+      · have notPast : ¬ stop < current := by omega
+        unfold stepFrame enterForIteration enterBraced
+        simp only [notPast, ↓reduceDIte, nextFrame, bracedFrame, index]
         rfl
       · simp only [HasForLoopFrame, nextFrame]
         exact Or.inl ⟨rfl, rfl⟩
