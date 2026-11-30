@@ -263,7 +263,14 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ziel.PlanLueckenAussage, 14578933393464688693),
   (`Gabbro.Core.Speicher.XTsoN5VerbotenAussage, 4467098343451683550),
   (`Gabbro.Core.Speicher.XTsoN6ErlaubtAussage, 11836203353778248712),
-  (`Gabbro.Core.Speicher.XTsoN7ErlaubtAussage, 13433405862469935361)
+  (`Gabbro.Core.Speicher.XTsoN7ErlaubtAussage, 13433405862469935361),
+  (`Gabbro.Core.Base.Impl.AllRulesErfuellbarAussage, 1),
+  (`Gabbro.Core.Base.Impl.SystemRunConfinementAllRulesAussage, 1),
+  (`Gabbro.Core.Base.Impl.SystemRunErasureAllRulesAussage, 1),
+  (`Gabbro.Core.Base.Impl.SystemRunLeakFreeAllRulesAussage, 1),
+  (`Gabbro.Core.Base.Impl.SystemRunMemorySafeAllRulesAussage, 1),
+  (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAllRulesAussage, 1),
+  (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAllRulesAussage, 1)
 ]
 
 end Gabbro.Core.Waechter
