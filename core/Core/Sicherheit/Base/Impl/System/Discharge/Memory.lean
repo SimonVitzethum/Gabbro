@@ -170,7 +170,9 @@ theorem dischargeMemStep_of_bare {shape : Ref.Step → Prop} {prop : BaseSystem 
     Memory.memStepRule shape (dischargeProp prop) kind step s e t := by
   rcases h with ⟨hg, he, ht⟩ | ⟨hng, he, ht⟩
   · exact Or.inl ⟨⟨hg.1, hg.2.1, ⟨hg.2.2, hextra⟩⟩, he, ht⟩
-  · exact Or.inr ⟨hng, he, ht⟩
+  · refine Or.inr ⟨?_, he, ht⟩
+    intro hstrong
+    exact hng ⟨hstrong.1, hstrong.2.1, hstrong.2.2.1⟩
 
 /-- An allocation step satisfies every `Ref` property except memory safety itself. -/
 theorem allocExtra (s : BaseSystem) (step : Ref.Step) (h : Memory.allocShape step) :
