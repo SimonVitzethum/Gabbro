@@ -117,21 +117,27 @@ theorem Den.coreReturnSound {functions : List BFunction} {before after : Scope}
      trailing done block pops itself. -/
 theorem Den.letImmutable_sound {functions : List BFunction} {before : Scope}
     {result : Option (Ty .value)} (name : Identifier) (ordinary : name.val ≠ "mut".toList)
-    (value : Expr before ty) (env : DenEnv before) (rest : BCont before) :
+    (value : Expr before ty) (env : DenEnv before)
+    (rest : BCont (⟨name, exprType value, false, false, false⟩ :: before)) :
     ∃ c, BaseSteps (startOfSubject
-      (DenSubject.core (.letImmutable name ordinary value : BCore result before before) env)
+      (DenSubject.core (.letImmutable name ordinary value :
+        BCore result before (⟨name, exprType value, false, false, false⟩ :: before)) env)
         rest functions) c ∧
       DenTarget functions rest
         (.normal (DenEnv.ofEnv (Umgebung.erweitere env.toEnv
-          ⟨name, exprType value, false, false, false⟩ (value.wert env.toEnv))) : Outcome result before) c := by
+          ⟨name, exprType value, false, false, false⟩ (value.wert env.toEnv))) :
+            Outcome result (⟨name, exprType value, false, false, false⟩ :: before)) c := by
   apply Den.coreNormalSound env (.letImmutable name ordinary value)
     (Umgebung.erweitere env.toEnv ⟨name, exprType value, false, false, false⟩ (value.wert env.toEnv)) rest
   change Option.getD
     (stepCore env.toEnv functions (.letImmutable name ordinary value)
-      (BBlock.done : BBlock result before before) rest)
+      (BBlock.done : BBlock result (⟨name, exprType value, false, false, false⟩ :: before)
+        (⟨name, exprType value, false, false, false⟩ :: before)) rest)
     (mk env.toEnv BCont.nil .running functions) =
     mk (Umgebung.erweitere env.toEnv ⟨name, exprType value, false, false, false⟩ (value.wert env.toEnv))
-      (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest) .running functions
+      (BCont.cons (BFrame.block (BBlock.done :
+        BBlock result (⟨name, exprType value, false, false, false⟩ :: before)
+          (⟨name, exprType value, false, false, false⟩ :: before))) rest) .running functions
   rfl
 
 end Gabbro.Core.Base.Den
