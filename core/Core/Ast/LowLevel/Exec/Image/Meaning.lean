@@ -37,6 +37,75 @@ theorem image_layout : ImageLayoutAussage := by
   simp only [ImageRecord.layoutOk, Bool.and_eq_true] at h
   exact ⟨h.1.1.1.1, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
 
+/-- An accepted image satisfies every conjunct of `layoutOk`, including the three uniqueness
+    conditions that the decision checks before it accepts. A counterexample to any of them is a
+    named refusal, never an accepted record. -/
+def ImageDecideAcceptedLayoutAussage : Prop :=
+  ∀ record : ImageRecord, record.decide = .accepted record → record.layoutOk = true
+
+theorem image_decide_accepted_layout : ImageDecideAcceptedLayoutAussage := by
+  intro record h
+  cases hentry : record.entries.find? (fun entry => record.format.entryFits entry = false) with
+  | some entry =>
+      simp only [ImageRecord.decide, hentry] at h
+      cases h
+  | none =>
+    cases hname : (record.entries.map (fun entry => entry.name.val)).eraseDups.length ==
+        record.entries.length with
+    | false =>
+        simp only [ImageRecord.decide, hentry, hname, reduceIte] at h
+        cases h
+    | true =>
+      cases haddr : (record.entries.filterMap ImageEntry.address).eraseDups.length ==
+          (record.entries.filterMap ImageEntry.address).length with
+      | false =>
+          simp only [ImageRecord.decide, hentry, hname, haddr, reduceIte] at h
+          cases h
+      | true =>
+        cases hpitem : (record.placements.map (fun placement => placement.item.val)).eraseDups.length ==
+            record.placements.length with
+        | false =>
+            simp only [ImageRecord.decide, hentry, hname, haddr, hpitem, reduceIte] at h
+            cases h
+        | true =>
+          cases halign : record.placements.find? (fun placement =>
+              placement.alignment == 0 || (!(placement.address % placement.alignment == 0))) with
+          | some placement =>
+              simp only [ImageRecord.decide, hentry, hname, haddr, hpitem, halign] at h
+              cases h
+          | none =>
+            have hfits : record.entries.all record.format.entryFits = true := by
+              apply List.all_eq_true.mpr
+              intro entry hmem
+              have hfalse := (List.find?_eq_none.mp hentry) entry hmem
+              cases hfit : record.format.entryFits entry with
+              | true => rfl
+              | false =>
+                  have hdec : decide (record.format.entryFits entry = false) = true := by
+                    rw [hfit]
+                    rfl
+                  exact (hfalse hdec).elim
+            have halignAll : record.placements.all (fun placement =>
+                (!(placement.alignment == 0)) && placement.address % placement.alignment == 0) = true := by
+              apply List.all_eq_true.mpr
+              intro placement hmem
+              have hfalse := (List.find?_eq_none.mp halign) placement hmem
+              cases hz : placement.alignment == 0 with
+              | true =>
+                  have hpt : (placement.alignment == 0 ||
+                      (!(placement.address % placement.alignment == 0))) = true := by
+                    simp only [hz, Bool.true_or]
+                  exact (hfalse hpt).elim
+              | false =>
+                cases hm : placement.address % placement.alignment == 0 with
+                | true => simp only [hz, hm, Bool.not_false, Bool.true_and]
+                | false =>
+                    have hpt : (placement.alignment == 0 ||
+                        (!(placement.address % placement.alignment == 0))) = true := by
+                      simp only [hz, hm, Bool.not_false, Bool.false_or]
+                    exact (hfalse hpt).elim
+            simp only [ImageRecord.layoutOk, hfits, hname, haddr, hpitem, halignAll, Bool.true_and]
+
 /-- A bounded format refuses an entry that does not fit; the decision names the entry and the limit.
     A refusal is a decision with a counterexample, never a warning. -/
 def ImageEntryTooLargeRefusedAussage : Prop :=
@@ -223,16 +292,17 @@ theorem publication_protocol : PublicationProtocolAussage := by
         · cases impossible
 
 def ImageMeaningAussage : Prop :=
-  ImagePrintAussage ∧ ImageLayoutAussage ∧ ImageEntryTooLargeRefusedAussage ∧
+  ImagePrintAussage ∧ ImageLayoutAussage ∧ ImageDecideAcceptedLayoutAussage ∧
+  ImageEntryTooLargeRefusedAussage ∧
   PlacementConditionAussage ∧ PlacementDecisionAussage ∧ PlacementRefusedAussage ∧
   CodeValueProducerAussage ∧
   MakeExecutableAussage ∧ MakeExecutableRefusedAussage ∧ NoPublicationRefusedAussage ∧
   RevokeAliasesAussage ∧ MakeExecutableFrameAussage ∧ PublicationProtocolAussage
 
 theorem image_meaning : ImageMeaningAussage :=
-  ⟨image_print, image_layout, image_entry_too_large_refused, placement_condition,
-    placement_decision, placement_refused, code_value_producer, make_executable,
-    make_executable_refused,
+  ⟨image_print, image_layout, image_decide_accepted_layout, image_entry_too_large_refused,
+    placement_condition, placement_decision, placement_refused, code_value_producer,
+    make_executable, make_executable_refused,
     no_publication_refused, revoke_aliases, make_executable_frame, publication_protocol⟩
 
 end Gabbro.Core.Ast.LowLevel
