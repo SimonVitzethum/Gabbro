@@ -57,6 +57,7 @@ theorem worldDecisionProof : WorldDecisionAussage := by
   · intro h
     cases result : worldEvaluate tree s with
     | none =>
+        rw [result] at h
         simp only [Option.isSome_none, Bool.false_eq_true] at h
         exact False.elim h
     | some value =>
