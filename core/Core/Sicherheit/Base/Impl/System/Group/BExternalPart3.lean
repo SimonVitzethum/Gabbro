@@ -1,5 +1,9 @@
 module
 
+public import Core.Sicherheit.Base.Impl.System.Group.ClockRead
+public import Core.Sicherheit.Base.Impl.System.Group.ProtectedRead
+public import Core.Sicherheit.Base.Impl.System.Group.Persist
+public import Core.Sicherheit.Base.Impl.System.Group.Accelerator
 public import Core.Sicherheit.Base.Impl.System.Group.RedundantCompare
 public import Core.Sicherheit.Base.Impl.System.Group.SuspendResume
 public import Core.Sicherheit.Base.Impl.System.Satisfiable
@@ -39,12 +43,12 @@ def extAfterThird : BaseSystem := suspendCoreAfter 0 extStart
 /-- Context 0 is live in the start state. -/
 theorem extStart_live0 : extStart.contexts 0 ≠ none := by
   unfold extStart twoContextStart
-  simp only [if_pos rfl, reduceCtorEq, not_false_eq_true]
+  simp only [if_pos rfl, if_true, if_false, reduceCtorEq, not_false_eq_true]
 
 /-- Context 1 is live in the start state. -/
 theorem extStart_live1 : extStart.contexts 1 ≠ none := by
   unfold extStart twoContextStart
-  simp only [if_neg (by decide : (1 : Nat) ≠ 0), if_pos rfl,
+  simp only [if_neg (by decide : (1 : Nat) ≠ 0), if_pos rfl, if_true, if_false,
     reduceCtorEq, not_false_eq_true]
 
 /-- Core 0 is running in the start state. -/
@@ -63,13 +67,13 @@ theorem extStep0 : SysStep extStart (some (.ref (.clockRead 0 7))) extAfterFirst
 theorem extStep1 : SysStep extAfterFirst (some (.ref (.clockRead 1 9))) extAfterSecond := by
   exact SysStep.extStep extRules .clockRead extAfterFirst extAfterSecond
     (some (.ref (.clockRead 1 9))) (by
-      change clockReadRule extStart (some (.ref (.clockRead 1 9))) extStart
+      change clockReadRule extAfterFirst (some (.ref (.clockRead 1 9))) extAfterSecond
       exact Or.inl ⟨1, 9, extStart_live1, rfl, rfl⟩)
 
 /-- Step three: context 0 is suspended. -/
 theorem extStep2 : SysStep extAfterSecond none extAfterThird := by
   exact SysStep.extStep extRules .suspendCore extAfterSecond extAfterThird none (by
-    change suspendCoreRule extStart none extAfterThird
+    change suspendCoreRule extAfterSecond none extAfterThird
     exact ⟨0, Or.inl ⟨⟨extStart_live0, extStart_running0⟩, rfl, rfl⟩⟩)
 
 /-- A non-empty three-step run with real part-3 rules over two contexts. -/
