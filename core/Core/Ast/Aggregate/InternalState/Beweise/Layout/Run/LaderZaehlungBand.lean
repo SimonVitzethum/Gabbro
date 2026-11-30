@@ -230,7 +230,6 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
       dsimp only [head, functionInstruction, Fragment.functionHeader]
       simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
       rw [countPc, countOut]
-      exact le_rfl
   | asyncFunction args =>
       have hlen1 : (LaderDeclCode d0).length = 1 := by
         dsimp only [d0]
@@ -290,7 +289,6 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
       dsimp only [head, asyncFunctionHeader, Fragment.functionHeader]
       simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
       rw [countPc, countOut]
-      exact le_rfl
   | constant cn ordinary written valid value static fits =>
       have declLen : (decl d0).code.length = (expr 0 value).code.length + 1 := by
         dsimp only [d0]
@@ -336,11 +334,13 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
           rw [countEq]
           dsimp only [d0]
           simp only [hb, Bool.false_eq_true, if_false, Nat.add_zero]
+          exact le_rfl
         · have outPc : out.pc = off + i := by
             rw [hout, stopped, Rahmen.halt]
             exact rpc
           rw [outPc]
           simp only [hb, Bool.false_eq_true, if_false, Nat.add_zero]
+          exact le_rfl
       · have hiD : i < (decl d0).code.length := by
           simpa only [d0, LaderDeclCode] using inside
         have iEq : i = (expr 0 value).code.length := by omega
@@ -358,6 +358,7 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
           rw [hout]
           simp only [Befehl.auswerten, Rahmen.schreibe]
           rw [rpc, declLen]
+          rw [Nat.add_assoc]
         have hn : off + (expr 0 value).code.length ≤ off + (decl d0).code.length := by omega
         have hTake : (pre ++ (decl d0).code ++ tail).take
             (off + (expr 0 value).code.length) =
@@ -366,7 +367,7 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
             (pre ++ (decl d0).code ++ tail).take (off + (expr 0 value).code.length) =
                 ((pre ++ (decl d0).code ++ tail).take (off + (decl d0).code.length)).take
                   (off + (expr 0 value).code.length) := by
-              rw [List.take_take, Nat.min_eq_right hn]
+              rw [List.take_take, Nat.min_eq_left hn]
             _ = (pre ++ (decl d0).code).take (off + (expr 0 value).code.length) := by
               rw [show (pre ++ (decl d0).code ++ tail).take (off + (decl d0).code.length) =
                   pre ++ (decl d0).code by
@@ -387,12 +388,15 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
               simp only [List.length_take] at this
               omega
             have jDecl : (decl d0).code[j]? = some b' := by
-              rw [← List.getElem?_take_of_lt (by simpa only [List.length_take]; omega)]
+              rw [← List.getElem?_take_of_lt hji]
               exact lk
+            have declForm : (decl d0).code =
+                (expr 0 value).code ++ [.bindeWert 0 written.type true] := by
+              dsimp only [d0]
+              rfl
             have jExpr : (expr 0 value).code[j]? = some b' := by
-              dsimp only [d0] at jDecl
-              simpa only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
-                List.getElem?_append_left hji] using jDecl
+              rw [declForm, List.getElem?_append_left hji] at jDecl
+              exact jDecl
             exact ausdruck_keinVerlaengert 0 value j b' jExpr
           rw [hnull, Nat.add_zero]
         have countOut : zaehleVerlaengert ((pre ++ (decl d0).code ++ tail).take out.pc) =
@@ -403,10 +407,10 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
             apply List.take_left'
             rw [List.length_append, hlen]]
           rw [zaehleVerlaengert_append, decl_zaehleVerlaengert d0]
+          dsimp only [d0]
           simp only [globaleDeklZahl]
         simp only [verlaengertGlobale, if_true]
         rw [countPc, countOut]
-        exact le_rfl
   | record exported cn fields valid distinct =>
       exact bandSchrittEinzel d0 pre tail hlen (by
         dsimp only [d0]
