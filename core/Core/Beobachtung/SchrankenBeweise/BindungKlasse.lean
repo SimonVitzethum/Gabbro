@@ -1,7 +1,7 @@
 /-
   File:      core/Core/Beobachtung/SchrankenBeweise/BindungKlasse.lean
   Subject:   The checker row of `SchrankenbindungOffenAussage` on a bound unit with a finite
-             declaration. `klassenSchranken` discharges `RegelSchranken` from the footprint
+             declaration. `boundDutyOfClass` discharges `RegelSchranken` from the footprint
              of the instruction's effect class; the footprint is the exact premise the
              unconditional statement omits. Specialising it to `einheitMitSchranken`
              fixes that premise without weakening the row. For the open declaration the
@@ -25,6 +25,6 @@ theorem bindungKlassenRegel (P : Katalog.Plattform) (u : UnitMitSchranken) (f : 
     (fuss : Fussabdruck (einheitMitSchranken P u) f
       (KlassenFuss (einheitMitSchranken P u) f.klasse)) :
     Annahme.RegelSchranken (einheitMitSchranken P u) f := by
-  exact klassenSchranken (einheitMitSchranken P u) f fuss
+  exact boundDutyOfClass (einheitMitSchranken P u) f fuss
 
 end Gabbro.Core.Beobachtung
