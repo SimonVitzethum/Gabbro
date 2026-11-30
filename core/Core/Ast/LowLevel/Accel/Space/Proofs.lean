@@ -6,6 +6,8 @@ public import Core.Ast.LowLevel.Accel.Space.Obligations
 
 namespace Gabbro.Core.Ast.LowLevel.AccelSpace
 
+open Katalog
+
 theorem accelSpace_print : AccelSpacePrintAussage := by
   intro form tree
   exact accelSpace_production_print tree
@@ -127,6 +129,7 @@ theorem accelSpace_else : AccelSpaceElseAussage := by
     unfold evaluateMap
     simp only [h, if_true]
   · intro s space address handler h
+    unfold unmapAdmissible at h
     have hnone : mappingAt s space address = none := by
       cases hm : mappingAt s space address with
       | none => rfl
@@ -164,7 +167,7 @@ theorem accelSpace_unmap : AccelUnmapAussage := by
   | some found =>
       simp only [hfind] at heval
       cases heval
-      have hmem : found ∈ s.mappings := List.mem_of_find?_eq_some hfind
+      have hmem : mapping ∈ s.mappings := List.mem_of_find?_eq_some hfind
       have hpred := List.find?_some (p := fun m : Mapping => m.space == space && m.address == address) hfind
       have hpair := Bool.and_eq_true.mp hpred
       refine ⟨hmem, ?_, ?_, ?_, ?_⟩
@@ -189,35 +192,43 @@ theorem accelSpace_flush : AccelFlushAussage := by
       · constructor
         · intro m hmem hmspace
           have hold := hgen m hmem hmspace
-          change m.generation <
-            (if space = space then s.generations space + 1 else s.generations space)
-          rw [if_pos rfl, if_true]
+          rw [hold]
           omega
         · intro m hmem hmspace
           cases hmem
-      · rw [if_pos rfl, if_true]
+      · change (fun k => if k = space then s.generations space + 1 else s.generations k) space =
+          s.generations space + 1
+        rw [if_pos rfl, if_true]
 
 theorem accelSpace_take_back : AccelTakeBackAussage := by
   intro s space address handler next next2 mapping region huniq hgen hunmap hflush hregion
-  have hu := accelSpace_unmap s space address handler next mapping hunmap
-  have hgenNext : ∀ m ∈ next.mappings, m.space = space → m.generation = next.generations space := by
-    intro m hmem hmspace
-    change m ∈ s.mappings.filter (fun x => x.address != address) at hmem
-    have hmemS := (List.mem_filter.mp hmem).1
-    exact hgen m hmemS hmspace
-  have hgone := accelSpace_flush next space mapping.generation handler next2 hgenNext hflush
-  refine ⟨?_, ?_⟩
-  · intro m hmem hmregion
-    change m ∈ s.mappings.filter (fun x => x.address != address) at hmem
-    have hmemS := (List.mem_filter.mp hmem).1
-    have hkept := (List.mem_filter.mp hmem).2
-    have heq := huniq m hmemS hmregion
-    subst m
-    have haddr : mapping.address = address := hu.2.2.1
-    rw [haddr] at hkept
-    exact (bne_iff_ne.mp hkept) rfl
-  · intro m hmem hmregion
-    exact hgone.2 m hmem hmregion
+  unfold evaluateUnmap at hunmap
+  cases hfind : mappingAt s space address with
+  | none =>
+      simp only [hfind] at hunmap
+      cases hunmap
+  | some found =>
+      simp only [hfind] at hunmap
+      cases hunmap
+      have hpred := List.find?_some (p := fun m : Mapping => m.space == space && m.address == address) hfind
+      have hfoundAddr : found.address = address := beq_iff_eq.mp (Bool.and_eq_true.mp hpred).2
+      have hgenNext : ∀ m ∈ next.mappings, m.space = space → m.generation = next.generations space := by
+        intro m hmem hmspace
+        change m ∈ s.mappings.filter (fun x => x.address != address) at hmem
+        have hmemS := (List.mem_filter.mp hmem).1
+        exact hgen m hmemS hmspace
+      have hgone := accelSpace_flush next space found.generation handler next2 hgenNext hflush
+      refine ⟨?_, ?_⟩
+      · intro m hmem hmregion
+        change m ∈ s.mappings.filter (fun x => x.address != address) at hmem
+        have hmemS := (List.mem_filter.mp hmem).1
+        have hkept := (List.mem_filter.mp hmem).2
+        have heq := huniq m hmemS hmregion
+        subst m
+        rw [hfoundAddr] at hkept
+        exact (bne_iff_ne.mp hkept) rfl
+      · intro m hmem hmregion
+        exact hgone.1.2 m hmem hmregion
 
 theorem accelSpace_satisfiable : AccelSpaceSatisfiableAussage := by
   let s : AccelSpaceState :=
