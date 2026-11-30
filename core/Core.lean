@@ -217,6 +217,7 @@ public import Core.Linken.Montage.LinkAkzeptanzInhalt
 public import Core.Ast.Inventory.Entries.PointerTypeUseEigen
 public import Core.Trusted.Simulation
 public import Core.Trusted.Realization
+public import Core.Trusted.Proofs.Ref.RealizationProofs
 public import Core.Trusted.Proofs.Ref.TextbookSatisfiable
 
 #check_core
