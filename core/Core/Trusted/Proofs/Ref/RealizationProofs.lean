@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Realization
+public import Core.Trusted.Proofs.Ref.SimulationProofs
 
 /-
   Proofs of the realization bridge. Every theorem here is a leaf checked by the kernel: a run of any

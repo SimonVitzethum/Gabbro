@@ -246,7 +246,9 @@ public import Core.Ast.Inventory.Entries.PointerTypeUseEigen
 public import Core.Trusted.Simulation
 public import Core.Trusted.Realization
 public import Core.Trusted.Proofs.Ref.RealizationProofs
+public import Core.Trusted.Proofs.Ref.SimulationProofs
 public import Core.Trusted.Proofs.Ref.SimulationSatisfiable
+public import Core.Trusted.Proofs.Ref.TextbookProofs
 public import Core.Trusted.Proofs.Ref.TextbookSatisfiable
 public import Core.Ziel.PlanLuecken
 public import Core.Trusted.Axiomatic
