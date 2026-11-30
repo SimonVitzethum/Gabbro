@@ -94,6 +94,10 @@ theorem denSound_narrowFailVoid {functions : List BFunction} {result : Option (T
       (mk env.toEnv BCont.nil .running functions) = _
     simp only [stepCore]
     rw [dif_neg outside]
+    rcases seekReturn_isSome none env.toEnv functions
+        (restCont (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest) with
+      ⟨c, hc⟩
+    rw [hc]
     rfl
   · rfl
 
@@ -131,6 +135,10 @@ theorem denSound_narrowFailValueOk {functions : List BFunction} {result : Option
       (mk env.toEnv BCont.nil .running functions) = _
     simp only [stepCore]
     rw [dif_neg outside]
+    rcases seekReturn_isSome slot env.toEnv functions
+        (restCont (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest) with
+      ⟨c, hc⟩
+    rw [hc]
     rfl
   · rfl
 
