@@ -348,5 +348,11 @@ public import Core.Ast.LowLevel.Exec.CoreLocal.PerCore.Meaning
 public import Core.Ast.LowLevel.Exec.CoreLocal.PerCore.Obligations
 public import Core.Ast.LowLevel.Exec.CoreLocal.PerCore.Proofs
 public import Core.Ast.LowLevel.Exec.CoreLocal.PerCore.Registry
+public import Core.Ast.LowLevel.Exec.CoreLocal.CoreId.Syntax
+public import Core.Ast.LowLevel.Exec.CoreLocal.CoreId.State
+public import Core.Ast.LowLevel.Exec.CoreLocal.CoreId.Meaning
+public import Core.Ast.LowLevel.Exec.CoreLocal.CoreId.Obligations
+public import Core.Ast.LowLevel.Exec.CoreLocal.CoreId.Proofs
+public import Core.Ast.LowLevel.Exec.CoreLocal.CoreId.Registry
 
 #check_core
