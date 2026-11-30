@@ -8,6 +8,7 @@
 module
 
 public import Core.Speicher.Litmus.Imm.RC11
+public import Core.Speicher.Einbettung
 public import Core.Katalog.Rows.RiscV.Modell
 
 @[expose] public section
@@ -45,12 +46,13 @@ theorem rfe_in_modell {a b : E} (h : G.immRfe (G.rvwmoImmZusatz W) a b) :
 /-- External modification order of IMM is the row's `coe`, hence a model step. -/
 theorem coe_in_modell {a b : E} (h : G.immCoe (G.rvwmoImmZusatz W) a b) :
     modellSchritt G W a b := by
-  exact Or.inl ⟨h.1, h.2⟩
+  exact Or.inl h.1
 
 /-- External from-read of IMM is the row's `fre`, hence a model step. -/
 theorem fre_in_modell {a b : E} (h : G.immFre (G.rvwmoImmZusatz W) a b) :
     modellSchritt G W a b := by
-  exact Or.inr (Or.inr (Or.inl ⟨h.1, h.2⟩))
+  have hf : fre G W a b := And.intro h.1 h.2
+  exact Or.inr (Or.inr (Or.inl hf))
 
 /-- **Acyclicity reduction.** If every IMM `ar` step is a model step, the row's model axiom gives
     acyclicity of `ar`. -/
