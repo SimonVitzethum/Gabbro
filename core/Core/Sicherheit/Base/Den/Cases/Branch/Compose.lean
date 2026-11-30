@@ -78,6 +78,7 @@ theorem DenTarget.top_shrinkFrame {functions : List BFunction} {result : Option 
         · unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock mid final
           rfl
       · simp only [Outcome.top, Outcome.shrink, DenTarget, final]
+        congr
   | error kind =>
       exact ⟨c, .refl, by
         simpa only [Outcome.top, Outcome.shrink, DenTarget] using target⟩
