@@ -9,7 +9,7 @@
 -/
 module
 
-public import Core.Ast.Aggregate.InternalState.DirectOperands
+public import Core.Ast.Aggregate.InternalState.Beweise.DirectOperands
 public import Core.Ast.Aggregate.InternalState.SourceFactsRegistry
 
 @[expose] public section
