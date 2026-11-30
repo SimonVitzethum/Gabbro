@@ -110,6 +110,14 @@ private theorem guestSourceStep {k code host op c s w p u}
           constructor
           · cases action <;> exact guestSourceLow rfl rfl (fun _ => rfl)
           · cases action <;> first | exact guestByteHidden _ _ | rfl
+    | assignVmDevice device vmId =>
+      cases w with
+      | inr _ => exact False.elim rule
+      | inl _ =>
+        obtain ⟨_, _, eq, rfl⟩ :=
+          (show assignVmDeviceStep k.plattform.ziel device vmId c s [p] u from rule)
+        cases (List.cons.inj eq).1
+        exact ⟨guestSourceLow rfl rfl (fun _ => rfl), rfl⟩
 
 theorem guestProgramFlussLokal (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) : FlussLokal (guestProgram k code host) := by
@@ -247,6 +255,19 @@ theorem guestProgramAussenLokal (k : Katalog) (code : List GuestProgramInstructi
           fun _ mem => (List.not_mem_nil mem).elim⟩, effects.2.2⟩
         rw [effects.1]
         exact fun _ mem => (List.not_mem_nil mem).elim
+      | assignVmDevice device vmId =>
+        cases w with
+        | inr _ => exact False.elim impl
+        | inl _ =>
+          obtain ⟨frame, _, eq, rfl⟩ :=
+            (show assignVmDeviceStep k.plattform.ziel device vmId c s [_] _ from impl)
+          cases (List.cons.inj eq).1
+          have graph : (frame.advance c s).graph = s.graph := rfl
+          obtain ⟨outside, _, rfl⟩ := guestInternalExact graph execute
+          refine ⟨⟨?_, [], (List.append_nil _).symm,
+            fun _ mem => (List.not_mem_nil mem).elim⟩, id⟩
+          rw [outside]
+          exact fun _ mem => (List.not_mem_nil mem).elim
 
 theorem guestProgramAkzeptiert (k : Katalog) (code : List GuestProgramInstruction)
     (host : Option MemVirtHost) (catalogue : KatalogWohlgeformt k) :

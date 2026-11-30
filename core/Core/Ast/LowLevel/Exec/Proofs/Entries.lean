@@ -11,6 +11,9 @@ public import Core.Ast.LowLevel.Exec.Proofs.ExecEntry
 public import Core.Ast.LowLevel.Exec.Proofs.ExecCaps
 public import Core.Ast.LowLevel.Exec.Proofs.ExecCycles
 public import Core.Ast.LowLevel.Exec.Proofs.ExecAttestJointProofs
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecSuspend
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecMicrocode
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecStartCore
 
 namespace Gabbro.Core.Ast.LowLevel
 
@@ -156,5 +159,75 @@ public def attestEntry : RegistryEntry ``ExecTree.attest (schemaExec ``ExecTree.
     ⟨hAnnahme, hAussen, ⟨hMeaning, hElse⟩⟩, hIdeal, hEinheit, hImpl,
     ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
       hEtiketten, hFluss⟩, ⟨hJoint, hBoth⟩⟩
+
+
+public def suspendSystemEntry : RegistryEntry ``ExecTree.suspendSystem (schemaExec ``ExecTree.suspendSystem) := by
+  simp only [schemaExec, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsExec, MeaningAussageExec, JointAussageExec]
+  rcases (show execObligationsKern .suspendSystem ∧ SuspendSystemMeaningAussage ∧
+    SuspendSystemJointAussage from suspendSystem_aussage) with ⟨hkern, hMeaning, hJoint⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, hMeaning⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, hJoint⟩
+
+public def suspendCoreEntry : RegistryEntry ``ExecTree.suspendCore (schemaExec ``ExecTree.suspendCore) := by
+  simp only [schemaExec, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsExec, MeaningAussageExec, JointAussageExec]
+  rcases (show execObligationsKern .suspendCore ∧ SuspendCoreMeaningAussage ∧
+    SuspendCoreJointAussage from suspendCore_aussage) with ⟨hkern, hMeaning, hJoint⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, hMeaning⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, hJoint⟩
+
+public def resumeArrivalEntry : RegistryEntry ``ExecTree.resumeArrival (schemaExec ``ExecTree.resumeArrival) := by
+  simp only [schemaExec, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsExec, MeaningAussageExec, JointAussageExec]
+  rcases (show execObligationsKern .resumeArrival ∧ ResumeMeaningAussage ∧
+    ResumeWiederanlaufAussage ∧ ResumeJointAussage from resumeArrival_aussage) with
+    ⟨hkern, hMeaning, hWieder, hJoint⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, ⟨hMeaning, hWieder⟩⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, hJoint⟩
+
+public def cpuUpdateMicrocodeEntry : RegistryEntry ``ExecTree.cpuUpdateMicrocode
+    (schemaExec ``ExecTree.cpuUpdateMicrocode) := by
+  simp only [schemaExec, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsExec, MeaningAussageExec, JointAussageExec]
+  rcases (show execObligationsKern .cpuUpdateMicrocode ∧ MicrocodeMeaningAussage ∧
+    MicrocodeHardwareAussage ∧ MicrocodeJointAussage from cpuUpdateMicrocode_aussage) with
+    ⟨hkern, hMeaning, hHardware, hJoint⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, ⟨hMeaning, hHardware⟩⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, hJoint⟩
+
+public def startCoreEntry : RegistryEntry ``ExecTree.startCore (schemaExec ``ExecTree.startCore) := by
+  simp only [schemaExec, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsExec, MeaningAussageExec, JointAussageExec]
+  rcases (show execObligationsKern .startCore ∧ StartCoreMeaningAussage ∧
+    CoreArrivalAussage ∧ StartCoreJointAussage from startCore_aussage) with
+    ⟨hkern, hMeaning, hArrival, hJoint⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, ⟨hMeaning, hArrival⟩⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, hJoint⟩
 
 end Gabbro.Core.Ast.LowLevel

@@ -40,6 +40,10 @@ theorem nestedVcpuCreateElaboriert : NestedVcpuCreateElaboriertAussage := by
     obtain ⟨slot, selected, elaborated⟩ := Option.bind_eq_some_iff.mp elaborated
     cases Option.some.inj elaborated
     exact ⟨vm, rfl, selected⟩
+  | assignVmDevice _ _ =>
+    obtain ⟨_, _, elaborated⟩ := Option.bind_eq_some_iff.mp elaborated
+    obtain ⟨_, _, elaborated⟩ := Option.bind_eq_some_iff.mp elaborated
+    cases elaborated
 
 def NestedVcpuEnterElaboriertAussage : Prop :=
   ∀ {scope tree vmId cpuId},
@@ -77,6 +81,10 @@ theorem nestedVcpuEnterElaboriert : NestedVcpuEnterElaboriertAussage := by
     obtain ⟨_, _, elaborated⟩ := Option.bind_eq_some_iff.mp elaborated
     cases elaborated
   | createNestedVcpu _ _ _ _ =>
+    obtain ⟨_, _, elaborated⟩ := Option.bind_eq_some_iff.mp elaborated
+    cases elaborated
+  | assignVmDevice _ _ =>
+    obtain ⟨_, _, elaborated⟩ := Option.bind_eq_some_iff.mp elaborated
     obtain ⟨_, _, elaborated⟩ := Option.bind_eq_some_iff.mp elaborated
     cases elaborated
 

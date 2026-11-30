@@ -32,6 +32,24 @@ def Step.ctx : Step → Ctx
   | .clockRead c .. => c
   | .crypto c .. => c
   | .wrap c .. => c
+  | .lockAcquire c .. => c
+  | .lockRelease c .. => c
+  | .ask c .. => c
+  | .devicePhase c .. => c
+  | .suspend c => c
+  | .resume c .. => c
+  | .stopCore c .. => c
+  | .persist c .. => c
+  | .crash => 0
+  | .ctEq c .. => c
+  | .barrier c .. => c
+  | .protect c .. => c
+  | .declare c .. => c
+  | .jump c .. => c
+  | .fence c .. => c
+  | .revoke c .. => c
+  | .erase c .. => c
+  | .takeBack c .. => c
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
@@ -50,6 +68,9 @@ def memorySafeAt (s : State) : Step → Prop
   | .quarantine c via => Usable s c via
   | .crypto c key .. => Usable s c key
   | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live
+  | .erase c via => Usable s c via
+  | .revoke c via => Usable s c via
+  | .takeBack c via => Usable s c via
   | _ => True
 
 def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memorySafeAt

@@ -74,7 +74,7 @@ theorem swBild_gut_rechts (A : Abbildung H G g) {a b : E} (h : SwBild A a b) : G
           (G.xtso_istRmw_von_schreibt_liest ((A.schreibt hzaun).1 hschr)
             ((A.liest hzaun).1 hly))))
       · exact Or.inl (fun hsw => hschr ((A.schreibt hzaun).2 hsw))
-  · exact Or.inl (fun hsw => (A.zaun y hzy.1).2.1 hsw)
+  · exact Or.inl (fun hsw => (A.zaun_schreibt_nicht hzy.1) hsw)
 
 /-- A release sequence of the source carries target global happens-before from its head to the
     reading acquire. -/
@@ -112,7 +112,7 @@ theorem swBild_quelle (A : Abbildung H G g) {a b : E} (h : SwBild A a b) :
       · exact Or.inr (A.rmw_barriere hrmw)
       · exact Or.inl (fun hl => hrmw ((A.istRmw hzaun).2
           (G.xtso_istRmw_von_schreibt_liest ((A.schreibt hzaun).1 hsw) hl)))
-  · exact Or.inl (fun hl => (A.zaun x hza.1).1 hl)
+  · exact Or.inl (fun hl => (A.zaun_liest_nicht hza.1) hl)
 
 /-- Program order into the source of a mapped synchronisation is preserved. -/
 theorem ppo_in_swquelle (A : Abbildung H G g) {x c d : E} (h : SwBild A c d) (hp : G.po x c) :
@@ -134,16 +134,16 @@ theorem swBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : E} (h : 
     rcases hschwanz with ⟨hry, hlyr', _⟩ | ⟨_, _, hp', hzb⟩
     · subst r
       exact hwr
-    · have hn : ¬ (G.schreibt (g r) ∧ G.liest (g y)) := fun hs => (A.zaun y hzb.1).1 hs.2
+    · have hn : ¬ (G.schreibt (g r) ∧ G.liest (g y)) := fun hs => (A.zaun_liest_nicht hzb.1) hs.2
       exact G.ghb_trans hwr (G.ghb_von_ppo (G.ppo_von_po ((A.po r y).1 hp')
         (Or.inr (Or.inl hn))))
-  · have hn : ¬ (G.schreibt (g x) ∧ G.liest (g w)) := fun hs => (A.zaun x hza.1).2.1 hs.1
+  · have hn : ¬ (G.schreibt (g x) ∧ G.liest (g w)) := fun hs => (A.zaun_schreibt_nicht hza.1) hs.1
     have hxw : G.ghb (g x) (g w) := G.ghb_von_ppo (G.ppo_von_po ((A.po x w).1 hp)
       (Or.inr (Or.inl hn)))
     rcases hschwanz with ⟨hry, hlyr', _⟩ | ⟨_, _, hp', hzb⟩
     · subst r
       exact G.ghb_trans hxw hwr
-    · have hn' : ¬ (G.schreibt (g r) ∧ G.liest (g y)) := fun hs => (A.zaun y hzb.1).1 hs.2
+    · have hn' : ¬ (G.schreibt (g r) ∧ G.liest (g y)) := fun hs => (A.zaun_liest_nicht hzb.1) hs.2
       exact G.ghb_trans (G.ghb_trans hxw hwr) (G.ghb_von_ppo (G.ppo_von_po ((A.po r y).1 hp')
         (Or.inr (Or.inl hn'))))
 
