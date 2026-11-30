@@ -233,6 +233,75 @@ def cellEvaluate : CellTree form → CellState → Option CellValue
           some (.hitList (gatherTexels w h data u v))
       | _, _, _ => none
 
+/-- The same matrix result written directly as the elementwise recurrence, independent of the
+    fold used by the evaluator. -/
+theorem mmaOutput_eq_spec (m n k : Nat) (A B C : List (List Rat)) :
+    mmaOutput m n k A B C =
+      (List.range m).map (fun i => (List.range n).map fun j => mmaSum A B (cellAt 0 C i j) i j k) := by
+  unfold mmaOutput
+  apply List.map_congr_left
+  intro i hi
+  apply List.map_congr_left
+  intro j hj
+  exact mmaAt_eq_sum A B C i j k
+
+/-- The declared specification of every cell form, written from its mathematical operation rather
+    than from the evaluator: an elementwise matrix product with accumulator, a slab test, a
+    barycentric test, a BVH visit, a keyed permutation, four texel neighbours and a bilinear
+    sample. A missing operand, handle or layout byte admits no value. -/
+def cellSpec {form : CellForm} (tree : CellTree form) (s : CellState) : Option CellValue :=
+  match tree with
+  | .mma m n k _ a b c _ _ =>
+      match cellValue s a, cellValue s b, cellValue s c with
+      | some (.tile A), some (.tile B), some (.tile C) =>
+          some (.tile ((List.range m).map (fun i => (List.range n).map fun j =>
+            mmaSum A B (cellAt 0 C i j) i j k)))
+      | _, _, _ => none
+  | .mmaSparse m n k _ a b c _ _ =>
+      match cellValue s a, cellValue s b, cellValue s c with
+      | some (.sparseTile _ _ ea), some (.sparseTile _ _ eb), some (.tile C) =>
+          some (.tile ((List.range m).map (fun i => (List.range n).map fun j =>
+            mmaSum (sparseToTile m k ea) (sparseToTile k n eb) (cellAt 0 C i j) i j k)))
+      | _, _, _ => none
+  | .intersectBox node ray _ _ =>
+      match cellValue s node, cellValue s ray with
+      | some (.bvhNode lo hi _ id), some (.vec d) =>
+          some (if boxHit lo hi (rayOrigin d) (rayDirection d) then .hit 0 id else .hitList [])
+      | _, _ => none
+  | .intersectTriangle tri ray _ _ =>
+      match cellValue s tri, cellValue s ray with
+      | some (.triangle a b c), some (.vec d) =>
+          some (if triangleHit a b c (rayOrigin d) (rayDirection d) then .hit 0 0 else .hitList [])
+      | _, _ => none
+  | .traverse bvh ray query _ _ =>
+      match cellValue s bvh, cellValue s ray, cellValue s query, cellBytes s bvh with
+      | some (.hitList nodes), some (.vec d), some (.sampler mode), some _ =>
+          some (match traverseHit nodes (rayOrigin d) (rayDirection d) mode with
+            | some hit => hit
+            | none => .hitList [])
+      | _, _, _, _ => none
+  | .reorder keys hits _ _ =>
+      match cellValue s keys, cellValue s hits with
+      | some (.vec ks), some (.hitList hs) =>
+          if ks.length = hs.length then some (.hitList (reorderHits ks hs)) else none
+      | _, _ => none
+  | .sample tex coords sampler _ _ =>
+      match cellValue s tex, cellValue s coords, cellValue s sampler, cellBytes s tex with
+      | some (.texture w h data), some (.coords [u, v]), some (.sampler mode), some _ =>
+          some (.hit (sampleTexel w h data u v mode) 0)
+      | _, _, _, _ => none
+  | .gather tex coords _ _ =>
+      match cellValue s tex, cellValue s coords, cellBytes s tex with
+      | some (.texture w h data), some (.coords [u, v]), some _ =>
+          some (.hitList (gatherTexels w h data u v))
+      | _, _, _ => none
+
+/-- Each cell computes exactly its declared operation. -/
+theorem cellEvaluate_eq_spec {form : CellForm} (tree : CellTree form) (s : CellState) :
+    cellEvaluate tree s = cellSpec tree s := by
+  cases tree <;> unfold cellEvaluate cellSpec <;> split <;>
+    simp only [mmaOutput_eq_spec]
+
 theorem cellEvaluate_total (tree : CellTree form) (s : CellState) :
     (cellEvaluate tree s).isSome = true ∨ cellEvaluate tree s = none := by
   cases h : cellEvaluate tree s with
@@ -268,5 +337,35 @@ def cellApply (tree : CellTree form) (s : CellState) : CellState :=
   | some value =>
       let out := cellOut tree
       { s with values := (out, value) :: (s.values.filter fun entry => entry.1.val != out.val) }
+
+/-- The effect of a cell stated against the specification: only the named result slot is written,
+    and only when the specification yields a value; bytes and handles are never touched. -/
+def cellEffect {form : CellForm} (tree : CellTree form) (s t : CellState) : Prop :=
+  match cellSpec tree s with
+  | none => t = s
+  | some value =>
+      t.values = (cellOut tree, value) :: (s.values.filter fun entry => entry.1.val != (cellOut tree).val) ∧
+      t.bytes = s.bytes ∧ t.handles = s.handles
+
+/-- The applied frame realises the specified effect. -/
+theorem cellApply_effect {form : CellForm} (tree : CellTree form) (s : CellState) :
+    cellEffect tree s (cellApply tree s) := by
+  unfold cellEffect
+  rw [← cellEvaluate_eq_spec tree s]
+  cases h : cellEvaluate tree s with
+  | none =>
+      rw [cellApply, h]
+  | some value =>
+      rw [cellApply, h]
+      rfl
+
+/-- The result slot of a successful cell holds exactly the specified value. -/
+theorem cellApply_result {form : CellForm} (tree : CellTree form) (s : CellState) (value : CellValue)
+    (specified : cellSpec tree s = some value) :
+    (cellApply tree s).values.find? (fun entry => entry.1.val == (cellOut tree).val) =
+      some (cellOut tree, value) := by
+  rw [← cellEvaluate_eq_spec tree s] at specified
+  rw [cellApply, specified]
+  simp only [List.find?_cons, beq_self_eq_true, if_true]
 
 end Gabbro.Core.Ast.LowLevel
