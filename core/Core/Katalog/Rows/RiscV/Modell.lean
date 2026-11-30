@@ -144,6 +144,13 @@ abbrev ppo3 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
 abbrev zaunSchritt (G : Graph E Ort Wert) (W : Welt E) (v : FenceArt) (a b : E) : Prop :=
   ∃ f : E, G.po a f ∧ W.fence f = v ∧ G.po f b
 
+/-- **Compiler-inserted fence data.** A fence of the given kind stands in program order between
+    two accesses of the target execution. This is a datum of the execution (a fence event and its
+    encoding), not an ordering assertion: the ordering of the two accesses is derived from it by
+    rule 4 below. -/
+abbrev fenceBetween (G : Graph E Ort Wert) (W : Welt E) (v : FenceArt) (a b : E) : Prop :=
+  zaunSchritt G W v a b
+
 /-- Rule 4: any blessed fence orders its predecessor set before its successor set. -/
 abbrev ppo4 (G : Graph E Ort Wert) (W : Welt E) (a b : E) : Prop :=
   (zaunSchritt G W .rr a b ∧ lese G W a ∧ lese G W b) ∨

@@ -26,8 +26,10 @@ def schnittSprungZiele (b : Befehl) (i : Nat) : List Nat :=
   | .springeWenn _ _ distance => [i + distance]
   | .zurueckSprung distance => [i - distance]
   | .whileTest _ exit _ => [i + exit]
+  | .forAnfang _ _ _ skipEmpty _ _ => [i + skipEmpty]
   | .forTest exit _ => [i + exit]
   | .forNaechster back _ => [i - back]
+  | .definiere _ _ _ _ skip _ _ _ => [i + skip]
   | .waehleVariante _ _ _ _ branches => branches.map (fun (offset, _) => i + offset)
   | .rufe .. => [i + 1]
   | _ => []
@@ -70,6 +72,9 @@ theorem schnittSprungZiele_ge {b : Befehl} {i n t : Nat}
   case whileTest src exit handler =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht
       omega
+  case forAnfang lower upper index skipEmpty shadowed missingHandler =>
+      simp only [schnittSprungZiele, List.mem_singleton] at ht
+      omega
   case forTest exit handler =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht
       omega
@@ -77,6 +82,9 @@ theorem schnittSprungZiele_ge {b : Befehl} {i n t : Nat}
       simp only [schnittSprungZiele, List.mem_singleton] at ht
       simp only [schnittRueckDistanz] at hback
       rw [Nat.add_sub_assoc hback n] at ht
+      omega
+  case definiere name ps res g skip m calls eff =>
+      simp only [schnittSprungZiele, List.mem_singleton] at ht
       omega
   case waehleVariante src name labels cs branches =>
       simp only [schnittSprungZiele, List.mem_map] at ht
@@ -106,6 +114,9 @@ theorem schnittSprungZiele_verschoben {b : Befehl} {i n t : Nat}
   case whileTest src exit handler =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       omega
+  case forAnfang lower upper index skipEmpty shadowed missingHandler =>
+      simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
+      omega
   case forTest exit handler =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       omega
@@ -113,6 +124,9 @@ theorem schnittSprungZiele_verschoben {b : Befehl} {i n t : Nat}
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       subst t
       simp only [schnittRueckDistanz] at hback
+      omega
+  case definiere name ps res g skip m calls eff =>
+      simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       omega
   case waehleVariante src name labels cs branches =>
       simp only [schnittSprungZiele, List.mem_map] at ht ⊢
@@ -142,6 +156,9 @@ theorem schnittSprungZiele_verschoben_zurueck {b : Befehl} {i n t : Nat}
   case whileTest src exit handler =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       omega
+  case forAnfang lower upper index skipEmpty shadowed missingHandler =>
+      simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
+      omega
   case forTest exit handler =>
       simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
       omega
@@ -150,6 +167,9 @@ theorem schnittSprungZiele_verschoben_zurueck {b : Befehl} {i n t : Nat}
       simp only [schnittRueckDistanz] at hback
       rw [Nat.add_sub_assoc hback n] at ht
       exact Nat.add_left_cancel ht
+  case definiere name ps res g skip m calls eff =>
+      simp only [schnittSprungZiele, List.mem_singleton] at ht ⊢
+      omega
   case waehleVariante src name labels cs branches =>
       simp only [schnittSprungZiele, List.mem_map] at ht ⊢
       obtain ⟨⟨offset, bind⟩, mem, eq⟩ := ht
