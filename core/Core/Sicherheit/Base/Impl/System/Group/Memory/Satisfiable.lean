@@ -89,11 +89,10 @@ theorem satGuardAlloc1 : memGuard allocShape regionProp satS1 satAlloc1 := by
     simp only [satAlloc0, Ref.Step.apply, Ref.State.charge, Ref.upd, satStart, BaseSystem.toRef,
       Shared.empty, Ref.State.empty] at hb
     split at hb
-    · cases hb
-      have hb100 : b = 100 := by assumption
-      have hsize : cell.size = 8 := by rfl
+    · subst b
+      cases hb
       left
-      omega
+      decide
     · cases hb
   · exact stepRaceFree_of_events_nil satS1 satAlloc1 satEventsNil1
 
@@ -110,17 +109,15 @@ theorem satGuardAlloc2 : memGuard allocShape regionProp satS2 satAlloc2 := by
     simp only [satAlloc0, satAlloc1, Ref.Step.apply, Ref.State.charge, Ref.upd, satStart,
       BaseSystem.toRef, Shared.empty, Ref.State.empty] at hb
     split at hb
-    · cases hb
-      have hb200 : b = 200 := by assumption
-      have hsize : cell.size = 8 := by rfl
+    · subst b
+      cases hb
       left
-      omega
+      decide
     · split at hb
-      · cases hb
-        have hb100 : b = 100 := by assumption
-        have hsize : cell.size = 8 := by rfl
+      · subst b
+        cases hb
         left
-        omega
+        decide
       · cases hb
   · exact stepRaceFree_of_events_nil satS2 satAlloc2 satEventsNil2
 
