@@ -18,6 +18,7 @@ theorem execOpenVal : printOpen.value = openParen := by rfl
 theorem execCloseVal : printClose.value = closeParen := by rfl
 theorem execCommaVal : printComma.value = comma := by rfl
 theorem execSemiVal : printSemicolon.value = semicolon := by rfl
+theorem execDotVal : printDot.value = dot := by rfl
 
 theorem execPrintArgs (args : List Identifier) :
     ((args.map Identifier.print).intersperse printComma).map PrintedToken.value =
