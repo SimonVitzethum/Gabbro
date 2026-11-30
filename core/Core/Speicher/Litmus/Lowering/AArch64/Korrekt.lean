@@ -72,6 +72,125 @@ theorem ohneLB_von_ob (hk : H.a64AArch64Konsistent Z)
     (hporf : ∀ a b, G.porf a b → H.a64ob Z (ab a) (ab b)) : Azyklisch G.porf :=
   azyklisch_abbild ab (fun _ _ h => hporf _ _ h) (a64ob_azyklisch hk)
 
+/-- A `po ∪ rf` path that starts at a read and ends at a write is observed-by the target. An
+    external reads-from step is observed-by; an internal one is program order, so the whole path
+    collapses to a program-order segment from a read to a write, ordered by LDAR or the branch. -/
+theorem porf_pfad_ob_bis_schreiber (L : LowerAArch64 G H Z ab) (hw : G.Wohlgeformt)
+    {a b : E} (h : Relation.TransGen G.porf a b) (hl : G.liest a) :
+    ∀ c, G.schreibt c → (c = b ∨ G.po b c) → H.a64ob Z (ab a) (ab c) := by
+  induction h with
+  | single hstep =>
+      intro c hsc hc
+      rcases hstep with hpo | hrf
+      · have hpoac : G.po a c := by
+          rcases hc with rfl | hbc
+          · exact hpo
+          · exact hw.po_trans _ _ _ hpo hbc
+        exact L.po_pfad_in_ob hw (.single hpoac) hl hsc
+      · by_cases hgl : Z.gleich (ab a) (ab b)
+        · have hpoab : G.po a b := L.rf_intern_po hrf hgl
+          rcases hc with rfl | hbc
+          · exact L.po_pfad_in_ob hw (.single hpoab) hl hsc
+          · exact L.po_pfad_in_ob hw (.single (hw.po_trans _ _ _ hpoab hbc)) hl hsc
+        · have hobab : H.a64ob Z (ab a) (ab b) :=
+            a64ob_von_schritt (a64obs_von_rfe ⟨(L.einbettung.rf a b).1 hrf, hgl⟩)
+          rcases hc with rfl | hbc
+          · exact hobab
+          · exact a64ob_trans hobab (L.po_pfad_in_ob hw (.single hbc) (hw.rf_liest _ _ hrf) hsc)
+  | tail hprev hstep ih =>
+      rename_i a0 m b0
+      intro c hsc hc
+      rcases hstep with hpo' | hrf'
+      · have hmc : c = m ∨ G.po m c := by
+          rcases hc with rfl | hbc
+          · exact Or.inr hpo'
+          · exact Or.inr (hw.po_trans _ _ _ hpo' hbc)
+        exact ih c hsc hmc
+      · by_cases hgl : Z.gleich (ab m) (ab b0)
+        · have hpomb : G.po m b0 := L.rf_intern_po hrf' hgl
+          have hmc : c = m ∨ G.po m c := by
+            rcases hc with rfl | hbc
+            · exact Or.inr hpomb
+            · exact Or.inr (hw.po_trans _ _ _ hpomb hbc)
+          exact ih c hsc hmc
+        · have hobmb : H.a64ob Z (ab m) (ab b0) :=
+            a64ob_von_schritt (a64obs_von_rfe ⟨(L.einbettung.rf m b0).1 hrf', hgl⟩)
+          have hobam : H.a64ob Z (ab a0) (ab m) := ih m (hw.rf_schreibt _ _ hrf') (Or.inl rfl)
+          have hobab : H.a64ob Z (ab a0) (ab b0) := a64ob_trans hobam hobmb
+          rcases hc with rfl | hbc
+          · exact hobab
+          · exact a64ob_trans hobab (L.po_pfad_in_ob hw (.single hbc) (hw.rf_liest _ _ hrf') hsc)
+
+/-- Every `po ∪ rf` path either contains an external reads-from step with the surrounding paths,
+    or is a program-order path. -/
+theorem pfad_extern_rf_oder_po (L : LowerAArch64 G H Z ab) {a b : E}
+    (h : Relation.TransGen G.porf a b) :
+    (∃ u v, G.rf u v ∧ ¬ Z.gleich (ab u) (ab v) ∧
+      (u = a ∨ Relation.TransGen G.porf a u) ∧ (v = b ∨ Relation.TransGen G.porf v b)) ∨
+      Relation.TransGen G.po a b := by
+  induction h with
+  | single hstep =>
+      rcases hstep with hpo | hrf
+      · exact Or.inr (.single hpo)
+      · by_cases hgl : Z.gleich (ab a) (ab b)
+        · exact Or.inr (.single (L.rf_intern_po hrf hgl))
+        · exact Or.inl ⟨a, b, hrf, hgl, Or.inl rfl, Or.inl rfl⟩
+  | tail hprev hstep ih =>
+      rename_i a0 m b0
+      rcases ih with ⟨u, v, hrf, hne, hprä, hsuf⟩ | hpo
+      · refine Or.inl ⟨u, v, hrf, hne, hprä, ?_⟩
+        rcases hsuf with rfl | hsuf
+        · exact Or.inr (.single hstep)
+        · exact Or.inr (Relation.TransGen.trans hsuf (.single hstep))
+      · rcases hstep with hpo' | hrf'
+        · exact Or.inr (Relation.TransGen.trans hpo (.single hpo'))
+        · by_cases hgl : Z.gleich (ab m) (ab b0)
+          · exact Or.inr (Relation.TransGen.trans hpo (.single (L.rf_intern_po hrf' hgl)))
+          · exact Or.inl ⟨m, b0, hrf', hgl, Or.inr hpo, Or.inl rfl⟩
+
+/-- An external reads-from edge whose target can reach its source closes an observed-by cycle. -/
+theorem extern_rf_zyklus_falsch (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
+    (hw : G.Wohlgeformt) {x y : E} (hrf : G.rf x y) (hne : ¬ Z.gleich (ab x) (ab y))
+    (hzyklus : Relation.TransGen G.porf y x) : False := by
+  have hobxy : H.a64ob Z (ab x) (ab y) :=
+    a64ob_von_schritt (a64obs_von_rfe ⟨(L.einbettung.rf x y).1 hrf, hne⟩)
+  have hobyx : H.a64ob Z (ab y) (ab x) :=
+    L.porf_pfad_ob_bis_schreiber hw hzyklus (hw.rf_liest _ _ hrf) x (hw.rf_schreibt _ _ hrf) (Or.inl rfl)
+  exact hk.extern (ab x) (a64ob_trans hobxy hobyx)
+
+/-- **Part (b), no thin air, from the mapping alone.** `po ∪ rf` is acyclic. -/
+theorem ohneLB_aus_abbildung (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z) :
+    Azyklisch G.porf := by
+  have hw : G.Wohlgeformt := L.wf hk
+  intro a hcyc
+  have hhatrf : (∃ x y, G.rf x y ∧ Relation.TransGen G.porf y x) ∨ Relation.TransGen G.po a a := by
+    rcases L.pfad_extern_rf_oder_po hcyc with ⟨u, v, hrf, hne, hprä, hsuf⟩ | hpo
+    · refine Or.inl ⟨u, v, hrf, ?_⟩
+      rcases hsuf with rfl | hsuf
+      · rcases hprä with rfl | hprä
+        · exact hcyc
+        · exact hprä
+      · rcases hprä with rfl | hprä
+        · exact hsuf
+        · exact Relation.TransGen.trans hsuf hprä
+    · exact Or.inr hpo
+  rcases hhatrf with ⟨x, y, hrf, hyx⟩ | hpo
+  · by_cases hgl : Z.gleich (ab x) (ab y)
+    · have hpoxy : G.po x y := L.rf_intern_po hrf hgl
+      rcases L.pfad_extern_rf_oder_po hyx with ⟨u, v, hrf', hne, hprä, hsuf⟩ | hpo'
+      · have hpfad_v_u : Relation.TransGen G.porf v u := by
+          rcases hsuf with rfl | hsuf
+          · rcases hprä with rfl | hprä
+            · exact .single hpoxy
+            · exact Relation.TransGen.trans (.single hpoxy) hprä
+          · rcases hprä with rfl | hprä
+            · exact Relation.TransGen.trans hsuf (.single hpoxy)
+            · exact Relation.TransGen.trans hsuf (Relation.TransGen.trans (.single hpoxy) hprä)
+        exact L.extern_rf_zyklus_falsch hk hw hrf' hne hpfad_v_u
+      · exact hw.po_irrefl x (Relation.TransGen.trans hpoxy hpo')
+    · exact L.extern_rf_zyklus_falsch hk hw hrf hgl hyx
+  · exact hw.po_irrefl a (transGen_von_trans hw.po_trans hpo)
+
 /-- **Part (c), the SC condition.** `psc` is acyclic: each step is carried into `a64ob`. -/
 theorem psc_von_ob (hk : H.a64AArch64Konsistent Z)
     (hpsc : ∀ a b, G.psc a b → H.a64ob Z (ab a) (ab b)) : Azyklisch G.psc :=
