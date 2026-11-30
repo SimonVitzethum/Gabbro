@@ -76,7 +76,7 @@ theorem Befehl.sicher (p : Fragment) (platform : Plattform) (ps : List Praedikat
     have zwischenGilt : q.gilt zwischen := by
       rw [hnach]
       exact q.gilt_nach b c vor fp vorGilt
-    exact q.gilt_of_initial zwischen nach hinitial.symm zwischenGilt
+    exact q.gilt_of_initial zwischen nach hinitial.symm hgraph.symm zwischenGilt
   · intro _ l changeOwner
     have hbes : (nach.sperren l).besitzer = (vor.sperren l).besitzer := by
       rw [hsperren, hnach]; rfl

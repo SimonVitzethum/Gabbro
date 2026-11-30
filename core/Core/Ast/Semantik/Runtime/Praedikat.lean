@@ -21,6 +21,7 @@ public import Core.Ast.Semantik.Runtime.Frame
 public import Core.Ast.Semantik.Runtime.Speicherplan.Zelle
 public import Core.Ast.Semantik.Runtime.Befehl
 public import Core.Ast.Semantik.Runtime.Atom.Fussabdruck
+public import Core.Speicher.CurrentContent
 
 @[expose] public section
 
@@ -210,20 +211,41 @@ theorem pruefeNeustart_richtig (ps : List Praedikat) :
     pruefeNeustart ps = true ↔ ∀ q ∈ ps, q.haelt (fun _ => 0) :=
   pruefeStart_richtig _ _
 
-/-- The denotation `⟦·⟧ : Praedikat → Zustand → Prop`: the predicate holds of the unit's
-    memory content. In the current frame-only model this is the immutable `s.initial`, so
-    `InvariantenErhalten` is preserved by every step without consulting the checker; the
-    footprint verdict of `pruefeBefehlErhalt` becomes load-bearing only once `gilt` reads the
-    CURRENT content of a cell (the last write in `s.graph`). That current-content denotation
-    is the missing building block; until it exists this denotation is honestly read as
-    "invariants over initial memory" and not as "preservation decided by the checker". -/
-def Praedikat.gilt (q : Praedikat) (s : Zustand) : Prop :=
-  q.haelt s.initial
+/-- The current content of a cell as the machine leads it: the value of the last write in
+    modification order, or the declared initial value before any write. -/
+noncomputable def Zustand.inhalt (s : Zustand) : Zelle → Int :=
+  fun z => s.graph.graph.wertInMo s.initial z
 
-/-- Equal memory content gives equal denotation. -/
-theorem Praedikat.gilt_of_initial (q : Praedikat) (s₁ s₂ : Zustand)
-    (h : s₁.initial = s₂.initial) : q.gilt s₁ → q.gilt s₂ :=
+/-- The denotation `⟦·⟧ : Praedikat → Zustand → Prop`: the predicate holds of the CURRENT content
+    of the unit's cells (the last write in `s.graph`, as the machine leads it). A step that writes
+    none of the cells the predicate observes preserves the denotation; a step that can write one of
+    them preserves it only when the checker's footprint verdict certifies the disjointness. -/
+def Praedikat.gilt (q : Praedikat) (s : Zustand) : Prop :=
+  q.haelt s.inhalt
+
+/-- Equal current content gives equal denotation. -/
+theorem Praedikat.gilt_of_inhalt (q : Praedikat) (s₁ s₂ : Zustand)
+    (h : s₁.inhalt = s₂.inhalt) : q.gilt s₁ → q.gilt s₂ :=
   q.haelt_stabil _ _ (fun z _ => congrFun h z)
+
+/-- Equal initial memory plan and equal graph give equal current content, hence equal denotation. -/
+theorem Praedikat.gilt_of_initial (q : Praedikat) (s₁ s₂ : Zustand)
+    (hi : s₁.initial = s₂.initial) (hg : s₁.graph = s₂.graph) : q.gilt s₁ → q.gilt s₂ := by
+  apply q.gilt_of_inhalt s₁ s₂
+  funext z
+  change (s₁.graph.graph).wertInMo s₁.initial z = (s₂.graph.graph).wertInMo s₂.initial z
+  rw [hi, hg]
+
+/-- A step appending one event preserves the denotation when that event writes none of the cells
+    the predicate observes. This is the footprint rule of the checker, now load-bearing. -/
+theorem Praedikat.gilt_nachSchritt (q : Praedikat) {Z Z' : Speicher.Zustand (Maschine.SpeicherAkteur Zelle) Zelle Int}
+    {t : Maschine.SpeicherAkteur Zelle} {l : Speicher.Etikett Zelle Int}
+    (hs : Z.Schritt t l Z') (initial : Zelle → Int)
+    (hfp : ∀ z ∈ q.beobachtet, l.art.schreibt → l.ort ≠ z)
+    (hq : q.haelt (fun z => Z.graph.wertInMo initial z)) :
+    q.haelt (fun z => Z'.graph.wertInMo initial z) := by
+  apply q.haelt_stabil _ _ (fun z mem => Z.wertInMo_nachSchritt hs initial z (hfp z mem))
+  exact hq
 
 /-- The checker decides preservation per command: accept iff the command writes no observed
     cell of any declared predicate. -/
