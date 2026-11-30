@@ -182,13 +182,15 @@ def witnessRun : List BaseConfig :=
 
 theorem step_c0 : BaseStep c0 c1 := by rfl
 theorem step_c1 : BaseStep c1 c2 := by rfl
+theorem witnessName_beq : (witnessName.val == witnessName.val) = true := by rfl
+
 theorem step_c2 : BaseStep c2 c3 := by
   simp only [BaseStep, baseStep, stepFrameTotal, stepFrame, stepBlock, stepStmt, stepCore,
     enterBraced, enterDirect, restCont, findFunction, bindArgsFor, bindParams, witnessFunctions,
     c2, c3, mk, calleeRest, branchRest, branchCont, contBelowBranchBody, belowLoop, branchCall,
     callee, calleeBody, calleeBodyBlock, branchBodyBlock, BBlock.bindings, BStmt.bindings,
     BCore.bindings, List.find?, List.map_nil, List.reverse_nil, if_pos, if_neg,
-    Option.getD, List.nil_append]
+    Option.getD, List.nil_append, witnessName_beq]
   rfl
 theorem step_c3 : BaseStep c3 c4 := by rfl
 theorem step_c4 : BaseStep c4 c5 := by rfl
