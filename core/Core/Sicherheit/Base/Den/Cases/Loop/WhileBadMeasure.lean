@@ -49,6 +49,7 @@ theorem denSound_whileBadMeasure {functions : List BFunction} {before : Scope}
       · rw [start]
         exact runBody.trans (BaseStep.steps stepHalt)
       · simp only [DenTarget, halted, mk, baseStep]
+        constructor <;> trivial
 
 end Gabbro.Core.Base.Den
 
