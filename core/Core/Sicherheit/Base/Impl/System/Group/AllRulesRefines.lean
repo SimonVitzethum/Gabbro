@@ -376,8 +376,6 @@ theorem allRules_refines : AllRulesRefinesAussage := by
       | apply memSilentRule_refines
       | exact noRule_refines
 
-/-- The refinement obligation holds for every field of the combined rule record, with no premise
-
 theorem impl_refines_ref_allRules : AllRulesImplRefinesRefAussage := by
   intro s u es hrun huses
   exact impl_refines_ref allRules allRules_refines huses
