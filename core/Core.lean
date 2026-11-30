@@ -312,6 +312,7 @@ public import Core.Maschine.Schritte.LaeufeCoreNonEmpty
 public import Core.Beobachtung.NichtinterferenzCore
 public import Core.Beobachtung.SatzCore
 public import Core.Beobachtung.Fluss.FragmentCore
+public import Core.Beobachtung.NichtinterferenzErfuellbarCore
 public import Core.Ziel.Korrektheit.Beweise2.ZielNICore
 
 #check_core
