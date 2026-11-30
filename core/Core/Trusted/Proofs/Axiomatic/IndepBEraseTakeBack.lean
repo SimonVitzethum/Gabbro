@@ -203,7 +203,7 @@ theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase �
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xErase_mem_cases he with rfl | rfl <;> exact le_rfl)
-      (by rw [Nat.mul_zero]; exact le_rfl)
+      (by rw [Nat.mul_zero])
 
 /-- The erasure run violates erasure: the secret cell is not zero at the switch. -/
 theorem xErase_viol : ¬ Erasure xErase := by
