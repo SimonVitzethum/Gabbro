@@ -6,6 +6,8 @@ public import Core.Ast.LowLevel.Exec.SharedSlot.Meaning
 
 namespace Gabbro.Core.Ast.LowLevel.SharedSlot
 
+open Gabbro.Core.Text
+
 /-- Every shared-slot form prints to exactly its canonical token production. -/
 def SharedSlotPrintAussage : Prop :=
   ∀ (form : SharedSlotForm) (tree : SharedSlotTree form),
