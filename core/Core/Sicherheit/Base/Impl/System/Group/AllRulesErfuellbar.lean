@@ -24,23 +24,23 @@ def arAcq : BaseSystem := Group.applyStep ansMid (lockAcquireStep concRank 0 0)
 def arRel : BaseSystem := Group.applyStep arAcq (lockReleaseStep 0 0)
 def arSpawn : BaseSystem := spawnSucc arRel 0 1 c0
 
-private theorem ansMid_context0 : ansMid.contexts 0 ≠ none := by
+theorem ansMid_context0 : ansMid.contexts 0 ≠ none := by
   unfold ansMid Memory.applyRefStep ansGoodStep
   simp only [ansStart, if_pos]
   exact Option.some_ne_none c0
 
-private theorem ansMid_locks_none (l : Nat) : ansMid.shared.locks l = none := by
+theorem ansMid_locks_none (l : Nat) : ansMid.shared.locks l = none := by
   unfold ansMid Memory.applyRefStep ansGoodStep
   rfl
 
-private theorem arRel_context0 : arRel.contexts 0 ≠ none := by
+theorem arRel_context0 : arRel.contexts 0 ≠ none := by
   change (Group.applyStep arAcq (lockReleaseStep 0 0)).contexts 0 ≠ none
   rw [(Group.applyStep_frame arAcq (lockReleaseStep 0 0)).1]
   change (Group.applyStep ansMid (lockAcquireStep concRank 0 0)).contexts 0 ≠ none
   rw [(Group.applyStep_frame ansMid (lockAcquireStep concRank 0 0)).1]
   exact ansMid_context0
 
-private theorem arRel_context1 : arRel.contexts 1 = none := by
+theorem arRel_context1 : arRel.contexts 1 = none := by
   change (Group.applyStep arAcq (lockReleaseStep 0 0)).contexts 1 = none
   rw [(Group.applyStep_frame arAcq (lockReleaseStep 0 0)).1]
   change (Group.applyStep ansMid (lockAcquireStep concRank 0 0)).contexts 1 = none
@@ -49,14 +49,14 @@ private theorem arRel_context1 : arRel.contexts 1 = none := by
   simp only [Memory.applyRefStep, ansStart, if_neg (by omega : (1 : Nat) ≠ 0)]
 
 /-- The load rule fires at the combined record. -/
-private theorem arLoadRule :
+theorem arLoadRule :
     allRules.rule BName.load ansStart (some (.ref ansGoodStep)) ansMid := by
   change Memory.memLoadRule ansStart (some (.ref ansGoodStep)) ansMid
   simp only [Memory.memLoadRule, Memory.memRule]
   exact ⟨ansGoodStep, Or.inl ⟨ansGuardGood, rfl, rfl⟩⟩
 
 /-- The acquire rule fires at the combined record. -/
-private theorem arAcqRule :
+theorem arAcqRule :
     allRules.rule BName.lockAcquire ansMid (some (.ref (lockAcquireStep concRank 0 0))) arAcq := by
   change lockAcquireRule concRank ansMid (some (.ref (lockAcquireStep concRank 0 0))) arAcq
   refine ⟨0, 0, Or.inl ?_⟩
@@ -67,10 +67,10 @@ private theorem arAcqRule :
     rw [ansMid_locks_none] at h
     cases h
   · rw [ansMid_locks_none]
-    rfl
+    trivial
 
 /-- The release rule fires at the combined record. -/
-private theorem arRelRule :
+theorem arRelRule :
     allRules.rule BName.lockRelease arAcq (some (.ref (lockReleaseStep 0 0))) arRel := by
   change lockReleaseRule arAcq (some (.ref (lockReleaseStep 0 0))) arRel
   refine ⟨0, 0, Or.inl ?_⟩
@@ -84,7 +84,7 @@ private theorem arRelRule :
     ansMid_locks_none, Ref.upd, if_pos]
 
 /-- The spawn rule fires at the combined record. -/
-private theorem arSpawnRule :
+theorem arSpawnRule :
     allRules.rule BName.spawn arRel (some (.ref (.spawn 0 1 1))) arSpawn := by
   change spawnRule arRel (some (.ref (.spawn 0 1 1))) arSpawn
   refine ⟨0, 1, c0, Or.inl ?_⟩
@@ -92,10 +92,10 @@ private theorem arSpawnRule :
   refine ⟨⟨arRel_context0, arRel_context1⟩, rfl, rfl⟩
 
 /-- The clock observation fires at the combined record. -/
-private theorem arClockRule :
+theorem arClockRule :
     allRules.rule BName.clockRead arSpawn (some (.ref (.clockRead 0 7))) arSpawn := by
   change Group.clockReadRule arSpawn (some (.ref (.clockRead 0 7))) arSpawn
-  exact Or.inl ⟨0, 7, ?_, rfl, rfl⟩
+  refine Or.inl ⟨0, 7, ?_, rfl, rfl⟩
   change arSpawn.contexts 0 ≠ none
   simp only [arSpawn, spawnSucc, Ref.upd, if_pos]
   exact Option.some_ne_none c0
@@ -120,22 +120,22 @@ def arStepClock : SysStep arSpawn (some (.ref (.clockRead 0 7))) arSpawn :=
   SysStep.extStep allRules BName.clockRead arSpawn arSpawn
     (some (.ref (.clockRead 0 7))) arClockRule
 
-private theorem arUsesLoad : SysStepUsesRules allRules arStepLoad :=
+theorem arUsesLoad : SysStepUsesRules allRules arStepLoad :=
   SysStepUsesRules.memStep rfl BName.load ansStart ansMid (some (.ref ansGoodStep)) arLoadRule
 
-private theorem arUsesAcq : SysStepUsesRules allRules arStepAcq :=
+theorem arUsesAcq : SysStepUsesRules allRules arStepAcq :=
   SysStepUsesRules.concStep rfl BName.lockAcquire ansMid arAcq
     (some (.ref (lockAcquireStep concRank 0 0))) arAcqRule
 
-private theorem arUsesRel : SysStepUsesRules allRules arStepRel :=
+theorem arUsesRel : SysStepUsesRules allRules arStepRel :=
   SysStepUsesRules.concStep rfl BName.lockRelease arAcq arRel
     (some (.ref (lockReleaseStep 0 0))) arRelRule
 
-private theorem arUsesSpawn : SysStepUsesRules allRules arStepSpawn :=
+theorem arUsesSpawn : SysStepUsesRules allRules arStepSpawn :=
   SysStepUsesRules.concStep rfl BName.spawn arRel arSpawn
     (some (.ref (.spawn 0 1 1))) arSpawnRule
 
-private theorem arUsesClock : SysStepUsesRules allRules arStepClock :=
+theorem arUsesClock : SysStepUsesRules allRules arStepClock :=
   SysStepUsesRules.extStep rfl BName.clockRead arSpawn arSpawn
     (some (.ref (.clockRead 0 7))) arClockRule
 
@@ -183,7 +183,7 @@ theorem allRules_erfuellbar : AllRulesErfuellbarAussage := by
   refine ⟨ansStart, arSpawn, [some (.ref ansGoodStep), some (.ref (lockAcquireStep concRank 0 0)),
     some (.ref (lockReleaseStep 0 0)), some (.ref (.spawn 0 1 1)), some (.ref (.clockRead 0 7))],
     arRun, ?_, ?_, allRules_refines, ?_, arUsesRun, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [ansStart]
   · simp only [ansStart, if_neg (by omega : (1 : Nat) ≠ 0)]
   · exact ⟨allRules_guarantee_memorySafe, allRules_guarantee_toctouFree,
