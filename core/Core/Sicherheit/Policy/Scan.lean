@@ -22,6 +22,31 @@ def labelDecls : List Token → List LabelDecl
 | _ :: rest => labelDecls rest
 | [] => []
 
+/-- The operand shape of a release after its keyword. -/
+def releaseRest : List Token → Option ReleaseDecl
+| .natural ch :: .punctuation [','] :: .word v :: _ => some ⟨ch, v⟩
+| _ => none
+
+/-- One release read at the head of a token stream. -/
+def releaseAt : List Token → Option ReleaseDecl
+| .word kw :: rest => if kw == "release".toList then releaseRest rest else none
+| _ => none
+
+/-- One secret classification read at the head of a token stream. -/
+def labelAt : List Token → Option LabelDecl
+| .punctuation ['@'] :: .word ['s', 'e', 'c', 'r', 'e', 't'] ::
+    .punctuation ['('] :: _ => some ⟨true⟩
+| .punctuation ['@'] :: .word ['p', 'u', 'b', 'l', 'i', 'c'] ::
+    .punctuation ['('] :: _ => some ⟨false⟩
+| _ => none
+
+/-- One module interface read at the head of a token stream. -/
+def interfaceAt : List Token → Option InterfaceDecl
+| .word ['l', 'e', 't'] :: .word _ :: .punctuation ['='] ::
+    .word ['l', 'o', 'a', 'd'] :: .word ['m', 'o', 'd', 'u', 'l', 'e'] ::
+    .word bytes :: .word ['a', 's'] :: .word iface :: _ => some ⟨bytes, iface⟩
+| _ => none
+
 /-- Releases: `release ch, v, …`. -/
 def releaseDecls : List Token → List ReleaseDecl
 | .word kw :: .natural ch :: .punctuation [','] :: .word v :: .punctuation [','] :: rest =>
@@ -59,8 +84,10 @@ def protectedDecls : List Token → List ProtectedDecl
 
 /-- Module interfaces: `load module <bytes> as <iface>`. -/
 def interfaceDecls : List Token → List InterfaceDecl
-| .word load :: .word moduleWord :: .word bytes :: .word asWord :: .word iface :: rest =>
-    (if load == "load".toList && moduleWord == "module".toList && asWord == "as".toList
+| .word letWord :: .word _ :: .punctuation ['='] :: .word loadWord :: .word moduleWord ::
+    .word bytes :: .word asWord :: .word iface :: rest =>
+    (if letWord == "let".toList && loadWord == "load".toList &&
+       moduleWord == "module".toList && asWord == "as".toList
      then [⟨bytes, iface⟩] else []) ++ interfaceDecls rest
 | _ :: rest => interfaceDecls rest
 | [] => []
