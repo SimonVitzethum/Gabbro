@@ -148,10 +148,10 @@ theorem baseStep_good : BaseStepGoodAussage := by
           cases step
       | running =>
           cases k with
-          | zero => trivial
+          | zero => rw [ContGood.eq_1]; trivial
           | succ k =>
               cases k with
-              | zero => trivial
+              | zero => rw [ContGood.eq_1]; trivial
               | succ n =>
                   cases rest with
                   | nil =>
@@ -159,9 +159,10 @@ theorem baseStep_good : BaseStepGoodAussage := by
                       cases step
                   | cons frame outer =>
                       change some (stepFrameTotal env fns frame outer) = some target at step
+                      have hstepCopy := step
                       injection step with htarget
                       have hstepOrig : BaseStep (mk env (BCont.cons frame outer) .running fns) target := by
-                        simpa only [BaseStep, baseStep] using step
+                        simpa only [BaseStep, baseStep] using hstepCopy
                       cases frame with
                       | braced bindings identity =>
                           subst target
@@ -181,7 +182,7 @@ theorem baseStep_good : BaseStepGoodAussage := by
                             simp only [stepFrameTotal, stepFrame, hcondtrue, Bool.not_true, ↓reduceIte]
                             by_cases hnext : measureValue env measure ≥ remaining
                             · simp only [hnext, ↓reduceIte, Option.getD_some, mk, halt]
-                              trivial
+                              rw [ContGood.eq_1]; trivial
                             · simp only [hnext, ↓reduceIte, Option.getD_some, enterBraced]
                               cases body with
                               | braces block =>
