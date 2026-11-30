@@ -155,7 +155,8 @@ theorem transition_toRef_same : TransitionToRefAussage := by
     subst st
     rw [ht]
     exact toRef_applyStep s _
-  · rw [herr] at hst
+  · rw [heq] at hst
+    simp only [BaseEvent.toRefOpt, errorToRef] at hst
     cases hst
 
 /-- An error step occurs exactly when the success precondition of a device control rule fails. -/
@@ -272,12 +273,13 @@ theorem deviceControl_frame : DeviceControlFrameAussage := by
   constructor
   · intro s c e t hrule
     rcases hrule with hrule | ⟨hnot, heq, ht⟩
-    · rcases hrule with ⟨dev, next, hok, heq, ht⟩
+    · rcases hrule with ⟨d, cap, hok, heq, ht⟩
       subst t
       simp only [BaseSystem.applyStep, Shared.copyFrom, BaseSystem.toRef, Ref.Step.apply,
-        deviceTransitionStep, Ref.State.charge, Ref.State.mk.injEq, true_and]
+        deviceTakeBackStep, Ref.State.charge, Ref.State.mk.injEq, true_and]
     · rw [ht]
       simp only [BaseSystem.mk.injEq, Shared.mk.injEq, true_and]
+
   constructor
   · intro s c e t hrule
     rcases hrule with hrule | hrule | hrule
