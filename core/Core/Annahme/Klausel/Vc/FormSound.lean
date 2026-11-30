@@ -43,7 +43,7 @@ theorem logicAndValue {scope : Scope} (left right : Expr scope .bool) (ρ : Umge
     (Expr.logic .and left right).wert ρ = ((left.wert ρ) && (right.wert ρ)) := by
   simp only [Expr.wert]
   cases h : (left.wert ρ)
-  · simp only [h, Logic.skips, if_pos rfl, Bool.false_and]
+  · simp only [h, Logic.skips, if_pos trivial, Bool.false_and]
   · simp only [h, Logic.skips, if_neg (by decide : ¬ (true = false)), Bool.true_and]
 
 theorem logicOrValue {scope : Scope} (left right : Expr scope .bool) (ρ : Umgebung scope) :
@@ -51,7 +51,7 @@ theorem logicOrValue {scope : Scope} (left right : Expr scope .bool) (ρ : Umgeb
   simp only [Expr.wert]
   cases h : (left.wert ρ)
   · simp only [h, Logic.skips, if_neg (by decide : ¬ (false = true)), Bool.false_or]
-  · simp only [h, Logic.skips, if_pos rfl, Bool.true_or]
+  · simp only [h, Logic.skips, if_pos trivial, Bool.true_or]
 
 /-- **Formula translation soundness**: the translated formula holds exactly when the source
     Boolean expression is true, in the assignment built from one runtime environment. -/
