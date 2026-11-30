@@ -77,7 +77,8 @@ theorem measureInterpretPremise_concrete {scope : Scope} (condition : Expr scope
       (measurePairFormula (measureValue before measure : Int) (measureValue after measure : Int)) := by
   intro b a hcond
   rcases heq b a hcond with ⟨hb, ha⟩
-  rw [hb, ha]
+  cases hb
+  cases ha
   let m : Int := (measureValue before measure : Int)
   let n : Int := (measureValue after measure : Int)
   refine ⟨⟨[.int m, .int n], [.int m, .int n], []⟩,
