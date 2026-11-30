@@ -51,7 +51,9 @@ inductive AccelIndexSource where
 /-- The slots a source expression reads. Only the three read constructors contribute. -/
 def AccelIndexSource.reads : AccelIndexSource → List Identifier
   | .constant _ | .lane | .group | .grid => []
-  | .memory slot | .device name | .local slot => [slot]
+  | .memory slot => [slot]
+  | .device name => [name]
+  | .local slot => [slot]
   | .scale _ source => source.reads
   | .add left right => left.reads ++ right.reads
 
@@ -80,7 +82,9 @@ def AccelIndexExpr.asSource (expr : AccelIndexExpr) : AccelIndexSource :=
 
 theorem accelIndex_asSource_denote (expr : AccelIndexExpr) (context : LaneContext) :
     expr.asSource.denote context = accelIndexValue expr context := by
-  cases expr.kind <;> rfl
+  cases expr with
+  | mk kind scale offset =>
+      cases kind <;> rfl
 
 /-- The range type of an index expression for a declared bound. Its endpoints are computed
     from the bound, the scale and the offset; no user type is needed. -/
@@ -154,7 +158,9 @@ def AccelIndexNoReadAussage : Prop :=
 theorem accelIndexNoRead : AccelIndexNoReadAussage := by
   intro expr
   refine ⟨?_, accelIndex_asSource_denote expr⟩
-  cases expr.kind <;> rfl
+  cases expr with
+  | mk kind scale offset =>
+      cases kind <;> rfl
 
 /-- Satisfiability: one concrete bounded expression inside a concrete lane context. -/
 def AccelIndexSatisfiableAussage : Prop :=
