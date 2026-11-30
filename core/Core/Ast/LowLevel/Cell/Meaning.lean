@@ -233,35 +233,41 @@ def cellEvaluate : CellTree form → CellState → Option CellValue
           some (.hitList (gatherTexels w h data u v))
       | _, _, _ => none
 
-/-- The same matrix result written directly as the elementwise recurrence, independent of the
-    fold used by the evaluator. -/
-theorem mmaOutput_eq_spec (m n k : Nat) (A B C : List (List Rat)) :
-    mmaOutput m n k A B C =
-      (List.range m).map (fun i => (List.range n).map fun j => mmaSum A B (cellAt 0 C i j) i j k) := by
-  unfold mmaOutput
+/-- The matrix result written directly as the elementwise recurrence, independent of the fold the
+    evaluator uses. -/
+def mmaSpecTile (m n k : Nat) (A B C : List (List Rat)) : List (List Rat) :=
+  (List.range m).map (fun i => (List.range n).map fun j => mmaSum A B (cellAt 0 C i j) i j k)
+
+theorem mmaOutput_eq_specTile (m n k : Nat) (A B C : List (List Rat)) :
+    mmaOutput m n k A B C = mmaSpecTile m n k A B C := by
+  unfold mmaOutput mmaSpecTile
   apply List.map_congr_left
   intro i hi
   apply List.map_congr_left
   intro j hj
   exact mmaAt_eq_sum A B C i j k
 
-/-- The declared specification of every cell form, written from its mathematical operation rather
-    than from the evaluator: an elementwise matrix product with accumulator, a slab test, a
-    barycentric test, a BVH visit, a keyed permutation, four texel neighbours and a bilinear
-    sample. A missing operand, handle or layout byte admits no value. -/
-def cellSpec {form : CellForm} (tree : CellTree form) (s : CellState) : Option CellValue :=
+theorem mmaOutput_fun_eq_specTile : mmaOutput = mmaSpecTile := by
+  funext m n k A B C
+  exact mmaOutput_eq_specTile m n k A B C
+
+/-- The declared operations of every cell form, written independently of the evaluator: the
+    matrix tile is the elementwise recurrence, the box and triangle use their slab and barycentric
+    tests, the traversal visits the declared BVH, the reorder is a permutation by key, and gather
+    and sample use the four texel neighbours and their bilinear average. Only the matrix function
+    is a parameter: a missing operand, handle or layout byte still admits no value. -/
+def cellEvalWith
+    (tileFn : (m n k : Nat) → List (List Rat) → List (List Rat) → List (List Rat) → List (List Rat))
+    {form : CellForm} (tree : CellTree form) (s : CellState) : Option CellValue :=
   match tree with
   | .mma m n k _ a b c _ _ =>
       match cellValue s a, cellValue s b, cellValue s c with
-      | some (.tile A), some (.tile B), some (.tile C) =>
-          some (.tile ((List.range m).map (fun i => (List.range n).map fun j =>
-            mmaSum A B (cellAt 0 C i j) i j k)))
+      | some (.tile A), some (.tile B), some (.tile C) => some (.tile (tileFn m n k A B C))
       | _, _, _ => none
   | .mmaSparse m n k _ a b c _ _ =>
       match cellValue s a, cellValue s b, cellValue s c with
       | some (.sparseTile _ _ ea), some (.sparseTile _ _ eb), some (.tile C) =>
-          some (.tile ((List.range m).map (fun i => (List.range n).map fun j =>
-            mmaSum (sparseToTile m k ea) (sparseToTile k n eb) (cellAt 0 C i j) i j k)))
+          some (.tile (tileFn m n k (sparseToTile m k ea) (sparseToTile k n eb) C))
       | _, _, _ => none
   | .intersectBox node ray _ _ =>
       match cellValue s node, cellValue s ray with
@@ -296,11 +302,14 @@ def cellSpec {form : CellForm} (tree : CellTree form) (s : CellState) : Option C
           some (.hitList (gatherTexels w h data u v))
       | _, _, _ => none
 
+def cellSpec {form : CellForm} (tree : CellTree form) (s : CellState) : Option CellValue :=
+  cellEvalWith mmaSpecTile tree s
+
 /-- Each cell computes exactly its declared operation. -/
 theorem cellEvaluate_eq_spec {form : CellForm} (tree : CellTree form) (s : CellState) :
     cellEvaluate tree s = cellSpec tree s := by
-  cases tree <;> unfold cellEvaluate cellSpec <;> split <;>
-    simp only [mmaOutput_eq_spec]
+  unfold cellEvaluate cellSpec cellEvalWith
+  rw [mmaOutput_fun_eq_specTile]
 
 theorem cellEvaluate_total (tree : CellTree form) (s : CellState) :
     (cellEvaluate tree s).isSome = true ∨ cellEvaluate tree s = none := by
