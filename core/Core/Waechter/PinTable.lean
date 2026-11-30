@@ -131,6 +131,9 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.CodeIn.CodeInAussage, 13625292813566718259),
   (`Gabbro.Core.Ast.LowLevel.FirstEntry.FirstEntryAussage, 9901481206781366947),
   (`Gabbro.Core.Base.Impl.ActiveLoopsInvStepAussage, 13423845116206796391),
+  (`Gabbro.Core.Base.Impl.ActiveLoopsInvStepVCAussage, 3470793943934540139),
+  (`Gabbro.Core.Base.Impl.ActiveLoopsInvStepVCPremisesAussage, 578212907048174035),
+  (`Gabbro.Core.Base.Impl.BodyRelRunAussage, 4616964745504663119),
   (`Gabbro.Core.Base.Impl.ForLoopFrameDescendsAussage, 11496454970327309080),
   (`Gabbro.Core.Base.Impl.WitnessCheckedRealLoopAussage, 3358381939297227324),
   (`Gabbro.Core.Base.Impl.BindCallBreakRunAussage, 11763943833661522199),
@@ -146,13 +149,23 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAussage, 9588263905148419340),
   (`Gabbro.Core.Base.Impl.SystemRunRaceFreeAussage, 12917529992479299849),
   (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAussage, 14647405645113683112),
+  (`Gabbro.Core.Ast.LowLevel.CodeIn.CodePlacementEffectAussage, 2791807071353303889),
+  (`Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence.CoherenceEffectAussage, 15755984606468584180),
+  (`Gabbro.Core.Ast.LowLevel.FirstEntry.FirstEntryFrameEffectAussage, 112016936771745949),
+  (`Gabbro.Core.Base.Impl.RaceBudgetInitDischargeAussage, 6113559005974413884),
+  (`Gabbro.Core.Base.Impl.MemoryDischargeAussage, 17313269485080830215),
+  (`Gabbro.Core.Base.Impl.CoreConcDischargeAussage, 18339006026195533151),
   (`Gabbro.Core.Base.Impl.AllRulesFieldsAussage, 4731402869774311657),
   (`Gabbro.Core.Base.Impl.AllRulesFilledAussage, 1767457500517753264),
   (`Gabbro.Core.Base.Impl.EraseHighAussage, 3403984075340372322),
   (`Gabbro.Core.Base.Impl.EraseHighErrorIffAussage, 1423374800956086826),
   (`Gabbro.Core.Base.Impl.EraseHighFrameAussage, 7033497108236308965),
   (`Gabbro.Core.Base.Impl.Group.JumpDeclaredAussage, 14392342896342433209),
-  (`Gabbro.Core.Base.Impl.Group.ProtectRightsAussage, 11939550412943513934)
+  (`Gabbro.Core.Base.Impl.Group.ProtectRightsAussage, 11939550412943513934),
+  (`Gabbro.Core.Ast.LowLevel.IrqMaskiertAtomarAussage, 3589692238671203957),
+  (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltRahmenAussage, 7718700285144629876),
+  (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltErfuellbarAussage, 10579121864423085419),
+  (`Gabbro.Core.Ast.LowLevel.IrqLaufVerfeinerungAussage, 15828424484904046290)
 ]
 
 end Gabbro.Core.Waechter
