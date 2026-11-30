@@ -113,7 +113,7 @@ def Verfeinert (R : Rahmen) (E : R.Einheit) (H : R.Umgebung) (ρ : R.Lauf) (ι :
 /-- §3.8: noninterference. For every run and every low-equal start, a comparison run under the same
 policies exists, and every such run shows a related low trace. -/
 def NI (R : Rahmen) : Prop :=
-  ∀ E H₁ H₂ ρ₁ s₂, R.Akzeptiert E → R.Hardware (R.katalog E) H₁ → R.Hardware (R.katalog E) H₂ →
+  ∀ E H₁ H₂ ρ₁ s₂, R.Akzeptiert E → R.HardwareCore (R.katalog E) H₁ → R.HardwareCore (R.katalog E) H₂ →
     R.Laeufe E H₁ ρ₁ → R.GleicheNiedrigeUmgebung E H₁ H₂ → R.ZulStart E H₂ s₂ →
     R.NiedrigGleich E (R.start ρ₁) s₂ →
       (∃ ρ₂, R.Laeufe E H₂ ρ₂ ∧ R.start ρ₂ = s₂ ∧ R.GleichePolitik E ρ₁ ρ₂)

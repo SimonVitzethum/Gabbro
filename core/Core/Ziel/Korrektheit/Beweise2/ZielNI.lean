@@ -1,6 +1,7 @@
 module
 
 public import Core.Ziel.Korrektheit.Instanz
+public import Core.Katalog.Rows.HardwareCore.Proofs
 public import Core.Beobachtung.Satz
 
 @[expose] public section
@@ -15,7 +16,7 @@ theorem zielNI_vergleichslauf (P : Katalog.Plattform) (B : FormBeleg)
     {E : (R₀ P B).Einheit} {H₁ H₂ : (R₀ P B).Umgebung}
     {ρ₁ : (R₀ P B).Lauf} {s₂ : (R₀ P B).Start}
     (lauf : (R₀ P B).Laeufe E H₁ ρ₁)
-    (hardware : (R₀ P B).Hardware ((R₀ P B).katalog E) H₂)
+    (hardware : (R₀ P B).HardwareCore ((R₀ P B).katalog E) H₂)
     (umgebung : (R₀ P B).GleicheNiedrigeUmgebung E H₁ H₂)
     (zul : (R₀ P B).ZulStart E H₂ s₂)
     (niedrig : (R₀ P B).NiedrigGleich E ((R₀ P B).start ρ₁) s₂) :
@@ -42,7 +43,8 @@ theorem zielNI_iff_vergleich (P : Katalog.Plattform) (B : FormBeleg) :
   constructor
   · intro ni E akzeptiert H₁ H₂ links rechts vergleich
     have result := ni E H₁ H₂ ⟨E, links⟩ rechts.start akzeptiert
-      vergleich.links.1 vergleich.rechts.1 ⟨rfl, vergleich.links⟩ vergleich.umgebung
+      (Katalog.hardware_to_core vergleich.links.1) (Katalog.hardware_to_core vergleich.rechts.1)
+      ⟨rfl, vergleich.links⟩ vergleich.umgebung
       vergleich.rechts.2.2.1 vergleich.start
     exact result.2 ⟨E, rechts⟩ ⟨rfl, vergleich.rechts⟩ rfl ⟨rfl, rfl, vergleich.politik⟩
   · intro vergleichsbeweis E H₁ H₂ ρ₁ s₂ akzeptiert _ hardware links umgebung zul niedrig
