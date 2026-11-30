@@ -86,6 +86,7 @@ theorem zielNI_core_fertig (P : Katalog.Plattform) (B : FormBeleg)
         (Beobachtung.NiedrigeBeob E ρ₂)) :
     Ziel.NI (R₀ P B) := by
   intro E H₁ H₂ ρ₁ s₂ _ hw₁ hw₂ lauf umgebung zul niedrig
-  exact zielNI_core_aus_spuren P B spuren E H₁ H₂ ρ₁ s₂ hw₁ hw₂ lauf umgebung zul niedrig
+  simpa only [R₀] using
+    (zielNI_core_aus_spuren P B spuren E H₁ H₂ ρ₁ s₂ hw₁ hw₂ lauf umgebung zul niedrig)
 
 end Gabbro.Core.Ziel.Korrektheit
