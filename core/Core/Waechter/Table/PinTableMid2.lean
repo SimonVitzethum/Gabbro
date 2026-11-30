@@ -64,7 +64,7 @@ public meta def pinTableMid2 : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.InternalState.TypLageWaehleVarianteAussage, 3550060338747195336),
   (`Gabbro.Core.Ast.InternalState.typGlobaleEintragAussage, 5695211637165508657),
   (`Gabbro.Core.Ast.InternalState.typQuellNumerikKopfAussage, 6134860079263924124),
-  (`Gabbro.Core.Ast.InternalState.sprungzielKeinAusdrucksinneresAussage, 17371254333206642846),
+  (`Gabbro.Core.Ast.InternalState.sprungzielKeinAusdrucksinneresAussage, 3224446652695552594),
   (`Gabbro.Core.Ast.LowLevel.Device.QuarantaeneKeinDmaAussage, 11759786018822914218),
   (`Gabbro.Core.Ast.LowLevel.Device.QuarantaeneKeineWiederverwendungAussage, 16030075475328924998),
   (`Gabbro.Core.Ast.LowLevel.Device.ReleaseQuarantineErfuellbarAussage, 12647759964557398750),
