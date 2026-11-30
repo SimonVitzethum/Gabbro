@@ -31,8 +31,7 @@ theorem denSound_forRange {functions : List BFunction} {before : Scope}
   intro rest caught
   cases body with
   | braces block =>
-      let rangeRest : BCont (DenSubject.range name (denRangeBounds name env.toEnv lo hi)
-          (lo.wert env.toEnv).wert (le_refl _) (.braces block) env).scope :=
+      let rangeRest : BCont before :=
         BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest
       have start :
           startOfSubject (DenSubject.core
