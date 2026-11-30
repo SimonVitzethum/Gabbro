@@ -97,9 +97,10 @@ theorem denSound_optionSome {functions : List BFunction} {result : Option (Ty .v
   cases hinner : inner with
   | returned val =>
       rcases DenTarget.top_shrinkFrame_returned [binding] rfl rest val (by
-        simpa only [hinner] using target) with ⟨c', run', target'⟩
+        simpa only [hinner, DenSubject.scope, binding] using target) with ⟨c', run', target'⟩
+      refine ⟨c', BaseSteps.trans run run', ?_⟩
       rw [shrink]
-      exact ⟨c', BaseSteps.trans run run', by simpa only [hinner] using target'⟩
+      simpa only [Outcome.shrink] using target'
   | normal envInner =>
       have hnret : ¬ ∃ v, inner = .returned v := by
         intro h; rcases h with ⟨v, hv⟩; rw [hinner] at hv; cases hv
