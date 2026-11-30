@@ -40,9 +40,8 @@ def LocalToRefAussage : Prop :=
 theorem localToRef : LocalToRefAussage := by
   intro s t c cfg cfg' hs ht step hctx hdom hstatus hshared
   constructor
-  · cases hshared
-    cases hdom
-    rfl
+  · unfold BaseSystem.toRef
+    rw [hshared, hdom]
   · rfl
 
 /-- The same compatibility as a statement about the `SysStep.local` constructor. -/
