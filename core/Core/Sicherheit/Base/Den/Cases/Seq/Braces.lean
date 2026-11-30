@@ -67,10 +67,9 @@ theorem denSound_braces_returned {functions : List BFunction} {result : Option (
     BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block)) rest
   rcases ih restB with ⟨c, run, target⟩
   refine ⟨c, run, ?_⟩
+  simp only [DenTarget, Outcome.top] at target
   simp only [DenTarget, Outcome.top, Outcome.shrink]
-  rcases (by simpa only [DenTarget, Outcome.top] using target :
-      ∃ pack : EnvPack, c = (seekReturn value pack.env functions restB).getD
-        (mk pack.env BCont.nil (.done value) functions)) with ⟨pack, hc⟩
+  rcases target with ⟨pack, hc⟩
   refine ⟨pack, ?_⟩
   rw [hc]
   simp only [restB, seekReturn]
