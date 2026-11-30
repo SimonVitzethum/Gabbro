@@ -68,7 +68,7 @@ theorem runTemporal_not_temporal : ¬ Temporal runTemporal := by
   have huse := ht 0 (Ev.erase 0 ⟨7, 3, true, 0⟩) 0 ⟨7, 3, true, 0⟩ rfl (And.intro rfl rfl)
   obtain ⟨hholds, _⟩ := huse
   obtain ⟨s, hbs, _, _⟩ := hholds
-  have hlt := hb_forward_of (ofList_po_forward _ _ _) runTemporal_sw hbs
+  have hlt := hb_forward_of (fun a b (hh : runTemporal.po a b) => hh.1) runTemporal_sw hbs
   omega
 
 theorem runTemporal_disjoint : Disjoint runTemporal := by
@@ -132,9 +132,11 @@ theorem runTemporal_activeonly : ActiveOnly runTemporal := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · obtain ⟨rfl, heq⟩ := runTemporal_event s _ h
+  · have hcl := runTemporal_event s (Ev.suspend e.ctx) h
+        obtain ⟨rfl, heq⟩ := hcl
         cases heq
-  · obtain ⟨rfl, heq⟩ := runTemporal_event s _ h
+  · have hcl := runTemporal_event s (Ev.stopCore e.ctx k) h
+        obtain ⟨rfl, heq⟩ := hcl
         cases heq
 
 theorem runTemporal_crashconsistent : CrashConsistent runTemporal := by

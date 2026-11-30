@@ -57,7 +57,7 @@ theorem runRaceFree_confined : Confined runRaceFree := by
     refine ⟨?_, ?_⟩
     · have eAlloc : runRaceFree.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
-      have hg : Execution.Gives 0 ⟨0, 0, true, 0⟩ 0 :=
+      have hg : Execution.Gives runRaceFree 0 ⟨0, 0, true, 0⟩ 0 :=
         gives_alloc_of eAlloc rfl
       refine ⟨0, runRaceFree_hb01, hg, ?_⟩
       intro l h1l h2l
@@ -66,7 +66,7 @@ theorem runRaceFree_confined : Confined runRaceFree := by
       omega
     · have eAlloc : runRaceFree.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
-      have hc : Execution.Created 0 0 10 0 0 0 CellKind.data 0 :=
+      have hc : Execution.Created runRaceFree 0 0 10 0 0 0 CellKind.data 0 :=
         created_of eAlloc
       refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc, runRaceFree_hb01, ?_⟩
       intro f hf
@@ -103,8 +103,10 @@ theorem runRaceFree_activeonly : ActiveOnly runRaceFree := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · rcases runRaceFree_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · rcases runRaceFree_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · have hcl := runRaceFree_event s (Ev.suspend e.ctx) h
+        rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · have hcl := runRaceFree_event s (Ev.stopCore e.ctx k) h
+        rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_crashconsistent : CrashConsistent runRaceFree := by
   intro i hc

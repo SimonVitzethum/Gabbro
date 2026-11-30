@@ -160,7 +160,7 @@ theorem runRaceFree_wf : runRaceFree.WellFormed := by
 
 /-- Happens-before of the run goes forward in the index. -/
 theorem runRaceFree_fwd : ∀ i j, Hb runRaceFree i j → i < j :=
-  hb_forward_of (ofList_po_forward _ _ _) runRaceFree_sw
+  hb_forward_of (fun a b (hh : runRaceFree.po a b) => hh.1) runRaceFree_sw
 
 theorem runRaceFree_hb01 : Hb runRaceFree 0 1 := by
   have hpo : runRaceFree.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
@@ -274,7 +274,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
       refine ⟨?_, ?_⟩
       · have eGrant : runRaceFree.event 1 =
             some (Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) := rfl
-        have hg : Execution.Gives 1 ⟨0, 0, true, 0⟩ 1 := gives_grant_of eGrant
+        have hg : Execution.Gives runRaceFree 1 ⟨0, 0, true, 0⟩ 1 := gives_grant_of eGrant
         refine ⟨1, runRaceFree_hb13, hg, ?_⟩
         intro l h1l h2l
         have l1 := runRaceFree_fwd _ _ h1l
@@ -301,7 +301,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
           cases hev2
       · have eAlloc : runRaceFree.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
-        have hc : Execution.Created 0 0 10 0 0 0 CellKind.data 0 :=
+        have hc : Execution.Created runRaceFree 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
         refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc, runRaceFree_hb03, ?_⟩
         intro f hf
@@ -312,7 +312,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
       refine ⟨?_, ?_⟩
       · have eAlloc : runRaceFree.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
-        have hg : Execution.Gives 0 ⟨0, 0, true, 1⟩ 0 :=
+        have hg : Execution.Gives runRaceFree 0 ⟨0, 0, true, 1⟩ 0 :=
           gives_alloc_of eAlloc rfl
         refine ⟨0, runRaceFree_hb04, hg, ?_⟩
         intro l h1l h2l
@@ -375,7 +375,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
             cases hev3
       · have eAlloc : runRaceFree.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
-        have hc : Execution.Created 0 0 10 0 0 0 CellKind.data 0 :=
+        have hc : Execution.Created runRaceFree 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
         refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc, runRaceFree_hb04, ?_⟩
         intro f hf

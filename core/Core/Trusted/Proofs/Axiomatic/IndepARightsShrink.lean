@@ -136,7 +136,7 @@ theorem runRightsShrink_wf : runRightsShrink.WellFormed := by
 
 /-- Happens-before of the run goes forward in the index. -/
 theorem runRightsShrink_fwd : ∀ i j, Hb runRightsShrink i j → i < j :=
-  hb_forward_of (ofList_po_forward _ _ _) runRightsShrink_sw
+  hb_forward_of (fun a b (hh : runRightsShrink.po a b) => hh.1) runRightsShrink_sw
 
 theorem runRightsShrink_hb01 : Hb runRightsShrink 0 1 := by
   have hpo : runRightsShrink.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
@@ -181,7 +181,7 @@ theorem runRightsShrink_temporal : Temporal runRightsShrink := by
       refine ⟨?_, ?_⟩
       · have eGrant : runRightsShrink.event 1 =
             some (Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) := rfl
-        have hg : Execution.Gives 1 ⟨0, 0, true, 0⟩ 1 := gives_grant_of eGrant
+        have hg : Execution.Gives runRightsShrink 1 ⟨0, 0, true, 0⟩ 1 := gives_grant_of eGrant
         refine ⟨1, runRightsShrink_hb13, hg, ?_⟩
         intro l h1l h2l
         have l1 := runRightsShrink_fwd _ _ h1l
@@ -208,7 +208,7 @@ theorem runRightsShrink_temporal : Temporal runRightsShrink := by
           cases hev2
       · have eAlloc : runRightsShrink.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
-        have hc : Execution.Created 0 0 10 0 0 0 CellKind.data 0 :=
+        have hc : Execution.Created runRightsShrink 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
         refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc,
           runRightsShrink_hb03, ?_⟩
@@ -261,7 +261,7 @@ theorem runRightsShrink_confined : Confined runRightsShrink := by
     refine ⟨?_, ?_⟩
     · have eAlloc : runRightsShrink.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
-      have hg : Execution.Gives 0 ⟨0, 0, true, 0⟩ 0 :=
+      have hg : Execution.Gives runRightsShrink 0 ⟨0, 0, true, 0⟩ 0 :=
         gives_alloc_of eAlloc rfl
       refine ⟨0, runRightsShrink_hb01, hg, ?_⟩
       intro l h1l h2l
@@ -270,7 +270,7 @@ theorem runRightsShrink_confined : Confined runRightsShrink := by
       omega
     · have eAlloc : runRightsShrink.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
-      have hc : Execution.Created 0 0 10 0 0 0 CellKind.data 0 :=
+      have hc : Execution.Created runRightsShrink 0 0 10 0 0 0 CellKind.data 0 :=
         created_of eAlloc
       refine ⟨0, 10, 0, 0, 0, CellKind.data, 0, hc,
         runRightsShrink_hb01, ?_⟩
@@ -343,8 +343,10 @@ theorem runRightsShrink_activeonly : ActiveOnly runRightsShrink := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · rcases runRightsShrink_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · rcases runRightsShrink_event s _ h with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · have hcl := runRightsShrink_event s (Ev.suspend e.ctx) h
+        rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · have hcl := runRightsShrink_event s (Ev.stopCore e.ctx k) h
+        rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRightsShrink_crashconsistent : CrashConsistent runRightsShrink := by
   intro i hc
