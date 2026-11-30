@@ -12,10 +12,18 @@ open Gabbro.Core.Base.Impl
 
 /-- A tuple binding with no fitting slot halts at the invalid-value reason. -/
 theorem denSound_letTuple {functions : List BFunction} {result : Option (Ty .value)}
-    {before : Scope} {types : List (Ty .value)} (pattern : TuplePattern)
-    (annotation : Option WrittenType) (checked : pattern.valid before annotation types)
-    (value : Expr before (tupleType types)) (env : DenEnv before) :
-    DenSound (Den.letTuple pattern annotation checked value env) := by
+    {before : Scope} {first second : Ty .value} {types : List (Ty .value)}
+    (pattern : TuplePattern) (annotation : Option WrittenType)
+    (checked : pattern.valid before annotation (first :: second :: types))
+    (value : Expr before (tupleType (first :: second :: types))) (env : DenEnv before) :
+    @DenSound functions
+      (DenSubject.core (result := result) (.letTuple pattern annotation checked value) env)
+      (match prependSlots env.toEnv
+          (tupleNamedSlots pattern (tupleTypes value) (value.wert env.toEnv))
+          (pattern.bindings (tupleTypes value)) with
+       | none => .error .ungueltigerWert
+       | some extended => .normal (DenEnv.ofEnv extended))
+      (Den.letTuple (result := result) pattern annotation checked value env) := by
   intro rest
   cases h : prependSlots env.toEnv
       (tupleNamedSlots pattern (tupleTypes value) (value.wert env.toEnv))

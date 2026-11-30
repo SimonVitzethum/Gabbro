@@ -16,7 +16,17 @@ theorem denSound_letOption {functions : List BFunction} {result : Option (Ty .va
     (ordinary : ordinaryLocal name) (carrier : Identifier)
     (resolved : before.carrierCount carrier = some count) (initializer : OptionInitializer before count)
     (env : DenEnv before) :
-    DenSound (Den.letOption mutable name ordinary carrier resolved initializer env) := by
+    @DenSound functions
+      (DenSubject.core (result := result)
+        (.letOption mutable name ordinary carrier resolved initializer) env)
+      (.normal (DenEnv.ofEnv (Umgebung.erweitere env.toEnv
+        ⟨name, indexOptionType count, mutable, false, false⟩
+        (match initializer with
+         | .absent => optionAbsent
+         | .present expression fits =>
+             optionPresent (Wert.widen (exprType expression) (indexType _) fits
+               (expression.wert env.toEnv))))))
+      (Den.letOption (result := result) mutable name ordinary carrier resolved initializer env) := by
   intro rest
   let binding : Binding := ⟨name, indexOptionType count, mutable, false, false⟩
   let carried : Wert (indexOptionType count) :=
