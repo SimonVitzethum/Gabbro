@@ -90,7 +90,7 @@ theorem antwort_fragen_leer (p : Fragment) (plattform : Plattform)
   intro t
   induction t with
   | zero =>
-      have geladen := fragment_geladen p plattform lauf.1 lauf.2.2.1
+      have geladen := fragment_geladen p plattform (Katalog.hardware_to_core lauf.1) lauf.2.2.1
       exact Or.inr ⟨_, lauf.anfang.trans geladen, rfl⟩
   | succ t ih =>
       cases ih with
