@@ -35,7 +35,7 @@ theorem guestRightCopyElse : GuestRightCopyElseAussage := by
   intro policy address count buffer fault s hfault hbuffer
   refine ⟨{ s with pc := fault }, ?_, rfl⟩
   simp only [evaluateGuestRight, hfault, if_true, Bool.not_true]
-  simp only [hbuffer, Bool.not_false, if_true]
+  simp only [hbuffer, Bool.not_false, if_true, if_false, Bool.false_eq_true]
 
 def GuestRightNeverHaltAussage : Prop :=
   ∀ policy op s outcome, evaluateGuestRight policy op s = some outcome →
@@ -46,7 +46,7 @@ theorem guestRightNeverHalt : GuestRightNeverHaltAussage := by
   intro policy op s outcome h
   cases outcome <;> simp
 
-private def guestName : Identifier :=
+def guestName : Identifier :=
   keywordName 'g' [] (by decide) (by intro c h; cases h)
 
 def GuestRightElaboriertAussage : Prop :=
