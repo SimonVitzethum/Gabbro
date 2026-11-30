@@ -32,31 +32,32 @@ private theorem neEmpty_noContext (c : Ref.Ctx) : ¬ hasContext neEmptySys c := 
 
 private theorem neEmpty_notActive (c : Ref.Ctx) : ¬ Active neEmptySys c := by
   intro h
-  exact neEmpty_noContext c ⟨h.1⟩
+  exact h.1 (neEmpty_contexts_none c)
 
 private theorem neEmpty_usableFalse {c : Ref.Ctx} {cap : Ref.Cap}
-    (h : Ref.Usable neEmptySys c cap) : False := by
+    (h : Ref.Usable neEmptySys.toRef c cap) : False := by
   rcases h with ⟨hin, _⟩
-  simpa only [neEmptySys, BaseSystem.empty, Shared.empty] using hin
+  change cap ∈ ([] : List Ref.Cap) at hin
+  cases hin
 
 private theorem memRule_neNoRule (shape : Ref.Step → Prop)
     (prop : BaseSystem → Ref.Step → Prop) (kind : BaseSystem → Ref.Step → ErrorKind) :
     Memory.memRule shape prop kind ≠ noRule := by
   let step : Ref.Step := .alloc 0 0 0 0 .data 0 0
-  apply fires_neNoRule neEmptySys (some (.error (kind neEmptySys step))) neEmptySys
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error (kind neEmptySys step)))
   refine ⟨step, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro hg
   exact neEmpty_noContext step.ctx hg.1
 
 private theorem lockAcquire_neNoRule (rank : Nat → Nat) : lockAcquireRule rank ≠ noRule := by
-  apply fires_neNoRule neEmptySys (some (.error .brokenLockDiscipline)) neEmptySys
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .brokenLockDiscipline))
   refine ⟨0, 0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rw [neEmpty_contexts_none] at h
   exact h rfl
 
 private theorem lockRelease_neNoRule : lockReleaseRule ≠ noRule := by
-  apply fires_neNoRule neEmptySys (some (.error .releaseOfFreedOrForeign)) neEmptySys
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .releaseOfFreedOrForeign))
   refine ⟨0, 0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rcases h with ⟨r, hr⟩
@@ -64,170 +65,151 @@ private theorem lockRelease_neNoRule : lockReleaseRule ≠ noRule := by
   cases hr
 
 private theorem waitCondition_neNoRule (rank : Nat → Nat) : waitConditionRule rank ≠ noRule := by
-  apply fires_neNoRule neEmptySys (some (.error .brokenLockDiscipline)) neEmptySys
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .brokenLockDiscipline))
   refine ⟨0, 0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rw [neEmpty_contexts_none] at h
   exact h rfl
 
 private theorem spawn_neNoRule : spawnRule ≠ noRule := by
-  apply fires_neNoRule neEmptySys (some (.error .accessWithoutHandle)) neEmptySys
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
   refine ⟨0, 1, c0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rw [neEmpty_contexts_none] at h
   exact h.1 rfl
 
 private theorem join_neNoRule : joinRule ≠ noRule := by
-  apply fires_neNoRule neEmptySys (some (.error .accessWithoutHandle)) neEmptySys
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
   refine ⟨0, 1, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rw [neEmpty_contexts_none] at h
   exact h.1 rfl
 
-private theorem inAnyContext_neNoRule (f : Ref.Ctx → GroupRule) (e : Option BaseEvent)
-    (h : f 0 neEmptySys e neEmptySys) : inAnyContext f ≠ noRule := by
-  apply fires_neNoRule neEmptySys e neEmptySys
-  exact ⟨0, h⟩
-
 private theorem ask_neNoRule : askRule ≠ noRule := by
-  unfold askRule
-  apply inAnyContext_neNoRule (fun c => askRuleAt c) (some (.error .effectFromOlderAnswer))
-  exact Or.inr ⟨?_, rfl, rfl⟩
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .effectFromOlderAnswer))
+  refine ⟨0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   exact neEmpty_noContext 0 h.1
 
 private theorem consumeAnswer_neNoRule : consumeAnswerRule ≠ noRule := by
-  unfold consumeAnswerRule
-  apply inAnyContext_neNoRule (fun c => consumeAnswerRuleAt c) (some (.error .effectFromOlderAnswer))
-  exact Or.inr ⟨?_, rfl, rfl⟩
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .effectFromOlderAnswer))
+  refine ⟨0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rcases h with ⟨m, hok, _⟩
   exact neEmpty_noContext 0 hok.1
 
 private theorem emit_neNoRule : emitRule ≠ noRule := by
-  unfold emitRule
-  apply inAnyContext_neNoRule (fun c => emitRuleAt c) (some (.error .effectFromOlderAnswer))
-  exact Or.inr ⟨?_, rfl, rfl⟩
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .effectFromOlderAnswer))
+  refine ⟨0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rcases h with ⟨authBy, hpre⟩
   exact neEmpty_noContext 0 hpre.1
 
 private theorem release_neNoRule : releaseRule ≠ noRule := by
-  unfold releaseRule
-  apply inAnyContext_neNoRule (fun c => releaseRuleAt c) (some (.error .releaseOfFreedOrForeign))
-  exact Or.inr ⟨?_, rfl, rfl⟩
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .releaseOfFreedOrForeign))
+  refine ⟨0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rcases h with ⟨m, hpre⟩
   exact neEmpty_noContext 0 hpre.1
 
+private theorem racyPast_neEmpty : ¬ racyPast neEmptySys 0 := by
+  intro h
+  rcases h with ⟨ev, hmem, _⟩
+  change ev ∈ ([] : List Ref.Event) at hmem
+  cases hmem
+
 private theorem deviceRead_neNoRule : deviceReadRule ≠ noRule := by
-  unfold deviceReadRule
-  apply inAnyContext_neNoRule (fun c => deviceReadRuleAt c) (some (.error .accessWithoutHandle))
-  refine Or.inr (Or.inr ⟨?_, ?_, rfl, rfl⟩)
-  · intro h
-    rcases h with ⟨ev, hmem, _⟩
-    simpa only [neEmptySys, BaseSystem.empty, Shared.empty] using hmem
-  · intro h
-    rcases h with ⟨dev, cap, _, husable, _⟩
-    exact neEmpty_usableFalse husable
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
+  refine ⟨0, Or.inr (Or.inr ⟨racyPast_neEmpty, ?_, rfl, rfl⟩)⟩
+  intro h
+  rcases h with ⟨dev, cap, _, husable, _⟩
+  exact neEmpty_usableFalse husable
 
 private theorem deviceWrite_neNoRule : deviceWriteRule ≠ noRule := by
-  unfold deviceWriteRule
-  apply inAnyContext_neNoRule (fun c => deviceWriteRuleAt c) (some (.error .accessWithoutHandle))
-  refine Or.inr (Or.inr ⟨?_, ?_, rfl, rfl⟩)
-  · intro h
-    rcases h with ⟨ev, hmem, _⟩
-    simpa only [neEmptySys, BaseSystem.empty, Shared.empty] using hmem
-  · intro h
-    rcases h with ⟨dev, cap, _, _, husable, _⟩
-    exact neEmpty_usableFalse husable
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
+  refine ⟨0, Or.inr (Or.inr ⟨racyPast_neEmpty, ?_, rfl, rfl⟩)⟩
+  intro h
+  rcases h with ⟨dev, cap, _, _, husable, _⟩
+  exact neEmpty_usableFalse husable
 
 private theorem deviceFallibleRead_neNoRule : deviceFallibleReadRule ≠ noRule := by
-  unfold deviceFallibleReadRule
-  apply inAnyContext_neNoRule (fun c => deviceFallibleReadRuleAt c) (some (.error .accessWithoutHandle))
-  refine Or.inr (Or.inr (Or.inr ⟨?_, ?_, rfl, rfl⟩))
-  · intro h
-    rcases h with ⟨ev, hmem, _⟩
-    simpa only [neEmptySys, BaseSystem.empty, Shared.empty] using hmem
-  · intro h
-    rcases h with ⟨dev, cap, _, husable, _⟩
-    exact neEmpty_usableFalse husable
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
+  refine ⟨0, Or.inr (Or.inr (Or.inr ⟨racyPast_neEmpty, ?_, rfl, rfl⟩))⟩
+  intro h
+  rcases h with ⟨dev, cap, _, husable, _⟩
+  exact neEmpty_usableFalse husable
 
 private theorem deviceTransition_neNoRule : deviceTransitionRule ≠ noRule := by
-  unfold deviceTransitionRule
-  apply inAnyContext_neNoRule (fun c => deviceTransitionRuleAt c) (some (.error .accessWithoutHandle))
-  exact Or.inr ⟨?_, rfl, rfl⟩
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
+  refine ⟨0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rcases h with ⟨dev, hok, _⟩
   rcases hok.1 with ⟨cap, hloc, hwrite, husable, hcell⟩
   exact neEmpty_usableFalse husable
 
 private theorem deviceConsume_neNoRule : deviceConsumeRule ≠ noRule := by
-  unfold deviceConsumeRule
-  apply inAnyContext_neNoRule (fun c => deviceConsumeRuleAt c) (some (.error .accessWithoutHandle))
-  refine Or.inr (Or.inr ⟨?_, rfl, rfl⟩)
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
+  refine ⟨0, Or.inr (Or.inr ⟨?_, rfl, rfl⟩)⟩
   intro h
   rcases h with ⟨dev, cap, _, husable⟩
   exact neEmpty_usableFalse husable
 
 private theorem deviceLend_neNoRule : deviceLendRule ≠ noRule := by
-  unfold deviceLendRule
-  apply inAnyContext_neNoRule (fun c => deviceLendRuleAt c) (some (.error .releaseOfFreedOrForeign))
-  exact Or.inr ⟨?_, rfl, rfl⟩
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .releaseOfFreedOrForeign))
+  refine ⟨0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rcases h with ⟨d, cap, hok, _⟩
   exact neEmpty_noContext 0 hok.1
 
 private theorem deviceTakeBack_neNoRule : deviceTakeBackRule ≠ noRule := by
-  unfold deviceTakeBackRule
-  apply inAnyContext_neNoRule (fun c => deviceTakeBackRuleAt c) (some (.error .releaseOfFreedOrForeign))
-  exact Or.inr ⟨?_, rfl, rfl⟩
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .releaseOfFreedOrForeign))
+  refine ⟨0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rcases h with ⟨d, cap, hok, _⟩
   exact neEmpty_noContext 0 hok.1
 
 private theorem allocRule_neNoRule (spec : AllocSpec → Prop) (o : AllocSpec)
     (hspec : spec o) : allocRule spec ≠ noRule := by
-  apply fires_neNoRule neEmptySys (some (.ref (allocStep o))) (allocApply neEmptySys o)
+  apply fires_neNoRule (s := neEmptySys) (t := allocApply neEmptySys o)
+    (e := some (.ref (allocStep o)))
   refine ⟨o, hspec, Or.inl ⟨?_, rfl, rfl⟩⟩
   change allocFresh (fun _ => none) o.loc 1
   exact allocFresh_none _ _
 
 private theorem accessRule_neNoRule (spec : AccessOp → Prop) (op : AccessOp)
     (hspec : spec op) : (fun s e t => ∃ o, spec o ∧ accessRel s o e t) ≠ noRule := by
-  apply fires_neNoRule neEmptySys (some (.error accessError)) neEmptySys
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error accessError))
   refine ⟨op, hspec, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
-  rcases h with ⟨cell, _⟩
-  simpa only [neEmptySys, BaseSystem.empty, Shared.empty] using cell
+  rcases h with ⟨cell, hcell⟩
+  simpa only [neEmptySys, BaseSystem.empty, Shared.empty, BaseSystem.toRef] using hcell
 
 private theorem wrapRule_neNoRule : wrapRule ≠ noRule := by
-  unfold wrapRule
-  apply fires_neNoRule neEmptySys (some (.error (wrapError neEmptySys wrapOp0))) neEmptySys
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys)
+    (e := some (.error (wrapError neEmptySys wrapOp0)))
   refine ⟨wrapOp0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   exact neEmpty_usableFalse h.1
 
 private theorem attestRule_neNoRule : attestRule ≠ noRule := by
-  unfold attestRule
-  apply fires_neNoRule neEmptySys (some (.ref (attestStep neEmptySys attestOp0))) neEmptySys
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.ref (attestStep neEmptySys attestOp0)))
   refine ⟨attestOp0, Or.inl ⟨?_, rfl, rfl⟩⟩
   simp only [attestCan, attestOp0, reduceCtorEq, le_refl]
 
 private theorem eraseHigh_neNoRule : eraseHighRule ≠ noRule := by
-  apply fires_neNoRule neEmptySys (some (.error .accessWithoutHandle)) neEmptySys
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
   refine ⟨eraseOp0, ?_, Or.inr ⟨?_, rfl, rfl⟩⟩
   · simp only [eraseHighSpec, eraseOp0, reduceCtorEq, and_self]
   · intro h
-    rcases h with ⟨cell, _⟩
-    simpa only [neEmptySys, BaseSystem.empty, Shared.empty] using cell
+    rcases h with ⟨cell, hcell⟩
+    simpa only [neEmptySys, BaseSystem.empty, Shared.empty, BaseSystem.toRef] using hcell
 
 private theorem ruleFromExists_neNoRule {α : Type} (P : BaseSystem → α → Prop)
     (step : α → Ref.Step) (F : BaseSystem → α → BaseSystem) (k : ErrorKind)
     (p : α) (hnotP : ¬ P neEmptySys p) :
     (fun s e t => ∃ q, Group.ruleFrom (fun u => P u q) (some (step q))
       (fun u => F u q) k s e t) ≠ noRule := by
-  apply fires_neNoRule neEmptySys (some (.error k)) neEmptySys
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error k))
   exact ⟨p, Or.inr ⟨hnotP, rfl, rfl⟩⟩
 
 private theorem map_neNoRule : Group.mapRule ≠ noRule := by
@@ -240,7 +222,7 @@ private theorem map_neNoRule : Group.mapRule ≠ noRule := by
 private theorem unmap_neNoRule : Group.unmapRule ≠ noRule := by
   unfold Group.unmapRule
   apply ruleFromExists_neNoRule Group.unmapOk Group.unmapStep
-    (fun u p => Group.applyStep u (Group.unmapStep p)) ErrorKind.accessWithoutHandle
+    (fun u p => Group.applyStep u (Group.unmapStep p)) ErrorKind.releaseOfFreedOrForeign
     (⟨0, 0, (⟨0, 0, true, 0⟩ : Ref.Cap), 0⟩ : Group.UnmapReq)
   intro h
   exact neEmpty_notActive 0 h.1
@@ -307,15 +289,14 @@ private theorem stopCore_neNoRule : Group.stopCoreRule ≠ noRule := by
   exact neEmpty_notActive Group.sampleStop.c h.1
 
 private theorem clockRead_neNoRule : clockReadRule ≠ noRule := by
-  apply fires_neNoRule neEmptySys (some (.error .accessWithoutHandle)) neEmptySys
-  exact Or.inr ⟨0, ?_, rfl, rfl⟩
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
+  refine Or.inr ⟨0, ?_, rfl, rfl⟩
   intro hctx
   exact hctx (neEmpty_contexts_none 0)
 
 private theorem protectedRead_neNoRule : Group.protectedReadRule ≠ noRule := by
-  unfold Group.protectedReadRule
-  apply fires_neNoRule neEmptySys (some (.error .accessWithoutHandle)) neEmptySys
-  exact Or.inr ⟨0, (⟨0, 0, true, 0⟩ : Ref.Cap), 0, none, ?_, rfl, rfl⟩
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
+  refine Or.inr ⟨0, (⟨0, 0, true, 0⟩ : Ref.Cap), 0, none, ?_, rfl, rfl⟩
   intro h
   exact neEmpty_usableFalse h.1
 
@@ -328,60 +309,47 @@ private theorem persist_neNoRule : Group.persistRule ≠ noRule := by
   exact neEmpty_usableFalse h.2
 
 private theorem suspendSystem_neNoRule : Group.suspendSystemRule ≠ noRule := by
-  apply fires_neNoRule Group.extStart (some (.ref (Group.suspendCoreStep 0)))
-    (Group.suspendSystemAfter 0 Group.extStart)
+  apply fires_neNoRule (s := Group.extStart) (t := Group.suspendSystemAfter 0 Group.extStart)
+    (e := some (.ref (Group.suspendCoreStep 0)))
   refine ⟨0, Group.extStart_live0, Or.inl ⟨?_, rfl, rfl⟩⟩
   exact Group.extStart_live0
 
 private theorem suspendCore_neNoRule : Group.suspendCoreRule ≠ noRule := by
   unfold Group.suspendCoreRule
-  apply ruleFromExists_neNoRule Group.suspendCoreOk Group.suspendCoreStep
+  apply ruleFromExists_neNoRule (fun u c => Group.suspendCoreOk c u) Group.suspendCoreStep
     (fun u c => Group.suspendCoreAfter c u) ErrorKind.brokenLockDiscipline 0
   intro h
-  rw [neEmpty_contexts_none] at h
-  exact h rfl
+  exact h.1 (neEmpty_contexts_none 0)
 
 private theorem resumeArrival_neNoRule : Group.resumeArrivalRule ≠ noRule := by
-  unfold Group.resumeArrivalRule
-  apply ruleFromExists_neNoRule (fun u c => Group.resumeArrivalOk c u)
-    (fun c => Group.resumeArrivalStep c neEmptySys)
-    (fun u c => Group.resumeArrivalAfter c u) ErrorKind.brokenLockDiscipline 0
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .brokenLockDiscipline))
+  refine ⟨0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   rcases h with ⟨reason, hreason⟩
   change Ref.Status.running = Ref.Status.held reason at hreason
   cases hreason
 
 private theorem lane_neNoRule : Group.laneRule ≠ noRule := by
-  unfold Group.laneRule
-  apply ruleFromExists_neNoRule (fun u p => Group.laneOk p.1 p.2 u)
-    (fun p => Group.laneStep p.1 p.2)
-    (fun u p => Group.applyStep u (Group.laneStep p.1 p.2)) ErrorKind.accessWithoutHandle (0, 0)
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
+  refine ⟨0, 0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   exact neEmpty_notActive 0 h.1
 
 private theorem barrier_neNoRule : Group.barrierRule ≠ noRule := by
-  unfold Group.barrierRule
-  apply ruleFromExists_neNoRule (fun u p => Group.barrierOk p.1 p.2 u)
-    (fun p => Group.barrierStep p.1 p.2)
-    (fun u p => Group.applyStep u (Group.barrierStep p.1 p.2)) ErrorKind.accessWithoutHandle (0, 0)
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
+  refine ⟨0, 0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   exact neEmpty_notActive 0 h.1
 
 private theorem specialCell_neNoRule : Group.specialCellRule ≠ noRule := by
-  unfold Group.specialCellRule
-  apply ruleFromExists_neNoRule (fun u p => Group.specialCellOk p.1 p.2 u)
-    (fun p => Group.specialCellStep p.1 p.2)
-    (fun u p => Group.applyStep u (Group.specialCellStep p.1 p.2)) ErrorKind.accessWithoutHandle
-    (0, BSpecialCell.matrix)
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
+  refine ⟨0, BSpecialCell.matrix, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   exact neEmpty_notActive 0 h.1
 
 private theorem redundantCompare_neNoRule : Group.redundantCompareRule ≠ noRule := by
-  unfold Group.redundantCompareRule
-  apply ruleFromExists_neNoRule (fun u p => Group.redundantCompareOk p.1 p.2.1 p.2.2 u)
-    (fun p => Group.redundantCompareStep p.1 p.2.1 p.2.2)
-    (fun u p => Group.applyStep u (Group.redundantCompareStep p.1 p.2.1 p.2.2))
-    ErrorKind.accessWithoutHandle (0, (0, 0))
+  apply fires_neNoRule (s := neEmptySys) (t := neEmptySys) (e := some (.error .accessWithoutHandle))
+  refine ⟨0, 0, 0, Or.inr ⟨?_, rfl, rfl⟩⟩
   intro h
   exact neEmpty_notActive 0 h.1
 
