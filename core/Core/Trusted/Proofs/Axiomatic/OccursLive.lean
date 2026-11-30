@@ -280,10 +280,12 @@ theorem occursCreatedOnce : ∀ a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2,
   obtain ⟨c', dur', hbe⟩ := hb
   have ha10 := allocCases a c base s1 gen o1 l1 k1 p1 dur hae
   have hb10 := allocCases b c' base s2 gen o2 l2 k2 p2 dur' hbe
-  rcases ha10.2 with h | h | h | h | h | h | h | h | h | h <;>
+  obtain ⟨_, _, _, _, _, _, haOr⟩ := ha10
+  obtain ⟨_, _, _, _, _, _, hbOr⟩ := hb10
+  rcases haOr with h | h | h | h | h | h | h | h | h | h <;>
     obtain ⟨rfl, hB, _, _⟩ := h <;> subst hB <;>
-    (rcases hb10.2 with h' | h' | h' | h' | h' | h' | h' | h' | h' | h' <;>
-      (obtain ⟨rfl, hB', _, _⟩ := h' <;> omega)
+    (rcases hbOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h' <;>
+      (obtain ⟨rfl, hB', _, _⟩ := h' <;> omega))
 
 /-- Allocations of the witness run never overlap. -/
 theorem occursDisjoint : Disjoint occursX := by
@@ -292,15 +294,15 @@ theorem occursDisjoint : Disjoint occursX := by
   obtain ⟨c', dur', hbe⟩ := hb
   have ha10 := allocCases a c b1 s1 g1 o1 l1 k1 p1 dur hae
   have hb10 := allocCases b c' b2 s2 g2 o2 l2 k2 p2 dur' hbe
-  obtain ⟨_, hs1, _, _, _, _, _⟩ := ha10
-  obtain ⟨_, hs2, _, _, _, _, _⟩ := hb10
+  obtain ⟨_, hs1, _, _, _, _, haOr⟩ := ha10
+  obtain ⟨_, hs2, _, _, _, _, hbOr⟩ := hb10
   subst hs1
   subst hs2
   have hBeq : b1 = b2 := by omega
   subst hBeq
-  rcases ha10.2 with h | h | h | h | h | h | h | h | h | h <;>
+  rcases haOr with h | h | h | h | h | h | h | h | h | h <;>
     obtain ⟨rfl, hB, _, _⟩ := h <;> subst hB <;>
-    (rcases hb10.2 with h' | h' | h' | h' | h' | h' | h' | h' | h' | h' <;>
-      (obtain ⟨rfl, hB', _, _⟩ := h' <;> exact False.elim (by omega : False))
+    (rcases hbOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h' <;>
+      (obtain ⟨rfl, hB', _, _⟩ := h' <;> exact False.elim (by omega : False)))
 
 end Gabbro.Core.Axiomatic
