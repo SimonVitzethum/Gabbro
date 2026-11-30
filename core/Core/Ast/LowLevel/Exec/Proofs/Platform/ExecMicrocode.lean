@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Exec.Proofs.ExecCommon
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecCommon
 
 @[expose] public section
 
@@ -31,14 +31,18 @@ private theorem microcodeEindeutig : ExecEindeutigAussage .cpuUpdateMicrocode :=
       | cpuUpdateMicrocode blob' failure' =>
           simp only [ExecTree.production] at hfirst hsecond
           have hb : blob = blob' := by
-            have h1 : tokens[4]? = some (Token.word blob.val) := by rw [hfirst]; simp
-            have h2 : tokens[4]? = some (Token.word blob'.val) := by rw [hsecond]; simp
+            have h1 : tokens[4]? = some (Token.word blob.val) := by rw [hfirst]; rfl
+            have h2 : tokens[4]? = some (Token.word blob'.val) := by rw [hsecond]; rfl
             have hw := h1.symm.trans h2
             simp only [Option.some.injEq] at hw
             exact Subtype.ext (by simpa only [Token.word.injEq] using hw)
           have hf : failure = failure' := by
-            have h1 : tokens.reverse[1]? = some (Token.word failure.val) := by rw [hfirst]; simp
-            have h2 : tokens.reverse[1]? = some (Token.word failure'.val) := by rw [hsecond]; simp
+            have h1 : execSecondLast tokens = some (Token.word failure.val) := by
+              rw [hfirst]
+              exact execMicrocodeFailureTokens blob failure
+            have h2 : execSecondLast tokens = some (Token.word failure'.val) := by
+              rw [hsecond]
+              exact execMicrocodeFailureTokens blob' failure'
             have hw := h1.symm.trans h2
             simp only [Option.some.injEq] at hw
             exact Subtype.ext (by simpa only [Token.word.injEq] using hw)
@@ -82,7 +86,8 @@ private theorem microcodeMeaning : MicrocodeMeaningAussage := by
 
 theorem coreArrival : CoreArrivalAussage := by
   intro regions core
-  simp [execBoot]
+  simp only [execBoot, ↓reduceIte, Bool.true_eq_false, Bool.false_eq_true]
+  trivial
 
 private def mcStateName' : Identifier := keywordName 's' [] (by decide) (by intro c h; cases h)
 private def mcCodeName : Identifier := keywordName 'f' [] (by decide) (by intro c h; cases h)
@@ -120,8 +125,11 @@ private theorem microcodeJoint : MicrocodeJointAussage := by
       activeRevision := some 1
       result := some (.microcodeUpdated 1) }
     have heval : op.evaluate s entryContext = some next := by
-      simp [op, ExecInstruction.evaluate, microcodeRowOf, s, mcState, Function.update_self, next,
-        row, I.startzustand, execProgram, Zustand.start, execBoot, entryContext]
+      simp only [op, ExecInstruction.evaluate, microcodeRowOf, s, mcState,
+        Function.update_self, next, row, I.startzustand, execProgram, Zustand.start,
+        execBoot, entryContext, Option.isSome_some, Option.getD_some, not_false_eq_true, and_true, true_and,
+      ↓reduceIte, Bool.false_eq_true, Bool.true_eq_false, List.find?_cons, List.find?_nil,
+      beq_iff_eq, decide_eq_true_eq, execOneBeqOne]
     refine ⟨mcScope, tree, op, s, entryContext, next, mcElab, heval, 1, ?_, rfl⟩
     rfl
   · let tree : ExecTree .cpuUpdateMicrocode := .cpuUpdateMicrocode mcBlobName mcFailureName
@@ -130,8 +138,11 @@ private theorem microcodeJoint : MicrocodeJointAussage := by
     let next : ExecFrame := { (s.lokal entryContext) with
       result := some (.microcodeElse 1) }
     have heval : op.evaluate s entryContext = some next := by
-      simp [op, ExecInstruction.evaluate, microcodeRowOf, s, mcState, Function.update_self, next,
-        row, I.startzustand, execProgram, Zustand.start, execBoot, entryContext]
+      simp only [op, ExecInstruction.evaluate, microcodeRowOf, s, mcState,
+        Function.update_self, next, row, I.startzustand, execProgram, Zustand.start,
+        execBoot, entryContext, Option.isSome_some, Option.getD_some, not_false_eq_true, and_true, true_and,
+      ↓reduceIte, Bool.false_eq_true, Bool.true_eq_false, List.find?_cons, List.find?_nil,
+      beq_iff_eq, decide_eq_true_eq, execOneBeqOne]
     refine ⟨mcScope, tree, op, s, entryContext, next, mcElab, heval, ?_⟩
     rfl
 

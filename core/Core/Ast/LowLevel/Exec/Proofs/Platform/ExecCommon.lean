@@ -96,17 +96,15 @@ theorem execIdentListOfTokens {a b : List Identifier}
       cases b with
       | nil => rfl
       | cons y ys =>
-          have hl := congrArg List.length h
-          simp only [List.length_nil, List.length_intersperse, List.length_map,
-            List.length_cons] at hl
-          omega
+          cases ys with
+          | nil => simp at h
+          | cons z zs => simp at h
   | cons x xs ih =>
       cases b with
       | nil =>
-          have hl := congrArg List.length h
-          simp only [List.length_nil, List.length_intersperse, List.length_map,
-            List.length_cons] at hl
-          omega
+          cases xs with
+          | nil => simp at h
+          | cons w ws => simp at h
       | cons y ys =>
           cases xs with
           | nil =>
@@ -128,10 +126,7 @@ theorem execIdentListOfTokens {a b : List Identifier}
                     simpa only [Token.word.injEq] using hword
                   have hxy : x = y := Subtype.ext hval
                   subst y
-                  have hl := congrArg List.length h
-                  simp only [List.length_intersperse, List.length_map, List.length_cons,
-                    List.length_nil] at hl
-                  omega
+                  simp at h
           | cons w ws =>
               cases ys with
               | nil =>
@@ -142,10 +137,7 @@ theorem execIdentListOfTokens {a b : List Identifier}
                     simpa only [Token.word.injEq] using hword
                   have hxy : x = y := Subtype.ext hval
                   subst y
-                  have hl := congrArg List.length h
-                  simp only [List.length_intersperse, List.length_map, List.length_cons,
-                    List.length_nil] at hl
-                  omega
+                  simp at h
               | cons z zs =>
                   injection h with hheadEq htail1
                   injection htail1 with hcomma htail
@@ -155,9 +147,23 @@ theorem execIdentListOfTokens {a b : List Identifier}
                   subst y
                   exact congrArg (List.cons x) (ih htail)
 
+theorem execOneBeqOne : (1 == 1) = true := by decide
+
 theorem execCommaNeClose : comma != closeParen := by decide
 
 theorem execIdentWordNeClose (i : Identifier) : Token.word i.val != closeParen := by rfl
+theorem execCloseParenStop : (closeParen != closeParen) = false := by decide
+
+theorem execTakeWhileSingle (i : Identifier) (tail : List Token) :
+    (Token.word i.val :: closeParen :: tail).takeWhile (fun t => t != closeParen) =
+      [Token.word i.val] := by
+  rw [List.takeWhile_cons]
+  rw [if_pos (execIdentWordNeClose i)]
+  rw [List.takeWhile_cons]
+  rw [if_neg (by
+    intro h
+    rw [execCloseParenStop] at h
+    cases h)]
 
 theorem execArgsTakeWhile (args : List Identifier) (tail : List Token) :
     ((args.map (fun a => Token.word a.val)).intersperse comma ++ closeParen :: tail).takeWhile
@@ -167,10 +173,79 @@ theorem execArgsTakeWhile (args : List Identifier) (tail : List Token) :
   | nil => rfl
   | cons x xs ih =>
       cases xs with
-      | nil => simp [execIdentWordNeClose]
+      | nil =>
+          change (Token.word x.val :: closeParen :: tail).takeWhile
+              (fun t => t != closeParen) = [Token.word x.val]
+          exact execTakeWhileSingle x tail
       | cons y ys =>
-          simp [execIdentWordNeClose, execCommaNeClose]
-          simpa only [List.map_cons] using ih
+          simp only [List.map_cons, List.intersperse_cons_cons, List.cons_append,
+            List.takeWhile_cons, execIdentWordNeClose, execCommaNeClose, ↓reduceIte]
+          exact congrArg (fun l => Token.word x.val :: comma :: l) ih
+
+def execSecondLast {α : Type} (xs : List α) : Option α :=
+  match xs.reverse with
+  | [] => none
+  | [_] => none
+  | _ :: y :: _ => some y
+
+def execFourthLast {α : Type} (xs : List α) : Option α :=
+  match xs.reverse with
+  | [] => none
+  | [_] => none
+  | [_, _] => none
+  | [_, _, _] => none
+  | _ :: _ :: _ :: w :: _ => some w
+
+def execThirdLast {α : Type} (xs : List α) : Option α :=
+  match xs.reverse with
+  | [] => none
+  | [_] => none
+  | [_, _] => none
+  | _ :: _ :: z :: _ => some z
+
+theorem execSecondLastAppend {α : Type} (xs : List α) (a b : α) :
+    execSecondLast (xs ++ [a, b]) = some a := by
+  simp only [execSecondLast, List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append]
+
+theorem execFourthLastAppend {α : Type} (xs : List α) (a b c d : α) :
+    execFourthLast (xs ++ [a, b, c, d]) = some a := by
+  simp only [execFourthLast, List.reverse_append, List.reverse_cons, List.reverse_nil,
+    List.nil_append, List.cons_append]
+
+theorem execThirdLastAppend {α : Type} (xs : List α) (a b c : α) :
+    execThirdLast (xs ++ [a, b, c]) = some a := by
+  simp only [execThirdLast, List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append]
+
+theorem execSuspendFailureTokens (resume failure : Identifier) (args : List Identifier) :
+    execSecondLast ([keyword "suspend", keyword "system", keyword "resume", keyword "at",
+      .word resume.val, openParen] ++ (args.map (fun a => .word a.val)).intersperse comma ++
+      [closeParen, keyword "else", .word failure.val, semicolon]) = some (.word failure.val) := by
+  simp only [execSecondLast, execThirdLast, List.reverse_append, List.reverse_cons,
+    List.reverse_nil, List.nil_append, List.cons_append]
+
+theorem execMicrocodeFailureTokens (blob failure : Identifier) :
+    execSecondLast ([keyword "cpu", dot, keyword "update", keyword "microcode", .word blob.val,
+      keyword "else", .word failure.val, semicolon]) = some (.word failure.val) := by
+  simp only [execSecondLast, List.reverse_append, List.reverse_cons,
+    List.reverse_nil, List.nil_append, List.cons_append]
+
+theorem execStartCoreFailureTokens (core target stack failure : Identifier)
+    (args : List Identifier) :
+    execSecondLast ([keyword "start", keyword "core", .word core.val, keyword "at",
+      .word target.val, openParen] ++ (args.map (fun a => .word a.val)).intersperse comma ++
+      [closeParen, keyword "stack", .word stack.val, keyword "else", .word failure.val,
+        semicolon]) = some (.word failure.val) := by
+  simp only [execSecondLast, List.reverse_append, List.reverse_cons,
+    List.reverse_nil, List.nil_append, List.cons_append]
+
+theorem execStartCoreStackTokens (core target stack failure : Identifier)
+    (args : List Identifier) :
+    execFourthLast ([keyword "start", keyword "core", .word core.val, keyword "at",
+      .word target.val, openParen] ++ (args.map (fun a => .word a.val)).intersperse comma ++
+      [closeParen, keyword "stack", .word stack.val, keyword "else", .word failure.val,
+        semicolon]) = some (.word stack.val) := by
+  simp only [execFourthLast, List.reverse_append, List.reverse_cons,
+    List.reverse_nil, List.nil_append, List.cons_append]
 
 theorem execHeadAt (k : Katalog) (code : List ExecInstruction) (s : ExecState)
     (op : ExecInstruction) (i : Nat) (hstatus : s.status entryContext = .laeuft)

@@ -1,7 +1,7 @@
 module
 
-public import Core.Ast.LowLevel.Exec.Proofs.ExecCommon
-public import Core.Ast.LowLevel.Exec.Proofs.ExecMicrocode
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecCommon
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecMicrocode
 
 @[expose] public section
 
@@ -33,26 +33,34 @@ private theorem startCoreEindeutig : ExecEindeutigAussage .startCore := by
       | startCore core' target' arguments' stack' failure' =>
           simp only [ExecTree.production] at hfirst hsecond
           have hcore : core = core' := by
-            have h1 : tokens[2]? = some (Token.word core.val) := by rw [hfirst]; simp
-            have h2 : tokens[2]? = some (Token.word core'.val) := by rw [hsecond]; simp
+            have h1 : tokens[2]? = some (Token.word core.val) := by rw [hfirst]; rfl
+            have h2 : tokens[2]? = some (Token.word core'.val) := by rw [hsecond]; rfl
             have hw := h1.symm.trans h2
             simp only [Option.some.injEq] at hw
             exact Subtype.ext (by simpa only [Token.word.injEq] using hw)
           have htarget : target = target' := by
-            have h1 : tokens[4]? = some (Token.word target.val) := by rw [hfirst]; simp
-            have h2 : tokens[4]? = some (Token.word target'.val) := by rw [hsecond]; simp
+            have h1 : tokens[4]? = some (Token.word target.val) := by rw [hfirst]; rfl
+            have h2 : tokens[4]? = some (Token.word target'.val) := by rw [hsecond]; rfl
             have hw := h1.symm.trans h2
             simp only [Option.some.injEq] at hw
             exact Subtype.ext (by simpa only [Token.word.injEq] using hw)
           have hstack : stack = stack' := by
-            have h1 : tokens.reverse[3]? = some (Token.word stack.val) := by rw [hfirst]; simp
-            have h2 : tokens.reverse[3]? = some (Token.word stack'.val) := by rw [hsecond]; simp
+            have h1 : execFourthLast tokens = some (Token.word stack.val) := by
+              rw [hfirst]
+              exact execStartCoreStackTokens core target stack failure arguments
+            have h2 : execFourthLast tokens = some (Token.word stack'.val) := by
+              rw [hsecond]
+              exact execStartCoreStackTokens core' target' stack' failure' arguments'
             have hw := h1.symm.trans h2
             simp only [Option.some.injEq] at hw
             exact Subtype.ext (by simpa only [Token.word.injEq] using hw)
           have hfailure : failure = failure' := by
-            have h1 : tokens.reverse[1]? = some (Token.word failure.val) := by rw [hfirst]; simp
-            have h2 : tokens.reverse[1]? = some (Token.word failure'.val) := by rw [hsecond]; simp
+            have h1 : execSecondLast tokens = some (Token.word failure.val) := by
+              rw [hfirst]
+              exact execStartCoreFailureTokens core target stack failure arguments
+            have h2 : execSecondLast tokens = some (Token.word failure'.val) := by
+              rw [hsecond]
+              exact execStartCoreFailureTokens core' target' stack' failure' arguments'
             have hw := h1.symm.trans h2
             simp only [Option.some.injEq] at hw
             exact Subtype.ext (by simpa only [Token.word.injEq] using hw)
@@ -106,9 +114,7 @@ private theorem startCoreMeaning : StartCoreMeaningAussage := by
       cases h
       refine ⟨hcond.1, hcond.2, ?_, ?_, rfl⟩
       · intro hf
-        have ht : (s.lokal c).serviceAntwort = true := by
-          cases hb : (s.lokal c).serviceAntwort <;> simp_all
-        rw [ht] at hf
+        rw [hans] at hf
         cases hf
       · intro _ht
         exact ⟨rfl, rfl⟩
@@ -118,9 +124,12 @@ private theorem startCoreMeaning : StartCoreMeaningAussage := by
       · intro _hf
         exact ⟨rfl, rfl, rfl⟩
       · intro ht
-        have hf : (s.lokal c).serviceAntwort = false := by
-          cases hb : (s.lokal c).serviceAntwort <;> simp_all
-        rw [hf] at ht
+        have hf' : (s.lokal c).serviceAntwort = false := by
+          cases hb : (s.lokal c).serviceAntwort
+          · rfl
+          · exfalso
+            exact hans hb
+        rw [hf'] at ht
         cases ht
   · cases h
 
@@ -161,8 +170,11 @@ private theorem startCoreJoint : StartCoreJointAussage := by
     let next : ExecFrame := { (s.lokal entryContext) with
       result := some (.coreStarted 0 0) }
     have heval : op.evaluate s entryContext = some next := by
-      simp [op, ExecInstruction.evaluate, s, scState, Function.update_self, next,
-        I.startzustand, execProgram, Zustand.start, execBoot, entryContext]
+      simp only [op, ExecInstruction.evaluate, s, scState, Function.update_self, next,
+        I.startzustand, execProgram, Zustand.start, execBoot, entryContext,
+        Option.isSome_some, Option.getD_some, not_false_eq_true, and_true, true_and,
+      ↓reduceIte, Bool.false_eq_true, Bool.true_eq_false, List.find?_cons, List.find?_nil,
+      beq_iff_eq, decide_eq_true_eq, execOneBeqOne]
     refine ⟨scScope, tree, op, s, entryContext, next, scElab, heval, ?_⟩
     rfl
   · let tree : ExecTree .startCore :=
@@ -172,8 +184,11 @@ private theorem startCoreJoint : StartCoreJointAussage := by
     let next : ExecFrame := { (s.lokal entryContext) with
       result := some (.coreStartElse 1) }
     have heval : op.evaluate s entryContext = some next := by
-      simp [op, ExecInstruction.evaluate, s, scState, Function.update_self, next,
-        I.startzustand, execProgram, Zustand.start, execBoot, entryContext]
+      simp only [op, ExecInstruction.evaluate, s, scState, Function.update_self, next,
+        I.startzustand, execProgram, Zustand.start, execBoot, entryContext,
+        Option.isSome_some, Option.getD_some, not_false_eq_true, and_true, true_and,
+      ↓reduceIte, Bool.false_eq_true, Bool.true_eq_false, List.find?_cons, List.find?_nil,
+      beq_iff_eq, decide_eq_true_eq, execOneBeqOne]
     refine ⟨scScope, tree, op, s, entryContext, next, scElab, heval, ?_⟩
     rfl
 

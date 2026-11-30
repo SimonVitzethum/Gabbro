@@ -11,9 +11,9 @@ public import Core.Ast.LowLevel.Exec.Proofs.ExecEntry
 public import Core.Ast.LowLevel.Exec.Proofs.ExecCaps
 public import Core.Ast.LowLevel.Exec.Proofs.ExecCycles
 public import Core.Ast.LowLevel.Exec.Proofs.ExecAttestJointProofs
-public import Core.Ast.LowLevel.Exec.Proofs.ExecSuspend
-public import Core.Ast.LowLevel.Exec.Proofs.ExecMicrocode
-public import Core.Ast.LowLevel.Exec.Proofs.ExecStartCore
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecSuspend
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecMicrocode
+public import Core.Ast.LowLevel.Exec.Proofs.Platform.ExecStartCore
 
 namespace Gabbro.Core.Ast.LowLevel
 
