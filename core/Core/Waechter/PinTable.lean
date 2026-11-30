@@ -168,7 +168,16 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.IrqMaskiertAtomarAussage, 3589692238671203957),
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltRahmenAussage, 7718700285144629876),
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltErfuellbarAussage, 10579121864423085419),
-  (`Gabbro.Core.Ast.LowLevel.IrqLaufVerfeinerungAussage, 15828424484904046290)
+  (`Gabbro.Core.Ast.LowLevel.IrqLaufVerfeinerungAussage, 15828424484904046290),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.ExplainsConfigAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.ExplainsConfigErfuellbarAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.ExplainsConfigAcceptedErfuellbarAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.RankCycleExplainsAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.RankCycleErfuellbarAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.RankCycleAcceptedErfuellbarAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowExplainsAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowErfuellbarAussage, 0),
+  (`Gabbro.Core.Annahme.Erklaerung.Fluss.FlowAcceptedErfuellbarAussage, 0)
 ]
 
 end Gabbro.Core.Waechter
