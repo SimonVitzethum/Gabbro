@@ -105,7 +105,9 @@ def sxAbbildung : Abbildung sxGraph txGraph sxZuTx where
     intro a hz hnsc
     cases a <;> simp only [sxGraph, txGraph, sxLab, txLab, sxZuTx, Graph.istZaun,
       Graph.istSCZaun, Graph.modus, Graph.liest, Graph.schreibt, Graph.barriere,
-      Art.liest, Art.schreibt, reduceCtorEq] at hz hnsc ⊢ <;> contradiction
+      Graph.istRmw, Art.liest, Art.schreibt, reduceCtorEq, not_false_eq_true,
+      not_true_eq_false, false_or, or_false, true_or, or_true, false_and, and_false,
+      true_and, and_true] at hz hnsc ⊢ <;> contradiction
   po := by
     intro a b
     cases a <;> cases b <;>
@@ -131,10 +133,11 @@ def sxAbbildung : Abbildung sxGraph txGraph sxZuTx where
       cases b <;> simp only [sxGraph, sxPo, reduceCtorEq] at hp ⊢ <;> contradiction
     subst b
     right
-    refine ⟨TxEreignis.zs, ?_, ?_, ?_⟩
-    · simp only [txGraph, txLab, Graph.barriere, Graph.istZaun, Graph.istRmw, reduceCtorEq]
-    · simp only [sxGraph, txGraph, sxZuTx, sxPo, txPo, reduceCtorEq]
-    · simp only [sxGraph, txGraph, sxZuTx, sxPo, txPo, reduceCtorEq]
+    refine ⟨TxEreignis.zs, ?_, ?_, ?_⟩ <;>
+      simp only [txGraph, txLab, Graph.barriere, Graph.istZaun, Graph.istRmw, sxGraph,
+        sxZuTx, sxPo, txPo, reduceCtorEq, not_false_eq_true, not_true_eq_false,
+        false_or, or_false, true_or, or_true, false_and, and_false, true_and, and_true] <;>
+      decide
   scZaun := by
     intro a hz
     cases a <;> simp only [sxGraph, sxLab, Graph.istSCZaun, Graph.istZaun, Graph.modus,
