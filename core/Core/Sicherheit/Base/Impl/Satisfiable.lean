@@ -137,7 +137,9 @@ def witnessRun : List BaseConfig :=
 theorem step_c0 : BaseStep c0 c1 := by rfl
 theorem step_c1 : BaseStep c1 c2 := by rfl
 theorem step_c2 : BaseStep c2 c3 := by rfl
-theorem step_c3 : BaseStep c3 c4 := by rfl
+theorem step_c3 : BaseStep c3 c4 := by
+  change baseStep c3 = some c4
+  rfl
 theorem step_c4 : BaseStep c4 c5 := by rfl
 theorem step_c5 : BaseStep c5 c6 := by rfl
 theorem step_c6 : BaseStep c6 c7 := by rfl
