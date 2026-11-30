@@ -36,9 +36,12 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
       case erwarte ziel region index erwartet typ modus =>
           by_cases hmatch : (0 : Int) = erwartet
           · simp only [Befehl.auswerten, Zugriffsform.uebertrag, hmatch, if_true,
-              Rahmen.bindeGelesen, Rahmen.schreibe, schnittSprungZiele,
-              List.mem_union_iff, List.mem_singleton]
-            exact Or.inr (List.mem_singleton_self _)
+              Rahmen.bindeGelesen, Rahmen.schreibe, Rahmen.halt, schnittSprungZiele,
+              List.mem_union_iff, List.mem_singleton, reduceCtorEq] at hstop ⊢
+            repeat' split at *
+            all_goals first
+              | exact Or.inr (List.mem_singleton_self _)
+              | contradiction
           · simp only [Befehl.auswerten, Zugriffsform.uebertrag, hmatch, if_false] at hmove
             exact (hmove rfl).elim
       all_goals
