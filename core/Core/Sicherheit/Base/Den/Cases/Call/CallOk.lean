@@ -31,10 +31,6 @@ theorem callDirect_start_eq_braced {functions : List BFunction} {result : Option
       simp only [stepCore, found, Option.getD, enterDirect, bound, enterBraced, mk, hbody]
       congr
 
-end Gabbro.Core.Base.Den
-
-end
-
 /-- A direct call whose callee returns resumes the caller: the return search consumes the call frame
     and the trailing done block pops in one counted step. -/
 theorem denSound_callOk_returned {functions : List BFunction} {result : Option (Ty .value)}
@@ -77,3 +73,7 @@ theorem denSound_callOk_returned {functions : List BFunction} {result : Option (
   · unfold final
     simp only [DenTarget]
     congr
+
+end Gabbro.Core.Base.Den
+
+end
