@@ -102,9 +102,6 @@ theorem activeLoopsInv_of_configGood {invs : (l : LoopSite) → LoopInv l} {func
       | block _ => simp only [ActiveLoopsInv, hrest]
       | braced _ _ => simp only [ActiveLoopsInv, hrest]
 
-end Gabbro.Core.Base.Impl
-
-end
 /-- A step that does not expose a loop frame is good by the caller's own checked conditions. The
     premise covers the frame and core forms whose conditions are not yet in the invariant. -/
 def OtherStepGoodAussage : Prop :=
@@ -181,6 +178,8 @@ theorem baseStep_good : BaseStepGoodAussage := by
                       exact hother invs functions hgood (by
                         simpa only [hrest, BaseStep, baseStep, hstatus] using step) (by
                         simp only [hrest])
+
+end Gabbro.Core.Base.Impl
 
 end Gabbro.Core.Base.Impl
 
