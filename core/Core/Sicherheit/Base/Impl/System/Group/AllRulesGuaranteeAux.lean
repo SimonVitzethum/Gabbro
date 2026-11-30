@@ -43,7 +43,7 @@ theorem guaranteesSplit_good {α : Type} {Q : BaseSystem → BaseSystem → α �
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
     exact refGood_of_guarantees s.toRef (step p) hg
   · rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 theorem stepRuleCase_good {α : Type} {P : BaseSystem → α → Prop} {step : α → Ref.Step}
     {rule : GroupRule} (hc : Group.StepRuleCase P step rule) :
@@ -72,8 +72,8 @@ theorem memoryGood : GroupRulesGuarantee refStepGood Memory.memGroupRules := by
 
 /-- Locks and waits: a lock step is good by its Aussage, a wait emits no reference step. -/
 theorem lockAcquireGood (rank : Nat → Nat) : GroupRuleGuarantee refStepGood (lockAcquireRule rank) := by
-  apply guaranteesSplit_good (Q := fun s t p =>
-    lockAcquireOk rank s p.1 p.2 ∧ t.toRef = Ref.Step.apply s.toRef (lockAcquireStep rank p.1 p.2) ∧
+  apply guaranteesSplit_good (α := Nat × Nat) (step := fun p : Nat × Nat => lockAcquireStep rank p.1 p.2)
+    (Q := fun s t p => lockAcquireOk rank s p.1 p.2 ∧ t.toRef = Ref.Step.apply s.toRef (lockAcquireStep rank p.1 p.2) ∧
       Ref.lockDisciplineAt s.toRef (lockAcquireStep rank p.1 p.2))
   intro s e t hr
   rcases lockAcquire rank s e t hr with
@@ -82,8 +82,8 @@ theorem lockAcquireGood (rank : Nat → Nat) : GroupRuleGuarantee refStepGood (l
   · exact Or.inr ⟨k, he, ht⟩
 
 theorem lockReleaseGood : GroupRuleGuarantee refStepGood lockReleaseRule := by
-  apply guaranteesSplit_good (Q := fun s t p =>
-    lockReleaseOk s p.1 p.2 ∧ t.toRef = Ref.Step.apply s.toRef (lockReleaseStep p.1 p.2) ∧
+  apply guaranteesSplit_good (α := Nat × Nat) (step := fun p : Nat × Nat => lockReleaseStep p.1 p.2)
+    (Q := fun s t p => lockReleaseOk s p.1 p.2 ∧ t.toRef = Ref.Step.apply s.toRef (lockReleaseStep p.1 p.2) ∧
       Ref.lockDisciplineAt s.toRef (lockReleaseStep p.1 p.2))
   intro s e t hr
   rcases lockRelease s e t hr with ⟨c, l, hok, he, htref, hdis, hg⟩ | ⟨k, he, ht⟩
@@ -97,7 +97,7 @@ theorem waitConditionGood (rank : Nat → Nat) :
   · rw [hs.2.1]
     simp only [BaseEvent.toRefOpt]
   · rw [hs.2.1]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- The outside-question rules emit only `recv` and `ask` steps, which carry all properties. -/
 theorem askGood : GroupRuleGuarantee refStepGood askRule := by
@@ -110,14 +110,14 @@ theorem askGood : GroupRuleGuarantee refStepGood askRule := by
       rw [he]
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.memorySafeAt,
         Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt,
-        Ref.erasureAt, Ref.confinementAt]
+        Ref.erasureAt, Ref.confinementAt, reduceCtorEq, and_self, and_true, true_and, true_or]
     · rcases hB with ⟨q, _, _, he, ht⟩
       rw [he]
       simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.memorySafeAt,
         Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt,
-        Ref.erasureAt, Ref.confinementAt]
+        Ref.erasureAt, Ref.confinementAt, reduceCtorEq, and_self, and_true, true_and, true_or]
   · rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 theorem consumeAnswerGood : GroupRuleGuarantee refStepGood consumeAnswerRule := by
   intro s t e hr
@@ -126,9 +126,9 @@ theorem consumeAnswerGood : GroupRuleGuarantee refStepGood consumeAnswerRule := 
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.memorySafeAt,
       Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt,
-      Ref.erasureAt, Ref.confinementAt]
+      Ref.erasureAt, Ref.confinementAt, reduceCtorEq, and_self, and_true, true_and, true_or, consumeStep, deviceTransitionStep]
   · rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- A send carries no memory, crypto, leak or erasure obligation; its flow and answer duties are
     exactly the emit precondition. -/
@@ -138,13 +138,13 @@ theorem emitGood : GroupRuleGuarantee refStepGood emitRule := by
   rcases hr with ⟨m, channel, authBy, hpre, hlabel, he, ht⟩ | ⟨hnot, he, ht⟩
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.memorySafeAt,
-      Ref.leakFreeAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt]
+      Ref.leakFreeAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, reduceCtorEq, and_self, and_true, true_and, true_or]
     refine ⟨trivial, ?_, trivial, hlabel, trivial, trivial, trivial⟩
     cases authBy with
     | none => simp only [Ref.toctouFreeAt]
     | some a => simpa only [Ref.toctouFreeAt] using hpre.2 a rfl
   · rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 theorem releaseGood : GroupRuleGuarantee refStepGood releaseRule := by
   intro s t e hr
@@ -153,9 +153,9 @@ theorem releaseGood : GroupRuleGuarantee refStepGood releaseRule := by
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.memorySafeAt,
       Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt,
-      Ref.erasureAt, Ref.confinementAt]
+      Ref.erasureAt, Ref.confinementAt, reduceCtorEq, and_self, and_true, true_and, true_or, consumeStep, deviceTransitionStep]
   · rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Device control: a phase is a plain step; a grant or take-back carries its authority premise. -/
 theorem deviceTransitionGood : GroupRuleGuarantee refStepGood deviceTransitionRule := by
@@ -165,9 +165,9 @@ theorem deviceTransitionGood : GroupRuleGuarantee refStepGood deviceTransitionRu
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.memorySafeAt,
       Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt,
-      Ref.erasureAt, Ref.confinementAt]
+      Ref.erasureAt, Ref.confinementAt, reduceCtorEq, and_self, and_true, true_and, true_or, consumeStep, deviceTransitionStep]
   · rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 theorem deviceLendGood : GroupRuleGuarantee refStepGood deviceLendRule := by
   intro s t e hr
@@ -176,10 +176,10 @@ theorem deviceLendGood : GroupRuleGuarantee refStepGood deviceLendRule := by
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.memorySafeAt,
       Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt,
-      Ref.erasureAt, Ref.confinementAt]
+      Ref.erasureAt, Ref.confinementAt, reduceCtorEq, and_self, and_true, true_and, true_or, consumeStep, deviceTransitionStep]
     exact hok.2.2
   · rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 theorem deviceTakeBackGood : GroupRuleGuarantee refStepGood deviceTakeBackRule := by
   intro s t e hr
@@ -187,10 +187,10 @@ theorem deviceTakeBackGood : GroupRuleGuarantee refStepGood deviceTakeBackRule :
   rcases hr with ⟨d, cap, hok, he, ht⟩ | ⟨hnot, he, ht⟩
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.toctouFreeAt,
-      Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt]
+      Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, reduceCtorEq, and_self, and_true, true_and, true_or]
     exact hok.2.2
   · rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- Device reads and writes carry every property except cryptographic hygiene. -/
 theorem deviceReadGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceReadRule := by
@@ -202,15 +202,15 @@ theorem deviceReadGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceReadRule 
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, goodNoCrypto, Ref.leakFreeAt, Ref.erasureAt]
     refine ⟨devAccessSafe s c dev (s.shared.devices dev) .read cap (Or.inl hok.2) hloc husable ?_,
       ?_, trivial, ?_, ?_, trivial⟩
-    · simp only [Ref.toctouFreeAt]
-    · simp only [Ref.noDownFlowAt]
-    · simp only [Ref.confinementAt]
+    · rfl
+    · rfl
+    · rfl
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 theorem deviceWriteGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceWriteRule := by
   intro s t e hr
@@ -221,15 +221,15 @@ theorem deviceWriteGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceWriteRul
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, goodNoCrypto, Ref.leakFreeAt, Ref.erasureAt]
     refine ⟨devAccessSafe s c dev value .write cap (Or.inr hok.2) hloc husable ?_,
       ?_, trivial, ?_, ?_, trivial⟩
-    · simp only [Ref.toctouFreeAt]
-    · simp only [Ref.noDownFlowAt]
-    · simp only [Ref.confinementAt]
+    · rfl
+    · rfl
+    · rfl
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 theorem deviceFallibleReadGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceFallibleReadRule := by
   intro s t e hr
@@ -240,18 +240,18 @@ theorem deviceFallibleReadGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceF
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, goodNoCrypto, Ref.leakFreeAt, Ref.erasureAt]
     refine ⟨devAccessSafe s c dev (s.shared.devices dev) .read cap (Or.inl hok.2) hloc husable ?_,
       ?_, trivial, ?_, ?_, trivial⟩
-    · simp only [Ref.toctouFreeAt]
-    · simp only [Ref.noDownFlowAt]
-    · simp only [Ref.confinementAt]
+    · rfl
+    · rfl
+    · rfl
   · rcases hr with ⟨dev, hok, he, ht⟩
     rw [he]
     simp only [BaseEvent.toRefOpt]
   · rcases hr with ⟨hracy, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hntrace, hnocap, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 theorem deviceConsumeGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceConsumeRule := by
   intro s t e hr
@@ -267,10 +267,10 @@ theorem deviceConsumeGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceConsum
     · simp only [Ref.confinementAt]
   · rcases hr with ⟨hhandle, hnotok, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
   · rcases hr with ⟨hnohandle, he, ht⟩
     rw [he]
-    simp only [BaseEvent.toRefOpt, errorToRef]
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
 /-- The ten part-two rules are the proven `StepRuleCase` bundles over the empty scaffold. -/
 theorem partTwoGood : GroupRulesGuarantee refStepGood Group.externalGroupRules := by
