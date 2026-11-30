@@ -74,7 +74,7 @@ theorem trivial_start_bereit :
       exact ⟨0, rfl⟩
   obtain ⟨s, zul⟩ := zulStart_erfuellbar hwhw image
   have geladen : E.laden s (H.lade E.bild) = some (I.startzustand E s).2 :=
-    Beobachtung.fragment_geladen p P hwhw zul
+    Beobachtung.fragment_geladen p P (Katalog.hardware_to_core hwhw) zul
   exact ⟨H, s, hw, zul, hwhw, fair, _, geladen, protokoll_start_gut P trivialUnit H s _ geladen⟩
 
 /-- The premises of step preservation hold jointly: the all-`Unit` start state satisfies the
