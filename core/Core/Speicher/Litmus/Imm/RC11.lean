@@ -33,7 +33,7 @@ structure ImmZuRC11 : Prop where
   gleich_symm : ∀ {a b}, I.gleich a b → I.gleich b a
   gleich_trans : ∀ {a b c}, I.gleich a b → I.gleich b c → I.gleich a c
   gleich_po : ∀ a b, I.gleich a b → a = b ∨ G.po a b ∨ G.po b a
-  rf_intern_po : ∀ a b, G.rf a b → I.gleich a b → G.po a b
+  rf_intern_po : ∀ {a b}, G.rf a b → I.gleich a b → G.po a b
   akq : ∀ a, G.liest a → (G.modus a).stark → I.akquire a
   frg : ∀ a, G.schreibt a → (G.modus a).stark → I.freigabe a
   ctrl : ∀ a b, G.po a b → G.liest a → G.schreibt b → ¬ (G.modus a).stark → I.ctrl a b
@@ -142,7 +142,7 @@ theorem pfad_extern_rf_oder_po (L : ImmZuRC11 G I) {a b : E}
               Or.inl rfl⟩
 
 /-- An external reads-from edge whose target reaches its source closes an `ar` cycle. -/
-theorem extern_rf_zyklus_falsch (L : ImmZuRC11 G I) (hk : G.ImmKonsistent I) {x y : E}
+theorem extern_rf_zyklus_falsch (L : ImmZuRC11 G I) (hk : ImmKonsistent G I) {x y : E}
     (hrf : G.rf x y) (hne : ¬ I.gleich x y) (hzyklus : Relation.TransGen G.porf y x) : False := by
   have hxy : G.immAr I x y := immAr_von_rfe ⟨hrf, hne⟩
   have hyx : Relation.TransGen (G.immAr I) y x :=
@@ -151,7 +151,7 @@ theorem extern_rf_zyklus_falsch (L : ImmZuRC11 G I) (hk : G.ImmKonsistent I) {x 
   exact hk.ar x (Relation.TransGen.tail hyx hxy)
 
 /-- **No thin air over the translation.** `po ∪ rf` is acyclic. -/
-theorem ohneLB (L : ImmZuRC11 G I) (hk : G.ImmKonsistent I) : Azyklisch G.porf := by
+theorem ohneLB (L : ImmZuRC11 G I) (hk : ImmKonsistent G I) : Azyklisch G.porf := by
   intro a hcyc
   have hhatrf : (∃ x y, G.rf x y ∧ Relation.TransGen G.porf y x) ∨
       Relation.TransGen G.po a a := by
@@ -192,7 +192,7 @@ end ImmZuRC11
     follows from the translation alone. -/
 def ImmToRC11Aussage : Prop :=
   ∀ (E Ort Wert : Type) (G : Graph E Ort Wert) (I : immZusatz E),
-    G.ImmKonsistent I → ImmZuRC11 G I → G.Konsistent
+    ImmKonsistent G I → ImmZuRC11 G I → G.Konsistent
 
 theorem imm_to_rc11 : ImmToRC11Aussage := by
   intro E Ort Wert G I hk L
