@@ -28,7 +28,8 @@ def CodeAbsPlaceSimAussage : Prop :=
 
 theorem codeAbsPlaceSim : CodeAbsPlaceSimAussage := by
   intro L Ort Wert Raum Grund s c code state h
-  simp only [place, h, withFrame, absCode, Function.update_self, CodeExecMachine.place, List.map_cons]
+  simp only [place, h, Bool.true_eq_false, if_false, withFrame, absCode, Function.update_self,
+    CodeExecMachine.place, List.map_cons]
 
 /-- An inadmissible placement leaves the abstracted machine unchanged. -/
 def CodeAbsPlaceElseAussage : Prop :=
@@ -38,7 +39,7 @@ def CodeAbsPlaceElseAussage : Prop :=
 
 theorem codeAbsPlaceElse : CodeAbsPlaceElseAussage := by
   intro L Ort Wert Raum Grund s c code state h
-  simp only [place, h]
+  simp only [place, h, if_true]
 
 /-- Before an admitted placement no published authority covers the item. -/
 def CodeGBeforeNotExecutableAussage : Prop :=
