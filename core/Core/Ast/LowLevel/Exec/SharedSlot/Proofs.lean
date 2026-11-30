@@ -32,8 +32,8 @@ theorem sharedSlot_elaborate : SharedSlotElaborateAussage := by
                   simp only [elaborateSharedSlot, hr, hb, hh] at helab
                   cases helab
                   exact ⟨r, b, h, hr, hb, hh, rfl⟩
-  | copyToShared from ring slot count elseHandler =>
-      cases hf : scope.buffer from with
+  | copyToShared source ring slot count elseHandler =>
+      cases hf : scope.buffer source with
       | none =>
           simp only [elaborateSharedSlot, hf] at helab
           cases helab
