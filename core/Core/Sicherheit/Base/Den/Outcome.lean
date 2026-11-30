@@ -38,12 +38,6 @@ theorem DenEnv.toEnv_ofEnv_apply (env : Umgebung scope) {ty : Ty .value}
 theorem DenEnv.ofEnv_toEnv_get (env : DenEnv scope) (ty : Ty .value)
     (ref : Local scope ty) : (DenEnv.ofEnv (DenEnv.toEnv env)).get ty ref = env.get ty ref := rfl
 
-/-- The denotational round trip is the identity as an environment. This lemma is applied uniformly
-     wherever an outcome carries a wrapped operational environment back into the denotational one. -/
-theorem DenEnv.ofEnv_toEnv (env : DenEnv scope) : DenEnv.ofEnv (DenEnv.toEnv env) = env := by
-  apply DenEnv.ext_get
-  exact DenEnv.ofEnv_toEnv_get env
-
 /-- Denotational environments that agree at every local are equal. -/
 theorem DenEnv.ext_get {a b : DenEnv scope}
     (h : ∀ ty (ref : Local scope ty), a.get ty ref = b.get ty ref) : a = b := by
@@ -52,6 +46,12 @@ theorem DenEnv.ext_get {a b : DenEnv scope}
   congr
   funext ty ref
   exact h ty ref
+
+/-- The denotational round trip is the identity as an environment. This lemma is applied uniformly
+     wherever an outcome carries a wrapped operational environment back into the denotational one. -/
+theorem DenEnv.ofEnv_toEnv (env : DenEnv scope) : DenEnv.ofEnv (DenEnv.toEnv env) = env := by
+  apply DenEnv.ext_get
+  exact DenEnv.ofEnv_toEnv_get env
 
 /-- A runtime value paired with its type witness, in the denotational namespace. This is the value
     domain of a returned outcome; it is definitionally the same carrier as the small-step slot. -/
