@@ -12,6 +12,7 @@ public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderKopfZaehlung
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderZaehlungBasis
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.FunktionsEintrittUnbedingt
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.ActivationInBodyRun
+public import Core.Ast.Aggregate.InternalState.Beweise.Layout.Run.LaderZaehlungLauf
 public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Ausrichtung.Lader.LaderLauf
 import Init.Omega
 
@@ -78,19 +79,20 @@ theorem installs_aus_loaderCountStrong (p : Fragment) (P : Plattform)
   have bound := zaehl t s atCut c
   omega
 
-/-- The function-bound invariant without a separate install premise, under the
-    explicit loader counting premise. -/
-theorem funktionenPassen_lauf_ohne_installs (p : Fragment) (P : Plattform)
+/-- The function-bound invariant without a separate install premise. The
+    counting leg is derived from the run of the plain unit fragment. -/
+theorem funktionenPassen_lauf_ohne_installs (P : Plattform)
     (bounds : Beobachtung.Schrankendaten Nat Rahmen)
-    {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
-    (run : Laeufe (p.einheit P bounds) h ρ)
-    (u : Ast.Unit) (codeEq : p.code = (programm u).code)
-    (zaehl : ∀ (t : Nat) (s : Zustand), ρ.zeit.zustand t = some s →
-      ∀ c, LaderZaehlung u (s.lokal c))
+    {ρ : Lauf ((fragment .unit u).einheit P bounds)} {h : Katalog.Umgebung}
+    (run : Laeufe ((fragment .unit u).einheit P bounds) h ρ)
+    (u : Ast.Unit) (codeEq : (fragment .unit u).code = (programm u).code)
     (t : Nat) (cut : ρ.zeit.zustand t = some s) : ∀ c, FunktionenPassen (s.lokal c) := by
-  apply funktionenPassen_lauf p P bounds run _ t cut
+  let zaehl : ∀ (t : Nat) (s : Zustand), ρ.zeit.zustand t = some s →
+      ∀ c, LaderZaehlung u (s.lokal c) :=
+    fun t s atCut c => LaderZaehlung_aus_lauf u bounds run t atCut c
+  apply funktionenPassen_lauf (fragment .unit u) P bounds run _ t cut
   intro t' s' c' b atCut head tick name ps res g skip m calls eff bEq
-  exact installs_aus_laderZaehlung p P bounds run u codeEq zaehl
+  exact installs_aus_laderZaehlung (fragment .unit u) P bounds run u codeEq zaehl
     t' s' c' b atCut head tick (name := name) (ps := ps) (res := res) (g := g)
     (skip := skip) (m := m) (calls := calls) (eff := eff) bEq
 
@@ -100,14 +102,12 @@ private theorem finde_mem {funktionen : List Funktion} {name : Identifier} {call
   exact List.mem_of_find?_eq_some h
 
 /-- The entry height at a reached function body without a separate install
-    premise, under the explicit loader counting premise. -/
-theorem funktionsEintritt_laenge_lauf_ohne_installs (p : Fragment) (P : Plattform)
+    premise or an explicit counting premise. -/
+theorem funktionsEintritt_laenge_lauf_ohne_installs (P : Plattform)
     (bounds : Beobachtung.Schrankendaten Nat Rahmen)
-    {ρ : Lauf (p.einheit P bounds)} {h : Katalog.Umgebung}
-    (run : Laeufe (p.einheit P bounds) h ρ)
-    (u : Ast.Unit) (codeEq : p.code = (programm u).code)
-    (zaehl : ∀ (t : Nat) (s : Zustand), ρ.zeit.zustand t = some s →
-      ∀ c, LaderZaehlung u (s.lokal c))
+    {ρ : Lauf ((fragment .unit u).einheit P bounds)} {h : Katalog.Umgebung}
+    (run : Laeufe ((fragment .unit u).einheit P bounds) h ρ)
+    (u : Ast.Unit) (codeEq : (fragment .unit u).code = (programm u).code)
     (t : Nat) (cut : ρ.zeit.zustand t = some s) (c : Kontext)
     {before : Scope} (parameters : List (Parameter before)) (name : Identifier)
     (callee : Funktion) (args : List (Option Dynamisch))
@@ -121,7 +121,7 @@ theorem funktionsEintritt_laenge_lauf_ohne_installs (p : Fragment) (P : Plattfor
   apply funktionsEintritt_laenge before parameters callee args (s.lokal c).globale hparams hkonst
   · rw [rufArgumente_laenge (s.lokal c) 0 callee.parameter callee.parameter args hargconv, hparams]
     simp only [List.length_map]
-  · exact funktionenPassen_lauf_ohne_installs p P bounds run u codeEq zaehl t cut c
+  · exact funktionenPassen_lauf_ohne_installs P bounds run u codeEq t cut c
       callee (finde_mem hfind)
 
 end Gabbro.Core.Ast.InternalState

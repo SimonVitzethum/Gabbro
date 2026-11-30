@@ -51,19 +51,16 @@ private theorem leereUnit_code (u : Ast.Unit) (empty : u = ⟨[], .done⟩) :
   subst u
   rfl
 
-/-- The premise bundle of `installs_aus_laderZaehlung`, `funktionenPassen_lauf_ohne_installs`,
-    `funktionsEintritt_laenge_lauf_ohne_installs` and `activationInBody_run` is jointly
-    satisfiable. The witness is the empty unit on the x86-64 catalogue: a conforming
-    run exists, the fragment code equals the elaborated program, and the program has
-    no global extension at all, which discharges `LaderZaehlung` at every reached
-    frame. -/
+/-- The premise bundle of `funktionenPassen_lauf_ohne_installs` and
+    `funktionsEintritt_laenge_lauf_ohne_installs` is jointly satisfiable. The witness
+    is the empty unit on the x86-64 catalogue: a conforming run exists and the
+    fragment code equals the elaborated program. The counting leg is no longer a
+    premise; `LaderZaehlung_aus_lauf` supplies it at every reached frame. -/
 theorem LaderZaehlung_erfuellbar :
     ∃ (P : Plattform) (u : Ast.Unit) (bounds : Beobachtung.Schrankendaten Nat Rahmen)
       (h : Katalog.Umgebung) (ρ : Lauf ((fragment .unit u).einheit P bounds)),
       Laeufe ((fragment .unit u).einheit P bounds) h ρ ∧
-      (fragment .unit u).code = (programm u).code ∧
-      (∀ (t : Nat) (s : Zustand), ρ.zeit.zustand t = some s →
-        ∀ c, LaderZaehlung u (s.lokal c)) := by
+      (fragment .unit u).code = (programm u).code := by
   let P : Plattform := .x86_64
   let u : Ast.Unit := ⟨[], .done⟩
   obtain ⟨h, s, hw, ρ, zul, fair, run, sameStart, sameHw⟩ :=
@@ -74,20 +71,6 @@ theorem LaderZaehlung_erfuellbar :
       (by
         change (einheitVon P u).bild.gueltig (einheitVon P u).katalog.plattform.ziel
         exact bildGueltig_einheitVon P u)
-  refine ⟨P, u, .leer, h, ρ, run, ?_, ?_⟩
-  · rfl
-  · have codeEq : (programm u).code = [Befehl.starte mainName, Befehl.ende] :=
-      leereUnit_code u rfl
-    have kein : KeinVerlaengertCode (programm u).code := by
-      rw [codeEq]
-      apply keinVerlaengert_vonListe
-      intro b mem
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-      rcases mem with rfl | rfl <;> rfl
-    intro t s' atCut c unactivated position
-    have hnull : zaehleVerlaengert ((programm u).code.take (s'.lokal c).pc) = 0 :=
-      zaehleVerlaengert_take_null kein _
-    rw [hnull]
-    exact Nat.zero_le _
+  exact ⟨P, u, .leer, h, ρ, run, rfl⟩
 
 end Gabbro.Core.Ast.InternalState
