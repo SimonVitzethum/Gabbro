@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.ToRef
+public import Core.Sicherheit.Ref.Properties
 
 /-
   Shared helpers for the external group rules. `Shared.applyStep` copies the effect of a reference
@@ -35,20 +36,21 @@ theorem toRef_applyStep (s : BaseSystem) (st : Ref.Step) :
     ({ s with shared := s.shared.applyStep s.domain st } : BaseSystem).toRef =
       Ref.Step.apply s.toRef st := by
   unfold Shared.applyStep BaseSystem.toRef
-  rfl
+  ext <;> rfl
 
 /-- A copied step leaves every gap field of `Shared` unchanged. -/
 theorem applyStep_gap (sh : Shared) (dom : Ref.Ctx → Ref.Domain) (st : Ref.Step) :
     let sh' := sh.applyStep dom st
     sh'.lockOwner = sh.lockOwner ∧ sh'.lockQueue = sh.lockQueue ∧
     sh'.questions = sh.questions ∧ sh'.devices = sh.devices ∧ sh'.coreOf = sh.coreOf := by
-  rfl
+  dsimp only [Shared.applyStep]
+  exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The compatibility obligation of an external rule: a reference event rewrites the projection as
     `Ref.Step.apply` and satisfies the trace guarantees; an error event invents no reference step and
     changes no state. -/
 def ToRefCompatAussage (s t : BaseSystem) (e : Option BaseEvent) : Prop :=
-  (∀ st, BaseEvent.toRef e = some st →
+  (∀ st, BaseEvent.toRefOpt e = some st →
      t.toRef = Ref.Step.apply s.toRef st ∧
      Ref.memorySafeAt s.toRef st ∧ Ref.toctouFreeAt s.toRef st ∧
      Ref.noDownFlowAt s.toRef st ∧ Ref.confinementAt s.toRef st) ∧
