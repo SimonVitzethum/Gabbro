@@ -51,7 +51,15 @@ theorem seal_zu_versiegelt (ms : List Modul)
             rw [hlt, hieq]
             rfl
           · have hine : i ≠ rs.length := by omega
-            simp only [beq_iff_eq, hlt, hine, Bool.false_eq_true, Bool.true_eq_false]
+            have h1 : (i + 1 == rs.length + 1) = false := by
+              rw [Bool.eq_false_iff]
+              intro ht
+              exact hlt (beq_iff_eq.mp ht)
+            have h2 : (i == rs.length) = false := by
+              rw [Bool.eq_false_iff]
+              intro ht
+              exact hine (beq_iff_eq.mp ht)
+            rw [h1, h2]
       simpa only [List.getElem?_cons_succ, hb] using hm
 
 /-- A successful link seals every module of the plan. -/
