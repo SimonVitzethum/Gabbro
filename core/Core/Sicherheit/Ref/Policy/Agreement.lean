@@ -7,9 +7,10 @@ public import Core.Ast.LowLevel.Exec.ModuleLoad.Syntax
 
 @[expose] public section
 
--- Agreement of the full parser with the trusted policy reader. Only the three policy parts
--- that have a token production in the tree are covered here; clauses, domains, budgets,
--- `protected` parts and `Genuine` descriptors have no reader in the tree and are reported.
+-- Agreement of the full parser with the trusted policy reader for the three parts whose source
+-- production lives in the tree. Clauses, domains, budgets, `protected` parts and `Genuine`
+-- descriptors are covered in AgreementParts, which adds their small source readers and records
+-- the gap to the full grammar.
 -- A statement read by `Parse` reduces to these productions through `Syntax.parse_iff`, so
 -- each theorem below is the agreement for every text whose parse uses that production.
 
