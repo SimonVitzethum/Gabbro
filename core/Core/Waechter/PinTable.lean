@@ -175,7 +175,16 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltRahmenAussage, 7718700285144629876),
   (`Gabbro.Core.Ast.LowLevel.IrqVerschachteltErfuellbarAussage, 10579121864423085419),
   (`Gabbro.Core.Ast.LowLevel.IrqLaufVerfeinerungAussage, 15828424484904046290),
-  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KohaerenzInternAussage, 17218636779801144634)
+  (`Gabbro.Core.Speicher.Graph.LowerAArch64.lowerAArch64KohaerenzInternAussage, 17218636779801144634),
+  (`Gabbro.Core.Ast.LowLevel.CodeIn.CodeEmbeddingEffectAussage, 15744997287266479211),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseIndexExplainsAussage, 13905045180112162337),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseIndexErfuellbarAussage, 9742886463055716984),
+  (`Gabbro.Core.Annahme.Erklaerung.AcceptIndexErfuellbarAussage, 15105279748831516118),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseUnhandledExplainsAussage, 4281975417191974066),
+  (`Gabbro.Core.Annahme.Erklaerung.RefuseUnhandledErfuellbarAussage, 16780926393979129093),
+  (`Gabbro.Core.Annahme.Erklaerung.AcceptUnhandledErfuellbarAussage, 6262397815599006941),
+  (`Gabbro.Core.Ast.LowLevel.Exec.DeviceCoherence.CoherenceEmbeddingEffectAussage, 7184052290058292367),
+  (`Gabbro.Core.Ast.LowLevel.FirstEntry.FirstEntryEmbeddingEffectAussage, 17086671794734566959)
 ]
 
 end Gabbro.Core.Waechter
