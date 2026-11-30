@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 594 inventory entries: 190 covered, 205 productions, 199 open
-  (39 sofort, 9 substrat, 1 pegel, 150 entwurf).
+  Counts over the 594 inventory entries: 191 covered, 205 productions, 198 open
+  (38 sofort, 9 substrat, 1 pegel, 150 entwurf).
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
 -/
@@ -41,7 +41,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 39 entries. -/
+/-- 38 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -64,7 +64,6 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SAnw.elsif", "Elsif", "Stmt", .sofort, "One ordered else-if arm of a conditional."⟩,
     ⟨"surface.SAnw.each", "Each", "Stmt", .sofort, "`traverse b [of e] over KIND of S by MODE [decreases …] [touches …] [invariant p] { … }`: binder, `o"⟩,
     ⟨"surface.SAnw.waive", "Waive", "Stmt", .sofort, "An assertion-check block with a list of named checks."⟩,
-    ⟨"surface.SAnw.trim", "Trim", "Stmt", .sofort, "Narrow a value with an explicit failure body."⟩,
     ⟨"surface.SAnw.locks", "Locks", "Stmt", .sofort, "Execute a block holding the written lock, optionally shared."⟩,
     ⟨"surface.SAnw.watch", "Watch", "Stmt", .sofort, "Execute an observes block over a named group."⟩,
     ⟨"surface.SAnw.leave", "Leave", "Stmt", .sofort, "Leave the indicated traversal."⟩,
