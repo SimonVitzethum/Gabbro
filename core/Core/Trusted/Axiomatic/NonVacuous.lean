@@ -14,7 +14,7 @@ public import Core.Trusted.Axiomatic.Consistent
 namespace Gabbro.Core.Axiomatic
 
 /-- The single-run guarantees of B in a fixed order; a consistent run satisfies all of them. -/
-def Execution.Guarantees (x : Execution) (d : Nat) (budget : Nat → Option Nat) : List Prop :=
+def GuaranteeList (x : Execution) (d : Nat) (budget : Nat → Option Nat) : List Prop :=
   [x.WellFormed, Spatial x, Temporal x, Disjoint x, RaceFree x, Current x, NoLeak x, Confined x,
    RightsShrink x, LockDiscipline x, AskProvenance x, DevicePhase x, ActiveOnly x, CrashConsistent x,
    ConstTime x d, BarrierComplete x, JumpDeclared x, NoDownFlow x, CryptoHygiene x, Erasure x,
@@ -25,12 +25,12 @@ def guaranteeCount : Nat := 22
 
 /-- Independence of the guarantees: for each guarantee some run breaks it and satisfies all others. -/
 def GuaranteesIndependent : Prop :=
-  ∀ k, k < guaranteeCount → ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ k → (x.Guarantees d budget)[j]!) ∧ ¬ (x.Guarantees d budget)[k]!
+  ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat),
+    (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget)[j]!) ∧ ¬ (GuaranteeList x d budget)[k]!
 
 /-- Every kind of event occurs in some consistent run. -/
 def EveryEventOccurs : Prop :=
-  ∀ e : Ev, ∃ x d budget, Consistent x d budget ∧ ∃ i f, x.event i = some f ∧ f.ctorIdx = e.ctorIdx
+  ∀ e : Ev, ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat), Consistent x d budget ∧ ∃ i f, x.event i = some f ∧ f.ctorIdx = e.ctorIdx
 
 /-- B is not degenerate: its guarantees are independent and every kind of event occurs in a consistent run. -/
 def NonVacuousB : Prop :=
