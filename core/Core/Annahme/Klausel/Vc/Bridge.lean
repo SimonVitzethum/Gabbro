@@ -123,17 +123,19 @@ def termOfExpr {scope : Scope} {ty : Ty .value} (e : Expr scope ty) : Option Ter
 /-- A constant expression evaluates to the integer it denotes. -/
 theorem intConstOfExpr_sound {scope : Scope} {lo hi : Int}
     (e : Expr scope (.int lo hi)) (k : Int) (env : Umgebung scope)
-    (h : intConstOfExpr e = some k) : (e.wert env).wert = k := by
-  induction e generalizing lo hi with
-  | lit value =>
+    (h : intConstOfExpr e = some k) : (e.wert env).wert = k :=
+  match e with
+  | .lit value => by
       simp only [intConstOfExpr, Expr.wert, Zahl.literal] at h
       cases h
       rfl
-  | negativeLit magnitude =>
+  | .negativeLit magnitude => by
       simp only [intConstOfExpr, Expr.wert, Zahl.literal] at h
       cases h
       rfl
-  | _ => simp only [intConstOfExpr] at h; cases h
+  | _ => by
+      simp only [intConstOfExpr] at h
+      cases h
 
 /-- The custom list lookup agrees with the standard optional lookup. -/
 theorem getAt_eq_getElem? {α : Type} : ∀ (l : List α) (k : Nat), getAt k l = l[k]? := by
@@ -155,8 +157,6 @@ theorem getAt_array_vals {element : Ty .value} {count : Nat}
   simp only [List.getElem?_map, Array.getElem?_toList]
   rw [Array.getElem?_eq_some_getElem vec.toArray k (by simpa only [Vector.size_toArray] using hk)]
   simp only [Option.map_some]
-  congr 1
-  simp only [Vector.get, Vector.size_toArray]
   congr 1
 
 end Gabbro.Core.Annahme.Klausel.Vc
