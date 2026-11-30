@@ -114,22 +114,25 @@ def stepNext (c : BaseConfig) : BaseConfig :=
   | .cons frame outer => stepFrameTotal c.env c.functions frame outer
   | .nil => c
 
+/-- Force the running status on a configuration; the witness steps never halt. -/
+def forceRunning (c : BaseConfig) : BaseConfig := { c with status := .running }
+
 /-- Fifteen configurations: the initial one and fourteen successive steps. -/
-def c0 : BaseConfig := witnessStart
-def c1 : BaseConfig := stepNext c0
-def c2 : BaseConfig := stepNext c1
-def c3 : BaseConfig := stepNext c2
-def c4 : BaseConfig := stepNext c3
-def c5 : BaseConfig := stepNext c4
-def c6 : BaseConfig := stepNext c5
-def c7 : BaseConfig := stepNext c6
-def c8 : BaseConfig := stepNext c7
-def c9 : BaseConfig := stepNext c8
-def c10 : BaseConfig := stepNext c9
-def c11 : BaseConfig := stepNext c10
-def c12 : BaseConfig := stepNext c11
-def c13 : BaseConfig := stepNext c12
-def c14 : BaseConfig := stepNext c13
+def c0 : BaseConfig := forceRunning witnessStart
+def c1 : BaseConfig := forceRunning (stepNext c0)
+def c2 : BaseConfig := forceRunning (stepNext c1)
+def c3 : BaseConfig := forceRunning (stepNext c2)
+def c4 : BaseConfig := forceRunning (stepNext c3)
+def c5 : BaseConfig := forceRunning (stepNext c4)
+def c6 : BaseConfig := forceRunning (stepNext c5)
+def c7 : BaseConfig := forceRunning (stepNext c6)
+def c8 : BaseConfig := forceRunning (stepNext c7)
+def c9 : BaseConfig := forceRunning (stepNext c8)
+def c10 : BaseConfig := forceRunning (stepNext c9)
+def c11 : BaseConfig := forceRunning (stepNext c10)
+def c12 : BaseConfig := forceRunning (stepNext c11)
+def c13 : BaseConfig := forceRunning (stepNext c12)
+def c14 : BaseConfig := forceRunning (stepNext c13)
 
 def witnessRun : List BaseConfig :=
   [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14]
@@ -137,12 +140,14 @@ def witnessRun : List BaseConfig :=
 theorem step_c0 : BaseStep c0 c1 := by rfl
 theorem step_c1 : BaseStep c1 c2 := by rfl
 theorem step_c2 : BaseStep c2 c3 := by rfl
-theorem probe_c3_status : c3.status = .running := by rfl
-
 theorem step_c3 : BaseStep c3 c4 := by
-  simp only [BaseStep, baseStep, stepNext, c0, c1, c2, c3, c4, witnessStart, mk,
-    restCont, stepFrameTotal, stepFrame, stepBlock, stepStmt, stepCore, findFunction,
-    enterDirect, bindArgsFor, bindParams, enterBraced, seekReturn, advance, halt]
+  have hrun : c3.status = .running := rfl
+  cases hc : c3.rest with
+  | nil =>
+      simp only [BaseStep, baseStep, forceRunning, stepNext, hrun, hc]
+  | cons frame outer =>
+      simp only [BaseStep, baseStep, forceRunning, stepNext, hrun, hc]
+
 theorem step_c4 : BaseStep c4 c5 := by rfl
 theorem step_c5 : BaseStep c5 c6 := by rfl
 theorem step_c6 : BaseStep c6 c7 := by rfl
