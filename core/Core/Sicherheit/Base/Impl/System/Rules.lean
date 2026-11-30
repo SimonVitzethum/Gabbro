@@ -6,8 +6,8 @@ public import Core.Sicherheit.Base.Registry
 /-
   The four group extension points. A rule relates a source system, the event it emits and the
   successor system. Each field starts as the closed `False` relation; a group agent replaces only
-  its own fields with real rules. Fields are structure data, never axioms, so a rule change is a
-  checked edit and every remaining empty field stays visibly empty.
+  its own fields with real rules by a record update on `GroupRules.empty`. Fields are structure data,
+  never axioms, so a rule change is a checked edit and every remaining empty field stays visibly empty.
 -/
 
 @[expose] public section
@@ -200,6 +200,11 @@ def rule (rules : GroupRules) : BName → GroupRule
   | .attest => rules.attest
   | .eraseHigh => rules.eraseHigh
   | _ => noRule
+
+/-- The scaffold admits no group step: every empty rule is literally `False`. -/
+theorem emptyRule_absurd (name : BName) (s t : BaseSystem) (e : Option BaseEvent) :
+    ¬ empty.rule name s e t := by
+  cases name <;> simp only [rule, empty, noRule, not_false_eq_true]
 
 end GroupRules
 
