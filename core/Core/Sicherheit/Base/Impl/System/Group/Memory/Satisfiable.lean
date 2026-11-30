@@ -88,14 +88,11 @@ theorem satGuardAlloc1 : memGuard allocShape regionProp satS1 satAlloc1 := by
     rw [satS1, applyRefStep_toRef satStart satAlloc0] at hb
     simp only [satAlloc0, Ref.Step.apply, Ref.upd, satStart, BaseSystem.toRef, Shared.empty,
       Ref.State.empty] at hb
-    by_cases h : b = 100
-    · subst b
-      simp only [if_pos rfl, Option.some.injEq] at hb
-      subst cell
+    split at hb
+    · cases hb
       left
       omega
-    · simp only [if_neg h] at hb
-      cases hb
+    · cases hb
   · exact stepRaceFree_of_events_nil satS1 satAlloc1 satEventsNil1
 
 theorem satGuardAlloc2 : memGuard allocShape regionProp satS2 satAlloc2 := by
@@ -110,21 +107,15 @@ theorem satGuardAlloc2 : memGuard allocShape regionProp satS2 satAlloc2 := by
     rw [satS2, applyRefStep_toRef satS1 satAlloc1, satS1, applyRefStep_toRef satStart satAlloc0] at hb
     simp only [satAlloc0, satAlloc1, Ref.Step.apply, Ref.upd, satStart, BaseSystem.toRef,
       Shared.empty, Ref.State.empty] at hb
-    by_cases h200 : b = 200
-    · subst b
-      simp only [if_pos rfl, Option.some.injEq] at hb
-      subst cell
+    split at hb
+    · cases hb
       left
       omega
-    · simp only [if_neg h200] at hb
-      by_cases h100 : b = 100
-      · subst b
-        simp only [if_pos rfl, Option.some.injEq] at hb
-        subst cell
+    · split at hb
+      · cases hb
         left
         omega
-      · simp only [if_neg h100] at hb
-        cases hb
+      · cases hb
   · exact stepRaceFree_of_events_nil satS2 satAlloc2 satEventsNil2
 
 theorem satSysStep0 : SysStep satStart satStep0 satS1 := by
