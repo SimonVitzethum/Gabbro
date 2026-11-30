@@ -32,6 +32,15 @@ theorem nachfolgerPcSchnitt : NachfolgerPcSchnittAussage := by
   intro b r live hcall hstop hmove
   cases b <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true,
     Bool.true_eq_false] at hcall
+  case waehleVariante source name labels cases branches =>
+      rcases hval : (r.temp source).bind (wertAls (variantValueType name labels cases)) with _ | value
+      · simp only [Befehl.auswerten, Id.run, Rahmen.halt, reduceCtorEq] at hstop
+      · rcases hbr : branches[(variantCase cases value).1]? with _ | entry
+        · simp only [Befehl.auswerten, Id.run, Rahmen.halt, reduceCtorEq] at hstop
+        · obtain ⟨offset, bind⟩ := entry
+          simp only [Befehl.auswerten, Id.run, hval, hbr, schnittSprungZiele,
+            List.mem_union_iff, List.mem_map]
+          exact Or.inl ⟨(offset, bind), List.mem_of_getElem? hbr, rfl⟩
   all_goals
     simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.weiter,
       Rahmen.installSchema, Rahmen.bindeRegion, Zugriffsform.uebertrag,
