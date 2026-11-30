@@ -15,7 +15,7 @@ open Gabbro.Core.Ref
 theorem runRaceFree_not_racefree : ¬ RaceFree runRaceFree := by
   intro h
   have hrace := h 3 4 ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0
-    ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0 rfl rfl (by decide) rfl
+    ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0 rfl rfl (by omega) rfl
     (Or.inr rfl) (Or.inl rfl)
   rcases hrace with hb | hb
   · exact runRaceFree_noHb34 hb
@@ -103,8 +103,8 @@ theorem runRaceFree_activeonly : ActiveOnly runRaceFree := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.suspend e.ctx) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.suspend e.ctx) = Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) ∨ (s = 4 ∧ (Ev.suspend e.ctx) = Ev.access ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0) := (runRaceFree_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; simp at heq
-  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.stopCore e.ctx k) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.stopCore e.ctx k) = Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) ∨ (s = 4 ∧ (Ev.stopCore e.ctx k) = Ev.access ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0) := (runRaceFree_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; simp at heq
+  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.suspend e.ctx) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.suspend e.ctx) = Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) ∨ (s = 4 ∧ (Ev.suspend e.ctx) = Ev.access ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0) := (runRaceFree_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; exact Ev.noConfusion heq
+  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.stopCore e.ctx k) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.stopCore e.ctx k) = Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) ∨ (s = 4 ∧ (Ev.stopCore e.ctx k) = Ev.access ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0) := (runRaceFree_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; exact Ev.noConfusion heq
 theorem runRaceFree_crashconsistent : CrashConsistent runRaceFree := by
   intro i hc
   rcases runRaceFree_event i _ hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |

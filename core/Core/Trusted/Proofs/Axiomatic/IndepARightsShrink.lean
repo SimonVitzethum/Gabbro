@@ -140,11 +140,11 @@ theorem runRightsShrink_fwd : ∀ i j, Hb runRightsShrink i j → i < j := by
   exact hb_forward_of (fun a b (hh : runRightsShrink.po a b) => hh.1) runRightsShrink_sw h
 
 theorem runRightsShrink_hb01 : Hb runRightsShrink 0 1 := by
-  have hpo : runRightsShrink.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  have hpo : runRightsShrink.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRightsShrink_hb12 : Hb runRightsShrink 1 2 := by
-  have hpo : runRightsShrink.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by decide) rfl rfl rfl
+  have hpo : runRightsShrink.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRightsShrink_hb23 : Hb runRightsShrink 2 3 := by
@@ -309,7 +309,8 @@ theorem runRightsShrink_not_rightsshrink : ¬ RightsShrink runRightsShrink := by
     · rw [e1eq] at hev
       cases hev
       have h10 : Nat.land 1 0 = 1 := hland
-      exact absurd h10 (by decide)
+      have h00 : Nat.land 1 0 = 0 := rfl
+      omega
     · rw [e1eq] at hev
       cases hev
   · rcases hgives with ⟨size, owner, label, kind, purpose, dur, hev, _⟩ |
@@ -344,8 +345,8 @@ theorem runRightsShrink_activeonly : ActiveOnly runRightsShrink := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.suspend e.ctx) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.suspend e.ctx) = Ev.protect 1 ⟨0, 0, true, 0⟩ 1) := (runRightsShrink_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; simp at heq
-  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.stopCore e.ctx k) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.stopCore e.ctx k) = Ev.protect 1 ⟨0, 0, true, 0⟩ 1) := (runRightsShrink_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; simp at heq
+  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.suspend e.ctx) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.suspend e.ctx) = Ev.protect 1 ⟨0, 0, true, 0⟩ 1) := (runRightsShrink_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; exact Ev.noConfusion heq
+  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.stopCore e.ctx k) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.stopCore e.ctx k) = Ev.protect 1 ⟨0, 0, true, 0⟩ 1) := (runRightsShrink_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩; exact Ev.noConfusion heq
 theorem runRightsShrink_crashconsistent : CrashConsistent runRightsShrink := by
   intro i hc
   rcases runRightsShrink_event i _ hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
