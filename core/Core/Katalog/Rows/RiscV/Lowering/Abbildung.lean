@@ -91,6 +91,10 @@ structure LowerRiscV (G : Graph E Ort Wert) (H : Graph F Ort Wert) (W : Welt F) 
       declared internal, removing the external reads-from edge the model relation needs; a
       load-buffering cycle would then be accepted although the source forbids it. -/
   rfInternPo : ∀ a b, G.rf a b → W.hart (ab a) = W.hart (ab b) → G.po a b
+  /-- Events on one hart are program-ordered (in one direction; the converse is not required).
+      Without this field two events of one context could be left unordered, making an internal
+      from-read edge part of a coherence cycle whose external ordering step is then missing. -/
+  hart_po : ∀ a b, W.hart (ab a) = W.hart (ab b) → a = b ∨ G.po a b ∨ G.po b a
   /-- Every source program-order edge between two accesses is backed by compiler data in the
       target. Requiring the data, not the order, is what makes the ordering proof honest. -/
   poSicherung : ∀ a b, G.po a b → (G.liest a ∨ G.schreibt a) → (G.liest b ∨ G.schreibt b) →
