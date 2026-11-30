@@ -38,7 +38,8 @@ theorem DenEnv.toEnv_ofEnv_apply (env : Umgebung scope) {ty : Ty .value}
      defeats `rfl` at the environment level, so this lemma is applied uniformly wherever a wrapped
      environment returns to the operational representation. -/
 theorem DenEnv.toEnv_ofEnv (env : Umgebung scope) : DenEnv.toEnv (DenEnv.ofEnv env) = env := by
-  funext ty ref
+  funext ty
+  funext ref
   rfl
 
 /-- The denotational round trip is the identity at every local. -/
@@ -93,8 +94,8 @@ theorem Outcome.propagate_det {result : Option (Ty .value)} {middle after : Scop
      outcome on the machine side while the denotational outcome keeps the written after-scope, so
      the two cannot be compared by equality; agreement compares only the payload and, for a normal
      completion, demands the same scope and the same environment. -/
-inductive OutcomeAgree {result : Option (Ty .value)} {before : Scope} :
-    Outcome result before → {after : Scope} → Outcome result after → Prop where
+inductive OutcomeAgree {result : Option (Ty .value)} :
+    {before : Scope} → Outcome result before → {after : Scope} → Outcome result after → Prop where
   | normal {scope : Scope} (env : DenEnv scope) :
       OutcomeAgree (.normal env : Outcome result scope) (.normal env)
   | returned (value : Option DenValue) : OutcomeAgree (.returned value) (.returned value)
