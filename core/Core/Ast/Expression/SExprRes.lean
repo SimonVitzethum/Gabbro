@@ -20,8 +20,9 @@ def resultName : Identifier :=
     rcases member with rfl | rfl | rfl | rfl | rfl <;> decide)
 
 theorem resultName_ordinary : ordinaryLocal resultName := by
-  simp only [ordinaryLocal, ordinaryAtomWord, resultName, keywordName]
-  decide
+  unfold ordinaryLocal ordinaryAtomWord resultName
+  simp only [keywordName]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> intro h <;> cases h
 
 def printResult : PrintedToken := resultName.print
 
