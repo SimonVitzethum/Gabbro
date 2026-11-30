@@ -245,8 +245,8 @@ theorem stepAussageRefines {α : Type} (step : α → Ref.Step) (rule : GroupRul
     exact ⟨rfl, by rw [ht]⟩
 
 /-- Generated allocation rules refine. -/
-theorem allocRuleRefines (spec : Gabbro.Core.Base.Impl.Group.Security.AllocSpec → Prop) :
-    GroupRuleRefinesAussage (Gabbro.Core.Base.Impl.Group.Security.allocRule spec) := by
+theorem allocRuleRefines (spec : Gabbro.Core.Base.Impl.AllocSpec → Prop) :
+    GroupRuleRefinesAussage (Gabbro.Core.Base.Impl.allocRule spec) := by
   intro s t e hr
   rcases hr with ⟨o, hspec, hrel⟩
   cases e with
@@ -257,18 +257,18 @@ theorem allocRuleRefines (spec : Gabbro.Core.Base.Impl.Group.Security.AllocSpec 
           rcases hrel with ⟨hst, hcan, ht⟩
           subst st
           left
-          refine ⟨Gabbro.Core.Base.Impl.Group.Security.allocStep o, rfl, ?_⟩
+          refine ⟨Gabbro.Core.Base.Impl.allocStep o, rfl, ?_⟩
           rw [ht]
-          exact (Gabbro.Core.Base.Impl.Group.Security.allocToRef spec s o hspec hcan).1
+          exact (Gabbro.Core.Base.Impl.allocToRef spec s o hspec hcan).1
       | error k =>
           rcases hrel with ⟨_, _, ht⟩
           right
           exact ⟨rfl, by rw [ht]⟩
 
 /-- Generated access rules refine. -/
-theorem accessSpecRuleRefines (spec : Gabbro.Core.Base.Impl.Group.Security.AccessOp → Prop) :
+theorem accessSpecRuleRefines (spec : Gabbro.Core.Base.Impl.AccessOp → Prop) :
     GroupRuleRefinesAussage (fun s e t =>
-      ∃ op, spec op ∧ Gabbro.Core.Base.Impl.Group.Security.accessRel s op e t) := by
+      ∃ op, spec op ∧ Gabbro.Core.Base.Impl.accessRel s op e t) := by
   intro s t e hr
   rcases hr with ⟨o, hspec, hrel⟩
   cases e with
@@ -279,16 +279,16 @@ theorem accessSpecRuleRefines (spec : Gabbro.Core.Base.Impl.Group.Security.Acces
           rcases hrel with ⟨hst, hcan, ht⟩
           subst st
           left
-          refine ⟨Gabbro.Core.Base.Impl.Group.Security.accessStep s o, rfl, ?_⟩
+          refine ⟨Gabbro.Core.Base.Impl.accessStep s o, rfl, ?_⟩
           rw [ht]
-          exact (Gabbro.Core.Base.Impl.Group.Security.accessToRef s o hcan).1
+          exact (Gabbro.Core.Base.Impl.accessToRef s o hcan).1
       | error k =>
           rcases hrel with ⟨_, _, ht⟩
           right
           exact ⟨rfl, by rw [ht]⟩
 
 /-- Generated wrap rules refine. -/
-theorem wrapRuleRefines : GroupRuleRefinesAussage Gabbro.Core.Base.Impl.Group.Security.wrapRule := by
+theorem wrapRuleRefines : GroupRuleRefinesAussage Gabbro.Core.Base.Impl.wrapRule := by
   intro s t e hr
   rcases hr with ⟨o, hrel⟩
   cases e with
@@ -299,16 +299,16 @@ theorem wrapRuleRefines : GroupRuleRefinesAussage Gabbro.Core.Base.Impl.Group.Se
           rcases hrel with ⟨hst, hcan, ht⟩
           subst st
           left
-          refine ⟨Gabbro.Core.Base.Impl.Group.Security.wrapStep s o, rfl, ?_⟩
+          refine ⟨Gabbro.Core.Base.Impl.wrapStep s o, rfl, ?_⟩
           rw [ht]
-          exact (Gabbro.Core.Base.Impl.Group.Security.wrapToRef s o hcan).1
+          exact (Gabbro.Core.Base.Impl.wrapToRef s o hcan).1
       | error k =>
           rcases hrel with ⟨_, _, ht⟩
           right
           exact ⟨rfl, by rw [ht]⟩
 
 /-- Generated attest rules refine. -/
-theorem attestRuleRefines : GroupRuleRefinesAussage Gabbro.Core.Base.Impl.Group.Security.attestRule := by
+theorem attestRuleRefines : GroupRuleRefinesAussage Gabbro.Core.Base.Impl.attestRule := by
   intro s t e hr
   rcases hr with ⟨o, hrel⟩
   cases e with
@@ -319,9 +319,9 @@ theorem attestRuleRefines : GroupRuleRefinesAussage Gabbro.Core.Base.Impl.Group.
           rcases hrel with ⟨hst, hcan, ht⟩
           subst st
           left
-          refine ⟨Gabbro.Core.Base.Impl.Group.Security.attestStep s o, rfl, ?_⟩
+          refine ⟨Gabbro.Core.Base.Impl.attestStep s o, rfl, ?_⟩
           rw [ht]
-          exact (Gabbro.Core.Base.Impl.Group.Security.attestToRef s o hcan).1
+          exact (Gabbro.Core.Base.Impl.attestToRef s o hcan).1
       | error k =>
           rcases hrel with ⟨_, _, ht⟩
           right
@@ -329,10 +329,10 @@ theorem attestRuleRefines : GroupRuleRefinesAussage Gabbro.Core.Base.Impl.Group.
 
 /-- The erasure rule refines. -/
 theorem eraseHighRuleRefines : GroupRuleRefinesAussage eraseHighRule := by
-  apply stepAussageRefines (fun op : Gabbro.Core.Base.Impl.Group.Security.AccessOp =>
-    Gabbro.Core.Base.Impl.Group.Security.eraseStep op) eraseHighRule
+  apply stepAussageRefines (fun op : Gabbro.Core.Base.Impl.AccessOp =>
+    Gabbro.Core.Base.Impl.eraseStep op) eraseHighRule
   intro s e t hr
-  rcases Gabbro.Core.Base.Impl.Group.Security.eraseHighToRef s e t hr with
+  rcases Gabbro.Core.Base.Impl.eraseHighToRef s e t hr with
     ⟨op, _, _, he, htref, _⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨op, he, htref⟩
   · exact Or.inr ⟨k, he, ht⟩
