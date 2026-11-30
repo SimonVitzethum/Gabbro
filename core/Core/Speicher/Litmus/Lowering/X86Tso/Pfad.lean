@@ -81,10 +81,8 @@ theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs 
     {r : F} (hrf : H.rf x r) : G.ghb (g w) (g r) := by
   induction hrs generalizing r with
   | selbst hsw hat =>
-      rename_i w
       exact G.xtso_rf_ghb hk ((A.rf w r).1 hrf)
   | po hsw hp hsx ho hat =>
-      rename_i w x
       have hnw : ¬ H.istZaun w := fun hz => (Abbildung.keinZaunSchreiben A hz) hsw
       have hnx : ¬ H.istZaun x := fun hz => (Abbildung.keinZaunSchreiben A hz) hsx
       have ho' : G.ort (g w) = G.ort (g x) :=
@@ -93,7 +91,6 @@ theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs 
         G.ghb_von_ppo (G.ppo_von_po ((A.po w x).1 hp) (Or.inl ho'))
       exact G.ghb_trans hwx (G.xtso_rf_ghb hk ((A.rf x r).1 hrf))
   | rmw hrs hrfx hu ih =>
-      rename_i w x u
       exact G.ghb_trans (ih hrfx) (G.xtso_rf_ghb hk ((A.rf u r).1 hrf))
 
 /-- The source of a mapped synchronisation is not read, or is a barrier: the head is a release
@@ -178,18 +175,19 @@ theorem hbPfad_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgef
       rename_i b0 b1 c0
       intro a hp hcond
       rcases h with hpo | hs
-      · have hp' : a = _ ∨ H.po a _ := by
+      · have hp' : a = b1 ∨ H.po a b1 := by
           rcases hp with rfl | hp
           · exact Or.inr hpo
           · exact Or.inr (hw.po_trans _ _ _ hp hpo)
         exact ih hp' hcond
-      · have hbb' : G.ghb (g b0) (g _) := swBild_ghb A hk ⟨b0, _, rfl, rfl, hs⟩
+      · have hsw : SwBild A (g b0) (g b1) := ⟨b0, b1, rfl, rfl, hs⟩
+        have hbb' : G.ghb (g b0) (g b1) := swBild_ghb A hk hsw
+        have hgut : Gut G (g b1) := swBild_gut_rechts A hsw
         rcases hp with rfl | hp
-        · exact G.ghb_trans hbb' (ih (Or.inl rfl) (Or.inl (swBild_gut_rechts A ⟨b0, _, rfl, rfl, hs⟩)))
+        · exact G.ghb_trans hbb' (ih (Or.inl rfl) (Or.inl hgut))
         · have hab : G.ghb (g a) (g b0) :=
-            G.ghb_von_ppo (ppo_in_swquelle A ⟨b0, _, rfl, rfl, hs⟩ ((A.po a b0).1 hp))
-          exact G.ghb_trans hab (G.ghb_trans hbb'
-            (ih (Or.inl rfl) (Or.inl (swBild_gut_rechts A ⟨b0, _, rfl, rfl, hs⟩))))
+            G.ghb_von_ppo (ppo_in_swquelle A hsw ((A.po a b0).1 hp))
+          exact G.ghb_trans hab (G.ghb_trans hbb' (ih (Or.inl rfl) (Or.inl hgut)))
 
 /-- A source happens-before path lifts when its start is safe, its target bars, or both endpoints
     have one location. -/
