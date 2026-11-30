@@ -13,9 +13,11 @@ def numericSlotInstruction : Befehl → Bool
   | .lesen .. | .zuweisen .. | .setzeRecordFeld .. | .blockEnde .. => true
   | _ => false
 
-/-- At a local instruction, the emitted scope describes positions in the live
-    frame. The run proof must transport this relation across calls, returns,
-    nested cleanup, loop back edges, and resume. -/
+/-- Open run obligation (one of the two invariants that
+    `sourceNumericFactsSound_of_layout_and_decoded` assumes). At a local
+    instruction, the emitted scope describes positions in the live frame. The run
+    proof must transport this relation across calls, returns, nested cleanup, loop
+    back edges, and resume; none of that transport is supplied by the checker. -/
 def SourceNumericSlotLayoutAussage : Prop :=
   ∀ (tree : Ast.Unit), checkSourceNumericFacts tree = true →
     let p := fragment .unit tree

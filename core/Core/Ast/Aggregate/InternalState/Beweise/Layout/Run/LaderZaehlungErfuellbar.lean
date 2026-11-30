@@ -1,13 +1,13 @@
 /-
   File:      core/Core/Ast/Aggregate/InternalState/Beweise/Layout/Run/LaderZaehlungErfuellbar.lean
   Subject:   Joint satisfiability of the run premise bundle whose counting leg is
-             `LaderZaehlung`: an empty unit on a conforming platform admits a real
-             run, its code equals the elaborated program, and no command of that
-             program extends the global store, so the counting premise holds at
-             every reached frame. The construction is a generic existence theorem
-             over platforms and units; no per-program witness or kernel evaluation
-             is used.
- -/
+              `LaderZaehlung`, stated over an ARBITRARY source unit with the single
+              small premise that its elaborated image is valid. A conforming run
+              exists for that unit and its fragment code equals the elaborated
+              program by definition, so the bundle is non-degenerate: the unit may
+              contain executing calls and iterating loops. No per-program witness
+              or kernel evaluation is used.
+  -/
 module
 
 public import Core.Ast.Aggregate.InternalState.Beweise.Layout.LaderInstalls
@@ -44,25 +44,20 @@ private theorem zaehleVerlaengert_take_null {code : List Befehl}
           simp only [zaehleVerlaengert, hb, Bool.false_eq_true, if_false, Nat.zero_add,
             ih hr]
 
-/-- The empty unit elaborates to precisely the boot command followed by the
-    terminal command. -/
-private theorem leereUnit_code (u : Ast.Unit) (empty : u = ⟨[], .done⟩) :
-    (programm u).code = [Befehl.starte mainName, Befehl.ende] := by
-  subst u
-  rfl
-
 /-- The premise bundle of `funktionenPassen_lauf_ohne_installs` and
-    `funktionsEintritt_laenge_lauf_ohne_installs` is jointly satisfiable. The witness
-    is the empty unit on the x86-64 catalogue: a conforming run exists and the
-    fragment code equals the elaborated program. The counting leg is no longer a
-    premise; `LaderZaehlung_aus_lauf` supplies it at every reached frame. -/
-theorem LaderZaehlung_erfuellbar :
-    ∃ (P : Plattform) (u : Ast.Unit) (bounds : Beobachtung.Schrankendaten Nat Rahmen)
-      (h : Katalog.Umgebung) (ρ : Lauf ((fragment .unit u).einheit P bounds)),
+    `funktionsEintritt_laenge_lauf_ohne_installs` is jointly satisfiable for every
+    source unit whose elaborated image is valid. The single premise is the image
+    validity already supplied by `bildGueltig`; the run is supplied generically by
+    `lauf_erfuellbar`, and the code equation is definitional for every unit, so the
+    witness is not tied to an empty fixture and may execute calls and loop backs.
+    The counting leg is no longer a premise: `LaderZaehlung_aus_lauf` supplies it at
+    every reached frame. -/
+theorem LaderZaehlung_erfuellbar (P : Plattform) (u : Ast.Unit)
+    (bild : (einheitVon P u).bild.gueltig (einheitVon P u).katalog.plattform.ziel) :
+    ∃ (bounds : Beobachtung.Schrankendaten Nat Rahmen) (h : Katalog.Umgebung)
+      (ρ : Lauf ((fragment .unit u).einheit P bounds)),
       Laeufe ((fragment .unit u).einheit P bounds) h ρ ∧
       (fragment .unit u).code = (programm u).code := by
-  let P : Plattform := .x86_64
-  let u : Ast.Unit := ⟨[], .done⟩
   obtain ⟨h, s, hw, ρ, zul, fair, run, sameStart, sameHw⟩ :=
     lauf_erfuellbar (E := (fragment .unit u).einheit P)
       (by
@@ -70,7 +65,7 @@ theorem LaderZaehlung_erfuellbar :
         exact Plattform.katalog_wohlgeformt P)
       (by
         change (einheitVon P u).bild.gueltig (einheitVon P u).katalog.plattform.ziel
-        exact bildGueltig_einheitVon P u)
-  exact ⟨P, u, .leer, h, ρ, run, rfl⟩
+        exact bild)
+  exact ⟨.leer, h, ρ, run, rfl⟩
 
 end Gabbro.Core.Ast.InternalState
