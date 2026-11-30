@@ -59,7 +59,7 @@ theorem contextAt_absContexts (cs : List SavedContext) (target : Nat) :
   | cons p ps ih =>
       simp only [absContexts, liveContext] at ih
       cases hb : p.slot == target <;>
-        simp only [hb, List.map_cons, List.find?_cons, ih, liveContext]
+        simp only [absContexts, List.map_cons, List.find?_cons, hb, ih, liveContext]
 
 theorem contextAt_absFrameRaw (f : Frame) (target : Nat) :
     contextAt
@@ -93,7 +93,7 @@ theorem firstEntryAbsSwitchSim : FirstEntryAbsSwitchSimAussage := by
   intro L Ort Wert Raum Grund s c target h
   simp only [Niedrig.switch, h, Bool.true_eq_false, if_false, withFrame, absFirstEntry,
     Function.update_self, FirstEntryMachine.switchTo]
-  congr <;> simp only [absFrame, absContexts_save, contextAt_absFrameRaw]
+  simp only [absFrame, absContexts_save, contextAt_absFrameRaw, ThreadState.mk.injEq]
 
 /-- An inadmissible switch leaves the abstracted thread table unchanged. -/
 def FirstEntryAbsSwitchElseAussage : Prop :=
