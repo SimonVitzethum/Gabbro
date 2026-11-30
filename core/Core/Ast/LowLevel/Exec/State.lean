@@ -189,13 +189,9 @@ theorem microcodeRow_satisfiable (k : Katalog) (r : Nat) :
 theorem microcodeRow_nontrivial : ∃ k row, ¬ microcodeRowAdmittedStatement k row := by
   refine ⟨Plattform.x86_64.katalog, ⟨0, Plattform.aarch64.katalog.plattform.ziel⟩, ?_⟩
   intro admitted
-  cases admitted
-
-/-- Volatile part of an execution frame. A resume arrival discards exactly these fields; the
-     declared states, entries, stacks, spaces and microcode rows are re-established by the generated
-     resume path and survive. -/
-def ExecFrame.verwerfen (frame : ExecFrame) : ExecFrame :=
-  { frame with werte := fun _ => none, result := none, halted := false, suspended := false }
+  have hreg := congrArg ZielDaten.registerCount admitted
+  change 31 = 16 at hreg
+  omega
 
 /-- The neutral per-core execution frame: declared states, the current
     state (the first declared state is the arrival state), the active
@@ -231,6 +227,12 @@ structure ExecFrame where
   /-- The answer of the selected sleep/start service row, supplied by the arrival contract. A
       withheld answer takes the source form's `else` channel; the program never writes this field. -/
   serviceAntwort : Bool := true
+
+/-- Volatile part of an execution frame. A resume arrival discards exactly these fields; the
+     declared states, entries, stacks, spaces and microcode rows are re-established by the generated
+     resume path and survive. -/
+def ExecFrame.verwerfen (frame : ExecFrame) : ExecFrame :=
+  { frame with werte := fun _ => none, result := none, halted := false, suspended := false }
 
 abbrev ExecState := Maschine.Zustand PUnit Nat UInt8 PUnit ExecFrame PUnit
 
