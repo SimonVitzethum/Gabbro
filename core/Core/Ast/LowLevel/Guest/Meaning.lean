@@ -66,8 +66,8 @@ def evaluateGuestRight (policy : GuestRightPolicy) (op : GuestRightInstruction)
   | .entrySyscall name arguments body =>
     if s.syscallEntries.contains name then none
     else if s.buffers.contains arguments && s.buffers.contains body then
-      some (.did { s with pc := s.pc + 1, mode := GuestMode.syscall,
-        syscallEntries := s.syscallEntries ++ [name] })
+      let entered := { s with pc := s.pc + 1, mode := GuestMode.syscall }
+      some (.did { entered with syscallEntries := entered.syscallEntries ++ [name] })
     else none
   | .copy direction address count buffer fault =>
     if !s.faultTargets.contains fault then none
