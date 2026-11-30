@@ -4,6 +4,7 @@ public import Core.Ast.Semantik.Pflichten
 public import Core.Ast.Semantik.Runtime.Mehrkontext.System
 public import Core.Sicherheit.Regel
 public import Core.Ast.Semantik.Runtime.Praedikat
+public import Core.Ast.Semantik.Runtime.Regeln
 
 @[expose] public section
 
@@ -15,6 +16,15 @@ def Fragment.sicherheitsEinheit (p : Fragment) (platform : Plattform) :
     Sicherheit.Einheit Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl :=
   ⟨p.einheit platform, p.klauseln.invariant.map (fun gilt => ⟨none, gilt⟩)⟩
 
+/-- The safety duties of a checker-accepted frame-only instruction. The invariant leg is carried by
+    the checker verdict `ok`: the head premise gives `b ∈ p.code`, and `pruefeBefehlErhalt_richtig`
+    turns `ok` into the footprint `b.schreibtMoeglich z = false` on every cell the declared predicate
+    observes; `Praedikat.gilt_nach` transports the invariant across exactly that footprint. In the
+    present frame-only model `Praedikat.gilt` still reads the immutable `s.initial`, so the same
+    conclusion also follows without the footprint. The missing building block that would make `ok`
+    strictly necessary is a denotation reading the CURRENT content of a cell (the last write in
+    `s.graph`); until that denotation exists the leg is honest only as "invariants over initial
+    memory, preserved by frame-only steps", not as "preservation decided by the checker". -/
 theorem Befehl.sicher (p : Fragment) (platform : Plattform) (ps : List Praedikat)
     (tab : p.klauseln.invariant = ps.map Praedikat.gilt)
     (ok : ∀ b ∈ p.code, pruefeBefehlErhalt ps b = true) (b : Befehl)
@@ -58,9 +68,15 @@ theorem Befehl.sicher (p : Fragment) (platform : Plattform) (ps : List Praedikat
       have h1 := writersNach c' (hstNach c' hst)
       rw [hub] at h1
       exact h1
+    have bmem : b ∈ p.code := kopf_mem (show kopf p.code vor c = some b from head)
+    have fp : ∀ z ∈ q.beobachtet, b.schreibtMoeglich z = false := by
+      intro z hz
+      exact pruefeBefehlErhalt_richtig ps b q (List.mem_of_getElem? hsome) (ok b bmem) z hz
     have vorGilt : q.gilt vor := vorSicher.2 i _ declared writersVor
-    have hinit : nach.initial = vor.initial := by rw [hinitial, hnach]; rfl
-    exact q.gilt_of_initial vor nach hinit.symm vorGilt
+    have zwischenGilt : q.gilt zwischen := by
+      rw [hnach]
+      exact q.gilt_nach b c vor fp vorGilt
+    exact q.gilt_of_initial zwischen nach hinitial.symm zwischenGilt
   · intro _ l changeOwner
     have hbes : (nach.sperren l).besitzer = (vor.sperren l).besitzer := by
       rw [hsperren, hnach]; rfl
