@@ -180,9 +180,9 @@ theorem baseStep_good : BaseStepGoodAussage := by
                               · rfl
                             simp only [stepFrameTotal, stepFrame, hcondtrue, Bool.not_true, ↓reduceIte]
                             by_cases hnext : measureValue env measure ≥ remaining
-                            · simp only [hnext, ↓reduceIte]
+                            · simp only [hnext, ↓reduceIte, Option.getD_some, mk, halt]
                               trivial
-                            · simp only [hnext, ↓reduceIte]
+                            · simp only [hnext, ↓reduceIte, Option.getD_some, enterBraced]
                               cases body with
                               | braces block =>
                                   simpa only [enterBraced] using hg.2.2.1
@@ -192,13 +192,13 @@ theorem baseStep_good : BaseStepGoodAussage := by
                             (hgood (Nat.succ (Nat.succ (Nat.succ n))))
                           cases hblock : current with
                           | done =>
-                              simp only [stepFrameTotal, stepFrame, stepBlock, hblock]
+                              simp only [stepFrameTotal, stepFrame, stepBlock, hblock, Option.getD_some]
+                              rw [hblock] at hg
                               rw [BlockGood.eq_def (Nat.succ n) invs functions current env outer
                                 (fun {s} e r => ContGood (Nat.succ n) invs functions r e)] at hg
                               simp only at hg
                               simpa only [mk] using hg
                           | step stmt restBlock =>
-                              simp only [stepFrameTotal, stepFrame, stepBlock, hblock]
                               exact (hcore invs functions hgood hstepOrig (by trivial))
                                 (Nat.succ (Nat.succ n))
                       | forLoop binding rlo rhi start stop currentValue typeEq startLower stopUpper fromStart body =>
