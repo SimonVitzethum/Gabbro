@@ -109,7 +109,7 @@ def CheckedFromFieldsAussage : Prop :=
 /-- The bridge to the new existential `BCoreChecked`: assemble the bundle from its fields. -/
 theorem checkedFromFields : CheckedFromFieldsAussage := by
   intro functions invs hbreak hcalls hloops htargets hdivs
-  exact coreChecked_of_fields functions invs hbreak hcalls hloops htargets hdivs
+  exact ⟨invs, hbreak, hcalls, hloops, htargets, hdivs⟩
 
 /-- Assemble the checked core bundle from the written clause assignment and the program-point
     conditions. Divisor safety is discharged generically by the static divisor witness. -/
