@@ -21,9 +21,23 @@ inductive ExecInstruction where
   | readCycles (destination : Nat)
   | measure (digestSlot regSlot : Nat)
   | attest (nonceSlot destSlot failure : Nat)
+  /-- A system suspend: resume code slot, argument value slots, else-handler code slot. -/
+  | suspendSystem (resume : Nat) (arguments : List Nat) (failure : Nat)
+  /-- A per-core deep idle suspend: resume code slot. -/
+  | suspendCore (resume : Nat)
+  /-- Declare the firmware-provided resume arrival state slot. -/
+  | resumeArrival (state : Nat)
+  /-- A microcode update: the blob's revision value slot and the else-handler code slot. -/
+  | updateMicrocode (blob : Nat) (failure : Nat)
+  /-- A further core start: core value slot, target code slot, argument slots, stack slot, else handler. -/
+  | startCore (core : Nat) (target : Nat) (arguments : List Nat) (stack : Nat) (failure : Nat)
   /-- Internal: select the attestation row from the catalogue for this core. No source form
       elaborates to it; the row is supplied by the selected catalogue, never by the program. -/
   | setAttestationRow (row : AttestationRow)
+  /-- Internal: the answer of the selected sleep/start service row. No source form elaborates to it. -/
+  | setServiceAnswer (answer : Bool)
+  /-- Internal: the platform's microcode revision rows. No source form elaborates to it. -/
+  | setMicrocodeRows (rows : List MicrocodeRow)
 
 /-- Name resolution uses the arrival-contract scope. A `jump` pins the
     state its target code item runs in; a `jump long` pins the destination
@@ -68,9 +82,26 @@ def elaborateExec (scope : ExecScope) : ExecTree form → Option ExecInstruction
       let d ← scope.slotWert dest
       let handler ← scope.slotWert failure
       pure (.attest n d handler)
-  | .suspendSystem _ _ _ => none
-  | .suspendCore _ => none
-  | .resumeArrival _ => none
+  | .suspendSystem resume arguments failure => do
+      let destination ← scope.slotCode resume
+      let args ← arguments.mapM (fun a => scope.slotWert a)
+      let handler ← scope.slotCode failure
+      pure (.suspendSystem destination args handler)
+  | .suspendCore resume =>
+      (scope.slotCode resume).map .suspendCore
+  | .resumeArrival state =>
+      (scope.slotState state).map .resumeArrival
+  | .cpuUpdateMicrocode blob failure => do
+      let revision ← scope.slotWert blob
+      let handler ← scope.slotCode failure
+      pure (.updateMicrocode revision handler)
+  | .startCore core target arguments stack failure => do
+      let k ← scope.slotWert core
+      let code ← scope.slotCode target
+      let args ← arguments.mapM (fun a => scope.slotWert a)
+      let stapel ← scope.slotStack stack
+      let handler ← scope.slotCode failure
+      pure (.startCore k code args stapel handler)
 
 /-- The first declared state is the arrival state: declaring it starts the
     core in that state. Later declarations only extend the table. -/
@@ -120,6 +151,23 @@ def capsResume (destination handler : Nat) (antwortErlaubt : Bool) (v : Nat) :
     the machine state, so this is only a report, not a monotonicity claim. -/
 def cyclesWert (frame : ExecFrame) (dest : Nat) : Nat :=
   (frame.werte dest).getD dest
+
+/-- The single catalogue row of a blob's revision. No row means the blob is unknown and the update
+     takes its else channel; the search only reads platform-supplied rows. -/
+def microcodeRowOf (frame : ExecFrame) (blob : Nat) : Option MicrocodeRow :=
+  let revision := (frame.werte blob).getD 0
+  frame.microcodeRows.find? (fun row => row.revision == revision)
+
+/-- The frame a core arrives in after resume: the declared state is current, volatile slots and the
+     previous result are gone, and the resume generation has advanced. The durable tables, entries,
+     stacks and microcode rows survive; the machine-level counterpart is `execResumeFrame`. -/
+def ExecFrame.resumeFrame (frame : ExecFrame) (state : Nat) : ExecFrame :=
+  let arrival : ExecFrame := { frame with
+    pc := 0
+    current := some state
+    resumeSlot := some state
+    generation := frame.generation.succ }
+  { arrival.verwerfen with result := some (.resumed state arrival.generation) }
 
 /-- One `measure` step appends exactly one entry: the digest the row reports for the region and the
      measurement register named by the two run-time slots. Earlier entries stay in the log. -/
@@ -211,9 +259,48 @@ def ExecInstruction.evaluate (op : ExecInstruction) (s : ExecState) (c : Kontext
       if frame.current.isSome ∧ ¬ frame.halted then
         frame.attestFrame nonceSlot destSlot failure
       else none
+  | .suspendSystem resume arguments failure =>
+      if frame.current.isSome ∧ ¬ frame.halted ∧ ¬ frame.suspended then
+        if frame.serviceAntwort then
+          some { frame with result := some (.systemSuspended resume failure), suspended := true }
+        else
+          some { frame with result := some (.systemSuspendElse failure) }
+      else none
+  | .suspendCore resume =>
+      if frame.current.isSome ∧ ¬ frame.halted ∧ ¬ frame.suspended then
+        some { frame with result := some (.coreSuspended resume), suspended := true }
+      else none
+  | .resumeArrival state =>
+      if state < frame.states.length then
+        some (frame.resumeFrame state)
+      else none
+  | .updateMicrocode blob failure =>
+      if frame.current.isSome ∧ ¬ frame.halted then
+        match microcodeRowOf frame blob with
+        | some row =>
+            some { frame with
+              activeRevision := some row.revision
+              result := some (.microcodeUpdated row.revision) }
+        | none => some { frame with result := some (.microcodeElse failure) }
+      else none
+  | .startCore core target arguments stack failure =>
+      if frame.current.isSome ∧ ¬ frame.halted then
+        if frame.serviceAntwort then
+          some { frame with result := some (.coreStarted core target) }
+        else
+          some { frame with result := some (.coreStartElse failure) }
+      else none
   | .setAttestationRow row =>
       if frame.current.isSome ∧ ¬ frame.halted then
         some { frame with attestation := { frame.attestation with row := some row } }
+      else none
+  | .setServiceAnswer answer =>
+      if frame.current.isSome ∧ ¬ frame.halted then
+        some { frame with serviceAntwort := answer }
+      else none
+  | .setMicrocodeRows rows =>
+      if frame.current.isSome ∧ ¬ frame.halted then
+        some { frame with microcodeRows := rows }
       else none
 
 /-- Evaluation reads only the acting frame. -/
