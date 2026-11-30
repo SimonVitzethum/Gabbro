@@ -353,5 +353,7 @@ public import Core.Ast.LowLevel.Exec.FirstEntry.Registry
 public import Core.Ast.LowLevel.Exec.CodeIn.Effect
 public import Core.Ast.LowLevel.Exec.DeviceCoherence.Effect
 public import Core.Ast.LowLevel.Exec.FirstEntry.Effect
+public import Core.Maschine.Schritte.Niedrig
+public import Core.Ast.LowLevel.Exec.CodeIn.Embedding
 
 #check_core
