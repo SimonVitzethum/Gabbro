@@ -164,6 +164,18 @@ public import Core.Ast.LowLevel.Exec.Timing.ProofsWait
 public import Core.Ast.LowLevel.Exec.Timing.ProofsTimed
 public import Core.Ast.LowLevel.Exec.Timing.ProofsIsolation
 public import Core.Ast.LowLevel.Exec.Timing.Registry
+public import Core.Ast.LowLevel.Exec.Irq.Syntax
+public import Core.Ast.LowLevel.Exec.Irq.State
+public import Core.Ast.LowLevel.Exec.Irq.Meaning
+public import Core.Ast.LowLevel.Exec.Irq.Execution
+public import Core.Ast.LowLevel.Exec.Irq.Obligations
+public import Core.Ast.LowLevel.Exec.Irq.Proofs.Syntax
+public import Core.Ast.LowLevel.Exec.Irq.Proofs.IrqKern
+public import Core.Ast.LowLevel.Exec.Irq.Proofs.Common
+public import Core.Ast.LowLevel.Exec.Irq.Proofs.Control
+public import Core.Ast.LowLevel.Exec.Irq.Proofs.Debug
+public import Core.Ast.LowLevel.Exec.Irq.Registry
+public import Core.Ast.LowLevel.Exec.Irq.Entries
 
 public import Core.Annahme.Klausel.Syntax
 public import Core.Annahme.Klausel.Domain
