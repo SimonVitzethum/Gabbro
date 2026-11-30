@@ -30,7 +30,7 @@ theorem denSound_iteTrue {functions : List BFunction} {result : Option (Ty .valu
       (mk env.toEnv BCont.nil .running functions) =
       startOfSubject (DenSubject.braced yes env) restInner functions
     simp only [stepCore]
-    rw [holds]
+    rw [if_pos holds]
     rfl
   rw [hstart]
   rcases ih restInner with ⟨c, run, target⟩
@@ -56,7 +56,10 @@ theorem denSound_iteFalse {functions : List BFunction} {result : Option (Ty .val
       (mk env.toEnv BCont.nil .running functions) =
       startOfSubject (DenSubject.braced no env) restInner functions
     simp only [stepCore]
-    rw [holds]
+    have hn : ¬ exprBool env.toEnv condition = true := by
+      rw [holds]
+      decide
+    rw [if_neg hn]
     rfl
   rw [hstart]
   rcases ih restInner with ⟨c, run, target⟩

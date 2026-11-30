@@ -63,8 +63,9 @@ theorem denSound_variantOk {functions : List BFunction} {result : Option (Ty .va
     have hfalse : ¬ exprDividesByZero env.toEnv value = true := by
       rw [safe]
       decide
-    simp only [stepCore, denVariantSelection, selected, restCont, restInner, Option.getD]
+    simp only [stepCore]
     rw [if_neg hfalse]
+    simp only [denVariantSelection, selected, restCont, restInner, Option.getD]
     rfl
   rw [hstart]
   rcases ih restInner with ⟨c, run, target⟩
