@@ -29,9 +29,16 @@ def ClauseCompleteAussage : Prop :=
   ∀ φ : Formula, ∀ e : Env,
     decide φ = .counterexample e → e ∈ environments φ.sig ∧ ¬ Holds e φ
 
-/-- Deciding a written clause always yields a decision. -/
+/-- Correctness and completeness of the decision for the finite domain: acceptance is exactly
+    validity on the domain, every refusal witness lies in the domain and falsifies the formula, and
+    a formula that is not valid on the domain is always refused. -/
 def ClauseDecisionAussage : Prop :=
-  ∀ k : ClauseKind, ∀ φ : Formula, ∃ d : ClauseDecision, d = clauseDecision k φ
+  ∀ k : ClauseKind, ∀ φ : Formula,
+    (clauseDecision k φ = .accepted ↔ ∀ e ∈ environments φ.sig, Holds e φ) ∧
+    (∀ e : Env, clauseDecision k φ = .refused ⟨k, e⟩ →
+      e ∈ environments φ.sig ∧ ¬ Holds e φ) ∧
+    (¬ (∀ e ∈ environments φ.sig, Holds e φ) →
+      ∃ e : Env, clauseDecision k φ = .refused ⟨k, e⟩)
 
 /-- The soundness premise bundle is jointly satisfiable. -/
 def ClauseSatisfiableAussage : Prop :=
@@ -52,12 +59,51 @@ theorem clauseComplete : ClauseCompleteAussage := by
 
 theorem clauseDecides : ClauseDecisionAussage := by
   intro k φ
-  exact ⟨clauseDecision k φ, rfl⟩
+  constructor
+  · constructor
+    · intro haccept
+      have hv : decide φ = .valid := by
+        unfold clauseDecision at haccept
+        cases hd : decide φ with
+        | valid => rfl
+        | counterexample e =>
+            simp only [hd] at haccept
+            cases haccept
+      exact decide_sound φ hv
+    · intro hall
+      have hv : decide φ = .valid := by
+        cases hd : decide φ with
+        | valid => rfl
+        | counterexample e =>
+            have hcex := decide_counterexample φ e hd
+            exact False.elim (hcex.2 (hall e hcex.1))
+      unfold clauseDecision
+      simp only [hv]
+  · constructor
+    · intro e href
+      have hd : decide φ = .counterexample e := by
+        unfold clauseDecision at href
+        cases hdec : decide φ with
+        | valid =>
+            simp only [hdec] at href
+            cases href
+        | counterexample e0 =>
+            simp only [hdec] at href
+            cases href
+            rfl
+      exact decide_counterexample φ e hd
+    · intro hnot
+      have hnv : decide φ ≠ .valid := by
+        intro hv
+        apply hnot
+        exact decide_sound φ hv
+      obtain ⟨e, he⟩ := decide_not_valid_exists φ hnv
+      refine ⟨e, ?_⟩
+      unfold clauseDecision
+      simp only [he]
 
 theorem clauseSatisfiable : ClauseSatisfiableAussage := by
-  refine ⟨acceptedFormula, emptyEnv, ?_, accepted_holds⟩
-  change emptyEnv ∈ environments ⟨[], []⟩
-  rw [environments_empty]
-  simp only [List.mem_singleton]
+  refine ⟨acceptedFormula, testEnv, ?_, accepted_holds⟩
+  simpa only [acceptedFormula, sharedSig] using testEnv_mem
 
 end Gabbro.Core.Annahme.Klausel

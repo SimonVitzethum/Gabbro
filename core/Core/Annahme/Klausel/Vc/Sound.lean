@@ -3,10 +3,12 @@
   Subject:   Soundness of the generated verification conditions.
 
   A valid condition holds on every assignment of its finite domain (by the proved completeness of
-  the clause decision procedure). The generator therefore produces no condition that can be trusted
-  on one assignment and fail on another. The machine-level link is made with the named premise of
-  the core fragment: a descent condition accepted as a clause gives `MeasureVC`, and the already
-  proved `no_error_step_of_checked` excludes the measure and divisor error steps.
+  the clause decision procedure). This is a clause-language fact only. The machine-level link for
+  the descent condition is made with the named premise of the core fragment: a descent condition
+  accepted as a clause gives `MeasureVC`, and the already proved `no_error_step_of_checked` excludes
+  the measure and divisor error steps. There is deliberately no claim here that validity of a `wp`
+  condition list implies a property of a program run; that weakest-precondition link is open (see the
+  note on `valid_vcs_hold_on_domains`).
 -/
 module
 
@@ -28,11 +30,14 @@ theorem vc_sound_holds (vcs : VCList) (hv : VCsValid vcs) (vc : VC) (mem : vc �
     (env : Env) (inDomain : env ∈ environments vc.formula.sig) : Holds env vc.formula := by
   exact Gabbro.Core.Annahme.Klausel.decide_sound vc.formula (hv vc mem) env inDomain
 
-/-- Clause-level soundness of the generator: all conditions of a generated list hold on their
-    domains. This is the part of the guarantee that lives entirely inside the decidable language. -/
-theorem wp_sound (ctx : SpecEnv) {result : Option (Ty .value)} {before after : Scope}
-    (stmt : BStmt result before after) (post : Formula) (vcs : VCList)
-    (gen : Gabbro.Core.Annahme.Klausel.Vc.wp ctx stmt post = some vcs) (hv : VCsValid vcs) :
+/-- Every condition of a valid list holds on every assignment of its finite domain. This is a fact
+    entirely inside the decidable clause language and holds for any list of valid conditions, whether
+    or not the list was produced by `wp`. It is NOT a machine-level soundness statement: no theorem
+    here derives from `wp ctx stmt post = some vcs` and `VCsValid vcs` a property of a run of `stmt`
+    (that needs a weakest-precondition semantics over `Umgebung`/`exprBool` connecting `Holds` to
+    the machine state), nor a `BCoreChecked` / `ContGood` / `CoreErrorFree` fact. That VC soundness
+    over the implementation is an open obligation, not something this theorem claims. -/
+theorem valid_vcs_hold_on_domains (vcs : VCList) (hv : VCsValid vcs) :
     ∀ vc ∈ vcs, ∀ env ∈ environments vc.formula.sig, Holds env vc.formula := by
   intro vc mem env inDomain
   exact vc_sound_holds vcs hv vc mem env inDomain
