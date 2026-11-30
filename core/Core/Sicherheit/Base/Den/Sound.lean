@@ -11,11 +11,14 @@ open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Base.Impl
 
 /-- Denotational soundness below an arbitrary continuation: running the subject's operational
-    counterpart below `rest` reaches a configuration that realises the denotational outcome. -/
+    counterpart below `rest` reaches a configuration that realises the top-level denotational
+    outcome. An unmatched break is normalised to an overflow error, exactly as the machine reports
+    it at the top of a run. -/
 def DenSound {functions : List BFunction} {subject : DenSubject}
     {out : Outcome subject.result subject.scope} (_ : Den functions subject out) : Prop :=
   ∀ rest : BCont subject.scope,
-    ∃ c, BaseSteps (startOfSubject subject rest functions) c ∧ DenTarget functions rest out c
+    ∃ c, BaseSteps (startOfSubject subject rest functions) c ∧
+      DenTarget functions rest (Outcome.top out) c
 
 /-- One deterministic step is a counted run. -/
 theorem BaseStep.steps (h : BaseStep a b) : BaseSteps a b := .tail h .refl

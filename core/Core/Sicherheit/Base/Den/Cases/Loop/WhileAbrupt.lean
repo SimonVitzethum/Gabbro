@@ -20,7 +20,9 @@ theorem denSound_whileAbrupt {functions : List BFunction} {before : Scope}
     (body : BBraced result before) (env : DenEnv before) (abrupt outcome : Outcome result before)
     (holds : exprBool env.toEnv condition = true)
     (evalBody : Den functions (DenSubject.braced body env) abrupt)
-    (ihBody : DenSound evalBody) (prop : Outcome.propagate abrupt outcome) :
+    (ihBody : ∀ rest : BCont before,
+      ∃ c, BaseSteps (startOfSubject (DenSubject.braced body env) rest functions) c ∧
+        DenTarget functions rest abrupt c) (prop : Outcome.propagate abrupt outcome) :
     ∀ rest : BCont before,
       (∀ (label : Identifier) (pack : EnvPack), abrupt = .broke label pack →
         (seekBreak label functions rest).isSome = true) →
