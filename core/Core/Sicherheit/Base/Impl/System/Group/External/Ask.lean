@@ -80,8 +80,8 @@ theorem ask_consume_toRef : AskToRefAussage := by
           subst st
           subst t
           constructor
-          · simp only [toRef_applyStep, BaseSystem.toRef, Shared.copyFrom]
-          · simp only [Ref.memorySafeAt, Ref.toctouFreeAt, Ref.noDownFlowAt, Ref.confinementAt]
+          · simp only [BaseSystem.toRef, BaseSystem.applyStep, Shared.copyFrom, Ref.Step.apply, Ref.State.charge, Ref.State.mk.injEq, true_and]
+          · simp only [Ref.memorySafeAt, Ref.toctouFreeAt, Ref.noDownFlowAt, Ref.confinementAt, true_and]
         · rcases hB with ⟨q, hq, hqc, heq, ht⟩
           rw [heq] at hst
           cases hst
