@@ -393,6 +393,140 @@ theorem consumeAnswerRuleRefines : GroupRuleRefinesAussage consumeAnswerRule := 
     · rw [he]
       exact ⟨rfl, by rw [ht]⟩
 
+
+/-- An Aussage that is already the refinement disjunction gives refinement directly. -/
+theorem directRefines (rule : GroupRule)
+    (h : ∀ s e t, rule s e t →
+      (∃ st, BaseEvent.toRefOpt e = some st ∧ t.toRef = Ref.Step.apply s.toRef st) ∨
+      (BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef)) :
+    GroupRuleRefinesAussage rule := by
+  intro s t e hr
+  exact h s e t hr
+
+/-- A wait keeps the projection unchanged. -/
+theorem waitConditionRefines (rank : Nat → Nat) :
+    GroupRuleRefinesAussage (waitConditionRule rank) := by
+  intro s t e hr
+  rcases hr with ⟨c, l, hs | hs⟩
+  · right
+    subst e
+    exact ⟨rfl, (waitCondition_toRef rank s c l none t hs).2.2⟩
+  · right
+    rw [hs.2.1]
+    exact ⟨rfl, by rw [hs.2.2]⟩
+
+/-- The channel rules refine. -/
+theorem emitRuleRefines : GroupRuleRefinesAussage emitRule := by
+  apply compatRefines emitRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact channel_toRef.1 c s e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    rcases h with ⟨_, he, _⟩ | ⟨_, he, _⟩
+    · cases he
+    · cases he
+
+theorem releaseRuleRefines : GroupRuleRefinesAussage releaseRule := by
+  apply compatRefines releaseRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact channel_toRef.2.2 c s e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    rcases h with ⟨_, he, _⟩ | ⟨_, he, _⟩
+    · cases he
+    · cases he
+
+/-- The device access rules refine; their silent branch keeps the projection. -/
+theorem deviceReadRuleRefines : GroupRuleRefinesAussage deviceReadRule := by
+  apply compatRefines deviceReadRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact device_toRef.1 c s e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    rcases h with ⟨_, _, _, _, he, _⟩ | ⟨_, he, _⟩ | ⟨_, _, he, _⟩
+    · cases he
+    · rfl
+    · cases he
+
+theorem deviceWriteRuleRefines : GroupRuleRefinesAussage deviceWriteRule := by
+  apply compatRefines deviceWriteRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact device_toRef.2.1 c s e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    rcases h with ⟨_, _, _, _, he, _⟩ | ⟨_, he, _⟩ | ⟨_, _, he, _⟩
+    · cases he
+    · cases he
+    · cases he
+
+theorem deviceFallibleReadRuleRefines : GroupRuleRefinesAussage deviceFallibleReadRule := by
+  apply compatRefines deviceFallibleReadRule
+  · intro s e t hr
+    rcases hr with ⟨c, h⟩
+    exact device_toRef.2.2 c s e t h
+  · intro s t h
+    rcases h with ⟨c, h⟩
+    rcases h with ⟨_, _, _, _, he, _⟩ | ⟨_, he, _⟩ | ⟨_, _, he, _⟩
+    · cases he
+    · cases he
+    · cases he
+
+/-- The device control rules refine. -/
+theorem deviceControlRefines (rule : Ref.Ctx → GroupRule) (hrule : GroupRule)
+    (hcomp : ∀ s e t, hrule s e t → ToRefCompatAussage s t e) :
+    GroupRuleRefinesAussage hrule := by
+  apply compatRefines hrule hcomp
+  intro s t h
+  exfalso
+  rcases h with ⟨c, h⟩
+  rcases h with ⟨_, he, _⟩ | ⟨_, he, _⟩ | ⟨_, he, _⟩ | ⟨_, he, _⟩
+  · cases he
+  · cases he
+  · cases he
+  · cases he
+
+/-- The suspend and resume rules refine. -/
+theorem suspendSystemRefines : GroupRuleRefinesAussage suspendSystemRule := by
+  apply stepAussageRefines (fun c : Ref.Ctx => suspendCoreStep c) suspendSystemRule
+  intro s e t hr
+  rcases suspendSystem s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
+  · exact Or.inl ⟨c, he, htref⟩
+  · exact Or.inr ⟨k, he, ht⟩
+
+theorem resumeArrivalRefines : GroupRuleRefinesAussage resumeArrivalRule := by
+  apply stepAussageRefines (fun p : Ref.Ctx × BaseSystem => resumeArrivalStep p.1 p.2) resumeArrivalRule
+  intro s e t hr
+  rcases resumeArrival s e t hr with ⟨c, _, he, htref, _⟩ | ⟨k, he, ht⟩
+  · exact Or.inl ⟨(c, s), he, htref⟩
+  · exact Or.inr ⟨k, he, ht⟩
+
+/-- The clock, protected-read and comparison rules refine. -/
+theorem clockReadRuleRefines : GroupRuleRefinesAussage clockReadRule := by
+  intro s t e hr
+  rcases (clockRead.2.2 s e t hr) with ⟨st, he, htref, _, _, _, _, _⟩ | ⟨he, htref⟩
+  · left
+    refine ⟨st, he, ?_⟩
+    rw [htref]
+    cases st <;> simp only [Ref.Step.apply, Ref.State.charge, Ref.State.mk.injEq, true_and]
+  · right
+    exact ⟨he, htref⟩
+
+theorem protectedReadRuleRefines : GroupRuleRefinesAussage protectedReadRule := by
+  exact directRefines protectedReadRule (fun s e t h => (protectedRead.2.2 s e t h).elim
+    (fun ⟨st, he, htref, _, _, _, _, _⟩ => Or.inl ⟨st, he, htref⟩) Or.inr)
+
+theorem redundantCompareRuleRefines : GroupRuleRefinesAussage redundantCompareRule := by
+  apply stepAussageRefines (fun p : Ref.Ctx × Nat × Nat => redundantCompareStep p.1 p.2.1 p.2.2)
+    redundantCompareRule
+  intro s e t hr
+  rcases redundantCompare s e t hr with ⟨c, a, b, _, he, htref, _, _⟩ | ⟨k, he, ht⟩
+  · exact Or.inl ⟨(c, a, b), he, htref⟩
+  · exact Or.inr ⟨k, he, ht⟩
+
 /-- The refinement obligation holds for every field of the combined rule record, with no premise
     bundle left over. -/
 def AllRulesRefinesAussage : Prop := GroupRulesRefinesAussage allRules
@@ -404,6 +538,17 @@ theorem allRules_refines : AllRulesRefinesAussage := by
       concurrencyRules, Memory.memoryRules, securityRules, GroupRules.rule, noRule]
   all_goals
     repeat first
+      | exact waitConditionRefines _
+      | exact emitRuleRefines
+      | exact releaseRuleRefines
+      | exact deviceReadRuleRefines
+      | exact deviceWriteRuleRefines
+      | exact deviceFallibleReadRuleRefines
+      | exact suspendSystemRefines
+      | exact resumeArrivalRefines
+      | exact clockReadRuleRefines
+      | exact protectedReadRuleRefines
+      | exact redundantCompareRuleRefines
       | exact allocRuleRefines _
       | exact accessSpecRuleRefines _
       | exact wrapRuleRefines
