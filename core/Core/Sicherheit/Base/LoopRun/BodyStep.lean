@@ -93,6 +93,98 @@ theorem proj_of_enterBraced {result : Option (Ty .value)} {before after : Scope}
   subst na
   exact ⟨nb, hb, hp⟩
 
+/-- A variant-arm search pushes the same arm frames on both continuations. The arms form one
+    inductive of the base mutual family, so a structural recursion on `rest` is used rather than the
+    induction tactic. -/
+theorem runVariantArms_proj {result : Option (Ty .value)} {scope bottomScope : Scope} (outer : BCont bottomScope)
+    (index : Nat) (payload : Option Dynamisch) (env : Umgebung scope) (functions : List BFunction)
+    {a b : BCont scope} (h : ContProj outer a b) (status : BStatus)
+    {labels : List Identifier} {payloads : List (Option (Ty .value))} {allow : Bool}
+    (arms : Gabbro.Core.Base.BVariantArms result scope allow labels payloads) {nextA : BaseConfig}
+    (stepA : runVariantArms index payload env functions a status arms = some nextA) :
+    ∃ nextB : BaseConfig, runVariantArms index payload env functions b status arms = some nextB ∧
+      ConfigProj outer nextA nextB := by
+  match arms with
+  | .done =>
+      simp only [runVariantArms] at stepA
+      cases stepA
+  | .nullary _ _ body rest =>
+      cases body with
+      | braces block =>
+          by_cases hi : index = 0
+          · simp only [runVariantArms, hi, ↓reduceIte] at stepA ⊢
+            exact proj_of_enterBraced outer block h env status functions stepA
+          · simp only [runVariantArms, hi, ↓reduceIte] at stepA ⊢
+            exact runVariantArms_proj outer (index - 1) payload env functions h status rest stepA
+  | .payload (type := armType) _ binder _ body rest =>
+      cases body with
+      | braces block =>
+          by_cases hi : index = 0
+          · simp only [runVariantArms, hi, ↓reduceIte] at stepA
+            cases payload with
+            | none => cases stepA
+            | some value =>
+                rcases value with ⟨ty, widened⟩
+                by_cases hty : ty = armType
+                · simp only [runVariantArms, hi, ↓reduceIte, hty, ↓reduceDIte] at stepA ⊢
+                  exact proj_of_enterBraced outer block
+                    (ContProj.push_same outer (BFrame.braced [payloadBinding binder armType] (by rfl)) h)
+                    (Umgebung.erweitere env (payloadBinding binder armType)
+                      (cast (congrArg Wert hty) widened)) status functions stepA
+                · simp only [hty, ↓reduceDIte] at stepA
+                  cases stepA
+          · simp only [runVariantArms, hi, ↓reduceIte] at stepA ⊢
+            exact runVariantArms_proj outer (index - 1) payload env functions h status rest stepA
+  | .wildcard body _ _ =>
+      cases body with
+      | braces block =>
+          simp only [runVariantArms] at stepA ⊢
+          exact proj_of_enterBraced outer block h env status functions stepA
+
+/-- Entering a direct or indirect call pushes the caller's return frame on both continuations. -/
+theorem enterDirect_proj {result : Option (Ty .value)} {scope bottomScope : Scope} (outer : BCont bottomScope)
+    (fn : BFunction) (args : List (TypedExpr scope)) (callerEnv : Umgebung scope)
+    (returnFrame : BFrame scope fn.parameters.reverse) {a b : BCont scope} (h : ContProj outer a b)
+    (functions : List BFunction) {nextA : BaseConfig}
+    (stepA : enterDirect (result := result) fn args callerEnv returnFrame a functions = some nextA) :
+    ∃ nextB : BaseConfig,
+      enterDirect (result := result) fn args callerEnv returnFrame b functions = some nextB ∧
+      ConfigProj outer nextA nextB := by
+  cases hbind : bindArgsFor callerEnv args fn.parameters with
+  | none =>
+      simp only [enterDirect, hbind] at stepA
+      cases stepA
+      refine ⟨halt callerEnv b functions .ungueltigerWert, ?_, ?_⟩
+      · simp only [enterDirect, hbind]
+      · exact ConfigProj.proj _ _ _ h
+  | some calleeEnv =>
+      cases hbody : fn.body with
+      | braces block =>
+          simp only [enterDirect, hbind, hbody, enterBraced] at stepA ⊢
+          exact proj_of_enterBraced outer block (ContProj.push_same outer returnFrame h)
+            calleeEnv .running functions stepA
+
+/-- Entering a range iteration pushes the braced and next-index frames on both continuations. -/
+theorem enterForIteration_proj {result : Option (Ty .value)} {scope bottomScope : Scope} (outer : BCont bottomScope)
+    (binding : Binding) (rlo rhi start stop current : Int)
+    (typeEq : binding.type = .int rlo rhi) (startLower : rlo ≤ start)
+    (stopUpper : stop ≤ rhi) (fromStart : start ≤ current) (inside : current ≤ stop)
+    (body : BBraced result (binding :: scope)) (env : Umgebung scope) {a b : BCont scope}
+    (h : ContProj outer a b) (functions : List BFunction) {nextA : BaseConfig}
+    (stepA : enterForIteration binding rlo rhi start stop current typeEq startLower stopUpper
+      fromStart inside body env a functions = some nextA) :
+    ∃ nextB : BaseConfig,
+      enterForIteration binding rlo rhi start stop current typeEq startLower stopUpper
+        fromStart inside body env b functions = some nextB ∧ ConfigProj outer nextA nextB := by
+  cases body with
+  | braces block =>
+      unfold enterForIteration at stepA ⊢
+      simp only [enterBraced] at stepA ⊢
+      cases stepA
+      refine ⟨_, rfl, ?_⟩
+      apply ConfigProj.proj
+      repeat (apply ContProj.push_same)
+      exact h
 
 end Gabbro.Core.Base.Impl
 

@@ -1,6 +1,8 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.Group.BExternalPart3
+public import Core.Sicherheit.Base.Impl.System.Refines
+public import Core.Sicherheit.Base.Impl.System.Group.Common
 public import Core.Sicherheit.Base.Impl.System.Group.Aussagen
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Rules
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Satisfiable
@@ -35,10 +37,13 @@ theorem allRules_filled : AllRulesFilledAussage := by
   intro h
   have hc := congrArg GroupRules.letRegion h
   change Memory.memLetRegionRule = noRule at hc
-  have happ : Memory.memLetRegionRule (BaseSystem.empty (fun _ => 0)) none
-      (BaseSystem.empty (fun _ => 0)) := by
-    change none = none ∧ (BaseSystem.empty (fun _ => 0)) = (BaseSystem.empty (fun _ => 0))
-    exact ⟨rfl, rfl⟩
+  have happ : Memory.memLetRegionRule (BaseSystem.empty (fun _ => 0))
+      (some (.error ErrorKind.accessWithoutHandle)) (BaseSystem.empty (fun _ => 0)) := by
+    refine ⟨Ref.Step.alloc 0 10 4 0 .data 0 1, Or.inr ⟨?_, rfl, rfl⟩⟩
+    intro hg
+    rcases hg with ⟨⟨cfg, hcfg⟩, _, _⟩
+    simp only [BaseSystem.empty] at hcfg
+    cases hcfg
   rw [hc] at happ
   exact happ
 
@@ -62,5 +67,23 @@ def AllRulesFieldsAussage : Prop :=
 
 theorem allRules_fields : AllRulesFieldsAussage := by
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+
+
+/-- No group field of the combined record is the closed rule. Core and statement names are excluded:
+    their rules live in `BaseStep`, so `GroupRules.rule` returns the closed rule for them by design. -/
+def AllRulesNoEmptyAussage : Prop :=
+  ∀ name : BName, (Base.entryFor name).group ≠ .stmt → (Base.entryFor name).group ≠ .core →
+    allRules.rule name ≠ noRule
+
+/-- The refinement obligation holds for every field of the combined rule record, with no premise
+    bundle left over. -/
+def AllRulesRefinesAussage : Prop := GroupRulesRefinesAussage allRules
+
+/-- The system-refinement theorem for the combined record, without a premise bundle. -/
+def AllRulesImplRefinesRefAussage : Prop :=
+  ∀ {s u : BaseSystem} {es : SysEvents} {hrun : SysRun s es u},
+    SysRunUsesRules allRules hrun →
+    ∃ steps : Ref.Run, u.toRef = Ref.State.after s.toRef steps ∧ steps.length ≤ es.length
 
 end Gabbro.Core.Base.Impl
