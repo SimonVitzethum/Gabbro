@@ -1,70 +1,90 @@
 module
 
-public import Core.Sicherheit.Base.Impl.System.Group.Common
+public import Core.Sicherheit.Base.Impl.System.Group.CommonRef
+public import Core.Sicherheit.Base.Impl.Satisfiable
+public import Core.Sicherheit.Ref.Properties2
 
 /-
-  `redundantCompare` (Inventory.Further.m6f) is the constant-time comparison of two cell values.
-  `Ref` has no compare step (already listed as a gap in `Ref/Properties.lean`), so success stutters
-  in `Ref` and the error side is the no-live-cell/no-live-context error, also without a `Ref` step.
-  The report to the lead names the missing `Ref` extension: a constant-time compare step.
+  `redundantCompare` (Inventory.Further.m6f) is the constant-time comparison of two cell values. It is
+  a real `Ref.Step.ctEq` at a declared, value-independent duration. Its error side is the
+  no-live-cell/no-live-context error, which `Ref` has no step for. The premises of the step imply the
+  constant-time guarantee `Ref.ctEqDurAt` and the common trace guarantees.
 -/
 
 @[expose] public section
 
 namespace Gabbro.Core.Base.Impl.Group
 
-/-- A redundant comparison needs a live context and two live cells to compare. -/
+open Gabbro.Core.Ref
+
+/-- The declared duration of a comparison; it does not depend on the compared values. -/
+def ctEqFixedDur : Nat := 0
+
+/-- A redundant comparison needs a live context and two cells to compare. -/
 def redundantCompareOk (c : Ref.Ctx) (a b : Ref.Loc) (s : BaseSystem) : Prop :=
   s.contexts c ≠ none ∧ (∃ cell, s.shared.cells a = some cell) ∧
   (∃ cell, s.shared.cells b = some cell)
 
-/-- A comparison changes no state. -/
-def redundantCompareFrameP (s t : BaseSystem) : Prop :=
-  t.contexts = s.contexts ∧ t.domain = s.domain ∧ t.status = s.status ∧ t.shared = s.shared
+/-- The reference step of a comparison. -/
+def redundantCompareStep (c : Ref.Ctx) (a b : Ref.Loc) : Ref.Step :=
+  Ref.Step.ctEq c a b ctEqFixedDur
 
-/-- The `redundantCompare` rule. -/
+/-- The `redundantCompare` rule: a real `ctEq` step or the no-live-context/cell error. -/
 def redundantCompareRule : GroupRule := fun s e t =>
-  ∃ c a b, invisibleRule (redundantCompareOk c a b) (fun s => s) .accessWithoutHandle s e t
+  ∃ c a b, ruleFrom (fun u => redundantCompareOk c a b u)
+    (some (redundantCompareStep c a b))
+    (fun u => applyStep u (redundantCompareStep c a b))
+    ErrorKind.accessWithoutHandle s e t
 
 /-- Set only the `redundantCompare` field. -/
 def redundantCompareRules (r : GroupRules) : GroupRules :=
   { r with redundantCompare := redundantCompareRule }
 
-/-- Obligations for `redundantCompare`. -/
+/-- A successful comparison emits exactly the fixed-duration `ctEq` step, projects to its `Ref`
+    application and satisfies the constant-time and common trace guarantees; an error changes
+    nothing. -/
 def RedundantCompareAussage : Prop :=
-  (∀ s e t, redundantCompareRule s e t →
-      ∃ c a b, (redundantCompareOk c a b s ∧ e = none ∧ t = s) ∨
-                (¬ redundantCompareOk c a b s ∧ e = some (.error .accessWithoutHandle) ∧ t = s)) ∧
-  (∀ s t, redundantCompareRule s (some (.error .accessWithoutHandle)) t ↔
-      t = s ∧ ∃ c a b, ¬ redundantCompareOk c a b s) ∧
-  (∀ s e t, redundantCompareRule s e t → BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef) ∧
-  (∀ s t, redundantCompareRule s none t → redundantCompareFrameP s t)
+  ∀ s e t, redundantCompareRule s e t →
+    (∃ c a b, redundantCompareOk c a b s ∧
+      e = some (.ref (redundantCompareStep c a b)) ∧
+      t.toRef = Ref.Step.apply s.toRef (redundantCompareStep c a b) ∧
+      Ref.ctEqDurAt ctEqFixedDur s.toRef (redundantCompareStep c a b) ∧
+      RefGuarantees s.toRef (redundantCompareStep c a b)) ∨
+    (∃ k : ErrorKind, e = some (.error k) ∧ t = s)
 
 theorem redundantCompare : RedundantCompareAussage := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro s e t h
-    rcases h with ⟨c, a, b, h⟩
-    exact ⟨c, a, b, h⟩
-  · intro s t
-    constructor
-    · intro h
-      rcases h with ⟨c, a, b, h⟩
-      have h' := (invisibleRule_error_iff (redundantCompareOk c a b) (fun s => s)
-        .accessWithoutHandle s t).1 h
-      exact ⟨h'.1, ⟨c, a, b, h'.2⟩⟩
-    · intro h
-      rcases h.2 with ⟨c, a, b, hnot⟩
-      exact ⟨c, a, b, (invisibleRule_error_iff (redundantCompareOk c a b) (fun s => s)
-        .accessWithoutHandle s t).2 ⟨h.1, hnot⟩⟩
-  · intro s e t h
-    rcases h with ⟨c, a, b, h⟩
-    exact invisibleRule_toRef (redundantCompareOk c a b) (fun s => s) .accessWithoutHandle
-      (fun s => rfl) s t e h
-  · intro s t h
-    rcases h with ⟨c, a, b, h⟩
-    rcases h with h | h
-    · rw [h.2.2]
-      exact ⟨rfl, rfl, rfl, rfl⟩
-    · cases h.2.1
+  intro s e t hr
+  rcases hr with ⟨c, a, b, hs | hs⟩
+  · rcases hs with ⟨hok, he, ht⟩
+    left
+    refine ⟨c, a, b, hok, ?_, ?_, ?_, ?_⟩
+    · simpa only [Option.map_some] using he
+    · rw [ht]
+      exact applyStep_toRef s (redundantCompareStep c a b)
+    · simp only [redundantCompareStep, Ref.ctEqDurAt]
+    · simp only [redundantCompareStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
+        Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
+        and_self]
+  · rcases hs with ⟨_, he, ht⟩
+    exact Or.inr ⟨ErrorKind.accessWithoutHandle, he, ht⟩
+
+/-- The premises of the comparison step are jointly satisfiable: one live context and two cells. -/
+theorem redundantCompare_erfuellbar :
+    ∃ (s : BaseSystem) (c a b : Nat), redundantCompareOk c a b s := by
+  let cell : Ref.Cell :=
+    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
+  let s : BaseSystem :=
+    { contexts := fun c => if c = 0 then some c0 else none
+      domain := fun c => c
+      status := fun _ => .running
+      shared := { (Shared.empty (fun c => c)) with
+        cells := fun b => if b = 10 ∨ b = 20 then some cell else none } }
+  refine ⟨s, 0, 10, 20, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
+  · change (if (0 : Nat) = 0 then some c0 else if 0 = 1 then some c0 else none) ≠ none
+    rw [if_pos rfl]
+    exact Option.some_ne_none c0
+  · exact ⟨cell, rfl⟩
+  · exact ⟨cell, rfl⟩
 
 end Gabbro.Core.Base.Impl.Group
