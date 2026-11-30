@@ -30,10 +30,11 @@ theorem forLoop_frame_descends (scope : Scope) : ForLoopFrameDescendsAussage sco
       let bracedFrame : BFrame scope (binding :: scope) := BFrame.braced [binding] (by rfl)
       refine ⟨mk (Umgebung.erweitere env binding index)
         (BCont.cons (BFrame.block block)
-          (BCont.cons bracedFrame (BCont.cons nextFrame outerRest))) .running functions, ?_, ?_, ?_⟩
+          (BCont.cons (BFrame.braced (BBlock.bindings block) (BBlock.bindings_append block))
+            (BCont.cons bracedFrame (BCont.cons nextFrame outerRest)))) .running functions, ?_, ?_, ?_⟩
       · unfold BaseStep baseStep stepFrameTotal
-        simp only [stepFrame, inside, ↓reduceDIte, enterForIteration, nextFrame, bracedFrame,
-          index, Option.getD_some]
+        simp only [stepFrame, inside, ↓reduceDIte, enterForIteration, enterBraced, nextFrame,
+          bracedFrame, index, Option.getD_some]
         rfl
       · simp only [HasForLoopFrame, nextFrame]
         exact Or.inl ⟨rfl, rfl⟩
