@@ -92,7 +92,8 @@ theorem eoi_stellt_zustellung_wieder (m : Maske) (vektor prioritaet : Nat)
   · simp only [irq] at hvor ⊢
     simp only [unterbrechungen, hvor, Bool.true_or, ite_true]
   · simp only [irq] at hnach hnorm hprioNach ⊢
-    simp only [unterbrechungen, hnach, hnorm, hprioNach, Bool.false_or, Bool.or_false, ite_false]
+    simp only [unterbrechungen, hnach, hnorm, hprioNach, Bool.false_or, Bool.or_false,
+      Bool.false_eq_true, if_false, ite_false]
 
 theorem nmi_unabhaengig (m : Maske) :
     unterbrechungen { m with normale := true } .nmi = unterbrechungen m .nmi := rfl
