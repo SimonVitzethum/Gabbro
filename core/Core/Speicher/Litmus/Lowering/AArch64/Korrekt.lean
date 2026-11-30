@@ -80,6 +80,7 @@ theorem porf_pfad_ob_bis_schreiber (L : LowerAArch64 G H Z ab) (hw : G.Wohlgefor
     ∀ c, G.schreibt c → (c = b ∨ G.po b c) → H.a64ob Z (ab a) (ab c) := by
   induction h with
   | single hstep =>
+      rename_i b'
       intro c hsc hc
       rcases hstep with hpo | hrf
       · have hpoac : G.po a c := by
@@ -87,18 +88,18 @@ theorem porf_pfad_ob_bis_schreiber (L : LowerAArch64 G H Z ab) (hw : G.Wohlgefor
           · exact hpo
           · exact hw.po_trans _ _ _ hpo hbc
         exact L.po_pfad_in_ob hw (.single hpoac) hl hsc
-      · by_cases hgl : Z.gleich (ab a) (ab b)
-        · have hpoab : G.po a b := L.rf_intern_po hrf hgl
+      · by_cases hgl : Z.gleich (ab a) (ab b')
+        · have hpoab : G.po a b' := L.rf_intern_po hrf hgl
           rcases hc with rfl | hbc
           · exact L.po_pfad_in_ob hw (.single hpoab) hl hsc
           · exact L.po_pfad_in_ob hw (.single (hw.po_trans _ _ _ hpoab hbc)) hl hsc
-        · have hobab : H.a64ob Z (ab a) (ab b) :=
-            a64ob_von_schritt (a64obs_von_rfe ⟨(L.einbettung.rf a b).1 hrf, hgl⟩)
+        · have hobab : H.a64ob Z (ab a) (ab b') :=
+            a64ob_von_schritt (a64obs_von_rfe ⟨(L.einbettung.rf a b').1 hrf, hgl⟩)
           rcases hc with rfl | hbc
           · exact hobab
           · exact a64ob_trans hobab (L.po_pfad_in_ob hw (.single hbc) (hw.rf_liest _ _ hrf) hsc)
   | tail hprev hstep ih =>
-      rename_i a0 m b0
+      rename_i m b'
       intro c hsc hc
       rcases hstep with hpo' | hrf'
       · have hmc : c = m ∨ G.po m c := by
@@ -106,17 +107,17 @@ theorem porf_pfad_ob_bis_schreiber (L : LowerAArch64 G H Z ab) (hw : G.Wohlgefor
           · exact Or.inr hpo'
           · exact Or.inr (hw.po_trans _ _ _ hpo' hbc)
         exact ih c hsc hmc
-      · by_cases hgl : Z.gleich (ab m) (ab b0)
-        · have hpomb : G.po m b0 := L.rf_intern_po hrf' hgl
+      · by_cases hgl : Z.gleich (ab m) (ab b')
+        · have hpomb : G.po m b' := L.rf_intern_po hrf' hgl
           have hmc : c = m ∨ G.po m c := by
             rcases hc with rfl | hbc
             · exact Or.inr hpomb
             · exact Or.inr (hw.po_trans _ _ _ hpomb hbc)
           exact ih c hsc hmc
-        · have hobmb : H.a64ob Z (ab m) (ab b0) :=
-            a64ob_von_schritt (a64obs_von_rfe ⟨(L.einbettung.rf m b0).1 hrf', hgl⟩)
-          have hobam : H.a64ob Z (ab a0) (ab m) := ih m (hw.rf_schreibt _ _ hrf') (Or.inl rfl)
-          have hobab : H.a64ob Z (ab a0) (ab b0) := a64ob_trans hobam hobmb
+        · have hobmb : H.a64ob Z (ab m) (ab b') :=
+            a64ob_von_schritt (a64obs_von_rfe ⟨(L.einbettung.rf m b').1 hrf', hgl⟩)
+          have hobam : H.a64ob Z (ab a) (ab m) := ih m (hw.rf_schreibt _ _ hrf') (Or.inl rfl)
+          have hobab : H.a64ob Z (ab a) (ab b') := a64ob_trans hobam hobmb
           rcases hc with rfl | hbc
           · exact hobab
           · exact a64ob_trans hobab (L.po_pfad_in_ob hw (.single hbc) (hw.rf_liest _ _ hrf') hsc)
@@ -130,13 +131,14 @@ theorem pfad_extern_rf_oder_po (L : LowerAArch64 G H Z ab) {a b : E}
       Relation.TransGen G.po a b := by
   induction h with
   | single hstep =>
+      rename_i b'
       rcases hstep with hpo | hrf
       · exact Or.inr (.single hpo)
-      · by_cases hgl : Z.gleich (ab a) (ab b)
+      · by_cases hgl : Z.gleich (ab a) (ab b')
         · exact Or.inr (.single (L.rf_intern_po hrf hgl))
-        · exact Or.inl ⟨a, b, hrf, hgl, Or.inl rfl, Or.inl rfl⟩
+        · exact Or.inl ⟨a, b', hrf, hgl, Or.inl rfl, Or.inl rfl⟩
   | tail hprev hstep ih =>
-      rename_i a0 m b0
+      rename_i m b'
       rcases ih with ⟨u, v, hrf, hne, hprä, hsuf⟩ | hpo
       · refine Or.inl ⟨u, v, hrf, hne, hprä, ?_⟩
         rcases hsuf with rfl | hsuf
@@ -144,9 +146,9 @@ theorem pfad_extern_rf_oder_po (L : LowerAArch64 G H Z ab) {a b : E}
         · exact Or.inr (Relation.TransGen.trans hsuf (.single hstep))
       · rcases hstep with hpo' | hrf'
         · exact Or.inr (Relation.TransGen.trans hpo (.single hpo'))
-        · by_cases hgl : Z.gleich (ab m) (ab b0)
+        · by_cases hgl : Z.gleich (ab m) (ab b')
           · exact Or.inr (Relation.TransGen.trans hpo (.single (L.rf_intern_po hrf' hgl)))
-          · exact Or.inl ⟨m, b0, hrf', hgl, Or.inr hpo, Or.inl rfl⟩
+          · exact Or.inl ⟨m, b', hrf', hgl, Or.inr hpo, Or.inl rfl⟩
 
 /-- An external reads-from edge whose target can reach its source closes an observed-by cycle. -/
 theorem extern_rf_zyklus_falsch (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsistent Z)
@@ -181,13 +183,13 @@ theorem ohneLB_aus_abbildung (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsi
       · have hpfad_v_u : Relation.TransGen G.porf v u := by
           rcases hsuf with rfl | hsuf
           · rcases hprä with rfl | hprä
-            · exact .single hpoxy
-            · exact Relation.TransGen.trans (.single hpoxy) hprä
-          · rcases hprä with rfl | hprä
-            · exact Relation.TransGen.trans hsuf (.single hpoxy)
-            · exact Relation.TransGen.trans hsuf (Relation.TransGen.trans (.single hpoxy) hprä)
-        exact L.extern_rf_zyklus_falsch hk hw hrf' hne hpfad_v_u
-      · exact hw.po_irrefl x (Relation.TransGen.trans hpoxy hpo')
+        · exact .single (Or.inl hpoxy)
+        · exact Relation.TransGen.trans (.single (Or.inl hpoxy)) hprä
+      · rcases hprä with rfl | hprä
+        · exact Relation.TransGen.trans hsuf (.single (Or.inl hpoxy))
+        · exact Relation.TransGen.trans hsuf (Relation.TransGen.trans (.single (Or.inl hpoxy)) hprä)
+      exact L.extern_rf_zyklus_falsch hk hw hrf' hne hpfad_v_u
+    · exact hw.po_irrefl x (Relation.TransGen.trans (.single (Or.inl hpoxy)) hpo')
     · exact L.extern_rf_zyklus_falsch hk hw hrf hgl hyx
   · exact hw.po_irrefl a (transGen_von_trans hw.po_trans hpo)
 
