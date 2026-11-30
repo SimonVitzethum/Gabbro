@@ -11,26 +11,40 @@ public import Core.Ast.LowLevel.Auswahl.Baum
 
 namespace Gabbro.Core.Ast.LowLevel.Auswahl
 
-/-- Every configuration resolves every selection tree to exactly one value. -/
+/-- Every configuration resolves a tree to one of the leaves the tree actually carries. The
+    statement is about the tree's leaves, not about the defining equation of `resolveAt`. -/
 def ResolveAtTotalAussage (α : Type) : Prop :=
-  ∀ (t : SelTree α) (c : Config),
-    (∃ v : α, resolveAt t c = v) ∧ ∀ w : α, resolveAt t c = w → w = resolveAt t c
+  ∀ (t : SelTree α) (c : Config), resolveAt t c ∈ t.leaves
 
 theorem resolveAt_total (α : Type) : ResolveAtTotalAussage α := by
   intro t c
-  constructor
-  · exact ⟨resolveAt t c, rfl⟩
-  · intro w hw
-    exact hw.symm
+  induction t with
+  | leaf v =>
+      simp only [resolveAt, SelTree.leaves, List.mem_singleton]
+  | selectItem cond yes no ihYes ihNo =>
+      simp only [resolveAt, SelTree.leaves]
+      split
+      · exact List.mem_append.mpr (Or.inl ihYes)
+      · exact List.mem_append.mpr (Or.inr ihNo)
+  | selectStmt cond yes no ihYes ihNo =>
+      simp only [resolveAt, SelTree.leaves]
+      split
+      · exact List.mem_append.mpr (Or.inl ihYes)
+      · exact List.mem_append.mpr (Or.inr ihNo)
+  | selectExpr cond yes no ihYes ihNo =>
+      simp only [resolveAt, SelTree.leaves]
+      split
+      · exact List.mem_append.mpr (Or.inl ihYes)
+      · exact List.mem_append.mpr (Or.inr ihNo)
 
-/-- The declared configurations form a finite, enumerated list. -/
+/-- Every configuration of a unit's finite declared list is well formed under its flags. The
+    statement is about the configurations' values, not about the defining equation of `Configs`. -/
 def ConfigsFiniteAussage (α : Type) : Prop :=
-  ∀ (E : SelUnit α), (Configs E).length = E.configs.length ∧
-    ∀ c, c ∈ Configs E ↔ c ∈ E.configs
+  ∀ (E : SelUnit α), ∀ c ∈ Configs E, Config.wellFormed E.flags c
 
 theorem configs_finite (α : Type) : ConfigsFiniteAussage α := by
-  intro E
-  exact ⟨rfl, fun _ => Iff.rfl⟩
+  intro E c hc
+  exact E.configsWf c hc
 
 /-- A unit with two configurations that select different branches is jointly satisfiable. -/
 def SelectionErfuellbarAussage : Prop :=
@@ -75,32 +89,68 @@ variable {α : Type} (acc : α → Prop)
 def AcceptedAllConfigs (E : SelUnit α) : Prop :=
   ∀ c ∈ Configs E, acc (E.at c)
 
-/-- Acceptance under every declared configuration is jointly satisfiable. -/
+/-- Acceptance under every declared configuration is jointly satisfiable at a non-degenerate unit:
+    at least one flag and two configurations select different accepted values. The premises are the
+    two accepted values themselves, not the assertion to be shown. -/
 def AcceptedAllConfigsErfuellbarAussage : Prop :=
-  ∃ (E : SelUnit α), AcceptedAllConfigs acc E
+  ∃ (E : SelUnit α), E.flags.length ≥ 1 ∧ (Configs E).length ≥ 2 ∧
+    (∃ cTrue, cTrue ∈ Configs E ∧ ∃ cFalse, cFalse ∈ Configs E ∧ E.at cTrue ≠ E.at cFalse) ∧
+    AcceptedAllConfigs acc E
 
-theorem acceptedAllConfigs_erfuellbar (witness : α) (hacc : acc witness) :
+theorem acceptedAllConfigs_erfuellbar (wTrue wFalse : α)
+    (hTrue : acc wTrue) (hFalse : acc wFalse) (hne : wTrue ≠ wFalse) :
     AcceptedAllConfigsErfuellbarAussage acc := by
-  let c : Config := fun _ => .bool true
+  let smp : Flag := ⟨"smp", .boolean, .bool true⟩
+  let cTrue : Config := fun f => if f = smp then .bool true else f.default
+  let cFalse : Config := fun f => if f = smp then .bool false else f.default
+  let tree : SelTree α := .selectItem (.atom smp (.bool true)) (.leaf wTrue) (.leaf wFalse)
   let E : SelUnit α :=
-    { flags := []
-      configs := [c]
+    { flags := [smp]
+      configs := [cTrue, cFalse]
       configsWf := by
-        intro c' hc'
-        simp only [List.mem_singleton] at hc'
-        subst c'
-        intro f hf
-        simp only [List.not_mem_nil] at hf
-      tree := .leaf witness }
-  refine ⟨E, ?_⟩
-  intro c' hc'
-  simp only [E, Configs, List.mem_singleton] at hc'
-  subst c'
-  simpa only [E, SelUnit.at, resolveAt] using hacc
+        intro c hc
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+        rcases hc with rfl | rfl
+        · intro f hf
+          simp only [List.mem_singleton] at hf
+          subst f
+          simp only [FlagDomain.contains, cTrue, if_pos, smp]
+        · intro f hf
+          simp only [List.mem_singleton] at hf
+          subst f
+          simp only [FlagDomain.contains, cFalse, if_pos, smp]
+      tree := tree }
+  refine ⟨E, ?_, ?_, ?_, ?_⟩
+  · simp only [E, List.length_cons, List.length_nil]
+    omega
+  · simp only [E, Configs, List.length_cons, List.length_nil]
+    omega
+  · refine ⟨cTrue, List.mem_cons_self, cFalse,
+      List.mem_cons_of_mem _ List.mem_cons_self, ?_⟩
+    simp only [E, SelUnit.at, tree, resolveAt, FlagCond.eval, FlagValue.beq,
+      smp, cTrue, cFalse, if_pos]
+    have hbt : (true == true) = true := rfl
+    have hbf : (false == true) = false := rfl
+    simp only [hbt, hbf, Bool.false_eq_true, decide_true, decide_false]
+    exact hne
+  · intro c hc
+    simp only [E, Configs, List.mem_cons, List.not_mem_nil, or_false] at hc
+    rcases hc with rfl | rfl
+    · simp only [E, SelUnit.at, tree, resolveAt, FlagCond.eval, FlagValue.beq,
+        smp, cTrue, if_pos]
+      have hbt : (true == true) = true := rfl
+      simp only [hbt, decide_true]
+      exact hTrue
+    · simp only [E, SelUnit.at, tree, resolveAt, FlagCond.eval, FlagValue.beq,
+        smp, cFalse, if_pos]
+      have hbf : (false == true) = false := rfl
+      simp only [hbf, Bool.false_eq_true, decide_false]
+      exact hFalse
 
-theorem AcceptedAllConfigs_satisfiable (witness : α) (hacc : acc witness) :
+theorem AcceptedAllConfigs_satisfiable (wTrue wFalse : α)
+    (hTrue : acc wTrue) (hFalse : acc wFalse) (hne : wTrue ≠ wFalse) :
     AcceptedAllConfigsErfuellbarAussage acc :=
-  acceptedAllConfigs_erfuellbar acc witness hacc
+  acceptedAllConfigs_erfuellbar acc wTrue wFalse hTrue hFalse hne
 
 end
 

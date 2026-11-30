@@ -96,11 +96,19 @@ def CellSatisfiableAussage : Prop :=
   ∀ form : CellForm, ∃ (tree : CellTree form) (s : CellState),
     (cellEvaluate tree s).isSome = true
 
+/-- The complete packet of the cell family: syntax, origin, meaning, totality, application, effect,
+    purity, else channel, refinement and a non-empty instance. The occurrence slot carries this
+    specification over states and runs, not the definitional identity of elaboration. -/
+def CellAussage : Prop :=
+  CellSyntaxAussage ∧ CellOriginAussage ∧ CellMeaningAussage ∧ CellTotalAussage ∧
+  CellApplyAussage ∧ CellEffectAussage ∧ CellPurityAussage ∧ CellElseAussage ∧
+  CellRefinementAussage ∧ CellSatisfiableAussage
+
 /-- The registry schema of the cell family. It is independent of the constructor index; each
     entry supplies the universal proof bundle above. -/
 def cellSchema (constructor : Lean.Name) : RegistrySchema constructor :=
   ⟨.surface, {
-    realization := .surface CellSyntaxAussage CellOriginAussage CellOriginAussage
+    realization := .surface CellSyntaxAussage CellOriginAussage CellAussage
     acceptanceRule := CellMeaningAussage ∧ CellTotalAussage
     idealRule := CellMeaningAussage ∧ CellTotalAussage
     unitsAndCommutation := CellElseAussage

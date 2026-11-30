@@ -23,7 +23,10 @@ def narrowProofs : RegistryEntry ``Stmt.narrowElse
   idealRule := fun ctx =>
     ⟨narrow_am_ort _ _, fun a => ⟨(narrowForm ctx.1 ctx.2).bestimmt a, fun _ _ _ _ _ => Iff.rfl⟩⟩
   unitsAndCommutation := fun ctx _ a => ⟨rfl, ((narrowForm ctx.1 ctx.2).befehl a).kommutation⟩
-  implementationRule := fun _ _ _ _ _ _ _ => Iff.rfl
+  implementationRule := fun ctx => ⟨narrow_am_ort _ _, by
+    intro args c s w plans u
+    exact ((narrowForm ctx.1 ctx.2).befehl args).impl_privat ((narrowForm ctx.1 ctx.2).privat args)
+      c s w plans u⟩
   preservation := fun ctx =>
     (narrowForm ctx.1 ctx.2).erhaltung (fun a => stmt_keine_invarianten a.tree.2)
   jointlySatisfiable := narrowSource_erfuellbar

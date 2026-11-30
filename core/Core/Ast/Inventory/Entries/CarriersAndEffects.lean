@@ -20,16 +20,14 @@ public def tableEntry :
     RegistryPacketEntry ``Decl.table (declSchema ``Decl.table) TableProofPacket where
   entry := by
     simp only [declSchema, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
-    exact ⟨.surface tableParse tableElaboriert tableRealisiert, tableAnnahme,
-      tableIdeal, tableEinheit, tableImpl, tableErhaltung, tableErfuellbarAm⟩
+    exact ⟨.surface tableParse tableElaboriert tableRealisiert, tableAnnahme, tableIdeal, tableEinheit, fun scope => ⟨(tableIdeal scope).1, tableImpl scope⟩, tableErhaltung, tableErfuellbarAm⟩
   packetProof := tablePacket
 
 public def buildTableEntry :
     RegistryPacketEntry ``Befehl.definiereTraeger (befehlSchema ``Befehl.definiereTraeger) TableProofPacket where
   entry := by
     simp only [befehlSchema, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
-    exact ⟨.core ⟨aus_elaborierung, fun scope => (tableIdeal scope).1⟩, tableAnnahme,
-      tableIdeal, tableEinheit, tableImpl, tableErhaltung, tableErfuellbarAm⟩
+    exact ⟨.core ⟨aus_elaborierung, fun scope => (tableIdeal scope).1⟩, tableAnnahme, tableIdeal, tableEinheit, fun scope => ⟨(tableIdeal scope).1, tableImpl scope⟩, tableErhaltung, tableErfuellbarAm⟩
   packetProof := tablePacket
 
 private theorem effectGroupPacket : EffectGroupProofPacket :=
@@ -44,16 +42,14 @@ public def effectGroupEntry :
     RegistryPacketEntry ``Decl.effectGroup (declSchema ``Decl.effectGroup) EffectGroupProofPacket where
   entry := by
     simp only [declSchema, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
-    exact ⟨.surface effectGroup_parse effectGroup_elaboriert effectGroup_realisiert, effectGroup_annahme,
-      effectGroup_ideal, effectGroup_einheit, effectGroup_impl, effectGroup_erhaltung, effectGroup_erfuellbarAm⟩
+    exact ⟨.surface effectGroup_parse effectGroup_elaboriert effectGroup_realisiert, effectGroup_annahme, effectGroup_ideal, effectGroup_einheit, fun scope => ⟨(effectGroup_ideal scope).1, effectGroup_impl scope⟩, effectGroup_erhaltung, effectGroup_erfuellbarAm⟩
   packetProof := effectGroupPacket
 
 public def buildEffectGroupEntry :
     RegistryPacketEntry ``Befehl.definiereEffektgruppe (befehlSchema ``Befehl.definiereEffektgruppe) EffectGroupProofPacket where
   entry := by
     simp only [befehlSchema, Lean.Name.str.injEq, String.reduceEq, and_false, ite_true, ite_false]
-    exact ⟨.core ⟨aus_elaborierung, fun scope => (effectGroup_ideal scope).1⟩, effectGroup_annahme,
-      effectGroup_ideal, effectGroup_einheit, effectGroup_impl, effectGroup_erhaltung, effectGroup_erfuellbarAm⟩
+    exact ⟨.core ⟨aus_elaborierung, fun scope => (effectGroup_ideal scope).1⟩, effectGroup_annahme, effectGroup_ideal, effectGroup_einheit, fun scope => ⟨(effectGroup_ideal scope).1, effectGroup_impl scope⟩, effectGroup_erhaltung, effectGroup_erfuellbarAm⟩
   packetProof := effectGroupPacket
 
 private theorem carrierIndexPacket : CarrierIndexProofPacket :=

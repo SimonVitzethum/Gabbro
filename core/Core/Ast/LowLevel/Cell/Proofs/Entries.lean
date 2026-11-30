@@ -98,8 +98,12 @@ theorem cellRefinement : CellRefinementAussage := by
       List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil,
       and_self]
 
+theorem cellAussage : CellAussage :=
+  ⟨cellSyntax, cellOrigin, cellMeaning, cellTotal, cellApplyProof, cellEffectProof,
+    cellPurity, cellElse, cellRefinement, cellSatisfiable⟩
+
 def cellEntry (constructor : Lean.Name) : RegistryEntry constructor (cellSchema constructor) :=
-  ⟨OriginProofs.surface cellSyntax cellOrigin cellOrigin,
+  ⟨OriginProofs.surface cellSyntax cellOrigin cellAussage,
     ⟨cellMeaning, cellTotal⟩, ⟨cellMeaning, cellTotal⟩, cellElse, cellRefinement,
     ⟨cellPurity, cellElse⟩, cellSatisfiable⟩
 
