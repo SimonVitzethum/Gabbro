@@ -41,8 +41,8 @@ def regionBindProofs : RegistryEntry ``Stmt.letRegion
     ⟨regionUnitForm.bestimmt args, (regionUnitForm.befehl args).ideal_privat
       (regionUnitForm.privat args)⟩⟩
   unitsAndCommutation := fun _ _ args => ⟨rfl, (regionUnitForm.befehl args).kommutation⟩
-  implementationRule := fun _ args => (regionUnitForm.befehl args).impl_privat
-    (regionUnitForm.privat args)
+  implementationRule := fun _ => ⟨regionUnit_realized.1, fun args =>
+    (regionUnitForm.befehl args).impl_privat (regionUnitForm.privat args)⟩
   preservation := fun _ => regionUnitForm.erhaltung (fun _ => fragment_unit_invarianten _)
   jointlySatisfiable := regionBind_erfuellbar
 
