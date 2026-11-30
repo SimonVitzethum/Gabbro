@@ -133,5 +133,6 @@ public import Core.Annahme.Klausel.Semantics
 public import Core.Annahme.Klausel.Decision
 public import Core.Annahme.Klausel.Coverage
 public import Core.Annahme.Klausel.Aussagen
+public import Core.Annahme.Klausel.Fragments
 
 #check_core
