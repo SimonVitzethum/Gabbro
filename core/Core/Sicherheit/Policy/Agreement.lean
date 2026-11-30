@@ -35,7 +35,7 @@ def interfaceOfModule : LowLevel.ModuleTree form → Option InterfaceDecl
 
 /-- Agreement for releases: the tokens of the `Stmt.release` production read by PolicyParse
     give exactly the release extracted from the parse tree. -/
-theorem parse_agrees_policy_releases {scope lo hi input rest channel} (result : Option (Ty .value))
+theorem PolicyReleaseParseAgreementAussage {scope lo hi input rest channel} (result : Option (Ty .value))
     (value : Local scope (.int lo hi)) (visible : value.visible)
     (projection : ReleaseProjektion) (domain : projection.eingang = (lo, hi))
     (projectionRead : ReleaseProjektionReads lo hi input projection (semicolon :: rest)) :
@@ -48,7 +48,7 @@ theorem parse_agrees_policy_releases {scope lo hi input rest channel} (result : 
 
 /-- Agreement for labels: the tokens of the `classified` type production read by PolicyParse
     give exactly the label extracted from the parse tree. -/
-theorem parse_agrees_policy_labels {scope input base rest secret}
+theorem PolicyLabelParseAgreementAussage {scope input base rest secret}
     (read : TypeReads scope input base (closeParen :: rest)) :
     labelAt (.punctuation ['@'] :: (printTypeLevel secret).value :: openParen :: input) =
       labelOfWrittenType (.classified secret base) := by
@@ -56,7 +56,7 @@ theorem parse_agrees_policy_labels {scope input base rest secret}
 
 /-- Agreement for module interfaces: every `ModuleTree` production token list read by
     PolicyParse gives exactly the interface extracted from the parse tree. -/
-theorem parse_agrees_policy_interfaces {form} (tree : LowLevel.ModuleTree form)
+theorem PolicyInterfaceParseAgreementAussage {form} (tree : LowLevel.ModuleTree form)
     (tokens : List Token) (prod : tree.production tokens) :
     interfaceAt tokens = interfaceOfModule tree := by
   cases tree <;> simp only [LowLevel.ModuleTree.production] at prod <;> subst tokens <;> rfl
