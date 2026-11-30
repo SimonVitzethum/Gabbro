@@ -46,7 +46,7 @@ open Lean Elab Lean.Elab.Command IndepBProbe in
       match env.getModuleIdxFor? name with
       | some idx =>
         match env.header.modules[idx]? with
-        | some mod => ("IndepB" |> mod.toString.contains) || mod.toString == "Core.Trusted.Proofs.Axiomatic.IndepBProbe"
+        | some mod => mod.module.toString.contains "IndepB"
         | none => false
       | none => false
     if !inScope then continue
