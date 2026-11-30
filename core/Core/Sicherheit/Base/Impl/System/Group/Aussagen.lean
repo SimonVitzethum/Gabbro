@@ -114,7 +114,11 @@ def s1 : BaseSystem := applyStep groupSample (mapStep sampleMap)
 def e1 : Option BaseEvent := some (.ref (mapStep sampleMap))
 def e2 : Option BaseEvent := none
 def eDecl : Option BaseEvent := some (.ref (.declare 1 7))
+def eWait : Option BaseEvent := some (.ref (waitInterruptStep sampleWait))
+def eStop : Option BaseEvent := some (.ref (stopCoreStep sampleStop))
 def s2 : BaseSystem := applyStep s1 (stateDeclStep sampleStateDecl)
+def sWait : BaseSystem := applyStep s2 (waitInterruptStep sampleWait)
+def sStop : BaseSystem := applyStep sWait (stopCoreStep sampleStop)
 
 theorem mapGroupStep : SysStep groupSample e1 s1 := by
   apply SysStep.extStep externalGroupRules BName.map groupSample s1 e1
@@ -129,27 +133,32 @@ theorem stateDeclGroupStep : SysStep s1 eDecl s2 := by
   exact ⟨sampleStateDecl, Or.inl
     ⟨applyStep_active groupSample (mapStep sampleMap) 1 groupSample_active1, rfl, rfl⟩⟩
 
-theorem waitInterruptGroupStep : SysStep s1 e2 s1 := by
-  apply SysStep.extStep externalGroupRules BName.waitInterrupt s1 s1 e2
-  change ∃ p : WaitInterruptReq, ruleFrom (fun u => waitInterruptOk u p) none (fun u => u)
-    ErrorKind.accessWithoutHandle s1 e2 s1
+theorem waitInterruptGroupStep : SysStep s2 eWait sWait := by
+  apply SysStep.extStep externalGroupRules BName.waitInterrupt s2 sWait eWait
+  change ∃ p : WaitInterruptReq, ruleFrom (fun u => waitInterruptOk u p) (some (waitInterruptStep p))
+    (fun u => applyStep u (waitInterruptStep p)) ErrorKind.accessWithoutHandle s2 eWait sWait
   exact ⟨sampleWait, Or.inl
-    ⟨applyStep_active groupSample (mapStep sampleMap) 1 groupSample_active1, rfl, rfl⟩⟩
+    ⟨⟨applyStep_active groupSample (stateDeclStep sampleStateDecl) 1
+        (applyStep_active groupSample (mapStep sampleMap) 1 groupSample_active1), rfl⟩, rfl, rfl⟩⟩
 
-theorem stopCoreGroupStep : SysStep s1 e2 s1 := by
-  apply SysStep.extStep externalGroupRules BName.stopCore s1 s1 e2
-  change ∃ p : StopCoreReq, ruleFrom (fun u => stopCoreOk u p) none (fun u => u)
-    ErrorKind.accessWithoutHandle s1 e2 s1
+theorem stopCoreGroupStep : SysStep sWait eStop sStop := by
+  apply SysStep.extStep externalGroupRules BName.stopCore sWait sStop eStop
+  change ∃ p : StopCoreReq, ruleFrom (fun u => stopCoreOk u p) (some (stopCoreStep p))
+    (fun u => applyStep u (stopCoreStep p)) ErrorKind.accessWithoutHandle sWait eStop sStop
   refine ⟨sampleStop, Or.inl ⟨?_, rfl, rfl⟩⟩
-  exact ⟨applyStep_active groupSample (mapStep sampleMap) 0 groupSample_active0,
-    by simp only [s1, applyStep, sampleStop, groupSample, Shared.empty]⟩
+  refine ⟨⟨?_, rfl⟩, ?_⟩
+  · exact applyStep_active s2 (waitInterruptStep sampleWait) 0
+      (applyStep_active groupSample (stateDeclStep sampleStateDecl) 0
+        (applyStep_active groupSample (mapStep sampleMap) 0 groupSample_active0))
+  · simp only [sWait, s2, s1, applyStep, BaseSystem.toRef, Ref.Step.apply, sampleStop,
+      sampleStateDecl, groupSample, Shared.empty, Ref.upd, if_pos]
 
 def ExternalGroupSatisfiableAussage : Prop :=
   ∃ (s t : BaseSystem) (es : SysEvents),
     s.contexts 0 ≠ none ∧ s.contexts 1 ≠ none ∧ es.length ≥ 3 ∧ SysRun s es t
 
 theorem externalGroup_satisfiable : ExternalGroupSatisfiableAussage := by
-  refine ⟨groupSample, s2, [e1, e2, e2, eDecl], ?_, ?_, ?_, ?_⟩
+  refine ⟨groupSample, sStop, [e1, eDecl, eWait, eStop], ?_, ?_, ?_, ?_⟩
   · change (if (0 : Nat) = 0 then some c0 else if 0 = 1 then some c0 else none) ≠ none
     rw [if_pos rfl]
     exact Option.some_ne_none c0
@@ -158,8 +167,8 @@ theorem externalGroup_satisfiable : ExternalGroupSatisfiableAussage := by
     exact Option.some_ne_none c0
   · simp only [List.length_cons, List.length_nil]
     omega
-  · exact SysRun.cons mapGroupStep (SysRun.cons waitInterruptGroupStep
-      (SysRun.cons stopCoreGroupStep (SysRun.cons stateDeclGroupStep (SysRun.nil s2))))
+  · exact SysRun.cons mapGroupStep (SysRun.cons stateDeclGroupStep
+      (SysRun.cons waitInterruptGroupStep (SysRun.cons stopCoreGroupStep (SysRun.nil sStop))))
 
 def ExternalGroupToRefAussage : Prop :=
   mapCase ∧ unmapCase ∧ protectCase ∧ flushCase ∧ stateDeclCase ∧ jumpCase ∧
