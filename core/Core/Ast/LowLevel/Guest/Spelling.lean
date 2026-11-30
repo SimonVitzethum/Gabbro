@@ -76,8 +76,9 @@ def GuestRightTree.print (tree : GuestRightTree form) : RawText :=
 
 private theorem printValues (tree : GuestRightTree form) :
     tree.printPieces.map PrintedToken.value = tree.tokens := by
-  cases tree <;> first | rfl | (by_cases h : read = true <;>
-    simp only [h, GuestRightTree.printPieces, GuestRightTree.tokens])
+  cases tree <;> try rfl
+  by_cases h : read = true <;>
+    simp only [h, GuestRightTree.printPieces, GuestRightTree.tokens]
 
 theorem guestRightPrintProduces (tree : GuestRightTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
