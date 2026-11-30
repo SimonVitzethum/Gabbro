@@ -7,7 +7,7 @@ public import Core.Katalog.Rows.Form
 
 namespace Gabbro.Core.Ast.SurfaceEffect
 
-open Gabbro.Core.Text Katalog
+open Gabbro.Core.Text Katalog Gabbro.Core.Ast.LowLevel
 
 /-- The carrier-effect forms of the source inventory, in inventory order. Every
     form is a checker duty contributed by a written effect term; none of them is
