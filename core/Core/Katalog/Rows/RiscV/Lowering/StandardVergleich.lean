@@ -107,8 +107,6 @@ theorem zweiRlxKeineSicherung :
     simpa only [ZweiRlxGraph, ZweiRlxLab, Graph.sc, Graph.modus, reduceCtorEq] using hs
   · rcases h with ⟨f, hf1, hf2, hf3⟩
     cases f <;> simp only [ZweiRlxGraph, ZweiRlxPo, reduceCtorEq, true_and, and_true] at hf1 hf3
-    · simp only [ZweiRlxWelt, Welt.einfach, reduceCtorEq] at hf2
-    · simp only [ZweiRlxWelt, Welt.einfach, reduceCtorEq] at hf2
   · simpa only [ZweiRlxGraph, ZweiRlxLab, Graph.liest, Art.liest, reduceCtorEq] using h.1
   · rcases h with ⟨f, hf, _, _, _⟩
     cases f <;> simp only [ZweiRlxGraph, ZweiRlxLab, Graph.istZaun, reduceCtorEq] at hf
