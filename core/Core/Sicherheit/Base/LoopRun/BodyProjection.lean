@@ -73,7 +73,7 @@ theorem seekReturn_proj {scope : Scope} (outer : BCont scope) {s : Scope} {a b :
     {nextA : BaseConfig} (foundA : seekReturn slot env functions a = some nextA) :
     ∃ nextB : BaseConfig, seekReturn slot env functions b = some nextB ∧
       ConfigProj outer nextA nextB := by
-  induction h with
+  induction h generalizing env with
   | bottom =>
       rw [noBottom] at foundA
       cases foundA
