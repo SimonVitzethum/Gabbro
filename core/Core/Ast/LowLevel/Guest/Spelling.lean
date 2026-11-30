@@ -76,9 +76,17 @@ def GuestRightTree.print (tree : GuestRightTree form) : RawText :=
 
 private theorem printValues (tree : GuestRightTree form) :
     tree.printPieces.map PrintedToken.value = tree.tokens := by
-  cases tree <;> try rfl
-  by_cases h : read = true <;>
-    simp only [h, GuestRightTree.printPieces, GuestRightTree.tokens]
+  cases tree with
+  | enterGuest guest => rfl
+  | entrySyscall name arguments body => rfl
+  | copyFromGuest address count buffer fault => rfl
+  | copyToGuest address count buffer fault => rfl
+  | grantPorts portStart portEnd guest => rfl
+  | grantDevice device guest => rfl
+  | grantCycles guest => rfl
+  | grantRegister register guest read =>
+      by_cases h : read = true <;>
+        simp only [h, GuestRightTree.printPieces, GuestRightTree.tokens]
 
 theorem guestRightPrintProduces (tree : GuestRightTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
