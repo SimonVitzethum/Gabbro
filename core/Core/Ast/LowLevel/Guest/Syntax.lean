@@ -26,7 +26,7 @@ inductive GuestRightForm where
 /-- One right held in the guest authority ledger. A grant adds a right; the
     checker never looks a right up from a number. -/
 inductive GuestRight where
-  | ports (from to : Nat)
+  | ports (portStart portEnd : Nat)
   | device (device : Nat)
   | cycles
   | register (register : Nat) (read : Bool)
@@ -46,7 +46,7 @@ inductive GuestRightTree : GuestRightForm → Type where
   | entrySyscall (name arguments body : Identifier) : GuestRightTree .entrySyscall
   | copyFromGuest (address count : Nat) (buffer fault : Identifier) : GuestRightTree .copyFromGuest
   | copyToGuest (address count : Nat) (buffer fault : Identifier) : GuestRightTree .copyToGuest
-  | grantPorts (from to : Nat) (guest : Identifier) : GuestRightTree .grantPorts
+  | grantPorts (portStart portEnd : Nat) (guest : Identifier) : GuestRightTree .grantPorts
   | grantDevice (device : Identifier) (guest : Identifier) : GuestRightTree .grantDevice
   | grantCycles (guest : Identifier) : GuestRightTree .grantCycles
   | grantRegister (register : Nat) (guest : Identifier) (read : Bool) : GuestRightTree .grantRegister
@@ -78,7 +78,7 @@ inductive GuestRightInstruction where
   | enterGuest (guest : Nat)
   | entrySyscall (name arguments body : Nat)
   | copy (direction : GuestCopyDirection) (address count buffer fault : Nat)
-  | grantPorts (from to guest : Nat)
+  | grantPorts (portStart portEnd guest : Nat)
   | grantDevice (device guest : Nat)
   | grantCycles (guest : Nat)
   | grantRegister (register guest : Nat) (read : Bool)
@@ -98,9 +98,9 @@ def elaborateGuestRight (scope : GuestRightScope) : GuestRightTree form → Opti
     let bufferSlot ← scope.slotBuffer buffer
     let faultSlot ← scope.slotFault fault
     some (.copy .toGuest address count bufferSlot faultSlot)
-  | .grantPorts from to guest => do
+  | .grantPorts portStart portEnd guest => do
     let guestSlot ← scope.slotGuest guest
-    some (.grantPorts from to guestSlot)
+    some (.grantPorts portStart portEnd guestSlot)
   | .grantDevice device guest => do
     let deviceSlot ← scope.slotDevice device
     let guestSlot ← scope.slotGuest guest
