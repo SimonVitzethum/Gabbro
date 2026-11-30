@@ -25,13 +25,15 @@ inductive BacktraceInstruction where
   | backtrace (buffer depth handler : Nat)
   deriving DecidableEq
 
-/-- The walk reads the current stack region only and leaves the state unchanged.
-    A failed frame sends it to the else channel with the same state. -/
+/-- The walk reads the current stack region up to `min depth stackBound`. A
+    successful walk fills the named destination slot with its frames and leaves
+    every other cell of the state unchanged; a failed frame sends it to the else
+    channel with the same state. -/
 def evaluateBacktrace (s : BacktraceState) (buffer depth handler : Nat) :
     Option (BacktraceState × BacktraceResult) :=
   match walkBacktrace s s.stack (backtraceLimit s depth) with
   | none => some (s, .elseFrame handler)
-  | some values => some (s, .frames values)
+  | some values => some (s.writeBuffer buffer values, .frames values)
 
 def BacktraceInstruction.evaluate (op : BacktraceInstruction) (s : BacktraceState) :
     Option (BacktraceState × BacktraceResult) :=

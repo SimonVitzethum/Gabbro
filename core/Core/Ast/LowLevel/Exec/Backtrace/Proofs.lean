@@ -44,12 +44,16 @@ theorem backtrace_else : BacktraceElseAussage := by
   unfold evaluateBacktrace
   simp only [h]
 
-theorem backtrace_frames : BacktraceFramesAussage := by
+theorem backtrace_frame : BacktraceFrameAussage := by
   intro s buffer depth handler values h
   unfold evaluateBacktrace
-  simp only [h]
+  refine ⟨?_, ?_, ?_⟩
+  · simp only [h]
+  · exact BacktraceState.writeBuffer_self s buffer values
+  · intro other hne
+    exact BacktraceState.writeBuffer_other s buffer other values hne
 
-theorem backtrace_frame : BacktraceFrameAussage := by
+theorem backtrace_frame_kept : BacktraceFrameKeptAussage := by
   intro op s outcome heval
   cases op with
   | backtrace buffer depth handler =>
@@ -59,17 +63,11 @@ theorem backtrace_frame : BacktraceFrameAussage := by
       | none =>
           simp only [h] at heval
           cases heval
-          rfl
+          exact ⟨rfl, rfl, rfl⟩
       | some values =>
           simp only [h] at heval
           cases heval
-          rfl
-
-theorem backtrace_never_halt : BacktraceNeverHaltAussage := by
-  intro op s outcome heval
-  cases outcome with
-  | mk st res =>
-      cases res <;> rfl
+          exact ⟨rfl, rfl, rfl⟩
 
 theorem backtrace_satisfiable : BacktraceSatisfiableAussage := by
   let code : Identifier := keywordName 'f' [] (by decide) (by intro c h; cases h)
@@ -89,6 +87,8 @@ theorem backtrace_satisfiable : BacktraceSatisfiableAussage := by
       change walkBacktrace s s.stack 4 = some values
       simp only [s, walkBacktrace, codeName, values, List.find?_cons,
         beq_self_eq_true, Option.map_some, Bool.true_eq_false, if_false]
-    simp only [evaluateBacktrace, hw]
+    refine ⟨?_, ?_⟩
+    · simp only [evaluateBacktrace, hw]
+    · exact BacktraceState.writeBuffer_self s 0 values
 
 end Gabbro.Core.Ast.LowLevel.Backtrace
