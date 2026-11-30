@@ -24,8 +24,6 @@ open Gabbro.Core.Annahme.Klausel
 
 /-- The clause value of a runtime value, for the sorts the clause language can carry. Unsupported
     sorts get a canonical integer value; such a value is never used by a successful translation. -/
-mutual
-
 def intOfWert (ty : Ty .value) (v : Wert ty) : Int :=
   match ty with
   | .int lo hi => (show Zahl lo hi from v).wert
@@ -41,16 +39,8 @@ def valOfWert (ty : Ty .value) (v : Wert ty) : Val :=
   | .int lo hi => .int (intOfWert (Ty.int lo hi) (show Zahl lo hi from v))
   | .bool => .bool (boolOfWert Ty.bool (show Bool from v))
   | .array element count =>
-      .array 0 (arrayOfWert (Ty.array element count) (show Vector (Wert element) count from v))
+      .array 0 ((show Vector (Wert element) count from v).toArray.toList.map (fun w => valOfWert element w))
   | _ => .int 0
-
-def arrayOfWert (ty : Ty .value) (v : Wert ty) : List Val :=
-  match ty with
-  | .array element count =>
-      (show Vector (Wert element) count from v).toArray.toList.map (valOfWert element)
-  | _ => []
-
-end
 
 theorem valOfWert_int {lo hi : Int} (z : Zahl lo hi) : valOfWert (.int lo hi) z = .int z.wert := by
   rfl
