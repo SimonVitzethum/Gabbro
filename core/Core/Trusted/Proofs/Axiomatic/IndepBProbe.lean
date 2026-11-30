@@ -39,6 +39,12 @@ open Lean Elab Lean.Elab.Command IndepBProbe in
   for (s, head, hasVar) in found do
     logError m!"DECIDE {s} head={head} hasVar={hasVar}"
   logError m!"done, {found.size} of_decide nodes"
+  let mut nmatched := 0
+  for (name, _) in env.constants do
+    let s := name.toString
+    if s.contains "xErase_memory" || s.contains "xTake_memory" then
+      nmatched := nmatched + 1
+      logError m!"MATCHED {s}"
   for (name, info) in env.constants do
     let s := name.toString
     if s.contains "xErase_memory" || s.contains "xTake_memory" then
