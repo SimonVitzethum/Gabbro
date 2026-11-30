@@ -85,7 +85,9 @@ theorem accelDispatch_typed : AccelDispatchTypedAussage := by
       obtain ⟨hc, ha⟩ := typedPair_getD hpair
       rw [hc, ha]
       refine ⟨⟨hkernel, hcode, hargs⟩, ?_, ?_⟩
-      · exact Or.inl True.intro
+      · change { device := device, code := c, args := a, fence := fence } ∈
+          ({ device := device, code := c, args := a, fence := fence } :: s.submitted)
+        exact Or.inl rfl
       · intro e hmem
         simp only [List.mem_cons] at hmem
         rcases hmem with rfl | hmem
@@ -106,7 +108,8 @@ theorem accelDispatch_completion : AccelDispatchCompletionAussage := by
         cases heval
         refine ⟨List.mem_of_find?_eq_some hfind, ?_, hready.2, ?_⟩
         · exact beq_iff_eq.mp (List.find?_some (p := fun e : DispatchEntry => e.device == device) hfind)
-        · exact Or.inl True.intro
+        · change entry ∈ entry :: s.completed
+          exact Or.inl rfl
       · by_cases hb : s.budget = 0
         · simp only [hready, hb, if_false, if_true] at heval
           cases heval
@@ -149,8 +152,9 @@ theorem accelDispatch_satisfiable : AccelDispatchSatisfiableAussage := by
       · rfl
       · change 5 ≥ 3
         decide
+    have hne : ((0 : Nat) != 0) = false := bne_self_eq_false 0
     simp only [evaluateCompletion, next, entry, List.find?_cons, beq_self_eq_true,
-      hready, and_true, if_true, next2, List.filter_cons, beq_self_eq_true, Bool.not_true,
+      hready, and_true, if_true, next2, List.filter_cons, hne,
       Bool.false_eq_true, if_false, List.filter_nil]
 
 end Gabbro.Core.Ast.LowLevel.AccelDispatch
