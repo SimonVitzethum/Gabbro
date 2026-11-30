@@ -50,21 +50,21 @@ def ImageRecord.layoutOk (record : ImageRecord) : Bool :=
     (record.placements.map (fun placement => placement.item.val)).eraseDups.length ==
       record.placements.length &&
     record.placements.all (fun placement =>
-      !(placement.alignment == 0) && placement.address % placement.alignment == 0)
+      (!(placement.alignment == 0)) && placement.address % placement.alignment == 0)
 
 def ImageRecord.decide (record : ImageRecord) : ImageDecision :=
   match record.entries.find? (fun entry => record.format.entryFits entry = false) with
   | some entry => .entryTooLarge entry (record.format.sizeLimit.getD 0)
   | none =>
     match record.placements.find? (fun placement =>
-        placement.alignment == 0 || !(placement.address % placement.alignment == 0)) with
+        placement.alignment == 0 || (!(placement.address % placement.alignment == 0))) with
     | some placement => .misaligned placement
     | none => .accepted record
 
 def ImageRecord.placeDecision (record : ImageRecord) (placement : Placement) : PlacementDecision :=
   if !(record.entries.any (fun entry => entry.name.val == placement.item.val)) then
     .refusedUnknownItem placement.item
-  else if placement.alignment == 0 || !(placement.address % placement.alignment == 0) then
+  else if placement.alignment == 0 || (!(placement.address % placement.alignment == 0)) then
     .refusedAlignment placement
   else
     .placed placement
