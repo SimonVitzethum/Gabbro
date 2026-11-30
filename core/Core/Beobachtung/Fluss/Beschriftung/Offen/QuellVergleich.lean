@@ -151,12 +151,12 @@ private theorem quellVergleich_privat (p : Fragment) (platform : Plattform) (f :
     (privat : f.Privat) (flow : RegelFluss (p.einheit platform) f) :
     RegelNIPflicht (p.einheit platform) f := by
   cases familie : f.familie with
-  | skalar => exact skalarNI p platform f familie flow
-  | kontrollfluss => exact kontrollflussNI p platform f familie flow
-  | aufrufSchleife => exact aufrufSchleifeNI p platform f familie flow
-  | aggregat => exact aggregatNI p platform f familie flow
-  | text => exact textNI p platform f familie flow
-  | variante => exact varianteNI p platform f familie flow
+  | skalar => exact regelNIPflichtCore_voll (skalarNI p platform f familie flow)
+  | kontrollfluss => exact regelNIPflichtCore_voll (kontrollflussNI p platform f familie flow)
+  | aufrufSchleife => exact regelNIPflichtCore_voll (aufrufSchleifeNI p platform f familie flow)
+  | aggregat => exact regelNIPflichtCore_voll (aggregatNI p platform f familie flow)
+  | text => exact regelNIPflichtCore_voll (textNI p platform f familie flow)
+  | variante => exact regelNIPflichtCore_voll (varianteNI p platform f familie flow)
   | zugriff => exact (Befehl.privat_ne_zugriff privat familie).elim
 
 theorem quellVergleichSpur_zusammensetzen
@@ -173,7 +173,7 @@ theorem quellVergleichSpur_zusammensetzen
   · intro f
     by_cases access : ∃ z, f = .zugriff z
     · obtain ⟨z, rfl⟩ := access
-      exact zugriffFormNI p platform z (flow.2 _)
+      exact regelNIPflichtCore_voll (zugriffFormNI p platform z (flow.2 _))
     by_cases thread : ∃ z, f = .faden z
     · obtain ⟨z, rfl⟩ := thread
       exact faden p platform z accepted (flow.2 _)
@@ -186,9 +186,9 @@ theorem quellVergleichSpur_zusammensetzen
   · intro h₁ h₂ left right compared predictor t w spur step protocol coupled
     cases w with
     | kontext c choice => exact False.elim protocol
-    | antwort a => exact antwort p platform compared predictor t (.antwort a) spur step trivial coupled
-    | interrupt a => exact interruptNI p platform compared predictor t (.interrupt a) spur step trivial coupled
-    | absturz => exact absturzNI p platform compared predictor t .absturz spur step trivial coupled
+    | antwort a => exact antwort p platform compared.core predictor t (.antwort a) spur step trivial coupled
+    | interrupt a => exact interruptNI p platform compared.core predictor t (.interrupt a) spur step trivial coupled
+    | absturz => exact absturzNI p platform compared.core predictor t .absturz spur step trivial coupled
     | iommu _ _ => exact (Lauf.ohneIommu _ left rfl step).elim
 
 theorem quellVergleichslauf_zusammensetzen

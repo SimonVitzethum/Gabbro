@@ -25,7 +25,7 @@ open Ast.Semantik (Fragment Befehl Fadenform)
 /-- The access-constructor case of the pinned family statement, from the proved form packet. -/
 theorem zugriffNI_zugriff (p : Fragment) (plattform : Plattform) (z : Ast.Semantik.Zugriffsform) :
     RegelFluss (p.einheit plattform) (Befehl.zugriff z) →
-      RegelNIPflicht (p.einheit plattform) (Befehl.zugriff z) :=
+      RegelNIPflichtCore (E := p.einheit plattform) (Befehl.zugriff z) :=
   zugriffFormNI p plattform z
 
 /-- The `.zugriff` family has exactly three constructors: access, lifecycle and outside question. -/
@@ -44,10 +44,10 @@ theorem bef_familie_zugriff_faelle (f : Befehl) (h : f.familie = .zugriff) :
 theorem zugriffNI_aus_faden_aussen
     (faden : ∀ (p : Fragment) (plattform : Plattform) (z : Fadenform),
       RegelFluss (p.einheit plattform) (Befehl.faden z) →
-        RegelNIPflicht (p.einheit plattform) (Befehl.faden z))
+        RegelNIPflichtCore (E := p.einheit plattform) (Befehl.faden z))
     (aussen : ∀ (p : Fragment) (plattform : Plattform) (z : Gabbro.Core.Aussenfrage.Aussenfrageform),
       RegelFluss (p.einheit plattform) (Befehl.aussen z) →
-        RegelNIPflicht (p.einheit plattform) (Befehl.aussen z)) :
+        RegelNIPflichtCore (E := p.einheit plattform) (Befehl.aussen z)) :
     ZugriffNIAussage := by
   intro p plattform f familie fluss
   rcases bef_familie_zugriff_faelle f familie with ⟨z, rfl⟩ | ⟨z, rfl⟩ | ⟨z, rfl⟩
