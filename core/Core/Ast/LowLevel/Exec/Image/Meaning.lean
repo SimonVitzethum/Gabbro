@@ -213,13 +213,13 @@ theorem publication_protocol : PublicationProtocolAussage := by
   simp only [codePublicationRows, List.mem_cons, List.not_mem_nil] at member
   rcases member with rfl | member
   · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, x86PublicationRow]
-    exact ⟨⟨trivial, fun _ => trivial⟩, trivial, trivial⟩
+    exact ⟨⟨by rfl, by intro _; first | rfl | trivial⟩, by rfl, by rfl⟩
   · rcases member with rfl | member
     · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, aarch64PublicationRow]
-      exact ⟨⟨trivial, fun _ => trivial⟩, trivial, trivial⟩
+      exact ⟨⟨by rfl, by intro _; first | rfl | trivial⟩, by rfl, by rfl⟩
     · rcases member with rfl | impossible
       · simp only [CodePublicationRow.gut, CodePublicationRow.ordersPublication, riscv64PublicationRow]
-        exact ⟨⟨trivial, fun _ => trivial⟩, trivial, trivial⟩
+        exact ⟨⟨by rfl, by intro _; first | rfl | trivial⟩, by rfl, by rfl⟩
       · cases impossible
 
 def ImageMeaningAussage : Prop :=
