@@ -118,7 +118,8 @@ theorem protectedReadGood : GroupRuleGuarantee refStepGood Group.protectedReadRu
       · simpa only [BaseSystem.toRef] using hcells
       · simpa only [Group.protectedReadEv] using hle
       · simpa only [Group.protectedReadEv] using hlt
-      · simp only [Group.protectedReadEv, Ref.AccessKind.writes]
+      · intro h
+        cases h
     · cases hauth : authBy with
       | none => simp only [Group.protectedReadStep, Ref.toctouFreeAt]
       | some a => simpa only [Group.protectedReadStep, Ref.toctouFreeAt] using hnewest a hauth
@@ -135,7 +136,7 @@ theorem eraseHighGood : GroupRuleGuarantee refStepGood eraseHighRule := by
     (Q := fun s t op => eraseHighSpec op ∧ accessCan s op ∧
       t.toRef = Ref.Step.apply s.toRef (eraseStep op))
   intro s e t hr
-  rcases Group.eraseHighToRef s e t hr with
+  rcases eraseHighToRef s e t hr with
     ⟨op, hspec, hcan, he, htref, hg⟩ | ⟨k, he, ht⟩
   · exact Or.inl ⟨op, he, hg, hspec, hcan, htref⟩
   · exact Or.inr ⟨k, he, ht⟩
@@ -149,12 +150,12 @@ theorem securityRulesGood : GroupRulesGuarantee goodNoCrypto securityRules := by
       cases name <;>
         simp only [securityRules, GroupRules.rule] at hr ⊢
       all_goals first
-        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.keyCreate s t e hr)
-        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.nonceCreate s t e hr)
-        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.wrap s t e hr)
-        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.measure s t e hr)
-        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.attest s t e hr)
-        | exact refGood_to_noCrypto (eraseHighGood s t e hr)
+        | simpa only [he] using refGood_to_noCrypto (coreConcGuaranteeGood BName.keyCreate s t e hr)
+        | simpa only [he] using refGood_to_noCrypto (coreConcGuaranteeGood BName.nonceCreate s t e hr)
+        | simpa only [he] using refGood_to_noCrypto (coreConcGuaranteeGood BName.wrap s t e hr)
+        | simpa only [he] using refGood_to_noCrypto (coreConcGuaranteeGood BName.measure s t e hr)
+        | simpa only [he] using refGood_to_noCrypto (coreConcGuaranteeGood BName.attest s t e hr)
+        | simpa only [he] using refGood_to_noCrypto (eraseHighGood s t e hr)
         | exfalso; exact hr
 
 theorem memoryRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto r) :
@@ -167,21 +168,21 @@ theorem memoryRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto 
       cases name <;>
         simp only [Memory.memoryRules, GroupRules.rule] at hstep ⊢
       all_goals first
-        | exact refGood_to_noCrypto (memoryGood BName.letRegion s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.allocRegion s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.freeRegion s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.load s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.store s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.swap s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.cas s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.fetchAdd s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.fence s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.confirm s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.publish s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.grant s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.lend s t e hstep)
-        | exact refGood_to_noCrypto (memoryGood BName.takeBack s t e hstep)
-        | exact hr name s t e hstep
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.letRegion s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.allocRegion s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.freeRegion s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.load s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.store s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.swap s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.cas s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.fetchAdd s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.fence s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.confirm s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.publish s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.grant s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.lend s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (memoryGood BName.takeBack s t e hstep)
+        | simpa only [he] using hr name s t e hstep
         | exfalso; exact hstep
 
 theorem concurrencyRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto r) :
@@ -194,12 +195,12 @@ theorem concurrencyRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCr
       cases name <;>
         simp only [concurrencyRules, GroupRules.rule] at hstep ⊢
       all_goals first
-        | exact refGood_to_noCrypto (lockAcquireGood concRank s t e hstep)
-        | exact refGood_to_noCrypto (lockReleaseGood s t e hstep)
-        | exact refGood_to_noCrypto (waitConditionGood concRank s t e hstep)
-        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.spawn s t e hstep)
-        | exact refGood_to_noCrypto (coreConcGuaranteeGood BName.join s t e hstep)
-        | exact hr name s t e hstep
+        | simpa only [he] using refGood_to_noCrypto (lockAcquireGood concRank s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (lockReleaseGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (waitConditionGood concRank s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (coreConcGuaranteeGood BName.spawn s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (coreConcGuaranteeGood BName.join s t e hstep)
+        | simpa only [he] using hr name s t e hstep
         | exfalso; exact hstep
 
 theorem externalRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto r) :
@@ -212,18 +213,18 @@ theorem externalRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypt
       cases name <;>
         simp only [externalRules, GroupRules.rule] at hstep ⊢
       all_goals first
-        | exact refGood_to_noCrypto (askGood s t e hstep)
-        | exact refGood_to_noCrypto (consumeAnswerGood s t e hstep)
-        | exact refGood_to_noCrypto (emitGood s t e hstep)
-        | exact refGood_to_noCrypto (releaseGood s t e hstep)
-        | exact deviceReadGoodNoCrypto s t e hstep
-        | exact deviceWriteGoodNoCrypto s t e hstep
-        | exact deviceFallibleReadGoodNoCrypto s t e hstep
-        | exact refGood_to_noCrypto (deviceTransitionGood s t e hstep)
-        | exact deviceConsumeGoodNoCrypto s t e hstep
-        | exact refGood_to_noCrypto (deviceLendGood s t e hstep)
-        | exact refGood_to_noCrypto (deviceTakeBackGood s t e hstep)
-        | exact hr name s t e hstep
+        | simpa only [he] using refGood_to_noCrypto (askGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (consumeAnswerGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (emitGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (releaseGood s t e hstep)
+        | simpa only [he] using deviceReadGoodNoCrypto s t e hstep
+        | simpa only [he] using deviceWriteGoodNoCrypto s t e hstep
+        | simpa only [he] using deviceFallibleReadGoodNoCrypto s t e hstep
+        | simpa only [he] using refGood_to_noCrypto (deviceTransitionGood s t e hstep)
+        | simpa only [he] using deviceConsumeGoodNoCrypto s t e hstep
+        | simpa only [he] using refGood_to_noCrypto (deviceLendGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (deviceTakeBackGood s t e hstep)
+        | simpa only [he] using hr name s t e hstep
         | exfalso; exact hstep
 
 theorem groupExternalRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto r) :
@@ -236,17 +237,17 @@ theorem groupExternalRulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNo
       cases name <;>
         simp only [Group.externalRules, GroupRules.rule] at hstep ⊢
       all_goals first
-        | exact refGood_to_noCrypto (partTwoGood BName.map s t e hstep)
-        | exact refGood_to_noCrypto (partTwoGood BName.unmap s t e hstep)
-        | exact refGood_to_noCrypto (partTwoGood BName.protect s t e hstep)
-        | exact refGood_to_noCrypto (partTwoGood BName.flush s t e hstep)
-        | exact refGood_to_noCrypto (partTwoGood BName.stateDecl s t e hstep)
-        | exact refGood_to_noCrypto (partTwoGood BName.jump s t e hstep)
-        | exact refGood_to_noCrypto (partTwoGood BName.jumpLong s t e hstep)
-        | exact refGood_to_noCrypto (partTwoGood BName.entryDecl s t e hstep)
-        | exact refGood_to_noCrypto (partTwoGood BName.waitInterrupt s t e hstep)
-        | exact refGood_to_noCrypto (partTwoGood BName.stopCore s t e hstep)
-        | exact hr name s t e hstep
+        | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.map s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.unmap s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.protect s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.flush s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.stateDecl s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.jump s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.jumpLong s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.entryDecl s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.waitInterrupt s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (partTwoGood BName.stopCore s t e hstep)
+        | simpa only [he] using hr name s t e hstep
         | exfalso; exact hstep
 
 theorem bExternalPart3RulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodNoCrypto r) :
@@ -259,17 +260,17 @@ theorem bExternalPart3RulesGood {r : GroupRules} (hr : GroupRulesGuarantee goodN
       cases name <;>
         simp only [Group.bExternalPart3Rules, GroupRules.rule] at hstep ⊢
       all_goals first
-        | exact refGood_to_noCrypto (persistGood s t e hstep)
-        | exact refGood_to_noCrypto (protectedReadGood s t e hstep)
-        | exact refGood_to_noCrypto (redundantCompareGood s t e hstep)
-        | exact refGood_to_noCrypto (laneGood s t e hstep)
-        | exact refGood_to_noCrypto (barrierGood s t e hstep)
-        | exact refGood_to_noCrypto (specialCellGood s t e hstep)
-        | exact refGood_to_noCrypto (clockReadGood s t e hstep)
-        | exact refGood_to_noCrypto (suspendSystemGood s t e hstep)
-        | exact refGood_to_noCrypto (suspendCoreGood s t e hstep)
-        | exact refGood_to_noCrypto (resumeArrivalGood s t e hstep)
-        | exact hr name s t e hstep
+        | simpa only [he] using refGood_to_noCrypto (persistGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (protectedReadGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (redundantCompareGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (laneGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (barrierGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (specialCellGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (clockReadGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (suspendSystemGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (suspendCoreGood s t e hstep)
+        | simpa only [he] using refGood_to_noCrypto (resumeArrivalGood s t e hstep)
+        | simpa only [he] using hr name s t e hstep
         | exfalso; exact hstep
 
 /-- Every field of the combined record carries the six properties proved by the groups. -/
