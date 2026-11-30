@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Protocol/Satisfiable.lean
+  File:      Core/Ast/Aggregate/Protocol/Satisfiable.lean
   Subject:   A concrete protocol and a complete run of both endpoints, establishing that the
              premise bundle of the channel theorems is jointly satisfiable without witnesses
              (`dokumente/PLAN-COMPILER-READY.md` B34).

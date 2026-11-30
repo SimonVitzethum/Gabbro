@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Protocol/Progress.lean
+  File:      Core/Ast/Aggregate/Protocol/Progress.lean
   Subject:   A dual connected pair is either finished or one endpoint can move
              (`dokumente/PERFECT-MODEL.md` §2.6 `gabbro_compose`, preparatory model step).
 -/

@@ -1,5 +1,5 @@
 /-
-  File:      Core/Ast/Protocol/Duality.lean
+  File:      Core/Ast/Aggregate/Protocol/Duality.lean
   Subject:   Duality of connected endpoints under one send/receive pair, and the absence of
              type mismatches on a receive (`dokumente/PLAN-COMPILER-READY.md` B34).
 -/
