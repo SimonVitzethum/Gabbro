@@ -57,11 +57,13 @@ theorem sw_in_porf {a b : E} (h : G.sw a b) : Relation.TransGen G.porf a b := by
     rcases hkopf with ⟨rfl, _, _⟩ | ⟨_, hpo, _⟩
     · exact Relation.ReflTransGen.refl
     · exact Relation.ReflTransGen.single (Or.inl hpo)
-  have h2 : Relation.ReflTransGen G.porf w x := by
-    induction hrs with
+  have h2all : ∀ (w' x' : E), G.Rs w' x' → Relation.ReflTransGen G.porf w' x' := by
+    intro w' x' hrs'
+    induction hrs' with
     | selbst _ _ => exact Relation.ReflTransGen.refl
     | po _ hpo _ _ _ => exact Relation.ReflTransGen.single (Or.inl hpo)
     | rmw _ hrfu _ ih => exact Relation.ReflTransGen.tail ih (Or.inr hrfu)
+  have h2 : Relation.ReflTransGen G.porf w x := h2all w x hrs
   have h3 : Relation.TransGen G.porf x r := .single (Or.inr hrf)
   have h4 : Relation.ReflTransGen G.porf r b := by
     rcases hschwanz with ⟨rfl, _, _⟩ | ⟨_, _, hpo, _⟩
@@ -108,7 +110,7 @@ theorem internSchritt_eco_po (L : LowerAArch64 G H Z ab) (hk : H.a64AArch64Konsi
       rw [L.ort b, L.ort a]
       exact hort.symm
     have hintern : H.a64internSchritt (ab a) (ab b) := L.eco_schritt_intern h
-    exact hk.intern (ab b) (Relation.TransGen.tail (.single hintern) (Or.inl hiol))
+    exact hk.intern (ab a) (Relation.TransGen.tail (.single hintern) (Or.inl hiol))
 
 end LowerAArch64
 
