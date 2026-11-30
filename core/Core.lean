@@ -230,5 +230,7 @@ public import Core.Sicherheit.Base.Impl.System.Group.ClockRead
 public import Core.Sicherheit.Base.Impl.System.Group.ProtectedRead
 public import Core.Sicherheit.Base.Impl.System.Group.Persist
 public import Core.Sicherheit.Base.Impl.System.Group.SuspendResume
+public import Core.Sicherheit.Base.Impl.System.Group.Accelerator
+public import Core.Sicherheit.Base.Impl.System.Group.RedundantCompare
 
 #check_core
