@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Locks
+public import Core.Sicherheit.Base.Impl.Satisfiable
 
 /-
   The four obligations of PERFECT-MODEL §3.5 for each lock construct: compatibility with `Ref`
@@ -12,159 +13,94 @@ public import Core.Sicherheit.Base.Impl.System.Group.Concurrency.Locks
 
 namespace Gabbro.Core.Base.Impl
 
-/-- A successful acquire invents no `Ref` step and leaves the `Ref` projection unchanged. -/
-def LockAcquireToRefAussage : Prop :=
-  ∀ (rank : Nat → Nat) (s : BaseSystem) (c : Ref.Ctx) (l : Nat) (e : Option BaseEvent) (t : BaseSystem),
-    lockAcquireSuccess rank c l s e t →
-      e = none ∧ BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef
-
-/-- The acquire error occurs exactly when the success precondition fails. -/
-def LockAcquireErrorIffAussage : Prop :=
+/-- A successful acquire emits `Ref.Step.lockAcquire`, projects onto its application and satisfies
+    `Ref.lockDisciplineAt`; an error leaves the state unchanged. -/
+def LockAcquireAussage : Prop :=
   ∀ (rank : Nat → Nat) (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
     lockAcquireRule rank s e t →
-      ((∃ c l, lockAcquireError rank c l s e t) ↔ ¬ (∃ c l, lockAcquireSuccess rank c l s e t))
+      (∃ c l, lockAcquireOk rank s c l ∧
+        e = some (.ref (lockAcquireStep rank c l)) ∧
+        t.toRef = Ref.Step.apply s.toRef (lockAcquireStep rank c l) ∧
+        Ref.lockDisciplineAt s.toRef (lockAcquireStep rank c l) ∧
+        Group.RefGuarantees s.toRef (lockAcquireStep rank c l)) ∨
+      (∃ k : ErrorKind, e = some (.error k) ∧ t = s)
 
-/-- An acquire changes only the lock owner and the lock queue; an error changes nothing. -/
-def LockAcquireFrameAussage : Prop :=
-  ∀ (rank : Nat → Nat) (s : BaseSystem) (c : Ref.Ctx) (l : Nat) (e : Option BaseEvent) (t : BaseSystem),
-    (lockAcquireSuccess rank c l s e t → Shared.sameExceptLocks s.shared t.shared) ∧
-    (lockAcquireError rank c l s e t → t = s)
+theorem lockAcquire : LockAcquireAussage := by
+  intro rank s e t hr
+  rcases hr with ⟨c, l, hs | hs⟩
+  · rcases hs with ⟨hok, he, ht⟩
+    left
+    refine ⟨c, l, hok, he, ?_, ?_, ?_⟩
+    · rw [ht]
+      exact Group.applyStep_toRef s (lockAcquireStep rank c l)
+    · rcases hok with ⟨_, hrank, hforeign⟩
+      cases hl : s.shared.locks l with
+      | none =>
+          simpa only [lockAcquireStep, Ref.lockDisciplineAt, BaseSystem.toRef, hl, and_true] using hrank
+      | some owner =>
+          simp only [lockAcquireStep, Ref.lockDisciplineAt, BaseSystem.toRef, hl] at hforeign ⊢
+          exact ⟨hrank, hforeign⟩
+    · simp only [lockAcquireStep, Group.RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
+        Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
+        and_self]
+  · exact Or.inr ⟨ErrorKind.brokenLockDiscipline, hs.2.1, hs.2.2⟩
 
-/-- The acquire error is the rank-discipline error and changes no state. -/
-def LockAcquireErrorKindAussage : Prop :=
-  ∀ (rank : Nat → Nat) (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
-    (∃ c l, lockAcquireError rank c l s e t) →
-      e = some (.error .brokenLockDiscipline) ∧ t = s
+/-- The acquire premise is jointly satisfiable: an active context holding no lock takes a free lock. -/
+theorem lockAcquire_erfuellbar : ∃ (rank : Nat → Nat) (s : BaseSystem) (c l : Nat),
+    lockAcquireOk rank s c l := by
+  let s : BaseSystem :=
+    { contexts := fun c => if c = 0 then some c0 else none
+      domain := fun c => c
+      status := fun _ => .running
+      shared := Shared.empty (fun c => c) }
+  refine ⟨fun l => l, s, 0, 0, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
+  · change (if (0 : Nat) = 0 then some c0 else none) ≠ none
+    rw [if_pos rfl]
+    exact Option.some_ne_none c0
+  · intro l' r' h
+    simp only [s, Shared.empty] at h
+    cases h
+  · simp only [s, Shared.empty]
 
-theorem lockAcquire_errorKind : LockAcquireErrorKindAussage := by
-  intro rank s e t h
-  rcases h with ⟨c, l, herr⟩
-  unfold lockAcquireError at herr
-  rcases herr with ⟨_, he, ht⟩
-  exact ⟨he, ht⟩
-
-/-- The acquire bundle. -/
-def LockAcquireAussage : Prop :=
-  LockAcquireToRefAussage ∧ LockAcquireErrorIffAussage ∧ LockAcquireFrameAussage ∧
-    LockAcquireErrorKindAussage
-
-theorem lockAcquire_toRef : LockAcquireToRefAussage := by
-  intro rank s c l e t h
-  unfold lockAcquireSuccess at h
-  rcases h with ⟨_, rfl, hcase⟩
-  rcases hcase with ⟨_, rfl⟩ | ⟨_, _, _, _, rfl⟩
-  · exact ⟨rfl, rfl, rfl⟩
-  · exact ⟨rfl, rfl, rfl⟩
-
-theorem lockAcquire_error_iff : LockAcquireErrorIffAussage := by
-  intro rank s e t h
-  constructor
-  · rintro ⟨c, l, herr⟩
-    unfold lockAcquireError at herr
-    rcases herr with ⟨_, heq, _⟩
-    intro hsucc
-    rcases hsucc with ⟨c', l', hs⟩
-    unfold lockAcquireSuccess at hs
-    rcases hs with ⟨_, heq', _⟩
-    rw [heq] at heq'
-    cases heq'
-  · intro hno
-    rcases h with ⟨c, l, hs | he⟩
-    · exfalso
-      exact hno ⟨c, l, hs⟩
-    · exact ⟨c, l, he⟩
-
-theorem lockAcquire_frame : LockAcquireFrameAussage := by
-  intro rank s c l e t
-  constructor
-  · intro hs
-    unfold lockAcquireSuccess at hs
-    rcases hs with ⟨_, _, hcase⟩
-    rcases hcase with ⟨_, rfl⟩ | ⟨_, _, _, _, rfl⟩
-    · simp only [Shared.sameExceptLocks, acquireFreeShared, true_and, and_true]
-    · simp only [Shared.sameExceptLocks, enqueueShared, true_and, and_true]
-  · intro he
-    unfold lockAcquireError at he
-    rcases he with ⟨_, _, rfl⟩
-    rfl
-
-theorem lockAcquire_aussage : LockAcquireAussage := by
-  exact ⟨lockAcquire_toRef, lockAcquire_error_iff, lockAcquire_frame, lockAcquire_errorKind⟩
-
-/-- A successful release invents no `Ref` step and leaves the projection unchanged. -/
-def LockReleaseToRefAussage : Prop :=
-  ∀ (s : BaseSystem) (c : Ref.Ctx) (l : Nat) (e : Option BaseEvent) (t : BaseSystem),
-    lockReleaseSuccess c l s e t →
-      e = none ∧ BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef
-
-/-- The release error occurs exactly when the lock is not held by the releasing context. -/
-def LockReleaseErrorIffAussage : Prop :=
+/-- A successful release emits `Ref.Step.lockRelease`, projects onto its application and satisfies
+    `Ref.lockDisciplineAt`; an error leaves the state unchanged. -/
+def LockReleaseAussage : Prop :=
   ∀ (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
     lockReleaseRule s e t →
-      ((∃ c l, lockReleaseError c l s e t) ↔ ¬ (∃ c l, lockReleaseSuccess c l s e t))
+      (∃ c l, lockReleaseOk s c l ∧
+        e = some (.ref (lockReleaseStep c l)) ∧
+        t.toRef = Ref.Step.apply s.toRef (lockReleaseStep c l) ∧
+        Ref.lockDisciplineAt s.toRef (lockReleaseStep c l) ∧
+        Group.RefGuarantees s.toRef (lockReleaseStep c l)) ∨
+      (∃ k : ErrorKind, e = some (.error k) ∧ t = s)
 
-/-- A release changes only the lock owner and the lock queue; an error changes nothing. -/
-def LockReleaseFrameAussage : Prop :=
-  ∀ (s : BaseSystem) (c : Ref.Ctx) (l : Nat) (e : Option BaseEvent) (t : BaseSystem),
-    (lockReleaseSuccess c l s e t → Shared.sameExceptLocks s.shared t.shared) ∧
-    (lockReleaseError c l s e t → t = s)
+theorem lockRelease : LockReleaseAussage := by
+  intro s e t hr
+  rcases hr with ⟨c, l, hs | hs⟩
+  · rcases hs with ⟨hok, he, ht⟩
+    left
+    refine ⟨c, l, hok, he, ?_, ?_, ?_⟩
+    · rw [ht]
+      exact Group.applyStep_toRef s (lockReleaseStep c l)
+    · change ∃ r, s.shared.locks l = some (c, r) at hok
+      simpa only [lockReleaseStep, Ref.lockDisciplineAt, BaseSystem.toRef] using hok
+    · simp only [lockReleaseStep, Group.RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
+        Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
+        and_self]
+  · exact Or.inr ⟨ErrorKind.releaseOfFreedOrForeign, hs.2.1, hs.2.2⟩
 
-/-- The release error is the release-of-foreign error and changes no state. -/
-def LockReleaseErrorKindAussage : Prop :=
-  ∀ (s : BaseSystem) (e : Option BaseEvent) (t : BaseSystem),
-    (∃ c l, lockReleaseError c l s e t) →
-      e = some (.error .releaseOfFreedOrForeign) ∧ t = s
-
-theorem lockRelease_errorKind : LockReleaseErrorKindAussage := by
-  intro s e t h
-  rcases h with ⟨c, l, herr⟩
-  unfold lockReleaseError at herr
-  rcases herr with ⟨_, he, ht⟩
-  exact ⟨he, ht⟩
-
-/-- The release bundle. -/
-def LockReleaseAussage : Prop :=
-  LockReleaseToRefAussage ∧ LockReleaseErrorIffAussage ∧ LockReleaseFrameAussage ∧
-    LockReleaseErrorKindAussage
-
-theorem lockRelease_toRef : LockReleaseToRefAussage := by
-  intro s c l e t h
-  unfold lockReleaseSuccess at h
-  rcases h with ⟨_, rfl, rfl⟩
-  exact ⟨rfl, rfl, rfl⟩
-
-theorem lockRelease_error_iff : LockReleaseErrorIffAussage := by
-  intro s e t h
-  constructor
-  · rintro ⟨c, l, herr⟩
-    unfold lockReleaseError at herr
-    rcases herr with ⟨_, heq, _⟩
-    intro hsucc
-    rcases hsucc with ⟨c', l', hs⟩
-    unfold lockReleaseSuccess at hs
-    rcases hs with ⟨_, heq', _⟩
-    rw [heq] at heq'
-    cases heq'
-  · intro hno
-    rcases h with ⟨c, l, hs | he⟩
-    · exfalso
-      exact hno ⟨c, l, hs⟩
-    · exact ⟨c, l, he⟩
-
-theorem lockRelease_frame : LockReleaseFrameAussage := by
-  intro s c l e t
-  constructor
-  · intro hs
-    unfold lockReleaseSuccess at hs
-    rcases hs with ⟨_, _, rfl⟩
-    simp only [Shared.sameExceptLocks, releaseShared, true_and, and_true]
-  · intro he
-    unfold lockReleaseError at he
-    rcases he with ⟨_, _, rfl⟩
-    rfl
-
-theorem lockRelease_aussage : LockReleaseAussage := by
-  exact ⟨lockRelease_toRef, lockRelease_error_iff, lockRelease_frame, lockRelease_errorKind⟩
+/-- The release premise is jointly satisfiable: a context holding a lock releases it. -/
+theorem lockRelease_erfuellbar : ∃ (s : BaseSystem) (c l : Nat), lockReleaseOk s c l := by
+  let s : BaseSystem :=
+    { contexts := fun c => if c = 0 then some c0 else none
+      domain := fun c => c
+      status := fun _ => .running
+      shared := { (Shared.empty (fun c => c)) with
+        locks := fun l => if l = 0 then some (0, 0) else none } }
+  refine ⟨s, 0, 0, ?_⟩
+  change ∃ r, s.shared.locks 0 = some (0, r)
+  exact ⟨0, by simp only [s, if_pos]⟩
 
 /-- A successful wait invents no `Ref` step and leaves the projection unchanged. -/
 def WaitConditionToRefAussage : Prop :=
