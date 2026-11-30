@@ -6,7 +6,7 @@ public import Core.Ast.Inventory.Entry
 
 namespace Gabbro.Core.Inventory
 
-/-- The 111 low-level inventory groups, with explicit supporting spellings. -/
+/-- The 118 low-level inventory entries, with explicit supporting spellings. -/
 def lowLevel : List SurfaceForm :=
 [
   ⟨"low.L1.1", "split_at", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.2 and §4.19 L1"⟩, .m6l⟩,

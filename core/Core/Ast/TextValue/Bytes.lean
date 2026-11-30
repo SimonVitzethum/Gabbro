@@ -1,6 +1,6 @@
 module
 
-public import Core.Text.Token
+public import Core.Trusted.Token
 public import Init.Data.ByteArray.Lemmas
 public import Init.Data.String.Basic
 import Init.Omega

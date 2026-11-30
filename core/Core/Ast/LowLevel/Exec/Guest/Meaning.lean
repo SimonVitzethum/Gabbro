@@ -23,7 +23,8 @@ structure GuestRightFrame where
   devices : List Nat := []
   buffers : List Nat := []
   faultTargets : List Nat := []
-  iommuAttached : List Nat := []
+  /-- `(group, guest)` pairs: the isolation group is attached to that guest's DMA space (§4.12). -/
+  iommuAttachments : List (Nat × Nat) := []
   guestMemoryBytes : Nat := 0
   rights : List GuestRight := []
   syscallEntries : List Nat := []
@@ -55,6 +56,14 @@ theorem guestRightOutcome_channel (outcome : GuestRightOutcome) :
 /-- Two guest read capabilities overlap exactly when their byte ranges meet. -/
 def guestRangesOverlap (first second : Nat × Nat) : Bool :=
   decide (second.1 < first.1 + first.2 ∧ first.1 < second.1 + second.2)
+
+/-- A DMA-capable device reaches a guest only when that device's isolation group is attached to the
+    guest's DMA space (§4.12, §4.16). The device-to-group map comes from discovery, the attachment
+    from the frame; neither is recovered from a number at grant time. -/
+def deviceAttachedToGuestSpace (policy : GuestRightPolicy) (s : GuestRightFrame)
+    (device guest : Nat) : Bool :=
+  policy.deviceGroups.any (fun dg => dg.1 == device &&
+    s.iommuAttachments.any (fun ag => ag.1 == dg.2 && ag.2 == guest))
 
 /-- The checker's decision. `none` is a refusal with the negated deciding
     condition as its counterexample; a copy with an invalid guest pointer takes
@@ -88,7 +97,7 @@ def evaluateGuestRight (policy : GuestRightPolicy) (op : GuestRightInstruction)
   | .grantDevice device guest =>
     let needsIommu := policy.dmaDevices.contains device
     if s.guests.contains guest && s.devices.contains device &&
-        (!needsIommu || s.iommuAttached.contains guest) then
+        (!needsIommu || deviceAttachedToGuestSpace policy s device guest) then
       some (.did { s with pc := s.pc + 1, rights := s.rights ++ [.device device] })
     else none
   | .grantCycles guest =>
@@ -221,14 +230,15 @@ theorem guestRightGrantPortsDecision : GuestRightGrantPortsDecisionAussage := by
         · simp only [evaluateGuestRight, hguest, hord, hlim, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
       · simp only [evaluateGuestRight, hguest, hord, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
 
-/-- A device grant is admitted exactly for a held, present device and a held guest
-    whose IOMMU attachment covers every DMA-capable device. -/
+/-- A device grant is admitted exactly for a held, present device and a held guest whose isolation
+    group is attached to the guest's DMA space when the device is DMA-capable. A guest that merely
+    has some attachment, or the device's group attached to another guest's space, is refused. -/
 def GuestRightGrantDeviceDecisionAussage : Prop :=
   ∀ policy device guest s,
     (evaluateGuestRight policy (.grantDevice device guest) s).isSome ↔
       s.guests.contains guest = true ∧ s.devices.contains device = true ∧
       (policy.dmaDevices.contains device = false ∨
-        s.iommuAttached.contains guest = true)
+        deviceAttachedToGuestSpace policy s device guest = true)
 
 theorem guestRightGrantDeviceDecision : GuestRightGrantDeviceDecisionAussage := by
   intro policy device guest s
@@ -241,11 +251,13 @@ theorem guestRightGrantDeviceDecision : GuestRightGrantDeviceDecisionAussage := 
           simp only [evaluateGuestRight, hguest, hdevice, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
       | true =>
           by_cases hneed : policy.dmaDevices.contains device = true
-          · cases hiommu : s.iommuAttached.contains guest with
-            | false =>
-                simp only [evaluateGuestRight, hguest, hdevice, hneed, hiommu, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
-            | true =>
-                simp only [evaluateGuestRight, hguest, hdevice, hneed, hiommu, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
+          · by_cases hspace : deviceAttachedToGuestSpace policy s device guest = true
+            · simp only [evaluateGuestRight, hguest, hdevice, hneed, hspace, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
+            · have hnone : deviceAttachedToGuestSpace policy s device guest = false := by
+                cases h : deviceAttachedToGuestSpace policy s device guest with
+                | false => rfl
+                | true => exact (hspace h).elim
+              simp only [evaluateGuestRight, hguest, hdevice, hneed, hnone, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
           · have hnone : policy.dmaDevices.contains device = false := by
               cases h : policy.dmaDevices.contains device with
               | false => rfl

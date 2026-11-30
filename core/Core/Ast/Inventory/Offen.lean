@@ -19,8 +19,9 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 594 inventory entries: 192 covered, 205 productions, 199 open
-  (37 sofort, 9 substrat, 1 pegel, 150 entwurf).
+  Counts over the 595 distinct inventory keys: 205 productions, 197 open
+  (37 sofort, 9 substrat, 1 pegel, 150 entwurf). Several surface entries remain
+  open although they also appear among the implemented forms.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
 -/
@@ -41,7 +42,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 37 entries. -/
+/-- 34 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -60,15 +61,12 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SAnw.bindLib", "BindLib", "Stmt", .sofort, "Bind the result of a library translator call."⟩,
     ⟨"surface.SAnw.shift", "Shift", "Stmt", .sofort, "Transition a place from a named state to another named state."⟩,
     ⟨"surface.SAnw.lcall", "Lcall", "Stmt", .sofort, "Call a library translator in statement position."⟩,
-    ⟨"surface.SAnw.elsif", "Elsif", "Stmt", .sofort, "One ordered else-if arm of a conditional."⟩,
     ⟨"surface.SAnw.each", "Each", "Stmt", .sofort, "`traverse b [of e] over KIND of S by MODE [decreases …] [touches …] [invariant p] { … }`: binder, `o"⟩,
     ⟨"surface.SAnw.waive", "Waive", "Stmt", .sofort, "An assertion-check block with a list of named checks."⟩,
     ⟨"surface.SAnw.locks", "Locks", "Stmt", .sofort, "Execute a block holding the written lock, optionally shared."⟩,
     ⟨"surface.SAnw.watch", "Watch", "Stmt", .sofort, "Execute an observes block over a named group."⟩,
     ⟨"surface.SAnw.leave", "Leave", "Stmt", .sofort, "Leave the indicated traversal."⟩,
     ⟨"surface.SAnw.next", "Next", "Stmt", .sofort, "Continue the indicated traversal."⟩,
-    ⟨"surface.SAnw.await", "Await", "Stmt", .sofort, "Bind the value acquired from an atomic, with its payload."⟩,
-    ⟨"surface.SAnw.swap", "Swap", "Stmt", .sofort, "Bind the result of an atomic exchange or a guarded update."⟩,
     ⟨"surface.SAnw.step", "Step", "Stmt", .sofort, "Advance a named progress stage to its successor."⟩,
     ⟨"surface.SAnw.alloc", "Alloc", "Stmt", .sofort, "Allocate in an arena with an optional failure block."⟩,
     ⟨"surface.SAnw.reset", "Reset", "Stmt", .sofort, "`reset A [at i count n];`"⟩,

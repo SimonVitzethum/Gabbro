@@ -8,7 +8,7 @@
   This file carries the clock-independent duties for it (start, one per source form, the
   shared protocol part), their composition over the cuts, and the checker's per-pass line
   with its soundness. The per-form duties are discharged with the `per_pass`/`costs`
-  elaboration (MK-19/MK-21); the class bound duty (`klassenSchranken`) is their Grundlage.
+  elaboration (MK-19/MK-21); the class bound duty (`boundDutyOfClass`) is their Grundlage.
 
   Pinned in ONE collective statement (`durchlaufKostenAussage`, composition and checker
   soundness), with `durchlaufKosten_erfuellbar` (premises hold jointly) and

@@ -78,4 +78,39 @@ def RiceAussage : Prop :=
     ((∃ c, Q (s.programm c)) ∧ (∃ c, ¬ Q (s.programm c))) →
     ¬ ComputablePred (fun i => ∃ p, s.dekodiere i = some p ∧ Q p)
 
+/-- The premises of `RiceAussage` hold jointly at a non-degenerate property: halting on
+    input zero with output zero depends only on the substrate's halting behaviour, the
+    constant-zero code realises it, and minimisation of the constant-one code never does. -/
+theorem RiceAussage_erfuellbar (s : SimulationsSubstrat) :
+    ∃ Q : List Befehl → Prop,
+      (∀ p₁ p₂, GleichVerhalten s p₁ p₂ → (Q p₁ ↔ Q p₂)) ∧
+      ((∃ c, Q (s.programm c)) ∧ (∃ c, ¬ Q (s.programm c))) := by
+  refine ⟨fun p => HaeltMit p (s.startVon 0) 0, ?_, ?_, ?_⟩
+  · intro p₁ p₂ h
+    exact h 0 0
+  · refine ⟨Nat.Partrec.Code.const 0, ?_⟩
+    exact (s.treue (Nat.Partrec.Code.const 0) 0 0).1 (by simp only [Nat.Partrec.Code.eval_const])
+  · refine ⟨Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1), ?_⟩
+    intro h
+    have heval : Nat.Partrec.Code.eval (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 =
+        Part.none := by
+      rw [Nat.Partrec.Code.eval]
+      unfold Nat.unpaired
+      simp only [Nat.unpair_zero, Nat.add_zero, Nat.Partrec.Code.eval_const]
+      have hr : Nat.rfind (fun n => (fun m : Nat => decide (m = 0)) <$>
+          (Part.some 1 : Part Nat)) = Part.none := by
+        apply Part.eq_none_iff.2
+        intro k hk
+        have hdom : (Nat.rfind (fun n => (fun m : Nat => decide (m = 0)) <$>
+            (Part.some 1 : Part Nat))).Dom := hk.fst
+        rcases (Nat.rfind_dom).1 hdom with ⟨n, htrue, _⟩
+        simp at htrue
+      rw [hr]
+      simp only [Part.map_none]
+    have hsome : Nat.Partrec.Code.eval (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 =
+        Part.some 0 := (s.treue (Nat.Partrec.Code.rfind' (Nat.Partrec.Code.const 1)) 0 0).2 h
+    rw [heval] at hsome
+    have hmem : (0 : Nat) ∈ (Part.some 0 : Part Nat) := ⟨trivial, rfl⟩
+    exact (Part.eq_none_iff.mp hsome.symm) 0 hmem
+
 end Gabbro.Core.Beobachtung.Unentscheidbar

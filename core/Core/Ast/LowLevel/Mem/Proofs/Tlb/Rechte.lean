@@ -26,6 +26,14 @@ def MemFrame.TlbRechteGedeckt (frame : MemFrame) : Prop :=
   ∀ zelle ∈ frame.tlb.zellen, ∀ space, frame.spaces[zelle.raum]? = some space →
     zelle.RechteGedeckt space ∨ frame.VerengtBei zelle.raum zelle.seite
 
+/-- Model name (PERFECT-MODEL §3.4): a cached cell grants more than the installed table only
+    while a narrowing is pending. The invariant above is exactly this statement. -/
+def MemFrame.TlbRightsCovered (frame : MemFrame) : Prop :=
+  frame.TlbRechteGedeckt
+
+theorem MemFrame.tlbRightsCovered_of_inv {frame : MemFrame} (inv : frame.TlbRechteGedeckt) :
+    frame.TlbRightsCovered := inv
+
 theorem MemFrame.VerengtBei.von_gleich {frame next : MemFrame} {raum seite : Nat}
     (same : next.verengt = frame.verengt) (h : frame.VerengtBei raum seite) :
     next.VerengtBei raum seite := by

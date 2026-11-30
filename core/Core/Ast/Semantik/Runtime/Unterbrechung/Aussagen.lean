@@ -149,7 +149,9 @@ def LeiteFlussAussage : Prop :=
     (Befehl.leiteLeitung leitung kern prioritaet).SichtErhaltendBei β pc
 
 /-- **All MK-20 statements under one pinned root.** The four packet statements of the registry
-    entries of the new instructions come first; the two open duties have no proof yet. -/
+    entries of the new instructions come first; every statement here has a proof in `Beweise` or
+    `BeweiseFair`, and each is accompanied by a jointly satisfiable premise bundle and a concrete
+    countermodel for the refused case. -/
 def UnterbrechungAussagen : Prop :=
   MaskeSimAussage ∧ PrioritaetFilterAussage ∧ SendeLiefertAussage ∧ LeiteWirktAussage ∧
     DebugTrefferAussage ∧ ZaehlerUmlaufAussage ∧ RueckblickAussage ∧ MaskeFlussAussage ∧

@@ -203,28 +203,55 @@ def ParallelOutcome.next : ParallelOutcome → ParallelState
 def parallelAnswerStep (answers : Nat → Nat) (s : ParallelState) (q : Nat) : ParallelOutcome :=
   if answers q = 0 then .answerElse s else .done s
 
+/-- The outside-answer check is total and state-preserving, and the outcome taken is determined
+    by the answer: the else channel exactly when the answer is zero, the done channel otherwise.
+    This characterises the check by what it does, not by an existential witness equal to its own
+    definition. -/
 def ParallelAnswerNeverHaltsAussage : Prop :=
-  ∀ answers s q, ∃ outcome : ParallelOutcome,
-    outcome = parallelAnswerStep answers s q ∧ outcome.next = s
+  ∀ (answers : Nat → Nat) (s : ParallelState) (q : Nat),
+    (parallelAnswerStep answers s q = .answerElse s ↔ answers q = 0) ∧
+    (parallelAnswerStep answers s q = .done s ↔ answers q ≠ 0) ∧
+    (parallelAnswerStep answers s q).next = s
 
 theorem parallelAnswerNeverHalts : ParallelAnswerNeverHaltsAussage := by
   intro answers s q
   by_cases h : answers q = 0
-  · refine ⟨.answerElse s, ?_, rfl⟩
-    simp only [parallelAnswerStep, h, if_pos]
-  · refine ⟨.done s, ?_, rfl⟩
-    simp only [parallelAnswerStep, h, if_neg, if_false]
+  · have step : parallelAnswerStep answers s q = .answerElse s := by
+      simp only [parallelAnswerStep, h, if_pos]
+    refine ⟨?_, ?_, ?_⟩
+    · constructor
+      · intro _; exact h
+      · intro _; exact step
+    · constructor
+      · intro eq
+        rw [step] at eq
+        cases eq
+      · intro ne; exact (ne h).elim
+    · rw [step]; rfl
+  · have step : parallelAnswerStep answers s q = .done s := by
+      simp only [parallelAnswerStep, h, if_neg, if_false]
+    refine ⟨?_, ?_, ?_⟩
+    · constructor
+      · intro eq
+        rw [step] at eq
+        cases eq
+      · intro zero; exact (h zero).elim
+    · constructor
+      · intro _; exact h
+      · intro _; exact step
+    · rw [step]; rfl
 
-/-- Determinism of a parallel block: two runs with the same outside answers reach the same end
-    state on every interleaving. This is the model-level statement; the connection from the
-    deployed `Impl`/`I` machine to these runs is the remaining integration step. -/
+/-- Convergence of the toy cell-map model: two write interleavings with the same outside answers
+    reach the same end state. This is a statement about `ParallelState = Nat → Nat`; it is not a
+    statement about the deployed `Impl`/`I` machine and is not registered in `CheckConfig`. The
+    connection from the machine to these runs is the remaining integration step. -/
 def ParallelDeterminismAussage : Prop :=
   ∀ (s : ParallelState) (answers₁ answers₂ : Nat → Nat), answers₁ = answers₂ →
     ∀ (steps₁ steps₂ : List ParallelStep), List.Perm steps₁ steps₂ →
       parallelStepsUnique steps₁ → parallelStepsUnique steps₂ →
       runParallelSteps s answers₁ steps₁ = runParallelSteps s answers₂ steps₂
 
-theorem gabbro_deterministic_block : ParallelDeterminismAussage := by
+theorem parallelModelDeterministic : ParallelDeterminismAussage := by
   intro s answers₁ answers₂ sameAnswers steps₁ steps₂ hperm unique₁ unique₂
   subst answers₂
   exact parallelRunsConverge s answers₁ answers₁ steps₁ steps₂ hperm unique₁ unique₂
