@@ -57,10 +57,13 @@ theorem ppo_von_gut {a b : E} (hg : Gut G a) (hp : G.po a b) : G.ppo a b := by
 /-- The target of a mapped synchronisation is safe as a first node: an acquire read does not write,
     a synchronising fence becomes an invisible no-op, and an update is a barrier. -/
 theorem swBild_gut_rechts (A : Abbildung H G g) {a b : E} (h : SwBild A a b) : Gut G b := by
-  obtain ⟨x, y, rfl, rfl, hs⟩ := h
-  obtain ⟨_, _, _, _, _, _, _, _, hschwanz⟩ := hs
-  rcases hschwanz with ⟨rfl, hly, _⟩ | ⟨_, _, _, hzy⟩
-  · by_cases hzaun : H.istZaun y
+  obtain ⟨x, y, hxa, hyb, hs⟩ := h
+  subst a
+  subst b
+  obtain ⟨w, u, r, hkopf, hrs, hrf, hat, hlyr, hschwanz⟩ := hs
+  rcases hschwanz with ⟨hry, hly, _⟩ | ⟨_, _, _, hzy⟩
+  · subst r
+    by_cases hzaun : H.istZaun y
     · exact False.elim (by
         unfold Graph.istZaun at hzaun
         unfold Graph.liest at hly
@@ -77,11 +80,9 @@ theorem swBild_gut_rechts (A : Abbildung H G g) {a b : E} (h : SwBild A a b) : G
 theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs : H.Rs w x)
     {r : F} (hrf : H.rf x r) : G.ghb (g w) (g r) := by
   induction hrs generalizing r with
-  | selbst =>
-      rename_i hsw hat
+  | selbst w hsw hat =>
       exact G.xtso_rf_ghb hk ((A.rf w r).1 hrf)
-  | po =>
-      rename_i hsw hp hsx ho hat
+  | po w x hsw hp hsx ho hat =>
       have hnw : ¬ H.istZaun w := fun hz => (Abbildung.keinZaunSchreiben A hz) hsw
       have hnx : ¬ H.istZaun x := fun hz => (Abbildung.keinZaunSchreiben A hz) hsx
       have ho' : G.ort (g w) = G.ort (g x) :=
@@ -89,18 +90,20 @@ theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs 
       have hwx : G.ghb (g w) (g x) :=
         G.ghb_von_ppo (G.ppo_von_po ((A.po w x).1 hp) (Or.inl ho'))
       exact G.ghb_trans hwx (G.xtso_rf_ghb hk ((A.rf x r).1 hrf))
-  | rmw =>
-      rename_i hrs hrfx hu ih
+  | rmw w x u hrs hrfx hu ih =>
       exact G.ghb_trans (ih hrfx) (G.xtso_rf_ghb hk ((A.rf u r).1 hrf))
 
 /-- The source of a mapped synchronisation is not read, or is a barrier: the head is a release
     write (a plain store) or a synchronising fence. -/
 theorem swBild_quelle (A : Abbildung H G g) {a b : E} (h : SwBild A a b) :
     ¬ G.liest a ∨ G.barriere a := by
-  obtain ⟨x, y, rfl, rfl, hs⟩ := h
-  obtain ⟨w, _, _, hkopf, _, _, _, _, _⟩ := hs
-  rcases hkopf with ⟨rfl, hsw, _⟩ | ⟨hza, _, _⟩
-  · by_cases hzaun : H.istZaun x
+  obtain ⟨x, y, hxa, hyb, hs⟩ := h
+  subst a
+  subst b
+  obtain ⟨w, u, r, hkopf, hrs, hrf, hat, hlyr, hschwanz⟩ := hs
+  rcases hkopf with ⟨hxw, hsw, _⟩ | ⟨hza, _, _⟩
+  · subst w
+    by_cases hzaun : H.istZaun x
     · exact False.elim ((Abbildung.keinZaunSchreiben A hzaun) hsw)
     · by_cases hrmw : H.istRmw x
       · exact Or.inr (A.rmw_barriere hrmw)
@@ -118,11 +121,14 @@ theorem ppo_in_swquelle (A : Abbildung H G g) {x c d : E} (h : SwBild A c d) (hp
 /-- Every mapped synchronises-with edge is target global happens-before. -/
 theorem swBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : E} (h : SwBild A a b) :
     G.ghb a b := by
-  obtain ⟨x, y, rfl, rfl, hs⟩ := h
-  obtain ⟨w, u, r, hkopf, hrs, hrf, _, _, hschwanz⟩ := hs
+  obtain ⟨x, y, hxa, hyb, hs⟩ := h
+  subst a
+  subst b
+  obtain ⟨w, u, r, hkopf, hrs, hrf, hat, hlyr, hschwanz⟩ := hs
   have hwr : G.ghb (g w) (g r) := rsBild_ghb A hk hrs hrf
-  rcases hkopf with ⟨rfl, _, _⟩ | ⟨hza, hp, _⟩
-  · rcases hschwanz with ⟨rfl, _, _⟩ | ⟨_, _, hp', hzb⟩
+  rcases hkopf with ⟨hxw, hsw, hstark⟩ | ⟨hza, hp, _⟩
+  · subst w
+    rcases hschwanz with ⟨hry, hlyr', _⟩ | ⟨_, _, hp', hzb⟩
     · exact hwr
     · have hn : ¬ (G.schreibt (g r) ∧ G.liest (g y)) := fun hs => (A.zaun y hzb.1).1 hs.2
       exact G.ghb_trans hwr (G.ghb_von_ppo (G.ppo_von_po ((A.po r y).1 hp')
@@ -130,8 +136,9 @@ theorem swBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : E} (h : 
   · have hn : ¬ (G.schreibt (g x) ∧ G.liest (g w)) := fun hs => (A.zaun x hza.1).2.1 hs.1
     have hxw : G.ghb (g x) (g w) := G.ghb_von_ppo (G.ppo_von_po ((A.po x w).1 hp)
       (Or.inr (Or.inl hn)))
-    rcases hschwanz with ⟨rfl, _, _⟩ | ⟨_, _, hp', hzb⟩
-    · exact G.ghb_trans hxw hwr
+    rcases hschwanz with ⟨hry, hlyr', _⟩ | ⟨_, _, hp', hzb⟩
+    · subst r
+      exact G.ghb_trans hxw hwr
     · have hn' : ¬ (G.schreibt (g r) ∧ G.liest (g y)) := fun hs => (A.zaun y hzb.1).1 hs.2
       exact G.ghb_trans (G.ghb_trans hxw hwr) (G.ghb_von_ppo (G.ppo_von_po ((A.po r y).1 hp')
         (Or.inr (Or.inl hn'))))
@@ -145,24 +152,26 @@ theorem hbPfad_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgef
   revert a
   induction p with
   | single h =>
+      rename_i b0 c0
       intro a hp hcond
       rcases h with hpo | hs
-      · have hpac : H.po a c := by
+      · have hpac : H.po a c0 := by
           rcases hp with rfl | hp
           · exact hpo
           · exact hw.po_trans _ _ _ hp hpo
         rcases hcond with hgut | hrest
-        · exact G.ghb_von_ppo (ppo_von_gut hgut ((A.po a c).1 hpac))
+        · exact G.ghb_von_ppo (ppo_von_gut hgut ((A.po a c0).1 hpac))
         · rcases hrest with hbarr | ho
-          · exact G.ghb_von_ppo (G.ppo_vor_barriere ((A.po a c).1 hpac) hbarr)
-          · exact G.ghb_von_ppo (G.ppo_von_po ((A.po a c).1 hpac) (Or.inl ho))
-      · have hbc : G.ghb (g b) (g c) := swBild_ghb A hk ⟨b, c, rfl, rfl, hs⟩
+          · exact G.ghb_von_ppo (G.ppo_vor_barriere ((A.po a c0).1 hpac) hbarr)
+          · exact G.ghb_von_ppo (G.ppo_von_po ((A.po a c0).1 hpac) (Or.inl ho))
+      · have hbc : G.ghb (g b0) (g c0) := swBild_ghb A hk ⟨b0, c0, rfl, rfl, hs⟩
         rcases hp with rfl | hp
         · exact hbc
-        · have hab : G.ghb (g a) (g b) :=
-            G.ghb_von_ppo (ppo_in_swquelle A ⟨b, c, rfl, rfl, hs⟩ ((A.po a b).1 hp))
+        · have hab : G.ghb (g a) (g b0) :=
+            G.ghb_von_ppo (ppo_in_swquelle A ⟨b0, c0, rfl, rfl, hs⟩ ((A.po a b0).1 hp))
           exact G.ghb_trans hab hbc
   | tail h p' ih =>
+      rename_i b0 b1 c0
       intro a hp hcond
       rcases h with hpo | hs
       · have hp' : a = _ ∨ H.po a _ := by
@@ -170,13 +179,13 @@ theorem hbPfad_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) (hw : H.Wohlgef
           · exact Or.inr hpo
           · exact Or.inr (hw.po_trans _ _ _ hp hpo)
         exact ih hp' hcond
-      · have hbb' : G.ghb (g b) (g _) := swBild_ghb A hk ⟨b, _, rfl, rfl, hs⟩
+      · have hbb' : G.ghb (g b0) (g _) := swBild_ghb A hk ⟨b0, _, rfl, rfl, hs⟩
         rcases hp with rfl | hp
-        · exact G.ghb_trans hbb' (ih (Or.inl rfl) (Or.inl (swBild_gut_rechts A ⟨b, _, rfl, rfl, hs⟩)))
-        · have hab : G.ghb (g a) (g b) :=
-            G.ghb_von_ppo (ppo_in_swquelle A ⟨b, _, rfl, rfl, hs⟩ ((A.po a b).1 hp))
+        · exact G.ghb_trans hbb' (ih (Or.inl rfl) (Or.inl (swBild_gut_rechts A ⟨b0, _, rfl, rfl, hs⟩)))
+        · have hab : G.ghb (g a) (g b0) :=
+            G.ghb_von_ppo (ppo_in_swquelle A ⟨b0, _, rfl, rfl, hs⟩ ((A.po a b0).1 hp))
           exact G.ghb_trans hab (G.ghb_trans hbb'
-            (ih (Or.inl rfl) (Or.inl (swBild_gut_rechts A ⟨b, _, rfl, rfl, hs⟩))))
+            (ih (Or.inl rfl) (Or.inl (swBild_gut_rechts A ⟨b0, _, rfl, rfl, hs⟩))))
 
 /-- A source happens-before path lifts when its start is safe, its target bars, or both endpoints
     have one location. -/

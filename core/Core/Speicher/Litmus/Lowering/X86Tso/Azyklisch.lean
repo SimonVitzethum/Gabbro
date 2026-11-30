@@ -67,9 +67,10 @@ theorem porfPfad_ghb (hk : G.XtsoKonsistent) {b c : E} (p : PorfPfad G b c)
   revert a
   induction p with
   | single h =>
+      rename_i b0 c0
       intro a hp ha
       rcases h with hpo | hrf
-      · have hpoac : G.po a c := by
+      · have hpoac : G.po a c0 := by
           rcases hp with rfl | hp
           · exact hpo
           · exact hk.wf.po_trans _ _ _ hp hpo
@@ -78,6 +79,7 @@ theorem porfPfad_ghb (hk : G.XtsoKonsistent) {b c : E} (p : PorfPfad G b c)
         · exact G.xtso_rf_ghb hk hrf
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp)) (G.xtso_rf_ghb hk hrf)
   | tail h p' ih =>
+      rename_i b0 b1 c0
       intro a hp ha
       rcases h with hpo | hrf
       · have hp' : a = _ ∨ G.po a _ := by
@@ -85,7 +87,7 @@ theorem porfPfad_ghb (hk : G.XtsoKonsistent) {b c : E} (p : PorfPfad G b c)
           · exact Or.inr hpo
           · exact Or.inr (hk.wf.po_trans _ _ _ hp hpo)
         exact ih hp' ha
-      · have hbb' : G.ghb b _ := G.xtso_rf_ghb hk hrf
+      · have hbb' : G.ghb b0 _ := G.xtso_rf_ghb hk hrf
         rcases hp with rfl | hp
         · exact G.ghb_trans hbb' (ih (Or.inl rfl) (rf_gut hk hrf))
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp))
