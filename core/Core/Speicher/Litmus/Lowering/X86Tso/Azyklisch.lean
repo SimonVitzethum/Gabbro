@@ -124,11 +124,11 @@ theorem xtso_porf_azyklisch (hk : G.XtsoKonsistent) : Azyklisch G.porf := by
       · exact Or.inr (porfPfad_ghb hk hda (Or.inl rfl) (rf_gut hk hrf))
     rcases hab with rfl | hab
     · rcases hda' with rfl | hda'
-      · exact hk.ghb b (.single hbd)
-      · exact hk.ghb b (.single (G.ghb_trans hbd hda'))
+      · exact hk.ghb a (.single hbd)
+      · exact hk.ghb a (.single (G.ghb_trans hbd hda'))
     · have hab' : G.ghb a b := G.ghb_von_ppo (ppo_in_rfquelle hk hrf hab)
       rcases hda' with rfl | hda'
-      · exact hk.ghb a (.single (G.ghb_trans hab' hbd))
+      · exact hk.ghb d (.single (G.ghb_trans hab' hbd))
       · exact hk.ghb a (.single (G.ghb_trans (G.ghb_trans hab' hbd) hda'))
 
 /-- **No thin air under the lowering.** A source `po ∪ rf` cycle would map to a target
