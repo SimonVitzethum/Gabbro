@@ -98,6 +98,7 @@ theorem sbf_ghb_rang {a b : SbFEv} (h : sbfGraph.ghb a b) : sbfRang a < sbfRang 
 theorem sbf_ghb_azyklisch : Azyklisch sbfGraph.ghb :=
   azyklisch_von_rang sbfRang (fun a b h => sbf_ghb_rang h)
 
+set_option maxHeartbeats 400000 in
 theorem sbf_wf : sbfGraph.Wohlgeformt where
   po_trans := by
     intro a b c hp hq
@@ -185,7 +186,7 @@ theorem sbfXtsoKonsistent : sbfGraph.XtsoKonsistent where
   atomar := by
     intro w u w' hrf hu hmo hmo'
     change (sbfLab u).art = .rmw at hu
-    cases u <;> sbf_klein
+    cases u <;> simp only [sbfLab, reduceCtorEq] at hu <;> contradiction
   liest_vorher := by
     intro w u hrf hu
     change sbfRf w u at hrf
