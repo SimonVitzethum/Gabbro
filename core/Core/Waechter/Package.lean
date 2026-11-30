@@ -58,7 +58,8 @@ public meta def trustedBaseModules : List Name :=
   [`Core.Sicherheit.Ref.Machine, `Core.Sicherheit.Ref.Properties, `Core.Sicherheit.Ref.Properties2,
    `Core.Sicherheit.Ref.Textbook, `Core.Sicherheit.Base.Impl.System.ToRef,
    `Core.Sicherheit.Base.Impl.System.Refines, `Core.Sicherheit.Base.Impl.System.Safety,
-   `Core.Sicherheit.Base.Impl.System.RaceBudget]
+   `Core.Sicherheit.Base.Impl.System.RaceBudget, `Core.Sicherheit.Ref.Policy.Vocab,
+   `Core.Sicherheit.Ref.Policy.Scan]
 
 /-- The size limit of tier 1, in lines of Lean. -/
 public meta def trustedBaseLimit : Nat := 2000
