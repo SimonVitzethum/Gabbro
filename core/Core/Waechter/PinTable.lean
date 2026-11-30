@@ -1,8 +1,8 @@
 module
 public meta import Lean
-public meta import Core.Waechter.PinTableAlt
-public meta import Core.Waechter.PinTableMid
-public meta import Core.Waechter.PinTableMid2
+public meta import Core.Waechter.Table.PinTableAlt
+public meta import Core.Waechter.Table.PinTableMid
+public meta import Core.Waechter.Table.PinTableMid2
 
 open Lean
 
