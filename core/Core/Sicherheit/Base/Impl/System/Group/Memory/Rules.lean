@@ -60,7 +60,7 @@ def quarantineShape : Ref.Step → Prop
   | .quarantine .. => True
   | _ => False
 
-def memLetRegionRule : GroupRule := silentRule
+def memLetRegionRule : GroupRule := memRule allocShape regionProp allocErrorKind
 
 def memAllocRegionRule : GroupRule := memRule allocShape regionProp allocErrorKind
 
