@@ -95,7 +95,7 @@ def SystemRunConstTimeAussage (d : Nat) : Prop :=
 
 theorem systemRun_constTime (d : Nat) : SystemRunConstTimeAussage d := by
   intro rules hrefs hg s u es hrun huses
-  have hs := simulates_allSteps (rulesStep_simulates rules hrefs)
+  have hs := Ref.simulates_allSteps (rulesStep_simulates rules hrefs)
     (rulesStep_visible (P := Ref.ctEqDurAt d) hg hrefs) (sysRun_reaches rules huses)
   simpa only [Ref.ConstTime] using hs
 

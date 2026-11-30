@@ -96,7 +96,7 @@ def SystemRunJumpDeclaredAussage : Prop :=
 
 theorem systemRun_jumpDeclared : SystemRunJumpDeclaredAussage := by
   intro rules hrefs hg s u es hrun huses
-  have hs := simulates_allSteps (rulesStep_simulates rules hrefs)
+  have hs := Ref.simulates_allSteps (rulesStep_simulates rules hrefs)
     (rulesStep_visible (P := Ref.jumpDeclaredAt) hg hrefs) (sysRun_reaches rules huses)
   simpa only [Ref.JumpDeclared] using hs
 
