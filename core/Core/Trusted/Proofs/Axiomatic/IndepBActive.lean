@@ -216,8 +216,9 @@ theorem xActive_viol : ¬ ActiveOnly xActive := by
     ⟨0, xActive_po01, Or.inl rfl, fun t ht1 ht2 _ _ => by
       have g1 := xActive_hb _ _ (Hb.po ht1)
       have g2 := xActive_hb _ _ (Hb.po ht2)
-      have hcon : False := by omega
-      exact hcon.elim⟩
+      have h01 : t = 0 := Nat.lt_one_iff.mp g2
+      subst h01
+      exact absurd g1 (lt_irrefl 0)⟩
   have hd := h 1 (.ctEq 0 5 7 1) rfl hin
   rcases hd with ⟨c, he⟩ | ⟨c, k, he⟩ | ⟨c, k, he⟩ | he <;> cases he
 

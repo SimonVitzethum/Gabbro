@@ -203,7 +203,7 @@ theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase �
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xErase_mem_cases he with rfl | rfl <;> exact le_rfl)
-      (by omega)
+      (by rw [Nat.mul_zero]; exact le_rfl)
 
 /-- The erasure run violates erasure: the secret cell is not zero at the switch. -/
 theorem xErase_viol : ¬ Erasure xErase := by
@@ -215,7 +215,7 @@ theorem xErase_viol : ¬ Erasure xErase := by
     have hc := xErase_cases s _ heq
     rcases hc with ⟨_, heq2⟩ | ⟨hs1, _⟩
     · cases heq2
-    · exact absurd hs1 (by omega)
+    · exact absurd hs1 (ne_of_lt hlt)
   have hdom : xErase.DomainAt 0 1 0 := Or.inr ⟨hno, rfl⟩
   have hz := hsw 0 hdom 0 0 1 0 1 .data 0 ⟨0, 0, rfl⟩ (by omega) (Hb.po xErase_po01)
   obtain ⟨e, c, hh, heq, _, _, _, _⟩ := hz
