@@ -133,6 +133,10 @@ public import Core.Katalog.Rows.RiscV.Lowering.StandardVergleich
 
 
 
+public import Core.Ziel.Korrektheit.Beweise2.NichtinterferenzCore
+public import Core.Ziel.Korrektheit.Beweise2.SatzCore
+public import Core.Ziel.Korrektheit.Beweise2.FragmentCore
+public import Core.Ziel.Korrektheit.Beweise2.NichtinterferenzErfuellbarCore
 public import Core.Ziel.Korrektheit.Beweise2.VergleichSpurenCore
 
 #check_core
