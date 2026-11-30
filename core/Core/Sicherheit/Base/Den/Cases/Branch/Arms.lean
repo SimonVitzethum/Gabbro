@@ -15,12 +15,11 @@ theorem denSound_armsExhausted {functions : List BFunction} {result : Option (Ty
     {before : Scope} {allow : Bool} {labels : List Identifier}
     {payloads : List (Option (Ty .value))}
     (index : Nat) (payload : Option DenValue) (env : DenEnv before) :
-    DenSoundTop (functions := functions)
-      (subject := DenSubject.arms index payload
-        (.done : BVariantArms result before allow [] []) env)
-      (out := (.error .ungueltigerWert : Outcome result before))
-      (by exact Den.armsExhausted (result := result) (before := before) (allow := allow)
-        (labels := labels) (payloads := payloads) index payload env) := by
+    ∀ rest : BCont before,
+      ∃ c, BaseSteps (startOfSubject
+        (DenSubject.arms index payload (.done : BVariantArms result before allow [] []) env)
+        rest functions) c ∧ DenTarget functions rest
+          (Outcome.top (.error .ungueltigerWert : Outcome result before)) c := by
   intro rest
   refine ⟨halt env.toEnv rest functions .ungueltigerWert, ?_, ?_⟩
   · change BaseSteps (match runVariantArms index payload env.toEnv functions rest .running
@@ -42,10 +41,10 @@ theorem denSound_nullaryHere {functions : List BFunction} {result : Option (Ty .
     (outcome : Outcome result before) (here : index = 0)
     (eval : Den functions (DenSubject.braced body env) outcome)
     (ih : DenSoundTop eval) :
-    DenSoundTop (functions := functions)
-      (subject := DenSubject.arms index payload (.nullary label caseName body restArms) env)
-      (out := outcome)
-      (by exact Den.nullaryHere label caseName body restArms env outcome here eval) := by
+    ∀ rest : BCont before,
+      ∃ c, BaseSteps (startOfSubject
+        (DenSubject.arms index payload (.nullary label caseName body restArms) env)
+        rest functions) c ∧ DenTarget functions rest (Outcome.top outcome) c := by
   intro rest
   have hstart : startOfSubject
       (DenSubject.arms index payload (.nullary label caseName body restArms) env) rest functions =
@@ -71,10 +70,10 @@ theorem denSound_nullaryLater {functions : List BFunction} {result : Option (Ty 
     (outcome : Outcome result before) (later : index ≠ 0)
     (eval : Den functions (DenSubject.arms (index - 1) payload restArms env) outcome)
     (ih : DenSoundTop eval) :
-    DenSoundTop (functions := functions)
-      (subject := DenSubject.arms index payload (.nullary label caseName body restArms) env)
-      (out := outcome)
-      (by exact Den.nullaryLater label caseName body restArms env outcome later eval) := by
+    ∀ rest : BCont before,
+      ∃ c, BaseSteps (startOfSubject
+        (DenSubject.arms index payload (.nullary label caseName body restArms) env)
+        rest functions) c ∧ DenTarget functions rest (Outcome.top outcome) c := by
   intro rest
   have hstart : startOfSubject
       (DenSubject.arms index payload (.nullary label caseName body restArms) env) rest functions =
@@ -92,7 +91,8 @@ theorem denSound_nullaryLater {functions : List BFunction} {result : Option (Ty 
   rw [hstart]
   exact ih rest
 
-/-- The selected payload arm binds its value in the arm body and shrinks the body's outcome. -/
+/-- The selected payload arm binds its value in the arm body and shrinks the body's outcome. The
+     return case of the inner outcome needs a call frame in the continuation and is reported open. -/
 theorem denSound_payloadHere_of_noReturn {functions : List BFunction} {result : Option (Ty .value)}
     {before : Scope} {allow : Bool} {labels : List Identifier}
     {payloads : List (Option (Ty .value))}
@@ -109,10 +109,10 @@ theorem denSound_payloadHere_of_noReturn {functions : List BFunction} {result : 
     (shrink : outcome = Outcome.shrink [payloadBinding binder armType] rfl inner)
     (hnret : ¬ ∃ v, inner = .returned v)
     (ih : DenSoundTop evalBody) :
-    DenSoundTop (functions := functions)
-      (subject := DenSubject.arms index payload (.payload label binder ordinary body restArms) env)
-      (out := outcome)
-      (by exact Den.payloadHere label binder ordinary body restArms env value outcome here selected typeEq inner evalBody shrink) := by
+    ∀ rest : BCont before,
+      ∃ c, BaseSteps (startOfSubject
+        (DenSubject.arms index payload (.payload label binder ordinary body restArms) env)
+        rest functions) c ∧ DenTarget functions rest (Outcome.top outcome) c := by
   intro rest
   let binding := payloadBinding binder armType
   let restBraced : BCont (binding :: before) :=
@@ -151,10 +151,10 @@ theorem denSound_payloadLater {functions : List BFunction} {result : Option (Ty 
     (outcome : Outcome result before) (later : index ≠ 0)
     (eval : Den functions (DenSubject.arms (index - 1) payload restArms env) outcome)
     (ih : DenSoundTop eval) :
-    DenSoundTop (functions := functions)
-      (subject := DenSubject.arms index payload (.payload label binder ordinary body restArms) env)
-      (out := outcome)
-      (by exact Den.payloadLater label binder ordinary body restArms env outcome later eval) := by
+    ∀ rest : BCont before,
+      ∃ c, BaseSteps (startOfSubject
+        (DenSubject.arms index payload (.payload label binder ordinary body restArms) env)
+        rest functions) c ∧ DenTarget functions rest (Outcome.top outcome) c := by
   intro rest
   have hstart : startOfSubject
       (DenSubject.arms index payload (.payload label binder ordinary body restArms) env) rest functions =
@@ -181,10 +181,10 @@ theorem denSound_wildcard {functions : List BFunction} {result : Option (Ty .val
     (outcome : Outcome result before)
     (eval : Den functions (DenSubject.braced body env) outcome)
     (ih : DenSoundTop eval) :
-    DenSoundTop (functions := functions)
-      (subject := DenSubject.arms index payload (.wildcard body nonempty shape) env)
-      (out := outcome)
-      (by exact Den.wildcard body nonempty shape env outcome eval) := by
+    ∀ rest : BCont before,
+      ∃ c, BaseSteps (startOfSubject
+        (DenSubject.arms index payload (.wildcard body nonempty shape) env)
+        rest functions) c ∧ DenTarget functions rest (Outcome.top outcome) c := by
   intro rest
   have hstart : startOfSubject
       (DenSubject.arms index payload (.wildcard body nonempty shape) env) rest functions =
@@ -196,7 +196,6 @@ theorem denSound_wildcard {functions : List BFunction} {result : Option (Ty .val
       startOfSubject (DenSubject.braced body env) rest functions
     simp only [runVariantArms]
     rw [startOfSubject_braced]
-    rfl
   rw [hstart]
   exact ih rest
 
