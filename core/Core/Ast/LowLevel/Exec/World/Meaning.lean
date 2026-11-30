@@ -61,141 +61,131 @@ def worldSpec {form : WorldForm} (tree : WorldTree form) (s : WorldState) (resul
 /-- The evaluator and the independent specification agree on every admitted result. -/
 theorem worldEvaluate_iff_spec {form : WorldForm} (tree : WorldTree form) (s : WorldState)
     (result : WorldResult) : worldEvaluate tree s = some result ↔ worldSpec tree s result := by
-  cases tree <;> simp only [worldEvaluate, worldSpec]
+  cases tree
   · rename_i name world width
-    by_cases widthPositive : 0 < width
-    · simp only [widthPositive, if_true, Option.some.injEq]
-      constructor
-      · intro h
-        exact ⟨widthPositive, h⟩
-      · rintro ⟨_, h⟩
-        exact h
-    · simp only [widthPositive, if_false]
-      constructor
-      · intro h
+    constructor
+    · intro h
+      by_cases widthPositive : 0 < width
+      · simp only [worldEvaluate, worldSpec, widthPositive, if_true, Option.some.injEq] at h
+        exact ⟨widthPositive, h.symm⟩
+      · simp only [worldEvaluate, widthPositive, if_false] at h
         cases h
-      · rintro ⟨falseGate, _⟩
-        exact (widthPositive falseGate).elim
+    · rintro ⟨widthPositive, resultEq⟩
+      simp only [worldEvaluate, worldSpec, widthPositive, if_true, Option.some.injEq]
+      exact resultEq.symm
   · rename_i entry parameter world otherwise
-    by_cases entryDeclared : s.hasEntry entry = true
-    · by_cases worldDeclared : s.hasState world = true
-      · simp only [entryDeclared, worldDeclared, Bool.true_and, if_true, Option.some.injEq]
-        constructor
-        · intro h
-          exact ⟨entryDeclared, worldDeclared, h⟩
-        · rintro ⟨_, _, h⟩
-          exact h
-      · simp only [worldDeclared, Bool.and_false, if_false]
-        constructor
-        · intro h
+    constructor
+    · intro h
+      by_cases entryDeclared : s.hasEntry entry = true
+      · by_cases worldDeclared : s.hasState world = true
+        · simp only [worldEvaluate, worldSpec, entryDeclared, worldDeclared, decide_true,
+            Bool.true_and, if_true, Option.some.injEq] at h
+          exact ⟨entryDeclared, worldDeclared, h.symm⟩
+        · simp only [worldEvaluate, entryDeclared, worldDeclared, decide_true, decide_false,
+            Bool.and_false, if_false] at h
           cases h
-        · rintro ⟨_, falseGate, _⟩
-          cases worldDeclared falseGate
-    · simp only [entryDeclared, Bool.false_and, if_false]
-      constructor
-      · intro h
+      · simp only [worldEvaluate, entryDeclared, decide_false, Bool.false_and, if_false] at h
         cases h
-      · rintro ⟨falseGate, _, _⟩
-        cases entryDeclared falseGate
+    · rintro ⟨entryDeclared, worldDeclared, resultEq⟩
+      simp only [worldEvaluate, worldSpec, entryDeclared, worldDeclared, decide_true,
+        Bool.true_and, if_true, Option.some.injEq]
+      exact resultEq.symm
   · rename_i world target arguments otherwise
-    by_cases inMonitor : s.inMonitor = true
-    · by_cases worldDeclared : s.hasState world = true
-      · simp only [inMonitor, worldDeclared, Bool.true_and, if_true, Option.some.injEq]
-        constructor
-        · intro h
-          exact ⟨inMonitor, worldDeclared, h⟩
-        · rintro ⟨_, _, h⟩
-          exact h
-      · simp only [worldDeclared, Bool.and_false, if_false]
-        constructor
-        · intro h
+    constructor
+    · intro h
+      by_cases inMonitor : s.inMonitor = true
+      · by_cases worldDeclared : s.hasState world = true
+        · simp only [worldEvaluate, worldSpec, inMonitor, worldDeclared, decide_true,
+            Bool.true_and, if_true, Option.some.injEq] at h
+          exact ⟨inMonitor, worldDeclared, h.symm⟩
+        · simp only [worldEvaluate, inMonitor, worldDeclared, decide_true, decide_false,
+            Bool.and_false, if_false] at h
           cases h
-        · rintro ⟨_, falseGate, _⟩
-          cases worldDeclared falseGate
-    · simp only [inMonitor, Bool.false_and, if_false]
-      constructor
-      · intro h
+      · simp only [worldEvaluate, inMonitor, decide_false, Bool.false_and, if_false] at h
         cases h
-      · rintro ⟨falseGate, _, _⟩
-        cases inMonitor falseGate
+    · rintro ⟨inMonitor, worldDeclared, resultEq⟩
+      simp only [worldEvaluate, worldSpec, inMonitor, worldDeclared, decide_true,
+        Bool.true_and, if_true, Option.some.injEq]
+      exact resultEq.symm
   · rename_i world saved otherwise
-    by_cases inMonitor : s.inMonitor = true
-    · cases savedContext : s.saved with
-      | none =>
-          simp only [inMonitor, if_true, savedContext, Option.some.injEq]
-          constructor
-          · intro h
+    constructor
+    · intro h
+      by_cases inMonitor : s.inMonitor = true
+      · cases savedContext : s.saved with
+        | none =>
+            simp only [worldEvaluate, inMonitor, decide_true, if_true, savedContext] at h
             cases h
-          · rintro ⟨_, found, _⟩
-            cases found with
-            | none => rfl
-            | some contradiction => cases savedContext contradiction
-      | some context =>
-          simp only [inMonitor, if_true, savedContext, Option.some.injEq]
-          constructor
-          · intro h
-            exact ⟨inMonitor, context, savedContext, h⟩
-          · rintro ⟨_, candidate, equal, h⟩
-            have same : candidate = context := by
-              rw [savedContext] at equal
-              exact Option.some.inj equal
-            subst candidate
-            exact h
-    · simp only [inMonitor, if_false]
-      constructor
-      · intro h
+        | some context =>
+            simp only [worldEvaluate, worldSpec, inMonitor, decide_true, if_true, savedContext,
+              Option.some.injEq] at h
+            exact ⟨inMonitor, context, savedContext, h.symm⟩
+      · simp only [worldEvaluate, inMonitor, decide_false, if_false] at h
         cases h
-      · rintro ⟨falseGate, _⟩
-        cases inMonitor falseGate
-  · rename_i region world otherwise
-    by_cases admitted : s.protectAdmitted region world = true
-    · cases binding : s.regionBinding region with
+    · rintro ⟨inMonitor, candidate, equal, resultEq⟩
+      cases savedContext : s.saved with
       | none =>
-          simp only [admitted, if_true, binding, Option.some.injEq]
-          constructor
-          · intro h
+          rw [savedContext] at equal
+          cases equal
+      | some context =>
+          have same : candidate = context := by
+            rw [savedContext] at equal
+            exact (Option.some.inj equal).symm
+          subst candidate
+          simp only [worldEvaluate, worldSpec, inMonitor, decide_true, if_true, savedContext,
+            Option.some.injEq]
+          exact resultEq.symm
+  · rename_i region world otherwise
+    constructor
+    · intro h
+      by_cases admitted : s.protectAdmitted region world = true
+      · cases binding : s.regionBinding region with
+        | none =>
+            simp only [worldEvaluate, admitted, decide_true, if_true, binding] at h
             cases h
-          · rintro ⟨_, span, equal, _⟩
-            rw [binding] at equal
-            cases equal
+        | some pair =>
+            rcases pair with ⟨boundWorld, span⟩
+            have boundWorldEq : boundWorld = world := by
+              unfold WorldState.protectAdmitted at admitted
+              rw [binding] at admitted
+              simp only [Bool.and_eq_true, decide_eq_true_eq] at admitted
+              exact admitted.1
+            subst boundWorld
+            simp only [worldEvaluate, worldSpec, admitted, decide_true, if_true, binding,
+              Option.some.injEq] at h
+            exact ⟨admitted, span, rfl, h.symm⟩
+      · simp only [worldEvaluate, admitted, decide_false, if_false] at h
+        cases h
+    · rintro ⟨admitted, candidate, equal, resultEq⟩
+      cases binding : s.regionBinding region with
+      | none =>
+          rw [binding] at equal
+          cases equal
       | some pair =>
           rcases pair with ⟨boundWorld, span⟩
-          simp only [admitted, if_true, binding, Option.some.injEq, Option.some.injEq]
           have boundWorldEq : boundWorld = world := by
             unfold WorldState.protectAdmitted at admitted
             rw [binding] at admitted
-            simp only [Bool.and_eq_true] at admitted
-            simpa only [decide_eq_true_eq] using admitted.1
+            simp only [Bool.and_eq_true, decide_eq_true_eq] at admitted
+            exact admitted.1
           subst boundWorld
-          constructor
-          · intro h
-            exact ⟨admitted, span, rfl, h⟩
-          · rintro ⟨_, candidate, equal, h⟩
-            have same : candidate = span := by
-              rw [binding] at equal
-              exact Prod.snd.inj (Option.some.inj equal)
-            subst candidate
-            exact h
-    · simp only [admitted, if_false]
-      constructor
-      · intro h
-        cases h
-      · rintro ⟨falseGate, _⟩
-        cases admitted falseGate
+          have same : candidate = span := by
+            rw [binding] at equal
+            exact (Prod.snd.inj (Option.some.inj equal)).symm
+          subst candidate
+          simp only [worldEvaluate, worldSpec, admitted, decide_true, if_true, binding,
+            Option.some.injEq]
+          exact resultEq.symm
   · rename_i name abi contract otherwise
-    by_cases proved : s.contractProved contract = true
-    · simp only [proved, if_true, Option.some.injEq]
-      constructor
-      · intro h
-        exact ⟨proved, h⟩
-      · rintro ⟨_, h⟩
-        exact h
-    · simp only [proved, if_false]
-      constructor
-      · intro h
+    constructor
+    · intro h
+      by_cases proved : s.contractProved contract = true
+      · simp only [worldEvaluate, worldSpec, proved, decide_true, if_true, Option.some.injEq] at h
+        exact ⟨proved, h.symm⟩
+      · simp only [worldEvaluate, proved, decide_false, if_false] at h
         cases h
-      · rintro ⟨falseGate, _⟩
-        cases proved falseGate
+    · rintro ⟨proved, resultEq⟩
+      simp only [worldEvaluate, worldSpec, proved, decide_true, if_true, Option.some.injEq]
+      exact resultEq.symm
 
 theorem worldEvaluate_total (tree : WorldTree form) (s : WorldState) :
     (worldEvaluate tree s).isSome = true ∨ worldEvaluate tree s = none := by
@@ -258,60 +248,40 @@ theorem worldApply_effect {form : WorldForm} (tree : WorldTree form) (s : WorldS
       unfold worldEffect worldApply worldEvaluate
       by_cases widthPositive : 0 < width
       · simp only [widthPositive, if_true]
-        rfl
       · simp only [widthPositive, if_false]
-        rfl
   | monitorCall entry parameter world otherwise =>
       unfold worldEffect worldApply worldEvaluate
       by_cases entryDeclared : s.hasEntry entry = true
       · by_cases worldDeclared : s.hasState world = true
-        · simp only [entryDeclared, worldDeclared, Bool.true_and, if_true]
-          rfl
-        · simp only [worldDeclared, Bool.and_false, if_false]
-          rfl
-      · simp only [entryDeclared, Bool.false_and, if_false]
-        rfl
+        · simp only [entryDeclared, worldDeclared, decide_true, Bool.true_and, if_true]
+        · simp only [entryDeclared, worldDeclared, decide_true, decide_false, Bool.and_false, if_false]
+      · simp only [entryDeclared, decide_false, Bool.false_and, if_false]
   | returnToWorld world target arguments otherwise =>
       unfold worldEffect worldApply worldEvaluate
       by_cases inMonitor : s.inMonitor = true
       · by_cases worldDeclared : s.hasState world = true
-        · simp only [inMonitor, worldDeclared, Bool.true_and, if_true]
-          rfl
-        · simp only [worldDeclared, Bool.and_false, if_false]
-          rfl
-      · simp only [inMonitor, Bool.false_and, if_false]
-        rfl
+        · simp only [inMonitor, worldDeclared, decide_true, Bool.true_and, if_true]
+        · simp only [inMonitor, worldDeclared, decide_true, decide_false, Bool.and_false, if_false]
+      · simp only [inMonitor, decide_false, Bool.false_and, if_false]
   | resumeWorld world saved otherwise =>
       unfold worldEffect worldApply worldEvaluate
       by_cases inMonitor : s.inMonitor = true
       · cases savedContext : s.saved with
-        | none =>
-            simp only [inMonitor, if_true, savedContext]
-            rfl
-        | some context =>
-            simp only [inMonitor, if_true, savedContext]
-            rfl
-      · simp only [inMonitor, if_false]
-        rfl
+        | none => simp only [inMonitor, decide_true, if_true, savedContext]
+        | some context => simp only [inMonitor, decide_true, if_true, savedContext]
+      · simp only [inMonitor, decide_false, if_false]
   | protectPhysical region world otherwise =>
       unfold worldEffect worldApply worldEvaluate
       by_cases admitted : s.protectAdmitted region world = true
       · cases binding : s.regionBinding region with
-        | none =>
-            simp only [admitted, if_true, binding]
-            rfl
-        | some pair =>
-            simp only [admitted, if_true, binding]
-            rfl
-      · simp only [admitted, if_false]
-        rfl
+        | none => simp only [admitted, decide_true, if_true, binding]
+        | some pair => simp only [admitted, decide_true, if_true, binding]
+      · simp only [admitted, decide_false, if_false]
   | provideEnvironment name abi contract otherwise =>
       unfold worldEffect worldApply worldEvaluate
       by_cases proved : s.contractProved contract = true
-      · simp only [proved, if_true]
-        rfl
-      · simp only [proved, if_false]
-        rfl
+      · simp only [proved, decide_true, if_true]
+      · simp only [proved, decide_false, if_false]
 
 theorem worldApply_else (tree : WorldTree form) (s : WorldState)
     (h : worldEvaluate tree s = none) : worldApply tree s = s := by
