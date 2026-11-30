@@ -50,29 +50,23 @@ def sbfRang : SbFEv → Nat
   | .ar => 6
   | .br => 7
 
-local macro "sbf_entscheid" : tactic => `(tactic|
-  simp only [sbfPo, sbfMo, sbfRf, sbfLab, sbfRang, Art.schreibt, Art.liest,
-    reduceCtorEq, ne_eq, not_false_eq_true, not_true_eq_false, false_or, or_false,
-    true_or, or_true, false_and, and_false, true_and, and_true, iff_true, iff_false]
-  <;> decide)
-
 theorem sbf_po_rang {a b : SbFEv} (h : sbfPo a b) : sbfRang a < sbfRang b := by
   revert h
-  cases a <;> cases b <;> sbf_entscheid
+  cases a <;> cases b <;> decide
 
 theorem sbf_mo_rang {a b : SbFEv} (h : sbfMo a b) : sbfRang a < sbfRang b := by
   revert h
-  cases a <;> cases b <;> sbf_entscheid
+  cases a <;> cases b <;> decide
 
 theorem sbf_rf_rang {a b : SbFEv} (h : sbfRf a b) : sbfRang a < sbfRang b := by
   revert h
-  cases a <;> cases b <;> sbf_entscheid
+  cases a <;> cases b <;> decide
 
 theorem sbf_rb_leer {r w : SbFEv} (h : sbfGraph.rb r w) : False := by
   change ∃ w', sbfRf w' r ∧ sbfMo w' w ∧ r ≠ w at h
   rcases h with ⟨w', hrf, hmo, hne⟩
   revert hrf hmo hne
-  cases w' <;> cases r <;> cases w <;> sbf_entscheid
+  cases w' <;> cases r <;> cases w <;> decide
 
 theorem sbf_eco_schritt_rang {a b : SbFEv} (h : sbfGraph.ecoSchritt a b) :
     sbfRang a < sbfRang b := by
@@ -94,30 +88,35 @@ theorem sbf_ghb_schritt_rang {a b : SbFEv} (h : sbfGraph.ghbSchritt a b) :
   · exact False.elim (sbf_rb_leer hfre.1)
   · exact sbf_mo_rang hcoe.1
 
+theorem sbf_ghb_rang {a b : SbFEv} (h : sbfGraph.ghb a b) : sbfRang a < sbfRang b := by
+  induction h with
+  | single h => exact sbf_ghb_schritt_rang h
+  | tail _ h2 ih => exact Nat.lt_trans ih (sbf_ghb_schritt_rang h2)
+
 theorem sbf_ghb_azyklisch : Azyklisch sbfGraph.ghb :=
-  azyklisch_von_rang sbfRang sbf_ghb_schritt_rang
+  azyklisch_von_rang sbfRang sbf_ghb_rang
 
 theorem sbf_wf : sbfGraph.Wohlgeformt where
   po_trans := by
     intro a b c hp hq
     revert hp hq
-    cases a <;> cases b <;> cases c <;> sbf_entscheid
+    cases a <;> cases b <;> cases c <;> decide
   po_irrefl := by
     intro a
     change ¬ sbfPo a a
-    cases a <;> sbf_entscheid
+    cases a <;> decide
   rf_schreibt := by
     intro w r h
     change sbfRf w r at h
     change (sbfLab w).art.schreibt
     revert h
-    cases w <;> cases r <;> sbf_entscheid
+    cases w <;> cases r <;> decide
   rf_liest := by
     intro w r h
     change sbfRf w r at h
     change (sbfLab r).art.liest
     revert h
-    cases w <;> cases r <;> sbf_entscheid
+    cases w <;> cases r <;> decide
   rf_ort := by
     intro w r h
     cases w <;> cases r <;> simp only [sbfLab]
@@ -125,39 +124,39 @@ theorem sbf_wf : sbfGraph.Wohlgeformt where
     intro w r h
     change sbfRf w r at h
     revert h
-    cases w <;> cases r <;> sbf_entscheid
+    cases w <;> cases r <;> decide
   rf_eindeutig := by
     intro w w' r h h' hne
     revert h h'
-    cases w <;> cases w' <;> cases r <;> sbf_entscheid
+    cases w <;> cases w' <;> cases r <;> decide
   mo_schreibt := by
     intro a b h
     change sbfMo a b at h
     change (sbfLab a).art.schreibt ∧ (sbfLab b).art.schreibt
     revert h
-    cases a <;> cases b <;> sbf_entscheid
+    cases a <;> cases b <;> decide
   mo_ort := by
     intro a b h
     cases a <;> cases b <;> simp only [sbfLab]
   mo_trans := by
     intro a b c h h'
     revert h h'
-    cases a <;> cases b <;> cases c <;> sbf_entscheid
+    cases a <;> cases b <;> cases c <;> decide
   mo_irrefl := by
     intro a
     change ¬ sbfMo a a
-    cases a <;> sbf_entscheid
+    cases a <;> decide
   mo_total := by
     intro a b ha hb ho hne
     change (sbfLab a).art.schreibt at ha
     change (sbfLab b).art.schreibt at hb
     change sbfMo a b ∨ sbfMo b a
     revert ha hb hne
-    cases a <;> cases b <;> sbf_entscheid
+    cases a <;> cases b <;> decide
   rmw_nicht_na := by
     intro a h
     change (sbfLab a).art = .rmw at h
-    cases a <;> sbf_entscheid
+    cases a <;> decide
 
 theorem sbfXtsoKonsistent : sbfGraph.XtsoKonsistent where
   wf := sbf_wf
@@ -172,15 +171,15 @@ theorem sbfXtsoKonsistent : sbfGraph.XtsoKonsistent where
     change (sbfLab b).art.schreibt at hb
     change sbfMo a b
     revert hp ha hb
-    cases a <;> cases b <;> sbf_entscheid
+    cases a <;> cases b <;> decide
   atomar := by
     intro w u w' hrf hu hmo hmo'
     change (sbfLab u).art = .rmw at hu
-    cases u <;> sbf_entscheid
+    cases u <;> decide
   liest_vorher := by
     intro w u hrf hu
     change (sbfLab u).art = .rmw at hu
-    cases u <;> sbf_entscheid
+    cases u <;> decide
 
 /-- **SB with SC fences is x86-TSO consistent.** The lowering to itself is valid, both threads
     have an `seq_cst` fence between their write and their read, and the two writes are in different
