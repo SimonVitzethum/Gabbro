@@ -162,8 +162,14 @@ theorem runDisjoint_activeonly : ActiveOnly runDisjoint := by
   intro i e hev hin
   obtain ⟨s, hpo, hshape, _⟩ := hin
   rcases hshape with h | ⟨k, h⟩
-  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0) := (runDisjoint_event s (Ev.suspend e.ctx) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩; exact Ev.noConfusion heq
-  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0) := (runDisjoint_event s (Ev.stopCore e.ctx k) h); rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩; exact Ev.noConfusion heq
+  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0) := (runDisjoint_event s (Ev.suspend e.ctx) h)
+    rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+    · exact Ev.noConfusion heq
+    · exact Ev.noConfusion heq
+  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0) := (runDisjoint_event s (Ev.stopCore e.ctx k) h)
+    rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+    · exact Ev.noConfusion heq
+    · exact Ev.noConfusion heq
 theorem runDisjoint_crashconsistent : CrashConsistent runDisjoint := by
   intro i hc
   rcases runDisjoint_event i _ hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

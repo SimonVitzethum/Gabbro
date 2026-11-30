@@ -190,8 +190,10 @@ theorem runRaceFree_hb13 : Hb runRaceFree 1 3 :=
 
 /-- There is no happens-before edge out of the read. -/
 theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
+  generalize hm : (3 : Nat) = m at hb
   induction hb with
   | po h =>
+    subst hm
     obtain ⟨hlt, a, b, ha, hb', hctx⟩ := h
     have ea : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) = a :=
       Option.some.inj ha
@@ -209,6 +211,7 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
     · cases heq
       cases hctx
   | sw h =>
+    subst hm
     rcases h with h | h | h | h | h
     · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
       have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
