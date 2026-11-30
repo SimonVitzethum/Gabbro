@@ -144,7 +144,7 @@ theorem emitGood : GroupRuleGuarantee refStepGood emitRule := by
       | none => simp only [Ref.toctouFreeAt]
       | some a => simpa only [Ref.toctouFreeAt] using hpre.2 a rfl
     · simp only [Ref.leakFreeAt]
-    · simpa only [Ref.noDownFlowAt] using hlabel
+    · exact Or.inr hlabel
     · simp only [Ref.cryptoHygienicAt]
     · simp only [Ref.confinementAt]
     · simp only [Ref.erasureAt]
@@ -191,9 +191,11 @@ theorem deviceTakeBackGood : GroupRuleGuarantee refStepGood deviceTakeBackRule :
   rcases hr with ⟨c, hr⟩
   rcases hr with ⟨d, cap, hok, he, ht⟩ | ⟨hnot, he, ht⟩
   · rw [he]
-    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, Ref.toctouFreeAt,
-      Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, reduceCtorEq, and_self, and_true, true_and, true_or]
-    exact hok.2.2
+    simp only [BaseEvent.toRefOpt, BaseEvent.toRef, refStepGood, deviceTakeBackStep,
+      Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt, Ref.noDownFlowAt,
+      Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, reduceCtorEq,
+      and_self, and_true, true_and, true_or]
+    exact hok.2.2.1
   · rw [he]
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef]
 
@@ -273,6 +275,8 @@ theorem deviceConsumeGoodNoCrypto : GroupRuleGuarantee goodNoCrypto deviceConsum
     simp only [BaseEvent.toRefOpt, BaseEvent.toRef, goodNoCrypto, Ref.leakFreeAt, Ref.erasureAt]
     refine ⟨devAccessSafe s c dev m.payload .read cap (Or.inl hok.1) hloc husable ?_,
       ?_, trivial, ?_, ?_, trivial⟩
+    · intro h
+      cases h
     · simpa only [Ref.toctouFreeAt] using hok.2.2.2.2
     · simp only [Ref.noDownFlowAt]
     · simp only [Ref.confinementAt]
