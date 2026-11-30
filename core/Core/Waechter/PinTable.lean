@@ -118,7 +118,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.Index.FirstPositionAuxAussage, 13873389600311054579),
   (`Gabbro.Core.Base.Impl.SysStepErrorIffAussage, 5531796190682611392),
   (`Gabbro.Core.Ast.LowLevel.DeviceCoherence.DeviceCoherenceAussage, 15404400939849833561),
-  (`Gabbro.Core.Ast.LowLevel.CodeIn.CodeInAussage, 0)
+  (`Gabbro.Core.Ast.LowLevel.CodeIn.CodeInAussage, 0),
+  (`Gabbro.Core.Ast.LowLevel.FirstEntry.FirstEntryAussage, 0)
 ]
 
 end Gabbro.Core.Waechter

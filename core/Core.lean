@@ -322,5 +322,11 @@ public import Core.Ast.LowLevel.Exec.CodeIn.Meaning
 public import Core.Ast.LowLevel.Exec.CodeIn.Obligations
 public import Core.Ast.LowLevel.Exec.CodeIn.Proofs
 public import Core.Ast.LowLevel.Exec.CodeIn.Registry
+public import Core.Ast.LowLevel.Exec.FirstEntry.Syntax
+public import Core.Ast.LowLevel.Exec.FirstEntry.State
+public import Core.Ast.LowLevel.Exec.FirstEntry.Meaning
+public import Core.Ast.LowLevel.Exec.FirstEntry.Obligations
+public import Core.Ast.LowLevel.Exec.FirstEntry.Proofs
+public import Core.Ast.LowLevel.Exec.FirstEntry.Registry
 
 #check_core
