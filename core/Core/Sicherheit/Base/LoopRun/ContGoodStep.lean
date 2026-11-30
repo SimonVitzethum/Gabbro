@@ -148,10 +148,10 @@ theorem baseStep_good : BaseStepGoodAussage := by
           cases step
       | running =>
           cases k with
-          | zero => rw [ContGood.eq_1]; trivial
+          | zero => rw [ContGood.eq_def 0 invs functions target.rest target.env]; trivial
           | succ k =>
               cases k with
-              | zero => rw [ContGood.eq_1]; trivial
+              | zero => rw [ContGood.eq_def 0 invs functions target.rest target.env]; trivial
               | succ n =>
                   cases rest with
                   | nil =>
@@ -182,7 +182,7 @@ theorem baseStep_good : BaseStepGoodAussage := by
                             simp only [stepFrameTotal, stepFrame, hcondtrue, Bool.not_true, ↓reduceIte]
                             by_cases hnext : measureValue env measure ≥ remaining
                             · simp only [hnext, ↓reduceIte, Option.getD_some, mk, halt]
-                              rw [ContGood.eq_1]; trivial
+                              rw [ContGood.eq_def 0 invs functions target.rest target.env]; trivial
                             · simp only [hnext, ↓reduceIte, Option.getD_some, enterBraced]
                               cases body with
                               | braces block =>
