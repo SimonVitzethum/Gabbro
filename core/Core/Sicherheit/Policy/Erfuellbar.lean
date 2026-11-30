@@ -37,8 +37,8 @@ theorem PolicyParseErfuellbarAussage :
       data.domains.length = 1 ∧ data.budgets.length = 1 ∧ data.protectedParts.length = 1 ∧
       data.interfaces.length = 1 ∧ data.genuine.length = 1 ∧
       labelAt tokens = some ⟨true⟩ := by
-  refine ⟨sampleTokens, PolicyParse sampleTokens, rfl, ?_⟩
-  decide
+  refine ⟨sampleTokens, PolicyParse sampleTokens, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals rfl
 
 /-- The interface premise is satisfiable: a module-load tree has a production token list. -/
 theorem PolicyInterfaceErfuellbarAussage {form : LowLevel.ModuleForm} (tree : LowLevel.ModuleTree form) :
