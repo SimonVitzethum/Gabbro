@@ -35,7 +35,8 @@ theorem seal_zu_versiegelt (ms : List Modul)
       rw [List.all_eq_true]
       intro i hi
       have hi' : i + 1 < (m :: rest).length := by
-        simpa only [List.length_cons, Nat.succ_eq_add_one] using Nat.succ_lt_succ hi
+        simpa only [List.length_cons, Nat.succ_eq_add_one] using
+          Nat.succ_lt_succ (List.mem_range.mp hi)
       have hm := (List.all_eq_true.mp h) (i + 1) (List.mem_range.mpr hi')
       have hb : (i + 1 == (m :: rest).length - 1) = (i == rest.length - 1) := by
         cases rest with
@@ -60,7 +61,6 @@ theorem versiegelt_aus_link {plan : Bauplan} {frag : Fragment} (h : linke plan =
   cases hmods : plan.module with
   | nil => trivial
   | cons m rest =>
-    rw [hmods]
     apply seal_zu_versiegelt
     simpa only [hmods] using hok.2
 
