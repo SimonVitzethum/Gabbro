@@ -294,7 +294,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                       ((Befehl.springe 1).ideal_privat hbpriv c (ρ.zeit.zustand k) w0 [plan0] u0).1 idealPrivat
                     have himpl : (Befehl.springe 1).impl c (ρ.zeit.zustand k) w0 [plan0] u0 :=
                       ((Befehl.springe 1).ideal_privat hbpriv c (ρ.zeit.zustand k) w0 [plan0] u0).2 ⟨hpl, hu⟩
-                    obtain ⟨_, hlokal, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ :=
+                    obtain ⟨_, hlokal, hstatusB, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ :=
                       (Befehl.springe 1).vollzug_genau_privat hbpriv (w := w0) himpl aus
                     have hpcgleich : ((ρ.zeit.zustand (k + 1)).lokal c).pc =
                         ((ρ.zeit.zustand k).lokal c).pc + 1 := by
@@ -334,7 +334,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                     exact eintrittszustand_gleich m off c
                       (s := ((Befehl.springe 1).nach c (ρ.zeit.zustand k)))
                       (s' := ρ.zeit.zustand i₀)
-                      (by rw [← hki, hlokal, hu])
+                      (by rw [← hki, hstatusB, hu])
                       (by rw [← hki, hlokal, hu])
                       (eintrittszustand_nach_bruecken_schritt plan (verknuepfteFragmente plan)
                         hlink hpriv (ρ.zeit.zustand k) u0 (ρ.zeit.zustand (k + 1)) k c
