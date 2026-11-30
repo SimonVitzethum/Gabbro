@@ -1,0 +1,70 @@
+module
+
+public import Core.Sicherheit.Base.Impl.Step
+
+@[expose] public section
+
+namespace Gabbro.Core.Base.Impl
+
+open Gabbro.Core.Ast
+
+/-- A fuel-limited deterministic interpreter: at most `n` successor steps from `c`. It is the
+    executable counterpart of the step relation; the kernel never reduces a whole long run at
+    once, only one small step per rewrite. -/
+def runSteps : Nat → BaseConfig → Option BaseConfig
+  | 0, c => some c
+  | n + 1, c =>
+      match baseStep c with
+      | none => none
+      | some next => runSteps n next
+
+/-- Zero or more deterministic steps. -/
+inductive BaseSteps : BaseConfig → BaseConfig → Prop where
+  | refl : BaseSteps c c
+  | tail : BaseStep c next → BaseSteps next target → BaseSteps c target
+
+/-- The number of steps in a run. -/
+def BaseSteps.length {source target : BaseConfig} : BaseSteps source target → Nat
+  | .refl => 0
+  | .tail _ rest => 1 + rest.length
+
+/-- Transitivity of the step relation. -/
+theorem BaseSteps.trans {a b c : BaseConfig} (left : BaseSteps a b) (right : BaseSteps b c) :
+    BaseSteps a c := by
+  induction left with
+  | refl => exact right
+  | tail step rest ih => exact .tail step (ih right)
+
+/-- Soundness of the interpreter: a fuel-limited run that returns a configuration corresponds to
+    a reflexive-transitive chain of single deterministic steps. -/
+theorem runSteps_sound : ∀ (n : Nat) (c target : BaseConfig),
+    runSteps n c = some target → BaseSteps c target
+  | 0, c, target, run =>
+      have same : target = c := Option.some.inj run
+      subst target
+      exact .refl
+  | n + 1, c, target, run =>
+      cases stepped : baseStep c with
+      | none =>
+          simp only [runSteps, stepped] at run
+          cases run
+      | some next =>
+          have recursed : runSteps n next = some target := by
+            simpa only [runSteps, stepped] using run
+          exact .tail stepped (runSteps_sound n next target recursed)
+
+/-- Prepend one deterministic step to an interpreter run. -/
+theorem runSteps_succ_of_step {c next target : BaseConfig} {n : Nat}
+    (step : BaseStep c next) (rest : runSteps n next = some target) :
+    runSteps (n + 1) c = some target := by
+  unfold runSteps
+  change baseStep c = some next at step
+  rw [step]
+  exact rest
+
+/-- One interpreter step unfolds through the deterministic step function. -/
+theorem runSteps_one (c next : BaseConfig) (step : BaseStep c next) :
+    runSteps 1 c = some next := by
+  exact runSteps_succ_of_step step rfl
+
+end Gabbro.Core.Base.Impl
