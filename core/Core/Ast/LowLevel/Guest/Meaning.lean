@@ -74,8 +74,10 @@ def evaluateGuestRight (policy : GuestRightPolicy) (op : GuestRightInstruction)
     else if !s.buffers.contains buffer then some (.faulted { s with pc := fault } 0)
     else if !(address + count ≤ s.guestMemoryBytes) then some (.faulted { s with pc := fault } 0)
     else if s.consumed.any (fun range => guestRangesOverlap range (address, count)) then none
-    else some (.copied { s with pc := s.pc + 1,
-      consumed := s.consumed ++ [(address, count)] } count)
+    else
+      let advanced := { s with pc := s.pc + 1 }
+      let next := { advanced with consumed := advanced.consumed ++ [(address, count)] }
+      some (.copied next count)
   | .grantPorts portStart portEnd guest =>
     if s.guests.contains guest && portStart ≤ portEnd && portEnd ≤ policy.portLimit then
       some (.did { s with pc := s.pc + 1, rights := s.rights ++ [.ports portStart portEnd] })
@@ -114,16 +116,22 @@ def GuestRightDecisionAussage : Prop :=
 theorem guestRightDecision : GuestRightDecisionAussage := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro policy guest s h
-    simp only [evaluateGuestRight, h]
+    simp only [evaluateGuestRight, h, if_true, if_false,
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
   · intro policy guest s h
-    simp only [evaluateGuestRight, h]
+    simp only [evaluateGuestRight, h, if_true, if_false,
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
   · intro policy address count buffer fault s h
-    simp only [evaluateGuestRight, h]
+    simp only [evaluateGuestRight, h, if_true, if_false,
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
   · intro policy address count buffer fault s h
-    simp only [evaluateGuestRight, h]
+    simp only [evaluateGuestRight, h, if_true, if_false,
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
   · intro policy guest s h
-    simp only [evaluateGuestRight, h]
+    simp only [evaluateGuestRight, h, if_true, if_false,
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
   · intro policy guest s h
-    simp only [evaluateGuestRight, h]
+    simp only [evaluateGuestRight, h, if_true, if_false,
+      Bool.false_eq_true, Bool.true_eq_false, decide_eq_true_eq, Bool.not_eq_true]
 
 end Gabbro.Core.Ast.LowLevel
