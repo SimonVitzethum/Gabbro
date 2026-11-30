@@ -124,26 +124,6 @@ def BaseStepGoodAussage : Prop :=
       ConfigGood invs' functions' target') →
     ConfigGood invs functions c → BaseStep c target → ConfigGood invs functions target
 
-/-- Local step preservation for a loop frame at the head: exit, halt and body entry. -/
-theorem baseStep_good_loop {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
-    {n : Nat} {scope : Scope} {result : Option (Ty .value)}
-    (condition : Expr scope .bool) (measure : Measure scope) (body : BBraced result scope)
-    (remaining : Nat) (outer : BCont scope) (env : Umgebung scope) {target : BaseConfig}
-    (hgood : ContGood (Nat.succ (Nat.succ (Nat.succ n))) invs functions
-      (BCont.cons (BFrame.loop condition measure body remaining) outer) env)
-    (hcond : exprBool env condition = true)
-    (hnext : ¬ measureValue env measure ≥ remaining)
-    (htarget : target = stepFrameTotal env functions
-      (BFrame.loop condition measure body remaining) outer) :
-    ContGood (Nat.succ (Nat.succ n)) invs functions target.rest target.env := by
-  subst target
-  have hg := contGood_loop_frame (n := Nat.succ n) condition measure body remaining outer env hgood
-  simp only [stepFrameTotal, stepFrame, hcond, Bool.not_true, ↓reduceIte, hnext,
-    Option.getD_some]
-  cases body with
-  | braces block =>
-      simpa only [enterBraced] using hg.2.2.1
-
 /-- Local step preservation for a braced frame at the head. -/
 theorem baseStep_good_braced {invs : (l : LoopSite) → LoopInv l} {functions : List BFunction}
     {n : Nat} {outer inner : Scope} (bindings : List Binding)
