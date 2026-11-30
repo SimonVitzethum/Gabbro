@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Guest.Syntax
+public import Core.Ast.LowLevel.Exec.Guest.Syntax
 
 @[expose] public section
 
@@ -47,7 +47,10 @@ def GuestRightOutcome.channel : GuestRightOutcome → Nat
 theorem guestRightOutcome_channel (outcome : GuestRightOutcome) :
     ∃ frame count, outcome = .did frame ∨ outcome = .copied frame count ∨
       outcome = .faulted frame count := by
-  cases outcome <;> simp
+  cases outcome with
+  | did frame => exact ⟨frame, 0, Or.inl rfl⟩
+  | copied frame count => exact ⟨frame, count, Or.inr (Or.inl rfl)⟩
+  | faulted frame count => exact ⟨frame, count, Or.inr (Or.inr rfl)⟩
 
 /-- Two guest read capabilities overlap exactly when their byte ranges meet. -/
 def guestRangesOverlap (first second : Nat × Nat) : Bool :=

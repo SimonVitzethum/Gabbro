@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Guest.Syntax
+public import Core.Ast.LowLevel.Exec.Guest.Syntax
 
 @[expose] public section
 

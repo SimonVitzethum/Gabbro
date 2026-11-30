@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Guest.Proofs
+public import Core.Ast.LowLevel.Exec.Guest.Proofs
 
 @[expose] public section
 
