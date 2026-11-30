@@ -281,6 +281,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
           cases step with
           | kontext keinAbsturz bereit regel aus =>
               rename_i u0 plan0 spur0 c0 w0
+              have regelK := regel
               obtain ⟨b0, head_k0, idealStep⟩ := regel
               change kopf (verknuepfteFragmente plan).code (ρ.zeit.zustand k) c0 = some b0 at head_k0
               by_cases hcc : c0 = c
@@ -290,7 +291,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                 · have hbforms := istRufOderRueckkehr_forms b0 hcall
                 exact eintritt_nach_kontrollschritt plan (verknuepfteFragmente plan) hlink hpriv
                   ρ hρ t.val i₀ k m off c b0 u0 w0 plan0 spur0 hband hki hi₀t hseg₀ head_k
-                  hbforms regel aus hnotclosed_t
+                  hbforms regelK aus hnotclosed_t
                 · have hcallfalse : IstRufOderRueckkehr b0 = false := by
                     cases hval : IstRufOderRueckkehr b0 <;> simp_all
                   by_cases hbridge : b0 = .springe 1
@@ -352,7 +353,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                   · exfalso
                     exact hfail (segmentPredicate_am_kontextschritt plan (verknuepfteFragmente plan)
                       hlink hpriv m off hband c ρ k t.val hklt hseg₀ w0 plan0 spur0 u0
-                      keinAbsturz regel aus b0 head_k0 hcallfalse hbridge)
+                      keinAbsturz regelK aus b0 head_k0 hcallfalse hbridge)
               · have hbpriv0 : b0.Privat := hpriv b0 (kopf_mem head_k0)
                 have idealPrivat0 : b0.ideal c0 (ρ.zeit.zustand k) w0 [plan0] u0 := by
                   simpa only [system, Schrittform.regel, Schrittform.mitStapelgrenze,
