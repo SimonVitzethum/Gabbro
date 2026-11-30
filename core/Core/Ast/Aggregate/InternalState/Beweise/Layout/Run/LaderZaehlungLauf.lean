@@ -28,9 +28,9 @@ private theorem lzvBindeGelesenFelder (r : Rahmen) (ziel : Nat) (typ : Ty .value
   unfold Rahmen.bindeGelesen
   split
   · simp only [Rahmen.schreibe]
-    exact ⟨rfl, rfl, rfl, Or.inr rfl⟩
+    exact ⟨by trivial, by trivial, by trivial, Or.inr (by trivial)⟩
   · simp only [Rahmen.halt]
-    exact ⟨rfl, rfl, rfl, Or.inl rfl⟩
+    exact ⟨by trivial, by trivial, by trivial, Or.inl (by trivial)⟩
 
 private theorem lzvZugriffFelder (z : Zugriffsform) (r : Rahmen) (v : Int) :
     (z.uebertrag r v).funktion = r.funktion ∧
@@ -41,7 +41,7 @@ private theorem lzvZugriffFelder (z : Zugriffsform) (r : Rahmen) (v : Int) :
   | lade ziel region index typ modus => exact lzvBindeGelesenFelder r ziel typ v
   | speichere region index quelle modus =>
       simp only [Zugriffsform.uebertrag, Rahmen.weiter]
-      exact ⟨rfl, rfl, rfl, Or.inr rfl⟩
+      exact ⟨by trivial, by trivial, by trivial, Or.inr (by trivial)⟩
   | tausche ziel region index quelle typ modus => exact lzvBindeGelesenFelder r ziel typ v
   | vergleicheTausche ziel region index erwartet neu typ modus =>
       exact lzvBindeGelesenFelder r ziel typ v
@@ -51,13 +51,13 @@ private theorem lzvZugriffFelder (z : Zugriffsform) (r : Rahmen) (v : Int) :
       simp only [Zugriffsform.uebertrag]
       split
       · exact lzvBindeGelesenFelder r ziel typ v
-      · exact ⟨rfl, rfl, rfl, Or.inl rfl⟩
+      · exact ⟨by trivial, by trivial, by trivial, Or.inl (by trivial)⟩
   | veroeffentliche region index quelle modus =>
       simp only [Zugriffsform.uebertrag, Rahmen.weiter]
-      exact ⟨rfl, rfl, rfl, Or.inr rfl⟩
+      exact ⟨by trivial, by trivial, by trivial, Or.inr (by trivial)⟩
   | zaun modus =>
       simp only [Zugriffsform.uebertrag, Rahmen.weiter]
-      exact ⟨rfl, rfl, rfl, Or.inr rfl⟩
+      exact ⟨by trivial, by trivial, by trivial, Or.inr (by trivial)⟩
 
 private theorem lzvFadenFelder (z : Fadenform) (r : Rahmen) (v : Int) :
     (z.uebertrag r v).funktion = r.funktion ∧
@@ -68,20 +68,21 @@ private theorem lzvFadenFelder (z : Fadenform) (r : Rahmen) (v : Int) :
   | starte ziel eintritt typ uebergabe => exact lzvBindeGelesenFelder r ziel typ v
   | beende quelle =>
       simp only [Fadenform.uebertrag, Rahmen.halt]
-      exact ⟨rfl, rfl, rfl, Or.inl rfl⟩
+      exact ⟨by trivial, by trivial, by trivial, Or.inl (by trivial)⟩
   | verbinde ziel kind typ => exact lzvBindeGelesenFelder r ziel typ v
   | wechsle kern kind =>
       simp only [Fadenform.uebertrag, Rahmen.weiter]
-      exact ⟨rfl, rfl, rfl, Or.inr rfl⟩
+      exact ⟨by trivial, by trivial, by trivial, Or.inr (by trivial)⟩
   | kernStart kern kind =>
       simp only [Fadenform.uebertrag, Rahmen.weiter]
-      exact ⟨rfl, rfl, rfl, Or.inr rfl⟩
+      exact ⟨by trivial, by trivial, by trivial, Or.inr (by trivial)⟩
 
 private theorem lzvFelderTransfer (u : Ast.Unit) {r out : Rahmen} {b : Befehl}
     (good : LaderZaehlungVoll u r)
     (hf : out.funktion = r.funktion) (hs : out.fortsetzungen = r.fortsetzungen)
     (hg : out.globale.length = r.globale.length)
     (hp : out.pc = r.pc ∨ out.pc = r.pc + 1)
+    (hverl : verlaengertGlobale b = false)
     (here : LaderLage u r) (head : (programm u).code[r.pc]? = some b) :
     LaderZaehlungVoll u out := by
   constructor
@@ -93,8 +94,8 @@ private theorem lzvFelderTransfer (u : Ast.Unit) {r out : Rahmen} {b : Befehl}
       exact good.1 rfun (here.1 rfun)
     · rw [hp]
       rw [hg]
-      rw [zaehleVerlaengert_take_succ _ head]
-      simp only [verlaengertGlobale, Bool.false_eq_true, if_false, Nat.add_zero]
+      rw [zaehleVerlaengert_take_succ _ head, hverl]
+      simp only [Bool.false_eq_true, if_false, Nat.add_zero]
       exact good.1 rfun (here.1 rfun)
   · intro k mem kfun
     rw [hs] at mem
@@ -109,10 +110,10 @@ theorem LaderZaehlungVoll.uebertrag (u : Ast.Unit) {r : Rahmen} {b : Befehl}
   cases b with
   | zugriff z =>
       obtain ⟨hf, hs, hg, hp⟩ := lzvZugriffFelder z r v
-      exact lzvFelderTransfer u good hf hs hg hp here head
+      exact lzvFelderTransfer u good hf hs hg hp (by cases z <;> rfl) here head
   | faden z =>
       obtain ⟨hf, hs, hg, hp⟩ := lzvFadenFelder z r v
-      exact lzvFelderTransfer u good hf hs hg hp here head
+      exact lzvFelderTransfer u good hf hs hg hp (by cases z <;> rfl) here head
   | _ =>
       simpa only [Befehl.uebertrag] using LaderZaehlungVoll.auswerten u here head good
 
@@ -131,15 +132,10 @@ private theorem lzvPcNull (u : Ast.Unit) : LaderPcUnit u 0 := by
 
 private theorem lzvStartRahmen (u : Ast.Unit) (scope : Scope) (platform : Plattform)
     (regions : List Strecke) :
-    LaderZaehlungVoll u ({ Rahmen.start scope with platform := platform,
-      arrivalRegions := regions } : Rahmen) := by
+    LaderZaehlungVoll u ({ Rahmen.start scope with platform := platform, arrivalRegions := regions } : Rahmen) := by
   constructor
   · intro f pos
-    have rf : ({ Rahmen.start scope with platform := platform,
-        arrivalRegions := regions } : Rahmen).funktion = none := by
-      simp only [Rahmen.start]
-    have rp := lzvPcNull u
-    simp only [Rahmen.start, programm]
+    simp only [Rahmen.start]
     rw [List.take_zero]
     exact Nat.zero_le _
   · intro k mem
@@ -163,7 +159,7 @@ private theorem lzvStartZustand {P : Plattform} (u : Ast.Unit)
   · simp only [hc, if_false]
     exact lzvStartRahmen u (fragment .unit u).eingang P []
 
-private theorem lzvUpdate {u : Ast.Unit} {frames : Kontext → Rahmen} {r : Rahmen} {c : Kontext}
+private theorem lzvUpdate (u : Ast.Unit) {frames : Kontext → Rahmen} {r : Rahmen} {c : Kontext}
     (ok : ∀ d, LaderZaehlungVoll u (frames d)) (new : LaderZaehlungVoll u r) :
     ∀ d, LaderZaehlungVoll u (Function.update frames c r d) := by
   intro d
