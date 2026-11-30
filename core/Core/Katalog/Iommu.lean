@@ -82,7 +82,7 @@ structure IommuInvalidierung where
   einheit : Nat
   domain : Nat
   requester : Option IommuRequester
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- The controller's cached translations, keyed by requester identity and page. -/
 structure IommuUebersetzungsCache where
@@ -108,8 +108,8 @@ theorem iommu_invalidierung_entfernt (s t : IommuUebersetzungsCache)
 theorem iommu_cache_erfuellbar :
     ∃ (s t : IommuUebersetzungsCache) (inv : IommuInvalidierung),
       s.invalidiert inv t ∧
-      s.eintraege ⟨7, some 3⟩ 9 ≠ none ∧
-      t.eintraege ⟨7, some 3⟩ 9 = none := by
+      s.eintraege (⟨7, some 3⟩ : IommuRequester) 9 ≠ none ∧
+      t.eintraege (⟨7, some 3⟩ : IommuRequester) 9 = none := by
   let req : IommuRequester := ⟨7, some 3⟩
   let binding : IoAttachment := ⟨⟨0, [], [req], false⟩, 1, false, unassignedVmOwner⟩
   let tr : IoTranslation := ⟨binding, ⟨2, [.read], 0, .normal⟩, 8192⟩
@@ -128,7 +128,7 @@ theorem iommu_cache_erfuellbar :
   · simp only [s]
     intro empty
     cases empty
-  · simp only [t, if_true]
+  · simp only [t, req, if_true]
 
 structure IommuTopology where
   groups : List IommuGroup
