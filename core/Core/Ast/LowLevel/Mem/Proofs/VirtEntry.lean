@@ -122,7 +122,8 @@ def GuestMemoryErfuellbarAussage : Prop :=
     (memProgram k code).system.IErreichbar (I.startzustand (memProgram k code) start).2 s ∧
     (memProgram k code).system.ImplErreichbar (I.startzustand (memProgram k code) start).2 s ∧
     GuestMemoryStep h u start.regions 2 s entryContext 0 0 config 0 (.read value) trace next ∧
-    BoundVirtStep h u s entryContext 0 0 config (.memory 0 .write) (.exit 3 (.memoryFault 0 .write .rights))
+    BoundVirtStep h u s entryContext 0 0 config (.memory 0 .write) (.exit 3 (.memoryFault 0 .write .rights)) ∧
+    BoundVirtStep h u s entryContext 0 0 config (.operation .halt) .proceed
 
 private theorem stageTwoEntryAndGuestMemory_erfuellbar :
     StageTwoEntryErfuellbarAussage ∧ GuestMemoryErfuellbarAussage := by
@@ -308,17 +309,18 @@ private theorem stageTwoEntryAndGuestMemory_erfuellbar :
     refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
     change _ = entry.perform z (.memory 0 .write)
     simp only [VirtEntry.perform, writeTranslation] <;> rfl
+  have haltProceed : BoundVirtStep h u s2 entryContext 0 0 config (.operation .halt) .proceed := by
+    refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
+    have pass : VirtIntercept.halt ∉ entry.config.intercepts := by
+      change VirtIntercept.halt ∉ [VirtIntercept.hypercall]
+      simp only [List.mem_singleton, reduceCtorEq, not_false_eq_true]
+    simp only [VirtEntry.permits, VirtEntry.perform, if_neg pass]
   constructor
   · refine ⟨k, h, u, code, start, s2, config, hardware, row, admitted, reach, reads, writeFault,
-      ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, rfl⟩, ?_, ?_⟩
-    · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
-      have intercept : VirtIntercept.hypercall ∈ entry.config.intercepts := List.Mem.head _
-      simp only [VirtEntry.permits, VirtEntry.perform, if_pos intercept] <;> rfl
-    · refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
-      have pass : VirtIntercept.halt ∉ entry.config.intercepts := by
-        change VirtIntercept.halt ∉ [VirtIntercept.hypercall]
-        simp only [List.mem_singleton, reduceCtorEq, not_false_eq_true]
-      simp only [VirtEntry.permits, VirtEntry.perform, if_neg pass]
+      ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, rfl⟩, ?_, haltProceed⟩
+    refine ⟨entry, bind, selected, Nat.zero_lt_succ 0, rfl, ?_⟩
+    have intercept : VirtIntercept.hypercall ∈ entry.config.intercepts := List.Mem.head _
+    simp only [VirtEntry.permits, VirtEntry.perform, if_pos intercept] <;> rfl
   · have implReach : E.system.ImplErreichbar s0 s2 :=
       System.ImplErreichbar.schritt entryContext () [map.schrittPlan s1 entryContext]
         (System.ImplErreichbar.schritt entryContext () [create.schrittPlan s0 entryContext] .start
@@ -361,7 +363,7 @@ private theorem stageTwoEntryAndGuestMemory_erfuellbar :
     obtain ⟨value, trace, next, read⟩ := guestMemoryStep_exists (t := 2) reads grantByte
       Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
     exact ⟨k, h, u, code, start, s2, config, value, trace, next, hardware, row, admitted,
-      memProgramAkzeptiert k code hardware.katalog, reach, implReach, read, writeFault⟩
+      memProgramAkzeptiert k code hardware.katalog, reach, implReach, read, writeFault, haltProceed⟩
 
 theorem stageTwoEntry_erfuellbar : StageTwoEntryErfuellbarAussage :=
   stageTwoEntryAndGuestMemory_erfuellbar.1
