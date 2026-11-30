@@ -84,7 +84,7 @@ theorem GabbroZielForm.vakuos : ∃ R : Rahmen, GabbroZielForm R := by
   unfold NichtLeer
   unfold NI
   dsimp only [R]
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro a
       constructor
@@ -108,6 +108,8 @@ theorem GabbroZielForm.vakuos : ∃ R : Rahmen, GabbroZielForm R := by
       cases h
     · intro E h
       cases h
+  · intro a E h
+    cases h
   · intro a E h
     cases h
   · intro E H1 H2 ρ1 s2 h
