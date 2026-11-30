@@ -75,9 +75,9 @@ theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
         (some (Group.waitInterruptStep p)) (fun u => Group.applyStep u (Group.waitInterruptStep p))
         ErrorKind.accessWithoutHandle Group.s2 Group.eWait Group.sWait
       exact ⟨Group.sampleWait, Or.inl
-        ⟨⟨Group.applyStep_active Group.groupSample (Group.stateDeclStep Group.sampleStateDecl) 1
+        ⟨Group.applyStep_active Group.groupSample (Group.stateDeclStep Group.sampleStateDecl) 1
             (Group.applyStep_active Group.groupSample (Group.mapStep Group.sampleMap) 1
-              Group.groupSample_active1), rfl⟩, rfl, rfl⟩⟩
+              Group.groupSample_active1), rfl, rfl⟩⟩
     exact ⟨Group.waitInterruptGroupStep, SysStepUsesRules.extStep rfl BName.waitInterrupt Group.s2
       Group.sWait Group.eWait hrule, hrule⟩
   · have hrule : Group.externalGroupRules.rule BName.stopCore Group.sWait Group.eStop Group.sStop := by
@@ -85,7 +85,7 @@ theorem impl_refines_ref_erfuellbar : ImplRefinesRefErfuellbarAussage := by
         (some (Group.stopCoreStep p)) (fun u => Group.applyStep u (Group.stopCoreStep p))
         ErrorKind.accessWithoutHandle Group.sWait Group.eStop Group.sStop
       refine ⟨Group.sampleStop, Or.inl ⟨?_, rfl, rfl⟩⟩
-      refine ⟨⟨?_, rfl⟩, ?_⟩
+      refine ⟨?_, ?_⟩
       · exact Group.applyStep_active Group.s2 (Group.waitInterruptStep Group.sampleWait) 0
           (Group.applyStep_active Group.groupSample (Group.stateDeclStep Group.sampleStateDecl) 0
             (Group.applyStep_active Group.groupSample (Group.mapStep Group.sampleMap) 0

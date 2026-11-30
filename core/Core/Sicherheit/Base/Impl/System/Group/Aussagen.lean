@@ -138,15 +138,15 @@ theorem waitInterruptGroupStep : SysStep s2 eWait sWait := by
   change ∃ p : WaitInterruptReq, ruleFrom (fun u => waitInterruptOk u p) (some (waitInterruptStep p))
     (fun u => applyStep u (waitInterruptStep p)) ErrorKind.accessWithoutHandle s2 eWait sWait
   exact ⟨sampleWait, Or.inl
-    ⟨⟨applyStep_active groupSample (stateDeclStep sampleStateDecl) 1
-        (applyStep_active groupSample (mapStep sampleMap) 1 groupSample_active1), rfl⟩, rfl, rfl⟩⟩
+    ⟨applyStep_active groupSample (stateDeclStep sampleStateDecl) 1
+        (applyStep_active groupSample (mapStep sampleMap) 1 groupSample_active1), rfl, rfl⟩⟩
 
 theorem stopCoreGroupStep : SysStep sWait eStop sStop := by
   apply SysStep.extStep externalGroupRules BName.stopCore sWait sStop eStop
   change ∃ p : StopCoreReq, ruleFrom (fun u => stopCoreOk u p) (some (stopCoreStep p))
     (fun u => applyStep u (stopCoreStep p)) ErrorKind.accessWithoutHandle sWait eStop sStop
   refine ⟨sampleStop, Or.inl ⟨?_, rfl, rfl⟩⟩
-  refine ⟨⟨?_, rfl⟩, ?_⟩
+  refine ⟨?_, ?_⟩
   · exact applyStep_active s2 (waitInterruptStep sampleWait) 0
       (applyStep_active groupSample (stateDeclStep sampleStateDecl) 0
         (applyStep_active groupSample (mapStep sampleMap) 0 groupSample_active0))
