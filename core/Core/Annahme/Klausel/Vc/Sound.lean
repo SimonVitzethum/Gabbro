@@ -66,6 +66,18 @@ def MeasureInterpretPremise {scope : Scope} (condition : Expr scope .bool)
       evalInt e (Term.intVar 0) = (measureValue before measure : Int) ∧
       evalInt e (Term.intVar 1) = (measureValue after measure : Int)
 
+/-- The old universal premise has no instance once the head condition can hold: choosing the same
+    snapshot twice makes both slots equal while the descent clause demands strict descent. -/
+theorem measureInterpretPremise_unsatisfiable {scope : Scope}
+    (condition : Expr scope .bool) (measure : Measure scope) (before : Umgebung scope)
+    (hcond : exprBool before condition = true) :
+    ¬ MeasureInterpretPremise condition measure (measureVCFormula measure.lo measure.hi) := by
+  intro interpret
+  obtain ⟨e, indomain, holds, h0, h1⟩ := interpret before before hcond
+  have descent := measureMeaning measure.lo measure.hi e holds
+  rw [h0, h1] at descent
+  omega
+
 /-- The machine-level descent restricted to snapshots related by `R` and a true loop head. -/
 def MeasureVCFor {scope : Scope} (R : Umgebung scope → Umgebung scope → Prop)
     (condition : Expr scope .bool) (measure : Measure scope) : Prop :=
