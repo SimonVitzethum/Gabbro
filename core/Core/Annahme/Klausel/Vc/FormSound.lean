@@ -42,12 +42,12 @@ theorem formExprShape_erfuellbar : ∃ (scope : Scope) (e : Expr scope .bool), F
 theorem logicAndValue {scope : Scope} (left right : Expr scope .bool) (ρ : Umgebung scope) :
     (Expr.logic .and left right).wert ρ = ((left.wert ρ) && (right.wert ρ)) := by
   simp only [Expr.wert]
-  cases h : (left.wert ρ) <;> simp only [h, Logic.skips]
+  cases h : (left.wert ρ) <;> cases (right.wert ρ) <;> simp only [h, Logic.skips] <;> decide
 
 theorem logicOrValue {scope : Scope} (left right : Expr scope .bool) (ρ : Umgebung scope) :
     (Expr.logic .or left right).wert ρ = ((left.wert ρ) || (right.wert ρ)) := by
   simp only [Expr.wert]
-  cases h : (left.wert ρ) <;> simp only [h, Logic.skips]
+  cases h : (left.wert ρ) <;> cases (right.wert ρ) <;> simp only [h, Logic.skips] <;> decide
 
 /-- **Formula translation soundness**: the translated formula holds exactly when the source
     Boolean expression is true, in the assignment built from one runtime environment. -/
