@@ -70,11 +70,11 @@ theorem DenTarget.top_popDone {functions : List BFunction} {scope : Scope}
   | returned value =>
       refine ⟨c, .refl, ?_⟩
       rcases (by simpa only [Outcome.top, DenTarget] using target :
-        ∃ env : Umgebung scope,
-          c = (seekReturn value env functions
+        ∃ pack : EnvPack,
+          c = (seekReturn value pack.env functions
             (BCont.cons (BFrame.block (BBlock.done : BBlock result scope scope)) rest)).getD
-              (mk env BCont.nil (.done value) functions)) with ⟨env, hc⟩
-      exact ⟨env, by simpa only [seekReturn] using hc⟩
+              (mk pack.env BCont.nil (.done value) functions)) with ⟨pack, hc⟩
+      exact ⟨pack, by simpa only [seekReturn] using hc⟩
 
 /-- Advance a topped inner target through a scope-exit frame and the trailing done block. A normal
      completion performs both steps and its environment shrinks to the outer scope; an error, a
@@ -116,6 +116,39 @@ theorem DenTarget.top_shrinkFrame {functions : List BFunction} {result : Option 
         simpa only [Outcome.top, Outcome.shrink, DenTarget] using target⟩
   | returned value =>
       exact (hret ⟨value, rfl⟩).elim
+
+/-- A returned inner target passes through one scope-exit frame unchanged, as a variant arm does. -/
+theorem DenTarget.top_bracedFrame_returned {functions : List BFunction} {result : Option (Ty .value)}
+    {before after : Scope} (bindings : List Binding) (identity : after = bindings ++ before)
+    (rest : BCont before) (value : Option DenValue) {c : BaseConfig}
+    (target : DenTarget functions (BCont.cons (BFrame.braced bindings identity) rest)
+      (Outcome.top (.returned value : Outcome result after)) c) :
+    ∃ c', BaseSteps c c' ∧
+      DenTarget functions rest (Outcome.top (.returned value : Outcome result before)) c' := by
+  refine ⟨c, .refl, ?_⟩
+  simp only [Outcome.top, DenTarget] at target ⊢
+  rcases target with ⟨pack, hc⟩
+  refine ⟨pack, ?_⟩
+  rw [hc]
+  simp only [seekReturn]
+
+/-- A returned inner target passes through a scope-exit frame and a trailing done block unchanged:
+     the return search skips both frames, and the witness is already scope-erased. -/
+theorem DenTarget.top_shrinkFrame_returned {functions : List BFunction} {result : Option (Ty .value)}
+    {before after : Scope} (bindings : List Binding) (identity : after = bindings ++ before)
+    (rest : BCont before) (value : Option DenValue) {c : BaseConfig}
+    (target : DenTarget functions
+      (BCont.cons (BFrame.braced bindings identity)
+        (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest))
+      (Outcome.top (.returned value : Outcome result after)) c) :
+    ∃ c', BaseSteps c c' ∧
+      DenTarget functions rest (Outcome.top (.returned value : Outcome result before)) c' := by
+  refine ⟨c, .refl, ?_⟩
+  simp only [Outcome.top, DenTarget] at target ⊢
+  rcases target with ⟨pack, hc⟩
+  refine ⟨pack, ?_⟩
+  rw [hc]
+  simp only [seekReturn]
 
 /-- Advance a topped inner target through a scope-exit frame without a trailing done block, as a
      variant-arm branch does. The normal completion takes one step; abrupt and erroneous outcomes

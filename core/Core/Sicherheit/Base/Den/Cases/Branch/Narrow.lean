@@ -65,6 +65,83 @@ theorem denSound_narrowFailValueZero {functions : List BFunction} {result : Opti
   intro binding rest
   exact (Den.returnValueError_impossible (functions := functions) declared value fits env zero).elim
 
+/-- A failing void narrow returns without binding: the return search from the core step and the
+     target agree, and the scope-erased witness carries the source environment. -/
+theorem denSound_narrowFailVoid {functions : List BFunction} {result : Option (Ty .value)}
+    {before : Scope} {lo hi : Int} (source : Local before (.int lo hi))
+    (visible : source.visible) (publicSource : source.binding.secret = false)
+    (lower upper : Int) (ordered : lower ≤ upper) (declared : result = none)
+    (env : DenEnv before)
+    (outside : ¬ (lower ≤ (env.toEnv source).wert ∧ (env.toEnv source).wert ≤ upper)) :
+    let binding := narrowBinding source lower upper
+    ∀ rest : BCont (binding :: before),
+      ∃ c, BaseSteps (startOfSubject
+        (DenSubject.core (.narrowElse source visible publicSource lower upper ordered
+          (.void declared)) env) rest functions) c ∧
+        DenTarget functions rest
+          (Outcome.top (.returned none : Outcome result (binding :: before))) c := by
+  intro binding rest
+  apply Den.coreReturnSound env
+    (.narrowElse source visible publicSource lower upper ordered (.void declared))
+    none ⟨env.toEnv⟩ rest
+    ((seekReturn none env.toEnv functions
+      (restCont (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest)).getD
+      (mk env.toEnv BCont.nil (.done none) functions))
+  · change Option.getD
+      (stepCore env.toEnv functions
+        (.narrowElse source visible publicSource lower upper ordered (.void declared))
+        (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest)
+      (mk env.toEnv BCont.nil .running functions) = _
+    simp only [stepCore]
+    rw [dif_neg outside]
+    rcases seekReturn_isSome none env.toEnv functions
+        (restCont (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest) with
+      ⟨c, hc⟩
+    rw [hc]
+    rfl
+  · rfl
+
+/-- A failing value narrow with a nonzero divisor returns the widened value. -/
+theorem denSound_narrowFailValueOk {functions : List BFunction} {result : Option (Ty .value)}
+    {before : Scope} {lo hi : Int} (source : Local before (.int lo hi))
+    (visible : source.visible) (publicSource : source.binding.secret = false)
+    (lower upper : Int) (ordered : lower ≤ upper)
+    {expected ty : Ty .value} (declared : result = some expected)
+    (value : Expr before ty) (fits : Fits ty expected) (env : DenEnv before)
+    (outside : ¬ (lower ≤ (env.toEnv source).wert ∧ (env.toEnv source).wert ≤ upper))
+    (safe : exprDividesByZero env.toEnv value = false) :
+    let binding := narrowBinding source lower upper
+    ∀ rest : BCont (binding :: before),
+      ∃ c, BaseSteps (startOfSubject
+        (DenSubject.core (.narrowElse source visible publicSource lower upper ordered
+          (.value declared value fits)) env) rest functions) c ∧
+        DenTarget functions rest
+          (Outcome.top (.returned (some ⟨expected,
+            Wert.widen (exprType value) expected fits (value.wert env.toEnv)⟩) :
+              Outcome result (binding :: before))) c := by
+  intro binding rest
+  let slot : Option Slot := some ⟨expected,
+    Wert.widen (exprType value) expected fits (value.wert env.toEnv)⟩
+  apply Den.coreReturnSound env
+    (.narrowElse source visible publicSource lower upper ordered (.value declared value fits))
+    slot ⟨env.toEnv⟩ rest
+    ((seekReturn slot env.toEnv functions
+      (restCont (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest)).getD
+      (mk env.toEnv BCont.nil (.done slot) functions))
+  · change Option.getD
+      (stepCore env.toEnv functions
+        (.narrowElse source visible publicSource lower upper ordered (.value declared value fits))
+        (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest)
+      (mk env.toEnv BCont.nil .running functions) = _
+    simp only [stepCore]
+    rw [dif_neg outside]
+    rcases seekReturn_isSome slot env.toEnv functions
+        (restCont (BBlock.done : BBlock result (binding :: before) (binding :: before)) rest) with
+      ⟨c, hc⟩
+    rw [hc]
+    rfl
+  · rfl
+
 end Gabbro.Core.Base.Den
 
 end

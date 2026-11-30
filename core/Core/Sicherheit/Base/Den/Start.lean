@@ -52,8 +52,9 @@ def DenTarget (functions : List BFunction) {scope : Scope}
   | .normal env' => c = mk env'.toEnv rest .running functions
   | .error kind => c.status = .held kind ∧ baseStep c = none
   | .returned value =>
-      ∃ env : Umgebung scope,
-        c = (seekReturn value env functions rest).getD (mk env BCont.nil (.done value) functions)
+      ∃ pack : EnvPack,
+        c = (seekReturn value pack.env functions rest).getD
+          (mk pack.env BCont.nil (.done value) functions)
   | .broke label _ =>
       ∃ env : Umgebung scope,
         c = (seekBreak label functions rest).getD
@@ -79,8 +80,9 @@ theorem denTarget_top_terminal {functions : List BFunction} {scope : Scope}
   | error kind => exact target.2
   | returned value =>
       rcases (by simpa only [DenTarget] using target :
-        ∃ env : Umgebung scope,
-          c = (seekReturn value env functions BCont.nil).getD (mk env BCont.nil (.done value) functions)) with ⟨env, hc⟩
+        ∃ pack : EnvPack,
+          c = (seekReturn value pack.env functions BCont.nil).getD
+            (mk pack.env BCont.nil (.done value) functions)) with ⟨pack, hc⟩
       subst c
       rfl
   | broke label pack =>
@@ -116,9 +118,9 @@ theorem DenTarget.agrees {functions : List BFunction} {scope : Scope}
           exact .error kind
   | returned value =>
       rcases (by simpa only [DenTarget] using target :
-        ∃ env : Umgebung scope,
-          c = (seekReturn value env functions BCont.nil).getD
-            (mk env BCont.nil (.done value) functions)) with ⟨env, hc⟩
+        ∃ pack : EnvPack,
+          c = (seekReturn value pack.env functions BCont.nil).getD
+            (mk pack.env BCont.nil (.done value) functions)) with ⟨pack, hc⟩
       subst c
       simp only [seekReturn, Option.getD, Outcome.ofConfig]
       exact .returned value

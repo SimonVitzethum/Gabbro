@@ -230,11 +230,11 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Policy.PolicyInterfaceTextAgreementAussage, 349177393309318395),
   (`Gabbro.Core.Ast.SExpr.ResSugarAussage, 16681047435348110779),
   (`Gabbro.Core.Ast.SExpr.ResPremisesSatisfiableAussage, 7020954990774588775),
-  (`Gabbro.Core.Ast.Elsif.ElsifSugarAussage, 3928251014208912440),
+  (`Gabbro.Core.Ast.Elsif.ElsifSugarAussage, 244620823618147667),
   (`Gabbro.Core.Ast.Elsif.ElsifPremisesSatisfiableAussage, 5507533963264743591),
-  (`Gabbro.Core.Ast.SwapSugar.SwapSugarAussage, 9982269108806361331),
+  (`Gabbro.Core.Ast.SwapSugar.SwapSugarAussage, 9716212634944988508),
   (`Gabbro.Core.Ast.SwapSugar.SwapPremisesSatisfiableAussage, 8510865527759575281),
-  (`Gabbro.Core.Ast.AwaitSugar.AwaitSugarAussage, 3142085635519819399),
+  (`Gabbro.Core.Ast.AwaitSugar.AwaitSugarAussage, 1419596363245320968),
   (`Gabbro.Core.Ast.AwaitSugar.AwaitPremisesSatisfiableAussage, 5598987222748685523),
   (`Gabbro.Core.Speicher.Graph.Armv8ZuImmAussage, 6792257396400962870),
   (`Gabbro.Core.Speicher.Graph.Armv8ZuImmErfuellbarAussage, 13924189661193210682),
@@ -263,7 +263,14 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ziel.PlanLueckenAussage, 14578933393464688693),
   (`Gabbro.Core.Speicher.XTsoN5VerbotenAussage, 4467098343451683550),
   (`Gabbro.Core.Speicher.XTsoN6ErlaubtAussage, 11836203353778248712),
-  (`Gabbro.Core.Speicher.XTsoN7ErlaubtAussage, 13433405862469935361)
+  (`Gabbro.Core.Speicher.XTsoN7ErlaubtAussage, 13433405862469935361),
+  (`Gabbro.Core.Base.Impl.AllRulesErfuellbarAussage, 3711418762799016309),
+  (`Gabbro.Core.Base.Impl.SystemRunConfinementAllRulesAussage, 4302324234961774140),
+  (`Gabbro.Core.Base.Impl.SystemRunErasureAllRulesAussage, 1502792859894683835),
+  (`Gabbro.Core.Base.Impl.SystemRunLeakFreeAllRulesAussage, 1944022193863350601),
+  (`Gabbro.Core.Base.Impl.SystemRunMemorySafeAllRulesAussage, 3876374020972295747),
+  (`Gabbro.Core.Base.Impl.SystemRunNoDownFlowAllRulesAussage, 11335517351574797723),
+  (`Gabbro.Core.Base.Impl.SystemRunToctouFreeAllRulesAussage, 4257852848777592697)
 ]
 
 end Gabbro.Core.Waechter
