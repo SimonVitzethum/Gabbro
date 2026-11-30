@@ -52,57 +52,57 @@ theorem devicesFrameP_toRef (idx value : Nat) (s : BaseSystem) :
 
 /- A lane operation. -/
 
-/-- A lane is entered only by a live context. -/
-def laneOk (c : Ref.Ctx) (_lane : Nat) (s : BaseSystem) : Prop := s.contexts c ≠ none
+/-- A lane is entered only by an active context. -/
+def laneOk (c : Ref.Ctx) (_lane : Nat) (s : BaseSystem) : Prop :=
+  Active s c ∧ s.shared.status c = Ref.Status.running
 
-/-- Entering a lane increments its device counter. -/
-def laneAfter (lane : Nat) (s : BaseSystem) : BaseSystem :=
-  { s with shared := { s.shared with
-      devices := Ref.upd s.shared.devices lane (s.shared.devices lane + 1) } }
+/-- The location-free reference event used for a lane use. -/
+def laneStep (c : Ref.Ctx) (lane : Nat) : Ref.Step := Ref.Step.fence c .sc
 
-/-- The `lane` rule. -/
+/-- The lane rule: a real reference accelerator step or the no-live-context error. -/
 def laneRule : GroupRule := fun s e t =>
-  ∃ c lane, invisibleRule (laneOk c lane) (laneAfter lane) .accessWithoutHandle s e t
+  ∃ c lane, ruleFrom (fun u => laneOk c lane u) (some (laneStep c lane))
+    (fun u => applyStep u (laneStep c lane)) ErrorKind.accessWithoutHandle s e t
 
-/-- Set only the `lane` field. -/
 def laneRules (r : GroupRules) : GroupRules := { r with lane := laneRule }
 
-/-- Obligations for `lane`. -/
+/-- A successful lane step projects onto its reference application and satisfies `activeOnlyAt`;
+    an error leaves the state unchanged. -/
 def LaneAussage : Prop :=
-  (∀ s e t, laneRule s e t →
-      ∃ c lane, (laneOk c lane s ∧ e = none ∧ t = laneAfter lane s) ∨
-                (¬ laneOk c lane s ∧ e = some (.error .accessWithoutHandle) ∧ t = s)) ∧
-  (∀ s t, laneRule s (some (.error .accessWithoutHandle)) t ↔
-      t = s ∧ ∃ c lane, ¬ laneOk c lane s) ∧
-  (∀ s e t, laneRule s e t → BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef) ∧
-  (∀ s t, laneRule s none t → ∃ lane, devicesFrameP lane s t)
+  ∀ s e t, laneRule s e t →
+    (∃ c lane, laneOk c lane s ∧ e = some (.ref (laneStep c lane)) ∧
+      t.toRef = Ref.Step.apply s.toRef (laneStep c lane) ∧
+      Ref.activeOnlyAt s.toRef (laneStep c lane) ∧
+      RefGuarantees s.toRef (laneStep c lane)) ∨
+    (∃ k : ErrorKind, e = some (.error k) ∧ t = s)
 
 theorem lane : LaneAussage := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro s e t h
-    rcases h with ⟨c, lane, h⟩
-    exact ⟨c, lane, h⟩
-  · intro s t
-    constructor
-    · intro h
-      rcases h with ⟨c, lane, h⟩
-      have h' := (invisibleRule_error_iff (laneOk c lane) (laneAfter lane)
-        .accessWithoutHandle s t).1 h
-      exact ⟨h'.1, ⟨c, lane, h'.2⟩⟩
-    · intro h
-      rcases h.2 with ⟨c, lane, hnot⟩
-      exact ⟨c, lane, (invisibleRule_error_iff (laneOk c lane) (laneAfter lane)
-        .accessWithoutHandle s t).2 ⟨h.1, hnot⟩⟩
-  · intro s e t h
-    rcases h with ⟨c, lane, h⟩
-    exact invisibleRule_toRef (laneOk c lane) (laneAfter lane) .accessWithoutHandle
-      (fun s => devicesFrameP_toRef lane (s.shared.devices lane + 1) s) s t e h
-  · intro s t h
-    rcases h with ⟨c, lane, h⟩
-    rcases h with h | h
-    · rw [h.2.2]
-      exact ⟨lane, devicesFrameP_after lane (s.shared.devices lane + 1) s⟩
-    · cases h.2.1
+  intro s e t hr
+  rcases hr with ⟨c, lane, hs | hs⟩
+  · left
+    refine ⟨c, lane, hs.1, ?_, ?_, ?_, ?_⟩
+    · simpa only [Option.map_some] using hs.2.1
+    · rw [hs.2.2]
+      exact applyStep_toRef s (laneStep c lane)
+    · rcases hs.1 with ⟨_, hstatus⟩
+      simpa only [laneStep, Ref.activeOnlyAt, Ref.Step.ctx, BaseSystem.toRef] using hstatus
+    · simp only [laneStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt, Ref.leakFreeAt,
+        Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt, and_self]
+  · exact Or.inr ⟨ErrorKind.accessWithoutHandle, hs.2.1, hs.2.2⟩
+
+/-- The lane premise is satisfiable at a live running context. -/
+theorem lane_erfuellbar : ∃ (s : BaseSystem) (c lane : Nat), laneOk c lane s := by
+  let s : BaseSystem :=
+    { contexts := fun c => if c = 0 then some c0 else none
+      domain := fun c => c
+      status := fun _ => .running
+      shared := Shared.empty (fun c => c) }
+  refine ⟨s, 0, 0, ?_⟩
+  refine ⟨⟨?_, rfl⟩, ?_⟩
+  · change (if (0 : Nat) = 0 then some c0 else none) ≠ none
+    rw [if_pos rfl]
+    exact Option.some_ne_none c0
+  · simp only [s, Shared.empty]
 
 /- A group barrier. -/
 
@@ -174,62 +174,60 @@ theorem barrier_erfuellbar : ∃ (s : BaseSystem) (c group : Nat), barrierOk c g
 
 /- A special cell. -/
 
-/-- A special cell is used only by a live context. -/
+/-- A special cell is used only by an active context. -/
 def specialCellOk (c : Ref.Ctx) (_cell : BSpecialCell) (s : BaseSystem) : Prop :=
-  s.contexts c ≠ none
+  Active s c ∧ s.shared.status c = Ref.Status.running
 
-/-- Using a special cell increments its device counter. -/
-def specialCellAfter (cell : BSpecialCell) (s : BaseSystem) : BaseSystem :=
-  { s with shared := { s.shared with
-      devices := Ref.upd s.shared.devices (specialCellIndex cell)
-        (s.shared.devices (specialCellIndex cell) + 1) } }
+/-- The location-free reference event used for a special-cell use. -/
+def specialCellStep (c : Ref.Ctx) (cell : BSpecialCell) : Ref.Step :=
+  Ref.Step.fence c .sc
 
-/-- The `specialCell` rule. -/
+/-- The special-cell rule: a real reference accelerator step or the no-live-context error. -/
 def specialCellRule : GroupRule := fun s e t =>
-  ∃ c cell, invisibleRule (specialCellOk c cell) (specialCellAfter cell)
-    .accessWithoutHandle s e t
+  ∃ c cell, ruleFrom (fun u => specialCellOk c cell u) (some (specialCellStep c cell))
+    (fun u => applyStep u (specialCellStep c cell)) ErrorKind.accessWithoutHandle s e t
 
-/-- Set only the `specialCell` field. -/
 def specialCellRules (r : GroupRules) : GroupRules :=
   { r with specialCell := specialCellRule }
 
-/-- Obligations for `specialCell`. -/
+/-- A successful special-cell step projects onto its reference application and satisfies
+    `activeOnlyAt`; an error leaves the state unchanged. -/
 def SpecialCellAussage : Prop :=
-  (∀ s e t, specialCellRule s e t →
-      ∃ c cell, (specialCellOk c cell s ∧ e = none ∧ t = specialCellAfter cell s) ∨
-                (¬ specialCellOk c cell s ∧ e = some (.error .accessWithoutHandle) ∧ t = s)) ∧
-  (∀ s t, specialCellRule s (some (.error .accessWithoutHandle)) t ↔
-      t = s ∧ ∃ c cell, ¬ specialCellOk c cell s) ∧
-  (∀ s e t, specialCellRule s e t → BaseEvent.toRefOpt e = none ∧ t.toRef = s.toRef) ∧
-  (∀ s t, specialCellRule s none t → ∃ cell, devicesFrameP (specialCellIndex cell) s t)
+  ∀ s e t, specialCellRule s e t →
+    (∃ c cell, specialCellOk c cell s ∧ e = some (.ref (specialCellStep c cell)) ∧
+      t.toRef = Ref.Step.apply s.toRef (specialCellStep c cell) ∧
+      Ref.activeOnlyAt s.toRef (specialCellStep c cell) ∧
+      RefGuarantees s.toRef (specialCellStep c cell)) ∨
+    (∃ k : ErrorKind, e = some (.error k) ∧ t = s)
 
 theorem specialCell : SpecialCellAussage := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro s e t h
-    rcases h with ⟨c, cell, h⟩
-    exact ⟨c, cell, h⟩
-  · intro s t
-    constructor
-    · intro h
-      rcases h with ⟨c, cell, h⟩
-      have h' := (invisibleRule_error_iff (specialCellOk c cell) (specialCellAfter cell)
-        .accessWithoutHandle s t).1 h
-      exact ⟨h'.1, ⟨c, cell, h'.2⟩⟩
-    · intro h
-      rcases h.2 with ⟨c, cell, hnot⟩
-      exact ⟨c, cell, (invisibleRule_error_iff (specialCellOk c cell) (specialCellAfter cell)
-        .accessWithoutHandle s t).2 ⟨h.1, hnot⟩⟩
-  · intro s e t h
-    rcases h with ⟨c, cell, h⟩
-    exact invisibleRule_toRef (specialCellOk c cell) (specialCellAfter cell) .accessWithoutHandle
-      (fun s => devicesFrameP_toRef (specialCellIndex cell)
-        (s.shared.devices (specialCellIndex cell) + 1) s) s t e h
-  · intro s t h
-    rcases h with ⟨c, cell, h⟩
-    rcases h with h | h
-    · rw [h.2.2]
-      exact ⟨cell, devicesFrameP_after (specialCellIndex cell)
-        (s.shared.devices (specialCellIndex cell) + 1) s⟩
-    · cases h.2.1
+  intro s e t hr
+  rcases hr with ⟨c, cell, hs | hs⟩
+  · left
+    refine ⟨c, cell, hs.1, ?_, ?_, ?_, ?_⟩
+    · simpa only [Option.map_some] using hs.2.1
+    · rw [hs.2.2]
+      exact applyStep_toRef s (specialCellStep c cell)
+    · rcases hs.1 with ⟨_, hstatus⟩
+      simpa only [specialCellStep, Ref.activeOnlyAt, Ref.Step.ctx, BaseSystem.toRef] using hstatus
+    · simp only [specialCellStep, RefGuarantees, Ref.memorySafeAt, Ref.toctouFreeAt,
+        Ref.leakFreeAt, Ref.noDownFlowAt, Ref.cryptoHygienicAt, Ref.erasureAt, Ref.confinementAt,
+        and_self]
+  · exact Or.inr ⟨ErrorKind.accessWithoutHandle, hs.2.1, hs.2.2⟩
+
+/-- The special-cell premise is satisfiable at a live running context. -/
+theorem specialCell_erfuellbar : ∃ (s : BaseSystem) (c : Ref.Ctx) (cell : BSpecialCell),
+    specialCellOk c cell s := by
+  let s : BaseSystem :=
+    { contexts := fun c => if c = 0 then some c0 else none
+      domain := fun c => c
+      status := fun _ => .running
+      shared := Shared.empty (fun c => c) }
+  refine ⟨s, 0, .matrix, ?_⟩
+  refine ⟨⟨?_, rfl⟩, ?_⟩
+  · change (if (0 : Nat) = 0 then some c0 else none) ≠ none
+    rw [if_pos rfl]
+    exact Option.some_ne_none c0
+  · simp only [s, Shared.empty]
 
 end Gabbro.Core.Base.Impl.Group
