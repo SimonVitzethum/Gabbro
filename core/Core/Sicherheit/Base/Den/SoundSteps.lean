@@ -49,23 +49,23 @@ theorem seekReturn_some {cScope rScope : Scope} (slot : Option Slot) (env : Umge
   match cont with
   | .nil => exact ⟨mk env .nil (.done slot) functions, rfl⟩
   | .cons frame outer =>
-      match frame with
-      | .callReturnVoid callerEnv callerRest => exact ⟨mk callerEnv callerRest .running functions, rfl⟩
-      | .callReturnBind callerEnv binding restBlock outerRest =>
-          match slot with
+      cases frame with
+      | callReturnVoid callerEnv callerRest => exact ⟨mk callerEnv callerRest .running functions, rfl⟩
+      | callReturnBind callerEnv binding restBlock outerRest =>
+          cases slot with
           | none => exact ⟨halt callerEnv .nil functions .ungueltigerWert, rfl⟩
           | some value =>
               by_cases h : value.1 = binding.type
               · exact ⟨advance (Umgebung.erweitere callerEnv binding
                   (cast (congrArg Wert h) value.2)) restBlock outerRest .running functions, rfl⟩
               · exact ⟨halt callerEnv .nil functions .ungueltigerWert, rfl⟩
-      | .block current => exact seekReturn_some slot env functions outer
-      | .braced bindings identity => exact seekReturn_some slot env functions outer
-      | .loop condition measure body remaining => exact seekReturn_some slot env functions outer
-      | .forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body =>
+      | block current => exact seekReturn_some slot env functions outer
+      | braced bindings identity => exact seekReturn_some slot env functions outer
+      | loop condition measure body remaining => exact seekReturn_some slot env functions outer
+      | forLoop binding rlo rhi start stop current typeEq startLower stopUpper fromStart body =>
           exact seekReturn_some slot env functions outer
-      | .foreverLoop body => exact seekReturn_some slot env functions outer
-      | .breakMark label loopEnv => exact seekReturn_some slot env functions outer
+      | foreverLoop body => exact seekReturn_some slot env functions outer
+      | breakMark label loopEnv => exact seekReturn_some slot env functions outer
 termination_by cont
 
 /-- The default of a successful return search does not affect its result. -/
