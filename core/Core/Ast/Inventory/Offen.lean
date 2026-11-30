@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 594 inventory entries: 168 covered, 205 productions, 221 open
-  (59 sofort, 9 substrat, 1 pegel, 152 entwurf).
+  Counts over the 594 inventory entries: 169 covered, 205 productions, 220 open
+  (59 sofort, 9 substrat, 1 pegel, 151 entwurf).
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
 -/
@@ -123,7 +123,7 @@ def offenPegel : List OffeneForm :=
   [
     ⟨"surface.SAnw.emit", "Emit", "Stmt", .pegel, "Assign an atomic value with a written publication payload."⟩
   ]
-/-- 152 entries. -/
+/-- 151 entries. -/
 def offenEntwurf : List OffeneForm :=
   [
     ⟨"surface.XKind.all", "All", "Predicate (new)", .entwurf, "Universal quantification over the named domain."⟩,
@@ -263,7 +263,6 @@ def offenEntwurf : List OffeneForm :=
     ⟨"planned.probability.informationTheoretic", "InformationTheoretic", "Decl / Klausel (new)", .entwurf, "Bound advantage for every adversary with a given query budget"⟩,
     ⟨"planned.probability.reduction", "Reduction", "Decl / Klausel (new)", .entwurf, "Bound advantage by reduction to a primitive with named hardness"⟩,
     ⟨"planned.probability.draw", "Draw", "Decl / Klausel (new)", .entwurf, "Call a random binding whose draw law comes from a named catalogue row"⟩,
-    ⟨"low.L19.9", "9", "Decl / ExecTree / Device", .entwurf, "launch on a queue with its completion"⟩,
     ⟨"low.L19.10", "10", "Decl / ExecTree / Device", .entwurf, "accelerator address space and map"⟩,
     ⟨"further.protocol.declaration", "Declaration", "Decl", .entwurf, "Declare a message protocol for a channel"⟩,
     ⟨"further.protocol.channel", "Channel", "Stmt / WrittenType", .entwurf, "Session-typed endpoint with send, recv, choose, offer and close"⟩,
