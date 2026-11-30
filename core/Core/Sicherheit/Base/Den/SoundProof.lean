@@ -48,6 +48,71 @@ theorem Den.memory_sound_general {functions : List BFunction} {before after : Sc
   · unfold final
     constructor <;> rfl
 
+/-- A core form whose step advances with an extended environment reaches its normal target in one
+     counted step: `startOfSubject` already performs the core step, and the trailing done block then
+     pops itself. The argument is the operational step equality, proved once per constructor. -/
+theorem Den.coreNormalSound {functions : List BFunction} {before after : Scope}
+    {result : Option (Ty .value)} (env : DenEnv before) (form : BCore result before after)
+    (extended : Umgebung after) (rest : BCont after)
+    (step : stepCore env.toEnv functions form BBlock.done rest =
+      some (advance extended BBlock.done rest .running functions)) :
+    ∃ c, BaseSteps (startOfSubject (DenSubject.core form env) rest functions) c ∧
+      DenTarget functions rest (.normal (DenEnv.ofEnv extended) : Outcome result after) c := by
+  let mid : BaseConfig := mk extended (BCont.cons (BFrame.block BBlock.done) rest) .running functions
+  let final : BaseConfig := mk extended rest .running functions
+  refine ⟨final, ?_, ?_⟩
+  · have hstart : startOfSubject (DenSubject.core form env) rest functions = mid := by
+      unfold startOfSubject
+      rw [step]
+      rfl
+    rw [hstart]
+    refine .tail (next := final) ?stepFinal .refl
+    unfold BaseStep baseStep stepFrameTotal stepFrame stepBlock
+    unfold mid final
+    rfl
+  · unfold final
+    simp only [DenTarget]
+    congr
+
+/-- A core form whose step is already held at a reason realises the error outcome. A held
+     configuration takes no step, so the run is the identity run at that configuration. -/
+theorem Den.coreErrorSound {functions : List BFunction} {before after : Scope}
+    {result : Option (Ty .value)} (env : DenEnv before) (form : BCore result before after)
+    (kind : Abschluss) (rest : BCont after) (target : BaseConfig)
+    (start : startOfSubject (DenSubject.core form env) rest functions = target)
+    (held : target.status = .held kind) :
+    ∃ c, BaseSteps (startOfSubject (DenSubject.core form env) rest functions) c ∧
+      DenTarget functions rest (.error kind : Outcome result after) c := by
+  refine ⟨target, ?_, ?_⟩
+  · rw [start]
+    exact .refl
+  · constructor
+    · exact held
+    · cases target with
+      | mk env' rest' status' funcs' =>
+          dsimp only [BaseConfig.status] at held
+          subst status'
+          rfl
+
+/-- A core form whose step returns a value reaches the denotational return outcome. The return
+     search is computed by `stepCore`; the target asks for the same search in the outer continuation,
+     and the two agree because the search skips the trailing done block. -/
+theorem Den.coreReturnSound {functions : List BFunction} {before after : Scope}
+    {result : Option (Ty .value)} (env : DenEnv before) (form : BCore result before after)
+    (slot : Option Slot) (rest : BCont after) (target : BaseConfig)
+    (start : startOfSubject (DenSubject.core form env) rest functions = target)
+    (search : target = seekReturn slot env.toEnv functions (restCont BBlock.done rest) .getD
+      (mk env.toEnv BCont.nil (.done slot) functions)) :
+    ∃ c, BaseSteps (startOfSubject (DenSubject.core form env) rest functions) c ∧
+      DenTarget functions rest (.returned slot : Outcome result after) c := by
+  refine ⟨target, ?_, ?_⟩
+  · rw [start]
+    exact .refl
+  · refine ⟨env.toEnv, ?_⟩
+    rw [search]
+    unfold restCont
+    simp only [seekReturn]
+
 end Gabbro.Core.Base.Den
 
 end
