@@ -90,6 +90,8 @@ theorem satGuardAlloc1 : memGuard allocShape regionProp satS1 satAlloc1 := by
       Shared.empty, Ref.State.empty] at hb
     split at hb
     · cases hb
+      have hb100 : b = 100 := by assumption
+      have hsize : cell.size = 8 := by rfl
       left
       omega
     · cases hb
@@ -109,10 +111,14 @@ theorem satGuardAlloc2 : memGuard allocShape regionProp satS2 satAlloc2 := by
       BaseSystem.toRef, Shared.empty, Ref.State.empty] at hb
     split at hb
     · cases hb
+      have hb200 : b = 200 := by assumption
+      have hsize : cell.size = 8 := by rfl
       left
       omega
     · split at hb
       · cases hb
+        have hb100 : b = 100 := by assumption
+        have hsize : cell.size = 8 := by rfl
         left
         omega
       · cases hb
