@@ -9,7 +9,7 @@ public import Core.Sicherheit.Ref.Properties
   error branch: the success emits a reference step (or no event at all when the construct has no
   reference counterpart) and applies exactly that step to the `toRef` projection; the error emits
   one of the five PERFECT-MODEL §3.5 error kinds with the state unchanged. `ruleFrom` is structure
-  data, never an axiom, so the case split is complete by construction: there is no third branch.
+  data, never an assumed rule, so the case split is complete by construction: there is no third branch.
 
   Constructs whose state is absent from `Ref.State` and `Shared` (declared execution states,
   declared entries, interrupts, core assignment, protection rights) use a silent success event and
