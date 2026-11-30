@@ -190,8 +190,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKorrektStandardTeilAussage, 337745146210934700),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardErfuellbarAussage, 551125701249664955),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVStandardNichtUeberfencedAussage, 17006239517409541242),
-  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKorrektStandardAussage, 0),
-  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKorrektStandardTeil2Aussage, 0)
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKorrektStandardAussage, 7050845280314867536),
+  (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKorrektStandardTeil2Aussage, 3967329876068306560)
 ]
 
 end Gabbro.Core.Waechter
