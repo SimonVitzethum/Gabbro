@@ -265,6 +265,7 @@ public import Core.Ast.LowLevel.Exec.Irq.Proofs.Control
 public import Core.Ast.LowLevel.Exec.Irq.Proofs.Debug
 public import Core.Ast.LowLevel.Exec.Irq.Proofs.Real
 public import Core.Ast.LowLevel.Exec.Irq.Proofs.Masked
+public import Core.Ast.LowLevel.Exec.Irq.Proofs.Nested
 public import Core.Ast.LowLevel.Exec.Irq.Registry
 public import Core.Ast.LowLevel.Exec.Irq.Entries
 public import Core.Linken.Montage.Ruhend.Invariante
