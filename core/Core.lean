@@ -138,4 +138,8 @@ public import Core.Sicherheit.Ref.Policy.Scan
 public import Core.Sicherheit.Ref.Policy.Agreement
 public import Core.Sicherheit.Ref.Policy.Erfuellbar
 
+public import Core.Annahme.Erklaerung.Fluss.Konfiguration
+public import Core.Annahme.Erklaerung.Fluss.Rang
+public import Core.Annahme.Erklaerung.Fluss.Fluss
+
 #check_core
