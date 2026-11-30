@@ -267,7 +267,7 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
       | schritt label step =>
           cases step with
           | kontext keinAbsturz bereit regel aus =>
-              rename_i u0 plan0 spur0 c0 w0 snext
+              rename_i u0 plan0 spur0 c0 w0
               obtain ⟨b0, head_k0, idealStep⟩ := regel
               change kopf (verknuepfteFragmente plan).code (ρ.zeit.zustand k) c0 = some b0 at head_k0
               by_cases hcc : c0 = c
