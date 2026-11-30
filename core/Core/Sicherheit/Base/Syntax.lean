@@ -56,7 +56,7 @@ inductive BBraced (result : Option (Ty .value)) : Scope → Type where
     structured exits. Every branch or body is a structured `BBraced` tree, never a jump target. -/
 inductive BCore (result : Option (Ty .value)) : Scope → Scope → Type where
   /-- Bind an immutable local from a pure expression (`Stmt.letValue`). -/
-  | letImmutable (name : Identifier) (ordinary : ordinaryLocal name) (value : Expr scope ty) :
+  | letImmutable (name : Identifier) (ordinary : name.val ≠ "mut".toList) (value : Expr scope ty) :
       BCore result scope (⟨name, ty, false, false, false⟩ :: scope)
   /-- Bind a mutable local with a written type (`Stmt.letMutable`). -/
   | letMutable (name : Identifier) (ordinary : ordinaryLocal name) (written : WrittenType)
@@ -78,7 +78,7 @@ inductive BCore (result : Option (Ty .value)) : Scope → Scope → Type where
   | ite (condition : Expr scope .bool) (yes no : BBraced result scope) : BCore result scope scope
   /-- Dispatch on the selected variant tag with exhaustive arms (`Stmt.variantMatch`). -/
   | variantMatch (value : Expr scope (variantValueType name labels payloads))
-      (arms : VariantArms result scope false labels payloads) : BCore result scope scope
+      (arms : BVariantArms result scope false labels payloads) : BCore result scope scope
   /-- Dispatch on an index option with a `some` and a `none` branch. -/
   | optionMatch (value : Expr scope (indexOptionType count))
       (binder : Identifier) (ordinary : ordinaryLocal binder)
@@ -94,8 +94,8 @@ inductive BCore (result : Option (Ty .value)) : Scope → Scope → Type where
       (staticLo : lo.static) (staticHi : hi.static)
       (body : BBraced result (rangeBinding name (min low high) (max high low) :: scope)) :
       BCore result scope scope
-  /-- An unbounded structured service loop with an explicit exit label (`Stmt.forever`). -/
-  | forever (label : Identifier) (body : BBraced result scope) : BCore result scope scope
+  /-- An unbounded structured service loop with an optional exit label (`Stmt.forever`). -/
+  | forever (label : Option Identifier) (body : BBraced result scope) : BCore result scope scope
   /-- Call a named function with typed arguments (`Stmt.directCall`). -/
   | callDirect (callee : DirectCall scope) : BCore result scope scope
   /-- Call through a checked function value; the handle is selected by the checker, never an
@@ -119,12 +119,25 @@ inductive BCore (result : Option (Ty .value)) : Scope → Scope → Type where
       (carrier : Identifier) (resolved : scope.carrierCount carrier = some count)
       (value : OptionInitializer scope count) :
       BCore result scope (⟨name, indexOptionType count, mutable, false, false⟩ :: scope)
+  /-- Bind the result of a direct call at a written type (`Stmt.bindDirect`). -/
+  | bindCall (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
+      (written : WrittenType) (valid : written.valid scope) (call : DirectCall scope) :
+      BCore result scope (written.binding name false false :: scope)
+  /-- Return an index option fitting the declared function result (`Stmt.retOption`). -/
+  | returnOption (declared : result = some (indexOptionType count))
+      (value : OptionInitializer scope count) : BCore result scope scope
+  /-- Snapshot a public intersection of an integer local with a structured failure
+      (`Stmt.narrowElse`). -/
+  | narrowElse (source : Local scope (.int lo hi)) (visible : source.visible)
+      (publicSource : source.binding.secret = false) (lower upper : Int) (ordered : lower ≤ upper)
+      (failure : NarrowFailure result scope) :
+      BCore result scope (narrowBinding source lower upper :: scope)
 
 /-- Structured memory constructs. Every access carries one of the six RC11 orders of `Ref.Order`
     and an access scope; RMW forms require an atomic order. -/
 inductive BMemory (result : Option (Ty .value)) : Scope → Scope → Type where
   /-- Bind an inert address or a typed region view (`Stmt.letRegion`). -/
-  | letRegion (name : Identifier) (ordinary : ordinaryLocal name)
+  | letRegion (name : Identifier) (ordinary : name.val ≠ "mut".toList)
       (region : Local scope .ownedRegion) (visible : region.nameVisible)
       (receiverOrdinary : ordinaryLocal region.binding.name) (initializer : RegionInitializer) :
       BMemory result scope (⟨name, initializer.type, false, false, false⟩ :: scope)
@@ -215,11 +228,13 @@ inductive BExternal (result : Option (Ty .value)) : Scope → Scope → Type whe
   /-- Consume an outside answer where it arrives. -/
   | consumeAnswer (answer : Local scope ty) (visible : answer.visible) :
       BExternal result scope scope
-  /-- Send a value on a declared output channel. -/
-  | emit (channel : Nat) (value : Expr scope (.int lo hi)) : BExternal result scope scope
-  /-- Declare a release of a value at a written label. -/
-  | release (channel : Nat) (value : Expr scope (.int lo hi)) (secret : Bool)
-      (lower upper : Int) (ordered : lower ≤ upper) : BExternal result scope scope
+  /-- Send a visible local on a declared output channel (`Stmt.emit`). -/
+  | emit (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible) :
+      BExternal result scope scope
+  /-- Declare a release of a visible local at a written projection (`Stmt.release`). -/
+  | release (channel : Nat) (value : Local scope (.int lo hi)) (visible : value.visible)
+      (projection : ReleaseProjektion) (domain : projection.eingang = (lo, hi)) :
+      BExternal result scope scope
   /-- Read a device register, binding its value. -/
   | deviceRead (device : Local scope ty) (visible : device.visible)
       (offset : Expr scope (.int lo hi)) (name : Identifier) (ordinary : ordinaryLocal name)
@@ -330,142 +345,21 @@ inductive BSecurity (result : Option (Ty .value)) : Scope → Scope → Type whe
   | eraseHigh (value : Local scope ty) (visible : value.visible)
       (high : value.binding.secret = true) : BSecurity result scope scope
 
+/-- Exhaustive variant arms of the base calculus. The arm bodies are structured braced trees, so
+    elaboration replaces each surface body with a base body instead of reusing the surface family. -/
+inductive BVariantArms (result : Option (Ty .value)) : Scope → Bool →
+    List Identifier → List (Option (Ty .value)) → Type where
+  | done : BVariantArms result scope allowWildcard [] []
+  | nullary (label : Identifier) (caseName : label.val ≠ ['_']) (body : BBraced result scope)
+      (rest : BVariantArms result scope true labels payloads) :
+      BVariantArms result scope allowWildcard (label :: labels) (none :: payloads)
+  | payload (label binder : Identifier) (ordinary : ordinaryLocal binder)
+      (body : BBraced result (payloadBinding binder type :: scope))
+      (rest : BVariantArms result scope true labels payloads) :
+      BVariantArms result scope allowWildcard (label :: labels) (some type :: payloads)
+  | wildcard (body : BBraced result scope) (nonempty : labels ≠ [])
+      (shape : labels.length = payloads.length) : BVariantArms result scope true labels payloads
+
 end
-
-namespace BCore
-
-/-- The register name of a core construct. -/
-def entryName : BCore result before after → BName
-  | .letImmutable .. => .letImmutable
-  | .letMutable .. => .letMutable
-  | .letMutableValue .. => .letMutableValue
-  | .assign .. => .assign
-  | .assignField .. => .assignField
-  | .ite .. => .ite
-  | .variantMatch .. => .variantMatch
-  | .optionMatch .. => .optionMatch
-  | .whileMeasure .. => .whileMeasure
-  | .forRange .. => .forRange
-  | .forever .. => .forever
-  | .callDirect .. => .callDirect
-  | .callIndirect .. => .callIndirect
-  | .returnValue .. => .returnValue
-  | .returnVoid .. => .returnVoid
-  | .break .. => .break
-  | .letTuple .. => .letTuple
-  | .letOption .. => .letOption
-
-end BCore
-
-namespace BMemory
-
-/-- The register name of a memory construct. -/
-def entryName : BMemory result before after → BName
-  | .letRegion .. => .letRegion
-  | .allocRegion .. => .allocRegion
-  | .freeRegion .. => .freeRegion
-  | .load .. => .load
-  | .store .. => .store
-  | .swap .. => .swap
-  | .cas .. => .cas
-  | .fetchAdd .. => .fetchAdd
-  | .fence .. => .fence
-  | .confirm .. => .confirm
-  | .publish .. => .publish
-  | .grant .. => .grant
-  | .lend .. => .lend
-  | .takeBack .. => .takeBack
-
-end BMemory
-
-namespace BConcurrency
-
-/-- The register name of a concurrency construct. -/
-def entryName : BConcurrency result before after → BName
-  | .lockAcquire .. => .lockAcquire
-  | .lockRelease .. => .lockRelease
-  | .waitCondition .. => .waitCondition
-  | .spawn .. => .spawn
-  | .join .. => .join
-
-end BConcurrency
-
-namespace BExternal
-
-/-- The register name of an outside construct. -/
-def entryName : BExternal result before after → BName
-  | .ask .. => .ask
-  | .consumeAnswer .. => .consumeAnswer
-  | .emit .. => .emit
-  | .release .. => .release
-  | .deviceRead .. => .deviceRead
-  | .deviceWrite .. => .deviceWrite
-  | .deviceFallibleRead .. => .deviceFallibleRead
-  | .deviceTransition .. => .deviceTransition
-  | .deviceConsume .. => .deviceConsume
-  | .deviceLend .. => .deviceLend
-  | .deviceTakeBack .. => .deviceTakeBack
-  | .map .. => .map
-  | .unmap .. => .unmap
-  | .protect .. => .protect
-  | .flush .. => .flush
-  | .stateDecl .. => .stateDecl
-  | .jump .. => .jump
-  | .jumpLong .. => .jumpLong
-  | .entryDecl .. => .entryDecl
-  | .waitInterrupt .. => .waitInterrupt
-  | .stopCore .. => .stopCore
-  | .suspendSystem .. => .suspendSystem
-  | .suspendCore .. => .suspendCore
-  | .resumeArrival .. => .resumeArrival
-  | .persist .. => .persist
-  | .protectedRead .. => .protectedRead
-  | .redundantCompare .. => .redundantCompare
-  | .lane .. => .lane
-  | .barrier .. => .barrier
-  | .specialCell .. => .specialCell
-  | .clockRead .. => .clockRead
-
-end BExternal
-
-namespace BSecurity
-
-/-- The register name of a safety construct. -/
-def entryName : BSecurity result before after → BName
-  | .keyCreate .. => .keyCreate
-  | .nonceCreate .. => .nonceCreate
-  | .wrap .. => .wrap
-  | .measure .. => .measure
-  | .attest .. => .attest
-  | .eraseHigh .. => .eraseHigh
-
-end BSecurity
-
-namespace BStmt
-
-/-- The closed name of a statement's outer construct. -/
-def entryName : BStmt result before after → BName
-  | .empty => .empty
-  | .seq .. => .seq
-  | .core form => form.entryName
-  | .memory form => form.entryName
-  | .concurrency form => form.entryName
-  | .external form => form.entryName
-  | .security form => form.entryName
-
-/-- The register row of a statement, obtained by its closed name. -/
-def entry (stmt : BStmt result before after) : ConstructorEntry := Base.entryFor stmt.entryName
-
-theorem entry_name (stmt : BStmt result before after) : stmt.entry.name = stmt.entryName := by
-  simp only [entry, Base.entryFor_name]
-
-end BStmt
-
-/-- Every statement's register row occurs in `Base.constructors`. With
-    `Base.constructors_nodup`, `BName.mem_all` and the per-constructor `entryName` matches this
-    makes the register a total, duplicate-free enumeration over all construct names. -/
-theorem entry_covers {result : Option (Ty .value)} {before after : Scope}
-    (stmt : BStmt result before after) : stmt.entry ∈ Base.constructors := by
-  exact List.mem_map_of_mem (BName.mem_all stmt.entryName)
 
 end Gabbro.Core.Base
