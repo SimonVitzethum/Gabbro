@@ -27,22 +27,22 @@ open Gabbro.Core.Annahme.Klausel
 def valOfWert : (ty : Ty .value) → Wert ty → Val
   | .int _ _, z => .int z.wert
   | .bool, b => .bool b
-  | .array element _, vec => .array 0 (vec.toArray.toList.map (valOfWert element))
+  | .array _ _, vec => .array 0 (vec.toArray.toList.map (valOfWert _))
   | .productEnd, _ => .int 0
-  | .product _, _, _ => .int 0
-  | .record .., _ => .int 0
-  | .recordSchema .., _ => .int 0
+  | .product _ _, _ => .int 0
+  | .record _ _ _, _ => .int 0
+  | .recordSchema _ _ _, _ => .int 0
   | .sumEnd, _ => .int 0
-  | .sum .., _ => .int 0
-  | .variant .., _ => .int 0
-  | .variantSchema .., _ => .int 0
+  | .sum _ _, _ => .int 0
+  | .variant _ _ _ _, _ => .int 0
+  | .variantSchema _ _ _ _, _ => .int 0
   | .text _, _ => .int 0
-  | .carrierSchema .., _ => .int 0
+  | .carrierSchema _ _ _ _, _ => .int 0
   | .effectGroupSchema _, _ => .int 0
   | .address _, _ => .int 0
   | .ownedRegion, _ => .int 0
   | .regionView _, _ => .int 0
-  | .ptr .., _ => .int 0
+  | .ptr _ _ _, _ => .int 0
 
 theorem valOfWert_int {lo hi : Int} (z : Zahl lo hi) : valOfWert (.int lo hi) z = .int z.wert := rfl
 
@@ -300,14 +300,14 @@ theorem termOfExprLayer_sound {scope : Scope} {ty : Ty .value} (old : Bool)
                 cases ht
                 have hb : evalTerm (envPair scope before after) bt =
                     .array 0 ((base.wert after).toArray.toList.map (valOfWert _)) := by
-                  simpa only [valOfWert_int, valOfWert_bool, valOfWert_array] using baseIH bt (by simp only [termOfExprLayer, Bool.false_eq_true, if_false, hB])
+                  simpa only [valOfWert_int, valOfWert_bool, valOfWert_array] using baseIH bt (by simp only [termOfExprLayer, hold, Bool.false_eq_true, if_false, hB])
                 have hi : evalTerm (envPair scope before after) it =
                     .int ((index.wert after).wert) := by
-                  simpa only [valOfWert_int, valOfWert_bool, valOfWert_array] using indexIH it (by simp only [termOfExprLayer, Bool.false_eq_true, if_false, hI])
+                  simpa only [valOfWert_int, valOfWert_bool, valOfWert_array] using indexIH it (by simp only [termOfExprLayer, hold, Bool.false_eq_true, if_false, hI])
                 have hk : (index.wert after).wert.toNat < count := by
-                  have pos := indexPosition (index.wert after) lower upper
-                  simpa only [Vector.size_toArray, pos] using pos.isLt
-                simpa only [evalTerm, valOfWert_int, valOfWert_bool, valOfWert_array, Expr.wert, Int.sub_zero, hb, hi,
+                  exact (indexPosition (index.wert after) lower upper).isLt
+                simpa only [evalTerm, valOfWert_int, valOfWert_bool, valOfWert_array, Expr.wert,
+                  Int.sub_zero, hold, Bool.false_eq_true, if_false, Vector.get, indexPosition, hb, hi,
                   getAt_array_vals (base.wert after) (index.wert after).wert.toNat hk]
   · intros
     rename_i first second rest firstIH secondIH restIH t ht
