@@ -118,7 +118,7 @@ theorem immBob_von_akq {a b : E} (ha : I.akquire a) (hpo : G.po a b) : G.immBob 
 
 /-- A fence orders what follows it. -/
 theorem immBob_von_zaun_nach {a b : E} (hz : G.istZaun a) (hpo : G.po a b) :
-    G.immBob I a b := Or.inr (Or.inr (Or.inr ⟨hz, hpo⟩))
+    G.immBob I a b := Or.inr (Or.inr (Or.inr (Or.inl ⟨hz, hpo⟩)))
 
 /-- A fence orders what precedes it. -/
 theorem immBob_von_zaun_vor {a b : E} (hpo : G.po a b) (hz : G.istZaun b) :
