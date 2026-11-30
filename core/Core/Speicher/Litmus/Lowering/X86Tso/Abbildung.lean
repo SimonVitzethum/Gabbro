@@ -110,7 +110,7 @@ theorem zaun_barriere_frei (A : Abbildung H G g) {a : F} (hz : H.istZaun a)
     (hnsc : ¬ H.istSCZaun a) : ¬ G.barriere (g a) := (A.zaun a hz hnsc).2.2
 
 /-- The image of a `seq_cst` fence is a hardware barrier. -/
-theorem scZaun_barriere (A : Abbildung H G g) {a : F} (h : H.istSCZaun a) : G.barriere (g a) :=
+theorem scZaun_barriere (A : Abbildung H G g) (a : F) (h : H.istSCZaun a) : G.barriere (g a) :=
   Or.inl (A.scZaun a h)
 
 theorem keinZaunSchreiben {a : F} (A : Abbildung H G g) (hz : H.istZaun a) : ¬ H.schreibt a := by
