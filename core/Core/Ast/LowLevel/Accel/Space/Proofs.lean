@@ -169,7 +169,7 @@ theorem accelSpace_unmap : AccelUnmapAussage := by
       cases heval
       have hmem : mapping ∈ s.mappings := List.mem_of_find?_eq_some hfind
       have hpred := List.find?_some (p := fun m : Mapping => m.space == space && m.address == address) hfind
-      have hpair := Bool.and_eq_true.mp hpred
+      have hpair := Bool.and_eq_true_iff.mp hpred
       refine ⟨hmem, ?_, ?_, ?_, ?_⟩
       · simp only [List.mem_cons]
         exact Or.inl True.intro
@@ -192,43 +192,46 @@ theorem accelSpace_flush : AccelFlushAussage := by
       · constructor
         · intro m hmem hmspace
           have hold := hgen m hmem hmspace
+          change m.generation < (if space = space then s.generations space + 1 else s.generations space)
+          simp only [if_pos rfl, if_true]
           rw [hold]
           omega
         · intro m hmem hmspace
           cases hmem
-      · change (fun k => if k = space then s.generations space + 1 else s.generations k) space =
+      · change (if space = space then s.generations space + 1 else s.generations space) =
           s.generations space + 1
-        rw [if_pos rfl, if_true]
+        simp only [if_pos rfl, if_true]
 
 theorem accelSpace_take_back : AccelTakeBackAussage := by
   intro s space address handler next next2 mapping region huniq hgen hunmap hflush hregion
-  unfold evaluateUnmap at hunmap
-  cases hfind : mappingAt s space address with
-  | none =>
-      simp only [hfind] at hunmap
-      cases hunmap
-  | some found =>
-      simp only [hfind] at hunmap
-      cases hunmap
-      have hpred := List.find?_some (p := fun m : Mapping => m.space == space && m.address == address) hfind
-      have hfoundAddr : found.address = address := beq_iff_eq.mp (Bool.and_eq_true.mp hpred).2
-      have hgenNext : ∀ m ∈ next.mappings, m.space = space → m.generation = next.generations space := by
-        intro m hmem hmspace
-        change m ∈ s.mappings.filter (fun x => x.address != address) at hmem
-        have hmemS := (List.mem_filter.mp hmem).1
-        exact hgen m hmemS hmspace
-      have hgone := accelSpace_flush next space found.generation handler next2 hgenNext hflush
-      refine ⟨?_, ?_⟩
-      · intro m hmem hmregion
-        change m ∈ s.mappings.filter (fun x => x.address != address) at hmem
-        have hmemS := (List.mem_filter.mp hmem).1
-        have hkept := (List.mem_filter.mp hmem).2
-        have heq := huniq m hmemS hmregion
-        subst m
-        rw [hfoundAddr] at hkept
-        exact (bne_iff_ne.mp hkept) rfl
-      · intro m hmem hmregion
-        exact hgone.1.2 m hmem hmregion
+  have hu := accelSpace_unmap s space address handler next mapping hunmap
+  have hnextMap : next.mappings = s.mappings.filter (fun m => m.address != address) := by
+    unfold evaluateUnmap at hunmap
+    cases hfind : mappingAt s space address with
+    | none =>
+        simp only [hfind] at hunmap
+        cases hunmap
+    | some found =>
+        simp only [hfind] at hunmap
+        cases hunmap
+        rfl
+  have hgenNext : ∀ m ∈ next.mappings, m.space = space → m.generation = next.generations space := by
+    intro m hmem hmspace
+    rw [hnextMap] at hmem
+    have hmemS := (List.mem_filter.mp hmem).1
+    exact hgen m hmemS hmspace
+  have hgone := accelSpace_flush next space mapping.generation handler next2 hgenNext hflush
+  refine ⟨?_, ?_⟩
+  · intro m hmem hmregion
+    rw [hnextMap] at hmem
+    have hmemS := (List.mem_filter.mp hmem).1
+    have hkept := (List.mem_filter.mp hmem).2
+    have heq := huniq m hmemS hmregion
+    subst m
+    rw [hu.2.2.1] at hkept
+    exact (bne_iff_ne.mp hkept) rfl
+  · intro m hmem hmregion
+    exact hgone.1.2 m hmem hmregion
 
 theorem accelSpace_satisfiable : AccelSpaceSatisfiableAussage := by
   let s : AccelSpaceState :=
@@ -241,9 +244,9 @@ theorem accelSpace_satisfiable : AccelSpaceSatisfiableAussage := by
   · simp only [evaluateMap, hadm, Bool.true_eq_false, if_false, next, mapping, s,
       List.getElem?_nil]
   · refine ⟨[AccelMapRight.read], ?_, ?_, ?_⟩
-    · simp only [regionRights, s, List.find?_cons, beq_self_eq_true, if_true]
-    · simp only [mapping, List.mem_singleton]
-    · simp only [s, List.mem_singleton]
+    · simp only [mapping, regionRights, s, List.find?_cons, beq_self_eq_true, if_true]
+    · simp only [mapping, List.contains_cons, beq_self_eq_true, Bool.true_or]
+    · simp only [s, List.contains_cons, beq_self_eq_true, Bool.true_or]
   · simp only [next, List.mem_cons]
     exact Or.inl True.intro
 
