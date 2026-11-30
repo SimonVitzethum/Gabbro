@@ -57,7 +57,7 @@ theorem vonHb (A : Abbildung H G g) {a b : F} (hh : H.hb a b) : PfadBild A (g a)
         · exact Or.inr ⟨_, _, rfl, rfl, hs⟩)
 
 /-- A mapped path is plain program order, or splits at its first synchronisation step. -/
-theorem zerlege (hw : G.Wohlgeformt) {a c : E} (p : PfadBild A a c) :
+theorem zerlege (G : Graph E Ort Wert) (hw : G.Wohlgeformt) {a c : E} (p : PfadBild A a c) :
     G.po a c ∨ ∃ b d : E, (a = b ∨ G.po a b) ∧ SwBild A b d ∧ (d = c ∨ PfadBild A d c) := by
   induction p with
   | single h =>
@@ -105,8 +105,11 @@ theorem swBild_gut_rechts (A : Abbildung H G g) {a b : E} (h : SwBild A a b) : G
 theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs : H.Rs w x)
     {r : F} (hrf : H.rf x r) : G.ghb (g w) (g r) := by
   induction hrs generalizing r with
-  | selbst (w := w) _ _ => exact G.xtso_rf_ghb hk ((A.rf w r).1 hrf)
-  | po (w := w) (x := x) hsw hp hsx ho _ =>
+  | selbst =>
+      rename_i w _ _
+      exact G.xtso_rf_ghb hk ((A.rf w r).1 hrf)
+  | po =>
+      rename_i w x hsw hp hsx ho _
       have hnw : ¬ H.istZaun w := fun hz => (Abbildung.keinZaunSchreiben A hz) hsw
       have hnx : ¬ H.istZaun x := fun hz => (Abbildung.keinZaunSchreiben A hz) hsx
       have ho' : G.ort (g w) = G.ort (g x) :=
@@ -114,7 +117,8 @@ theorem rsBild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {w x : F} (hrs 
       have hwx : G.ghb (g w) (g x) :=
         G.ghb_von_ppo (G.ppo_von_po ((A.po w x).1 hp) (Or.inl ho'))
       exact G.ghb_trans hwx (G.xtso_rf_ghb hk ((A.rf x r).1 hrf))
-  | rmw (w := w) (x := x) (u := u) _ hrfx _ ih =>
+  | rmw =>
+      rename_i w x u _ hrfx _ ih
       exact G.ghb_trans (ih hrfx) (G.xtso_rf_ghb hk ((A.rf u r).1 hrf))
 
 /-- The target of a mapped synchronisation is not read, or is a barrier: the head is a release
@@ -175,7 +179,8 @@ theorem pfbild_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b c : E}
       · rcases hp with rfl | hp
         · exact swBild_ghb A hk hsw
         · exact G.ghb_trans (G.ghb_von_ppo (ppo_von_gut ha hp)) (swBild_ghb A hk hsw)
-  | tail (b := b') h p' =>
+  | tail h p' =>
+      rename_i b'
       rcases h with hpo | hsw
       · have hp' : a = b' ∨ G.po a b' := by
           rcases hp with rfl | hp
@@ -197,7 +202,7 @@ theorem abbildung_hb_ghb (A : Abbildung H G g) (hk : G.XtsoKonsistent) {a b : F}
     (hcond : Gut G (g a) ∨ G.barriere (g b) ∨ G.ort (g a) = G.ort (g b)) (hh : H.hb a b) :
     G.ghb (g a) (g b) := by
   have p : PfadBild A (g a) (g b) := PfadBild.vonHb A hh
-  rcases PfadBild.zerlege hk.wf p with hp | ⟨c, d, hac, hsw, hdb⟩
+  rcases PfadBild.zerlege G hk.wf p with hp | ⟨c, d, hac, hsw, hdb⟩
   · rcases hcond with hgut | hrest
     · exact G.ghb_von_ppo (ppo_von_gut hgut hp)
     · rcases hrest with hbarr | ho
