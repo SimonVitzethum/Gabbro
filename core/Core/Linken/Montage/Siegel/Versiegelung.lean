@@ -76,7 +76,7 @@ theorem kopf_foldl_versiegelt (ms : List Modul) (acc : Fragment) (s : Zustand) (
     (hleacc : acc.code.length ≤ (s.lokal c).pc)
     (hnotbridge : b ≠ .springe 1)
     (head : kopf ((bindefragmente ms).foldl Fragment.anhaengen acc).code s c = some b) :
-    ∃ o m (letzter : Bool), (o, m) ∈ modulBaender ms acc.code.length ∧
+    ∃ o m letzter, (o, m) ∈ modulBaender ms acc.code.length ∧
       o ≤ (s.lokal c).pc ∧ (s.lokal c).pc < o + m.fragment.code.length ∧
       sprungZielInnen ((s.lokal c).pc - o) m.fragment.code.length b = true ∧
       modulAbgeschottet m letzter = true ∧
