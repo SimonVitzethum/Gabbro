@@ -22,7 +22,7 @@ theorem denSound_foreverBreak {functions : List BFunction} {before : Scope}
   intro rest
   cases body with
   | braces block =>
-      let innerRest : BCont before := BCont.cons (BFrame.foreverLoop (.braces block))
+      let innerRest : BCont (DenSubject.braced (.braces block) env).scope := BCont.cons (BFrame.foreverLoop (.braces block))
         (BCont.cons (BFrame.breakMark label env.toEnv)
           (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest))
       have start :
@@ -40,7 +40,9 @@ theorem denSound_foreverBreak {functions : List BFunction} {before : Scope}
       have cBodyEq : cBody =
           mk env.toEnv (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest)
             .running functions := by
-        simpa only [seek, Option.getD] using hc
+        rw [hc]
+        rw [seek]
+        simp only [Option.getD]
       subst cBody
       refine ⟨mk env.toEnv rest .running functions, ?_, ?_⟩
       · have tailRun : BaseSteps (startOfSubject (DenSubject.braced (.braces block) env)
@@ -54,8 +56,8 @@ theorem denSound_foreverBreak {functions : List BFunction} {before : Scope}
           change baseStep (mk env.toEnv
             (BCont.cons (BFrame.block (BBlock.done : BBlock result before before)) rest) .running functions) =
             some (mk env.toEnv rest .running functions)
-          simp only [baseStep, mk, stepFrameTotal, stepBlock]
-        simpa only [← start] using tailRun.tail (BaseStep.steps step)
+          simp only [baseStep, mk, stepFrameTotal, stepFrame, stepBlock]
+        simpa only [← start] using tailRun.trans (BaseStep.steps step)
       · simp only [DenTarget]
         rfl
 
