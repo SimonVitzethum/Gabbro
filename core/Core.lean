@@ -186,6 +186,7 @@ public import Core.Speicher.Litmus.Imm.Katalog
 public import Core.Speicher.Litmus.Imm.Hardware
 public import Core.Speicher.Litmus.Imm.AArch64
 public import Core.Speicher.Litmus.Imm.RiscV
+public import Core.Speicher.Litmus.Imm.Komposition
 
 public import Core.Katalog.Rows.RiscV.Katalog
 public import Core.Katalog.Rows.RiscV.Lowering.Katalog
