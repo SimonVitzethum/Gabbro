@@ -118,7 +118,15 @@ abbrev OtherStepGoodAussage : Prop :=
     core fragment. The remaining forms are covered by the explicit `OtherStepGoodAussage` premise. -/
 def BaseStepGoodAussage : Prop :=
   ∀ (invs : (l : LoopSite) → LoopInv l) (functions : List BFunction) {c target : BaseConfig},
-    OtherStepGoodAussage invs functions →
+    (∀ (invs' : (l : LoopSite) → LoopInv l) (functions' : List BFunction)
+        {c' target' : BaseConfig},
+      ConfigGood invs' functions' c' → BaseStep c' target' →
+      (match c'.rest with
+       | .cons (.loop _ _ _ _) _ => False
+       | .cons (.braced _ _) _ => False
+       | .cons (.block _) _ => False
+       | _ => True) →
+      ConfigGood invs' functions' target') →
     ConfigGood invs functions c → BaseStep c target → ConfigGood invs functions target
 
 theorem baseStep_good : BaseStepGoodAussage := by
