@@ -11,8 +11,8 @@ open Gabbro.Core.Ast.Semantik
 
 /-- A normal outcome cannot be the source of an abrupt propagation. This is the local uniqueness
     fact used by the sequential and loop rules when one branch completes normally. -/
-theorem Outcome.propagate_normal_false {result : Option (Ty .value)} {middle after : Scope}
-    {env : DenEnv middle} {outcome : Outcome result after}
+theorem Outcome.propagate_normal_false {result : Option (Ty .value)} {scope : Scope}
+    {env : DenEnv scope} {outcome : Outcome result}
     (prop : Outcome.propagate (.normal env) outcome) : False := by
   cases prop
 
@@ -21,10 +21,10 @@ theorem Outcome.propagate_normal_false {result : Option (Ty .value)} {middle aft
     forces the same constructor, and complementary Boolean guards or an abrupt normal outcome rule
     out every mismatch. Intermediate environments are recovered from the uniqueness of the head
     derivation, so no choice survives in the result. -/
-theorem Den.functional {functions : List BFunction} {subject : DenSubject}
-    {o₁ o₂ : Outcome subject.result subject.scope}
-    (left : Den functions subject o₁) (right : Den functions subject o₂) : o₁ = o₂ := by
-  revert o₂
+theorem Den.functionalAux {functions : List BFunction} {result : Option (Ty .value)}
+    (subject : DenSubject result) (o₁ : Outcome result)
+    (left : Den functions subject o₁) :
+    ∀ o₂, Den functions subject o₂ → o₁ = o₂ := by
   induction left with
   | empty env =>
       intro o₂ right
@@ -395,7 +395,7 @@ theorem Den.functional {functions : List BFunction} {subject : DenSubject}
       intro o₂ right
       cases right
       rfl
-  | break label env =>
+  | «break» label env =>
       intro o₂ right
       cases right
       rfl
@@ -586,6 +586,12 @@ theorem Den.functional {functions : List BFunction} {subject : DenSubject}
           exact (Outcome.propagate_normal_false (by assumption)).elim
       | rangeDone _ _ _ _ _ _ past =>
           omega
+
+/-- Denotation is functional: two derivations of the same subject have the same outcome. -/
+theorem Den.functional {functions : List BFunction} {result : Option (Ty .value)}
+    {subject : DenSubject result} {o₁ o₂ : Outcome result}
+    (left : Den functions subject o₁) (right : Den functions subject o₂) : o₁ = o₂ :=
+  Den.functionalAux subject o₁ left o₂ right
 
 end Gabbro.Core.Base.Den
 
