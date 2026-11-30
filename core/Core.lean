@@ -234,5 +234,17 @@ public import Core.Trusted.Proofs.Ref.TextbookSatisfiable
 public import Core.Ziel.PlanLuecken
 public import Core.Trusted.Axiomatic
 public import Core.Trusted.Proofs.Axiomatic.Constructions
+public import Core.Trusted.Proofs.Axiomatic.IndepACommon
+public import Core.Trusted.Proofs.Axiomatic.IndepATemporal
+public import Core.Trusted.Proofs.Axiomatic.IndepADisjoint
+public import Core.Trusted.Proofs.Axiomatic.IndepARaceFree
+public import Core.Trusted.Proofs.Axiomatic.IndepARaceFreeB
+public import Core.Trusted.Proofs.Axiomatic.IndepACurrent
+public import Core.Trusted.Proofs.Axiomatic.IndepANoLeak
+public import Core.Trusted.Proofs.Axiomatic.IndepAConfined
+public import Core.Trusted.Proofs.Axiomatic.IndepARightsShrink
+public import Core.Trusted.Proofs.Axiomatic.IndepALock
+public import Core.Trusted.Proofs.Axiomatic.IndepAAsk
+public import Core.Trusted.Proofs.Axiomatic.IndepADevice
 
 #check_core
