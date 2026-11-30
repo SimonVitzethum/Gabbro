@@ -279,9 +279,9 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                 · have hbforms :
                     (∃ name args bind, b0 = .rufe name args bind) ∨ (∃ name, b0 = .starte name) ∨
                       (∃ src typ, b0 = .zurueck src typ) ∨ b0 = .rueckVoid := by
-                    cases b0 <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true] at hcall ⊢ <;>
+                    cases b0 <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true] at hcall ⊢
+                    all_goals
                       first
-                      | trivial
                       | exact Or.inl ⟨_, _, _, rfl⟩
                       | exact Or.inr (Or.inl ⟨_, rfl⟩)
                       | exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
@@ -422,11 +422,9 @@ theorem eintrittAmSegmentStart (plan : Bauplan) (frag : Fragment)
                   (by rw [hnextI]; rfl)
                   (by simpa only [← hki] using hpc_i.1) (by simpa only [← hki] using hpc_i.2)
                   (by simpa only [← hki] using hstat_i)
-              · have hstatusgl : (ρ.zeit.zustand (k + 1)).status c = (ρ.zeit.zustand k).status c := by
+              ·                 have hstatusgl : (ρ.zeit.zustand (k + 1)).status c = (ρ.zeit.zustand k).status c := by
                   rw [hnextI]
-                  change Function.update (ρ.zeit.zustand k).status cc Status.laeuft c =
-                    (ρ.zeit.zustand k).status c
-                  rw [Function.update_of_ne (fun h => hcw h.symm)]
+                  simp only [Zustellzustand, Function.update_of_ne (fun h => hcw h.symm)]
                 have hclaeuft_k : (ρ.zeit.zustand k).status c = .laeuft := by
                   rw [← hstatusgl, hki]
                   exact hstat_i
