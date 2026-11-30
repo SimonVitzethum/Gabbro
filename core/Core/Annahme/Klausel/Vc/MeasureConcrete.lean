@@ -54,7 +54,7 @@ theorem measurePair_accepted {m n : Int} (h : n < m) :
 
 /-- A concrete interpretation premise: choose the assignment whose two slots are exactly the
     two measure values; membership and validity are decided, not assumed. -/
-def ConcreteMeasurePremise {scope : Scope} (condition : Expr scope .bool)
+def ConcreteMeasureIterationAussage {scope : Scope} (condition : Expr scope .bool)
     (measure : Measure scope) : Prop :=
   ∀ before after : Umgebung scope, exprBool before condition = true →
     measureValue after measure < measureValue before measure
@@ -70,7 +70,7 @@ theorem concreteMeasurePremiseAussage_erfuellbar : ConcreteMeasurePremiseAussage
     built from the two measure values. This is the concrete instance of the measure bridge;
     promoting it to the universally quantified `MeasureInterpretPremise` needs the body relation
     pinning the after-environment of an iteration. -/
-def IterationMeasurePremise {scope : Scope} (condition : Expr scope .bool)
+def IterationMeasurePremiseAussage {scope : Scope} (condition : Expr scope .bool)
     (measure : Measure scope) (before after : Umgebung scope) (φ : Formula) : Prop :=
   exprBool before condition = true →
     ∃ e : Env, e ∈ environments φ.sig ∧ Holds e φ ∧
@@ -81,7 +81,7 @@ def IterationMeasurePremise {scope : Scope} (condition : Expr scope .bool)
 theorem iterationMeasurePremise_concrete {scope : Scope} (condition : Expr scope .bool)
     (measure : Measure scope) (before after : Umgebung scope)
     (hdesc : measureValue after measure < measureValue before measure) :
-    IterationMeasurePremise condition measure before after
+    IterationMeasurePremiseAussage condition measure before after
       (measurePairFormula (measureValue before measure : Int) (measureValue after measure : Int)) := by
   intro _
   let m : Int := (measureValue before measure : Int)
