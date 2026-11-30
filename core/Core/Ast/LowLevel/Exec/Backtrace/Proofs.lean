@@ -86,7 +86,8 @@ theorem backtrace_satisfiable : BacktraceSatisfiableAussage := by
     refine ⟨0, ?_⟩
     simp only [codeName, s, List.find?_cons, beq_self_eq_true, Option.map_some]
   · have hw : walkBacktrace s s.stack (backtraceLimit s 4) = some values := by
-      decide
+      simp only [s, backtraceLimit, walkBacktrace, codeName, values, List.find?_cons,
+        beq_self_eq_true, Option.map_some]
     simp only [evaluateBacktrace, hw]
 
 end Gabbro.Core.Ast.LowLevel.Backtrace
