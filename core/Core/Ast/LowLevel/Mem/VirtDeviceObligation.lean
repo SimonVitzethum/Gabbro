@@ -28,6 +28,6 @@ theorem assignVmDeviceAussage : AssignVmDeviceAussage := by
     evaluateAssignVmDevice_exact.mp evaluated
   refine ⟨binding, vm, bindingFound, vmFound, ?_, rfl, rfl, rfl⟩
   simp only [MemFrame.withIoOwner, List.mem_cons]
-  exact Or.inl rfl
+  exact Or.inl trivial
 
 end Gabbro.Core.Ast.LowLevel
