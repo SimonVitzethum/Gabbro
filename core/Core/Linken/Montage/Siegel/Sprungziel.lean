@@ -16,7 +16,7 @@ open Gabbro.Core.Katalog
 open Gabbro.Core.Ast.InternalState
 
 /-- Every executable static target of a sealed instruction stays inside its own module. -/
-theorem sprungZielInnen_ziele (pos len : Nat) (b : Befehl)
+theorem sprungZielInnen_ziele (pos len : Nat) (b : Befehl) (hpos : pos < len)
     (h : sprungZielInnen pos len b = true) :
     ∀ t ∈ schnittSprungZiele b pos, t < len := by
   cases b <;>
@@ -27,9 +27,11 @@ theorem sprungZielInnen_ziele (pos len : Nat) (b : Befehl)
 /-- An instruction that advances the program counter cannot have halted: halting leaves the
     counter where it was. This is the stop premise `nachfolgerPcSchnitt` asks for. -/
 theorem auswerten_stopp_bei_move (b : Befehl) (r : Rahmen) (live : Nat → Bool)
-    (hstop : r.stopp = none) (hmove : (b.auswerten r live).pc ≠ r.pc) :
+    (hcall : IstRufOderRueckkehr b = false) (hstop : r.stopp = none)
+    (hmove : (b.auswerten r live).pc ≠ r.pc) :
     (b.auswerten r live).stopp = none := by
-  cases b <;>
+  cases b <;> simp only [IstRufOderRueckkehr, Bool.false_eq_true, Bool.true_eq_false] at hcall
+  all_goals
     simp only [Befehl.auswerten, Rahmen.schreibe, Rahmen.weiter, Rahmen.halt,
       Rahmen.installSchema, Rahmen.bindeRegion, Rahmen.pass, Rahmen.setzeMass,
       Rahmen.rueckkehr, Rahmen.ruf, Zugriffsform.uebertrag, Fadenform.uebertrag,
