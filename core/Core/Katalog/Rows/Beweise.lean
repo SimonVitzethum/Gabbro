@@ -54,4 +54,16 @@ theorem timingSemantics_leer (name : String) (before after : Nat) :
   rcases handled with ⟨s, membership, _, _⟩
   cases membership
 
+/-- The handled-state premise bundle is jointly satisfiable: the example row partitions l1-cache. -/
+theorem TimingStateHandledAussage.erfuellbar :
+    ∃ row name, TimingStateHandledAussage row name := by
+  refine ⟨beispielTimingRow, "l1-cache",
+    ⟨"l1-cache", .cache 1, some .ways, true, 2⟩, ?_, rfl, Or.inl rfl⟩
+  exact List.mem_cons_self
+
+/-- Being handled is not vacuous: the empty row handles no state. -/
+theorem TimingStateHandledAussage.nichtTrivial :
+    ∃ row name, ¬ TimingStateHandledAussage row name :=
+  ⟨[], "l1-cache", unprotected_by_default.2.2 "l1-cache"⟩
+
 end Gabbro.Core.Katalog
