@@ -22,6 +22,7 @@ def spatialSafeAt (s : State) : Step → Prop
       ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size
   | _ => True
 
+/-- Textbook spatial safety of a run: every step satisfies `spatialSafeAt` in the state before it. -/
 def SpatiallySafe (init : State) (steps : Run) : Prop := AllSteps init steps spatialSafeAt
 
 /-- Memory safety gives spatial safety: every access lies in a live extent. -/
@@ -38,6 +39,7 @@ def temporalSafeAt (s : State) : Step → Prop
       ∃ cell, s.cells via.loc = some cell ∧ cell.state = .live ∧ via.gen = cell.gen
   | _ => True
 
+/-- Textbook temporal safety of a run: every step satisfies `temporalSafeAt` in the state before it. -/
 def TemporallySafe (init : State) (steps : Run) : Prop := AllSteps init steps temporalSafeAt
 
 /-- Memory safety gives temporal safety: no use of a freed or stale cell. -/
@@ -99,6 +101,7 @@ def noStaleAt (s : State) : Step → Prop
   | .grant _ _ _ (some a) => (s.answered.filter fun m => m.qid = a.qid).getLast? = some a
   | _ => True
 
+/-- No stale effect in a run: every step satisfies `noStaleAt` in the state before it. -/
 def NoStaleEffect (init : State) (steps : Run) : Prop := AllSteps init steps noStaleAt
 
 /-- Freedom from time-of-check/time-of-use gives no stale effect: every effect rests on the
@@ -112,6 +115,7 @@ def ctxEndsCleanAt (s : State) : Step → Prop
   | .endCtx c => ¬ ∃ cap ∈ s.held c, ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ cell.state = .live
   | _ => True
 
+/-- Contexts end clean in a run: every step satisfies `ctxEndsCleanAt` in the state before it. -/
 def CtxEndsClean (init : State) (steps : Run) : Prop := AllSteps init steps ctxEndsCleanAt
 
 /-- Leak freedom gives clean context ends: no context ends holding a live allocation. -/

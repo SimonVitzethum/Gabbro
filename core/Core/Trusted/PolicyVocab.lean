@@ -68,8 +68,10 @@ structure PolicyData where
   genuine : List GenuineDecl := []
   deriving DecidableEq, Repr
 
+/-- Policy data that declares nothing. -/
 def PolicyData.empty : PolicyData := {}
 
+/-- The declarations of two policy data, concatenated field by field, `left` first. -/
 def PolicyData.merge (left right : PolicyData) : PolicyData :=
   { labels := left.labels ++ right.labels
     releases := left.releases ++ right.releases

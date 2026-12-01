@@ -33,6 +33,7 @@ inductive Token where
   | string (decoded : List Char)
   deriving DecidableEq
 
+/-- Text without meaning for the program: whitespace and the three kinds of comment. -/
 inductive Trivia where
   | whitespace
   | lineComment
@@ -40,6 +41,7 @@ inductive Trivia where
   | blockComment
   deriving DecidableEq
 
+/-- A piece of source text is either a token or trivia. -/
 inductive PieceKind where
   | semantic (token : Token)
   | trivia (kind : Trivia)
@@ -52,14 +54,17 @@ structure Piece where
   kind : PieceKind
   deriving DecidableEq
 
+/-- The span of source text a piece covers. -/
 def Piece.span (piece : Piece) : Span :=
   ⟨piece.start, piece.start + piece.spelling.length⟩
 
+/-- A token with the span of source text it was read from. -/
 structure LocatedToken where
   span : Span
   value : Token
   deriving DecidableEq
 
+/-- The tokens of a list of pieces, with their spans, trivia dropped. -/
 def semanticTokens : List Piece → List LocatedToken
   | [] => []
   | piece :: rest =>
@@ -67,6 +72,7 @@ def semanticTokens : List Piece → List LocatedToken
     | .semantic token => ⟨piece.span, token⟩ :: semanticTokens rest
     | .trivia _ => semanticTokens rest
 
+/-- The source text of a list of pieces: their spellings, concatenated. -/
 def spellings : List Piece → RawText
   | [] => []
   | piece :: rest => piece.spelling ++ spellings rest
