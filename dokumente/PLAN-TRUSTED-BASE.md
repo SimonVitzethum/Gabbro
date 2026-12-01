@@ -101,20 +101,30 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    handed to every later event of the receiver). B has 18 independent guarantees, A 15 step guarantees; each is
    refuted by a run that breaks only it. Barriers, device phases, declared jumps, suspension, erase-before-reuse
    and unmap-before-reuse are mapped onto order obligations by the abstraction.
-4. **The ideal run `I` in the trusted base.** The generic construction from a step relation with marked
-   linearisation points: whole error-free units, catalogue events unchanged; the model supplies `Impl`.
-5. **Differences of A and B.** Decide each by the stronger variant in both: handing a handle to another context
-   needs a synchronisation in B (a grant before the first use by the receiver, a completed revoke before reuse);
-   address reuse after a free; a cell with a secret at a domain switch (erased before, not written since). These
-   are the places where the earlier proof of bridge B had to restrict runs.
-6. **Bridge A** from the language machine: the abstraction of its state to `Ref.State` and of its events to
+4. **The ideal run `I` in the trusted base.** Done (`Trusted/Ideal`): built from any implementation machine
+   (steps, the context of each step, visible steps, error steps). A unit of a context runs until its next
+   step would be visible, so the machine cannot choose its units; an ideal step is a whole error-free unit or
+   one error-free step of the environment. `RefinesIdeal` is stated at every cut where no context is inside a
+   unit. Proved: every ideal run is an error-free run of the implementation with the same visible labels; a
+   one-step machine refines it; a machine with a race (a value read between a visible step and the silent
+   write after it) does not.
+5. **Differences of A and B.** Done, each by the stronger variant: a lock is acquired only when free (B
+   states mutual exclusion); an effect cites only an answer its own context received; erasure covers whole
+   cells and counts the creation of a cell as its zeroing in both; only freed memory is reused and a free is
+   handed to the reuse in B (quarantined or revoked memory is never reused); a spawned context starts in the
+   domain its spawn names in B. Further differences show up as unprovable steps of the bridges.
+6. **Bridge A** (last, once the machine of `core/` is complete) from the language machine: the abstraction of its state to `Ref.State` and of its events to
    `Ref.Step`, total on memory, authority and outside effects, and `Realization.Correct` for its accepted
    programs under the hardware rows.
 7. **Bridge B** from the same abstraction: every run, read as events, is a consistent execution of B. The reading
    of a reference run as events (`readB`) and the invariants proved for it earlier are in git history
    (`proof(core): bridge B …`) and can be reused.
-8. **Pins and goal chain.** Pin A, B, the abstraction and both bridges; derive the goal theorems from them, show
-   the `Spec.lean` diff, and name the new goal files in `AGENTS.md`.
+8. **Pins and goal shape.** Done: `Trusted/Reading` reads a run of A as an execution of B for every machine;
+   `Trusted/Goal` states `GabbroGoal L` for a model `L` (a realisation of A and the context of every step):
+   A correct, every run of an accepted program consistent in B, every accepted program refines its ideal
+   run, whose visible steps are exactly those that emit a step of A. Pinned: `GabbroGoal`, `IdealNonVacuous`,
+   `NonVacuousB`, `Realization.Correct` and the non-emptiness statements of A. Open: `gabbro_goal` for the
+   model of `core/` after step 6 and 7, done last, once that machine is complete.
 
 ## 5. Who writes what
 
