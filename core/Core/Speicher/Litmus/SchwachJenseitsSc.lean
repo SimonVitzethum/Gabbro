@@ -94,15 +94,15 @@ instance : Finite SbEv :=
 /-- The events of one thread of the store-buffering graph are ordered by program order. -/
 theorem sbFaden_po (a b : SbEv) (h : sbFaden a = sbFaden b) (hne : a ≠ b) :
     (sbGraph .rlx).po a b ∨ (sbGraph .rlx).po b a := by
-  cases a <;> cases b <;>
-    first | exact absurd rfl hne
-      | exact absurd h (by decide)
-      | exact Or.inl (Or.inl ⟨rfl, by decide⟩)
-      | exact Or.inr (Or.inl (Or.inl ⟨rfl, by decide⟩))
-      | exact Or.inl (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-      | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-      | exact Or.inl (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
-      | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+  cases a <;> cases b <;> first
+    | exact absurd rfl hne
+    | exact absurd h (by decide)
+    | exact Or.inl (Or.inl ⟨rfl, by decide⟩)
+    | exact Or.inr (Or.inl (Or.inl ⟨rfl, by decide⟩))
+    | exact Or.inl (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+    | exact Or.inl (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
 
 /-- **The graph machine reaches store buffering with relaxed atomics**: the store-buffering
     graph in mode `rlx` (both reads observe the initial writes) is consistent, complete and
@@ -178,10 +178,12 @@ theorem drfScInterleaving_erfuellbar :
 theorem drfScInterleaving_nichtTrivial :
     ∃ (E Ort Wert : Type) (G : Graph E Ort Wert), G.Konsistent ∧ ¬ G.NurSC := by
   refine ⟨SbEv, Bool, Nat, sbGraph .rlx, (sb_ohne_sc_erlaubt .rlx (by decide)).1, ?_⟩
-  rintro hn
-  obtain ⟨h1 | h1⟩ := hn a1
-  · simp only [Graph.na, Graph.modus, sbGraph, sbLab, reduceCtorEq] at h1
-  · simp only [Graph.sc, Graph.modus, sbGraph, sbLab, reduceCtorEq] at h1
+  intro hn
+  have n1 : ¬ (sbGraph .rlx).na a1 := by
+    simp only [Graph.na, Graph.modus, sbGraph, sbLab, reduceCtorEq]
+  have n2 : ¬ (sbGraph .rlx).sc a1 := by
+    simp only [Graph.sc, Graph.modus, sbGraph, sbLab, reduceCtorEq]
+  exact (hn a1).elim n1 n2
 
 /-! ## Every hardware execution of a lowered program is an RC11 execution -/
 
