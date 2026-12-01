@@ -13,8 +13,8 @@
     only state where the predicate is currently discharged (`antworten = []`) it holds for every
     such function, so the parameter is inert there.
 
-  (The `ReihenStabil`/`stabil`-branch findings are fixed: stability is now bound to the
-  catalogue row, see `Core.Aussen.Bindung`.)
+  (The former `ReihenStabil`/`stabil`-branch findings are removed: no row states stability,
+  see `Core.Aussen.Bindung`.)
 -/
 module
 

@@ -370,12 +370,12 @@ def staleFrage : Frage where
   operation := .read
 
 /-- On the empty outside snapshot no question is valid at commit: every access fails the
-    same-event check and no row stability covers the object. -/
+    same-event check. -/
 theorem stale_nicht_gueltig (p : Plattform) :
     ¬ Aussen.GueltigBeiCommit p AussenSicht.leer staleFrage := by
   apply fruehere_provenienz_verweigert p _ _
     ⟨staleFrage.handle, staleFrage.operation.required⟩ List.mem_cons_self
-    staleFrage.handle.origin rfl ?_ (Aussen.hosted_nicht_stabil _ _ rfl)
+    staleFrage.handle.origin rfl ?_
   show staleFrage.handle.origin ≠ _
   intro hcon
   exact nomatch hcon

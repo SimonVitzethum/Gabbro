@@ -1,19 +1,17 @@
 /-
   File:      core/Core/Aussen/Frage/OhneStabil.lean
-  Subject:   W2 outside-universal — validity at commit without the row-stability branch.
+  Subject:   W2 outside-apply — validity at commit without any row-stability branch.
 
-  `GueltigBeiCommit` has two disjuncts: the same-event check (`frisch`) and the row
-  stability (`stabil`) that the selected row assures for the declared `cProcess`
-  object. The stability disjunct is a contract of outside software (a foreign
-  process): under the four-assumption goal it is no premise of any leg. The new duty
-  `GueltigOhneStabil` keeps only the same-event check; `CommitOhneStabilAussage`
-  shows it is established by every successful atomic answer and refused on a changed
-  outside, for EVERY touched access, with no stability premise at all.
+  `GueltigBeiCommit` has only the same-event check (`frisch`): no row states stability
+  for any object. The duty `GueltigOhneStabil` is the same check by name, kept so the
+  migration diff stays readable; `CommitOhneStabilAussage` shows it is established by
+  every successful atomic answer and refused on a changed outside, for EVERY touched
+  access, with no stability premise at all.
 
-  The old stability branch is the counterexample: `commitOhneStabil_nichtTrivial` names
-  the `cProcess` question the row used to validate on the empty snapshot, which the
-  new duty refuses. A program that relied on foreign-process stability is rejected by
-  the checker; a program that revalidates at commit is unaffected.
+  The removed stability branch stays refuted: `commitOhneStabil_entfernt` shows a
+  question whose same-event check fails is not valid at commit. A program that relied
+  on foreign-process stability is rejected by the checker; a program that revalidates
+  at commit is unaffected.
 -/
 module
 
@@ -89,17 +87,12 @@ theorem commitOhneStabil_erfuellbar :
   obtain ⟨s, q, a, _, reply, ok⟩ := gueltig_erfuellbar .x86_64 []
   exact ⟨.x86_64, s, q, a, commitOhneStabil_atomar reply ok, reply, ok⟩
 
-/-- **The checker newly refuses**: the `cProcess` question the row stability used to
-    validate on the empty snapshot fails the same-event check. A program relying on
-    foreign-process stability is rejected; revalidation at commit is unaffected. -/
-theorem commitOhneStabil_nichtTrivial :
-    ∃ (p : Plattform) (s : AussenSicht) (q : Frage),
-      GueltigBeiCommit p s q ∧ ¬ GueltigOhneStabil p s q := by
-  obtain ⟨p, s, q, gueltig, strikt⟩ := stabil_zweig_erfuellbar
-  refine ⟨p, s, q, gueltig, ?_⟩
-  simp only [GueltigOhneStabil]
-  intro h
-  rw [strikt] at h
-  exact Bool.false_ne_true h
+/-- **The removed stability branch stays refuted**: a question whose same-event check
+    fails on a snapshot is not valid at commit on it. What only the old stability branch
+    validated is now refused. -/
+theorem commitOhneStabil_entfernt (p : Plattform) (s : AussenSicht) (q : Frage)
+    (strikt : q.zugriffe.all (s.gueltig q.endpoint) = false) :
+    ¬ GueltigBeiCommit p s q :=
+  stabil_zweig_entfernt p s q strikt
 
 end Gabbro.Core.Aussenfrage
