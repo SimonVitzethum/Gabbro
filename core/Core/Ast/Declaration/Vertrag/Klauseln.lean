@@ -89,20 +89,20 @@ inductive GivesReads (scope : Scope) : List Token → Option (Expr scope .bool) 
   | present (e : Expr scope .bool) : ExprReads scope 0 input e rest →
       GivesReads scope (keyword "gives" :: input) (some e) rest
 
-/-- One or more retained names after `keeps`, comma-separated and terminated
-    by a semicolon. The word is read as data with a side condition. -/
-inductive KeepsNameList : List Token → List {name : Identifier // keepsName name} → List Token → Prop where
-  | single (name : Identifier) (wort : List Char) (ok : keepsName name) (eq : wort = name.val) :
-      KeepsNameList (.word wort :: semicolon :: rest) [⟨name, ok⟩] rest
-  | cons (name : Identifier) (wort : List Char) (ok : keepsName name) (eq : wort = name.val) :
+/-- One or more retained names after `keeps`, comma-separated. A single name
+    is read only when no comma follows, so the grammar is unambiguous. -/
+inductive KeepsNameList : List Token → List Identifier → List Token → Prop where
+  | single (name : Identifier) (ok : keepsName name) (noComma : ∀ tail, rest ≠ comma :: tail) :
+      KeepsNameList (.word name.val :: rest) [name] rest
+  | cons (name : Identifier) (ok : keepsName name) :
       KeepsNameList tailInput tail rest →
-      KeepsNameList (.word wort :: comma :: tailInput) (⟨name, ok⟩ :: tail) rest
+      KeepsNameList (.word name.val :: comma :: tailInput) (name :: tail) rest
 
 /-- The `keeps` frame of a function contract (surface `SKlausel.keeps`). -/
-inductive KeepsReads : List Token → List {name : Identifier // keepsName name} → List Token → Prop where
+inductive KeepsReads : List Token → List Identifier → List Token → Prop where
   | absent (closed : ∀ tail, rest ≠ keyword "keeps" :: tail) : KeepsReads rest [] rest
-  | present (names : List {name : Identifier // keepsName name}) :
-      KeepsNameList input names rest → KeepsReads (keyword "keeps" :: input) names rest
+  | present (names : List Identifier) : KeepsNameList input names rest →
+      KeepsReads (keyword "keeps" :: input) names rest
 
 /-- The `induc` induction principle (surface `SKlausel.induc`). A missing
     principle defaults to `nat`, so earlier programs keep their spelling. The word
@@ -191,18 +191,21 @@ theorem GivesReads.deterministic (read : GivesReads scope input selected rest) :
 theorem KeepsNameList.deterministic (read : KeepsNameList input names rest) :
     ∀ {names' rest'}, KeepsNameList input names' rest' → names = names' ∧ rest = rest' := by
   induction read with
-  | single name wort ok eq =>
+  | single name ok noComma =>
       intro names' rest' read'
+      generalize h : name.val = spelling at read'
       cases read' with
-      | single name' wort' ok' eq' =>
-          have hword : wort = wort' := by assumption
-          have hname : name = name' := Subtype.ext (eq.symm.trans (hword.trans eq'))
-          subst hname
-          rfl
-  | cons name wort ok eq _ tail ih =>
+      | single name' _ _ =>
+          cases Subtype.ext h
+          exact ⟨rfl, rfl⟩
+      | cons name' _ _ => exact (noComma _ rfl).elim
+  | cons name ok tail ih =>
       intro names' rest' read'
+      generalize h : name.val = spelling at read'
       cases read' with
-      | cons _ _ _ _ tail' _ =>
+      | single _ _ noComma' => exact (noComma' _ rfl).elim
+      | cons name' _ tail' =>
+          cases Subtype.ext h
           obtain ⟨heq, oeq⟩ := ih tail'
           cases heq
           exact ⟨rfl, oeq⟩
@@ -276,8 +279,8 @@ theorem GivesReads.consumes (read : GivesReads scope input selected rest) : rest
 
 theorem KeepsNameList.consumes (read : KeepsNameList input names rest) : rest <:+ input := by
   induction read with
-  | single _ _ _ _ => exact (List.suffix_cons _ _).trans (List.suffix_cons _ _)
-  | cons _ _ _ _ tail ih => exact ih.trans ((List.suffix_cons _ _).trans (List.suffix_cons _ _))
+  | single _ _ _ => exact List.suffix_cons _ _
+  | cons _ _ _ ih => exact ih.trans ((List.suffix_cons _ _).trans (List.suffix_cons _ _))
 
 theorem KeepsReads.consumes (read : KeepsReads input names rest) : rest <:+ input := by
   cases read with
