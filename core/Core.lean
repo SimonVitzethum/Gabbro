@@ -235,6 +235,9 @@ public import Core.Ast.Expression.XKind.Meaning
 public import Core.Ast.Expression.XKind.Fussabdruck
 public import Core.Ast.Expression.XKind.Stabil
 public import Core.Ast.Expression.XKind.Proofs
+public import Core.Ast.Expression.XKind.Pruefer
+public import Core.Ast.Expression.XKind.Anschluss
+public import Core.Ast.Expression.XKind.Gegenprogramme
 public import Core.Speicher.Litmus.X86Tso.Paper
 public import Core.Linken.Montage.LinkAkzeptanzInhalt
 public import Core.Ast.Inventory.Entries.PointerTypeUseEigen
