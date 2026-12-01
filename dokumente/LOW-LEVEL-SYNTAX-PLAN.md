@@ -790,7 +790,51 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
   a documented ISA (AMD RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is reachable only
   through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
   an environment row; the checked meaning of the kernel and the guarantees of the driver hold either way, and the
-  device-side bytes rest on that row.
+   device-side bytes rest on that row.
+
+### 4.20.1 Rendering: geometry, fragment, pipeline, draw
+
+One geometry form covers mesh and amplification outputs over `grid(n) group(g)` and
+`indexed(idx, topology) group(g)` sources, one lane per referenced vertex:
+
+```gabbro
+kernel fn shadeMesh over grid(64) group(8) -> mesh<V, P, max 256 vertices, max 256 primitives> cost 100 else tooMany;
+kernel fn shadeVert over indexed(idx, triangle) group(8) -> mesh<V, P, max 256 vertices, max 128 primitives> cost 100 else tooMany;
+kernel fn shadeAmp over grid(16) group(4) -> launch<ShadeMesh, Payload, max 64 groups> cost 60 else tooMany;
+```
+
+Body: `mesh.vertex(i, v)`, `mesh.primitive(j, triangle(a, b, c))`, `mesh.counts(nv, np)` exactly once in
+group-uniform control flow, `lane.vertex()`, `group.lane()`, `grid.group()`. No tessellation or geometry shaders.
+
+```gabbro
+kernel fn shadeFrag(v: V) over fragments -> color 1 depth less cost 50 else noTarget;
+```
+
+Input is exactly the vertex type `V` of the geometry; `position` is the mandatory `clip` field, others are
+`smooth` or `flat`. `discard`, derivatives and implicit mip levels only in quad-uniform control flow.
+
+```gabbro
+pipeline shadePipe for rdna {
+  geometry shadeMesh;
+  raster { cull back; front ccw; samples 4; }
+  depth { test less; write 1; format 1; }
+  fragment shadeFrag;
+  targets { color 1 blend alpha; }
+  else noPipe;
+}
+draw { pipeline shadePipe; groups 3; args shadeArgs; targets shadeTargets; else hung; }
+```
+
+The pipeline is typed and compiled ahead of time into the image (`image.pipeline(NAME)` yields
+`accel_pipeline<NAME>`); the draw packet is its typed layout. There is no run-time, no start path and no
+Vulkan interface in the compiler; the driver is program code. Fixed function (vertex fetch, primitive
+assembly, mesh hardware, rasterizer/MSAA/Hi-Z, depth/stencil, blending, texture filter) is catalogue rows
+per family (AMD RDNA/CDNA, Intel Xe documented; NVIDIA only through a vendor component as an environment
+row); pipeline state is typed parameters of these rows. Stage meaning: lanes per source, interpolation,
+raster coverage as row behaviour (every result the row allows); Early-Z is an optimisation without meaning
+change. Checker: geometry output equals fragment input per field, counts under maxima, primitive indices
+under vertex count, `counts` exactly once uniform, derivatives quad-uniform, fragments write only bound
+targets in declared format, cost bound per stage; memory, isolation, NI and erasure as for compute kernels.
 
 ### 4.21 Time protection between domains (B41)
 
