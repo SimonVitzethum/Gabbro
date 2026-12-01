@@ -57,7 +57,7 @@ def ZielDaten.vcpuRegisterNames (z : ZielDaten) : List String := z.registerNamen
     widths, as the former paging row did. -/
 theorem x86_vcpuWidth (width : Nat) :
     Plattform.x86_64.ziel.vcpuWidth width = (width == 64 || width == 16 || width == 32) := by
-  simp only [ZielDaten.vcpuWidth, Plattform.ziel, Bool.true_and]
+  simp only [ZielDaten.vcpuWidth, Plattform.ziel, Bool.true_and, Bool.or_assoc]
 
 /-- Meaning preservation per row: the AArch64 and RISC-V rows answer only the
     64-bit width, as their former paging rows did. -/
