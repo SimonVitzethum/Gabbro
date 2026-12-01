@@ -150,8 +150,8 @@ theorem renderTargetsWrittenOnly_run : RenderTargetsWrittenOnlyRunAussage := by
       exact (List.not_mem_nil hmem).elim
   | cons head rest ih =>
       intro pre op r hmem hchan
-      generalize hstep : renderDrawStep s head = p
-      rcases p with ⟨mid, rstep⟩
+      obtain ⟨mid, rstep, hstep⟩ : ∃ a b, renderDrawStep s head = (a, b) :=
+        ⟨(renderDrawStep s head).1, (renderDrawStep s head).2, rfl⟩
       have hunfold : renderRunDraws s (head :: rest) =
           (s, head, rstep) :: renderRunDraws mid rest := by
         simp only [renderRunDraws, hstep]
@@ -186,8 +186,8 @@ theorem renderIndexInBounds_run : RenderIndexInBoundsRunAussage := by
       exact (List.not_mem_nil hmem).elim
   | cons head rest ih =>
       intro pre op r hmem hchan
-      generalize hstep : renderGeomStep s head = p
-      rcases p with ⟨mid, rstep⟩
+      obtain ⟨mid, rstep, hstep⟩ : ∃ a b, renderGeomStep s head = (a, b) :=
+        ⟨(renderGeomStep s head).1, (renderGeomStep s head).2, rfl⟩
       have hunfold : renderRunGeoms s (head :: rest) =
           (s, head, rstep) :: renderRunGeoms mid rest := by
         simp only [renderRunGeoms, hstep]
@@ -221,8 +221,8 @@ theorem renderCountsOnce_run : RenderCountsOnceRunAussage := by
       exact (List.not_mem_nil hmem).elim
   | cons head rest ih =>
       intro pre op r hmem hchan g decl hr hdecl
-      generalize hstep : renderGeomStep s head = p
-      rcases p with ⟨mid, rstep⟩
+      obtain ⟨mid, rstep, hstep⟩ : ∃ a b, renderGeomStep s head = (a, b) :=
+        ⟨(renderGeomStep s head).1, (renderGeomStep s head).2, rfl⟩
       have hunfold : renderRunGeoms s (head :: rest) =
           (s, head, rstep) :: renderRunGeoms mid rest := by
         simp only [renderRunGeoms, hstep]
@@ -274,7 +274,9 @@ theorem renderTargetsWrittenOnlyRun_erfuellbar :
   have hAdm : drawAdmissible drawWitnessState 0 3 = true := by decide
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateDraw drawWitnessState 0 3 7 =
       some (mid, .drawSubmitted 0 3) :=
-    ⟨_, by simp only [evaluateDraw, hAdm, reduceCtorEq, if_false]⟩
+    ⟨_, by
+      simp only [evaluateDraw, hAdm, reduceCtorEq, if_false]
+      rfl⟩
   have hstep : renderDrawStep drawWitnessState drawWitnessOp =
       (mid, .drawSubmitted 0 3) := by
     simp only [renderDrawStep, drawWitnessOp, hev]
@@ -300,7 +302,9 @@ theorem renderTargetsWrittenOnlyRun_refused :
   have hAdm : drawAdmissible drawRefusedState 0 3 = false := rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateDraw drawRefusedState 0 3 7 =
       some (mid, .elseRender 7) :=
-    ⟨_, by simp only [evaluateDraw, hAdm, if_true]⟩
+    ⟨_, by
+      simp only [evaluateDraw, hAdm, if_true]
+      rfl⟩
   have hstep : renderDrawStep drawRefusedState drawWitnessOp =
       (mid, .elseRender 7) := by
     simp only [renderDrawStep, drawWitnessOp, hev]
@@ -340,7 +344,9 @@ theorem renderIndexInBoundsRun_erfuellbar :
   have hAdm : geometryAdmissible geomWitnessState 0 = true := by decide
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateGeometry geomWitnessState 0 7 =
       some (mid, .geometryOk 0) :=
-    ⟨_, by simp only [evaluateGeometry, hAdm, reduceCtorEq, if_false]⟩
+    ⟨_, by
+      simp only [evaluateGeometry, hAdm, reduceCtorEq, if_false]
+      rfl⟩
   have hstep : renderGeomStep geomWitnessState geomWitnessOp =
       (mid, .geometryOk 0) := by
     simp only [renderGeomStep, geomWitnessOp, hev]
@@ -364,7 +370,9 @@ theorem renderIndexInBoundsRun_refused :
   have hAdm : geometryAdmissible geomRefusedState 0 = false := rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateGeometry geomRefusedState 0 7 =
       some (mid, .elseRender 7) :=
-    ⟨_, by simp only [evaluateGeometry, hAdm, if_true]⟩
+    ⟨_, by
+      simp only [evaluateGeometry, hAdm, if_true]
+      rfl⟩
   have hstep : renderGeomStep geomRefusedState geomWitnessOp =
       (mid, .elseRender 7) := by
     simp only [renderGeomStep, geomWitnessOp, hev]
@@ -392,7 +400,9 @@ theorem renderCountsOnceRun_erfuellbar :
   have hGet : geomWitnessState.geometries[0]? = some geomWitnessDecl := rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateGeometry geomWitnessState 0 7 =
       some (mid, .geometryOk 0) :=
-    ⟨_, by simp only [evaluateGeometry, hAdm, reduceCtorEq, if_false]⟩
+    ⟨_, by
+      simp only [evaluateGeometry, hAdm, reduceCtorEq, if_false]
+      rfl⟩
   have hstep : renderGeomStep geomWitnessState geomWitnessOp =
       (mid, .geometryOk 0) := by
     simp only [renderGeomStep, geomWitnessOp, hev]
@@ -420,7 +430,9 @@ theorem renderCountsOnceRun_refused : RenderCountsOnceRunRefusedAussage := by
   have hAdm : geometryAdmissible geomRefusedState 0 = false := rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateGeometry geomRefusedState 0 7 =
       some (mid, .elseRender 7) :=
-    ⟨_, by simp only [evaluateGeometry, hAdm, if_true]⟩
+    ⟨_, by
+      simp only [evaluateGeometry, hAdm, if_true]
+      rfl⟩
   have hstep : renderGeomStep geomRefusedState geomWitnessOp =
       (mid, .elseRender 7) := by
     simp only [renderGeomStep, geomWitnessOp, hev]
