@@ -28,7 +28,7 @@ theorem unvermittelter_commit_verweigert {L Ort Wert Raum Lok Grund Bedingung Wa
   have equal := List.append_cancel_left (ledger.symm.trans record)
   obtain ⟨reply, ⟨sel, hatom⟩, ok⟩ := (check effect (equal ▸ mem)).2.2.2 H hw konform
   rw [konform.1, hleer] at hatom
-  have herr := Aussen.atomar_ungueltig (p := E.katalog.plattform) (s := AussenSicht.leer)
+  have herr := atomar_ungueltig (p := E.katalog.plattform) (s := AussenSicht.leer)
     (q := effect.frage) hop hall
   have heq : reply = ⟨AussenSicht.leer.herkunft effect.frage.handle.origin.object, [],
       .error .staleOrDenied⟩ := Entscheidung.antwort.inj (hatom.symm.trans herr)
