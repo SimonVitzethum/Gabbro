@@ -22,7 +22,7 @@ open Gabbro.Core.Ref
 def evsBg : List Ev := [.alloc 0 0 1 0 0 0 .data 0 1]
 
 /-- The run for budget independence. -/
-def xBudget : Execution := Execution.ofList evsBg (fun _ => 0) (fun _ => [])
+def xBudget : Execution := Execution.ofList evsBg (fun _ => 0)
 
 /-- The only event of the budget run is its allocation. -/
 theorem xBudget_cases : ∀ i (e : Ev), xBudget.event i = some e →
@@ -70,7 +70,7 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
 theorem xBudget_hb : ∀ a b, Hb xBudget a b → a < b := ofList_hb_lt xBudget_noSw
 
 /-- The budget run is well formed. -/
-theorem xBudget_wf : xBudget.WellFormed := ofList_wellFormed _ _ _ xBudget_noSw
+theorem xBudget_wf : xBudget.WellFormed := ofList_wellFormed _ _ xBudget_noSw
 
 /-- The budget run is temporally safe. -/
 theorem xBudget_temporal : Temporal xBudget := by
@@ -81,7 +81,7 @@ theorem xBudget_temporal : Temporal xBudget := by
     exact (hu : False).elim
   · intro f g base gen hf hg
     simp only [Execution.Ends] at hf
-    rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rcases xBudget_mem_cases (xBudget_mem_of heq) with h <;> cases h
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, heq⟩ := hca
@@ -97,12 +97,9 @@ theorem xBudget_temporal : Temporal xBudget := by
     exact ha0.trans hb0.symm
 
 /-- The budget run satisfies every guarantee but budgets. -/
-theorem xBudget_rest : Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget ∧
-    Current xBudget ∧ NoLeak xBudget ∧ Confined xBudget ∧ RightsShrink xBudget ∧
-    LockDiscipline xBudget ∧ AskProvenance xBudget ∧ DevicePhase xBudget ∧ ActiveOnly xBudget ∧
-    CrashConsistent xBudget ∧ ConstTime xBudget 0 ∧ BarrierComplete xBudget ∧ JumpDeclared xBudget ∧
-    NoDownFlow xBudget ∧ CryptoHygiene xBudget ∧ Erasure xBudget ∧ TakeBackOrder xBudget := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+theorem xBudget_rest :
+    Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget ∧ Current xBudget ∧ NoLeak xBudget ∧ Confined xBudget ∧ RightsShrink xBudget ∧ LockDiscipline xBudget ∧ AskProvenance xBudget ∧ ConstTime xBudget 0 ∧ NoDownFlow xBudget ∧ CryptoHygiene xBudget ∧ Erasure xBudget := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hi
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
@@ -161,30 +158,7 @@ theorem xBudget_rest : Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c dev phase hi
-    have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · intro i e hi hin
-    obtain ⟨s, hs, hstat, _⟩ := hin
-    rcases hstat with h | ⟨k, h⟩ <;>
-      (have hc := xBudget_cases s _ h;
-       rcases hc with ⟨_, heq⟩
-       cases heq)
-  · intro i hi w l hw hb
-    have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
   · intro i c a b dur hi
-    have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
-    all_goals
-      have hc := xBudget_cases i _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
-  · intro i c s hi
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -210,10 +184,6 @@ theorem xBudget_rest : Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c h hi n size owner label kind purpose hcr hlabel
-    have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
 
 /-- The budget run violates budgets: one charged unit exceeds the zero budget. -/
 theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
@@ -232,11 +202,11 @@ theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
 
 /-- Budgets are independent: the budget run satisfies every other guarantee. -/
 theorem budgetsMet_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 21 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[21]! := by
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget)[j]!) ∧
+    ¬ (GuaranteeList x d budget)[15]! := by
   refine ⟨xBudget, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 22 := hj
+    have hj' : j < 16 := hj
     interval_cases j
     · show xBudget.WellFormed; exact xBudget_wf
     · show Spatial xBudget; exact xBudget_rest.1
@@ -249,23 +219,17 @@ theorem budgetsMet_independent : ∃ x d budget,
     · show RightsShrink xBudget; exact xBudget_rest.2.2.2.2.2.2.1
     · show LockDiscipline xBudget; exact xBudget_rest.2.2.2.2.2.2.2.1
     · show AskProvenance xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.1
-    · show DevicePhase xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.1
-    · show ActiveOnly xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.1
-    · show CrashConsistent xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.1
-    · show ConstTime xBudget 0; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show BarrierComplete xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show JumpDeclared xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show NoDownFlow xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show CryptoHygiene xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show Erasure xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show TakeBackOrder xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+    · show ConstTime xBudget 0; exact xBudget_rest.2.2.2.2.2.2.2.2.2.1
+    · show NoDownFlow xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.1
+    · show CryptoHygiene xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.1
+    · show Erasure xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2
     · exact (hne rfl).elim
   · show ¬ BudgetsMet xBudget (fun _ => some 0); exact xBudget_viol
 
 /-- The ill-formed run: no events, but program order relates everything to everything. -/
 def xWfBad : Execution :=
   { size := 0, event := fun _ => none, po := fun _ _ => True, handoff := fun _ _ => False,
-    domain0 := fun _ => 0, members := fun _ => [] }
+    domain0 := fun _ => 0 }
 
 /-- The ill-formed run has no events. -/
 theorem xWfBad_event (i : Nat) : xWfBad.event i = none := rfl
@@ -273,11 +237,10 @@ theorem xWfBad_event (i : Nat) : xWfBad.event i = none := rfl
 /-- Every event-based guarantee holds vacuously over the ill-formed run. -/
 theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧ RaceFree xWfBad ∧
     Current xWfBad ∧ NoLeak xWfBad ∧ Confined xWfBad ∧ RightsShrink xWfBad ∧
-    LockDiscipline xWfBad ∧ AskProvenance xWfBad ∧ DevicePhase xWfBad ∧ ActiveOnly xWfBad ∧
-    CrashConsistent xWfBad ∧ ConstTime xWfBad 0 ∧ BarrierComplete xWfBad ∧ JumpDeclared xWfBad ∧
-    NoDownFlow xWfBad ∧ CryptoHygiene xWfBad ∧ Erasure xWfBad ∧ TakeBackOrder xWfBad ∧
+    LockDiscipline xWfBad ∧ AskProvenance xWfBad ∧ ConstTime xWfBad 0 ∧
+    NoDownFlow xWfBad ∧ CryptoHygiene xWfBad ∧ Erasure xWfBad ∧
     BudgetsMet xWfBad (fun _ => some 0) := by
-  refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hi
     rw [xWfBad_event] at hi
     cases hi
@@ -286,7 +249,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     cases hi
   · intro f g base gen hf hg
     simp only [Execution.Ends] at hf
-    rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rw [xWfBad_event] at heq <;> cases heq
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, heq⟩ := hca
@@ -328,23 +291,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · intro i c m hi
     rw [xWfBad_event] at hi
     cases hi
-  · intro i c dev phase hi
-    rw [xWfBad_event] at hi
-    cases hi
-  · intro i e hi hin
-    rw [xWfBad_event] at hi
-    cases hi
-  · intro i hi w l hw hb
-    rw [xWfBad_event] at hi
-    cases hi
   · intro i c a b dur hi
-    rw [xWfBad_event] at hi
-    cases hi
-  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
-    all_goals
-      rw [xWfBad_event] at hi
-      cases hi
-  · intro i c s hi
     rw [xWfBad_event] at hi
     cases hi
   · intro i c m ch r a hi
@@ -362,9 +309,6 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
       rw [xWfBad_event] at hi
       cases hi
   · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    rw [xWfBad_event] at hi
-    cases hi
-  · intro i c h hi n size owner label kind purpose hcr hlabel
     rw [xWfBad_event] at hi
     cases hi
   · intro d b hb is hnodup hall
@@ -389,7 +333,7 @@ theorem wellFormed_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[0]! := by
   refine ⟨xWfBad, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 22 := hj
+    have hj' : j < 16 := hj
     interval_cases j
     · exact (hne rfl).elim
     · show Spatial xWfBad; exact xWfBad_rest.1
@@ -402,17 +346,11 @@ theorem wellFormed_independent : ∃ x d budget,
     · show RightsShrink xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.1
     · show LockDiscipline xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.1
     · show AskProvenance xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.1
-    · show DevicePhase xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.1
-    · show ActiveOnly xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.1
-    · show CrashConsistent xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show ConstTime xWfBad 0; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show BarrierComplete xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show JumpDeclared xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show NoDownFlow xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show CryptoHygiene xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show Erasure xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show TakeBackOrder xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show BudgetsMet xWfBad (fun _ => some 0); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+    · show ConstTime xWfBad 0; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.1
+    · show NoDownFlow xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.1
+    · show CryptoHygiene xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · show Erasure xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · show BudgetsMet xWfBad (fun _ => some 0); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   · show ¬ xWfBad.WellFormed; exact xWfBad_viol
 
 end Gabbro.Core.Axiomatic

@@ -17,14 +17,13 @@ open Gabbro.Core.Ref
 
 /-- A finite run. `event i` is the `i`-th event for `i < size`. `po` is program order. `handoff i j`
     says that the acquire `j` takes the lock that the release `i` gave up. `domain0 c` is the domain
-    context `c` starts in. `members g` lists the contexts of barrier group `g`. -/
+    context `c` starts in. -/
 structure Execution where
   size : Nat
   event : Nat → Option Ev
   po : Nat → Nat → Prop
   handoff : Nat → Nat → Prop
   domain0 : Ctx → Nat
-  members : Nat → List Ctx
 
 /-- Synchronises-with: a releasing write read by an acquiring read; a lock hand-over; a spawn before
     every event of the new context; the end of a context before its join; a question before an
@@ -61,12 +60,11 @@ structure Execution.WellFormed (x : Execution) : Prop where
 def Execution.Created (x : Execution) (a base size gen owner label : Nat) (kind : CellKind) (purpose : Nat) : Prop :=
   ∃ c dur, x.event a = some (.alloc c base size gen owner label kind purpose dur)
 
-/-- Event `f` ends the life of the cell `(base, gen)`: a free, a quarantine, a take-back, or a revoke, which
+/-- Event `f` ends the life of the cell `(base, gen)`: a free, a quarantine or a revoke, which
     quarantines the cell of the revoked handle. -/
 def Execution.Ends (x : Execution) (f base gen : Nat) : Prop :=
   (∃ c h d, x.event f = some (.free c h d) ∧ h.base = base ∧ h.gen = gen) ∨
   (∃ c h, x.event f = some (.quarantine c h) ∧ h.base = base ∧ h.gen = gen) ∨
-  (∃ c h, x.event f = some (.takeBack c h) ∧ h.base = base ∧ h.gen = gen) ∨
   (∃ c h, x.event f = some (.revoke c h) ∧ h.base = base ∧ h.gen = gen)
 
 /-- Event `i` writes the location `l`. -/
@@ -79,13 +77,12 @@ def Execution.LiveAt (x : Execution) (i base gen : Nat) : Prop :=
   ∃ a size owner label kind purpose, x.Created a base size gen owner label kind purpose ∧ Hb x a i ∧
     ∀ f, x.Ends f base gen → f = i ∨ Hb x i f
 
-/-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended, taken back,
+/-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended,
     revoked, shrunk, or the context ends. -/
 def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ d a, x.event l = some (.grant c d h a)) ∨
   (∃ d, x.event l = some (.free c h d)) ∨
   x.event l = some (.quarantine c h) ∨
-  x.event l = some (.takeBack c h) ∨
   x.event l = some (.revoke c h) ∨
   (∃ r, x.event l = some (.protect c h r)) ∨
   x.event l = some (.endCtx c)

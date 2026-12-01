@@ -17,7 +17,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The `i`-th event of an event list, if there is one. -/
-def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx) : Execution where
+def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) : Execution where
   size := evs.length
   event := fun i => evs[i]?
   po := fun i j => i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx
@@ -25,6 +25,5 @@ def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → Lis
     evs[j]? = some (.lockAcquire c' l rank) ∧
     ∀ k, i < k → k < j → ∀ c'' r, evs[k]? ≠ some (.lockRelease c'' l) ∧ evs[k]? ≠ some (.lockAcquire c'' l r)
   domain0 := dom0
-  members := members
 
 end Gabbro.Core.Axiomatic

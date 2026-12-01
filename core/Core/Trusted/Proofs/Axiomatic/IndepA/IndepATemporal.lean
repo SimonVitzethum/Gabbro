@@ -17,7 +17,7 @@ open Gabbro.Core.Ref
 
 /-- The run that breaks temporal safety alone: one erased handle, nothing else. -/
 def runTemporal : Execution :=
-  Execution.ofList [Ev.erase 0 ⟨7, 3, true, 0⟩] (fun _ => 0) (fun _ => [])
+  Execution.ofList [Ev.erase 0 ⟨7, 3, true, 0⟩] (fun _ => 0)
 
 /-- Every event of the run is the single erase. -/
 theorem runTemporal_event : ∀ i v, runTemporal.event i = some v →
@@ -54,7 +54,7 @@ theorem runTemporal_sw : ∀ i j, Sw runTemporal i j → i < j := by
     cases heq
 
 theorem runTemporal_wf : runTemporal.WellFormed := by
-  have w := ofList_wf [Ev.erase 0 ⟨7, 3, true, 0⟩] (fun _ => 0) (fun _ => []) runTemporal_sw
+  have w := ofList_wf [Ev.erase 0 ⟨7, 3, true, 0⟩] (fun _ => 0) runTemporal_sw
   exact w
 
 theorem runTemporal_spatial : Spatial runTemporal := by
@@ -123,36 +123,9 @@ theorem runTemporal_askprovenance : AskProvenance runTemporal := by
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hrecv
   cases heq
 
-theorem runTemporal_devicephase : DevicePhase runTemporal := by
-  intro i c dev phase hdev
-  obtain ⟨rfl, heq⟩ := runTemporal_event i _ hdev
-  cases heq
-
-theorem runTemporal_activeonly : ActiveOnly runTemporal := by
-  intro i e hev hin
-  obtain ⟨s, hpo, hshape, _⟩ := hin
-  rcases hshape with h | ⟨k, h⟩
-  · have hcl : s = 0 ∧ (Ev.suspend e.ctx) = Ev.erase 0 ⟨7, 3, true, 0⟩ := (runTemporal_event s (Ev.suspend e.ctx) h); obtain ⟨rfl, heq⟩ := hcl; exact Ev.noConfusion heq
-  · have hcl : s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.erase 0 ⟨7, 3, true, 0⟩ := (runTemporal_event s (Ev.stopCore e.ctx k) h); obtain ⟨rfl, heq⟩ := hcl; exact Ev.noConfusion heq
-theorem runTemporal_crashconsistent : CrashConsistent runTemporal := by
-  intro i hc
-  obtain ⟨rfl, heq⟩ := runTemporal_event i _ hc
-  cases heq
-
 theorem runTemporal_consttime : ConstTime runTemporal 0 := by
   intro i c a b dur hct
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hct
-  cases heq
-
-theorem runTemporal_barriercomplete : BarrierComplete runTemporal := by
-  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
-  all_goals
-    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hbar
-    cases heq
-
-theorem runTemporal_jumpdeclared : JumpDeclared runTemporal := by
-  intro i c s hj
-  obtain ⟨rfl, heq⟩ := runTemporal_event i _ hj
   cases heq
 
 theorem runTemporal_nodownflow : NoDownFlow runTemporal := by
@@ -177,11 +150,6 @@ theorem runTemporal_erasure : Erasure runTemporal := by
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hsw
   cases heq
 
-theorem runTemporal_takebackorder : TakeBackOrder runTemporal := by
-  intro i c h htb n size owner label kind purpose hcr hlab
-  obtain ⟨rfl, heq⟩ := runTemporal_event i _ htb
-  cases heq
-
 theorem runTemporal_budgetsmet : BudgetsMet runTemporal (fun _ => none) := by
   intro d b hb
   change (none : Option Nat) = some b at hb
@@ -194,12 +162,9 @@ theorem temporal_independent :
       ¬ (GuaranteeList x d budget)[2]! := by
   refine ⟨runTemporal, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 22 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨
-        j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨
-        j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 16 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runTemporal.WellFormed
       exact runTemporal_wf
     · show Spatial runTemporal
@@ -220,26 +185,14 @@ theorem temporal_independent :
       exact runTemporal_lockdiscipline
     · show AskProvenance runTemporal
       exact runTemporal_askprovenance
-    · show DevicePhase runTemporal
-      exact runTemporal_devicephase
-    · show ActiveOnly runTemporal
-      exact runTemporal_activeonly
-    · show CrashConsistent runTemporal
-      exact runTemporal_crashconsistent
     · show ConstTime runTemporal 0
       exact runTemporal_consttime
-    · show BarrierComplete runTemporal
-      exact runTemporal_barriercomplete
-    · show JumpDeclared runTemporal
-      exact runTemporal_jumpdeclared
     · show NoDownFlow runTemporal
       exact runTemporal_nodownflow
     · show CryptoHygiene runTemporal
       exact runTemporal_cryptohygiene
     · show Erasure runTemporal
       exact runTemporal_erasure
-    · show TakeBackOrder runTemporal
-      exact runTemporal_takebackorder
     · show BudgetsMet runTemporal (fun _ => none)
       exact runTemporal_budgetsmet
   · show ¬ Temporal runTemporal

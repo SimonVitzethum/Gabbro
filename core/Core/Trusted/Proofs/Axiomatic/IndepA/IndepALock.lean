@@ -17,7 +17,7 @@ open Gabbro.Core.Ref
 
 /-- The run that breaks lock discipline alone: a release without an acquire. -/
 def runLockDiscipline : Execution :=
-  Execution.ofList [Ev.lockRelease 0 7] (fun _ => 0) (fun _ => [])
+  Execution.ofList [Ev.lockRelease 0 7] (fun _ => 0)
 
 /-- Every event of the run is the single release. -/
 theorem runLockDiscipline_event : ∀ i v, runLockDiscipline.event i = some v →
@@ -54,7 +54,7 @@ theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
     cases heq
 
 theorem runLockDiscipline_wf : runLockDiscipline.WellFormed := by
-  have w := ofList_wf [Ev.lockRelease 0 7] (fun _ => 0) (fun _ => []) runLockDiscipline_sw
+  have w := ofList_wf [Ev.lockRelease 0 7] (fun _ => 0) runLockDiscipline_sw
   exact w
 
 /-- Happens-before of the run goes forward in the index. -/
@@ -74,9 +74,7 @@ theorem runLockDiscipline_temporal : Temporal runLockDiscipline := by
     cases heq
     cases huses
   · intro f g base gen hf hg
-    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
-    · obtain ⟨rfl, heq⟩ := runLockDiscipline_event f _ hev
-      cases heq
+    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event f _ hev
       cases heq
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event f _ hev
@@ -139,36 +137,9 @@ theorem runLockDiscipline_askprovenance : AskProvenance runLockDiscipline := by
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hrecv
   cases heq
 
-theorem runLockDiscipline_devicephase : DevicePhase runLockDiscipline := by
-  intro i c dev phase hdev
-  obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hdev
-  cases heq
-
-theorem runLockDiscipline_activeonly : ActiveOnly runLockDiscipline := by
-  intro i e hev hin
-  obtain ⟨s, hpo, hshape, _⟩ := hin
-  rcases hshape with h | ⟨k, h⟩
-  · have hcl : s = 0 ∧ (Ev.suspend e.ctx) = Ev.lockRelease 0 7 := (runLockDiscipline_event s (Ev.suspend e.ctx) h); obtain ⟨rfl, heq⟩ := hcl; exact Ev.noConfusion heq
-  · have hcl : s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.lockRelease 0 7 := (runLockDiscipline_event s (Ev.stopCore e.ctx k) h); obtain ⟨rfl, heq⟩ := hcl; exact Ev.noConfusion heq
-theorem runLockDiscipline_crashconsistent : CrashConsistent runLockDiscipline := by
-  intro i hc
-  obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hc
-  cases heq
-
 theorem runLockDiscipline_consttime : ConstTime runLockDiscipline 0 := by
   intro i c a b dur hct
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hct
-  cases heq
-
-theorem runLockDiscipline_barriercomplete : BarrierComplete runLockDiscipline := by
-  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
-  all_goals
-    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hbar
-    cases heq
-
-theorem runLockDiscipline_jumpdeclared : JumpDeclared runLockDiscipline := by
-  intro i c s hj
-  obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hj
   cases heq
 
 theorem runLockDiscipline_nodownflow : NoDownFlow runLockDiscipline := by
@@ -193,11 +164,6 @@ theorem runLockDiscipline_erasure : Erasure runLockDiscipline := by
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hsw
   cases heq
 
-theorem runLockDiscipline_takebackorder : TakeBackOrder runLockDiscipline := by
-  intro i c h htb n size owner label kind purpose hcr hlab
-  obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ htb
-  cases heq
-
 theorem runLockDiscipline_budgetsmet : BudgetsMet runLockDiscipline (fun _ => none) := by
   intro d b hb
   change (none : Option Nat) = some b at hb
@@ -210,12 +176,9 @@ theorem lockdiscipline_independent :
       ¬ (GuaranteeList x d budget)[9]! := by
   refine ⟨runLockDiscipline, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 22 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨
-        j = 8 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨
-        j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 16 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runLockDiscipline.WellFormed
       exact runLockDiscipline_wf
     · show Spatial runLockDiscipline
@@ -236,26 +199,14 @@ theorem lockdiscipline_independent :
       exact runLockDiscipline_rightsshrink
     · show AskProvenance runLockDiscipline
       exact runLockDiscipline_askprovenance
-    · show DevicePhase runLockDiscipline
-      exact runLockDiscipline_devicephase
-    · show ActiveOnly runLockDiscipline
-      exact runLockDiscipline_activeonly
-    · show CrashConsistent runLockDiscipline
-      exact runLockDiscipline_crashconsistent
     · show ConstTime runLockDiscipline 0
       exact runLockDiscipline_consttime
-    · show BarrierComplete runLockDiscipline
-      exact runLockDiscipline_barriercomplete
-    · show JumpDeclared runLockDiscipline
-      exact runLockDiscipline_jumpdeclared
     · show NoDownFlow runLockDiscipline
       exact runLockDiscipline_nodownflow
     · show CryptoHygiene runLockDiscipline
       exact runLockDiscipline_cryptohygiene
     · show Erasure runLockDiscipline
       exact runLockDiscipline_erasure
-    · show TakeBackOrder runLockDiscipline
-      exact runLockDiscipline_takebackorder
     · show BudgetsMet runLockDiscipline (fun _ => none)
       exact runLockDiscipline_budgetsmet
   · show ¬ LockDiscipline runLockDiscipline

@@ -100,28 +100,13 @@ theorem occursTemporal : Temporal occursX := by
     | lockAcquire _ _ _ => cases huses
     | lockRelease _ _ => cases huses
     | ask _ _ => cases huses
-    | devicePhase _ _ _ => cases huses
-    | suspend _ => cases huses
-    | resume _ _ => cases huses
-    | stopCore _ _ => cases huses
-    | persist cp hp =>
-      obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl⟩ := uniqPersist i cp hp hev
-      subst h1
-      subst h2
-      exact ⟨holdsH0persist, liveH0at12⟩
-    | crash => cases huses
     | ctEq _ _ _ _ => cases huses
-    | barrier _ _ _ => cases huses
-    | arrive _ _ _ => cases huses
     | protect cpr hpr rpr =>
       obtain ⟨h1, h2⟩ := huses
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqProtect i cpr hpr rpr hev
       subst h1
       subst h2
       exact ⟨holdsHpProtect, liveHpAt18⟩
-    | declare _ _ => cases huses
-    | jump _ _ => cases huses
     | fence _ _ => cases huses
     | revoke cr hr =>
       obtain ⟨h1, h2⟩ := huses
@@ -135,12 +120,6 @@ theorem occursTemporal : Temporal occursX := by
       subst h1
       subst h2
       exact ⟨holdsHeErase, liveHeAt13⟩
-    | takeBack ct ht =>
-      obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack i ct ht hev
-      subst h1
-      subst h2
-      exact ⟨holdsHtbTakeBack, liveHtbAt22⟩
   · exact occursEndsOnce
   · exact occursCreatedOnce
 
@@ -212,72 +191,10 @@ theorem occursAskProvenance : AskProvenance occursX := by
   obtain ⟨rfl, rfl, rfl⟩ := uniqRecv i c m hev
   exact ⟨24, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨0, 1, ⟨11, 0, 0⟩, 11, rfl, rfl, rfl⟩))))⟩
 
-theorem occursDevicePhase : DevicePhase occursX := by
-  intro i c dev phase hev
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqDevicePhase i c dev phase hev
-  exact ⟨occursHdev, holdsHdevPhase, rfl, rfl, 10, 1, 0, 0, 0, ⟨0, 0, rfl⟩⟩
-
-/-- Only the status events of context 6 run in context 6. -/
-theorem ctx6Cases : ∀ (i : Nat) (e : Ev), occursEvs[i]? = some e → e.ctx = 6 →
-    (∃ c, e = .suspend c) ∨ (∃ c k, e = .resume c k) ∨ (∃ c k, e = .stopCore c k) := by
-  intro i e hev hc
-  have hb := occursEvLt i _ hev
-  interval_cases i <;> cases hev <;> cases hc
-  · exact Or.inl ⟨6, rfl⟩
-  · exact Or.inr (Or.inl ⟨6, 0, rfl⟩)
-  · exact Or.inr (Or.inr ⟨6, 0, rfl⟩)
-
-theorem occursActiveOnly : ActiveOnly occursX := by
-  intro i e hev hin
-  obtain ⟨s, hpo, hs, _⟩ := hin
-  have hectx : e.ctx = 6 := by
-    rcases hs with hs | ⟨k, hs⟩
-    · obtain ⟨_, hc⟩ := uniqSuspend s e.ctx hs
-      exact hc
-    · obtain ⟨_, hc, _⟩ := uniqStopCore s e.ctx k hs
-      exact hc
-  have hcases := ctx6Cases i e hev hectx
-  rcases hcases with h | h | h
-  · obtain ⟨c, hc⟩ := h
-    exact Or.inl ⟨c, hc⟩
-  · obtain ⟨c, k, hc⟩ := h
-    exact Or.inr (Or.inl ⟨c, k, hc⟩)
-  · obtain ⟨c, k, hc⟩ := h
-    exact Or.inr (Or.inr (Or.inl ⟨c, k, hc⟩))
-
-theorem occursCrashConsistent : CrashConsistent occursX := by
-  intro i hev w l _ hhb
-  have hi0 : i = 0 := uniqCrash i hev
-  subst hi0
-  exact absurd (occursHbForward w 0 hhb) (Nat.not_lt_zero w)
-
 theorem occursConstTime : ConstTime occursX 0 := by
   intro i c a b dur hev
   obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur hev
   rfl
-
-theorem occursBarrierComplete : BarrierComplete occursX := by
-  refine ⟨fun i c g k hev => ?_, fun i c g k hev => ?_⟩
-  · obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqBarrier i c g k hev
-    refine ⟨?_, ?_⟩
-    · show (5 : Ctx) ∈ occursMembers 7
-      rw [occursMembers7]
-      exact List.mem_singleton_self 5
-    · intro c' hm hne
-      have hm' : c' ∈ occursMembers 7 := hm
-      rw [occursMembers7] at hm'
-      have hc' : c' = 5 := List.eq_of_mem_singleton hm'
-      subst hc'
-      exact absurd rfl hne
-  · obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqArrive i c g k hev
-    show (5 : Ctx) ∈ occursMembers 7
-    rw [occursMembers7]
-    exact List.mem_singleton_self 5
-
-theorem occursJumpDeclared : JumpDeclared occursX := by
-  intro i c s hev
-  obtain ⟨rfl, rfl, rfl⟩ := uniqJump i c s hev
-  exact ⟨36, 0, rfl, Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩⟩
 
 theorem occursNoDownFlow : NoDownFlow occursX := by
   intro i c m ch r a hev
@@ -336,15 +253,6 @@ theorem occursErasure : Erasure occursX := by
   subst hl0
   exact absurd hlabel (Nat.lt_irrefl 0)
 
-theorem occursTakeBackOrder : TakeBackOrder occursX := by
-  intro i c h hev n size owner label kind purpose hc hlabel
-  obtain ⟨rfl, rfl, rfl⟩ := uniqTakeBack i c h hev
-  obtain ⟨c0, dur, ha⟩ := hc
-  have hA := allocCases n c0 occursHtb.base size occursHtb.gen owner label kind purpose dur ha
-  obtain ⟨_, _, _, _, hl0, _, _⟩ := hA
-  subst hl0
-  exact absurd hlabel (Nat.lt_irrefl 0)
-
 theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
   intro d b hb is hnod hdom
   have hb' : (none : Option Nat) = some b := hb
@@ -354,16 +262,14 @@ theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
 theorem occursConsistent : Consistent occursX 0 (fun _ => none) :=
   ⟨occursWf, occursSpatial, occursTemporal, occursDisjoint, occursRaceFree, occursCurrent,
     occursNoLeak, occursConfined, occursRightsShrink, occursLockDiscipline, occursAskProvenance,
-    occursDevicePhase, occursActiveOnly, occursCrashConsistent, occursConstTime,
-    occursBarrierComplete, occursJumpDeclared, occursNoDownFlow, occursCryptoHygiene,
-    occursErasure, occursTakeBackOrder, occursBudgetsMet⟩
+    occursConstTime, occursNoDownFlow, occursCryptoHygiene, occursErasure, occursBudgetsMet⟩
 
 /-- Consistency holds exactly when every entry of the guarantee list holds. -/
 theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option Nat) :
     Consistent x d budget ↔ ∀ j, j < guaranteeCount → (GuaranteeList x d budget)[j]! := by
   constructor
   · intro h j hj
-    have hj22 : j < 22 := hj
+    have hj22 : j < 16 := hj
     interval_cases j
     · exact h.wellFormed
     · exact h.spatial
@@ -376,19 +282,13 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h.rightsShrink
     · exact h.lockDiscipline
     · exact h.askProvenance
-    · exact h.devicePhase
-    · exact h.activeOnly
-    · exact h.crashConsistent
     · exact h.constTime
-    · exact h.barrierComplete
-    · exact h.jumpDeclared
     · exact h.noDownFlow
     · exact h.cryptoHygiene
     · exact h.erasure
-    · exact h.takeBackOrder
     · exact h.budgetsMet
   · intro h
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact h 0 (by decide)
     · exact h 1 (by decide)
     · exact h 2 (by decide)
@@ -405,11 +305,5 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h 13 (by decide)
     · exact h 14 (by decide)
     · exact h 15 (by decide)
-    · exact h 16 (by decide)
-    · exact h 17 (by decide)
-    · exact h 18 (by decide)
-    · exact h 19 (by decide)
-    · exact h 20 (by decide)
-    · exact h 21 (by decide)
 
 end Gabbro.Core.Axiomatic

@@ -27,7 +27,7 @@ def eK : Event := ⟨0, .read, 0, .na, 0, none⟩
 def evsK : List Ev := [.alloc 0 0 1 0 0 0 .key 0 0, .access hK eK none 0]
 
 /-- The run for hygiene independence. -/
-def xKey : Execution := Execution.ofList evsK (fun _ => 0) (fun _ => [])
+def xKey : Execution := Execution.ofList evsK (fun _ => 0)
 
 /-- Every event of the key run is one of its two list entries. -/
 theorem xKey_cases : ∀ i (e : Ev), xKey.event i = some e →
@@ -77,7 +77,7 @@ theorem xKey_noSw : ∀ i j, ¬ Sw xKey i j := by
 theorem xKey_hb : ∀ a b, Hb xKey a b → a < b := ofList_hb_lt xKey_noSw
 
 /-- The key run is well formed. -/
-theorem xKey_wf : xKey.WellFormed := ofList_wellFormed _ _ _ xKey_noSw
+theorem xKey_wf : xKey.WellFormed := ofList_wellFormed _ _ xKey_noSw
 
 /-- Program order of the key run links allocation to the read. -/
 theorem xKey_po01 : xKey.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
@@ -88,11 +88,11 @@ theorem xKey_noEndsLoses : (∀ f base gen, ¬ xKey.Ends f base gen) ∧
   constructor
   · intro f base gen hE
     simp only [Execution.Ends] at hE
-    rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rcases xKey_mem_cases (xKey_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | ⟨r, heq⟩ | heq <;>
+    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq <;>
       rcases xKey_mem_cases (xKey_mem_of heq) with h | h <;> cases h
 
 /-- The key run is spatially safe. -/
@@ -203,18 +203,10 @@ theorem xKey_noEffectLeak : Current xKey ∧ NoLeak xKey ∧ Confined xKey ∧ R
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- No context of the key run is ever inactive. -/
-theorem xKey_active : ActiveOnly xKey := by
-  intro i e hi hin
-  obtain ⟨s, hs, hstat, _⟩ := hin
-  rcases hstat with h | ⟨k, h⟩ <;>
-    (have hc := xKey_cases s _ h;
-     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
-
 /-- The key run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
-theorem xKey_controlFlow : LockDiscipline xKey ∧ AskProvenance xKey ∧ DevicePhase xKey ∧
-    ConstTime xKey 0 ∧ BarrierComplete xKey ∧ JumpDeclared xKey ∧ NoDownFlow xKey := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+theorem xKey_controlFlow :
+    LockDiscipline xKey ∧ AskProvenance xKey ∧ ConstTime xKey 0 ∧ NoDownFlow xKey := by
+  refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       have hc := xKey_cases i _ hi
@@ -225,17 +217,7 @@ theorem xKey_controlFlow : LockDiscipline xKey ∧ AskProvenance xKey ∧ Device
   · intro i c m hi
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c dev phase hi
-    have hc := xKey_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c a b dur hi
-    have hc := xKey_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
-    all_goals
-      have hc := xKey_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c s hi
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -243,16 +225,10 @@ theorem xKey_controlFlow : LockDiscipline xKey ∧ AskProvenance xKey ∧ Device
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The key run keeps secrets, take-back order and budgets. -/
-theorem xKey_rest : Erasure xKey ∧ TakeBackOrder xKey ∧ CrashConsistent xKey ∧
-    BudgetsMet xKey (fun _ => some 0) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+theorem xKey_rest :
+    Erasure xKey ∧ BudgetsMet xKey (fun _ => some 0) := by
+  refine ⟨?_, ?_⟩
   · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    have hc := xKey_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h hi n size owner label kind purpose hcr hlabel
-    have hc := xKey_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i hi w l hw hb
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
@@ -267,11 +243,11 @@ theorem xKey_viol : ¬ CryptoHygiene xKey := by
 
 /-- Cryptographic hygiene is independent: the key run satisfies every other guarantee. -/
 theorem cryptoHygiene_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[18]! := by
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget)[j]!) ∧
+    ¬ (GuaranteeList x d budget)[13]! := by
   refine ⟨xKey, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 22 := hj
+    have hj' : j < 16 := hj
     interval_cases j
     · show xKey.WellFormed; exact xKey_wf
     · show Spatial xKey; exact xKey_spatial
@@ -284,17 +260,11 @@ theorem cryptoHygiene_independent : ∃ x d budget,
     · show RightsShrink xKey; exact xKey_noEffectLeak.2.2.2
     · show LockDiscipline xKey; exact xKey_controlFlow.1
     · show AskProvenance xKey; exact xKey_controlFlow.2.1
-    · show DevicePhase xKey; exact xKey_controlFlow.2.2.1
-    · show ActiveOnly xKey; exact xKey_active
-    · show CrashConsistent xKey; exact xKey_rest.2.2.1
-    · show ConstTime xKey 0; exact xKey_controlFlow.2.2.2.1
-    · show BarrierComplete xKey; exact xKey_controlFlow.2.2.2.2.1
-    · show JumpDeclared xKey; exact xKey_controlFlow.2.2.2.2.2.1
-    · show NoDownFlow xKey; exact xKey_controlFlow.2.2.2.2.2.2
+    · show ConstTime xKey 0; exact xKey_controlFlow.2.2.1
+    · show NoDownFlow xKey; exact xKey_controlFlow.2.2.2
     · exact (hne rfl).elim
     · show Erasure xKey; exact xKey_rest.1
-    · show TakeBackOrder xKey; exact xKey_rest.2.1
-    · show BudgetsMet xKey (fun _ => some 0); exact xKey_rest.2.2.2
+    · show BudgetsMet xKey (fun _ => some 0); exact xKey_rest.2
   · show ¬ CryptoHygiene xKey; exact xKey_viol
 
 end Gabbro.Core.Axiomatic

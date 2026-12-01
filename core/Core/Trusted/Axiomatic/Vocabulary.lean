@@ -30,7 +30,6 @@ inductive CellKind where
   | data
   | key
   | nonce
-  | device
   deriving DecidableEq
 
 /-- A message to or from the outside, with the security label of its data. -/
@@ -79,40 +78,18 @@ inductive Ev where
   | lockRelease (c : Ctx) (l : Nat)
   /-- A question is registered with the outside. -/
   | ask (c : Ctx) (qid : Nat)
-  /-- The phase of a device changes. -/
-  | devicePhase (c : Ctx) (dev phase : Nat)
-  /-- A context is suspended. -/
-  | suspend (c : Ctx)
-  /-- A context is resumed on a core. -/
-  | resume (c : Ctx) (core : Nat)
-  /-- The core of a context is stopped. -/
-  | stopCore (c : Ctx) (core : Nat)
-  /-- The current contents of the handle's cell become durable. -/
-  | persist (c : Ctx) (h : Handle)
-  /-- A crash: volatile contents are lost. -/
-  | crash
-  /-- A comparison of two cells at a fixed, value-independent duration. -/
+    /-- A comparison of two cells at a fixed, value-independent duration. -/
   | ctEq (c : Ctx) (a b : Loc) (dur : Nat)
-  /-- A context passes the barrier of its group in round `round`. -/
-  | barrier (c : Ctx) (grp round : Nat)
   /-- The rights of a handle shrink to `rights`. -/
   | protect (c : Ctx) (h : Handle) (rights : Nat)
-  /-- A state is declared as a jump target. -/
-  | declare (c : Ctx) (s : Nat)
-  /-- A jump to a declared state. -/
-  | jump (c : Ctx) (s : Nat)
   /-- A memory fence. -/
   | fence (c : Ctx) (order : Order)
   /-- A lent handle is revoked. -/
   | revoke (c : Ctx) (h : Handle)
   /-- The contents of the handle's cell are erased to zero. -/
   | erase (c : Ctx) (h : Handle)
-  /-- A handle is taken back: its cell is erased first and quarantined with it. -/
-  | takeBack (c : Ctx) (h : Handle)
-  /-- A context arrives at the barrier of its group in round `round`. -/
-  | arrive (c : Ctx) (grp round : Nat)
 
-/-- The context that acts in an event; a crash acts in no context and is attributed to context zero. -/
+/-- The context that acts in an event. -/
 def Ev.ctx : Ev → Ctx
   | .alloc c .. => c
   | .free c .. => c
@@ -131,22 +108,11 @@ def Ev.ctx : Ev → Ctx
   | .lockAcquire c .. => c
   | .lockRelease c .. => c
   | .ask c .. => c
-  | .devicePhase c .. => c
-  | .suspend c => c
-  | .resume c .. => c
-  | .stopCore c .. => c
-  | .persist c .. => c
   | .protect c .. => c
-  | .crash => 0
   | .ctEq c .. => c
-  | .barrier c .. => c
-  | .declare c .. => c
-  | .jump c .. => c
   | .fence c .. => c
   | .revoke c .. => c
   | .erase c .. => c
-  | .takeBack c .. => c
-  | .arrive c .. => c
 
 /-- The duration an event charges to its context's domain; events without a duration charge nothing. -/
 def Ev.duration : Ev → Nat

@@ -17,14 +17,12 @@ open Gabbro.Core.Ref
 /-- The plain handle is never lost. -/
 theorem noLosesH0 : ∀ l, ¬ occursX.Loses 0 occursH0 l := by
   intro l h
-  rcases h with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | htb | hr | ⟨r, hp⟩ | he
+  rcases h with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | hr | ⟨r, hp⟩ | he
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursH0 a hg
     cases hh
   · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursH0 d hf
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursH0 hq
-    cases hh
-  · obtain ⟨_, _, hh⟩ := uniqTakeBack l 0 occursH0 htb
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH0 hr
     cases hh
@@ -35,14 +33,12 @@ theorem noLosesH0 : ∀ l, ¬ occursX.Loses 0 occursH0 l := by
 /-- The erased handle is never lost. -/
 theorem noLosesHe : ∀ l, ¬ occursX.Loses 0 occursHe l := by
   intro l h
-  rcases h with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | htb | hr | ⟨r, hp⟩ | he
+  rcases h with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | hr | ⟨r, hp⟩ | he
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHe a hg
     cases hh
   · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHe d hf
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHe hq
-    cases hh
-  · obtain ⟨_, _, hh⟩ := uniqTakeBack l 0 occursHe htb
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHe hr
     cases hh
@@ -53,14 +49,12 @@ theorem noLosesHe : ∀ l, ¬ occursX.Loses 0 occursHe l := by
 /-- The key handle is never lost. -/
 theorem noLosesHkey : ∀ l, ¬ occursX.Loses 0 occursHkey l := by
   intro l h
-  rcases h with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | htb | hr | ⟨r, hp⟩ | he
+  rcases h with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | hr | ⟨r, hp⟩ | he
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHkey a hg
     cases hh
   · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHkey d hf
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHkey hq
-    cases hh
-  · obtain ⟨_, _, hh⟩ := uniqTakeBack l 0 occursHkey htb
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHkey hr
     cases hh
@@ -68,35 +62,15 @@ theorem noLosesHkey : ∀ l, ¬ occursX.Loses 0 occursHkey l := by
     cases hh
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
 
-/-- The device handle is never lost. -/
-theorem noLosesHdev : ∀ l, ¬ occursX.Loses 0 occursHdev l := by
-  intro l h
-  rcases h with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | htb | hr | ⟨r, hp⟩ | he
-  · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHdev a hg
-    cases hh
-  · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHdev d hf
-    cases hh
-  · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHdev hq
-    cases hh
-  · obtain ⟨_, _, hh⟩ := uniqTakeBack l 0 occursHdev htb
-    cases hh
-  · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHdev hr
-    cases hh
-  · obtain ⟨_, _, hh, _⟩ := uniqProtect l 0 occursHdev r hp
-    cases hh
-  · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
-
 /-- The granted handle is lost only by its grant. -/
 theorem noLosesH1 : ∀ l, Hb occursX 2 l → Hb occursX l 14 → ¬ occursX.Loses 0 occursH1 l := by
   intro l hsl hli hlos
-  rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | htb | hr | ⟨r, hp⟩ | he
+  rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | hr | ⟨r, hp⟩ | he
   · obtain ⟨rfl, _, _, _, _⟩ := uniqGrant l 0 d occursH1 a hg
     exact (Nat.lt_irrefl 14) (occursHbForward 14 14 hli)
   · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursH1 d hf
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursH1 hq
-    cases hh
-  · obtain ⟨_, _, hh⟩ := uniqTakeBack l 0 occursH1 htb
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursH1 hr
     cases hh
@@ -107,15 +81,13 @@ theorem noLosesH1 : ∀ l, Hb occursX 2 l → Hb occursX l 14 → ¬ occursX.Los
 /-- The quarantined handle is lost only by its quarantine. -/
 theorem noLosesHq : ∀ l, Hb occursX 3 l → Hb occursX l 19 → ¬ occursX.Loses 0 occursHq l := by
   intro l hsl hli hlos
-  rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | htb | hr | ⟨r, hp⟩ | he
+  rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | hr | ⟨r, hp⟩ | he
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHq a hg
     cases hh
   · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHq d hf
     cases hh
   · obtain ⟨rfl, _, _⟩ := uniqQuarantine l 0 occursHq hq
     exact (Nat.lt_irrefl 19) (occursHbForward 19 19 hli)
-  · obtain ⟨_, _, hh⟩ := uniqTakeBack l 0 occursHq htb
-    cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHq hr
     cases hh
   · obtain ⟨_, _, hh, _⟩ := uniqProtect l 0 occursHq r hp
@@ -125,14 +97,12 @@ theorem noLosesHq : ∀ l, Hb occursX 3 l → Hb occursX l 19 → ¬ occursX.Los
 /-- The freed handle is lost only by its free. -/
 theorem noLosesHf : ∀ l, Hb occursX 4 l → Hb occursX l 20 → ¬ occursX.Loses 0 occursHf l := by
   intro l hsl hli hlos
-  rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | htb | hr | ⟨r, hp⟩ | he
+  rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | hr | ⟨r, hp⟩ | he
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHf a hg
     cases hh
   · obtain ⟨rfl, _, _, _⟩ := uniqFree l 0 occursHf d hf
     exact (Nat.lt_irrefl 20) (occursHbForward 20 20 hli)
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHf hq
-    cases hh
-  · obtain ⟨_, _, hh⟩ := uniqTakeBack l 0 occursHf htb
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHf hr
     cases hh
@@ -143,14 +113,12 @@ theorem noLosesHf : ∀ l, Hb occursX 4 l → Hb occursX l 20 → ¬ occursX.Los
 /-- The revoked handle is lost only by its revoke. -/
 theorem noLosesHr : ∀ l, Hb occursX 5 l → Hb occursX l 21 → ¬ occursX.Loses 0 occursHr l := by
   intro l hsl hli hlos
-  rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | htb | hr | ⟨r, hp⟩ | he
+  rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | hr | ⟨r, hp⟩ | he
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHr a hg
     cases hh
   · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHr d hf
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHr hq
-    cases hh
-  · obtain ⟨_, _, hh⟩ := uniqTakeBack l 0 occursHr htb
     cases hh
   · obtain ⟨rfl, _, _⟩ := uniqRevoke l 0 occursHr hr
     exact (Nat.lt_irrefl 21) (occursHbForward 21 21 hli)
@@ -158,35 +126,15 @@ theorem noLosesHr : ∀ l, Hb occursX 5 l → Hb occursX l 21 → ¬ occursX.Los
     cases hh
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
 
-/-- The taken-back handle is lost only by its take-back. -/
-theorem noLosesHtb : ∀ l, Hb occursX 7 l → Hb occursX l 22 → ¬ occursX.Loses 0 occursHtb l := by
-  intro l hsl hli hlos
-  rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | htb | hr | ⟨r, hp⟩ | he
-  · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHtb a hg
-    cases hh
-  · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHtb d hf
-    cases hh
-  · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHtb hq
-    cases hh
-  · obtain ⟨rfl, _, _⟩ := uniqTakeBack l 0 occursHtb htb
-    exact (Nat.lt_irrefl 22) (occursHbForward 22 22 hli)
-  · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHtb hr
-    cases hh
-  · obtain ⟨_, _, hh, _⟩ := uniqProtect l 0 occursHtb r hp
-    cases hh
-  · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
-
 /-- The shrunk handle is lost only by its protect. -/
 theorem noLosesHp : ∀ l, Hb occursX 8 l → Hb occursX l 18 → ¬ occursX.Loses 0 occursHp l := by
   intro l hsl hli hlos
-  rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | htb | hr | ⟨r, hp⟩ | he
+  rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | hr | ⟨r, hp⟩ | he
   · obtain ⟨_, _, _, hh, _⟩ := uniqGrant l 0 d occursHp a hg
     cases hh
   · obtain ⟨_, _, hh, _⟩ := uniqFree l 0 occursHp d hf
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqQuarantine l 0 occursHp hq
-    cases hh
-  · obtain ⟨_, _, hh⟩ := uniqTakeBack l 0 occursHp htb
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHp hr
     cases hh
@@ -236,13 +184,6 @@ theorem holdsHkeyCrypto : occursX.Holds 0 occursHkey 16 := by
   · intro l _ _ hlos
     exact absurd hlos (noLosesHkey l)
 
-theorem holdsHdevPhase : occursX.Holds 0 occursHdev 17 := by
-  refine ⟨10, ?_, ?_, ?_⟩
-  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .device, 0, 0, rfl, rfl⟩
-  · intro l _ _ hlos
-    exact absurd hlos (noLosesHdev l)
-
 theorem holdsHpProtect : occursX.Holds 0 occursHp 18 := by
   refine ⟨8, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
@@ -270,12 +211,5 @@ theorem holdsHrRevoke : occursX.Holds 0 occursHr 21 := by
   · exact Or.inl ⟨1, 0, 0, .data, 0, 0, rfl, rfl⟩
   · intro l hsl hli hlos
     exact absurd hlos (noLosesHr l hsl hli)
-
-theorem holdsHtbTakeBack : occursX.Holds 0 occursHtb 22 := by
-  refine ⟨7, ?_, ?_, ?_⟩
-  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, rfl, rfl⟩
-  · intro l hsl hli hlos
-    exact absurd hlos (noLosesHtb l hsl hli)
 
 end Gabbro.Core.Axiomatic

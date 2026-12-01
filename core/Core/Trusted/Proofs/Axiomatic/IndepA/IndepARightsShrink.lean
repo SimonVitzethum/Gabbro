@@ -23,7 +23,7 @@ def runRightsShrink : Execution :=
      Ev.grant 0 1 ⟨0, 0, true, 0⟩ none,
      Ev.spawn 0 1 0,
      Ev.protect 1 ⟨0, 0, true, 0⟩ 1]
-    (fun _ => 0) (fun _ => [])
+    (fun _ => 0)
 
 /-- Every event of the run is one of the four listed events. -/
 theorem runRightsShrink_event : ∀ i v, runRightsShrink.event i = some v →
@@ -70,9 +70,7 @@ theorem runRightsShrink_event : ∀ i v, runRightsShrink.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runRightsShrink_noEnds : ∀ f base gen, ¬ runRightsShrink.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
-  · rcases runRightsShrink_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
   · rcases runRightsShrink_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runRightsShrink_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
@@ -133,7 +131,7 @@ theorem runRightsShrink_wf : runRightsShrink.WellFormed := by
      Ev.grant 0 1 ⟨0, 0, true, 0⟩ none,
      Ev.spawn 0 1 0,
      Ev.protect 1 ⟨0, 0, true, 0⟩ 1]
-    (fun _ => 0) (fun _ => []) runRightsShrink_sw
+    (fun _ => 0) runRightsShrink_sw
   exact w
 
 /-- Happens-before of the run goes forward in the index. -/
@@ -142,11 +140,11 @@ theorem runRightsShrink_fwd : ∀ i j, Hb runRightsShrink i j → i < j := by
   exact hb_forward_of (fun a b (hh : runRightsShrink.po a b) => hh.1) runRightsShrink_sw h
 
 theorem runRightsShrink_hb01 : Hb runRightsShrink 0 1 := by
-  have hpo : runRightsShrink.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runRightsShrink.po 0 1 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRightsShrink_hb12 : Hb runRightsShrink 1 2 := by
-  have hpo : runRightsShrink.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runRightsShrink.po 1 2 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRightsShrink_hb23 : Hb runRightsShrink 2 3 := by
@@ -193,10 +191,8 @@ theorem runRightsShrink_temporal : Temporal runRightsShrink := by
         subst hl
         intro hlos
         have e2eq : runRightsShrink.event 2 = some (Ev.spawn 0 1 0) := rfl
-        rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 | hev2 |
+        rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 |
           ⟨r, hev2⟩ | hev2
-        · rw [e2eq] at hev2
-          cases hev2
         · rw [e2eq] at hev2
           cases hev2
         · rw [e2eq] at hev2
@@ -338,46 +334,9 @@ theorem runRightsShrink_askprovenance : AskProvenance runRightsShrink := by
   rcases runRightsShrink_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runRightsShrink_devicephase : DevicePhase runRightsShrink := by
-  intro i c dev phase hdev
-  rcases runRightsShrink_event i _ hdev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
-theorem runRightsShrink_activeonly : ActiveOnly runRightsShrink := by
-  intro i e hev hin
-  obtain ⟨s, hpo, hshape, _⟩ := hin
-  rcases hshape with h | ⟨k, h⟩
-  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.suspend e.ctx) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.suspend e.ctx) = Ev.protect 1 ⟨0, 0, true, 0⟩ 1) := (runRightsShrink_event s (Ev.suspend e.ctx) h)
-    rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · simp at heq
-    · simp at heq
-    · simp at heq
-    · simp at heq
-  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.stopCore e.ctx k) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.stopCore e.ctx k) = Ev.protect 1 ⟨0, 0, true, 0⟩ 1) := (runRightsShrink_event s (Ev.stopCore e.ctx k) h)
-    rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · simp at heq
-    · simp at heq
-    · simp at heq
-    · simp at heq
-theorem runRightsShrink_crashconsistent : CrashConsistent runRightsShrink := by
-  intro i hc
-  rcases runRightsShrink_event i _ hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 theorem runRightsShrink_consttime : ConstTime runRightsShrink 0 := by
   intro i c a b dur hct
   rcases runRightsShrink_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
-theorem runRightsShrink_barriercomplete : BarrierComplete runRightsShrink := by
-  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
-  all_goals
-    rcases runRightsShrink_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
-theorem runRightsShrink_jumpdeclared : JumpDeclared runRightsShrink := by
-  intro i c s hj
-  rcases runRightsShrink_event i _ hj with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRightsShrink_nodownflow : NoDownFlow runRightsShrink := by
@@ -402,11 +361,6 @@ theorem runRightsShrink_erasure : Erasure runRightsShrink := by
   rcases runRightsShrink_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runRightsShrink_takebackorder : TakeBackOrder runRightsShrink := by
-  intro i c h htb n size owner label kind purpose hcr hlab
-  rcases runRightsShrink_event i _ htb with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 theorem runRightsShrink_budgetsmet : BudgetsMet runRightsShrink (fun _ => none) := by
   intro d b hb
   change (none : Option Nat) = some b at hb
@@ -419,12 +373,9 @@ theorem rightsshrink_independent :
       ¬ (GuaranteeList x d budget)[8]! := by
   refine ⟨runRightsShrink, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 22 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨
-        j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨
-        j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 16 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runRightsShrink.WellFormed
       exact runRightsShrink_wf
     · show Spatial runRightsShrink
@@ -445,26 +396,14 @@ theorem rightsshrink_independent :
       exact runRightsShrink_lockdiscipline
     · show AskProvenance runRightsShrink
       exact runRightsShrink_askprovenance
-    · show DevicePhase runRightsShrink
-      exact runRightsShrink_devicephase
-    · show ActiveOnly runRightsShrink
-      exact runRightsShrink_activeonly
-    · show CrashConsistent runRightsShrink
-      exact runRightsShrink_crashconsistent
     · show ConstTime runRightsShrink 0
       exact runRightsShrink_consttime
-    · show BarrierComplete runRightsShrink
-      exact runRightsShrink_barriercomplete
-    · show JumpDeclared runRightsShrink
-      exact runRightsShrink_jumpdeclared
     · show NoDownFlow runRightsShrink
       exact runRightsShrink_nodownflow
     · show CryptoHygiene runRightsShrink
       exact runRightsShrink_cryptohygiene
     · show Erasure runRightsShrink
       exact runRightsShrink_erasure
-    · show TakeBackOrder runRightsShrink
-      exact runRightsShrink_takebackorder
     · show BudgetsMet runRightsShrink (fun _ => none)
       exact runRightsShrink_budgetsmet
   · show ¬ RightsShrink runRightsShrink

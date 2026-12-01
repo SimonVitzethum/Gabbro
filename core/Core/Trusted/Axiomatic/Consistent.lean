@@ -25,16 +25,10 @@ structure Consistent (x : Execution) (d : Nat) (budget : Nat → Option Nat) : P
   rightsShrink : RightsShrink x
   lockDiscipline : LockDiscipline x
   askProvenance : AskProvenance x
-  devicePhase : DevicePhase x
-  activeOnly : ActiveOnly x
-  crashConsistent : CrashConsistent x
   constTime : ConstTime x d
-  barrierComplete : BarrierComplete x
-  jumpDeclared : JumpDeclared x
   noDownFlow : NoDownFlow x
   cryptoHygiene : CryptoHygiene x
   erasure : Erasure x
-  takeBackOrder : TakeBackOrder x
   budgetsMet : BudgetsMet x budget
 
 end Gabbro.Core.Axiomatic

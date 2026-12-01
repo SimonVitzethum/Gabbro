@@ -20,7 +20,7 @@ open Gabbro.Core.Ref
 def evsE : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0, .switchDomain 0 5]
 
 /-- The run for erasure independence. -/
-def xErase : Execution := Execution.ofList evsE (fun _ => 0) (fun _ => [])
+def xErase : Execution := Execution.ofList evsE (fun _ => 0)
 
 /-- Every event of the erasure run is one of its two list entries. -/
 theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
@@ -66,7 +66,7 @@ theorem xErase_noSw : ∀ i j, ¬ Sw xErase i j := by
 theorem xErase_hb : ∀ a b, Hb xErase a b → a < b := ofList_hb_lt xErase_noSw
 
 /-- The erasure run is well formed. -/
-theorem xErase_wf : xErase.WellFormed := ofList_wellFormed _ _ _ xErase_noSw
+theorem xErase_wf : xErase.WellFormed := ofList_wellFormed _ _ xErase_noSw
 
 /-- Program order of the erasure run links allocation to the switch. -/
 theorem xErase_po01 : xErase.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
@@ -76,7 +76,7 @@ theorem xErase_po01 : xErase.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 theorem xErase_noEnds : ∀ f base gen, ¬ xErase.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xErase_mem_cases (xErase_mem_of heq) with h | h <;> cases h
 
 /-- The erasure run is temporally safe. -/
@@ -103,13 +103,9 @@ theorem xErase_temporal : Temporal xErase := by
     exact ha0.trans hb0.symm
 
 /-- The erasure run satisfies every memory, effect, lock and control guarantee. -/
-theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase ∧
-    Current xErase ∧ NoLeak xErase ∧ Confined xErase ∧ RightsShrink xErase ∧
-    LockDiscipline xErase ∧ AskProvenance xErase ∧ DevicePhase xErase ∧ ActiveOnly xErase ∧
-    CrashConsistent xErase ∧ ConstTime xErase 0 ∧ BarrierComplete xErase ∧ JumpDeclared xErase ∧
-    NoDownFlow xErase ∧ CryptoHygiene xErase ∧ TakeBackOrder xErase ∧
-    BudgetsMet xErase (fun _ => some 0) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+theorem xErase_memory :
+    Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase ∧ Current xErase ∧ NoLeak xErase ∧ Confined xErase ∧ RightsShrink xErase ∧ LockDiscipline xErase ∧ AskProvenance xErase ∧ ConstTime xErase 0 ∧ NoDownFlow xErase ∧ CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 0) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hi
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -161,25 +157,7 @@ theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase �
   · intro i c m hi
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c dev phase hi
-    have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i e hi hin
-    obtain ⟨s, hs, hstat, _⟩ := hin
-    rcases hstat with h | ⟨k, h⟩ <;>
-      (have hc := xErase_cases s _ h;
-       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
-  · intro i hi w l hw hb
-    have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c a b dur hi
-    have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
-    all_goals
-      have hc := xErase_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c s hi
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -198,9 +176,6 @@ theorem xErase_memory : Spatial xErase ∧ Disjoint xErase ∧ RaceFree xErase �
     · intro i c key dest hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h hi n size owner label kind purpose hcr hlabel
-    have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xErase_mem_cases he with rfl | rfl <;> exact le_rfl)
@@ -225,11 +200,11 @@ theorem xErase_viol : ¬ Erasure xErase := by
 
 /-- Erasure is independent: the erasure run satisfies every other guarantee. -/
 theorem erasure_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 19 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[19]! := by
+    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList x d budget)[j]!) ∧
+    ¬ (GuaranteeList x d budget)[14]! := by
   refine ⟨xErase, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 22 := hj
+    have hj' : j < 16 := hj
     interval_cases j
     · show xErase.WellFormed; exact xErase_wf
     · show Spatial xErase; exact xErase_memory.1
@@ -242,17 +217,11 @@ theorem erasure_independent : ∃ x d budget,
     · show RightsShrink xErase; exact xErase_memory.2.2.2.2.2.2.1
     · show LockDiscipline xErase; exact xErase_memory.2.2.2.2.2.2.2.1
     · show AskProvenance xErase; exact xErase_memory.2.2.2.2.2.2.2.2.1
-    · show DevicePhase xErase; exact xErase_memory.2.2.2.2.2.2.2.2.2.1
-    · show ActiveOnly xErase; exact xErase_memory.2.2.2.2.2.2.2.2.2.2.1
-    · show CrashConsistent xErase; exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.1
-    · show ConstTime xErase 0; exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show BarrierComplete xErase; exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show JumpDeclared xErase; exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show NoDownFlow xErase; exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show CryptoHygiene xErase; exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · show ConstTime xErase 0; exact xErase_memory.2.2.2.2.2.2.2.2.2.1
+    · show NoDownFlow xErase; exact xErase_memory.2.2.2.2.2.2.2.2.2.2.1
+    · show CryptoHygiene xErase; exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.1
     · exact (hne rfl).elim
-    · show TakeBackOrder xErase; exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show BudgetsMet xErase (fun _ => some 0); exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+    · show BudgetsMet xErase (fun _ => some 0); exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.2
   · show ¬ Erasure xErase; exact xErase_viol
 
 end Gabbro.Core.Axiomatic

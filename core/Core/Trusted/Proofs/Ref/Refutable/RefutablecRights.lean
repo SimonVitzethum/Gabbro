@@ -27,13 +27,10 @@ theorem rightsOnlyShrink_refutable : ∃ init run, ¬ RightsOnlyShrink init run 
     (so memory safety holds), the context runs, and every other step property holds
     vacuously for a protection step. -/
 theorem rightsOnlyShrink_independent (d : Nat) :
-    ∃ init run, ¬ RightsOnlyShrink init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
-      LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧
-      Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧
-      DevicePhase init run ∧ ActiveOnly init run ∧ CrashConsistent init run ∧
-      ConstTime d init run ∧ BarrierComplete init run ∧ JumpDeclared init run ∧
-      ErasureOrder init run ∧
-      RaceFree init run ∧ BudgetsMet (fun _ => none) init run := by
+    ∃ init run, ¬ RightsOnlyShrink init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
+      NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
+      LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime d init run ∧ RaceFree init run ∧
+      BudgetsMet (fun _ => none) init run := by
   let cap : Cap := { loc := 1, gen := 0, write := true, rights := 0 }
   let cell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
@@ -49,7 +46,7 @@ theorem rightsOnlyShrink_independent (d : Nat) :
       left
       trivial
     · exact ⟨cell, rfl, rfl, rfl⟩
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [rightsOnlyShrinkAt] at h
@@ -64,12 +61,6 @@ theorem rightsOnlyShrink_independent (d : Nat) :
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step rfl
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial

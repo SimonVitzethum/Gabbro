@@ -52,12 +52,6 @@ def Erasure (x : Execution) : Prop :=
     ∀ n base size gen label kind purpose, x.Created n base size gen d label kind purpose → 0 < label →
       Hb x n i → x.ZeroAt i base gen size
 
-/-- Erasure order: a take-back finds a secret cell already erased and not written since. -/
-def TakeBackOrder (x : Execution) : Prop :=
-  ∀ i c h, x.event i = some (.takeBack c h) →
-    ∀ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose → 0 < label →
-      x.ZeroAt i h.base h.gen size
-
 /-- Budgets: for every domain with a budget, the durations of any set of distinct events that contexts
     perform while in that domain add up to at most the budget. -/
 def BudgetsMet (x : Execution) (budget : Nat → Option Nat) : Prop :=

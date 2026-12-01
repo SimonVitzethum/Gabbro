@@ -44,19 +44,15 @@ private theorem runGuarantees_of_allSteps {d : Nat} {budget : Domain → Option 
     intro Q hQ k st hk
     exact hQ _ _ (hall k st hk)
   have hr := prefixes_of_allSteps (Q := fun s => ∀ i j, ¬ Race s.events i j) hrace
-    (fun _ _ h => h) (pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+    (fun _ _ h => h) (pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.1)
   have hb := prefixes_of_allSteps (Q := fun s => ∀ dm b, budget dm = some b → s.elapsed dm ≤ b) hbud
-    (fun _ _ h => h) (pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2)
+    (fun _ _ h => h) (pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2)
   refine ⟨pick _ fun _ _ h => h.1, pick _ fun _ _ h => h.2.1, pick _ fun _ _ h => h.2.2.1,
     pick _ fun _ _ h => h.2.2.2.1, pick _ fun _ _ h => h.2.2.2.2.1,
     pick _ fun _ _ h => h.2.2.2.2.2.1, pick _ fun _ _ h => h.2.2.2.2.2.2.1,
     pick _ fun _ _ h => h.2.2.2.2.2.2.2.1, pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.1,
     pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.1, pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.1,
-    pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.1, pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.1,
-    pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-    pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-    pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
-    pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, ?_, ?_⟩
+    ?_, ?_⟩
   · intro i j
     have h := hr run.length
     rw [List.take_length] at h

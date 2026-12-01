@@ -15,7 +15,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 /-- The run that breaks confinement alone: a grant of a handle nobody holds. -/
 def runConfined : Execution :=
-  Execution.ofList [Ev.grant 0 1 ⟨0, 0, true, 0⟩ none] (fun _ => 0) (fun _ => [])
+  Execution.ofList [Ev.grant 0 1 ⟨0, 0, true, 0⟩ none] (fun _ => 0)
 
 /-- Every event of the run is the single grant. -/
 theorem runConfined_event : ∀ i v, runConfined.event i = some v →
@@ -53,7 +53,7 @@ theorem runConfined_sw : ∀ i j, Sw runConfined i j → i < j := by
     cases heq
 
 theorem runConfined_wf : runConfined.WellFormed := by
-  have w := ofList_wf [Ev.grant 0 1 ⟨0, 0, true, 0⟩ none] (fun _ => 0) (fun _ => [])
+  have w := ofList_wf [Ev.grant 0 1 ⟨0, 0, true, 0⟩ none] (fun _ => 0)
     runConfined_sw
   exact w
 
@@ -74,9 +74,7 @@ theorem runConfined_temporal : Temporal runConfined := by
     cases heq
     cases huses
   · intro f g base gen hf hg
-    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
-    · obtain ⟨rfl, heq⟩ := runConfined_event f _ hev
-      cases heq
+    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
     · obtain ⟨rfl, heq⟩ := runConfined_event f _ hev
       cases heq
     · obtain ⟨rfl, heq⟩ := runConfined_event f _ hev
@@ -143,36 +141,9 @@ theorem runConfined_askprovenance : AskProvenance runConfined := by
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hrecv
   cases heq
 
-theorem runConfined_devicephase : DevicePhase runConfined := by
-  intro i c dev phase hdev
-  obtain ⟨rfl, heq⟩ := runConfined_event i _ hdev
-  cases heq
-
-theorem runConfined_activeonly : ActiveOnly runConfined := by
-  intro i e hev hin
-  obtain ⟨s, hpo, hshape, _⟩ := hin
-  rcases hshape with h | ⟨k, h⟩
-  · have hcl : s = 0 ∧ (Ev.suspend e.ctx) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none := (runConfined_event s (Ev.suspend e.ctx) h); obtain ⟨rfl, heq⟩ := hcl; exact Ev.noConfusion heq
-  · have hcl : s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none := (runConfined_event s (Ev.stopCore e.ctx k) h); obtain ⟨rfl, heq⟩ := hcl; exact Ev.noConfusion heq
-theorem runConfined_crashconsistent : CrashConsistent runConfined := by
-  intro i hc
-  obtain ⟨rfl, heq⟩ := runConfined_event i _ hc
-  cases heq
-
 theorem runConfined_consttime : ConstTime runConfined 0 := by
   intro i c a b dur hct
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hct
-  cases heq
-
-theorem runConfined_barriercomplete : BarrierComplete runConfined := by
-  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
-  all_goals
-    obtain ⟨rfl, heq⟩ := runConfined_event i _ hbar
-    cases heq
-
-theorem runConfined_jumpdeclared : JumpDeclared runConfined := by
-  intro i c s hj
-  obtain ⟨rfl, heq⟩ := runConfined_event i _ hj
   cases heq
 
 theorem runConfined_nodownflow : NoDownFlow runConfined := by
@@ -197,11 +168,6 @@ theorem runConfined_erasure : Erasure runConfined := by
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hsw
   cases heq
 
-theorem runConfined_takebackorder : TakeBackOrder runConfined := by
-  intro i c h htb n size owner label kind purpose hcr hlab
-  obtain ⟨rfl, heq⟩ := runConfined_event i _ htb
-  cases heq
-
 theorem runConfined_budgetsmet : BudgetsMet runConfined (fun _ => none) := by
   intro d b hb
   change (none : Option Nat) = some b at hb
@@ -214,12 +180,9 @@ theorem confined_independent :
       ¬ (GuaranteeList x d budget)[7]! := by
   refine ⟨runConfined, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 22 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 8 ∨
-        j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨
-        j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 16 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runConfined.WellFormed
       exact runConfined_wf
     · show Spatial runConfined
@@ -240,26 +203,14 @@ theorem confined_independent :
       exact runConfined_lockdiscipline
     · show AskProvenance runConfined
       exact runConfined_askprovenance
-    · show DevicePhase runConfined
-      exact runConfined_devicephase
-    · show ActiveOnly runConfined
-      exact runConfined_activeonly
-    · show CrashConsistent runConfined
-      exact runConfined_crashconsistent
     · show ConstTime runConfined 0
       exact runConfined_consttime
-    · show BarrierComplete runConfined
-      exact runConfined_barriercomplete
-    · show JumpDeclared runConfined
-      exact runConfined_jumpdeclared
     · show NoDownFlow runConfined
       exact runConfined_nodownflow
     · show CryptoHygiene runConfined
       exact runConfined_cryptohygiene
     · show Erasure runConfined
       exact runConfined_erasure
-    · show TakeBackOrder runConfined
-      exact runConfined_takebackorder
     · show BudgetsMet runConfined (fun _ => none)
       exact runConfined_budgetsmet
   · show ¬ Confined runConfined
