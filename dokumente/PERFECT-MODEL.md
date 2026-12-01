@@ -20,8 +20,8 @@ over machine primitives, independently of the error marks, so an error class nob
 stops, internal state changes and authority effects — an unauthorised internal write that is undone before any
 output is an error too. The promise is over the modelled machine of `core/` (for the fragment retained from the
 frozen model also G∞, transported in M11; new low-level forms have no G counterpart; after B6/C9 the image). The
-user is not a premise. Hardware enters only as catalogue rows. Everything in this promise is derived through one model machine and two bridges to two independent base
-machines (§7.1).
+user is not a premise. Hardware enters only as catalogue rows. Everything in this promise is derived through two bridges from the machine of `core/` to two small,
+independent base machines (§7.1).
 
 **The checker decides everything that can be written.** Every clause a program can write lies in a decidable
 clause language, and the checker decides it completely: a true clause is accepted, a false one is refused with a
@@ -838,16 +838,15 @@ imports nothing but itself and Mathlib/Init, uses only Lean's three standard axi
   guarantees; noninterference and time isolation over pairs of runs; `Consistent`, `NonVacuousB`);
 - the **shared event type** `Event.lean`, the only text A and B have in common; neither imports the other.
 A and B are written independently so that a mistake in one is not repeated in the other.
-**One fixed model machine** (`Trusted/Model/`, standalone and counted) runs every Gabbro program, independent of
-the surface syntax; with it lie its acceptance `Accepted` and the translation of the surface forms. The surface
-syntax is derived from the translation: its programs are the domain of `translate`, and the meaning of a form is
-its translation clause. Two bridges, each proved once, relate the model machine to the bases: every run is a run
-of A (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`, the guarantees stated
-over the reference run that exactly this run emits) and, read as events, a consistent execution of B (events total
-and injective on memory, authority and outside effects). The checker's duty is progress: an accepted program makes
-no error step and is not stuck before it terminates. Base, model machine, translation and bridges are finished
-once and then pinned by hash; a change is red until a deliberate re-pin. No guarantee needs a proof per form. The
-goal theorems are derived from the model machine and the two bridges. `dokumente/PLAN-TRUSTED-BASE.md` holds the
+A and B are small, safe abstractions — at most an abstract CPU (contexts, cells with handles, accesses and fences,
+locks, questions and answers, domains, a clock, durations, keys and nonces) — with nothing low-level and nothing
+that is program logic in them. The machine of the language is the model of `core/`; two bridges, each proved
+once, relate it to the bases: every run of an accepted program, abstracted to the reference steps it performs, is
+a run of A (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`, stated over the
+reference run that exactly this run emits) and, read as events, a consistent execution of B. The abstraction is
+total on memory, authority and outside effects, so an error of the language shows as a broken guarantee in the
+small bases. Bases, abstraction and bridges are finished once and then pinned by hash; a change is red until a
+deliberate re-pin. The goal theorems are derived from the bridges. `dokumente/PLAN-TRUSTED-BASE.md` holds the
 order of the work.
 
 ## 8. Building `core/` — the plan

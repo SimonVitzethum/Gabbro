@@ -105,33 +105,24 @@ Consequences:
 
 ### The trusted base
 
-Everything a reader must trust to believe the goal lives in `core/Core/Trusted/`, imports only Mathlib, and is
+Everything a reader must trust for the guarantees lives in `core/Core/Trusted/`, imports only Mathlib, and is
 judged only through it. Proofs sit beside it and are not trusted.
 
-- **Machine A** is an operational reference machine: a state (cells with generation, owner, label, kind;
-  held handles; locks; domains; durable image; elapsed time per domain) and one step per effect. Its guarantees
-  are per-step predicates (memory safety, no stale use, no leak, no downward flow, crypto hygiene, erasure,
-  confinement, lock discipline, answers only to own questions, device phases, only active contexts act, crash
-  consistency, constant-time comparison, barrier rounds, rights only shrink, declared jump targets, take-back
-  order, race freedom, budgets). `Realization.Correct` says what a realisation of A must show: every run
-  keeps every guarantee, the start is clean, a final state makes no step, no reachable state errs or is stuck,
-  and every kind of step actually occurs (not vacuous).
-- **Machine B** is axiomatic: a run is a set of events with program order and happens-before (program order
-  plus synchronisation: release/acquire, lock hand-over, spawn, join, question/answer, barrier arrivals).
-  `Consistent` is 22 independent axioms over it, the same guarantees stated without a machine. Each axiom is
-  proved independent of the others and the whole set satisfiable.
-- **The model machine** runs programs (instructions over registers, one operation per step of A). A step of
-  A happens only when its guarantees hold, otherwise the machine makes an error step. **Acceptance** executes
-  the program's one run (the outside's answers are an input stream of the program) within a fuel bound and
-  decides every guarantee on the way; it is a Boolean computation, so decidable.
-- **Bridge A:** the model machine with acceptance is a correct realisation of A. **Bridge B:** every run of
-  an accepted program, read event by event, is a consistent execution of B. Where A and B still differ,
-  acceptance admits only runs in which they agree (grants only to oneself, no address reuse, barrier groups
-  of one, crashes only while one context ever started, no secret cell left at a domain switch, …); lifting
-  such a rule needs the matching synchronisation in B first.
-- **The goal over the base** is `gabbro_goal`: bridge A and bridge B, on the three standard axioms, with
-  `Realization.Correct`, `BridgeB` and `GabbroGoal` pinned. It does not yet cover the relational guarantees
-  (noninterference, time isolation), acceptance independent of the input stream, or real concurrency.
+- **A and B are small, safe abstractions — at most an abstract CPU.** Contexts, memory cells with handles and
+  generations, accesses and fences, locks, questions and answers to the outside, domains, a clock, durations
+  and budgets, keys and nonces. Nothing low-level (devices, IOMMU, MMU, interrupts, boot) and nothing that is
+  program logic belongs in them: whether a driver programs an IOMMU correctly is the program's logic.
+- **They catch errors of the language.** Almost every error or non-ideal run the machine of `core/` can produce
+  has an image in A or B (out-of-bounds or stale access, race, stale check, leaked or forged authority,
+  downward flow, secret left behind, reused nonce, exceeded budget). A and B are small, so the image is visible.
+- **Machine A** is a state machine whose steps carry per-step guarantees; `Realization.Correct` is what a
+  realisation must show (every run keeps every guarantee, clean start, no error and no stuck state for accepted
+  programs, every step kind occurs). **Machine B** is an event graph with program order and happens-before;
+  `Consistent` is 16 independent guarantees over it. A and B are written independently; neither imports the
+  other.
+- **Two bridges** relate the machine of `core/` to A and B: every run of an accepted program, abstracted to the
+  reference steps it performs, is a run of A and, read as events, a consistent execution of B. The abstraction
+  is total on memory, authority and outside effects, so no error can be mapped to nothing.
 
 ## 4. Rules for the code
 
@@ -290,7 +281,7 @@ judged only through it. Proofs sit beside it and are not trusted.
 | What | Where |
 |---|---|
 | The model and the goal (definition) | `dokumente/PERFECT-MODEL.md`, `dokumente/PLAN-TRUSTED-BASE.md` |
-| The trusted base, model machine, bridges, goal | `core/Core/Trusted/` |
+| The trusted base (A, B, bridges) | `core/Core/Trusted/` |
 | The interim goal and model (frozen) | `grammatik/` |
 | Stage 0, GabbroV | `stage0/`, `programmlogik/` |
 | Plans, theorem map | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
