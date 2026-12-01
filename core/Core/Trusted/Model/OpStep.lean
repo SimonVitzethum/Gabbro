@@ -96,4 +96,10 @@ def opOutcome (s : Sys) (c : Ctx) (cs : CtxState) (ch : Nat) : Op → Outcome
   | .erase k => .viaCap s c cs k false fun cap => .erase c cap
   | .takeBack k => .viaCap s c cs k true fun cap => .takeBack c cap
 
+/-- How many answers of the outside an operation takes: one for a receive and a clock reading. -/
+def Op.inputs : Op → Nat
+  | .recv .. => 1
+  | .clockRead .. => 1
+  | _ => 0
+
 end Gabbro.Core.Model

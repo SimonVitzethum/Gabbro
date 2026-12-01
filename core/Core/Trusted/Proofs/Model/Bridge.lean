@@ -61,11 +61,11 @@ theorem model_finalStops (p : Program) : ∀ s e t, s.Final → ¬ MStep p s e t
   intro s e t hf h
   have notRunnable : ∀ c cs, s.Runnable c cs → False := by
     intro c cs hr
-    obtain ⟨hh0, hc, hd⟩ := hr
+    obtain ⟨hh0, hc, hd, hlt⟩ := hr
     rcases hf with hh | hall
     · rw [hh0] at hh
       cases hh
-    · have h1 := hall c cs hc
+    · have h1 := hall c hlt cs hc
       rw [hd] at h1
       cases h1
   match h with
