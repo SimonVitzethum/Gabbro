@@ -197,7 +197,7 @@ def perfCondHolds (cond : BranchCondition) (s : PerfState) : Bool :=
   | .laneEqual lane bound =>
       decide (s.scalars lane = bound) && s.group.lanes.all (fun l => l == lane)
 
-private def forceElse (fallback : PerfState × PerfCellResult) :
+def forceElse (fallback : PerfState × PerfCellResult) :
     Option (PerfState × PerfCellResult) → PerfState × PerfCellResult
   | some result => result
   | none => fallback
@@ -274,7 +274,7 @@ theorem perfExecBody_op (dispatch : AccelDispatchState) (s : PerfState)
     perfExecBody dispatch s (.op instr :: rest) uniform =
       ((perfExecBody dispatch (perfExecOp dispatch s instr uniform).1 rest uniform).1,
        ⟨instr, uniform, s, (perfExecOp dispatch s instr uniform).2⟩ ::
-         (perfExecBody dispatch (perfExecOp dispatch s instr uniform).1 rest uniform).2) :=
-  rfl
+         (perfExecBody dispatch (perfExecOp dispatch s instr uniform).1 rest uniform).2) := by
+  simp only [perfExecBody]
 
 end Gabbro.Core.Ast.LowLevel.PerfCells

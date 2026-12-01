@@ -40,8 +40,8 @@ theorem perfExecBody_opEq (dispatch : AccelDispatchState) (s : PerfState)
     perfExecBody dispatch s (.op instr :: rest) uniform =
       ((perfExecBody dispatch (perfExecOp dispatch s instr uniform).1 rest uniform).1,
        ⟨instr, uniform, s, (perfExecOp dispatch s instr uniform).2⟩ ::
-         (perfExecBody dispatch (perfExecOp dispatch s instr uniform).1 rest uniform).2) :=
-  rfl
+         (perfExecBody dispatch (perfExecOp dispatch s instr uniform).1 rest uniform).2) := by
+  simp only [perfExecBody]
 
 theorem perfExecBody_op2 (dispatch : AccelDispatchState) (s : PerfState)
     (instr : PerfCellInstruction) (rest : PerfBody) (uniform : Bool) :
