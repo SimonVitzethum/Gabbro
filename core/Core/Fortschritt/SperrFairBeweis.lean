@@ -305,7 +305,7 @@ theorem sperr_freigabe_fairerZeit {L Ort Wert Raum Lok Grund Bedingung Wahl F : 
       E.system.ISchritt h s w [plan] u → plan.aktion = .sperre l .geben →
       (s.sperren l).besitzer = some h →
       ∃ u', E.system.ImplSchritt h s w [plan] u' ∧
-        ∃ spur s', FuehrtSchrittAus E.einrichtung t h s u plan spur s')
+        ∃ spur s', FuehrtSchrittAus E.einrichtung t h s u' plan spur s')
     (hausricht : ∀ n, b ≤ n → ∃ t, n ≤ t ∧ ∃ k, ρ.hw.gelegenheit t k ∧
       ∃ s, ρ.zeit.zustand t = some s ∧ (s.kerne k).laeuft = some h)
     (hzs : ρ.zeit.zustand b = some s) (hown : (s.sperren l).besitzer = some h)
@@ -340,7 +340,7 @@ theorem sperr_warte_fair_fairerZeit {L Ort Wert Raum Lok Grund Bedingung Wahl F 
       E.system.ISchritt h s w [plan] u → plan.aktion = .sperre l .geben →
       (s.sperren l).besitzer = some h →
       ∃ u', E.system.ImplSchritt h s w [plan] u' ∧
-        ∃ spur s', FuehrtSchrittAus E.einrichtung t h s u plan spur s')
+        ∃ spur s', FuehrtSchrittAus E.einrichtung t h s u' plan spur s')
     (hausricht : ∀ h b, a ≤ b → (∃ s, ρ.zeit.zustand b = some s ∧ (s.sperren l).besitzer = some h) →
       ∀ n, b ≤ n → ∃ t, n ≤ t ∧ ∃ k, ρ.hw.gelegenheit t k ∧
         ∃ s, ρ.zeit.zustand t = some s ∧ (s.kerne k).laeuft = some h)
