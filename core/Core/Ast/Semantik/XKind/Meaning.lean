@@ -109,12 +109,11 @@ def groessterMitLeer (werte : List Int) (leer : Option Ausdruck)
   | none, some d => some (d.wert inhalt)
   | none, none => none
 
-/-- The meaning of an extended predicate over a memory content function.
-    The selection helpers and the evaluation are mutually recursive through
-    the body predicate. -/
 mutual
 
-/-- The domain cells satisfying the body, evaluated under the bound update. -/
+/-- The domain cells satisfying the body, evaluated under the bound update.
+    The selection helpers and the evaluation are mutually recursive through
+    the body predicate; the meaning follows them. -/
 def erfuellte (rumpf : XPraedikat) (gebunden : Zelle) (inhalt : Zelle → Int)
     (e : XUmgebung) (zellen : List Zelle) : List Zelle :=
   zellen.filter fun w =>
