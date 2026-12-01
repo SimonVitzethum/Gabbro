@@ -334,8 +334,8 @@ theorem TypeReads.deterministic (left : TypeReads scope input a rest) (right : T
       have e2 := (List.cons.inj e1).2
       have e3 := (List.cons.inj e2).2
       have e4 := (List.cons.inj e3).2
+      cases (List.cons.inj e4).1
       have e5 := (List.cons.inj e4).2
-      cases (List.cons.inj e5).1
       have e6 := (List.cons.inj e5).2
       obtain ⟨rfl, rfl⟩ := ih _ _ _ read' (List.cons.inj e6).2
       exact ⟨rfl, rfl⟩
@@ -572,12 +572,13 @@ theorem WrittenType.printReads (tree : WrittenType) (valid : tree.valid scope)
       List.append_assoc, List.cons_append, List.nil_append] using
       (TypeReads.wrap valid innerRead)
   · intro base field hi lo scale basePrint fieldPrint valid rest _
-    have baseValid : base.valid scope := (by simpa only [WrittenType.valid] using valid).1
-    have fieldValid : field.valid scope := (by simpa only [WrittenType.valid] using valid).2.1
-    have fieldInput : List Token := field.printPieces.map PrintedToken.value ++
+    have validUnfold : base.valid scope ∧ field.valid scope ∧ lo ≤ hi := by
+      simpa only [WrittenType.valid] using valid
+    have baseValid : base.valid scope := validUnfold.1
+    have fieldValid : field.valid scope := validUnfold.2.1
+    have baseRead := basePrint baseValid (comma :: field.printPieces.map PrintedToken.value ++
       (openBracket :: .natural hi :: colon :: .natural lo :: closeBracket ::
-        keyword "scale" :: .natural scale :: rest)
-    have baseRead := basePrint baseValid (comma :: fieldInput)
+        keyword "scale" :: .natural scale :: rest))
       (by intro more h; cases h)
     have fieldRead := fieldPrint fieldValid
       (openBracket :: .natural hi :: colon :: .natural lo :: closeBracket ::
@@ -585,7 +586,7 @@ theorem WrittenType.printReads (tree : WrittenType) (valid : tree.valid scope)
       (by intro more h; cases h)
     simpa only [WrittenType.printPieces, hpEmbeds, hpComma, hpOpenBracket, hpNat, hpColon,
       hpCloseBracket, hpScale, List.map_append, List.map_cons, List.map_nil,
-      List.append_assoc, List.cons_append, List.nil_append, fieldInput] using
+      List.append_assoc, List.cons_append, List.nil_append] using
       (TypeReads.embed valid baseRead fieldRead)
   · intro spelling denotation denotationPrint valid rest closed
     have hpSpell : (PrintedToken.textLiteral spelling).value = .string spelling := rfl
@@ -594,7 +595,7 @@ theorem WrittenType.printReads (tree : WrittenType) (valid : tree.valid scope)
       List.map_append, List.map_cons, List.map_nil,
       List.append_assoc, List.cons_append, List.nil_append] using
       (TypeReads.raw valid denotationRead)
-  · intro params _ _
+  · intro params _ rest _
     have hpSpell : (PrintedToken.textLiteral params).value = .string params := rfl
     simpa only [WrittenType.printPieces, hpEntry, hpFnWord, hpSpell, hpReturns, hpNothing,
       hpOpen, hpClose, List.map_cons, List.map_nil,
