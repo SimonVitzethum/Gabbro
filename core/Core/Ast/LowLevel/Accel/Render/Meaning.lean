@@ -170,7 +170,7 @@ def RenderInstruction.evaluate (op : RenderInstruction)
     (s : RenderMachineState) : Option (RenderMachineState × RenderResult) :=
   match op with
   | .declareGeometry geom handler => evaluateGeometry s geom handler
-  | .declareFragment frag handler => evaluateFragment frag handler
+  | .declareFragment frag handler => evaluateFragment s frag handler
   | .installPipeline family geom frag cull front samples test dw df cf blend handler =>
       evaluatePipeline s family geom frag cull front samples test dw df cf blend handler
   | .submitDraw pipe groups handler => evaluateDraw s pipe groups handler
@@ -210,7 +210,7 @@ def elaborateRender (scope : RenderScope) :
       let g ← scope.geometry name
       let h ← scope.handler elseHandler
       some (.declareGeometry g h)
-  | .geometryLaunchIndexed name _ _ _ _ _ _ elseHandler => do
+  | .geometryLaunchIndexed name _ _ _ _ _ _ _ elseHandler => do
       let g ← scope.geometry name
       let h ← scope.handler elseHandler
       some (.declareGeometry g h)
@@ -241,7 +241,7 @@ def RenderElaborationResult (tree : RenderTree form) (scope : RenderScope)
   | .geometryLaunchGrid name _ _ _ _ _ _ elseHandler =>
       ∃ g h, scope.geometry name = some g ∧ scope.handler elseHandler = some h ∧
         op = .declareGeometry g h
-  | .geometryLaunchIndexed name _ _ _ _ _ _ elseHandler =>
+  | .geometryLaunchIndexed name _ _ _ _ _ _ _ elseHandler =>
       ∃ g h, scope.geometry name = some g ∧ scope.handler elseHandler = some h ∧
         op = .declareGeometry g h
   | .fragment name _ _ _ _ elseHandler =>
