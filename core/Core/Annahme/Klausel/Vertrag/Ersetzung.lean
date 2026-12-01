@@ -138,7 +138,7 @@ theorem evalTerm_subst (env : Env) (i : Nat) (t : Term) (v : Val)
           simp only [substTerm, if_neg same]
         rw [hsubst]
         simp only [evalTerm, setEnv]
-        exact congrArg _ (getAt_setAt_eq i j env.now (.int z) hi hne)
+        rw [getAt_setAt_eq i j env.now (.int z) hi hne]
   | oldIntVar j =>
       intro
       simp only [evalTerm, substTerm, setEnv]
