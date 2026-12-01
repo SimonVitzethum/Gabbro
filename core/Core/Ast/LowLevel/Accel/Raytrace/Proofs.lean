@@ -195,9 +195,11 @@ theorem rtDepthBound : RtDepthBoundAussage := by
     | false => simp only [eq_self_iff_true, hc, if_true]
 
 theorem raytraceDepthRefused_erfuellbar : RtDepthRefusedErfuellbarAussage := by
-  have hCalls : bodyTraceCalls ([] : List RtGuardedOp) = 0 := rfl
-  have hBound : declDepthBound [⟨.triangle, some [], none, none⟩] = 1 := rfl
-  refine ⟨{ geoms := [⟨.triangle, some [], none, none⟩], depth := 1, dispatch := { budget := 1 } }, 0, [], .accept, 99, by omega, rfl⟩
+  have hGt : 1 + (bodyTraceCalls ([] : List RtGuardedOp) + 1) >
+      declDepthBound [⟨.triangle, some [], none, none⟩] := by
+    simp only [bodyTraceCalls, declDepthBound, geomDepthNeeds]
+    omega
+  exact ⟨{ geoms := [⟨.triangle, some [], none, none⟩], depth := 1, dispatch := { budget := 1 } }, 0, [], .accept, 99, hGt, rfl⟩
 
 theorem rtCostBound : RtCostBoundAussage := by
   constructor
@@ -244,9 +246,11 @@ theorem rtCostBound : RtCostBoundAussage := by
     | false => simp only [eq_self_iff_true, hc, if_true]
 
 theorem raytraceCostRefused_erfuellbar : RtCostRefusedErfuellbarAussage := by
-  have hCost : bodyCost ([] : List RtGuardedOp) = 0 := rfl
-  refine ⟨{ cost := 5, dispatch := { budget := 5 } }, 0, [], false, .accept, 99,
-    by omega, rfl⟩
+  have hGt : 5 + (bodyCost ([] : List RtGuardedOp) + 1) > 5 := by
+    simp only [bodyCost, rtHitOpCost]
+    omega
+  exact ⟨{ cost := 5, dispatch := { budget := 5 } }, 0, [], false, .accept, 99,
+    hGt, rfl⟩
 
 theorem rtPayloadLinear : RtPayloadLinearAussage := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -330,7 +334,10 @@ theorem rtHitKind : RtHitKindAussage :=
 
 theorem raytraceHitKindRefused_erfuellbar : RtHitKindRefusedErfuellbarAussage := by
   constructor
-  · exact ⟨some [], none, some [], by intro h; cases h, rfl⟩
+  · refine ⟨(some [] : Option (List RtGuardedOp)), none,
+      (some [] : Option (List RtGuardedOp)), ?_, rfl⟩
+    intro h
+    cases h
   · exact ⟨some [], none, rfl⟩
 
 theorem rtInstanceBuilt : RtInstanceBuiltAussage := by
