@@ -334,7 +334,7 @@ private theorem spaceCreation_erfuellbar (kind : SpaceCreation) : MemErfuellbarA
         apply List.mem_cons_of_mem
         apply List.mem_append_right
         apply List.mem_append_right
-        exact List.Mem.tail _ (List.mem_singleton_self _)
+        exact List.Mem.tail _ (List.Mem.head _)
       exact allocateIoSpace_exact.mpr ⟨k, _, rfl, hhr, rfl, row, extent_ok, rfl⟩
   have hhead : E.system.kopf s entryContext = some op := by
     change memHead target [op] s entryContext = some op

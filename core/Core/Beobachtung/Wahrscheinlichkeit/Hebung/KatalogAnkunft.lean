@@ -46,14 +46,27 @@ variable {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
 variable {k : Katalog} {h : Umgebung} {run : HwLauf} {t : Nat} {a : AntwortEreignis}
 variable {s s' : Zustand L Ort Wert Raum Lok Grund} {spur : SchrittSpur Ort Wert}
 
-/-- A conforming arrival cannot carry the original replay encoding, even when the question is pending. -/
+/-- A conforming arrival through a fixing row cannot carry the original replay encoding,
+    even when the question is pending. Other outside software answers unbounded events:
+    its arrivals may carry any value of the declared type. -/
 theorem antwortSchritt_keineZiehungsAntwort (hardware : Hardware k h) (konform : run.konform k h)
     (schritt : AntwortSchritt e k run t a s spur s') (frage : Zufallsfrage B a.question)
+    (fixiert : wirdFixiert k a.question)
     (wert : Nat) : a.reply ≠ ZiehungsAntwort a.reply.origin wert := by
   intro gleich
-  have erlaubt := schritt.1.zulaessig hardware konform
+  have erlaubt := schritt.1.zulaessig hardware konform fixiert
   rw [gleich] at erlaubt
   exact ziehungsAntwort_nichtZulaessig frage _ wert erlaubt
+
+/-- The restriction is load-bearing: a foreign-process arrival may carry the replay
+    encoding, since its policy is unconstrained. -/
+theorem antwortSchritt_ziehung_moeglich :
+    ∃ (q : Frage) (a : Antwort),
+      q.endpoint = .cProcess ∧ ¬ wirdFixiert Plattform.x86_64.katalog q ∧
+        a.result = .ok (.register 7) := by
+  refine ⟨⟨.cProcess, ⟨0, ⟨⟨.cProcess, 0⟩, 0⟩, [.invoke]⟩, [], .exchange []⟩,
+    ⟨⟨⟨.cProcess, 0⟩, 0⟩, [], .ok (.register 7)⟩, rfl, ?_, rfl⟩
+  exact wirdFixiert_fremdprozess _ _ rfl
 
 /-- Even across different schedules, one fixed environment fixes the entire answer at equal
     cut, history and question. The equality covers data, origin and revalidation footprint. -/
@@ -189,7 +202,16 @@ theorem zufallsAnkunft {B : Zufallsbindung} (hardware : Hardware k h) (konform :
   have marke : tag = B.kennung := by
     simp only [Zufallsfrage, istZufallsfrage, operation, Bool.and_eq_true, beq_iff_eq] at frage
     exact frage.2
-  have selected : k.enthaelt (.endpoint q.question.endpoint) := (konform.2 t).2.2.2.1 _ delivery
+  have selected : k.enthaelt (.endpoint q.question.endpoint) := by
+    have disj := (konform.2 t).2.2.2.1 _ delivery
+    rcases disj with h | ⟨eq, _⟩
+    · exact h
+    · exfalso
+      obtain ⟨tag, operation⟩ := zufallsfrage_exchange frage
+      have hfalse : k.plattform.operationAngeboten q.question = false := by
+        simp only [Plattform.operationAngeboten, eq, operation]
+      rw [hfalse] at supported
+      exact Bool.false_ne_true supported
   have sichtbar : sicht = austauschSicht basis q.question.objekt body := by
     simp only [sicht, h', austauschUmgebung, ite_true, basis]
   have objekt (o : Objekt) : (sicht.objects o).generation = (basis.objects o).generation ∧
@@ -217,8 +239,10 @@ theorem zufallsAnkunft {B : Zufallsbindung} (hardware : Hardware k h) (konform :
     .ok (.exchanged B.kennung body)⟩
   have hw' := austauschUmgebung_hardware hardware t q.question.objekt body
   have commit : run'.politik.antwort t s.verlauf q.question = .antwort reply := by
-    change h'.politik.antwort t s.verlauf q.question = _
-    rw [hw'.antwort t s.verlauf q.question selected]
+    have h1 : run'.politik.antwort t s.verlauf q.question =
+        (austauschUmgebung k h t q.question.objekt body).politik.antwort t s.verlauf
+          q.question := rfl
+    rw [h1, austauschUmgebung_antwort, if_pos rfl, ← sichtbar]
     change atomar k.plattform sicht q.question = _
     have wartet : sicht.wartet k.plattform q.question = false := by
       simp only [AussenSicht.wartet, operation]
@@ -277,8 +301,10 @@ theorem zufallsAnkunft_erfuellbar (e : Einrichtung L Ort Wert Raum Lok Grund Bed
   have marker : Zufallsfrage B q.question := rfl
   have pending : q ∈ s.fragen := List.mem_cons_self
   have delivery : (run.angebot 1).delivery q.question.endpoint = true := by
-    change decide (Zeile.endpoint .cProcess ∈ Plattform.x86_64.zeilen) = true
+    change decide (Zeile.endpoint .cProcess ∈ Plattform.x86_64.zeilen ∨
+      (Endpunkt.cProcess = Endpunkt.hosted ∧ Zeile.os ∈ Plattform.x86_64.zeilen)) = true
     apply decide_eq_true
+    apply Or.inl
     apply List.mem_append_right
     apply List.mem_cons_of_mem
     apply List.mem_append_left

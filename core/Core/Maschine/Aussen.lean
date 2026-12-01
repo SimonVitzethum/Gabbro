@@ -27,12 +27,15 @@ def AntwortAngeboten (z : Zustand L Ort Wert Raum Lok Grund) (k : Katalog.Katalo
     k.enthaelt (.endpoint a.question.endpoint) ∧
     (∃ q ∈ z.fragen, z.epoche ≤ q.cut ∧ a.zu q) ∧ ∀ e ∈ z.antworten, e.questionInstance ≠ a.questionInstance
 
-/-- The conformant outside policy revalidates the answer at arrival. -/
+/-- The conformant outside policy revalidates the answer at arrival, for fixing rows.
+    Arrivals from other outside software (firmware, foreign callers) are unbounded outside
+    events: their answers need not equal the atomic row answer. -/
 theorem AntwortAngeboten.zulaessig {z : Zustand L Ort Wert Raum Lok Grund} {k h run t a}
-    (offered : z.AntwortAngeboten k run t a) (hardware : Hardware k h) (konform : run.konform k h) :
+    (offered : z.AntwortAngeboten k run t a) (hardware : Hardware k h) (konform : run.konform k h)
+    (fixiert : wirdFixiert k a.question) :
     k.zulaessig (run.politik.sicht t z.verlauf) a.question a.reply := by
   rw [konform.1]
-  apply (hardware.antwort_zulaessig offered.2.2.1 t z.verlauf a.reply).mp
+  apply (hardware.antwort_zulaessig fixiert offered.2.2.1 t z.verlauf a.reply).mp
   have answer := offered.2.1.2
   rw [offered.1, konform.1] at answer
   exact answer

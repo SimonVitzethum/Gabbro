@@ -53,7 +53,6 @@ theorem issue_ungueltig (history : AussenVerlauf) (bytes : List UInt8) :
     have ja := List.all_eq_true.mp all z mem
     have nein := Aussen.tot_gueltig_falsch AussenSicht.leer frage.endpoint z (fun _ => rfl)
     exact Bool.false_ne_true (nein.symm.trans ja)
-  | stabil all => exact Aussen.hosted_nicht_stabil _ _ rfl (all z mem)
 
 theorem antwort_atomar (history : AussenVerlauf) (bytes : List UInt8) :
     atomar einheit.katalog.plattform (sicht bytes 2 history) frage = .antwort (ausgabe bytes) := rfl
@@ -95,7 +94,7 @@ private theorem antwort_aus (s : AussenStart) (bytes : List UInt8) {g : Speicher
     (SpeicherAkteur.aussen : SpeicherAkteur Unit)
     (aussenEtikett einrichtung (.antwort (angekommen s bytes))) id
   have offered : z.AntwortAngeboten einheit.katalog (hardware bytes) 2 (angekommen s bytes) := by
-    refine ⟨rfl, ⟨decide_eq_true ausgewaehlt, ?_⟩, ausgewaehlt,
+    refine ⟨rfl, ⟨decide_eq_true (Or.inl ausgewaehlt), ?_⟩, ausgewaehlt,
       ⟨gestellt s, List.mem_cons_self, Nat.zero_le _, Nat.le_succ _, rfl, rfl, rfl⟩,
       fun _ mem => (List.not_mem_nil mem).elim⟩
     exact antwort_atomar z.verlauf bytes

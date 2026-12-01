@@ -58,7 +58,7 @@ theorem toctoufrei_nichtLeerInstanz :
     apply List.mem_map_of_mem
     exact List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))
   have offered : z.AntwortAngeboten katalog (hardware sicht) 0 arrival := by
-    refine ⟨rfl, ⟨decide_eq_true selected, ?_⟩, selected,
+    refine ⟨rfl, ⟨decide_eq_true (Or.inl selected), ?_⟩, selected,
       ⟨frage, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩,
       fun _ absent => (List.not_mem_nil absent).elim⟩
     change atomar .x86_64 (sicht 0 z.verlauf) q = .antwort a
@@ -88,7 +88,5 @@ theorem toctoufrei_nichtLeerInstanz :
     have yes := List.all_eq_true.mp alle key List.mem_cons_self
     have no := Aussen.tot_gueltig_falsch AussenSicht.leer commit.endpoint key (fun _ => rfl)
     exact Bool.false_ne_true (no.symm.trans yes)
-  | stabil alle =>
-    exact Aussen.hosted_nicht_stabil _ _ rfl (alle ⟨commit.handle, commit.operation.required⟩ List.mem_cons_self)
 
 end Gabbro.Core.Ziel.Korrektheit.SicherheitNichtLeer

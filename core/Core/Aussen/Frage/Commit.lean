@@ -3,11 +3,10 @@
   Subject:   THE CONSUME GUARD AT COMMIT (MK-06, `verbrauche` Nacharbeit). A consume step takes the
               next arrived answer only when the answer still carries the revalidation evidence of
               its own commit: the catalogue row's accesses are present in the answer's checked
-              objects, or the row declares them stable (`ReihenStabil`). This is the answer-level
-              form of `GueltigBeiCommit` over the commit snapshot: an atomic answer obtains it
-              from the same snapshot, and an earlier answer on a changed outside loses it unless a
-              row states stability. An answer without that evidence is refused by a named halt
-              and is not consumed.
+              objects. This is the answer-level form of `GueltigBeiCommit` over the commit snapshot:
+              an atomic answer obtains it from the same snapshot, and an earlier answer on a
+              changed outside loses it. No row states stability. An answer without that evidence
+              is refused by a named halt and is not consumed.
 -/
 module
 
@@ -21,18 +20,12 @@ namespace Gabbro.Core.Katalog
 
 open Gabbro.Core.Aussen
 
-/-- **Validity at commit, as carried by the answer.** The first branch is the same-event check at
-    the answer's commit snapshot; the second is the stability the selected row states. -/
+/-- **Validity at commit, as carried by the answer.** The same-event check at the answer's
+    commit snapshot: every touched access is present in the answer's checked objects. -/
 def Antwort.commitGueltig (p : Plattform) (q : Frage) (a : Antwort) : Prop :=
-  (∀ t ∈ q.zugriffe, t.handle.origin ∈ a.checkedObjects) ∨
-    ∀ t ∈ q.zugriffe, ReihenStabil p t.handle.origin.object
+  ∀ t ∈ q.zugriffe, t.handle.origin ∈ a.checkedObjects
 
-/-- Stability is a finite membership check of the declared row. -/
-instance (p : Plattform) (o : Objekt) : Decidable (ReihenStabil p o) := by
-  unfold ReihenStabil Plattform.stabilGemeldet Plattform.stabilZugesichert
-  infer_instance
-
-/-- The guard is decidable: both branches are finite checks over the row's access list. -/
+/-- The guard is decidable: a finite check over the row's access list. -/
 instance (p : Plattform) (q : Frage) (a : Antwort) : Decidable (Antwort.commitGueltig p q a) := by
   unfold Antwort.commitGueltig
   infer_instance
@@ -56,7 +49,6 @@ theorem Antwort.commitGueltig_von_atomar {p : Plattform} {s : AussenSicht} {q : 
     rw [hres] at erfolg
     cases erfolg
   | ok _ =>
-    left
     intro t mem
     have checked := (atomar_aktuell antwort hres).2.1
     have gueltig := (atomar_aktuell antwort hres).2.2 t mem
@@ -67,31 +59,24 @@ theorem Antwort.commitGueltig_von_atomar {p : Plattform} {s : AussenSicht} {q : 
     rw [checked]
     exact List.mem_map.mpr ⟨t, mem, originEq.symm⟩
 
-/-- An answer with no checked origin fails the guard unless every touched object is declared
-    stable: an unchanged outside is not assumed by the guard. -/
+/-- An answer with no checked origin fails the guard: an unchanged outside is not assumed
+    by the guard. -/
 theorem Antwort.commitGueltig_nicht_leer (p : Plattform) (q : Frage) (a : Antwort)
-    (leer : a.checkedObjects = []) (t : Zugriff) (mem : t ∈ q.zugriffe)
-    (ninstabil : ¬ ReihenStabil p t.handle.origin.object) :
+    (leer : a.checkedObjects = []) (t : Zugriff) (mem : t ∈ q.zugriffe) :
     ¬ Antwort.commitGueltig p q a := by
   intro hval
-  cases hval with
-  | inl frisch =>
-    exact (by simpa only [leer, List.not_mem_nil] using frisch t mem)
-  | inr stabil => exact ninstabil (stabil t mem)
+  exact (by simpa only [leer, List.not_mem_nil] using hval t mem)
 
 /-- **Validity at commit of an atomic answer is decided by its own guard.** The answer-level
     evidence of `commitGueltig` and the snapshot-level `GueltigBeiCommit` coincide at the answer's
-    commit: the fresh branch is the same-snapshot check, the stability branch is shared. This is the
-    non-IRQ same-event case; it does not claim that an earlier answer stays valid after the
-    outside changed. -/
+    commit: both are the same-snapshot check. This is the non-IRQ same-event case; it does not
+    claim that an earlier answer stays valid after the outside changed. -/
 theorem Antwort.commitGueltig_atomar_iff {p : Plattform} {s : AussenSicht} {q : Frage} {a : Antwort}
     (antwort : atomar p s q = .antwort a) (erfolg : a.result.isOk = true) :
     Antwort.commitGueltig p q a ↔ GueltigBeiCommit p s q := by
   constructor
-  · intro g
-    cases g with
-    | inl _ => exact atomar_gueltig antwort erfolg
-    | inr stab => exact GueltigBeiCommit.stabil stab
+  · intro _g
+    exact atomar_gueltig antwort erfolg
   · intro _g
     exact Antwort.commitGueltig_von_atomar antwort erfolg
 
