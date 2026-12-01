@@ -23,23 +23,23 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The event projection of an event-list run is the list lookup. -/
-theorem ofList_event (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx) (i : Nat) :
-    (Execution.ofList evs dom0 members).event i = evs[i]? := rfl
+theorem ofList_event (evs : List Ev) (dom0 : Ctx → Nat) (i : Nat) :
+    (Execution.ofList evs dom0).event i = evs[i]? := rfl
 
 /-- The size of an event-list run is the list length. -/
-theorem ofList_size (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx) :
-    (Execution.ofList evs dom0 members).size = evs.length := rfl
+theorem ofList_size (evs : List Ev) (dom0 : Ctx → Nat) :
+    (Execution.ofList evs dom0).size = evs.length := rfl
 
 /-- Program order of an event-list run is the index order within one context. -/
-theorem ofList_po (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx) (i j : Nat) :
-    (Execution.ofList evs dom0 members).po i j =
+theorem ofList_po (evs : List Ev) (dom0 : Ctx → Nat) (i j : Nat) :
+    (Execution.ofList evs dom0).po i j =
       (i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx) := rfl
 
 /-- Every happens-before edge of an event-list run without synchronisation goes forward
     in the index order. -/
-theorem ofList_hb_lt {evs : List Ev} {dom0 : Ctx → Nat} {members : Nat → List Ctx}
-    (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0 members) i j)
-    (a b : Nat) (h : Hb (Execution.ofList evs dom0 members) a b) : a < b := by
+theorem ofList_hb_lt {evs : List Ev} {dom0 : Ctx → Nat}
+    (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0) i j)
+    (a b : Nat) (h : Hb (Execution.ofList evs dom0) a b) : a < b := by
   induction h with
   | po h =>
     rw [ofList_po] at h
@@ -48,9 +48,9 @@ theorem ofList_hb_lt {evs : List Ev} {dom0 : Ctx → Nat} {members : Nat → Lis
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
 /-- An event-list run without synchronisation is well formed. -/
-theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat → List Ctx)
-    (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0 members) i j) :
-    (Execution.ofList evs dom0 members).WellFormed := by
+theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
+    (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0) i j) :
+    (Execution.ofList evs dom0).WellFormed := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     simp only [ofList_event, ofList_size]
@@ -106,7 +106,7 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat) (members : Nat �
     bounded by `D`. -/
 theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
     (hdur : ∀ e ∈ evs, e.duration ≤ D) (hle : evs.length * D ≤ B) :
-    BudgetsMet (Execution.ofList evs (fun _ => 0) (fun _ => [])) (fun _ => some B) := by
+    BudgetsMet (Execution.ofList evs (fun _ => 0)) (fun _ => some B) := by
   intro d b hb is hnodup hall
   have hbB : B = b := Option.some_inj.mp hb
   rw [←hbB]
@@ -121,7 +121,7 @@ theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
     have hcard := Finset.card_le_card hsub
     rw [Finset.card_range, List.toFinset_card_of_nodup hnodup] at hcard
     exact hcard
-  have hmem : ∀ x ∈ is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0) (fun _ => [])).event i).map Ev.duration),
+  have hmem : ∀ x ∈ is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0)).event i).map Ev.duration),
       x ≤ D := by
     intro x hx
     obtain ⟨i, hi, hxi⟩ := List.mem_filterMap.mp hx
@@ -134,7 +134,7 @@ theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
     exact hdur
   have h4 := List.sum_le_length_nsmul _ _ hmem
   simp only [nsmul_eq_mul] at h4
-  have h5 : (is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0) (fun _ => [])).event i).map Ev.duration)).length ≤
+  have h5 : (is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0)).event i).map Ev.duration)).length ≤
       is.length :=
     List.length_filterMap_le _ _
   exact Nat.le_trans h4

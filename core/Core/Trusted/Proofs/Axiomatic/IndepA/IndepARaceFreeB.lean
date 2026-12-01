@@ -95,48 +95,9 @@ theorem runRaceFree_askprovenance : AskProvenance runRaceFree := by
   rcases runRaceFree_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runRaceFree_devicephase : DevicePhase runRaceFree := by
-  intro i c dev phase hdev
-  rcases runRaceFree_event i _ hdev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
-theorem runRaceFree_activeonly : ActiveOnly runRaceFree := by
-  intro i e hev hin
-  obtain ⟨s, hpo, hshape, _⟩ := hin
-  rcases hshape with h | ⟨k, h⟩
-  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.suspend e.ctx) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.suspend e.ctx) = Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) ∨ (s = 4 ∧ (Ev.suspend e.ctx) = Ev.access ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0) := (runRaceFree_event s (Ev.suspend e.ctx) h)
-    rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · simp at heq
-    · simp at heq
-    · simp at heq
-    · simp at heq
-    · simp at heq
-  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨ (s = 2 ∧ (Ev.stopCore e.ctx k) = Ev.spawn 0 1 0) ∨ (s = 3 ∧ (Ev.stopCore e.ctx k) = Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) ∨ (s = 4 ∧ (Ev.stopCore e.ctx k) = Ev.access ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0) := (runRaceFree_event s (Ev.stopCore e.ctx k) h)
-    rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · simp at heq
-    · simp at heq
-    · simp at heq
-    · simp at heq
-    · simp at heq
-theorem runRaceFree_crashconsistent : CrashConsistent runRaceFree := by
-  intro i hc
-  rcases runRaceFree_event i _ hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 theorem runRaceFree_consttime : ConstTime runRaceFree 0 := by
   intro i c a b dur hct
   rcases runRaceFree_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
-theorem runRaceFree_barriercomplete : BarrierComplete runRaceFree := by
-  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
-  all_goals
-    rcases runRaceFree_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
-theorem runRaceFree_jumpdeclared : JumpDeclared runRaceFree := by
-  intro i c s hj
-  rcases runRaceFree_event i _ hj with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_nodownflow : NoDownFlow runRaceFree := by
@@ -180,11 +141,6 @@ theorem runRaceFree_erasure : Erasure runRaceFree := by
   rcases runRaceFree_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runRaceFree_takebackorder : TakeBackOrder runRaceFree := by
-  intro i c h htb n size owner label kind purpose hcr hlab
-  rcases runRaceFree_event i _ htb with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 theorem runRaceFree_budgetsmet : BudgetsMet runRaceFree (fun _ => none) := by
   intro d b hb
   change (none : Option Nat) = some b at hb
@@ -197,12 +153,9 @@ theorem racefree_independent :
       ¬ (GuaranteeList x d budget)[4]! := by
   refine ⟨runRaceFree, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 22 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨
-        j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨
-        j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 16 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runRaceFree.WellFormed
       exact runRaceFree_wf
     · show Spatial runRaceFree
@@ -223,26 +176,14 @@ theorem racefree_independent :
       exact runRaceFree_lockdiscipline
     · show AskProvenance runRaceFree
       exact runRaceFree_askprovenance
-    · show DevicePhase runRaceFree
-      exact runRaceFree_devicephase
-    · show ActiveOnly runRaceFree
-      exact runRaceFree_activeonly
-    · show CrashConsistent runRaceFree
-      exact runRaceFree_crashconsistent
     · show ConstTime runRaceFree 0
       exact runRaceFree_consttime
-    · show BarrierComplete runRaceFree
-      exact runRaceFree_barriercomplete
-    · show JumpDeclared runRaceFree
-      exact runRaceFree_jumpdeclared
     · show NoDownFlow runRaceFree
       exact runRaceFree_nodownflow
     · show CryptoHygiene runRaceFree
       exact runRaceFree_cryptohygiene
     · show Erasure runRaceFree
       exact runRaceFree_erasure
-    · show TakeBackOrder runRaceFree
-      exact runRaceFree_takebackorder
     · show BudgetsMet runRaceFree (fun _ => none)
       exact runRaceFree_budgetsmet
   · show ¬ RaceFree runRaceFree

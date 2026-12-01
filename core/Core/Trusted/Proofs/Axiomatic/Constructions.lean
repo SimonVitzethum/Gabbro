@@ -17,7 +17,7 @@ open Gabbro.Core.Ref
 
 def emptyEx : Execution :=
   { size := 0, event := fun _ => none, po := fun _ _ => False, handoff := fun _ _ => False,
-    domain0 := fun _ => 0, members := fun _ => [] }
+    domain0 := fun _ => 0 }
 
 theorem emptyEx_event (i : Nat) : emptyEx.event i = none := rfl
 
@@ -53,7 +53,7 @@ theorem emptyEx_wf : emptyEx.WellFormed := by
 
 def oneAccess : Execution :=
   { size := 1, event := fun i => if i = 0 then some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none⟩ none 0) else none,
-    po := fun _ _ => False, handoff := fun _ _ => False, domain0 := fun _ => 0, members := fun _ => [] }
+    po := fun _ _ => False, handoff := fun _ _ => False, domain0 := fun _ => 0 }
 
 theorem oneAccess_event_zero :
     oneAccess.event 0 = some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none⟩ none 0) := rfl

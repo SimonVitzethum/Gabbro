@@ -26,7 +26,7 @@ def eOut : Event := ⟨0, .write, 1, .na, 0, none⟩
 def evsS : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0, .access hS eOut none 0]
 
 /-- The run for spatial independence. -/
-def xSpatial : Execution := Execution.ofList evsS (fun _ => 0) (fun _ => [])
+def xSpatial : Execution := Execution.ofList evsS (fun _ => 0)
 
 /-- Every event of the spatial run is one of its two list entries. -/
 theorem xSpatial_cases : ∀ i (e : Ev), xSpatial.event i = some e →
@@ -76,7 +76,7 @@ theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
 theorem xSpatial_hb : ∀ a b, Hb xSpatial a b → a < b := ofList_hb_lt xSpatial_noSw
 
 /-- The spatial run is well formed. -/
-theorem xSpatial_wf : xSpatial.WellFormed := ofList_wellFormed _ _ _ xSpatial_noSw
+theorem xSpatial_wf : xSpatial.WellFormed := ofList_wellFormed _ _ xSpatial_noSw
 
 /-- Program order links allocation to the write. -/
 theorem xSpatial_po01 : xSpatial.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
@@ -85,14 +85,14 @@ theorem xSpatial_po01 : xSpatial.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 theorem xSpatial_noEnds : ∀ f base gen, ¬ xSpatial.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h <;> cases h
 
 /-- The spatial run loses no handle. -/
 theorem xSpatial_noLoses : ∀ c h l, ¬ xSpatial.Loses c h l := by
   intro c h l hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | ⟨r, heq⟩ | heq <;>
+  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq <;>
     rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h <;> cases h
 
 /-- The spatial run gives the handle by allocation. -/
@@ -200,18 +200,10 @@ theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confine
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- No context of the spatial run is ever inactive. -/
-theorem xSpatial_active : ActiveOnly xSpatial := by
-  intro i e hi hin
-  obtain ⟨s, hs, hstat, _⟩ := hin
-  rcases hstat with h | ⟨k, h⟩ <;>
-    (have hc := xSpatial_cases s _ h;
-     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq)
-
 /-- The spatial run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
-theorem xSpatial_controlFlow : LockDiscipline xSpatial ∧ AskProvenance xSpatial ∧ DevicePhase xSpatial ∧
-    ConstTime xSpatial 0 ∧ BarrierComplete xSpatial ∧ JumpDeclared xSpatial ∧ NoDownFlow xSpatial := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+theorem xSpatial_controlFlow :
+    LockDiscipline xSpatial ∧ AskProvenance xSpatial ∧ ConstTime xSpatial 0 ∧ NoDownFlow xSpatial := by
+  refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       have hc := xSpatial_cases i _ hi
@@ -222,17 +214,7 @@ theorem xSpatial_controlFlow : LockDiscipline xSpatial ∧ AskProvenance xSpatia
   · intro i c m hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c dev phase hi
-    have hc := xSpatial_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c a b dur hi
-    have hc := xSpatial_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
-    all_goals
-      have hc := xSpatial_cases i _ hi
-      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c s hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -240,9 +222,9 @@ theorem xSpatial_controlFlow : LockDiscipline xSpatial ∧ AskProvenance xSpatia
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The spatial run keeps hygiene, erasure, take-back order and budgets. -/
-theorem xSpatial_rest : CryptoHygiene xSpatial ∧ Erasure xSpatial ∧ TakeBackOrder xSpatial ∧
-    BudgetsMet xSpatial (fun _ => some 8) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+theorem xSpatial_rest :
+    CryptoHygiene xSpatial ∧ Erasure xSpatial ∧ BudgetsMet xSpatial (fun _ => some 8) := by
+  refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, heq⟩ := hc
@@ -257,9 +239,6 @@ theorem xSpatial_rest : CryptoHygiene xSpatial ∧ Erasure xSpatial ∧ TakeBack
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    have hc := xSpatial_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h hi n size owner label kind purpose hcr hlabel
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 8
@@ -286,19 +265,13 @@ theorem xSpatial_viol : ¬ Spatial xSpatial := by
   have hlt' : (1 : Nat) < 0 + size := hlt
   omega
 
-/-- The spatial run is crash consistent: it never crashes. -/
-theorem xSpatial_crash : CrashConsistent xSpatial := by
-  intro i hi w l hw hb
-  have hc := xSpatial_cases i _ hi
-  rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
 /-- Spatial safety is independent: the spatial run satisfies every other guarantee. -/
 theorem spatial_independent : ∃ x d budget,
     (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget)[j]!) ∧
     ¬ (GuaranteeList x d budget)[1]! := by
   refine ⟨xSpatial, 0, fun _ => some 8, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 22 := hj
+    have hj' : j < 16 := hj
     interval_cases j
     · show xSpatial.WellFormed; exact xSpatial_wf
     · exact (hne rfl).elim
@@ -311,17 +284,11 @@ theorem spatial_independent : ∃ x d budget,
     · show RightsShrink xSpatial; exact xSpatial_noEffectLeak.2.2.2
     · show LockDiscipline xSpatial; exact xSpatial_controlFlow.1
     · show AskProvenance xSpatial; exact xSpatial_controlFlow.2.1
-    · show DevicePhase xSpatial; exact xSpatial_controlFlow.2.2.1
-    · show ActiveOnly xSpatial; exact xSpatial_active
-    · show CrashConsistent xSpatial; exact xSpatial_crash
-    · show ConstTime xSpatial 0; exact xSpatial_controlFlow.2.2.2.1
-    · show BarrierComplete xSpatial; exact xSpatial_controlFlow.2.2.2.2.1
-    · show JumpDeclared xSpatial; exact xSpatial_controlFlow.2.2.2.2.2.1
-    · show NoDownFlow xSpatial; exact xSpatial_controlFlow.2.2.2.2.2.2
+    · show ConstTime xSpatial 0; exact xSpatial_controlFlow.2.2.1
+    · show NoDownFlow xSpatial; exact xSpatial_controlFlow.2.2.2
     · show CryptoHygiene xSpatial; exact xSpatial_rest.1
     · show Erasure xSpatial; exact xSpatial_rest.2.1
-    · show TakeBackOrder xSpatial; exact xSpatial_rest.2.2.1
-    · show BudgetsMet xSpatial (fun _ => some 8); exact xSpatial_rest.2.2.2
+    · show BudgetsMet xSpatial (fun _ => some 8); exact xSpatial_rest.2.2
   · show ¬ Spatial xSpatial; exact xSpatial_viol
 
 end Gabbro.Core.Axiomatic

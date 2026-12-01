@@ -20,7 +20,7 @@ open Gabbro.Core.Ref
 def evsT : List Ev := [.ctEq 0 5 7 1]
 
 /-- The run for constant-time independence. -/
-def xTime : Execution := Execution.ofList evsT (fun _ => 0) (fun _ => [])
+def xTime : Execution := Execution.ofList evsT (fun _ => 0)
 
 /-- The only event of the time run is its comparison. -/
 theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e → i = 0 ∧ e = .ctEq 0 5 7 1 := by
@@ -64,7 +64,7 @@ theorem xTime_noSw : ∀ i j, ¬ Sw xTime i j := by
     cases heq
 
 /-- The time run is well formed. -/
-theorem xTime_wf : xTime.WellFormed := ofList_wellFormed _ _ _ xTime_noSw
+theorem xTime_wf : xTime.WellFormed := ofList_wellFormed _ _ xTime_noSw
 
 /-- The time run gives away no handle. -/
 theorem xTime_noGives : ∀ c h s, ¬ xTime.Gives c h s := by
@@ -83,7 +83,7 @@ theorem xTime_noHolds : ∀ c h i, ¬ xTime.Holds c h i := by
 theorem xTime_noEnds : ∀ f base gen, ¬ xTime.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xTime_mem_cases (xTime_mem_of heq) with h <;> cases h
 
 /-- The time run is temporally safe. -/
@@ -162,10 +162,9 @@ theorem xTime_crypto : CryptoHygiene xTime := by
     cases heq
 
 /-- The time run satisfies every control, flow and secret guarantee but time. -/
-theorem xTime_rest : LockDiscipline xTime ∧ AskProvenance xTime ∧ DevicePhase xTime ∧ ActiveOnly xTime ∧
-    CrashConsistent xTime ∧ BarrierComplete xTime ∧ JumpDeclared xTime ∧ NoDownFlow xTime ∧
-    Erasure xTime ∧ TakeBackOrder xTime ∧ BudgetsMet xTime (fun _ => some 8) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+theorem xTime_rest :
+    LockDiscipline xTime ∧ AskProvenance xTime ∧ NoDownFlow xTime ∧ Erasure xTime ∧ BudgetsMet xTime (fun _ => some 8) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       have hc := xTime_cases i _ hi
@@ -179,38 +178,11 @@ theorem xTime_rest : LockDiscipline xTime ∧ AskProvenance xTime ∧ DevicePhas
     have hc := xTime_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c dev phase hi
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · intro i e hi hin
-    obtain ⟨s, hs, hstat, _⟩ := hin
-    rcases hstat with h | ⟨k, h⟩ <;>
-      (have hc := xTime_cases s _ h;
-       rcases hc with ⟨_, heq⟩
-       cases heq)
-  · intro i hi w l hw hb
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
-    all_goals
-      have hc := xTime_cases i _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
-  · intro i c s hi
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
   · intro i c m ch r a hi
     have hc := xTime_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
   · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · intro i c h hi n size owner label kind purpose hcr hlabel
     have hc := xTime_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -228,11 +200,11 @@ theorem xTime_viol : ¬ ConstTime xTime 0 := by
 
 /-- Constant time is independent: the time run satisfies every other guarantee. -/
 theorem constTime_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[14]! := by
+    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList x d budget)[j]!) ∧
+    ¬ (GuaranteeList x d budget)[11]! := by
   refine ⟨xTime, 0, fun _ => some 8, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 22 := hj
+    have hj' : j < 16 := hj
     interval_cases j
     · show xTime.WellFormed; exact xTime_wf
     · show Spatial xTime; exact xTime_memory.1
@@ -245,17 +217,11 @@ theorem constTime_independent : ∃ x d budget,
     · show RightsShrink xTime; exact xTime_memory.2.2.2.2.2.2
     · show LockDiscipline xTime; exact xTime_rest.1
     · show AskProvenance xTime; exact xTime_rest.2.1
-    · show DevicePhase xTime; exact xTime_rest.2.2.1
-    · show ActiveOnly xTime; exact xTime_rest.2.2.2.1
-    · show CrashConsistent xTime; exact xTime_rest.2.2.2.2.1
     · exact (hne rfl).elim
-    · show BarrierComplete xTime; exact xTime_rest.2.2.2.2.2.1
-    · show JumpDeclared xTime; exact xTime_rest.2.2.2.2.2.2.1
-    · show NoDownFlow xTime; exact xTime_rest.2.2.2.2.2.2.2.1
+    · show NoDownFlow xTime; exact xTime_rest.2.2.1
     · show CryptoHygiene xTime; exact xTime_crypto
-    · show Erasure xTime; exact xTime_rest.2.2.2.2.2.2.2.2.1
-    · show TakeBackOrder xTime; exact xTime_rest.2.2.2.2.2.2.2.2.2.1
-    · show BudgetsMet xTime (fun _ => some 8); exact xTime_rest.2.2.2.2.2.2.2.2.2.2
+    · show Erasure xTime; exact xTime_rest.2.2.2.1
+    · show BudgetsMet xTime (fun _ => some 8); exact xTime_rest.2.2.2.2
   · show ¬ ConstTime xTime 0; exact xTime_viol
 
 end Gabbro.Core.Axiomatic

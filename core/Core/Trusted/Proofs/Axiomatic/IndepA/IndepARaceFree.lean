@@ -25,7 +25,7 @@ def runRaceFree : Execution :=
      Ev.spawn 0 1 0,
      Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0,
      Ev.access ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0]
-    (fun _ => 0) (fun _ => [])
+    (fun _ => 0)
 
 /-- Every event of the run is one of the five listed events. -/
 theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
@@ -82,9 +82,7 @@ theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runRaceFree_noEnds : ∀ f base gen, ¬ runRaceFree.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
-  · rcases runRaceFree_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
   · rcases runRaceFree_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runRaceFree_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
@@ -157,7 +155,7 @@ theorem runRaceFree_wf : runRaceFree.WellFormed := by
      Ev.spawn 0 1 0,
      Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0,
      Ev.access ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none⟩ none 0]
-    (fun _ => 0) (fun _ => []) runRaceFree_sw
+    (fun _ => 0) runRaceFree_sw
   exact w
 
 /-- Happens-before of the run goes forward in the index. -/
@@ -166,11 +164,11 @@ theorem runRaceFree_fwd : ∀ i j, Hb runRaceFree i j → i < j := by
   exact hb_forward_of (fun a b (hh : runRaceFree.po a b) => hh.1) runRaceFree_sw h
 
 theorem runRaceFree_hb01 : Hb runRaceFree 0 1 := by
-  have hpo : runRaceFree.po 0 1 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runRaceFree.po 0 1 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRaceFree_hb12 : Hb runRaceFree 1 2 := by
-  have hpo : runRaceFree.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runRaceFree.po 1 2 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRaceFree_hb23 : Hb runRaceFree 2 3 := by
@@ -184,7 +182,7 @@ theorem runRaceFree_hb03 : Hb runRaceFree 0 3 :=
   Hb.trans runRaceFree_hb01 (Hb.trans runRaceFree_hb12 runRaceFree_hb23)
 
 theorem runRaceFree_hb04 : Hb runRaceFree 0 4 := by
-  have hpo : runRaceFree.po 0 4 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runRaceFree.po 0 4 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRaceFree_hb13 : Hb runRaceFree 1 3 :=
@@ -312,10 +310,8 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
         subst hl
         intro hlos
         have e2eq : runRaceFree.event 2 = some (Ev.spawn 0 1 0) := rfl
-        rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 | hev2 |
+        rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 |
           ⟨r, hev2⟩ | hev2
-        · rw [e2eq] at hev2
-          cases hev2
         · rw [e2eq] at hev2
           cases hev2
         · rw [e2eq] at hev2
@@ -354,7 +350,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
         have e3eq : runRaceFree.event 3 =
             some (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) := rfl
         rcases hl with rfl | rfl | rfl <;> intro hlos
-        · rcases hlos with ⟨d, a, hev1⟩ | ⟨d, hev1⟩ | hev1 | hev1 | hev1 |
+        · rcases hlos with ⟨d, a, hev1⟩ | ⟨d, hev1⟩ | hev1 | hev1 |
             ⟨r, hev1⟩ | hev1
           · rw [e1eq] at hev1
             cases hev1
@@ -368,9 +364,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
             cases hev1
           · rw [e1eq] at hev1
             cases hev1
-          · rw [e1eq] at hev1
-            cases hev1
-        · rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 | hev2 |
+        · rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 |
             ⟨r, hev2⟩ | hev2
           · rw [e2eq] at hev2
             cases hev2
@@ -384,12 +378,8 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
             cases hev2
           · rw [e2eq] at hev2
             cases hev2
-          · rw [e2eq] at hev2
-            cases hev2
-        · rcases hlos with ⟨d, a, hev3⟩ | ⟨d, hev3⟩ | hev3 | hev3 | hev3 |
+        · rcases hlos with ⟨d, a, hev3⟩ | ⟨d, hev3⟩ | hev3 | hev3 |
             ⟨r, hev3⟩ | hev3
-          · rw [e3eq] at hev3
-            cases hev3
           · rw [e3eq] at hev3
             cases hev3
           · rw [e3eq] at hev3

@@ -14,7 +14,7 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- Event `i` uses the handle `h` of the context `c`: an access, a free, a quarantine, a shrinking, a cryptographic operation, a wrap, an erase, a persist, a revoke or a take-back. -/
+/-- Event `i` uses the handle `h` of the context `c`: an access, a free, a quarantine, a shrinking, a cryptographic operation, a wrap, an erase or a revoke. -/
 def Ev.Uses : Ev → Ctx → Handle → Prop
   | .access h e .., c, h' => h' = h ∧ e.ctx = c
   | .free c h .., c', h' => c' = c ∧ h' = h
@@ -23,9 +23,7 @@ def Ev.Uses : Ev → Ctx → Handle → Prop
   | .crypto c key .., c', h' => c' = c ∧ h' = key
   | .wrap c key _, c', h' => c' = c ∧ h' = key
   | .erase c h, c', h' => c' = c ∧ h' = h
-  | .persist c h, c', h' => c' = c ∧ h' = h
   | .revoke c h, c', h' => c' = c ∧ h' = h
-  | .takeBack c h, c', h' => c' = c ∧ h' = h
   | _, _, _ => False
 
 /-- Spatial safety: an access lies inside the extent of the cell of its handle, and a write needs the

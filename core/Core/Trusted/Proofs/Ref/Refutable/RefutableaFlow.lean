@@ -17,17 +17,14 @@ theorem NoDownFlow_refutable : ∃ init run, ¬ NoDownFlow init run :=
 /-- Flow confinement is independent: sending secret data on a public channel without a declared
     release violates it, while every other guarantee holds for the same run. -/
 theorem NoDownFlow_independent :
-    ∃ init run, ¬ NoDownFlow init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
-      LeakFree init run ∧ CryptoHygienic init run ∧ Erasure init run ∧
-      Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧
-      DevicePhase init run ∧ ActiveOnly init run ∧ CrashConsistent init run ∧
-      ConstTime 7 init run ∧ BarrierComplete init run ∧ RightsOnlyShrink init run ∧
-      JumpDeclared init run ∧ ErasureOrder init run ∧
-      RaceFree init run ∧ BudgetsMet (fun _ => none) init run := by
+    ∃ init run, ¬ NoDownFlow init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
+      CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧ LockDiscipline init run ∧
+      AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
+      BudgetsMet (fun _ => none) init run := by
   let msg : Msg := { qid := 0, label := 1, payload := 5 }
   let step : Step := .send 0 msg 0 false none
   let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [noDownFlowAt] at h
@@ -36,12 +33,6 @@ theorem NoDownFlow_independent :
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step rfl
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial

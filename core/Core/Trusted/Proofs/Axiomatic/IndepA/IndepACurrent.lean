@@ -23,7 +23,7 @@ def runCurrent : Execution :=
      Ev.recv 0 ⟨0, 0, 0⟩,
      Ev.recv 0 ⟨0, 9, 0⟩,
      Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none⟩ (some 2) 0]
-    (fun _ => 0) (fun _ => [])
+    (fun _ => 0)
 
 /-- Every event of the run is one of the five listed events. -/
 theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
@@ -78,9 +78,7 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runCurrent_noEnds : ∀ f base gen, ¬ runCurrent.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
-  · rcases runCurrent_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
   · rcases runCurrent_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runCurrent_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
@@ -149,7 +147,7 @@ theorem runCurrent_wf : runCurrent.WellFormed := by
      Ev.recv 0 ⟨0, 0, 0⟩,
      Ev.recv 0 ⟨0, 9, 0⟩,
      Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none⟩ (some 2) 0]
-    (fun _ => 0) (fun _ => []) runCurrent_sw
+    (fun _ => 0) runCurrent_sw
   exact w
 
 /-- Happens-before of the run goes forward in the index. -/
@@ -158,23 +156,23 @@ theorem runCurrent_fwd : ∀ i j, Hb runCurrent i j → i < j := by
   exact hb_forward_of (fun a b (hh : runCurrent.po a b) => hh.1) runCurrent_sw h
 
 theorem runCurrent_hb12 : Hb runCurrent 1 2 := by
-  have hpo : runCurrent.po 1 2 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runCurrent.po 1 2 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb13 : Hb runCurrent 1 3 := by
-  have hpo : runCurrent.po 1 3 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runCurrent.po 1 3 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb23 : Hb runCurrent 2 3 := by
-  have hpo : runCurrent.po 2 3 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runCurrent.po 2 3 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb34 : Hb runCurrent 3 4 := by
-  have hpo : runCurrent.po 3 4 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runCurrent.po 3 4 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb04 : Hb runCurrent 0 4 := by
-  have hpo : runCurrent.po 0 4 := ofList_po_mk _ _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runCurrent.po 0 4 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_spatial : Spatial runCurrent := by
@@ -225,7 +223,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
         have e2eq : runCurrent.event 2 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
         have e3eq : runCurrent.event 3 = some (Ev.recv 0 ⟨0, 9, 0⟩) := rfl
         rcases hl with rfl | rfl | rfl <;> intro hlos
-        · rcases hlos with ⟨d, a, hev1⟩ | ⟨d, hev1⟩ | hev1 | hev1 | hev1 |
+        · rcases hlos with ⟨d, a, hev1⟩ | ⟨d, hev1⟩ | hev1 | hev1 |
             ⟨r, hev1⟩ | hev1
           · rw [e1eq] at hev1
             cases hev1
@@ -239,9 +237,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
             cases hev1
           · rw [e1eq] at hev1
             cases hev1
-          · rw [e1eq] at hev1
-            cases hev1
-        · rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 | hev2 |
+        · rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 |
             ⟨r, hev2⟩ | hev2
           · rw [e2eq] at hev2
             cases hev2
@@ -255,12 +251,8 @@ theorem runCurrent_temporal : Temporal runCurrent := by
             cases hev2
           · rw [e2eq] at hev2
             cases hev2
-          · rw [e2eq] at hev2
-            cases hev2
-        · rcases hlos with ⟨d, a, hev3⟩ | ⟨d, hev3⟩ | hev3 | hev3 | hev3 |
+        · rcases hlos with ⟨d, a, hev3⟩ | ⟨d, hev3⟩ | hev3 | hev3 |
             ⟨r, hev3⟩ | hev3
-          · rw [e3eq] at hev3
-            cases hev3
           · rw [e3eq] at hev3
             cases hev3
           · rw [e3eq] at hev3

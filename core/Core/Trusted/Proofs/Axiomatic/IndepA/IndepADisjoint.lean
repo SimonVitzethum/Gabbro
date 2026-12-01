@@ -20,7 +20,7 @@ def runDisjoint : Execution :=
   Execution.ofList
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
      Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0]
-    (fun _ => 0) (fun _ => [])
+    (fun _ => 0)
 
 /-- Every event of the run is one of the two allocations. -/
 theorem runDisjoint_event : ∀ i v, runDisjoint.event i = some v →
@@ -50,8 +50,7 @@ theorem runDisjoint_event : ∀ i v, runDisjoint.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runDisjoint_noEnds : ∀ f base gen, ¬ runDisjoint.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
-  · rcases runDisjoint_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
   · rcases runDisjoint_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runDisjoint_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runDisjoint_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -87,7 +86,7 @@ theorem runDisjoint_wf : runDisjoint.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
      Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0]
-    (fun _ => 0) (fun _ => []) runDisjoint_sw
+    (fun _ => 0) runDisjoint_sw
   exact w
 
 theorem runDisjoint_spatial : Spatial runDisjoint := by
@@ -155,38 +154,9 @@ theorem runDisjoint_askprovenance : AskProvenance runDisjoint := by
   intro i c m hrecv
   rcases runDisjoint_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runDisjoint_devicephase : DevicePhase runDisjoint := by
-  intro i c dev phase hdev
-  rcases runDisjoint_event i _ hdev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
-theorem runDisjoint_activeonly : ActiveOnly runDisjoint := by
-  intro i e hev hin
-  obtain ⟨s, hpo, hshape, _⟩ := hin
-  rcases hshape with h | ⟨k, h⟩
-  · have hcl : (s = 0 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.suspend e.ctx) = Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0) := (runDisjoint_event s (Ev.suspend e.ctx) h)
-    rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · simp at heq
-    · simp at heq
-  · have hcl : (s = 0 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨ (s = 1 ∧ (Ev.stopCore e.ctx k) = Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0) := (runDisjoint_event s (Ev.stopCore e.ctx k) h)
-    rcases hcl with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-    · simp at heq
-    · simp at heq
-theorem runDisjoint_crashconsistent : CrashConsistent runDisjoint := by
-  intro i hc
-  rcases runDisjoint_event i _ hc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 theorem runDisjoint_consttime : ConstTime runDisjoint 0 := by
   intro i c a b dur hct
   rcases runDisjoint_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
-theorem runDisjoint_barriercomplete : BarrierComplete runDisjoint := by
-  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
-  all_goals
-    rcases runDisjoint_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
-theorem runDisjoint_jumpdeclared : JumpDeclared runDisjoint := by
-  intro i c s hj
-  rcases runDisjoint_event i _ hj with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_nodownflow : NoDownFlow runDisjoint := by
   intro i c m ch r a hs
@@ -205,10 +175,6 @@ theorem runDisjoint_erasure : Erasure runDisjoint := by
   intro i c d' hsw hdom n base size gen label kind purpose hcr hlab hhb
   rcases runDisjoint_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runDisjoint_takebackorder : TakeBackOrder runDisjoint := by
-  intro i c h htb n size owner label kind purpose hcr hlab
-  rcases runDisjoint_event i _ htb with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 theorem runDisjoint_budgetsmet : BudgetsMet runDisjoint (fun _ => none) := by
   intro d b hb
   change (none : Option Nat) = some b at hb
@@ -221,12 +187,9 @@ theorem disjoint_independent :
       ¬ (GuaranteeList x d budget)[3]! := by
   refine ⟨runDisjoint, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 22 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨
-        j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨
-        j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 16 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runDisjoint.WellFormed
       exact runDisjoint_wf
     · show Spatial runDisjoint
@@ -247,26 +210,14 @@ theorem disjoint_independent :
       exact runDisjoint_lockdiscipline
     · show AskProvenance runDisjoint
       exact runDisjoint_askprovenance
-    · show DevicePhase runDisjoint
-      exact runDisjoint_devicephase
-    · show ActiveOnly runDisjoint
-      exact runDisjoint_activeonly
-    · show CrashConsistent runDisjoint
-      exact runDisjoint_crashconsistent
     · show ConstTime runDisjoint 0
       exact runDisjoint_consttime
-    · show BarrierComplete runDisjoint
-      exact runDisjoint_barriercomplete
-    · show JumpDeclared runDisjoint
-      exact runDisjoint_jumpdeclared
     · show NoDownFlow runDisjoint
       exact runDisjoint_nodownflow
     · show CryptoHygiene runDisjoint
       exact runDisjoint_cryptohygiene
     · show Erasure runDisjoint
       exact runDisjoint_erasure
-    · show TakeBackOrder runDisjoint
-      exact runDisjoint_takebackorder
     · show BudgetsMet runDisjoint (fun _ => none)
       exact runDisjoint_budgetsmet
   · show ¬ Disjoint runDisjoint

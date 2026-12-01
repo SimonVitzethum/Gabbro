@@ -23,10 +23,8 @@ namespace Gabbro.Core.Ref
     `budget` the declared budget of each domain. -/
 def stepGuarantees (d : Nat) (budget : Domain → Option Nat) (s : State) (r : Step) : Prop :=
   memorySafeAt s r ∧ toctouFreeAt s r ∧ leakFreeAt s r ∧ noDownFlowAt s r ∧ cryptoHygienicAt s r ∧
-  erasureAt s r ∧ confinementAt s r ∧ lockDisciplineAt s r ∧ askProvenanceAt s r ∧ devicePhaseAt s r ∧
-  activeOnlyAt s r ∧ crashConsistentAt s r ∧ ctEqDurAt d s r ∧ barrierCompleteAt s r ∧
-  rightsOnlyShrinkAt s r ∧ jumpDeclaredAt s r ∧ takeBackOrderAt s r ∧ raceStepProp s r ∧
-  budgetStepProp budget s r
+  erasureAt s r ∧ confinementAt s r ∧ lockDisciplineAt s r ∧ askProvenanceAt s r ∧ ctEqDurAt d s r ∧
+  rightsOnlyShrinkAt s r ∧ raceStepProp s r ∧ budgetStepProp budget s r
 
 /-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/
 structure RunGuarantees (d : Nat) (budget : Domain → Option Nat) (init : State) (run : Run) : Prop where
@@ -39,14 +37,8 @@ structure RunGuarantees (d : Nat) (budget : Domain → Option Nat) (init : State
   confinement : Confinement init run
   lockDiscipline : LockDiscipline init run
   askProvenance : AskProvenance init run
-  devicePhase : DevicePhase init run
-  activeOnly : ActiveOnly init run
-  crashConsistent : CrashConsistent init run
   constTime : ConstTime d init run
-  barrierComplete : BarrierComplete init run
   rightsOnlyShrink : RightsOnlyShrink init run
-  jumpDeclared : JumpDeclared init run
-  erasureOrder : ErasureOrder init run
   raceFree : RaceFree init run
   budgetsMet : BudgetsMet budget init run
 
