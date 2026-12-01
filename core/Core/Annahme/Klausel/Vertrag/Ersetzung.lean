@@ -43,7 +43,7 @@ theorem getAt_setAt_ne : ∀ (i j : Nat) (l : List Val) (v x : Val),
       | zero =>
           cases l with
           | nil => cases h
-          | cons _ _ => exact rfl
+          | cons _ _ => exact h
       | succ j =>
           cases l with
           | nil => cases h
@@ -92,11 +92,11 @@ theorem getAt_of_lt : ∀ (i : Nat) (l : List α), i < l.length → ∃ w, getAt
       cases l with
       | nil => exact (Nat.not_lt_zero _ h).elim
       | cons x _ => exact ⟨x, rfl⟩
-      | succ i ih =>
-          intro h
-          cases l with
-          | nil => exact (Nat.not_lt_zero _ h).elim
-          | cons _ xs => exact ih xs (by simp only [List.length_cons] at h; omega)
+  | succ i ih =>
+      intro h
+      cases l with
+      | nil => exact (Nat.not_lt_zero _ h).elim
+      | cons _ xs => exact ih xs (by simp only [List.length_cons] at h; omega)
 
 /-- Replacing a slot preserves the length within bounds. -/
 theorem length_setAt_of_lt (i : Nat) (l : List Val) (v : Val) (hi : i < l.length) :
@@ -106,13 +106,13 @@ theorem length_setAt_of_lt (i : Nat) (l : List Val) (v : Val) (hi : i < l.length
       cases l with
       | nil => exact (Nat.not_lt_zero _ hi).elim
       | cons _ _ => exact rfl
-      | succ i ih =>
-          cases l with
-          | nil => exact (Nat.not_lt_zero _ hi).elim
-          | cons _ xs =>
-              simp only [setAt, List.length_cons]
-              exact congrArg (· + 1)
-                (ih xs (by simp only [List.length_cons] at hi; omega))
+  | succ i ih =>
+      cases l with
+      | nil => exact (Nat.not_lt_zero _ hi).elim
+      | cons _ xs =>
+          simp only [setAt, List.length_cons]
+          exact congrArg (· + 1)
+            (ih xs (by simp only [List.length_cons] at hi; omega))
 
 /-- Evaluation commutes with substitution on integer-precise terms. -/
 theorem evalTerm_subst (env : Env) (i : Nat) (t : Term) (v : Val)
