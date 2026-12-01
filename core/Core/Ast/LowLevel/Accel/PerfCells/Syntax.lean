@@ -7,7 +7,7 @@ public import Core.Katalog.Rows.Form
 
 namespace Gabbro.Core.Ast.LowLevel.PerfCells
 
-open Gabbro.Core.Text Katalog
+open Gabbro.Core.Text Gabbro.Core.Ast.LowLevel Katalog
 
 /-- The deterministic reduction operators of the extended subgroup forms. Every
     operator is exact over the lane values and folds in lane order, so the
