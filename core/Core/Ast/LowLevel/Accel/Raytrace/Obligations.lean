@@ -276,9 +276,9 @@ def RtMemoryIsolationAussage : Prop :=
     completed ledger of the dispatch machine. -/
 def RtCompletionAussage : Prop :=
   ∀ (state : RtState) tlas handler
-    (next : RtState) (p g : Nat),
-    evaluateTraceCompletion state tlas handler = some (next, .hitAccepted p g) →
-      ∃ entry ∈ state.dispatch.submitted, entry.device = p ∧ p = tlas ∧
+    (next : RtState) (g : Nat),
+    evaluateTraceCompletion state tlas handler = some (next, .hitAccepted g) →
+      ∃ entry ∈ state.dispatch.submitted, entry.device = tlas ∧
         entry.fence = g ∧ state.dispatch.fenceValue ≥ g ∧
         entry ∈ next.dispatch.completed
 
