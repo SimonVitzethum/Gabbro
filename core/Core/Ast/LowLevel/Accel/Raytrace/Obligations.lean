@@ -186,8 +186,10 @@ def RtHardwareAussage : Prop :=
   (∀ geoms payload attrs maxDepth,
       declAdmissible rtNvidiaFamily geoms payload attrs maxDepth = false) ∧
   (∀ (state : RtState) (tlas : Nat),
-      traceAdmissible { state with family := rtAmdFamily } tlas =
-        traceAdmissible { state with family := rtVectorFamily } tlas)
+      (traceAdmissible { state with family := rtAmdFamily } tlas = true ↔
+        tlas ∈ state.built ∧ state.stopped = false) ∧
+      (traceAdmissible { state with family := rtVectorFamily } tlas = true ↔
+        tlas ∈ state.built ∧ state.stopped = false))
 
 /-- The NVIDIA refusal is really decided on a real declaration shape. -/
 def RtFamilyRefusedErfuellbarAussage : Prop :=
