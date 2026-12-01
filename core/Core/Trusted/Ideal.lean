@@ -1,0 +1,84 @@
+module
+
+/-
+  The ideal run `I`, built generically from an implementation machine. The implementation supplies its
+  steps, the context that makes each step (none for a step of the environment: an interrupt, an answer
+  arriving, a crash, a hardware delay), which steps are visible to other contexts or to the outside, and
+  which are error steps. The units are not chosen by the machine: a unit of a context is a stretch of its
+  steps with at most one visible step that runs until the next step of the context would be visible (or the
+  context cannot step). An ideal step is either one whole error-free unit, taken indivisibly, or one
+  error-free step of the environment, unchanged. The ideal run therefore never makes an error step and never
+  lets another context see the inside of a unit; that the implementation refines it at every cut where no
+  context is inside a unit is a theorem the model proves, stated here as `RefinesIdeal`. Nothing here is
+  specific to a machine.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.IdealRun
+
+/-- An implementation machine as the ideal construction reads it. -/
+structure Impl where
+  /-- The states of the machine. -/
+  State : Type
+  /-- The labels of its steps; `none` is a silent step. -/
+  Label : Type
+  /-- One step of the machine. -/
+  step : State → Option Label → State → Prop
+  /-- The context that makes a step, or `none` for a step of the environment. -/
+  actor : State → Option Label → Option Nat
+  /-- The step is visible to other contexts or to the outside. -/
+  visible : Option Label → Bool
+  /-- The step is an error step. -/
+  error : Option Label → Bool
+
+/-- A path of steps of `M` from `s` to `t` with labels `ls`, every step satisfying `P` in the state before
+    it. -/
+inductive Path (M : Impl) (P : M.State → Option M.Label → Prop) : M.State → List (Option M.Label) → M.State → Prop
+  /-- The empty path. -/
+  | nil (s : M.State) : Path M P s [] s
+  /-- One step, then a path. -/
+  | cons {s u t : M.State} {l : Option M.Label} {ls : List (Option M.Label)} :
+      M.step s l u → P s l → Path M P u ls t → Path M P s (l :: ls) t
+
+/-- Context `c` is at the end of a unit in `t`: every step it can take there is visible. -/
+def Done (M : Impl) (c : Nat) (t : M.State) : Prop :=
+  ∀ l u, M.step t l u → M.actor t l = some c → M.visible l = true
+
+/-- A unit of context `c`: one or more steps of `c`, none of them an error step, at most one of them
+    visible, ending where the next step of `c` would be visible. -/
+def IsUnit (M : Impl) (c : Nat) (s : M.State) (ls : List (Option M.Label)) (t : M.State) : Prop :=
+  Path M (fun s l => M.actor s l = some c ∧ M.error l = false) s ls t ∧ ls ≠ [] ∧
+    (ls.filter M.visible).length ≤ 1 ∧ Done M c t
+
+/-- One step of the ideal run with the visible labels it shows: a whole unit of one context, or one step of
+    the environment. -/
+inductive IStep (M : Impl) : M.State → List (Option M.Label) → M.State → Prop
+  /-- A whole error-free unit of one context, taken indivisibly. -/
+  | unit {c : Nat} {s t : M.State} {ls : List (Option M.Label)} :
+      IsUnit M c s ls t → IStep M s (ls.filter M.visible) t
+  /-- One error-free step of the environment, unchanged. -/
+  | env {s t : M.State} {l : Option M.Label} :
+      M.step s l t → M.actor s l = none → M.error l = false → IStep M s ([l].filter M.visible) t
+
+/-- An ideal run from `s` to `t` showing the visible labels `obs`. -/
+inductive IRun (M : Impl) : M.State → List (Option M.Label) → M.State → Prop
+  /-- The empty run. -/
+  | nil (s : M.State) : IRun M s [] s
+  /-- One ideal step, then an ideal run. -/
+  | cons {s u t : M.State} {o os : List (Option M.Label)} :
+      IStep M s o u → IRun M u os t → IRun M s (o ++ os) t
+
+/-- The implementation refines the ideal run from `s`: every run of the implementation without an error
+    step that ends where no context is inside a unit shows the visible labels of some ideal run from `s`. -/
+def RefinesIdeal (M : Impl) (s : M.State) : Prop :=
+  ∀ ls t, Path M (fun _ l => M.error l = false) s ls t → (∀ c, Done M c t) →
+    ∃ t', IRun M s (ls.filter M.visible) t'
+
+/-- The ideal run is not degenerate: some machine refines it with a visible step, and some machine does
+    not refine it. -/
+def IdealNonVacuous : Prop :=
+  (∃ (M : Impl) (s t : M.State) (obs : List (Option M.Label)), RefinesIdeal M s ∧ IRun M s obs t ∧ obs ≠ []) ∧
+  ∃ (M : Impl) (s : M.State), ¬ RefinesIdeal M s
+
+end Gabbro.Core.IdealRun

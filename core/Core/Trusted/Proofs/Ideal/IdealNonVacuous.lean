@@ -1,0 +1,200 @@
+module
+
+public import Core.Trusted.Proofs.Ideal.IdealSound
+
+/-
+  The ideal run is not degenerate. A machine with one visible step refines it. A machine with a race does
+  not: context 0 shows `a` and then sets `x` silently, context 1 shows the value of `x`; the implementation
+  can show `a` followed by the old value, which no ideal run shows, because the ideal run takes the unit of
+  context 0 (its visible step and the silent step after it) indivisibly.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.IdealRun
+
+/-- One context, one visible step from `0` to `1`. -/
+abbrev oneStep : Impl where
+  State := Nat
+  Label := Unit
+  step s l t := s = 0 ∧ l = some () ∧ t = 1
+  actor _ _ := some 0
+  visible l := l.isSome
+  error _ := false
+
+theorem oneStep_unit : IsUnit oneStep 0 (0 : Nat) [some ()] (1 : Nat) := by
+  refine ⟨.cons ⟨rfl, rfl, rfl⟩ ⟨rfl, rfl⟩ (.nil _), List.cons_ne_nil _ _, Nat.le_refl _, ?_⟩
+  intro l u hs _
+  obtain ⟨h10, _, _⟩ := hs
+  cases h10
+
+theorem oneStep_run : IRun oneStep (0 : Nat) [some ()] (1 : Nat) := by
+  have hr := IRun.cons (.unit oneStep_unit) (.nil (M := oneStep) (1 : Nat))
+  rw [List.append_nil] at hr
+  exact hr
+
+theorem oneStep_refines : RefinesIdeal oneStep (0 : Nat) := by
+  intro ls t hp _
+  rcases Path.inv hp with ⟨rfl, rfl⟩ | ⟨l, u, ms, rfl, hs, _, rest⟩
+  · exact ⟨_, .nil _⟩
+  · obtain ⟨_, rfl, rfl⟩ := hs
+    rcases Path.inv rest with ⟨rfl, rfl⟩ | ⟨l2, u2, ms2, rfl, hs2, _, _⟩
+    · exact ⟨_, oneStep_run⟩
+    · obtain ⟨h10, _, _⟩ := hs2
+      cases h10
+
+/-- The labels of the race machine: `a` by context 0, `b v` by context 1 showing the value `v`. -/
+inductive RaceLabel where
+  | a
+  | b (v : Nat)
+
+/-- Context 0 shows `a` (pc 0 to 1), then silently sets `x := 1` (pc 1 to 2); context 1 shows `x` once. The
+    state is `(x, pc0, pc1)`. -/
+def raceStep (s : Nat × Nat × Nat) (l : Option RaceLabel) (t : Nat × Nat × Nat) : Prop :=
+  (s.2.1 = 0 ∧ l = some .a ∧ t = (s.1, 1, s.2.2)) ∨
+  (s.2.1 = 1 ∧ l = none ∧ t = (1, 2, s.2.2)) ∨
+  (s.2.2 = 0 ∧ l = some (.b s.1) ∧ t = (s.1, s.2.1, 1))
+
+/-- The context of a step of the race machine. -/
+def raceActor : Option RaceLabel → Option Nat
+  | some (.b _) => some 1
+  | _ => some 0
+
+/-- The race machine. -/
+abbrev race : Impl where
+  State := Nat × Nat × Nat
+  Label := RaceLabel
+  step := raceStep
+  actor _ l := raceActor l
+  visible l := l.isSome
+  error _ := false
+
+/-- The context of a step of the race machine is 0 or 1; no step belongs to the environment. -/
+theorem race_actor (l : Option RaceLabel) : raceActor l = some 0 ∨ raceActor l = some 1 := by
+  cases l with
+  | none => exact Or.inl rfl
+  | some l =>
+      cases l with
+      | a => exact Or.inl rfl
+      | b v => exact Or.inr rfl
+
+/-- A unit of context 0 from its first pc is the step showing `a`, then the silent step. -/
+theorem race_unit0 {s : Nat × Nat × Nat} {ls t} (hs : s.2.1 = 0) (h : IsUnit race 0 s ls t) :
+    ls = [some .a, none] ∧ t = (1, 2, s.2.2) := by
+  obtain ⟨hp, hne, _, hdone⟩ := h
+  rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, h1, hp1, rest⟩
+  · exact absurd rfl hne
+  · rcases h1 with ⟨_, rfl, rfl⟩ | ⟨h1, _, _⟩ | ⟨_, rfl, _⟩
+    · rcases Path.inv rest with ⟨rfl, rfl⟩ | ⟨l2, u2, ms2, rfl, h2, hp2, rest2⟩
+      · have hv := hdone none (1, 2, s.2.2) (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) rfl
+        cases hv
+      · rcases h2 with ⟨h2, _, _⟩ | ⟨_, rfl, rfl⟩ | ⟨_, rfl, _⟩
+        · cases h2
+        · rcases Path.inv rest2 with ⟨rfl, rfl⟩ | ⟨l3, u3, ms3, rfl, h3, hp3, _⟩
+          · exact ⟨rfl, rfl⟩
+          · rcases h3 with ⟨h3, _, _⟩ | ⟨h3, _, _⟩ | ⟨_, rfl, _⟩
+            · cases h3
+            · cases h3
+            · cases hp3.1
+        · cases hp2.1
+    · rw [hs] at h1
+      cases h1
+    · cases hp1.1
+
+/-- A unit of context 1 is the single step showing `x`. -/
+theorem race_unit1 {s : Nat × Nat × Nat} {ls t} (h : IsUnit race 1 s ls t) :
+    ls = [some (.b s.1)] ∧ t = (s.1, s.2.1, 1) := by
+  obtain ⟨hp, hne, _, _⟩ := h
+  rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, h1, hp1, rest⟩
+  · exact absurd rfl hne
+  · rcases h1 with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ | ⟨_, rfl, rfl⟩
+    · cases hp1.1
+    · cases hp1.1
+    · rcases Path.inv rest with ⟨rfl, rfl⟩ | ⟨l2, u2, ms2, rfl, h2, hp2, _⟩
+      · exact ⟨rfl, rfl⟩
+      · rcases h2 with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ | ⟨h2, _, _⟩
+        · cases hp2.1
+        · cases hp2.1
+        · cases h2
+
+/-- The context of a unit of the race machine is 0 or 1. -/
+theorem race_unit_ctx {c s ls t} (h : IsUnit race c s ls t) : c = 0 ∨ c = 1 := by
+  obtain ⟨hp, hne, _, _⟩ := h
+  rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, _, hp1, _⟩
+  · exact absurd rfl hne
+  · have ha : raceActor l1 = some c := hp1.1
+    rcases race_actor l1 with h | h
+    · exact Or.inl (Option.some.inj (ha.symm.trans h))
+    · exact Or.inr (Option.some.inj (ha.symm.trans h))
+
+/-- The race machine has no step of the environment. -/
+theorem race_no_env {s l} (ha : race.actor s l = none) : False := by
+  have ha' : raceActor l = none := ha
+  rcases race_actor l with h | h <;> rw [h] at ha' <;> cases ha'
+
+/-- An ideal step of the race machine from a state where context 0 is at its first pc shows `a` and sets
+    `x`, or shows `x`. -/
+theorem race_istep {s : Nat × Nat × Nat} {o u} (hs : s.2.1 = 0) (h : IStep race s o u) :
+    (o = [some .a] ∧ u = (1, 2, s.2.2)) ∨ (o = [some (.b s.1)] ∧ u = (s.1, s.2.1, 1)) := by
+  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha, _⟩
+  · rcases race_unit_ctx hu with rfl | rfl
+    · obtain ⟨rfl, rfl⟩ := race_unit0 hs hu
+      exact Or.inl ⟨rfl, rfl⟩
+    · obtain ⟨rfl, rfl⟩ := race_unit1 hu
+      exact Or.inr ⟨rfl, rfl⟩
+  · exact (race_no_env ha).elim
+
+/-- An ideal step of the race machine once context 0 is done shows `x`, now 1. -/
+theorem race_istep_done {o u} (h : IStep race ((1, 2, 0) : Nat × Nat × Nat) o u) : o = [some (.b 1)] := by
+  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha, _⟩
+  · rcases race_unit_ctx hu with rfl | rfl
+    · obtain ⟨hp, hne, _, _⟩ := hu
+      rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, h1, hp1, _⟩
+      · exact absurd rfl hne
+      · rcases h1 with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨_, rfl, _⟩
+        · cases h1
+        · cases h1
+        · cases hp1.1
+    · obtain ⟨rfl, _⟩ := race_unit1 hu
+      rfl
+  · exact (race_no_env ha).elim
+
+/-- No ideal run of the race machine shows `a` followed by the old value of `x`. -/
+theorem race_no_stale {t} : ¬ IRun race ((0, 0, 0) : Nat × Nat × Nat) [some .a, some (.b 0)] t := by
+  intro h
+  rcases IRun.inv h with ⟨hnil, _⟩ | ⟨u, o, os, heq, hs, rest⟩
+  · cases hnil
+  · rcases race_istep rfl hs with ⟨rfl, rfl⟩ | ⟨rfl, _⟩
+    · rcases IRun.inv rest with ⟨rfl, _⟩ | ⟨u2, o2, os2, rfl, hs2, _⟩
+      · injection heq with _ h2
+        cases h2
+      · have ho := race_istep_done hs2
+        subst ho
+        injection heq with _ h2
+        injection h2 with h3
+        injection h3 with h4
+        injection h4 with h5
+        cases h5
+    · injection heq with h1
+      injection h1 with h2
+      cases h2
+
+theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) := by
+  intro h
+  have hp : Path race (fun _ l => race.error l = false) ((0, 0, 0) : Nat × Nat × Nat)
+      [some .a, some (.b 0), none] ((1, 2, 1) : Nat × Nat × Nat) :=
+    .cons (Or.inl ⟨rfl, rfl, rfl⟩) rfl (.cons (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)) rfl
+      (.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) rfl (.nil _)))
+  have hdone : ∀ c, Done race c ((1, 2, 1) : Nat × Nat × Nat) := by
+    intro c l u hs _
+    rcases hs with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ <;> cases h1
+  obtain ⟨t, ht⟩ := h _ _ hp hdone
+  exact race_no_stale ht
+
+
+/-- The ideal run is not degenerate. -/
+theorem idealNonVacuous : IdealNonVacuous :=
+  ⟨⟨oneStep, (0 : Nat), (1 : Nat), [some ()], oneStep_refines, oneStep_run, List.cons_ne_nil _ _⟩,
+    race, ((0, 0, 0) : Nat × Nat × Nat), race_not_refines⟩
+
+end Gabbro.Core.IdealRun

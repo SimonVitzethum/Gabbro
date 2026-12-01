@@ -25,6 +25,7 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutablecConstTime
 public import Core.Trusted.Proofs.Ref.Refutable.RefutablecRights
 public import Core.Trusted.Proofs.Ref.Refutable.RefutablecRequired
 public import Core.Trusted.Proofs.Ref.Refutable.RefutablecCrash
+public import Core.Trusted.Proofs.Ideal.IdealNonVacuous
 public import Core.Trusted.Textbook
 public import Core.Katalog.Rows.Typen
 public import Core.Katalog.Rows.Semantik
