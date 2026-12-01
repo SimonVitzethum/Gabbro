@@ -16,8 +16,8 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- A finite run. `event i` is the `i`-th event for `i < size`. `po` is program order. `handoff i j`
-    says that the acquire `j` takes the lock that the release `i` gave up, or that the requirement `j` takes the
-    point that the mark `i` reached. `domain0 c` is the domain
+    says that the acquire `j` takes the lock that the release `i` gave up, that the requirement `j` takes the
+    point that the mark `i` reached, or that the receiver of the grant `i` acts in `j`. `domain0 c` is the domain
     context `c` starts in. -/
 structure Execution where
   size : Nat
@@ -28,7 +28,8 @@ structure Execution where
 
 /-- Synchronises-with: a releasing write read by an acquiring read; a lock hand-over; a spawn before
     every event of the new context; the end of a context before its join; a question before an
-    answer to it. A lock hand-over or a marked point handed to a requirement of it is `handoff`. -/
+    answer to it. A lock hand-over, a marked point handed to a requirement of it and a handle handed to
+    another context are `handoff`. -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i) ∨
@@ -45,7 +46,8 @@ inductive Hb (x : Execution) : Nat → Nat → Prop where
 
 /-- The run is well formed: events exist exactly below `size`; program order is a strict total order
     on the events of each context and relates only events of one context; a hand-over goes from a
-    release to an acquire of the same lock, or from a mark to a requirement of the same point; no event happens before itself. -/
+    release to an acquire of the same lock, from a mark to a requirement of the same point, or from a grant to an event of
+    the receiving context; no event happens before itself. -/
 structure Execution.WellFormed (x : Execution) : Prop where
   domain : ∀ i, (x.event i).isSome = true ↔ i < x.size
   poSameCtx : ∀ i j e1 e2, x.po i j → x.event i = some e1 → x.event j = some e2 → e1.ctx = e2.ctx
@@ -55,7 +57,8 @@ structure Execution.WellFormed (x : Execution) : Prop where
     x.po i j ∨ x.po j i
   handoffShape : ∀ i j, x.handoff i j →
     (∃ c c' l rank, x.event i = some (.lockRelease c l) ∧ x.event j = some (.lockAcquire c' l rank)) ∨
-    ∃ c c' p, x.event i = some (.mark c p) ∧ x.event j = some (.require c' p)
+    (∃ c c' p, x.event i = some (.mark c p) ∧ x.event j = some (.require c' p)) ∨
+    ∃ c d h a e, x.event i = some (.grant c d h a) ∧ x.event j = some e ∧ e.ctx = d
   hbIrrefl : ∀ i, ¬ Hb x i i
 
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/

@@ -97,9 +97,10 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
       exact Or.inr ⟨h', e2, e1, he2, he1, hctx.symm⟩
   · intro i j h
     simp only [ofList_event] at h ⊢
-    rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩⟩
+    rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, he⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
-    · exact Or.inr ⟨c, c', p, hi, hj⟩
+    · exact Or.inr (Or.inl ⟨c, c', p, hi, hj⟩)
+    · exact Or.inr (Or.inr ⟨c, d, h, a, e, hi, hj, he⟩)
   · intro i h
     exact absurd (ofList_hb_lt hsw i i h) (Nat.lt_irrefl i)
 

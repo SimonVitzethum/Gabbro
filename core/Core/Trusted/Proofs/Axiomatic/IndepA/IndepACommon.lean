@@ -131,9 +131,10 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
         ofList_po_mk _ _ _ _ _ _ hgt e2eq e1eq hctx.symm
       exact Or.inr hpo
   · intro i j h
-    rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩⟩
+    rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, he⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
-    · exact Or.inr ⟨c, c', p, hi, hj⟩
+    · exact Or.inr (Or.inl ⟨c, c', p, hi, hj⟩)
+    · exact Or.inr (Or.inr ⟨c, d, h, a, e, hi, hj, he⟩)
   · intro i h
     have hlt := hb_forward_of (ofList_po_forward evs dom0) hsw h
     omega

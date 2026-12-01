@@ -227,12 +227,15 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
             Ev.access h1 e1 a1 d1 := Option.some.inj hi
         cases e3eq
         cases hw
-      · rcases h with ⟨hlt, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩⟩
+      · rcases h with ⟨hlt, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, _⟩⟩
         · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
               Ev.lockRelease c l := Option.some.inj hi
           exact Ev.noConfusion e3eq
         · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
               Ev.mark c p := Option.some.inj hi
+          exact Ev.noConfusion e3eq
+        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
+              Ev.grant c d h a := Option.some.inj hi
           exact Ev.noConfusion e3eq
       · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
         have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none⟩ none 0) =
