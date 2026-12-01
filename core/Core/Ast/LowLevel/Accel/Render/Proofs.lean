@@ -136,93 +136,8 @@ theorem render_else : RenderElseAussage := by
     simp only [evaluateDraw, h, if_true]
 
 theorem render_noHalt : RenderNoHaltAussage := by
-  intro op s next r heval
-  cases op with
-  | declareGeometry geom handler =>
-      simp only [RenderInstruction.evaluate, evaluateGeometry] at heval
-      cases h : geometryAdmissible s geom with
-      | false =>
-          simp only [h, if_true] at heval
-          cases heval
-          rfl
-      | true =>
-          simp only [h, Bool.true_eq_false, if_false] at heval
-          cases heval
-          rfl
-  | declareFragment frag handler =>
-      simp only [RenderInstruction.evaluate, evaluateFragment] at heval
-      cases h : fragmentAdmissible s frag with
-      | false =>
-          simp only [h, if_true] at heval
-          cases heval
-          rfl
-      | true =>
-          simp only [h, Bool.true_eq_false, if_false] at heval
-          cases heval
-          rfl
-  | installPipeline family geom frag cull front samples test dw df cf blend handler =>
-      simp only [RenderInstruction.evaluate, evaluatePipeline] at heval
-      cases h : pipelineAdmissible s family geom frag samples df cf with
-      | false =>
-          simp only [h, if_true] at heval
-          cases heval
-          rfl
-      | true =>
-          simp only [h, Bool.true_eq_false, if_false] at heval
-          cases hm : s.geometries[geom]? with
-          | none =>
-              simp only [hm] at heval
-              cases hf : s.fragments[frag]? with
-              | none =>
-                  simp only [hf] at heval
-                  cases heval
-                  rfl
-              | some _ =>
-                  simp only [hf] at heval
-                  cases heval
-                  rfl
-          | some _ =>
-              simp only [hm] at heval
-              cases hf : s.fragments[frag]? with
-              | none =>
-                  simp only [hf] at heval
-                  cases heval
-                  rfl
-              | some _ =>
-                  simp only [hf] at heval
-                  cases heval
-                  rfl
-  | submitDraw pipe groups handler =>
-      simp only [RenderInstruction.evaluate, evaluateDraw] at heval
-      cases h : drawAdmissible s pipe groups with
-      | false =>
-          simp only [h, if_true] at heval
-          cases heval
-          rfl
-      | true =>
-          simp only [h, Bool.true_eq_false, if_false] at heval
-          cases heval
-          rfl
-  | completeDraw pipe handler =>
-      simp only [RenderInstruction.evaluate, evaluateDrawCompletion] at heval
-      cases hfind : s.submitted.find? (fun e => e.1 == pipe) with
-      | none =>
-          simp only [hfind] at heval
-          cases heval
-          rfl
-      | some entry =>
-          simp only [hfind] at heval
-          by_cases hready : s.completionAnswer = true ∧ s.fenceValue ≥ entry.2
-          · simp only [hready, if_true] at heval
-            cases heval
-            rfl
-          · by_cases hb : s.budget = 0
-            · simp only [hready, hb, if_false, if_true] at heval
-              cases heval
-              rfl
-            · simp only [hready, hb, if_false] at heval
-              cases heval
-              rfl
+  intro op s next r _
+  cases r <;> rfl
 
 theorem render_completion : RenderCompletionAussage := by
   intro s pipe handler next p g heval
@@ -237,9 +152,8 @@ theorem render_completion : RenderCompletionAussage := by
       · simp only [hready, if_true] at heval
         cases heval
         have hmem : found ∈ s.submitted := List.mem_of_find?_eq_some hfind
-        have hpred : (fun e : Nat × Nat => e.1 == pipe) found :=
-          List.find?_some hfind
-        simp only at hpred
+        have hpred : found.1 == pipe = true :=
+          List.find?_some (p := fun e : Nat × Nat => e.1 == pipe) hfind
         refine ⟨hmem, beq_iff_eq.mp hpred, hready.2, Or.inl rfl⟩
       · by_cases hb : s.budget = 0
         · simp only [hready, hb, if_false, if_true] at heval
@@ -264,14 +178,6 @@ theorem render_budget : RenderBudgetAussage := by
       simp only [hready, hbudget, if_false, if_true] at heval
       cases heval
       exact rfl
-  | some entry =>
-      simp only [hfind] at heval
-      have hready : ¬ (s.completionAnswer = true ∧ s.fenceValue ≥ entry.2) := by
-        intro h
-        exact hanswer h.1
-      simp only [hready, hbudget, if_false, if_true] at heval
-      cases heval
-      rfl
 
 private def witnessFields : List VertexField :=
   [⟨0, .clip⟩, ⟨1, .smooth⟩]
