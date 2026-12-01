@@ -30,7 +30,7 @@ structure Impl where
   /-- The step is visible to other contexts or to the outside. -/
   visible : Option Label → Bool
   /-- The step is an error step. -/
-  error : Option Label → Bool
+  error : Option Label → Prop
 
 /-- A path of steps of `M` from `s` to `t` with labels `ls`, every step satisfying `P` in the state before
     it. -/
@@ -48,7 +48,7 @@ def Done (M : Impl) (c : Nat) (t : M.State) : Prop :=
 /-- A unit of context `c`: one or more steps of `c`, none of them an error step, at most one of them
     visible, ending where the next step of `c` would be visible. -/
 def IsUnit (M : Impl) (c : Nat) (s : M.State) (ls : List (Option M.Label)) (t : M.State) : Prop :=
-  Path M (fun s l => M.actor s l = some c ∧ M.error l = false) s ls t ∧ ls ≠ [] ∧
+  Path M (fun s l => M.actor s l = some c ∧ ¬ M.error l) s ls t ∧ ls ≠ [] ∧
     (ls.filter M.visible).length ≤ 1 ∧ Done M c t
 
 /-- One step of the ideal run with the visible labels it shows: a whole unit of one context, or one step of
@@ -59,7 +59,7 @@ inductive IStep (M : Impl) : M.State → List (Option M.Label) → M.State → P
       IsUnit M c s ls t → IStep M s (ls.filter M.visible) t
   /-- One error-free step of the environment, unchanged. -/
   | env {s t : M.State} {l : Option M.Label} :
-      M.step s l t → M.actor s l = none → M.error l = false → IStep M s ([l].filter M.visible) t
+      M.step s l t → M.actor s l = none → ¬ M.error l → IStep M s ([l].filter M.visible) t
 
 /-- An ideal run from `s` to `t` showing the visible labels `obs`. -/
 inductive IRun (M : Impl) : M.State → List (Option M.Label) → M.State → Prop
@@ -72,7 +72,7 @@ inductive IRun (M : Impl) : M.State → List (Option M.Label) → M.State → Pr
 /-- The implementation refines the ideal run from `s`: every run of the implementation without an error
     step that ends where no context is inside a unit shows the visible labels of some ideal run from `s`. -/
 def RefinesIdeal (M : Impl) (s : M.State) : Prop :=
-  ∀ ls t, Path M (fun _ l => M.error l = false) s ls t → (∀ c, Done M c t) →
+  ∀ ls t, Path M (fun _ l => ¬ M.error l) s ls t → (∀ c, Done M c t) →
     ∃ t', IRun M s (ls.filter M.visible) t'
 
 /-- The ideal run is not degenerate: some machine refines it with a visible step, and some machine does

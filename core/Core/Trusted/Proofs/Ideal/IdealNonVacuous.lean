@@ -20,10 +20,10 @@ abbrev oneStep : Impl where
   step s l t := s = 0 ∧ l = some () ∧ t = 1
   actor _ _ := some 0
   visible l := l.isSome
-  error _ := false
+  error _ := False
 
 theorem oneStep_unit : IsUnit oneStep 0 (0 : Nat) [some ()] (1 : Nat) := by
-  refine ⟨.cons ⟨rfl, rfl, rfl⟩ ⟨rfl, rfl⟩ (.nil _), List.cons_ne_nil _ _, Nat.le_refl _, ?_⟩
+  refine ⟨.cons ⟨rfl, rfl, rfl⟩ ⟨rfl, id⟩ (.nil _), List.cons_ne_nil _ _, Nat.le_refl _, ?_⟩
   intro l u hs _
   obtain ⟨h10, _, _⟩ := hs
   cases h10
@@ -67,7 +67,7 @@ abbrev race : Impl where
   step := raceStep
   actor _ l := raceActor l
   visible l := l.isSome
-  error _ := false
+  error _ := False
 
 /-- The context of a step of the race machine is 0 or 1; no step belongs to the environment. -/
 theorem race_actor (l : Option RaceLabel) : raceActor l = some 0 ∨ raceActor l = some 1 := by
@@ -181,10 +181,10 @@ theorem race_no_stale {t} : ¬ IRun race ((0, 0, 0) : Nat × Nat × Nat) [some .
 
 theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) := by
   intro h
-  have hp : Path race (fun _ l => race.error l = false) ((0, 0, 0) : Nat × Nat × Nat)
+  have hp : Path race (fun _ l => ¬ race.error l) ((0, 0, 0) : Nat × Nat × Nat)
       [some .a, some (.b 0), none] ((1, 2, 1) : Nat × Nat × Nat) :=
-    .cons (Or.inl ⟨rfl, rfl, rfl⟩) rfl (.cons (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)) rfl
-      (.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) rfl (.nil _)))
+    .cons (Or.inl ⟨rfl, rfl, rfl⟩) id (.cons (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)) id
+      (.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) id (.nil _)))
   have hdone : ∀ c, Done race c ((1, 2, 1) : Nat × Nat × Nat) := by
     intro c l u hs _
     rcases hs with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ <;> cases h1
