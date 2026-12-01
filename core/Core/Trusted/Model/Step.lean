@@ -43,19 +43,20 @@ inductive MStep (p : Program) : Sys → Option Ev → Sys → Prop where
       s.Runnable c cs → p.code[cs.pc]? = some i → stepLocal cs i = some cs' →
       MStep p s none { s with ctxs := upd s.ctxs c (some cs') }
   /-- An operation whose reference step keeps every guarantee happens. -/
-  | visible {s : Sys} {c : Ctx} {cs : CtxState} {o : Op} {ch : Nat} {r : Step}
+  | visible {s : Sys} {c : Ctx} {cs : CtxState} {o : Op} {r : Step}
       {ctxs : Ctx → Option CtxState} {next : Ctx} :
-      s.Runnable c cs → p.code[cs.pc]? = some (.op o) → opOutcome s c cs ch o = .go r ctxs next →
+      s.Runnable c cs → p.code[cs.pc]? = some (.op o) → opOutcome s c cs (p.inputs s.taken) o = .go r ctxs next →
       stepGuarantees p.ctDuration p.budget s.ref r →
-      MStep p s (some (.visible r)) { ref := Step.apply s.ref r, ctxs := ctxs, next := next, halted := false }
+      MStep p s (some (.visible r))
+        { ref := Step.apply s.ref r, ctxs := ctxs, next := next, halted := false, taken := s.taken + o.inputs }
   /-- An operation whose reference step would break a guarantee is an error. -/
-  | refused {s : Sys} {c : Ctx} {cs : CtxState} {o : Op} {ch : Nat} {r : Step}
+  | refused {s : Sys} {c : Ctx} {cs : CtxState} {o : Op} {r : Step}
       {ctxs : Ctx → Option CtxState} {next : Ctx} :
-      s.Runnable c cs → p.code[cs.pc]? = some (.op o) → opOutcome s c cs ch o = .go r ctxs next →
+      s.Runnable c cs → p.code[cs.pc]? = some (.op o) → opOutcome s c cs (p.inputs s.taken) o = .go r ctxs next →
       ¬ stepGuarantees p.ctDuration p.budget s.ref r → MStep p s (some .error) s.stop
   /-- An operation that reads an empty handle or message register is an error. -/
-  | failed {s : Sys} {c : Ctx} {cs : CtxState} {o : Op} {ch : Nat} :
-      s.Runnable c cs → p.code[cs.pc]? = some (.op o) → opOutcome s c cs ch o = .fail →
+  | failed {s : Sys} {c : Ctx} {cs : CtxState} {o : Op} :
+      s.Runnable c cs → p.code[cs.pc]? = some (.op o) → opOutcome s c cs (p.inputs s.taken) o = .fail →
       MStep p s (some .error) s.stop
   /-- Running past the last instruction is an error. -/
   | fellOff {s : Sys} {c : Ctx} {cs : CtxState} :

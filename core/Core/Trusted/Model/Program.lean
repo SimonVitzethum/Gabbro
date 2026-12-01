@@ -99,8 +99,10 @@ inductive Instr where
   | op (o : Op)
 
 /-- A program: its instructions, the members of each barrier group, the starting domain of context
-    `0`, the declared budget of each domain, the declared duration of a comparison, and whether it runs
-    in a persistence domain (only then a crash is a step of its runs). -/
+    `0`, the declared budget of each domain, the declared duration of a comparison, whether it runs in a
+    persistence domain (only then a crash is a step of its runs), and what the outside answers: the
+    `n`-th payload or clock reading the program receives is `inputs n`. Every run of the machine with
+    freely chosen answers is a run of the same instructions with some input stream. -/
 structure Program where
   code : List Instr
   groups : GroupId → List Ctx
@@ -108,5 +110,6 @@ structure Program where
   budget : Domain → Option Nat
   ctDuration : Nat
   persistent : Bool
+  inputs : Nat → Nat
 
 end Gabbro.Core.Model

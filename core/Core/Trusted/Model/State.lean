@@ -39,12 +39,14 @@ def Val.eval (cs : CtxState) : Val → Nat
   | .reg r => cs.regs r
 
 /-- The state of the model machine: the reference state, the control of every started context, the
-    name the next spawned context gets, and whether an error step stopped the machine. -/
+    name the next spawned context gets, whether an error step stopped the machine, and how many
+    answers of the outside were taken. -/
 structure Sys where
   ref : State
   ctxs : Ctx → Option CtxState
   next : Ctx
   halted : Bool
+  taken : Nat
 
 /-- The start of a program: the empty reference state with the declared barrier groups and every
     context in domain `dom0`, context `0` at instruction `0`, nothing else started. -/
@@ -53,13 +55,15 @@ def Sys.init (p : Program) : Sys where
   ctxs := upd (fun _ => none) 0 (some (CtxState.start 0))
   next := 1
   halted := false
+  taken := 0
 
-/-- A final state: an error stopped the machine, or every started context has ended. -/
+/-- A final state: an error stopped the machine, or every started context (numbered below `next`)
+    has ended. -/
 def Sys.Final (s : Sys) : Prop :=
-  s.halted = true ∨ ∀ c cs, s.ctxs c = some cs → cs.done = true
+  s.halted = true ∨ ∀ c, c < s.next → ∀ cs, s.ctxs c = some cs → cs.done = true
 
-/-- Context `c` may act: the machine runs and `c` is started and not ended. -/
+/-- Context `c` may act: the machine runs and `c` is started (numbered below `next`) and not ended. -/
 def Sys.Runnable (s : Sys) (c : Ctx) (cs : CtxState) : Prop :=
-  s.halted = false ∧ s.ctxs c = some cs ∧ cs.done = false
+  s.halted = false ∧ s.ctxs c = some cs ∧ cs.done = false ∧ c < s.next
 
 end Gabbro.Core.Model
