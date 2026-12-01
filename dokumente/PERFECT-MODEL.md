@@ -838,14 +838,17 @@ imports nothing but itself and Mathlib/Init, uses only Lean's three standard axi
   guarantees; noninterference and time isolation over pairs of runs; `Consistent`, `NonVacuousB`);
 - the **shared event type** `Event.lean`, the only text A and B have in common; neither imports the other.
 A and B are written independently so that a mistake in one is not repeated in the other.
-**One fixed model machine** runs every Gabbro program, independent of the surface syntax (today the system machine
-with its group rules). Two bridges, each proved once, relate it to the bases: every run of the model machine is a
-run of A (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`) and, read as events,
-a consistent execution of B (events total and injective on memory, authority and outside effects). The checker's
-duty is progress: an accepted program makes no error step. Base, model machine and bridges are finished once and
-then pinned by hash; a change is red until a deliberate re-pin. Syntax is only translated into programs of the
-model machine and needs no guarantee proof per form. The goal theorems are derived from the model machine and the
-two bridges. `dokumente/PLAN-TRUSTED-BASE.md` holds the order of the work.
+**One fixed model machine** (`Trusted/Model/`, standalone and counted) runs every Gabbro program, independent of
+the surface syntax; with it lie its acceptance `Accepted` and the translation of the surface forms. The surface
+syntax is derived from the translation: its programs are the domain of `translate`, and the meaning of a form is
+its translation clause. Two bridges, each proved once, relate the model machine to the bases: every run is a run
+of A (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`, the guarantees stated
+over the reference run that exactly this run emits) and, read as events, a consistent execution of B (events total
+and injective on memory, authority and outside effects). The checker's duty is progress: an accepted program makes
+no error step and is not stuck before it terminates. Base, model machine, translation and bridges are finished
+once and then pinned by hash; a change is red until a deliberate re-pin. No guarantee needs a proof per form. The
+goal theorems are derived from the model machine and the two bridges. `dokumente/PLAN-TRUSTED-BASE.md` holds the
+order of the work.
 
 ## 8. Building `core/` — the plan
 
