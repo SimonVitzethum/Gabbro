@@ -22,6 +22,7 @@ module
 
 public import Core.Katalog.Aussen
 public import Core.Katalog.Lauf
+public import Core.Katalog.Erfuellbar
 
 @[expose] public section
 
