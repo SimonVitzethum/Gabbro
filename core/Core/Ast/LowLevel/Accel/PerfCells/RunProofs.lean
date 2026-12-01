@@ -213,13 +213,11 @@ theorem perfRun_reduce_aux : ∀ (dispatch : AccelDispatchState)
         perfTrace_execOp_aux dispatch s (.op instr :: rest) uniform step hmem
       rw [perfExecBody_op2] at hmem
       simp only [List.mem_cons] at hmem
-      rcases hmem with rfl | hmem
-      · rw [hop] at heq
-        trace_state
-        simp only [perfExecOp_subgroup_eq, huni, Bool.not_true,
-          Bool.false_eq_true, if_false] at heq
-        have hfold := evaluateSubgroup_reduceFold s rop x pred lane
+      rcases hmem with hstep | hmem
+      · have hfold := evaluateSubgroup_reduceFold step.pre rop x pred lane
           handler hne hfreeX hfreePred
+        rw [hop, huni] at heq
+        simp only [perfExecOp_subgroup_eq, Bool.not_true, if_false] at heq
         rw [hfold, forceElse_some] at heq
         simp only [Prod.mk.injEq] at heq
         exact heq.2.symm
@@ -261,12 +259,11 @@ theorem perfRun_scan_aux : ∀ (dispatch : AccelDispatchState)
         perfTrace_execOp_aux dispatch s (.op instr :: rest) uniform step hmem
       rw [perfExecBody_op2] at hmem
       simp only [List.mem_cons] at hmem
-      rcases hmem with rfl | hmem
-      · rw [hop] at heq
-        simp only [perfExecOp_subgroup_eq, huni, Bool.not_true,
-          Bool.false_eq_true, if_false] at heq
-        have hfold := evaluateSubgroup_scanFold s rop x pred lane
+      rcases hmem with hstep | hmem
+      · have hfold := evaluateSubgroup_scanFold step.pre rop x pred lane
           handler hne hfreeX hfreePred
+        rw [hop, huni] at heq
+        simp only [perfExecOp_subgroup_eq, Bool.not_true, if_false] at heq
         rw [hfold, forceElse_some] at heq
         simp only [Prod.mk.injEq] at heq
         exact heq.2.symm
