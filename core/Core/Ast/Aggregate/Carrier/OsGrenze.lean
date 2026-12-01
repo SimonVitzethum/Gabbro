@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Ast/Semantik/OsGrenze/Grenze.lean
+  File:      core/Core/Ast/Aggregate/Carrier/OsGrenze.lean
   Subject:   W2 outside-apply — the provider boundary is checked, never assumed.
 
   Where a guarantee used to follow from a contract of outside software — "the provider
@@ -50,12 +50,12 @@ theorem offeneRegionFrisch_erfuellbar :
       (slot : Nat) (a' : Arena),
       a.offen ∧ a.alloc = .weiter slot a' ∧ liesNull inhalt geschrieben slot = 0 :=
   ⟨⟨2, 5, true, [0, 1], [true, true]⟩, [0, 1], fun _ => 7, [0, 1], 5,
-    ⟨2, 6, true, [0, 1], [true, true]⟩, by decide, rfl, rfl⟩
+    ⟨2, 6, true, [0, 1], [true, true]⟩, rfl, rfl, rfl⟩
 
 /-- The refusal case exists as data: a program whose held set already contains the next
     slot of an open table has no disjointness proof, so the checker refuses it. -/
 theorem offeneRegionFrisch_nichtTrivial :
     ∃ (a : Arena) (gehalten : List Nat), a.offen ∧ a.belegt ∈ gehalten :=
-  ⟨⟨2, 5, true, [0, 1], [true, true]⟩, [5], by decide, by decide⟩
+  ⟨⟨2, 5, true, [0, 1], [true, true]⟩, [5], rfl, List.mem_singleton.mpr rfl⟩
 
 end Gabbro.Core.Ast.Semantik
