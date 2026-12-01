@@ -32,5 +32,6 @@ structure Consistent (x : Execution) (d : Nat) (budget : Nat → Option Nat) : P
   budgetsMet : BudgetsMet x budget
   required : Required x
   crashConsistent : CrashConsistent x
+  lockExclusive : LockExclusive x
 
 end Gabbro.Core.Axiomatic

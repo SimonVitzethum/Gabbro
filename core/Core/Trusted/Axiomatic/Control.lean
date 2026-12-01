@@ -28,6 +28,13 @@ def LockDiscipline (x : Execution) : Prop :=
     ∀ s l' r', x.po s i → x.event s = some (.lockAcquire c l' r') → x.HoldsLock c l' i → r' < rank) ∧
   (∀ i c l, x.event i = some (.lockRelease c l) → x.HoldsLock c l i)
 
+/-- Mutual exclusion: of two acquisitions of one lock, the first is released before the second in
+    happens-before. -/
+def LockExclusive (x : Execution) : Prop :=
+  ∀ i j c c' l r r', x.event i = some (.lockAcquire c l r) → x.event j = some (.lockAcquire c' l r') → i ≠ j →
+    (∃ t, x.event t = some (.lockRelease c l) ∧ Hb x i t ∧ Hb x t j) ∨
+    (∃ t, x.event t = some (.lockRelease c' l) ∧ Hb x j t ∧ Hb x t i)
+
 /-- Answer provenance: a message is received only for a question that was asked and that happened before
     the receipt. -/
 def AskProvenance (x : Execution) : Prop :=

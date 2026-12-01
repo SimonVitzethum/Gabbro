@@ -205,7 +205,7 @@ theorem constTime_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[11]! := by
   refine ⟨xTime, 0, fun _ => some 8, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 18 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xTime.WellFormed; exact xTime_wf
     · show Spatial xTime; exact xTime_memory.1
@@ -225,6 +225,7 @@ theorem constTime_independent : ∃ x d budget,
     · show BudgetsMet xTime (fun _ => some 8); exact xTime_rest.2.2.2.2
     · show Required xTime; exact required_ofList _ _ rfl
     · show CrashConsistent xTime; exact crash_ofList _ _ rfl
+    · show LockExclusive xTime; exact exclusive_ofList _ _ rfl
   · show ¬ ConstTime xTime 0; exact xTime_viol
 
 end Gabbro.Core.Axiomatic

@@ -3,7 +3,8 @@ module
 public import Core.Trusted.Axiomatic.OfEvents
 
 /-
-  A run without requirements keeps every order obligation, and a run without a crash is crash consistent.
+  A run without requirements keeps every order obligation, a run without a crash is crash consistent, and a
+  run without a lock acquisition keeps mutual exclusion.
 -/
 
 @[expose] public section
@@ -33,6 +34,19 @@ theorem crash_ofList (evs : List Ev) (dom0 : Ref.Ctx → Nat) (h : (evs.all fun 
     CrashConsistent (Execution.ofList evs dom0) := by
   intro i hi
   have hmem : Ev.crash ∈ evs := List.mem_of_getElem? hi
+  have hall := List.all_eq_true.mp h _ hmem
+  cases hall
+
+/-- The event acquires a lock. -/
+def Ev.isAcquire : Ev → Bool
+  | .lockAcquire .. => true
+  | _ => false
+
+/-- An event list without a lock acquisition keeps mutual exclusion. -/
+theorem exclusive_ofList (evs : List Ev) (dom0 : Ref.Ctx → Nat) (h : (evs.all fun e => !e.isAcquire) = true) :
+    LockExclusive (Execution.ofList evs dom0) := by
+  intro i j c c' l r r' hi
+  have hmem : Ev.lockAcquire c l r ∈ evs := List.mem_of_getElem? hi
   have hall := List.all_eq_true.mp h _ hmem
   cases hall
 

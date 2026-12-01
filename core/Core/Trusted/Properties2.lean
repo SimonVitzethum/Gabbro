@@ -12,12 +12,11 @@ public import Core.Trusted.Properties
 
 namespace Gabbro.Core.Ref
 
-/-- Lock discipline: a lock is acquired at a rank above every rank the context already holds, a lock
-    held by another context may only be joined, and a lock is released only by its owner. -/
+/-- Lock discipline: a lock is acquired only when it is free and at a rank above every rank the context
+    already holds, and a lock is released only by its owner. -/
 def lockDisciplineAt (s : State) : Step → Prop
   | .lockAcquire c l rank =>
-      (∀ l' r', s.locks l' = some (c, r') → r' < rank) ∧
-      (match s.locks l with | none => True | some (c', _) => c' ≠ c)
+      (∀ l' r', s.locks l' = some (c, r') → r' < rank) ∧ s.locks l = none
   | .lockRelease c l => ∃ r, s.locks l = some (c, r)
   | _ => True
 

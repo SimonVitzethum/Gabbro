@@ -17,10 +17,11 @@ namespace Gabbro.Core.Axiomatic
 def GuaranteeList (x : Execution) (d : Nat) (budget : Nat → Option Nat) : List Prop :=
   [x.WellFormed, Spatial x, Temporal x, Disjoint x, RaceFree x, Current x, NoLeak x, Confined x,
    RightsShrink x, LockDiscipline x, AskProvenance x, ConstTime x d, NoDownFlow x, CryptoHygiene x,
-   Erasure x, BudgetsMet x budget, Required x, CrashConsistent x]
+   Erasure x, BudgetsMet x budget, Required x, CrashConsistent x,
+   LockExclusive x]
 
 /-- The number of single-run guarantees of B. -/
-def guaranteeCount : Nat := 18
+def guaranteeCount : Nat := 19
 
 /-- Independence of the guarantees: for each guarantee some run breaks it and satisfies all others. -/
 def GuaranteesIndependent : Prop :=

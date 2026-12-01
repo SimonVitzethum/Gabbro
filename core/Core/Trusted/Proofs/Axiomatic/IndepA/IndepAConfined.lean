@@ -180,9 +180,9 @@ theorem confined_independent :
       ¬ (GuaranteeList x d budget)[7]! := by
   refine ⟨runConfined, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 18 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 19 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runConfined.WellFormed
       exact runConfined_wf
     · show Spatial runConfined
@@ -217,6 +217,8 @@ theorem confined_independent :
       exact required_ofList _ _ rfl
     · show CrashConsistent runConfined
       exact crash_ofList _ _ rfl
+    · show LockExclusive runConfined
+      exact exclusive_ofList _ _ rfl
   · show ¬ Confined runConfined
     exact runConfined_not_confined
 

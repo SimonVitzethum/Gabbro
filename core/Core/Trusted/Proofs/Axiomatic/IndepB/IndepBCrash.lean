@@ -281,7 +281,7 @@ theorem crashConsistent_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[17]! := by
   refine ⟨xCrash, 0, fun _ => some 8, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 18 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xCrash.WellFormed; exact xCrash_wf
     · show Spatial xCrash; exact xCrash_spatial
@@ -301,6 +301,7 @@ theorem crashConsistent_independent : ∃ x d budget,
     · show BudgetsMet xCrash (fun _ => some 8); exact xCrash_rest.2.2
     · show Required xCrash; exact required_ofList _ _ rfl
     · exact (hne rfl).elim
+    · show LockExclusive xCrash; exact exclusive_ofList _ _ rfl
   · show ¬ CrashConsistent xCrash; exact xCrash_viol
 
 end Gabbro.Core.Axiomatic
