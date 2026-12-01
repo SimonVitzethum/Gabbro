@@ -153,13 +153,6 @@ theorem keepsFrame : KeepsFrameAussage := by
     simp only [hbind] at hloc
     simp only [hloc, getAt]
 
-/-- Every recursive function of a checked unit carries a measure. -/
-theorem dropsGehen_bewahrt (u : Ast.Unit) (h : pruefeDrops u = true) :
-    ∀ (name : Identifier) (d : Decl [] []),
-      d ∈ [] → True := by
-  intro _ _ _ _
-  trivial
-
 /-- **DropsDepthAussage**: recursion depth is bounded. Every recursive function
     of a checked unit carries a measure (`drops`); the machine refuses
     unbounded recursion at launch and enforces strict descent at every
@@ -295,10 +288,33 @@ def beispielGibtVerletztEinheit : Ast.Unit :=
     (.braces (.step (.retVoid rfl) .done)) (List.nodup_singleton _)
     (by intro h; cases h) none beispielGibtVerletzt)
     (.step (.function mainName mainName_direct [] none (by intro t mem; cases mem) none
-      (.braces (.step (.directCall (beispielRuf 8)) .done)) List.nodup_singleton
+      (.braces (.step (.directCall (beispielRuf 8)) .done)) List.nodup_nil
       (by intro h; cases h) none) .done)⟩
 
 theorem beispielGibtAbgelehnt : pruefeVertrag beispielGibtVerletztEinheit = false := by
+  decide
+
+/-- A body writing a kept name is refused. The shadowing mutable local is
+    written, so the frame check fails while the contract is otherwise empty. -/
+def beispielKeepsVerletzt : Ast.Unit :=
+  ⟨[], .step (.function beispielName beispielOrdinary [beispielParam] none
+    (by intro t mem; cases mem) none
+    (.braces (.step (.letMutableValue beispielX (directName_of_singleton rfl).1 (.lit 0))
+      (.step (.assignVar
+        (Local.here : Local (⟨beispielX, .int 0 0, true, false, false⟩ ::
+          functionScope [] [beispielParam]) (.int 0 0))
+        ⟨trivial, trivial⟩ rfl (.lit 0) ⟨le_rfl, le_rfl⟩) .done)))
+    (List.nodup_singleton _) (by intro h; cases h) none
+    ⟨none, none, [⟨beispielX, (directName_of_singleton rfl).1, by decide⟩], .nat⟩)
+    (.step (.function mainName mainName_direct [] none (by intro t mem; cases mem) none
+      (.braces (.step (.directCall (beispielRuf 5)) .done)) List.nodup_nil
+      (by intro h; cases h) none) .done)⟩
+
+/-- The keeps violation is refused at the frame check. -/
+theorem beispielKeepsGehen : keepsGehen beispielKeepsVerletzt.2 = false := by
+  decide
+
+theorem beispielKeepsAbgelehnt : pruefeVertrag beispielKeepsVerletzt = false := by
   decide
 
 /-- A recursive function without a measure is refused. -/
@@ -415,5 +431,18 @@ theorem needsAtCall_erfuellbar :
 theorem givesAtReturn_erfuellbar :
     Holds ⟨[.int 5], [.int 5], []⟩ beispielFormel := by
   exact needsAtCall_erfuellbar
+
+/-- The keeps frame check holds jointly for the accepted example: the body
+    writes nothing, so the kept name survives. -/
+theorem keepsFrame_erfuellbar : keepsGehen beispielEinheit.2 = true := by
+  decide
+
+/-- The drops check holds jointly for the measured recursive example. -/
+theorem dropsDepth_erfuellbar : pruefeDrops beispielRekursivGemessen = true :=
+  beispielRekursionGemessenOk
+
+/-- The induction principle holds jointly for the accepted example. -/
+theorem inducPrinciple_erfuellbar : pruefeFolge beispielEinheit = true := by
+  decide
 
 end Gabbro.Core.Annahme.Klausel.Vertrag
