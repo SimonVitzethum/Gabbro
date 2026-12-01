@@ -62,6 +62,14 @@ theorem quellVergleichAntwortLauf_widerspruch (keineAntwort : AntwortNIAussage) 
   obtain rfl := elab_vollstaendig elaborated
   exact keineAntwort (fragment .unit tree) platform H₁ ρ₁ vergleich.links t₁ a₁ spur₁ links
 
+/-- The pinned source-comparison run statement is false while canonical fragments
+    ask no outside question: its third conjunct needs two different answers to one
+    question in admitted runs, which `antwortNI` excludes via
+    `quellVergleichAntwortLauf_widerspruch`. -/
+theorem quellVergleichslauf_falsch : ¬ QuellVergleichslaufAussage := by
+  intro h
+  exact quellVergleichAntwortLauf_widerspruch antwortNI h.2.2
+
 /-- Changing the synchronization cuts cannot match a public event whose prefix
     is longer than every prefix of the other run. -/
 theorem quellVergleichSpur_fehlendesEreignis {E : Ast.Semantik.Einheit}
