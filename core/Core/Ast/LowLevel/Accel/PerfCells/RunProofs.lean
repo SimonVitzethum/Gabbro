@@ -297,7 +297,14 @@ theorem perfScan_order_contrast :
     ∃ (lanes : List Nat) (values : Nat → Nat) (rop : PerfReduceOp),
       lanes ≠ [] ∧
       scanResult rop values lanes ≠ scanResult rop values lanes.reverse := by
-  exact ⟨[0, 1, 2], fun lane => lane, .add, by decide, by decide⟩
+  refine ⟨[0, 1, 2], fun lane => lane, .add, List.cons_ne_nil _ _, ?_⟩
+  have h1 : scanResult .add (fun lane => lane) [0, 1, 2] = [0, 1, 3] := rfl
+  have h2 : scanResult .add (fun lane => lane) ([0, 1, 2].reverse) = [2, 3, 3] :=
+    rfl
+  rw [h1, h2]
+  intro h
+  have h0 := (List.cons.inj h).1
+  omega
 
 theorem perfRun_reduceDeterministic : PerfReduceDeterministicAussage := by
   refine ⟨?_, ?_, perfScan_order_contrast⟩
