@@ -36,15 +36,15 @@ def dynTypeUse : WrittenType → Prop
   | .dyn _ _ _ => True
   | _ => False
 
-private def extName : Identifier :=
+def extName : Identifier :=
   ⟨['x'], ⟨'x', [], rfl,
     Or.inl (Or.inl ⟨by change 97 ≤ 120; omega, by change 120 ≤ 122; omega⟩),
     by intro a m; cases m⟩⟩
 
-private def voidName : Identifier :=
+def voidName : Identifier :=
   keywordName 'v' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
 
-private def voidBinding : Binding :=
+def voidBinding : Binding :=
   ⟨voidName, .productEnd, true, false, false⟩
 
 def WrapBindingErfuellbarAussage : Prop :=
@@ -52,7 +52,7 @@ def WrapBindingErfuellbarAussage : Prop :=
     ∃ args : {a : Surface.MutableLocalArgs [] none // wrapTypeUse a.written},
       (typeUseForm ([], none) wrapTypeUse).ErfuellbarAm platform start args
 
-private theorem wrapBindingErfuellbarAm : WrapBindingErfuellbarAussage := by
+theorem wrapBindingErfuellbarAm : WrapBindingErfuellbarAussage := by
   intro platform start
   have ordinary : ordinaryLocal extName := (directName_of_singleton (name := extName) rfl).1
   let argsVal : Surface.MutableLocalArgs [] none :=
@@ -114,7 +114,7 @@ def EmbedBindingErfuellbarAussage : Prop :=
     ∃ args : {a : Surface.MutableLocalArgs [] none // embedTypeUse a.written},
       (typeUseForm ([], none) embedTypeUse).ErfuellbarAm platform start args
 
-private theorem embedBindingErfuellbarAm : EmbedBindingErfuellbarAussage := by
+theorem embedBindingErfuellbarAm : EmbedBindingErfuellbarAussage := by
   intro platform start
   have ordinary : ordinaryLocal extName := (directName_of_singleton (name := extName) rfl).1
   have validEmbed : (WrittenType.embed .bool .bool 0 0 1).valid [] := by
@@ -182,7 +182,7 @@ def RawBindingErfuellbarAussage : Prop :=
     ∃ args : {a : Surface.MutableLocalArgs [] none // rawTypeUse a.written},
       (typeUseForm ([], none) rawTypeUse).ErfuellbarAm platform start args
 
-private theorem rawBindingErfuellbarAm : RawBindingErfuellbarAussage := by
+theorem rawBindingErfuellbarAm : RawBindingErfuellbarAussage := by
   intro platform start
   have ordinary : ordinaryLocal extName := (directName_of_singleton (name := extName) rfl).1
   let argsVal : Surface.MutableLocalArgs [] none :=
@@ -245,7 +245,7 @@ def EntryVoidBindingErfuellbarAussage : Prop :=
     ∃ args : {a : Surface.MutableLocalArgs [voidBinding] none // entryVoidTypeUse a.written},
       (typeUseForm ([voidBinding], none) entryVoidTypeUse).ErfuellbarAm platform start args
 
-private theorem entryVoidBindingErfuellbarAm : EntryVoidBindingErfuellbarAussage := by
+theorem entryVoidBindingErfuellbarAm : EntryVoidBindingErfuellbarAussage := by
   intro platform start
   have ordinary : ordinaryLocal voidName := (directName_of_singleton (name := voidName) rfl).1
   let ref : Local [voidBinding] .productEnd := .here
@@ -286,7 +286,7 @@ def EntryVoidRegistryAussage : Prop :=
   EntryVoidBindingErfuellbarAussage
 
 theorem entryVoidRegistry : EntryVoidRegistryAussage := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro scope params rest closed
     exact WrittenType.printReads _ trivial closed
   · intro params; rfl
@@ -312,7 +312,7 @@ def EntryResultBindingErfuellbarAussage : Prop :=
     ∃ args : {a : Surface.MutableLocalArgs [] none // entryResultTypeUse a.written},
       (typeUseForm ([], none) entryResultTypeUse).ErfuellbarAm platform start args
 
-private theorem entryResultBindingErfuellbarAm : EntryResultBindingErfuellbarAussage := by
+theorem entryResultBindingErfuellbarAm : EntryResultBindingErfuellbarAussage := by
   intro platform start
   have ordinary : ordinaryLocal extName := (directName_of_singleton (name := extName) rfl).1
   let argsVal : Surface.MutableLocalArgs [] none :=
@@ -377,7 +377,7 @@ def DynBindingErfuellbarAussage : Prop :=
     ∃ args : {a : Surface.MutableLocalArgs [] none // dynTypeUse a.written},
       (typeUseForm ([], none) dynTypeUse).ErfuellbarAm platform start args
 
-private theorem dynBindingErfuellbarAm : DynBindingErfuellbarAussage := by
+theorem dynBindingErfuellbarAm : DynBindingErfuellbarAussage := by
   intro platform start
   have ordinary : ordinaryLocal extName := (directName_of_singleton (name := extName) rfl).1
   let argsVal : Surface.MutableLocalArgs [] none :=
