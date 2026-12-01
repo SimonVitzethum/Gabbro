@@ -29,10 +29,11 @@ def Katalog.zulaessig (k : Katalog) (s : AussenSicht) (q : Frage) (a : Antwort) 
 def Katalog.bereit (k : Katalog) (s : AussenSicht) (q : Frage) : Prop :=
   ∃ a, k.zulaessig s q a
 
-theorem Hardware.antwort_zulaessig (hw : Hardware k h) (selected : k.enthaelt (.endpoint q.endpoint))
+theorem Hardware.antwort_zulaessig (hw : Hardware k h) (fixiert : wirdFixiert k q)
+    (selected : k.enthaelt (.endpoint q.endpoint))
     (time : Nat) (history : AussenVerlauf) (a : Antwort) :
     h.politik.antwort time history q = .antwort a ↔ k.zulaessig (h.politik.sicht time history) q a := by
-  rw [hw.antwort time history q selected]
+  rw [hw.antwort time history q fixiert]
   exact ⟨fun answer => ⟨selected, answer⟩, And.right⟩
 
 /-- The hosted row of each platform can answer a read. -/

@@ -102,6 +102,10 @@ public import Core.Ast.LowLevel.Cell.Mma.Beweise
 public import Core.Katalog.Rows.Form
 public import Core.Katalog.Rows.Beispiel
 public import Core.Katalog.Rows.Aussage
+public import Core.Katalog.Rows.OsTrennung
+public import Core.Fortschritt.Beweise.FairOs
+public import Core.Ast.Aggregate.Carrier.OsGrenze
+public import Core.Aussen.Frage.OhneStabil
 public import Core.Ast.LowLevel.Proofs.DeviceElse.AnswerElse
 public import Core.Ast.LowLevel.Exec.Proofs.CapsElse
 public import Core.Katalog.Rows.FaultEnvelope
