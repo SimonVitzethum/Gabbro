@@ -95,6 +95,10 @@ public import Core.Ast.LowLevel.Dma.Proofs
 public import Core.Ast.LowLevel.Dma.Enable
 public import Core.Ast.LowLevel.Dma.EnableProofs
 public import Core.Ast.LowLevel.Cell.Proofs.Entries
+public import Core.Katalog.Rows.Mma.Zeilen
+public import Core.Ast.LowLevel.Cell.Mma.Werte
+public import Core.Ast.LowLevel.Cell.Mma.Aussagen
+public import Core.Ast.LowLevel.Cell.Mma.Beweise
 public import Core.Katalog.Rows.Form
 public import Core.Katalog.Rows.Beispiel
 public import Core.Katalog.Rows.Aussage
