@@ -114,7 +114,7 @@ theorem TypeReads.deterministic (left : TypeReads scope input a rest) (right : T
     (motive_2 := fun input tree rest _ =>
       ∀ input' tree' rest', TypeItemsTail scope input' tree' rest' →
         input = input' → tree = tree' ∧ rest = rest')
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ left) input b more right rfl
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ left) input b more right rfl
   · intro rest input' b' more' rightDeriv hEq
     cases rightDeriv
     case bool => injection hEq with hword htail; exact ⟨rfl, htail⟩
@@ -235,6 +235,111 @@ theorem TypeReads.deterministic (left : TypeReads scope input a rest) (right : T
       obtain ⟨rfl, same⟩ := ih _ _ _ otherRead (List.cons.inj (List.cons.inj suffix).2).2
       exact ⟨rfl, (List.cons.inj same).2⟩
     | _ => different_type_head equality
+  · intro inner input rest valid read ih input' b' more' rightDeriv hEq
+    cases rightDeriv
+    case wrap valid' read' =>
+      obtain ⟨rfl, rfl⟩ := ih _ _ _ read' (List.cons.inj hEq).2
+      exact ⟨rfl, rfl⟩
+    all_goals first | different_type_head hEq | different_integer_head hEq
+  · intro base field hi lo scale baseInput fieldInput rest valid baseRead fieldRead baseIH fieldIH
+      input' b' more' rightDeriv hEq
+    cases rightDeriv
+    case embed valid' baseRead' fieldRead' =>
+      have baseTail := (List.cons.inj hEq).2
+      obtain ⟨rfl, fieldEq⟩ := baseIH _ _ _ baseRead' baseTail
+      have fieldTail := (List.cons.inj fieldEq).2
+      obtain ⟨rfl, suffixEq⟩ := fieldIH _ _ _ fieldRead' fieldTail
+      have t1 := (List.cons.inj suffixEq).2
+      cases (List.cons.inj t1).1
+      have t2 := (List.cons.inj t1).2
+      have t3 := (List.cons.inj t2).2
+      cases (List.cons.inj t3).1
+      have t4 := (List.cons.inj t3).2
+      have t5 := (List.cons.inj t4).2
+      have t6 := (List.cons.inj t5).2
+      cases (List.cons.inj t6).1
+      exact ⟨rfl, (List.cons.inj t6).2⟩
+    all_goals first | different_type_head hEq | different_integer_head hEq
+  · intro spelling denotation input rest valid read ih input' b' more' rightDeriv hEq
+    cases rightDeriv
+    case raw valid' read' =>
+      have e1 := (List.cons.inj hEq).2
+      have e2 := (List.cons.inj e1).2
+      cases (List.cons.inj e2).1
+      have e3 := (List.cons.inj e2).2
+      have e4 := (List.cons.inj e3).2
+      obtain ⟨rfl, rfl⟩ := ih _ _ _ read' (List.cons.inj e4).2
+      exact ⟨rfl, rfl⟩
+    all_goals first | different_type_head hEq | different_integer_head hEq
+  · intro params rest input' b' more' rightDeriv hEq
+    cases rightDeriv
+    case entryVoid =>
+      have e1 := (List.cons.inj hEq).2
+      have e2 := (List.cons.inj e1).2
+      have e3 := (List.cons.inj e2).2
+      cases (List.cons.inj e3).1
+      have e4 := (List.cons.inj e3).2
+      have e5 := (List.cons.inj e4).2
+      have e6 := (List.cons.inj e5).2
+      exact ⟨rfl, (List.cons.inj e6).2⟩
+    case entryResult valid' read' =>
+      have e1 := (List.cons.inj hEq).2
+      have e2 := (List.cons.inj e1).2
+      have e3 := (List.cons.inj e2).2
+      have e4 := (List.cons.inj e3).2
+      cases (List.cons.inj (List.cons.inj e4).2).1
+    all_goals first | different_type_head hEq | different_integer_head hEq
+  · intro params result input rest valid read ih input' b' more' rightDeriv hEq
+    cases rightDeriv
+    case entryVoid =>
+      have e1 := (List.cons.inj hEq).2
+      have e2 := (List.cons.inj e1).2
+      have e3 := (List.cons.inj e2).2
+      have e4 := (List.cons.inj e3).2
+      cases (List.cons.inj (List.cons.inj e4).2).1
+    case entryResult valid' read' =>
+      have e1 := (List.cons.inj hEq).2
+      have e2 := (List.cons.inj e1).2
+      have e3 := (List.cons.inj e2).2
+      cases (List.cons.inj e3).1
+      have e4 := (List.cons.inj e3).2
+      have e5 := (List.cons.inj e4).2
+      obtain ⟨rfl, rfl⟩ := ih _ _ _ read' (List.cons.inj e5).2
+      exact ⟨rfl, rfl⟩
+    all_goals first | different_type_head hEq | different_integer_head hEq
+  · intro spec closed input rest valid read ih input' b' more' rightDeriv hEq
+    cases rightDeriv
+    case dynPlain valid' read' =>
+      have e1 := (List.cons.inj hEq).2
+      cases (List.cons.inj e1).1
+      have e2 := (List.cons.inj e1).2
+      have e3 := (List.cons.inj e2).2
+      have e4 := (List.cons.inj e3).2
+      obtain ⟨rfl, rfl⟩ := ih _ _ _ read' (List.cons.inj e4).2
+      exact ⟨rfl, rfl⟩
+    case dynEffects valid' read' =>
+      have e1 := (List.cons.inj hEq).2
+      have e2 := (List.cons.inj e1).2
+      cases (List.cons.inj (List.cons.inj e2).2).1
+    all_goals first | different_type_head hEq | different_integer_head hEq
+  · intro spec effects closed input rest valid read ih input' b' more' rightDeriv hEq
+    cases rightDeriv
+    case dynPlain valid' read' =>
+      have e1 := (List.cons.inj hEq).2
+      have e2 := (List.cons.inj e1).2
+      cases (List.cons.inj (List.cons.inj e2).2).1
+    case dynEffects valid' read' =>
+      have e1 := (List.cons.inj hEq).2
+      cases (List.cons.inj e1).1
+      have e2 := (List.cons.inj e1).2
+      have e3 := (List.cons.inj e2).2
+      have e4 := (List.cons.inj e3).2
+      cases (List.cons.inj e4).1
+      have e5 := (List.cons.inj e4).2
+      have e6 := (List.cons.inj e5).2
+      obtain ⟨rfl, rfl⟩ := ih _ _ _ read' (List.cons.inj e6).2
+      exact ⟨rfl, rfl⟩
+    all_goals first | different_type_head hEq | different_integer_head hEq
   · intro rest input' out rest' other equality
     cases other with
     | close => exact ⟨rfl, (List.cons.inj equality).2⟩
@@ -258,7 +363,7 @@ theorem TypeReads.consumes (read : TypeReads scope input a rest) : rest <:+ inpu
   refine TypeReads.rec
     (motive_1 := fun input _ rest _ => rest <:+ input)
     (motive_2 := fun input _ rest _ => rest <:+ input)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ read
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ read
   · intros; exact List.suffix_cons _ _
   · intros; exact List.suffix_cons _ _
   · intros
@@ -289,6 +394,49 @@ theorem TypeReads.consumes (read : TypeReads scope input a rest) : rest <:+ inpu
   · intro _ _ rest secret read ih
     exact ((List.suffix_cons _ _).trans ih).trans
       (List.suffix_append [.punctuation ['@'], (printTypeLevel secret).value, openParen] _)
+  · intro inner input rest valid read ih
+    exact ih.trans (List.suffix_cons _ _)
+  · intro base field hi lo scale baseInput fieldInput rest valid baseRead fieldRead baseIH fieldIH
+    have s1 : rest <:+ .natural scale :: rest := List.suffix_cons _ _
+    have s2 : .natural scale :: rest <:+ keyword "scale" :: .natural scale :: rest :=
+      List.suffix_cons _ _
+    have s3 : keyword "scale" :: .natural scale :: rest <:+
+        closeBracket :: keyword "scale" :: .natural scale :: rest :=
+      List.suffix_cons _ _
+    have s4 : closeBracket :: keyword "scale" :: .natural scale :: rest <:+
+        .natural lo :: closeBracket :: keyword "scale" :: .natural scale :: rest :=
+      List.suffix_cons _ _
+    have s5 : .natural lo :: closeBracket :: keyword "scale" :: .natural scale :: rest <:+
+        colon :: .natural lo :: closeBracket :: keyword "scale" :: .natural scale :: rest :=
+      List.suffix_cons _ _
+    have s6 : colon :: .natural lo :: closeBracket :: keyword "scale" :: .natural scale :: rest <:+
+        .natural hi :: colon :: .natural lo :: closeBracket :: keyword "scale" ::
+          .natural scale :: rest :=
+      List.suffix_cons _ _
+    have s7 : .natural hi :: colon :: .natural lo :: closeBracket :: keyword "scale" ::
+          .natural scale :: rest <:+
+        openBracket :: .natural hi :: colon :: .natural lo :: closeBracket :: keyword "scale" ::
+          .natural scale :: rest :=
+      List.suffix_cons _ _
+    exact ((((((s1.trans s2).trans s3).trans s4).trans s5).trans s6).trans s7).trans
+      (fieldIH.trans ((List.suffix_cons _ _).trans (baseIH.trans (List.suffix_cons _ _))))
+  · intro spelling denotation input rest valid read ih
+    exact ih.trans (List.suffix_append
+      [keyword "raw", openBrace, .string spelling, closeBrace, keyword "is"] _)
+  · intro params rest
+    exact List.suffix_append
+      [keyword "entry", keyword "fn", openParen, .string params, closeParen,
+        keyword "returns", keyword "nothing"] _
+  · intro params result input rest valid read ih
+    exact ih.trans (List.suffix_append
+      [keyword "entry", keyword "fn", openParen, .string params, closeParen, arrow] _)
+  · intro spec closed input rest valid read ih
+    exact ih.trans (List.suffix_append
+      [keyword "dyn", .string spec, keyword "effects", keyword "none", keyword "is"] _)
+  · intro spec effects closed input rest valid read ih
+    exact ih.trans (List.suffix_append
+      [keyword "dyn", .string spec, keyword "effects", openBrace, .string effects,
+        closeBrace, keyword "is"] _)
   · intros; exact List.suffix_cons _ _
   · intros
     rename_i headSuffix tailSuffix
@@ -327,13 +475,29 @@ theorem WrittenType.printReads (tree : WrittenType) (valid : tree.valid scope)
   have hpSemicolon : printSemicolon.value = semicolon := rfl
   have hpComma : printComma.value = comma := rfl
   have hpNat (value : Nat) : (printInteger value).value = .natural value := rfl
+  have hpColon : printColon.value = colon := rfl
+  have hpArrow : printArrow.value = arrow := rfl
+  have hpOpenBrace : printOpenBrace.value = openBrace := rfl
+  have hpCloseBrace : printCloseBrace.value = closeBrace := rfl
+  have hpWrapping : printWrapping.value = keyword "wrapping" := by rfl
+  have hpEmbeds : printEmbeds.value = keyword "embeds" := by rfl
+  have hpScale : printScale.value = keyword "scale" := by rfl
+  have hpRaw : printRaw.value = keyword "raw" := by rfl
+  have hpEntry : printEntry.value = keyword "entry" := by rfl
+  have hpFnWord : printFn.value = keyword "fn" := by rfl
+  have hpReturns : printReturns.value = keyword "returns" := by rfl
+  have hpNothing : printNothing.value = keyword "nothing" := by rfl
+  have hpDyn : printDyn.value = keyword "dyn" := by rfl
+  have hpEffects : printDynEffects.value = keyword "effects" := by rfl
+  have hpNone : printNone.value = keyword "none" := by rfl
+  have hpIs : printIs.value = keyword "is" := by rfl
   refine WrittenType.rec
     (motive_1 := fun tree => tree.valid scope →
       ∀ rest, (∀ more, rest ≠ keyword "in" :: more) →
         TypeReads scope (tree.printPieces.map PrintedToken.value ++ rest) tree rest)
     (motive_2 := fun trees => trees.valid scope → ∀ rest,
       TypeItemsTail scope (trees.printTail.map PrintedToken.value ++ closeParen :: rest) trees rest)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ tree valid rest closed
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ tree valid rest closed
   · intro _ rest _
     have hp : printBoolType.value = keyword "bool" := by rfl
     simpa only [WrittenType.printPieces, hp, List.map_cons, List.map_nil, List.singleton_append] using
@@ -402,6 +566,63 @@ theorem WrittenType.printReads (tree : WrittenType) (valid : tree.valid scope)
       List.append_assoc, List.cons_append, List.nil_append, hpOpen, hpClose,
       (show printTypeAttribute.value = .punctuation ['@'] from rfl)] using
       (TypeReads.classified secret read)
+  · intro inner innerPrint valid rest closed
+    have innerRead := innerPrint (by simpa only [WrittenType.valid] using valid) rest closed
+    simpa only [WrittenType.printPieces, hpWrapping, List.map_append, List.map_cons, List.map_nil,
+      List.append_assoc, List.cons_append, List.nil_append] using
+      (TypeReads.wrap valid innerRead)
+  · intro base field hi lo scale basePrint fieldPrint valid rest _
+    have validUnfold : base.valid scope ∧ field.valid scope ∧ lo ≤ hi := by
+      simpa only [WrittenType.valid] using valid
+    have baseValid : base.valid scope := validUnfold.1
+    have fieldValid : field.valid scope := validUnfold.2.1
+    have baseRead := basePrint baseValid (comma :: field.printPieces.map PrintedToken.value ++
+      (openBracket :: .natural hi :: colon :: .natural lo :: closeBracket ::
+        keyword "scale" :: .natural scale :: rest))
+      (by intro more h; cases h)
+    have fieldRead := fieldPrint fieldValid
+      (openBracket :: .natural hi :: colon :: .natural lo :: closeBracket ::
+        keyword "scale" :: .natural scale :: rest)
+      (by intro more h; cases h)
+    simpa only [WrittenType.printPieces, hpEmbeds, hpComma, hpOpenBracket, hpNat, hpColon,
+      hpCloseBracket, hpScale, List.map_append, List.map_cons, List.map_nil,
+      List.append_assoc, List.cons_append, List.nil_append] using
+      (TypeReads.embed valid baseRead fieldRead)
+  · intro spelling denotation denotationPrint valid rest closed
+    have hpSpell : (PrintedToken.textLiteral spelling).value = .string spelling := rfl
+    have denotationRead := denotationPrint (by simpa only [WrittenType.valid] using valid) rest closed
+    simpa only [WrittenType.printPieces, hpRaw, hpOpenBrace, hpSpell, hpCloseBrace, hpIs,
+      List.map_append, List.map_cons, List.map_nil,
+      List.append_assoc, List.cons_append, List.nil_append] using
+      (TypeReads.raw valid denotationRead)
+  · intro params _ rest _
+    have hpSpell : (PrintedToken.textLiteral params).value = .string params := rfl
+    simpa only [WrittenType.printPieces, hpEntry, hpFnWord, hpSpell, hpReturns, hpNothing,
+      hpOpen, hpClose, List.map_cons, List.map_nil,
+      List.append_assoc, List.cons_append, List.nil_append] using
+      (TypeReads.entryVoid)
+  · intro params result resultPrint valid rest closed
+    have hpSpell : (PrintedToken.textLiteral params).value = .string params := rfl
+    have resultRead := resultPrint (by simpa only [WrittenType.valid] using valid) rest closed
+    simpa only [WrittenType.printPieces, hpEntry, hpFnWord, hpSpell, hpOpen, hpClose, hpArrow,
+      List.map_append, List.map_cons, List.map_nil,
+      List.append_assoc, List.cons_append, List.nil_append] using
+      (TypeReads.entryResult valid resultRead)
+  · intro spec effects closedTy closedPrint valid rest closed
+    have hpSpell : (PrintedToken.textLiteral spec).value = .string spec := rfl
+    have closedRead := closedPrint (by simpa only [WrittenType.valid] using valid) rest closed
+    cases effects with
+    | none =>
+      simpa only [WrittenType.printPieces, hpDyn, hpSpell, hpEffects, hpNone, hpIs,
+        List.map_append, List.map_cons, List.map_nil,
+        List.append_assoc, List.cons_append, List.nil_append] using
+        (TypeReads.dynPlain valid closedRead)
+    | some eff =>
+      have hpEff : (PrintedToken.textLiteral eff).value = .string eff := rfl
+      simpa only [WrittenType.printPieces, hpDyn, hpSpell, hpEffects, hpOpenBrace, hpEff,
+        hpCloseBrace, hpIs, List.map_append, List.map_cons, List.map_nil,
+        List.append_assoc, List.cons_append, List.nil_append] using
+        (TypeReads.dynEffects valid closedRead)
   · intro _ rest
     exact .close
   · intro head tail headPrint tailPrint valid rest
