@@ -9,12 +9,17 @@
   Where ownership breaks early, the hold bound itself discharges the release
   (`besitzwechsel_ist_gibt` + `HalteSchranken`). `SperrWarteFairAussage` follows:
   `SperrFreigabeAussage` discharges the `hgibt` premise of `sperr_warte_schranke_bis`
-  (fuel `i`).
+  (fuel `i`). Hardware fairness enters only as `OsFair.FairOs` (hardware-core rows plus
+  the OS-row delivery, no environment rows); `SchedulerFair` and
+  `VerdraengungKehrtZurueck` are per-run scheduling properties of the one run, and
+  `SchedulerFair` holds by construction on every `fairerZeit` run
+  (`sperr_freigabe_fairerZeit`, `sperr_warte_fair_fairerZeit`).
 -/
 module
 
 public import Core.Fortschritt.SperrFair
 public import Core.Fortschritt.SperrFreigabe
+public import Core.Fortschritt.Beweise.FairOs
 
 @[expose] public section
 
@@ -277,5 +282,80 @@ theorem sperr_warte_fair_aus_freigabe : SperrWarteFairAussage := by
       hagree h t s'' w plan u (hb.trans ht) hzs' hisch hakt hown')
     (hausricht h b' hb ⟨s', hzs, hown⟩) hzs hown
     (fun k hk => hcrash k (hb.trans hk))
+
+/-- RELEASE ON THE FAIR SCHEDULE (leg existence (a)): the canonical `fairerZeit` run is
+    scheduler-fair by construction (`fairer_zeit_fair`), so under OS/hardware fairness the
+    release follows from the remaining per-run premises — no scheduler axiom. -/
+theorem sperr_freigabe_fairerZeit {L Ort Wert Raum Lok Grund Bedingung Wahl F : Type}
+    [DecidableEq L]
+    (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl F)
+    (ρ : Maschine.Lauf E) (hU : Umgebung) (l : L) (h : Kontext) (H b : Nat)
+    (s : Zustand L Ort Wert Raum Lok Grund)
+    (start : AussenStart) (hw : HwLauf)
+    (hρ : ρ = ⟨start, hw, fairerZeit E hw (E.laden start (hU.lade E.bild))⟩)
+    (hbereit : ∀ t s', b ≤ t → ρ.zeit.zustand t = some s' → (s'.sperren l).besitzer = some h →
+      SperrHalterBereit E s' l h)
+    (hhalte : HalteSchranken E ρ)
+    (hhalten : E.schranken.halten l = some H)
+    (hsec : AbschnittWartefrei E)
+    (hrun : Laeufe E hU ρ)
+    (hfair : OsFair.FairOs E.katalog hU ρ.hw)
+    (hret : VerdraengungKehrtZurueck E ρ)
+    (hagree : ∀ t s w plan u, b ≤ t → ρ.zeit.zustand t = some s →
+      E.system.ISchritt h s w [plan] u → plan.aktion = .sperre l .geben →
+      (s.sperren l).besitzer = some h →
+      ∃ u', E.system.ImplSchritt h s w [plan] u' ∧
+        ∃ spur s', FuehrtSchrittAus E.einrichtung t h s u' plan spur s')
+    (hausricht : ∀ n, b ≤ n → ∃ t, n ≤ t ∧ ∃ k, ρ.hw.gelegenheit t k ∧
+      ∃ s, ρ.zeit.zustand t = some s ∧ (s.kerne k).laeuft = some h)
+    (hzs : ρ.zeit.zustand b = some s) (hown : (s.sperren l).besitzer = some h)
+    (hcrash : ∀ k, b ≤ k → (ρ.hw.angebot k).crash = false) :
+    ∃ r, b ≤ r ∧
+      (∃ s₁ s₂, ρ.zeit.zustand r = some s₁ ∧ ρ.zeit.zustand (r + 1) = some s₂ ∧
+        (s₁.sperren l).Gibt h (s₂.sperren l)) ∧
+      Kontextkosten ρ h b (r + 1 - b) ≤ H + 1 := by
+  subst hρ
+  exact sperr_freigabe_aus_scheduler E _ hU l h H b s
+    hbereit hhalte hhalten hsec hrun hfair (fairer_zeit_fair E hw _ start) hret
+    hagree hausricht hzs hown hcrash
+
+/-- THE WAITING BOUND ON THE FAIR SCHEDULE (leg existence (a)): on the canonical
+    `fairerZeit` run the scheduler premise is discharged by construction
+    (`fairer_zeit_fair`), so a waiter queued at `i` reaches the lock within
+    `(i + 1) * (H + 1)` owner steps under OS/hardware fairness and the remaining
+    per-run premises — no scheduler axiom. -/
+theorem sperr_warte_fair_fairerZeit {L Ort Wert Raum Lok Grund Bedingung Wahl F : Type}
+    [DecidableEq L]
+    (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl F)
+    (ρ : Maschine.Lauf E) (hU : Umgebung) (l : L) (c : Kontext) (i H a : Nat)
+    (start : AussenStart) (hw : HwLauf)
+    (hρ : ρ = ⟨start, hw, fairerZeit E hw (E.laden start (hU.lade E.bild))⟩)
+    (akz : Akzeptiert E) (hhalte : HalteSchranken E ρ)
+    (hhalten : E.schranken.halten l = some H)
+    (hrun : Laeufe E hU ρ) (hfair : OsFair.FairOs E.katalog hU ρ.hw)
+    (hret : VerdraengungKehrtZurueck E ρ)
+    (hbereit : ∀ h t s', a ≤ t → ρ.zeit.zustand t = some s' → (s'.sperren l).besitzer = some h →
+      SperrHalterBereit E s' l h)
+    (hagree : ∀ h t s w plan u, a ≤ t → ρ.zeit.zustand t = some s →
+      E.system.ISchritt h s w [plan] u → plan.aktion = .sperre l .geben →
+      (s.sperren l).besitzer = some h →
+      ∃ u', E.system.ImplSchritt h s w [plan] u' ∧
+        ∃ spur s', FuehrtSchrittAus E.einrichtung t h s u' plan spur s')
+    (hausricht : ∀ h b, a ≤ b → (∃ s, ρ.zeit.zustand b = some s ∧ (s.sperren l).besitzer = some h) →
+      ∀ n, b ≤ n → ∃ t, n ≤ t ∧ ∃ k, ρ.hw.gelegenheit t k ∧
+        ∃ s, ρ.zeit.zustand t = some s ∧ (s.kerne k).laeuft = some h)
+    (hqueue : ∃ s, ρ.zeit.zustand a = some s ∧ (s.sperren l).schlange[i]? = some c)
+    (hnodup : ∀ s, ρ.zeit.zustand a = some s → (s.sperren l).schlange.Nodup)
+    (hcrash : ∀ k, a ≤ k → (ρ.hw.angebot k).crash = false) :
+    ∃ (b : Nat) (e : List Nat), a ≤ b ∧
+      (∃ s, ρ.zeit.zustand b = some s ∧
+        ((s.sperren l).besitzer = some c ∨
+          (∃ h₀ r, (s.sperren l).besitzer = none ∧ (s.sperren l).schlange = h₀ :: r ∧
+            ∃ s', (s.sperren l).Nimmt h₀ s'))) ∧
+      e.length ≤ i + 1 ∧ (∀ x ∈ e, x ≤ H + 1) ∧ e.sum ≤ (i + 1) * (H + 1) := by
+  subst hρ
+  exact sperr_warte_fair_aus_freigabe E _ hU l c i H a
+    akz hhalte hhalten hrun hfair (fairer_zeit_fair E hw _ start) hret
+    hbereit hagree hausricht hqueue hnodup hcrash
 
 end Gabbro.Core.Fortschritt
