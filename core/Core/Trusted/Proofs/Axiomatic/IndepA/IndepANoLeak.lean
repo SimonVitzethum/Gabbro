@@ -48,7 +48,8 @@ theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runNoLeak_noEnds : ∀ f base gen, ¬ runNoLeak.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+  · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runNoLeak_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

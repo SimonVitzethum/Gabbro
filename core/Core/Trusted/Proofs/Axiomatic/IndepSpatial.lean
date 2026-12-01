@@ -85,7 +85,7 @@ theorem xSpatial_po01 : xSpatial.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 theorem xSpatial_noEnds : ∀ f base gen, ¬ xSpatial.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h <;> cases h
 
 /-- The spatial run loses no handle. -/

@@ -77,7 +77,7 @@ theorem xBarrier_noGives : ∀ c h s, ¬ xBarrier.Gives c h s := by
 theorem xBarrier_noEnds : ∀ f base gen, ¬ xBarrier.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xBarrier_mem_cases (xBarrier_mem_of heq) with h <;> cases h
 
 /-- The barrier run is temporally safe. -/

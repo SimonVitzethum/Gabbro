@@ -78,7 +78,7 @@ theorem xFlow_noGives : ∀ c h s, ¬ xFlow.Gives c h s := by
 theorem xFlow_noEnds : ∀ f base gen, ¬ xFlow.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xFlow_mem_cases (xFlow_mem_of heq) with h <;> cases h
 
 /-- The flow run is temporally safe. -/

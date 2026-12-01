@@ -83,7 +83,7 @@ theorem xTime_noHolds : ∀ c h i, ¬ xTime.Holds c h i := by
 theorem xTime_noEnds : ∀ f base gen, ¬ xTime.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xTime_mem_cases (xTime_mem_of heq) with h <;> cases h
 
 /-- The time run is temporally safe. -/

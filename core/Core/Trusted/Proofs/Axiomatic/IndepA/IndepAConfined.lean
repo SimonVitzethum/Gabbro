@@ -74,7 +74,9 @@ theorem runConfined_temporal : Temporal runConfined := by
     cases heq
     cases huses
   · intro f g base gen hf hg
-    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+    rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+    · obtain ⟨rfl, heq⟩ := runConfined_event f _ hev
+      cases heq
     · obtain ⟨rfl, heq⟩ := runConfined_event f _ hev
       cases heq
     · obtain ⟨rfl, heq⟩ := runConfined_event f _ hev

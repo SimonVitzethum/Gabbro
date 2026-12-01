@@ -61,11 +61,13 @@ structure Execution.WellFormed (x : Execution) : Prop where
 def Execution.Created (x : Execution) (a base size gen owner label : Nat) (kind : CellKind) (purpose : Nat) : Prop :=
   ∃ c dur, x.event a = some (.alloc c base size gen owner label kind purpose dur)
 
-/-- Event `f` ends the life of the cell `(base, gen)`: a free, a quarantine or a take-back. -/
+/-- Event `f` ends the life of the cell `(base, gen)`: a free, a quarantine, a take-back, or a revoke, which
+    quarantines the cell of the revoked handle. -/
 def Execution.Ends (x : Execution) (f base gen : Nat) : Prop :=
   (∃ c h d, x.event f = some (.free c h d) ∧ h.base = base ∧ h.gen = gen) ∨
   (∃ c h, x.event f = some (.quarantine c h) ∧ h.base = base ∧ h.gen = gen) ∨
-  (∃ c h, x.event f = some (.takeBack c h) ∧ h.base = base ∧ h.gen = gen)
+  (∃ c h, x.event f = some (.takeBack c h) ∧ h.base = base ∧ h.gen = gen) ∨
+  (∃ c h, x.event f = some (.revoke c h) ∧ h.base = base ∧ h.gen = gen)
 
 /-- Event `i` writes the location `l`. -/
 def Execution.WritesAt (x : Execution) (i l : Nat) : Prop :=

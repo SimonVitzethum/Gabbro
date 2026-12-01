@@ -93,7 +93,7 @@ theorem xCrash_po12 : xCrash.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 theorem xCrash_noEnds : ∀ f base gen, ¬ xCrash.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xCrash_mem_cases (xCrash_mem_of heq) with h | h | h <;> cases h
 
 /-- The crash run gives away no handle except by allocation. -/

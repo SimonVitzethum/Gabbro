@@ -77,7 +77,7 @@ theorem xJump_noGives : ∀ c h s, ¬ xJump.Gives c h s := by
 theorem xJump_noEnds : ∀ f base gen, ¬ xJump.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xJump_mem_cases (xJump_mem_of heq) with h <;> cases h
 
 /-- The jump run is temporally safe. -/
