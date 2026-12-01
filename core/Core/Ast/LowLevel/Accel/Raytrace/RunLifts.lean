@@ -96,7 +96,9 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · cases hhead
+      · simp only [Prod.mk.injEq] at hhead
+        obtain ⟨⟨⟨hpre, hop⟩, hmid⟩, hout⟩ := hhead
+        subst hpre; subst hop; subst hmid; subst hout
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
         simp only [evaluateTrace] at hev
@@ -172,7 +174,9 @@ theorem rtMemoryIsolation_run : RtMemoryIsolationRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · cases hhead
+      · simp only [Prod.mk.injEq] at hhead
+        obtain ⟨⟨⟨hpre, hop⟩, hmid⟩, hout⟩ := hhead
+        subst hpre; subst hop; subst hmid; subst hout
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
         exact rtMemoryIsolation s head.tlas head.geom head.isClosest
