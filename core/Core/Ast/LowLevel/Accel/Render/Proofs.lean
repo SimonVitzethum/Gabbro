@@ -188,6 +188,7 @@ theorem render_indexInBounds : RenderIndexInBoundsAussage := by
   cases hGet : s.geometries[geom]? with
   | none =>
       simp only [geometryAdmissible, hGet] at hAdm
+      cases hAdm
   | some decl =>
       have hMem' : i ∈ bodyIndices decl.body := by
         simp only [rasterReads, hGet] at hMem
@@ -208,7 +209,7 @@ theorem render_indexInBounds : RenderIndexInBoundsAussage := by
                 simp only [h2, Bool.false_and] at hAdm
                 cases hAdm
             | true =>
-                exact h2
+                rfl
       exact (indicesInRange_iff decl).1 hIndices i hMem'
 
 theorem render_countsOnce : RenderCountsOnceAussage := by
@@ -232,7 +233,7 @@ theorem render_countsOnce : RenderCountsOnceAussage := by
                 simp only [h3, Bool.false_and] at hAdm
                 cases hAdm
             | true =>
-                exact h3
+                rfl
   exact (countsOnceUniform_iff decl).1 hOnce
 
 theorem render_completion : RenderCompletionAussage := by
@@ -325,7 +326,7 @@ theorem render_satisfiable : RenderSatisfiableAussage := by
       { (advanceDispatch sNext).dispatch with submitted := [], completed :=
         [⟨0, ⟨0, next.dispatch.layout⟩, ⟨0, next.dispatch.layout⟩, 3⟩] } }
   refine ⟨s, mid, next, done, by decide, by decide, by decide, by decide, by decide,
-    by decide, by decide, by decide, by decide, by decide, by decide⟩
+    by decide, by decide, rfl, by decide, rfl, rfl⟩
 
 theorem render_mismatch_refused : RenderMismatchRefusedAussage := by
   refine ⟨[⟨0, .clip⟩], [⟨0, .smooth⟩], by decide, by decide⟩
