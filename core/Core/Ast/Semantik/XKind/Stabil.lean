@@ -42,7 +42,7 @@ theorem update_agree (f₁ f₂ : Zelle → Int) (gebunden w : Zelle)
   · subst heq
     simp only [Function.update_self]
     exact hdom
-  · simp only [Function.update_of_ne (Ne.symm heq)]
+  ·     simp only [Function.update_of_ne heq]
     exact h u hmem
 
 /-- The update agreement over the observed cells of a body: the bound cell
@@ -60,7 +60,7 @@ theorem update_stimmt (f₁ f₂ : Zelle → Int) (e : XUmgebung) (r : XPraedika
   · subst heq
     simp only [Function.update_self]
     exact hdom w hmem
-  · simp only [Function.update_of_ne (Ne.symm heq)]
+  ·     simp only [Function.update_of_ne heq]
     exact hfrei u hcell heq
 
 /-- An expression read under two updates agrees when the contents agree on its
@@ -99,8 +99,12 @@ theorem auswahlWerte_stabil (filter : XPraedikat) (wert : Ausdruck)
     have h1 := ihf _ _ (hupd w hmem)
     have h2 := ihf _ _
       fun u hcell => (hupd w hmem u hcell).symm
-    have hr1 := XPraedikat.werteAus_richtig filter _ _
-    have hr2 := XPraedikat.werteAus_richtig filter _ _
+    have hr1 : filter.werteAus (Function.update f₁ gebunden (f₁ w)) e = true ↔
+        filter.haelt (Function.update f₁ gebunden (f₁ w)) e :=
+      XPraedikat.werteAus_richtig filter _ _
+    have hr2 : filter.werteAus (Function.update f₂ gebunden (f₂ w)) e = true ↔
+        filter.haelt (Function.update f₂ gebunden (f₂ w)) e :=
+      XPraedikat.werteAus_richtig filter _ _
     exact bool_gleich_von_gleich_wahr _ _ (hr1.trans ((Iff.intro h1 h2).trans hr2.symm))
   have hval : ∀ w ∈ zellen.filter (fun w =>
         filter.werteAus (Function.update f₂ gebunden (f₂ w)) e),
@@ -114,11 +118,11 @@ theorem auswahlWerte_stabil (filter : XPraedikat) (wert : Ausdruck)
         · subst heq
           simp only [Function.update_self]
           exact hdom w hmem.1
-        · simp only [Function.update_of_ne (Ne.symm heq)]
+        ·     simp only [Function.update_of_ne heq]
           exact hwert u hu)
       (hdom w hmem.1)
   rw [List.filter_congr hbool]
-  exact List.map_congr rfl hval
+  exact List.map_congr_left hval
 
 /-- A predicate depends only on the cells it observes: agreeing contents agree
     on it. This is the footprint rule — the stability certificate of the
@@ -243,7 +247,7 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
     intro f₁ f₂ e h hq
     have hargs : (argumente.map fun a => a.wert f₁) =
         (argumente.map fun a => a.wert f₂) := by
-      apply List.map_congr rfl
+      apply List.map_congr_left
       intro a hmem
       exact a.wert_kongruent _ _ fun u hcell =>
         h u (by
@@ -267,7 +271,7 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
     intro f₁ f₂ e h hq
     have hargs : (argumente.map fun a => a.wert f₁) =
         (argumente.map fun a => a.wert f₂) := by
-      apply List.map_congr rfl
+      apply List.map_congr_left
       intro a hmem
       exact a.wert_kongruent _ _ fun u hcell =>
         h u (by
