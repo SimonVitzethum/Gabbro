@@ -161,7 +161,13 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
     | strukturell =>
         exact ⟨_, _, by simp only [inducPieces, List.map_cons, List.map_nil, printInduc_value,
           List.cons_append, List.nil_append]; rfl, Or.inl rfl⟩
-  refine .vertrag _ _ _ _ ?needsRead ?givesRead ?keepsRead ?inducRead
+  refine .vertrag (afterNeeds := List.map PrintedToken.value (givesPieces gibt) ++
+        List.map PrintedToken.value (keepsPieces haelt) ++
+        List.map PrintedToken.value (inducPieces folge) ++ bodyRest)
+      (afterGives := List.map PrintedToken.value (keepsPieces haelt) ++
+        List.map PrintedToken.value (inducPieces folge) ++ bodyRest)
+      (afterKeeps := List.map PrintedToken.value (inducPieces folge) ++ bodyRest)
+      _ _ _ _ ?needsRead ?givesRead ?keepsRead ?inducRead
   · cases braucht with
     | none =>
         refine .absent fun tail h => ?_
