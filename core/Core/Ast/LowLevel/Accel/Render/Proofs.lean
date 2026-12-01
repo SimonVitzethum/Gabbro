@@ -7,6 +7,8 @@ public import Core.Ast.LowLevel.Accel.Render.Obligations
 namespace Gabbro.Core.Ast.LowLevel.AccelRender
 
 open Gabbro.Core.Text
+open Gabbro.Core.Ast.LowLevel
+open Gabbro.Core.Ast.LowLevel.Accel
 
 theorem render_print : RenderPrintAussage := by
   intro form tree
@@ -139,25 +141,92 @@ theorem render_noHalt : RenderNoHaltAussage := by
   intro op s next r _
   cases r <;> rfl
 
+theorem render_targetsWrittenOnly : RenderTargetsWrittenOnlyAussage := by
+  intro s pipe groups handler next r heval hRes
+  simp only [evaluateDraw] at heval
+  cases hAdm : drawAdmissible s pipe groups with
+  | false =>
+      simp only [hAdm, if_true] at heval
+      cases heval
+      simp only [RenderResult.drawSubmitted, RenderResult.elseRender,
+        reduceCtorEq] at hRes
+  | true =>
+      have hCond : (drawAdmissible s pipe groups = false) = False := by
+        simp only [hAdm, reduceCtorEq]
+      simp only [hCond, if_false] at heval
+      cases heval
+      simp only at hRes
+      have hHeld : targetsHeld s pipe = true := by
+        simp only [drawAdmissible, hAdm] at hAdm
+        cases hPipe : s.pipelines[pipe]? with
+        | none =>
+            simp only [hPipe] at hAdm
+            cases hAdm
+        | some _ =>
+            simp only [hPipe] at hAdm
+            simp only [Bool.and_eq_true] at hAdm
+            exact hAdm.1
+      refine ⟨hHeld, ?_⟩
+      intro region hMem
+      simp only [drawWrittenRegions] at hMem
+      cases hPipe : s.pipelines[pipe]? with
+      | none =>
+          simp only [hPipe] at hMem
+          cases hMem
+      | some p =>
+          simp only [hPipe] at hMem
+          have hLen : p.targets.length ≤ s.targetRegions.length := by
+            simp only [targetsHeld, hPipe, decide_eq_true_eq] at hHeld
+            exact hHeld
+          have hLt : region < p.targets.length := by
+            simp only [List.mem_range] at hMem
+            exact hMem
+          omega
+
+theorem render_indexInBounds : RenderIndexInBoundsAussage := by
+  intro s geom hAdm i hMem
+  simp only [rasterReads, rasterEmitted] at hMem ⊢
+  simp only [geometryAdmissible] at hAdm
+  cases hGet : s.geometries[geom]? with
+  | none =>
+      simp only [hGet] at hAdm
+      cases hAdm
+  | some decl =>
+      simp only [hGet, Bool.and_eq_true] at hAdm
+      rcases hAdm with ⟨⟨hCounts, hIndices⟩, _, _⟩
+      have hAll := (indicesInRange_iff decl).1 hIndices
+      simp only [hGet] at hMem
+      exact hAll i hMem
+
+theorem render_countsOnce : RenderCountsOnceAussage := by
+  intro s geom decl hGet hAdm
+  simp only [geometryAdmissible, hGet, Bool.and_eq_true] at hAdm
+  rcases hAdm with ⟨⟨_, _⟩, hOnce, _⟩
+  exact (countsOnceUniform_iff decl).1 hOnce
+
 theorem render_completion : RenderCompletionAussage := by
   intro s pipe handler next p g heval
   simp only [evaluateDrawCompletion] at heval
-  cases hfind : s.submitted.find? (fun e => e.1 == pipe) with
+  cases hfind : s.dispatch.submitted.find? (fun e => e.device == pipe) with
   | none =>
       simp only [hfind] at heval
       cases heval
   | some found =>
       simp only [hfind] at heval
-      by_cases hready : s.completionAnswer = true ∧ s.fenceValue ≥ found.2
+      by_cases hready : s.dispatch.completionAnswer = true ∧ s.dispatch.fenceValue ≥ found.fence
       · simp only [if_pos hready] at heval
         cases heval
-        have hmem : found ∈ s.submitted := List.mem_of_find?_eq_some hfind
-        have hpred := List.find?_some (p := fun e : Nat × Nat => e.1 == pipe) hfind
-        have hfst : found.1 = pipe := beq_iff_eq.mp hpred
-        have hlast : found ∈ found :: s.completed := List.Mem.head _
-        exact ⟨hmem, hfst, hready.2, hlast⟩
+        have hmem : found ∈ s.dispatch.submitted :=
+          List.mem_of_find?_eq_some hfind
+        have hpred := List.find?_some (p := fun e : AccelDispatch.DispatchEntry => e.device == pipe) hfind
+        have hfst : found.device = pipe := beq_iff_eq.mp hpred
+        refine ⟨found, hmem, rfl, ?_, rfl, ?_, ?_⟩
+        · simp only [hfst]
+        · exact hready.2
+        · simp only [List.mem_cons]
+          exact Or.inl True.intro
       · simp only [hready] at heval
-        by_cases hb : s.budget = 0
+        by_cases hb : s.dispatch.budget = 0
         · simp only [hb] at heval
           cases heval
         · simp only [hb] at heval
@@ -166,14 +235,14 @@ theorem render_completion : RenderCompletionAussage := by
 theorem render_budget : RenderBudgetAussage := by
   intro s pipe handler next hbudget hsome hanswer heval
   simp only [evaluateDrawCompletion] at heval
-  cases hfind : s.submitted.find? (fun e => e.1 == pipe) with
+  cases hfind : s.dispatch.submitted.find? (fun e => e.device == pipe) with
   | none =>
       simp only [hfind] at heval
       cases heval
       exact rfl
   | some entry =>
       simp only [hfind] at heval
-      have hready : ¬ (s.completionAnswer = true ∧ s.fenceValue ≥ entry.2) := by
+      have hready : ¬ (s.dispatch.completionAnswer = true ∧ s.dispatch.fenceValue ≥ entry.fence) := by
         intro h
         rw [h.1] at hanswer
         cases hanswer
@@ -184,53 +253,85 @@ theorem render_budget : RenderBudgetAussage := by
 private def witnessFields : List VertexField :=
   [⟨0, .clip⟩, ⟨1, .smooth⟩]
 
+private def witnessGeomBody : List RenderGuardedOp :=
+  [⟨[], .meshCounts 2 1⟩, ⟨[], .meshVertex 0⟩, ⟨[], .meshVertex 1⟩,
+    ⟨[], .meshPrimitive 0⟩, ⟨[], .meshPrimitive 1⟩]
+
+private def witnessFragBody : List RenderGuardedOp :=
+  [⟨[], .deriv 0⟩]
+
 private def witnessGeomMesh : GeometryDecl :=
-  ⟨.grid 64 8, witnessFields, 256, 256, 64, 32, [0, 1, 2], 1, true, some 100⟩
+  ⟨.grid 64 8, witnessFields, 256, 256, witnessGeomBody, some 100⟩
 
 private def witnessGeomIndexed : GeometryDecl :=
-  ⟨.indexed 0 1 8, witnessFields, 256, 128, 32, 16, [0, 1], 1, true, some 100⟩
+  ⟨.indexed 0 1 8, witnessFields, 256, 128, witnessGeomBody, some 100⟩
 
 private def witnessFrag : FragmentDecl :=
-  ⟨witnessFields, [1], true, some 50⟩
+  ⟨witnessFields, [1], witnessFragBody, some 50⟩
 
-private def witnessState : RenderMachineState :=
-  { geometries := [witnessGeomMesh, witnessGeomIndexed],
-    fragments := [witnessFrag] }
+private def witnessRegion : AccelRegion :=
+  ⟨.global, ⟨0, 256⟩, false, false⟩
+
+private def witnessState : RenderState :=
+  { dispatch := {}, geometries := [witnessGeomMesh, witnessGeomIndexed],
+    fragments := [witnessFrag], targetRegions := [witnessRegion] }
 
 theorem render_satisfiable : RenderSatisfiableAussage := by
   let s := witnessState
-  let mid : RenderMachineState := { s with pc := s.pc + 1, pipelines := s.pipelines ++ [⟨RenderRow.rdna, witnessFields, witnessFields, ⟨.back, .ccw, 4⟩, ⟨.less, true, 1⟩, [⟨1, .alpha⟩], some 100, some 50⟩] }
-  let next : RenderMachineState := { mid with pc := mid.pc + 1, submitted := [(0, 3)] }
-  let done : RenderMachineState := { next with fenceValue := 3, completionAnswer := true, budget := 1, pc := next.pc + 1, submitted := [], completed := [(0, 3)] }
-  refine ⟨s, next, mid, done, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+  let mid : RenderState :=
+    { advanceDispatch s with pipelines := s.pipelines ++
+      [⟨RenderRow.rdna, witnessFields, witnessFields, [1], ⟨.back, .ccw, 4⟩,
+        ⟨.less, true, 1⟩, [⟨1, .alpha⟩], some 100, some 50⟩] }
+  let next : RenderState :=
+    { advanceDispatch mid with dispatch :=
+      { mid.dispatch with submitted :=
+        [⟨0, ⟨0, mid.dispatch.layout⟩, ⟨0, mid.dispatch.layout⟩, 3⟩] } }
+  let done : RenderState :=
+    { advanceDispatch
+        { next with dispatch :=
+          { next.dispatch with fenceValue := 3, completionAnswer := true, budget := 1 } } with
+      dispatch :=
+        { (advanceDispatch
+            { next with dispatch :=
+              { next.dispatch with fenceValue := 3, completionAnswer := true,
+                budget := 1 } }).dispatch with
+          submitted := [], completed :=
+            [⟨0, ⟨0, next.dispatch.layout⟩, ⟨0, next.dispatch.layout⟩, 3⟩] } }
+  refine ⟨s, mid, next, done, by decide, by decide, by decide, by decide, by decide,
+    by decide, by decide, by decide, by decide, by decide, by decide⟩
 
 theorem render_mismatch_refused : RenderMismatchRefusedAussage := by
   refine ⟨[⟨0, .clip⟩], [⟨0, .smooth⟩], by decide, by decide⟩
 
 theorem render_counts_refused : RenderCountsRefusedAussage := by
   let decl : GeometryDecl :=
-    ⟨.grid 8 8, witnessFields, 4, 256, 8, 2, [0, 1], 1, true, some 10⟩
+    ⟨.grid 8 8, witnessFields, 1, 256,
+      [⟨[], .meshVertex 0⟩, ⟨[], .meshVertex 1⟩], some 10⟩
   exact ⟨decl, by decide, by decide⟩
 
 theorem render_index_refused : RenderIndexRefusedAussage := by
   let decl : GeometryDecl :=
-    ⟨.grid 8 8, witnessFields, 256, 256, 2, 1, [0, 5], 1, true, some 10⟩
+    ⟨.grid 8 8, witnessFields, 256, 256,
+      [⟨[], .meshVertex 0⟩, ⟨[], .meshPrimitive 5⟩], some 10⟩
   exact ⟨decl, by decide, by decide⟩
 
 theorem render_countsOnce_refused : RenderCountsOnceRefusedAussage := by
   let decl : GeometryDecl :=
-    ⟨.grid 8 8, witnessFields, 256, 256, 8, 2, [0], 2, true, some 10⟩
+    ⟨.grid 8 8, witnessFields, 256, 256,
+      [⟨[], .meshCounts 1 1⟩, ⟨[], .meshCounts 1 1⟩], some 10⟩
   exact ⟨decl, by decide, by decide⟩
 
 theorem render_deriv_refused : RenderDerivRefusedAussage := by
-  refine ⟨⟨witnessFields, [1], false, some 50⟩, rfl, rfl⟩
+  let frag : FragmentDecl :=
+    ⟨witnessFields, [1], [⟨[.laneLess 4], .deriv 0⟩], some 50⟩
+  exact ⟨frag, by decide, by decide⟩
 
 theorem render_targets_refused : RenderTargetsRefusedAussage := by
-  exact ⟨⟨witnessFields, [9], true, some 50⟩, [⟨1, .opaque⟩],
+  exact ⟨⟨witnessFields, [9], witnessFragBody, some 50⟩, [⟨1, .opaque⟩],
     by decide, by decide⟩
 
 theorem render_cost_refused : RenderCostRefusedAussage := by
-  exact ⟨none, some 50, by decide, by decide⟩
+  refine ⟨witnessGeomBody, [], some 1, some 50, by decide, by decide⟩
 
 theorem render_vendor_refused : RenderVendorRefusedAussage := by
   intro h

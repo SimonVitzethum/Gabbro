@@ -1,12 +1,17 @@
 module
 
 public import Core.Ast.LowLevel.Accel.Render.State
+public import Core.Ast.LowLevel.Accel.Render.Syntax
+public import Core.Ast.LowLevel.Accel.Dispatch.State
+public import Core.Ast.LowLevel.Accel.Memory
 
 @[expose] public section
 
 namespace Gabbro.Core.Ast.LowLevel.AccelRender
 
 open Gabbro.Core.Text
+open Gabbro.Core.Ast.LowLevel
+open Gabbro.Core.Ast.LowLevel.AccelDispatch
 
 /-- Observable outcome of one rendering interaction. Every refusal takes an
     explicit else channel; no interaction halts. -/
@@ -28,7 +33,7 @@ def RenderResult.halts : RenderResult → Bool
   | _ => false
 
 /-- The machine instructions of the four rendering forms. Indices name slots
-    of the machine frame; raster, depth and target parameters are the typed
+    of the render frame; raster, depth and target parameters are the typed
     pipeline state of the selected row. -/
 inductive RenderInstruction where
   | declareGeometry (geom handler : Nat)
@@ -49,44 +54,44 @@ def rowOfFamily : RenderFamily → RenderRow
   | .xe => RenderRow.xe
   | .vendor => RenderRow.vendor
 
-/-- The neutral rendering part of the machine frame. Geometries, fragments
-    and pipelines are resolved declarations; draws move from submitted to
-    completed on the device answer within the declared budget. The pipeline
-    is a typed value of the image (`accel_pipeline<NAME>`); the draw packet
-    is its typed layout. The compiler generates no launch path. -/
-structure RenderMachineState where
-  pc : Nat := 0
+/-- The rendering frame over the existing accelerator dispatch machine. There
+    is no second program point, queue, fence, completion answer or budget:
+    `dispatch` is the `AccelDispatchState` of the accelerator, and draws move
+    from submitted to completed by the same fence rule as `Accel/Dispatch`.
+    Geometries, fragments and pipelines are the resolved render tables; the
+    target regions are the held authority for the bound color targets. -/
+structure RenderState where
+  dispatch : AccelDispatchState := {}
   geometries : List GeometryDecl := []
   fragments : List FragmentDecl := []
   pipelines : List PipelineDecl := []
-  submitted : List (Nat × Nat) := []
-  completed : List (Nat × Nat) := []
-  fenceValue : Nat := 0
-  completionAnswer : Bool := false
-  budget : Nat := 0
-  deriving DecidableEq, Repr
+  targetRegions : List AccelRegion := []
+  deriving Repr
 
-/-- Admitting one geometry declaration checks its counts under its maxima,
-    its primitive indices under its vertex count, the single uniform
-    `mesh.counts`, and its own cost bound. -/
-def geometryAdmissible (s : RenderMachineState) (geom : Nat) : Bool :=
+/-- Admitting one geometry declaration checks the body-derived counts under
+    the declared maxima, the body-derived primitive indices under the
+    body-derived vertex count, the single uniform `mesh.counts` derived from
+    the body, and the body-derived cost covered by the bound. -/
+def geometryAdmissible (s : RenderState) (geom : Nat) : Bool :=
   match s.geometries[geom]? with
   | none => false
   | some decl =>
       countsUnderMax decl && indicesInRange decl &&
-        countsOnceUniform decl && decide (decl.cost.isSome = true)
+        countsOnceUniform decl && bodyCostCovered decl.body decl.cost
 
-/-- Admitting one fragment declaration checks quad-uniform derivatives and
-    its own cost bound; target binding is decided at the pipeline. -/
-def fragmentAdmissible (s : RenderMachineState) (frag : Nat) : Bool :=
+/-- Admitting one fragment declaration checks quad-uniform derivatives derived
+    from the body and the body-derived cost covered by the bound; target
+    binding is decided at the pipeline. -/
+def fragmentAdmissible (s : RenderState) (frag : Nat) : Bool :=
   match s.fragments[frag]? with
   | none => false
-  | some decl => quadUniform decl && decide (decl.cost.isSome = true)
+  | some decl => quadUniform decl && bodyCostCovered decl.body decl.cost
 
 /-- Admitting one pipeline checks the row, the geometry/fragment match, the
-    declared limits against the row, the raster/depth/target support, and
-    both cost bounds. Early-Z changes only speed: it is not a meaning. -/
-def pipelineAdmissible (s : RenderMachineState) (family : RenderFamily)
+    declared limits against the row, the raster/depth/target support, the
+    fragment writes bound to the targets, and both body-derived costs.
+    Early-Z changes speed only: it is not a meaning. -/
+def pipelineAdmissible (s : RenderState) (family : RenderFamily)
     (geom frag : Nat) (samples depthFormat colorFormat : Nat) : Bool :=
   match s.geometries[geom]?, s.fragments[frag]? with
   | some g, some f =>
@@ -98,38 +103,71 @@ def pipelineAdmissible (s : RenderMachineState) (family : RenderFamily)
         decide (colorFormat ∈ r.colorFormats) &&
         targetsBoundFormat f [⟨colorFormat, .opaque⟩, ⟨colorFormat, .alpha⟩,
           ⟨colorFormat, .additive⟩] &&
-        costsBounded g.cost f.cost
+        costsBounded g.body f.body g.cost f.cost
   | _, _ => false
 
-/-- A draw is admitted when its pipeline exists and its group count is
-    positive. Argument and target layouts are typed by construction. -/
-def drawAdmissible (s : RenderMachineState) (pipe groups : Nat) : Bool :=
+/-- The held target authority covers the pipeline: the bound targets fit into
+    the held regions. -/
+def targetsHeld (s : RenderState) (pipe : Nat) : Bool :=
   match s.pipelines[pipe]? with
   | none => false
-  | some _ => decide (0 < groups)
+  | some p => decide (p.targets.length ≤ s.targetRegions.length)
+
+/-- A draw is admitted when its pipeline exists, its targets are held, and
+    its group count is positive. Argument and target layouts are typed by
+    construction. -/
+def drawAdmissible (s : RenderState) (pipe groups : Nat) : Bool :=
+  match s.pipelines[pipe]? with
+  | none => false
+  | some _ => targetsHeld s pipe && decide (0 < groups)
+
+/-- The regions one draw writes: the bound target slots of its pipeline. The
+    rasterizer reads the body-derived indices and writes only these slots. -/
+def drawWrittenRegions (s : RenderState) (pipe : Nat) : List Nat :=
+  match s.pipelines[pipe]? with
+  | none => []
+  | some p => List.range p.targets.length
+
+/-- The indices the rasterizer reads for one geometry: derived from its body. -/
+def rasterReads (s : RenderState) (geom : Nat) : List Nat :=
+  match s.geometries[geom]? with
+  | none => []
+  | some decl => bodyIndices decl.body
+
+/-- The emitted vertex count the rasterizer reads against: derived from the
+    same body. -/
+def rasterEmitted (s : RenderState) (geom : Nat) : Nat :=
+  match s.geometries[geom]? with
+  | none => 0
+  | some decl => bodyEmitV decl.body
+
+/-- Advance the shared program point of the dispatch machine. -/
+def advanceDispatch (s : RenderState) : RenderState :=
+  { s with dispatch := { s.dispatch with pc := s.dispatch.pc + 1 } }
 
 /-- Declaring a geometry either admits it or takes the else channel. -/
-def evaluateGeometry (s : RenderMachineState) (geom handler : Nat) :
-    Option (RenderMachineState × RenderResult) :=
+def evaluateGeometry (s : RenderState) (geom handler : Nat) :
+    Option (RenderState × RenderResult) :=
   if geometryAdmissible s geom = false then
     some (s, .elseRender handler)
   else
-    some ({ s with pc := s.pc + 1 }, .geometryOk geom)
+    some (advanceDispatch s, .geometryOk geom)
 
 /-- Declaring a fragment either admits it or takes the else channel. -/
-def evaluateFragment (s : RenderMachineState) (frag handler : Nat) :
-    Option (RenderMachineState × RenderResult) :=
+def evaluateFragment (s : RenderState) (frag handler : Nat) :
+    Option (RenderState × RenderResult) :=
   if fragmentAdmissible s frag = false then
     some (s, .elseRender handler)
   else
-    some ({ s with pc := s.pc + 1 }, .fragmentOk frag)
+    some (advanceDispatch s, .fragmentOk frag)
 
-/-- Installing a pipeline records the typed pipeline value in the image. -/
-def evaluatePipeline (s : RenderMachineState) (family : RenderFamily)
+/-- Installing a pipeline records the typed pipeline value. The fragment
+    formats bound at install time are the writes the draw performs. -/
+def evaluatePipeline (s : RenderState) (family : RenderFamily)
     (geom frag : Nat) (cull : CullMode) (front : FrontFace) (samples : Nat)
     (test : DepthTest) (depthWrite depthFormat colorFormat : Nat)
     (blend : BlendMode) (handler : Nat) :
-    Option (RenderMachineState × RenderResult) :=
+    Option (RenderState × RenderResult) :=
   if pipelineAdmissible s family geom frag samples depthFormat colorFormat = false then
     some (s, .elseRender handler)
   else
@@ -137,38 +175,52 @@ def evaluatePipeline (s : RenderMachineState) (family : RenderFamily)
     | some g, some f =>
         let r := rowOfFamily family
         let pipe : PipelineDecl :=
-          ⟨r, g.fields, f.fields, ⟨cull, front, samples⟩,
+          ⟨r, g.fields, f.fields, f.colorFormats, ⟨cull, front, samples⟩,
             ⟨test, depthWrite == 1, depthFormat⟩,
             [⟨colorFormat, blend⟩], g.cost, f.cost⟩
-        some ({ s with pc := s.pc + 1, pipelines := s.pipelines ++ [pipe] },
-          .pipelineOk s.pipelines.length)
+        let next : RenderState :=
+          { advanceDispatch s with pipelines := s.pipelines ++ [pipe] }
+        some (next, .pipelineOk s.pipelines.length)
     | _, _ => some (s, .elseRender handler)
 
-/-- Submitting a draw records the typed draw packet. -/
-def evaluateDraw (s : RenderMachineState) (pipe groups handler : Nat) :
-    Option (RenderMachineState × RenderResult) :=
+/-- Submitting a draw records one dispatch packet on the shared queue. The
+    fence target is the group count; completion follows the dispatch fence
+    rule. -/
+def evaluateDraw (s : RenderState) (pipe groups handler : Nat) :
+    Option (RenderState × RenderResult) :=
   if drawAdmissible s pipe groups = false then
     some (s, .elseRender handler)
   else
-    some ({ s with pc := s.pc + 1, submitted := (pipe, groups) :: s.submitted }, .drawSubmitted pipe groups)
+    let next : RenderState :=
+      { advanceDispatch s with dispatch :=
+        { s.dispatch with submitted :=
+          ⟨pipe, ⟨pipe, s.dispatch.layout⟩, ⟨pipe, s.dispatch.layout⟩, groups⟩ ::
+            s.dispatch.submitted } }
+    some (next, .drawSubmitted pipe groups)
 
-/-- Completing a draw is a device answer: the fence must have reached the
-    packet. A reached fence moves it to completed; an exhausted budget takes
-    the else channel; otherwise the queue stays pending. -/
-def evaluateDrawCompletion (s : RenderMachineState) (pipe handler : Nat) :
-    Option (RenderMachineState × RenderResult) :=
-  match s.submitted.find? (fun e => e.1 == pipe) with
+/-- Completing a draw is the device answer of the dispatch machine: the fence
+    must have reached the packet. A reached fence moves it to completed; an
+    exhausted budget takes the else channel; otherwise the queue stays
+    pending. This is the same fence rule as `AccelDispatch.evaluateCompletion`. -/
+def evaluateDrawCompletion (s : RenderState) (pipe handler : Nat) :
+    Option (RenderState × RenderResult) :=
+  match s.dispatch.submitted.find? (fun e => e.device == pipe) with
   | none => some (s, .elseRender handler)
   | some entry =>
-      if s.completionAnswer = true ∧ s.fenceValue ≥ entry.2 then
-        some ({ s with pc := s.pc + 1, submitted := s.submitted.filter (fun e => e.1 != pipe), completed := entry :: s.completed }, .drawCompleted entry.1 entry.2)
-      else if s.budget = 0 then
-        some ({ s with pc := s.pc + 1 }, .elseRender handler)
+      if s.dispatch.completionAnswer = true ∧ s.dispatch.fenceValue ≥ entry.fence then
+        let next : RenderState :=
+          { advanceDispatch s with dispatch :=
+            { s.dispatch with
+              submitted := s.dispatch.submitted.filter (fun e => e.device != pipe)
+              completed := entry :: s.dispatch.completed } }
+        some (next, .drawCompleted entry.device entry.fence)
+      else if s.dispatch.budget = 0 then
+        some (advanceDispatch s, .elseRender handler)
       else
         some (s, .pending)
 
 def RenderInstruction.evaluate (op : RenderInstruction)
-    (s : RenderMachineState) : Option (RenderMachineState × RenderResult) :=
+    (s : RenderState) : Option (RenderState × RenderResult) :=
   match op with
   | .declareGeometry geom handler => evaluateGeometry s geom handler
   | .declareFragment frag handler => evaluateFragment s frag handler

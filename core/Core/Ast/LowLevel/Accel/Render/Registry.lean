@@ -13,7 +13,8 @@ theorem renderForm_aussage : RenderFormAussage :=
   ⟨render_print, render_elaborate, render_satisfiable⟩
 
 theorem render_aussage : RenderAussage :=
-  ⟨renderForm_aussage, render_else, render_noHalt, render_completion,
+  ⟨renderForm_aussage, render_else, render_noHalt, render_targetsWrittenOnly,
+    render_indexInBounds, render_countsOnce, render_completion,
     render_budget, render_mismatch_refused, render_counts_refused,
     render_index_refused, render_countsOnce_refused, render_deriv_refused,
     render_targets_refused, render_cost_refused, render_vendor_refused⟩

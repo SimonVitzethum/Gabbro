@@ -1,6 +1,7 @@
 module
 
-public import Core.Ast.LowLevel.Accel.Render.Syntax
+public import Core.Ast.LowLevel.Accel.Render.Body
+public import Core.Ast.LowLevel.Accel.Render.Family
 
 @[expose] public section
 
@@ -38,37 +39,40 @@ inductive GeometryOutput where
   deriving DecidableEq, Repr
 
 /-- One geometry declaration as the checker sees it: its source, its vertex
-    fields, its emitted counts and indices, how often `mesh.counts` ran and
-    whether that call was group-uniform, and its cost bound. -/
+    fields, its declared maxima, the kernel body the facts are derived from,
+    and its cost bound. Emitted counts, primitive indices, the `mesh.counts`
+    frequency and its uniformity are never stored: they are computed from
+    `body` by `bodyEmitV`, `bodyEmitP`, `bodyIndices`, `bodyCountsCalls` and
+    `bodyCountsUniform`. -/
 structure GeometryDecl where
   source : GeometrySource
   fields : List VertexField
   maxV : Nat
   maxP : Nat
-  emitV : Nat
-  emitP : Nat
-  indices : List Nat
-  countsCalls : Nat
-  countsUniform : Bool
+  body : List RenderGuardedOp
   cost : Option Nat
   deriving DecidableEq, Repr
 
-/-- One fragment declaration: its input fields, the formats it writes, whether
-    its derivatives ran in quad-uniform control flow, and its cost bound. -/
+/-- One fragment declaration: its input fields, the formats it writes, the
+    kernel body its quad-uniformity is derived from, and its cost bound.
+    Quad-uniformity is never stored: it is `bodyDerivUniform body`. -/
 structure FragmentDecl where
   fields : List VertexField
   colorFormats : List Nat
-  derivUniform : Bool
+  body : List RenderGuardedOp
   cost : Option Nat
   deriving DecidableEq, Repr
 
 /-- One pipeline declaration: the selected row, the linked geometry and
-    fragment fields, the rasterizer, depth and target parameters, and the
-    per-stage cost bounds. -/
+    fragment fields, the fragment formats bound at install time, the
+    rasterizer, depth and target parameters, and the per-stage cost bounds.
+    `fragFormats` records the fragment writes the draw performs, so the
+    targets-only run statement links the fragment to the bound targets. -/
 structure PipelineDecl where
   row : RenderRow
   geomFields : List VertexField
   fragFields : List VertexField
+  fragFormats : List Nat
   raster : RasterParams
   depth : DepthParams
   targets : List TargetParam
@@ -85,38 +89,41 @@ theorem fieldsMatch_iff (geom frag : List VertexField) :
     fieldsMatch geom frag = true ↔ geom = frag := by
   simp only [fieldsMatch, decide_eq_true_eq]
 
-/-- Emitted counts stay under the declared maxima. -/
+/-- Emitted counts derived from the body stay under the declared maxima. -/
 def countsUnderMax (decl : GeometryDecl) : Bool :=
-  decide (decl.emitV ≤ decl.maxV ∧ decl.emitP ≤ decl.maxP)
+  decide (bodyEmitV decl.body ≤ decl.maxV ∧ bodyEmitP decl.body ≤ decl.maxP)
 
 theorem countsUnderMax_iff (decl : GeometryDecl) :
     countsUnderMax decl = true ↔
-      decl.emitV ≤ decl.maxV ∧ decl.emitP ≤ decl.maxP := by
+      bodyEmitV decl.body ≤ decl.maxV ∧ bodyEmitP decl.body ≤ decl.maxP := by
   simp only [countsUnderMax, decide_eq_true_eq]
 
-/-- Every primitive index names an emitted vertex. -/
+/-- Every primitive index derived from the body names an emitted vertex
+    derived from the same body. -/
 def indicesInRange (decl : GeometryDecl) : Bool :=
-  decl.indices.all (fun i => decide (i < decl.emitV))
+  (bodyIndices decl.body).all (fun i => decide (i < bodyEmitV decl.body))
 
 theorem indicesInRange_iff (decl : GeometryDecl) :
-    indicesInRange decl = true ↔ ∀ i ∈ decl.indices, i < decl.emitV := by
-  simp only [indicesInRange, List.all_eq_true, decide_eq_true_eq,
-    List.mem_cons, List.not_mem_nil, or_false]
+    indicesInRange decl = true ↔
+      ∀ i ∈ bodyIndices decl.body, i < bodyEmitV decl.body := by
+  simp only [indicesInRange, List.all_eq_true, decide_eq_true_eq]
 
-/-- `mesh.counts` ran exactly once in group-uniform control flow. -/
+/-- `mesh.counts` derived from the body ran exactly once in group-uniform
+    control flow. -/
 def countsOnceUniform (decl : GeometryDecl) : Bool :=
-  decide (decl.countsCalls = 1 ∧ decl.countsUniform = true)
+  decide (bodyCountsCalls decl.body = 1 ∧ bodyCountsUniform decl.body = true)
 
 theorem countsOnceUniform_iff (decl : GeometryDecl) :
     countsOnceUniform decl = true ↔
-      decl.countsCalls = 1 ∧ decl.countsUniform = true := by
+      bodyCountsCalls decl.body = 1 ∧ bodyCountsUniform decl.body = true := by
   simp only [countsOnceUniform, decide_eq_true_eq]
 
-/-- Derivatives and implicit mip levels ran in quad-uniform control flow. -/
-def quadUniform (frag : FragmentDecl) : Bool := frag.derivUniform
+/-- Derivatives and implicit mip levels derived from the body ran in
+    quad-uniform control flow. -/
+def quadUniform (frag : FragmentDecl) : Bool := bodyDerivUniform frag.body
 
 theorem quadUniform_iff (frag : FragmentDecl) :
-    quadUniform frag = true ↔ frag.derivUniform = true := by
+    quadUniform frag = true ↔ bodyDerivUniform frag.body = true := by
   simp only [quadUniform]
 
 /-- Every fragment write names a bound target in its declared format. -/
@@ -129,22 +136,26 @@ theorem targetsBoundFormat_iff (frag : FragmentDecl) (targets : List TargetParam
   simp only [targetsBoundFormat, List.all_eq_true, decide_eq_true_eq,
     List.contains_eq_mem, List.mem_map]
 
-/-- Every stage carries a cost bound. -/
-def costsBounded (geom frag : Option Nat) : Bool :=
-  decide (geom.isSome = true ∧ frag.isSome = true)
+/-- Every stage carries a bound covering its derived body cost. -/
+def costsBounded (geomBody fragBody : List RenderGuardedOp)
+    (geom frag : Option Nat) : Bool :=
+  bodyCostCovered geomBody geom && bodyCostCovered fragBody frag
 
-theorem costsBounded_iff (geom frag : Option Nat) :
-    costsBounded geom frag = true ↔
-      geom.isSome = true ∧ frag.isSome = true := by
-  simp only [costsBounded, decide_eq_true_eq]
+theorem costsBounded_iff (geomBody fragBody : List RenderGuardedOp)
+    (geom frag : Option Nat) :
+    costsBounded geomBody fragBody geom frag = true ↔
+      bodyCostCovered geomBody geom = true ∧
+        bodyCostCovered fragBody frag = true := by
+  simp only [costsBounded, Bool.and_eq_true]
 
 /-- The joint checker decision for one geometry/fragment pair under one row:
-    every rule of the brief holds. -/
+    every rule holds over the bodies. -/
 def renderAdmissible (row : RenderRow) (geom : GeometryDecl) (frag : FragmentDecl)
     (targets : List TargetParam) : Bool :=
   fieldsMatch geom.fields frag.fields &&
     countsUnderMax geom && indicesInRange geom &&
     countsOnceUniform geom && quadUniform frag &&
-    targetsBoundFormat frag targets && costsBounded geom.cost frag.cost
+    targetsBoundFormat frag targets &&
+    costsBounded geom.body frag.body geom.cost frag.cost
 
 end Gabbro.Core.Ast.LowLevel.AccelRender

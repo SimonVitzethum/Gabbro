@@ -35,44 +35,72 @@ def RenderElseAussage : Prop :=
 
 /-- No rendering interaction halts. -/
 def RenderNoHaltAussage : Prop :=
-  ∀ (op : RenderInstruction) (s : RenderMachineState)
-    (next : RenderMachineState) (r : RenderResult),
+  ∀ (op : RenderInstruction) (s : RenderState)
+    (next : RenderState) (r : RenderResult),
     op.evaluate s = some (next, r) → r.halts = false
 
+/-- In every run of an accepted draw, the draw writes only into the held
+    target regions: every written slot lies below the held region count. -/
+def RenderTargetsWrittenOnlyAussage : Prop :=
+  ∀ (s : RenderState) pipe groups handler (next : RenderState) (r : RenderResult),
+    evaluateDraw s pipe groups handler = some (next, r) →
+    r = .drawSubmitted pipe groups →
+    targetsHeld s pipe = true ∧
+      ∀ region ∈ drawWrittenRegions s pipe, region < s.targetRegions.length
+
+/-- In every run of an accepted geometry kernel, each index the rasterizer
+    reads lies below the emitted vertex count derived from the same body. -/
+def RenderIndexInBoundsAussage : Prop :=
+  ∀ (s : RenderState) geom,
+    geometryAdmissible s geom = true →
+    ∀ i ∈ rasterReads s geom, i < rasterEmitted s geom
+
+/-- In every run of an accepted geometry kernel, each group executes
+    `mesh.counts` exactly once in group-uniform control flow. -/
+def RenderCountsOnceAussage : Prop :=
+  ∀ (s : RenderState) geom decl,
+    s.geometries[geom]? = some decl →
+    geometryAdmissible s geom = true →
+    bodyCountsCalls decl.body = 1 ∧ bodyCountsUniform decl.body = true
+
 /-- A completed draw is one that was submitted on its pipeline and whose
-    fence the device has reached; it moves into the completed ledger. -/
+    fence the device has reached on the shared dispatch queue; it moves into
+    the completed ledger of the dispatch machine. -/
 def RenderCompletionAussage : Prop :=
-  ∀ (s : RenderMachineState) pipe handler
-    (next : RenderMachineState) (p g : Nat),
+  ∀ (s : RenderState) pipe handler
+    (next : RenderState) (p g : Nat),
     evaluateDrawCompletion s pipe handler = some (next, .drawCompleted p g) →
-      (p, g) ∈ s.submitted ∧ p = pipe ∧ s.fenceValue ≥ g ∧
-      (p, g) ∈ next.completed
+      ∃ entry ∈ s.dispatch.submitted, entry.device = p ∧ p = pipe ∧
+        entry.fence = g ∧ s.dispatch.fenceValue ≥ g ∧
+        entry ∈ next.dispatch.completed
 
 /-- Exhausting the declared budget takes the else channel and records no
-    completion. -/
+    completion on the shared queue. -/
 def RenderBudgetAussage : Prop :=
-  ∀ (s : RenderMachineState) pipe handler (next : RenderMachineState),
-    s.budget = 0 →
-    s.submitted.find? (fun e => e.1 == pipe) ≠ none →
-    s.completionAnswer = false →
+  ∀ (s : RenderState) pipe handler (next : RenderState),
+    s.dispatch.budget = 0 →
+    s.dispatch.submitted.find? (fun e => e.device == pipe) ≠ none →
+    s.dispatch.completionAnswer = false →
     evaluateDrawCompletion s pipe handler = some (next, .elseRender handler) →
-      next.completed = s.completed
+      next.dispatch.completed = s.dispatch.completed
 
-/-- Joint satisfiability over a real program: a mesh-grid kernel, an
-    indexed vertex-style kernel, a fragment kernel, a pipeline and a driver
-    draw submit with its device completion, all admitted together. -/
+/-- Joint satisfiability over a real program: a mesh-grid kernel body, an
+    indexed kernel body, a fragment kernel body, a pipeline and a driver draw
+    submit with its device completion, all admitted together. -/
 def RenderSatisfiableAussage : Prop :=
-  ∃ (s : RenderMachineState) (next mid done : RenderMachineState),
+  ∃ (s : RenderState) (mid next done : RenderState),
     s.geometries.length = 2 ∧ s.fragments.length = 1 ∧
     geometryAdmissible s 0 = true ∧ geometryAdmissible s 1 = true ∧
     fragmentAdmissible s 0 = true ∧
     pipelineAdmissible s .rdna 0 0 4 1 1 = true ∧
+    targetsHeld mid 0 = true ∧
     evaluatePipeline s .rdna 0 0 .back .ccw 4 .less 1 1 1 .alpha 7 =
       some (mid, .pipelineOk 0) ∧
     drawAdmissible mid 0 3 = true ∧
     evaluateDraw mid 0 3 7 = some (next, .drawSubmitted 0 3) ∧
     evaluateDrawCompletion
-      { next with fenceValue := 3, completionAnswer := true, budget := 1 } 0 7 =
+      { next with dispatch :=
+        { next.dispatch with fenceValue := 3, completionAnswer := true, budget := 1 } } 0 7 =
       some (done, .drawCompleted 0 3)
 
 /-- Refused: geometry output and fragment input disagree in type or
@@ -81,27 +109,29 @@ def RenderMismatchRefusedAussage : Prop :=
   ∃ (g f : List VertexField),
     g ≠ f ∧ fieldsMatch g f = false
 
-/-- Refused: emitted counts exceed the declared maxima. -/
+/-- Refused: the body-derived emitted counts exceed the declared maxima. -/
 def RenderCountsRefusedAussage : Prop :=
   ∃ decl : GeometryDecl,
-    (decl.maxV < decl.emitV ∨ decl.maxP < decl.emitP) ∧
+    (bodyEmitV decl.body > decl.maxV ∨ bodyEmitP decl.body > decl.maxP) ∧
     countsUnderMax decl = false
 
-/-- Refused: some primitive index names no emitted vertex. -/
+/-- Refused: some body-derived primitive index names no emitted vertex of the
+    same body. -/
 def RenderIndexRefusedAussage : Prop :=
   ∃ decl : GeometryDecl,
-    (∃ i ∈ decl.indices, decl.emitV ≤ i) ∧ indicesInRange decl = false
+    (∃ i ∈ bodyIndices decl.body, bodyEmitV decl.body ≤ i) ∧
+    indicesInRange decl = false
 
-/-- Refused: `mesh.counts` did not run exactly once, or not uniformly. -/
+/-- Refused: the body runs `mesh.counts` not exactly once, or not uniformly. -/
 def RenderCountsOnceRefusedAussage : Prop :=
   ∃ decl : GeometryDecl,
-    (decl.countsCalls ≠ 1 ∨ decl.countsUniform = false) ∧
+    (bodyCountsCalls decl.body ≠ 1 ∨ bodyCountsUniform decl.body = false) ∧
     countsOnceUniform decl = false
 
-/-- Refused: derivatives ran outside quad-uniform control flow. -/
+/-- Refused: the body runs derivatives outside quad-uniform control flow. -/
 def RenderDerivRefusedAussage : Prop :=
   ∃ frag : FragmentDecl,
-    frag.derivUniform = false ∧ quadUniform frag = false
+    bodyDerivUniform frag.body = false ∧ quadUniform frag = false
 
 /-- Refused: a fragment writes a target it was not bound with. -/
 def RenderTargetsRefusedAussage : Prop :=
@@ -109,11 +139,12 @@ def RenderTargetsRefusedAussage : Prop :=
     (∃ f ∈ frag.colorFormats, f ∉ (targets.map TargetParam.format)) ∧
     targetsBoundFormat frag targets = false
 
-/-- Refused: some stage carries no cost bound. -/
+/-- Refused: the body-derived cost exceeds some stage bound. -/
 def RenderCostRefusedAussage : Prop :=
-  ∃ (geom frag : Option Nat),
-    (geom.isSome = false ∨ frag.isSome = false) ∧
-    costsBounded geom frag = false
+  ∃ (geomBody fragBody : List RenderGuardedOp) (geom frag : Option Nat),
+    (bodyCostCovered geomBody geom = false ∨
+      bodyCostCovered fragBody frag = false) ∧
+    costsBounded geomBody fragBody geom frag = false
 
 /-- Refused: the vendor path selects no catalogue row. -/
 def RenderVendorRefusedAussage : Prop :=
@@ -125,7 +156,8 @@ def RenderFormAussage : Prop :=
 
 def RenderAussage : Prop :=
   RenderFormAussage ∧ RenderElseAussage ∧ RenderNoHaltAussage ∧
-    RenderCompletionAussage ∧ RenderBudgetAussage ∧
+    RenderTargetsWrittenOnlyAussage ∧ RenderIndexInBoundsAussage ∧
+    RenderCountsOnceAussage ∧ RenderCompletionAussage ∧ RenderBudgetAussage ∧
     RenderMismatchRefusedAussage ∧ RenderCountsRefusedAussage ∧
     RenderIndexRefusedAussage ∧ RenderCountsOnceRefusedAussage ∧
     RenderDerivRefusedAussage ∧ RenderTargetsRefusedAussage ∧
