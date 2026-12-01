@@ -20,7 +20,7 @@ theorem ToctouFree_independent :
     ∃ init run, ¬ ToctouFree init run ∧ MemorySafe init run ∧ LeakFree init run ∧ NoDownFlow init run ∧
       CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
-      BudgetsMet (fun _ => none) init run := by
+      BudgetsMet (fun _ => none) init run ∧ Required init run := by
   let msgOld : Msg := { qid := 3, label := 0, payload := 10 }
   let msgNew : Msg := { qid := 3, label := 0, payload := 11 }
   let cap : Cap := { loc := 7, gen := 0, write := true }
@@ -33,7 +33,7 @@ theorem ToctouFree_independent :
       cells := fun l => if l = 7 then some cell else none,
       held := fun c => if c = 0 then [cap] else [],
       answered := [msgOld, msgNew] }
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [toctouFreeAt, NewestAnswer] at h
@@ -71,5 +71,6 @@ theorem ToctouFree_independent :
   · exact allSteps_singleton_of init step trivial
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
   · exact budgetsMet_none
+  · exact allSteps_singleton_of init step trivial
 
 end Gabbro.Core.Ref

@@ -118,9 +118,9 @@ theorem current_independent :
       ¬ (GuaranteeList x d budget)[5]! := by
   refine ⟨runCurrent, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 16 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 17 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runCurrent.WellFormed
       exact runCurrent_wf
     · show Spatial runCurrent
@@ -151,6 +151,8 @@ theorem current_independent :
       exact runCurrent_erasure
     · show BudgetsMet runCurrent (fun _ => none)
       exact runCurrent_budgetsmet
+    · show Required runCurrent
+      exact required_ofList _ _ rfl
   · show ¬ Current runCurrent
     exact runCurrent_not_current
 

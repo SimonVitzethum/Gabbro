@@ -1,0 +1,44 @@
+module
+
+public import Core.Trusted.Properties2
+public import Core.Trusted.Proofs.Ref.NonEmpty
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- Order obligations are refuted by requiring a point nobody marked. -/
+theorem required_refutable : ∃ init run, ¬ Required init run := by
+  refine ⟨State.empty (fun _ => 0), [.require 0 5], ?_⟩
+  apply notAllSteps_of_notAt
+  intro h
+  cases h
+
+/-- The requirement counterexample violates exactly that guarantee: every other step property holds
+    vacuously for a requirement. -/
+theorem required_independent (d : Nat) :
+    ∃ init run, ¬ Required init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
+      NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
+      LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime d init run ∧ RightsOnlyShrink init run ∧
+      RaceFree init run ∧ BudgetsMet (fun _ => none) init run := by
+  let step : Step := .require 0 5
+  let init : State := State.empty (fun _ => 0)
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · apply notAllSteps_of_notAt
+    intro h
+    cases h
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
+  · exact budgetsMet_none
+
+end Gabbro.Core.Ref

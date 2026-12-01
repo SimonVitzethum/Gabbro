@@ -3,8 +3,8 @@ module
 public import Core.Trusted.Axiomatic.Memory
 
 /-
-  The control guarantees of machine B: lock discipline, answer provenance and constant
-  time. Each is a statement over the
+  The control guarantees of machine B: lock discipline, answer provenance, constant
+  time and order obligations. Each is a statement over the
   event graph; none refers to a state.
 -/
 
@@ -37,5 +37,9 @@ def AskProvenance (x : Execution) : Prop :=
 def ConstTime (x : Execution) (d : Nat) : Prop :=
   ∀ i c a b dur, x.event i = some (.ctEq c a b dur) → dur = d
 
+
+/-- Order obligations: every required point was marked before the requirement. -/
+def Required (x : Execution) : Prop :=
+  ∀ i c p, x.event i = some (.require c p) → ∃ j c', x.event j = some (.mark c' p) ∧ Hb x j i
 
 end Gabbro.Core.Axiomatic

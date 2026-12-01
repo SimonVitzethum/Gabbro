@@ -162,9 +162,9 @@ theorem temporal_independent :
       ¬ (GuaranteeList x d budget)[2]! := by
   refine ⟨runTemporal, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 16 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 17 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runTemporal.WellFormed
       exact runTemporal_wf
     · show Spatial runTemporal
@@ -195,6 +195,8 @@ theorem temporal_independent :
       exact runTemporal_erasure
     · show BudgetsMet runTemporal (fun _ => none)
       exact runTemporal_budgetsmet
+    · show Required runTemporal
+      exact required_ofList _ _ rfl
   · show ¬ Temporal runTemporal
     exact runTemporal_not_temporal
 

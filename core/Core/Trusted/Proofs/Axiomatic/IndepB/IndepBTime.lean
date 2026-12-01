@@ -49,10 +49,11 @@ theorem xTime_noSw : ∀ i j, ¬ Sw xTime i j := by
   · have hc := xTime_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · obtain ⟨_, _, _, _, _, hi, _, _⟩ := h
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩⟩
+    all_goals
+      have hc := xTime_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · have hc := xTime_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -204,7 +205,7 @@ theorem constTime_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[11]! := by
   refine ⟨xTime, 0, fun _ => some 8, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 16 := hj
+    have hj' : j < 17 := hj
     interval_cases j
     · show xTime.WellFormed; exact xTime_wf
     · show Spatial xTime; exact xTime_memory.1
@@ -222,6 +223,7 @@ theorem constTime_independent : ∃ x d budget,
     · show CryptoHygiene xTime; exact xTime_crypto
     · show Erasure xTime; exact xTime_rest.2.2.2.1
     · show BudgetsMet xTime (fun _ => some 8); exact xTime_rest.2.2.2.2
+    · show Required xTime; exact required_ofList _ _ rfl
   · show ¬ ConstTime xTime 0; exact xTime_viol
 
 end Gabbro.Core.Axiomatic

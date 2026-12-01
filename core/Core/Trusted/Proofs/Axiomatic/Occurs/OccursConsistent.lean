@@ -108,6 +108,8 @@ theorem occursTemporal : Temporal occursX := by
       subst h2
       exact ⟨holdsHpProtect, liveHpAt18⟩
     | fence _ _ => cases huses
+    | mark _ _ => cases huses
+    | require _ _ => cases huses
     | revoke cr hr =>
       obtain ⟨h1, h2⟩ := huses
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke i cr hr hev
@@ -253,6 +255,12 @@ theorem occursErasure : Erasure occursX := by
   subst hl0
   exact absurd hlabel (Nat.lt_irrefl 0)
 
+/-- The one requirement of the witness run follows its mark in program order. -/
+theorem occursRequired : Required occursX := by
+  intro i c p hev
+  obtain ⟨rfl, rfl, rfl⟩ := uniqRequire i c p hev
+  exact ⟨39, 0, rfl, Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩⟩
+
 theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
   intro d b hb is hnod hdom
   have hb' : (none : Option Nat) = some b := hb
@@ -262,14 +270,15 @@ theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
 theorem occursConsistent : Consistent occursX 0 (fun _ => none) :=
   ⟨occursWf, occursSpatial, occursTemporal, occursDisjoint, occursRaceFree, occursCurrent,
     occursNoLeak, occursConfined, occursRightsShrink, occursLockDiscipline, occursAskProvenance,
-    occursConstTime, occursNoDownFlow, occursCryptoHygiene, occursErasure, occursBudgetsMet⟩
+    occursConstTime, occursNoDownFlow, occursCryptoHygiene, occursErasure, occursBudgetsMet,
+    occursRequired⟩
 
 /-- Consistency holds exactly when every entry of the guarantee list holds. -/
 theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option Nat) :
     Consistent x d budget ↔ ∀ j, j < guaranteeCount → (GuaranteeList x d budget)[j]! := by
   constructor
   · intro h j hj
-    have hj22 : j < 16 := hj
+    have hj22 : j < 17 := hj
     interval_cases j
     · exact h.wellFormed
     · exact h.spatial
@@ -287,8 +296,9 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h.cryptoHygiene
     · exact h.erasure
     · exact h.budgetsMet
+    · exact h.required
   · intro h
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact h 0 (by decide)
     · exact h 1 (by decide)
     · exact h 2 (by decide)
@@ -305,5 +315,6 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h 13 (by decide)
     · exact h 14 (by decide)
     · exact h 15 (by decide)
+    · exact h 16 (by decide)
 
 end Gabbro.Core.Axiomatic

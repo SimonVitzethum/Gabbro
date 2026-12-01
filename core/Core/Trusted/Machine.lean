@@ -102,9 +102,13 @@ inductive Step where
   | revoke (c : Ctx) (via : Cap)
   /-- Erase the contents of `via` to zero. -/
   | erase (c : Ctx) (via : Cap)
+  /-- The context reaches the point `p`; later events may require it. -/
+  | mark (c : Ctx) (p : Nat)
+  /-- The context requires that the point `p` was reached before. -/
+  | require (c : Ctx) (p : Nat)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
-    per domain, `noncesSeen` the (key, nonce value) pairs used. -/
+    per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far. -/
 structure State where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -118,6 +122,7 @@ structure State where
   locks : Lock → Option (Ctx × Nat)
   lockQueue : Lock → List Ctx
   asked : List Nat
+  marked : List Nat
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
@@ -133,6 +138,7 @@ def State.empty (dom : Ctx → Domain) : State where
   locks := fun _ => none
   lockQueue := fun _ => []
   asked := []
+  marked := []
 
 /-- The duration a step charges to the domain of its context; steps without a duration charge zero. -/
 def Step.dur : Step → Nat
@@ -199,6 +205,8 @@ def Step.apply (s : State) : Step → State
         held := upd s.held c ((s.held c).filter fun x => x ≠ via)
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
   | .erase _ via => { s with word := upd s.word via.loc 0 }
+  | .mark _ p => { s with marked := s.marked ++ [p] }
+  | .require .. => s
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

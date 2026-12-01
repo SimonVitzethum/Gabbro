@@ -30,5 +30,6 @@ structure Consistent (x : Execution) (d : Nat) (budget : Nat → Option Nat) : P
   cryptoHygiene : CryptoHygiene x
   erasure : Erasure x
   budgetsMet : BudgetsMet x budget
+  required : Required x
 
 end Gabbro.Core.Axiomatic

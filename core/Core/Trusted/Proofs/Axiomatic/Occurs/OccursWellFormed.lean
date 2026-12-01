@@ -111,8 +111,9 @@ theorem occursWf : occursX.WellFormed := by
     · exact Or.inl ⟨hlt, e1, e2, he1', he2', hctx⟩
     · exact Or.inr ⟨hlt, e2, e1, he2', he1', hctx.symm⟩
   · intro i j h
-    obtain ⟨_, c, c', l, rank, hrel, hacq, _⟩ := h
-    exact ⟨c, c', l, rank, hrel, hacq⟩
+    rcases h with ⟨_, ⟨c, c', l, rank, hrel, hacq, _⟩ | ⟨c, c', p, hrel, hacq⟩⟩
+    · exact Or.inl ⟨c, c', l, rank, hrel, hacq⟩
+    · exact Or.inr ⟨c, c', p, hrel, hacq⟩
   · intro i h
     exact (Nat.lt_irrefl i) (occursHbForward i i h)
 

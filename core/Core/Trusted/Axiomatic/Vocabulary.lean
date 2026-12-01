@@ -88,6 +88,10 @@ inductive Ev where
   | revoke (c : Ctx) (h : Handle)
   /-- The contents of the handle's cell are erased to zero. -/
   | erase (c : Ctx) (h : Handle)
+  /-- The context reaches the point `p`. -/
+  | mark (c : Ctx) (p : Nat)
+  /-- The context requires the point `p`. -/
+  | require (c : Ctx) (p : Nat)
 
 /-- The context that acts in an event. -/
 def Ev.ctx : Ev → Ctx
@@ -113,6 +117,8 @@ def Ev.ctx : Ev → Ctx
   | .fence c .. => c
   | .revoke c .. => c
   | .erase c .. => c
+  | .mark c .. => c
+  | .require c .. => c
 
 /-- The duration an event charges to its context's domain; events without a duration charge nothing. -/
 def Ev.duration : Ev → Nat
