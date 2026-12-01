@@ -68,6 +68,9 @@ def printEntry : PrintedToken := printProgramWord 'e' ['n', 't', 'r', 'y'] (by d
 def printDyn : PrintedToken := printProgramWord 'd' ['y', 'n'] (by decide) (by
   intro c member; simp only [List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl <;> decide)
+def printDynEffects : PrintedToken := printProgramWord 'e' ['f', 'f', 'e', 'c', 't', 's'] (by decide) (by
+  intro c member; simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+  rcases member with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
 def printIs : PrintedToken := printProgramWord 'i' ['s'] (by decide) (by
   intro c member; simp only [List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with rfl <;> decide)
@@ -142,9 +145,9 @@ def WrittenType.printPieces : WrittenType → List PrintedToken
       printClose, printReturns, printNothing]
   | .entryResult params result => [printEntry, printFn, printOpen, PrintedToken.textLiteral params,
       printClose, printArrow] ++ result.printPieces
-  | .dyn spec none closed => [printDyn, PrintedToken.textLiteral spec, printEffects,
+  | .dyn spec none closed => [printDyn, PrintedToken.textLiteral spec, printDynEffects,
       printNone, printIs] ++ closed.printPieces
-  | .dyn spec (some effects) closed => [printDyn, PrintedToken.textLiteral spec, printEffects,
+  | .dyn spec (some effects) closed => [printDyn, PrintedToken.textLiteral spec, printDynEffects,
       printOpenBrace, PrintedToken.textLiteral effects, printCloseBrace, printIs] ++ closed.printPieces
 
 def WrittenTypes.printTail : WrittenTypes → List PrintedToken
