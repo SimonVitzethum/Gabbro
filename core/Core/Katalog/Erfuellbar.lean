@@ -36,7 +36,7 @@ theorem Umgebung.referenz_hardware (k : Katalog) (cores : Nat) (sicht : Nat → 
   pages := rfl
   interrupts := rfl
   persistence := fun _ _ _ _ => Iff.rfl
-  antwort := fun _ _ _ _ _ => rfl
+  antwort := fun _ _ _ _ => rfl
   dma := fun _ _ _ _ _ never => by cases never
 
 def Umgebung.referenzLauf (k : Katalog) (cores : Nat) (sicht : Nat → AussenVerlauf → AussenSicht) : HwLauf where
