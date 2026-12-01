@@ -262,14 +262,26 @@ def ZielDaten.gut (z : ZielDaten) : Prop :=
   z.arrival.gut
 
 theorem ziele_gut (p : Plattform) : p.ziel.gut := by
-  cases p <;>
-    simp only [ZielDaten.gut, Plattform.ziel, AnkunftDaten.gut, ZielDaten.seitengranule,
-      elfBild, standardRegisterNamen, Nat.reducePow] <;>
-    decide
+  cases p
+  · simp only [ZielDaten.gut, Plattform.ziel, AnkunftDaten.gut, ZielDaten.seitengranule,
+      elfBild, standardRegisterNamen, Nat.reducePow]
+    refine ⟨rfl, rfl, by omega, rfl, by omega, by omega, by omega, by omega, by omega,
+      rfl, rfl, List.mem_cons_self, by omega, rfl, by omega, by omega,
+      List.Mem.head _, rfl, Or.inl rfl⟩
+  · simp only [ZielDaten.gut, Plattform.ziel, AnkunftDaten.gut, ZielDaten.seitengranule,
+      elfBild, standardRegisterNamen, List.length_map, List.length_range, Nat.reducePow]
+    refine ⟨rfl, rfl, by omega, rfl, by omega, by omega, by omega, by omega, by omega,
+      rfl, rfl, List.mem_cons_self, by omega, rfl, by omega, by omega,
+      List.Mem.head _, rfl, Or.inr (Or.inr rfl)⟩
+  · simp only [ZielDaten.gut, Plattform.ziel, AnkunftDaten.gut, ZielDaten.seitengranule,
+      elfBild, standardRegisterNamen, List.length_map, List.length_range, Nat.reducePow]
+    refine ⟨rfl, rfl, by omega, rfl, by omega, by omega, by omega, by omega, by omega,
+      rfl, rfl, List.mem_cons_self, by omega, rfl, by omega, by omega,
+      List.Mem.head _, rfl, Or.inr (Or.inr rfl)⟩
 
 /-- Every row loads the executable format. -/
 theorem ziele_elf (p : Plattform) : elfBild ∈ p.ziel.imageFormats := by
-  cases p <;> decide
+  cases p <;> simp only [Plattform.ziel] <;> exact List.Mem.head _
 
 /-- The x86 row arrives in the 16-bit machine state with translation off: the same
     parameters the execution layer declares for its neutral 16-bit arrival. -/
@@ -299,7 +311,7 @@ theorem kernstartStartZustand (p : Plattform) :
 theorem seitenGestalt (p : Plattform) :
     p.ziel.page.stufen = p.ziel.page.bitsProStufe.length ∧
     p.ziel.page.bitsProStufe.sum + p.ziel.pageShift = p.ziel.virtualBits := by
-  cases p <;> decide
+  cases p <;> simp only [Plattform.ziel] <;> exact ⟨rfl, rfl⟩
 
 inductive SystemEntry where
   | syscall
