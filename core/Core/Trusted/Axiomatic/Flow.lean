@@ -20,10 +20,11 @@ open Gabbro.Core.Ref
 def NoDownFlow (x : Execution) : Prop :=
   ∀ i c m ch r a, x.event i = some (.send c m ch r a) → r = true ∨ m.label ≤ ch
 
-/-- The cell `(base, gen)` holds zero at event `i`: it was erased before `i`, and no write to its extent
-    lies between the erasure and `i`. -/
+/-- The cell `(base, gen)` holds zero at event `i`: it was created or erased before `i`, and no write to its
+    extent lies between that event and `i`. -/
 def Execution.ZeroAt (x : Execution) (i base gen size : Nat) : Prop :=
-  ∃ e c h, x.event e = some (.erase c h) ∧ h.base = base ∧ h.gen = gen ∧ Hb x e i ∧
+  ∃ e, ((∃ c h, x.event e = some (.erase c h) ∧ h.base = base ∧ h.gen = gen) ∨
+      ∃ sz o l k p, x.Created e base sz gen o l k p) ∧ Hb x e i ∧
     ∀ w l, x.WritesAt w l → base ≤ l → l < base + size → Hb x e w → ¬ Hb x w i
 
 /-- Cryptographic hygiene: no access touches a cell of kind key; a cryptographic operation uses a cell of
