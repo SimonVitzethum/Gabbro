@@ -128,7 +128,7 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
       (∀ z ∈ q.beobachtet e, f₁ z = f₂ z) → q.haelt f₁ e → q.haelt f₂ e := by
   induction q with
   | atom q =>
-    intro f₁ f₂ _ h _ hq
+    intro f₁ f₂ _ h hq
     exact Praedikat.haelt_stabil q f₁ f₂ h hq
   | alle bereich gebunden rumpf ih =>
     intro f₁ f₂ e h hq w hmem

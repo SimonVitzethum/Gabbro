@@ -343,7 +343,7 @@ theorem XPraedikat.werteAus_richtig (q : XPraedikat) :
       obtain ⟨w, hmem, hfil, hval⟩ := h
       exact ⟨w, hmem, by
         simp only [Bool.and_eq_true]
-        exact ⟨(ihf _ _).mpr hfil, (ihv _ _).mp hval⟩⟩
+        exact ⟨(ihf _ _).mpr hfil, (ihv _ _).mpr hval⟩⟩
 
 /-- The denotation over a unit state: the predicate holds of the unit's memory
     content, mirroring `Praedikat.gilt`. -/
