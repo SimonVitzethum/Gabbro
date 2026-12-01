@@ -195,6 +195,23 @@ inductive WrittenType where
       owner marks are refused at the surface (no `x`, no `own`). -/
   | ptr (space : LowLevel.AddressSpace) (recht : PtrRecht) (referent : WrittenType)
   | classified (secret : Bool) (base : WrittenType)
+  /-- `inner wrapping`: a wrapping integer representation. The value range is the
+      representation range of the inner type; arithmetic on it wraps. -/
+  | wrap (inner : WrittenType)
+  /-- `embeds base, field [hi:lo] scale n`: a type embedded at a bit range, with
+      scaling. The value read is of the field's type; `scale 1` is absent scaling. -/
+  | embed (base field : WrittenType) (hi lo scale : Nat)
+  /-- `raw { "spelling" } is denotation`: a balanced spelling of a structural or
+      function-pointer type, retained verbatim, with the meaning the type
+      elaborator gives it. -/
+  | raw (spelling : List Char) (denotation : WrittenType)
+  /-- `entry fn("params") returns nothing`: an entry signature without a result. -/
+  | entryVoid (params : List Char)
+  /-- `entry fn("params") -> result`: an entry signature with the result type read. -/
+  | entryResult (params : List Char) (result : WrittenType)
+  /-- `dyn "spec" [effects {"eff"}] is closed`: a link-time closed spec sum; the
+      closed type is resolved after group resolution. -/
+  | dyn (spec : List Char) (effects : Option (List Char)) (closed : WrittenType)
 
 inductive WrittenTypes where
   | empty
@@ -222,6 +239,12 @@ def WrittenType.type : WrittenType → Ty .value
   | .ownedRegion => .ownedRegion
   | .ptr space recht referent => .ptr space recht referent.type
   | .classified _ base => base.type
+  | .wrap inner => inner.type
+  | .embed _ field _ _ _ => field.type
+  | .raw _ denotation => denotation.type
+  | .entryVoid _ => .productEnd
+  | .entryResult _ result => result.type
+  | .dyn _ _ closed => closed.type
 
 def WrittenTypes.types : WrittenTypes → List (Ty .value)
   | .empty => []
@@ -244,6 +267,12 @@ def WrittenType.valid (scope : Scope) : WrittenType → Prop
   | .address _ | .ownedRegion => True
   | .ptr _ _ referent => referent.valid scope
   | .classified _ base => base.valid scope
+  | .wrap inner => inner.valid scope
+  | .embed base field hi lo _ => base.valid scope ∧ field.valid scope ∧ lo ≤ hi
+  | .raw _ denotation => denotation.valid scope
+  | .entryVoid _ => True
+  | .entryResult _ result => result.valid scope
+  | .dyn _ _ closed => closed.valid scope
 
 def WrittenTypes.valid (scope : Scope) : WrittenTypes → Prop
   | .empty => True
@@ -259,6 +288,12 @@ def WrittenType.secret : WrittenType → Bool
   | .array element _ => element.secret
   | .tuple first second rest => first.secret || second.secret || rest.secret
   | .ptr _ _ referent => referent.secret
+  | .wrap inner => inner.secret
+  | .embed base field _ _ _ => base.secret || field.secret
+  | .raw _ denotation => denotation.secret
+  | .entryVoid _ => false
+  | .entryResult _ result => result.secret
+  | .dyn _ _ closed => closed.secret
   | .bool | .integer .. | .text .. | .index .. | .indexOption .. | .address .. | .ownedRegion => false
 
 def WrittenTypes.secret : WrittenTypes → Bool
