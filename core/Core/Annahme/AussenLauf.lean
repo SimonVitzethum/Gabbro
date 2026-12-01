@@ -142,6 +142,6 @@ theorem antwort_commit (gueltig : AussenGueltig E) (η : I.Lauf E)
     (ok : a.reply.result.isOk = true) (fixiert : wirdFixiert E.katalog a.question) :
     (∃ c, c.nummer = a.context ∧ AussengriffeEigen (η.zeit.zustand t) c a.question) ∧
     Aussen.GueltigBeiCommit E.katalog.plattform (η.hw.politik.sicht t (η.zeit.zustand t).verlauf) a.question :=
-  ⟨gueltig.2 η lauf t a spur marke ok fixiert, antwort_gueltig (E := E) (antwort_aus_spur η marke) lauf.1 lauf.2.1 fixiert ok⟩
+  ⟨gueltig.2 η lauf t a spur marke ok, antwort_gueltig (E := E) (antwort_aus_spur η marke) lauf.1 lauf.2.1 fixiert ok⟩
 
 end Gabbro.Core.Annahme
