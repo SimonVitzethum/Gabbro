@@ -7,6 +7,7 @@ public import Core.Ast.LowLevel.Accel.PerfCells.State
 namespace Gabbro.Core.Ast.LowLevel.PerfCells
 
 open Gabbro.Core.Ast.LowLevel.Accel Katalog
+open Gabbro.Core.Ast.LowLevel.AccelDispatch
 
 /-- The exact operation of a reduction operator over two lane values. Every
     case is total and exact; there is no fast-math variant that could reorder,
@@ -102,40 +103,47 @@ def subgroupValue (op : PerfSubgroupOp) (s : PerfState) (x pred laneSlot : Nat) 
   let flags := s.laneVals pred
   let lane := s.scalars laneSlot
   match op with
-  | .reduce rop => some [reduceResult rop values s.lanes]
-  | .scan rop => some (scanResult rop values s.lanes)
-  | .ballot => some [ballotResult flags s.lanes]
-  | .all => some [if voteAllResult flags s.lanes then 1 else 0]
-  | .any => some [if voteAnyResult flags s.lanes then 1 else 0]
-  | .matchValues => some [matchResult values s.lanes lane]
+  | .reduce rop => some [reduceResult rop values s.group.lanes]
+  | .scan rop => some (scanResult rop values s.group.lanes)
+  | .ballot => some [ballotResult flags s.group.lanes]
+  | .all => some [if voteAllResult flags s.group.lanes then 1 else 0]
+  | .any => some [if voteAnyResult flags s.group.lanes then 1 else 0]
+  | .matchValues => some [matchResult values s.group.lanes lane]
   | .broadcast =>
-      match broadcastResult values s.lanes lane with
+      match broadcastResult values s.group.lanes lane with
       | some result => some [result]
       | none => none
   | .shuffle =>
-      match broadcastResult values s.lanes lane with
+      match broadcastResult values s.group.lanes lane with
       | some result => some [result]
       | none => none
 
 /-- A subgroup operation on a convergent path with a nonempty group yields its
     pure value; anything else takes the refusal channel, so a subgroup can
-    never split at an operation. -/
+    never split at an operation. A read of a slot with outstanding asynchronous
+    work is refused: no lane reads a buffer of an asynchronous copy before the
+    wait of its token. -/
 def evaluateSubgroup (s : PerfState) (path : List BranchCondition)
     (op : PerfSubgroupOp) (x pred lane handler : Nat) :
     Option (PerfState × PerfCellResult) :=
-  if subgroupPathAdmissible path = true ∧ s.lanes ≠ [] then
+  if subgroupPathAdmissible path = true ∧ s.group.lanes ≠ [] ∧
+      s.pending.contains x = false ∧ s.pending.contains pred = false then
     match subgroupValue op s x pred lane with
     | some result => some (s, .values result)
     | none => some (s, .elseCell handler)
   else some (s, .elseCell handler)
 
 /-- The explicit fused multiply-add over scalar slots. It is the only fused
-    operation of the model and is evaluated only where written. -/
+    operation of the model and is evaluated only where written. A read of a
+    slot with outstanding asynchronous work takes the refusal channel. -/
 def fmaResult (a b c : Nat) : Nat := a * b + c
 
 def evaluateFma (s : PerfState) (a b c handler : Nat) :
     Option (PerfState × PerfCellResult) :=
-  some (s, .values [fmaResult (s.scalars a) (s.scalars b) (s.scalars c)])
+  if s.pending.contains a = false ∧ s.pending.contains b = false ∧
+      s.pending.contains c = false then
+    some (s, .values [fmaResult (s.scalars a) (s.scalars b) (s.scalars c)])
+  else some (s, .elseCell handler)
 
 /-- Issuing a copy guards its destination with a fresh incomplete token. -/
 def evaluateCopy (s : PerfState) (src dst token handler : Nat) :
@@ -191,11 +199,12 @@ def evaluateClusterShared (s : PerfState) (buf rank handler : Nat) :
   if clusterSharedAdmissible s buf rank = true then some (s, .values [buf])
   else some (s, .elseCell handler)
 
-/-- The grid-wide barrier advances only with every group resident; otherwise
-    the else channel is taken and no lane hangs. -/
-def evaluateGridBarrier (s : PerfState) (handler : Nat) :
+/-- The grid-wide barrier advances only when the dispatch runs the kernel
+    cooperatively with every group resident; otherwise the else channel is
+    taken and no lane hangs. Residency is a property of the dispatch. -/
+def evaluateGridBarrier (dispatch : AccelDispatchState) (s : PerfState) (handler : Nat) :
     Option (PerfState × PerfCellResult) :=
-  if gridBarrierAdmissible s = true then some ({ s with pc := s.pc + 1 }, .stepped)
+  if gridBarrierAdmissible dispatch s.groupCount = true then some ({ s with pc := s.pc + 1 }, .stepped)
   else some (s, .elseCell handler)
 
 /-- Issuing a matrix operation guards its accumulator tile with a fresh
@@ -224,8 +233,8 @@ def evaluatePipe (s : PerfState) (producers consumers stages handler : Nat) :
       pc := s.pc + 1
       pipes := (producers, consumers, stages) :: s.pipes }, .stepped)
 
-def PerfCellInstruction.evaluate (op : PerfCellInstruction) (s : PerfState)
-    (path : List BranchCondition) : Option (PerfState × PerfCellResult) :=
+def PerfCellInstruction.evaluate (op : PerfCellInstruction) (dispatch : AccelDispatchState)
+    (s : PerfState) (path : List BranchCondition) : Option (PerfState × PerfCellResult) :=
   match op with
   | .subgroup o x pred lane _ handler => evaluateSubgroup s path o x pred lane handler
   | .fma a b c _ handler => evaluateFma s a b c handler
@@ -235,7 +244,7 @@ def PerfCellInstruction.evaluate (op : PerfCellInstruction) (s : PerfState)
   | .cluster .rank buf _ handler => evaluateClusterRank s (s.scalars buf) handler
   | .cluster .shared buf out handler =>
       evaluateClusterShared s buf (s.scalars out) handler
-  | .gridBarrier handler => evaluateGridBarrier s handler
+  | .gridBarrier handler => evaluateGridBarrier dispatch s handler
   | .wgmma format aTile bDesc acc token _ handler =>
       evaluateWgmma s format aTile bDesc acc token handler
   | .warpSplit producers consumers stages handler =>
