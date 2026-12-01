@@ -14,6 +14,7 @@ public import Core.Ziel.Korrektheit.Beweise.BegleitMaschine
 public import Core.Ziel.Korrektheit.Beweise.Falsifizierbar
 public import Core.Ziel.Korrektheit.Beweise.Fortschritt.Akzeptiert
 public import Core.Ziel.Korrektheit.Beweise.Fortschritt.SchedulerEinheit
+public import Core.Ziel.Korrektheit.Beweise2.ZugriffSchrittExistiert
 public import Core.Ast.LowLevel.Proofs.EnvironmentSatisfiability
 public import Core.Verfeinerung.Erfuellbar
 public import Core.Fortschritt.Verhungern
@@ -203,5 +204,17 @@ theorem SimRefutierbarAussage.nichtTrivial :
     label, before, after, at0, at1, state, state', config⟩ :=
       Gabbro.Core.Maschine.I.fortschritt_erfuellbar
   exact ⟨E, H, ρ, η, run, ideal, sim⟩
+
+/-- THE SELECTION PREMISE OF PROGRESS, UNCONDITIONALLY (the pinned
+    `SchedulerFortschrittVoraussetzungAussage`): the memory-model liveness is the proved
+    `zugriffSchrittExistiert`. -/
+theorem schedulerFortschrittVoraussetzung_unbedingt :
+    SchedulerFortschrittVoraussetzungAussage :=
+  schedulerFortschrittVoraussetzung zugriffSchrittExistiert
+
+/-- THE PINNED PROGRESS STATEMENT, UNCONDITIONALLY (the pinned `FortschrittAkzeptiertAussage`):
+    the memory-model liveness is the proved `zugriffSchrittExistiert`. -/
+theorem fortschritt_akzeptiert_unbedingt : FortschrittAkzeptiertAussage :=
+  fortschritt_akzeptiert zugriffSchrittExistiert
 
 end Gabbro.Core.Ziel.Korrektheit
