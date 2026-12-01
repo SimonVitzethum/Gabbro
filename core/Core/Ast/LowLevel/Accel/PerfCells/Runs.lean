@@ -554,3 +554,8 @@ theorem perfExecOp_readFree (dispatch : AccelDispatchState) (s : PerfState)
       simp only [perfExecOp, perfOpReads, List.not_mem_nil] at heval hbuf
 
 end Gabbro.Core.Ast.LowLevel.PerfCells
+
+/-- Temporary probe: does obtain work on pairs here. -/
+theorem perfObtainProbe (p : Nat × Nat) : p.1 = p.1 := by
+  obtain ⟨a, b⟩ := p
+  rfl
