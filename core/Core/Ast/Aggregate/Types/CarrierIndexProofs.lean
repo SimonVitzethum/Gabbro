@@ -77,9 +77,13 @@ theorem carrierIndexInversion : CarrierIndexInversionAussage := by
   | index carrier resolved =>
       exact ⟨carrier, _, (List.cons.inj htok).2, resolved, rfl⟩
   | address _ | ownedRegion | ptr _ _ | classified _ _ => cases (List.cons.inj htok).1
-  | wrap _ _ | embed _ _ _ | raw _ _ | entryVoid | entryResult _ _ | dynPlain _ _ |
-    dynEffects _ _ =>
-      cases (List.cons.inj htok).1
+  | wrap _ _ => cases (List.cons.inj htok).1
+  | embed _ _ _ => cases (List.cons.inj htok).1
+  | raw _ _ => cases (List.cons.inj htok).1
+  | entryVoid => cases (List.cons.inj htok).1
+  | entryResult _ _ => cases (List.cons.inj htok).1
+  | dynPlain _ _ => cases (List.cons.inj htok).1
+  | dynEffects _ _ => cases (List.cons.inj htok).1
 
 theorem carrierIndexDerivation : CarrierIndexDerivationAussage := by
   intro scope carrier count rest resolved
