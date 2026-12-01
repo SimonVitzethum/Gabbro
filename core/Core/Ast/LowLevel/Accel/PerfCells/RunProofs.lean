@@ -215,6 +215,7 @@ theorem perfRun_reduce_aux : ∀ (dispatch : AccelDispatchState)
       simp only [List.mem_cons] at hmem
       rcases hmem with rfl | hmem
       · rw [hop] at heq
+        trace_state
         simp only [perfExecOp_subgroup_eq, huni, Bool.not_true,
           Bool.false_eq_true, if_false] at heq
         have hfold := evaluateSubgroup_reduceFold s rop x pred lane
