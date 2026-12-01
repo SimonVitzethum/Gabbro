@@ -382,7 +382,7 @@ theorem function_syntax_erfuellbar (scope : Scope) :
     (function scope).Satisfiable := by
   let name : Identifier := keywordName 'x' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
   have ordinary : directName name := directName_of_singleton rfl
-  let a : FunctionArgs scope := ⟨name, ordinary, [], none, (by intro t h; cases h), none, .braces .done, (by exact List.nodup_nil), (by intro h; cases h), none⟩
+  let a : FunctionArgs scope := ⟨name, ordinary, [], none, (by intro t h; cases h), none, .braces .done, (by exact List.nodup_nil), (by intro h; cases h), none, FnVertrag.leer []⟩
   exact Rule.satisfiableOfPrint a (function_print a)
 
 -- Mirror Rule.Entry.parse, using the canonical printer and the joint syntax proof.
@@ -399,7 +399,7 @@ theorem asyncFunction_entry (scope : Scope) : (asyncFunction scope).Entry := by
   let name : Identifier := keywordName 'f' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
   let a : AsyncFunctionArgs scope := ⟨⟨name, directName_of_singleton rfl, [], none,
     (fun _ h => (List.not_mem_nil h).elim), none, .braces .done, List.nodup_nil,
-    (fun h => Bool.noConfusion h), none⟩, rfl⟩
+    (fun h => Bool.noConfusion h), none, FnVertrag.leer []⟩, rfl⟩
   exact Rule.satisfiableOfPrint a (Category.reads_print (.declaration scope) ⟨scope, .asyncFunction a⟩)
 
 structure ProgramArgs where
