@@ -46,6 +46,43 @@ theorem simulates_allSteps : simulates_allStepsAussage := by
         · rw [← ht]
           exact hall
 
+/-- A simulating run follows exactly the reference run its events emit, all of whose steps satisfy
+    `P`. -/
+theorem simulates_allStepsBy : simulates_allStepsByAussage := by
+  intro Sys Ev step emit abs P h hP s es u hrun
+  induction hrun with
+  | refl s =>
+      refine ⟨rfl, ?_⟩
+      intro k st hk
+      simp only [emitted, List.filterMap_nil, List.getElem?_nil] at hk
+      cases hk
+  | @cons s t u e es hstep hrest ih =>
+      rcases ih with ⟨hfinal, hall⟩
+      rcases h.follows s e t hstep with ⟨r, he, ht⟩ | ⟨he, ht⟩
+      · have hem : emitted emit (e :: es) = r :: emitted emit es := by
+          simp only [emitted, List.filterMap_cons, he]
+        rw [hem]
+        refine ⟨?_, ?_⟩
+        · simp only [State.after, List.foldl_cons]
+          rw [← ht]
+          simpa only [State.after] using hfinal
+        · intro k st hk
+          cases k with
+          | zero =>
+              simp only [List.getElem?_cons_zero] at hk
+              injection hk with hst
+              subst st
+              simpa only [List.take_zero, State.after, List.foldl_nil] using hP s e t hstep r he
+          | succ k =>
+              have hk' : (emitted emit es)[k]? = some st := by
+                simpa only [List.getElem?_cons_succ] using hk
+              have hprev := hall k st hk'
+              simpa only [List.take, State.after, List.foldl_cons, ht] using hprev
+      · have hem : emitted emit (e :: es) = emitted emit es := by
+          simp only [emitted, List.filterMap_cons, he]
+        rw [hem, ← ht]
+        exact ⟨hfinal, hall⟩
+
 /-- A simulating run follows a reference run satisfying `RaceFree`. -/
 theorem simulates_raceFree : simulates_raceFreeAussage := by
   intro Sys Ev step emit abs h hP s u hrun hinit
