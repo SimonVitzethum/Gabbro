@@ -337,7 +337,7 @@ def MemFrame.coversMapping (frame : MemFrame) (z : ZielDaten) (s : MemState)
         | .endpoint endpoint =>
           (k.deviceWindow endpoint).any fun window => decide (window.enthaelt extent)
         | .target | .cores | .interrupts | .mmu | .nativeFloat | .loader
-        | .persistence | .dauer _ _ | .zufall _ | .virtUnit | .iommu => false
+        | .persistence | .dauer _ _ | .zufall _ | .virtUnit | .iommu | .os => false
   else frame.covered s extent
 
 def Adressraum.Aktivierbar (space : Adressraum) (z : ZielDaten) (s : MemState) (c : Kontext) : Prop :=

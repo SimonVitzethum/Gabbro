@@ -80,7 +80,6 @@ private theorem mehrSchnittPlan_commit {B : Zufallsbindung}
     (hardware : Hardware k h) (plan : SchnittPlan) {u : Nat} {verlauf : AussenVerlauf}
     {q : Frage} {tag : List UInt8} (body : List UInt8)
     (hplan : plan u = some (objekt, body))
-    (selected : k.enthaelt (.endpoint q.endpoint))
     (operation : q.operation = .exchange tag)
     (supported : k.plattform.operationAngeboten q = true)
     (valid : q.zugriffe.all ((h.politik.sicht u verlauf).gueltig q.endpoint) = true)
@@ -90,8 +89,15 @@ private theorem mehrSchnittPlan_commit {B : Zufallsbindung}
       .antwort ⟨(h.politik.sicht u verlauf).herkunft objekt,
         q.zugriffe.map (fun z => (h.politik.sicht u verlauf).herkunft z.handle.origin.object),
         .ok (.exchanged tag body)⟩ := by
-  rw [(mehrSchnittUmgebung_hardware hardware plan).antwort u verlauf q selected]
-  rw [mehrSchnittUmgebung_sicht]
+  have hpol : (mehrSchnittUmgebung k h plan).politik.antwort u verlauf q =
+      atomar k.plattform (mehrSchnittSicht h.politik.sicht plan u verlauf) q := by
+    have h_eq : ∀ u verlauf q, (mehrSchnittUmgebung k h plan).politik.antwort u verlauf q =
+        match plan u with
+        | none => h.politik.antwort u verlauf q
+        | some _ => atomar k.plattform (mehrSchnittSicht h.politik.sicht plan u verlauf) q :=
+      fun _ _ _ => rfl
+    rw [h_eq, hplan]
+  rw [hpol, mehrSchnittUmgebung_sicht]
   exact mehrSchnittPlan_erfolg code objekt plan body hplan operation supported valid ready hobj
 
 /-- Turn an already-installed policy's commit at a pending question into an admitted
@@ -154,7 +160,7 @@ private theorem mehrSchnitt_checkedStep {B : Zufallsbindung}
     .ok (.exchanged B.kennung body)⟩
   have commit : (mehrSchnittUmgebung k h plan).politik.antwort u s.verlauf q.question = .antwort reply := by
     dsimp only [reply]
-    exact mehrSchnittPlan_commit code objekt hardware plan body hplan selected operation supported
+    exact mehrSchnittPlan_commit code objekt hardware plan body hplan operation supported
       valid ready hobj
   obtain ⟨a, spur, s', hquestion, schritt, areply⟩ := zufallsAnkunftBeiPolitik
     (e := E.einrichtung) konform pending epoche gestellt einmal delivery selected
@@ -251,15 +257,27 @@ theorem zweiZiehungsSchnitte_erfuellbar
     apply List.mem_map_of_mem
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
   have delivery0 : (run.angebot 0).delivery q0.question.endpoint = true := by
-    change decide (Zeile.endpoint .cProcess ∈ Plattform.x86_64.zeilen) = true
-    exact decide_eq_true endpoint
+    change decide (Zeile.endpoint .cProcess ∈ Plattform.x86_64.zeilen ∨
+      (.cProcess = .hosted ∧ Zeile.os ∈ Plattform.x86_64.zeilen)) = true
+    exact decide_eq_true (Or.inl endpoint)
   have delivery1 : (run.angebot 1).delivery q1.question.endpoint = true := by
-    change decide (Zeile.endpoint .cProcess ∈ Plattform.x86_64.zeilen) = true
-    exact decide_eq_true endpoint
-  have selected0 : k.enthaelt (.endpoint q0.question.endpoint) :=
-    (fair.gueltig 0).2.2.2.1 _ delivery0
-  have selected1 : k.enthaelt (.endpoint q1.question.endpoint) :=
-    (fair.gueltig 1).2.2.2.1 _ delivery1
+    change decide (Zeile.endpoint .cProcess ∈ Plattform.x86_64.zeilen ∨
+      (.cProcess = .hosted ∧ Zeile.os ∈ Plattform.x86_64.zeilen)) = true
+    exact decide_eq_true (Or.inl endpoint)
+  have selected0 : k.enthaelt (.endpoint q0.question.endpoint) := by
+    have disj := (fair.gueltig 0).2.2.2.1 _ delivery0
+    rcases disj with h | ⟨eq, _⟩
+    · exact h
+    · have hc : q0.question.endpoint = .cProcess := rfl
+      rw [hc] at eq
+      exact absurd eq (by decide)
+  have selected1 : k.enthaelt (.endpoint q1.question.endpoint) := by
+    have disj := (fair.gueltig 1).2.2.2.1 _ delivery1
+    rcases disj with h | ⟨eq, _⟩
+    · exact h
+    · have hc : q1.question.endpoint = .cProcess := rfl
+      rw [hc] at eq
+      exact absurd eq (by decide)
   have valid0 : q0.question.zugriffe.all
       ((h.politik.sicht 0 s0.verlauf).gueltig q0.question.endpoint) = true := by
     change q0.question.zugriffe.all (snapshot.gueltig .cProcess) = true
