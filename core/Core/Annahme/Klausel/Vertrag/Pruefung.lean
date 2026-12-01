@@ -169,7 +169,7 @@ def istRekursiv (kanten : List (List Char × List Char)) (name : List Char) : Bo
 /-- The declared measures of a unit, by function name. -/
 def fnMass : UnitBody before after → List (Identifier × Bool)
   | .done => []
-  | .step (.function name _ _ _ _ decreases _ _ _ _ _) rest =>
+  | .step (.function name _ _ _ _ decreases _ _ _ _ _ _) rest =>
       (name, decreases.isSome) :: fnMass rest
   | .step (.asyncFunction args) rest =>
       (args.1.name, args.1.measure.isSome) :: fnMass rest
@@ -390,7 +390,7 @@ def keepsGehen : UnitBody before after → Bool
 /-- The recursion check: every recursive function carries a measure. -/
 def dropsGehen : UnitBody before after → List (List Char × List Char) → Bool
   | .done, _ => true
-  | .step (.function name _ _ _ _ decreases _ _ _ _ _) rest, kanten =>
+  | .step (.function name _ _ _ _ decreases _ _ _ _ _ _) rest, kanten =>
       (!istRekursiv kanten name.val || decreases.isSome) && dropsGehen rest kanten
   | .step (.asyncFunction _) rest, kanten => dropsGehen rest kanten
   | .step (.constant ..) rest, kanten | .step (.record ..) rest, kanten
@@ -412,21 +412,23 @@ theorem dropsGehen_namen : ∀ (u : UnitBody before after)
   | step first rest ih =>
       intro kanten h nm m mem
       cases first with
-      | function name _ _ _ _ decreases _ _ _ _ _ =>
+      | function name _ _ _ _ decreases _ _ _ _ _ _ =>
           simp only [dropsGehen, fnMass] at h mem ⊢
           simp only [Bool.and_eq_true] at h
           obtain ⟨hhead, htail⟩ := h
           simp only [List.mem_cons] at mem ⊢
-          rcases mem with rfl | mem
-          · exact hhead
+          rcases mem with hmem | mem
+          · obtain ⟨rfl, rfl⟩ := Prod.mk.injEq.mp hmem
+            exact hhead
           · exact ih _ htail _ _ mem
       | asyncFunction args =>
           simp only [dropsGehen, fnMass] at h mem ⊢
           simp only [Bool.and_eq_true] at h
           obtain ⟨hhead, htail⟩ := h
           simp only [List.mem_cons] at mem ⊢
-          rcases mem with rfl | mem
-          · exact hhead
+          rcases mem with hmem | mem
+          · obtain ⟨rfl, rfl⟩ := Prod.mk.injEq.mp hmem
+            exact hhead
           · exact ih _ htail _ _ mem
       | constant | record | tagged | table | effectGroup | environment =>
           simp only [dropsGehen, fnMass] at h mem ⊢
