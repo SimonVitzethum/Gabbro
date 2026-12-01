@@ -79,7 +79,7 @@ theorem getAt_setAt_eq : ∀ (i j : Nat) (l : List Val) (v : Val),
                       simp only [List.length_cons] at hlt
                       omega
                     exact ih _ _ hlt' h
-      exact hnone i j l hi h
+      exact hnone i j l hlt h
   | some x =>
       exact getAt_setAt_ne i j l v x hne h
 
@@ -129,12 +129,12 @@ theorem evalTerm_subst (env : Env) (i : Nat) (t : Term) (v : Val)
       · subst j
         obtain ⟨w, hw⟩ := getAt_of_lt i env.now hi
         have hget := getAt_setAt_same i env.now (.int z) w hw
-        have hsubst : substTerm i t (intVar i) = t := by
+        have hsubst : substTerm i t (.intVar i) = t := by
           simp only [substTerm, eq_self_iff_true, if_true]
         rw [hsubst, hv]
         simp only [evalTerm, setEnv, hget]
       · have hne : i ≠ j := fun h => same h.symm
-        have hsubst : substTerm i t (intVar j) = intVar j := by
+        have hsubst : substTerm i t (.intVar j) = .intVar j := by
           simp only [substTerm, if_neg same]
         rw [hsubst]
         simp only [evalTerm, setEnv]
