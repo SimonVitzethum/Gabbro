@@ -76,7 +76,7 @@ theorem xErase_po01 : xErase.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
 theorem xErase_noEnds : ∀ f base gen, ¬ xErase.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xErase_mem_cases (xErase_mem_of heq) with h | h <;> cases h
 
 /-- The erasure run is temporally safe. -/

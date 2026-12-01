@@ -70,7 +70,9 @@ theorem runRightsShrink_event : ∀ i v, runRightsShrink.event i = some v →
 /-- No cell ever ends in the run. -/
 theorem runRightsShrink_noEnds : ∀ f base gen, ¬ runRightsShrink.Ends f base gen := by
   intro f base gen hends
-  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+  rcases hends with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
+  · rcases runRightsShrink_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runRightsShrink_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · rcases runRightsShrink_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |

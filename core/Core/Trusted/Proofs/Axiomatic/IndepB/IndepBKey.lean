@@ -88,7 +88,7 @@ theorem xKey_noEndsLoses : (∀ f base gen, ¬ xKey.Ends f base gen) ∧
   constructor
   · intro f base gen hE
     simp only [Execution.Ends] at hE
-    rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rcases xKey_mem_cases (xKey_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL

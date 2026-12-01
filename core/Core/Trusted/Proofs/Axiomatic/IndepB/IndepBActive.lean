@@ -89,7 +89,7 @@ theorem xActive_noHolds : ∀ c h i, ¬ xActive.Holds c h i := by
 theorem xActive_noEnds : ∀ f base gen, ¬ xActive.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
-  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
     rcases xActive_mem_cases (xActive_mem_of heq) with h | h <;> cases h
 
 /-- The active run is temporally safe. -/

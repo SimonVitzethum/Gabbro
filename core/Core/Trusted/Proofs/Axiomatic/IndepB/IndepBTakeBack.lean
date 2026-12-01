@@ -101,7 +101,7 @@ theorem xTake_temporal : Temporal xTake := by
           exact absurd g1 (lt_irrefl 0)⟩
       · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, rfl⟩, Hb.po xTake_po01, fun f hf => by
           simp only [Execution.Ends] at hf
-          rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩
+          rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩
           · have hc := xTake_cases f _ heq
             rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
           · have hc := xTake_cases f _ heq
@@ -109,11 +109,13 @@ theorem xTake_temporal : Temporal xTake := by
           · have hc := xTake_cases f _ heq
             rcases hc with ⟨_, heq2⟩ | ⟨hf1, _⟩
             · cases heq2
-            · exact Or.inl hf1⟩
+            · exact Or.inl hf1
+          · have hc := xTake_cases f _ heq
+            rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2⟩
   · intro f g base gen hf hg
     have hf1 : f = 1 := by
       simp only [Execution.Ends] at hf
-      rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩
+      rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩
       · have hc := xTake_cases f _ heq
         rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
       · have hc := xTake_cases f _ heq
@@ -122,13 +124,21 @@ theorem xTake_temporal : Temporal xTake := by
         rcases hc with ⟨_, heq2⟩ | ⟨hf1, _⟩
         · cases heq2
         · exact hf1
+      · have hc := xTake_cases f _ heq
+        rcases hc with ⟨_, heq2⟩ | ⟨hf1, _⟩
+        · cases heq2
+        · exact hf1
     have hg1 : g = 1 := by
       simp only [Execution.Ends] at hg
-      rcases hg with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩
+      rcases hg with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩
       · have hc := xTake_cases g _ heq
         rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
       · have hc := xTake_cases g _ heq
         rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
+      · have hc := xTake_cases g _ heq
+        rcases hc with ⟨_, heq2⟩ | ⟨hg1, _⟩
+        · cases heq2
+        · exact hg1
       · have hc := xTake_cases g _ heq
         rcases hc with ⟨_, heq2⟩ | ⟨hg1, _⟩
         · cases heq2
