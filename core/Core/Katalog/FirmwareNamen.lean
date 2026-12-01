@@ -70,7 +70,7 @@ theorem kernstartAufgeloest : KernstartAufgeloestAussage := by
     subst eq
     simp only [Plattform.katalog, Katalog.enthaelt, Plattform.zeilen, ZielZeilen,
       Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen,
-      FirmwareZeile.endpunkt]
+      FirmwareZeile.endpunkt, List.append_nil]
     apply List.mem_append_right
     apply List.mem_cons_of_mem
     apply List.mem_append_left
@@ -82,7 +82,7 @@ theorem kernstartAufgeloest : KernstartAufgeloestAussage := by
     subst eq
     simp only [Plattform.katalog, Katalog.enthaelt, Plattform.zeilen, ZielZeilen,
       Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen,
-      FirmwareZeile.endpunkt]
+      FirmwareZeile.endpunkt, List.append_nil]
     apply List.mem_append_right
     apply List.mem_cons_of_mem
     apply List.mem_append_left
@@ -101,7 +101,7 @@ theorem kernstartAufgeloest_erfuellbar :
   refine ⟨.aarch64, .psci, rfl, ?_⟩
   simp only [Plattform.katalog, Katalog.enthaelt, Plattform.zeilen, ZielZeilen,
     Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen,
-    FirmwareZeile.endpunkt]
+    FirmwareZeile.endpunkt, List.append_nil]
   apply List.mem_append_right
   apply List.mem_cons_of_mem
   apply List.mem_append_left
