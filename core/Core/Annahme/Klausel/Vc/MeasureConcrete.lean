@@ -118,6 +118,7 @@ theorem ConcreteMeasureIterationAussage.nichtTrivial :
   have hval : (vcEnvOne satCounterRef).wert = 1 := rfl
   have hone : measureValue vcEnvOne satMeasure = 1 := by
     simp only [measureValue, satMeasure, satCounterExpr, Expr.wert, hval]
+    rfl
   rw [hone] at hlt
   omega
 
