@@ -174,15 +174,15 @@ theorem rtDepthBound : RtDepthBoundAussage := by
     by_cases hres : result = .ignore
     · simp only [hres, eq_self_iff_true, if_true] at heval
       cases heval
-      exact True.intro
+      exact rfl
     · simp only [hres, if_false] at heval
       by_cases hres2 : result = .accept
       · simp only [hres2, eq_self_iff_true, if_true] at heval
         cases heval
-        exact ⟨rfl, rfl⟩
+        exact rfl
       · simp only [hres2, if_false] at heval
         cases heval
-        exact ⟨rfl, rfl⟩
+        exact rfl
   · intro state geom body result handler hdepth
     have hdec : decide (state.depth + (bodyTraceCalls body + 1) ≤
         declDepthBound state.geoms) = false :=
