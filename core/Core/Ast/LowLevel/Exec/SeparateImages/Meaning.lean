@@ -81,9 +81,9 @@ def sepStep (m : SepMachine) : SepStep → Option (SepMachine × SepOutcome)
       | .loaded mods _ =>
         match revoked.makeExecutable (.produced (.loadedModule declared) region) row cores with
         | .published authority publication =>
-          some ({ m with modules := mods,
-            exec := revoked.commit (.published authority publication),
-            slots := slot :: m.slots,
+          some ({ m with modules := mods
+            exec := revoked.commit (.published authority publication)
+            slots := slot :: m.slots
             loaded := (mod, region, image) :: m.loaded }, .loaded)
         | _ => some (m, .malformed)
   | .dispatch device code args fence =>
@@ -104,7 +104,7 @@ def sepStep (m : SepMachine) : SepStep → Option (SepMachine × SepOutcome)
     match evaluateCompletion m.dispatch device 0 with
     | none => none
     | some (dispatch', .completed entry) =>
-      some ({ m with dispatch := dispatch',
+      some ({ m with dispatch := dispatch'
         pending := m.pending.filter (fun p => !(p.device == entry.device &&
           decide (p.fence ≤ entry.fence))) }, .fenceAdvanced)
     | some (dispatch', _) => some ({ m with dispatch := dispatch' }, .elseCompletion)
@@ -122,10 +122,11 @@ def sepStep (m : SepMachine) : SepStep → Option (SepMachine × SepOutcome)
       | .unloaded mods =>
         let region := ((m.loaded.find? (fun entry => entry.1 == mod)).map
           (fun entry => entry.2.1)).getD ⟨0, 0⟩
-        some ({ m with modules := mods,
-          slots := m.slots.filter (fun slot => slot.origin != some mod),
-          loaded := m.loaded.filter (fun entry => entry.1 != mod),
-          retired := mod :: m.retired, flushed := region :: m.flushed }, .unloaded)
+        some ({ m with modules := mods
+          slots := m.slots.filter (fun slot => slot.origin != some mod)
+          loaded := m.loaded.filter (fun entry => entry.1 != mod)
+          retired := mod :: m.retired
+          flushed := region :: m.flushed }, .unloaded)
       | .busy => some (m, .busy)
   | .update mod region image declared row cores slot =>
     if !updateOk m.modules mod m.pending region image declared row slot m.retired then
@@ -137,11 +138,11 @@ def sepStep (m : SepMachine) : SepStep → Option (SepMachine × SepOutcome)
       | .updated mods _ =>
         match revoked.makeExecutable (.produced (.loadedModule declared) region) row cores with
         | .published authority publication =>
-          some ({ m with modules := mods,
-            exec := revoked.commit (.published authority publication),
-            slots := slot :: m.slots.filter (fun old => old.code != slot.code),
+          some ({ m with modules := mods
+            exec := revoked.commit (.published authority publication)
+            slots := slot :: m.slots.filter (fun old => old.code != slot.code)
             loaded := (mod, region, image) ::
-              m.loaded.filter (fun entry => entry.1 != mod),
+              m.loaded.filter (fun entry => entry.1 != mod)
             flushed := region :: m.flushed }, .updated)
         | _ => some (m, .kept)
 
@@ -187,7 +188,7 @@ def GenuineStep : SepStep → Prop
       (provided.any (fun entry => decide (entry.1 = family) &&
         entry.2.val == declared.val)) = true ∧
       space = .ioVirtual
-  | .update _ region image declared _ _ _ _ =>
+  | .update _ region image declared _ _ _ =>
     image.formatOk region = true ∧ image.descriptor.val = declared.val
   | _ => True
 

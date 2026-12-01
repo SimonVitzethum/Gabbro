@@ -296,8 +296,8 @@ theorem makeExecutable_published (s : ExecutableState) (region : CodeRegion)
 theorem unloadModule_unloaded (s : ModuleState) (id : Nat) (loaded : LoadedModule)
     (hmod : s.module id = some loaded) (hretire : s.canRetire id = true) :
     s.unloadModule id = .unloaded
-      { s with modules := s.modules.filter (fun entry => entry.id != id),
-        grace := s.grace.filter (fun entry => entry.module != id),
+      { s with modules := s.modules.filter (fun entry => entry.id != id)
+        grace := s.grace.filter (fun entry => entry.module != id)
         revoked := ⟨loaded.authority.region, true⟩ :: s.revoked } := by
   simp only [ModuleState.unloadModule, hmod, hretire, Bool.true_eq_false,
     Bool.false_eq_true, reduceIte]
@@ -314,11 +314,11 @@ theorem updateModule_updated (s : ModuleState) (id : Nat) (region : CodeRegion)
       .updated
         ({ s with modules := (s.modules.filter (fun entry => entry.id != id)) ++
             [{ id := id, image := image, authority := ⟨region, true, true⟩,
-              handles := image.newHandles id s.nextId }],
-          grace := s.grace.filter (fun entry => entry.module != id),
+              handles := image.newHandles id s.nextId }]
+          grace := s.grace.filter (fun entry => entry.module != id)
           outstanding := (s.outstanding.filter (fun handle => handle.module != id)) ++
-            image.newHandles id s.nextId,
-          revoked := ⟨old.authority.region, true⟩ :: s.revoked,
+            image.newHandles id s.nextId
+          revoked := ⟨old.authority.region, true⟩ :: s.revoked
           nextId := s.nextId + image.entries.length })
         (image.newHandles id s.nextId) := by
     simp only [ModuleState.updateModule, hmod, hcond, Bool.true_eq_false,
@@ -331,7 +331,7 @@ theorem evaluateLaunch_submitted (s : AccelDispatchState) (device code args fenc
     ∃ entry next, evaluateLaunch s device code args fence handler =
       some (next, .submitted entry) := by
   refine ⟨⟨device, s.codes[code]?.getD ⟨0, 0⟩, s.argumentRecords[args]?.getD ⟨0, 0⟩,
-    fence⟩, { s with pc := s.pc + 1,
+    fence⟩, { s with pc := s.pc + 1
       submitted := ⟨device, s.codes[code]?.getD ⟨0, 0⟩,
         s.argumentRecords[args]?.getD ⟨0, 0⟩, fence⟩ :: s.submitted }, ?_⟩
   simp only [evaluateLaunch, h, Bool.true_eq_false, Bool.false_eq_true, reduceIte]
