@@ -159,7 +159,7 @@ theorem keepsFrame : KeepsFrameAussage := by
     re-entry, so same-name activations carry strictly decreasing measures. -/
 def DropsDepthAussage : Prop :=
   (∀ (u : Ast.Unit) (h : pruefeDrops u = true) (name : Identifier),
-    istRekursiv u.2.ruftAuf name.val = true →
+    istRekursiv (ruftAufEinheit u.2) name.val = true →
     ∃ m : Bool, (∃ id : Identifier, id.val = name.val ∧ (id, m) ∈ fnMass u.2) ∧ m = true) ∧
   (∀ (frame : Rahmen) (name : Identifier) (slot : Nat) (value : Ganzzahl)
     (saved : Fortsetzung) (old : Nat),
