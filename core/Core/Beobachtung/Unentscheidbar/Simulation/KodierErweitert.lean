@@ -50,6 +50,24 @@ mutual
     | .classified secret base =>
         Code.pair (natZuCode 10) (Code.pair (natZuCode (Encodable.encode secret))
           (writtenTypeZuCode base))
+    | .wrap inner =>
+        Code.pair (natZuCode 11) (writtenTypeZuCode inner)
+    | .embed base field hi lo scale =>
+        Code.pair (natZuCode 12) (Code.pair (writtenTypeZuCode base)
+          (Code.pair (writtenTypeZuCode field)
+            (Code.pair (natZuCode (Encodable.encode hi))
+              (Code.pair (natZuCode (Encodable.encode lo)) (natZuCode (Encodable.encode scale))))))
+    | .raw spelling denotation =>
+        Code.pair (natZuCode 13) (Code.pair (natZuCode (Encodable.encode spelling))
+          (writtenTypeZuCode denotation))
+    | .entryVoid params =>
+        Code.pair (natZuCode 14) (natZuCode (Encodable.encode params))
+    | .entryResult params result =>
+        Code.pair (natZuCode 15) (Code.pair (natZuCode (Encodable.encode params))
+          (writtenTypeZuCode result))
+    | .dyn spec effects closed =>
+        Code.pair (natZuCode 16) (Code.pair (natZuCode (Encodable.encode spec))
+          (Code.pair (natZuCode (Encodable.encode effects)) (writtenTypeZuCode closed)))
 
   def writtenTypesZuCode : WrittenTypes → Code
     | .empty => Code.pair (natZuCode 0) Code.zero
@@ -138,6 +156,52 @@ mutual
             let base' ← writtenTypeVonCode base
             some (.classified high base')
         | _ => none
+      | some 11 => do
+          let inner ← writtenTypeVonCode kids
+          some (.wrap inner)
+      | some 12 =>
+        match kids with
+        | Code.pair base (Code.pair field (Code.pair hi (Code.pair lo scale))) => do
+            let base' ← writtenTypeVonCode base
+            let field' ← writtenTypeVonCode field
+            let hin : Nat ← codeZuNat hi
+            let lon : Nat ← codeZuNat lo
+            let scalen : Nat ← codeZuNat scale
+            let hi' : Nat ← Encodable.decode hin
+            let lo' : Nat ← Encodable.decode lon
+            let scale' : Nat ← Encodable.decode scalen
+            some (.embed base' field' hi' lo' scale')
+        | _ => none
+      | some 13 =>
+        match kids with
+        | Code.pair spelling denotation => do
+            let spelln : Nat ← codeZuNat spelling
+            let spelling' : List Char ← Encodable.decode spelln
+            let denotation' ← writtenTypeVonCode denotation
+            some (.raw spelling' denotation')
+        | _ => none
+      | some 14 => do
+          let pn : Nat ← codeZuNat kids
+          let params : List Char ← Encodable.decode pn
+          some (.entryVoid params)
+      | some 15 =>
+        match kids with
+        | Code.pair params result => do
+            let pn : Nat ← codeZuNat params
+            let params' : List Char ← Encodable.decode pn
+            let result' ← writtenTypeVonCode result
+            some (.entryResult params' result')
+        | _ => none
+      | some 16 =>
+        match kids with
+        | Code.pair spec (Code.pair effects closed) => do
+            let specn : Nat ← codeZuNat spec
+            let effn : Nat ← codeZuNat effects
+            let spec' : List Char ← Encodable.decode specn
+            let effects' : Option (List Char) ← Encodable.decode effn
+            let closed' ← writtenTypeVonCode closed
+            some (.dyn spec' effects' closed')
+        | _ => none
       | _ => none
     | _ => none
 
@@ -205,6 +269,30 @@ mutual
       change (Encodable.decode (Encodable.encode secret) : Option Bool).bind
         (fun high => some (WrittenType.classified high base)) = _
       simp only [Encodable.encodek, Option.bind_some]
+  | .wrap inner => by
+      have ih := writtenTypeCode_ofCode inner
+      unfold writtenTypeVonCode writtenTypeZuCode
+      simp_all [natZuCode, codeZuNat, codeZuNat_natZuCode, Encodable.encodek, ih]
+  | .embed base field hi lo scale => by
+      have ih1 := writtenTypeCode_ofCode base
+      have ih2 := writtenTypeCode_ofCode field
+      unfold writtenTypeVonCode writtenTypeZuCode
+      simp_all [natZuCode, codeZuNat, codeZuNat_natZuCode, Encodable.encodek, ih1, ih2]
+  | .raw spelling denotation => by
+      have ih := writtenTypeCode_ofCode denotation
+      unfold writtenTypeVonCode writtenTypeZuCode
+      simp_all [natZuCode, codeZuNat, codeZuNat_natZuCode, Encodable.encodek, ih]
+  | .entryVoid params => by
+      unfold writtenTypeVonCode writtenTypeZuCode
+      simp_all [natZuCode, codeZuNat, codeZuNat_natZuCode, Encodable.encodek, Option.bind_some]
+  | .entryResult params result => by
+      have ih := writtenTypeCode_ofCode result
+      unfold writtenTypeVonCode writtenTypeZuCode
+      simp_all [natZuCode, codeZuNat, codeZuNat_natZuCode, Encodable.encodek, ih]
+  | .dyn spec effects closed => by
+      have ih := writtenTypeCode_ofCode closed
+      unfold writtenTypeVonCode writtenTypeZuCode
+      simp_all [natZuCode, codeZuNat, codeZuNat_natZuCode, Encodable.encodek, ih]
 
   theorem writtenTypesCode_ofCode : ∀ w : WrittenTypes,
     writtenTypesVonCode (writtenTypesZuCode w) = some w

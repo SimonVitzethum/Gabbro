@@ -27,7 +27,7 @@ public import Core.Beobachtung.Wahrscheinlichkeit.Form
 public import Core.Beobachtung.Wahrscheinlichkeit.Aussagen
 public import Core.Beobachtung.Wahrscheinlichkeit.Quelle
 public import Core.Beobachtung.Wahrscheinlichkeit.KostenErwartungBeweis
-public import Core.Annahme
+public import Core.Annahme.Root
 public import Core.Katalog.Erfuellbar
 
 @[expose] public section

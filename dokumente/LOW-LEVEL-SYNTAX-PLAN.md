@@ -629,8 +629,8 @@ entry perf_overflow (o: overflow_info) { … }
 
 ### 4.16 Rights granted to guests (L8)
 
-- `grant ports p .. q to guest g` (generated I/O permission bitmap on x86-64; refused by name on targets without
-  ports), `grant device d to guest g` (its window mapped with kind `device`; a DMA-capable device only together
+- Ports are a region of the `port` address space, which a target row has (x86-64, 16 bits) or lacks; they are
+  granted like every device region. `grant device d to guest g` (its window mapped with kind `device`; a DMA-capable device only together
   with an IOMMU attachment to the guest's space), `grant cycles to guest g` and `grant register r to guest g read`
   for registers the architecture allows user access to (counter, timer and feature registers).
 - For VMs the optional intercept set of §4.11 decides which granted registers and ports are passed through; the
@@ -712,7 +712,7 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
 | L5 | interrupt, exception, thread-switch and first-entry frames, `per core`, `core.id`, `switch to`, `backtrace` | 8 |
 | L6 | `space.new`, `map` with kinds, `unmap` (token), `protect`, `flush(token)`, `activate` | 6 |
 | L7 | `nonmaskable`, `machine_check`, `fatal` entries, `interrupts off`, `priority at least`, `send interrupt`, `route line`, `timer.at`/`after`, `watch`, watch/break entries, `step`, `counter.start`, `perf_overflow` entry | 13 |
-| L8 | `enter guest`, `entry syscall`, `copy from guest`, `copy to guest`, `grant ports`, `grant device`, `grant cycles`, `grant register` | 8 |
+| L8 | `enter guest`, `entry syscall`, `copy from guest`, `copy to guest`, `grant device`, `grant cycles`, `grant register` | 8 |
 | L9 | `start core` with its arrival frame | 1 |
 | L12 | environment declaration, service call, consuming service, resident firmware declaration | 4 |
 | L13 | `image`, `place`, `make executable`, module interfaces, `load module`/`unload`, `update module`, `rerandomize code` | 7 |
@@ -790,8 +790,22 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
   location counts, scopes, matrix, ray and texture cells) with rows measured by M on the accelerator. Families with
   a documented ISA (AMD RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is reachable only
   through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
-  an environment row; the checked meaning of the kernel and the guarantees of the driver hold either way, and the
+   an environment row; the checked meaning of the kernel and the guarantees of the driver hold either way, and the
    device-side bytes rest on that row.
+- **Ray tracing pipelines (current state).** The declaration
+  `raytrace NAME for FAMILY { geometry …; miss M; payload P, attributes A; max depth n; }` binds one hit-program
+  body per geometry kind and role (`closest` writes the payload and releases it before the next bounce, `any`
+  only reads, `intersection` produces the hit with attributes); `NAME.trace(tlas, ray, payload, mask m)` runs one
+  traversal over the shared dispatch machine, `hits.reorder(key)` reorders lanes by key, and `accel.build` /
+  `accel.refit` manage BLAS/TLAS structures with motion blur and masks (refit only on the recorded build
+  topology). Trace, build and refit are commands over `AccelDispatchState` with fence completion and the shared
+  budget; BVH and payload authority are held regions. The compiler generates the typed shader-binding table from
+  the declaration; there is no surface form for a handwritten table. The checker derives the recursion depth,
+  payload writers, cost and release discipline from the hit bodies, the geometry kinds per body, instances from
+  built structures only, and refuses the NVIDIA family as an accelerator selection (vendor component as
+  environment row); AMD and Intel rows grant the ray units, and without a unit the same cells run as vector
+  code. Callables are ordinary functions. Modelled in
+  `core/Core/Ast/LowLevel/Accel/Raytrace/` with a pathtracer-shaped satisfiability instance.
 
 ### 4.20.1 Rendering: geometry, fragment, pipeline, draw
 
