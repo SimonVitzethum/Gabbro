@@ -109,7 +109,7 @@ theorem perfTrace_execOp_aux : ∀ (dispatch : AccelDispatchState)
   | case1 dispatch s uniform =>
       intro step hmem
       rw [perfExecBody_nil2] at hmem
-      exact (List.not_mem_nil step hmem).elim
+      exact (List.not_mem_nil hmem).elim
   | case2 dispatch s instr rest uniform ih =>
       intro step hmem
       rw [perfExecBody_op2] at hmem
@@ -160,7 +160,7 @@ theorem perfTrace_groupCount_aux : ∀ (dispatch : AccelDispatchState)
   | case1 dispatch s uniform =>
       intro step hmem
       rw [perfExecBody_nil2] at hmem
-      exact (List.not_mem_nil step hmem).elim
+      exact (List.not_mem_nil hmem).elim
   | case2 dispatch s instr rest uniform ih =>
       intro step hmem
       rw [perfExecBody_op2] at hmem
