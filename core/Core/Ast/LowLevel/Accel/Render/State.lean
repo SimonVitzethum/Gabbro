@@ -43,8 +43,10 @@ inductive GeometryOutput where
 structure GeometryDecl where
   source : GeometrySource
   fields : List VertexField
-  maxV maxP : Nat
-  emitV emitP : Nat
+  maxV : Nat
+  maxP : Nat
+  emitV : Nat
+  emitP : Nat
   indices : List Nat
   countsCalls : Nat
   countsUniform : Bool
@@ -65,11 +67,13 @@ structure FragmentDecl where
     per-stage cost bounds. -/
 structure PipelineDecl where
   row : RenderRow
-  geomFields fragFields : List VertexField
+  geomFields : List VertexField
+  fragFields : List VertexField
   raster : RasterParams
   depth : DepthParams
   targets : List TargetParam
-  geomCost fragCost : Option Nat
+  geomCost : Option Nat
+  fragCost : Option Nat
   deriving DecidableEq, Repr
 
 /-- Geometry output matches fragment input: same types and same interpolation
