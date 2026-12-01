@@ -105,6 +105,8 @@ theorem stabil_zweig_entfernt (p : Plattform) (s : AussenSicht) (q : Frage)
     ¬ GueltigBeiCommit p s q := by
   intro hval
   cases hval with
-  | frisch alle => rw [alle] at strikt; exact Bool.false_ne_true strikt
+  | frisch alle =>
+    rw [strikt] at alle
+    exact Bool.false_ne_true alle
 
 end Gabbro.Core.Aussen
