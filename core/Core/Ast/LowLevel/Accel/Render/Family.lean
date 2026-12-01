@@ -136,6 +136,19 @@ def RenderRow.vendor : RenderRow :=
     colorFormats := [1], maxVertices := 256, maxPrimitives := 256,
     maxGroups := 64 }
 
+/-- Decidable well-formedness check used by the pipeline checker. -/
+def RenderRow.wellFormed (row : RenderRow) : Bool :=
+  row.family.documented && decide (0 < row.maxVertices) &&
+    decide (0 < row.maxPrimitives) && decide (0 < row.maxGroups) &&
+    decide (row.samples ≠ []) &&
+    row.samples.all (fun s => decide (0 < s)) &&
+    decide (row.depthFormats ≠ []) && decide (row.colorFormats ≠ [])
+
+theorem RenderRow.wellFormed_iff (row : RenderRow) :
+    row.wellFormed = true ↔ row.gut := by
+  simp only [RenderRow.wellFormed, RenderRow.gut, Bool.and_eq_true,
+    decide_eq_true_eq, List.all_eq_true]
+
 /-- The RDNA row is well formed. -/
 def RenderRowRdnaGutAussage : Prop := RenderRow.rdna.gut
 
