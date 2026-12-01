@@ -126,8 +126,8 @@ def targetsBoundFormat (frag : FragmentDecl) (targets : List TargetParam) : Bool
 theorem targetsBoundFormat_iff (frag : FragmentDecl) (targets : List TargetParam) :
     targetsBoundFormat frag targets = true ↔
       ∀ f ∈ frag.colorFormats, f ∈ (targets.map TargetParam.format) := by
-  simp only [targetsBoundFormat, List.all_eq_true, List.contains_eq_mem,
-    List.mem_map]
+  simp only [targetsBoundFormat, List.all_eq_true, decide_eq_true_eq,
+    List.contains_eq_mem, List.mem_map]
 
 /-- Every stage carries a cost bound. -/
 def costsBounded (geom frag : Option Nat) : Bool :=
