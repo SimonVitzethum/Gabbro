@@ -39,6 +39,16 @@ private theorem indexToken_ne_string : keyword "index" ≠ keyword "string" := b
 
 private theorem indexToken_ne_option : keyword "index" ≠ keyword "option" := by intro same; cases same
 
+private theorem indexToken_ne_wrapping : keyword "index" ≠ keyword "wrapping" := by intro same; cases same
+
+private theorem indexToken_ne_embeds : keyword "index" ≠ keyword "embeds" := by intro same; cases same
+
+private theorem indexToken_ne_raw : keyword "index" ≠ keyword "raw" := by intro same; cases same
+
+private theorem indexToken_ne_entry : keyword "index" ≠ keyword "entry" := by intro same; cases same
+
+private theorem indexToken_ne_dyn : keyword "index" ≠ keyword "dyn" := by intro same; cases same
+
 private theorem indexToken_ne_intWord (signed : Bool) (width : Nat) :
     keyword "index" ≠ .word (intSpelling signed width) := by
   intro h
@@ -77,13 +87,13 @@ theorem carrierIndexInversion : CarrierIndexInversionAussage := by
   | index carrier resolved =>
       exact ⟨carrier, _, (List.cons.inj htok).2, resolved, rfl⟩
   | address _ | ownedRegion | ptr _ _ | classified _ _ => cases (List.cons.inj htok).1
-  | wrap _ _ => cases (List.cons.inj htok).1
-  | embed _ _ _ => cases (List.cons.inj htok).1
-  | raw _ _ => cases (List.cons.inj htok).1
-  | entryVoid => cases (List.cons.inj htok).1
-  | entryResult _ _ => cases (List.cons.inj htok).1
-  | dynPlain _ _ => cases (List.cons.inj htok).1
-  | dynEffects _ _ => cases (List.cons.inj htok).1
+  | wrap _ _ => exact (indexToken_ne_wrapping (List.cons.inj htok).1).elim
+  | embed _ _ _ => exact (indexToken_ne_embeds (List.cons.inj htok).1).elim
+  | raw _ _ => exact (indexToken_ne_raw (List.cons.inj htok).1).elim
+  | entryVoid => exact (indexToken_ne_entry (List.cons.inj htok).1).elim
+  | entryResult _ _ => exact (indexToken_ne_entry (List.cons.inj htok).1).elim
+  | dynPlain _ _ => exact (indexToken_ne_dyn (List.cons.inj htok).1).elim
+  | dynEffects _ _ => exact (indexToken_ne_dyn (List.cons.inj htok).1).elim
 
 theorem carrierIndexDerivation : CarrierIndexDerivationAussage := by
   intro scope carrier count rest resolved
