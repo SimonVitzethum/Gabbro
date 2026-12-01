@@ -137,8 +137,6 @@ theorem mmaI4Erfuellbar : MmaI4ErfuellbarAussage :=
     mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.rdna .i4).mp rfl,
     mmaWitness_lauf _ rfl rfl rfl⟩
 
-/-- Every format is refused by a well-formed row: the counter-row carries
-    another format. Omission excludes no hardware property. -/
 /-- A single-format row over a documented family is well formed. -/
 private theorem einFormat_gut (fam : MmaFamilie) (hdoc : fam.dokumentiert = true)
     (x : MmaFormat) : ({ familie := fam, formate := [x] } : MmaReihe).gut := by
@@ -150,9 +148,13 @@ private theorem einFormat_gut (fam : MmaFamilie) (hdoc : fam.dokumentiert = true
 
 private theorem nichtGetragen {reihe : MmaReihe} {f : MmaFormat}
     (h : reihe.pruefe f = false) : ¬ reihe.traegt f := by
-  rw [MmaReihe.pruefe_stimmt] at h
-  exact h
+  intro ht
+  have hT := (MmaReihe.pruefe_stimmt _ _).mpr ht
+  rw [hT] at h
+  exact Bool.noConfusion h
 
+/-- Every format is refused by a well-formed row: the counter-row carries
+    another format. Omission excludes no hardware property. -/
 theorem mmaF16GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .f16 :=
   ⟨⟨.rdna, [.bf16]⟩, einFormat_gut .rdna rfl _,
     nichtGetragen rfl⟩
