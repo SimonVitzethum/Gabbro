@@ -249,6 +249,16 @@ public import Core.Sicherheit.Base.Den.Cases.Call.IndirectOk
 public import Core.Sicherheit.Base.Den.Cases.Call.BindOk
 public import Core.Speicher.Atom.CurrentContent
 public import Core.Ast.Semantik.Runtime.Klasse.PraedikatJetzt
+public import Core.Ast.Expression.XKind.Syntax
+public import Core.Ast.Expression.XKind.Meaning
+public import Core.Ast.Expression.XKind.Fussabdruck
+public import Core.Ast.Expression.XKind.Stabil
+public import Core.Ast.Expression.XKind.Proofs
+public import Core.Ast.Expression.XKind.Pruefer
+public import Core.Ast.Expression.XKind.Anschluss
+public import Core.Ast.Expression.XKind.Gegenprogramme
+public import Core.Ast.Expression.XKind.Laeufe
+public import Core.Ast.Expression.XKind.LaeufeVollstaendig
 public import Core.Speicher.Litmus.X86Tso.Paper
 public import Core.Linken.Montage.LinkAkzeptanzInhalt
 public import Core.Ast.Inventory.Entries.PointerTypeUseEigen
