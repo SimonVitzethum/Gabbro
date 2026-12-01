@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Active2
+public import Core.Trusted.Proofs.Bridge.Control.Active2
 
 /-
   How a step of `Ref` changes the cells: an allocation creates one at its base, an end changes only the

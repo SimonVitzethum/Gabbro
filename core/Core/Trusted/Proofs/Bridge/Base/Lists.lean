@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.AdmRun
+public import Core.Trusted.Proofs.Bridge.Base.AdmRun
 
 /-
   Small facts used throughout bridge B: lookups in an event list with one event appended, how the

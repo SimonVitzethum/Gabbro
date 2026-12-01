@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Locks
+public import Core.Trusted.Proofs.Bridge.Control.Locks
 
 /-
   An admitted step keeps `LockInv`: a step that neither acquires nor releases a lock, an acquisition of a

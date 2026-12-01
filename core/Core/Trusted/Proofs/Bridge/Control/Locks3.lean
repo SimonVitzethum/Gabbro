@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Locks2
+public import Core.Trusted.Proofs.Bridge.Control.Locks2
 
 /-
   `LockInv` across an acquisition of a free, never acquired lock and across a release by the holder.

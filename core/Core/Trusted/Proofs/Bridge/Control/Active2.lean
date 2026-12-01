@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Active
+public import Core.Trusted.Proofs.Bridge.Control.Active
 
 /-
   `ActInv` across admitted steps, and only active contexts act in the reading of every admitted run.

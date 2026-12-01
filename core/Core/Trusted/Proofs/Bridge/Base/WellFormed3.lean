@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.WellFormed2
+public import Core.Trusted.Proofs.Bridge.Base.WellFormed2
 
 /-
   The reading of every admitted reference run from the start of a program is a well-formed execution

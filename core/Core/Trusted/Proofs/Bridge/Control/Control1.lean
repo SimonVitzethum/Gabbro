@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Local
+public import Core.Trusted.Proofs.Bridge.Control.Local
 
 /-
   Barriers, answer provenance and declared jumps in the reading of an admitted run.

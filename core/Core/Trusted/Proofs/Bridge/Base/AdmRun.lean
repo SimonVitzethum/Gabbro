@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.OfList
+public import Core.Trusted.Proofs.Bridge.Base.OfList
 public import Core.Trusted.Proofs.Model.Progress
 
 /-

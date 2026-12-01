@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Control1
+public import Core.Trusted.Proofs.Bridge.Control.Control1
 
 /-
   Lock discipline in the reading of an admitted run. In index form, `HL P c l i` says that context `c`

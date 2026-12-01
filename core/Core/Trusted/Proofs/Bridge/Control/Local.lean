@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Framework
+public import Core.Trusted.Proofs.Bridge.Base.Framework
 
 /-
   The guarantees of B that speak about single events: no downward flow, constant time, current answers

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Locks4
+public import Core.Trusted.Proofs.Bridge.Control.Locks4
 
 /-
   Only active contexts act in the reading of an admitted run. In index form, `IA P c i` says that context

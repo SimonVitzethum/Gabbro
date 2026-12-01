@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.WellFormed
+public import Core.Trusted.Proofs.Bridge.Base.WellFormed
 
 /-
   The invariant `WInv` survives every admitted step, so the reading of an admitted reference run is a
