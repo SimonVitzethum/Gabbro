@@ -18,8 +18,10 @@
   on the matched ideal run. The pinned `FortschrittAkzeptiertAussage` follows by
   restricting its return premise to those suffixes.
   The scheduler selection premise itself is proved here (`schedulerFortschrittVoraussetzung`),
-  so no free scheduler parameter remains. A fair run without preemption satisfies both run
-  premises (`einheitVon_fair_lauf_erfuellbar`, from `fairerZeit`).
+  so no free scheduler parameter remains; scheduler fairness of every admitted run is a
+  theorem about the elaborated transitions (`einheitVon_schedulerFair`), not a premise.
+  A fair run without preemption satisfies the return premise
+  (`einheitVon_fair_lauf_erfuellbar`, from `fairerZeit`).
 -/
 module
 
@@ -118,17 +120,18 @@ theorem einheitVon_scheduler_pflichten (existiert : ZugriffSchrittExistiertAussa
   · intro _
     trivial
 
-/-- THE SELECTION PREMISE OF PROGRESS, NOW A THEOREM. On every fair, scheduler-fair run without
+/-- THE SELECTION PREMISE OF PROGRESS, NOW A THEOREM. On every fair run without
     preemption of every accepted elaborated unit, the matched ideal run admits a selection
     predicate `nutzbar` for which the four dispatch and selection duties hold: `angebot`, `wahl`,
-    `individuell` and `systemweit` (the system-wide duty is vacuous for `blockierend`). The two run
-    premises are the same as those of `FortschrittAkzeptiertAussage`; dispatch return is the remaining run obligation. The four form-side fields, including
+    `individuell` and `systemweit` (the system-wide duty is vacuous for `blockierend`). The only
+    run premise is the return of preemption on crash-free suffixes; scheduler fairness is no
+    premise — every admitted run of an elaborated unit is scheduler-fair by its own
+    transitions (`einheitVon_schedulerFair`). The four form-side fields, including
     composability at an access head, come from `einheit_fortschrittsfelder`. -/
 def SchedulerFortschrittVoraussetzungAussage : Prop :=
   ∀ (P : Katalog.Plattform) (t : Ast.Unit), Annahme.Akzeptiert (einheitVon P t) →
     ∀ (H : Katalog.Umgebung) (ρ : Maschine.Lauf (einheitVon P t)),
       Maschine.Laeufe (einheitVon P t) H ρ → Katalog.FairLaeufe (einheitVon P t).katalog H ρ.hw →
-      Maschine.SchedulerFair (einheitVon P t) ρ →
       Maschine.VerdraengungKehrtZurueck (einheitVon P t) ρ →
       ∀ η : Maschine.I.Lauf (einheitVon P t),
         Maschine.I.Laeufe (einheitVon P t) η →
@@ -139,10 +142,11 @@ def SchedulerFortschrittVoraussetzungAussage : Prop :=
           ρ η nutzbar
 
 /-- The selection premise holds for every elaborated unit, frame-only or with accesses: the run's
-    own context steps are the selection and runtime scheduler fairness and the return premise discharge `individuell`. -/
+    own context steps are the selection and the return premise discharges `individuell`;
+    scheduler fairness is the theorem `einheitVon_schedulerFair` about the run's transitions. -/
 theorem schedulerFortschrittVoraussetzung (existiert : ZugriffSchrittExistiertAussage) :
     SchedulerFortschrittVoraussetzungAussage := by
-  intro P t _ H ρ lauf _ _ ret η valid matched environment
+  intro P t _ H ρ lauf _ ret η valid matched environment
   exact einheitVon_scheduler_pflichten existiert P t lauf ret.absturzfrei valid matched environment
 
 /-- M8 composition for elaborated units. Construct one matched ideal run on every hardware
@@ -170,13 +174,13 @@ theorem einheitVon_sim_ziel_fortschritt_absturzfrei (existiert : ZugriffSchrittE
   intro η valid matched environment _ returned
   exact einheitVon_scheduler_pflichten existiert P t lauf returned valid matched environment
 
-/-- The original composition statement follows by restricting its return premise. -/
+/-- The original composition statement follows by restricting the return function to its
+    crash-free suffixes; scheduler fairness is supplied by the run's own transitions. -/
 theorem einheitVon_sim_ziel_fortschritt (existiert : ZugriffSchrittExistiertAussage)
     (P : Katalog.Plattform) (t : Ast.Unit)
     {H : Katalog.Umgebung} {ρ : Maschine.Lauf (einheitVon P t)}
     (lauf : Maschine.Laeufe (einheitVon P t) H ρ)
-    (scheduler : Katalog.FairLaeufe (einheitVon P t).katalog H ρ.hw →
-      Maschine.SchedulerFair (einheitVon P t) ρ ∧
+    (rueckkehr : Katalog.FairLaeufe (einheitVon P t).katalog H ρ.hw →
       Maschine.VerdraengungKehrtZurueck (einheitVon P t) ρ) :
     ∃ η : Maschine.I.Lauf (einheitVon P t),
       Maschine.I.Laeufe (einheitVon P t) η ∧
@@ -188,15 +192,16 @@ theorem einheitVon_sim_ziel_fortschritt (existiert : ZugriffSchrittExistiertAuss
         Maschine.I.FortschrittDerKlasse .blockierend η) := by
   obtain ⟨η, valid, _, sim, answers, safety, progress⟩ :=
     einheitVon_sim_ziel_fortschritt_absturzfrei existiert P t lauf
-  exact ⟨η, valid, sim, answers, safety, fun fair => progress fair (scheduler fair).2.absturzfrei⟩
+  exact ⟨η, valid, sim, answers, safety, fun fair => progress fair (rueckkehr fair).absturzfrei⟩
 
-/-- The pinned progress statement follows from the shared ideal run and the two run premises. -/
+/-- The pinned progress statement follows from the shared ideal run and the one run premise;
+    scheduler fairness is the run's own theorem (`einheitVon_schedulerFair`). -/
 theorem fortschritt_akzeptiert (existiert : ZugriffSchrittExistiertAussage) :
     FortschrittAkzeptiertAussage := by
-  intro P t _ H ρ lauf fair sf ret
-  obtain ⟨η, valid, sim, _, _, rest⟩ :=
-    einheitVon_sim_ziel_fortschritt existiert P t lauf (fun _ => ⟨sf, ret⟩)
-  exact ⟨η, valid, sim, (rest fair).1, (rest fair).2⟩
+  intro P t _ H ρ lauf fair ret
+  obtain ⟨η, valid, _, sim, _, _, progress⟩ :=
+    einheitVon_sim_ziel_fortschritt_absturzfrei existiert P t lauf
+  exact ⟨η, valid, sim, (progress fair ret).1, (progress fair ret).2⟩
 
 /-- Both run premises hold jointly for an accepted elaborated unit: the catalogue is
     well-formed by acceptance, the entry image is valid on every platform, and the schedule

@@ -134,7 +134,7 @@ public meta def pinTableMid : Array (Name × UInt64) :=
   (`Gabbro.Core.Ziel.Korrektheit.ZugriffIdealBestimmtAussage, 12507983170952821853),
   (`Gabbro.Core.Ziel.Korrektheit.ZugriffNIFragmentAussage, 4911846735897062290),
   (`Gabbro.Core.Ziel.Korrektheit.ZugriffSchrittExistiertAussage, 2739658308286505283),
-  (`Gabbro.Core.Ziel.Korrektheit.SchedulerFortschrittVoraussetzungAussage, 4912605878407789557),
+  (`Gabbro.Core.Ziel.Korrektheit.SchedulerFortschrittVoraussetzungAussage, 849758441979905228),
   (`Gabbro.Core.Ziel.Korrektheit.ZugriffZielAussage, 6069340074503190426),
   (`Gabbro.Core.Beobachtung.SpeicherGraphKopplungAussage, 8772141693631870701),
   (`Gabbro.Core.Beobachtung.SpeicherGraphInvariantAussage, 12883903242738224035),

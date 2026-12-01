@@ -90,13 +90,16 @@ def WechsleKomponierbarAussage : Prop :=
         (∀ k, (s.kerne k).laeuft ≠ some kind) ∧ kind ≠ c) →
       ∃ spur s', FuehrtSchrittAus (p.einheit platform).einrichtung t c s u plan spur s'
 
-/-- **A join makes progress on every accepted elaborated unit** (pinned). On a hardware-fair,
-    scheduler-fair run whose preemption returns, every context of an accepted elaborated unit — in
+/-- **A join makes progress on every accepted elaborated unit** (pinned). On a hardware-fair
+    run whose preemption returns on crash-free suffixes, every context of an accepted
+    elaborated unit — in
     particular the joiner of an ended thread — has ONE matched ideal run in which it does not hang,
     and the ideal run satisfies the class progress alternative. The premise bundle is the one MK-11's
-    `FortschrittAkzeptiertAussage` uses for accepted units; `FortschrittsPflichten`, `BelegungGeprueft`
-    and the stutter bound are discharged there from the checker verdict, so no free progress parameter
-    remains. The former free-form promise (a join of an ended thread by its recorded creator, with a
+    `FortschrittAkzeptiertAussage` uses for accepted units; scheduler fairness is no premise —
+    every admitted run of an elaborated unit is scheduler-fair by its own transitions
+    (`einheitVon_schedulerFair`). `FortschrittsPflichten`, `BelegungGeprueft`
+    and the stutter bound are discharged there from the checker verdict, so no free progress or
+    scheduler parameter remains. The former free-form promise (a join of an ended thread by its recorded creator, with a
     matched ideal run but without the full duties) is false: `verbindeFortschritt_mitPraemissen_falsch`;
     without the run premises it is false as well: `verbindeFortschritt_ohneFairness_falsch`. No source
     form elaborates to `Befehl.faden`, so keeping join-specific premises here would make the promise
@@ -108,8 +111,7 @@ def VerbindeFortschrittAussage : Prop :=
     ∀ (H : Katalog.Umgebung) (ρ : Maschine.Lauf (Ziel.Korrektheit.einheitVon P t)),
       Maschine.Laeufe (Ziel.Korrektheit.einheitVon P t) H ρ →
       Katalog.FairLaeufe (Ziel.Korrektheit.einheitVon P t).katalog H ρ.hw →
-      Maschine.SchedulerFair (Ziel.Korrektheit.einheitVon P t) ρ →
-      Maschine.VerdraengungKehrtZurueck (Ziel.Korrektheit.einheitVon P t) ρ →
+      Maschine.VerdraengungKehrtZurueckAbsturzfrei ρ →
       ∀ c : Kontext,
       ∃ η : I.Lauf (Ziel.Korrektheit.einheitVon P t),
         I.Laeufe (Ziel.Korrektheit.einheitVon P t) η ∧
