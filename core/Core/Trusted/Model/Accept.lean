@@ -7,7 +7,8 @@ public import Core.Trusted.Model.Check
   within a fuel bound computed from its length and keeps every rule on the way: in every state exactly
   one context can act (every other one has ended or waits), its instruction neither fails nor runs past
   the end, the reference step it names passes every decided guarantee, and in a persistence domain every
-  word equals its durable image, so that a crash is admitted. Because exactly one context can act and the
+  word equals its durable image and no second context was ever started, so that a crash is admitted
+  (a crash orders only after the events of context `0`). Because exactly one context can act and the
   answers of the outside are the program's input stream, this run is the only run of the program, up to
   crashes that change nothing. Acceptance is a proposition about a Boolean computation, so it is
   decidable (`Accepted.decidable`); that an accepted program never makes an error step and never gets
@@ -95,11 +96,11 @@ def admittedStep (k : Book) (s : State) : Step → Bool
   | .spawn _ c' d => decide (d = s.dom c') && decide (c' ∉ k.started)
   | _ => true
 
-/-- The rules of `admittedStep`, and every step but a crash is made by a started context that has not
-    ended. -/
+/-- The rules of `admittedStep`; every step but a crash is made by a started context that has not ended,
+    and a crash comes only while context `0` is the only context ever started. -/
 def admitted (k : Book) (s : State) (r : Step) : Bool :=
   (match r with
-    | .crash => true
+    | .crash => decide (k.started = [0])
     | _ => decide (r.ctx ∈ k.started) && !s.ended r.ctx) && admittedStep k s r
 
 /-- The guarantees of the step an event names hold, as decided on the records `k`, and the step keeps the
@@ -120,7 +121,7 @@ def runOk (p : Program) : Nat → Sys → Book → Bool
   | 0, _, _ => false
   | n + 1, s, k =>
       !s.halted &&
-      (!p.persistent || guardB k p.ctDuration p.budget s.ref .crash) &&
+      (!p.persistent || (guardB k p.ctDuration p.budget s.ref .crash && admitted k s.ref .crash)) &&
       !anyBad (views p s) &&
       match actors (views p s) with
       | [] => allIdle (views p s)

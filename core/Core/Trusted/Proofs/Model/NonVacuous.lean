@@ -30,7 +30,7 @@ def witnessMemory : Program where
   persistent := false
   inputs := fun _ => 0
 
-/-- Keys, wrapping, constant-time comparison, devices and arrival at a barrier. -/
+/-- Keys, wrapping, constant-time comparison, devices and arrival at a barrier, in a persistence domain. -/
 def witnessCrypto : Program where
   code := [.op (.alloc (.imm 60) (.imm 1) 0 .key 5 0 0), .op (.alloc (.imm 70) (.imm 1) 0 .data 0 0 1),
     .op (.alloc (.imm 80) (.imm 1) 0 .device 0 0 2), .op (.crypto 0 none 5 none 0), .op (.wrap 0 1),
@@ -40,11 +40,10 @@ def witnessCrypto : Program where
   dom0 := 0
   budget := fun _ => none
   ctDuration := 0
-  persistent := false
+  persistent := true
   inputs := fun _ => 0
 
-/-- Messages, clock, domains, locks, fences, barriers, jumps, suspension, grants and contexts, in a
-    persistence domain. -/
+/-- Messages, clock, domains, locks, fences, barriers, jumps, suspension, grants and contexts. -/
 def witnessControl : Program where
   code := [.op (.ask 1), .op (.recv 1 0 0 0), .op (.send 2 0 (.imm 0) 0 false none), .op (.clockRead 1),
     .op (.switchDomain 1), .op (.lockAcquire 3 1), .op (.lockRelease 3), .op (.fence .sc), .op (.arrive 7),
@@ -55,7 +54,7 @@ def witnessControl : Program where
   dom0 := 0
   budget := fun _ => none
   ctDuration := 0
-  persistent := true
+  persistent := false
   inputs := fun _ => 0
 
 /-- A program without instructions runs past its end at once. -/
@@ -82,14 +81,14 @@ theorem occursIdx {p : Program} (hp : Accepted p) {j i : Nat}
       exact ⟨s, e, t, r, h1, h2, h3, rfl⟩
 
 /-- A crash occurs at the start of the program in a persistence domain. -/
-theorem crash_occurs : ∃ s e t r', Reaches (MStep witnessControl) (Sys.init witnessControl) s ∧
-    MStep witnessControl s e t ∧ emit e = some r' ∧ r'.ctorIdx = Step.crash.ctorIdx := by
-  have hp := witnessControl_accepted
+theorem crash_occurs : ∃ s e t r', Reaches (MStep witnessCrypto) (Sys.init witnessCrypto) s ∧
+    MStep witnessCrypto s e t ∧ emit e = some r' ∧ r'.ctorIdx = Step.crash.ctorIdx := by
+  have hp := witnessCrypto_accepted
   unfold Accepted at hp
-  rw [show witnessControl.fuel = (witnessControl.fuel - 1) + 1 from rfl] at hp
+  rw [show witnessCrypto.fuel = (witnessCrypto.fuel - 1) + 1 from rfl] at hp
   simp only [runOk, Bool.and_eq_true] at hp
   obtain ⟨⟨⟨_, h2⟩, _⟩, _⟩ := hp
-  have hg := guardB_sound (bookInv_init witnessControl) (right_of_imp h2 rfl)
+  have hg := guardB_sound (bookInv_init witnessCrypto) (crash_guard h2 rfl)
   refine ⟨_, _, _, _, .refl _, .crash rfl ?_ hg, rfl, rfl⟩
   intro hf
   rcases hf with hh | hall
@@ -115,7 +114,7 @@ theorem coreRealization_nonVacuous : coreRealization.NonVacuous := by
   | takeBack =>
       exact ⟨witnessMemory, witnessMemory_accepted, occursIdx witnessMemory_accepted (j := 12) rfl⟩
   | endCtx => exact ⟨witnessMemory, witnessMemory_accepted, occursIdx witnessMemory_accepted (j := 13) rfl⟩
-  | crash => exact ⟨witnessControl, witnessControl_accepted, crash_occurs⟩
+  | crash => exact ⟨witnessCrypto, witnessCrypto_accepted, crash_occurs⟩
   | crypto => exact ⟨witnessCrypto, witnessCrypto_accepted, occursIdx witnessCrypto_accepted (j := 3) rfl⟩
   | wrap => exact ⟨witnessCrypto, witnessCrypto_accepted, occursIdx witnessCrypto_accepted (j := 4) rfl⟩
   | ctEq => exact ⟨witnessCrypto, witnessCrypto_accepted, occursIdx witnessCrypto_accepted (j := 5) rfl⟩

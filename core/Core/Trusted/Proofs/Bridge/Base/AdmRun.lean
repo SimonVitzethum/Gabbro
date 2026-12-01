@@ -80,16 +80,16 @@ theorem goodK_step {p : Program} {s t : Sys} {k : Book} {e : Option Ev} (hg : Go
           exact absurd (guardB_sound hinv (eventOk_guard hev)) hng
       | failed hr hi ho => exact (notBad _ (view_fail hr hi ho) hr.2.2.2).elim
       | fellOff hr hi => exact (notBad _ (view_fellOff hr hi) hr.2.2.2).elim
-      | crash _ _ hgc =>
+      | crash hp _ hgc =>
           have href := crash_apply_eq hgc.2.2.2.2.2.2.2.2.2.2.2.1.1
           refine ⟨?_, fun r' hr' => ?_⟩
           · show GoodK p { s with ref := Step.apply s.ref .crash } k
             rw [href]
             exact ⟨⟨n + 1, hrun0⟩, hinv⟩
           · cases hr'
-            exact ⟨hgc, rfl, rfl⟩
+            exact ⟨hgc, crash_adm h2 hp, rfl⟩
       | crashRefused hp _ hng =>
-          exact absurd (guardB_sound hinv (right_of_imp h2 hp)) hng
+          exact absurd (guardB_sound hinv (crash_guard h2 hp)) hng
 
 /-- Every run from a `GoodK` state emits an admitted reference run. -/
 theorem admRun_of_reaches {p : Program} {s u : Sys} {k : Book} {es : List (Option Ev)}
