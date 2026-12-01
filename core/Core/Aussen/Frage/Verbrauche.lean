@@ -277,7 +277,6 @@ theorem verbraucheFehlerBeendet_refuted : ¬ VerbraucheFehlerBeendetUebertragAus
       Leerzustand, Maschine.Zustand.start, c, ev, beq_self_eq_true, List.filter_cons_of_pos,
       List.filter_nil, List.nil_append, List.append_nil, Nat.zero_add, List.getElem?_cons_zero]
   have hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform ev := by
-    left
     intro t mem
     have singleton : t = (⟨handle, .read⟩ : Zugriff) := List.mem_singleton.mp mem
     subst singleton
