@@ -8,8 +8,13 @@
 
   Meaning change (non-vacuous restatement, strengthening only): both progress statements
   bind fairness to the ONE environment of the run
-  (`Laeufe E hU ρ ∧ FairLaeufe E.katalog hU ρ.hw`); the old `∀ h'` form was unsatisfiable
-  and is deleted. Both carry `SchedulerFair E ρ`, `VerdraengungKehrtZurueck E ρ`, the impl
+  (`Laeufe E hU ρ ∧ OsFair.FairOs E.katalog hU ρ.hw`); the old `∀ h'` form was unsatisfiable
+  and is deleted. The hardware premise is OS/hardware fairness only (`FairOs`: the
+  hardware-core rows plus the OS-row delivery, no environment rows, no scheduler axiom).
+  Both carry `SchedulerFair E ρ`, `VerdraengungKehrtZurueck E ρ` as per-run scheduling
+  properties OF THE ONE RUN (leg premise (b)): they are not assumed globally, and
+  `SchedulerFair` holds by construction on every `fairerZeit` run (`fairer_zeit_fair`,
+  leg existence (a) in `OsFair/FairOs.lean`). Both carry the impl
   bridge (ideal `geben` also fires on the implementation side) and the opportunity
   alignment (the holder meets opportunities on its dispatch core). Without the bridge
   (`E_wait`) or alignment (migrating holder), the release is not forced.
@@ -27,6 +32,7 @@ module
 
 public import Core.Fortschritt.SperrErhalt
 public import Core.Fortschritt.SperrGegenbeispiel
+public import Core.Fortschritt.OsFair.FairOs
 public import Core.Annahme.Annahme
 
 @[expose] public section
@@ -403,10 +409,14 @@ theorem bleibt_bricht_bei_absturz {ρ : Maschine.Lauf E} {l : L} {c : Kontext} {
     nomatch hcontra
 
 /-- RELEASE, RESTATED (MK-11, non-vacuous): the release stays a voluntary step of the
-    holder. Fairness is bound to the selected environment of the run. Two run premises close
-    the scheduling gap, both load-bearing: the impl bridge (ideal `geben` also fires on
-    the implementation side — `E_wait` refutes the bridge without it) and the opportunity
-    alignment (hardware fairness alone does not step a migrating holder).
+    holder. Fairness is the OS/hardware fairness of the selected environment of the run
+    (`OsFair.FairOs`, no environment rows, no scheduler axiom). Two run premises close
+    the scheduling gap, both load-bearing as properties OF THE ONE RUN: the impl bridge
+    (the state-local agreement that an ideal `geben` offer also fires on the
+    implementation side — `E_wait` refutes the bridge without it) and the opportunity
+    alignment (hardware fairness alone does not step a migrating holder; `SchedulerFair`
+    itself holds by construction on `fairerZeit` runs and is otherwise the per-run
+    scheduling premise).
     `halte_gibt_nicht_ab` stays the negative leg, `sperr_freigabe_ohne_abschnitt_widerlegt`
     the non-triviality leg for the section row. -/
 def SperrFreigabeAussage : Prop :=
@@ -416,7 +426,7 @@ def SperrFreigabeAussage : Prop :=
     (∀ t s', b ≤ t → ρ.zeit.zustand t = some s' → (s'.sperren l).besitzer = some h →
       SperrHalterBereit E s' l h) →
     HalteSchranken E ρ → E.schranken.halten l = some H → AbschnittWartefrei E →
-    Laeufe E hU ρ → FairLaeufe E.katalog hU ρ.hw →
+    Laeufe E hU ρ → OsFair.FairOs E.katalog hU ρ.hw →
     SchedulerFair E ρ → VerdraengungKehrtZurueck E ρ →
     (∀ t s w plan u, b ≤ t → ρ.zeit.zustand t = some s →
       E.system.ISchritt h s w [plan] u → plan.aktion = .sperre l .geben →
@@ -443,7 +453,7 @@ def SperrWarteFairAussage : Prop :=
     (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl F) (ρ : Maschine.Lauf E)
     (hU : Umgebung) (l : L) (c : Kontext) (i H a : Nat),
     Akzeptiert E → HalteSchranken E ρ → E.schranken.halten l = some H →
-    Laeufe E hU ρ → FairLaeufe E.katalog hU ρ.hw →
+    Laeufe E hU ρ → OsFair.FairOs E.katalog hU ρ.hw →
     SchedulerFair E ρ → VerdraengungKehrtZurueck E ρ →
     (∀ h t s', a ≤ t → ρ.zeit.zustand t = some s' → (s'.sperren l).besitzer = some h →
       SperrHalterBereit E s' l h) →
@@ -479,9 +489,9 @@ def SperrWarteFairAussage : Prop :=
     ticks each); the release premises from the two `geben` steps with directly counted
     `Kontextkosten`. -/
 def StarkeWarteLaufAussage : Prop :=
-  ∃ (E : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit) (h : Umgebung)
+  ∃     (E : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit) (h : Umgebung)
     (ρ : Maschine.Lauf E) (c : Kontext) (H a : Nat),
-    Akzeptiert E ∧ Laeufe E h ρ ∧ FairLaeufe E.katalog h ρ.hw ∧ HalteSchranken E ρ ∧
+    Akzeptiert E ∧ Laeufe E h ρ ∧ OsFair.FairOs E.katalog h ρ.hw ∧ HalteSchranken E ρ ∧
     E.schranken.halten () = some H ∧
     (∃ s, ρ.zeit.zustand a = some s ∧
       (∃ h', (s.sperren ()).besitzer = some h' ∧ h' ≠ c) ∧
