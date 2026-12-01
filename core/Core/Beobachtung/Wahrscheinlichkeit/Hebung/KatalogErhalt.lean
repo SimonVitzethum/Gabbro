@@ -201,14 +201,14 @@ theorem atomar_austauschSicht_unempfindlich {p : Plattform} {basis : AussenSicht
 theorem austauschUmgebung_antwort_unveraendert {k : Katalog} {h : Umgebung}
     (hardware : Hardware k h) (t u : Nat) (history : AussenVerlauf)
     (objekt : Objekt) (body : List UInt8) (q : Frage)
-    (selected : k.enthaelt (.endpoint q.endpoint))
+    (fixiert : wirdFixiert k q)
     (keineWirkung : q.handle.origin.object ≠ objekt ∨ koerperEmpfindlich q.operation = false) :
     (austauschUmgebung k h t objekt body).politik.antwort u history q =
       h.politik.antwort u history q := by
   by_cases cut : u = t
   · subst u
     simp only [austauschUmgebung_antwort, if_pos rfl]
-    rw [hardware.antwort t history q selected]
+    rw [hardware.antwort t history q fixiert]
     exact keineWirkung.elim atomar_austauschSicht_verschieden atomar_austauschSicht_unempfindlich
   · simp only [austauschUmgebung_antwort, if_neg cut]
 

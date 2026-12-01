@@ -8,7 +8,9 @@ public import Core.Katalog.Gleit
 
 namespace Gabbro.Core.Katalog
 
-/-- Closed row names. Their meanings are the corresponding catalogue declarations for the selected platform. -/
+/-- Closed row names. Their meanings are the corresponding catalogue declarations for the selected platform.
+    `os` is the host-OS row of a hosted program (syscall semantics, scheduling fairness);
+    firmware calls are never OS rows. It is the last constructor by the new-constructor rule. -/
 inductive Zeile where
   | target
   | cores
@@ -22,7 +24,41 @@ inductive Zeile where
   | zufall (id : Nat)
   | virtUnit
   | iommu
+  | os
   deriving DecidableEq, Repr
+
+/-- Hardware device endpoints answer as silicon: only they may fix answers besides the OS row.
+    Firmware endpoints (bios, uefi, psci, sbi), foreign callers (cProcess) and the hosted
+    endpoint itself are not hardware devices. -/
+def isHardwareEndpoint : Endpunkt → Bool
+  | .uart | .virtio => true
+  | .bios | .uefi | .psci | .sbi | .hosted | .cProcess => false
+
+theorem isHardwareEndpoint_uart : isHardwareEndpoint .uart = true := rfl
+
+theorem isHardwareEndpoint_virtio : isHardwareEndpoint .virtio = true := rfl
+
+theorem isHardwareEndpoint_firmware_sbi : isHardwareEndpoint .sbi = false := rfl
+
+theorem isHardwareEndpoint_fremdprozess : isHardwareEndpoint .cProcess = false := rfl
+
+theorem isHardwareEndpoint_hosted : isHardwareEndpoint .hosted = false := rfl
+
+/-- The OS row: the new `os` kind, with `.endpoint .hosted` as its legacy name during the
+    migration. Every other endpoint row (firmware, foreign callers, devices) is not an OS row. -/
+def isOsZeile : Zeile → Bool
+  | .os => true
+  | .endpoint e => e == .hosted
+  | .target | .cores | .interrupts | .mmu | .nativeFloat | .loader
+  | .persistence | .dauer _ _ | .zufall _ | .virtUnit | .iommu => false
+
+theorem isOsZeile_os : isOsZeile .os = true := rfl
+
+theorem isOsZeile_hosted : isOsZeile (.endpoint .hosted) = true := rfl
+
+theorem isOsZeile_firmware_sbi : isOsZeile (.endpoint .sbi) = false := by decide
+
+theorem isOsZeile_geraet_uart : isOsZeile (.endpoint .uart) = false := by decide
 
 def ZielZeilen : List Zeile := [.target, .cores, .interrupts, .mmu, .nativeFloat, .loader]
 
@@ -51,7 +87,7 @@ theorem Plattform.zufallZeilen_inhalt (p : Plattform) : p.zufallZeilen = [.zufal
 
 def Plattform.zeilen (p : Plattform) : List Zeile :=
   ZielZeilen ++ .persistence ::
-    (p.endpunkte.map Zeile.endpoint ++ p.dauerZeilen ++ (p.zufallZeilen ++ [.virtUnit, .iommu]))
+    (p.endpunkte.map Zeile.endpoint ++ p.dauerZeilen ++ (p.zufallZeilen ++ [.virtUnit, .iommu, .os]))
 
 structure Katalog where
   plattform : Plattform
@@ -61,6 +97,27 @@ structure Katalog where
 def Plattform.katalog (p : Plattform) : Katalog := ⟨p, p.zeilen⟩
 
 def Katalog.enthaelt (k : Katalog) (r : Zeile) : Prop := r ∈ k.zeilen
+
+/-- A question is answered by a fixing row: a hardware device with its selected endpoint row,
+    or the hosted question with the selected OS row. Firmware, foreign callers and all other
+    outside software never fix an answer. -/
+def wirdFixiert (k : Katalog) (q : Frage) : Prop :=
+  (k.enthaelt (.endpoint q.endpoint) ∧ isHardwareEndpoint q.endpoint = true) ∨
+    (q.endpoint = .hosted ∧ (k.enthaelt .os ∨ k.enthaelt (.endpoint .hosted)))
+
+theorem wirdFixiert_firmware_sbi (k : Katalog) (q : Frage) (eq : q.endpoint = .sbi) :
+    ¬ wirdFixiert k q := by
+  simp only [wirdFixiert, isHardwareEndpoint, eq, reduceCtorEq, Bool.false_eq_true,
+    false_and, false_or]
+  intro h
+  exact absurd h (by decide)
+
+theorem wirdFixiert_fremdprozess (k : Katalog) (q : Frage) (eq : q.endpoint = .cProcess) :
+    ¬ wirdFixiert k q := by
+  simp only [wirdFixiert, isHardwareEndpoint, eq, reduceCtorEq, Bool.false_eq_true,
+    false_and, false_or]
+  intro h
+  exact absurd h (by decide)
 
 instance (k : Katalog) (r : Zeile) : Decidable (k.enthaelt r) :=
   inferInstanceAs (Decidable (r ∈ k.zeilen))
@@ -87,29 +144,12 @@ theorem Plattform.katalog_wohlgeformt (p : Plattform) : KatalogWohlgeformt p.kat
   ⟨p.zeilen_nodup, fun _ h => List.mem_append_left _ h, fun _ h => h,
     ziele_gut p, systemAbi_gut p, geraete_gut p⟩
 
-/-- Pinned catalogue data (PERFECT-MODEL §4, step M10): the objects a platform row
-    declares stable between check and commit. The approved rows declare the `cProcess`
-    object 1 stable; every other object stays unstable. -/
-def Plattform.stabileObjekte : Plattform → List Objekt
-  | .x86_64 => [⟨.cProcess, 1⟩]
-  | .aarch64 => [⟨.cProcess, 1⟩]
-  | .riscv64 => [⟨.cProcess, 1⟩]
-
-/-- A row declares stability for the object: membership in its pinned stable set. -/
-def Plattform.stabilGemeldet (p : Plattform) (o : Objekt) : Prop :=
-  o ∈ p.stabileObjekte
-
-/-- The hardware/environment assumption of the row assures stability exactly for the
-    objects the row declares stable. -/
-def Plattform.stabilZugesichert (p : Plattform) (o : Objekt) : Prop :=
-  o ∈ p.stabileObjekte
-
 /-- Look up a maximum in a selected row. Random-source rows carry no duration maximum.
     Approval of the selection is a separate catalogue rule. -/
 def Katalog.dauerMaximum (k : Katalog) (id : Nat) : Option Nat :=
   k.zeilen.findSome? fun
     | .dauer n max => if n = id then some max else none
     | .target | .cores | .interrupts | .mmu | .nativeFloat | .loader | .endpoint _ | .persistence
-    | .zufall _ | .virtUnit | .iommu => none
+    | .zufall _ | .virtUnit | .iommu | .os => none
 
 end Gabbro.Core.Katalog

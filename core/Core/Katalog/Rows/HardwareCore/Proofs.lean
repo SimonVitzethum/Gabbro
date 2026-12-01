@@ -69,7 +69,8 @@ theorem hardwareCore_strict_x86 :
       apply List.mem_append_left
       apply List.mem_map_of_mem
       exact List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))
-    have eqn := hw.antwort 0 [] q selected
+    have fixiert : wirdFixiert k q := Or.inr ⟨hqend, Or.inr selected⟩
+    have eqn := hw.antwort 0 [] q fixiert
     have eqn' : Entscheidung.warten = atomar Plattform.x86_64 s q := by
       simpa only [h, h0, Umgebung.referenz, k, sicht, Plattform.katalog] using eqn
     rw [hatomar] at eqn'

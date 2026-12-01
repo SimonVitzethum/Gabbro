@@ -42,7 +42,7 @@ structure FairOs (k : Katalog) (h : Umgebung) (run : HwLauf) : Prop where
   gueltig : ∀ i, AngebotGueltig k h (run.angebot i) (run.interruptUrsprung i)
   kerne : kerneSchreiten h.kernzahl (fun i => (run.angebot i).core)
   interrupts : ∀ c, c < h.kernzahl → ∀ cut, ∃ i, cut ≤ i ∧ (run.angebot i).interrupt c = true
-  osAuslieferung : k.enthaelt (.endpoint .hosted) →
+  osAuslieferung : (k.enthaelt .os ∨ k.enthaelt (.endpoint .hosted)) →
     ∀ cut, ∃ i, cut ≤ i ∧ (run.angebot i).delivery .hosted = true
   medium : k.enthaelt .persistence → ∀ cut, ∃ i, cut ≤ i ∧ (run.angebot i).medium = true
   cycles : ∀ i j, i ≤ j → (run.angebot i).cycles ≤ (run.angebot j).cycles
@@ -57,7 +57,7 @@ theorem fairLaeufe_zu_fairOs {k : Katalog} {h : Umgebung} {run : HwLauf}
     gueltig := fair.gueltig
     kerne := fair.kerne
     interrupts := fair.interrupts
-    osAuslieferung := fun sel cut => fair.auslieferung .hosted sel cut
+    osAuslieferung := fun sel cut => fair.auslieferung sel cut
     medium := fair.medium
     cycles := fair.cycles
     zeit := fair.zeit }

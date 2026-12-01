@@ -9,14 +9,14 @@
   unbounded outside events — EVERY value of the declared type is possible — and no
   safety, flow or erasure leg rests on them.
 
-  This module separates the rows at the proposition level, without touching the pinned
-  row inductive: `isOsEndpoint` names exactly one OS endpoint (`.hosted`: syscalls and
-  scheduling of the host); every firmware endpoint (`.bios`, `.uefi`, `.psci`, `.sbi`),
-  every device endpoint and `.cProcess` is a non-OS endpoint. `OsAnnahmeAussage`
-  constrains ONLY the hosted answers; `FremdAntwortUnbeschraenktAussage` and
-  `FirmwareAntwortUnbeschraenktAussage` show that non-OS answers range over every value
-  of their declared type. The future `Zeile.os` constructor (own row kind) replaces
-  `.endpoint .hosted` as the name of the OS row; firmware calls never become OS rows.
+  This module separates the rows at the proposition level: `isOsEndpoint` names exactly
+  one OS endpoint (`.hosted`: syscalls and scheduling of the host); every firmware
+  endpoint (`.bios`, `.uefi`, `.psci`, `.sbi`), every device endpoint and `.cProcess`
+  is a non-OS endpoint. `OsAnnahmeAussage` constrains ONLY the hosted answers;
+  `FremdAntwortUnbeschraenktAussage` and `FirmwareAntwortUnbeschraenktAussage` show that
+  non-OS answers range over every value of their declared type. `Zeile.os` (with
+  `isOsZeile`, where `.endpoint .hosted` is its legacy name) is the own row kind of the
+  OS row; firmware calls never become OS rows.
 -/
 module
 
@@ -56,12 +56,15 @@ theorem isOsEndpoint_geraet_virtio : isOsEndpoint .virtio = false := rfl
 theorem isOsEndpoint_iff (e : Endpunkt) : isOsEndpoint e = true ↔ e = .hosted := by
   cases e <;> decide
 
-/-- The OS row at the proposition level, until `Zeile.os` names it as its own row kind:
-    the hosted endpoint row, and nothing else. Firmware rows are never OS rows. -/
+/-- The OS row: the new `os` kind, with the hosted endpoint row as its legacy name.
+    Firmware rows are never OS rows. -/
 def isOsRow : Zeile → Bool
+  | .os => true
   | .endpoint e => isOsEndpoint e
   | .target | .cores | .interrupts | .mmu | .nativeFloat | .loader | .persistence
   | .dauer _ _ | .zufall _ | .virtUnit | .iommu => false
+
+theorem isOsRow_os : isOsRow .os = true := rfl
 
 theorem isOsRow_hosted : isOsRow (.endpoint .hosted) = true := rfl
 
@@ -88,10 +91,8 @@ def OsAnnahmeAussage (k : Katalog) (h : Umgebung) : Prop :=
 theorem osAnnahme_schwaecher {k : Katalog} {h : Umgebung} (hw : Hardware k h) :
     OsAnnahmeAussage k h := by
   refine ⟨hw.katalog, fun time history q he sel => ?_⟩
-  have sel' : k.enthaelt (.endpoint q.endpoint) := by
-    rw [he]
-    exact sel
-  exact hw.antwort time history q sel'
+  have fixiert : wirdFixiert k q := Or.inr ⟨he, Or.inr sel⟩
+  exact hw.antwort time history q fixiert
 
 /-- The OS assumption is satisfiable: the reference environment meets it. -/
 theorem osAnnahme_erfuellbar :
