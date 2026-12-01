@@ -211,12 +211,11 @@ theorem einheitVon_fair_lauf_erfuellbar (P : Katalog.Plattform) (t : Ast.Unit)
       Maschine.VerdraengungKehrtZurueck (einheitVon P t) ρ := by
   have wohlgeformt : Katalog.KatalogWohlgeformt (einheitVon P t).katalog :=
     Annahme.akzeptiert_katalog _ akzeptiert
-  have hformat : Katalog.Bildformat.elf ∈ P.ziel.imageFormats :=
-    (Katalog.ziele_gut P).2.2.2.2.2.2.2.2.2
+  have hformat : Katalog.elfBild ∈ P.ziel.imageFormats := Katalog.ziele_elf P
   have gueltig : (einheitVon P t).bild.gueltig
       (einheitVon P t).katalog.plattform.ziel := by
     have hbild : (einheitVon P t).bild =
-        ⟨.elf, fun a => if a = 0 then some 0 else none, [0]⟩ := rfl
+        ⟨Katalog.elfBild, fun a => if a = 0 then some 0 else none, [0]⟩ := rfl
     rw [hbild]
     have hplat : (einheitVon P t).katalog.plattform = P := rfl
     rw [hplat]

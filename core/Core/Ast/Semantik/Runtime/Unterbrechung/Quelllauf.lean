@@ -68,7 +68,7 @@ theorem quellhandler_rueckkehr_erfuellbar :
     rfl
   let E := p.einheit .x86_64
   have image : E.bild.gueltig E.katalog.plattform.ziel := by
-    rcases ziele_gut Plattform.x86_64 with ⟨_, _, _, _, _, _, _, _, _, elf⟩
+    have elf := ziele_elf Plattform.x86_64
     refine ⟨elf, ?_, ?_⟩
     · intro a byte present
       change (if a = 0 then some 0 else none) = some byte at present

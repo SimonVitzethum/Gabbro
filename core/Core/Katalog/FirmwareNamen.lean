@@ -49,4 +49,41 @@ instance (row : FirmwareZeile) (k : Katalog) (abi : DienstAbi) :
     Decidable (row.zugelassen k abi) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
+/-- The core-start mechanism of each row resolves: the x86 row signals directly,
+    the AArch64 and RISC-V rows ask the firmware row their mechanism names, and
+    both named rows are selected; no row carries an unknown name. -/
+def KernstartAufgeloestAussage : Prop :=
+  Plattform.x86_64.ziel.coreStart.mechanismus = .ipi ∧
+  Plattform.aarch64.ziel.coreStart.mechanismus = .firmwareAnfrage "psci" 0xC4000003 ∧
+  Plattform.riscv64.ziel.coreStart.mechanismus = .firmwareAnfrage "sbi" 0 ∧
+  (∀ row : FirmwareZeile, row.name = "psci" →
+    Plattform.aarch64.katalog.enthaelt (.endpoint row.endpunkt)) ∧
+  (∀ row : FirmwareZeile, row.name = "sbi" →
+    Plattform.riscv64.katalog.enthaelt (.endpoint row.endpunkt)) ∧
+  ¬ ∃ row : FirmwareZeile, row.name = "tpm"
+
+theorem kernstartAufgeloest : KernstartAufgeloestAussage := by
+  refine ⟨rfl, rfl, rfl, ?_, ?_, ?_⟩
+  · intro row h
+    have eq : row = .psci :=
+      FirmwareZeile.name_injective (show row.name = FirmwareZeile.psci.name from h)
+    subst eq
+    decide
+  · intro row h
+    have eq : row = .sbi :=
+      FirmwareZeile.name_injective (show row.name = FirmwareZeile.sbi.name from h)
+    subst eq
+    decide
+  · intro h
+    obtain ⟨row, hr⟩ := h
+    cases row <;> simp only [FirmwareZeile.name, String.reduceEq] at hr
+
+/-- The premises of the resolved core start hold jointly: the AArch64 row asks
+    the selected psci row. -/
+theorem kernstartAufgeloest_erfuellbar :
+    ∃ (p : Plattform) (row : FirmwareZeile),
+      p.ziel.coreStart.mechanismus = .firmwareAnfrage row.name 0xC4000003 ∧
+        p.katalog.enthaelt (.endpoint row.endpunkt) :=
+  ⟨.aarch64, .psci, rfl, by decide⟩
+
 end Gabbro.Core.Katalog

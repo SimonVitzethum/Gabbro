@@ -21,7 +21,7 @@ open Gabbro.Core.Maschine.I
 
 
 
-def falsifizierbaresBild : Bild := ⟨.elf, fun a => if a = 0 then some 0 else none, [0]⟩
+def falsifizierbaresBild : Bild := ⟨elfBild, fun a => if a = 0 then some 0 else none, [0]⟩
 
 def falsifizierbarerEintrag : Kontext := Kontext.faden 0
 
