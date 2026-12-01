@@ -13,7 +13,7 @@ namespace Gabbro.Core.Bridge
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-open Gabbro.Core.Model (Book admitted admittedStep Program Sys)
+open Gabbro.Core.Model (Book admitted admittedStep Program Sys BookInv)
 
 /-- An event list whose synchronisation goes forward is a well-formed execution. -/
 theorem wellFormed_ofList {L : List Ev} {d0 : Ctx → Nat} {m0 : Nat → List Ctx}
