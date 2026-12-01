@@ -72,7 +72,8 @@ def allIdle (vs : List (Ctx × View)) : Bool :=
     from a grant to another receiver); a lock is acquired only when free; an allocation overlaps no earlier
     allocation; no access or send cites an answer; a barrier group has one member; a jump goes to a target
     its own context declared; a domain switch leaves no secret cell of the domain; a take-back and a
-    device phase change go through a public cell and a usable handle. -/
+    device phase change go through a public cell and a usable handle, and a wrap writes into a cell of the
+    acting context. -/
 def admitted (k : Book) (s : State) : Step → Bool
   | .grant c d _ a => decide (c = d) && a.isNone
   | .lockAcquire _ l _ => decide (s.locks l = none)
@@ -87,6 +88,7 @@ def admitted (k : Book) (s : State) : Step → Bool
       decide (cell.owner = s.dom c → cell.label = 0)
   | .takeBack c via => usableB s c via && optAllB (s.cells via.loc) fun cell => decide (cell.label = 0)
   | .devicePhase c dev _ => (s.held c).any fun cap => usableB s c cap && decide (cap.loc = dev ∧ cap.write = true)
+  | .wrap c _ dest => (s.held c).any fun cap => usableB s c cap && decide (cap.loc = dest)
   | _ => true
 
 /-- The guarantees of the step an event names hold, as decided on the records `k`, and the step keeps the
