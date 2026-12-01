@@ -69,7 +69,7 @@ def allIdle (vs : List (Ctx × View)) : Bool :=
 
 /-- The rules acceptance adds where machines A and B would still differ, so that the run read as events
     of B is consistent: a grant stays with the acting context and cites no answer (B has no synchronisation
-    from a grant to another receiver); a lock is acquired only when free; an allocation overlaps no earlier
+    from a grant to another receiver); a lock is acquired only when free and at most once; an allocation overlaps no earlier
     allocation; no access or send cites an answer and an access is an event of
     its own context; a join waits for an ended context; a barrier group has one member; a jump goes to a target
     its own context declared; a domain switch leaves no secret cell of the domain; a take-back and a
@@ -78,7 +78,7 @@ def allIdle (vs : List (Ctx × View)) : Bool :=
     and was not started before. -/
 def admittedStep (k : Book) (s : State) : Step → Bool
   | .grant c d _ a => decide (c = d) && a.isNone
-  | .lockAcquire _ l _ => decide (s.locks l = none)
+  | .lockAcquire _ l _ => decide (s.locks l = none) && decide (l ∉ k.lockNames)
   | .alloc _ base size .. => k.allocs.all fun b => optAllB (s.cells b) fun cell =>
       decide (b + cell.size ≤ base ∨ base + size ≤ b)
   | .access c _ ev a _ => a.isNone && decide (ev.ctx = c)
