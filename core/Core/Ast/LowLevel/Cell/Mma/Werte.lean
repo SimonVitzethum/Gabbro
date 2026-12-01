@@ -5,6 +5,8 @@ public import Core.Ast.LowLevel.Cell.Value
 public import Core.Katalog.Rows.Form
 public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
+public import Mathlib.Algebra.Order.Monoid.NatCast
+public import Mathlib.Algebra.Order.ZeroLEOne
 
 @[expose] public section
 
