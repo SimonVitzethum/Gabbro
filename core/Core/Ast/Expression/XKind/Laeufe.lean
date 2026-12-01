@@ -320,7 +320,7 @@ theorem xImplGiltImmer (p : Fragment) (e : XUmgebung) (qs : List XPraedikat)
         rw [heq, hzt] at hs'
         have hss : s = s' := by cases hs'; rfl
         subst hss
-        exact ih s hzt q hmem
+        exact ih s hzt
       | schritt _ h =>
         rw [hzt, hs'] at h
         cases h with
@@ -329,11 +329,11 @@ theorem xImplGiltImmer (p : Fragment) (e : XUmgebung) (qs : List XPraedikat)
           | kontext _ _ hregel haus =>
             obtain ⟨b, hb_head, hb_impl⟩ := hregel
             exact xKontextSchrittImpl_erhaelt _ _ _ ok _ hb_head hb_impl haus q hmem
-              (ih s hzt q hmem)
+              (ih s hzt)
           | antwort _ h =>
-            exact xAntwortSchritt_erhaelt h q e (ih s hzt q hmem)
+            exact xAntwortSchritt_erhaelt h q e (ih s hzt)
           | interrupt _ h =>
-            exact xInterruptSchritt_erhaelt h q e (ih s hzt q hmem)
+            exact xInterruptSchritt_erhaelt h q e (ih s hzt)
           | absturz h =>
             exact xAbsturzSchritt_startet _ _ _ ok _ h rfl q hmem
           | iommu => exact (Bool.false_ne_true (by assumption)).elim
