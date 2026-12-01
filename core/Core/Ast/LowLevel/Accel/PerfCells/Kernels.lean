@@ -93,7 +93,6 @@ theorem perfPipeline_erfuellbar : PerfPipelineKernelAussage := by
   · rfl
   · rfl
   · rfl
-  · rfl
 
 /-- Counterprogram one: a shuffle on a lane-dependent path is refused instead
     of splitting the subgroup. -/
