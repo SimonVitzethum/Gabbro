@@ -15,14 +15,14 @@ theorem rtMemoryIsolation : RtMemoryIsolationAussage := by
   simp only [evaluateTrace] at heval
   cases hAdm : traceAdmissible state tlas with
   | false =>
-      simp only [hAdm, if_true] at heval
+      simp only [eq_self_iff_true, hAdm, if_true] at heval
       cases heval
       simp only [RtOutcome.channel] at hchan
       cases hchan
   | true =>
       have hCond : (traceAdmissible state tlas = false) = False := by
         simp only [hAdm, reduceCtorEq]
-      simp only [hCond, if_false] at heval
+      simp only [eq_self_iff_true, hCond, if_false] at heval
       have hHeld : regionsHeld state = true := by
         have hmem := (traceAdmissible_iff state tlas).1 hAdm
         exact hmem.2.2
@@ -110,7 +110,7 @@ theorem rtBudget : RtBudgetAussage := by
       have hcond : (state.dispatch.completionAnswer = true ∧
         state.dispatch.fenceValue ≥ entry.fence) = False := by
         simp only [hready, reduceCtorEq]
-      simp only [hcond, if_false, hbudget, if_true] at heval
+      simp only [eq_self_iff_true, hcond, if_false, hbudget, if_true] at heval
       cases heval
       rfl
 

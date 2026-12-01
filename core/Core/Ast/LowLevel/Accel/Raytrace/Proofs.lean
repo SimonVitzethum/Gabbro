@@ -171,33 +171,20 @@ theorem rtDepthBound : RtDepthBoundAussage := by
       rw [hok] at hcon
       cases hcon
     rw [if_neg hc, if_neg hb] at heval
-    cases hres : result with
-    | ignore =>
-        simp only [hres, Option.some.injEq] at heval
-        rcases heval with ⟨rfl, rfl⟩
-        exact ⟨rfl, rfl⟩
-    | accept =>
-        simp only [hres, Option.some.injEq] at heval
-        rcases heval with ⟨rfl, rfl⟩
-        exact ⟨rfl, rfl⟩
-    | terminate =>
-        simp only [hres, Option.some.injEq] at heval
-        rcases heval with ⟨rfl, rfl⟩
-        exact ⟨rfl, rfl⟩
+    cases hres : result <;> cases heval <;> exact ⟨rfl, rfl⟩
   · intro state geom body result handler hdepth
     have hdec : decide (state.depth + (bodyTraceCalls body + 1) ≤
         declDepthBound state.geoms) = false :=
       decide_eq_false_iff_not.mpr (by omega)
     have hb : bounceBudgetOk state body true = false := by
-      simp only [bounceBudgetOk, hdec, if_true, Bool.false_and]
+      simp only [eq_self_iff_true, bounceBudgetOk, hdec, if_true, Bool.false_and]
     unfold executeHit
     cases hc : claimPayloadAdmissible state body true with
-    | true => simp only [hc, reduceCtorEq, if_false, hb, if_true]
-    | false => simp only [hc, if_true]
+    | true => simp only [eq_self_iff_true, hc, reduceCtorEq, if_false, hb, if_true]
+    | false => simp only [eq_self_iff_true, hc, if_true]
 
 theorem raytraceDepthRefused_erfuellbar : RtDepthRefusedErfuellbarAussage := by
-  refine ⟨{ geoms := [⟨.triangle, some [], none, none⟩], depth := 1,
-    dispatch := { budget := 1 } }, 0, [], .accept, 99, by decide, rfl⟩
+  refine ⟨{ geoms := [⟨.triangle, some [], none, none⟩], depth := 1, dispatch := { budget := 1 } }, 0, [], .accept, 99, by decide, rfl⟩
 
 theorem rtCostBound : RtCostBoundAussage := by
   constructor
@@ -205,44 +192,32 @@ theorem rtCostBound : RtCostBoundAussage := by
     unfold executeHit at heval
     cases hc : claimPayloadAdmissible state body isClosest with
     | false =>
-        simp only [hc, if_true] at heval
+        simp only [eq_self_iff_true, hc, if_true] at heval
         cases heval
         simp only [RtOutcome.channel] at hchan
         cases hchan
     | true =>
         cases hb : bounceBudgetOk state body isClosest with
         | false =>
-            simp only [hc, reduceCtorEq, if_false, hb, if_true] at heval
+            simp only [eq_self_iff_true, hc, reduceCtorEq, if_false, hb, if_true] at heval
             cases heval
             simp only [RtOutcome.channel] at hchan
             cases hchan
         | true =>
-            simp only [hc, reduceCtorEq, if_false, hb, if_false] at heval
-            cases hres : result with
-            | ignore =>
-                simp only [hres, Option.some.injEq] at heval
-                rcases heval with ⟨rfl, rfl⟩
-                rfl
-            | accept =>
-                simp only [hres, Option.some.injEq] at heval
-                rcases heval with ⟨rfl, rfl⟩
-                rfl
-            | terminate =>
-                simp only [hres, Option.some.injEq] at heval
-                rcases heval with ⟨rfl, rfl⟩
-                rfl
+            simp only [eq_self_iff_true, hc, reduceCtorEq, if_false, hb, if_false] at heval
+            cases hres : result <;> cases heval <;> rfl
   · intro state geom body isClosest result handler hcost
     have hdec : decide (state.cost + (bodyCost body + 1) ≤
         state.dispatch.budget) = false :=
       decide_eq_false_iff_not.mpr (by omega)
     have hb : bounceBudgetOk state body isClosest = false := by
       cases isClosest <;>
-        simp only [bounceBudgetOk, hdec, if_true, if_false,
+        simp only [eq_self_iff_true, bounceBudgetOk, hdec, if_true, if_false,
           Bool.and_false, Bool.true_and]
     unfold executeHit
     cases hc : claimPayloadAdmissible state body isClosest with
-    | true => simp only [hc, reduceCtorEq, if_false, hb, if_true]
-    | false => simp only [hc, if_true]
+    | true => simp only [eq_self_iff_true, hc, reduceCtorEq, if_false, hb, if_true]
+    | false => simp only [eq_self_iff_true, hc, if_true]
 
 theorem raytraceCostRefused_erfuellbar : RtCostRefusedErfuellbarAussage := by
   refine ⟨{ cost := 5, dispatch := { budget := 5 } }, 0, [], false, .accept, 99,
@@ -255,7 +230,7 @@ theorem rtPayloadLinear : RtPayloadLinearAussage := by
     | true =>
         have hc : claimPayloadAdmissible state body false = false := by
           simp only [claimPayloadAdmissible, hw, Bool.not_true]
-        simp only [executeHit, hc, if_true] at heval
+        simp only [eq_self_iff_true, executeHit, hc, if_true] at heval
         cases heval
         simp only [RtOutcome.channel] at hchan
         cases hchan
@@ -264,19 +239,18 @@ theorem rtPayloadLinear : RtPayloadLinearAussage := by
           simp only [claimPayloadAdmissible, hw, Bool.not_false]
         cases hb : bounceBudgetOk state body false with
         | false =>
-            simp only [executeHit, hc, reduceCtorEq, if_false, hb, if_true] at heval
+            simp only [eq_self_iff_true, executeHit, hc, reduceCtorEq, if_false, hb, if_true] at heval
             cases heval
             simp only [RtOutcome.channel] at hchan
             cases hchan
         | true =>
-            simp only [executeHit, hc, reduceCtorEq, if_false, hb, if_false,
-              Option.some.injEq] at heval
-            rcases heval with ⟨rfl, rfl⟩
-            rw [hw]
+            simp only [eq_self_iff_true, executeHit, hc, reduceCtorEq, if_false, hb, if_false] at heval
+            cases heval
+            simp only [hw, reduceCtorEq, if_false]
   · intro state geom body handler hwrites
     have hc : claimPayloadAdmissible state body false = false := by
       simp only [claimPayloadAdmissible, hwrites, Bool.not_true]
-    simp only [executeHit, hc, if_true]
+    simp only [eq_self_iff_true, executeHit, hc, if_true]
   · intro state geom body handler next outcome hclaim hok hwrites heval
     unfold executeHit at heval
     have hc : ¬ claimPayloadAdmissible state body true = false := by
@@ -288,39 +262,37 @@ theorem rtPayloadLinear : RtPayloadLinearAussage := by
       rw [hok] at hcon
       cases hcon
     rw [if_neg hc, if_neg hb] at heval
-    simp only [Option.some.injEq] at heval
-    rcases heval with ⟨rfl, rfl⟩
+    cases heval
     refine ⟨?_, rfl⟩
-    simp only [hwrites, if_true]
+    simp only [hwrites, eq_self_iff_true, reduceCtorEq, if_true, if_false]
   · intro state geom body geom2 body2 handler next outcome hwrites heval hchan
       hclaim2 hok2 hwrites2
     have hw : next.writer = some geom := by
       unfold executeHit at heval
       cases hc1 : claimPayloadAdmissible state body true with
       | false =>
-          simp only [hc1, if_true] at heval
+          simp only [eq_self_iff_true, hc1, if_true] at heval
           cases heval
           simp only [RtOutcome.channel] at hchan
           cases hchan
       | true =>
           cases hb1 : bounceBudgetOk state body true with
           | false =>
-              simp only [hc1, reduceCtorEq, if_false, hb1, if_true] at heval
+              simp only [eq_self_iff_true, hc1, reduceCtorEq, if_false, hb1, if_true] at heval
               cases heval
               simp only [RtOutcome.channel] at hchan
               cases hchan
           | true =>
-              simp only [hc1, reduceCtorEq, if_false, hb1, if_false,
-                Option.some.injEq] at heval
-              rcases heval with ⟨rfl, rfl⟩
-              simp only [hwrites, if_true]
+              simp only [eq_self_iff_true, hc1, reduceCtorEq, if_false, hb1, if_false] at heval
+              cases heval
+              simp only [hwrites, eq_self_iff_true, reduceCtorEq, if_true, if_false]
     have hclaim : claimPayloadAdmissible next body2 true = false := by
-      simp only [claimPayloadAdmissible, hwrites2, if_true, hw,
+      simp only [eq_self_iff_true, claimPayloadAdmissible, hwrites2, if_true, hw,
         Option.isNone_some]
-    simp only [executeHit, hclaim, if_true]
+    simp only [eq_self_iff_true, executeHit, hclaim, if_true]
   · intro state geom body handler next outcome hwrites heval hchan
     have hwnone : (releasePayload next).writer = none := rfl
-    simp only [claimPayloadAdmissible, hwrites, if_true, hwnone,
+    simp only [eq_self_iff_true, claimPayloadAdmissible, hwrites, if_true, hwnone,
       Option.isNone_none]
 
 theorem raytracePayloadRefused_erfuellbar : RtPayloadRefusedErfuellbarAussage := by
@@ -340,12 +312,12 @@ theorem rtInstanceBuilt : RtInstanceBuiltAussage := by
     unfold evaluateBuildTlas at heval
     cases hb : buildTlasAdmissible state tlas insts with
     | false =>
-        simp only [hb, if_true] at heval
+        simp only [eq_self_iff_true, hb, if_true] at heval
         cases heval
         simp only [RtOutcome.channel] at hchan
         cases hchan
     | true =>
-        simp only [hb, reduceCtorEq, if_false] at heval
+        simp only [eq_self_iff_true, hb, reduceCtorEq, if_false] at heval
         cases heval
         exact ((buildTlasAdmissible_iff state tlas insts).1 hb).2
   · intro state tlas insts handler entry hmem hnot
@@ -356,7 +328,7 @@ theorem rtInstanceBuilt : RtInstanceBuiltAussage := by
       | false => rfl
     have hab : buildTlasAdmissible state tlas insts = false := by
       simp only [buildTlasAdmissible, hallFalse, Bool.and_false]
-    simp only [evaluateBuildTlas, hab, if_true]
+    simp only [eq_self_iff_true, evaluateBuildTlas, hab, if_true]
 
 theorem raytraceInstanceRefused_erfuellbar : RtInstanceRefusedErfuellbarAussage := by
   refine ⟨{ built := [10] }, 12, [(99, true, 1)], 99,
@@ -368,19 +340,19 @@ theorem rtRefit : RtRefitAussage := by
     unfold evaluateRefit at heval
     cases hb : refitAdmissible state target source with
     | false =>
-        simp only [hb, if_true] at heval
+        simp only [eq_self_iff_true, hb, if_true] at heval
         cases heval
         simp only [RtOutcome.channel] at hchan
         cases hchan
     | true =>
-        simp only [hb, reduceCtorEq, if_false] at heval
+        simp only [eq_self_iff_true, hb, reduceCtorEq, if_false] at heval
         cases heval
         have htop := (refitAdmissible_iff state target source).1 hb
         exact ⟨htop.1, htop.2, rfl⟩
   · intro state target source handler hdisj
     cases hfind : blasSourceOf state target with
     | none =>
-        simp only [evaluateRefit, refitAdmissible, hfind, if_true]
+        simp only [eq_self_iff_true, evaluateRefit, refitAdmissible, hfind, if_true]
     | some recorded =>
         have hfalse : decide (target ∈ state.built ∧ recorded = source) = false := by
           cases hdisj with
@@ -389,7 +361,7 @@ theorem rtRefit : RtRefitAussage := by
           | inr hne =>
               exact decide_eq_false_iff_not.mpr
                 (fun h => hne (h.2 ▸ hfind))
-        simp only [evaluateRefit, refitAdmissible, hfind, hfalse, if_true]
+        simp only [eq_self_iff_true, evaluateRefit, refitAdmissible, hfind, hfalse, if_true]
 
 theorem raytraceRefitRefused_erfuellbar : RtRefitRefusedErfuellbarAussage := by
   constructor
@@ -440,7 +412,7 @@ theorem rtReorderPerm : RtReorderPermAussage := by
     have hf : reorderAdmissible keys hits = false := by
       simp only [reorderAdmissible, decide_eq_false_iff_not]
       exact hne
-    simp only [evaluateReorder, hf, if_true]
+    simp only [eq_self_iff_true, evaluateReorder, hf, if_true]
 
 theorem raytraceReorderRefused_erfuellbar : RtReorderRefusedErfuellbarAussage := by
   refine ⟨[1], [7, 8], 99, by decide, by decide⟩
