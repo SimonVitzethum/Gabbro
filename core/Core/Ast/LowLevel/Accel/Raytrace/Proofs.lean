@@ -7,6 +7,8 @@ public import Core.Ast.LowLevel.Accel.Raytrace.Lemmas
 
 namespace Gabbro.Core.Ast.LowLevel.Raytracing
 
+open Gabbro.Core.Katalog
+
 theorem rtDecl_print : RtDeclPrintAussage := by
   intro form tree
   exact rtDecl_production_print tree
@@ -194,7 +196,7 @@ theorem rtDepthBound : RtDepthBoundAussage := by
     have hdec : decide (state.depth + 1 ≤ state.maxDepth) = false :=
       decide_eq_false_iff_not.mpr (by omega)
     have hb : bounceBudgetOk state true = false := by
-      simp only [bounceBudgetOk, hdec, Bool.false_and]
+      simp only [bounceBudgetOk, hdec, if_true, Bool.false_and]
     unfold executeHit
     cases hc : claimPayloadAdmissible state true with
     | true => simp only [hc, reduceCtorEq, if_false, hb, if_true]
@@ -240,7 +242,8 @@ theorem rtCostBound : RtCostBoundAussage := by
       decide_eq_false_iff_not.mpr (by omega)
     have hb : bounceBudgetOk state isClosest = false := by
       cases isClosest <;>
-        simp only [bounceBudgetOk, hdec, Bool.and_false, Bool.true_and]
+        simp only [bounceBudgetOk, hdec, if_true, if_false,
+          Bool.and_false, Bool.true_and]
     unfold executeHit
     cases hc : claimPayloadAdmissible state isClosest with
     | true => simp only [hc, reduceCtorEq, if_false, hb, if_true]
@@ -299,7 +302,7 @@ theorem rtPayloadLinear : RtPayloadLinearAussage := by
               rcases heval with ⟨rfl, rfl⟩
               rfl
     have hclaim : claimPayloadAdmissible next true = false := by
-      simp only [claimPayloadAdmissible, hw]
+      simp only [claimPayloadAdmissible, hw, Option.isNone_some]
     constructor
     · exact hclaim
     · simp only [executeHit, hclaim, if_true]
@@ -335,8 +338,8 @@ theorem rtInstanceBuilt : RtInstanceBuiltAussage := by
     have hallFalse : allInstancesBuilt state insts = false := by
       cases h : allInstancesBuilt state insts with
       | true =>
-          exact (((allInstancesBuilt_iff state insts).1 h) entry hmem) hnot).elim
-      | false => rfl
+          exact (hnot (((allInstancesBuilt_iff state insts).1 h) entry hmem)).elim
+      | false => exact h
     have hab : buildTlasAdmissible state tlas insts = false := by
       simp only [buildTlasAdmissible, hallFalse, Bool.and_false]
     simp only [evaluateBuildTlas, hab, if_true]
@@ -382,7 +385,9 @@ theorem rtHardware : RtHardwareAussage := by
     have eb2 : (({ state with family := rtVectorFamily } : RtState).built) = state.built := rfl
     have es0 : (({ state with family := rtAmdFamily } : RtState).stopped) = state.stopped := rfl
     have es2 : (({ state with family := rtVectorFamily } : RtState).stopped) = state.stopped := rfl
-    simp only [traceAdmissible, e0, e2, eb0, eb2, es0, es2, h0, h2, and_true]
+    have r0 : (rtAmdFamily ≠ rtNvidiaFamily) = True := eq_true_intro h0
+    have r2 : (rtVectorFamily ≠ rtNvidiaFamily) = True := eq_true_intro h2
+    simp only [traceAdmissible, e0, e2, eb0, eb2, es0, es2, r0, r2, and_True]
 
 theorem raytraceFamilyRefused_erfuellbar : RtFamilyRefusedErfuellbarAussage := by
   refine ⟨[], 4, 5, 2, by decide⟩
@@ -429,7 +434,6 @@ theorem rtMemoryIsolation : RtMemoryIsolationAussage := by
                 rw [hentry] at hcon
                 exact (hcon hmem).elim
         | false =>
-            simp only [h, if_false]
             exact ih
   · intro ended payload entry hmem hnot
     simp only [rtErasePayload, List.mem_filter]
@@ -471,14 +475,27 @@ theorem rtNoHalt : RtNoHaltAussage := by
   cases outcome <;> rfl
 
 theorem raytracePathtracer_erfuellbar : RaytracePathtracerErfuellbarAussage := by
-  refine ⟨{ family := 0, maxDepth := 2, budget := 2 }, _, _, _, _, _, _, [2, 1],
-    by decide, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
+  refine ⟨{ family := 0, maxDepth := 2, budget := 2 },
+    { family := 0, maxDepth := 2, budget := 2, built := [10],
+      blasKind := [(10, .triangle)], compacted := [10] },
+    { family := 0, maxDepth := 2, budget := 2, built := [11, 10],
+      blasKind := [(11, .sphere), (10, .triangle)], compacted := [11, 10] },
+    { family := 0, maxDepth := 2, budget := 2, built := [12, 11, 10],
+      blasKind := [(11, .sphere), (10, .triangle)], compacted := [11, 10],
+      instances := [⟨12, 10, true, 1⟩, ⟨12, 11, false, 1⟩] },
+    { family := 0, maxDepth := 2, budget := 2, built := [12, 11, 10],
+      blasKind := [(11, .sphere), (10, .triangle)], compacted := [11, 10],
+      instances := [⟨12, 10, true, 1⟩, ⟨12, 11, false, 1⟩] },
+    { family := 0, maxDepth := 2, budget := 2, built := [12, 11, 10],
+      blasKind := [(11, .sphere), (10, .triangle)], compacted := [11, 10],
+      instances := [⟨12, 10, true, 1⟩, ⟨12, 11, false, 1⟩],
+      cost := 1, depth := 1, writer := some 0 },
+    { family := 0, maxDepth := 2, budget := 2, built := [12, 11, 10],
+      blasKind := [(11, .sphere), (10, .triangle)], compacted := [11, 10],
+      instances := [⟨12, 10, true, 1⟩, ⟨12, 11, false, 1⟩],
+      cost := 2, depth := 2, writer := some 0 },
+    [2, 1],
+    by decide, by decide, by decide, by decide, by decide, by decide, by decide,
+    by decide⟩
 
 end Gabbro.Core.Ast.LowLevel.Raytracing
