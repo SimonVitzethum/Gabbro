@@ -807,6 +807,10 @@ review of one short rule.
 
 ## 7. Trusted base and honest limits
 
+The promise assumes exactly three things: the user's program logic, the Lean kernel, and the hardware rows (the
+CPU and its envelopes, the scheduler's fairness, random sources, and platform firmware named by a row). Every
+other limit named anywhere is open work of the model.
+
 Trusted, in three tiers that a guard counts (§6.9):
 
 | Tier | What one trusts it for | Text | Size |

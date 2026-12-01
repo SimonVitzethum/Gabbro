@@ -237,4 +237,32 @@ theorem await_nichtTrivial :
 theorem publish_nichtTrivial :
     (.veroeffentliche 0 0 1 .ra : Zugriffsform).klasse.schreibend = true := rfl
 
+/-- **The fence form occurs in an elaborated unit**: a fence in release-acquire mode, at the head
+    of the elaborated code, stepped zero steps from canonical initialisation. -/
+theorem fence_erfuellbar (platform : Plattform) (start : AussenStart) :
+    ∃ (scope : Scope) (mode : AccessMode),
+      (accessForm scope none).ErfuellbarAm platform start
+        ⟨_, .zaun mode⟩ := by
+  let scope : Scope := []
+  let mode : AccessMode := .ra
+  let form := (accessForm scope none)
+  let a : AccessStatement scope :=
+    ⟨_, .zaun mode⟩
+  let E := form.einheit platform a
+  let s₀ := (I.startzustand E start).2
+  have reached : E.system.IErreichbar s₀ s₀ := .start
+  refine ⟨scope, mode,
+    Ast.print (form.produktion.tree a), s₀, Ast.parse_print (form.produktion.tree a), rfl, reached,
+    form.realisiert (access_am_ort scope none) platform a s₀ rfl rfl rfl rfl, ?_⟩
+  intro g guard
+  cases guard
+
+/-- **The fence statement is not trivial.** A fence orders in its mode but accesses nothing: its class
+    is `zaun`, distinct from every frame-only class, while its plan is the private plan. Lowering it
+    to a plain private step would lose the ordering the memory model gives the fence. -/
+theorem fence_nichtTrivial :
+    (.zaun .ra : Zugriffsform).klasse = .zaun .ra ∧
+      (∀ (o : Operand) (v : Int), Wirkungsklasse.plan (.zaun .ra) o v = Semantik.plan) := by
+  exact ⟨rfl, fun _ _ => rfl⟩
+
 end Gabbro.Core.Ast.Semantik
