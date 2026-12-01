@@ -140,6 +140,7 @@ public import Core.Ast.LowLevel.Accel.Index
 public import Core.Ast.LowLevel.Accel.Memory
 public import Core.Ast.LowLevel.Accel.Render.Family
 public import Core.Ast.LowLevel.Accel.Render.Syntax
+public import Core.Ast.LowLevel.Accel.Render.Body
 public import Core.Ast.LowLevel.Accel.Render.State
 public import Core.Ast.LowLevel.Accel.Render.Meaning
 public import Core.Ast.LowLevel.Accel.Render.Obligations
