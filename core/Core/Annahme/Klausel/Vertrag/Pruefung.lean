@@ -96,7 +96,7 @@ theorem intFormOkB_korrekt (f : Form) : intFormOkB f = true ↔ intFormOk f := b
   | forallSetF _ _ _ => simp only [intFormOkB, intFormOk, Bool.false_eq_true] <;> decide
 
 /-- Written names of one access form in statement position. -/
-def Access.schreibtNamen : Access before after → List (List Char)
+def Gabbro.Core.Ast.Access.schreibtNamen : Access before after → List (List Char)
   | .store region _ _ _ _ _ => [region.binding.name.val]
   | .swap _ _ _ _ region _ _ _ _ _ => [region.binding.name.val]
   | .vergleicheTausche _ _ _ _ region _ _ _ _ _ _ => [region.binding.name.val]
@@ -109,7 +109,7 @@ def Access.schreibtNamen : Access before after → List (List Char)
 mutual
 
 /-- Written names of a statement: assignment targets and written region owners. -/
-def Stmt.schreibtNamen : Stmt result before after → List (List Char)
+def Gabbro.Core.Ast.Stmt.schreibtNamen : Stmt result before after → List (List Char)
   | .assignVar ref _ _ _ _ => [ref.binding.name.val]
   | .assignField ref _ _ _ _ _ _ _ => [ref.binding.name.val]
   | .ite _ yes no => yes.schreibtNamen ++ no.schreibtNamen
@@ -121,16 +121,16 @@ def Stmt.schreibtNamen : Stmt result before after → List (List Char)
   | _ => []
 
 /-- Written names of a block. -/
-def Block.schreibtNamen : Block result before after → List (List Char)
+def Gabbro.Core.Ast.Block.schreibtNamen : Block result before after → List (List Char)
   | .done => []
   | .step first rest => first.schreibtNamen ++ rest.schreibtNamen
 
 /-- Written names of a braced body. -/
-def BracedBlock.schreibtNamen : BracedBlock result before → List (List Char)
+def Gabbro.Core.Ast.BracedBlock.schreibtNamen : BracedBlock result before → List (List Char)
   | .braces body => body.schreibtNamen
 
 /-- Written names of variant arms. -/
-def VariantArms.schreibtNamen :
+def Gabbro.Core.Ast.VariantArms.schreibtNamen :
     VariantArms result scope allowed labels payloads → List (List Char)
   | .done => []
   | .nullary _ _ body rest => body.schreibtNamen ++ rest.schreibtNamen
@@ -144,7 +144,7 @@ def haeltGeprueft (geschrieben : List (List Char)) (name : Identifier) : Bool :=
   !geschrieben.contains name.val
 
 /-- Name-level call edges of a unit: caller to callee. -/
-def UnitBody.ruftAuf : UnitBody before after → List (List Char × List Char)
+def Gabbro.Core.Ast.UnitBody.ruftAuf : UnitBody before after → List (List Char × List Char)
   | .done => []
   | .step (.function name _ _ _ _ _ body _ _ _ _) rest =>
       body.callSites.map (fun site => (name.val, site.call.name.val)) ++ rest.ruftAuf
