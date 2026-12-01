@@ -253,17 +253,24 @@ def mmaFormatSpecTile (f : MmaFormat) (m n k : Nat)
   (List.range m).map fun i =>
     (List.range n).map fun j => akkFin f (mmaFormatSum f A B (cellAt 0 C i j) i j k)
 
-theorem mmaFormatAt_eq_sum (f : MmaFormat) (A B C : List (List Rat))
-    (i j k : Nat) :
-    mmaFormatAt f A B C i j k =
-      akkFin f (mmaFormatSum f A B (cellAt 0 C i j) i j k) := by
-  unfold mmaFormatAt
+theorem mmaFormatFold_eq_sum (f : MmaFormat) (A B : List (List Rat))
+    (Cij : Rat) (i j k : Nat) :
+    (List.range k).foldl
+      (fun acc t => acc + rundeFin f (cellAt 0 A i t) * rundeFin f (cellAt 0 B t j))
+      Cij =
+      mmaFormatSum f A B Cij i j k := by
   induction k with
   | zero => rfl
   | succ k ih =>
       simp only [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
       rw [ih]
       rfl
+
+theorem mmaFormatAt_eq_sum (f : MmaFormat) (A B C : List (List Rat))
+    (i j k : Nat) :
+    mmaFormatAt f A B C i j k =
+      akkFin f (mmaFormatSum f A B (cellAt 0 C i j) i j k) := by
+  simp only [mmaFormatAt, mmaFormatFold_eq_sum]
 
 theorem mmaFormatTile_eq_specTile (f : MmaFormat) (m n k : Nat)
     (A B C : List (List Rat)) :
