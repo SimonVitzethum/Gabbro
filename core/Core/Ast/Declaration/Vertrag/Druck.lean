@@ -49,7 +49,7 @@ theorem InducReads.printReads (p : InduktionsPrinzip)
     InducReads ((inducPieces p).map PrintedToken.value ++ rest) p rest := by
   cases p with
   | nat =>
-      exact .absent (fun tail h => noInduc tail (by simpa only [List.nil_append] using h))
+      exact .absent (fun tail h => noInduc tail (by simpa only [inducPieces, List.map_nil, List.nil_append] using h))
   | lex =>
       have hp : printInduc.value = keyword "induc" := rfl
       have hw : printLex.value = .word (inducWort .lex) := rfl
@@ -84,7 +84,7 @@ theorem vertragHead (v : FnVertrag scope parameters) (bodyRest : List Token)
               | nat =>
                   obtain ⟨t, h⟩ := bodyHead
                   exact ⟨_, _, by simp only [vertragPieces, needsPieces, givesPieces, keepsPieces,
-                    inducPieces, List.map_append, List.map_nil, List.nil_append, h]; rfl],
+                    inducPieces, List.map_append, List.map_nil, List.nil_append, h]; rfl,
                     Or.inr (Or.inr (Or.inr (Or.inr rfl)))⟩
               | lex =>
                   exact ⟨_, _, by simp only [vertragPieces, needsPieces, givesPieces, keepsPieces,
@@ -138,7 +138,7 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         cases folge with
         | nat =>
             obtain ⟨t, h⟩ := bodyHead
-            exact ⟨_, _, by simp only [keepsPieces, inducPieces, List.map_nil, List.nil_append, h]; rfl],
+            exact ⟨_, _, by simp only [keepsPieces, inducPieces, List.map_nil, List.nil_append, h]; rfl,
               Or.inr (Or.inr rfl)⟩
         | lex =>
             exact ⟨_, _, by simp only [keepsPieces, inducPieces, List.map_cons, List.map_nil,
@@ -154,7 +154,7 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
     cases folge with
     | nat =>
         obtain ⟨t, h⟩ := bodyHead
-        exact ⟨_, _, by simp only [inducPieces, List.map_nil, List.nil_append, h]; rfl], Or.inr rfl⟩
+        exact ⟨_, _, by simp only [inducPieces, List.map_nil, List.nil_append, h]; rfl, Or.inr rfl⟩
     | lex =>
         exact ⟨_, _, by simp only [inducPieces, List.map_cons, List.map_nil, printInduc_value,
           List.cons_append, List.nil_append]; rfl, Or.inl rfl⟩
