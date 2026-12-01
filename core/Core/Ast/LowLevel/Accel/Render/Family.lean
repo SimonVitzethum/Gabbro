@@ -140,7 +140,7 @@ def RenderRow.vendor : RenderRow :=
 def RenderRowRdnaGutAussage : Prop := RenderRow.rdna.gut
 
 theorem renderRow_rdna_gut : RenderRowRdnaGutAussage := by
-  refine ⟨rfl, by omega, by omega, by omega, ?_, ?_, ?_, ?_⟩
+  refine ⟨rfl, by decide, by decide, by decide, ?_, ?_, ?_, ?_⟩
   · intro h
     cases h
   · intro s hs
@@ -155,7 +155,7 @@ theorem renderRow_rdna_gut : RenderRowRdnaGutAussage := by
 def RenderRowCdnaGutAussage : Prop := RenderRow.cdna.gut
 
 theorem renderRow_cdna_gut : RenderRowCdnaGutAussage := by
-  refine ⟨rfl, by omega, by omega, by omega, ?_, ?_, ?_, ?_⟩
+  refine ⟨rfl, by decide, by decide, by decide, ?_, ?_, ?_, ?_⟩
   · intro h
     cases h
   · intro s hs
@@ -170,7 +170,7 @@ theorem renderRow_cdna_gut : RenderRowCdnaGutAussage := by
 def RenderRowXeGutAussage : Prop := RenderRow.xe.gut
 
 theorem renderRow_xe_gut : RenderRowXeGutAussage := by
-  refine ⟨rfl, by omega, by omega, by omega, ?_, ?_, ?_, ?_⟩
+  refine ⟨rfl, by decide, by decide, by decide, ?_, ?_, ?_, ?_⟩
   · intro h
     cases h
   · intro s hs
