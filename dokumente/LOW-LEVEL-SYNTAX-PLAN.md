@@ -770,7 +770,8 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
   bound is refused.
 - **Special units are cells of GIR, reachable from Gabbro** (MACHINE-IR-PLAN §4.4):
   - matrix units (tensor cores, matrix cores, NPUs): `mma<m, n, k, A, B, C>(a, b, c)` over tiles, with the element
-    types the row offers (`f16`, `bf16`, `f8`, `i8`, `tf32`, …), structured-sparse variants as their own family;
+    types the row offers (`f16`, `bf16`, `f8` as OCP E4M3, `f8e5m2`, `f4` as OCP E2M1, `i8`, `i4`, `tf32`),
+    structured-sparse variants as their own family;
   - ray tracing units (RT cores, ray accelerators): `ray.intersect_box(node, ray)`, `ray.intersect_triangle(tri,
     ray)` and `ray.traverse(bvh, ray, query) -> hit` over a BVH in a declared layout, the any-hit and closest-hit
     logic as Gabbro closures the traversal calls; `hits.reorder(key)` reorders lanes by a key (shader execution
