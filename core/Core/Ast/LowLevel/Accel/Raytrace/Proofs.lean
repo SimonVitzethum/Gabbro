@@ -339,7 +339,7 @@ theorem rtInstanceBuilt : RtInstanceBuiltAussage := by
       cases h : allInstancesBuilt state insts with
       | true =>
           exact (hnot (((allInstancesBuilt_iff state insts).1 h) entry hmem)).elim
-      | false => exact h
+      | false => rfl
     have hab : buildTlasAdmissible state tlas insts = false := by
       simp only [buildTlasAdmissible, hallFalse, Bool.and_false]
     simp only [evaluateBuildTlas, hab, if_true]
@@ -385,9 +385,7 @@ theorem rtHardware : RtHardwareAussage := by
     have eb2 : (({ state with family := rtVectorFamily } : RtState).built) = state.built := rfl
     have es0 : (({ state with family := rtAmdFamily } : RtState).stopped) = state.stopped := rfl
     have es2 : (({ state with family := rtVectorFamily } : RtState).stopped) = state.stopped := rfl
-    have r0 : (rtAmdFamily ≠ rtNvidiaFamily) = True := eq_true_intro h0
-    have r2 : (rtVectorFamily ≠ rtNvidiaFamily) = True := eq_true_intro h2
-    simp only [traceAdmissible, e0, e2, eb0, eb2, es0, es2, r0, r2, and_True]
+    simp only [traceAdmissible, e0, e2, eb0, eb2, es0, es2, h0, h2, and_true]
 
 theorem raytraceFamilyRefused_erfuellbar : RtFamilyRefusedErfuellbarAussage := by
   refine ⟨[], 4, 5, 2, by decide⟩

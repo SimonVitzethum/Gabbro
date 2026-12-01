@@ -329,9 +329,20 @@ def evaluateRefit (state : RtState) (target source : Nat)
   else
     some (state, .refitted target)
 
-/-- Reorder hit lanes by key. The result is a permutation of the hits. -/
+/-- Reorder hit lanes by key. The result is a permutation of the hits.
+    Insertion sort keeps the function structurally recursive, so the kernel
+    evaluates it on closed lanes. -/
+def rtInsert (key : Nat × Nat) : List (Nat × Nat) → List (Nat × Nat)
+  | [] => [key]
+  | head :: tail =>
+      if key.1 ≤ head.1 then key :: head :: tail else head :: rtInsert key tail
+
+def rtSort : List (Nat × Nat) → List (Nat × Nat)
+  | [] => []
+  | head :: tail => rtInsert head (rtSort tail)
+
 def rtReorderHits (keys hits : List Nat) : List Nat :=
-  ((keys.zip hits).mergeSort (fun p q => decide (p.1 ≤ q.1))).map Prod.snd
+  (rtSort (keys.zip hits)).map Prod.snd
 
 def reorderAdmissible (keys hits : List Nat) : Bool :=
   decide (keys.length = hits.length)

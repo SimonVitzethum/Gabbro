@@ -26,11 +26,27 @@ theorem rtZip_map_snd_of_length_eq (keys hits : List Nat)
           apply ih
           simpa only [List.length_cons, Nat.succ.injEq] using h
 
+theorem rtInsert_perm (key : Nat × Nat) (l : List (Nat × Nat)) :
+    (rtInsert key l).Perm (key :: l) := by
+  induction l with
+  | nil => exact Perm.refl _
+  | cons head tail ih =>
+      by_cases hc : key.1 ≤ head.1
+      · simp only [rtInsert, hc, if_true]
+        exact Perm.refl _
+      · simp only [rtInsert, hc, if_false]
+        exact ((List.perm_cons head).mpr ih).trans (List.Perm.swap _ _ _)
+
+theorem rtSort_perm (l : List (Nat × Nat)) : (rtSort l).Perm l := by
+  induction l with
+  | nil => exact Perm.refl _
+  | cons head tail ih =>
+      exact (rtInsert_perm head (rtSort tail)).trans ((List.perm_cons head).mpr ih)
+
 theorem rtReorderHits_perm (keys hits : List Nat)
     (h : keys.length = hits.length) : (rtReorderHits keys hits).Perm hits := by
   unfold rtReorderHits
-  have hp := (List.mergeSort_perm (keys.zip hits)
-    (fun p q => decide (p.1 ≤ q.1))).map Prod.snd
+  have hp := (rtSort_perm (keys.zip hits)).map Prod.snd
   simpa [rtZip_map_snd_of_length_eq keys hits h] using hp
 
 /-- One role list of the table is well typed when an intersection role never
