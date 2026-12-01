@@ -3,6 +3,7 @@ module
 public import Core.Ast.LowLevel.Cell.Meaning
 public import Core.Ast.LowLevel.Cell.Value
 public import Core.Katalog.Rows.Form
+public import Mathlib.Algebra.GroupWithZero.Units.Basic
 
 @[expose] public section
 
@@ -48,10 +49,7 @@ theorem dyadischGleich_wert {a b : Dyadisch} (h : dyadischGleich a b = true) :
     (dyadischGleich_wahr a b).mp h
   have hcast : (a.mant : Rat) * (2 : Rat) ^ b.e2
       = (b.mant : Rat) * (2 : Rat) ^ a.e2 := by
-    have hcast0 : ((a.mant * (2 ^ b.e2 : Int) : Int) : Rat) =
-        ((b.mant * (2 ^ a.e2 : Int) : Int) : Rat) := by
-      rw [heq]
-    rwa [Int.cast_mul, Int.cast_pow, Int.cast_ofNat] at hcast0
+    exact_mod_cast heq
   have h2a : (2 : Rat) ^ a.e2 ≠ 0 := pow_ne_zero _ two_ne_zero
   have h2b : (2 : Rat) ^ b.e2 ≠ 0 := pow_ne_zero _ two_ne_zero
   simp only [dyadischWert]
@@ -172,6 +170,16 @@ def rundeDyadisch (kenn : FloatKenn) (n : Int) (d : Nat) : Dyadisch :=
       if kenn.maxMant * (2 ^ cand.e2 : Int) < cand.mant then ⟨s * kenn.maxMant, 0⟩
       else ⟨s * cand.mant, cand.e2⟩
 
+/-- Clamp a rational to an integer interval after round-to-nearest-even:
+    the load conversion of the integer matrix formats. -/
+def klemmeInt (lo hi : Int) (x : Rat) : Rat :=
+  let q := rundeGanz x
+  if q < lo then (lo : Rat) else if hi < q then (hi : Rat) else (q : Rat)
+
+/-- Wrap an integer into the signed 32-bit accumulator range. -/
+def wickleI32 (z : Int) : Rat :=
+  ((((z + 2 ^ 31) % 2 ^ 32) - 2 ^ 31 : Int) : Rat)
+
 /-- The load conversion of every matrix format: round-to-nearest-even with
     saturation to the largest finite magnitude (integers clamp to their
     interval). -/
@@ -184,16 +192,6 @@ def rundeFin : MmaFormat → Rat → Rat
   | .tf32, x => dyadischWert (rundeDyadisch kennTF32 x.num x.den)
   | .f8e5m2, x => dyadischWert (rundeDyadisch kennF8e5m2 x.num x.den)
   | .f4, x => dyadischWert (rundeDyadisch kennF4 x.num x.den)
-
-/-- Clamp a rational to an integer interval after round-to-nearest-even:
-    the load conversion of the integer matrix formats. -/
-def klemmeInt (lo hi : Int) (x : Rat) : Rat :=
-  let q := rundeGanz x
-  if q < lo then (lo : Rat) else if hi < q then (hi : Rat) else (q : Rat)
-
-/-- Wrap an integer into the signed 32-bit accumulator range. -/
-def wickleI32 (z : Int) : Rat :=
-  ((((z + 2 ^ 31) % 2 ^ 32) - 2 ^ 31 : Int) : Rat)
 
 /-- The accumulator conversion of every matrix format: the floating-point
     formats accumulate in `f32`, the integer formats wrap into `i32`. -/
