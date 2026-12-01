@@ -81,10 +81,9 @@ def sepStep (m : SepMachine) : SepStep → Option (SepMachine × SepOutcome)
       | .loaded mods _ =>
         match revoked.makeExecutable (.produced (.loadedModule declared) region) row cores with
         | .published authority publication =>
-          some ({ m with modules := mods
-            exec := revoked.commit (.published authority publication)
-            slots := slot :: m.slots
-            loaded := (mod, region, image) :: m.loaded }, .loaded)
+          some (⟨⟨mods, m.dispatch, revoked.commit (.published authority publication),
+            slot :: m.slots, m.argSigs, (mod, region, image) :: m.loaded, m.pending,
+            m.retired, m.flushed⟩, SepOutcome.loaded⟩)
         | _ => some (m, .malformed)
   | .dispatch device code args fence =>
     match slotOf m.slots code with
