@@ -43,7 +43,7 @@ end
 /-- Each declaration body has its own ownership state. -/
 def UnitBody.futureFlows : UnitBody before after → List Flow
   | .done => []
-  | .step (.function _ _ _ _ _ _ body _ _ _) rest => body.futureFlow :: rest.futureFlows
+  | .step (.function _ _ _ _ _ _ body _ _ _ _) rest => body.futureFlow :: rest.futureFlows
   | .step (.asyncFunction args) rest => args.1.body.futureFlow :: rest.futureFlows
   | .step (.constant ..) rest | .step (.record ..) rest | .step (.tagged ..) rest
   | .step (.table ..) rest | .step (.effectGroup ..) rest | .step (.environment ..) rest =>
@@ -96,7 +96,7 @@ theorem UnitBody.checkFutureOwnership_current (unit : UnitBody before after) :
   | done => rfl
   | step declaration rest ih =>
     cases declaration with
-    | function _ _ _ _ _ _ body _ _ _ =>
+    | function _ _ _ _ _ _ body _ _ _ _ =>
       change (body.futureFlow.check && rest.checkFutureOwnership) = true
       exact Bool.and_eq_true_iff.mpr
         ⟨(futureOwnershipComplete _).mpr body.futureFlow_closed, ih⟩

@@ -13,7 +13,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
     other declaration is a straight-line reservation. -/
 def freieSchleifenDecl (pc : Nat) (tree : Decl before after) : Prop :=
   match tree with
-  | .function _ _ _ _ _ measure body _ _ _ =>
+  | .function _ _ _ _ _ measure body _ _ _ _ =>
       freieSchleifenBraced (pc + 1 + (measurePrologue measure).code.length) [] body
   | _ => True
 
@@ -26,7 +26,7 @@ def freieSchleifenUnitBody (pc : Nat) : UnitBody before after → Prop
 theorem freieSchleifenDecl_of_start (pc : Nat) (tree : Decl before after) :
     freieSchleifenDecl pc tree := by
   cases tree with
-  | function _ _ _ _ _ measure body _ _ _ =>
+  | function _ _ _ _ _ measure body _ _ _ _ =>
       dsimp only [freieSchleifenDecl]
       exact freieSchleifenBraced_unit (pc + 1) (measurePrologue measure).code.length body
   | _ => trivial

@@ -100,7 +100,7 @@ private theorem name_mem_alleFunktionen {before after : Scope} (tree : UnitBody 
   | done => cases mem
   | step first rest ih =>
     cases first with
-    | function fn ordinary params result valid decreases body distinct returns effects =>
+    | function fn ordinary params result valid decreases body distinct returns effects _ =>
       simp only [funktionsKerne] at mem
       rcases List.mem_cons.mp mem with head | tail
       · cases head
@@ -119,7 +119,7 @@ private theorem findeKern_aus_funktionsKerne {before after : Scope} (tree : Unit
   | done => cases mem
   | step d rest ih =>
     cases d with
-    | function fn ordinary params result valid decreases body distinct returns effects =>
+    | function fn ordinary params result valid decreases body distinct returns effects _ =>
       simp only [funktionsKerne] at mem
       rcases List.mem_cons.mp mem with head | tail
       · cases head

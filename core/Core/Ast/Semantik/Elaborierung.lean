@@ -242,7 +242,7 @@ def tableInstruction (item : TableDeclaration before) : Befehl :=
 def decl (tree : Decl before after) : Fragment := (match tree with
   | .constant _ _ written _ value _ _ =>
     (expr 0 value).anhaengen (.einzel (.bindeWert 0 written.type true))
-  | .function name _ parameters result _ measure body _ _ effects =>
+  | .function name _ parameters result _ measure body _ _ effects _ =>
     let code := functionCode result measure body
     (Fragment.einzel (functionInstruction before name parameters result measure.isSome code
       (declaredEffects effects))).anhaengen code

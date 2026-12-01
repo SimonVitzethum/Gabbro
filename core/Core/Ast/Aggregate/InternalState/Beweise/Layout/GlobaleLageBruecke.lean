@@ -55,7 +55,7 @@ theorem decl_zaehleVerlaengert (d : Decl before after) :
       rw [zaehleVerlaengert_append,
         zaehleVerlaengert_code_null (ausdruck_keinVerlaengert 0 value)]
       simp only [zaehleVerlaengert, verlaengertGlobale, if_true]
-  | function name ordinary parameters result valid measure body distinct returns effects =>
+  | function name ordinary parameters result valid measure body distinct returns effects _ =>
       change zaehleVerlaengert ([functionInstruction before name parameters result measure.isSome
         (functionCode result measure body) (declaredEffects effects)] ++
         (functionCode result measure body).code) = 0

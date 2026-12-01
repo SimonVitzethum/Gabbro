@@ -39,7 +39,7 @@ private theorem decl_code_nichtleer (tree : Decl before after) : 0 < (decl tree)
 theorem LaderDeclCode.laenge_pos (tree : Decl before after) : 0 < (LaderDeclCode tree).length := by
   have hpos := decl_code_nichtleer tree
   cases tree with
-  | function name ordinary parameters result valid measure body distinct returns effects =>
+  | function name ordinary parameters result valid measure body distinct returns effects _ =>
       simp only [LaderDeclCode, List.length_take]
       rw [Nat.min_eq_left (by omega : 1 ≤ (decl _).code.length)]
       omega
@@ -78,7 +78,7 @@ theorem LaderDeclCode.laenge_gleich_oder_kopf (tree : Decl before after) :
       ((LaderDeclCode tree).length = 1 ∧
         ∃ bkopf, (decl tree).code[0]? = some bkopf ∧ IstDefiniereKopf bkopf) := by
   cases tree with
-  | function name ordinary parameters result valid measure body distinct returns effects =>
+  | function name ordinary parameters result valid measure body distinct returns effects _ =>
       let header := functionInstruction before name parameters result measure.isSome
         (functionCode result measure body) (declaredEffects effects)
       have firstHead : (decl (Decl.function name ordinary parameters result valid measure body

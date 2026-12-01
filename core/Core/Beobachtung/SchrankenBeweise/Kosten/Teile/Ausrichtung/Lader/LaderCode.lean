@@ -244,7 +244,7 @@ theorem LaderDeclCode_keinRuecken (tree : Decl before after) :
         intro d h
         simp only [asyncFunctionHeader, Fragment.functionHeader, Rueckkantenbefehl,
           reduceCtorEq, false_or, exists_false] at h)
-  | function name ordinary parameters result valid measure body distinct returns effects =>
+  | function name ordinary parameters result valid measure body distinct returns effects _ =>
       simp only [LaderDeclCode]
       rw [show (decl (Decl.function name ordinary parameters result valid measure body
           distinct returns effects : Decl before before)).code.take 1 =

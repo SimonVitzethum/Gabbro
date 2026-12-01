@@ -108,7 +108,7 @@ private theorem einzelPc {before after : Scope} (d : Decl before after)
       simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
         List.length_append, List.length_singleton] at hlenD
       omega
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       exfalso
       have hpos : 0 < (functionCode result measure body).code.length := by
         simp only [functionCode, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
@@ -177,7 +177,7 @@ theorem bandSchritt{before after : Scope} (d : Decl before after)
         (if verlaengertGlobale b then 1 else 0) := by
   let d0 : Decl before after := d
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       have hlen1 : (LaderDeclCode d0).length = 1 := by
         dsimp only [d0]
         simp only [LaderDeclCode, List.length_take]

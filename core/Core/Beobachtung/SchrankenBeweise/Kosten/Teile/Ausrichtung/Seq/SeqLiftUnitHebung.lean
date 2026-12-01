@@ -208,7 +208,7 @@ theorem unitBodyRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
             obtain ⟨n, hn1, hn2, at0⟩ := rightFirst
             refine ⟨⟨none, cont'.zahle n⟩, at0, ?_⟩
             cases hd : first with
-            | function fn ordinary params result valid measure body distinct returns effects =>
+            | function fn ordinary params result valid measure body distinct returns effects _ =>
                 have nonseq := declFunction_letzte_nichtSeq first
                   ⟨fn, ordinary, params, result, valid, measure, body, distinct, returns, effects, hd⟩
                 exact (nonseq b (by simpa only [hd] using last) seq).elim

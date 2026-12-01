@@ -19,7 +19,7 @@ private theorem decl_code_pos (d : Decl before after) : 0 < (decl d).code.length
       simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         List.length_append, List.length_cons, List.length_nil]
       omega
-  | function name ordinary params result valid measure body distinct returns effects =>
+  | function name ordinary params result valid measure body distinct returns effects _ =>
       simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         List.length_append, List.length_cons, List.length_nil]
       omega
@@ -45,7 +45,7 @@ private theorem decl_code_pos (d : Decl before after) : 0 < (decl d).code.length
 
 private theorem schaetzeDekl_pos (d : Decl before after) : 1 ≤ schaetzeDekl d := by
   cases d with
-  | function name ordinary params result valid measure body distinct returns effects =>
+  | function name ordinary params result valid measure body distinct returns effects _ =>
       simp only [schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
       exact le_rfl
   | constant name ordinary written valid value static fits =>
@@ -101,7 +101,7 @@ private theorem declRestProfil_firstFest (inner : Option KostenTabelle) (pc : Na
     (contPaesse : continuation.paesse = []) :
     place.zeile.fest ≤ continuation.fest + schaetzeDekl d ∧ place.zeile.paesse = [] := by
   cases d with
-  | function name ordinary params result valid measure body distinct returns effects =>
+  | function name ordinary params result valid measure body distinct returns effects _ =>
       simp only [declRestProfil, Option.bind_eq_some_iff] at profile
       obtain ⟨funRows, funProfile, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same

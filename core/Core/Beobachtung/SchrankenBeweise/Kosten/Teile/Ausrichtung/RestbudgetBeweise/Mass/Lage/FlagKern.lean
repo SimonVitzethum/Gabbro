@@ -29,7 +29,7 @@ private theorem definiere_decl_flag {before after : Scope} (d : Decl before afte
   obtain ⟨hi0, _⟩ := LaderDeclCode.definiere_skip d (m := 0) inside lookup
   subst i
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       left
       have headLookup : (decl (Decl.function fn ordinary parameters result valid measure body
           distinct returns effects : Decl before before)).code[0]? =
@@ -130,7 +130,7 @@ private theorem findeKernNameMemFlag {before after} (tree : UnitBody before afte
   | done => cases found
   | step first rest ih =>
     cases first with
-    | function fn ordinary params result valid measure body distinct returns effects =>
+    | function fn ordinary params result valid measure body distinct returns effects _ =>
       simp only [findeKern] at found
       split at found
       · rename_i eqn
@@ -203,7 +203,7 @@ private theorem definiere_imUnit_flag :
         rcases definiere_decl_flag first iEq declLookup with ⟨kern, found, flag⟩ | cold
         · left
           cases first with
-          | function fn ordinary params result valid measure body distinct returns effects =>
+          | function fn ordinary params result valid measure body distinct returns effects _ =>
               simp only [findeKern] at found
               split at found
               · rename_i eqn
@@ -228,7 +228,7 @@ private theorem definiere_imUnit_flag :
           (List.nodup_map_iff (fun a b h => Subtype.ext h)).mp nodup
         have nodupRest : (alleFunktionen rest).Nodup := by
           cases first with
-          | function fn ordinary params result valid measure body distinct returns effects =>
+          | function fn ordinary params result valid measure body distinct returns effects _ =>
               have nd : (fn :: alleFunktionen rest).Nodup := by
                 simpa only [alleFunktionen] using nodupAll
               exact nd.of_cons
@@ -239,7 +239,7 @@ private theorem definiere_imUnit_flag :
           ⟨kern, found, flag⟩ | cold
         · left
           cases first with
-          | function fn ordinary params result valid measure body distinct returns effects =>
+          | function fn ordinary params result valid measure body distinct returns effects _ =>
               by_cases same : fn.val == name.val
               · exfalso
                 have hmem : name ∈ alleFunktionen rest := findeKernNameMemFlag rest found

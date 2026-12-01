@@ -105,8 +105,8 @@ theorem tableInversion : TableInversionAussage := by
         simp only [tableHeaderValue, ex, List.nil_append, List.cons_append] at htok
       · exact (tableTok_ne_const (List.cons.inj htok).1).elim
       · exact (pubTok_ne_const (List.cons.inj htok).1).elim
-  | function name ordinary result valid parameters measure body distinct returns effects
-      paramsRead resultRead effectRead measureRead blockRead =>
+  | function name ordinary result valid parameters measure body distinct returns effects vertrag
+      paramsRead resultRead effectRead measureRead vertragRead blockRead =>
       cases ex : head.exported <;>
         simp only [tableHeaderValue, ex, List.nil_append, List.cons_append] at htok
       · exact (tableTok_ne_fn (List.cons.inj htok).1).elim

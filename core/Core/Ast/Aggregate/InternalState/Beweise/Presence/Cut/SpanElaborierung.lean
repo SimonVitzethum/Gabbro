@@ -236,7 +236,7 @@ def spanFunctionCode (result : Option WrittenType) (measure : Option (Measure sc
 def spanDecl : Decl before after → CutFragment
   | .constant _ _ written _ value _ _ =>
       (CutFragment.ausdruck 0 value).anhaengen (CutFragment.einzel (.bindeWert 0 written.type true))
-  | .function name _ parameters result _ measure body _ _ effects =>
+  | .function name _ parameters result _ measure body _ _ effects _ =>
       let code := spanFunctionCode result measure body
       (CutFragment.einzel (functionInstruction before name parameters result measure.isSome
         (functionCode result measure body) (declaredEffects effects))).anhaengen code

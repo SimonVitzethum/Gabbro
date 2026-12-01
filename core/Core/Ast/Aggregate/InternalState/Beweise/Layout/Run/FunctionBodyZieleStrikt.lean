@@ -46,7 +46,7 @@ private theorem bzgDeclOhneLetzte {before after : Scope} (d : Decl before after)
     (at0 : (decl d).code[0]? = some (Befehl.definiere name ps res g skip m calls eff)) :
     schnittZieleBeschraenkt ((decl d).code.drop 1 |>.dropLast) := by
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       change schnittZieleBeschraenkt
         (List.dropLast (((measurePrologue measure).code ++ (bracedBlock body).code) ++
           [Befehl.rueckVoid]))

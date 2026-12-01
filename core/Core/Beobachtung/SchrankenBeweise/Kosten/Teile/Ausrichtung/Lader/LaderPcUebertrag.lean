@@ -158,7 +158,7 @@ private theorem laderEinfach_pc {before after : Scope} (d : Decl before after)
       simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
         List.length_append, List.length_singleton] at len1
       omega
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       exfalso
       have hpos : 0 < (functionCode result measure body).code.length := by
         simp only [functionCode, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
@@ -271,7 +271,7 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
               omega
             rw [outEq]
             exact laderPcUnit_succ u here codeLookup noDef withinCode
-      | function fn ordinary parameters result valid measure body distinct returns effects =>
+      | function fn ordinary parameters result valid measure body distinct returns effects _ =>
           have headEq : b = functionInstruction sc0 fn parameters result measure.isSome
               (functionCode result measure body) (declaredEffects effects) := by
             have hlen : (LaderDeclCode (Decl.function fn ordinary parameters result valid measure

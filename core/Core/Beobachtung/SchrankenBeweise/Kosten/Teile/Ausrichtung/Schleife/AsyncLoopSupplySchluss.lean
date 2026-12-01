@@ -55,7 +55,7 @@ theorem declRestProfil_supplyOrt (inner : Option KostenTabelle) (pc : Nat)
     (clean : declHasAsyncLoop tree = false) :
     LoopTestSupplyOrt pc (decl tree).code rows [] := by
   cases htree : tree with
-  | function fn ordinary params result valid decreases body distinct returns effects =>
+  | function fn ordinary params result valid decreases body distinct returns effects _ =>
       simp only [htree, declRestProfil] at profile
       obtain ⟨functionRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same

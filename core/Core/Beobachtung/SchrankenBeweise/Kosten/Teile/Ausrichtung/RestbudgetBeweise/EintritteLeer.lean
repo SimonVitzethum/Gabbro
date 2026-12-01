@@ -381,7 +381,7 @@ theorem decl_ohneEintritte {before after : Scope} (tree : Decl before after) :
   match tree with
   | .constant name ordinary written valid value staticValue fits => by
     exact ohneEintritte_anhaengen (expr_ohneEintritte 0 value) (ohneEintritte_einzel _)
-  | .function name ordinary parameters result valid decreases body distinct returns effects => by
+  | .function name ordinary parameters result valid decreases body distinct returns effects _ => by
     exact ohneEintritte_anhaengen (ohneEintritte_einzel _)
       (functionCode_ohneEintritte result decreases body)
   | .record exported name fields valid distinct => by intro c; rfl

@@ -251,7 +251,7 @@ private theorem kernelNamen_sublist_aux {before after} (source : UnitBody before
   | done => exact List.Sublist.slnil
   | step first rest ih =>
       cases first with
-      | function name ordinary params result valid measure body distinct returns effects =>
+      | function name ordinary params result valid measure body distinct returns effects _ =>
         simp only [funktionsKerne, alleFunktionen, List.map_cons]
         exact List.Sublist.cons_cons _ ih
       | _ => simpa only [funktionsKerne, alleFunktionen] using ih
@@ -269,7 +269,7 @@ private theorem name_in_kernels_aux {before after} (source : UnitBody before aft
   | step first rest ih =>
       intro name kern found
       cases first with
-      | function fn ordinary params result valid measure body distinct returns effects =>
+      | function fn ordinary params result valid measure body distinct returns effects _ =>
         rw [findeKern] at found
         split at found
         · rename_i eqn

@@ -349,7 +349,7 @@ theorem schleifenOk_decl (tree : Decl before after) : schleifenOk (decl tree) :=
   | .constant _ _ _ _ value _ _ =>
       simp only [decl]
       exact schleifenOk_anhaengen (schleifenOk_expr 0 value) (schleifenOk_einzel _)
-  | .function name _ parameters result _ measure body _ _ effects =>
+  | .function name _ parameters result _ measure body _ _ effects _ =>
       simp only [decl]
       exact schleifenOk_anhaengen (schleifenOk_einzel _)
         (schleifenOk_functionCode result measure body)

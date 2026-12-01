@@ -138,7 +138,7 @@ structure KostenRestOrt where
 
 def declRestProfil (inner : Option KostenTabelle) (pc : Nat) (continuation : KostenRestZeile) :
     Decl before after → Option (List (Option KostenRestOrt))
-  | .function name _ _ _ _ measure body _ _ _ => do
+  | .function name _ _ _ _ measure body _ _ _ _ => do
     let rows ← funktionRestProfil inner (pc + 1) measure body
     pure (some ⟨none, continuation.zahle 1⟩ :: rows.map (Option.map (KostenRestOrt.mk (some name))))
   | d => some ((continuation.vor (decl d).code.length).map (fun row => some ⟨none, row⟩))

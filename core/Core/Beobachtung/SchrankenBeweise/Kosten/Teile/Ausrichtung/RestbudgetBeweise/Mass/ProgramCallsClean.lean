@@ -234,7 +234,7 @@ theorem declRufeSauber {before after} (tree : Decl before after)
       simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       rw [RufeSauber.append_iff]
       exact ⟨ausdruckRufeSauber 0 value, rufeSauberSingleton _ (by intro n a bi h; cases h)⟩
-  | function name ordinary parameters result valid decreases body distinct returns effects =>
+  | function name ordinary parameters result valid decreases body distinct returns effects _ =>
       simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
       rw [RufeSauber.append_iff]
       exact ⟨rufeSauberSingleton _ (by intro n a bi h; cases h),
