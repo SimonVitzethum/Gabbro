@@ -376,27 +376,29 @@ theorem perfExecOp_readFree (dispatch : AccelDispatchState) (s : PerfState)
   | subgroup o x pred lane out handler =>
       simp only [perfExecOp] at heval
       simp only [perfOpReads, List.mem_cons, List.mem_singleton] at hbuf
-      by_cases huni : uniform = true
-      · simp only [huni, Bool.not_true, if_false] at heval
+      by_cases huni : ((!uniform) = true)
+      · rw [if_pos huni] at heval
         cases hev : evaluateSubgroup s [] o x pred lane handler with
         | none =>
             simp only [hev, forceElse_none] at heval
-            cases heval
+            have hr : result = PerfCellResult.elseCell handler :=
+              congrArg (fun p : PerfState × PerfCellResult => p.2) heval
+            rw [hr] at hchan
             simp only [PerfCellResult.channel] at hchan
             cases hchan
-        | some pr =>
-            rcases pr with ⟨next', result'⟩
+        | some ⟨next', result'⟩ =>
             simp only [hev, forceElse_some] at heval
-            cases heval
+            have heq : result = result' := congrArg (fun p : PerfState × PerfCellResult => p.2) heval
+            rw [heq] at hchan
             have hfree := evaluateSubgroup_readFree s [] o x pred lane handler
               next' result' hev hchan
             rcases hbuf with rfl | rfl
             · exact hfree.1
             · exact hfree.2
-      · have hne : (!uniform) = true := by
-          simp only [huni, Bool.not_false]
-        simp only [hne, if_true] at heval
-        cases heval
+      · rw [if_neg huni] at heval
+        have hr : result = PerfCellResult.elseCell handler :=
+          congrArg (fun p : PerfState × PerfCellResult => p.2) heval
+        rw [hr] at hchan
         simp only [PerfCellResult.channel] at hchan
         cases hchan
   | fma a b c out handler =>
