@@ -209,4 +209,38 @@ theorem zaehlerUmlauf_erfuellbar :
     zaehlerLauf, Plattform.x86_64.zaehlerZeile.schranke, 0,
     zaehlerLauf_lebendig, rfl, by decide, rfl⟩
 
+/-- A silent offer: no core selected, no raises, no deliveries, counter equal to the cut. -/
+private def stillAngebot : Nat → Gelegenheit
+  | t => ⟨none, fun _ => true, [], fun _ => false, false, false, t⟩
+
+/-- A silent run over the reference policy: the counter advances but nothing is ever raised. -/
+private def stillLauf : HwLauf :=
+  ⟨stillAngebot,
+    (Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 (fun _ _ => AussenSicht.leer)).politik,
+    (fun _ => false)⟩
+
+/-- The liveness premise bundle is jointly satisfiable: the counter witness raises the trap line. -/
+theorem zaehlerLebendig_erfuellbar :
+    ∃ (p : Plattform) (h : Katalog.Umgebung) (run : HwLauf),
+      ZaehlerLebendigAussage p h run :=
+  ⟨.x86_64,
+    Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 (fun _ _ => AussenSicht.leer),
+    zaehlerLauf, zaehlerLauf_lebendig⟩
+
+/-- Liveness is not vacuous: the silent run reaches the bound but never raises the trap line. -/
+theorem zaehlerLebendig_nichtTrivial :
+    ∃ (p : Plattform) (h : Katalog.Umgebung) (run : HwLauf),
+      ¬ ZaehlerLebendigAussage p h run := by
+  refine ⟨.x86_64,
+    Katalog.Umgebung.referenz Plattform.x86_64.katalog 1 (fun _ _ => AussenSicht.leer),
+    stillLauf, ?_⟩
+  intro hleb
+  obtain ⟨t', i, _, hraise⟩ :=
+    hleb rfl (Plattform.x86_64.zaehlerZeile.schranke) 0 (by decide) rfl
+  have hempty : (stillAngebot t').interrupts = [] := rfl
+  rw [hempty] at hraise
+  have hnone : (([] : List InterruptSignal)[i]? = none) := rfl
+  rw [hnone] at hraise
+  cases hraise
+
 end Gabbro.Core.Ast.Semantik
