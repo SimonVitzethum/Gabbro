@@ -807,6 +807,11 @@ review of one short rule.
 
 ## 7. Trusted base and honest limits
 
+The promise assumes exactly four things: the user's program logic, the Lean kernel, the hardware rows (that the
+silicon behaves like its model), and the declared contract of the host operating system of a hosted program. No
+limit of the language is restated as one of the four; every other limit
+named anywhere is open work of the model.
+
 Trusted, in three tiers that a guard counts (§6.9):
 
 | Tier | What one trusts it for | Text | Size |
