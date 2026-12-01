@@ -237,9 +237,9 @@ def mmaFormatSum (f : MmaFormat) (A B : List (List Rat)) (Cij : Rat)
     products, converted once by the accumulator rule of the format. -/
 def mmaFormatAt (f : MmaFormat) (A B C : List (List Rat))
     (i j k : Nat) : Rat :=
-  let Cij := cellAt 0 C i j
   akkFin f ((List.range k).foldl
-    (fun acc t => acc + rundeFin f (cellAt 0 A i t) * rundeFin f (cellAt 0 B t j)) Cij)
+    (fun acc t => acc + rundeFin f (cellAt 0 A i t) * rundeFin f (cellAt 0 B t j))
+    (cellAt 0 C i j))
 
 /-- The matrix tile of a format-aware cell over loaded values. -/
 def mmaFormatTile (f : MmaFormat) (m n k : Nat)
