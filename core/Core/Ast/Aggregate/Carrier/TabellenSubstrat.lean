@@ -13,8 +13,12 @@
                `reset` empties the table, `grow` extends a closed table; `tree` and
                `busy` are GHOSTS (they never steer a step);
              * closed tables refuse at their ceiling with a named halt and never
-               overwrite silently; open tables without a ceiling stay admitted and the
-               provider contract carries the freshness of the handed-out slot;
+               overwrite silently; open tables without a ceiling stay admitted, and the
+               handed-out slot is disjoint from every held region by the monotone
+               counter alone (`FrischDisjunktAussage`) — no provider contract contributes;
+             * first reads of a fresh slot observe zero through the boundary read rule
+               `liesNull` (`ErstleseNullAussage`); a direct read bypassing it can observe
+               anything and only the checker excludes it;
              * pointers (`->`, `&T`): dereference reads the slot through an access form
                (`Zugriffsform.lade` / `.speichere` over `Befehl.zugriff`); forming a
                pointer needs a live table with a proof, never a bare integer;
@@ -23,7 +27,7 @@
                steps).
 
              Slot accesses are FORMS over `Befehl.zugriff`: no second memory layer, no
-             new machine constructor. All four kernel statements sit under the single
+             new machine constructor. All five kernel statements sit under the single
              pinned root `TabellenAussagen`; each carries `_erfuellbar` (the model
              exhibits the scenario) and `_nichtTrivial` (the model exhibits the error
              too -- only the checker excludes it).
@@ -91,8 +95,8 @@ inductive ArenaSchritt where
 
 /-- Allocation hands out the next free slot. A closed table at its ceiling
     refuses with the named halt `ungueltigerBereich` instead of overwriting
-    silently; an open table stays admitted and the provider contract carries the
-    freshness of the handed-out slot. -/
+    silently; an open table stays admitted and the handed-out slot is disjoint from
+    every held region by the monotone counter (`FrischDisjunktAussage`). -/
 def Arena.alloc (a : Arena) : ArenaSchritt :=
   if _ : a.belegt < a.kapazitaet then
     .weiter a.belegt ⟨a.kapazitaet, a.belegt + 1, a.offen, a.baum, a.besetzt⟩
@@ -156,14 +160,26 @@ def ArenaVollAussage : Prop :=
     a.alloc = .halt .ungueltigerBereich ∧
       ∀ (slot : Nat) (a' : Arena), a.alloc ≠ .weiter slot a'
 
-/-- **An open table stays admitted on the provider contract** (proved). Every
-    allocation of an open arena hands out the fresh slot `belegt`: freshness is
-    carried by the provider, never by reusing a live slot. -/
-def OffeneTabelleFrischeAussage : Prop :=
-  ∀ (a : Arena), a.offen →
+/-- **A fresh slot is disjoint from every held region.** The allocation hands out the
+    monotone counter `belegt`; every held slot below it differs from the fresh one.
+    No provider contract contributes: the proof unfolds `Arena.alloc` only. -/
+def FrischDisjunktAussage : Prop :=
+  ∀ (a : Arena) (gehalten : List Nat),
+    (∀ s ∈ gehalten, s < a.belegt) →
+    (a.belegt < a.kapazitaet ∨ a.offen) →
     ∃ (slot : Nat) (a' : Arena),
-      a.alloc = .weiter slot a' ∧ slot = a.belegt ∧
-        a'.belegt = a.belegt + 1 ∧ a'.offen ∧ a'.kapazitaet = a.kapazitaet
+      a.alloc = .weiter slot a' ∧ slot ∉ gehalten ∧ a'.belegt = a.belegt + 1
+
+/-- The boundary read rule for provider memory: a slot outside the written set reads
+    as zero. The checker admits a first read of a fresh slot only through this rule. -/
+def liesNull (inhalt : Nat → UInt8) (geschrieben : List Nat) (slot : Nat) : UInt8 :=
+  if slot ∈ geschrieben then inhalt slot else 0
+
+/-- **A first read observes zero.** Every read of a slot outside the written set goes
+    through `liesNull` and observes zero — no provider promise about zeroed memory. -/
+def ErstleseNullAussage : Prop :=
+  ∀ (inhalt : Nat → UInt8) (geschrieben : List Nat) (slot : Nat),
+    slot ∉ geschrieben → liesNull inhalt geschrieben slot = 0
 
 /-- **Traversal terminates in `count` runs** (proved). The walk over a finite
     domain visits exactly `count` slots, each below the bound, so every visit
@@ -173,10 +189,23 @@ def TraverseTerminiertAussage : Prop :=
   ∀ (count : Nat),
     (traverse count).length = count ∧ ∀ i ∈ traverse count, i < count
 
+/-- **The allocation-freshness connection to the content layer.** A fresh slot handed out
+    over tracked regions reads as zero: the written set stays inside the held regions, so
+    the fresh slot — disjoint from every held region — lies outside the written set and its
+    boundary read observes zero. This connects the zero duty to the content layer of
+    provider regions: allocation freshness plus write tracking discharges first reads. -/
+def FrischLiestNullAnschlussAussage : Prop :=
+  ∀ (a : Arena) (gehalten : List Nat) (inhalt : Nat → UInt8) (geschrieben : List Nat),
+    (∀ s ∈ gehalten, s < a.belegt) →
+    (∀ s ∈ geschrieben, s ∈ gehalten) →
+    (a.belegt < a.kapazitaet ∨ a.offen) →
+    ∃ (slot : Nat) (a' : Arena),
+      a.alloc = .weiter slot a' ∧ liesNull inhalt geschrieben slot = 0
+
 /-- **All MK-09 statements under one pinned root.** -/
 def TabellenAussagen : Prop :=
-  PfadImBereichAussage ∧ ArenaVollAussage ∧
-    OffeneTabelleFrischeAussage ∧ TraverseTerminiertAussage
+  PfadImBereichAussage ∧ ArenaVollAussage ∧ FrischDisjunktAussage ∧
+    ErstleseNullAussage ∧ FrischLiestNullAnschlussAussage ∧ TraverseTerminiertAussage
 
 theorem pfadImBereich : PfadImBereichAussage := by
   intro count lo hi i lower upper
@@ -192,17 +221,42 @@ theorem arenaVoll : ArenaVollAussage := by
     rw [dif_neg eng, dif_neg nopen]
   exact ⟨halt, fun slot a' h => by rw [halt] at h; cases h⟩
 
-theorem offeneTabelleFrische : OffeneTabelleFrischeAussage := by
-  intro a offen
-  have openT : (a.offen = true) := offen
-  unfold Arena.alloc
+theorem frischDisjunkt : FrischDisjunktAussage := by
+  intro a gehalten held raum
   by_cases eng : a.belegt < a.kapazitaet
-  · rw [dif_pos eng]
-    refine ⟨a.belegt, ⟨a.kapazitaet, a.belegt + 1, a.offen, a.baum, a.besetzt⟩,
-      rfl, rfl, rfl, offen, rfl⟩
-  · rw [dif_neg eng, dif_pos openT]
-    refine ⟨a.belegt, ⟨a.kapazitaet, a.belegt + 1, true, a.baum, a.besetzt⟩,
-      rfl, rfl, rfl, rfl, rfl⟩
+  · have h : a.alloc =
+        .weiter a.belegt ⟨a.kapazitaet, a.belegt + 1, a.offen, a.baum, a.besetzt⟩ := by
+      unfold Arena.alloc
+      rw [dif_pos eng]
+    refine ⟨a.belegt, _, h, ?_, rfl⟩
+    intro mem
+    have lt := held a.belegt mem
+    omega
+  · have offen : a.offen = true := by
+      cases raum with
+      | inl lt => exact False.elim (eng lt)
+      | inr o => exact o
+    have h : a.alloc =
+        .weiter a.belegt ⟨a.kapazitaet, a.belegt + 1, true, a.baum, a.besetzt⟩ := by
+      unfold Arena.alloc
+      rw [dif_neg eng, dif_pos offen]
+    refine ⟨a.belegt, _, h, ?_, rfl⟩
+    intro mem
+    have lt := held a.belegt mem
+    omega
+
+theorem erstleseNull : ErstleseNullAussage := by
+  intro inhalt geschrieben slot frisch
+  unfold liesNull
+  rw [if_neg frisch]
+
+theorem frischLiestNullAnschluss : FrischLiestNullAnschlussAussage := by
+  intro a gehalten inhalt geschrieben held geschriebenHaelt raum
+  obtain ⟨slot, a', alloc, fremd, _⟩ := frischDisjunkt a gehalten held raum
+  refine ⟨slot, a', alloc, ?_⟩
+  apply erstleseNull
+  intro mem
+  exact fremd (geschriebenHaelt slot mem)
 
 theorem traverseTerminiert : TraverseTerminiertAussage := by
   intro count
@@ -255,19 +309,41 @@ theorem arenaVoll_nichtTrivial :
       ¬ a.offen ∧ a.kapazitaet ≤ a.belegt ∧ slot < a.kapazitaet :=
   ⟨⟨2, 2, false, [0, 1], [true, true]⟩, 0, by decide, by decide, by decide⟩
 
-/-- The open allocation is jointly satisfiable: it hands out the fresh slot. -/
-theorem offeneTabelleFrische_erfuellbar :
-    ∃ (a : Arena) (slot : Nat) (a' : Arena),
-      a.offen ∧ a.alloc = .weiter slot a' ∧ slot = a.belegt :=
-  ⟨⟨2, 5, true, [0, 1], [true, true]⟩, 5, ⟨2, 6, true, [0, 1], [true, true]⟩,
-    by decide, rfl, rfl⟩
+/-- Jointly satisfiable: an open table hands out the fresh slot above two held ones. -/
+theorem frischDisjunkt_erfuellbar :
+    ∃ (a : Arena) (gehalten : List Nat) (slot : Nat) (a' : Arena),
+      a.offen ∧ (∀ s ∈ gehalten, s < a.belegt) ∧
+        a.alloc = .weiter slot a' ∧ slot ∉ gehalten :=
+  ⟨⟨2, 5, true, [0, 1], [true, true]⟩, [0, 1], 5,
+    ⟨2, 6, true, [0, 1], [true, true]⟩, by decide, by decide, rfl, by decide⟩
 
-/-- The model names the undelivered slot too: an open table has slot paths at
-    and above its advisory ceiling. Only the provider contract excludes their
-    use before delivery. -/
-theorem offeneTabelleFrische_nichtTrivial :
-    ∃ (a : Arena) (slot : Nat), a.offen ∧ a.kapazitaet ≤ slot :=
-  ⟨⟨2, 5, true, [0, 1], [true, true]⟩, 7, by decide, by decide⟩
+/-- The refusal case exists as data: a program whose held set already contains the
+    next slot has no disjointness proof, so the checker refuses it. -/
+theorem frischDisjunkt_nichtTrivial :
+    ∃ (a : Arena) (gehalten : List Nat), a.offen ∧ a.belegt ∈ gehalten :=
+  ⟨⟨2, 5, true, [0, 1], [true, true]⟩, [5], by decide, by decide⟩
+
+/-- Jointly satisfiable: an unwritten slot reads as zero. -/
+theorem erstleseNull_erfuellbar :
+    ∃ (inhalt : Nat → UInt8) (geschrieben : List Nat) (slot : Nat),
+      slot ∉ geschrieben ∧ liesNull inhalt geschrieben slot = 0 :=
+  ⟨fun _ => 7, [], 0, by decide, rfl⟩
+
+/-- A direct read bypassing the boundary rule can observe anything: only the checker
+    excludes the bypass. -/
+theorem erstleseNull_nichtTrivial :
+    ∃ (inhalt : Nat → UInt8) (geschrieben : List Nat) (slot : Nat),
+      slot ∉ geschrieben ∧ inhalt slot ≠ 0 :=
+  ⟨fun _ => 7, [], 0, by decide, by decide⟩
+
+/-- The allocation-freshness connection is jointly satisfiable: the fresh slot above two
+    held regions reads as zero. -/
+theorem frischLiestNullAnschluss_erfuellbar :
+    ∃ (a : Arena) (gehalten : List Nat) (inhalt : Nat → UInt8) (geschrieben : List Nat)
+      (slot : Nat) (a' : Arena),
+      a.alloc = .weiter slot a' ∧ liesNull inhalt geschrieben slot = 0 :=
+  ⟨⟨2, 5, true, [0, 1], [true, true]⟩, [0, 1], fun _ => 7, [0, 1], 5,
+    ⟨2, 6, true, [0, 1], [true, true]⟩, rfl, rfl⟩
 
 /-- The full walk is jointly satisfiable: three rows traverse as `[0, 1, 2]`. -/
 theorem traverseTerminiert_erfuellbar :
@@ -283,6 +359,7 @@ theorem traverseTerminiert_nichtTrivial :
   ⟨3, [0, 1], by omega, by (show (2:Nat) < 3; omega), by (show (2:Nat) ≠ 3; omega)⟩
 
 theorem tabellen_aussagen : TabellenAussagen :=
-  ⟨pfadImBereich, arenaVoll, offeneTabelleFrische, traverseTerminiert⟩
+  ⟨pfadImBereich, arenaVoll, frischDisjunkt, erstleseNull, frischLiestNullAnschluss,
+    traverseTerminiert⟩
 
 end Gabbro.Core.Ast.Semantik
