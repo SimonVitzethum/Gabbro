@@ -262,13 +262,15 @@ theorem perfExecOp_groupCount (dispatch : AccelDispatchState) (s : PerfState)
   cases instr with
   | subgroup o x pred lane out handler =>
       simp only [perfExecOp]
-      split
-      · rfl
-      · cases hev : evaluateSubgroup s [] o x pred lane handler with
+      by_cases huni : (!uniform) = true
+      · rw [if_pos huni]
+        rfl
+      · rw [if_neg huni]
+        cases hev : evaluateSubgroup s [] o x pred lane handler with
         | none =>
             simp only [hev, forceElse_none]
-        | some pr =>
-            rcases pr with ⟨next, result⟩
+            rfl
+        | some ⟨next, result⟩ =>
             simp only [hev, forceElse_some]
             exact evaluateSubgroup_groupCount s [] o x pred lane handler
               next result hev
@@ -277,8 +279,8 @@ theorem perfExecOp_groupCount (dispatch : AccelDispatchState) (s : PerfState)
       cases hev : evaluateFma s a b c handler with
       | none =>
           simp only [hev, forceElse_none]
-      | some pr =>
-          rcases pr with ⟨next, result⟩
+          rfl
+      | some ⟨next, result⟩ =>
           simp only [hev, forceElse_some]
           exact evaluateFma_groupCount s a b c handler next result hev
   | asyncCopy kind src dst token handler =>
@@ -286,8 +288,8 @@ theorem perfExecOp_groupCount (dispatch : AccelDispatchState) (s : PerfState)
       cases hev : evaluateCopy s src dst token handler with
       | none =>
           simp only [hev, forceElse_none]
-      | some pr =>
-          rcases pr with ⟨next, result⟩
+          rfl
+      | some ⟨next, result⟩ =>
           simp only [hev, forceElse_some]
           exact evaluateCopy_groupCount s src dst token handler next result hev
   | asyncWait token handler =>
@@ -295,21 +297,23 @@ theorem perfExecOp_groupCount (dispatch : AccelDispatchState) (s : PerfState)
       cases hev : evaluateWait s token handler with
       | none =>
           simp only [hev, forceElse_none]
-      | some pr =>
-          rcases pr with ⟨next, result⟩
+          rfl
+      | some ⟨next, result⟩ =>
           simp only [hev, forceElse_some]
           exact evaluateWait_groupCount s token handler next result hev
   | cluster op buf out handler =>
       simp only [perfExecOp]
       cases op with
       | barrier =>
-          split
-          · rfl
-          · cases hev : evaluateClusterBarrier s [] handler with
+          by_cases huni : (!uniform) = true
+          · rw [if_pos huni]
+            rfl
+          · rw [if_neg huni]
+            cases hev : evaluateClusterBarrier s [] handler with
             | none =>
                 simp only [hev, forceElse_none]
-            | some pr =>
-                rcases pr with ⟨next, result⟩
+                rfl
+            | some ⟨next, result⟩ =>
                 simp only [hev, forceElse_some]
                 exact evaluateCluster_groupCount s [] .barrier buf out
                   handler next result hev
@@ -317,8 +321,8 @@ theorem perfExecOp_groupCount (dispatch : AccelDispatchState) (s : PerfState)
           cases hev : evaluateClusterRank s (s.scalars buf) handler with
           | none =>
               simp only [hev, forceElse_none]
-          | some pr =>
-              rcases pr with ⟨next, result⟩
+              rfl
+          | some ⟨next, result⟩ =>
               simp only [hev, forceElse_some]
               exact evaluateCluster_groupCount s [] .rank buf out
                 handler next result hev
@@ -326,8 +330,8 @@ theorem perfExecOp_groupCount (dispatch : AccelDispatchState) (s : PerfState)
           cases hev : evaluateClusterShared s buf (s.scalars out) handler with
           | none =>
               simp only [hev, forceElse_none]
-          | some pr =>
-              rcases pr with ⟨next, result⟩
+              rfl
+          | some ⟨next, result⟩ =>
               simp only [hev, forceElse_some]
               exact evaluateCluster_groupCount s [] .shared buf out
                 handler next result hev
@@ -336,8 +340,8 @@ theorem perfExecOp_groupCount (dispatch : AccelDispatchState) (s : PerfState)
       cases hev : evaluateGridBarrier dispatch s handler with
       | none =>
           simp only [hev, forceElse_none]
-      | some pr =>
-          rcases pr with ⟨next, result⟩
+          rfl
+      | some ⟨next, result⟩ =>
           simp only [hev, forceElse_some]
           exact evaluateGrid_groupCount dispatch s handler next result hev
   | wgmma format aTile bDesc acc token out handler =>
@@ -345,8 +349,8 @@ theorem perfExecOp_groupCount (dispatch : AccelDispatchState) (s : PerfState)
       cases hev : evaluateWgmma s format aTile bDesc acc token handler with
       | none =>
           simp only [hev, forceElse_none]
-      | some pr =>
-          rcases pr with ⟨next, result⟩
+          rfl
+      | some ⟨next, result⟩ =>
           simp only [hev, forceElse_some]
           exact evaluateWgmma_groupCount s format aTile bDesc acc token
             handler next result hev
@@ -355,8 +359,8 @@ theorem perfExecOp_groupCount (dispatch : AccelDispatchState) (s : PerfState)
       cases hev : evaluatePipe s producers consumers stages handler with
       | none =>
           simp only [hev, forceElse_none]
-      | some pr =>
-          rcases pr with ⟨next, result⟩
+          rfl
+      | some ⟨next, result⟩ =>
           simp only [hev, forceElse_some]
           exact evaluatePipe_groupCount s producers consumers stages handler
             next result hev
