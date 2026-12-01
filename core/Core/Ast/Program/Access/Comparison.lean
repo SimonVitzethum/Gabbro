@@ -321,10 +321,11 @@ theorem AccessReads.deterministic (left : AccessReads scope input a rest)
     | erwarte => exact (ne_publish_await (List.cons.inj eq).1).elim
     | zaun => exact (ne_publish_fence (List.cons.inj eq).1).elim
 
-  | zaun modeRead =>
+  | zaun mode modeRead =>
     cases right with
-    | zaun otherMode =>
-      obtain ⟨rfl, modeRest⟩ := modeRead.deterministic otherMode
+    | zaun otherMode otherModeRead =>
+      cases (List.cons.inj eq).2
+      obtain ⟨rfl, modeRest⟩ := modeRead.deterministic otherModeRead
       cases (List.cons.inj modeRest).2
       exact ⟨rfl, rfl⟩
     | load => exact (ne_fence_load (List.cons.inj eq).1).elim

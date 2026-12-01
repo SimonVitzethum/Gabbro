@@ -191,6 +191,6 @@ theorem Access.printReads (tree : Access before after) (rest : List Token) :
     have modeRead := ModeReads.print mode (semicolon :: rest)
     simpa only [Access.printPieces, List.map_cons, List.map_nil,
       List.cons_append, List.nil_append, hpFence, hpSemi] using
-      (AccessReads.zaun modeRead)
+      (AccessReads.zaun mode modeRead)
 
 end Gabbro.Core.Ast
