@@ -134,30 +134,26 @@ def RtPayloadRefusedErfuellbarAussage : Prop :=
     intersection body, spheres and custom primitives require one, and a
     closest-hit body is always required. -/
 def RtHitKindAussage : Prop :=
-  (∀ closest anyHit intersect,
+  (∀ (closest anyHit intersect : Option (List RtGuardedOp)),
       hitKindOk ⟨.triangle, closest, anyHit, intersect⟩ = true ↔
-        (intersect : Option (List RtGuardedOp)) = none ∧
-          (closest : Option (List RtGuardedOp)).isSome = true) ∧
-  (∀ closest anyHit intersect,
+        intersect = none ∧ closest.isSome = true) ∧
+  (∀ (closest anyHit intersect : Option (List RtGuardedOp)),
       hitKindOk ⟨.sphere, closest, anyHit, intersect⟩ = true ↔
-        (intersect : Option (List RtGuardedOp)).isSome = true ∧
-          (closest : Option (List RtGuardedOp)).isSome = true) ∧
-  (∀ closest anyHit intersect,
+        intersect.isSome = true ∧ closest.isSome = true) ∧
+  (∀ (closest anyHit intersect : Option (List RtGuardedOp)),
       hitKindOk ⟨.curve, closest, anyHit, intersect⟩ = true ↔
-        (intersect : Option (List RtGuardedOp)) = none ∧
-          (closest : Option (List RtGuardedOp)).isSome = true) ∧
-  (∀ closest anyHit intersect,
+        intersect = none ∧ closest.isSome = true) ∧
+  (∀ (closest anyHit intersect : Option (List RtGuardedOp)),
       hitKindOk ⟨.custom, closest, anyHit, intersect⟩ = true ↔
-        (intersect : Option (List RtGuardedOp)).isSome = true ∧
-          (closest : Option (List RtGuardedOp)).isSome = true)
+        intersect.isSome = true ∧ closest.isSome = true)
 
 /-- The kind rule is really decided: a triangle with an intersection body
     and a sphere without one are both refused. -/
 def RtHitKindRefusedErfuellbarAussage : Prop :=
-  (∃ closest anyHit intersect,
-      (intersect : Option (List RtGuardedOp)) ≠ none ∧
+  (∃ (closest anyHit intersect : Option (List RtGuardedOp)),
+      intersect ≠ none ∧
       hitKindOk ⟨.triangle, closest, anyHit, intersect⟩ = false) ∧
-  (∃ closest anyHit,
+  (∃ (closest anyHit : Option (List RtGuardedOp)),
       hitKindOk ⟨.sphere, closest, anyHit, none⟩ = false)
 
 /-- Instances come from built structures only: a TLAS with an unbuilt BLAS

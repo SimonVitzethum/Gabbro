@@ -1,5 +1,6 @@
 module
 
+public import Core.Ast.LowLevel.Accel.Raytrace.Syntax
 public import Core.Ast.LowLevel.Accel.Syntax
 
 @[expose] public section
