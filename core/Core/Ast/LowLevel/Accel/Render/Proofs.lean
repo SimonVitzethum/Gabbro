@@ -325,41 +325,56 @@ theorem render_satisfiable : RenderSatisfiableAussage := by
     { advanceDispatch sNext with dispatch :=
       { (advanceDispatch sNext).dispatch with submitted := [], completed :=
         [⟨0, ⟨0, next.dispatch.layout⟩, ⟨0, next.dispatch.layout⟩, 3⟩] } }
-  refine ⟨s, mid, next, done, by decide, by decide, by decide, by decide, by decide,
-    by decide, by decide, rfl, by decide, rfl, rfl⟩
+  refine ⟨s, mid, next, done, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem render_mismatch_refused : RenderMismatchRefusedAussage := by
-  refine ⟨[⟨0, .clip⟩], [⟨0, .smooth⟩], by decide, by decide⟩
+  refine ⟨[⟨0, .clip⟩], [⟨0, .smooth⟩], ?_, rfl⟩
+  · intro h
+    have hhead := (List.cons.inj h).1
+    simp only [VertexField.mk.injEq] at hhead
+    cases hhead.2
 
 theorem render_counts_refused : RenderCountsRefusedAussage := by
   let decl : GeometryDecl :=
     ⟨.grid 8 8, witnessFields, 1, 256,
       [⟨[], .meshVertex 0⟩, ⟨[], .meshVertex 1⟩], some 10⟩
-  exact ⟨decl, by decide, by decide⟩
+  have hV : bodyEmitV decl.body = 2 := rfl
+  have hMaxV : decl.maxV = 1 := rfl
+  refine ⟨decl, Or.inl (by omega), rfl⟩
 
 theorem render_index_refused : RenderIndexRefusedAussage := by
   let decl : GeometryDecl :=
-    ⟨.grid 8 8, witnessFields, 256, 256,
+    ⟨.grid 8 8, witnessFields, 256, 128,
       [⟨[], .meshVertex 0⟩, ⟨[], .meshPrimitive 5⟩], some 10⟩
-  exact ⟨decl, by decide, by decide⟩
+  have hV : bodyEmitV decl.body = 1 := rfl
+  have hIdx : bodyIndices decl.body = [5] := rfl
+  refine ⟨decl, ⟨5, by simp only [hIdx]; exact List.mem_singleton.mpr rfl, by omega⟩,
+    rfl⟩
 
 theorem render_countsOnce_refused : RenderCountsOnceRefusedAussage := by
   let decl : GeometryDecl :=
     ⟨.grid 8 8, witnessFields, 256, 256,
       [⟨[], .meshCounts 1 1⟩, ⟨[], .meshCounts 1 1⟩], some 10⟩
-  exact ⟨decl, by decide, by decide⟩
+  have hCalls : bodyCountsCalls decl.body = 2 := rfl
+  refine ⟨decl, Or.inl (by omega), rfl⟩
 
 theorem render_deriv_refused : RenderDerivRefusedAussage := by
   let frag : FragmentDecl :=
     ⟨witnessFields, [1], [⟨[.laneLess 4], .deriv 0⟩], some 50⟩
-  exact ⟨frag, by decide, by decide⟩
+  exact ⟨frag, rfl, rfl⟩
 
 theorem render_targets_refused : RenderTargetsRefusedAussage := by
-  exact ⟨⟨witnessFields, [9], witnessFragBody, some 50⟩, [⟨1, .opaque⟩],
-    by decide, by decide⟩
+  refine ⟨⟨witnessFields, [9], witnessFragBody, some 50⟩, [⟨1, .opaque⟩],
+    ⟨9, List.mem_singleton.mpr rfl, by
+      intro h
+      have hMap : ([⟨1, BlendMode.opaque⟩] : List TargetParam).map TargetParam.format =
+        [1] := rfl
+      simp only [hMap, List.mem_singleton] at h
+      omega⟩,
+    rfl⟩
 
 theorem render_cost_refused : RenderCostRefusedAussage := by
-  refine ⟨witnessGeomBody, [], some 1, some 50, by decide, by decide⟩
+  refine ⟨witnessGeomBody, [], some 1, some 50, Or.inl rfl, rfl⟩
 
 theorem render_vendor_refused : RenderVendorRefusedAussage := by
   intro h
