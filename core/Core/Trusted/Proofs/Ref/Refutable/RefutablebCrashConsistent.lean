@@ -28,7 +28,7 @@ theorem crashConsistent_independent : ∀ d, ∃ init run, ¬ CrashConsistent in
   · apply notAllSteps_of_notAt
     intro h
     simp only [crashConsistentAt] at h
-    have hb := h 1
+    have hb := h.1 1
     change 5 = 0 at hb
     cases hb
   · exact allSteps_singleton_of _ _ trivial

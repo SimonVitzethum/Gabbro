@@ -150,7 +150,7 @@ def consistentB (k : Book) (s : State) : Bool :=
 
 /-- `crashConsistentAt` decided on the ranges of `k`. -/
 def crashB (k : Book) (s : State) : Step → Bool
-  | .crash => consistentB k s
+  | .crash => consistentB k s && decide (s.unpersisted = [])
   | _ => true
 
 /-- `ctEqDurAt` decided. -/

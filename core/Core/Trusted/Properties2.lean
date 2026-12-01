@@ -54,9 +54,10 @@ def activeOnlyAt (s : State) (st : Step) : Prop :=
 /-- Only active contexts act in a run: every step satisfies `activeOnlyAt` in the state before it. -/
 def ActiveOnly (init : State) (steps : Run) : Prop := AllSteps init steps activeOnlyAt
 
-/-- Crash consistency: a crash is only admitted from a state in which memory equals its durable image. -/
+/-- Crash consistency: a crash is only admitted from a state in which memory equals its durable image and
+    every write has been persisted since. -/
 def crashConsistentAt (s : State) : Step → Prop
-  | .crash => ∀ l, s.word l = s.durable l
+  | .crash => (∀ l, s.word l = s.durable l) ∧ s.unpersisted = []
   | _ => True
 
 /-- Crash consistency of a run: every step satisfies `crashConsistentAt` in the state before it. -/

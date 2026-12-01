@@ -200,7 +200,9 @@ theorem consistentB_sound {budget : Domain → Option Nat} {k : Book} {s : State
 theorem crashB_sound {budget : Domain → Option Nat} {k : Book} {s : State} {r : Step}
     (hinv : BookInv budget s k) (h : crashB k s r = true) : crashConsistentAt s r := by
   cases r with
-  | crash => exact consistentB_sound hinv h
+  | crash =>
+      simp only [crashB, Bool.and_eq_true] at h
+      exact ⟨consistentB_sound hinv h.1, holds_of_decide h.2⟩
   | _ => exact True.intro
 
 theorem ctB_sound {d : Nat} {s : State} {r : Step} (h : ctB d r = true) : ctEqDurAt d s r := by
