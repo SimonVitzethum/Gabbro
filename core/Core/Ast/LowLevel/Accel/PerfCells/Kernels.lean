@@ -10,7 +10,7 @@ open Gabbro.Core.Ast.LowLevel.Accel Katalog
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
 open Gabbro.Core.Ast
 
-private def perfKernelName : Identifier :=
+def perfKernelName : Identifier :=
   keywordName 'p' ['e', 'r', 'f'] (by decide) (by
     intro c member
     simp only [List.mem_cons, List.not_mem_nil, or_false] at member
@@ -78,8 +78,8 @@ theorem perfAcceptedTriple_erfuellbar : PerfAcceptedTripleAussage := by
       simp only [tripleBody, tripleDispatch, tripleKernel, witnessBase,
         perfStmtsHaveGridBarrier, perfGroupCount, gridBarrierAdmissible]
       decide
-    simp only [perfKernelCheck, h1, h2, h3, h4, h5, h6, h7, h8,
-      ↓reduceIte]
+    simp only [perfKernelCheck, h1, h2, h3, h4, h5, h6, h7, h8]
+    rfl
   · simp only [tripleBody, perfBodyConvergent, perfStmtsConvergent,
       perfOpNeedsConvergence]
     decide
