@@ -72,7 +72,7 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 | no leak | `leakFree` | `noLeak` |
 | confinement | `confinement` | `confined` |
 | rights only shrink | `rightsOnlyShrink` | `rightsShrink` |
-| lock discipline | `lockDiscipline` | `lockDiscipline` |
+| lock discipline | `lockDiscipline` | `lockDiscipline`, `lockExclusive` |
 | answer provenance | `askProvenance` | `askProvenance` |
 | constant-time comparison | `constTime` | `constTime` |
 | no downward flow | `noDownFlow` | `noDownFlow` |
@@ -92,13 +92,13 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    `Realization`, one refutation and one independence theorem per guarantee. Fixed on the way: a new allocation
    zeroes its words; `Correct` is stated over the path taken and includes race freedom, budgets and progress
    without stuck states; a question is asked once.
-2. **Base B.** Done: 26 event kinds, 18 guarantees in `Consistent`, `guaranteesIndependent`, `everyEventOccurs`,
+2. **Base B.** Done: 26 event kinds, 19 guarantees in `Consistent`, `guaranteesIndependent`, `everyEventOccurs`,
    `nonVacuousB`. Fixed on the way: the nonce guarantee is value-based, a join needs an ended context, a revoke
    ends the life of its cell.
 3. **Generic building blocks.** Done: order obligations (`mark` of a point, `require` of a marked point; in B
    the mark is handed to the requirement), durability and crash (A tracks unpersisted writes per context; in B
    every event is handed to a later crash), and the hand-over of a handle to another context (in B the grant is
-   handed to every later event of the receiver). B has 18 independent guarantees, A 15 step guarantees; each is
+   handed to every later event of the receiver). B has 19 independent guarantees (mutual exclusion included), A 15 step guarantees; each is
    refuted by a run that breaks only it. Barriers, device phases, declared jumps, suspension, erase-before-reuse
    and unmap-before-reuse are mapped onto order obligations by the abstraction.
 4. **The ideal run `I` in the trusted base.** Done (`Trusted/Ideal`): built from any implementation machine
