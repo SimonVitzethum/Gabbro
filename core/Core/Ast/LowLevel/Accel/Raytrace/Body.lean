@@ -43,210 +43,26 @@ def bodyTraceCalls : List RtGuardedOp → Nat
       | _ => bodyTraceCalls rest
 
 /-- Whether a body writes the payload: one `payload.write` suffices. -/
-def bodyWritesPayload : List RtGuardedOp → Bool
-  | [] => false
-  | guarded :: rest =>
-      match guarded.op with
-      | .payloadWrite => true
-      | _ => bodyWritesPayload rest
+def bodyWritesPayload (body : List RtGuardedOp) : Bool :=
+  body.any (fun guarded => decide (guarded.op = .payloadWrite))
 
 /-- Whether a body releases the payload claim before the next bounce. -/
-def bodyReleasesPayload : List RtGuardedOp → Bool
-  | [] => false
-  | guarded :: rest =>
-      match guarded.op with
-      | .release => true
-      | _ => bodyReleasesPayload rest
-
-/-- Whether a body terminates the traversal. -/
-def bodyTerminates : List RtGuardedOp → Bool
-  | [] => false
-  | guarded :: rest =>
-      match guarded.op with
-      | .terminate => true
-      | _ => bodyTerminates rest
+def bodyReleasesPayload (body : List RtGuardedOp) : Bool :=
+  body.any (fun guarded => decide (guarded.op = .release))
 
 theorem bodyWritesPayload_iff (body : List RtGuardedOp) :
     bodyWritesPayload body = true ↔
       ∃ guarded ∈ body, guarded.op = .payloadWrite := by
-  induction body with
-  | nil =>
-      simp only [bodyWritesPayload, List.not_mem_nil, false_iff]
-      intro guarded hmem
-      cases hmem
-  | cons guarded rest ih =>
-      cases hop : guarded.op with
-      | payloadWrite =>
-          simp only [bodyWritesPayload, hop, true_or]
-          exact ⟨guarded, List.Mem.head _, hop⟩
-      | payloadRead =>
-          simp only [bodyWritesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | traceCall =>
-          simp only [bodyWritesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | release =>
-          simp only [bodyWritesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | accept =>
-          simp only [bodyWritesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | ignore =>
-          simp only [bodyWritesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | terminate =>
-          simp only [bodyWritesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | attrRead =>
-          simp only [bodyWritesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
+  simp only [bodyWritesPayload, List.any_eq_true, decide_eq_true_eq]
 
 theorem bodyReleasesPayload_iff (body : List RtGuardedOp) :
     bodyReleasesPayload body = true ↔
       ∃ guarded ∈ body, guarded.op = .release := by
-  induction body with
-  | nil =>
-      simp only [bodyReleasesPayload, List.not_mem_nil, false_iff]
-      intro guarded hmem
-      cases hmem
-  | cons guarded rest ih =>
-      cases hop : guarded.op with
-      | payloadWrite =>
-          simp only [bodyReleasesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | payloadRead =>
-          simp only [bodyReleasesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | traceCall =>
-          simp only [bodyReleasesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | release =>
-          simp only [bodyReleasesPayload, hop, true_or]
-          exact ⟨guarded, List.Mem.head _, hop⟩
-      | accept =>
-          simp only [bodyReleasesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | ignore =>
-          simp only [bodyReleasesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | terminate =>
-          simp only [bodyReleasesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
-      | attrRead =>
-          simp only [bodyReleasesPayload, hop, false_or, ih]
-          constructor
-          · rintro ⟨g, hmem, hop2⟩
-            simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · simp only [hop] at hop2
-              cases hop2
-            · exact ⟨g, hmem, hop2⟩
-          · rintro ⟨g, hmem, hop2⟩
-            exact ⟨g, List.mem_cons_of_mem _ hmem, hop2⟩
+  simp only [bodyReleasesPayload, List.any_eq_true, decide_eq_true_eq]
+
+/-- Whether a body terminates the traversal. -/
+def bodyTerminates (body : List RtGuardedOp) : Bool :=
+  body.any (fun guarded => decide (guarded.op = .terminate))
 
 /-- Per-operation cost of the cost model: payload and trace operations cost
     two, reads and control operations cost one. -/
