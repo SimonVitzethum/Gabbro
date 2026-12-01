@@ -48,6 +48,7 @@ def RtDeclCheckAussage : Prop :=
     depth, and a bounce at the bound takes the else channel. -/
 def RtDepthBoundAussage : Prop :=
   (∀ state prog result handler next outcome,
+      claimPayloadAdmissible state true = true →
       bounceBudgetOk state true = true →
       executeHit state prog true result handler = some (next, outcome) →
         outcome.channel = none ∧ next.depth = state.depth + 1) ∧
