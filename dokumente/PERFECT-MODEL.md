@@ -8,10 +8,10 @@ draft elsewhere is not a decision.
 
 ## 1. The promise
 
-> For every text `a` that denotes a program `E` which the checker accepts, and for every hardware and environment
-> described by the catalogue rows `E` selects: **every run of the implementation is a run of the ideal meaning `I`
-> of `E` with the same environment answers and the same effects in the same order, under the hardware fairness of
-> the selected rows no thread hangs whose next `I` step is enabled, and no secret leaks.**
+> For every text `a` that denotes a program `E` which the checker accepts, and for every hardware, host OS and
+> environment described by the catalogue rows `E` selects: **every run of the implementation is a run of the ideal
+> meaning `I` of `E` with the same environment answers and the same effects in the same order, under the hardware
+> and OS fairness of the selected rows no thread hangs whose next `I` step is enabled, and no secret leaks.**
 
 Everything `I` allows is the program's logic. Everything `Impl` marks as an error step, and every violation of the
 properties of §2.2 and of the legs of `GoalLegs`, is an error and is excluded; the properties of §2.2 are defined
@@ -37,9 +37,9 @@ outside answer where it arrives, the overwrite of storage that held a secret, sp
 that handles high data, budget enforcement only for declared budgets, and the branch after a relaxed atomic load on
 AArch64 and RISC-V. A program that uses none of these runs as a plain compiled program.
 
-Only hardware rows are premises of safety, information flow and erasure: every environment party (outside
+Only hardware rows are premises of safety, information flow and erasure: every other environment party (outside
 software, firmware services, guests, network peers, confined devices) may break its row (§2.4); only progress
-needs the environment rows.
+needs the OS row together with the hardware rows.
 A program may protect chosen types, variables, buffers, heaps, functions and blocks against hardware bit flips;
 the protection is optional and costs only where it is written (§2.5).
 Accelerator code (GPUs, NPUs, DSPs) written in Gabbro, and the program's own driver for it, are covered like CPU code; programs connected by checked
@@ -312,8 +312,8 @@ theorem gabbro_sc :                             -- data-race freedom gives seque
   the RC11 witness of `ι` is one total order of all accesses that extends program order, and every read reads the
   last write before it. The user of such a program reasons over interleavings only.
 
-**2.4 Hardware rows and environment rows.** The catalogue rows a program selects are of two kinds, and only the
-first kind is a premise of the safety part of the promise:
+**2.4 Hardware rows, the OS row, and other environment rows.** The catalogue rows a program selects are of three
+kinds, and only the first two kinds are premises of the promise at all:
 
 - `HardwareCore K H`: `H` satisfies the HARDWARE rows of `K` — CPU cores, memory and its ordering, MMU and
   translation caches, IOMMU, interrupt controller and timers, the timing, flush and partitioning rows, fault
@@ -323,14 +323,24 @@ first kind is a premise of the safety part of the promise:
   system management mode, a secure monitor, a hypervisor it runs under), unless a confidential-computing row
   isolates it. A memory row states that memory holds what was written only together with a hammering defence —
   in hardware, or guard rows between domains that the checker decides for the program's frame allocator
-  (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row. `Hardware K H` adds the ENVIRONMENT rows: outside software across a channel, foreign callers of an
-  `entry`, guests and VMs, firmware services, network peers, devices confined by an IOMMU or by `dma` values.
+  (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row.
+- The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
+  program — syscall semantics and scheduling fairness for the program's threads. Firmware calls (UEFI, SBI,
+  PSCI, BIOS) are NOT OS rows.
+- The OTHER ENVIRONMENT rows: firmware services, outside software across a channel, foreign callers of an
+  `entry`, guests and VMs, network peers, devices confined by an IOMMU or by `dma` values. No leg of the
+  promise names them as a premise: every answer of such software is an unbounded outside event (every value of
+  the declared type is possible), and every safety, flow and erasure leg holds for all of them. Where a
+  guarantee used to follow from such a row (freshness of provider memory, zeroed or disjoint handover), it is
+  checked at the boundary when it arrives, or the checker refuses the program.
 - `gabbro_goal`, `gabbro_ni`, `gabbro_safety` and every theorem of §2.3, §2.5 and §2.6 quantify over
   `HardwareCore`: refinement of `I`, every leg, the six safety properties, NI, `Erasure` and `TimeIsolation` hold
   while every environment party behaves ARBITRARILY within the authority the hardware grants it — it may answer
   anything at any time, never answer, change shared memory while it is read, call entries in any order and
   reentrantly with any register and stack contents. Only progress (`¬ Hangs`, `ClassProgress`, `BudgetsMet`) needs
-  the environment rows, and its leg in `Refines` names them as its premise.
+  the OS row together with the hardware rows (fairness from the OS row for hosted programs, from the hardware
+  rows for cores on bare metal), and its leg in `Refines` names exactly those as its premise. A scheduler in
+  the image (written in Gabbro) is no axiom: its fairness is a theorem about it, or user logic.
 - `NonEmpty` proves `Hardware → HardwareCore` and exhibits an accepted program with a run in which an environment
   party breaks its row, so the weaker premise is really used.
 - The compiler carries it at every boundary to foreign code, and only there: an `entry` reachable from foreign
@@ -818,7 +828,7 @@ Trusted, in three tiers that a guard counts (§6.9):
 |---|---|---|---|
 | 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets | the Lean kernel; the two base machines A and B, the shared event type and `Realization` (§7.1), all in `core/Core/Trusted/` outside `Proofs/`; `PolicyParse` | at most 10 000 lines of Lean without proofs, readable by hand |
 | 2 | additionally, that the language means what its documentation says (the functional meaning `I` that program logic is proved over) | the base calculus with its `Impl` rules (cross-checked by `Den`), the translation rules of the surface forms, the grammar | about 15 000–40 000 lines |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; environment rows are premises of progress only), and on the byte level the cell rows of each target (`Hardware T`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | separate |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing), and on the byte level the cell rows of each target (`Hardware T`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | separate |
 
 Not trusted in any tier: the parser, the elaborator, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
