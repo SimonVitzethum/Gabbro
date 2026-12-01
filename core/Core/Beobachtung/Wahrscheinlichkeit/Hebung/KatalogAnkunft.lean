@@ -238,10 +238,10 @@ theorem zufallsAnkunft {B : Zufallsbindung} (hardware : Hardware k h) (konform :
     .ok (.exchanged B.kennung body)⟩
   have hw' := austauschUmgebung_hardware hardware t q.question.objekt body
   have commit : run'.politik.antwort t s.verlauf q.question = .antwort reply := by
-    rw [show run'.politik.antwort t s.verlauf q.question =
+    have h1 : run'.politik.antwort t s.verlauf q.question =
         (austauschUmgebung k h t q.question.objekt body).politik.antwort t s.verlauf
-          q.question from rfl,
-      austauschUmgebung_antwort, if_pos rfl]
+          q.question := rfl
+    rw [h1, austauschUmgebung_antwort, if_pos rfl, ← sichtbar]
     change atomar k.plattform sicht q.question = _
     have wartet : sicht.wartet k.plattform q.question = false := by
       simp only [AussenSicht.wartet, operation]
@@ -301,7 +301,7 @@ theorem zufallsAnkunft_erfuellbar (e : Einrichtung L Ort Wert Raum Lok Grund Bed
   have pending : q ∈ s.fragen := List.mem_cons_self
   have delivery : (run.angebot 1).delivery q.question.endpoint = true := by
     change decide (Zeile.endpoint .cProcess ∈ Plattform.x86_64.zeilen ∨
-      (.cProcess = .hosted ∧ Zeile.os ∈ Plattform.x86_64.zeilen)) = true
+      (Endpunkt.cProcess = Endpunkt.hosted ∧ Zeile.os ∈ Plattform.x86_64.zeilen)) = true
     apply decide_eq_true
     apply Or.inl
     apply List.mem_append_right

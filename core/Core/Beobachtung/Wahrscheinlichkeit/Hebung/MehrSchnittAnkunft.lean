@@ -258,11 +258,11 @@ theorem zweiZiehungsSchnitte_erfuellbar
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
   have delivery0 : (run.angebot 0).delivery q0.question.endpoint = true := by
     change decide (Zeile.endpoint .cProcess ∈ Plattform.x86_64.zeilen ∨
-      (.cProcess = .hosted ∧ Zeile.os ∈ Plattform.x86_64.zeilen)) = true
+      (Endpunkt.cProcess = Endpunkt.hosted ∧ Zeile.os ∈ Plattform.x86_64.zeilen)) = true
     exact decide_eq_true (Or.inl endpoint)
   have delivery1 : (run.angebot 1).delivery q1.question.endpoint = true := by
     change decide (Zeile.endpoint .cProcess ∈ Plattform.x86_64.zeilen ∨
-      (.cProcess = .hosted ∧ Zeile.os ∈ Plattform.x86_64.zeilen)) = true
+      (Endpunkt.cProcess = Endpunkt.hosted ∧ Zeile.os ∈ Plattform.x86_64.zeilen)) = true
     exact decide_eq_true (Or.inl endpoint)
   have selected0 : k.enthaelt (.endpoint q0.question.endpoint) := by
     have disj := (fair.gueltig 0).2.2.2.1 _ delivery0
