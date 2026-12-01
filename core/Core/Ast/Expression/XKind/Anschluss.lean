@@ -26,7 +26,7 @@ def leereEinheit : Ast.Unit := ⟨[], .done⟩
 
 /-- The clause table carrying extended invariants under an environment. -/
 def xKlauseln (e : XUmgebung) (qs : List XPraedikat) : Maschine.Quellklauseln Zustand :=
-  ⟨[], [], qs.map fun q => q.gilt · e⟩
+  ⟨[], [], qs.map fun q => (q.gilt · e)⟩
 
 /-- The program carrying extended invariants: the elaboration of the empty
     unit with only the clause table replaced by the extended denotations. -/
@@ -45,7 +45,7 @@ theorem AlleAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [alleForm.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(alleForm.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [alleForm] = true := by
   exact ⟨xFragment witnessUmgebung [alleForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -62,7 +62,7 @@ theorem ExistiertAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [existiertForm.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(existiertForm.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [existiertForm] = true := by
   exact ⟨xFragment witnessUmgebung [existiertForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -80,7 +80,7 @@ theorem ZaehltAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [zaehltForm.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(zaehltForm.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [zaehltForm] = true := by
   exact ⟨xFragment witnessUmgebung [zaehltForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -95,7 +95,7 @@ theorem EnthaeltAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [enthaeltForm.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(enthaeltForm.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [enthaeltForm] = true := by
   exact ⟨xFragment witnessUmgebung [enthaeltForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -110,7 +110,7 @@ theorem ErreichtAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [erreichtForm.gilt · XUmgebung.leer] ∧
+      p.klauseln.invariant = [(erreichtForm.gilt · XUmgebung.leer)] ∧
       pruefeEinheitX p XUmgebung.leer [erreichtForm] = true := by
   exact ⟨xFragment XUmgebung.leer [erreichtForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -127,7 +127,7 @@ theorem FolgtAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [folgtForm.gilt · XUmgebung.leer] ∧
+      p.klauseln.invariant = [(folgtForm.gilt · XUmgebung.leer)] ∧
       pruefeEinheitX p XUmgebung.leer [folgtForm] = true := by
   exact ⟨xFragment XUmgebung.leer [folgtForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -148,7 +148,7 @@ theorem RuftAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [ruftForm.gilt · ruftUmgebung] ∧
+      p.klauseln.invariant = [(ruftForm.gilt · ruftUmgebung)] ∧
       pruefeEinheitX p ruftUmgebung [ruftForm] = true := by
   exact ⟨xFragment ruftUmgebung [ruftForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -164,7 +164,7 @@ theorem MarkiertAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [markiertForm.gilt · XUmgebung.leer] ∧
+      p.klauseln.invariant = [(markiertForm.gilt · XUmgebung.leer)] ∧
       pruefeEinheitX p XUmgebung.leer [markiertForm] = true := by
   exact ⟨xFragment XUmgebung.leer [markiertForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -185,7 +185,7 @@ theorem ErzeugtAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [erzeugtForm.gilt · erzeugtUmgebung] ∧
+      p.klauseln.invariant = [(erzeugtForm.gilt · erzeugtUmgebung)] ∧
       pruefeEinheitX p erzeugtUmgebung [erzeugtForm] = true := by
   exact ⟨xFragment erzeugtUmgebung [erzeugtForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -207,7 +207,7 @@ theorem SetztEinAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [setztEinForm.gilt · setztEinUmgebung] ∧
+      p.klauseln.invariant = [(setztEinForm.gilt · setztEinUmgebung)] ∧
       pruefeEinheitX p setztEinUmgebung [setztEinForm] = true := by
   exact ⟨xFragment setztEinUmgebung [setztEinForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -224,7 +224,7 @@ theorem FaltetAddAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [faltetAddForm.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(faltetAddForm.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [faltetAddForm] = true := by
   exact ⟨xFragment witnessUmgebung [faltetAddForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -241,7 +241,7 @@ theorem FaltetMinAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [faltetMinForm.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(faltetMinForm.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [faltetMinForm] = true := by
   exact ⟨xFragment witnessUmgebung [faltetMinForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -258,7 +258,7 @@ theorem FaltetMaxAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [faltetMaxForm.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(faltetMaxForm.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [faltetMaxForm] = true := by
   exact ⟨xFragment witnessUmgebung [faltetMaxForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -275,7 +275,7 @@ theorem FaltetUndAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [faltetUndForm.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(faltetUndForm.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [faltetUndForm] = true := by
   exact ⟨xFragment witnessUmgebung [faltetUndForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -292,7 +292,7 @@ theorem FaltetOderAngenommenAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [faltetOderForm.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(faltetOderForm.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [faltetOderForm] = true := by
   exact ⟨xFragment witnessUmgebung [faltetOderForm], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩

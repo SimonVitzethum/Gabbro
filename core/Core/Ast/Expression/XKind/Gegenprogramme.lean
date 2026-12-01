@@ -30,7 +30,7 @@ theorem AlleAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [alleGegen.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(alleGegen.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [alleGegen] = false := by
   exact ⟨xFragment witnessUmgebung [alleGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -47,7 +47,7 @@ theorem ExistiertAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [existiertGegen.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(existiertGegen.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [existiertGegen] = false := by
   exact ⟨xFragment witnessUmgebung [existiertGegen],
     ⟨leereEinheit, rfl, rfl⟩, rfl, rfl⟩
@@ -64,7 +64,7 @@ theorem ZaehltAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [zaehltGegen.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(zaehltGegen.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [zaehltGegen] = false := by
   exact ⟨xFragment witnessUmgebung [zaehltGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -78,7 +78,7 @@ theorem EnthaeltAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [enthaeltGegen.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(enthaeltGegen.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [enthaeltGegen] = false := by
   exact ⟨xFragment witnessUmgebung [enthaeltGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -92,7 +92,7 @@ theorem ErreichtAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [erreichtGegen.gilt · XUmgebung.leer] ∧
+      p.klauseln.invariant = [(erreichtGegen.gilt · XUmgebung.leer)] ∧
       pruefeEinheitX p XUmgebung.leer [erreichtGegen] = false := by
   exact ⟨xFragment XUmgebung.leer [erreichtGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -109,7 +109,7 @@ theorem FolgtAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [folgtGegen.gilt · XUmgebung.leer] ∧
+      p.klauseln.invariant = [(folgtGegen.gilt · XUmgebung.leer)] ∧
       pruefeEinheitX p XUmgebung.leer [folgtGegen] = false := by
   exact ⟨xFragment XUmgebung.leer [folgtGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -123,7 +123,7 @@ theorem RuftAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [ruftGegen.gilt · XUmgebung.leer] ∧
+      p.klauseln.invariant = [(ruftGegen.gilt · XUmgebung.leer)] ∧
       pruefeEinheitX p XUmgebung.leer [ruftGegen] = false := by
   exact ⟨xFragment XUmgebung.leer [ruftGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -138,7 +138,7 @@ theorem MarkiertAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [markiertGegen.gilt · XUmgebung.leer] ∧
+      p.klauseln.invariant = [(markiertGegen.gilt · XUmgebung.leer)] ∧
       pruefeEinheitX p XUmgebung.leer [markiertGegen] = false := by
   exact ⟨xFragment XUmgebung.leer [markiertGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -152,7 +152,7 @@ theorem ErzeugtAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [erzeugtGegen.gilt · XUmgebung.leer] ∧
+      p.klauseln.invariant = [(erzeugtGegen.gilt · XUmgebung.leer)] ∧
       pruefeEinheitX p XUmgebung.leer [erzeugtGegen] = false := by
   exact ⟨xFragment XUmgebung.leer [erzeugtGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -167,7 +167,7 @@ theorem SetztEinAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [setztEinGegen.gilt · XUmgebung.leer] ∧
+      p.klauseln.invariant = [(setztEinGegen.gilt · XUmgebung.leer)] ∧
       pruefeEinheitX p XUmgebung.leer [setztEinGegen] = false := by
   exact ⟨xFragment XUmgebung.leer [setztEinGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -183,7 +183,7 @@ theorem FaltetAddAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [faltetAddGegen.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(faltetAddGegen.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [faltetAddGegen] = false := by
   exact ⟨xFragment witnessUmgebung [faltetAddGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -199,7 +199,7 @@ theorem FaltetMinAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [faltetMinGegen.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(faltetMinGegen.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [faltetMinGegen] = false := by
   exact ⟨xFragment witnessUmgebung [faltetMinGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -215,7 +215,7 @@ theorem FaltetMaxAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [faltetMaxGegen.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(faltetMaxGegen.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [faltetMaxGegen] = false := by
   exact ⟨xFragment witnessUmgebung [faltetMaxGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -232,7 +232,7 @@ theorem FaltetUndAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [faltetUndGegen.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(faltetUndGegen.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [faltetUndGegen] = false := by
   exact ⟨xFragment witnessUmgebung [faltetUndGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
@@ -249,7 +249,7 @@ theorem FaltetOderAbgelehntAussage :
     ∃ p : Fragment,
       (∃ baum : Ast.Unit, p.code = (programm baum).code ∧
         p.speicher = (programm baum).speicher) ∧
-      p.klauseln.invariant = [faltetOderGegen.gilt · witnessUmgebung] ∧
+      p.klauseln.invariant = [(faltetOderGegen.gilt · witnessUmgebung)] ∧
       pruefeEinheitX p witnessUmgebung [faltetOderGegen] = false := by
   exact ⟨xFragment witnessUmgebung [faltetOderGegen], ⟨leereEinheit, rfl, rfl⟩,
     rfl, rfl⟩
