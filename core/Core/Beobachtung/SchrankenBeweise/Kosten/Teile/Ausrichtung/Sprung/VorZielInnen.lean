@@ -383,6 +383,9 @@ theorem accessCodeVorZielInnen (tree : Access before after) :
         (VorZielInnen.append_nichtVor
           (VorZielInnen.append (exprVorZielInnen 0 index) (exprVorZielInnen 1 value))
           (by simp only [kostenTaktart]; decide))
+  | zaun _ =>
+      simpa only [accessCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc] using
+        (VorZielInnen.einzel_nichtVor _ (by simp only [kostenTaktart]; decide))
 
 theorem narrowFailureVorZielInnen (tree : NarrowFailure result scope) :
     VorZielInnen (narrowFailureCode tree).code := by
