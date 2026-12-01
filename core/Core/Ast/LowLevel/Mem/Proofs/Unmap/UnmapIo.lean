@@ -160,8 +160,10 @@ theorem ioReuse_beforeCompletion_refused : IoReuseBeforeCompletionRefusedAussage
     exact unreserved.2
   have spaceFree : space.unreserved target.seitengranule region.extent = true :=
     (List.all_eq_true.mp allIo) space spaceMem
-  simp only [Adressraum.unreserved, Bool.and_eq_true, decide_eq_true_eq] at spaceFree
-  obtain ⟨_, _, hall⟩ := spaceFree
+  have hall : (space.ausstehend.all fun token =>
+    decide (region.extent.getrennt (token.frames target.seitengranule))) = true := by
+    simp only [Adressraum.unreserved, Bool.and_eq_true] at spaceFree
+    exact spaceFree.2.2
   have sep := List.all_eq_true.mp hall token tokenMem
   simp only [decide_eq_true_eq] at sep
   exact hsep sep

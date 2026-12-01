@@ -74,7 +74,7 @@ private theorem flushIoRelease (target : ZielDaten) (s : MemState) (c : Kontext)
       ioSpaces := frame.ioSpaces.set token.raum flushed
       marken := frame.marken.filter (fun p => p.1.val != name.val && p.2 != token) }
   refine ⟨?_, ?_⟩
-    · intro hcond
+  · intro hcond
     have hall : (List.range token.seiten).all
         (fun i => (space.abbildung (token.seite + i)).isNone) = true := by
       rw [List.all_eq_true]
