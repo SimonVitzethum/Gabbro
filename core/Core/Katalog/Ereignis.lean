@@ -87,15 +87,15 @@ theorem riscv_unterstuetzt_machineCheck :
     former vector bound decided, since every row carries 256 priority levels. -/
 theorem unterstuetztBereich_x86 (v : Nat) :
     (Plattform.x86_64.ziel.unterstuetzt (.maskierbar v 0)) ↔ v < 256 :=
-  ⟨fun h => h.1, fun h => ⟨h, by omega⟩⟩
+  ⟨fun h => h.1, fun h => ⟨h, by decide⟩⟩
 
 theorem unterstuetztBereich_arm (v : Nat) :
     (Plattform.aarch64.ziel.unterstuetzt (.maskierbar v 0)) ↔ v < 1020 :=
-  ⟨fun h => h.1, fun h => ⟨h, by omega⟩⟩
+  ⟨fun h => h.1, fun h => ⟨h, by decide⟩⟩
 
 theorem unterstuetztBereich_riscv (v : Nat) :
     (Plattform.riscv64.ziel.unterstuetzt (.maskierbar v 0)) ↔ v < 2048 :=
-  ⟨fun h => h.1, fun h => ⟨h, by omega⟩⟩
+  ⟨fun h => h.1, fun h => ⟨h, by decide⟩⟩
 
 inductive Eintritt where
   | handler
