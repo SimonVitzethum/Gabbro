@@ -97,6 +97,34 @@ private theorem ne_publish_fetchadd : keyword "publish" ≠ keyword "fetch_add" 
   intro h; cases h
 private theorem ne_publish_await : keyword "publish" ≠ keyword "await" := by
   intro h; cases h
+private theorem ne_fence_load : keyword "fence" ≠ keyword "load" := by
+  intro h; cases h
+private theorem ne_fence_store : keyword "fence" ≠ keyword "store" := by
+  intro h; cases h
+private theorem ne_fence_swap : keyword "fence" ≠ keyword "swap" := by
+  intro h; cases h
+private theorem ne_fence_cas : keyword "fence" ≠ keyword "cas" := by
+  intro h; cases h
+private theorem ne_fence_fetchadd : keyword "fence" ≠ keyword "fetch_add" := by
+  intro h; cases h
+private theorem ne_fence_await : keyword "fence" ≠ keyword "await" := by
+  intro h; cases h
+private theorem ne_fence_publish : keyword "fence" ≠ keyword "publish" := by
+  intro h; cases h
+private theorem ne_load_fence : keyword "load" ≠ keyword "fence" := by
+  intro h; cases h
+private theorem ne_store_fence : keyword "store" ≠ keyword "fence" := by
+  intro h; cases h
+private theorem ne_swap_fence : keyword "swap" ≠ keyword "fence" := by
+  intro h; cases h
+private theorem ne_cas_fence : keyword "cas" ≠ keyword "fence" := by
+  intro h; cases h
+private theorem ne_fetchadd_fence : keyword "fetch_add" ≠ keyword "fence" := by
+  intro h; cases h
+private theorem ne_await_fence : keyword "await" ≠ keyword "fence" := by
+  intro h; cases h
+private theorem ne_publish_fence : keyword "publish" ≠ keyword "fence" := by
+  intro h; cases h
 
 /-- **The productions of the access forms are deterministic**: two reads of the same tokens agree on the form and on
     the rest. -/
@@ -128,6 +156,7 @@ theorem AccessReads.deterministic (left : AccessReads scope input a rest)
     | holeUndAddiere => exact (ne_load_fetchadd (List.cons.inj eq).1).elim
     | erwarte => exact (ne_load_await (List.cons.inj eq).1).elim
     | veroeffentliche => exact (ne_load_publish (List.cons.inj eq).1).elim
+    | zaun => exact (ne_load_fence (List.cons.inj eq).1).elim
   | store region visible receiverOrdinary indexRead valueRead modeRead =>
     cases right with
     | store otherRegion otherVisible otherReceiver otherIndex otherValue otherMode =>
@@ -150,6 +179,7 @@ theorem AccessReads.deterministic (left : AccessReads scope input a rest)
     | holeUndAddiere => exact (ne_store_fetchadd (List.cons.inj eq).1).elim
     | erwarte => exact (ne_store_await (List.cons.inj eq).1).elim
     | veroeffentliche => exact (ne_store_publish (List.cons.inj eq).1).elim
+    | zaun => exact (ne_store_fence (List.cons.inj eq).1).elim
   | swap name ordinary written valid region visible receiverOrdinary typeRead indexRead valueRead modeRead =>
     cases right with
     | swap otherName otherOrdinary otherWritten otherValid otherRegion otherVisible otherReceiver
@@ -177,6 +207,7 @@ theorem AccessReads.deterministic (left : AccessReads scope input a rest)
     | holeUndAddiere => exact (ne_swap_fetchadd (List.cons.inj eq).1).elim
     | erwarte => exact (ne_swap_await (List.cons.inj eq).1).elim
     | veroeffentliche => exact (ne_swap_publish (List.cons.inj eq).1).elim
+    | zaun => exact (ne_swap_fence (List.cons.inj eq).1).elim
   | vergleicheTausche name ordinary written valid region visible receiverOrdinary typeRead indexRead expectedRead
       neuRead modeRead =>
     cases right with
@@ -208,6 +239,7 @@ theorem AccessReads.deterministic (left : AccessReads scope input a rest)
     | holeUndAddiere => exact (ne_cas_fetchadd (List.cons.inj eq).1).elim
     | erwarte => exact (ne_cas_await (List.cons.inj eq).1).elim
     | veroeffentliche => exact (ne_cas_publish (List.cons.inj eq).1).elim
+    | zaun => exact (ne_cas_fence (List.cons.inj eq).1).elim
   | holeUndAddiere name ordinary written valid region visible receiverOrdinary typeRead indexRead betragRead modeRead =>
     cases right with
     | holeUndAddiere otherName otherOrdinary otherWritten otherValid otherRegion otherVisible otherReceiver
@@ -235,6 +267,7 @@ theorem AccessReads.deterministic (left : AccessReads scope input a rest)
     | vergleicheTausche => exact (ne_fetchadd_cas (List.cons.inj eq).1).elim
     | erwarte => exact (ne_fetchadd_await (List.cons.inj eq).1).elim
     | veroeffentliche => exact (ne_fetchadd_publish (List.cons.inj eq).1).elim
+    | zaun => exact (ne_fetchadd_fence (List.cons.inj eq).1).elim
   | erwarte name ordinary written valid region visible receiverOrdinary typeRead indexRead markerRead modeRead =>
     cases right with
     | erwarte otherName otherOrdinary otherWritten otherValid otherRegion otherVisible otherReceiver
@@ -262,6 +295,7 @@ theorem AccessReads.deterministic (left : AccessReads scope input a rest)
     | vergleicheTausche => exact (ne_await_cas (List.cons.inj eq).1).elim
     | holeUndAddiere => exact (ne_await_fetchadd (List.cons.inj eq).1).elim
     | veroeffentliche => exact (ne_await_publish (List.cons.inj eq).1).elim
+    | zaun => exact (ne_await_fence (List.cons.inj eq).1).elim
 
   | veroeffentliche region visible receiverOrdinary indexRead valueRead modeRead =>
     cases right with
@@ -285,5 +319,21 @@ theorem AccessReads.deterministic (left : AccessReads scope input a rest)
     | vergleicheTausche => exact (ne_publish_cas (List.cons.inj eq).1).elim
     | holeUndAddiere => exact (ne_publish_fetchadd (List.cons.inj eq).1).elim
     | erwarte => exact (ne_publish_await (List.cons.inj eq).1).elim
+    | zaun => exact (ne_publish_fence (List.cons.inj eq).1).elim
+
+  | zaun mode modeRead =>
+    cases right with
+    | zaun otherMode otherModeRead =>
+      cases (List.cons.inj eq).2
+      obtain ⟨rfl, modeRest⟩ := modeRead.deterministic otherModeRead
+      cases (List.cons.inj modeRest).2
+      exact ⟨rfl, rfl⟩
+    | load => exact (ne_fence_load (List.cons.inj eq).1).elim
+    | store => exact (ne_fence_store (List.cons.inj eq).1).elim
+    | swap => exact (ne_fence_swap (List.cons.inj eq).1).elim
+    | vergleicheTausche => exact (ne_fence_cas (List.cons.inj eq).1).elim
+    | holeUndAddiere => exact (ne_fence_fetchadd (List.cons.inj eq).1).elim
+    | erwarte => exact (ne_fence_await (List.cons.inj eq).1).elim
+    | veroeffentliche => exact (ne_fence_publish (List.cons.inj eq).1).elim
 
 end Gabbro.Core.Ast

@@ -173,7 +173,7 @@ def entryFor : BName → ConstructorEntry
   | .swap => ⟨.swap, .memory, ["Access.swap", "Zugriffsform.tausche"]⟩
   | .cas => ⟨.cas, .memory, ["Access.vergleicheTausche", "Zugriffsform.vergleicheTausche"]⟩
   | .fetchAdd => ⟨.fetchAdd, .memory, ["Access.holeUndAddiere", "Zugriffsform.holeUndAddiere"]⟩
-  | .fence => ⟨.fence, .memory, ["Zugriffsform.zaun", "Ref.Step.access (order fence)"]⟩
+  | .fence => ⟨.fence, .memory, ["Access.zaun", "Zugriffsform.zaun", "Ref.Step.access (order fence)"]⟩
   | .confirm => ⟨.confirm, .memory, ["Access.erwarte", "Zugriffsform.erwarte"]⟩
   | .publish => ⟨.publish, .memory, ["Access.veroeffentliche", "Zugriffsform.veroeffentliche"]⟩
   | .grant => ⟨.grant, .memory, ["Ref.Step.grant", "LowLevel.Proofs.DeviceLend"]⟩
