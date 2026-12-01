@@ -77,15 +77,15 @@ inductive RtOpInstruction where
   | reorder (keys hits : Nat) (handler : Nat)
   deriving DecidableEq, Repr
 
-def elaborateInstance (scope : RtScope) (instance : RtInstance) :
+def elaborateInstance (scope : RtScope) (inst : RtInstance) :
     Option (Nat × Bool × Nat) := do
-  let blas ← scope.program instance.blas
-  some (blas, instance.motion, instance.mask)
+  let blas ← scope.program inst.blas
+  some (blas, inst.motion, inst.mask)
 
 def elaborateInstances : RtScope → List RtInstance → Option (List (Nat × Bool × Nat))
   | _, [] => some []
-  | scope, instance :: rest => do
-      let slot ← elaborateInstance scope instance
+  | scope, inst :: rest => do
+      let slot ← elaborateInstance scope inst
       let slots ← elaborateInstances scope rest
       some (slot :: slots)
 
@@ -95,9 +95,9 @@ def elaborateRtOp (scope : RtScope) : RtOpTree form → Option RtOpInstruction
       let s ← scope.program source
       let h ← scope.handler elseHandler
       some (.buildBlas t s kind compact allowRefit hasOpacity hasDisplacement h)
-  | .buildTlas target instances elseHandler => do
+  | .buildTlas target insts elseHandler => do
       let t ← scope.program target
-      let slots ← elaborateInstances scope instances
+      let slots ← elaborateInstances scope insts
       let h ← scope.handler elseHandler
       some (.buildTlas t slots h)
   | .refit target source elseHandler => do
@@ -125,9 +125,9 @@ def RtOpElaborationResult (tree : RtOpTree form) (scope : RtScope)
       ∃ t s h, scope.program target = some t ∧ scope.program source = some s ∧
         scope.handler elseHandler = some h ∧
         op = .buildBlas t s kind compact allowRefit hasOpacity hasDisplacement h
-  | .buildTlas target instances elseHandler =>
+  | .buildTlas target insts elseHandler =>
       ∃ t slots h, scope.program target = some t ∧
-        elaborateInstances scope instances = some slots ∧
+        elaborateInstances scope insts = some slots ∧
         scope.handler elseHandler = some h ∧ op = .buildTlas t slots h
   | .refit target source elseHandler =>
       ∃ t s h, scope.program target = some t ∧ scope.program source = some s ∧

@@ -138,7 +138,11 @@ theorem rtDecl_production_print (tree : RtDeclTree form) :
   cases tree with
   | decl name family geoms miss payload attrs maxDepth =>
       simp only [RtDeclTree.production, RtDeclTree.printPieces, RtDeclTree.tokens,
-        List.map_append, rtGeomListPrint_value]
+        List.map_append, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
+        rtGeomListPrint_value, Identifier.print, PrintedToken.unquoted, printPunctuation,
+        printDot, printComma, printSemicolon, printOpenBrace, printCloseBrace, printInteger,
+        lowWord, word, keyword, dot, comma, semicolon, openBrace, closeBrace,
+        String.reduceToList]
 
 /-- One TLAS instance: the built BLAS, motion blur over its interval, and its
     visibility mask. `accel.build(instances([instance(blas, transform,
@@ -148,26 +152,26 @@ structure RtInstance where
   motion : Bool
   mask : Nat
 
-def rtInstancePrint (instance : RtInstance) : List PrintedToken :=
-  [instance.blas.print, lowWord 'm' "otion", rtBoolPrint instance.motion,
-    lowWord 'm' "ask", printInteger instance.mask, printSemicolon]
+def rtInstancePrint (inst : RtInstance) : List PrintedToken :=
+  [inst.blas.print, lowWord 'm' "otion", rtBoolPrint inst.motion,
+    lowWord 'm' "ask", printInteger inst.mask, printSemicolon]
 
-def rtInstanceTokens (instance : RtInstance) : List Token :=
-  [.word instance.blas.val, keyword "motion", rtBoolKeyword instance.motion,
-    keyword "mask", .natural instance.mask, semicolon]
+def rtInstanceTokens (inst : RtInstance) : List Token :=
+  [.word inst.blas.val, keyword "motion", rtBoolKeyword inst.motion,
+    keyword "mask", .natural inst.mask, semicolon]
 
-theorem rtInstancePrint_value (instance : RtInstance) :
-    (rtInstancePrint instance).map PrintedToken.value = rtInstanceTokens instance := by
-  rcases instance with ⟨blas, motion, mask⟩
+theorem rtInstancePrint_value (inst : RtInstance) :
+    (rtInstancePrint inst).map PrintedToken.value = rtInstanceTokens inst := by
+  rcases inst with ⟨blas, motion, mask⟩
   cases motion <;> rfl
 
-theorem rtInstanceListPrint_value (instances : List RtInstance) :
-    (instances.flatMap rtInstancePrint).map PrintedToken.value =
-      instances.flatMap rtInstanceTokens := by
-  induction instances with
+theorem rtInstanceListPrint_value (insts : List RtInstance) :
+    (insts.flatMap rtInstancePrint).map PrintedToken.value =
+      insts.flatMap rtInstanceTokens := by
+  induction insts with
   | nil => rfl
-  | cons instance rest ih =>
-      simp only [List.flatMap_cons, List.map_append, rtInstancePrint_value instance, ih]
+  | cons inst rest ih =>
+      simp only [List.flatMap_cons, List.map_append, rtInstancePrint_value inst, ih]
 
 /-- Build, refit, trace and reorder operations. `build` covers triangles,
     spheres, curves and custom primitives with their micro-map flags;
@@ -187,7 +191,7 @@ inductive RtOpTree : RtOpForm → Type where
   | buildBlas (target source : Identifier) (kind : RtGeomKind)
       (compact allowRefit hasOpacity hasDisplacement : Bool)
       (elseHandler : Identifier) : RtOpTree .buildBlas
-  | buildTlas (target : Identifier) (instances : List RtInstance)
+  | buildTlas (target : Identifier) (insts : List RtInstance)
       (elseHandler : Identifier) : RtOpTree .buildTlas
   | refit (target source : Identifier) (elseHandler : Identifier) :
       RtOpTree .refit
@@ -205,10 +209,10 @@ def RtOpTree.printPieces : RtOpTree form → List PrintedToken
         lowWord 'o' "pacity", rtBoolPrint hasOpacity, printComma,
         lowWord 'd' "isplacement", rtBoolPrint hasDisplacement, printClose,
         lowWord 'e' "lse", elseHandler.print, printSemicolon]
-  | .buildTlas target instances elseHandler =>
+  | .buildTlas target insts elseHandler =>
       [lowWord 'a' "ccel", printDot, lowWord 'b' "uild_tlas", printOpen,
         target.print, printClose, lowWord 'i' "nstances", printOpenBrace] ++
-      instances.flatMap rtInstancePrint ++
+      insts.flatMap rtInstancePrint ++
       [printCloseBrace, lowWord 'e' "lse", elseHandler.print, printSemicolon]
   | .refit target source elseHandler =>
       [lowWord 'a' "ccel", printDot, lowWord 'r' "efit", printOpen,
@@ -233,10 +237,10 @@ def RtOpTree.tokens : RtOpTree form → List Token
         keyword "opacity", rtBoolKeyword hasOpacity, comma,
         keyword "displacement", rtBoolKeyword hasDisplacement, closeParen,
         keyword "else", .word elseHandler.val, semicolon]
-  | .buildTlas target instances elseHandler =>
+  | .buildTlas target insts elseHandler =>
       [keyword "accel", dot, keyword "build_tlas", openParen,
         .word target.val, closeParen, keyword "instances", openBrace] ++
-      instances.flatMap rtInstanceTokens ++
+      insts.flatMap rtInstanceTokens ++
       [closeBrace, keyword "else", .word elseHandler.val, semicolon]
   | .refit target source elseHandler =>
       [keyword "accel", dot, keyword "refit", openParen,
@@ -256,7 +260,8 @@ def RtOpTree.production : RtOpTree form → List Token → Prop
   | tree => fun tokens => tokens = tree.tokens
 
 def RtOpParse (text : RawText) (tree : RtOpTree form) : Prop :=
-  Text.Parse (tokenGrammar (fun tokens (tree : RtOpTree form) => tree.production tokens)) text tree
+  Text.Parse (tokenGrammar (fun tokens (tree : RtOpTree form) => tree.production tokens))
+    text tree
 
 def RtOpTree.print (tree : RtOpTree form) : RawText :=
   PrintedToken.render tree.printPieces
@@ -265,13 +270,36 @@ theorem rtOp_production_print (tree : RtOpTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
   cases tree with
   | buildBlas target source kind compact allowRefit hasOpacity hasDisplacement elseHandler =>
-      cases kind <;> cases compact <;> cases allowRefit <;> cases hasOpacity <;>
-        cases hasDisplacement <;> rfl
-  | buildTlas target instances elseHandler =>
       simp only [RtOpTree.production, RtOpTree.printPieces, RtOpTree.tokens,
-        List.map_append, rtInstanceListPrint_value]
-  | refit target source elseHandler => rfl
-  | trace pipeline tlas ray payload mask elseHandler => rfl
-  | reorder keys hits elseHandler => rfl
+        List.map_append, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
+        rtGeomPrint_value, rtBoolPrint_value, Identifier.print, PrintedToken.unquoted,
+        printPunctuation, printDot, printOpen, printClose, printComma, printSemicolon,
+        lowWord, word, keyword, dot, openParen, closeParen, comma, semicolon,
+        String.reduceToList]
+  | buildTlas target insts elseHandler =>
+      simp only [RtOpTree.production, RtOpTree.printPieces, RtOpTree.tokens,
+        List.map_append, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
+        rtInstanceListPrint_value, Identifier.print, PrintedToken.unquoted, printPunctuation,
+        printDot, printOpen, printClose, printOpenBrace, printCloseBrace, printSemicolon,
+        lowWord, word, keyword, dot, openParen, closeParen, openBrace, closeBrace, semicolon,
+        String.reduceToList]
+  | refit target source elseHandler =>
+      simp only [RtOpTree.production, RtOpTree.printPieces, RtOpTree.tokens,
+        List.map_cons, List.map_nil, Identifier.print, PrintedToken.unquoted, printPunctuation,
+        printDot, printOpen, printClose, printComma, printSemicolon,
+        lowWord, word, keyword, dot, openParen, closeParen, comma, semicolon,
+        String.reduceToList]
+  | trace pipeline tlas ray payload mask elseHandler =>
+      simp only [RtOpTree.production, RtOpTree.printPieces, RtOpTree.tokens,
+        List.map_cons, List.map_nil, Identifier.print, PrintedToken.unquoted, printPunctuation,
+        printDot, printOpen, printClose, printComma, printSemicolon, printInteger,
+        lowWord, word, keyword, dot, openParen, closeParen, comma, semicolon,
+        String.reduceToList]
+  | reorder keys hits elseHandler =>
+      simp only [RtOpTree.production, RtOpTree.printPieces, RtOpTree.tokens,
+        List.map_cons, List.map_nil, Identifier.print, PrintedToken.unquoted, printPunctuation,
+        printDot, printOpen, printClose, printComma, printSemicolon,
+        lowWord, word, keyword, dot, openParen, closeParen, comma, semicolon,
+        String.reduceToList]
 
 end Gabbro.Core.Ast.LowLevel.Raytracing

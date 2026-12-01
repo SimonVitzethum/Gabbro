@@ -30,7 +30,7 @@ def AcceleratorRow.intelRtu : AcceleratorRow :=
     memories := [.global, .shared, .perLane]
     units := [.mma [.f16, .bf16, .tf32], .rayIntersect, .rayTraverse, .textureSample] }
 
-/-- NVIDIA RT-Cores have no `AcceleratorRow` here: they are reached only
+/- NVIDIA RT-Cores have no `AcceleratorRow` here: they are reached only
     through the vendor component as an environment row. The checker refuses the
     NVIDIA family as an accelerator selection (see `familyAdmissible`); a target
     without any ray unit runs the same cells as ordinary vector code. -/
@@ -108,7 +108,6 @@ def RaytraceRowsGrantRayAussage : Prop :=
   AcceleratorRow.intelRtu.capability (.unit .rayTraverse)
 
 theorem raytraceRows_grantRay : RaytraceRowsGrantRayAussage := by
-  simp only [RaytraceRowsGrantRayAussage, AcceleratorRow.capability,
-    AcceleratorRow.amdRay, AcceleratorRow.intelRtu]
+  decide
 
 end Gabbro.Core.Katalog
