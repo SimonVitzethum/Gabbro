@@ -66,7 +66,6 @@ structure RenderState where
   fragments : List FragmentDecl := []
   pipelines : List PipelineDecl := []
   targetRegions : List AccelRegion := []
-  deriving Repr
 
 /-- Admitting one geometry declaration checks the body-derived counts under
     the declared maxima, the body-derived primitive indices under the
