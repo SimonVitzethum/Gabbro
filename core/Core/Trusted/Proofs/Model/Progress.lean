@@ -35,7 +35,7 @@ theorem right_of_imp {a b : Bool} (h : (!a || b) = true) (ha : a = true) : b = t
 /-- A crash in a state whose words equal their durable images changes nothing. -/
 theorem crash_apply_eq {st : State} (hw : ∀ l, st.word l = st.durable l) : Step.apply st .crash = st := by
   rcases st with ⟨cells, word, held, dom, ended, events, answered, elapsed, nonces, locks, lockQueue, asked,
-    status, coreOf, durable, devPhase, declared, members, arrived, passed⟩
+    status, coreOf, durable, devPhase, declared, members, arrived, passed, unpersisted⟩
   have hw' : word = durable := funext hw
   subst hw'
   rfl
@@ -84,7 +84,7 @@ theorem good_step {p : Program} {s t : Sys} {e : Option Ev} (hg : Good p s) (h :
       | failed hr hi ho => exact (notBad _ (view_fail hr hi ho) hr.2.2.2).elim
       | fellOff hr hi => exact (notBad _ (view_fellOff hr hi) hr.2.2.2).elim
       | crash _ _ hgc =>
-          have href := crash_apply_eq hgc.2.2.2.2.2.2.2.2.2.2.2.1
+          have href := crash_apply_eq hgc.2.2.2.2.2.2.2.2.2.2.2.1.1
           refine ⟨?_, fun ev he => by
             cases he
             exact fun hx => hx⟩

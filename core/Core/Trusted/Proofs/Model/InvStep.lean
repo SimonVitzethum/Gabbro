@@ -111,11 +111,10 @@ theorem dirty_apply {s : State} {k : Book} {r : Step} {l : Loc}
         rwa [hw] at h
   | persist c via =>
       left
-      by_cases hl : l = via.loc
-      · subst hl
-        exact absurd (by simp only [Step.apply, upd, if_pos rfl, ↓reduceIte]) h
+      by_cases hin : via.loc ≤ l ∧ l < via.loc + ((s.cells via.loc).elim 1 fun cell => cell.size)
+      · exact (h (by simp only [Step.apply, if_pos hin])).elim
       · have hd : (Step.apply s (.persist c via)).durable l = s.durable l := by
-          simp only [Step.apply, upd, if_neg hl]
+          simp only [Step.apply, if_neg hin]
         rwa [hd] at h
   | crash => exact absurd rfl h
   | _ => exact Or.inl h
