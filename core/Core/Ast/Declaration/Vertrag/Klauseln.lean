@@ -140,7 +140,7 @@ theorem vertragSubtyp_inj {l l' : List {name : Identifier // keepsName name}}
           obtain ⟨hhead, htail⟩ := List.cons.inj h
           have hx : x = x' := Subtype.ext hhead
           subst hx
-          obtain rfl := ih _ htail
+          obtain rfl := ih htail
           exact rfl
 
 def needsPieces : Option (Expr scope .bool) → List PrintedToken
@@ -246,22 +246,23 @@ theorem KeepsReads.deterministic (read : KeepsReads input names rest) :
           cases heq
           exact ⟨rfl, oeq⟩
 
-theorem InducReads.deterministic (read : InducReads input principle rest) :
+theorem InducReads.deterministic (left : InducReads input principle rest) :
     ∀ {principle' rest'}, InducReads input principle' rest' → principle = principle' ∧ rest = rest' := by
-  cases read with
+  intro principle' rest' right
+  generalize eq : input = tokens at right
+  cases right with
   | absent closed =>
-      intro principle' rest' read'
-      cases read' with
-      | absent _ => exact ⟨rfl, rfl⟩
-      | present _ => exact (closed _ rfl).elim
-  | present p wort ok =>
-      intro principle' rest' read'
-      cases read' with
-      | absent closed => exact (closed _ rfl).elim
-      | present p' _ ok' =>
-          have hp : p = p' := inducWort_inj (ok.symm.trans ok')
+      cases left with
+      | absent _ => cases eq; exact ⟨rfl, rfl⟩
+      | present _ _ _ => exact (closed _ eq.symm).elim
+  | present p' wort' ok' =>
+      cases left with
+      | absent closed => exact (closed _ eq).elim
+      | present p wort ok =>
+          have words : wort = wort' := Token.word.inj (List.cons.inj (List.cons.inj eq).2).1
+          have hp : p = p' := inducWort_inj (ok.symm.trans (words.trans ok'))
           subst hp
-          exact ⟨rfl, rfl⟩
+          exact ⟨rfl, (List.cons.inj (List.cons.inj eq).2).2⟩
 
 theorem vertragReads.deterministic (read : vertragReads scope parameters input v rest) :
     ∀ {v' rest'}, vertragReads scope parameters input v' rest' → v = v' ∧ rest = rest' := by
