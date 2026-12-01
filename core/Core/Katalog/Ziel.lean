@@ -265,19 +265,19 @@ theorem ziele_gut (p : Plattform) : p.ziel.gut := by
   cases p
   · simp only [ZielDaten.gut, Plattform.ziel, AnkunftDaten.gut, ZielDaten.seitengranule,
       elfBild, standardRegisterNamen, Nat.reducePow]
-    refine ⟨rfl, rfl, by omega, rfl, by omega, by omega, by omega, by omega, by omega,
-      rfl, rfl, List.mem_cons_self, by omega, rfl, by omega, by omega,
-      List.Mem.head _, rfl, Or.inl rfl⟩
+    refine ⟨by trivial, by trivial, by omega, by trivial, by omega, by omega, by omega, by omega,
+      by omega, by trivial, by trivial, List.mem_cons_self, by omega, by trivial, by omega, by omega,
+      List.Mem.head _, by trivial, by trivial⟩
   · simp only [ZielDaten.gut, Plattform.ziel, AnkunftDaten.gut, ZielDaten.seitengranule,
       elfBild, standardRegisterNamen, List.length_map, List.length_range, Nat.reducePow]
-    refine ⟨rfl, rfl, by omega, rfl, by omega, by omega, by omega, by omega, by omega,
-      rfl, rfl, List.mem_cons_self, by omega, rfl, by omega, by omega,
-      List.Mem.head _, rfl, Or.inr (Or.inr rfl)⟩
+    refine ⟨by trivial, by trivial, by omega, by trivial, by omega, by omega, by omega, by omega,
+      by omega, by trivial, by trivial, List.mem_cons_self, by omega, by trivial, by omega, by omega,
+      List.Mem.head _, by trivial, by trivial⟩
   · simp only [ZielDaten.gut, Plattform.ziel, AnkunftDaten.gut, ZielDaten.seitengranule,
       elfBild, standardRegisterNamen, List.length_map, List.length_range, Nat.reducePow]
-    refine ⟨rfl, rfl, by omega, rfl, by omega, by omega, by omega, by omega, by omega,
-      rfl, rfl, List.mem_cons_self, by omega, rfl, by omega, by omega,
-      List.Mem.head _, rfl, Or.inr (Or.inr rfl)⟩
+    refine ⟨by trivial, by trivial, by omega, by trivial, by omega, by omega, by omega, by omega,
+      by omega, by trivial, by trivial, List.mem_cons_self, by omega, by trivial, by omega, by omega,
+      List.Mem.head _, by trivial, by trivial⟩
 
 /-- Every row loads the executable format. -/
 theorem ziele_elf (p : Plattform) : elfBild ∈ p.ziel.imageFormats := by
