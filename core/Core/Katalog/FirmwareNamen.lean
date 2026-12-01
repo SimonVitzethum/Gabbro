@@ -68,12 +68,24 @@ theorem kernstartAufgeloest : KernstartAufgeloestAussage := by
     have eq : row = .psci :=
       FirmwareZeile.name_injective (show row.name = FirmwareZeile.psci.name from h)
     subst eq
-    decide
+    simp only [Plattform.katalog, Katalog.enthaelt, Plattform.zeilen, ZielZeilen,
+      Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen]
+    apply List.mem_append_right
+    apply List.mem_cons_of_mem
+    apply List.mem_append_left
+    apply List.mem_map_of_mem
+    exact List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))
   · intro row h
     have eq : row = .sbi :=
       FirmwareZeile.name_injective (show row.name = FirmwareZeile.sbi.name from h)
     subst eq
-    decide
+    simp only [Plattform.katalog, Katalog.enthaelt, Plattform.zeilen, ZielZeilen,
+      Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen]
+    apply List.mem_append_right
+    apply List.mem_cons_of_mem
+    apply List.mem_append_left
+    apply List.mem_map_of_mem
+    exact List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))
   · intro h
     obtain ⟨row, hr⟩ := h
     cases row <;> simp only [FirmwareZeile.name, String.reduceEq] at hr
@@ -83,7 +95,14 @@ theorem kernstartAufgeloest : KernstartAufgeloestAussage := by
 theorem kernstartAufgeloest_erfuellbar :
     ∃ (p : Plattform) (row : FirmwareZeile),
       p.ziel.coreStart.mechanismus = .firmwareAnfrage row.name 0xC4000003 ∧
-        p.katalog.enthaelt (.endpoint row.endpunkt) :=
-  ⟨.aarch64, .psci, rfl, by decide⟩
+        p.katalog.enthaelt (.endpoint row.endpunkt) := by
+  refine ⟨.aarch64, .psci, rfl, ?_⟩
+  simp only [Plattform.katalog, Katalog.enthaelt, Plattform.zeilen, ZielZeilen,
+    Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen]
+  apply List.mem_append_right
+  apply List.mem_cons_of_mem
+  apply List.mem_append_left
+  apply List.mem_map_of_mem
+  exact List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))
 
 end Gabbro.Core.Katalog
