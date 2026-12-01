@@ -96,9 +96,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · simp only [Prod.mk.injEq] at hhead
-        obtain ⟨⟨⟨hpre, hop⟩, hmid⟩, hout⟩ := hhead
-        subst hpre; subst hop; subst hmid; subst hout
+      · cases hhead
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
         simp only [evaluateTrace] at hev
@@ -125,7 +123,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
                     simp only [hch] at hev
                     cases hev
                     simp only [Prod.mk.injEq] at hev
-                    rcases hev with ⟨_, hout⟩
+                    have hout := hev.2
                     have hno : out'.channel = none := by
                       rw [hout]
                       exact hchan
@@ -135,7 +133,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
                     simp only [hch] at hev
                     cases hev
                     simp only [Prod.mk.injEq] at hev
-                    rcases hev with ⟨hmid, _⟩
+                    have hmid := hev.1
                     rw [←hmid]
                     exact (rtDepthBound).1 s head.geom body head.result
                       head.handler mid' out' hclaim hok hex hch
@@ -174,9 +172,7 @@ theorem rtMemoryIsolation_run : RtMemoryIsolationRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · simp only [Prod.mk.injEq] at hhead
-        obtain ⟨⟨⟨hpre, hop⟩, hmid⟩, hout⟩ := hhead
-        subst hpre; subst hop; subst hmid; subst hout
+      · cases hhead
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
         exact rtMemoryIsolation s head.tlas head.geom head.isClosest
