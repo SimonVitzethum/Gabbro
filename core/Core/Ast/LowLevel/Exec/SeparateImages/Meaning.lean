@@ -81,9 +81,11 @@ def sepStep (m : SepMachine) : SepStep → Option (SepMachine × SepOutcome)
       | .loaded mods _ =>
         match revoked.makeExecutable (.produced (.loadedModule declared) region) row cores with
         | .published authority publication =>
-          some (⟨⟨mods, m.dispatch, revoked.commit (.published authority publication),
-            slot :: m.slots, m.argSigs, (mod, region, image) :: m.loaded, m.pending,
-            m.retired, m.flushed⟩, SepOutcome.loaded⟩)
+          some ({ m with
+            modules := mods
+            exec := revoked.commit (.published authority publication)
+            slots := slot :: m.slots
+            loaded := (mod, region, image) :: m.loaded }, .loaded)
         | _ => some (m, .malformed)
   | .dispatch device code args fence =>
     match slotOf m.slots code with
@@ -97,22 +99,27 @@ def sepStep (m : SepMachine) : SepStep → Option (SepMachine × SepOutcome)
           let pending' := match slot.origin with
             | none => m.pending
             | some mod => ⟨device, mod, fence⟩ :: m.pending
-          some ({ m with dispatch := dispatch', pending := pending' }, .dispatched)
+          some ({ m with
+            dispatch := dispatch'
+            pending := pending' }, .dispatched)
       else some (m, .elseLaunch)
   | .fenceDone device =>
     match evaluateCompletion m.dispatch device 0 with
     | none => none
     | some (dispatch', .completed entry) =>
-      some ({ m with dispatch := dispatch'
+      some ({ m with
+        dispatch := dispatch'
         pending := m.pending.filter (fun p => !(p.device == entry.device &&
           decide (p.fence ≤ entry.fence))) }, .fenceAdvanced)
     | some (dispatch', _) => some ({ m with dispatch := dispatch' }, .elseCompletion)
   | .beginGrace mod cores =>
     some ({ m with modules := m.modules.beginGrace mod cores }, .graceBegan)
   | .release mod =>
-    some ({ m with modules :=
-      { m.modules with outstanding := m.modules.outstanding.filter
-        (fun handle => handle.module != mod) } }, .released)
+    some ({ m with
+      modules :=
+        { m.modules with
+          outstanding := m.modules.outstanding.filter
+            (fun handle => handle.module != mod) } }, .released)
   | .quiesce mod core =>
     some ({ m with modules := m.modules.passQuiescent mod core }, .quiesced)
   | .unload mod =>
@@ -121,7 +128,8 @@ def sepStep (m : SepMachine) : SepStep → Option (SepMachine × SepOutcome)
       | .unloaded mods =>
         let region := ((m.loaded.find? (fun entry => entry.1 == mod)).map
           (fun entry => entry.2.1)).getD ⟨0, 0⟩
-        some ({ m with modules := mods
+        some ({ m with
+          modules := mods
           slots := m.slots.filter (fun slot => slot.origin != some mod)
           loaded := m.loaded.filter (fun entry => entry.1 != mod)
           retired := mod :: m.retired
@@ -137,7 +145,8 @@ def sepStep (m : SepMachine) : SepStep → Option (SepMachine × SepOutcome)
       | .updated mods _ =>
         match revoked.makeExecutable (.produced (.loadedModule declared) region) row cores with
         | .published authority publication =>
-          some ({ m with modules := mods
+          some ({ m with
+            modules := mods
             exec := revoked.commit (.published authority publication)
             slots := slot :: m.slots.filter (fun old => old.code != slot.code)
             loaded := (mod, region, image) ::
