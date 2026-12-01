@@ -15,12 +15,8 @@ theorem barrierComplete_refutable : ∃ init run, ¬ BarrierComplete init run :=
   apply notAllSteps_of_notAt
   intro h
   simp only [barrierCompleteAt] at h
-  rcases h with ⟨_, hmem⟩
-  have hmem1 : 1 ∈ ([0, 1] : List Nat) := List.Mem.tail 0 (List.Mem.head ([] : List Nat))
-  have hne10 : (1 : Nat) ≠ 0 := by intro heq; cases heq
-  have hb := hmem 1 hmem1 hne10
-  change 1 ∈ ([] : List Nat) at hb
-  cases hb
+  rcases h with ⟨_, harr, _⟩
+  cases harr
 
 /-- The barrier counterexample violates exactly that guarantee: no other step property
     constrains a barrier arrival, and the context runs. -/
@@ -38,12 +34,8 @@ theorem barrierComplete_independent (d : Nat) :
   · apply notAllSteps_of_notAt
     intro h
     simp only [barrierCompleteAt] at h
-    rcases h with ⟨_, hmem⟩
-    have hmem1 : 1 ∈ ([0, 1] : List Nat) := List.Mem.tail 0 (List.Mem.head ([] : List Nat))
-    have hne10 : (1 : Nat) ≠ 0 := by intro heq; cases heq
-    have hb := hmem 1 hmem1 hne10
-    change 1 ∈ ([] : List Nat) at hb
-    cases hb
+    rcases h with ⟨_, harr, _⟩
+    cases harr
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial

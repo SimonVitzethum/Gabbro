@@ -80,12 +80,8 @@ theorem refBarrierCompleteViolated : ∃ init steps, ¬ BarrierComplete init ste
   apply notAllSteps_of_notAt
   intro h
   simp only [barrierCompleteAt] at h
-  rcases h with ⟨_, hmem⟩
-  have hmem1 : 1 ∈ ([0, 1] : List Nat) := List.Mem.tail 0 (List.Mem.head ([] : List Nat))
-  have hne10 : (1 : Nat) ≠ 0 := by intro heq; cases heq
-  have hb := hmem 1 hmem1 hne10
-  change 1 ∈ ([] : List Nat) at hb
-  cases hb
+  rcases h with ⟨_, harr, _⟩
+  cases harr
 
 theorem refRightsOnlyShrinkViolated : ∃ init steps, ¬ RightsOnlyShrink init steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true, rights := 0 }

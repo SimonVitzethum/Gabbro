@@ -141,7 +141,8 @@ inductive Step where
   | arrive (c : Ctx) (grp : GroupId)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
-    per domain, `noncesSeen` the (key, nonce value) pairs used. -/
+    per domain, `noncesSeen` the (key, nonce value) pairs used, `arrived` and `passed` how often each
+    context arrived at and passed the barrier of each group. -/
 structure State where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -161,7 +162,8 @@ structure State where
   devPhase : Dev → Phase
   declared : List Nat
   groupMembers : GroupId → List Ctx
-  barriersReached : GroupId → List Ctx
+  arrived : GroupId → Ctx → Nat
+  passed : GroupId → Ctx → Nat
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
@@ -183,7 +185,8 @@ def State.empty (dom : Ctx → Domain) : State where
   devPhase := fun _ => 0
   declared := []
   groupMembers := fun _ => []
-  barriersReached := fun _ => []
+  arrived := fun _ _ => 0
+  passed := fun _ _ => 0
 
 /-- The duration a step charges to the domain of its context; steps without a duration charge zero. -/
 def Step.dur : Step → Nat
@@ -247,7 +250,7 @@ def Step.apply (s : State) : Step → State
   | .persist _ via => { s with durable := upd s.durable via.loc (s.word via.loc) }
   | .crash => { s with word := s.durable }
   | .ctEq c _ _ dur => s.charge c dur
-  | .barrier c grp => { s with barriersReached := upd s.barriersReached grp (c :: s.barriersReached grp) }
+  | .barrier c grp => { s with passed := upd s.passed grp (upd (s.passed grp) c (s.passed grp c + 1)) }
   | .protect c via rights =>
       { s with held := upd s.held c ((s.held c).map fun cap =>
           if cap.loc = via.loc ∧ cap.gen = via.gen then { cap with rights := rights } else cap) }
@@ -263,7 +266,7 @@ def Step.apply (s : State) : Step → State
       { s with
         word := upd s.word via.loc 0
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
-  | .arrive c grp => { s with barriersReached := upd s.barriersReached grp (c :: s.barriersReached grp) }
+  | .arrive c grp => { s with arrived := upd s.arrived grp (upd (s.arrived grp) c (s.arrived grp c + 1)) }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

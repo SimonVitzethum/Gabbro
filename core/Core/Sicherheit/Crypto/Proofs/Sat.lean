@@ -47,7 +47,8 @@ private def witnessState (purpose : Nat) : Ref.State :=
     devPhase := fun _ => 0
     declared := []
     groupMembers := fun _ => []
-    barriersReached := fun _ => [] }
+    arrived := fun _ _ => 0
+    passed := fun _ _ => 0 }
 
 /-- One concrete environment per form: a live key of the written purpose, a fresh nonce, ordinary
     MAC data, a live low destination and a compile-time algorithm. Only the form-dependent fields

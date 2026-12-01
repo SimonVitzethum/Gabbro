@@ -159,8 +159,9 @@ def ctB (d : Nat) : Step → Bool
 
 /-- `barrierCompleteAt` decided. -/
 def barrierB (s : State) : Step → Bool
-  | .barrier c g => decide (c ∈ s.groupMembers g ∧ ∀ c' ∈ s.groupMembers g, c' ≠ c → c' ∈ s.barriersReached g)
-  | .arrive c g => decide (c ∈ s.groupMembers g)
+  | .barrier c g => decide (c ∈ s.groupMembers g ∧ s.arrived g c = s.passed g c + 1 ∧
+      ∀ c' ∈ s.groupMembers g, s.passed g c + 1 ≤ s.arrived g c')
+  | .arrive c g => decide (c ∈ s.groupMembers g ∧ s.arrived g c = s.passed g c)
   | _ => true
 
 /-- `rightsOnlyShrinkAt` decided. -/
