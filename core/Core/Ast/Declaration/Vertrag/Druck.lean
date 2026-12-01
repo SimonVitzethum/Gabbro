@@ -178,14 +178,12 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         have hhead := (List.cons.inj h).1
         rcases hor with rfl | rfl | rfl | rfl <;> exact absurd hhead (by decide)
     | some e =>
-        have hneeds : (needsPieces (some e)).map PrintedToken.value =
-            (([printNeeds] ++ e.printPieces).map PrintedToken.value) := by
-          simp only [needsPieces]
-        rw [hneeds]
+        simp only [List.append_assoc]
         refine NeedsReads.printReads (rest := List.map PrintedToken.value (givesPieces gibt) ++
-          List.map PrintedToken.value (keepsPieces haelt) ++
-          List.map PrintedToken.value (inducPieces folge) ++ bodyRest) e ?_
+          (List.map PrintedToken.value (keepsPieces haelt) ++
+          (List.map PrintedToken.value (inducPieces folge) ++ bodyRest))) e ?_
         obtain ⟨head, t, heq, hor⟩ := headAfter
+        simp only [List.append_assoc] at heq
         rw [heq]
         rcases hor with rfl | rfl | rfl | rfl
         · have hw : keyword "gives" = .word "gives".toList := rfl
@@ -207,13 +205,11 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         have hhead := (List.cons.inj h).1
         rcases hor with rfl | rfl | rfl <;> exact absurd hhead (by decide)
     | some e =>
-        have hgives : (givesPieces (some e)).map PrintedToken.value =
-            (([printGives] ++ e.printPieces).map PrintedToken.value) := by
-          simp only [givesPieces]
-        rw [hgives]
+        simp only [List.append_assoc]
         refine GivesReads.printReads (rest := List.map PrintedToken.value (keepsPieces haelt) ++
-          List.map PrintedToken.value (inducPieces folge) ++ bodyRest) e ?_
+          (List.map PrintedToken.value (inducPieces folge) ++ bodyRest)) e ?_
         obtain ⟨head, t, heq, hor⟩ := headAfterGives
+        simp only [List.append_assoc] at heq
         rw [heq]
         rcases hor with rfl | rfl | rfl
         · have hw : keyword "keeps" = .word "keeps".toList := rfl
@@ -232,14 +228,11 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         have hhead := (List.cons.inj h).1
         rcases hor with rfl | rfl <;> exact absurd hhead (by decide)
     | cons n ns =>
-        have hkeeps : (keepsPieces (n :: ns)).map PrintedToken.value =
-            (([printKeeps] ++ keepsPrint (n :: ns)).map PrintedToken.value) := by
-          simp only [keepsPieces]
-        rw [hkeeps]
+        simp only [List.append_assoc]
         refine KeepsReads.printReads (rest := List.map PrintedToken.value (inducPieces folge) ++
           bodyRest) (n :: ns) (by intro h; cases h) ?_
         obtain ⟨head, t, heq, hor⟩ := headAfterKeeps
-        intro tail h
+        simp only [List.append_assoc] at heq
         rw [heq] at h
         have hhead := (List.cons.inj h).1
         rcases hor with rfl | rfl <;> exact absurd hhead (by decide)
