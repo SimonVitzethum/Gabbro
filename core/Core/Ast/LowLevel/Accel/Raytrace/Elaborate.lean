@@ -23,7 +23,7 @@ structure RtScope where
 
 def RtScope.body (scope : RtScope) (name : Identifier) :
     Option (List RtGuardedOp) :=
-  match scope.bodies.find? (fun entry => decide (entry.1 = name)) with
+  match scope.bodies.find? (fun entry => entry.1.val == name.val) with
   | some (_, body) => some body
   | none => none
 

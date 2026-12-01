@@ -95,8 +95,8 @@ theorem sbtSlotEntries_ok (idx : Nat) (decl : RtGeomDecl)
       have hi : intersect = none := by
         cases hInt : intersect with
         | none => rfl
-        | some _ =>
-            have hfalse : hitKindOk ⟨.triangle, closest, anyHit, some _⟩ = false := by
+        | some prog =>
+            have hfalse : hitKindOk ⟨.triangle, closest, anyHit, some prog⟩ = false := by
               rfl
             rw [hInt] at h
             rw [hfalse] at h
