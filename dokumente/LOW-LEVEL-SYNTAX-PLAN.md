@@ -853,6 +853,37 @@ change. Checker: geometry output equals fragment input per field, counts under m
 under vertex count, `counts` exactly once uniform, derivatives quad-uniform, fragments write only bound
 targets in declared format, cost bound per stage; memory, isolation, NI and erasure as for compute kernels.
 
+### 4.20a Performance cells: model status (wave 1)
+
+The model in `core/Core/Ast/LowLevel/Accel/PerfCells/` carries the approved performance cells; the checker
+decides each of them, the compiler has no per-program work beyond tiling them into GIR cells:
+
+- **Subgroups.** `subgroup.reduce_<op>(x, pred, lane)`, `subgroup.scan_<op>(x, pred, lane)` with
+  `op ∈ {add, mul, min, max, and, or, xor}`, `subgroup.ballot/all/any/match/broadcast/shuffle`: admitted only on a
+  control path the checker decides convergent; anything else takes the refusal channel, so a subgroup can never
+  split at an operation. Reductions fold lane values in lane order; the order is fixed, never a fast-math variant.
+- **Asynchronous copies.** `group.copy_async(src -> dst)` and `tensor.load_async(desc, coords -> tile)` issue a
+  linear token and guard the destination; the destination is unreadable and unwritable until `token.wait()` after
+  the device answer. An unissued token takes the `else` channel; before the answer the queue stays pending.
+- **Cluster.** `over grid(n) group(g) cluster(c)`, `cluster.barrier/rank/shared`: the barrier needs the convergent
+  path, the rank lies below the cluster size, a shared buffer is held with its rank in range.
+- **Grid-wide barrier.** `grid.barrier()` in a `cooperative` kernel advances only when every group is resident
+  within the row capacity; otherwise the `else` channel is taken and no lane hangs.
+- **`warpgroup.mma(a_tile, b_desc, acc, format)`** issues asynchronously with a token and a wait like a copy;
+  the row names the format (`f16`, `bf16`, `tf32`, `f8`); a format the row does not name takes `else`.
+  Named gap: the approved `f4` format has no catalogue constructor yet (`MmaFormat` ends at `tf32`);
+  the model reads the row's format list, so adding the constructor needs no model change beyond the row.
+- **Warp specialization.** `group.split(producers, consumers, stages)` is hang-free exactly for positive fixed
+  roles, a positive stage count within the row limit and roles that fit one group; anything else is refused.
+- **Floating point.** No fast-math: a kernel with fast-math is refused, `fma` is explicit and exact
+  (`a * b + c`), reductions over one lane are that lane.
+- **Rows.** Every cell reads its formats, residency capacity and pipe limits from the selected catalogue row;
+  without the named unit the same source evaluates identically over vector cells.
+
+Joint satisfiability holds over three kernel programs (GEMM with cluster and `wgmma`, subgroup reduction,
+copy pipeline with arrival and wait) and four refused counterprograms (divergent shuffle, read before wait,
+non-resident grid barrier, hanging warp pipeline).
+
 ### 4.21 Time protection between domains (B41)
 
 Two isolation domains (B18) may be declared isolated in time; then no timing channel remains between them
