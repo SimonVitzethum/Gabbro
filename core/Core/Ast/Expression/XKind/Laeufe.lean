@@ -291,7 +291,8 @@ theorem xImplGiltImmer (p : Fragment) (e : XUmgebung) (qs : List XPraedikat)
     (hρ : Maschine.Laeufe _ h ρ) (t : Nat) (s : Zustand)
     (hs : ρ.zeit.zustand t = some s) (q : XPraedikat)
     (hmem : q ∈ qs) : q.gilt s e := by
-  induction t generalizing s with
+  revert s hs
+  induction t with
   | zero =>
     intro s hs
     have hload : ρ.zeit.zustand 0 = (p.einheit P).laden ρ.start (h.lade (p.einheit P).bild) :=
