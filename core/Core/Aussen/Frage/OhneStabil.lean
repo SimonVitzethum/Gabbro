@@ -52,9 +52,15 @@ def CommitOhneStabilAussage : Prop :=
 theorem commitOhneStabil_atomar {p : Plattform} {s : AussenSicht} {q : Frage} {a : Antwort}
     (antwort : atomar p s q = .antwort a) (erfolg : a.result.isOk = true) :
     GueltigOhneStabil p s q := by
-  have h := atomar_aktuell antwort erfolg
+  have h : ∀ access ∈ q.zugriffe, s.gueltig q.endpoint access = true := by
+    cases hv : a.result with
+    | ok v => exact (atomar_aktuell antwort hv).2.2
+    | error e =>
+      rw [hv] at erfolg
+      simp only [Except.isOk, Except.toBool] at erfolg
+      exact False.elim (Bool.false_ne_true erfolg)
   simp only [GueltigOhneStabil]
-  exact List.all_eq_true.mpr h.2.2
+  exact List.all_eq_true.mpr h
 
 /-- On a changed outside the same question fails the same-event check. -/
 theorem commitOhneStabil_ungueltig (p : Plattform) (s₁ : AussenSicht) (q : Frage)

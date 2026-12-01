@@ -20,7 +20,7 @@
 -/
 module
 
-public import Core.Ast.Semantik.TabellenSubstrat
+public import Core.Ast.Aggregate.Carrier.TabellenSubstrat
 
 @[expose] public section
 

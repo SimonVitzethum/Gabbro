@@ -106,7 +106,7 @@ theorem osFortschritt_erfuellbar :
   have fair : FairLaeufe E.katalog h hw := Umgebung.referenz_fair E.katalog 2 sicht valid (by decide)
   have image : E.bild.gueltig E.katalog.plattform.ziel :=
     ⟨List.Mem.head _, (fun _ _ h => nomatch h), fun _ h => (List.not_mem_nil h).elim⟩
-  obtain ⟨s, zul, leer⟩ := zulStart_leer_erfuellbar_core (hardware_to_core hwFull) image
+  obtain ⟨s, zul, leer⟩ := zulStart_leer_erfuellbar hwFull image
   exact ⟨E, h, s, hw, hardware_to_core hwFull, zul, fair.konform,
     fairLaeufe_zu_fairOs fair, startRegionVoll_leer _ leer⟩
 
