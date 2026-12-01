@@ -73,7 +73,7 @@ theorem pruefeEinheitX_befehl (p : Fragment) (e : XUmgebung)
 /-- Preservation across the frame transfer for extended predicates whose
     observed cells the command does not write. -/
 theorem XPraedikat.gilt_nachX (q : XPraedikat) (e : XUmgebung) (b : Befehl)
-    (c : Kontext) (s : Zustand)
+    (c : Maschine.Kontext) (s : Zustand)
     (h : ∀ z ∈ q.beobachtet e, b.schreibtMoeglich z = false) :
     q.gilt s e → q.gilt (b.nach c s) e := by
   intro hq
