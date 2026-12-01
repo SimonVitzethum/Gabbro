@@ -55,7 +55,8 @@ theorem claimPayload_iff (state : RtState) (body : List RtGuardedOp)
     cases isClosest <;>
     simp only [claimPayloadAdmissible, hw, hww, if_true, if_false,
       Option.isNone_none, Option.isNone_some, Bool.not_true, Bool.not_false,
-      eq_self_iff_true, reduceCtorEq, true_implies, false_implies, true_and]
+      eq_self_iff_true, reduceCtorEq, true_implies, false_implies, true_and,
+      false_and]
 
 /-- The hit result of one program: ignore the hit, accept it, or terminate
     the traversal. -/
@@ -99,24 +100,9 @@ def executeHit (state : RtState) (geom : Nat) (body : List RtGuardedOp)
   else if bounceBudgetOk state body isClosest = false then
     some (state, .elseChannel handler)
   else match result with
-    | .ignore => some ({ state with
-        cost := state.cost + bodyCost body + 1,
-        depth := state.depth +
-          (if isClosest then bodyTraceCalls body + 1 else 0),
-        writer := if bodyWritesPayload body then some geom else state.writer },
-        .hitIgnored)
-    | .accept => some ({ state with
-        cost := state.cost + bodyCost body + 1,
-        depth := state.depth +
-          (if isClosest then bodyTraceCalls body + 1 else 0),
-        writer := if bodyWritesPayload body then some geom else state.writer },
-        .hitAccepted state.family)
-    | .terminate => some ({ state with
-        cost := state.cost + bodyCost body + 1,
-        depth := state.depth +
-          (if isClosest then bodyTraceCalls body + 1 else 0),
-        writer := if bodyWritesPayload body then some geom else state.writer,
-        stopped := true }, .hitTerminated)
+    | .ignore => some ({ state with cost := state.cost + bodyCost body + 1, depth := state.depth + (if isClosest then bodyTraceCalls body + 1 else 0), writer := if bodyWritesPayload body then some geom else state.writer }, .hitIgnored)
+    | .accept => some ({ state with cost := state.cost + bodyCost body + 1, depth := state.depth + (if isClosest then bodyTraceCalls body + 1 else 0), writer := if bodyWritesPayload body then some geom else state.writer }, .hitAccepted state.family)
+    | .terminate => some ({ state with cost := state.cost + bodyCost body + 1, depth := state.depth + (if isClosest then bodyTraceCalls body + 1 else 0), writer := if bodyWritesPayload body then some geom else state.writer, stopped := true }, .hitTerminated)
 
 /-- Release the linear payload at the end of a trace. -/
 def releasePayload (state : RtState) : RtState :=
@@ -145,12 +131,9 @@ def evaluateTrace (state : RtState) (tlas geom : Nat) (isClosest : Bool)
                 | some _ => some (mid, outcome)
                 | none =>
                     let adv := advanceDispatch mid
-                    let entry : DispatchEntry :=
-                      ⟨tlas, ⟨tlas, adv.dispatch.layout⟩,
-                        ⟨tlas, adv.dispatch.layout⟩, adv.dispatch.pc⟩
-                    some ({ adv with dispatch :=
-                      { adv.dispatch with submitted :=
-                          entry :: mid.dispatch.submitted } }, outcome)
+                    let entry : DispatchEntry := ⟨tlas, ⟨tlas, adv.dispatch.layout⟩, ⟨tlas, adv.dispatch.layout⟩, adv.dispatch.pc⟩
+                    let disp := { adv.dispatch with submitted := entry :: mid.dispatch.submitted }
+                    some ({ adv with dispatch := disp }, outcome)
 
 /-- Completing a trace is the device answer of the dispatch machine: the
     fence must have reached the packet. A reached fence moves it to
@@ -164,10 +147,8 @@ def evaluateTraceCompletion (state : RtState) (tlas handler : Nat) :
   | some entry =>
       if state.dispatch.completionAnswer = true ∧
           state.dispatch.fenceValue ≥ entry.fence then
-        let disp := { (advanceDispatch state).dispatch with
-          submitted :=
-            state.dispatch.submitted.filter (fun e => e.device != tlas)
-          completed := entry :: state.dispatch.completed }
+        let base := (advanceDispatch state).dispatch
+        let disp := { base with submitted := state.dispatch.submitted.filter (fun e => e.device != tlas), completed := entry :: state.dispatch.completed }
         let next : RtState := { advanceDispatch state with dispatch := disp }
         some (next, .hitAccepted entry.fence)
       else if state.dispatch.budget = 0 then
@@ -194,9 +175,7 @@ def evaluateBuildBlas (state : RtState) (target source : Nat)
     some (state, .elseChannel handler)
   else
     let adv := advanceDispatch state
-    some ({ adv with built := target :: state.built,
-      blasKind := (target, kind) :: state.blasKind,
-      blasSource := (target, source) :: state.blasSource }, .built target)
+    some ({ adv with built := target :: state.built, blasKind := (target, kind) :: state.blasKind, blasSource := (target, source) :: state.blasSource }, .built target)
 
 /-- Build one TLAS from built structures only, wiring instances with their
     motion flags and masks. -/
@@ -207,10 +186,7 @@ def evaluateBuildTlas (state : RtState) (tlas : Nat)
     some (state, .elseChannel handler)
   else
     let adv := advanceDispatch state
-    some ({ adv with built := tlas :: state.built,
-      instances := insts.map (fun entry =>
-        ⟨tlas, entry.1, entry.2.1, entry.2.2⟩) ++ state.instances },
-      .built tlas)
+    some ({ adv with built := tlas :: state.built, instances := insts.map (fun entry => ⟨tlas, entry.1, entry.2.1, entry.2.2⟩) ++ state.instances }, .built tlas)
 
 /-- Refit a built structure from new vertices of the same topology. -/
 def evaluateRefit (state : RtState) (target source : Nat)

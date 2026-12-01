@@ -80,31 +80,25 @@ private def witPay : List AccelRegion :=
   [⟨.group, ⟨0, 64⟩, true, false⟩]
 
 private def witS0 : RtState :=
-  { family := 0, geoms := [witTriDecl, witSphDecl], missBody := witMiss,
-    bvhRegions := witBvh, payloadRegions := witPay,
-    dispatch := { budget := 20 } }
+  { family := 0, geoms := [witTriDecl, witSphDecl], missBody := witMiss, bvhRegions := witBvh, payloadRegions := witPay, dispatch := { budget := 20 } }
 
 private def witS1 : RtState :=
-  { advanceDispatch witS0 with built := 10 :: witS0.built,
-    blasKind := (10, .triangle) :: witS0.blasKind,
-    blasSource := (10, 20) :: witS0.blasSource }
+  let adv := advanceDispatch witS0
+  { adv with built := 10 :: witS0.built, blasKind := (10, .triangle) :: witS0.blasKind, blasSource := (10, 20) :: witS0.blasSource }
 
 private def witS2 : RtState :=
-  { advanceDispatch witS1 with built := 11 :: witS1.built,
-    blasKind := (11, .sphere) :: witS1.blasKind,
-    blasSource := (11, 21) :: witS1.blasSource }
+  let adv := advanceDispatch witS1
+  { adv with built := 11 :: witS1.built, blasKind := (11, .sphere) :: witS1.blasKind, blasSource := (11, 21) :: witS1.blasSource }
 
 private def witS3 : RtState :=
-  { advanceDispatch witS2 with built := 12 :: witS2.built,
-    instances := [⟨12, 10, true, 1⟩, ⟨12, 11, false, 1⟩] ++ witS2.instances }
+  let adv := advanceDispatch witS2
+  { adv with built := 12 :: witS2.built, instances := [⟨12, 10, true, 1⟩, ⟨12, 11, false, 1⟩] ++ witS2.instances }
 
 private def witS4 : RtState :=
   advanceDispatch witS3
 
 private def witMid1 : RtState :=
-  { witS4 with cost := witS4.cost + bodyCost witTriClosest + 1,
-    depth := witS4.depth + (bodyTraceCalls witTriClosest + 1),
-    writer := if bodyWritesPayload witTriClosest then some 0 else witS4.writer }
+  { witS4 with cost := witS4.cost + bodyCost witTriClosest + 1, depth := witS4.depth + (bodyTraceCalls witTriClosest + 1), writer := if bodyWritesPayload witTriClosest then some 0 else witS4.writer }
 
 private def witAdv1 : RtState :=
   advanceDispatch witMid1
@@ -114,16 +108,13 @@ private def witEntry1 : DispatchEntry :=
     witAdv1.dispatch.pc⟩
 
 private def witS5 : RtState :=
-  { witAdv1 with dispatch := { witAdv1.dispatch with
-      submitted := witEntry1 :: witMid1.dispatch.submitted } }
+  { witAdv1 with dispatch := { witAdv1.dispatch with submitted := witEntry1 :: witMid1.dispatch.submitted } }
 
 private def witS5r : RtState :=
   releasePayload witS5
 
 private def witMid2 : RtState :=
-  { witS5r with cost := witS5r.cost + bodyCost witSphClosest + 1,
-    depth := witS5r.depth + (bodyTraceCalls witSphClosest + 1),
-    writer := if bodyWritesPayload witSphClosest then some 1 else witS5r.writer }
+  { witS5r with cost := witS5r.cost + bodyCost witSphClosest + 1, depth := witS5r.depth + (bodyTraceCalls witSphClosest + 1), writer := if bodyWritesPayload witSphClosest then some 1 else witS5r.writer }
 
 private def witAdv2 : RtState :=
   advanceDispatch witMid2
@@ -133,19 +124,15 @@ private def witEntry2 : DispatchEntry :=
     witAdv2.dispatch.pc⟩
 
 private def witS6 : RtState :=
-  { witAdv2 with dispatch := { witAdv2.dispatch with
-      submitted := witEntry2 :: witMid2.dispatch.submitted } }
+  { witAdv2 with dispatch := { witAdv2.dispatch with submitted := witEntry2 :: witMid2.dispatch.submitted } }
 
 private def witS6c : RtState :=
-  { witS6 with dispatch := { witS6.dispatch with fenceValue := 6,
-      completionAnswer := true, budget := 1 } }
+  { witS6 with dispatch := { witS6.dispatch with fenceValue := 6, completionAnswer := true, budget := 1 } }
 
 private def witDone : RtState :=
-  { advanceDispatch witS6c with dispatch :=
-    { (advanceDispatch witS6c).dispatch with
-      submitted :=
-        witS6c.dispatch.submitted.filter (fun e => e.device != 12),
-      completed := witEntry2 :: witS6c.dispatch.completed } }
+  let adv := advanceDispatch witS6c
+  let disp := { adv.dispatch with submitted := witS6c.dispatch.submitted.filter (fun e => e.device != 12), completed := witEntry2 :: witS6c.dispatch.completed }
+  { adv with dispatch := disp }
 
 theorem raytracePathtracer_erfuellbar : RaytracePathtracerErfuellbarAussage := by
   refine ⟨[witTriDecl, witSphDecl], witMiss,
