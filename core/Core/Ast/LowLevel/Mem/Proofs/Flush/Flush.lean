@@ -241,24 +241,19 @@ theorem MemInstruction.bindTokenLookup {target : ZielDaten} {s : MemState} {c : 
     refine ⟨token, rfl, ?_⟩
     simp only [MemInstruction.evaluate, pending] at eval
     unfold MemFrame.bindMarke at eval
-    cases found : (s.lokal c).spaces[token.raum]? with
-    | none =>
-      simp only [found, Option.bind_eq_bind, Option.bind_none] at eval
+    split at eval
+    · rename_i allowed
+      obtain ⟨_, hdistinct⟩ := allowed
+      have unused : ((s.lokal c).marken.find? (fun p => p.1.val == name.val)) = none := by
+        apply List.find?_eq_none.mpr
+        intro bound mem equal
+        have different := List.all_eq_true.mp hdistinct bound mem
+        simp only [decide_eq_true_eq] at different
+        exact different.1 (beq_iff_eq.mp equal)
       cases eval
-    | some space =>
-      simp only [found, Option.bind_eq_bind, Option.bind_some] at eval
-      split at eval
-      · rename_i allowed
-        have unused : ((s.lokal c).marken.find? (fun p => p.1.val == name.val)) = none := by
-          apply List.find?_eq_none.mpr
-          intro bound mem equal
-          have different := List.all_eq_true.mp allowed.2 bound mem
-          simp only [decide_eq_true_eq] at different
-          exact different.1 (beq_iff_eq.mp equal)
-        cases eval
-        simp only [List.find?_append, unused, List.find?_cons, beq_self_eq_true,
-          if_true, Option.none_or, Option.map_some]
-      · cases eval
+      simp only [List.find?_append, unused, List.find?_cons, beq_self_eq_true,
+        if_true, Option.none_or, Option.map_some]
+    · cases eval
 
 /-- A successful completion selects the full token from the named pre-state binding. The result
     retains only the frames or the protection outcome, and all bindings of that token are removed. -/

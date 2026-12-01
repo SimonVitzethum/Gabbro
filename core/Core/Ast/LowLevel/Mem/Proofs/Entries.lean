@@ -11,7 +11,9 @@ public import Core.Ast.LowLevel.Mem.Proofs.Map.Map
 public import Core.Ast.LowLevel.Mem.Proofs.Map.DeviceReachable
 public import Core.Ast.LowLevel.Mem.Proofs.Protect.Protect
 public import Core.Ast.LowLevel.Mem.Proofs.Unmap.UnmapSat
+public import Core.Ast.LowLevel.Mem.Proofs.Unmap.UnmapIo
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.Flush
+public import Core.Ast.LowLevel.Mem.Proofs.Flush.FlushIo
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.FlushNarrowJoint
 public import Core.Ast.LowLevel.Mem.Proofs.Flush.FlushNarrowWide
 public import Core.Ast.LowLevel.Mem.Proofs.Activate.Activate
@@ -241,6 +243,32 @@ public def flushEntry : RegistryEntry ``MemTree.flushSpace (schemaMem ``MemTree.
     ⟨hAnnahme, hAussen, hMeaning⟩, hIdeal, hEinheit, hImpl,
     ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
       hEtiketten, hFluss⟩, ⟨hJoint, flushNarrowJoint, flushNarrowWideJoint⟩⟩
+
+public def unmapIoSpaceEntry : RegistryEntry ``MemTree.unmapIoSpace (schemaMem ``MemTree.unmapIoSpace) := by
+  simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsMem, MeaningAussageMem, JointAussageMem]
+  rcases (show memObligationsKern .unmapIoSpace ∧ UnmapIoSpaceMeaningAussage ∧
+    UnmapIoSpaceJointAussage from unmapIoSpace_aussage) with ⟨hkern, hMeaning, hJoint⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, hMeaning⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, hJoint⟩
+
+public def flushIoSpaceEntry : RegistryEntry ``MemTree.flushIoSpace (schemaMem ``MemTree.flushIoSpace) := by
+  simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
+    ite_true, ite_false, statementsMem, MeaningAussageMem, JointAussageMem]
+  rcases (show memObligationsKern .flushIoSpace ∧ FlushIoSpaceMeaningAussage ∧
+    FlushIoSpaceJointAussage from flushIoSpace_aussage) with ⟨hkern, hMeaning, hJoint⟩
+  rcases kernConj hkern with ⟨hParse, hInv, hEindeutig, hDruck, hElab, hReal, hAnnahme,
+    hIdeal, hEinheit, hImpl, hFortschritt, hErhaltung, hSicher, hAntwortSicher,
+    hAussen, hKosten, hSchranken, hEtiketten, hFluss⟩
+  exact ⟨.surface ⟨hParse, hInv, hEindeutig, hDruck⟩ hElab hReal,
+    ⟨hAnnahme, hAussen, hMeaning⟩, hIdeal, hEinheit, hImpl,
+    ⟨hErhaltung, hFortschritt, hSicher, hAntwortSicher, hKosten, hSchranken,
+      hEtiketten, hFluss⟩, hJoint⟩
 
 public def activateEntry : RegistryEntry ``MemTree.activateSpace (schemaMem ``MemTree.activateSpace) := by
   simp only [schemaMem, beq_iff_eq, Lean.Name.str.injEq, String.reduceEq, and_false,
