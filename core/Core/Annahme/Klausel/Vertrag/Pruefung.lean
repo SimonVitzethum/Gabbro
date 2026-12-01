@@ -29,8 +29,8 @@ def intTermOkB : Term → Bool
   | .bitAdd _ _ => false
   | .bitNot _ => false
   | .arrVar _ => false
-  | .arrSelect _ _ _ => false
-  | .arrStore _ _ _ _ => false
+  | .arrSelect _ _ => false
+  | .arrStore _ _ _ => false
   | .ufApp _ _ _ => false
   | .setVar _ => false
   | .setEmpty => true
