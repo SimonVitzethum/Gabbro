@@ -19,19 +19,22 @@ namespace Graph
 
 namespace LowerAArch64
 
+universe u
+
 /-- **The AArch64 target execution**: an AArch64 graph with its extra relations, over any event,
     location and value types. -/
-def AArch64Tgt : Type := Σ' (F : Type) (T : Type × Type), Graph F T.1 T.2 × a64Zusatz F
+def AArch64Tgt : Type (u + 1) :=
+  Σ' (F : Type u), Σ' (Ort : Type u), Σ' (Wert : Type u), Graph F Ort Wert × a64Zusatz F
 
 /-- **AArch64 consistency** of a target execution. -/
-def aarch64Konsistent (t : AArch64Tgt) : Prop := t.2.2.1.a64AArch64Konsistent t.2.2.2
+def aarch64Konsistent (t : AArch64Tgt) : Prop := t.2.2.2.1.a64AArch64Konsistent t.2.2.2.2
 
 /-- **The AArch64 lowering image**: `t` is the image of the RC11 source `G` when both share
     locations and values, some event map carries `G` onto `t` through the lowering, and the four
     RC11 orderings (`hb`, `porf`, `eco`, `psc`) are carried into the target's `a64ob`. -/
-def aarch64Bild {E Ort Wert : Type} (G : Graph E Ort Wert) (t : AArch64Tgt) : Prop :=
-  ∃ F' : Type, ∃ Ht : Graph F' Ort Wert, ∃ Zt : a64Zusatz F',
-    t = ⟨F', ⟨Ort, Wert⟩, Ht, Zt⟩ ∧ ∃ ab : E → F',
+def aarch64Bild {E : Type u} {Ort Wert : Type u} (G : Graph E Ort Wert) (t : AArch64Tgt) : Prop :=
+  ∃ F' : Type u, ∃ Ht : Graph F' Ort Wert, ∃ Zt : a64Zusatz F',
+    t = ⟨F', Ort, Wert, Ht, Zt⟩ ∧ ∃ ab : E → F',
       LowerAArch64 G Ht Zt ab ∧
       (∀ a b, G.hb a b → Ht.a64ob Zt (ab a) (ab b)) ∧
       (∀ a b, G.porf a b → Ht.a64ob Zt (ab a) (ab b)) ∧
