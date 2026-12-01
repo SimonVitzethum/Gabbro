@@ -351,4 +351,38 @@ theorem refNonEmpty : RefNonEmptyStatement := by
     ⟨init, steps, hne, hmem, hrace, htoctou, hleak, hnd, hcrypto, herasure, hconf⟩
   exact ⟨init, steps, hne, hmem, hrace, htoctou, hleak, hnd, hcrypto, herasure, hconf⟩
 
+/-- A list of at most one event has no race: a race needs two events of different contexts. -/
+theorem noRace_of_length_le_one (es : List Event) (h : es.length ≤ 1) (i j : Nat) : ¬ Race es i j := by
+  rintro ⟨a, b, ha, hb, ⟨_, hctx, _⟩, _, _, _⟩
+  match es, h, i, j, ha, hb with
+  | [], _, _, _, ha, _ =>
+      simp only [List.getElem?_nil] at ha
+      cases ha
+  | [_], _, 0, 0, ha, hb =>
+      simp only [List.getElem?_cons_zero] at ha hb
+      injection ha with ha
+      injection hb with hb
+      subst ha
+      subst hb
+      exact hctx rfl
+  | [_], _, i + 1, _, ha, _ =>
+      simp only [List.getElem?_cons_succ, List.getElem?_nil] at ha
+      cases ha
+  | [_], _, 0, j + 1, _, hb =>
+      simp only [List.getElem?_cons_succ, List.getElem?_nil] at hb
+      cases hb
+  | _ :: _ :: _, h, _, _, _, _ =>
+      simp only [List.length_cons] at h
+      omega
+
+/-- A run whose final event list holds at most one event is race-free. -/
+theorem raceFree_of_length {init : State} {run : Run} (h : (init.after run).events.length ≤ 1) :
+    RaceFree init run :=
+  fun i j => noRace_of_length_le_one _ h i j
+
+/-- Without a declared budget every run meets its budgets. -/
+theorem budgetsMet_none {init : State} {run : Run} : BudgetsMet (fun _ => none) init run := by
+  intro _ _ _ hb
+  cases hb
+
 end Gabbro.Core.Ref

@@ -19,11 +19,12 @@ theorem crashConsistent_independent : ∀ d, ∃ init run, ¬ CrashConsistent in
     CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
     LockDiscipline init run ∧ AskProvenance init run ∧ DevicePhase init run ∧
     ActiveOnly init run ∧ ConstTime d init run ∧ BarrierComplete init run ∧
-    RightsOnlyShrink init run ∧ JumpDeclared init run ∧ ErasureOrder init run := by
+    RightsOnlyShrink init run ∧ JumpDeclared init run ∧ ErasureOrder init run ∧
+      RaceFree init run ∧ BudgetsMet (fun _ => none) init run := by
   intro d
   let step : Step := .crash
   let init : State := { State.empty (fun _ => 0) with word := fun l => if l = 1 then 5 else 0 }
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [crashConsistentAt] at h
@@ -46,5 +47,7 @@ theorem crashConsistent_independent : ∀ d, ∃ init run, ¬ CrashConsistent in
   · exact allSteps_singleton_of _ _ trivial
   · exact allSteps_singleton_of _ _ trivial
   · exact allSteps_singleton_of _ _ trivial
+  · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
+  · exact budgetsMet_none
 
 end Gabbro.Core.Ref
