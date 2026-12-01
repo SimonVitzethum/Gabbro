@@ -83,30 +83,27 @@ theorem erreichtSchritte_richtig (kanten : Int → Option Int) (n : Nat) (a b : 
           exact Or.inr ((ih c).mpr hr)
 
 /-- The sum of the selection; an empty selection yields the empty value when
-    given, else `0`. -/
-def summeMitLeer (werte : List Int) (leer : Option Ausdruck)
-    (inhalt : Zelle → Int) : Int :=
+    given, else `0`. The empty value arrives evaluated. -/
+def summeMitLeer (werte : List Int) (leer : Option Int) : Int :=
   match werte, leer with
-  | [], some d => d.wert inhalt
+  | [], some d => d
   | _, _ => werte.foldl (· + ·) 0
 
 /-- The minimum of the selection; an empty selection yields the empty value
     when given, else nothing. -/
-def kleinsterMitLeer (werte : List Int) (leer : Option Ausdruck)
-    (inhalt : Zelle → Int) : Option Int :=
+def kleinsterMitLeer (werte : List Int) (leer : Option Int) : Option Int :=
   match werte.foldl (fun acc v => some (match acc with | none => v | some m => min m v)) none,
     leer with
   | some m, _ => some m
-  | none, some d => some (d.wert inhalt)
+  | none, some d => some d
   | none, none => none
 
 /-- The maximum of the selection, with the same empty-selection rule. -/
-def groessterMitLeer (werte : List Int) (leer : Option Ausdruck)
-    (inhalt : Zelle → Int) : Option Int :=
+def groessterMitLeer (werte : List Int) (leer : Option Int) : Option Int :=
   match werte.foldl (fun acc v => some (match acc with | none => v | some m => max m v)) none,
     leer with
   | some m, _ => some m
-  | none, some d => some (d.wert inhalt)
+  | none, some d => some d
   | none, none => none
 
 mutual
@@ -154,16 +151,16 @@ def XPraedikat.werteAus : XPraedikat → (Zelle → Int) → XUmgebung → Bool
       e.einsatz aufrufender schreibweisen (argumente.map fun a => a.wert f)
   | .faltetAdd bereich gebunden filter wert leer erwartet, f, e =>
       decide (summeMitLeer
-        (auswahlWerte filter wert gebunden f e (e.zellen bereich)) leer f =
-        erwartet.wert f)
+        (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+        (leer.map fun d => d.wert f) = erwartet.wert f)
   | .faltetMin bereich gebunden filter wert leer erwartet, f, e =>
       decide (kleinsterMitLeer
-        (auswahlWerte filter wert gebunden f e (e.zellen bereich)) leer f =
-        some (erwartet.wert f))
+        (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+        (leer.map fun d => d.wert f) = some (erwartet.wert f))
   | .faltetMax bereich gebunden filter wert leer erwartet, f, e =>
       decide (groessterMitLeer
-        (auswahlWerte filter wert gebunden f e (e.zellen bereich)) leer f =
-        some (erwartet.wert f))
+        (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+        (leer.map fun d => d.wert f) = some (erwartet.wert f))
   | .faltetUnd bereich gebunden filter wert, f, e =>
       (e.zellen bereich).all fun w =>
         (!filter.werteAus (Function.update f gebunden (f w)) e) ||
@@ -203,13 +200,13 @@ def XPraedikat.haelt : XPraedikat → (Zelle → Int) → XUmgebung → Prop
         true
   | .faltetAdd bereich gebunden filter wert leer erwartet, f, e =>
       summeMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
-        leer f = erwartet.wert f
+        (leer.map fun d => d.wert f) = erwartet.wert f
   | .faltetMin bereich gebunden filter wert leer erwartet, f, e =>
       kleinsterMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
-        leer f = some (erwartet.wert f)
+        (leer.map fun d => d.wert f) = some (erwartet.wert f)
   | .faltetMax bereich gebunden filter wert leer erwartet, f, e =>
       groessterMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
-        leer f = some (erwartet.wert f)
+        (leer.map fun d => d.wert f) = some (erwartet.wert f)
   | .faltetUnd bereich gebunden filter wert, f, e =>
       ∀ w ∈ e.zellen bereich,
         filter.haelt (Function.update f gebunden (f w)) e →
