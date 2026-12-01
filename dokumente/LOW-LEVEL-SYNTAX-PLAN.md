@@ -809,8 +809,9 @@ decides each of them, the compiler has no per-program work beyond tiling them in
 - **Grid-wide barrier.** `grid.barrier()` in a `cooperative` kernel advances only when every group is resident
   within the row capacity; otherwise the `else` channel is taken and no lane hangs.
 - **`warpgroup.mma(a_tile, b_desc, acc, format)`** issues asynchronously with a token and a wait like a copy;
-  the row names the format (`f16`, `bf16`, `tf32`, `f8`, `f4`); a format the row does not name takes `else`.
-  `MmaFormat` carries `f4` as its last constructor.
+  the row names the format (`f16`, `bf16`, `tf32`, `f8`); a format the row does not name takes `else`.
+  Named gap: the approved `f4` format has no catalogue constructor yet (`MmaFormat` ends at `tf32`);
+  the model reads the row's format list, so adding the constructor needs no model change beyond the row.
 - **Warp specialization.** `group.split(producers, consumers, stages)` is hang-free exactly for positive fixed
   roles, a positive stage count within the row limit and roles that fit one group; anything else is refused.
 - **Floating point.** No fast-math: a kernel with fast-math is refused, `fma` is explicit and exact

@@ -12,7 +12,7 @@ private def gemmKernel : PerfKernel :=
   ⟨128, 128, 2, false, false, some 100000⟩
 
 private def gemmState : PerfState :=
-  { clusterSize := 2, formats := [.f16, .bf16, .tf32, .f8, .f4],
+  { clusterSize := 2, formats := [.f16, .bf16, .tf32, .f8],
     buffers := [4, 5, 6] }
 
 private def reduceState : PerfState :=
