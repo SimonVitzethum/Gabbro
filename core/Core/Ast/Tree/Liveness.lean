@@ -51,6 +51,7 @@ def Access.readLocals : Access before after → Finset Nat
     insert region.index (index.readLocals ∪ value.readLocals)
   | .vergleicheTausche _ _ _ _ region _ _ index expected value _ =>
     insert region.index (index.readLocals ∪ expected.readLocals ∪ value.readLocals)
+  | .zaun _ => ∅
 
 /-- Discard newly bound positions and renumber the surviving outer positions. -/
 def dropLocalBindings (n : Nat) (live : Finset Nat) : Finset Nat :=
