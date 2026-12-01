@@ -162,9 +162,7 @@ theorem renderTargetsWrittenOnly_run : RenderTargetsWrittenOnlyRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · simp only [Prod.mk.injEq] at hhead
-        obtain ⟨⟨hpre, hop⟩, heqr⟩ := hhead
-        subst hpre; subst hop; subst heqr
+      · cases hhead
         have hev := renderDrawStep_eval s head (renderDrawStep s head).1
           (renderDrawStep s head).2 hstep hchan
         have hrsub := renderDrawStep_submitted s head
@@ -207,9 +205,7 @@ theorem renderIndexInBounds_run : RenderIndexInBoundsRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · simp only [Prod.mk.injEq] at hhead
-        obtain ⟨⟨hpre, hop⟩, heqr⟩ := hhead
-        subst hpre; subst hop; subst heqr
+      · cases hhead
         have hev := renderGeomStep_eval s head (renderGeomStep s head).1
           (renderGeomStep s head).2 hstep hchan
         have hsub := renderGeomStep_admitted s head (renderGeomStep s head).1
@@ -250,9 +246,7 @@ theorem renderCountsOnce_run : RenderCountsOnceRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · simp only [Prod.mk.injEq] at hhead
-        obtain ⟨⟨hpre, hop⟩, heqr⟩ := hhead
-        subst hpre; subst hop; subst heqr
+      · cases hhead
         have hsub := renderGeomStep_admitted s head (renderGeomStep s head).1
           (renderGeomStep s head).2 hstep hchan
         have hgg : head.geom = g := by
