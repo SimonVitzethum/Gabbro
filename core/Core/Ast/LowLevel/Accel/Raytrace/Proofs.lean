@@ -385,7 +385,19 @@ theorem rtHardware : RtHardwareAussage := by
     have eb2 : (({ state with family := rtVectorFamily } : RtState).built) = state.built := rfl
     have es0 : (({ state with family := rtAmdFamily } : RtState).stopped) = state.stopped := rfl
     have es2 : (({ state with family := rtVectorFamily } : RtState).stopped) = state.stopped := rfl
-    simp only [traceAdmissible, e0, e2, eb0, eb2, es0, es2, h0, h2, and_true]
+    constructor
+    · simp only [traceAdmissible, e0, eb0, es0, decide_eq_true_eq]
+      constructor
+      · intro h
+        exact ⟨h.1, h.2.1⟩
+      · intro h
+        exact ⟨h.1, h.2, h0⟩
+    · simp only [traceAdmissible, e2, eb2, es2, decide_eq_true_eq]
+      constructor
+      · intro h
+        exact ⟨h.1, h.2.1⟩
+      · intro h
+        exact ⟨h.1, h.2, h2⟩
 
 theorem raytraceFamilyRefused_erfuellbar : RtFamilyRefusedErfuellbarAussage := by
   refine ⟨[], 4, 5, 2, by decide⟩
