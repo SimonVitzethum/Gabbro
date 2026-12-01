@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Fortschritt/OsFair/FairOs.lean
+  File:      core/Core/Fortschritt/Beweise/FairOs.lean
   Subject:   W2 outside-universal — progress fairness from the OS row and the hardware only.
 
   Fairness comes from the OS row (hosted delivery for the program's own threads) or

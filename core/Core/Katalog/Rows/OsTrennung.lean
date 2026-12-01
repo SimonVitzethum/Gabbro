@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Katalog/OsTrennung/Trennung.lean
+  File:      core/Core/Katalog/Rows/OsTrennung.lean
   Subject:   W2 outside-universal — the host-OS row separated from every other catalogue row.
 
   The goal assumes four things: user logic, the Lean kernel, the hardware rows, and the
