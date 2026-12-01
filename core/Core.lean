@@ -140,11 +140,14 @@ public import Core.Ast.LowLevel.Accel.Kernel
 public import Core.Ast.LowLevel.Accel.Index
 public import Core.Ast.LowLevel.Accel.Memory
 public import Core.Ast.LowLevel.Accel.Raytrace.Syntax
+public import Core.Ast.LowLevel.Accel.Raytrace.Body
+public import Core.Ast.LowLevel.Accel.Raytrace.State
 public import Core.Ast.LowLevel.Accel.Raytrace.Meaning
 public import Core.Ast.LowLevel.Accel.Raytrace.Elaborate
 public import Core.Ast.LowLevel.Accel.Raytrace.Lemmas
 public import Core.Ast.LowLevel.Accel.Raytrace.Obligations
 public import Core.Ast.LowLevel.Accel.Raytrace.Proofs
+public import Core.Ast.LowLevel.Accel.Raytrace.ProofsQueue
 public import Core.Ast.LowLevel.Accel.Raytrace.Registry
 public import Core.Ast.Expression.ParallelAussagen
 meta import Core.Waechter.Check

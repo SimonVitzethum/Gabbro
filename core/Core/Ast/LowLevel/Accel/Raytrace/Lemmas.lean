@@ -52,7 +52,7 @@ theorem rtReorderHits_perm (keys hits : List Nat)
 /-- One role list of the table is well typed when an intersection role never
     meets a triangle. -/
 theorem sbtRoleEntries_ok (idx : Nat) (kind : RtGeomKind) (role : Nat)
-    (prog : Option Nat) (hrole : (role == 2) = true → kind ≠ .triangle) :
+    (prog : Option (List RtGuardedOp)) (hrole : (role == 2) = true → kind ≠ .triangle) :
     ∀ entry ∈ sbtRoleEntries idx kind role prog,
       sbtEntryOk entry.kind entry.role = true := by
   cases prog with
@@ -60,7 +60,7 @@ theorem sbtRoleEntries_ok (idx : Nat) (kind : RtGeomKind) (role : Nat)
       simp only [sbtRoleEntries, List.not_mem_nil]
       intro entry hmem
       cases hmem
-  | some p =>
+  | some _ =>
       intro entry hmem
       simp only [sbtRoleEntries, List.mem_singleton] at hmem
       subst hmem
@@ -73,13 +73,13 @@ theorem sbtRoleEntries_ok (idx : Nat) (kind : RtGeomKind) (role : Nat)
       | false => rfl
 
 /-- Every entry generated from one geometry row matches its kind. -/
-theorem sbtSlotEntries_ok (idx : Nat) (slot : RtGeomSlot)
-    (h : hitKindOk slot = true) :
-    ∀ entry ∈ sbtRoleEntries idx slot.kind 0 slot.closest ++
-      sbtRoleEntries idx slot.kind 1 slot.anyHit ++
-      sbtRoleEntries idx slot.kind 2 slot.intersect,
+theorem sbtSlotEntries_ok (idx : Nat) (decl : RtGeomDecl)
+    (h : hitKindOk decl = true) :
+    ∀ entry ∈ sbtRoleEntries idx decl.kind 0 decl.closest ++
+      sbtRoleEntries idx decl.kind 1 decl.anyHit ++
+      sbtRoleEntries idx decl.kind 2 decl.intersect,
       sbtEntryOk entry.kind entry.role = true := by
-  rcases slot with ⟨kind, closest, anyHit, intersect⟩
+  rcases decl with ⟨kind, closest, anyHit, intersect⟩
   have h01 : ∀ role : Nat, role = 0 ∨ role = 1 →
       ((role == 2) = true → kind ≠ .triangle) := by
     intro role hr hcon
@@ -95,8 +95,8 @@ theorem sbtSlotEntries_ok (idx : Nat) (slot : RtGeomSlot)
       have hi : intersect = none := by
         cases hInt : intersect with
         | none => rfl
-        | some p =>
-            have hfalse : hitKindOk ⟨.triangle, closest, anyHit, some p⟩ = false := by
+        | some _ =>
+            have hfalse : hitKindOk ⟨.triangle, closest, anyHit, some _⟩ = false := by
               rfl
             rw [hInt] at h
             rw [hfalse] at h
@@ -132,7 +132,7 @@ theorem sbtSlotEntries_ok (idx : Nat) (slot : RtGeomSlot)
       · exact sbtRoleEntries_ok idx .custom 2 intersect (fun _ => by decide) entry h2
 
 /-- Every entry of the generated table matches its geometry. -/
-theorem sbtFromDeclAux_ok (idx : Nat) (geoms : List RtGeomSlot)
+theorem sbtFromDeclAux_ok (idx : Nat) (geoms : List RtGeomDecl)
     (h : geomsOk geoms = true) :
     ∀ entry ∈ sbtFromDeclAux idx geoms,
       sbtEntryOk entry.kind entry.role = true := by
@@ -141,19 +141,19 @@ theorem sbtFromDeclAux_ok (idx : Nat) (geoms : List RtGeomSlot)
       simp only [sbtFromDeclAux, List.not_mem_nil]
       intro entry hmem
       cases hmem
-  | cons slot rest ih =>
-      have hslot : hitKindOk slot = true ∧ geomsOk rest = true :=
+  | cons decl rest ih =>
+      have hdecl : hitKindOk decl = true ∧ geomsOk rest = true :=
         (Bool.and_eq_true _ _).mp h
       intro entry hmem
       rcases List.mem_append.mp hmem with hABC | hrest
       · rcases List.mem_append.mp hABC with hAB | h2
         · rcases List.mem_append.mp hAB with h0 | h1
-          · exact sbtSlotEntries_ok idx slot hslot.1 entry
+          · exact sbtSlotEntries_ok idx decl hdecl.1 entry
               (List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl h0))))
-          · exact sbtSlotEntries_ok idx slot hslot.1 entry
+          · exact sbtSlotEntries_ok idx decl hdecl.1 entry
               (List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inr h1))))
-        · exact sbtSlotEntries_ok idx slot hslot.1 entry
+        · exact sbtSlotEntries_ok idx decl hdecl.1 entry
             (List.mem_append.mpr (Or.inr h2))
-      · exact ih (idx + 1) hslot.2 entry hrest
+      · exact ih (idx + 1) hdecl.2 entry hrest
 
 end Gabbro.Core.Ast.LowLevel.Raytracing

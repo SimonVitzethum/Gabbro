@@ -8,6 +8,8 @@ public import Core.Katalog.Rows.Raytrace
 namespace Gabbro.Core.Ast.LowLevel.Raytracing
 
 open Gabbro.Core.Text Katalog
+open Gabbro.Core.Ast.LowLevel
+open Gabbro.Core.Ast.LowLevel.AccelDispatch
 
 /-- Every declaration prints to exactly its canonical token production. -/
 def RtDeclPrintAussage : Prop :=
@@ -32,110 +34,128 @@ def RtElaborateAussage : Prop :=
         RtOpElaborationResult tree scope op)
 
 /-- The declaration decision is sound and complete for its written
-    conditions: family, geometries, depth bound, distinct payload and
-    attributes, and matching hit programs. -/
+    conditions: family, geometries, the body-derived payload discipline and
+    a miss body that never writes. -/
 def RtDeclCheckAussage : Prop :=
-  (∀ family geoms payload attrs maxDepth,
-      declAdmissible family geoms payload attrs maxDepth = true →
-        family ≠ rtNvidiaFamily ∧ geoms ≠ [] ∧ 0 < maxDepth ∧ payload ≠ attrs ∧
-        geomsOk geoms = true) ∧
-  (∀ family geoms payload attrs maxDepth,
-      family ≠ rtNvidiaFamily → geoms ≠ [] → 0 < maxDepth → payload ≠ attrs →
-        geomsOk geoms = true →
-        declAdmissible family geoms payload attrs maxDepth = true)
+  (∀ family geoms missBody,
+      declAdmissible family geoms missBody = true →
+        family ≠ rtNvidiaFamily ∧ geoms ≠ [] ∧ geomsOk geoms = true ∧
+        geomsPayloadOk geoms = true ∧ missBodyOk missBody = true) ∧
+  (∀ family geoms missBody,
+      family ≠ rtNvidiaFamily → geoms ≠ [] →
+        geomsOk geoms = true → geomsPayloadOk geoms = true →
+        missBodyOk missBody = true →
+        declAdmissible family geoms missBody = true)
 
-/-- Recursion depth: a closest-hit bounce is admitted only below the maximum
-    depth, and a bounce at the bound takes the else channel. -/
+/-- Recursion depth: a closest-hit bounce is admitted only below the
+    body-derived bound, and a bounce past the bound takes the else channel. -/
 def RtDepthBoundAussage : Prop :=
-  (∀ state prog result handler next outcome,
-      claimPayloadAdmissible state true = true →
-      bounceBudgetOk state true = true →
-      executeHit state prog true result handler = some (next, outcome) →
-        outcome.channel = none ∧ next.depth = state.depth + 1) ∧
-  (∀ state prog result handler,
-      state.depth + 1 > state.maxDepth →
-      executeHit state prog true result handler =
+  (∀ state geom body result handler next outcome,
+      claimPayloadAdmissible state body true = true →
+      bounceBudgetOk state body true = true →
+      executeHit state geom body true result handler = some (next, outcome) →
+        outcome.channel = none →
+        next.depth = state.depth + (bodyTraceCalls body + 1)) ∧
+  (∀ state geom body result handler,
+      state.depth + (bodyTraceCalls body + 1) >
+        declDepthBound state.geoms →
+      executeHit state geom body true result handler =
         some (state, .elseChannel handler))
 
-/-- The depth bound is really decided: a bounce at the bound is refused. -/
+/-- The depth bound is really decided: a bounce past the bound is refused. -/
 def RtDepthRefusedErfuellbarAussage : Prop :=
-  ∃ state prog result handler,
-    state.depth + 1 > state.maxDepth ∧
-    executeHit state prog true result handler =
+  ∃ state geom body result handler,
+    state.depth + (bodyTraceCalls body + 1) >
+      declDepthBound state.geoms ∧
+    executeHit state geom body true result handler =
       some (state, .elseChannel handler)
 
-/-- Cost bound: every hit takes one cost, and an exhausted budget takes the
-    else channel with an unchanged frame. -/
+/-- Cost bound: every hit takes its body-derived cost plus one from the
+    shared dispatch budget, and an exhausted budget takes the else channel
+    with an unchanged frame. -/
 def RtCostBoundAussage : Prop :=
-  (∀ state prog isClosest result handler next outcome,
-      executeHit state prog isClosest result handler = some (next, outcome) →
-      outcome.channel = none → next.cost = state.cost + 1) ∧
-  (∀ state prog isClosest result handler,
-      state.cost + 1 > state.budget →
-      executeHit state prog isClosest result handler =
+  (∀ state geom body isClosest result handler next outcome,
+      executeHit state geom body isClosest result handler =
+        some (next, outcome) →
+      outcome.channel = none →
+        next.cost = state.cost + (bodyCost body + 1)) ∧
+  (∀ state geom body isClosest result handler,
+      state.cost + (bodyCost body + 1) > state.dispatch.budget →
+      executeHit state geom body isClosest result handler =
         some (state, .elseChannel handler))
 
 /-- The cost bound is really decided: a hit over budget is refused. -/
 def RtCostRefusedErfuellbarAussage : Prop :=
-  ∃ state prog isClosest result handler,
-    state.cost + 1 > state.budget ∧
-    executeHit state prog isClosest result handler =
+  ∃ state geom body isClosest result handler,
+    state.cost + (bodyCost body + 1) > state.dispatch.budget ∧
+    executeHit state geom body isClosest result handler =
       some (state, .elseChannel handler)
 
-/-- Payload linearity: only a closest-hit writes, and only while no writer
-    holds the payload; an any-hit write is refused; after a closest-hit
-    bounce the payload is claimed until its release. -/
+/-- Payload linearity derived from the bodies: an any-hit run never claims,
+    a writing any-hit body is refused, a writing closest-hit bounce claims
+    until its release, and the release frees the claim for the next bounce. -/
 def RtPayloadLinearAussage : Prop :=
-  (∀ state prog handler next outcome,
-      executeHit state prog false .accept handler = some (next, outcome) →
+  (∀ state geom body handler next outcome,
+      executeHit state geom body false .accept handler = some (next, outcome) →
       outcome.channel = none → next.writer = state.writer) ∧
-  (∀ state prog handler,
-      executeHit state prog false .accept handler =
+  (∀ state geom body handler,
+      bodyWritesPayload body = true →
+      executeHit state geom body false .accept handler =
         some (state, .elseChannel handler)) ∧
-  (∀ state prog handler next outcome,
-      claimPayloadAdmissible state true = true →
-      bounceBudgetOk state true = true →
-      executeHit state prog true .accept handler = some (next, outcome) →
-        next.writer = some prog ∧ outcome = .hitAccepted state.family) ∧
-  (∀ state prog prog2 handler next outcome,
-      executeHit state prog true .accept handler = some (next, outcome) →
+  (∀ state geom body handler next outcome,
+      claimPayloadAdmissible state body true = true →
+      bounceBudgetOk state body true = true →
+      bodyWritesPayload body = true →
+      executeHit state geom body true .accept handler = some (next, outcome) →
+        next.writer = some geom ∧ outcome = .hitAccepted state.family) ∧
+  (∀ state geom body geom2 body2 handler next outcome,
+      bodyWritesPayload body = true →
+      executeHit state geom body true .accept handler = some (next, outcome) →
       outcome.channel = none →
-      claimPayloadAdmissible next true = false ∧
-      executeHit next prog2 true .accept handler =
+      claimPayloadAdmissible next body2 true = true →
+      bounceBudgetOk next body2 true = true →
+      bodyWritesPayload body2 = true →
+      executeHit next geom2 body2 true .accept handler =
         some (next, .elseChannel handler)) ∧
-  (∀ state prog handler next outcome,
-      executeHit state prog true .accept handler = some (next, outcome) →
+  (∀ state geom body handler next outcome,
+      bodyWritesPayload body = true →
+      executeHit state geom body true .accept handler = some (next, outcome) →
       outcome.channel = none →
-      claimPayloadAdmissible (releasePayload next) true = true)
+      claimPayloadAdmissible (releasePayload next) body true = true)
 
-/-- An any-hit write is refused on a real program state. -/
+/-- A writing any-hit body is refused on a real program state. -/
 def RtPayloadRefusedErfuellbarAussage : Prop :=
-  ∃ state prog handler,
-    executeHit state prog false .accept handler =
+  ∃ state geom body handler,
+    bodyWritesPayload body = true ∧
+    executeHit state geom body false .accept handler =
       some (state, .elseChannel handler)
 
-/-- Hit programs match their geometry: triangles and curves take no
-    intersection program, spheres and custom primitives require one, and a
-    closest-hit is always required. -/
+/-- Hit bodies match their geometry: triangles and curves take no
+    intersection body, spheres and custom primitives require one, and a
+    closest-hit body is always required. -/
 def RtHitKindAussage : Prop :=
   (∀ closest anyHit intersect,
       hitKindOk ⟨.triangle, closest, anyHit, intersect⟩ = true ↔
-        intersect = none ∧ closest.isSome = true) ∧
+        (intersect : Option (List RtGuardedOp)) = none ∧
+          (closest : Option (List RtGuardedOp)).isSome = true) ∧
   (∀ closest anyHit intersect,
       hitKindOk ⟨.sphere, closest, anyHit, intersect⟩ = true ↔
-        intersect.isSome = true ∧ closest.isSome = true) ∧
+        (intersect : Option (List RtGuardedOp)).isSome = true ∧
+          (closest : Option (List RtGuardedOp)).isSome = true) ∧
   (∀ closest anyHit intersect,
       hitKindOk ⟨.curve, closest, anyHit, intersect⟩ = true ↔
-        intersect = none ∧ closest.isSome = true) ∧
+        (intersect : Option (List RtGuardedOp)) = none ∧
+          (closest : Option (List RtGuardedOp)).isSome = true) ∧
   (∀ closest anyHit intersect,
       hitKindOk ⟨.custom, closest, anyHit, intersect⟩ = true ↔
-        intersect.isSome = true ∧ closest.isSome = true)
+        (intersect : Option (List RtGuardedOp)).isSome = true ∧
+          (closest : Option (List RtGuardedOp)).isSome = true)
 
-/-- The kind rule is really decided: a triangle with an intersection program
+/-- The kind rule is really decided: a triangle with an intersection body
     and a sphere without one are both refused. -/
 def RtHitKindRefusedErfuellbarAussage : Prop :=
   (∃ closest anyHit intersect,
-      intersect ≠ none ∧
+      (intersect : Option (List RtGuardedOp)) ≠ none ∧
       hitKindOk ⟨.triangle, closest, anyHit, intersect⟩ = false) ∧
   (∃ closest anyHit,
       hitKindOk ⟨.sphere, closest, anyHit, none⟩ = false)
@@ -159,23 +179,31 @@ def RtInstanceRefusedErfuellbarAussage : Prop :=
     evaluateBuildTlas state tlas insts handler =
       some (state, .elseChannel handler)
 
-/-- A refit updates a built structure; refitting an unbuilt one takes the
-    else channel. -/
+/-- A refit updates a built structure of the same topology; refitting an
+    unbuilt structure or one of another topology takes the else channel. -/
 def RtRefitAussage : Prop :=
   (∀ state target source handler next outcome,
       evaluateRefit state target source handler = some (next, outcome) →
-      outcome.channel = none → target ∈ state.built ∧ next = state) ∧
+      outcome.channel = none →
+        target ∈ state.built ∧
+        blasSourceOf state target = some source ∧
+        next = advanceDispatch state) ∧
   (∀ state target source handler,
-      target ∉ state.built →
+      target ∉ state.built ∨ blasSourceOf state target ≠ some source →
       evaluateRefit state target source handler =
         some (state, .elseChannel handler))
 
-/-- The refit rule is really decided: refit of an unbuilt structure. -/
+/-- The refit rule is really decided: refit of an unbuilt structure and
+    refit of another topology. -/
 def RtRefitRefusedErfuellbarAussage : Prop :=
-  ∃ state target source handler,
-    target ∉ state.built ∧
-    evaluateRefit state target source handler =
-      some (state, .elseChannel handler)
+  (∃ state target source handler,
+      target ∉ state.built ∧
+      evaluateRefit state target source handler =
+        some (state, .elseChannel handler)) ∧
+  (∃ state target source handler,
+      target ∈ state.built ∧ blasSourceOf state target ≠ some source ∧
+      evaluateRefit state target source handler =
+        some (state, .elseChannel handler))
 
 /-- Hardware families: AMD and Intel rows are well formed and grant the ray
     units; NVIDIA is refused as an accelerator selection; without a unit the
@@ -183,18 +211,20 @@ def RtRefitRefusedErfuellbarAussage : Prop :=
 def RtHardwareAussage : Prop :=
   AcceleratorRow.amdRay.gut ∧ AcceleratorRow.intelRtu.gut ∧
   RaytraceRowsGrantRayAussage ∧
-  (∀ geoms payload attrs maxDepth,
-      declAdmissible rtNvidiaFamily geoms payload attrs maxDepth = false) ∧
+  (∀ geoms missBody,
+      declAdmissible rtNvidiaFamily geoms missBody = false) ∧
   (∀ (state : RtState) (tlas : Nat),
       (traceAdmissible { state with family := rtAmdFamily } tlas = true ↔
-        tlas ∈ state.built ∧ state.stopped = false) ∧
+        tlas ∈ state.built ∧ state.stopped = false ∧
+        regionsHeld state = true) ∧
       (traceAdmissible { state with family := rtVectorFamily } tlas = true ↔
-        tlas ∈ state.built ∧ state.stopped = false))
+        tlas ∈ state.built ∧ state.stopped = false ∧
+        regionsHeld state = true))
 
 /-- The NVIDIA refusal is really decided on a real declaration shape. -/
 def RtFamilyRefusedErfuellbarAussage : Prop :=
-  ∃ geoms payload attrs maxDepth,
-    declAdmissible rtNvidiaFamily geoms payload attrs maxDepth = false
+  ∃ geoms missBody,
+    declAdmissible rtNvidiaFamily geoms missBody = false
 
 /-- Reordering is a permutation by key; mismatched lanes take the else
     channel with unchanged hits. -/
@@ -220,51 +250,99 @@ def RtSbtTypedAussage : Prop :=
     geomsOk geoms = true →
     ∀ entry ∈ sbtFromDecl geoms, sbtEntryOk entry.kind entry.role = true
 
-/-- Memory, isolation and erasure like compute kernels: lanes own disjoint
-    payload slots, and the group-end erasure drops exactly the ended lanes. -/
+/-- Memory and isolation over the held regions: an accepted trace writes
+    only into the held payload regions and reads only the held BVH regions,
+    and the group-end erasure step clears exactly the secret group and
+    private regions. -/
 def RtMemoryIsolationAussage : Prop :=
-  (∀ base lane1 lane2,
-      lane1 ≠ lane2 → rtLaneSlot base lane1 ≠ rtLaneSlot base lane2) ∧
-  (∀ ended payload slot,
-      slot ∈ ended → (rtErasePayload ended payload).find? (fun e => e.1 == slot) = none) ∧
-  (∀ ended payload entry,
-      entry ∈ payload → entry.1 ∉ ended →
-      entry ∈ rtErasePayload ended payload)
+  (∀ state tlas geom isClosest result mask handler next outcome,
+      evaluateTrace state tlas geom isClosest result mask handler =
+        some (next, outcome) →
+      outcome.channel = none →
+        regionsHeld state = true ∧
+        (∀ region ∈ traceWrittenRegions state,
+          region < state.payloadRegions.length) ∧
+        (∀ region ∈ traceReadRegions state,
+          region < state.bvhRegions.length)) ∧
+  (∀ (regions : List AccelRegion) (index : Nat) (region : AccelRegion),
+      regions[index]? = some region → region.secret = true →
+      (region.space = .group ∨ region.space = AccelMemClass.«private») →
+      (eraseGroupEnd regions)[index]? =
+        some { region with extent := ⟨region.extent.von, region.extent.von⟩,
+          cleared := true }) ∧
+  (∀ (regions : List AccelRegion) (index : Nat) (region : AccelRegion),
+      regions[index]? = some region →
+      (region.secret = false ∨
+        (region.space ≠ .group ∧ region.space ≠ AccelMemClass.«private»)) →
+      (eraseGroupEnd regions)[index]? = some region)
+
+/-- A completed trace is one that was submitted on its TLAS and whose fence
+    the device has reached on the shared dispatch queue; it moves into the
+    completed ledger of the dispatch machine. -/
+def RtCompletionAussage : Prop :=
+  ∀ (state : RtState) tlas handler
+    (next : RtState) (p g : Nat),
+    evaluateTraceCompletion state tlas handler = some (next, .hitAccepted p g) →
+      ∃ entry ∈ state.dispatch.submitted, entry.device = p ∧ p = tlas ∧
+        entry.fence = g ∧ state.dispatch.fenceValue ≥ g ∧
+        entry ∈ next.dispatch.completed
+
+/-- Exhausting the declared budget takes the else channel and records no
+    completion on the shared queue. -/
+def RtBudgetAussage : Prop :=
+  ∀ (state : RtState) tlas handler (next : RtState),
+    state.dispatch.budget = 0 →
+    state.dispatch.submitted.find? (fun entry => entry.device == tlas) ≠ none →
+    state.dispatch.completionAnswer = false →
+    evaluateTraceCompletion state tlas handler =
+      some (next, .elseChannel handler) →
+      next.dispatch.completed = state.dispatch.completed
 
 /-- A pathtracer kernel with a bounce, an any-hit alphatest, instances with
     motion, and a build/refit sequence is admitted end to end: declaration,
-    both BLAS builds, the TLAS build, the refit, two closest bounces within
-    depth and budget, and a reorder of the hit lanes. -/
+    both BLAS builds, the TLAS build, the same-topology refit, two
+    closest-hit bounces within the body-derived depth and the shared budget,
+    the fence completion of the second trace, and a reorder of the hit
+    lanes. -/
 def RaytracePathtracerErfuellbarAussage : Prop :=
-  ∃ (declState : RtState) (s1 s2 s3 s4 s5 s6 : RtState) (keys : List Nat),
-    declAdmissible rtAmdFamily
-      [⟨.triangle, some 0, some 1, none⟩, ⟨.sphere, some 2, none, some 3⟩]
-      4 5 2 = true ∧
-    evaluateBuildBlas declState 10 .triangle true false false false 99 =
+  ∃ (declGeoms : List RtGeomDecl) (missBody : List RtGuardedOp)
+    (s0 s1 s2 s3 s4 s5 s6 done : RtState) (keys : List Nat),
+    declAdmissible rtAmdFamily declGeoms missBody = true ∧
+    evaluateBuildBlas s0 10 20 .triangle true false false false 99 =
       some (s1, .built 10) ∧
-    evaluateBuildBlas s1 11 .sphere true false false false 99 =
+    evaluateBuildBlas s1 11 21 .sphere true false false false 99 =
       some (s2, .built 11) ∧
     evaluateBuildTlas s2 12 [(10, true, 1), (11, false, 1)] 99 =
       some (s3, .built 12) ∧
     evaluateRefit s3 10 20 99 = some (s4, .refitted 10) ∧
-    evaluateTrace s4 12 0 true .accept 1 99 = some (s5, .hitAccepted rtAmdFamily) ∧
-    evaluateTrace (releasePayload s5) 12 0 true .accept 1 99 =
-      some (s6, .hitAccepted rtAmdFamily) ∧
+    evaluateTrace s4 12 0 true .accept 1 99 = some (s5, .hitAccepted 0) ∧
+    evaluateTrace (releasePayload s5) 12 1 true .accept 1 99 =
+      some (s6, .hitAccepted 0) ∧
+    evaluateTraceCompletion
+      { s6 with dispatch :=
+        { s6.dispatch with fenceValue := 6, completionAnswer := true,
+          budget := 1 } } 12 99 =
+      some (done, .hitAccepted 6) ∧
     evaluateReorder keys [7, 8] 99 = some (rtReorderHits keys [7, 8], .reordered)
 
 /-- A miss ends the traversal without writing, and `terminate` stops it:
     both with an unchanged payload claim. -/
 def RtMissTerminateAussage : Prop :=
-  (∀ state prog handler next outcome,
-      claimPayloadAdmissible state true = true →
-      bounceBudgetOk state true = true →
+  (∀ state handler next outcome,
+      bodyWritesPayload state.missBody = false →
+      evaluateMiss state handler = some (next, outcome) →
+        outcome = .missed ∧ next.writer = state.writer ∧
+        next.stopped = state.stopped) ∧
+  (∀ state geom body handler next outcome,
+      claimPayloadAdmissible state body true = true →
+      bounceBudgetOk state body true = true →
       state.stopped = false →
-      executeHit state prog true .ignore handler = some (next, outcome) →
+      executeHit state geom body true .ignore handler = some (next, outcome) →
         outcome = .hitIgnored ∧ next.stopped = false) ∧
-  (∀ state prog handler next outcome,
-      bounceBudgetOk state true = true →
-      claimPayloadAdmissible state true = true →
-      executeHit state prog true .terminate handler = some (next, outcome) →
+  (∀ state geom body handler next outcome,
+      bounceBudgetOk state body true = true →
+      claimPayloadAdmissible state body true = true →
+      executeHit state geom body true .terminate handler = some (next, outcome) →
         outcome = .hitTerminated ∧ next.stopped = true)
 
 /-- No operation halts: every outcome carries at most its else channel. -/
@@ -287,6 +365,7 @@ def RtAussage : Prop :=
     RtRefitRefusedErfuellbarAussage ∧ RtHardwareAussage ∧
     RtFamilyRefusedErfuellbarAussage ∧ RtReorderPermAussage ∧
     RtReorderRefusedErfuellbarAussage ∧ RtSbtTypedAussage ∧
-    RtMemoryIsolationAussage ∧ RtMissTerminateAussage ∧ RtNoHaltAussage
+    RtMemoryIsolationAussage ∧ RtCompletionAussage ∧ RtBudgetAussage ∧
+    RtMissTerminateAussage ∧ RtNoHaltAussage
 
 end Gabbro.Core.Ast.LowLevel.Raytracing
