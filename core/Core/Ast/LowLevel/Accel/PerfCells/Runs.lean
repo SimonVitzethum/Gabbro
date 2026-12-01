@@ -16,6 +16,66 @@ theorem forceElse_some (fallback : PerfState × PerfCellResult)
 theorem forceElse_none (fallback : PerfState × PerfCellResult) :
     forceElse fallback none = fallback := rfl
 
+/-- Unfolding equations for one body step, proved by definitional unfolding. -/
+theorem perfExecOp_subgroup_eq (dispatch : AccelDispatchState) (s : PerfState)
+    (o : PerfSubgroupOp) (x pred lane out handler : Nat) (uniform : Bool) :
+    perfExecOp dispatch s (.subgroup o x pred lane out handler) uniform =
+      (if !uniform then (s, .elseCell handler)
+        else forceElse (s, .elseCell handler)
+          (evaluateSubgroup s [] o x pred lane handler)) := rfl
+
+theorem perfExecOp_fma_eq (dispatch : AccelDispatchState) (s : PerfState)
+    (a b c out handler : Nat) (uniform : Bool) :
+    perfExecOp dispatch s (.fma a b c out handler) uniform =
+      forceElse (s, .elseCell handler) (evaluateFma s a b c handler) := rfl
+
+theorem perfExecOp_copy_eq (dispatch : AccelDispatchState) (s : PerfState)
+    (kind : PerfCopyKind) (src dst token handler : Nat) (uniform : Bool) :
+    perfExecOp dispatch s (.asyncCopy kind src dst token handler) uniform =
+      forceElse (s, .elseCell handler) (evaluateCopy s src dst token handler) := rfl
+
+theorem perfExecOp_wait_eq (dispatch : AccelDispatchState) (s : PerfState)
+    (token handler : Nat) (uniform : Bool) :
+    perfExecOp dispatch s (.asyncWait token handler) uniform =
+      forceElse (s, .elseCell handler) (evaluateWait s token handler) := rfl
+
+theorem perfExecOp_barrier_eq (dispatch : AccelDispatchState) (s : PerfState)
+    (buf out handler : Nat) (uniform : Bool) :
+    perfExecOp dispatch s (.cluster .barrier buf out handler) uniform =
+      (if !uniform then (s, .elseCell handler)
+        else forceElse (s, .elseCell handler)
+          (evaluateClusterBarrier s [] handler)) := rfl
+
+theorem perfExecOp_rank_eq (dispatch : AccelDispatchState) (s : PerfState)
+    (buf out handler : Nat) (uniform : Bool) :
+    perfExecOp dispatch s (.cluster .rank buf out handler) uniform =
+      forceElse (s, .elseCell handler)
+        (evaluateClusterRank s (s.scalars buf) handler) := rfl
+
+theorem perfExecOp_shared_eq (dispatch : AccelDispatchState) (s : PerfState)
+    (buf out handler : Nat) (uniform : Bool) :
+    perfExecOp dispatch s (.cluster .shared buf out handler) uniform =
+      forceElse (s, .elseCell handler)
+        (evaluateClusterShared s buf (s.scalars out) handler) := rfl
+
+theorem perfExecOp_grid_eq (dispatch : AccelDispatchState) (s : PerfState)
+    (handler : Nat) (uniform : Bool) :
+    perfExecOp dispatch s (.gridBarrier handler) uniform =
+      forceElse (s, .elseCell handler) (evaluateGridBarrier dispatch s handler) := rfl
+
+theorem perfExecOp_wgmma_eq (dispatch : AccelDispatchState) (s : PerfState)
+    (format : MmaFormat) (aTile bDesc acc token out handler : Nat)
+    (uniform : Bool) :
+    perfExecOp dispatch s (.wgmma format aTile bDesc acc token out handler) uniform =
+      forceElse (s, .elseCell handler)
+        (evaluateWgmma s format aTile bDesc acc token handler) := rfl
+
+theorem perfExecOp_pipe_eq (dispatch : AccelDispatchState) (s : PerfState)
+    (producers consumers stages handler : Nat) (uniform : Bool) :
+    perfExecOp dispatch s (.warpSplit producers consumers stages handler) uniform =
+      forceElse (s, .elseCell handler)
+        (evaluatePipe s producers consumers stages handler) := rfl
+
 /-- A subgroup step that does not refuse reads only free slots. -/
 theorem evaluateSubgroup_readFree (s : PerfState) (path : List BranchCondition)
     (op : PerfSubgroupOp) (x pred lane handler : Nat) (next : PerfState)
@@ -494,12 +554,3 @@ theorem perfExecOp_readFree (dispatch : AccelDispatchState) (s : PerfState)
       simp only [perfExecOp, perfOpReads, List.not_mem_nil] at heval hbuf
 
 end Gabbro.Core.Ast.LowLevel.PerfCells
-
-/-- Unfolding check (temporary). -/
-theorem perfExecOp_subgroup_eq_test (dispatch : AccelDispatchState)
-    (s : PerfState) (o : PerfSubgroupOp) (x pred lane out handler : Nat)
-    (uniform : Bool) :
-    perfExecOp dispatch s (.subgroup o x pred lane out handler) uniform =
-      (if !uniform then (s, .elseCell handler)
-       else forceElse (s, .elseCell handler)
-         (evaluateSubgroup s [] o x pred lane handler)) := rfl
