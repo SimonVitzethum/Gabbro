@@ -177,40 +177,6 @@ def fnMass : UnitBody before after → List (Identifier × Bool)
   | .step (.table ..) rest | .step (.effectGroup ..) rest | .step (.environment ..) rest =>
       fnMass rest
 
-/-- Every declared function passes its own recursion check. -/
-theorem dropsGehen_namen : ∀ (u : UnitBody before after)
-    (kanten : List (List Char × List Char)),
-    dropsGehen u kanten = true →
-    ∀ (nm : Identifier) (m : Bool), (nm, m) ∈ fnMass u →
-      ((!istRekursiv kanten nm.val || m) = true) := by
-  intro u
-  induction u with
-  | done =>
-      intro kanten h nm m mem
-      exact (List.not_mem_nil mem).elim
-  | step first rest ih =>
-      intro kanten h nm m mem
-      cases first with
-      | function name _ _ _ _ decreases _ _ _ _ _ =>
-          simp only [dropsGehen, fnMass] at h mem ⊢
-          simp only [Bool.and_eq_true] at h
-          obtain ⟨hhead, htail⟩ := h
-          simp only [List.mem_cons] at mem ⊢
-          rcases mem with rfl | mem
-          · exact hhead
-          · exact ih _ htail _ _ mem
-      | asyncFunction args =>
-          simp only [dropsGehen, fnMass] at h mem ⊢
-          simp only [Bool.and_eq_true] at h
-          obtain ⟨hhead, htail⟩ := h
-          simp only [List.mem_cons] at mem ⊢
-          rcases mem with rfl | mem
-          · exact hhead
-          · exact ih _ htail _ _ mem
-      | constant | record | tagged | table | effectGroup | environment =>
-          simp only [dropsGehen, fnMass] at h mem ⊢
-          exact ih _ h _ _ mem
-
 /-- Every call edge starts at a declared function. -/
 theorem ruftAuf_quelle : ∀ (u : UnitBody before after) (n c : List Char),
     (n, c) ∈ UnitBody.ruftAuf u → ∃ id : Identifier, ∃ m : Bool, id.val = n ∧ (id, m) ∈ fnMass u := by
@@ -301,7 +267,7 @@ def brauchtVCInstanz (m n : Nat) (argTerms : List Term) (φ : Formula)
   | none => none
   | some ψ =>
       if intFormOkB ψ.body then
-        some ⟨.requires, ⟨callerSig.vars ++ entrySig.vars, [], ψ.body⟩⟩
+        some ⟨.requires, ⟨⟨callerSig.vars ++ entrySig.vars, []⟩, ψ.body⟩⟩
       else none
 
 /-- Contract lookup by callee name. -/
@@ -426,6 +392,40 @@ def dropsGehen : UnitBody before after → List (List Char × List Char) → Boo
   | .step (.tagged ..) rest, kanten | .step (.table ..) rest, kanten
   | .step (.effectGroup ..) rest, kanten | .step (.environment ..) rest, kanten =>
       dropsGehen rest kanten
+
+/-- Every declared function passes its own recursion check. -/
+theorem dropsGehen_namen : ∀ (u : UnitBody before after)
+    (kanten : List (List Char × List Char)),
+    dropsGehen u kanten = true →
+    ∀ (nm : Identifier) (m : Bool), (nm, m) ∈ fnMass u →
+      ((!istRekursiv kanten nm.val || m) = true) := by
+  intro u
+  induction u with
+  | done =>
+      intro kanten h nm m mem
+      exact (List.not_mem_nil mem).elim
+  | step first rest ih =>
+      intro kanten h nm m mem
+      cases first with
+      | function name _ _ _ _ decreases _ _ _ _ _ =>
+          simp only [dropsGehen, fnMass] at h mem ⊢
+          simp only [Bool.and_eq_true] at h
+          obtain ⟨hhead, htail⟩ := h
+          simp only [List.mem_cons] at mem ⊢
+          rcases mem with rfl | mem
+          · exact hhead
+          · exact ih _ htail _ _ mem
+      | asyncFunction args =>
+          simp only [dropsGehen, fnMass] at h mem ⊢
+          simp only [Bool.and_eq_true] at h
+          obtain ⟨hhead, htail⟩ := h
+          simp only [List.mem_cons] at mem ⊢
+          rcases mem with rfl | mem
+          · exact hhead
+          · exact ih _ htail _ _ mem
+      | constant | record | tagged | table | effectGroup | environment =>
+          simp only [dropsGehen, fnMass] at h mem ⊢
+          exact ih _ h _ _ mem
 
 /-- All recursion measures of a unit. -/
 def pruefeDrops (u : Ast.Unit) : Bool :=
