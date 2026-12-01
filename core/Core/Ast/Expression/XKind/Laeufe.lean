@@ -360,11 +360,11 @@ theorem xStartVerletzt (inhalt : Zelle → Int) (e : XUmgebung) (qs : List XPrae
     simp only [pruefeStartX, List.all_nil] at h
     exact (Bool.true_ne_false h).elim
   | cons q qs ih =>
-    simp only [pruefeStartX, List.all_cons] at h
+    have hcons : (q.werteAus inhalt e && pruefeStartX inhalt e qs) = false := h
     by_cases hA : q.werteAus inhalt e = true
     · have hB : pruefeStartX inhalt e qs = false := by
         cases hBv : pruefeStartX inhalt e qs with
-        | true => rw [hA, hBv] at h; exact Bool.true_ne_false h
+        | true => rw [hA, hBv] at hcons; exact Bool.true_ne_false hcons
         | false => rfl
       obtain ⟨r, hr, hviol⟩ := ih hB
       exact ⟨r, List.mem_cons.mpr (Or.inr hr), hviol⟩
@@ -380,11 +380,12 @@ theorem xZelleSchreibt (zs : List Zelle) (schreibt : Zelle → Bool)
     simp only [List.all_nil] at h
     exact (Bool.true_ne_false h).elim
   | cons z zs ih =>
-    simp only [List.all_cons] at h
+    have hcons : (decide (schreibt z = false) &&
+      (zs.all fun z => decide (schreibt z = false))) = false := h
     by_cases hd : decide (schreibt z = false) = true
     · have hrest : (zs.all fun z => decide (schreibt z = false)) = false := by
         cases hr : (zs.all fun z => decide (schreibt z = false)) with
-        | true => rw [hd, hr] at h; exact Bool.true_ne_false h
+        | true => rw [hd, hr] at hcons; exact Bool.true_ne_false hcons
         | false => rfl
       obtain ⟨w, hw, htrue⟩ := ih hrest
       exact ⟨w, List.mem_cons.mpr (Or.inr hw), htrue⟩
@@ -405,11 +406,12 @@ theorem xSchreibtVerletzt (qs : List XPraedikat) (e : XUmgebung)
     simp only [pruefeBefehlErhaltX, List.all_nil] at h
     exact (Bool.true_ne_false h).elim
   | cons q qs ih =>
-    simp only [pruefeBefehlErhaltX, List.all_cons] at h
+    have hcons : (((q.beobachtet e).all fun z => decide (schreibt z = false)) &&
+      pruefeBefehlErhaltX qs e schreibt) = false := h
     by_cases hA : ((q.beobachtet e).all fun z => decide (schreibt z = false)) = true
     · have hB : pruefeBefehlErhaltX qs e schreibt = false := by
         cases hBv : pruefeBefehlErhaltX qs e schreibt with
-        | true => rw [hA, hBv] at h; exact Bool.true_ne_false h
+        | true => rw [hA, hBv] at hcons; exact Bool.true_ne_false hcons
         | false => rfl
       obtain ⟨r, hr, z, hz, htrue⟩ := ih hB
       exact ⟨r, List.mem_cons.mpr (Or.inr hr), z, hz, htrue⟩
@@ -428,7 +430,7 @@ theorem xCodeVerletzt (p : Fragment) (e : XUmgebung) (qs : List XPraedikat)
     intro hall
     have hall' := (List.all_eq_true).mpr hall
     rw [hall'] at h
-    exact Bool.false_ne_true h
+    exact Bool.true_ne_false h
   rw [← List.all_eq_true] at hnot
   push_neg at hnot
   obtain ⟨b, hmem, hbfalse⟩ := hnot
@@ -449,9 +451,9 @@ theorem xInvariantComplete (p : Fragment) (e : XUmgebung) (qs : List XPraedikat)
   by_cases hstart : pruefeStartX p.speicher.initial e qs = true
   · by_cases hrestart : pruefeNeustartX qs e = true
     · have hcode : p.code.all (fun b => pruefeBefehlErhaltX qs e b.schreibtMoeglich) = false := by
-        have hunfold : pruefeStartX p.speicher.initial e qs &&
+        have hunfold : (pruefeStartX p.speicher.initial e qs &&
             pruefeNeustartX qs e &&
-            p.code.all (fun b => pruefeBefehlErhaltX qs e b.schreibtMoeglich) = false := h
+            p.code.all (fun b => pruefeBefehlErhaltX qs e b.schreibtMoeglich)) = false := h
         rw [hstart, hrestart] at hunfold
         simp only [Bool.true_and] at hunfold
         exact hunfold
