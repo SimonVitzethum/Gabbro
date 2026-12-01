@@ -19,22 +19,27 @@ theorem perfCell_elaborate : PerfCellElaborateAussage := by
       cases hx : scope.slot x with
       | none =>
           simp only [elaboratePerfCell, hx] at helab
+          cases helab
       | some x' =>
           cases hp : scope.slot pred with
           | none =>
               simp only [elaboratePerfCell, hx, hp] at helab
+              cases helab
           | some pred' =>
               cases hl : scope.slot lane with
               | none =>
                   simp only [elaboratePerfCell, hx, hp, hl] at helab
+                  cases helab
               | some lane' =>
                   cases ho : scope.slot out with
                   | none =>
                       simp only [elaboratePerfCell, hx, hp, hl, ho] at helab
+                      cases helab
                   | some out' =>
                       cases hh : scope.handler elseHandler with
                       | none =>
                           simp only [elaboratePerfCell, hx, hp, hl, ho, hh] at helab
+                          cases helab
                       | some h =>
                           simp only [elaboratePerfCell, hx, hp, hl, ho, hh] at helab
                           cases helab
@@ -43,22 +48,27 @@ theorem perfCell_elaborate : PerfCellElaborateAussage := by
       cases ha : scope.slot a with
       | none =>
           simp only [elaboratePerfCell, ha] at helab
+          cases helab
       | some a' =>
           cases hb : scope.slot b with
           | none =>
               simp only [elaboratePerfCell, ha, hb] at helab
+              cases helab
           | some b' =>
               cases hc : scope.slot c with
               | none =>
                   simp only [elaboratePerfCell, ha, hb, hc] at helab
+                  cases helab
               | some c' =>
                   cases ho : scope.slot out with
                   | none =>
                       simp only [elaboratePerfCell, ha, hb, hc, ho] at helab
+                      cases helab
                   | some out' =>
                       cases hh : scope.handler elseHandler with
                       | none =>
                           simp only [elaboratePerfCell, ha, hb, hc, ho, hh] at helab
+                          cases helab
                       | some h =>
                           simp only [elaboratePerfCell, ha, hb, hc, ho, hh] at helab
                           cases helab
@@ -67,18 +77,22 @@ theorem perfCell_elaborate : PerfCellElaborateAussage := by
       cases hs : scope.slot src with
       | none =>
           simp only [elaboratePerfCell, hs] at helab
+          cases helab
       | some src' =>
           cases hd : scope.slot dst with
           | none =>
               simp only [elaboratePerfCell, hs, hd] at helab
+              cases helab
           | some dst' =>
               cases ht : scope.token token with
               | none =>
                   simp only [elaboratePerfCell, hs, hd, ht] at helab
+                  cases helab
               | some token' =>
                   cases hh : scope.handler elseHandler with
                   | none =>
                       simp only [elaboratePerfCell, hs, hd, ht, hh] at helab
+                      cases helab
                   | some h =>
                       simp only [elaboratePerfCell, hs, hd, ht, hh] at helab
                       cases helab
@@ -87,10 +101,12 @@ theorem perfCell_elaborate : PerfCellElaborateAussage := by
       cases ht : scope.token token with
       | none =>
           simp only [elaboratePerfCell, ht] at helab
+          cases helab
       | some token' =>
           cases hh : scope.handler elseHandler with
           | none =>
               simp only [elaboratePerfCell, ht, hh] at helab
+              cases helab
           | some h =>
               simp only [elaboratePerfCell, ht, hh] at helab
               cases helab
@@ -99,14 +115,17 @@ theorem perfCell_elaborate : PerfCellElaborateAussage := by
       cases hb : scope.slot buf with
       | none =>
           simp only [elaboratePerfCell, hb] at helab
+          cases helab
       | some buf' =>
           cases ho : scope.slot out with
           | none =>
               simp only [elaboratePerfCell, hb, ho] at helab
+              cases helab
           | some out' =>
               cases hh : scope.handler elseHandler with
               | none =>
                   simp only [elaboratePerfCell, hb, ho, hh] at helab
+                  cases helab
               | some h =>
                   simp only [elaboratePerfCell, hb, ho, hh] at helab
                   cases helab
@@ -115,6 +134,7 @@ theorem perfCell_elaborate : PerfCellElaborateAussage := by
       cases hh : scope.handler elseHandler with
       | none =>
           simp only [elaboratePerfCell, hh] at helab
+          cases helab
       | some h =>
           simp only [elaboratePerfCell, hh] at helab
           cases helab
@@ -123,22 +143,27 @@ theorem perfCell_elaborate : PerfCellElaborateAussage := by
       cases ha : scope.slot aTile with
       | none =>
           simp only [elaboratePerfCell, ha] at helab
+          cases helab
       | some aTile' =>
           cases hb : scope.slot bDesc with
           | none =>
               simp only [elaboratePerfCell, ha, hb] at helab
+              cases helab
           | some bDesc' =>
               cases hc : scope.slot acc with
               | none =>
                   simp only [elaboratePerfCell, ha, hb, hc] at helab
+                  cases helab
               | some acc' =>
                   cases ht : scope.token token with
                   | none =>
                       simp only [elaboratePerfCell, ha, hb, hc, ht] at helab
+                      cases helab
                   | some token' =>
                       cases ho : scope.slot out with
                       | none =>
                           simp only [elaboratePerfCell, ha, hb, hc, ht, ho] at helab
+                          cases helab
                       | some out' =>
                           cases hh : scope.handler elseHandler with
                           | none =>
@@ -154,6 +179,7 @@ theorem perfCell_elaborate : PerfCellElaborateAussage := by
       cases hh : scope.handler elseHandler with
       | none =>
           simp only [elaboratePerfCell, hh] at helab
+          cases helab
       | some h =>
           simp only [elaboratePerfCell, hh] at helab
           cases helab
