@@ -12,7 +12,7 @@ open Gabbro.Core.Ast.LowLevel.AccelDispatch
 theorem rtMissTerminate : RtMissTerminateAussage := by
   refine ⟨?_, ?_, ?_⟩
   · intro state handler next outcome hnowrite heval
-    simp only [evaluateMiss, hnowrite, if_false, Option.some.injEq] at heval
+    simp only [eq_self_iff_true, evaluateMiss, hnowrite, if_false, Option.some.injEq] at heval
     rcases heval with ⟨rfl, rfl⟩
     exact ⟨rfl, rfl, rfl⟩
   · intro state geom body handler next outcome hclaim hok hstop heval
@@ -26,8 +26,7 @@ theorem rtMissTerminate : RtMissTerminateAussage := by
       rw [hok] at hcon
       cases hcon
     rw [if_neg hc, if_neg hb] at heval
-    simp only [Option.some.injEq] at heval
-    rcases heval with ⟨rfl, rfl⟩
+    cases heval
     exact ⟨rfl, hstop⟩
   · intro state geom body handler next outcome hok hclaim heval
     unfold executeHit at heval
@@ -40,8 +39,7 @@ theorem rtMissTerminate : RtMissTerminateAussage := by
       rw [hok] at hcon
       cases hcon
     rw [if_neg hc, if_neg hb] at heval
-    simp only [Option.some.injEq] at heval
-    rcases heval with ⟨rfl, rfl⟩
+    cases heval
     exact ⟨rfl, rfl⟩
 
 theorem rtNoHalt : RtNoHaltAussage := by
