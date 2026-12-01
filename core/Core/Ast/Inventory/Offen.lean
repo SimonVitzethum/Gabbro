@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `entwurf`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 595 distinct inventory keys: 205 productions, 197 open
-  (37 sofort, 9 substrat, 1 pegel, 150 entwurf). Several surface entries remain
+  Counts over the 595 distinct inventory keys: 205 productions, 192 open
+  (32 sofort, 9 substrat, 1 pegel, 150 entwurf). Several surface entries remain
   open although they also appear among the implemented forms.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -42,7 +42,7 @@ structure OffeneForm where
   kategorie : OffenKategorie
   grund : String
 
-/-- 34 entries. -/
+/-- 29 entries. -/
 def offenSofort : List OffeneForm :=
   [
     ⟨"surface.SExpr.float", "Float", "Expr", .sofort, "A floating-point literal, retaining its spelling."⟩,
@@ -50,11 +50,6 @@ def offenSofort : List OffeneForm :=
     ⟨"surface.SExpr.built", "Built", "Expr", .sofort, "A built-in operation selected by its source head."⟩,
     ⟨"surface.SExpr.old", "Old", "Expr", .sofort, "Refer to an expression's value at entry to a contract."⟩,
     ⟨"surface.SExpr.ext", "Ext", "Expr", .sofort, "Extended forms, including ordered arrays (layout at `XKind`). The token printer spells them separate"⟩,
-    ⟨"surface.STyp.wrap", "Wrap", "WrittenType / Ty", .sofort, "A wrapping integer representation."⟩,
-    ⟨"surface.STyp.embed", "Embed", "WrittenType / Ty", .sofort, "A type embedded at a named bit range, with optional scaling."⟩,
-    ⟨"surface.STyp.raw", "Raw", "WrittenType / Ty", .sofort, "A balanced spelling of a structural or function-pointer type to be interpreted by the type elaborato"⟩,
-    ⟨"surface.STyp.entry", "Entry", "WrittenType / Ty", .sofort, "`entry fn(params) [-> T]` (`entryfn`): the parameter words raw, the result type read."⟩,
-    ⟨"surface.STyp.dyn", "Dyn", "WrittenType / Ty", .sofort, "Link-time closed spec sum; effect tokens are interpreted after group resolution."⟩,
     ⟨"surface.SEnde.leave", "Leave", "Stmt", .sofort, "Leave the labelled enclosing traversal."⟩,
     ⟨"surface.SEnde.next", "Next", "Stmt", .sofort, "Continue at the labelled enclosing traversal."⟩,
     ⟨"surface.SAnw.bindElse", "BindElse", "Stmt", .sofort, "Bind a fallible expression on success or run its reason handler."⟩,

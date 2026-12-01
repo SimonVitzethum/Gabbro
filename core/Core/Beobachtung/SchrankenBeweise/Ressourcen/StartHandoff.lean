@@ -135,6 +135,16 @@ theorem layout_positive_bytes (target : ZielDaten) (written : Gabbro.Core.Ast.Wr
         rcases widths with rfl | rfl | rfl | rfl <;> decide
       · cases h
   | classified _ base => exact layout_positive_bytes target base shape h
+  | wrap inner => exact layout_positive_bytes target inner shape h
+  | embed _ field _ _ _ => exact layout_positive_bytes target field shape h
+  | raw _ denotation => exact layout_positive_bytes target denotation shape h
+  | dyn _ _ closed => exact layout_positive_bytes target closed shape h
+  | entryVoid _ =>
+      simp only [Gabbro.Core.Ast.LowLevel.layout] at h
+      cases h
+  | entryResult _ _ =>
+      simp only [Gabbro.Core.Ast.LowLevel.layout] at h
+      cases h
   | _ =>
       simp only [Gabbro.Core.Ast.LowLevel.layout] at h
       cases h

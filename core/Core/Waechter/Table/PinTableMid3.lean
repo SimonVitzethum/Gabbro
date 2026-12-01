@@ -41,7 +41,19 @@ public meta def pinTableMid3 : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderSatisfiableAussage, 16986932355505171686),
   (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderTargetsRefusedAussage, 2579936779734721974),
   (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderTargetsWrittenOnlyAussage, 2400203859899277372),
-  (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderVendorRefusedAussage, 9803542513103850418)
+  (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderVendorRefusedAussage, 9803542513103850418),
+  (`Gabbro.Core.Ast.Semantik.DynBindingErfuellbarAussage, 15485059039710023778),
+  (`Gabbro.Core.Ast.Semantik.DynRegistryAussage, 14164714750244721171),
+  (`Gabbro.Core.Ast.Semantik.EmbedBindingErfuellbarAussage, 2283466203326896233),
+  (`Gabbro.Core.Ast.Semantik.EmbedRegistryAussage, 17006160806489073429),
+  (`Gabbro.Core.Ast.Semantik.EntryResultBindingErfuellbarAussage, 6409351530585705165),
+  (`Gabbro.Core.Ast.Semantik.EntryResultRegistryAussage, 8252046390998051964),
+  (`Gabbro.Core.Ast.Semantik.EntryVoidBindingErfuellbarAussage, 7601981896679627647),
+  (`Gabbro.Core.Ast.Semantik.EntryVoidRegistryAussage, 6371777464457472254),
+  (`Gabbro.Core.Ast.Semantik.RawBindingErfuellbarAussage, 13097660220057921462),
+  (`Gabbro.Core.Ast.Semantik.RawRegistryAussage, 11210008371753739576),
+  (`Gabbro.Core.Ast.Semantik.WrapBindingErfuellbarAussage, 17456974948850454934),
+  (`Gabbro.Core.Ast.Semantik.WrapRegistryAussage, 12191893262877304724)
 ]
 
 end Gabbro.Core.Waechter
