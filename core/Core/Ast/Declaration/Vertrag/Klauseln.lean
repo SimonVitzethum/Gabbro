@@ -120,9 +120,28 @@ inductive vertragReads (scope : Scope) (parameters : List (Parameter scope)) :
       (haelt : List {name : Identifier // keepsName name}) (folge : InduktionsPrinzip) :
       NeedsReads (functionScope scope parameters) input braucht afterNeeds →
       GivesReads (functionScope scope parameters) afterNeeds gibt afterGives →
-      KeepsReads afterGives haelt afterKeeps →
+      KeepsReads afterGives (haelt.map Subtype.val) afterKeeps →
       InducReads afterKeeps folge rest →
       vertragReads scope parameters input ⟨braucht, gibt, haelt, folge⟩ rest
+
+/-- Names read back are the written ones: `Subtype.val` is injective on lists. -/
+theorem vertragSubtyp_inj {l l' : List {name : Identifier // keepsName name}}
+    (h : l.map Subtype.val = l'.map Subtype.val) : l = l' := by
+  induction l generalizing l' with
+  | nil =>
+      cases l' with
+      | nil => exact rfl
+      | cons _ _ => simp only [List.map_cons, List.map_nil] at h; exact (nomatch h)
+  | cons x xs ih =>
+      cases l' with
+      | nil => simp only [List.map_cons, List.map_nil] at h; exact (nomatch h.symm)
+      | cons x' xs' =>
+          simp only [List.map_cons] at h
+          obtain ⟨hhead, htail⟩ := List.cons.inj h
+          have hx : x = x' := Subtype.ext hhead
+          subst hx
+          obtain rfl := ih _ htail
+          exact rfl
 
 def needsPieces : Option (Expr scope .bool) → List PrintedToken
   | none => []
@@ -239,13 +258,10 @@ theorem InducReads.deterministic (read : InducReads input principle rest) :
       intro principle' rest' read'
       cases read' with
       | absent closed => exact (closed _ rfl).elim
-      | present p' wort' ok' =>
-          have tail : (.word wort :: rest) = (.word wort' :: rest') :=
-            (List.cons.inj rfl).2
-          have words : wort = wort' := Token.word.inj (List.cons.inj tail).1
-          have hp : p = p' := inducWort_inj (ok.symm.trans (words.trans ok'))
+      | present p' _ ok' =>
+          have hp : p = p' := inducWort_inj (ok.symm.trans ok')
           subst hp
-          exact ⟨rfl, (List.cons.inj tail).2⟩
+          exact ⟨rfl, rfl⟩
 
 theorem vertragReads.deterministic (read : vertragReads scope parameters input v rest) :
     ∀ {v' rest'}, vertragReads scope parameters input v' rest' → v = v' ∧ rest = rest' := by
@@ -261,8 +277,8 @@ theorem vertragReads.deterministic (read : vertragReads scope parameters input v
           cases givesEq
           subst afterGivesEq
           obtain ⟨keepsEq, afterKeepsEq⟩ := keepsRead.deterministic keepsRead'
-          cases keepsEq
           subst afterKeepsEq
+          obtain rfl := vertragSubtyp_inj keepsEq
           obtain ⟨inducEq, restEq⟩ := inducRead.deterministic inducRead'
           cases inducEq
           exact ⟨rfl, restEq⟩
