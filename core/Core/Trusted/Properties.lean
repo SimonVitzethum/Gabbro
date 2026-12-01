@@ -83,11 +83,12 @@ def RaceFree (init : State) (steps : Run) : Prop :=
 def NewestAnswer (s : State) (a : Msg) : Prop :=
   (s.answered.filter fun m => m.qid = a.qid).getLast? = some a
 
-/-- No effect (an access, a send, a grant) rests on an answer that a newer answer has replaced. -/
+/-- No effect (an access, a send, a grant) rests on an answer that a newer answer has replaced, or on an
+    answer its own context did not receive. -/
 def toctouFreeAt (s : State) : Step → Prop
-  | .access _ _ _ (some a) _ => NewestAnswer s a
-  | .send _ _ _ _ (some a) => NewestAnswer s a
-  | .grant _ _ _ (some a) => NewestAnswer s a
+  | .access c _ _ (some a) _ => NewestAnswer s a ∧ (c, a) ∈ s.received
+  | .send c _ _ _ (some a) => NewestAnswer s a ∧ (c, a) ∈ s.received
+  | .grant c _ _ (some a) => NewestAnswer s a ∧ (c, a) ∈ s.received
   | _ => True
 
 /-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/

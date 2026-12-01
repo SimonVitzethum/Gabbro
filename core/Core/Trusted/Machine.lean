@@ -112,8 +112,9 @@ inductive Step where
   | crash
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
-    per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to and `unpersisted` the
-    addresses each context wrote since it last persisted their cell. -/
+    per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
+    addresses each context wrote since it last persisted their cell, and `received` which context received
+    which answer. -/
 structure State where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -129,6 +130,7 @@ structure State where
   marked : List Nat
   durable : Loc → Nat
   unpersisted : List (Ctx × Loc)
+  received : List (Ctx × Msg)
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
@@ -146,6 +148,7 @@ def State.empty (dom : Ctx → Domain) : State where
   marked := []
   durable := fun _ => 0
   unpersisted := []
+  received := []
 
 /-- The duration a step charges to the domain of its context; steps without a duration charge zero. -/
 def Step.dur : Step → Nat
@@ -179,7 +182,7 @@ def Step.apply (s : State) : Step → State
         word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
         unpersisted := if ev.kind.writes then (c, ev.loc) :: s.unpersisted else s.unpersisted }).charge c dur
   | .send .. => s
-  | .recv _ m => { s with answered := s.answered ++ [m] }
+  | .recv c m => { s with answered := s.answered ++ [m], received := s.received ++ [(c, m)] }
   | .grant c d cap _ =>
       { s with held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d) }
   | .quarantine _ via =>

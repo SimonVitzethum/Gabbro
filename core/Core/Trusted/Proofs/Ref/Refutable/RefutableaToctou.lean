@@ -37,6 +37,7 @@ theorem ToctouFree_independent :
   · apply notAllSteps_of_notAt
     intro h
     simp only [toctouFreeAt, NewestAnswer] at h
+    replace h := h.1
     change some msgNew = some msgOld at h
     have hne : msgNew ≠ msgOld := by
       intro heq
