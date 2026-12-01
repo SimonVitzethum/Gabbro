@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Syntax
+public import Core.Ast.LowLevel.Cell.Syntax
 public import Core.Katalog.Rows.Form
 
 @[expose] public section
