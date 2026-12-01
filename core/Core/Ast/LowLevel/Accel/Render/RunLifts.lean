@@ -36,8 +36,8 @@ def renderRunDraws (s : RenderState) : List RenderDrawOp →
     List (RenderState × RenderDrawOp × RenderResult)
   | [] => []
   | op :: rest =>
-    let (mid, r) := renderDrawStep s op
-    (s, op, r) :: renderRunDraws mid rest
+    (s, op, (renderDrawStep s op).2) ::
+      renderRunDraws (renderDrawStep s op).1 rest
 
 /-- One geometry step: the evaluation, or the refusal with an unchanged
     frame. -/
@@ -52,8 +52,8 @@ def renderRunGeoms (s : RenderState) : List RenderGeomOp →
     List (RenderState × RenderGeomOp × RenderResult)
   | [] => []
   | op :: rest =>
-    let (mid, r) := renderGeomStep s op
-    (s, op, r) :: renderRunGeoms mid rest
+    (s, op, (renderGeomStep s op).2) ::
+      renderRunGeoms (renderGeomStep s op).1 rest
 
 /-- A step whose outcome is not a refusal comes from the evaluator. -/
 theorem renderDrawStep_eval (s : RenderState) (op : RenderDrawOp)
@@ -150,22 +150,28 @@ theorem renderTargetsWrittenOnly_run : RenderTargetsWrittenOnlyRunAussage := by
       exact (List.not_mem_nil hmem).elim
   | cons head rest ih =>
       intro pre op r hmem hchan
-      obtain ⟨mid, rstep, hstep⟩ : ∃ a b, renderDrawStep s head = (a, b) :=
-        ⟨(renderDrawStep s head).1, (renderDrawStep s head).2,
-          (Prod.mk.eta).symm⟩
+      have hstep : renderDrawStep s head =
+          ((renderDrawStep s head).1, (renderDrawStep s head).2) := by
+        generalize renderDrawStep s head = p
+        cases p
+        rfl
       have hunfold : renderRunDraws s (head :: rest) =
-          (s, head, rstep) :: renderRunDraws mid rest := by
-        simp only [renderRunDraws, hstep]
+          (s, head, (renderDrawStep s head).2) ::
+            renderRunDraws (renderDrawStep s head).1 rest := by
+        simp only [renderRunDraws]
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
       · cases hhead
-        have hev := renderDrawStep_eval s head mid rstep hstep hchan
-        have hrsub := renderDrawStep_submitted s head mid rstep hstep hchan
+        have hev := renderDrawStep_eval s head (renderDrawStep s head).1
+          (renderDrawStep s head).2 hstep hchan
+        have hrsub := renderDrawStep_submitted s head
+          (renderDrawStep s head).1 (renderDrawStep s head).2 hstep hchan
         have hprop := render_targetsWrittenOnly s head.pipe head.groups
-          head.handler mid rstep hev hrsub
+          head.handler (renderDrawStep s head).1 (renderDrawStep s head).2
+          hev hrsub
         exact ⟨head.pipe, head.groups, hrsub, hprop.1, hprop.2⟩
-      · exact ih mid pre op r htail hchan
+      · exact ih (renderDrawStep s head).1 pre op r htail hchan
 
 /-- In every geometry run, every non-refused declaration reads only
     emitted vertices: each rasterizer index lies below the emitted vertex
@@ -187,21 +193,26 @@ theorem renderIndexInBounds_run : RenderIndexInBoundsRunAussage := by
       exact (List.not_mem_nil hmem).elim
   | cons head rest ih =>
       intro pre op r hmem hchan
-      obtain ⟨mid, rstep, hstep⟩ : ∃ a b, renderGeomStep s head = (a, b) :=
-        ⟨(renderGeomStep s head).1, (renderGeomStep s head).2,
-          (Prod.mk.eta).symm⟩
+      have hstep : renderGeomStep s head =
+          ((renderGeomStep s head).1, (renderGeomStep s head).2) := by
+        generalize renderGeomStep s head = p
+        cases p
+        rfl
       have hunfold : renderRunGeoms s (head :: rest) =
-          (s, head, rstep) :: renderRunGeoms mid rest := by
-        simp only [renderRunGeoms, hstep]
+          (s, head, (renderGeomStep s head).2) ::
+            renderRunGeoms (renderGeomStep s head).1 rest := by
+        simp only [renderRunGeoms]
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
       · cases hhead
-        have hev := renderGeomStep_eval s head mid rstep hstep hchan
-        have hsub := renderGeomStep_admitted s head mid rstep hstep hchan
+        have hev := renderGeomStep_eval s head (renderGeomStep s head).1
+          (renderGeomStep s head).2 hstep hchan
+        have hsub := renderGeomStep_admitted s head (renderGeomStep s head).1
+          (renderGeomStep s head).2 hstep hchan
         have hprop := render_indexInBounds s head.geom hsub.2
         exact ⟨head.geom, hsub.1, hsub.2, rfl, hprop⟩
-      · exact ih mid pre op r htail hchan
+      · exact ih (renderGeomStep s head).1 pre op r htail hchan
 
 /-- In every geometry run, every non-refused declaration executes
     `mesh.counts` exactly once in group-uniform control flow. -/
@@ -223,24 +234,29 @@ theorem renderCountsOnce_run : RenderCountsOnceRunAussage := by
       exact (List.not_mem_nil hmem).elim
   | cons head rest ih =>
       intro pre op r hmem hchan g decl hr hdecl
-      obtain ⟨mid, rstep, hstep⟩ : ∃ a b, renderGeomStep s head = (a, b) :=
-        ⟨(renderGeomStep s head).1, (renderGeomStep s head).2,
-          (Prod.mk.eta).symm⟩
+      have hstep : renderGeomStep s head =
+          ((renderGeomStep s head).1, (renderGeomStep s head).2) := by
+        generalize renderGeomStep s head = p
+        cases p
+        rfl
       have hunfold : renderRunGeoms s (head :: rest) =
-          (s, head, rstep) :: renderRunGeoms mid rest := by
-        simp only [renderRunGeoms, hstep]
+          (s, head, (renderGeomStep s head).2) ::
+            renderRunGeoms (renderGeomStep s head).1 rest := by
+        simp only [renderRunGeoms]
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
       · cases hhead
-        have hsub := renderGeomStep_admitted s head mid rstep hstep hchan
+        have hsub := renderGeomStep_admitted s head (renderGeomStep s head).1
+          (renderGeomStep s head).2 hstep hchan
         have hgg : head.geom = g := by
           rw [hsub.1] at hr
           cases hr
           rfl
         have hprop := render_countsOnce s head.geom decl hdecl hsub.2
         exact ⟨hsub.2, hgg, hprop.1, hprop.2⟩
-      · exact ih mid pre op r htail hchan g decl hr hdecl
+      · exact ih (renderGeomStep s head).1 pre op r htail hchan g decl hr
+          hdecl
 
 private def drawWitnessRegion : AccelRegion :=
   ⟨.global, ⟨0, 256⟩, false, false⟩
