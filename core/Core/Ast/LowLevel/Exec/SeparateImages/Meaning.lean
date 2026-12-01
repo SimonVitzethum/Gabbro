@@ -9,6 +9,7 @@ namespace Gabbro.Core.Ast.LowLevel.SeparateImages
 open Gabbro.Core.Text
 open Gabbro.Core.Ast.LowLevel.ModuleLoad
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
+open Gabbro.Core.Ast.LowLevel.AccelRender
 open Gabbro.Core.Katalog
 
 /-- Observable outcome of a separate-image step. Every refusal carries its explicit channel;
@@ -155,9 +156,9 @@ def runSteps : SepMachine → List SepStep → Option SepMachine
 /-- Elaboration of the fixed family names: the two catalogue families resolve to their
     documented rows; every other name is refused, so a family without a target-table row never
     reaches the checker. -/
-def elabFamilyNameString : String → Option RenderFamily
-  | "amd_rdna3" => some .rdna
-  | "intel_xe2" => some .xe
+def elabFamilyNameString : RawText → Option RenderFamily
+  | ['a', 'm', 'd', '_', 'r', 'd', 'n', 'a', '3'] => some .rdna
+  | ['i', 'n', 't', 'e', 'l', '_', 'x', 'e', '2'] => some .xe
   | _ => none
 
 def elabFamilyName (name : Identifier) : Option RenderFamily :=
