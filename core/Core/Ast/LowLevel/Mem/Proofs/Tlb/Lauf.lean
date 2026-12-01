@@ -93,6 +93,12 @@ theorem tlbGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s : MemS
   | setValue slot value =>
     have kept := MemInstruction.setValue_frame h
     exact inv.aus_gleich kept.1 kept.2.1
+  | unmapIoSpace domain virt pages =>
+    have kept := MemInstruction.unmapIoSpace_frame h
+    exact inv.aus_gleich kept.1 kept.2.1
+  | flushIoSpace name =>
+    have kept := MemInstruction.flushIoSpace_frame h
+    exact inv.aus_gleich kept.1 kept.2.1
 
 /-- Every context's frame of a state satisfies the invariant. -/
 def MemState.TlbGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TlbGedeckt

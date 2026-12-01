@@ -81,6 +81,8 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.MemTree.protectSpace, `Gabbro.Core.Ast.LowLevel.protectEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.unmapSpace, `Gabbro.Core.Ast.LowLevel.unmapEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.flushSpace, `Gabbro.Core.Ast.LowLevel.flushEntry),
+    (`Gabbro.Core.Ast.LowLevel.MemTree.unmapIoSpace, `Gabbro.Core.Ast.LowLevel.unmapIoSpaceEntry),
+    (`Gabbro.Core.Ast.LowLevel.MemTree.flushIoSpace, `Gabbro.Core.Ast.LowLevel.flushIoSpaceEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.activateSpace, `Gabbro.Core.Ast.LowLevel.activateEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.newGuestSpace, `Gabbro.Core.Ast.LowLevel.newGuestSpaceEntry),
     (`Gabbro.Core.Ast.LowLevel.MemTree.vmNew, `Gabbro.Core.Ast.LowLevel.vmNewEntry),
