@@ -303,8 +303,7 @@ theorem verbraucheFehlerBeendetUebertrag_erfuellbar :
   let a : Antwort := ⟨handle.origin, [handle.origin], .ok (.data [])⟩
   let ev : AntwortEreignis := ⟨0, 0, 0, q, a⟩
   refine ⟨ev, .x86_64, (AussenWert.data []).alsDynamisch, ?_, ?_⟩
-  · left
-    intro t mem
+  · intro t mem
     have singleton : t = (⟨handle, .read⟩ : Zugriff) := List.mem_singleton.mp mem
     subst singleton
     exact List.mem_cons_self
@@ -318,8 +317,7 @@ theorem verbraucheFehlerBeendetUebertrag_nichtTrivial :
   let a : Antwort := ⟨handle.origin, [handle.origin], .error .staleOrDenied⟩
   let ev : AntwortEreignis := ⟨0, 0, 0, q, a⟩
   refine ⟨ev, .x86_64, ?_, ?_⟩
-  · left
-    intro t mem
+  · intro t mem
     have singleton : t = (⟨handle, .read⟩ : Zugriff) := List.mem_singleton.mp mem
     subst singleton
     exact List.mem_cons_self
