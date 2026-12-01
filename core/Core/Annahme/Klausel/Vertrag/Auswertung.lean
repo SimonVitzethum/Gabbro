@@ -20,7 +20,7 @@ theorem evalTerm_stable (env : Env) (i : Nat) (t : Term) (v : Val)
   | intVar j =>
       simp only [fVT, List.mem_singleton] at hfree
       simp only [evalTerm, setEnv]
-      have hne : i ≠ j := fun h => hfree h.symm
+      have hne : i ≠ j := fun h => hfree h
       rw [getAt_setAt_eq i j env.now v hi hne]
   | oldIntVar _ =>
       simp only [evalTerm, setEnv]
@@ -38,13 +38,13 @@ theorem evalTerm_stable (env : Env) (i : Nat) (t : Term) (v : Val)
   | boolVar j =>
       simp only [fVT, List.mem_singleton] at hfree
       simp only [evalTerm, setEnv]
-      have hne : i ≠ j := fun h => hfree h.symm
+      have hne : i ≠ j := fun h => hfree h
       rw [getAt_setAt_eq i j env.now v hi hne]
   | bitLit _ _ => exact rfl
   | bitVar j =>
       simp only [fVT, List.mem_singleton] at hfree
       simp only [evalTerm, setEnv]
-      have hne : i ≠ j := fun h => hfree h.symm
+      have hne : i ≠ j := fun h => hfree h
       rw [getAt_setAt_eq i j env.now v hi hne]
   | bitAdd a b iha ihb =>
       simp only [fVT, List.mem_append, not_or] at hfree
@@ -56,7 +56,7 @@ theorem evalTerm_stable (env : Env) (i : Nat) (t : Term) (v : Val)
   | arrVar j =>
       simp only [fVT, List.mem_singleton] at hfree
       simp only [evalTerm, setEnv]
-      have hne : i ≠ j := fun h => hfree h.symm
+      have hne : i ≠ j := fun h => hfree h
       rw [getAt_setAt_eq i j env.now v hi hne]
   | arrSelect a b iha ihb =>
       simp only [fVT, List.mem_append, not_or] at hfree
@@ -69,12 +69,12 @@ theorem evalTerm_stable (env : Env) (i : Nat) (t : Term) (v : Val)
       simp only [evalTerm]
       rw [iha hab.1, ihb hab.2, ihc hc]
   | ufApp _ _ a ih =>
-      simp only [evalTerm]
-      rw [ih hfree]
+      have hfuncs : getAt f (setEnv env i v).funcs = getAt f env.funcs := rfl
+      simp only [evalTerm, hfuncs, ih hfree]
   | setVar j =>
       simp only [fVT, List.mem_singleton] at hfree
       simp only [evalTerm, setEnv]
-      have hne : i ≠ j := fun h => hfree h.symm
+      have hne : i ≠ j := fun h => hfree h
       rw [getAt_setAt_eq i j env.now v hi hne]
   | setEmpty => exact rfl
   | setInsert a b iha ihb =>
@@ -177,7 +177,7 @@ theorem intFormOk_subst (i : Nat) (t : Term) (ht : intTermOk t) :
 
 
 theorem intFormOk_wende : ∀ (pairs : List (Nat × Term)) (φ : Formula),
-    intFormOk φ → (∀ p ∈ pairs, intTermOk p.2) → intFormOk (wendePaareAn pairs φ) := by
+    intFormOk φ.body → (∀ p ∈ pairs, intTermOk p.2) → intFormOk (wendePaareAn pairs φ).body := by
   intro pairs
   induction pairs with
   | nil =>
@@ -188,15 +188,13 @@ theorem intFormOk_wende : ∀ (pairs : List (Nat × Term)) (φ : Formula),
       intro φ hok hterms
       obtain ⟨i, t⟩ := hd
       simp only [wendePaareAn, List.foldr_cons]
-      apply ih
-      · exact intFormOk_subst i t (hterms _ List.mem_cons_self) _ hok
-      · intro p mem
-        exact hterms p (List.mem_cons_of_mem _ mem)
+      exact intFormOk_subst i t (hterms _ List.mem_cons_self) _
+        (ih _ hok (fun p mem => hterms p (List.mem_cons_of_mem _ mem)))
 
 /-- One un-substitution step: from the substituted instance back to the premise. -/
 theorem holdsUnsubstStep (env : Env) (i : Nat) (t : Term) (v : Val)
     (φ : Formula) (hv : evalTerm env t = v) (hvInt : ∃ z : Int, v = .int z)
-    (hi : i < env.now.length) (hok : intFormOk φ)
+    (hi : i < env.now.length) (hok : intFormOk φ.body)
     (h : Holds env (substFormula i t φ)) :
     Holds (setEnv env i v) φ := by
   obtain ⟨z, rfl⟩ := hvInt
@@ -207,7 +205,7 @@ theorem holdsUnsubstStep (env : Env) (i : Nat) (t : Term) (v : Val)
 
 /-- Iterated un-substitution along explicit pairs. -/
 theorem holdsUnsubstFold : ∀ (pairs : List (Nat × Term)) (φ : Formula) (env : Env),
-    intFormOk φ →
+    intFormOk φ.body →
     (∀ p ∈ pairs, intTermOk p.2) →
     (∀ p ∈ pairs, ∃ z : Int, evalTerm env p.2 = .int z) →
     (∀ p ∈ pairs, p.1 < env.now.length) →
@@ -223,24 +221,24 @@ theorem holdsUnsubstFold : ∀ (pairs : List (Nat × Term)) (φ : Formula) (env 
   | cons hd tl ih =>
       intro φ env hok hterms hevals hslots hdisjoint h
       obtain ⟨i, t⟩ := hd
-      simp only [wendePaareAn, List.foldr_cons, setzePaare, List.foldl_cons] at h ⊢
+      simp only [wendePaareAn, List.foldr_cons] at h
+      show Holds (setzePaare tl (setEnv env i (evalTerm env t))) φ
       have hhead : intTermOk t := hterms _ List.mem_cons_self
-      have heval := hevals _ List.mem_cons_self
-      obtain ⟨z, hz⟩ := heval
       have hslot := hslots _ List.mem_cons_self
-      have hstep : Holds (setEnv env i (.int z)) (wendePaareAn tl φ) := by
-        have hsub : intFormOk (wendePaareAn tl φ) :=
+      have hstep : Holds (setEnv env i (evalTerm env t)) (wendePaareAn tl φ) := by
+        have hsub : intFormOk (wendePaareAn tl φ).body :=
           intFormOk_wende tl φ hok (fun p mem => hterms p (List.mem_cons_of_mem _ mem))
-        exact holdsUnsubstStep env i t (.int z) (wendePaareAn tl φ) hz ⟨z, rfl⟩ hslot hsub h
+        exact holdsUnsubstStep env i t (evalTerm env t) (wendePaareAn tl φ) rfl
+          (hevals _ List.mem_cons_self) hslot hsub h
       have htail_terms : ∀ p ∈ tl, intTermOk p.2 :=
         fun p mem => hterms p (List.mem_cons_of_mem _ mem)
-      have htail_evals : ∀ p ∈ tl, ∃ w : Int, evalTerm (setEnv env i (.int z)) p.2 = .int w := by
+      have htail_evals : ∀ p ∈ tl, ∃ w : Int, evalTerm (setEnv env i (evalTerm env t)) p.2 = .int w := by
         intro p mem
         obtain ⟨w, hw⟩ := hevals p (List.mem_cons_of_mem _ mem)
         have hne : i ∉ fVT p.2 :=
           hdisjoint _ List.mem_cons_self _ (List.mem_cons_of_mem _ mem)
-        exact ⟨w, by rw [evalTerm_stable env i p.2 (.int z) hslot hne, hw]⟩
-      have htail_slots : ∀ p ∈ tl, p.1 < (setEnv env i (.int z)).now.length := by
+        exact ⟨w, by rw [evalTerm_stable env i p.2 (evalTerm env t) hslot hne, hw]⟩
+      have htail_slots : ∀ p ∈ tl, p.1 < (setEnv env i (evalTerm env t)).now.length := by
         intro p mem
         simp only [setEnv]
         exact Nat.lt_of_lt_of_le (hslots p (List.mem_cons_of_mem _ mem)) (length_setAt_ge _ _ _)
@@ -324,7 +322,7 @@ theorem setzePaare_slot_stable : ∀ (pairs : List (Nat × Term)) (env : Env)
       obtain ⟨i, t⟩ := hd
       simp only [setzePaare, List.foldl_cons]
       by_cases hsame : i = slot
-      · subst hsame
+      · subst i
         have hv : evalTerm env t = vals slot := hvals _ List.mem_cons_self rfl
         have hlenHead : i < env.now.length := hlen _ List.mem_cons_self
         obtain ⟨w, hw⟩ := getAt_of_lt i env.now hlenHead
@@ -398,7 +396,7 @@ theorem setzePaare_getAt_cover (pairs : List (Nat × Term)) (env : Env) (vals : 
         rw [evalTerm_stable env i q.2 _ hlenHead hfree]
         exact hvals q (List.mem_cons_of_mem _ mem)
       by_cases hsame : i = slot
-      · subst hsame
+      · subst i
         have hstart : getAt slot (setEnv env slot (evalTerm env t)).now = some (vals slot) := by
           have hval : evalTerm env t = vals slot := hvals _ List.mem_cons_self
           rw [hval]
