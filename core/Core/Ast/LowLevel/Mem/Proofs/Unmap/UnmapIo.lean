@@ -218,11 +218,7 @@ private def opU := MemInstruction.unmapIoSpace 0 0 1
 
 private def prefixU : List MemInstruction := [allocU, mapU]
 
-private def codeU : List MemInstruction := [allocU, mapU, opU]
-
-private theorem prefixUEq : prefixU ++ [opU] = codeU := by rfl
-
-private def eU := memProgram kU codeU (iommu := some unitU)
+private def eU := memProgram kU (prefixU ++ [opU]) (iommu := some unitU)
 
 private def sU0 : MemState := (I.startzustand eU startU).2
 
@@ -394,8 +390,7 @@ theorem unmapIoSpace_joint : UnmapIoSpaceJointAussage := by
   refine ⟨?_, hwU, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨0, 1, 0, rightsU, rfl, rfl⟩
   · exact zulU
-  · simpa only [prefixUEq] using
-      memProgramAkzeptiert kU codeU hwfU (iommu := some unitU)
+  · exact memProgramAkzeptiert kU (prefixU ++ [opU]) hwfU (iommu := some unitU)
   · exact List.nodup_nil
   · exact List.nodup_nil
   · exact List.nodup_nil
@@ -403,13 +398,11 @@ theorem unmapIoSpace_joint : UnmapIoSpaceJointAussage := by
     exact ⟨opU, elabU, rfl⟩
   · exact (memDruckKern _ tree).2
   · exact elabU
-  · simpa only [prefixUEq] using runU
-  · simpa only [prefixUEq] using headU2
-  · simpa only [prefixUEq] using evalU2
-  · simpa only [prefixUEq] using
-      ⟨opU, headU2, ⟨frameU3, evalU2, rfl, rfl⟩⟩
-  · simpa only [prefixUEq] using
-      ⟨opU, headU2, ⟨frameU3, evalU2, rfl, rfl⟩⟩
+  · exact runU
+  · exact headU2
+  · exact evalU2
+  · exact ⟨opU, headU2, ⟨frameU3, evalU2, rfl, rfl⟩⟩
+  · exact ⟨opU, headU2, ⟨frameU3, evalU2, rfl, rfl⟩⟩
 
 theorem unmapIoSpace_aussage : UnmapIoSpaceAussage :=
   ⟨memObligationsKern_alle .unmapIoSpace, unmapIoSpace_meaning, unmapIoSpace_joint⟩

@@ -74,13 +74,13 @@ private theorem flushIoRelease (target : ZielDaten) (s : MemState) (c : Kontext)
       ioSpaces := frame.ioSpaces.set token.raum flushed
       marken := frame.marken.filter (fun p => p.1.val != name.val && p.2 != token) }
   refine ⟨?_, ?_⟩
-  · intro hcond
+    · intro hcond
     have hall : (List.range token.seiten).all
         (fun i => (space.abbildung (token.seite + i)).isNone) = true := by
       rw [List.all_eq_true]
       intro i hi
       have hi' := List.mem_range.mp hi
-      rw [hcond.2.1 i hi']
+      rw [hcond.2 i hi']
       rfl
     have hmem : decide (token ∈ space.ausstehend) = true := by
       rw [decide_eq_true]
@@ -195,11 +195,7 @@ private def opF := MemInstruction.flushIoSpace tokName
 
 private def prefixF : List MemInstruction := [allocF, mapF, unmapF, bindF]
 
-private def codeF : List MemInstruction := [allocF, mapF, unmapF, bindF, opF]
-
-private theorem prefixFEq : prefixF ++ [opF] = codeF := by rfl
-
-private def eF := memProgram kF codeF (iommu := some unitF)
+private def eF := memProgram kF (prefixF ++ [opF]) (iommu := some unitF)
 
 private def sF0 : MemState := (I.startzustand eF startF).2
 
@@ -423,8 +419,7 @@ theorem flushIoSpace_joint : FlushIoSpaceJointAussage := by
   refine ⟨?_, hwF, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨0, 1, 0, rightsF, tokName, rfl, rfl⟩
   · exact zulF
-  · simpa only [prefixFEq] using
-      memProgramAkzeptiert kF codeF hwfF (iommu := some unitF)
+  · exact memProgramAkzeptiert kF (prefixF ++ [opF]) hwfF (iommu := some unitF)
   · exact List.nodup_nil
   · exact List.nodup_nil
   · exact List.nodup_singleton _
@@ -432,13 +427,11 @@ theorem flushIoSpace_joint : FlushIoSpaceJointAussage := by
     exact ⟨opF, elabF, rfl⟩
   · exact (memDruckKern _ tree).2
   · exact elabF
-  · simpa only [prefixFEq] using runF
-  · simpa only [prefixFEq] using headF4
-  · simpa only [prefixFEq] using evalFlushF
-  · simpa only [prefixFEq] using
-      ⟨opF, headF4, ⟨frameF5, evalFlushF, rfl, rfl⟩⟩
-  · simpa only [prefixFEq] using
-      ⟨opF, headF4, ⟨frameF5, evalFlushF, rfl, rfl⟩⟩
+  · exact runF
+  · exact headF4
+  · exact evalFlushF
+  · exact ⟨opF, headF4, ⟨frameF5, evalFlushF, rfl, rfl⟩⟩
+  · exact ⟨opF, headF4, ⟨frameF5, evalFlushF, rfl, rfl⟩⟩
 
 theorem flushIoSpace_aussage : FlushIoSpaceAussage :=
   ⟨memObligationsKern_alle .flushIoSpace, flushIoMeaning, flushIoSpace_joint⟩
