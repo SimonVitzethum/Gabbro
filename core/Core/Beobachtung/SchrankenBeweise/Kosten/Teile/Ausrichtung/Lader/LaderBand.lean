@@ -121,7 +121,7 @@ theorem LaderDeclCode.definiere_skip {before' after' : Scope} (d : Decl before' 
   let sc0 : Scope := before'
   let sc1 : Scope := after'
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       have hlen1 : (LaderDeclCode
           (Decl.function fn ordinary parameters result valid measure body distinct returns effects
             : Decl sc0 sc1)).length = 1 := by

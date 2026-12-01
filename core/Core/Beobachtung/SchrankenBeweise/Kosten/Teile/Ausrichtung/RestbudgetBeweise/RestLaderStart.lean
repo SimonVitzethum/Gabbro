@@ -95,7 +95,7 @@ theorem funktionsKerne_step_subset {before mid after} (first : Decl before mid)
     ∀ entry, entry ∈ funktionsKerne rest → entry ∈ funktionsKerne (UnitBody.step first rest) := by
   intro entry mem
   cases first with
-  | function name ordinary parameters result valid decreases body distinct returns effects =>
+  | function name ordinary parameters result valid decreases body distinct returns effects _ =>
     simp only [funktionsKerne, List.mem_cons]
     exact Or.inr mem
   | constant name ordinary written valid value static fits =>

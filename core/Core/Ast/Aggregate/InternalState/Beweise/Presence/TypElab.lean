@@ -68,7 +68,7 @@ theorem typUnitBody_added : ∀ {before after : Scope} (body : UnitBody before a
           refine ⟨added ++ [item.binding], ?_⟩
           rw [hafter]
           rw [List.append_assoc, List.singleton_append]
-      | function name ordinary parameters result valid decreases body distinct returns effects =>
+      | function name ordinary parameters result valid decreases body distinct returns effects _ =>
           exact ⟨added, hafter⟩
       | environment name abi row secret =>
           exact ⟨added, hafter⟩
@@ -141,7 +141,7 @@ theorem typGlobaleBodyTyp_ist : ∀ {before after : Scope} (body : UnitBody befo
           simp only [typGlobaleBodyTyp]
           rw [ih addedRest hafter]
           simp only [typGlobaleDeklTyp, List.map_append, List.map_cons, List.map_nil, List.append_nil]
-      | function name ordinary parameters result valid decreases body distinct returns effects =>
+      | function name ordinary parameters result valid decreases body distinct returns effects _ =>
           have eqAdd : added = addedRest := by
             apply List.append_cancel_right
             rw [← h, hafter]

@@ -11,7 +11,7 @@ namespace Gabbro.Core.Ast
     declaration order and retain duplicates so lookup can refuse ambiguity. -/
 def UnitBody.callSignatures : UnitBody before after → List CallSignature
   | .done => []
-  | .step (.function name _ parameters result _ _ _ _ _ _) rest =>
+  | .step (.function name _ parameters result _ _ _ _ _ _ _) rest =>
     ⟨name, parameters.map (fun p => p.written.type), writtenResult result, false⟩ ::
       rest.callSignatures
   | .step (.asyncFunction args) rest =>
@@ -55,7 +55,7 @@ end
 
 def UnitBody.callSites : UnitBody before after → List CallSite
   | .done => []
-  | .step (.function _ _ _ _ _ _ body _ _ _) rest => body.callSites ++ rest.callSites
+  | .step (.function _ _ _ _ _ _ body _ _ _ _) rest => body.callSites ++ rest.callSites
   | .step (.asyncFunction args) rest => args.1.body.callSites ++ rest.callSites
   | .step (.constant ..) rest | .step (.record ..) rest | .step (.tagged ..) rest
   | .step (.table ..) rest | .step (.effectGroup ..) rest | .step (.environment ..) rest =>

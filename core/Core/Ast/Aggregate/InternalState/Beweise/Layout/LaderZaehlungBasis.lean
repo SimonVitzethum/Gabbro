@@ -176,7 +176,7 @@ private theorem declCode_keinDefiniere_hinterNull {before after : Scope} (d : De
     (decl d).code[i]? ≠ some (Befehl.definiere name ps res g skip m calls eff) := by
   intro lookup
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       have hb : KeinDefiniereCode (functionCode result measure body).code :=
         kdcFunctionCode measure body
       have declLookup : ([functionInstruction before fn parameters result measure.isSome

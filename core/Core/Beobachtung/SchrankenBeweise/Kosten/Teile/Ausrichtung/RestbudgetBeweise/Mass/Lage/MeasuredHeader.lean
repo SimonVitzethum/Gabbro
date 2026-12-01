@@ -30,7 +30,7 @@ private theorem measuredDeclHeader {before after : Scope} (d : Decl before after
   obtain ⟨hi0, _⟩ := LaderDeclCode.definiere_skip d (m := 0) inside lookup
   subst i
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       have headLookup : (decl (Decl.function fn ordinary parameters result valid measure body
           distinct returns effects : Decl before before)).code[0]? =
           some (functionInstruction before fn parameters result measure.isSome
@@ -123,7 +123,7 @@ private theorem measuredKernOfRest {before middle after} (first : Decl before mi
     (measured : kern.mass.isSome) :
     ∃ kern', findeKern (.step first rest) name = some kern' ∧ kern'.mass.isSome := by
   cases first with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       simp only [findeKern] at found
       split at found
       · rename_i eqn
@@ -142,7 +142,7 @@ private theorem findeKernNameMem {before after} (tree : UnitBody before after)
   | done => cases found
   | step first rest ih =>
       cases first with
-      | function fn ordinary params result valid measure body distinct returns effects =>
+      | function fn ordinary params result valid measure body distinct returns effects _ =>
           simp only [findeKern] at found
           split at found
           · rename_i eqn
@@ -227,7 +227,7 @@ private theorem measuredKernInUnit :
           (List.nodup_map_iff (fun a b h => Subtype.ext h)).mp nodup
         have nodupRest : (alleFunktionen rest).Nodup := by
           cases first with
-          | function fn ordinary params result valid measure body distinct returns effects =>
+          | function fn ordinary params result valid measure body distinct returns effects _ =>
               have nd : (fn :: alleFunktionen rest).Nodup := by
                 simpa only [alleFunktionen] using nodupAll
               exact nd.of_cons
@@ -242,7 +242,7 @@ private theorem measuredKernInUnit :
             pc name ps res g skip m calls eff lookup' ihHere
             ((List.nodup_map_iff (fun a b h => Subtype.ext h)).mpr nodupRest) measured with ⟨kern, found, massSome⟩
         cases first with
-        | function fn ordinary parameters result valid measure body distinct returns effects =>
+        | function fn ordinary parameters result valid measure body distinct returns effects _ =>
             by_cases same : fn.val == name.val
             · exfalso
               have hmem : name ∈ alleFunktionen rest := findeKernNameMem rest found

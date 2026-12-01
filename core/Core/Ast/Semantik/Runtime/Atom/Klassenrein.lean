@@ -199,7 +199,7 @@ private theorem decl_quellklassenrein {before after : Scope} (d : Decl before af
   | constant name ordinary written valid value staticValue fits =>
     simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, decl, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, expr_quellklassenrein, true_and]
     exact Or.inl (Or.inl rfl)
-  | function name ordinary parameters result valid decreases body distinct returns effects =>
+  | function name ordinary parameters result valid decreases body distinct returns effects _ =>
     simp only [Fragment.mitScope_quellklassenRein, Fragment.mitGrenzen_quellklassenRein, decl, Fragment.quellklassenrein_anhaengen_iff, Fragment.quellklassenrein_einzel_iff, functionCode_quellklassenrein, and_true]
     exact Or.inl (Or.inl rfl)
   | record exported name fields valid distinct =>

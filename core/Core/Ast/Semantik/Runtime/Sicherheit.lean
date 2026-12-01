@@ -225,7 +225,7 @@ theorem decl_keine_invarianten {before after : Scope} (d : Decl before after) :
       simp only [Fragment.mitScope_klauseln, Fragment.mitGrenzen_klauseln, decl, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
         Quellklauseln.anhaengen, Quellklauseln.leer, List.nil_append,
         expr_keine_invarianten]
-  | function name ordinary parameters result valid decreases body distinct returns effects =>
+  | function name ordinary parameters result valid decreases body distinct returns effects _ =>
       simp only [Fragment.mitScope_klauseln, Fragment.mitGrenzen_klauseln, decl, Fragment.anhaengen, Fragment.einzel, Fragment.leer,
         Quellklauseln.anhaengen, Quellklauseln.leer, List.nil_append,
         functionCode_keine_invarianten]

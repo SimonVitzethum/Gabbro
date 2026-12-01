@@ -130,7 +130,7 @@ private theorem findeKern_mem (source : UnitBody before after) {name : Identifie
   | done => cases found
   | step first rest ih =>
     cases first with
-    | function fn ordinary params result valid measure body distinct returns effects =>
+    | function fn ordinary params result valid measure body distinct returns effects _ =>
       rw [findeKern] at found
       split at found
       · rename_i eqn
@@ -175,7 +175,7 @@ theorem massPC_profile
         rw [show (unitBody (.step first rest)).code = (decl first).code ++ (unitBody rest).code by rfl] at atPC
         rwa [List.getElem?_append_left inside] at atPC
       cases hfirst : first with
-      | function name ordinary params result valid measure body distinct returns effects =>
+      | function name ordinary params result valid measure body distinct returns effects _ =>
         rw [hfirst] at profile
         simp only [unitBodyRestProfil] at profile
         obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -300,7 +300,7 @@ theorem massPC_profile
         (List.nodup_map_iff (fun a b h => Subtype.ext h)).mp nodup
       have nodupRest : (alleFunktionen rest).Nodup := by
         cases first with
-        | function fn ordinary params result valid measure body distinct returns effects =>
+        | function fn ordinary params result valid measure body distinct returns effects _ =>
           have nd : (fn :: alleFunktionen rest).Nodup := by
             simpa only [alleFunktionen] using nodupList
           exact nd.of_cons
@@ -323,7 +323,7 @@ theorem massPC_profile
       subst slot
       have fkEq : findeKern (.step first rest) name = findeKern rest name := by
         cases first with
-        | function fn ordinary params result valid measure body distinct returns effects =>
+        | function fn ordinary params result valid measure body distinct returns effects _ =>
           rw [findeKern]
           split
           · rename_i eqn

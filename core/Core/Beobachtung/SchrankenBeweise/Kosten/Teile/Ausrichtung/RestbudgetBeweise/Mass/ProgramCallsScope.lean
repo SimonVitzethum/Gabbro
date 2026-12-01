@@ -110,7 +110,7 @@ theorem declSourceScope {before after} (clean : ScopeSourceTy before) (tree : De
       have src : SourceTy (WrittenType.binding written name false true).type := by
         simpa only [WrittenType.binding] using writtenTypeSourceTy written
       exact consSourceScope src clean
-  | function name ordinary parameters result valid decreases body distinct returns effects =>
+  | function name ordinary parameters result valid decreases body distinct returns effects _ =>
       simpa only using clean
   | record exported name fields valid distinct =>
       apply consSourceScope

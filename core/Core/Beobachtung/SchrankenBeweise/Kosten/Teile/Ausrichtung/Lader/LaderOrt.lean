@@ -30,7 +30,7 @@ private theorem laderDeclCode_lesen (tree : Decl before after) {i : Nat} {b : Be
     (inside : i < (LaderDeclCode tree).length)
     (lookup : (decl tree).code[i]? = some b) : (LaderDeclCode tree)[i]? = some b := by
   cases tree with
-  | function name ordinary parameters result valid measure body distinct returns effects =>
+  | function name ordinary parameters result valid measure body distinct returns effects _ =>
       simp only [LaderDeclCode]
       simp only [LaderDeclCode, List.length_take] at inside
       have insideOne : i < 1 := by omega

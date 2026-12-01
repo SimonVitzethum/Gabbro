@@ -77,7 +77,7 @@ private theorem zaehleVerlaengert_nach_definiere_mitPrefix :
         subst pc
         have hdekl : globaleDeklZahl first = 0 := by
           cases first with
-          | function fn ordinary parameters result valid measure body distinct returns effects => rfl
+          | function fn ordinary parameters result valid measure body distinct returns effects _ => rfl
           | asyncFunction args => rfl
           | constant cn ordinary written valid value static fits =>
               exfalso

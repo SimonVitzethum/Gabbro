@@ -139,7 +139,7 @@ private theorem mass_imRumpf (source : UnitBody before after) {pc slot : Nat}
     · have localPC : (decl first).code[pc]? = some (.pruefeMass slot) :=
         (List.getElem?_append_left inside).symm.trans atPC
       cases first with
-      | function name ordinary params result valid measure body distinct returns effects =>
+      | function name ordinary params result valid measure body distinct returns effects _ =>
         let code := functionCode result measure body
         let header := functionInstruction before name params result measure.isSome code (declaredEffects effects)
         have headerFree : OhneMass [header] := by
@@ -203,7 +203,7 @@ private theorem mass_imRumpf (source : UnitBody before after) {pc slot : Nat}
       · cases first <;> first | exact List.mem_cons_of_mem _ mem | exact mem
       · intro unique
         cases first with
-        | function fn ordinary params result valid measure body distinct returns effects =>
+        | function fn ordinary params result valid measure body distinct returns effects _ =>
           have separated := List.nodup_cons.mp unique
           rw [findeKern]
           split

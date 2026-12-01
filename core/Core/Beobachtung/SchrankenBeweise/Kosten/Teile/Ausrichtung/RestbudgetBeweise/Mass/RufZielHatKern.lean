@@ -16,7 +16,7 @@ open Gabbro.Core.Ast Gabbro.Core.Ast.Semantik
 
 /-- The call sites contributed by one declaration. -/
 private def deklSites {before after} : Decl before after → List CallSite
-  | .function _ _ _ _ _ _ body _ _ _ => body.callSites
+  | .function _ _ _ _ _ _ body _ _ _ _ => body.callSites
   | .asyncFunction args => args.1.body.callSites
   | _ => []
 
@@ -175,7 +175,7 @@ private theorem declRufe {before after} (d : Decl before after) (sites : List Ca
   cases d with
   | constant name ordinary written valid value staticValue fits =>
       exact declRufe_constant before name ordinary written valid value staticValue fits sites
-  | function name ordinary parameters result valid decreases body distinct returns effects =>
+  | function name ordinary parameters result valid decreases body distinct returns effects _ =>
       exact declRufe_function name ordinary parameters result valid decreases body
         distinct returns effects sites sub
   | record exported name fields valid distinct =>

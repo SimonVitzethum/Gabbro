@@ -275,7 +275,7 @@ private theorem findeKern_prologImRumpf {source : UnitBody before after}
       refine ⟨(decl first).code ++ pre, post, header, ?_⟩
       simp only [unitBody, Fragment.anhaengen, layout, List.append_assoc]
     cases first with
-    | function fn ordinary params result valid measure body distinct returns effects =>
+    | function fn ordinary params result valid measure body distinct returns effects _ =>
       rw [findeKern] at found
       split at found
       · cases found

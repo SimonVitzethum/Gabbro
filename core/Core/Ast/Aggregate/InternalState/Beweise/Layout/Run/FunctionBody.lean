@@ -90,7 +90,7 @@ private theorem fbDeclCode_noDefine_hinterNull {before after : Scope} (d : Decl 
     (decl d).code[i]? ≠ some (Befehl.definiere name ps res g skip m calls eff) := by
   intro lookup
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       have hb : KeinDefiniereCode (functionCode result measure body).code :=
         fbKdcFunctionCode measure body
       have declLookup : ([functionInstruction before fn parameters result measure.isSome
@@ -222,7 +222,7 @@ private theorem fbDefiniereSkipGtEinsMitPrefix :
           (LaderDeclCode.laenge_pos first) declLookup
         rw [hskip]
         cases first with
-        | function fn ordinary parameters result valid measure body distinct returns effects =>
+        | function fn ordinary parameters result valid measure body distinct returns effects _ =>
             simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
               List.length_cons, List.length_append, List.length_singleton, List.length_nil,
               Nat.zero_add]

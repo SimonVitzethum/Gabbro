@@ -39,7 +39,7 @@ private theorem codeLetzteRufFrei (front : List Befehl) (last : Befehl)
 private theorem declNichtFunktion_ruf_hatNachfolger (d : Decl before after) :
     ∀ i b, (decl d).code[i]? = some b → kostenTaktart b = .ruf → i + 1 < (decl d).code.length := by
   cases d with
-  | function name ordinary params result valid measure body distinct returns effects =>
+  | function name ordinary params result valid measure body distinct returns effects _ =>
       let header := functionInstruction before name params result measure.isSome
         (functionCode result measure body) (declaredEffects effects)
       have lastEq : (decl (Decl.function name ordinary params result valid measure body distinct returns effects)).code =

@@ -94,7 +94,7 @@ theorem bzgDeclCode_noDefine_hinterNull {before after : Scope} (d : Decl before 
     (decl d).code[i]? ≠ some (Befehl.definiere name ps res g skip m calls eff) := by
   intro lookup
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       have hb : KeinDefiniereCode (functionCode result measure body).code :=
         bzgKdcFunctionCode measure body
       have declLookup : ([functionInstruction before fn parameters result measure.isSome
@@ -259,7 +259,7 @@ theorem bzgDeclDrop1 {before after : Scope} (d : Decl before after)
     (at0 : (decl d).code[0]? = some (Befehl.definiere name ps res g skip m calls eff)) :
     schnittZieleBeschraenkt ((decl d).code.drop 1) := by
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       change schnittZieleBeschraenkt (functionCode result measure body).code
       exact bzgZieleFunctionCode measure body
   | asyncFunction args =>

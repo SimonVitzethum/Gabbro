@@ -79,7 +79,7 @@ private theorem fbDeclLetzte (d : Decl before after) :
     ¬ ∃ name ps res g skip m calls eff,
       (decl d).code[0]? = some (Befehl.definiere name ps res g skip m calls eff) := by
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       left
       let head := functionInstruction before fn parameters result measure.isSome
         (functionCode result measure body) (declaredEffects effects)
@@ -180,7 +180,7 @@ private theorem fbDeclCodeNoDefineHinterNull {before after : Scope} (d : Decl be
     (decl d).code[i]? ≠ some (Befehl.definiere name ps res g skip m calls eff) := by
   intro lookup
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects =>
+  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
       have hb : KeinDefiniereCode (functionCode result measure body).code :=
         kdcFunctionCode measure body
       have dl : ([functionInstruction before fn parameters result measure.isSome

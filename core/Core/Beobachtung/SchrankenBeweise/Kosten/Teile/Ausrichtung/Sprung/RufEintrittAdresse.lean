@@ -72,7 +72,7 @@ theorem findeKern_profilVorlauf
           omega
         · simpa only [List.length_append, firstLength, Nat.add_assoc] using funProfile
       cases first with
-      | function fn ordinary params result valid measure body distinct returns effects =>
+      | function fn ordinary params result valid measure body distinct returns effects _ =>
           rw [findeKern] at found
           split at found
           · rename_i names
