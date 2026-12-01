@@ -150,21 +150,21 @@ theorem renderTargetsWrittenOnly_run : RenderTargetsWrittenOnlyRunAussage := by
       exact (List.not_mem_nil hmem).elim
   | cons head rest ih =>
       intro pre op r hmem hchan
-      cases hstep : renderDrawStep s head with
-      | mk mid rstep =>
-        have hunfold : renderRunDraws s (head :: rest) =
-            (s, head, rstep) :: renderRunDraws mid rest := by
-          simp only [renderRunDraws, hstep]
-        rw [hunfold] at hmem
-        simp only [List.mem_cons] at hmem
-        rcases hmem with hhead | htail
-        · cases hhead
-          have hev := renderDrawStep_eval s head mid rstep hstep hchan
-          have hrsub := renderDrawStep_submitted s head mid rstep hstep hchan
-          have hprop := render_targetsWrittenOnly s head.pipe head.groups
-            head.handler mid rstep hev hrsub
-          exact ⟨head.pipe, head.groups, hrsub, hprop.1, hprop.2⟩
-        · exact ih mid pre op r htail hchan
+      generalize hstep : renderDrawStep s head = p
+      rcases p with ⟨mid, rstep⟩
+      have hunfold : renderRunDraws s (head :: rest) =
+          (s, head, rstep) :: renderRunDraws mid rest := by
+        simp only [renderRunDraws, hstep]
+      rw [hunfold] at hmem
+      simp only [List.mem_cons] at hmem
+      rcases hmem with hhead | htail
+      · cases hhead
+        have hev := renderDrawStep_eval s head mid rstep hstep hchan
+        have hrsub := renderDrawStep_submitted s head mid rstep hstep hchan
+        have hprop := render_targetsWrittenOnly s head.pipe head.groups
+          head.handler mid rstep hev hrsub
+        exact ⟨head.pipe, head.groups, hrsub, hprop.1, hprop.2⟩
+      · exact ih mid pre op r htail hchan
 
 /-- In every geometry run, every non-refused declaration reads only
     emitted vertices: each rasterizer index lies below the emitted vertex
@@ -186,20 +186,20 @@ theorem renderIndexInBounds_run : RenderIndexInBoundsRunAussage := by
       exact (List.not_mem_nil hmem).elim
   | cons head rest ih =>
       intro pre op r hmem hchan
-      cases hstep : renderGeomStep s head with
-      | mk mid rstep =>
-        have hunfold : renderRunGeoms s (head :: rest) =
-            (s, head, rstep) :: renderRunGeoms mid rest := by
-          simp only [renderRunGeoms, hstep]
-        rw [hunfold] at hmem
-        simp only [List.mem_cons] at hmem
-        rcases hmem with hhead | htail
-        · cases hhead
-          have hev := renderGeomStep_eval s head mid rstep hstep hchan
-          have hsub := renderGeomStep_admitted s head mid rstep hstep hchan
-          have hprop := render_indexInBounds s head.geom hsub.2
-          exact ⟨head.geom, hsub.1, hsub.2, rfl, hprop⟩
-        · exact ih mid pre op r htail hchan
+      generalize hstep : renderGeomStep s head = p
+      rcases p with ⟨mid, rstep⟩
+      have hunfold : renderRunGeoms s (head :: rest) =
+          (s, head, rstep) :: renderRunGeoms mid rest := by
+        simp only [renderRunGeoms, hstep]
+      rw [hunfold] at hmem
+      simp only [List.mem_cons] at hmem
+      rcases hmem with hhead | htail
+      · cases hhead
+        have hev := renderGeomStep_eval s head mid rstep hstep hchan
+        have hsub := renderGeomStep_admitted s head mid rstep hstep hchan
+        have hprop := render_indexInBounds s head.geom hsub.2
+        exact ⟨head.geom, hsub.1, hsub.2, rfl, hprop⟩
+      · exact ih mid pre op r htail hchan
 
 /-- In every geometry run, every non-refused declaration executes
     `mesh.counts` exactly once in group-uniform control flow. -/
@@ -221,23 +221,23 @@ theorem renderCountsOnce_run : RenderCountsOnceRunAussage := by
       exact (List.not_mem_nil hmem).elim
   | cons head rest ih =>
       intro pre op r hmem hchan g decl hr hdecl
-      cases hstep : renderGeomStep s head with
-      | mk mid rstep =>
-        have hunfold : renderRunGeoms s (head :: rest) =
-            (s, head, rstep) :: renderRunGeoms mid rest := by
-          simp only [renderRunGeoms, hstep]
-        rw [hunfold] at hmem
-        simp only [List.mem_cons] at hmem
-        rcases hmem with hhead | htail
-        · cases hhead
-          have hsub := renderGeomStep_admitted s head mid rstep hstep hchan
-          have hgg : head.geom = g := by
-            rw [hsub.1] at hr
-            cases hr
-            rfl
-          have hprop := render_countsOnce s head.geom decl hdecl hsub.2
-          exact ⟨hsub.2, hgg, hprop.1, hprop.2⟩
-        · exact ih mid pre op r htail hchan g decl hr hdecl
+      generalize hstep : renderGeomStep s head = p
+      rcases p with ⟨mid, rstep⟩
+      have hunfold : renderRunGeoms s (head :: rest) =
+          (s, head, rstep) :: renderRunGeoms mid rest := by
+        simp only [renderRunGeoms, hstep]
+      rw [hunfold] at hmem
+      simp only [List.mem_cons] at hmem
+      rcases hmem with hhead | htail
+      · cases hhead
+        have hsub := renderGeomStep_admitted s head mid rstep hstep hchan
+        have hgg : head.geom = g := by
+          rw [hsub.1] at hr
+          cases hr
+          rfl
+        have hprop := render_countsOnce s head.geom decl hdecl hsub.2
+        exact ⟨hsub.2, hgg, hprop.1, hprop.2⟩
+      · exact ih mid pre op r htail hchan g decl hr hdecl
 
 private def drawWitnessRegion : AccelRegion :=
   ⟨.global, ⟨0, 256⟩, false, false⟩
@@ -273,9 +273,8 @@ theorem renderTargetsWrittenOnlyRun_erfuellbar :
     RenderTargetsWrittenOnlyRunErfuellbarAussage := by
   have hAdm : drawAdmissible drawWitnessState 0 3 = true := by decide
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateDraw drawWitnessState 0 3 7 =
-      some (mid, .drawSubmitted 0 3) := by
-    refine ⟨?_, ?_⟩
-    simp only [evaluateDraw, hAdm, reduceCtorEq, if_false]
+      some (mid, .drawSubmitted 0 3) :=
+    ⟨_, by simp only [evaluateDraw, hAdm, reduceCtorEq, if_false]⟩
   have hstep : renderDrawStep drawWitnessState drawWitnessOp =
       (mid, .drawSubmitted 0 3) := by
     simp only [renderDrawStep, drawWitnessOp, hev]
@@ -300,20 +299,19 @@ theorem renderTargetsWrittenOnlyRun_refused :
     RenderTargetsWrittenOnlyRunRefusedAussage := by
   have hAdm : drawAdmissible drawRefusedState 0 3 = false := rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateDraw drawRefusedState 0 3 7 =
-      some (mid, .elseRender 7) := by
-    refine ⟨?_, ?_⟩
-    simp only [evaluateDraw, hAdm, if_true]
+      some (mid, .elseRender 7) :=
+    ⟨_, by simp only [evaluateDraw, hAdm, if_true]⟩
   have hstep : renderDrawStep drawRefusedState drawWitnessOp =
       (mid, .elseRender 7) := by
     simp only [renderDrawStep, drawWitnessOp, hev]
   have hrun : renderRunDraws drawRefusedState [drawWitnessOp] =
       [(drawRefusedState, drawWitnessOp, .elseRender 7)] := by
     simp only [renderRunDraws, hstep]
+  have hchan : (RenderResult.elseRender 7).channel ≠ none := by decide
   refine ⟨drawRefusedState, drawWitnessOp, drawRefusedState, .elseRender 7,
-    ?_, ?_⟩
+    ?_, hchan⟩
   · rw [hrun]
     exact List.mem_cons.mpr (Or.inl rfl)
-  · by decide
 
 private def geomWitnessBody : List RenderGuardedOp :=
   [⟨[], .meshCounts 1 1⟩, ⟨[], .meshVertex 0⟩]
@@ -341,9 +339,8 @@ theorem renderIndexInBoundsRun_erfuellbar :
     RenderIndexInBoundsRunErfuellbarAussage := by
   have hAdm : geometryAdmissible geomWitnessState 0 = true := by decide
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateGeometry geomWitnessState 0 7 =
-      some (mid, .geometryOk 0) := by
-    refine ⟨?_, ?_⟩
-    simp only [evaluateGeometry, hAdm, reduceCtorEq, if_false]
+      some (mid, .geometryOk 0) :=
+    ⟨_, by simp only [evaluateGeometry, hAdm, reduceCtorEq, if_false]⟩
   have hstep : renderGeomStep geomWitnessState geomWitnessOp =
       (mid, .geometryOk 0) := by
     simp only [renderGeomStep, geomWitnessOp, hev]
@@ -366,20 +363,20 @@ theorem renderIndexInBoundsRun_refused :
     RenderIndexInBoundsRunRefusedAussage := by
   have hAdm : geometryAdmissible geomRefusedState 0 = false := rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateGeometry geomRefusedState 0 7 =
-      some (mid, .elseRender 7) := by
-    refine ⟨?_, ?_⟩
-    simp only [evaluateGeometry, hAdm, if_true]
+      some (mid, .elseRender 7) :=
+    ⟨_, by simp only [evaluateGeometry, hAdm, if_true]⟩
   have hstep : renderGeomStep geomRefusedState geomWitnessOp =
       (mid, .elseRender 7) := by
     simp only [renderGeomStep, geomWitnessOp, hev]
   have hrun : renderRunGeoms geomRefusedState [geomWitnessOp] =
       [(geomRefusedState, geomWitnessOp, .elseRender 7)] := by
     simp only [renderRunGeoms, hstep]
+  have hchan : (RenderResult.elseRender 7).channel ≠ none := by decide
   refine ⟨geomRefusedState, geomWitnessOp, geomRefusedState, .elseRender 7,
-    ?_, ?_⟩
+    ?_, hchan⟩
   · rw [hrun]
     exact List.mem_cons.mpr (Or.inl rfl)
-  · by decide
+
 
 /-- An admitted geometry runs its counts once, uniformly. -/
 def RenderCountsOnceRunErfuellbarAussage : Prop :=
@@ -394,9 +391,8 @@ theorem renderCountsOnceRun_erfuellbar :
   have hAdm : geometryAdmissible geomWitnessState 0 = true := by decide
   have hGet : geomWitnessState.geometries[0]? = some geomWitnessDecl := rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateGeometry geomWitnessState 0 7 =
-      some (mid, .geometryOk 0) := by
-    refine ⟨?_, ?_⟩
-    simp only [evaluateGeometry, hAdm, reduceCtorEq, if_false]
+      some (mid, .geometryOk 0) :=
+    ⟨_, by simp only [evaluateGeometry, hAdm, reduceCtorEq, if_false]⟩
   have hstep : renderGeomStep geomWitnessState geomWitnessOp =
       (mid, .geometryOk 0) := by
     simp only [renderGeomStep, geomWitnessOp, hev]
@@ -423,19 +419,18 @@ def RenderCountsOnceRunRefusedAussage : Prop :=
 theorem renderCountsOnceRun_refused : RenderCountsOnceRunRefusedAussage := by
   have hAdm : geometryAdmissible geomRefusedState 0 = false := rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateGeometry geomRefusedState 0 7 =
-      some (mid, .elseRender 7) := by
-    refine ⟨?_, ?_⟩
-    simp only [evaluateGeometry, hAdm, if_true]
+      some (mid, .elseRender 7) :=
+    ⟨_, by simp only [evaluateGeometry, hAdm, if_true]⟩
   have hstep : renderGeomStep geomRefusedState geomWitnessOp =
       (mid, .elseRender 7) := by
     simp only [renderGeomStep, geomWitnessOp, hev]
   have hrun : renderRunGeoms geomRefusedState [geomWitnessOp] =
       [(geomRefusedState, geomWitnessOp, .elseRender 7)] := by
     simp only [renderRunGeoms, hstep]
+  have hchan : (RenderResult.elseRender 7).channel ≠ none := by decide
   refine ⟨geomRefusedState, geomWitnessOp, geomRefusedState, .elseRender 7,
-    ?_, ?_⟩
+    ?_, hchan⟩
   · rw [hrun]
     exact List.mem_cons.mpr (Or.inl rfl)
-  · by decide
 
 end Gabbro.Core.Ast.LowLevel.AccelRender
