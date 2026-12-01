@@ -75,6 +75,8 @@ def Access.toBase (result : Option (Ty .value)) : Access before after → BStmt 
   | .veroeffentliche region visible receiverOrdinary index value mode =>
       .memory (.publish region visible receiverOrdinary index value
         (accessOrder mode) BAccessScope.ownedRegion)
+  | .zaun mode =>
+      .memory (.fence (accessOrder mode) BAccessScope.ownedRegion)
 
 def Access.baseName : Access before after → BName
   | .load .. => .load
@@ -84,6 +86,7 @@ def Access.baseName : Access before after → BName
   | .holeUndAddiere .. => .fetchAdd
   | .erwarte .. => .confirm
   | .veroeffentliche .. => .publish
+  | .zaun .. => .fence
 
 mutual
 
