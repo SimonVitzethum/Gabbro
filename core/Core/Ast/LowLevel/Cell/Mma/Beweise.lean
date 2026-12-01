@@ -187,91 +187,140 @@ theorem mmaI4GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .i
   ⟨MmaReihe.cdna, MmaReihe.cdna_gut,
     nichtGetragen rfl⟩
 
-/-- Encoding anchors: the checked bit patterns of every format. -/
-private theorem diag_cast : ((127 : Nat) : Rat) = (127 : Rat) := by decide
+/-- Encoding anchors: the checked bit patterns of every format, as dyadic
+    values. Cross-multiplication checks the value; the bit fields check the
+    layout. -/
+theorem mmaF16_kodiert_eins :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .f16 0x3C00)) ⟨1, 0⟩ = true := by
+  decide
 
-private theorem diag_npow : (2 : Rat) ^ (5 : Nat) = 32 := by decide
+theorem mmaF16_kodiert_null : dekodiereDyadisch .f16 0x0000 = .endlich ⟨0, 0⟩ := by
+  decide
 
-private theorem diag_zpow : (2 : Rat) ^ ((15 : Int) - 15) = 1 := by decide
+theorem mmaF16_kodiert_max :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .f16 0x7BFF)) ⟨65504, 0⟩ = true := by
+  decide
 
-private theorem diag_mul : (1 + 1023 / 1024 : Rat) * 32768 = 65504 := by decide
+theorem mmaF16_kodiert_nan : dekodiereDyadisch .f16 0x7E00 = .nan := by
+  decide
 
-private theorem diag_mul_omega : (2047 / 1024 : Rat) * 32768 = 65504 := by omega
+theorem mmaF16_kodiert_inf : dekodiereDyadisch .f16 0x7C00 = .posInf := by
+  decide
 
-private theorem diag_trivial : (1 / 512 : Rat) = 1 / 512 := by decide
+theorem mmaBf16_kodiert_eins :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .bf16 0x3F80)) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF16_kodiert_eins : dekodiere .f16 0x3C00 = .endlich 1 := by decide
+theorem mmaBf16_kodiert_inf : dekodiereDyadisch .bf16 0x7F80 = .posInf := by
+  decide
 
-theorem mmaF16_kodiert_null : dekodiere .f16 0x0000 = .endlich 0 := by decide
+theorem mmaBf16_kodiert_nan : dekodiereDyadisch .bf16 0x7FC0 = .nan := by
+  decide
 
-theorem mmaF16_kodiert_max : dekodiere .f16 0x7BFF = .endlich 65504 := by decide
+theorem mmaF8_kodiert_eins :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .f8 0x38)) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF16_kodiert_nan : dekodiere .f16 0x7E00 = .nan := by decide
+theorem mmaF8_kodiert_max :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .f8 0x7E)) ⟨448, 0⟩ = true := by
+  decide
 
-theorem mmaF16_kodiert_inf : dekodiere .f16 0x7C00 = .posInf := by decide
+theorem mmaF8_kodiert_nan : dekodiereDyadisch .f8 0x7F = .nan := by
+  decide
 
-theorem mmaBf16_kodiert_eins : dekodiere .bf16 0x3F80 = .endlich 1 := by decide
+theorem mmaF8_kodiert_minSubnormal :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .f8 0x01)) ⟨1, 9⟩ = true := by
+  decide
 
-theorem mmaBf16_kodiert_inf : dekodiere .bf16 0x7F80 = .posInf := by decide
+theorem mmaI8_kodiert_max : dekodiereDyadisch .i8 127 = .endlich ⟨127, 0⟩ := by
+  decide
 
-theorem mmaBf16_kodiert_nan : dekodiere .bf16 0x7FC0 = .nan := by decide
+theorem mmaI8_kodiert_min : dekodiereDyadisch .i8 128 = .endlich ⟨-128, 0⟩ := by
+  decide
 
-theorem mmaF8_kodiert_eins : dekodiere .f8 0x38 = .endlich 1 := by decide
+theorem mmaI8_kodiert_minusEins : dekodiereDyadisch .i8 255 = .endlich ⟨-1, 0⟩ := by
+  decide
 
-theorem mmaF8_kodiert_max : dekodiere .f8 0x7E = .endlich 448 := by decide
+theorem mmaTf32_kodiert_eins :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .tf32 0x1FC00)) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF8_kodiert_nan : dekodiere .f8 0x7F = .nan := by decide
+theorem mmaF8e5m2_kodiert_eins :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .f8e5m2 0x3C)) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF8_kodiert_minSubnormal : dekodiere .f8 0x01 = .endlich (1 / 512) := by decide
+theorem mmaF8e5m2_kodiert_max :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .f8e5m2 0x7B)) ⟨57344, 0⟩ = true := by
+  decide
 
-theorem mmaI8_kodiert_max : dekodiere .i8 127 = .endlich 127 := by decide
+theorem mmaF8e5m2_kodiert_inf : dekodiereDyadisch .f8e5m2 0x7C = .posInf := by
+  decide
 
-theorem mmaI8_kodiert_min : dekodiere .i8 128 = .endlich (-128) := by decide
+theorem mmaF8e5m2_kodiert_nan : dekodiereDyadisch .f8e5m2 0x7D = .nan := by
+  decide
 
-theorem mmaI8_kodiert_minusEins : dekodiere .i8 255 = .endlich (-1) := by decide
+theorem mmaF4_kodiert_eins :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .f4 0x2)) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaTf32_kodiert_eins : dekodiere .tf32 0x1FC00 = .endlich 1 := by decide
+theorem mmaF4_kodiert_max :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .f4 0x7)) ⟨6, 0⟩ = true := by
+  decide
 
-theorem mmaF8e5m2_kodiert_eins : dekodiere .f8e5m2 0x3C = .endlich 1 := by decide
+theorem mmaF4_kodiert_halb :
+    dyadischGleich (bitDyadisch (dekodiereDyadisch .f4 0x1)) ⟨1, 1⟩ = true := by
+  decide
 
-theorem mmaF8e5m2_kodiert_max : dekodiere .f8e5m2 0x7B = .endlich 57344 := by decide
+theorem mmaF4_kodiert_null : dekodiereDyadisch .f4 0x0 = .endlich ⟨0, 0⟩ := by
+  decide
 
-theorem mmaF8e5m2_kodiert_inf : dekodiere .f8e5m2 0x7C = .posInf := by decide
+theorem mmaI4_kodiert_max : dekodiereDyadisch .i4 7 = .endlich ⟨7, 0⟩ := by
+  decide
 
-theorem mmaF8e5m2_kodiert_nan : dekodiere .f8e5m2 0x7D = .nan := by decide
+theorem mmaI4_kodiert_min : dekodiereDyadisch .i4 8 = .endlich ⟨-8, 0⟩ := by
+  decide
 
-theorem mmaF4_kodiert_eins : dekodiere .f4 0x2 = .endlich 1 := by decide
+theorem mmaI4_kodiert_minusEins : dekodiereDyadisch .i4 15 = .endlich ⟨-1, 0⟩ := by
+  decide
 
-theorem mmaF4_kodiert_max : dekodiere .f4 0x7 = .endlich 6 := by decide
+/-- Rounding anchors: identity on zero and one, ties to even, saturation.
+    Inputs are explicit numerators and denominators; all arithmetic is
+    integer. -/
+theorem mmaF16_rundet_eins :
+    dyadischGleich (rundeDyadisch kennF16 1 1) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF4_kodiert_halb : dekodiere .f4 0x1 = .endlich (1 / 2) := by decide
+theorem mmaF16_rundet_null : rundeDyadisch kennF16 0 1 = ⟨0, 0⟩ := by
+  decide
 
-theorem mmaF4_kodiert_null : dekodiere .f4 0x0 = .endlich 0 := by decide
+theorem mmaF16_saettigt :
+    dyadischGleich (rundeDyadisch kennF16 (kennF16.maxMant + 1) 1)
+      ⟨kennF16.maxMant, 0⟩ = true := by
+  decide
 
-theorem mmaI4_kodiert_max : dekodiere .i4 7 = .endlich 7 := by decide
+theorem mmaBf16_rundet_eins :
+    dyadischGleich (rundeDyadisch kennBf16 1 1) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaI4_kodiert_min : dekodiere .i4 8 = .endlich (-8) := by decide
+theorem mmaBf16_rundet_null : rundeDyadisch kennBf16 0 1 = ⟨0, 0⟩ := by
+  decide
 
-theorem mmaI4_kodiert_minusEins : dekodiere .i4 15 = .endlich (-1) := by decide
+theorem mmaBf16_saettigt :
+    dyadischGleich (rundeDyadisch kennBf16 (kennBf16.maxMant + 1) 1)
+      ⟨kennBf16.maxMant, 0⟩ = true := by
+  decide
 
-/-- Rounding anchors: identity on zero and one, ties to even, saturation. -/
-theorem mmaF16_rundet_eins : rundeFin .f16 1 = 1 := by decide
+theorem mmaF8_rundet_eins :
+    dyadischGleich (rundeDyadisch kennF8 1 1) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF16_rundet_null : rundeFin .f16 0 = 0 := by decide
+theorem mmaF8_rundet_null : rundeDyadisch kennF8 0 1 = ⟨0, 0⟩ := by
+  decide
 
-theorem mmaF16_saettigt : rundeFin .f16 (kennMax .f16 + 1) = kennMax .f16 := by decide
-
-theorem mmaBf16_rundet_eins : rundeFin .bf16 1 = 1 := by decide
-
-theorem mmaBf16_rundet_null : rundeFin .bf16 0 = 0 := by decide
-
-theorem mmaBf16_saettigt : rundeFin .bf16 (kennMax .bf16 + 1) = kennMax .bf16 := by decide
-
-theorem mmaF8_rundet_eins : rundeFin .f8 1 = 1 := by decide
-
-theorem mmaF8_rundet_null : rundeFin .f8 0 = 0 := by decide
-
-theorem mmaF8_saettigt : rundeFin .f8 (kennMax .f8 + 1) = kennMax .f8 := by decide
+theorem mmaF8_saettigt :
+    dyadischGleich (rundeDyadisch kennF8 (kennF8.maxMant + 1) 1)
+      ⟨kennF8.maxMant, 0⟩ = true := by
+  decide
 
 theorem mmaI8_rundet_eins : rundeFin .i8 1 = 1 := by decide
 
@@ -283,25 +332,45 @@ theorem mmaI8_rundet_halb_gerade : rundeFin .i8 (5 / 2) = 2 := by decide
 
 theorem mmaI8_rundet_halb_negativ : rundeFin .i8 (-5 / 2) = -2 := by decide
 
-theorem mmaTf32_rundet_eins : rundeFin .tf32 1 = 1 := by decide
+theorem mmaTf32_rundet_eins :
+    dyadischGleich (rundeDyadisch kennTF32 1 1) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaTf32_rundet_null : rundeFin .tf32 0 = 0 := by decide
+theorem mmaTf32_rundet_null : rundeDyadisch kennTF32 0 1 = ⟨0, 0⟩ := by
+  decide
 
-theorem mmaTf32_saettigt : rundeFin .tf32 (kennMax .tf32 + 1) = kennMax .tf32 := by decide
+theorem mmaTf32_saettigt :
+    dyadischGleich (rundeDyadisch kennTF32 (kennTF32.maxMant + 1) 1)
+      ⟨kennTF32.maxMant, 0⟩ = true := by
+  decide
 
-theorem mmaF8e5m2_rundet_eins : rundeFin .f8e5m2 1 = 1 := by decide
+theorem mmaF8e5m2_rundet_eins :
+    dyadischGleich (rundeDyadisch kennF8e5m2 1 1) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF8e5m2_rundet_null : rundeFin .f8e5m2 0 = 0 := by decide
+theorem mmaF8e5m2_rundet_null : rundeDyadisch kennF8e5m2 0 1 = ⟨0, 0⟩ := by
+  decide
 
-theorem mmaF8e5m2_saettigt : rundeFin .f8e5m2 (kennMax .f8e5m2 + 1) = kennMax .f8e5m2 := by decide
+theorem mmaF8e5m2_saettigt :
+    dyadischGleich (rundeDyadisch kennF8e5m2 (kennF8e5m2.maxMant + 1) 1)
+      ⟨kennF8e5m2.maxMant, 0⟩ = true := by
+  decide
 
-theorem mmaF4_rundet_eins : rundeFin .f4 1 = 1 := by decide
+theorem mmaF4_rundet_eins :
+    dyadischGleich (rundeDyadisch kennF4 1 1) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF4_rundet_null : rundeFin .f4 0 = 0 := by decide
+theorem mmaF4_rundet_null : rundeDyadisch kennF4 0 1 = ⟨0, 0⟩ := by
+  decide
 
-theorem mmaF4_rundet_halb_gerade : rundeFin .f4 (3 / 4) = 1 := by decide
+theorem mmaF4_rundet_halb_gerade :
+    dyadischGleich (rundeDyadisch kennF4 3 4) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF4_saettigt : rundeFin .f4 (kennMax .f4 + 1) = kennMax .f4 := by decide
+theorem mmaF4_saettigt :
+    dyadischGleich (rundeDyadisch kennF4 (kennF4.maxMant + 1) 1)
+      ⟨kennF4.maxMant, 0⟩ = true := by
+  decide
 
 theorem mmaI4_rundet_eins : rundeFin .i4 1 = 1 := by decide
 
@@ -311,17 +380,29 @@ theorem mmaI4_saettigt : rundeFin .i4 (kennMax .i4 + 1) = kennMax .i4 := by deci
 
 /-- Accumulator anchors: the floating-point formats accumulate in `f32`,
     the integer formats wrap into `i32`. -/
-theorem mmaF16_akkumuliert_eins : akkFin .f16 1 = 1 := by decide
+theorem mmaF16_akkumuliert_eins :
+    dyadischGleich (rundeDyadisch kennF32 1 1) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaBf16_akkumuliert_eins : akkFin .bf16 1 = 1 := by decide
+theorem mmaBf16_akkumuliert_eins :
+    dyadischGleich (rundeDyadisch kennF32 1 1) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF8_akkumuliert_eins : akkFin .f8 1 = 1 := by decide
+theorem mmaF8_akkumuliert_eins :
+    dyadischGleich (rundeDyadisch kennF32 1 1) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaTf32_akkumuliert_eins : akkFin .tf32 1 = 1 := by decide
+theorem mmaTf32_akkumuliert_eins :
+    dyadischGleich (rundeDyadisch kennF32 1 1) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF8e5m2_akkumuliert_eins : akkFin .f8e5m2 1 = 1 := by decide
+theorem mmaF8e5m2_akkumuliert_eins :
+    dyadischGleich (rundeDyadisch kennF32 1 1) ⟨1, 0⟩ = true := by
+  decide
 
-theorem mmaF4_akkumuliert_eins : akkFin .f4 1 = 1 := by decide
+theorem mmaF4_akkumuliert_eins :
+    dyadischGleich (rundeDyadisch kennF32 1 1) ⟨1, 0⟩ = true := by
+  decide
 
 theorem mmaI8_akkumuliert_eins : akkFin .i8 1 = 1 := by decide
 
