@@ -120,4 +120,10 @@ theorem invariantenBein_nichtVakuum :
   refine ⟨H, ρ, konstruierteEinheit_quelle_akzeptiert P, run, safe, ?_⟩
   exact ⟨z, cut, at0, gilt⟩
 
+/-- EVERY CHECKER-ACCEPTED ELABORATED UNIT WITH INVARIANTS IS SAFE, UNCONDITIONALLY (the pinned
+    `InvariantenSicherheitAussage`): the access case by the proved `zugriffSicherBeweis`. -/
+theorem invariantenSicherheit_unbedingt (P : Katalog.Plattform) :
+    InvariantenSicherheitAussage P :=
+  invariantenSicherheit P zugriffSicherBeweis
+
 end Gabbro.Core.Ziel.Korrektheit.SicherheitNichtLeer
