@@ -400,7 +400,9 @@ inductive AccessMode where
     The region is named by its owner local, the cell by an index expression. Each form elaborates to ONE access
     instruction (`Befehl.zugriff`), whose step the memory model decides: a load binds the value it read, a store binds
     nothing. A later form (an exchange, a compare-and-swap, a fetch-and-add, the confirming observation, the
-    publication) is a new constructor at the END of this inductive, not of `Stmt`. -/
+    publication) is a new constructor at the END of this inductive, not of `Stmt`. The fence
+    (`mem fence`) is the first such later form with no region operand: it orders in its mode
+    and accesses nothing. -/
 inductive Access : Scope → Scope → Type where
   /-- `mem load name : T = region, index, mode;` binds the value read at the written type. -/
   | load (name : Identifier) (ordinary : name.val ≠ "mut".toList ∧ ordinaryLocal name)
@@ -452,5 +454,7 @@ inductive Access : Scope → Scope → Type where
       (receiverOrdinary : ordinaryLocal region.binding.name)
       (index : Expr scope (.int lo hi)) (value : Expr scope (.int valueLo valueHi)) (mode : AccessMode) :
       Access scope scope
+  /-- `mem fence mode;` orders in mode `m`: a fence accesses nothing and binds nothing. -/
+  | zaun (mode : AccessMode) : Access scope scope
 
 end Gabbro.Core.Ast

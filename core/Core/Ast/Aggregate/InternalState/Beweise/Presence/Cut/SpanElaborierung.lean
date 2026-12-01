@@ -86,6 +86,8 @@ def spanAccessCode : Access before after → CutFragment
   | .veroeffentliche region _ _ index value mode =>
       ((CutFragment.ausdruck 0 index).anhaengen (CutFragment.ausdruck 1 value)).anhaengen
         (CutFragment.vonFragment (.einzel (.zugriff (.veroeffentliche region.index 0 1 mode.modus))))
+  | .zaun mode =>
+      CutFragment.vonFragment (.einzel (.zugriff (.zaun mode.modus)))
 
 theorem spanAccessCode_code (form : Access before after) :
     (spanAccessCode form).code = (accessCode form).code := by

@@ -233,6 +233,8 @@ theorem accessCode_ohneEintritte {before after : Scope} (form : Access before af
     exact ohneEintritte_anhaengen
       (ohneEintritte_anhaengen (expr_ohneEintritte 0 index) (expr_ohneEintritte 1 value))
       (ohneEintritte_einzel _)
+  | .zaun mode => by
+    exact ohneEintritte_einzel _
 termination_by structural form
 
 mutual

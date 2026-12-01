@@ -217,6 +217,8 @@ private theorem schleifenOk_accessCode (form : Access before after) : schleifenO
       exact schleifenOk_anhaengen
         (schleifenOk_anhaengen (schleifenOk_expr 0 index) (schleifenOk_expr 1 value))
         (schleifenOk_einzel _)
+  | zaun _ =>
+      exact schleifenOk_einzel _
 
 private theorem schleifenOk_prepend {rest : MatchCode} {arm : Fragment}
     (hrest : schleifenOk rest.body) (harm : schleifenOk arm) (payloadScope : Option Scope) :
