@@ -371,7 +371,11 @@ theorem Surface.FunctionArgs.printReads (args : Surface.FunctionArgs before) (re
   let afterEffects := (measurePieces measure).map PrintedToken.value ++ afterMeasure
   let afterResult := (effectClausePieces effects).map PrintedToken.value ++ afterEffects
   let afterParams := (resultPieces result).map PrintedToken.value ++ afterResult
-  have vertragHead := vertragHead vertrag afterVertrag bodyVertragHead
+  have vertragHead : ∃ head tail, afterMeasure = head :: tail ∧
+      (head = keyword "needs" ∨ head = keyword "gives" ∨ head = keyword "keeps" ∨
+        head = keyword "induc" ∨ head = openBrace) := by
+    obtain ⟨head, tail, eq, hor⟩ := vertragHead vertrag afterVertrag bodyVertragHead
+    exact ⟨_, _, eq, hor⟩
   have measureHead : ∃ head tail, afterEffects = head :: tail ∧
       (head = openBrace ∨ head = keyword "decreases" ∨ head = keyword "needs" ∨ head = keyword "gives" ∨
         head = keyword "keeps" ∨ head = keyword "induc") := by
@@ -406,8 +410,7 @@ theorem Surface.FunctionArgs.printReads (args : Surface.FunctionArgs before) (re
     rintro head (rfl | rfl) tail equal
     obtain ⟨_, _, prefixEq, hor⟩ := resultHead
     rw [prefixEq] at equal
-    have hhead := (List.cons.inj equal).1
-    rcases hor with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact absurd hhead (by decide)
+    rcases hor with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> cases equal
   have bodyRead := body.printReads rest
   have vertragRead := vertragReads.printReads vertrag afterVertrag bodyVertragHead
   have effectRead := EffectClauseReads.printReads effects (rest := afterEffects) (by
