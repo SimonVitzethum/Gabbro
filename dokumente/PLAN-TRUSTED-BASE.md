@@ -135,7 +135,19 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    ended by `stopCore` synchronises with a join of it, like `endCtx`; (d) handing a handle to another context
    has no synchronisation in B, so acceptance admits grants to the acting context only until a grant carries
    one; (e) crashes: A also requires every write to be persisted (B's structural rule) and B keeps it, so a
-   program in a persistence domain is accepted only where every crash point is clean. Then: Events of the model machine are total and injective on memory, authority and outside effects;
+   program in a persistence domain is accepted only where every crash point is clean. Done: (a)–(e).
+   Design of the bridge: the reading `readB` turns the reference run that a run emits into an event list —
+   one event per step, the generation, owner, nonce value, barrier round and the indices of read-from writes
+   computed from the reference state before the step — and `Execution.ofList` with the start domain of each
+   context taken from its spawn. Where A and B still differ, acceptance (v1) admits only runs in which they
+   agree, each a decided rule beside `guardB`: a lock is acquired only when free; an allocation overlaps no
+   earlier allocation (no address reuse); no effect cites an answer; a barrier group has one member; a jump
+   goes to a target its own context declared; a domain switch leaves no secret cell (label above zero) of
+   the domain; a take-back takes only a public cell; a device phase changes through a usable handle. With
+   grants to oneself only, a cell and its handles stay with one context, so B's happens-before is program
+   order wherever a guarantee needs it. The proof keeps an invariant from step to step: the reading of the
+   run so far is consistent and corresponds to the reference state (cells, handles, locks, nonces, writes
+   not yet persisted). Then: Events of the model machine are total and injective on memory, authority and outside effects;
    every run, read through `OfEvents`, is a consistent execution of B (`Consistent` with the declared duration and
    budgets).
 6. **Pins and goal chain.** Close every gap named above first (nonce, device cell, open legs of §3); then hash pins
