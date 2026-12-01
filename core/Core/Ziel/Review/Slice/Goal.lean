@@ -17,11 +17,12 @@
     through `fragment_nichtinterferent`, which needs `Rein`; the reading classes are
     excluded from the step-level flow rule, MK-13). GAP N.
   * bounds: HYPOTHESIS `SchrankenAkzeptiertAussage P` — the leg is open (M9). GAP B.
-  * progress (no hang + class progress): HYPOTHESIS `FortschrittAkzeptiertAussage` —
-    closed for accepted elaborated units by `fortschritt_akzeptiert`: the scheduler duties
-    hold for every fragment (`schedulerFortschrittVoraussetzung`), and the head-based
-    composability leg (`komponierbar_koepfe`) covers access heads without `Rein`. The slice
-    passes the two run premises (`SchedulerFair`, `VerdraengungKehrtZurueck`) through. GAP F.
+ * progress (no hang + class progress): HYPOTHESIS `FortschrittAkzeptiertAussage` —
+     closed for accepted elaborated units by `fortschritt_akzeptiert`: the scheduler duties
+     hold for every fragment (`schedulerFortschrittVoraussetzung`; scheduler fairness itself
+     is the run's own theorem, `einheitVon_schedulerFair`), and the head-based
+     composability leg (`komponierbar_koepfe`) covers access heads without `Rein`. The slice
+     passes the one run premise (crash-free preemption return) through. GAP F.
   * the wait-free section row: PROVED from acceptance (`Akzeptiert` contains
     `AbschnittWartefrei`); vacuous in content while no lock instruction exists (M2).
   * the class duties and the memory/atomic kernel statements: PROVED,
@@ -86,8 +87,7 @@ def DurchstichKleinAussage (P : Katalog.Plattform) : Prop :=
       ∀ (H : Katalog.Umgebung) (ρ : Maschine.Lauf (einheitVon P t)),
       Maschine.Laeufe (einheitVon P t) H ρ →
       Katalog.FairLaeufe (einheitVon P t).katalog H ρ.hw →
-      Maschine.SchedulerFair (einheitVon P t) ρ →
-      Maschine.VerdraengungKehrtZurueck (einheitVon P t) ρ →
+      Maschine.VerdraengungKehrtZurueckAbsturzfrei ρ →
       ∃ η : Maschine.I.Lauf (einheitVon P t),
         Maschine.I.Laeufe (einheitVon P t) η ∧ Maschine.I.Sim (einheitVon P t) ρ η ∧
         (∀ c, ¬ Maschine.I.Haengt (einheitVon P t) ρ η c) ∧
@@ -111,8 +111,8 @@ theorem ziel_klein (P : Katalog.Plattform) : DurchstichKleinAussage P := by
     exact niAkzeptiert_rein P t rein hacc
   · intro schranken H ρ lauf
     exact schranken t hacc H ρ lauf
-  · intro fortschritt H ρ lauf fair sf ret
-    exact fortschritt P t hacc H ρ lauf fair sf ret
+   · intro fortschritt H ρ lauf fair ret
+     exact fortschritt P t hacc H ρ lauf fair ret
   · exact hacc.1.2.2.2.2.2.1
   · exact klassenAussagen
   · exact atomAussagen
