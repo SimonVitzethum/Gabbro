@@ -16,7 +16,7 @@ theorem decide_true_of {p : Prop} [Decidable p] (h : p) : decide p = true := by
 
 theorem decide_false_of {p : Prop} [Decidable p] (h : ¬p) : decide p = false := by
   cases hdec : decide p with
-  | true => exact (of_decide_eq_true hdec h).elim
+  | true => exact (h (of_decide_eq_true hdec)).elim
   | false => rfl
 
 /-- A kernel body: straight-line performance-cell instructions with explicit
