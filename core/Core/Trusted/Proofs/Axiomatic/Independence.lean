@@ -15,7 +15,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepARightsShrink
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepATemporal
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBudgetWF
-public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBEraseTakeBack
+public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBErase
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBFlowKey
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBKey
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBTime

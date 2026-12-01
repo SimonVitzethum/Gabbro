@@ -127,9 +127,11 @@ def cryptoHygienicAt (s : State) : Step → Prop
 /-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it. -/
 def CryptoHygienic (init : State) (steps : Run) : Prop := AllSteps init steps cryptoHygienicAt
 
-/-- The secret allocations of a domain hold zero. -/
+/-- No word of a secret allocation of the domain was written since the allocation was last zeroed (by its
+    creation or an erase). -/
 def SecretsErased (s : State) (d : Domain) : Prop :=
-  ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label → s.word b = 0
+  ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label →
+    ∀ l, b ≤ l → l < b + cell.size → l ∉ s.written
 
 /-- Erasure: when a context leaves its domain, the domain's secret allocations are erased. -/
 def erasureAt (s : State) : Step → Prop

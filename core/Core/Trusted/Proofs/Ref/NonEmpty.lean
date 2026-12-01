@@ -215,15 +215,13 @@ theorem refErasureViolated : ∃ init steps, ¬ Erasure init steps := by
   let init : State :=
     { State.empty (fun _ => 0) with
       cells := fun l => if l = 7 then some secretCell else none,
-      word := fun l => if l = 7 then 5 else 0 }
+      written := [7] }
   let step : Step := .switchDomain 0 1
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
   simp only [erasureAt, SecretsErased] at h
-  have hw := h 7 secretCell rfl rfl (by decide)
-  change 5 = 0 at hw
-  cases hw
+  exact h 7 secretCell rfl rfl (by decide) 7 (Nat.le_refl 7) (by decide) (List.mem_singleton_self 7)
 
 theorem refConfinementViolated : ∃ init steps, ¬ Confinement init steps := by
   let cap : Cap := { loc := 7, gen := 0, write := true }

@@ -100,7 +100,7 @@ inductive Step where
   | fence (c : Ctx) (order : Order)
   /-- Revoke a lent handle. -/
   | revoke (c : Ctx) (via : Cap)
-  /-- Erase the contents of `via` to zero. -/
+  /-- Erase the whole cell of `via` to zero. -/
   | erase (c : Ctx) (via : Cap)
   /-- The context reaches the point `p`; later events may require it. -/
   | mark (c : Ctx) (p : Nat)
@@ -113,8 +113,8 @@ inductive Step where
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
-    addresses each context wrote since it last persisted their cell, and `received` which context received
-    which answer. -/
+    addresses each context wrote since it last persisted their cell, `received` which context received
+    which answer, and `written` the addresses written since their cell was last zeroed. -/
 structure State where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -131,6 +131,7 @@ structure State where
   durable : Loc → Nat
   unpersisted : List (Ctx × Loc)
   received : List (Ctx × Msg)
+  written : List Loc
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
@@ -149,6 +150,7 @@ def State.empty (dom : Ctx → Domain) : State where
   durable := fun _ => 0
   unpersisted := []
   received := []
+  written := []
 
 /-- The duration a step charges to the domain of its context; steps without a duration charge zero. -/
 def Step.dur : Step → Nat
@@ -173,6 +175,7 @@ def Step.apply (s : State) : Step → State
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
             state := .live })
         word := fun l => if base ≤ l ∧ l < base + size then 0 else s.word l
+        written := s.written.filter fun l => !decide (base ≤ l ∧ l < base + size)
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }).charge c dur
   | .free c via dur =>
       ({ s with cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed }) }).charge c dur
@@ -180,7 +183,8 @@ def Step.apply (s : State) : Step → State
       ({ s with
         events := s.events ++ [ev]
         word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
-        unpersisted := if ev.kind.writes then (c, ev.loc) :: s.unpersisted else s.unpersisted }).charge c dur
+        unpersisted := if ev.kind.writes then (c, ev.loc) :: s.unpersisted else s.unpersisted
+        written := if ev.kind.writes then ev.loc :: s.written else s.written }).charge c dur
   | .send .. => s
   | .recv c m => { s with answered := s.answered ++ [m], received := s.received ++ [(c, m)] }
   | .grant c d cap _ =>
@@ -210,7 +214,11 @@ def Step.apply (s : State) : Step → State
       { s with
         held := upd s.held c ((s.held c).filter fun x => x ≠ via)
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
-  | .erase _ via => { s with word := upd s.word via.loc 0 }
+  | .erase _ via =>
+      let size : Nat := (s.cells via.loc).elim 1 fun cell => cell.size
+      { s with
+        word := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.word l
+        written := s.written.filter fun l => !decide (via.loc ≤ l ∧ l < via.loc + size) }
   | .mark _ p => { s with marked := s.marked ++ [p] }
   | .require .. => s
   | .persist c via =>
