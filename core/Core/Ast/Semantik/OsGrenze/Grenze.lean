@@ -38,7 +38,7 @@ def OffeneRegionFrischAussage : Prop :=
 
 theorem offeneRegionFrisch : OffeneRegionFrischAussage := by
   intro a gehalten inhalt geschrieben offen held geschriebenHaelt
-  obtain ⟨slot, a', alloc, fremd, _⟩ := frischDisjunkt a gehalten held (Or.inr offen)
+  obtain ⟨slot, a', alloc, _, fremd, _⟩ := frischDisjunkt a gehalten held (Or.inr offen)
   refine ⟨slot, a', alloc, fremd, ?_⟩
   apply erstleseNull
   intro mem
