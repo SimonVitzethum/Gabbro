@@ -414,18 +414,20 @@ theorem rtHardware : RtHardwareAussage := by
     have er0 : regionsHeld ({ state with family := rtAmdFamily } : RtState) = regionsHeld state := rfl
     have er2 : regionsHeld ({ state with family := rtVectorFamily } : RtState) = regionsHeld state := rfl
     constructor
-    · simp only [traceAdmissible, e0, eb0, es0, er0, decide_eq_true_eq]
+    · simp only [traceAdmissible, e0, eb0, es0, er0, Bool.and_eq_true,
+        decide_eq_true_eq]
       constructor
       · intro h
-        exact ⟨h.1, h.2.1, h.2.2⟩
+        exact ⟨h.1.1, h.1.2.1, h.2⟩
       · intro h
-        exact ⟨h.1, h.2.1, h.2.2, h0⟩
-    · simp only [traceAdmissible, e2, eb2, es2, er2, decide_eq_true_eq]
+        exact ⟨⟨h.1, h.2.1, h0⟩, h.2.2⟩
+    · simp only [traceAdmissible, e2, eb2, es2, er2, Bool.and_eq_true,
+        decide_eq_true_eq]
       constructor
       · intro h
-        exact ⟨h.1, h.2.1, h.2.2⟩
+        exact ⟨h.1.1, h.1.2.1, h.2⟩
       · intro h
-        exact ⟨h.1, h.2.1, h.2.2, h2⟩
+        exact ⟨⟨h.1, h.2.1, h2⟩, h.2.2⟩
 
 theorem raytraceFamilyRefused_erfuellbar : RtFamilyRefusedErfuellbarAussage := by
   refine ⟨[], [], by decide⟩
