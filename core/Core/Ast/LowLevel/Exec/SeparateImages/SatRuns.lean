@@ -9,6 +9,7 @@ namespace Gabbro.Core.Ast.LowLevel.SeparateImages
 open Gabbro.Core.Text
 open Gabbro.Core.Ast.LowLevel.ModuleLoad
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
+open Gabbro.Core.Ast.LowLevel.AccelRender
 open Gabbro.Core.Katalog
 
 /-- The armed dispatch frame of the run witness: one device, one kernel code value and one

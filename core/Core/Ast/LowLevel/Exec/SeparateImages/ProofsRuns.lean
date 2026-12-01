@@ -10,6 +10,7 @@ namespace Gabbro.Core.Ast.LowLevel.SeparateImages
 open Gabbro.Core.Text
 open Gabbro.Core.Ast.LowLevel.ModuleLoad
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
+open Gabbro.Core.Ast.LowLevel.AccelRender
 open Gabbro.Core.Katalog
 
 /-- Revocation only removes aliases: a region without a writable alias keeps none. -/
