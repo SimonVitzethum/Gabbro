@@ -243,6 +243,7 @@ public import Core.Target.X86.Modell.Paper
 public import Core.Speicher.Litmus.SchwachJenseitsSc
 public import Core.Linken.Montage.LinkAkzeptanzInhalt
 public import Core.Ast.Inventory.Entries.PointerTypeUseEigen
+public import Core.Ast.Inventory.Entries.WrittenTypeExtensions
 public import Core.Trusted.Simulation
 public import Core.Trusted.Realization
 public import Core.Trusted.Proofs.Ref.RealizationProofs

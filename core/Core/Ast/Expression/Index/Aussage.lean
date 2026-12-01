@@ -58,4 +58,40 @@ theorem indexFormsAussage : IndexFormsAussage := by
     ⟨prefix_satisfiable, prefix_meaning⟩,
     ⟨resize_satisfiable, idx_invalid_after_resize⟩⟩
 
+theorem forInForm_aussage : ForInFormAussage :=
+  ⟨forIn_satisfiable, forIn_meaning⟩
+
+theorem forEnumerateForm_aussage : ForEnumerateFormAussage :=
+  ⟨forEnumerate_satisfiable, forEnumerate_meaning⟩
+
+theorem indicesForm_aussage : IndicesFormAussage :=
+  ⟨indices_satisfiable, indices_meaning⟩
+
+theorem positionForm_aussage : PositionFormAussage :=
+  ⟨position_satisfiable, firstPosition_spec⟩
+
+theorem indexElseForm_aussage : IndexElseFormAussage :=
+  ⟨indexElse_satisfiable, indexElse_noHalt⟩
+
+theorem accessForm_aussage : AccessFormAussage :=
+  ⟨access_satisfiable, idx_access_inbounds⟩
+
+theorem splitAtForm_aussage : SplitAtFormAussage :=
+  ⟨splitAt_satisfiable, splitAt_meaning⟩
+
+theorem chunksForm_aussage : ChunksFormAussage :=
+  ⟨chunks_satisfiable, chunkLengths_bounded⟩
+
+theorem windowsForm_aussage : WindowsFormAussage :=
+  ⟨windows_satisfiable, windowLengths_bounded⟩
+
+theorem zipForm_aussage : ZipFormAussage :=
+  ⟨zip_satisfiable, zip_meaning⟩
+
+theorem prefixForm_aussage : PrefixFormAussage :=
+  ⟨prefix_satisfiable, prefix_meaning⟩
+
+theorem resizeForm_aussage : ResizeFormAussage :=
+  ⟨resize_satisfiable, idx_invalid_after_resize⟩
+
 end Gabbro.Core.Ast.Index
