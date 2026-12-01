@@ -108,12 +108,24 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    `Consistent`, `NonVacuous`, `OfEvents`, the proofs `guaranteesIndependent`, `everyEventOccurs`, `nonVacuousB`,
    and a value-based nonce guarantee (a crypto event carries the nonce value; no two operations with a key at the
    same base use the same value). Open: the same object-reuse question as in A.
-3. **Model machine, new, in `Trusted/Model/`.** Definitions: state, program, step relation with its error steps,
-   the device rule requiring a device cell (the gap that `allRules_cryptoGuarantee_false` shows for the legacy
-   machine must not recur), termination, `Accepted` with a proved decidability theorem, and `translate` with one
-   clause per form. Proofs in `Trusted/Proofs/Model/`: one guarantee per leg of §3, `progress` (no error step and no
-   stuck state before termination for accepted programs), `Accepted_decidable`, and `_erfuellbar` for every premise
-   bundle. This is the critical path.
+3. **Model machine, new, in `Trusted/Model/`.** Done: programs (`Program`: instructions, barrier groups, start
+   domain, budgets, comparison duration, persistence), the control of each context (`State`), one operation per
+   constructor of `Ref.Step` (`Op`, `OpStep`), and the step relation `MStep` (`Step`): an operation's reference
+   step happens exactly when `stepGuarantees` holds, otherwise it is an error step that stops the machine; an
+   empty handle or message register and running past the last instruction are errors too; join, take and a held
+   lock wait; a crash is a step of the outside only for a program in a persistence domain. Proved for every
+   program (`Proofs/Model/Bridge`): `model_simulates`, `model_steps`, `model_startClean`, `model_finalStops`,
+   and `realizationWith`, the model machine as a `Ref.Realization` for any acceptance whose programs make
+   progress. Open, the critical path: `Accepted` as a decidable type system over programs (an abstract state per
+   instruction: handle registers with their cell, kind, label, rights and liveness; held locks with ranks;
+   asked questions and current answers; declared jump targets; dirty words in a persistence domain), its
+   decidability theorem, and its soundness — `progress` for every reachable state of an accepted program under
+   every interleaving and every choice of the outside; then `NonVacuous` (an accepted program for every
+   constructor, a rejected one). Findings from the design: `Ref` has no arrival step for a barrier, so
+   `barrierCompleteAt` lets only a singleton group pass — a barrier needs an `arrive` step before the pass;
+   outside a persistence domain no crash is a step, which `Spec.lean` must name as an environment assumption;
+   a held lock is waited for by repeating `lockAcquire`, so progress is non-stuckness, not freedom from
+   starvation.
 4. **Bridge A.** Fix `accepts` to `Accepted` and `final` to the model machine's termination. Instantiate
    `coreRealization` with the model machine; prove `coreRealization_nonVacuous` and
    `Realization.Correct coreRealization`. Then delete `Trusted/Proofs/System` and its importers.
