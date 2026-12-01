@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Exec.Guest.Parse
 public import Core.Ast.LowLevel.Exec.Guest.Meaning
+public import Core.Ast.LowLevel.Exec.Guest.PortRegion
 
 @[expose] public section
 
@@ -16,10 +17,6 @@ def GuestRightFrameAussage : Prop :=
   (∀ policy guest s outcome,
       evaluateGuestRight policy (.grantCycles guest) s = some outcome →
         outcome.frame.pc = s.pc + 1 ∧ outcome.frame.rights = s.rights ++ [.cycles]) ∧
-  (∀ policy portStart portEnd guest s outcome,
-      evaluateGuestRight policy (.grantPorts portStart portEnd guest) s = some outcome →
-        outcome.frame.pc = s.pc + 1 ∧
-        outcome.frame.rights = s.rights ++ [.ports portStart portEnd]) ∧
   (∀ policy device guest s outcome,
       evaluateGuestRight policy (.grantDevice device guest) s = some outcome →
         outcome.frame.pc = s.pc + 1 ∧ outcome.frame.rights = s.rights ++ [.device device]) ∧
@@ -36,14 +33,8 @@ def GuestRightFrameAussage : Prop :=
         outcome.frame.syscallEntries = s.syscallEntries ++ [name])
 
 theorem guestRightFrame : GuestRightFrameAussage := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro policy guest s outcome h
-    simp only [evaluateGuestRight] at h
-    split at h
-    · cases h
-      exact ⟨rfl, rfl⟩
-    · cases h
-  · intro policy portStart portEnd guest s outcome h
     simp only [evaluateGuestRight] at h
     split at h
     · cases h
@@ -107,13 +98,12 @@ def GuestRightSatisfiableAussage : Prop :=
   (∃ policy s, (evaluateGuestRight policy (.entrySyscall 0 1 2) s).isSome) ∧
   (∃ policy s, (evaluateGuestRight policy (.copy .fromGuest 0 4 0 7) s).isSome) ∧
   (∃ policy s, (evaluateGuestRight policy (.copy .toGuest 0 4 0 7) s).isSome) ∧
-  (∃ policy s, (evaluateGuestRight policy (.grantPorts 1 3 0) s).isSome) ∧
   (∃ policy s, (evaluateGuestRight policy (.grantDevice 0 0) s).isSome) ∧
   (∃ policy s, (evaluateGuestRight policy (.grantCycles 0) s).isSome) ∧
   (∃ policy s, (evaluateGuestRight policy (.grantRegister 1 0 true) s).isSome)
 
 private def satPolicy : GuestRightPolicy :=
-  ⟨65535, [1], [0], [(0, 7)]⟩
+  ⟨[1], [0], [(0, 7)]⟩
 
 private def satFrame : GuestRightFrame :=
   { guests := [0], devices := [0], buffers := [0, 1, 2], faultTargets := [7],
@@ -139,11 +129,6 @@ theorem copyToGuest_satisfiable :
   refine ⟨satPolicy, satFrame, ?_⟩
   rfl
 
-theorem grantPorts_satisfiable :
-    ∃ policy s, (evaluateGuestRight policy (.grantPorts 1 3 0) s).isSome := by
-  refine ⟨satPolicy, satFrame, ?_⟩
-  rfl
-
 theorem grantDevice_satisfiable :
     ∃ policy s, (evaluateGuestRight policy (.grantDevice 0 0) s).isSome := by
   refine ⟨satPolicy, satFrame, ?_⟩
@@ -161,13 +146,13 @@ theorem grantRegister_satisfiable :
 
 theorem guestRightSatisfiable : GuestRightSatisfiableAussage := by
   refine ⟨enterGuest_satisfiable, entrySyscall_satisfiable, copyFromGuest_satisfiable,
-    copyToGuest_satisfiable, grantPorts_satisfiable, grantDevice_satisfiable,
+    copyToGuest_satisfiable, grantDevice_satisfiable,
     grantCycles_satisfiable, grantRegister_satisfiable⟩
 
 def GuestRightAussage : Prop :=
   GuestRightParseAussage ∧ GuestRightPrintAussage ∧ GuestRightDecisionAussage ∧
   GuestRightEntrySyscallDecisionAussage ∧ GuestRightCopyToGuestDecisionAussage ∧
-  GuestRightGrantPortsDecisionAussage ∧ GuestRightGrantDeviceDecisionAussage ∧
+  GuestRightGrantDeviceDecisionAussage ∧
   GuestRightGrantRegisterDecisionAussage ∧
   GuestRightFrameAussage ∧ GuestRightCopyElseAussage ∧
   GuestRightElaboriertAussage ∧ GuestRightSatisfiableAussage
@@ -175,7 +160,7 @@ def GuestRightAussage : Prop :=
 theorem guestRight_aussage : GuestRightAussage := by
   exact ⟨guestRightParse, guestRightPrint, guestRightDecision,
     guestRightEntrySyscallDecision, guestRightCopyToGuestDecision,
-    guestRightGrantPortsDecision, guestRightGrantDeviceDecision,
+    guestRightGrantDeviceDecision,
     guestRightGrantRegisterDecision, guestRightFrame, guestRightCopyElse,
     guestRightElaboriert, guestRightSatisfiable⟩
 
