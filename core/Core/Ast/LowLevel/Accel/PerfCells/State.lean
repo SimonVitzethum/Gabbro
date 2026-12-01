@@ -123,8 +123,8 @@ theorem readAdmissible_iff (s : PerfState) (buf : Nat) :
   simp only [readAdmissible, decide_eq_true_eq]
 
 /-- A cluster barrier needs the same convergent path as every barrier; a rank
-    lies below the cluster size; a shared buffer is held and its rank is in
-    range. -/
+    lies below the cluster size; a shared buffer is held and free with its
+    rank in range. -/
 def clusterBarrierAdmissible (path : List BranchCondition) : Bool :=
   uniformPathDecide path
 
@@ -132,7 +132,14 @@ def clusterRankAdmissible (s : PerfState) (rank : Nat) : Bool :=
   decide (rank < s.clusterSize)
 
 def clusterSharedAdmissible (s : PerfState) (buf rank : Nat) : Bool :=
-  decide (s.buffers.contains buf = true ∧ rank < s.clusterSize)
+  decide (s.buffers.contains buf = true ∧ rank < s.clusterSize ∧
+    s.pending.contains buf = false)
+
+theorem clusterSharedAdmissible_iff (s : PerfState) (buf rank : Nat) :
+    clusterSharedAdmissible s buf rank = true ↔
+      s.buffers.contains buf = true ∧ rank < s.clusterSize ∧
+      s.pending.contains buf = false := by
+  simp only [clusterSharedAdmissible, decide_eq_true_eq]
 
 /-- The grid-wide barrier is admitted only for a cooperative dispatch whose
     every group is resident within the row capacity. Residency is a property of
