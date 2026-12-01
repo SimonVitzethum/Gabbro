@@ -20,9 +20,9 @@ def SepPrintAussage : Prop :=
     rows and nothing else, and a member tree keeps its source kind and name with the signature
     of the declaration table. -/
 def SepElaborateAussage : Prop :=
-  (elabFamilyNameString "amd_rdna3" = some .rdna ∧
-    elabFamilyNameString "intel_xe2" = some .xe ∧
-    elabFamilyNameString "vendor" = none ∧
+  (elabFamilyNameString ['a', 'm', 'd', '_', 'r', 'd', 'n', 'a', '3'] = some .rdna ∧
+    elabFamilyNameString ['i', 'n', 't', 'e', 'l', '_', 'x', 'e', '2'] = some .xe ∧
+    elabFamilyNameString ['v', 'e', 'n', 'd', 'o', 'r'] = none ∧
     (RenderFamily.rdna.documented = true ∧ RenderFamily.xe.documented = true)) ∧
   (∀ sigs kind name sig,
     elaborateSeparateMember sigs (.member kind name) = some sig →
