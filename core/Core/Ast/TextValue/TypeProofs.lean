@@ -64,6 +64,31 @@ private theorem stringToken_ne_ptr : keyword "string" ≠ keyword "ptr" := by
   have first : 's' = 'p' := (List.cons.inj (Token.word.inj same)).1
   cases first
 
+private theorem stringToken_ne_wrapping : keyword "string" ≠ keyword "wrapping" := by
+  intro same
+  have first : 's' = 'w' := (List.cons.inj (Token.word.inj same)).1
+  cases first
+
+private theorem stringToken_ne_embeds : keyword "string" ≠ keyword "embeds" := by
+  intro same
+  have first : 's' = 'e' := (List.cons.inj (Token.word.inj same)).1
+  cases first
+
+private theorem stringToken_ne_raw : keyword "string" ≠ keyword "raw" := by
+  intro same
+  have first : 's' = 'r' := (List.cons.inj (Token.word.inj same)).1
+  cases first
+
+private theorem stringToken_ne_entry : keyword "string" ≠ keyword "entry" := by
+  intro same
+  have first : 's' = 'e' := (List.cons.inj (Token.word.inj same)).1
+  cases first
+
+private theorem stringToken_ne_dyn : keyword "string" ≠ keyword "dyn" := by
+  intro same
+  have first : 's' = 'd' := (List.cons.inj (Token.word.inj same)).1
+  cases first
+
 private theorem stringToken_ne_intWord (signed : Bool) (width : Nat) :
     keyword "string" ≠ .word (intSpelling signed width) := by
   intro h
@@ -103,6 +128,13 @@ theorem TextTypeInversion : TextTypeInversionAussage := by
   | ownedRegion => exact (stringToken_ne_region (List.cons.inj htok).1).elim
   | ptr _ _ => exact (stringToken_ne_ptr (List.cons.inj htok).1).elim
   | classified _ _ => cases (List.cons.inj htok).1
+  | wrap _ _ => exact (stringToken_ne_wrapping (List.cons.inj htok).1).elim
+  | embed _ _ _ => exact (stringToken_ne_embeds (List.cons.inj htok).1).elim
+  | raw _ _ => exact (stringToken_ne_raw (List.cons.inj htok).1).elim
+  | entryVoid => exact (stringToken_ne_entry (List.cons.inj htok).1).elim
+  | entryResult _ _ => exact (stringToken_ne_entry (List.cons.inj htok).1).elim
+  | dynPlain _ _ => exact (stringToken_ne_dyn (List.cons.inj htok).1).elim
+  | dynEffects _ _ => exact (stringToken_ne_dyn (List.cons.inj htok).1).elim
 
 theorem TextTypeDerivation : TextTypeDerivationAussage := by
   intro scope capacity rest
