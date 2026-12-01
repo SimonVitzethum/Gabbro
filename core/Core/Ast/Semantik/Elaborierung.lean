@@ -78,6 +78,9 @@ def accessCode : Access before after → Fragment
     ((expr 0 index).anhaengen (expr 1 value)).anhaengen
       (.einzel (.zugriff (.veroeffentliche region.index 0 1 mode.modus)))
 
+  | .zaun mode =>
+    .einzel (.zugriff (.zaun mode.modus))
+
 mutual
 /-- Record whether the range index is shadowed or written in its body. -/
 def Stmt.rangeUses (index : Identifier) : Stmt result before after → Bool × Bool
