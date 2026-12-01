@@ -81,21 +81,12 @@ theorem perfRun_convergent_aux : ∀ (dispatch : AccelDispatchState)
       rw [perfExecBody_op2] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with rfl | hmem
-      · rw [hunfold, hneed, Bool.not_true, Bool.false_or] at hconv
-        cases huni : uniform with
-        | true => exact huni
-        | false =>
-            simp only [huni, Bool.false_and] at hconv
-            cases hconv
+      · have hneed' : perfOpNeedsConvergence instr = true := hneed
+        rw [hunfold, hneed', Bool.not_true, Bool.false_or] at hconv
+        exact band_true_left _ _ hconv
       · have hrest : perfStmtsConvergent rest uniform = true := by
-          rw [hunfold, hneed, Bool.not_true, Bool.false_or] at hconv
-          cases huni : uniform with
-          | true =>
-              simp only [huni, Bool.true_and] at hconv
-              exact hconv
-          | false =>
-              simp only [huni, Bool.false_and] at hconv
-              cases hconv
+          rw [hunfold] at hconv
+          exact band_true_right _ _ hconv
         exact ih hrest _ hmem hneed
   | case3 dispatch s cond thenB elseB rest uniform hcond ih_then ih_rest =>
       intro hconv step hmem hneed
