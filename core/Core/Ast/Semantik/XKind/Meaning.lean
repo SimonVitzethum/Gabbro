@@ -44,36 +44,32 @@ theorem erreichtSchritte_richtig (kanten : Int → Option Int) (n : Nat) (a b : 
     simp only [erreichtSchritte, erreichtGilt, Bool.or_eq_true, decide_eq_true_eq]
     constructor
     · intro h
-      cases hlink : kanten a with
+      cases hka : kanten a with
       | none =>
-        simp only [hlink, Bool.false_eq_true, or_false] at h
+        dsimp only at h
+        simp only [Bool.false_eq_true, or_false] at h
         exact Or.inl h
       | some c =>
-        simp only [hlink] at h
+        dsimp only at h
         cases h with
         | inl heq => exact Or.inl heq
-        | inr hs => exact Or.inr ⟨c, hlink, (ih c).mp hs⟩
+        | inr hs => exact Or.inr ⟨c, rfl, (ih c).mp hs⟩
     · intro h
-      cases h with
-      | inl heq => exact Or.inl heq
-      | inr h =>
-        obtain ⟨c, hlink, hr⟩ := h
-        simp only [hlink]
-        exact Or.inr ((ih c).mpr hr)
-
-/-- The domain cells satisfying the body, evaluated under the bound update. -/
-def erfuellte (rumpf : XPraedikat) (gebunden : Zelle) (inhalt : Zelle → Int)
-    (e : XUmgebung) (zellen : List Zelle) : List Zelle :=
-  zellen.filter fun w =>
-    rumpf.werteAus (Function.update inhalt gebunden (inhalt w)) e
-
-/-- The values selected by a fold: the value expression over the domain cells
-    satisfying the filter, each read under the bound update. -/
-def auswahlWerte (filter : XPraedikat) (wert : Ausdruck) (gebunden : Zelle)
-    (inhalt : Zelle → Int) (e : XUmgebung) (zellen : List Zelle) : List Int :=
-  (zellen.filter fun w =>
-    filter.werteAus (Function.update inhalt gebunden (inhalt w)) e).map
-    fun w => wert.wert (Function.update inhalt gebunden (inhalt w))
+      cases hka : kanten a with
+      | none =>
+        cases h with
+        | inl heq => exact Or.inl heq
+        | inr h =>
+          obtain ⟨c, heq, _⟩ := h
+          exact (Option.noConfusion heq)
+      | some c =>
+        dsimp only
+        cases h with
+        | inl heq => exact Or.inl heq
+        | inr h =>
+          obtain ⟨c', heq, hr⟩ := h
+          cases heq
+          exact Or.inr ((ih c).mpr hr)
 
 /-- The sum of the selection; an empty selection yields the empty value when
     given, else `0`. -/
@@ -102,49 +98,24 @@ def groessterMitLeer (werte : List Int) (leer : Option Ausdruck)
   | none, some d => some (d.wert inhalt)
   | none, none => none
 
-/-- The meaning of an extended predicate over a memory content function. -/
-def XPraedikat.haelt : XPraedikat → (Zelle → Int) → XUmgebung → Prop
-  | .atom q, f, _ => q.haelt f
-  | .alle bereich gebunden rumpf, f, e =>
-      ∀ w ∈ e.zellen bereich,
-        rumpf.haelt (Function.update f gebunden (f w)) e
-  | .existiert bereich gebunden rumpf, f, e =>
-      ∃ w ∈ e.zellen bereich,
-        rumpf.haelt (Function.update f gebunden (f w)) e
-  | .zaehlt bereich gebunden rumpf erwartet, f, e =>
-      ((erfuellte rumpf gebunden f e (e.zellen bereich)).length : Int) =
-        erwartet.wert f
-  | .enthaelt element bereich gebunden, f, e =>
-      ∃ w ∈ e.zellen bereich,
-        element.wert (Function.update f gebunden (f w)) = f w
-  | .erreicht von bis feld schranke, f, e =>
-      erreichtGilt (e.kanten feld) schranke (von.wert f) (bis.wert f)
-  | .folgt a b, f, e => a.haelt f e → b.haelt f e
-  | .ruft ort argumente, f, e =>
-      e.ruf ort (argumente.map fun a => a.wert f) = true
-  | .markiert _ wert, f, e => wert.haelt f e
-  | .erzeugt spezifikation nutzlast, f, e =>
-      e.erzeugt spezifikation (nutzlast.wert f) = true
-  | .setztEin aufrufender schreibweisen argumente, f, e =>
-      e.einsatz aufrufender schreibweisen (argumente.map fun a => a.wert f) =
-        true
-  | .faltetAdd bereich gebunden filter wert leer erwartet, f, e =>
-      summeMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
-        leer f = erwartet.wert f
-  | .faltetMin bereich gebunden filter wert leer erwartet, f, e =>
-      kleinsterMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
-        leer f = some (erwartet.wert f)
-  | .faltetMax bereich gebunden filter wert leer erwartet, f, e =>
-      groessterMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
-        leer f = some (erwartet.wert f)
-  | .faltetUnd bereich gebunden filter wert, f, e =>
-      ∀ w ∈ e.zellen bereich,
-        filter.haelt (Function.update f gebunden (f w)) e →
-          wert.haelt (Function.update f gebunden (f w)) e
-  | .faltetOder bereich gebunden filter wert, f, e =>
-      ∃ w ∈ e.zellen bereich,
-        filter.haelt (Function.update f gebunden (f w)) e ∧
-          wert.haelt (Function.update f gebunden (f w)) e
+/-- The meaning of an extended predicate over a memory content function.
+    The selection helpers and the evaluation are mutually recursive through
+    the body predicate. -/
+mutual
+
+/-- The domain cells satisfying the body, evaluated under the bound update. -/
+def erfuellte (rumpf : XPraedikat) (gebunden : Zelle) (inhalt : Zelle → Int)
+    (e : XUmgebung) (zellen : List Zelle) : List Zelle :=
+  zellen.filter fun w =>
+    rumpf.werteAus (Function.update inhalt gebunden (inhalt w)) e
+
+/-- The values selected by a fold: the value expression over the domain cells
+    satisfying the filter, each read under the bound update. -/
+def auswahlWerte (filter : XPraedikat) (wert : Ausdruck) (gebunden : Zelle)
+    (inhalt : Zelle → Int) (e : XUmgebung) (zellen : List Zelle) : List Int :=
+  (zellen.filter fun w =>
+    filter.werteAus (Function.update inhalt gebunden (inhalt w)) e).map
+    fun w => wert.wert (Function.update inhalt gebunden (inhalt w))
 
 /-- Decidable evaluation of an extended predicate. -/
 def XPraedikat.werteAus : XPraedikat → (Zelle → Int) → XUmgebung → Bool
@@ -191,6 +162,52 @@ def XPraedikat.werteAus : XPraedikat → (Zelle → Int) → XUmgebung → Bool
       (e.zellen bereich).any fun w =>
         filter.werteAus (Function.update f gebunden (f w)) e &&
           wert.werteAus (Function.update f gebunden (f w)) e
+
+end
+
+/-- The meaning of an extended predicate over a memory content function. -/
+def XPraedikat.haelt : XPraedikat → (Zelle → Int) → XUmgebung → Prop
+  | .atom q, f, _ => q.haelt f
+  | .alle bereich gebunden rumpf, f, e =>
+      ∀ w ∈ e.zellen bereich,
+        rumpf.haelt (Function.update f gebunden (f w)) e
+  | .existiert bereich gebunden rumpf, f, e =>
+      ∃ w ∈ e.zellen bereich,
+        rumpf.haelt (Function.update f gebunden (f w)) e
+  | .zaehlt bereich gebunden rumpf erwartet, f, e =>
+      ((erfuellte rumpf gebunden f e (e.zellen bereich)).length : Int) =
+        erwartet.wert f
+  | .enthaelt element bereich gebunden, f, e =>
+      ∃ w ∈ e.zellen bereich,
+        element.wert (Function.update f gebunden (f w)) = f w
+  | .erreicht von bis feld schranke, f, e =>
+      erreichtGilt (e.kanten feld) schranke (von.wert f) (bis.wert f)
+  | .folgt a b, f, e => a.haelt f e → b.haelt f e
+  | .ruft ort argumente, f, e =>
+      e.ruf ort (argumente.map fun a => a.wert f) = true
+  | .markiert _ wert, f, e => wert.haelt f e
+  | .erzeugt spezifikation nutzlast, f, e =>
+      e.erzeugt spezifikation (nutzlast.wert f) = true
+  | .setztEin aufrufender schreibweisen argumente, f, e =>
+      e.einsatz aufrufender schreibweisen (argumente.map fun a => a.wert f) =
+        true
+  | .faltetAdd bereich gebunden filter wert leer erwartet, f, e =>
+      summeMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+        leer f = erwartet.wert f
+  | .faltetMin bereich gebunden filter wert leer erwartet, f, e =>
+      kleinsterMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+        leer f = some (erwartet.wert f)
+  | .faltetMax bereich gebunden filter wert leer erwartet, f, e =>
+      groessterMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+        leer f = some (erwartet.wert f)
+  | .faltetUnd bereich gebunden filter wert, f, e =>
+      ∀ w ∈ e.zellen bereich,
+        filter.haelt (Function.update f gebunden (f w)) e →
+          wert.haelt (Function.update f gebunden (f w)) e
+  | .faltetOder bereich gebunden filter wert, f, e =>
+      ∃ w ∈ e.zellen bereich,
+        filter.haelt (Function.update f gebunden (f w)) e ∧
+          wert.haelt (Function.update f gebunden (f w)) e
 
 /-- Two Booleans agreeing on truth are equal. -/
 theorem bool_gleich_von_gleich_wahr (a b : Bool) (h : a = true ↔ b = true) :
