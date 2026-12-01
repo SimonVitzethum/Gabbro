@@ -31,10 +31,6 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutablecJump
 public import Core.Trusted.Proofs.Ref.Refutable.RefutablecRights
 public import Core.Trusted.Proofs.Ref.PersistGap
 public import Core.Trusted.Textbook
-public import Core.Trusted.Proofs.Model.Bridge
-public import Core.Trusted.Model.Accept
-public import Core.Trusted.Proofs.Model.NonVacuous
-public import Core.Trusted.Proofs.Goal
 public import Core.Katalog.Rows.Typen
 public import Core.Katalog.Rows.Semantik
 public import Core.Katalog.Rows.Beweise
