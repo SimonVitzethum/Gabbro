@@ -96,7 +96,7 @@ theorem intFormOkB_korrekt (f : Form) : intFormOkB f = true ↔ intFormOk f := b
   | forallSetF _ _ _ => simp only [intFormOkB, intFormOk, Bool.false_eq_true] <;> decide
 
 /-- Written names of one access form in statement position. -/
-def Gabbro.Core.Ast.Access.schreibtNamen : Access before after → List (List Char)
+def schreibtNamenZugriff : Access before after → List (List Char)
   | .store region _ _ _ _ _ => [region.binding.name.val]
   | .swap _ _ _ _ region _ _ _ _ _ => [region.binding.name.val]
   | .vergleicheTausche _ _ _ _ region _ _ _ _ _ _ => [region.binding.name.val]
@@ -109,33 +109,33 @@ def Gabbro.Core.Ast.Access.schreibtNamen : Access before after → List (List Ch
 mutual
 
 /-- Written names of a statement: assignment targets and written region owners. -/
-def Gabbro.Core.Ast.Stmt.schreibtNamen : Stmt result before after → List (List Char)
+def schreibtNamenAnweisung : Stmt result before after → List (List Char)
   | .assignVar ref _ _ _ _ => [ref.binding.name.val]
   | .assignField ref _ _ _ _ _ _ _ => [ref.binding.name.val]
-  | .ite _ yes no => yes.schreibtNamen ++ no.schreibtNamen
-  | .variantMatch _ arms => arms.schreibtNamen
-  | .whileBounded _ _ _ _ _ body => body.schreibtNamen
-  | .forRange _ _ _ _ _ _ body => body.schreibtNamen
-  | .forever _ body => body.schreibtNamen
-  | .access form => form.schreibtNamen
+  | .ite _ yes no => schreibtNamenRumpf yes ++ schreibtNamenRumpf no
+  | .variantMatch _ arms => schreibtNamenArme arms
+  | .whileBounded _ _ _ _ _ body => schreibtNamenRumpf body
+  | .forRange _ _ _ _ _ _ body => schreibtNamenRumpf body
+  | .forever _ body => schreibtNamenRumpf body
+  | .access form => schreibtNamenZugriff form
   | _ => []
 
 /-- Written names of a block. -/
-def Gabbro.Core.Ast.Block.schreibtNamen : Block result before after → List (List Char)
+def schreibtNamenBlock : Block result before after → List (List Char)
   | .done => []
-  | .step first rest => first.schreibtNamen ++ rest.schreibtNamen
+  | .step first rest => schreibtNamenAnweisung first ++ schreibtNamenBlock rest
 
 /-- Written names of a braced body. -/
-def Gabbro.Core.Ast.BracedBlock.schreibtNamen : BracedBlock result before → List (List Char)
-  | .braces body => body.schreibtNamen
+def schreibtNamenRumpf : BracedBlock result before → List (List Char)
+  | .braces body => schreibtNamenBlock body
 
 /-- Written names of variant arms. -/
-def Gabbro.Core.Ast.VariantArms.schreibtNamen :
+def schreibtNamenArme :
     VariantArms result scope allowed labels payloads → List (List Char)
   | .done => []
-  | .nullary _ _ body rest => body.schreibtNamen ++ rest.schreibtNamen
-  | .payload _ _ _ body rest => body.schreibtNamen ++ rest.schreibtNamen
-  | .wildcard body _ _ => body.schreibtNamen
+  | .nullary _ _ body rest => schreibtNamenRumpf body ++ schreibtNamenArme rest
+  | .payload _ _ _ body rest => schreibtNamenRumpf body ++ schreibtNamenArme rest
+  | .wildcard body _ _ => schreibtNamenRumpf body
 
 end
 
@@ -144,15 +144,15 @@ def haeltGeprueft (geschrieben : List (List Char)) (name : Identifier) : Bool :=
   !geschrieben.contains name.val
 
 /-- Name-level call edges of a unit: caller to callee. -/
-def Gabbro.Core.Ast.UnitBody.ruftAuf : UnitBody before after → List (List Char × List Char)
+def ruftAufEinheit : UnitBody before after → List (List Char × List Char)
   | .done => []
   | .step (.function name _ _ _ _ _ body _ _ _ _) rest =>
-      body.callSites.map (fun site => (name.val, site.call.name.val)) ++ rest.ruftAuf
+      body.callSites.map (fun site => (name.val, site.call.name.val)) ++ ruftAufEinheit rest
   | .step (.asyncFunction args) rest =>
-      args.1.body.callSites.map (fun site => (args.1.name.val, site.call.name.val)) ++ rest.ruftAuf
+      args.1.body.callSites.map (fun site => (args.1.name.val, site.call.name.val)) ++ ruftAufEinheit rest
   | .step (.constant ..) rest | .step (.record ..) rest | .step (.tagged ..) rest
   | .step (.table ..) rest | .step (.effectGroup ..) rest | .step (.environment ..) rest =>
-      rest.ruftAuf
+      ruftAufEinheit rest
 
 /-- Bounded name-level reachability through the call graph. Zero fuel reaches
     nothing: a recursive cycle needs at least one edge. -/
@@ -179,7 +179,7 @@ def fnMass : UnitBody before after → List (Identifier × Bool)
 
 /-- Every call edge starts at a declared function. -/
 theorem ruftAuf_quelle : ∀ (u : UnitBody before after) (n c : List Char),
-    (n, c) ∈ UnitBody.ruftAuf u → ∃ id : Identifier, ∃ m : Bool, id.val = n ∧ (id, m) ∈ fnMass u := by
+    (n, c) ∈ ruftAufEinheit u → ∃ id : Identifier, ∃ m : Bool, id.val = n ∧ (id, m) ∈ fnMass u := by
   intro u
   induction u with
   | done =>
@@ -189,7 +189,7 @@ theorem ruftAuf_quelle : ∀ (u : UnitBody before after) (n c : List Char),
       intro n c mem
       cases first with
       | function name _ _ _ _ decreases _ _ _ _ _ =>
-          simp only [UnitBody.ruftAuf, List.mem_append, fnMass, List.mem_cons] at mem ⊢
+          simp only [ruftAufEinheit, List.mem_append, fnMass, List.mem_cons]
           rcases mem with hmem | hmem
           · obtain ⟨site, _, heq⟩ := List.mem_map.mp hmem
             obtain ⟨rfl, _⟩ := heq
@@ -197,7 +197,7 @@ theorem ruftAuf_quelle : ∀ (u : UnitBody before after) (n c : List Char),
           · obtain ⟨id, m, hname, hmem⟩ := ih n c hmem
             exact ⟨id, m, hname, Or.inr hmem⟩
       | asyncFunction args =>
-          simp only [UnitBody.ruftAuf, List.mem_append, fnMass, List.mem_cons] at mem ⊢
+          simp only [ruftAufEinheit, List.mem_append, fnMass, List.mem_cons]
           rcases mem with hmem | hmem
           · obtain ⟨site, _, heq⟩ := List.mem_map.mp hmem
             obtain ⟨rfl, _⟩ := heq
@@ -205,7 +205,7 @@ theorem ruftAuf_quelle : ∀ (u : UnitBody before after) (n c : List Char),
           · obtain ⟨id, m, hname, hmem⟩ := ih n c hmem
             exact ⟨id, m, hname, Or.inr hmem⟩
       | constant | record | tagged | table | effectGroup | environment =>
-          simp only [UnitBody.ruftAuf, fnMass] at mem ⊢
+          simp only [ruftAufEinheit, fnMass] at mem ⊢
           exact ih n c mem
 
 /-- A closed formula decides to valid. -/
@@ -374,9 +374,9 @@ def gibtVCs (u : Ast.Unit) : Option (List VC) :=
 def keepsGehen : UnitBody before after → Bool
   | .done => true
   | .step (.function _ _ _ _ _ _ body _ _ _ vertrag) rest =>
-      vertrag.haelt.all (fun n => haeltGeprueft body.schreibtNamen n.val) && keepsGehen rest
+      vertrag.haelt.all (fun n => haeltGeprueft (schreibtNamenRumpf body) n.val) && keepsGehen rest
   | .step (.asyncFunction args) rest =>
-      args.1.vertrag.haelt.all (fun n => haeltGeprueft args.1.body.schreibtNamen n.val) &&
+      args.1.vertrag.haelt.all (fun n => haeltGeprueft (schreibtNamenRumpf args.1.body) n.val) &&
         keepsGehen rest
   | .step (.constant ..) rest | .step (.record ..) rest | .step (.tagged ..) rest
   | .step (.table ..) rest | .step (.effectGroup ..) rest | .step (.environment ..) rest =>
@@ -429,7 +429,7 @@ theorem dropsGehen_namen : ∀ (u : UnitBody before after)
 
 /-- All recursion measures of a unit. -/
 def pruefeDrops (u : Ast.Unit) : Bool :=
-  dropsGehen u.2 u.2.ruftAuf
+  dropsGehen u.2 (ruftAufEinheit u.2)
 
 /-- Every contract closes its measures with the `nat` principle. -/
 def pruefeFolge (u : Ast.Unit) : Bool :=
@@ -452,7 +452,7 @@ def pruefeVertrag (u : Ast.Unit) : Bool :=
 
 /-- Every recursive function of a checked unit carries a measure. -/
 theorem pruefeDrops_bedeutet (u : Ast.Unit) (h : pruefeDrops u = true)
-    (name : Identifier) (hrec : istRekursiv u.2.ruftAuf name.val = true) :
+    (name : Identifier) (hrec : istRekursiv (ruftAufEinheit u.2) name.val = true) :
     ∃ m : Bool, (∃ id : Identifier, id.val = name.val ∧ (id, m) ∈ fnMass u.2) ∧ m = true := by
   unfold istRekursiv at hrec
   simp only [erreichbarNamen] at hrec
@@ -461,12 +461,12 @@ theorem pruefeDrops_bedeutet (u : Ast.Unit) (h : pruefeDrops u = true)
   obtain ⟨hsrc, -⟩ := hcond
   obtain ⟨a, b⟩ := kante
   simp only [beq_iff_eq] at hsrc
-  have hmem' : (a, b) ∈ u.2.ruftAuf := (List.mem_filter.mp hmem).1
+  have hmem' : (a, b) ∈ (ruftAufEinheit u.2) := (List.mem_filter.mp hmem).1
   subst hsrc
   obtain ⟨id, m, hid, hfnmass⟩ := ruftAuf_quelle u.2 name.val b hmem'
   refine ⟨m, ⟨id, hid, hfnmass⟩, ?_⟩
-  have hdrop : dropsGehen u.2 u.2.ruftAuf = true := h
-  have hcheck := dropsGehen_namen u.2 u.2.ruftAuf hdrop id m hfnmass
+  have hdrop : dropsGehen u.2 (ruftAufEinheit u.2) = true := h
+  have hcheck := dropsGehen_namen u.2 (ruftAufEinheit u.2) hdrop id m hfnmass
   rw [hid, hrec] at hcheck
   have h1 : ((!true : Bool) || m) = m := by cases m <;> rfl
   rw [h1] at hcheck
