@@ -5,7 +5,7 @@
              environment party free. It is the premise of refinement, the six safety properties,
              NI, `Erasure` and `TimeIsolation`; only progress needs the full `Hardware`.
 
-  Row classification (§2.4). `Zeile` (Core/Katalog/Auswahl.lean) has twelve kinds; the table
+  Row classification (§2.4). `Zeile` (Core/Katalog/Auswahl.lean) has thirteen kinds; the table
   records the role of each kind and the `Hardware` field that carries it.
 
   | Zeile kind     | Class       | §2.4 role                                  | carried by / approved through |
@@ -21,15 +21,18 @@
   | `zufall _`     | hardware    | random sources                             | `Plattform.zufallZeilen`      |
   | `virtUnit`     | hardware    | privileged software, virtualization        | `VirtUnitAussage`             |
   | `iommu`        | hardware    | IOMMU                                      | `Plattform.zeilen`            |
-  | `endpoint _`   | environment | firmware services, guests, network peers,  | `Hardware.antwort`, `dma`     |
-  |                |             | confined devices, foreign callers          |                               |
+  | `endpoint _`   | environment | devices as silicon (fixing, `wirdFixiert`),| `Hardware.antwort`, `dma` (fixing only) |
+  |                |             | else firmware, guests, peers, foreign      | else none (unbounded events)  |
+  |                |             | callers (unbounded outside events)         |                               |
+  | `os`           | OS row      | host-OS syscall and scheduling contract    | `Hardware.antwort` (hosted only) |
 
-  `isHardwareRow` decides this table: every kind except `endpoint` is a hardware row. The
-  table is deliberately a classification of row KINDS. Several hardware rows that §2.4 lists
-  (memory ordering, hammering defences, fault envelopes, attestation hardware, and the identity
-  check of an unconfined DMA device) are not `Zeile` kinds at all; they live in the platform
-  profile or in separate row families (Rows/FaultEnvelope, Rows/Attestation, Rows/Hammering,
-  Rows/EccMemory). The delivery report names exactly where that boundary is blurry.
+  `isHardwareRow` decides this table: every kind except `endpoint` and `os` is a hardware
+  row. The table is deliberately a classification of row KINDS. Several hardware rows that
+  §2.4 lists (memory ordering, hammering defences, fault envelopes, attestation hardware,
+  and the identity check of an unconfined DMA device) are not `Zeile` kinds at all; they
+  live in the platform profile or in separate row families (Rows/FaultEnvelope,
+  Rows/Attestation, Rows/Hammering, Rows/EccMemory). The delivery report names exactly
+  where that boundary is blurry.
 -/
 module
 public import Core.Katalog.Lauf
@@ -59,9 +62,11 @@ structure HardwareCore (k : Katalog) (h : Umgebung) : Prop where
 def isHardwareRow : Zeile → Bool
   | .target | .cores | .interrupts | .mmu | .nativeFloat | .loader | .persistence
   | .dauer _ _ | .zufall _ | .virtUnit | .iommu => true
-  | .endpoint _ => false
+  | .endpoint _ | .os => false
 
 theorem isHardwareRow_endpoint_false (e : Endpunkt) : isHardwareRow (.endpoint e) = false := rfl
+
+theorem isHardwareRow_os_false : isHardwareRow .os = false := rfl
 
 theorem isHardwareRow_iommu_true : isHardwareRow .iommu = true := rfl
 

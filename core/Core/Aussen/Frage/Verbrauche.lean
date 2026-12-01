@@ -6,8 +6,8 @@
               (`RueckgabeArt`, `Antwort.uebersetzt`), not by a success constant; an answer of another
               kind or an error answer ends the context with a reason exit. The consume guard takes
               an answer only when it still carries its commit revalidation evidence
-              (`AntwortEreignis.gueltigBeiCommit`, bound over `ReihenStabil`); an invalid answer is
-              refused with a named halt and is not consumed.
+              (`AntwortEreignis.gueltigBeiCommit`, the same-event revalidation evidence);
+              an invalid answer is refused with a named halt and is not consumed.
 
               Closed here:
               * `VerbraucheKlasseAussage`, `VerbrauchePrivatAussage`, `VerbraucheFehlerGrundAussage`;
@@ -19,8 +19,8 @@
                  translated value and keeps the status; an untranslatable answer keeps the status
                  and continues at the `elsePc` of the form;
               * `VerbraucheGueltigBeiCommitPflichtAussage` (mittel): an atomic ok answer is valid at
-                its commit and carries that evidence, an arbitrary change outside the stable objects
-                destroys it, and the step refuses an answer without it.
+                its commit and carries that evidence, an arbitrary change destroys it, and the
+                step refuses an answer without it. No row states stability.
 
               Satisfiability (`…ErfuellbarAussage`) and non-triviality (`…NichtTrivialAussage`)
               accompany every bundle; all are proved, none by a witness run of a compiler.
@@ -144,16 +144,15 @@ def VerbraucheFehlerElseErfuellbarAussage : Prop :=
     AntwortEreignis.gueltigBeiCommit p ev ∧ Antwort.uebersetzt ev.question ev.reply = none
 
 /-- **A consume step is admitted only for an answer still valid at its commit.** An atomic ok answer
-    is valid at its commit snapshot and carries that evidence; a changed outside outside the stable
-    objects destroys it; and the step refuses an answer without the evidence with a named halt
-    without consuming it. Difficulty: mittel. Sketch: the first two conjuncts come from
+    is valid at its commit snapshot and carries that evidence; a changed outside destroys it;
+    and the step refuses an answer without the evidence with a named halt without consuming it.
+    No row states stability. Difficulty: mittel. Sketch: the first two conjuncts come from
     `gueltigBeiCommitPflicht` and the arbitrary-change rely, the third from `commitGueltig_von_atomar`,
     the fourth by unfolding `verbraucheNach`. -/
 def VerbraucheGueltigBeiCommitPflichtAussage : Prop :=
   (∀ (p : Plattform) (s : AussenSicht) (q : Frage) (a : Antwort),
     atomar p s q = .antwort a → a.result.isOk = true → GueltigBeiCommit p s q) ∧
   (∀ (p : Plattform) (s : AussenSicht) (q : Frage) (t : Zugriff) (mem : t ∈ q.zugriffe),
-    ¬ ReihenStabil p t.handle.origin.object →
     ∃ s₂ : AussenSicht, (∀ o, (s₂.objects o).alive = false) ∧ ¬ GueltigBeiCommit p s₂ q) ∧
   (∀ (p : Plattform) (s : AussenSicht) (q : Frage) (a : Antwort),
     atomar p s q = .antwort a → a.result.isOk = true → Antwort.commitGueltig p q a) ∧
@@ -226,8 +225,7 @@ theorem verbraucheEinmalLesen_erfuellbar : VerbraucheEinmalLesenErfuellbarAussag
   let a : Antwort := ⟨handle.origin, [handle.origin], .ok (.data [])⟩
   let ev : AntwortEreignis := ⟨0, 0, 0, q, a⟩
   refine ⟨ev, .x86_64, ?_, ?_⟩
-  · left
-    intro t mem
+  · intro t mem
     have singleton : t = (⟨handle, .read⟩ : Zugriff) := by
       have : t ∈ [⟨handle, .read⟩] := mem
       exact List.mem_singleton.mp this
@@ -244,7 +242,6 @@ theorem verbraucheEinmalLesen_nichtTrivial : VerbraucheEinmalLesenNichtTrivialAu
   refine ⟨ev, .x86_64, ?_, ?_⟩
   · exact Antwort.commitGueltig_nicht_leer .x86_64 q a rfl
       (⟨handle, .read⟩ : Zugriff) List.mem_cons_self
-      (hosted_nicht_stabil .x86_64 ⟨.hosted, 0⟩ rfl)
   · rfl
 
 /-- A fitting ok answer writes its translated value and keeps the status; an untranslatable answer
@@ -280,7 +277,6 @@ theorem verbraucheFehlerBeendet_refuted : ¬ VerbraucheFehlerBeendetUebertragAus
       Leerzustand, Maschine.Zustand.start, c, ev, beq_self_eq_true, List.filter_cons_of_pos,
       List.filter_nil, List.nil_append, List.append_nil, Nat.zero_add, List.getElem?_cons_zero]
   have hg : AntwortEreignis.gueltigBeiCommit (s.lokal c).platform ev := by
-    left
     intro t mem
     have singleton : t = (⟨handle, .read⟩ : Zugriff) := List.mem_singleton.mp mem
     subst singleton
@@ -306,8 +302,7 @@ theorem verbraucheFehlerBeendetUebertrag_erfuellbar :
   let a : Antwort := ⟨handle.origin, [handle.origin], .ok (.data [])⟩
   let ev : AntwortEreignis := ⟨0, 0, 0, q, a⟩
   refine ⟨ev, .x86_64, (AussenWert.data []).alsDynamisch, ?_, ?_⟩
-  · left
-    intro t mem
+  · intro t mem
     have singleton : t = (⟨handle, .read⟩ : Zugriff) := List.mem_singleton.mp mem
     subst singleton
     exact List.mem_cons_self
@@ -321,8 +316,7 @@ theorem verbraucheFehlerBeendetUebertrag_nichtTrivial :
   let a : Antwort := ⟨handle.origin, [handle.origin], .error .staleOrDenied⟩
   let ev : AntwortEreignis := ⟨0, 0, 0, q, a⟩
   refine ⟨ev, .x86_64, ?_, ?_⟩
-  · left
-    intro t mem
+  · intro t mem
     have singleton : t = (⟨handle, .read⟩ : Zugriff) := List.mem_singleton.mp mem
     subst singleton
     exact List.mem_cons_self

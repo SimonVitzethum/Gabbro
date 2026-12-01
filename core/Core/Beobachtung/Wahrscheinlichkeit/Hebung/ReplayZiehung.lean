@@ -56,7 +56,8 @@ theorem drawHwlauf_konform {k : Katalog} {h : Umgebung} (t : Nat) (endpunkt : En
     · intro e he
       change decide (e = endpunkt) = true at he
       rw [decide_eq_true_eq] at he
-      simpa only [he] using selected
+      subst he
+      exact Or.inl selected
     · intro offer
       cases offer with
       | inl medium => cases medium

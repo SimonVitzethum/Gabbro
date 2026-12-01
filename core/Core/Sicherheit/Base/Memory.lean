@@ -12,8 +12,10 @@ inductive BAccessScope where
   | deviceWindow
   deriving DecidableEq, Repr
 
-/-- A region ceiling: a bounded region refuses when full, an open region stays admitted because
-    its provider's contract carries freshness. -/
+/-- A region ceiling: a bounded region refuses when full, an open region stays admitted
+    with boundary-checked handover — the handed-out slot is disjoint from every held region
+    by the monotone counter (`FrischDisjunktAussage`) and first reads observe zero through
+    the boundary rule (`ErstleseNullAussage`). No provider contract contributes. -/
 inductive BRegionPolicy where
   | bounded
   | open

@@ -778,9 +778,11 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
     reordering); opacity and displacement micro-maps as layouts the traversal reads;
   - texture units: `texture.sample(t, coords, sampler)` and `texture.gather` over textures in a declared layout.
   On a target without such a unit the cell is ordinary GIR and tiles into vector cells, so the same source runs
-  everywhere and the unit only changes speed. A BVH or texture layout the vendor keeps undocumented can be built
-  only by the vendor's driver code, which is then a named environment row; a documented layout (AMD's BVH nodes,
-  linear and tiled texture formats) is built by the program.
+everywhere and the unit only changes speed. A BVH or texture layout the vendor keeps undocumented can be built
+only by the vendor's driver code: written in Gabbro it is program logic like any driver; outside the image its
+answers are unbounded outside events, checked at arrival, and no leg rests on them; a documented layout (AMD's
+BVH nodes,
+linear and tiled texture formats) is built by the program.
 - **Isolation.** The accelerator reaches only what its page tables map; the tables are written by `gs.map` under
   the row's format, with rights no wider than the lent region's. Without a trusted accelerator MMU the IOMMU
   (§4.12) confines it. `take back` requires the unmap and the flush of the accelerator's translation caches; a
@@ -788,10 +790,10 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
   kernels: secret storage in `group` and `private` memory is overwritten at the end of its group.
 - **Targets.** An accelerator family is a target table of GIR (wave width as vector length, register files as
   location counts, scopes, matrix, ray and texture cells) with rows measured by M on the accelerator. Families with
-  a documented ISA (AMD RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is reachable only
-  through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
-   an environment row; the checked meaning of the kernel and the guarantees of the driver hold either way, and the
-   device-side bytes rest on that row.
+   a documented ISA (AMD RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is reachable only
+through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
+an outside-software row: its output is checked like every module load (genuine by the program's own hash or
+attestation, §2.1), and no guarantee rests on the row itself.
 - **Ray tracing pipelines (current state).** The declaration
   `raytrace NAME for FAMILY { geometry …; miss M; payload P, attributes A; max depth n; }` binds one hit-program
   body per geometry kind and role (`closest` writes the payload and releases it before the next bounce, `any`
@@ -804,8 +806,8 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
   payload writers, cost and release discipline from the hit bodies, the geometry kinds per body, instances from
   built structures only, and refuses the NVIDIA family as an accelerator selection (vendor component as
   environment row); AMD and Intel rows grant the ray units, and without a unit the same cells run as vector
-  code. Callables are ordinary functions. Modelled in
-  `core/Core/Ast/LowLevel/Accel/Raytrace/` with a pathtracer-shaped satisfiability instance.
+   code. Callables are ordinary functions. Modelled in
+   `core/Core/Ast/LowLevel/Accel/Raytrace/` with a pathtracer-shaped satisfiability instance.
 
 ### 4.20.1 Rendering: geometry, fragment, pipeline, draw
 

@@ -70,13 +70,12 @@ def FrageSimNichtTrivialAussage : Prop :=
 
 /-- **Validity at commit, as a checker duty.** A successful atomic answer establishes
     `GueltigBeiCommit` at its commit snapshot; an effect whose authorisation rests only
-    on an earlier answer finds the same question invalid on a changed outside, unless a
-    row states stability. -/
+    on an earlier answer finds the same question invalid on a changed outside. No row
+    states stability. -/
 def GueltigBeiCommitPflichtAussage : Prop :=
   (∀ (p : Plattform) (s : AussenSicht) (q : Frage) (a : Antwort),
     atomar p s q = .antwort a → a.result.isOk = true → GueltigBeiCommit p s q) ∧
   (∀ (p : Plattform) (s₁ : AussenSicht) (q : Frage) (t : Zugriff) (mem : t ∈ q.zugriffe),
-    ¬ ReihenStabil p t.handle.origin.object →
     ∃ s₂ : AussenSicht, (∀ o, (s₂.objects o).alive = false) ∧ ¬ GueltigBeiCommit p s₂ q)
 
 /-- A hosted read is valid at commit. -/
