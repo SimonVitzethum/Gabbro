@@ -41,11 +41,14 @@ theorem sbtRoleEntries_ok (idx : Nat) (kind : RtGeomKind) (role : Nat)
       sbtEntryOk entry.kind entry.role = true := by
   cases prog with
   | none =>
-      simp only [sbtRoleEntries, List.not_mem_nil, IsEmpty.forall_iff]
+      simp only [sbtRoleEntries, List.not_mem_nil]
+      intro entry hmem
+      cases hmem
   | some p =>
       intro entry hmem
       simp only [sbtRoleEntries, List.mem_singleton] at hmem
       subst hmem
+      show sbtEntryOk kind role = true
       simp only [sbtEntryOk]
       cases hr : role == 2 with
       | true =>
@@ -75,11 +78,13 @@ theorem sbtSlotEntries_ok (idx : Nat) (slot : RtGeomSlot)
   cases kind with
   | triangle =>
       have hi : intersect = none := by
-        cases intersect with
+        cases hInt : intersect with
         | none => rfl
         | some p =>
-            simp only [hitKindOk, Option.isNone_some, Bool.false_and,
-              reduceCtorEq] at h
+            have hfalse : hitKindOk ⟨.triangle, closest, anyHit, some p⟩ = false := by
+              rfl
+            rw [hInt] at h
+            rw [hfalse] at h
             cases h
       have hempty : sbtRoleEntries idx .triangle 2 intersect = [] := by
         simp only [hi, sbtRoleEntries]
@@ -91,25 +96,25 @@ theorem sbtSlotEntries_ok (idx : Nat) (slot : RtGeomSlot)
       · exact sbtRoleEntries_ok idx .triangle 1 anyHit (h01 1 (Or.inr rfl)) entry h1
   | sphere =>
       intro entry hmem
-      simp only [List.mem_append] at hmem
-      rcases hmem with h0 | h1 | h2
+      rcases List.mem_append.mp hmem with h0 | hBC
       · exact sbtRoleEntries_ok idx .sphere 0 closest (h01 0 (Or.inl rfl)) entry h0
-      · exact sbtRoleEntries_ok idx .sphere 1 anyHit (h01 1 (Or.inr rfl)) entry h1
-      · exact sbtRoleEntries_ok idx .sphere 2 intersect (fun _ => by decide) entry h2
+      · rcases List.mem_append.mp hBC with h1 | h2
+        · exact sbtRoleEntries_ok idx .sphere 1 anyHit (h01 1 (Or.inr rfl)) entry h1
+        · exact sbtRoleEntries_ok idx .sphere 2 intersect (fun _ => by decide) entry h2
   | curve =>
       intro entry hmem
-      simp only [List.mem_append] at hmem
-      rcases hmem with h0 | h1 | h2
+      rcases List.mem_append.mp hmem with h0 | hBC
       · exact sbtRoleEntries_ok idx .curve 0 closest (h01 0 (Or.inl rfl)) entry h0
-      · exact sbtRoleEntries_ok idx .curve 1 anyHit (h01 1 (Or.inr rfl)) entry h1
-      · exact sbtRoleEntries_ok idx .curve 2 intersect (fun _ => by decide) entry h2
+      · rcases List.mem_append.mp hBC with h1 | h2
+        · exact sbtRoleEntries_ok idx .curve 1 anyHit (h01 1 (Or.inr rfl)) entry h1
+        · exact sbtRoleEntries_ok idx .curve 2 intersect (fun _ => by decide) entry h2
   | custom =>
       intro entry hmem
-      simp only [List.mem_append] at hmem
-      rcases hmem with h0 | h1 | h2
+      rcases List.mem_append.mp hmem with h0 | hBC
       · exact sbtRoleEntries_ok idx .custom 0 closest (h01 0 (Or.inl rfl)) entry h0
-      · exact sbtRoleEntries_ok idx .custom 1 anyHit (h01 1 (Or.inr rfl)) entry h1
-      · exact sbtRoleEntries_ok idx .custom 2 intersect (fun _ => by decide) entry h2
+      · rcases List.mem_append.mp hBC with h1 | h2
+        · exact sbtRoleEntries_ok idx .custom 1 anyHit (h01 1 (Or.inr rfl)) entry h1
+        · exact sbtRoleEntries_ok idx .custom 2 intersect (fun _ => by decide) entry h2
 
 /-- Every entry of the generated table matches its geometry. -/
 theorem sbtFromDeclAux_ok (idx : Nat) (geoms : List RtGeomSlot)
@@ -118,19 +123,22 @@ theorem sbtFromDeclAux_ok (idx : Nat) (geoms : List RtGeomSlot)
       sbtEntryOk entry.kind entry.role = true := by
   induction geoms generalizing idx with
   | nil =>
-      simp only [sbtFromDeclAux, List.not_mem_nil, IsEmpty.forall_iff]
+      simp only [sbtFromDeclAux, List.not_mem_nil]
+      intro entry hmem
+      cases hmem
   | cons slot rest ih =>
       have hslot : hitKindOk slot = true ∧ geomsOk rest = true :=
         (Bool.and_eq_true _ _).mp h
       intro entry hmem
-      simp only [sbtFromDeclAux, List.mem_append] at hmem
-      rcases hmem with h0 | h1 | h2 | hrest
+      rcases List.mem_append.mp hmem with h0 | hBCD
       · exact sbtSlotEntries_ok idx slot hslot.1 entry
           (List.mem_append.mpr (Or.inl h0))
-      · exact sbtSlotEntries_ok idx slot hslot.1 entry
-          (List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inl h1))))
-      · exact sbtSlotEntries_ok idx slot hslot.1 entry
-          (List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inr h2))))
-      · exact ih (idx + 1) hslot.2 entry hrest
+      · rcases List.mem_append.mp hBCD with h1 | hCD
+        · exact sbtSlotEntries_ok idx slot hslot.1 entry
+            (List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inl h1))))
+        · rcases List.mem_append.mp hCD with h2 | hrest
+          · exact sbtSlotEntries_ok idx slot hslot.1 entry
+              (List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inr h2))))
+          · exact ih (idx + 1) hslot.2 entry hrest
 
 end Gabbro.Core.Ast.LowLevel.Raytracing
