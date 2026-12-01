@@ -171,7 +171,16 @@ theorem rtDepthBound : RtDepthBoundAussage := by
       rw [hok] at hcon
       cases hcon
     rw [if_neg hc, if_neg hb] at heval
-    cases hres : result <;> cases heval <;> exact ⟨rfl, rfl⟩
+    cases hres : result with
+    | ignore =>
+        cases heval
+        exact ⟨rfl, rfl⟩
+    | accept =>
+        cases heval
+        exact ⟨rfl, rfl⟩
+    | terminate =>
+        cases heval
+        exact ⟨rfl, rfl⟩
   · intro state geom body result handler hdepth
     have hdec : decide (state.depth + (bodyTraceCalls body + 1) ≤
         declDepthBound state.geoms) = false :=
@@ -205,7 +214,16 @@ theorem rtCostBound : RtCostBoundAussage := by
             cases hchan
         | true =>
             simp only [eq_self_iff_true, hc, reduceCtorEq, if_false, hb, if_false] at heval
-            cases hres : result <;> cases heval <;> rfl
+            cases hres : result with
+            | ignore =>
+                cases heval
+                rfl
+            | accept =>
+                cases heval
+                rfl
+            | terminate =>
+                cases heval
+                rfl
   · intro state geom body isClosest result handler hcost
     have hdec : decide (state.cost + (bodyCost body + 1) ≤
         state.dispatch.budget) = false :=
