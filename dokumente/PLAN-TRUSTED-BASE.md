@@ -79,6 +79,8 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 | cryptographic hygiene | `cryptoHygienic` | `cryptoHygiene` |
 | erasure | `erasure` | `erasure` |
 | budgets | `budgetsMet` | `budgetsMet` |
+| order obligations | `required` | `required` |
+| crash consistency | `crashConsistent` | `crashConsistent` |
 | noninterference, time isolation (relational) | `NI`, `TimeIsolation` | `Relational` |
 
 ## 4. Work, in order
@@ -86,16 +88,19 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 Each step is done when the named theorems build on `dev`, `#print axioms` of each shows only the three standard
 axioms, and the guard (layout, standalone imports, pins) is green.
 
-1. **Base A.** Done: an abstract CPU with 22 step kinds, the per-step guarantees above, `Simulation`,
+1. **Base A.** Done: an abstract CPU with 26 step kinds, the per-step guarantees above, `Simulation`,
    `Realization`, one refutation and one independence theorem per guarantee. Fixed on the way: a new allocation
    zeroes its words; `Correct` is stated over the path taken and includes race freedom, budgets and progress
    without stuck states; a question is asked once.
-2. **Base B.** Done: 22 event kinds, 16 guarantees in `Consistent`, `guaranteesIndependent`, `everyEventOccurs`,
+2. **Base B.** Done: 26 event kinds, 18 guarantees in `Consistent`, `guaranteesIndependent`, `everyEventOccurs`,
    `nonVacuousB`. Fixed on the way: the nonce guarantee is value-based, a join needs an ended context, a revoke
    ends the life of its cell.
-3. **Generic building blocks.** Order obligations (`mark` of a point, `require` of a marked point, with a
-   synchronisation from the mark to the requirement in B), durability and crash, and the hand-over of a handle
-   to another context with its synchronisation in B; refutation and independence for every new guarantee.
+3. **Generic building blocks.** Done: order obligations (`mark` of a point, `require` of a marked point; in B
+   the mark is handed to the requirement), durability and crash (A tracks unpersisted writes per context; in B
+   every event is handed to a later crash), and the hand-over of a handle to another context (in B the grant is
+   handed to every later event of the receiver). B has 18 independent guarantees, A 15 step guarantees; each is
+   refuted by a run that breaks only it. Barriers, device phases, declared jumps, suspension, erase-before-reuse
+   and unmap-before-reuse are mapped onto order obligations by the abstraction.
 4. **The ideal run `I` in the trusted base.** The generic construction from a step relation with marked
    linearisation points: whole error-free units, catalogue events unchanged; the model supplies `Impl`.
 5. **Differences of A and B.** Decide each by the stronger variant in both: handing a handle to another context
