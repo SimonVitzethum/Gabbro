@@ -189,7 +189,7 @@ theorem ruftAuf_quelle : ∀ (u : UnitBody before after) (n c : List Char),
       intro n c mem
       cases first with
       | function name _ _ _ _ decreases _ _ _ _ _ =>
-          simp only [ruftAufEinheit, List.mem_append, fnMass, List.mem_cons]
+          simp only [ruftAufEinheit, List.mem_append, fnMass, List.mem_cons] at mem ⊢
           rcases mem with hmem | hmem
           · obtain ⟨site, _, heq⟩ := List.mem_map.mp hmem
             obtain ⟨rfl, _⟩ := heq
@@ -197,7 +197,7 @@ theorem ruftAuf_quelle : ∀ (u : UnitBody before after) (n c : List Char),
           · obtain ⟨id, m, hname, hmem⟩ := ih n c hmem
             exact ⟨id, m, hname, Or.inr hmem⟩
       | asyncFunction args =>
-          simp only [ruftAufEinheit, List.mem_append, fnMass, List.mem_cons]
+          simp only [ruftAufEinheit, List.mem_append, fnMass, List.mem_cons] at mem ⊢
           rcases mem with hmem | hmem
           · obtain ⟨site, _, heq⟩ := List.mem_map.mp hmem
             obtain ⟨rfl, _⟩ := heq
@@ -299,11 +299,16 @@ def brauchtVCs (u : Ast.Unit) : Option (List VC) :=
                         | none => none
                         | some vc => some (vc :: vcs)) (some [])
 
+/-- The end-of-body scope length of a base block. -/
+def bblockEndLen {result : Option (Ty .value)} {before after : Scope}
+    (_ : BBlock result before after) : Nat :=
+  after.length
+
 /-- The end-of-body scope length of a base body. -/
 def bracedEndLen {result : Option (Ty .value)} {before : Scope}
     (b : BBraced result before) : Nat :=
   match b with
-  | .braces (body : BBlock result before after) => after.length
+  | .braces body => bblockEndLen body
 
 /-- The ensures VC of one function: its body must establish the postcondition
     from the precondition. Call-free bodies only; nested contracts are open. -/
@@ -433,7 +438,7 @@ def pruefeDrops (u : Ast.Unit) : Bool :=
 
 /-- Every contract closes its measures with the `nat` principle. -/
 def pruefeFolge (u : Ast.Unit) : Bool :=
-  u.2.vertraege.all (fun e => decide (e.vertrag.folge = .nat))
+  u.2.vertraege.all (fun e => match e.vertrag.folge with | .nat => true | _ => false)
 
 /-- All verification conditions of the contracts of a unit. -/
 def sammleVCs (u : Ast.Unit) : Option (List VC) :=
@@ -462,7 +467,7 @@ theorem pruefeDrops_bedeutet (u : Ast.Unit) (h : pruefeDrops u = true)
   obtain ⟨a, b⟩ := kante
   simp only [beq_iff_eq] at hsrc
   have hmem' : (a, b) ∈ (ruftAufEinheit u.2) := (List.mem_filter.mp hmem).1
-  subst hsrc
+  cases hsrc
   obtain ⟨id, m, hid, hfnmass⟩ := ruftAuf_quelle u.2 name.val b hmem'
   refine ⟨m, ⟨id, hid, hfnmass⟩, ?_⟩
   have hdrop : dropsGehen u.2 (ruftAufEinheit u.2) = true := h
