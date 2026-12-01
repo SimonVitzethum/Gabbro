@@ -12,26 +12,39 @@ private def gemmKernel : PerfKernel :=
   ⟨128, 128, 2, false, false, some 100000⟩
 
 private def gemmState : PerfState :=
-  { clusterSize := 2, formats := [.f16, .bf16, .tf32, .f8],
+  { clusterSize := 2
+    formats := [.f16, .bf16, .tf32, .f8]
     buffers := [4, 5, 6] }
 
 private def reduceState : PerfState :=
-  { lanes := [0, 1, 2], laneVals := fun _ lane => lane + 10,
+  { lanes := [0, 1, 2]
+    laneVals := fun _ lane => lane + 10
     scalars := fun _ => 0 }
 
 private def pipeStart : PerfState :=
   { buffers := [8, 9] }
 
 private def pipeIssued : PerfState :=
-  { buffers := [8, 9], pending := [9], tokens := [(0, false)],
-    tokenDest := [(0, 9)], nextToken := 1, pc := 1 }
+  { buffers := [8, 9]
+    pending := [9]
+    tokens := [(0, false)]
+    tokenDest := [(0, 9)]
+    nextToken := 1
+    pc := 1 }
 
 private def pipeArrived : PerfState :=
-  { buffers := [8, 9], pending := [9], tokens := [(0, true)],
-    tokenDest := [(0, 9)], nextToken := 1, pc := 1 }
+  { buffers := [8, 9]
+    pending := [9]
+    tokens := [(0, true)]
+    tokenDest := [(0, 9)]
+    nextToken := 1
+    pc := 1 }
 
 private def pipeDone : PerfState :=
-  { buffers := [8, 9], tokens := [(0, true)], nextToken := 1, pc := 2 }
+  { buffers := [8, 9]
+    tokens := [(0, true)]
+    nextToken := 1
+    pc := 2 }
 
 /-- A GEMM kernel with a two-group cluster and a warpgroup matrix operation:
     its declaration is accepted, the f16 format is admitted on its held tiles
