@@ -196,9 +196,9 @@ def entryFor : BName → ConstructorEntry
   | .deviceLend => ⟨.deviceLend, .external, ["LowLevel.DeviceLoan.LendSource"]⟩
   | .deviceTakeBack => ⟨.deviceTakeBack, .external, ["LowLevel.DeviceLoan.TakeBackSource"]⟩
   | .map => ⟨.map, .external, ["MemForm.mapSpace", "MemForm.newSpace"]⟩
-  | .unmap => ⟨.unmap, .external, ["MemForm.unmapSpace"]⟩
+  | .unmap => ⟨.unmap, .external, ["MemForm.unmapSpace", "MemForm.unmapIoSpace"]⟩
   | .protect => ⟨.protect, .external, ["MemForm.protectSpace"]⟩
-  | .flush => ⟨.flush, .external, ["MemForm.flushSpace"]⟩
+  | .flush => ⟨.flush, .external, ["MemForm.flushSpace", "MemForm.flushIoSpace"]⟩
   | .stateDecl => ⟨.stateDecl, .external, ["ExecForm.stateDecl"]⟩
   | .jump => ⟨.jump, .external, ["ExecForm.jump"]⟩
   | .jumpLong => ⟨.jumpLong, .external, ["ExecForm.jumpLong"]⟩
