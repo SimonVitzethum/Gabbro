@@ -216,8 +216,8 @@ theorem perfRun_reduce_aux : ∀ (dispatch : AccelDispatchState)
       rcases hmem with hstep | hmem
       · have hfold := evaluateSubgroup_reduceFold step.pre rop x pred lane
           handler hne hfreeX hfreePred
-        rw [hop, huni] at heq
-        simp only [perfExecOp_subgroup_eq, Bool.not_true, if_false] at heq
+        rw [hop, huni, perfExecOp_subgroup_eq] at heq
+        simp only [Bool.not_true, if_false] at heq
         rw [hfold, forceElse_some] at heq
         simp only [Prod.mk.injEq] at heq
         exact heq.2.symm
@@ -262,8 +262,8 @@ theorem perfRun_scan_aux : ∀ (dispatch : AccelDispatchState)
       rcases hmem with hstep | hmem
       · have hfold := evaluateSubgroup_scanFold step.pre rop x pred lane
           handler hne hfreeX hfreePred
-        rw [hop, huni] at heq
-        simp only [perfExecOp_subgroup_eq, Bool.not_true, if_false] at heq
+        rw [hop, huni, perfExecOp_subgroup_eq] at heq
+        simp only [Bool.not_true, if_false] at heq
         rw [hfold, forceElse_some] at heq
         simp only [Prod.mk.injEq] at heq
         exact heq.2.symm
