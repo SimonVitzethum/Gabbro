@@ -145,14 +145,14 @@ theorem render_completion : RenderCompletionAussage := by
   cases hfind : s.submitted.find? (fun e => e.1 == pipe) with
   | none =>
       simp only [hfind] at heval
+      cases heval
   | some found =>
       simp only [hfind] at heval
       by_cases hready : s.completionAnswer = true ∧ s.fenceValue ≥ found.2
       · simp only [if_pos hready] at heval
         cases heval
         have hmem : found ∈ s.submitted := List.mem_of_find?_eq_some hfind
-        have hpred : found.1 == pipe = true :=
-          List.find?_some (p := fun e : Nat × Nat => e.1 == pipe) hfind
+        have hpred := List.find?_some (p := fun e : Nat × Nat => e.1 == pipe) hfind
         have hfst : found.1 = pipe := beq_iff_eq.mp hpred
         have hlast : found ∈ found :: s.completed := List.Mem.head _
         exact ⟨hmem, hfst, hready.2, hlast⟩
