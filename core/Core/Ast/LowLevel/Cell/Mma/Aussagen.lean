@@ -14,8 +14,14 @@ open Gabbro.Core.Text Gabbro.Core.Katalog.Mma Katalog
     `else` channel runs when the row does not carry the format. -/
 structure MmaKernel where
   format : MmaFormat
-  m n k : Nat
-  a b c out otherwise : Identifier
+  m : Nat
+  n : Nat
+  k : Nat
+  a : Identifier
+  b : Identifier
+  c : Identifier
+  out : Identifier
+  otherwise : Identifier
   reihe : MmaReihe
 
 def MmaKernel.baum (kern : MmaKernel) : CellTree .mma :=
