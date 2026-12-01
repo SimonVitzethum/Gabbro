@@ -34,7 +34,10 @@ abbrev VCList := List VC
 def VCsValid (vcs : VCList) : Prop :=
   ∀ vc ∈ vcs, Gabbro.Core.Annahme.Klausel.decide vc.formula = Decision.valid
 
-/-- Substitute a clause variable by a term in a term. Old-snapshot variables are not substituted. -/
+/-- Substitute a clause variable by a term in a term. Old-snapshot variables are
+    never substituted. Every variable sort substitutes uniformly, so a substituted
+    formula stays inside the clause language for integer, boolean, bit-vector,
+    array and set arguments alike. -/
 def substTerm (i : Nat) (t : Term) : Term → Term
   | .intLit z => .intLit z
   | .intVar j => if j = i then t else .intVar j
@@ -43,16 +46,16 @@ def substTerm (i : Nat) (t : Term) : Term → Term
   | .intNeg a => .intNeg (substTerm i t a)
   | .intMulConst k a => .intMulConst k (substTerm i t a)
   | .boolLit b => .boolLit b
-  | .boolVar j => .boolVar j
+  | .boolVar j => if j = i then t else .boolVar j
   | .bitLit w v => .bitLit w v
-  | .bitVar j => .bitVar j
+  | .bitVar j => if j = i then t else .bitVar j
   | .bitAdd a b => .bitAdd (substTerm i t a) (substTerm i t b)
   | .bitNot a => .bitNot (substTerm i t a)
-  | .arrVar j => .arrVar j
+  | .arrVar j => if j = i then t else .arrVar j
   | .arrSelect a b => .arrSelect (substTerm i t a) (substTerm i t b)
   | .arrStore a b c => .arrStore (substTerm i t a) (substTerm i t b) (substTerm i t c)
   | .ufApp f k a => .ufApp f k (substTerm i t a)
-  | .setVar j => .setVar j
+  | .setVar j => if j = i then t else .setVar j
   | .setEmpty => .setEmpty
   | .setInsert a b => .setInsert (substTerm i t a) (substTerm i t b)
   | .setCard a => .setCard (substTerm i t a)

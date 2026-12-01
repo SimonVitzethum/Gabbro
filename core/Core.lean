@@ -266,6 +266,12 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursRun
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursWellFormed
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursHolds
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursLive
+public import Core.Annahme.Klausel.Vertrag.Daten
+public import Core.Annahme.Klausel.Vertrag.Ersetzung
+public import Core.Annahme.Klausel.Vertrag.Vereinbarung
+public import Core.Annahme.Klausel.Vertrag.Auswertung
+public import Core.Annahme.Klausel.Vertrag.Pruefung
+public import Core.Annahme.Klausel.Vertrag.Aussagen
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Independence

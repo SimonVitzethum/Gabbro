@@ -4,6 +4,7 @@ public import Core.Ast.Block
 public import Core.Ast.LowLevel.Syntax
 public import Core.Ast.Aggregate.Carrier.Grammar
 public import Core.Ast.Aggregate.Carrier.Effects.Grammar
+public import Core.Ast.Declaration.Vertrag.Klauseln
 
 @[expose] public section
 
@@ -36,14 +37,17 @@ inductive DeclReads (before : Scope) : List Token → Declaration before → Lis
       (body : BracedBlock (writtenResult result) (functionScope before parameters))
       (distinct : (parameters.map (fun p => p.name.val)).Nodup)
       (returns : result.isSome = true → body.returns = true)
-      (effects : Option (EffectClause before parameters)) :
+      (effects : Option (EffectClause before parameters))
+      (vertrag : FnVertrag before parameters) :
       ParamsRead before input parameters afterParams →
       ResultReads before afterParams result afterResult →
       EffectClauseReads before parameters afterResult effects afterEffects →
       MeasureReads (functionScope before parameters) afterEffects measure afterMeasure →
-      BlockReads (writtenResult result) (functionScope before parameters) afterMeasure body rest →
+      vertragReads before parameters afterMeasure vertrag afterVertrag →
+      BlockReads (writtenResult result) (functionScope before parameters) afterVertrag body rest →
       DeclReads before (keyword "fn" :: .word name.val :: openParen :: input)
-        ⟨before, .function name ordinary parameters result valid measure body distinct returns effects⟩ rest
+        ⟨before, .function name ordinary parameters result valid measure body distinct returns effects
+          vertrag⟩ rest
   | record (exported : Bool) (name : Identifier) (valid : ∀ member ∈ fields, member.written.valid before)
       (distinct : ((recordLabels fields).map Subtype.val).Nodup) :
       RecordMembersRead before input fields (semicolon :: rest) →
@@ -82,16 +86,18 @@ def measurePieces : Option (Measure scope) → List PrintedToken
 def functionPieces (name : Identifier) (parameters : List (Parameter before))
     (result : Option WrittenType) (measure : Option (Measure (functionScope before parameters)))
     (body : BracedBlock (writtenResult result) (functionScope before parameters))
-    (effects : Option (EffectClause before parameters)) : List PrintedToken :=
+    (effects : Option (EffectClause before parameters))
+    (vertrag : FnVertrag before parameters := FnVertrag.leer parameters) : List PrintedToken :=
   [printFn, name.print, printOpen] ++ commaSeparated (parameters.map Parameter.printPieces) ++
-    [printClose] ++ resultPieces result ++ effectClausePieces effects ++ measurePieces measure ++ body.printPieces
+    [printClose] ++ resultPieces result ++ effectClausePieces effects ++ measurePieces measure ++
+    vertragPieces vertrag ++ body.printPieces
 
 def Decl.printPieces : Decl before after → List PrintedToken
   | .constant name _ written _ value _ _ =>
     [printConst, name.print, printColon] ++ written.printPieces ++ [printAssignment] ++
       value.printPieces ++ [printSemicolon]
-  | .function name _ parameters result _ measure body _ _ effects =>
-    functionPieces name parameters result measure body effects
+  | .function name _ parameters result _ measure body _ _ effects vertrag =>
+      functionPieces name parameters result measure body effects vertrag
   | .record exported name fields _ _ =>
     recordDeclarationHead exported ++ [name.print, printAssignment, printOpenBrace] ++
       fields.flatMap RecordMember.printPieces ++ [printCloseBrace, printSemicolon]
@@ -106,6 +112,7 @@ def Decl.printPieces : Decl before after → List PrintedToken
   | .environment name abi row secret => LowLevel.printEnvironment name abi row secret
   | .asyncFunction a =>
     printAsync :: functionPieces a.1.name a.1.parameters a.1.result a.1.measure a.1.body a.1.effects
+      a.1.vertrag
 
 theorem ResultReads.deterministic (read : ResultReads before input result rest) :
     ∀ {result' rest'}, ResultReads before input result' rest' → result = result' ∧ rest = rest' := by
