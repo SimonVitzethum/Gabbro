@@ -137,8 +137,8 @@ theorem antwort_sicher {H ρ t a}
     cases Ereignis.antwort.inj commit.1
     have antwort := angebot.2.1.2
     rw [angebot.1, politik] at antwort
-    exact ⟨erlaubt.1, fun fixiert => aktuell hardware antwort commit.2 fixiert,
-      fun _ historie gleich fixiert => aktuell historie.1 gleich commit.2 fixiert⟩
+    exact ⟨erlaubt.1, fun fixiert => ⟨aktuell hardware antwort commit.2 fixiert,
+      fun _ historie gleich => aktuell historie.1 gleich commit.2 fixiert⟩⟩
   · rw [ziel]
     exact fun q member => Nat.lt_succ_of_lt (alt q member)
   · rw [ziel]
