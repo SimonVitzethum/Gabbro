@@ -46,4 +46,11 @@ theorem sicherheit_rahmen (P : Katalog.Plattform) (B : FormBeleg) :
   sicherheitAusTeilen P B (sicherheitAkzeptiert P Ast.Semantik.zugriffSicherBeweis)
     (sicherheitNichtLeerInstanz P B)
 
+/-- EVERY ACCEPTED ELABORATED UNIT IS SAFE, UNCONDITIONALLY (the pinned
+    `SicherheitAkzeptiertAussage`): the frame-only case by `sicherheitAkzeptiert_rein`,
+    the access case by the proved `zugriffSicherBeweis`. -/
+theorem sicherheitAkzeptiert_unbedingt (P : Katalog.Plattform) :
+    SicherheitAkzeptiertAussage P :=
+  sicherheitAkzeptiert P Ast.Semantik.zugriffSicherBeweis
+
 end Gabbro.Core.Ziel.Korrektheit
