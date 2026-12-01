@@ -211,17 +211,17 @@ theorem perfRunCost_le_bodyCost_aux : ∀ (dispatch : AccelDispatchState)
       exact Nat.zero_le _
   | case2 dispatch s instr rest uniform ih =>
       rw [perfExecBody_op2]
-      simp only [perfRunCost, perfStepCost, perfBodyCost, perfStmtCost]
+      simp only [perfRunCost, perfStepCost, perfBodyCost]
       exact Nat.add_le_add_left ih _
   | case3 dispatch s cond thenB elseB rest uniform hcond ih_then ih_rest =>
       rw [perfExecBody_branchTrue _ _ _ _ _ _ _ hcond, perfRunCost_append]
-      simp only [perfBodyCost, perfStmtCost]
+      simp only [perfBodyCost]
       have ht := ih_then
       have hr := ih_rest
       omega
   | case4 dispatch s cond thenB elseB rest uniform hcond ih_else ih_rest =>
       rw [perfExecBody_branchFalse _ _ _ _ _ _ _ hcond, perfRunCost_append]
-      simp only [perfBodyCost, perfStmtCost]
+      simp only [perfBodyCost]
       have he := ih_else
       have hr := ih_rest
       omega

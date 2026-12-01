@@ -75,13 +75,13 @@ def perfOpCost : PerfCellInstruction → Nat
   | .wgmma _ _ _ _ _ _ _ => 16
   | .warpSplit _ _ _ _ => 1
 
-def perfStmtCost : PerfStmt → Nat
-  | .op instr => perfOpCost instr
-  | .branch _ thenB elseB => 1 + perfBodyCost thenB + perfBodyCost elseB
-
+/-- The worst-case cost of a body: straight-line cost plus, for a branch,
+    one plus the cost of both sides. -/
 def perfBodyCost : PerfBody → Nat
   | [] => 0
-  | stmt :: rest => perfStmtCost stmt + perfBodyCost rest
+  | .op instr :: rest => perfOpCost instr + perfBodyCost rest
+  | .branch _ thenB elseB :: rest =>
+      (1 + perfBodyCost thenB + perfBodyCost elseB) + perfBodyCost rest
 
 /-- Convergence from the control flow: subgroup operations and cluster
     barriers occur only under a uniform prefix. A branch on a lane-dependent
@@ -127,7 +127,8 @@ def perfStmtsDisciplined : PerfBody → List (Nat × Nat) → Option (List (Nat 
   | .branch _ thenB elseB :: rest, guards =>
       match perfStmtsDisciplined thenB guards, perfStmtsDisciplined elseB guards with
       | some guards₁, some guards₂ =>
-          if guards₁ == guards₂ then perfStmtsDisciplined rest guards₁ else none
+          if decide (guards₁ = guards₂) then perfStmtsDisciplined rest guards₁
+          else none
       | _, _ => none
 
 /-- A disciplined body issues every token, waits every issued token on all
