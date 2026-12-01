@@ -136,7 +136,7 @@ def massSpanne (intervall : Int × Int) : Nat :=
 /-- Function lookup by name over the unit body. -/
 def findeKern : UnitBody before after → Identifier → Option FunktionsKern
   | .done, _ => none
-  | .step (.function name _ _ _ _ decreases body _ _ _) next, want =>
+  | .step (.function name _ _ _ _ decreases body _ _ _ _) next, want =>
     if name.val == want.val then
       some ⟨⟨_, _, body⟩, decreases⟩
     else findeKern next want
@@ -145,7 +145,7 @@ def findeKern : UnitBody before after → Identifier → Option FunktionsKern
 /-- The names of all functions declared by a unit body. -/
 def alleFunktionen : UnitBody before after → List Identifier
   | .done => []
-  | .step (.function name _ _ _ _ _ _ _ _ _) next => name :: alleFunktionen next
+  | .step (.function name _ _ _ _ _ _ _ _ _ _) next => name :: alleFunktionen next
   | .step _ next => alleFunktionen next
 
 /-- Every synchronous source definition contributes its name to the elaborated header table. -/
@@ -156,7 +156,7 @@ theorem alleFunktionen_sublist (body : UnitBody before after) :
   | step first rest ih =>
     rw [unitBody, Fragment.funktionsnamen_anhaengen]
     cases first <;> simp only [alleFunktionen]
-    case function name ordinary parameters result valid decreases body distinct returns effects =>
+    case function name ordinary parameters result valid decreases body distinct returns effects vertrag =>
       let code := functionCode result decreases body
       let header := Fragment.einzel (functionInstruction _ name parameters result decreases.isSome code
         (declaredEffects effects))
