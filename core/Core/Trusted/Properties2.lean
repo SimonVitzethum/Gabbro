@@ -68,12 +68,13 @@ def ctEqDurAt (d : Nat) (_ : State) : Step → Prop
 /-- Constant time in a run: every comparison takes the declared duration `d` (`ctEqDurAt`). -/
 def ConstTime (d : Nat) (init : State) (steps : Run) : Prop := AllSteps init steps (ctEqDurAt d)
 
-/-- A barrier is passed only when every other member of its group has arrived, and only members
-    arrive at it or pass it. -/
+/-- Barriers in rounds: a member arrives once per round and passes only after it arrived; the `k`-th
+    pass of a member needs the `k`-th arrival of every member of its group. -/
 def barrierCompleteAt (s : State) : Step → Prop
   | .barrier c g =>
-      c ∈ s.groupMembers g ∧ ∀ c' ∈ s.groupMembers g, c' ≠ c → c' ∈ s.barriersReached g
-  | .arrive c g => c ∈ s.groupMembers g
+      c ∈ s.groupMembers g ∧ s.arrived g c = s.passed g c + 1 ∧
+        ∀ c' ∈ s.groupMembers g, s.passed g c + 1 ≤ s.arrived g c'
+  | .arrive c g => c ∈ s.groupMembers g ∧ s.arrived g c = s.passed g c
   | _ => True
 
 /-- Complete barriers in a run: every step satisfies `barrierCompleteAt` in the state before it. -/

@@ -46,10 +46,10 @@ def witnessCrypto : Program where
 /-- Messages, clock, domains, locks, fences, barriers, jumps, suspension, grants and contexts. -/
 def witnessControl : Program where
   code := [.op (.ask 1), .op (.recv 1 0 0 0), .op (.send 2 0 (.imm 0) 0 false none), .op (.clockRead 1),
-    .op (.switchDomain 1), .op (.lockAcquire 3 1), .op (.lockRelease 3), .op (.fence .sc), .op (.barrier 7),
-    .op (.declare 11), .op (.jump 11), .op .suspend, .op (.resume 0),
+    .op (.switchDomain 1), .op (.lockAcquire 3 1), .op (.lockRelease 3), .op (.fence .sc), .op (.arrive 7),
+    .op (.barrier 7), .op (.declare 12), .op (.jump 12), .op .suspend, .op (.resume 0),
     .op (.alloc (.imm 50) (.imm 1) 0 .data 0 0 0), .op (.grant (.imm 0) 0 none), .take 1, .op (.free 1 0),
-    .op (.spawn 20 0 2), .op (.join (.reg 2)), .op (.stopCore 0), .op .halt]
+    .op (.spawn 21 0 2), .op (.join (.reg 2)), .op (.stopCore 0), .op .halt]
   groups := fun _ => [0]
   dom0 := 0
   budget := fun _ => none
@@ -133,19 +133,19 @@ theorem coreRealization_nonVacuous : coreRealization.NonVacuous := by
       exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 6) rfl⟩
   | fence => exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 7) rfl⟩
   | barrier =>
-      exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 8) rfl⟩
-  | declare =>
       exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 9) rfl⟩
-  | jump => exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 10) rfl⟩
+  | declare =>
+      exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 10) rfl⟩
+  | jump => exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 11) rfl⟩
   | suspend =>
-      exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 11) rfl⟩
-  | resume =>
       exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 12) rfl⟩
-  | grant => exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 14) rfl⟩
-  | spawn => exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 16) rfl⟩
-  | join => exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 18) rfl⟩
+  | resume =>
+      exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 13) rfl⟩
+  | grant => exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 15) rfl⟩
+  | spawn => exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 17) rfl⟩
+  | join => exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 19) rfl⟩
   | stopCore =>
-      exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 19) rfl⟩
+      exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 20) rfl⟩
   | arrive => exact ⟨witnessCrypto, witnessCrypto_accepted, occursIdx witnessCrypto_accepted (j := 10) rfl⟩
 
 /-- The single claim of the whole model holds for the model machine: it is not degenerate, and every

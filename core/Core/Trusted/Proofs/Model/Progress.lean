@@ -35,7 +35,7 @@ theorem right_of_imp {a b : Bool} (h : (!a || b) = true) (ha : a = true) : b = t
 /-- A crash in a state whose words equal their durable images changes nothing. -/
 theorem crash_apply_eq {st : State} (hw : ∀ l, st.word l = st.durable l) : Step.apply st .crash = st := by
   rcases st with ⟨cells, word, held, dom, ended, events, answered, elapsed, nonces, locks, lockQueue, asked,
-    status, coreOf, durable, devPhase, declared, members, reached⟩
+    status, coreOf, durable, devPhase, declared, members, arrived, passed⟩
   have hw' : word = durable := funext hw
   subst hw'
   rfl
