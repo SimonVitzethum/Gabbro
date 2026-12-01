@@ -26,6 +26,7 @@ theorem rtMissTerminate : RtMissTerminateAussage := by
       rw [hok] at hcon
       cases hcon
     rw [if_neg hc, if_neg hb] at heval
+    simp only [eq_self_iff_true, if_true] at heval
     cases heval
     exact ⟨rfl, hstop⟩
   · intro state geom body handler next outcome hok hclaim heval
@@ -39,6 +40,7 @@ theorem rtMissTerminate : RtMissTerminateAussage := by
       rw [hok] at hcon
       cases hcon
     rw [if_neg hc, if_neg hb] at heval
+    simp only [eq_self_iff_true, reduceCtorEq, if_false] at heval
     cases heval
     exact ⟨rfl, rfl⟩
 

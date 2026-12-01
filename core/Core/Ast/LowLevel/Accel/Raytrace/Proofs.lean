@@ -173,12 +173,15 @@ theorem rtDepthBound : RtDepthBoundAussage := by
     rw [if_neg hc, if_neg hb] at heval
     cases result with
     | ignore =>
+        simp only [eq_self_iff_true, if_true] at heval
         cases heval
         exact ⟨rfl, rfl⟩
     | accept =>
+        simp only [eq_self_iff_true, reduceCtorEq, if_false, if_true] at heval
         cases heval
         exact ⟨rfl, rfl⟩
     | terminate =>
+        simp only [eq_self_iff_true, reduceCtorEq, if_false] at heval
         cases heval
         exact ⟨rfl, rfl⟩
   · intro state geom body result handler hdepth
@@ -216,12 +219,15 @@ theorem rtCostBound : RtCostBoundAussage := by
             simp only [eq_self_iff_true, hc, reduceCtorEq, if_false, hb, if_false] at heval
             cases result with
             | ignore =>
+                simp only [eq_self_iff_true, if_true] at heval
                 cases heval
                 rfl
             | accept =>
+                simp only [eq_self_iff_true, reduceCtorEq, if_false, if_true] at heval
                 cases heval
                 rfl
             | terminate =>
+                simp only [eq_self_iff_true, reduceCtorEq, if_false] at heval
                 cases heval
                 rfl
   · intro state geom body isClosest result handler hcost
@@ -280,6 +286,7 @@ theorem rtPayloadLinear : RtPayloadLinearAussage := by
       rw [hok] at hcon
       cases hcon
     rw [if_neg hc, if_neg hb] at heval
+    simp only [eq_self_iff_true, reduceCtorEq, if_false, if_true] at heval
     cases heval
     refine ⟨?_, rfl⟩
     simp only [hwrites, eq_self_iff_true, reduceCtorEq, if_true, if_false]
@@ -302,6 +309,7 @@ theorem rtPayloadLinear : RtPayloadLinearAussage := by
               cases hchan
           | true =>
               simp only [eq_self_iff_true, hc1, reduceCtorEq, if_false, hb1, if_false] at heval
+              simp only [eq_self_iff_true, reduceCtorEq, if_false, if_true] at heval
               cases heval
               simp only [hwrites, eq_self_iff_true, reduceCtorEq, if_true, if_false]
     have hclaim : claimPayloadAdmissible next body2 true = false := by

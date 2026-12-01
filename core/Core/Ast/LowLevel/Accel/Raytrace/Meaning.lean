@@ -99,10 +99,12 @@ def executeHit (state : RtState) (geom : Nat) (body : List RtGuardedOp)
     some (state, .elseChannel handler)
   else if bounceBudgetOk state body isClosest = false then
     some (state, .elseChannel handler)
-  else match result with
-    | .ignore => some ({ state with cost := state.cost + bodyCost body + 1, depth := state.depth + (if isClosest then bodyTraceCalls body + 1 else 0), writer := if bodyWritesPayload body then some geom else state.writer }, .hitIgnored)
-    | .accept => some ({ state with cost := state.cost + bodyCost body + 1, depth := state.depth + (if isClosest then bodyTraceCalls body + 1 else 0), writer := if bodyWritesPayload body then some geom else state.writer }, .hitAccepted state.family)
-    | .terminate => some ({ state with cost := state.cost + bodyCost body + 1, depth := state.depth + (if isClosest then bodyTraceCalls body + 1 else 0), writer := if bodyWritesPayload body then some geom else state.writer, stopped := true }, .hitTerminated)
+  else if result = .ignore then
+    some ({ state with cost := state.cost + bodyCost body + 1, depth := state.depth + (if isClosest then bodyTraceCalls body + 1 else 0), writer := if bodyWritesPayload body then some geom else state.writer }, .hitIgnored)
+  else if result = .accept then
+    some ({ state with cost := state.cost + bodyCost body + 1, depth := state.depth + (if isClosest then bodyTraceCalls body + 1 else 0), writer := if bodyWritesPayload body then some geom else state.writer }, .hitAccepted state.family)
+  else
+    some ({ state with cost := state.cost + bodyCost body + 1, depth := state.depth + (if isClosest then bodyTraceCalls body + 1 else 0), writer := if bodyWritesPayload body then some geom else state.writer, stopped := true }, .hitTerminated)
 
 /-- Release the linear payload at the end of a trace. -/
 def releasePayload (state : RtState) : RtState :=
