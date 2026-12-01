@@ -165,8 +165,8 @@ theorem perfCostExceeded_refused : PerfCostExceededAussage := by
     tripleDispatch, [.op (.fma 0 1 2 3 7)], rfl, rfl, ?_⟩
   have hstatic : perfStaticSizesOk
       ⟨⟨perfKernelName, 128, 32, 8, some 0⟩, 2, true, false⟩ = true := rfl
-  have hisAcc : (kernelDecision
-      ⟨perfKernelName, 128, 32, 8, some 0⟩).isAccepted = true := rfl
+  have hisAcc : perfDecisionAccepted (kernelDecision
+      ⟨perfKernelName, 128, 32, 8, some 0⟩) = true := rfl
   exact perfCheck_costExceeded _ _ _ 0 rfl rfl hstatic hisAcc (by decide)
 
 /-- Counterprogram five: a subgroup operation under a lane-dependent branch
@@ -188,7 +188,7 @@ theorem perfDivergentShuffle_refused : PerfDivergentShuffleAussage := by
   have hconv : perfBodyConvergent [.branch (.laneLess 4)
       [.op (.subgroup .shuffle 0 1 2 3 7)] []] = false := rfl
   have hstatic : perfStaticSizesOk tripleKernel = true := rfl
-  have hisAcc : (kernelDecision tripleKernel.base).isAccepted = true := rfl
+  have hisAcc : perfDecisionAccepted (kernelDecision tripleKernel.base) = true := rfl
   exact perfCheck_nonConvergent _ _ _ 100 rfl rfl hstatic hisAcc hle hdisc
     hconv
 
@@ -209,7 +209,7 @@ theorem perfUndisciplined_refused : PerfUndisciplinedAussage := by
   have hdisc : perfBodyDisciplined
       [.op (.asyncCopy .groupCopy 4 5 0 7)] = false := rfl
   have hstatic : perfStaticSizesOk tripleKernel = true := rfl
-  have hisAcc : (kernelDecision tripleKernel.base).isAccepted = true := rfl
+  have hisAcc : perfDecisionAccepted (kernelDecision tripleKernel.base) = true := rfl
   exact perfCheck_undisciplined _ _ _ 100 rfl rfl hstatic hisAcc hle hconv
     hdisc
 
@@ -227,7 +227,7 @@ theorem perfNonResidentGrid_refused : PerfNonResidentGridAussage := by
   have hconv : perfBodyConvergent [.op (.gridBarrier 7)] = true := rfl
   have hdisc : perfBodyDisciplined [.op (.gridBarrier 7)] = true := rfl
   have hstatic : perfStaticSizesOk tripleKernel = true := rfl
-  have hisAcc : (kernelDecision tripleKernel.base).isAccepted = true := rfl
+  have hisAcc : perfDecisionAccepted (kernelDecision tripleKernel.base) = true := rfl
   have hnres : gridBarrierAdmissible default
       (perfGroupCount tripleKernel) = false := rfl
   exact perfCheck_nonResidentGrid _ _ _ 100 rfl rfl hstatic hisAcc hle hconv

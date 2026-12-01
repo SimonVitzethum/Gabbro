@@ -33,7 +33,7 @@ def perfStaticSizesOk (kernel : PerfKernelDecl) : Bool :=
     0 < kernel.clusterSize ∧ kernel.clusterSize ≤ kernel.base.gridSize)
 
 /-- Whether the shared kernel decision accepts. -/
-def KernelDecision.isAccepted : KernelDecision → Bool
+def perfDecisionAccepted : KernelDecision → Bool
   | .accepted _ => true
   | .refused _ => false
 
