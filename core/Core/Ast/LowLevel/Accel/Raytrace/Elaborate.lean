@@ -8,63 +8,73 @@ namespace Gabbro.Core.Ast.LowLevel.Raytracing
 
 open Gabbro.Core.Text
 
-/-- The arrival scope resolves families, programs and handlers. The family
+/-- The arrival scope resolves families, hit bodies and handlers. The family
     names resolve to AMD (0), Intel (1) or vector (2); the NVIDIA name
-    resolves to 3 and is refused by the checker. -/
+    resolves to 3 and is refused by the checker. Hit program names resolve to
+    their kernel bodies; operation names resolve to slots. Payload,
+    attribute and depth surface fields are binders of the declaration: the
+    checker derives the payload discipline and the depth bound from the
+    bodies and the held regions, never from those fields. -/
 structure RtScope where
   familyOf : Identifier → Option Nat
-  programs : List Identifier := []
+  bodies : List (Identifier × List RtGuardedOp) := []
+  slots : List Identifier := []
   handlers : List Identifier := []
 
+def RtScope.body (scope : RtScope) (name : Identifier) :
+    Option (List RtGuardedOp) :=
+  match scope.bodies.find? (fun entry => decide (entry.1 = name)) with
+  | some (_, body) => some body
+  | none => none
+
 def RtScope.program (scope : RtScope) (name : Identifier) : Option Nat :=
-  List.idxOf? name.val (scope.programs.map Subtype.val)
+  List.idxOf? name.val (scope.slots.map Subtype.val)
 
 def RtScope.handler (scope : RtScope) (name : Identifier) : Option Nat :=
   List.idxOf? name.val (scope.handlers.map Subtype.val)
 
-def elaborateGeomOption (scope : RtScope) : Option Identifier → Option (Option Nat)
-  | some name => (scope.program name).map some
+def elaborateGeomOption (scope : RtScope) :
+    Option Identifier → Option (Option (List RtGuardedOp))
+  | some name => (scope.body name).map some
   | none => some none
 
-def elaborateGeom (scope : RtScope) (entry : RtGeomEntry) : Option RtGeomSlot := do
+def elaborateGeom (scope : RtScope) (entry : RtGeomEntry) :
+    Option RtGeomDecl := do
   let closest ← elaborateGeomOption scope entry.closest
   let anyHit ← elaborateGeomOption scope entry.anyHit
   let intersect ← elaborateGeomOption scope entry.intersect
   some ⟨entry.kind, closest, anyHit, intersect⟩
 
-def elaborateGeoms : RtScope → List RtGeomEntry → Option (List RtGeomSlot)
+def elaborateGeoms : RtScope → List RtGeomEntry → Option (List RtGeomDecl)
   | _, [] => some []
   | scope, entry :: rest => do
-      let slot ← elaborateGeom scope entry
-      let slots ← elaborateGeoms scope rest
-      some (slot :: slots)
+      let decl ← elaborateGeom scope entry
+      let decls ← elaborateGeoms scope rest
+      some (decl :: decls)
 
-/-- The elaborated declaration with resolved slots. -/
+/-- The elaborated declaration with resolved bodies. -/
 structure RtDeclSlots where
   family : Nat
-  geoms : List RtGeomSlot
-  miss : Nat
-  payload : Nat
-  attrs : Nat
-  maxDepth : Nat
-  deriving DecidableEq, Repr
+  geoms : List RtGeomDecl
+  missBody : List RtGuardedOp
 
 def elaborateRtDecl (scope : RtScope) : RtDeclTree form → Option RtDeclSlots
-  | .decl name family geoms miss payload attrs maxDepth => do
+  | .decl _ family geoms miss _ _ _ => do
       let fam ← scope.familyOf family
-      let slots ← elaborateGeoms scope geoms
-      let missSlot ← scope.program miss
-      let payloadSlot ← scope.program payload
-      let attrsSlot ← scope.program attrs
-      some ⟨fam, slots, missSlot, payloadSlot, attrsSlot, maxDepth⟩
+      let decls ← elaborateGeoms scope geoms
+      let missBody ← scope.body miss
+      some ⟨fam, decls, missBody⟩
 
-/-- Scope resolution never invents a family, program or slot. -/
+/-- Scope resolution never invents a family, a hit body or a geometry: the
+    elaborated bodies are exactly the bodies the scope binds. -/
 def RtElaborationResult (tree : RtDeclTree form) (scope : RtScope)
     (slots : RtDeclSlots) : Prop :=
   match tree with
-  | .decl name family geoms miss payload attrs maxDepth =>
-      ∃ fam, scope.familyOf family = some fam ∧ slots.family = fam ∧
-        slots.maxDepth = maxDepth
+  | .decl _ family geoms miss _ _ _ =>
+      ∃ fam missBody, scope.familyOf family = some fam ∧
+        scope.body miss = some missBody ∧ slots.family = fam ∧
+        slots.missBody = missBody ∧
+        elaborateGeoms scope geoms = some slots.geoms
 
 /-- The elaborated operations with resolved slots. Handlers ride along; a
     missing slot or handler refuses elaboration. -/
