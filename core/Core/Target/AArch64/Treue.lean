@@ -9,7 +9,7 @@
 module
 
 public import Core.Target.AArch64.Lowering.Katalog
-public import Core.Speicher.Treue
+public import Core.Speicher.Litmus.Treue
 
 @[expose] public section
 

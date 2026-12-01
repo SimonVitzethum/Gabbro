@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Annahme.lean
+  File:      core/Core/Annahme/Root.lean
   Subject:   Acceptance (PERFECT-MODEL §3.2, §4, step M5): `Akzeptiert E` with its three
              conjuncts, the pinned partial-operation table and the satisfiability proofs.
 -/

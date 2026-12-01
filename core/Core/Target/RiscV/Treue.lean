@@ -7,7 +7,7 @@
 module
 
 public import Core.Target.RiscV.Lowering.KorrektUnbedingt
-public import Core.Speicher.Treue
+public import Core.Speicher.Litmus.Treue
 
 @[expose] public section
 

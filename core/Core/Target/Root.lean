@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Target.lean
+  File:      core/Core/Target/Root.lean
   Subject:   The architecture-specific half of the memory model: hardware memory models
              (x86-TSO, AArch64, RVWMO), the intermediate memory model (IMM) chain, and every
              RC11-to-hardware lowering with its litmus instances -- each an instance of the neutral
