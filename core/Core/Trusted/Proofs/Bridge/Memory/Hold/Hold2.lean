@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold
 
 /-
   The invariant behind the handle guarantees of bridge B, and the steps that do not touch handles.

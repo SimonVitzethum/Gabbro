@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold10
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold10
 
 /-
   `HoldInv` across a grant to oneself and across a protect.

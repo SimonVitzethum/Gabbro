@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold9
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold9
 
 /-
   `HoldInv` across a grant to oneself and across a protect, which keeps every handle since all handles of

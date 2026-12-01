@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold4
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold4
 
 /-
   `HoldInv` across a neutral admitted step.

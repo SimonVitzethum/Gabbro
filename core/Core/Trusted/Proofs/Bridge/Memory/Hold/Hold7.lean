@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold6
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold6
 
 /-
   `HoldInv` across a free, a quarantine, a take-back and a revoke.

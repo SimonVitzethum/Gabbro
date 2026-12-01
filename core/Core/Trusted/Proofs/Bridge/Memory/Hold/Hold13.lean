@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold12
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold12
 
 /-
   `HoldInv` together with the cell correspondence is kept by every admitted step and holds at the start.
