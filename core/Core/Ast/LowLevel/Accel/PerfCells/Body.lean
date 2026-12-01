@@ -178,7 +178,7 @@ def perfKernelCheck (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
   | some bound =>
       if kernel.fastMath = true then .refused .fastMath
       else if perfStaticSizesOk kernel = false then .refused .invalidSize
-      else if !(perfDecisionAccepted (kernelDecision kernel.base)) = true then
+      else if perfDecisionAccepted (kernelDecision kernel.base) = false then
         .refused .invalidSize
       else if decide (bound < perfBodyCost body) = true then
         .refused .costExceeded
