@@ -37,6 +37,16 @@ private theorem optionToken_ne_string : keyword "option" ≠ keyword "string" :=
 
 private theorem optionToken_ne_index : keyword "option" ≠ keyword "index" := by intro same; cases same
 
+private theorem optionToken_ne_wrapping : keyword "option" ≠ keyword "wrapping" := by intro same; cases same
+
+private theorem optionToken_ne_embeds : keyword "option" ≠ keyword "embeds" := by intro same; cases same
+
+private theorem optionToken_ne_raw : keyword "option" ≠ keyword "raw" := by intro same; cases same
+
+private theorem optionToken_ne_entry : keyword "option" ≠ keyword "entry" := by intro same; cases same
+
+private theorem optionToken_ne_dyn : keyword "option" ≠ keyword "dyn" := by intro same; cases same
+
 private theorem optionToken_ne_intWord (signed : Bool) (width : Nat) :
     keyword "option" ≠ .word (intSpelling signed width) := by
   intro h
@@ -130,13 +140,13 @@ theorem carrierIndexOptionInversion : CarrierIndexOptionInversionAussage := by
   | indexOption carrier resolved =>
       exact ⟨carrier, _, (List.cons.inj htok).2, resolved, rfl⟩
   | address _ | ownedRegion | ptr _ _ | classified _ _ => cases (List.cons.inj htok).1
-  | wrap _ _ => cases (List.cons.inj htok).1
-  | embed _ _ _ => cases (List.cons.inj htok).1
-  | raw _ _ => cases (List.cons.inj htok).1
-  | entryVoid => cases (List.cons.inj htok).1
-  | entryResult _ _ => cases (List.cons.inj htok).1
-  | dynPlain _ _ => cases (List.cons.inj htok).1
-  | dynEffects _ _ => cases (List.cons.inj htok).1
+  | wrap _ _ => exact (optionToken_ne_wrapping (List.cons.inj htok).1).elim
+  | embed _ _ _ => exact (optionToken_ne_embeds (List.cons.inj htok).1).elim
+  | raw _ _ => exact (optionToken_ne_raw (List.cons.inj htok).1).elim
+  | entryVoid => exact (optionToken_ne_entry (List.cons.inj htok).1).elim
+  | entryResult _ _ => exact (optionToken_ne_entry (List.cons.inj htok).1).elim
+  | dynPlain _ _ => exact (optionToken_ne_dyn (List.cons.inj htok).1).elim
+  | dynEffects _ _ => exact (optionToken_ne_dyn (List.cons.inj htok).1).elim
 
 theorem carrierIndexOptionDerivation : CarrierIndexOptionDerivationAussage := by
   intro scope carrier count rest resolved
