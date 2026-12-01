@@ -7,7 +7,7 @@ public import Core.Katalog.Rows.Raytrace
 
 namespace Gabbro.Core.Ast.LowLevel.Raytracing
 
-open Gabbro.Core.Katalog
+open Gabbro.Core.Text Katalog
 
 /-- Every declaration prints to exactly its canonical token production. -/
 def RtDeclPrintAussage : Prop :=
@@ -184,7 +184,7 @@ def RtHardwareAussage : Prop :=
   RaytraceRowsGrantRayAussage ∧
   (∀ geoms payload attrs maxDepth,
       declAdmissible rtNvidiaFamily geoms payload attrs maxDepth = false) ∧
-  (∀ state tlas,
+  (∀ (state : RtState) (tlas : Nat),
       traceAdmissible { state with family := rtAmdFamily } tlas =
         traceAdmissible { state with family := rtVectorFamily } tlas)
 
