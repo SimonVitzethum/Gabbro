@@ -116,6 +116,18 @@ theorem auswahlWerte_stabil (filter : XPraedikat) (wert : Ausdruck)
   rw [List.filter_congr hbool]
   exact List.map_congr_left hval
 
+/-- The observed cells of each constructor, as rewrite equations. -/
+theorem beobachtet_alle (bereich : XBereich) (gebunden : Zelle)
+    (rumpf : XPraedikat) (e : XUmgebung) :
+    (XPraedikat.alle bereich gebunden rumpf).beobachtet e =
+      e.zellen bereich ++ ohneGebunden gebunden (rumpf.beobachtet e) := rfl
+
+theorem beobachtet_zaehlt (bereich : XBereich) (gebunden : Zelle)
+    (rumpf : XPraedikat) (erwartet : Ausdruck) (e : XUmgebung) :
+    (XPraedikat.zaehlt bereich gebunden rumpf erwartet).beobachtet e =
+      e.zellen bereich ++ ohneGebunden gebunden (rumpf.beobachtet e) ++
+        erwartet.zellen := rfl
+
 /-- A predicate depends only on the cells it observes: agreeing contents agree
     on it. This is the footprint rule — the stability certificate of the
     checker. -/
