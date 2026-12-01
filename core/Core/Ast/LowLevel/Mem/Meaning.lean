@@ -452,17 +452,19 @@ theorem MemInstruction.flushIoSpace_frame {target : ZielDaten} {s : MemState} {c
       cases evaluated
     | some space =>
       simp only [hspace, Option.bind_some] at evaluated
-      cases hnr : token.nurRechte with
-      | false =>
-        simp only [hnr, if_false] at evaluated
+      by_cases hnr : token.nurRechte = true
+      · simp only [hnr, ↓reduceIte] at evaluated
+        cases evaluated
+      · have hnr' : token.nurRechte = false := by
+          cases hb : token.nurRechte with
+          | false => rfl
+          | true => exact (hnr hb).elim
+        simp only [hnr', Bool.false_eq_true, ↓reduceIte] at evaluated
         split at evaluated
         · simp only [Option.pure_def, Option.some.injEq] at evaluated
           subst evaluated
           exact ⟨rfl, rfl, rfl⟩
         · cases evaluated
-      | true =>
-        simp only [hnr, if_true] at evaluated
-        cases evaluated
 
 theorem MemInstruction.mapSpaceExtent {target : ZielDaten} {s : MemState} {c : Kontext}
     {sp virt slot : Nat} {rights : List Speicherdienst} {kind : MemoryKind} {next : MemFrame}
