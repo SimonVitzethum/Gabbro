@@ -161,14 +161,18 @@ def ArenaVollAussage : Prop :=
       ∀ (slot : Nat) (a' : Arena), a.alloc ≠ .weiter slot a'
 
 /-- **A fresh slot is disjoint from every held region.** The allocation hands out the
-    monotone counter `belegt`; every held slot below it differs from the fresh one.
-    No provider contract contributes: the proof unfolds `Arena.alloc` only. -/
+    monotone counter `belegt` — the handed-out slot IS the counter — so every held slot
+    below it differs from the fresh one. No provider contract contributes: the proof
+    unfolds `Arena.alloc` only. With the slot identity, the old open-table handover
+    (`offeneTabelleFrische`) follows without any provider premise (see
+    `offeneRegionForm`). -/
 def FrischDisjunktAussage : Prop :=
   ∀ (a : Arena) (gehalten : List Nat),
     (∀ s ∈ gehalten, s < a.belegt) →
     (a.belegt < a.kapazitaet ∨ a.offen) →
     ∃ (slot : Nat) (a' : Arena),
-      a.alloc = .weiter slot a' ∧ slot ∉ gehalten ∧ a'.belegt = a.belegt + 1
+      a.alloc = .weiter slot a' ∧ slot = a.belegt ∧ slot ∉ gehalten ∧
+        a'.belegt = a.belegt + 1
 
 /-- The boundary read rule for provider memory: a slot outside the written set reads
     as zero. The checker admits a first read of a fresh slot only through this rule. -/
@@ -228,7 +232,7 @@ theorem frischDisjunkt : FrischDisjunktAussage := by
         .weiter a.belegt ⟨a.kapazitaet, a.belegt + 1, a.offen, a.baum, a.besetzt⟩ := by
       unfold Arena.alloc
       rw [dif_pos eng]
-    refine ⟨a.belegt, _, h, ?_, rfl⟩
+    refine ⟨a.belegt, _, h, rfl, ?_, rfl⟩
     intro mem
     have lt := held a.belegt mem
     omega
@@ -240,10 +244,31 @@ theorem frischDisjunkt : FrischDisjunktAussage := by
         .weiter a.belegt ⟨a.kapazitaet, a.belegt + 1, true, a.baum, a.besetzt⟩ := by
       unfold Arena.alloc
       rw [dif_neg eng, dif_pos offen]
-    refine ⟨a.belegt, _, h, ?_, rfl⟩
+    refine ⟨a.belegt, _, h, rfl, ?_, rfl⟩
     intro mem
     have lt := held a.belegt mem
     omega
+
+/-- The old open-table handover shape, without any provider premise: an open arena hands
+    out the counter slot with the successor state. Follows from `Arena.alloc` alone. -/
+theorem offeneRegionForm (a : Arena) (offen : a.offen) :
+    ∃ (slot : Nat) (a' : Arena),
+      a.alloc = .weiter slot a' ∧ slot = a.belegt ∧
+        a'.belegt = a.belegt + 1 ∧ a'.offen ∧ a'.kapazitaet = a.kapazitaet := by
+  by_cases eng : a.belegt < a.kapazitaet
+  · have h : a.alloc =
+        .weiter a.belegt ⟨a.kapazitaet, a.belegt + 1, a.offen, a.baum, a.besetzt⟩ := by
+      unfold Arena.alloc
+      rw [dif_pos eng]
+    have oT : a.offen = true := offen
+    exact ⟨a.belegt, ⟨a.kapazitaet, a.belegt + 1, a.offen, a.baum, a.besetzt⟩,
+      h, rfl, rfl, oT, rfl⟩
+  · have h : a.alloc =
+        .weiter a.belegt ⟨a.kapazitaet, a.belegt + 1, true, a.baum, a.besetzt⟩ := by
+      unfold Arena.alloc
+      rw [dif_neg eng, dif_pos offen]
+    exact ⟨a.belegt, ⟨a.kapazitaet, a.belegt + 1, true, a.baum, a.besetzt⟩,
+      h, rfl, rfl, rfl, rfl⟩
 
 theorem erstleseNull : ErstleseNullAussage := by
   intro inhalt geschrieben slot frisch
@@ -252,7 +277,7 @@ theorem erstleseNull : ErstleseNullAussage := by
 
 theorem frischLiestNullAnschluss : FrischLiestNullAnschlussAussage := by
   intro a gehalten inhalt geschrieben held geschriebenHaelt raum
-  obtain ⟨slot, a', alloc, fremd, _⟩ := frischDisjunkt a gehalten held raum
+  obtain ⟨slot, a', alloc, _, fremd, _⟩ := frischDisjunkt a gehalten held raum
   refine ⟨slot, a', alloc, ?_⟩
   apply erstleseNull
   intro mem
@@ -313,9 +338,9 @@ theorem arenaVoll_nichtTrivial :
 theorem frischDisjunkt_erfuellbar :
     ∃ (a : Arena) (gehalten : List Nat) (slot : Nat) (a' : Arena),
       a.offen ∧ (∀ s ∈ gehalten, s < a.belegt) ∧
-        a.alloc = .weiter slot a' ∧ slot ∉ gehalten :=
+        a.alloc = .weiter slot a' ∧ slot = a.belegt ∧ slot ∉ gehalten :=
   ⟨⟨2, 5, true, [0, 1], [true, true]⟩, [0, 1], 5,
-    ⟨2, 6, true, [0, 1], [true, true]⟩, by decide, by decide, rfl, by decide⟩
+    ⟨2, 6, true, [0, 1], [true, true]⟩, by decide, by decide, rfl, rfl, by decide⟩
 
 /-- The refusal case exists as data: a program whose held set already contains the
     next slot has no disjointness proof, so the checker refuses it. -/
