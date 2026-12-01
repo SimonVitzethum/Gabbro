@@ -48,7 +48,7 @@ theorem toctoufrei_nichtLeer :
     apply List.mem_map_of_mem
     exact List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))
   have offered : z.AntwortAngeboten katalog (hardware sicht) 0 arrival := by
-    refine ⟨rfl, ⟨decide_eq_true selected, ?_⟩, selected,
+    refine ⟨rfl, ⟨decide_eq_true (Or.inl selected), ?_⟩, selected,
       ⟨frage, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩,
       fun _ absent => (List.not_mem_nil absent).elim⟩
     change atomar .x86_64 (sicht 0 z.verlauf) q = .antwort a
