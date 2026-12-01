@@ -176,13 +176,13 @@ theorem perfCheck_accepted_cost : ∀ (kernel : PerfKernelDecl)
   · rw [if_pos hfm] at hacc
     cases hacc
   · rw [if_neg hfm] at hacc
-    by_cases hst : (!perfStaticSizesOk kernel) = true
+    by_cases hst : perfStaticSizesOk kernel = false
     · rw [if_pos hst] at hacc
       cases hacc
     · rw [if_neg hst] at hacc
       cases hdec : kernelDecision kernel.base with
       | refused _ =>
-          simp only [hdec, perfDecisionAccepted_refused] at hacc
+          simp only [hdec] at hacc
           cases hacc
       | accepted _ =>
           by_cases hcost : decide (bound < perfBodyCost body) = true
@@ -208,20 +208,20 @@ theorem perfCheck_accepted_convergent : ∀ (kernel : PerfKernelDecl)
       · rw [if_pos hfm] at hacc
         cases hacc
       · rw [if_neg hfm] at hacc
-        by_cases hst : (!perfStaticSizesOk kernel) = true
+        by_cases hst : perfStaticSizesOk kernel = false
         · rw [if_pos hst] at hacc
           cases hacc
         · rw [if_neg hst] at hacc
           cases hdec : kernelDecision kernel.base with
           | refused _ =>
-              simp only [hdec, perfDecisionAccepted_refused] at hacc
+              simp only [hdec] at hacc
               cases hacc
           | accepted _ =>
               by_cases hcost : decide (bound < perfBodyCost body) = true
               · rw [if_pos hcost] at hacc
                 cases hacc
               · rw [if_neg hcost] at hacc
-                by_cases hconv : (!perfBodyConvergent body) = true
+                by_cases hconv : perfBodyConvergent body = false
                 · rw [if_pos hconv] at hacc
                   cases hacc
                 · rw [if_neg hconv] at hacc
@@ -244,24 +244,24 @@ theorem perfCheck_accepted_disciplined : ∀ (kernel : PerfKernelDecl)
       · rw [if_pos hfm] at hacc
         cases hacc
       · rw [if_neg hfm] at hacc
-        by_cases hst : (!perfStaticSizesOk kernel) = true
+        by_cases hst : perfStaticSizesOk kernel = false
         · rw [if_pos hst] at hacc
           cases hacc
         · rw [if_neg hst] at hacc
           cases hdec : kernelDecision kernel.base with
           | refused _ =>
-              simp only [hdec, perfDecisionAccepted_refused] at hacc
+              simp only [hdec] at hacc
               cases hacc
           | accepted _ =>
               by_cases hcost : decide (bound < perfBodyCost body) = true
               · rw [if_pos hcost] at hacc
                 cases hacc
               · rw [if_neg hcost] at hacc
-                by_cases hconv : (!perfBodyConvergent body) = true
+                by_cases hconv : perfBodyConvergent body = false
                 · rw [if_pos hconv] at hacc
                   cases hacc
                 · rw [if_neg hconv] at hacc
-                  by_cases hdisc : (!perfBodyDisciplined body) = true
+                  by_cases hdisc : perfBodyDisciplined body = false
                   · rw [if_pos hdisc] at hacc
                     cases hacc
                   · rw [if_neg hdisc] at hacc
@@ -301,12 +301,12 @@ theorem perfCheck_staticAccept : ∀ (kernel : PerfKernelDecl)
       rw [if_neg (by rw [hcost]; decide)]
       rw [if_neg (by rw [hconv]; decide)]
       rw [if_neg (by rw [hdisc]; decide)]
-    have hneg : ¬((perfStmtsHaveGridBarrier [] &&
-        !gridBarrierAdmissible dispatch (perfGroupCount kernel)) = true) := by
-      intro hcon
-      simp only [hgrid, Bool.false_and] at hcon
-      cases hcon
-    rw [if_neg hneg]
+      have hneg : ¬((perfStmtsHaveGridBarrier [] &&
+          !gridBarrierAdmissible dispatch (perfGroupCount kernel)) = true) := by
+        intro hcon
+        simp only [hgrid, Bool.false_and] at hcon
+        cases hcon
+      rw [if_neg hneg]
 
 /-- The checker decides the static part over the shared kernel declaration. -/
 theorem perfCheck_static : PerfKernelStaticAussage := by
