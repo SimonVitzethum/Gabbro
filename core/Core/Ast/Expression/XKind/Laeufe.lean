@@ -114,8 +114,8 @@ theorem xKontextSchritt_erhaelt (p : Fragment) (e : XUmgebung) (qs : List XPraed
       fun z hz => pruefeBefehlErhaltX_richtig qs e _ q hmem hbef z hz
     have hnach : q.gilt (b.nach c s) e := XPraedikat.gilt_nachX q e b c s hfoot hq
     rw [← hu] at hnach
-    exact q.gilt_of_initial _ _ (rahmen.initial.trans hvu.symm) hnach
-  · exact q.gilt_of_initial _ _ hvu.symm hq
+    exact q.gilt_of_initial _ _ _ (rahmen.initial.trans hvu.symm) hnach
+  · exact q.gilt_of_initial _ _ _ hvu.symm hq
 
 /-- The implementation step of a private head is its frame transfer. -/
 theorem xKontextSchrittImpl_erhaelt (p : Fragment) (e : XUmgebung) (qs : List XPraedikat)
@@ -140,8 +140,8 @@ theorem xKontextSchrittImpl_erhaelt (p : Fragment) (e : XUmgebung) (qs : List XP
       fun z hz => pruefeBefehlErhaltX_richtig qs e _ q hmem hbef z hz
     have hnach : q.gilt (b.nach c s) e := XPraedikat.gilt_nachX q e b c s hfoot hq
     rw [← hu] at hnach
-    exact q.gilt_of_initial _ _ (rahmen.initial.trans hvu.symm) hnach
-  · exact q.gilt_of_initial _ _ hvu.symm hq
+    exact q.gilt_of_initial _ _ _ (rahmen.initial.trans hvu.symm) hnach
+  · exact q.gilt_of_initial _ _ _ hvu.symm hq
 
 /-- An arriving answer keeps the memory plan, hence every declared predicate. -/
 theorem xAntwortSchritt_erhaelt
@@ -154,7 +154,7 @@ theorem xAntwortSchritt_erhaelt
     (q : XPraedikat) (env : XUmgebung) (hq : q.gilt s env) : q.gilt s' env := by
   obtain ⟨_, _, _, heq⟩ := h
   rw [heq]
-  exact q.gilt_of_initial s _ rfl hq
+  exact q.gilt_of_initial _ s _ rfl hq
 
 /-- An interrupt delivery keeps the memory plan, hence every declared predicate. -/
 theorem xInterruptSchritt_erhaelt
@@ -166,7 +166,7 @@ theorem xInterruptSchritt_erhaelt
     (q : XPraedikat) (env : XUmgebung) (hq : q.gilt s env) : q.gilt s' env := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, heq⟩ := h
   rw [heq]
-  exact q.gilt_of_initial s _ rfl hq
+  exact q.gilt_of_initial _ s _ rfl hq
 
 /-- A crash resets the memory plan to the restart content, which the checker decided. -/
 theorem xAbsturzSchritt_startet (p : Fragment) (e : XUmgebung) (qs : List XPraedikat)
