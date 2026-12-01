@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Ast/Semantik/XKind/Proofs.lean
+  File:      core/Core/Ast/Expression/XKind/Proofs.lean
   Subject:   THE DUTIES OF THE EXTENDED PREDICATES (elaboration and checking).
 
   Two of the fifteen constructors are sugar with a proved elaboration:
@@ -20,7 +20,7 @@
 -/
 module
 
-public import Core.Ast.Semantik.XKind.Stabil
+public import Core.Ast.Expression.XKind.Stabil
 
 @[expose] public section
 

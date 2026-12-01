@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Ast/Semantik/XKind/Meaning.lean
+  File:      core/Core/Ast/Expression/XKind/Meaning.lean
   Subject:   THE MEANING OF THE EXTENDED PREDICATES (decidable, over memory).
 
   `XPraedikat.haelt` is the denotation of an extended predicate over a memory
@@ -14,7 +14,7 @@
 -/
 module
 
-public import Core.Ast.Semantik.XKind.Syntax
+public import Core.Ast.Expression.XKind.Syntax
 
 @[expose] public section
 

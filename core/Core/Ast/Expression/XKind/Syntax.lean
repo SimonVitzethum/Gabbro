@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Ast/Semantik/XKind/Syntax.lean
+  File:      core/Core/Ast/Expression/XKind/Syntax.lean
   Subject:   THE EXTENDED PREDICATE LANGUAGE (surface XKind forms as model syntax).
 
   The inventory keys `surface.XKind.*` (`Core/Ast/Inventory/Offen.lean`, 17 entries)
