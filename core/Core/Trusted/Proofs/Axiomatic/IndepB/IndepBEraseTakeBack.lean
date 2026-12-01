@@ -205,7 +205,7 @@ theorem erasure_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[14]! := by
   refine ⟨xErase, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 18 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xErase.WellFormed; exact xErase_wf
     · show Spatial xErase; exact xErase_memory.1
@@ -225,6 +225,7 @@ theorem erasure_independent : ∃ x d budget,
     · show BudgetsMet xErase (fun _ => some 0); exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.2
     · show Required xErase; exact required_ofList _ _ rfl
     · show CrashConsistent xErase; exact crash_ofList _ _ rfl
+    · show LockExclusive xErase; exact exclusive_ofList _ _ rfl
   · show ¬ Erasure xErase; exact xErase_viol
 
 end Gabbro.Core.Axiomatic

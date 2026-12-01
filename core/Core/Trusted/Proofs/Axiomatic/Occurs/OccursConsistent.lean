@@ -262,6 +262,13 @@ theorem occursErasure : Erasure occursX := by
   subst hl0
   exact absurd hlabel (Nat.lt_irrefl 0)
 
+/-- The witness run acquires its lock once, so mutual exclusion holds. -/
+theorem occursLockExclusive : LockExclusive occursX := by
+  intro i j c c' l r r' hi hj hne
+  obtain ⟨rfl, _⟩ := uniqLockAcquire i c l r hi
+  obtain ⟨rfl, _⟩ := uniqLockAcquire j c' l r' hj
+  exact absurd rfl hne
+
 /-- The crash comes first, so no write happens before it. -/
 theorem occursCrashConsistent : CrashConsistent occursX := by
   intro i hi w l _ hb
@@ -285,14 +292,14 @@ theorem occursConsistent : Consistent occursX 0 (fun _ => none) :=
   ⟨occursWf, occursSpatial, occursTemporal, occursDisjoint, occursRaceFree, occursCurrent,
     occursNoLeak, occursConfined, occursRightsShrink, occursLockDiscipline, occursAskProvenance,
     occursConstTime, occursNoDownFlow, occursCryptoHygiene, occursErasure, occursBudgetsMet,
-    occursRequired, occursCrashConsistent⟩
+    occursRequired, occursCrashConsistent, occursLockExclusive⟩
 
 /-- Consistency holds exactly when every entry of the guarantee list holds. -/
 theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option Nat) :
     Consistent x d budget ↔ ∀ j, j < guaranteeCount → (GuaranteeList x d budget)[j]! := by
   constructor
   · intro h j hj
-    have hj22 : j < 18 := hj
+    have hj22 : j < 19 := hj
     interval_cases j
     · exact h.wellFormed
     · exact h.spatial
@@ -312,8 +319,9 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h.budgetsMet
     · exact h.required
     · exact h.crashConsistent
+    · exact h.lockExclusive
   · intro h
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact h 0 (by decide)
     · exact h 1 (by decide)
     · exact h 2 (by decide)
@@ -332,5 +340,6 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h 15 (by decide)
     · exact h 16 (by decide)
     · exact h 17 (by decide)
+    · exact h 18 (by decide)
 
 end Gabbro.Core.Axiomatic

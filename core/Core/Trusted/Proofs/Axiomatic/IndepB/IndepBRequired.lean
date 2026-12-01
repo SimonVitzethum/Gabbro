@@ -214,7 +214,7 @@ theorem required_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[16]! := by
   refine ⟨xReq, 0, fun _ => some 8, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 18 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xReq.WellFormed; exact xReq_wf
     · show Spatial xReq; exact xReq_memory.1
@@ -234,6 +234,7 @@ theorem required_independent : ∃ x d budget,
     · show BudgetsMet xReq (fun _ => some 8); exact xReq_rest.2.2.2.2
     · exact (hne rfl).elim
     · show CrashConsistent xReq; exact crash_ofList _ _ rfl
+    · show LockExclusive xReq; exact exclusive_ofList _ _ rfl
   · show ¬ Required xReq; exact xReq_viol
 
 end Gabbro.Core.Axiomatic

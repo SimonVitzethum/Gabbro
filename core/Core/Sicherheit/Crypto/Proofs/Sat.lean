@@ -39,7 +39,6 @@ private def witnessState (purpose : Nat) : Ref.State :=
     elapsed := fun _ => 0
     noncesSeen := []
     locks := fun _ => none
-    lockQueue := fun _ => []
     asked := []
     marked := []
     durable := fun _ => 0

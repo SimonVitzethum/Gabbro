@@ -86,7 +86,7 @@ inductive Step where
   | crypto (c : Ctx) (key : Cap) (nonce : Option Loc) (purpose : Nat) (algoFrom : Option Msg) (dur : Nat)
   /-- The sanctioned way for a key to leave: wrapped into the cell at `dest`. -/
   | wrap (c : Ctx) (key : Cap) (dest : Loc)
-  /-- Acquire the lock `l` at the declared rank; a held lock of another context is joined, not seized. -/
+  /-- Acquire the lock `l` at the declared rank; waiting for a held lock is no step. -/
   | lockAcquire (c : Ctx) (l : Lock) (rank : Nat)
   /-- Release the lock `l`. -/
   | lockRelease (c : Ctx) (l : Lock)
@@ -125,7 +125,6 @@ structure State where
   elapsed : Domain → Nat
   noncesSeen : List (Loc × Nat)
   locks : Lock → Option (Ctx × Nat)
-  lockQueue : Lock → List Ctx
   asked : List Nat
   marked : List Nat
   durable : Loc → Nat
@@ -143,7 +142,6 @@ def State.empty (dom : Ctx → Domain) : State where
   elapsed := fun _ => 0
   noncesSeen := []
   locks := fun _ => none
-  lockQueue := fun _ => []
   asked := []
   marked := []
   durable := fun _ => 0
@@ -197,12 +195,7 @@ def Step.apply (s : State) : Step → State
           | none => s.noncesSeen
           | some n => (key.loc, s.word n) :: s.noncesSeen }).charge c dur
   | .wrap .. => s
-  | .lockAcquire c l rank =>
-      let q := s.lockQueue l
-      let free := s.locks l = none
-      { s with
-        locks := upd s.locks l (if free then some (c, rank) else s.locks l)
-        lockQueue := upd s.lockQueue l (if free then q.filter (fun c' => c' ≠ c) else if c ∈ q then q else q ++ [c]) }
+  | .lockAcquire c l rank => { s with locks := upd s.locks l (some (c, rank)) }
   | .lockRelease c l => { s with locks := upd s.locks l none }
   | .ask _ qid => { s with asked := s.asked ++ [qid] }
   | .ctEq c _ _ dur => s.charge c dur
