@@ -50,7 +50,7 @@ theorem MmaReihe.pruefe_stimmt (reihe : MmaReihe) (format : MmaFormat) :
     reihe.pruefe format = true ↔ reihe.traegt format := by
   simp only [MmaReihe.pruefe, MmaReihe.traegt]
   induction reihe.formate with
-  | nil => simp only [List.contains_nil, List.not_mem_nil]
+  | nil => simp only [List.contains_nil, List.not_mem_nil, Bool.false_eq_true]
   | cons head rest ih =>
     simp only [List.contains_cons, List.mem_cons, Bool.or_eq_true]
     rw [beq_iff_eq, ih]
