@@ -494,3 +494,12 @@ theorem perfExecOp_readFree (dispatch : AccelDispatchState) (s : PerfState)
       simp only [perfExecOp, perfOpReads, List.not_mem_nil] at heval hbuf
 
 end Gabbro.Core.Ast.LowLevel.PerfCells
+
+/-- Unfolding check (temporary). -/
+theorem perfExecOp_subgroup_eq_test (dispatch : AccelDispatchState)
+    (s : PerfState) (o : PerfSubgroupOp) (x pred lane out handler : Nat)
+    (uniform : Bool) :
+    perfExecOp dispatch s (.subgroup o x pred lane out handler) uniform =
+      (if !uniform then (s, .elseCell handler)
+       else forceElse (s, .elseCell handler)
+         (evaluateSubgroup s [] o x pred lane handler)) := rfl
