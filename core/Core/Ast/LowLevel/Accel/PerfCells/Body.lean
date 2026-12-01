@@ -176,16 +176,17 @@ def perfKernelCheck (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
   match kernel.base.costBound with
   | none => .refused .missingCostBound
   | some bound =>
-      if kernel.fastMath then .refused .fastMath
-      else if !perfStaticSizesOk kernel then .refused .invalidSize
+      if kernel.fastMath = true then .refused .fastMath
+      else if perfStaticSizesOk kernel = false then .refused .invalidSize
       else match kernelDecision kernel.base with
       | .refused _ => .refused .invalidSize
       | .accepted _ =>
-          if decide (bound < perfBodyCost body) then .refused .costExceeded
-          else if !perfBodyConvergent body then .refused .nonConvergent
-          else if !perfBodyDisciplined body then .refused .undisciplined
-          else if perfStmtsHaveGridBarrier body &&
-              !gridBarrierAdmissible dispatch (perfGroupCount kernel) then
+          if decide (bound < perfBodyCost body) = true then
+            .refused .costExceeded
+          else if perfBodyConvergent body = false then .refused .nonConvergent
+          else if perfBodyDisciplined body = false then .refused .undisciplined
+          else if (perfStmtsHaveGridBarrier body &&
+              !gridBarrierAdmissible dispatch (perfGroupCount kernel)) = true then
             .refused .nonResidentGrid
           else .accepted kernel
 

@@ -106,7 +106,7 @@ theorem perfCheck_nonConvergent : ∀ (kernel : PerfKernelDecl)
       cases hisAcc
   | accepted _ =>
       rw [if_neg (by rw [hcost]; decide)]
-      rw [if_pos hconv]
+      rw [if_pos (by rw [hconv]; decide)]
 
 theorem perfCheck_undisciplined : ∀ (kernel : PerfKernelDecl)
     (dispatch : AccelDispatchState) (body : PerfBody) (bound : Nat),
@@ -131,7 +131,7 @@ theorem perfCheck_undisciplined : ∀ (kernel : PerfKernelDecl)
   | accepted _ =>
       rw [if_neg (by rw [hcost]; decide)]
       rw [if_neg (by rw [hconv]; decide)]
-      rw [if_pos hdisc]
+      rw [if_pos (by rw [hdisc]; decide)]
 
 theorem perfCheck_nonResidentGrid : ∀ (kernel : PerfKernelDecl)
     (dispatch : AccelDispatchState) (body : PerfBody) (bound : Nat),
