@@ -101,8 +101,9 @@ theorem runCurrent_consttime : ConstTime runCurrent 0 := by
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_barriercomplete : BarrierComplete runCurrent := by
-  intro i c g hbar
-  rcases runCurrent_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
+  all_goals
+    rcases runCurrent_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_jumpdeclared : JumpDeclared runCurrent := by

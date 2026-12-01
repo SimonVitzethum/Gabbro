@@ -129,8 +129,9 @@ theorem runRaceFree_consttime : ConstTime runRaceFree 0 := by
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_barriercomplete : BarrierComplete runRaceFree := by
-  intro i c g hbar
-  rcases runRaceFree_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
+  all_goals
+    rcases runRaceFree_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_jumpdeclared : JumpDeclared runRaceFree := by

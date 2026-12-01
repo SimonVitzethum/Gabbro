@@ -170,10 +170,11 @@ theorem xJump_memory : Spatial xJump ∧ Disjoint xJump ∧ RaceFree xJump ∧
     have hc := xJump_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c g hi
-    have hc := xJump_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
+    all_goals
+      have hc := xJump_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
 
 /-- The jump run keeps cryptographic hygiene. -/
 theorem xJump_crypto : CryptoHygiene xJump := by

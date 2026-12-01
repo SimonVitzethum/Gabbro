@@ -173,9 +173,10 @@ theorem xActive_control : LockDiscipline xActive ∧ AskProvenance xActive ∧ D
 theorem xActive_rest : BarrierComplete xActive ∧ JumpDeclared xActive ∧ NoDownFlow xActive ∧
     CryptoHygiene xActive ∧ Erasure xActive ∧ TakeBackOrder xActive := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i c g hi
-    have hc := xActive_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
+    all_goals
+      have hc := xActive_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c s hi
     have hc := xActive_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

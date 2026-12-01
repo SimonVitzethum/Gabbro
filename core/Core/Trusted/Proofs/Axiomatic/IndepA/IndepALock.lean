@@ -159,9 +159,10 @@ theorem runLockDiscipline_consttime : ConstTime runLockDiscipline 0 := by
   cases heq
 
 theorem runLockDiscipline_barriercomplete : BarrierComplete runLockDiscipline := by
-  intro i c g hbar
-  obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hbar
-  cases heq
+  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
+  all_goals
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hbar
+    cases heq
 
 theorem runLockDiscipline_jumpdeclared : JumpDeclared runLockDiscipline := by
   intro i c s hj

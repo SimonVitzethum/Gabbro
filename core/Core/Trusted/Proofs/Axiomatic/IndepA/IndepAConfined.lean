@@ -163,9 +163,10 @@ theorem runConfined_consttime : ConstTime runConfined 0 := by
   cases heq
 
 theorem runConfined_barriercomplete : BarrierComplete runConfined := by
-  intro i c g hbar
-  obtain ⟨rfl, heq⟩ := runConfined_event i _ hbar
-  cases heq
+  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
+  all_goals
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hbar
+    cases heq
 
 theorem runConfined_jumpdeclared : JumpDeclared runConfined := by
   intro i c s hj

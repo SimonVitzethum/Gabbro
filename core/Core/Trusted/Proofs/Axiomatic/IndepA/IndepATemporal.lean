@@ -145,9 +145,10 @@ theorem runTemporal_consttime : ConstTime runTemporal 0 := by
   cases heq
 
 theorem runTemporal_barriercomplete : BarrierComplete runTemporal := by
-  intro i c g hbar
-  obtain ⟨rfl, heq⟩ := runTemporal_event i _ hbar
-  cases heq
+  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
+  all_goals
+    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hbar
+    cases heq
 
 theorem runTemporal_jumpdeclared : JumpDeclared runTemporal := by
   intro i c s hj

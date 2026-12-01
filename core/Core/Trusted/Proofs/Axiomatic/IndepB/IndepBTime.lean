@@ -193,10 +193,11 @@ theorem xTime_rest : LockDiscipline xTime ∧ AskProvenance xTime ∧ DevicePhas
     have hc := xTime_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c g hi
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
+    all_goals
+      have hc := xTime_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · intro i c s hi
     have hc := xTime_cases i _ hi
     rcases hc with ⟨_, heq⟩

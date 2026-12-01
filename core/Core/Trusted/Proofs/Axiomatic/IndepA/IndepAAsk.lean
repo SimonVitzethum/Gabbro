@@ -156,9 +156,10 @@ theorem runAskProvenance_consttime : ConstTime runAskProvenance 0 := by
   cases heq
 
 theorem runAskProvenance_barriercomplete : BarrierComplete runAskProvenance := by
-  intro i c g hbar
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hbar
-  cases heq
+  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
+  all_goals
+    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hbar
+    cases heq
 
 theorem runAskProvenance_jumpdeclared : JumpDeclared runAskProvenance := by
   intro i c s hj

@@ -162,9 +162,10 @@ theorem runDevicePhase_consttime : ConstTime runDevicePhase 0 := by
   cases heq
 
 theorem runDevicePhase_barriercomplete : BarrierComplete runDevicePhase := by
-  intro i c g hbar
-  obtain ⟨rfl, heq⟩ := runDevicePhase_event i _ hbar
-  cases heq
+  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
+  all_goals
+    obtain ⟨rfl, heq⟩ := runDevicePhase_event i _ hbar
+    cases heq
 
 theorem runDevicePhase_jumpdeclared : JumpDeclared runDevicePhase := by
   intro i c s hj

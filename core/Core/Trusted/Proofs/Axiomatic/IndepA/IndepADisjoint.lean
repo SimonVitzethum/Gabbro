@@ -179,8 +179,9 @@ theorem runDisjoint_consttime : ConstTime runDisjoint 0 := by
   rcases runDisjoint_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_barriercomplete : BarrierComplete runDisjoint := by
-  intro i c g hbar
-  rcases runDisjoint_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
+  all_goals
+    rcases runDisjoint_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_jumpdeclared : JumpDeclared runDisjoint := by
   intro i c s hj

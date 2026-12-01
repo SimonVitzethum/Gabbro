@@ -368,8 +368,9 @@ theorem runRightsShrink_consttime : ConstTime runRightsShrink 0 := by
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRightsShrink_barriercomplete : BarrierComplete runRightsShrink := by
-  intro i c g hbar
-  rcases runRightsShrink_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
+  all_goals
+    rcases runRightsShrink_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRightsShrink_jumpdeclared : JumpDeclared runRightsShrink := by

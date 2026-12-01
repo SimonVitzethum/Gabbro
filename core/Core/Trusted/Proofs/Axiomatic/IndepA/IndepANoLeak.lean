@@ -197,8 +197,9 @@ theorem runNoLeak_consttime : ConstTime runNoLeak 0 := by
   rcases runNoLeak_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_barriercomplete : BarrierComplete runNoLeak := by
-  intro i c g hbar
-  rcases runNoLeak_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  refine ⟨fun i c g _ hbar => ?_, fun i c g _ hbar => ?_⟩
+  all_goals
+    rcases runNoLeak_event i _ hbar with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_jumpdeclared : JumpDeclared runNoLeak := by
   intro i c s hj
