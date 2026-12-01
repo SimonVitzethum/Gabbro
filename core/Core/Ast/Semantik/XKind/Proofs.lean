@@ -32,7 +32,7 @@ theorem FolgtElaboriertAussage (a b : Praedikat) :
       (XPraedikat.folgt (XPraedikat.atom a) (XPraedikat.atom b)).haelt f e ↔
         (Praedikat.oder (Praedikat.nicht a) b).haelt f := by
   intro f e
-  show (a.haelt f e → b.haelt f e) ↔ (Praedikat.oder (Praedikat.nicht a) b).haelt f
+  show (a.haelt f → b.haelt f) ↔ (Praedikat.oder (Praedikat.nicht a) b).haelt f
   simp only [Praedikat.haelt]
   constructor
   · intro h

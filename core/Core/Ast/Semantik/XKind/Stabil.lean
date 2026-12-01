@@ -84,8 +84,12 @@ theorem auswahlWerte_stabil (filter : XPraedikat) (wert : Ausdruck)
     (hfrei : ∀ u ∈ filter.beobachtet e, u ≠ gebunden → f₁ u = f₂ u)
     (hdom : ∀ w ∈ zellen, f₁ w = f₂ w)
     (hwert : ∀ u ∈ wert.zellen, f₁ u = f₂ u) :
-    auswahlWerte filter wert gebunden f₁ e zellen =
-      auswahlWerte filter wert gebunden f₂ e zellen := by
+    auswahlWerte
+        (fun w => filter.werteAus (Function.update f₁ gebunden (f₁ w)) e)
+        (fun w => wert.wert (Function.update f₁ gebunden (f₁ w))) zellen =
+      auswahlWerte
+        (fun w => filter.werteAus (Function.update f₂ gebunden (f₂ w)) e)
+        (fun w => wert.wert (Function.update f₂ gebunden (f₂ w))) zellen := by
   unfold auswahlWerte
   have hupd : ∀ w ∈ zellen, ∀ u ∈ filter.beobachtet e,
       Function.update f₁ gebunden (f₁ w) u =
@@ -257,14 +261,20 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
         XPraedikat.werteAus_richtig rumpf _ _
       exact bool_gleich_von_gleich_wahr _ _
         (hr1.trans ((Iff.intro h1 h2).trans hr2.symm))
-    have herf : erfuellte rumpf gebunden f₁ e (e.zellen bereich) =
-        erfuellte rumpf gebunden f₂ e (e.zellen bereich) := by
+    have herf : erfuellte
+        (fun w => rumpf.werteAus (Function.update f₁ gebunden (f₁ w)) e)
+        (e.zellen bereich) =
+        erfuellte
+          (fun w => rumpf.werteAus (Function.update f₂ gebunden (f₂ w)) e)
+          (e.zellen bereich) := by
       unfold erfuellte
       exact List.filter_congr hfil
-    have hhq : ((erfuellte rumpf gebunden f₁ e (e.zellen bereich)).length : Int)
-        = erwartet.wert f₁ := hq
-    have hgoal : ((erfuellte rumpf gebunden f₂ e (e.zellen bereich)).length : Int)
-        = erwartet.wert f₂ := by
+    have hhq : ((erfuellte
+        (fun w => rumpf.werteAus (Function.update f₁ gebunden (f₁ w)) e)
+        (e.zellen bereich)).length : Int) = erwartet.wert f₁ := hq
+    have hgoal : ((erfuellte
+        (fun w => rumpf.werteAus (Function.update f₂ gebunden (f₂ w)) e)
+        (e.zellen bereich)).length : Int) = erwartet.wert f₂ := by
       rw [← herf, ← herw]
       exact hhq
     exact hgoal
@@ -394,7 +404,11 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
       | some d =>
         show some (d.wert f₁) = some (d.wert f₂)
         exact congrArg some (hleer d (by simp))
-    have hhq : summeMitLeer (auswahlWerte filter wert gebunden f₁ e (e.zellen bereich))
+    have hhq : summeMitLeer
+        (auswahlWerte
+          (fun w => filter.werteAus (Function.update f₁ gebunden (f₁ w)) e)
+          (fun w => wert.wert (Function.update f₁ gebunden (f₁ w)))
+          (e.zellen bereich))
         (leer.map fun d => d.wert f₁) = erwartet.wert f₁ := hq
     rw [haus, herw, hleerV] at hhq
     exact hhq
@@ -443,7 +457,11 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
       | some d =>
         show some (d.wert f₁) = some (d.wert f₂)
         exact congrArg some (hleer d (by simp))
-    have hhq : kleinsterMitLeer (auswahlWerte filter wert gebunden f₁ e (e.zellen bereich))
+    have hhq : kleinsterMitLeer
+        (auswahlWerte
+          (fun w => filter.werteAus (Function.update f₁ gebunden (f₁ w)) e)
+          (fun w => wert.wert (Function.update f₁ gebunden (f₁ w)))
+          (e.zellen bereich))
         (leer.map fun d => d.wert f₁) = some (erwartet.wert f₁) := hq
     rw [haus, herw, hleerV] at hhq
     exact hhq
@@ -492,7 +510,11 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
       | some d =>
         show some (d.wert f₁) = some (d.wert f₂)
         exact congrArg some (hleer d (by simp))
-    have hhq : groessterMitLeer (auswahlWerte filter wert gebunden f₁ e (e.zellen bereich))
+    have hhq : groessterMitLeer
+        (auswahlWerte
+          (fun w => filter.werteAus (Function.update f₁ gebunden (f₁ w)) e)
+          (fun w => wert.wert (Function.update f₁ gebunden (f₁ w)))
+          (e.zellen bereich))
         (leer.map fun d => d.wert f₁) = some (erwartet.wert f₁) := hq
     rw [haus, herw, hleerV] at hhq
     exact hhq
