@@ -194,6 +194,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 5435198555702674116),
   (`Gabbro.Core.Ref.elapsed_prefix_leAussage, 13688546607278819964),
   (`Gabbro.Core.Ref.elapsed_step_leAussage, 1940238235245148914),
+  (`Gabbro.Core.Ref.Realization.Correct, 9882494041647418192),
+  (`Gabbro.Core.Bridge.BridgeB, 10713377065403048741),
 ]
 
 end Gabbro.Core.Waechter
