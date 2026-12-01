@@ -66,10 +66,10 @@ structure Realization where
   isError : Ev → Prop
   final : Sys → Prop
   accepts : Program → Prop
-  constDuration : Nat
+  constDuration : Program → Nat
   budget : Program → Domain → Option Nat
   simulates : ∀ p, Simulates (step p) emit abs
-  stepsGuaranteed : ∀ p, VisibleSteps (step p) emit abs (stepGuarantees constDuration (budget p))
+  stepsGuaranteed : ∀ p, VisibleSteps (step p) emit abs (stepGuarantees (constDuration p) (budget p))
   startClean : ∀ p, (∀ i j, ¬ Race (abs (init p)).events i j) ∧
     ∀ d b, budget p d = some b → (abs (init p)).elapsed d ≤ b
   finalStops : ∀ p s e t, final s → ¬ step p s e t
@@ -89,6 +89,6 @@ def Realization.NonVacuous (R : Realization) : Prop :=
 def Realization.Correct (R : Realization) : Prop :=
   R.NonVacuous ∧ ∀ p, ∀ {es u}, ReachesBy (R.step p) (R.init p) es u →
     R.abs u = State.after (R.abs (R.init p)) (emitted R.emit es) ∧
-      RunGuarantees R.constDuration (R.budget p) (R.abs (R.init p)) (emitted R.emit es)
+      RunGuarantees (R.constDuration p) (R.budget p) (R.abs (R.init p)) (emitted R.emit es)
 
 end Gabbro.Core.Ref

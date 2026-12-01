@@ -69,7 +69,7 @@ private theorem runGuarantees_of_allSteps {d : Nat} {budget : Domain → Option 
 theorem Realization.guarantees (R : Realization) (p : R.Program) {es : List (Option R.Ev)}
     {u : R.Sys} (hrun : ReachesBy (R.step p) (R.init p) es u) :
     R.abs u = State.after (R.abs (R.init p)) (emitted R.emit es) ∧
-      RunGuarantees R.constDuration (R.budget p) (R.abs (R.init p)) (emitted R.emit es) := by
+      RunGuarantees (R.constDuration p) (R.budget p) (R.abs (R.init p)) (emitted R.emit es) := by
   rcases simulates_allStepsBy (R.simulates p) (R.stepsGuaranteed p) hrun with ⟨hfinal, hall⟩
   exact ⟨hfinal, runGuarantees_of_allSteps (R.startClean p).1 (R.startClean p).2 hall⟩
 
