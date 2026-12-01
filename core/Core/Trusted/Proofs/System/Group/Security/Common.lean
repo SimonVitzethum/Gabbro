@@ -61,6 +61,7 @@ def allocCap (s : BaseSystem) (o : AllocSpec) : Ref.Cap :=
 def allocShared (s : BaseSystem) (o : AllocSpec) : Shared :=
   { s.shared with
     cells := Ref.upd s.shared.cells o.loc (some (allocCell s o))
+    word := fun l => if o.loc ≤ l ∧ l < o.loc + 1 then 0 else s.shared.word l
     held := Ref.upd s.shared.held o.ctx (allocCap s o :: s.shared.held o.ctx)
     elapsed := Ref.upd s.shared.elapsed (s.domain o.ctx) (s.shared.elapsed (s.domain o.ctx) + o.dur) }
 
@@ -120,12 +121,13 @@ theorem allocErrorIff (spec : AllocSpec → Prop) : AllocErrorIffAussage spec :=
             intro h
             exact h2 (by rw [h.1])
 
-/-- An allocation changes only cells, held handles and elapsed time. -/
+/-- An allocation changes only cells, held handles, elapsed time and the words of its new cell. -/
 def AllocFrameAussage : Prop :=
   ∀ (s : BaseSystem) (o : AllocSpec),
     let t := allocApply s o
     t.contexts = s.contexts ∧ t.domain = s.domain ∧ t.status = s.status ∧
-    t.shared.word = s.shared.word ∧ t.shared.events = s.shared.events ∧
+    (∀ l, l < o.loc ∨ o.loc + 1 ≤ l → t.shared.word l = s.shared.word l) ∧
+    t.shared.events = s.shared.events ∧
     t.shared.answered = s.shared.answered ∧ t.shared.ended = s.shared.ended ∧
     t.shared.noncesSeen = s.shared.noncesSeen ∧
     t.shared.lockOwner = s.shared.lockOwner ∧ t.shared.lockQueue = s.shared.lockQueue ∧
@@ -134,7 +136,15 @@ def AllocFrameAussage : Prop :=
 
 theorem allocFrame : AllocFrameAussage := by
   intro s o
-  simp only [allocApply, BaseSystem.withShared, allocShared, and_self, true_and, and_true]
+  refine ⟨rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  intro l hl
+  show (if o.loc ≤ l ∧ l < o.loc + 1 then 0 else s.shared.word l) = s.shared.word l
+  split
+  · rename_i h
+    rcases hl with hl | hl
+    · exact absurd h.1 (Nat.not_le_of_lt hl)
+    · exact absurd h.2 (Nat.not_lt_of_le hl)
+  · rfl
 
 /-- A fresh allocation next to one whose extent is disjoint and already fresh. -/
 theorem allocCan_next (s : BaseSystem) (o o' : AllocSpec) (hcan : allocCan s o')

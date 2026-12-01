@@ -17,14 +17,20 @@ namespace Gabbro.Core.Ref
 def upd {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) : α → β :=
   fun x => if x = a then b else f x
 
+/-- A security domain. -/
 abbrev Domain := Nat
 /-- A label; `0` is public, larger is more secret. -/
 abbrev Label := Nat
+/-- A lock name. -/
 abbrev Lock := Nat
+/-- A device name. -/
 abbrev Dev := Nat
+/-- A device phase. -/
 abbrev Phase := Nat
+/-- A barrier group name. -/
 abbrev GroupId := Nat
 
+/-- What an allocation holds: data, a key, a nonce, or device registers. -/
 inductive Kind where
   | data
   | key
@@ -40,6 +46,7 @@ inductive Status where
   | stopped
   deriving DecidableEq
 
+/-- The life state of an allocation: live, freed, or quarantined (never usable again). -/
 inductive CellState where
   | live
   | freed
@@ -154,6 +161,7 @@ structure State where
   groupMembers : GroupId → List Ctx
   barriersReached : GroupId → List Ctx
 
+/-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
   cells := fun _ => none
   word := fun _ => 0
@@ -175,6 +183,7 @@ def State.empty (dom : Ctx → Domain) : State where
   groupMembers := fun _ => []
   barriersReached := fun _ => []
 
+/-- The duration a step charges to the domain of its context; steps without a duration charge zero. -/
 def Step.dur : Step → Nat
   | .alloc _ _ _ _ _ _ d => d
   | .free _ _ d => d
@@ -187,7 +196,8 @@ def Step.dur : Step → Nat
 def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
   { s with elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
 
-/-- The state after one step. -/
+/-- The state after one step. A new allocation starts with all its words zero, so no data of an
+    earlier owner of the same addresses is visible through it. -/
 def Step.apply (s : State) : Step → State
   | .alloc c base size label kind purpose dur =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
@@ -195,6 +205,7 @@ def Step.apply (s : State) : Step → State
         cells := upd s.cells base (some
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
             state := .live })
+        word := fun l => if base ≤ l ∧ l < base + size then 0 else s.word l
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }).charge c dur
   | .free c via dur =>
       ({ s with cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed }) }).charge c dur
@@ -254,6 +265,7 @@ def Step.apply (s : State) : Step → State
 /-- A run is a list of steps. -/
 abbrev Run := List Step
 
+/-- The state after a run, applying its steps from the left. -/
 def State.after (s : State) (steps : Run) : State := steps.foldl Step.apply s
 
 /-- `P` holds at every step of the run, on the state before the step. -/
