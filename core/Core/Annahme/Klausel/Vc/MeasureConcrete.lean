@@ -145,6 +145,6 @@ theorem IterationMeasurePremiseAussage.nichtTrivial :
   simp only [measurePairFormula, environments_singleton_pair, List.mem_singleton] at hmem
   subst hmem
   simp only [Holds, measurePairFormula] at hholds
-  exact absurd hholds (by decide)
+  exact Bool.false_ne_true hholds
 
 end Gabbro.Core.Annahme.Klausel.Vc

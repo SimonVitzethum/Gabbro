@@ -97,7 +97,7 @@ theorem FaultScheduleWithinEnvelopeAussage.nichtTrivial :
   refine ⟨serverEccEnvelope, ⟨[⟨7, .executionUnit, 4096, .stuckBit⟩]⟩, ?_⟩
   intro ⟨_, hall⟩
   have hmem : (⟨7, .executionUnit, 4096, .stuckBit⟩ : FaultEvent) ∈
-      [⟨7, .executionUnit, 4096, .stuckBit⟩] := by simp
+      [⟨7, .executionUnit, 4096, .stuckBit⟩] := List.mem_singleton.mpr rfl
   have hclass := (hall _ hmem).1
   simp only [serverEccEnvelope, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
     reduceCtorEq, not_false_eq_true, false_or] at hclass
