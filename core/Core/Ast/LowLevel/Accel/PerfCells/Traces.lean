@@ -218,9 +218,10 @@ theorem perfExecBody_final_groupCount_aux :
       (perfExecBody dispatch s body uniform).1.groupCount = s.groupCount := by
   intro dispatch s body uniform
   induction dispatch, s, body, uniform using perfExecBody_rect with
-  | case1 dispatch s uniform => rfl
+  | case1 dispatch s uniform => rw [perfExecBody_nil]
   | case2 dispatch s instr rest uniform ih =>
       have hnext := perfExecOp_groupCount dispatch s instr uniform
+      rw [perfExecBody_opEq]
       show (perfExecBody dispatch (perfExecOp dispatch s instr uniform).1 rest
         uniform).1.groupCount = s.groupCount
       rw [ih, hnext]
