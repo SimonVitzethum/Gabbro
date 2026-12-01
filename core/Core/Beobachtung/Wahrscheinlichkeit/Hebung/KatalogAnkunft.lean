@@ -65,7 +65,8 @@ theorem antwortSchritt_ziehung_moeglich :
       q.endpoint = .cProcess ∧ ¬ wirdFixiert Plattform.x86_64.katalog q ∧
         a.result = .ok (.register 7) := by
   refine ⟨⟨.cProcess, ⟨0, ⟨⟨.cProcess, 0⟩, 0⟩, [.invoke]⟩, [], .exchange []⟩,
-    ⟨⟨⟨.cProcess, 0⟩, 0⟩, [], .ok (.register 7)⟩, rfl, by decide, rfl⟩
+    ⟨⟨⟨.cProcess, 0⟩, 0⟩, [], .ok (.register 7)⟩, rfl, ?_, rfl⟩
+  exact wirdFixiert_fremdprozess _ _ rfl
 
 /-- Even across different schedules, one fixed environment fixes the entire answer at equal
     cut, history and question. The equality covers data, origin and revalidation footprint. -/
