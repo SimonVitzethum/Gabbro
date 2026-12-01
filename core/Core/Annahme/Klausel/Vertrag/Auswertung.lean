@@ -11,12 +11,6 @@ namespace Gabbro.Core.Annahme.Klausel.Vertrag
 open Gabbro.Core.Ast
 open Vc
 
-      rw [evalTerm_verschiebe E' E k hagree a ha, evalTerm_verschiebe E' E k hagree b hb]
-  | memF _ _ => intro hok; exact hok.elim
-  | forallIntF _ _ _ _ => intro hok; exact hok.elim
-  | forallIndexF _ _ _ => intro hok; exact hok.elim
-  | forallSetF _ _ _ => intro hok; exact hok.elim
-
 /-- Evaluation is stable under replacement of an unread slot. -/
 theorem evalTerm_stable (env : Env) (i : Nat) (t : Term) (v : Val)
     (hi : i < env.now.length) (hfree : i ∉ fVT t) :
