@@ -58,6 +58,12 @@ theorem cryptoPurity : CryptoPurityAussage := by
   | algorithmFromOutside =>
       simp only [meaning, List.not_mem_nil] at hmem
 
+/-- Every form use has at most one reference step: each arm of `meaning` is `[]` or `[_]`. -/
+theorem cryptoTotal : CryptoTotalAussage := by
+  intro f e
+  cases f <;> simp only [meaning, List.length_singleton, List.length_nil,
+    Nat.zero_le, Nat.le_refl]
+
 theorem cryptoRefinement : CryptoRefinementAussage := by
   intro f e h
   cases f with
