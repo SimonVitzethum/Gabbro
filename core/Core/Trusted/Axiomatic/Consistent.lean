@@ -31,5 +31,6 @@ structure Consistent (x : Execution) (d : Nat) (budget : Nat → Option Nat) : P
   erasure : Erasure x
   budgetsMet : BudgetsMet x budget
   required : Required x
+  crashConsistent : CrashConsistent x
 
 end Gabbro.Core.Axiomatic

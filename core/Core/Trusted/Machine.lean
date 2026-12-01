@@ -106,9 +106,14 @@ inductive Step where
   | mark (c : Ctx) (p : Nat)
   /-- The context requires that the point `p` was reached before. -/
   | require (c : Ctx) (p : Nat)
+  /-- Make the current contents of the cell of `via` durable for the writes of the context. -/
+  | persist (c : Ctx) (via : Cap)
+  /-- A crash: every cell falls back to its durable contents. -/
+  | crash
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
-    per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far. -/
+    per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to and `unpersisted` the
+    addresses each context wrote since it last persisted their cell. -/
 structure State where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -123,6 +128,8 @@ structure State where
   lockQueue : Lock → List Ctx
   asked : List Nat
   marked : List Nat
+  durable : Loc → Nat
+  unpersisted : List (Ctx × Loc)
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
@@ -139,6 +146,8 @@ def State.empty (dom : Ctx → Domain) : State where
   lockQueue := fun _ => []
   asked := []
   marked := []
+  durable := fun _ => 0
+  unpersisted := []
 
 /-- The duration a step charges to the domain of its context; steps without a duration charge zero. -/
 def Step.dur : Step → Nat
@@ -169,7 +178,8 @@ def Step.apply (s : State) : Step → State
   | .access c _ ev _ dur =>
       ({ s with
         events := s.events ++ [ev]
-        word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word }).charge c dur
+        word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
+        unpersisted := if ev.kind.writes then (c, ev.loc) :: s.unpersisted else s.unpersisted }).charge c dur
   | .send .. => s
   | .recv _ m => { s with answered := s.answered ++ [m] }
   | .grant c d cap _ =>
@@ -207,6 +217,12 @@ def Step.apply (s : State) : Step → State
   | .erase _ via => { s with word := upd s.word via.loc 0 }
   | .mark _ p => { s with marked := s.marked ++ [p] }
   | .require .. => s
+  | .persist c via =>
+      let size : Nat := (s.cells via.loc).elim 1 fun cell => cell.size
+      { s with
+        durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then s.word l else s.durable l
+        unpersisted := s.unpersisted.filter fun w => !decide (w.1 = c ∧ via.loc ≤ w.2 ∧ w.2 < via.loc + size) }
+  | .crash => { s with word := s.durable }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

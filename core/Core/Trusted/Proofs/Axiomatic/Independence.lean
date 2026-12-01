@@ -20,6 +20,7 @@ public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBFlowKey
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBKey
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBTime
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBRequired
+public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBCrash
 public import Core.Trusted.Proofs.Axiomatic.IndepSpatial
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
@@ -29,7 +30,7 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursRun
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursWellFormed
 
 /-
-  The non-degeneracy of machine B: its 17 guarantees are independent, and every kind of event occurs
+  The non-degeneracy of machine B: its 18 guarantees are independent, and every kind of event occurs
   in a consistent run. Each guarantee has its own small run that violates exactly it; the list index
   is the position in `GuaranteeList`.
 -/
@@ -40,7 +41,7 @@ namespace Gabbro.Core.Axiomatic
 
 theorem guaranteesIndependent : GuaranteesIndependent := by
   intro k hk
-  have hk' : k < 17 := hk
+  have hk' : k < 18 := hk
   interval_cases k
   · exact wellFormed_independent
   · exact spatial_independent
@@ -59,6 +60,7 @@ theorem guaranteesIndependent : GuaranteesIndependent := by
   · exact erasure_independent
   · exact budgetsMet_independent
   · exact required_independent
+  · exact crashConsistent_independent
 
 /-- Machine B is not degenerate. -/
 theorem nonVacuousB : NonVacuousB :=

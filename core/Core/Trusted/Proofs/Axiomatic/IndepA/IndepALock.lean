@@ -176,9 +176,9 @@ theorem lockdiscipline_independent :
       ¬ (GuaranteeList x d budget)[9]! := by
   refine ⟨runLockDiscipline, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 17 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 18 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runLockDiscipline.WellFormed
       exact runLockDiscipline_wf
     · show Spatial runLockDiscipline
@@ -211,6 +211,8 @@ theorem lockdiscipline_independent :
       exact runLockDiscipline_budgetsmet
     · show Required runLockDiscipline
       exact required_ofList _ _ rfl
+    · show CrashConsistent runLockDiscipline
+      exact crash_ofList _ _ rfl
   · show ¬ LockDiscipline runLockDiscipline
     exact runLockDiscipline_not_lockdiscipline
 

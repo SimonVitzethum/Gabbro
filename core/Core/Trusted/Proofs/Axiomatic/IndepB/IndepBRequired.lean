@@ -49,9 +49,9 @@ theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
   · have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩⟩
     all_goals
-      have hc := xReq_cases i _ hi
+      have hc := xReq_cases _ _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
   · have hc := xReq_cases i _ hi
@@ -214,7 +214,7 @@ theorem required_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[16]! := by
   refine ⟨xReq, 0, fun _ => some 8, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 17 := hj
+    have hj' : j < 18 := hj
     interval_cases j
     · show xReq.WellFormed; exact xReq_wf
     · show Spatial xReq; exact xReq_memory.1
@@ -233,6 +233,7 @@ theorem required_independent : ∃ x d budget,
     · show Erasure xReq; exact xReq_rest.2.2.2.1
     · show BudgetsMet xReq (fun _ => some 8); exact xReq_rest.2.2.2.2
     · exact (hne rfl).elim
+    · show CrashConsistent xReq; exact crash_ofList _ _ rfl
   · show ¬ Required xReq; exact xReq_viol
 
 end Gabbro.Core.Axiomatic

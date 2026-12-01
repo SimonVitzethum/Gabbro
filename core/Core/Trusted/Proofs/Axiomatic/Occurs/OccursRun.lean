@@ -17,7 +17,7 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- The handle used for the plain read. -/
+/-- The handle used for the plain read and the persist. -/
 def occursH0 : Handle := ⟨100, 0, true, 0⟩
 
 /-- The handle that is granted away. -/
@@ -44,10 +44,10 @@ def occursHkey : Handle := ⟨300, 0, true, 0⟩
 /-- The single read of the witness run. -/
 def occursRead : Event := ⟨0, .read, 100, .na, 0, none⟩
 
-/-- The witness event list: 1-10 the allocations, then one event of every remaining kind that needs no
+/-- The witness event list: 0 the crash (so no write comes before it), 1-10 the allocations, then one event of every remaining kind that needs no
     further setup. -/
 def occursEvs : List Ev :=
-  [.fence 0 .na,
+  [.crash,
     .alloc 0 100 1 0 0 0 .data 0 0,
     .alloc 0 116 1 0 0 0 .data 0 0,
     .alloc 0 132 1 0 0 0 .data 0 0,
@@ -59,7 +59,7 @@ def occursEvs : List Ev :=
     .alloc 0 300 1 0 0 0 .key 5 0,
     .alloc 0 500 1 0 0 0 .data 0 0,
     .access occursH0 occursRead none 0,
-    .fence 0 .na,
+    .persist 0 occursH0,
     .erase 0 occursHe,
     .grant 0 3 occursH1 none,
     .wrap 0 occursHkey 100,
@@ -240,6 +240,16 @@ theorem uniqCtEq : ∀ i c a b dur, occursEvs[i]? = some (.ctEq c a b dur) →
   intro i c a b dur h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+theorem uniqCrash : ∀ i, occursEvs[i]? = some .crash → i = 0 := by
+  intro i h
+  have hb := occursEvLt i _ h
+  interval_cases i <;> cases h <;> rfl
+
+theorem uniqPersist : ∀ i c h, occursEvs[i]? = some (.persist c h) → i = 12 ∧ c = 0 ∧ h = occursH0 := by
+  intro i c h hh
+  have hb := occursEvLt i _ hh
+  interval_cases i <;> cases hh <;> exact ⟨rfl, rfl, rfl⟩
 
 theorem uniqMark : ∀ i c p, occursEvs[i]? = some (.mark c p) → i = 39 ∧ c = 0 ∧ p = 9 := by
   intro i c p h

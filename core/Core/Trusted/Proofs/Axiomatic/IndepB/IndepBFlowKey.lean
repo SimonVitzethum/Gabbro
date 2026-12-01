@@ -50,9 +50,9 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
   · have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩⟩
     all_goals
-      have hc := xFlow_cases i _ hi
+      have hc := xFlow_cases _ _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
   · have hc := xFlow_cases i _ hi
@@ -200,7 +200,7 @@ theorem noDownFlow_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[12]! := by
   refine ⟨xFlow, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 17 := hj
+    have hj' : j < 18 := hj
     interval_cases j
     · show xFlow.WellFormed; exact xFlow_wf
     · show Spatial xFlow; exact xFlow_memory.1
@@ -219,6 +219,7 @@ theorem noDownFlow_independent : ∃ x d budget,
     · show Erasure xFlow; exact xFlow_rest.2.2.1
     · show BudgetsMet xFlow (fun _ => some 0); exact xFlow_rest.2.2.2
     · show Required xFlow; exact required_ofList _ _ rfl
+    · show CrashConsistent xFlow; exact crash_ofList _ _ rfl
   · show ¬ NoDownFlow xFlow; exact xFlow_viol
 
 end Gabbro.Core.Axiomatic

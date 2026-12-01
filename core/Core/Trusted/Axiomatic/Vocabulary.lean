@@ -92,6 +92,10 @@ inductive Ev where
   | mark (c : Ctx) (p : Nat)
   /-- The context requires the point `p`. -/
   | require (c : Ctx) (p : Nat)
+  /-- The current contents of the handle's cell become durable for the writes of the context. -/
+  | persist (c : Ctx) (h : Handle)
+  /-- A crash: volatile contents are lost. -/
+  | crash
 
 /-- The context that acts in an event. -/
 def Ev.ctx : Ev → Ctx
@@ -119,6 +123,8 @@ def Ev.ctx : Ev → Ctx
   | .erase c .. => c
   | .mark c .. => c
   | .require c .. => c
+  | .persist c .. => c
+  | .crash => 0
 
 /-- The duration an event charges to its context's domain; events without a duration charge nothing. -/
 def Ev.duration : Ev → Nat

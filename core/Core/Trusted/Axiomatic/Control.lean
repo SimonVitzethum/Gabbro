@@ -4,7 +4,7 @@ public import Core.Trusted.Axiomatic.Memory
 
 /-
   The control guarantees of machine B: lock discipline, answer provenance, constant
-  time and order obligations. Each is a statement over the
+  time, crash consistency and order obligations. Each is a statement over the
   event graph; none refers to a state.
 -/
 
@@ -37,6 +37,14 @@ def AskProvenance (x : Execution) : Prop :=
 def ConstTime (x : Execution) (d : Nat) : Prop :=
   ∀ i c a b dur, x.event i = some (.ctEq c a b dur) → dur = d
 
+
+/-- Crash consistency: every write before a crash is made durable before it by a persist of its cell that
+    comes after the write. -/
+def CrashConsistent (x : Execution) : Prop :=
+  ∀ i, x.event i = some .crash → ∀ w l, x.WritesAt w l → Hb x w i →
+    ∃ p c h, x.event p = some (.persist c h) ∧ Hb x w p ∧ Hb x p i ∧
+      ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
+        h.base ≤ l ∧ l < h.base + size
 
 /-- Order obligations: every required point was marked before the requirement. -/
 def Required (x : Execution) : Prop :=

@@ -41,7 +41,9 @@ private def witnessState (purpose : Nat) : Ref.State :=
     locks := fun _ => none
     lockQueue := fun _ => []
     asked := []
-    marked := [] }
+    marked := []
+    durable := fun _ => 0
+    unpersisted := [] }
 
 /-- One concrete environment per form: a live key of the written purpose, a fresh nonce, ordinary
     MAC data, a live low destination and a compile-time algorithm. Only the form-dependent fields
