@@ -408,8 +408,8 @@ theorem Surface.FunctionArgs.printReads (args : Surface.FunctionArgs before) (re
   have resultClosed : ∀ head, head = arrow ∨ head = keyword "in" →
       ∀ tail, afterResult ≠ head :: tail := by
     rintro head (rfl | rfl) tail equal
-    obtain ⟨_, _, prefixEq, hor⟩ := resultHead
-    rw [prefixEq] at equal
+    obtain ⟨h, t, prefixEq, hor⟩ := resultHead
+    subst prefixEq
     rcases hor with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> cases equal
   have bodyRead := body.printReads rest
   have vertragRead := vertragReads.printReads vertrag afterVertrag bodyVertragHead
@@ -425,6 +425,7 @@ theorem Surface.FunctionArgs.printReads (args : Surface.FunctionArgs before) (re
         apply MeasureReads.absent
         intro tail same
         obtain ⟨_, _, head, hor⟩ := vertragHead
+        change afterMeasure = keyword "decreases" :: tail at same
         rw [head] at same
         have hhead := (List.cons.inj same).1
         rcases hor with rfl | rfl | rfl | rfl | rfl <;> exact absurd hhead (by decide)
