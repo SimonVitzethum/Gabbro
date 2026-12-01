@@ -19,7 +19,7 @@ module
 
 public import Core.Fortschritt.SperrFair
 public import Core.Fortschritt.SperrFreigabe
-public import Core.Fortschritt.OsFair.FairOs
+public import Core.Fortschritt.Beweise.FairOs
 
 @[expose] public section
 

@@ -32,7 +32,7 @@ module
 
 public import Core.Fortschritt.SperrErhalt
 public import Core.Fortschritt.SperrGegenbeispiel
-public import Core.Fortschritt.OsFair.FairOs
+public import Core.Fortschritt.Beweise.FairOs
 public import Core.Annahme.Annahme
 
 @[expose] public section
