@@ -94,7 +94,7 @@ private theorem antwort_aus (s : AussenStart) (bytes : List UInt8) {g : Speicher
     (SpeicherAkteur.aussen : SpeicherAkteur Unit)
     (aussenEtikett einrichtung (.antwort (angekommen s bytes))) id
   have offered : z.AntwortAngeboten einheit.katalog (hardware bytes) 2 (angekommen s bytes) := by
-    refine ⟨rfl, ⟨decide_eq_true ausgewaehlt, ?_⟩, ausgewaehlt,
+    refine ⟨rfl, ⟨decide_eq_true (Or.inl ausgewaehlt), ?_⟩, ausgewaehlt,
       ⟨gestellt s, List.mem_cons_self, Nat.zero_le _, Nat.le_succ _, rfl, rfl, rfl⟩,
       fun _ mem => (List.not_mem_nil mem).elim⟩
     exact antwort_atomar z.verlauf bytes
