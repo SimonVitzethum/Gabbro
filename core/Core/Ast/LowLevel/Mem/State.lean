@@ -349,10 +349,14 @@ instance (space : Adressraum) (z : ZielDaten) (s : MemState) (c : Kontext) :
   inferInstanceAs (Decidable (_ ∧ _))
 
 def MemFrame.bindMarke (frame : MemFrame) (name : Identifier) (token : Zuruecknahme) :
-    Option MemFrame := do
-  let space ← frame.spaces[token.raum]?
-  if (token ∈ space.ausstehend ∨ token ∈ frame.verengt) ∧
-      (frame.marken.all fun (other, bound) => decide (other.val ≠ name.val ∧ bound ≠ token)) then
+    Option MemFrame :=
+  -- A token is pending if its table still carries it: a CPU space (a narrowing or a release)
+  -- or a DMA space (a release whose IOTLB invalidation has not completed yet).
+  if ((frame.spaces[token.raum]?.any (fun space =>
+        decide (token ∈ space.ausstehend ∨ token ∈ frame.verengt)) = true ∨
+      frame.ioSpaces[token.raum]?.any (fun ioSpace =>
+        decide (token ∈ ioSpace.ausstehend)) = true) ∧
+      frame.marken.all fun (other, bound) => decide (other.val ≠ name.val ∧ bound ≠ token)) then
     some { frame with marken := frame.marken ++ [(name, token)] }
   else none
 

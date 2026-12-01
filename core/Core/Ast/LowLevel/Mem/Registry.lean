@@ -7,6 +7,7 @@ public import Core.Ast.LowLevel.Iommu.FaultActivation
 
 public import Core.Ast.LowLevel.Mem.RegionObligations
 public import Core.Ast.LowLevel.Mem.SpaceObligations
+public import Core.Ast.LowLevel.Mem.IoSpaceObligations
 public import Core.Ast.LowLevel.Mem.VirtObligations
 public import Core.Ast.LowLevel.DeviceAt.DeviceAtMeaning
 
@@ -201,6 +202,8 @@ def MeaningAussageMem : MemForm → Prop
   | .attachIoGroup => AttachIoGroupMeaningAussage ∧ AttachIoGroupRoutingAussage
   | .dmaFaultEntry => DmaFaultEntryMeaningAussage ∧ DmaFaultEntryDeliveryAussage
   | .deviceAt => DeviceAtMeaningAussage
+  | .unmapIoSpace => UnmapIoSpaceMeaningAussage
+  | .flushIoSpace => FlushIoSpaceMeaningAussage
 
 def JointAussageMem : MemForm → Prop
   | .mapSpace => MapJointAussage ∧ MapUncachedJointAussage ∧ MapDeviceJointAussage
@@ -214,6 +217,8 @@ def JointAussageMem : MemForm → Prop
   | .ioGroupOf => IoGroupOfJointAussage
   | .attachIoGroup => AttachIoGroupJointAussage
   | .dmaFaultEntry => DmaFaultEntryJointAussage
+  | .unmapIoSpace => UnmapIoSpaceJointAussage
+  | .flushIoSpace => FlushIoSpaceJointAussage
   | form => MemErfuellbarAussage form
 
 def SplitAtAussage : Prop :=
@@ -305,6 +310,8 @@ def schemaMem (constructor : Lean.Name) : RegistrySchema constructor :=
     else if constructor == ``MemTree.attachIoGroup then MemForm.attachIoGroup
     else if constructor == ``MemTree.dmaFaultEntry then MemForm.dmaFaultEntry
     else if constructor == ``MemTree.deviceAt then MemForm.deviceAt
+    else if constructor == ``MemTree.unmapIoSpace then MemForm.unmapIoSpace
+    else if constructor == ``MemTree.flushIoSpace then MemForm.flushIoSpace
     else MemForm.activateSpace
   ⟨.surface, statementsMem constructor form⟩
 

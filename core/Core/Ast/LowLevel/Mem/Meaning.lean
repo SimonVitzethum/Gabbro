@@ -55,6 +55,12 @@ inductive MemInstruction where
   | setValue (slot value : Nat)
   /-- `d.at(a, n) else outside`: a device-space span selected by the same run-time value slots. -/
   | deviceAt (slot addressSlot lengthSlot : Nat) (layout : Identifier) (handler : Nat)
+  /-- `unmap(ds, virt, n)` on a DMA space: clear the entries of the IOMMU domain and take the
+      revocation token. The IOTLB invalidation completes with `flushIoSpace` of the token. -/
+  | unmapIoSpace (domain virt pages : Nat)
+  /-- `flush(name)` on a DMA space: complete the IOTLB invalidation of the bound token and
+      return its frames. No core shootdown: the controller invalidates its own caches. -/
+  | flushIoSpace (name : Identifier)
 
 def MemInstruction.frameOwner (op : MemInstruction) (actor : Kontext) : Kontext :=
   match op with
@@ -108,6 +114,10 @@ def elaborateMem (scope : MemScope) : MemTree form → Option MemInstruction
     let n ← scope.valueSlot length
     let outside ← scope.ioHandler handler
     pure (.deviceAt slot a n layout outside)
+  | .unmapIoSpace domain virt pages => do
+    let dom ← scope.ioSpace domain
+    pure (.unmapIoSpace dom virt pages)
+  | .flushIoSpace name => (scope.slotMarke name).map (fun _ => .flushIoSpace name)
 
 /-- Resolve the source in the named target's catalogue. The frame-operand scope carries
     the ordinary RAM grants of the memory unit. -/
@@ -335,6 +345,34 @@ def MemInstruction.evaluate (target : ZielDaten) (op : MemInstruction)
     match frame.values aSlot, frame.values nSlot with
     | some a, some n => evaluateDeviceAt target s c slot a n layout handler
     | _, _ => some { frame with result := some (.outside handler) }
+  | .unmapIoSpace domain virt pages => do
+    let space ← frame.ioSpaces[domain]?
+    let base := virt / granule
+    let first ← space.abbildung base
+    if validVirtualRange target virt pages ∧ ((List.range pages).all fun i =>
+        ((space.abbildung (base + i)).map Seiteneintrag.frame) == some (first.frame + i)) then
+      let entries := space.entries.filter fun (page, _) => !decide (pageRange base pages page)
+      let token : Zuruecknahme := ⟨domain, base, pages, space.generation + 1, first.frame, false⟩
+      pure { frame with
+        result := some (.pending token)
+        ioSpaces := frame.ioSpaces.set domain
+          { space with entries, generation := token.generation, ausstehend := token :: space.ausstehend } }
+    else none
+  | .flushIoSpace name => do
+    let (_, token) ← frame.marken.find? (fun p => p.1.val == name.val)
+    let space ← frame.ioSpaces[token.raum]?
+    -- The completion of the IOTLB invalidation: the table entries are cleared and the
+    -- controller has invalidated the range, so no cached translation can remain. The step
+    -- consumes the pending token and returns the frames, like the release of a CPU range.
+    if token.nurRechte then none
+    else if token ∈ space.ausstehend &&
+        ((List.range token.seiten).all fun i => (space.abbildung (token.seite + i)).isNone) then
+      pure { frame with
+        result := some (.frames (token.frames target.seitengranule))
+        ioSpaces := frame.ioSpaces.set token.raum
+          { space with ausstehend := space.ausstehend.filter (· != token) },
+        marken := frame.marken.filter (fun p => p.1.val != name.val && p.2 != token) }
+    else none
 
 theorem MemInstruction.enterDmaFault_frame {target s c core vector id body fault next}
     (evaluated : (MemInstruction.enterDmaFault core vector id body fault).evaluate target s c = some next) :
@@ -368,6 +406,63 @@ theorem MemInstruction.mapIoSpace_frame {target : ZielDaten} {s : MemState} {c :
   · cases Option.some.inj installed
     exact ⟨rfl, rfl, rfl⟩
   · cases installed
+
+/-- Clearing IOMMU entries touches neither the CPU spaces nor the translation cache. -/
+theorem MemInstruction.unmapIoSpace_frame {target : ZielDaten} {s : MemState} {c : Kontext}
+    {domain virt pages : Nat} {next : MemFrame}
+    (evaluated : (MemInstruction.unmapIoSpace domain virt pages).evaluate target s c = some next) :
+    next.tlb = (s.lokal c).tlb ∧ next.spaces = (s.lokal c).spaces ∧
+      next.verengt = (s.lokal c).verengt := by
+  simp only [MemInstruction.evaluate] at evaluated
+  cases hspace : (s.lokal c).ioSpaces[domain]? with
+  | none =>
+    simp only [hspace, Option.bind_eq_bind, Option.bind_none] at evaluated
+    cases evaluated
+  | some space =>
+    simp only [hspace, Option.bind_eq_bind, Option.bind_some] at evaluated
+    cases habb : space.abbildung (virt / target.seitengranule) with
+    | none =>
+      simp only [habb, Option.bind_none] at evaluated
+      cases evaluated
+    | some first =>
+      simp only [habb, Option.bind_some] at evaluated
+      split at evaluated
+      · simp only [Option.pure_def, Option.some.injEq] at evaluated
+        subst evaluated
+        exact ⟨rfl, rfl, rfl⟩
+      · cases evaluated
+
+/-- Completing an IOMMU invalidation touches neither the CPU spaces nor the translation cache. -/
+theorem MemInstruction.flushIoSpace_frame {target : ZielDaten} {s : MemState} {c : Kontext}
+    {name : Identifier} {next : MemFrame}
+    (evaluated : (MemInstruction.flushIoSpace name).evaluate target s c = some next) :
+    next.tlb = (s.lokal c).tlb ∧ next.spaces = (s.lokal c).spaces ∧
+      next.verengt = (s.lokal c).verengt := by
+  simp only [MemInstruction.evaluate] at evaluated
+  cases hfind : (s.lokal c).marken.find? (fun p => p.1.val == name.val) with
+  | none =>
+    simp only [hfind, Option.bind_eq_bind, Option.bind_none] at evaluated
+    cases evaluated
+  | some pair =>
+    obtain ⟨nm, token⟩ := pair
+    simp only [hfind, Option.bind_eq_bind, Option.bind_some] at evaluated
+    cases hspace : (s.lokal c).ioSpaces[token.raum]? with
+    | none =>
+      simp only [hspace, Option.bind_none] at evaluated
+      cases evaluated
+    | some space =>
+      simp only [hspace, Option.bind_some] at evaluated
+      cases hnr : token.nurRechte with
+      | false =>
+        simp only [hnr, if_false] at evaluated
+        split at evaluated
+        · simp only [Option.pure_def, Option.some.injEq] at evaluated
+          subst evaluated
+          exact ⟨rfl, rfl, rfl⟩
+        · cases evaluated
+      | true =>
+        simp only [hnr, if_true] at evaluated
+        cases evaluated
 
 theorem MemInstruction.mapSpaceExtent {target : ZielDaten} {s : MemState} {c : Kontext}
     {sp virt slot : Nat} {rights : List Speicherdienst} {kind : MemoryKind} {next : MemFrame}
