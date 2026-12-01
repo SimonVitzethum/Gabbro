@@ -168,6 +168,7 @@ public import Core.Ast.LowLevel.Accel.Render.Meaning
 public import Core.Ast.LowLevel.Accel.Render.Obligations
 public import Core.Ast.LowLevel.Accel.Render.Proofs
 public import Core.Ast.LowLevel.Accel.Render.Registry
+public import Core.Ast.LowLevel.Accel.Render.RunLifts
 public import Core.Ast.LowLevel.Accel.Raytrace.Syntax
 public import Core.Ast.LowLevel.Accel.Raytrace.Body
 public import Core.Ast.LowLevel.Accel.Raytrace.State
@@ -178,6 +179,8 @@ public import Core.Ast.LowLevel.Accel.Raytrace.Obligations
 public import Core.Ast.LowLevel.Accel.Raytrace.Proofs
 public import Core.Ast.LowLevel.Accel.Raytrace.ProofsQueue
 public import Core.Ast.LowLevel.Accel.Raytrace.Registry
+public import Core.Ast.LowLevel.Accel.Raytrace.RunLifts
+public import Core.Ast.LowLevel.Accel.KernelRuns
 public import Core.Ast.Expression.ParallelAussagen
 meta import Core.Waechter.Check
 public import Core.Waechter.Table.RootImports3
