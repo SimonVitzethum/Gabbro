@@ -195,15 +195,13 @@ theorem KeepsNameList.deterministic (read : KeepsNameList input names rest) :
       intro names' rest' read'
       cases read' with
       | single name' wort' ok' eq' =>
-          have hword : wort = wort' := by cases rfl
+          have hword : wort = wort' := by assumption
           have hname : name = name' := Subtype.ext (eq.symm.trans (hword.trans eq'))
           subst hname
           rfl
-      | cons _ _ _ _ _ => cases (List.cons.inj rfl).1
   | cons name wort ok eq _ tail ih =>
       intro names' rest' read'
       cases read' with
-      | single _ _ _ _ => cases (List.cons.inj rfl).1
       | cons _ _ _ _ tail' _ =>
           obtain ⟨heq, oeq⟩ := ih tail'
           cases heq
@@ -278,8 +276,8 @@ theorem GivesReads.consumes (read : GivesReads scope input selected rest) : rest
 
 theorem KeepsNameList.consumes (read : KeepsNameList input names rest) : rest <:+ input := by
   induction read with
-  | single _ _ _ => exact (List.suffix_cons _ _).trans (List.suffix_refl _)
-  | cons _ _ _ ih => exact ih.trans ((List.suffix_cons _ _).trans (List.suffix_cons _ _))
+  | single _ _ _ _ => exact (List.suffix_cons _ _).trans (List.suffix_cons _ _)
+  | cons _ _ _ _ tail ih => exact ih.trans ((List.suffix_cons _ _).trans (List.suffix_cons _ _))
 
 theorem KeepsReads.consumes (read : KeepsReads input names rest) : rest <:+ input := by
   cases read with
