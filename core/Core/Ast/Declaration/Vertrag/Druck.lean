@@ -178,10 +178,11 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         have hhead := (List.cons.inj h).1
         rcases hor with rfl | rfl | rfl | rfl <;> exact absurd hhead (by decide)
     | some e =>
-        simp only [needsPieces]
-        refine NeedsReads.printReads (rest := List.map PrintedToken.value (givesPieces gibt) ++
+        show NeedsReads scope ((([printNeeds] ++ e.printPieces).map PrintedToken.value) ++
+          (List.map PrintedToken.value (givesPieces gibt) ++
           List.map PrintedToken.value (keepsPieces haelt) ++
-          List.map PrintedToken.value (inducPieces folge) ++ bodyRest) e ?_
+          List.map PrintedToken.value (inducPieces folge) ++ bodyRest)) (some e) _
+        refine NeedsReads.printReads e ?_
         obtain ⟨head, t, heq, hor⟩ := headAfter
         rw [heq]
         rcases hor with rfl | rfl | rfl | rfl
@@ -204,9 +205,10 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         have hhead := (List.cons.inj h).1
         rcases hor with rfl | rfl | rfl <;> exact absurd hhead (by decide)
     | some e =>
-        simp only [givesPieces]
-        refine GivesReads.printReads (rest := List.map PrintedToken.value (keepsPieces haelt) ++
-          List.map PrintedToken.value (inducPieces folge) ++ bodyRest) e ?_
+        show GivesReads scope ((([printGives] ++ e.printPieces).map PrintedToken.value) ++
+          (List.map PrintedToken.value (keepsPieces haelt) ++
+          List.map PrintedToken.value (inducPieces folge) ++ bodyRest)) (some e) _
+        refine GivesReads.printReads e ?_
         obtain ⟨head, t, heq, hor⟩ := headAfterGives
         rw [heq]
         rcases hor with rfl | rfl | rfl
@@ -226,9 +228,10 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         have hhead := (List.cons.inj h).1
         rcases hor with rfl | rfl <;> exact absurd hhead (by decide)
     | cons n ns =>
-        simp only [keepsPieces]
-        refine KeepsReads.printReads (rest := List.map PrintedToken.value (inducPieces folge) ++
-          bodyRest) (n :: ns) (by intro h; cases h) ?_
+        show KeepsReads ((([printKeeps] ++ keepsPrint (n :: ns)).map PrintedToken.value) ++
+          ((inducPieces folge).map PrintedToken.value ++ bodyRest))
+          ((n :: ns).map Subtype.val) _
+        refine KeepsReads.printReads (n :: ns) (by intro h; cases h) ?_
         obtain ⟨head, t, heq, hor⟩ := headAfterKeeps
         intro tail h
         rw [heq] at h
