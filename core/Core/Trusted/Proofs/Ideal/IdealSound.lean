@@ -33,7 +33,7 @@ theorem Path.inv {M : Impl} {P : M.State → Option M.Label → Prop} {s ls t} (
 /-- Inversion of an ideal step. -/
 theorem IStep.inv {M : Impl} {s o t} (h : IStep M s o t) :
     (∃ c ls, o = ls.filter M.visible ∧ IsUnit M c s ls t) ∨
-    ∃ l, o = [l].filter M.visible ∧ M.step s l t ∧ M.actor s l = none ∧ M.error l = false := by
+    ∃ l, o = [l].filter M.visible ∧ M.step s l t ∧ M.actor s l = none ∧ ¬ M.error l := by
   cases h with
   | unit hu => exact Or.inl ⟨_, _, rfl, hu⟩
   | env hs ha he => exact Or.inr ⟨_, rfl, hs, ha, he⟩
@@ -47,7 +47,7 @@ theorem IRun.inv {M : Impl} {s obs t} (h : IRun M s obs t) :
 
 /-- Every ideal step is an error-free stretch of the implementation with the same visible labels. -/
 theorem IStep.sound {M : Impl} {s o t} (h : IStep M s o t) :
-    ∃ ls, Path M (fun _ l => M.error l = false) s ls t ∧ ls.filter M.visible = o := by
+    ∃ ls, Path M (fun _ l => ¬ M.error l) s ls t ∧ ls.filter M.visible = o := by
   cases h with
   | unit hu =>
       obtain ⟨hp, _, _, _⟩ := hu
@@ -56,7 +56,7 @@ theorem IStep.sound {M : Impl} {s o t} (h : IStep M s o t) :
 
 /-- Every ideal run is an error-free run of the implementation with the same visible labels. -/
 theorem IRun.sound {M : Impl} : ∀ {s obs t}, IRun M s obs t →
-    ∃ ls, Path M (fun _ l => M.error l = false) s ls t ∧ ls.filter M.visible = obs
+    ∃ ls, Path M (fun _ l => ¬ M.error l) s ls t ∧ ls.filter M.visible = obs
   | _, _, _, .nil s => ⟨[], .nil s, rfl⟩
   | _, _, _, .cons hs rest => by
       obtain ⟨ls, hp, ho⟩ := hs.sound
