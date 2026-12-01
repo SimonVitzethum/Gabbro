@@ -5,9 +5,9 @@ public import Core.Ast.LowLevel.Iommu.DiscoveryObligations
 public import Core.Ast.LowLevel.Iommu.AttachmentObligations
 public import Core.Ast.LowLevel.Iommu.FaultActivation
 
-public import Core.Ast.LowLevel.Mem.RegionObligations
-public import Core.Ast.LowLevel.Mem.SpaceObligations
-public import Core.Ast.LowLevel.Mem.IoSpaceObligations
+public import Core.Ast.LowLevel.Mem.Spaces.RegionObligations
+public import Core.Ast.LowLevel.Mem.Spaces.SpaceObligations
+public import Core.Ast.LowLevel.Mem.Spaces.IoSpaceObligations
 public import Core.Ast.LowLevel.Mem.VirtObligations
 public import Core.Ast.LowLevel.DeviceAt.DeviceAtMeaning
 

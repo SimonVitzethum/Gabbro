@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Mem.IoSpaceObligations
+public import Core.Ast.LowLevel.Mem.Spaces.IoSpaceObligations
 public import Core.Ast.LowLevel.Iommu.DiscoveryReach
 public import Core.Ast.LowLevel.Iommu.Run.Authority
 public import Core.Ast.LowLevel.Mem.Proofs.NewSpace
