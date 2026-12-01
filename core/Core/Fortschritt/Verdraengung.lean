@@ -197,7 +197,6 @@ theorem fairV : FairLaeufe Plattform.x86_64.katalog HV hwV where
       apply List.mem_append_left
       apply List.mem_map_of_mem
       exact List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))
-    simp only [angebotV]
     exact decide_eq_true host
   medium := by
     intro selected cut
