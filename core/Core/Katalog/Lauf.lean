@@ -276,9 +276,9 @@ theorem antwort_angeboten {k h run} (fair : FairLaeufe k h run)
       run.politik.antwort i (history i) q = .antwort a := by
   obtain ⟨i, later, offer⟩ := fair.auslieferung osSel cut
   obtain ⟨a, answer⟩ := ready i later
-  refine ⟨i, a, ?_, ?_⟩
+  refine ⟨i, a, later, ?_, ?_⟩
   · rw [hosted]
-    exact ⟨later, offer⟩
+    exact offer
   · rw [fair.politik, fair.hardware.antwort i (history i) q (Or.inr ⟨hosted, osSel⟩), answer]
 
 end Gabbro.Core.Katalog
