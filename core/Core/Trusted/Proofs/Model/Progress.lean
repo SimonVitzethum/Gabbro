@@ -32,6 +32,16 @@ theorem right_of_imp {a b : Bool} (h : (!a || b) = true) (ha : a = true) : b = t
   · cases h
   · rfl
 
+theorem crash_guard {a b c : Bool} (h : (!a || (b && c)) = true) (ha : a = true) : b = true := by
+  have h2 := right_of_imp h ha
+  simp only [Bool.and_eq_true] at h2
+  exact h2.1
+
+theorem crash_adm {a b c : Bool} (h : (!a || (b && c)) = true) (ha : a = true) : c = true := by
+  have h2 := right_of_imp h ha
+  simp only [Bool.and_eq_true] at h2
+  exact h2.2
+
 /-- A crash in a state whose words equal their durable images changes nothing. -/
 theorem crash_apply_eq {st : State} (hw : ∀ l, st.word l = st.durable l) : Step.apply st .crash = st := by
   rcases st with ⟨cells, word, held, dom, ended, events, answered, elapsed, nonces, locks, lockQueue, asked,
@@ -91,7 +101,7 @@ theorem good_step {p : Program} {s t : Sys} {e : Option Ev} (hg : Good p s) (h :
           rw [href]
           exact ⟨n + 1, k, hrun0, hinv⟩
       | crashRefused hp _ hng =>
-          exact absurd (guardB_sound hinv (right_of_imp h2 hp)) hng
+          exact absurd (guardB_sound hinv (crash_guard h2 hp)) hng
 
 theorem good_progress {p : Program} {s : Sys} (hg : Good p s) (hnf : ¬ s.Final) :
     ∃ e t, MStep p s e t := by
