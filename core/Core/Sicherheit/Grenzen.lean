@@ -114,9 +114,9 @@ theorem antwort_sicher {H ρ t a}
   have erlaubt := angebot_befugt angebot offen
   have aktuell {H' : Umgebung} (hw : Hardware E.maschine.katalog H')
       (gleich : H'.politik.antwort t vor.verlauf a.question = .antwort a.reply)
-      (erfolg : a.reply.result.isOk = true) :
+      (erfolg : a.reply.result.isOk = true) (fixiert : wirdFixiert E.maschine.katalog a.question) :
       Aussen.GueltigBeiCommit E.maschine.katalog.plattform (H'.politik.sicht t vor.verlauf) a.question := by
-    rw [hw.antwort _ _ _ angebot.2.2.1] at gleich
+    rw [hw.antwort _ _ _ fixiert] at gleich
     exact Aussen.atomar_gueltig gleich erfolg
   refine ⟨⟨⟨zugriff, [], wirkungen, freigaben⟩, invariant,
     fun _ => kein_sperrwechsel (ziel ▸ rfl), rennen, ?_, ?_⟩, ?_, ?_⟩
@@ -137,8 +137,8 @@ theorem antwort_sicher {H ρ t a}
     cases Ereignis.antwort.inj commit.1
     have antwort := angebot.2.1.2
     rw [angebot.1, politik] at antwort
-    exact ⟨erlaubt.1, aktuell hardware antwort commit.2,
-      fun _ historie gleich => aktuell historie.1 gleich commit.2⟩
+    exact ⟨erlaubt.1, fun fixiert => ⟨aktuell hardware antwort commit.2 fixiert,
+      fun _ historie gleich => aktuell historie.1 gleich commit.2 fixiert⟩⟩
   · rw [ziel]
     exact fun q member => Nat.lt_succ_of_lt (alt q member)
   · rw [ziel]

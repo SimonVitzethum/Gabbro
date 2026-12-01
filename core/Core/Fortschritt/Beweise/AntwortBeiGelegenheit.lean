@@ -109,7 +109,7 @@ theorem wettbewerb_antwort_angeboten (s : AussenStart) (bytes : List UInt8)
     (g : SpeicherGraph Unit Unit) :
     (fragendLebendig s g).AntwortAngeboten wettbewerbEinheit.katalog (hardware bytes) 2
       (angekommen s bytes) := by
-  refine ⟨rfl, ⟨decide_eq_true ausgewaehlt, ?_⟩, ausgewaehlt,
+  refine ⟨rfl, ⟨decide_eq_true (Or.inl ausgewaehlt), ?_⟩, ausgewaehlt,
     ⟨gestellt s, List.mem_cons_self, Nat.zero_le _, Nat.le_succ _, rfl, rfl, rfl⟩,
     fun _ mem => (List.not_mem_nil mem).elim⟩
   exact antwort_atomar (fragendLebendig s g).verlauf bytes
@@ -266,7 +266,7 @@ theorem antwort_bei_bereitem_kern
   · exact ⟨erlaubt bytes, konform bytes, wettbewerb_zul zul, rfl, rfl⟩
   · exact wettbewerb_bereit s g bytes
   · rfl
-  · exact decide_eq_true ausgewaehlt
+  · exact decide_eq_true (Or.inl ausgewaehlt)
   · rfl
   · rfl
 

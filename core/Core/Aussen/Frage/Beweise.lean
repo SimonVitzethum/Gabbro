@@ -49,14 +49,14 @@ theorem frageSim_nichtTrivial : FrageSimNichtTrivialAussage := by
     answer is refused on a changed outside. -/
 theorem gueltigBeiCommitPflicht : GueltigBeiCommitPflichtAussage :=
   ⟨fun p s q a h1 h2 => atomar_gueltig h1 h2,
-    fun p s₁ q t mem ninstabil => fruehere_antwort_ungueltig p s₁ q t mem ninstabil⟩
+    fun p s₁ q t mem => fruehere_antwort_ungueltig p s₁ q t mem⟩
 
 /-- A hosted read is valid at commit. -/
 theorem gueltigBeiCommit_erfuellbar : GueltigBeiCommitErfuellbarAussage :=
   fun p bytes => gueltig_erfuellbar p bytes
 
 /-- An earlier hosted answer succeeds, and the same question is invalid on a changed
-    outside with no row stability. -/
+    outside. -/
 theorem gueltigBeiCommit_nichtTrivial : GueltigBeiCommitNichtTrivialAussage :=
   fun p => ungueltig_erfuellbar p []
 

@@ -125,7 +125,7 @@ theorem aussen_gueltig_aus_kontext (E : Einheit L Ort Wert Raum Lok Grund Beding
     cases step with
     | kontext normal bereit regel aus =>
       exact (kontext run t s _ _ spur s' (.kontext normal bereit regel aus)).1
-    | antwort _ arrives => exact fun _ hw konform ok => antwort_gueltig (E := E) arrives hw konform ok
+    | antwort _ arrives => exact fun _ hw konform ok fixiert => antwort_gueltig (E := E) arrives hw konform fixiert ok
     | interrupt _ _ | absturz _ | iommu _ => trivial
   · intro η lauf t a spur marke _
     have step := antwort_aus_spur η marke
@@ -139,9 +139,9 @@ theorem aussen_gueltig_aus_kontext (E : Einheit L Ort Wert Raum Lok Grund Beding
 theorem antwort_commit (gueltig : AussenGueltig E) (η : I.Lauf E)
     (lauf : I.Laeufe E η) {t a spur}
     (marke : η.zeit.spur t = some (.antwort a, spur))
-    (ok : a.reply.result.isOk = true) :
+    (ok : a.reply.result.isOk = true) (fixiert : wirdFixiert E.katalog a.question) :
     (∃ c, c.nummer = a.context ∧ AussengriffeEigen (η.zeit.zustand t) c a.question) ∧
     Aussen.GueltigBeiCommit E.katalog.plattform (η.hw.politik.sicht t (η.zeit.zustand t).verlauf) a.question :=
-  ⟨gueltig.2 η lauf t a spur marke ok, antwort_gueltig (E := E) (antwort_aus_spur η marke) lauf.1 lauf.2.1 ok⟩
+  ⟨gueltig.2 η lauf t a spur marke ok, antwort_gueltig (E := E) (antwort_aus_spur η marke) lauf.1 lauf.2.1 fixiert ok⟩
 
 end Gabbro.Core.Annahme
