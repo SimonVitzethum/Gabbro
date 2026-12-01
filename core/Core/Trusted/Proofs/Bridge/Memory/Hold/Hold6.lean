@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold5
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold5
 
 /-
   `HoldInv` across a step that ends the cell of a usable handle: a free, a quarantine, a take-back or a

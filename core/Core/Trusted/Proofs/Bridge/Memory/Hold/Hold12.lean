@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold11
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold11
 
 /-
   `HoldInv` across an allocation at a fresh base: the new cell is live and has never ended, and the new

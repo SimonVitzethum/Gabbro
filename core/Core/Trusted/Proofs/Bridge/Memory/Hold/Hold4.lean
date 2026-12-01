@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold3
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold3
 
 /-
   The parts of `HoldInv` that every admitted step keeps the same way (the obligations of uses, grants and

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold2
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold2
 
 /-
   Building blocks for keeping `HoldInv`: what a usable handle of `Ref` gives in B, which handle every use

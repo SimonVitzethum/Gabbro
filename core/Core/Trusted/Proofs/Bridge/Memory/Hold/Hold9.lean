@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold8
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold8
 
 /-
   `HoldInv` across the end of a context and across a grant to oneself.

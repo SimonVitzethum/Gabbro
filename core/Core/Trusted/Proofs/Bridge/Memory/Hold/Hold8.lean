@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Memory.Hold7
+public import Core.Trusted.Proofs.Bridge.Memory.Hold.Hold7
 
 /-
   `HoldInv` across the four steps that end a cell.
