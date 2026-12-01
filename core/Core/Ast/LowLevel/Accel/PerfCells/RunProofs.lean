@@ -26,7 +26,7 @@ theorem perfRun_readFree_aux : ∀ (dispatch : AccelDispatchState)
       step.result.channel = none →
       ∀ buf ∈ perfOpReads step.op, step.pre.pending.contains buf = false := by
   intro dispatch s body uniform
-  induction dispatch, s, body, uniform using perfExecBody.induct with
+  induction dispatch, s, body, uniform using perfExecBody_rect with
   | case1 dispatch s uniform =>
       intro step hmem hchan buf hbuf
       rw [perfExecBody_nil2] at hmem
@@ -65,7 +65,7 @@ theorem perfRun_convergent_aux : ∀ (dispatch : AccelDispatchState)
     ∀ step ∈ (perfExecBody dispatch s body uniform).2,
       perfOpNeedsConvergence step.op = true → step.uniform = true := by
   intro dispatch s body uniform
-  induction dispatch, s, body, uniform using perfExecBody.induct with
+  induction dispatch, s, body, uniform using perfExecBody_rect with
   | case1 dispatch s uniform =>
       intro hconv step hmem hneed
       rw [perfExecBody_nil2] at hmem
@@ -140,7 +140,7 @@ theorem perfRun_grid_aux : ∀ (dispatch : AccelDispatchState)
     ∀ step ∈ (perfExecBody dispatch s body uniform).2,
       (∃ handler, step.op = .gridBarrier handler) → step.result = .stepped := by
   intro dispatch s body uniform
-  induction dispatch, s, body, uniform using perfExecBody.induct with
+  induction dispatch, s, body, uniform using perfExecBody_rect with
   | case1 dispatch s uniform =>
       intro hcoop hres step hmem hop
       rw [perfExecBody_nil2] at hmem
@@ -185,6 +185,14 @@ theorem perfRun_grid_aux : ∀ (dispatch : AccelDispatchState)
       simp only [List.mem_append] at hmem
       rcases hmem with hmem | hmem
       · exact ih_else hcoop hres _ hmem hop
+      · have hmid := perfExecBody_final_groupCount_aux dispatch s elseB
+          (uniform && cond.uniform)
+        have hres' : (perfExecBody dispatch s elseB
+            (uniform && cond.uniform)).1.groupCount ≤
+            dispatch.residentGroups := by
+          rw [hmid]
+          exact hres
+        exact ih_rest hcoop hres' _ hmem hop
 theorem perfRun_reduce_aux : ∀ (dispatch : AccelDispatchState)
     (s : PerfState) (body : PerfBody) (uniform : Bool),
     ∀ step ∈ (perfExecBody dispatch s body uniform).2,
@@ -196,7 +204,7 @@ theorem perfRun_reduce_aux : ∀ (dispatch : AccelDispatchState)
       step.result =
         .values [reduceResult rop (step.pre.laneVals x) step.pre.group.lanes] := by
   intro dispatch s body uniform
-  induction dispatch, s, body, uniform using perfExecBody.induct with
+  induction dispatch, s, body, uniform using perfExecBody_rect with
   | case1 dispatch s uniform =>
       intro step hmem rop x pred lane out handler hop huni hne hfreeX hfreePred
       rw [perfExecBody_nil2] at hmem
@@ -243,7 +251,7 @@ theorem perfRun_scan_aux : ∀ (dispatch : AccelDispatchState)
       step.result =
         .values (scanResult rop (step.pre.laneVals x) step.pre.group.lanes) := by
   intro dispatch s body uniform
-  induction dispatch, s, body, uniform using perfExecBody.induct with
+  induction dispatch, s, body, uniform using perfExecBody_rect with
   | case1 dispatch s uniform =>
       intro step hmem rop x pred lane out handler hop huni hne hfreeX hfreePred
       rw [perfExecBody_nil2] at hmem
