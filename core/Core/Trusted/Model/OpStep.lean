@@ -55,7 +55,7 @@ def opOutcome (s : Sys) (c : Ctx) (cs : CtxState) (ch : Nat) : Op → Outcome
   | .join other =>
       let o := other.eval cs
       match s.ctxs o with
-      | some os => if os.done = true then .here s c (.join c o) cs.adv else .wait
+      | some _ => if s.ref.ended o = true then .here s c (.join c o) cs.adv else .wait
       | none => .fail
   | .switchDomain d => .here s c (.switchDomain c d) cs.adv
   | .clockRead r => .here s c (.clockRead c ch) { cs.adv with regs := upd cs.regs r ch }

@@ -67,9 +67,17 @@ def anyBad (vs : List (Ctx × View)) : Bool :=
 def allIdle (vs : List (Ctx × View)) : Bool :=
   vs.all fun v => match v.2 with | .idle => true | _ => false
 
-/-- The guarantees of the step an event names hold, as decided on the records `k`. -/
+/-- A grant hands a handle to the acting context itself. Handing it to another context would need a
+    synchronisation from the grant to the receiver that machine B does not have; until a grant carries one,
+    acceptance admits only these. -/
+def grantSelf : Step → Bool
+  | .grant c d _ _ => decide (c = d)
+  | _ => true
+
+/-- The guarantees of the step an event names hold, as decided on the records `k`, and a grant stays with
+    the acting context. -/
 def eventOk (p : Program) (k : Book) (s : Sys) : Option Ev → Bool
-  | some (.visible r) => guardB k p.ctDuration p.budget s.ref r
+  | some (.visible r) => guardB k p.ctDuration p.budget s.ref r && grantSelf r
   | some .error => false
   | none => true
 

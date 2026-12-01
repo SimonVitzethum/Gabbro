@@ -69,7 +69,7 @@ theorem trace_reach {p : Program} : ∀ n s k, runOk p n s k = true → BookInv 
           have hg : ∀ r, e0 = some (.visible r) → stepGuarantees p.ctDuration p.budget s.ref r := by
             intro r hr
             subst hr
-            exact guardB_sound hinv hev
+            exact guardB_sound hinv (eventOk_guard hev)
           have hstep := step_of_view hh (List.mem_range.mp hcr) hv hg
           rcases List.mem_append.mp hr with hr1 | hr2
           · exact ⟨s, e0, t0, .refl s, hstep, Option.mem_toList.mp hr1⟩

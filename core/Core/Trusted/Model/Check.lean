@@ -129,6 +129,7 @@ def lockB (k : Book) (s : State) : Step → Bool
 /-- `askProvenanceAt` decided. -/
 def askB (s : State) : Step → Bool
   | .recv _ m => decide (m.qid ∈ s.asked)
+  | .ask _ qid => decide (qid ∉ s.asked)
   | _ => true
 
 /-- `devicePhaseAt` decided. -/

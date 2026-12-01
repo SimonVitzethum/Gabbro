@@ -26,9 +26,11 @@ def lockDisciplineAt (s : State) : Step → Prop
 /-- Lock discipline of a run: every step satisfies `lockDisciplineAt` in the state before it. -/
 def LockDiscipline (init : State) (steps : Run) : Prop := AllSteps init steps lockDisciplineAt
 
-/-- Answer provenance: a message is received only for a question that was asked. -/
+/-- Answer provenance: a message is received only for a question that was asked, and a question is asked
+    once, so every answer belongs to exactly one asking. -/
 def askProvenanceAt (s : State) : Step → Prop
   | .recv _ m => m.qid ∈ s.asked
+  | .ask _ qid => qid ∉ s.asked
   | _ => True
 
 /-- Answer provenance in a run: every step satisfies `askProvenanceAt` in the state before it. -/
