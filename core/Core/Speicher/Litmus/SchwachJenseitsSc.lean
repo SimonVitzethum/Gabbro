@@ -96,7 +96,7 @@ theorem sbFaden_po (a b : SbEv) (h : sbFaden a = sbFaden b) (hne : a ≠ b) :
     (sbGraph .rlx).po a b ∨ (sbGraph .rlx).po b a := by
   cases a <;> cases b <;> first
     | exact absurd rfl hne
-    | (simp only [sbFaden] at h; exact absurd h (by decide))
+    | exact absurd h (by decide)
     | exact Or.inl (Or.inl ⟨rfl, by decide⟩)
     | exact Or.inr (Or.inl (Or.inl ⟨rfl, by decide⟩))
     | exact Or.inl (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
