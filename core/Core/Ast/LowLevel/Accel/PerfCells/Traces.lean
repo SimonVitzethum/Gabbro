@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Accel.PerfCells.Runs
+public import Core.Ast.LowLevel.Accel.PerfCells.RunsExec
 
 @[expose] public section
 
