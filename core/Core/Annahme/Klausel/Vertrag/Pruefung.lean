@@ -12,6 +12,7 @@ public import Core.Sicherheit.Base.Elab.Translation
 namespace Gabbro.Core.Annahme.Klausel.Vertrag
 
 open Gabbro.Core.Ast
+open Gabbro.Core.Base
 open Vc
 
 /-- Decidable integer-precision of terms. -/
@@ -56,32 +57,32 @@ def intFormOkB : Form → Bool
 
 theorem intTermOkB_korrekt (t : Term) : intTermOkB t = true ↔ intTermOk t := by
   induction t with
-  | intLit _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | intVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | oldIntVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
+  | intLit _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | intVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | oldIntVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
   | intAdd a b iha ihb => simp only [intTermOkB, intTermOk, iha, ihb, Bool.and_eq_true]
   | intNeg a ih => simp only [intTermOkB, intTermOk, ih]
   | intMulConst _ a ih => simp only [intTermOkB, intTermOk, ih]
-  | boolLit _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | boolVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | bitLit _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | bitVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | bitAdd _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | bitNot _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | arrVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | arrSelect _ _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | arrStore _ _ _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | ufApp _ _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | setVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | setEmpty => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | setInsert _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
-  | setCard _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true]
+  | boolLit _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | boolVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | bitLit _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | bitVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | bitAdd _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | bitNot _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | arrVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | arrSelect _ _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | arrStore _ _ _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | ufApp _ _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | setVar _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | setEmpty => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | setInsert _ _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
+  | setCard _ => simp only [intTermOkB, intTermOk, Bool.false_eq_true] <;> decide
   | intMul a b iha ihb => simp only [intTermOkB, intTermOk, iha, ihb, Bool.and_eq_true]
 
 theorem intFormOkB_korrekt (f : Form) : intFormOkB f = true ↔ intFormOk f := by
   induction f with
-  | truth => simp only [intFormOkB, intFormOk, Bool.false_eq_true]
-  | falsity => simp only [intFormOkB, intFormOk, Bool.false_eq_true]
+  | truth => simp only [intFormOkB, intFormOk, Bool.false_eq_true] <;> decide
+  | falsity => simp only [intFormOkB, intFormOk, Bool.false_eq_true] <;> decide
   | notF f ih => simp only [intFormOkB, intFormOk, ih]
   | andF a b iha ihb => simp only [intFormOkB, intFormOk, iha, ihb, Bool.and_eq_true]
   | orF a b iha ihb => simp only [intFormOkB, intFormOk, iha, ihb, Bool.and_eq_true]
@@ -89,10 +90,10 @@ theorem intFormOkB_korrekt (f : Form) : intFormOkB f = true ↔ intFormOk f := b
   | eqF a b => simp only [intFormOkB, intFormOk, intTermOkB_korrekt, Bool.and_eq_true]
   | leF a b => simp only [intFormOkB, intFormOk, intTermOkB_korrekt, Bool.and_eq_true]
   | ltF a b => simp only [intFormOkB, intFormOk, intTermOkB_korrekt, Bool.and_eq_true]
-  | memF _ _ => simp only [intFormOkB, intFormOk, Bool.false_eq_true]
-  | forallIntF _ _ _ _ => simp only [intFormOkB, intFormOk, Bool.false_eq_true]
-  | forallIndexF _ _ _ => simp only [intFormOkB, intFormOk, Bool.false_eq_true]
-  | forallSetF _ _ _ => simp only [intFormOkB, intFormOk, Bool.false_eq_true]
+  | memF _ _ => simp only [intFormOkB, intFormOk, Bool.false_eq_true] <;> decide
+  | forallIntF _ _ _ _ => simp only [intFormOkB, intFormOk, Bool.false_eq_true] <;> decide
+  | forallIndexF _ _ _ => simp only [intFormOkB, intFormOk, Bool.false_eq_true] <;> decide
+  | forallSetF _ _ _ => simp only [intFormOkB, intFormOk, Bool.false_eq_true] <;> decide
 
 /-- Written names of one access form in statement position. -/
 def Access.schreibtNamen : Access before after → List (List Char)
