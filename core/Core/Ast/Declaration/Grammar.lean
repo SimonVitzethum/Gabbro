@@ -409,7 +409,7 @@ theorem Surface.FunctionArgs.printReads (args : Surface.FunctionArgs before) (re
       ∀ tail, afterResult ≠ head :: tail := by
     rintro head (rfl | rfl) tail equal
     obtain ⟨h, t, prefixEq, hor⟩ := resultHead
-    subst prefixEq
+    rw [prefixEq] at equal
     rcases hor with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> cases equal
   have bodyRead := body.printReads rest
   have vertragRead := vertragReads.printReads vertrag afterVertrag bodyVertragHead
