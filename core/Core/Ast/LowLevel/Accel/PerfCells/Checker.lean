@@ -168,7 +168,7 @@ theorem perfCheck_accepted_cost : ∀ (kernel : PerfKernelDecl)
   · rw [if_pos hfm] at hacc
     cases hacc
   · rw [if_neg hfm] at hacc
-    by_cases hst : (!perfStaticSizesOk kernel) = true
+    by_cases hst : perfStaticSizesOk kernel = false
     · rw [if_pos hst] at hacc
       cases hacc
     · rw [if_neg hst] at hacc
@@ -197,7 +197,7 @@ theorem perfCheck_accepted_convergent : ∀ (kernel : PerfKernelDecl)
       · rw [if_pos hfm] at hacc
         cases hacc
       · rw [if_neg hfm] at hacc
-        by_cases hst : (!perfStaticSizesOk kernel) = true
+        by_cases hst : perfStaticSizesOk kernel = false
         · rw [if_pos hst] at hacc
           cases hacc
         · rw [if_neg hst] at hacc
@@ -209,13 +209,11 @@ theorem perfCheck_accepted_convergent : ∀ (kernel : PerfKernelDecl)
             · rw [if_pos hcost] at hacc
               cases hacc
             · rw [if_neg hcost] at hacc
-              by_cases hconv : (!perfBodyConvergent body) = true
+              by_cases hconv : perfBodyConvergent body = false
               · rw [if_pos hconv] at hacc
                 cases hacc
               · rw [if_neg hconv] at hacc
-                have hne : perfBodyConvergent body ≠ false := fun hcon =>
-                  hconv (by rw [hcon]; decide)
-                exact Bool.eq_true_of_ne_false hne
+                exact Bool.eq_true_of_ne_false hconv
 
 theorem perfCheck_accepted_disciplined : ∀ (kernel : PerfKernelDecl)
     (dispatch : AccelDispatchState) (body : PerfBody),
@@ -232,7 +230,7 @@ theorem perfCheck_accepted_disciplined : ∀ (kernel : PerfKernelDecl)
       · rw [if_pos hfm] at hacc
         cases hacc
       · rw [if_neg hfm] at hacc
-        by_cases hst : (!perfStaticSizesOk kernel) = true
+        by_cases hst : perfStaticSizesOk kernel = false
         · rw [if_pos hst] at hacc
           cases hacc
         · rw [if_neg hst] at hacc
@@ -244,17 +242,15 @@ theorem perfCheck_accepted_disciplined : ∀ (kernel : PerfKernelDecl)
             · rw [if_pos hcost] at hacc
               cases hacc
             · rw [if_neg hcost] at hacc
-              by_cases hconv : (!perfBodyConvergent body) = true
+              by_cases hconv : perfBodyConvergent body = false
               · rw [if_pos hconv] at hacc
                 cases hacc
               · rw [if_neg hconv] at hacc
-                by_cases hdisc : (!perfBodyDisciplined body) = true
+                by_cases hdisc : perfBodyDisciplined body = false
                 · rw [if_pos hdisc] at hacc
                   cases hacc
                 · rw [if_neg hdisc] at hacc
-                  have hne : perfBodyDisciplined body ≠ false := fun hcon =>
-                    hdisc (by rw [hcon]; decide)
-                  exact Bool.eq_true_of_ne_false hne
+                  exact Bool.eq_true_of_ne_false hdisc
 
 /-- The static stage accepts with an empty body once the shared decision
     accepts: the empty body costs nothing, converges and is disciplined. -/
