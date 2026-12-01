@@ -146,6 +146,7 @@ public import Core.Ast.LowLevel.Accel.PerfCells.Obligations
 public import Core.Ast.LowLevel.Accel.PerfCells.Proofs
 public import Core.Ast.LowLevel.Accel.PerfCells.Checker
 public import Core.Ast.LowLevel.Accel.PerfCells.Runs
+public import Core.Ast.LowLevel.Accel.PerfCells.RunsExec
 public import Core.Ast.LowLevel.Accel.PerfCells.Traces
 public import Core.Ast.LowLevel.Accel.PerfCells.RunProofs
 public import Core.Ast.LowLevel.Accel.PerfCells.Kernels
