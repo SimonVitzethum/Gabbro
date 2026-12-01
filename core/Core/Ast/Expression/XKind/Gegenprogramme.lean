@@ -17,7 +17,7 @@
 module
 
 public import Core.Ast.Expression.XKind.Anschluss
-public import Core.Ast.Expression.XKind.Laeufe
+public import Core.Ast.Expression.XKind.LaeufeVollstaendig
 
 @[expose] public section
 

@@ -247,6 +247,7 @@ public import Core.Ast.Expression.XKind.Pruefer
 public import Core.Ast.Expression.XKind.Anschluss
 public import Core.Ast.Expression.XKind.Gegenprogramme
 public import Core.Ast.Expression.XKind.Laeufe
+public import Core.Ast.Expression.XKind.LaeufeVollstaendig
 public import Core.Speicher.Litmus.X86Tso.Paper
 public import Core.Linken.Montage.LinkAkzeptanzInhalt
 public import Core.Ast.Inventory.Entries.PointerTypeUseEigen
