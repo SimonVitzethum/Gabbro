@@ -76,7 +76,8 @@ theorem perfRun_convergent_aux : ∀ (dispatch : AccelDispatchState)
       intro hconv step hmem hneed
       have hunfold : perfStmtsConvergent (.op instr :: rest) uniform =
           (((!perfOpNeedsConvergence instr) || uniform) &&
-            perfStmtsConvergent rest uniform) := rfl
+            perfStmtsConvergent rest uniform) := by
+            simp only [perfStmtsConvergent]
       rw [perfExecBody_op2] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with rfl | hmem
@@ -102,7 +103,8 @@ theorem perfRun_convergent_aux : ∀ (dispatch : AccelDispatchState)
           (.branch cond thenB elseB :: rest) uniform =
           (perfStmtsConvergent thenB (uniform && cond.uniform) &&
             perfStmtsConvergent elseB (uniform && cond.uniform) &&
-            perfStmtsConvergent rest uniform) := rfl
+            perfStmtsConvergent rest uniform) := by
+            simp only [perfStmtsConvergent]
       rw [hunfold] at hconv
       have hthen : perfStmtsConvergent thenB (uniform && cond.uniform) = true :=
         band_true_left _ _ (band_true_left _ _ hconv)
@@ -119,7 +121,8 @@ theorem perfRun_convergent_aux : ∀ (dispatch : AccelDispatchState)
           (.branch cond thenB elseB :: rest) uniform =
           (perfStmtsConvergent thenB (uniform && cond.uniform) &&
             perfStmtsConvergent elseB (uniform && cond.uniform) &&
-            perfStmtsConvergent rest uniform) := rfl
+            perfStmtsConvergent rest uniform) := by
+            simp only [perfStmtsConvergent]
       rw [hunfold] at hconv
       have helse : perfStmtsConvergent elseB (uniform && cond.uniform) = true :=
         band_true_right _ _ (band_true_left _ _ hconv)
@@ -221,8 +224,8 @@ theorem perfRun_reduce_aux : ∀ (dispatch : AccelDispatchState)
       simp only [List.mem_cons] at hmem
       rcases hmem with rfl | hmem
       · rw [hop] at heq
-        simp only [perfExecOp, huni, Bool.not_true, Bool.false_eq_true,
-          if_false] at heq
+        simp only [perfExecOp_subgroup_eq, huni, Bool.not_true,
+          Bool.false_eq_true, if_false] at heq
         have hfold := evaluateSubgroup_reduceFold s rop x pred lane
           handler hne hfreeX hfreePred
         rw [hfold, forceElse_some] at heq
@@ -268,8 +271,8 @@ theorem perfRun_scan_aux : ∀ (dispatch : AccelDispatchState)
       simp only [List.mem_cons] at hmem
       rcases hmem with rfl | hmem
       · rw [hop] at heq
-        simp only [perfExecOp, huni, Bool.not_true, Bool.false_eq_true,
-          if_false] at heq
+        simp only [perfExecOp_subgroup_eq, huni, Bool.not_true,
+          Bool.false_eq_true, if_false] at heq
         have hfold := evaluateSubgroup_scanFold s rop x pred lane
           handler hne hfreeX hfreePred
         rw [hfold, forceElse_some] at heq
