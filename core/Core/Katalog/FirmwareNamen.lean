@@ -69,7 +69,8 @@ theorem kernstartAufgeloest : KernstartAufgeloestAussage := by
       FirmwareZeile.name_injective (show row.name = FirmwareZeile.psci.name from h)
     subst eq
     simp only [Plattform.katalog, Katalog.enthaelt, Plattform.zeilen, ZielZeilen,
-      Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen]
+      Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen,
+      FirmwareZeile.endpunkt]
     apply List.mem_append_right
     apply List.mem_cons_of_mem
     apply List.mem_append_left
@@ -80,7 +81,8 @@ theorem kernstartAufgeloest : KernstartAufgeloestAussage := by
       FirmwareZeile.name_injective (show row.name = FirmwareZeile.sbi.name from h)
     subst eq
     simp only [Plattform.katalog, Katalog.enthaelt, Plattform.zeilen, ZielZeilen,
-      Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen]
+      Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen,
+      FirmwareZeile.endpunkt]
     apply List.mem_append_right
     apply List.mem_cons_of_mem
     apply List.mem_append_left
@@ -98,7 +100,8 @@ theorem kernstartAufgeloest_erfuellbar :
         p.katalog.enthaelt (.endpoint row.endpunkt) := by
   refine ⟨.aarch64, .psci, rfl, ?_⟩
   simp only [Plattform.katalog, Katalog.enthaelt, Plattform.zeilen, ZielZeilen,
-    Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen]
+    Plattform.endpunkte, Plattform.dauerZeilen, Plattform.zufallZeilen,
+    FirmwareZeile.endpunkt]
   apply List.mem_append_right
   apply List.mem_cons_of_mem
   apply List.mem_append_left
