@@ -41,7 +41,7 @@ def hitKindOk (decl : RtGeomDecl) : Bool :=
   | .curve => decl.intersect.isNone && decl.closest.isSome
   | .custom => decl.intersect.isSome && decl.closest.isSome
 
-theorem hitKindOk_triangle (closest anyHit intersect) :
+theorem hitKindOk_triangle (closest anyHit intersect : Option (List RtGuardedOp)) :
     hitKindOk ⟨.triangle, closest, anyHit, intersect⟩ = true ↔
       (intersect : Option (List RtGuardedOp)) = none ∧
         (closest : Option (List RtGuardedOp)).isSome = true := by
@@ -51,7 +51,7 @@ theorem hitKindOk_triangle (closest anyHit intersect) :
       Bool.true_and, Bool.false_and, reduceCtorEq, false_and, true_and,
       eq_self_iff_true]
 
-theorem hitKindOk_sphere (closest anyHit intersect) :
+theorem hitKindOk_sphere (closest anyHit intersect : Option (List RtGuardedOp)) :
     hitKindOk ⟨.sphere, closest, anyHit, intersect⟩ = true ↔
       (intersect : Option (List RtGuardedOp)).isSome = true ∧
         (closest : Option (List RtGuardedOp)).isSome = true := by
@@ -61,7 +61,7 @@ theorem hitKindOk_sphere (closest anyHit intersect) :
       Bool.true_and, Bool.false_and, reduceCtorEq, false_and, true_and,
       eq_self_iff_true]
 
-theorem hitKindOk_curve (closest anyHit intersect) :
+theorem hitKindOk_curve (closest anyHit intersect : Option (List RtGuardedOp)) :
     hitKindOk ⟨.curve, closest, anyHit, intersect⟩ = true ↔
       (intersect : Option (List RtGuardedOp)) = none ∧
         (closest : Option (List RtGuardedOp)).isSome = true := by
@@ -71,7 +71,7 @@ theorem hitKindOk_curve (closest anyHit intersect) :
       Bool.true_and, Bool.false_and, reduceCtorEq, false_and, true_and,
       eq_self_iff_true]
 
-theorem hitKindOk_custom (closest anyHit intersect) :
+theorem hitKindOk_custom (closest anyHit intersect : Option (List RtGuardedOp)) :
     hitKindOk ⟨.custom, closest, anyHit, intersect⟩ = true ↔
       (intersect : Option (List RtGuardedOp)).isSome = true ∧
         (closest : Option (List RtGuardedOp)).isSome = true := by
