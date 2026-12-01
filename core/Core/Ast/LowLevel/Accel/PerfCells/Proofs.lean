@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Accel.PerfCells.Obligations
+public import Core.Ast.LowLevel.Accel.Proofs.Subgroup
 
 @[expose] public section
 
@@ -166,9 +167,10 @@ theorem perfCell_elaborate : PerfCellElaborateAussage := by
                           cases helab
                       | some out' =>
                           cases hh : scope.handler elseHandler with
-                          | none =>
-                              simp only [elaboratePerfCell, ha, hb, hc, ht, ho,
-                                hh] at helab
+                      | none =>
+                          simp only [elaboratePerfCell, ha, hb, hc, ht, ho, hh,
+                            Option.bind_some, Option.bind_none] at helab
+                          cases helab
                           | some h =>
                               simp only [elaboratePerfCell, ha, hb, hc, ht, ho,
                                 hh] at helab
@@ -223,30 +225,40 @@ theorem perfSubgroup_pure : PerfSubgroupPureAussage := by
       s'.lanes.map (fun l => flagAt (s'.laneVals pred) l) := by
     apply List.map_congr_left
     intro l hl
-    rw [hlanes] at hl
-    simp only [flagAt, hflags l hl]
+    have hl' : l ∈ s.lanes := by rw [hlanes]; exact hl
+    simp only [flagAt, hflags l hl']
   have hmatch : s'.lanes.map
-        (fun l => s.laneVals x l == s.laneVals x (s.scalars lane)) =
+        (fun l => s.laneVals x l == s.laneVals x (s'.scalars lane)) =
       s'.lanes.map
         (fun l => s'.laneVals x l == s'.laneVals x (s'.scalars lane)) := by
     apply List.map_congr_left
     intro l hl
-    simp only [hvals, hscal]
+    simp only [hvals l, hvals (s'.scalars lane)]
   simp only [subgroupValue, hlanes, hscal]
   cases op with
   | reduce rop =>
-      simp only [reduceResult, hred]
+      simp only [reduceResult]
+      rw [hred]
   | scan rop =>
-      simp only [scanResult, hred]
+      simp only [scanResult]
+      rw [hred]
   | ballot =>
-      simp only [ballotResult, hmap]
+      simp only [ballotResult]
+      rw [hmap]
   | all =>
-      simp only [voteAllResult, hmap]
+      simp only [voteAllResult]
+      rw [hmap]
   | any =>
-      simp only [voteAnyResult, hmap]
+      simp only [voteAnyResult]
+      rw [hmap]
   | matchValues =>
-      simp only [matchResult, hmatch]
+      simp only [matchResult]
+      rw [hmatch]
   | broadcast =>
+      simp only [broadcastResult]
+      rw [valueAtLaneCongr s'.lanes (s.laneVals x) (s'.laneVals x)
+        (s'.scalars lane) (fun l _ => hvals l)]
+  | shuffle =>
       simp only [broadcastResult]
       rw [valueAtLaneCongr s'.lanes (s.laneVals x) (s'.laneVals x)
         (s'.scalars lane) (fun l _ => hvals l)]
@@ -277,19 +289,23 @@ theorem perfCopy_issue : (∀ (s : PerfState) (src dst token handler : Nat)
     decide
   rw [evaluateCopy, if_neg hcond] at heval
   cases heval
-  have hpend : next.pending.contains dst = true := by
-    simp only [List.contains_cons, beq_self_eq_true, Bool.true_or]
-  have hnot : ¬ (next.buffers.contains dst = true ∧
-      next.pending.contains dst = false) := by
-    intro h
-    rw [hpend] at h
-    cases h.2
   refine ⟨?_, ?_, ?_, ?_⟩
-  · simp only [List.mem_cons]
+  · show dst ∈ (dst :: s.pending)
+    simp only [List.mem_cons]
     exact Or.inl rfl
-  · exact hpend
-  · exact decide_eq_false hnot
-  · simp only [List.find?_cons, beq_self_eq_true, if_true]
+  · show (dst :: s.pending).contains dst = true
+    simp only [List.contains_cons, beq_self_eq_true, Bool.true_or]
+  · have hnot : ¬ (s.buffers.contains dst = true ∧
+        (dst :: s.pending).contains dst = false) := by
+      intro h
+      have hc : (dst :: s.pending).contains dst = true := by
+        simp only [List.contains_cons, beq_self_eq_true, Bool.true_or]
+      rw [hc] at h
+      cases h.2
+    exact decide_eq_false hnot
+  · show (((token, dst) :: s.tokenDest).find? (fun p => p.1 == token)) =
+        some (token, dst)
+    simp only [List.find?_cons, beq_self_eq_true, if_true]
 
 theorem perfCopy_readRefused : ∀ (s : PerfState) (buf : Nat),
     s.buffers.contains buf = true → s.pending.contains buf = true →
@@ -318,12 +334,9 @@ theorem perfWait_release : ∀ (s : PerfState) (token handler dst : Nat)
     exact hdest
   simp only [evaluateWait, hdestArr, harr, eq_self_iff_true, if_true] at heval
   cases heval
-  have hnot : dst ∉ next.pending := by
-    show dst ∉ (tokenArrive s token).pending.filter (fun b => b != dst)
+  have hnot : dst ∉ (tokenArrive s token).pending.filter (fun b => b != dst) := by
     simp only [List.mem_filter, bne_self_eq_false, and_false, not_false_eq_true]
-  have hmem : next.pending.contains dst = decide (dst ∈ next.pending) :=
-    List.contains_eq_mem _ _
-  rw [hmem]
+  rw [List.contains_eq_mem]
   exact decide_eq_false hnot
 
 theorem perfWait_unknown : ∀ (s : PerfState) (token handler : Nat),
@@ -346,7 +359,8 @@ theorem perfCluster_barrierRefused : ∀ (s : PerfState)
   intro s path handler h
   have hd : uniformPathDecide path = false := uniformPathDecide_false_of_member h
   have hc : ¬ clusterBarrierAdmissible path = true := by
-    simp only [clusterBarrierAdmissible, hd, Bool.false_eq_true]
+    simp only [clusterBarrierAdmissible, hd, Bool.false_eq_true,
+      not_false_eq_true]
   rw [evaluateClusterBarrier, if_neg hc]
 
 theorem perfCluster_rank : ∀ (s : PerfState) (rank handler : Nat),
@@ -362,7 +376,8 @@ theorem perfCluster_shared : ∀ (s : PerfState) (buf rank handler : Nat),
     evaluateClusterShared s buf rank handler = some (s, .values [buf]) := by
   intro s buf rank handler hbuf hlt
   have hadm : clusterSharedAdmissible s buf rank = true := by
-    simp only [clusterSharedAdmissible, decide_eq_true_eq, hbuf, hlt]
+    simp only [clusterSharedAdmissible, decide_eq_true_eq]
+    exact ⟨hbuf, hlt⟩
   rw [evaluateClusterShared, if_pos hadm]
 
 theorem perfGrid_step : ∀ (s : PerfState) (handler : Nat) (next : PerfState),
@@ -407,17 +422,18 @@ theorem perfWgmma_issue : ∀ (s : PerfState) (format : MmaFormat)
     decide
   rw [evaluateWgmma, if_neg hcond] at heval
   cases heval
-  have hpendAcc : next.pending.contains acc = true := by
-    simp only [List.contains_cons, beq_self_eq_true, Bool.true_or]
-  have hnot : ¬ (next.buffers.contains acc = true ∧
-      next.pending.contains acc = false) := by
-    intro h
-    rw [hpendAcc] at h
-    cases h.2
   refine ⟨?_, ?_⟩
-  · simp only [List.mem_cons]
+  · show acc ∈ (acc :: s.pending)
+    simp only [List.mem_cons]
     exact Or.inl rfl
-  · exact decide_eq_false hnot
+  · have hnot : ¬ (s.buffers.contains acc = true ∧
+        (acc :: s.pending).contains acc = false) := by
+      intro h
+      have hc : (acc :: s.pending).contains acc = true := by
+        simp only [List.contains_cons, beq_self_eq_true, Bool.true_or]
+      rw [hc] at h
+      cases h.2
+    exact decide_eq_false hnot
 
 theorem perfWgmma_formatRefused : ∀ (s : PerfState) (format : MmaFormat)
     (aTile bDesc acc token handler : Nat),
@@ -451,6 +467,8 @@ theorem perfPipe_step : ∀ (s : PerfState)
     decide
   rw [evaluatePipe, if_neg hcond] at heval
   cases heval
+  show (producers, consumers, stages) ∈
+    ((producers, consumers, stages) :: s.pipes)
   simp only [List.mem_cons]
   exact Or.inl rfl
 
