@@ -104,13 +104,13 @@ theorem waitAdmissible_iff (s : PerfState) (token : Nat) :
     | none =>
         simp only [hfind, Option.isSome_none, Bool.false_eq_true] at h
     | some p =>
+        have hmem := List.find?_some (p := fun p : Nat × Nat => p.1 == token) hfind
         rcases p with ⟨issued, dst⟩
         have heq : issued = token := by
-          have hmem := List.find?_some (p := fun p : Nat × Nat => p.1 == token) hfind
           simp only [beq_iff_eq] at hmem
           exact hmem
         subst heq
-        exact ⟨dst, hfind⟩
+        exact ⟨dst, rfl⟩
   · rintro ⟨dst, hfind⟩
     simp only [hfind, Option.isSome_some]
 
