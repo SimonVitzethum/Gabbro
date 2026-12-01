@@ -63,31 +63,31 @@ theorem perfAcceptedTriple_erfuellbar : PerfAcceptedTripleAussage := by
         .accepted tripleKernel.base := rfl
     have h5 : decide (100 < perfBodyCost tripleBody) = false := by
       simp only [tripleBody, perfBodyCost, perfOpCost]
-      decide
+      rfl
     have h6 : perfBodyConvergent tripleBody = true := by
       simp only [tripleBody, perfBodyConvergent, perfStmtsConvergent,
         perfOpNeedsConvergence]
-      decide
+      rfl
     have h7 : perfBodyDisciplined tripleBody = true := by
       simp only [tripleBody, perfBodyDisciplined, perfStmtsDisciplined,
         perfOpIssue, perfOpWait, perfOpReads]
-      decide
+      rfl
     have h8 : (perfStmtsHaveGridBarrier tripleBody &&
         !gridBarrierAdmissible tripleDispatch
           (perfGroupCount tripleKernel)) = false := by
       simp only [tripleBody, tripleDispatch, tripleKernel, witnessBase,
         perfStmtsHaveGridBarrier, perfGroupCount, gridBarrierAdmissible]
-      decide
+      rfl
     simp only [perfKernelCheck, h1, h2, h3, h4, h5, h6, h7, h8]
     rfl
   · simp only [tripleBody, perfBodyConvergent, perfStmtsConvergent,
       perfOpNeedsConvergence]
-    decide
+    rfl
   · simp only [tripleBody, perfBodyDisciplined, perfStmtsDisciplined,
       perfOpIssue, perfOpWait, perfOpReads]
-    decide
+    rfl
   · simp only [tripleBody, perfBodyCost, perfOpCost]
-    decide
+    omega
 
 /-- The accepted body runs cleanly: no step reads a guarded buffer, every
     convergent step runs jointly, the reduction folds in lane order and the
@@ -115,7 +115,7 @@ theorem perfAcceptedRuns_erfuellbar : PerfAcceptedRunsAussage := by
   have hconv : perfBodyConvergent tripleBody = true := by
     simp only [tripleBody, perfBodyConvergent, perfStmtsConvergent,
       perfOpNeedsConvergence]
-    decide
+    rfl
   have hcoop : tripleDispatch.cooperative = true := rfl
   have hres : obsState.groupCount ≤ tripleDispatch.residentGroups := by decide
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -135,7 +135,7 @@ theorem perfAcceptedRuns_erfuellbar : PerfAcceptedRunsAussage := by
       true
     have hcost : perfBodyCost tripleBody ≤ 100 := by
       simp only [tripleBody, perfBodyCost, perfOpCost]
-      decide
+      omega
     omega
 
 /-- Counterprogram one: a kernel without a cost bound is refused. -/
@@ -214,12 +214,12 @@ theorem perfDivergentShuffle_refused : PerfDivergentShuffleAussage := by
       [.op (.subgroup .shuffle 0 1 2 3 7)] []] = true := by
     simp only [perfBodyDisciplined, perfStmtsDisciplined, perfOpIssue,
       perfOpWait, perfOpReads]
-    decide
+    rfl
   have hconv : perfBodyConvergent [.branch (.laneLess 4)
       [.op (.subgroup .shuffle 0 1 2 3 7)] []] = false := by
     simp only [perfBodyConvergent, perfStmtsConvergent,
       perfOpNeedsConvergence]
-    decide
+    rfl
   have hstatic : perfStaticSizesOk tripleKernel = true := rfl
   have hisAcc : perfDecisionAccepted (kernelDecision tripleKernel.base) = true := rfl
   exact perfCheck_nonConvergent _ _ _ 100 rfl rfl hstatic hisAcc hle hdisc
@@ -241,12 +241,12 @@ theorem perfUndisciplined_refused : PerfUndisciplinedAussage := by
   have hconv : perfBodyConvergent
       [.op (.asyncCopy .groupCopy 4 5 0 7)] = true := by
     simp only [perfBodyConvergent, perfStmtsConvergent, perfOpNeedsConvergence]
-    decide
+    rfl
   have hdisc : perfBodyDisciplined
       [.op (.asyncCopy .groupCopy 4 5 0 7)] = false := by
     simp only [perfBodyDisciplined, perfStmtsDisciplined, perfOpIssue,
       perfOpWait, perfOpReads]
-    decide
+    rfl
   have hstatic : perfStaticSizesOk tripleKernel = true := rfl
   have hisAcc : perfDecisionAccepted (kernelDecision tripleKernel.base) = true := rfl
   exact perfCheck_undisciplined _ _ _ 100 rfl rfl hstatic hisAcc hle hconv
@@ -267,11 +267,11 @@ theorem perfNonResidentGrid_refused : PerfNonResidentGridAussage := by
     omega
   have hconv : perfBodyConvergent [.op (.gridBarrier 7)] = true := by
     simp only [perfBodyConvergent, perfStmtsConvergent, perfOpNeedsConvergence]
-    decide
+    rfl
   have hdisc : perfBodyDisciplined [.op (.gridBarrier 7)] = true := by
     simp only [perfBodyDisciplined, perfStmtsDisciplined, perfOpIssue,
       perfOpWait, perfOpReads]
-    decide
+    rfl
   have hstatic : perfStaticSizesOk tripleKernel = true := rfl
   have hisAcc : perfDecisionAccepted (kernelDecision tripleKernel.base) = true := rfl
   have hnres : gridBarrierAdmissible default

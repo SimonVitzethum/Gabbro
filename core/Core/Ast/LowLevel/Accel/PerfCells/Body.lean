@@ -14,10 +14,8 @@ theorem decide_true_of {p : Prop} [Decidable p] (h : p) : decide p = true := by
   | true => rfl
   | false => exact (of_decide_eq_false hdec h).elim
 
-theorem decide_false_of {p : Prop} [Decidable p] (h : ¬p) : decide p = false := by
-  cases hdec : decide p with
-  | true => exact (h (of_decide_eq_true hdec)).elim
-  | false => rfl
+theorem decide_false_of {p : Prop} [Decidable p] (h : ¬p) : decide p = false :=
+  decide_eq_false h
 
 /-- A kernel body: straight-line performance-cell instructions with explicit
     branches on the shared branch conditions. Convergence is decided from this
