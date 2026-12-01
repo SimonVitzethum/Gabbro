@@ -248,21 +248,18 @@ theorem KeepsReads.deterministic (read : KeepsReads input names rest) :
 
 theorem InducReads.deterministic (left : InducReads input principle rest) :
     ∀ {principle' rest'}, InducReads input principle' rest' → principle = principle' ∧ rest = rest' := by
-  intro principle' rest' right
-  generalize eq : input = tokens at right
-  cases right with
+  cases left with
   | absent closed =>
-      cases left with
-      | absent _ => cases eq; exact ⟨rfl, rfl⟩
-      | present _ _ _ => exact (closed _ eq.symm).elim
-  | present p' wort' ok' =>
-      cases left with
-      | absent closed => exact (closed _ eq).elim
-      | present p wort ok =>
-          have words : wort = wort' := Token.word.inj (List.cons.inj (List.cons.inj eq).2).1
-          have hp : p = p' := inducWort_inj (ok.symm.trans (words.trans ok'))
-          subst hp
-          exact ⟨rfl, (List.cons.inj (List.cons.inj eq).2).2⟩
+      intro principle' rest' right
+      cases right with
+      | absent _ => exact ⟨rfl, rfl⟩
+      | present _ _ _ => exact (closed _ rfl).elim
+  | present p wort ok =>
+      intro principle' rest' right
+      cases right with
+      | absent closed => exact (closed _ rfl).elim
+      | present _ _ ok' =>
+          exact ⟨inducWort_inj (ok.symm.trans ok'), rfl⟩
 
 theorem vertragReads.deterministic (read : vertragReads scope parameters input v rest) :
     ∀ {v' rest'}, vertragReads scope parameters input v' rest' → v = v' ∧ rest = rest' := by
