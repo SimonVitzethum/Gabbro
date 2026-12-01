@@ -34,7 +34,7 @@ public import Core.Trusted.Textbook
 public import Core.Trusted.Proofs.Model.Bridge
 public import Core.Trusted.Model.Accept
 public import Core.Trusted.Proofs.Model.NonVacuous
-public import Core.Trusted.Proofs.Bridge.Memory.Hold11
+public import Core.Trusted.Proofs.Bridge.Memory.Hold13
 public import Core.Katalog.Rows.Typen
 public import Core.Katalog.Rows.Semantik
 public import Core.Katalog.Rows.Beweise
