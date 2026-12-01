@@ -96,7 +96,7 @@ theorem sbFaden_po (a b : SbEv) (h : sbFaden a = sbFaden b) (hne : a ≠ b) :
     (sbGraph .rlx).po a b ∨ (sbGraph .rlx).po b a := by
   cases a <;> cases b <;> first
     | exact absurd rfl hne
-    | exact absurd h (by decide)
+    | (simp only [sbFaden] at h; exact absurd h (by decide))
     | exact Or.inl (Or.inl ⟨rfl, by decide⟩)
     | exact Or.inr (Or.inl (Or.inl ⟨rfl, by decide⟩))
     | exact Or.inl (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
@@ -180,9 +180,9 @@ theorem drfScInterleaving_nichtTrivial :
   refine ⟨SbEv, Bool, Nat, sbGraph .rlx, (sb_ohne_sc_erlaubt .rlx (by decide)).1, ?_⟩
   intro hn
   have n1 : ¬ (sbGraph .rlx).na a1 := by
-    simp only [Graph.na, Graph.modus, sbGraph, sbLab, reduceCtorEq]
+    simp only [Graph.na, Graph.modus, sbGraph, sbLab, reduceCtorEq, not_false_eq_true]
   have n2 : ¬ (sbGraph .rlx).sc a1 := by
-    simp only [Graph.sc, Graph.modus, sbGraph, sbLab, reduceCtorEq]
+    simp only [Graph.sc, Graph.modus, sbGraph, sbLab, reduceCtorEq, not_false_eq_true]
   exact (hn a1).elim n1 n2
 
 /-! ## Every hardware execution of a lowered program is an RC11 execution -/
