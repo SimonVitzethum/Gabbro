@@ -50,8 +50,10 @@ theorem dyadischGleich_wert {a b : Dyadisch} (h : dyadischGleich a b = true) :
   have hcast : (a.mant : Rat) * (2 : Rat) ^ b.e2
       = (b.mant : Rat) * (2 : Rat) ^ a.e2 := by
     exact_mod_cast heq
-  have h2a : (2 : Rat) ^ a.e2 ≠ 0 := pow_ne_zero _ (show (2 : Rat) ≠ 0 from by decide)
-  have h2b : (2 : Rat) ^ b.e2 ≠ 0 := pow_ne_zero _ (show (2 : Rat) ≠ 0 from by decide)
+  have h2a : (2 : Rat) ^ a.e2 ≠ 0 :=
+    pow_ne_zero (M₀ := Rat) (n := a.e2) (show (2 : Rat) ≠ 0 from by decide)
+  have h2b : (2 : Rat) ^ b.e2 ≠ 0 :=
+    pow_ne_zero (M₀ := Rat) (n := b.e2) (show (2 : Rat) ≠ 0 from by decide)
   simp only [dyadischWert]
   rw [div_eq_div_iff h2a h2b]
   exact hcast
