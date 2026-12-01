@@ -129,6 +129,7 @@ structure RtState where
   built : List Nat := []
   blasKind : List (Nat × RtGeomKind) := []
   instances : List RtInstanceSlot := []
+  compacted : List Nat := []
   opacity : List Nat := []
   displacement : List Nat := []
   refitAllowed : List Nat := []
@@ -301,14 +302,14 @@ def evaluateTrace (state : RtState) (tlas prog : Nat) (isClosest : Bool)
   else
     executeHit state prog isClosest result handler
 
-/-- Build one BLAS and record its kind and micro-map flags. -/
+/-- Build one BLAS and record its kind, compaction and micro-map flags. -/
 def evaluateBuildBlas (state : RtState) (target : Nat) (kind : RtGeomKind)
-    (allowRefit hasOpacity hasDisplacement : Bool)
+    (compact allowRefit hasOpacity hasDisplacement : Bool)
     (handler : Nat) : Option (RtState × RtOutcome) :=
   if buildBlasAdmissible state target = false then
     some (state, .elseChannel handler)
   else
-    some ({ state with built := target :: state.built, blasKind := (target, kind) :: state.blasKind, refitAllowed := if allowRefit then target :: state.refitAllowed else state.refitAllowed, opacity := if hasOpacity then target :: state.opacity else state.opacity, displacement := if hasDisplacement then target :: state.displacement else state.displacement }, .built target)
+    some ({ state with built := target :: state.built, blasKind := (target, kind) :: state.blasKind, compacted := if compact then target :: state.compacted else state.compacted, refitAllowed := if allowRefit then target :: state.refitAllowed else state.refitAllowed, opacity := if hasOpacity then target :: state.opacity else state.opacity, displacement := if hasDisplacement then target :: state.displacement else state.displacement }, .built target)
 
 /-- Build one TLAS from built structures only, wiring instances with their
     motion flags and masks. -/
