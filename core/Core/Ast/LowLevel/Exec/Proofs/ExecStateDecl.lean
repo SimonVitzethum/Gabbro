@@ -420,4 +420,19 @@ theorem stateDecl_aussage : StateDeclAussage := by
     execSicher .stateDecl, execRegelAntwortSicher .stateDecl, execAussen .stateDecl,
     execKosten .stateDecl, execSchranken, execEtiketten, execFluss⟩
 
+/-- Boot forms speak only about arrival data: the neutral 16-bit state
+    declaration elaborates, and an illformed width is refused. -/
+def ArrivalStateElaboriertAussage : Prop :=
+  (∀ (scope : ExecScope) (name : Identifier),
+    elaborateExec scope (.stateDecl name arrival16) = some (.declareState arrival16)) ∧
+  (∀ (scope : ExecScope) (name : Identifier),
+    elaborateExec scope (.stateDecl name ⟨12, .machine, .off, []⟩) = none)
+
+theorem arrivalStateElaboriert : ArrivalStateElaboriertAussage := by
+  refine ⟨fun scope name => ?_, fun scope name => ?_⟩
+  · simp only [elaborateExec]
+    exact if_pos arrival16_wellformed
+  · simp only [elaborateExec]
+    exact if_neg (by decide)
+
 end Gabbro.Core.Ast.LowLevel

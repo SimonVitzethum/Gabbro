@@ -70,7 +70,7 @@ public import Core.Aussen.Frage.Beweise
 public import Core.Aussen.Frage.Wert
 public import Core.Aussen.Frage.Commit
 public import Core.Aussen.Frage.Verbrauche
-public import Core.Annahme
+public import Core.Annahme.Root
 public import Core.Annahme.DomaeneBeweise.Bruecke
 public import Core.Annahme.DomaeneBeweise.Kanal
 public import Core.Annahme.DomaeneBeweise.NI

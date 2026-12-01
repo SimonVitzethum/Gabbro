@@ -59,6 +59,32 @@ def ExecStateDecl.wellformed (decl : ExecStateDecl) : Prop :=
 instance (decl : ExecStateDecl) : Decidable decl.wellformed :=
   inferInstanceAs (Decidable (_ ∨ _ ∨ _))
 
+/-- The neutral 16-bit arrival state: 16-bit register width, translation off.
+    This is the data a target row's 16-bit entry (such as the x86 reset state)
+    arrives in; no boot form names an architecture. -/
+def arrival16 : ExecStateDecl := ⟨16, .machine, .off, []⟩
+
+theorem arrival16_wellformed : arrival16.wellformed := by decide
+
+/-- A 16-bit arrival state exists as data: wellformed, 16-bit width,
+    translation off. -/
+def ArrivalState16BitAussage : Prop :=
+  ∃ decl : ExecStateDecl,
+    decl.wellformed ∧ decl.widthBits = 16 ∧ decl.translation = .off
+
+theorem arrivalState16Bit : ArrivalState16BitAussage :=
+  ⟨arrival16, arrival16_wellformed, rfl, rfl⟩
+
+/-- Widths outside 16, 32 and 64 are refused: no such arrival state is
+    wellformed. This is the counterprogram to the neutral arrival state. -/
+def ArrivalStateRefusalAussage : Prop :=
+  ∀ decl : ExecStateDecl, decl.widthBits = 12 → ¬ decl.wellformed
+
+theorem arrivalStateRefusal : ArrivalStateRefusalAussage := by
+  intro decl h
+  simp only [ExecStateDecl.wellformed, h]
+  decide
+
 /-- Entry kinds (§4.4). `nonmaskable`, `machineCheck` and `fatal` are not
     blocked by the ordinary interrupt mask; the checker allows only
     lock-free code there, on a declared own stack. -/
