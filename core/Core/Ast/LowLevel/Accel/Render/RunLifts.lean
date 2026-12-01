@@ -152,7 +152,7 @@ theorem renderTargetsWrittenOnly_run : RenderTargetsWrittenOnlyRunAussage := by
       intro pre op r hmem hchan
       obtain ⟨mid, rstep, hstep⟩ : ∃ a b, renderDrawStep s head = (a, b) :=
         ⟨(renderDrawStep s head).1, (renderDrawStep s head).2,
-          (Prod.mk.eta _).symm⟩
+          (Prod.mk.eta).symm⟩
       have hunfold : renderRunDraws s (head :: rest) =
           (s, head, rstep) :: renderRunDraws mid rest := by
         simp only [renderRunDraws, hstep]
@@ -189,7 +189,7 @@ theorem renderIndexInBounds_run : RenderIndexInBoundsRunAussage := by
       intro pre op r hmem hchan
       obtain ⟨mid, rstep, hstep⟩ : ∃ a b, renderGeomStep s head = (a, b) :=
         ⟨(renderGeomStep s head).1, (renderGeomStep s head).2,
-          (Prod.mk.eta _).symm⟩
+          (Prod.mk.eta).symm⟩
       have hunfold : renderRunGeoms s (head :: rest) =
           (s, head, rstep) :: renderRunGeoms mid rest := by
         simp only [renderRunGeoms, hstep]
@@ -225,7 +225,7 @@ theorem renderCountsOnce_run : RenderCountsOnceRunAussage := by
       intro pre op r hmem hchan g decl hr hdecl
       obtain ⟨mid, rstep, hstep⟩ : ∃ a b, renderGeomStep s head = (a, b) :=
         ⟨(renderGeomStep s head).1, (renderGeomStep s head).2,
-          (Prod.mk.eta _).symm⟩
+          (Prod.mk.eta).symm⟩
       have hunfold : renderRunGeoms s (head :: rest) =
           (s, head, rstep) :: renderRunGeoms mid rest := by
         simp only [renderRunGeoms, hstep]
