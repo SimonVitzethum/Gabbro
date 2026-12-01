@@ -81,7 +81,12 @@ def geomsOk : List RtGeomSlot → Bool
 theorem geomsOk_iff (geoms : List RtGeomSlot) :
     geomsOk geoms = true ↔ ∀ slot ∈ geoms, hitKindOk slot = true := by
   induction geoms with
-  | nil => simp only [geomsOk, List.not_mem_nil, IsEmpty.forall_iff]
+  | nil =>
+      constructor
+      · intro _ slot hmem
+        exact (List.not_mem_nil hmem).elim
+      · intro _
+        rfl
   | cons slot rest ih =>
       simp only [geomsOk, Bool.and_eq_true, ih, List.mem_cons,
         forall_eq_or_imp]
@@ -99,7 +104,7 @@ theorem declAdmissible_iff (family : Nat) (geoms : List RtGeomSlot)
     declAdmissible family geoms payload attrs maxDepth = true ↔
       family ≠ rtNvidiaFamily ∧ geoms ≠ [] ∧ 0 < maxDepth ∧ payload ≠ attrs ∧
       geomsOk geoms = true := by
-  simp only [declAdmissible, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [declAdmissible, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
 
 /-- One TLAS instance with resolved slots: the built BLAS, motion blur over
     its interval, and its visibility mask. -/
@@ -150,7 +155,12 @@ theorem allInstancesBuilt_iff (state : RtState) (insts : List (Nat × Bool × Na
     allInstancesBuilt state insts = true ↔
       ∀ entry ∈ insts, entry.1 ∈ state.built := by
   induction insts with
-  | nil => simp only [allInstancesBuilt, List.not_mem_nil, IsEmpty.forall_iff]
+  | nil =>
+      constructor
+      · intro _ entry hmem
+        exact (List.not_mem_nil hmem).elim
+      · intro _
+        rfl
   | cons entry rest ih =>
       rcases entry with ⟨blas, motion, mask⟩
       simp only [allInstancesBuilt, Bool.and_eq_true, decide_eq_true_eq, ih,
@@ -196,27 +206,18 @@ theorem bounceBudgetOk_iff (state : RtState) (isClosest : Bool) :
     bounceBudgetOk state isClosest = true ↔
       (isClosest = true → state.depth + 1 ≤ state.maxDepth) ∧
       state.cost + 1 ≤ state.budget := by
-  constructor
-  · intro h
-    cases isClosest with
-    | true =>
-        simp only [bounceBudgetOk, if_true, Bool.and_eq_true,
-          decide_eq_true_eq] at h
+  cases isClosest with
+  | true =>
+      simp only [bounceBudgetOk, if_true, Bool.and_eq_true,
+        decide_eq_true_eq]
+      constructor
+      · intro h
         exact ⟨fun _ => h.1, h.2⟩
-    | false =>
-        simp only [bounceBudgetOk, if_false, Bool.true_and,
-          decide_eq_true_eq] at h
-        exact ⟨fun himp => by cases himp, h⟩
-  · intro h
-    cases isClosest with
-    | true =>
-        simp only [bounceBudgetOk, if_true, Bool.and_eq_true,
-          decide_eq_true_eq]
+      · intro h
         exact ⟨h.1 rfl, h.2⟩
-    | false =>
-        simp only [bounceBudgetOk, if_false, Bool.true_and,
-          decide_eq_true_eq]
-        exact h.2
+  | false =>
+      simp only [bounceBudgetOk, if_false, Bool.true_and,
+        decide_eq_true_eq, reduceCtorEq, false_implies, true_and]
 
 /-- Payload linearity: only a closest-hit writes, and only while no writer
     holds the payload. An any-hit write is refused. -/
@@ -233,7 +234,7 @@ theorem claimPayload_iff (state : RtState) (isClosest : Bool) :
       constructor
       · intro h
         cases hw : state.writer with
-        | none => exact ⟨rfl, hw⟩
+        | none => exact ⟨rfl, rfl⟩
         | some w =>
             simp only [claimPayloadAdmissible, hw, Option.isNone_some] at h
             cases h
@@ -242,12 +243,7 @@ theorem claimPayload_iff (state : RtState) (isClosest : Bool) :
         | intro _ hw =>
             simp only [claimPayloadAdmissible, hw, Option.isNone_none]
   | false =>
-      simp only [claimPayloadAdmissible, reduceCtorEq]
-      constructor
-      · intro h
-        cases h
-      · intro h
-        cases h.1
+      simp only [claimPayloadAdmissible, reduceCtorEq, false_and]
 
 /-- The hit result of one program: ignore the hit, accept it, or terminate
     the traversal. -/
@@ -289,22 +285,9 @@ def executeHit (state : RtState) (prog : Nat) (isClosest : Bool)
   else if bounceBudgetOk state isClosest = false then
     some (state, .elseChannel handler)
   else match result with
-    | .ignore =>
-        some ({ state with cost := state.cost + 1,
-          depth := state.depth + (if isClosest then 1 else 0),
-          writer := if isClosest then some prog else state.writer },
-          .hitIgnored)
-    | .accept =>
-        some ({ state with cost := state.cost + 1,
-          depth := state.depth + (if isClosest then 1 else 0),
-          writer := if isClosest then some prog else state.writer },
-          .hitAccepted state.family)
-    | .terminate =>
-        some ({ state with cost := state.cost + 1,
-          depth := state.depth + (if isClosest then 1 else 0),
-          writer := if isClosest then some prog else state.writer,
-          stopped := true },
-          .hitTerminated)
+    | .ignore => some ({ state with cost := state.cost + 1, depth := state.depth + (if isClosest then 1 else 0), writer := if isClosest then some prog else state.writer }, .hitIgnored)
+    | .accept => some ({ state with cost := state.cost + 1, depth := state.depth + (if isClosest then 1 else 0), writer := if isClosest then some prog else state.writer }, .hitAccepted state.family)
+    | .terminate => some ({ state with cost := state.cost + 1, depth := state.depth + (if isClosest then 1 else 0), writer := if isClosest then some prog else state.writer, stopped := true }, .hitTerminated)
 
 /-- Release the linear payload at the end of a trace. -/
 def releasePayload (state : RtState) : RtState :=
@@ -325,13 +308,7 @@ def evaluateBuildBlas (state : RtState) (target : Nat) (kind : RtGeomKind)
   if buildBlasAdmissible state target = false then
     some (state, .elseChannel handler)
   else
-    some ({ state with built := target :: state.built,
-      blasKind := (target, kind) :: state.blasKind,
-      refitAllowed := if allowRefit then target :: state.refitAllowed else state.refitAllowed,
-      opacity := if hasOpacity then target :: state.opacity else state.opacity,
-      displacement :=
-        if hasDisplacement then target :: state.displacement else state.displacement },
-      .built target)
+    some ({ state with built := target :: state.built, blasKind := (target, kind) :: state.blasKind, refitAllowed := if allowRefit then target :: state.refitAllowed else state.refitAllowed, opacity := if hasOpacity then target :: state.opacity else state.opacity, displacement := if hasDisplacement then target :: state.displacement else state.displacement }, .built target)
 
 /-- Build one TLAS from built structures only, wiring instances with their
     motion flags and masks. -/
@@ -341,10 +318,7 @@ def evaluateBuildTlas (state : RtState) (tlas : Nat)
   if buildTlasAdmissible state tlas insts = false then
     some (state, .elseChannel handler)
   else
-    some ({ state with built := tlas :: state.built,
-      instances := insts.map (fun entry => ⟨tlas, entry.1, entry.2.1, entry.2.2⟩) ++
-        state.instances },
-      .built tlas)
+    some ({ state with built := tlas :: state.built, instances := insts.map (fun entry => ⟨tlas, entry.1, entry.2.1, entry.2.2⟩) ++ state.instances }, .built tlas)
 
 /-- Refit a built structure from new vertices. -/
 def evaluateRefit (state : RtState) (target source : Nat)
