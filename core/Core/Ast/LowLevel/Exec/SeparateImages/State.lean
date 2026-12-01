@@ -5,6 +5,7 @@ public import Core.Ast.LowLevel.Exec.ModuleLoad.State
 public import Core.Ast.LowLevel.Exec.Image.State
 public import Core.Ast.LowLevel.Accel.Dispatch.State
 public import Core.Ast.LowLevel.Accel.Render.Family
+public import Core.Katalog.Rows.CodePublication
 
 @[expose] public section
 
@@ -14,6 +15,7 @@ open Gabbro.Core.Text
 open Gabbro.Core.Ast.LowLevel.ModuleLoad
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
 open Gabbro.Core.Ast.LowLevel.AccelRender
+open Gabbro.Core.Katalog
 
 /-- A kernel or function signature as the checker compares it: effects, cost bound, rights,
     memory classes and grid/group sizes. Rule 2 decides `implements` by exact equality of these
@@ -78,8 +80,8 @@ def SepProgram.imageOf (prog : SepProgram) (item : Identifier) : Option Identifi
 /-- Rule 1, first half: every item belongs to exactly one image. The assignment lists every item
     exactly once, in the order the images declare them. -/
 def assignOk (prog : SepProgram) : Bool :=
-  decide prog.allItems.Nodup && decide (prog.assign.map (fun entry => entry.1.val) =
-    prog.allItems.map (fun item => item.val))
+  decide (prog.allItems.map (fun item => item.val)).Nodup && decide (prog.assign.map
+    (fun entry => entry.1.val) = prog.allItems.map (fun item => item.val))
 
 /-- Rule 1, second half: a call into another image goes only through its interface. A call
     inside one image is free; a cross-image call needs the callee image's interface, which must
@@ -130,7 +132,7 @@ def loadForOk (exec : ExecutableState) (row : CodePublicationRow)
   family.documented &&
     provided.any (fun entry => decide (entry.1 = family) && entry.2.val == declared.val) &&
     image.formatOk region && (image.descriptor.val == declared.val) &&
-    decide (exec.writableAlias region = none) && CodePublicationRow.executeOnly row &&
+    decide (exec.writableAlias region = none) && row.executeOnly &&
     decide (space = .ioVirtual)
 
 /-- Rule 5, first half: `k.shade` extracts the kernel member of the handle's interface. The
@@ -209,7 +211,7 @@ def updateOk (modules : ModuleState) (mod : Nat) (pending : List SepPending)
     (region : CodeRegion) (image : ModuleImage) (declared : Identifier)
     (row : CodePublicationRow) (slot : SepSlot) (retired : List Nat) : Bool :=
   retireReady modules mod pending && (image.formatOk region &&
-    image.descriptor.val == declared.val) && CodePublicationRow.executeOnly row &&
+    image.descriptor.val == declared.val) && row.executeOnly &&
     decide (slot.origin = some mod) && decide (slot.region = region) &&
     slotLive slot retired
 
