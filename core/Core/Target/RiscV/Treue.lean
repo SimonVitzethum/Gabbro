@@ -17,18 +17,21 @@ open Gabbro.Core.Speicher
 open Gabbro.Core.Speicher.Graph
 open Gabbro.Core.Katalog.Rows.RiscV
 
+universe u
+
 /-- **The RVWMO target execution**: an RVWMO graph with its world, over any event, location
     and value types. -/
-def RiscVTgt : Type := Σ' (F : Type) (T : Type × Type), Graph F T.1 T.2 × Welt F
+def RiscVTgt : Type (u + 1) :=
+  Σ' (F : Type u), Σ' (Ort : Type u), Σ' (Wert : Type u), Graph F Ort Wert × Welt F
 
 /-- **RVWMO consistency** of a target execution. -/
-def riscVKonsistent (t : RiscVTgt) : Prop := RvwmoKonsistent t.2.2.1 t.2.2.2
+def riscVKonsistent (t : RiscVTgt) : Prop := RvwmoKonsistent t.2.2.2.1 t.2.2.2.2
 
 /-- **The RVWMO lowering image**: `t` is the image of the RC11 source `G` when both share
     locations and values and some event map carries `G` onto `t` through the lowering. -/
-def riscVBild {E Ort Wert : Type} (G : Graph E Ort Wert) (t : RiscVTgt) : Prop :=
-  ∃ F' : Type, ∃ Ht : Graph F' Ort Wert, ∃ Wt : Welt F',
-    t = ⟨F', ⟨Ort, Wert⟩, Ht, Wt⟩ ∧ ∃ ab : E → F', LowerRiscV G Ht Wt ab
+def riscVBild {E : Type u} {Ort Wert : Type u} (G : Graph E Ort Wert) (t : RiscVTgt) : Prop :=
+  ∃ F' : Type u, ∃ Ht : Graph F' Ort Wert, ∃ Wt : Welt F',
+    t = ⟨F', Ort, Wert, Ht, Wt⟩ ∧ ∃ ab : E → F', LowerRiscV G Ht Wt ab
 
 /-- **RVWMO is RC11-faithful**: every RVWMO-consistent image of a source graph forces the
     source to be RC11-consistent. -/

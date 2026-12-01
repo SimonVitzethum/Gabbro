@@ -13,16 +13,19 @@ public import Core.Speicher.Treue
 
 namespace Gabbro.Core.Speicher.Litmus.Lowering.X86Tso
 
+universe u
+
 /-- **The x86-TSO target execution**: a TSO graph over any event, location and value types. -/
-def X86Tgt : Type := Σ' (F : Type) (T : Type × Type), Graph F T.1 T.2
+def X86Tgt : Type (u + 1) :=
+  Σ' (F : Type u), Σ' (Ort : Type u), Σ' (Wert : Type u), Graph F Ort Wert
 
 /-- **x86-TSO consistency** of a target execution. -/
-def x86Konsistent (t : X86Tgt) : Prop := t.2.2.XtsoKonsistent
+def x86Konsistent (t : X86Tgt) : Prop := t.2.2.2.XtsoKonsistent
 
 /-- **The x86 lowering image**: `t` is the image of the RC11 source `G` when both share
     locations and values and some event map carries `G` onto `t` field by field. -/
-def x86Bild {E Ort Wert : Type} (G : Graph E Ort Wert) (t : X86Tgt) : Prop :=
-  ∃ F' : Type, ∃ Ht : Graph F' Ort Wert, t = ⟨F', ⟨Ort, Wert⟩, Ht⟩ ∧
+def x86Bild {E : Type u} {Ort Wert : Type u} (G : Graph E Ort Wert) (t : X86Tgt) : Prop :=
+  ∃ F' : Type u, ∃ Ht : Graph F' Ort Wert, t = ⟨F', Ort, Wert, Ht⟩ ∧
     ∃ g : E → F', Abbildung G Ht g
 
 /-- **x86-TSO is RC11-faithful**: every TSO-consistent image of a source graph forces the
