@@ -9,7 +9,6 @@ namespace Gabbro.Core.Ast.LowLevel.SeparateImages
 open Gabbro.Core.Text
 open Gabbro.Core.Ast.LowLevel.ModuleLoad
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
-open Gabbro.Core.Ast.LowLevel
 open Gabbro.Core.Katalog
 
 theorem sepPrint : SepPrintAussage :=
@@ -282,10 +281,10 @@ theorem loadModule_loaded (s : ModuleState) (region : CodeRegion) (declared : Id
     choice. -/
 theorem makeExecutable_published (s : ExecutableState) (region : CodeRegion)
     (producer : CodeProducer) (row : CodePublicationRow) (cores : Identifier)
-    (hrevoke : s.writableAlias region = none) (hrow : CodePublicationRow.publishes row = true) :
+    (hrevoke : s.writableAlias region = none) (hrow : row.publishes = true) :
     s.makeExecutable (.produced producer region) row cores =
-      .published ⟨region, true, CodePublicationRow.executeOnly row⟩ ⟨row, cores, row.steps⟩ := by
-  cases hpub : CodePublicationRow.publishes row with
+      .published ⟨region, true, row.executeOnly⟩ ⟨row, cores, row.steps⟩ := by
+  cases hpub : row.publishes with
   | false =>
     simp only [hpub] at hrow
     cases hrow

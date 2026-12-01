@@ -9,7 +9,6 @@ namespace Gabbro.Core.Ast.LowLevel.SeparateImages
 open Gabbro.Core.Text
 open Gabbro.Core.Ast.LowLevel.ModuleLoad
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
-open Gabbro.Core.Ast.LowLevel
 open Gabbro.Core.Katalog
 
 /-- Every separate-image form prints to exactly its canonical token production. -/
@@ -35,7 +34,7 @@ def SepElaborateAussage : Prop :=
 /-- Rule 1: the assignment covers every item exactly once, in declaration order. -/
 def SepAssignAussage : Prop :=
   ∀ prog : SepProgram, assignOk prog = true →
-    prog.allItems.Nodup ∧
+    (prog.allItems.map (fun item => item.val)).Nodup ∧
     prog.assign.map (fun entry => entry.1.val) =
       prog.allItems.map (fun item => item.val)
 
@@ -93,7 +92,7 @@ def SepLoadForAussage : Prop :=
       family.documented = true ∧
       (provided.any (fun entry => decide (entry.1 = family) && entry.2.val == declared.val)) = true ∧
       image.formatOk region = true ∧ image.descriptor.val = declared.val ∧
-      exec.writableAlias region = none ∧ CodePublicationRow.executeOnly row = true ∧ space = .ioVirtual
+      exec.writableAlias region = none ∧ row.executeOnly = true ∧ space = .ioVirtual
 
 /-- Rule 5: `k.shade` extracts exactly the kernel member of the handle's interface with its
     signature; anything else is refused. -/
@@ -145,7 +144,7 @@ def SepUpdateOkAussage : Prop :=
   ∀ modules mod pending region (image : ModuleImage) declared row slot retired,
     updateOk modules mod pending region image declared row slot retired = true →
       retireReady modules mod pending = true ∧ image.formatOk region = true ∧
-      image.descriptor.val = declared.val ∧ CodePublicationRow.executeOnly row = true ∧
+      image.descriptor.val = declared.val ∧ row.executeOnly = true ∧
       slot.origin = some mod ∧ slot.region = region ∧ slotLive slot retired = true
 
 /-- Runs, link composition: every composition of the program with genuine modules (CPU and

@@ -9,7 +9,6 @@ namespace Gabbro.Core.Ast.LowLevel.SeparateImages
 open Gabbro.Core.Text
 open Gabbro.Core.Ast.LowLevel.ModuleLoad
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
-open Gabbro.Core.Ast.LowLevel
 open Gabbro.Core.Katalog
 
 /-- Observable outcome of a separate-image step. Every refusal carries its explicit channel;

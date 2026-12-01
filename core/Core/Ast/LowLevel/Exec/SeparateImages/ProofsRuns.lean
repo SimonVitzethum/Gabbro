@@ -9,7 +9,6 @@ namespace Gabbro.Core.Ast.LowLevel.SeparateImages
 open Gabbro.Core.Text
 open Gabbro.Core.Ast.LowLevel.ModuleLoad
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
-open Gabbro.Core.Ast.LowLevel
 open Gabbro.Core.Katalog
 
 /-- Revocation only removes aliases: a region without a writable alias keeps none. -/
@@ -42,7 +41,7 @@ theorem makeExecutable_published_shape (s : ExecutableState) (region : CodeRegio
     (producer : CodeProducer) (row : CodePublicationRow) (cores : Identifier)
     (auth : CodeAuthority) (pub : Publication)
     (h : s.makeExecutable (.produced producer region) row cores = .published auth pub) :
-    auth = ⟨region, true, CodePublicationRow.executeOnly row⟩ ∧ pub = ⟨row, cores, row.steps⟩ := by
+    auth = ⟨region, true, row.executeOnly⟩ ∧ pub = ⟨row, cores, row.steps⟩ := by
   simp only [ExecutableState.makeExecutable] at h
   cases hw : s.writableAlias region with
   | some _ =>
@@ -50,7 +49,7 @@ theorem makeExecutable_published_shape (s : ExecutableState) (region : CodeRegio
     cases h
   | none =>
     simp only [hw] at h
-    cases hpub : CodePublicationRow.publishes row with
+    cases hpub : row.publishes with
     | false =>
       simp only [hpub, Bool.false_eq_true, reduceIte] at h
       cases h
