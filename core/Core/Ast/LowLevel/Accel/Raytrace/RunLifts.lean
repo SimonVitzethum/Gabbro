@@ -86,7 +86,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
         hok
       obtain ⟨midS, outS, hstep⟩ : ∃ a b, rtTraceStep s head = (a, b) :=
         ⟨(rtTraceStep s head).1, (rtTraceStep s head).2,
-          (Prod.mk.eta _).symm⟩
+          (Prod.mk.eta).symm⟩
       have hunfold : rtRunTraces s (head :: rest) =
           (s, head, midS, outS) :: rtRunTraces midS rest := by
         simp only [rtRunTraces, hstep]
@@ -150,7 +150,7 @@ theorem rtMemoryIsolation_run : RtMemoryIsolationRunAussage := by
       intro pre op mid out hmem hchan
       obtain ⟨midS, outS, hstep⟩ : ∃ a b, rtTraceStep s head = (a, b) :=
         ⟨(rtTraceStep s head).1, (rtTraceStep s head).2,
-          (Prod.mk.eta _).symm⟩
+          (Prod.mk.eta).symm⟩
       have hunfold : rtRunTraces s (head :: rest) =
           (s, head, midS, outS) :: rtRunTraces midS rest := by
         simp only [rtRunTraces, hstep]
