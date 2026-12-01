@@ -274,10 +274,11 @@ theorem antwort_angeboten {k h run} (fair : FairLaeufe k h run)
       atomar k.plattform (h.politik.sicht i (history i)) q = .antwort a) :
     ∃ i a, cut ≤ i ∧ (run.angebot i).delivery q.endpoint = true ∧
       run.politik.antwort i (history i) q = .antwort a := by
-  subst hosted
   obtain ⟨i, later, offer⟩ := fair.auslieferung osSel cut
   obtain ⟨a, answer⟩ := ready i later
-  refine ⟨i, a, later, offer, ?_⟩
-  rw [fair.politik, fair.hardware.antwort i (history i) q (Or.inr ⟨rfl, osSel⟩), answer]
+  refine ⟨i, a, ?_, ?_⟩
+  · rw [hosted]
+    exact ⟨later, offer⟩
+  · rw [fair.politik, fair.hardware.antwort i (history i) q (Or.inr ⟨hosted, osSel⟩), answer]
 
 end Gabbro.Core.Katalog
