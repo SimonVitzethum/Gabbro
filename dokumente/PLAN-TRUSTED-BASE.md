@@ -127,9 +127,15 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    starvation.
 4. **Bridge A.** Done: `coreRealization` instantiates `Realization` with the model machine, `Accepted` and
    `Sys.Final`; `coreRealization_correct`. The former system machine and its proofs are deleted.
-5. **Bridge B.** First give machine B the same barrier rounds: an arrival event, a round in arrival and
-   pass, a synchronisation from the arrivals of a round to its passes, and `BarrierComplete` over rounds (today
-   a pass needs the passes of all other members before it, which only a group of one satisfies). Then: Events of the model machine are total and injective on memory, authority and outside effects;
+5. **Bridge B.** Bases A and B were written independently and differ in corners; each difference is decided
+   by the stronger variant in both before the bridge is proved:
+   (a) barriers: rounds in B as in A (an arrival event, a round in arrival and pass, a synchronisation from the
+   arrivals of a round to its passes); (b) questions: a question id is asked once (A refuses a repeated ask, B
+   states it), so the synchronisation from an ask to the answers of its id cannot form a cycle; (c) a context
+   ended by `stopCore` synchronises with a join of it, like `endCtx`; (d) handing a handle to another context
+   has no synchronisation in B, so acceptance admits grants to the acting context only until a grant carries
+   one; (e) crashes: A also requires every write to be persisted (B's structural rule) and B keeps it, so a
+   program in a persistence domain is accepted only where every crash point is clean. Then: Events of the model machine are total and injective on memory, authority and outside effects;
    every run, read through `OfEvents`, is a consistent execution of B (`Consistent` with the declared duration and
    budgets).
 6. **Pins and goal chain.** Close every gap named above first (nonce, device cell, open legs of §3); then hash pins
