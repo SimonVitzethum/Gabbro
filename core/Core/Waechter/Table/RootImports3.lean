@@ -32,6 +32,15 @@ public import Core.Ast.LowLevel.Exec.ModuleLoad.Proofs
 public import Core.Ast.LowLevel.Exec.ModuleLoad.Proofs2
 public import Core.Ast.LowLevel.Exec.ModuleLoad.Linking
 public import Core.Ast.LowLevel.Exec.ModuleLoad.Registry
+public import Core.Ast.LowLevel.Exec.SeparateImages.Syntax
+public import Core.Ast.LowLevel.Exec.SeparateImages.State
+public import Core.Ast.LowLevel.Exec.SeparateImages.Meaning
+public import Core.Ast.LowLevel.Exec.SeparateImages.Obligations
+public import Core.Ast.LowLevel.Exec.SeparateImages.Proofs
+public import Core.Ast.LowLevel.Exec.SeparateImages.ProofsRuns
+public import Core.Ast.LowLevel.Exec.SeparateImages.Sat
+public import Core.Ast.LowLevel.Exec.SeparateImages.SatRuns
+public import Core.Ast.LowLevel.Exec.SeparateImages.Registry
 public import Core.Ast.LowLevel.Exec.World.Syntax
 public import Core.Ast.LowLevel.Exec.World.State
 public import Core.Ast.LowLevel.Exec.World.Meaning
