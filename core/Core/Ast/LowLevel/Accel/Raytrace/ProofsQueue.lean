@@ -25,7 +25,7 @@ theorem rtMemoryIsolation : RtMemoryIsolationAussage := by
       simp only [eq_self_iff_true, hCond, if_false] at heval
       have hHeld : regionsHeld state = true := by
         have hmem := (traceAdmissible_iff state tlas).1 hAdm
-        exact hmem.2.2
+        exact hmem.2.2.2
       cases hGet : state.geoms[geom]? with
       | none =>
           simp only [hGet] at heval
