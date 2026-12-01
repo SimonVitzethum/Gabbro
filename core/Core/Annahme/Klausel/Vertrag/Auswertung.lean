@@ -260,7 +260,7 @@ theorem setzePaare_unberuehrt : ∀ (pairs : List (Nat × Term)) (env : Env) (j 
   | cons hd tl ih =>
       intro env j hlen hne
       obtain ⟨i, t⟩ := hd
-      simp only [setzePaare, List.foldl_cons]
+      show getAt j (setzePaare tl (setEnv env i (evalTerm env t))).now = getAt j env.now
       have hhead : i ≠ j := hne _ List.mem_cons_self
       have hlenHead : i < env.now.length := hlen _ List.mem_cons_self
       have hkeep : getAt j (setEnv env i (evalTerm env t)).now = getAt j env.now := by
@@ -285,15 +285,13 @@ theorem setzePaare_agree_low (pairs : List (Nat × Term)) (env : Env) (m : Nat)
   | nil => simp only [setzePaare, List.foldl_nil]
   | cons hd tl ih =>
       obtain ⟨i, t⟩ := hd
-      simp only [setzePaare, List.foldl_cons]
+      show getAt j (setzePaare tl (setEnv env i (evalTerm env t))).now = getAt j env.now
       have hne : i ≠ j := by
         have hgeHead := hge _ List.mem_cons_self
         omega
       have hlenHead : i < env.now.length := hlen _ List.mem_cons_self
       have hkeep : getAt j (setEnv env i (evalTerm env t)).now = getAt j env.now :=
-        getAt_setAt_eq i j env.now _ hlenHead hne |>.trans (by
-          show getAt j (setAt i (evalTerm env t) env.now) = getAt j env.now
-          exact getAt_setAt_eq i j env.now _ hlenHead hne)
+        getAt_setAt_eq i j env.now _ hlenHead hne
       have htail_len : ∀ p ∈ tl, p.1 < (setEnv env i (evalTerm env t)).now.length := by
         intro p mem
         show p.1 < (setAt i (evalTerm env t) env.now).length
@@ -301,7 +299,7 @@ theorem setzePaare_agree_low (pairs : List (Nat × Term)) (env : Env) (m : Nat)
       have htail_ge : ∀ p ∈ tl, m ≤ p.1 := by
         intro p mem
         exact hge p (List.mem_cons_of_mem _ mem)
-      rw [ih _ htail_len htail_ge j hj, hkeep]
+      rw [ih _ htail_len htail_ge, hkeep]
 
 /-- A slot holding its value keeps it through further replacements. -/
 theorem setzePaare_slot_stable : ∀ (pairs : List (Nat × Term)) (env : Env)
@@ -320,28 +318,28 @@ theorem setzePaare_slot_stable : ∀ (pairs : List (Nat × Term)) (env : Env)
   | cons hd tl ih =>
       intro env vals slot hlen hdis hvals hstart
       obtain ⟨i, t⟩ := hd
-      simp only [setzePaare, List.foldl_cons]
+      show getAt slot (setzePaare tl (setEnv env i (evalTerm env t))).now = some (vals slot)
       by_cases hsame : i = slot
       · subst i
         have hv : evalTerm env t = vals slot := hvals _ List.mem_cons_self rfl
-        have hlenHead : i < env.now.length := hlen _ List.mem_cons_self
-        obtain ⟨w, hw⟩ := getAt_of_lt i env.now hlenHead
-        have hset : getAt i (setEnv env i (evalTerm env t)).now = some (vals slot) := by
+        have hlenHead : slot < env.now.length := hlen _ List.mem_cons_self
+        obtain ⟨w, hw⟩ := getAt_of_lt slot env.now hlenHead
+        have hset : getAt slot (setEnv env slot (evalTerm env t)).now = some (vals slot) := by
           rw [hv]
-          show getAt i (setAt i (vals i) env.now) = some (vals i)
-          exact getAt_setAt_same i env.now _ w hw
-        have htail_len : ∀ p ∈ tl, p.1 < (setEnv env i (evalTerm env t)).now.length := by
+          show getAt slot (setAt slot (vals slot) env.now) = some (vals slot)
+          exact getAt_setAt_same slot env.now _ w hw
+        have htail_len : ∀ p ∈ tl, p.1 < (setEnv env slot (evalTerm env t)).now.length := by
           intro p mem
-          show p.1 < (setAt i (evalTerm env t) env.now).length
+          show p.1 < (setAt slot (evalTerm env t) env.now).length
           exact Nat.lt_of_lt_of_le (hlen p (List.mem_cons_of_mem _ mem)) (length_setAt_ge _ _ _)
         have htail_dis : ∀ p ∈ tl, ∀ q ∈ tl, p.1 ∉ fVT q.2 := by
           intro p mem q memq
           exact hdis p (List.mem_cons_of_mem _ mem) q (List.mem_cons_of_mem _ memq)
-        have htail_vals : ∀ p ∈ tl, p.1 = slot → evalTerm (setEnv env i (evalTerm env t)) p.2 = vals slot := by
+        have htail_vals : ∀ p ∈ tl, p.1 = slot → evalTerm (setEnv env slot (evalTerm env t)) p.2 = vals slot := by
           intro p mem hpslot
-          have hfree : i ∉ fVT p.2 :=
+          have hfree : slot ∉ fVT p.2 :=
             hdis _ List.mem_cons_self _ (List.mem_cons_of_mem _ mem)
-          rw [evalTerm_stable env i p.2 _ hlenHead hfree]
+          rw [evalTerm_stable env slot p.2 _ hlenHead hfree]
           exact hvals p (List.mem_cons_of_mem _ mem) hpslot
         exact ih _ _ _ htail_len htail_dis htail_vals hset
       · have hkeep : getAt slot (setEnv env i (evalTerm env t)).now = getAt slot env.now := by
