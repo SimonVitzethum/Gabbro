@@ -41,7 +41,7 @@ theorem iommuSelected : Plattform.x86_64.katalog.enthaelt .iommu := by
   apply List.mem_cons_of_mem
   apply List.mem_append_right
   apply List.mem_append_right
-  exact List.Mem.tail _ (List.mem_singleton_self _)
+  exact List.Mem.head _
 
 @[expose] def exampleDiscovery (isolated : Bool) : IommuDiscovery Plattform.x86_64.katalog where
   paths := ⟨fun d r => d = exampleDevice ∧ r ∈ exampleGroup.requesters,
