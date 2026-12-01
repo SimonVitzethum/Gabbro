@@ -68,9 +68,9 @@ inductive Ev where
   | switchDomain (c : Ctx) (d : Nat)
   /-- A clock reading. -/
   | clockRead (c : Ctx) (observed : Nat)
-  /-- A cryptographic operation with a key handle, an optional nonce cell, a purpose, and the answer
-      that chose its algorithm, if any. -/
-  | crypto (c : Ctx) (key : Handle) (nonce : Option Loc) (purpose : Nat) (algoFrom : Option Nat) (dur : Nat)
+  /-- A cryptographic operation with a key handle, an optional nonce (its cell and the value read from it),
+      a purpose, and the answer that chose its algorithm, if any. -/
+  | crypto (c : Ctx) (key : Handle) (nonce : Option (Loc × Nat)) (purpose : Nat) (algoFrom : Option Nat) (dur : Nat)
   /-- A key is wrapped into the cell at `dest`. -/
   | wrap (c : Ctx) (key : Handle) (dest : Loc)
   /-- A lock is acquired at a declared rank. -/

@@ -27,20 +27,19 @@ def Execution.ZeroAt (x : Execution) (i base gen size : Nat) : Prop :=
     ∀ w l, x.WritesAt w l → base ≤ l → l < base + size → Hb x e w → ¬ Hb x w i
 
 /-- Cryptographic hygiene: no access touches a cell of kind key; a cryptographic operation uses a cell of
-    kind key for its own purpose, with an algorithm no outside answer chose, and a nonce cell of kind
-    nonce whose value was changed since its last use with the same key; a wrap takes a key cell and
+    kind key for its own purpose, with an algorithm no outside answer chose, and a nonce from a cell of
+    kind nonce whose value no other operation with a key at the same base uses; a wrap takes a key cell and
     writes into a live cell; the key leaves only by wrap. -/
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∀ n size owner label purpose, x.Created n h.base size h.gen owner label .key purpose → False) ∧
   (∀ i c key nonce purpose algo d, x.event i = some (.crypto c key nonce purpose algo d) →
     (∃ n size owner label, x.Created n key.base size key.gen owner label .key purpose) ∧ algo = none ∧
-    ∀ nl, nonce = some nl →
+    ∀ nl v, nonce = some (nl, v) →
       (∃ n size owner label p b g, x.Created n b size g owner label .nonce p ∧ b ≤ nl ∧ nl < b + size) ∧
       ∀ j c' key' nonce' purpose' algo' d', j ≠ i →
-        x.event j = some (.crypto c' key' nonce' purpose' algo' d') → key'.base = key.base → key'.gen = key.gen →
-        nonce' = some nl →
-          (∃ w, x.WritesAt w nl ∧ Hb x j w ∧ Hb x w i) ∨ (∃ w, x.WritesAt w nl ∧ Hb x i w ∧ Hb x w j)) ∧
+        x.event j = some (.crypto c' key' nonce' purpose' algo' d') → key'.base = key.base →
+        ∀ nl', nonce' ≠ some (nl', v)) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
     (∃ n size owner label purpose, x.Created n key.base size key.gen owner label .key purpose) ∧
     ∃ b size gen owner label kind purpose n, x.Created n b size gen owner label kind purpose ∧

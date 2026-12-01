@@ -313,7 +313,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     refine ⟨?_, ?_, ?_⟩
     · exact ⟨9, 1, 0, 0, hC9⟩
     · rfl
-    · intro nl hn
+    · intro nl v hn
       cases hn
   · intro i c key dest hev
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hev
