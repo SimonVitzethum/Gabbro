@@ -232,7 +232,6 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         refine KeepsReads.printReads (rest := List.map PrintedToken.value (inducPieces folge) ++
           bodyRest) (n :: ns) (by intro h; cases h) ?_
         obtain ⟨head, t, heq, hor⟩ := headAfterKeeps
-        simp only [List.append_assoc] at heq
         rw [heq] at h
         have hhead := (List.cons.inj h).1
         rcases hor with rfl | rfl <;> exact absurd hhead (by decide)
