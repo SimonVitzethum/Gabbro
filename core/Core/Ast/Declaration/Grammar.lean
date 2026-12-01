@@ -407,10 +407,11 @@ theorem Surface.FunctionArgs.printReads (args : Surface.FunctionArgs before) (re
     | some clause => exact ⟨_, _, rfl, Or.inr (Or.inr (Or.inl rfl))⟩
   have resultClosed : ∀ head, head = arrow ∨ head = keyword "in" →
       ∀ tail, afterResult ≠ head :: tail := by
-    rintro head (rfl | rfl) tail equal
+    intro head hdisj tail equal
     obtain ⟨h, t, prefixEq, hor⟩ := resultHead
     rw [prefixEq] at equal
-    rcases hor with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> cases equal
+    rcases hdisj with rfl | rfl <;>
+      rcases hor with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> cases equal
   have bodyRead := body.printReads rest
   have vertragRead := vertragReads.printReads vertrag afterVertrag bodyVertragHead
   have effectRead := EffectClauseReads.printReads effects (rest := afterEffects) (by
