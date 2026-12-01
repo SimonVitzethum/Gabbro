@@ -301,12 +301,12 @@ theorem perfCheck_staticAccept : ∀ (kernel : PerfKernelDecl)
       rw [if_neg (by rw [hcost]; decide)]
       rw [if_neg (by rw [hconv]; decide)]
       rw [if_neg (by rw [hdisc]; decide)]
-      have hneg : ¬((perfStmtsHaveGridBarrier body &&
-          !gridBarrierAdmissible dispatch (perfGroupCount kernel)) = true) := by
-        intro hcon
-        simp only [hgrid, Bool.false_and] at hcon
-        cases hcon
-      rw [if_neg hneg]
+    have hneg : ¬((perfStmtsHaveGridBarrier [] &&
+        !gridBarrierAdmissible dispatch (perfGroupCount kernel)) = true) := by
+      intro hcon
+      simp only [hgrid, Bool.false_and] at hcon
+      cases hcon
+    rw [if_neg hneg]
 
 /-- The checker decides the static part over the shared kernel declaration. -/
 theorem perfCheck_static : PerfKernelStaticAussage := by
