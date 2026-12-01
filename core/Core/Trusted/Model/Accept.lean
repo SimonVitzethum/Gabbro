@@ -72,9 +72,10 @@ def allIdle (vs : List (Ctx × View)) : Bool :=
     from a grant to another receiver); a lock is acquired only when free; an allocation overlaps no earlier
     allocation; no access or send cites an answer; a barrier group has one member; a jump goes to a target
     its own context declared; a domain switch leaves no secret cell of the domain; a take-back and a
-    device phase change go through a public cell and a usable handle, and a wrap writes into a cell of the
-    acting context. -/
-def admitted (k : Book) (s : State) : Step → Bool
+    device phase change go through a public cell and a usable handle, a wrap writes into a cell of the acting
+    context, a spawned context keeps the domain it starts in
+    and was not started before. -/
+def admittedStep (k : Book) (s : State) : Step → Bool
   | .grant c d _ a => decide (c = d) && a.isNone
   | .lockAcquire _ l _ => decide (s.locks l = none)
   | .alloc _ base size .. => k.allocs.all fun b => optAllB (s.cells b) fun cell =>
@@ -89,7 +90,15 @@ def admitted (k : Book) (s : State) : Step → Bool
   | .takeBack c via => usableB s c via && optAllB (s.cells via.loc) fun cell => decide (cell.label = 0)
   | .devicePhase c dev _ => (s.held c).any fun cap => usableB s c cap && decide (cap.loc = dev ∧ cap.write = true)
   | .wrap c _ dest => (s.held c).any fun cap => usableB s c cap && decide (cap.loc = dest)
+  | .spawn _ c' d => decide (d = s.dom c') && decide (c' ∉ k.started)
   | _ => true
+
+/-- The rules of `admittedStep`, and every step but a crash is made by a started context that has not
+    ended. -/
+def admitted (k : Book) (s : State) (r : Step) : Bool :=
+  (match r with
+    | .crash => true
+    | _ => decide (r.ctx ∈ k.started) && !s.ended r.ctx) && admittedStep k s r
 
 /-- The guarantees of the step an event names hold, as decided on the records `k`, and the step keeps the
     rules of `admitted`. -/

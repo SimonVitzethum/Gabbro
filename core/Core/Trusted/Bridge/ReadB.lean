@@ -8,8 +8,7 @@ public import Core.Trusted.Axiomatic
   this reading is consistent. A run emits a reference run (`Ref.Run`); each of its steps becomes one event
   of B. What B records explicitly and `Ref` keeps in its state is taken from the reference state before
   the step: the generation and owner of a new cell, the value of a nonce, the round of a barrier, and the
-  event indices of the write a read reads from and of the answer an effect cites. A spawned context starts
-  in the domain its spawn names. Nothing here decides or checks anything.
+  event indices of the write a read reads from and of the answer an effect cites. Nothing here decides or checks anything.
 -/
 
 @[expose] public section
@@ -99,15 +98,9 @@ def readEvents : Reader → Nat → Run → List Ev
   | _, _, [] => []
   | rd, i, r :: rest => rd.event r :: readEvents (rd.next i r) (i + 1) rest
 
-/-- The domain a context starts in: the domain its spawn names, or `dom0` for a context nobody spawned. -/
-def startDomain (dom0 : Domain) (run : Run) (c : Ctx) : Domain :=
-  match run.find? (fun r => match r with | .spawn _ c' _ => decide (c' = c) | _ => false) with
-  | some (.spawn _ _ d) => d
-  | _ => dom0
-
 /-- The execution of B that a reference run of program `p` is read as. -/
 def readB (p : Model.Program) (run : Run) : Execution :=
-  Execution.ofList (readEvents ⟨(Model.Sys.init p).ref, [], []⟩ 0 run) (startDomain p.dom0 run) p.groups
+  Execution.ofList (readEvents ⟨(Model.Sys.init p).ref, [], []⟩ 0 run) (fun _ => p.dom0) p.groups
 
 /-- Bridge B: every finite run of an accepted program, read as events, is a consistent execution of B with
     the program's declared comparison duration and budgets. -/
