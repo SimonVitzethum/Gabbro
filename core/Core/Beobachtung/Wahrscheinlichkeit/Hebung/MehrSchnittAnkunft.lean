@@ -97,7 +97,7 @@ private theorem mehrSchnittPlan_commit {B : Zufallsbindung}
         | some _ => atomar k.plattform (mehrSchnittSicht h.politik.sicht plan u verlauf) q :=
       fun _ _ _ => rfl
     rw [h_eq, hplan]
-  rw [hpol, mehrSchnittUmgebung_sicht]
+  rw [hpol]
   exact mehrSchnittPlan_erfolg code objekt plan body hplan operation supported valid ready hobj
 
 /-- Turn an already-installed policy's commit at a pending question into an admitted
