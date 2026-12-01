@@ -57,6 +57,8 @@ theorem occursAtLockAcquire : occursX.event 32 = some (.lockAcquire 0 0 5) := rf
 theorem occursAtLockRelease : occursX.event 33 = some (.lockRelease 0 0) := rfl
 
 theorem occursAtCtEq : occursX.event 34 = some (.ctEq 0 100 100 0) := rfl
+theorem occursAtMark : occursX.event 39 = some (.mark 0 9) := rfl
+theorem occursAtRequire : occursX.event 40 = some (.require 0 9) := rfl
 
 theorem occursAtFence : occursX.event 38 = some (.fence 0 .na) := rfl
 
@@ -82,6 +84,8 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | lockRelease _ _ => exact ⟨occursX, 0, _, occursConsistent, 33, _, occursAtLockRelease, rfl⟩
   | ask _ _ => exact ⟨occursX, 0, _, occursConsistent, 24, _, occursAtAsk, rfl⟩
   | ctEq _ _ _ _ => exact ⟨occursX, 0, _, occursConsistent, 34, _, occursAtCtEq, rfl⟩
+  | mark _ _ => exact ⟨occursX, 0, _, occursConsistent, 39, _, occursAtMark, rfl⟩
+  | require _ _ => exact ⟨occursX, 0, _, occursConsistent, 40, _, occursAtRequire, rfl⟩
   | protect _ _ _ => exact ⟨occursX, 0, _, occursConsistent, 18, _, occursAtProtect, rfl⟩
   | fence _ _ => exact ⟨occursX, 0, _, occursConsistent, 38, _, occursAtFence, rfl⟩
   | revoke _ _ => exact ⟨occursX, 0, _, occursConsistent, 21, _, occursAtRevoke, rfl⟩

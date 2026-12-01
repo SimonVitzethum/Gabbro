@@ -85,15 +85,17 @@ def occursEvs : List Ev :=
     .fence 0 .na,
     .fence 0 .na,
     .fence 0 .na,
-    .fence 0 .na]
+    .fence 0 .na,
+    .mark 0 9,
+    .require 0 9]
 
 /-- The witness run: the event list read as an event graph. -/
 def occursX : Execution := Execution.ofList occursEvs (fun _ => 0)
 
-theorem occursLen : occursEvs.length = 39 := rfl
+theorem occursLen : occursEvs.length = 41 := rfl
 
 /-- Every event of the list lies below its length. -/
-theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 39 := by
+theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 41 := by
   intro i e h
   have hb : i < occursEvs.length := by
     by_contra hc
@@ -101,7 +103,7 @@ theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 39 := by
     have hn : occursEvs[i]? = none := List.getElem?_eq_none_iff.mpr hle
     rw [h] at hn
     cases hn
-  have hb2 : i < 39 := by rw [← occursLen]; exact hb
+  have hb2 : i < 41 := by rw [← occursLen]; exact hb
   exact hb2
 
 theorem allocCases : ∀ i c b s g o l k p d,
@@ -238,5 +240,15 @@ theorem uniqCtEq : ∀ i c a b dur, occursEvs[i]? = some (.ctEq c a b dur) →
   intro i c a b dur h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+theorem uniqMark : ∀ i c p, occursEvs[i]? = some (.mark c p) → i = 39 ∧ c = 0 ∧ p = 9 := by
+  intro i c p h
+  have hb := occursEvLt i _ h
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
+
+theorem uniqRequire : ∀ i c p, occursEvs[i]? = some (.require c p) → i = 40 ∧ c = 0 ∧ p = 9 := by
+  intro i c p h
+  have hb := occursEvLt i _ h
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
 end Gabbro.Core.Axiomatic

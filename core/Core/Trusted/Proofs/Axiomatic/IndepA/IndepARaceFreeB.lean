@@ -153,9 +153,9 @@ theorem racefree_independent :
       ¬ (GuaranteeList x d budget)[4]! := by
   refine ⟨runRaceFree, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 16 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 17 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runRaceFree.WellFormed
       exact runRaceFree_wf
     · show Spatial runRaceFree
@@ -186,6 +186,8 @@ theorem racefree_independent :
       exact runRaceFree_erasure
     · show BudgetsMet runRaceFree (fun _ => none)
       exact runRaceFree_budgetsmet
+    · show Required runRaceFree
+      exact required_ofList _ _ rfl
   · show ¬ RaceFree runRaceFree
     exact runRaceFree_not_racefree
 

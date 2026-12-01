@@ -40,6 +40,8 @@ def Step.ctx : Step → Ctx
   | .fence c .. => c
   | .revoke c .. => c
   | .erase c .. => c
+  | .mark c .. => c
+  | .require c .. => c
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=

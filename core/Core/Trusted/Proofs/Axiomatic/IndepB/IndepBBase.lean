@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic
+public import Core.Trusted.Proofs.Axiomatic.Required
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.Finset.Card
@@ -96,8 +97,9 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
       exact Or.inr ⟨h', e2, e1, he2, he1, hctx.symm⟩
   · intro i j h
     simp only [ofList_event] at h ⊢
-    obtain ⟨_, c, c', l, rank, hi, hj, _⟩ := h
-    exact ⟨c, c', l, rank, hi, hj⟩
+    rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩⟩
+    · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
+    · exact Or.inr ⟨c, c', p, hi, hj⟩
   · intro i h
     exact absurd (ofList_hb_lt hsw i i h) (Nat.lt_irrefl i)
 

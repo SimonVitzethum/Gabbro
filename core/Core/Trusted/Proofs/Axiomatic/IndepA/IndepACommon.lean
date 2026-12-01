@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.NonVacuous
 public import Core.Trusted.Axiomatic.OfEvents
+public import Core.Trusted.Proofs.Axiomatic.Required
 
 /-
   Shared tools for the independence proofs of machine B. A run built by `Execution.ofList`
@@ -130,10 +131,9 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
         ofList_po_mk _ _ _ _ _ _ hgt e2eq e1eq hctx.symm
       exact Or.inr hpo
   · intro i j h
-    obtain ⟨_, c, c', l, rank, hi, hj, _⟩ := h
-    have hi' : (Execution.ofList evs dom0).event i = some (.lockRelease c l) := hi
-    have hj' : (Execution.ofList evs dom0).event j = some (.lockAcquire c' l rank) := hj
-    exact ⟨_, _, _, _, hi', hj'⟩
+    rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩⟩
+    · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
+    · exact Or.inr ⟨c, c', p, hi, hj⟩
   · intro i h
     have hlt := hb_forward_of (ofList_po_forward evs dom0) hsw h
     omega

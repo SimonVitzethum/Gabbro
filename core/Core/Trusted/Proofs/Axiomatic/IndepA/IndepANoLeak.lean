@@ -205,9 +205,9 @@ theorem noleak_independent :
       ¬ (GuaranteeList x d budget)[6]! := by
   refine ⟨runNoLeak, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 16 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 17 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runNoLeak.WellFormed
       exact runNoLeak_wf
     · show Spatial runNoLeak
@@ -238,6 +238,8 @@ theorem noleak_independent :
       exact runNoLeak_erasure
     · show BudgetsMet runNoLeak (fun _ => none)
       exact runNoLeak_budgetsmet
+    · show Required runNoLeak
+      exact required_ofList _ _ rfl
   · show ¬ NoLeak runNoLeak
     exact runNoLeak_not_noleak
 

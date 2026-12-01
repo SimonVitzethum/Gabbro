@@ -1,0 +1,238 @@
+module
+
+public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
+import Init.Omega
+import Mathlib.Tactic.IntervalCases
+
+/-
+  Independence of guarantee 16 of machine B (`NonVacuous.GuaranteeList`): order
+  obligations. The witness is a single requirement of a point nobody marked; with no memory event
+  present, every other guarantee holds vacuously.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- The event list for order-obligation independence: one unmet requirement. -/
+def evsR : List Ev := [.require 0 5]
+
+/-- The run for order-obligation independence. -/
+def xReq : Execution := Execution.ofList evsR (fun _ => 0)
+
+/-- The only event of the requirement run is its requirement. -/
+theorem xReq_cases : ∀ i (e : Ev), xReq.event i = some e → i = 0 ∧ e = .require 0 5 := by
+  intro i e h
+  have h' : ([.require 0 5] : List Ev)[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  interval_cases i
+  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+  exact ⟨rfl, h'.symm⟩
+
+/-- Membership in the requirement list is the requirement. -/
+theorem xReq_mem_cases : ∀ {e : Ev}, e ∈ evsR → e = .require 0 5 := by
+  intro e he
+  simp only [evsR, List.mem_cons, List.not_mem_nil, or_false] at he
+  exact he
+
+/-- An event of the requirement run lies in its list. -/
+theorem xReq_mem_of {l : Nat} {e : Ev} (h : xReq.event l = some e) : e ∈ evsR :=
+  List.mem_of_getElem? h
+
+/-- The requirement run has no synchronisation. -/
+theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
+  intro i j h
+  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
+    ⟨c, c', hi, hj⟩ | ⟨c, c', m, q, hi, hj⟩
+  · have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩⟩
+    all_goals
+      have hc := xReq_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+  · have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+
+/-- The requirement run is well formed. -/
+theorem xReq_wf : xReq.WellFormed := ofList_wellFormed _ _ xReq_noSw
+
+/-- The requirement run gives away no handle. -/
+theorem xReq_noGives : ∀ c h s, ¬ xReq.Gives c h s := by
+  intro c h s hg
+  simp only [Execution.Gives] at hg
+  rcases hg with ⟨size, owner, label, kind, purpose, dur, heq, _⟩ | ⟨d, a, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
+    rcases xReq_mem_cases (xReq_mem_of heq) with h <;> cases h
+
+/-- No context holds a handle in the requirement run. -/
+theorem xReq_noHolds : ∀ c h i, ¬ xReq.Holds c h i := by
+  intro c h i hh
+  obtain ⟨s, _, hg, _⟩ := hh
+  exact xReq_noGives _ _ _ hg
+
+/-- The requirement run ends no cell. -/
+theorem xReq_noEnds : ∀ f base gen, ¬ xReq.Ends f base gen := by
+  intro f base gen hE
+  simp only [Execution.Ends] at hE
+  rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+    rcases xReq_mem_cases (xReq_mem_of heq) with h <;> cases h
+
+/-- The requirement run is temporally safe. -/
+theorem xReq_temporal : Temporal xReq := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i ev c h hi hu
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨rfl, rfl⟩
+    exact (hu : False).elim
+  · intro f g base gen hf hg
+    exact (xReq_noEnds f base gen hf).elim
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
+    obtain ⟨c, dur, heq⟩ := hca
+    have hc := xReq_cases a _ heq
+    rcases hc with ⟨_, heq2⟩
+    cases heq2
+
+/-- The requirement run satisfies every guarantee that needs a memory event. -/
+theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
+    Current xReq ∧ NoLeak xReq ∧ Confined xReq ∧ RightsShrink xReq := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i h e a d hi
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+    obtain ⟨c, dur, heq⟩ := ha
+    have hc := xReq_cases a _ heq
+    rcases hc with ⟨_, heq2⟩
+    cases heq2
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      have hc := xReq_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c m ch r a hi
+      have hc := xReq_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c d h a hi
+      have hc := xReq_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+  · intro i c h hi hh
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c d h a hi
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c h r hi
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+
+/-- The requirement run keeps cryptographic hygiene. -/
+theorem xReq_crypto : CryptoHygiene xReq := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i h e a d hi n size owner label purpose hc
+    obtain ⟨c, dur, heq⟩ := hc
+    have hcases := xReq_cases n _ heq
+    rcases hcases with ⟨_, heq2⟩
+    cases heq2
+  · intro i c key nonce purpose algo d hi
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c key dest hi
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+
+/-- The requirement run satisfies every control, flow and secret guarantee but time. -/
+theorem xReq_rest :
+    LockDiscipline xReq ∧ AskProvenance xReq ∧ NoDownFlow xReq ∧ Erasure xReq ∧ BudgetsMet xReq (fun _ => some 8) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · constructor
+    · intro i c l rank hi
+      have hc := xReq_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · intro i c l hi
+      have hc := xReq_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
+  · intro i c m hi
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c m ch r a hi
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
+    have hc := xReq_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · exact ofList_budgetsMet _ 1 8
+      (by intro e he
+          rcases xReq_mem_cases he with rfl
+          exact Nat.zero_le _)
+      (by show (1:ℕ) ≤ 8; omega)
+
+/-- The requirement run violates constant time: its requirement does not take the declared duration. -/
+theorem xReq_const : ConstTime xReq 0 := by
+  intro i c a b dur hi
+  have hc := xReq_cases i _ hi
+  rcases hc with ⟨_, heq⟩
+  cases heq
+
+/-- The requirement run violates the order obligations: nobody marked the point. -/
+theorem xReq_viol : ¬ Required xReq := by
+  intro h
+  obtain ⟨j, c, hj, _⟩ := h 0 0 5 rfl
+  have hc := xReq_cases j _ hj
+  rcases hc with ⟨_, heq⟩
+  cases heq
+
+/-- Order obligations are independent: the requirement run satisfies every other guarantee. -/
+theorem required_independent : ∃ x d budget,
+    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList x d budget)[j]!) ∧
+    ¬ (GuaranteeList x d budget)[16]! := by
+  refine ⟨xReq, 0, fun _ => some 8, ?_, ?_⟩
+  · intro j hj hne
+    have hj' : j < 17 := hj
+    interval_cases j
+    · show xReq.WellFormed; exact xReq_wf
+    · show Spatial xReq; exact xReq_memory.1
+    · show Temporal xReq; exact xReq_temporal
+    · show Disjoint xReq; exact xReq_memory.2.1
+    · show RaceFree xReq; exact xReq_memory.2.2.1
+    · show Current xReq; exact xReq_memory.2.2.2.1
+    · show NoLeak xReq; exact xReq_memory.2.2.2.2.1
+    · show Confined xReq; exact xReq_memory.2.2.2.2.2.1
+    · show RightsShrink xReq; exact xReq_memory.2.2.2.2.2.2
+    · show LockDiscipline xReq; exact xReq_rest.1
+    · show AskProvenance xReq; exact xReq_rest.2.1
+    · show ConstTime xReq 0; exact xReq_const
+    · show NoDownFlow xReq; exact xReq_rest.2.2.1
+    · show CryptoHygiene xReq; exact xReq_crypto
+    · show Erasure xReq; exact xReq_rest.2.2.2.1
+    · show BudgetsMet xReq (fun _ => some 8); exact xReq_rest.2.2.2.2
+    · exact (hne rfl).elim
+  · show ¬ Required xReq; exact xReq_viol
+
+end Gabbro.Core.Axiomatic
