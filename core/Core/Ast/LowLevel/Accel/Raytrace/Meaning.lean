@@ -31,7 +31,7 @@ theorem bounceBudgetOk_iff (state : RtState) (body : List RtGuardedOp)
   cases isClosest with
   | true =>
       simp only [bounceBudgetOk, if_true, Bool.and_eq_true,
-        decide_eq_true_eq]
+        decide_eq_true_eq, eq_self_iff_true, true_implies]
   | false =>
       simp only [bounceBudgetOk, if_false, Bool.true_and,
         decide_eq_true_eq, reduceCtorEq, false_implies, true_and]
@@ -51,27 +51,11 @@ theorem claimPayload_iff (state : RtState) (body : List RtGuardedOp)
       (isClosest = true →
         bodyWritesPayload body = true → state.writer = none) ∧
       (isClosest = false → bodyWritesPayload body = false) := by
-  cases isClosest with
-  | true =>
-      cases hwrites : bodyWritesPayload body with
-      | true =>
-          simp only [claimPayloadAdmissible, hwrites, if_true,
-            Option.isNone_iff_eq_none]
-          constructor
-          · intro h
-            exact ⟨fun _ _ => h, fun hcon => hcon.elim⟩
-          · intro h
-            exact h.1 True.intro rfl
-      | false =>
-          simp only [claimPayloadAdmissible, hwrites, if_false]
-          constructor
-          · intro _
-            exact ⟨fun _ hcon => hcon.elim, fun hcon => hcon.elim⟩
-          · intro _ _
-            rfl
-  | false =>
-      simp only [claimPayloadAdmissible, reduceCtorEq, false_implies,
-        true_and]
+  cases hw : bodyWritesPayload body <;> cases hww : state.writer <;>
+    cases isClosest <;>
+    simp only [claimPayloadAdmissible, hw, hww, if_true, if_false,
+      Option.isNone_none, Option.isNone_some, Bool.not_true, Bool.not_false,
+      eq_self_iff_true, reduceCtorEq, true_implies, false_implies, true_and]
 
 /-- The hit result of one program: ignore the hit, accept it, or terminate
     the traversal. -/
@@ -209,7 +193,8 @@ def evaluateBuildBlas (state : RtState) (target source : Nat)
   if buildBlasAdmissible state target = false then
     some (state, .elseChannel handler)
   else
-    some ({ advanceDispatch state with built := target :: state.built,
+    let adv := advanceDispatch state
+    some ({ adv with built := target :: state.built,
       blasKind := (target, kind) :: state.blasKind,
       blasSource := (target, source) :: state.blasSource }, .built target)
 
@@ -221,7 +206,8 @@ def evaluateBuildTlas (state : RtState) (tlas : Nat)
   if buildTlasAdmissible state tlas insts = false then
     some (state, .elseChannel handler)
   else
-    some ({ advanceDispatch state with built := tlas :: state.built,
+    let adv := advanceDispatch state
+    some ({ adv with built := tlas :: state.built,
       instances := insts.map (fun entry =>
         ⟨tlas, entry.1, entry.2.1, entry.2.2⟩) ++ state.instances },
       .built tlas)
