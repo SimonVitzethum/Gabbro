@@ -55,9 +55,12 @@ theorem getAt_setAt_eq : ∀ (i j : Nat) (l : List Val) (v : Val),
   intro i j l v hlt hne
   cases h : getAt j l with
   | none =>
-      have hnone : getAt j (setAt i v l) = none := by
-        induction i generalizing j l with
+      have hnone : ∀ (i j : Nat) (l : List Val),
+          i < l.length → getAt j l = none → getAt j (setAt i v l) = none := by
+        intro i
+        induction i with
         | zero =>
+            intro j l hlt h
             cases l with
             | nil => exact (Nat.not_lt_zero _ hlt).elim
             | cons x xs =>
@@ -65,19 +68,20 @@ theorem getAt_setAt_eq : ∀ (i j : Nat) (l : List Val) (v : Val),
                 | zero => cases h
                 | succ j => exact h
         | succ i ih =>
+            intro j l hlt h
             cases l with
             | nil => exact (Nat.not_lt_zero _ hlt).elim
             | cons x xs =>
                 cases j with
-                | zero =>
-                    cases h
+                | zero => cases h
                 | succ j =>
-                    simp only [setAt, getAt] at h ⊢
-                    exact ih _ _ (by simp only [List.length_cons, Nat.succ_lt_succ] at hlt ⊢; exact hlt)
-                      (fun same => hne (congrArg Nat.succ same)) h
-      rw [hnone, h]
+                    have hlt' : i < xs.length := by
+                      simp only [List.length_cons] at hlt
+                      omega
+                    exact ih _ _ hlt' h
+      exact hnone i j l hi h
   | some x =>
-      rw [getAt_setAt_ne i j l v x hne h, h]
+      exact getAt_setAt_ne i j l v x hne h
 
 /-- A present slot index exists. -/
 theorem getAt_of_lt : ∀ (i : Nat) (l : List α), i < l.length → ∃ w, getAt i l = some w := by
@@ -88,11 +92,11 @@ theorem getAt_of_lt : ∀ (i : Nat) (l : List α), i < l.length → ∃ w, getAt
       cases l with
       | nil => exact (Nat.not_lt_zero _ h).elim
       | cons x _ => exact ⟨x, rfl⟩
-  | succ i ih =>
-      intro h
-      cases l with
-      | nil => exact (Nat.not_lt_zero _ h).elim
-      | cons _ xs => exact ih xs (by simp only [List.length_cons, Nat.succ_lt_succ] at h ⊢; exact h)
+      | succ i ih =>
+          intro h
+          cases l with
+          | nil => exact (Nat.not_lt_zero _ h).elim
+          | cons _ xs => exact ih xs (by simp only [List.length_cons] at h; omega)
 
 /-- Replacing a slot preserves the length within bounds. -/
 theorem length_setAt_of_lt (i : Nat) (l : List Val) (v : Val) (hi : i < l.length) :
@@ -102,37 +106,13 @@ theorem length_setAt_of_lt (i : Nat) (l : List Val) (v : Val) (hi : i < l.length
       cases l with
       | nil => exact (Nat.not_lt_zero _ hi).elim
       | cons _ _ => exact rfl
-  | succ i ih =>
-      cases l with
-      | nil => exact (Nat.not_lt_zero _ hi).elim
-      | cons _ xs =>
-          simp only [setAt, List.length_cons]
-          exact congrArg (· + 1)
-            (ih xs (by simp only [List.length_cons, Nat.succ_lt_succ] at hi ⊢; exact hi))
-
-/-- Replacements at distinct slots commute. -/
-theorem setAt_commute (i j : Nat) (l : List Val) (v w : Val) (hne : i ≠ j) :
-    setAt i v (setAt j w l) = setAt j w (setAt i v l) := by
-  induction i generalizing j l with
-  | zero =>
-      cases j with
-      | zero => exact (hne rfl).elim
-      | succ j =>
+      | succ i ih =>
           cases l with
-          | nil => exact rfl
-          | cons _ _ => exact rfl
-  | succ i ih =>
-      cases j with
-      | zero =>
-          cases l with
-          | nil => exact rfl
-          | cons _ _ => exact rfl
-      | succ j =>
-          cases l with
-          | nil => exact rfl
-          | cons x xs =>
-              simp only [setAt]
-              exact congrArg (x :: ·) (ih j xs (fun same => hne (congrArg Nat.succ same)))
+          | nil => exact (Nat.not_lt_zero _ hi).elim
+          | cons _ xs =>
+              simp only [setAt, List.length_cons]
+              exact congrArg (· + 1)
+                (ih xs (by simp only [List.length_cons] at hi; omega))
 
 /-- Evaluation commutes with substitution on integer-precise terms. -/
 theorem evalTerm_subst (env : Env) (i : Nat) (t : Term) (v : Val)
@@ -146,7 +126,7 @@ theorem evalTerm_subst (env : Env) (i : Nat) (t : Term) (v : Val)
   | intVar j =>
       intro hok
       by_cases same : j = i
-      · subst same
+      · subst j
         obtain ⟨w, hw⟩ := getAt_of_lt i env.now hi
         have hget := getAt_setAt_same i env.now (.int z) w hw
         have hsubst : substTerm i t (intVar i) = t := by
@@ -195,6 +175,16 @@ theorem evalTerm_subst (env : Env) (i : Nat) (t : Term) (v : Val)
       simp only [evalTerm, substTerm]
       rw [iha ha, ihb hb]
 
+/-- Integer projection commutes with substitution on integer-precise terms. -/
+theorem evalInt_subst (env : Env) (i : Nat) (t : Term) (v : Val)
+    (hv : evalTerm env t = v) (hvInt : ∃ z : Int, v = .int z)
+    (hi : i < env.now.length) :
+    ∀ (u : Term), intTermOk u → evalInt (setEnv env i v) u = evalInt env (substTerm i t u) := by
+  obtain ⟨z, rfl⟩ := hvInt
+  intro u hok
+  have h := evalTerm_subst env i t (.int z) hv ⟨z, rfl⟩ hi u hok
+  simp only [evalInt, h]
+
 /-- Satisfaction commutes with substitution on integer-precise formulas. -/
 theorem holdsBool_subst (env : Env) (i : Nat) (t : Term) (v : Val)
     (hv : evalTerm env t = v) (hvInt : ∃ z : Int, v = .int z)
@@ -234,14 +224,14 @@ theorem holdsBool_subst (env : Env) (i : Nat) (t : Term) (v : Val)
       intro hok
       obtain ⟨ha, hb⟩ := hok
       simp only [holdsBool, substForm]
-      rw [evalTerm_subst env i t (.int z) hv ⟨z, rfl⟩ hi a ha,
-        evalTerm_subst env i t (.int z) hv ⟨z, rfl⟩ hi b hb]
+      rw [evalInt_subst env i t (.int z) hv ⟨z, rfl⟩ hi a ha,
+        evalInt_subst env i t (.int z) hv ⟨z, rfl⟩ hi b hb]
   | ltF a b =>
       intro hok
       obtain ⟨ha, hb⟩ := hok
       simp only [holdsBool, substForm]
-      rw [evalTerm_subst env i t (.int z) hv ⟨z, rfl⟩ hi a ha,
-        evalTerm_subst env i t (.int z) hv ⟨z, rfl⟩ hi b hb]
+      rw [evalInt_subst env i t (.int z) hv ⟨z, rfl⟩ hi a ha,
+        evalInt_subst env i t (.int z) hv ⟨z, rfl⟩ hi b hb]
   | memF _ _ => intro hok; exact hok.elim
   | forallIntF _ _ _ _ => intro hok; exact hok.elim
   | forallIndexF _ _ _ => intro hok; exact hok.elim
