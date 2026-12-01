@@ -246,19 +246,19 @@ theorem perfSubgroup_pure : PerfSubgroupPureAussage := by
       simp only [ballotResult]
       rw [hmap]
   | all =>
-      simp only [voteAllResult]
-      rw [hmap]
+      have hvote : voteAllResult (s.laneVals pred) s'.lanes =
+          voteAllResult (s'.laneVals pred) s'.lanes := by
+        simp only [voteAllResult, hmap]
+      simp only [hvote]
   | any =>
-      simp only [voteAnyResult]
-      rw [hmap]
+      have hvote : voteAnyResult (s.laneVals pred) s'.lanes =
+          voteAnyResult (s'.laneVals pred) s'.lanes := by
+        simp only [voteAnyResult, hmap]
+      simp only [hvote]
   | matchValues =>
       simp only [matchResult]
       rw [hmatch]
   | broadcast =>
-      simp only [broadcastResult]
-      rw [valueAtLaneCongr s'.lanes (s.laneVals x) (s'.laneVals x)
-        (s'.scalars lane) (fun l _ => hvals l)]
-  | shuffle =>
       simp only [broadcastResult]
       rw [valueAtLaneCongr s'.lanes (s.laneVals x) (s'.laneVals x)
         (s'.scalars lane) (fun l _ => hvals l)]
@@ -291,8 +291,7 @@ theorem perfCopy_issue : (∀ (s : PerfState) (src dst token handler : Nat)
   cases heval
   refine ⟨?_, ?_, ?_, ?_⟩
   · show dst ∈ (dst :: s.pending)
-    simp only [List.mem_cons]
-    exact Or.inl rfl
+    exact List.mem_cons.mpr (Or.inl rfl)
   · show (dst :: s.pending).contains dst = true
     simp only [List.contains_cons, beq_self_eq_true, Bool.true_or]
   · have hnot : ¬ (s.buffers.contains dst = true ∧
@@ -335,7 +334,8 @@ theorem perfWait_release : ∀ (s : PerfState) (token handler dst : Nat)
   simp only [evaluateWait, hdestArr, harr, eq_self_iff_true, if_true] at heval
   cases heval
   have hnot : dst ∉ (tokenArrive s token).pending.filter (fun b => b != dst) := by
-    simp only [List.mem_filter, bne_self_eq_false, and_false, not_false_eq_true]
+    simp only [List.mem_filter, bne_self_eq_false, Bool.false_eq_true, and_false,
+      not_false_eq_true]
   rw [List.contains_eq_mem]
   exact decide_eq_false hnot
 
@@ -424,8 +424,7 @@ theorem perfWgmma_issue : ∀ (s : PerfState) (format : MmaFormat)
   cases heval
   refine ⟨?_, ?_⟩
   · show acc ∈ (acc :: s.pending)
-    simp only [List.mem_cons]
-    exact Or.inl rfl
+    exact List.mem_cons.mpr (Or.inl rfl)
   · have hnot : ¬ (s.buffers.contains acc = true ∧
         (acc :: s.pending).contains acc = false) := by
       intro h
@@ -469,8 +468,7 @@ theorem perfPipe_step : ∀ (s : PerfState)
   cases heval
   show (producers, consumers, stages) ∈
     ((producers, consumers, stages) :: s.pipes)
-  simp only [List.mem_cons]
-  exact Or.inl rfl
+  exact List.mem_cons.mpr (Or.inl rfl)
 
 theorem perfPipe_refused : ∀ (s : PerfState)
     (producers consumers stages handler : Nat),
