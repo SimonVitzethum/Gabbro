@@ -79,6 +79,7 @@ def memorySafeAt (s : State) : Step → Prop
         ∃ cell, s.cells b = some cell ∧ cell.state = .live
   | _ => True
 
+/-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it. -/
 def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memorySafeAt
 
 /-- Race freedom in the C11 sense over the events of the run. -/
@@ -96,6 +97,7 @@ def toctouFreeAt (s : State) : Step → Prop
   | .grant _ _ _ (some a) => NewestAnswer s a
   | _ => True
 
+/-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/
 def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctouFreeAt
 
 /-- Leak freedom of linear resources: when a context ends it holds no handle to a live allocation, so
@@ -105,6 +107,7 @@ def leakFreeAt (s : State) : Step → Prop
       ∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen → cell.state ≠ .live
   | _ => True
 
+/-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
 def LeakFree (init : State) (steps : Run) : Prop := AllSteps init steps leakFreeAt
 
 /-- No data flows down a channel: a send respects its channel label unless it is a declared release. -/
@@ -112,6 +115,7 @@ def noDownFlowAt (_ : State) : Step → Prop
   | .send _ m channel released .. => released = true ∨ m.label ≤ channel
   | _ => True
 
+/-- No downward flow in a run: every step satisfies `noDownFlowAt`. -/
 def NoDownFlow (init : State) (steps : Run) : Prop := AllSteps init steps noDownFlowAt
 
 /-- Cryptographic hygiene: a key cell is not read or written as data; a key serves only its purpose; the
@@ -126,6 +130,7 @@ def cryptoHygienicAt (s : State) : Step → Prop
   | .wrap _ key _ => ∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key
   | _ => True
 
+/-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it. -/
 def CryptoHygienic (init : State) (steps : Run) : Prop := AllSteps init steps cryptoHygienicAt
 
 /-- The secret allocations of a domain hold zero. -/
@@ -137,6 +142,7 @@ def erasureAt (s : State) : Step → Prop
   | .switchDomain c _ => SecretsErased s (s.dom c)
   | _ => True
 
+/-- Erasure in a run: every step satisfies `erasureAt` in the state before it. -/
 def Erasure (init : State) (steps : Run) : Prop := AllSteps init steps erasureAt
 
 /-- Confinement: a grant passes only a handle that the granting context can use. -/
@@ -144,6 +150,7 @@ def confinementAt (s : State) : Step → Prop
   | .grant c _ cap _ => Usable s c cap
   | _ => True
 
+/-- Confinement in a run: every step satisfies `confinementAt` in the state before it. -/
 def Confinement (init : State) (steps : Run) : Prop := AllSteps init steps confinementAt
 
 /-- The clock readings of the contexts of domain `d` along a run from `s`. -/
