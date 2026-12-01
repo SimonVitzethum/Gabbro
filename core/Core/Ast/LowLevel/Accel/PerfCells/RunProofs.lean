@@ -30,7 +30,7 @@ theorem perfRun_readFree_aux : ∀ (dispatch : AccelDispatchState)
   | case1 dispatch s uniform =>
       intro step hmem hchan buf hbuf
       rw [perfExecBody_nil2] at hmem
-      exact (List.not_mem_nil step hmem).elim
+      exact (List.not_mem_nil hmem).elim
   | case2 dispatch s instr rest uniform ih =>
       intro step hmem hchan buf hbuf
       rw [perfExecBody_op2] at hmem
@@ -69,7 +69,7 @@ theorem perfRun_convergent_aux : ∀ (dispatch : AccelDispatchState)
   | case1 dispatch s uniform =>
       intro hconv step hmem hneed
       rw [perfExecBody_nil2] at hmem
-      exact (List.not_mem_nil step hmem).elim
+      exact (List.not_mem_nil hmem).elim
   | case2 dispatch s instr rest uniform ih =>
       intro hconv step hmem hneed
       have hunfold : perfStmtsConvergent (.op instr :: rest) uniform =
@@ -144,7 +144,7 @@ theorem perfRun_grid_aux : ∀ (dispatch : AccelDispatchState)
   | case1 dispatch s uniform =>
       intro hcoop hres step hmem hop
       rw [perfExecBody_nil2] at hmem
-      exact (List.not_mem_nil step hmem).elim
+      exact (List.not_mem_nil hmem).elim
   | case2 dispatch s instr rest uniform ih =>
       intro hcoop hres step hmem hop
       rw [perfExecBody_op2] at hmem
@@ -200,7 +200,7 @@ theorem perfRun_reduce_aux : ∀ (dispatch : AccelDispatchState)
   | case1 dispatch s uniform =>
       intro step hmem rop x pred lane out handler hop huni hne hfreeX hfreePred
       rw [perfExecBody_nil2] at hmem
-      exact (List.not_mem_nil step hmem).elim
+      exact (List.not_mem_nil hmem).elim
   | case2 dispatch s instr rest uniform ih =>
       intro step hmem rop x pred lane out handler hop huni hne hfreeX hfreePred
       obtain ⟨next, heq⟩ :=
@@ -247,7 +247,7 @@ theorem perfRun_scan_aux : ∀ (dispatch : AccelDispatchState)
   | case1 dispatch s uniform =>
       intro step hmem rop x pred lane out handler hop huni hne hfreeX hfreePred
       rw [perfExecBody_nil2] at hmem
-      exact (List.not_mem_nil step hmem).elim
+      exact (List.not_mem_nil hmem).elim
   | case2 dispatch s instr rest uniform ih =>
       intro step hmem rop x pred lane out handler hop huni hne hfreeX hfreePred
       obtain ⟨next, heq⟩ :=

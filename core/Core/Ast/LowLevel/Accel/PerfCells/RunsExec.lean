@@ -121,7 +121,8 @@ theorem perfExecOp_readFree (dispatch : AccelDispatchState) (s : PerfState)
   cases instr with
   | subgroup o x pred lane out handler =>
       simp only [perfExecOp_subgroup_eq] at heval
-      simp only [perfOpReads, List.mem_cons, List.mem_singleton] at hbuf
+      simp only [perfOpReads, List.mem_cons, List.mem_singleton,
+        List.mem_nil_iff, or_false] at hbuf
       by_cases huni : ((!uniform) = true)
       · rw [if_pos huni] at heval
         have hr : result = PerfCellResult.elseCell handler :=
@@ -175,8 +176,6 @@ theorem perfExecOp_readFree (dispatch : AccelDispatchState) (s : PerfState)
           · exact hfree.2.2
   | asyncCopy kind src dst token handler =>
       simp only [perfExecOp_copy_eq] at heval
-      simp only [perfOpReads, List.mem_singleton] at hbuf
-      subst hbuf
       cases hev : evaluateCopy s src dst token handler with
       | none =>
           simp only [hev, forceElse_none] at heval
@@ -190,23 +189,23 @@ theorem perfExecOp_readFree (dispatch : AccelDispatchState) (s : PerfState)
           have hr : result = pr.2 :=
             (congrArg (fun p : PerfState × PerfCellResult => p.2) heval).symm
           rw [hr] at hchan
+          simp only [perfOpReads, List.mem_singleton] at hbuf
+          rw [hbuf]
           exact evaluateCopy_readFree s src dst token handler pr.1 pr.2
             hev hchan
   | asyncWait token handler =>
       simp only [perfOpReads] at hbuf
-      exact (List.not_mem_nil buf hbuf).elim
+      exact (List.not_mem_nil hbuf).elim
   | cluster op cbuf cout handler =>
       cases op with
       | barrier =>
           simp only [perfOpReads] at hbuf
-          exact (List.not_mem_nil buf hbuf).elim
+          exact (List.not_mem_nil hbuf).elim
       | rank =>
           simp only [perfOpReads] at hbuf
-          exact (List.not_mem_nil buf hbuf).elim
+          exact (List.not_mem_nil hbuf).elim
       | shared =>
           simp only [perfExecOp_shared_eq] at heval
-          simp only [perfOpReads, List.mem_singleton] at hbuf
-          subst hbuf
           cases hev : evaluateClusterShared s cbuf (s.scalars cout)
               handler with
           | none =>
@@ -223,14 +222,17 @@ theorem perfExecOp_readFree (dispatch : AccelDispatchState) (s : PerfState)
                 (congrArg (fun p : PerfState × PerfCellResult => p.2)
                   heval).symm
               rw [hr] at hchan
+              simp only [perfOpReads, List.mem_singleton] at hbuf
+              rw [hbuf]
               exact evaluateClusterShared_readFree s cbuf (s.scalars cout)
                 handler pr.1 pr.2 hev hchan
   | gridBarrier handler =>
       simp only [perfOpReads] at hbuf
-      exact (List.not_mem_nil buf hbuf).elim
+      exact (List.not_mem_nil hbuf).elim
   | wgmma format aTile bDesc acc token out handler =>
       simp only [perfExecOp_wgmma_eq] at heval
-      simp only [perfOpReads, List.mem_cons, List.mem_singleton] at hbuf
+      simp only [perfOpReads, List.mem_cons, List.mem_singleton,
+        List.mem_nil_iff, or_false] at hbuf
       cases hev : evaluateWgmma s format aTile bDesc acc token handler with
       | none =>
           simp only [hev, forceElse_none] at heval
@@ -251,6 +253,6 @@ theorem perfExecOp_readFree (dispatch : AccelDispatchState) (s : PerfState)
           · exact hfree.2
   | warpSplit producers consumers stages handler =>
       simp only [perfOpReads] at hbuf
-      exact (List.not_mem_nil buf hbuf).elim
+      exact (List.not_mem_nil hbuf).elim
 
 end Gabbro.Core.Ast.LowLevel.PerfCells
