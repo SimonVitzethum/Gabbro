@@ -104,8 +104,8 @@ theorem slotsAb_length (m n : Nat) : (slotsAb m n).length = n := by
 theorem slotsAb_mem (m n k : Nat) : k ∈ slotsAb m n ↔ m ≤ k ∧ k < m + n := by
   induction n generalizing m k with
   | zero =>
-      simp only [slotsAb, List.not_mem_nil, iff_false, Nat.add_zero]
-      omega
+      simp only [slotsAb, List.not_mem_nil, Nat.add_zero]
+      exact iff_of_false (by simp) (by rintro ⟨hle, hlt⟩; omega)
   | succ n ih =>
       simp only [slotsAb, List.mem_cons]
       constructor
@@ -147,7 +147,7 @@ theorem ersetzPaare_bounded (m n : Nat) (argTerms : List Term)
     (h : argTerms.length = n) (p : Nat × Term) (hmem : p ∈ ersetzPaare m n argTerms h) :
     m ≤ p.1 ∧ p.1 < m + n := by
   have hmem' : p.1 ∈ (ersetzPaare m n argTerms h).map Prod.fst :=
-    List.mem_map_of_mem _ hmem
+    List.mem_map_of_mem hmem
   rw [ersetzPaare_slots] at hmem'
   exact (slotsAb_mem m n p.1).mp hmem'
 
@@ -181,8 +181,8 @@ def intTermOk : Term → Prop
   | .bitAdd _ _ => False
   | .bitNot _ => False
   | .arrVar _ => False
-  | .arrSelect _ _ _ => False
-  | .arrStore _ _ _ _ => False
+  | .arrSelect _ _ => False
+  | .arrStore _ _ _ => False
   | .ufApp _ _ _ => False
   | .setVar _ => False
   | .setEmpty => True
