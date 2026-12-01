@@ -3,6 +3,7 @@ module
 public import Core.Ast.LowLevel.Cell.Meaning
 public import Core.Ast.LowLevel.Cell.Value
 public import Core.Katalog.Rows.Form
+public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 
 @[expose] public section
