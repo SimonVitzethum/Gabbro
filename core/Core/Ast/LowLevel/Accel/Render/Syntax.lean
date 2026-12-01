@@ -160,8 +160,8 @@ def RenderTree.printPieces : RenderTree form → List PrintedToken
         printOpenBrace, lowWord 'c' "olor", printInteger colorFormat,
         lowWord 'b' "lend", blendPrint blend, printSemicolon, printCloseBrace,
         lowWord 'e' "lse", elseHandler.print, printSemicolon, printCloseBrace]
-  | .draw pipeline groups args targets elseHandler =>
-      [lowWord 'd' "raw", printOpenBrace, lowWord 'p' "ipeline", pipeline.print,
+  | .draw pipe groups args targets elseHandler =>
+      [lowWord 'd' "raw", printOpenBrace, lowWord 'p' "ipeline", pipe.print,
         printSemicolon, lowWord 'g' "roups", printInteger groups, printSemicolon,
         lowWord 'a' "rgs", args.print, printSemicolon, lowWord 't' "argets",
         targets.print, printSemicolon, lowWord 'e' "lse", elseHandler.print,
