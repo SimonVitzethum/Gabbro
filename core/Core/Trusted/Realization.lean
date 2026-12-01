@@ -71,11 +71,12 @@ def Realization.NonVacuous (R : Realization) : Prop :=
   ∀ r : Step, ∃ p, R.accepts p ∧ ∃ s e t r', Reaches (R.step p) (R.init p) s ∧ R.step p s e t ∧
     R.emit e = some r' ∧ r'.ctorIdx = r.ctorIdx
 
-/-- The single claim of the whole model: the realization is non-degenerate and every finite run of
-    every program satisfies all per-step guarantees. -/
+/-- The single claim of the whole model: the realization is non-degenerate and, for every finite run
+    of every program, the reference run emitted by exactly that run's events reaches its projection
+    and satisfies all guarantees. -/
 def Realization.Correct (R : Realization) : Prop :=
-  R.NonVacuous ∧ ∀ p, ∀ {u}, Reaches (R.step p) (R.init p) u →
-    ∃ run : Run, R.abs u = State.after (R.abs (R.init p)) run ∧
-      RunGuarantees R.constDuration (R.abs (R.init p)) run
+  R.NonVacuous ∧ ∀ p, ∀ {es u}, ReachesBy (R.step p) (R.init p) es u →
+    R.abs u = State.after (R.abs (R.init p)) (emitted R.emit es) ∧
+      RunGuarantees R.constDuration (R.abs (R.init p)) (emitted R.emit es)
 
 end Gabbro.Core.Ref

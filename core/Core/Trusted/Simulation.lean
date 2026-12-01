@@ -30,6 +30,17 @@ inductive Reaches {Sys Ev : Type} (step : Sys → Option Ev → Sys → Prop) : 
   | refl (s : Sys) : Reaches step s s
   | cons {s t u : Sys} (e : Option Ev) : step s e t → Reaches step t u → Reaches step s u
 
+/-- Finite runs of a system together with the events they take, first event first. -/
+inductive ReachesBy {Sys Ev : Type} (step : Sys → Option Ev → Sys → Prop) :
+    Sys → List (Option Ev) → Sys → Prop where
+  | refl (s : Sys) : ReachesBy step s [] s
+  | cons {s t u : Sys} (e : Option Ev) {es : List (Option Ev)} :
+      step s e t → ReachesBy step t es u → ReachesBy step s (e :: es) u
+
+/-- The reference run that a list of system events stands for: its visible events, in order. -/
+def emitted {Ev : Type} (emit : Option Ev → Option Step) (es : List (Option Ev)) : Run :=
+  es.filterMap emit
+
 /-- Every visible step satisfies `P` on the projection before it. -/
 def VisibleSteps {Sys Ev : Type} (step : Sys → Option Ev → Sys → Prop)
     (emit : Option Ev → Option Step) (abs : Sys → State) (P : State → Step → Prop) : Prop :=
@@ -42,6 +53,15 @@ def simulates_allStepsAussage : Prop :=
     Simulates step emit abs → VisibleSteps step emit abs P →
     ∀ {s u : Sys}, Reaches step s u →
       ∃ run : Run, abs u = State.after (abs s) run ∧ AllSteps (abs s) run P
+
+/-- The projection of a run follows exactly the reference run its own events emit, and all of that
+    run's steps satisfy `P`: the guarantee is about the path taken, not about some other run. -/
+def simulates_allStepsByAussage : Prop :=
+  ∀ {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop}
+    {emit : Option Ev → Option Step} {abs : Sys → State} {P : State → Step → Prop},
+    Simulates step emit abs → VisibleSteps step emit abs P →
+    ∀ {s : Sys} {es : List (Option Ev)} {u : Sys}, ReachesBy step s es u →
+      abs u = State.after (abs s) (emitted emit es) ∧ AllSteps (abs s) (emitted emit es) P
 
 /-- A step is race-free when the events it produces have no race. -/
 def raceStepProp (s : State) (step : Step) : Prop :=
