@@ -275,7 +275,7 @@ refuse mint effects and ghost value types at its metadata gate.
 A statement that reads or writes one cell of an owned region names its order:
 
 ```ebnf
-statement += "mem" ( load | store | swap | cas | fetch_add | await | publish ) ;
+statement += "mem" ( load | store | swap | cas | fetch_add | await | publish | fence ) ;
 load       = "load" ident ":" type "=" region "," index "," mode ";" ;
 store      = "store" region "," index "," value "," mode ";" ;
 swap       = "swap" ident ":" type "=" region "," index "," value "," mode ";" ;
@@ -283,6 +283,7 @@ cas        = "cas" ident ":" type "=" region "," index "," expected "," new "," 
 fetch_add  = "fetch_add" ident ":" type "=" region "," index "," amount "," mode ";" ;
 await      = "await" ident ":" type "=" region "," index "," marker "," mode ";" ;
 publish    = "publish" region "," index "," value "," mode ";" ;
+fence      = "fence" mode ";" ;
 mode       = "na" | "rlx" | "ra" | "sc" ;
 ```
 
@@ -305,9 +306,11 @@ the words after it are unreserved. `mem await x : T = r, i, k, m;` observes one
 cell of `r` in mode `m` until it sees the signed marker `k`, then binds the
 value observed to `x` at the written type `T`; the publication extends the same
 form without reserving more. `mem publish r, i, v, m;` evaluates `i` and `v` and writes `v` into one cell of `r` in mode `m` as a release publication; it binds nothing.
+`mem fence m;` orders in mode `m`: a fence accesses nothing and binds nothing; its
+class is `zaun`.
 
 Each form elaborates to one access instruction (`Befehl.zugriff`) at the end
 of the evaluated operands; the write footprint of a store or an update is its
-region, a load writes nothing. The registry carries the nine frame statements
+region, a load writes nothing, a fence accesses nothing. The registry carries the nine frame statements
 for the constructor; the joint satisfiability exhibits a load and a store
 stepped from canonical initialisation.

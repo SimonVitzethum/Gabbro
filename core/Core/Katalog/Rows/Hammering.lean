@@ -141,6 +141,24 @@ theorem memoryRowSound_nonTrivial : ∃ row, ¬ MemoryRowSoundAussage row := by
   refine ⟨⟨linearMapping, 2, none⟩, ?_⟩
   simp only [MemoryRowSoundAussage, not_false_eq_true]
 
+/-- The reachability premise bundle is jointly satisfiable: a frame reaches itself. -/
+theorem HammerReachAussage.erfuellbar : ∃ row a b, HammerReachAussage row a b := by
+  refine ⟨exampleHammerRow, 0, 2, ?_⟩
+  simp only [HammerReachAussage, exampleHammerRow, linearMapping, Nat.dist,
+    Nat.reduceSub, Nat.reduceAdd, Nat.reduceLT, reduceCtorEq, true_and, le_refl]
+
+/-- Reachability is not vacuous: frames a hundred rows apart are out of blast radius two. -/
+theorem HammerReachAussage.nichtTrivial : ∃ row a b, ¬ HammerReachAussage row a b := by
+  refine ⟨exampleHammerRow, 0, 100, ?_⟩
+  intro h
+  have hdist := h.2
+  have r0 : (exampleHammerRow.mapping.location 0).row = 0 := rfl
+  have r100 : (exampleHammerRow.mapping.location 100).row = 100 := rfl
+  have hrad : exampleHammerRow.radius = 2 := rfl
+  have hdist100 : Nat.dist 0 100 = 100 := by decide
+  rw [r0, r100, hrad, hdist100] at hdist
+  omega
+
 /-- The decision agrees with the allocator condition. -/
 theorem guardRowsBetween_iff (m : DramMapping) (alloc : Domain → List Frame)
     (domains : List Domain) (n : Nat) :
