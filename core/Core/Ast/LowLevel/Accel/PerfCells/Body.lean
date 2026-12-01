@@ -178,17 +178,16 @@ def perfKernelCheck (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
   | some bound =>
       if kernel.fastMath = true then .refused .fastMath
       else if perfStaticSizesOk kernel = false then .refused .invalidSize
-      else match kernelDecision kernel.base with
-      | .refused _ => .refused .invalidSize
-      | .accepted _ =>
-          if decide (bound < perfBodyCost body) = true then
-            .refused .costExceeded
-          else if perfBodyConvergent body = false then .refused .nonConvergent
-          else if perfBodyDisciplined body = false then .refused .undisciplined
-          else if (perfStmtsHaveGridBarrier body &&
-              !gridBarrierAdmissible dispatch (perfGroupCount kernel)) = true then
-            .refused .nonResidentGrid
-          else .accepted kernel
+      else if !(perfDecisionAccepted (kernelDecision kernel.base)) = true then
+        .refused .invalidSize
+      else if decide (bound < perfBodyCost body) = true then
+        .refused .costExceeded
+      else if perfBodyConvergent body = false then .refused .nonConvergent
+      else if perfBodyDisciplined body = false then .refused .undisciplined
+      else if (perfStmtsHaveGridBarrier body &&
+          !gridBarrierAdmissible dispatch (perfGroupCount kernel)) = true then
+        .refused .nonResidentGrid
+      else .accepted kernel
 
 /-- One recorded step of a body run: the instruction, the uniformity of its
     control-flow prefix, the frame before it and its outcome. -/
