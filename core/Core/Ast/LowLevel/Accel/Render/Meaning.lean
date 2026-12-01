@@ -90,7 +90,7 @@ def pipelineAdmissible (s : RenderMachineState) (family : RenderFamily)
   match s.geometries[geom]?, s.fragments[frag]? with
   | some g, some f =>
       let r := rowOfFamily family
-      decide (r.gut) && fieldsMatch g.fields f.fields &&
+      r.wellFormed && fieldsMatch g.fields f.fields &&
         decide (g.maxV ≤ r.maxVertices ∧ g.maxP ≤ r.maxPrimitives) &&
         decide (samples ∈ r.samples) &&
         decide (depthFormat ∈ r.depthFormats) &&
@@ -149,8 +149,7 @@ def evaluateDraw (s : RenderMachineState) (pipe groups handler : Nat) :
   if drawAdmissible s pipe groups = false then
     some (s, .elseRender handler)
   else
-    some ({ s with pc := s.pc + 1,
-      submitted := (pipe, groups) :: s.submitted }, .drawSubmitted pipe groups)
+    some ({ s with pc := s.pc + 1, submitted := (pipe, groups) :: s.submitted }, .drawSubmitted pipe groups)
 
 /-- Completing a draw is a device answer: the fence must have reached the
     packet. A reached fence moves it to completed; an exhausted budget takes
@@ -161,9 +160,7 @@ def evaluateDrawCompletion (s : RenderMachineState) (pipe handler : Nat) :
   | none => some (s, .elseRender handler)
   | some entry =>
       if s.completionAnswer = true ∧ s.fenceValue ≥ entry.2 then
-        some ({ s with pc := s.pc + 1,
-          submitted := s.submitted.filter (fun e => e.1 != pipe),
-          completed := entry :: s.completed }, .drawCompleted entry.1 entry.2)
+        some ({ s with pc := s.pc + 1, submitted := s.submitted.filter (fun e => e.1 != pipe), completed := entry :: s.completed }, .drawCompleted entry.1 entry.2)
       else if s.budget = 0 then
         some ({ s with pc := s.pc + 1 }, .elseRender handler)
       else
@@ -201,7 +198,7 @@ def RenderScope.handler (scope : RenderScope) (name : Identifier) : Option Nat :
 
 def elaborateRender (scope : RenderScope) :
     RenderTree form → Option RenderInstruction
-  | .geometryMeshGrid name _ _ _ _ _ _ elseHandler => do
+  | .geometryMeshGrid name _ _ _ _ _ _ _ elseHandler => do
       let g ← scope.geometry name
       let h ← scope.handler elseHandler
       some (.declareGeometry g h)
@@ -213,7 +210,7 @@ def elaborateRender (scope : RenderScope) :
       let g ← scope.geometry name
       let h ← scope.handler elseHandler
       some (.declareGeometry g h)
-  | .geometryLaunchIndexed name _ _ _ _ _ _ _ _ elseHandler => do
+  | .geometryLaunchIndexed name _ _ _ _ _ _ elseHandler => do
       let g ← scope.geometry name
       let h ← scope.handler elseHandler
       some (.declareGeometry g h)
@@ -235,7 +232,7 @@ def elaborateRender (scope : RenderScope) :
 def RenderElaborationResult (tree : RenderTree form) (scope : RenderScope)
     (op : RenderInstruction) : Prop :=
   match tree with
-  | .geometryMeshGrid name _ _ _ _ _ _ elseHandler =>
+  | .geometryMeshGrid name _ _ _ _ _ _ _ elseHandler =>
       ∃ g h, scope.geometry name = some g ∧ scope.handler elseHandler = some h ∧
         op = .declareGeometry g h
   | .geometryMeshIndexed name _ _ _ _ _ _ _ _ elseHandler =>
@@ -244,7 +241,7 @@ def RenderElaborationResult (tree : RenderTree form) (scope : RenderScope)
   | .geometryLaunchGrid name _ _ _ _ _ _ elseHandler =>
       ∃ g h, scope.geometry name = some g ∧ scope.handler elseHandler = some h ∧
         op = .declareGeometry g h
-  | .geometryLaunchIndexed name _ _ _ _ _ _ _ _ elseHandler =>
+  | .geometryLaunchIndexed name _ _ _ _ _ _ elseHandler =>
       ∃ g h, scope.geometry name = some g ∧ scope.handler elseHandler = some h ∧
         op = .declareGeometry g h
   | .fragment name _ _ _ _ elseHandler =>

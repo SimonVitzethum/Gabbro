@@ -57,7 +57,7 @@ theorem render_elaborate : RenderElaborateAussage := by
               simp only [elaborateRender, hg, hh] at helab
               cases helab
               exact ⟨g, h, hg, hh, rfl⟩
-  | geometryLaunchIndexed name _ _ _ _ _ _ _ _ elseHandler =>
+  | geometryLaunchIndexed name _ _ _ _ _ _ elseHandler =>
       cases hg : scope.geometry name with
       | none =>
           simp only [elaborateRender, hg] at helab
