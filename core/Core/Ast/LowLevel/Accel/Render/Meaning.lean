@@ -64,6 +64,7 @@ structure RenderMachineState where
   fenceValue : Nat := 0
   completionAnswer : Bool := false
   budget : Nat := 0
+  deriving DecidableEq, Repr
 
 /-- Admitting one geometry declaration checks its counts under its maxima,
     its primitive indices under its vertex count, the single uniform

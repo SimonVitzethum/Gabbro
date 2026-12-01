@@ -236,7 +236,11 @@ theorem render_completion : RenderCompletionAussage := by
       by_cases hready : s.completionAnswer = true ∧ s.fenceValue ≥ found.2
       · simp only [hready, if_true] at heval
         cases heval
-        exact ⟨List.mem_of_find?_eq_some hfind, Or.inl rfl⟩
+        have hmem : found ∈ s.submitted := List.mem_of_find?_eq_some hfind
+        have hpred : (fun e : Nat × Nat => e.1 == pipe) found :=
+          List.find?_some hfind
+        simp only at hpred
+        refine ⟨hmem, beq_iff_eq.mp hpred, hready.2, Or.inl rfl⟩
       · by_cases hb : s.budget = 0
         · simp only [hready, hb, if_false, if_true] at heval
           cases heval
@@ -249,6 +253,15 @@ theorem render_budget : RenderBudgetAussage := by
   cases hfind : s.submitted.find? (fun e => e.1 == pipe) with
   | none =>
       simp only [hfind] at heval
+      cases heval
+      exact rfl
+  | some entry =>
+      simp only [hfind] at heval
+      have hready : ¬ (s.completionAnswer = true ∧ s.fenceValue ≥ entry.2) := by
+        intro h
+        rw [h.1] at hanswer
+        cases hanswer
+      simp only [hready, hbudget, if_false, if_true] at heval
       cases heval
       exact rfl
   | some entry =>
@@ -278,51 +291,10 @@ private def witnessState : RenderMachineState :=
 
 theorem render_satisfiable : RenderSatisfiableAussage := by
   let s := witnessState
-  have hgeom0 : geometryAdmissible s 0 = true := by decide
-  have hgeom1 : geometryAdmissible s 1 = true := by decide
-  have hfrag : fragmentAdmissible s 0 = true := by decide
-  have hpipe : pipelineAdmissible s .rdna 0 0 4 1 1 = true := by decide
-  have hevalPipe : evaluatePipeline s .rdna 0 0 .back .ccw 4 .less 1 1 1 .alpha 7 =
-      some ({ s with pc := s.pc + 1,
-        pipelines := s.pipelines ++
-          [⟨RenderRow.rdna, witnessFields, witnessFields, ⟨.back, .ccw, 4⟩,
-            ⟨.less, true, 1⟩, [⟨1, .alpha⟩], some 100, some 50⟩] },
-        .pipelineOk 0) := by
-    simp only [evaluatePipeline, hpipe, Bool.true_eq_false, if_false,
-      witnessState, s, List.getElem?_cons_zero, List.getElem?_cons_succ,
-      List.getElem?_nil, Option.some.injEq, reduceCtorEq, and_self]
-  let mid : RenderMachineState :=
-    { s with pc := s.pc + 1,
-      pipelines := s.pipelines ++
-        [⟨RenderRow.rdna, witnessFields, witnessFields, ⟨.back, .ccw, 4⟩,
-          ⟨.less, true, 1⟩, [⟨1, .alpha⟩], some 100, some 50⟩] }
-  have hmidPipe : mid.pipelines.length = 1 := by
-    simp only [mid, s, witnessState]
-  have hdraw : drawAdmissible mid 0 3 = true := by
-    simp only [drawAdmissible, mid, s, witnessState, List.getElem?_cons_zero,
-      decide_eq_true_eq]
-  have hevalDraw : evaluateDraw mid 0 3 7 =
-      some ({ mid with pc := mid.pc + 1, submitted := [(0, 3)] },
-        .drawSubmitted 0 3) := by
-    simp only [evaluateDraw, hdraw, Bool.true_eq_false, if_false, mid, s,
-      witnessState, List.getElem?_cons_zero]
-  let next : RenderMachineState :=
-    { mid with pc := mid.pc + 1, submitted := [(0, 3)] }
-  have hcomplete : evaluateDrawCompletion
-      { next with fenceValue := 3, completionAnswer := true, budget := 1 } 0 7 =
-      some ({ next with fenceValue := 3, completionAnswer := true, budget := 1,
-        pc := next.pc + 1, submitted := [], completed := [(0, 3)] },
-        .drawCompleted 0 3) := by
-    simp only [evaluateDrawCompletion, next, mid, s, witnessState,
-      List.find?_cons, beq_self_eq_true, decide_eq_true_eq, reduceCtorEq,
-      and_true, if_true, List.filter_cons, bne_self_eq_false,
-      Bool.false_eq_true, if_false, List.filter_nil]
-  refine ⟨s, next, mid,
-    { next with fenceValue := 3, completionAnswer := true, budget := 1 },
-    rfl, rfl, hgeom0, hgeom1, hfrag, hpipe, ?_, hdraw, ?_, ?_⟩
-  · simp only [hevalPipe, mid, hmidPipe, Nat.reduceAdd]
-  · simp only [hevalDraw, next]
-  · simp only [hcomplete, next]
+  let mid : RenderMachineState := { s with pc := s.pc + 1, pipelines := s.pipelines ++ [⟨RenderRow.rdna, witnessFields, witnessFields, ⟨.back, .ccw, 4⟩, ⟨.less, true, 1⟩, [⟨1, .alpha⟩], some 100, some 50⟩] }
+  let next : RenderMachineState := { mid with pc := mid.pc + 1, submitted := [(0, 3)] }
+  let done : RenderMachineState := { next with fenceValue := 3, completionAnswer := true, budget := 1, pc := next.pc + 1, submitted := [], completed := [(0, 3)] }
+  refine ⟨s, next, mid, done, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
 theorem render_mismatch_refused : RenderMismatchRefusedAussage := by
   refine ⟨[⟨0, .clip⟩], [⟨0, .smooth⟩], by decide, by decide⟩

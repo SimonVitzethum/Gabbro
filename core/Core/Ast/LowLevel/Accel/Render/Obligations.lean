@@ -45,7 +45,8 @@ def RenderCompletionAussage : Prop :=
   ∀ (s : RenderMachineState) pipe handler
     (next : RenderMachineState) (p g : Nat),
     evaluateDrawCompletion s pipe handler = some (next, .drawCompleted p g) →
-      (p, g) ∈ s.completed ∧ (p, g) ∈ next.completed
+      (p, g) ∈ s.submitted ∧ p = pipe ∧ s.fenceValue ≥ g ∧
+      (p, g) ∈ next.completed
 
 /-- Exhausting the declared budget takes the else channel and records no
     completion. -/
