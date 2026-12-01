@@ -180,7 +180,8 @@ inductive FloatArt where
   | ieee
   | e4m3
 
-private def feld (p off w : Nat) : Nat := (p / 2 ^ off) % 2 ^ w
+/-- One bit field of an interchange pattern: `w` bits at offset `off`. -/
+def mmaFeld (p off w : Nat) : Nat := (p / 2 ^ off) % 2 ^ w
 
 /-- Decode one interchange pattern of a floating-point format. Zero patterns
     decode to zero, subnormals to the scaled mantissa, normals to the
@@ -188,9 +189,9 @@ private def feld (p off w : Nat) : Nat := (p / 2 ^ off) % 2 ^ w
     and NaN after the format's rule, and every other pattern to its finite
     value. -/
 def dekodiereFloat (kenn : FloatKenn) (art : FloatArt) (p : Nat) : MmaWert :=
-  let s := feld p (kenn.expBits + kenn.mantBits) 1
-  let e := feld p kenn.mantBits kenn.expBits
-  let m := feld p 0 kenn.mantBits
+  let s := mmaFeld p (kenn.expBits + kenn.mantBits) 1
+  let e := mmaFeld p kenn.mantBits kenn.expBits
+  let m := mmaFeld p 0 kenn.mantBits
   let neg := s == 1
   let vor : Rat := if neg then -1 else 1
   if e == 0 then
