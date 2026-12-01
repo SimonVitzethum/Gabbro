@@ -48,7 +48,7 @@ def PerfBodyCostAussage : Prop :=
     (bound : Nat),
     kernel.base.costBound = some bound → kernel.fastMath = false →
     perfStaticSizesOk kernel = true →
-    (kernelDecision kernel.base).isAccepted = true →
+    perfDecisionAccepted (kernelDecision kernel.base) = true →
     perfBodyConvergent body = true → perfBodyDisciplined body = true →
     (perfStmtsHaveGridBarrier body = false ∨
       gridBarrierAdmissible dispatch (perfGroupCount kernel) = true) →
@@ -68,7 +68,7 @@ def PerfBodyConvergentAussage : Prop :=
     (bound : Nat),
     kernel.base.costBound = some bound → kernel.fastMath = false →
     perfStaticSizesOk kernel = true →
-    (kernelDecision kernel.base).isAccepted = true →
+    perfDecisionAccepted (kernelDecision kernel.base) = true →
     perfBodyCost body ≤ bound → perfBodyDisciplined body = true →
     perfBodyConvergent body = false →
     perfKernelCheck kernel dispatch body = .refused .nonConvergent) ∧
@@ -84,7 +84,7 @@ def PerfBodyDisciplineAussage : Prop :=
     (bound : Nat),
     kernel.base.costBound = some bound → kernel.fastMath = false →
     perfStaticSizesOk kernel = true →
-    (kernelDecision kernel.base).isAccepted = true →
+    perfDecisionAccepted (kernelDecision kernel.base) = true →
     perfBodyCost body ≤ bound → perfBodyConvergent body = true →
     perfBodyDisciplined body = false →
     perfKernelCheck kernel dispatch body = .refused .undisciplined) ∧
@@ -204,7 +204,7 @@ def PerfGridBarrierAussage : Prop :=
     (bound : Nat),
     kernel.base.costBound = some bound → kernel.fastMath = false →
     perfStaticSizesOk kernel = true →
-    (kernelDecision kernel.base).isAccepted = true →
+    perfDecisionAccepted (kernelDecision kernel.base) = true →
     perfBodyCost body ≤ bound → perfBodyConvergent body = true →
     perfBodyDisciplined body = true →
     perfStmtsHaveGridBarrier body = true →

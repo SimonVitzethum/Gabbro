@@ -46,7 +46,7 @@ theorem perfCheck_baseSize : ∀ (kernel : PerfKernelDecl)
     (dispatch : AccelDispatchState) (body : PerfBody) (bound : Nat),
     kernel.base.costBound = some bound → kernel.fastMath = false →
     perfStaticSizesOk kernel = true →
-    (kernelDecision kernel.base).isAccepted = false →
+    perfDecisionAccepted (kernelDecision kernel.base) = false →
     perfKernelCheck kernel dispatch body = .refused .invalidSize := by
   intro kernel dispatch body bound hcb hfast hstatic hisAcc
   simp only [perfKernelCheck, hcb, hfast, Bool.false_eq_true, if_false,
@@ -54,7 +54,7 @@ theorem perfCheck_baseSize : ∀ (kernel : PerfKernelDecl)
   cases hdec : kernelDecision kernel.base with
   | refused _ => rfl
   | accepted _ =>
-      have hcon : (kernelDecision kernel.base).isAccepted = true := by
+      have hcon : perfDecisionAccepted (kernelDecision kernel.base) = true := by
         rw [hdec]
       rw [hcon] at hisAcc
       cases hisAcc
@@ -63,7 +63,7 @@ theorem perfCheck_costExceeded : ∀ (kernel : PerfKernelDecl)
     (dispatch : AccelDispatchState) (body : PerfBody) (bound : Nat),
     kernel.base.costBound = some bound → kernel.fastMath = false →
     perfStaticSizesOk kernel = true →
-    (kernelDecision kernel.base).isAccepted = true →
+    perfDecisionAccepted (kernelDecision kernel.base) = true →
     bound < perfBodyCost body →
     perfKernelCheck kernel dispatch body = .refused .costExceeded := by
   intro kernel dispatch body bound hcb hfast hstatic hisAcc hlt
@@ -73,7 +73,7 @@ theorem perfCheck_costExceeded : ∀ (kernel : PerfKernelDecl)
     hstatic, Bool.not_true, Bool.false_eq_true, if_false]
   cases hdec : kernelDecision kernel.base with
   | refused _ =>
-      have hcon : (kernelDecision kernel.base).isAccepted = false := by
+      have hcon : perfDecisionAccepted (kernelDecision kernel.base) = false := by
         rw [hdec]
       rw [hcon] at hisAcc
       cases hisAcc
@@ -84,7 +84,7 @@ theorem perfCheck_nonConvergent : ∀ (kernel : PerfKernelDecl)
     (dispatch : AccelDispatchState) (body : PerfBody) (bound : Nat),
     kernel.base.costBound = some bound → kernel.fastMath = false →
     perfStaticSizesOk kernel = true →
-    (kernelDecision kernel.base).isAccepted = true →
+    perfDecisionAccepted (kernelDecision kernel.base) = true →
     perfBodyCost body ≤ bound → perfBodyDisciplined body = true →
     perfBodyConvergent body = false →
     perfKernelCheck kernel dispatch body = .refused .nonConvergent := by
@@ -95,7 +95,7 @@ theorem perfCheck_nonConvergent : ∀ (kernel : PerfKernelDecl)
     hstatic, Bool.not_true, Bool.false_eq_true, if_false]
   cases hdec : kernelDecision kernel.base with
   | refused _ =>
-      have hcon : (kernelDecision kernel.base).isAccepted = false := by
+      have hcon : perfDecisionAccepted (kernelDecision kernel.base) = false := by
         rw [hdec]
       rw [hcon] at hisAcc
       cases hisAcc
@@ -107,7 +107,7 @@ theorem perfCheck_undisciplined : ∀ (kernel : PerfKernelDecl)
     (dispatch : AccelDispatchState) (body : PerfBody) (bound : Nat),
     kernel.base.costBound = some bound → kernel.fastMath = false →
     perfStaticSizesOk kernel = true →
-    (kernelDecision kernel.base).isAccepted = true →
+    perfDecisionAccepted (kernelDecision kernel.base) = true →
     perfBodyCost body ≤ bound → perfBodyConvergent body = true →
     perfBodyDisciplined body = false →
     perfKernelCheck kernel dispatch body = .refused .undisciplined := by
@@ -118,7 +118,7 @@ theorem perfCheck_undisciplined : ∀ (kernel : PerfKernelDecl)
     hstatic, Bool.not_true, Bool.false_eq_true, if_false]
   cases hdec : kernelDecision kernel.base with
   | refused _ =>
-      have hcon : (kernelDecision kernel.base).isAccepted = false := by
+      have hcon : perfDecisionAccepted (kernelDecision kernel.base) = false := by
         rw [hdec]
       rw [hcon] at hisAcc
       cases hisAcc
@@ -130,7 +130,7 @@ theorem perfCheck_nonResidentGrid : ∀ (kernel : PerfKernelDecl)
     (dispatch : AccelDispatchState) (body : PerfBody) (bound : Nat),
     kernel.base.costBound = some bound → kernel.fastMath = false →
     perfStaticSizesOk kernel = true →
-    (kernelDecision kernel.base).isAccepted = true →
+    perfDecisionAccepted (kernelDecision kernel.base) = true →
     perfBodyCost body ≤ bound → perfBodyConvergent body = true →
     perfBodyDisciplined body = true →
     perfStmtsHaveGridBarrier body = true →
@@ -147,7 +147,7 @@ theorem perfCheck_nonResidentGrid : ∀ (kernel : PerfKernelDecl)
     hstatic, Bool.not_true, Bool.false_eq_true, if_false]
   cases hdec : kernelDecision kernel.base with
   | refused _ =>
-      have hcon : (kernelDecision kernel.base).isAccepted = false := by
+      have hcon : perfDecisionAccepted (kernelDecision kernel.base) = false := by
         rw [hdec]
       rw [hcon] at hisAcc
       cases hisAcc
@@ -278,7 +278,7 @@ theorem perfCheck_staticAccept : ∀ (kernel : PerfKernelDecl)
     (dispatch : AccelDispatchState) (bound : Nat),
     kernel.base.costBound = some bound → kernel.fastMath = false →
     perfStaticSizesOk kernel = true →
-    (kernelDecision kernel.base).isAccepted = true →
+    perfDecisionAccepted (kernelDecision kernel.base) = true →
     perfKernelCheck kernel dispatch [] = .accepted kernel := by
   intro kernel dispatch bound hcb hfast hstatic hisAcc
   have hcost : decide (bound < perfBodyCost []) = false := by
@@ -292,7 +292,7 @@ theorem perfCheck_staticAccept : ∀ (kernel : PerfKernelDecl)
     hstatic, Bool.not_true, Bool.false_eq_true, if_false]
   cases hdec : kernelDecision kernel.base with
   | refused _ =>
-      have hcon : (kernelDecision kernel.base).isAccepted = false := by
+      have hcon : perfDecisionAccepted (kernelDecision kernel.base) = false := by
         rw [hdec]
       rw [hcon] at hisAcc
       cases hisAcc
@@ -318,7 +318,7 @@ theorem perfCheck_static : PerfKernelStaticAussage := by
         kernel.clusterSize ≤ kernel.base.gridSize) = true :=
       decide_true_of hconj
     simp only [perfStaticSizesOk, hdec]
-  have hacc : (kernelDecision kernel.base).isAccepted = true := by
+  have hacc : perfDecisionAccepted (kernelDecision kernel.base) = true := by
     have h := kernelAcceptance kernel.base bound hcb hgrid hgroup hsub horder
     rw [h]
   exact ⟨kernel, perfCheck_staticAccept kernel default bound hcb hfast hstatic
