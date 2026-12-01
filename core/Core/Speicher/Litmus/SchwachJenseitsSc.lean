@@ -73,36 +73,19 @@ def sbFaden : SbEv → Nat
   | .a2 => 2
   | .b2 => 2
 
-/-- An injective rank of the store-buffering events (for the `Finite` instance; unlike `sbRang`
-    it separates the two threads). -/
-def sbRang6 : SbEv → Nat
-  | .ix => 0
-  | .iy => 1
-  | .a1 => 2
-  | .b1 => 3
-  | .a2 => 4
-  | .b2 => 5
+instance : Fintype SbEv where
+  elems := {.ix, .iy, .a1, .b1, .a2, .b2}
+  complete := fun x => by cases x <;> decide
 
-instance : Finite SbEv :=
-  Finite.of_injective (fun e => (⟨sbRang6 e, by cases e <;> decide⟩ : Fin 6))
-    (fun a b h => by
-      have h' : sbRang6 a = sbRang6 b := congrArg Fin.val h
-      cases a <;> cases b <;> first
-        | rfl
-        | exact absurd h' (by decide))
+/-- The events of one thread are ordered by program order, decided over the finite event type. -/
+theorem sbFaden_po_aux : ∀ a b : SbEv, sbFaden a = sbFaden b → a ≠ b →
+    sbPo a b ∨ sbPo b a := by
+  decide
 
 /-- The events of one thread of the store-buffering graph are ordered by program order. -/
 theorem sbFaden_po (a b : SbEv) (h : sbFaden a = sbFaden b) (hne : a ≠ b) :
-    (sbGraph .rlx).po a b ∨ (sbGraph .rlx).po b a := by
-  cases a <;> cases b <;> first
-    | exact absurd rfl hne
-    | exact absurd h (by decide)
-    | exact Or.inl (Or.inl ⟨rfl, by decide⟩)
-    | exact Or.inr (Or.inl (Or.inl ⟨rfl, by decide⟩))
-    | exact Or.inl (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-    | exact Or.inl (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
-    | exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+    (sbGraph .rlx).po a b ∨ (sbGraph .rlx).po b a :=
+  sbFaden_po_aux a b h hne
 
 /-- **The graph machine reaches store buffering with relaxed atomics**: the store-buffering
     graph in mode `rlx` (both reads observe the initial writes) is consistent, complete and
