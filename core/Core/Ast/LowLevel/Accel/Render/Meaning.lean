@@ -227,8 +227,8 @@ def elaborateRender (scope : RenderScope) :
       let h ← scope.handler elseHandler
       let _ ← scope.pipeline name
       some (.installPipeline family g f cull front samples test dw df cf blend h)
-  | .draw pipeline groups _ _ elseHandler => do
-      let p ← scope.pipeline pipeline
+  | .draw pipe groups _ _ elseHandler => do
+      let p ← scope.pipeline pipe
       let h ← scope.handler elseHandler
       some (.submitDraw p groups h)
 
@@ -254,8 +254,8 @@ def RenderElaborationResult (tree : RenderTree form) (scope : RenderScope)
       ∃ g f h, scope.geometry geom = some g ∧
         scope.fragment frag = some f ∧ scope.handler elseHandler = some h ∧
         op = .installPipeline family g f cull front samples test dw df cf blend h
-  | .draw pipeline groups _ _ elseHandler =>
-      ∃ p h, scope.pipeline pipeline = some p ∧
+  | .draw pipe groups _ _ elseHandler =>
+      ∃ p h, scope.pipeline pipe = some p ∧
         scope.handler elseHandler = some h ∧
         op = .submitDraw p groups h
 

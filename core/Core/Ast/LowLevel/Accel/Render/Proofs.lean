@@ -109,8 +109,8 @@ theorem render_elaborate : RenderElaborateAussage := by
                       simp only [elaborateRender, hg, hf, hh, hp] at helab
                       cases helab
                       exact ⟨g, f, h, hg, hf, hh, rfl⟩
-  | draw pipeline groups _ _ elseHandler =>
-      cases hp : scope.pipeline pipeline with
+  | draw pipe groups _ _ elseHandler =>
+      cases hp : scope.pipeline pipe with
       | none =>
           simp only [elaborateRender, hp] at helab
           cases helab
