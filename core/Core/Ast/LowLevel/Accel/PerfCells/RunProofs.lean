@@ -216,11 +216,15 @@ theorem perfRun_reduce_aux : ∀ (dispatch : AccelDispatchState)
       rcases hmem with hstep | hmem
       · have hfold := evaluateSubgroup_reduceFold step.pre rop x pred lane
           handler hne hfreeX hfreePred
-        rw [hop, huni, perfExecOp_subgroup_eq] at heq
-        simp only [Bool.not_true, if_false] at heq
-        rw [hfold, forceElse_some] at heq
-        simp only [Prod.mk.injEq] at heq
-        exact heq.2.symm
+        rw [hop, perfExecOp_subgroup_eq] at heq
+        by_cases hc : ((!step.uniform) = true)
+        · rw [huni] at hc
+          simp only [Bool.not_true] at hc
+          cases hc
+        · rw [if_neg hc] at heq
+          rw [hfold, forceElse_some] at heq
+          simp only [Prod.mk.injEq] at heq
+          exact heq.2.symm
       · exact ih _ hmem _ _ _ _ _ _ hop huni hne hfreeX hfreePred
   | case3 dispatch s cond thenB elseB rest uniform hcond ih_then ih_rest =>
       intro step hmem rop x pred lane out handler hop huni hne hfreeX hfreePred
@@ -262,11 +266,15 @@ theorem perfRun_scan_aux : ∀ (dispatch : AccelDispatchState)
       rcases hmem with hstep | hmem
       · have hfold := evaluateSubgroup_scanFold step.pre rop x pred lane
           handler hne hfreeX hfreePred
-        rw [hop, huni, perfExecOp_subgroup_eq] at heq
-        simp only [Bool.not_true, if_false] at heq
-        rw [hfold, forceElse_some] at heq
-        simp only [Prod.mk.injEq] at heq
-        exact heq.2.symm
+        rw [hop, perfExecOp_subgroup_eq] at heq
+        by_cases hc : ((!step.uniform) = true)
+        · rw [huni] at hc
+          simp only [Bool.not_true] at hc
+          cases hc
+        · rw [if_neg hc] at heq
+          rw [hfold, forceElse_some] at heq
+          simp only [Prod.mk.injEq] at heq
+          exact heq.2.symm
       · exact ih _ hmem _ _ _ _ _ _ hop huni hne hfreeX hfreePred
   | case3 dispatch s cond thenB elseB rest uniform hcond ih_then ih_rest =>
       intro step hmem rop x pred lane out handler hop huni hne hfreeX hfreePred
