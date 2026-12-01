@@ -32,6 +32,13 @@ private lemma layout_endian (target : ZielDaten) (t : WrittenType) (shape : Layo
         rfl
       · cases h
   | classified _ base => exact layout_endian target base shape h
+  | wrap inner => exact layout_endian target inner shape h
+  | embed _ field _ _ _ => exact layout_endian target field shape h
+  | raw _ denotation => exact layout_endian target denotation shape h
+  | dyn _ _ closed => exact layout_endian target closed shape h
+  | entryVoid _ | entryResult _ _ =>
+    simp only [layout] at h
+    cases h
   | _ =>
     simp only [layout] at h
     cases h

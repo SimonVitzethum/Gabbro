@@ -13,14 +13,19 @@ inductive AccelSpaceClass where
   deriving DecidableEq, Repr
 
 /-- Element formats a matrix unit may offer. The format is a vendor-neutral
-    identity; which GIR cell a format tiles into belongs to the target table. -/
+    identity; which GIR cell a format tiles into belongs to the target table.
+    `f8` is the OCP FP8 E4M3 format (bias 7, no infinities); `f8e5m2` is the
+    OCP FP8 E5M2 format (bias 15, with infinities); `f4` is the OCP FP4 E2M1
+    format (bias 1, no infinities, no NaN); `i4` is the signed 4-bit integer. -/
 inductive MmaFormat where
   | f16
   | bf16
   | f8
   | i8
   | tf32
+  | f8e5m2
   | f4
+  | i4
   deriving DecidableEq, Repr
 
 /-- What the row answers when a fence has not been completed within its limit. -/

@@ -24,9 +24,6 @@ def GuestRightTree.tokens : GuestRightTree form → List Token
       .natural address, comma, .natural count, closeParen, keyword "from",
       .word buffer.val, keyword "else", keyword "fault", openParen,
       .word fault.val, closeParen, semicolon]
-  | .grantPorts portStart portEnd guest =>
-    [keyword "grant", keyword "ports", .natural portStart, closedRange,
-      .natural portEnd, keyword "to", keyword "guest", .word guest.val, semicolon]
   | .grantDevice device guest =>
     [keyword "grant", keyword "device", .word device.val, keyword "to",
       keyword "guest", .word guest.val, semicolon]
@@ -57,9 +54,6 @@ def GuestRightTree.printPieces : GuestRightTree form → List PrintedToken
       printInteger address, printComma, printInteger count, printClose,
       lowWord 'f' "rom", buffer.print, lowWord 'e' "lse", lowWord 'f' "ault",
       printOpen, fault.print, printClose, printSemicolon]
-  | .grantPorts portStart portEnd guest =>
-    [lowWord 'g' "rant", lowWord 'p' "orts", printInteger portStart, printClosedRange,
-      printInteger portEnd, lowWord 't' "o", lowWord 'g' "uest", guest.print, printSemicolon]
   | .grantDevice device guest =>
     [lowWord 'g' "rant", lowWord 'd' "evice", device.print, lowWord 't' "o",
       lowWord 'g' "uest", guest.print, printSemicolon]
@@ -81,7 +75,6 @@ private theorem printValues (tree : GuestRightTree form) :
   | entrySyscall name arguments body => rfl
   | copyFromGuest address count buffer fault => rfl
   | copyToGuest address count buffer fault => rfl
-  | grantPorts portStart portEnd guest => rfl
   | grantDevice device guest => rfl
   | grantCycles guest => rfl
   | grantRegister register guest read =>
@@ -152,21 +145,6 @@ theorem guestRightUnique {tokens : List Token} (a b : GuestRightTree form)
           cases hcount
           cases identifierEq hbuffer
           cases identifierEq hfault
-          rfl
-      | _ =>
-          have eq := ha.symm.trans hb
-          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
-            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
-  | grantPorts portStart portEnd guest =>
-      cases b with
-      | grantPorts otherStart otherEnd otherGuest =>
-          have eq := ha.symm.trans hb
-          simp only [GuestRightTree.production, GuestRightTree.tokens, List.cons.injEq,
-            Token.word.injEq, Token.natural.injEq, and_true, true_and] at eq
-          obtain ⟨hstart, hend, hguest⟩ := eq
-          cases hstart
-          cases hend
-          cases identifierEq hguest
           rfl
       | _ =>
           have eq := ha.symm.trans hb
