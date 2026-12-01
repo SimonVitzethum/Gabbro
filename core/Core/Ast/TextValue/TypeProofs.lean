@@ -103,6 +103,9 @@ theorem TextTypeInversion : TextTypeInversionAussage := by
   | ownedRegion => exact (stringToken_ne_region (List.cons.inj htok).1).elim
   | ptr _ _ => exact (stringToken_ne_ptr (List.cons.inj htok).1).elim
   | classified _ _ => cases (List.cons.inj htok).1
+  | wrap _ _ | embed _ _ _ | raw _ _ | entryVoid | entryResult _ _ | dynPlain _ _ |
+    dynEffects _ _ =>
+      cases (List.cons.inj htok).1
 
 theorem TextTypeDerivation : TextTypeDerivationAussage := by
   intro scope capacity rest
