@@ -42,32 +42,43 @@ theorem erreichtSchritte_richtig (kanten : Int → Option Int) (n : Nat) (a b : 
     simp only [erreichtSchritte, erreichtGilt, decide_eq_true_eq]
   | succ n ih =>
     simp only [erreichtSchritte, erreichtGilt, Bool.or_eq_true, decide_eq_true_eq]
+    have hcases : kanten a = none ∨ ∃ c, kanten a = some c :=
+      match h : kanten a with
+      | none => Or.inl h
+      | some c => Or.inr ⟨c, h⟩
     constructor
     · intro h
-      cases hka : kanten a with
-      | none =>
-        dsimp only at h
+      cases hcases with
+      | inl hnone =>
+        rw [hnone] at h ⊢
+        dsimp only at h ⊢
         simp only [Bool.false_eq_true, or_false] at h
         exact Or.inl h
-      | some c =>
-        dsimp only at h
+      | inr hsome =>
+        obtain ⟨c, hsome⟩ := hsome
+        rw [hsome] at h ⊢
+        dsimp only at h ⊢
         cases h with
         | inl heq => exact Or.inl heq
         | inr hs => exact Or.inr ⟨c, rfl, (ih c).mp hs⟩
     · intro h
-      cases hka : kanten a with
-      | none =>
+      cases hcases with
+      | inl hnone =>
+        rw [hnone] at h ⊢
+        dsimp only at h ⊢
         cases h with
         | inl heq => exact Or.inl heq
-        | inr h =>
-          obtain ⟨c, heq, _⟩ := h
+        | inr hh =>
+          obtain ⟨c, heq, _⟩ := hh
           exact (Option.noConfusion heq)
-      | some c =>
-        dsimp only
+      | inr hsome =>
+        obtain ⟨c, hsome⟩ := hsome
+        rw [hsome] at h ⊢
+        dsimp only at h ⊢
         cases h with
         | inl heq => exact Or.inl heq
-        | inr h =>
-          obtain ⟨c', heq, hr⟩ := h
+        | inr hh =>
+          obtain ⟨c', heq, hr⟩ := hh
           cases heq
           exact Or.inr ((ih c).mpr hr)
 
@@ -229,6 +240,7 @@ theorem XPraedikat.werteAus_richtig (q : XPraedikat) :
   induction q with
   | atom q =>
     intro f _
+    simp only [XPraedikat.werteAus, XPraedikat.haelt]
     exact Praedikat.werteAus_richtig q f
   | alle bereich gebunden rumpf ih =>
     intro f e
