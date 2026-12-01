@@ -157,7 +157,7 @@ theorem getAt_drop : ∀ (m : Nat) (l : List α) (j : Nat),
       cases l with
       | nil => cases j <;> rfl
       | cons _ xs =>
-          simp only [Nat.succ_eq_add_one, List.drop_succ_cons, ← Nat.add_assoc, getAt, ih]
+          simp only [Nat.succ_eq_add_one, List.drop_succ_cons, ← Nat.add_assoc, getAt, ih] <;> rfl
 
 /-- Reading the left part of an appended list. -/
 theorem getAt_append_left : ∀ (l₁ : List α) (l₂ : List α) (j : Nat),
