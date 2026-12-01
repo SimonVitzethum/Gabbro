@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Held
+public import Core.Trusted.Proofs.Bridge.Memory.Held
 
 /-
   The correspondence between the cells of `Ref` and the allocation events read so far: every allocation
@@ -52,10 +52,12 @@ theorem event_eq_alloc {rd : Reader} {r : Step} {c b sz g o l pu du : Nat} {kd :
 /-- What acceptance says about an allocation: a fresh base that overlaps no earlier allocation. -/
 theorem adm_alloc {k : Book} {s : State} {c base size label purpose dur : Nat} {kind : Kind}
     (h : admitted k s (.alloc c base size label kind purpose dur) = true) :
-    base ∉ k.allocs ∧ ∀ b ∈ k.allocs, ∀ cell, s.cells b = some cell → b + cell.size ≤ base ∨ base + size ≤ b := by
+    base ∉ k.allocs ∧ (∀ b ∈ k.allocs, ∀ cell, s.cells b = some cell → b + cell.size ≤ base ∨ base + size ≤ b) ∧
+      0 < size := by
   have hs := adm_step h
   simp only [admittedStep, Bool.and_eq_true, List.all_eq_true] at hs
-  refine ⟨holds_of_decide hs.1, fun b hb cell hc => holds_of_decide (optAllB_sound (hs.2 b hb) cell hc)⟩
+  exact ⟨holds_of_decide hs.1.2, fun b hb cell hc => holds_of_decide (optAllB_sound (hs.2 b hb) cell hc),
+    holds_of_decide hs.1.1⟩
 
 /-- What acceptance and the guarantees say about a grant: it stays with the context that holds it. -/
 theorem adm_grant {k : Book} {s : State} {d0 : Nat} {budget : Domain → Option Nat} {r : Step}

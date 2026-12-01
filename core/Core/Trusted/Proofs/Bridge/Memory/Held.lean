@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Cells
+public import Core.Trusted.Proofs.Bridge.Memory.Cells
 
 /-
   How a step of `Ref` changes the handles a context holds: an allocation adds one for its new cell, a

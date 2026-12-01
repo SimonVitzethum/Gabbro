@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Lists
+public import Core.Trusted.Proofs.Bridge.Base.Lists
 
 /-
   The reading of an admitted reference run is a well-formed execution of B. The only non-trivial part is

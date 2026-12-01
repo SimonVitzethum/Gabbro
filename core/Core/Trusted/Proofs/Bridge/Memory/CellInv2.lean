@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.CellInv
+public import Core.Trusted.Proofs.Bridge.Memory.CellInv
 
 /-
   An admitted step keeps `CellInv`.
@@ -71,13 +71,13 @@ theorem cellInv_step {P : List Ev} {rd : Reader} {k : Book} {r : Step} {d : Nat}
     · obtain ⟨label, kind, purpose, rfl, _⟩ := event_eq_alloc heq'.symm
       obtain ⟨cell, hcell, hsz, _⟩ := hc.ofEvent a c b sz g o l pu du kd h1'
       have hmem := hb.cells b (by rw [hcell]; exact Option.some_ne_none _)
-      have := (adm_alloc hadm).2 b hmem cell hcell
+      have := (adm_alloc hadm).2.1 b hmem cell hcell
       rw [hsz] at this
       exact this
     · obtain ⟨label, kind, purpose, rfl, _⟩ := event_eq_alloc heq.symm
       obtain ⟨cell, hcell, hsz, _⟩ := hc.ofEvent a' c' b' sz' g' o' l' pu' du' kd' h2'
       have hmem := hb.cells b' (by rw [hcell]; exact Option.some_ne_none _)
-      have := (adm_alloc hadm).2 b' hmem cell hcell
+      have := (adm_alloc hadm).2.1 b' hmem cell hcell
       rw [hsz] at this
       exact this.symm
     · exact absurd rfl hne

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.Locks3
+public import Core.Trusted.Proofs.Bridge.Control.Locks3
 
 /-
   The reading of every admitted run keeps B's lock discipline.

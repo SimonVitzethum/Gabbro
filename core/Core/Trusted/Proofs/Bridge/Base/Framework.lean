@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Bridge.WellFormed3
+public import Core.Trusted.Proofs.Bridge.Base.WellFormed3
 
 /-
   The frame of the proof of bridge B: a property of the events read so far that every admitted step
