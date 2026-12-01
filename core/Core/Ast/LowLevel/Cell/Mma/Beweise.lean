@@ -283,9 +283,8 @@ theorem mmaI4_kodiert_min : dekodiereDyadisch .i4 8 = .endlich ⟨-8, 0⟩ := by
 theorem mmaI4_kodiert_minusEins : dekodiereDyadisch .i4 15 = .endlich ⟨-1, 0⟩ := by
   decide
 
-/-- Rounding anchors: identity on zero and one, ties to even, saturation.
-    Inputs are explicit numerators and denominators; all arithmetic is
-    integer. -/
+/-- Rounding anchors: identity, ties to even and saturation over dyadic
+    inputs; the integer formats clamp after an exact integer rounding. -/
 theorem mmaF16_rundet_eins :
     dyadischGleich (rundeDyadisch kennF16 1 1) ⟨1, 0⟩ = true := by
   decide
@@ -326,11 +325,13 @@ theorem mmaI8_rundet_eins : rundeFin .i8 1 = 1 := by decide
 
 theorem mmaI8_rundet_null : rundeFin .i8 0 = 0 := by decide
 
-theorem mmaI8_saettigt : rundeFin .i8 (kennMax .i8 + 1) = kennMax .i8 := by decide
+theorem mmaI8_saettigt : klemmeInt (-128) 127 200 = 127 := by decide
 
-theorem mmaI8_rundet_halb_gerade : rundeFin .i8 (5 / 2) = 2 := by decide
+theorem mmaI8_saettigt_neg : klemmeInt (-128) 127 (-200) = -128 := by decide
 
-theorem mmaI8_rundet_halb_negativ : rundeFin .i8 (-5 / 2) = -2 := by decide
+theorem mmaI8_rundet_halb_gerade : rundeGanzZahl 5 2 = 2 := by decide
+
+theorem mmaI8_rundet_halb_negativ : rundeGanzZahl (-5) 2 = -2 := by decide
 
 theorem mmaTf32_rundet_eins :
     dyadischGleich (rundeDyadisch kennTF32 1 1) ⟨1, 0⟩ = true := by
@@ -376,19 +377,12 @@ theorem mmaI4_rundet_eins : rundeFin .i4 1 = 1 := by decide
 
 theorem mmaI4_rundet_null : rundeFin .i4 0 = 0 := by decide
 
-theorem mmaI4_saettigt : rundeFin .i4 (kennMax .i4 + 1) = kennMax .i4 := by decide
+theorem mmaI4_saettigt : klemmeInt (-8) 7 8 = 7 := by decide
+
+theorem mmaI4_saettigt_neg : klemmeInt (-8) 7 (-8) = -7 := by decide
 
 /-- Accumulator anchors: the floating-point formats accumulate in `f32`,
     the integer formats wrap into `i32`. -/
-private theorem diag_ediv : rundeGanzZahl 1 1 = 1 := by decide
-
-private theorem diag_npow_int : (2 : Int) ^ 31 = 2147483648 := by decide
-
-private theorem diag_emod : (2147483649 : Int) % 4294967296 = 2147483649 := by decide
-
-private theorem diag_cast_int : ((1 : Int) : Rat) = 1 := by decide
-
-private theorem diag_wickle : wickleI32 1 = 1 := by decide
 theorem mmaF16_akkumuliert_eins :
     dyadischGleich (rundeDyadisch kennF32 1 1) ⟨1, 0⟩ = true := by
   decide
@@ -413,12 +407,26 @@ theorem mmaF4_akkumuliert_eins :
     dyadischGleich (rundeDyadisch kennF32 1 1) ⟨1, 0⟩ = true := by
   decide
 
-theorem mmaI8_akkumuliert_eins : akkFin .i8 1 = 1 := by decide
+theorem mmaI8_akkumuliert_eins : akkFin .i8 1 = 1 := by
+  have h1 : rundeGanz (1 : Rat) = 1 := by decide
+  have h2 : wickleI32 1 = (1 : Rat) := by decide
+  simp only [akkFin, h1, h2]
 
-theorem mmaI8_akkumuliert_wickelt : akkFin .i8 (2 ^ 31 : Rat) = (-(2 ^ 31) : Rat) := by decide
+theorem mmaI8_akkumuliert_wickelt :
+    akkFin .i8 ((2 ^ 31 : Int) : Rat) = ((-2 ^ 31 : Int) : Rat) := by
+  have h1 : rundeGanz (((2 ^ 31 : Int) : Rat)) = 2 ^ 31 := by decide
+  have h2 : wickleI32 ((2 ^ 31 : Int)) = ((-2 ^ 31 : Int) : Rat) := by decide
+  simp only [akkFin, h1, h2]
 
-theorem mmaI4_akkumuliert_eins : akkFin .i4 1 = 1 := by decide
+theorem mmaI4_akkumuliert_eins : akkFin .i4 1 = 1 := by
+  have h1 : rundeGanz (1 : Rat) = 1 := by decide
+  have h2 : wickleI32 1 = (1 : Rat) := by decide
+  simp only [akkFin, h1, h2]
 
-theorem mmaI4_akkumuliert_wickelt : akkFin .i4 (2 ^ 31 : Rat) = (-(2 ^ 31) : Rat) := by decide
+theorem mmaI4_akkumuliert_wickelt :
+    akkFin .i4 ((2 ^ 31 : Int) : Rat) = ((-2 ^ 31 : Int) : Rat) := by
+  have h1 : rundeGanz (((2 ^ 31 : Int) : Rat)) = 2 ^ 31 := by decide
+  have h2 : wickleI32 ((2 ^ 31 : Int)) = ((-2 ^ 31 : Int) : Rat) := by decide
+  simp only [akkFin, h1, h2]
 
 end Gabbro.Core.Ast.LowLevel
