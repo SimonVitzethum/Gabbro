@@ -67,17 +67,32 @@ def anyBad (vs : List (Ctx × View)) : Bool :=
 def allIdle (vs : List (Ctx × View)) : Bool :=
   vs.all fun v => match v.2 with | .idle => true | _ => false
 
-/-- A grant hands a handle to the acting context itself. Handing it to another context would need a
-    synchronisation from the grant to the receiver that machine B does not have; until a grant carries one,
-    acceptance admits only these. -/
-def grantSelf : Step → Bool
-  | .grant c d _ _ => decide (c = d)
+/-- The rules acceptance adds where machines A and B would still differ, so that the run read as events
+    of B is consistent: a grant stays with the acting context and cites no answer (B has no synchronisation
+    from a grant to another receiver); a lock is acquired only when free; an allocation overlaps no earlier
+    allocation; no access or send cites an answer; a barrier group has one member; a jump goes to a target
+    its own context declared; a domain switch leaves no secret cell of the domain; a take-back and a
+    device phase change go through a public cell and a usable handle. -/
+def admitted (k : Book) (s : State) : Step → Bool
+  | .grant c d _ a => decide (c = d) && a.isNone
+  | .lockAcquire _ l _ => decide (s.locks l = none)
+  | .alloc _ base size .. => k.allocs.all fun b => optAllB (s.cells b) fun cell =>
+      decide (b + cell.size ≤ base ∨ base + size ≤ b)
+  | .access _ _ _ a _ => a.isNone
+  | .send _ _ _ _ a => a.isNone
+  | .barrier c g => decide (s.groupMembers g = [c])
+  | .arrive c g => decide (s.groupMembers g = [c])
+  | .jump c t => decide ((c, t) ∈ k.declares)
+  | .switchDomain c _ => k.allocs.all fun b => optAllB (s.cells b) fun cell =>
+      decide (cell.owner = s.dom c → cell.label = 0)
+  | .takeBack c via => usableB s c via && optAllB (s.cells via.loc) fun cell => decide (cell.label = 0)
+  | .devicePhase c dev _ => (s.held c).any fun cap => usableB s c cap && decide (cap.loc = dev ∧ cap.write = true)
   | _ => true
 
-/-- The guarantees of the step an event names hold, as decided on the records `k`, and a grant stays with
-    the acting context. -/
+/-- The guarantees of the step an event names hold, as decided on the records `k`, and the step keeps the
+    rules of `admitted`. -/
 def eventOk (p : Program) (k : Book) (s : Sys) : Option Ev → Bool
-  | some (.visible r) => guardB k p.ctDuration p.budget s.ref r && grantSelf r
+  | some (.visible r) => guardB k p.ctDuration p.budget s.ref r && admitted k s.ref r
   | some .error => false
   | none => true
 
