@@ -147,7 +147,7 @@ def RenderRow.wellFormed (row : RenderRow) : Bool :=
 theorem RenderRow.wellFormed_iff (row : RenderRow) :
     row.wellFormed = true ↔ row.gut := by
   simp only [RenderRow.wellFormed, RenderRow.gut, Bool.and_eq_true,
-    decide_eq_true_eq, List.all_eq_true]
+    decide_eq_true_eq, List.all_eq_true, and_assoc]
 
 /-- The RDNA row is well formed. -/
 def RenderRowRdnaGutAussage : Prop := RenderRow.rdna.gut
