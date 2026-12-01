@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Speicher/Treue.lean
+  File:      core/Core/Speicher/Litmus/Treue.lean
   Subject:   RC11 faithfulness: the neutral duty of a target-table row. A hardware memory model
              with its lowering is RC11-faithful when every consistent target execution that is
              the image of a source graph forces the source graph to be RC11-consistent

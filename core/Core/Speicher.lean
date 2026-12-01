@@ -9,7 +9,7 @@ module
 public import Core.Speicher.Basis
 public import Core.Speicher.Relationen
 public import Core.Speicher.Konsistent
-public import Core.Speicher.Treue
+public import Core.Speicher.Litmus.Treue
 public import Core.Speicher.DRFSC
 public import Core.Speicher.SCOrdnung
 public import Core.Speicher.Litmus.Grund

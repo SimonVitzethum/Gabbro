@@ -70,12 +70,17 @@ def sbFaden : SbEv → Nat
 
 instance : Fintype SbEv where
   elems := {.ix, .iy, .a1, .b1, .a2, .b2}
-  complete := fun x => by cases x <;> decide
+  complete := fun x => by
+    cases x <;> simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, true_or, or_true]
 
 /-- The events of one thread are ordered by program order, decided over the finite event type. -/
 theorem sbFaden_po_aux : ∀ a b : SbEv, sbFaden a = sbFaden b → a ≠ b →
     sbPo a b ∨ sbPo b a := by
-  decide
+  intro a b h hne
+  cases a <;> cases b <;>
+    simp only [sbFaden, sbPo, ne_eq, reduceCtorEq, not_false_eq_true, not_true_eq_false, and_self,
+      and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or,
+      OfNat.ofNat_ne_one, OfNat.one_ne_ofNat, zero_ne_one, one_ne_zero] at h hne ⊢
 
 /-- The events of one thread of the store-buffering graph are ordered by program order. -/
 theorem sbFaden_po (a b : SbEv) (h : sbFaden a = sbFaden b) (hne : a ≠ b) :

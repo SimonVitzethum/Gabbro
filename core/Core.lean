@@ -196,7 +196,7 @@ public import Core.Target.RiscV.Lowering.StandardKorrekt
 public import Core.Target.RiscV.Lowering.StandardVergleich
 public import Core.Target.RiscV.Lowering.StandardPfad
 public import Core.Target.RiscV.Lowering.StandardAussage
-public import Core.Target
+public import Core.Target.Root
 
 public import Core.Ast.Expression.SExprRes
 public import Core.Ast.Program.Sugar.Elsif

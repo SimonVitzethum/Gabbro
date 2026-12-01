@@ -232,7 +232,7 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
       | none => rfl
       | some d =>
         show some (d.wert f₁) = some (d.wert f₂)
-        exact congrArg some (hleer d (by simp))
+        exact congrArg some (hleer d (List.mem_singleton.mpr rfl))
     have hhq : summeMitLeer
         (auswahlWerte
           (fun w => filter.werteAus (Function.update f₁ gebunden (f₁ w)) e)
@@ -285,7 +285,7 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
       | none => rfl
       | some d =>
         show some (d.wert f₁) = some (d.wert f₂)
-        exact congrArg some (hleer d (by simp))
+        exact congrArg some (hleer d (List.mem_singleton.mpr rfl))
     have hhq : kleinsterMitLeer
         (auswahlWerte
           (fun w => filter.werteAus (Function.update f₁ gebunden (f₁ w)) e)
@@ -338,7 +338,7 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
       | none => rfl
       | some d =>
         show some (d.wert f₁) = some (d.wert f₂)
-        exact congrArg some (hleer d (by simp))
+        exact congrArg some (hleer d (List.mem_singleton.mpr rfl))
     have hhq : groessterMitLeer
         (auswahlWerte
           (fun w => filter.werteAus (Function.update f₁ gebunden (f₁ w)) e)
