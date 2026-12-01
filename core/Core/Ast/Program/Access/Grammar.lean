@@ -3,7 +3,7 @@
   Subject:   THE PRODUCTIONS OF THE ACCESS STATEMENTS (MK-04b). An access statement is the head word `mem` and one access
              form. Surface syntax (SYNTAX.md, "Memory access statements"):
 
-                  statement += "mem" ( load | store | swap | cas | fetch_add | await | publish ) ;
+                   statement += "mem" ( load | store | swap | cas | fetch_add | await | publish | fence ) ;
                   load       = "load" ident ":" type "=" region "," index "," mode ";" ;
                   store      = "store" region "," index "," value "," mode ";" ;
                   swap       = "swap" ident ":" type "=" region "," index "," value "," mode ";" ;
@@ -11,6 +11,7 @@
                   fetch_add  = "fetch_add" ident ":" type "=" region "," index "," amount "," mode ";" ;
                   await      = "await" ident ":" type "=" region "," index "," marker "," mode ";" ;
                   publish    = "publish" region "," index "," value "," mode ";" ;
+                  fence      = "fence" mode ";" ;
                   mode       = "na" | "rlx" | "ra" | "sc" ;
 
              `region` is the name of an owned-region local, `index` and `value` are integer expressions. The head
@@ -69,6 +70,9 @@ def printModeRa : PrintedToken := printProgramWord 'r' ['a'] (by decide) (by
 def printModeSc : PrintedToken := printProgramWord 's' ['c'] (by decide) (by
   intro c member; simp only [List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with rfl <;> decide)
+def printFenceWord : PrintedToken := printProgramWord 'f' ['e', 'n', 'c', 'e'] (by decide) (by
+  intro c member; simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+  rcases member with rfl | rfl | rfl | rfl <;> decide)
 
 /-- The word of a memory order. -/
 def AccessMode.print : AccessMode → PrintedToken
@@ -163,5 +167,10 @@ inductive AccessReads (scope : Scope) : List Token → AccessStatement scope →
       ModeReads modeInput mode (semicolon :: rest) →
       AccessReads scope (keyword "publish" :: .word region.binding.name.val :: comma :: indexInput)
         ⟨_, .veroeffentliche region visible receiverOrdinary index value mode⟩ rest
+
+  | zaun (mode : AccessMode) :
+      ModeReads modeInput mode (semicolon :: rest) →
+      AccessReads scope (keyword "fence" :: modeInput)
+        ⟨_, .zaun mode⟩ rest
 
 end Gabbro.Core.Ast

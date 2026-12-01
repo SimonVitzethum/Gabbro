@@ -225,6 +225,7 @@ theorem stmtSourceScope {result before after} (clean : ScopeSourceTy before)
             simpa only [WrittenType.binding] using writtenTypeSourceTy written
           exact consSourceScope src clean
       | veroeffentliche region visible receiverOrdinary index value mode => exact clean
+      | zaun mode => exact clean
   | emit channel value visible => exact clean
   | release channel value visible projection domain => exact clean
   | narrowElse source visible publicSource lower upper ordered failure =>
