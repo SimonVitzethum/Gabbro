@@ -178,8 +178,7 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         have hhead := (List.cons.inj h).1
         rcases hor with rfl | rfl | rfl | rfl <;> exact absurd hhead (by decide)
     | some e =>
-        simp only [needsPieces, List.map_cons, List.map_nil, List.map_append, printNeeds_value,
-          List.cons_append, List.nil_append]
+        simp only [needsPieces]
         refine NeedsReads.printReads e ?_
         obtain ⟨head, t, heq, hor⟩ := headAfter
         rw [heq]
@@ -203,8 +202,7 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         have hhead := (List.cons.inj h).1
         rcases hor with rfl | rfl | rfl <;> exact absurd hhead (by decide)
     | some e =>
-        simp only [givesPieces, List.map_cons, List.map_nil, List.map_append, printGives_value,
-          List.cons_append, List.nil_append]
+        simp only [givesPieces]
         refine GivesReads.printReads e ?_
         obtain ⟨head, t, heq, hor⟩ := headAfterGives
         rw [heq]
@@ -225,8 +223,7 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         have hhead := (List.cons.inj h).1
         rcases hor with rfl | rfl <;> exact absurd hhead (by decide)
     | cons n ns =>
-        simp only [keepsPieces, keepsPrint, List.map_cons, List.map_nil, List.map_append,
-          printKeeps_value, List.cons_append, List.nil_append]
+        simp only [keepsPieces]
         refine KeepsReads.printReads (n :: ns) (by intro h; cases h) ?_
         obtain ⟨head, t, heq, hor⟩ := headAfterKeeps
         intro tail h
