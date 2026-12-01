@@ -20,6 +20,7 @@ inductive MmaFormat where
   | f8
   | i8
   | tf32
+  | f4
   deriving DecidableEq, Repr
 
 /-- What the row answers when a fence has not been completed within its limit. -/
