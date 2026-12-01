@@ -103,6 +103,36 @@ Consequences:
   language form gets such a lemma**: an instance in which the form occurs and the premises of
   the theorems that cover it hold jointly.
 
+### The trusted base
+
+Everything a reader must trust to believe the goal lives in `core/Core/Trusted/`, imports only Mathlib, and is
+judged only through it. Proofs sit beside it and are not trusted.
+
+- **Machine A** is an operational reference machine: a state (cells with generation, owner, label, kind;
+  held handles; locks; domains; durable image; elapsed time per domain) and one step per effect. Its guarantees
+  are per-step predicates (memory safety, no stale use, no leak, no downward flow, crypto hygiene, erasure,
+  confinement, lock discipline, answers only to own questions, device phases, only active contexts act, crash
+  consistency, constant-time comparison, barrier rounds, rights only shrink, declared jump targets, take-back
+  order, race freedom, budgets). `Realization.Correct` says what a realisation of A must show: every run
+  keeps every guarantee, the start is clean, a final state makes no step, no reachable state errs or is stuck,
+  and every kind of step actually occurs (not vacuous).
+- **Machine B** is axiomatic: a run is a set of events with program order and happens-before (program order
+  plus synchronisation: release/acquire, lock hand-over, spawn, join, question/answer, barrier arrivals).
+  `Consistent` is 22 independent axioms over it, the same guarantees stated without a machine. Each axiom is
+  proved independent of the others and the whole set satisfiable.
+- **The model machine** runs programs (instructions over registers, one operation per step of A). A step of
+  A happens only when its guarantees hold, otherwise the machine makes an error step. **Acceptance** executes
+  the program's one run (the outside's answers are an input stream of the program) within a fuel bound and
+  decides every guarantee on the way; it is a Boolean computation, so decidable.
+- **Bridge A:** the model machine with acceptance is a correct realisation of A. **Bridge B:** every run of
+  an accepted program, read event by event, is a consistent execution of B. Where A and B still differ,
+  acceptance admits only runs in which they agree (grants only to oneself, no address reuse, barrier groups
+  of one, crashes only while one context ever started, no secret cell left at a domain switch, …); lifting
+  such a rule needs the matching synchronisation in B first.
+- **The goal over the base** is `gabbro_goal`: bridge A and bridge B, on the three standard axioms, with
+  `Realization.Correct`, `BridgeB` and `GabbroGoal` pinned. It does not yet cover the relational guarantees
+  (noninterference, time isolation), acceptance independent of the input stream, or real concurrency.
+
 ## 4. Rules for the code
 
 - **Safety is never traded for features.** No change weakens a guarantee, a check or a semantics to make a build
@@ -259,13 +289,9 @@ Consequences:
 
 | What | Where |
 |---|---|
-| The goal theorem and the model (definition) | `dokumente/PERFECT-MODEL.md` |
-| The new model, built fresh | `core/` (`Core/Ziel/Form.lean` is the shape of the goal theorem) |
-| The interim goal statement (frozen until M12) | `grammatik/Grammatik/Zielsatz/Kern/Spec.lean`, `Beweis.lean`, `Akzeptiert.lean`; `Zielsatz/Atomar/BeweisAtomar.lean` |
-| The interim model (frozen until M12) | `grammatik/Grammatik/Kern/` (syntax, machine G, semantics), `Nebenlaeufigkeit/`, `Speichermodell/`, `Logik/`, `Bausteine/`, `Niedrig/` |
-| Test sets M and N | `grammatik/Grammatik/Gen/` |
-| Stage 0 and the runner | `stage0/`, `stage0/runner/` |
-| GabbroV and the bridge | `programmlogik/`, `programmlogik/bruecke/` |
-| Plans | `dokumente/PLAN-COMPILER-READY.md` and the plans it names |
-| Theorem map | `dokumente/THEOREM-MAP.md` (new sections at the end) |
-| Guardians | `instrumente/abnahme.py`, `instrumente/pruefe-*.py` |
+| The model and the goal (definition) | `dokumente/PERFECT-MODEL.md`, `dokumente/PLAN-TRUSTED-BASE.md` |
+| The trusted base, model machine, bridges, goal | `core/Core/Trusted/` |
+| The interim goal and model (frozen) | `grammatik/` |
+| Stage 0, GabbroV | `stage0/`, `programmlogik/` |
+| Plans, theorem map | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
+| Guardians | `instrumente/` |
