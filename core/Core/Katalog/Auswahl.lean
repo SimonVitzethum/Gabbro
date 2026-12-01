@@ -107,17 +107,25 @@ def wirdFixiert (k : Katalog) (q : Frage) : Prop :=
 
 theorem wirdFixiert_firmware_sbi (k : Katalog) (q : Frage) (eq : q.endpoint = .sbi) :
     ¬ wirdFixiert k q := by
-  simp only [wirdFixiert, isHardwareEndpoint, eq, reduceCtorEq, Bool.false_eq_true,
-    false_and, false_or]
   intro h
-  exact absurd h (by decide)
+  cases h with
+  | inl hw =>
+    rw [eq] at hw
+    exact absurd hw.2 (by decide)
+  | inr hos =>
+    rw [eq] at hos
+    exact absurd hos.1 (by decide)
 
 theorem wirdFixiert_fremdprozess (k : Katalog) (q : Frage) (eq : q.endpoint = .cProcess) :
     ¬ wirdFixiert k q := by
-  simp only [wirdFixiert, isHardwareEndpoint, eq, reduceCtorEq, Bool.false_eq_true,
-    false_and, false_or]
   intro h
-  exact absurd h (by decide)
+  cases h with
+  | inl hw =>
+    rw [eq] at hw
+    exact absurd hw.2 (by decide)
+  | inr hos =>
+    rw [eq] at hos
+    exact absurd hos.1 (by decide)
 
 instance (k : Katalog) (r : Zeile) : Decidable (k.enthaelt r) :=
   inferInstanceAs (Decidable (r ∈ k.zeilen))
