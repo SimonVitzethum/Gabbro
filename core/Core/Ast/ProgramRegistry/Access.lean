@@ -139,6 +139,9 @@ theorem access_am_ort (scope : Scope) (result : Option (Ty .value)) :
     · simp only [List.length_append, List.length_cons, List.length_nil]
       omega
 
+  | zaun mode =>
+    rfl
+
 -- Mirror forRange_realisiert at the actual access instruction.
 theorem access_realisiert (scope : Scope) (result : Option (Ty .value)) :
     (accessForm scope result).RealisiertAussage := by
