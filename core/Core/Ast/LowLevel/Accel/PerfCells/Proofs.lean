@@ -8,6 +8,7 @@ public import Core.Ast.LowLevel.Accel.Proofs.Subgroup
 namespace Gabbro.Core.Ast.LowLevel.PerfCells
 
 open Gabbro.Core.Ast.LowLevel.Accel Katalog
+open Gabbro.Core.Ast.LowLevel.AccelDispatch
 
 theorem perfCell_print : PerfCellPrintAussage := by
   intro form tree
@@ -187,49 +188,20 @@ theorem perfCell_elaborate : PerfCellElaborateAussage := by
           cases helab
           exact ⟨h, hh, rfl⟩
 
-theorem perfKernel_costRefusal : ∀ kernel : PerfKernel, kernel.costBound = none →
-    perfKernelDecision kernel = .refused .missingCostBound := by
-  intro kernel missing
-  simp only [perfKernelDecision, missing]
-
-theorem perfKernel_fastMathRefusal : ∀ kernel : PerfKernel, kernel.fastMath = true →
-    kernel.costBound ≠ none →
-    perfKernelDecision kernel = .refused .fastMath := by
-  intro kernel fastMath hasBound
-  cases hcb : kernel.costBound with
-  | none => exact (hasBound hcb).elim
-  | some bound => simp only [perfKernelDecision, hcb, fastMath, if_true]
-
-theorem perfKernel_accept : ∀ kernel : PerfKernel, kernel.fastMath = false →
-    0 < kernel.gridSize → 0 < kernel.groupSize →
-    kernel.groupSize ≤ kernel.gridSize → 0 < kernel.clusterSize →
-    kernel.clusterSize ≤ kernel.gridSize →
-    kernel.costBound ≠ none →
-    ∃ accepted, perfKernelDecision kernel = .accepted accepted := by
-  intro kernel noFast gridPositive groupPositive ordered clusterPositive
-    clusterOrdered hasBound
-  cases hcb : kernel.costBound with
-  | none => exact (hasBound hcb).elim
-  | some bound =>
-      refine ⟨kernel, ?_⟩
-      simp only [perfKernelDecision, hcb, noFast, Bool.false_eq_true, if_false]
-      rw [if_pos ⟨gridPositive, groupPositive, ordered, clusterPositive,
-        clusterOrdered⟩]
-
 theorem perfSubgroup_pure : PerfSubgroupPureAussage := by
   intro s s' path op x pred lane handler hlanes hvals hflags hscal
-  have hred : laneValues (s.laneVals x) s'.lanes =
-      laneValues (s'.laneVals x) s'.lanes :=
+  have hred : laneValues (s.laneVals x) s'.group.lanes =
+      laneValues (s'.laneVals x) s'.group.lanes :=
     laneAgreement _ _ _ (fun l _ => hvals l)
-  have hmap : s'.lanes.map (fun l => flagAt (s.laneVals pred) l) =
-      s'.lanes.map (fun l => flagAt (s'.laneVals pred) l) := by
+  have hmap : s'.group.lanes.map (fun l => flagAt (s.laneVals pred) l) =
+      s'.group.lanes.map (fun l => flagAt (s'.laneVals pred) l) := by
     apply List.map_congr_left
     intro l hl
-    have hl' : l ∈ s.lanes := by rw [hlanes]; exact hl
+    have hl' : l ∈ s.group.lanes := by rw [hlanes]; exact hl
     simp only [flagAt, hflags l hl']
-  have hmatch : s'.lanes.map
+  have hmatch : s'.group.lanes.map
         (fun l => s.laneVals x l == s.laneVals x (s'.scalars lane)) =
-      s'.lanes.map
+      s'.group.lanes.map
         (fun l => s'.laneVals x l == s'.laneVals x (s'.scalars lane)) := by
     apply List.map_congr_left
     intro l hl
@@ -246,13 +218,13 @@ theorem perfSubgroup_pure : PerfSubgroupPureAussage := by
       simp only [ballotResult]
       rw [hmap]
   | all =>
-      have hvote : voteAllResult (s.laneVals pred) s'.lanes =
-          voteAllResult (s'.laneVals pred) s'.lanes := by
+      have hvote : voteAllResult (s.laneVals pred) s'.group.lanes =
+          voteAllResult (s'.laneVals pred) s'.group.lanes := by
         simp only [voteAllResult, hmap]
       simp only [hvote]
   | any =>
-      have hvote : voteAnyResult (s.laneVals pred) s'.lanes =
-          voteAnyResult (s'.laneVals pred) s'.lanes := by
+      have hvote : voteAnyResult (s.laneVals pred) s'.group.lanes =
+          voteAnyResult (s'.laneVals pred) s'.group.lanes := by
         simp only [voteAnyResult, hmap]
       simp only [hvote]
   | matchValues =>
@@ -260,19 +232,20 @@ theorem perfSubgroup_pure : PerfSubgroupPureAussage := by
       rw [hmatch]
   | broadcast =>
       simp only [broadcastResult]
-      rw [valueAtLaneCongr s'.lanes (s.laneVals x) (s'.laneVals x)
+      rw [valueAtLaneCongr s'.group.lanes (s.laneVals x) (s'.laneVals x)
         (s'.scalars lane) (fun l _ => hvals l)]
   | shuffle =>
       simp only [broadcastResult]
-      rw [valueAtLaneCongr s'.lanes (s.laneVals x) (s'.laneVals x)
+      rw [valueAtLaneCongr s'.group.lanes (s.laneVals x) (s'.laneVals x)
         (s'.scalars lane) (fun l _ => hvals l)]
 
-theorem perfSubgroup_convergent : PerfSubgroupConvergentAussage := by
+theorem perfSubgroup_convergent : PerfSubgroupStepAussage := by
   intro s path op x pred lane handler h
   have hd : uniformPathDecide path = false := uniformPathDecide_false_of_member h
-  have hc : ¬ (subgroupPathAdmissible path = true ∧ s.lanes ≠ []) := by
+  have hc : ¬ (subgroupPathAdmissible path = true ∧ s.group.lanes ≠ [] ∧
+      s.pending.contains x = false ∧ s.pending.contains pred = false) := by
     intro hc
-    rcases hc with ⟨hc1, _⟩
+    rcases hc with ⟨hc1, _, _, _⟩
     simp only [subgroupPathAdmissible, hd, Bool.false_eq_true] at hc1
   rw [evaluateSubgroup, if_neg hc]
 
@@ -373,31 +346,34 @@ theorem perfCluster_rank : ∀ (s : PerfState) (rank handler : Nat),
 
 theorem perfCluster_shared : ∀ (s : PerfState) (buf rank handler : Nat),
     s.buffers.contains buf = true → rank < s.clusterSize →
+    s.pending.contains buf = false →
     evaluateClusterShared s buf rank handler = some (s, .values [buf]) := by
-  intro s buf rank handler hbuf hlt
+  intro s buf rank handler hbuf hlt hfree
   have hadm : clusterSharedAdmissible s buf rank = true := by
     simp only [clusterSharedAdmissible, decide_eq_true_eq]
-    exact ⟨hbuf, hlt⟩
+    exact ⟨hbuf, hlt, hfree⟩
   rw [evaluateClusterShared, if_pos hadm]
 
-theorem perfGrid_step : ∀ (s : PerfState) (handler : Nat) (next : PerfState),
-    s.cooperative = true → s.groupCount ≤ s.residentGroups →
-    evaluateGridBarrier s handler = some (next, .stepped) →
+theorem perfGrid_step : ∀ (dispatch : AccelDispatchState) (s : PerfState)
+    (handler : Nat) (next : PerfState),
+    dispatch.cooperative = true → s.groupCount ≤ dispatch.residentGroups →
+    evaluateGridBarrier dispatch s handler = some (next, .stepped) →
     next.pc = s.pc + 1 := by
-  intro s handler next hcoop hres heval
-  have hadm : gridBarrierAdmissible s = true :=
-    (gridBarrierAdmissible_iff s).2 ⟨hcoop, hres⟩
+  intro dispatch s handler next hcoop hres heval
+  have hadm : gridBarrierAdmissible dispatch s.groupCount = true :=
+    (gridBarrierAdmissible_iff dispatch s.groupCount).2 ⟨hcoop, hres⟩
   rw [evaluateGridBarrier, if_pos hadm] at heval
   cases heval
   rfl
 
-theorem perfGrid_refused : ∀ (s : PerfState) (handler : Nat),
-    (s.cooperative = false ∨ s.residentGroups < s.groupCount) →
-    evaluateGridBarrier s handler = some (s, .elseCell handler) := by
-  intro s handler hor
-  have hne : ¬ gridBarrierAdmissible s = true := by
+theorem perfGrid_refused : ∀ (dispatch : AccelDispatchState) (s : PerfState)
+    (handler : Nat),
+    (dispatch.cooperative = false ∨ dispatch.residentGroups < s.groupCount) →
+    evaluateGridBarrier dispatch s handler = some (s, .elseCell handler) := by
+  intro dispatch s handler hor
+  have hne : ¬ gridBarrierAdmissible dispatch s.groupCount = true := by
     intro ht
-    obtain ⟨hcoop, hres⟩ := (gridBarrierAdmissible_iff s).1 ht
+    obtain ⟨hcoop, hres⟩ := (gridBarrierAdmissible_iff dispatch s.groupCount).1 ht
     rcases hor with h | h
     · rw [h] at hcoop
       cases hcoop
@@ -408,15 +384,16 @@ theorem perfWgmma_issue : ∀ (s : PerfState) (format : MmaFormat)
     (aTile bDesc acc token handler : Nat) (next : PerfState),
     s.formats.contains format = true → s.buffers.contains aTile = true →
     s.buffers.contains bDesc = true → s.buffers.contains acc = true →
+    s.pending.contains aTile = false → s.pending.contains bDesc = false →
     s.pending.contains acc = false → token = s.nextToken →
     evaluateWgmma s format aTile bDesc acc token handler =
       some (next, .issued token acc) →
     acc ∈ next.pending ∧ readAdmissible next acc = false := by
-  intro s format aTile bDesc acc token handler next hfmt ha hb hacc hpend htok
-    heval
+  intro s format aTile bDesc acc token handler next hfmt ha hb hacc hfreeA
+    hfreeB hpend htok heval
   have hadm : wgmmaAdmissible s format aTile bDesc acc token = true :=
     (wgmmaAdmissible_iff s format aTile bDesc acc token).2
-      ⟨hfmt, ha, hb, hacc, hpend, htok⟩
+      ⟨hfmt, ha, hb, hacc, hfreeA, hfreeB, hpend, htok⟩
   have hcond : ¬ wgmmaAdmissible s format aTile bDesc acc token = false := by
     rw [hadm]
     decide
@@ -442,7 +419,8 @@ theorem perfWgmma_formatRefused : ∀ (s : PerfState) (format : MmaFormat)
   intro s format aTile bDesc acc token handler hfmt
   have hnot : ¬ (s.formats.contains format = true ∧
       s.buffers.contains aTile = true ∧ s.buffers.contains bDesc = true ∧
-      s.buffers.contains acc = true ∧ s.pending.contains acc = false ∧
+      s.buffers.contains acc = true ∧ s.pending.contains aTile = false ∧
+      s.pending.contains bDesc = false ∧ s.pending.contains acc = false ∧
       token = s.nextToken) := by
     intro h
     rw [hfmt] at h
@@ -491,10 +469,12 @@ theorem perfCell_halts : ∀ (r : PerfCellResult), r.halts = false := by
   rfl
 
 theorem perfFma_eval : ∀ (s : PerfState) (a b c handler : Nat),
+    s.pending.contains a = false → s.pending.contains b = false →
+    s.pending.contains c = false →
     evaluateFma s a b c handler =
       some (s, .values [fmaResult (s.scalars a) (s.scalars b) (s.scalars c)]) := by
-  intro s a b c handler
-  simp only [evaluateFma]
+  intro s a b c handler hfreeA hfreeB hfreeC
+  simp only [evaluateFma, hfreeA, hfreeB, hfreeC, and_self]
 
 theorem perfFma_exact : ∀ (a b c : Nat), fmaResult a b c = a * b + c := by
   intro a b c

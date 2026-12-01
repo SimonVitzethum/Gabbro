@@ -1,177 +1,240 @@
 module
 
-public import Core.Ast.LowLevel.Accel.PerfCells.Proofs
+public import Core.Ast.LowLevel.Accel.PerfCells.RunProofs
 
 @[expose] public section
 
 namespace Gabbro.Core.Ast.LowLevel.PerfCells
 
 open Gabbro.Core.Ast.LowLevel.Accel Katalog
+open Gabbro.Core.Ast.LowLevel.AccelDispatch
+open Gabbro.Core.Ast
 
-def gemmKernel : PerfKernel :=
-  ⟨128, 128, 2, false, false, some 100000⟩
+private def perfKernelName : Identifier :=
+  keywordName 'p' ['e', 'r', 'f'] (by decide) (by
+    intro c member
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+    rcases member with rfl | rfl <;> decide)
 
-def gemmState : PerfState :=
-  { clusterSize := 2
-    formats := [.f16, .bf16, .tf32, .f8]
-    buffers := [4, 5, 6] }
+/-- The shared base declaration of the kernel witnesses: 128 lanes in groups
+    of 32 with subgroups of 8. -/
+def witnessBase : KernelDecl :=
+  ⟨perfKernelName, 128, 32, 8, some 100⟩
 
-def reduceState : PerfState :=
-  { lanes := [0, 1, 2]
+def tripleKernel : PerfKernelDecl :=
+  ⟨witnessBase, 2, true, false⟩
+
+def tripleDispatch : AccelDispatchState :=
+  { residentGroups := 4, cooperative := true }
+
+/-- The accepted body: an asynchronous warpgroup matrix operation in the `f4`
+    format, its wait, a subgroup reduction and the grid-wide barrier. -/
+def tripleBody : PerfBody :=
+  [.op (.wgmma .f4 4 5 6 0 3 7), .op (.asyncWait 0 7),
+    .op (.subgroup (.reduce .add) 0 1 2 3 7), .op (.gridBarrier 7)]
+
+/-- The observation frame: three lanes with values ten above the lane index,
+    the three tiles held and free, four groups running. -/
+def obsState : PerfState :=
+  { group := ⟨[0, 1, 2], 1⟩
     laneVals := fun _ lane => lane + 10
-    scalars := fun _ => 0 }
+    buffers := [4, 5, 6]
+    groupCount := 4
+    clusterSize := 2
+    formats := [.f4] }
 
-def pipeStart : PerfState :=
-  { buffers := [8, 9] }
+/-- The joint satisfiability of the accepted triple: the checker accepts the
+    body, which is convergent and disciplined and stays within the bound of
+    the shared declaration. -/
+def PerfAcceptedTripleAussage : Prop :=
+  ∃ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState) (body : PerfBody),
+    kernel = tripleKernel ∧ dispatch = tripleDispatch ∧ body = tripleBody ∧
+    perfKernelCheck kernel dispatch body = .accepted kernel ∧
+    perfBodyConvergent body = true ∧ perfBodyDisciplined body = true ∧
+    perfBodyCost body ≤ 100
 
-def pipeIssued : PerfState :=
-  { buffers := [8, 9]
-    pending := [9]
-    tokens := [(0, false)]
-    tokenDest := [(0, 9)]
-    nextToken := 1
-    pc := 1 }
-
-def pipeArrived : PerfState :=
-  { buffers := [8, 9]
-    pending := [9]
-    tokens := [(0, true)]
-    tokenDest := [(0, 9)]
-    nextToken := 1
-    pc := 1 }
-
-def pipeDone : PerfState :=
-  { buffers := [8, 9]
-    tokens := [(0, true)]
-    nextToken := 1
-    pc := 2 }
-
-/-- A GEMM kernel with a two-group cluster and a warpgroup matrix operation:
-    its declaration is accepted, the f16 format is admitted on its held tiles
-    and rank one of the cluster resolves. -/
-def PerfGemmKernelAussage : Prop :=
-  ∃ (kernel : PerfKernel) (s : PerfState),
-    kernel = gemmKernel ∧ s = gemmState ∧
-    perfKernelDecision kernel = .accepted kernel ∧
-    wgmmaAdmissible s .f16 4 5 6 0 = true ∧
-    clusterRankAdmissible s 1 = true
-
-theorem perfGemm_erfuellbar : PerfGemmKernelAussage := by
-  refine ⟨gemmKernel, gemmState, rfl, rfl, ?_, ?_, ?_⟩
+theorem perfAcceptedTriple_erfuellbar : PerfAcceptedTripleAussage := by
+  refine ⟨tripleKernel, tripleDispatch, tripleBody, rfl, rfl, rfl, ?_, ?_, ?_,
+    ?_⟩
+  · decide
   · rfl
   · rfl
-  · rfl
+  · decide
 
-/-- A reduction kernel over three lanes: the subgroup reduction adds the lane
-    values in lane order. -/
-def PerfReductionKernelAussage : Prop :=
-  ∃ (s : PerfState) (result : List Nat),
-    s = reduceState ∧
-    evaluateSubgroup s [] (.reduce .add) 0 1 2 7 = some (s, .values result) ∧
-    result = [33]
+/-- The accepted body runs cleanly: no step reads a guarded buffer, every
+    convergent step runs jointly, the reduction folds in lane order and the
+    grid barrier steps. -/
+def PerfAcceptedRunsAussage : Prop :=
+  (∀ step ∈ (perfExecBody tripleDispatch obsState tripleBody true).2,
+    step.result.channel = none →
+    ∀ buf ∈ perfOpReads step.op, step.pre.pending.contains buf = false) ∧
+  (∀ step ∈ (perfExecBody tripleDispatch obsState tripleBody true).2,
+    perfOpNeedsConvergence step.op = true → step.uniform = true) ∧
+  (∀ step ∈ (perfExecBody tripleDispatch obsState tripleBody true).2,
+    ∀ (x pred lane out handler : Nat),
+      step.op = .subgroup (.reduce .add) x pred lane out handler →
+      step.uniform = true → step.pre.group.lanes ≠ [] →
+      step.pre.pending.contains x = false →
+      step.pre.pending.contains pred = false →
+      step.result =
+        .values [reduceResult .add (step.pre.laneVals x)
+          step.pre.group.lanes]) ∧
+  (∀ step ∈ (perfExecBody tripleDispatch obsState tripleBody true).2,
+    (∃ handler, step.op = .gridBarrier handler) → step.result = .stepped) ∧
+  perfRunCost (perfExecBody tripleDispatch obsState tripleBody true).2 ≤ 100
 
-theorem perfReduction_erfuellbar : PerfReductionKernelAussage := by
-  refine ⟨reduceState, [33], rfl, ?_, rfl⟩
-  rfl
+theorem perfAcceptedRuns_erfuellbar : PerfAcceptedRunsAussage := by
+  have hconv : perfBodyConvergent tripleBody = true := rfl
+  have hcoop : tripleDispatch.cooperative = true := rfl
+  have hres : obsState.groupCount ≤ tripleDispatch.residentGroups := by decide
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro step hmem hchan buf hbuf
+    exact perfRun_readFree_aux tripleDispatch obsState tripleBody true step
+      hmem hchan buf hbuf
+  · intro step hmem hneed
+    exact perfRun_convergent_aux tripleDispatch obsState tripleBody true hconv
+      step hmem hneed
+  · intro step hmem x pred lane out handler hop huni hne hfreeX hfreePred
+    exact perfRun_reduce_aux tripleDispatch obsState tripleBody true step hmem
+      .add x pred lane out handler hop huni hne hfreeX hfreePred
+  · intro step hmem hop
+    exact perfRun_grid_aux tripleDispatch obsState tripleBody true hcoop hres
+      step hmem hop
+  · have hle := perfRunCost_le_bodyCost_aux tripleDispatch obsState tripleBody
+      true
+    have hcost : perfBodyCost tripleBody ≤ 100 := by decide
+    omega
 
-/-- A copy pipeline over two buffers: the issue guards the destination, the
-    read before the wait is refused, the device answer completes the token and
-    the wait releases the destination readable again. -/
-def PerfPipelineKernelAussage : Prop :=
-  ∃ (s mid arrived next : PerfState),
-    s = pipeStart ∧
-    evaluateCopy s 8 9 0 7 = some (mid, .issued 0 9) ∧
-    mid = pipeIssued ∧ readAdmissible mid 9 = false ∧
-    arrived = pipeArrived ∧
-    evaluateWait (tokenArrive mid 0) 0 7 = some (next, .waited 0 9) ∧
-    next = pipeDone ∧ readAdmissible next 9 = true ∧ next.pending = []
+/-- Counterprogram one: a kernel without a cost bound is refused. -/
+def PerfMissingBoundAussage : Prop :=
+  ∃ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
+    (body : PerfBody),
+    kernel.base.costBound = none ∧
+    perfKernelCheck kernel dispatch body = .refused .missingCostBound
 
-theorem perfPipeline_erfuellbar : PerfPipelineKernelAussage := by
-  refine ⟨pipeStart, pipeIssued, pipeArrived, pipeDone,
-    rfl, ?_, rfl, ?_, rfl, ?_, rfl, ?_, rfl⟩
-  · rfl
-  · rfl
-  · rfl
-  · rfl
+theorem perfMissingBound_refused : PerfMissingBoundAussage := by
+  refine ⟨⟨⟨perfKernelName, 128, 32, 8, none⟩, 2, true, false⟩,
+    tripleDispatch, [], rfl, ?_⟩
+  exact perfCheck_missingBound _ _ _ rfl
 
-/-- Counterprogram one: a shuffle on a lane-dependent path is refused instead
-    of splitting the subgroup. -/
+/-- Counterprogram two: a kernel with fast-math is refused. -/
+def PerfFastMathAussage : Prop :=
+  ∃ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
+    (body : PerfBody),
+    kernel.fastMath = true ∧
+    perfKernelCheck kernel dispatch body = .refused .fastMath
+
+theorem perfFastMath_refused : PerfFastMathAussage := by
+  refine ⟨⟨witnessBase, 2, true, true⟩, tripleDispatch, [], rfl, ?_⟩
+  exact perfCheck_fastMath _ _ _ 100 rfl rfl
+
+/-- Counterprogram three: a kernel with an empty cluster is refused. -/
+def PerfInvalidSizeAussage : Prop :=
+  ∃ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
+    (body : PerfBody),
+    kernel.clusterSize = 0 ∧
+    perfKernelCheck kernel dispatch body = .refused .invalidSize
+
+theorem perfInvalidSize_refused : PerfInvalidSizeAussage := by
+  refine ⟨⟨witnessBase, 0, true, false⟩, tripleDispatch, [], rfl, ?_⟩
+  exact perfCheck_staticSize _ _ _ 100 rfl rfl rfl
+
+/-- Counterprogram four: a body whose cost exceeds the bound is refused. -/
+def PerfCostExceededAussage : Prop :=
+  ∃ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
+    (body : PerfBody),
+    kernel.base.costBound = some 0 ∧ perfBodyCost body = 1 ∧
+    perfKernelCheck kernel dispatch body = .refused .costExceeded
+
+theorem perfCostExceeded_refused : PerfCostExceededAussage := by
+  refine ⟨⟨⟨perfKernelName, 128, 32, 8, some 0⟩, 2, true, false⟩,
+    tripleDispatch, [.op (.fma 0 1 2 3 7)], rfl, rfl, ?_⟩
+  have hstatic : perfStaticSizesOk
+      ⟨⟨perfKernelName, 128, 32, 8, some 0⟩, 2, true, false⟩ = true := rfl
+  have hisAcc : (kernelDecision
+      ⟨perfKernelName, 128, 32, 8, some 0⟩).isAccepted = true := rfl
+  exact perfCheck_costExceeded _ _ _ 0 rfl rfl hstatic hisAcc (by decide)
+
+/-- Counterprogram five: a subgroup operation under a lane-dependent branch
+    is refused instead of splitting the subgroup. -/
 def PerfDivergentShuffleAussage : Prop :=
-  ∃ (s : PerfState) (path : List BranchCondition),
-    path = [.laneLess 4] ∧
-    evaluateSubgroup s path .shuffle 0 1 2 7 = some (s, .elseCell 7)
+  ∃ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
+    (body : PerfBody),
+    body = [.branch (.laneLess 4)
+      [.op (.subgroup .shuffle 0 1 2 3 7)] []] ∧
+    perfKernelCheck kernel dispatch body = .refused .nonConvergent
 
 theorem perfDivergentShuffle_refused : PerfDivergentShuffleAussage := by
-  let s : PerfState :=
-    { lanes := [0, 1], laneVals := fun _ lane => lane, scalars := fun _ => 0 }
-  refine ⟨s, [.laneLess 4], rfl, ?_⟩
-  have hd : uniformPathDecide [.laneLess 4] = false := by
-    simp only [uniformPathDecide, BranchCondition.uniform, Bool.false_and]
-  have hc : ¬ (subgroupPathAdmissible [.laneLess 4] = true ∧ s.lanes ≠ []) := by
-    intro hc
-    rcases hc with ⟨hc1, _⟩
-    simp only [subgroupPathAdmissible, hd, Bool.false_eq_true] at hc1
-  rw [evaluateSubgroup, if_neg hc]
+  refine ⟨tripleKernel, tripleDispatch,
+    [.branch (.laneLess 4) [.op (.subgroup .shuffle 0 1 2 3 7)] []], rfl, ?_⟩
+  have hle : perfBodyCost [.branch (.laneLess 4)
+      [.op (.subgroup .shuffle 0 1 2 3 7)] []] ≤ 100 := by decide
+  have hdisc : perfBodyDisciplined [.branch (.laneLess 4)
+      [.op (.subgroup .shuffle 0 1 2 3 7)] []] = true := rfl
+  have hconv : perfBodyConvergent [.branch (.laneLess 4)
+      [.op (.subgroup .shuffle 0 1 2 3 7)] []] = false := rfl
+  have hstatic : perfStaticSizesOk tripleKernel = true := rfl
+  have hisAcc : (kernelDecision tripleKernel.base).isAccepted = true := rfl
+  exact perfCheck_nonConvergent _ _ _ 100 rfl rfl hstatic hisAcc hle hdisc
+    hconv
 
-/-- Counterprogram two: reading a buffer with an outstanding copy is refused. -/
-def PerfReadBeforeWaitAussage : Prop :=
-  ∃ (s : PerfState),
-    s.buffers = [8, 9] ∧ s.pending = [9] ∧ readAdmissible s 9 = false
+/-- Counterprogram six: a token that is never waited for is refused. -/
+def PerfUndisciplinedAussage : Prop :=
+  ∃ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
+    (body : PerfBody),
+    body = [.op (.asyncCopy .groupCopy 4 5 0 7)] ∧
+    perfKernelCheck kernel dispatch body = .refused .undisciplined
 
-theorem perfReadBeforeWait_refused : PerfReadBeforeWaitAussage := by
-  let s : PerfState := { buffers := [8, 9], pending := [9] }
-  refine ⟨s, rfl, rfl, ?_⟩
-  rfl
+theorem perfUndisciplined_refused : PerfUndisciplinedAussage := by
+  refine ⟨tripleKernel, tripleDispatch,
+    [.op (.asyncCopy .groupCopy 4 5 0 7)], rfl, ?_⟩
+  have hle : perfBodyCost [.op (.asyncCopy .groupCopy 4 5 0 7)] ≤ 100 := by
+    decide
+  have hconv : perfBodyConvergent
+      [.op (.asyncCopy .groupCopy 4 5 0 7)] = true := rfl
+  have hdisc : perfBodyDisciplined
+      [.op (.asyncCopy .groupCopy 4 5 0 7)] = false := rfl
+  have hstatic : perfStaticSizesOk tripleKernel = true := rfl
+  have hisAcc : (kernelDecision tripleKernel.base).isAccepted = true := rfl
+  exact perfCheck_undisciplined _ _ _ 100 rfl rfl hstatic hisAcc hle hconv
+    hdisc
 
-/-- Counterprogram three: a grid-wide barrier without every group resident
-    takes the else channel instead of hanging. -/
+/-- Counterprogram seven: a grid-wide barrier without a resident cooperative
+    dispatch takes the refusal instead of hanging. -/
 def PerfNonResidentGridAussage : Prop :=
-  ∃ (s : PerfState),
-    s.cooperative = true ∧ s.groupCount = 4 ∧ s.residentGroups = 2 ∧
-    evaluateGridBarrier s 7 = some (s, .elseCell 7)
+  ∃ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
+    (body : PerfBody),
+    dispatch.cooperative = false ∧ body = [.op (.gridBarrier 7)] ∧
+    perfKernelCheck kernel dispatch body = .refused .nonResidentGrid
 
 theorem perfNonResidentGrid_refused : PerfNonResidentGridAussage := by
-  let s : PerfState := { cooperative := true, groupCount := 4, residentGroups := 2 }
-  refine ⟨s, rfl, rfl, rfl, ?_⟩
-  have hne : ¬ gridBarrierAdmissible s = true := by
-    intro ht
-    obtain ⟨_, hres⟩ := (gridBarrierAdmissible_iff s).1 ht
-    have hle : (4:Nat) ≤ (2:Nat) := hres
-    omega
-  rw [evaluateGridBarrier, if_neg hne]
+  refine ⟨tripleKernel, default, [.op (.gridBarrier 7)], rfl, rfl, ?_⟩
+  have hle : perfBodyCost [.op (.gridBarrier 7)] ≤ 100 := by decide
+  have hconv : perfBodyConvergent [.op (.gridBarrier 7)] = true := rfl
+  have hdisc : perfBodyDisciplined [.op (.gridBarrier 7)] = true := rfl
+  have hstatic : perfStaticSizesOk tripleKernel = true := rfl
+  have hisAcc : (kernelDecision tripleKernel.base).isAccepted = true := rfl
+  have hnres : gridBarrierAdmissible default
+      (perfGroupCount tripleKernel) = false := rfl
+  exact perfCheck_nonResidentGrid _ _ _ 100 rfl rfl hstatic hisAcc hle hconv
+    hdisc rfl hnres
 
-/-- Counterprogram four: a warp pipeline with more stages than the row allows
-    is refused instead of hanging. -/
-def PerfHangingPipeAussage : Prop :=
-  ∃ (s : PerfState),
-    s.maxStages = 2 ∧ s.warpsPerGroup = 4 ∧
-    evaluatePipe s 2 2 5 7 = some (s, .elseCell 7)
-
-theorem perfHangingPipe_refused : PerfHangingPipeAussage := by
-  let s : PerfState := { maxStages := 2, warpsPerGroup := 4 }
-  refine ⟨s, rfl, rfl, ?_⟩
-  have hnot : ¬ (0 < 2 ∧ 0 < 2 ∧ 0 < 5 ∧ 5 ≤ (2:Nat) ∧
-      2 + 2 ≤ (4:Nat)) := by
-    omega
-  have hbad : pipeAdmissible s 2 2 5 = false := decide_eq_false hnot
-  rw [evaluatePipe, if_pos hbad]
-
-/-- The joint satisfiability of the accepted kernels: GEMM with cluster and
-    warpgroup operation, subgroup reduction and the copy pipeline. -/
+/-- The joint satisfiability of the accepted triple and its runs. -/
 def PerfKernelsErfuellbarAussage : Prop :=
-  PerfGemmKernelAussage ∧ PerfReductionKernelAussage ∧ PerfPipelineKernelAussage
+  PerfAcceptedTripleAussage ∧ PerfAcceptedRunsAussage
 
-/-- The joint refusal of the four counterprograms: divergent shuffle, read
-    before wait, non-resident grid barrier and hanging warp pipeline. -/
+/-- The joint refusal of the seven counterprograms. -/
 def PerfCounterRefusedAussage : Prop :=
-  PerfDivergentShuffleAussage ∧ PerfReadBeforeWaitAussage ∧
-    PerfNonResidentGridAussage ∧ PerfHangingPipeAussage
+  PerfMissingBoundAussage ∧ PerfFastMathAussage ∧ PerfInvalidSizeAussage ∧
+    PerfCostExceededAussage ∧ PerfDivergentShuffleAussage ∧
+    PerfUndisciplinedAussage ∧ PerfNonResidentGridAussage
 
 theorem perfKernels_erfuellbar : PerfKernelsErfuellbarAussage :=
-  ⟨perfGemm_erfuellbar, perfReduction_erfuellbar, perfPipeline_erfuellbar⟩
+  ⟨perfAcceptedTriple_erfuellbar, perfAcceptedRuns_erfuellbar⟩
 
 theorem perfCounter_refused : PerfCounterRefusedAussage :=
-  ⟨perfDivergentShuffle_refused, perfReadBeforeWait_refused,
-    perfNonResidentGrid_refused, perfHangingPipe_refused⟩
+  ⟨perfMissingBound_refused, perfFastMath_refused, perfInvalidSize_refused,
+    perfCostExceeded_refused, perfDivergentShuffle_refused,
+    perfUndisciplined_refused, perfNonResidentGrid_refused⟩
 
 end Gabbro.Core.Ast.LowLevel.PerfCells

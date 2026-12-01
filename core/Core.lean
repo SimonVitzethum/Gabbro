@@ -141,8 +141,13 @@ public import Core.Ast.LowLevel.Accel.Memory
 public import Core.Ast.LowLevel.Accel.PerfCells.Syntax
 public import Core.Ast.LowLevel.Accel.PerfCells.State
 public import Core.Ast.LowLevel.Accel.PerfCells.Meaning
+public import Core.Ast.LowLevel.Accel.PerfCells.Body
 public import Core.Ast.LowLevel.Accel.PerfCells.Obligations
 public import Core.Ast.LowLevel.Accel.PerfCells.Proofs
+public import Core.Ast.LowLevel.Accel.PerfCells.Checker
+public import Core.Ast.LowLevel.Accel.PerfCells.Runs
+public import Core.Ast.LowLevel.Accel.PerfCells.Traces
+public import Core.Ast.LowLevel.Accel.PerfCells.RunProofs
 public import Core.Ast.LowLevel.Accel.PerfCells.Kernels
 public import Core.Ast.LowLevel.Accel.PerfCells.Registry
 public import Core.Ast.Expression.ParallelAussagen

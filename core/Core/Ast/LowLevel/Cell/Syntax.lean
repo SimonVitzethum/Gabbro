@@ -42,6 +42,7 @@ def mmaFormatPrint : MmaFormat → PrintedToken
   | .f8 => lowWord 'f' "8"
   | .i8 => lowWord 'i' "8"
   | .tf32 => lowWord 't' "f32"
+  | .f4 => lowWord 'f' "4"
 
 def mmaFormatToken : MmaFormat → Token
   | .f16 => keyword "f16"
@@ -49,6 +50,7 @@ def mmaFormatToken : MmaFormat → Token
   | .f8 => keyword "f8"
   | .i8 => keyword "i8"
   | .tf32 => keyword "tf32"
+  | .f4 => keyword "f4"
 
 theorem mmaFormatPrint_value (f : MmaFormat) : (mmaFormatPrint f).value = mmaFormatToken f := by
   cases f <;> rfl

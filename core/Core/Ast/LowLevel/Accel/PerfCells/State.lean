@@ -2,56 +2,52 @@ module
 
 public import Core.Ast.LowLevel.Accel.PerfCells.Syntax
 public import Core.Ast.LowLevel.Accel.Meaning
+public import Core.Ast.LowLevel.Accel.Kernel
+public import Core.Ast.LowLevel.Accel.Dispatch.State
 
 @[expose] public section
 
 namespace Gabbro.Core.Ast.LowLevel.PerfCells
 
 open Gabbro.Core.Ast.LowLevel.Accel Katalog
+open Gabbro.Core.Ast.LowLevel.AccelDispatch
 
-/-- A performance-cell kernel declaration. The grid holds `gridSize` lanes in
-    groups of `groupSize`; `clusterSize` groups form one cluster (`1` without
-    clustering). A cooperative kernel may use the grid-wide barrier. The cost
-    bound is a checker clause: without it the declaration is refused. -/
-structure PerfKernel where
-  gridSize : Nat
-  groupSize : Nat
+/-- A performance kernel declaration. It extends the shared kernel declaration
+    (`KernelDecl`: grid and group sizes, the cost bound) with the cluster shape
+    of the launch: `clusterSize` groups form one cluster (`1` without
+    clustering) and `cooperative` records the cooperative launch. `fastMath`
+    is refused, never warned about. -/
+structure PerfKernelDecl where
+  base : KernelDecl
   clusterSize : Nat
   cooperative : Bool
   fastMath : Bool
-  costBound : Option Nat
 
-inductive PerfKernelRefusal where
-  | missingCostBound
-  | invalidSize
-  | fastMath
+/-- The static sizes of a performance kernel: the shared decision on the base
+    declaration plus positive ordered cluster sizes within the grid. The
+    subgroup size of the shared declaration is included, so the static stage
+    decides every size the shared decision needs. -/
+def perfStaticSizesOk (kernel : PerfKernelDecl) : Bool :=
+  decide (0 < kernel.base.gridSize ∧ 0 < kernel.base.groupSize ∧
+    0 < kernel.base.subgroupSize ∧ kernel.base.groupSize ≤ kernel.base.gridSize ∧
+    0 < kernel.clusterSize ∧ kernel.clusterSize ≤ kernel.base.gridSize)
 
-inductive PerfKernelDecision where
-  | accepted (kernel : PerfKernel)
-  | refused (reason : PerfKernelRefusal)
+/-- Whether the shared kernel decision accepts. -/
+def KernelDecision.isAccepted : KernelDecision → Bool
+  | .accepted _ => true
+  | .refused _ => false
 
-/-- The kernel decision is total: a cost bound, positive ordered sizes and no
-    fast-math are required. Fast-math is refused rather than warned about. -/
-def perfKernelDecision (kernel : PerfKernel) : PerfKernelDecision :=
-  match kernel.costBound with
-  | none => .refused .missingCostBound
-  | some _ =>
-      if kernel.fastMath = true then .refused .fastMath
-      else if 0 < kernel.gridSize ∧ 0 < kernel.groupSize ∧
-          kernel.groupSize ≤ kernel.gridSize ∧ 0 < kernel.clusterSize ∧
-          kernel.clusterSize ≤ kernel.gridSize then
-        .accepted kernel
-      else .refused .invalidSize
-
-/-- The neutral performance-cell part of the machine frame. `lanes` are the
-    lanes of the running group; `buffers` the held buffers and tiles;
-    `pending` those with outstanding asynchronous work; `tokens` the issued
-    tokens with their completion answer; `tokenDest` the destination each
-    token guards. Residency, row formats and pipe limits come from the
-    selected catalogue row, never from a raw number. -/
+/-- The neutral performance-cell part of the machine frame. The lanes of the
+    running group are the shared `GroupShape` of the accelerator machine; the
+    residency of the grid (`residentGroups`, `cooperative`) is a property of
+    the dispatch, never of this frame. `buffers` are the held buffers and
+    tiles; `pending` those with outstanding asynchronous work; `tokens` the
+    issued tokens with their completion answer; `tokenDest` the destination
+    each token guards. Row formats, the cluster size and pipe limits come from
+    the selected catalogue row, never from a raw number. -/
 structure PerfState where
   pc : Nat := 0
-  lanes : List Nat := []
+  group : GroupShape := ⟨[], 1⟩
   buffers : List Nat := []
   pending : List Nat := []
   tokens : List (Nat × Bool) := []
@@ -59,9 +55,7 @@ structure PerfState where
   nextToken : Nat := 0
   laneVals : Nat → Nat → Nat := fun _ _ => 0
   scalars : Nat → Nat := fun _ => 0
-  residentGroups : Nat := 0
   groupCount : Nat := 0
-  cooperative : Bool := false
   clusterSize : Nat := 1
   formats : List MmaFormat := []
   maxStages : Nat := 0
@@ -77,16 +71,20 @@ theorem subgroupPathAdmissible_iff (path : List BranchCondition) :
     subgroupPathAdmissible path = true ↔ uniformPathDecide path = true := by
   simp only [subgroupPathAdmissible]
 
-/-- An asynchronous copy is admitted when both buffers are held, the
-    destination has no outstanding work and the token is fresh. -/
+/-- An asynchronous copy is admitted when both buffers are held, neither has
+    outstanding work, and the token is fresh. The source is unreadable while
+    pending: no lane reads a buffer of an asynchronous copy before the wait of
+    its token. -/
 def copyAdmissible (s : PerfState) (src dst token : Nat) : Bool :=
   decide (s.buffers.contains src = true ∧ s.buffers.contains dst = true ∧
-    s.pending.contains dst = false ∧ token = s.nextToken)
+    s.pending.contains src = false ∧ s.pending.contains dst = false ∧
+    token = s.nextToken)
 
 theorem copyAdmissible_iff (s : PerfState) (src dst token : Nat) :
     copyAdmissible s src dst token = true ↔
       s.buffers.contains src = true ∧ s.buffers.contains dst = true ∧
-      s.pending.contains dst = false ∧ token = s.nextToken := by
+      s.pending.contains src = false ∧ s.pending.contains dst = false ∧
+      token = s.nextToken := by
   simp only [copyAdmissible, decide_eq_true_eq]
 
 /-- A wait names an issued token. Completion itself is a device answer read by
@@ -136,23 +134,25 @@ def clusterRankAdmissible (s : PerfState) (rank : Nat) : Bool :=
 def clusterSharedAdmissible (s : PerfState) (buf rank : Nat) : Bool :=
   decide (s.buffers.contains buf = true ∧ rank < s.clusterSize)
 
-/-- The grid-wide barrier is admitted only for a cooperative kernel whose
-    every group is resident within the row capacity. Otherwise the else
-    channel is taken; the barrier never hangs. -/
-def gridBarrierAdmissible (s : PerfState) : Bool :=
-  decide (s.cooperative = true ∧ s.groupCount ≤ s.residentGroups)
+/-- The grid-wide barrier is admitted only for a cooperative dispatch whose
+    every group is resident within the row capacity. Residency is a property of
+    the dispatch; otherwise the else channel is taken and the barrier never
+    hangs. -/
+def gridBarrierAdmissible (dispatch : AccelDispatchState) (groupCount : Nat) : Bool :=
+  decide (dispatch.cooperative = true ∧ groupCount ≤ dispatch.residentGroups)
 
-theorem gridBarrierAdmissible_iff (s : PerfState) :
-    gridBarrierAdmissible s = true ↔
-      s.cooperative = true ∧ s.groupCount ≤ s.residentGroups := by
+theorem gridBarrierAdmissible_iff (dispatch : AccelDispatchState) (groupCount : Nat) :
+    gridBarrierAdmissible dispatch groupCount = true ↔
+      dispatch.cooperative = true ∧ groupCount ≤ dispatch.residentGroups := by
   simp only [gridBarrierAdmissible, decide_eq_true_eq]
 
 /-- A matrix operation is admitted when the row names its format, the input
-    tiles are held, the accumulator tile has no outstanding work and the
+    tiles are held and free, the accumulator tile is held and free, and the
     token is fresh. -/
 def wgmmaAdmissible (s : PerfState) (format : MmaFormat) (aTile bDesc acc token : Nat) : Bool :=
   decide (s.formats.contains format = true ∧ s.buffers.contains aTile = true ∧
     s.buffers.contains bDesc = true ∧ s.buffers.contains acc = true ∧
+    s.pending.contains aTile = false ∧ s.pending.contains bDesc = false ∧
     s.pending.contains acc = false ∧ token = s.nextToken)
 
 theorem wgmmaAdmissible_iff (s : PerfState) (format : MmaFormat)
@@ -160,6 +160,7 @@ theorem wgmmaAdmissible_iff (s : PerfState) (format : MmaFormat)
     wgmmaAdmissible s format aTile bDesc acc token = true ↔
       s.formats.contains format = true ∧ s.buffers.contains aTile = true ∧
       s.buffers.contains bDesc = true ∧ s.buffers.contains acc = true ∧
+      s.pending.contains aTile = false ∧ s.pending.contains bDesc = false ∧
       s.pending.contains acc = false ∧ token = s.nextToken := by
   simp only [wgmmaAdmissible, decide_eq_true_eq]
 
