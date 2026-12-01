@@ -23,7 +23,7 @@ def SepElaborateAussage : Prop :=
   (elabFamilyNameString ['a', 'm', 'd', '_', 'r', 'd', 'n', 'a', '3'] = some .rdna ∧
     elabFamilyNameString ['i', 'n', 't', 'e', 'l', '_', 'x', 'e', '2'] = some .xe ∧
     elabFamilyNameString ['v', 'e', 'n', 'd', 'o', 'r'] = none ∧
-    (RenderFamily.rdna.documented = true ∧ RenderFamily.xe.documented = true)) ∧
+    (RenderFamily.documented .rdna = true ∧ RenderFamily.documented .xe = true)) ∧
   (∀ sigs kind name sig,
     elaborateSeparateMember sigs (.member kind name) = some sig →
       sig.name = name ∧ sig.kind = kind ∧
@@ -166,7 +166,7 @@ def SepNoWritableDispatchAussage : Prop :=
 def SepNoDispatchAfterUnloadAussage : Prop :=
   (∀ m mod m' out, sepStep m (.unload mod) = some (m', out) → out = .unloaded →
     ∀ code slot, slotOf m'.slots code = some slot → slot.origin ≠ some mod) ∧
-  (∀ m device code args fence m' out slot, sepStep m (.dispatch device code args fence) = some (m', out) →
+  (∀ m device code args fence m' out slot mod, sepStep m (.dispatch device code args fence) = some (m', out) →
     slotOf m.slots code = some slot → slot.origin = some mod → mod ∈ m.retired →
     out = .elseLaunch)
 
@@ -176,8 +176,10 @@ def SepNoDispatchAfterUnloadAussage : Prop :=
 def SepSatisfiableAussage : Prop :=
   ∃ prog image iface, assignOk prog = true ∧ familiesOk image = true ∧
     implementsOk image iface = true ∧
-    (∃ exec row provided region (moduleImage : ModuleImage) declared family,
-      loadForOk exec row provided .ioVirtual region moduleImage declared family = true) ∧
+    (∃ (exec : ExecutableState) (row : CodePublicationRow)
+      (provided : List (RenderFamily × Identifier)) (region : CodeRegion)
+      (image : ModuleImage) (declared : Identifier) (family : RenderFamily),
+      loadForOk exec row provided .ioVirtual region image declared family = true) ∧
     (∃ m steps m', GenuineTrace steps ∧ runSteps m steps = some m' ∧ machineChecks m')
 
 /-- The refused counterprogram of rule 1: one item in two images is refused, and a direct call
@@ -201,10 +203,14 @@ def SepRule3ErfuellbarAussage : Prop :=
 /-- The refused counterprogram of rule 4: a load for a family that does not provide the
     declared interface and a load with a writable alias still open are refused. -/
 def SepRule4ErfuellbarAussage : Prop :=
-  (∃ exec row provided region (image : ModuleImage) declared,
+  (∃ (exec : ExecutableState) (row : CodePublicationRow)
+    (provided : List (RenderFamily × Identifier)) (region : CodeRegion)
+    (image : ModuleImage) (declared : Identifier),
     provided.any (fun entry => decide (entry.1 = .xe) && entry.2.val == declared.val) = false ∧
     loadForOk exec row provided .ioVirtual region image declared .xe = false) ∧
-  (∃ exec row provided region (image : ModuleImage) declared alias,
+  (∃ (exec : ExecutableState) (row : CodePublicationRow)
+    (provided : List (RenderFamily × Identifier)) (region : CodeRegion)
+    (image : ModuleImage) (declared : Identifier) (alias : WritableAlias),
     exec.writableAlias region = some alias ∧
     loadForOk exec row provided .ioVirtual region image declared .rdna = false)
 
@@ -224,8 +230,9 @@ def SepRule5ErfuellbarAussage : Prop :=
 /-- The refused counterprogram of rule 6: retirement with an outstanding dispatch or a handle
     still out stays on `else kept` and `else busy`. -/
 def SepRule6ErfuellbarAussage : Prop :=
-  (∃ m mod, retireReady m.modules mod (⟨0, mod, 1⟩ :: m.pending) = false) ∧
-  (∃ m mod, m.modules.handlesBack mod = false →
+  (∃ (m : SepMachine) (mod : Nat),
+    retireReady m.modules mod (⟨0, mod, 1⟩ :: m.pending) = false) ∧
+  (∃ (m : SepMachine) (mod : Nat), m.modules.handlesBack mod = false →
     retireReady m.modules mod m.pending = false)
 
 /-- The runs are non-degenerate: a genuine trace of load, dispatch, fence and unload keeps the
