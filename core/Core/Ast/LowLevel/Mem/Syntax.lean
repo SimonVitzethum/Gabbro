@@ -32,6 +32,8 @@ inductive MemForm where
   | dmaFaultEntry
   | regionAt
   | deviceAt
+  | unmapIoSpace
+  | flushIoSpace
   deriving DecidableEq
 
 /-- Low-level memory-management leaves of the reference AST. Region operands
@@ -77,6 +79,10 @@ inductive MemTree : MemForm → Type where
   /-- `device at a len n as L in io else not_owned`: split the computed span from the device
       space `io` and hand it out as a device value with register layout `L`. -/
   | deviceAt (space address length layout handler : Identifier) : MemTree .deviceAt
+  /-- `unmap(ds, virt, n)` on a DMA space: clear the entries and take the revocation token. -/
+  | unmapIoSpace (domain : Identifier) (virt pages : Nat) : MemTree .unmapIoSpace
+  /-- `flush(name)` on a DMA space: complete the IOTLB invalidation and return the frames. -/
+  | flushIoSpace (name : Identifier) : MemTree .flushIoSpace
 
 def ioAtsPrint : Option Bool → List PrintedToken
   | none => []
@@ -172,6 +178,10 @@ def MemTree.printPieces : MemTree form → List PrintedToken
   | .deviceAt space address length layout handler =>
       [lowWord 'd' "evice", lowWord 'a' "t", address.print, lowWord 'l' "en", length.print,
         lowWord 'a' "s", layout.print, lowWord 'i' "n", space.print, lowWord 'e' "lse", handler.print]
+  | .unmapIoSpace domain virt pages =>
+      [lowWord 'u' "nmap", printOpen, domain.print, printComma, printInteger virt, printComma,
+        printInteger pages, printClose]
+  | .flushIoSpace name => [lowWord 'f' "lush", printOpen, name.print, printClose]
 
 /-- Exact productions over canonical tokens. Numbers use the decimal token and
     rights use the closed read/write/execute vocabulary. -/
@@ -223,6 +233,11 @@ def MemTree.production : MemTree form → List Token → Prop
       tokens = [keyword "device", keyword "at", .word address.val, keyword "len",
         .word length.val, keyword "as", .word layout.val, keyword "in", .word space.val,
         keyword "else", .word handler.val]
+  | .unmapIoSpace domain virt pages => fun tokens =>
+      tokens = [keyword "unmap", openParen, .word domain.val, comma, .natural virt, comma,
+        .natural pages, closeParen]
+  | .flushIoSpace name => fun tokens =>
+      tokens = [keyword "flush", openParen, .word name.val, closeParen]
 
 def MemParse (text : RawText) (tree : MemTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (tree : MemTree form) => tree.production tokens)) text tree

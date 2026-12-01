@@ -24,7 +24,9 @@ private theorem integerTypeDerivation :
   intro scope signed width interval rest valid closed
   exact WrittenType.printReads (.integer signed width interval) valid closed
 
-private theorem scalarType_am_ort (belongs : WrittenType → Prop)
+@[expose] public section
+
+theorem scalarType_am_ort (belongs : WrittenType → Prop)
     (ctx : Scope × Option (Ty .value)) : (typeUseForm ctx belongs).RegelAmOrt := by
   intro args
   change (((expr 0 args.val.value).code ++
@@ -32,34 +34,34 @@ private theorem scalarType_am_ort (belongs : WrittenType → Prop)
     some (.bindeWert 0 args.val.written.type false))
   simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
 
-private theorem scalarType_keine_invarianten (belongs : WrittenType → Prop)
+theorem scalarType_keine_invarianten (belongs : WrittenType → Prop)
     (ctx : Scope × Option (Ty .value))
     (args : {a : Surface.MutableLocalArgs ctx.1 ctx.2 // belongs a.written}) :
     ((typeUseForm ctx belongs).fragment args).klauseln.invariant = [] := by
   exact stmt_keine_invarianten (((Surface.mutableLocal ctx.1 ctx.2).tree args.val).2)
 
-private theorem scalarTypeParse (belongs : WrittenType → Prop) :
+theorem scalarTypeParse (belongs : WrittenType → Prop) :
     ∀ ctx, (typeUseForm ctx belongs).ParseAussage := by
   intro ctx args text pieces lexed production
   exact (Surface.mutableLocal_entry ctx.1 ctx.2).parse lexed production
 
-private theorem scalarTypeElaboriert (belongs : WrittenType → Prop) :
+theorem scalarTypeElaboriert (belongs : WrittenType → Prop) :
     ∀ ctx, (typeUseForm ctx belongs).ElaboriertAussage := by
   intro ctx platform args
   rfl
 
-private theorem scalarTypeRealisiert (belongs : WrittenType → Prop) :
+theorem scalarTypeRealisiert (belongs : WrittenType → Prop) :
     ∀ ctx, (typeUseForm ctx belongs).RealisiertAussage := by
   intro ctx platform args s running active live atPc
   exact (typeUseForm ctx belongs).realisiert (scalarType_am_ort belongs ctx) platform args
     s running active live atPc
 
-private theorem scalarTypeAnnahme (belongs : WrittenType → Prop) :
+theorem scalarTypeAnnahme (belongs : WrittenType → Prop) :
     ∀ ctx, (typeUseForm ctx belongs).AnnahmeAussage := by
   intro ctx
   exact Quellform.annahme (typeUseForm ctx belongs)
 
-private theorem scalarTypeIdeal (belongs : WrittenType → Prop) :
+theorem scalarTypeIdeal (belongs : WrittenType → Prop) :
     ∀ ctx, (typeUseForm ctx belongs).IdealAussage := by
   intro ctx
   refine ⟨scalarType_am_ort belongs ctx, ?_⟩
@@ -68,21 +70,23 @@ private theorem scalarTypeIdeal (belongs : WrittenType → Prop) :
   intro c s w plans u
   rfl
 
-private theorem scalarTypeEinheit (belongs : WrittenType → Prop) :
+theorem scalarTypeEinheit (belongs : WrittenType → Prop) :
     ∀ ctx, (typeUseForm ctx belongs).EinheitAussage := by
   intro ctx platform args
   exact ⟨rfl, ((typeUseForm ctx belongs).befehl args).kommutation⟩
 
-private theorem scalarTypeImpl (belongs : WrittenType → Prop) :
+theorem scalarTypeImpl (belongs : WrittenType → Prop) :
     ∀ ctx, (typeUseForm ctx belongs).ImplAussage := by
   intro ctx args c s w plans u
   rfl
 
-private theorem scalarTypeErhaltung (belongs : WrittenType → Prop) :
+theorem scalarTypeErhaltung (belongs : WrittenType → Prop) :
     ∀ ctx, (typeUseForm ctx belongs).ErhaltungsAussage := by
   intro ctx
   exact Quellform.erhaltung (typeUseForm ctx belongs)
     (fun args => scalarType_keine_invarianten belongs ctx args)
+
+end
 
 private theorem scalarTypeUseAussage : LocalTypeUseAussage :=
   ⟨⟨.bool, trivial⟩, scalarTypeParse anyTypeUse, scalarTypeElaboriert anyTypeUse,
