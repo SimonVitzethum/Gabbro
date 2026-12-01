@@ -190,11 +190,10 @@ def evaluateDraw (s : RenderState) (pipe groups handler : Nat) :
   if drawAdmissible s pipe groups = false then
     some (s, .elseRender handler)
   else
-    let next : RenderState :=
-      { advanceDispatch s with dispatch :=
-        { s.dispatch with submitted :=
-          ⟨pipe, ⟨pipe, s.dispatch.layout⟩, ⟨pipe, s.dispatch.layout⟩, groups⟩ ::
-            s.dispatch.submitted } }
+    let disp := { (advanceDispatch s).dispatch with submitted :=
+      ⟨pipe, ⟨pipe, s.dispatch.layout⟩, ⟨pipe, s.dispatch.layout⟩, groups⟩ ::
+        s.dispatch.submitted }
+    let next : RenderState := { advanceDispatch s with dispatch := disp }
     some (next, .drawSubmitted pipe groups)
 
 /-- Completing a draw is the device answer of the dispatch machine: the fence
@@ -207,11 +206,10 @@ def evaluateDrawCompletion (s : RenderState) (pipe handler : Nat) :
   | none => some (s, .elseRender handler)
   | some entry =>
       if s.dispatch.completionAnswer = true ∧ s.dispatch.fenceValue ≥ entry.fence then
-        let next : RenderState :=
-          { advanceDispatch s with dispatch :=
-            { s.dispatch with
-              submitted := s.dispatch.submitted.filter (fun e => e.device != pipe)
-              completed := entry :: s.dispatch.completed } }
+        let disp := { (advanceDispatch s).dispatch with
+          submitted := s.dispatch.submitted.filter (fun e => e.device != pipe)
+          completed := entry :: s.dispatch.completed }
+        let next : RenderState := { advanceDispatch s with dispatch := disp }
         some (next, .drawCompleted entry.device entry.fence)
       else if s.dispatch.budget = 0 then
         some (advanceDispatch s, .elseRender handler)

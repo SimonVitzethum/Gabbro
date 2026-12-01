@@ -185,23 +185,54 @@ theorem render_targetsWrittenOnly : RenderTargetsWrittenOnlyAussage := by
 
 theorem render_indexInBounds : RenderIndexInBoundsAussage := by
   intro s geom hAdm i hMem
-  simp only [rasterReads, rasterEmitted] at hMem ⊢
-  simp only [geometryAdmissible] at hAdm
   cases hGet : s.geometries[geom]? with
   | none =>
-      simp only [hGet] at hAdm
-      cases hAdm
+      simp only [geometryAdmissible, hGet] at hAdm
   | some decl =>
-      simp only [hGet, Bool.and_eq_true] at hAdm
-      rcases hAdm with ⟨⟨hCounts, hIndices⟩, _, _⟩
-      have hAll := (indicesInRange_iff decl).1 hIndices
-      simp only [hGet] at hMem
-      exact hAll i hMem
+      have hMem' : i ∈ bodyIndices decl.body := by
+        simp only [rasterReads, hGet] at hMem
+        exact hMem
+      have hEmit : rasterEmitted s geom = bodyEmitV decl.body := by
+        simp only [rasterEmitted, hGet]
+      rw [hEmit]
+      have hIndices : indicesInRange decl = true := by
+        simp only [geometryAdmissible, hGet] at hAdm
+        cases h1 : countsUnderMax decl with
+        | false =>
+            simp only [h1, Bool.false_and] at hAdm
+            cases hAdm
+        | true =>
+            simp only [h1, Bool.true_and] at hAdm
+            cases h2 : indicesInRange decl with
+            | false =>
+                simp only [h2, Bool.false_and] at hAdm
+                cases hAdm
+            | true =>
+                exact h2
+      exact (indicesInRange_iff decl).1 hIndices i hMem'
 
 theorem render_countsOnce : RenderCountsOnceAussage := by
   intro s geom decl hGet hAdm
-  simp only [geometryAdmissible, hGet, Bool.and_eq_true] at hAdm
-  rcases hAdm with ⟨⟨_, _⟩, hOnce, _⟩
+  simp only [geometryAdmissible, hGet] at hAdm
+  have hOnce : countsOnceUniform decl = true := by
+    cases h1 : countsUnderMax decl with
+    | false =>
+        simp only [h1, Bool.false_and] at hAdm
+        cases hAdm
+    | true =>
+        simp only [h1, Bool.true_and] at hAdm
+        cases h2 : indicesInRange decl with
+        | false =>
+            simp only [h2, Bool.false_and] at hAdm
+            cases hAdm
+        | true =>
+            simp only [h2, Bool.true_and] at hAdm
+            cases h3 : countsOnceUniform decl with
+            | false =>
+                simp only [h3, Bool.false_and] at hAdm
+                cases hAdm
+            | true =>
+                exact h3
   exact (countsOnceUniform_iff decl).1 hOnce
 
 theorem render_completion : RenderCompletionAussage := by
@@ -284,19 +315,15 @@ theorem render_satisfiable : RenderSatisfiableAussage := by
         ⟨.less, true, 1⟩, [⟨1, .alpha⟩], some 100, some 50⟩] }
   let next : RenderState :=
     { advanceDispatch mid with dispatch :=
-      { mid.dispatch with submitted :=
+      { (advanceDispatch mid).dispatch with submitted :=
         [⟨0, ⟨0, mid.dispatch.layout⟩, ⟨0, mid.dispatch.layout⟩, 3⟩] } }
+  let sNext : RenderState :=
+    { next with dispatch :=
+      { next.dispatch with fenceValue := 3, completionAnswer := true, budget := 1 } }
   let done : RenderState :=
-    { advanceDispatch
-        { next with dispatch :=
-          { next.dispatch with fenceValue := 3, completionAnswer := true, budget := 1 } } with
-      dispatch :=
-        { (advanceDispatch
-            { next with dispatch :=
-              { next.dispatch with fenceValue := 3, completionAnswer := true,
-                budget := 1 } }).dispatch with
-          submitted := [], completed :=
-            [⟨0, ⟨0, next.dispatch.layout⟩, ⟨0, next.dispatch.layout⟩, 3⟩] } }
+    { advanceDispatch sNext with dispatch :=
+      { (advanceDispatch sNext).dispatch with submitted := [], completed :=
+        [⟨0, ⟨0, next.dispatch.layout⟩, ⟨0, next.dispatch.layout⟩, 3⟩] } }
   refine ⟨s, mid, next, done, by decide, by decide, by decide, by decide, by decide,
     by decide, by decide, by decide, by decide, by decide, by decide⟩
 
