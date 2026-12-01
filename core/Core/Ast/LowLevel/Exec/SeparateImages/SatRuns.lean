@@ -126,24 +126,34 @@ theorem sepWitness_genuine : GenuineTrace sepWitnessSteps := by
   rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · simp only [sepWitnessLoad, GenuineStep]
     exact ⟨by decide, rfl, by decide, by decide, rfl⟩
-  · simp only [GenuineStep]
-    trivial
-  · simp only [GenuineStep]
-    trivial
-  · simp only [GenuineStep]
-    trivial
-  · simp only [GenuineStep]
-    trivial
-  · simp only [GenuineStep]
-    trivial
-  · simp only [GenuineStep]
-    trivial
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
+  · exact True.intro
 
 theorem sepWitness_checks : machineChecks sepWitnessFinal := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> intro _ _ _ hmem <;> cases (List.not_mem_nil hmem)
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro a b c h
+    cases (List.not_mem_nil h)
+  · intro s h
+    cases (List.not_mem_nil h)
+  · intro a h s hs
+    cases (List.not_mem_nil hs)
+  · intro a b c h
+    cases (List.not_mem_nil h)
 
 theorem sepInitial_checks : machineChecks sepInitial := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> intro _ _ _ hmem <;> cases (List.not_mem_nil hmem)
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro a b c h
+    cases (List.not_mem_nil h)
+  · intro s h
+    cases (List.not_mem_nil h)
+  · intro a h s hs
+    cases (List.not_mem_nil hs)
+  · intro a b c h
+    cases (List.not_mem_nil h)
 
 theorem sepLinkCompose : SepLinkComposeAussage := by
   intro m steps m' hchecks hgen hrun
@@ -169,8 +179,9 @@ theorem sepNoWritableDispatch : SepNoWritableDispatchAussage := by
   cases hslot : slotOf m.slots code with
   | none =>
     simp only [sepStep, hslot] at hstep
-    have hm : m' = m := (congrArg Prod.fst (Option.some_inj.mp hstep)).symm
-    subst hm
+    have hpair := Option.some_inj.mp hstep
+    have ho : out = .elseLaunch := (congrArg Prod.snd hpair).symm
+    rw [ho] at hout
     cases hout
   | some slot =>
     exact ⟨slot, hslot, sepStep_dispatch_clean m device code args fence m' out slot
@@ -199,7 +210,8 @@ theorem sepRuns_erfuellbar : SepRunsErfuellbarAussage := by
   · exact ⟨_, List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl))), _, _, _, rfl⟩
   · exact ⟨_, List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr
       (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr
-        (Or.inr (List.mem_cons.mpr (Or.inl rfl))))))))))), _, rfl⟩
+        (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr
+          (Or.inl rfl))))))))))))), _, rfl⟩
   · exact ⟨sepInitial, 0, sepInitial, rfl, rfl⟩
 
 end Gabbro.Core.Ast.LowLevel.SeparateImages
