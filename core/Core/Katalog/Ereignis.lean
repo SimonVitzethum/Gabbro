@@ -46,6 +46,14 @@ def ZielDaten.unterstuetzt (z : ZielDaten) : Unterbrechung → Prop
   | .nmi => .nichtMaskierbar ∈ z.controller.arten
   | .machineCheck => .maschinenpruefung ∈ z.controller.arten
 
+instance (z : ZielDaten) (u : Unterbrechung) : Decidable (z.unterstuetzt u) := by
+  cases u with
+  | maskierbar line priority =>
+    exact inferInstanceAs
+      (Decidable (line < z.controller.vektoren ∧ priority < z.controller.prioritaetsStufen))
+  | nmi => exact inferInstanceAs (Decidable (.nichtMaskierbar ∈ z.controller.arten))
+  | machineCheck => exact inferInstanceAs (Decidable (.maschinenpruefung ∈ z.controller.arten))
+
 /-- Meaning preservation per row: on the x86 row every maskable line below 256 with
     priority below 256 is supported, as the former controller row decided. -/
 theorem x86_unterstuetzt_maskierbar (line priority : Nat) :
