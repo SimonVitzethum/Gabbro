@@ -14,6 +14,11 @@ namespace Gabbro.Core.Model
 
 open Gabbro.Core.Ref
 
+theorem eventOk_guard {p : Program} {k : Book} {s : Sys} {r : Step}
+    (h : eventOk p k s (some (.visible r)) = true) : guardB k p.ctDuration p.budget s.ref r = true := by
+  simp only [eventOk, Bool.and_eq_true] at h
+  exact h.1
+
 theorem mem_views {p : Program} {s : Sys} {c : Ctx} (hc : c < s.next) : (c, ctxView p s c) ∈ views p s :=
   List.mem_map.mpr ⟨c, List.mem_range.mpr hc, rfl⟩
 

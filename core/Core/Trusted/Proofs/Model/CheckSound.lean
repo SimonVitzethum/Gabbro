@@ -169,6 +169,7 @@ theorem lockB_sound {budget : Domain → Option Nat} {k : Book} {s : State} {r :
 theorem askB_sound {s : State} {r : Step} (h : askB s r = true) : askProvenanceAt s r := by
   cases r with
   | recv c m => (simp only [askB, decide_eq_true_eq] at h; exact h)
+  | ask c qid => (simp only [askB, decide_eq_true_eq] at h; exact h)
   | _ => exact True.intro
 
 theorem deviceB_sound {s : State} {r : Step} (h : deviceB s r = true) : devicePhaseAt s r := by

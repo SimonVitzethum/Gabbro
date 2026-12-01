@@ -47,6 +47,7 @@ inductive Op where
   | halt
   /-- Start a new context at instruction `entry` in domain `d`; its name goes to register `r`. -/
   | spawn (entry : Nat) (d : Domain) (r : Nat)
+  /-- Wait until the context named by `other` has ended by `halt`. -/
   | join (other : Val)
   | switchDomain (d : Domain)
   /-- Read the clock into register `r`; the reading is chosen by the outside. -/

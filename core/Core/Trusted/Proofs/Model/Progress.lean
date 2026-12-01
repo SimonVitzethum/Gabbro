@@ -80,7 +80,7 @@ theorem good_step {p : Program} {s t : Sys} {e : Option Ev} (hg : Good p s) (h :
             exact fun hx => hx⟩
       | refused hr hi ho hng =>
           obtain ⟨hev, _⟩ := unique _ _ _ (view_go hr hi ho) hr.2.2.2
-          exact absurd (guardB_sound hinv hev) hng
+          exact absurd (guardB_sound hinv (eventOk_guard hev)) hng
       | failed hr hi ho => exact (notBad _ (view_fail hr hi ho) hr.2.2.2).elim
       | fellOff hr hi => exact (notBad _ (view_fellOff hr hi) hr.2.2.2).elim
       | crash _ _ hgc =>
@@ -119,7 +119,7 @@ theorem good_progress {p : Program} {s : Sys} (hg : Good p s) (hnf : ¬ s.Final)
           refine ⟨e0, t0, step_of_view hh (List.mem_range.mp hcr) hv ?_⟩
           intro r hr
           subst hr
-          exact guardB_sound hinv hmatch.1
+          exact guardB_sound hinv (eventOk_guard hmatch.1)
       · cases hmatch
 
 /-- The records of the start state cover it. -/
