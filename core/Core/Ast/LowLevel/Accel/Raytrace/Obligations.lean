@@ -264,8 +264,7 @@ def RtMemoryIsolationAussage : Prop :=
       regions[index]? = some region → region.secret = true →
       (region.space = .group ∨ region.space = AccelMemClass.«private») →
       (eraseGroupEnd regions)[index]? =
-        some { region with extent := ⟨region.extent.von, region.extent.von⟩,
-          cleared := true }) ∧
+        some { region with extent := ⟨region.extent.von, region.extent.von⟩, cleared := true }) ∧
   (∀ (regions : List AccelRegion) (index : Nat) (region : AccelRegion),
       regions[index]? = some region →
       (region.secret = false ∨
@@ -315,9 +314,7 @@ def RaytracePathtracerErfuellbarAussage : Prop :=
     evaluateTrace (releasePayload s5) 12 1 true .accept 1 99 =
       some (s6, .hitAccepted 0) ∧
     evaluateTraceCompletion
-      { s6 with dispatch :=
-        { s6.dispatch with fenceValue := 6, completionAnswer := true,
-          budget := 1 } } 12 99 =
+      { s6 with dispatch := { s6.dispatch with fenceValue := 6, completionAnswer := true, budget := 1 } } 12 99 =
       some (done, .hitAccepted 6) ∧
     evaluateReorder keys [7, 8] 99 = some (rtReorderHits keys [7, 8], .reordered)
 
