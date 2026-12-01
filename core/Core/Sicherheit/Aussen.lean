@@ -34,18 +34,24 @@ def EigeneGriffe (s : Zustand L Ort Wert Raum Lok Grund) (c : Kontext) (q : Frag
   ∀ z ∈ q.zugriffe, s.buchung.aussengriff c z.handle z.right
 
 /-- Each committed operation holds the handles it uses and validates in its own commit view.
-    A mediated operation can fail under another admissible policy. An unmediated commit has
-    no such atomic failure branch, so its authorisation must survive every admissible view. -/
+    A mediated arrival through a fixing row revalidates through the row: its answer equals the
+    atomic row answer, so it is valid at commit under every admissible policy that reproduces
+    it. Arrivals from other outside software (firmware, foreign callers) are unbounded outside
+    events: their answers need not equal the atomic row answer, so no snapshot revalidation
+    follows from the row for them — their evidence is checked at consumption instead.
+    An unmediated commit has no such atomic failure branch, so its authorisation must survive
+    every admissible view through its own atomic witness. -/
 def CommitImSchritt (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
     (H : Umgebung) (ρ : Lauf E) (t : Nat) (vor : Zustand L Ort Wert Raum Lok Grund)
     (spur : SchrittSpur Ort Wert) (nach : Zustand L Ort Wert Raum Lok Grund) : Prop :=
     (∀ e ∈ spur.aussen, ∀ a, ErfolgreicherCommit e a →
       (∃ c, c.nummer = a.context ∧ EigeneGriffe vor c a.question) ∧
-      Aussen.GueltigBeiCommit E.maschine.katalog.plattform (H.politik.sicht t vor.verlauf) a.question ∧
-      ∀ H', AussenHistorie E ρ H' vor.verlauf →
-        H'.politik.antwort t vor.verlauf a.question = .antwort a.reply →
-        Aussen.GueltigBeiCommit E.maschine.katalog.plattform
-          (H'.politik.sicht t vor.verlauf) a.question) ∧
+      (wirdFixiert E.maschine.katalog a.question →
+        Aussen.GueltigBeiCommit E.maschine.katalog.plattform (H.politik.sicht t vor.verlauf) a.question ∧
+        ∀ H', AussenHistorie E ρ H' vor.verlauf →
+          H'.politik.antwort t vor.verlauf a.question = .antwort a.reply →
+          Aussen.GueltigBeiCommit E.maschine.katalog.plattform
+            (H'.politik.sicht t vor.verlauf) a.question)) ∧
     ∃ neu, NeueWirkungen vor nach spur neu ∧
       ∀ e, Wirkung.aussen e ∈ neu →
         KannSchreiten ρ.hw t e.kontext vor ∧ EigeneGriffe vor e.kontext e.frage ∧
