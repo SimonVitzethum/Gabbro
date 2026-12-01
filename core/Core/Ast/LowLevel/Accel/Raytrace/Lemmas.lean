@@ -29,17 +29,17 @@ theorem rtZip_map_snd_of_length_eq (keys hits : List Nat)
 theorem rtInsert_perm (key : Nat × Nat) (l : List (Nat × Nat)) :
     (rtInsert key l).Perm (key :: l) := by
   induction l with
-  | nil => exact Perm.refl _
+  | nil => exact List.Perm.refl _
   | cons head tail ih =>
       by_cases hc : key.1 ≤ head.1
       · simp only [rtInsert, hc, if_true]
-        exact Perm.refl _
+        exact List.Perm.refl _
       · simp only [rtInsert, hc, if_false]
         exact ((List.perm_cons head).mpr ih).trans (List.Perm.swap _ _ _)
 
 theorem rtSort_perm (l : List (Nat × Nat)) : (rtSort l).Perm l := by
   induction l with
-  | nil => exact Perm.refl _
+  | nil => exact List.Perm.refl _
   | cons head tail ih =>
       exact (rtInsert_perm head (rtSort tail)).trans ((List.perm_cons head).mpr ih)
 
