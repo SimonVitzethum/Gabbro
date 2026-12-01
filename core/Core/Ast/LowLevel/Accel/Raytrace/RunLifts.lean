@@ -84,8 +84,8 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
   | cons head rest ih =>
       intro pre op mid out hmem hchan hclose decl body hGet hBody hclaim
         hok
-      generalize hstep : rtTraceStep s head = p
-      rcases p with ⟨midS, outS⟩
+      obtain ⟨midS, outS, hstep⟩ : ∃ a b, rtTraceStep s head = (a, b) :=
+        ⟨(rtTraceStep s head).1, (rtTraceStep s head).2, rfl⟩
       have hunfold : rtRunTraces s (head :: rest) =
           (s, head, midS, outS) :: rtRunTraces midS rest := by
         simp only [rtRunTraces, hstep]
@@ -147,8 +147,8 @@ theorem rtMemoryIsolation_run : RtMemoryIsolationRunAussage := by
       exact (List.not_mem_nil hmem).elim
   | cons head rest ih =>
       intro pre op mid out hmem hchan
-      generalize hstep : rtTraceStep s head = p
-      rcases p with ⟨midS, outS⟩
+      obtain ⟨midS, outS, hstep⟩ : ∃ a b, rtTraceStep s head = (a, b) :=
+        ⟨(rtTraceStep s head).1, (rtTraceStep s head).2, rfl⟩
       have hunfold : rtRunTraces s (head :: rest) =
           (s, head, midS, outS) :: rtRunTraces midS rest := by
         simp only [rtRunTraces, hstep]
@@ -196,9 +196,11 @@ theorem rtDepthBoundRun_erfuellbar : RtDepthBoundRunErfuellbarAussage := by
       evaluateTrace rtWitnessState 5 0 true .accept 0 7 = some (mid, out) ∧
       out = .hitAccepted 0 ∧
       mid.depth = rtWitnessState.depth + (bodyTraceCalls [] + 1) :=
-    ⟨_, _, by simp only [evaluateTrace, hAdm, reduceCtorEq, if_false, hGet,
-      hBody, executeHit, hClaim, hOk, eq_self_iff_true, reduceCtorEq,
-      if_false, if_true, RtOutcome.channel], by rfl, by rfl⟩
+    ⟨_, _, by
+      simp only [evaluateTrace, hAdm, reduceCtorEq, if_false, hGet, hBody,
+        executeHit, hClaim, hOk, eq_self_iff_true, reduceCtorEq, if_false,
+        if_true, RtOutcome.channel]
+      rfl, by rfl, by rfl⟩
   have hstep : rtTraceStep rtWitnessState rtWitnessOp = (mid, out) := by
     simp only [rtTraceStep, rtWitnessOp, hev]
   have hrun : rtRunTraces rtWitnessState [rtWitnessOp] =
@@ -221,7 +223,9 @@ theorem rtDepthBoundRun_refused : RtDepthBoundRunRefusedAussage := by
   have hAdm : traceAdmissible rtRefusedState 5 = false := rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateTrace rtRefusedState 5 0 true .accept 0
       7 = some (mid, .elseChannel 7) :=
-    ⟨_, by simp only [evaluateTrace, hAdm, if_true]⟩
+    ⟨_, by
+      simp only [evaluateTrace, hAdm, if_true]
+      rfl⟩
   have hstep : rtTraceStep rtRefusedState rtWitnessOp =
       (mid, .elseChannel 7) := by
     simp only [rtTraceStep, rtWitnessOp, hev]
@@ -251,9 +255,11 @@ theorem rtMemoryIsolationRun_erfuellbar :
       evaluateTrace rtWitnessState 5 0 true .accept 0 7 = some (mid, out) ∧
       out = .hitAccepted 0 ∧
       mid.depth = rtWitnessState.depth + (bodyTraceCalls [] + 1) :=
-    ⟨_, _, by simp only [evaluateTrace, hAdm, reduceCtorEq, if_false, hGet,
-      hBody, executeHit, hClaim, hOk, eq_self_iff_true, reduceCtorEq,
-      if_false, if_true, RtOutcome.channel], by rfl, by rfl⟩
+    ⟨_, _, by
+      simp only [evaluateTrace, hAdm, reduceCtorEq, if_false, hGet, hBody,
+        executeHit, hClaim, hOk, eq_self_iff_true, reduceCtorEq, if_false,
+        if_true, RtOutcome.channel]
+      rfl, by rfl, by rfl⟩
   have hchan : out.channel = none := by
     rw [hout]
     rfl
@@ -279,7 +285,9 @@ theorem rtMemoryIsolationRun_refused : RtMemoryIsolationRunRefusedAussage := by
   have hAdm : traceAdmissible rtRefusedState 5 = false := rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateTrace rtRefusedState 5 0 true .accept 0
       7 = some (mid, .elseChannel 7) :=
-    ⟨_, by simp only [evaluateTrace, hAdm, if_true]⟩
+    ⟨_, by
+      simp only [evaluateTrace, hAdm, if_true]
+      rfl⟩
   have hstep : rtTraceStep rtRefusedState rtWitnessOp =
       (mid, .elseChannel 7) := by
     simp only [rtTraceStep, rtWitnessOp, hev]
