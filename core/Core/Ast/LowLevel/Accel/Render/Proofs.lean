@@ -153,14 +153,14 @@ theorem render_completion : RenderCompletionAussage := by
         have hmem : found ∈ s.submitted := List.mem_of_find?_eq_some hfind
         have hpred : found.1 == pipe = true :=
           List.find?_some (p := fun e : Nat × Nat => e.1 == pipe) hfind
-        refine ⟨?_, beq_iff_eq.mp hpred, hready.2, ?_⟩
-        · exact hmem
-        · exact List.Mem.head _
-      · simp only [if_neg hready] at heval
+        have hfst : found.1 = pipe := beq_iff_eq.mp hpred
+        have hlast : found ∈ found :: s.completed := List.Mem.head _
+        exact ⟨hmem, hfst, hready.2, hlast⟩
+      · simp only [hready] at heval
         by_cases hb : s.budget = 0
-        · simp only [if_pos hb] at heval
+        · simp only [hb] at heval
           cases heval
-        · simp only [if_neg hb] at heval
+        · simp only [hb] at heval
           cases heval
 
 theorem render_budget : RenderBudgetAussage := by
