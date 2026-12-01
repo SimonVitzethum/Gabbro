@@ -43,13 +43,17 @@ def Temporal (x : Execution) : Prop :=
   (∀ a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2,
       x.Created a base size1 gen o1 l1 k1 p1 → x.Created b base size2 gen o2 l2 k2 p2 → a = b)
 
-/-- Allocations do not overlap: of two cells with overlapping extents, the life of one ends before the
-    other is created. -/
+/-- The cell `(base, gen)` is freed by event `f`. -/
+def Execution.Frees (x : Execution) (f base gen : Nat) : Prop :=
+  ∃ c h d, x.event f = some (.free c h d) ∧ h.base = base ∧ h.gen = gen
+
+/-- Allocations do not overlap: of two cells with overlapping extents, one is freed before the other is
+    created; a quarantined or revoked cell is never reused. -/
 def Disjoint (x : Execution) : Prop :=
   ∀ a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2,
     x.Created a b1 s1 g1 o1 l1 k1 p1 → x.Created b b2 s2 g2 o2 l2 k2 p2 → a ≠ b →
     b1 < b2 + s2 → b2 < b1 + s1 →
-    (∃ f, x.Ends f b1 g1 ∧ Hb x f b) ∨ (∃ f, x.Ends f b2 g2 ∧ Hb x f a)
+    (∃ f, x.Frees f b1 g1 ∧ Hb x f b) ∨ (∃ f, x.Frees f b2 g2 ∧ Hb x f a)
 
 /-- Race freedom in the C11 sense: two conflicting accesses of different contexts, one of which writes
     and one of which is non-atomic, are ordered by happens-before. -/

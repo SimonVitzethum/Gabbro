@@ -17,8 +17,8 @@ open Gabbro.Core.Ref
 
 /-- A finite run. `event i` is the `i`-th event for `i < size`. `po` is program order. `handoff i j`
     says that the acquire `j` takes the lock that the release `i` gave up, that the requirement `j` takes the
-    point that the mark `i` reached, that the receiver of the grant `i` acts in `j`, or
-    that the crash `j` comes after `i`. `domain0 c` is the domain
+    point that the mark `i` reached, that the receiver of the grant `i` acts in `j`, that the crash `j` comes after `i`, or
+    that the allocation `j` reuses memory the free `i` released. `domain0 c` is the domain
     context `c` starts in. -/
 structure Execution where
   size : Nat
@@ -30,7 +30,8 @@ structure Execution where
 /-- Synchronises-with: a releasing write read by an acquiring read; a lock hand-over; a spawn before
     every event of the new context; the end of a context before its join; a question before an
     answer to it. A lock hand-over, a marked point handed to a requirement of it a handle handed to
-    another context and the order of every event before a crash are `handoff`. -/
+    another context the order of every event before a crash and the
+    reuse of freed memory are `handoff`. -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i) ∨
@@ -48,7 +49,8 @@ inductive Hb (x : Execution) : Nat → Nat → Prop where
 /-- The run is well formed: events exist exactly below `size`; program order is a strict total order
     on the events of each context and relates only events of one context; a hand-over goes from a
     release to an acquire of the same lock, from a mark to a requirement of the same point, from a grant to an event of
-    the receiving context, or from any event to a crash; no event happens before itself. -/
+    the receiving context, from any event to a crash, or from a free to a later
+    allocation that reuses its memory; no event happens before itself. -/
 structure Execution.WellFormed (x : Execution) : Prop where
   domain : ∀ i, (x.event i).isSome = true ↔ i < x.size
   poSameCtx : ∀ i j e1 e2, x.po i j → x.event i = some e1 → x.event j = some e2 → e1.ctx = e2.ctx
@@ -60,7 +62,8 @@ structure Execution.WellFormed (x : Execution) : Prop where
     (∃ c c' l rank, x.event i = some (.lockRelease c l) ∧ x.event j = some (.lockAcquire c' l rank)) ∨
     (∃ c c' p, x.event i = some (.mark c p) ∧ x.event j = some (.require c' p)) ∨
     (∃ c d h a e, x.event i = some (.grant c d h a) ∧ x.event j = some e ∧ e.ctx = d) ∨
-    ((∃ e, x.event i = some e) ∧ x.event j = some .crash)
+    ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
+    ((∃ c h d, x.event i = some (.free c h d)) ∧ ∃ c b s g o l k p d, x.event j = some (.alloc c b s g o l k p d))
   hbIrrefl : ∀ i, ¬ Hb x i i
 
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/
