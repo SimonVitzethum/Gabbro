@@ -143,10 +143,12 @@ def evaluateCopy (s : PerfState) (src dst token handler : Nat) :
   if copyAdmissible s src dst token = false then
     some (s, .elseCell handler)
   else
-    some ({ s with pc := s.pc + 1, pending := dst :: s.pending,
-      tokens := (token, false) :: s.tokens,
-      tokenDest := (token, dst) :: s.tokenDest, nextToken := s.nextToken + 1 },
-      .issued token dst)
+    some ({ s with
+      pc := s.pc + 1
+      pending := dst :: s.pending
+      tokens := (token, false) :: s.tokens
+      tokenDest := (token, dst) :: s.tokenDest
+      nextToken := s.nextToken + 1 }, .issued token dst)
 
 /-- The device answer completes one issued token. -/
 def tokenArrive (s : PerfState) (token : Nat) : PerfState :=
@@ -163,8 +165,9 @@ def evaluateWait (s : PerfState) (token handler : Nat) :
       | none => some (s, .elseCell handler)
       | some (_, done) =>
           if done = true then
-            some ({ s with pc := s.pc + 1,
-              pending := s.pending.filter (fun b => b != dst),
+            some ({ s with
+              pc := s.pc + 1
+              pending := s.pending.filter (fun b => b != dst)
               tokenDest := s.tokenDest.filter (fun p => p.1 != token) },
               .waited token dst)
           else some (s, .pending)
@@ -203,10 +206,12 @@ def evaluateWgmma (s : PerfState) (format : MmaFormat)
   if wgmmaAdmissible s format aTile bDesc acc token = false then
     some (s, .elseCell handler)
   else
-    some ({ s with pc := s.pc + 1, pending := acc :: s.pending,
-      tokens := (token, false) :: s.tokens,
-      tokenDest := (token, acc) :: s.tokenDest, nextToken := s.nextToken + 1 },
-      .issued token acc)
+    some ({ s with
+      pc := s.pc + 1
+      pending := acc :: s.pending
+      tokens := (token, false) :: s.tokens
+      tokenDest := (token, acc) :: s.tokenDest
+      nextToken := s.nextToken + 1 }, .issued token acc)
 
 /-- A hang-free pipe is recorded and steps; anything else takes the refusal
     channel instead of hanging. -/
@@ -215,7 +220,8 @@ def evaluatePipe (s : PerfState) (producers consumers stages handler : Nat) :
   if pipeAdmissible s producers consumers stages = false then
     some (s, .elseCell handler)
   else
-    some ({ s with pc := s.pc + 1,
+    some ({ s with
+      pc := s.pc + 1
       pipes := (producers, consumers, stages) :: s.pipes }, .stepped)
 
 def PerfCellInstruction.evaluate (op : PerfCellInstruction) (s : PerfState)
