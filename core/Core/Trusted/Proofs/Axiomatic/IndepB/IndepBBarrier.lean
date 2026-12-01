@@ -17,22 +17,22 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The event list for barrier independence: one barrier of an empty group. -/
-def evsB : List Ev := [.barrier 0 7]
+def evsB : List Ev := [.barrier 0 7 0]
 
 /-- The run for barrier independence. -/
 def xBarrier : Execution := Execution.ofList evsB (fun _ => 0) (fun _ => [])
 
 /-- The only event of the barrier run is its barrier. -/
-theorem xBarrier_cases : ∀ i (e : Ev), xBarrier.event i = some e → i = 0 ∧ e = .barrier 0 7 := by
+theorem xBarrier_cases : ∀ i (e : Ev), xBarrier.event i = some e → i = 0 ∧ e = .barrier 0 7 0 := by
   intro i e h
-  have h' : ([.barrier 0 7] : List Ev)[i]? = some e := h
+  have h' : ([.barrier 0 7 0] : List Ev)[i]? = some e := h
   have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
   exact ⟨rfl, h'.symm⟩
 
 /-- Membership in the barrier list is the barrier. -/
-theorem xBarrier_mem_cases : ∀ {e : Ev}, e ∈ evsB → e = .barrier 0 7 := by
+theorem xBarrier_mem_cases : ∀ {e : Ev}, e ∈ evsB → e = .barrier 0 7 0 := by
   intro e he
   simp only [evsB, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -217,7 +217,7 @@ theorem xBarrier_rest : JumpDeclared xBarrier ∧ NoDownFlow xBarrier ∧
 /-- The barrier run violates barrier completeness: its group is empty. -/
 theorem xBarrier_viol : ¬ BarrierComplete xBarrier := by
   intro h
-  have hm : (0 : Ctx) ∈ ([] : List Ctx) := (h 0 0 7 rfl).1
+  have hm : (0 : Ctx) ∈ ([] : List Ctx) := (h.1 0 0 7 0 rfl).1
   exact List.not_mem_nil hm
 
 /-- Barrier completeness is independent: the barrier run satisfies every other guarantee. -/

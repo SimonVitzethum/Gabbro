@@ -248,9 +248,10 @@ theorem xCrash_controlFlow : LockDiscipline xCrash ∧ AskProvenance xCrash ∧ 
   · intro i c a b dur hi
     have hc := xCrash_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c g hi
-    have hc := xCrash_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
+    all_goals
+      have hc := xCrash_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c s hi
     have hc := xCrash_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

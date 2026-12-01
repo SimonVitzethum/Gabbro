@@ -63,11 +63,12 @@ def CrashConsistent (x : Execution) : Prop :=
 def ConstTime (x : Execution) (d : Nat) : Prop :=
   ∀ i c a b dur, x.event i = some (.ctEq c a b dur) → dur = d
 
-/-- A barrier is passed only after every other member of its group has arrived: each has a barrier event
-    that happens before it. -/
+/-- Barriers in rounds: only members arrive at or pass the barrier of a group, and a member passes it in a
+    round only after every other member arrived in that round. -/
 def BarrierComplete (x : Execution) : Prop :=
-  ∀ i c g, x.event i = some (.barrier c g) → c ∈ x.members g ∧
-    ∀ c', c' ∈ x.members g → c' ≠ c → ∃ j, x.event j = some (.barrier c' g) ∧ Hb x j i
+  (∀ i c g k, x.event i = some (.barrier c g k) → c ∈ x.members g ∧
+    ∀ c', c' ∈ x.members g → c' ≠ c → ∃ j, x.event j = some (.arrive c' g k) ∧ Hb x j i) ∧
+  (∀ i c g k, x.event i = some (.arrive c g k) → c ∈ x.members g)
 
 /-- A jump goes only to a declared state: a declaration of it happens before the jump. -/
 def JumpDeclared (x : Execution) : Prop :=

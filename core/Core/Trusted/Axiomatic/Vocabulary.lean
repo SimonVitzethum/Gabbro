@@ -93,8 +93,8 @@ inductive Ev where
   | crash
   /-- A comparison of two cells at a fixed, value-independent duration. -/
   | ctEq (c : Ctx) (a b : Loc) (dur : Nat)
-  /-- A context reaches the barrier of its group. -/
-  | barrier (c : Ctx) (grp : Nat)
+  /-- A context passes the barrier of its group in round `round`. -/
+  | barrier (c : Ctx) (grp round : Nat)
   /-- The rights of a handle shrink to `rights`. -/
   | protect (c : Ctx) (h : Handle) (rights : Nat)
   /-- A state is declared as a jump target. -/
@@ -109,6 +109,8 @@ inductive Ev where
   | erase (c : Ctx) (h : Handle)
   /-- A handle is taken back: its cell is erased first and quarantined with it. -/
   | takeBack (c : Ctx) (h : Handle)
+  /-- A context arrives at the barrier of its group in round `round`. -/
+  | arrive (c : Ctx) (grp round : Nat)
 
 /-- The context that acts in an event; a crash acts in no context and is attributed to context zero. -/
 def Ev.ctx : Ev → Ctx
@@ -144,6 +146,7 @@ def Ev.ctx : Ev → Ctx
   | .revoke c .. => c
   | .erase c .. => c
   | .takeBack c .. => c
+  | .arrive c .. => c
 
 /-- The duration an event charges to its context's domain; events without a duration charge nothing. -/
 def Ev.duration : Ev → Nat

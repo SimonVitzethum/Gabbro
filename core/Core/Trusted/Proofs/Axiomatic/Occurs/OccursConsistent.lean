@@ -112,7 +112,8 @@ theorem occursTemporal : Temporal occursX := by
       exact ⟨holdsH0persist, liveH0at12⟩
     | crash => cases huses
     | ctEq _ _ _ _ => cases huses
-    | barrier _ _ => cases huses
+    | barrier _ _ _ => cases huses
+    | arrive _ _ _ => cases huses
     | protect cpr hpr rpr =>
       obtain ⟨h1, h2⟩ := huses
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqProtect i cpr hpr rpr hev
@@ -256,18 +257,22 @@ theorem occursConstTime : ConstTime occursX 0 := by
   rfl
 
 theorem occursBarrierComplete : BarrierComplete occursX := by
-  intro i c g hev
-  obtain ⟨rfl, rfl, rfl⟩ := uniqBarrier i c g hev
-  refine ⟨?_, ?_⟩
-  · show (5 : Ctx) ∈ occursMembers 7
+  refine ⟨fun i c g k hev => ?_, fun i c g k hev => ?_⟩
+  · obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqBarrier i c g k hev
+    refine ⟨?_, ?_⟩
+    · show (5 : Ctx) ∈ occursMembers 7
+      rw [occursMembers7]
+      exact List.mem_singleton_self 5
+    · intro c' hm hne
+      have hm' : c' ∈ occursMembers 7 := hm
+      rw [occursMembers7] at hm'
+      have hc' : c' = 5 := List.eq_of_mem_singleton hm'
+      subst hc'
+      exact absurd rfl hne
+  · obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqArrive i c g k hev
+    show (5 : Ctx) ∈ occursMembers 7
     rw [occursMembers7]
     exact List.mem_singleton_self 5
-  · intro c' hm hne
-    have hm' : c' ∈ occursMembers 7 := hm
-    rw [occursMembers7] at hm'
-    have hc' : c' = 5 := List.eq_of_mem_singleton hm'
-    subst hc'
-    exact absurd rfl hne
 
 theorem occursJumpDeclared : JumpDeclared occursX := by
   intro i c s hev

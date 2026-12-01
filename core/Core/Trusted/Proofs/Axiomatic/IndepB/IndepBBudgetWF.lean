@@ -179,10 +179,11 @@ theorem xBudget_rest : Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c g hi
-    have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
+    all_goals
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · intro i c s hi
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
@@ -339,9 +340,10 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · intro i c a b dur hi
     rw [xWfBad_event] at hi
     cases hi
-  · intro i c g hi
-    rw [xWfBad_event] at hi
-    cases hi
+  · refine ⟨fun i c g _ hi => ?_, fun i c g _ hi => ?_⟩
+    all_goals
+      rw [xWfBad_event] at hi
+      cases hi
   · intro i c s hi
     rw [xWfBad_event] at hi
     cases hi

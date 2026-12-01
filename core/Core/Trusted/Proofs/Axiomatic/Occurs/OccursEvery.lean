@@ -66,7 +66,9 @@ theorem occursAtLockRelease : occursX.event 33 = some (.lockRelease 0 0) := rfl
 
 theorem occursAtCtEq : occursX.event 34 = some (.ctEq 0 100 100 0) := rfl
 
-theorem occursAtBarrier : occursX.event 35 = some (.barrier 5 7) := rfl
+theorem occursAtBarrier : occursX.event 35 = some (.barrier 5 7 0) := rfl
+
+theorem occursAtArrive : occursX.event 42 = some (.arrive 5 7 1) := rfl
 
 theorem occursAtDeclare : occursX.event 36 = some (.declare 0 3) := rfl
 
@@ -108,7 +110,8 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | persist _ _ => exact ⟨occursX, 0, _, occursConsistent, 12, _, occursAtPersist, rfl⟩
   | crash => exact ⟨occursX, 0, _, occursConsistent, 0, _, occursAtCrash, rfl⟩
   | ctEq _ _ _ _ => exact ⟨occursX, 0, _, occursConsistent, 34, _, occursAtCtEq, rfl⟩
-  | barrier _ _ => exact ⟨occursX, 0, _, occursConsistent, 35, _, occursAtBarrier, rfl⟩
+  | barrier _ _ _ => exact ⟨occursX, 0, _, occursConsistent, 35, _, occursAtBarrier, rfl⟩
+  | arrive _ _ _ => exact ⟨occursX, 0, _, occursConsistent, 42, _, occursAtArrive, rfl⟩
   | protect _ _ _ => exact ⟨occursX, 0, _, occursConsistent, 18, _, occursAtProtect, rfl⟩
   | declare _ _ => exact ⟨occursX, 0, _, occursConsistent, 36, _, occursAtDeclare, rfl⟩
   | jump _ _ => exact ⟨occursX, 0, _, occursConsistent, 37, _, occursAtJump, rfl⟩

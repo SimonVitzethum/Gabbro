@@ -88,13 +88,14 @@ def occursEvs : List Ev :=
     .lockAcquire 0 0 5,
     .lockRelease 0 0,
     .ctEq 0 100 100 0,
-    .barrier 5 7,
+    .barrier 5 7 0,
     .declare 0 3,
     .jump 0 3,
     .fence 0 .na,
     .suspend 6,
     .resume 6 0,
-    .stopCore 6 0]
+    .stopCore 6 0,
+    .arrive 5 7 1]
 
 /-- The barrier groups of the witness run: only group 7 is used, by context 5 alone. -/
 def occursMembers : Nat → List Ctx := fun g => if g = 7 then [5] else []
@@ -102,14 +103,14 @@ def occursMembers : Nat → List Ctx := fun g => if g = 7 then [5] else []
 /-- The witness run: the event list read as an event graph. -/
 def occursX : Execution := Execution.ofList occursEvs (fun _ => 0) occursMembers
 
-theorem occursLen : occursEvs.length = 42 := rfl
+theorem occursLen : occursEvs.length = 43 := rfl
 
 theorem occursMembers7 : occursMembers 7 = [5] := rfl
 
 theorem occursMembersOther : ∀ g, g ≠ 7 → occursMembers g = [] := fun g hg => if_neg hg
 
 /-- Every event of the list lies below its length. -/
-theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 42 := by
+theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 43 := by
   intro i e h
   have hb : i < occursEvs.length := by
     by_contra hc
@@ -117,7 +118,7 @@ theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 42 := by
     have hn : occursEvs[i]? = none := List.getElem?_eq_none_iff.mpr hle
     rw [h] at hn
     cases hn
-  have hb2 : i < 42 := by rw [← occursLen]; exact hb
+  have hb2 : i < 43 := by rw [← occursLen]; exact hb
   exact hb2
 
 theorem uniqCrash : ∀ i, occursEvs[i]? = some .crash → i = 0 := by
@@ -277,10 +278,15 @@ theorem uniqCtEq : ∀ i c a b dur, occursEvs[i]? = some (.ctEq c a b dur) →
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-theorem uniqBarrier : ∀ i c g, occursEvs[i]? = some (.barrier c g) → i = 35 ∧ c = 5 ∧ g = 7 := by
-  intro i c g h
+theorem uniqBarrier : ∀ i c g k, occursEvs[i]? = some (.barrier c g k) → i = 35 ∧ c = 5 ∧ g = 7 ∧ k = 0 := by
+  intro i c g k h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
+
+theorem uniqArrive : ∀ i c g k, occursEvs[i]? = some (.arrive c g k) → i = 42 ∧ c = 5 ∧ g = 7 ∧ k = 1 := by
+  intro i c g k h
+  have hb := occursEvLt i _ h
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
 theorem uniqDeclare : ∀ i c s, occursEvs[i]? = some (.declare c s) → i = 36 ∧ c = 0 ∧ s = 3 := by
   intro i c s h
