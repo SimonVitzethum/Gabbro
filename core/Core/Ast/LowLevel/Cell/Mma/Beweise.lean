@@ -188,6 +188,18 @@ theorem mmaI4GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .i
     nichtGetragen rfl⟩
 
 /-- Encoding anchors: the checked bit patterns of every format. -/
+private theorem diag_cast : ((127 : Nat) : Rat) = (127 : Rat) := by decide
+
+private theorem diag_npow : (2 : Rat) ^ (5 : Nat) = 32 := by decide
+
+private theorem diag_zpow : (2 : Rat) ^ ((15 : Int) - 15) = 1 := by decide
+
+private theorem diag_mul : (1 + 1023 / 1024 : Rat) * 32768 = 65504 := by decide
+
+private theorem diag_mul_omega : (2047 / 1024 : Rat) * 32768 = 65504 := by omega
+
+private theorem diag_trivial : (1 / 512 : Rat) = 1 / 512 := by decide
+
 theorem mmaF16_kodiert_eins : dekodiere .f16 0x3C00 = .endlich 1 := by decide
 
 theorem mmaF16_kodiert_null : dekodiere .f16 0x0000 = .endlich 0 := by decide
