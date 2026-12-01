@@ -6,65 +6,134 @@ language and its syntax are not touched until it is done. `PERFECT-MODEL.md` §7
 ## 1. Architecture
 
 ```
- Program text ─(translation, pinned, short per form)─▶ Program of the model machine
-                                                              │ every run
-                           ┌──────────────────────────────────┴───────────────────────────┐
-                    bridge A (proved once)                                        bridge B (proved once)
-                           ▼                                                               ▼
-        Base A: operational reference machine                        Base B: axiomatic machine (event graph)
-        (Trusted/Machine, Properties, Properties2,                   (Trusted/Axiomatic: Execution, Hb, axioms)
-         Textbook, Simulation, Realization)
-                           └──────────────── shared: Trusted/Event.lean, Mathlib/Init only ──┘
+ Surface syntax  = the domain of the translation (derived from it, no separate grammar text)
+        │ translate (one clause per form, counted base text)
+        ▼
+ Program of the model machine (Trusted/Model) ──── accepts (Trusted/Model/Accepts, a Prop)
+        │ every run
+        ├──────────── bridge A (proved once) ───▶ Base A: operational reference machine
+        │                                          (Machine, Properties, Properties2, Textbook,
+        │                                           Simulation, Realization)
+        └──────────── bridge B (proved once) ───▶ Base B: axiomatic machine (Axiomatic/: event graph)
+                       shared by A and B: Trusted/Event.lean only; Mathlib/Init only
 ```
 
+- **Everything a reader must trust lies in `core/Core/Trusted/`**: the two base machines, the shared event type, the
+  model machine, its acceptance and the translation. Proofs live only in `core/Core/Trusted/Proofs/`. Nothing in
+  the counted text imports anything outside `Trusted` except Mathlib/Init.
 - **Two base machines, written independently.** A is a state machine whose steps carry per-step guarantees
   (`Ref.Realization`). B is an event graph with program order and synchronisation; every guarantee is a statement
-  over that graph. Neither imports the other; they share the access event of `Trusted/Event.lean` and nothing else.
-- **One fixed model machine** for all Gabbro programs, independent of surface syntax: the system machine with its
-  group rules (`Trusted/Proofs/System`). Unsafe behaviour there is only a stopping error step, so every run of
-  every program keeps the guarantees; the checker's duty is progress (an accepted program makes no error step).
+  over that graph. Neither imports the other. Both bridges must hold, so a mistake in only one base is caught
+  without a proof that A and B agree.
+- **One fixed model machine** for all Gabbro programs (`Trusted/Model/`), written new and standalone. It is the
+  functional meaning of every program: the compiler is proved against it, so it is counted base text, not a proof.
+  Unsafe behaviour there is only a stopping error step, so every run of every program keeps the guarantees; the
+  checker's duty is progress (an accepted program makes no error step and is never stuck before it terminates).
+- **The surface syntax is derived from the translation.** The type of surface programs is the domain of
+  `translate`, one clause per form; a form without a translation clause does not exist, and `SYNTAX.md` is
+  generated from that domain. The meaning of a form is its translation, read in the base; no guarantee needs a
+  proof per form, and parser and printer are proved against this domain outside the base.
 - **Two bridges**, each proved once: every run of the model machine is a run of A (`Realization`: `simulates`,
   `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`) and, read as events, a consistent execution of B.
-- **After they are finished, base, model machine and bridges are pinned by hash and stay unchanged.** A change is
-  red until a deliberate re-pin.
-- **Syntax is only translated into programs of the model machine.** No guarantee needs a proof per syntactic form.
+- **After they are finished, base, model machine, translation and bridges are pinned by hash and stay unchanged.**
+  A change is red until a deliberate re-pin.
 - **The model contains no runnable code** (no `main`, `IO`, `#eval`, `partial`, `unsafe`, `extern`, compiled
   table). Acceptance is a proposition with a proved decidability theorem; the runnable checker, parser and compiler
   live outside the model and are proved against it.
 
+**Legacy.** The system machine in `Trusted/Proofs/System/` (group rules, `allRules`) is not the model machine: it
+sits under `Proofs/`, imports `Core.Sicherheit.*` and `Core.Ast.*` (about 140 000 lines) and is not counted. Its
+statements and proof ideas may be reused; it is deleted, together with every importer, as soon as bridge A for the
+new model machine is proved (step 4). No new work goes into it.
+
 ## 2. Rules of the base
 
-- Its location is `core/Core/Trusted/` (definitions, statements, doc comments); proofs live only in
-  `core/Core/Trusted/Proofs/`. It imports nothing but itself and Mathlib/Init. Size: up to 10 000 lines without
-  proofs, readable by hand, a doc comment for every declaration (at most 40 lines), no tactics, `decide`, meta
-  definitions or computed tables in base files.
+- Location `core/Core/Trusted/` (definitions, statements, doc comments); proofs only in `core/Core/Trusted/Proofs/`.
+  It imports nothing but itself and Mathlib/Init; the guard's `trustedBaseModules` lists every counted module,
+  the model machine, acceptance and translation included.
+- Size: up to 10 000 lines without proofs, readable by hand, a doc comment for every declaration (at most 40
+  lines), no tactics, `decide`, meta definitions or computed tables in base files.
 - **Axioms are ZFC only:** no `axiom` declaration; `#print axioms` shows `propext`, `Classical.choice`,
   `Quot.sound`. The guarantees of B are definitions over natural numbers, finite lists and relations.
-- Every guarantee of A and B is refutable (a run violating exactly it) and one non-trivial run satisfies all.
+- **Not vacuous:** every guarantee of A and B is refutable (a run violating exactly it), one non-trivial run
+  satisfies all, and every premise bundle has a proved `_erfuellbar`/`NonVacuous` lemma.
+- **Statements are about the path taken.** A run guarantee is stated over the reference run that the events of
+  exactly that run emit (`ReachesBy`, `emitted`), never over "some run reaching the same state".
+- **No free acceptance.** `accepts` of the instance is the base's `Accepted`, not a field chosen by the instance.
 
-## 3. Work, in order
+## 3. Guarantees of A and B
 
-1. **Base A** — done on `dev`: `Simulation`, `Realization` (statements) and their proofs in `Proofs/Ref`; the
-   system-run theorems derive from the generic ones. Open: move the remaining proofs out of `Simulation` and
-   `Textbook`; `…_refutable` per guarantee in `Properties`; relational forms of NI, erasure and time isolation.
-2. **Base B** — done on `dev` apart from its non-degeneracy proofs: `Vocabulary` (32 event kinds), `Execution`
-   (`Hb`, handles, lifetimes, domains), `Memory`, `Control`, `Flow`, `Relational`, `Consistent`, `NonVacuous`
-   (statements) and `OfEvents` (an event list read as an execution). Open: `GuaranteesIndependent` and
-   `EveryEventOccurs` in `Proofs/Axiomatic`; known gap: a nonce cell rewritten with the same value counts as fresh.
-3. **Model machine** — the group rules (`allRules`) are non-empty and refine `Ref`; guarantees proved for memory
-   safety, TOCTOU, leaks, flow, confinement and erasure. Open: the device rule must require a device cell (the
-   proved gap `allRules_cryptoGuarantee_false`) so that cryptographic hygiene holds; the guarantees for locks, answers,
-   devices, activity, crash, constant time, barriers, rights, jumps and take-back order; `progress` for accepted
-   programs; `coreRealization` and `coreRealization_nonVacuous`.
-4. **Bridge A** — instantiate `Realization` with the model machine; `Realization.Correct` for it.
-5. **Bridge B** — events of the model machine are total and injective on memory, authority and outside effects;
-   every run is a consistent execution of B.
-6. **Pins and goal chain** — hash pins on A, B, the shared event type, the model machine and both bridges;
-   `gabbro_goal` and `gabbro_ni` derived from the model machine and the bridges (`Spec.lean` diff for the owner).
-7. Only then: language and syntax work (renaming, surface forms), the build guards of `PERFECT-MODEL.md` §6.
+Every leg of the goal is one guarantee of A and one of B. A leg missing on one side is open work, not an accepted
+difference.
 
-## 4. Who writes what
+| Leg | A (`stepGuarantees` / `RunGuarantees`) | B (`Consistent`) |
+|---|---|---|
+| spatial and temporal memory safety | `memorySafe` | `spatial`, `temporal` |
+| disjoint ownership | — open: add to A or show it is part of `memorySafe` | `disjoint` |
+| race freedom | `simulates_raceFree` only — open: into `RunGuarantees` | `raceFree` |
+| no stale check (TOCTOU) | `toctouFree` | `current` |
+| no leak | `leakFree` | `noLeak` |
+| confinement | `confinement` | `confined` |
+| rights only shrink | `rightsOnlyShrink` | `rightsShrink` |
+| lock discipline | `lockDiscipline` | `lockDiscipline` |
+| answer provenance | `askProvenance` | `askProvenance` |
+| device phases | `devicePhase` | `devicePhase` |
+| only active contexts act | `activeOnly` | `activeOnly` |
+| crash consistency | `crashConsistent` | `crashConsistent` |
+| constant time | `constTime` | `constTime` |
+| barriers complete | `barrierComplete` | `barrierComplete` |
+| jumps declared | `jumpDeclared` | `jumpDeclared` |
+| no downward flow | `noDownFlow` | `noDownFlow` |
+| cryptographic hygiene | `cryptoHygienic` | `cryptoHygiene` |
+| erasure | `erasure` | `erasure` |
+| take-back order | `erasureOrder` | `takeBackOrder` |
+| budgets | `simulates_budgetsMet` only — open: into `RunGuarantees` | `budgetsMet` |
+| noninterference, time isolation (relational) | open | `Relational` |
 
-The lead writes every design (base B, the model machine, new forms). Delegated agents prove fixed statements and
-mechanical moves; each delivery's statement diff is read before it is merged. Agents build only their changed
-modules and importers in one call; the integration build measures pins and registrations.
+## 4. Work, in order
+
+Each step is done when the named theorems build on `dev`, `#print axioms` of each shows only the three standard
+axioms, and the guard (layout, standalone imports, pins) is green.
+
+1. **Base A.** Done: statements, `Simulation`, `Realization`, all proofs out of the base files
+   (`TextbookProofs`, `SimulationProofs`, `RealizationProofs`), one `…_refutable` per guarantee
+   (`Proofs/Ref/Refutable/`), `Correct` over the path taken (`simulates_allStepsBy`). Open: race freedom and
+   budgets inside `RunGuarantees`; disjointness (table above); the relational forms of noninterference, erasure and
+   time isolation; doc comments on every declaration of `Machine`, `Properties`, `Properties2`, `Textbook`, `Token`,
+   `PolicyVocab`; `State.Terminated` (every context finished), needed by `progress`.
+2. **Base B.** Done: `Vocabulary` (32 event kinds), `Execution`, `Memory`, `Control`, `Flow`, `Relational`,
+   `Consistent`, `NonVacuous`, `OfEvents`, and the proofs `guaranteesIndependent`, `everyEventOccurs`,
+   `nonVacuousB`. Open: a nonce cell rewritten with the same value counts as fresh — `CryptoHygiene` must require a
+   new nonce *event*, not a new value.
+3. **Model machine, new, in `Trusted/Model/`.** Definitions: state, program, step relation with its error steps,
+   the device rule requiring a device cell (the gap that `allRules_cryptoGuarantee_false` shows for the legacy
+   machine must not recur), termination, `Accepted` with a proved decidability theorem, and `translate` with one
+   clause per form. Proofs in `Trusted/Proofs/Model/`: one guarantee per leg of §3, `progress` (no error step and no
+   stuck state before termination for accepted programs), `Accepted_decidable`, and `_erfuellbar` for every premise
+   bundle. This is the critical path.
+4. **Bridge A.** Extend `Realization` by `terminated : Sys → Prop` with `abs`-soundness
+   (`terminated s → (abs s).Terminated`) and progress as non-stuckness (`accepts p → Reaches … s → ¬ terminated s →
+   ∃ e t, step p s e t`), and fix `accepts` to `Accepted`. Instantiate `coreRealization` with the model machine;
+   prove `coreRealization_nonVacuous` and `Realization.Correct coreRealization`. Then delete `Trusted/Proofs/System`
+   and its importers.
+5. **Bridge B.** Events of the model machine are total and injective on memory, authority and outside effects;
+   every run, read through `OfEvents`, is a consistent execution of B (`Consistent` with the declared duration and
+   budgets).
+6. **Pins and goal chain.** Close every gap named above first (nonce, device cell, open legs of §3); then hash pins
+   on A, B, the shared event type, the model machine with acceptance and translation, and both bridges. Derive
+   `gabbro_goal` and `gabbro_ni` from the model machine and the bridges, show the `Spec.lean` diff to the owner,
+   and update `AGENTS.md` §3/§11 to name the new goal files instead of `grammatik/`.
+7. Only then: language and syntax work (renaming, surface forms, `SYNTAX.md` generated from the translation's
+   domain), the build guards of `PERFECT-MODEL.md` §6.
+
+**Size estimates (Lean lines, proofs included).** Step 1 rest 1 500–4 000; step 2 rest 200–600; step 3 8 000–25 000
+(the critical path: 21 legs, progress, decidability); step 4 1 500–5 000; step 5 3 000–10 000; step 6 500–2 000.
+The counted base grows by the model machine, acceptance and translation, estimated 3 000–6 000 lines, and stays
+under 10 000.
+
+## 5. Who writes what
+
+The lead writes every design (the model machine, acceptance, translation, new forms, every change of a base
+statement). Delegated agents prove fixed statements and mechanical moves; each delivery's statement diff is read
+before it is merged. Agents build only their changed modules and importers in one call; the integration build
+measures pins and registrations.
