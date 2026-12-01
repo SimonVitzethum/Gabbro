@@ -183,7 +183,8 @@ theorem renderRow_cdna_gut : RenderRowCdnaGutAussage := by
 def RenderRowXeGutAussage : Prop := RenderRow.xe.gut
 
 theorem renderRow_xe_gut : RenderRowXeGutAussage := by
-  refine ⟨rfl, by decide, by decide, by decide, ?_, ?_, ?_, ?_⟩
+  refine ⟨rfl, by simp only [RenderRow.xe]; omega, by simp only [RenderRow.xe]; omega,
+    by simp only [RenderRow.xe]; omega, ?_, ?_, ?_, ?_⟩
   · intro h
     cases h
   · intro s hs
