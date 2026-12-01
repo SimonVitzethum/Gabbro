@@ -305,7 +305,7 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
 | rule equations over bit vectors | `bv_decide` is on the guardian's forbidden list | hand proofs, or a reflective procedure with its own soundness theorem |
 | long rows | a row whose bytes are a loop is a larger assumption than one instruction | long rows stay few; what short rows can build is built in GIR |
 | vector and loop passes | invariants over memory | region tokens and facts keep them local; unmeasured until one is done |
-| weak memory beyond DRF-SC | NOT CLAIMED in `Spec.lean` | `plain` accesses avoid it, `atomic` accesses are barriers |
+| weak memory beyond DRF-SC | claimed in `core/` (`SchwachJenseitsScAussage`): every safety leg holds over all RC11 executions in any mode; SC equality holds exactly for DRF (`drf_sc` + interleaving, negated otherwise by relaxed store buffering reached by the graph machine); every x86-TSO and RVWMO hardware execution of a lowered program is an RC11 execution, AArch64 under the stated ordering obligations | the unconditional AArch64 transfer and the cheap RVWMO mapping stay open (named in `SchwachJenseitsSc.lean`) |
 | the 100 % target against `-O3` | every optimisation costs a proof | measure pass by pass; no speed claim before measurement |
 
 ## 12. Order of work

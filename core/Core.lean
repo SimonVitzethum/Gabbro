@@ -239,6 +239,7 @@ public import Core.Sicherheit.Base.Den.Cases.Call.BindOk
 public import Core.Speicher.Atom.CurrentContent
 public import Core.Ast.Semantik.Runtime.Klasse.PraedikatJetzt
 public import Core.Speicher.Litmus.X86Tso.Paper
+public import Core.Speicher.Litmus.SchwachJenseitsSc
 public import Core.Linken.Montage.LinkAkzeptanzInhalt
 public import Core.Ast.Inventory.Entries.PointerTypeUseEigen
 public import Core.Trusted.Simulation
