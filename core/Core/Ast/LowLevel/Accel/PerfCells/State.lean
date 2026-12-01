@@ -37,6 +37,12 @@ def perfDecisionAccepted : KernelDecision → Bool
   | .accepted _ => true
   | .refused _ => false
 
+theorem perfDecisionAccepted_accepted (kernel : KernelDecl) :
+    perfDecisionAccepted (.accepted kernel) = true := rfl
+
+theorem perfDecisionAccepted_refused (reason : KernelRefusal) :
+    perfDecisionAccepted (.refused reason) = false := rfl
+
 /-- The neutral performance-cell part of the machine frame. The lanes of the
     running group are the shared `GroupShape` of the accelerator machine; the
     residency of the grid (`residentGroups`, `cooperative`) is a property of
