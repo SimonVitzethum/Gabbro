@@ -777,9 +777,11 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
     reordering); opacity and displacement micro-maps as layouts the traversal reads;
   - texture units: `texture.sample(t, coords, sampler)` and `texture.gather` over textures in a declared layout.
   On a target without such a unit the cell is ordinary GIR and tiles into vector cells, so the same source runs
-  everywhere and the unit only changes speed. A BVH or texture layout the vendor keeps undocumented can be built
-  only by the vendor's driver code, which is then a named environment row; a documented layout (AMD's BVH nodes,
-  linear and tiled texture formats) is built by the program.
+everywhere and the unit only changes speed. A BVH or texture layout the vendor keeps undocumented can be built
+only by the vendor's driver code: written in Gabbro it is program logic like any driver; outside the image its
+answers are unbounded outside events, checked at arrival, and no leg rests on them; a documented layout (AMD's
+BVH nodes,
+linear and tiled texture formats) is built by the program.
 - **Isolation.** The accelerator reaches only what its page tables map; the tables are written by `gs.map` under
   the row's format, with rights no wider than the lent region's. Without a trusted accelerator MMU the IOMMU
   (§4.12) confines it. `take back` requires the unmap and the flush of the accelerator's translation caches; a
@@ -788,9 +790,9 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
 - **Targets.** An accelerator family is a target table of GIR (wave width as vector length, register files as
   location counts, scopes, matrix, ray and texture cells) with rows measured by M on the accelerator. Families with
   a documented ISA (AMD RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is reachable only
-  through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
-  an environment row; the checked meaning of the kernel and the guarantees of the driver hold either way, and the
-   device-side bytes rest on that row.
+through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
+an outside-software row: its output is checked like every module load (genuine by the program's own hash or
+attestation, §2.1), and no guarantee rests on the row itself.
 
 ### 4.20.1 Rendering: geometry, fragment, pipeline, draw
 
