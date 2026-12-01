@@ -214,7 +214,7 @@ theorem bounceBudgetOk_iff (state : RtState) (isClosest : Bool) :
       · intro h
         exact ⟨fun _ => h.1, h.2⟩
       · intro h
-        exact ⟨h.1 rfl, h.2⟩
+        exact ⟨h.1 True.intro, h.2⟩
   | false =>
       simp only [bounceBudgetOk, if_false, Bool.true_and,
         decide_eq_true_eq, reduceCtorEq, false_implies, true_and]
