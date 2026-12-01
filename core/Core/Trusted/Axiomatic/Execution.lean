@@ -110,11 +110,18 @@ def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
 def Execution.Holds (x : Execution) (c : Ctx) (h : Handle) (i : Nat) : Prop :=
   ∃ s, Hb x s i ∧ x.Gives c h s ∧ ∀ l, Hb x s l → Hb x l i → ¬ x.Loses c h l
 
+/-- Context `c` starts in domain `d` as seen at event `i`: the last spawn of `c` before `i` in
+    happens-before names `d`, or there is none and `d` is its starting domain. -/
+def Execution.StartDomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
+  (∃ s c0, x.event s = some (.spawn c0 c d) ∧ Hb x s i ∧
+      ∀ t c1 d', x.event t = some (.spawn c1 c d') → Hb x s t → ¬ Hb x t i) ∨
+  ((∀ s c0 d', x.event s = some (.spawn c0 c d') → ¬ Hb x s i) ∧ x.domain0 c = d)
+
 /-- The domain of context `c` at event `i` is `d`: the last domain switch of `c` before `i` in program
-    order names `d`, or there is none and `d` is its starting domain. -/
+    order names `d`, or there is none and `c` started in `d`. -/
 def Execution.DomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
   (∃ s, x.po s i ∧ x.event s = some (.switchDomain c d) ∧
       ∀ t d', x.po s t → x.po t i → x.event t ≠ some (.switchDomain c d')) ∨
-  ((∀ s d', x.po s i → x.event s ≠ some (.switchDomain c d')) ∧ x.domain0 c = d)
+  ((∀ s d', x.po s i → x.event s ≠ some (.switchDomain c d')) ∧ x.StartDomainAt c i d)
 
 end Gabbro.Core.Axiomatic
