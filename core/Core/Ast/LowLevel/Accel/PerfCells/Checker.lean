@@ -45,7 +45,7 @@ theorem perfCheck_baseSize : ∀ (kernel : PerfKernelDecl)
   | refused _ => rfl
   | accepted _ =>
       have hcon : perfDecisionAccepted (kernelDecision kernel.base) = true := by
-        rw [hdec]
+        rw [hdec, perfDecisionAccepted_accepted]
       rw [hcon] at hisAcc
       cases hisAcc
 
@@ -64,7 +64,7 @@ theorem perfCheck_costExceeded : ∀ (kernel : PerfKernelDecl)
   cases hdec : kernelDecision kernel.base with
   | refused _ =>
       have hcon : perfDecisionAccepted (kernelDecision kernel.base) = false := by
-        rw [hdec]
+        rw [hdec, perfDecisionAccepted_refused]
       rw [hcon] at hisAcc
       cases hisAcc
   | accepted _ =>
@@ -86,7 +86,7 @@ theorem perfCheck_nonConvergent : ∀ (kernel : PerfKernelDecl)
   cases hdec : kernelDecision kernel.base with
   | refused _ =>
       have hcon : perfDecisionAccepted (kernelDecision kernel.base) = false := by
-        rw [hdec]
+        rw [hdec, perfDecisionAccepted_refused]
       rw [hcon] at hisAcc
       cases hisAcc
   | accepted _ =>
@@ -109,7 +109,7 @@ theorem perfCheck_undisciplined : ∀ (kernel : PerfKernelDecl)
   cases hdec : kernelDecision kernel.base with
   | refused _ =>
       have hcon : perfDecisionAccepted (kernelDecision kernel.base) = false := by
-        rw [hdec]
+        rw [hdec, perfDecisionAccepted_refused]
       rw [hcon] at hisAcc
       cases hisAcc
   | accepted _ =>
@@ -138,7 +138,7 @@ theorem perfCheck_nonResidentGrid : ∀ (kernel : PerfKernelDecl)
   cases hdec : kernelDecision kernel.base with
   | refused _ =>
       have hcon : perfDecisionAccepted (kernelDecision kernel.base) = false := by
-        rw [hdec]
+        rw [hdec, perfDecisionAccepted_refused]
       rw [hcon] at hisAcc
       cases hisAcc
   | accepted _ =>
@@ -283,7 +283,7 @@ theorem perfCheck_staticAccept : ∀ (kernel : PerfKernelDecl)
   cases hdec : kernelDecision kernel.base with
   | refused _ =>
       have hcon : perfDecisionAccepted (kernelDecision kernel.base) = false := by
-        rw [hdec]
+        rw [hdec, perfDecisionAccepted_refused]
       rw [hcon] at hisAcc
       cases hisAcc
   | accepted _ =>
@@ -294,7 +294,19 @@ theorem perfCheck_staticAccept : ∀ (kernel : PerfKernelDecl)
 
 /-- The checker decides the static part over the shared kernel declaration. -/
 theorem perfCheck_static : PerfKernelStaticAussage := by
-  refine ⟨perfCheck_missingBound, perfCheck_fastMath, perfCheck_staticSize, ?_⟩
+  refine ⟨fun kernel hcb => perfCheck_missingBound kernel default [] hcb,
+    fun kernel hfast hne => by
+      cases hcb : kernel.base.costBound with
+      | none => exact (hne hcb).elim
+      | some bound =>
+          exact perfCheck_fastMath kernel default [] bound hcb hfast,
+    fun kernel hfast hne hstatic => by
+      cases hcb : kernel.base.costBound with
+      | none => exact (hne hcb).elim
+      | some bound =>
+          exact perfCheck_staticSize kernel default [] bound hcb hfast
+            hstatic,
+    ?_⟩
   intro kernel hfast hgrid hgroup hsub horder hcluster hcorder bound hcb
   have hstatic : perfStaticSizesOk kernel = true := by
     have hconj : (0 < kernel.base.gridSize ∧ 0 < kernel.base.groupSize ∧
@@ -310,7 +322,7 @@ theorem perfCheck_static : PerfKernelStaticAussage := by
     simp only [perfStaticSizesOk, hdec]
   have hacc : perfDecisionAccepted (kernelDecision kernel.base) = true := by
     have h := kernelAcceptance kernel.base bound hcb hgrid hgroup hsub horder
-    rw [h]
+    rw [h, perfDecisionAccepted_accepted]
   exact ⟨kernel, perfCheck_staticAccept kernel default bound hcb hfast hstatic
     hacc⟩
 
