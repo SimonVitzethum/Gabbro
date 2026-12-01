@@ -75,6 +75,20 @@ theorem arm_unterstuetzt_nmi : ¬ Plattform.aarch64.ziel.unterstuetzt .nmi := by
 theorem riscv_unterstuetzt_machineCheck :
     ¬ Plattform.riscv64.ziel.unterstuetzt .machineCheck := by decide
 
+/-- Meaning preservation per row: on each row the new support check decides what the
+    former vector bound decided, since every row carries 256 priority levels. -/
+theorem unterstuetztBereich_x86 (v : Nat) :
+    (Plattform.x86_64.ziel.unterstuetzt (.maskierbar v 0)) ↔ v < 256 :=
+  ⟨fun h => h.1, fun h => ⟨h, by decide⟩⟩
+
+theorem unterstuetztBereich_arm (v : Nat) :
+    (Plattform.aarch64.ziel.unterstuetzt (.maskierbar v 0)) ↔ v < 1020 :=
+  ⟨fun h => h.1, fun h => ⟨h, by decide⟩⟩
+
+theorem unterstuetztBereich_riscv (v : Nat) :
+    (Plattform.riscv64.ziel.unterstuetzt (.maskierbar v 0)) ↔ v < 2048 :=
+  ⟨fun h => h.1, fun h => ⟨h, by decide⟩⟩
+
 inductive Eintritt where
   | handler
   | ausstehend
