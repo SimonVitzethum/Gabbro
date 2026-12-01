@@ -85,4 +85,21 @@ theorem withinEnvelope_satisfiable :
             reduceCtorEq, eq_self_iff_true, false_or, true_or, true_and]
         · simpa only [FaultKindWithin] using (Nat.le_refl 1)
 
+/-- The containment premise bundle is jointly satisfiable: the empty schedule stays within the
+    server envelope. -/
+theorem FaultScheduleWithinEnvelopeAussage.erfuellbar :
+    ∃ e s, FaultScheduleWithinEnvelopeAussage e s :=
+  ⟨serverEccEnvelope, FaultSchedule.empty, faultEnvelope_satisfiable, fun f hf => by cases hf⟩
+
+/-- Containment is not vacuous: a fault of a class the envelope does not declare leaves it. -/
+theorem FaultScheduleWithinEnvelopeAussage.nichtTrivial :
+    ∃ e s, ¬ FaultScheduleWithinEnvelopeAussage e s := by
+  refine ⟨serverEccEnvelope, ⟨[⟨7, .executionUnit, 4096, .stuckBit⟩]⟩, ?_⟩
+  intro ⟨_, hall⟩
+  have hmem : (⟨7, .executionUnit, 4096, .stuckBit⟩ : FaultEvent) ∈
+      [⟨7, .executionUnit, 4096, .stuckBit⟩] := by simp
+  have hclass := (hall _ hmem).1
+  simp only [serverEccEnvelope, List.mem_cons, List.mem_singleton, List.mem_nil_iff,
+    reduceCtorEq, not_false_eq_true, false_or] at hclass
+
 end Gabbro.Core.Katalog.Rows
