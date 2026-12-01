@@ -380,6 +380,15 @@ theorem mmaI4_saettigt : rundeFin .i4 (kennMax .i4 + 1) = kennMax .i4 := by deci
 
 /-- Accumulator anchors: the floating-point formats accumulate in `f32`,
     the integer formats wrap into `i32`. -/
+private theorem diag_ediv : rundeGanzZahl 1 1 = 1 := by decide
+
+private theorem diag_npow_int : (2 : Int) ^ 31 = 2147483648 := by decide
+
+private theorem diag_emod : (2147483649 : Int) % 4294967296 = 2147483649 := by decide
+
+private theorem diag_cast_int : ((1 : Int) : Rat) = 1 := by decide
+
+private theorem diag_wickle : wickleI32 1 = 1 := by decide
 theorem mmaF16_akkumuliert_eins :
     dyadischGleich (rundeDyadisch kennF32 1 1) ⟨1, 0⟩ = true := by
   decide
