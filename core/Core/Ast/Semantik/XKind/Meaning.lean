@@ -106,23 +106,17 @@ def groessterMitLeer (werte : List Int) (leer : Option Int) : Option Int :=
   | none, some d => some d
   | none, none => none
 
-mutual
+/-- The domain cells satisfying the body: the selection predicate is a
+    parameter, so the helper is not recursive and the evaluation below
+    recurses structurally on the predicate. -/
+def erfuellte (sat : Zelle → Bool) (zellen : List Zelle) : List Zelle :=
+  zellen.filter sat
 
-/-- The domain cells satisfying the body, evaluated under the bound update.
-    The selection helpers and the evaluation are mutually recursive through
-    the body predicate; the meaning follows them. -/
-def erfuellte (rumpf : XPraedikat) (gebunden : Zelle) (inhalt : Zelle → Int)
-    (e : XUmgebung) (zellen : List Zelle) : List Zelle :=
-  zellen.filter fun w =>
-    rumpf.werteAus (Function.update inhalt gebunden (inhalt w)) e
-
-/-- The values selected by a fold: the value expression over the domain cells
-    satisfying the filter, each read under the bound update. -/
-def auswahlWerte (filter : XPraedikat) (wert : Ausdruck) (gebunden : Zelle)
-    (inhalt : Zelle → Int) (e : XUmgebung) (zellen : List Zelle) : List Int :=
-  (zellen.filter fun w =>
-    filter.werteAus (Function.update inhalt gebunden (inhalt w)) e).map
-    fun w => wert.wert (Function.update inhalt gebunden (inhalt w))
+/-- The values selected by a fold: the value function is a parameter, so the
+    helper is not recursive. -/
+def auswahlWerte (sat : Zelle → Bool) (wert : Zelle → Int)
+    (zellen : List Zelle) : List Int :=
+  (zellen.filter sat).map wert
 
 /-- Decidable evaluation of an extended predicate. -/
 def XPraedikat.werteAus : XPraedikat → (Zelle → Int) → XUmgebung → Bool
@@ -134,8 +128,9 @@ def XPraedikat.werteAus : XPraedikat → (Zelle → Int) → XUmgebung → Bool
       (e.zellen bereich).any fun w =>
         rumpf.werteAus (Function.update f gebunden (f w)) e
   | .zaehlt bereich gebunden rumpf erwartet, f, e =>
-      decide (((erfuellte rumpf gebunden f e (e.zellen bereich)).length : Int) =
-        erwartet.wert f)
+      decide (((erfuellte
+        (fun w => rumpf.werteAus (Function.update f gebunden (f w)) e)
+        (e.zellen bereich)).length : Int) = erwartet.wert f)
   | .enthaelt element bereich gebunden, f, e =>
       (e.zellen bereich).any fun w =>
         decide (element.wert (Function.update f gebunden (f w)) = f w)
@@ -151,15 +146,24 @@ def XPraedikat.werteAus : XPraedikat → (Zelle → Int) → XUmgebung → Bool
       e.einsatz aufrufender schreibweisen (argumente.map fun a => a.wert f)
   | .faltetAdd bereich gebunden filter wert leer erwartet, f, e =>
       decide (summeMitLeer
-        (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+        (auswahlWerte
+          (fun w => filter.werteAus (Function.update f gebunden (f w)) e)
+          (fun w => wert.wert (Function.update f gebunden (f w)))
+          (e.zellen bereich))
         (leer.map fun d => d.wert f) = erwartet.wert f)
   | .faltetMin bereich gebunden filter wert leer erwartet, f, e =>
       decide (kleinsterMitLeer
-        (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+        (auswahlWerte
+          (fun w => filter.werteAus (Function.update f gebunden (f w)) e)
+          (fun w => wert.wert (Function.update f gebunden (f w)))
+          (e.zellen bereich))
         (leer.map fun d => d.wert f) = some (erwartet.wert f))
   | .faltetMax bereich gebunden filter wert leer erwartet, f, e =>
       decide (groessterMitLeer
-        (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+        (auswahlWerte
+          (fun w => filter.werteAus (Function.update f gebunden (f w)) e)
+          (fun w => wert.wert (Function.update f gebunden (f w)))
+          (e.zellen bereich))
         (leer.map fun d => d.wert f) = some (erwartet.wert f))
   | .faltetUnd bereich gebunden filter wert, f, e =>
       (e.zellen bereich).all fun w =>
@@ -169,8 +173,6 @@ def XPraedikat.werteAus : XPraedikat → (Zelle → Int) → XUmgebung → Bool
       (e.zellen bereich).any fun w =>
         filter.werteAus (Function.update f gebunden (f w)) e &&
           wert.werteAus (Function.update f gebunden (f w)) e
-
-end
 
 /-- The meaning of an extended predicate over a memory content function. -/
 def XPraedikat.haelt : XPraedikat → (Zelle → Int) → XUmgebung → Prop
@@ -182,7 +184,9 @@ def XPraedikat.haelt : XPraedikat → (Zelle → Int) → XUmgebung → Prop
       ∃ w ∈ e.zellen bereich,
         rumpf.haelt (Function.update f gebunden (f w)) e
   | .zaehlt bereich gebunden rumpf erwartet, f, e =>
-      ((erfuellte rumpf gebunden f e (e.zellen bereich)).length : Int) =
+      ((erfuellte
+        (fun w => rumpf.werteAus (Function.update f gebunden (f w)) e)
+        (e.zellen bereich)).length : Int) =
         erwartet.wert f
   | .enthaelt element bereich gebunden, f, e =>
       ∃ w ∈ e.zellen bereich,
@@ -199,13 +203,25 @@ def XPraedikat.haelt : XPraedikat → (Zelle → Int) → XUmgebung → Prop
       e.einsatz aufrufender schreibweisen (argumente.map fun a => a.wert f) =
         true
   | .faltetAdd bereich gebunden filter wert leer erwartet, f, e =>
-      summeMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+      summeMitLeer
+        (auswahlWerte
+          (fun w => filter.werteAus (Function.update f gebunden (f w)) e)
+          (fun w => wert.wert (Function.update f gebunden (f w)))
+          (e.zellen bereich))
         (leer.map fun d => d.wert f) = erwartet.wert f
   | .faltetMin bereich gebunden filter wert leer erwartet, f, e =>
-      kleinsterMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+      kleinsterMitLeer
+        (auswahlWerte
+          (fun w => filter.werteAus (Function.update f gebunden (f w)) e)
+          (fun w => wert.wert (Function.update f gebunden (f w)))
+          (e.zellen bereich))
         (leer.map fun d => d.wert f) = some (erwartet.wert f)
   | .faltetMax bereich gebunden filter wert leer erwartet, f, e =>
-      groessterMitLeer (auswahlWerte filter wert gebunden f e (e.zellen bereich))
+      groessterMitLeer
+        (auswahlWerte
+          (fun w => filter.werteAus (Function.update f gebunden (f w)) e)
+          (fun w => wert.wert (Function.update f gebunden (f w)))
+          (e.zellen bereich))
         (leer.map fun d => d.wert f) = some (erwartet.wert f)
   | .faltetUnd bereich gebunden filter wert, f, e =>
       ∀ w ∈ e.zellen bereich,
