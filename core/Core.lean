@@ -170,8 +170,8 @@ public import Core.Sicherheit.Base.LoopRun.BaseStepGood
 public import Core.Sicherheit.Base.LoopRun.ContGoodRun
 public import Core.Sicherheit.Base.LoopRun.Step.Weaken
 public import Core.Sicherheit.Base.LoopRun.Step.Core
-public import Core.Speicher.Litmus.Lowering.AArch64.KohaerenzQuer
-public import Core.Speicher.Litmus.Imm.Armv8ZuImm
+public import Core.Target.AArch64.Lowering.KohaerenzQuer
+public import Core.Target.AArch64.Imm.Armv8ZuImm
 public import Core.Sicherheit.Base.Den.Cases.Branch.Compose
 public import Core.Sicherheit.Base.Den.Cases.Branch.Ite
 public import Core.Sicherheit.Base.Den.Cases.Branch.Variant
@@ -179,12 +179,13 @@ public import Core.Sicherheit.Base.Den.Cases.Branch.Arms
 public import Core.Sicherheit.Base.Den.Cases.Branch.Option
 public import Core.Sicherheit.Base.Den.Cases.Branch.Narrow
 
-public import Core.Katalog.Rows.RiscV.Lowering.Standard
-public import Core.Katalog.Rows.RiscV.Lowering.StandardOrdnung
-public import Core.Katalog.Rows.RiscV.Lowering.StandardKorrekt
-public import Core.Katalog.Rows.RiscV.Lowering.StandardVergleich
-public import Core.Katalog.Rows.RiscV.Lowering.StandardPfad
-public import Core.Katalog.Rows.RiscV.Lowering.StandardAussage
+public import Core.Target.RiscV.Lowering.Standard
+public import Core.Target.RiscV.Lowering.StandardOrdnung
+public import Core.Target.RiscV.Lowering.StandardKorrekt
+public import Core.Target.RiscV.Lowering.StandardVergleich
+public import Core.Target.RiscV.Lowering.StandardPfad
+public import Core.Target.RiscV.Lowering.StandardAussage
+public import Core.Target
 
 public import Core.Ast.Expression.SExprRes
 public import Core.Ast.Program.Sugar.Elsif
@@ -238,7 +239,7 @@ public import Core.Sicherheit.Base.Den.Cases.Call.IndirectOk
 public import Core.Sicherheit.Base.Den.Cases.Call.BindOk
 public import Core.Speicher.Atom.CurrentContent
 public import Core.Ast.Semantik.Runtime.Klasse.PraedikatJetzt
-public import Core.Speicher.Litmus.X86Tso.Paper
+public import Core.Target.X86.Modell.Paper
 public import Core.Speicher.Litmus.SchwachJenseitsSc
 public import Core.Linken.Montage.LinkAkzeptanzInhalt
 public import Core.Ast.Inventory.Entries.PointerTypeUseEigen

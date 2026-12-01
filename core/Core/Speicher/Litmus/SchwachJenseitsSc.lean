@@ -15,7 +15,7 @@
   relaxed counterparts (`SbRaErlaubtAussage`, `IriwRaErlaubtAussage`, `payloadSichtbar_nichtTrivial`).
   Nothing is weakened; nothing is generalised because nothing was SC-only.
 
-  WHAT THIS FILE ADDS (four new statements, pinned nowhere; the integration measures them):
+  WHAT THIS FILE ADDS (three new statements, pinned nowhere; the integration measures them):
   * `RelaxedSbErreichbarAussage`: the graph machine REACHES store buffering with relaxed atomics
     (`Erzeugt (sbGraph .rlx)`): a machine run with relaxed modes and a non-SC outcome. The
     non-triviality half (`relaxedSbErreichbar_nichtTrivial`) is the negation: with `seq_cst` the
@@ -25,12 +25,11 @@
   * `DrfScInterleavingAussage`: the strongest true SC form -- a consistent, all-`seq_cst`,
     race-free graph IS an interleaving (`drf_sc` + `sc_verschraenkung`). Satisfiable by the
     empty graph; the `NurSC` premise is load-bearing (`drfScInterleaving_nichtTrivial`).
-  * `HardwareIstRc11Aussage`: every hardware execution of a lowered program is an RC11 execution --
-    unconditionally for x86-TSO (`xlower_korrekt`) and RVWMO on the over-fenced mapping class
-    (`lowerRiscVKorrekt`), conditionally for AArch64 (`lowerAArch64_korrekt`, with the four
-    ordering obligations). Non-vacuous by the x86 self-mapping of relaxed store buffering
-    (`xlower_erfuellbar`): the relaxed SB outcome also runs on TSO hardware.
-  * `SchwachJenseitsScAussage`: the joining statement of the four.
+  * `HardwareIstRc11Aussage` (moved): every hardware execution of a lowered program is an
+    RC11 execution -- now in `Core/Target/HardwareTreue.lean` as instances of the neutral duty
+    `Rc11FaithfulAussage` (`Core/Speicher/Treue.lean`); no module outside `Core/Target/`
+    imports `Core.Target`.
+  * `SchwachJenseitsScAussage`: the joining statement of the three neutral claims.
 
   GAP (exactly named, not claimed). The UNCONDITIONAL AArch64 transfer
   (`LowerAArch64 G H Z ab -> H.a64AArch64Konsistent Z -> G.Konsistent`, without the `hb`/`eco`
@@ -40,8 +39,8 @@
   carrying `ImmZuRC11` (`lowerAArch64_korrekt_imm`). The RVWMO counterpart is proved, but only on
   the over-fenced mapping class (`LowerRiscV.poSicherung` for EVERY program-order edge); the cheap
   standard mapping (`LowerRiscVStandard`) still owes its correctness proof. References:
-  `Core/Speicher/Litmus/Imm/Komposition.lean` (OPEN STEP), `Core/Speicher/Litmus/Imm/Hardware.lean`
-  (OPEN STEP), `Core/Katalog/Rows/RiscV/Lowering/StandardKorrekt.lean` (partial statement only).
+  `Core/Target/Imm/Komposition.lean` (OPEN STEP), `Core/Target/X86/Imm/Hardware.lean`
+  (OPEN STEP), `Core/Target/RiscV/Lowering/StandardKorrekt.lean` (partial statement only).
 -/
 module
 
@@ -50,10 +49,6 @@ public import Core.Speicher.SCOrdnung
 public import Core.Speicher.DRFSC
 public import Core.Speicher.Trennung
 public import Core.Speicher.GraphmaschineVollstaendig
-public import Core.Speicher.Litmus.Lowering.X86Tso.Korrekt
-public import Core.Speicher.Litmus.Lowering.X86Tso.Erfuellbar
-public import Core.Katalog.Rows.RiscV.Lowering.KorrektUnbedingt
-public import Core.Speicher.Litmus.Lowering.AArch64.Katalog
 public import Core.Ziel.Korrektheit.Beweise.Graphmaschine
 
 @[expose] public section
@@ -168,42 +163,16 @@ theorem drfScInterleaving_nichtTrivial :
     simp only [Graph.sc, Graph.modus, sbGraph, sbLab, reduceCtorEq, not_false_eq_true]
   exact (hn a1).elim n1 n2
 
-/-! ## Every hardware execution of a lowered program is an RC11 execution -/
+/-! ## The joining statement of the wave (neutral half) -/
 
-/-- **The hardware mapping**: every hardware-consistent target of a lowering is RC11-consistent
-    at the source -- unconditionally for x86-TSO (`xlower_korrekt`: every field from the mapping
-    and TSO consistency alone) and for RVWMO on the over-fenced mapping class
-    (`lowerRiscVKorrekt`), and conditionally for AArch64 (`lowerAArch64_korrekt`, under the
-    `hb`/`porf`/`eco`/`psc`-into-`ob` obligations; only `porf` is discharged in `korrekt_ohne_porf`,
-    the rest is the open step named in the file header). -/
-def HardwareIstRc11Aussage : Prop :=
-  Litmus.Lowering.X86Tso.XLowerKorrektAussage ∧
-    Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVKorrektAussage ∧
-    Graph.LowerAArch64.lowerAArch64KorrektAussage
-
-theorem hardwareIstRc11 : HardwareIstRc11Aussage :=
-  ⟨Litmus.Lowering.X86Tso.xlower_korrekt,
-    Gabbro.Core.Katalog.Rows.RiscV.Lowering.lowerRiscVKorrekt,
-    Graph.LowerAArch64.lowerAArch64_korrekt⟩
-
-/-- The mapping is non-vacuous: the x86 self-mapping of relaxed store buffering is a
-    TSO-consistent hardware execution of an RC11-consistent source with two unordered writes
-    (`xlower_erfuellbar`) -- the relaxed SB outcome also runs on TSO hardware. -/
-theorem hardwareIstRc11_erfuellbar :
-    Litmus.Lowering.X86Tso.XLowerErfuellbarAussage :=
-  Litmus.Lowering.X86Tso.xlower_erfuellbar
-
-/-! ## The joining statement of the wave -/
-
-/-- **Weak memory beyond DRF-SC, claimed**: the machine reaches a relaxed non-SC outcome, no SC
-    equality holds without DRF, DRF with `seq_cst` is an interleaving, and every hardware
-    execution of a lowered program is an RC11 execution (x86-TSO and RVWMO unconditionally,
-    AArch64 under the stated obligations). -/
+/-- **Weak memory beyond DRF-SC, claimed (neutral half)**: the machine reaches a relaxed
+    non-SC outcome, no SC equality holds without DRF, and DRF with `seq_cst` is an
+    interleaving. The hardware half -- every hardware execution of a lowered program is an
+    RC11 execution -- is `HardwareIstRc11Aussage` in `Core/Target/HardwareTreue.lean`. -/
 def SchwachJenseitsScAussage : Prop :=
-  RelaxedSbErreichbarAussage ∧ RelaxedNichtScAussage ∧
-    DrfScInterleavingAussage ∧ HardwareIstRc11Aussage
+  RelaxedSbErreichbarAussage ∧ RelaxedNichtScAussage ∧ DrfScInterleavingAussage
 
 theorem schwachJenseitsSc : SchwachJenseitsScAussage :=
-  ⟨relaxedSb_erreichbar, relaxedNichtSc, drfScInterleaving, hardwareIstRc11⟩
+  ⟨relaxedSb_erreichbar, relaxedNichtSc, drfScInterleaving⟩
 
 end Gabbro.Core.Speicher
