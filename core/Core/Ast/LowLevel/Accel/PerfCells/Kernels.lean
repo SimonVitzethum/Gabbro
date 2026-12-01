@@ -14,7 +14,7 @@ private def perfKernelName : Identifier :=
   keywordName 'p' ['e', 'r', 'f'] (by decide) (by
     intro c member
     simp only [List.mem_cons, List.not_mem_nil, or_false] at member
-    rcases member with rfl | rfl <;> decide)
+    rcases member with rfl | rfl | rfl <;> decide)
 
 /-- The shared base declaration of the kernel witnesses: 128 lanes in groups
     of 32 with subgroups of 8. -/
@@ -62,28 +62,32 @@ theorem perfAcceptedTriple_erfuellbar : PerfAcceptedTripleAussage := by
     have h4 : kernelDecision tripleKernel.base =
         .accepted tripleKernel.base := rfl
     have h5 : decide (100 < perfBodyCost tripleBody) = false := by
-      simp only [perfBodyCost, perfOpCost]
+      simp only [tripleBody, perfBodyCost, perfOpCost]
       decide
     have h6 : perfBodyConvergent tripleBody = true := by
-      simp only [perfBodyConvergent, perfStmtsConvergent,
+      simp only [tripleBody, perfBodyConvergent, perfStmtsConvergent,
         perfOpNeedsConvergence]
       decide
     have h7 : perfBodyDisciplined tripleBody = true := by
-      simp only [perfBodyDisciplined, perfStmtsDisciplined, perfOpIssue,
-        perfOpWait, perfOpReads]
+      simp only [tripleBody, perfBodyDisciplined, perfStmtsDisciplined,
+        perfOpIssue, perfOpWait, perfOpReads]
       decide
     have h8 : (perfStmtsHaveGridBarrier tripleBody &&
         !gridBarrierAdmissible tripleDispatch
           (perfGroupCount tripleKernel)) = false := by
-      simp only [perfStmtsHaveGridBarrier]
+      simp only [tripleBody, tripleDispatch, tripleKernel, witnessBase,
+        perfStmtsHaveGridBarrier, perfGroupCount, gridBarrierAdmissible]
       decide
-    simp only [perfKernelCheck, h1, h2, Bool.false_eq_true, if_false, h3,
-      Bool.not_true, Bool.false_eq_true, if_false, h4, h5,
-      Bool.false_eq_true, if_false, h6, Bool.not_false, if_false, h7,
-      Bool.not_false, if_false, h8, if_false]
-  · rfl
-  · rfl
-  · decide
+    simp only [perfKernelCheck, h1, h2, h3, h4, h5, h6, h7, h8,
+      ↓reduceIte]
+  · simp only [tripleBody, perfBodyConvergent, perfStmtsConvergent,
+      perfOpNeedsConvergence]
+    decide
+  · simp only [tripleBody, perfBodyDisciplined, perfStmtsDisciplined,
+      perfOpIssue, perfOpWait, perfOpReads]
+    decide
+  · simp only [tripleBody, perfBodyCost, perfOpCost]
+    decide
 
 /-- The accepted body runs cleanly: no step reads a guarded buffer, every
     convergent step runs jointly, the reduction folds in lane order and the
@@ -109,7 +113,8 @@ def PerfAcceptedRunsAussage : Prop :=
 
 theorem perfAcceptedRuns_erfuellbar : PerfAcceptedRunsAussage := by
   have hconv : perfBodyConvergent tripleBody = true := by
-    simp only [perfBodyConvergent, perfStmtsConvergent, perfOpNeedsConvergence]
+    simp only [tripleBody, perfBodyConvergent, perfStmtsConvergent,
+      perfOpNeedsConvergence]
     decide
   have hcoop : tripleDispatch.cooperative = true := rfl
   have hres : obsState.groupCount ≤ tripleDispatch.residentGroups := by decide
@@ -129,7 +134,7 @@ theorem perfAcceptedRuns_erfuellbar : PerfAcceptedRunsAussage := by
   · have hle := perfRunCost_le_bodyCost_aux tripleDispatch obsState tripleBody
       true
     have hcost : perfBodyCost tripleBody ≤ 100 := by
-      simp only [perfBodyCost, perfOpCost]
+      simp only [tripleBody, perfBodyCost, perfOpCost]
       decide
     omega
 
@@ -176,7 +181,10 @@ def PerfCostExceededAussage : Prop :=
 
 theorem perfCostExceeded_refused : PerfCostExceededAussage := by
   refine ⟨⟨⟨perfKernelName, 128, 32, 8, some 0⟩, 2, true, false⟩,
-    tripleDispatch, [.op (.fma 0 1 2 3 7)], rfl, rfl, ?_⟩
+    tripleDispatch, [.op (.fma 0 1 2 3 7)], rfl, ?_, ?_⟩
+  · have hcost : perfBodyCost [.op (.fma 0 1 2 3 7)] = 1 := by
+      simp only [perfBodyCost, perfOpCost]
+    exact hcost
   have hstatic : perfStaticSizesOk
       ⟨⟨perfKernelName, 128, 32, 8, some 0⟩, 2, true, false⟩ = true := rfl
   have hisAcc : perfDecisionAccepted (kernelDecision
@@ -268,8 +276,10 @@ theorem perfNonResidentGrid_refused : PerfNonResidentGridAussage := by
   have hisAcc : perfDecisionAccepted (kernelDecision tripleKernel.base) = true := rfl
   have hnres : gridBarrierAdmissible default
       (perfGroupCount tripleKernel) = false := rfl
+  have hgrid : perfStmtsHaveGridBarrier [.op (.gridBarrier 7)] = true := by
+    simp only [perfStmtsHaveGridBarrier]
   exact perfCheck_nonResidentGrid _ _ _ 100 rfl rfl hstatic hisAcc hle hconv
-    hdisc rfl hnres
+    hdisc hgrid hnres
 
 /-- The joint satisfiability of the accepted triple and its runs. -/
 def PerfKernelsErfuellbarAussage : Prop :=
