@@ -99,69 +99,91 @@ private theorem mmaWitness_lauf (kern : MmaKernel)
 
 theorem mmaF16Erfuellbar : MmaF16ErfuellbarAussage :=
   ⟨⟨.f16, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.rdna⟩,
-    mmaWitnessState, rfl, by decide,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.rdna .f16).mp rfl,
     mmaWitness_lauf _ rfl rfl rfl⟩
 
 theorem mmaBf16Erfuellbar : MmaBf16ErfuellbarAussage :=
   ⟨⟨.bf16, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.rdna⟩,
-    mmaWitnessState, rfl, by decide,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.rdna .bf16).mp rfl,
     mmaWitness_lauf _ rfl rfl rfl⟩
 
 theorem mmaF8Erfuellbar : MmaF8ErfuellbarAussage :=
   ⟨⟨.f8, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.cdna⟩,
-    mmaWitnessState, rfl, by decide,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.cdna .f8).mp rfl,
     mmaWitness_lauf _ rfl rfl rfl⟩
 
 theorem mmaI8Erfuellbar : MmaI8ErfuellbarAussage :=
   ⟨⟨.i8, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.rdna⟩,
-    mmaWitnessState, rfl, by decide,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.rdna .i8).mp rfl,
     mmaWitness_lauf _ rfl rfl rfl⟩
 
 theorem mmaTf32Erfuellbar : MmaTf32ErfuellbarAussage :=
   ⟨⟨.tf32, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.cdna⟩,
-    mmaWitnessState, rfl, by decide,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.cdna .tf32).mp rfl,
     mmaWitness_lauf _ rfl rfl rfl⟩
 
 theorem mmaF8e5m2Erfuellbar : MmaF8e5m2ErfuellbarAussage :=
   ⟨⟨.f8e5m2, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.cdna⟩,
-    mmaWitnessState, rfl, by decide,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.cdna .f8e5m2).mp rfl,
     mmaWitness_lauf _ rfl rfl rfl⟩
 
 theorem mmaF4Erfuellbar : MmaF4ErfuellbarAussage :=
   ⟨⟨.f4, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.cdna⟩,
-    mmaWitnessState, rfl, by decide,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.cdna .f4).mp rfl,
     mmaWitness_lauf _ rfl rfl rfl⟩
 
 theorem mmaI4Erfuellbar : MmaI4ErfuellbarAussage :=
   ⟨⟨.i4, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.rdna⟩,
-    mmaWitnessState, rfl, by decide,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.rdna .i4).mp rfl,
     mmaWitness_lauf _ rfl rfl rfl⟩
 
 /-- Every format is refused by a well-formed row: the counter-row carries
     another format. Omission excludes no hardware property. -/
+/-- A single-format row over a documented family is well formed. -/
+private theorem einFormat_gut (fam : MmaFamilie) (hdoc : fam.dokumentiert = true)
+    (x : MmaFormat) : ({ familie := fam, formate := [x] } : MmaReihe).gut := by
+  refine ⟨hdoc, ?_, ?_⟩
+  · simp only [List.nodup_cons, List.nodup_nil, List.not_mem_nil,
+      not_false_eq_true, and_true]
+  · intro h
+    cases h
+
+private theorem nichtGetragen {reihe : MmaReihe} {f : MmaFormat}
+    (h : reihe.pruefe f = false) : ¬ reihe.traegt f := by
+  rw [MmaReihe.pruefe_stimmt] at h
+  exact h
+
 theorem mmaF16GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .f16 :=
-  ⟨⟨.rdna, [.bf16]⟩, by decide, by decide⟩
+  ⟨⟨.rdna, [.bf16]⟩, einFormat_gut .rdna rfl _,
+    nichtGetragen rfl⟩
 
 theorem mmaBf16GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .bf16 :=
-  ⟨⟨.rdna, [.f16]⟩, by decide, by decide⟩
+  ⟨⟨.rdna, [.f16]⟩, einFormat_gut .rdna rfl _,
+    nichtGetragen rfl⟩
 
 theorem mmaF8GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .f8 :=
-  ⟨MmaReihe.rdna, MmaReihe.rdna_gut, by decide⟩
+  ⟨MmaReihe.rdna, MmaReihe.rdna_gut,
+    nichtGetragen rfl⟩
 
 theorem mmaI8GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .i8 :=
-  ⟨⟨.rdna, [.f16]⟩, by decide, by decide⟩
+  ⟨⟨.rdna, [.f16]⟩, einFormat_gut .rdna rfl _,
+    nichtGetragen rfl⟩
 
 theorem mmaTf32GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .tf32 :=
-  ⟨MmaReihe.rdna, MmaReihe.rdna_gut, by decide⟩
+  ⟨MmaReihe.rdna, MmaReihe.rdna_gut,
+    nichtGetragen rfl⟩
 
 theorem mmaF8e5m2GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .f8e5m2 :=
-  ⟨MmaReihe.rdna, MmaReihe.rdna_gut, by decide⟩
+  ⟨MmaReihe.rdna, MmaReihe.rdna_gut,
+    nichtGetragen rfl⟩
 
 theorem mmaF4GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .f4 :=
-  ⟨MmaReihe.xe, MmaReihe.xe_gut, by decide⟩
+  ⟨MmaReihe.xe, MmaReihe.xe_gut,
+    nichtGetragen rfl⟩
 
 theorem mmaI4GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .i4 :=
-  ⟨MmaReihe.cdna, MmaReihe.cdna_gut, by decide⟩
+  ⟨MmaReihe.cdna, MmaReihe.cdna_gut,
+    nichtGetragen rfl⟩
 
 /-- Encoding anchors: the checked bit patterns of every format. -/
 theorem mmaF16_kodiert_eins : dekodiere .f16 0x3C00 = .endlich 1 := by decide
