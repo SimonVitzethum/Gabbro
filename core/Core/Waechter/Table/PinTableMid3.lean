@@ -53,7 +53,11 @@ public meta def pinTableMid3 : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.Semantik.RawBindingErfuellbarAussage, 13097660220057921462),
   (`Gabbro.Core.Ast.Semantik.RawRegistryAussage, 11210008371753739576),
   (`Gabbro.Core.Ast.Semantik.WrapBindingErfuellbarAussage, 17456974948850454934),
-  (`Gabbro.Core.Ast.Semantik.WrapRegistryAussage, 12191893262877304724)
+  (`Gabbro.Core.Ast.Semantik.WrapRegistryAussage, 12191893262877304724),
+  (`Gabbro.Core.Ast.LowLevel.FlushIoSpaceAussage, 11936790847207260805),
+  (`Gabbro.Core.Ast.LowLevel.IoReuseBeforeCompletionRefusedAussage, 14833473172378117738),
+  (`Gabbro.Core.Ast.LowLevel.IoTakeBackRequiresFlushAussage, 1048113567268179696),
+  (`Gabbro.Core.Ast.LowLevel.UnmapIoSpaceAussage, 3573841472967264001)
 ]
 
 end Gabbro.Core.Waechter

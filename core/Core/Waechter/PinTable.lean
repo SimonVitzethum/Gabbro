@@ -23,7 +23,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.CpuUpdateMicrocodeAussage, 2801049854080619068),
   (`Gabbro.Core.Ast.LowLevel.Device.EnableDmaAussage, 14978474525814964277),
   (`Gabbro.Core.Ast.LowLevel.GuestAssignElaboriertAussage, 15527951359483213135),
-  (`Gabbro.Core.Ast.LowLevel.GuestAssignRealisiertAussage, 15086328966342152331),
+  (`Gabbro.Core.Ast.LowLevel.GuestAssignRealisiertAussage, 7683432568344693745),
   (`Gabbro.Core.Ast.LowLevel.ImageAussage, 2989278711947703959),
   (`Gabbro.Core.Ast.LowLevel.ImageDeclSatisfiableAussage, 5813338644173600113),
   (`Gabbro.Core.Ast.LowLevel.ImageEntryTooLargeRefusedAussage, 11701976325009721814),
@@ -52,8 +52,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ast.LowLevel.SuspendCoreAussage, 6507670137412817043),
   (`Gabbro.Core.Ast.LowLevel.SuspendSystemAussage, 13485803898893345399),
   (`Gabbro.Core.Ast.LowLevel.ThreadSwitch.ThreadSwitchAussage, 15658283034701610807),
-  (`Gabbro.Core.Ast.LowLevel.guestAssignCoreSchema, 12084531705441180123),
-  (`Gabbro.Core.Ast.LowLevel.guestAssignSurfaceSchema, 17502016587710475788),
+  (`Gabbro.Core.Ast.LowLevel.guestAssignCoreSchema, 7909881628925974749),
+  (`Gabbro.Core.Ast.LowLevel.guestAssignSurfaceSchema, 4815441974236907534),
   (`Gabbro.Core.Katalog.Rows.RiscV.Lowering.LowerRiscVMixErfuellbarAussage, 10108279602808307691),
   (`Gabbro.Core.Linken.EintrittAmSegmentStartAussage, 18195677642189455646),
   (`Gabbro.Core.Linken.EintritteImModulAussage, 4746891618421428585),
@@ -200,7 +200,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Axiomatic.NonVacuousB, 1432769538641676310),
   (`Gabbro.Core.Ref.RefNonEmptyStatement, 3467710438506701409),
   (`Gabbro.Core.Ref.RefNonEmptyStatement2, 2443276160246631189),
-  (`Gabbro.Core.Ast.LowLevel.IoMappingAuthorityAussage, 4245911649690825923),
+  (`Gabbro.Core.Ast.LowLevel.IoMappingAuthorityAussage, 8039732813537591710),
   (`Gabbro.Core.Ast.LowLevel.Auswahl.AcceptedAllConfigsTrueErfuellbarAussage, 1158814691334562855),
 ]
 
