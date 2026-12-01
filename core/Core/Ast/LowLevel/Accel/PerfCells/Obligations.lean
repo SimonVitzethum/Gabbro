@@ -6,7 +6,7 @@ public import Core.Ast.LowLevel.Accel.PerfCells.Meaning
 
 namespace Gabbro.Core.Ast.LowLevel.PerfCells
 
-open Gabbro.Core.Ast.LowLevel.Accel Katalog
+open Gabbro.Core.Text Gabbro.Core.Ast.LowLevel.Accel Katalog
 
 /-- Every performance-cell form prints to exactly its canonical token
     production. -/
