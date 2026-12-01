@@ -629,8 +629,8 @@ entry perf_overflow (o: overflow_info) { … }
 
 ### 4.16 Rights granted to guests (L8)
 
-- `grant ports p .. q to guest g` (generated I/O permission bitmap on x86-64; refused by name on targets without
-  ports), `grant device d to guest g` (its window mapped with kind `device`; a DMA-capable device only together
+- Ports are a region of the `port` address space, which a target row has (x86-64, 16 bits) or lacks; they are
+  granted like every device region. `grant device d to guest g` (its window mapped with kind `device`; a DMA-capable device only together
   with an IOMMU attachment to the guest's space), `grant cycles to guest g` and `grant register r to guest g read`
   for registers the architecture allows user access to (counter, timer and feature registers).
 - For VMs the optional intercept set of §4.11 decides which granted registers and ports are passed through; the
@@ -712,7 +712,7 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
 | L5 | interrupt, exception, thread-switch and first-entry frames, `per core`, `core.id`, `switch to`, `backtrace` | 8 |
 | L6 | `space.new`, `map` with kinds, `unmap` (token), `protect`, `flush(token)`, `activate` | 6 |
 | L7 | `nonmaskable`, `machine_check`, `fatal` entries, `interrupts off`, `priority at least`, `send interrupt`, `route line`, `timer.at`/`after`, `watch`, watch/break entries, `step`, `counter.start`, `perf_overflow` entry | 13 |
-| L8 | `enter guest`, `entry syscall`, `copy from guest`, `copy to guest`, `grant ports`, `grant device`, `grant cycles`, `grant register` | 8 |
+| L8 | `enter guest`, `entry syscall`, `copy from guest`, `copy to guest`, `grant device`, `grant cycles`, `grant register` | 8 |
 | L9 | `start core` with its arrival frame | 1 |
 | L12 | environment declaration, service call, consuming service, resident firmware declaration | 4 |
 | L13 | `image`, `place`, `make executable`, module interfaces, `load module`/`unload`, `update module`, `rerandomize code` | 7 |
