@@ -17,14 +17,16 @@ namespace Gabbro.Core.Model
 
 open Gabbro.Core.Ref
 
-/-- The finite records an accepted run keeps beside the reference state. -/
+/-- The finite records an accepted run keeps beside the reference state; `declares` lists which context
+    declared which jump target. -/
 structure Book where
   allocs : List Loc
   lockNames : List Lock
   dirty : List (Loc × Nat)
+  declares : List (Ctx × Nat)
 
 /-- The records at the start: nothing allocated, no lock acquired, every word equal to its image. -/
-def Book.empty : Book := ⟨[], [], []⟩
+def Book.empty : Book := ⟨[], [], [], []⟩
 
 /-- The records after a step: an allocation adds its base and range, a lock acquisition its lock, and
     every step that may change a word without its durable image adds that range. -/
@@ -34,6 +36,7 @@ def Book.update (k : Book) : Step → Book
   | .lockAcquire _ l _ => { k with lockNames := l :: k.lockNames }
   | .erase _ via => { k with dirty := (via.loc, 1) :: k.dirty }
   | .takeBack _ via => { k with dirty := (via.loc, 1) :: k.dirty }
+  | .declare c t => { k with declares := (c, t) :: k.declares }
   | _ => k
 
 /-- `f` holds of the value of an option that is present. -/
