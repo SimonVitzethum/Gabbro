@@ -86,7 +86,6 @@ def MemInstruction.abschluss (op : MemInstruction) (s : MemState) (c : Kontext) 
     Option Zuruecknahme :=
   match op with
   | .flushSpace name => ((s.lokal c).marken.find? (fun p => p.1.val == name.val)).map Prod.snd
-  | .flushIoSpace name => ((s.lokal c).marken.find? (fun p => p.1.val == name.val)).map Prod.snd
   | _ => none
 
 def MemInstruction.schrittPlan (op : MemInstruction) (s : MemState) (c : Kontext) : Plan :=
@@ -283,12 +282,9 @@ namespace MemInstruction
 private theorem graphEreignisse_schrittSpur (op : MemInstruction) (s : MemState) (c : Kontext) :
     (op.schrittPlan s c).aktion.graphEreignisse (op.schrittSpur s c).aussen = [] := by
   cases op <;> try rfl
-  · rename_i name
-    cases h : (MemInstruction.flushSpace name).abschluss s c <;>
-      simp only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] <;> rfl
-  · rename_i name
-    cases h : (MemInstruction.flushIoSpace name).abschluss s c <;>
-      simp only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] <;> rfl
+  rename_i name
+  cases h : (MemInstruction.flushSpace name).abschluss s c <;>
+    simp only [schrittPlan, schrittSpur, h, Option.elim, Option.map, Option.toList] <;> rfl
 
 theorem graph_successor (op : MemInstruction) (frame : MemFrame) (t : Nat)
     (c : Kontext) (s : MemState) :
@@ -308,17 +304,6 @@ private theorem ausfuehrung (op : MemInstruction) (frame : MemFrame) (t : Nat)
     exact FuehrtAus.beende (ausgang := .wert 0) (by simp only [interior, Function.update_self])
   | flushSpace name =>
     cases h : (MemInstruction.flushSpace name).abschluss s c with
-    | none =>
-      simpa only [schrittPlan, schrittSpur, interior, successor, h, Option.elim, Option.map,
-          Option.toList] using
-        (FuehrtAus.intern (e := memSetup) (t := t) (c := c) (s := s) (u := frame.advance c s))
-    | some token =>
-      simpa only [schrittPlan, schrittSpur, interior, successor, h, Option.elim, Option.map,
-          Option.toList] using
-        (FuehrtAus.ruecknahmeAbschliessen (e := memSetup) (t := t) (c := c) (s := s)
-          (u := frame.advance c s) token)
-  | flushIoSpace name =>
-    cases h : (MemInstruction.flushIoSpace name).abschluss s c with
     | none =>
       simpa only [schrittPlan, schrittSpur, interior, successor, h, Option.elim, Option.map,
           Option.toList] using
