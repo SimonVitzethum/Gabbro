@@ -230,10 +230,11 @@ public import Core.Sicherheit.Base.Den.Cases.Call.IndirectOk
 public import Core.Sicherheit.Base.Den.Cases.Call.BindOk
 public import Core.Speicher.Atom.CurrentContent
 public import Core.Ast.Semantik.Runtime.Klasse.PraedikatJetzt
-public import Core.Ast.Semantik.XKind.Syntax
-public import Core.Ast.Semantik.XKind.Meaning
-public import Core.Ast.Semantik.XKind.Stabil
-public import Core.Ast.Semantik.XKind.Proofs
+public import Core.Ast.Expression.XKind.Syntax
+public import Core.Ast.Expression.XKind.Meaning
+public import Core.Ast.Expression.XKind.Fussabdruck
+public import Core.Ast.Expression.XKind.Stabil
+public import Core.Ast.Expression.XKind.Proofs
 public import Core.Speicher.Litmus.X86Tso.Paper
 public import Core.Linken.Montage.LinkAkzeptanzInhalt
 public import Core.Ast.Inventory.Entries.PointerTypeUseEigen
