@@ -197,7 +197,7 @@ theorem rtDepthBound : RtDepthBoundAussage := by
 
 theorem raytraceDepthRefused_erfuellbar : RtDepthRefusedErfuellbarAussage := by
   refine ⟨{ geoms := [⟨.triangle, some [], none, none⟩], depth := 1,
-    dispatch := { budget := 1 } }, 0, [], .accept, 99, by decide, by decide⟩
+    dispatch := { budget := 1 } }, 0, [], .accept, 99, by decide, rfl⟩
 
 theorem rtCostBound : RtCostBoundAussage := by
   constructor
@@ -246,7 +246,7 @@ theorem rtCostBound : RtCostBoundAussage := by
 
 theorem raytraceCostRefused_erfuellbar : RtCostRefusedErfuellbarAussage := by
   refine ⟨{ cost := 5, dispatch := { budget := 5 } }, 0, [], false, .accept, 99,
-    by decide, by decide⟩
+    by decide, rfl⟩
 
 theorem rtPayloadLinear : RtPayloadLinearAussage := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -272,7 +272,7 @@ theorem rtPayloadLinear : RtPayloadLinearAussage := by
             simp only [executeHit, hc, reduceCtorEq, if_false, hb, if_false,
               Option.some.injEq] at heval
             rcases heval with ⟨rfl, rfl⟩
-            simp only [hw, if_false]
+            rw [hw]
   · intro state geom body handler hwrites
     have hc : claimPayloadAdmissible state body false = false := by
       simp only [claimPayloadAdmissible, hwrites, Bool.not_true]
@@ -324,7 +324,7 @@ theorem rtPayloadLinear : RtPayloadLinearAussage := by
       Option.isNone_none]
 
 theorem raytracePayloadRefused_erfuellbar : RtPayloadRefusedErfuellbarAussage := by
-  refine ⟨{}, 0, [⟨[], .payloadWrite⟩], 99, by decide, by decide⟩
+  refine ⟨{}, 0, [⟨[], .payloadWrite⟩], 99, by decide, rfl⟩
 
 theorem rtHitKind : RtHitKindAussage :=
   ⟨hitKindOk_triangle, hitKindOk_sphere, hitKindOk_curve, hitKindOk_custom⟩
@@ -360,7 +360,7 @@ theorem rtInstanceBuilt : RtInstanceBuiltAussage := by
 
 theorem raytraceInstanceRefused_erfuellbar : RtInstanceRefusedErfuellbarAussage := by
   refine ⟨{ built := [10] }, 12, [(99, true, 1)], 99,
-    ⟨(99, true, 1), by decide, by decide⟩, by decide⟩
+    ⟨(99, true, 1), by decide, by decide⟩, rfl⟩
 
 theorem rtRefit : RtRefitAussage := by
   constructor
@@ -393,9 +393,9 @@ theorem rtRefit : RtRefitAussage := by
 
 theorem raytraceRefitRefused_erfuellbar : RtRefitRefusedErfuellbarAussage := by
   constructor
-  · refine ⟨{ built := [10] }, 99, 20, 99, by decide, by decide⟩
+  · refine ⟨{ built := [10] }, 99, 20, 99, by decide, rfl⟩
   · refine ⟨{ built := [10], blasSource := [(10, 20)] }, 10, 21, 99,
-      by decide, by decide, by decide⟩
+      by decide, by decide, rfl⟩
 
 theorem rtHardware : RtHardwareAussage := by
   refine ⟨amdRay_wellFormed, intelRtu_wellFormed, raytraceRows_grantRay, ?_, ?_⟩
