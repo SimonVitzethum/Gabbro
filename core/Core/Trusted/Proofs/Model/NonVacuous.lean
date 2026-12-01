@@ -30,13 +30,13 @@ def witnessMemory : Program where
   persistent := true
   inputs := fun _ => 0
 
-/-- Keys, wrapping, constant-time comparison and devices. -/
+/-- Keys, wrapping, constant-time comparison, devices and arrival at a barrier. -/
 def witnessCrypto : Program where
   code := [.op (.alloc (.imm 60) (.imm 1) 0 .key 5 0 0), .op (.alloc (.imm 70) (.imm 1) 0 .data 0 0 1),
     .op (.alloc (.imm 80) (.imm 1) 0 .device 0 0 2), .op (.crypto 0 none 5 none 0), .op (.wrap 0 1),
     .op (.ctEq 0 1 0), .op (.devicePhase 2 (.imm 1)), .op (.free 0 0), .op (.free 1 0), .op (.free 2 0),
-    .op .halt]
-  groups := fun _ => []
+    .op (.arrive 7), .op .halt]
+  groups := fun _ => [0]
   dom0 := 0
   budget := fun _ => none
   ctDuration := 0
@@ -146,6 +146,7 @@ theorem coreRealization_nonVacuous : coreRealization.NonVacuous := by
   | join => exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 18) rfl⟩
   | stopCore =>
       exact ⟨witnessControl, witnessControl_accepted, occursIdx witnessControl_accepted (j := 19) rfl⟩
+  | arrive => exact ⟨witnessCrypto, witnessCrypto_accepted, occursIdx witnessCrypto_accepted (j := 10) rfl⟩
 
 /-- The single claim of the whole model holds for the model machine: it is not degenerate, and every
     run of every program satisfies all guarantees on the reference run it emits. -/

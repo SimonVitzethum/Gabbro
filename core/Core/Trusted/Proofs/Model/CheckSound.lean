@@ -210,6 +210,7 @@ theorem ctB_sound {d : Nat} {s : State} {r : Step} (h : ctB d r = true) : ctEqDu
 theorem barrierB_sound {s : State} {r : Step} (h : barrierB s r = true) : barrierCompleteAt s r := by
   cases r with
   | barrier c g => (simp only [barrierB, decide_eq_true_eq] at h; exact h)
+  | arrive c g => (simp only [barrierB, decide_eq_true_eq] at h; exact h)
   | _ => exact True.intro
 
 theorem rightsB_sound {s : State} {r : Step} (h : rightsB s r = true) : rightsOnlyShrinkAt s r := by

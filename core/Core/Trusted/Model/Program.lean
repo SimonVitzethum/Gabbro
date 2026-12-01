@@ -77,6 +77,8 @@ inductive Op where
   | revoke (k : Nat)
   | erase (k : Nat)
   | takeBack (k : Nat)
+  /-- Arrive at the barrier of group `grp`. -/
+  | arrive (grp : GroupId)
 
 /-- An instruction: a local computation, a branch, or an operation. -/
 inductive Instr where

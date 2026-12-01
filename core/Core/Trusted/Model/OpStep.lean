@@ -95,6 +95,7 @@ def opOutcome (s : Sys) (c : Ctx) (cs : CtxState) (ch : Nat) : Op → Outcome
   | .revoke k => .viaCap s c cs k true fun cap => .revoke c cap
   | .erase k => .viaCap s c cs k false fun cap => .erase c cap
   | .takeBack k => .viaCap s c cs k true fun cap => .takeBack c cap
+  | .arrive grp => .here s c (.arrive c grp) cs.adv
 
 /-- How many answers of the outside an operation takes: one for a receive and a clock reading. -/
 def Op.inputs : Op → Nat

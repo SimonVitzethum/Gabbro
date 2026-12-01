@@ -50,6 +50,7 @@ def Step.ctx : Step → Ctx
   | .revoke c .. => c
   | .erase c .. => c
   | .takeBack c .. => c
+  | .arrive c .. => c
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
