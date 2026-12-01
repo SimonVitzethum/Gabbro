@@ -200,7 +200,7 @@ theorem holdsUnsubstStep (env : Env) (i : Nat) (t : Term) (v : Val)
   unfold Holds at h ⊢
   simp only [substFormula] at h
   have heq := holdsBool_subst env i t (.int z) hv ⟨z, rfl⟩ hi φ.body hok
-  rw [heq] at h ⊢
+  rw [heq] at ⊢
   exact h
 
 /-- Iterated un-substitution along explicit pairs. -/
