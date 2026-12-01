@@ -105,7 +105,7 @@ theorem xKontextSchritt_erhaelt (p : Fragment) (e : XUmgebung) (qs : List XPraed
   have hbef : pruefeBefehlErhaltX qs e b.schreibtMoeglich = true :=
     pruefeEinheitX_befehl p e qs b hcode ok
   have hideal' : b.ideal c s w [plan] si := hideal
-  obtain ⟨rahmen, _, _, _, _, hfa, _, heq⟩ := haus
+  obtain ⟨rahmen, _, _, _, hfa, _, heq⟩ := haus
   rw [heq]
   have hvu : _ := xFuehrtAus_initial rahmen hfa
   rcases Classical.em b.Privat with hpriv | hpriv
@@ -131,7 +131,7 @@ theorem xKontextSchrittImpl_erhaelt (p : Fragment) (e : XUmgebung) (qs : List XP
   have hbef : pruefeBefehlErhaltX qs e b.schreibtMoeglich = true :=
     pruefeEinheitX_befehl p e qs b hcode ok
   have himpl' : b.impl c s w [plan] si := himpl
-  obtain ⟨rahmen, _, _, _, _, hfa, _, heq⟩ := haus
+  obtain ⟨rahmen, _, _, _, hfa, _, heq⟩ := haus
   rw [heq]
   have hvu : _ := xFuehrtAus_initial rahmen hfa
   rcases Classical.em b.Privat with hpriv | hpriv
