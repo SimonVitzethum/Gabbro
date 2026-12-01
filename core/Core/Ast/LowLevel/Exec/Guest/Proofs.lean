@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Exec.Guest.Parse
 public import Core.Ast.LowLevel.Exec.Guest.Meaning
+public import Core.Ast.LowLevel.Exec.Guest.PortRegion
 
 @[expose] public section
 
