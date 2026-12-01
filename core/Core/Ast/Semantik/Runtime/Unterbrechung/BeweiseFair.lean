@@ -237,7 +237,7 @@ theorem zaehlerLebendig_nichtTrivial :
   intro hleb
   obtain ⟨t', i, _, hraise⟩ :=
     hleb rfl (Plattform.x86_64.zaehlerZeile.schranke) 0 (by decide) rfl
-  have hempty : (stillAngebot t').interrupts = [] := rfl
+  have hempty : (stillLauf.angebot t').interrupts = [] := rfl
   rw [hempty] at hraise
   have hnone : (([] : List InterruptSignal)[i]? = none) := rfl
   rw [hnone] at hraise
