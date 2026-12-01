@@ -364,7 +364,7 @@ theorem xStartVerletzt (inhalt : Zelle → Int) (e : XUmgebung) (qs : List XPrae
     by_cases hA : q.werteAus inhalt e = true
     · have hB : pruefeStartX inhalt e qs = false := by
         cases hBv : pruefeStartX inhalt e qs with
-        | true => rw [hA, hBv] at hcons; exact Bool.false_ne_true hcons.symm
+        | true => rw [hA, hBv] at hcons; exact (Bool.false_ne_true hcons.symm).elim
         | false => rfl
       obtain ⟨r, hr, hviol⟩ := ih hB
       exact ⟨r, List.mem_cons.mpr (Or.inr hr), hviol⟩
@@ -385,7 +385,7 @@ theorem xZelleSchreibt (zs : List Zelle) (schreibt : Zelle → Bool)
     by_cases hd : decide (schreibt z = false) = true
     · have hrest : (zs.all fun z => decide (schreibt z = false)) = false := by
         cases hr : (zs.all fun z => decide (schreibt z = false)) with
-        | true => rw [hd, hr] at hcons; exact Bool.false_ne_true hcons.symm
+        | true => rw [hd, hr] at hcons; exact (Bool.false_ne_true hcons.symm).elim
         | false => rfl
       obtain ⟨w, hw, htrue⟩ := ih hrest
       exact ⟨w, List.mem_cons.mpr (Or.inr hw), htrue⟩
@@ -408,7 +408,7 @@ theorem xSchreibtVerletzt (qs : List XPraedikat) (e : XUmgebung)
     by_cases hA : ((q.beobachtet e).all fun z => decide (schreibt z = false)) = true
     · have hB : pruefeBefehlErhaltX qs e schreibt = false := by
         cases hBv : pruefeBefehlErhaltX qs e schreibt with
-        | true => rw [hA, hBv] at hcons; exact Bool.false_ne_true hcons.symm
+        | true => rw [hA, hBv] at hcons; exact (Bool.false_ne_true hcons.symm).elim
         | false => rfl
       obtain ⟨r, hr, z, hz, htrue⟩ := ih hB
       exact ⟨r, List.mem_cons.mpr (Or.inr hr), z, hz, htrue⟩
@@ -423,20 +423,35 @@ theorem xSchreibtVerletzt (qs : List XPraedikat) (e : XUmgebung)
 theorem xCodeVerletzt (p : Fragment) (e : XUmgebung) (qs : List XPraedikat)
     (h : p.code.all (fun b => pruefeBefehlErhaltX qs e b.schreibtMoeglich) = false) :
     ∃ b ∈ p.code, ∃ q ∈ qs, ∃ z ∈ q.beobachtet e, b.schreibtMoeglich z = true := by
-  have hnot : ¬ ∀ b ∈ p.code, pruefeBefehlErhaltX qs e b.schreibtMoeglich = true := by
-    intro hall
-    have hall' := (List.all_eq_true).mpr hall
-    rw [hall'] at h
-    exact Bool.false_ne_true h.symm
-  rw [← List.all_eq_true] at hnot
-  push_neg at hnot
-  obtain ⟨b, hmem, hbfalse⟩ := hnot
-  have hbF : pruefeBefehlErhaltX qs e b.schreibtMoeglich = false := by
-    cases hv : pruefeBefehlErhaltX qs e b.schreibtMoeglich with
-    | true => exact (hbfalse hv).elim
-    | false => rfl
-  obtain ⟨q, hq, z, hz, htrue⟩ := xSchreibtVerletzt qs e _ hbF
-  exact ⟨b, hmem, q, hq, z, hz, htrue⟩
+  suffices aux : ∀ bs : List Befehl,
+      bs.all (fun b => pruefeBefehlErhaltX qs e b.schreibtMoeglich) = false →
+      ∃ b ∈ bs, ∃ q ∈ qs, ∃ z ∈ q.beobachtet e, b.schreibtMoeglich z = true from
+    aux p.code h
+  intro bs hbs
+  induction bs with
+  | nil =>
+    simp only [List.all_nil] at hbs
+    exact (Bool.false_ne_true hbs.symm).elim
+  | cons b bs ih =>
+    have hcons : (pruefeBefehlErhaltX qs e b.schreibtMoeglich &&
+      bs.all (fun b => pruefeBefehlErhaltX qs e b.schreibtMoeglich)) = false := hbs
+    by_cases hA : pruefeBefehlErhaltX qs e b.schreibtMoeglich = true
+    · have hB : bs.all (fun b => pruefeBefehlErhaltX qs e b.schreibtMoeglich) = false := by
+        have hne : ¬ bs.all (fun b => pruefeBefehlErhaltX qs e b.schreibtMoeglich) = true := by
+          intro hT
+          rw [hA, hT] at hcons
+          exact Bool.false_ne_true hcons.symm
+        cases heq : bs.all (fun b => pruefeBefehlErhaltX qs e b.schreibtMoeglich) with
+        | true => exact (hne heq).elim
+        | false => rfl
+      obtain ⟨c, hc, q, hq, z, hz, htrue⟩ := ih hB
+      exact ⟨c, List.mem_cons.mpr (Or.inr hc), q, hq, z, hz, htrue⟩
+    · have hA' : pruefeBefehlErhaltX qs e b.schreibtMoeglich = false := by
+        cases heq : pruefeBefehlErhaltX qs e b.schreibtMoeglich with
+        | true => exact (hA heq).elim
+        | false => rfl
+      obtain ⟨q, hq, z, hz, htrue⟩ := xSchreibtVerletzt qs e _ hA'
+      exact ⟨b, List.mem_cons.mpr (Or.inl rfl), q, hq, z, hz, htrue⟩
 
 /-- COMPLETENESS: a refused fragment violates a predicate at a constructed
     cut or writes an observed cell. -/
