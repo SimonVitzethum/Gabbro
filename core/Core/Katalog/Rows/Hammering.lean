@@ -155,7 +155,8 @@ theorem HammerReachAussage.nichtTrivial : ∃ row a b, ¬ HammerReachAussage row
   have r0 : (exampleHammerRow.mapping.location 0).row = 0 := rfl
   have r100 : (exampleHammerRow.mapping.location 100).row = 100 := rfl
   have hrad : exampleHammerRow.radius = 2 := rfl
-  rw [r0, r100, hrad] at hdist
+  have hdist100 : Nat.dist 0 100 = 100 := by decide
+  rw [r0, r100, hrad, hdist100] at hdist
   omega
 
 /-- The decision agrees with the allocator condition. -/
