@@ -6,20 +6,30 @@ order in which it is built. `PERFECT-MODEL.md` §7 states the honest limits.
 ## 1. Architecture
 
 ```
- Machine of the language (the model of core/: Impl, I, acceptance Local)
+ Machine of the language (the model of core/: Impl, acceptance Local)
+        │ refinement (proved in the model)
+        ▼
+ I: the ideal run, built from Impl by the generic construction of the trusted base
         │ every run of an accepted program, abstracted
         ├──────────── bridge A ───▶ Base A: abstract CPU as a state machine (Ref)
         └──────────── bridge B ───▶ Base B: abstract CPU as an event graph (Axiomatic/)
-                       shared by A and B: Trusted/Event.lean only; Mathlib/Init only
 ```
 
+- **The goal theorems stay on the model of `core/`, but not all of their meaning.** The construction of the
+  ideal run `I` (whole error-free units at their linearisation points, catalogue events unchanged) is counted
+  text of the trusted base, so what "ideal" means is fixed and small; the model supplies only its `Impl` rules and
+  unit decomposition. Every safety leg is stated over the abstraction of a run into A and B.
+- **A and B catch the errors of the model.** They cover every guarantee — memory, authority, races, stale checks,
+  leaks, flows, erasure, keys, time, budgets, crashes, barriers, device protocols, IOMMU authority — with a fixed
+  set of generic building blocks: contexts (devices included), cells with handles, accesses with orders and
+  fences, hand-over and revocation of handles between contexts, outside channels, domains and time, durability
+  and crash, and order obligations (a point is marked, a later event requires it). A new feature of the model
+  adds a line to the abstraction, never a constructor to A or B.
 - **The machine of the language is the model of `core/`.** It is large (low-level forms, devices, IOMMU,
-  hypervisor, async, …) and stays the one definition of what programs do.
-- **A and B are small, safe abstractions, at most an abstract CPU**: contexts, memory cells with handles and
-  generations, accesses with orders and fences, locks, questions and answers to the outside, domains, a clock,
-  durations and budgets, keys and nonces. Nothing low-level and nothing that is program logic: whether a driver
-  configures an IOMMU correctly or follows a device protocol is the program's logic (GabbroProve), not a rule of
-  the language.
+  hypervisor, async, …) and stays the one definition of what programs do. A and B stay small: nothing
+  low-level appears in them as such; a device is a context, an IOMMU mapping a handed-over handle, its removal a
+  revocation that must complete before the memory is reused. Whether the mapping is the one the device protocol
+  needs is program logic; whether it respects authority is the language's.
 - **What A and B catch are errors of the language**: almost every error or non-ideal run the language machine can
   produce has an image in A or B — an access outside a cell, a use after free, a race, a stale check, a leaked
   handle, authority taken from nothing, a downward flow, a secret left behind, a reused nonce, an exceeded budget.
@@ -83,17 +93,22 @@ axioms, and the guard (layout, standalone imports, pins) is green.
 2. **Base B.** Done: 22 event kinds, 16 guarantees in `Consistent`, `guaranteesIndependent`, `everyEventOccurs`,
    `nonVacuousB`. Fixed on the way: the nonce guarantee is value-based, a join needs an ended context, a revoke
    ends the life of its cell.
-3. **Differences of A and B.** Decide each by the stronger variant in both: handing a handle to another context
+3. **Generic building blocks.** Order obligations (`mark` of a point, `require` of a marked point, with a
+   synchronisation from the mark to the requirement in B), durability and crash, and the hand-over of a handle
+   to another context with its synchronisation in B; refutation and independence for every new guarantee.
+4. **The ideal run `I` in the trusted base.** The generic construction from a step relation with marked
+   linearisation points: whole error-free units, catalogue events unchanged; the model supplies `Impl`.
+5. **Differences of A and B.** Decide each by the stronger variant in both: handing a handle to another context
    needs a synchronisation in B (a grant before the first use by the receiver, a completed revoke before reuse);
    address reuse after a free; a cell with a secret at a domain switch (erased before, not written since). These
    are the places where the earlier proof of bridge B had to restrict runs.
-4. **Bridge A** from the language machine: the abstraction of its state to `Ref.State` and of its events to
+6. **Bridge A** from the language machine: the abstraction of its state to `Ref.State` and of its events to
    `Ref.Step`, total on memory, authority and outside effects, and `Realization.Correct` for its accepted
    programs under the hardware rows.
-5. **Bridge B** from the same abstraction: every run, read as events, is a consistent execution of B. The reading
+7. **Bridge B** from the same abstraction: every run, read as events, is a consistent execution of B. The reading
    of a reference run as events (`readB`) and the invariants proved for it earlier are in git history
    (`proof(core): bridge B …`) and can be reused.
-6. **Pins and goal chain.** Pin A, B, the abstraction and both bridges; derive the goal theorems from them, show
+8. **Pins and goal chain.** Pin A, B, the abstraction and both bridges; derive the goal theorems from them, show
    the `Spec.lean` diff, and name the new goal files in `AGENTS.md`.
 
 ## 5. Who writes what
