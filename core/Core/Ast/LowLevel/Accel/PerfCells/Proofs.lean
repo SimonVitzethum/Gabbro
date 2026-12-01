@@ -350,8 +350,8 @@ theorem perfCluster_shared : ∀ (s : PerfState) (buf rank handler : Nat),
     evaluateClusterShared s buf rank handler = some (s, .values [buf]) := by
   intro s buf rank handler hbuf hlt hfree
   have hadm : clusterSharedAdmissible s buf rank = true := by
-    simp only [clusterSharedAdmissible, decide_eq_true_eq]
-    exact ⟨hbuf, hlt, hfree⟩
+    simp only [clusterSharedAdmissible]
+    exact decide_true_of ⟨hbuf, hlt, hfree⟩
   rw [evaluateClusterShared, if_pos hadm]
 
 theorem perfGrid_step : ∀ (dispatch : AccelDispatchState) (s : PerfState)
@@ -474,7 +474,9 @@ theorem perfFma_eval : ∀ (s : PerfState) (a b c handler : Nat),
     evaluateFma s a b c handler =
       some (s, .values [fmaResult (s.scalars a) (s.scalars b) (s.scalars c)]) := by
   intro s a b c handler hfreeA hfreeB hfreeC
-  simp only [evaluateFma, hfreeA, hfreeB, hfreeC, and_self]
+  have hcond : (s.pending.contains a = false ∧ s.pending.contains b = false ∧
+      s.pending.contains c = false) := ⟨hfreeA, hfreeB, hfreeC⟩
+  rw [evaluateFma, if_pos hcond]
 
 theorem perfFma_exact : ∀ (a b c : Nat), fmaResult a b c = a * b + c := by
   intro a b c

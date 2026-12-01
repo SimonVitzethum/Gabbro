@@ -9,16 +9,6 @@ namespace Gabbro.Core.Ast.LowLevel.PerfCells
 open Gabbro.Core.Ast.LowLevel.Accel Katalog
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
 
-theorem decide_true_of {p : Prop} [Decidable p] (h : p) : decide p = true := by
-  cases hdec : decide p with
-  | true => rfl
-  | false => exact (of_decide_eq_false hdec h).elim
-
-theorem decide_false_of {p : Prop} [Decidable p] (h : ¬p) : decide p = false := by
-  cases hdec : decide p with
-  | true => exact (of_decide_eq_true hdec h).elim
-  | false => rfl
-
 theorem perfCheck_missingBound : ∀ (kernel : PerfKernelDecl)
     (dispatch : AccelDispatchState) (body : PerfBody),
     kernel.base.costBound = none →
