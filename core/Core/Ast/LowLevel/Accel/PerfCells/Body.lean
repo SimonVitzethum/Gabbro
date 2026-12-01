@@ -160,7 +160,6 @@ inductive PerfCheckRefusal where
 inductive PerfCheckDecision where
   | accepted (kernel : PerfKernelDecl)
   | refused (reason : PerfCheckRefusal)
-  deriving DecidableEq
 
 def perfKernelCheck (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
     (body : PerfBody) : PerfCheckDecision :=

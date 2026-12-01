@@ -56,7 +56,21 @@ def PerfAcceptedTripleAussage : Prop :=
 theorem perfAcceptedTriple_erfuellbar : PerfAcceptedTripleAussage := by
   refine ⟨tripleKernel, tripleDispatch, tripleBody, rfl, rfl, rfl, ?_, ?_, ?_,
     ?_⟩
-  · decide
+  · have h1 : tripleKernel.base.costBound = some 100 := rfl
+    have h2 : tripleKernel.fastMath = false := rfl
+    have h3 : perfStaticSizesOk tripleKernel = true := rfl
+    have h4 : kernelDecision tripleKernel.base =
+        .accepted tripleKernel.base := rfl
+    have h5 : decide (100 < perfBodyCost tripleBody) = false := by decide
+    have h6 : perfBodyConvergent tripleBody = true := rfl
+    have h7 : perfBodyDisciplined tripleBody = true := rfl
+    have h8 : (perfStmtsHaveGridBarrier tripleBody &&
+        !gridBarrierAdmissible tripleDispatch
+          (perfGroupCount tripleKernel)) = false := by decide
+    simp only [perfKernelCheck, h1, h2, Bool.false_eq_true, if_false, h3,
+      Bool.not_true, Bool.false_eq_true, if_false, h4, h5,
+      Bool.false_eq_true, if_false, h6, Bool.not_false, if_false, h7,
+      Bool.not_false, if_false, h8, if_false]
   · rfl
   · rfl
   · decide
