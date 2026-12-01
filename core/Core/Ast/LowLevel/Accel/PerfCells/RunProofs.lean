@@ -56,7 +56,9 @@ theorem perfRun_readFree_aux : ∀ (dispatch : AccelDispatchState)
 
 theorem perfRun_readFree : PerfReadAfterWaitAussage := by
   intro dispatch s body final trace hexec step hmem hchan buf hbuf
-  cases hexec
+  have htr : trace = (perfExecBody dispatch s body true).2 :=
+    (congrArg Prod.snd hexec).symm
+  rw [htr] at hmem
   exact perfRun_readFree_aux dispatch s body true step hmem hchan buf hbuf
 
 theorem perfRun_convergent_aux : ∀ (dispatch : AccelDispatchState)
@@ -73,8 +75,8 @@ theorem perfRun_convergent_aux : ∀ (dispatch : AccelDispatchState)
   | case2 dispatch s instr rest uniform ih =>
       intro hconv step hmem hneed
       have hunfold : perfStmtsConvergent (.op instr :: rest) uniform =
-          ((!perfOpNeedsConvergence instr) || uniform) &&
-            perfStmtsConvergent rest uniform := rfl
+          (((!perfOpNeedsConvergence instr) || uniform) &&
+            perfStmtsConvergent rest uniform) := rfl
       rw [perfExecBody_op2] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with rfl | hmem
@@ -98,9 +100,9 @@ theorem perfRun_convergent_aux : ∀ (dispatch : AccelDispatchState)
       intro hconv step hmem hneed
       have hunfold : perfStmtsConvergent
           (.branch cond thenB elseB :: rest) uniform =
-          perfStmtsConvergent thenB (uniform && cond.uniform) &&
+          (perfStmtsConvergent thenB (uniform && cond.uniform) &&
             perfStmtsConvergent elseB (uniform && cond.uniform) &&
-            perfStmtsConvergent rest uniform := rfl
+            perfStmtsConvergent rest uniform) := rfl
       rw [hunfold] at hconv
       have hthen : perfStmtsConvergent thenB (uniform && cond.uniform) = true :=
         band_true_left _ _ (band_true_left _ _ hconv)
@@ -115,9 +117,9 @@ theorem perfRun_convergent_aux : ∀ (dispatch : AccelDispatchState)
       intro hconv step hmem hneed
       have hunfold : perfStmtsConvergent
           (.branch cond thenB elseB :: rest) uniform =
-          perfStmtsConvergent thenB (uniform && cond.uniform) &&
+          (perfStmtsConvergent thenB (uniform && cond.uniform) &&
             perfStmtsConvergent elseB (uniform && cond.uniform) &&
-            perfStmtsConvergent rest uniform := rfl
+            perfStmtsConvergent rest uniform) := rfl
       rw [hunfold] at hconv
       have helse : perfStmtsConvergent elseB (uniform && cond.uniform) = true :=
         band_true_right _ _ (band_true_left _ _ hconv)
@@ -131,7 +133,9 @@ theorem perfRun_convergent_aux : ∀ (dispatch : AccelDispatchState)
 
 theorem perfRun_subgroupConvergent : PerfSubgroupConvergentAussage := by
   intro dispatch s body final trace hexec hconv step hmem hneed
-  cases hexec
+  have htr : trace = (perfExecBody dispatch s body true).2 :=
+    (congrArg Prod.snd hexec).symm
+  rw [htr] at hmem
   exact perfRun_convergent_aux dispatch s body true hconv step hmem hneed
 
 theorem perfRun_grid_aux : ∀ (dispatch : AccelDispatchState)
@@ -219,7 +223,7 @@ theorem perfRun_reduce_aux : ∀ (dispatch : AccelDispatchState)
       · rw [hop] at heq
         simp only [perfExecOp, huni, Bool.not_true, Bool.false_eq_true,
           if_false] at heq
-        have hfold := evaluateSubgroup_reduceFold step.pre rop x pred lane
+        have hfold := evaluateSubgroup_reduceFold s rop x pred lane
           handler hne hfreeX hfreePred
         rw [hfold, forceElse_some] at heq
         simp only [Prod.mk.injEq] at heq
@@ -266,7 +270,7 @@ theorem perfRun_scan_aux : ∀ (dispatch : AccelDispatchState)
       · rw [hop] at heq
         simp only [perfExecOp, huni, Bool.not_true, Bool.false_eq_true,
           if_false] at heq
-        have hfold := evaluateSubgroup_scanFold step.pre rop x pred lane
+        have hfold := evaluateSubgroup_scanFold s rop x pred lane
           handler hne hfreeX hfreePred
         rw [hfold, forceElse_some] at heq
         simp only [Prod.mk.injEq] at heq
@@ -299,24 +303,32 @@ theorem perfRun_reduceDeterministic : PerfReduceDeterministicAussage := by
   refine ⟨?_, ?_, perfScan_order_contrast⟩
   · intro dispatch s body final trace hexec step rop x pred lane out handler
       hmem hop huni hne hfreeX hfreePred
-    cases hexec
+    have htr : trace = (perfExecBody dispatch s body true).2 :=
+      (congrArg Prod.snd hexec).symm
+    rw [htr] at hmem
     exact perfRun_reduce_aux dispatch s body true step hmem rop x pred lane
       out handler hop huni hne hfreeX hfreePred
   · intro dispatch s body final trace hexec step rop x pred lane out handler
       hmem hop huni hne hfreeX hfreePred
-    cases hexec
+    have htr : trace = (perfExecBody dispatch s body true).2 :=
+      (congrArg Prod.snd hexec).symm
+    rw [htr] at hmem
     exact perfRun_scan_aux dispatch s body true step hmem rop x pred lane
       out handler hop huni hne hfreeX hfreePred
 
 theorem perfRun_grid : PerfGridBarrierAussage := by
   refine ⟨?_, perfCheck_nonResidentGrid⟩
   intro dispatch s body final trace hexec hcoop hres step hmem hop
-  cases hexec
+  have htr : trace = (perfExecBody dispatch s body true).2 :=
+    (congrArg Prod.snd hexec).symm
+  rw [htr] at hmem
   exact perfRun_grid_aux dispatch s body true hcoop hres step hmem hop
 
 theorem perfRun_cost : PerfCostAussage := by
   intro kernel dispatch s body bound hcb hacc final trace hexec
-  cases hexec
+  have htr : trace = (perfExecBody dispatch s body true).2 :=
+    (congrArg Prod.snd hexec).symm
+  rw [htr]
   have hle := perfCheck_accepted_cost kernel dispatch body bound hcb hacc
   have hrun := perfRunCost_le_bodyCost_aux dispatch s body true
   omega
