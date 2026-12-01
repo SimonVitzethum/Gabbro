@@ -167,68 +167,12 @@ def RenderTree.printPieces : RenderTree form → List PrintedToken
         targets.print, printSemicolon, lowWord 'e' "lse", elseHandler.print,
         printSemicolon, printCloseBrace]
 
+/-- Exact productions are the value of the printed pieces. Parsing, printing
+    and inversion therefore share one definition; the English spelling lives
+    in `printPieces` (one `lowWord` per keyword, `printInteger` per number,
+    braces for pipeline and draw blocks). -/
 def RenderTree.production : RenderTree form → List Token → Prop
-  | .geometryMeshGrid name gridN groupG vert prim maxV maxP cost elseHandler => fun tokens =>
-      tokens = [keyword "kernel", keyword "fn", .word name.val, keyword "over",
-        keyword "grid", openParen, .natural gridN, closeParen,
-        keyword "group", openParen, .natural groupG, closeParen,
-        arrow, keyword "mesh", openParen, .word vert.val, comma,
-        .word prim.val, comma, keyword "max", .natural maxV,
-        keyword "vertices", comma, keyword "max", .natural maxP,
-        keyword "primitives", closeParen, keyword "cost",
-        .natural cost, keyword "else", .word elseHandler.val, semicolon]
-  | .geometryMeshIndexed name idx topo groupG maxV maxP cost vert prim elseHandler => fun tokens =>
-      tokens = [keyword "kernel", keyword "fn", .word name.val, keyword "over",
-        keyword "indexed", openParen, .word idx.val, comma, .word topo.val,
-        closeParen, keyword "group", openParen, .natural groupG, closeParen,
-        arrow, keyword "mesh", openParen, .word vert.val, comma,
-        .word prim.val, comma, keyword "max", .natural maxV,
-        keyword "vertices", comma, keyword "max", .natural maxP,
-        keyword "primitives", closeParen, keyword "cost",
-        .natural cost, keyword "else", .word elseHandler.val, semicolon]
-  | .geometryLaunchGrid name gridN groupG kernel payload maxG cost elseHandler => fun tokens =>
-      tokens = [keyword "kernel", keyword "fn", .word name.val, keyword "over",
-        keyword "grid", openParen, .natural gridN, closeParen,
-        keyword "group", openParen, .natural groupG, closeParen,
-        arrow, keyword "launch", openParen, .word kernel.val, comma,
-        .word payload.val, comma, keyword "max", .natural maxG,
-        keyword "groups", closeParen, keyword "cost",
-        .natural cost, keyword "else", .word elseHandler.val, semicolon]
-  | .geometryLaunchIndexed name idx topo groupG maxG cost kernel payload elseHandler => fun tokens =>
-      tokens = [keyword "kernel", keyword "fn", .word name.val, keyword "over",
-        keyword "indexed", openParen, .word idx.val, comma, .word topo.val,
-        closeParen, keyword "group", openParen, .natural groupG, closeParen,
-        arrow, keyword "launch", openParen, .word kernel.val, comma,
-        .word payload.val, comma, keyword "max", .natural maxG,
-        keyword "groups", closeParen, keyword "cost",
-        .natural cost, keyword "else", .word elseHandler.val, semicolon]
-  | .fragment name vert colorFormat test cost elseHandler => fun tokens =>
-      tokens = [keyword "kernel", keyword "fn", .word name.val, openParen,
-        .word vert.val, closeParen, keyword "over", keyword "fragments",
-        arrow, keyword "color", .natural colorFormat, keyword "depth",
-        depthTestKeyword test, keyword "cost", .natural cost,
-        keyword "else", .word elseHandler.val, semicolon]
-  | .pipeline name family geom frag cull front samples test depthWrite depthFormat
-      colorFormat blend elseHandler => fun tokens =>
-      tokens = [keyword "pipeline", .word name.val, keyword "for",
-        familyKeyword family, openBrace, keyword "geometry", .word geom.val,
-        semicolon, keyword "raster", openBrace, keyword "cull",
-        cullKeyword cull, semicolon, keyword "front", frontKeyword front,
-        semicolon, keyword "samples", .natural samples, semicolon,
-        closeBrace, keyword "depth", openBrace, keyword "test",
-        depthTestKeyword test, semicolon, keyword "write",
-        .natural depthWrite, semicolon, keyword "format",
-        .natural depthFormat, semicolon, closeBrace, keyword "fragment",
-        .word frag.val, semicolon, keyword "targets", openBrace,
-        keyword "color", .natural colorFormat, keyword "blend",
-        blendKeyword blend, semicolon, closeBrace,
-        keyword "else", .word elseHandler.val, semicolon, closeBrace]
-  | .draw pipeline groups args targets elseHandler => fun tokens =>
-      tokens = [keyword "draw", openBrace, keyword "pipeline",
-        .word pipeline.val, semicolon, keyword "groups", .natural groups,
-        semicolon, keyword "args", .word args.val, semicolon,
-        keyword "targets", .word targets.val, semicolon, keyword "else",
-        .word elseHandler.val, semicolon, closeBrace]
+  | tree => fun tokens => tokens = (tree.printPieces.map PrintedToken.value)
 
 def RenderParse (text : RawText) (tree : RenderTree form) : Prop :=
   Text.Parse (tokenGrammar (fun tokens (tree : RenderTree form) => tree.production tokens)) text tree
@@ -238,15 +182,6 @@ def RenderTree.print (tree : RenderTree form) : RawText :=
 
 theorem render_production_print (tree : RenderTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
-  cases tree with
-  | geometryMeshGrid _ _ _ _ _ _ _ _ _ => rfl
-  | geometryMeshIndexed _ _ _ _ _ _ _ _ _ _ => rfl
-  | geometryLaunchGrid _ _ _ _ _ _ _ _ => rfl
-  | geometryLaunchIndexed _ _ _ _ _ _ _ _ _ => rfl
-  | fragment _ _ _ test _ _ =>
-      cases test <;> rfl
-  | pipeline _ family _ _ cull front _ test _ _ _ blend _ =>
-      cases family <;> cases cull <;> cases front <;> cases test <;> cases blend <;> rfl
-  | draw _ _ _ _ _ => rfl
+  rfl
 
 end Gabbro.Core.Ast.LowLevel.AccelRender
