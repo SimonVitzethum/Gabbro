@@ -174,7 +174,7 @@ theorem rtDepthBound : RtDepthBoundAussage := by
     by_cases hres : result = .ignore
     · simp only [hres, eq_self_iff_true, if_true] at heval
       cases heval
-      exact ⟨rfl, rfl⟩
+      exact True.intro
     · simp only [hres, if_false] at heval
       by_cases hres2 : result = .accept
       · simp only [hres2, eq_self_iff_true, if_true] at heval
