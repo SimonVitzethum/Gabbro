@@ -127,13 +127,9 @@ private theorem bindMarke_erhaelt {frame next : MemFrame} {name : Identifier} {t
     (h : frame.bindMarke name token = some next) :
     next.tlb = frame.tlb ∧ next.spaces = frame.spaces ∧ next.verengt = frame.verengt := by
   unfold MemFrame.bindMarke at h
-  cases hs : frame.spaces[token.raum]? with
-  | none => simp only [hs, Option.bind_eq_bind, Option.bind_none] at h <;> cases h
-  | some space =>
-    simp only [hs, Option.bind_eq_bind, Option.bind_some] at h
-    split at h
-    · exact ⟨by rw [← Option.some.inj h], by rw [← Option.some.inj h], by rw [← Option.some.inj h]⟩
-    · cases h
+  split at h
+  · exact ⟨by rw [← Option.some.inj h], by rw [← Option.some.inj h], by rw [← Option.some.inj h]⟩
+  · cases h
 
 theorem tlbGedeckt_tlbFuellen (target : ZielDaten) (core sp page : Nat) (s : MemState) (c : Kontext)
     {next : MemFrame} (h : (MemInstruction.tlbFuellen core sp page).evaluate target s c = some next)
