@@ -11,6 +11,7 @@ public import Core.Ast.LowLevel.Iommu.FaultEntry
 public import Core.Ast.LowLevel.Iommu.Routing
 public import Core.Ast.LowLevel.Iommu.MapRun
 public import Core.Ast.LowLevel.Iommu.Run.Translation
+public import Core.Ast.LowLevel.Iommu.Run.Authority
 public import Core.Ast.LowLevel.Iommu.Run.ByteCommit
 public import Core.Ast.LowLevel.Iommu.Run.FaultReach
 public import Core.Ast.LowLevel.Mem.GuestCompleteRun

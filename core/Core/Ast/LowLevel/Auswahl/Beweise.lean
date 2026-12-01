@@ -154,4 +154,15 @@ theorem AcceptedAllConfigs_satisfiable (wTrue wFalse : α)
 
 end
 
+/-- Unconditional joint satisfiability of acceptance under every declared configuration:
+    the trivially true predicate over `Bool` admits a non-degenerate unit. This closes the
+    conditional `acceptedAllConfigs_erfuellbar` with a concrete instance, so the registry's
+    `_satisfiable` duty has a premise-free witness. -/
+def AcceptedAllConfigsTrueErfuellbarAussage : Prop :=
+  AcceptedAllConfigsErfuellbarAussage (fun _ : Bool => True)
+
+theorem acceptedAllConfigsTrue_erfuellbar : AcceptedAllConfigsTrueErfuellbarAussage :=
+  acceptedAllConfigs_erfuellbar (fun _ : Bool => True) true false
+    True.intro True.intro (by decide)
+
 end Gabbro.Core.Ast.LowLevel.Auswahl
