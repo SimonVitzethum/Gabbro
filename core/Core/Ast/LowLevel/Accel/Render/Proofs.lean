@@ -145,20 +145,20 @@ theorem render_completion : RenderCompletionAussage := by
   cases hfind : s.submitted.find? (fun e => e.1 == pipe) with
   | none =>
       simp only [hfind] at heval
-      cases heval
   | some found =>
       simp only [hfind] at heval
       by_cases hready : s.completionAnswer = true ∧ s.fenceValue ≥ found.2
-      · simp only [hready, if_true] at heval
+      · rw [if_pos hready] at heval
         cases heval
         have hmem : found ∈ s.submitted := List.mem_of_find?_eq_some hfind
         have hpred : found.1 == pipe = true :=
           List.find?_some (p := fun e : Nat × Nat => e.1 == pipe) hfind
-        refine ⟨hmem, beq_iff_eq.mp hpred, hready.2, Or.inl rfl⟩
-      · by_cases hb : s.budget = 0
-        · simp only [hready, hb, if_false, if_true] at heval
+        exact ⟨hmem, beq_iff_eq.mp hpred, hready.2, List.Mem.head _⟩
+      · rw [if_neg hready] at heval
+        by_cases hb : s.budget = 0
+        · rw [if_pos hb] at heval
           cases heval
-        · simp only [hready, hb, if_false] at heval
+        · rw [if_neg hb] at heval
           cases heval
 
 theorem render_budget : RenderBudgetAussage := by
@@ -175,7 +175,7 @@ theorem render_budget : RenderBudgetAussage := by
         intro h
         rw [h.1] at hanswer
         cases hanswer
-      simp only [hready, hbudget, if_false, if_true] at heval
+      rw [if_neg hready, if_pos hbudget] at heval
       cases heval
       exact rfl
 
