@@ -379,7 +379,7 @@ theorem mmaI4_rundet_null : rundeFin .i4 0 = 0 := by decide
 
 theorem mmaI4_saettigt : klemmeInt (-8) 7 8 = 7 := by decide
 
-theorem mmaI4_saettigt_neg : klemmeInt (-8) 7 (-8) = -7 := by decide
+theorem mmaI4_saettigt_neg : klemmeInt (-8) 7 (-9) = -8 := by decide
 
 /-- Accumulator anchors: the floating-point formats accumulate in `f32`,
     the integer formats wrap into `i32`. -/
