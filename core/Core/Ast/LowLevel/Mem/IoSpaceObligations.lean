@@ -6,7 +6,7 @@ public import Core.Ast.LowLevel.Mem.Obligations
 
 namespace Gabbro.Core.Ast.LowLevel
 
-open Katalog Maschine
+open Katalog Maschine Text
 
 /-- Clearing a DMA mapping retains the old translations and reserves the physical
     extent with a pending token. Reuse is refused in every address space until the
