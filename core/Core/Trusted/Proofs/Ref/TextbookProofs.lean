@@ -127,19 +127,19 @@ theorem toctouFree_noStale : toctouFree_noStaleAussage := by
       | none => simp only [noStaleAt]
       | some a =>
           simp only [toctouFreeAt, NewestAnswer] at ht
-          simpa only [noStaleAt, NewestAnswer] using ht
+          simpa only [noStaleAt, NewestAnswer] using ht.1
   | send c m channel released auth =>
       cases auth with
       | none => simp only [noStaleAt]
       | some a =>
           simp only [toctouFreeAt, NewestAnswer] at ht
-          simpa only [noStaleAt, NewestAnswer] using ht
+          simpa only [noStaleAt, NewestAnswer] using ht.1
   | grant c d cap auth =>
       cases auth with
       | none => simp only [noStaleAt]
       | some a =>
           simp only [toctouFreeAt, NewestAnswer] at ht
-          simpa only [noStaleAt, NewestAnswer] using ht
+          simpa only [noStaleAt, NewestAnswer] using ht.1
   | _ => simp only [noStaleAt]
 
 /-- Leak freedom gives clean context ends. -/
