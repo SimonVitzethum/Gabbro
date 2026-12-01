@@ -32,7 +32,8 @@ theorem FolgtElaboriertAussage (a b : Praedikat) :
       (XPraedikat.folgt (XPraedikat.atom a) (XPraedikat.atom b)).haelt f e ↔
         (Praedikat.oder (Praedikat.nicht a) b).haelt f := by
   intro f e
-  simp only [XPraedikat.haelt, Praedikat.haelt]
+  show (a.haelt f e → b.haelt f e) ↔ (Praedikat.oder (Praedikat.nicht a) b).haelt f
+  simp only [Praedikat.haelt]
   constructor
   · intro h
     by_cases ha : a.haelt f
@@ -53,17 +54,20 @@ theorem EnthaeltElaboriertAussage (element : Ausdruck) (bereich : XBereich)
             (Praedikat.vgl Vergleich.eq element (Ausdruck.zelle gebunden)))).haelt
           f e := by
   intro f e
-  simp only [XPraedikat.haelt, Praedikat.haelt, Vergleich.haelt, Ausdruck.wert]
+  have hupd : ∀ w : Zelle, Function.update f gebunden (f w) gebunden = f w :=
+    fun w => Function.update_self _ _ _
+  show (∃ w ∈ e.zellen bereich,
+      element.wert (Function.update f gebunden (f w)) = f w) ↔
+    ∃ w ∈ e.zellen bereich,
+      element.wert (Function.update f gebunden (f w)) =
+        Function.update f gebunden (f w) gebunden
   constructor
   · intro h
     obtain ⟨w, hmem, hw⟩ := h
-    refine ⟨w, hmem, ?_⟩
-    simp only [Function.update_self]
-    exact hw
+    exact ⟨w, hmem, by rw [hupd w]; exact hw⟩
   · intro h
     obtain ⟨w, hmem, hw⟩ := h
-    simp only [Function.update_self] at hw
-    exact ⟨w, hmem, hw⟩
+    exact ⟨w, hmem, by rw [hupd w] at hw; exact hw⟩
 
 /-- The checker decides the loader premise on a memory content. -/
 def pruefeStartX (inhalt : Zelle → Int) (e : XUmgebung)
