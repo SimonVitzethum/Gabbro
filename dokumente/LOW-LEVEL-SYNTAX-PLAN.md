@@ -791,6 +791,17 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
   through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
   an environment row; the checked meaning of the kernel and the guarantees of the driver hold either way, and the
   device-side bytes rest on that row.
+- **Ray tracing pipelines (current state).** The declaration
+  `raytrace NAME for FAMILY { geometry …; miss M; payload P, attributes A; max depth n; }` binds one hit program
+  per geometry kind and role (`closest` with `&mut P`, `any` with `&P`, `intersection` with attributes);
+  `NAME.trace(tlas, ray, payload, mask m)` runs one traversal, `hits.reorder(key)` reorders lanes by key, and
+  `accel.build` / `accel.refit` manage BLAS/TLAS structures with micro-map flags, motion blur and masks. The
+  compiler generates the typed shader-binding table from the declaration; there is no surface form for a
+  handwritten table. The checker decides recursion depth and cost bounds, payload linearity (only closest-hit
+  writes), hit-program kinds per geometry, instances from built structures only, and the NVIDIA family as an
+  accelerator selection (vendor component as environment row); AMD and Intel rows grant the ray units, and without
+  a unit the same cells run as vector code. Callables are ordinary functions. Modelled in
+  `core/Core/Ast/LowLevel/Accel/Raytrace/` with a pathtracer-shaped satisfiability instance.
 
 ### 4.21 Time protection between domains (B41)
 
