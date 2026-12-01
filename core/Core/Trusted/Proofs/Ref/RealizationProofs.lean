@@ -52,7 +52,8 @@ private theorem runGuarantees_of_allSteps {d : Nat} {budget : Domain → Option 
     pick _ fun _ _ h => h.2.2.2.2.2.1, pick _ fun _ _ h => h.2.2.2.2.2.2.1,
     pick _ fun _ _ h => h.2.2.2.2.2.2.2.1, pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.1,
     pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.1, pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.1,
-    ?_, ?_, pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.2⟩
+    ?_, ?_, pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
+    pick _ fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.2.2⟩
   · intro i j
     have h := hr run.length
     rw [List.take_length] at h

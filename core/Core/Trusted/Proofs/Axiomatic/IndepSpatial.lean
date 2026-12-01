@@ -62,9 +62,9 @@ theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
     · cases heq
     · cases he
       cases hr1
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩⟩
     all_goals
-      have hc := xSpatial_cases i _ hi
+      have hc := xSpatial_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -272,7 +272,7 @@ theorem spatial_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[1]! := by
   refine ⟨xSpatial, 0, fun _ => some 8, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 17 := hj
+    have hj' : j < 18 := hj
     interval_cases j
     · show xSpatial.WellFormed; exact xSpatial_wf
     · exact (hne rfl).elim
@@ -291,6 +291,7 @@ theorem spatial_independent : ∃ x d budget,
     · show Erasure xSpatial; exact xSpatial_rest.2.1
     · show BudgetsMet xSpatial (fun _ => some 8); exact xSpatial_rest.2.2
     · show Required xSpatial; exact required_ofList _ _ rfl
+    · show CrashConsistent xSpatial; exact crash_ofList _ _ rfl
   · show ¬ Spatial xSpatial; exact xSpatial_viol
 
 end Gabbro.Core.Axiomatic

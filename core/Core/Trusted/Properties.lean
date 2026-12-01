@@ -42,6 +42,8 @@ def Step.ctx : Step → Ctx
   | .erase c .. => c
   | .mark c .. => c
   | .require c .. => c
+  | .persist c .. => c
+  | .crash => 0
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
@@ -62,6 +64,7 @@ def memorySafeAt (s : State) : Step → Prop
   | .crypto c key .. => Usable s c key
   | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live
   | .erase c via => Usable s c via
+  | .persist c via => Usable s c via
   | .revoke c via => Usable s c via
   | .protect c via _ => Usable s c via
   | .ctEq _ a b _ =>

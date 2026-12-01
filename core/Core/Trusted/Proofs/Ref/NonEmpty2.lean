@@ -60,12 +60,19 @@ theorem refRequiredViolated : ∃ init steps, ¬ Required init steps := by
   intro h
   cases h
 
+theorem refCrashConsistentViolated : ∃ init steps, ¬ CrashConsistent init steps := by
+  refine ⟨{ State.empty (fun _ => 0) with word := fun _ => 5 }, [.crash], ?_⟩
+  apply notAllSteps_of_notAt
+  intro h
+  have h0 := h.1 0
+  cases h0
+
 /-- One non-empty run satisfies every original and every new guarantee together. -/
 theorem refSatisfyingRunAll :
     ∃ init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
       LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
       Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧ ConstTime 7 init steps ∧
-      RightsOnlyShrink init steps ∧ Required init steps := by
+      RightsOnlyShrink init steps ∧ Required init steps ∧ CrashConsistent init steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none }
   let allocStep : Step := .alloc 0 1 1 0 .data 0 0
@@ -74,7 +81,7 @@ theorem refSatisfyingRunAll :
   let steps : Run := [allocStep, accessStep]
   let dataCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
-  refine ⟨init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     change [allocStep, accessStep] = [] at h
     cases h
@@ -129,10 +136,11 @@ theorem refSatisfyingRunAll :
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
+  · apply allSteps_double_of <;> change True <;> trivial
 
 theorem refNonEmpty2 : RefNonEmptyStatement2 := by
   refine ⟨refLockDisciplineViolated, refAskProvenanceViolated, refConstTimeViolated,
-    refRightsOnlyShrinkViolated, refRequiredViolated, ?_⟩
+    refRightsOnlyShrinkViolated, refRequiredViolated, refCrashConsistentViolated, ?_⟩
   rcases refSatisfyingRunAll with ⟨init, steps, h⟩
   exact ⟨init, steps, h⟩
 

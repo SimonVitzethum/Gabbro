@@ -4,7 +4,7 @@ public import Core.Trusted.Properties
 
 /-
   Further guarantees of the reference machine: lock discipline, answer provenance, constant-time comparison,
-  rights that only shrink and order obligations. Each is a predicate on a single step in the state before it (`…At`) lifted to a
+  rights that only shrink, order obligations and crash consistency. Each is a predicate on a single step in the state before it (`…At`) lifted to a
   run with `AllSteps`, exactly like the guarantees in `Properties`.
 -/
 
@@ -59,6 +59,15 @@ def requiredAt (s : State) : Step → Prop
 /-- Order obligations in a run: every step satisfies `requiredAt` in the state before it. -/
 def Required (init : State) (steps : Run) : Prop := AllSteps init steps requiredAt
 
+/-- Crash consistency: a crash comes only when every word equals its durable contents and no context has
+    a write it did not persist. -/
+def crashConsistentAt (s : State) : Step → Prop
+  | .crash => (∀ l, s.word l = s.durable l) ∧ s.unpersisted = []
+  | _ => True
+
+/-- Crash consistency of a run: every step satisfies `crashConsistentAt` in the state before it. -/
+def CrashConsistent (init : State) (steps : Run) : Prop := AllSteps init steps crashConsistentAt
+
 /-- No conjunct is decoration: every new property is violated by some run, and one non-empty run
     satisfies the original and the new guarantees together. Kept as a statement beside the original
     so that each file stays below the size limit. -/
@@ -68,9 +77,11 @@ def RefNonEmptyStatement2 : Prop :=
   (∃ d init steps, ¬ ConstTime d init steps) ∧
   (∃ init steps, ¬ RightsOnlyShrink init steps) ∧
   (∃ init steps, ¬ Required init steps) ∧
+  (∃ init steps, ¬ CrashConsistent init steps) ∧
   (∃ init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
     LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
     Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧
-    ConstTime 7 init steps ∧ RightsOnlyShrink init steps ∧ Required init steps)
+    ConstTime 7 init steps ∧ RightsOnlyShrink init steps ∧ Required init steps ∧
+    CrashConsistent init steps)
 
 end Gabbro.Core.Ref

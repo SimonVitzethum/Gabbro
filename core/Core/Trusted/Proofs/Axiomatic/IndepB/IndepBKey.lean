@@ -63,9 +63,9 @@ theorem xKey_noSw : ∀ i j, ¬ Sw xKey i j := by
     · cases heq
     · cases he
       cases hr1
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩⟩
     all_goals
-      have hc := xKey_cases i _ hi
+      have hc := xKey_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -248,7 +248,7 @@ theorem cryptoHygiene_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[13]! := by
   refine ⟨xKey, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 17 := hj
+    have hj' : j < 18 := hj
     interval_cases j
     · show xKey.WellFormed; exact xKey_wf
     · show Spatial xKey; exact xKey_spatial
@@ -267,6 +267,7 @@ theorem cryptoHygiene_independent : ∃ x d budget,
     · show Erasure xKey; exact xKey_rest.1
     · show BudgetsMet xKey (fun _ => some 0); exact xKey_rest.2
     · show Required xKey; exact required_ofList _ _ rfl
+    · show CrashConsistent xKey; exact crash_ofList _ _ rfl
   · show ¬ CryptoHygiene xKey; exact xKey_viol
 
 end Gabbro.Core.Axiomatic

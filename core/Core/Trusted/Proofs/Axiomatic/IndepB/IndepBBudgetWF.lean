@@ -52,9 +52,9 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
   · have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩⟩
     all_goals
-      have hc := xBudget_cases i _ hi
+      have hc := xBudget_cases _ _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
   · have hc := xBudget_cases i _ hi
@@ -207,7 +207,7 @@ theorem budgetsMet_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[15]! := by
   refine ⟨xBudget, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 17 := hj
+    have hj' : j < 18 := hj
     interval_cases j
     · show xBudget.WellFormed; exact xBudget_wf
     · show Spatial xBudget; exact xBudget_rest.1
@@ -226,6 +226,7 @@ theorem budgetsMet_independent : ∃ x d budget,
     · show Erasure xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2
     · exact (hne rfl).elim
     · show Required xBudget; exact required_ofList _ _ rfl
+    · show CrashConsistent xBudget; exact crash_ofList _ _ rfl
   · show ¬ BudgetsMet xBudget (fun _ => some 0); exact xBudget_viol
 
 /-- The ill-formed run: no events, but program order relates everything to everything. -/
@@ -335,7 +336,7 @@ theorem wellFormed_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[0]! := by
   refine ⟨xWfBad, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 17 := hj
+    have hj' : j < 18 := hj
     interval_cases j
     · exact (hne rfl).elim
     · show Spatial xWfBad; exact xWfBad_rest.1
@@ -355,6 +356,10 @@ theorem wellFormed_independent : ∃ x d budget,
     · show BudgetsMet xWfBad (fun _ => some 0); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2
     · show Required xWfBad
       intro i c p hi
+      rw [xWfBad_event] at hi
+      cases hi
+    · show CrashConsistent xWfBad
+      intro i hi
       rw [xWfBad_event] at hi
       cases hi
   · show ¬ xWfBad.WellFormed; exact xWfBad_viol

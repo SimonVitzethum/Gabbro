@@ -17,12 +17,12 @@ theorem confinement_independent :
     ∀ d, ∃ init run, ¬ Confinement init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime d init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
-      BudgetsMet (fun _ => none) init run ∧ Required init run := by
+      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run := by
   intro d
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let step : Step := .grant 0 1 cap none
   let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [confinementAt, Usable] at h
@@ -41,6 +41,7 @@ theorem confinement_independent :
   · exact allSteps_singleton_of _ _ trivial
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
   · exact budgetsMet_none
+  · exact allSteps_singleton_of _ _ trivial
   · exact allSteps_singleton_of _ _ trivial
 
 end Gabbro.Core.Ref

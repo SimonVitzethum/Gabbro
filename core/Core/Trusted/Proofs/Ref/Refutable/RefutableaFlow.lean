@@ -20,11 +20,11 @@ theorem NoDownFlow_independent :
     ∃ init run, ¬ NoDownFlow init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
-      BudgetsMet (fun _ => none) init run ∧ Required init run := by
+      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run := by
   let msg : Msg := { qid := 0, label := 1, payload := 5 }
   let step : Step := .send 0 msg 0 false none
   let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [noDownFlowAt] at h
@@ -42,5 +42,6 @@ theorem NoDownFlow_independent :
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
   · exact budgetsMet_none
   · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of _ _ trivial
 
 end Gabbro.Core.Ref

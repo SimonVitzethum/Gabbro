@@ -52,9 +52,9 @@ theorem xErase_noSw : ∀ i j, ¬ Sw xErase i j := by
     ⟨c, c', hi, hj⟩ | ⟨c, c', m, q, hi, hj⟩
   · have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩⟩
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩⟩
     all_goals
-      have hc := xErase_cases i _ hi
+      have hc := xErase_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -205,7 +205,7 @@ theorem erasure_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[14]! := by
   refine ⟨xErase, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 17 := hj
+    have hj' : j < 18 := hj
     interval_cases j
     · show xErase.WellFormed; exact xErase_wf
     · show Spatial xErase; exact xErase_memory.1
@@ -224,6 +224,7 @@ theorem erasure_independent : ∃ x d budget,
     · exact (hne rfl).elim
     · show BudgetsMet xErase (fun _ => some 0); exact xErase_memory.2.2.2.2.2.2.2.2.2.2.2.2
     · show Required xErase; exact required_ofList _ _ rfl
+    · show CrashConsistent xErase; exact crash_ofList _ _ rfl
   · show ¬ Erasure xErase; exact xErase_viol
 
 end Gabbro.Core.Axiomatic
