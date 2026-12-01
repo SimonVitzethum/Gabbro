@@ -120,14 +120,16 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    program is rejected) and `coreRealization_correct`, on `propext` and `Quot.sound` only. Open: acceptance
    is decided per input stream and for programs in which exactly one context acts at a time; a typed
    acceptance that is independent of the inputs (a theorem `Accepted (p with inputs i) ↔ Accepted (p with
-   inputs j)` for the typed fragment) and admits real concurrency is the next extension. Findings from the design: `Ref` has no arrival step for a barrier, so
-   `barrierCompleteAt` lets only a singleton group pass — a barrier needs an `arrive` step before the pass;
-   outside a persistence domain no crash is a step, which `Spec.lean` must name as an environment assumption;
+   inputs j)` for the typed fragment) and admits real concurrency is the next extension. Fixed from the design: `Ref` had no arrival step for a barrier (only a group of one could pass)
+   and never reset its record of arrivals (a second round needed no arrival); `Step.arrive` and counts of
+   arrivals and passes per group and context fix both. Open from the design: outside a persistence domain no crash is a step, which `Spec.lean` must name as an environment assumption;
    a held lock is waited for by repeating `lockAcquire`, so progress is non-stuckness, not freedom from
    starvation.
 4. **Bridge A.** Done: `coreRealization` instantiates `Realization` with the model machine, `Accepted` and
    `Sys.Final`; `coreRealization_correct`. The former system machine and its proofs are deleted.
-5. **Bridge B.** Events of the model machine are total and injective on memory, authority and outside effects;
+5. **Bridge B.** First give machine B the same barrier rounds: an arrival event, a round in arrival and
+   pass, a synchronisation from the arrivals of a round to its passes, and `BarrierComplete` over rounds (today
+   a pass needs the passes of all other members before it, which only a group of one satisfies). Then: Events of the model machine are total and injective on memory, authority and outside effects;
    every run, read through `OfEvents`, is a consistent execution of B (`Consistent` with the declared duration and
    budgets).
 6. **Pins and goal chain.** Close every gap named above first (nonce, device cell, open legs of §3); then hash pins
