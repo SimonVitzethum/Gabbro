@@ -489,6 +489,7 @@ theorem WrittenType.printReads (tree : WrittenType) (valid : tree.valid scope)
   have hpNothing : printNothing.value = keyword "nothing" := by rfl
   have hpDyn : printDyn.value = keyword "dyn" := by rfl
   have hpEffects : printEffects.value = keyword "effects" := by rfl
+  have hpEffects : printEffects.value = keyword "effects" := by rfl
   have hpNone : printNone.value = keyword "none" := by rfl
   have hpIs : printIs.value = keyword "is" := by rfl
   refine WrittenType.rec
