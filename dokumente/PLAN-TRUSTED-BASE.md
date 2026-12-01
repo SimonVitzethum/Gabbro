@@ -115,20 +115,23 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    empty handle or message register and running past the last instruction are errors too; join, take and a held
    lock wait; a crash is a step of the outside only for a program in a persistence domain. Proved for every
    program (`Proofs/Model/Bridge`): `model_simulates`, `model_steps`, `model_startClean`, `model_finalStops`,
-   and `realizationWith`, the model machine as a `Ref.Realization` for any acceptance whose programs make
-   progress. Open, the critical path: `Accepted` as a decidable type system over programs (an abstract state per
-   instruction: handle registers with their cell, kind, label, rights and liveness; held locks with ranks;
-   asked questions and current answers; declared jump targets; dirty words in a persistence domain), its
-   decidability theorem, and its soundness — `progress` for every reachable state of an accepted program under
-   every interleaving and every choice of the outside; then `NonVacuous` (an accepted program for every
-   constructor, a rejected one). Findings from the design: `Ref` has no arrival step for a barrier, so
+   and `realizationWith`. Acceptance (`Check`, `Accept`): the answers of the outside are the program's input
+   stream, and a program is accepted when its run, executed within a fuel bound, keeps every rule — exactly one
+   context can act in every state, no instruction fails, every reference step passes the decided guarantees
+   (`guardB`, with a `Book` of allocation bases, acquired locks and dirty ranges), and in a persistence domain a
+   crash is admitted; `Accepted` is decidable. Proved (`Proofs/Model`): `guardB_sound`, `bookInv_step`,
+   `accepted_progress` (no reachable state of an accepted program makes an error step or gets stuck),
+   `coreRealization`, `coreRealization_nonVacuous` (three accepted programs emit every constructor, the empty
+   program is rejected) and `coreRealization_correct`, on `propext` and `Quot.sound` only. Open: acceptance
+   is decided per input stream and for programs in which exactly one context acts at a time; a typed
+   acceptance that is independent of the inputs (a theorem `Accepted (p with inputs i) ↔ Accepted (p with
+   inputs j)` for the typed fragment) and admits real concurrency is the next extension. Findings from the design: `Ref` has no arrival step for a barrier, so
    `barrierCompleteAt` lets only a singleton group pass — a barrier needs an `arrive` step before the pass;
    outside a persistence domain no crash is a step, which `Spec.lean` must name as an environment assumption;
    a held lock is waited for by repeating `lockAcquire`, so progress is non-stuckness, not freedom from
    starvation.
-4. **Bridge A.** Fix `accepts` to `Accepted` and `final` to the model machine's termination. Instantiate
-   `coreRealization` with the model machine; prove `coreRealization_nonVacuous` and
-   `Realization.Correct coreRealization`. Then delete `Trusted/Proofs/System` and its importers.
+4. **Bridge A.** Done: `coreRealization` instantiates `Realization` with the model machine, `Accepted` and
+   `Sys.Final`; `coreRealization_correct`. Open: delete `Trusted/Proofs/System` and its importers.
 5. **Bridge B.** Events of the model machine are total and injective on memory, authority and outside effects;
    every run, read through `OfEvents`, is a consistent execution of B (`Consistent` with the declared duration and
    budgets).
