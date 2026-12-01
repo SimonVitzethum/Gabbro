@@ -414,6 +414,32 @@ theorem memEindeutigActivate (form : MemForm) : MemEindeutigAussage form := by
         subst layout'
         subst handler'
         rfl
+  | unmapIoSpace domain virt pages =>
+      cases b with
+      | unmapIoSpace domain' virt' pages' =>
+          simp only [MemTree.production] at ha hb
+          have h := ha.symm.trans hb
+          simp only [List.cons.injEq] at h
+          rcases h with ⟨_, _, hs, _, hv, _, hp, _⟩
+          injection hs with hs
+          injection hv with hv
+          injection hp with hp
+          have heq : domain = domain' := Subtype.ext hs
+          subst domain'
+          subst virt'
+          subst pages'
+          rfl
+  | flushIoSpace name =>
+      cases b with
+      | flushIoSpace name' =>
+          simp only [MemTree.production] at ha hb
+          have h := ha.symm.trans hb
+          simp only [List.cons.injEq] at h
+          rcases h with ⟨_, _, hn, _⟩
+          injection hn with hn
+          have heq : name = name' := Subtype.ext hn
+          subst name'
+          rfl
 
 theorem memDruckActivate (form : MemForm) : MemDruckAussage form := by
   intro tree

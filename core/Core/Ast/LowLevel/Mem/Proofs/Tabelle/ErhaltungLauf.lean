@@ -202,6 +202,12 @@ theorem tabellenGedeckt_evaluate (target : ZielDaten) (op : MemInstruction) (s :
   | setValue slot value =>
     have kept := MemInstruction.setValue_frame h
     exact inv.aus_gleich kept.2.1 kept.2.2
+  | unmapIoSpace domain virt pages =>
+    have kept := MemInstruction.unmapIoSpace_frame h
+    exact inv.aus_gleich kept.2.1 kept.2.2
+  | flushIoSpace name =>
+    have kept := MemInstruction.flushIoSpace_frame h
+    exact inv.aus_gleich kept.2.1 kept.2.2
 
 /-- Every context's frame of a state satisfies the table invariant. -/
 def MemState.TabellenGedeckt (s : MemState) : Prop := ∀ c, (s.lokal c).TabellenGedeckt
