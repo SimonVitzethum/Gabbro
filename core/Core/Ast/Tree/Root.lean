@@ -240,9 +240,9 @@ def WrittenType.type : WrittenType → Ty .value
   | .ptr space recht referent => .ptr space recht referent.type
   | .classified _ base => base.type
   | .wrap inner => inner.type
-  | .embed _ field _ _ _ => field.type
+  | .embed base field hi lo scale => field.type
   | .raw _ denotation => denotation.type
-  | .entryVoid _ => .productEnd
+  | .entryVoid params => .productEnd
   | .entryResult _ result => result.type
   | .dyn _ _ closed => closed.type
 
@@ -268,9 +268,9 @@ def WrittenType.valid (scope : Scope) : WrittenType → Prop
   | .ptr _ _ referent => referent.valid scope
   | .classified _ base => base.valid scope
   | .wrap inner => inner.valid scope
-  | .embed base field hi lo _ => base.valid scope ∧ field.valid scope ∧ lo ≤ hi
+  | .embed base field hi lo scale => base.valid scope ∧ field.valid scope ∧ lo ≤ hi
   | .raw _ denotation => denotation.valid scope
-  | .entryVoid _ => True
+  | .entryVoid params => True
   | .entryResult _ result => result.valid scope
   | .dyn _ _ closed => closed.valid scope
 

@@ -53,9 +53,10 @@ def layout (target : ZielDaten) : WrittenType → Option Layout
   | .address .. | .ownedRegion | .ptr .. => none
   | .classified _ base => layout target base
   | .wrap inner => layout target inner
-  | .embed _ field _ _ _ => layout target field
+  | .embed base field hi lo scale => layout target field
   | .raw _ denotation => layout target denotation
-  | .entryVoid _ | .entryResult _ _ => none
+  | .entryVoid params => none
+  | .entryResult params result => none
   | .dyn _ _ closed => layout target closed
 
 def Layout.fits (shape : Layout) (extent : Strecke) : Prop :=
