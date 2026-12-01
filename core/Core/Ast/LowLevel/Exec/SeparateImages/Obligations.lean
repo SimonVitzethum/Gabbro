@@ -93,7 +93,7 @@ def SepLoadForAussage : Prop :=
       family.documented = true ∧
       (provided.any (fun entry => decide (entry.1 = family) && entry.2.val == declared.val)) = true ∧
       image.formatOk region = true ∧ image.descriptor.val = declared.val ∧
-      exec.writableAlias region = none ∧ row.executeOnly = true ∧ space = .ioVirtual
+      exec.writableAlias region = none ∧ CodePublicationRow.executeOnly row = true ∧ space = .ioVirtual
 
 /-- Rule 5: `k.shade` extracts exactly the kernel member of the handle's interface with its
     signature; anything else is refused. -/
@@ -145,7 +145,7 @@ def SepUpdateOkAussage : Prop :=
   ∀ modules mod pending region (image : ModuleImage) declared row slot retired,
     updateOk modules mod pending region image declared row slot retired = true →
       retireReady modules mod pending = true ∧ image.formatOk region = true ∧
-      image.descriptor.val = declared.val ∧ row.executeOnly = true ∧
+      image.descriptor.val = declared.val ∧ CodePublicationRow.executeOnly row = true ∧
       slot.origin = some mod ∧ slot.region = region ∧ slotLive slot retired = true
 
 /-- Runs, link composition: every composition of the program with genuine modules (CPU and

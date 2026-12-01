@@ -42,7 +42,7 @@ theorem makeExecutable_published_shape (s : ExecutableState) (region : CodeRegio
     (producer : CodeProducer) (row : CodePublicationRow) (cores : Identifier)
     (auth : CodeAuthority) (pub : Publication)
     (h : s.makeExecutable (.produced producer region) row cores = .published auth pub) :
-    auth = ⟨region, true, row.executeOnly⟩ ∧ pub = ⟨row, cores, row.steps⟩ := by
+    auth = ⟨region, true, CodePublicationRow.executeOnly row⟩ ∧ pub = ⟨row, cores, row.steps⟩ := by
   simp only [ExecutableState.makeExecutable] at h
   cases hw : s.writableAlias region with
   | some _ =>
@@ -50,7 +50,7 @@ theorem makeExecutable_published_shape (s : ExecutableState) (region : CodeRegio
     cases h
   | none =>
     simp only [hw] at h
-    cases hpub : row.publishes with
+    cases hpub : CodePublicationRow.publishes row with
     | false =>
       simp only [hpub, Bool.false_eq_true, reduceIte] at h
       cases h

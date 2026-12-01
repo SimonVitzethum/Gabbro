@@ -78,7 +78,7 @@ def SepProgram.imageOf (prog : SepProgram) (item : Identifier) : Option Identifi
 /-- Rule 1, first half: every item belongs to exactly one image. The assignment lists every item
     exactly once, in the order the images declare them. -/
 def assignOk (prog : SepProgram) : Bool :=
-  prog.allItems.Nodup && decide (prog.assign.map (fun entry => entry.1.val) =
+  decide prog.allItems.Nodup && decide (prog.assign.map (fun entry => entry.1.val) =
     prog.allItems.map (fun item => item.val))
 
 /-- Rule 1, second half: a call into another image goes only through its interface. A call
@@ -130,7 +130,7 @@ def loadForOk (exec : ExecutableState) (row : CodePublicationRow)
   family.documented &&
     provided.any (fun entry => decide (entry.1 = family) && entry.2.val == declared.val) &&
     image.formatOk region && (image.descriptor.val == declared.val) &&
-    decide (exec.writableAlias region = none) && row.executeOnly &&
+    decide (exec.writableAlias region = none) && CodePublicationRow.executeOnly row &&
     decide (space = .ioVirtual)
 
 /-- Rule 5, first half: `k.shade` extracts the kernel member of the handle's interface. The
@@ -209,7 +209,7 @@ def updateOk (modules : ModuleState) (mod : Nat) (pending : List SepPending)
     (region : CodeRegion) (image : ModuleImage) (declared : Identifier)
     (row : CodePublicationRow) (slot : SepSlot) (retired : List Nat) : Bool :=
   retireReady modules mod pending && (image.formatOk region &&
-    image.descriptor.val == declared.val) && row.executeOnly &&
+    image.descriptor.val == declared.val) && CodePublicationRow.executeOnly row &&
     decide (slot.origin = some mod) && decide (slot.region = region) &&
     slotLive slot retired
 

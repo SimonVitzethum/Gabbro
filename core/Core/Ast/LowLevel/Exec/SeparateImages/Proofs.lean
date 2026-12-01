@@ -282,10 +282,10 @@ theorem loadModule_loaded (s : ModuleState) (region : CodeRegion) (declared : Id
     choice. -/
 theorem makeExecutable_published (s : ExecutableState) (region : CodeRegion)
     (producer : CodeProducer) (row : CodePublicationRow) (cores : Identifier)
-    (hrevoke : s.writableAlias region = none) (hrow : row.publishes = true) :
+    (hrevoke : s.writableAlias region = none) (hrow : CodePublicationRow.publishes row = true) :
     s.makeExecutable (.produced producer region) row cores =
-      .published ⟨region, true, row.executeOnly⟩ ⟨row, cores, row.steps⟩ := by
-  cases hpub : row.publishes with
+      .published ⟨region, true, CodePublicationRow.executeOnly row⟩ ⟨row, cores, row.steps⟩ := by
+  cases hpub : CodePublicationRow.publishes row with
   | false =>
     simp only [hpub] at hrow
     cases hrow
