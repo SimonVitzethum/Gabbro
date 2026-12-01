@@ -147,13 +147,18 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    grants to oneself only, a cell and its handles stay with one context, so B's happens-before is program
    order wherever a guarantee needs it. The proof keeps an invariant from step to step: the reading of the
    run so far is consistent and corresponds to the reference state (cells, handles, locks, nonces, writes
-   not yet persisted). Then: Events of the model machine are total and injective on memory, authority and outside effects;
-   every run, read through `OfEvents`, is a consistent execution of B (`Consistent` with the declared duration and
-   budgets).
-6. **Pins and goal chain.** Close every gap named above first (nonce, device cell, open legs of §3); then hash pins
-   on A, B, the shared event type, the model machine with acceptance and translation, and both bridges. Derive
-   `gabbro_goal` and `gabbro_ni` from the model machine and the bridges, show the `Spec.lean` diff to the owner,
-   and update `AGENTS.md` §3/§11 to name the new goal files instead of `grammatik/`.
+   not yet persisted). A crash is admitted only while context `0` is the only context ever started, because B
+   orders a crash after the events of context `0` only. Done: `bridgeB` (`Proofs/Bridge/BridgeB`) — every finite
+   run of an accepted program, read by `readB`, is a consistent execution of B with the declared duration and
+   budgets, all 22 parts of `Consistent`, on the three standard axioms. Open: lifting the v1 rules (grants to
+   other contexts, address reuse, barrier groups of several members, crashes with several contexts) needs B
+   synchronisation for each, decided in B first.
+6. **Pins and goal chain.** Done: pins on `Realization.Correct`, `BridgeB` and `GabbroGoal` (their closures
+   cover A, B, the event type, the model machine, acceptance and the reading); `gabbro_goal`
+   (`Proofs/Goal`) = bridge A for the model machine and bridge B, on the three standard axioms. Open:
+   `gabbro_ni` needs the relational legs of §3 first; the named assumptions of the new goal (hardware rows,
+   the outside of a persistence domain, the input stream) go into one `Spec` header, and `AGENTS.md` §3/§11
+   name the new goal files once `gabbro_ni` stands.
 7. Only then: language and syntax work (renaming, surface forms, `SYNTAX.md` generated from the translation's
    domain), the build guards of `PERFECT-MODEL.md` §6.
 
