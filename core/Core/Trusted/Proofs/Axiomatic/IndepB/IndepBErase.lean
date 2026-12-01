@@ -272,7 +272,10 @@ theorem xErase_viol : ¬ Erasure xErase := by
     · cases heq2
     · cases heq2
     · exact absurd hs2 (Nat.ne_of_lt hlt)
-  have hdom : xErase.DomainAt 0 2 0 := Or.inr ⟨hno, rfl⟩
+  have hnosp : ∀ s c0 d', xErase.event s = some (.spawn c0 0 d') → ¬ Hb xErase s 2 := by
+    intro s c0 d' hs _
+    rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  have hdom : xErase.DomainAt 0 2 0 := Or.inr ⟨hno, Or.inr ⟨hnosp, rfl⟩⟩
   have h02 : Hb xErase 0 2 := Hb.trans (Hb.po xErase_po01) (Hb.po xErase_po12)
   obtain ⟨e, hez, _, hnw⟩ := h 2 0 5 rfl 0 hdom 0 0 1 0 1 .data 0 ⟨0, 0, rfl⟩ (by omega) h02
   have hw : xErase.WritesAt 1 0 := ⟨hE, eWrE, none, 0, rfl, rfl, rfl⟩

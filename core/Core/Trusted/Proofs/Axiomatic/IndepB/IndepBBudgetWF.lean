@@ -196,7 +196,8 @@ theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
     simp only [List.mem_singleton] at hi
     subst hi
     exact ⟨_, rfl, Or.inr ⟨fun s d' hs =>
-      absurd (ofList_hb_lt xBudget_noSw s 0 (Hb.po hs)) (Nat.not_lt_zero s), rfl⟩⟩
+      absurd (ofList_hb_lt xBudget_noSw s 0 (Hb.po hs)) (Nat.not_lt_zero s),
+      Or.inr ⟨fun s _ _ _ hb => absurd (ofList_hb_lt xBudget_noSw s 0 hb) (Nat.not_lt_zero s), rfl⟩⟩⟩
   have hsum := h 0 0 rfl [0] (List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) hall
   have heq : (([0].filterMap fun i => (xBudget.event i).map Ev.duration)).sum = 1 := rfl
   rw [heq] at hsum
