@@ -48,10 +48,6 @@ public def copyToGuestEntry :
     RegistryEntry ``GuestRightTree.copyToGuest (guestRightSurfaceSchema ``GuestRightTree.copyToGuest) :=
   guestRightSurfaceEntryAt ``GuestRightTree.copyToGuest
 
-public def grantPortsEntry :
-    RegistryEntry ``GuestRightTree.grantPorts (guestRightSurfaceSchema ``GuestRightTree.grantPorts) :=
-  guestRightSurfaceEntryAt ``GuestRightTree.grantPorts
-
 public def grantDeviceEntry :
     RegistryEntry ``GuestRightTree.grantDevice (guestRightSurfaceSchema ``GuestRightTree.grantDevice) :=
   guestRightSurfaceEntryAt ``GuestRightTree.grantDevice

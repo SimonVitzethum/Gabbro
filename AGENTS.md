@@ -24,8 +24,9 @@ of clauses, no run-time checks of clauses and no user premise (PERFECT-MODEL §1
 The end sequence is:
 
 1. **The goal theorem** over the Lean model (`gabbro_ziel`, §3) — the language's promise, proved.
-2. **A verified checker and compiler** that carry that promise down to machine bytes: Stage 0 first, then the
-   compiler written in Gabbro and proved with GabbroV.
+2. **A verified checker and compiler** that carry that promise down to machine bytes: the seed chain
+   ([PLAN-SEED.md](dokumente/PLAN-SEED.md): Z0/V0 → Z1 → end compiler) first, then the compiler written in
+   Gabbro.
 3. **A system built on it**: the compiler compiles itself, and an operating-system kernel written in Gabbro runs on
    it — with no assembly anywhere and no unverified runtime underneath.
 
@@ -47,7 +48,7 @@ Every piece of work belongs to exactly one layer. Putting it in the wrong layer 
 | **Checker** | the language's rules, decided exactly: types, authority, ownership, locks and wait ranks, flows, bounds, levels, and every written clause through its verification conditions in the clause language (contracts, invariants, `decreases`). It decides or refuses, with a counterexample. | anything undecided; run-time checks of clauses; warnings in place of refusals |
 | **Compiler** (Stage 0, later the Gabbro compiler) | lowering and optimisation, each proved once for every program | per-program checks, translation validation, unproved fast paths |
 | **GabbroProve** | optional theorems about one program beyond what clauses can say — functional correctness of an algorithm, a driver following its device protocol, probability or cost bounds — proved in Lean over the generic model. Never a premise of acceptance or of a guarantee, never a clause. | anything the language could carry generically; anything a guarantee of the language depends on |
-| **Named assumptions** (the list in the `Spec.lean` header) | exactly three kinds, nothing else: the user's program logic (below), the Lean kernel, and the hardware — that the silicon behaves like its model, per target-table row | anything else. A limit of the language is never turned into one of the three: software (a scheduler, firmware, a host OS, a runtime) is not hardware, and a "not claimed" of the language is open work of the model, never an assumption |
+| **Named assumptions** (the list in the `Spec.lean` header) | exactly four kinds, nothing else: the user's program logic (below), the Lean kernel, the hardware — that the silicon behaves like its model, per target-table row — and the host operating system a hosted program runs on, by its declared contract (system calls, scheduling) | anything else. A limit of the language is never turned into one of the four: other software (firmware, a runtime, a library, a service) is neither hardware nor OS, and a "not claimed" of the language is open work of the model, never an assumption |
 | **The user** | their own program logic (through GabbroProve) and the choice of hardware rows | anything else |
 
 Consequences:
@@ -89,8 +90,8 @@ Consequences:
   statement in `grammatik/`'s `Spec.lean` is the interim one; `grammatik/` is frozen and stays green.
 - **Axioms:** `#print axioms gabbro_ziel` is exactly `propext`, `Classical.choice`, `Quot.sound`. No change may move
   it.
-- **The goal statement assumes three things and nothing else:** the user's program logic, the Lean kernel, and
-  the hardware rows. Every other "not claimed", "not covered" or trusted text is open work of the model, never an
+- **The goal statement assumes four things and nothing else:** the user's program logic, the Lean kernel, the
+  hardware rows, and the contract of the host operating system of a hosted program. Every other "not claimed", "not covered" or trusted text is open work of the model, never an
   accepted limit.
 - **Assumptions are catalogue rows** (PERFECT-MODEL §3.3), selected by a program, never written by it; until M12 the
   header of `Spec.lean` is the interim list. Every extension of the goal changes PERFECT-MODEL.md and the
@@ -285,7 +286,8 @@ judged only through it. Proofs sit beside it and are not trusted.
 |---|---|
 | The model and the goal (definition) | `dokumente/PERFECT-MODEL.md`, `dokumente/PLAN-TRUSTED-BASE.md` |
 | The trusted base (A, B, bridges) | `core/Core/Trusted/` |
-| The interim goal and model (frozen) | `grammatik/` |
-| Stage 0, GabbroV | `stage0/`, `programmlogik/` |
+| The interim goal and model (frozen; stays until the M12 cutover, no transport to `core/`) | `grammatik/` |
+| Stage 0, GabbroV (stay; fall away at M12, replaced by the seed chain) | `stage0/`, `programmlogik/` |
+| The seed chain | `dokumente/PLAN-SEED.md` |
 | Plans, theorem map | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
 | Guardians | `instrumente/` |

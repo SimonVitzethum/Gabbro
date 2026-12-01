@@ -219,6 +219,12 @@ theorem writtenTypeSourceTy (tree : WrittenType) : SourceTy tree.type := by
       simpa only [WrittenType.type, SourceTy] using writtenTypeSourceTy referent
   | classified secret base =>
       simpa only [WrittenType.type] using writtenTypeSourceTy base
+  | wrap inner => simpa only [WrittenType.type] using writtenTypeSourceTy inner
+  | embed base field hi lo scale => simpa only [WrittenType.type] using writtenTypeSourceTy field
+  | raw spelling denotation => simpa only [WrittenType.type] using writtenTypeSourceTy denotation
+  | entryVoid params => simp only [WrittenType.type, SourceTy]
+  | entryResult params result => simpa only [WrittenType.type] using writtenTypeSourceTy result
+  | dyn spec effects closed => simpa only [WrittenType.type] using writtenTypeSourceTy closed
 
 private theorem writtenTypesSourceTyList (tree : WrittenTypes) :
     ∀ ty ∈ tree.types, SourceTy ty := by
