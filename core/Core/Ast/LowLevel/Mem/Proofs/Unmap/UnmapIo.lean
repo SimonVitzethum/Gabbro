@@ -97,8 +97,10 @@ theorem unmapIoSpace_meaning : UnmapIoSpaceMeaningAussage := by
   let entries := space.entries.filter (fun (page, _) => !decide (pageRange base pages page))
   let cleared : Adressraum :=
     { space with entries, generation := token.generation, ausstehend := token :: space.ausstehend }
-  let next : MemFrame := { s.lokal c with result := some (.pending token),
-    ioSpaces := (s.lokal c).ioSpaces.set domain cleared }
+  let next : MemFrame :=
+    { s.lokal c with
+      result := some (.pending token)
+      ioSpaces := (s.lokal c).ioSpaces.set domain cleared }
   have hcond' : (List.range pages).all (fun i =>
       ((space.abbildung (virt / target.seitengranule + i)).map Seiteneintrag.frame) ==
         some (first.frame + i)) = true := by
