@@ -42,7 +42,7 @@ theorem update_agree (f₁ f₂ : Zelle → Int) (gebunden w : Zelle)
   · subst heq
     simp only [Function.update_self]
     exact hdom
-  ·     simp only [Function.update_of_ne heq]
+  · simp only [Function.update_of_ne heq]
     exact h u hmem
 
 /-- The update agreement over the observed cells of a body: the bound cell
@@ -60,7 +60,7 @@ theorem update_stimmt (f₁ f₂ : Zelle → Int) (e : XUmgebung) (r : XPraedika
   · subst heq
     simp only [Function.update_self]
     exact hdom w hmem
-  ·     simp only [Function.update_of_ne heq]
+  · simp only [Function.update_of_ne heq]
     exact hfrei u hcell heq
 
 /-- An expression read under two updates agrees when the contents agree on its
@@ -118,7 +118,7 @@ theorem auswahlWerte_stabil (filter : XPraedikat) (wert : Ausdruck)
         · subst heq
           simp only [Function.update_self]
           exact hdom w hmem.1
-        ·     simp only [Function.update_of_ne heq]
+        · simp only [Function.update_of_ne heq]
           exact hwert u hu)
       (hdom w hmem.1)
   rw [List.filter_congr hbool]
