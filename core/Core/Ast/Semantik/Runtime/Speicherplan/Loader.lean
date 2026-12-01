@@ -38,7 +38,7 @@ def einrichtung (scope : Scope) (eintritte : Kontext → Option Nat) (plan : Spe
     Zelle.objekt, Zustand.griff⟩
 
 /-- The model's entry slot. An image compiler and its byte-level proof are later milestones. -/
-def bild : Bild := ⟨.elf, fun a => if a = 0 then some 0 else none, [0]⟩
+def bild : Bild := ⟨elfBild, fun a => if a = 0 then some 0 else none, [0]⟩
 
 def startmedium (_ : AussenStart) (_ : Nat) : UInt8 := 0
 

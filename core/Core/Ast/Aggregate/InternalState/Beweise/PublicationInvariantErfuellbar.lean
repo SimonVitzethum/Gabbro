@@ -138,7 +138,7 @@ theorem publicationInvariantErfuellbar : PublicationInvariantErfuellbarAussage :
     Umgebung.referenz_fair k 1 sicht (Plattform.katalog_wohlgeformt platform) (Nat.zero_lt_succ 0)
   have hbild : E.bild.gueltig E.katalog.plattform.ziel := by
     change Semantik.bild.gueltig platform.ziel
-    rcases Katalog.ziele_gut platform with ⟨_, _, _, _, _, _, _, _, _, helf⟩
+    have helf := Katalog.ziele_elf platform
     refine ⟨helf, ?_, ?_⟩
     · intro a byte present
       change (if a = 0 then some 0 else none) = some byte at present

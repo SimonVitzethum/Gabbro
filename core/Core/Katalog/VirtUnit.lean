@@ -45,17 +45,45 @@ def VirtConfig.ofClauses (bits : Nat) (clauses : List VirtInterceptClause) : Vir
     | .systemRegisters => true
     | .ports .. | .halt | .hypercall => false
 
-/-- Widths and names of the neutral VM register file supplied by the target profile. -/
+/-- Widths and names of the neutral VM register file supplied by the target profile.
+    The row's page description selects the widths, the row's register names supply
+    the file. -/
 def ZielDaten.vcpuWidth (z : ZielDaten) (width : Nat) : Bool :=
-  width == 64 || (match z.page with
-    | .x86FourLevel => width == 16 || width == 32
-    | .arm4KiB48 | .sv39 => false)
+  width == 64 || (z.page.kleineBreiten && (width == 16 || width == 32))
 
-def ZielDaten.vcpuRegisterNames (z : ZielDaten) : List String :=
-  match z.page with
-  | .x86FourLevel => ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi",
-      "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"]
-  | .arm4KiB48 | .sv39 => (List.range z.registerCount).map fun i => "x" ++ toString i
+def ZielDaten.vcpuRegisterNames (z : ZielDaten) : List String := z.registerNamen
+
+/-- Meaning preservation per row: the x86 row answers the 16-, 32- and 64-bit
+    widths, as the former paging row did. -/
+theorem x86_vcpuWidth (width : Nat) :
+    Plattform.x86_64.ziel.vcpuWidth width = (width == 64 || width == 16 || width == 32) := by
+  simp only [ZielDaten.vcpuWidth, Plattform.ziel, Bool.true_and]
+
+/-- Meaning preservation per row: the AArch64 and RISC-V rows answer only the
+    64-bit width, as their former paging rows did. -/
+theorem arm_vcpuWidth (width : Nat) :
+    Plattform.aarch64.ziel.vcpuWidth width = (width == 64) := by
+  simp only [ZielDaten.vcpuWidth, Plattform.ziel, Bool.false_and, Bool.or_false]
+
+theorem riscv_vcpuWidth (width : Nat) :
+    Plattform.riscv64.ziel.vcpuWidth width = (width == 64) := by
+  simp only [ZielDaten.vcpuWidth, Plattform.ziel, Bool.false_and, Bool.or_false]
+
+/-- Meaning preservation per row: the register file of each row is the former
+    answer of its paging row. -/
+theorem x86_vcpuRegisterNames :
+    Plattform.x86_64.ziel.vcpuRegisterNames =
+      ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi",
+        "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"] := by
+  simp only [ZielDaten.vcpuRegisterNames, Plattform.ziel]
+
+theorem arm_vcpuRegisterNames :
+    Plattform.aarch64.ziel.vcpuRegisterNames = standardRegisterNamen 31 := by
+  simp only [ZielDaten.vcpuRegisterNames, Plattform.ziel]
+
+theorem riscv_vcpuRegisterNames :
+    Plattform.riscv64.ziel.vcpuRegisterNames = standardRegisterNamen 32 := by
+  simp only [ZielDaten.vcpuRegisterNames, Plattform.ziel]
 
 /-- Effects on these host resources always exit before accessing the resource. -/
 inductive VirtHostAccess where

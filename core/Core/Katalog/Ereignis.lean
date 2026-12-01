@@ -41,9 +41,31 @@ structure Maske where
   deriving DecidableEq, Repr
 
 def ZielDaten.unterstuetzt (z : ZielDaten) : Unterbrechung → Prop
-  | .maskierbar line priority => line < z.interruptCount ∧ priority < 256
-  | .nmi => z.nonmaskable = true
-  | .machineCheck => z.machineCheck = true
+  | .maskierbar line priority =>
+    line < z.controller.vektoren ∧ priority < z.controller.prioritaetsStufen
+  | .nmi => .nichtMaskierbar ∈ z.controller.arten
+  | .machineCheck => .maschinenpruefung ∈ z.controller.arten
+
+/-- Meaning preservation per row: on the x86 row every maskable line below 256 with
+    priority below 256 is supported, as the former controller row decided. -/
+theorem x86_unterstuetzt_maskierbar (line priority : Nat) :
+    Plattform.x86_64.ziel.unterstuetzt (.maskierbar line priority) ↔
+      line < 256 ∧ priority < 256 := by
+  simp only [ZielDaten.unterstuetzt, Plattform.ziel]
+
+/-- Meaning preservation per row: the x86 row raises the non-maskable and the
+    machine-check lines, as the former controller row did. -/
+theorem x86_unterstuetzt_nmi : Plattform.x86_64.ziel.unterstuetzt .nmi := by decide
+
+theorem x86_unterstuetzt_machineCheck :
+    Plattform.x86_64.ziel.unterstuetzt .machineCheck := by decide
+
+/-- Meaning preservation per row: the AArch64 and RISC-V rows raise only maskable
+    lines, as their former controller rows did. -/
+theorem arm_unterstuetzt_nmi : ¬ Plattform.aarch64.ziel.unterstuetzt .nmi := by decide
+
+theorem riscv_unterstuetzt_machineCheck :
+    ¬ Plattform.riscv64.ziel.unterstuetzt .machineCheck := by decide
 
 inductive Eintritt where
   | handler
@@ -124,7 +146,7 @@ def laderStart {α : Type} (starts : List α) (i : Nat) : Option α := starts[i]
 
 /-- Byte and entry observations at an image loader's boundary. Entry addresses are image data. -/
 structure Ladebild where
-  format : Bildformat
+  format : Bildbeschreibung
   bildBytes : Nat → Option UInt8
   startBytes : Nat → Option UInt8
   eintraege : List Nat
@@ -141,7 +163,7 @@ theorem lader_start (h : lader z bild) (i : Nat) : bild.starts i = laderStart bi
 
 /-- Loader input and observations are separated so an environment cannot choose the image it must load. -/
 structure Bild where
-  format : Bildformat
+  format : Bildbeschreibung
   bytes : Nat → Option UInt8
   entries : List Nat
 
@@ -163,5 +185,78 @@ def Bild.lade (b : Bild) : Ladung := ⟨b.bytes, laderStart b.entries, 0⟩
 
 theorem Bild.lader_lade (b : Bild) (h : b.gueltig z) : lader z (b.beobachtung b.lade) :=
   ⟨h.1, fun a v hv => ⟨h.2.1 a v hv, hv⟩, h.2.2, fun _ => rfl⟩
+
+/-- Meaning preservation per row: the loader admits exactly the former image rows.
+    The x86 row loads every format, the AArch64 row every format but the boot
+    sector, the RISC-V row only the executable and the flash image. -/
+theorem x86_bilder :
+    elfBild ∈ Plattform.x86_64.ziel.imageFormats ∧
+    uefiBild ∈ Plattform.x86_64.ziel.imageFormats ∧
+    bootSektorBild ∈ Plattform.x86_64.ziel.imageFormats ∧
+    flashBild ∈ Plattform.x86_64.ziel.imageFormats := by
+  simp only [Plattform.ziel, elfBild, uefiBild, bootSektorBild, flashBild]
+  decide
+
+theorem aarch64_bilder :
+    elfBild ∈ Plattform.aarch64.ziel.imageFormats ∧
+    uefiBild ∈ Plattform.aarch64.ziel.imageFormats ∧
+    flashBild ∈ Plattform.aarch64.ziel.imageFormats ∧
+    bootSektorBild ∉ Plattform.aarch64.ziel.imageFormats := by
+  simp only [Plattform.ziel, elfBild, uefiBild, bootSektorBild, flashBild]
+  decide
+
+theorem riscv_bilder :
+    elfBild ∈ Plattform.riscv64.ziel.imageFormats ∧
+    flashBild ∈ Plattform.riscv64.ziel.imageFormats ∧
+    uefiBild ∉ Plattform.riscv64.ziel.imageFormats ∧
+    bootSektorBild ∉ Plattform.riscv64.ziel.imageFormats := by
+  simp only [Plattform.ziel, elfBild, uefiBild, bootSektorBild, flashBild]
+  decide
+
+/-- The loader admits the executable image on the x86 row and refuses the boot
+    sector on the RISC-V row: the former format membership, now over row data. -/
+def BildBeschreibungAussage : Prop :=
+  elfBild ∈ Plattform.x86_64.ziel.imageFormats ∧
+  uefiBild ∈ Plattform.aarch64.ziel.imageFormats ∧
+  flashBild ∈ Plattform.riscv64.ziel.imageFormats ∧
+  bootSektorBild ∉ Plattform.riscv64.ziel.imageFormats ∧
+  uefiBild ∉ Plattform.riscv64.ziel.imageFormats
+
+theorem bildBeschreibung : BildBeschreibungAussage := by
+  simp only [BildBeschreibungAussage, Plattform.ziel,
+    elfBild, uefiBild, bootSektorBild, flashBild]
+  decide
+
+/-- The premises of the image description hold jointly: the executable image is
+    valid input on the x86 row, whose loader admits it. -/
+theorem bildBeschreibung_erfuellbar :
+    ∃ (z : ZielDaten) (b : Bild), z.gut ∧ b.gueltig z ∧ b.format = elfBild := by
+  refine ⟨Plattform.x86_64.ziel, ⟨elfBild, fun _ => none, []⟩, ziele_gut _, ⟨?_, ?_, ?_⟩, rfl⟩
+  · exact List.Mem.head _
+  · intro a v h
+    cases h
+  · intro entry h
+    cases h
+
+/-- The controller of the x86 row supports a maskable line, the non-maskable line
+    and the machine-check line; the AArch64 row supports the maskable line and
+    refuses the non-maskable one. -/
+def SteuerungsUnterstuetzungAussage : Prop :=
+  Plattform.x86_64.ziel.unterstuetzt (.maskierbar 0 0) ∧
+  Plattform.x86_64.ziel.unterstuetzt .nmi ∧
+  Plattform.x86_64.ziel.unterstuetzt .machineCheck ∧
+  Plattform.aarch64.ziel.unterstuetzt (.maskierbar 0 0) ∧
+  ¬ Plattform.aarch64.ziel.unterstuetzt .nmi
+
+theorem steuerungsUnterstuetzung : SteuerungsUnterstuetzungAussage := by
+  simp only [SteuerungsUnterstuetzungAussage, ZielDaten.unterstuetzt, Plattform.ziel]
+  decide
+
+/-- The premises of controller support hold jointly on the x86 row: a maskable
+    line at priority zero is supported. -/
+theorem steuerungsUnterstuetzung_erfuellbar :
+    ∃ (z : ZielDaten) (irq : Unterbrechung),
+      z.gut ∧ z.unterstuetzt irq ∧ irq = .maskierbar 32 0 :=
+  ⟨Plattform.x86_64.ziel, .maskierbar 32 0, ziele_gut _, by decide, rfl⟩
 
 end Gabbro.Core.Katalog
