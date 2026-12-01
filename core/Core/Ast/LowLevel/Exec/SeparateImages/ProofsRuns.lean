@@ -91,7 +91,7 @@ theorem sepDispatchChecks_clean : ∀ dispatch slots argSigs exec retired device
           cases hrest
         | some _ =>
           simp only [harg, hcode, hargs] at hrest
-          obtain ⟨hrest4, hnoalias⟩ := Bool.and_eq_true.mp hrest
+          obtain ⟨hrest4, hnoalias⟩ := Bool.and_eq_true_iff.mp hrest
           obtain ⟨_, _, _, _⟩ := hrest4
           exact decide_eq_true_eq.mp hnoalias
 
@@ -235,9 +235,9 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             have hload := sepLoadFor m.exec row provided space region image declared
               family hforok
             obtain ⟨_, _, hfmt, hdesc, _, _, _⟩ := hload
-            obtain ⟨h3, hlive⟩ := Bool.and_eq_true.mp hslotgate
-            obtain ⟨h2, hregion⟩ := Bool.and_eq_true.mp h3
-            obtain ⟨_, horigin⟩ := Bool.and_eq_true.mp h2
+            obtain ⟨h3, hlive⟩ := Bool.and_eq_true_iff.mp hslotgate
+            obtain ⟨h2, hregion⟩ := Bool.and_eq_true_iff.mp h3
+            obtain ⟨_, horigin⟩ := Bool.and_eq_true_iff.mp h2
             have hauth := makeExecutable_published_shape _ _ _ _ _ _ _ hmk
             have hregionEq : slot.region = region := decide_eq_true_eq.mp hregion
             have hrevokeNone : (m.exec.revokeAliases region).writableAlias region = none :=

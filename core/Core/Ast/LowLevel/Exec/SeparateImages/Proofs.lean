@@ -57,7 +57,7 @@ theorem sepCrossCall_exists :
       simp only [hcaller, hcallee] at h
       cases heq : callerImage.val == calleeImage.val with
       | true =>
-        exact ⟨callerImage, calleeImage, hcaller, hcallee, Or.inl (beq_iff_eq.mp heq)⟩
+        exact ⟨callerImage, calleeImage, rfl, rfl, Or.inl (beq_iff_eq.mp heq)⟩
       | false =>
         simp only [heq, Bool.false_eq_true, reduceIte] at h
         cases hvia : viaIface with
@@ -72,8 +72,8 @@ theorem sepCrossCall_exists :
             cases h
           | some calleeEntry =>
             simp only [hfind, Option.map_some] at h
-            obtain ⟨hiface, _⟩ := Bool.and_eq_true.mp h
-            refine ⟨callerImage, calleeImage, hcaller, hcallee, Or.inr ⟨ifaceName, hvia, ?_⟩⟩
+            obtain ⟨hiface, _⟩ := Bool.and_eq_true_iff.mp h
+            refine ⟨callerImage, calleeImage, rfl, rfl, Or.inr ⟨ifaceName, rfl, ?_⟩⟩
             simp only [hfind, Option.map_some, beq_iff_eq.mp hiface]
 
 theorem sepCrossCall_same :
@@ -97,11 +97,11 @@ theorem sepImplements : SepImplementsAussage := by
     have hreq := h required hmem
     simp only [List.any_eq_true] at hreq
     obtain ⟨member, hmem, hcond⟩ := hreq
-    obtain ⟨hab, hsig⟩ := Bool.and_eq_true.mp hcond
-    obtain ⟨hname, hkind⟩ := Bool.and_eq_true.mp hab
+    obtain ⟨hab, hsig⟩ := Bool.and_eq_true_iff.mp hcond
+    obtain ⟨hname, hkind⟩ := Bool.and_eq_true_iff.mp hab
     refine ⟨member, hmem, beq_iff_eq.mp hname, decide_eq_true_eq.mp hkind,
       decide_eq_true_eq.mp hsig⟩
-  · intro image iface required hmem hall h
+  · intro image iface required hmem hall
     have hany : image.members.any (fun member =>
         member.name.val == required.name.val &&
           decide (member.kind = required.kind) &&
@@ -124,8 +124,8 @@ theorem sepFamilies : SepFamiliesAussage := by
       simp only [familiesOk, hfmt] at h
       cases hfams : image.families with
       | nil =>
-        refine ⟨fun _ => hfams, fun hcon => ?_, fun hcon => ?_⟩ <;>
-          (exfalso; exact absurd hcon (by simp only [hfmt, reduceCtorEq]))
+        refine ⟨fun _ => rfl, fun hcon => by rw [hfmt] at hcon; cases hcon,
+          fun hcon => by rw [hfmt] at hcon; cases hcon⟩
       | cons _ _ =>
         simp only [hfams, List.isEmpty_cons] at h
         cases h
@@ -133,19 +133,19 @@ theorem sepFamilies : SepFamiliesAussage := by
       simp only [familiesOk, hfmt] at h
       cases hfams : image.families with
       | nil =>
-        refine ⟨fun hcon => ?_, fun _ => hfams, fun hcon => ?_⟩ <;>
-          (exfalso; exact absurd hcon (by simp only [hfmt, reduceCtorEq]))
+        refine ⟨fun hcon => by rw [hfmt] at hcon; cases hcon, fun _ => rfl,
+          fun hcon => by rw [hfmt] at hcon; cases hcon⟩
       | cons _ _ =>
         simp only [hfams, List.isEmpty_cons] at h
         cases h
     | accel =>
       simp only [familiesOk, hfmt] at h
-      obtain ⟨hrest, hmma⟩ := Bool.and_eq_true.mp h
-      obtain ⟨hnonempty, hdoc⟩ := Bool.and_eq_true.mp hrest
+      obtain ⟨hrest, hmma⟩ := Bool.and_eq_true_iff.mp h
+      obtain ⟨hnonempty, hdoc⟩ := Bool.and_eq_true_iff.mp hrest
       have hne : image.families ≠ [] :=
         List.isEmpty_eq_false_iff.mp (Bool.not_eq_true'.mp hnonempty)
-      refine ⟨fun hcon => absurd hcon (by simp only [hfmt, reduceCtorEq]),
-        fun hcon => absurd hcon (by simp only [hfmt, reduceCtorEq]),
+      refine ⟨fun hcon => by rw [hfmt] at hcon; cases hcon,
+        fun hcon => by rw [hfmt] at hcon; cases hcon,
         fun _ => ⟨hne, ?_, ?_⟩⟩
       · intro family hmem
         exact (List.all_eq_true.mp hdoc) family hmem
@@ -185,7 +185,7 @@ theorem sepExtract : SepExtractAussage := by
       | some entry =>
         simp only [hmem, Option.map_some] at h
         cases h
-        obtain ⟨hname, hkind⟩ := Bool.and_eq_true.mp
+        obtain ⟨hname, hkind⟩ := Bool.and_eq_true_iff.mp
           (List.find?_some (p := fun entry : SepMemberSig =>
             entry.name.val == member.val && decide (entry.kind = .kernel)) hmem)
         refine ⟨iface, List.mem_of_find?_eq_some hfind, beq_iff_eq.mp
@@ -229,10 +229,10 @@ theorem sepDispatchSig : SepDispatchSigAussage := by
           cases hrest
         | some argsValue =>
           simp only [hcode, hargs] at hrest
-          obtain ⟨hrest4, hnoalias⟩ := Bool.and_eq_true.mp hrest
-          obtain ⟨hrest3, hlive⟩ := Bool.and_eq_true.mp hrest4
-          obtain ⟨hrest2, hsig⟩ := Bool.and_eq_true.mp hrest3
-          obtain ⟨hslotk, hkern⟩ := Bool.and_eq_true.mp hrest2
+          obtain ⟨hrest4, hnoalias⟩ := Bool.and_eq_true_iff.mp hrest
+          obtain ⟨hrest3, hlive⟩ := Bool.and_eq_true_iff.mp hrest4
+          obtain ⟨hrest2, hsig⟩ := Bool.and_eq_true_iff.mp hrest3
+          obtain ⟨hslotk, hkern⟩ := Bool.and_eq_true_iff.mp hrest2
           refine ⟨slot, asig, codeValue, argsValue, hslot, harg, hcode, hargs,
             beq_iff_eq.mp hslotk, beq_iff_eq.mp hkern,
             decide_eq_true_eq.mp hsig, hlive,
@@ -263,7 +263,7 @@ theorem sepUpdateOk : SepUpdateOkAussage := by
   obtain ⟨h3, horigin⟩ := h4
   obtain ⟨h2, hexec⟩ := h3
   obtain ⟨hretire, hfmtdec⟩ := h2
-  obtain ⟨hfmt, hdesc⟩ := Bool.and_eq_true.mp hfmtdec
+  obtain ⟨hfmt, hdesc⟩ := Bool.and_eq_true_iff.mp hfmtdec
   exact ⟨hretire, hfmt, beq_iff_eq.mp hdesc, hexec, horigin, hregion, hlive⟩
 
 /-- A genuine load publishes: the format and descriptor gate decides the loaded branch. -/
