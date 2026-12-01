@@ -22,14 +22,15 @@ theorem LeakFree_independent :
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧
       DevicePhase init run ∧ ActiveOnly init run ∧ CrashConsistent init run ∧
       ConstTime 7 init run ∧ BarrierComplete init run ∧ RightsOnlyShrink init run ∧
-      JumpDeclared init run ∧ ErasureOrder init run := by
+      JumpDeclared init run ∧ ErasureOrder init run ∧
+      RaceFree init run ∧ BudgetsMet (fun _ => none) init run := by
   let allocStep : Step := .alloc 0 7 1 0 .data 0 0
   let endStep : Step := .endCtx 0
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let cell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
   let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [allocStep, endStep], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [allocStep, endStep], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     have h1 := h 1 endStep rfl
     simp only [leakFreeAt] at h1
@@ -60,5 +61,7 @@ theorem LeakFree_independent :
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
+  · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
+  · exact budgetsMet_none
 
 end Gabbro.Core.Ref

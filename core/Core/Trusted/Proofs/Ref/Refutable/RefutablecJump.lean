@@ -26,10 +26,11 @@ theorem jumpDeclared_independent (d : Nat) :
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧
       DevicePhase init run ∧ ActiveOnly init run ∧ CrashConsistent init run ∧
       ConstTime d init run ∧ BarrierComplete init run ∧ RightsOnlyShrink init run ∧
-      ErasureOrder init run := by
+      ErasureOrder init run ∧
+      RaceFree init run ∧ BudgetsMet (fun _ => none) init run := by
   let step : Step := .jump 0 7
   let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [jumpDeclaredAt] at h
@@ -51,5 +52,7 @@ theorem jumpDeclared_independent (d : Nat) :
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
+  · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
+  · exact budgetsMet_none
 
 end Gabbro.Core.Ref

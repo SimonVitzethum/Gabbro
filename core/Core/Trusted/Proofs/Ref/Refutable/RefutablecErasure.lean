@@ -34,7 +34,8 @@ theorem erasureOrder_independent (d : Nat) :
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧
       DevicePhase init run ∧ ActiveOnly init run ∧ CrashConsistent init run ∧
       ConstTime d init run ∧ BarrierComplete init run ∧ RightsOnlyShrink init run ∧
-      JumpDeclared init run := by
+      JumpDeclared init run ∧
+      RaceFree init run ∧ BudgetsMet (fun _ => none) init run := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
   let cell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 1, kind := .data, purpose := 0, state := .live }
@@ -51,7 +52,7 @@ theorem erasureOrder_independent (d : Nat) :
       left
       trivial
     · exact ⟨cell, rfl, rfl, rfl⟩
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [takeBackOrderAt] at h
@@ -74,5 +75,7 @@ theorem erasureOrder_independent (d : Nat) :
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
+  · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
+  · exact budgetsMet_none
 
 end Gabbro.Core.Ref
