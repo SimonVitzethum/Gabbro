@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Exec.SeparateImages.Proofs
+public import Core.Ast.LowLevel.Accel.Dispatch.Proofs
 
 @[expose] public section
 
