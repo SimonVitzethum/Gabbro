@@ -58,7 +58,8 @@ theorem evalTerm_agree (E1 E2 : Env) (u : Term) (hok : intTermOk u)
   | intLit _ => exact rfl
   | intVar j =>
       simp only [evalTerm, fVT] at hagree ⊢
-      rw [hagree j (List.mem_singleton).mpr rfl]
+      have hmem : j ∈ [j] := by simp
+      rw [hagree j hmem]
   | oldIntVar _ => exact hok.elim
   | intAdd a b iha ihb =>
       obtain ⟨ha, hb⟩ := hok
@@ -90,6 +91,13 @@ theorem evalTerm_agree (E1 E2 : Env) (u : Term) (hok : intTermOk u)
       simp only [evalTerm, fVT] at hagree ⊢
       rw [iha ha (fun j mem => hagree j (List.mem_append_left _ mem)),
         ihb hb (fun j mem => hagree j (List.mem_append_right _ mem))]
+
+/-- Integer projection only reads agreement slots on integer-precise terms. -/
+theorem evalInt_agree (E1 E2 : Env) (u : Term) (hok : intTermOk u)
+    (hagree : ∀ j ∈ fVT u, getAt j E1.now = getAt j E2.now) :
+    evalInt E1 u = evalInt E2 u := by
+  have h := evalTerm_agree E1 E2 u hok hagree
+  simp only [evalInt, h]
 
 /-- Satisfaction only reads agreement slots on integer-precise formulas. -/
 theorem holdsBool_agree (E1 E2 : Env) (φ : Form) (hok : intFormOk φ)
@@ -124,13 +132,13 @@ theorem holdsBool_agree (E1 E2 : Env) (φ : Form) (hok : intFormOk φ)
   | leF a b =>
       obtain ⟨ha, hb⟩ := hok
       simp only [holdsBool, fVForm] at hagree ⊢
-      rw [evalTerm_agree E1 E2 a ha (fun j mem => hagree j (List.mem_append_left _ mem)),
-        evalTerm_agree E1 E2 b hb (fun j mem => hagree j (List.mem_append_right _ mem))]
+      rw [evalInt_agree E1 E2 a ha (fun j mem => hagree j (List.mem_append_left _ mem)),
+        evalInt_agree E1 E2 b hb (fun j mem => hagree j (List.mem_append_right _ mem))]
   | ltF a b =>
       obtain ⟨ha, hb⟩ := hok
       simp only [holdsBool, fVForm] at hagree ⊢
-      rw [evalTerm_agree E1 E2 a ha (fun j mem => hagree j (List.mem_append_left _ mem)),
-        evalTerm_agree E1 E2 b hb (fun j mem => hagree j (List.mem_append_right _ mem))]
+      rw [evalInt_agree E1 E2 a ha (fun j mem => hagree j (List.mem_append_left _ mem)),
+        evalInt_agree E1 E2 b hb (fun j mem => hagree j (List.mem_append_right _ mem))]
   | memF _ _ => exact hok.elim
   | forallIntF _ _ _ _ => exact hok.elim
   | forallIndexF _ _ _ => exact hok.elim
@@ -143,13 +151,13 @@ theorem getAt_drop : ∀ (m : Nat) (l : List α) (j : Nat),
   induction m generalizing l with
   | zero =>
       intro j
-      simp only [List.drop_zero, Nat.zero_add]
+      simp only [List.drop_zero, Nat.add_zero]
   | succ m ih =>
       intro j
       cases l with
-      | nil => simp only [List.drop_nil, getAt]
+      | nil => cases j <;> rfl
       | cons _ xs =>
-          simp only [List.drop_succ_cons, Nat.add_succ, ih]
+          simp only [Nat.succ_eq_add_one, List.drop_succ_cons, ← Nat.add_assoc, getAt, ih]
 
 /-- Reading the left part of an appended list. -/
 theorem getAt_append_left : ∀ (l₁ : List α) (l₂ : List α) (j : Nat),
@@ -165,7 +173,7 @@ theorem getAt_append_left : ∀ (l₁ : List α) (l₂ : List α) (j : Nat),
       | zero => exact rfl
       | succ j =>
           simp only [List.cons_append, getAt] at h ⊢
-          exact ih j (by simp only [List.length_cons, Nat.succ_lt_succ] at h ⊢; exact h)
+          exact ih j (by simp only [List.length_cons] at h; omega)
 
 /-- Replacing a slot within bounds preserves the length. -/
 theorem length_setAt_ge (i : Nat) (l : List Val) (v : Val) :
@@ -295,6 +303,14 @@ theorem evalTerm_verschiebe (E' E : Env) (k : Nat)
       simp only [evalTerm, verschiebeTerm]
       rw [iha ha, ihb hb]
 
+/-- Integer projection commutes with shifting under slot agreement. -/
+theorem evalInt_verschiebe (E' E : Env) (k : Nat)
+    (hagree : ∀ j, getAt (j + k) E'.now = getAt j E.now) :
+    ∀ (u : Term), intTermOk u → evalInt E' (verschiebeTerm k u) = evalInt E u := by
+  intro u hok
+  have h := evalTerm_verschiebe E' E k hagree u hok
+  simp only [evalInt, h]
+
 /-- Satisfaction commutes with shifting under slot agreement. -/
 theorem holdsBool_verschiebe (E' E : Env) (k : Nat)
     (hagree : ∀ j, getAt (j + k) E'.now = getAt j E.now) :
@@ -331,10 +347,15 @@ theorem holdsBool_verschiebe (E' E : Env) (k : Nat)
       intro hok
       obtain ⟨ha, hb⟩ := hok
       simp only [holdsBool, verschiebeForm]
-      rw [evalTerm_verschiebe E' E k hagree a ha, evalTerm_verschiebe E' E k hagree b hb]
+      rw [evalInt_verschiebe E' E k hagree a ha, evalInt_verschiebe E' E k hagree b hb]
   | ltF a b =>
       intro hok
       obtain ⟨ha, hb⟩ := hok
       simp only [holdsBool, verschiebeForm]
+      rw [evalInt_verschiebe E' E k hagree a ha, evalInt_verschiebe E' E k hagree b hb]
+  | memF _ _ => intro hok; exact hok.elim
+  | forallIntF _ _ _ _ => intro hok; exact hok.elim
+  | forallIndexF _ _ _ => intro hok; exact hok.elim
+  | forallSetF _ _ _ => intro hok; exact hok.elim
 
 end Gabbro.Core.Annahme.Klausel.Vertrag
