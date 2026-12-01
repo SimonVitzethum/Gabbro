@@ -65,10 +65,9 @@ theorem evalTerm_stable (env : Env) (i : Nat) (t : Term) (v : Val)
   | arrStore a b c iha ihb ihc =>
       simp only [fVT, List.mem_append, not_or] at hfree
       obtain ⟨hab, hc⟩ := hfree
-      simp only [List.mem_append, not_or] at hab
       simp only [evalTerm]
       rw [iha hab.1, ihb hab.2, ihc hc]
-  | ufApp _ _ a ih =>
+  | ufApp f _ a ih =>
       have hfuncs : getAt f (setEnv env i v).funcs = getAt f env.funcs := rfl
       simp only [evalTerm, hfuncs, ih hfree]
   | setVar j =>
@@ -198,7 +197,8 @@ theorem holdsUnsubstStep (env : Env) (i : Nat) (t : Term) (v : Val)
     (h : Holds env (substFormula i t φ)) :
     Holds (setEnv env i v) φ := by
   obtain ⟨z, rfl⟩ := hvInt
-  unfold Holds substFormula at h ⊢
+  unfold Holds at h ⊢
+  simp only [substFormula] at h
   have heq := holdsBool_subst env i t (.int z) hv ⟨z, rfl⟩ hi φ.body hok
   rw [heq] at h ⊢
   exact h
