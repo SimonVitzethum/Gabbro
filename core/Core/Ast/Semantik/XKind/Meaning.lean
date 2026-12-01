@@ -42,10 +42,10 @@ theorem erreichtSchritte_richtig (kanten : Int → Option Int) (n : Nat) (a b : 
     simp only [erreichtSchritte, erreichtGilt, decide_eq_true_eq]
   | succ n ih =>
     simp only [erreichtSchritte, erreichtGilt, Bool.or_eq_true, decide_eq_true_eq]
-    have hcases : kanten a = none ∨ ∃ c, kanten a = some c :=
-      match h : kanten a with
-      | none => Or.inl h
-      | some c => Or.inr ⟨c, h⟩
+    have hcases : kanten a = none ∨ ∃ c, kanten a = some c := by
+      cases kanten a with
+      | none => exact Or.inl rfl
+      | some c => exact Or.inr ⟨c, rfl⟩
     constructor
     · intro h
       cases hcases with
@@ -70,7 +70,7 @@ theorem erreichtSchritte_richtig (kanten : Int → Option Int) (n : Nat) (a b : 
         | inl heq => exact Or.inl heq
         | inr hh =>
           obtain ⟨c, heq, _⟩ := hh
-          exact (Option.noConfusion heq)
+          cases heq
       | inr hsome =>
         obtain ⟨c, hsome⟩ := hsome
         rw [hsome] at h ⊢
