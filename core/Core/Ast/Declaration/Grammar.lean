@@ -1,6 +1,8 @@
 module
 
 public import Core.Ast.Declaration.Readers
+public import Core.Ast.Declaration.Vertrag.Klauseln
+public import Core.Ast.Declaration.Vertrag.Druck
 import Core.Ast.Declaration.Members
 import Core.Ast.Declaration.EffectReaders
 
@@ -62,22 +64,26 @@ theorem DeclReads.function_inversion
       (distinct : (ps.map (fun p => p.name.val)).Nodup)
       (returns : result.isSome = true → body.returns = true)
       (effects : Option (EffectClause before ps))
-      (afterParams afterResult afterEffects afterMeasure : List Token),
+      (vertrag : FnVertrag before ps)
+      (afterParams afterResult afterEffects afterMeasure afterVertrag : List Token),
       name.val = spelling ∧ ParamsRead before input ps afterParams ∧
       ResultReads before afterParams result afterResult ∧
       EffectClauseReads before ps afterResult effects afterEffects ∧
       MeasureReads (functionScope before ps) afterEffects measure afterMeasure ∧
-      BlockReads (writtenResult result) (functionScope before ps) afterMeasure body rest ∧
-      tree = ⟨before, .function name ordinary ps result valid measure body distinct returns effects⟩ := by
+      vertragReads before ps afterMeasure vertrag afterVertrag ∧
+      BlockReads (writtenResult result) (functionScope before ps) afterVertrag body rest ∧
+      tree = ⟨before, .function name ordinary ps result valid measure body distinct returns effects
+        vertrag⟩ := by
   generalize same : (keyword "fn" :: .word spelling :: openParen :: input) = tokens at read
   cases read with
-  | function name ordinary result valid parameters measure body distinct returns effects
-      paramsRead resultRead effectRead measureRead blockRead =>
+  | function name ordinary result valid parameters measure body distinct returns effects vertrag
+      paramsRead resultRead effectRead measureRead vertragRead blockRead =>
     simp only [List.cons.injEq, Token.word.injEq] at same
     obtain ⟨_, spellingEq, _, inputEq⟩ := same
     subst input
     exact ⟨name, ordinary, parameters, result, valid, measure, body, distinct, returns,
-      effects, _, _, _, _, spellingEq.symm, paramsRead, resultRead, effectRead, measureRead, blockRead, rfl⟩
+      effects, vertrag, _, _, _, _, _, spellingEq.symm, paramsRead, resultRead, effectRead,
+      measureRead, vertragRead, blockRead, rfl⟩
   | constant => cases same
   | record exported => cases exported <;> cases same
   | tagged exported => cases exported <;> cases same
@@ -115,11 +121,12 @@ theorem DeclReads.deterministic (left : DeclReads before input a rest)
       injection restEq with hrest
       subst rest'
       exact ⟨treeEq.symm, rfl⟩
-  | function name ordinary result valid parameters measure body distinct returns effects
-      paramsRead resultRead effectRead measureRead blockRead =>
+  | function name ordinary result valid parameters measure body distinct returns effects vertrag
+      paramsRead resultRead effectRead measureRead vertragRead blockRead =>
       obtain ⟨name', ordinary', ps, result', valid', measure', body', distinct', returns', effects',
-        afterParams, afterResult, afterEffects, afterMeasure, nameEq, paramsRead', resultRead', effectRead', measureRead',
-        blockRead', treeEq⟩ := DeclReads.function_inversion right
+        vertrag', afterParams, afterResult, afterEffects, afterMeasure, afterVertrag, nameEq, paramsRead',
+        resultRead', effectRead', measureRead', vertragRead', blockRead', treeEq⟩ :=
+        DeclReads.function_inversion right
       have nameFull : name' = name := Subtype.ext nameEq
       subst name'
       obtain ⟨paramsEq, afterParamsEq⟩ := ParamsRead.deterministic paramsRead paramsRead'
@@ -134,6 +141,9 @@ theorem DeclReads.deterministic (left : DeclReads before input a rest)
       obtain ⟨measureEq, afterMeasureEq⟩ := measureRead.deterministic measureRead'
       cases measureEq
       subst afterMeasure
+      obtain ⟨vertragEq, afterVertragEq⟩ := vertragRead.deterministic vertragRead'
+      cases vertragEq
+      subst afterVertrag
       obtain ⟨bodyEq, restEq⟩ := BlockReads.deterministic blockRead blockRead'
       cases bodyEq
       exact ⟨treeEq.symm, restEq⟩
@@ -317,12 +327,14 @@ theorem DeclReads.consumes (read : DeclReads before input tree rest) : rest <:+ 
       have h3 := h2.trans (List.suffix_cons assignment _)
       have h4 := h3.trans typeRead.consumes
       exact ((h4.trans (List.suffix_cons _ _)).trans (List.suffix_cons _ _)).trans (List.suffix_cons _ _)
-  | function _ _ _ _ parameters _ _ _ _ _ paramsRead resultRead effectRead measureRead blockRead =>
+  | function _ _ _ _ parameters _ _ _ _ _ _ paramsRead resultRead effectRead measureRead vertragRead
+      blockRead =>
       have h1 := blockRead.consumes
-      have h2 := h1.trans (measureConsumes (functionScope before parameters) measureRead)
-      have h3 := (h2.trans effectRead.consumes).trans (resultConsumes resultRead)
-      have h4 := h3.trans paramsRead.consumes
-      exact ((h4.trans (List.suffix_cons _ _)).trans (List.suffix_cons _ _)).trans (List.suffix_cons _ _)
+      have h2 := h1.trans (vertragRead.consumes)
+      have h3 := h2.trans (measureConsumes (functionScope before parameters) measureRead)
+      have h4 := (h3.trans effectRead.consumes).trans (resultConsumes resultRead)
+      have h5 := h4.trans paramsRead.consumes
+      exact ((h5.trans (List.suffix_cons _ _)).trans (List.suffix_cons _ _)).trans (List.suffix_cons _ _)
 
   | record exported name _ _ members =>
     refine ((List.suffix_cons _ _).trans members.consumes).trans ?_
@@ -344,58 +356,96 @@ theorem DeclReads.consumes (read : DeclReads before input tree rest) : rest <:+ 
 theorem Surface.FunctionArgs.printReads (args : Surface.FunctionArgs before) (rest : List Token) :
     DeclReads before (args.declaration.printPieces.map PrintedToken.value ++ rest)
       ⟨before, args.declaration⟩ rest := by
-  rcases args with ⟨name, ordinary, parameters, result, valid, measure, body, distinct, returns, effects⟩
+  rcases args with ⟨name, ordinary, parameters, result, valid, measure, body, distinct, returns, effects,
+    vertrag⟩
   have hpName : name.print.value = .word name.val := rfl
   have hpOpen : printOpen.value = openParen := rfl
   have hpArrow : printArrow.value = arrow := rfl
   have hpFn : printFn.value = keyword "fn" := rfl
   have hpDecreases : printDecreases.value = keyword "decreases" := rfl
-  let afterMeasure := body.printPieces.map PrintedToken.value ++ rest
+  have bodyVertragHead : ∃ tail, (body.printPieces.map PrintedToken.value ++ rest) = openBrace :: tail := by
+    cases body
+    exact ⟨_, rfl⟩
+  let afterVertrag := body.printPieces.map PrintedToken.value ++ rest
+  let afterMeasure := (vertragPieces vertrag).map PrintedToken.value ++ afterVertrag
   let afterEffects := (measurePieces measure).map PrintedToken.value ++ afterMeasure
   let afterResult := (effectClausePieces effects).map PrintedToken.value ++ afterEffects
   let afterParams := (resultPieces result).map PrintedToken.value ++ afterResult
-  have bodyHead : ∃ tail, afterMeasure = openBrace :: tail := by
-    cases body
-    exact ⟨_, rfl⟩
+  have vertragHead := vertragHead vertrag afterVertrag bodyVertragHead
   have measureHead : ∃ head tail, afterEffects = head :: tail ∧
-      (head = openBrace ∨ head = keyword "decreases") := by
+      (head = openBrace ∨ head = keyword "decreases" ∨ head = keyword "needs" ∨ head = keyword "gives" ∨
+        head = keyword "keeps" ∨ head = keyword "induc") := by
     cases measure with
     | none =>
-      obtain ⟨tail, eq⟩ := bodyHead
-      exact ⟨_, tail, eq, Or.inl rfl⟩
-    | some m => exact ⟨_, _, rfl, Or.inr rfl⟩
+        obtain ⟨head, tail, eq, hor⟩ := vertragHead
+        refine ⟨_, tail, eq, ?_⟩
+        rcases hor with rfl | rfl | rfl | rfl | rfl
+        · exact Or.inr (Or.inr (Or.inl rfl))
+        · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+        · exact Or.inl rfl
+    | some m => exact ⟨_, _, rfl, Or.inr (Or.inl rfl)⟩
   have resultHead : ∃ head tail, afterResult = head :: tail ∧
-      (head = openBrace ∨ head = keyword "decreases" ∨ head = keyword "effects") := by
+      (head = openBrace ∨ head = keyword "decreases" ∨ head = keyword "effects" ∨ head = keyword "needs" ∨
+        head = keyword "gives" ∨ head = keyword "keeps" ∨ head = keyword "induc") := by
     cases effects with
     | none =>
-      obtain ⟨head, tail, eq, casesHead⟩ := measureHead
-      exact ⟨head, tail, eq, casesHead.elim Or.inl (fun eq => Or.inr (Or.inl eq))⟩
-    | some clause => exact ⟨_, _, rfl, Or.inr (Or.inr rfl)⟩
+        obtain ⟨head, tail, eq, hor⟩ := measureHead
+        refine ⟨_, tail, eq, ?_⟩
+        rcases hor with rfl | rfl | rfl | rfl | rfl | rfl
+        · exact Or.inl rfl
+        · exact Or.inr (Or.inl rfl)
+        · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
+    | some clause => exact ⟨_, _, rfl, Or.inr (Or.inr (Or.inl rfl))⟩
   have resultClosed : ∀ head, head = arrow ∨ head = keyword "in" →
       ∀ tail, afterResult ≠ head :: tail := by
-    rintro head (rfl | rfl) tail equal <;>
-      obtain ⟨_, _, prefixEq, rfl | rfl | rfl⟩ := resultHead <;> rw [prefixEq] at equal <;> cases equal
+    rintro head (rfl | rfl) tail equal
+    obtain ⟨_, _, prefixEq, hor⟩ := resultHead
+    rw [prefixEq] at equal
+    have hhead := (List.cons.inj equal).1
+    rcases hor with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact absurd hhead (by decide)
   have bodyRead := body.printReads rest
+  have vertragRead := vertragReads.printReads vertrag afterVertrag bodyVertragHead
   have effectRead := EffectClauseReads.printReads effects (rest := afterEffects) (by
     intro tail same
-    obtain ⟨_, _, head, rfl | rfl⟩ := measureHead <;> rw [head] at same <;> cases same)
+    obtain ⟨_, _, head, hor⟩ := measureHead
+    rw [head] at same
+    have hhead := (List.cons.inj same).1
+    rcases hor with rfl | rfl | rfl | rfl | rfl | rfl <;> exact absurd hhead (by decide))
   have measureRead : MeasureReads (functionScope before parameters) afterEffects measure afterMeasure := by
     cases measure with
     | none =>
-      apply MeasureReads.absent
-      intro tail same
-      obtain ⟨_, head⟩ := bodyHead
-      change afterMeasure = keyword "decreases" :: tail at same
-      rw [head] at same
-      cases same
+        apply MeasureReads.absent
+        intro tail same
+        obtain ⟨_, _, head, hor⟩ := vertragHead
+        rw [head] at same
+        have hhead := (List.cons.inj same).1
+        rcases hor with rfl | rfl | rfl | rfl | rfl <;> exact absurd hhead (by decide)
     | some m =>
-      have blocked : ¬ Continues 0 afterMeasure := by
-        obtain ⟨_, head⟩ := bodyHead
-        rw [head]
-        exact noOperatorAtOpenBrace
-      simpa only [afterEffects, measurePieces, Expr.printTokens, List.map_cons,
-        List.cons_append, hpDecreases] using
-        (MeasureReads.present m (m.expression.printReads (minimum := 0) blocked))
+        have blocked : ¬ Continues 0 afterMeasure := by
+          obtain ⟨_, _, head, hor⟩ := vertragHead
+          rw [head]
+          rcases hor with rfl | rfl | rfl | rfl | rfl
+          · have hw : keyword "needs" = .word "needs".toList := rfl
+            rw [hw]
+            exact noOperatorAtClauseWord
+          · have hw : keyword "gives" = .word "gives".toList := rfl
+            rw [hw]
+            exact noOperatorAtClauseWord
+          · have hw : keyword "keeps" = .word "keeps".toList := rfl
+            rw [hw]
+            exact noOperatorAtClauseWord
+          · have hw : keyword "induc" = .word "induc".toList := rfl
+            rw [hw]
+            exact noOperatorAtClauseWord
+          · exact noOperatorAtOpenBrace
+        simpa only [afterEffects, measurePieces, Expr.printTokens, List.map_cons,
+          List.cons_append, hpDecreases] using
+          (MeasureReads.present m (m.expression.printReads (minimum := 0) blocked))
   have resultRead : ResultReads before afterParams result afterResult := by
     cases result with
     | none => exact .absent (resultClosed _ (Or.inl rfl))
@@ -405,11 +455,12 @@ theorem Surface.FunctionArgs.printReads (args : Surface.FunctionArgs before) (re
       simpa only [afterParams, resultPieces, List.map_cons, List.cons_append, hpArrow] using
         (ResultReads.typed read)
   have paramsRead := ParamsRead.printReads (rest := afterParams) parameters
-  simpa only [Surface.FunctionArgs.declaration, Decl.printPieces, functionPieces, Expr.printTokens, List.map_append, List.map_cons, List.map_nil,
-    List.cons_append, List.nil_append, List.append_assoc, hpFn, hpName, hpOpen,
-    afterMeasure, afterEffects, afterResult, afterParams] using
+  simpa only [Surface.FunctionArgs.declaration, Decl.printPieces, functionPieces, vertragPieces,
+    needsPieces, givesPieces, keepsPieces, keepsPrint, inducPieces, Expr.printTokens, List.map_append,
+    List.map_cons, List.map_nil, List.cons_append, List.nil_append, List.append_assoc, hpFn, hpName, hpOpen,
+    afterVertrag, afterMeasure, afterEffects, afterResult, afterParams] using
     (DeclReads.function name ordinary result valid parameters measure body distinct returns effects
-      paramsRead resultRead effectRead measureRead bodyRead)
+      vertrag paramsRead resultRead effectRead measureRead vertragRead bodyRead)
 
 theorem Decl.printReads (tree : Decl before after) (rest : List Token) :
     DeclReads before (tree.printPieces.map PrintedToken.value ++ rest) ⟨after, tree⟩ rest := by
@@ -429,9 +480,10 @@ theorem Decl.printReads (tree : Decl before after) (rest : List Token) :
     simpa only [Decl.printPieces, Expr.printTokens, List.map_append, List.map_cons, List.map_nil,
       List.cons_append, List.nil_append, List.append_assoc, hpConst, hpName, hpColon, hpAssign, hpSemi, rhs] using
       (DeclReads.constant name ordinary written valid value staticValue fits writtenRead valueRead)
-  | function name ordinary parameters result valid measure body distinct returns effects =>
-    exact Surface.FunctionArgs.printReads
-      ⟨name, ordinary, parameters, result, valid, measure, body, distinct, returns, effects⟩ rest
+  | function name ordinary parameters result valid measure body distinct returns effects vertrag =>
+      exact Surface.FunctionArgs.printReads
+        ⟨name, ordinary, parameters, result, valid, measure, body, distinct, returns, effects,
+          vertrag⟩ rest
   | record exported name fields valid distinct =>
     have hpHead : (recordDeclarationHead exported).map PrintedToken.value = recordDeclarationPrefix exported := by
       cases exported <;> rfl

@@ -56,6 +56,37 @@ def variantBinding (name : Identifier) (cases : List VariantMember) : Binding :=
 def VariantMember.valid (member : VariantMember) (scope : Scope) : Prop :=
   ordinaryLocal member.label ∧ member.label.val ≠ ['_'] ∧ ∀ type ∈ member.payload.toList, type.valid scope
 
+/-- The induction principle closing a function's `drops` and loop measures:
+    `nat` is the single lower-bounded integer measure, `lex` a lexicographic tuple
+    and `strukturell` structural descent. Only `nat` has measure constructors in the
+    model; the checker refuses the other two with the missing VC machinery. -/
+inductive InduktionsPrinzip where
+  | nat
+  | lex
+  | strukturell
+  deriving DecidableEq, Repr
+
+/-- A retained name is an ordinary local that is not a clause keyword. -/
+def keepsName (name : Identifier) : Prop :=
+  ordinaryLocal name ∧ name.val ∉ ["needs".toList, "gives".toList, "keeps".toList,
+    "induc".toList, "decreases".toList, "effects".toList]
+
+/-- The function contract clauses (surface `SKlausel` forms `needs`, `gives`,
+    `keeps` and `induc`): `braucht` is the `requires` precondition over the
+    parameter scope, checked at every call site; `gibt` is the `ensures`
+    postcondition over the same scope, relating entry to return; `haelt` names
+    the retained values; `folge` selects the induction principle closing
+    `drops` (the existing `decreases` measure) and loop measures. -/
+structure FnVertrag (scope : Scope) (parameters : List (Parameter scope)) where
+  braucht : Option (Expr (functionScope scope parameters) .bool)
+  gibt : Option (Expr (functionScope scope parameters) .bool)
+  haelt : List {name : Identifier // keepsName name}
+  folge : InduktionsPrinzip
+
+/-- The empty contract: no clauses, `nat` principle. -/
+def FnVertrag.leer (parameters : List (Parameter scope)) : FnVertrag scope parameters :=
+  ⟨none, none, [], .nat⟩
+
 /-- The header and body shared by the two function declaration forms. -/
 structure Surface.FunctionArgs (scope : Scope) where
   name : Identifier
@@ -68,6 +99,7 @@ structure Surface.FunctionArgs (scope : Scope) where
   distinct : (parameters.map (fun p => p.name.val)).Nodup
   returns : result.isSome = true → body.returns = true
   effects : Option (EffectClause scope parameters) := none
+  vertrag : FnVertrag scope parameters := FnVertrag.leer parameters
 
 /-- The first async profile has no recursive async functions. -/
 abbrev Surface.AsyncFunctionArgs (scope : Scope) :=
@@ -85,7 +117,8 @@ inductive Decl : Scope → Scope → Type where
       (body : BracedBlock (writtenResult result) (functionScope before parameters))
       (distinct : (parameters.map (fun p => p.name.val)).Nodup)
       (returns : result.isSome = true → body.returns = true)
-      (effects : Option (EffectClause before parameters)) :
+      (effects : Option (EffectClause before parameters))
+      (vertrag : FnVertrag before parameters := FnVertrag.leer parameters) :
       Decl before before
   /-- The ordinary record declaration installs its nominal schema in the declaration scope. -/
   | record (exported : Bool) (name : Identifier) (fields : List RecordMember)
@@ -111,10 +144,11 @@ inductive Decl : Scope → Scope → Type where
 
 def Surface.FunctionArgs.declaration (a : Surface.FunctionArgs scope) : Decl scope scope :=
   .function a.name a.ordinary a.parameters a.result a.valid a.measure a.body a.distinct a.returns a.effects
+    a.vertrag
 
 def Decl.functionArgs : Decl before after → Option (Surface.FunctionArgs before)
-  | .function name ordinary parameters result valid measure body distinct returns effects =>
-    some ⟨name, ordinary, parameters, result, valid, measure, body, distinct, returns, effects⟩
+  | .function name ordinary parameters result valid measure body distinct returns effects vertrag =>
+    some ⟨name, ordinary, parameters, result, valid, measure, body, distinct, returns, effects, vertrag⟩
   | .constant .. | .record .. | .tagged .. | .table .. | .effectGroup .. | .environment ..
   | .asyncFunction .. => none
 
