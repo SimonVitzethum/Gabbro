@@ -112,15 +112,7 @@ theorem auswahlWerte_stabil (filter : XPraedikat) (wert : Ausdruck)
         (fun w => wert.wert (Function.update f₂ gebunden (f₂ w))) w := by
     intro w hmem
     simp only [List.mem_filter] at hmem
-    exact ausdruck_update_stimmt wert f₁ f₂ gebunden w
-      (fun u hu => by
-        by_cases heq : u = gebunden
-        · subst heq
-          simp only [Function.update_self]
-          exact hdom w hmem.1
-        · simp only [Function.update_of_ne heq]
-          exact hwert u hu)
-      (hdom w hmem.1)
+    exact ausdruck_update_stimmt wert f₁ f₂ gebunden w hwert (hdom w hmem.1)
   rw [List.filter_congr hbool]
   exact List.map_congr_left hval
 
@@ -138,14 +130,12 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
     intro f₁ f₂ e h hq w hmem
     have hfrei : ∀ u ∈ rumpf.beobachtet e, u ≠ gebunden → f₁ u = f₂ u := by
       intro u hcell hne
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (ohneGebunden_beobachtet hcell hne))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (ohneGebunden_beobachtet hcell hne))
     have hdom : ∀ v ∈ e.zellen bereich, f₁ v = f₂ v := by
       intro v hcell
-      exact h v (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inl hcell)
+      exact h v (List.mem_append_left
+        (ohneGebunden gebunden (rumpf.beobachtet e)) hcell)
     exact ih _ _ e
       (update_stimmt f₁ f₂ e rumpf gebunden _ w hfrei hdom hmem) (hq w hmem)
   | existiert bereich gebunden rumpf ih =>
@@ -153,33 +143,30 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
     obtain ⟨w, hmem, hw⟩ := hq
     have hfrei : ∀ u ∈ rumpf.beobachtet e, u ≠ gebunden → f₁ u = f₂ u := by
       intro u hcell hne
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (ohneGebunden_beobachtet hcell hne))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (ohneGebunden_beobachtet hcell hne))
     have hdom : ∀ v ∈ e.zellen bereich, f₁ v = f₂ v := by
       intro v hcell
-      exact h v (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inl hcell)
+      exact h v (List.mem_append_left
+        (ohneGebunden gebunden (rumpf.beobachtet e)) hcell)
     exact ⟨w, hmem, ih _ _ e
       (update_stimmt f₁ f₂ e rumpf gebunden _ w hfrei hdom hmem) hw⟩
   | zaehlt bereich gebunden rumpf erwartet ih =>
     intro f₁ f₂ e h hq
     have hfrei : ∀ u ∈ rumpf.beobachtet e, u ≠ gebunden → f₁ u = f₂ u := by
       intro u hcell hne
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (Or.inl (ohneGebunden_beobachtet hcell hne)))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (List.mem_append_left (erwartet.zellen)
+          (ohneGebunden_beobachtet hcell hne)))
     have hdom : ∀ v ∈ e.zellen bereich, f₁ v = f₂ v := by
       intro v hcell
-      exact h v (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inl hcell)
+      exact h v (List.mem_append_left
+        (ohneGebunden gebunden (rumpf.beobachtet e) ++ erwartet.zellen) hcell)
     have herw : erwartet.wert f₁ = erwartet.wert f₂ :=
       erwartet.wert_kongruent _ _ fun u hcell =>
-        h u (by
-          simp only [XPraedikat.beobachtet, List.mem_append]
-          exact Or.inr (Or.inr hcell))
+        h u (List.mem_append_right (e.zellen bereich)
+          (List.mem_append_right
+            (ohneGebunden gebunden (rumpf.beobachtet e)) hcell))
     have hfil : ∀ w ∈ e.zellen bereich,
         rumpf.werteAus (Function.update f₁ gebunden (f₁ w)) e =
           rumpf.werteAus (Function.update f₂ gebunden (f₂ w)) e := by
@@ -197,19 +184,21 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
         erfuellte rumpf gebunden f₂ e (e.zellen bereich) := by
       unfold erfuellte
       exact List.filter_congr hfil
-    simp only [XPraedikat.haelt, herf, herw] at hq ⊢
-    exact hq
+    have hhq : ((erfuellte rumpf gebunden f₁ e (e.zellen bereich)).length : Int)
+        = erwartet.wert f₁ := hq
+    have hgoal : ((erfuellte rumpf gebunden f₂ e (e.zellen bereich)).length : Int)
+        = erwartet.wert f₂ := by
+      rw [← herf, ← herw]
+      exact hhq
+    exact hgoal
   | enthaelt element bereich gebunden =>
     intro f₁ f₂ e h hq
     obtain ⟨w, hmem, hw⟩ := hq
-    have hdom : f₁ w = f₂ w := h w (by
-      simp only [XPraedikat.beobachtet, List.mem_append]
-      exact Or.inr hmem)
+    have hdom : f₁ w = f₂ w := h w
+      (List.mem_append_right (element.zellen) hmem)
     have hag : ∀ u ∈ element.zellen, f₁ u = f₂ u := by
       intro u hcell
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inl hcell)
+      exact h u (List.mem_append_left (e.zellen bereich) hcell)
     have hval := ausdruck_update_stimmt element f₁ f₂ gebunden w hag hdom
     simp only [XPraedikat.haelt]
     exact ⟨w, hmem, by rw [← hval, hw, hdom]⟩
@@ -217,14 +206,10 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
     intro f₁ f₂ e h hq
     have hvon : von.wert f₁ = von.wert f₂ :=
       von.wert_kongruent _ _ fun u hcell =>
-        h u (by
-          simp only [XPraedikat.beobachtet, List.mem_append]
-          exact Or.inl hcell)
+        h u (List.mem_append_left (bis.zellen) hcell)
     have hbis : bis.wert f₁ = bis.wert f₂ :=
       bis.wert_kongruent _ _ fun u hcell =>
-        h u (by
-          simp only [XPraedikat.beobachtet, List.mem_append]
-          exact Or.inr hcell)
+        h u (List.mem_append_right (von.zellen) hcell)
     simp only [XPraedikat.haelt, hvon, hbis] at hq ⊢
     exact hq
   | folgt a b iha ihb =>
@@ -232,16 +217,12 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
     have ha1 : a.haelt f₁ e := by
       have hsym : ∀ z ∈ a.beobachtet e, f₂ z = f₁ z := by
         intro z hcell
-        exact (h z (by
-          simp only [XPraedikat.beobachtet, List.mem_append]
-          exact Or.inl hcell)).symm
+        exact (h z (List.mem_append_left (b.beobachtet e) hcell)).symm
       exact iha f₂ f₁ e hsym ha
     have hb1 := hq ha1
     have hbeo : ∀ z ∈ b.beobachtet e, f₁ z = f₂ z := by
       intro z hcell
-      exact h z (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr hcell)
+      exact h z (List.mem_append_right (a.beobachtet e) hcell)
     exact ihb f₁ f₂ e hbeo hb1
   | ruft ort argumente =>
     intro f₁ f₂ e h hq
@@ -262,9 +243,8 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
   | erzeugt spezifikation nutzlast =>
     intro f₁ f₂ e h hq
     have hval : nutzlast.wert f₁ = nutzlast.wert f₂ :=
-      nutzlast.wert_kongruent _ _ fun u hcell => h u (by
-        simp only [XPraedikat.beobachtet]
-        exact hcell)
+      nutzlast.wert_kongruent _ _ fun u hcell =>
+        h u hcell
     simp only [XPraedikat.haelt, hval] at hq ⊢
     exact hq
   | setztEin aufrufender schreibweisen argumente =>
@@ -284,32 +264,36 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
     intro f₁ f₂ e h hq
     have hfrei : ∀ u ∈ filter.beobachtet e, u ≠ gebunden → f₁ u = f₂ u := by
       intro u hcell hne
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (Or.inl (ohneGebunden_beobachtet hcell hne)))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (List.mem_append_left
+          (wert.zellen ++ (leer.toList.map Ausdruck.zellen).flatten ++ erwartet.zellen)
+          (ohneGebunden_beobachtet hcell hne)))
     have hdom : ∀ v ∈ e.zellen bereich, f₁ v = f₂ v := by
       intro v hcell
-      exact h v (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inl hcell)
+      exact h v (List.mem_append_left
+        (ohneGebunden gebunden (filter.beobachtet e) ++ wert.zellen ++
+          (leer.toList.map Ausdruck.zellen).flatten ++ erwartet.zellen) hcell)
     have hwert : ∀ u ∈ wert.zellen, f₁ u = f₂ u := by
       intro u hcell
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (Or.inr (Or.inl hcell)))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (List.mem_append_right (ohneGebunden gebunden (filter.beobachtet e))
+          (List.mem_append_left
+            ((leer.toList.map Ausdruck.zellen).flatten ++ erwartet.zellen) hcell)))
     have herw : erwartet.wert f₁ = erwartet.wert f₂ :=
       erwartet.wert_kongruent _ _ fun u hcell =>
-        h u (by
-          simp only [XPraedikat.beobachtet, List.mem_append]
-          exact Or.inr (Or.inr (Or.inr (Or.inr hcell))))
+        h u (List.mem_append_right (e.zellen bereich)
+          (List.mem_append_right (ohneGebunden gebunden (filter.beobachtet e))
+            (List.mem_append_right (wert.zellen)
+              (List.mem_append_right ((leer.toList.map Ausdruck.zellen).flatten) hcell))))
     have hleer : ∀ d ∈ leer.toList, d.wert f₁ = d.wert f₂ := by
       intro d hd
       exact d.wert_kongruent _ _ fun u hcell =>
-        h u (by
-          simp only [XPraedikat.beobachtet, List.mem_append]
-          exact Or.inr (Or.inr (Or.inr (Or.inl
-            (List.mem_flatten.mpr
-              ⟨d.zellen, List.mem_map.mpr ⟨d, hd, rfl⟩, hcell⟩)))))
+        h u (List.mem_append_right (e.zellen bereich)
+          (List.mem_append_right (ohneGebunden gebunden (filter.beobachtet e))
+            (List.mem_append_right (wert.zellen)
+              (List.mem_append_left (erwartet.zellen)
+                (List.mem_flatten.mpr
+                  ⟨d.zellen, List.mem_map.mpr ⟨d, hd, rfl⟩, hcell⟩)))))
     have haus := auswahlWerte_stabil filter wert gebunden f₁ f₂ e
       (e.zellen bereich) (fun g₁ g₂ => ih g₁ g₂ e) hfrei hdom hwert
     simp only [XPraedikat.haelt] at hq ⊢
@@ -336,32 +320,36 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
     intro f₁ f₂ e h hq
     have hfrei : ∀ u ∈ filter.beobachtet e, u ≠ gebunden → f₁ u = f₂ u := by
       intro u hcell hne
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (Or.inl (ohneGebunden_beobachtet hcell hne)))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (List.mem_append_left
+          (wert.zellen ++ (leer.toList.map Ausdruck.zellen).flatten ++ erwartet.zellen)
+          (ohneGebunden_beobachtet hcell hne)))
     have hdom : ∀ v ∈ e.zellen bereich, f₁ v = f₂ v := by
       intro v hcell
-      exact h v (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inl hcell)
+      exact h v (List.mem_append_left
+        (ohneGebunden gebunden (filter.beobachtet e) ++ wert.zellen ++
+          (leer.toList.map Ausdruck.zellen).flatten ++ erwartet.zellen) hcell)
     have hwert : ∀ u ∈ wert.zellen, f₁ u = f₂ u := by
       intro u hcell
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (Or.inr (Or.inl hcell)))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (List.mem_append_right (ohneGebunden gebunden (filter.beobachtet e))
+          (List.mem_append_left
+            ((leer.toList.map Ausdruck.zellen).flatten ++ erwartet.zellen) hcell)))
     have herw : erwartet.wert f₁ = erwartet.wert f₂ :=
       erwartet.wert_kongruent _ _ fun u hcell =>
-        h u (by
-          simp only [XPraedikat.beobachtet, List.mem_append]
-          exact Or.inr (Or.inr (Or.inr (Or.inr hcell))))
+        h u (List.mem_append_right (e.zellen bereich)
+          (List.mem_append_right (ohneGebunden gebunden (filter.beobachtet e))
+            (List.mem_append_right (wert.zellen)
+              (List.mem_append_right ((leer.toList.map Ausdruck.zellen).flatten) hcell))))
     have hleer : ∀ d ∈ leer.toList, d.wert f₁ = d.wert f₂ := by
       intro d hd
       exact d.wert_kongruent _ _ fun u hcell =>
-        h u (by
-          simp only [XPraedikat.beobachtet, List.mem_append]
-          exact Or.inr (Or.inr (Or.inr (Or.inl
-            (List.mem_flatten.mpr
-              ⟨d.zellen, List.mem_map.mpr ⟨d, hd, rfl⟩, hcell⟩)))))
+        h u (List.mem_append_right (e.zellen bereich)
+          (List.mem_append_right (ohneGebunden gebunden (filter.beobachtet e))
+            (List.mem_append_right (wert.zellen)
+              (List.mem_append_left (erwartet.zellen)
+                (List.mem_flatten.mpr
+                  ⟨d.zellen, List.mem_map.mpr ⟨d, hd, rfl⟩, hcell⟩)))))
     have haus := auswahlWerte_stabil filter wert gebunden f₁ f₂ e
       (e.zellen bereich) (fun g₁ g₂ => ih g₁ g₂ e) hfrei hdom hwert
     simp only [XPraedikat.haelt] at hq ⊢
@@ -388,32 +376,36 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
     intro f₁ f₂ e h hq
     have hfrei : ∀ u ∈ filter.beobachtet e, u ≠ gebunden → f₁ u = f₂ u := by
       intro u hcell hne
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (Or.inl (ohneGebunden_beobachtet hcell hne)))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (List.mem_append_left
+          (wert.zellen ++ (leer.toList.map Ausdruck.zellen).flatten ++ erwartet.zellen)
+          (ohneGebunden_beobachtet hcell hne)))
     have hdom : ∀ v ∈ e.zellen bereich, f₁ v = f₂ v := by
       intro v hcell
-      exact h v (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inl hcell)
+      exact h v (List.mem_append_left
+        (ohneGebunden gebunden (filter.beobachtet e) ++ wert.zellen ++
+          (leer.toList.map Ausdruck.zellen).flatten ++ erwartet.zellen) hcell)
     have hwert : ∀ u ∈ wert.zellen, f₁ u = f₂ u := by
       intro u hcell
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (Or.inr (Or.inl hcell)))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (List.mem_append_right (ohneGebunden gebunden (filter.beobachtet e))
+          (List.mem_append_left
+            ((leer.toList.map Ausdruck.zellen).flatten ++ erwartet.zellen) hcell)))
     have herw : erwartet.wert f₁ = erwartet.wert f₂ :=
       erwartet.wert_kongruent _ _ fun u hcell =>
-        h u (by
-          simp only [XPraedikat.beobachtet, List.mem_append]
-          exact Or.inr (Or.inr (Or.inr (Or.inr hcell))))
+        h u (List.mem_append_right (e.zellen bereich)
+          (List.mem_append_right (ohneGebunden gebunden (filter.beobachtet e))
+            (List.mem_append_right (wert.zellen)
+              (List.mem_append_right ((leer.toList.map Ausdruck.zellen).flatten) hcell))))
     have hleer : ∀ d ∈ leer.toList, d.wert f₁ = d.wert f₂ := by
       intro d hd
       exact d.wert_kongruent _ _ fun u hcell =>
-        h u (by
-          simp only [XPraedikat.beobachtet, List.mem_append]
-          exact Or.inr (Or.inr (Or.inr (Or.inl
-            (List.mem_flatten.mpr
-              ⟨d.zellen, List.mem_map.mpr ⟨d, hd, rfl⟩, hcell⟩)))))
+        h u (List.mem_append_right (e.zellen bereich)
+          (List.mem_append_right (ohneGebunden gebunden (filter.beobachtet e))
+            (List.mem_append_right (wert.zellen)
+              (List.mem_append_left (erwartet.zellen)
+                (List.mem_flatten.mpr
+                  ⟨d.zellen, List.mem_map.mpr ⟨d, hd, rfl⟩, hcell⟩)))))
     have haus := auswahlWerte_stabil filter wert gebunden f₁ f₂ e
       (e.zellen bereich) (fun g₁ g₂ => ih g₁ g₂ e) hfrei hdom hwert
     simp only [XPraedikat.haelt] at hq ⊢
@@ -440,19 +432,19 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
     intro f₁ f₂ e h hq w hmem hfil
     have hfreiF : ∀ u ∈ filter.beobachtet e, u ≠ gebunden → f₁ u = f₂ u := by
       intro u hcell hne
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (Or.inl (ohneGebunden_beobachtet hcell hne)))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (List.mem_append_left (ohneGebunden gebunden (wert.beobachtet e))
+          (ohneGebunden_beobachtet hcell hne)))
     have hfreiV : ∀ u ∈ wert.beobachtet e, u ≠ gebunden → f₁ u = f₂ u := by
       intro u hcell hne
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (Or.inr (ohneGebunden_beobachtet hcell hne)))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (List.mem_append_right (ohneGebunden gebunden (filter.beobachtet e))
+          (ohneGebunden_beobachtet hcell hne)))
     have hdom : ∀ v ∈ e.zellen bereich, f₁ v = f₂ v := by
       intro v hcell
-      exact h v (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inl hcell)
+      exact h v (List.mem_append_left
+        (ohneGebunden gebunden (filter.beobachtet e) ++
+          ohneGebunden gebunden (wert.beobachtet e)) hcell)
     have hfil1 : filter.haelt (Function.update f₁ gebunden (f₁ w)) e :=
       ihf _ _ e
         (fun u hcell =>
@@ -467,19 +459,19 @@ theorem XPraedikat.haelt_stabil (q : XPraedikat) :
     obtain ⟨w, hmem, hfil, hval⟩ := hq
     have hfreiF : ∀ u ∈ filter.beobachtet e, u ≠ gebunden → f₁ u = f₂ u := by
       intro u hcell hne
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (Or.inl (ohneGebunden_beobachtet hcell hne)))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (List.mem_append_left (ohneGebunden gebunden (wert.beobachtet e))
+          (ohneGebunden_beobachtet hcell hne)))
     have hfreiV : ∀ u ∈ wert.beobachtet e, u ≠ gebunden → f₁ u = f₂ u := by
       intro u hcell hne
-      exact h u (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inr (Or.inr (ohneGebunden_beobachtet hcell hne)))
+      exact h u (List.mem_append_right (e.zellen bereich)
+        (List.mem_append_right (ohneGebunden gebunden (filter.beobachtet e))
+          (ohneGebunden_beobachtet hcell hne)))
     have hdom : ∀ v ∈ e.zellen bereich, f₁ v = f₂ v := by
       intro v hcell
-      exact h v (by
-        simp only [XPraedikat.beobachtet, List.mem_append]
-        exact Or.inl hcell)
+      exact h v (List.mem_append_left
+        (ohneGebunden gebunden (filter.beobachtet e) ++
+          ohneGebunden gebunden (wert.beobachtet e)) hcell)
     exact ⟨w, hmem,
       ihf _ _ e (update_stimmt f₁ f₂ e filter gebunden _ w hfreiF hdom hmem) hfil,
       ihv _ _ e (update_stimmt f₁ f₂ e wert gebunden _ w hfreiV hdom hmem) hval⟩
