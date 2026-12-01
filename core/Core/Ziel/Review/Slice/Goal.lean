@@ -111,8 +111,8 @@ theorem ziel_klein (P : Katalog.Plattform) : DurchstichKleinAussage P := by
     exact niAkzeptiert_rein P t rein hacc
   · intro schranken H ρ lauf
     exact schranken t hacc H ρ lauf
-   · intro fortschritt H ρ lauf fair ret
-     exact fortschritt P t hacc H ρ lauf fair ret
+  · intro fortschritt H ρ lauf fair ret
+    exact fortschritt P t hacc H ρ lauf fair ret
   · exact hacc.1.2.2.2.2.2.1
   · exact klassenAussagen
   · exact atomAussagen
