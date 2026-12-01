@@ -50,12 +50,12 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
 
 /-- Memory safety: every access is inside the extent of a live allocation, through a held handle of its
-    generation (with a write right for a write); a new allocation overlaps no live one. Persist and protect
+    generation (with a write right for a write); a new allocation overlaps only freed cells (a live or quarantined cell is never reused). Persist and protect
     also need a usable handle, and a comparison needs two live cells. Handles come only from `alloc` and
     `grant`, so no address is made from a number. -/
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size .. =>
-      ∀ b cell, s.cells b = some cell → cell.state = .live → b + cell.size ≤ base ∨ base + size ≤ b
+      ∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b
   | .access c via ev .. =>
       Usable s c via ∧ ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
         (ev.kind.writes = true → via.write = true)

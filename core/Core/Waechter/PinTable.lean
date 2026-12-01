@@ -179,8 +179,8 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Speicher.XTsoN6ErlaubtAussage, 11836203353778248712),
   (`Gabbro.Core.Speicher.XTsoN7ErlaubtAussage, 13433405862469935361),
   (`Gabbro.Core.Ref.leakFree_cleanAussage, 3022515656400426009),
-  (`Gabbro.Core.Ref.memorySafe_spatialAussage, 8227593602772706318),
-  (`Gabbro.Core.Ref.memorySafe_temporalAussage, 6578742307901493313),
+  (`Gabbro.Core.Ref.memorySafe_spatialAussage, 7834505042004088142),
+  (`Gabbro.Core.Ref.memorySafe_temporalAussage, 14193764440575944577),
   (`Gabbro.Core.Ref.ni_not_runPrefixTiniAussage, 476932151858911112),
   (`Gabbro.Core.Ref.ni_tiniAussage, 1816295047547891953),
   (`Gabbro.Core.Ref.prefix_take_min_eqAussage, 3353565354019291563),
@@ -194,7 +194,7 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 5435198555702674116),
   (`Gabbro.Core.Ref.elapsed_prefix_leAussage, 5502588799771688366),
   (`Gabbro.Core.Ref.elapsed_step_leAussage, 1926786427952310020),
-  (`Gabbro.Core.Ref.Realization.Correct, 12685729880798461172),
+  (`Gabbro.Core.Ref.Realization.Correct, 15681804984427609780),
 ]
 
 end Gabbro.Core.Waechter
