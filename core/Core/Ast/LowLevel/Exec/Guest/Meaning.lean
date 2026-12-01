@@ -90,10 +90,6 @@ def evaluateGuestRight (policy : GuestRightPolicy) (op : GuestRightInstruction)
       let advanced := { s with pc := s.pc + 1 }
       let next := { advanced with consumed := advanced.consumed ++ [(address, count)] }
       some (.copied next count)
-  | .grantPorts portStart portEnd guest =>
-    if s.guests.contains guest && portStart ≤ portEnd && portEnd ≤ policy.portLimit then
-      some (.did { s with pc := s.pc + 1, rights := s.rights ++ [.ports portStart portEnd] })
-    else none
   | .grantDevice device guest =>
     let needsIommu := policy.dmaDevices.contains device
     if s.guests.contains guest && s.devices.contains device &&
@@ -210,25 +206,6 @@ theorem guestRightCopyToGuestDecision : GuestRightCopyToGuestDecisionAussage := 
                   simp only [evaluateGuestRight, hfault, hbuffer, hrange, hcon, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
               | true =>
                   simp only [evaluateGuestRight, hfault, hbuffer, hrange, hcon, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
-
-/-- A port grant is admitted exactly for a held guest and an ordered range within
-    the platform's declared limit. -/
-def GuestRightGrantPortsDecisionAussage : Prop :=
-  ∀ policy portStart portEnd guest s,
-    (evaluateGuestRight policy (.grantPorts portStart portEnd guest) s).isSome ↔
-      s.guests.contains guest = true ∧ portStart ≤ portEnd ∧ portEnd ≤ policy.portLimit
-
-theorem guestRightGrantPortsDecision : GuestRightGrantPortsDecisionAussage := by
-  intro policy portStart portEnd guest s
-  cases hguest : s.guests.contains guest with
-  | false =>
-      simp only [evaluateGuestRight, hguest, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
-  | true =>
-      by_cases hord : portStart ≤ portEnd
-      · by_cases hlim : portEnd ≤ policy.portLimit
-        · simp only [evaluateGuestRight, hguest, hord, hlim, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
-        · simp only [evaluateGuestRight, hguest, hord, hlim, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
-      · simp only [evaluateGuestRight, hguest, hord, if_true, if_false, Bool.false_eq_true, Bool.true_eq_false, Bool.not_false, Bool.not_true, Bool.not_eq_true, Bool.not_eq_false, decide_true, decide_false, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, and_true, true_and, and_false, false_and, or_true, true_or, or_false, false_or, iff_true, iff_false, Option.isSome_some, Option.isSome_none]
 
 /-- A device grant is admitted exactly for a held, present device and a held guest whose isolation
     group is attached to the guest's DMA space when the device is DMA-capable. A guest that merely

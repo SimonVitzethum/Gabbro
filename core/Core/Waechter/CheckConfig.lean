@@ -68,7 +68,6 @@ public meta def registry : Array RegistryFamily := #[
     (`Gabbro.Core.Ast.LowLevel.GuestRightTree.entrySyscall, `Gabbro.Core.Ast.LowLevel.entrySyscallEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestRightTree.copyFromGuest, `Gabbro.Core.Ast.LowLevel.copyFromGuestEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestRightTree.copyToGuest, `Gabbro.Core.Ast.LowLevel.copyToGuestEntry),
-    (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantPorts, `Gabbro.Core.Ast.LowLevel.grantPortsEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantDevice, `Gabbro.Core.Ast.LowLevel.grantDeviceEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantCycles, `Gabbro.Core.Ast.LowLevel.grantCyclesEntry),
     (`Gabbro.Core.Ast.LowLevel.GuestRightTree.grantRegister, `Gabbro.Core.Ast.LowLevel.grantRegisterEntry)], #[]⟩,
