@@ -181,7 +181,7 @@ theorem akzeptiert_alleFunktionen_nodup (P : Plattform) (u : UnitMitSchranken)
     The finite line refuses duplicate names before using this table. -/
 def funktionsKerne : UnitBody before after → List (Identifier × FunktionsKern)
   | .done => []
-  | .step (.function name _ _ _ _ decreases body _ _ _) next =>
+  | .step (.function name _ _ _ _ decreases body _ _ _ _) next =>
     (name, ⟨⟨_, _, body⟩, decreases⟩) :: funktionsKerne next
   | .step _ next => funktionsKerne next
 

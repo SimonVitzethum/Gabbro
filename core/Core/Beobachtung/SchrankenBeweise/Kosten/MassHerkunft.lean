@@ -139,7 +139,7 @@ private theorem mass_imRumpf (source : UnitBody before after) {pc slot : Nat}
     · have localPC : (decl first).code[pc]? = some (.pruefeMass slot) :=
         (List.getElem?_append_left inside).symm.trans atPC
       cases first with
-      | function name ordinary params result valid measure body distinct returns effects _ =>
+      | function name ordinary params result valid measure body distinct returns effects vertrag =>
         let code := functionCode result measure body
         let header := functionInstruction before name params result measure.isSome code (declaredEffects effects)
         have headerFree : OhneMass [header] := by
@@ -149,7 +149,7 @@ private theorem mass_imRumpf (source : UnitBody before after) {pc slot : Nat}
           cases same
         have restFree : OhneMass ((bracedBlock body).code ++ [.rueckVoid]) :=
           .append (braced_ohneMass body) (.single (fun _ same => by cases same))
-        have layout : (decl (.function name ordinary params result valid measure body distinct returns effects)).code =
+        have layout : (decl (.function name ordinary params result valid measure body distinct returns effects vertrag)).code =
             [header] ++ (measurePrologue measure).code ++ ((bracedBlock body).code ++ [.rueckVoid]) := by
           simp only [Fragment.mitScope, Fragment.mitGrenzen, decl, code, header, functionCode, Fragment.anhaengen, Fragment.einzel, List.append_assoc]
         rw [layout] at localPC
