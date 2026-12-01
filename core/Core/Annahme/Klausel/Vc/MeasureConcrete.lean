@@ -11,6 +11,7 @@ module
 
 public import Core.Annahme.Klausel.Vc.Sound
 public import Core.Sicherheit.Base.Impl.Eval
+public import Core.Sicherheit.Base.Impl.ActiveLoopsRun
 
 @[expose] public section
 
@@ -97,5 +98,53 @@ theorem iterationMeasurePremise_concrete {scope : Scope} (condition : Expr scope
     rfl
   · dsimp only [n]
     rfl
+
+/-- The descent premise bundle is jointly satisfiable: a never-true condition descends vacuously. -/
+theorem ConcreteMeasureIterationAussage.erfuellbar :
+    ∃ (scope : Scope) (condition : Expr scope .bool) (measure : Measure scope),
+      ConcreteMeasureIterationAussage condition measure := by
+  refine ⟨satScope, Expr.falseLit, satMeasure, ?_⟩
+  intro before after hcond
+  simp only [exprBool, Expr.wert] at hcond
+  cases hcond
+
+/-- Descent is not vacuous: the witness head is true with a non-descending stutter. -/
+theorem ConcreteMeasureIterationAussage.nichtTrivial :
+    ∃ (scope : Scope) (condition : Expr scope .bool) (measure : Measure scope),
+      ¬ ConcreteMeasureIterationAussage condition measure := by
+  refine ⟨satScope, vcWitnessCondition, satMeasure, ?_⟩
+  intro h
+  have hlt := h vcEnvOne vcEnvOne vcEnvOneCondition
+  have hval : (vcEnvOne satCounterRef).wert = 1 := rfl
+  have hone : measureValue vcEnvOne satMeasure = 1 := by
+    simp only [measureValue, satMeasure, satCounterExpr, Expr.wert, hval]
+    rfl
+  rw [hone] at hlt
+  omega
+
+/-- The interpretation premise bundle is jointly satisfiable: a never-true condition needs no witness. -/
+theorem IterationMeasurePremiseAussage.erfuellbar :
+    ∃ (scope : Scope) (condition : Expr scope .bool) (measure : Measure scope)
+      (before after : Umgebung scope) (φ : Formula),
+      IterationMeasurePremiseAussage condition measure before after φ := by
+  refine ⟨satScope, Expr.falseLit, satMeasure, vcEnvOne, vcEnvOne,
+    measurePairFormula 0 0, ?_⟩
+  intro h
+  simp only [exprBool, Expr.wert] at h
+  cases h
+
+/-- The interpretation premise is not vacuous: equal measures falsify the descent clause. -/
+theorem IterationMeasurePremiseAussage.nichtTrivial :
+    ∃ (scope : Scope) (condition : Expr scope .bool) (measure : Measure scope)
+      (before after : Umgebung scope) (φ : Formula),
+      ¬ IterationMeasurePremiseAussage condition measure before after φ := by
+  refine ⟨satScope, vcWitnessCondition, satMeasure, vcEnvOne, vcEnvOne,
+    measurePairFormula 1 1, ?_⟩
+  intro h
+  obtain ⟨e, hmem, hholds, _, _⟩ := h vcEnvOneCondition
+  simp only [measurePairFormula, environments_singleton_pair, List.mem_singleton] at hmem
+  subst hmem
+  simp only [Holds, measurePairFormula] at hholds
+  exact Bool.false_ne_true hholds
 
 end Gabbro.Core.Annahme.Klausel.Vc

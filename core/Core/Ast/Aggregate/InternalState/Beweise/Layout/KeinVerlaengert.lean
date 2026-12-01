@@ -157,6 +157,10 @@ private theorem access_keinVerlaengert {before after} (form : Access before afte
             (ausdruck_keinVerlaengert 1 value))
           (KeinVerlaengertCode.single
             (b := .zugriff (.veroeffentliche region.index 0 1 mode.modus)) rfl)
+  | zaun mode =>
+      simpa only [accessCode, Fragment.anhaengen, Fragment.einzel] using
+        (KeinVerlaengertCode.single
+          (b := .zugriff (.zaun mode.modus)) rfl)
 
 theorem keinVerlaengert_vonListe {code : List Befehl}
     (h : ∀ b ∈ code, verlaengertGlobale b = false) : KeinVerlaengertCode code := by

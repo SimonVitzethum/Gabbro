@@ -46,6 +46,9 @@ def Access.printPieces : Access before after → List PrintedToken
     [printPublishWord, region.binding.name.print, printComma] ++ index.printPieces ++ [printComma] ++
       value.printPieces ++ [printComma, mode.print, printSemicolon]
 
+  | .zaun mode =>
+    [printFenceWord, mode.print, printSemicolon]
+
 theorem ModeReads.print (mode : AccessMode) (more : List Token) :
     ModeReads (mode.print.value :: more) mode more := by
   cases mode
@@ -68,6 +71,7 @@ theorem Access.printReads (tree : Access before after) (rest : List Token) :
   have hpFetchAdd : printFetchAddWord.value = keyword "fetch_add" := rfl
   have hpAwait : printAwaitWord.value = keyword "await" := rfl
   have hpPublish : printPublishWord.value = keyword "publish" := rfl
+  have hpFence : printFenceWord.value = keyword "fence" := rfl
   have signed_printReads : ∀ (number : Int) (tail : List Token),
       SignedReads ((signedPieces number).map PrintedToken.value ++ tail) number tail := by
     intro number tail
@@ -182,5 +186,11 @@ theorem Access.printReads (tree : Access before after) (rest : List Token) :
     simpa only [Access.printPieces, Expr.printTokens, List.map_append, List.map_cons, List.map_nil,
       List.cons_append, List.nil_append, List.append_assoc, hpPublish, hpName, hpComma, hpSemi] using
       (AccessReads.veroeffentliche region visible receiverOrdinary indexRead valueRead modeRead)
+
+  | zaun mode =>
+    have modeRead := ModeReads.print mode (semicolon :: rest)
+    simpa only [Access.printPieces, List.map_cons, List.map_nil,
+      List.cons_append, List.nil_append, hpFence, hpSemi] using
+      (AccessReads.zaun mode modeRead)
 
 end Gabbro.Core.Ast
