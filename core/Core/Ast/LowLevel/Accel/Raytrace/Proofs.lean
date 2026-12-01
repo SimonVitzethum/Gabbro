@@ -195,7 +195,9 @@ theorem rtDepthBound : RtDepthBoundAussage := by
     | false => simp only [eq_self_iff_true, hc, if_true]
 
 theorem raytraceDepthRefused_erfuellbar : RtDepthRefusedErfuellbarAussage := by
-  refine ⟨{ geoms := [⟨.triangle, some [], none, none⟩], depth := 1, dispatch := { budget := 1 } }, 0, [], .accept, 99, by decide, rfl⟩
+  have hCalls : bodyTraceCalls ([] : List RtGuardedOp) = 0 := rfl
+  have hBound : declDepthBound [⟨.triangle, some [], none, none⟩] = 1 := rfl
+  refine ⟨{ geoms := [⟨.triangle, some [], none, none⟩], depth := 1, dispatch := { budget := 1 } }, 0, [], .accept, 99, by omega, rfl⟩
 
 theorem rtCostBound : RtCostBoundAussage := by
   constructor
@@ -242,8 +244,9 @@ theorem rtCostBound : RtCostBoundAussage := by
     | false => simp only [eq_self_iff_true, hc, if_true]
 
 theorem raytraceCostRefused_erfuellbar : RtCostRefusedErfuellbarAussage := by
+  have hCost : bodyCost ([] : List RtGuardedOp) = 0 := rfl
   refine ⟨{ cost := 5, dispatch := { budget := 5 } }, 0, [], false, .accept, 99,
-    by decide, rfl⟩
+    by omega, rfl⟩
 
 theorem rtPayloadLinear : RtPayloadLinearAussage := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -320,15 +323,15 @@ theorem rtPayloadLinear : RtPayloadLinearAussage := by
       Option.isNone_none]
 
 theorem raytracePayloadRefused_erfuellbar : RtPayloadRefusedErfuellbarAussage := by
-  refine ⟨{}, 0, [⟨[], .payloadWrite⟩], 99, by decide, rfl⟩
+  refine ⟨{}, 0, [⟨[], .payloadWrite⟩], 99, rfl, rfl⟩
 
 theorem rtHitKind : RtHitKindAussage :=
   ⟨hitKindOk_triangle, hitKindOk_sphere, hitKindOk_curve, hitKindOk_custom⟩
 
 theorem raytraceHitKindRefused_erfuellbar : RtHitKindRefusedErfuellbarAussage := by
   constructor
-  · exact ⟨some [], none, some [], by decide, by decide⟩
-  · exact ⟨some [], none, by decide⟩
+  · exact ⟨some [], none, some [], by intro h; cases h, rfl⟩
+  · exact ⟨some [], none, rfl⟩
 
 theorem rtInstanceBuilt : RtInstanceBuiltAussage := by
   constructor
@@ -356,7 +359,7 @@ theorem rtInstanceBuilt : RtInstanceBuiltAussage := by
 
 theorem raytraceInstanceRefused_erfuellbar : RtInstanceRefusedErfuellbarAussage := by
   refine ⟨{ built := [10] }, 12, [(99, true, 1)], 99,
-    ⟨(99, true, 1), by decide, by decide⟩, rfl⟩
+    ⟨(99, true, 1), List.mem_singleton.mpr rfl, by simp only [List.mem_singleton]; omega⟩, rfl⟩
 
 theorem rtRefit : RtRefitAussage := by
   constructor
@@ -389,9 +392,11 @@ theorem rtRefit : RtRefitAussage := by
 
 theorem raytraceRefitRefused_erfuellbar : RtRefitRefusedErfuellbarAussage := by
   constructor
-  · refine ⟨{ built := [10] }, 99, 20, 99, by decide, rfl⟩
-  · refine ⟨{ built := [10], blasSource := [(10, 20)] }, 10, 21, 99,
-      by decide, by decide, rfl⟩
+  · refine ⟨{ built := [10] }, 99, 20, 99, by simp only [List.mem_singleton]; omega, rfl⟩
+  · have hSrc : blasSourceOf { built := [10], blasSource := [(10, 20)] } 10 = some 20 := rfl
+    refine ⟨{ built := [10], blasSource := [(10, 20)] }, 10, 21, 99,
+      List.mem_singleton.mpr rfl,
+      by intro h; simp only [hSrc, Option.some.injEq] at h; omega, rfl⟩
 
 theorem rtHardware : RtHardwareAussage := by
   refine ⟨amdRay_wellFormed, intelRtu_wellFormed, raytraceRows_grantRay, ?_, ?_⟩
@@ -439,7 +444,9 @@ theorem rtReorderPerm : RtReorderPermAussage := by
     simp only [eq_self_iff_true, evaluateReorder, hf, if_true]
 
 theorem raytraceReorderRefused_erfuellbar : RtReorderRefusedErfuellbarAussage := by
-  refine ⟨[1], [7, 8], 99, by decide, by decide⟩
+  have h1 : ([1] : List Nat).length = 1 := rfl
+  have h2 : ([7, 8] : List Nat).length = 2 := rfl
+  refine ⟨[1], [7, 8], 99, by omega, rfl⟩
 
 theorem rtSbtTyped : RtSbtTypedAussage := by
   intro geoms h entry hmem

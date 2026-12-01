@@ -28,7 +28,7 @@ theorem portWidthRiscv64 : AddressSpace.width Plattform.riscv64 .port = none := 
 theorem uartIoX86 :
     (Plattform.x86_64.uart).bus = .ioPorts ∧
       (Plattform.x86_64.uart).window.bis ≤ 2 ^ 16 := by
-  refine ⟨rfl, by decide⟩
+  refine ⟨rfl, by simp only [Plattform.uart]; omega⟩
 
 /-- A row without a port space refuses the port address space at elaboration:
     `address<port>` denotes nothing on it. This is the counterprogram to a

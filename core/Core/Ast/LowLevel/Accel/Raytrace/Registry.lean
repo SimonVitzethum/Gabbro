@@ -137,7 +137,7 @@ private def witDone : RtState :=
 theorem raytracePathtracer_erfuellbar : RaytracePathtracerErfuellbarAussage := by
   refine ⟨[witTriDecl, witSphDecl], witMiss,
     witS0, witS1, witS2, witS3, witS4, witS5, witS6, witDone, [2, 1],
-    by decide, rfl, rfl, rfl, rfl, rfl, rfl, rfl, by decide⟩
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The complete proved statement of the raytracing declaration and operation
     forms. Every statement is proved; none of them is a premise of acceptance.

@@ -108,9 +108,14 @@ def RaytraceRowsGrantRayAussage : Prop :=
   AcceleratorRow.intelRtu.capability (.unit .rayTraverse)
 
 theorem raytraceRows_grantRay : RaytraceRowsGrantRayAussage := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    simp only [AcceleratorRow.capability, AcceleratorRow.amdRay,
-      AcceleratorRow.intelRtu, List.mem_cons] <;>
-    decide
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp only [AcceleratorRow.capability, AcceleratorRow.amdRay]
+    exact List.mem_cons_of_mem _ (List.mem_cons_self _)
+  · simp only [AcceleratorRow.capability, AcceleratorRow.amdRay]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _))
+  · simp only [AcceleratorRow.capability, AcceleratorRow.intelRtu]
+    exact List.mem_cons_of_mem _ (List.mem_cons_self _)
+  · simp only [AcceleratorRow.capability, AcceleratorRow.intelRtu]
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _))
 
 end Gabbro.Core.Katalog
