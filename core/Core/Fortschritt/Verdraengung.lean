@@ -148,7 +148,7 @@ theorem gueltigV (i : Nat) :
       rw [hmem]
       exact ⟨by rw [HV1]; exact Nat.zero_lt_succ 0, hsupV⟩
     · intro e he
-      simpa only [angebotV, decide_eq_true_eq] using he
+      exact Or.inl (by simpa only [angebotV, decide_eq_true_eq] using he)
     · intro h
       rcases h with h | h
       · simpa only [angebotV, decide_eq_true_eq] using h
@@ -186,11 +186,19 @@ theorem fairV : FairLaeufe Plattform.x86_64.katalog HV hwV where
     | zero => exact ⟨0, Nat.le_refl 0, rfl⟩
     | succ cut => exact ⟨cut + 1, Nat.le_refl _, rfl⟩
   auslieferung := by
-    intro e selected cut
+    intro osSel cut
     obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero (n := max cut 1) (by omega)
     refine ⟨max cut 1, Nat.le_max_left cut 1, ?_⟩
     rw [hj]
-    exact decide_eq_true selected
+    have host : Plattform.x86_64.katalog.enthaelt (.endpoint .hosted) := by
+      apply List.mem_append_right
+      apply List.mem_cons_of_mem
+      apply List.mem_append_left
+      apply List.mem_append_left
+      apply List.mem_map_of_mem
+      exact List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))
+    simp only [angebotV]
+    exact decide_eq_true host
   medium := by
     intro selected cut
     obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero (n := max cut 1) (by omega)
