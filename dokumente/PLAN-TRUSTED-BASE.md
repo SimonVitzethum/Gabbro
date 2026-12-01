@@ -41,11 +41,6 @@ language and its syntax are not touched until it is done. `PERFECT-MODEL.md` §7
   table). Acceptance is a proposition with a proved decidability theorem; the runnable checker, parser and compiler
   live outside the model and are proved against it.
 
-**Legacy.** The system machine in `Trusted/Proofs/System/` (group rules, `allRules`) is not the model machine: it
-sits under `Proofs/`, imports `Core.Sicherheit.*` and `Core.Ast.*` (about 140 000 lines) and is not counted. Its
-statements and proof ideas may be reused; it is deleted, together with every importer, as soon as bridge A for the
-new model machine is proved (step 4). No new work goes into it.
-
 ## 2. Rules of the base
 
 - Location `core/Core/Trusted/` (definitions, statements, doc comments); proofs only in `core/Core/Trusted/Proofs/`.
@@ -131,7 +126,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    a held lock is waited for by repeating `lockAcquire`, so progress is non-stuckness, not freedom from
    starvation.
 4. **Bridge A.** Done: `coreRealization` instantiates `Realization` with the model machine, `Accepted` and
-   `Sys.Final`; `coreRealization_correct`. Open: delete `Trusted/Proofs/System` and its importers.
+   `Sys.Final`; `coreRealization_correct`. The former system machine and its proofs are deleted.
 5. **Bridge B.** Events of the model machine are total and injective on memory, authority and outside effects;
    every run, read through `OfEvents`, is a consistent execution of B (`Consistent` with the declared duration and
    budgets).
