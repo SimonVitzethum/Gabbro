@@ -171,7 +171,7 @@ theorem rtDepthBound : RtDepthBoundAussage := by
       rw [hok] at hcon
       cases hcon
     rw [if_neg hc, if_neg hb] at heval
-    cases hres : result with
+    cases result with
     | ignore =>
         cases heval
         exact ⟨rfl, rfl⟩
@@ -214,7 +214,7 @@ theorem rtCostBound : RtCostBoundAussage := by
             cases hchan
         | true =>
             simp only [eq_self_iff_true, hc, reduceCtorEq, if_false, hb, if_false] at heval
-            cases hres : result with
+            cases result with
             | ignore =>
                 cases heval
                 rfl
