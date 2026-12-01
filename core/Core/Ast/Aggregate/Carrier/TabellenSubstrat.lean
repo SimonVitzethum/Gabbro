@@ -340,26 +340,27 @@ theorem frischDisjunkt_erfuellbar :
       a.offen ∧ (∀ s ∈ gehalten, s < a.belegt) ∧
         a.alloc = .weiter slot a' ∧ slot = a.belegt ∧ slot ∉ gehalten :=
   ⟨⟨2, 5, true, [0, 1], [true, true]⟩, [0, 1], 5,
-    ⟨2, 6, true, [0, 1], [true, true]⟩, by decide, by decide, rfl, rfl, by decide⟩
+    ⟨2, 6, true, [0, 1], [true, true]⟩, rfl, (fun s hs => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hs; rcases hs with rfl | rfl <;> show _ < 5 <;> omega), rfl, rfl, (List.not_mem_cons_of_ne_of_not_mem (by omega) (List.not_mem_cons_of_ne_of_not_mem (by omega) List.not_mem_nil))⟩
 
 /-- The refusal case exists as data: a program whose held set already contains the
     next slot has no disjointness proof, so the checker refuses it. -/
 theorem frischDisjunkt_nichtTrivial :
     ∃ (a : Arena) (gehalten : List Nat), a.offen ∧ a.belegt ∈ gehalten :=
-  ⟨⟨2, 5, true, [0, 1], [true, true]⟩, [5], by decide, by decide⟩
+  ⟨⟨2, 5, true, [0, 1], [true, true]⟩, [5], rfl, List.mem_singleton.mpr rfl⟩
 
 /-- Jointly satisfiable: an unwritten slot reads as zero. -/
 theorem erstleseNull_erfuellbar :
     ∃ (inhalt : Nat → UInt8) (geschrieben : List Nat) (slot : Nat),
       slot ∉ geschrieben ∧ liesNull inhalt geschrieben slot = 0 :=
-  ⟨fun _ => 7, [], 0, by decide, rfl⟩
+  ⟨fun _ => 7, [], 0, List.not_mem_nil, rfl⟩
 
 /-- A direct read bypassing the boundary rule can observe anything: only the checker
     excludes the bypass. -/
 theorem erstleseNull_nichtTrivial :
     ∃ (inhalt : Nat → UInt8) (geschrieben : List Nat) (slot : Nat),
       slot ∉ geschrieben ∧ inhalt slot ≠ 0 :=
-  ⟨fun _ => 7, [], 0, by decide, by decide⟩
+  ⟨fun _ => 7, [], 0, List.not_mem_nil,
+    fun h => absurd (congrArg UInt8.toNat h) (by show (7 : Nat) ≠ 0; omega)⟩
 
 /-- The allocation-freshness connection is jointly satisfiable: the fresh slot above two
     held regions reads as zero. -/
