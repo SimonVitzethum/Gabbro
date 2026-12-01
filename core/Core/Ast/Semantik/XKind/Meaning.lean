@@ -205,25 +205,6 @@ theorem bool_gleich_von_gleich_wahr (a b : Bool) (h : a = true ↔ b = true) :
     | true => simp_all
     | false => rfl
 
-/-- The selected values read through the meaning instead of the evaluation:
-    the filter agrees, so the value lists agree. -/
-theorem auswahlWerte_haelt (filter : XPraedikat) (wert : Ausdruck)
-    (gebunden : Zelle) (f : Zelle → Int) (e : XUmgebung) (zellen : List Zelle)
-    (hfilter : ∀ w ∈ zellen,
-      filter.werteAus (Function.update f gebunden (f w)) e = true ↔
-        filter.haelt (Function.update f gebunden (f w)) e) :
-    auswahlWerte filter wert gebunden f e zellen =
-      (zellen.filter fun w =>
-        decide (filter.haelt (Function.update f gebunden (f w)) e)).map
-        fun w => wert.wert (Function.update f gebunden (f w)) := by
-  unfold auswahlWerte
-  have hcongr : ∀ w ∈ zellen,
-      (filter.werteAus (Function.update f gebunden (f w)) e) =
-        decide (filter.haelt (Function.update f gebunden (f w)) e) := by
-    intro w hmem
-    exact bool_gleich_von_gleich_wahr _ _ ((hfilter w hmem).trans decide_eq_true_eq.symm)
-  rw [List.filter_congr hcongr]
-
 /-- Evaluation agrees with the meaning. -/
 theorem XPraedikat.werteAus_richtig (q : XPraedikat) :
     ∀ (f : Zelle → Int) (e : XUmgebung),
@@ -250,15 +231,9 @@ theorem XPraedikat.werteAus_richtig (q : XPraedikat) :
     · intro h
       obtain ⟨w, hmem, hw⟩ := h
       exact ⟨w, hmem, (ih _ _).mpr hw⟩
-  | zaehlt bereich gebunden rumpf erwartet ih =>
+  | zaehlt bereich gebunden rumpf erwartet =>
     intro f e
-    have hfilter : erfuellte rumpf gebunden f e (e.zellen bereich) =
-        (e.zellen bereich).filter fun w =>
-          decide (rumpf.haelt (Function.update f gebunden (f w)) e) := by
-      unfold erfuellte
-      exact List.filter_congr fun w _ =>
-        bool_gleich_von_gleich_wahr _ _ (((ih _ _).trans decide_eq_true_eq.symm))
-    simp only [XPraedikat.werteAus, XPraedikat.haelt, decide_eq_true_eq, hfilter]
+    simp only [XPraedikat.werteAus, XPraedikat.haelt, decide_eq_true_eq]
   | enthaelt element bereich gebunden =>
     intro f e
     simp only [XPraedikat.werteAus, XPraedikat.haelt, List.any_eq_true, decide_eq_true_eq]
@@ -295,21 +270,15 @@ theorem XPraedikat.werteAus_richtig (q : XPraedikat) :
   | setztEin aufrufender schreibweisen argumente =>
     intro f e
     simp only [XPraedikat.werteAus, XPraedikat.haelt]
-  | faltetAdd bereich gebunden filter wert leer erwartet ih =>
+  | faltetAdd bereich gebunden filter wert leer erwartet =>
     intro f e
-    have hfilter := auswahlWerte_haelt filter wert gebunden f e
-      (e.zellen bereich) (fun w _ => ih _ _)
-    simp only [XPraedikat.werteAus, XPraedikat.haelt, decide_eq_true_eq, hfilter]
-  | faltetMin bereich gebunden filter wert leer erwartet ih =>
+    simp only [XPraedikat.werteAus, XPraedikat.haelt, decide_eq_true_eq]
+  | faltetMin bereich gebunden filter wert leer erwartet =>
     intro f e
-    have hfilter := auswahlWerte_haelt filter wert gebunden f e
-      (e.zellen bereich) (fun w _ => ih _ _)
-    simp only [XPraedikat.werteAus, XPraedikat.haelt, decide_eq_true_eq, hfilter]
-  | faltetMax bereich gebunden filter wert leer erwartet ih =>
+    simp only [XPraedikat.werteAus, XPraedikat.haelt, decide_eq_true_eq]
+  | faltetMax bereich gebunden filter wert leer erwartet =>
     intro f e
-    have hfilter := auswahlWerte_haelt filter wert gebunden f e
-      (e.zellen bereich) (fun w _ => ih _ _)
-    simp only [XPraedikat.werteAus, XPraedikat.haelt, decide_eq_true_eq, hfilter]
+    simp only [XPraedikat.werteAus, XPraedikat.haelt, decide_eq_true_eq]
   | faltetUnd bereich gebunden filter wert ihf ihv =>
     intro f e
     simp only [XPraedikat.werteAus, XPraedikat.haelt, List.all_eq_true]
