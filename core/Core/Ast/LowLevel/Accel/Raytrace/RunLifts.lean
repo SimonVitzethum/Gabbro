@@ -36,8 +36,8 @@ def rtRunTraces (s : RtState) : List RtTraceOp →
     List (RtState × RtTraceOp × RtState × RtOutcome)
   | [] => []
   | op :: rest =>
-    let (mid, out) := rtTraceStep s op
-    (s, op, mid, out) :: rtRunTraces mid rest
+    (s, op, (rtTraceStep s op).1, (rtTraceStep s op).2) ::
+      rtRunTraces (rtTraceStep s op).1 rest
 
 /-- A step whose outcome is not a refusal comes from the evaluator. -/
 theorem rtTraceStep_eval (s : RtState) (op : RtTraceOp) (mid : RtState)
@@ -84,17 +84,21 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
   | cons head rest ih =>
       intro pre op mid out hmem hchan hclose decl body hGet hBody hclaim
         hok
-      obtain ⟨midS, outS, hstep⟩ : ∃ a b, rtTraceStep s head = (a, b) :=
-        ⟨(rtTraceStep s head).1, (rtTraceStep s head).2,
-          (Prod.mk.eta).symm⟩
+      have hstep : rtTraceStep s head =
+          ((rtTraceStep s head).1, (rtTraceStep s head).2) := by
+        generalize rtTraceStep s head = p
+        cases p
+        rfl
       have hunfold : rtRunTraces s (head :: rest) =
-          (s, head, midS, outS) :: rtRunTraces midS rest := by
-        simp only [rtRunTraces, hstep]
+          (s, head, (rtTraceStep s head).1, (rtTraceStep s head).2) ::
+            rtRunTraces (rtTraceStep s head).1 rest := by
+        simp only [rtRunTraces]
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
       · cases hhead
-        have hev := rtTraceStep_eval s head midS outS hstep hchan
+        have hev := rtTraceStep_eval s head (rtTraceStep s head).1
+          (rtTraceStep s head).2 hstep hchan
         simp only [evaluateTrace] at hev
         cases hAdm : traceAdmissible s head.tlas with
         | false =>
@@ -118,15 +122,23 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
                 | some _ =>
                     simp only [hch] at hev
                     cases hev
-                    rw [hch] at hchan
-                    cases hchan
+                    simp only [Prod.mk.injEq] at hev
+                    rcases hev with ⟨_, hout⟩
+                    have hno : out'.channel = none := by
+                      rw [hout]
+                      exact hchan
+                    rw [hch] at hno
+                    cases hno
                 | none =>
                     simp only [hch] at hev
                     cases hev
+                    simp only [Prod.mk.injEq] at hev
+                    rcases hev with ⟨hmid, _⟩
+                    rw [←hmid]
                     exact (rtDepthBound).1 s head.geom body head.result
                       head.handler mid' out' hclaim hok hex hch
-      · exact ih midS pre op mid out htail hchan hclose decl body hGet
-          hBody hclaim hok
+      · exact ih (rtTraceStep s head).1 pre op mid out htail hchan hclose
+          decl body hGet hBody hclaim hok
 
 /-- Memory isolation in every run: every non-refused trace of every run
     writes only into the held payload regions and reads only the held BVH
@@ -148,20 +160,25 @@ theorem rtMemoryIsolation_run : RtMemoryIsolationRunAussage := by
       exact (List.not_mem_nil hmem).elim
   | cons head rest ih =>
       intro pre op mid out hmem hchan
-      obtain ⟨midS, outS, hstep⟩ : ∃ a b, rtTraceStep s head = (a, b) :=
-        ⟨(rtTraceStep s head).1, (rtTraceStep s head).2,
-          (Prod.mk.eta).symm⟩
+      have hstep : rtTraceStep s head =
+          ((rtTraceStep s head).1, (rtTraceStep s head).2) := by
+        generalize rtTraceStep s head = p
+        cases p
+        rfl
       have hunfold : rtRunTraces s (head :: rest) =
-          (s, head, midS, outS) :: rtRunTraces midS rest := by
-        simp only [rtRunTraces, hstep]
+          (s, head, (rtTraceStep s head).1, (rtTraceStep s head).2) ::
+            rtRunTraces (rtTraceStep s head).1 rest := by
+        simp only [rtRunTraces]
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
       · cases hhead
-        have hev := rtTraceStep_eval s head midS outS hstep hchan
+        have hev := rtTraceStep_eval s head (rtTraceStep s head).1
+          (rtTraceStep s head).2 hstep hchan
         exact rtMemoryIsolation s head.tlas head.geom head.isClosest
-          head.result head.mask head.handler midS outS hev hchan
-      · exact ih midS pre op mid out htail hchan
+          head.result head.mask head.handler (rtTraceStep s head).1
+          (rtTraceStep s head).2 hev hchan
+      · exact ih (rtTraceStep s head).1 pre op mid out htail hchan
 
 private def rtWitnessDecl : RtGeomDecl := ⟨.triangle, some [], none, none⟩
 
