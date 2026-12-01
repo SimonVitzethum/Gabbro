@@ -69,8 +69,8 @@ difference.
 | Leg | A (`stepGuarantees` / `RunGuarantees`) | B (`Consistent`) |
 |---|---|---|
 | spatial and temporal memory safety | `memorySafe` | `spatial`, `temporal` |
-| disjoint ownership | — open: add to A or show it is part of `memorySafe` | `disjoint` |
-| race freedom | `simulates_raceFree` only — open: into `RunGuarantees` | `raceFree` |
+| disjoint allocations | `memorySafe` (its `alloc` clause: no overlap with a live cell) | `disjoint` |
+| race freedom | `raceFree` | `raceFree` |
 | no stale check (TOCTOU) | `toctouFree` | `current` |
 | no leak | `leakFree` | `noLeak` |
 | confinement | `confinement` | `confined` |
@@ -87,7 +87,7 @@ difference.
 | cryptographic hygiene | `cryptoHygienic` | `cryptoHygiene` |
 | erasure | `erasure` | `erasure` |
 | take-back order | `erasureOrder` | `takeBackOrder` |
-| budgets | `simulates_budgetsMet` only — open: into `RunGuarantees` | `budgetsMet` |
+| budgets | `budgetsMet` | `budgetsMet` |
 | noninterference, time isolation (relational) | open | `Relational` |
 
 ## 4. Work, in order
@@ -96,26 +96,27 @@ Each step is done when the named theorems build on `dev`, `#print axioms` of eac
 axioms, and the guard (layout, standalone imports, pins) is green.
 
 1. **Base A.** Done: statements, `Simulation`, `Realization`, all proofs out of the base files
-   (`TextbookProofs`, `SimulationProofs`, `RealizationProofs`), one `…_refutable` per guarantee
-   (`Proofs/Ref/Refutable/`), `Correct` over the path taken (`simulates_allStepsBy`). Open: race freedom and
-   budgets inside `RunGuarantees`; disjointness (table above); the relational forms of noninterference, erasure and
-   time isolation; doc comments on every declaration of `Machine`, `Properties`, `Properties2`, `Textbook`, `Token`,
-   `PolicyVocab`; `State.Terminated` (every context finished), needed by `progress`.
+   (`TextbookProofs`, `SimulationProofs`, `RealizationProofs`), one `…_refutable` and `…_independent` per guarantee
+   (`Proofs/Ref/Refutable/`, each independence run also race-free and within budget), `Correct` over the path
+   taken (`simulates_allStepsBy`), race freedom and budgets inside `RunGuarantees`, a clean start, a final-state
+   notion that makes no step and progress without stuck states in `Realization`, a doc comment on every
+   declaration. Open: the relational forms of noninterference, erasure and time isolation; independence theorems
+   for `RaceFree` and `BudgetsMet` themselves; object reuse — `alloc` does not clear the words of the new cell, so a
+   read of a fresh cell may see the previous owner's data; either `alloc` zeroes its extent or `memorySafeAt`
+   forbids reading a word not written since the allocation.
 2. **Base B.** Done: `Vocabulary` (32 event kinds), `Execution`, `Memory`, `Control`, `Flow`, `Relational`,
-   `Consistent`, `NonVacuous`, `OfEvents`, and the proofs `guaranteesIndependent`, `everyEventOccurs`,
-   `nonVacuousB`. Open: a nonce cell rewritten with the same value counts as fresh — `CryptoHygiene` must require a
-   new nonce *event*, not a new value.
+   `Consistent`, `NonVacuous`, `OfEvents`, the proofs `guaranteesIndependent`, `everyEventOccurs`, `nonVacuousB`,
+   and a value-based nonce guarantee (a crypto event carries the nonce value; no two operations with a key at the
+   same base use the same value). Open: the same object-reuse question as in A.
 3. **Model machine, new, in `Trusted/Model/`.** Definitions: state, program, step relation with its error steps,
    the device rule requiring a device cell (the gap that `allRules_cryptoGuarantee_false` shows for the legacy
    machine must not recur), termination, `Accepted` with a proved decidability theorem, and `translate` with one
    clause per form. Proofs in `Trusted/Proofs/Model/`: one guarantee per leg of §3, `progress` (no error step and no
    stuck state before termination for accepted programs), `Accepted_decidable`, and `_erfuellbar` for every premise
    bundle. This is the critical path.
-4. **Bridge A.** Extend `Realization` by `terminated : Sys → Prop` with `abs`-soundness
-   (`terminated s → (abs s).Terminated`) and progress as non-stuckness (`accepts p → Reaches … s → ¬ terminated s →
-   ∃ e t, step p s e t`), and fix `accepts` to `Accepted`. Instantiate `coreRealization` with the model machine;
-   prove `coreRealization_nonVacuous` and `Realization.Correct coreRealization`. Then delete `Trusted/Proofs/System`
-   and its importers.
+4. **Bridge A.** Fix `accepts` to `Accepted` and `final` to the model machine's termination. Instantiate
+   `coreRealization` with the model machine; prove `coreRealization_nonVacuous` and
+   `Realization.Correct coreRealization`. Then delete `Trusted/Proofs/System` and its importers.
 5. **Bridge B.** Events of the model machine are total and injective on memory, authority and outside effects;
    every run, read through `OfEvents`, is a consistent execution of B (`Consistent` with the declared duration and
    budgets).
