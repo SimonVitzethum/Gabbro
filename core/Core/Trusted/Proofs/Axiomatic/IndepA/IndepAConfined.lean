@@ -37,7 +37,7 @@ theorem runConfined_event : ∀ i v, runConfined.event i = some v →
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runConfined_sw : ∀ i j, Sw runConfined i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h
+  rcases h with h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
     cases heq
@@ -49,10 +49,6 @@ theorem runConfined_sw : ∀ i j, Sw runConfined i j → i < j := by
   · obtain ⟨c, c', hi, hj⟩ := h
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
     cases heq
-  · obtain ⟨c, c', m, q, hi, hj, _⟩ := h
-    obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
-    cases heq
-
 theorem runConfined_wf : runConfined.WellFormed := by
   have w := ofList_wf [Ev.grant 0 1 ⟨0, 0, true, 0⟩ none] (fun _ => 0)
     runConfined_sw

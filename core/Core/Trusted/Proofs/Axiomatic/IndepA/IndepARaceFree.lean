@@ -108,7 +108,7 @@ theorem runRaceFree_allocAt : ∀ a base size gen owner label kind purpose,
 /-- Synchronisation of the run goes forward. -/
 theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h
+  rcases h with h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -144,10 +144,6 @@ theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
   · obtain ⟨c, c', hi, hj⟩ := h
     rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨c, c', m, q, hi, hj, hq⟩ := h
-    rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 theorem runRaceFree_wf : runRaceFree.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
@@ -221,14 +217,15 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
     | @sw i j h =>
       intro hm
       subst hm
-      rcases h with h | h | h | h | h
+      rcases h with h | h | h | h
       · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
         have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.access h1 e1 a1 d1 := Option.some.inj hi
         cases e3eq
         cases hw
       · rcases h with ⟨hlt, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, _⟩ |
-          ⟨_, hj⟩ | ⟨c, d, h, e, hi, hj, _⟩ | ⟨c, h, d, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩⟩
+          ⟨_, hj⟩ | ⟨c, d, h, e, hi, hj, _⟩ | ⟨c, h, d, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ |
+          ⟨c, q, _, _, hi, _⟩⟩
         · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.lockRelease c l := Option.some.inj hi
           exact Ev.noConfusion e3eq
@@ -246,6 +243,9 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
         · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.free c h d := Option.some.inj hi
           exact Ev.noConfusion e3eq
+        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+              Ev.ask c q := Option.some.inj hi
+          exact Ev.noConfusion e3eq
       · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
         have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.spawn c c' d := Option.some.inj hi
@@ -253,10 +253,6 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
       · obtain ⟨c, c', hi, hj⟩ := h
         have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.endCtx c' := Option.some.inj hi
-        exact Ev.noConfusion e3eq
-      · obtain ⟨c, c', m, q, hi, hj, hq⟩ := h
-        have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
-            Ev.ask c q := Option.some.inj hi
         exact Ev.noConfusion e3eq
     | trans h1 h2 ih1 ih2 =>
       intro hm

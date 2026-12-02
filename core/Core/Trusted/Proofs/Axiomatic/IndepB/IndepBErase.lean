@@ -60,7 +60,7 @@ theorem xErase_mem_of {l : Nat} {e : Ev} (h : xErase.event l = some e) : e ∈ e
 theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩ | ⟨c, c', m, q, hi, hj⟩
+    ⟨c, c', hi, hj⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩
@@ -69,8 +69,6 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
       cases hr1
     · cases heq
   · exact h.1
-  · have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases i _ hi

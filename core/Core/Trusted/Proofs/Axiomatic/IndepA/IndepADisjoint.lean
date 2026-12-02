@@ -71,7 +71,7 @@ theorem runDisjoint_allocAt : ∀ a base size gen owner label kind purpose,
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h
+  rcases h with h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨hlt, _⟩ := h
@@ -80,9 +80,6 @@ theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨c, c', hi, hj⟩ := h
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨c, c', m, q, hi, hj, hq⟩ := h
-    rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 theorem runDisjoint_wf : runDisjoint.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,

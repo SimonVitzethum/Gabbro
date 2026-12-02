@@ -132,25 +132,16 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
       exact Or.inr hpo
   · intro i j h
     rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, he⟩ | ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, h, e, hi, hj, he⟩ |
-      ⟨c, h, d, sz, a, c2, b, s, g, o, l, k, p, du, hi, _, hj, _⟩⟩
+      ⟨c, h, d, sz, a, c2, b, s, g, o, l, k, p, du, hi, _, hj, _⟩ | ⟨c, q, c', m, hi, hj, hq⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
     · exact Or.inr (Or.inl ⟨c, c', p, hi, hj⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨c, d, h, a, e, hi, hj, he⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, hi⟩, hj⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, h, e, hi, hj, he⟩))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨⟨c, h, d, hi⟩, c2, b, s, g, o, l, k, p, du, hj⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, hi⟩, c2, b, s, g, o, l, k, p, du, hj⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, q, c', m, hi, hj, hq⟩)))))
   · intro i h
     have hlt := hb_forward_of (ofList_po_forward evs dom0) hsw h
     omega
 
-
-
-
-
-
-
-
-
-
 end Gabbro.Core.Axiomatic
-
