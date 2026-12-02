@@ -87,10 +87,10 @@ theorem contractCallRun : ContractCallRunAussage := by
     intro p hpmem
     rw [hpairs] at hpmem
     have hpmem2 : p ∈ ersetzPaareAux (sigOfScopeTotal site.scope).vars.length argTerms.reverse := by
-      simp only [ersetzePaare] at hpmem
+      simp only [ersetzPaare] at hpmem
       exact hpmem
     have hmemT : p.2 ∈ argTerms :=
-      ersetzPaareAux_snd_mem _ _ _ hpmem2
+      List.mem_reverse.mp (ersetzPaareAux_snd_mem _ _ _ hpmem2)
     have h1 := (List.all_eq_true.mp hg1) p.2 hmemT
     exact (intTermOkB_korrekt p.2).mp h1
   have hslots : ∀ p ∈ pairs, (sigOfScopeTotal site.scope).vars.length ≤ p.1 ∧
@@ -108,10 +108,10 @@ theorem contractCallRun : ContractCallRunAussage := by
     rw [hpairs] at hp hq
     have hpslot := (ersetzPaare_bounded _ _ _ hlen p hp).1
     have hqmem2 : q ∈ ersetzPaareAux (sigOfScopeTotal site.scope).vars.length argTerms.reverse := by
-      simp only [ersetzePaare] at hq
+      simp only [ersetzPaare] at hq
       exact hq
     have hqmem : q.2 ∈ argTerms :=
-      ersetzPaareAux_snd_mem _ _ _ hqmem2
+      List.mem_reverse.mp (ersetzPaareAux_snd_mem _ _ _ hqmem2)
     have hqb := hfvt q.2 hqmem p.1 hcon
     omega
   have hentryLen : entryVals.length = e.parameters.length := by
@@ -162,8 +162,8 @@ def ContractReturnRunAussage : Prop :=
 
 /-- The ensures condition holds at every return step of an accepted unit. -/
 theorem contractReturnRun : ContractReturnRunAussage := by
-  intro _P u hacc _ρ _hrun _t _c _s _si _s' _w _plan _spur _b _fname _hcut _hnext _hkopf _hideal
-    _haus _heqret _hfun _saved _stack _hsame _returnVals _n _hret braucht gibt pre vc hsucht hform
+  intro _P u hacc _ρ _hrun _t _c _s _si _s' _w _plan _spur _b fname _hcut _hnext _hkopf _hideal
+    _haus _heqret _hfun _saved _stack _hsame _returnVals n _hret braucht gibt pre vc hsucht hform
     entryVals hmem_entry hneeds hwp
   obtain ⟨ncs, gs, _hncs, hgs, _hallN, hallG⟩ := vertragVCs_gueltig u hacc
   have hmemvc : vc ∈ gs := suchtGibt_mem u.2 gs hgs fname n braucht gibt vc hsucht
@@ -217,7 +217,7 @@ def KeepsRunAussage : Prop :=
 
 /-- Kept values survive every return step of an accepted unit. -/
 theorem contractKeepsRun : KeepsRunAussage := by
-  intro _P u hacc _ρ _hrun _t _c _s _si _s' _w _plan _spur _b _fname _hcut _hnext _hkopf _hideal
+  intro _P u hacc _ρ _hrun _t c s _si _s' _w _plan _spur _b fname _hcut _hnext _hkopf _hideal
     _haus _heqret _hfun saved stack value hsame geschr geh hsucht
   have hkeeps := vertragKeeps u hacc
   have hstatic : ∀ k ∈ geh, haeltGeprueftVal geschr k.val = true :=
@@ -241,7 +241,7 @@ theorem contractCallRun_erfuellbar :
     findeVertrag beispielEinheit.2.vertraege beispielName =
       some ⟨[], [beispielParam], beispielName, beispielVertrag⟩ ∧
     brauchtFormel [beispielParam] beispielVertrag = some beispielFormel ∧
-    [⟨.int 5 5, .lit 5⟩].mapM (fun arg => termOfExpr arg.2) = some [.intLit 5] ∧
+    (beispielRuf 5).args.mapM (fun arg => termOfExpr arg.2) = some [.intLit 5] ∧
     sigOfScope (functionScope [] [beispielParam]) = some ⟨[.int 0 15], []⟩ ∧
     brauchtVCInstanz (sigOfScopeTotal []).vars.length [beispielParam].length [.intLit 5]
       beispielFormel (sigOfScopeTotal []) ⟨[.int 0 15], []⟩ =
@@ -253,7 +253,7 @@ theorem contractCallRun_erfuellbar :
     beispielUmgebung ∈
       environments ⟨(sigOfScopeTotal []).vars ++ [.int 0 15], []⟩ ∧
     (∀ p ∈ [(0, Term.intLit 5)], ∃ z : Int, evalTerm beispielUmgebung p.2 = .int z ∧
-      getAt (p.1 - (sigOfScopeTotal []).vars.length) [.int 5] = some (.int z)) ∧
+      getAt (p.1 - (sigOfScopeTotal []).vars.length) ([.int 5] : List Val) = some (.int z)) ∧
     (∀ k, k < [beispielParam].length →
       ∃ p ∈ [(0, Term.intLit 5)], p.1 = k + (sigOfScopeTotal []).vars.length) ∧
     Holds (⟨[.int 5], [.int 5], []⟩ : Env) beispielFormel := by
@@ -282,7 +282,7 @@ theorem contractReturnRun_erfuellbar :
     (Holds (⟨[.int 5], [.int 5], []⟩ : Env) beispielFormel →
       Holds (⟨[.int 5], [.int 5], []⟩ : Env) beispielGibtReturn) ∧
     pruefeVertrag beispielEinheit = true := by
-  refine ⟨rfl, rfl, ?_, needsAtCall_erfuellbar, ?_, beispielAngenommen⟩
+  refine ⟨by simp only [suchtGibt, beispielEinheit, beispielFunktion, beispielVertrag, beispielBraucht, beispielRuf, beispielParam, beispielName, beispielX, beispielFormel, beispielGibtReturn, beispielVcReturn, pruefeVertrag, pruefeFolge, sammleVCs, entscheidetGueltig, keepsGehen, pruefeDrops, UnitBody.vertraege, brauchtVCs, gibtVCs, haeltGeprueft, schreibtNamenRumpf, dropsGehen, ruftAufEinheit, findeVertrag, brauchtFormel, gibtFormel, brauchtVCInstanz, gibtVCsGehen, schreibtNamenBlock, istRekursiv, UnitBody.callSites, bedingungFormel, intFormOkB, fVForm, shiftOldForm, unshiftOldTerm, unshiftOldForm, sigOfScopeTotal, sortOfTyTotal, fVT, intTermOkB, ersetzeArgumente, vertragLeer, gibtVC, schreibtNamenAnweisung, erreichbarNamen, sigOfScope, sortOfTy, formOfExprLayer, ersetzPaare, ersetzPaareAux, wendePaareAn, verschiebeFormula, bracedEndLen, bblockEndLen, wpBlock, schreibtNamenArme, schreibtNamenZugriff, verschiebeForm, verschiebeTerm, wpStmt, substFormula, wpCore, wpBraced, formulaOf, substForm, substTerm, termOfExpr, termOfExprLayer, functionScope, Stmt.callSites, Block.callSites, BracedBlock.callSites, VariantArms.callSites, Parameter.binding, WrittenType.binding, WrittenType.type, WrittenType.secret, WrittenType.storage, FnVertrag.leer, mainName, keywordName, Gabbro.Core.Annahme.Klausel.decide, falsifies, environments, evalTerm, holdsBool, List.map, List.filter, List.foldl, List.foldr, List.find?, List.all, List.any, List.append, List.length, List.reverse, List.mapM, List.range, Option.bind, Option.map, Option.isSome, Option.getD, Bool.and, Bool.or, Bool.not, beq_self_eq_true], rfl, ?_, needsAtCall_erfuellbar, ?_, beispielAngenommen⟩
   · have hsig : beispielFormel.sig = ⟨[.int 0 15], []⟩ := rfl
     rw [hsig]
     exact beispielUmgebung_gross
