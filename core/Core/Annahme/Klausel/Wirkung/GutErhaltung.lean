@@ -79,8 +79,11 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
                 exact Or.inl ⟨_, _, _, _, _, _, _, _, hq, List.mem_cons_self⟩
               · have hgt : pos < q := by omega
                 by_cases hbody : q < pos + skip
-                · exact Or.inr ⟨(name, pos + 1, skip - 1), List.mem_cons_self,
-                    by omega, by omega⟩
+                · refine Or.inr ⟨(name, pos + 1, skip - 1), List.mem_cons_self, ?_, ?_⟩
+                  · show pos + 1 ≤ q
+                    omega
+                  · show q < pos + 1 + (skip - 1)
+                    omega
                 · push_neg at hbody
                   have hle' : pos + skip ≤ q := by omega
                   have hrec := ih _ _ htab' q hle' hdef
@@ -107,14 +110,14 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
                       · next hend =>
                           cases h
                           by_cases hq0 : q = pos
-                          · subst hq0
+                          · subst q
                             obtain ⟨name, params, result, globale, skip, m, ru, ef, hq⟩ := hdef
                             have : code[pos]? =
                                 some (.definiere name params result globale skip m ru ef) := hq
                             rw [hpos] at this
                             exact (nomatch (Option.some.inj this))
                           · by_cases hq1 : q = pos + 1
-                            · subst hq1
+                            · subst q
                               obtain ⟨name, params, result, globale, skip, m, ru, ef, hq⟩ := hdef
                               have : code[pos + 1]? =
                                   some (.definiere name params result globale skip m ru ef) := hq
