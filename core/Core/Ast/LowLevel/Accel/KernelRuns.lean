@@ -3,6 +3,10 @@ module
 public import Core.Ast.LowLevel.Accel.PerfCells.Kernels
 public import Core.Ast.LowLevel.Accel.Proofs.Scoped
 public import Core.Ast.LowLevel.Accel.Memory
+public import Core.Ast.LowLevel.Accel.KernelRuns.Grid
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridJoints
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridStep
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridSize
 public import Core.Katalog.Rows.Form
 
 @[expose] public section
