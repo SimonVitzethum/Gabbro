@@ -239,8 +239,9 @@ theorem brauchtVC_foldl_mem (eintraege : List VertragEintrag) :
   | cons hd tl ih =>
       intro out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       simp only [List.foldl_cons] at hfold
-      rcases List.mem_cons.mp hmem with rfl | hmemTl
-      · cases init with
+      rcases List.mem_cons.mp hmem with heq | hmemTl
+      · rw [heq] at he hφ hargs hentry vc hvc hfold ⊢
+        cases init with
         | none =>
             have hstep : brauchtSchritt eintraege none hd = none := rfl
             rw [hstep, brauchtSchritt_foldl_none] at hfold
