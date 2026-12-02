@@ -1,30 +1,6 @@
 module
 public meta import Lean
 meta import Lean.Elab.Task
-meta import Core.Ast.Inventory.Entries.ArrayIndex
-meta import Core.Ast.Inventory.Entries.Arrays
-meta import Core.Ast.Inventory.Entries.CarriersAndEffects
-meta import Core.Ast.Inventory.Entries.Option
-meta import Core.Ast.Inventory.Entries.OwnedRegionType
-meta import Core.Ast.Inventory.Entries.PointerType
-meta import Core.Ast.Inventory.Entries.Variants
-meta import Core.Ast.Inventory.Entries.Records
-meta import Core.Ast.Inventory.Entries.Tuples
-meta import Core.Ast.Inventory.Entries.WrittenTypeStatements
-meta import Core.Ast.Inventory.Entries.Text
-meta import Core.Ast.Inventory.Entries.ScalarTypes
-meta import Core.Ast.LowLevel.Mem.Proofs.Entries
-meta import Core.Ast.LowLevel.Iommu.SpaceEntry
-meta import Core.Ast.LowLevel.Iommu.DiscoveryEntry
-meta import Core.Ast.LowLevel.Iommu.AttachmentEntry
-meta import Core.Ast.LowLevel.Iommu.FaultEntry
-meta import Core.Ast.LowLevel.Exec.Proofs.Entries
-meta import Core.Ast.LowLevel.Proofs.RegionRegistry
-meta import Core.Ast.Semantik.Runtime.Klasse.Pflichten
-meta import Core.Ast.Semantik.Runtime.Atom.Aussagen
-meta import Core.Ast.Semantik.Runtime.Faden.Aussagen
-meta import Core.Ast.Semantik.Runtime.Faden.Offen
-meta import Core.Ast.Semantik.Runtime.Faden.Beweise.Registry
 public meta import Core.Waechter.AussagePins
 public meta import Core.Waechter.AussagenErweitert
 public meta import Core.Waechter.Binder
@@ -54,121 +30,23 @@ private meta def phase (label : String) (x : MetaM (Array String)) : MetaM (Arra
 
 private meta def pins : Array (Name × UInt64) := pinTable
 
-private meta def safety : Array Name := #[
-  `Gabbro.Core.Sicherheit.RegelSicher, `Gabbro.Core.Sicherheit.RegelAntwortSicher,
-  `Gabbro.Core.Sicherheit.RegelPflichten,
-  `Gabbro.Core.Sicherheit.Speichersicher, `Gabbro.Core.Sicherheit.InvariantenErhalten,
-  `Gabbro.Core.Sicherheit.Rennfrei, `Gabbro.Core.Sicherheit.ToctouFrei]
+private meta def safety : Array Name := #[]
 
+/-- The checker of the language is a relation over programs defined by rules; it may not depend on the
+    executions of the base machines. It enters with the model `M₀`; until then it has no names. -/
 private meta def acceptance : AcceptanceSpec := {
-  acceptance := #[
-    `Gabbro.Core.Annahme.RegelLokal,
-    `Gabbro.Core.Annahme.BefugtOrt,
-    `Gabbro.Core.Annahme.Befugt,
-    `Gabbro.Core.Annahme.AussengriffeEigen,
-    `Gabbro.Core.Annahme.AussenKontextLokal,
-    `Gabbro.Core.Annahme.AussenGueltig,
-    `Gabbro.Core.Annahme.AussenLokal,
-    `Gabbro.Core.Annahme.Lokal,
-    `Gabbro.Core.Annahme.SchrankenStart,
-    `Gabbro.Core.Annahme.RegelSchranken,
-    `Gabbro.Core.Annahme.SchrankenProtokoll,
-    `Gabbro.Core.Annahme.TiefenBezug,
-    `Gabbro.Core.Annahme.SchrankenLokal,
-    `Gabbro.Core.Annahme.AbschnittWartefrei,
-    `Gabbro.Core.Annahme.Domaene,
-    `Gabbro.Core.Annahme.DomaenenPlan,
-    `Gabbro.Core.Annahme.DomaenenPlan.wohlgeformt,
-    `Gabbro.Core.Annahme.DomaenenPlan.erlaubt,
-    `Gabbro.Core.Annahme.pruefeDomaenen,
-    `Gabbro.Core.Maschine.DomaenenTabelle.wohlgeformt,
-    `Gabbro.Core.Annahme.FremdeZelle,
-    `Gabbro.Core.Annahme.FremdeFrage,
-    `Gabbro.Core.Annahme.SpurRespektiert,
-    `Gabbro.Core.Annahme.RegelIsolation,
-    `Gabbro.Core.Annahme.tabellePlan,
-    `Gabbro.Core.Annahme.DomaenenLokal,
-    `Gabbro.Core.Annahme.spurRespektiert_leer,
-    `Gabbro.Core.Annahme.domaenenLokal_ohne_kopf,
-    `Gabbro.Core.Beobachtung.niedereAussensicht,
-    `Gabbro.Core.Beobachtung.startProjektion,
-    `Gabbro.Core.Beobachtung.NiedrigGleich,
-    `Gabbro.Core.Beobachtung.LokaleGleich,
-    `Gabbro.Core.Beobachtung.EndeSicht,
-    `Gabbro.Core.Beobachtung.AntwortSicht,
-    `Gabbro.Core.Beobachtung.QuellzustandGleich,
-    `Gabbro.Core.Beobachtung.StartFlussLokal,
-    `Gabbro.Core.Beobachtung.PlanSicht,
-    `Gabbro.Core.Beobachtung.AusgabeZuwachs,
-    `Gabbro.Core.Beobachtung.AusgabeSicht,
-    `Gabbro.Core.Beobachtung.AusgabeLokal,
-    `Gabbro.Core.Beobachtung.FormSchritt,
-    `Gabbro.Core.Beobachtung.RegelFluss,
-    `Gabbro.Core.Beobachtung.FlussLokal,
-    `Gabbro.Core.Beobachtung.UnterGrenze,
-    `Gabbro.Core.Beobachtung.LebendeZellen,
-    `Gabbro.Core.Beobachtung.StapelZustand,
-    `Gabbro.Core.Beobachtung.SpeicherZustand,
-    `Gabbro.Core.Beobachtung.ProtokollB8Wahl,
-    `Gabbro.Core.Annahme.stale_griff_ungueltig,
-    `Gabbro.Core.Annahme.fruehere_provenienz_verweigert,
-    `Gabbro.Core.Annahme.fruehere_ableitung_verweigert,
-    `Gabbro.Core.Annahme.KlauselTabelle,
-    `Gabbro.Core.Annahme.kanonischeKlauseln,
-    `Gabbro.Core.Annahme.KlauselnWahr,
-    `Gabbro.Core.Annahme.waechterBedarf,
-    `Gabbro.Core.Annahme.GuardVerwendung,
-    `Gabbro.Core.Annahme.kanonischeVerwendung,
-    `Gabbro.Core.Annahme.InternBlockiert,
-    `Gabbro.Core.Annahme.GeschlossenWartend,
-    `Gabbro.Core.Annahme.SperrHalterBereit,
-    `Gabbro.Core.Annahme.SperrHalterHalten,
-    `Gabbro.Core.Annahme.WaechterHalten,
-    `Gabbro.Core.Annahme.Akzeptiert,
-    `Gabbro.Core.Annahme.Quelle.FragmentHerkunft,
-    `Gabbro.Core.Annahme.Quelle.Idealbindung,
-    `Gabbro.Core.Annahme.Quelle.Implementierungsbindung,
-    `Gabbro.Core.Annahme.Quelle.Lokal,
-    `Gabbro.Core.Annahme.Quelle.Akzeptiert,
-    `Gabbro.Core.Annahme.akzeptiert_katalog],
-  syntaxModules := #[`Core.Ast, `Core.Trusted.Token, `Core.Text.Lexeme],
-  -- `Core.Speicher` is the shared M3 state foundation both machines step over: `I` runs
-  -- quantify over `Zustand`, so the ideal layer includes it.
-  idealModules := #[`Core.Maschine, `Core.Ideal, `Core.Speicher],
-  catalogueModules := #[`Core.Katalog, `Core.Aussen],
-    -- Meaning change (MK-17): the isolation row of `Lokal` constrains the recorded
-    -- implementation steps through `Regel.impl`. Source acceptance also binds the whole unit
-    -- to canonical elaboration. It does so without projecting the loader or inspecting runs.
-    forbidden := #[
-      `Gabbro.Core.Maschine.ImplSchritt, `Gabbro.Core.Maschine.Lauffolge,
-      `Gabbro.Core.Maschine.Lauf, `Gabbro.Core.Maschine.Laeufe, `Gabbro.Core.Maschine.Schnitt,
-      `Gabbro.Core.Maschine.System.ImplSchritt, `Gabbro.Core.Maschine.System.ImplErreichbar,
-      `Gabbro.Core.Maschine.Einheit.laden],
-  forbiddenModules := #[`Core.Verfeinerung, `Core.Sicherheit, `Core.Trusted.Machine, `Core.Trusted.Properties,
-    `Core.Trusted.Properties2, `Core.Trusted.Textbook, `Core.Trusted.PolicyVocab, `Core.Trusted.PolicyScan,
-    `Core.Trusted.Proofs],
-  ideal := #[`Gabbro.Core.Maschine.I.Schritt, `Gabbro.Core.Maschine.I.start, `Gabbro.Core.Maschine.I.Laeufe] }
+  acceptance := #[]
+  syntaxModules := #[`Core.Ast, `Core.Trusted.Token, `Core.Text.Lexeme]
+  idealModules := #[`Core.Trusted.Ideal]
+  catalogueModules := #[`Core.Katalog]
+  forbiddenModules := #[`Core.Trusted.Code, `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Proofs] }
 
-private meta def wildcardRoots : Array Name := #[
-  `Gabbro.Core.Ast.Semantik.Befehl.ideal, `Gabbro.Core.Ast.Semantik.Befehl.impl,
-  `Gabbro.Core.Maschine.I.Schritt, `Gabbro.Core.Maschine.ImplSchritt,
-  `Gabbro.Core.Maschine.I.linearisiert_in_I, `Gabbro.Core.Maschine.I.replay_rahmen]
-private meta def catalogueKinds : Array ClosedKinds := #[
-  ⟨`Gabbro.Core.Maschine.Ergebnis, [`Gabbro.Core.Maschine.Ergebnis.ende, `Gabbro.Core.Maschine.Ergebnis.katalog]⟩,
-  ⟨`Gabbro.Core.Katalog.Ereignis, [`Gabbro.Core.Katalog.Ereignis.frage, `Gabbro.Core.Katalog.Ereignis.antwort,
-    `Gabbro.Core.Katalog.Ereignis.interrupt, `Gabbro.Core.Katalog.Ereignis.geraet, `Gabbro.Core.Katalog.Ereignis.dma,
-    `Gabbro.Core.Katalog.Ereignis.seite, `Gabbro.Core.Katalog.Ereignis.persistenz,
-    `Gabbro.Core.Katalog.Ereignis.ruecknahmeAbgeschlossen]⟩]
+private meta def wildcardRoots : Array Name := #[]
+private meta def catalogueKinds : Array ClosedKinds := #[]
 private meta def closing : Option ClosingSpec := none
 
-/-- The goal statements whose closure Regel N treats like named statements: the `Core/Ziel` shapes and
-    the two collective statements that gather the correctness and class duties. -/
-private meta def zielRoots : Array Name := #[
-  `Gabbro.Core.Ziel.Rahmen, `Gabbro.Core.Ziel.NichtLeer, `Gabbro.Core.Ziel.Verfeinert,
-  `Gabbro.Core.Ziel.NI, `Gabbro.Core.Ziel.GabbroZielForm,
-  `Gabbro.Core.Ziel.Sicherheit, `Gabbro.Core.Ziel.SicherheitNichtLeer,
-  `Gabbro.Core.Ziel.GabbroSicherheitForm,
-  `Gabbro.Core.Ziel.Korrektheit.KorrektheitAussagen, `Gabbro.Core.Ast.Semantik.KlassenAussagen]
+/-- The goal statement, whose closure is treated like a named statement. -/
+private meta def zielRoots : Array Name := #[`Gabbro.Core.Goal.GabbroGoal]
 
 private meta def sourceBatches (items : Array Source) : Array (Array Source) := Id.run do
   let batchCount := 12
@@ -212,10 +90,9 @@ elab "#check_core" : command => do
     let mut errors ← phase "registry"
       (registryErrors registry scopedEntries pinNames closing.isSome constructorSchemas)
     let auxiliary := auxiliaryEntries ++ openAuxiliaryEntries.map (fun (form, packet) => ⟨form, packet, none⟩)
-    let covered := #[`Gabbro.Core.Ast.Semantik.Wirkungsklasse, `Gabbro.Core.Ast.WrittenType]
+    let covered : Array Name := #[]
     errors := errors ++ (← phase "auxiliary registry" (auxiliaryRegistryErrors auxiliary pinNames closing.isSome covered))
-    errors := errors ++ (← phase "flow registry" (auxiliaryRegistryErrors flowEntries pinNames closing.isSome
-      #[`Gabbro.Core.Ast.Semantik.LokalFamilie]))
+    errors := errors ++ (← phase "flow registry" (auxiliaryRegistryErrors flowEntries pinNames closing.isSome #[]))
     errors := errors ++ (← phase "semantics" (semanticsErrors index wildcardRoots catalogueKinds scanned))
     let mut coveredNames : Std.HashSet Name := {}
     for (root, _) in pins do
