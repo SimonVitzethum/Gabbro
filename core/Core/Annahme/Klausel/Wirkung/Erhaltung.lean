@@ -240,7 +240,7 @@ theorem besucht_definiere {code : List Befehl} {tab : List (Identifier × Nat ×
             have hcons : (name, frame.pc + 1, skip - 1) :: rest' = rest :=
               Option.some.inj hrest
             have hmem : (name, frame.pc + 1, skip - 1) ∈ rest := by
-              rw [hcons]
+              rw [← hcons]
               exact List.mem_cons.mpr (Or.inl rfl)
             have htab : (name, frame.pc + 1, skip - 1) ∈ tab := hsub _ hmem
             refine ⟨?_, fuel, rest', htail, ?_⟩
@@ -250,7 +250,7 @@ theorem besucht_definiere {code : List Befehl} {tab : List (Identifier × Nat ×
               · exact hfgut f hmem2
             · intro e hmem2
               have hmem3 : e ∈ rest := by
-                rw [hcons]
+                rw [← hcons]
                 exact List.mem_cons.mpr (Or.inr hmem2)
               exact hsub e hmem3
   · rw [hende] at hpc
