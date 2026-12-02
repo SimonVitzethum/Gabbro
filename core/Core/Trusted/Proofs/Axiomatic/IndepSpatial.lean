@@ -20,7 +20,7 @@ open Gabbro.Core.Ref
 def hS : Handle := ⟨0, 0, true, 0⟩
 
 /-- The out-of-bounds write event used by the spatial run. -/
-def eOut : Event := ⟨0, .write, 1, .na, 0, none⟩
+def eOut : Event := ⟨0, .write, 1, .na, 0, none, 1, 0⟩
 
 /-- The event list for spatial independence: allocation, out-of-bounds write. -/
 def evsS : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0, .access hS eOut none 0]

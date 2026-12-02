@@ -21,7 +21,7 @@ open Gabbro.Core.Ref
 def hK : Handle := ⟨0, 0, true, 0⟩
 
 /-- The read event used by the key run. -/
-def eK : Event := ⟨0, .read, 0, .na, 0, none⟩
+def eK : Event := ⟨0, .read, 0, .na, 0, none, 1, 0⟩
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
 def evsK : List Ev := [.alloc 0 0 1 0 0 0 .key 0 0, .access hK eK none 0]
