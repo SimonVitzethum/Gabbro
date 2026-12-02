@@ -197,7 +197,31 @@ public meta def pinTableMid3 : Array (Name × UInt64) :=
   (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepUpdateOkAussage, 9729848720226332540),
   (`Gabbro.Core.Katalog.FirmwareAngebotAussage, 130761846125269427),
   (`Gabbro.Core.Katalog.SystemEintrittAussage, 14732946253218401198),
-  (`Gabbro.Core.Ast.LowLevel.BildformatSchrankenAussage, 4007741444296230912)
+  (`Gabbro.Core.Ast.LowLevel.BildformatSchrankenAussage, 4007741444296230912),
+  (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderCountsOnceRunAussage, 10776784487416637243),
+  (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderCountsOnceRunErfuellbarAussage, 13030722557254480739),
+  (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderCountsOnceRunRefusedAussage, 17912518179964449256),
+  (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderIndexInBoundsRunAussage, 15126242513037865318),
+  (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderIndexInBoundsRunErfuellbarAussage, 5795029701207840460),
+  (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderIndexInBoundsRunRefusedAussage, 17666479051922587878),
+  (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderTargetsWrittenOnlyRunAussage, 3399453036407138968),
+  (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderTargetsWrittenOnlyRunErfuellbarAussage, 3242784477747669675),
+  (`Gabbro.Core.Ast.LowLevel.AccelRender.RenderTargetsWrittenOnlyRunRefusedAussage, 9396416655995981183),
+  (`Gabbro.Core.Ast.LowLevel.AccelRuns.GridDrfScAussage, 10625706967432753341),
+  (`Gabbro.Core.Ast.LowLevel.AccelRuns.GridDrfScErfuellbarAussage, 4336599908314022845),
+  (`Gabbro.Core.Ast.LowLevel.AccelRuns.GridDrfScRefusedAussage, 12382995191619026526),
+  (`Gabbro.Core.Ast.LowLevel.AccelRuns.ScopedDrfScAussage, 4378197142086692491),
+  (`Gabbro.Core.Ast.LowLevel.AccelRuns.ScopedDrfScErfuellbarAussage, 17862222132142800520),
+  (`Gabbro.Core.Ast.LowLevel.AccelRuns.ScopedDrfScRefusedAussage, 16811494880923900765),
+  (`Gabbro.Core.Ast.LowLevel.AccelRuns.SimtCrossLaneRefusedAussage, 5361212195292797246),
+  (`Gabbro.Core.Ast.LowLevel.AccelRuns.SimtProgressAussage, 16846172755027221954),
+  (`Gabbro.Core.Ast.LowLevel.AccelRuns.SimtProgressErfuellbarAussage, 11890021133413469776),
+  (`Gabbro.Core.Ast.LowLevel.Raytracing.RtDepthBoundRunAussage, 8070124908292186329),
+  (`Gabbro.Core.Ast.LowLevel.Raytracing.RtDepthBoundRunErfuellbarAussage, 12814154971143286036),
+  (`Gabbro.Core.Ast.LowLevel.Raytracing.RtDepthBoundRunRefusedAussage, 8538315743446245486),
+  (`Gabbro.Core.Ast.LowLevel.Raytracing.RtMemoryIsolationRunAussage, 5175871411537922070),
+  (`Gabbro.Core.Ast.LowLevel.Raytracing.RtMemoryIsolationRunErfuellbarAussage, 4189851734450044949),
+  (`Gabbro.Core.Ast.LowLevel.Raytracing.RtMemoryIsolationRunRefusedAussage, 16571421810681395172)
 ]
 
 end Gabbro.Core.Waechter
