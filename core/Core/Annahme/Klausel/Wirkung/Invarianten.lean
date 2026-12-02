@@ -53,7 +53,6 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
               rw [hkopf_sys] at hi
               rw [hkopf] at hi
               cases Option.some.inj hi
-              subst i
               rw [hsys] at himpl
               have hbound : (b.form.mitStapelgrenze none) = b.form := rfl
               rw [hbound] at himpl
