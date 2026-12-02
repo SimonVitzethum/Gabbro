@@ -434,8 +434,9 @@ theorem slotBildSicher : SlotBildSicherAussage := by
         simp only [lauf_cons_eq, hsch0, hlauf1] at hlauf
         cases hlauf
         cases e with
-        | alloc c objC dur =>
-          obtain ⟨hagr0, hagr1⟩ := hagr
+        | alloc ec objC dur =>
+          obtain ⟨hctx, hagr0, hagr1⟩ := hagr
+          subst hctx
           have hsafe := slotAlloc_bildSicher st s c objC obj dur hinv hent hres hdis hagr0
             st1 r hsch0
           have hinv1 := slotSchritt_erhaelt st _ st1 r hsch0 hinv
@@ -446,8 +447,9 @@ theorem slotBildSicher : SlotBildSicherAussage := by
           have hih : MemorySafe (Step.apply s r) rs1 :=
             ih st1 (Step.apply s r) hinv1 hent1 hres1 hdis hlay1 hagr1' st2 rs1 hlauf1
           exact memorySafe_cons s r rs1 hsafe hih
-        | free c h o dur =>
-          obtain ⟨hagr0, hagr1⟩ := hagr
+        | free ec h o dur =>
+          obtain ⟨hctx, hagr0, hagr1⟩ := hagr
+          subst hctx
           have hfree := schritt_free_bedingung st c h o dur st1 r hsch0
           have hsafe := slotFree_bildSicher st s c h obj o dur hfree hent hagr0 st1 r hsch0
           have hinv1 := slotSchritt_erhaelt st _ st1 r hsch0 hinv
@@ -458,8 +460,9 @@ theorem slotBildSicher : SlotBildSicherAussage := by
           have hih : MemorySafe (Step.apply s r) rs1 :=
             ih st1 (Step.apply s r) hinv1 hent1 hres1 hdis hlay1 hagr1' st2 rs1 hlauf1
           exact memorySafe_cons s r rs1 hsafe hih
-        | zugriff c h o ev dur =>
-          obtain ⟨hagr0, hagr1⟩ := hagr
+        | zugriff ec h o ev dur =>
+          obtain ⟨hctx, hagr0, hagr1⟩ := hagr
+          subst hctx
           have hcon := schritt_zugriff_bedingung st c h o ev dur st1 r hsch0
           have hobj : ∀ slot, obj slot = o → slot = h.slot := by
             intro slot' hcon'
