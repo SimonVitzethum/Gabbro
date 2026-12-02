@@ -237,10 +237,10 @@ theorem brauchtVC_foldl_mem (eintraege : List VertragEintrag) :
       intro out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       exact (List.not_mem_nil hmem).elim
   | cons hd tl ih =>
-      intro out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
+      intro init out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       simp only [List.foldl_cons] at hfold
       rcases List.mem_cons.mp hmem with heq | hmemTl
-      · rw [heq] at he hφ hargs hentry vc hvc hfold ⊢
+      · rw [heq] at he hargs hvc
         cases init with
         | none =>
             have hstep : brauchtSchritt eintraege none hd = none := rfl
@@ -263,6 +263,7 @@ theorem brauchtVC_foldl_mem (eintraege : List VertragEintrag) :
                 rw [hmid, brauchtSchritt_foldl_none] at hfold
                 cases hfold
             | some mid =>
+                rw [hmid] at hfold
                 exact ih (some mid) out hfold site hmemTl e he φ hφ argTerms hargs
                   entrySig hentry vc hvc
 
