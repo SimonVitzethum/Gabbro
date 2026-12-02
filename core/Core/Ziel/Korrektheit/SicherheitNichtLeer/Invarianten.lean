@@ -55,7 +55,15 @@ theorem invarianten_nichtLeerInstanz :
   refine ⟨E, H, ρ, run, fun safe => ?_⟩
   have cut : Maschine.Schnitt E ρ := ⟨0, Or.inl rfl⟩
   have amSchnitt := safe.1 cut start rfl
-  exact amSchnitt.2 0 (⟨none, inv⟩ : Invariante Nat Zustand) rfl
-    (fun c hc hschreibt => hschreibt)
+  have hidx : (sicherheitVon E).invarianten[0]? =
+      some (⟨none, inv⟩ : Invariante Nat Zustand) := rfl
+  have writers : ∀ c, start.status c = .laeuft → ¬ WriterActive (sicherheitVon E) start c 0 := by
+    intro c _ hcon
+    obtain ⟨l, dd, hmem, hlock, _⟩ := hcon
+    have heq : dd = (⟨none, inv⟩ : Invariante Nat Zustand) :=
+      Option.some.inj (hmem.symm.trans hidx)
+    rw [heq] at hlock
+    cases hlock
+  exact amSchnitt.2 0 _ hidx writers
 
 end Gabbro.Core.Ziel.Korrektheit.SicherheitNichtLeer
