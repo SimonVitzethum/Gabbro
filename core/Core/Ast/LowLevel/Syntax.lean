@@ -62,7 +62,7 @@ def unbekanntAbiWort (n : Nat) : PrintedToken :=
     intro c mem
     cases List.mem_append.mp mem with
     | inl h =>
-      simp only [List.mem_cons, List.not_mem_nil] at h
+      simp only [String.reduceToList, List.mem_cons, List.not_mem_nil] at h
       rcases h with rfl | rfl | rfl
       · apply Or.inl
         apply Or.inl
@@ -98,7 +98,10 @@ theorem printFirmwareAbi_value (abi : DienstAbi) :
   | 2 => rfl
   | 3 => rfl
   | 4 => rfl
-  | n + 5 => rfl
+  | n + 5 =>
+      have hId (id : Identifier) : id.print.value = .word id.val := rfl
+      simp only [unbekanntAbiWort, word, hId, keyword, String.toList_ofList,
+        String.reduceToList, List.cons_append]
 
 def environmentTokens (name : Identifier) (abi : DienstAbi) (row : FirmwareZeile)
     (secret : Bool := false) : List Token :=
