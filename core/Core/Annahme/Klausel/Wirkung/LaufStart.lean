@@ -96,7 +96,6 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                       exact hfind
                     -- unfold ruf now that entry is good; resolve known finde
                     simp only [Rahmen.ruf, hfind2]
-                    dsimp only
                     sorry
 
         | some bad =>
