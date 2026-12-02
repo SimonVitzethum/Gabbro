@@ -462,7 +462,8 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
       apply h'
       rw [List.mem_filter]
       refine ⟨hmem', ?_⟩
-      simp only [decide_eq_false hmem]
+      rw [decide_eq_false hmem]
+      decide
   | free c via dur =>
     intro h'
     exact hP h'
@@ -554,7 +555,8 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
       apply h'
       rw [List.mem_filter]
       refine ⟨hmem', ?_⟩
-      simp only [decide_eq_false hmem]
+      rw [decide_eq_false hmem]
+      decide
   | mark c p =>
     intro h'
     exact hP h'
