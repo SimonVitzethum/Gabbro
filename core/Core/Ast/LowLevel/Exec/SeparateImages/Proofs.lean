@@ -142,8 +142,14 @@ theorem sepFamilies : SepFamiliesAussage := by
       simp only [familiesOk, hfmt] at h
       obtain ⟨hrest, hmma⟩ := Bool.and_eq_true_iff.mp h
       obtain ⟨hnonempty, hdoc⟩ := Bool.and_eq_true_iff.mp hrest
+      have hfalse : image.families.isEmpty = false := by
+        cases hempty : image.families.isEmpty with
+        | true =>
+          simp only [hempty, Bool.not_true] at hnonempty
+          cases hnonempty
+        | false => rfl
       have hne : image.families ≠ [] :=
-        List.isEmpty_eq_false_iff.mp (Bool.not_eq_true'.mp hnonempty)
+        List.isEmpty_eq_false_iff.mp hfalse
       refine ⟨fun hcon => by simp only [hfmt, reduceCtorEq] at hcon,
         fun hcon => by simp only [hfmt, reduceCtorEq] at hcon,
         fun _ => ⟨hne, ?_, ?_⟩⟩
@@ -303,7 +309,8 @@ theorem makeExecutable_published (s : ExecutableState) (region : CodeRegion)
 theorem unloadModule_unloaded (s : ModuleState) (id : Nat) (loaded : LoadedModule)
     (hmod : s.module id = some loaded) (hretire : s.canRetire id = true) :
     s.unloadModule id = .unloaded
-      { s with modules := s.modules.filter (fun entry => entry.id != id)
+      { s with
+        modules := s.modules.filter (fun entry => entry.id != id)
         grace := s.grace.filter (fun entry => entry.module != id)
         revoked := ⟨loaded.authority.region, true⟩ :: s.revoked } := by
   simp only [ModuleState.unloadModule, hmod, hretire, Bool.true_eq_false,
@@ -319,7 +326,8 @@ theorem updateModule_updated (s : ModuleState) (id : Nat) (region : CodeRegion)
       .updated successor handles := by
   have hupd : s.updateModule id region declared image true true =
       .updated
-        ({ s with modules := (s.modules.filter (fun entry => entry.id != id)) ++
+        ({ s with
+          modules := (s.modules.filter (fun entry => entry.id != id)) ++
             [{ id := id, image := image, authority := ⟨region, true, true⟩,
               handles := image.newHandles id s.nextId }]
           grace := s.grace.filter (fun entry => entry.module != id)
@@ -338,7 +346,8 @@ theorem evaluateLaunch_submitted (s : AccelDispatchState) (device code args fenc
     ∃ entry next, evaluateLaunch s device code args fence handler =
       some (next, .submitted entry) := by
   refine ⟨⟨device, s.codes[code]?.getD ⟨0, 0⟩, s.argumentRecords[args]?.getD ⟨0, 0⟩,
-    fence⟩, { s with pc := s.pc + 1
+    fence⟩, { s with
+      pc := s.pc + 1
       submitted := ⟨device, s.codes[code]?.getD ⟨0, 0⟩,
         s.argumentRecords[args]?.getD ⟨0, 0⟩, fence⟩ :: s.submitted }, ?_⟩
   simp only [evaluateLaunch, h, Bool.true_eq_false, Bool.false_eq_true, reduceIte]
