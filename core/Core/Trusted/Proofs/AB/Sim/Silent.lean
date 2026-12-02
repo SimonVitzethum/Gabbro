@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.SimBase
+public import Core.Trusted.Proofs.AB.Sim.Base
 
 /-
   A step of a context of A that records nothing is a silent step of B with agreeing controls, given what B's

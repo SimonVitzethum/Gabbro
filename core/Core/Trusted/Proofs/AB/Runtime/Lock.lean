@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.RuntimeAlloc
+public import Core.Trusted.Proofs.AB.Runtime.Alloc
 
 /-
   The last runtime axiom of B holds for the reading of an A run that keeps lock discipline: of two

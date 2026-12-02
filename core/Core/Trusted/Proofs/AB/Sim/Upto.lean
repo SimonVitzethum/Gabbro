@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.InvDomain
+public import Core.Trusted.Proofs.AB.Inv.Domain
 
 /-
   B's `Thread` consumes a context's events from the first on; a run of A produces them one after another.

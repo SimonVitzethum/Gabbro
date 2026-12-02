@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Upto
+public import Core.Trusted.Proofs.AB.Sim.Upto
 
 /-
   The control of a context in A and in B agree (`CtlRel`): the same address, registers and labels, the same

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.InvWord
+public import Core.Trusted.Proofs.AB.Inv.Word
 
 /-
   Every handle a context of A holds while it has not ended was given to it by an earlier event of the

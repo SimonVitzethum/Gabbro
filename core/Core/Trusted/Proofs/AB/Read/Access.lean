@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Forward
+public import Core.Trusted.Proofs.AB.Read.Forward
 
 /-
   The access events of A and of its reading correspond one to one and in order: the `k`-th event A records

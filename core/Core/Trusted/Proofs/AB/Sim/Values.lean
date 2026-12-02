@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.SimSilent
+public import Core.Trusted.Proofs.AB.Sim.Silent
 
 /-
   The facts at a point of an A run that the simulation of an event-producing step uses (`EmitCtx`), and the

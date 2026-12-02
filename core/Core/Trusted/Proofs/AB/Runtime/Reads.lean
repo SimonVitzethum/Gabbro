@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Access
+public import Core.Trusted.Proofs.AB.Read.Access
 public import Core.Trusted.Proofs.Code.Faithful
 
 /-

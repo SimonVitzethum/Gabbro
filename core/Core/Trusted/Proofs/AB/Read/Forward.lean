@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Facts
+public import Core.Trusted.Proofs.AB.Read.Facts
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 
 /-
