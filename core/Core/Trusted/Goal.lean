@@ -14,7 +14,8 @@ public import Core.Trusted.Ideal
   and every hardware choice the selected rows of the fixed catalogue `K` admit: every run of A satisfies
   every guarantee of A; every execution in B satisfies every guarantee of B, the declared memory limits, the
   labels of stored data, the declared clauses, the clearance of outside parties and the confinement of
-  shares; high answers influence no low observation (noninterference); the program refines its ideal run;
+  shares; high answers influence no low observation (noninterference); the program refines its ideal run, in which every private stretch of a context runs as one indivisible
+  unit;
   and under fair hardware and host every context of the program that is ready steps again. The model is not
   degenerate. The rows of `K` are the only assumptions; the outside is free in both machines.
 -/
@@ -51,15 +52,20 @@ def CodeModel.step (M : CodeModel) (p : M.Program) (h : Hw) : Sys Ctl → Option
 /-- The start of program `p` on machine A. -/
 def CodeModel.init (M : CodeModel) (p : M.Program) : Sys Ctl := codeInit (M.code p) (M.initDom p)
 
-/-- The implementation machine of program `p` as the ideal construction reads it. -/
+/-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
+    is that context's step, the outside steps are the environment's, and a step is visible when another
+    context or the outside can see it (`visibleTo`), so a unit is a whole private stretch of one context. -/
 def impl (M : CodeModel) (p : M.Program) (h : Hw) : IdealRun.Impl where
   State := Sys Ctl
   Label := CEv
   step := M.step p h
   actor := fun _ e => match e with
-    | some (.act c _) => some c
+    | some (.act c _ _) => some c
     | _ => none
-  visible e := (CEv.emit e).isSome
+  visible e := match e with
+    | some (.act _ _ v) => v
+    | some (.env _) => true
+    | none => false
   error _ := False
 
 /-- Every answer of a label above zero carries the payload zero. -/
@@ -86,7 +92,7 @@ def GabbroGoal (K : Nat → Row) (M : CodeModel) : Prop :=
     ExecutionOf (M.code p) h.dur (M.decl p).outside h.confined (M.initDom p) x →
     Consistent x (M.decl p).constDuration (M.decl p).budget ∧ MemoryWithin x (M.decl p).memLimit ∧
       StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
-      SharesConfined x) ∧
+      SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
     ∃ es' u', ReachesBy (M.step p h) (M.init p) es' u' ∧ HighZero (emitted CEv.emit es') ∧
       lowInputs (emitted CEv.emit es') = lowInputs (emitted CEv.emit es) ∧
@@ -94,6 +100,6 @@ def GabbroGoal (K : Nat → Row) (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold K p h → IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → h.fair = true → ∀ s, Reaches (M.step p h) (M.init p) s →
     ∀ c, s.ref.started c = true → (M.decl p).outside c = false → s.ref.ended c = false →
-      ∃ es t, ReachesBy (M.step p h) s es t ∧ ∃ r, some (CEv.act c r) ∈ es)
+      ∃ es t, ReachesBy (M.step p h) s es t ∧ ∃ r v, some (CEv.act c r v) ∈ es)
 
 end Gabbro.Core.Goal

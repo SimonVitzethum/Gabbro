@@ -70,4 +70,23 @@ theorem clausesKept_refutable : ∃ x, ¬ ClausesKept x := by
   refine ⟨Execution.ofList [.clause 0 false] (fun _ => 0), fun h => ?_⟩
   cases h 0 0 false rfl
 
+/-- A run that takes a lock and then spends five time units holding it. -/
+def xHold : Execution :=
+  Execution.ofList [.lockAcquire 0 7 0, .alloc 0 0 1 0 0 0 .data 0 5] (fun _ => 0)
+
+/-- B's hold-time limit can be violated. -/
+theorem holdWithin_refutable : ∃ x holdLimit, ¬ HoldWithin x holdLimit := by
+  refine ⟨xHold, fun _ => some 0, fun h => ?_⟩
+  have hw := h 0 0 7 0 0 rfl rfl [1] (List.pairwise_singleton _ 1) (by
+    intro k hk
+    rw [List.mem_singleton] at hk
+    subst hk
+    refine ⟨⟨_, rfl, rfl⟩, ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl⟩, fun j hj1 hj2 => ?_⟩
+    obtain ⟨h1, _⟩ := hj1
+    obtain ⟨h2, _⟩ := hj2
+    omega)
+  have h1 : xHold.durAt 1 = 5 := rfl
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1] at hw
+  omega
+
 end Gabbro.Core.Axiomatic

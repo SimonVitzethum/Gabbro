@@ -145,6 +145,8 @@ structure State where
   started : Ctx → Bool := fun c => decide (c = 0)
   /-- The elapsed time of its holder's domain when each lock was last acquired. -/
   acquiredAt : Lock → Nat := fun _ => 0
+  /-- The cells whose handle was ever shared: more than one context may access them. -/
+  sharedCells : List Loc := []
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
@@ -242,7 +244,7 @@ def Step.apply (s : State) : Step → State
         unpersisted := s.unpersisted.filter fun w => !decide (w.1 = c ∧ via.loc ≤ w.2 ∧ w.2 < via.loc + size) }
   | .crash => { s with word := s.durable }
   | .clause .. => s
-  | .share _ d cap => { s with held := upd s.held d (cap :: s.held d) }
+  | .share _ d cap => { s with held := upd s.held d (cap :: s.held d), sharedCells := cap.loc :: s.sharedCells }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step
