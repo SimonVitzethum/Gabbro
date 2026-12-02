@@ -54,6 +54,8 @@ public import Core.Trusted.Proofs.AB.SimBase
 public import Core.Trusted.Proofs.AB.SimSilent
 public import Core.Trusted.Proofs.AB.SimValues
 public import Core.Trusted.Proofs.AB.SimEmit
+public import Core.Trusted.Proofs.AB.RunFacts
+public import Core.Trusted.Proofs.AB.RunPoint
 public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
 public import Core.Katalog.Rows.LibAB.Link
 public import Core.Katalog.Rows.LibAB.Devices
