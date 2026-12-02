@@ -166,7 +166,7 @@ theorem geraete_lauf_invariante {h : Umgebung} {ρ : Lauf (d.unit locals)}
                     unfold GeraeteInvariantAussage at hinv' ⊢
                     rw [hlokal, hfragen, hantworten, hverbraucht, hverworfen, hbuchung, hepoche]
                     simpa only [Zustand.frage, setFrame] using hinv'
-                  | consume owned pending ready sameQuestion =>
+                  | consume owned pending ready sameQuestion _ =>
                     have htick := geraete_consume_tick (target := target)
                       aus hplans rfl owned pending ready sameQuestion
                     have hfragen := htick.2.1

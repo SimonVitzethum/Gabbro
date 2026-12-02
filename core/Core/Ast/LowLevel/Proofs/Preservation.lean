@@ -111,7 +111,7 @@ theorem Instruction.komponierbar {k : Katalog} (op : Instruction k) :
   exact ⟨plan, ⟨[], []⟩, transfer.apply c s, planEq, Instruction.vollzug op transfer t c s⟩
 
 /-- The internal step has no accesses, releases, locks, graph change or
-    outside effect, so all six M7S fields hold. -/
+    outside effect, so all eight M7S fields hold. -/
 theorem Instruction.regelSicher {k : Katalog} (op : Instruction k) :
     Gabbro.Core.Sicherheit.RegelSicher (safetyUnit op) op := by
   intro H ρ t c w vor zwischen nach stepPlan trace head impl execute
@@ -124,7 +124,8 @@ theorem Instruction.regelSicher {k : Katalog} (op : Instruction k) :
   have ohneAbsturz : ¬ Absturz (⟨[], []⟩ : SchrittSpur Nat UInt8) := List.not_mem_nil
   have wirkungen : NeueWirkungen vor (transfer.apply c vor) (⟨[], []⟩ : SchrittSpur Nat UInt8) [] :=
     Or.inr ⟨ohneAbsturz, (List.append_nil _).symm⟩
-  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, fun ordered => ordered, ?_, ?_⟩
+  have hverb : (transfer.apply c vor).verbraucht = vor.verbraucht := execute.1.verbraucht
+  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, fun ordered => ordered, ?_, ?_, ?_⟩
   · intro i actor access recorded _
     cases recorded
   · refine ⟨List.nodup_nil, fun _ _ mem => (List.not_mem_nil mem).elim, ?_⟩
@@ -141,6 +142,10 @@ theorem Instruction.regelSicher {k : Katalog} (op : Instruction k) :
       fun _ mem => (List.not_mem_nil mem).elim⟩
   · exact ⟨fun _ mem => (List.not_mem_nil mem).elim, [], wirkungen,
       fun _ mem => (List.not_mem_nil mem).elim⟩
+  · intro c a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c
+    omega
 
 theorem Instruction.regelAntwortSicher {k : Katalog} (op : Instruction k) :
     Sicherheit.RegelAntwortSicher (safetyUnit op) op ∧

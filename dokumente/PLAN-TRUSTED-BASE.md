@@ -87,6 +87,7 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 | typed memory (open) | `memorySafe` with layout and access type/width | `spatial` with layout |
 | declared clauses (open) | `clausesHold`: a reported clause holds at its point | `clausesHold` |
 | bounds (open) | `boundsMet`: cost, time, stack, memory, hold time from the state | `boundsMet` |
+| progress (open beyond the step part) | `progress` (no stuck state, today) and `eventuallySteps`: under the run's fairness every context that has not ended takes its next step or waits on a bounded lock, answer or device wait that ends | `progress` over the same waits |
 
 These legs are the ONE basis of every goal theorem (PERFECT-MODEL §8.4): the properties of the model are their
 readings over the abstraction, and the completeness theorem `MeldungVollstaendigAussage` shows that nothing in the

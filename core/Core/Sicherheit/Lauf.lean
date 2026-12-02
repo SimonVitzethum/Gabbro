@@ -1,6 +1,7 @@
 module
 
 public import Core.Sicherheit.Grenzen
+public import Core.Sicherheit.Legs.Ankunft
 
 @[expose] public section
 
@@ -46,11 +47,20 @@ theorem sicherheit_aus_regeln (grenzen : GrenzenSicher E) :
   intro regeln H ρ lauf
   have geladen {s} (anfang : ρ.zeit.zustand 0 = some s) :=
     grenzen.laden H ρ.start s lauf.1 lauf.2.2.1 (lauf.anfang.symm.trans anfang)
+  have herkunft := antwort_herkunft grenzen H ρ lauf
+  have geordnet : ConsumeOrderedRun E ρ := by
+    intro t vor spur nach h c a used
+    have h1 : a ∈ vor.angekommen c := List.mem_of_getElem? used.1
+    have hmem : a ∈ vor.antworten := (List.mem_filter.mp h1).1
+    obtain ⟨vorher, _, _⟩ := h
+    obtain ⟨hcut, q, hq, hzu⟩ := herkunft t vor vorher a hmem
+    have hctx : a.context = c.nummer := Nat.eq_of_beq_eq_true (List.mem_filter.mp h1).2
+    exact ⟨hmem, hcut, q, hq, hzu, hzu.2.1.trans hctx⟩
   have schnitte (t : Nat) : ∀ s, ρ.zeit.zustand t = some s → SchnittSicher E t s := by
     induction t with
     | zero =>
       intro s anfang
-      obtain ⟨ereignisse, _, fragen, invariant⟩ := geladen anfang
+      obtain ⟨ereignisse, _, fragen, _, invariant⟩ := geladen anfang
       exact ⟨invariant, rennen_bei_leeren_ereignissen ereignisse, fragen_leer fragen⟩
     | succ t ih =>
       intro s nachher
@@ -82,7 +92,9 @@ theorem sicherheit_aus_regeln (grenzen : GrenzenSicher E) :
   exact ⟨⟨fun _ h => ⟨(geladen h).1, (geladen h).2.1⟩, fun t vor spur nach h => (uebergaenge t vor spur nach h).speicher⟩,
     ⟨fun t s h => (schnitte t.val s h).1, fun t vor spur nach h => (uebergaenge t vor spur nach h).sperrwechsel⟩,
     ⟨fun t s h => (schnitte t.val s h).2.1, fun t vor spur nach h => (uebergaenge t vor spur nach h).register⟩,
-    ⟨fun _ h => (geladen h).2.1, fun t vor spur nach h => (uebergaenge t vor spur nach h).toctou⟩⟩
+    ⟨fun _ h => (geladen h).2.1, fun t vor spur nach h => (uebergaenge t vor spur nach h).toctou,
+      fun t vor spur nach h => (uebergaenge t vor spur nach h).consumeChecked,
+      fun t vor spur nach h c a used => geordnet t vor spur nach h c a used⟩⟩
 
 private theorem aktion_sperrwechsel
     {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}

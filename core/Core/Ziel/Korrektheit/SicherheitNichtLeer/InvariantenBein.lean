@@ -113,9 +113,13 @@ theorem invariantenBein_nichtVakuum :
       (fun gilt => (⟨none, gilt⟩ : Invariante Nat Zustand)))[0]?) =
       some (⟨none, konstruiertesPraedikat.gilt⟩ : Invariante Nat Zustand)
     rfl
-  have writers : ∀ c, z.status c = .laeuft → ¬ z.buchung.schreibt c 0 := by
-    intro c _ h
-    exact h
+  have writers : ∀ c, z.status c = .laeuft → ¬ WriterActive ((programmMitInvarianten u).sicherheitsEinheit P) z c 0 := by
+    intro c _ hcon
+    obtain ⟨l, dd, hmem, hlock, _⟩ := hcon
+    have heq : dd = (⟨none, konstruiertesPraedikat.gilt⟩ : Invariante Nat Zustand) :=
+      Option.some.inj (hmem.symm.trans hidx)
+    rw [heq] at hlock
+    cases hlock
   have gilt : konstruiertesPraedikat.gilt z := am.2 0 _ hidx writers
   refine ⟨H, ρ, konstruierteEinheit_quelle_akzeptiert P, run, safe, ?_⟩
   exact ⟨z, cut, at0, gilt⟩

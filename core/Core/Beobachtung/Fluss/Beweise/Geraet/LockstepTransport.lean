@@ -250,7 +250,8 @@ theorem geraete_consume_transport {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (d.
     (owned : Befugt binding required access s₁ c)
     (pending : (s₁.lokal c).pending = some (binding.question access))
     (ready : s₁.naechsteAntwort c = some answer)
-    (sameQuestion : answer.question = binding.question access) :
+    (sameQuestion : answer.question = binding.question access)
+    (evidenz : Antwort.commitGueltig k.plattform answer.question answer.reply) :
     ∃ spur₂ u₂ n₂,
       (d.unit locals).system.ImplSchritt c s₂ w [plan] u₂ ∧
       FuehrtSchrittAus (d.unit locals).einrichtung t c s₂ u₂ plan spur₂ n₂ ∧
@@ -286,13 +287,13 @@ theorem geraete_consume_transport {h₁ h₂ : Umgebung} {ρ₁ ρ₂ : Lauf (d.
     rw [ruleEq]
     dsimp only [Rule.machine]
     refine ⟨{ internal with aktion := .verbrauche answer }, hplans, ?_⟩
-    exact Rule.consume owned₂ pending₂ ready₂ sameQuestion
+    exact Rule.consume owned₂ pending₂ ready₂ sameQuestion evidenz
   have impl₂ : ((d.unit locals).system.regel ()).impl c s₂ w [plan] u₂ := by
     dsimp only [Denotation.unit, Gabbro.Core.Ast.LowLevel.Device.unit]
     rw [ruleEq]
     dsimp only [Rule.machine]
     refine ⟨{ internal with aktion := .verbrauche answer }, hplans, ?_⟩
-    exact Rule.consume owned₂ pending₂ ready₂ sameQuestion
+    exact Rule.consume owned₂ pending₂ ready₂ sameQuestion evidenz
   have regel₂ : (d.unit locals).system.ImplSchritt c s₂ w [plan] u₂ := ⟨(), kopf₂, impl₂⟩
   let spur₂ : SchrittSpur Nat UInt8 := ⟨[], []⟩
   let n₂ : State := u₂.verbrauche c
@@ -471,7 +472,7 @@ theorem geraete_rule_faelle {k : Katalog} {binding : Binding k} {access : Regist
           u = setFrame s c (geraete_consume_rahmen s c binding access answer target)) := by
   cases rule with
   | issue owned idle => exact Or.inl ⟨owned, idle, rfl⟩
-  | @consume owned answer pending ready sameQuestion =>
+  | @consume owned answer pending ready sameQuestion _ =>
       exact Or.inr ⟨owned, pending, answer, ready, sameQuestion, rfl⟩
 
 /-- The rule's binding is the denotation's declared binding. -/

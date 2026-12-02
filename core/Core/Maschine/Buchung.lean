@@ -40,7 +40,6 @@ structure Buchung (Ort : Type) where
   umfang : Nat → List Ort
   haelt : Kontext → Griff → Speicherrecht → Prop
   adresse : Nat → Option Adresse
-  schreibt : Kontext → Nat → Prop
   aussengriff : Kontext → Handle → Recht → Prop
   geraet : Objekt → Option (Kontext × Aussen.Vollmacht)
   wirkungen : List Wirkung
@@ -49,7 +48,6 @@ def Buchung.leer : Buchung Ort where
   umfang := fun _object => []
   haelt := fun _actor _handle _right => False
   adresse := fun _event => none
-  schreibt := fun _actor _invariant => False
   aussengriff := fun _actor _handle _right => False
   geraet := fun _device => none
   wirkungen := []

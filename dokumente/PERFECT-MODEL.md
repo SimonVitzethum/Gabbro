@@ -1060,7 +1060,13 @@ outside them. A guarantee defined anywhere else, or a state change no leg sees, 
      acquisition of its lock, every loop head. A clause is reported at its point with its value, the value being
      the denotation of the declared clause in the state (counted text of the abstraction);
    - **bounds** — cost, time, stack, memory and hold time of every declared bound, measured from the state
-     (frames and cells of §8.3, the charged durations), never from a list the elaboration may leave empty.
+     (frames and cells of §8.3, the charged durations), never from a list the elaboration may leave empty;
+   - **progress** — no accepted run deadlocks, livelocks or starves a context: in every run, every context that
+     has not ended takes its next step, or waits only for a lock, an answer or a device whose wait is bounded
+     (lock ranks and hand-over, `within … else` of every outside wait), and under the fairness of the run's
+     hardware and host every such wait ends. Fairness is a premise of this leg only, bound to the one
+     environment of the run; the safety legs never assume it. Absence of a stuck state (`Realization.progress`)
+     is the step part of this leg, not all of it.
    Each new leg is one guarantee of A and one of B, with a refutation and an independence theorem like the
    others (PLAN-TRUSTED-BASE §2).
 2. **The model states the same legs directly — no bridge in between.** The one machine (§8.1) carries the
@@ -1083,8 +1089,21 @@ outside them. A guarantee defined anywhere else, or a state change no leg sees, 
    step can change anything a guarantee speaks about without a reference step every leg sees. The components of
    `Zustand` outside `Geschuetzt` (program counter, temporaries of a frame) are a pinned list; a new component of
    `Zustand` that is placed on neither side is refused by the guard of §6.
+   The same theorem states that every reported value is true (**report fidelity**): the value of a `clause`
+   report is the denotation of the declared clause in `Geschuetzt`; `used` and `limit` of a `bound` report are the
+   measured use and the declared limit read from `Geschuetzt`; the type, width, value and order of an `access`
+   event are those of the access the instruction performs on the cell, never those it was declared with; the
+   label of a `send` is the label of the data sent, computed from `Geschuetzt`. A report the machine could fill in
+   with any other value would make a leg checkable against a fiction; `MeldungVollstaendigAussage` excludes it.
+   And it states that no due report is missing (**report duty**): whenever a context stands at a point where a
+   declared clause or bound is due (entry, exit, every cut outside the clause's writers, every release and
+   acquisition of its lock, every loop head, every charge of a bounded resource — all of them part of
+   `Geschuetzt` as the code position with its due clauses), the step that leaves the point emits the report
+   before any other reference step. A form that omits a due report changes nothing in `Geschuetzt` and would
+   escape the first half of the theorem; the report duty makes the omission a failure of the theorem.
 4. **Every form reports.** The registry duty of every constructor (§6.5) gains its part of item 3: the rule of
-   its instruction emits the reference steps for every change of `Geschuetzt` it makes. `Realization.NonVacuous`
+   its instruction emits the reference steps for every change of `Geschuetzt` it makes, with true values, and
+   the reports due at the points it leaves. `Realization.NonVacuous`
    is strengthened accordingly: besides one occurrence per step kind, every form of the inventory occurs in an
    accepted unit whose run emits its steps.
 5. **Elaboration carries everything declared.** `Bezeichnet a E` puts every clause, invariant (with its lock
@@ -1102,6 +1121,35 @@ the one machine (PLAN-TRUSTED-BASE §4 steps 6–7); item 4 with every construct
 (M6, M6F, M6L, M6A); item 5 with M5/M6 and MK-21; item 6 in M0's guards. Until item 2 is done, every property of
 `core/Core/Sicherheit` and `core/Core/Beobachtung` is reviewed against the legs: a property that is empty where
 its leg is not (the audit of §8.3 and the empty lists of item 5) is repaired at once.
+
+### 8.5 Checker cost — the checker is fast by theorem
+
+A checker that may run for ever, or for hours on a hostile source, is a defect of the tool that no goal theorem
+catches. Its cost is therefore stated and proved, in three tiers, with the degree named — "polynomial" alone is
+not the claim (a degree of seven would satisfy it and be useless).
+
+1. **The language rules in near-linear time.** Types, authority and ownership, lock ranks, flows and labels,
+   effects, typed layout and W^X, slot and generation discipline, race freedom of kernels, the registry duties
+   and the report duties of §8.4 are syntax-directed. Each pass has a step-counted version, and the theorem
+   `pruefeMitFuel (c * groesse u ^ k) u = some (pruefe u)` holds with the constants `c` and `k` written in the
+   statement; the target is `k = 1` (linear, with the symbol tables as balanced maps, `k = 1` up to a logarithm),
+   and every pass states its own degree.
+2. **Clauses polynomial in the program, exponential at most in one clause.** Every function is checked
+   locally against the contracts of what it calls (§8.2), so a verification condition is linear in the size of
+   its function body, never in the program. The theorem: the cost of deciding all clauses of `u` is at most
+   `poly(groesse u) · f(m)`, where `m` is the size of the largest single verification condition, with `poly` and
+   `f` written out. A large program with small clauses is fast; a single large clause costs where it is written.
+3. **Every decision procedure has a proved cost bound.** Each clause fragment the checker decides comes with its
+   procedure's bound (for example polynomial for difference logic and intervals, exponential only in the number
+   of variables of one formula for linear integer arithmetic). A fragment without a proved bound is not admitted:
+   a clause outside every bounded fragment is refused, not decided slowly. A fragment whose decision is
+   NP-hard keeps its exponent on the size of the single formula, never on the program.
+
+The step count is a fuel argument of the checker's functions (no complexity library, no evaluation of the checker
+on programs): fast proofs over the structure of `u`. The bounds also carry the Stage-0 measure (self-translation
+in under an hour) and the rule "check the boundary once, cheaply". Placement: tier 1 with every checker pass
+(M5/M6 and each form's registry entry), tiers 2 and 3 with M5's decision procedures; the guard of §6 refuses a
+checker pass without its cost theorem.
 
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every

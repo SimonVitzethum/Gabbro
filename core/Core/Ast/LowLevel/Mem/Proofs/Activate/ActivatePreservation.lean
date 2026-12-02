@@ -46,7 +46,9 @@ theorem MemInstruction.regelSicher (k : Katalog) (op : MemInstruction) :
     cases op <;> exact (List.append_nil _).symm
   have rights : (op.successor frame t c vor).rechte = vor.rechte := by cases op <;> rfl
   have locks : (op.successor frame t c vor).sperren = vor.sperren := by cases op <;> rfl
-  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
+  have hverb : (op.successor frame t c vor).verbraucht = vor.verbraucht := by
+    cases op <;> rfl
+  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i actor access recorded _
     cases recorded
   · refine ⟨List.nodup_nil, fun _ _ mem => (List.not_mem_nil mem).elim, ?_⟩
@@ -75,6 +77,10 @@ theorem MemInstruction.regelSicher (k : Katalog) (op : MemInstruction) :
     intro event mem _ commit
     obtain ⟨_, rfl⟩ := MemInstruction.schrittSpur_aussen mem
     exact nomatch commit.1
+  · intro c a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c
+    omega
 
 theorem memRegelSicherActivate (form : MemForm) : MemRegelSicherAussage form :=
   fun k _ _ op _ => op.regelSicher k

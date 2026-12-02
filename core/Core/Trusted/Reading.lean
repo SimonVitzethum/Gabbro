@@ -43,7 +43,7 @@ def Reader.answerIndex (rd : Reader) (c : Ctx) (a : Msg) : Option Nat :=
 
 /-- The event of B that the step `r` of A stands for, read with the memory `rd` of the run so far. -/
 def Reader.event (rd : Reader) : Step → Ev
-  | .alloc c base size label kind purpose dur =>
+  | .alloc c base size label kind purpose dur layout exec =>
       .alloc c base size ((rd.state.cells base).elim 0 fun cell => cell.gen + 1) (rd.state.dom c) label
         (toKind kind) purpose dur
   | .free c via dur => .free c (toHandle via) dur
@@ -76,6 +76,8 @@ def Reader.event (rd : Reader) : Step → Ev
   | .require c p => .require c p
   | .persist c via => .persist c (toHandle via)
   | .crash => .crash
+  | .clause c id holds => .clause c id holds
+  | .bound c kind used limit => .bound c kind used limit
 
 /-- The memory of the reading after the step `r`, which became the event with index `i`. -/
 def Reader.next (rd : Reader) (i : Nat) (r : Step) : Reader where

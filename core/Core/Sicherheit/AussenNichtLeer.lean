@@ -65,7 +65,7 @@ theorem toctoufrei_nichtLeer :
   obtain ⟨bootStart, run⟩ := laeuft zeit boot
   let ρ : Lauf E := ⟨bootStart, hardware sicht, zeit⟩
   refine ⟨E, _, ρ, run, fun safe => ?_⟩
-  obtain ⟨neu, journal, effects⟩ := (safe.2 1 middle spur₁ last ⟨between, ⟨_, lab⟩, after⟩).2
+  obtain ⟨neu, journal, effects⟩ := (safe.2.1 1 middle spur₁ last ⟨between, ⟨_, lab⟩, after⟩).2
   have neuIst : [.aussen effect] = neu := by
     rcases journal with ⟨impossible, _⟩ | ⟨_, suffix⟩
     · exact (List.not_mem_nil impossible).elim

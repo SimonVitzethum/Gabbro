@@ -20,7 +20,7 @@ theorem memorySafe_spatial : memorySafe_spatialAussage := by
   cases st with
   | access c via ev authBy dur =>
       simp only [memorySafeAt] at hms
-      rcases hms with ⟨_, cell, hcell, hle, hlt, _⟩
+      rcases hms with ⟨_, cell, hcell, hle, hlt, _, _, _⟩
       simp only [spatialSafeAt]
       exact ⟨cell, hcell, hle, hlt⟩
   | _ => simp only [spatialSafeAt]
