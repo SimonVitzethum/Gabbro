@@ -82,11 +82,12 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 | erasure | `erasure` | `erasure` |
 | budgets | `budgetsMet` | `budgetsMet` |
 | order obligations | `required` | `required` |
-| crash consistency | `crashConsistent` | `crashConsistent` |
+| crash consistency | `crashConsistent`: the declared recovery invariant holds of the durable contents at every crash; a crash may come at any point | `crashConsistent` (still the older form: every write before a crash persisted) |
+| faithful events | `faithful`: an access event belongs to the acting context; a read returns what its named write wrote, or the current word | `rfShape` in `WellFormed`: reads-from names a write to the same address that does not happen after the read |
 | noninterference, time isolation (relational) | `NI`, `TimeIsolation` | `Relational` |
 | typed memory (open) | `memorySafe` with layout and access type/width | `spatial` with layout |
-| declared clauses (open) | `clausesHold`: a reported clause holds at its point | `clausesHold` |
-| bounds (open) | `boundsMet`: cost, time, stack, memory, hold time from the state | `boundsMet` |
+| declared clauses | `clausesHold`: the base evaluates the declared clause in the state at the point the machine names | open |
+| bounds | `budgetsMet` (time) and `boundsMet` (live words of a domain after every step, frames included), measured from the state | `budgetsMet`; memory open |
 | progress (open beyond the step part) | `progress` (no stuck state, today) and `eventuallySteps`: under the run's fairness every context that has not ended takes its next step or waits on a bounded lock, answer or device wait that ends | `progress` over the same waits |
 
 These legs are the ONE basis of every goal theorem (PERFECT-MODEL §8.4): the properties of the model are their
@@ -137,6 +138,15 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    run, whose visible steps are exactly those that emit a step of A. Pinned: `GabbroGoal`, `IdealNonVacuous`,
    `NonVacuousB`, `Realization.Correct` and the non-emptiness statements of A. Open: `gabbro_goal` for the
    model of `core/` after step 6 and 7, done last, once that machine is complete.
+
+9. **Nothing reported, the outside free, hardware the only premise** (PERFECT-MODEL §8.6). Done in the
+   base: the state of a realisation is `Sys` (reference state and private control per context, projection
+   fixed); `Decl` holds every declaration a leg reads; the language on `Ref` (`Proofs/Ref/OnRef`) builds a
+   realisation from the unguarded moves of a language with a free outside and leaves only the checker's
+   obligations; every guarantee is stated for the accepted programs (all of them); `clause` names only its point, `bound` is gone
+   (limits measured from the state); `Faithful` in A and `rfShape` in B; `outsideFree` (every answer,
+   every outside write, a crash anywhere); `rows` the only premise of the guarantees, `fair` added for
+   progress; progress means a program context can step. Next: `R₀` from `Maschine` (§8.6 order b–e).
 
 ## 5. Who writes what
 
