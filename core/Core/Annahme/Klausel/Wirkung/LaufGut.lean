@@ -81,7 +81,7 @@ theorem rufStellenAux_mem {body : List Befehl} {k : Nat} {j : Nat}
           exact Or.inl (by rw [Nat.zero_add])
       | succ j =>
           have hpos' : tl[j]? = some b := hpos
-          have hmem := ih (k + 1) j hpos' hruf
+          have hmem : (j + (k + 1), name) ∈ rufStellenAux tl (k + 1) := ih _ _ hpos' hruf
           have heq : j + (k + 1) = (j + 1) + k := by omega
           rw [heq] at hmem
           simp only [rufStellenAux]
