@@ -467,7 +467,8 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
       | succ fuel =>
           exact starte_ende_pos hpc hrest
     -- case on the start checks
-    simp only [Befehl.auswerten] at hact
+    unfold Befehl.auswerten at hact
+    dsimp only at hact
     -- halt leaves preserve everything; prove the component equations per leaf
     have halt_erhalt : ∀ (stopp : Abschluss),
         s'.lokal c = (s.lokal c).halt stopp →
