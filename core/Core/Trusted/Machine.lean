@@ -193,7 +193,9 @@ def Step.apply (s : State) : Step → State
         written := s.written.filter fun l => !decide (base ≤ l ∧ l < base + size)
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }).charge c dur
   | .free c via dur =>
-      ({ s with cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed }) }).charge c dur
+      ({ s with
+        cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed })
+        held := upd s.held c ((s.held c).filter fun x => x ≠ via) }).charge c dur
   | .access c _ ev _ dur =>
       ({ s with
         events := s.events ++ [ev]
@@ -204,8 +206,10 @@ def Step.apply (s : State) : Step → State
   | .recv c m => { s with answered := s.answered ++ [m], received := s.received ++ [(c, m)] }
   | .grant c d cap _ =>
       { s with held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d) }
-  | .quarantine _ via =>
-      { s with cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
+  | .quarantine c via =>
+      { s with
+        cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined })
+        held := upd s.held c ((s.held c).filter fun x => x ≠ via) }
   | .endCtx c => { s with ended := upd s.ended c true }
   | .spawn _ c' d => { s with dom := upd s.dom c' d, started := upd s.started c' true, ended := upd s.ended c' false }
   | .join .. => s

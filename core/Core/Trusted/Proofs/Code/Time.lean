@@ -1,0 +1,87 @@
+module
+
+public import Core.Trusted.Code
+public import Core.Trusted.Proofs.Code.Faithful
+
+/-
+  Time isolation of the code machine, for every program. The duration of an instruction depends only on the
+  state of its domain's timing cell, and only the instructions of that domain change that state; the elapsed
+  time of a domain grows only by the durations of its own steps; and the clock of a time-partitioned domain
+  shows exactly its elapsed time. So for a domain whose timing cell no other domain shares, nothing another
+  domain or the outside does changes what the domain can observe of time. Where the hardware row shares a
+  timing cell between domains, the other domain's instructions change the shared state and with it the
+  durations: that is a timing channel the model shows, and the guarantee is not claimed.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- Charging another domain leaves the elapsed time of `d` unchanged. -/
+theorem charge_other (s : State) (c : Ctx) (dur d : Nat) (h : s.dom c ≠ d) :
+    (s.charge c dur).elapsed d = s.elapsed d := by
+  simp only [State.charge, upd]
+  rw [if_neg (fun e => h e.symm)]
+
+/-- Charging nothing leaves every elapsed time unchanged. -/
+theorem charge_zero (s : State) (c : Ctx) (d : Nat) : (s.charge c 0).elapsed d = s.elapsed d := by
+  simp only [State.charge, upd]
+  split
+  · rename_i hd
+    rw [hd]
+    rfl
+  · rfl
+
+/-- Every step an instruction of context `c` performs is a step of `c` and no crash. -/
+theorem exec_ctx {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
+    (h : Exec hw s c l d i (some r) l') : r.ctx = c ∧ r ≠ .crash := by
+  cases h <;> exact ⟨rfl, fun e => by cases e⟩
+
+/-- A step of a context of another domain leaves the elapsed time of `d` unchanged. -/
+theorem apply_elapsed_other (s : State) (r : Step) (d : Nat) (hc : r ≠ .crash) (h : s.dom r.ctx ≠ d) :
+    (r.apply s).elapsed d = s.elapsed d := by
+  cases r with
+  | alloc c _ _ _ _ _ dur _ _ => exact charge_other _ c dur d h
+  | free c _ dur => exact charge_other _ c dur d h
+  | access c _ _ _ dur => exact charge_other _ c dur d h
+  | crypto c _ _ _ _ dur => exact charge_other _ c dur d h
+  | ctEq c _ _ dur => exact charge_other _ c dur d h
+  | crash => exact absurd rfl hc
+  | _ => rfl
+
+/-- The clock of a time-partitioned domain shows its elapsed time. -/
+theorem clock_isolated {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {r : Reg} {v : Nat} {l' : Ctl}
+    (h : Exec hw s c l d (.clock r) (some (.clockRead c v)) l') (hiso : hw.isolated (s.dom c) = true) :
+    v = s.elapsed (s.dom c) := by
+  cases h with
+  | clock _ _ hv => exact hv hiso
+
+/-- Time isolation: when the timing cell of domain `d` belongs to `d` alone, a step of a context of another
+    domain and every step of the outside leave both the elapsed time of `d` and the state of its timing
+    cell unchanged. -/
+theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv} {d : Nat}
+    (h : CStep code decl hw u e t) (hpart : ∀ d', hw.timingCell d' = hw.timingCell d → d' = d)
+    (hother : ∀ c r v, e = some (.act c r v) → u.ref.dom c ≠ d) :
+    t.ref.elapsed d = u.ref.elapsed d ∧ t.uarch (hw.timingCell d) = u.uarch (hw.timingCell d) := by
+  cases h with
+  | @act c i r l _ _ _ _ _ hx =>
+    have hd := hother c r _ rfl
+    refine ⟨?_, ?_⟩
+    · cases r with
+      | none => rfl
+      | some r' =>
+        obtain ⟨hctx, hcr⟩ := exec_ctx hx
+        exact apply_elapsed_other _ r' d hcr (by rw [hctx]; exact hd)
+    · have hne : hw.timingCell d ≠ hw.timingCell (u.ref.dom c) := fun e => hd (hpart _ e.symm)
+      simp only [upd]
+      rw [if_neg hne]
+  | @env r _ ho =>
+    refine ⟨?_, rfl⟩
+    cases r with
+    | access c cap ev a dur =>
+      obtain ⟨_, _, _, _, _, _, _, _, hdur⟩ := ho
+      subst hdur
+      exact charge_zero _ c d
+    | _ => first | rfl | exact ho.elim
+
+end Gabbro.Core.Ref

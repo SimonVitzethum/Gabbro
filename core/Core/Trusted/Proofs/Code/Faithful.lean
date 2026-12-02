@@ -67,8 +67,8 @@ theorem faithfulAt_write {s : State} {c : Ctx} {cap : Cap} {l : Loc} {order : Or
   · cases hk
 
 /-- Every instruction step is faithful. -/
-theorem exec_faithful {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
-    (h : Exec s c l d i (some r) l') : faithfulAt s r := by
+theorem exec_faithful {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
+    (h : Exec hw s c l d i (some r) l') : faithfulAt s r := by
   cases h with
   | load => exact faithfulAt_read fun _ => rfl
   | swap => exact faithfulAt_read fun hk => by cases hk
@@ -77,8 +77,8 @@ theorem exec_faithful {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r :
 
 /-- Every step of a code run is faithful: the instruction steps by `exec_faithful`, the outside writes
     because they name no write and are writes. -/
-theorem cstep_faithful {code : Code} {decl : Decl} {dur : Instr → Nat} {conf : Ctx → Bool} {u t : Sys Ctl}
-    {e : Option CEv} {r : Step} (h : CStep code decl dur conf u e t) (he : CEv.emit e = some r) : faithfulAt u.ref r := by
+theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
+    {e : Option CEv} {r : Step} (h : CStep code decl hw u e t) (he : CEv.emit e = some r) : faithfulAt u.ref r := by
   cases h with
   | act _ _ _ _ _ hx =>
     cases he

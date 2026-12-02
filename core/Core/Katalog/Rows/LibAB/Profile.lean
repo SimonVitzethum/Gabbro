@@ -65,6 +65,32 @@ def Instr.handles : Instr → List Reg
 /-- The instruction uses only handle registers below `n`. -/
 def Instr.handlesWithin (n : Nat) (i : Instr) : Bool := (Instr.handles i).all fun k => decide (k < n)
 
+/-- The address an instruction transfers control to, if it jumps or branches. -/
+def Instr.target : Instr → Option Nat
+  | .jump t => some t
+  | .branch _ t => some t
+  | _ => none
+
+/-- The instruction puts a handle into handle register `k`. -/
+def Instr.setsHandle (k : Reg) : Instr → Bool
+  | .pick k' _ => decide (k' = k)
+  | .alloc k' .. => decide (k' = k)
+  | _ => false
+
+/-- A property of every instruction together with its address, as one Boolean check over a list. -/
+def allAt (is : List Instr) (p : Nat → Instr → Bool) : Bool :=
+  (List.range is.length).all fun a => match is[a]? with
+    | some i => p a i
+    | none => true
+
+/-- What `allAt` checks holds at every address of the list. -/
+theorem allAt_spec {is : List Instr} {p : Nat → Instr → Bool} (h : allAt is p = true) {a : Nat} {i : Instr}
+    (hi : is[a]? = some i) : p a i = true := by
+  have hlt : a < is.length := (List.getElem?_eq_some_iff.mp hi).1
+  have hm := List.all_eq_true.mp h a (List.mem_range.mpr hlt)
+  simp only [hi] at hm
+  exact hm
+
 /-- A property every instruction of a list has, every instruction its code fetches has. -/
 theorem ofList_all {is : List Instr} {entry : Ctx → Nat} {p : Instr → Bool} (h : is.all p = true)
     {a : Nat} {i : Instr} (hi : (Code.ofList is entry).instr a = some i) : p i = true :=
