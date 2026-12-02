@@ -39,7 +39,7 @@ def link (prog dev : Code) (b : Nat) (isDev : Ctx → Bool) : Code :=
 /-- Below `b` the linked code is the program. -/
 theorem link_prog {prog dev : Code} {b a : Nat} {isDev : Ctx → Bool} (h : a < b) :
     (link prog dev b isDev).instr a = prog.instr a := by
-  simp only [link, h, if_true]
+  simp only [link, h, ite_true]
 
 /-- From `b` on the linked code is the moved device code. -/
 theorem link_dev {prog dev : Code} {b a : Nat} {isDev : Ctx → Bool} :
@@ -50,11 +50,11 @@ theorem link_dev {prog dev : Code} {b a : Nat} {isDev : Ctx → Bool} :
 /-- A device context starts at its moved entry. -/
 theorem link_entry_dev {prog dev : Code} {b : Nat} {isDev : Ctx → Bool} {c : Ctx} (h : isDev c = true) :
     (link prog dev b isDev).entry c = dev.entry c + b := by
-  simp only [link, h, if_true]
+  simp only [link, h, ite_true]
 
 /-- A program context starts at its program entry. -/
 theorem link_entry_prog {prog dev : Code} {b : Nat} {isDev : Ctx → Bool} {c : Ctx} (h : isDev c = false) :
     (link prog dev b isDev).entry c = prog.entry c := by
-  simp only [link, h, Bool.false_eq_true, if_false]
+  simp only [link, h, Bool.false_eq_true, ite_false]
 
 end Gabbro.Core.LibAB

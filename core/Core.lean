@@ -33,8 +33,9 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutabledClausesHold
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledBoundsMet
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledFaithful
 public import Core.Trusted.Proofs.Code.Faithful
+public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
 public import Core.Katalog.Rows.LibAB.Link
-public import Core.Katalog.Rows.LibAB.Dma
+public import Core.Katalog.Rows.LibAB.Devices
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryLayout
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryWX
 public import Core.Trusted.Proofs.Ideal.IdealNonVacuous

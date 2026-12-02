@@ -58,6 +58,19 @@ private meta def sourceBatches (items : Array Source) : Array (Array Source) := 
     batches := batches.push (items.extract start (start + batchSize))
   return batches
 
+/-- A goal theorem has exactly the shape `GabbroGoal M`: its only premises are the hardware rows and the
+    fairness of hardware and host that `GabbroGoal` names (PERFECT-MODEL §8.6 item 6). -/
+private meta def goalShapeErrors (env : Environment) (decls : Array Name) : Array String :=
+  decls.filterMap fun name =>
+    match name with
+    | .str _ "gabbro_goal" =>
+      match env.find? name with
+      | some ci =>
+        if ci.type.getAppFn.constName? == some `Gabbro.Core.Goal.GabbroGoal then none
+        else some s!"{name} does not have the shape GabbroGoal M: a goal theorem has no premise beyond the hardware rows and the fairness of hardware and host"
+      | none => none
+    | _ => none
+
 /-- Audits the source inventory and private compiled declarations at the root, so coverage
     does not depend on each module opting in. -/
 elab "#check_core" : command => do
@@ -85,7 +98,7 @@ elab "#check_core" : command => do
     let pinTask := Task.spawn fun _ => pinErrors env index pins
     let aussageTask := Task.spawn fun _ => aussagePinErrors env index pins
     let dependencyErrors := compiledImportErrors env ++ pinTask.get ++ acceptanceErrors env index acceptance
-      ++ safetyErrors env index safety ++ aussageTask.get
+      ++ safetyErrors env index safety ++ aussageTask.get ++ goalShapeErrors env (coreDeclarations env)
     let pinNames := pins.map (·.1)
     let mut errors ← phase "registry"
       (registryErrors registry scopedEntries pinNames closing.isSome constructorSchemas)

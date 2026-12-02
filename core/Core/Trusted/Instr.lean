@@ -90,6 +90,8 @@ inductive Instr where
   | require (p : Nat)
   /-- The declared clause `id` is due here. -/
   | clause (id : Nat)
+  /-- The payload of the answer in message register `m` (zero when it holds none), into register `r`. -/
+  | msgPayload (r m : Reg)
 
 /-- Code: an instruction at each address, and the entry address of every context. -/
 structure Code where

@@ -1,6 +1,6 @@
 module
 
-public import Core.Katalog.Rows.LibAB.Link
+public import Core.Katalog.Rows.LibAB.Profile
 
 /-
   libAB: a DMA copy engine as code. The engine is a context of its own. The program hands it three
@@ -42,12 +42,6 @@ def dmaProgram : List Instr :=
 /-- The DMA engine as code; every context running it starts at its first instruction. -/
 def dmaCode : Code := Code.ofList dmaProgram fun _ => 0
 
-/-- An instruction that neither creates, frees, grants, revokes nor widens authority, and starts or
-    moves no context. -/
-def Instr.keepsAuthority : Instr → Bool
-  | .alloc .. | .free _ | .grant .. | .quarantine _ | .revoke _ | .protect .. | .spawn .. | .switchDomain _ => false
-  | _ => true
-
 /-- Every instruction of the DMA engine keeps authority. -/
 theorem dmaProgram_keepsAuthority : dmaProgram.all Instr.keepsAuthority = true := rfl
 
@@ -55,6 +49,6 @@ theorem dmaProgram_keepsAuthority : dmaProgram.all Instr.keepsAuthority = true :
     program granted it. -/
 theorem dmaCode_keepsAuthority {a : Nat} {i : Instr} (h : dmaCode.instr a = some i) :
     Instr.keepsAuthority i = true :=
-  List.all_eq_true.mp dmaProgram_keepsAuthority i (List.mem_of_getElem? h)
+  ofList_all dmaProgram_keepsAuthority h
 
 end Gabbro.Core.LibAB

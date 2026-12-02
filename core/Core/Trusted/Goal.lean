@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Code
 public import Core.Trusted.Axiomatic.Thread
+public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Ideal
 
 /-
@@ -10,7 +11,7 @@ public import Core.Trusted.Ideal
   language therefore runs on both base machines itself: machine A executes the code operationally, machine
   B executes the same code as a set of event graphs, without A. The goal says, for every accepted program
   and every hardware choice its rows admit: every run of A satisfies every guarantee of A, every execution
-  in B satisfies every guarantee of B, the program refines its ideal run, and under fair hardware and host
+  in B satisfies every guarantee of B and the declared memory limits, the program refines its ideal run, and under fair hardware and host
   OS a context of the program can always step until the run is final. The model is not degenerate. The
   hardware rows and the fairness of hardware and host are the only premises; the outside is free in both
   machines.
@@ -78,7 +79,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     RunGuarantees (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es)) ∧
   (∀ p h, M.accepts p → M.rows p h → ∀ x,
     ExecutionOf (M.code p) (M.dur h) (M.decl p).outside (M.initDom p) x →
-    Consistent x (M.decl p).constDuration (M.decl p).budget) ∧
+    Consistent x (M.decl p).constDuration (M.decl p).budget ∧ MemoryWithin x (M.decl p).memLimit) ∧
   (∀ p h, M.accepts p → M.rows p h → IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∀ p h, M.accepts p → M.rows p h → M.fair p h → ∀ s, Reaches (M.step p h) (M.init p) s →
     ¬ CodeFinal (M.decl p) s → ∃ c r t, M.step p h s (some (.act c r)) t)

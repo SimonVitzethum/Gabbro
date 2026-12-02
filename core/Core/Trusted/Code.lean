@@ -22,25 +22,30 @@ public import Core.Trusted.Realization
 
 namespace Gabbro.Core.Ref
 
-/-- The control of one context: its address and its registers. -/
+/-- The control of one context: its address and its registers. `lab` is the label of the value in each
+    number register: the label of the data it was computed from. -/
 structure Ctl where
   pc : Nat
   reg : Reg → Nat
   cap : Reg → Cap
   msg : Reg → Option Msg
+  lab : Reg → Nat
 
 /-- The handle an empty handle register holds; it names no allocation. -/
 def noCap : Cap := { loc := 0, gen := 0, write := false }
 
 /-- The control of context `c` at its entry. -/
 def Ctl.init (code : Code) (c : Ctx) : Ctl :=
-  { pc := code.entry c, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none }
+  { pc := code.entry c, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0 }
 
 /-- Continue at the next address. -/
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
 
-/-- Set a register. -/
-def Ctl.set (l : Ctl) (r : Reg) (v : Nat) : Ctl := { l with reg := upd l.reg r v }
+/-- Set a register to a value of label `lb`. -/
+def Ctl.set (l : Ctl) (r : Reg) (v lb : Nat) : Ctl := { l with reg := upd l.reg r v, lab := upd l.lab r lb }
+
+/-- The label of the cell a handle names (zero when it names none). -/
+def cellLabel (s : State) (cap : Cap) : Nat := (s.cells cap.loc).elim 0 Cell.label
 
 /-- Put a handle into a handle register and continue at the next address. -/
 def Ctl.withCap (l : Ctl) (k : Reg) (cap : Cap) : Ctl := { l with cap := upd l.cap k cap, pc := l.pc + 1 }
@@ -75,8 +80,8 @@ def Ctl.addr (l : Ctl) (k off : Reg) : Loc := (l.cap k).loc + l.reg off
     step it performs (`none`: no step) and the control after it. `d` is the hardware's duration of the
     instruction. -/
 inductive Exec (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step → Ctl → Prop where
-  | const (r : Reg) (n : Nat) : Exec s c l d (.const r n) none (l.set r n).next
-  | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec s c l d (.arith o r a b) none (l.set r (o.eval (l.reg a) (l.reg b))).next
+  | const (r : Reg) (n : Nat) : Exec s c l d (.const r n) none (l.set r n 0).next
+  | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec s c l d (.arith o r a b) none (l.set r (o.eval (l.reg a) (l.reg b)) (max (l.lab a) (l.lab b))).next
   | jump (t : Nat) : Exec s c l d (.jump t) none { l with pc := t }
   | branchTaken (r : Reg) (t : Nat) : l.reg r ≠ 0 → Exec s c l d (.branch r t) none { l with pc := t }
   | branchNext (r : Reg) (t : Nat) : l.reg r = 0 → Exec s c l d (.branch r t) none l.next
@@ -90,7 +95,7 @@ inductive Exec (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step
       Exec s c l d (.load r k off order ty width)
         (some (.access c (l.cap k) ⟨c, .read, l.addr k off, order, s.word (l.addr k off),
           readsFrom s (l.addr k off), width, ty⟩ none d))
-        (l.set r (s.word (l.addr k off))).next
+        (l.set r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next
   | store (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) (auth : Option Reg) :
       Exec s c l d (.store k off v order ty width auth)
         (some (.access c (l.cap k) ⟨c, .write, l.addr k off, order, l.reg v, none, width, ty⟩
@@ -100,11 +105,11 @@ inductive Exec (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step
       Exec s c l d (.swap r k off v order ty width)
         (some (.access c (l.cap k) ⟨c, .rmw, l.addr k off, order, l.reg v, readsFrom s (l.addr k off),
           width, ty⟩ none d))
-        (l.set r (s.word (l.addr k off))).next
+        (l.set r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next
   | fence (order : Order) : Exec s c l d (.fence order) (some (.fence c order)) l.next
   | send (qid : Reg) (payload : Reg) (label : Nat) (channel : Nat) (released : Bool) (auth : Option Reg) :
       Exec s c l d (.send qid payload label channel released auth)
-        (some (.send c ⟨l.reg qid, label, l.reg payload⟩ channel released (auth.bind l.msg))) l.next
+        (some (.send c ⟨l.reg qid, max label (l.lab payload), l.reg payload⟩ channel released (auth.bind l.msg))) l.next
   | ask (qid : Reg) : Exec s c l d (.ask qid) (some (.ask c (l.reg qid))) l.next
   | take (m : Reg) (qid : Reg) :
       Exec s c l d (.take m qid) none { l with msg := upd l.msg m (newestReceived s c (l.reg qid)), pc := l.pc + 1 }
@@ -120,7 +125,7 @@ inductive Exec (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step
   | join (r : Reg) : s.ended (l.reg r) = true → Exec s c l d (.join r) (some (.join c (l.reg r))) l.next
   | stop : Exec s c l d .stop (some (.endCtx c)) l
   | switchDomain (dom : Nat) : Exec s c l d (.switchDomain dom) (some (.switchDomain c dom)) l.next
-  | clock (r : Reg) (v : Nat) : Exec s c l d (.clock r) (some (.clockRead c v)) (l.set r v).next
+  | clock (r : Reg) (v : Nat) : Exec s c l d (.clock r) (some (.clockRead c v)) (l.set r v 0).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) :
       Exec s c l d (.crypto key nonce purpose algo)
         (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (algo.bind l.msg) d)) l.next
@@ -129,10 +134,13 @@ inductive Exec (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step
   | unlock (lk : Nat) : Exec s c l d (.unlock lk) (some (.lockRelease c lk)) l.next
   | ctEq (r : Reg) (a : Reg) (b : Reg) :
       Exec s c l d (.ctEq r a b) (some (.ctEq c (l.cap a).loc (l.cap b).loc d))
-        (l.set r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)).next
+        (l.set r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
+          (max (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next
   | mark (p : Nat) : Exec s c l d (.mark p) (some (.mark c p)) l.next
   | require (p : Nat) : Exec s c l d (.require p) (some (.require c p)) l.next
   | clause (id : Nat) : Exec s c l d (.clause id) (some (.clause c id)) l.next
+  | msgPayload (r : Reg) (m : Reg) :
+      Exec s c l d (.msgPayload r m) none (l.set r ((l.msg m).elim 0 Msg.payload) ((l.msg m).elim 0 Msg.label)).next
 
 /-- The outside steps in state `s`: an answer to an asked question (any receiver, label and payload), a
     relaxed write of an outside party through a writable handle it holds, a crash. -/

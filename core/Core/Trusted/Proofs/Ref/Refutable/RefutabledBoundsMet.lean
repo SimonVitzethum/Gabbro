@@ -30,7 +30,7 @@ theorem BoundsMet_independent :
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
-    have hw := h 0 0 rfl [1] (List.pairwise_singleton _ 1) (by
+    have hw := h.1 0 0 rfl [1] (List.pairwise_singleton _ 1) (by
       intro b hb
       rw [List.mem_singleton] at hb
       subst hb
