@@ -1,0 +1,117 @@
+module
+
+public import Core.Annahme.Klausel.Wirkung.LaufGut
+public import Core.Annahme.Klausel.Wirkung.Erhaltung
+
+@[expose] public section
+
+namespace Gabbro.Core.Annahme.Klausel.Wirkung
+
+open Gabbro.Core.Ast
+open Gabbro.Core.Ast.Semantik
+open Gabbro.Core.Maschine
+
+/-- A start step preserves full goodness: halts halt, a successful entry
+    pushes a recorded target frame over a top continuation. -/
+theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
+    {haupt : Identifier} {frame : Rahmen} {live : Nat → Bool} {name : Identifier}
+    (hg : RahmenVollGut code tab haupt frame)
+    (hfakten : StrukturFakten code tab haupt)
+    (htab : parseStruktur code 0 (code.length + 1) = some tab)
+    (hfn : frame.funktion = none)
+    (hende : code[frame.pc + 1]? = some .ende) :
+    RahmenVollGut code tab haupt
+      (Befehl.auswerten (.starte name) frame live) := by
+  have hgut := hg.1
+  have hfgut := hg.2.1
+  have hstapel := hg.2.2.1
+  have hnodup : (tab.map fun x => x.1.val).Nodup := hfakten.eindeutig
+  have halt_erhalt : ∀ (stopp : Abschluss) (new : Rahmen),
+      new = (frame.halt stopp) →
+      RahmenVollGut code tab haupt new := by
+    intro stopp new hnew
+    have hpc_eq : new.pc = frame.pc := by rw [hnew]; rfl
+    have hfn_eq : new.funktion = frame.funktion := by rw [hnew]; rfl
+    have hst_eq : new.fortsetzungen = frame.fortsetzungen := by rw [hnew]; rfl
+    have hfg_eq : new.funktionen = frame.funktionen := by rw [hnew]; rfl
+    exact vollGut_gleiche hg hpc_eq hfn_eq hst_eq hfg_eq
+  simp only [Befehl.auswerten]
+  by_cases hnod : (frame.funktionen.map fun f => f.name.val).Nodup
+  · simp only [hnod, not_true, if_false]
+    dsimp only
+    cases hrek : frame.funktionen.find? (fun f =>
+        !f.misstAbstieg && Funktion.rekursiv frame.funktionen f) with
+    | none =>
+        dsimp only
+        cases hbad : (frame.funktionen.flatMap Funktion.ruft).find? (fun call =>
+            !(call.passt frame.funktionen)) with
+        | none =>
+            dsimp only
+            cases hfind : Funktion.finde frame.funktionen name with
+            | none =>
+                dsimp only
+                exact halt_erhalt _ _ rfl
+            | some target =>
+                dsimp only
+                cases hentry : frame.eintrittArgumente target.parameter with
+                | none =>
+                    dsimp only
+                    exact halt_erhalt _ _ rfl
+                | some entry =>
+                    dsimp only
+                    have hmem_tgt : target ∈ frame.funktionen := by
+                      simp only [Funktion.finde] at hfind
+                      exact List.mem_of_find?_eq_some hfind
+                    have hpred_tgt : (fun f => f.name.val == name.val) target = true := by
+                      simp only [Funktion.finde] at hfind
+                      exact List.find?_some (p := fun f => f.name.val == name.val) hfind
+                    have hval_tgt : target.name.val = name.val := beq_iff_eq.mp hpred_tgt
+                    have hentry_fg : entry.funktionen = frame.funktionen :=
+                      eintrittArgumente_funktionen hentry
+                    have hentry_comp : entry.pc = frame.pc ∧ entry.funktion = frame.funktion ∧
+                        entry.fortsetzungen = frame.fortsetzungen := by
+                      simp only [Rahmen.eintrittArgumente] at hentry
+                      by_cases hnil : target.parameter = []
+                      · simp only [hnil, if_true] at hentry
+                        cases Option.some.inj hentry
+                        exact ⟨rfl, rfl, rfl⟩
+                      · simp only [hnil, if_false] at hentry
+                        by_cases hreg : target.parameter.all (· == .ownedRegion) &&
+                            target.parameter.length ≤ frame.arrivalRegions.length
+                        · simp only [hreg, if_true] at hentry
+                          cases Option.some.inj hentry
+                          subst hentry
+                          exact ⟨rfl, rfl, rfl⟩
+                        · simp only [hreg, if_false] at hentry
+                          cases hentry
+                    obtain ⟨start, len, htabmem, hadr⟩ := hfgut target hmem_tgt
+                    have hkont_top : TopKont code
+                        ⟨frame.pc + 1, frame.temp, frame.lokale, frame.zaehler,
+                          frame.obergrenzen, frame.funktion, frame.mass, none⟩ := by
+                      refine ⟨?_, ?_⟩
+                      · rw [hfn]
+                      · exact hende
+                    -- resolve ruf lookup through entry = frame funktionen
+                    have hfind2 : Funktion.finde entry.funktionen name = some target := by
+                      rw [hentry_fg]
+                      exact hfind
+                    -- ruf arguments (runtime values may refuse)
+                    cases hargs2 : entry.rufArgumente 0 target.parameter target.parameter with
+                    | none =>
+                        dsimp only
+                        -- show halt and preserve
+                        sorry
+                    | some args2 =>
+                        dsimp only
+                        sorry
+        | some bad =>
+            dsimp only
+            exact halt_erhalt _ _ rfl
+    | some f =>
+        dsimp only
+        exact halt_erhalt _ _ rfl
+  · simp only [hnod, not_false, if_true]
+    dsimp only
+    exact halt_erhalt _ _ rfl
+
+end Gabbro.Core.Annahme.Klausel.Wirkung
