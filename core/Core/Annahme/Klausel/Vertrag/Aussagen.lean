@@ -447,14 +447,12 @@ theorem dropsDepth_erfuellbar : pruefeDrops beispielRekursivGemessen = true :=
 theorem inducPrinciple_erfuellbar : pruefeFolge beispielEinheit = true := by
   decide
 
--- DIAGNOSTIC (to be removed): bisect the brauchtVCs path
-example : beispielEinheit.2.callSites.length = 1 := by decide
-example : beispielEinheit.2.vertraege.length = 1 := by decide
-example : (findeVertrag beispielEinheit.2.vertraege beispielName).isSome = true := by decide
-example : (sigOfScope (functionScope [] [beispielParam])).isSome = true := by decide
-example : (bedingungFormel [beispielParam] beispielBraucht).isSome = true := by decide
-example : (match beispielEinheit.2.callSites with
-  | [site] => (site.call.args.mapM (fun arg => termOfExpr arg.2)).isSome
-  | _ => false) = true := by decide
+-- DIAGNOSTIC (to be removed): is the mutual WrittenType.type the blocker?
+example : (WrittenType.integer false 4 none).type = .int 0 15 := by decide
+example : (WrittenType.integer false 4 none).type = .int 0 15 := by
+  unfold WrittenType.type WrittenType.storage; decide
+example : (WrittenType.integer false 4 none).secret = false := by decide
+example : (WrittenType.integer false 4 none).secret = false := by
+  unfold WrittenType.secret; decide
 
 end Gabbro.Core.Annahme.Klausel.Vertrag
