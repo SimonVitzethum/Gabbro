@@ -377,14 +377,15 @@ theorem vollGut_gleiche {code : List Befehl} {tab : List (Identifier × Nat × N
   · simpa only [hst, hfn] using hstapel
   · intro hnone
     have hnone_old : old.funktion = none := hfn.symm.trans hnone
-    cases (hbesucht hnone_old).2 with
-    | inl hwit =>
-        obtain ⟨fuel, rest, hrest, hsub⟩ := hwit
-        rw [hpc]
-        exact ⟨fuel, rest, hrest, hsub⟩
-    | inr h =>
-        rw [hpc]
-        exact h
+    have hconj : FunktionenGut tab old.funktionen ∧
+        (((∃ fuel rest, parseStruktur code old.pc fuel = some rest ∧
+          ∀ e ∈ rest, e ∈ tab) ∨ code[old.pc]? = some .ende)) :=
+      hbesucht hnone_old
+    rcases hconj.2 with ⟨fuel, rest, hrest, hsub⟩ | h
+    · rw [hpc]
+      exact ⟨fuel, rest, hrest, hsub⟩
+    · rw [hpc]
+      exact h
 
 /-- Top-level steps preserve full goodness: definitions extend the table on
     the parsed path, starts halt or enter a recorded target, the end halts. -/
