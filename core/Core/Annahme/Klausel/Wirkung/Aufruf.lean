@@ -886,7 +886,7 @@ def defDatenVoll : Befehl → Option (Identifier × List (Ty .value) × Option (
   | .emit v1 v2 => none
   | .release v1 v2 v3 v4 v5 => none
 
-/-- Remaining static cost from an offset. -/
+-- Remaining static cost from an offset.
 
 /-- Call sites of a body with their offsets, in order. -/
 def rufStellenAux : List Befehl → Nat → List (Nat × Identifier)
