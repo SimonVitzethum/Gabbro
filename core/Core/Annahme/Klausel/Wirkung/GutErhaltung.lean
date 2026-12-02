@@ -138,7 +138,7 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
 /-- A position inside bounds holds an instruction. -/
 theorem pos_belegt {code : List Befehl} {pos : Nat} (hlt : pos < code.length) :
     ∃ b, code[pos]? = some b := by
-  cases hq : code[pos]? with
+  match hq : code[pos]? with
   | none =>
       have hsome := (getElem?_eq_some_getElem_iff hlt).mpr True.intro
       rw [hq] at hsome
@@ -198,11 +198,11 @@ theorem kopf_fall (code : List Befehl) (pos fuel : Nat)
           | some (name, skip) =>
               simp only [hdd] at h
               obtain ⟨tabp, htabp, rfl⟩ := Option.map_eq_some_iff.mp h
-              obtain ⟨n0, ps0, r0, g0, sk0, m0, ru0, ef0, hd0⟩ := defDaten_ist hdd
+              obtain ⟨ps0, r0, g0, m0, ru0, ef0, hd0⟩ := defDaten_ist hdd
               subst hd0
               by_cases hqpos : q = pos
               · subst hqpos
-                exact Or.inl ⟨n0, ps0, r0, g0, sk0, m0, ru0, ef0, hpos, List.mem_cons_self⟩
+                exact Or.inl ⟨name, ps0, r0, g0, skip, m0, ru0, ef0, hpos, List.mem_cons_self⟩
               · have hgt : pos < q := by omega
                 by_cases hbody : q < pos + skip
                 · refine Or.inr (Or.inl ⟨(name, pos + 1, skip - 1), List.mem_cons_self, ?_, ?_⟩)
