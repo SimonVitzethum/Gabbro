@@ -210,8 +210,10 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                                 exact hadr
                               · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF]
                                 exact rfl
-                              · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF,
+                              · rw [hguardF]
+                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres,
                                   if_neg hneg, hst_empty]
+                                exact rfl
                               · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF]
                                 exact rfl
                         | some declared =>
@@ -239,8 +241,10 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                                     exact hadr
                                   · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF]
                                     exact rfl
-                                  · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF,
+                                  · rw [hguardF]
+                                    simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit,
                                       if_neg hneg, hst_empty]
+                                    exact rfl
                                   · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF]
                                     exact rfl
 
