@@ -3,8 +3,9 @@
   Subject:   SLOTS AS REF CELLS III: ZERO-INITIALISED CONTENTS (PERFECT-MODEL §8.3 items 6, 10).
 
   First reads observe zero (`slotLiesNull`, proved); the `Ref` word lemma
-  (`refLaufErhaeltNull`, proved: an unread location reads `0` until its first write); the
-  open `SlotNullWortAussage` for fresh slot objects; and the pinned root `SlotZellenAussagen`.
+  (`refLaufErhaeltNull`, proved: an unread location reads `0` until its first write);
+  `SlotNullWortAussage` for fresh slot objects (proved by `slotNullWort` via
+  `lauf_ohneCrash`); and the pinned root `SlotZellenAussagen`.
   Builds on `SlotDisziplin` (and through it `SlotZellen`).
 -/
 module
@@ -202,17 +203,87 @@ theorem refLaufErhaeltNull (s : State) (rs : Run) (loc : Loc)
       have hrest : ∀ r ∈ rest, r ≠ .crash := fun r hr => hcrash r (List.mem_cons_of_mem _ hr)
       exact ih (Step.apply s r) hrest hstep k hk
 
-/-- **Zero words for fresh slot objects (open).** The `Ref` image of a disciplined slot trace
+/-- No image step is a crash: every arm of `schritt` emits a memory step. -/
+theorem lauf_ohneCrash (st : SlotStand) (spur : List SlotEreignis)
+    (st' : SlotStand) (rs : List Step)
+    (h : st.lauf spur = some (st', rs)) :
+    ∀ r ∈ rs, r ≠ .crash := by
+  induction spur generalizing st st' rs with
+  | nil =>
+    simp only [lauf_nil_eq] at h
+    cases h
+    intro r hr
+    exact (List.not_mem_nil hr).elim
+  | cons e rest ih =>
+    intro st st' rs h
+    cases hsch : st.schritt e with
+    | none =>
+      simp only [lauf_cons_eq, hsch] at h
+      cases h
+    | some p =>
+      obtain ⟨st1, r0⟩ := p
+      cases h1 : st1.lauf rest with
+      | none =>
+        simp only [lauf_cons_eq, hsch, h1] at h
+        cases h
+      | some q =>
+        obtain ⟨st2, rs1⟩ := q
+        simp only [lauf_cons_eq, hsch, h1] at h
+        cases h
+        intro r hr
+        simp only [List.mem_cons] at hr
+        rcases hr with rfl | hmem
+        · cases e with
+          | alloc c o d =>
+            simp only [schritt_alloc_eq] at hsch
+            cases hall : st.arena.alloc with
+            | halt x =>
+              simp only [hall] at hsch
+              cases hsch
+            | weiter s a =>
+              simp only [hall] at hsch
+              cases hsch
+              intro hcon
+              cases hcon
+          | free c hh o d =>
+            simp only [schritt_free_eq] at hsch
+            split at hsch
+            · next _ =>
+              cases hsch
+              intro hcon
+              cases hcon
+            · next _ =>
+              cases hsch
+          | zugriff c hh o ev d =>
+            simp only [schritt_zugriff_eq] at hsch
+            split at hsch
+            · next _ =>
+              cases hsch
+              intro hcon
+              cases hcon
+            · next _ =>
+              cases hsch
+        · exact ih st1 st2 rs1 h1 r hmem
+
+/-- **Zero words for fresh slot objects.** The `Ref` image of a disciplined slot trace
     starts from the empty state, whose words are all `0` and whose written set is empty; no
     image step is a crash, so `refLaufErhaeltNull` gives: at every prefix, every unwritten
-    slot object reads `0`. The remaining proof step for the prover teams is that no image
-    step is a crash (immediate from `schritt`, which never emits `.crash`). -/
+    slot object reads `0`. Closed by `slotNullWort` below. -/
 def SlotNullWortAussage : Prop :=
   ∀ (st : SlotStand) (spur : List SlotEreignis) (obj : Nat → Nat)
     (st' : SlotStand) (rs : List Step),
     st.lauf spur = some (st', rs) →
     ∀ k loc, loc ∉ ((State.empty fun _ => 0).after (rs.take k)).written →
       ((State.empty fun _ => 0).after (rs.take k)).word loc = 0
+
+/-- **Zero words for fresh slot objects, closed.** The image starts from the empty state
+    and emits no crash, so `refLaufErhaeltNull` applies. -/
+theorem slotNullWort : SlotNullWortAussage := by
+  intro st spur obj st' rs hlauf k loc hloc
+  have hcrash : ∀ r ∈ rs, r ≠ .crash := lauf_ohneCrash st spur st' rs hlauf
+  have h0 : loc ∉ (State.empty fun _ => 0).written →
+      (State.empty fun _ => 0).word loc = 0 := fun _ => rfl
+  exact refLaufErhaeltNull _ _ _ hcrash h0 k hloc
 
 /-- All MK slot statements under one pinned root for the lead's pin measurement. -/
 def SlotZellenAussagen : Prop :=
