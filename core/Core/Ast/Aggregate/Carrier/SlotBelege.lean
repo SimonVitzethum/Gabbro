@@ -15,6 +15,8 @@ public import Mathlib.Tactic.IntervalCases
 public import Core.Sicherheit.Laufkonstruktion
 public import Core.Sicherheit.Praefix
 public import Core.Maschine.Zeitlauf
+public import Core.Ast.Semantik.Elaborierung
+public import Core.Beobachtung.SchrankenBeweise.Kosten.Teile.Eintritt.Laderumgebung
 
 @[expose] public section
 
@@ -302,6 +304,48 @@ theorem demoVorgang_agree :
     rfl
   · next _ =>
     cases hassign'
+
+/-- The `SlotBildSicherAussage` premises hold jointly: the empty stand, the empty trace,
+    the empty `Ref` state and the identity map. The object agreement holds vacuously over
+    the empty trace. -/
+theorem SlotBildSicherAussage.erfuellbar :
+    ∃ (st : SlotStand) (spur : List SlotEreignis) (s : State) (c : Ctx) (obj : Nat → Nat),
+      SlotInvariante st ∧ st.entspricht s c obj ∧ SlotBereichReserviert s obj ∧
+      ObjekteDisjunkt obj ∧ SlotLayoutEingehalten st s obj ∧
+      SpurStimmtMitObj st spur obj ∧ ∃ st' rs, st.lauf spur = some (st', rs) := by
+  refine ⟨SlotStand.leer 0 1 true, [], State.empty fun _ => 0, 0, demoObjOf, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_⟩
+  · exact slotInvariante_leer 0 1 true
+  · exact slotStandLeer_entspricht 0 1 true _ _ _
+  · exact slotStandLeer_reserviert _ _
+  · exact demoObj_disjunkt
+  · exact slotStandLeer_layout 0 1 true _ _
+  · exact trivial
+  · exact ⟨_, _, rfl⟩
+
+/-- The `SlotBildSicherVorgangAussage` premises hold jointly: the empty Vorgang state, the
+    empty trace, the empty `Ref` state and the identity map. -/
+theorem SlotBildSicherVorgangAussage.erfuellbar :
+    ∃ (z : SlotVorgangZustand) (spur : List SlotVorgang) (s : State) (rc : Ctx)
+      (obj : Nat → Nat),
+      SlotVorgangInvariante z ∧ z.stand.entspricht s rc obj ∧ SlotBereichReserviert s obj ∧
+      ObjekteDisjunkt obj ∧ ∃ z' ws rs, z.VorgangLauf spur = some (z', ws, rs) := by
+  refine ⟨SlotVorgangZustand.leer 0 1 true, [], State.empty fun _ => 0, 0, demoObjOf, ?_, ?_,
+    ?_, ?_, ?_⟩
+  · exact vorgangLeer_erhaelt 0 1 true
+  · exact slotStandLeer_entspricht 0 1 true _ _ _
+  · exact slotStandLeer_reserviert _ _
+  · exact demoObj_disjunkt
+  · exact ⟨_, _, _, rfl⟩
+
+/-- The `SlotObjekteAkzeptiertAussage` premises hold jointly: the loader run of
+    `laderUmgebung_nichtErhalten` is an accepted unit with a run. -/
+theorem SlotObjekteAkzeptiertAussage.erfuellbar :
+    ∃ (Em : Maschine.Einheit Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl)
+      (H : Gabbro.Core.Katalog.Umgebung) (ρ : Maschine.Lauf Em),
+      Gabbro.Core.Annahme.Akzeptiert Em ∧ Maschine.Laeufe Em H ρ := by
+  obtain ⟨tree, ρ, s, h⟩ := Gabbro.Core.Beobachtung.laderUmgebung_nichtErhalten mainName
+  exact ⟨_, _, _, h.1, h.2.1⟩
 
 /-- A Vorgang `alloc` step has a memory-safe `Ref` image (positive instance). -/
 theorem slotVorgangAlloc_erfuellbar :

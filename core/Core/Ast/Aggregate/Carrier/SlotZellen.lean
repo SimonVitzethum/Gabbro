@@ -90,13 +90,15 @@ def SlotWortLayout : Nat → Option (Nat × Nat) :=
 
 /-- One slot step and the `Ref` step it reports. A slot holds one word, so every allocation
     has size `1` (typed widths are a later item, §8.3 point 5, and stay out of this module).
-    `none` is the refusal the checker excludes: a full table, or a dead or stale handle,
-    takes no step. -/
+    `none` is the refusal the checker excludes: a full table, a dead or stale handle, a
+    location outside the slot's object, or an access whose type or width is not the slot
+    word's (`0`, `1`) takes no step. The last refusal is the typed-memory leg (§8.3 item 5):
+    only the slot word's own access shape reaches the image. -/
 def SlotStand.schritt (st : SlotStand) : SlotEreignis → Option (SlotStand × Step)
   | .alloc ctx obj dur =>
     match st.arena.alloc with
     | .weiter slot a' =>
-      some ({ st with arena := a', gen := Function.update st.gen slot (st.gen slot + 1), lebend := Function.update st.lebend slot true }, .alloc ctx obj 1 0 .data 0 dur SlotWortLayout false)
+        some ({ st with arena := a', gen := Function.update st.gen slot (st.gen slot + 1), lebend := Function.update st.lebend slot true }, .alloc ctx obj 1 0 .data 0 dur SlotWortLayout false)
     | .halt _ => none
   | .free ctx h obj dur =>
     if h.gueltigIn st then
@@ -104,7 +106,7 @@ def SlotStand.schritt (st : SlotStand) : SlotEreignis → Option (SlotStand × S
         .free ctx (h.cap obj) dur)
     else none
   | .zugriff ctx h obj ev dur =>
-    if h.gueltigIn st ∧ ev.loc = obj then
+    if h.gueltigIn st ∧ ev.loc = obj ∧ ev.ty = 0 ∧ ev.width = 1 then
       some (st, .access ctx (h.cap obj) ev none dur)
     else none
 
@@ -126,7 +128,7 @@ theorem schritt_free_eq (st : SlotStand) (ctx : Ctx) (h : SlotHandle) (obj dur :
 theorem schritt_zugriff_eq (st : SlotStand) (ctx : Ctx) (h : SlotHandle) (obj : Nat)
     (ev : Event) (dur : Nat) :
     st.schritt (.zugriff ctx h obj ev dur) =
-      (if h.gueltigIn st ∧ ev.loc = obj then
+      (if h.gueltigIn st ∧ ev.loc = obj ∧ ev.ty = 0 ∧ ev.width = 1 then
         some (st, .access ctx (h.cap obj) ev none dur) else none) := rfl
 
 /-- The invisible counter reset after the per-slot frees of a `reset`: the table is empty and
@@ -161,7 +163,8 @@ theorem lauf_cons_eq (st : SlotStand) (e : SlotEreignis) (rest : List SlotEreign
         | some (st'', rs) => some (st'', r :: rs) := rfl
 
 /-- The static discipline the checker decides: the trace takes no refused step. Every access
-    names a live slot of the handle's generation; `alloc` never hits a full closed table. -/
+    names a live slot of the handle's generation at its object with the slot word's shape;
+    `alloc` never hits a full closed table. -/
 def SlotSpurGueltig (st : SlotStand) (spur : List SlotEreignis) : Prop :=
   ∃ st' rs, st.lauf spur = some (st', rs)
 
@@ -294,6 +297,30 @@ theorem slotSchritt_zugriff_verweigert (st : SlotStand) (ctx : Ctx) (h : SlotHan
     st.schritt (.zugriff ctx h obj ev dur) = none := by
   unfold SlotStand.schritt
   dsimp only
-  rw [if_neg (fun hcon : h.gueltigIn st ∧ ev.loc = obj => hstale hcon.1)]
+  rw [if_neg (fun hcon : h.gueltigIn st ∧ ev.loc = obj ∧ ev.ty = 0 ∧ ev.width = 1 =>
+    hstale hcon.1)]
+
+/-- **The emission carries the slot word's shape (lemma, no premise).** Every access step
+    the slot run emits names the slot word's type and width (`0`, `1`): the step rule
+    refuses anything else. The memory-safety bridge reads this off the successful step,
+    never from a premise over all events. -/
+theorem schritt_zugriff_bedingung (st : SlotStand) (ctx : Ctx) (h : SlotHandle)
+    (obj : Nat) (ev : Event) (dur : Nat) (st' : SlotStand) (r : Step)
+    (hsch : st.schritt (.zugriff ctx h obj ev dur) = some (st', r)) :
+    h.gueltigIn st ∧ ev.loc = obj ∧ ev.ty = 0 ∧ ev.width = 1 := by
+  simp only [schritt_zugriff_eq] at hsch
+  split at hsch
+  · next hcon => exact hcon
+  · next _ => cases hsch
+
+/-- **A successful `free` step names a usable handle (lemma, no premise).** -/
+theorem schritt_free_bedingung (st : SlotStand) (ctx : Ctx) (h : SlotHandle)
+    (obj : Nat) (dur : Nat) (st' : SlotStand) (r : Step)
+    (hsch : st.schritt (.free ctx h obj dur) = some (st', r)) :
+    h.gueltigIn st := by
+  simp only [schritt_free_eq] at hsch
+  split at hsch
+  · next hcon => exact hcon
+  · next _ => cases hsch
 
 end Gabbro.Core.Ast.Semantik

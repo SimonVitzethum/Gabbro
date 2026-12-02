@@ -4,7 +4,8 @@
 
   The static discipline (`SlotSpurGueltig`), its decidable check (`pruefeSlotSpur`, sound
   and complete) and the safety bridge (discipline implies `MemorySafe` of the `Ref` image;
-  the induction is the open `SlotBildSicherAussage`). Builds on `SlotZellen`.
+  per-step lemmas here, the induction `slotBildSicher` in `SlotBild`). Builds on
+  `SlotZellen`.
 -/
 module
 
@@ -18,7 +19,8 @@ open Gabbro.Core.Ref
 
 /-- The decidable checker over slot traces: walk the slot machine, refuse the first bad step.
     This is the specified decision for stale slot uses (N586), staleness after `reset` (N211)
-    and the same rule for a generated `remove`: a use the walk cannot place is refused. -/
+    and the same rule for a generated `remove`: a use the walk cannot place is refused.
+    An access whose shape is not the slot word's is refused with the step (§8.3 item 5). -/
 def pruefeSlotSpur (st : SlotStand) : List SlotEreignis → Bool
   | [] => true
   | e :: rest =>
@@ -154,22 +156,23 @@ theorem slotFree_bildSicher (st : SlotStand) (s : State) (c : Ctx)
   have hgen' : (h.cap o).gen = cell.gen := hgen
   exact ⟨⟨hmem', cell, hcell, hlive, hgen'⟩, rfl⟩
 
-/-- A slot access reports a memory-safe `Ref` step: usable handle, and the event lies inside
-    the one-word extent. -/
+/-- A slot access reports a memory-safe `Ref` step: the step succeeds, so the handle is
+    usable and the event lies inside the one-word extent with the slot word's shape (read
+    off the successful step by `schritt_zugriff_bedingung`); the layout match then follows
+    from `SlotLayoutEingehalten`. No premise over all events. -/
 theorem slotZugriff_bildSicher (st : SlotStand) (s : State) (c : Ctx)
     (h : SlotHandle) (obj : Nat → Nat) (o : Nat) (ev : Event) (dur : Nat)
-    (hacc : h.gueltigIn st ∧ ev.loc = o)
     (hent : st.entspricht s c obj)
     (hobj : ∀ slot, obj slot = o → slot = h.slot)
     (hobjEq : o = obj h.slot)
-    (hlay : SlotLayoutEingehalten st s obj)
-    (hevTy : ev.ty = 0) (hevW : ev.width = 1) :
+    (hlay : SlotLayoutEingehalten st s obj) :
     ∀ (st' : SlotStand) (r : Step),
       st.schritt (.zugriff c h o ev dur) = some (st', r) → memorySafeAt s r := by
   intro st' r hsch
-  simp only [schritt_zugriff_eq, if_pos hacc] at hsch
+  have hcon := schritt_zugriff_bedingung st c h o ev dur st' r hsch
+  simp only [schritt_zugriff_eq, if_pos hcon] at hsch
   cases hsch
-  have hg := (gueltigIn_iff h st).mp hacc.1
+  have hg := (gueltigIn_iff h st).mp hcon.1
   obtain ⟨cell, hcell, hlive, hg1, hsize, hmem⟩ := hent.1 h.slot hg.2.1
   have hlaypair : cell.layout = SlotWortLayout ∧ cell.exec = false :=
     hlay h.slot hg.2.1 cell hcell
@@ -180,7 +183,7 @@ theorem slotZugriff_bildSicher (st : SlotStand) (s : State) (c : Ctx)
     simp only [SlotHandle.cap, hgen]
   rw [←hobjEq] at hcell
   have heq : (h.cap o).loc = ev.loc := by
-    simp only [SlotHandle.cap, hacc.2]
+    simp only [SlotHandle.cap, hcon.2.1]
   have hmem' : h.cap o ∈ s.held c := by
     rw [hcap, hobjEq]
     exact hmem
@@ -196,23 +199,105 @@ theorem slotZugriff_bildSicher (st : SlotStand) (s : State) (c : Ctx)
       rw [heq]
       exact Nat.sub_self _
     have hlay0 : SlotWortLayout 0 = some (0, 1) := rfl
-    rw [hlaypair.1, hsub, hevTy, hevW, hlay0]
+    rw [hlaypair.1, hsub, hcon.2.2.1, hcon.2.2.2, hlay0]
   have hexecOff : ev.kind.writes = true → cell.exec = false := fun _ => hlaypair.2
   exact ⟨⟨hmem', cell, hcell, hlive, hgen'⟩, cell, hcell, hle', hlt', himp', hlayMatch, hexecOff⟩
 
-/-- **The image of a disciplined trace is memory-safe (open).** With the state
-    correspondence and reservation the §8.4 reference component will carry, every `Ref` step
-    of a disciplined slot trace satisfies `memorySafeAt`. Per-step proved above
+/-- Memory safety composes over cons: the head is safe now, the tail after its step. -/
+theorem memorySafe_cons (s : State) (r : Step) (rs : List Step) :
+    memorySafeAt s r → MemorySafe (Step.apply s r) rs → MemorySafe s (r :: rs) := by
+  intro h1 h2 k st hk
+  cases k with
+  | zero =>
+    simp only [List.getElem?_cons_zero] at hk
+    cases hk
+    exact h1
+  | succ k =>
+    simp only [List.getElem?_cons_succ] at hk
+    have htake : (r :: rs).take (k + 1) = r :: rs.take k := List.take_succ_cons
+    rw [htake]
+    have hafter : State.after s (r :: rs.take k) =
+        State.after (Step.apply s r) (rs.take k) := rfl
+    rw [hafter]
+    exact h2 k st hk
+
+/-- The cell an `alloc` image step creates: size one, the bumped generation, live, carrying
+    the slot word layout and held with write. -/
+def slotAllocZelle (s : State) (c : Ctx) (objC : Nat) : Cell :=
+  { size := 1, owner := s.dom c, gen := (s.cells objC).elim 0 fun cell => cell.gen + 1,
+    label := 0, kind := .data, purpose := 0, state := .live, layout := SlotWortLayout,
+    exec := false }
+
+/-- The capability an `alloc` image step hands out. -/
+def slotAllocCap (s : State) (objC : Nat) : Cap :=
+  { loc := objC, gen := (s.cells objC).elim 0 fun cell => cell.gen + 1, write := true }
+
+/-- The trace's objects agree with the object map: every `alloc` names the map's object
+    for the allocation counter, every `free` and `zugriff` the map's object for its slot.
+    The stand alone cannot place objects — the Vorgang layer resolves them through its
+    allocator (`SlotVorgang.schritt`), so the agreement is a premise here and a lemma
+    there. Without it the statement would be false: a trace naming any other object takes
+    its steps, but the image capability is not held. -/
+def SpurStimmtMitObj (st : SlotStand) : List SlotEreignis → (Nat → Nat) → Prop
+  | [], _ => True
+  | .alloc c objC dur :: rest, obj =>
+    objC = obj st.arena.belegt ∧
+    ∀ st' r, st.schritt (.alloc c objC dur) = some (st', r) →
+      SpurStimmtMitObj st' rest obj
+  | .free c h o dur :: rest, obj =>
+    o = obj h.slot ∧
+    ∀ st' r, st.schritt (.free c h o dur) = some (st', r) →
+      SpurStimmtMitObj st' rest obj
+  | .zugriff c h o ev dur :: rest, obj =>
+    o = obj h.slot ∧
+    ∀ st' r, st.schritt (.zugriff c h o ev dur) = some (st', r) →
+      SpurStimmtMitObj st' rest obj
+
+/-- The empty stand matches the empty `Ref` state under any object map: nothing is live,
+    nothing is allocated, every generation is zero. -/
+theorem slotStandLeer_entspricht (traeger kapazitaet : Nat) (offen : Bool)
+    (dom : Ctx → Domain) (c : Ctx) (obj : Nat → Nat) :
+    (SlotStand.leer traeger kapazitaet offen).entspricht (State.empty dom) c obj := by
+  refine ⟨fun slot hleb => ?_, fun slot hdead cell hcell => ?_, fun slot => ?_⟩
+  · have hfalse : (SlotStand.leer traeger kapazitaet offen).lebend slot = false := rfl
+    rw [hfalse] at hleb
+    cases hleb
+  · have hnone : (State.empty dom).cells (obj slot) = none := rfl
+    rw [hnone] at hcell
+    cases hcell
+  · rfl
+
+/-- The empty `Ref` state reserves nothing. -/
+theorem slotStandLeer_reserviert (dom : Ctx → Domain) (obj : Nat → Nat) :
+    SlotBereichReserviert (State.empty dom) obj := by
+  intro b cell hcell _ slot _
+  have hnone : (State.empty dom).cells b = none := rfl
+  rw [hnone] at hcell
+  cases hcell
+
+/-- The empty stand holds the slot word layout vacuously: no slot is live. -/
+theorem slotStandLeer_layout (traeger kapazitaet : Nat) (offen : Bool)
+    (dom : Ctx → Domain) (obj : Nat → Nat) :
+    SlotLayoutEingehalten (SlotStand.leer traeger kapazitaet offen) (State.empty dom)
+      obj := by
+  intro slot hleb cell hcell
+  have hfalse : (SlotStand.leer traeger kapazitaet offen).lebend slot = false := rfl
+  rw [hfalse] at hleb
+  cases hleb
+
+/-- **The image of a disciplined trace is memory-safe.** With the state correspondence,
+    reservation, layout and object agreement the §8.4 reference component will carry, every
+    `Ref` step of a disciplined slot trace satisfies `memorySafeAt`. Per-step proved above
     (`slotAlloc_bildSicher`, `slotFree_bildSicher`, `slotZugriff_bildSicher`); the induction
-    also needs correspondence preservation per step (M7 with the reference component).
-    Proof sketch: induction over `spur` generalizing `st`/`s`, using the per-step lemmas and
-    preservation of `entspricht`/`SlotBereichReserviert` by image steps (alloc creates the
-    fresh cell with the bumped generation, free marks it freed, access touches neither). -/
+    over the trace (`slotBildSicher` in `SlotBild`) also needs correspondence preservation
+    per step (M7 with the reference component). The shape condition on accesses is no
+    premise: it holds for every emitted access (`schritt_zugriff_bedingung`) and the layout
+    match follows from it with `SlotLayoutEingehalten`. -/
 def SlotBildSicherAussage : Prop :=
   ∀ (st : SlotStand) (spur : List SlotEreignis) (s : State) (c : Ctx) (obj : Nat → Nat),
     SlotInvariante st → st.entspricht s c obj → SlotBereichReserviert s obj →
     ObjekteDisjunkt obj → SlotLayoutEingehalten st s obj →
-    (∀ (ev : Event) (o : Nat), ev.loc = o → ev.ty = 0 ∧ ev.width = 1) →
+    SpurStimmtMitObj st spur obj →
     ∀ (st' : SlotStand) (rs : List Step), st.lauf spur = some (st', rs) →
       MemorySafe s rs
 
