@@ -160,4 +160,122 @@ theorem privatSchrittIdeal {p : Fragment} {P : Katalog.Plattform}
           exact key _ _ himpl haus
 
 
+/-- Entry arguments preserve the recorded definitions. -/
+theorem eintrittArgumente_funktionen {frame : Rahmen} {types : List (Ty .value)}
+    {entry : Rahmen} (h : frame.eintrittArgumente types = some entry) :
+    entry.funktionen = frame.funktionen := by
+  simp only [Rahmen.eintrittArgumente] at h
+  by_cases hnil : types = []
+  · rw [if_pos hnil] at h
+    cases Option.some.inj h
+    rfl
+  · rw [if_neg hnil] at h
+    by_cases hreg : types.all (· == .ownedRegion) && types.length ≤ frame.arrivalRegions.length
+    · rw [if_pos hreg] at h
+      cases Option.some.inj h
+      rfl
+    · rw [if_neg hreg] at h
+      cases h
+
+/-- A start preserves the recorded definitions: every exit halts or calls
+    through the table-preserving call. -/
+theorem auswerten_starte_funktionen {frame : Rahmen} {name : Identifier}
+    {live : Nat → Bool} :
+    (Befehl.auswerten (.starte name) frame live).funktionen = frame.funktionen := by
+  simp only [Befehl.auswerten]
+  dsimp only
+  by_cases hnod : (frame.funktionen.map fun f => f.name.val).Nodup
+  · simp only [hnod, Bool.not_true, if_false]
+    dsimp only
+    cases hrek : frame.funktionen.find? (fun f =>
+        !f.misstAbstieg && Funktion.rekursiv frame.funktionen f) with
+    | none =>
+        dsimp only
+        cases hbad : (frame.funktionen.flatMap Funktion.ruft).find? (fun call =>
+            !(call.passt frame.funktionen)) with
+        | none =>
+            dsimp only
+            cases hfind : Funktion.finde frame.funktionen name with
+            | none =>
+                dsimp only
+            | some target =>
+                dsimp only
+                cases hentry : frame.eintrittArgumente target.parameter with
+                | none =>
+                    dsimp only
+                | some entry =>
+                    dsimp only
+                    have h1 : (entry.ruf name target.parameter target.result).funktionen =
+                        entry.funktionen := rahmen_ruf_funktionen entry name target.parameter target.result
+                    have h2 : entry.funktionen = frame.funktionen :=
+                      eintrittArgumente_funktionen hentry
+                    rw [h1, h2]
+        | some bad =>
+            dsimp only
+    | some f =>
+        dsimp only
+  · simp only [hnod, Bool.not_false, if_true]
+    dsimp only
+
+/-- A top-level head is a definition, a start or the end. -/
+theorem topKopf_form {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
+    {s : Zustand} {c : Kontext} {b : Befehl}
+    (hgut : BesuchtGut code tab (s.lokal c))
+    (hfn : (s.lokal c).funktion = none)
+    (hkopf : kopf code s c = some b) :
+    (∃ name params result globale skip misstAbstieg calls effects,
+      b = .definiere name params result globale skip misstAbstieg calls effects) ∨
+    (∃ name, b = .starte name) ∨
+      b = .ende := by
+  have hpc : code[(s.lokal c).pc]? = some b := kopf_an_pc hkopf
+  rcases hgut hfn with ⟨hfgut, hbesucht⟩
+  rcases hbesucht with ⟨fuel, rest, hrest, hsub⟩ | hende
+  · cases fuel with
+    | zero =>
+        simp only [parseStruktur] at hrest
+        have hne : code[(s.lokal c).pc]? ≠ none := by
+          rw [hpc]
+          exact Option.some_ne_none _
+        rw [if_neg hne] at hrest
+        cases hrest
+    | succ fuel =>
+        simp only [parseStruktur, hpc] at hrest
+        cases hd : defDaten b with
+        | some p =>
+            cases p with
+            | mk name skip =>
+                obtain ⟨params, result, globale, misstAbstieg, ruft, effects, rfl⟩ :=
+                  defDaten_ist hd
+                exact Or.inl ⟨name, params, result, globale, skip, misstAbstieg,
+                  ruft, effects, rfl⟩
+        | none =>
+            cases hs : istStarte b with
+            | true =>
+                obtain ⟨n, rfl⟩ := istStarte_ist hs
+                exact Or.inr (Or.inl ⟨n, rfl⟩)
+            | false =>
+                simp only [hd, hs, if_false] at hrest
+                cases hrest
+  · rw [hende] at hpc
+    exact Or.inr (Or.inr (Option.some.inj hpc))
+
+/-- The recorded body equation for a running frame. -/
+theorem koerper_find {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
+    {s : Zustand} {c : Kontext} {f : Identifier}
+    (hgut : RahmenGut code tab (s.lokal c))
+    (hnodup : (tab.map fun x => x.1.val).Nodup)
+    (hfn : (s.lokal c).funktion = some f)
+    (htab : parseStruktur code 0 (code.length + 1) = some tab) :
+    ∃ f' start len, (parseStruktur code 0 (code.length + 1)).bind
+      (fun t => t.find? fun e => decide (e.1.val = f.val)) = some (f', start, len) ∧
+      start ≤ (s.lokal c).pc ∧ (s.lokal c).pc < start + len := by
+  obtain ⟨f', start, len, hfind, hlo, hhi⟩ := hgut.2.1 f hfn
+  have hmem : (f', start, len) ∈ tab := List.mem_of_find?_eq_some hfind
+  have hval : (f', start, len).1.val = f.val :=
+    decide_eq_true_eq.mp (List.find?_some hfind)
+  have hfind2 : tab.find? (fun e => decide (e.1.val = f.val)) = some (f', start, len) :=
+    tab_find_hit hnodup hmem hval
+  simp only [htab, Option.bind_some]
+  exact ⟨f', start, len, hfind2, hlo, hhi⟩
+
 end Gabbro.Core.Annahme.Klausel.Wirkung
