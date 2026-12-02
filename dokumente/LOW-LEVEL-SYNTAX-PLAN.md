@@ -442,6 +442,16 @@ unload drv else busy;                                                         //
   per supported revision, and the revision field of the blob is checked against them before the update; `Hardware T`
   then holds with the row of the active revision on each core. A blob without a row is refused.
 
+**Model status (separate images).** Separate images including accelerator images are modelled in
+`core/Core/Ast/LowLevel/Exec/SeparateImages/` with the fixed syntax of `SYNTAX.md`: interfaces, images with
+formats (`elf`, `accel`, `module`), per-family images (`for F1, F2`), `implements` with exact signatures,
+family-selected loads into a device space (`load module bytes as I for F into gs`), kernel extraction
+(`k.shade` as `accel_code`), and fence-gated `update`/`unload`. Every rule above is a decided checker
+predicate with an accepted and a refused instance; the link statement covers every composition of the
+program with genuine modules (CPU and accelerator) in any load, exchange and unload order on the shared
+dispatch machine, with no dispatch on writable-mapped code and no dispatch of old code after `unload`.
+Genuineness of the bytes and platform detection stay program logic.
+
 ### 4.10 Compile-time selection: `if (…) then { … } else { … }`
 
 ```gabbro
@@ -794,6 +804,13 @@ linear and tiled texture formats) is built by the program.
 through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
 an outside-software row: its output is checked like every module load (genuine by the program's own hash or
 attestation, §2.1), and no guarantee rests on the row itself.
+- **Model status (separate accelerator images).** Accelerator images are declared per family
+(`image kernels format accel for amd_rdna3, intel_xe2 implements render_kernels { kernel shade; }`) and loaded
+per family into a device space (`load module bytes as render_kernels for amd_rdna3 into gs`); `k.shade` is typed
+accelerator code and dispatches only with an argument record of the same kernel signature, interchangeably
+whether the code comes from the image record or a loaded module. Retirement waits for every dispatch fence
+before unmap and flush of the device translation caches; the shared dispatch machine is reused, no second
+machine exists for this. Modelled with the separate-image statements above.
 - **Ray tracing pipelines (current state).** The declaration
   `raytrace NAME for FAMILY { geometry …; miss M; payload P, attributes A; max depth n; }` binds one hit-program
   body per geometry kind and role (`closest` writes the payload and releases it before the next bounce, `any`
