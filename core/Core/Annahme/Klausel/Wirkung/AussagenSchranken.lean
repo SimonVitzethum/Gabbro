@@ -12,7 +12,7 @@ open Gabbro.Core.Maschine
 
 /-- The checker decides the static call bound from the elaborated body: the
     one-level call cost within the declared steps. -/
-theorem pruefeCost_schranke (p : Programm9) (f : Identifier) (v : vertrag9)
+theorem pruefeCost_schranke (p : Programm9) (f : Identifier) (v : Vertrag9)
     (hvertrag : vertragVon p f = some v) (hok : pruefeCost p f = true) :
     kostenEinfach p.code f + 1 ≤ v.cost := by
   simp only [pruefeCost, hvertrag, Bool.and_eq_true] at hok
@@ -22,7 +22,7 @@ theorem pruefeCost_schranke (p : Programm9) (f : Identifier) (v : vertrag9)
 /-- The checker decides the entry budget from the entry depth and regions:
     the two additional frames of the one call level fit the limit. -/
 theorem pruefeLimit_schranke (p : Programm9) (f : Identifier) (tiefe regionen : Nat)
-    (v : vertrag9) (hvertrag : vertragVon p f = some v)
+    (v : Vertrag9) (hvertrag : vertragVon p f = some v)
     (hok : pruefeLimit p f tiefe regionen = true) :
     tiefe + regionen + 2 ≤ v.limit := by
   simp only [pruefeLimit, hvertrag, Bool.and_eq_true] at hok
@@ -38,7 +38,7 @@ theorem pruefeLimit_schranke (p : Programm9) (f : Identifier) (tiefe regionen : 
     and joint satisfiability below. -/
 def CostCallAussage : Prop :=
   ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : vertrag9),
+    (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeCost p f = true →
     q.code = p.code →
@@ -59,7 +59,7 @@ def costZeug : Programm9 :=
   ⟨zeugCode, [(zeugF, costVertrag)]⟩
 
 def CostErfuellbarAussage : Prop :=
-  ∃ (p : Programm9) (f : Identifier) (v : vertrag9),
+  ∃ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v ∧ pruefeCost p f = true
 
 theorem cost_erfuellbar : CostErfuellbarAussage :=
@@ -69,7 +69,7 @@ def CostAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeCost p f = false
 
 theorem cost_abgelehnt : CostAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 1, 2, ["return", "abort"], [], "code", [.x86_64])]⟩⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 1, 2, ["return", "abort"], [], "code", [.x86_64])]⟩,
     zeugF, rfl⟩
 
 /-- The `limit` leg reading: in every state of a call of `f`, the memory
@@ -78,7 +78,7 @@ theorem cost_abgelehnt : CostAbgelehntAussage :=
     and it meets the bound. The run induction is open work, as for `cost`. -/
 def LimitCallAussage : Prop :=
   ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : vertrag9),
+    (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     q.code = p.code →
     ∀ (tiefe regionen : Nat),
@@ -100,7 +100,7 @@ def limitZeug : Programm9 :=
   ⟨zeugCode, [(zeugF, limitVertrag)]⟩
 
 def LimitErfuellbarAussage : Prop :=
-  ∃ (p : Programm9) (f : Identifier) (v : vertrag9) (tiefe regionen : Nat),
+  ∃ (p : Programm9) (f : Identifier) (v : Vertrag9) (tiefe regionen : Nat),
     vertragVon p f = some v ∧ pruefeLimit p f tiefe regionen = true
 
 theorem limit_erfuellbar : LimitErfuellbarAussage :=
@@ -110,7 +110,7 @@ def LimitAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeLimit p f 0 0 = false
 
 theorem limit_abgelehnt : LimitAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 1, ["return", "abort"], [], "code", [.x86_64])]⟩⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 1, ["return", "abort"], [], "code", [.x86_64])]⟩,
     zeugF, rfl⟩
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
