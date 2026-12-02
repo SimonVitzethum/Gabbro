@@ -1,6 +1,7 @@
 module
 
-public import Core.Ast.Declaration.Grammar
+public import Core.Ast.Declaration.Grammar.Determinism
+public import Core.Ast.Declaration.Grammar.Printing
 
 @[expose] public section
 

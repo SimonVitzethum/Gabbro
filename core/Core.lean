@@ -327,7 +327,10 @@ public import Core.Annahme.Klausel.Vertrag.Vereinbarung
 public import Core.Annahme.Klausel.Vertrag.Auswertung
 public import Core.Annahme.Klausel.Vertrag.Pruefung
 public import Core.Annahme.Klausel.Vertrag.Aussagen
-public import Core.Annahme.Klausel.Vertrag.LaufLink
+public import Core.Annahme.Klausel.Vertrag.LaufWerte
+public import Core.Annahme.Klausel.Vertrag.LaufBraucht
+public import Core.Annahme.Klausel.Vertrag.LaufGibt
+public import Core.Annahme.Klausel.Vertrag.LaufKeeps
 public import Core.Annahme.Klausel.Vertrag.LaufSchritte
 public import Core.Annahme.Klausel.Vertrag.LaufVoll
 public import Core.Annahme.Klausel.Vertrag.LaufAussagen
