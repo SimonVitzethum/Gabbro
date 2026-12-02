@@ -180,7 +180,12 @@ theorem gridDiamond_single_branch (dispatch : AccelDispatchState)
           some laneA := by
           rw [gridGetLane_setLane_other _ _ _ _ (fun heq => hij heq.symm)]
           exact hgetA
-        have s2 := GridStep.single hgetA' hstepA
+        have s2 : GridStep dispatch spaceOf ⟨gridSetLane lanes j
+            { id := laneB.id, state := laneB.state, rest := ((thenB.map fun stmt => (stmt, (uB && condB.uniform))) ++ tailB) }, mem⟩
+            ⟨gridSetLane (gridSetLane lanes j
+              { id := laneB.id, state := laneB.state, rest := ((thenB.map fun stmt => (stmt, (uB && condB.uniform))) ++ tailB) }) i laneA', memA⟩
+            (.single i stepA) evsA :=
+          GridStep.single hgetA' hstepA
         have hcomm := gridSetLane_comm lanes i j laneA'
           { id := laneB.id, state := laneB.state, rest := ((thenB.map fun stmt => (stmt, (uB && condB.uniform))) ++ tailB) } hij
         rw [← hcomm] at s2
@@ -205,7 +210,12 @@ theorem gridDiamond_single_branch (dispatch : AccelDispatchState)
           some laneA := by
           rw [gridGetLane_setLane_other _ _ _ _ (fun heq => hij heq.symm)]
           exact hgetA
-        have s2 := GridStep.single hgetA' hstepA
+        have s2 : GridStep dispatch spaceOf ⟨gridSetLane lanes j
+            { id := laneB.id, state := laneB.state, rest := ((elseB.map fun stmt => (stmt, (uB && condB.uniform))) ++ tailB) }, mem⟩
+            ⟨gridSetLane (gridSetLane lanes j
+              { id := laneB.id, state := laneB.state, rest := ((elseB.map fun stmt => (stmt, (uB && condB.uniform))) ++ tailB) }) i laneA', memA⟩
+            (.single i stepA) evsA :=
+          GridStep.single hgetA' hstepA
         have hcomm := gridSetLane_comm lanes i j laneA'
           { id := laneB.id, state := laneB.state, rest := ((elseB.map fun stmt => (stmt, (uB && condB.uniform))) ++ tailB) } hij
         rw [← hcomm] at s2
@@ -256,7 +266,11 @@ theorem gridDiamond_branch_single (dispatch : AccelDispatchState)
           some laneA := by
           rw [gridGetLane_setLane_other _ _ _ _ (fun heq => hij heq.symm)]
           exact hgetA
-        have s2 := GridStep.branch hgetA' hstepA'
+        have s2 : GridStep dispatch spaceOf ⟨gridSetLane lanes j laneB', memB⟩
+            ⟨gridSetLane (gridSetLane lanes j laneB') i
+              { id := laneA.id, state := laneA.state, rest := ((thenA.map fun stmt => (stmt, (uA && condA.uniform))) ++ tailA) }, memB⟩
+            (.branchStep i) [] :=
+          GridStep.branch hgetA' hstepA'
         have hcomm := gridSetLane_comm lanes i j
           { id := laneA.id, state := laneA.state, rest := ((thenA.map fun stmt => (stmt, (uA && condA.uniform))) ++ tailA) }
           laneB' hij
@@ -282,7 +296,11 @@ theorem gridDiamond_branch_single (dispatch : AccelDispatchState)
           some laneA := by
           rw [gridGetLane_setLane_other _ _ _ _ (fun heq => hij heq.symm)]
           exact hgetA
-        have s2 := GridStep.branch hgetA' hstepA'
+        have s2 : GridStep dispatch spaceOf ⟨gridSetLane lanes j laneB', memB⟩
+            ⟨gridSetLane (gridSetLane lanes j laneB') i
+              { id := laneA.id, state := laneA.state, rest := ((elseA.map fun stmt => (stmt, (uA && condA.uniform))) ++ tailA) }, memB⟩
+            (.branchStep i) [] :=
+          GridStep.branch hgetA' hstepA'
         have hcomm := gridSetLane_comm lanes i j
           { id := laneA.id, state := laneA.state, rest := ((elseA.map fun stmt => (stmt, (uA && condA.uniform))) ++ tailA) }
           laneB' hij
