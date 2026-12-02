@@ -285,7 +285,7 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
 def trivialDecl : Decl :=
   { constDuration := 7, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
     clause := fun _ _ => true,
-    recover := fun _ => true, outside := fun _ => false }
+    recover := fun _ => true, outside := fun _ => false, clearance := fun _ => 0 }
 
 theorem clausesHold_trivial {init : State} {run : Run} : ClausesHold trivialDecl init run := by
   intro k st _
@@ -316,6 +316,13 @@ theorem faithfulAt_access_write {s : State} {c : Ctx} {cap : Cap} {ev : Event} {
     cases h
   · rw [hk] at h
     cases h
+
+/-- An access that stores data of label zero lets no data flow down. -/
+theorem noDownFlowAt_access {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
+    (h : ev.label = 0) : noDownFlowAt s (.access c cap ev a d) := by
+  intro _
+  rw [h]
+  exact Nat.zero_le _
 
 theorem refClausesHoldViolated : ∃ decl init steps, ¬ ClausesHold decl init steps := by
   let decl : Decl := { trivialDecl with clause := fun _ _ => false }
@@ -416,17 +423,17 @@ theorem refSatisfyingRunNonTrivial :
     | succ i =>
         change none = some a at ha
         cases ha
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · apply allSteps_double_of
     · trivial
     · intro cell hc
       change some dataCell = some cell at hc
       cases hc
       decide
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact clausesHold_trivial
   · exact boundsMet_trivial
   · refine allSteps_double_of init allocStep accessStep trivial ⟨rfl, ?_, ?_⟩

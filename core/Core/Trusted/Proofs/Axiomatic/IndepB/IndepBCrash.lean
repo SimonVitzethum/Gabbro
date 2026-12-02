@@ -22,7 +22,7 @@ open Gabbro.Core.Ref
 def hC : Handle := ⟨0, 0, true, 0⟩
 
 /-- The write event used by the crash run. -/
-def eWr : Event := ⟨0, .write, 0, .na, 0, none, 1, 0⟩
+def eWr : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩
 
 /-- The event list for crash-consistency independence: allocation, write, crash. -/
 def evsC : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0, .access hC eWr none 0, .crash]

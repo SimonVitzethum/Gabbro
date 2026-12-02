@@ -1,0 +1,196 @@
+module
+
+public import Core.Trusted.Proofs.Axiomatic.NoRf
+public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
+import Init.Omega
+import Mathlib.Tactic.IntervalCases
+
+/-
+  A consistent run of machine B in which a handle is shared: context 0 creates a cell and shares its
+  handle with context 1. It shows that the share event occurs in a run that satisfies every guarantee.
+-/
+
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- The handle used by the share run. -/
+def hSh : Handle := ⟨0, 0, true, 0⟩
+
+
+/-- The event list for hygiene independence: a key allocation, then a read of it. -/
+def evsSh : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0, .share 0 1 hSh]
+
+/-- The run for hygiene independence. -/
+def xShare : Execution := Execution.ofList evsSh (fun _ => 0)
+
+/-- Every event of the share run is one of its two list entries. -/
+theorem xShare_cases : ∀ i (e : Ev), xShare.event i = some e →
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0) ∨ (i = 1 ∧ e = .share 0 1 hSh) := by
+  intro i e h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0, .share 0 1 hSh] : List Ev)[i]? = some e := h
+  have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
+  interval_cases i
+  · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+    exact Or.inl ⟨rfl, h'.symm⟩
+  · simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h'
+    exact Or.inr ⟨rfl, h'.symm⟩
+
+/-- Membership in the share list is one of the two entries. -/
+theorem xShare_mem_cases : ∀ {e : Ev}, e ∈ evsSh →
+    e = .alloc 0 0 1 0 0 0 .data 0 0 ∨ e = .share 0 1 hSh := by
+  intro e he
+  simp only [evsSh, List.mem_cons, List.not_mem_nil, or_false] at he
+  exact he
+
+/-- An event of the share run lies in its list. -/
+theorem xShare_mem_of {l : Nat} {e : Ev} (h : xShare.event l = some e) : e ∈ evsSh :=
+  List.mem_of_getElem? h
+
+/-- The share run has no synchronisation. -/
+theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
+  intro i j h
+  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
+    ⟨c, c', hi, hj⟩ | ⟨c, c', m, q, hi, hj⟩
+  · have hc := xShare_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩⟩
+    all_goals
+      have hc := xShare_cases _ _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xShare_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xShare_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xShare_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+/-- Happens-before of the share run goes forward. -/
+theorem xShare_hb : ∀ a b, Hb xShare a b → a < b := ofList_hb_lt xShare_noSw
+
+/-- The share run is well formed. -/
+theorem xShare_wf : xShare.WellFormed := ofList_wellFormed _ _ xShare_noSw
+
+/-- Program order of the share run links allocation to the read. -/
+theorem xShare_po01 : xShare.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
+
+/-- The share run ends no cell and loses no handle. -/
+theorem xShare_noEndsLoses : (∀ f base gen, ¬ xShare.Ends f base gen) ∧
+    (∀ c h l, ¬ xShare.Loses c h l) := by
+  constructor
+  · intro f base gen hE
+    simp only [Execution.Ends] at hE
+    rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+      rcases xShare_mem_cases (xShare_mem_of heq) with h | h <;> cases h
+  · intro c h l hL
+    simp only [Execution.Loses] at hL
+    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq <;>
+      rcases xShare_mem_cases (xShare_mem_of heq) with h | h <;> cases h
+
+/-- The share run is spatially safe: it has no access. -/
+theorem xShare_spatial : Spatial xShare := by
+  intro i h e a d hi
+  rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+/-- The share run is temporally safe: it uses no handle, ends no cell and creates one. -/
+theorem xShare_temporal : Temporal xShare := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i ev c h hi hu
+    rcases xShare_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩
+    · exact (hu : False).elim
+    · exact (hu : False).elim
+  · intro f g base gen hf _
+    exact (xShare_noEndsLoses.1 f base gen hf).elim
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
+    obtain ⟨c, dur, heq⟩ := hca
+    obtain ⟨c', dur', heq'⟩ := hcb
+    have ha0 : a = 0 := by
+      rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    have hb0 : b = 0 := by
+      rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    exact ha0.trans hb0.symm
+
+/-- The share run is disjoint and race free. -/
+theorem xShare_disjointRace : Disjoint xShare ∧ RaceFree xShare := by
+  refine ⟨?_, ?_⟩
+  · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+    obtain ⟨c, dur, heq⟩ := ha
+    obtain ⟨c', dur', heq'⟩ := hb
+    have ha0 : a = 0 := by
+      rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    have hb0 : b = 0 := by
+      rcases xShare_cases b _ heq' with ⟨h, _⟩ | ⟨_, heq2⟩
+      · exact h
+      · cases heq2
+    exact absurd (ha0.trans hb0.symm) hne
+  · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+/-- The share run has no pending effects, leaks, grants or shrunk rights. -/
+theorem xShare_noEffectLeak : Current xShare ∧ NoLeak xShare ∧ Confined xShare ∧ RightsShrink xShare := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i h e a d hi
+      rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c m ch r a hi
+      rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c d h a hi
+      rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c h hi hh
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c d h a hi
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c h r hi
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+/-- The share run keeps locks, provenance, time and flows. -/
+theorem xShare_controlFlow :
+    LockDiscipline xShare ∧ AskProvenance xShare ∧ ConstTime xShare 0 ∧ NoDownFlow xShare := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · constructor
+    · intro i c l rank hi
+      rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c l hi
+      rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c m hi
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c a b dur hi
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c m ch r a hi
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+
+/-- The share run keeps cryptographic hygiene, secrets and budgets. -/
+theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare ∧ BudgetsMet xShare (fun _ => some 0) := by
+  refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  · intro i h e a d hi
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c key nonce purpose algo d hi
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c key dest hi
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
+    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · exact ofList_budgetsMet _ 0 0
+      (by intro e he
+          rcases xShare_mem_cases he with rfl | rfl <;> exact le_rfl)
+      (by show (0:ℕ) ≤ 0; omega)
+
+/-- The share run is consistent. -/
+theorem xShare_consistent : Consistent xShare 0 (fun _ => some 0) :=
+  ⟨xShare_wf, xShare_spatial, xShare_temporal, xShare_disjointRace.1, xShare_disjointRace.2,
+    xShare_noEffectLeak.1, xShare_noEffectLeak.2.1, xShare_noEffectLeak.2.2.1, xShare_noEffectLeak.2.2.2,
+    xShare_controlFlow.1, xShare_controlFlow.2.1, xShare_controlFlow.2.2.1, xShare_controlFlow.2.2.2,
+    xShare_rest.1, xShare_rest.2.1, xShare_rest.2.2, required_ofList _ _ rfl, crash_ofList _ _ rfl,
+    exclusive_ofList _ _ rfl, readsFromReal_ofList _ _ rfl⟩
+
+end Gabbro.Core.Axiomatic

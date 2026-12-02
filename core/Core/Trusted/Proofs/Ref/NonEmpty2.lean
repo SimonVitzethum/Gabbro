@@ -134,20 +134,20 @@ theorem refSatisfyingRunAll :
     | succ i =>
         change none = some a at ha
         cases ha
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · apply allSteps_double_of
     · trivial
     · intro cell hc
       change some dataCell = some cell at hc
       cases hc
       decide
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · apply allSteps_double_of <;> change True <;> trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial

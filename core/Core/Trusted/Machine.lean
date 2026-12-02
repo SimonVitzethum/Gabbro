@@ -116,6 +116,9 @@ inductive Step where
   /-- The context reaches a point where the declared clause `id` must hold. The machine reports only the
       point; whether the clause holds is evaluated by the trusted base from the declaration and the state. -/
   | clause (c : Ctx) (id : Nat)
+  /-- `d` gets a copy of the handle; `c` keeps it, so both may use the cell (shared memory, a register
+      window a device and its driver both see). -/
+  | share (c d : Ctx) (cap : Cap)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
@@ -202,7 +205,7 @@ def Step.apply (s : State) : Step → State
   | .quarantine _ via =>
       { s with cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
   | .endCtx c => { s with ended := upd s.ended c true }
-  | .spawn _ c' d => { s with dom := upd s.dom c' d, started := upd s.started c' true }
+  | .spawn _ c' d => { s with dom := upd s.dom c' d, started := upd s.started c' true, ended := upd s.ended c' false }
   | .join .. => s
   | .switchDomain c d => { s with dom := upd s.dom c d }
   | .clockRead .. => s
@@ -239,6 +242,7 @@ def Step.apply (s : State) : Step → State
         unpersisted := s.unpersisted.filter fun w => !decide (w.1 = c ∧ via.loc ≤ w.2 ∧ w.2 < via.loc + size) }
   | .crash => { s with word := s.durable }
   | .clause .. => s
+  | .share _ d cap => { s with held := upd s.held d (cap :: s.held d) }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

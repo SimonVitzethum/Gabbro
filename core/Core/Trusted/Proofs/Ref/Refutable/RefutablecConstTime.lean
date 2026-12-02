@@ -41,20 +41,20 @@ theorem constTime_independent (d : Nat) :
     simp only [ctEqDurAt] at h
     omega
   · exact allSteps_singleton_of init step ⟨⟨cell1, rfl, rfl⟩, ⟨cell2, rfl, rfl⟩⟩
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
   · exact budgetsMet_none
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact boundsMet_trivial
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
 

@@ -92,6 +92,10 @@ inductive Instr where
   | clause (id : Nat)
   /-- The payload of the answer in message register `m` (zero when it holds none), into register `r`. -/
   | msgPayload (r m : Reg)
+  /-- `1` into register `r` when message register `m` holds an answer, else `0`. -/
+  | msgPresent (r m : Reg)
+  /-- Give the context named by register `to` a copy of the handle of register `k`; this context keeps it. -/
+  | share (k to : Reg)
 
 /-- Code: an instruction at each address, and the entry address of every context. -/
 structure Code where

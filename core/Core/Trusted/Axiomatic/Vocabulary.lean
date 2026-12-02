@@ -98,6 +98,8 @@ inductive Ev where
   | crash
   /-- The context reaches a point where the declared clause `id` must hold. -/
   | clause (c : Ctx) (id : Nat)
+  /-- `d` gets a copy of the handle; `c` keeps it. -/
+  | share (c d : Ctx) (h : Handle)
 
 /-- The context that acts in an event. -/
 def Ev.ctx : Ev → Ctx
@@ -128,6 +130,7 @@ def Ev.ctx : Ev → Ctx
   | .persist c .. => c
   | .crash => 0
   | .clause c .. => c
+  | .share c .. => c
 
 /-- The duration an event charges to its context's domain; events without a duration charge nothing. -/
 def Ev.duration : Ev → Nat

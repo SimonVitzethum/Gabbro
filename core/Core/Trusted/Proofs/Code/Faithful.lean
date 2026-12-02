@@ -49,8 +49,8 @@ theorem readsFrom_spec {s : State} {l i : Nat} (h : readsFrom s l = some i) :
 
 /-- A load or swap event built from `readsFrom` is faithful. -/
 theorem faithfulAt_read {s : State} {c : Ctx} {cap : Cap} {kind : AccessKind} {l : Loc} {order : Order}
-    {v width ty : Nat} {a : Option Msg} {d : Nat} (hv : kind = .read → v = s.word l) :
-    faithfulAt s (.access c cap ⟨c, kind, l, order, v, readsFrom s l, width, ty⟩ a d) := by
+    {v width ty lb : Nat} {a : Option Msg} {d : Nat} (hv : kind = .read → v = s.word l) :
+    faithfulAt s (.access c cap ⟨c, kind, l, order, v, readsFrom s l, width, ty, lb⟩ a d) := by
   refine ⟨rfl, ?_, ?_⟩
   · intro i hi
     obtain ⟨w, hw, hwr, hloc, hval⟩ := readsFrom_spec hi
@@ -59,9 +59,9 @@ theorem faithfulAt_read {s : State} {c : Ctx} {cap : Cap} {kind : AccessKind} {l
     exact hv hk
 
 /-- A store event names no write and is a write, so it is faithful. -/
-theorem faithfulAt_write {s : State} {c : Ctx} {cap : Cap} {l : Loc} {order : Order} {v width ty : Nat}
+theorem faithfulAt_write {s : State} {c : Ctx} {cap : Cap} {l : Loc} {order : Order} {v width ty lb : Nat}
     {a : Option Msg} {d : Nat} :
-    faithfulAt s (.access c cap ⟨c, .write, l, order, v, none, width, ty⟩ a d) := by
+    faithfulAt s (.access c cap ⟨c, .write, l, order, v, none, width, ty, lb⟩ a d) := by
   refine ⟨rfl, fun i hi => ?_, fun _ hk => ?_⟩
   · cases hi
   · cases hk
@@ -77,8 +77,8 @@ theorem exec_faithful {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r :
 
 /-- Every step of a code run is faithful: the instruction steps by `exec_faithful`, the outside writes
     because they name no write and are writes. -/
-theorem cstep_faithful {code : Code} {decl : Decl} {dur : Instr → Nat} {u t : Sys Ctl} {e : Option CEv}
-    {r : Step} (h : CStep code decl dur u e t) (he : CEv.emit e = some r) : faithfulAt u.ref r := by
+theorem cstep_faithful {code : Code} {decl : Decl} {dur : Instr → Nat} {conf : Ctx → Bool} {u t : Sys Ctl}
+    {e : Option CEv} {r : Step} (h : CStep code decl dur conf u e t) (he : CEv.emit e = some r) : faithfulAt u.ref r := by
   cases h with
   | act _ _ _ _ _ hx =>
     cases he
@@ -87,7 +87,7 @@ theorem cstep_faithful {code : Code} {decl : Decl} {dur : Instr → Nat} {u t : 
     cases he
     cases r with
     | access c cap ev a dur' =>
-      obtain ⟨_, _, _, hctx, hk, _, hrf, _, _⟩ := ho
+      obtain ⟨_, _, hctx, hk, _, hrf, _, _, _⟩ := ho
       refine ⟨hctx, fun _ hi => ?_, fun _ hr => ?_⟩
       · rw [hrf] at hi
         cases hi

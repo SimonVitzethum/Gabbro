@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
+public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursShare
 
 /-
   Every kind of event occurs in a consistent run: the witness run is consistent and holds each of the
@@ -96,5 +97,6 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | revoke _ _ => exact ⟨occursX, 0, _, occursConsistent, 21, _, occursAtRevoke, rfl⟩
   | erase _ _ => exact ⟨occursX, 0, _, occursConsistent, 13, _, occursAtErase, rfl⟩
   | clause _ _ => exact ⟨occursX, 0, _, occursConsistent, 37, _, occursAtClause, rfl⟩
+  | share _ _ _ => exact ⟨xShare, 0, _, xShare_consistent, 1, _, rfl, rfl⟩
 
 end Gabbro.Core.Axiomatic

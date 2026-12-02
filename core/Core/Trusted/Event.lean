@@ -55,7 +55,8 @@ def AccessKind.writes : AccessKind → Bool
   | .read => false
   | _ => true
 
-/-- An RC11 access event at an address; a read names the write event it reads from. -/
+/-- An RC11 access event at an address; a read names the write event it reads from; `label` is the label
+    of the data a write stores. -/
 structure Event where
   ctx : Ctx
   kind : AccessKind
@@ -65,5 +66,6 @@ structure Event where
   rf : Option Nat
   width : Nat
   ty : Nat
+  label : Nat := 0
 
 end Gabbro.Core.Ref
