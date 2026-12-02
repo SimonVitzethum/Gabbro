@@ -44,7 +44,7 @@ theorem writeFreeRest_setLane (lanes : List GridLane) (i : Nat)
       | succ n =>
           simp only [gridSetLane, List.mem_cons] at hmem
           rcases hmem with rfl | hmem
-          · exact hall head (List.mem_cons.mpr (Or.inl rfl))
+          · exact hall _ (List.mem_cons.mpr (Or.inl rfl))
           · exact ih n (fun l hl => hall l (List.mem_cons.mpr (Or.inr hl))) hmem
 
 
