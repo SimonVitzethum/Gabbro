@@ -122,7 +122,10 @@ theorem kette_aktiv {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
         · rw [hnone] at hkf
           cases hkf
         · have heq : h₂ = f := Option.some.inj (hh2.symm.trans hkf)
-          exact Or.inr (Or.inr ⟨h₁, k₁, k', h₂, hkont1, hk1, hh1dir, hgdir,
+          have hh1f : h₁ ∈ direkteRufe code f := by
+            rw [heq] at hh1dir
+            exact hh1dir
+          exact Or.inr (Or.inr ⟨h₁, k₁, k', h₂, hkont1, hk1, hh1f, hgdir,
             hkont2, hh2, heq⟩)
 
 /-- A named continuation that a running call returns through names the entry:
@@ -174,6 +177,7 @@ theorem kette_huelle_mem {code : List Befehl} {tab : List (Identifier × Nat × 
   · exact huelle_kette.mpr (Or.inr ⟨g, hgdir, hmem_body⟩)
   · have e1 : h₁ = haupt := kette_flach hfakten hkont1 hk1 hgdir
     rw [e1] at hgdir hh1dir
+    rw [← hfeq] at hh1dir
     have e2 : h₂ = haupt := kette_flach hfakten hkont2 hh2 hh1dir
     rw [← e2, hfeq] at hgdir
     exact huelle_kette.mpr (Or.inr ⟨g, hgdir, hmem_body⟩)
