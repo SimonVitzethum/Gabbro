@@ -176,10 +176,9 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         obtain ⟨head, t, heq, hor⟩ := headAfter
         rw [heq] at h
         have hhead := (List.cons.inj h).1
-        rcases hor with rfl | rfl | rfl | rfl <;> exact absurd hhead (by intro h
-          simp only [keyword, openBrace, comma, Token.word.injEq, Token.punctuation.injEq,
-            String.reduceToList, List.cons.injEq, Char.reduceEq, reduceCtorEq, false_and,
-            and_false] at h)
+        rcases hor with rfl | rfl | rfl | rfl <;> exact absurd hhead (by intro h; simp only [keyword, openBrace, comma, Token.word.injEq,
+            Token.punctuation.injEq, String.reduceToList, List.cons.injEq, Char.reduceEq,
+            reduceCtorEq, false_and, and_false] at h)
     | some e =>
         simp only [List.append_assoc]
         refine NeedsReads.printReads (rest := List.map PrintedToken.value (givesPieces gibt) ++
@@ -206,10 +205,9 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         obtain ⟨head, t, heq, hor⟩ := headAfterGives
         rw [heq] at h
         have hhead := (List.cons.inj h).1
-        rcases hor with rfl | rfl | rfl <;> exact absurd hhead (by intro h
-          simp only [keyword, openBrace, comma, Token.word.injEq, Token.punctuation.injEq,
-            String.reduceToList, List.cons.injEq, Char.reduceEq, reduceCtorEq, false_and,
-            and_false] at h)
+        rcases hor with rfl | rfl | rfl <;> exact absurd hhead (by intro h; simp only [keyword, openBrace, comma, Token.word.injEq,
+            Token.punctuation.injEq, String.reduceToList, List.cons.injEq, Char.reduceEq,
+            reduceCtorEq, false_and, and_false] at h)
     | some e =>
         simp only [List.append_assoc]
         refine GivesReads.printReads (rest := List.map PrintedToken.value (keepsPieces haelt) ++
@@ -232,10 +230,9 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         obtain ⟨head, t, heq, hor⟩ := headAfterKeeps
         rw [heq] at h
         have hhead := (List.cons.inj h).1
-        rcases hor with rfl | rfl <;> exact absurd hhead (by intro h
-          simp only [keyword, openBrace, comma, Token.word.injEq, Token.punctuation.injEq,
-            String.reduceToList, List.cons.injEq, Char.reduceEq, reduceCtorEq, false_and,
-            and_false] at h)
+        rcases hor with rfl | rfl <;> exact absurd hhead (by intro h; simp only [keyword, openBrace, comma, Token.word.injEq,
+            Token.punctuation.injEq, String.reduceToList, List.cons.injEq, Char.reduceEq,
+            reduceCtorEq, false_and, and_false] at h)
     | cons n ns =>
         simp only [List.append_assoc]
         refine KeepsReads.printReads (rest := List.map PrintedToken.value (inducPieces folge) ++
@@ -244,19 +241,17 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         intro tail h
         rw [heq] at h
         have hhead := (List.cons.inj h).1
-        rcases hor with rfl | rfl <;> exact absurd hhead (by intro h
-          simp only [keyword, openBrace, comma, Token.word.injEq, Token.punctuation.injEq,
-            String.reduceToList, List.cons.injEq, Char.reduceEq, reduceCtorEq, false_and,
-            and_false] at h)
+        rcases hor with rfl | rfl <;> exact absurd hhead (by intro h; simp only [keyword, openBrace, comma, Token.word.injEq,
+            Token.punctuation.injEq, String.reduceToList, List.cons.injEq, Char.reduceEq,
+            reduceCtorEq, false_and, and_false] at h)
   · cases folge with
     | nat =>
         refine .absent fun tail h => ?_
         obtain ⟨t, hbody⟩ := bodyHead
         rw [hbody] at h
-        exact absurd (List.cons.inj h).1 (by intro h
-          simp only [keyword, openBrace, comma, Token.word.injEq, Token.punctuation.injEq,
-            String.reduceToList, List.cons.injEq, Char.reduceEq, reduceCtorEq, false_and,
-            and_false] at h)
+        exact absurd (List.cons.inj h).1 (by intro h; simp only [keyword, openBrace, comma, Token.word.injEq,
+            Token.punctuation.injEq, String.reduceToList, List.cons.injEq, Char.reduceEq,
+            reduceCtorEq, false_and, and_false] at h)
     | lex =>
         simp only [inducPieces, List.map_cons, List.map_nil, printInduc_value, printLex_value,
           List.cons_append, List.nil_append]
