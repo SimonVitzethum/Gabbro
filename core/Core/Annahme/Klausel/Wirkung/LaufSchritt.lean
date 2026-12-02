@@ -3,6 +3,7 @@ module
 public import Core.Annahme.Klausel.Wirkung.LaufGut
 public import Core.Annahme.Klausel.Wirkung.Erhaltung
 public import Core.Annahme.Klausel.Wirkung.Inversion
+public import Core.Annahme.Klausel.Wirkung.LaufStart
 
 @[expose] public section
 

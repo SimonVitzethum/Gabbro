@@ -132,7 +132,6 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
         dsimp only
         exact halt_erhalt _ _ rfl
   · simp only [hnod, not_false, if_true]
-    dsimp only
     exact halt_erhalt _ _ rfl
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
