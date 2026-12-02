@@ -96,15 +96,14 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · generalize (rtTraceStep s head).1 = midR
-        generalize (rtTraceStep s head).2 = outR
-        cases hhead
-        have hev := rtTraceStep_eval s head midR outR hstep hchan
+      · cases hhead
+        have hev := rtTraceStep_eval s head (rtTraceStep s head).1
+          (rtTraceStep s head).2 hstep hchan
         by_cases hAdmF : traceAdmissible s head.tlas = false
         · simp only [evaluateTrace, if_pos hAdmF] at hev
           injection hev with hev
           simp only [Prod.mk.injEq] at hev
-          have hout : outR = RtOutcome.elseChannel head.handler := hev.2.symm
+          have hout : (rtTraceStep s head).2 = RtOutcome.elseChannel head.handler := hev.2.symm
           rw [hout] at hchan
           simp only [RtOutcome.channel, reduceCtorEq] at hchan
           exact False.elim hchan
@@ -172,11 +171,7 @@ theorem rtMemoryIsolation_run : RtMemoryIsolationRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · simp only [Prod.mk.injEq] at hhead
-        have hpre : pre = s := hhead.1
-        have hout : out = (rtTraceStep s head).2 := hhead.2.2.2
-        rw [hpre]
-        rw [hout] at hchan
+      · cases hhead
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
         exact (rtMemoryIsolation).1 s head.tlas head.geom head.isClosest
