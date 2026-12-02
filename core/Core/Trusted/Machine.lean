@@ -47,6 +47,8 @@ structure Cell where
   kind : Kind
   purpose : Nat
   state : CellState
+  layout : Nat → Option (Nat × Nat)
+  exec : Bool
 
 /-- A handle: the authority to the allocation at `loc` in one generation. `rights` is a bit set of
     additional rights (beyond `write`); `protect` may only shrink it. -/
@@ -67,6 +69,7 @@ structure Msg where
 /-- One step: it records an event; nothing is checked. `authBy` is the answer that authorises an effect. -/
 inductive Step where
   | alloc (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (purpose : Nat) (dur : Nat)
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool)
   | free (c : Ctx) (via : Cap) (dur : Nat)
   /-- An access through the handle `via`. -/
   | access (c : Ctx) (via : Cap) (ev : Event) (authBy : Option Msg) (dur : Nat)
@@ -110,6 +113,10 @@ inductive Step where
   | persist (c : Ctx) (via : Cap)
   /-- A crash: every cell falls back to its durable contents. -/
   | crash
+  /-- The context reaches the point where the declared clause `id` must hold; `holds` is its value in the current state. -/
+  | clause (c : Ctx) (id : Nat) (holds : Bool)
+  /-- A declared bound of kind `kind` (cost, time, stack, memory, hold time) with its measured use and its limit. -/
+  | bound (c : Ctx) (kind : Nat) (used limit : Nat)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
@@ -154,11 +161,13 @@ def State.empty (dom : Ctx → Domain) : State where
 
 /-- The duration a step charges to the domain of its context; steps without a duration charge zero. -/
 def Step.dur : Step → Nat
-  | .alloc _ _ _ _ _ _ d => d
+  | .alloc _ _ _ _ _ _ d _ _ => d
   | .free _ _ d => d
   | .access _ _ _ _ d => d
   | .crypto _ _ _ _ _ d => d
   | .ctEq _ _ _ d => d
+  | .clause _ _ _ => 0
+  | .bound _ _ _ _ => 0
   | _ => 0
 
 /-- Charge the duration of a step to the domain of its context. -/
@@ -168,12 +177,12 @@ def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
 /-- The state after one step. A new allocation starts with all its words zero, so no data of an
     earlier owner of the same addresses is visible through it. -/
 def Step.apply (s : State) : Step → State
-  | .alloc c base size label kind purpose dur =>
+  | .alloc c base size label kind purpose dur layout exec =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
       ({ s with
         cells := upd s.cells base (some
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
-            state := .live })
+            state := .live, layout := layout, exec := exec })
         word := fun l => if base ≤ l ∧ l < base + size then 0 else s.word l
         written := s.written.filter fun l => !decide (base ≤ l ∧ l < base + size)
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }).charge c dur
@@ -227,6 +236,8 @@ def Step.apply (s : State) : Step → State
         durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then s.word l else s.durable l
         unpersisted := s.unpersisted.filter fun w => !decide (w.1 = c ∧ via.loc ≤ w.2 ∧ w.2 < via.loc + size) }
   | .crash => { s with word := s.durable }
+  | .clause .. => s
+  | .bound .. => s
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step
