@@ -76,8 +76,8 @@ theorem beispielUmgebung_gross :
 /-- Substitution pairs only mention argument terms. -/
 theorem ersetzPaareAux_snd_mem : ∀ (m : Nat) (ts : List Term) (p : Nat × Term),
     p ∈ ersetzPaareAux m ts → p.2 ∈ ts := by
-  intro ts
-  induction ts with
+  intro m ts
+  induction ts generalizing m with
   | nil =>
       intro p hmem
       exact (List.not_mem_nil hmem).elim
@@ -185,8 +185,8 @@ theorem brauchtSchritt_foldl_mono (eintraege : List VertragEintrag) :
     ∀ (sites : List CallSite) (cur out : List VC),
       sites.foldl (brauchtSchritt eintraege) (some cur) = some out →
       ∀ x ∈ cur, x ∈ out := by
-  intro sites
-  induction sites with
+  intro sites cur
+  induction sites generalizing cur with
   | nil =>
       intro out hfold x hmem
       simp only [List.foldl_nil] at hfold
@@ -219,13 +219,13 @@ theorem brauchtVC_foldl_mem (eintraege : List VertragEintrag) :
     brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length e.parameters.length
       argTerms φ (sigOfScopeTotal site.scope) entrySig = some vc →
     vc ∈ out := by
-  intro sites
-  induction sites with
+  intro sites init
+  induction sites generalizing init with
   | nil =>
-      intro _ _ _ _ hmem _ _ _ _ _ _ _ _ _ _
+      intro out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       exact (List.not_mem_nil hmem).elim
   | cons hd tl ih =>
-      intro init out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
+      intro out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       simp only [List.foldl_cons] at hfold
       rcases List.mem_cons.mp hmem with rfl | hmemTl
       · cases init with
