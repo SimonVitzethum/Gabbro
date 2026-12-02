@@ -38,7 +38,6 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
   simp only [Befehl.auswerten]
   by_cases hnod : (frame.funktionen.map fun f => f.name.val).Nodup
   · simp only [hnod, not_true, if_false]
-    dsimp only
     cases hrek : frame.funktionen.find? (fun f =>
         !f.misstAbstieg && Funktion.rekursiv frame.funktionen f) with
     | none =>
