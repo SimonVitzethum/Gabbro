@@ -78,7 +78,7 @@ theorem Surface.FunctionArgs.printReads (args : Surface.FunctionArgs before) (re
     obtain ⟨_, _, head, hor⟩ := measureHead
     rw [head] at same
     have hhead := (List.cons.inj same).1
-    rcases hor with rfl | rfl | rfl | rfl | rfl | rfl <;> exact absurd hhead (by decide))
+    rcases hor with rfl | rfl | rfl | rfl | rfl | rfl <;> exact absurd hhead (by intro h; cases h))
   have measureRead : MeasureReads (functionScope before parameters) afterEffects measure afterMeasure := by
     cases measure with
     | none =>
@@ -88,7 +88,7 @@ theorem Surface.FunctionArgs.printReads (args : Surface.FunctionArgs before) (re
         change afterMeasure = keyword "decreases" :: tail at same
         rw [head] at same
         have hhead := (List.cons.inj same).1
-        rcases hor with rfl | rfl | rfl | rfl | rfl <;> exact absurd hhead (by decide)
+        rcases hor with rfl | rfl | rfl | rfl | rfl <;> exact absurd hhead (by intro h; cases h)
     | some m =>
         have blocked : ¬ Continues 0 afterMeasure := by
           obtain ⟨_, _, head, hor⟩ := vertragHead
