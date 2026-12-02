@@ -1,0 +1,84 @@
+module
+
+public import Core.Trusted.Proofs.AB.SimBase
+
+/-
+  A step of a context of A that records nothing is a silent step of B with agreeing controls, given what B's
+  `take` and `pick` need at the context's next event: the newest answer A finds is the newest receipt that
+  happens before that event, and every handle A holds is held there.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-- What B's `take` needs at the next event `n` of `c`, from the newest answers A finds. -/
+def TakeFacts (evs : List Ev) (domB : Ctx → Nat) (c : Ctx) (τ n : Nat) (newest : Nat → Option Msg) : Prop :=
+  ∀ q, (∀ m, newest q = some m → ∃ j, j < τ ∧ evs[j]? = some (.recv c (toMessage m)) ∧ m.qid = q ∧
+      Hb (Execution.ofList evs domB) j n ∧
+      ∀ j' msg', (Execution.ofList evs domB).event j' = some (.recv c msg') → msg'.qid = q →
+        Hb (Execution.ofList evs domB) j' n → j' = j ∨ Hb (Execution.ofList evs domB) j' j) ∧
+    (newest q = none → ∀ j msg, (Execution.ofList evs domB).event j = some (.recv c msg) → msg.qid = q →
+      ¬ Hb (Execution.ofList evs domB) j n)
+
+theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {l' : Ctl}
+    {evs : List Ev} {domB : Ctx → Nat} {τ n : Nat} {t : TCtl}
+    (hx : Exec hw s c l d i none l') (hrel : CtlRel evs c τ l t)
+    (htake : TakeFacts evs domB c τ n (newestReceived s c))
+    (hpick : ∀ cap ∈ s.held c, (Execution.ofList evs domB).Holds c (toHandle cap) n) :
+    ∃ t', Silent (Execution.ofList evs domB) hw.hash c n t i t' ∧ CtlRel evs c τ l' t' := by
+  cases hx with
+  | const r v => exact ⟨_, Silent.const r v, (hrel.set r v 0).next⟩
+  | arith o r a b =>
+    refine ⟨_, Silent.arith o r a b, ?_⟩
+    rw [← hrel.reg, ← hrel.lab]
+    exact (hrel.set _ _ _).next
+  | jump k => exact ⟨_, Silent.jump k, hrel.jump k⟩
+  | branchTaken r k h => exact ⟨_, Silent.branchTaken r k (by rw [← hrel.reg]; exact h), hrel.jump k⟩
+  | branchNext r k h => exact ⟨_, Silent.branchNext r k (by rw [← hrel.reg]; exact h), hrel.next⟩
+  | take m q =>
+    obtain ⟨hsome, hnone⟩ := htake (l.reg q)
+    cases hn : newestReceived s c (l.reg q) with
+    | none =>
+      refine ⟨_, Silent.takeNone m q (fun j msg he hq hb => hnone hn j msg he (by rw [hrel.reg]; exact hq) hb), ?_⟩
+      exact hrel.take m none none (Or.inl ⟨rfl, rfl⟩)
+    | some m0 =>
+      obtain ⟨j, hj, hev, hq, hb, hmax⟩ := hsome m0 hn
+      refine ⟨_, Silent.take m q j (toMessage m0) hev (by rw [← hrel.reg]; exact hq) hb
+        (fun j' msg' he hq' hb' => hmax j' msg' he (by rw [hrel.reg]; exact hq') hb'), ?_⟩
+      exact hrel.take m (some m0) (some (j, toMessage m0)) (Or.inr ⟨m0, j, rfl, rfl, hj, hev⟩)
+  | pick k i =>
+    cases hp : (s.held c)[l.reg i]? with
+    | none => exact ⟨_, Silent.pickNone k i, hrel.withCap k noCap⟩
+    | some cap =>
+      exact ⟨_, Silent.pick k i (toHandle cap) (hpick cap (List.mem_of_getElem? hp)), hrel.withCap k cap⟩
+  | hash r a b =>
+    refine ⟨_, Silent.hash r a b, ?_⟩
+    rw [← hrel.reg, ← hrel.lab]
+    exact (hrel.set _ _ _).next
+  | msgPayload r m =>
+    refine ⟨_, Silent.msgPayload r m, ?_⟩
+    have hv : (t.msg m).elim 0 (fun p => p.2.payload) = (l.msg m).elim 0 Msg.payload ∧
+        (t.msg m).elim 0 (fun p => p.2.label) = (l.msg m).elim 0 Msg.label := by
+      rcases hrel.msg m with ⟨h1, h2⟩ | ⟨msg, j, h1, h2, _, _⟩
+      · rw [h1, h2]
+        exact ⟨rfl, rfl⟩
+      · rw [h1, h2]
+        exact ⟨rfl, rfl⟩
+    rw [hv.1, hv.2]
+    exact (hrel.set _ _ _).next
+  | msgPresent r m =>
+    refine ⟨_, Silent.msgPresent r m, ?_⟩
+    have hv : (t.msg m).isSome = (l.msg m).isSome := by
+      rcases hrel.msg m with ⟨h1, h2⟩ | ⟨msg, j, h1, h2, _, _⟩
+      · rw [h1, h2]
+        rfl
+      · rw [h1, h2]
+        rfl
+    rw [hv]
+    exact (hrel.set _ _ _).next
+
+end Gabbro.Core.AB
