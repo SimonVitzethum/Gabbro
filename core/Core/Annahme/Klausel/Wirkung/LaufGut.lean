@@ -379,11 +379,9 @@ theorem vollGut_gleiche {code : List Befehl} {tab : List (Identifier × Nat × N
     have hnone_old : old.funktion = none := hfn.symm.trans hnone
     obtain ⟨-, hdisj⟩ := hbesucht hnone_old
     rcases hdisj with ⟨fuel, rest, hrest, hsub⟩ | h
-    · left
-      rw [hpc]
+    · rw [hpc]
       exact ⟨fuel, rest, hrest, hsub⟩
-    · right
-      rw [hpc]
+    · rw [hpc]
       exact h
 
 /-- Top-level steps preserve full goodness: definitions extend the table on
