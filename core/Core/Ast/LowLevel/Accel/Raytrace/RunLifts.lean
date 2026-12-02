@@ -101,15 +101,17 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
           (rtTraceStep s head).2 hstep hchan
         cases hAdm : traceAdmissible s head.tlas with
         | false =>
-            simp only [evaluateTrace, eq_self_iff_true, hAdm,
-              if_true] at hev
-            injection hev with hev
-            simp only [Prod.mk.injEq] at hev
-            have hout : (rtTraceStep s head).2 = RtOutcome.elseChannel
-              head.handler := hev.2.symm
-            rw [hout] at hchan
-            simp only [RtOutcome.channel, reduceCtorEq] at hchan
-            exact False.elim hchan
+            have hFalse : False := by
+              simp only [evaluateTrace, eq_self_iff_true, hAdm,
+                if_true] at hev
+              injection hev with hev
+              simp only [Prod.mk.injEq] at hev
+              have hout : (rtTraceStep s head).2 =
+                  RtOutcome.elseChannel head.handler := hev.2.symm
+              rw [hout] at hchan
+              simp only [RtOutcome.channel, reduceCtorEq] at hchan
+              exact hchan
+            exact False.elim hFalse
         | true =>
             have hCond : (traceAdmissible s head.tlas = false) = False := by
               simp only [hAdm, reduceCtorEq]
