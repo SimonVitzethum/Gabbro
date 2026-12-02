@@ -33,7 +33,8 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
     (q : Nat) (hle : pos ≤ q)
     (hdef : ∃ name params result globale skip misstAbstieg ruft effects,
       code[q]? = some (.definiere name params result globale skip misstAbstieg ruft effects)) :
-    (∃ name skip, code[q]? = some (.definiere name _ _ _ skip _ _ _) ∧
+    (∃ name params result globale skip misstAbstieg ruft effects,
+      code[q]? = some (.definiere name params result globale skip misstAbstieg ruft effects) ∧
       (name, q + 1, skip - 1) ∈ tab) ∨
     (∃ e ∈ tab, e.2.1 ≤ q ∧ q < e.2.1 + e.2.2) := by
   induction fuel generalizing pos tab q with
@@ -75,7 +76,7 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
                 have e2 : skip' = skip := congrArg Prod.snd (Option.some.inj hdd)
                 subst e1
                 subst e2
-                exact Or.inl ⟨_, _, hq, List.mem_cons_self⟩
+                exact Or.inl ⟨_, _, _, _, _, _, _, _, hq, List.mem_cons_self⟩
               · have hgt : pos < q := by omega
                 by_cases hbody : q < pos + skip
                 · exact Or.inr ⟨(name, pos + 1, skip - 1), List.mem_cons_self,
@@ -84,8 +85,8 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
                   have hle' : pos + skip ≤ q := by omega
                   have hrec := ih _ _ htab' q hle' hdef
                   rcases hrec with hleft | hright
-                  · obtain ⟨name, sk, hq, hmem⟩ := hleft
-                    exact Or.inl ⟨name, sk, hq, List.mem_cons_of_mem _ hmem⟩
+                  · obtain ⟨name, params, result, globale, sk, mm, ruf, eff, hq, hmem⟩ := hleft
+                    exact Or.inl ⟨name, params, result, globale, sk, mm, ruf, eff, hq, List.mem_cons_of_mem _ hmem⟩
                   · obtain ⟨e, hmem, hlo, hhi⟩ := hright
                     exact Or.inr ⟨e, List.mem_cons_of_mem _ hmem, hlo, hhi⟩
           | none =>
