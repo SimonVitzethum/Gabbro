@@ -51,8 +51,14 @@ theorem consumeChecked_gap : ConsumeCheckedRejectedAussage := by
       = .antwort replyErr := by
     change atomar .x86_64 (sichtErr 0 z1.verlauf) frageLesen = .antwort replyErr
     simpa only [sichtErr] using atomarErr
+  have hmem : frageEvt1 ∈ z1.fragen := List.Mem.head _
+  have heple : z1.epoche ≤ frageEvt1.cut := Nat.le_refl _
+  have hcut : frageEvt1.cut ≤ arrivalErr.cut := Nat.le_refl _
+  have hctx : frageEvt1.context = arrivalErr.context := rfl
+  have hqi : frageEvt1.questionInstance = arrivalErr.questionInstance := rfl
+  have hqq : frageEvt1.question = arrivalErr.question := rfl
   have hwit : ∃ q ∈ z1.fragen, z1.epoche ≤ q.cut ∧ arrivalErr.zu q :=
-    ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, rfl, rfl, rfl, rfl⟩
+    ⟨frageEvt1, hmem, heple, ⟨hcut, hctx, hqi, hqq⟩⟩
   have huniq : ∀ e ∈ z1.antworten, e.questionInstance ≠ arrivalErr.questionInstance := by
     intro e absent
     exact (List.not_mem_nil absent).elim
@@ -205,8 +211,14 @@ theorem consumeOrdered_gap : ConsumeOrderedRejectedAussage := by
       = .antwort replyOk := by
     change atomar .x86_64 (sichtOk 0 z2.verlauf) frageLesen = .antwort replyOk
     simpa only [sichtOk] using atomarOk
+  have hmemA : frageEvtA ∈ z2.fragen := List.Mem.head _
+  have hepleA : z2.epoche ≤ frageEvtA.cut := Nat.le_refl _
+  have hcutA : frageEvtA.cut ≤ arrivalA.cut := Nat.le_refl _
+  have hctxA : frageEvtA.context = arrivalA.context := rfl
+  have hqiA : frageEvtA.questionInstance = arrivalA.questionInstance := rfl
+  have hqqA : frageEvtA.question = arrivalA.question := rfl
   have hwitA : ∃ q ∈ z2.fragen, z2.epoche ≤ q.cut ∧ arrivalA.zu q :=
-    ⟨frageEvtA, List.Mem.head _, Nat.le_refl _, rfl, rfl, rfl, rfl⟩
+    ⟨frageEvtA, hmemA, hepleA, ⟨hcutA, hctxA, hqiA, hqqA⟩⟩
   have huniqA : ∀ e ∈ z2.antworten, e.questionInstance ≠ arrivalA.questionInstance := by
     intro e absent
     exact (List.not_mem_nil absent).elim
@@ -218,9 +230,14 @@ theorem consumeOrdered_gap : ConsumeOrderedRejectedAussage := by
       = .antwort replyOk := by
     change atomar .x86_64 (sichtOk 1 midA.verlauf) frageLesen = .antwort replyOk
     simpa only [sichtOk] using atomarOk
+  have hmemB : frageEvtB ∈ midA.fragen := List.Mem.tail _ (List.Mem.head _)
+  have hepleB : midA.epoche ≤ frageEvtB.cut := Nat.le_refl _
+  have hcutB : frageEvtB.cut ≤ arrivalB.cut := Nat.zero_le 1
+  have hctxB : frageEvtB.context = arrivalB.context := rfl
+  have hqiB : frageEvtB.questionInstance = arrivalB.questionInstance := rfl
+  have hqqB : frageEvtB.question = arrivalB.question := rfl
   have hwitB : ∃ q ∈ midA.fragen, midA.epoche ≤ q.cut ∧ arrivalB.zu q :=
-    ⟨frageEvtB, List.Mem.tail _ (List.Mem.head _), Nat.le_refl _, Nat.zero_le 1,
-      rfl, rfl, rfl⟩
+    ⟨frageEvtB, hmemB, hepleB, ⟨hcutB, hctxB, hqiB, hqqB⟩⟩
   have huniqB : ∀ e ∈ midA.antworten, e.questionInstance ≠ arrivalB.questionInstance := by
     intro e mem
     have harr : midA.antworten = [arrivalA] := rfl
@@ -328,8 +345,14 @@ theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
       = .antwort replyOk := by
     change atomar .x86_64 (sichtOk 0 z3.verlauf) frageLesen = .antwort replyOk
     simpa only [sichtOk] using atomarOk
+  have hmemG : frageEvt1 ∈ z3.fragen := List.Mem.head _
+  have hepleG : z3.epoche ≤ frageEvt1.cut := Nat.le_refl _
+  have hcutG : frageEvt1.cut ≤ arrivalOk1.cut := Nat.le_refl _
+  have hctxG : frageEvt1.context = arrivalOk1.context := rfl
+  have hqiG : frageEvt1.questionInstance = arrivalOk1.questionInstance := rfl
+  have hqqG : frageEvt1.question = arrivalOk1.question := rfl
   have hwitG : ∃ q ∈ z3.fragen, z3.epoche ≤ q.cut ∧ arrivalOk1.zu q :=
-    ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, rfl, rfl, rfl, rfl⟩
+    ⟨frageEvt1, hmemG, hepleG, ⟨hcutG, hctxG, hqiG, hqqG⟩⟩
   have huniqG : ∀ e ∈ z3.antworten, e.questionInstance ≠ arrivalOk1.questionInstance := by
     intro e absent
     exact (List.not_mem_nil absent).elim
@@ -356,7 +379,13 @@ theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
   refine ⟨E3, _, _, 1, middle3, last3, spurConsume1, c1, arrivalOk1, run,
     ⟨between, ⟨_, lab⟩, after⟩, used3, guard3, consumeArrived ready3, ?_, ?_, ?_⟩
   · exact Nat.lt_succ_self _
-  · refine ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, rfl, rfl, rfl, rfl⟩
+  · have hmemP : frageEvt1 ∈ middle3.fragen := List.Mem.head _
+    have hcutP : frageEvt1.cut ≤ arrivalOk1.cut := Nat.le_refl _
+    have hctxP : frageEvt1.context = arrivalOk1.context := rfl
+    have hqiP : frageEvt1.questionInstance = arrivalOk1.questionInstance := rfl
+    have hqqP : frageEvt1.question = arrivalOk1.question := rfl
+    have hctxP2 : frageEvt1.context = c1.nummer := rfl
+    exact ⟨frageEvt1, hmemP, ⟨hcutP, hctxP, hqiP, hqqP⟩, hctxP2⟩
   · intro t' vor' nach' spur' h1 h2 _ _ _
     have impossible : False := by omega
     exact impossible.elim
