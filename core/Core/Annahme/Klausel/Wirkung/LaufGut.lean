@@ -371,6 +371,7 @@ theorem vollGut_gleiche {code : List Befehl} {tab : List (Identifier × Nat × N
       exact hgut.1 hnone_old
     · intro f hf
       have hf_old : old.funktion = some f := hfn.symm.trans hf
+      rw [hpc]
       exact hgut.2.1 f hf_old
     · rw [hst]
       exact hgut.2.2
@@ -445,7 +446,7 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
     have hbeh := hbg hfn
     have hpar : ∃ fuel rest, parseStruktur code (s.lokal c).pc fuel = some rest ∧
         ∀ e ∈ rest, e ∈ tab := by
-      rcases hbeh with h | h
+      rcases hbeh with ⟨-, h | h⟩
       · exact h
       · rw [h] at hpc
         cases Option.some.inj hpc
