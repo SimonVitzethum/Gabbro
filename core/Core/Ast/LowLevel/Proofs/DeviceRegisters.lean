@@ -274,7 +274,7 @@ theorem register_regelSicher : RegisterRegelSicherAussage := by
     clear traceShape
     cases step with
     | issue _ _ =>
-      cases spur with
+      cases trace with
       | mk _ _ =>
         obtain ⟨rahmen, _, _, v, aktion, _, zustand⟩ := execute
         cases aktion with
@@ -291,7 +291,7 @@ theorem register_regelSicher : RegisterRegelSicherAussage := by
         have ha : a' = answer := Option.some.inj (used.1.symm.trans ready)
         subst ha
         exact evidenz
-      · cases spur with
+      · cases trace with
         | mk _ _ =>
           obtain ⟨rahmen, _, _, v, aktion, _, zustand⟩ := execute
           cases aktion with
