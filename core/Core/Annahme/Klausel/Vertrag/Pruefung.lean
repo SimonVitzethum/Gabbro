@@ -433,7 +433,7 @@ theorem dropsGehen_namen : ∀ (u : UnitBody before after)
           · have hnm : nm = args.1.name := congrArg Prod.fst hmem
             have hm : m = args.1.measure.isSome := congrArg Prod.snd hmem
             subst hnm; subst hm
-            rw [hhead]
+            rw [hhead, Bool.true_or]
           · exact ih _ htail _ _ mem
       | constant | record | tagged | table | effectGroup | environment =>
           simp only [dropsGehen, fnMass] at h mem ⊢
@@ -467,7 +467,6 @@ theorem pruefeDrops_bedeutet (u : Ast.Unit) (h : pruefeDrops u = true)
     (name : Identifier) (hrec : istRekursiv (ruftAufEinheit u.2) name.val = true) :
     ∃ m : Bool, (∃ id : Identifier, id.val = name.val ∧ (id, m) ∈ fnMass u.2) ∧ m = true := by
   unfold istRekursiv at hrec
-  simp only [erreichbarNamen] at hrec
   obtain ⟨kante, hmem, hcond⟩ := List.any_eq_true.mp hrec
   simp only [Bool.and_eq_true] at hcond
   obtain ⟨hsrc, -⟩ := hcond
