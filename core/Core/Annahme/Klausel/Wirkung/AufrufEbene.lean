@@ -167,13 +167,13 @@ theorem kette_huelle_mem {code : List Befehl} {tab : List (Identifier × Nat × 
     have hpc : code[(s.lokal c).pc]? = some b := kopf_an_pc hkopf
     exact koerper_mem hfind hpc hlo hhi
   rcases hfall with rfl | hgdir | ⟨h₁, _, _, h₂, hkont1, hk1, hh1dir, hgdir, hkont2, hh2, rfl⟩
-  · exact huelle_mem_links hmem_body
-  · exact huelle_mem_rechts hgdir hmem_body
+  · exact huelle_kette.mpr (Or.inl hmem_body)
+  · exact huelle_kette.mpr (Or.inr ⟨g, hgdir, hmem_body⟩)
   · have e1 : h₁ = haupt := kette_flach hfakten hkont1 hk1 hgdir
     subst e1
     have e2 : h₂ = haupt := kette_flach hfakten hkont2 hh2 hh1dir
     subst e2
-    exact huelle_mem_rechts hgdir hmem_body
+    exact huelle_kette.mpr (Or.inr ⟨g, hgdir, hmem_body⟩)
 
 /-- The run invariant over the frame stack: along an ideal run whose start
     state is fully good and whose every step preserves full goodness, every

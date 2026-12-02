@@ -219,7 +219,7 @@ theorem rufStellenAux_filterMap {body : List Befehl} {k : Nat}
 theorem direkteRufe_leer {code : List Befehl} {h : Identifier}
     (hempty : rufStellen (koerperVon code h) = []) :
     direkteRufe code h = [] := by
-  unfold direkteRufe rufStellen at hempty ⊢
+  simp only [direkteRufe, rufStellen] at hempty ⊢
   exact rufStellenAux_filterMap hempty
 
 /-- Collapse of the call hull (Kollaps): under the one-level discipline the
@@ -233,16 +233,8 @@ theorem huelle_kollaps {code : List Befehl} {tab : List (Identifier × Nat × Na
     rcases hfakten.blaetter _ hmem with hval | hleer
     · exact (hne hval).elim
     · exact direkteRufe_leer hleer
-  apply List.ext
-  intro b
-  rw [huelle_kette]
-  constructor
-  · intro h
-    rcases h with h | ⟨g, hg, _⟩
-    · exact h
-    · rw [hempty] at hg
-      cases hg
-  · intro h
-    exact Or.inl h
+  have hnil : (direkteRufe code g).flatMap (koerperVon code) = [] := by
+    rw [hempty]
+  simp only [huelleKoerper, hnil, List.append_nil]
 
 end Gabbro.Core.Annahme.Klausel.Wirkung

@@ -198,17 +198,6 @@ def direkteRufe (code : List Befehl) (f : Identifier) : List Identifier :=
 def huelleKoerper (code : List Befehl) (f : Identifier) : List Befehl :=
   koerperVon code f ++ (direkteRufe code f).flatMap (koerperVon code)
 
-theorem huelle_mem_links {code : List Befehl} {f : Identifier}
-    {b : Befehl} (h : b ∈ koerperVon code f) :
-    b ∈ huelleKoerper code f :=
-  List.mem_append.mpr (Or.inl h)
-
-theorem huelle_mem_rechts {code : List Befehl} {f g : Identifier}
-    {b : Befehl} (hg : g ∈ direkteRufe code f)
-    (h : b ∈ koerperVon code g) :
-    b ∈ huelleKoerper code f :=
-  List.mem_append.mpr (Or.inr (List.mem_flatMap.mpr ⟨g, hg, h⟩))
-
 /-- The placement section of a name: `code` is the whole image range, every
     other name is empty. The loader placement itself is open work. -/
 def abschnittVonName (s : String) : Nat × Nat :=
