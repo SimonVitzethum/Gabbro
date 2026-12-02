@@ -197,6 +197,74 @@ def NI (runs : Run → Prop) : Prop :=
   ∀ r₁ r₂, runs r₁ → runs r₂ → lowInputs r₁ = lowInputs r₂ →
     lowOutputs r₁ <+: lowOutputs r₂ ∨ lowOutputs r₂ <+: lowOutputs r₁
 
+/-- A declared clause holds at the point it is reached. -/
+def clausesHoldAt : Step → Prop
+  | .alloc _ _ _ _ _ _ _ _ _ => True
+  | .free _ _ _ => True
+  | .access _ _ _ _ _ => True
+  | .send _ _ _ _ _ => True
+  | .recv _ _ => True
+  | .grant _ _ _ _ => True
+  | .quarantine _ _ => True
+  | .endCtx _ => True
+  | .spawn _ _ _ => True
+  | .join _ _ => True
+  | .switchDomain _ _ => True
+  | .clockRead _ _ => True
+  | .crypto _ _ _ _ _ _ => True
+  | .wrap _ _ _ => True
+  | .lockAcquire _ _ _ => True
+  | .lockRelease _ _ => True
+  | .ask _ _ => True
+  | .ctEq _ _ _ _ => True
+  | .protect _ _ _ => True
+  | .fence _ _ => True
+  | .revoke _ _ => True
+  | .erase _ _ => True
+  | .mark _ _ => True
+  | .require _ _ => True
+  | .persist _ _ => True
+  | .crash => True
+  | .clause _ _ holds => holds = true
+  | .bound _ _ _ _ => True
+
+/-- Declared clauses hold in a run: every step satisfies `clausesHoldAt` in the state before it. -/
+def ClausesHold (init : State) (steps : Run) : Prop := AllSteps init steps clausesHoldAt
+
+/-- A declared bound is met. -/
+def boundsMetAt : Step → Prop
+  | .alloc _ _ _ _ _ _ _ _ _ => True
+  | .free _ _ _ => True
+  | .access _ _ _ _ _ => True
+  | .send _ _ _ _ _ => True
+  | .recv _ _ => True
+  | .grant _ _ _ _ => True
+  | .quarantine _ _ => True
+  | .endCtx _ => True
+  | .spawn _ _ _ => True
+  | .join _ _ => True
+  | .switchDomain _ _ => True
+  | .clockRead _ _ => True
+  | .crypto _ _ _ _ _ _ => True
+  | .wrap _ _ _ => True
+  | .lockAcquire _ _ _ => True
+  | .lockRelease _ _ => True
+  | .ask _ _ => True
+  | .ctEq _ _ _ _ => True
+  | .protect _ _ _ => True
+  | .fence _ _ => True
+  | .revoke _ _ => True
+  | .erase _ _ => True
+  | .mark _ _ => True
+  | .require _ _ => True
+  | .persist _ _ => True
+  | .crash => True
+  | .clause _ _ _ => True
+  | .bound _ _ used limit => used ≤ limit
+
+/-- Declared bounds are met in a run: every step satisfies `boundsMetAt` in the state before it. -/
+def BoundsMet (init : State) (steps : Run) : Prop := AllSteps init steps boundsMetAt
+
 /-- No conjunct is decoration: every property is violated by some run, and one non-empty run satisfies
     all trace guarantees together. -/
 def RefNonEmptyStatement : Prop :=
