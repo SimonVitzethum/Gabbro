@@ -916,7 +916,7 @@ def blaetterRein (code : List Befehl) (haupt : Identifier) : Bool :=
 
 /-- The entry function never calls itself. -/
 def hauptNichtSelbst (code : List Befehl) (haupt : Identifier) : Bool :=
-  !((((rufStellen (koerperVon code haupt)).map fun s => s.2.val).contains haupt.val))
+  decide (haupt.val ∉ ((rufStellen (koerperVon code haupt)).map fun s => s.2.val))
 
 def istRueckkehr : Befehl → Bool
   | .rueckVoid => true
