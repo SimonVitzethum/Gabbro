@@ -196,13 +196,17 @@ theorem auswerten_starte_funktionen {frame : Rahmen} {name : Identifier}
             cases hfind : Funktion.finde frame.funktionen name with
             | none =>
                 dsimp only
+                rfl
             | some target =>
                 dsimp only
                 cases hentry : frame.eintrittArgumente target.parameter with
                 | none =>
                     dsimp only
+                    rfl
                 | some entry =>
                     dsimp only
+                    show (entry.ruf name target.parameter target.result).funktionen =
+                      frame.funktionen
                     have h1 : (entry.ruf name target.parameter target.result).funktionen =
                         entry.funktionen := rahmen_ruf_funktionen entry name target.parameter target.result
                     have h2 : entry.funktionen = frame.funktionen :=
@@ -210,9 +214,12 @@ theorem auswerten_starte_funktionen {frame : Rahmen} {name : Identifier}
                     rw [h1, h2]
         | some bad =>
             dsimp only
+            rfl
     | some f =>
         dsimp only
+        rfl
   · simp only [hnod, not_false, if_true]
+    rfl
 
 /-- A top-level head is a definition, a start or the end. -/
 theorem topKopf_form {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
