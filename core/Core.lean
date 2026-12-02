@@ -328,6 +328,8 @@ public import Core.Annahme.Klausel.Vertrag.Auswertung
 public import Core.Annahme.Klausel.Vertrag.Pruefung
 public import Core.Annahme.Klausel.Vertrag.Aussagen
 public import Core.Annahme.Klausel.Vertrag.LaufLink
+public import Core.Annahme.Klausel.Vertrag.LaufSchritte
+public import Core.Annahme.Klausel.Vertrag.LaufVoll
 public import Core.Annahme.Klausel.Vertrag.LaufAussagen
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
