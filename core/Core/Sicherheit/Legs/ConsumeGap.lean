@@ -5,8 +5,11 @@
               transition consuming a foreign answer, the vacuous old-leg check at
               that transition, and the violated new-leg conjunct. The checker must
               refuse every program with such a transition: the old leg cannot see
-              it. The good case (a checked, undisturbed consumption) is jointly
-              satisfiable.
+              it. The check gap targets the proved check leg; the order gap targets
+              the proved order head together with the interval finding
+              (`ConsumeIntervalRun`): a newer arrival on the checked object slips
+              between check and use. The good case (a checked, undisturbed
+              consumption) is jointly satisfiable.
 -/
 module
 

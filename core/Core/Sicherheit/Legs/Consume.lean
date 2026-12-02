@@ -9,9 +9,13 @@
                  arrived answer);
                * every consumption cites an answer that carries its commit evidence
                  (`ConsumeCheckedRun`: `Antwort.commitGueltig`);
-               * every consumption happens after the check of the same answer, and no
-                 foreign writer touches the checked data between the check and the
-                 consumption (`ConsumeOrderedRun`).
+               * every consumption happens after the check of the same answer
+                 (`ConsumeOrderedRun`: arrival before consumption with provenance
+                 from an issued question);
+               * no foreign writer touches the checked data between the check and
+                 the consumption (`ConsumeIntervalRun`: no overlapping foreign
+                 arrival, commit or consumption in between — a model-side finding,
+                 not a proved leg).
 
               This module adds the missing leg, stated over the model run and read against
               the legs of the trusted base (`Ref.askProvenanceAt`, `Ref.toctouFreeAt`):
@@ -19,13 +23,15 @@
                 (`ConsumedAt`: the consumption counter advances for the next arrived answer);
               * every consumption cites an answer that carries its commit evidence
                 (`ConsumeCheckedAussage`: `Antwort.commitGueltig`);
-              * every consumption happens after the check of the same answer, and no
-                foreign writer touches the checked data between the check and the
-              consumption (`ConsumeOrderedAussage`: arrival cut strictly before the
-              consumption cut, provenance from an issued question, no overlapping
-              foreign arrival, commit or consumption in between). `ToctouFrei` carries
-              both legs per run (`ConsumeCheckedRun`, `ConsumeOrderedRun`); the two
-              Aussagen below are their global forms.
+              * every consumption happens after the check of the same answer
+                (`ConsumeOrderedAussage`: arrival cut strictly before the
+                consumption cut, with provenance from an issued question);
+              * no foreign writer touches the checked data between the check and the
+                consumption (`ConsumeIntervalAussage`: no overlapping foreign
+                arrival, commit or consumption in between — a model-side finding,
+                not part of `ToctouFrei`). `ToctouFrei` carries the check leg and
+              the order leg per run (`ConsumeCheckedRun`, `ConsumeOrderedRun`); the
+              three Aussagen below are their global forms, plus the finding.
               The trusted base has no consume event and no check-then-consume order
               conjunct (`Ref.Step` has `recv` and effect steps with `authBy`, but nothing
               links a check to a later use across an interval with foreign writers):
@@ -33,9 +39,9 @@
               (a use cites the newest answer received by its own context), and the
               missing interval conjunct is reported as a finding (see the module report).
 
-              Nothing pinned is changed: the new leg is a conjunction proposal for the
-              integration: the two Aussagen below state the global form of the legs
-              that `ToctouFrei` carries per run.
+              Nothing pinned is changed: the new legs are a conjunction proposal for the
+              integration: the Aussagen below state the global forms of the legs
+              that `ToctouFrei` carries per run, plus the interval finding.
 -/
 module
 
@@ -65,12 +71,22 @@ def ConsumeCheckedAussage : Prop :=
     (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
     (ρ : Lauf E), ConsumeCheckedRun E ρ
 
-/-- **Every consumption happens after the check of the same answer, with no foreign
-    writer in between.** The global form of `ConsumeOrderedRun`. -/
+/-- **Every consumption happens after the check of the same answer.** The global
+    form of `ConsumeOrderedRun`: arrival before consumption with provenance from
+    an issued question. -/
 def ConsumeOrderedAussage : Prop :=
   ∀ (L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type) [DecidableEq L]
     (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
     (ρ : Lauf E), ConsumeOrderedRun E ρ
+
+/-- **No foreign writer between check and consumption.** The global form of
+    `ConsumeIntervalRun`. Model-side finding: the trusted base has no consume
+    event and no such interval conjunct, so this statement stays beside the
+    proved legs and is not part of `ToctouFrei`. -/
+def ConsumeIntervalAussage : Prop :=
+  ∀ (L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type) [DecidableEq L]
+    (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
+    (ρ : Lauf E), ConsumeIntervalRun E ρ
 
 /-- The per-run legs imply their step form. -/
 theorem consumeChecked_step {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
@@ -90,11 +106,20 @@ theorem consumeOrdered_step {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Typ
     (ueb : Uebergang E ρ t vor spur nach) {c : Kontext} {a : AntwortEreignis}
     (used : ConsumedAt vor nach c a) :
     a ∈ vor.antworten ∧ a.cut < t ∧
-      (∃ q, q ∈ vor.fragen ∧ a.zu q ∧ q.context = c.nummer) ∧
-      ∀ t' (vor' nach' : Zustand L Ort Wert Raum Lok Grund) (spur' : SchrittSpur Ort Wert),
-        a.cut < t' → t' < t → Uebergang E ρ t' vor' spur' nach' →
-        ∀ neu, NeueWirkungen vor' nach' spur' neu →
-          ¬ ForeignTouches vor' nach' c a spur' neu :=
+      ∃ q, q ∈ vor.fragen ∧ a.zu q ∧ q.context = c.nummer :=
+  h t vor spur nach ueb c a used
+
+/-- The per-run interval leg implies its step form. -/
+theorem consumeInterval_step {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
+    {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form} {ρ : Lauf E}
+    (h : ConsumeIntervalRun E ρ) {t : Nat} {vor : Zustand L Ort Wert Raum Lok Grund}
+    {spur : SchrittSpur Ort Wert} {nach : Zustand L Ort Wert Raum Lok Grund}
+    (ueb : Uebergang E ρ t vor spur nach) {c : Kontext} {a : AntwortEreignis}
+    (used : ConsumedAt vor nach c a) :
+    ∀ t' (vor' nach' : Zustand L Ort Wert Raum Lok Grund) (spur' : SchrittSpur Ort Wert),
+      a.cut < t' → t' < t → Uebergang E ρ t' vor' spur' nach' →
+      ∀ neu, NeueWirkungen vor' nach' spur' neu →
+        ¬ ForeignTouches vor' nach' c a spur' neu :=
   h t vor spur nach ueb c a used
 
 /-- The Ref message of a consumed answer: its question instance decides currency. -/

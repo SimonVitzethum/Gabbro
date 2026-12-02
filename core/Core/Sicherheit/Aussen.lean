@@ -76,16 +76,26 @@ def ConsumeCheckedRun (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form
   ∀ t vor spur nach, Uebergang E ρ t vor spur nach → ∀ c a, ConsumedAt vor nach c a →
     Antwort.commitGueltig E.maschine.katalog.plattform a.question a.reply
 
-/-- **Every consumption happens after the check of the same answer, with no foreign
-    writer in between** (per run): the answer arrived before the consumption cut,
-    it answers an issued question of the consuming context (the `askProvenance`
-    shape), and no transition strictly between the arrival cut and the consumption
-    cut touches its checked objects. -/
+/-- **Every consumption happens after the check of the same answer.**
+    The answer arrived before the consumption cut and answers an issued question
+    of the consuming context (the `askProvenance` shape). The undisturbed interval
+    (no foreign writer between check and consumption) is stated separately
+    (`ConsumeIntervalRun`): it has no counterpart in the trusted base and stays a
+    model-side finding (PERFECT-MODEL §4, Befund Trusted). -/
 def ConsumeOrderedRun (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
     (ρ : Lauf E) : Prop :=
   ∀ t vor spur nach, Uebergang E ρ t vor spur nach → ∀ c a, ConsumedAt vor nach c a →
     a ∈ vor.antworten ∧ a.cut < t ∧
-    (∃ q, q ∈ vor.fragen ∧ a.zu q ∧ q.context = c.nummer) ∧
+    ∃ q, q ∈ vor.fragen ∧ a.zu q ∧ q.context = c.nummer
+
+/-- **No foreign writer touches the checked data between check and consumption.**
+    No transition strictly between the arrival cut and the consumption cut touches
+    the consumed answer's checked objects (no overlapping foreign arrival, commit
+    or consumption). Model-side finding: the trusted base has no consume event
+    and no such interval conjunct. -/
+def ConsumeIntervalRun (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
+    (ρ : Lauf E) : Prop :=
+  ∀ t vor spur nach, Uebergang E ρ t vor spur nach → ∀ c a, ConsumedAt vor nach c a →
     ∀ t' (vor' nach' : Zustand L Ort Wert Raum Lok Grund) (spur' : SchrittSpur Ort Wert),
       a.cut < t' → t' < t → Uebergang E ρ t' vor' spur' nach' →
       ∀ neu, NeueWirkungen vor' nach' spur' neu →

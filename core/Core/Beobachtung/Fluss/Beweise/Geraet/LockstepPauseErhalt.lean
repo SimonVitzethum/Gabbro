@@ -193,7 +193,7 @@ theorem geraete_pause_erhalt (locals : Umgebung scope) (d : Denotation k scope) 
                         exact (keinSchritt₁ (.kontext c₂ w₂, spur₁') (some n₁') (by
                           rw [hz₁]
                           exact Lauffolge.schritt step₁)).elim
-                    | @consume owned₂ answer₂ pending₂ ready₂ sameQuestion₂ =>
+                    | @consume owned₂ answer₂ pending₂ ready₂ sameQuestion₂ evidenz₂ =>
                         obtain ⟨spur₁', u₁', n₁', regel₁, aus₁, _, _, _, _, _, _, _, _⟩ :=
                           geraete_consume_transport (locals := locals) (d := d)
                             (vergleich := vergleich.symm) (t := t) (binding := binding)
@@ -202,7 +202,7 @@ theorem geraete_pause_erhalt (locals : Umgebung scope) (d : Denotation k scope) 
                             (spur₁ := spur') (answer := answer₂)
                             hkoppUmkehr hz₂ hz₁
                             (Gabbro.Core.Ast.Semantik.Beobachtung.QuellzustandGleich.symm quell₁₂)
-                            regel₂' ruleEq aus₂' rfl rfl owned₂ pending₂ ready₂ sameQuestion₂
+                            regel₂' ruleEq aus₂' rfl rfl owned₂ pending₂ ready₂ sameQuestion₂ evidenz₂
                         have step₁ : ImplSchritt E.einrichtung E.system E.katalog ρ₁.hw t s₁
                             (.kontext c₂ w₂, spur₁') n₁' :=
                           .kontext keinAbsturz₁ bereit₁ regel₁ aus₁

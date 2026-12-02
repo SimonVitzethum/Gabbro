@@ -105,7 +105,7 @@ theorem fragmentGrenzen {p : Fragment} (platform : Plattform)
     rw [Ast.Semantik.laden_offen (kanaele := p.oeffentlicheKanaele start)] at h
     split at h
     · cases h
-      refine ⟨rfl, rfl, rfl, ?_⟩
+      refine ⟨rfl, rfl, rfl, rfl, ?_⟩
       exact zugriffInvariantenAusPruefung platform tab _ (fun q hq => startOk q hq)
     · cases h
   · intro hw t a vor spur nach step vorSicher
