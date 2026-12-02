@@ -256,4 +256,37 @@ theorem kopf_fall (code : List Befehl) (pos fuel : Nat)
               · simp only [hst, ite_false] at h
                 cases h
 
+
+/-- The static checker facts packaged for every run invariant. -/
+theorem struktur_fakten {code : List Befehl} {haupt : Identifier}
+    {tab : List (Identifier × Nat × Nat)}
+    (hhaupt : starteZiel code = some haupt)
+    (htab : parseStruktur code 0 (code.length + 1) = some tab)
+    (hstruct : strukturGeprueft code = true) : StrukturFakten code tab haupt := by
+  simp only [strukturGeprueft, hhaupt, htab, Bool.and_eq_true] at hstruct
+  obtain ⟨hcode, hende, hblaetter, hselbst, hnamen⟩ := hstruct
+  refine ⟨htab, hhaupt, ?_, ?_, ?_, ?_, ?_⟩
+  · intro e he
+    exact (List.all_eq_true.mp hcode) e he
+  · intro e he
+    have hmem := (List.all_eq_true.mp hende) e he
+    match hrev : (koerperVon code e.1).reverse with
+    | [] =>
+        simp only [hrev] at hmem
+        cases hmem
+    | last :: rest =>
+        simp only [hrev] at hmem
+        exact ⟨last, rest, hrev, hmem⟩
+  · intro e he
+    have hmem := (List.all_eq_true.mp hblaetter) e he
+    simp only [Bool.or_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hmem
+    rcases hmem with h | h
+    · exact Or.inl h
+    · exact Or.inr h
+  · have hmem := decide_eq_true_eq.mp hselbst
+    exact hmem
+  · have hmem := decide_eq_true_eq.mp hnamen
+    exact hmem
+
+
 end Gabbro.Core.Annahme.Klausel.Wirkung
