@@ -306,7 +306,7 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
           cases hd : first with
           | function fn ordinary params result valid measure body distinct returns effects vertrag =>
               have nonseq := declFunction_letzte_nichtSeq first
-                  ⟨fn, ordinary, params, result, valid, measure, body, distinct, returns, effects, hd⟩
+                  ⟨fn, ordinary, params, result, valid, measure, body, distinct, returns, effects, vertrag, hd⟩
               exact (nonseq b (by simpa only [hd] using last) seq).elim
           | _ =>
               simp only [hd, declRestProfil] at hleft
