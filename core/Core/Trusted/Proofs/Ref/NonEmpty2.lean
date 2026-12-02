@@ -157,7 +157,8 @@ theorem refSatisfyingRunAll :
 
 theorem refNonEmpty2 : RefNonEmptyStatement2 := by
   refine ⟨refLockDisciplineViolated, refAskProvenanceViolated, refConstTimeViolated,
-    refRightsOnlyShrinkViolated, refRequiredViolated, refCrashConsistentViolated, ?_⟩
+    refRightsOnlyShrinkViolated, refRequiredViolated, refCrashConsistentViolated,
+    refClausesHoldViolated, refBoundsMetViolated, ?_⟩
   rcases refSatisfyingRunAll with ⟨init, steps, h⟩
   exact ⟨init, steps, h⟩
 

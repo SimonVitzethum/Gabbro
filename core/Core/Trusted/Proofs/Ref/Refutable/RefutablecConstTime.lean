@@ -23,7 +23,8 @@ theorem constTime_independent (d : Nat) :
     ∃ init run, ¬ ConstTime d init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
       LockDiscipline init run ∧ AskProvenance init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
-      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run := by
+      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run ∧
+      ClausesHold init run ∧ BoundsMet init run := by
   let cell1 : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun _ => none, exec := false }
@@ -34,7 +35,7 @@ theorem constTime_independent (d : Nat) :
   let init : State :=
     { State.empty (fun _ => 0) with
       cells := fun l => if l = 1 then some cell1 else if l = 2 then some cell2 else none }
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [ctEqDurAt] at h
@@ -52,6 +53,8 @@ theorem constTime_independent (d : Nat) :
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
   · exact budgetsMet_none
   · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
 
 end Gabbro.Core.Ref
