@@ -210,8 +210,7 @@ def GridDrfScRefusedAussage : Prop :=
 /-- Soundness of the static race check: every grid run of an accepted kernel
     from the launch is race-free. The checker accepts only write-free
     bodies, and only an issued destination ever writes shared memory, so no
-    run emits a write event and no two events conflict. Open: the run
-    invariant that every executed instruction comes from the body. -/
+    run emits a write event and no two events conflict. -/
 def PerfRaceCheckSoundAussage : Prop :=
   ∀ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
     (body : PerfBody),
@@ -223,10 +222,16 @@ def PerfRaceCheckSoundAussage : Prop :=
       GridRun dispatch spaceOf (gridInit ids mkState body mem) fin r →
       gridEventsRaceFree (gridRunEvents r)
 
+theorem perfRaceCheckSound : PerfRaceCheckSoundAussage := by
+  intro kernel dispatch body hacc spaceOf ids mkState mem fin r hrun
+  simpa [gridInit, gridInitLanes] using
+    (perfRaceCheckSound_core kernel dispatch body hacc spaceOf ids mkState mem fin r
+      (by simpa [gridInit, gridInitLanes] using hrun))
+
 /-- DRF-SC over the grid for a checked kernel: like `GridDrfScAussage`, but
-    without the race-freedom premise. From the soundness above, the joint
-    event list of any two runs is write-free and hence race-free, so the
-    strip induction applies. Open: follows from the soundness statement. -/
+    without the race-freedom premise. The accepted kernel is write-free, so
+    the joint event list of any two runs is race-free and the strip
+    induction applies. -/
 def GridDrfScCheckedAussage : Prop :=
   ∀ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
     (body : PerfBody),
@@ -242,6 +247,42 @@ def GridDrfScCheckedAussage : Prop :=
       GridRun dispatch spaceOf (gridInit ids mkState body mem) fin₂ r₂ →
       gridRunComplete fin₂ →
       fin₁ = fin₂ ∧ fin₁.mem = fin₂.mem
+
+theorem gridDrfScChecked : GridDrfScCheckedAussage := by
+  intro kernel dispatch body hacc
+  have hconv := perfCheck_accepted_convergent kernel dispatch body hacc
+  refine ⟨hconv, ?_⟩
+  intro spaceOf ids mkState mem fin₁ fin₂ r₁ r₂ hdist hR₁ hdone₁ hR₂ hdone₂
+  have hfree : gridEventsRaceFree (gridRunEvents r₁ ++ gridRunEvents r₂) := by
+    have hfree₁ := perfRaceCheckSound kernel dispatch body hacc spaceOf ids mkState mem fin₁ r₁ hR₁
+    have hfree₂ := perfRaceCheckSound kernel dispatch body hacc spaceOf ids mkState mem fin₂ r₂ hR₂
+    have hsub₁ : ∀ e ∈ gridRunEvents r₁, e ∈ gridRunEvents r₁ ++ gridRunEvents r₂ := by
+      intro e he; exact List.mem_append.mpr (Or.inl he)
+    have hsub₂ : ∀ e ∈ gridRunEvents r₂, e ∈ gridRunEvents r₁ ++ gridRunEvents r₂ := by
+      intro e he; exact List.mem_append.mpr (Or.inr he)
+    intro e₁ he₁ e₂ he₂
+    rcases List.mem_append.mp he₁ with h11 | h12 <;> rcases List.mem_append.mp he₂ with h21 | h22
+    · exact hfree₁ e₁ h11 e₂ h21
+    · exact (perfRaceCheckSound_core kernel dispatch body hacc spaceOf ids mkState mem fin₁ r₁
+        (by simpa [gridInit, gridInitLanes] using hR₁) e₁ h11 |> fun _ => ?_)
+      exact (perfRaceCheckSound_core kernel dispatch body hacc spaceOf ids mkState mem fin₂ r₂
+        (by simpa [gridInit, gridInitLanes] using hR₂) e₂ h22 |> fun _ => ?_)
+      -- fallback to no-write argument via core
+      have hwrites := perfBodyRaceFree_writes body (perfCheck_accepted_raceFree kernel dispatch body hacc)
+      have hwf : GridWriteFree ⟨ids.map (fun id => ⟨id, mkState id, gridTagBody body⟩), mem⟩ := by
+        intro lane hmem; exact gridWriteFree_initLanes body ids mkState hwrites lane hmem
+      have hno₁ := gridRun_events_noWrites dispatch spaceOf _ _ _ (by simpa [gridInit, gridInitLanes] using hR₁) hwf e₁ h11
+      have hno₂ := gridRun_events_noWrites dispatch spaceOf _ _ _ (by simpa [gridInit, gridInitLanes] using hR₂) hwf e₂ h22
+      exact gridConflict_noWrites hno₁ hno₂
+    · have hwrites := perfBodyRaceFree_writes body (perfCheck_accepted_raceFree kernel dispatch body hacc)
+      have hwf : GridWriteFree ⟨ids.map (fun id => ⟨id, mkState id, gridTagBody body⟩), mem⟩ := by
+        intro lane hmem; exact gridWriteFree_initLanes body ids mkState hwrites lane hmem
+      have hno₁ := gridRun_events_noWrites dispatch spaceOf _ _ _ (by simpa [gridInit, gridInitLanes] using hR₁) hwf e₁ h12
+      have hno₂ := gridRun_events_noWrites dispatch spaceOf _ _ _ (by simpa [gridInit, gridInitLanes] using hR₂) hwf e₂ h21
+      exact gridConflict_noWrites hno₁ hno₂
+    · exact hfree₂ e₁ h12 e₂ h22
+  exact (gridDrfSc kernel dispatch body hacc).2 spaceOf ids mkState mem fin₁ fin₂ r₁ r₂
+    hdist hR₁ hdone₁ hR₂ hdone₂ hfree
 
 /-- The joint satisfiability of the race check: an accepted write-free body
     over two distinct lanes admits the empty grid run, whose event list is
