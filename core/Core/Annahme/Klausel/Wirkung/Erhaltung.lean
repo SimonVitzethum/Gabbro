@@ -237,7 +237,8 @@ theorem besucht_definiere {code : List Befehl} {tab : List (Identifier × Nat ×
             cases hrest
         | some rest' =>
             simp only [htail, Option.map_some] at hrest
-            have hcons : (name, frame.pc + 1, skip - 1) :: rest' = rest := hrest
+            have hcons : (name, frame.pc + 1, skip - 1) :: rest' = rest :=
+              Option.some.inj hrest
         have hmem : (name, frame.pc + 1, skip - 1) ∈ rest := by
           rw [hcons]
           exact List.mem_cons.mpr (Or.inl rfl)
