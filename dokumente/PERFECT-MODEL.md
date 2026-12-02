@@ -1258,9 +1258,13 @@ translation engine's protocol is proved from its code (`translation_region_guard
 only behind a nonzero table entry). A and B agree on what a context loses: a freed or quarantined handle
 leaves the context's handles in A as it does in B. Open beside `M₀`: the remaining declarations (budgets,
 limits, labels, outside parties, clearance) come from the elaboration of the language and are as faithful
-as it is; the theorem that every crash-free run of A, read as events, is an execution of B in the sense of
-`ExecutionOf` (its next step: a reading of A's steps as B's events with answer indices, the runtime axioms
-of B over that reading, and a simulation of each context's thread); protocol theorems for the devices
+as it is; the proof of `ARunsAreBExecutionsAussage` (`Trusted/Proofs/AB/Reading`: every crash-free run of A that
+keeps A's guarantees, read event by event, is an execution of B of the same code); the reading and the
+statement are fixed, and preparing them aligned A and B wherever the statement would have been false
+(lost handles, shared handles, answers to outside parties and to contexts that do not run, contexts that
+run once, picks of no handle, nonces of erased cells); its proof runs in three parts: every edge of
+synchronisation of the reading points forward (well-formedness), B's runtime axioms over the reading, and
+a simulation that every context follows its thread; protocol theorems for the devices
 beyond the translation engine. The compiler and the bridge to
 machine code are not part of the model.
 
