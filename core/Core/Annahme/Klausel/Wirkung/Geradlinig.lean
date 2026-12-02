@@ -471,6 +471,5 @@ theorem geradlinig_funktion {b : Befehl} {frame : Rahmen} {live : Nat → Bool}
   | release v1 v2 v3 v4 v5 =>
       rw [show geradlinig (Befehl.release v1 v2 v3 v4 v5) = false from rfl] at hlin; cases hlin
 
-end Gabbro.Core.Annahme.Klausel.Wirkung
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
