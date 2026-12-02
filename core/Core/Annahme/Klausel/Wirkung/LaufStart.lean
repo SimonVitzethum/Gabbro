@@ -84,186 +84,21 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                           cases hentry
                     obtain ⟨start, len, htabmem, hadr⟩ := hfgut target hmem_tgt
                     have hkont_top : TopKont code
-                        ⟨frame.pc + 1, frame.temp, frame.lokale, frame.zaehler,
-                          frame.obergrenzen, frame.funktion, frame.mass, none⟩ := by
+                        ⟨entry.pc + 1, entry.temp, entry.lokale, entry.zaehler,
+                          entry.obergrenzen, entry.funktion, entry.mass, none⟩ := by
                       refine ⟨?_, ?_⟩
-                      · rw [hfn]
-                      · exact hende
-                    -- resolve ruf lookup through entry = frame funktionen
+                      · rw [hentry_comp.2.1, hfn]
+                      · rw [hentry_comp.1, hende]
+                    have hentry_gut : RahmenVollGut code tab haupt entry :=
+                      vollGut_gleiche hg hentry_comp.1 hentry_comp.2.1 hentry_comp.2.2 hentry_fg
                     have hfind2 : Funktion.finde entry.funktionen name = some target := by
                       rw [hentry_fg]
                       exact hfind
-                    -- entry is fully good (record update preserves everything)
-                    have hentry_gut : RahmenVollGut code tab haupt entry := by
-                      obtain ⟨epc, efn, est⟩ := hentry_comp
-                      exact vollGut_gleiche hg epc efn est hentry_fg
-                    -- ruf arguments (runtime values may refuse)
-                    cases hargs2 : entry.rufArgumente 0 target.parameter target.parameter with
-                    | none =>
-                        -- refused arguments halt
-                        have hruf_halt : entry.ruf name target.parameter target.result =
-                            entry.halt (.ungueltigerRuf name) := by
-                          simp only [Rahmen.ruf, hfind2, hargs2]
-                          rfl
-                        have hpc_eq : (entry.ruf name target.parameter target.result).pc =
-                            entry.pc := by rw [hruf_halt]; rfl
-                        have hfn_eq : (entry.ruf name target.parameter target.result).funktion =
-                            entry.funktion := by rw [hruf_halt]; rfl
-                        have hst_eq : (entry.ruf name target.parameter target.result).fortsetzungen =
-                            entry.fortsetzungen := by rw [hruf_halt]; rfl
-                        have hfg_eq : (entry.ruf name target.parameter target.result).funktionen =
-                            entry.funktionen := by rw [hruf_halt]; rfl
-                        exact vollGut_gleiche hentry_gut hpc_eq hfn_eq hst_eq hfg_eq
-                    | some args2 =>
-                        -- unfold ruf and resolve known checks, exposing the binding check
-                        simp only [Rahmen.ruf, hfind2, hargs2]
-                        -- result binding check
-                        cases hbindres : target.result with
-                    | none =>
-                        -- bind none: no tyFits check; stack guard computes to false
-                        -- (entry stack empty, entry function none)
-                        simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hentry_comp.1,
-                          hentry_comp.2.1, hentry_comp.2.2, hfn, hgut.1 hfn,
-                          List.any_cons, List.any_nil, Bool.or_false]
-                        split
-                        next hguard =>
-                        -- guard true: halt via abstieg; use guard to reduce
-                        have hruf_halt : entry.ruf name target.parameter target.result =
-                            entry.halt (.abstieg name) := by
-                          simp only [Rahmen.ruf, hfind2, hargs2, hbindres] at *
-                          rw [if_pos hguard]
-                          rfl
-                          have hpc_eq : (entry.ruf name target.parameter target.result).pc =
-                              entry.pc := by rw [hruf_halt]; rfl
-                          have hfn_eq : (entry.ruf name target.parameter target.result).funktion =
-                              entry.funktion := by rw [hruf_halt]; rfl
-                          have hst_eq : (entry.ruf name target.parameter target.result).fortsetzungen =
-                              entry.fortsetzungen := by rw [hruf_halt]; rfl
-                          have hfg_eq : (entry.ruf name target.parameter target.result).funktionen =
-                              entry.funktionen := by rw [hruf_halt]; rfl
-                          exact vollGut_gleiche hentry_gut hpc_eq hfn_eq hst_eq hfg_eq
-                        next hguard =>
-                          -- push recorded target
-                          -- goal is VollGut for push-record (split simplified the guard)
-                          -- new frame components from the record
-                          have hnew_pc : (entry.ruf name target.parameter target.result).pc =
-                              target.adresse := by
-                            simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hguard, if_false]
-                          have hnew_fn : (entry.ruf name target.parameter target.result).funktion =
-                              some name := by
-                            simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hguard, if_false]
-                          have hnew_st : (entry.ruf name target.parameter target.result).fortsetzungen =
-                              (⟨entry.pc + 1, entry.temp, entry.lokale, entry.zaehler,
-                                entry.obergrenzen, entry.funktion, entry.mass,
-                                none⟩ : Fortsetzung) :: entry.fortsetzungen := by
-                            simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hguard, if_false]
-                          have hnew_fg : (entry.ruf name target.parameter target.result).funktionen =
-                              entry.funktionen := by
-                            simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hguard, if_false]
-                          -- callee body bounds and shape
-                          have hlen_pos : 0 < len := by
-                            have h1 : (koerperVon code target.name).length ≥ 1 :=
-                              List.length_pos_of_ne_nil hbody_ne
-                            have h2 : (koerperVon code target.name).length ≤ len := by
-                              simp only [koerperVon, htab, Option.bind_some]
-                              exact List.length_take_le _ _
-                            omega
-                          have hfind_eq : tab.find? (fun e => decide (e.1.val = name.val)) =
-                              some (target.name, start, len) := by
-                            have hval2 : (target.name, start, len).1.val = name.val := by
-                              show target.name.val = name.val
-                              exact hval_tgt
-                            exact tab_find_hit hnodup htabmem hval2
-                          -- TopKont for pushed frame (entry-based)
-                          have hkont_top_entry : TopKont code
-                              ⟨entry.pc + 1, entry.temp, entry.lokale, entry.zaehler,
-                                entry.obergrenzen, entry.funktion, entry.mass, none⟩ := by
-                            refine ⟨?_, ?_⟩
-                            · rw [hentry_comp.2.1, hfn]
-                            · rw [hentry_comp.1]
-                              exact hende
-                          refine ⟨?_, ?_, ?_, ?_⟩
-                          · refine ⟨?_, ?_, ?_⟩
-                            · intro hnone
-                              rw [hnew_fn] at hnone
-                              cases hnone
-                            · intro f hf
-                              rw [hnew_fn] at hf
-                              cases Option.some.inj hf
-                              refine ⟨target.name, start, len, ?_, ?_, ?_⟩
-                              · exact hfind_eq
-                              · rw [hnew_pc, hadr]
-                              · rw [hnew_pc, hadr]
-                                omega
-                            · rw [hnew_st, hentry_comp.2.2, hgut.1 hfn]
-                              simp only [List.length_cons, List.length_nil]
-                          · rw [hnew_fg]
-                            exact hentry_gut.2.1
-                          · -- stack shape by target name
-                            by_cases htn : name.val = haupt.val
-                            · left
-                              refine ⟨htn, ?_⟩
-                              have hsteq : (entry.ruf name target.parameter target.result).fortsetzungen =
-                                  [⟨entry.pc + 1, entry.temp, entry.lokale, entry.zaehler,
-                                    entry.obergrenzen, entry.funktion, entry.mass, none⟩] := by
-                                rw [hnew_st, hentry_comp.2.2, hgut.1 hfn]
-                              rw [hsteq]
-                              exact ⟨_, rfl, hkont_top_entry⟩
-                            · right
-                              refine ⟨htn, ?_⟩
-                              left
-                              have hsteq : (entry.ruf name target.parameter target.result).fortsetzungen =
-                                  [⟨entry.pc + 1, entry.temp, entry.lokale, entry.zaehler,
-                                    entry.obergrenzen, entry.funktion, entry.mass, none⟩] := by
-                                rw [hnew_st, hentry_comp.2.2, hgut.1 hfn]
-                              rw [hsteq]
-                              exact ⟨_, rfl, hkont_top_entry⟩
-                          · intro hnone
-                            rw [hnew_fn] at hnone
-                            cases hnone
-                        | some declared =>
-                            dsimp only
-                            -- tyFits check: by_cases on the check itself
-                            -- (unfolded ruf exposes tyFits declared declared)
-                            simp only [Rahmen.ruf, hfind2, hargs2, hbindres] at *
-                            split
-                            next hty =>
-                              -- tyFits failed: halt
-                              have hruf_halt : entry.ruf name target.parameter target.result =
-                                  entry.halt (.ungueltigerRuf name) := by
-                                simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hty, if_true]
-                                rfl
-                              have hpc_eq : (entry.ruf name target.parameter target.result).pc =
-                                  entry.pc := by rw [hruf_halt]; rfl
-                              have hfn_eq : (entry.ruf name target.parameter target.result).funktion =
-                                  entry.funktion := by rw [hruf_halt]; rfl
-                              have hst_eq : (entry.ruf name target.parameter target.result).fortsetzungen =
-                                  entry.fortsetzungen := by rw [hruf_halt]; rfl
-                              have hfg_eq : (entry.ruf name target.parameter target.result).funktionen =
-                                  entry.funktionen := by rw [hruf_halt]; rfl
-                              exact vollGut_gleiche hentry_gut hpc_eq hfn_eq hst_eq hfg_eq
-                            next hty =>
-                              -- tyFits passed: stack guard decides
-                              split
-                              next hguard =>
-                                -- guard true: halt
-                                have hruf_halt : entry.ruf name target.parameter target.result =
-                                    entry.halt (.abstieg name) := by
-                                  simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hty, if_false,
-                                    hguard, if_true]
-                                  rfl
-                                have hpc_eq : (entry.ruf name target.parameter target.result).pc =
-                                    entry.pc := by rw [hruf_halt]; rfl
-                                have hfn_eq : (entry.ruf name target.parameter target.result).funktion =
-                                    entry.funktion := by rw [hruf_halt]; rfl
-                                have hst_eq : (entry.ruf name target.parameter target.result).fortsetzungen =
-                                    entry.fortsetzungen := by rw [hruf_halt]; rfl
-                                have hfg_eq : (entry.ruf name target.parameter target.result).funktionen =
-                                    entry.funktionen := by rw [hruf_halt]; rfl
-                                exact vollGut_gleiche hentry_gut hpc_eq hfn_eq hst_eq hfg_eq
-                              next hguard =>
-                                -- guard false: push (same record as bind-none case)
-                                sorry
+                    -- unfold ruf now that entry is good; resolve known finde
+                    simp only [Rahmen.ruf, hfind2]
+                    dsimp only
+                    sorry
+
         | some bad =>
             dsimp only
             exact halt_erhalt _ _ rfl
