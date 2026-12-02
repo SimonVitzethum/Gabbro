@@ -442,8 +442,9 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
           refine ⟨?_, ?_, ?_, ?_⟩
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
-            rcases hmem with hmemEq | hmemRest
-            · simp only [Prod.mk.injEq] at hmemEq
+            cases hmem with
+            | inl hmemEq =>
+              simp only [Prod.mk.injEq] at hmemEq
               obtain ⟨_, h2, _⟩ := hmemEq
               rw [h2]
               have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
@@ -454,7 +455,8 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
                 rw [h1]
                 exact List.mem_append.mpr (Or.inr (List.mem_singleton.mpr rfl))
               refine ⟨auth, hmemAuth, ?_, ?_⟩ <;> (rw [hauth.1])
-            · simp only [List.mem_filter] at hmemRest
+            | inr hmemRest =>
+              simp only [List.mem_filter] at hmemRest
               obtain ⟨auth0, hmem0, hreg0, hexe0⟩ := hc1 mod' region' image' hmemRest.1
               exact ⟨auth0, List.mem_append.mpr (Or.inl hmem0), hreg0, hexe0⟩
           · intro s hs
@@ -485,13 +487,15 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
               exact hc3 mod' hmret s hs.1
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
-              rcases hmem with hmemEq | hmemRest
-              · simp only [Prod.mk.injEq] at hmemEq
-                obtain ⟨_, h2, h3⟩ := hmemEq
-                rw [h2, h3]
-                exact hfmt
-              · simp only [List.mem_filter] at hmemRest
-                exact hc4 mod' region' image' hmemRest.1
+            cases hmem with
+            | inl hmemEq =>
+              simp only [Prod.mk.injEq] at hmemEq
+              obtain ⟨_, h2, h3⟩ := hmemEq
+              rw [h2, h3]
+              exact hfmt
+            | inr hmemRest =>
+              simp only [List.mem_filter] at hmemRest
+              exact hc4 mod' region' image' hmemRest.1
         | refusedWritableAlias _ =>
           simp only [hmk] at hstep
           cases hstep
