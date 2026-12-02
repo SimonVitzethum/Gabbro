@@ -70,7 +70,7 @@ private theorem deviceStart_ok : Katalog.ZulStart deviceK deviceEnv image device
       left
       change 4096 ≤ 0x0A000000
       omega
-    | bios | uefi | psci | sbi | hosted | cProcess =>
+    | hosted | cProcess | firmware _name =>
       change none = some row at found
       cases found
   · intro addr byte present

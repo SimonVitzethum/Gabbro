@@ -96,22 +96,15 @@ def addressSpaceOfNat : Nat → AddressSpace
 instance : Encodable AddressSpace :=
   Encodable.ofLeftInverse addressSpaceCode addressSpaceOfNat (by intro a; cases a <;> rfl)
 
+/-- The call mechanism codes as its trap-form number: the neutral data is its own code. -/
 def dienstAbiCode : DienstAbi → Nat
-  | .biosInterrupt => 0
-  | .efiX64 => 1
-  | .efiAapcs => 2
-  | .psciSmc => 3
-  | .sbiEcall => 4
+  | ⟨form⟩ => form
 
 def dienstAbiOfNat : Nat → DienstAbi
-  | 0 => .biosInterrupt
-  | 1 => .efiX64
-  | 2 => .efiAapcs
-  | 3 => .psciSmc
-  | _ => .sbiEcall
+  | form => ⟨form⟩
 
 instance : Encodable DienstAbi :=
-  Encodable.ofLeftInverse dienstAbiCode dienstAbiOfNat (by intro a; cases a <;> rfl)
+  Encodable.ofLeftInverse dienstAbiCode dienstAbiOfNat (by intro a; cases a; rfl)
 
 def firmwareZeileCode : FirmwareZeile → Nat
   | .biosServices => 0

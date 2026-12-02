@@ -26,7 +26,7 @@ inductive Tree : Form → Type where
   | regionAddress (region : Identifier) : Tree .regionAddress
   /-- `r.view as T`, which borrows a normal region under the checked layout of `T`. -/
   | view (region : Identifier) (type : WrittenType) : Tree .view
-  /-- `environment name abi ABI = catalogue ROW;`, with no contract in the source tree. -/
+  /-- `environment name abi N = catalogue ROW;`, with no contract in the source tree. -/
   | environment (name : Identifier) (abi : DienstAbi) (row : FirmwareZeile) : Tree .environment
 
 def printFirmwareRow : FirmwareZeile → PrintedToken
@@ -35,16 +35,14 @@ def printFirmwareRow : FirmwareZeile → PrintedToken
   | .psci => lowWord 'p' "sci"
   | .sbi => lowWord 's' "bi"
 
-def printFirmwareAbi : DienstAbi → PrintedToken
-  | .biosInterrupt => lowWord 'b' "ios_int"
-  | .efiX64 => lowWord 'u' "efi_x64"
-  | .efiAapcs => lowWord 'u' "efi_aapcs"
-  | .psciSmc => lowWord 'p' "sci_smc"
-  | .sbiEcall => lowWord 's' "bi_ecall"
+/-- The call mechanism spells as its trap-form number: the row is neutral data,
+    so its spelling is a number, never an architecture name. -/
+def printFirmwareAbi (abi : DienstAbi) : PrintedToken :=
+  printInteger abi.aufrufForm
 
 def environmentTokens (name : Identifier) (abi : DienstAbi) (row : FirmwareZeile)
     (secret : Bool := false) : List Token :=
-  [keyword "environment", .word name.val, keyword "abi", keyword abi.name,
+  [keyword "environment", .word name.val, keyword "abi", .natural abi.aufrufForm,
     assignment, keyword "catalogue", keyword row.name] ++
     (if secret then [.punctuation ['@'], keyword "secret", semicolon] else [semicolon])
 
@@ -58,7 +56,7 @@ theorem printEnvironment_tokens (name : Identifier) (abi : DienstAbi) (row : Fir
     (secret : Bool) :
     (printEnvironment name abi row secret).map PrintedToken.value =
       environmentTokens name abi row secret := by
-  cases abi <;> cases row <;> cases secret <;> rfl
+  cases row <;> cases secret <;> rfl
 
 def Tree.printPieces : Tree form → List PrintedToken
   | .addressType space => space.printPieces

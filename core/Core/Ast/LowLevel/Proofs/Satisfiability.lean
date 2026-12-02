@@ -127,7 +127,7 @@ private theorem x86RegionsOk (extent : Strecke)
       change some Plattform.x86_64.virtio = some d at hdev
       cases hdev
       exact hsep
-  | bios | uefi | psci | sbi | hosted | cProcess =>
+  | hosted | cProcess | firmware _name =>
       change none = some d at hdev
       cases hdev
 
@@ -326,7 +326,7 @@ theorem view_erfuellbar : ErfuellbarAussage .view := by
 theorem environment_erfuellbar : ErfuellbarAussage .environment := by
   let k : Katalog := Plattform.x86_64.katalog
   let name : Identifier := lowName
-  let abi : DienstAbi := .biosInterrupt
+  let abi : DienstAbi := ⟨0⟩
   let row : FirmwareZeile := .biosServices
   let scope : RegionScope := []
   let tree : Tree .environment := .environment name abi row
