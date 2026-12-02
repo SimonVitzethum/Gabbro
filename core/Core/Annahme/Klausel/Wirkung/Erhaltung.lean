@@ -15,7 +15,7 @@ open Gabbro.Core.Maschine
 
 /-- A call preserves the recorded function table: it either halts or steps
     its frame without touching the definitions. -/
-theorem Rahmen.ruf_funktionen (frame : Rahmen) (name : Identifier)
+theorem rahmen_ruf_funktionen (frame : Rahmen) (name : Identifier)
     (sources : List (Ty .value)) (bind : Option (Ty .value)) :
     (frame.ruf name sources bind).funktionen = frame.funktionen := by
   simp only [Rahmen.ruf]
@@ -61,7 +61,7 @@ theorem Rahmen.ruf_funktionen (frame : Rahmen) (name : Identifier)
 
 /-- A return preserves the recorded function table: it pops or completes
     without touching the definitions. -/
-theorem Rahmen.rueckkehr_funktionen (frame : Rahmen) (result : Option Dynamisch) :
+theorem rahmen_rueckkehr_funktionen (frame : Rahmen) (result : Option Dynamisch) :
     (frame.rueckkehr result).funktionen = frame.funktionen := by
   simp only [Rahmen.rueckkehr]
   cases hstack : frame.fortsetzungen with
@@ -90,15 +90,15 @@ theorem auswerten_funktionen {b : Befehl} {frame : Rahmen} {live : Nat → Bool}
   | springeWenn v1 v2 v3 =>
       rw [show geradlinig (Befehl.springeWenn v1 v2 v3) = false from rfl] at h; cases h
   | zuweisen v1 v2 v3 => rfl
-  | zurueck v1 v2 => exact frame.rueckkehr_funktionen _
+  | zurueck v1 v2 => exact rahmen_rueckkehr_funktionen frame _
   | springe v1 =>
       rw [show geradlinig (Befehl.springe v1) = false from rfl] at h; cases h
   | blockEnde v1 => rfl
   | bindeWert v1 v2 v3 => rfl
   | definiere v1 v2 v3 v4 v5 v6 v7 v8 =>
       rw [show geradlinig (Befehl.definiere v1 v2 v3 v4 v5 v6 v7 v8) = false from rfl] at h; cases h
-  | rufe v1 v2 v3 => exact frame.ruf_funktionen v1 v2 v3
-  | rueckVoid => exact frame.rueckkehr_funktionen _
+  | rufe v1 v2 v3 => exact rahmen_ruf_funktionen frame v1 v2 v3
+  | rueckVoid => exact rahmen_rueckkehr_funktionen frame _
   | pruefeMass v1 =>
       rw [show geradlinig (Befehl.pruefeMass v1) = false from rfl] at h; cases h
   | setzePasszahl v1 v2 =>
@@ -239,20 +239,20 @@ theorem besucht_definiere {code : List Befehl} {tab : List (Identifier × Nat ×
             simp only [htail, Option.map_some] at hrest
             have hcons : (name, frame.pc + 1, skip - 1) :: rest' = rest :=
               Option.some.inj hrest
-        have hmem : (name, frame.pc + 1, skip - 1) ∈ rest := by
-          rw [hcons]
-          exact List.mem_cons.mpr (Or.inl rfl)
-        have htab : (name, frame.pc + 1, skip - 1) ∈ tab := hsub _ hmem
-        refine ⟨?_, fuel, rest', htail, ?_⟩
-        · intro f hmem2
-          rcases List.mem_cons.mp hmem2 with rfl | hmem2
-          · exact ⟨frame.pc + 1, skip - 1, htab, rfl⟩
-          · exact hfgut f hmem2
-        · intro e hmem2
-          have hmem3 : e ∈ rest := by
-            rw [hcons]
-            exact List.mem_cons.mpr (Or.inr hmem2)
-          exact hsub e hmem3
+            have hmem : (name, frame.pc + 1, skip - 1) ∈ rest := by
+              rw [hcons]
+              exact List.mem_cons.mpr (Or.inl rfl)
+            have htab : (name, frame.pc + 1, skip - 1) ∈ tab := hsub _ hmem
+            refine ⟨?_, fuel, rest', htail, ?_⟩
+            · intro f hmem2
+              rcases List.mem_cons.mp hmem2 with rfl | hmem2
+              · exact ⟨frame.pc + 1, skip - 1, htab, rfl⟩
+              · exact hfgut f hmem2
+            · intro e hmem2
+              have hmem3 : e ∈ rest := by
+                rw [hcons]
+                exact List.mem_cons.mpr (Or.inr hmem2)
+              exact hsub e hmem3
   · rw [hende] at hpc
     cases Option.some.inj hpc
 
