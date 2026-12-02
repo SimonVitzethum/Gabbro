@@ -154,31 +154,10 @@ def perfGroupCount (kernel : PerfKernelDecl) : Nat :=
 /-- The buffer slots an instruction writes: the destinations its issue
     guards. Reads never write; an instruction without an issue writes
     nothing shared. -/
-def perfOpWrites : PerfCellInstruction → List Nat
-  | .asyncCopy _ _ dst _ _ => [dst]
-  | .wgmma _ _ _ acc _ _ _ => [acc]
-  | _ => []
-
-/-- Every issued destination of the instruction agrees with its write
-    footprint: the footprint covers exactly the issues. -/
-theorem perfOpWrites_issue (instr : PerfCellInstruction) :
-    perfOpWrites instr =
-      match perfOpIssue instr with
-      | some (_, dst) => [dst]
-      | none => [] := by
-  cases instr <;> rfl
-
-/-- The atomic slots of an instruction. The body language has no atomic
-    instructions, so the exclusion of sufficiently scoped atomics from the
-    race check is vacuous. A future atomic form extends this list and the
-    check below. -/
-def perfOpAtomics : PerfCellInstruction → List Nat
-  | _ => []
-
-/-- The body language holds no atomics: the atomic footprint is empty. -/
-theorem perfOpAtomics_empty (instr : PerfCellInstruction) :
-    perfOpAtomics instr = [] := by
-  cases instr <;> rfl
+def perfOpWrites (instr : PerfCellInstruction) : List Nat :=
+  match perfOpIssue instr with
+  | some (_, dst) => [dst]
+  | none => []
 
 /-- The static write footprint of a body: every issued destination on every
     path, including both sides of every branch. Reads never conflict, so
