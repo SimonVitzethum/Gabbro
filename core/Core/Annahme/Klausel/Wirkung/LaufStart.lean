@@ -61,9 +61,9 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                     have hmem_tgt : target ∈ frame.funktionen := by
                       simp only [Funktion.finde] at hfind
                       exact List.mem_of_find?_eq_some hfind
-                    have hpred_tgt : (fun f => f.name.val == name.val) target = true := by
+                    have hpred_tgt : (fun f : Funktion => f.name.val == name.val) target = true := by
                       simp only [Funktion.finde] at hfind
-                      exact List.find?_some (p := fun f => f.name.val == name.val) hfind
+                      exact List.find?_some (p := fun f : Funktion => f.name.val == name.val) hfind
                     have hval_tgt : target.name.val = name.val := beq_iff_eq.mp hpred_tgt
                     have hentry_fg : entry.funktionen = frame.funktionen :=
                       eintrittArgumente_funktionen hentry
@@ -79,7 +79,6 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                             target.parameter.length ≤ frame.arrivalRegions.length
                         · simp only [hreg, if_true] at hentry
                           cases Option.some.inj hentry
-                          subst hentry
                           exact ⟨rfl, rfl, rfl⟩
                         · simp only [hreg, if_false] at hentry
                           cases hentry
