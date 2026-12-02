@@ -392,7 +392,8 @@ def dropsGehen : UnitBody before after → List (List Char × List Char) → Boo
   | .done, _ => true
   | .step (.function name _ _ _ _ decreases _ _ _ _ _) rest, kanten =>
       (!istRekursiv kanten name.val || decreases.isSome) && dropsGehen rest kanten
-  | .step (.asyncFunction _) rest, kanten => dropsGehen rest kanten
+  | .step (.asyncFunction args) rest, kanten =>
+      (!istRekursiv kanten args.1.name.val) && dropsGehen rest kanten
   | .step (.constant ..) rest, kanten | .step (.record ..) rest, kanten
   | .step (.tagged ..) rest, kanten | .step (.table ..) rest, kanten
   | .step (.effectGroup ..) rest, kanten | .step (.environment ..) rest, kanten =>
@@ -432,7 +433,7 @@ theorem dropsGehen_namen : ∀ (u : UnitBody before after)
           · have hnm : nm = args.1.name := congrArg Prod.fst hmem
             have hm : m = args.1.measure.isSome := congrArg Prod.snd hmem
             subst hnm; subst hm
-            exact hhead
+            rw [hhead]
           · exact ih _ htail _ _ mem
       | constant | record | tagged | table | effectGroup | environment =>
           simp only [dropsGehen, fnMass] at h mem ⊢
