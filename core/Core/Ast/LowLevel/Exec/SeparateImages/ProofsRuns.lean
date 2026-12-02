@@ -277,7 +277,7 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
                   congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmemEq
                 rw [h2, h3]
                 exact hfmt
-              · exact hc4 mod' region' image' hmem
+              · exact hc4 mod' region' image' hmemRest
           | refusedWritableAlias _ =>
             simp only [hmk] at hstep
             have hm : m' = m := (congrArg Prod.fst (Option.some_inj.mp hstep)).symm
@@ -404,7 +404,7 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
           · exact hc3 mod' hmret s hs.1
         · intro mod' region' image' hmem
           simp only [List.mem_filter] at hmem
-          exact hc4 mod' region' image' hmemRest.1
+          exact hc4 mod' region' image' hmem.1
   | update mod region image declared row cores slot =>
     simp only [sepStep] at hstep
     cases hok : updateOk m.modules mod m.pending region image declared row slot
@@ -457,16 +457,16 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
                 exact List.mem_append.mpr (Or.inr (List.mem_singleton.mpr rfl))
               refine ⟨auth, hmemAuth, ?_, ?_⟩ <;> (rw [hauth.1])
             · simp only [List.mem_filter] at hmem
-              obtain ⟨auth0, hmem0, hreg0, hexe0⟩ := hc1 mod' region' image' hmem.1
+              obtain ⟨auth0, hmem0, hreg0, hexe0⟩ := hc1 mod' region' image' hmemRest.1
               exact ⟨auth0, List.mem_append.mpr (Or.inl hmem0), hreg0, hexe0⟩
           · intro s hs
             simp only [List.mem_cons] at hs
             rcases hs with hseq | hsRest
             · rw [hseq, hregionEq]
               exact commit_preserves_none _ _ _ hrevokeNone
-            · simp only [List.mem_filter] at hs
+            · simp only [List.mem_filter] at hsRest
               exact commit_preserves_none _ _ _
-                (revokeAliases_preserves_none _ _ _ (hc2 s hs.1))
+                (revokeAliases_preserves_none _ _ _ (hc2 s hsRest.1))
           · intro mod' hmret s hs
             simp only [List.mem_cons] at hs
               rcases hs with hseq | hsRest
@@ -481,8 +481,8 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
                 have hnotin := slotLive_not_mem slot m.retired mod'' horig hlive
                 rw [heq] at hnotin
                 exact hnotin hmret
-            · simp only [List.mem_filter] at hs
-              exact hc3 mod' hmret s hs.1
+            · simp only [List.mem_filter] at hsRest
+              exact hc3 mod' hmret s hsRest.1
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
             rcases hmem with hmemEq | hmemRest
