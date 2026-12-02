@@ -43,10 +43,7 @@ def RahmenVollGut (code : List Befehl) (tab : List (Identifier × Nat × Nat))
   RahmenGut code tab frame ∧
     FunktionenGut tab frame.funktionen ∧
     StapelGut code tab haupt frame.fortsetzungen frame.funktion ∧
-    (frame.funktion = none →
-      ((∃ fuel rest, parseStruktur code frame.pc fuel = some rest ∧
-        ∀ e ∈ rest, e ∈ tab) ∨
-        code[frame.pc]? = some .ende))
+    BesuchtGut code tab frame
 
 /-- Every frame of the state is fully good. -/
 def ZustandVollGut (code : List Befehl) (tab : List (Identifier × Nat × Nat))
@@ -401,14 +398,13 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
     RahmenVollGut code tab haupt (s'.lokal c) := by
   have hpc : code[(s.lokal c).pc]? = some b := kopf_an_pc hi
   obtain ⟨hgut, hfgut, hstapel, hbesucht⟩ := hg
-  have hbg : BesuchtGut code tab (s.lokal c) := hbesucht
   have hact : s'.lokal c = b.auswerten (s.lokal c) (s.regionLive) := folge.acting
   have hnodup : (tab.map fun x => x.1.val).Nodup := hfakten.eindeutig
-  rcases topKopf_form hbg hfn hi with
+  rcases topKopf_form hbesucht hfn hi with
     ⟨name, params, result, globale, skip, misstAbstieg, calls, effects, rfl⟩ |
     ⟨name, rfl⟩ | rfl
   · -- definition step
-    have hneu := besucht_definiere hbg hfn hpc
+    have hneu := besucht_definiere hbesucht hfn hpc
     have hfn' : (s'.lokal c).funktion = none := by
       have e : (Befehl.auswerten
         (.definiere name params result globale skip misstAbstieg calls effects)
@@ -443,7 +439,7 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
       left
       exact hneu.2
   · -- start step
-    have hbeh := hbg hfn
+    have hbeh := hbesucht hfn
     have hpar : ∃ fuel rest, parseStruktur code (s.lokal c).pc fuel = some rest ∧
         ∀ e ∈ rest, e ∈ tab := by
       rcases hbeh with ⟨-, h | h⟩
