@@ -30,9 +30,9 @@ theorem gridDiamond_branch_branch (dispatch : AccelDispatchState)
       GridStep dispatch spaceOf ⟨gridSetLane lanes j laneB', memB⟩ mid
         (.branchStep i) evsA := by
   obtain ⟨condA, thenA, elseA, uA, tailA, hrestA⟩ :=
-    gridSingleStep_branch_rest dispatch spaceOf laneA mem laneA' memA hstepA
+    gridSingleStep_branch_rest dispatch spaceOf laneA mem laneA' evsA memA hstepA
   obtain ⟨condB, thenB, elseB, uB, tailB, hrestB⟩ :=
-    gridSingleStep_branch_rest dispatch spaceOf laneB mem laneB' memB hstepB
+    gridSingleStep_branch_rest dispatch spaceOf laneB mem laneB' evsB memB hstepB
   cases hsideA : perfCondHolds condA laneA.state with
   | true =>
       have hA0 := gridSingleStep_branchTrue_outcome dispatch spaceOf
@@ -177,7 +177,7 @@ theorem gridDiamond_single_branch (dispatch : AccelDispatchState)
       GridStep dispatch spaceOf ⟨gridSetLane lanes j laneB', memB⟩ mid
         (.single i stepA) evsA := by
   obtain ⟨condB, thenB, elseB, uB, tailB, hrestB⟩ :=
-    gridSingleStep_branch_rest dispatch spaceOf laneB mem laneB' memB hstepB
+    gridSingleStep_branch_rest dispatch spaceOf laneB mem laneB' evsB memB hstepB
   cases hsideB : perfCondHolds condB laneB.state with
   | true =>
       have hB0 := gridSingleStep_branchTrue_outcome dispatch spaceOf
@@ -249,7 +249,7 @@ theorem gridDiamond_branch_single (dispatch : AccelDispatchState)
       GridStep dispatch spaceOf ⟨gridSetLane lanes j laneB', memB⟩ mid
         (.branchStep i) evsA := by
   obtain ⟨condA, thenA, elseA, uA, tailA, hrestA⟩ :=
-    gridSingleStep_branch_rest dispatch spaceOf laneA mem laneA' memA hstepA
+    gridSingleStep_branch_rest dispatch spaceOf laneA mem laneA' evsA memA hstepA
   cases hsideA : perfCondHolds condA laneA.state with
   | true =>
       have hA0 := gridSingleStep_branchTrue_outcome dispatch spaceOf

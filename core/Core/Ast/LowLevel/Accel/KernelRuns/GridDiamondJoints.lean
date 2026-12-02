@@ -138,7 +138,7 @@ theorem gridStep_branch_gridBarrier_impossible
     False := by
   have hmem := gridGetLane_mem lanes i lane hget
   obtain ⟨cond, thenB, elseB, u, tail, hrest⟩ :=
-    gridSingleStep_branch_rest dispatch spaceOf lane mem lane' mem' hstep
+    gridSingleStep_branch_rest dispatch spaceOf lane mem lane' evs mem' hstep
   rcases hall lane hmem with hnil | ⟨instrG, hbarG, hgrid⟩
   · rw [hrest] at hnil
     cases hnil
@@ -199,7 +199,7 @@ theorem gridStep_branch_groupBarrier_impossible
     False := by
   have hmem := gridGetLane_mem lanes i lane hget
   obtain ⟨cond, thenB, elseB, u, tail, hrest⟩ :=
-    gridSingleStep_branch_rest dispatch spaceOf lane mem lane' mem' hstep
+    gridSingleStep_branch_rest dispatch spaceOf lane mem lane' evs mem' hstep
   rcases hall lane hmem hgrp with hnil | ⟨instrC, hbarC, hclus⟩
   · rw [hrest] at hnil
     cases hnil
