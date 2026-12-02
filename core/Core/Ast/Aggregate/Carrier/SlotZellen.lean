@@ -101,21 +101,20 @@ inductive SlotEreignis where
     has size `1` (typed widths are a later item, §8.3 point 5, and stay out of this module).
     `none` is the refusal the checker excludes: a full table, or a dead or stale handle,
     takes no step. -/
-def SlotStand.schritt : SlotStand → SlotEreignis → Option (SlotStand × Step)
-  | st, .alloc ctx obj dur =>
+def SlotStand.schritt (st : SlotStand) : SlotEreignis → Option (SlotStand × Step)
+  | .alloc ctx obj dur =>
     match h : st.arena.alloc with
     | .weiter slot a' =>
-      let g := st.gen slot
-      some ({ st with arena := a', gen := Function.update st.gen slot (g + 1),
+      some ({ st with arena := a', gen := Function.update st.gen slot (st.gen slot + 1),
         lebend := Function.update st.lebend slot true },
         .alloc ctx obj 1 0 .data 0 dur)
     | .halt _ => none
-  | st, .free ctx h obj dur =>
+  | .free ctx h obj dur =>
     if h.gueltigIn st then
       some ({ st with lebend := Function.update st.lebend h.slot false },
         .free ctx (h.cap obj) dur)
     else none
-  | st, .zugriff ctx h obj ev dur =>
+  | .zugriff ctx h obj ev dur =>
     if h.gueltigIn st ∧ ev.loc = obj then
       some (st, .access ctx (h.cap obj) ev none dur)
     else none
@@ -130,9 +129,9 @@ def SlotStand.wachse (st : SlotStand) (mehr : Nat) : SlotStand :=
   { st with arena := st.arena.grow mehr }
 
 /-- A slot trace and the `Ref` run it reports. `none` is a refused trace. -/
-def SlotStand.lauf : SlotStand → List SlotEreignis → Option (SlotStand × List Step)
-  | st, [] => some (st, [])
-  | st, e :: rest =>
+def SlotStand.lauf (st : SlotStand) : List SlotEreignis → Option (SlotStand × List Step)
+  | [] => some (st, [])
+  | e :: rest =>
     match st.schritt e with
     | none => none
     | some (st', r) =>
@@ -146,18 +145,34 @@ def SlotSpurGueltig (st : SlotStand) (spur : List SlotEreignis) : Prop :=
   ∃ st' rs, st.lauf spur = some (st', rs)
 
 /-- The handed slot of an `alloc` step is the allocation counter. -/
-theorem schritt_alloc_slot (st : SlotStand) (ctx obj : Nat) (dur : Nat)
-    (st' : SlotStand) (r : Step) (h : st.schritt (.alloc ctx obj dur) = some (st', r)) :
+theorem schritt_alloc_slot (st : SlotStand) (e : SlotEreignis)
+    (st' : SlotStand) (r : Step) (h : st.schritt e = some (st', r)) :
     ∃ (slot : Nat) (a' : Arena), st.arena.alloc = .weiter slot a' ∧ slot = st.arena.belegt := by
-  simp only [SlotStand.schritt] at h
-  cases hall : st.arena.alloc with
-  | halt _ =>
-    simp only [hall] at h
-    cases h
-  | weiter slot a' =>
-    simp only [hall] at h
-    cases h
-    exact ⟨slot, a', hall, rfl⟩
+  cases e with
+  | alloc ctx obj dur =>
+    simp only [SlotStand.schritt] at h
+    cases hall : st.arena.alloc with
+    | halt _ =>
+      simp only [hall] at h
+      cases h
+    | weiter slot a' =>
+      simp only [hall] at h
+      cases h
+      exact ⟨slot, a', hall, rfl⟩
+  | free ctx handle obj dur =>
+    simp only [SlotStand.schritt] at h
+    split at h
+    · next _ =>
+      cases h
+    · next _ =>
+      cases h
+  | zugriff ctx handle obj ev dur =>
+    simp only [SlotStand.schritt] at h
+    split at h
+    · next _ =>
+      cases h
+    · next _ =>
+      cases h
 
 /-- Every slot step preserves the slot invariant. -/
 theorem slotSchritt_erhaelt (st : SlotStand) (e : SlotEreignis) (st' : SlotStand) (r : Step)
@@ -172,17 +187,7 @@ theorem slotSchritt_erhaelt (st : SlotStand) (e : SlotEreignis) (st' : SlotStand
     | weiter slot a' =>
       simp only [hall] at h
       cases h
-      have hslot : slot = st.arena.belegt := by
-        unfold Arena.alloc at hall
-        by_cases heng : st.arena.belegt < st.arena.kapazitaet
-        · rw [dif_pos heng] at hall
-          cases hall
-        · rw [dif_neg heng] at hall
-          by_cases hopen : st.arena.offen = true
-          · rw [dif_pos hopen] at hall
-            cases hall
-          · rw [dif_neg hopen] at hall
-            cases hall
+      have hslot : slot = st.arena.belegt := rfl
       have hbelegt : a'.belegt = st.arena.belegt + 1 := by
         unfold Arena.alloc at hall
         by_cases heng : st.arena.belegt < st.arena.kapazitaet
@@ -263,9 +268,9 @@ theorem slotSchritt_verweigert (st : SlotStand) (ctx : Ctx) (h : SlotHandle)
 /-- The decidable checker over slot traces: walk the slot machine, refuse the first bad step.
     This is the specified decision for stale slot uses (N586), staleness after `reset` (N211)
     and the same rule for a generated `remove`: a use the walk cannot place is refused. -/
-def pruefeSlotSpur : SlotStand → List SlotEreignis → Bool
-  | _, [] => true
-  | st, e :: rest =>
+def pruefeSlotSpur (st : SlotStand) : List SlotEreignis → Bool
+  | [] => true
+  | e :: rest =>
     match st.schritt e with
     | none => false
     | some (st', _) => pruefeSlotSpur st' rest
@@ -280,12 +285,13 @@ theorem pruefeSlotSpur_sound (st : SlotStand) (spur : List SlotEreignis) :
     cases hsch : st.schritt e with
     | none =>
       simp only [pruefeSlotSpur, hsch] at h
+      cases h
     | some p =>
       obtain ⟨st', r⟩ := p
       have htrue : pruefeSlotSpur st' rest = true := by
         simp only [pruefeSlotSpur, hsch] at h
         exact h
-      obtain ⟨st'', rs, hlauf⟩ := ih htrue
+      obtain ⟨st'', rs, hlauf⟩ := ih _ htrue
       exact ⟨st'', r :: rs, by simp only [SlotStand.lauf, hsch, hlauf]⟩
 
 /-- The check is complete: every indisciplined trace is refused. -/
@@ -321,14 +327,275 @@ def ObjekteDisjunkt (obj : Nat → Nat) : Prop :=
 
 /-- A slot `alloc` reports a memory-safe `Ref` step: the fresh counter slot is dead, so its
     object cell is absent or freed, and reservation rules out every other overlap. -/
-theorem slotAlloc_bildSicher (st : SlotStand) (s : State) (c ctx objC : Ctx) (obj : Nat → Nat)
-    (dur : Nat)
+theorem slotAlloc_bildSicher (st : SlotStand) (s : State) (c ctx objC : Ctx)
+    (obj : Nat → Nat) (dur : Nat)
     (hinv : SlotInvariante st) (hent : st.entspricht s c obj) (hres : SlotBereichReserviert s obj)
     (hdis : ObjekteDisjunkt obj)
     (slot : Nat) (a' : Arena) (halloc : st.arena.alloc = .weiter slot a')
     (st' : SlotStand) (r : Step) (hsch : st.schritt (.alloc ctx objC dur) = some (st', r)) :
     memorySafeAt s r := by
-  obtain ⟨aslot, aa', _, _⟩ := schritt_alloc_slot st ctx objC dur st' r hsch
-  subst aslot
-  simp only [SlotStand.schritt, hall
-...[truncated 20887 chars]
+  obtain ⟨aslot, aa', halloc', rfl⟩ := schritt_alloc_slot st (.alloc ctx objC dur) st' r hsch
+  simp only [SlotStand.schritt, halloc'] at hsch
+  cases hsch
+  intro b cell hcell hne
+  by_cases heq : b = obj st.arena.belegt
+  · subst heq
+    have hdead : st.lebend st.arena.belegt = false := hinv.2 _ (Nat.le_refl _)
+    have hfreed := hent.2 _ hdead cell hcell
+    exact (hne hfreed).elim
+  · have hdis := hres b cell hcell hne _ heq
+    omega
+
+/-- A slot `free` reports a memory-safe `Ref` step: the handle is usable, so the cell is live
+    in its generation. -/
+theorem slotFree_bildSicher (st : SlotStand) (s : State) (c ctx : Ctx)
+    (h : SlotHandle) (obj : Nat → Nat) (o dur : Nat)
+    (hfree : h.gueltigIn st) (hent : st.entspricht s c obj) :
+    ∀ (st' : SlotStand) (r : Step),
+      st.schritt (.free ctx h o dur) = some (st', r) → memorySafeAt s r := by
+  intro st' r hsch
+  simp only [SlotStand.schritt, if_pos hfree] at hsch
+  cases hsch
+  obtain ⟨cell, hcell, hlive, hg1, hsize, hmem⟩ := hent.1 h.slot hfree.2.1
+  have hgen : h.generation = cell.gen := by
+    have h1 := hfree.2.2
+    omega
+  have hcap : h.cap o = { loc := obj h.slot, gen := cell.gen, write := true } := by
+    simp only [SlotHandle.cap, hgen]
+  simp only [memorySafeAt]
+  refine ⟨?_, rfl⟩
+  refine ⟨?_, cell, hcell, hlive, ?_⟩
+  · rw [hcap]
+    exact hmem
+  · exact hgen
+
+/-- A slot access reports a memory-safe `Ref` step: usable handle, and the event lies inside
+    the one-word extent. -/
+theorem slotZugriff_bildSicher (st : SlotStand) (s : State) (c ctx : Ctx)
+    (h : SlotHandle) (obj : Nat → Nat) (o : Nat) (ev : Event) (dur : Nat)
+    (hacc : h.gueltigIn st ∧ ev.loc = o)
+    (hent : st.entspricht s c obj)
+    (hobj : ∀ slot, obj slot = o → slot = h.slot) :
+    ∀ (st' : SlotStand) (r : Step),
+      st.schritt (.zugriff ctx h o ev dur) = some (st', r) → memorySafeAt s r := by
+  intro st' r hsch
+  simp only [SlotStand.schritt, if_pos hacc] at hsch
+  cases hsch
+  obtain ⟨cell, hcell, hlive, hg1, hsize, hmem⟩ := hent.1 h.slot hacc.1.2.1
+  have hgen : h.generation = cell.gen := by
+    have h1 := hacc.1.2.2
+    omega
+  have hcap : h.cap o = { loc := obj h.slot, gen := cell.gen, write := true } := by
+    simp only [SlotHandle.cap, hgen]
+  have heq : (h.cap o).loc = ev.loc := by
+    simp only [SlotHandle.cap, hacc.2]
+  simp only [memorySafeAt]
+  refine ⟨?_, cell, hcell, hlive, ?_, cell, hcell, ?_, ?_, ?_⟩
+  · rw [hcap]
+    exact hmem
+  · exact hgen
+  · rw [heq]
+    exact Nat.le_refl _
+  · rw [heq, hsize]
+    exact Nat.lt_succ_self _
+  · intro _
+    rfl
+
+/-- **The image of a disciplined trace is memory-safe (open).** With the state
+    correspondence and reservation the §8.4 reference component will carry, every `Ref` step
+    of a disciplined slot trace satisfies `memorySafeAt`. Per-step proved above
+    (`slotAlloc_bildSicher`, `slotFree_bildSicher`, `slotZugriff_bildSicher`); the induction
+    also needs correspondence preservation per step (M7 with the reference component).
+    Proof sketch: induction over `spur` generalizing `st`/`s`, using the per-step lemmas and
+    preservation of `entspricht`/`SlotBereichReserviert` by image steps (alloc creates the
+    fresh cell with the bumped generation, free marks it freed, access touches neither). -/
+def SlotBildSicherAussage : Prop :=
+  ∀ (st : SlotStand) (spur : List SlotEreignis) (s : State) (c : Ctx) (obj : Nat → Nat),
+    SlotInvariante st → st.entspricht s c obj → SlotBereichReserviert s obj →
+    ObjekteDisjunkt obj →
+    ∀ (st' : SlotStand) (rs : List Step), st.lauf spur = some (st', rs) →
+      MemorySafe s rs
+
+/-- The boundary read rule for slots: outside the written set, a slot reads as zero. -/
+def slotLiesNull (inhalt : Loc → Nat) (geschrieben : List Loc) (loc : Loc) : Nat :=
+  if loc ∈ geschrieben then inhalt loc else 0
+
+/-- **A first read observes zero.** Every read of a slot outside the written set observes
+    zero through the boundary rule. -/
+def SlotErstleseNullAussage : Prop :=
+  ∀ (inhalt : Loc → Nat) (geschrieben : List Loc) (loc : Loc),
+    loc ∉ geschrieben → slotLiesNull inhalt geschrieben loc = 0
+
+theorem slotErstleseNull : SlotErstleseNullAussage := by
+  intro inhalt geschrieben loc frisch
+  unfold slotLiesNull
+  rw [if_neg frisch]
+
+/-- Jointly satisfiable: an unwritten slot reads as zero. -/
+theorem slotErstleseNull_erfuellbar :
+    ∃ (inhalt : Loc → Nat) (geschrieben : List Loc) (loc : Loc),
+      loc ∉ geschrieben ∧ slotLiesNull inhalt geschrieben loc = 0 :=
+  ⟨fun _ => 7, [], 100, List.not_mem_nil, rfl⟩
+
+/-- A direct read bypassing the boundary rule can observe anything: only the loader duty
+    (`LaderSetztSlotNullAussage` in `SlotObjekte`) and the checker exclude the bypass. -/
+theorem slotErstleseNull_nichtTrivial :
+    ∃ (inhalt : Loc → Nat) (geschrieben : List Loc) (loc : Loc),
+      loc ∉ geschrieben ∧ inhalt loc ≠ 0 :=
+  ⟨fun _ => 7, [], 100, List.not_mem_nil,
+    fun h => absurd (congrArg id h) (by show (7 : Nat) ≠ 0; omega)⟩
+
+/-- One `Ref` step preserves the zero-read: an unread location still reads `0`. -/
+theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠ .crash)
+    (hP : loc ∉ s.written → s.word loc = 0) :
+    loc ∉ (Step.apply s r).written → (Step.apply s r).word loc = 0 := by
+  cases r with
+  | alloc c base size label kind purpose dur =>
+    intro h'
+    simp only [Step.apply] at h' ⊢
+    show (if base ≤ loc ∧ loc < base + size then 0 else s.word loc) = 0
+    by_cases hmem : base ≤ loc ∧ loc < base + size
+    · rw [if_pos hmem]
+    · rw [if_neg hmem]
+      apply hP
+      intro hmem'
+      apply h'
+      simp only [Step.apply, List.mem_filter]
+      exact ⟨hmem', hmem⟩
+  | free c via dur =>
+    intro h'
+    exact hP h'
+  | access c via ev authBy dur =>
+    intro h'
+    simp only [Step.apply] at h' ⊢
+    show (if ev.kind.writes = true then _ else _) = _
+    by_cases hw : ev.kind.writes = true
+    · rw [if_pos hw]
+      show (if _ = _ then _ else _) = _
+      by_cases heq : ev.loc = loc
+      · subst heq
+        exfalso
+        apply h'
+        simp only [Step.apply, List.mem_cons]
+        exact Or.inl rfl
+      · rw [if_neg heq]
+        exact hP (by simpa only [Step.apply] using h')
+    · rw [if_neg hw]
+      exact hP (by simpa only [Step.apply] using h')
+  | send c m channel released authBy =>
+    intro h'
+    exact hP h'
+  | recv c m =>
+    intro h'
+    exact hP h'
+  | grant c d cap authBy =>
+    intro h'
+    exact hP h'
+  | quarantine c via =>
+    intro h'
+    exact hP h'
+  | endCtx c =>
+    intro h'
+    exact hP h'
+  | spawn c c' d =>
+    intro h'
+    exact hP h'
+  | join c c' =>
+    intro h'
+    exact hP h'
+  | switchDomain c d =>
+    intro h'
+    exact hP h'
+  | clockRead c o =>
+    intro h'
+    exact hP h'
+  | crypto c key nonce purpose algoFrom dur =>
+    intro h'
+    exact hP h'
+  | wrap c key dest =>
+    intro h'
+    exact hP h'
+  | lockAcquire c l rank =>
+    intro h'
+    exact hP h'
+  | lockRelease c l =>
+    intro h'
+    exact hP h'
+  | ask c qid =>
+    intro h'
+    exact hP h'
+  | ctEq c a b dur =>
+    intro h'
+    exact hP h'
+  | protect c via rights =>
+    intro h'
+    exact hP h'
+  | fence c order =>
+    intro h'
+    exact hP h'
+  | revoke c via =>
+    intro h'
+    exact hP h'
+  | erase c via =>
+    intro h'
+    simp only [Step.apply] at h' ⊢
+    show (if via.loc ≤ loc ∧ loc < via.loc + _ then 0 else s.word loc) = 0
+    by_cases hmem : via.loc ≤ loc ∧ loc < via.loc + ((s.cells via.loc).elim 1 fun cell => cell.size)
+    · rw [if_pos hmem]
+    · rw [if_neg hmem]
+      apply hP
+      intro hmem'
+      apply h'
+      simp only [Step.apply, List.mem_filter]
+      exact ⟨hmem', hmem⟩
+  | mark c p =>
+    intro h'
+    exact hP h'
+  | require c p =>
+    intro h'
+    exact hP h'
+  | persist c via =>
+    intro h'
+    exact hP h'
+  | crash =>
+    intro _
+    exact absurd rfl hcrash
+
+/-- A crash-free `Ref` run preserves the zero-read at every prefix: an unread location reads
+    `0` until its first write. -/
+theorem refLaufErhaeltNull (s : State) (rs : Run) (loc : Loc)
+    (hcrash : ∀ r ∈ rs, r ≠ .crash) (h0 : loc ∉ s.written → s.word loc = 0) :
+    ∀ k, loc ∉ (s.after (rs.take k)).written → (s.after (rs.take k)).word loc = 0 := by
+  induction rs generalizing s with
+  | nil =>
+    intro k hk
+    cases k with
+    | zero => exact h0 hk
+    | succ k => exact h0 hk
+  | cons r rest ih =>
+    intro k hk
+    cases k with
+    | zero => exact h0 hk
+    | succ k =>
+      have hstep := refSchrittErhaeltNull s r loc (hcrash r (List.mem_cons_self _))
+        (fun hnw => h0 hnw)
+      have hrest : ∀ r ∈ rest, r ≠ .crash := fun r hr => hcrash r (List.mem_cons_of_mem _ hr)
+      exact ih (Step.apply s r) hrest hstep k hk
+
+/-- **Zero words for fresh slot objects (open).** The `Ref` image of a disciplined slot trace
+    starts from the empty state, whose words are all `0` and whose written set is empty; no
+    image step is a crash, so `refLaufErhaeltNull` gives: at every prefix, every unwritten
+    slot object reads `0`. The remaining proof step for the prover teams is that no image
+    step is a crash (immediate from `schritt`, which never emits `.crash`). -/
+def SlotNullWortAussage : Prop :=
+  ∀ (st : SlotStand) (spur : List SlotEreignis) (obj : Nat → Nat)
+    (st' : SlotStand) (rs : List Step),
+    st.lauf spur = some (st', rs) →
+    ∀ k loc, loc ∉ ((State.empty fun _ => 0).after (rs.take k)).written →
+      ((State.empty fun _ => 0).after (rs.take k)).word loc = 0
+
+/-- All MK slot statements under one pinned root for the lead's pin measurement. -/
+def SlotZellenAussagen : Prop :=
+  SlotBildSicherAussage ∧ SlotErstleseNullAussage ∧ SlotNullWortAussage
+
+end Gabbro.Core.Ast.Semantik
