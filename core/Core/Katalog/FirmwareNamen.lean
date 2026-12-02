@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Tactic.IntervalCases
 public import Core.Katalog.Auswahl
 
 @[expose] public section
