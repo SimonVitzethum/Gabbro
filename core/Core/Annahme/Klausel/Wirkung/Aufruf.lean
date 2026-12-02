@@ -5,6 +5,7 @@ public import Core.Ast.Semantik.Runtime.Frame
 public import Core.Ast.Semantik.Runtime.Klasse.Klasse
 public import Core.Ast.Semantik.Elaborierung
 public import Core.Beobachtung.Schranken
+public import Core.Annahme.Klausel.Wirkung.Formen
 
 @[expose] public section
 
@@ -95,74 +96,7 @@ def eindeutigeNamen (code : List Befehl) : Bool :=
 
 /-- The static one-level call cost of `haupt`: the remaining cost from offset
     zero. Every site executes at most once and every callee is a leaf. -/
-
-def starteName : Befehl → Option Identifier
-  | .starte v1 => some v1
-  | .literal v1 v2 => none
-  | .binaer v1 v2 => none
-  | .binden v1 v2 => none
-  | .wahrheitswert v1 v2 => none
-  | .lesen v1 v2 => none
-  | .negativ v1 v2 => none
-  | .negieren v1 => none
-  | .verneinen v1 => none
-  | .teilen v1 => none
-  | .vergleichen v1 v2 => none
-  | .springeWenn v1 v2 v3 => none
-  | .zuweisen v1 v2 v3 => none
-  | .zurueck v1 v2 => none
-  | .springe v1 => none
-  | .blockEnde v1 => none
-  | .bindeWert v1 v2 v3 => none
-  | .definiere v1 v2 v3 v4 v5 v6 v7 v8 => none
-  | .rufe v1 v2 v3 => none
-  | .rueckVoid => none
-  | .pruefeMass v1 => none
-  | .setzePasszahl v1 v2 => none
-  | .whileTest v1 v2 v3 => none
-  | .forAnfang v1 v2 v3 v4 v5 v6 => none
-  | .forTest v1 v2 => none
-  | .forNaechster v1 v2 => none
-  | .zurueckSprung v1 => none
-  | .ende => none
-  | .baueArray v1 v2 v3 => none
-  | .liesArray v1 v2 v3 => none
-  | .baueTupel v1 v2 => none
-  | .liesTupelfeld v1 v2 v3 => none
-  | .bindeTupel v1 v2 v3 => none
-  | .definiereRecord v1 v2 v3 => none
-  | .baueRecord v1 v2 v3 v4 v5 => none
-  | .liesRecordFeld v1 v2 v3 v4 v5 => none
-  | .setzeRecordFeld v1 v2 v3 v4 v5 v6 => none
-  | .definiereVariante v1 v2 v3 => none
-  | .baueVariante v1 v2 v3 v4 v5 => none
-  | .waehleVariante v1 v2 v3 v4 v5 => none
-  | .textLiteral v1 v2 => none
-  | .textConcat v1 v2 v3 => none
-  | .textIndex v1 v2 => none
-  | .substring v1 v2 => none
-  | .textLength v1 v2 => none
-  | .definiereTraeger v1 v2 v3 v4 => none
-  | .optionIstBesetzt v1 v2 => none
-  | .definiereEffektgruppe v1 => none
-  | .waehleUmgebung v1 v2 v3 => none
-  | .bindeRegion v1 v2 => none
-  | .zugriff v1 => none
-  | .faden v1 => none
-  | .aussen v1 => none
-  | .maskiere v1 v2 => none
-  | .prioritaet v1 => none
-  | .sendeUnterbrechung v1 v2 => none
-  | .leiteLeitung v1 v2 v3 => none
-  | .emit v1 v2 => none
-  | .release v1 v2 v3 v4 v5 => none
-
 def starteZiel (code : List Befehl) : Option Identifier :=
   (code.find? fun b => istStarte b).bind starteName
-
-/-- Straight-line body instructions: exactly one program-counter step forward
-    (`pc + 1`) or a call or a return, never a jump, a definition, a start or a
-    stop. Every behavioural bound (cost, limit, exits) is proved over bodies
-    built only from these. -/
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
