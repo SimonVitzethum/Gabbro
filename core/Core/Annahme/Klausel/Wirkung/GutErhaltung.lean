@@ -1,0 +1,134 @@
+module
+
+public import Core.Annahme.Klausel.Wirkung.Invarianten
+
+@[expose] public section
+
+namespace Gabbro.Core.Annahme.Klausel.Wirkung
+
+open Gabbro.Core.Ast
+open Gabbro.Core.Ast.Semantik
+open Gabbro.Core.Maschine
+
+/-- Positions past a failed load stay empty. -/
+theorem none_ab {code : List Befehl} {pos : Nat} (h : code[pos]? = none) {q : Nat}
+    (hle : pos ≤ q) : code[q]? = none := by
+  by_contra hcon
+  push_neg at hcon
+  obtain ⟨a, ha⟩ := Option.ne_none_iff_exists.mp hcon
+  obtain ⟨hlt, _⟩ := getElem?_eq_some_iff.mp ha
+  have hlt' : pos < code.length := Nat.lt_of_le_of_lt hle hlt
+  have hsome : ∃ a, code[pos]? = some a :=
+    ⟨_, getElem?_eq_some_iff.mpr ⟨hlt', rfl⟩⟩
+  obtain ⟨a', ha'⟩ := hsome
+  rw [h] at ha'
+  cases ha'
+
+/-- The walker records a definition at its position or the position sits in a
+    recorded body range. Only definitions jump; anything else advances by one,
+    and the suffix is exactly `starte` followed by `ende`. -/
+theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
+    (tab : List (Identifier × Nat × Nat))
+    (h : parseStruktur code pos fuel = some tab)
+    (q : Nat) (hle : pos ≤ q)
+    (hdef : ∃ name params result globale skip misstAbstieg ruft effects,
+      code[q]? = some (.definiere name params result globale skip misstAbstieg ruft effects)) :
+    (∃ name skip, code[q]? = some (.definiere name _ _ _ _ skip _ _ _) ∧
+      (name, q + 1, skip - 1) ∈ tab) ∨
+    (∃ e ∈ tab, e.2.1 ≤ q ∧ q < e.2.1 + e.2.2) := by
+  induction fuel generalizing pos tab q with
+  | zero =>
+      simp only [parseStruktur] at h
+      split at h
+      · next hnone =>
+          cases h
+          have hq : code[q]? = none := none_ab hnone hle
+          obtain ⟨_, _, _, _, _, _, _, _, hcon⟩ := hdef
+          rw [hq] at hcon
+          cases hcon
+      · next hsome =>
+          cases h
+  | succ fuel ih =>
+      match hpos : code[pos]? with
+      | none =>
+          simp only [parseStruktur, hpos] at h
+          cases h
+          have hq : code[q]? = none := none_ab hpos hle
+          obtain ⟨_, _, _, _, _, _, _, _, hcon⟩ := hdef
+          rw [hq] at hcon
+          cases hcon
+      | some b =>
+          simp only [parseStruktur, hpos] at h
+          match hdd : defDaten b with
+          | some (name, skip) =>
+              simp only [hdd] at h
+              obtain ⟨tab', htab', rfl⟩ := Option.map_eq_some.mp h
+              by_cases hqpos : q = pos
+              · subst hqpos
+                obtain ⟨name', params', result', globale', skip', mm', ruf', eff', hq⟩ := hdef
+                have hbdef : b =
+                    (.definiere name' params' result' globale' skip' mm' ruf' eff') :=
+                  Option.some.inj (hpos.symm.trans hq)
+                rw [hbdef] at hdd
+                simp only [defDaten] at hdd
+                have e1 : name' = name := congrArg Prod.fst (Option.some.inj hdd)
+                have e2 : skip' = skip := congrArg Prod.snd (Option.some.inj hdd)
+                subst e1
+                subst e2
+                exact Or.inl ⟨_, _, hq, List.mem_cons_self⟩
+              · have hgt : pos < q := by omega
+                by_cases hbody : q < pos + skip
+                · exact Or.inr ⟨(name, pos + 1, skip - 1), List.mem_cons_self,
+                    by omega, by omega⟩
+                · push_neg at hbody
+                  have hle' : pos + skip ≤ q := by omega
+                  have hrec := ih _ _ htab' q hle' hdef
+                  rcases hrec with hleft | hright
+                  · obtain ⟨name, sk, hq, hmem⟩ := hleft
+                    exact Or.inl ⟨name, sk, hq, List.mem_cons_of_mem _ hmem⟩
+                  · obtain ⟨e, hmem, hlo, hhi⟩ := hright
+                    exact Or.inr ⟨e, List.mem_cons_of_mem _ hmem, hlo, hhi⟩
+          | none =>
+              simp only [hdd] at h
+              by_cases hst : istStarte b = true
+              · simp only [hst, ite_true] at h
+                obtain ⟨n, rfl⟩ := istStarte_ist hst
+                match hpos1 : code[pos + 1]? with
+                | none =>
+                    simp only [hpos1] at h
+                    cases h
+                | some b1 =>
+                    simp only [hpos1] at h
+                    by_cases he1 : istEnde b1 = true
+                    · simp only [he1, ite_true] at h
+                      obtain rfl := istEnde_ist he1
+                      split at h
+                      · next hend =>
+                          cases h
+                          by_cases hq0 : q = pos
+                          · subst hq0
+                            obtain ⟨name, params, result, globale, skip, m, ru, ef, hq⟩ := hdef
+                            have : code[pos]? =
+                                some (.definiere name params result globale skip m ru ef) := hq
+                            rw [hpos] at this
+                            exact (nomatch (Option.some.inj this))
+                          · by_cases hq1 : q = pos + 1
+                            · subst hq1
+                              obtain ⟨name, params, result, globale, skip, m, ru, ef, hq⟩ := hdef
+                              have : code[pos + 1]? =
+                                  some (.definiere name params result globale skip m ru ef) := hq
+                              rw [hpos1] at this
+                              exact (nomatch (Option.some.inj this))
+                            · have hge : pos + 2 ≤ q := by omega
+                              have hq : code[q]? = none := none_ab hend hge
+                              obtain ⟨_, _, _, _, _, _, _, _, hcon⟩ := hdef
+                              rw [hq] at hcon
+                              cases hcon
+                      · next =>
+                          cases h
+                    · simp only [he1, ite_false] at h
+                      cases h
+              · simp only [hst, ite_false] at h
+                cases h
+
+end Gabbro.Core.Annahme.Klausel.Wirkung
