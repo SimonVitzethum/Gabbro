@@ -270,7 +270,7 @@ theorem struktur_fakten {code : List Befehl} {haupt : Identifier}
       endetMitRueckkehr code && blaetterRein code haupt &&
       hauptNichtSelbst code haupt && eindeutigeNamen code) : Bool) = true) at hstruct
   simp only [Bool.and_eq_true] at hstruct
-  obtain ⟨hcode, hende, hblaetter, hselbst, hnamen⟩ := hstruct
+  obtain ⟨⟨⟨⟨hcode, hende⟩, hblaetter⟩, hselbst⟩, hnamen⟩ := hstruct
   refine ⟨htab, hhaupt, ?_, ?_, ?_, ?_, ?_⟩
   · intro e he
     exact (List.all_eq_true.mp hcode) e he
