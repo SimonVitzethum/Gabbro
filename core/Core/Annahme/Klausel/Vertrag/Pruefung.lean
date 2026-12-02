@@ -169,8 +169,8 @@ def istRekursiv (kanten : List (List Char × List Char)) (name : List Char) : Bo
 /-- The declared measures of a unit, by function name. -/
 def fnMass : UnitBody before after → List (Identifier × Bool)
   | .done => []
-  | .step (.function name _ _ _ _ decreases _ _ _ _ _) rest =>
-      (name, decreases.isSome) :: fnMass rest
+  | .step (.function name _ _ _ _ mass _ _ _ _ _) rest =>
+      (name, mass.isSome) :: fnMass rest
   | .step (.asyncFunction args) rest =>
       (args.1.name, args.1.measure.isSome) :: fnMass rest
   | .step (.constant ..) rest | .step (.record ..) rest | .step (.tagged ..) rest
