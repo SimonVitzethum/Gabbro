@@ -20,30 +20,27 @@ theorem perfBodyWrites_append_eq_nil_iff (a b : PerfBody) :
   | cons head tail ih =>
       cases head with
       | op instr =>
-          simp only [perfBodyWrites, List.append_assoc, List.append_eq_nil_iff, ih]
+          simp only [perfBodyWrites, List.cons_append, List.append_eq_nil_iff, ih]
           constructor
           · intro h
-            exact ⟨⟨h.1, h.2.1⟩, h.2.2⟩
+            rcases h with ⟨hwOp, hrest⟩
+            rcases hrest with ⟨hwTail, hwB⟩
+            exact ⟨⟨hwOp, hwTail⟩, hwB⟩
           · intro h
-            exact ⟨h.1.1, h.1.2, h.2⟩
+            rcases h with ⟨hwHead, hwB⟩
+            rcases hwHead with ⟨hwOp, hwTail⟩
+            exact ⟨hwOp, hwTail, hwB⟩
       | branch cond thenB elseB =>
-          simp only [perfBodyWrites, List.append_assoc, List.append_eq_nil_iff, ih]
+          simp only [perfBodyWrites, List.cons_append, List.append_eq_nil_iff, ih]
           constructor
           · intro h
-            refine ⟨⟨h.1.1.1, h.1.1.2, h.1.2⟩, h.2⟩
+            rcases h with ⟨hHead, hwB⟩
+            rcases hHead with ⟨hThenElse, hwTail⟩
+            rcases hThenElse with ⟨hwThen, hwElse⟩
+            exact ⟨⟨hwThen, hwElse, hwTail⟩, hwB⟩
           · intro h
-            refine ⟨⟨h.1.1, h.1.2.1, h.1.2.2⟩, h.2⟩
-
-theorem perfBodyWrites_gridTagBody_eq_nil {body : PerfBody} :
-    perfBodyWrites body = [] → perfBodyWrites (gridUntag (gridTagBody body)) = [] := by
-  intro h
-  rw [gridUntag_tag]
-  exact h
-
-theorem perfBodyWrites_gridTagRest_eq_nil {b : PerfBody} {u : Bool} :
-    perfBodyWrites b = [] → perfBodyWrites (gridUntag (gridTagRest b u)) = [] := by
-  intro h
-  rw [gridUntag_tagRest]
-  exact h
+            rcases h with ⟨hwHead, hwB⟩
+            rcases hwHead with ⟨hwThen, hwElse, hwTail⟩
+            exact ⟨⟨hwThen, hwElse⟩, hwTail, hwB⟩
 
 end Gabbro.Core.Ast.LowLevel.AccelRuns
