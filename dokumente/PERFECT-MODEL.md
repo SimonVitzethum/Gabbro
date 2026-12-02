@@ -1151,6 +1151,60 @@ in under an hour) and the rule "check the boundary once, cheaply". Placement: ti
 (M5/M6 and each form's registry entry), tiers 2 and 3 with M5's decision procedures; the guard of §6 refuses a
 checker pass without its cost theorem.
 
+### 8.6 Legs only — the machine of the language runs on A and B
+
+Every state machine of `core/` is a machine on the reference state of base A, and nothing else carries what a
+guarantee speaks about. The large model contributes only what lies around A: the control of each context
+(code position, temporaries), the hardware rows (how a device, a DMA engine, the IOMMU or an accelerator lane
+acts on cells it holds), and elaboration. Base B checks the same runs independently.
+
+1. **One state.** The state of the machine is `Sys Local`: the reference state `Ref.State` and the private
+   control state of every context. Memory contents, cells and generations, handles and rights, locks,
+   clocks and charged durations, the outside history, durability and domains exist only in `Ref.State`.
+   A step of context `c` changes only the control state of `c` (`privateCtl`), so no data passes between
+   contexts or to the outside except through reference steps. The projection to A is fixed (`Sys.ref`);
+   the model does not choose it.
+2. **Devices are contexts.** IOMMU tables, DMA descriptors, device registers and accelerator dispatch
+   records are cells; a mapping is a `grant`, its removal a `revoke`, a DMA or lane access an `access` of
+   the device's context. A side machine of the low-level layer (§8.1) is replaced by device contexts whose
+   steps are reference steps, never restated beside them.
+3. **Nothing is reported, everything is read.** Declarations (`Decl`: clauses, budgets, memory limits,
+   the constant comparison duration, the recovery invariant, the outside parties) are fixed per program
+   by elaboration. A clause is evaluated by the base in the state (the machine names only the point), a
+   memory limit is measured from the live cells after every step, an access event belongs to the acting
+   context and a read returns what the write it names wrote (`Faithful`), and B requires the same of its
+   reads-from (`rfShape`). No leg reads a value the machine could fill in.
+4. **The outside may do anything.** Under the hardware rows the machine must admit, for every accepted
+   program and from every reachable state, every answer to every asked question, every write of an outside party to every cell it can
+   write, and a crash at every point (`outsideFree`). A guarantee therefore never rests on the behaviour
+   of the outside; crash consistency is the declared recovery invariant of the durable contents, wherever
+   the crash comes.
+5. **Only accepted programs, and every one of them.** Every guarantee is stated for exactly the programs
+   the checker (a relation defined by rules) accepts, never for fewer. The machine guards no step.
+6. **The only premises are hardware and OS.** `rows` (the selected hardware rows) is the only premise of
+   every guarantee; `fair` (fair hardware and host OS) is added only for progress. Both are satisfiable
+   for every accepted program (`NonVacuous`). No other premise appears in a goal statement.
+7. **The goal is `GabbroGoal R₀`** for the one realisation `R₀` built from `Maschine`: A correct, every run
+   of an accepted program consistent in B, every accepted program refines its ideal run. The goal shape
+   of `Ziel/Form.lean` keeps only text, elaboration, acceptance and catalogue; its guarantee fields give way
+   to the legs, and every definition of a guarantee in `Sicherheit/`, `Beobachtung/`, `Verfeinerung/` and
+   `Ziel/` is deleted once `R₀` carries the leg it duplicates.
+
+Order: (a) the base changes of items 1, 3, 4, 5, 6 (done with this section), with the language on `Ref`
+(`Trusted/Proofs/Ref/OnRef`): a language that names the reference step each context takes gets a
+realisation whose shape and outside freedom are proved once. Nothing is guarded — an unsafe move happens and
+the outside acts freely — and every guarantee is claimed for exactly the accepted programs, so what remains
+is the checker's obligation: every visible step of an accepted program from a reachable state keeps every
+guarantee (the outside's steps included), and it can move until it is final. A checker rule that admits an
+unsafe program makes that proof impossible; the checker stays a relation defined by rules; (b) `Zustand`
+becomes the control part of `Sys` and `R₀` is built as such a language for the memory, lock and outside instructions of `Maschine`;
+(c) the subsystems of §8.1 move onto device contexts one by one; (d) the goal shape of `Ziel/` is
+replaced and the duplicate guarantee definitions are deleted; (e) the guard of §8.4 item 6 checks that
+the premises of every goal theorem are `rows` and `fair` only. Open in the base: the report duty of
+clauses (a clause due at a point the machine does not name), durations from the hardware rows instead of
+the step, the label of a send computed from the cells it reads, hold-time bounds, and B's parity for
+clauses, memory limits and the recovery invariant.
+
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
