@@ -369,4 +369,73 @@ theorem contractKeepsRun : KeepsRunAussage := by
     exact Gabbro.Core.Ast.Semantik.directCall_rueckkehr
       (s.lokal c) saved stack hstack (rueckGabewert (s.lokal c) b)
 
+/-- The gives formula of the example: `x ≤ 10` read from the entry snapshot. -/
+def beispielGibtReturn : Formula :=
+  ⟨⟨[.int 0 15], []⟩, .leF (.oldIntVar 0) (.intLit 10)⟩
+
+/-- The run statements hold jointly over the accepted unit with its real call:
+    the site calls the contracted function, the checker accepts, the requires
+    condition is valid, and the precondition holds of the entry values. The
+    run-state premises (temporaries, entry snapshot, conversion success) are
+    satisfiable in genuine succeeding runs and need no run witness here. -/
+theorem contractCallRun_erfuellbar :
+    (⟨[], beispielRuf 5, .discard⟩ : CallSite) ∈ beispielEinheit.2.callSites ∧
+    findeVertrag beispielEinheit.2.vertraege beispielName =
+      some ⟨[], [beispielParam], beispielName, beispielVertrag⟩ ∧
+    brauchtFormel [beispielParam] beispielVertrag = some beispielFormel ∧
+    (beispielRuf 5).args.mapM (fun arg => termOfExpr arg.2) = some [Term.intLit 5] ∧
+    sigOfScope (functionScope [] [beispielParam]) = some ⟨[.int 0 15], []⟩ ∧
+    brauchtVCInstanz (sigOfScopeTotal []).vars.length [beispielParam].length [Term.intLit 5]
+      beispielFormel (sigOfScopeTotal []) ⟨[.int 0 15], []⟩ =
+      some ⟨.requires, ⟨⟨[.int 0 15], []⟩, beispielInstanz.body⟩⟩ ∧
+    pruefeVertrag beispielEinheit = true ∧
+    [(0, Term.intLit 5)] =
+      ersetzPaare (sigOfScopeTotal []).vars.length [beispielParam].length [Term.intLit 5]
+        (by rfl : [Term.intLit 5].length = [beispielParam].length) ∧
+    [Term.intLit 5].length = [beispielParam].length ∧
+    Holds (⟨[.int 5], [.int 5], []⟩ : Env) beispielFormel := by
+  have hsig : sigOfScope (functionScope [] [beispielParam]) = some ⟨[.int 0 15], []⟩ := by
+    simp only [sigOfScope, functionScope, beispielParam, Parameter.binding, WrittenType.binding,
+      WrittenType.type, WrittenType.storage, sortOfTy, Option.getD, List.map_cons, List.map_nil,
+      List.reverse, List.reverseAux, List.append, HAppend.hAppend, Append.append]
+    try rfl
+  have hbraucht : brauchtFormel [beispielParam] beispielVertrag = some beispielFormel := by
+    simp only [beispielEinheit, beispielFunktion, beispielVertrag, beispielBraucht, beispielRuf, beispielParam, beispielName, beispielX, pruefeVertrag, pruefeFolge, sammleVCs, entscheidetGueltig, keepsGehen, pruefeDrops, UnitBody.vertraege, brauchtVCs, gibtVCs, haeltGeprueft, schreibtNamenRumpf, dropsGehen, ruftAufEinheit, findeVertrag, brauchtFormel, gibtFormel, brauchtVCInstanz, gibtVCsGehen, schreibtNamenBlock, istRekursiv, UnitBody.callSites, bedingungFormel, intFormOkB, fVForm, shiftOldForm, unshiftOldTerm, unshiftOldForm, sigOfScopeTotal, sortOfTyTotal, fVT, intTermOkB, ersetzeArgumente, vertragLeer, gibtVC, schreibtNamenAnweisung, erreichbarNamen, sigOfScope, sortOfTy, formOfExprLayer, ersetzPaare, ersetzPaareAux, wendePaareAn, verschiebeFormula, bracedEndLen, bblockEndLen, wpBlock, schreibtNamenArme, schreibtNamenZugriff, verschiebeForm, verschiebeTerm, wpStmt, substFormula, wpCore, wpBraced, formulaOf, substForm, substTerm, termOfExpr, termOfExprLayer, functionScope, Stmt.callSites, Block.callSites, BracedBlock.callSites, VariantArms.callSites, Parameter.binding, WrittenType.binding, WrittenType.type, WrittenType.storage, WrittenType.secret, FnVertrag.leer, mainName, keywordName, Gabbro.Core.Annahme.Klausel.decide, falsifies, environments, evalTerm, holdsBool, List.map, List.filter, List.foldl, List.foldr, List.find?, List.all, List.any, List.append, List.length, List.reverse, List.mapM, List.range, Option.bind, Option.map, Option.isSome, Option.getD, Bool.and, Bool.or,       Bool.not, beq_self_eq_true, Local.binding, Local.index, List.reverseAux,
+      HAppend.hAppend, Append.append]
+    try rfl
+  refine ⟨List.mem_cons.mpr (Or.inl rfl), rfl, hbraucht, rfl, hsig, rfl, beispielAngenommen, rfl,
+    rfl, needsAtCall_erfuellbar⟩
+
+/-- The return link holds jointly over the accepted unit: the full ensures
+    lookup finds the contracted function with zero end surplus, the
+    zero-shift case applies, and the checker accepts. -/
+theorem contractReturnRun_erfuellbar :
+    suchtVoll beispielEinheit.2 beispielName =
+      some (1, 0, beispielFormel, beispielGibtReturn,
+        ⟨.ensures, ⟨beispielFormel.sig, .impF beispielFormel.body
+          (unshiftOldForm
+            (verschiebeFormula 0 ⟨beispielGibtReturn.sig, beispielGibtReturn.body⟩).body)⟩⟩) ∧
+    (0 = 0 ∨ intFormOk beispielGibtReturn.body) ∧
+    pruefeVertrag beispielEinheit = true := by
+  refine ⟨?_, Or.inl rfl, beispielAngenommen⟩
+  simp only [suchtVoll, beispielEinheit, beispielFunktion, beispielVertrag, beispielBraucht, beispielRuf, beispielParam, beispielName, beispielX, beispielFormel, beispielGibtReturn, pruefeVertrag, pruefeFolge, sammleVCs, entscheidetGueltig, keepsGehen, pruefeDrops, UnitBody.vertraege, brauchtVCs, gibtVCs, haeltGeprueft, schreibtNamenRumpf, dropsGehen, ruftAufEinheit, findeVertrag, brauchtFormel, gibtFormel, brauchtVCInstanz, gibtVCsGehen, gibtVC, schreibtNamenBlock, istRekursiv, UnitBody.callSites, Block.callSites, BracedBlock.callSites, VariantArms.callSites, bedingungFormel, intFormOkB, fVForm, shiftOldForm, unshiftOldTerm, unshiftOldForm, sigOfScopeTotal, sortOfTyTotal, fVT, intTermOkB, ersetzeArgumente, vertragLeer, schreibtNamenAnweisung, erreichbarNamen, sigOfScope, sortOfTy, formOfExprLayer, ersetzPaare, ersetzPaareAux, wendePaareAn, verschiebeFormula, verschiebeForm, verschiebeTerm, bracedEndLen, bblockEndLen, wpBlock, wpBraced, wpCore, wpStmt, substFormula, wpCore, formulaOf, substForm, substTerm, termOfExpr, termOfExprLayer, BracedBlock.toBase, Block.toBase, Stmt.toBase, functionScope, Parameter.binding, WrittenType.binding, WrittenType.type, WrittenType.secret, WrittenType.storage, FnVertrag.leer, mainName, keywordName, Gabbro.Core.Annahme.Klausel.decide, falsifies, environments, evalTerm, holdsBool, List.map, List.filter, List.foldl, List.foldr, List.find?, List.all, List.any, List.append, List.length, List.reverse, List.mapM, List.range, Option.bind, Option.map, Option.isSome, Option.getD, Bool.and, Bool.or, Bool.not, beq_self_eq_true, HAppend.hAppend, Append.append, List.reverseAux]
+  try rfl
+
+/-- The keeps link holds jointly over the accepted unit: the full ensures
+    lookup and the keeps walk find the contracted function, the contract
+    entry is found, and the kept name maps to parameter slot zero. -/
+theorem contractKeepsRun_erfuellbar :
+    suchtVoll beispielEinheit.2 beispielName =
+      some (1, 0, beispielFormel, beispielGibtReturn,
+        ⟨.ensures, ⟨beispielFormel.sig, .impF beispielFormel.body
+          (unshiftOldForm
+            (verschiebeFormula 0 ⟨beispielGibtReturn.sig, beispielGibtReturn.body⟩).body)⟩⟩) ∧
+    suchtKeeps beispielEinheit.2 beispielName = some ([], [beispielX]) ∧
+    findeVertrag beispielEinheit.2.vertraege beispielName =
+      some ⟨[], [beispielParam], beispielName, beispielVertrag⟩ ∧
+    paramIndex [beispielParam] beispielX = some 0 ∧
+    pruefeVertrag beispielEinheit = true := by
+  have hsuch := contractReturnRun_erfuellbar.1
+  refine ⟨hsuch, rfl, rfl, rfl, beispielAngenommen⟩
+
 end Gabbro.Core.Annahme.Klausel.Vertrag
