@@ -37,13 +37,13 @@ theorem FirmwareZeile.name_injective : Function.Injective FirmwareZeile.name := 
     the elaboration resolves it against the row data (`firmwareAbi`), an unknown name
     is refused. A new architecture is a new row of this data, never a new constructor;
     the former ABI names remain as the known row names. -/
-def DienstAbi.name (abi : DienstAbi) : String :=
-  if _h0 : abi.aufrufForm = 0 then "bios_int"
-  else if _h1 : abi.aufrufForm = 1 then "uefi_x64"
-  else if _h2 : abi.aufrufForm = 2 then "uefi_aapcs"
-  else if _h3 : abi.aufrufForm = 3 then "psci_smc"
-  else if _h4 : abi.aufrufForm = 4 then "sbi_ecall"
-  else String.ofList ("abi_".toList ++ List.replicate (100 + abi.aufrufForm) 'x')
+def DienstAbi.name : DienstAbi → String
+  | ⟨0⟩ => "bios_int"
+  | ⟨1⟩ => "uefi_x64"
+  | ⟨2⟩ => "uefi_aapcs"
+  | ⟨3⟩ => "psci_smc"
+  | ⟨4⟩ => "sbi_ecall"
+  | ⟨n + 5⟩ => String.ofList ("abi_".toList ++ List.replicate (100 + n) 'x')
 
 theorem DienstAbi.name_injective : Function.Injective DienstAbi.name := by
   intro a b same
@@ -52,17 +52,14 @@ theorem DienstAbi.name_injective : Function.Injective DienstAbi.name := by
   by_cases ha : a < 5
   · by_cases hb : b < 5
     · interval_cases a <;> interval_cases b <;>
-        simp only [DienstAbi.name, eq_self_iff_true, dite_true, dite_false,
-          String.reduceEq] at same ⊢ <;>
+        simp only [DienstAbi.name, String.reduceEq] at same ⊢ <;>
         first | rfl | exact same.elim
-    · have hb0 : b ≠ 0 := by omega
-      have hb1 : b ≠ 1 := by omega
-      have hb2 : b ≠ 2 := by omega
-      have hb3 : b ≠ 3 := by omega
-      have hb4 : b ≠ 4 := by omega
+    · have hb5 : 5 ≤ b := by omega
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hb5
+      have heq : 5 + m = m + 5 := Nat.add_comm 5 m
+      rw [heq] at same ⊢
       interval_cases a <;>
-        simp only [DienstAbi.name, hb0, hb1, hb2, hb3, hb4, eq_self_iff_true,
-          dite_true, dite_false] at same <;>
+        simp only [DienstAbi.name] at same <;>
         have hlist := congrArg String.toList same <;>
         simp only [String.toList_ofList] at hlist <;>
         have hlen := congrArg List.length hlist <;>
@@ -70,15 +67,13 @@ theorem DienstAbi.name_injective : Function.Injective DienstAbi.name := by
         have h4 : "abi_".toList.length = 4 := rfl <;>
         simp only [h4] at hlen <;>
         omega
-  · have ha0 : a ≠ 0 := by omega
-    have ha1 : a ≠ 1 := by omega
-    have ha2 : a ≠ 2 := by omega
-    have ha3 : a ≠ 3 := by omega
-    have ha4 : a ≠ 4 := by omega
+  · have ha5 : 5 ≤ a := by omega
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le ha5
+    have heqA : 5 + n = n + 5 := Nat.add_comm 5 n
+    rw [heqA] at same ⊢
     by_cases hb : b < 5
     · interval_cases b <;>
-        simp only [DienstAbi.name, ha0, ha1, ha2, ha3, ha4, eq_self_iff_true,
-          dite_true, dite_false] at same <;>
+        simp only [DienstAbi.name] at same <;>
         have hlist := congrArg String.toList same <;>
         simp only [String.toList_ofList] at hlist <;>
         have hlen := congrArg List.length hlist <;>
@@ -86,21 +81,19 @@ theorem DienstAbi.name_injective : Function.Injective DienstAbi.name := by
         have h4 : "abi_".toList.length = 4 := rfl <;>
         simp only [h4] at hlen <;>
         omega
-    · have hb0 : b ≠ 0 := by omega
-      have hb1 : b ≠ 1 := by omega
-      have hb2 : b ≠ 2 := by omega
-      have hb3 : b ≠ 3 := by omega
-      have hb4 : b ≠ 4 := by omega
-      simp only [DienstAbi.name, ha0, ha1, ha2, ha3, ha4, hb0, hb1, hb2, hb3, hb4,
-        eq_self_iff_true, dite_true, dite_false] at same
+    · have hb5 : 5 ≤ b := by omega
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hb5
+      have heqB : 5 + m = m + 5 := Nat.add_comm 5 m
+      rw [heqB] at same ⊢
+      simp only [DienstAbi.name] at same
       have hlist := congrArg String.toList same
       simp only [String.toList_ofList] at hlist
       have hlen := congrArg List.length hlist
       simp only [List.length_append, List.length_replicate] at hlen
       have h4 : "abi_".toList.length = 4 := rfl
       simp only [h4] at hlen
-      have hab : a = b := by omega
-      cases hab
+      have hmn : n = m := by omega
+      cases hmn
       rfl
 
 def FirmwareZeile.zugelassen (row : FirmwareZeile) (k : Katalog) (abi : DienstAbi) : Prop :=

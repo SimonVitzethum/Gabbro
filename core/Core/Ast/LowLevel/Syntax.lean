@@ -80,13 +80,13 @@ def unbekanntAbiWort (n : Nat) : PrintedToken :=
 /-- The ABI description spells as its name: a known row name for the five pinned
     rows, `abi_…` for any other trap form. The name is the name of the ABI
     description of the selected row. -/
-def printFirmwareAbi (abi : DienstAbi) : PrintedToken :=
-  if abi.aufrufForm = 0 then lowWord 'b' "ios_int"
-  else if abi.aufrufForm = 1 then lowWord 'u' "efi_x64"
-  else if abi.aufrufForm = 2 then lowWord 'u' "efi_aapcs"
-  else if abi.aufrufForm = 3 then lowWord 'p' "sci_smc"
-  else if abi.aufrufForm = 4 then lowWord 's' "bi_ecall"
-  else unbekanntAbiWort abi.aufrufForm
+def printFirmwareAbi : DienstAbi → PrintedToken
+  | ⟨0⟩ => lowWord 'b' "ios_int"
+  | ⟨1⟩ => lowWord 'u' "efi_x64"
+  | ⟨2⟩ => lowWord 'u' "efi_aapcs"
+  | ⟨3⟩ => lowWord 'p' "sci_smc"
+  | ⟨4⟩ => lowWord 's' "bi_ecall"
+  | ⟨n + 5⟩ => unbekanntAbiWort n
 
 theorem printFirmwareAbi_value (abi : DienstAbi) :
     (printFirmwareAbi abi).value = keyword abi.name := by
