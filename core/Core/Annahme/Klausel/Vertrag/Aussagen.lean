@@ -250,7 +250,7 @@ def beispielVertrag : FnVertrag [] [beispielParam] :=
 def beispielFunktion : Decl [] [] :=
   .function beispielName beispielOrdinary [beispielParam] none
     (by intro t mem; cases mem) none
-    (.braces (.step (.retVoid rfl) .done)) (List.nodup_singleton _)
+    (.braces (.step (.retVoid rfl) .done)) (by simp only [List.map_cons, List.map_nil, List.nodup_cons, List.mem_nil, List.not_mem_nil, List.nodup_nil])
     (by intro h; cases h) none beispielVertrag
 
 /-- A call of the example function with a valid argument. -/
@@ -287,7 +287,7 @@ def beispielGibtVerletzt : FnVertrag [] [beispielParam] :=
 def beispielGibtVerletztEinheit : Ast.Unit :=
   ⟨[], .step (.function beispielName beispielOrdinary [beispielParam] none
     (by intro t mem; cases mem) none
-    (.braces (.step (.retVoid rfl) .done)) (List.nodup_singleton _)
+    (.braces (.step (.retVoid rfl) .done)) ((by simp only [List.map_cons, List.map_nil, List.nodup_cons, List.mem_nil, List.not_mem_nil, List.nodup_nil]))
     (by intro h; cases h) none beispielGibtVerletzt)
     (.step (.function mainName mainName_direct [] none (by intro t mem; cases mem) none
       (.braces (.step (.directCall (beispielRuf 8)) .done)) List.nodup_nil
@@ -306,7 +306,7 @@ def beispielKeepsVerletzt : Ast.Unit :=
         (Local.here : Local (⟨beispielX, .int 0 0, true, false, false⟩ ::
           functionScope [] [beispielParam]) (.int 0 0))
         ⟨trivial, trivial⟩ rfl (.lit 0) ⟨le_rfl, le_rfl⟩) .done)))
-    (List.nodup_singleton _) (by intro h; cases h) none
+    ((by simp only [List.map_cons, List.map_nil, List.nodup_cons, List.mem_nil, List.not_mem_nil, List.nodup_nil])) (by intro h; cases h) none
     ⟨none, none, [⟨beispielX, (directName_of_singleton rfl).1, by decide⟩], .nat⟩)
     (.step (.function mainName mainName_direct [] none (by intro t mem; cases mem) none
       (.braces (.step (.directCall (beispielRuf 5)) .done)) List.nodup_nil
@@ -324,7 +324,7 @@ def beispielRekursiv : Ast.Unit :=
   ⟨[], .step (.function beispielName beispielOrdinary [beispielParam] none
     (by intro t mem; cases mem) none
     (.braces (.step (.directCall ⟨beispielName, beispielOrdinary, [⟨.int 5 5, .lit 5⟩]⟩) .done))
-    List.nodup_singleton _ (by intro h; cases h) none
+    (by simp only [List.map_cons, List.map_nil, List.nodup_cons, List.mem_nil, List.not_mem_nil, List.nodup_nil]) (by intro h; cases h) none
     ⟨none, none, [], .nat⟩) .done⟩
 
 theorem beispielRekursionAbgelehnt : pruefeVertrag beispielRekursiv = false := by
@@ -341,7 +341,7 @@ def beispielRekursivGemessen : Ast.Unit :=
   ⟨[], .step (.function beispielName beispielOrdinary [beispielParam] none
     (by intro t mem; cases mem) (some beispielMass)
     (.braces (.step (.directCall ⟨beispielName, beispielOrdinary, [⟨.int 5 5, .lit 5⟩]⟩) .done))
-    List.nodup_singleton _ (by intro h; cases h) none
+    (by simp only [List.map_cons, List.map_nil, List.nodup_cons, List.mem_nil, List.not_mem_nil, List.nodup_nil]) (by intro h; cases h) none
     ⟨none, none, [], .nat⟩) .done⟩
 
 theorem beispielRekursionGemessenOk : pruefeDrops beispielRekursivGemessen = true := by
@@ -351,7 +351,7 @@ theorem beispielRekursionGemessenOk : pruefeDrops beispielRekursivGemessen = tru
 def beispielLex : Ast.Unit :=
   ⟨[], .step (.function beispielName beispielOrdinary [beispielParam] none
     (by intro t mem; cases mem) none
-    (.braces (.step (.retVoid rfl) .done)) (List.nodup_singleton _)
+    (.braces (.step (.retVoid rfl) .done)) ((by simp only [List.map_cons, List.map_nil, List.nodup_cons, List.mem_nil, List.not_mem_nil, List.nodup_nil]))
     (by intro h; cases h) none
     ⟨some beispielBraucht, none, [], .lex⟩) .done⟩
 
