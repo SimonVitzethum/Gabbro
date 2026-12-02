@@ -21,7 +21,7 @@ theorem image_print : ImagePrintAussage :=
 def ImageLayoutAussage : Prop :=
   ∀ (record : ImageRecord),
     record.layoutOk = true →
-      record.entries.all record.format.entryFits = true ∧
+      record.entries.all record.format.eintragPasst = true ∧
       ((record.entries.map (fun entry => entry.name.val)).eraseDups.length ==
         record.entries.length) = true ∧
       ((record.entries.filterMap ImageEntry.address).eraseDups.length ==
@@ -45,7 +45,7 @@ def ImageDecideAcceptedLayoutAussage : Prop :=
 
 theorem image_decide_accepted_layout : ImageDecideAcceptedLayoutAussage := by
   intro record h
-  cases hentry : record.entries.find? (fun entry => record.format.entryFits entry = false) with
+  cases hentry : record.entries.find? (fun entry => record.format.eintragPasst entry = false) with
   | some entry =>
       simp only [ImageRecord.decide, hentry] at h
       cases h
@@ -74,14 +74,14 @@ theorem image_decide_accepted_layout : ImageDecideAcceptedLayoutAussage := by
               simp only [ImageRecord.decide, hentry, hname, haddr, hpitem, halign] at h
               cases h
           | none =>
-            have hfits : record.entries.all record.format.entryFits = true := by
+            have hfits : record.entries.all record.format.eintragPasst = true := by
               apply List.all_eq_true.mpr
               intro entry hmem
               have hfalse := (List.find?_eq_none.mp hentry) entry hmem
-              cases hfit : record.format.entryFits entry with
+              cases hfit : record.format.eintragPasst entry with
               | true => rfl
               | false =>
-                  have hdec : decide (record.format.entryFits entry = false) = true := by
+                  have hdec : decide (record.format.eintragPasst entry = false) = true := by
                     rw [hfit]
                     rfl
                   exact (hfalse hdec).elim
@@ -110,8 +110,8 @@ theorem image_decide_accepted_layout : ImageDecideAcceptedLayoutAussage := by
     A refusal is a decision with a counterexample, never a warning. -/
 def ImageEntryTooLargeRefusedAussage : Prop :=
   ∀ (record : ImageRecord) (entry : ImageEntry) (limit : Nat),
-    record.entries.find? (fun item => record.format.entryFits item = false) = some entry →
-    record.format.sizeLimit = some limit →
+    record.entries.find? (fun item => record.format.eintragPasst item = false) = some entry →
+    record.format.groessenSchranke = some limit →
     record.decide = .entryTooLarge entry limit
 
 theorem image_entry_too_large_refused : ImageEntryTooLargeRefusedAussage := by

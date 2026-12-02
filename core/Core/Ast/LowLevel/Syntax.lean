@@ -35,12 +35,74 @@ def printFirmwareRow : FirmwareZeile → PrintedToken
   | .psci => lowWord 'p' "sci"
   | .sbi => lowWord 's' "bi"
 
+/-- Every `x` tail is a valid name part, so the unknown ABI word spells. -/
+theorem replicate_x_namePart (n : Nat) : ∀ c ∈ List.replicate n 'x', isNamePart c := by
+  induction n with
+  | zero => intro c mem; simp only [List.replicate_zero, List.not_mem_nil] at mem
+  | succ n ih =>
+    intro c mem
+    simp only [List.replicate_succ, List.mem_cons] at mem
+    cases mem with
+    | inl eq =>
+      subst eq
+      apply Or.inl
+      apply Or.inl
+      apply Or.inl
+      simp only [Char.le_def, UInt32.le_iff_toNat_le, UInt32.reduceToNat]
+      decide
+    | inr mem => exact ih c mem
+
+/-- The unknown ABI word spells `abi_` followed by `x` characters. -/
+def unbekanntAbiWort (n : Nat) : PrintedToken :=
+  word 'a' ("bi_".toList ++ List.replicate (100 + n) 'x') (by
+    apply Or.inl
+    apply Or.inl
+    simp only [Char.le_def, UInt32.le_iff_toNat_le, UInt32.reduceToNat]
+    decide) (by
+    intro c mem
+    cases List.mem_append.mp mem with
+    | inl h =>
+      simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl | rfl
+      · apply Or.inl
+        apply Or.inl
+        apply Or.inl
+        simp only [Char.le_def, UInt32.le_iff_toNat_le, UInt32.reduceToNat]
+        decide
+      · apply Or.inl
+        apply Or.inl
+        apply Or.inl
+        simp only [Char.le_def, UInt32.le_iff_toNat_le, UInt32.reduceToNat]
+        decide
+      · exact Or.inl (Or.inr rfl)
+    | inr h => exact replicate_x_namePart (100 + n) c h)
+
+/-- The ABI description spells as its name: a known row name for the five pinned
+    rows, `abi_…` for any other trap form. The name is the name of the ABI
+    description of the selected row. -/
 def printFirmwareAbi : DienstAbi → PrintedToken
-  | .biosInterrupt => lowWord 'b' "ios_int"
-  | .efiX64 => lowWord 'u' "efi_x64"
-  | .efiAapcs => lowWord 'u' "efi_aapcs"
-  | .psciSmc => lowWord 'p' "sci_smc"
-  | .sbiEcall => lowWord 's' "bi_ecall"
+  | ⟨0⟩ => lowWord 'b' "ios_int"
+  | ⟨1⟩ => lowWord 'u' "efi_x64"
+  | ⟨2⟩ => lowWord 'u' "efi_aapcs"
+  | ⟨3⟩ => lowWord 'p' "sci_smc"
+  | ⟨4⟩ => lowWord 's' "bi_ecall"
+  | ⟨n + 5⟩ => unbekanntAbiWort n
+
+theorem printFirmwareAbi_value (abi : DienstAbi) :
+    (printFirmwareAbi abi).value = keyword abi.name := by
+  obtain ⟨n⟩ := abi
+  unfold printFirmwareAbi DienstAbi.name
+  match n with
+  | 0 => rfl
+  | 1 => rfl
+  | 2 => rfl
+  | 3 => rfl
+  | 4 => rfl
+  | n + 5 =>
+      have hId (id : Identifier) : id.print.value = .word id.val := rfl
+      simp only [unbekanntAbiWort, word, hId, keyword, String.toList_ofList,
+        String.reduceToList, List.cons_append]
+      rfl
 
 def environmentTokens (name : Identifier) (abi : DienstAbi) (row : FirmwareZeile)
     (secret : Bool := false) : List Token :=
@@ -58,7 +120,21 @@ theorem printEnvironment_tokens (name : Identifier) (abi : DienstAbi) (row : Fir
     (secret : Bool) :
     (printEnvironment name abi row secret).map PrintedToken.value =
       environmentTokens name abi row secret := by
-  cases abi <;> cases row <;> cases secret <;> rfl
+  have he : (lowWord 'e' "nvironment").value = keyword "environment" := rfl
+  have habi : (lowWord 'a' "bi").value = keyword "abi" := rfl
+  have hcat : (lowWord 'c' "atalogue").value = keyword "catalogue" := rfl
+  have hname (name : Identifier) : name.print.value = .word name.val := rfl
+  have hassign : printAssignment.value = assignment := rfl
+  have hsemi : printSemicolon.value = semicolon := rfl
+  have hattr : printTypeAttribute.value = .punctuation ['@'] := rfl
+  have hsec : (printTypeLevel true).value = keyword "secret" := rfl
+  have hrow : ∀ (row : FirmwareZeile), (printFirmwareRow row).value = keyword row.name := by
+    intro row
+    cases row <;> rfl
+  cases row <;> cases secret <;>
+    simp only [printEnvironment, environmentTokens, List.map_append, List.map_cons,
+      List.map_nil, printFirmwareAbi_value, he, habi, hcat, hname, hassign, hsemi,
+      hattr, hsec, hrow, Bool.false_eq_true, if_false, if_true, eq_self_iff_true]
 
 def Tree.printPieces : Tree form → List PrintedToken
   | .addressType space => space.printPieces

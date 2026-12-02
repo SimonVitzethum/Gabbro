@@ -10,9 +10,8 @@ namespace Gabbro.Core.Katalog
 instance (z : ZielDaten) (extent : Strecke) : Decidable (extent.seiten z) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
-/-- Device mappings require an approved target attribute. The catalogue has an
-    ordered device attribute for the ARM target and an effective UC attribute
-    for x86. Its base Sv39 row supplies no device page attribute. -/
+/-- Device mappings require an approved target attribute. Rows whose page data
+    admits a device mapping grant it; rows without the flag refuse it. -/
 def ZielDaten.deviceMappingKind (target : ZielDaten) : Bool :=
   target.page.geraeteAbbildung
 
