@@ -38,11 +38,19 @@ def answerIndex (evs : List Ev) (c : Ctx) (m : Msg) : Option Nat :=
     | some (.recv c' m') => decide (c' = c) && decide (m' = toMessage m)
     | _ => false
 
+/-- Whether an event of B is an access. -/
+def isAccess : Ev → Bool
+  | .access .. => true
+  | _ => false
+
+/-- Whether the event at index `j` of the events read so far is an access. -/
+def accessAt (evs : List Ev) (j : Nat) : Bool := (evs[j]?.map isAccess).getD false
+
+/-- The B indices of the access events among the events read so far, in order. -/
+def accessIndices (evs : List Ev) : List Nat := (List.range evs.length).filter (accessAt evs)
+
 /-- The B index of the `k`-th access event among the events read so far. -/
-def accessIndex (evs : List Ev) (k : Nat) : Option Nat :=
-  ((List.range evs.length).filter fun j => match evs[j]? with
-    | some (.access ..) => true
-    | _ => false)[k]?
+def accessIndex (evs : List Ev) (k : Nat) : Option Nat := (accessIndices evs)[k]?
 
 /-- One step of A, in the state `s` before it and after the events `evs`, as an event of B. -/
 def readStep (s : State) (evs : List Ev) : Step → Ev
