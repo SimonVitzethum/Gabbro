@@ -22,7 +22,8 @@ def imageSampleOther : Identifier :=
 def imageSampleEntry : ImageEntry := ⟨imageSampleEntryName, 256, some 4096⟩
 def imageSamplePlacement : Placement := ⟨imageSampleEntryName, .below, 655360, 4096⟩
 def imageSampleRecord : ImageRecord :=
-  ⟨imageSampleName, .uefi, [imageSampleEntry], [imageSamplePlacement]⟩
+  ⟨imageSampleName, uefiBild, List.Mem.tail _ (List.Mem.head _),
+    [imageSampleEntry], [imageSamplePlacement]⟩
 
 /-- The image form has a non-empty accepted instance: a UEFI image with one entry and one aligned
     placement below 1 MiB. No compiler run or witness evaluation is involved. -/
@@ -36,7 +37,8 @@ theorem image_decl_satisfiable : ImageDeclSatisfiableAussage := by
     bytes. The counterexample is the entry and the format limit. -/
 def imageTooLargeEntry : ImageEntry := ⟨imageSampleEntryName, 600, none⟩
 def imageTooLargeRecord : ImageRecord :=
-  ⟨imageSampleName, .bootSector, [imageTooLargeEntry], []⟩
+  ⟨imageSampleName, bootSektorBild, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)),
+    [imageTooLargeEntry], []⟩
 
 def ImageTooLargeSatisfiableAussage : Prop :=
   ∃ (record : ImageRecord) (entry : ImageEntry) (limit : Nat),
@@ -106,5 +108,12 @@ theorem image_satisfiable : ImageSatisfiableAussage :=
   ⟨image_decl_satisfiable, image_too_large_satisfiable, placement_satisfiable,
     placement_refused_satisfiable, make_executable_satisfiable,
     make_executable_refused_satisfiable⟩
+
+/-- The premises of the format bounds hold jointly: the boot-sector row bounds
+    entries by 510 bytes and refuses a 600-byte entry. -/
+theorem bildformatSchranken_erfuellbar :
+    ∃ (b : Bildbeschreibung) (e : ImageEntry), b.name = "boot_sector" ∧
+      b.groessenSchranke = some 510 ∧ b.eintragPasst e = false :=
+  ⟨bootSektorBild, imageTooLargeEntry, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Ast.LowLevel

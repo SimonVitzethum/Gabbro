@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Tactic.IntervalCases
 public import Core.Katalog.Auswahl
 
 @[expose] public section
@@ -22,25 +23,88 @@ def FirmwareZeile.name : FirmwareZeile → String
   | .sbi => "sbi"
 
 def FirmwareZeile.endpunkt : FirmwareZeile → Endpunkt
-  | .biosServices => .bios
-  | .uefi210 => .uefi
-  | .psci => .psci
-  | .sbi => .sbi
-
-def DienstAbi.name : DienstAbi → String
-  | .biosInterrupt => "bios_int"
-  | .efiX64 => "uefi_x64"
-  | .efiAapcs => "uefi_aapcs"
-  | .psciSmc => "psci_smc"
-  | .sbiEcall => "sbi_ecall"
-
-theorem DienstAbi.name_injective : Function.Injective DienstAbi.name := by
-  intro a b same
-  cases a <;> cases b <;> simp only [DienstAbi.name, String.reduceEq] at same ⊢
+  | .biosServices => .firmware "bios"
+  | .uefi210 => .firmware "uefi"
+  | .psci => .firmware "psci"
+  | .sbi => .firmware "sbi"
 
 theorem FirmwareZeile.name_injective : Function.Injective FirmwareZeile.name := by
   intro a b same
   cases a <;> cases b <;> simp only [FirmwareZeile.name, String.reduceEq] at same ⊢
+
+/-- Neutral ABI description: the surface name the declaration spells and the trap form
+    the caller uses. The name is the name of the ABI description of the selected row;
+    the elaboration resolves it against the row data (`firmwareAbi`), an unknown name
+    is refused. A new architecture is a new row of this data, never a new constructor;
+    the former ABI names remain as the known row names. -/
+def DienstAbi.name : DienstAbi → String
+  | ⟨0⟩ => "bios_int"
+  | ⟨1⟩ => "uefi_x64"
+  | ⟨2⟩ => "uefi_aapcs"
+  | ⟨3⟩ => "psci_smc"
+  | ⟨4⟩ => "sbi_ecall"
+  | ⟨n + 5⟩ => String.ofList ("abi_".toList ++ List.replicate (100 + n) 'x')
+
+theorem DienstAbi.name_injective : Function.Injective DienstAbi.name := by
+  intro a b same
+  obtain ⟨a⟩ := a
+  obtain ⟨b⟩ := b
+  by_cases ha : a < 5
+  · by_cases hb : b < 5
+    · interval_cases a <;> interval_cases b <;>
+        simp only [DienstAbi.name, String.reduceEq] at same ⊢ <;>
+        first | rfl | exact same.elim
+    · have hb5 : 5 ≤ b := by omega
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hb5
+      have heq : 5 + m = m + 5 := Nat.add_comm 5 m
+      rw [heq] at same ⊢
+      interval_cases a <;>
+        simp only [DienstAbi.name] at same <;>
+        have hlist := congrArg String.toList same <;>
+        simp only [String.toList_ofList] at hlist <;>
+        have hlen := congrArg List.length hlist <;>
+        simp only [List.length_append, List.length_replicate] at hlen <;>
+        have h4 : "abi_".toList.length = 4 := rfl <;>
+        simp only [h4] at hlen <;>
+        have hbios : "bios_int".toList.length = 8 := rfl <;>
+        have huefiX : "uefi_x64".toList.length = 8 := rfl <;>
+        have huefiA : "uefi_aapcs".toList.length = 10 := rfl <;>
+        have hpsci : "psci_smc".toList.length = 8 := rfl <;>
+        have hsbi : "sbi_ecall".toList.length = 9 := rfl <;>
+        omega
+  · have ha5 : 5 ≤ a := by omega
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le ha5
+    have heqA : 5 + n = n + 5 := Nat.add_comm 5 n
+    rw [heqA] at same ⊢
+    by_cases hb : b < 5
+    · interval_cases b <;>
+        simp only [DienstAbi.name] at same <;>
+        have hlist := congrArg String.toList same <;>
+        simp only [String.toList_ofList] at hlist <;>
+        have hlen := congrArg List.length hlist <;>
+        simp only [List.length_append, List.length_replicate] at hlen <;>
+        have h4 : "abi_".toList.length = 4 := rfl <;>
+        simp only [h4] at hlen <;>
+        have hbios : "bios_int".toList.length = 8 := rfl <;>
+        have huefiX : "uefi_x64".toList.length = 8 := rfl <;>
+        have huefiA : "uefi_aapcs".toList.length = 10 := rfl <;>
+        have hpsci : "psci_smc".toList.length = 8 := rfl <;>
+        have hsbi : "sbi_ecall".toList.length = 9 := rfl <;>
+        omega
+    · have hb5 : 5 ≤ b := by omega
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hb5
+      have heqB : 5 + m = m + 5 := Nat.add_comm 5 m
+      rw [heqB] at same ⊢
+      simp only [DienstAbi.name] at same
+      have hlist := congrArg String.toList same
+      simp only [String.toList_ofList] at hlist
+      have hlen := congrArg List.length hlist
+      simp only [List.length_append, List.length_replicate] at hlen
+      have h4 : "abi_".toList.length = 4 := rfl
+      simp only [h4] at hlen
+      have hmn : n = m := by omega
+      cases hmn
+      rfl
 
 def FirmwareZeile.zugelassen (row : FirmwareZeile) (k : Katalog) (abi : DienstAbi) : Prop :=
   k.enthaelt (.endpoint row.endpunkt) ∧ k.plattform.firmwareAbi row.endpunkt = some abi
