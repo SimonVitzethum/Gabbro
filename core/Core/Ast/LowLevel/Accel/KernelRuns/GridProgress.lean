@@ -130,7 +130,9 @@ theorem gridLane_reaches_barrierOrEnd_aux (dispatch : AccelDispatchState)
           · have hlane : laneBarrierInstr lane = laneBarrierHead head := by
               have h1 : laneBarrierInstr lane =
                   laneBarrierAux lane.rest := rfl
-              rw [h1, hrest]
+              have hcons : laneBarrierAux (head :: tail) =
+                  laneBarrierHead head := rfl
+              rw [h1, hrest, hcons]
             have hbar : ∃ instr, laneBarrierInstr lane = some instr := by
               cases hhead : laneBarrierHead head with
               | none =>
