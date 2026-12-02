@@ -211,6 +211,7 @@ theorem brauchtSchritt_foldl_mono (eintraege : List VertragEintrag) :
           rw [hmid, brauchtSchritt_foldl_none] at hfold
           cases hfold
       | some mid =>
+          try rw [hmid] at hfold
           have hsub := brauchtSchritt_mono eintraege cur hd mid hmid
           exact ih mid out hfold x (hsub x hmem)
 
@@ -230,13 +231,13 @@ theorem brauchtVC_foldl_mem (eintraege : List VertragEintrag) :
     brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length e.parameters.length
       argTerms φ (sigOfScopeTotal site.scope) entrySig = some vc →
     vc ∈ out := by
-  intro sites init
+  intro sites
   induction sites generalizing init with
   | nil =>
-      intro out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
+      intro init out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       exact (List.not_mem_nil hmem).elim
   | cons hd tl ih =>
-      intro out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
+      intro init out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       simp only [List.foldl_cons] at hfold
       rcases List.mem_cons.mp hmem with rfl | hmemTl
       · cases init with
