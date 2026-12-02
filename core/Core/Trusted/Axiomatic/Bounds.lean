@@ -48,4 +48,8 @@ def OutsideCleared (x : Execution) (outside : Ctx → Bool) (clearance : Ctx →
 def SharesConfined (x : Execution) : Prop :=
   ∀ i c d h, x.event i = some (.share c d h) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
 
+/-- Every declared clause holds where it is reached. -/
+def ClausesKept (x : Execution) : Prop :=
+  ∀ i c holds, x.event i = some (.clause c holds) → holds = true
+
 end Gabbro.Core.Axiomatic

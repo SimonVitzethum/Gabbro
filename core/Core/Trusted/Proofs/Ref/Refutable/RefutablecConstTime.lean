@@ -24,7 +24,7 @@ theorem constTime_independent (d : Nat) :
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
       LockDiscipline init run ∧ AskProvenance init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
-      ClausesHold trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
+      ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let cell1 : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun _ => none, exec := false }

@@ -65,4 +65,9 @@ theorem outsideCleared_refutable : ∃ x outside clearance, ¬ OutsideCleared x 
   have hl := h 1 0 1 ⟨0, 0, true, 0⟩ (Or.inl ⟨none, rfl⟩) rfl 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, rfl⟩⟩)
   exact absurd hl (Nat.not_succ_le_zero 0)
 
+/-- B's declared clauses can be violated: a run reaching a clause that does not hold. -/
+theorem clausesKept_refutable : ∃ x, ¬ ClausesKept x := by
+  refine ⟨Execution.ofList [.clause 0 false] (fun _ => 0), fun h => ?_⟩
+  cases h 0 0 false rfl
+
 end Gabbro.Core.Axiomatic

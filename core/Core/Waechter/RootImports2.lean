@@ -4,5 +4,3 @@
              file size limit. `Core.lean` imports this module publicly; the import set is unchanged.
 -/
 module
-public import Core.Ast.Declaration.FutureOwnership
-public import Core.Ast.Declaration.FutureOwnershipPaths

@@ -9,8 +9,8 @@ public import Core.Trusted.Axiomatic.Bounds
   context follows the code from its entry: the events of a context, in program order, are the events its
   instructions produce, with every choice the code leaves open read off the graph — a load returns the value
   of the write it reads from (zero when it names none), a picked handle is one the context holds there, a
-  taken answer is the newest answer of its question the context received. Answers may arrive at any point,
-  and a crash restarts every context. Outside parties write any word of any cell they hold. The runtime of the
+  taken answer is the newest answer of its question the context received. Answers may arrive at any point.
+  The executions of B are crash-free: crash consistency is a leg of A, which admits a crash at every point. Outside parties write any word of any cell they hold. The runtime of the
   language is part of what an execution is: allocations take fresh ranges and generations, reads come from
   real writes and see no overwritten value, a lock is held by one context at a time, and an answer answers
   a question that was asked. Nothing else is assumed; every guarantee of `Consistent` is then a claim about
@@ -153,7 +153,7 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
       Emits x dur c i t (.ctEq r a b) (.ctEq c (t.cap a).base (t.cap b).base (dur (.ctEq r a b))) (t.put r v (max la lb)).next
   | mark (p : Nat) : Emits x dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x dur c i t (.require p) (.require c p) t.next
-  | clause (id : Nat) : Emits x dur c i t (.clause id) (.clause c id) t.next
+  | assert (r : Reg) : Emits x dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next
   | share (k to : Reg) : Emits x dur c i t (.share k to) (.share c (t.reg to) (t.cap k)) t.next
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/
@@ -183,13 +183,6 @@ inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat) (c : Ctx) :
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code dur c t evs → Thread x code dur c t ((i, .recv c m) :: evs)
-  /-- A crash restarts every context: context 0, whose list holds the crash, at the crash; every other
-      context at a crash that happens before all of its later events. -/
-  | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
-      c = 0 → Thread x code dur c (TCtl.init code c) evs → Thread x code dur c t ((i, .crash) :: evs)
-  | restart {t : TCtl} {j : Nat} {evs : List (Nat × Ev)} :
-      x.event j = some .crash → (∀ p ∈ evs, Hb x j p.1) → Thread x code dur c (TCtl.init code c) evs →
-      Thread x code dur c t evs
 
 /-- `evs` lists the events of context `c` with their indices, in program order. -/
 def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=

@@ -18,7 +18,7 @@ theorem confinement_independent :
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime d init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
-      ClausesHold trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
+      ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   intro d
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let step : Step := .grant 0 1 cap none

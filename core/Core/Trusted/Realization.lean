@@ -33,7 +33,7 @@ def stepGuarantees (decl : Decl) (s : State) (r : Step) : Prop :=
   memorySafeAt s r ∧ toctouFreeAt s r ∧ leakFreeAt s r ∧ noDownFlowAt s r ∧ cryptoHygienicAt s r ∧
   erasureAt s r ∧ confinementAt s r ∧ lockDisciplineAt s r ∧ askProvenanceAt s r ∧
   ctEqDurAt decl.constDuration s r ∧ rightsOnlyShrinkAt s r ∧ raceStepProp s r ∧
-  budgetStepProp decl.budget s r ∧ requiredAt s r ∧ crashConsistentAt decl s r ∧ clausesHoldAt decl s r ∧
+  budgetStepProp decl.budget s r ∧ requiredAt s r ∧ crashConsistentAt decl s r ∧ clausesHoldAt s r ∧
   boundsMetAt decl s r ∧ faithfulAt s r ∧ outsideClearAt decl s r
 
 /-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/
@@ -53,7 +53,7 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) : Prop where
   budgetsMet : BudgetsMet decl.budget init run
   required : Required init run
   crashConsistent : CrashConsistent decl init run
-  clausesHold : ClausesHold decl init run
+  clausesHold : ClausesHold init run
   boundsMet : BoundsMet decl init run
   faithful : Faithful init run
   outsideCleared : OutsideCleared decl init run

@@ -96,8 +96,8 @@ inductive Ev where
   | persist (c : Ctx) (h : Handle)
   /-- A crash: volatile contents are lost. -/
   | crash
-  /-- The context reaches a point where the declared clause `id` must hold. -/
-  | clause (c : Ctx) (id : Nat)
+  /-- The context reaches a point where a declared clause must hold; `holds` is its value. -/
+  | clause (c : Ctx) (holds : Bool)
   /-- `d` gets a copy of the handle; `c` keeps it. -/
   | share (c d : Ctx) (h : Handle)
 

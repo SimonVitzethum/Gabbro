@@ -10,6 +10,7 @@ public import Core.Trusted.Event
 public import Core.Trusted.Machine
 public import Core.Trusted.Decl
 public import Core.Trusted.Instr
+public import Core.Trusted.Hardware
 public import Core.Trusted.Code
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Properties

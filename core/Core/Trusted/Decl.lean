@@ -24,8 +24,6 @@ structure Decl where
   memLimit : Domain → Option Nat
   /-- The longest time each lock may be held, measured in its holder's domain, if it declares one. -/
   holdLimit : Lock → Option Nat
-  /-- The meaning of the declared clause `id` in a state. -/
-  clause : Nat → State → Bool
   /-- The declared recovery invariant: it must hold of the durable contents whenever a crash can come. -/
   recover : (Loc → Nat) → Bool
   /-- The contexts that are outside parties (other software, peers, devices outside the image). The

@@ -78,13 +78,13 @@ def RefNonEmptyStatement2 : Prop :=
   (∃ init steps, ¬ RightsOnlyShrink init steps) ∧
   (∃ init steps, ¬ Required init steps) ∧
   (∃ decl init steps, ¬ CrashConsistent decl init steps) ∧
-  (∃ decl init steps, ¬ ClausesHold decl init steps) ∧
+  (∃ init steps, ¬ ClausesHold init steps) ∧
   (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
   (∃ decl init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
     LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
     Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧
     ConstTime 7 init steps ∧ RightsOnlyShrink init steps ∧ Required init steps ∧
-    CrashConsistent decl init steps ∧ ClausesHold decl init steps ∧ BoundsMet decl init steps ∧
+    CrashConsistent decl init steps ∧ ClausesHold init steps ∧ BoundsMet decl init steps ∧
     Faithful init steps)
 
 end Gabbro.Core.Ref

@@ -138,7 +138,7 @@ inductive Exec (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step
           (max (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next
   | mark (p : Nat) : Exec s c l d (.mark p) (some (.mark c p)) l.next
   | require (p : Nat) : Exec s c l d (.require p) (some (.require c p)) l.next
-  | clause (id : Nat) : Exec s c l d (.clause id) (some (.clause c id)) l.next
+  | assert (r : Reg) : Exec s c l d (.assert r) (some (.clause c (decide (l.reg r ≠ 0)))) l.next
   | msgPayload (r : Reg) (m : Reg) :
       Exec s c l d (.msgPayload r m) none (l.set r ((l.msg m).elim 0 Msg.payload) ((l.msg m).elim 0 Msg.label)).next
   | share (k : Reg) (to : Reg) : Exec s c l d (.share k to) (some (.share c (l.reg to) (l.cap k))) l.next

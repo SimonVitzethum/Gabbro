@@ -21,7 +21,7 @@ theorem required_independent (d : Nat) :
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
       LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime d init run ∧ RightsOnlyShrink init run ∧
       RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ CrashConsistent trivialDecl init run ∧
-      ClausesHold trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
+      ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let step : Step := .require 0 5
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩

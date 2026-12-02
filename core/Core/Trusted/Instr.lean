@@ -88,8 +88,8 @@ inductive Instr where
   | ctEq (r a b : Reg)
   | mark (p : Nat)
   | require (p : Nat)
-  /-- The declared clause `id` is due here. -/
-  | clause (id : Nat)
+  /-- A declared clause is due here; its value has been computed into register `r` (not zero: it holds). -/
+  | assert (r : Reg)
   /-- The payload of the answer in message register `m` (zero when it holds none), into register `r`. -/
   | msgPayload (r m : Reg)
   /-- `1` into register `r` when message register `m` holds an answer, else `0`. -/

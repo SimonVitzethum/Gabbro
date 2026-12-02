@@ -21,7 +21,7 @@ theorem Erasure_independent :
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
-      ClausesHold trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
+      ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let secretCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 1, kind := .data, purpose := 0, state := .live,
       layout := fun _ => none, exec := false }

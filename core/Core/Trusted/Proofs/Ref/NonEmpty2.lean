@@ -72,7 +72,7 @@ theorem refSatisfyingRunAll :
       LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
       Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧ ConstTime 7 init steps ∧
       RightsOnlyShrink init steps ∧ Required init steps ∧ CrashConsistent decl init steps ∧
-      ClausesHold decl init steps ∧ BoundsMet decl init steps ∧ Faithful init steps := by
+      ClausesHold init steps ∧ BoundsMet decl init steps ∧ Faithful init steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
   let allocStep : Step := .alloc 0 1 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false
