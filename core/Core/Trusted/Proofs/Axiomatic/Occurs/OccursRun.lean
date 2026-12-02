@@ -84,7 +84,7 @@ def occursEvs : List Ev :=
     .ctEq 0 100 100 0,
     .fence 0 .na,
     .fence 0 .na,
-    .clause 0 0,
+    .clause 0 true,
     .fence 0 .na,
     .mark 0 9,
     .require 0 9]
@@ -261,8 +261,8 @@ theorem uniqRequire : ∀ i c p, occursEvs[i]? = some (.require c p) → i = 40 
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem uniqClause : ∀ i c id, occursEvs[i]? = some (.clause c id) → i = 37 ∧ c = 0 ∧ id = 0 := by
-  intro i c id h
+theorem uniqClause : ∀ i c holds, occursEvs[i]? = some (.clause c holds) → i = 37 ∧ c = 0 ∧ holds = true := by
+  intro i c holds h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 

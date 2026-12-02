@@ -223,14 +223,13 @@ def NI (runs : Run → Prop) : Prop :=
   ∀ r₁ r₂, runs r₁ → runs r₂ → lowInputs r₁ = lowInputs r₂ →
     lowOutputs r₁ <+: lowOutputs r₂ ∨ lowOutputs r₂ <+: lowOutputs r₁
 
-/-- A declared clause holds at the point it is reached, evaluated from the declaration in the state; the
-    machine only names the point. -/
-def clausesHoldAt (decl : Decl) (s : State) : Step → Prop
-  | .clause _ id => decl.clause id s = true
+/-- A declared clause holds at the point it is reached. -/
+def clausesHoldAt (_ : State) : Step → Prop
+  | .clause _ holds => holds = true
   | _ => True
 
 /-- Declared clauses hold in a run: every step satisfies `clausesHoldAt` in the state before it. -/
-def ClausesHold (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (clausesHoldAt decl)
+def ClausesHold (init : State) (steps : Run) : Prop := AllSteps init steps clausesHoldAt
 
 /-- Declared bounds are met after every step, measured from the state: the live allocations of a domain
     never take more words than its declared memory limit, and a held lock has not been held longer than its
@@ -257,11 +256,11 @@ def RefNonEmptyStatement : Prop :=
   (∃ isolated runs, ¬ TimeIsolation isolated runs) ∧
   (∃ budget init steps, ¬ BudgetsMet budget init steps) ∧
   (∃ runs, ¬ NI runs) ∧
-  (∃ decl init steps, ¬ ClausesHold decl init steps) ∧
+  (∃ init steps, ¬ ClausesHold init steps) ∧
   (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
   (∃ init steps, ¬ Faithful init steps) ∧
   (∃ decl init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
     LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
-    Confinement init steps ∧ ClausesHold decl init steps ∧ BoundsMet decl init steps ∧ Faithful init steps)
+    Confinement init steps ∧ ClausesHold init steps ∧ BoundsMet decl init steps ∧ Faithful init steps)
 
 end Gabbro.Core.Ref

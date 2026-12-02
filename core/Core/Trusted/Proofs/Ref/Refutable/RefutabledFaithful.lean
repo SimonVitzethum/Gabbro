@@ -22,7 +22,7 @@ theorem Faithful_independent :
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
       LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧
       RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
-      CrashConsistent trivialDecl init run ∧ ClausesHold trivialDecl init run ∧ BoundsMet trivialDecl init run := by
+      CrashConsistent trivialDecl init run ∧ ClausesHold init run ∧ BoundsMet trivialDecl init run := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
   let ev : Event := { ctx := 1, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
   let allocStep : Step := .alloc 0 1 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false

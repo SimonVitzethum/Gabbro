@@ -113,9 +113,9 @@ inductive Step where
   | persist (c : Ctx) (via : Cap)
   /-- A crash: every cell falls back to its durable contents. -/
   | crash
-  /-- The context reaches a point where the declared clause `id` must hold. The machine reports only the
-      point; whether the clause holds is evaluated by the trusted base from the declaration and the state. -/
-  | clause (c : Ctx) (id : Nat)
+  /-- The context reaches a point where a declared clause must hold; `holds` is its value, which the
+      fixed meaning of the `assert` instruction computes from the context's register, never the model. -/
+  | clause (c : Ctx) (holds : Bool)
   /-- `d` gets a copy of the handle; `c` keeps it, so both may use the cell (shared memory, a register
       window a device and its driver both see). -/
   | share (c d : Ctx) (cap : Cap)

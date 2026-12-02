@@ -11,21 +11,18 @@ public import Core.Trusted.Proofs.Ref.NonEmpty2
 
 namespace Gabbro.Core.Ref
 
-/-- Declarations whose every clause is false. -/
-def falseClauseDecl : Decl := { trivialDecl with clause := fun _ _ => false }
-
-theorem ClausesHold_refutable : ∃ decl init run, ¬ ClausesHold decl init run :=
+theorem ClausesHold_refutable : ∃ init run, ¬ ClausesHold init run :=
   refClausesHoldViolated
 
 /-- Clauses are independent: reaching a point whose declared clause is false violates them, while every
     other guarantee holds. -/
 theorem ClausesHold_independent :
-    ∃ init run, ¬ ClausesHold falseClauseDecl init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
+    ∃ init run, ¬ ClausesHold init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
       LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime 7 init run ∧
       RightsOnlyShrink init run ∧ RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
       CrashConsistent trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
-  let step : Step := .clause 0 1
+  let step : Step := .clause 0 false
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt

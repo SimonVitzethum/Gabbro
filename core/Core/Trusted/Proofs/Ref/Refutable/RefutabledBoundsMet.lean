@@ -24,7 +24,7 @@ theorem BoundsMet_independent :
       LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime 7 init run ∧
       RightsOnlyShrink init run ∧ RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
-      CrashConsistent zeroMemDecl init run ∧ ClausesHold zeroMemDecl init run ∧ Faithful init run := by
+      CrashConsistent zeroMemDecl init run ∧ ClausesHold init run ∧ Faithful init run := by
   let step : Step := .alloc 0 1 1 0 .data 0 0 (fun _ => none) false
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩

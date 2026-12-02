@@ -64,7 +64,7 @@ theorem occursAtMark : occursX.event 39 = some (.mark 0 9) := rfl
 theorem occursAtRequire : occursX.event 40 = some (.require 0 9) := rfl
 
 theorem occursAtFence : occursX.event 36 = some (.fence 0 .na) := rfl
-theorem occursAtClause : occursX.event 37 = some (.clause 0 0) := rfl
+theorem occursAtClause : occursX.event 37 = some (.clause 0 true) := rfl
 
 /-- Every kind of event occurs in a consistent run. -/
 theorem everyEventOccurs : EveryEventOccurs := by

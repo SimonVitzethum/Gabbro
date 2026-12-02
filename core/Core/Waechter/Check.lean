@@ -71,6 +71,31 @@ private meta def goalShapeErrors (env : Environment) (decls : Array Name) : Arra
       | none => none
     | _ => none
 
+/-- The explicit binder types of a type, outermost first. -/
+private meta def explicitBinderTypes : Expr → List Expr
+  | .forallE _ d b bi => (if bi.isExplicit then [d] else []) ++ explicitBinderTypes b
+  | _ => []
+
+/-- Only the base machines and libAB define steps: outside `Core/Trusted` and libAB no inductive
+    proposition relates two values of one type of `Core` (a relation between states is a step or a run of
+    a machine beside A and B), whatever its name (PERFECT-MODEL §8.6 item 8). -/
+private meta def stateMachineErrors (env : Environment) (decls : Array Name) : Array String :=
+  decls.filterMap fun name =>
+    match env.find? name, env.getModuleIdxFor? name with
+    | some (.inductInfo iv), some idx =>
+      let mod := env.header.modules[idx.toNat]!.module
+      if (`Core.Trusted).isPrefixOf mod || (`Core.Katalog.Rows.LibAB).isPrefixOf mod then none
+      else if !(iv.type.getForallBody).isProp then none
+      else
+        let tys := (explicitBinderTypes iv.type).filter fun d =>
+          !d.hasLooseBVars && match d.getAppFn.constName? with
+            | some n => (`Gabbro.Core).isPrefixOf n
+            | none => false
+        if tys.any (fun d => (tys.filter (· == d)).length ≥ 2) then
+          some s!"{name} in {mod} relates two values of one type of Core: states and steps live only on A, B and libAB"
+        else none
+    | _, _ => none
+
 /-- Audits the source inventory and private compiled declarations at the root, so coverage
     does not depend on each module opting in. -/
 elab "#check_core" : command => do
@@ -98,7 +123,7 @@ elab "#check_core" : command => do
     let pinTask := Task.spawn fun _ => pinErrors env index pins
     let aussageTask := Task.spawn fun _ => aussagePinErrors env index pins
     let dependencyErrors := compiledImportErrors env ++ pinTask.get ++ acceptanceErrors env index acceptance
-      ++ safetyErrors env index safety ++ aussageTask.get ++ goalShapeErrors env (coreDeclarations env)
+      ++ safetyErrors env index safety ++ aussageTask.get ++ goalShapeErrors env (coreDeclarations env) ++ stateMachineErrors env (coreDeclarations env)
     let pinNames := pins.map (·.1)
     let mut errors ← phase "registry"
       (registryErrors registry scopedEntries pinNames closing.isSome constructorSchemas)

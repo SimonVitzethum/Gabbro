@@ -284,12 +284,7 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
     true, no outside party. -/
 def trivialDecl : Decl :=
   { constDuration := 7, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
-    clause := fun _ _ => true,
     recover := fun _ => true, outside := fun _ => false, clearance := fun _ => 0 }
-
-theorem clausesHold_trivial {init : State} {run : Run} : ClausesHold trivialDecl init run := by
-  intro k st _
-  cases st <;> trivial
 
 theorem boundsMet_trivial {init : State} {run : Run} : BoundsMet trivialDecl init run := by
   intro k st _
@@ -324,10 +319,9 @@ theorem noDownFlowAt_access {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : 
   rw [h]
   exact Nat.zero_le _
 
-theorem refClausesHoldViolated : ∃ decl init steps, ¬ ClausesHold decl init steps := by
-  let decl : Decl := { trivialDecl with clause := fun _ _ => false }
-  let step : Step := .clause 0 1
-  refine ⟨decl, State.empty (fun _ => 0), [step], ?_⟩
+theorem refClausesHoldViolated : ∃ init steps, ¬ ClausesHold init steps := by
+  let step : Step := .clause 0 false
+  refine ⟨State.empty (fun _ => 0), [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
   cases h
@@ -360,7 +354,7 @@ theorem refSatisfyingRunNonTrivial :
     ∃ decl init steps, steps ≠ [] ∧
       MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
       LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧
-      Erasure init steps ∧ Confinement init steps ∧ ClausesHold decl init steps ∧ BoundsMet decl init steps ∧
+      Erasure init steps ∧ Confinement init steps ∧ ClausesHold init steps ∧ BoundsMet decl init steps ∧
       Faithful init steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
@@ -434,7 +428,7 @@ theorem refSatisfyingRunNonTrivial :
       decide
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact clausesHold_trivial
+  · exact allSteps_double_of init allocStep accessStep trivial trivial
   · exact boundsMet_trivial
   · refine allSteps_double_of init allocStep accessStep trivial ⟨rfl, ?_, ?_⟩
     · intro i hi
