@@ -130,7 +130,7 @@ def consumeRecvOfCtx (c : Nat) (a : Ref.Msg) : Ref.Step := .recv c a
 
 /-- The Ref use event of a consumption: the reading access citing the answer. -/
 def consumeUseOfCtx (c : Nat) (a : Ref.Msg) : Ref.Step :=
-  .access c ⟨0, 0, false, 0⟩ ⟨c, .read, 0, .na, 0, none⟩ (some a) 0
+  .access c ⟨0, 0, false, 0⟩ ⟨c, .read, 0, .na, 0, none, 0, 0⟩ (some a) 0
 
 /-- The Ref state before the use: the asked questions, the earlier answers of other
     questions, and the consumed answer as the newest arrival, received by its context. -/
