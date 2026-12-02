@@ -227,8 +227,7 @@ def Step.apply (s : State) : Step → State
   | .ask _ qid => { s with asked := s.asked ++ [qid] }
   | .ctEq c _ _ dur => s.charge c dur
   | .protect c via rights =>
-      { s with held := upd s.held c ((s.held c).map fun cap =>
-          if cap.loc = via.loc ∧ cap.gen = via.gen then { cap with rights := rights } else cap) }
+      { s with held := upd s.held c ((s.held c).map fun cap => if cap = via then { cap with rights := rights } else cap) }
   | .fence .. => s
   | .revoke c via =>
       { s with
