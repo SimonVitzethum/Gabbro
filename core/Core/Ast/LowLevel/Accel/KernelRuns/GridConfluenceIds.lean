@@ -25,7 +25,7 @@ theorem gridIdsDistinct_set (lanes : List GridLane) (i : Nat)
     gridIdsDistinct lanes → gridGetLane lanes i = some old → x.id = old.id →
     gridIdsDistinct (gridSetLane lanes i x) := by
   intro hdist hget hid i' j' hne a b ha hb
-  by_cases hi' : i' = i <;> by_cases hj' : j' = i
+  by_cases hj' : j' = i <;> by_cases hi' : i' = i
   · subst hi'
     subst hj'
     exact (hne rfl).elim
@@ -197,8 +197,7 @@ theorem gridSingleStep_some_op_eq (dispatch : AccelDispatchState)
     ∃ (instr : PerfCellInstruction) (u : Bool) (tail : GridRest),
       lane.rest = ((.op instr, u) :: tail) ∧
       isWaitingHead ((.op instr, u)) = false ∧
-      lane' = { lane with state := (perfExecOp dispatch lane.state instr u).1,
-        rest := tail } ∧
+      lane' = { id := lane.id, state := (perfExecOp dispatch lane.state instr u).1, rest := tail } ∧
       step = ⟨instr, u, lane.state,
         (perfExecOp dispatch lane.state instr u).2⟩ ∧
       evs = ((perfOpReads instr).map fun buf =>

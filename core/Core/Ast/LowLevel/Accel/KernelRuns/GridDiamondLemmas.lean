@@ -61,7 +61,7 @@ theorem gridSingleStep_branch_outcome (dispatch : AccelDispatchState)
     (tail : GridRest)
     (hrest : lane.rest = ((.branch cond thenB elseB, u) :: tail)) :
     gridSingleStep dispatch spaceOf lane mem =
-      some ({ lane with state := lane.state,
+      some ({ id := lane.id, state := lane.state,
         rest := (((if perfCondHolds cond lane.state then thenB else elseB).map
           fun stmt => (stmt, (u && cond.uniform))) ++ tail) },
         none, [], mem) := by
@@ -113,7 +113,7 @@ theorem gridSingleStep_op_rerun (dispatch : AccelDispatchState)
     (hagree : ∀ buf ∈ perfOpReads instr, memNew buf = mem buf)
     (hwrite : gridWriteValue instr memNew = gridWriteValue instr mem) :
     gridSingleStep dispatch spaceOf lane memNew =
-      some ({ lane with state := (perfExecOp dispatch lane.state instr u).1,
+      some ({ id := lane.id, state := (perfExecOp dispatch lane.state instr u).1,
         rest := tail },
         some ⟨instr, u, lane.state,
           (perfExecOp dispatch lane.state instr u).2⟩,
