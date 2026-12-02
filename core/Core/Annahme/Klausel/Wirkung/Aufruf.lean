@@ -890,7 +890,7 @@ def defDatenVoll : Befehl → Option (Identifier × List (Ty .value) × Option (
 
 /-- Call sites of a body with their offsets, in order. -/
 def rufStellenAux : List Befehl → Nat → List (Nat × Identifier)
-  | [], _ => []
+  | [], _k => []
   | b :: rest, k =>
       match rufName b with
       | some name => (k, name) :: rufStellenAux rest (k + 1)
@@ -986,9 +986,9 @@ def endetMitRueckkehr (code : List Befehl) : Bool :=
   | none => false
   | some tab =>
       tab.all fun e =>
-        match (koerperVon code e.1).reverse with
-        | [] => false
-        | last :: _ => istRueckkehr last
+      match (koerperVon code e.1).reverse with
+      | [] => false
+      | last :: _rest => istRueckkehr last
 
 /-- Defined names are unique, so a definition executes only at its static
     position and registers its static address. -/
