@@ -165,7 +165,19 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                           · sorry
                         | some declared =>
                             -- tyFits check then stack guard
-                            sorry
+                            -- unfold and resolve knowns, exposing tyFits
+                            simp only [Rahmen.ruf, hfind2, hargs2, hbindres]
+                            dsimp only
+                            -- tyFits on identical types; case it explicitly
+                            cases hfit : tyFits declared declared with
+                            | false =>
+                                -- tyFits failed: halt
+                                dsimp only
+                                exact vollGut_gleiche hentry_gut rfl rfl rfl rfl
+                            | true =>
+                                -- tyFits passed: stack guard decides (same as bind-none)
+                                dsimp only
+                                sorry
 
         | some bad =>
             dsimp only
