@@ -259,6 +259,7 @@ theorem sepOriginInterchange : SepOriginInterchangeAussage := by
       cases hargs : dispatch.argumentRecords[args]? with
       | none => rfl
       | some argsValue =>
+        dsimp only []
         rw [hkernel, hsig, hregion, hlive1, hlive2]
 
 theorem sepRetire : SepRetireAussage := by
