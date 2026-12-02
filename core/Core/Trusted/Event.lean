@@ -63,5 +63,7 @@ structure Event where
   order : Order
   value : Nat
   rf : Option Nat
+  width : Nat
+  ty : Nat
 
 end Gabbro.Core.Ref

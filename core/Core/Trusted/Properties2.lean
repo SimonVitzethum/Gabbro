@@ -81,6 +81,6 @@ def RefNonEmptyStatement2 : Prop :=
     LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
     Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧
     ConstTime 7 init steps ∧ RightsOnlyShrink init steps ∧ Required init steps ∧
-    CrashConsistent init steps)
+    CrashConsistent init steps ∧ ClausesHold init steps ∧ BoundsMet init steps)
 
 end Gabbro.Core.Ref

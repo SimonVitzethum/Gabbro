@@ -44,6 +44,8 @@ def Step.ctx : Step → Ctx
   | .require c .. => c
   | .persist c .. => c
   | .crash => 0
+  | .clause c .. => c
+  | .bound c .. => c
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
@@ -54,11 +56,14 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
     also need a usable handle, and a comparison needs two live cells. Handles come only from `alloc` and
     `grant`, so no address is made from a number. -/
 def memorySafeAt (s : State) : Step → Prop
-  | .alloc _ base size .. =>
-      ∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b
+  | .alloc _ base size _ _ _ _ layout _ =>
+      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
+        ∀ off ty w, layout off = some (ty, w) → off + w ≤ size
   | .access c via ev .. =>
       Usable s c via ∧ ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
-        (ev.kind.writes = true → via.write = true)
+        (ev.kind.writes = true → via.write = true) ∧
+        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
+        (ev.kind.writes = true → cell.exec = false)
   | .free c via .. => Usable s c via ∧ via.write = true
   | .quarantine c via => Usable s c via
   | .crypto c key .. => Usable s c key
@@ -70,6 +75,8 @@ def memorySafeAt (s : State) : Step → Prop
   | .ctEq _ a b _ =>
       (∃ cell, s.cells a = some cell ∧ cell.state = .live) ∧
         ∃ cell, s.cells b = some cell ∧ cell.state = .live
+  | .clause _ _ _ => True
+  | .bound _ _ _ _ => True
   | _ => True
 
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it. -/
@@ -204,8 +211,10 @@ def RefNonEmptyStatement : Prop :=
   (∃ isolated runs, ¬ TimeIsolation isolated runs) ∧
   (∃ budget init steps, ¬ BudgetsMet budget init steps) ∧
   (∃ runs, ¬ NI runs) ∧
+  (∃ init steps, ¬ ClausesHold init steps) ∧
+  (∃ init steps, ¬ BoundsMet init steps) ∧
   (∃ init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
     LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
-    Confinement init steps)
+    Confinement init steps ∧ ClausesHold init steps ∧ BoundsMet init steps)
 
 end Gabbro.Core.Ref

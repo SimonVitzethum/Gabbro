@@ -72,23 +72,35 @@ theorem refSatisfyingRunAll :
     ∃ init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
       LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
       Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧ ConstTime 7 init steps ∧
-      RightsOnlyShrink init steps ∧ Required init steps ∧ CrashConsistent init steps := by
+      RightsOnlyShrink init steps ∧ Required init steps ∧ CrashConsistent init steps ∧
+      ClausesHold init steps ∧ BoundsMet init steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
-  let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none }
-  let allocStep : Step := .alloc 0 1 1 0 .data 0 0
+  let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
+  let allocStep : Step := .alloc 0 1 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false
   let accessStep : Step := .access 0 cap ev none 0
   let init : State := State.empty (fun _ => 0)
   let steps : Run := [allocStep, accessStep]
   let dataCell : Cell :=
-    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
-  refine ⟨init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
+      layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
+  refine ⟨init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     change [allocStep, accessStep] = [] at h
     cases h
   · apply allSteps_double_of
-    · intro b cell hmem hlive
-      change none = some cell at hmem
-      cases hmem
+    · constructor
+      · intro b cell hmem hlive
+        change none = some cell at hmem
+        cases hmem
+      · intro off ty w hl
+        simp only at hl
+        by_cases hoff : off < 1
+        · simp only [hoff, Nat.lt_irrefl, ite_true] at hl
+          injection hl with hty hw
+          subst hty; subst hw
+          omega
+        · simp only [hoff, Nat.lt_irrefl, ite_false] at hl
+          cases hl
     · constructor
       · constructor
         · change cap ∈ [cap]
@@ -96,9 +108,12 @@ theorem refSatisfyingRunAll :
           left
           trivial
         · exact ⟨dataCell, rfl, rfl, rfl⟩
-      · refine ⟨dataCell, rfl, by decide, by decide, ?_⟩
-        intro hwrite
-        rfl
+      · refine ⟨dataCell, rfl, by decide, by decide, ?_, ?_, ?_⟩
+        · intro hwrite
+          rfl
+        · rfl
+        · intro hwrite
+          rfl
   · have hes : (init.after steps).events = [ev] := by rfl
     intro i j hRace
     rcases hRace with ⟨a, b, ha, hb, hconf, hatom, hnot1, hnot2⟩
@@ -132,11 +147,15 @@ theorem refSatisfyingRunAll :
   · exact allSteps_double_of init allocStep accessStep trivial trivial
   · exact allSteps_double_of init allocStep accessStep trivial trivial
   · apply allSteps_double_of <;> change True <;> trivial
+  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact allSteps_double_of init allocStep accessStep trivial trivial
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
+  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact allSteps_double_of init allocStep accessStep trivial trivial
 
 theorem refNonEmpty2 : RefNonEmptyStatement2 := by
   refine ⟨refLockDisciplineViolated, refAskProvenanceViolated, refConstTimeViolated,

@@ -22,7 +22,8 @@ theorem Erasure_independent :
       AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run := by
   let secretCell : Cell :=
-    { size := 1, owner := 0, gen := 0, label := 1, kind := .data, purpose := 0, state := .live }
+    { size := 1, owner := 0, gen := 0, label := 1, kind := .data, purpose := 0, state := .live,
+      layout := fun _ => none, exec := false }
   let init : State :=
     { State.empty (fun _ => 0) with
       cells := fun l => if l = 7 then some secretCell else none,

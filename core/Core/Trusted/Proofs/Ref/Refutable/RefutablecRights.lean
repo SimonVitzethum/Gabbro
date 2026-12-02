@@ -33,7 +33,8 @@ theorem rightsOnlyShrink_independent (d : Nat) :
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run := by
   let cap : Cap := { loc := 1, gen := 0, write := true, rights := 0 }
   let cell : Cell :=
-    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
+    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
+      layout := fun _ => none, exec := false }
   let step : Step := .protect 0 cap 5
   let init : State :=
     { State.empty (fun _ => 0) with
