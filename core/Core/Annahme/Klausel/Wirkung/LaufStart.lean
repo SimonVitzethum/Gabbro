@@ -107,8 +107,7 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                         cases hbindres : target.result with
                     | none =>
                         -- bind none: no tyFits check; split stack guard
-                        -- (unfold ruf fully first so split sees the check)
-                        simp only [Rahmen.ruf, hfind2, hargs2, hbindres]
+                        -- (ruf already unfolded above; split sees the check)
                         split
                         next hguard =>
                         -- guard true: halt via recursion guard
