@@ -142,6 +142,7 @@ theorem brauchtSchritt_mono (eintraege : List VertragEintrag) (cur : List VC)
   unfold brauchtSchritt at h
   cases he : findeVertrag eintraege site.call.name with
   | none =>
+      try rw [he] at h
       have h' : some cur = some mid := h
       obtain rfl := Option.some_inj.mp h'
       exact hmem
