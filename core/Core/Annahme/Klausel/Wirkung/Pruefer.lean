@@ -42,11 +42,11 @@ def vertragVon (p : Programm9) (f : Identifier) : Option Vertrag9 :=
 def klassenIndex : Wirkungsklasse → Nat
   | .lokal => 0
   | .ruf => 1
-  | .lesen _ => 2
-  | .schreiben _ => 3
-  | .rmw _ => 4
-  | .zaun _ => 5
-  | .sperre _ => 6
+  | .lesen m1 => 2
+  | .schreiben m1 => 3
+  | .rmw m1 => 4
+  | .zaun m1 => 5
+  | .sperre a1 => 6
   | .frage => 7
   | .starte => 8
   | .beende => 9
@@ -69,18 +69,134 @@ theorem pruefeEffs_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
     {b : Befehl} (hmem : b ∈ p.code) : klassenIndex b.klasse ∈ v.effs := by
   simp only [pruefeEffs, hvertrag] at hok
   have hall := (List.all_eq_true.mp hok) b hmem
-  simp only [decide_eq_true_eq] at hall
+  have hall := of_decide_eq_true hall
   exact hall
 
 /-- The resources an instruction touches: memory, outside, threads, regions
     and outputs. Pure frame instructions touch nothing. -/
 def befehlRessourcen : Befehl → List String
-  | .zugriff _ => ["speicher"]
-  | .aussen _ => ["aussen"]
-  | .faden _ => ["faden"]
-  | .bindeRegion .. => ["region"]
-  | .emit .. | .release .. => ["ausgabe"]
-  | _ => []
+  | .literal v1 v2 => []
+  | .binaer v1 v2 => []
+  | .binden v1 v2 => []
+  | .wahrheitswert v1 v2 => []
+  | .lesen v1 v2 => []
+  | .negativ v1 v2 => []
+  | .negieren v1 => []
+  | .verneinen v1 => []
+  | .teilen v1 => []
+  | .vergleichen v1 v2 => []
+  | .springeWenn v1 v2 v3 => []
+  | .zuweisen v1 v2 v3 => []
+  | .zurueck v1 v2 => []
+  | .springe v1 => []
+  | .blockEnde v1 => []
+  | .bindeWert v1 v2 v3 => []
+  | .definiere v1 v2 v3 v4 v5 v6 v7 v8 => []
+  | .rufe v1 v2 v3 => []
+  | .rueckVoid => []
+  | .pruefeMass v1 => []
+  | .setzePasszahl v1 v2 => []
+  | .whileTest v1 v2 v3 => []
+  | .forAnfang v1 v2 v3 v4 v5 v6 => []
+  | .forTest v1 v2 => []
+  | .forNaechster v1 v2 => []
+  | .zurueckSprung v1 => []
+  | .starte v1 => []
+  | .ende => []
+  | .baueArray v1 v2 v3 => []
+  | .liesArray v1 v2 v3 => []
+  | .baueTupel v1 v2 => []
+  | .liesTupelfeld v1 v2 v3 => []
+  | .bindeTupel v1 v2 v3 => []
+  | .definiereRecord v1 v2 v3 => []
+  | .baueRecord v1 v2 v3 v4 v5 => []
+  | .liesRecordFeld v1 v2 v3 v4 v5 => []
+  | .setzeRecordFeld v1 v2 v3 v4 v5 v6 => []
+  | .definiereVariante v1 v2 v3 => []
+  | .baueVariante v1 v2 v3 v4 v5 => []
+  | .waehleVariante v1 v2 v3 v4 v5 => []
+  | .textLiteral v1 v2 => []
+  | .textConcat v1 v2 v3 => []
+  | .textIndex v1 v2 => []
+  | .substring v1 v2 => []
+  | .textLength v1 v2 => []
+  | .definiereTraeger v1 v2 v3 v4 => []
+  | .optionIstBesetzt v1 v2 => []
+  | .definiereEffektgruppe v1 => []
+  | .waehleUmgebung v1 v2 v3 => []
+  | .bindeRegion v1 v2 => ["region"]
+  | .zugriff v1 => ["speicher"]
+  | .faden v1 => ["faden"]
+  | .aussen v1 => ["aussen"]
+  | .maskiere v1 v2 => []
+  | .prioritaet v1 => []
+  | .sendeUnterbrechung v1 v2 => []
+  | .leiteLeitung v1 v2 v3 => []
+  | .emit v1 v2 => ["ausgabe"]
+  | .release v1 v2 v3 v4 v5 => ["ausgabe"]
+
+/-- An instruction that can hand authority over: thread lifecycle and outside
+    steps. Everything else only touches the acting frame. -/
+def uebertraegt : Befehl → Bool
+  | .faden v1 => true
+  | .aussen v1 => true
+  | .literal v1 v2 => false
+  | .binaer v1 v2 => false
+  | .binden v1 v2 => false
+  | .wahrheitswert v1 v2 => false
+  | .lesen v1 v2 => false
+  | .negativ v1 v2 => false
+  | .negieren v1 => false
+  | .verneinen v1 => false
+  | .teilen v1 => false
+  | .vergleichen v1 v2 => false
+  | .springeWenn v1 v2 v3 => false
+  | .zuweisen v1 v2 v3 => false
+  | .zurueck v1 v2 => false
+  | .springe v1 => false
+  | .blockEnde v1 => false
+  | .bindeWert v1 v2 v3 => false
+  | .definiere v1 v2 v3 v4 v5 v6 v7 v8 => false
+  | .rufe v1 v2 v3 => false
+  | .rueckVoid => false
+  | .pruefeMass v1 => false
+  | .setzePasszahl v1 v2 => false
+  | .whileTest v1 v2 v3 => false
+  | .forAnfang v1 v2 v3 v4 v5 v6 => false
+  | .forTest v1 v2 => false
+  | .forNaechster v1 v2 => false
+  | .zurueckSprung v1 => false
+  | .starte v1 => false
+  | .ende => false
+  | .baueArray v1 v2 v3 => false
+  | .liesArray v1 v2 v3 => false
+  | .baueTupel v1 v2 => false
+  | .liesTupelfeld v1 v2 v3 => false
+  | .bindeTupel v1 v2 v3 => false
+  | .definiereRecord v1 v2 v3 => false
+  | .baueRecord v1 v2 v3 v4 v5 => false
+  | .liesRecordFeld v1 v2 v3 v4 v5 => false
+  | .setzeRecordFeld v1 v2 v3 v4 v5 v6 => false
+  | .definiereVariante v1 v2 v3 => false
+  | .baueVariante v1 v2 v3 v4 v5 => false
+  | .waehleVariante v1 v2 v3 v4 v5 => false
+  | .textLiteral v1 v2 => false
+  | .textConcat v1 v2 v3 => false
+  | .textIndex v1 v2 => false
+  | .substring v1 v2 => false
+  | .textLength v1 v2 => false
+  | .definiereTraeger v1 v2 v3 v4 => false
+  | .optionIstBesetzt v1 v2 => false
+  | .definiereEffektgruppe v1 => false
+  | .waehleUmgebung v1 v2 v3 => false
+  | .bindeRegion v1 v2 => false
+  | .zugriff v1 => false
+  | .maskiere v1 v2 => false
+  | .prioritaet v1 => false
+  | .sendeUnterbrechung v1 v2 => false
+  | .leiteLeitung v1 v2 v3 => false
+  | .emit v1 v2 => false
+  | .release v1 v2 v3 v4 v5 => false
 
 /-- `refs R`: every memory or authority access of the call stays inside `R`. -/
 def pruefeRefs (p : Programm9) (f : Identifier) : Bool :=
@@ -97,14 +213,7 @@ theorem pruefeRefs_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
   have hall := (List.all_eq_true.mp hok) b hmem
   intro r hr
   have hall2 := (List.all_eq_true.mp hall) r hr
-  simp only [decide_eq_true_eq] at hall2
-  exact hall2
-
-/-- An instruction that can hand authority over: thread lifecycle and outside
-    steps. Everything else only touches the acting frame. -/
-def uebertraegt : Befehl → Bool
-  | .faden _ | .aussen _ => true
-  | _ => false
+  exact of_decide_eq_true hall2
 
 /-- Without `moves` the function hands no authority of the caller away: no
     transferring step occurs in the call. -/
@@ -113,7 +222,7 @@ def pruefeMovesWeg (p : Programm9) (f : Identifier) : Bool :=
   | none => false
   | some v =>
       match v.moves with
-      | some _ => false
+      | some ign => false
       | none => p.code.all fun b => decide (uebertraegt b = false)
 
 theorem pruefeMovesWeg_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
@@ -122,7 +231,7 @@ theorem pruefeMovesWeg_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
     {b : Befehl} (hmem : b ∈ p.code) : uebertraegt b = false := by
   simp only [pruefeMovesWeg, hvertrag, hmoves] at hok
   have hall := (List.all_eq_true.mp hok) b hmem
-  simp only [decide_eq_true_eq] at hall
+  have hall := of_decide_eq_true hall
   exact hall
 
 /-- With `moves` the handover is realised in the body: a transferring step is
@@ -134,7 +243,7 @@ def pruefeMovesVorhanden (p : Programm9) (f : Identifier) : Bool :=
   | some v =>
       match v.moves with
       | none => false
-      | some _ => p.code.any uebertraegt
+      | some ign => p.code.any uebertraegt
 
 /-- The defined function names of flat code. -/
 def definierteNamen (code : List Befehl) : List (List Char) :=
@@ -142,10 +251,7 @@ def definierteNamen (code : List Befehl) : List (List Char) :=
 
 /-- Every call and start target of flat code. -/
 def rufZieleAlle (code : List Befehl) : List Identifier :=
-  code.flatMap fun
-    | .rufe name .. => [name]
-    | .starte name => [name]
-    | _ => []
+  code.flatMap fun b => (rufName b).toList ++ (starteName b).toList
 
 /-- `load M`: every call goes to a defined function or a declared interface. -/
 def pruefeLoad (p : Programm9) (f : Identifier) : Bool :=
@@ -162,14 +268,15 @@ theorem pruefeLoad_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
     z.val ∈ definierteNamen p.code ∨ String.mk z.val ∈ v.load := by
   simp only [pruefeLoad, hvertrag] at hok
   have hall := (List.all_eq_true.mp hok) z hmem
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at hall
-  exact hall
+  simp only [Bool.or_eq_true] at hall
+  rcases hall with hall | hall
+  · exact Or.inl (of_decide_eq_true hall)
+  · exact Or.inr (of_decide_eq_true hall)
 
 /-- The placement section of a name: `code` is the whole image range, every
     other name is empty. The loader placement itself is open work. -/
-def abschnittVonName : String → Nat × Nat
-  | "code" => (0, 65536)
-  | _ => (0, 0)
+def abschnittVonName (s : String) : Nat × Nat :=
+  if s == "code" then (0, 65536) else (0, 0)
 
 /-- `part s`: the code lies in section `s`, and only code of that section. -/
 def pruefePart (p : Programm9) (f : Identifier) : Bool :=
@@ -210,18 +317,22 @@ theorem pruefeArch_sound (p : Programm9) (f : Identifier) (P : Katalog.Plattform
 def rufPasstStatisch (code : List Befehl) : Identifier → List (Ty .value) →
     Option (Ty .value) → Bool
   | target, args, bind =>
-      match code.find? (fun
-        | .definiere name _ _ _ _ _ _ _ _ => decide (name.val = target.val)
-        | _ => false) with
+      match code.find? (fun b => match defDatenVoll b with
+        | some entry => decide (entry.1.val = target.val)
+        | none => false) with
       | none => false
-      | some (.definiere _ params result .. ) =>
-          decide (args.length = params.length) &&
-            (args.zip params).all (fun pair => tyFits pair.1 pair.2) &&
-            (match bind, result with
-              | none, _ => true
-              | some written, some declared => tyFits declared written
-              | some _, none => false)
-      | some _ => false
+      | some defn =>
+          match defDatenVoll defn with
+          | none => false
+          | some entry =>
+              decide (args.length = entry.2.1.length) &&
+                (args.zip entry.2.1).all (fun pair => tyFits pair.1 pair.2) &&
+                (match bind with
+                  | none => true
+                  | some written =>
+                      match entry.2.2 with
+                      | some declared => tyFits declared written
+                      | none => false)
 
 /-- Every call site of every parsed body passes the static argument check. -/
 def alleRufePassen (code : List Befehl) : Bool :=
@@ -229,9 +340,9 @@ def alleRufePassen (code : List Befehl) : Bool :=
   | none => false
   | some tab =>
       tab.all fun e =>
-        ((koerperVon code e.1).all fun
-          | .rufe name args bind => rufPasstStatisch code name args bind
-          | _ => true)
+        ((koerperVon code e.1).all fun b => match rufDaten b with
+          | some call => rufPasstStatisch code call.1 call.2.1 call.2.2
+          | none => true)
 
 /-- The shared structural discipline: parsed layout, straight bodies ending in
     return, one call level (leaves call-free, entry never self-recursive),

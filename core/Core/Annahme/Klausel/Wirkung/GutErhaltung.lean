@@ -15,7 +15,7 @@ theorem none_ab {code : List Befehl} {pos : Nat} (h : code[pos]? = none) {q : Na
     (hle : pos ≤ q) : code[q]? = none := by
   by_contra hcon
   push_neg at hcon
-  obtain ⟨a, ha⟩ := Option.ne_none_iff_exists.mp hcon
+  obtain ⟨a, ha⟩ := Option.ne_none_iff_exists'.mp hcon
   obtain ⟨hlt, _⟩ := getElem?_eq_some_iff.mp ha
   have hlt' : pos < code.length := Nat.lt_of_le_of_lt hle hlt
   have hsome : ∃ a, code[pos]? = some a :=
@@ -62,7 +62,7 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
           match hdd : defDaten b with
           | some (name, skip) =>
               simp only [hdd] at h
-              obtain ⟨tab', htab', rfl⟩ := Option.map_eq_some.mp h
+              obtain ⟨tab', htab', rfl⟩ := Option.map_eq_some_iff.mp h
               by_cases hqpos : q = pos
               · subst hqpos
                 obtain ⟨name', params', result', globale', skip', mm', ruf', eff', hq⟩ := hdef
