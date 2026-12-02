@@ -462,7 +462,7 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
       apply h'
       rw [List.mem_filter]
       refine ⟨hmem', ?_⟩
-      simp only [hmem, decide_False, Bool.not_false]
+      rw [decide_eq_false hmem]
   | free c via dur =>
     intro h'
     exact hP h'
@@ -478,7 +478,7 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
         apply h'
         simp only [if_pos hw, List.mem_cons]
         exact Or.inl rfl
-      · rw [if_neg heq]
+      · rw [if_neg (Ne.symm heq)]
         have hmem : loc ∈ s.written := by
           simp only [if_pos hw, List.mem_cons] at h'
           exact h'.resolve_left (Ne.symm heq)
@@ -553,7 +553,7 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
       apply h'
       rw [List.mem_filter]
       refine ⟨hmem', ?_⟩
-      simp only [hmem, decide_False, Bool.not_false]
+      rw [decide_eq_false hmem]
   | mark c p =>
     intro h'
     exact hP h'
