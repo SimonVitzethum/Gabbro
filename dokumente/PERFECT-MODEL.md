@@ -20,8 +20,8 @@ over machine primitives, independently of the error marks, so an error class nob
 stops, internal state changes and authority effects — an unauthorised internal write that is undone before any
 output is an error too. The promise is over the modelled machine of `core/`, built fresh and independent of the
 frozen model, which has no counterpart in the proof (new low-level forms have no G counterpart; after B6/C9 the image). The
-user is not a premise. Hardware enters only as catalogue rows. Everything in this promise is derived through two bridges from the machine of `core/` to two small,
-independent base machines (§7.1).
+user is not a premise. Hardware enters only as catalogue rows. Every guarantee in this promise is a leg of two small, independent base machines, stated directly over the
+reference steps the machine of `core/` emits (§7.1, §8.4).
 
 **Every error is a defect of the language.** A violation that a run of an accepted program can show — of a
 property of §2.2, of a leg, of a declared contract, invariant or bound — is a defect of the model, the checker or
@@ -858,13 +858,12 @@ imports nothing but itself and Mathlib/Init, uses only Lean's three standard axi
 A and B are written independently so that a mistake in one is not repeated in the other.
 A and B are small, safe abstractions — at most an abstract CPU (contexts, cells with handles, accesses and fences,
 locks, questions and answers, domains, a clock, durations, keys and nonces) — with nothing low-level and nothing
-that is program logic in them. The machine of the language is the model of `core/`; two bridges, each proved
-once, relate it to the bases: every run of an accepted program, abstracted to the reference steps it performs, is
-a run of A (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`, stated over the
-reference run that exactly this run emits) and, read as events, a consistent execution of B. The abstraction is
-total on memory, authority and outside effects, so an error of the language shows as a broken guarantee in the
-small bases. Bases, abstraction and bridges are finished once and then pinned by hash; a change is red until a
-deliberate re-pin. The goal theorems are derived from the bridges. `dokumente/PLAN-TRUSTED-BASE.md` holds the
+that is program logic in them. The machine of the language is the model of `core/`; it carries the reference state and every step emits
+and applies its reference steps, so every run of an accepted program is, by construction, a run of A (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`, stated over the
+reference run that exactly this run emits) and, read as events, a consistent execution of B. The completeness theorem
+(§8.4) makes the emission total on everything a guarantee speaks about, so an error of the language shows as a
+broken guarantee in the small bases. Bases and the completeness theorem are finished once and then pinned by hash;
+a change is red until a deliberate re-pin. The goal theorems are the legs of the bases (§8.4). `dokumente/PLAN-TRUSTED-BASE.md` holds the
 order of the work.
 
 ## 8. Building `core/` — the plan
@@ -937,7 +936,7 @@ accepted kernel) escapes every leg. The step **MK-22 One machine** removes that 
    rule acts on the state (`ElabNonInertAussage`, one registry duty per constructor). A form without a rule of the
    one machine cannot be accepted.
 4. **The goal catches what the checker misses.** The goal's legs range over every event of every run of the one
-   machine, and the bridge maps every event — lanes and devices included — to an event of B. An accepted form whose
+   machine, and every event — lanes and devices included — is a reference step read as an event of B (§8.4). An accepted form whose
    runs violate a leg therefore makes the goal unprovable; it is never silently outside it. The non-degeneracy of
    every form (`_erfuellbar` over an accepted unit that uses it, in a run of the one machine) makes a form that is
    not connected visible as a missing duty.
@@ -1041,9 +1040,68 @@ model reports at the granularity the language offers:
 
 Placement: items 1, 3 and 6 with the carrier and region substrate in M6/M6F and the memory subsystem of MK-22;
 item 2 and 9 with M5 (the decisions) and M6 (index and pointer types, U2); item 5 in the trusted vocabulary
-(`Ref.Cell` gains the layout, the access its type and width; `Core/Trusted` stays Mathlib-only) with the bridge to
+(`Ref.Cell` gains the layout, the access its type and width; `Core/Trusted` stays Mathlib-only) with its counterpart in
 the axiomatic base machine; items 7 and 8 with M6L and MK-22; item 10 with each. `MemorySafe` keeps its name and
 role; its reach grows to every slot, frame, type and accessor.
+
+### 8.4 The legs — one basis for every goal theorem, and nothing beside it
+
+Every guarantee of every goal theorem is built on ONE small, pinned set of legs, and nothing in `core/` can act
+outside them. A guarantee defined anywhere else, or a state change no leg sees, is a defect (§1).
+
+1. **The legs.** The legs are the guarantees of the two base machines (PLAN-TRUSTED-BASE §3: memory safety with
+   disjoint allocations, race freedom, no stale check, no leak, confinement, rights only shrink, lock discipline,
+   answer provenance, constant-time comparison, no downward flow, cryptographic hygiene, erasure, budgets, order
+   obligations, crash consistency, noninterference and time isolation), extended by the three that are missing
+   there:
+   - **typed memory** — a cell carries its layout, an access its type and width, and they match (§8.3 item 5);
+   - **declared clauses** — every `requires`, `ensures`, invariant (type, module, lock-protected, loop) holds at
+     each point where the language says it must: entry, exit, every cut outside its writers, every release and
+     acquisition of its lock, every loop head. A clause is reported at its point with its value, the value being
+     the denotation of the declared clause in the state (counted text of the abstraction);
+   - **bounds** — cost, time, stack, memory and hold time of every declared bound, measured from the state
+     (frames and cells of §8.3, the charged durations), never from a list the elaboration may leave empty.
+   Each new leg is one guarantee of A and one of B, with a refutation and an independence theorem like the
+   others (PLAN-TRUSTED-BASE §2).
+2. **The model states the same legs directly — no bridge in between.** The one machine (§8.1) carries the
+   reference state as a component of `Zustand`, and every step's trace consists of reference steps (`Ref.Step`)
+   that the step rule itself emits and applies (`Step.apply`). The safety properties of §2.2 (`Speichersicher`,
+   `Rennfrei`, `InvariantenErhalten`, `ToctouFrei`), `ImSchranken`, `Nichtinterferent` and every leg of
+   `GoalLegs` ARE the legs of the trusted base applied to the reference run a machine run emits:
+   `RunGuarantees` for A and, through the generic reading `Trusted/Reading`, `Consistent` for B. There is no
+   second definition of a guarantee in `core/Core/Sicherheit` or `core/Core/Beobachtung` and no bridge to prove
+   afterwards: `Simulates` holds by construction, and a model that breaks a leg fails the goal theorem itself.
+   `R₀`, `S₀` and `GabbroSicherheitForm` name the legs.
+3. **Nothing bypasses them — the completeness theorem.** A pinned view `Geschuetzt` of the machine state, defined
+   from `Zustand` alone, contains every component a guarantee speaks about: memory contents, life and generation
+   of every object, holdings and rights, the outside history, locks, clocks and charged durations, flow labels,
+   durability, the code position of every context with the clauses due there, and the whole low-level component
+   of §8.1 (address spaces and guests, devices with IOMMU and loans, execution frames, traps and worlds, modules
+   and images, accelerator spaces, dispatch and grids). The theorem `MeldungVollstaendigAussage`: `Geschuetzt` is
+   a function of the reference state component, and every step changes it exactly as the reference steps it
+   emits do — a step that emits none leaves it unchanged. So no instruction, form, device, lane or environment
+   step can change anything a guarantee speaks about without a reference step every leg sees. The components of
+   `Zustand` outside `Geschuetzt` (program counter, temporaries of a frame) are a pinned list; a new component of
+   `Zustand` that is placed on neither side is refused by the guard of §6.
+4. **Every form reports.** The registry duty of every constructor (§6.5) gains its part of item 3: the rule of
+   its instruction emits the reference steps for every change of `Geschuetzt` it makes. `Realization.NonVacuous`
+   is strengthened accordingly: besides one occurrence per step kind, every form of the inventory occurs in an
+   accepted unit whose run emits its steps.
+5. **Elaboration carries everything declared.** `Bezeichnet a E` puts every clause, invariant (with its lock
+   scope) and bound written in `a` into `E`; the frame `R₀` never elaborates with empty clause lists, empty bounds
+   or empty mark stands. A form that declares something the model cannot yet carry is refused. The checker decides
+   over the same `E` the goal speaks about (there is no second unit with the declarations beside it).
+6. **Guard.** §6 gains the rule: a definition of a guarantee (a `Prop` over runs that a goal theorem uses) is
+   either a leg of the trusted base or the reading of one over the abstraction; the dependency closure of every
+   goal theorem reaches the legs, and no goal statement names `Sicherheit.*` or `Beobachtung.*` definitions that
+   are not readings of legs.
+
+Placement: item 1 in the trusted base (PLAN-TRUSTED-BASE §4, new step); items 2 and 3 with MK-22, subsystem by
+subsystem — the reference state enters `Zustand` and each subsystem's steps emit reference steps as they move onto
+the one machine (PLAN-TRUSTED-BASE §4 steps 6–7); item 4 with every constructor
+(M6, M6F, M6L, M6A); item 5 with M5/M6 and MK-21; item 6 in M0's guards. Until item 2 is done, every property of
+`core/Core/Sicherheit` and `core/Core/Beobachtung` is reviewed against the legs: a property that is empty where
+its leg is not (the audit of §8.3 and the empty lists of item 5) is repaired at once.
 
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
