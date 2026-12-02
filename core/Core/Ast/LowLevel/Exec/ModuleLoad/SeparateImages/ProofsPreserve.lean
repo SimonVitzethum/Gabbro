@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Exec.SeparateImages.ProofsRuns
+public import Core.Ast.LowLevel.Exec.ModuleLoad.SeparateImages.ProofsRuns
 
 @[expose] public section
 

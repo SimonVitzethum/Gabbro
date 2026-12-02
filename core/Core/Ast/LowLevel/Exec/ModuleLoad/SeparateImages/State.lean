@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Exec.SeparateImages.Syntax
+public import Core.Ast.LowLevel.Exec.ModuleLoad.SeparateImages.Syntax
 public import Core.Ast.LowLevel.Exec.ModuleLoad.State
 public import Core.Ast.LowLevel.Exec.Image.State
 public import Core.Ast.LowLevel.Accel.Dispatch.State
