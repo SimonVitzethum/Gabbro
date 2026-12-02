@@ -78,7 +78,7 @@ theorem rufStellenAux_mem {body : List Befehl} {k : Nat} {j : Nat}
           exact Or.inl (by rw [Nat.zero_add])
       | succ j =>
           have hpos' : tl[j]? = some b := hpos
-          have hmem := ih (k := k + 1) hpos' hruf
+          have hmem := ih (k + 1) j hpos' hruf
           have heq : j + (k + 1) = (j + 1) + k := by omega
           rw [heq] at hmem
           simp only [rufStellenAux]
@@ -105,9 +105,9 @@ theorem privatSchrittIdeal {p : Fragment} {P : Katalog.Plattform}
     {s s' : Zustand} {b : Befehl}
     (hkopf : kopf p.code s c = some b)
     (hkl : b.klasse = .lokal ∨ b.klasse = .ruf)
-    (hs : ρ.zeit.zustand t = some s)
+    (hs : ρ.zeit.zustand t = s)
     (hspur : ρ.zeit.spur t = some (SchrittWahl.kontext c w, spur))
-    (hs' : ρ.zeit.zustand (t + 1) = some s') :
+    (hs' : ρ.zeit.zustand (t + 1) = s') :
     PrivatFolge b c s s' := by
   have htakt := ρ.zeit.takt t
   rw [hs, hs'] at htakt
