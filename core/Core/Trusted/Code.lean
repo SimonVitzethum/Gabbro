@@ -88,6 +88,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | branchNext (r : Reg) (t : Nat) : l.reg r = 0 → Exec hw s c l d (.branch r t) none l.next
   | alloc (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat) :
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
+      (∀ cell, s.cells base = some cell → cell.state = .freed) →
       Exec hw s c l d (.alloc k size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
         (l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true, 0⟩)
