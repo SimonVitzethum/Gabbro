@@ -107,13 +107,12 @@ theorem consume_erfuellbar : ConsumeErfuellbarAussage := by
     · simpa only [answered, middle, setFrame, Function.update_self] using owned.2.1
     · simpa only [answered, AussengriffeEigen, middle, setFrame, Function.update_self] using owned.2.2.1
   have reply : Rule selectedDevice access .ready none owner answered replyPlan after := by
-    have evidenz : Antwort.commitGueltig _ q answer.reply := by
-      intro t mem
-      have hmem : t ∈ ([⟨selectedDevice.handle, (selectedDevice.question access).operation.required⟩] : List Zugriff) := mem
-      have heq := List.mem_singleton.mp hmem
-      rw [heq]
-      exact List.mem_cons_self
-    exact .consume (answer := answer) ownedAnswered rfl readyAnswer rfl evidenz
+    refine .consume (answer := answer) ownedAnswered rfl readyAnswer rfl ?_
+    intro t mem
+    have hmem : t ∈ ([⟨selectedDevice.handle, (selectedDevice.question access).operation.required⟩] : List Zugriff) := mem
+    have heq := List.mem_singleton.mp hmem
+    rw [heq]
+    exact List.mem_cons_self
   refine ⟨rfl, before, middle, plan, answer, replyPlan, after, issue, rfl, rfl, rfl, reply, rfl, ?_, ?_⟩
   · rfl
   · rfl
