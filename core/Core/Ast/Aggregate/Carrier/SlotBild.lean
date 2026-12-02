@@ -309,7 +309,7 @@ theorem reserviert_nachFree (st : SlotStand) (s : State) (c : Ctx)
   intro b cell hcell hne slot hne2
   rw [hcells] at hcell
   by_cases heq : b = (h.cap o).loc
-  · subst heq
+  · rw [heq] at hcell ⊢
     unfold upd at hcell
     rw [if_pos rfl] at hcell
     cases hcold : s.cells (h.cap o).loc with
@@ -367,6 +367,7 @@ theorem layout_nachFree (st : SlotStand) (s : State) (c : Ctx)
       rw [hcold] at hcell
       change some ({ cell0 with state := CellState.freed } : Cell) = some cell at hcell
       obtain rfl := Option.some.inj hcell
+      rw [←heq] at hcold
       exact hlay slot' hleb0 cell0 hcold
   · unfold upd at hcell
     rw [if_neg heq] at hcell
@@ -451,7 +452,7 @@ theorem slotBildSicher : SlotBildSicherAussage := by
           have hlay1 := layout_nachAlloc st s c obj objC dur hdis hagr0 hlay st1 r hsch0
           have hagr1' := hagr1 st1 r hsch0
           have hih : MemorySafe (Step.apply s r) rs1 :=
-            ih st1 (Step.apply s r) hinv1 hent1 hres1 hdis hlay1 hagr1' st2 rs1 hlauf1
+            ih st1 (Step.apply s r) hinv1 hent1 hres1 hdis hlay1 hagr1' st' rs1 hlauf1
           exact memorySafe_cons s r rs1 hsafe hih
         | free ec h o dur =>
           obtain ⟨hctx, hagr0, hagr1⟩ := hagr
@@ -464,7 +465,7 @@ theorem slotBildSicher : SlotBildSicherAussage := by
           have hlay1 := layout_nachFree st s c obj h o dur hlay st1 r hsch0
           have hagr1' := hagr1 st1 r hsch0
           have hih : MemorySafe (Step.apply s r) rs1 :=
-            ih st1 (Step.apply s r) hinv1 hent1 hres1 hdis hlay1 hagr1' st2 rs1 hlauf1
+            ih st1 (Step.apply s r) hinv1 hent1 hres1 hdis hlay1 hagr1' st' rs1 hlauf1
           exact memorySafe_cons s r rs1 hsafe hih
         | zugriff ec h o ev dur =>
           obtain ⟨hctx, hagr0, hagr1⟩ := hagr
@@ -477,16 +478,13 @@ theorem slotBildSicher : SlotBildSicherAussage := by
             exact hdis slot' h.slot hne hcon'
           have hsafe := slotZugriff_bildSicher st s c h obj o ev dur hent hobj hagr0 hlay
             st1 r hsch0
-          have hschc := hsch0
-          simp only [schritt_zugriff_eq, if_pos hcon] at hschc
-          cases hschc
-          have hinv1 := slotSchritt_erhaelt st _ st r hsch0 hinv
+          have hinv1 := slotSchritt_erhaelt st _ st1 r hsch0 hinv
           have hent1 := entspricht_nachZugriff st s c obj h o ev dur hent
           have hres1 := reserviert_nachZugriff st s c obj h o ev dur hres
           have hlay1 := layout_nachZugriff st s c obj h o ev dur hlay
-          have hagr1' := hagr1 st r hsch0
+          have hagr1' := hagr1 st1 r hsch0
           have hih : MemorySafe (Step.apply s r) rs1 :=
-            ih st (Step.apply s r) hinv1 hent1 hres1 hdis hlay1 hagr1' st2 rs1 hlauf1
+            ih st1 (Step.apply s r) hinv1 hent1 hres1 hdis hlay1 hagr1' st' rs1 hlauf1
           exact memorySafe_cons s r rs1 hsafe hih
 
 end Gabbro.Core.Ast.Semantik
