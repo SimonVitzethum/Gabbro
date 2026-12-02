@@ -1,0 +1,350 @@
+/-
+  File:      core/Core/Sicherheit/Legs/ConsumeGap.lean
+  Subject:   THE OLD LEG STAYS SILENT WHERE THE NEW LEG FIRES (findings F6/F8
+              follow-up, PERFECT-MODEL §4). Each gap theorem exhibits a run, a
+              transition consuming a foreign answer, the vacuous old-leg check at
+              that transition, and the violated new-leg conjunct. The checker must
+              refuse every program with such a transition: the old leg cannot see
+              it. The good case (a checked, undisturbed consumption) is jointly
+              satisfiable.
+-/
+module
+
+public import Core.Sicherheit.Legs.Consume
+
+@[expose] public section
+
+namespace Gabbro.Core.Sicherheit
+
+open Maschine Katalog
+
+namespace ConsumeGap
+
+open Laufkonstruktion ConsumeWitness WitnessUnchecked
+
+/-- **Rejected counter-program for the check leg.** The consumed error answer
+    carries no evidence, yet the old leg holds vacuously at the consumption
+    transition (no label, no new effects). -/
+def ConsumeCheckedRejectedAussage : Prop :=
+  ∃ (E : Modell) (H : Umgebung) (ρ : Lauf E) (t : Nat)
+    (vor nach : Laufkonstruktion.Zustand) (spur : Spur) (c : Kontext) (a : AntwortEreignis),
+    Maschine.Laeufe E.maschine H ρ ∧ Uebergang E ρ t vor spur nach ∧
+    ConsumedAt vor nach c a ∧ CommitImSchritt E H ρ t vor spur nach ∧
+    ¬ Antwort.commitGueltig E.maschine.katalog.plattform a.question a.reply
+
+/-- **Non-triviality of the check leg.** The violation above is reachable. -/
+def ConsumeCheckedNichtTrivialAussage : Prop :=
+  ∃ (E : Modell) (H : Umgebung) (ρ : Lauf E) (t : Nat)
+    (vor nach : Laufkonstruktion.Zustand) (spur : Spur) (c : Kontext) (a : AntwortEreignis),
+    Maschine.Laeufe E.maschine H ρ ∧ Uebergang E ρ t vor spur nach ∧
+    ConsumedAt vor nach c a ∧
+    ¬ Antwort.commitGueltig E.maschine.katalog.plattform a.question a.reply
+
+theorem consumeChecked_gap : ConsumeCheckedRejectedAussage := by
+  let label := aussenEtikett einrichtung (.antwort arrivalErr)
+  obtain ⟨g, append⟩ := Speicher.Zustand.schritt_ohne_lesen
+    Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
+    (.aussen : SpeicherAkteur Unit) label id
+  have offered : z1.AntwortAngeboten katalog (hardware sichtErr) 0 arrivalErr := by
+    refine ⟨rfl, ⟨⟨?_, ?_⟩, katalogEnthaeltHosted, ?_, ?_⟩
+    · exact decide_eq_true (Or.inl katalogEnthaeltHosted)
+    · change atomar .x86_64 (sichtErr 0 z1.verlauf) frageLesen = .antwort replyErr
+      simpa only [sichtErr] using atomarErr
+    · exact ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
+    · intro e absent
+      exact (List.not_mem_nil absent).elim
+  let middle1 : Laufkonstruktion.Zustand := { z1.antwort arrivalErr with graph := g }
+  let last1 : Laufkonstruktion.Zustand := middle1.verbrauche c1
+  let form1 : Laufkonstruktion.Formular :=
+    fun d s plans u => d = c1 ∧ s = middle1 ∧ plans = [consumePlan1] ∧ u = middle1
+  let E1 : Laufkonstruktion.Modell := einheit z1 form1 []
+  have w1_ready : middle1.naechsteAntwort c1 = some arrivalErr := by
+    have harr : middle1.antworten = [arrivalErr] := rfl
+    have hvw : middle1.verworfen c1 = 0 := rfl
+    have hvb : middle1.verbraucht c1 = 0 := rfl
+    have hpos : (fun e : AntwortEreignis => e.context == c1.nummer) arrivalErr = true := by
+      show arrivalErr.context == c1.nummer = true
+      rw [show arrivalErr.context = c1.nummer from rfl]
+      exact beq_self_eq_true _
+    simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
+    rw [List.filter_cons_of_pos hpos, List.filter_nil]
+  have w1_used : ConsumedAt middle1 last1 c1 arrivalErr :=
+    ⟨w1_ready, (verbrauch_lokal middle1 c1).2.1,
+      fun d h => (verbrauch_lokal middle1 c1).2.2 d h, rfl⟩
+  let spurA : Spur := ⟨[(.aussen, label)], [.antwort arrivalErr]⟩
+  have first : Lauffolge E1.maschine (hardware sichtErr) 0 (some z1)
+      (.antwort arrivalErr, spurA) (some middle1) :=
+    .schritt (.antwort rfl ⟨offered, rfl, .cons (.ohne (Or.inl rfl)) append (.nil _), rfl⟩)
+  have execute : FuehrtSchrittAus einrichtung 1 c1 middle1 middle1 consumePlan1
+      spurConsume1 last1 := by
+    refine ⟨rahmen middle1 middle1.buchung,
+      fun _ absent => (List.not_mem_nil absent).elim, [], last1,
+      .verbrauche w1_ready, .nil _, rfl⟩
+  have second : Lauffolge E1.maschine (hardware sichtErr) 1 (some middle1)
+      (.kontext c1 (), spurConsume1) (some last1) :=
+    ausfuehren (c := c1) (plan := consumePlan1) ⟨1, rfl, rfl, rfl⟩
+      (show form1 c1 middle1 [consumePlan1] middle1 from ⟨rfl, rfl, rfl, rfl⟩) execute
+  obtain ⟨zeit, boot, _, between, lab, after⟩ := praefix_erfuellbar first second
+  obtain ⟨_, run⟩ := laeuft zeit boot
+  refine ⟨E1, _, _, 1, middle1, last1, spurConsume1, c1, arrivalErr, run,
+    ⟨between, ⟨_, lab⟩, after⟩, w1_used, ?_, w1_noEvidence⟩
+  exact consumeStepSilent w1_used rfl rfl (fun h => List.not_mem_nil h)
+
+theorem consumeChecked_nichtTrivial : ConsumeCheckedNichtTrivialAussage := by
+  obtain ⟨E, H, ρ, t, vor, nach, spur, c, a, lauf, ueb, used, _, noEv⟩ :=
+    consumeChecked_gap
+  exact ⟨E, H, ρ, t, vor, nach, spur, c, a, lauf, ueb, used, noEv⟩
+
+end ConsumeGap
+
+/-! ## Witness 2: a newer arrival on the same object slips between check and use.
+
+Both arrivals carry evidence, so the check leg holds; the second arrival is a
+foreign writer on the checked data. The old leg stays silent (no commits). -/
+
+namespace WitnessStale
+
+open Laufkonstruktion ConsumeWitness
+
+def c0 : Kontext := Kontext.faden 0
+
+def frageEvtA : FrageEreignis := ⟨0, c0.nummer, 0, frageLesen⟩
+
+def frageEvtB : FrageEreignis := ⟨0, c0.nummer, 1, frageLesen⟩
+
+def arrivalA : AntwortEreignis := ⟨0, c0.nummer, 0, frageLesen, replyOk⟩
+
+def arrivalB : AntwortEreignis := ⟨1, c0.nummer, 1, frageLesen, replyOk⟩
+
+def sichtOk : Sicht := fun _ _ => lebend
+
+def z2 : Laufkonstruktion.Zustand :=
+  { ((start.frage frageEvtA).frage frageEvtB) with
+    buchung := { Buchung.leer with aussengriff := fun _ _ _ => True } }
+
+def consumePlan2 : Laufkonstruktion.Plan :=
+  { ruhigerPlan with aktion := .verbrauche arrivalA }
+
+/-- The second arrival touches the checked objects of the first. -/
+theorem w2_overlap :
+    ObjectsOverlap (CheckedObjectsOf arrivalA) (CheckedObjectsOf arrivalB) :=
+  ⟨⟨.hosted, 0⟩, List.mem_cons_self, List.mem_cons_self⟩
+
+end WitnessStale
+
+namespace OrderedGap
+
+open Laufkonstruktion ConsumeWitness WitnessStale
+
+/-- **Rejected counter-program for the order leg.** A newer answer for the same
+    object arrives between the check and the consumption; the old leg holds
+    vacuously at the consumption transition. -/
+def ConsumeOrderedRejectedAussage : Prop :=
+  ∃ (E : Modell) (H : Umgebung) (ρ : Lauf E) (t : Nat)
+    (vor nach : Laufkonstruktion.Zustand) (spur : Spur) (c : Kontext) (a : AntwortEreignis)
+    (t' : Nat) (vor' nach' : Laufkonstruktion.Zustand) (spur' : Spur) (neu : List Wirkung),
+    Maschine.Laeufe E.maschine H ρ ∧ Uebergang E ρ t vor spur nach ∧
+    ConsumedAt vor nach c a ∧ CommitImSchritt E H ρ t vor spur nach ∧
+    a.cut < t' ∧ t' < t ∧ Uebergang E ρ t' vor' spur' nach' ∧
+    NeueWirkungen vor' nach' spur' neu ∧ ForeignTouches vor' nach' c a spur' neu
+
+/-- **Non-triviality of the order leg.** The undisturbed-interval violation above
+    is reachable. -/
+def ConsumeOrderedNichtTrivialAussage : Prop :=
+  ∃ (E : Modell) (H : Umgebung) (ρ : Lauf E) (t : Nat)
+    (vor nach : Laufkonstruktion.Zustand) (spur : Spur) (c : Kontext) (a : AntwortEreignis)
+    (t' : Nat) (vor' nach' : Laufkonstruktion.Zustand) (spur' : Spur) (neu : List Wirkung),
+    Maschine.Laeufe E.maschine H ρ ∧ Uebergang E ρ t vor spur nach ∧
+    ConsumedAt vor nach c a ∧
+    a.cut < t' ∧ t' < t ∧ Uebergang E ρ t' vor' spur' nach' ∧
+    NeueWirkungen vor' nach' spur' neu ∧ ForeignTouches vor' nach' c a spur' neu
+
+theorem consumeOrdered_gap : ConsumeOrderedRejectedAussage := by
+  let labelA := aussenEtikett einrichtung (.antwort arrivalA)
+  let labelB := aussenEtikett einrichtung (.antwort arrivalB)
+  obtain ⟨gA, appendA⟩ := Speicher.Zustand.schritt_ohne_lesen
+    Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
+    (.aussen : SpeicherAkteur Unit) labelA id
+  let midA : Laufkonstruktion.Zustand := { z2.antwort arrivalA with graph := gA }
+  let spurA : Spur := ⟨[(.aussen, labelA)], [.antwort arrivalA]⟩
+  have folgeA : Speicherfolge z2.initial (.aussen : SpeicherAkteur Unit) z2.graph
+      [labelA] spurA.speicher midA.graph :=
+    .cons (.ohne (Or.inl rfl)) appendA (.nil _)
+  have gutA := folgeA.viele.gut Speicher.Zustand.leer_konsistent
+    Speicher.Zustand.leer_vollstaendig
+  obtain ⟨gB, appendB⟩ := Speicher.Zustand.schritt_ohne_lesen gutA.1 gutA.2
+    (.aussen : SpeicherAkteur Unit) labelB id
+  let midB : Laufkonstruktion.Zustand := { midA.antwort arrivalB with graph := gB }
+  let last2 : Laufkonstruktion.Zustand := midB.verbrauche c0
+  let form2 : Laufkonstruktion.Formular :=
+    fun d s plans u => d = c0 ∧ s = midB ∧ plans = [consumePlan2] ∧ u = midB
+  let E2 : Laufkonstruktion.Modell := einheit z2 form2 []
+  have w2_ready : midB.naechsteAntwort c0 = some arrivalA := by
+    have harr : midB.antworten = [arrivalA, arrivalB] := rfl
+    have hvw : midB.verworfen c0 = 0 := rfl
+    have hvb : midB.verbraucht c0 = 0 := rfl
+    have hA : (fun e : AntwortEreignis => e.context == c0.nummer) arrivalA = true := by
+      show arrivalA.context == c0.nummer = true
+      rw [show arrivalA.context = c0.nummer from rfl]
+      exact beq_self_eq_true _
+    have hB : (fun e : AntwortEreignis => e.context == c0.nummer) arrivalB = true := by
+      show arrivalB.context == c0.nummer = true
+      rw [show arrivalB.context = c0.nummer from rfl]
+      exact beq_self_eq_true _
+    simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
+    rw [List.filter_cons_of_pos hA, List.filter_cons_of_pos hB, List.filter_nil,
+      List.getElem?_cons_zero]
+  have w2_used : ConsumedAt midB last2 c0 arrivalA :=
+    ⟨w2_ready, (verbrauch_lokal midB c0).2.1,
+      fun d h => (verbrauch_lokal midB c0).2.2 d h, rfl⟩
+  have offeredA : z2.AntwortAngeboten katalog (hardware sichtOk) 0 arrivalA := by
+    refine ⟨rfl, ⟨⟨?_, ?_⟩, katalogEnthaeltHosted, ?_, ?_⟩
+    · exact decide_eq_true (Or.inl katalogEnthaeltHosted)
+    · change atomar .x86_64 (sichtOk 0 z2.verlauf) frageLesen = .antwort replyOk
+      simpa only [sichtOk] using atomarOk
+    · exact ⟨frageEvtA, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
+    · intro e absent
+      exact (List.not_mem_nil absent).elim
+  have offeredB : midA.AntwortAngeboten katalog (hardware sichtOk) 1 arrivalB := by
+    refine ⟨rfl, ⟨⟨?_, ?_⟩, katalogEnthaeltHosted, ?_, ?_⟩
+    · exact decide_eq_true (Or.inl katalogEnthaeltHosted)
+    · change atomar .x86_64 (sichtOk 1 midA.verlauf) frageLesen = .antwort replyOk
+      simpa only [sichtOk] using atomarOk
+    · exact ⟨frageEvtB, List.Mem.tail _ (List.Mem.head _), Nat.le_refl _, Nat.le_refl _,
+        rfl, rfl, rfl⟩
+    · intro e mem
+      have harr : midA.antworten = [arrivalA] := rfl
+      rw [harr] at mem
+      have heq : e = arrivalA := List.mem_singleton.mp mem
+      subst heq
+      decide
+  let spurB : Spur := ⟨[(.aussen, labelB)], [.antwort arrivalB]⟩
+  have first : Lauffolge E2.maschine (hardware sichtOk) 0 (some z2)
+      (.antwort arrivalA, spurA) (some midA) :=
+    .schritt (.antwort rfl ⟨offeredA, rfl, folgeA, rfl⟩)
+  have secondF : Lauffolge E2.maschine (hardware sichtOk) 1 (some midA)
+      (.antwort arrivalB, spurB) (some midB) :=
+    .schritt (.antwort rfl ⟨offeredB, rfl,
+      .cons (.ohne (Or.inl rfl)) appendB (.nil _), rfl⟩)
+  have execute : FuehrtSchrittAus einrichtung 2 c0 midB midB consumePlan2
+      WitnessUnchecked.spurConsume1 last2 := by
+    refine ⟨rahmen midB midB.buchung,
+      fun _ absent => (List.not_mem_nil absent).elim, [], last2,
+      .verbrauche w2_ready, .nil _, rfl⟩
+  have third : Lauffolge E2.maschine (hardware sichtOk) 2 (some midB)
+      (.kontext c0 (), WitnessUnchecked.spurConsume1) (some last2) :=
+    ausfuehren (c := c0) (plan := consumePlan2) ⟨0, rfl, rfl, rfl⟩
+      (show form2 c0 midB [consumePlan2] midB from ⟨rfl, rfl, rfl, rfl⟩) execute
+  obtain ⟨zeit, boot, _, betweenA, labA, betweenB, labB, after⟩ :=
+    prefix3_erfuellbar first secondF third
+  obtain ⟨_, run⟩ := laeuft zeit boot
+  have keinAbsturzB : ¬ Absturz spurB := by
+    intro h
+    have heq := List.mem_singleton.mp h
+    cases heq
+  have neuB : NeueWirkungen midA midB spurB [] :=
+    Or.inr ⟨keinAbsturzB, by rw [List.append_nil]⟩
+  have touchB : ForeignTouches midA midB c0 arrivalA spurB [] :=
+    Or.inl ⟨arrivalB, List.mem_singleton.mpr rfl, w2_overlap⟩
+  refine ⟨E2, _, _, 2, midB, last2, WitnessUnchecked.spurConsume1, c0, arrivalA,
+    1, midA, midB, spurB, [], run, ⟨betweenB, ⟨_, labB⟩, after⟩, w2_used, ?_, ?_, ?_,
+    ⟨betweenA, ⟨_, labA⟩, betweenB⟩, neuB, touchB⟩
+  · exact consumeStepSilent w2_used rfl rfl (fun h => List.not_mem_nil h)
+  · decide
+  · decide
+
+theorem consumeOrdered_nichtTrivial : ConsumeOrderedNichtTrivialAussage := by
+  obtain ⟨E, H, ρ, t, vor, nach, spur, c, a, t', vor', nach', spur', neu,
+    lauf, ueb, used, _, h1, h2, ueb', neuw, touch⟩ := consumeOrdered_gap
+  exact ⟨E, H, ρ, t, vor, nach, spur, c, a, t', vor', nach', spur', neu,
+    lauf, ueb, used, h1, h2, ueb', neuw, touch⟩
+
+end OrderedGap
+
+/-! ## The good case: a checked, undisturbed consumption is jointly reachable. -/
+
+namespace ConsumeGood
+
+open Laufkonstruktion ConsumeWitness WitnessUnchecked WitnessStale
+
+/-- **Joint satisfiability.** The premises of the two legs hold together: an
+    evidenced answer is consumed immediately, with nothing in between. -/
+def ConsumeJointlySatisfiableAussage : Prop :=
+  ∃ (E : Modell) (H : Umgebung) (ρ : Lauf E) (t : Nat)
+    (vor nach : Laufkonstruktion.Zustand) (spur : Spur) (c : Kontext) (a : AntwortEreignis),
+    Maschine.Laeufe E.maschine H ρ ∧ Uebergang E ρ t vor spur nach ∧
+    ConsumedAt vor nach c a ∧
+    Antwort.commitGueltig E.maschine.katalog.plattform a.question a.reply ∧
+    a ∈ vor.antworten ∧ a.cut < t ∧
+    (∃ q, q ∈ vor.fragen ∧ a.zu q ∧ q.context = c.nummer) ∧
+    (∀ t' (vor' nach' : Laufkonstruktion.Zustand) (spur' : Spur),
+      a.cut < t' → t' < t → Uebergang E ρ t' vor' spur' nach' →
+      ∀ neu, NeueWirkungen vor' nach' spur' neu →
+        ¬ ForeignTouches vor' nach' c a spur' neu)
+
+theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
+  let arrivalOk1 : AntwortEreignis := ⟨0, c1.nummer, 0, frageLesen, replyOk⟩
+  let z3 : Laufkonstruktion.Zustand :=
+    { start.frage frageEvt1 with
+      buchung := { Buchung.leer with aussengriff := fun _ _ _ => True } }
+  let consumePlan3 : Laufkonstruktion.Plan :=
+    { ruhigerPlan with aktion := .verbrauche arrivalOk1 }
+  let label := aussenEtikett einrichtung (.antwort arrivalOk1)
+  obtain ⟨g, append⟩ := Speicher.Zustand.schritt_ohne_lesen
+    Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
+    (.aussen : SpeicherAkteur Unit) label id
+  let middle3 : Laufkonstruktion.Zustand := { z3.antwort arrivalOk1 with graph := g }
+  let last3 : Laufkonstruktion.Zustand := middle3.verbrauche c1
+  let form3 : Laufkonstruktion.Formular :=
+    fun d s plans u => d = c1 ∧ s = middle3 ∧ plans = [consumePlan3] ∧ u = middle3
+  let E3 : Laufkonstruktion.Modell := einheit z3 form3 []
+  have ready3 : middle3.naechsteAntwort c1 = some arrivalOk1 := by
+    have harr : middle3.antworten = [arrivalOk1] := rfl
+    have hvw : middle3.verworfen c1 = 0 := rfl
+    have hvb : middle3.verbraucht c1 = 0 := rfl
+    have hpos : (fun e : AntwortEreignis => e.context == c1.nummer) arrivalOk1 = true := by
+      show arrivalOk1.context == c1.nummer = true
+      rw [show arrivalOk1.context = c1.nummer from rfl]
+      exact beq_self_eq_true _
+    simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
+    rw [List.filter_cons_of_pos hpos, List.filter_nil]
+  have used3 : ConsumedAt middle3 last3 c1 arrivalOk1 :=
+    ⟨ready3, (verbrauch_lokal middle3 c1).2.1,
+      fun d h => (verbrauch_lokal middle3 c1).2.2 d h, rfl⟩
+  have offered : z3.AntwortAngeboten katalog (hardware sichtOk) 0 arrivalOk1 := by
+    refine ⟨rfl, ⟨⟨?_, ?_⟩, katalogEnthaeltHosted, ?_, ?_⟩
+    · exact decide_eq_true (Or.inl katalogEnthaeltHosted)
+    · change atomar .x86_64 (sichtOk 0 z3.verlauf) frageLesen = .antwort replyOk
+      simpa only [sichtOk] using atomarOk
+    · exact ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
+    · intro e absent
+      exact (List.not_mem_nil absent).elim
+  let spurA : Spur := ⟨[(.aussen, label)], [.antwort arrivalOk1]⟩
+  have first : Lauffolge E3.maschine (hardware sichtOk) 0 (some z3)
+      (.antwort arrivalOk1, spurA) (some middle3) :=
+    .schritt (.antwort rfl ⟨offered, rfl, .cons (.ohne (Or.inl rfl)) append (.nil _), rfl⟩)
+  have execute : FuehrtSchrittAus einrichtung 1 c1 middle3 middle3 consumePlan3
+      spurConsume1 last3 := by
+    refine ⟨rahmen middle3 middle3.buchung,
+      fun _ absent => (List.not_mem_nil absent).elim, [], last3,
+      .verbrauche ready3, .nil _, rfl⟩
+  have second : Lauffolge E3.maschine (hardware sichtOk) 1 (some middle3)
+      (.kontext c1 (), spurConsume1) (some last3) :=
+    ausfuehren (c := c1) (plan := consumePlan3) ⟨1, rfl, rfl, rfl⟩
+      (show form3 c1 middle3 [consumePlan3] middle3 from ⟨rfl, rfl, rfl, rfl⟩) execute
+  obtain ⟨zeit, boot, _, between, lab, after⟩ := praefix_erfuellbar first second
+  obtain ⟨_, run⟩ := laeuft zeit boot
+  have guard3 : Antwort.commitGueltig E3.maschine.katalog.plattform
+      arrivalOk1.question arrivalOk1.reply :=
+    Antwort.commitGueltig_von_atomar atomarOk rfl
+  refine ⟨E3, _, _, 1, middle3, last3, spurConsume1, c1, arrivalOk1, run,
+    ⟨between, ⟨_, lab⟩, after⟩, used3, guard3, consumeArrived ready3, ?_, ?_, ?_⟩
+  · exact Nat.lt_succ_self _
+  · exact ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
+  · intro t' vor' nach' spur' h1 h2 _ _ _
+    have impossible : False := by omega
+    exact impossible.elim
+
+end ConsumeGood
+
+end Gabbro.Core.Sicherheit
