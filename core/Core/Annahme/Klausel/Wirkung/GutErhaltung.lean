@@ -269,22 +269,21 @@ theorem struktur_fakten {code : List Befehl} {haupt : Identifier}
   | none =>
       rw [hhaupt] at hsz
       exact nomatch hsz
-  | some haupt' =>
+  | some hauptS =>
       cases htab2 : parseStruktur code 0 (code.length + 1) with
       | none =>
           rw [htab] at htab2
           exact nomatch htab2
-      | some tab' =>
-          have e1 : haupt' = haupt := Option.some.inj (hsz.symm.trans hhaupt)
-          have e2 : tab' = tab := Option.some.inj (htab2.symm.trans htab)
+      | some tabS =>
+          have e1 : hauptS = haupt := Option.some.inj (hsz.symm.trans hhaupt)
+          have e2 : tabS = tab := Option.some.inj (htab2.symm.trans htab)
           subst e1
           subst e2
           rw [hsz, htab2] at hstruct
-          change ((tab.all fun e => (koerperVon code e.1).all geradlinig) = true ∧
-              (endetMitRueckkehr code = true) ∧
-              ((blaetterRein code haupt) = true) ∧
-              (hauptNichtSelbst code haupt = true) ∧
-              (eindeutigeNamen code = true)) at hstruct
+          change ((((tab.all fun e => (koerperVon code e.1).all geradlinig) &&
+            endetMitRueckkehr code && blaetterRein code haupt &&
+            hauptNichtSelbst code haupt && eindeutigeNamen code) : Bool) = true) at hstruct
+          simp only [Bool.and_eq_true] at hstruct
           obtain ⟨hcode, hende, hblaetter, hselbst, hnamen⟩ := hstruct
           refine ⟨htab, hhaupt, ?_, ?_, ?_, ?_, ?_⟩
           · intro e he
