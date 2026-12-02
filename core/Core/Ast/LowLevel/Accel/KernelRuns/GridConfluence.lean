@@ -151,37 +151,6 @@ theorem gridSetLane_comm (lanes : List GridLane) (i j : Nat)
               have h' : n ≠ m := fun heq => h (congrArg Nat.succ heq)
               rw [ih n m h']
 
-/-- A member of a written list is the new lane or an old member. -/
-theorem gridSetLane_mem (lanes : List GridLane) (i : Nat) (x : GridLane)
-    (a : GridLane) :
-    a ∈ gridSetLane lanes i x → a = x ∨ a ∈ lanes := by
-  intro h
-  induction lanes generalizing i with
-  | nil =>
-      cases i with
-      | zero =>
-          simp only [gridSetLane] at h
-          cases h
-      | succ n =>
-          simp only [gridSetLane] at h
-          cases h
-  | cons head tail ih =>
-      cases i with
-      | zero =>
-          simp only [gridSetLane] at h
-          simp only [List.mem_cons] at h
-          rcases h with rfl | h
-          · exact Or.inl rfl
-          · exact Or.inr (List.mem_cons.mpr (Or.inr h))
-      | succ n =>
-          simp only [gridSetLane] at h
-          simp only [List.mem_cons] at h
-          rcases h with rfl | h
-          · exact Or.inr (List.mem_cons.mpr (Or.inl rfl))
-          · rcases ih n h with rfl | hm
-            · exact Or.inl rfl
-            · exact Or.inr (List.mem_cons.mpr (Or.inr hm))
-
 /-- Getting a lane of a mapped list maps the lane. -/
 theorem gridGetLane_map (f : GridLane → GridLane) (lanes : List GridLane)
     (i : Nat) :
