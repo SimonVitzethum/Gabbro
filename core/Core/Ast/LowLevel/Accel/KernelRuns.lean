@@ -141,8 +141,10 @@ def KernelGridErfuellbarAussage : Prop :=
       [(first, []), (second, [])]
 
 theorem kernelGrid_erfuellbar : KernelGridErfuellbarAussage := by
-  exact ⟨tripleDispatch, ⟨⟨0, 0, 0⟩, obsState⟩, ⟨⟨0, 1, 0⟩, obsState⟩,
-    rfl⟩
+  refine ⟨tripleDispatch, ⟨⟨0, 0, 0⟩, obsState⟩, ⟨⟨0, 1, 0⟩, obsState⟩,
+    ?_⟩
+  simp only [kernelExecGrid, kernelLaneExec, perfExecBody_nil,
+    List.map_cons, List.map_nil]
 
 /-- The refused counterprogram: a subgroup operation under a lane-dependent
     branch is refused by the checker, so no grid ever runs it. -/
