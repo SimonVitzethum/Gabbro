@@ -44,16 +44,9 @@ theorem entspricht_nachAlloc (st : SlotStand) (s : State) (c : Ctx)
     rw [if_pos rfl]
   have hgenalloc : (slotAllocZelle s c objC).gen =
       (s.cells objC).elim 0 fun cell => cell.gen + 1 := rfl
-  have hstleb : ({ st with arena := a',
-      gen := Function.update st.gen st.arena.belegt (st.gen st.arena.belegt + 1),
-      lebend := Function.update st.lebend st.arena.belegt true } : SlotStand).lebend =
-      Function.update st.lebend st.arena.belegt true := rfl
-  have hstgen : ({ st with arena := a',
-      gen := Function.update st.gen st.arena.belegt (st.gen st.arena.belegt + 1),
-      lebend := Function.update st.lebend st.arena.belegt true } : SlotStand).gen =
-      Function.update st.gen st.arena.belegt (st.gen st.arena.belegt + 1) := rfl
-  have helimSome : ∀ (c0 : Cell), ((some c0).elim 0 fun cell => cell.gen + 1) =
-      c0.gen + 1 := fun _ => rfl
+  have hstleb : ({ st with arena := a', gen := Function.update st.gen st.arena.belegt (st.gen st.arena.belegt + 1), lebend := Function.update st.lebend st.arena.belegt true } : SlotStand).lebend = Function.update st.lebend st.arena.belegt true := rfl
+  have hstgen : ({ st with arena := a', gen := Function.update st.gen st.arena.belegt (st.gen st.arena.belegt + 1), lebend := Function.update st.lebend st.arena.belegt true } : SlotStand).gen = Function.update st.gen st.arena.belegt (st.gen st.arena.belegt + 1) := rfl
+  have helimSome : ∀ (c0 : Cell), ((some c0).elim 0 fun cell => cell.gen + 1) = c0.gen + 1 := fun _ => rfl
   refine ⟨fun slot' hleb => ?_, fun slot' hdead cell hcell => ?_, fun slot' => ?_⟩
   · by_cases heq : slot' = st.arena.belegt
     · subst heq
@@ -168,10 +161,7 @@ theorem layout_nachAlloc (st : SlotStand) (s : State) (c : Ctx)
   subst hslot
   have hcells : (Step.apply s (.alloc c objC 1 0 .data 0 dur SlotWortLayout false)).cells =
       upd s.cells objC (some (slotAllocZelle s c objC)) := rfl
-  have hstleb : ({ st with arena := a',
-      gen := Function.update st.gen st.arena.belegt (st.gen st.arena.belegt + 1),
-      lebend := Function.update st.lebend st.arena.belegt true } : SlotStand).lebend =
-      Function.update st.lebend st.arena.belegt true := rfl
+  have hstleb : ({ st with arena := a', gen := Function.update st.gen st.arena.belegt (st.gen st.arena.belegt + 1), lebend := Function.update st.lebend st.arena.belegt true } : SlotStand).lebend = Function.update st.lebend st.arena.belegt true := rfl
   intro slot' hleb cell hcell
   rw [hcells] at hcell
   have hleb0 : st.lebend slot' = true := by
