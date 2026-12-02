@@ -115,6 +115,8 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                             entry.funktionen := by rw [hruf_halt]; rfl
                         exact vollGut_gleiche hentry_gut hpc_eq hfn_eq hst_eq hfg_eq
                     | some args2 =>
+                        -- unfold ruf and resolve known checks, exposing the binding check
+                        simp only [Rahmen.ruf, hfind2, hargs2]
                         dsimp only
                         -- result binding check
                         cases hbindres : target.result with
