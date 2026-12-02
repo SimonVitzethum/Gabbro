@@ -84,34 +84,23 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
   | cons head rest ih =>
       intro pre op mid out hmem hchan hclose decl body hGet hBody hclaim
         hok
-      have hstep : rtTraceStep s head =
-          ((rtTraceStep s head).1, (rtTraceStep s head).2) := by
-        generalize rtTraceStep s head = p
-        cases p
-        rfl
+      obtain ⟨midh, outh, hst⟩ : ∃ a b, rtTraceStep s head = (a, b) :=
+        ⟨_, _, rfl⟩
       have hunfold : rtRunTraces s (head :: rest) =
-          (s, head, (rtTraceStep s head).1, (rtTraceStep s head).2) ::
-            rtRunTraces (rtTraceStep s head).1 rest := by
-        simp only [rtRunTraces]
+          (s, head, midh, outh) :: rtRunTraces midh rest := by
+        simp only [rtRunTraces, hst]
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
       · cases hhead
-        have hev := rtTraceStep_eval s head (rtTraceStep s head).1
-          (rtTraceStep s head).2 hstep hchan
+        have hev := rtTraceStep_eval s head midh outh hst hchan
         cases hAdm : traceAdmissible s head.tlas with
         | false =>
-            have hFalse : False := by
-              simp only [evaluateTrace, eq_self_iff_true, hAdm,
-                if_true] at hev
-              injection hev with hev
-              simp only [Prod.mk.injEq] at hev
-              have hout : (rtTraceStep s head).2 =
-                  RtOutcome.elseChannel head.handler := hev.2.symm
-              rw [hout] at hchan
-              simp only [RtOutcome.channel, reduceCtorEq] at hchan
-              exact hchan
-            exact False.elim hFalse
+            simp only [evaluateTrace, eq_self_iff_true, hAdm,
+              if_true] at hev
+            cases hev
+            simp only [RtOutcome.channel] at hchan
+            cases hchan
         | true =>
             have hCond : (traceAdmissible s head.tlas = false) = False := by
               simp only [hAdm, reduceCtorEq]
@@ -121,20 +110,15 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
               head.handler with
             | none =>
                 simp only [hex] at hev
-                cases hev
               | some res =>
                 rcases res with ⟨mid', out'⟩
+                simp only [hex] at hev
                 cases hch : out'.channel with
-                | some _ =>
-                    simp only [hch] at hev
-                    injection hev with hev
-                    simp only [Prod.mk.injEq] at hev
-                    have hout := hev.2
-                    have hno : out'.channel = none := by
-                      rw [hout]
-                      exact hchan
-                    rw [hch] at hno
-                    cases hno
+                    | some _ =>
+                        simp only [hch] at hev
+                        cases hev
+                        rw [hch] at hchan
+                        cases hchan
                 | none =>
                     simp only [hch] at hev
                     injection hev with hev
@@ -143,7 +127,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
                     rw [←hmid]
                     exact (rtDepthBound).1 s head.geom body head.result
                       head.handler mid' out' hclaim hok hex hch
-      · exact ih (rtTraceStep s head).1 pre op mid out htail hchan hclose
+      · exact ih midh pre op mid out htail hchan hclose
           decl body hGet hBody hclaim hok
 
 /-- Memory isolation in every run: every non-refused trace of every run
