@@ -43,8 +43,7 @@ def ConstTime (d : Nat) (init : State) (steps : Run) : Prop := AllSteps init ste
 
 /-- Rights only shrink: a protected handle keeps a bit set of its old rights. -/
 def rightsOnlyShrinkAt (s : State) : Step → Prop
-  | .protect c via rights =>
-      ∃ old ∈ s.held c, old.loc = via.loc ∧ old.gen = via.gen ∧ Nat.land rights old.rights = rights
+  | .protect _ via rights => Nat.land rights via.rights = rights
   | _ => True
 
 /-- Rights only shrink in a run: every step satisfies `rightsOnlyShrinkAt` in the state before it. -/

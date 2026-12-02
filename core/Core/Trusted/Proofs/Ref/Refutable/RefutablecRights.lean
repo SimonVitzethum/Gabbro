@@ -16,12 +16,8 @@ theorem rightsOnlyShrink_refutable : ∃ init run, ¬ RightsOnlyShrink init run 
   apply notAllSteps_of_notAt
   intro h
   simp only [rightsOnlyShrinkAt] at h
-  rcases h with ⟨old, hold, hloc, hgen, hr⟩
-  change old ∈ [cap] at hold
-  have hold' : old = cap := List.eq_of_mem_singleton hold
-  rw [hold'] at hr
-  change Nat.land 5 0 = 5 at hr
-  cases hr
+  change Nat.land 5 0 = 5 at h
+  cases h
 
 /-- The rights counterexample violates exactly that guarantee: the handle is usable
     (so memory safety holds), the context runs, and every other step property holds
@@ -52,12 +48,8 @@ theorem rightsOnlyShrink_independent (d : Nat) :
   · apply notAllSteps_of_notAt
     intro h
     simp only [rightsOnlyShrinkAt] at h
-    rcases h with ⟨old, hold, hloc, hgen, hr⟩
-    change old ∈ [cap] at hold
-    have hold' : old = cap := List.eq_of_mem_singleton hold
-    rw [hold'] at hr
-    change Nat.land 5 0 = 5 at hr
-    cases hr
+    change Nat.land 5 0 = 5 at h
+    cases h
   · exact allSteps_singleton_of init step hUsable
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
