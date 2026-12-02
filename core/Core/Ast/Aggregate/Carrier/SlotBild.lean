@@ -62,7 +62,7 @@ theorem entspricht_nachAlloc (st : SlotStand) (s : State) (c : Ctx)
       · have hcap : slotAllocCap s objC =
             { loc := objC, gen := (s.cells objC).elim 0 fun cell => cell.gen + 1,
               write := true } := rfl
-        rw [hheld, hof, hgenalloc, hcap]
+        simp only [hheld, hof, hgenalloc, hcap]
         exact List.mem_cons_self
     · have hleb0 : st.lebend slot' = true := by
         rw [hstleb] at hleb
