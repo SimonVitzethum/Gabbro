@@ -46,15 +46,14 @@ theorem lokalWerte_laenge (frame : Rahmen) (slots : Nat) :
   simp only [lokalWerte, List.length_map, List.length_range]
 
 /-- Membership in a concatenated mapping. -/
-theorem mem_bindList {α β : Type} (f : α → List β) (l : List α) (x : β) (a : α)
-    (ha : a ∈ l) (hmem : x ∈ f a) : x ∈ bindList f l := by
+theorem mem_bindList {α β : Type} (l : List α) (f : α → List β) (x : β) (a : α)
+    (ha : a ∈ l) (hmem : x ∈ f a) : x ∈ bindList l f := by
   induction l with
   | nil => exact (List.not_mem_nil ha).elim
   | cons hd tl ih =>
-      simp only [bindList] at hmem ⊢
-      rcases List.mem_cons.mp ha with rfl | hmemTl
+      rcases List.mem_cons.mp ha with rfl | haTl
       · exact List.mem_append.mpr (Or.inl hmem)
-      · exact List.mem_append.mpr (Or.inr (ih hmemTl))
+      · exact List.mem_append.mpr (Or.inr (ih haTl))
 
 /-- The example assignment also lies in the wider integer domain. -/
 theorem beispielUmgebung_gross :
@@ -83,11 +82,11 @@ theorem ersetzPaareAux_snd_mem (m : Nat) : ∀ (ts : List Term) (p : Nat × Term
       intro p hmem
       exact (List.not_mem_nil hmem).elim
   | cons hd tl ih =>
-      intro p hmem
+      intro m p hmem
       simp only [ersetzPaareAux, List.mem_cons] at hmem
       rcases hmem with rfl | hmem
       · exact List.mem_cons.mpr (Or.inl rfl)
-      · exact List.mem_cons.mpr (Or.inr (ih _ hmem))
+      · exact List.mem_cons.mpr (Or.inr (ih (m + 1) p hmem))
 
 /-- A boolean upper bound over a list is a genuine bound at every member. -/
 theorem all_lt_of_all (l : List Nat) (n : Nat) (h : l.all (· < n) = true) :
@@ -114,7 +113,7 @@ def brauchtSchritt (eintraege : List VertragEintrag) (acc : Option (List VC))
                   match sigOfScope (functionScope e.scope e.parameters) with
                   | none => none
                   | some entrySig =>
-                      match brauchtVCInstanz (sigOfScopeTotal site.scope).vars
+                      match brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length
                           e.parameters.length argTerms φ
                           (sigOfScopeTotal site.scope) entrySig with
                       | none => none
@@ -133,57 +132,51 @@ theorem brauchtSchritt_foldl_none (eintraege : List VertragEintrag) :
   | nil => exact rfl
   | cons hd tl ih =>
       simp only [List.foldl_cons, brauchtSchritt]
-      exact ih
+      exact ih tl
 
 /-- A successful step keeps every accumulated condition. -/
-theorem brauchtSchritt_mono (eintraege : List VertragEintrag) (acc : Option (List VC))
-    (site : CallSite) (mid : List VC) (h : brauchtSchritt eintraege acc site = some mid) :
-    ∀ x ∈ acc.toList, x ∈ mid := by
+theorem brauchtSchritt_mono (eintraege : List VertragEintrag) (cur : List VC)
+    (site : CallSite) (mid : List VC) (h : brauchtSchritt eintraege (some cur) site = some mid) :
+    ∀ x ∈ cur, x ∈ mid := by
   intro x hmem
-  cases hacc : acc with
+  simp only [brauchtSchritt] at h
+  cases he : findeVertrag eintraege site.call.name with
   | none =>
-      simp only [brauchtSchritt, hacc] at h
-      cases h
-  | some cur =>
-      simp only [Option.toList_some] at hmem
-      simp only [brauchtSchritt, hacc] at h
-      cases he : findeVertrag eintraege site.call.name with
+      have h' : some cur = some mid := h
+      obtain rfl := Option.some_inj.mp h'
+      exact hmem
+  | some e =>
+      cases hb : brauchtFormel e.parameters e.vertrag with
       | none =>
-          simp only [he] at h
-          obtain rfl := Option.some_inj.mp h
-          exact hmem
-      | some e =>
-          cases hb : brauchtFormel e.parameters e.vertrag with
+          have h' : (none : Option (List VC)) = some mid := h
+          cases h'
+      | some φ =>
+          cases hm : site.call.args.mapM (fun arg => termOfExpr arg.2) with
           | none =>
-              simp only [hb] at h
-              cases h
-          | some φ =>
-              cases hm : site.call.args.mapM (fun arg => termOfExpr arg.2) with
+              have h' : (none : Option (List VC)) = some mid := h
+              cases h'
+          | some argTerms =>
+              cases hs : sigOfScope (functionScope e.scope e.parameters) with
               | none =>
-                  simp only [hm] at h
-                  cases h
-              | some argTerms =>
-                  cases hs : sigOfScope (functionScope e.scope e.parameters) with
+                  have h' : (none : Option (List VC)) = some mid := h
+                  cases h'
+              | some entrySig =>
+                  cases hv : brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length
+                      e.parameters.length argTerms φ (sigOfScopeTotal site.scope) entrySig with
                   | none =>
-                      simp only [hs] at h
-                      cases h
-                  | some entrySig =>
-                      cases hv : brauchtVCInstanz (sigOfScopeTotal site.scope).vars
-                          e.parameters.length argTerms φ (sigOfScopeTotal site.scope) entrySig with
-                      | none =>
-                          simp only [hv] at h
-                          cases h
-                      | some vc =>
-                          simp only [hv] at h
-                          obtain rfl := Option.some_inj.mp h
-                          exact List.mem_cons.mpr (Or.inr hmem)
+                      have h' : (none : Option (List VC)) = some mid := h
+                      cases h'
+                  | some vc =>
+                      have h' : some (vc :: cur) = some mid := h
+                      obtain rfl := Option.some_inj.mp h'
+                      exact List.mem_cons.mpr (Or.inr hmem)
 
 /-- A successful fold keeps every accumulated condition. -/
 theorem brauchtSchritt_foldl_mono (eintraege : List VertragEintrag) :
     ∀ (sites : List CallSite) (cur out : List VC),
       sites.foldl (brauchtSchritt eintraege) (some cur) = some out →
       ∀ x ∈ cur, x ∈ out := by
-  intro sites
+  intro sites cur
   induction sites generalizing cur with
   | nil =>
       intro out hfold x hmem
@@ -198,9 +191,58 @@ theorem brauchtSchritt_foldl_mono (eintraege : List VertragEintrag) :
           rw [hmid, brauchtSchritt_foldl_none] at hfold
           cases hfold
       | some mid =>
-          have hsub := brauchtSchritt_mono eintraege (some cur) hd mid hmid x
-          simp only [Option.toList_some] at hsub
-          exact ih mid out hfold x (hsub hmem)
+          have hsub := brauchtSchritt_mono eintraege cur hd mid hmid
+          exact ih mid out hfold x (hsub x hmem)
+
+/-- The requires condition of a contracted call site is among the collected ones,
+    walked over the call-site list with a general accumulator. -/
+theorem brauchtVC_foldl_mem (eintraege : List VertragEintrag) :
+    ∀ (sites : List CallSite) (init : Option (List VC)) (out : List VC),
+    sites.foldl (brauchtSchritt eintraege) init = some out →
+    ∀ (site : CallSite), site ∈ sites →
+    ∀ (e : VertragEintrag), findeVertrag eintraege site.call.name = some e →
+    ∀ (φ : Formula), brauchtFormel e.parameters e.vertrag = some φ →
+    ∀ (argTerms : List Term),
+    site.call.args.mapM (fun arg => termOfExpr arg.2) = some argTerms →
+    ∀ (entrySig : Signature),
+    sigOfScope (functionScope e.scope e.parameters) = some entrySig →
+    ∀ (vc : VC),
+    brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length e.parameters.length
+      argTerms φ (sigOfScopeTotal site.scope) entrySig = some vc →
+    vc ∈ out := by
+  intro sites init
+  induction sites generalizing init with
+  | nil =>
+      intro _ _ _ _ hmem _ _ _ _ _ _ _ _ _ _
+      exact (List.not_mem_nil hmem).elim
+  | cons hd tl ih =>
+      intro init out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
+      simp only [List.foldl_cons] at hfold
+      rcases List.mem_cons.mp hmem with rfl | hmemTl
+      · cases init with
+        | none =>
+            have hstep : brauchtSchritt eintraege none hd = none := rfl
+            rw [hstep, brauchtSchritt_foldl_none] at hfold
+            cases hfold
+        | some cur =>
+            have hstep : brauchtSchritt eintraege (some cur) hd = some (vc :: cur) := by
+              simp only [brauchtSchritt, he, hφ, hargs, hentry, hvc]
+            rw [hstep] at hfold
+            exact brauchtSchritt_foldl_mono eintraege tl (vc :: cur) out hfold vc
+              (List.mem_cons.mpr (Or.inl rfl))
+      · cases init with
+        | none =>
+            have hstep : brauchtSchritt eintraege none hd = none := rfl
+            rw [hstep, brauchtSchritt_foldl_none] at hfold
+            cases hfold
+        | some cur =>
+            cases hmid : brauchtSchritt eintraege (some cur) hd with
+            | none =>
+                rw [hmid, brauchtSchritt_foldl_none] at hfold
+                cases hfold
+            | some mid =>
+                exact ih (some mid) out hfold site hmemTl e he φ hφ argTerms hargs
+                  entrySig hentry vc hvc
 
 /-- The requires condition of a contracted call site is among the collected ones. -/
 theorem brauchtVC_enthaelt (u : Ast.Unit) (ncs : List VC)
@@ -216,38 +258,11 @@ theorem brauchtVC_enthaelt (u : Ast.Unit) (ncs : List VC)
     (hvc : brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length e.parameters.length
       argTerms φ (sigOfScopeTotal site.scope) entrySig = some vc) :
     vc ∈ ncs := by
-  rw [brauchtVCs_schritt] at hns
-  generalize hsites : u.2.callSites = sites at hns hmem
-  generalize hacc : (some [] : Option (List VC)) = acc at hns
-  induction sites generalizing acc with
-  | nil =>
-      exact (List.not_mem_nil hmem).elim
-  | cons hd tl ih =>
-      simp only [List.foldl_cons] at hns
-      rcases List.mem_cons.mp hmem with rfl | hmemTl
-      · cases hacc' : acc with
-        | none =>
-            have hstep : brauchtSchritt u.2.vertraege none hd = none := rfl
-            rw [hstep, brauchtSchritt_foldl_none] at hns
-            cases hns
-        | some cur =>
-            have hstep : brauchtSchritt u.2.vertraege (some cur) hd = some (vc :: cur) := by
-              simp only [brauchtSchritt, hacc', he, hφ, hargs, hentry, hvc]
-            rw [hstep] at hns
-            exact brauchtSchritt_foldl_mono u.2.vertraege tl (vc :: cur) ncs hns vc
-              (List.mem_cons.mpr (Or.inl rfl))
-      · cases hacc' : acc with
-        | none =>
-            have hstep : brauchtSchritt u.2.vertraege none hd = none := rfl
-            rw [hstep, brauchtSchritt_foldl_none] at hns
-            cases hns
-        | some cur =>
-            cases hmid : brauchtSchritt u.2.vertraege (some cur) hd with
-            | none =>
-                rw [hmid, brauchtSchritt_foldl_none] at hns
-                cases hns
-            | some mid =>
-                exact ih (some mid) hns hmemTl
+  have hfold : u.2.callSites.foldl (brauchtSchritt u.2.vertraege) (some []) = some ncs := by
+    rw [← brauchtVCs_schritt]
+    exact hns
+  exact brauchtVC_foldl_mem u.2.vertraege u.2.callSites (some []) ncs hfold
+    site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
 
 /-- A decided requires instance carries its guards. -/
 theorem brauchtVCInstanz_some (m n : Nat) (argTerms : List Term) (φ : Formula)
@@ -255,7 +270,7 @@ theorem brauchtVCInstanz_some (m n : Nat) (argTerms : List Term) (φ : Formula)
     (h : brauchtVCInstanz m n argTerms φ callerSig entrySig = some vc) :
     (argTerms.all fun t => intTermOkB t) = true ∧
     (argTerms.all fun t => (fVT t).all (· < m)) = true ∧
-    ∃ hlen ψ, ersetzeArgumente m n argTerms φ = some ψ ∧ intFormOkB ψ.body = true ∧
+    ∃ ψ, ersetzeArgumente m n argTerms φ = some ψ ∧ intFormOkB ψ.body = true ∧
       vc = ⟨.requires, ⟨⟨callerSig.vars ++ entrySig.vars, []⟩, ψ.body⟩⟩ := by
   have h1 : (argTerms.all fun t => intTermOkB t) = true := by
     cases hg : (argTerms.all fun t => intTermOkB t) with
@@ -296,20 +311,18 @@ theorem brauchtVCInstanz_some (m n : Nat) (argTerms : List Term) (φ : Formula)
   rw [if_neg hneg1, if_neg hneg2] at h
   cases hers : ersetzeArgumente m n argTerms φ with
   | none =>
-      simp only [hers] at h
-      cases h
+      have h' : (none : Option VC) = some vc := h
+      cases h'
   | some ψ =>
-      simp only [hers] at h
       cases hg : intFormOkB ψ.body with
       | false =>
-          have hneg : ¬ ((intFormOkB ψ.body) = true) :=
-            fun hcon => Bool.false_ne_true (hg.symm.trans hcon)
-          rw [if_neg hneg] at h
-          cases h
+          have h' : (none : Option VC) = some vc := h
+          cases h'
       | true =>
-          rw [if_pos hg] at h
-          obtain rfl := Option.some_inj.mp h
-          exact ⟨_, _, hers, rfl, rfl⟩
+          have h' : (⟨.requires, ⟨⟨callerSig.vars ++ entrySig.vars, []⟩, ψ.body⟩⟩ : VC) =
+              some vc := h
+          obtain rfl := Option.some_inj.mp h'
+          exact ⟨_, hers, hg, rfl⟩
 
 /-- A translated precondition carries its guards. -/
 theorem brauchtFormel_some {scope : Scope} (parameters : List (Parameter scope))
@@ -319,27 +332,22 @@ theorem brauchtFormel_some {scope : Scope} (parameters : List (Parameter scope))
   unfold brauchtFormel at h
   cases hb : v.braucht with
   | none =>
-      simp only [hb] at h
-      obtain rfl := Option.some_inj.mp h
+      have h' : (some ⟨⟨[], []⟩, .truth⟩ : Option Formula) = some φ := h
+      obtain rfl := Option.some_inj.mp h'
       exact ⟨rfl, rfl⟩
   | some e =>
-      simp only [hb] at h
       cases hbed : bedingungFormel parameters e with
       | none =>
-          simp only [hbed] at h
-          cases h
+          have h' : (none : Option Formula) = some φ := h
+          cases h'
       | some φ' =>
-          simp only [hbed] at h
           cases hg : (intFormOkB φ'.body && (fVForm φ'.body).all (· < parameters.length)) with
           | false =>
-              have hneg : ¬ ((intFormOkB φ'.body &&
-                  (fVForm φ'.body).all (· < parameters.length)) = true) :=
-                fun hcon => Bool.false_ne_true (hg.symm.trans hcon)
-              rw [if_neg hneg] at h
-              cases h
+              have h' : (none : Option Formula) = some φ := h
+              cases h'
           | true =>
-              rw [if_pos hg] at h
-              obtain rfl := Option.some_inj.mp h
+              have h' : (some φ' : Option Formula) = some φ := h
+              obtain rfl := Option.some_inj.mp h'
               exact ((Bool.and_eq_true_iff.mp hg).1, (Bool.and_eq_true_iff.mp hg).2)
 
 /-- A decided condition is valid. -/
@@ -364,12 +372,8 @@ theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
         unfold sammleVCs
         rw [hn]
       rw [hs] at hmatch
-      have hfalse : (match (none : Option (List VC)) with
-          | none => (false : Bool)
-          | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
-            keepsGehen u.2 && pruefeDrops u) = false := rfl
-      rw [hfalse] at hmatch
-      exact Bool.false_ne_true hmatch
+      have hfalse : (false : Bool) = true := hmatch
+      exact (Bool.false_ne_true hfalse).elim
   | some ns =>
       cases hg : gibtVCs u with
       | none =>
@@ -377,31 +381,23 @@ theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
             unfold sammleVCs
             rw [hn, hg]
           rw [hs] at hmatch
-          have hfalse : (match (none : Option (List VC)) with
-              | none => (false : Bool)
-              | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
-                keepsGehen u.2 && pruefeDrops u) = false := rfl
-          rw [hfalse] at hmatch
-          exact Bool.false_ne_true hmatch
+          have hfalse : (false : Bool) = true := hmatch
+          exact (Bool.false_ne_true hfalse).elim
       | some gs =>
           have hs : sammleVCs u = some (ns ++ gs) := by
             unfold sammleVCs
             rw [hn, hg]
           rw [hs] at hmatch
-          have htrue : (match (some (ns ++ gs) : Option (List VC)) with
-              | none => (false : Bool)
-              | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
-                keepsGehen u.2 && pruefeDrops u) =
-              ((ns ++ gs).all (fun vc => entscheidetGueltig vc.formula) &&
-                keepsGehen u.2 && pruefeDrops u) := rfl
-          rw [htrue, Bool.and_eq_true] at hmatch
-          obtain ⟨hvall, _, _⟩ := hmatch
+          have htrue : ((ns ++ gs).all (fun vc => entscheidetGueltig vc.formula) &&
+              keepsGehen u.2 && pruefeDrops u) = true := hmatch
+          have h1 := Bool.and_eq_true_iff.mp htrue
+          have h2 := Bool.and_eq_true_iff.mp h1.1
           refine ⟨ns, gs, hn, hg, ?_, ?_⟩
           · intro vc hmem
-            have := (List.all_eq_true.mp hvall) vc (List.mem_append.mpr (Or.inl hmem))
+            have := (List.all_eq_true.mp h2.1) vc (List.mem_append.mpr (Or.inl hmem))
             exact this
           · intro vc hmem
-            have := (List.all_eq_true.mp hvall) vc (List.mem_append.mpr (Or.inr hmem))
+            have := (List.all_eq_true.mp h2.1) vc (List.mem_append.mpr (Or.inr hmem))
             exact this
 
 /-- The ensures data of the named function: parameter count with the
@@ -489,7 +485,7 @@ theorem suchtGibt_mem {before after : Scope} (u : UnitBody before after) (out : 
                               simp only [gibtVCsGehen, htail] at hout
                               cases hout
                           | some tail =>
-                                  simp only [gibtVCsGehen, htail, if_neg hleer, hb, hg, hv] at hout
+                              simp only [gibtVCsGehen, htail, if_neg hleer, hb, hg, hv] at hout
                               obtain rfl := Option.some_inj.mp hout
                               exact List.mem_cons.mpr (Or.inl rfl)
           · simp only [suchtGibt] at hsucht
@@ -565,7 +561,7 @@ theorem suchtGibt_mem {before after : Scope} (u : UnitBody before after) (out : 
                               simp only [gibtVCsGehen, htail] at hout
                               cases hout
                           | some tail =>
-                                  simp only [gibtVCsGehen, htail, if_neg hleer, hb, hg, hv] at hout
+                              simp only [gibtVCsGehen, htail, if_neg hleer, hb, hg, hv] at hout
                               obtain rfl := Option.some_inj.mp hout
                               exact List.mem_cons.mpr (Or.inl rfl)
           · simp only [suchtGibt] at hsucht
@@ -607,8 +603,8 @@ theorem suchtGibt_mem {before after : Scope} (u : UnitBody before after) (out : 
           simp only [gibtVCsGehen] at hout
           exact ih out hout hsucht
 
-/-- The written names and kept name values of the named function. -/
-def suchtKeeps : UnitBody before after → Identifier → Option (List (List Char) × List (List Char))
+/-- The written names and kept names of the named function. -/
+def suchtKeeps : UnitBody before after → Identifier → Option (List (List Char) × List Identifier)
   | .done, _ => none
   | .step (.function name _ _ _ _ _ body _ _ _ vertrag) rest, target =>
       if name.val == target.val then
@@ -634,10 +630,10 @@ theorem haeltGeprueft_val (geschrieben : List (List Char)) (n : Identifier) :
 
 /-- A found keeps entry passes the frame check of an accepted unit. -/
 theorem suchtKeeps_mem {before after : Scope} (u : UnitBody before after)
-    (target : Identifier) (geschr geh : List (List Char))
+    (target : Identifier) (geschr : List (List Char)) (geh : List Identifier)
     (hsucht : suchtKeeps u target = some (geschr, geh))
-    (hkeeps : keepsGehen u = true) (k : List Char) (hmem : k ∈ geh) :
-    haeltGeprueftVal geschr k = true := by
+    (hkeeps : keepsGehen u = true) (k : Identifier) (hmem : k ∈ geh) :
+    haeltGeprueftVal geschr k.val = true := by
   revert hsucht hkeeps hmem
   induction u with
   | done =>
@@ -651,15 +647,20 @@ theorem suchtKeeps_mem {before after : Scope} (u : UnitBody before after)
           by_cases hmatch : (name.val == target.val) = true
           · simp only [suchtKeeps] at hsucht
             rw [if_pos hmatch] at hsucht
-            obtain ⟨rfl, rfl⟩ := Option.some_inj.mp hsucht
+            have hgeschr : schreibtNamenRumpf body = geschr :=
+              congrArg Prod.fst (Option.some_inj.mp hsucht)
+            have hgeh : vertrag.haelt.map (fun n => n.val) = geh :=
+              congrArg Prod.snd (Option.some_inj.mp hsucht)
             simp only [keepsGehen, Bool.and_eq_true] at hkeeps
             obtain ⟨hhead, _⟩ := hkeeps
+            rw [hgeschr] at hhead
+            rw [← hgeh] at hmem
             obtain ⟨n, hmemN, heq⟩ := List.mem_map.mp hmem
             have h1 := (List.all_eq_true.mp hhead) n hmemN
-            have h2 : haeltGeprueftVal geschr n.val = true := by
-              rw [← haeltGeprueft_val geschr n]
+            have h2 : haeltGeprueftVal geschr (n.val).val = true := by
+              rw [← haeltGeprueft_val geschr (n.val)]
               exact h1
-            rw [heq] at h2
+            rw [← heq]
             exact h2
           · simp only [suchtKeeps] at hsucht
             rw [if_neg hmatch] at hsucht
@@ -669,15 +670,20 @@ theorem suchtKeeps_mem {before after : Scope} (u : UnitBody before after)
           by_cases hmatch : (args.1.name.val == target.val) = true
           · simp only [suchtKeeps] at hsucht
             rw [if_pos hmatch] at hsucht
-            obtain ⟨rfl, rfl⟩ := Option.some_inj.mp hsucht
+            have hgeschr : schreibtNamenRumpf args.1.body = geschr :=
+              congrArg Prod.fst (Option.some_inj.mp hsucht)
+            have hgeh : args.1.vertrag.haelt.map (fun n => n.val) = geh :=
+              congrArg Prod.snd (Option.some_inj.mp hsucht)
             simp only [keepsGehen, Bool.and_eq_true] at hkeeps
             obtain ⟨hhead, _⟩ := hkeeps
+            rw [hgeschr] at hhead
+            rw [← hgeh] at hmem
             obtain ⟨n, hmemN, heq⟩ := List.mem_map.mp hmem
             have h1 := (List.all_eq_true.mp hhead) n hmemN
-            have h2 : haeltGeprueftVal geschr n.val = true := by
-              rw [← haeltGeprueft_val geschr n]
+            have h2 : haeltGeprueftVal geschr (n.val).val = true := by
+              rw [← haeltGeprueft_val geschr (n.val)]
               exact h1
-            rw [heq] at h2
+            rw [← heq]
             exact h2
           · simp only [suchtKeeps] at hsucht
             rw [if_neg hmatch] at hsucht
@@ -700,12 +706,8 @@ theorem vertragKeeps (u : Ast.Unit) (h : pruefeVertrag u = true) :
         unfold sammleVCs
         rw [hn]
       rw [hs] at hmatch
-      have hfalse : (match (none : Option (List VC)) with
-          | none => (false : Bool)
-          | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
-            keepsGehen u.2 && pruefeDrops u) = false := rfl
-      rw [hfalse] at hmatch
-      exact Bool.false_ne_true hmatch
+      have hfalse : (false : Bool) = true := hmatch
+      exact (Bool.false_ne_true hfalse).elim
   | some ns =>
       cases hg : gibtVCs u with
       | none =>
@@ -713,24 +715,17 @@ theorem vertragKeeps (u : Ast.Unit) (h : pruefeVertrag u = true) :
             unfold sammleVCs
             rw [hn, hg]
           rw [hs] at hmatch
-          have hfalse : (match (none : Option (List VC)) with
-              | none => (false : Bool)
-              | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
-                keepsGehen u.2 && pruefeDrops u) = false := rfl
-          rw [hfalse] at hmatch
-          exact Bool.false_ne_true hmatch
+          have hfalse : (false : Bool) = true := hmatch
+          exact (Bool.false_ne_true hfalse).elim
       | some gs =>
           have hs : sammleVCs u = some (ns ++ gs) := by
             unfold sammleVCs
             rw [hn, hg]
           rw [hs] at hmatch
-          have htrue : (match (some (ns ++ gs) : Option (List VC)) with
-              | none => (false : Bool)
-              | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
-                keepsGehen u.2 && pruefeDrops u) =
-              ((ns ++ gs).all (fun vc => entscheidetGueltig vc.formula) &&
-                keepsGehen u.2 && pruefeDrops u) := rfl
-          rw [htrue, Bool.and_eq_true] at hmatch
-          exact hmatch.2.1
+          have htrue : ((ns ++ gs).all (fun vc => entscheidetGueltig vc.formula) &&
+              keepsGehen u.2 && pruefeDrops u) = true := hmatch
+          have h1 := Bool.and_eq_true_iff.mp htrue
+          have h2 := Bool.and_eq_true_iff.mp h1.1
+          exact h2.2
 
 end Gabbro.Core.Annahme.Klausel.Vertrag

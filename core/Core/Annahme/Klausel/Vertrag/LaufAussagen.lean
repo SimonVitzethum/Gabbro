@@ -72,7 +72,7 @@ theorem contractCallRun : ContractCallRunAussage := by
   have hmemvc : vc ∈ ncs :=
     brauchtVC_enthaelt u ncs hncs site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
   have hvalid : entscheidetGueltig vc.formula = true := hallN vc hmemvc
-  obtain ⟨hg1, hg2, _hlen', ψ, hers, _hokψ, hvc_eq⟩ :=
+  obtain ⟨hg1, hg2, ψ, hers, _hokψ, hvc_eq⟩ :=
     brauchtVCInstanz_some _ _ _ _ _ _ _ hvc
   have hsub : wendePaareAn pairs (verschiebeFormula (sigOfScopeTotal site.scope).vars.length φ) = ψ := by
     rw [hpairs]
@@ -207,9 +207,9 @@ def KeepsRunAussage : Prop :=
       (s.lokal c).funktion = some fname →
       ∀ (saved : Fortsetzung) (stack : List Fortsetzung) (value : Option Dynamisch),
       (s.lokal c).fortsetzungen = saved :: stack →
-      ∀ (geschr geh : List (List Char))
+      ∀ (geschr : List (List Char)) (geh : List Identifier)
         (hsucht : suchtKeeps u.2 fname = some (geschr, geh)),
-      (∀ k ∈ geh, haeltGeprueftVal geschr k = true) ∧
+      (∀ k ∈ geh, haeltGeprueftVal geschr k.val = true) ∧
         ((saved.eingang = none →
           ∀ (j : Nat), getAt j ((s.lokal c).rueckkehr value).lokale = getAt j saved.lokale) ∧
         (∀ (written : Ty .value), saved.eingang = some written →
@@ -220,7 +220,7 @@ theorem contractKeepsRun : KeepsRunAussage := by
   intro _P u hacc _ρ _hrun _t _c _s _si _s' _w _plan _spur _b _fname _hcut _hnext _hkopf _hideal
     _haus _heqret _hfun saved stack value hsame geschr geh hsucht
   have hkeeps := vertragKeeps u hacc
-  have hstatic : ∀ k ∈ geh, haeltGeprueftVal geschr k = true :=
+  have hstatic : ∀ k ∈ geh, haeltGeprueftVal geschr k.val = true :=
     fun k hmem => suchtKeeps_mem u.2 fname geschr geh hsucht hkeeps k hmem
   have hframe := keepsFrame (s.lokal c) saved stack value hsame
   exact ⟨hstatic, hframe⟩
@@ -294,9 +294,9 @@ theorem contractReturnRun_erfuellbar :
 /-- The keeps link holds jointly over the accepted unit: the walk finds the kept
     name, the frame check passes, and the caller frame is restored at return. -/
 theorem contractKeepsRun_erfuellbar :
-    suchtKeeps beispielEinheit.2 beispielName = some ([], [['x']]) ∧
-    (['x'] : List Char) ∈ [['x']] ∧
-    haeltGeprueftVal [] ['x'] = true ∧
+    suchtKeeps beispielEinheit.2 beispielName = some ([], [beispielX]) ∧
+    beispielX ∈ ([beispielX] : List Identifier) ∧
+    haeltGeprueftVal [] (beispielX.val) = true ∧
     (let saved : Fortsetzung :=
       ⟨0, fun _ => none, [some ⟨.int 0 15, ⟨5, by omega, by omega⟩⟩],
         fun _ => none, fun _ => none, none, none, none⟩
