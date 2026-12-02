@@ -394,7 +394,9 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
     (hende : code[frame.pc + 1]? = some .ende) :
     RahmenVollGut code tab haupt
       (Befehl.auswerten (.starte name) frame live) := by
-  obtain ⟨hgut, hfgut, hstapel, hbesucht⟩ := hg
+  have hgut := hg.1
+  have hfgut := hg.2.1
+  have hstapel := hg.2.2.1
   have hnodup : (tab.map fun x => x.1.val).Nodup := hfakten.eindeutig
   have halt_erhalt : ∀ (stopp : Abschluss) (new : Rahmen),
       new = (frame.halt stopp) →
@@ -408,7 +410,6 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
   simp only [Befehl.auswerten]
   by_cases hnod : (frame.funktionen.map fun f => f.name.val).Nodup
   · simp only [hnod, not_true, if_false]
-    dsimp only
     cases hrek : frame.funktionen.find? (fun f =>
         !f.misstAbstieg && Funktion.rekursiv frame.funktionen f) with
     | none =>
@@ -541,7 +542,6 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
         dsimp only
         exact halt_erhalt _ _ rfl
   · simp only [hnod, not_false, if_true]
-    dsimp only
     exact halt_erhalt _ _ rfl
 
 /-- Top-level steps preserve full goodness: definitions extend the table on
