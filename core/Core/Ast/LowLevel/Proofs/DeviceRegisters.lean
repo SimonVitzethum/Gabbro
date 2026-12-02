@@ -274,32 +274,36 @@ theorem register_regelSicher : RegisterRegelSicherAussage := by
     clear traceShape
     cases step with
     | issue _ _ =>
-      obtain ⟨rahmen, _, _, v, aktion, _, zustand⟩ := execute
-      cases aktion with
-      | frage _ =>
-        have hverb : nach.verbraucht = vor.verbraucht := by
-          rw [zustand]
-          exact rahmen.verbraucht
-        have hused := used.2.1
-        have hgleich := congrFun hverb c'
-        omega
-    | consume _ _ _ _ evidenz =>
+      cases spur with
+      | mk _ _ =>
+        obtain ⟨rahmen, _, _, v, aktion, _, zustand⟩ := execute
+        cases aktion with
+        | frage _ =>
+          have hverb : nach.verbraucht = vor.verbraucht := by
+            rw [zustand]
+            exact rahmen.verbraucht
+          have hused := used.2.1
+          have hgleich := congrFun hverb c'
+          omega
+    | @consume _ answer _ ready _ evidenz =>
       by_cases heq : c' = c
       · subst heq
         have ha : a' = answer := Option.some.inj (used.1.symm.trans ready)
         subst ha
         exact evidenz
-      · obtain ⟨rahmen, _, _, v, aktion, _, zustand⟩ := execute
-        cases aktion with
-        | verbrauche =>
-          have hgleich : nach.verbraucht c' = vor.verbraucht c' := by
-            have e1 : nach.verbraucht c' = v.verbraucht c' := by rw [zustand]
-            have e2 : v.verbraucht c' = u.verbraucht c' :=
-              Function.update_of_ne (Ne.symm heq) _ _
-            have e3 : u.verbraucht c' = vor.verbraucht c' := congrFun rahmen.verbraucht c'
-            exact e1.trans (e2.trans e3)
-          have hused := used.2.1
-          omega
+      · cases spur with
+        | mk _ _ =>
+          obtain ⟨rahmen, _, _, v, aktion, _, zustand⟩ := execute
+          cases aktion with
+          | verbrauche =>
+            have hgleich : nach.verbraucht c' = vor.verbraucht c' := by
+              have e1 : nach.verbraucht c' = v.verbraucht c' := by rw [zustand]
+              have e2 : v.verbraucht c' = u.verbraucht c' :=
+                Function.update_of_ne (Ne.symm heq) _ _
+              have e3 : u.verbraucht c' = vor.verbraucht c' := congrFun rahmen.verbraucht c'
+              exact e1.trans (e2.trans e3)
+            have hused := used.2.1
+            omega
 
 /-- Issuing a question uses the checked device owner. Consuming a reply changes
     its consumption counter and leaves pending questions and their rights intact. -/
