@@ -105,7 +105,8 @@ def SlotStand.schritt (st : SlotStand) : SlotEreignis → Option (SlotStand × S
   | .alloc ctx obj dur =>
     match h : st.arena.alloc with
     | .weiter slot a' =>
-      some ({ st with arena := a', gen := Function.update st.gen slot (st.gen slot + 1),
+      let g := st.gen slot
+      some ({ st with arena := a', gen := Function.update st.gen slot (g + 1),
         lebend := Function.update st.lebend slot true },
         .alloc ctx obj 1 0 .data 0 dur)
     | .halt _ => none
@@ -125,7 +126,8 @@ theorem schritt_alloc_eq (st : SlotStand) (ctx obj dur : Nat) :
     st.schritt (.alloc ctx obj dur) =
       match st.arena.alloc with
       | .weiter slot a' =>
-        some ({ st with arena := a', gen := Function.update st.gen slot (st.gen slot + 1),
+        let g := st.gen slot
+        some ({ st with arena := a', gen := Function.update st.gen slot (g + 1),
           lebend := Function.update st.lebend slot true },
           .alloc ctx obj 1 0 .data 0 dur)
       | .halt _ => none := rfl
