@@ -38,7 +38,7 @@ theorem runLockDiscipline_event : ∀ i v, runLockDiscipline.event i = some v �
 /-- Synchronisation of the run goes forward. -/
 theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h
+  rcases h with h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
@@ -50,10 +50,6 @@ theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
   · obtain ⟨c, c', hi, hj⟩ := h
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
-  · obtain ⟨c, c', m, q, hi, hj, _⟩ := h
-    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
-    cases heq
-
 theorem runLockDiscipline_wf : runLockDiscipline.WellFormed := by
   have w := ofList_wf [Ev.lockRelease 0 7] (fun _ => 0) runLockDiscipline_sw
   exact w

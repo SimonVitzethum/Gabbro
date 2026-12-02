@@ -85,10 +85,11 @@ def RaceFree (init : State) (steps : Run) : Prop :=
   ∀ i j, ¬ Race (init.after steps).events i j
 
 /-- No cell reaches an outside party above its clearance: a handle granted to an outside party names a
-    cell whose label the party may receive. -/
+    cell whose label the party may receive; and no outside party is started as a context of the program. -/
 def outsideClearAt (decl : Decl) (s : State) : Step → Prop
   | .grant _ d cap _ => decl.outside d = true → (s.cells cap.loc).elim 0 Cell.label ≤ decl.clearance d
   | .share _ d cap => decl.outside d = true → (s.cells cap.loc).elim 0 Cell.label ≤ decl.clearance d
+  | .spawn _ c' _ => decl.outside c' = false
   | _ => True
 
 /-- Outside clearance in a run: every step satisfies `outsideClearAt` in the state before it. -/

@@ -211,7 +211,8 @@ theorem occursLockDiscipline : LockDiscipline occursX := by
 theorem occursAskProvenance : AskProvenance occursX := by
   intro i c m hev
   obtain ⟨rfl, rfl, rfl⟩ := uniqRecv i c m hev
-  exact ⟨24, 0, rfl, Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨0, 1, ⟨11, 0, 0⟩, 11, rfl, rfl, rfl⟩))))⟩
+  exact ⟨24, 0, rfl, Hb.sw (Or.inr (Or.inl ⟨by omega,
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨0, 11, 1, ⟨11, 0, 0⟩, rfl, rfl, rfl⟩)))))⟩))⟩
 
 theorem occursConstTime : ConstTime occursX 0 := by
   intro i c a b dur hev

@@ -28,8 +28,8 @@ structure Execution where
   domain0 : Ctx → Nat
 
 /-- Synchronises-with: a releasing write read by an acquiring read; a lock hand-over; a spawn before
-    every event of the new context; the end of a context before its join; a question before an
-    answer to it. A lock hand-over, a marked point handed to a requirement of it a handle handed to
+    every event of the new context; the end of a context before its join. A question handed to its
+    answer, a lock hand-over, a marked point handed to a requirement of it a handle handed to
     another context the order of every event before a crash and the
     reuse of freed memory are `handoff`. -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
@@ -37,8 +37,7 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i) ∨
   x.handoff i j ∨
   (∃ c c' d e, x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c') ∨
-  (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c')) ∨
-  (∃ c c' m q, x.event i = some (.ask c q) ∧ x.event j = some (.recv c' m) ∧ m.qid = q)
+  (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c'))
 
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
 inductive Hb (x : Execution) : Nat → Nat → Prop where
@@ -48,7 +47,7 @@ inductive Hb (x : Execution) : Nat → Nat → Prop where
 
 /-- The run is well formed: events exist exactly below `size`; program order is a strict total order
     on the events of each context and relates only events of one context; a hand-over goes from a
-    release to an acquire of the same lock, from a mark to a requirement of the same point, from a grant to an event of
+    release to an acquire of the same lock, from a question to an answer to it, from a mark to a requirement of the same point, from a grant to an event of
     the receiving context, from any event to a crash, or from a free to a later
     allocation that reuses its memory; no event happens before itself. -/
 structure Execution.WellFormed (x : Execution) : Prop where
@@ -64,7 +63,8 @@ structure Execution.WellFormed (x : Execution) : Prop where
     (∃ c d h a e, x.event i = some (.grant c d h a) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
     (∃ c d h e, x.event i = some (.share c d h) ∧ x.event j = some e ∧ e.ctx = d) ∨
-    ((∃ c h d, x.event i = some (.free c h d)) ∧ ∃ c b s g o l k p d, x.event j = some (.alloc c b s g o l k p d))
+    ((∃ c h d, x.event i = some (.free c h d)) ∧ ∃ c b s g o l k p d, x.event j = some (.alloc c b s g o l k p d)) ∨
+    (∃ c q c' m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c' m) ∧ m.qid = q)
   hbIrrefl : ∀ i, ¬ Hb x i i
 
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/

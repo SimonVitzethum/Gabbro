@@ -39,7 +39,7 @@ theorem ctx1Idx : ∀ j e, occursEvs[j]? = some e → e.ctx = 1 → j = 26 := by
 /-- Every synchronisation edge of the witness run goes forward in the list. -/
 theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h | h
+  rcases h with h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr, ha, hrf⟩ := h
     have hrel := accessReleasesFalse i h1 e1 a1 d1 hi
     rw [hrel] at hr
@@ -55,10 +55,6 @@ theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
       decide
     · obtain ⟨_, _, hc⟩ := uniqJoin j c 99 hj
       exact absurd hc (by decide)
-  · obtain ⟨c, c', m, q, hi, hj, hq⟩ := h
-    obtain ⟨rfl, rfl, rfl⟩ := uniqAsk i c q hi
-    obtain ⟨rfl, _, _⟩ := uniqRecv j c' m hj
-    decide
 
 /-- Every happens-before edge of the witness run goes forward in the list. -/
 theorem occursHbForward : ∀ i j, Hb occursX i j → i < j := by
@@ -112,13 +108,14 @@ theorem occursWf : occursX.WellFormed := by
     · exact Or.inr ⟨hlt, e2, e1, he2', he1', hctx.symm⟩
   · intro i j h
     rcases h with ⟨_, ⟨c, c', l, rank, hrel, hacq, _⟩ | ⟨c, c', p, hrel, hacq⟩ | ⟨c, d, h, a, e, hrel, hacq, he⟩ | ⟨⟨e, hrel⟩, hacq⟩ | ⟨c, d, h, e, hrel, hacq, he⟩ |
-      ⟨c, h, d, sz, a, c2, b, s, g, o, l, k, p, du, hrel, _, hacq, _⟩⟩
+      ⟨c, h, d, sz, a, c2, b, s, g, o, l, k, p, du, hrel, _, hacq, _⟩ | ⟨c, q, c', m, hrel, hacq, hq⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hrel, hacq⟩
     · exact Or.inr (Or.inl ⟨c, c', p, hrel, hacq⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨c, d, h, a, e, hrel, hacq, he⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, hrel⟩, hacq⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, d, h, e, hrel, hacq, he⟩))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨⟨c, h, d, hrel⟩, c2, b, s, g, o, l, k, p, du, hacq⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨c, h, d, hrel⟩, c2, b, s, g, o, l, k, p, du, hacq⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, q, c', m, hrel, hacq, hq⟩)))))
   · intro i h
     exact (Nat.lt_irrefl i) (occursHbForward i i h)
 
