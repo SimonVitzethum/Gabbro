@@ -27,6 +27,9 @@ theorem perfBodyConvergent_aussage : PerfBodyConvergentAussage :=
 theorem perfBodyDiscipline_aussage : PerfBodyDisciplineAussage :=
   ⟨perfCheck_undisciplined, perfCheck_accepted_disciplined⟩
 
+theorem perfBodyRace_aussage : PerfBodyRaceAussage :=
+  ⟨perfCheck_race, perfCheck_accepted_raceFree⟩
+
 theorem perfCopy_aussage : PerfCopyTokenAussage ∧ PerfCopyWaitAussage :=
   ⟨⟨perfCopy_issue, perfCopy_readRefused⟩,
     ⟨perfWait_release, perfWait_unknown, perfWait_pending⟩⟩

@@ -151,10 +151,36 @@ def perfGroupCount (kernel : PerfKernelDecl) : Nat :=
   if kernel.base.groupSize = 0 then 0
   else kernel.base.gridSize / kernel.base.groupSize
 
+/-- The buffer slots an instruction writes: the destinations its issue
+    guards. Reads never write; an instruction without an issue writes
+    nothing shared. -/
+def perfOpWrites (instr : PerfCellInstruction) : List Nat :=
+  match perfOpIssue instr with
+  | some (_, dst) => [dst]
+  | none => []
+
+/-- The static write footprint of a body: every issued destination on every
+    path, including both sides of every branch. Reads never conflict, so
+    only writes are collected. -/
+def perfBodyWrites : PerfBody → List Nat
+  | [] => []
+  | .op instr :: rest => perfOpWrites instr ++ perfBodyWrites rest
+  | .branch _ thenB elseB :: rest =>
+      perfBodyWrites thenB ++ perfBodyWrites elseB ++ perfBodyWrites rest
+
+/-- Static race freedom: the body has no static write. Every lane runs the
+    same body, so any static write is written by every lane to the same
+    cell and two lanes conflict. Barrier markers never conflict, so phases
+    separated by a barrier do not help: both accesses still appear in the
+    same event list. -/
+def perfBodyRaceFree (body : PerfBody) : Bool :=
+  decide (perfBodyWrites body = [])
+
 /-- The checker reasons for a kernel body. The static reasons reuse the
     shared kernel decision; the body reasons are decided over the body:
     its cost against the bound, convergence from its control flow, its
-    token discipline, and the residency of its grid barrier. -/
+    token discipline, the residency of its grid barrier, and static race
+    freedom from its write footprint. -/
 inductive PerfCheckRefusal where
   | missingCostBound
   | invalidSize
@@ -163,6 +189,7 @@ inductive PerfCheckRefusal where
   | nonConvergent
   | undisciplined
   | nonResidentGrid
+  | race
   deriving DecidableEq
 
 inductive PerfCheckDecision where
@@ -185,6 +212,7 @@ def perfKernelCheck (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
       else if (perfStmtsHaveGridBarrier body &&
           !gridBarrierAdmissible dispatch (perfGroupCount kernel)) = true then
         .refused .nonResidentGrid
+      else if perfBodyRaceFree body = false then .refused .race
       else .accepted kernel
 
 /-- One recorded step of a body run: the instruction, the uniformity of its

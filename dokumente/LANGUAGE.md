@@ -30,7 +30,15 @@ historical. What is proved, over which statement, is the subject of
 |---|---|---|
 | **Plumbing** — index, overflow, alias, frame, lock, race, termination, phase, leafness, publication | **the language** | type rules M1–M4 and generated schemes. **No SMT, no solver, no heuristic**: "it compiles" is a function of the source, not of solver luck |
 | **Logic** — *this* function does *the right thing* (`ensures` beyond the construction) | **the programmer**, in every language | every open logic obligation is emitted into a machine-readable **obligation manifest** (§15). Nothing is silently lost |
-| **Plumbing carried by logic** | mixed | falls by construction but is **booked as logic**, because its basis is a logic invariant (§8.3) |
+| **Plumbing that would rest on an invariant** | **the language** | the checker decides the invariant (a declared clause, decided like every clause) or refuses the program; plumbing is never booked as logic (§8.3) |
+
+**Every error that can occur is a defect of the language.** If a run of an accepted program can show a memory
+error, a race, an authority or isolation breach, a violated contract, invariant or bound — any failure of the
+promise — that is a defect of the model, the checker or the compiler, and it is repaired there: the checker
+refuses the program, or the model makes the violation visible to the goal so that the goal theorem cannot be
+proved while the defect exists. Such a failure is never intended behaviour, never an accepted gap and never the
+program's logic. A result the language defines and the program handles — the `else` of a full region, a refused
+outside answer — is not an error.
 
 The promise is **relative**: *memory-safe under A1…An*. The assumption set (axiom layer, §12)
 stands **in the product**, not in a footnote. A checker that refuses *by name* — one code per
@@ -475,19 +483,18 @@ carrier with generated `ops` is not placed in `dma` (`R001`).
   index, an indirect call, a computed argument) is **unknown and equals every root**. Two
   read-only views are free. The stale-checksum defect — a header read through one view after a
   write through another — is exactly this shape.
-* **The boundary (`R015`).** A function that assumes two of its pointer parameters distinct, and
-  is `pub` or called by no body of its unit, says so: the distinctness is a *named assumption*
-  about a caller outside the unit (a hint, not a refusal — refusing would tighten every export
-  with a pointer pair).
+* **The boundary (`R015`).** A function that relies on two of its pointer parameters being
+  distinct states it as a `requires`, decided at every call — across a link and at every module
+  interface too (PERFECT-MODEL §8.2). Without it, a writable or `own` pair whose roots the checker
+  cannot keep apart is refused; there is no distinctness assumption about an unseen caller.
 * **`own`** is a *loan*, not a note: `ptr<…, own> T` is sugar for "`T` is owned and the callee
   borrows the mark for the call", and it comes back. Two `own` parameters of one carrier are
   not derivable (`R004`); one place at two writable parameters falls at `R007`.
 * **`noalias`.** A writable pointer parameter of an *internal* function the checker holds the
   whole call of (not `pub`, called from a body of the unit, address never taken, effects naming
-  nothing but its own pointer parameters) is emitted `noalias` — resting on `R014` (proved as
-  `r014_ruf_rahmen` in `grammatik/Grammatik/Logik/Vertraege/Objekt/ObjektWurzel.lean`) and the
-  named `R015` hypothesis there. The model side is `Logik/Vertraege/Objekt*.lean`; the decidable
-  emission rule itself is not yet a Lean judgment.
+  nothing but its own pointer parameters) is emitted `noalias` — resting on the root rule `R014`
+  and the decided `requires` of `R015`, both decisions of the model in `core/` (PERFECT-MODEL §8.3
+  item 9); `noalias` is emitted only from decided facts.
 
 Lifetimes and a general borrow checker are not built on purpose; a fragment that needs one is
 booked as a fifth-mechanism finding rather than smuggled in. Design record:
@@ -549,12 +556,11 @@ number into a pointer** (`M140`), and thread start is a template, not an int-to-
 extent never crosses a thread (`N578`: the stack parameter of a gate is an integer), so region
 bytes are thread-private memory.
 
-*Machine G has no byte pointers yet* (`LG002`): programs using one stay `UNCERTIFIED`. The
-design is a `Ty.bytes` place (a declared byte field from slot `k` on, or region `r` from byte `k`
-on), a `regionen` store with an ownership mark per region, a logic stop `Logik.ausdehnung`, and one race
-leg ("every region access is made by the region's owning thread"); slices S1–S5 move `Spec.lean` and are
-waiting for a coordinated freeze of the model's core inductives. **OFFEN O37** also names the
-missing release of a region and the passing of an extent by a Gabbro body.
+A form the model does not carry is refused, never admitted uncertified. In the model a region is
+an allocation of its own with its extent and an ownership mark; every access is an access through
+the region's handle, an index beyond the extent is refused by the checker and is a `MemorySafe`
+violation in the model (never a logic stop), the release of a region is a `Ref.Step.free`, and
+no handle into a released region survives it (PERFECT-MODEL §8.3).
 
 ### 5.6 Function pointers carry their contract
 
@@ -846,14 +852,15 @@ that carries `pub`, so a fallible function can leave its module.
 nested loops the target would be convention instead of syntax). `leave` out of `forever` is the
 orderly shutdown: the `leaves` clause names the linear values that leave through the exit.
 
-### 8.3 `breaking` — with a booking rule
+### 8.3 `breaking` — the invariant rests, the checker restores it
 
 `breaking I { … }` names the region in which invariant `I` **rests**. Inside it `I` is not
 available as a premise: functions with `requires I` or `maintains I` are not callable. At the end
-`I` must be restored — *by construction only if the block closes with a generated operation of
-the structure*; otherwise the restoration is an `obligation` in the manifest. **The booking rule:**
-if a plumbing obligation falls only via a logic invariant, it is booked as logic — otherwise
-"falls by construction" becomes the convenient booking.
+`I` must hold again, and the checker decides that it does (by a closing generated operation of
+the structure, or by deciding `I` at the block's end like every clause); a block whose end it
+cannot show to restore `I` is refused. **The booking rule:** a plumbing property whose proof
+rests on an invariant is carried by the checker deciding that invariant — it is never booked as
+logic and never left as an obligation.
 
 #### 8.3.1 `I` has to BE something — `D013`
 
@@ -1018,10 +1025,14 @@ initial value. A call in the index executes once before the read, so later match
 an in-range index and the carrier's guards; every store needs the declared write effect and a
 value of the field's type. No raw-address or unchecked indexing form follows.
 
-*The free list* (reuse without fragmentation) is a **pattern**: typed compartments do not
-fragment, so a head plus a `naechst` chain gives reuse of whole slots with no size classes
-(`examples/27`, `58`). It gives **no** use-after-free protection — that half is the arena's
-`free` (§17), whose index dies statically.
+**Slot lifetime.** A table whose `ops` release nothing keeps every slot live for the table's
+lifetime: a free list over it (a head plus a `naechst` chain, `examples/27`, `58`) reuses live
+slots and never touches freed memory, so there is no use after free to happen; storing new
+content into a slot is an ordinary write. A slot that IS released — the arena's `free` and
+`reset` (§17), a generated `remove` — is its own allocation in the model: its index carries the
+slot's generation, the checker refuses every use after the release (also across calls and
+through aliases), and a use it missed would be a `MemorySafe` violation that leaves the goal
+unprovable (PERFECT-MODEL §8.3).
 
 #### 10.2.1 `breaking` is not a write right
 
@@ -1552,9 +1563,11 @@ pub fn main() -> u64 effects { reads Vorrat, writes Vorrat } costs <= 128 ops {
 
 Lean: the generation is a type index (a stale index does not typecheck); `alloc` succeeds exactly
 below the bound, the first `lo` allocations after a reset never fail, indices are contiguous;
-`FreiZustand` adds the free list with proved reuse and no double free. The G exporter refuses
-the newer statements by name (`LG005`) — *open*: `free` across function boundaries, aliases
-outside the tracked discipline, the full export. See [`PLAN-DYNAMIC.md`](PLAN-DYNAMIC.md).
+`FreiZustand` adds the free list with proved reuse and no double free. In the model every slot
+is its own allocation and every `alloc`, `free`, `reset` and slot access is a `Ref` event
+(PERFECT-MODEL §8.3), so no use after free and no double free escapes the goal. A `free` across
+a function boundary or an alias the checker cannot place in its tracked discipline is refused,
+never admitted.
 
 ---
 

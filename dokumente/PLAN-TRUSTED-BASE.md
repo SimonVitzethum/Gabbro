@@ -1,24 +1,25 @@
-# Plan: the trusted base and its bridges
+# Plan: the trusted base and its legs
 
 This plan holds the architecture of everything a reader must trust for the guarantees of the language and the
-order in which it is built. `PERFECT-MODEL.md` §7 states the honest limits.
+order in which it is built. `PERFECT-MODEL.md` §7 states the honest limits, §8.4 the legs.
 
 ## 1. Architecture
 
 ```
- Machine of the language (the model of core/: Impl, acceptance Local)
+ Machine of the language (the one machine of core/: Impl, acceptance Local)
+        │ every step emits and applies its reference steps (Ref.State is part of Zustand)
+        ├──────────── the same legs ───▶ Base A: abstract CPU as a state machine (Ref)
+        ├──────────── read by readB ───▶ Base B: abstract CPU as an event graph (Axiomatic/)
         │ refinement (proved in the model)
         ▼
  I: the ideal run, built from Impl by the generic construction of the trusted base
-        │ every run of an accepted program, abstracted
-        ├──────────── bridge A ───▶ Base A: abstract CPU as a state machine (Ref)
-        └──────────── bridge B ───▶ Base B: abstract CPU as an event graph (Axiomatic/)
 ```
 
-- **The goal theorems stay on the model of `core/`, but not all of their meaning.** The construction of the
-  ideal run `I` (whole error-free units at their linearisation points, catalogue events unchanged) is counted
-  text of the trusted base, so what "ideal" means is fixed and small; the model supplies only its `Impl` rules and
-  unit decomposition. Every safety leg is stated over the abstraction of a run into A and B.
+- **The goal theorems stay on the model of `core/`, and their guarantees are the legs of A and B.** The
+  construction of the ideal run `I` (whole error-free units at their linearisation points, catalogue events
+  unchanged) is counted text of the trusted base, so what "ideal" means is fixed and small; the model supplies
+  only its `Impl` rules and unit decomposition. Every safety leg is the leg of A and B applied to the reference
+  run the machine itself emits — there is no bridge to prove afterwards and no second definition of a guarantee.
 - **A and B catch the errors of the model.** They cover every guarantee — memory, authority, races, stale checks,
   leaks, flows, erasure, keys, time, budgets, crashes, barriers, device protocols, IOMMU authority — with a fixed
   set of generic building blocks: contexts (devices included), cells with handles, accesses with orders and
@@ -33,18 +34,19 @@ order in which it is built. `PERFECT-MODEL.md` §7 states the honest limits.
 - **What A and B catch are errors of the language**: almost every error or non-ideal run the language machine can
   produce has an image in A or B — an access outside a cell, a use after free, a race, a stale check, a leaked
   handle, authority taken from nothing, a downward flow, a secret left behind, a reused nonce, an exceeded budget.
-  Because A and B are small, such an image is visible there, and both bridges must hold, so the error cannot
+  Because A and B are small, such an image is visible there, and the machine must satisfy both, so the error cannot
   hide in the size of the language machine.
 - **Two base machines, written independently.** A is a state machine whose steps carry per-step guarantees
   (`Ref.Realization`). B is an event graph with program order and synchronisation; every guarantee is a
   statement over that graph. Neither imports the other, so a mistake in only one base is caught.
-- **Two bridges**, each proved once over the language machine: every run of an accepted program, abstracted to
-  the reference steps it performs, is a run of A (`Realization`: `simulates`, `stepsGuaranteed`, `progress`,
-  `NonVacuous`, `Correct`) and, read as events, a consistent execution of B. The abstraction is counted text:
-  every effect on memory, authority or the outside maps to a reference step, so no such effect can be mapped to
-  nothing and hide an error.
-- **After they are finished, base and bridges are pinned by hash and stay unchanged.** A change is red until a
-  deliberate re-pin.
+- **No bridges: the machine emits A's steps itself.** `Ref.State` is a component of the machine state and every
+  step rule emits and applies the reference steps of its effects, so every run of an accepted program is a run of
+  A by construction (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`) and,
+  read by `readB`, a consistent execution of B. The completeness theorem `MeldungVollstaendigAussage`
+  (PERFECT-MODEL §8.4) shows that everything a guarantee speaks about is a function of the reference state, so
+  no effect can be mapped to nothing and hide an error.
+- **After they are finished, the base and the completeness theorem are pinned by hash and stay unchanged.** A
+  change is red until a deliberate re-pin.
 
 ## 2. Rules of the base
 
@@ -82,6 +84,13 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 | order obligations | `required` | `required` |
 | crash consistency | `crashConsistent` | `crashConsistent` |
 | noninterference, time isolation (relational) | `NI`, `TimeIsolation` | `Relational` |
+| typed memory (open) | `memorySafe` with layout and access type/width | `spatial` with layout |
+| declared clauses (open) | `clausesHold`: a reported clause holds at its point | `clausesHold` |
+| bounds (open) | `boundsMet`: cost, time, stack, memory, hold time from the state | `boundsMet` |
+
+These legs are the ONE basis of every goal theorem (PERFECT-MODEL §8.4): the properties of the model are their
+readings over the abstraction, and the completeness theorem `MeldungVollstaendigAussage` shows that nothing in the
+machine changes what a leg speaks about without a reference step.
 
 ## 4. Work, in order
 
@@ -112,13 +121,15 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    states mutual exclusion); an effect cites only an answer its own context received; erasure covers whole
    cells and counts the creation of a cell as its zeroing in both; only freed memory is reused and a free is
    handed to the reuse in B (quarantined or revoked memory is never reused); a spawned context starts in the
-   domain its spawn names in B. Further differences show up as unprovable steps of the bridges.
-6. **Bridge A** (last, once the machine of `core/` is complete) from the language machine: the abstraction of its state to `Ref.State` and of its events to
-   `Ref.Step`, total on memory, authority and outside effects, and `Realization.Correct` for its accepted
-   programs under the hardware rows.
-7. **Bridge B** from the same abstraction: every run, read as events, is a consistent execution of B. The reading
-   of a reference run as events (`readB`) and the invariants proved for it earlier are in git history
-   (`proof(core): bridge B …`) and can be reused.
+   domain its spawn names in B. Further differences show up as unprovable legs of the machine.
+6. **A directly in the machine** (with MK-22, subsystem by subsystem): the one machine carries `Ref.State` as a
+   component of `Zustand`, every step rule emits the `Ref.Step`s of its effects and applies them, so the legs of
+   A hold of the machine's own runs and `Realization.Correct` follows by construction. The completeness theorem
+   `MeldungVollstaendigAussage` (PERFECT-MODEL §8.4 item 3) shows that every component a guarantee speaks about
+   is a function of that reference state, so no effect on memory, authority, the outside, locks, clocks, clauses
+   or the low-level component is mapped to nothing.
+7. **B directly from the same runs:** every reference run the machine emits, read by `readB`, is a consistent
+   execution of B. The invariants proved earlier for `readB` (in git history) are reused.
 8. **Pins and goal shape.** Done: `Trusted/Reading` reads a run of A as an execution of B for every machine;
    `Trusted/Goal` states `GabbroGoal L` for a model `L` (a realisation of A and the context of every step):
    A correct, every run of an accepted program consistent in B, every accepted program refines its ideal
