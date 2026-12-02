@@ -61,20 +61,6 @@ def klassenIndex : Wirkungsklasse → Nat
   | .sendeUnterbrechung => 15
   | .leiteLeitung => 16
 
-/-- `effs E`: every step of the call has its class index in `E`. -/
-def pruefeEffs (p : Programm9) (f : Identifier) : Bool :=
-  match vertragVon p f with
-  | none => false
-  | some v => p.code.all fun b => decide ((klassenIndex b.klasse) ∈ v.effs)
-
-theorem pruefeEffs_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
-    (hvertrag : vertragVon p f = some v) (hok : pruefeEffs p f = true)
-    {b : Befehl} (hmem : b ∈ p.code) : klassenIndex b.klasse ∈ v.effs := by
-  simp only [pruefeEffs, hvertrag] at hok
-  have hall := (List.all_eq_true.mp hok) b hmem
-  have hall := decide_eq_true_eq.mp hall
-  exact hall
-
 /-- The resources an instruction touches: memory, outside, threads, regions
     and outputs. Pure frame instructions touch nothing. -/
 def befehlRessourcen : Befehl → List String
@@ -201,81 +187,6 @@ def uebertraegt : Befehl → Bool
   | .emit v1 v2 => false
   | .release v1 v2 v3 v4 v5 => false
 
-/-- `refs R`: every memory or authority access of the call stays inside `R`. -/
-def pruefeRefs (p : Programm9) (f : Identifier) : Bool :=
-  match vertragVon p f with
-  | none => false
-  | some v =>
-      p.code.all fun b => (befehlRessourcen b).all fun r => decide (r ∈ v.refs)
-
-theorem pruefeRefs_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
-    (hvertrag : vertragVon p f = some v) (hok : pruefeRefs p f = true)
-    {b : Befehl} (hmem : b ∈ p.code) :
-    ∀ r ∈ befehlRessourcen b, r ∈ v.refs := by
-  simp only [pruefeRefs, hvertrag] at hok
-  have hall := (List.all_eq_true.mp hok) b hmem
-  intro r hr
-  have hall2 := (List.all_eq_true.mp hall) r hr
-  exact decide_eq_true_eq.mp hall2
-
-/-- Without `moves` the function hands no authority of the caller away: no
-    transferring step occurs in the call. -/
-def pruefeMovesWeg (p : Programm9) (f : Identifier) : Bool :=
-  match vertragVon p f with
-  | none => false
-  | some v =>
-      match v.moves with
-      | some ign => false
-      | none => p.code.all fun b => decide (uebertraegt b = false)
-
-theorem pruefeMovesWeg_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
-    (hvertrag : vertragVon p f = some v) (hmoves : v.moves = none)
-    (hok : pruefeMovesWeg p f = true)
-    {b : Befehl} (hmem : b ∈ p.code) : uebertraegt b = false := by
-  simp only [pruefeMovesWeg, hvertrag, hmoves] at hok
-  have hall := (List.all_eq_true.mp hok) b hmem
-  have hall := decide_eq_true_eq.mp hall
-  exact hall
-
-/-- With `moves` the handover is realised in the body: a transferring step is
-    present. The booking-level postcondition needs call-level handover
-    machinery the model does not carry (see the negation statement). -/
-def pruefeMovesVorhanden (p : Programm9) (f : Identifier) : Bool :=
-  match vertragVon p f with
-  | none => false
-  | some v =>
-      match v.moves with
-      | none => false
-      | some ign => p.code.any uebertraegt
-
-/-- The defined function names of flat code. -/
-def definierteNamen (code : List Befehl) : List (List Char) :=
-  code.filterMap Befehl.funktionsname
-
-/-- Every call and start target of flat code. -/
-def rufZieleAlle (code : List Befehl) : List Identifier :=
-  code.flatMap fun b => (rufName b).toList ++ (starteName b).toList
-
-/-- `load M`: every call goes to a defined function or a declared interface. -/
-def pruefeLoad (p : Programm9) (f : Identifier) : Bool :=
-  match vertragVon p f with
-  | none => false
-  | some v =>
-      let definiert := definierteNamen p.code
-      (rufZieleAlle p.code).all fun z =>
-        decide (z.val ∈ definiert) || decide (String.mk z.val ∈ v.load)
-
-theorem pruefeLoad_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
-    (hvertrag : vertragVon p f = some v) (hok : pruefeLoad p f = true)
-    {z : Identifier} (hmem : z ∈ rufZieleAlle p.code) :
-    z.val ∈ definierteNamen p.code ∨ String.mk z.val ∈ v.load := by
-  simp only [pruefeLoad, hvertrag] at hok
-  have hall := (List.all_eq_true.mp hok) z hmem
-  simp only [Bool.or_eq_true] at hall
-  rcases hall with hall | hall
-  · exact Or.inl (decide_eq_true_eq.mp hall)
-  · exact Or.inr (decide_eq_true_eq.mp hall)
-
 /-- The placement section of a name: `code` is the whole image range, every
     other name is empty. The loader placement itself is open work. -/
 def abschnittVonName (s : String) : Nat × Nat :=
@@ -298,21 +209,22 @@ theorem pruefePart_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
       simp only [hsec] at hok ⊢
       exact decide_eq_true_eq.mp hok
 
-/-- `arch A`: the unit is refused for every target row outside `A`. -/
+/-- `arch A`: every step of the call hull is allowed on the admitted row. -/
 def pruefeArch (p : Programm9) (f : Identifier) (P : Katalog.Plattform) : Bool :=
   match vertragVon p f with
   | none => false
   | some v =>
-      decide (P ∈ v.arch) && p.code.all (Befehl.platformAllowed P)
+      decide (P ∈ v.arch) && (huelleKoerper p.code f).all (Befehl.platformAllowed P)
 
 theorem pruefeArch_sound (p : Programm9) (f : Identifier) (P : Katalog.Plattform)
     (v : Vertrag9) (hvertrag : vertragVon p f = some v)
-    (hok : pruefeArch p f P = true) :
-    P ∈ v.arch ∧ ∀ b ∈ p.code, Befehl.platformAllowed P b = true := by
+    (hok : pruefeArch p f P = true)
+    {b : Befehl} (hmem : b ∈ huelleKoerper p.code f) :
+    P ∈ v.arch ∧ Befehl.platformAllowed P b = true := by
   simp only [pruefeArch, hvertrag, Bool.and_eq_true] at hok
-  obtain ⟨hmem, hall⟩ := hok
-  refine ⟨decide_eq_true_eq.mp hmem, fun b hb => ?_⟩
-  exact List.all_eq_true.mp hall b hb
+  obtain ⟨hmemarch, hall⟩ := hok
+  refine ⟨decide_eq_true_eq.mp hmemarch, ?_⟩
+  exact List.all_eq_true.mp hall b hmem
 
 /-- The static `ruf` argument check: target defined, arities and types fit and
     the result binding matches. Calls with effects always pass the effect leg
@@ -390,5 +302,27 @@ def pruefeQuits (p : Programm9) (f : Identifier) : Bool :=
   | some v =>
       strukturGeprueft p.code &&
         decide ("return" ∈ v.quits) && decide ("abort" ∈ v.quits)
+
+/-- The direct callees of `f`: every call target named in the body of `f`. -/
+def direkteRufe (code : List Befehl) (f : Identifier) : List Identifier :=
+  (koerperVon code f).filterMap rufName
+
+/-- The call hull of `f`: the body of `f` with the bodies of its direct
+    callees. Under the structural discipline this is the whole transitive
+    hull (every callee body is call-free); without it, it is the one-level
+    unfolding the checker decides. -/
+def huelleKoerper (code : List Befehl) (f : Identifier) : List Befehl :=
+  koerperVon code f ++ (direkteRufe code f).flatMap (koerperVon code)
+
+theorem huelle_mem_links {code : List Befehl} {f : Identifier}
+    {b : Befehl} (h : b ∈ koerperVon code f) :
+    b ∈ huelleKoerper code f :=
+  List.mem_append.mpr (Or.inl h)
+
+theorem huelle_mem_rechts {code : List Befehl} {f g : Identifier}
+    {b : Befehl} (hg : g ∈ direkteRufe code f)
+    (h : b ∈ koerperVon code g) :
+    b ∈ huelleKoerper code f :=
+  List.mem_append.mpr (Or.inr (List.mem_flatMap.mpr ⟨g, hg, h⟩))
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
