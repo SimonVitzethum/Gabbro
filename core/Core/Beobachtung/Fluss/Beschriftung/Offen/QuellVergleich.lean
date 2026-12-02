@@ -141,16 +141,16 @@ theorem quellAussengriffHandoff_erfuellbar :
   let nach : Sicherheit.Buchung Zelle :=
     { Sicherheit.Buchung.leer with
       aussengriff := fun c g r => False ∨ (c = eintritt ∧ g = griff ∧ r = .invoke) }
-  have admitted : FirmwareZeile(.firmware "bios")Services.zugelassen Plattform.x86_64.katalog ⟨0⟩ := by
+  have admitted : FirmwareZeile.biosServices.zugelassen Plattform.x86_64.katalog ⟨0⟩ := by
     refine ⟨?_, rfl⟩
     simp only [Katalog.enthaelt, Plattform.katalog, Plattform.zeilen, Plattform.endpunkte,
       FirmwareZeile.endpunkt, List.map_cons, List.mem_append, List.mem_cons, eq_self, or_true, true_or]
   have onSlot : start.outside.channels (.firmware "bios") 0 = some griff := rfl
   have valid : start.outside.gueltig (.firmware "bios") ⟨griff, .invoke⟩ = true := rfl
-  have bound : FirmwareZeile(.firmware "bios")Services.zugelassen Plattform.x86_64.katalog ⟨0⟩ ∧
+  have bound : FirmwareZeile.biosServices.zugelassen Plattform.x86_64.katalog ⟨0⟩ ∧
       griff.channel = 0 ∧ start.outside.gueltig (.firmware "bios") ⟨griff, .invoke⟩ = true :=
     ⟨admitted, rfl, valid⟩
-  refine ⟨p, .x86_64, start, (.firmware "bios")Services, ⟨0⟩, 0, griff, nach,
+  refine ⟨p, .x86_64, start, .biosServices, ⟨0⟩, 0, griff, nach,
     pegel_secret_verborgen, ?_, Or.inr ⟨rfl, rfl, rfl⟩⟩
   simp only [ladeAussengriff, FirmwareZeile.endpunkt, onSlot, Option.bind_some,
     if_pos bound] <;> rfl
