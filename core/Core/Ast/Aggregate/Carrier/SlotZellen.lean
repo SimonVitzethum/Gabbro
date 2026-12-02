@@ -119,6 +119,48 @@ def SlotStand.schritt (st : SlotStand) : SlotEreignis → Option (SlotStand × S
       some (st, .access ctx (h.cap obj) ev none dur)
     else none
 
+/-- Equation lemmas by `rfl`: each arm reduces definitionally on a constructor event,
+    independent of generated equation lemmas. -/
+theorem schritt_alloc_eq (st : SlotStand) (ctx obj dur : Nat) :
+    st.schritt (.alloc ctx obj dur) =
+      match st.arena.alloc with
+      | .weiter slot a' =>
+        some ({ st with arena := a', gen := Function.update st.gen slot (st.gen slot + 1),
+          lebend := Function.update st.lebend slot true },
+          .alloc ctx obj 1 0 .data 0 dur)
+      | .halt _ => none := rfl
+
+theorem schritt_free_eq (st : SlotStand) (ctx : Ctx) (h : SlotHandle) (obj dur : Nat) :
+    st.schritt (.free ctx h obj dur) =
+      (if h.gueltigIn st then
+        some ({ st with lebend := Function.update st.lebend h.slot false },
+          .free ctx (h.cap obj) dur) else none) := rfl
+
+theorem schritt_zugriff_eq (st : SlotStand) (ctx : Ctx) (h : SlotHandle) (obj : Nat)
+    (ev : Event) (dur : Nat) :
+    st.schritt (.zugriff ctx h obj ev dur) =
+      (if h.gueltigIn st ∧ ev.loc = obj then
+        some (st, .access ctx (h.cap obj) ev none dur) else none) := rfl
+
+theorem lauf_nil_eq (st : SlotStand) : st.lauf [] = some (st, []) := rfl
+
+theorem lauf_cons_eq (st : SlotStand) (e : SlotEreignis) (rest : List SlotEreignis) :
+    st.lauf (e :: rest) =
+      match st.schritt e with
+      | none => none
+      | some (st', r) =>
+        match st'.lauf rest with
+        | none => none
+        | some (st'', rs) => some (st'', r :: rs) := rfl
+
+theorem pruefe_nil_eq (st : SlotStand) : pruefeSlotSpur st [] = true := rfl
+
+theorem pruefe_cons_eq (st : SlotStand) (e : SlotEreignis) (rest : List SlotEreignis) :
+    pruefeSlotSpur st (e :: rest) =
+      match st.schritt e with
+      | none => false
+      | some (st', _) => pruefeSlotSpur st' rest := rfl
+
 /-- The invisible counter reset after the per-slot frees of a `reset`: the table is empty and
     every slot is dead; generations are untouched, so every pre-reset handle stays stale. -/
 def SlotStand.beendeReset (st : SlotStand) : SlotStand :=
@@ -248,9 +290,8 @@ theorem slotWachse_erhaelt (st : SlotStand) (mehr : Nat) (hinv : SlotInvariante 
     obtain ⟨hcap, baum, besetzt⟩ := hinv.1
     refine ⟨?_, by simp only [List.length_append, List.length_replicate, baum],
       by simp only [List.length_append, List.length_replicate, besetzt]⟩
-    intro _
-    show _ ≤ _ + mehr
-    exact Nat.le_add_right _ _
+    intro hclosed
+    exact Nat.le_trans (hcap hclosed) (Nat.le_add_right _ _)
   · have hle : st.arena.belegt ≤ s := hs
     have hold := hinv.2 s hle
     simp only [SlotStand.wachse] at hold ⊢
@@ -262,8 +303,12 @@ theorem slotSchritt_verweigert (st : SlotStand) (ctx : Ctx) (h : SlotHandle)
     st.schritt (.free ctx h obj dur) = none ∧
       st.schritt (.zugriff ctx h obj ev dur) = none := by
   refine ⟨?_, ?_⟩
-  · simp only [SlotStand.schritt, if_neg hstale]
-  · simp only [SlotStand.schritt, if_neg (fun hcon => hstale hcon.1)]
+  · unfold SlotStand.schritt
+    dsimp only
+    rw [if_neg hstale]
+  · unfold SlotStand.schritt
+    dsimp only
+    rw [if_neg (fun hcon : h.gueltigIn st ∧ ev.loc = obj => hstale hcon.1)]
 
 /-- The decidable checker over slot traces: walk the slot machine, refuse the first bad step.
     This is the specified decision for stale slot uses (N586), staleness after `reset` (N211)
