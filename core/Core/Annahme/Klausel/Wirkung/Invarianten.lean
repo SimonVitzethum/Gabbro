@@ -105,7 +105,7 @@ theorem kopf_an_pc {code : List Befehl} {s : Zustand} {c : Kontext} {b : Befehl}
 /-- The head position lies inside the code. -/
 theorem pc_im_code {code : List Befehl} {s : Zustand} {c : Kontext} {b : Befehl}
     (h : kopf code s c = some b) : (s.lokal c).pc < code.length := by
-  obtain ⟨hlt, _⟩ := getElem?_eq_some_iff.mp (kopf_an_pc h)
+  obtain ⟨hlt, _⟩ := List.getElem?_eq_some_iff.mp (kopf_an_pc h)
   exact hlt
 
 /-- A straight-line instruction has a local or call class. -/
