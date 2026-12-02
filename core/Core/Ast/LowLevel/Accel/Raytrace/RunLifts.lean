@@ -103,7 +103,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
         cases hAdm : traceAdmissible s head.tlas with
         | false =>
             simp only [eq_self_iff_true, hAdm, if_true] at hev
-            cases hev
+            injection hev with hev
             simp only [RtOutcome.channel] at hchan
             cases hchan
         | true =>
@@ -114,14 +114,14 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
               head.handler with
             | none =>
                 simp only [hex] at hev
-                cases hev
+                injection hev with hev
             | some res =>
                 rcases res with ⟨mid', out'⟩
                 simp only [hex] at hev
                 cases hch : out'.channel with
                 | some _ =>
                     simp only [hch] at hev
-                    cases hev
+                    injection hev with hev
                     simp only [Prod.mk.injEq] at hev
                     have hout := hev.2
                     have hno : out'.channel = none := by
@@ -131,7 +131,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
                     cases hno
                 | none =>
                     simp only [hch] at hev
-                    cases hev
+                    injection hev with hev
                     simp only [Prod.mk.injEq] at hev
                     have hmid := hev.1
                     rw [←hmid]
