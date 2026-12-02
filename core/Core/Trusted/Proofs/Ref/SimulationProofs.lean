@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Simulation
+import Mathlib
 
 /-
   Proofs of the simulation statements of `Simulation`. Every theorem here is a leaf checked by the

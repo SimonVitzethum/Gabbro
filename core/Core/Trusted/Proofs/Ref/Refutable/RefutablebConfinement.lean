@@ -17,13 +17,13 @@ theorem confinement_independent :
     ∀ d, ∃ init run, ¬ Confinement init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime d init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
-      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run ∧
-      ClausesHold init run ∧ BoundsMet init run := by
+      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
+      ClausesHold trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   intro d
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let step : Step := .grant 0 1 cap none
   let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [confinementAt, Usable] at h
@@ -45,6 +45,7 @@ theorem confinement_independent :
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
+  · exact boundsMet_trivial
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
 
 end Gabbro.Core.Ref

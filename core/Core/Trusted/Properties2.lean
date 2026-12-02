@@ -58,14 +58,15 @@ def requiredAt (s : State) : Step → Prop
 /-- Order obligations in a run: every step satisfies `requiredAt` in the state before it. -/
 def Required (init : State) (steps : Run) : Prop := AllSteps init steps requiredAt
 
-/-- Crash consistency: a crash comes only when every word equals its durable contents and no context has
-    a write it did not persist. -/
-def crashConsistentAt (s : State) : Step → Prop
-  | .crash => (∀ l, s.word l = s.durable l) ∧ s.unpersisted = []
+/-- Crash consistency: a crash may come at any point (the hardware chooses it, `Realization.outsideFree`),
+    and wherever it comes the durable contents it falls back to satisfy the declared recovery invariant. -/
+def crashConsistentAt (decl : Decl) (s : State) : Step → Prop
+  | .crash => decl.recover s.durable = true
   | _ => True
 
 /-- Crash consistency of a run: every step satisfies `crashConsistentAt` in the state before it. -/
-def CrashConsistent (init : State) (steps : Run) : Prop := AllSteps init steps crashConsistentAt
+def CrashConsistent (decl : Decl) (init : State) (steps : Run) : Prop :=
+  AllSteps init steps (crashConsistentAt decl)
 
 /-- No conjunct is decoration: every new property is violated by some run, and one non-empty run
     satisfies the original and the new guarantees together. Kept as a statement beside the original
@@ -76,13 +77,14 @@ def RefNonEmptyStatement2 : Prop :=
   (∃ d init steps, ¬ ConstTime d init steps) ∧
   (∃ init steps, ¬ RightsOnlyShrink init steps) ∧
   (∃ init steps, ¬ Required init steps) ∧
-  (∃ init steps, ¬ CrashConsistent init steps) ∧
-  (∃ init steps, ¬ ClausesHold init steps) ∧
-  (∃ init steps, ¬ BoundsMet init steps) ∧
-  (∃ init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
+  (∃ decl init steps, ¬ CrashConsistent decl init steps) ∧
+  (∃ decl init steps, ¬ ClausesHold decl init steps) ∧
+  (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
+  (∃ decl init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
     LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
     Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧
     ConstTime 7 init steps ∧ RightsOnlyShrink init steps ∧ Required init steps ∧
-    CrashConsistent init steps ∧ ClausesHold init steps ∧ BoundsMet init steps)
+    CrashConsistent decl init steps ∧ ClausesHold decl init steps ∧ BoundsMet decl init steps ∧
+    Faithful init steps)
 
 end Gabbro.Core.Ref

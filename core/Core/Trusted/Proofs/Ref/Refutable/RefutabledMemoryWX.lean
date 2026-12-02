@@ -38,8 +38,8 @@ theorem memorySafeWX_independent :
     ∃ init run, ¬ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧ NoDownFlow init run ∧
       CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
-      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run ∧
-      ClausesHold init run ∧ BoundsMet init run := by
+      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
+      ClausesHold trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let cell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := true }
@@ -50,7 +50,7 @@ theorem memorySafeWX_independent :
     { State.empty (fun _ => 0) with
       cells := fun l => if l = 7 then some cell else none,
       held := fun c => if c = 0 then [cap] else [] }
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [memorySafeAt] at h
@@ -81,6 +81,7 @@ theorem memorySafeWX_independent :
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of init step trivial
+  · exact boundsMet_trivial
+  · exact allSteps_singleton_of init step (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
 
 end Gabbro.Core.Ref

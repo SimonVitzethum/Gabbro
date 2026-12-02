@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 
 /-
@@ -173,9 +174,9 @@ theorem askprovenance_independent :
       ¬ (GuaranteeList x d budget)[10]! := by
   refine ⟨runAskProvenance, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 19 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 20 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runAskProvenance.WellFormed
       exact runAskProvenance_wf
     · show Spatial runAskProvenance
@@ -212,6 +213,7 @@ theorem askprovenance_independent :
       exact crash_ofList _ _ rfl
     · show LockExclusive runAskProvenance
       exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal runAskProvenance; exact readsFromReal_ofList _ _ rfl
   · show ¬ AskProvenance runAskProvenance
     exact runAskProvenance_not_askprovenance
 

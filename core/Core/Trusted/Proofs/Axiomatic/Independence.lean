@@ -29,9 +29,10 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursHolds
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursLive
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursRun
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursWellFormed
+public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBReadsFrom
 
 /-
-  The non-degeneracy of machine B: its 19 guarantees are independent, and every kind of event occurs
+  The non-degeneracy of machine B: its 20 guarantees are independent, and every kind of event occurs
   in a consistent run. Each guarantee has its own small run that violates exactly it; the list index
   is the position in `GuaranteeList`.
 -/
@@ -42,7 +43,7 @@ namespace Gabbro.Core.Axiomatic
 
 theorem guaranteesIndependent : GuaranteesIndependent := by
   intro k hk
-  have hk' : k < 19 := hk
+  have hk' : k < 20 := hk
   interval_cases k
   · exact wellFormed_independent
   · exact spatial_independent
@@ -63,6 +64,7 @@ theorem guaranteesIndependent : GuaranteesIndependent := by
   · exact required_independent
   · exact crashConsistent_independent
   · exact lockExclusive_independent
+  · exact readsFrom_independent
 
 /-- Machine B is not degenerate. -/
 theorem nonVacuousB : NonVacuousB :=

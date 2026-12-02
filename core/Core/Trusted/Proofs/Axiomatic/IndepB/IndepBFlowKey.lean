@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
@@ -201,7 +202,7 @@ theorem noDownFlow_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[12]! := by
   refine ⟨xFlow, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 19 := hj
+    have hj' : j < 20 := hj
     interval_cases j
     · show xFlow.WellFormed; exact xFlow_wf
     · show Spatial xFlow; exact xFlow_memory.1
@@ -222,6 +223,7 @@ theorem noDownFlow_independent : ∃ x d budget,
     · show Required xFlow; exact required_ofList _ _ rfl
     · show CrashConsistent xFlow; exact crash_ofList _ _ rfl
     · show LockExclusive xFlow; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xFlow; exact readsFromReal_ofList _ _ rfl
   · show ¬ NoDownFlow xFlow; exact xFlow_viol
 
 end Gabbro.Core.Axiomatic

@@ -113,10 +113,9 @@ inductive Step where
   | persist (c : Ctx) (via : Cap)
   /-- A crash: every cell falls back to its durable contents. -/
   | crash
-  /-- The context reaches the point where the declared clause `id` must hold; `holds` is its value in the current state. -/
-  | clause (c : Ctx) (id : Nat) (holds : Bool)
-  /-- A declared bound of kind `kind` (cost, time, stack, memory, hold time) with its measured use and its limit. -/
-  | bound (c : Ctx) (kind : Nat) (used limit : Nat)
+  /-- The context reaches a point where the declared clause `id` must hold. The machine reports only the
+      point; whether the clause holds is evaluated by the trusted base from the declaration and the state. -/
+  | clause (c : Ctx) (id : Nat)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
@@ -166,8 +165,6 @@ def Step.dur : Step → Nat
   | .access _ _ _ _ d => d
   | .crypto _ _ _ _ _ d => d
   | .ctEq _ _ _ d => d
-  | .clause _ _ _ => 0
-  | .bound _ _ _ _ => 0
   | _ => 0
 
 /-- Charge the duration of a step to the domain of its context. -/
@@ -237,7 +234,6 @@ def Step.apply (s : State) : Step → State
         unpersisted := s.unpersisted.filter fun w => !decide (w.1 = c ∧ via.loc ≤ w.2 ∧ w.2 < via.loc + size) }
   | .crash => { s with word := s.durable }
   | .clause .. => s
-  | .bound .. => s
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

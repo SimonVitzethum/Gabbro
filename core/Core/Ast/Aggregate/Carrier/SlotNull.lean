@@ -175,10 +175,7 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
   | crash =>
     intro _
     exact absurd rfl hcrash
-  | clause c id holds =>
-    intro h'
-    exact hP h'
-  | bound c kind used limit =>
+  | clause c id =>
     intro h'
     exact hP h'
 

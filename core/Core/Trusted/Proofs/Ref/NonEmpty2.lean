@@ -60,20 +60,19 @@ theorem refRequiredViolated : ∃ init steps, ¬ Required init steps := by
   intro h
   cases h
 
-theorem refCrashConsistentViolated : ∃ init steps, ¬ CrashConsistent init steps := by
-  refine ⟨{ State.empty (fun _ => 0) with word := fun _ => 5 }, [.crash], ?_⟩
+theorem refCrashConsistentViolated : ∃ decl init steps, ¬ CrashConsistent decl init steps := by
+  refine ⟨{ trivialDecl with recover := fun _ => false }, State.empty (fun _ => 0), [.crash], ?_⟩
   apply notAllSteps_of_notAt
   intro h
-  have h0 := h.1 0
-  cases h0
+  cases h
 
 /-- One non-empty run satisfies every original and every new guarantee together. -/
 theorem refSatisfyingRunAll :
-    ∃ init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
+    ∃ decl init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
       LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
       Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧ ConstTime 7 init steps ∧
-      RightsOnlyShrink init steps ∧ Required init steps ∧ CrashConsistent init steps ∧
-      ClausesHold init steps ∧ BoundsMet init steps := by
+      RightsOnlyShrink init steps ∧ Required init steps ∧ CrashConsistent decl init steps ∧
+      ClausesHold decl init steps ∧ BoundsMet decl init steps ∧ Faithful init steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
   let allocStep : Step := .alloc 0 1 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false
@@ -83,7 +82,7 @@ theorem refSatisfyingRunAll :
   let dataCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨trivialDecl, init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     change [allocStep, accessStep] = [] at h
     cases h
@@ -153,13 +152,17 @@ theorem refSatisfyingRunAll :
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
-  · apply allSteps_double_of <;> change True <;> trivial
+  · exact boundsMet_trivial
+  · refine allSteps_double_of init allocStep accessStep trivial ⟨rfl, ?_, ?_⟩
+    · intro i hi
+      cases hi
+    · intro _ hk
+      cases hk
 
 theorem refNonEmpty2 : RefNonEmptyStatement2 := by
   refine ⟨refLockDisciplineViolated, refAskProvenanceViolated, refConstTimeViolated,
     refRightsOnlyShrinkViolated, refRequiredViolated, refCrashConsistentViolated,
     refClausesHoldViolated, refBoundsMetViolated, ?_⟩
-  rcases refSatisfyingRunAll with ⟨init, steps, h⟩
-  exact ⟨init, steps, h⟩
+  exact refSatisfyingRunAll
 
 end Gabbro.Core.Ref

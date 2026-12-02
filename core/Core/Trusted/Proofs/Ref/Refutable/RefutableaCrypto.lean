@@ -20,8 +20,8 @@ theorem CryptoHygienic_independent :
     ∃ init run, ¬ CryptoHygienic init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ Erasure init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
-      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run ∧
-      ClausesHold init run ∧ BoundsMet init run := by
+      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
+      ClausesHold trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let allocStep : Step := .alloc 0 7 1 1 .key 0 0 (fun off => if off < 1 then some (0, 1) else none) false
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .write, loc := 7, order := .na, value := 0, rf := none, width := 1, ty := 0 }
@@ -30,7 +30,7 @@ theorem CryptoHygienic_independent :
   let keyCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 1, kind := .key, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨init, [allocStep, accessStep], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [allocStep, accessStep], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     have h1 := h 1 accessStep rfl
     simp only [cryptoHygienicAt] at h1
@@ -77,6 +77,9 @@ theorem CryptoHygienic_independent :
   · exact allSteps_double_of init allocStep accessStep trivial trivial
   · exact allSteps_double_of init allocStep accessStep trivial trivial
   · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact boundsMet_trivial
+  · exact allSteps_double_of init allocStep accessStep
+      (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
+      (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
 
 end Gabbro.Core.Ref

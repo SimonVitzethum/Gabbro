@@ -1,7 +1,6 @@
 module
 
 public import Core.Trusted.Properties
-public import Mathlib
 
 /-
   What it means that a system implements `Ref`, and what follows. A system is any transition

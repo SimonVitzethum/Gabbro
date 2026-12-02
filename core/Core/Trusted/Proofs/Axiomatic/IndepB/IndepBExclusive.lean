@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
@@ -195,7 +196,7 @@ theorem lockExclusive_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[18]! := by
   refine ⟨xEx, 0, fun _ => some 8, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 19 := hj
+    have hj' : j < 20 := hj
     interval_cases j
     · show xEx.WellFormed; exact xEx_wf
     · show Spatial xEx; exact xEx_memory.1
@@ -216,6 +217,7 @@ theorem lockExclusive_independent : ∃ x d budget,
     · show Required xEx; exact required_ofList _ _ rfl
     · show CrashConsistent xEx; exact crash_ofList _ _ rfl
     · exact (hne rfl).elim
+    · show ReadsFromReal xEx; exact readsFromReal_ofList _ _ rfl
   · show ¬ LockExclusive xEx; exact xEx_viol
 
 end Gabbro.Core.Axiomatic

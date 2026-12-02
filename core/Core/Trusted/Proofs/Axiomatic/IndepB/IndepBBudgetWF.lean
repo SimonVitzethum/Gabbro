@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
@@ -209,7 +210,7 @@ theorem budgetsMet_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[15]! := by
   refine ⟨xBudget, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 19 := hj
+    have hj' : j < 20 := hj
     interval_cases j
     · show xBudget.WellFormed; exact xBudget_wf
     · show Spatial xBudget; exact xBudget_rest.1
@@ -230,6 +231,7 @@ theorem budgetsMet_independent : ∃ x d budget,
     · show Required xBudget; exact required_ofList _ _ rfl
     · show CrashConsistent xBudget; exact crash_ofList _ _ rfl
     · show LockExclusive xBudget; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xBudget; exact readsFromReal_ofList _ _ rfl
   · show ¬ BudgetsMet xBudget (fun _ => some 0); exact xBudget_viol
 
 /-- The ill-formed run: no events, but program order relates everything to everything. -/
@@ -339,7 +341,7 @@ theorem wellFormed_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[0]! := by
   refine ⟨xWfBad, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 19 := hj
+    have hj' : j < 20 := hj
     interval_cases j
     · exact (hne rfl).elim
     · show Spatial xWfBad; exact xWfBad_rest.1
@@ -369,6 +371,8 @@ theorem wellFormed_independent : ∃ x d budget,
       intro i j c c' l r r' hi
       rw [xWfBad_event] at hi
       cases hi
+    · show ReadsFromReal xWfBad
+      exact readsFromReal_of_noRf fun _ _ hi => by rw [xWfBad_event] at hi; cases hi
   · show ¬ xWfBad.WellFormed; exact xWfBad_viol
 
 end Gabbro.Core.Axiomatic

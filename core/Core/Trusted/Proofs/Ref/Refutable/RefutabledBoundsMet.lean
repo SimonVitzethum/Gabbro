@@ -11,23 +11,38 @@ public import Core.Trusted.Proofs.Ref.NonEmpty2
 
 namespace Gabbro.Core.Ref
 
-theorem BoundsMet_refutable : ∃ init run, ¬ BoundsMet init run :=
+/-- Declarations with a memory limit of zero words in every domain. -/
+def zeroMemDecl : Decl := { trivialDecl with memLimit := fun _ => some 0 }
+
+theorem BoundsMet_refutable : ∃ decl init run, ¬ BoundsMet decl init run :=
   refBoundsMetViolated
 
+/-- Bounds are independent: one allocation of one word in a domain whose declared limit is zero violates
+    the memory limit, while every other guarantee holds. -/
 theorem BoundsMet_independent :
-    ∃ init run, ¬ BoundsMet init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
-      NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
-      LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧
-      RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run ∧
-      ClausesHold init run := by
-  let step : Step := .bound 0 0 2 1
+    ∃ init run, ¬ BoundsMet zeroMemDecl init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
+      LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧
+      Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime 7 init run ∧
+      RightsOnlyShrink init run ∧ RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
+      CrashConsistent zeroMemDecl init run ∧ ClausesHold zeroMemDecl init run ∧ Faithful init run := by
+  let step : Step := .alloc 0 1 1 0 .data 0 0 (fun _ => none) false
   let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
-    simp only [boundsMetAt] at h
+    have hw := h 0 0 rfl [1] (List.pairwise_singleton _ 1) (by
+      intro b hb
+      rw [List.mem_singleton] at hb
+      subst hb
+      exact ⟨_, rfl, rfl, rfl⟩)
+    have h1 : ((Step.apply init step).cells 1).elim 0 Cell.size = 1 := rfl
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1] at hw
     omega
-  · exact allSteps_singleton_of init step trivial
+  · refine allSteps_singleton_of init step ⟨?_, ?_⟩
+    · intro b cell hb
+      cases hb
+    · intro off ty w hl
+      cases hl
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
@@ -40,6 +55,7 @@ theorem BoundsMet_independent :
   · exact allSteps_singleton_of init step trivial
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
   · exact budgetsMet_none
+  · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial

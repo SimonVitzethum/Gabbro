@@ -63,8 +63,7 @@ theorem occursAtMark : occursX.event 39 = some (.mark 0 9) := rfl
 theorem occursAtRequire : occursX.event 40 = some (.require 0 9) := rfl
 
 theorem occursAtFence : occursX.event 36 = some (.fence 0 .na) := rfl
-theorem occursAtClause : occursX.event 37 = some (.clause 0 0 true) := rfl
-theorem occursAtBound : occursX.event 38 = some (.bound 0 0 0 1) := rfl
+theorem occursAtClause : occursX.event 37 = some (.clause 0 0) := rfl
 
 /-- Every kind of event occurs in a consistent run. -/
 theorem everyEventOccurs : EveryEventOccurs := by
@@ -96,7 +95,6 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | fence _ _ => exact ⟨occursX, 0, _, occursConsistent, 36, _, occursAtFence, rfl⟩
   | revoke _ _ => exact ⟨occursX, 0, _, occursConsistent, 21, _, occursAtRevoke, rfl⟩
   | erase _ _ => exact ⟨occursX, 0, _, occursConsistent, 13, _, occursAtErase, rfl⟩
-  | clause _ _ _ => exact ⟨occursX, 0, _, occursConsistent, 37, _, occursAtClause, rfl⟩
-  | bound _ _ _ _ => exact ⟨occursX, 0, _, occursConsistent, 38, _, occursAtBound, rfl⟩
+  | clause _ _ => exact ⟨occursX, 0, _, occursConsistent, 37, _, occursAtClause, rfl⟩
 
 end Gabbro.Core.Axiomatic

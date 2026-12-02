@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
@@ -206,7 +207,7 @@ theorem constTime_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[11]! := by
   refine ⟨xTime, 0, fun _ => some 8, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 19 := hj
+    have hj' : j < 20 := hj
     interval_cases j
     · show xTime.WellFormed; exact xTime_wf
     · show Spatial xTime; exact xTime_memory.1
@@ -227,6 +228,7 @@ theorem constTime_independent : ∃ x d budget,
     · show Required xTime; exact required_ofList _ _ rfl
     · show CrashConsistent xTime; exact crash_ofList _ _ rfl
     · show LockExclusive xTime; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xTime; exact readsFromReal_ofList _ _ rfl
   · show ¬ ConstTime xTime 0; exact xTime_viol
 
 end Gabbro.Core.Axiomatic

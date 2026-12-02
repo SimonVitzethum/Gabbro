@@ -270,7 +270,7 @@ public meta def pinTableMid3 : Array (Name × UInt64) :=
   (`Gabbro.Core.Sicherheit.ConsumeGood.ConsumeJointlySatisfiableAussage, 10656441871401596050),
   (`Gabbro.Core.Sicherheit.ConsumeIntervalAussage, 9610437876966782758),
   (`Gabbro.Core.Sicherheit.ConsumeOrderedAussage, 13443436122960095691),
-  (`Gabbro.Core.Sicherheit.ConsumeRefAussage, 11889241373905290881),
+  (`Gabbro.Core.Sicherheit.ConsumeRefAussage, 11183368505370805689),
   (`Gabbro.Core.Sicherheit.OrderedGap.ConsumeOrderedNichtTrivialAussage, 9368844740076278063),
   (`Gabbro.Core.Sicherheit.OrderedGap.ConsumeOrderedRejectedAussage, 11213185713722311590),
   (`Gabbro.Core.Sicherheit.WriterContrast.WriterScopeErfuellbarAussage, 14073144412282636274),
@@ -279,10 +279,10 @@ public meta def pinTableMid3 : Array (Name × UInt64) :=
   (`Gabbro.Core.Sicherheit.WriterEnterAussage, 347853071570974778),
   (`Gabbro.Core.Sicherheit.WriterExitAussage, 14651505269769683044),
   (`Gabbro.Core.Ast.Semantik.LaderSetztSlotNullAussage, 505088832161972414),
-  (`Gabbro.Core.Ast.Semantik.SlotBildSicherAussage, 14343146551945896746),
-  (`Gabbro.Core.Ast.Semantik.SlotBildSicherVorgangAussage, 9091662346763742133),
+  (`Gabbro.Core.Ast.Semantik.SlotBildSicherAussage, 1944914092190538644),
+  (`Gabbro.Core.Ast.Semantik.SlotBildSicherVorgangAussage, 2748409857179553623),
   (`Gabbro.Core.Ast.Semantik.SlotErstleseNullAussage, 16161856372922871916),
-  (`Gabbro.Core.Ast.Semantik.SlotNullWortAussage, 6731948281364600275),
+  (`Gabbro.Core.Ast.Semantik.SlotNullWortAussage, 7317141045344427827),
   (`Gabbro.Core.Ast.Semantik.SlotObjekteAkzeptiertAussage, 9425053929312818491)
 ]
 

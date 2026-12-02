@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
@@ -249,7 +250,7 @@ theorem cryptoHygiene_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[13]! := by
   refine ⟨xKey, 0, fun _ => some 0, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 19 := hj
+    have hj' : j < 20 := hj
     interval_cases j
     · show xKey.WellFormed; exact xKey_wf
     · show Spatial xKey; exact xKey_spatial
@@ -270,6 +271,7 @@ theorem cryptoHygiene_independent : ∃ x d budget,
     · show Required xKey; exact required_ofList _ _ rfl
     · show CrashConsistent xKey; exact crash_ofList _ _ rfl
     · show LockExclusive xKey; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xKey; exact readsFromReal_ofList _ _ rfl
   · show ¬ CryptoHygiene xKey; exact xKey_viol
 
 end Gabbro.Core.Axiomatic

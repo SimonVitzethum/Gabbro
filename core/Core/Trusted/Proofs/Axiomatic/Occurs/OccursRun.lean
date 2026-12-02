@@ -84,8 +84,8 @@ def occursEvs : List Ev :=
     .ctEq 0 100 100 0,
     .fence 0 .na,
     .fence 0 .na,
-    .clause 0 0 true,
-    .bound 0 0 0 1,
+    .clause 0 0,
+    .fence 0 .na,
     .mark 0 9,
     .require 0 9]
 
@@ -261,16 +261,9 @@ theorem uniqRequire : ∀ i c p, occursEvs[i]? = some (.require c p) → i = 40 
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem uniqClause : ∀ i c id holds, occursEvs[i]? = some (.clause c id holds) →
-    i = 37 ∧ c = 0 ∧ id = 0 ∧ holds = true := by
-  intro i c id holds h
+theorem uniqClause : ∀ i c id, occursEvs[i]? = some (.clause c id) → i = 37 ∧ c = 0 ∧ id = 0 := by
+  intro i c id h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
-
-theorem uniqBound : ∀ i c kind used limit, occursEvs[i]? = some (.bound c kind used limit) →
-    i = 38 ∧ c = 0 ∧ kind = 0 ∧ used = 0 ∧ limit = 1 := by
-  intro i c kind used limit h
-  have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
 end Gabbro.Core.Axiomatic

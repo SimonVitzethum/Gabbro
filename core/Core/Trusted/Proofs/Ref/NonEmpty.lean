@@ -280,29 +280,78 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
       cases hw
   · rfl
 
-theorem refClausesHoldViolated : ∃ init steps, ¬ ClausesHold init steps := by
-  let step : Step := .clause 0 1 false
-  let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [step], ?_⟩
-  apply notAllSteps_of_notAt
-  intro h
-  simp only [clausesHoldAt] at h
+/-- Declarations that ask for nothing: no budget, no memory limit, every clause and the recovery invariant
+    true, no outside party. -/
+def trivialDecl : Decl :=
+  { constDuration := 7, budget := fun _ => none, memLimit := fun _ => none, clause := fun _ _ => true,
+    recover := fun _ => true, outside := fun _ => false }
+
+theorem clausesHold_trivial {init : State} {run : Run} : ClausesHold trivialDecl init run := by
+  intro k st _
+  cases st <;> trivial
+
+theorem boundsMet_trivial {init : State} {run : Run} : BoundsMet trivialDecl init run := by
+  intro k st _ d lim hlim
+  cases hlim
+
+/-- A read of the acting context that names no write and returns the current word is faithful. -/
+theorem faithfulAt_access_read {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
+    (hc : ev.ctx = c) (hrf : ev.rf = none) (hv : ev.value = s.word ev.loc) :
+    faithfulAt s (.access c cap ev a d) := by
+  simp only [faithfulAt]
+  refine ⟨hc, fun i h => ?_, fun _ _ => hv⟩
+  rw [hrf] at h
   cases h
 
-theorem refBoundsMetViolated : ∃ init steps, ¬ BoundsMet init steps := by
-  let step : Step := .bound 0 0 2 1
-  let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [step], ?_⟩
+/-- A write of the acting context that names no write is faithful. -/
+theorem faithfulAt_access_write {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
+    (hc : ev.ctx = c) (hrf : ev.rf = none) (hk : ev.kind = .write) :
+    faithfulAt s (.access c cap ev a d) := by
+  simp only [faithfulAt]
+  refine ⟨hc, fun i h => ?_, fun _ h => ?_⟩
+  · rw [hrf] at h
+    cases h
+  · rw [hk] at h
+    cases h
+
+theorem refClausesHoldViolated : ∃ decl init steps, ¬ ClausesHold decl init steps := by
+  let decl : Decl := { trivialDecl with clause := fun _ _ => false }
+  let step : Step := .clause 0 1
+  refine ⟨decl, State.empty (fun _ => 0), [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
-  simp only [boundsMetAt] at h
+  cases h
+
+theorem refBoundsMetViolated : ∃ decl init steps, ¬ BoundsMet decl init steps := by
+  let decl : Decl := { trivialDecl with memLimit := fun _ => some 0 }
+  let step : Step := .alloc 0 1 1 0 .data 0 0 (fun _ => none) false
+  refine ⟨decl, State.empty (fun _ => 0), [step], ?_⟩
+  apply notAllSteps_of_notAt
+  intro h
+  have hw := h 0 0 rfl [1] (List.pairwise_singleton _ 1) (by
+    intro b hb
+    rw [List.mem_singleton] at hb
+    subst hb
+    exact ⟨_, rfl, rfl, rfl⟩)
+  have h1 : ((Step.apply (State.empty fun _ => 0) step).cells 1).elim 0 Cell.size = 1 := rfl
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1] at hw
   omega
 
+theorem refFaithfulViolated : ∃ init steps, ¬ Faithful init steps := by
+  let ev : Event := { ctx := 1, kind := .read, loc := 7, order := .na, value := 0, rf := none, width := 1, ty := 0 }
+  let step : Step := .access 0 { loc := 7, gen := 0, write := true } ev none 0
+  refine ⟨State.empty (fun _ => 0), [step], ?_⟩
+  apply notAllSteps_of_notAt
+  intro h
+  have h1 : (1 : Nat) = 0 := h.1
+  cases h1
+
 theorem refSatisfyingRunNonTrivial :
-    ∃ init steps, steps ≠ [] ∧
+    ∃ decl init steps, steps ≠ [] ∧
       MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
       LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧
-      Erasure init steps ∧ Confinement init steps ∧ ClausesHold init steps ∧ BoundsMet init steps := by
+      Erasure init steps ∧ Confinement init steps ∧ ClausesHold decl init steps ∧ BoundsMet decl init steps ∧
+      Faithful init steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
   let allocStep : Step := .alloc 0 1 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false
@@ -312,7 +361,7 @@ theorem refSatisfyingRunNonTrivial :
   let dataCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨trivialDecl, init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     change [allocStep, accessStep] = [] at h
     cases h
@@ -375,17 +424,20 @@ theorem refSatisfyingRunNonTrivial :
       decide
   · exact allSteps_double_of init allocStep accessStep trivial trivial
   · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
+  · exact clausesHold_trivial
+  · exact boundsMet_trivial
+  · refine allSteps_double_of init allocStep accessStep trivial ⟨rfl, ?_, ?_⟩
+    · intro i hi
+      cases hi
+    · intro _ hk
+      cases hk
 
 theorem refNonEmpty : RefNonEmptyStatement := by
   refine ⟨refMemorySafeViolated, refRaceFreeViolated, refToctouFreeViolated,
     refLeakFreeViolated, refNoDownFlowViolated, refCryptoHygienicViolated,
     refErasureViolated, refConfinementViolated, refTimeIsolationViolated,
-    refBudgetsMetViolated, refNIViolated, refClausesHoldViolated, refBoundsMetViolated, ?_⟩
-  rcases refSatisfyingRunNonTrivial with
-    ⟨init, steps, hne, hmem, hrace, htoctou, hleak, hnd, hcrypto, herasure, hconf, hcl, hbd⟩
-  exact ⟨init, steps, hne, hmem, hrace, htoctou, hleak, hnd, hcrypto, herasure, hconf, hcl, hbd⟩
+    refBudgetsMetViolated, refNIViolated, refClausesHoldViolated, refBoundsMetViolated,
+    refFaithfulViolated, refSatisfyingRunNonTrivial⟩
 
 /-- A list of at most one event has no race: a race needs two events of different contexts. -/
 theorem noRace_of_length_le_one (es : List Event) (h : es.length ≤ 1) (i j : Nat) : ¬ Race es i j := by
