@@ -314,3 +314,60 @@ of the evaluated operands; the write footprint of a store or an update is its
 region, a load writes nothing, a fence accesses nothing. The registry carries the nine frame statements
 for the constructor; the joint satisfiability exhibits a load and a store
 stepped from canonical initialisation.
+
+### Separate images including accelerator images
+
+```ebnf
+interface    = "interface" ident "{" { member } "}" ";" ;
+member       = ( "entry" | "kernel" | "fn" ) ident ";" ;
+image        = "image" ident "format" ( "elf" | "accel" | "module" )
+               [ "for" ident { "," ident } ] [ "implements" ident ]
+               "{" { member } "}" ";" ;
+loadfor      = "let" ident "=" "load" "module" ident "as" ident "for" ident
+               "into" ident "else" ident ";" ;
+extract      = "let" ident "=" ident "." ident ";" ;
+retireupd    = "update" "module" ident "to" ident "else" ident ";" ;
+retireunload = "unload" ident "else" ident ";" ;
+```
+
+```gabbro
+interface render_kernels {
+    kernel shade;
+}
+image app format elf { entry main }
+image kernels format accel for amd_rdna3, intel_xe2 implements render_kernels { kernel shade; }
+image storage format module implements block_driver { fn submit; fn complete; }
+let k = load module bytes as render_kernels for amd_rdna3 into gs else malformed;
+let code = k.shade;
+update module k to bytes2 else kept;
+unload k else busy;
+```
+
+The spelling carries only names; signatures, families and spaces are resolved
+against the declared kernels, functions and catalogue rows. The checker decides:
+
+- every item belongs to exactly one image (items without an indication belong
+  to the image with the entry); a call into another image is admitted only
+  through that image's interface, a direct call is refused;
+- `implements I` requires every function and kernel of `I` with exactly the
+  signature (effects, `or` channel, costs, rights, memory classes), otherwise
+  refused;
+- `for F1, F2` names one image per family; a family without a target-table row
+  or with unsupported formats (for example an `mma` format its row does not
+  carry) is refused;
+- `load ... for F` takes only an image of family `F` (format and descriptor
+  checked); `into gs` maps the code executable-only and only in the device
+  address space after every writable mapping (CPU or DMA) has been revoked;
+- `k.shade` has type `accel_code<render_kernels.shade>`; a dispatch takes only
+  code and an argument record of the same kernel signature; code from
+  `image.kernel(...)` and from a loaded module is interchangeable at the same
+  signature;
+- `update` and `unload` wait until every dispatch with old code has reached
+  its fence, then unmap and flush the device translation caches; open handles
+  or outstanding dispatches stay on `else busy` and `else kept`.
+
+The link sentence covers every composition of the program with genuine modules
+(CPU and accelerator) in any load, exchange and unload order; no dispatch runs
+code whose region is still mapped writable; after `unload` no dispatch runs
+old code. Genuineness of the bytes and platform detection are program logic
+and are not checked.
