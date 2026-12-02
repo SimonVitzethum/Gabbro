@@ -115,55 +115,55 @@ theorem geradlinig_klasse {b : Befehl} (h : geradlinig b = true) :
   | verneinen _ => exact Or.inl rfl
   | teilen _ => exact Or.inl rfl
   | vergleichen _ _ => exact Or.inl rfl
-  | springeWenn _ _ _ => exact nomatch h
+  | springeWenn _ _ _ => by rw [show geradlinig (Befehl.springeWenn _ _ _) = false from rfl] at h; cases h
   | zuweisen _ _ _ => exact Or.inl rfl
   | zurueck _ _ => exact Or.inl rfl
-  | springe _ => exact nomatch h
+  | springe _ => by rw [show geradlinig (Befehl.springe _) = false from rfl] at h; cases h
   | blockEnde _ => exact Or.inl rfl
   | bindeWert _ _ _ => exact Or.inl rfl
-  | definiere _ _ _ _ _ _ _ _ => exact nomatch h
+  | definiere _ _ _ _ _ _ _ _ => by rw [show geradlinig (Befehl.definiere _ _ _ _ _ _ _ _) = false from rfl] at h; cases h
   | rufe _ _ _ => exact Or.inr rfl
   | rueckVoid => exact Or.inl rfl
-  | pruefeMass _ => exact nomatch h
-  | setzePasszahl _ _ => exact nomatch h
-  | whileTest _ _ _ => exact nomatch h
-  | forAnfang _ _ _ _ _ => exact nomatch h
-  | forTest _ _ => exact nomatch h
-  | forNaechster _ _ => exact nomatch h
-  | zurueckSprung _ => exact nomatch h
-  | starte _ => exact nomatch h
-  | ende => exact nomatch h
-  | baueArray _ _ _ => exact nomatch h
-  | liesArray _ _ _ => exact nomatch h
-  | baueTupel _ _ => exact nomatch h
-  | liesTupelfeld _ _ _ => exact nomatch h
-  | bindeTupel _ _ _ => exact nomatch h
-  | definiereRecord _ _ _ => exact nomatch h
-  | baueRecord _ _ _ _ _ => exact nomatch h
-  | liesRecordFeld _ _ _ _ _ => exact nomatch h
-  | setzeRecordFeld _ _ _ _ _ _ => exact nomatch h
-  | definiereVariante _ _ _ => exact nomatch h
-  | baueVariante _ _ _ _ _ => exact nomatch h
-  | waehleVariante _ _ _ _ _ => exact nomatch h
-  | textLiteral _ _ => exact nomatch h
-  | textConcat _ _ _ => exact nomatch h
-  | textIndex _ _ => exact nomatch h
-  | substring _ _ => exact nomatch h
-  | textLength _ _ => exact nomatch h
-  | definiereTraeger _ _ _ _ => exact nomatch h
-  | optionIstBesetzt _ _ => exact nomatch h
-  | definiereEffektgruppe _ => exact nomatch h
-  | waehleUmgebung _ _ _ => exact nomatch h
-  | bindeRegion _ _ => exact nomatch h
-  | zugriff _ => exact nomatch h
-  | faden _ => exact nomatch h
-  | aussen _ => exact nomatch h
-  | maskiere _ _ => exact nomatch h
-  | prioritaet _ => exact nomatch h
-  | sendeUnterbrechung _ _ => exact nomatch h
-  | leiteLeitung _ _ _ => exact nomatch h
-  | emit _ _ => exact nomatch h
-  | release _ _ _ _ _ => exact nomatch h
+  | pruefeMass _ => by rw [show geradlinig (Befehl.pruefeMass _) = false from rfl] at h; cases h
+  | setzePasszahl _ _ => by rw [show geradlinig (Befehl.setzePasszahl _ _) = false from rfl] at h; cases h
+  | whileTest _ _ _ => by rw [show geradlinig (Befehl.whileTest _ _ _) = false from rfl] at h; cases h
+  | forAnfang _ _ _ _ _ => by rw [show geradlinig (Befehl.forAnfang _ _ _ _ _) = false from rfl] at h; cases h
+  | forTest _ _ => by rw [show geradlinig (Befehl.forTest _ _) = false from rfl] at h; cases h
+  | forNaechster _ _ => by rw [show geradlinig (Befehl.forNaechster _ _) = false from rfl] at h; cases h
+  | zurueckSprung _ => by rw [show geradlinig (Befehl.zurueckSprung _) = false from rfl] at h; cases h
+  | starte _ => by rw [show geradlinig (Befehl.starte _) = false from rfl] at h; cases h
+  | ende => by rw [show geradlinig (Befehl.ende) = false from rfl] at h; cases h
+  | baueArray _ _ _ => by rw [show geradlinig (Befehl.baueArray _ _ _) = false from rfl] at h; cases h
+  | liesArray _ _ _ => by rw [show geradlinig (Befehl.liesArray _ _ _) = false from rfl] at h; cases h
+  | baueTupel _ _ => by rw [show geradlinig (Befehl.baueTupel _ _) = false from rfl] at h; cases h
+  | liesTupelfeld _ _ _ => by rw [show geradlinig (Befehl.liesTupelfeld _ _ _) = false from rfl] at h; cases h
+  | bindeTupel _ _ _ => by rw [show geradlinig (Befehl.bindeTupel _ _ _) = false from rfl] at h; cases h
+  | definiereRecord _ _ _ => by rw [show geradlinig (Befehl.definiereRecord _ _ _) = false from rfl] at h; cases h
+  | baueRecord _ _ _ _ _ => by rw [show geradlinig (Befehl.baueRecord _ _ _ _ _) = false from rfl] at h; cases h
+  | liesRecordFeld _ _ _ _ _ => by rw [show geradlinig (Befehl.liesRecordFeld _ _ _ _ _) = false from rfl] at h; cases h
+  | setzeRecordFeld _ _ _ _ _ _ => by rw [show geradlinig (Befehl.setzeRecordFeld _ _ _ _ _ _) = false from rfl] at h; cases h
+  | definiereVariante _ _ _ => by rw [show geradlinig (Befehl.definiereVariante _ _ _) = false from rfl] at h; cases h
+  | baueVariante _ _ _ _ _ => by rw [show geradlinig (Befehl.baueVariante _ _ _ _ _) = false from rfl] at h; cases h
+  | waehleVariante _ _ _ _ _ => by rw [show geradlinig (Befehl.waehleVariante _ _ _ _ _) = false from rfl] at h; cases h
+  | textLiteral _ _ => by rw [show geradlinig (Befehl.textLiteral _ _) = false from rfl] at h; cases h
+  | textConcat _ _ _ => by rw [show geradlinig (Befehl.textConcat _ _ _) = false from rfl] at h; cases h
+  | textIndex _ _ => by rw [show geradlinig (Befehl.textIndex _ _) = false from rfl] at h; cases h
+  | substring _ _ => by rw [show geradlinig (Befehl.substring _ _) = false from rfl] at h; cases h
+  | textLength _ _ => by rw [show geradlinig (Befehl.textLength _ _) = false from rfl] at h; cases h
+  | definiereTraeger _ _ _ _ => by rw [show geradlinig (Befehl.definiereTraeger _ _ _ _) = false from rfl] at h; cases h
+  | optionIstBesetzt _ _ => by rw [show geradlinig (Befehl.optionIstBesetzt _ _) = false from rfl] at h; cases h
+  | definiereEffektgruppe _ => by rw [show geradlinig (Befehl.definiereEffektgruppe _) = false from rfl] at h; cases h
+  | waehleUmgebung _ _ _ => by rw [show geradlinig (Befehl.waehleUmgebung _ _ _) = false from rfl] at h; cases h
+  | bindeRegion _ _ => by rw [show geradlinig (Befehl.bindeRegion _ _) = false from rfl] at h; cases h
+  | zugriff _ => by rw [show geradlinig (Befehl.zugriff _) = false from rfl] at h; cases h
+  | faden _ => by rw [show geradlinig (Befehl.faden _) = false from rfl] at h; cases h
+  | aussen _ => by rw [show geradlinig (Befehl.aussen _) = false from rfl] at h; cases h
+  | maskiere _ _ => by rw [show geradlinig (Befehl.maskiere _ _) = false from rfl] at h; cases h
+  | prioritaet _ => by rw [show geradlinig (Befehl.prioritaet _) = false from rfl] at h; cases h
+  | sendeUnterbrechung _ _ => by rw [show geradlinig (Befehl.sendeUnterbrechung _ _) = false from rfl] at h; cases h
+  | leiteLeitung _ _ _ => by rw [show geradlinig (Befehl.leiteLeitung _ _ _) = false from rfl] at h; cases h
+  | emit _ _ => by rw [show geradlinig (Befehl.emit _ _) = false from rfl] at h; cases h
+  | release _ _ _ _ _ => by rw [show geradlinig (Befehl.release _ _ _ _ _) = false from rfl] at h; cases h
 
 /-- A straight-line instruction is private. -/
 theorem geradlinig_privat {b : Befehl} (h : geradlinig b = true) : b.Privat :=
