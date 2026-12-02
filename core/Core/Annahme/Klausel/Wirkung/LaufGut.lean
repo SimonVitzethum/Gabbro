@@ -284,4 +284,64 @@ theorem koerper_find {code : List Befehl} {tab : List (Identifier × Nat × Nat)
   simp only [htab, Option.bind_some]
   exact ⟨f', start, len, hfind2, hlo, hhi⟩
 
+
+/-- The last body position holds the return: a body ending in return has its
+    last instruction at length minus one. -/
+theorem body_letztes {body : List Befehl} {last : Befehl} {rest : List Befehl}
+    (hmem : body ≠ [])
+    (hrev : body.reverse = last :: rest) :
+    body[body.length - 1]? = some last := by
+  have hpos : 0 < body.length := List.length_pos_of_ne_nil hmem
+  have hlt : body.length - 1 < body.length := by omega
+  have hlast : body.getLast hmem = last := by
+    have h1 : body = (body.reverse).reverse := (List.reverse_reverse body).symm
+    rw [h1, hrev, List.reverse_cons]
+    exact List.getLast_append_singleton _
+  have hget : body[body.length - 1]? = some (body[body.length - 1]'(hlt)) :=
+    List.getElem?_eq_getElem hlt
+  have hge : body[body.length - 1]'(hlt) = body.getLast hmem :=
+    List.getLast_eq_getElem hmem
+  rw [hge, hlast] at hget
+  exact hget
+
+/-- A non-returning instruction is not at the last body position. -/
+theorem nicht_letztes {body : List Befehl} {b : Befehl} {j : Nat}
+    (hmem : body[j]? = some b)
+    (hret : istRueckkehr b = false)
+    (hrueck : ∃ last rest, body.reverse = last :: rest ∧ istRueckkehr last = true) :
+    j + 1 < body.length := by
+  have hlt : j < body.length := List.getElem?_lt_length hmem
+  obtain ⟨last, rest, hrev, hlastret⟩ := hrueck
+  have hne : body ≠ [] := List.ne_nil_of_mem (List.mem_of_getElem? hmem)
+  by_cases hj : j = body.length - 1
+  · have hlast_idx : body[body.length - 1]? = some last := body_letztes hne hrev
+    rw [hj] at hmem
+    have heq : b = last := Option.some.inj (hmem.symm.trans hlast_idx)
+    rw [heq] at hret
+    rw [hlastret] at hret
+    cases hret
+  · omega
+
+/-- A start is followed by the end: the parser checks the end right after. -/
+theorem starte_ende_pos {code : List Befehl} {pc fuel : Nat} {rest : List Befehl}
+    {name : Identifier}
+    (hpc : code[pc]? = some (.starte name))
+    (hrest : parseStruktur code pc (fuel + 1) = some rest) :
+    code[pc + 1]? = some .ende := by
+  simp only [parseStruktur, hpc, defDaten, istStarte, if_true] at hrest
+  cases h1 : code[pc + 1]? with
+  | none =>
+      simp only [h1] at hrest
+      cases hrest
+  | some b1 =>
+      simp only [h1] at hrest
+      cases h2 : istEnde b1 with
+      | true =>
+          have hb1 := istEnde_ist h2
+          rw [hb1] at h1
+          exact h1
+      | false =>
+          simp only [h2, if_false] at hrest
+          cases hrest
+
 end Gabbro.Core.Annahme.Klausel.Wirkung
