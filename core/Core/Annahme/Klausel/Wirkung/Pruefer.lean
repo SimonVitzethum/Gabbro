@@ -1,6 +1,9 @@
 module
 
 public import Core.Annahme.Klausel.Wirkung.Aufruf
+public import Core.Annahme.Klausel.Wirkung.Formen
+public import Core.Annahme.Klausel.Wirkung.Geradlinig
+public import Core.Annahme.Klausel.Wirkung.Struktur
 public import Core.Ast.LowLevel.Admission
 
 @[expose] public section

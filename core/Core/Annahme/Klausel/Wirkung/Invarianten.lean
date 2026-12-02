@@ -1,6 +1,8 @@
 module
 
-public import Core.Annahme.Klausel.Wirkung.Pruefer
+public import Core.Annahme.Klausel.Wirkung.Aufruf
+public import Core.Annahme.Klausel.Wirkung.Formen
+public import Core.Annahme.Klausel.Wirkung.Geradlinig
 public import Core.Maschine.Schritte
 
 @[expose] public section
