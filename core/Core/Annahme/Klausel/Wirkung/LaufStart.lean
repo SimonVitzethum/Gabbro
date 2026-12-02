@@ -103,6 +103,7 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                         have hruf_halt : entry.ruf name target.parameter target.result =
                             entry.halt (.ungueltigerRuf name) := by
                           simp only [Rahmen.ruf, hfind2, hargs2]
+                          rfl
                         have hpc_eq : (entry.ruf name target.parameter target.result).pc =
                             entry.pc := by rw [hruf_halt]; rfl
                         have hfn_eq : (entry.ruf name target.parameter target.result).funktion =
