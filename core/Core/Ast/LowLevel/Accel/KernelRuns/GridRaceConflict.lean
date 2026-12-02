@@ -17,16 +17,28 @@ theorem gridConflict_noWriteLeft {e₁ e₂ : KernelMemEvent}
   intro hc
   rcases hc with ⟨_, _, _, _, hw⟩
   cases hw with
-  | inl h1 => rw [h] at h1; cases h1
-  | inr h2 => rw [h] at h2; cases h2
+  | inl h1 =>
+      have hfalse : False := by
+        have h1' := h1
+        rw [h] at h1'
+        cases h1'
+      exact hfalse
+  | inr h2 =>
+      cases h2
 
 theorem gridConflict_noWriteRight {e₁ e₂ : KernelMemEvent}
     (h : e₂.isWrite = false) : ¬ gridConflict e₁ e₂ := by
   intro hc
   rcases hc with ⟨_, _, _, _, hw⟩
   cases hw with
-  | inl h1 => rw [h] at h1; cases h1
-  | inr h2 => rw [h] at h2; cases h2
+  | inl h1 =>
+      cases h1
+  | inr h2 =>
+      have hfalse : False := by
+        have h2' := h2
+        rw [h] at h2'
+        cases h2'
+      exact hfalse
 
 theorem gridEventsRaceFree_of_noWrites (evs : List KernelMemEvent)
     (h : ∀ e ∈ evs, e.isWrite = false) :
