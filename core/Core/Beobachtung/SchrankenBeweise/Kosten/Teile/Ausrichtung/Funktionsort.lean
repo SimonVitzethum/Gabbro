@@ -50,7 +50,7 @@ theorem unitBodyRestProfil_findeKern (inner : Option KostenTabelle) (dispatch : 
       · simpa only [List.length_append, firstLength, Nat.add_assoc] using functionProfile
     cases first
     case function =>
-      rename_i fn ordinary params result valid measure body distinct returns effects
+      rename_i fn ordinary params result valid measure body distinct returns effects vertrag
       rw [findeKern] at found
       split at found
       · rename_i names
