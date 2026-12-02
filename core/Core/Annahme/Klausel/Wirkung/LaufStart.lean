@@ -116,8 +116,33 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                         exact vollGut_gleiche hentry_gut rfl rfl rfl rfl
                         next hguard =>
                           -- guard false: push recorded target
-                          -- goal reduced to push-record; prove components by reflexivity
-                          -- using definitional unfolding of the record
+                          -- auxiliary facts for the pushed frame
+                          have hfind_eq : tab.find? (fun e => decide (e.1.val = name.val)) =
+                              some (target.name, start, len) := by
+                            have hval2 : (target.name, start, len).1.val = name.val := by
+                              show target.name.val = name.val
+                              exact hval_tgt
+                            exact tab_find_hit hnodup htabmem hval2
+                          have hlen_pos : 0 < len := by
+                            have hbody_ne : koerperVon code target.name ≠ [] := by
+                              obtain ⟨last, rest, hrev, _⟩ := hfakten.rueck _ htabmem
+                              intro hempty
+                              rw [hempty] at hrev
+                              simp only [List.reverse_nil] at hrev
+                              cases hrev
+                            have h1 : (koerperVon code target.name).length ≥ 1 :=
+                              List.length_pos_of_ne_nil hbody_ne
+                            have h2 : (koerperVon code target.name).length ≤ len := by
+                              simp only [koerperVon, htab, Option.bind_some]
+                              exact List.length_take_le _ _
+                            omega
+                          have hkont_top_entry : TopKont code
+                              ⟨entry.pc + 1, entry.temp, entry.lokale, entry.zaehler,
+                                entry.obergrenzen, entry.funktion, entry.mass, none⟩ := by
+                            refine ⟨?_, ?_⟩
+                            · rw [hentry_comp.2.1, hfn]
+                            · rw [hentry_comp.1]
+                              exact hende
                           refine ⟨?_, ?_, ?_, ?_⟩
                           · refine ⟨?_, ?_, ?_⟩
                             · intro hnone
@@ -131,9 +156,12 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                                 omega
                               · show target.adresse < start + len
                                 omega
-                            · show List.length _ ≤ 2
-                              simp only [List.length_cons, List.length_nil]
-                              sorry
+                            · have hst_len : (entry.fortsetzungen).length = 0 := by
+                                have h1 : entry.fortsetzungen = frame.fortsetzungen := hentry_comp.2.2
+                                have h2 : frame.fortsetzungen = [] := hgut.1 hfn
+                                rw [h1, h2, List.length_nil]
+                              simp only [hst_len, List.length_cons, List.length_nil]
+                              omega
                           · sorry
                           · sorry
                           · sorry
