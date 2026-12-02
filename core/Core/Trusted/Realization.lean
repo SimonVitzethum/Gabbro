@@ -25,7 +25,7 @@ def stepGuarantees (d : Nat) (budget : Domain → Option Nat) (s : State) (r : S
   memorySafeAt s r ∧ toctouFreeAt s r ∧ leakFreeAt s r ∧ noDownFlowAt s r ∧ cryptoHygienicAt s r ∧
   erasureAt s r ∧ confinementAt s r ∧ lockDisciplineAt s r ∧ askProvenanceAt s r ∧ ctEqDurAt d s r ∧
   rightsOnlyShrinkAt s r ∧ raceStepProp s r ∧ budgetStepProp budget s r ∧ requiredAt s r ∧
-  crashConsistentAt s r
+  crashConsistentAt s r ∧ clausesHoldAt r ∧ boundsMetAt r
 
 /-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/
 structure RunGuarantees (d : Nat) (budget : Domain → Option Nat) (init : State) (run : Run) : Prop where
@@ -44,6 +44,8 @@ structure RunGuarantees (d : Nat) (budget : Domain → Option Nat) (init : State
   budgetsMet : BudgetsMet budget init run
   required : Required init run
   crashConsistent : CrashConsistent init run
+  clausesHold : ClausesHold init run
+  boundsMet : BoundsMet init run
 
 /-- A model machine bridged to `Ref`: every step follows its emitted reference step or is invisible,
     every step of every program carries the guarantees, a program starts without a race and within its

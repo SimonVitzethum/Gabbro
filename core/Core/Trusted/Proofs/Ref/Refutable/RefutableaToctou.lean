@@ -25,8 +25,9 @@ theorem ToctouFree_independent :
   let msgNew : Msg := { qid := 3, label := 0, payload := 11 }
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let cell : Cell :=
-    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
-  let ev : Event := { ctx := 0, kind := .write, loc := 7, order := .na, value := 0, rf := none }
+    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
+      layout := fun _ => none, exec := false }
+  let ev : Event := { ctx := 0, kind := .write, loc := 7, order := .na, value := 0, rf := none, width := 1, ty := 0 }
   let step : Step := .access 0 cap ev (some msgOld) 0
   let init : State :=
     { State.empty (fun _ => 0) with
