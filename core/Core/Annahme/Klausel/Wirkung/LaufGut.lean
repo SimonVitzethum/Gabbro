@@ -436,13 +436,13 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
     · simpa only [hst', hfn', hfn] using hstapel
     · intro _
       rw [hpc']
-      left
-      exact hneu.2
+      exact Or.inl hneu.2
   · -- start step
     have hbeh := hbesucht hfn
     have hpar : ∃ fuel rest, parseStruktur code (s.lokal c).pc fuel = some rest ∧
         ∀ e ∈ rest, e ∈ tab := by
-      rcases hbeh with ⟨-, h | h⟩
+      obtain ⟨-, hdisj⟩ := hbeh
+      rcases hdisj with h | h
       · exact h
       · rw [h] at hpc
         cases Option.some.inj hpc
