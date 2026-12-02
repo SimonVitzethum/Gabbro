@@ -352,6 +352,7 @@ def beispielLex : Ast.Unit :=
   ⟨[], .step (.function beispielName beispielOrdinary [beispielParam] none
     (by intro t mem; cases mem) none
     (.braces (.step (.retVoid rfl) .done)) (by simp only [List.map]; exact List.nodup_singleton _)
+    (by intro h; cases h) none
     ⟨some beispielBraucht, none, [], .lex⟩) .done⟩
 
 theorem beispielLexAbgelehnt : pruefeVertrag beispielLex = false := by
