@@ -182,6 +182,7 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                     have hst_empty : entry.fortsetzungen = [] := by
                       rw [hentry_comp.2.2]
                       exact hgut.1 hfn
+                    have hneg : ¬((false : Bool) = true) := by decide
                     cases hargs2 : entry.rufArgumente 0 target.parameter target.parameter with
                     | none =>
                         -- refused arguments halt: unfold ruf, resolve, reduce to halt
@@ -209,14 +210,13 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                                 exact hadr
                               · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF]
                                 exact rfl
-                              · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF]
-                                rw [hst_empty]
+                              · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF,
+                                  if_neg hneg, hst_empty]
                               · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF]
                                 exact rfl
                         | some declared =>
                             cases hfit : tyFits declared declared with
                             | false =>
-                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit]
                                 simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit]
                                 exact vollGut_gleiche hentry_gut rfl rfl rfl rfl
                             | true =>
@@ -239,8 +239,8 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                                     exact hadr
                                   · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF]
                                     exact rfl
-                                  · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF]
-                                    rw [hst_empty]
+                                  · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF,
+                                      if_neg hneg, hst_empty]
                                   · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF]
                                     exact rfl
 
