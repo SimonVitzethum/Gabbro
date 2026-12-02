@@ -358,7 +358,9 @@ public import Core.Annahme.Klausel.Wirkung.Invarianten
 public import Core.Annahme.Klausel.Wirkung.Pruefer
 public import Core.Annahme.Klausel.Wirkung.GutErhaltung
 public import Core.Annahme.Klausel.Wirkung.Erhaltung
+public import Core.Annahme.Klausel.Wirkung.Inversion
 public import Core.Annahme.Klausel.Wirkung.LaufGut
+public import Core.Annahme.Klausel.Wirkung.LaufSchritt
 public import Core.Annahme.Klausel.Wirkung.Struktur
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
