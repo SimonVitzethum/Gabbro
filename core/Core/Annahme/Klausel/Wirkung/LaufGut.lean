@@ -446,11 +446,11 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                       refine ⟨?_, ?_⟩
                       · rw [hfn]
                       · exact hende
-                    by_cases hrufhalt : ((⟨frame.pc + 1, frame.temp, frame.lokale,
+                    by_cases hrufhalt : ((((⟨frame.pc + 1, frame.temp, frame.lokale,
                         frame.zaehler, frame.obergrenzen, frame.funktion, frame.mass,
                         none⟩ : Fortsetzung) :: frame.fortsetzungen).any
                       (fun k => (k.funktion.map Subtype.val) == some name.val) &&
-                      !target.misstAbstieg
+                      !target.misstAbstieg) = true)
                     · rw [if_pos hrufhalt]
                       dsimp only
                       exact halt_erhalt _ _ rfl
