@@ -15,7 +15,7 @@ def enqueueVirtualInterrupt (target : ZielDaten) (s : MemState) (c : Kontext)
     (vmId cpuId : Nat) (vector : UInt32) : Option MemFrame := do
   let frame := s.lokal c
   if MemFrame.virtCoreReady s c &&
-      decide (vector.toNat < target.interruptCount) then
+      decide (target.unterstuetzt (.maskierbar vector.toNat 0)) then
     let vm ← frame.vms[vmId]?
     let index ← (vm.vcpus.map VirtVcpu.id).idxOf? cpuId
     let cpu ← vm.vcpus[index]?

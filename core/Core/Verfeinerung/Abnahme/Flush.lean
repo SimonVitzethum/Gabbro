@@ -334,7 +334,7 @@ theorem FlushFamilienAussage_erfuellbar :
     ∃ U : FlushEinheit Unit Unit Unit Unit Bool Unit Unit Unit Unit,
       FlushFamilienAussage U ∧ ∃ η : Lauf U.einheit, Laeufe U.einheit η := by
   let k := Plattform.x86_64.katalog
-  let bild : Bild := ⟨.elf, fun a => if a = 0 then some 0 else none, [0]⟩
+  let bild : Bild := ⟨elfBild, fun a => if a = 0 then some 0 else none, [0]⟩
   let entry := Kontext.faden 0
   let daten (kern : Nat) : Startdaten Unit Unit Bool Unit :=
     ⟨fun _ => false, fun c => if c = entry then .laeuft else .ruht,
@@ -411,7 +411,7 @@ theorem FlushFamilienAussage_nichtTrivial :
     ∃ U : FlushEinheit Unit Unit Unit Unit Bool Unit Unit Unit Unit,
       ¬ FlushFamilienAussage U := by
   let k := Plattform.x86_64.katalog
-  let bild : Bild := ⟨.elf, fun a => if a = 0 then some 0 else none, [0]⟩
+  let bild : Bild := ⟨elfBild, fun a => if a = 0 then some 0 else none, [0]⟩
   let entry := Kontext.faden 0
   let daten (kern : Nat) : Startdaten Unit Unit Bool Unit :=
     ⟨fun _ => false, fun c => if c = entry then .laeuft else .ruht,

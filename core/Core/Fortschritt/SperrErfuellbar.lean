@@ -139,7 +139,7 @@ theorem sperrFreigabe_erfuellbar :
       (∀ t s', b ≤ t → ρ.zeit.zustand t = some s' → (s'.sperren l).besitzer = some h →
         SperrHalterBereit E s' l h) ∧
       HalteSchranken E ρ ∧ E.schranken.halten l = some H ∧ AbschnittWartefrei E ∧
-      Laeufe E hU ρ ∧ FairLaeufe E.katalog hU ρ.hw ∧
+      Laeufe E hU ρ ∧ OsFair.FairOs E.katalog hU ρ.hw ∧
       SchedulerFair E ρ ∧ VerdraengungKehrtZurueck E ρ ∧
       (∀ t s w plan u, b ≤ t → ρ.zeit.zustand t = some s →
         E.system.ISchritt h s w [plan] u → plan.aktion = .sperre l .geben →
@@ -155,11 +155,11 @@ theorem sperrFreigabe_erfuellbar :
           (s₁.sperren l).Gibt h (s₂.sperren l)) ∧
         Kontextkosten ρ h b (r + 1 - b) ≤ H + 1 := by
   refine ⟨E_2, h2, ρ_2, (), A, 5, 0, s2_0, e2_bereit, e2_halte, e2halten, e2_sec,
-    e2_lauf, fair2, e2_sched, e2_ret, e2_hagree, e2_hausricht, rfl, rfl,
+    e2_lauf, OsFair.fairLaeufe_zu_fairOs fair2, e2_sched, e2_ret, e2_hagree, e2_hausricht, rfl, rfl,
     fun k _ => hw2_crash k, ?_⟩
   exact sperr_freigabe_aus_scheduler E_2 ρ_2 h2 () A 5 0 s2_0 e2_bereit e2_halte
-    e2halten e2_sec e2_lauf fair2 e2_sched e2_ret e2_hagree e2_hausricht rfl rfl
-    (fun k _ => hw2_crash k)
+    e2halten e2_sec e2_lauf (OsFair.fairLaeufe_zu_fairOs fair2) e2_sched e2_ret e2_hagree
+    e2_hausricht rfl rfl (fun k _ => hw2_crash k)
 
 /-- No lock is ever owned on the witness run, so holder readiness holds vacuously. -/
 theorem e1_besitzer_frei_1 (t : Nat) (s : Zustand Unit Unit Unit Unit Bool Unit)
@@ -220,7 +220,7 @@ theorem sperrWarteFair_erfuellbar :
     ∃ (E : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit) (hU : Umgebung)
       (ρ : Maschine.Lauf E) (l : Unit) (c : Kontext) (i H a : Nat),
       Akzeptiert E ∧ HalteSchranken E ρ ∧ E.schranken.halten l = some H ∧
-      Laeufe E hU ρ ∧ FairLaeufe E.katalog hU ρ.hw ∧
+      Laeufe E hU ρ ∧ OsFair.FairOs E.katalog hU ρ.hw ∧
       SchedulerFair E ρ ∧ VerdraengungKehrtZurueck E ρ ∧
       (∀ h t s', a ≤ t → ρ.zeit.zustand t = some s' → (s'.sperren l).besitzer = some h →
         SperrHalterBereit E s' l h) ∧
@@ -242,10 +242,10 @@ theorem sperrWarteFair_erfuellbar :
               ∃ s', (s.sperren l).Nimmt h₀ s'))) ∧
         e.length ≤ i + 1 ∧ (∀ x ∈ e, x ≤ H + 1) ∧ e.sum ≤ (i + 1) * (H + 1) := by
   refine ⟨E_1, h2, ρ_1, (), A, 0, 5, 1, akzeptiert_E_1, e1_halte, e1halten, e1_lauf,
-    fair2, e1_sched, e1_ret, e1_bereit_w, e1_hagree_w, e1_hausricht_w,
+    OsFair.fairLaeufe_zu_fairOs fair2, e1_sched, e1_ret, e1_bereit_w, e1_hagree_w, e1_hausricht_w,
     ⟨S_c, rfl, rfl⟩, e1_nodup_at, fun k _ => hw2_crash k, ?_⟩
   exact sperr_warte_fair_aus_freigabe E_1 ρ_1 h2 () A 0 5 1 akzeptiert_E_1 e1_halte
-    e1halten e1_lauf fair2 e1_sched e1_ret e1_bereit_w e1_hagree_w e1_hausricht_w
-    ⟨S_c, rfl, rfl⟩ e1_nodup_at (fun k _ => hw2_crash k)
+    e1halten e1_lauf (OsFair.fairLaeufe_zu_fairOs fair2) e1_sched e1_ret e1_bereit_w e1_hagree_w
+    e1_hausricht_w ⟨S_c, rfl, rfl⟩ e1_nodup_at (fun k _ => hw2_crash k)
 
 end Gabbro.Core.Fortschritt
