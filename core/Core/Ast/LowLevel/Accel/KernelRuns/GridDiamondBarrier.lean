@@ -436,19 +436,21 @@ theorem gridDiamond_groupBarrier_groupBarrier (dispatch : AccelDispatchState)
         ⟨lanes.map (gridGroupAdvance dispatch grp₁), mem⟩
         ⟨(lanes.map (gridGroupAdvance dispatch grp₁)).map
           (gridGroupAdvance dispatch grp₂), mem⟩
-        (.groupBarrier grp₂) (groupBarrierEvents lanes grp₂) := by
-      have hs := GridStep.groupBarrier hex₂' hall₂' rfl
-      rw [hmark₂] at hs
-      exact hs
+        (.groupBarrier grp₂)
+        (groupBarrierEvents (lanes.map (gridGroupAdvance dispatch grp₁))
+          grp₂) :=
+      GridStep.groupBarrier hex₂' hall₂' rfl
+    rw [hmark₂] at hs1
     exact hs1
   · have hs2 : GridStep dispatch spaceOf
         ⟨lanes.map (gridGroupAdvance dispatch grp₂), mem⟩
         ⟨(lanes.map (gridGroupAdvance dispatch grp₂)).map
           (gridGroupAdvance dispatch grp₁), mem⟩
-        (.groupBarrier grp₁) (groupBarrierEvents lanes grp₁) := by
-      have hs := GridStep.groupBarrier hex₁' hall₁' rfl
-      rw [hmark₁] at hs
-      exact hs
+        (.groupBarrier grp₁)
+        (groupBarrierEvents (lanes.map (gridGroupAdvance dispatch grp₂))
+          grp₁) :=
+      GridStep.groupBarrier hex₁' hall₁' rfl
+    rw [hmark₁] at hs2
     have hcomm := gridGroupAdvance_map_comm lanes dispatch grp₁ grp₂ hne
     rw [hcomm] at hs2
     exact hs2
