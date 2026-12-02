@@ -6,47 +6,33 @@ order in which it is built. `PERFECT-MODEL.md` §7 states the honest limits, §8
 ## 1. Architecture
 
 ```
- Machine of the language (the one machine of core/: Impl, acceptance Local)
-        │ every step emits and applies its reference steps (Ref.State is part of Zustand)
-        ├──────────── the same legs ───▶ Base A: abstract CPU as a state machine (Ref)
-        ├──────────── read by readB ───▶ Base B: abstract CPU as an event graph (Axiomatic/)
-        │ refinement (proved in the model)
-        ▼
- I: the ideal run, built from Impl by the generic construction of the trusted base
+ Text of the language ──elaboration (the model)──▶ code of the shared instruction set (Instr)
+        │                                              │                         │
+        │ checker: a relation defined by rules         ▼                         ▼
+        ▼                                   Base A: executes the code     Base B: executes the code
+ accepted programs ─────── goal ─────────▶  operationally on Ref.State   as event graphs (Thread)
+                                            every run keeps A's legs     every execution keeps B's legs
+                                                    │
+                                                    ▼
+                                    I: the ideal run, built from A's runs by the generic construction
 ```
 
-- **The goal theorems stay on the model of `core/`, and their guarantees are the legs of A and B.** The
-  construction of the ideal run `I` (whole error-free units at their linearisation points, catalogue events
-  unchanged) is counted text of the trusted base, so what "ideal" means is fixed and small; the model supplies
-  only its `Impl` rules and unit decomposition. Every safety leg is the leg of A and B applied to the reference
-  run the machine itself emits — there is no bridge to prove afterwards and no second definition of a guarantee.
-- **A and B catch the errors of the model.** They cover every guarantee — memory, authority, races, stale checks,
-  leaks, flows, erasure, keys, time, budgets, crashes, barriers, device protocols, IOMMU authority — with a fixed
-  set of generic building blocks: contexts (devices included), cells with handles, accesses with orders and
-  fences, hand-over and revocation of handles between contexts, outside channels, domains and time, durability
-  and crash, and order obligations (a point is marked, a later event requires it). A new feature of the model
-  adds a line to the abstraction, never a constructor to A or B.
-- **The machine of the language is the model of `core/`.** It is large (low-level forms, devices, IOMMU,
-  hypervisor, async, …) and stays the one definition of what programs do. A and B stay small: nothing
-  low-level appears in them as such; a device is a context, an IOMMU mapping a handed-over handle, its removal a
-  revocation that must complete before the memory is reused. Whether the mapping is the one the device protocol
-  needs is program logic; whether it respects authority is the language's.
-- **What A and B catch are errors of the language**: almost every error or non-ideal run the language machine can
-  produce has an image in A or B — an access outside a cell, a use after free, a race, a stale check, a leaked
-  handle, authority taken from nothing, a downward flow, a secret left behind, a reused nonce, an exceeded budget.
-  Because A and B are small, such an image is visible there, and the machine must satisfy both, so the error cannot
-  hide in the size of the language machine.
-- **Two base machines, written independently.** A is a state machine whose steps carry per-step guarantees
-  (`Ref.Realization`). B is an event graph with program order and synchronisation; every guarantee is a
-  statement over that graph. Neither imports the other, so a mistake in only one base is caught.
-- **No bridges: the machine emits A's steps itself.** `Ref.State` is a component of the machine state and every
-  step rule emits and applies the reference steps of its effects, so every run of an accepted program is a run of
-  A by construction (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`) and,
-  read by `readB`, a consistent execution of B. The completeness theorem `MeldungVollstaendigAussage`
-  (PERFECT-MODEL §8.4) shows that everything a guarantee speaks about is a function of the reference state, so
-  no effect can be mapped to nothing and hide an error.
-- **After they are finished, the base and the completeness theorem are pinned by hash and stay unchanged.** A
-  change is red until a deliberate re-pin.
+- **The language runs on A and B.** Every form is elaborated into code of `Instr`. A gives every
+  instruction one operational meaning on `Ref.State` (`Code`); B gives the same code an independent
+  meaning as event graphs (`Axiomatic/Thread`). The model supplies the elaboration, the declarations, the
+  hardware rows and the checker; it chooses no step, reports nothing and projects nothing.
+- **A and B catch the errors of the model and the checker.** Nothing is guarded: an unsafe instruction
+  executes and violates a guarantee. The goal (`Goal.GabbroGoal`) claims every guarantee of A for every run
+  and every guarantee of B for every execution of every accepted program, so a checker rule that admits an
+  unsafe program, or an elaboration that drops a check, makes the goal unprovable.
+- **Two different machines.** A is sequentially consistent and operational; B is axiomatic and admits weak
+  reads (coherent reads from real writes). They share only `Event` and the syntax of `Instr`.
+- **libAB around them.** Devices (IOMMU, DMA, accelerator and ray-tracing cores, interrupt controllers,
+  timers) are not in A or B: they are programs of `Instr` in `Core/Katalog/Rows/LibAB`, run as contexts, with their
+  tables as cells; a hardware row names a device's program. libAB is untrusted and proved.
+- **The outside is free in both**, and the hardware rows (with host fairness for progress) are the only
+  premises.
+- **After they are finished, the base is pinned by hash and stays unchanged.**
 
 ## 2. Rules of the base
 
@@ -99,11 +85,11 @@ machine changes what a leg speaks about without a reference step.
 Each step is done when the named theorems build on `dev`, `#print axioms` of each shows only the three standard
 axioms, and the guard (layout, standalone imports, pins) is green.
 
-1. **Base A.** Done: an abstract CPU with 26 step kinds, the per-step guarantees above, `Simulation`,
+1. **Base A.** Done: an abstract CPU with 25 step kinds, the per-step guarantees above, `Simulation`,
    `Realization`, one refutation and one independence theorem per guarantee. Fixed on the way: a new allocation
    zeroes its words; `Correct` is stated over the path taken and includes race freedom, budgets and progress
    without stuck states; a question is asked once.
-2. **Base B.** Done: 26 event kinds, 19 guarantees in `Consistent`, `guaranteesIndependent`, `everyEventOccurs`,
+2. **Base B.** Done: 25 event kinds, 20 guarantees in `Consistent`, `guaranteesIndependent`, `everyEventOccurs`,
    `nonVacuousB`. Fixed on the way: the nonce guarantee is value-based, a join needs an ended context, a revoke
    ends the life of its cell.
 3. **Generic building blocks.** Done: order obligations (`mark` of a point, `require` of a marked point; in B
@@ -124,29 +110,18 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    cells and counts the creation of a cell as its zeroing in both; only freed memory is reused and a free is
    handed to the reuse in B (quarantined or revoked memory is never reused); a spawned context starts in the
    domain its spawn names in B. Further differences show up as unprovable legs of the machine.
-6. **A directly in the machine** (with MK-22, subsystem by subsystem): the one machine carries `Ref.State` as a
-   component of `Zustand`, every step rule emits the `Ref.Step`s of its effects and applies them, so the legs of
-   A hold of the machine's own runs and `Realization.Correct` follows by construction. The completeness theorem
-   `MeldungVollstaendigAussage` (PERFECT-MODEL §8.4 item 3) shows that every component a guarantee speaks about
-   is a function of that reference state, so no effect on memory, authority, the outside, locks, clocks, clauses
-   or the low-level component is mapped to nothing.
-7. **B directly from the same runs:** every reference run the machine emits, read by `readB`, is a consistent
-   execution of B. The invariants proved earlier for `readB` (in git history) are reused.
-8. **Pins and goal shape.** Done: `Trusted/Reading` reads a run of A as an execution of B for every machine;
-   `Trusted/Goal` states `GabbroGoal L` for a model `L` (a realisation of A and the context of every step):
-   A correct, every run of an accepted program consistent in B, every accepted program refines its ideal
-   run, whose visible steps are exactly those that emit a step of A. Pinned: `GabbroGoal`, `IdealNonVacuous`,
-   `NonVacuousB`, `Realization.Correct` and the non-emptiness statements of A. Open: `gabbro_goal` for the
-   model of `core/` after step 6 and 7, done last, once that machine is complete.
-
-9. **Nothing reported, the outside free, hardware the only premise** (PERFECT-MODEL §8.6). Done in the
-   base: the state of a realisation is `Sys` (reference state and private control per context, projection
-   fixed); `Decl` holds every declaration a leg reads; the language on `Ref` (`Proofs/Ref/OnRef`) builds a
-   realisation from the unguarded moves of a language with a free outside and leaves only the checker's
-   obligations; every guarantee is stated for the accepted programs (all of them); `clause` names only its point, `bound` is gone
-   (limits measured from the state); `Faithful` in A and `rfShape` in B; `outsideFree` (every answer,
-   every outside write, a crash anywhere); `rows` the only premise of the guarantees, `fair` added for
-   progress; progress means a program context can step. Next: `R₀` from `Maschine` (§8.6 order b–e).
+6. **Nothing reported, the outside free, hardware the only premise.** Done: `Decl` holds every
+   declaration a leg reads; `clause` names only its point and the base evaluates it; memory limits are
+   measured from the state; `Faithful` in A and `ReadsFromReal` in B (both guarantees, not shape
+   conditions); crash consistency is the declared recovery invariant at any crash; every guarantee is
+   stated for exactly the accepted programs; `Realization` is the generic interface of a machine on
+   `Ref.State` with private control per context, free outside, `rows` and `fair` as the only premises.
+7. **The language on A and B.** Done: the shared instruction set `Instr`, its meaning in A (`Code`) and in
+   B (`Axiomatic/Thread`, `ExecutionOf` with the runtime axioms), the goal `GabbroGoal` over `CodeModel`,
+   and `cstep_faithful`.
+8. **`M₀`.** Open: the elaboration of every form of `core/` into code, the checker as rules, and the
+   proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–e); then the base and the goal are
+   pinned by hash.
 
 ## 5. Who writes what
 
