@@ -138,7 +138,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | lock (lk : Nat) (rank : Nat) : s.locks lk = none → Exec hw s c l d (.lock lk rank) (some (.lockAcquire c lk rank)) l.next
   | unlock (lk : Nat) : Exec hw s c l d (.unlock lk) (some (.lockRelease c lk)) l.next
   | ctEq (r : Reg) (a : Reg) (b : Reg) :
-      Exec hw s c l d (.ctEq r a b) (some (.ctEq c (l.cap a).loc (l.cap b).loc d))
+      Exec hw s c l d (.ctEq r a b) (some (.ctEq c (l.cap a) (l.cap b) d))
         (l.set r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
           (max (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next
   | mark (p : Nat) : Exec hw s c l d (.mark p) (some (.mark c p)) l.next

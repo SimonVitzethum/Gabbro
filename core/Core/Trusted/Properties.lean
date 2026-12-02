@@ -73,9 +73,7 @@ def memorySafeAt (s : State) : Step → Prop
   | .persist c via => Usable s c via
   | .revoke c via => Usable s c via
   | .protect c via _ => Usable s c via
-  | .ctEq _ a b _ =>
-      (∃ cell, s.cells a = some cell ∧ cell.state = .live) ∧
-        ∃ cell, s.cells b = some cell ∧ cell.state = .live
+  | .ctEq c a b _ => Usable s c a ∧ Usable s c b
   | _ => True
 
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it. -/

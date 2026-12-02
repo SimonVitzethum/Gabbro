@@ -30,7 +30,7 @@ theorem refAskProvenanceViolated : ∃ init steps, ¬ AskProvenance init steps :
   cases h
 
 theorem refConstTimeViolated : ∃ d init steps, ¬ ConstTime d init steps := by
-  let step : Step := .ctEq 0 1 2 9
+  let step : Step := .ctEq 0 ⟨1, 0, false, 0⟩ ⟨2, 0, false, 0⟩ 9
   let init : State := State.empty (fun _ => 0)
   refine ⟨5, init, [step], ?_⟩
   apply notAllSteps_of_notAt

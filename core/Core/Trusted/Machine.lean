@@ -96,7 +96,7 @@ inductive Step where
   /-- Register the question `qid` with the outside. -/
   | ask (c : Ctx) (qid : Nat)
     /-- Compare two cell values at a fixed, value-independent duration. -/
-  | ctEq (c : Ctx) (a b : Loc) (dur : Nat)
+  | ctEq (c : Ctx) (a b : Cap) (dur : Nat)
   /-- Shrink the rights of the handle `via`. -/
   | protect (c : Ctx) (via : Cap) (rights : Nat)
   /-- A memory-ordering fence; an event without a location. -/

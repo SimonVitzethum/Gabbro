@@ -9,7 +9,7 @@ namespace Gabbro.Core.Ref
 
 /-- Every constant duration is refuted by a comparison step with a different duration. -/
 theorem constTime_refutable (d : Nat) : ∃ init run, ¬ ConstTime d init run := by
-  let step : Step := .ctEq 0 1 2 (d + 1)
+  let step : Step := .ctEq 0 ⟨1, 0, false, 0⟩ ⟨2, 0, false, 0⟩ (d + 1)
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
@@ -17,7 +17,7 @@ theorem constTime_refutable (d : Nat) : ∃ init run, ¬ ConstTime d init run :=
   simp only [ctEqDurAt] at h
   omega
 
-/-- The constant-time counterexample violates exactly that guarantee: both cells are live,
+/-- The constant-time counterexample violates exactly that guarantee: both cells are live and held,
     the context runs, and every other step property holds vacuously for the comparison. -/
 theorem constTime_independent (d : Nat) :
     ∃ init run, ¬ ConstTime d init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
@@ -31,16 +31,19 @@ theorem constTime_independent (d : Nat) :
   let cell2 : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun _ => none, exec := false }
-  let step : Step := .ctEq 0 1 2 (d + 1)
+  let step : Step := .ctEq 0 ⟨1, 0, false, 0⟩ ⟨2, 0, false, 0⟩ (d + 1)
   let init : State :=
     { State.empty (fun _ => 0) with
-      cells := fun l => if l = 1 then some cell1 else if l = 2 then some cell2 else none }
+      cells := fun l => if l = 1 then some cell1 else if l = 2 then some cell2 else none
+      held := fun c => if c = 0 then [⟨1, 0, false, 0⟩, ⟨2, 0, false, 0⟩] else [] }
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [ctEqDurAt] at h
     omega
-  · exact allSteps_singleton_of init step ⟨⟨cell1, rfl, rfl⟩, ⟨cell2, rfl, rfl⟩⟩
+  · exact allSteps_singleton_of init step
+      ⟨⟨List.mem_cons.mpr (Or.inl rfl), cell1, rfl, rfl, rfl⟩,
+        ⟨List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl))), cell2, rfl, rfl, rfl⟩⟩
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
