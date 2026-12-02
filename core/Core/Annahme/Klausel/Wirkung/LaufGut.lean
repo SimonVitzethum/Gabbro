@@ -377,7 +377,8 @@ theorem vollGut_gleiche {code : List Befehl} {tab : List (Identifier × Nat × N
   · simpa only [hst, hfn] using hstapel
   · intro hnone
     have hnone_old : old.funktion = none := hfn.symm.trans hnone
-    rcases hbesucht hnone_old with ⟨fuel, rest, hrest, hsub⟩ | h
+    obtain ⟨-, hdisj⟩ := hbesucht hnone_old
+    rcases hdisj with ⟨fuel, rest, hrest, hsub⟩ | h
     · left
       rw [hpc]
       exact ⟨fuel, rest, hrest, hsub⟩
@@ -435,8 +436,14 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
         exact hgut.2.2
     · simpa only [hst', hfn', hfn] using hstapel
     · intro _
-      rw [hpc']
-      exact Or.inl hneu.2
+      refine ⟨?_, ?_⟩
+      · -- same definitions as the second conjunct
+        have hfg2 : FunktionenGut tab (s'.lokal c).funktionen := by
+          rw [hact]
+          exact hneu.1
+        exact hfg2
+      · rw [hpc']
+        exact Or.inl hneu.2
   · -- start step
     have hbeh := hbesucht hfn
     have hpar : ∃ fuel rest, parseStruktur code (s.lokal c).pc fuel = some rest ∧
