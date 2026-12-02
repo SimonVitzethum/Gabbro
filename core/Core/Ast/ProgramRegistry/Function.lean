@@ -144,7 +144,7 @@ theorem function_erfuellbar : functionJoint := by
   have validNone : ∀ t ∈ (none : Option WrittenType).toList, WrittenType.valid [] t := by
     intro t mem
     cases mem
-  let a : Surface.FunctionArgs [] := ⟨name, ordinaryName, [], none, validNone, none, .braces .done, List.nodup_nil, (by intro h; cases h), none⟩
+  let a : Surface.FunctionArgs [] := ⟨name, ordinaryName, [], none, validNone, none, .braces .done, List.nodup_nil, (by intro h; cases h), none, Gabbro.Core.Ast.FnVertrag.leer []⟩
   let E := form.einheit platform a
   let s₀ := (I.startzustand E start).2
   refine ⟨ctx, a, Ast.print (form.produktion.tree a), s₀,
