@@ -34,10 +34,10 @@ theorem writeFreeRest_append {a b : GridRest} :
   intro ha hb
   induction ha with
   | nil => simpa using hb
-  | op hw ht ih =>
-      exact WriteFreeRest.op hw (ih hb)
-  | branch hthen helse ht ih =>
-      exact WriteFreeRest.branch hthen helse (ih hb)
+  | op hw _ht ih =>
+      exact WriteFreeRest.op hw ih
+  | branch hthen helse _ht ih =>
+      exact WriteFreeRest.branch hthen helse ih
 
 theorem writeFreeRest_gridTagRest {b : PerfBody} {u : Bool} :
     perfBodyWrites b = [] → WriteFreeRest (gridTagRest b u) := by
