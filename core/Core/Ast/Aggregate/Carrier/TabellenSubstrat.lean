@@ -50,9 +50,13 @@ structure TabellenLayout where
   count : Nat
   deriving DecidableEq
 
-/-- A slot path names one slot of a table with `count` rows. -/
+/-- A slot path names one slot of a table with `count` rows. `generation` is a GHOST
+    (no run-time word): the generation of the slot the index was produced for. The checker
+    decides that no index outlives its slot (PERFECT-MODEL §8.3 point 2); the bound check
+    `gueltig` is unchanged. -/
 structure Slotpfad (count : Nat) where
   index : Nat
+  generation : Nat
   deriving DecidableEq
 
 /-- A slot path is valid exactly when its index is below the row count. -/
@@ -134,9 +138,10 @@ def Zeiger.gueltig {count : Nat} (z : Zeiger count) : Prop :=
 def Zeiger.ziel {count : Nat} (z : Zeiger count) : Nat :=
   z.pfad.index
 
-/-- Address formation needs a live table: the index with its bound proof. -/
-def zeigerAdress (index count : Nat) (h : index < count) : Zeiger count :=
-  ⟨⟨index⟩⟩
+/-- Address formation needs a live table: the index with its bound proof, bound to the
+    generation of the slot it names (ghost). -/
+def zeigerAdress (index count : Nat) (generation : Nat) (h : index < count) : Zeiger count :=
+  ⟨⟨index, generation⟩⟩
 
 /-- Traversal visits every domain element once, in order. It matches the `for`
     machinery: `forAnfang` with `0 .. count` counts exactly `count` steps. -/

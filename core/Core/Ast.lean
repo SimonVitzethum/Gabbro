@@ -71,6 +71,8 @@ public import Core.Ast.Aggregate.Types.CarrierIndexProofs
 public import Core.Ast.Aggregate.Types.CarrierIndexOptionProofs
 public import Core.Ast.Aggregate.Carrier.TableProofs
 public import Core.Ast.Aggregate.Carrier.TabellenSubstrat
+public import Core.Ast.Aggregate.Carrier.SlotZellen
+public import Core.Ast.Aggregate.Carrier.SlotObjekte
 public import Core.Ast.Aggregate.Carrier.Option.ConstructProofs
 public import Core.Ast.Aggregate.Carrier.Option.TestProofs
 public import Core.Ast.Aggregate.Carrier.Option.MatchProofs
