@@ -150,10 +150,12 @@ theorem sepRule5_erfuellbar : SepRule5ErfuellbarAussage := by
 
 /-- Rule 6 refused: retirement with an outstanding dispatch, and retirement with a handle
     still out. -/
+/-- A machine with a handle still out: retirement stays on `else busy`. -/
+def sepBusyMachine : SepMachine :=
+  ⟨⟨[], [⟨1, sepShadeName, 0⟩], [], [], 1⟩, default, ⟨[], [], []⟩,
+    [], [], [], [], [], []⟩
+
 theorem sepRule6_erfuellbar : SepRule6ErfuellbarAussage := by
-  refine ⟨⟨sepInitial, 5, by decide⟩, ?_⟩
-  refine ⟨_, _, ?_⟩
-  intro hout
-  simp only [retireReady, ModuleState.canRetire, hout, Bool.false_and]
+  refine ⟨⟨sepInitial, 5, by decide⟩, sepBusyMachine, 0, by decide⟩
 
 end Gabbro.Core.Ast.LowLevel.SeparateImages
