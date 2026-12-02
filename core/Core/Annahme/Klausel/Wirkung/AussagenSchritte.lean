@@ -121,7 +121,7 @@ theorem movesCall : MovesCallAussage := by
     | some m =>
         simp only [hm] at hok
         cases hok
-    | none => exact hm
+    | none => rfl
   exact pruefeMovesWeg_sound p f v hvertrag hmoves hok hmem
 
 def movesVertrag : Vertrag9 :=
@@ -153,7 +153,9 @@ theorem pruefeMovesVorhanden_sound (p : Programm9) (f : Identifier) (v : Vertrag
     ∃ b ∈ p.code, uebertraegt b = true := by
   simp only [pruefeMovesVorhanden, hvertrag] at hok
   cases hm : v.moves with
-  | none => simp only [hm] at hok
+  | none =>
+      simp only [hm] at hok
+      cases hok
   | some m =>
       simp only [hm] at hok
       exact List.any_eq_true.mp hok
