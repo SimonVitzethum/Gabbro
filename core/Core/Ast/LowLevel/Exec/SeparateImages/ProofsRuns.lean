@@ -236,8 +236,8 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             · intro mod' region' image' hmem
               simp only [List.mem_cons] at hmem
               rcases hmem with hmemEq | hmemRest
-              · have h2 : region' = region :=
-                  congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmemEq
+              · simp only [Prod.mk.injEq] at hmemEq
+                obtain ⟨_, h2, _⟩ := hmemEq
                 rw [h2]
                 have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
                     (.published auth pub)).authorities := by
@@ -271,10 +271,8 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             · intro mod' region' image' hmem
               simp only [List.mem_cons] at hmem
               rcases hmem with hmemEq | hmemRest
-              · have h2 : region' = region :=
-                  congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmemEq
-                have h3 : image' = image :=
-                  congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmemEq
+              · simp only [Prod.mk.injEq] at hmemEq
+                obtain ⟨_, h2, h3⟩ := hmemEq
                 rw [h2, h3]
                 exact hfmt
               · exact hc4 mod' region' image' hmemRest
@@ -445,8 +443,8 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
             rcases hmem with hmemEq | hmemRest
-            · have h2 : region' = region :=
-                congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmemEq
+            · simp only [Prod.mk.injEq] at hmemEq
+              obtain ⟨_, h2, _⟩ := hmemEq
               rw [h2]
               have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
                   (.published auth pub)).authorities := by
@@ -487,11 +485,9 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
               exact hc3 mod' hmret s hs.1
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
-            rcases hmem with hmemEq | hmemRest
-            · have h2 : region' = region :=
-                congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmemEq
-              have h3 : image' = image :=
-                congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmemEq
+              rcases hmem with hmemEq | hmemRest
+              · simp only [Prod.mk.injEq] at hmemEq
+                obtain ⟨_, h2, h3⟩ := hmemEq
                 rw [h2, h3]
                 exact hfmt
               · simp only [List.mem_filter] at hmemRest
