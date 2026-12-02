@@ -377,7 +377,9 @@ theorem vollGut_gleiche {code : List Befehl} {tab : List (Identifier × Nat × N
   · simpa only [hst, hfn] using hstapel
   · intro hnone
     have hnone_old : old.funktion = none := hfn.symm.trans hnone
-    obtain ⟨-, hdisj⟩ := hbesucht hnone_old
+    have hdisj : ((∃ fuel rest, parseStruktur code old.pc fuel = some rest ∧
+        ∀ e ∈ rest, e ∈ tab) ∨ code[old.pc]? = some .ende) :=
+      (hbesucht hnone_old).2
     rcases hdisj with ⟨fuel, rest, hrest, hsub⟩ | h
     · rw [hpc]
       exact ⟨fuel, rest, hrest, hsub⟩
