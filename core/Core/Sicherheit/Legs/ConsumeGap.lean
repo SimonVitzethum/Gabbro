@@ -77,7 +77,7 @@ theorem consumeChecked_gap : ConsumeCheckedRejectedAussage := by
     have hpos : (fun e : AntwortEreignis => e.context == c1.nummer) arrivalErr = true := by
       simp only [hctx, beq_self_eq_true]
     simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
-    rw [List.filter_cons_of_pos hpos, List.filter_nil]
+    rw [List.filter_cons_of_pos (p := fun e : AntwortEreignis => e.context == c1.nummer) (a := arrivalErr) (l := []) hpos, List.filter_nil]
   have w1_used : ConsumedAt middle1 last1 c1 arrivalErr :=
     ⟨w1_ready, (Zustand.verbrauch_lokal middle1 c1).2.1,
       fun d h => (Zustand.verbrauch_lokal middle1 c1).2.2 d h, rfl⟩
@@ -200,8 +200,7 @@ theorem consumeOrdered_gap : ConsumeOrderedRejectedAussage := by
     have hB : (fun e : AntwortEreignis => e.context == c0.nummer) arrivalB = true := by
       simp only [hctxB, beq_self_eq_true]
     simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
-    rw [List.filter_cons_of_pos hA, List.filter_cons_of_pos hB, List.filter_nil,
-      List.getElem?_cons_zero]
+    rw [List.filter_cons_of_pos (p := fun e : AntwortEreignis => e.context == c0.nummer) (a := arrivalA) (l := [arrivalB]) hA, List.filter_cons_of_pos (p := fun e : AntwortEreignis => e.context == c0.nummer) (a := arrivalB) (l := []) hB, List.filter_nil, List.getElem?_cons_zero]
   have w2_used : ConsumedAt midB last2 c0 arrivalA :=
     ⟨w2_ready, (Zustand.verbrauch_lokal midB c0).2.1,
       fun d h => (Zustand.verbrauch_lokal midB c0).2.2 d h, rfl⟩
@@ -335,7 +334,7 @@ theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
     have hpos : (fun e : AntwortEreignis => e.context == c1.nummer) arrivalOk1 = true := by
       simp only [hctxOk, beq_self_eq_true]
     simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
-    rw [List.filter_cons_of_pos hpos, List.filter_nil]
+    rw [List.filter_cons_of_pos (p := fun e : AntwortEreignis => e.context == c1.nummer) (a := arrivalOk1) (l := []) hpos, List.filter_nil]
   have used3 : ConsumedAt middle3 last3 c1 arrivalOk1 :=
     ⟨ready3, (Zustand.verbrauch_lokal middle3 c1).2.1,
       fun d h => (Zustand.verbrauch_lokal middle3 c1).2.2 d h, rfl⟩
