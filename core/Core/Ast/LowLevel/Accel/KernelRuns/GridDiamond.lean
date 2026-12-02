@@ -292,7 +292,7 @@ theorem gridDiamond_op_op (dispatch : AccelDispatchState)
                 evsA, memA) := by
             rw [hMemB'] at hrA ⊢
             rw [hEvA, hMemA'] at ⊢
-            rw [hissueA] at hrA ⊢
+            rw [hissueA] at ⊢
             exact hrA
           have hgetB' : gridGetLane (gridSetLane lanes i
               { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }) j = some laneB := by
