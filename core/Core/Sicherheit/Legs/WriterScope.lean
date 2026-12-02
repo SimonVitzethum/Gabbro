@@ -253,7 +253,8 @@ theorem cutExemptsHolder : InvariantenAmSchnitt EH zH := by
 def WriterScopeNichtTrivialAussage : Prop :=
   ∃ (E : Laufkonstruktion.Modell) (s : Laufkonstruktion.Zustand),
     InvariantenAmSchnitt E s ∧
-    ∃ i d, E.invarianten[i]? = some d ∧ ¬ d.gilt s
+    ∃ (i : Nat) (d : Invariante Unit Laufkonstruktion.Zustand),
+      E.invarianten[i]? = some d ∧ ¬ d.gilt s
 
 theorem writerScope_nichtTrivial : WriterScopeNichtTrivialAussage := by
   exact ⟨EH, zH, cutExemptsHolder, 0, invFalse, rfl, id⟩
