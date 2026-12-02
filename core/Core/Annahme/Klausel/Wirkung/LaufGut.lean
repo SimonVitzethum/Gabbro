@@ -483,7 +483,6 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
       cases hrek : (s.lokal c).funktionen.find? (fun f =>
           !f.misstAbstieg && Funktion.rekursiv (s.lokal c).funktionen f) with
       | none =>
-          dsimp only at hact
           cases hbad : ((s.lokal c).funktionen.flatMap Funktion.ruft).find? (fun call =>
               !(call.passt (s.lokal c).funktionen)) with
           | none =>
@@ -642,7 +641,6 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
               dsimp only at hact
               exact halt_erhalt _ (by rw [hact]; rfl)
       | some f =>
-          dsimp only at hact
           exact halt_erhalt _ (by rw [hact]; rfl)
     · simp only [hnod, not_false, if_true] at hact
       exact halt_erhalt _ (by rw [hact]; rfl)
