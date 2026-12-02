@@ -12,36 +12,65 @@ open Gabbro.Core.Ast.LowLevel.PerfCells
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
 open Gabbro.Core.Katalog
 
-/-- Lane identities are pairwise distinct in a well-formed grid. -/
+/-- Lane identities are pairwise distinct in a well-formed grid: different
+    indices hold lanes with different identities. -/
 def gridIdsDistinct (lanes : List GridLane) : Prop :=
-  ∀ a ∈ lanes, ∀ b ∈ lanes, a.id = b.id → a = b
+  ∀ i j : Nat, i ≠ j → ∀ a b : GridLane,
+    gridGetLane lanes i = some a → gridGetLane lanes j = some b →
+    a.id ≠ b.id
 
 /-- Replacing a lane by one with the same identity keeps distinctness. -/
 theorem gridIdsDistinct_set (lanes : List GridLane) (i : Nat)
     (old x : GridLane) :
     gridIdsDistinct lanes → gridGetLane lanes i = some old → x.id = old.id →
     gridIdsDistinct (gridSetLane lanes i x) := by
-  intro hdist hget hid a ha b hb hab
-  rcases gridSetLane_mem lanes i x a ha with rfl | ha'
-  · rcases gridSetLane_mem lanes i x b hb with rfl | hb'
-    · rfl
-    · have hold := gridGetLane_mem lanes i old hget
-      have haid : x.id = b.id := hab
-      rw [hid] at haid
-      have heq := hdist old hold b hb' haid
-      rw [heq]
-      have hlen := gridGetLane_some_length lanes i old hget
+  intro hdist hget hid i' j' hne a b ha hb
+  by_cases hi' : i' = i <;> by_cases hj' : j' = i
+  · subst hi'
+    subst hj'
+    exact (hne rfl).elim
+  · subst hj'
+    have hlen := gridGetLane_some_length lanes i old hget
+    have hbx : b = x := by
       have hsame := gridGetLane_setLane_same lanes i x hlen
-      rw [hid] at hsame
-      rw [hget] at hsame
-      cases hsame
-      rfl
-  · rcases gridSetLane_mem lanes i x b hb with rfl | hb'
-    · have hold := gridGetLane_mem lanes i old hget
-      have haid : a.id = x.id := hab
-      rw [hid] at haid
-      exact hdist a ha' old hold haid
-    · exact hdist a ha' b hb' hab
+      rw [hsame] at hb
+      exact Option.some_inj.mp hb.symm
+    subst hbx
+    have ha' : gridGetLane lanes i' = some a := by
+      have hother := gridGetLane_setLane_other lanes i i' x
+        (fun heq => hi' heq.symm)
+      rw [hother] at ha
+      exact ha
+    have hlt := hdist i' i hi' a old ha' hget
+    rw [hid]
+    exact hlt
+  · subst hi'
+    have hlen := gridGetLane_some_length lanes i old hget
+    have hax : a = x := by
+      have hsame := gridGetLane_setLane_same lanes i x hlen
+      rw [hsame] at ha
+      exact Option.some_inj.mp ha.symm
+    subst hax
+    have hb' : gridGetLane lanes j' = some b := by
+      have hother := gridGetLane_setLane_other lanes i j' x
+        (fun heq => hj' heq.symm)
+      rw [hother] at hb
+      exact hb
+    have hne' : i ≠ j' := fun heq => hj' heq.symm
+    have hlt := hdist i j' hne' old b hget hb'
+    rw [hid]
+    exact hlt
+  · have ha' : gridGetLane lanes i' = some a := by
+      have hother := gridGetLane_setLane_other lanes i i' x
+        (fun heq => hi' heq.symm)
+      rw [hother] at ha
+      exact ha
+    have hb' : gridGetLane lanes j' = some b := by
+      have hother := gridGetLane_setLane_other lanes i j' x
+        (fun heq => hj' heq.symm)
+      rw [hother] at hb
+      exact hb
+    exact hdist i' j' hne a b ha' hb'
 
 /-- A non-waiting operation head carries no joint instruction. -/
 theorem gridOpHead_notJoint (instr : PerfCellInstruction) (u : Bool) :
@@ -153,7 +182,7 @@ theorem gridSingleStep_some_op (dispatch : AccelDispatchState)
               gridSingleStep_ofNoneAux dispatch spaceOf lane mem haux
             rw [hnone] at h
             cases h
-          · refine ⟨instr, u, tail, hrest, ?_⟩
+          · refine ⟨instr, u, tail, rfl, ?_⟩
             cases hwt : isWaitingHead ((.op instr, u)) with
             | true => exact (hwait hwt).elim
             | false => rfl
@@ -228,17 +257,31 @@ theorem gridDeviceAdvance_id (dispatch : AccelDispatchState)
 theorem gridIdsDistinct_map (f : GridLane → GridLane) (lanes : List GridLane) :
     (∀ lane, (f lane).id = lane.id) → gridIdsDistinct lanes →
     gridIdsDistinct (lanes.map f) := by
-  intro hfid hdist a ha b hb hab
-  obtain ⟨a₀, ha₀, rfl⟩ := List.mem_map.mp ha
-  obtain ⟨b₀, hb₀, rfl⟩ := List.mem_map.mp hb
-  have hid : a₀.id = b₀.id := by
-    have haid := hfid a₀
-    have hbhid := hfid b₀
-    rw [haid] at hab
-    rw [hbhid] at hab
-    exact hab
-  have heq := hdist a₀ ha₀ b₀ hb₀ hid
-  rw [heq]
+  intro hfid hdist i j hne a b ha hb
+  cases hAi : gridGetLane lanes i with
+  | none =>
+      rw [gridGetLane_map, hAi, Option.map_none] at ha
+      cases ha
+  | some a₀ =>
+      cases hBj : gridGetLane lanes j with
+      | none =>
+          rw [gridGetLane_map, hBj, Option.map_none] at hb
+          cases hb
+      | some b₀ =>
+          have ha0 : a = f a₀ := by
+            have h1 : ((gridGetLane lanes i).map f) = some (f a₀) := by
+              rw [hAi]
+              rfl
+            rw [gridGetLane_map, h1] at ha
+            exact (Option.some_inj.mp ha).symm
+          have hb0 : b = f b₀ := by
+            have h1 : ((gridGetLane lanes j).map f) = some (f b₀) := by
+              rw [hBj]
+              rfl
+            rw [gridGetLane_map, h1] at hb
+            exact (Option.some_inj.mp hb).symm
+          rw [ha0, hb0, hfid, hfid]
+          exact hdist i j hne a₀ b₀ hAi hBj
 
 /-- A group advance outside the group leaves the lane alone. -/
 theorem gridGroupAdvance_outside (dispatch : AccelDispatchState)

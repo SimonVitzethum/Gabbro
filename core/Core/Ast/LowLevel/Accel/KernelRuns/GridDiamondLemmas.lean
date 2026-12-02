@@ -34,7 +34,7 @@ theorem gridSingleStep_branch_rest (dispatch : AccelDispatchState)
   | cons head tail =>
       rcases head with ⟨stmt, u⟩
       cases stmt with
-      | branch cond thenB elseB => exact ⟨cond, thenB, elseB, u, tail, hrest⟩
+      | branch cond thenB elseB => exact ⟨cond, thenB, elseB, u, tail, rfl⟩
       | op instr =>
           by_cases hwait : isWaitingHead ((.op instr, u)) = true
           · have haux : gridSingleStepAux dispatch spaceOf lane.id
