@@ -177,8 +177,7 @@ theorem sepLinkCompose : SepLinkComposeAussage := by
 
 theorem sepNoWritableDispatch : SepNoWritableDispatchAussage := by
   intro m device code args fence m' out slot hstep hout hslot
-  exact ⟨slot, hslot, sepStep_dispatch_clean m device code args fence m' out slot
-    hstep hout hslot⟩
+  exact sepStep_dispatch_clean m device code args fence m' out slot hstep hout hslot
 
 theorem sepNoDispatchAfterUnload : SepNoDispatchAfterUnloadAussage := by
   refine ⟨?_, ?_⟩
@@ -204,7 +203,7 @@ theorem sepRuns_erfuellbar : SepRunsErfuellbarAussage := by
     simp [sepWitnessSteps]
   refine ⟨⟨sepWitnessMachine, sepWitnessSteps, sepWitnessFinal, sepWitness_genuine,
     sepWitness_run, sepWitness_checks, ?_, ?_, ?_⟩, ?_⟩
-  · exact ⟨sepWitnessLoad, hmemLoad, _, _, _, _, _, _, _, _, _, rfl⟩
+  · exact ⟨sepWitnessLoad, hmemLoad, _, _, _, _, _, _, _, _, _, _, rfl⟩
   · exact ⟨.dispatch 0 0 0 3, hmemDispatch, _, _, _, _, rfl⟩
   · exact ⟨.unload 0, hmemUnload, _, rfl⟩
   · exact ⟨sepInitial, 0, sepInitial, .busy, rfl, rfl⟩
