@@ -234,7 +234,7 @@ theorem brauchtVC_foldl_mem (eintraege : List VertragEintrag) :
   intro sites init
   induction sites generalizing init with
   | nil =>
-      intro out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
+      intro init out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       exact (List.not_mem_nil hmem).elim
   | cons hd tl ih =>
       intro init out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
