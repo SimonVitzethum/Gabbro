@@ -138,6 +138,8 @@ structure State where
   unpersisted : List (Ctx × Loc)
   received : List (Ctx × Msg)
   written : List Loc
+  /-- The contexts that run: context 0 from the start, every other one from its spawn on. -/
+  started : Ctx → Bool := fun c => decide (c = 0)
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
@@ -198,7 +200,7 @@ def Step.apply (s : State) : Step → State
   | .quarantine _ via =>
       { s with cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
   | .endCtx c => { s with ended := upd s.ended c true }
-  | .spawn _ c' d => { s with dom := upd s.dom c' d }
+  | .spawn _ c' d => { s with dom := upd s.dom c' d, started := upd s.started c' true }
   | .join .. => s
   | .switchDomain c d => { s with dom := upd s.dom c d }
   | .clockRead .. => s

@@ -1,0 +1,99 @@
+module
+
+public import Core.Trusted.Event
+
+/-
+  The instruction set of the language, shared by the two base machines as syntax only. Every form of the
+  language is elaborated into code of these instructions; machine A executes it operationally
+  (`Code`), machine B executes it independently as a relation between code and event lists
+  (`Axiomatic/Thread`). Nothing here gives an instruction a meaning except the arithmetic of `ArithOp`.
+  Registers hold numbers, handle registers hold handles, message registers hold received answers.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- A register index. -/
+abbrev Reg := Nat
+
+/-- The arithmetic of the instruction set. -/
+inductive ArithOp where
+  | add
+  | sub
+  | mul
+  | div
+  | mod
+  | eq
+  | lt
+  | land
+  | lor
+  deriving DecidableEq
+
+/-- The value of an arithmetic operation on two numbers. -/
+def ArithOp.eval : ArithOp → Nat → Nat → Nat
+  | .add, a, b => a + b
+  | .sub, a, b => a - b
+  | .mul, a, b => a * b
+  | .div, a, b => a / b
+  | .mod, a, b => a % b
+  | .eq, a, b => if a = b then 1 else 0
+  | .lt, a, b => if a < b then 1 else 0
+  | .land, a, b => Nat.land a b
+  | .lor, a, b => Nat.lor a b
+
+/-- One instruction. `kind` of an allocation is `0` data, `1` key, `2` nonce. An access addresses the
+    word at the handle's base plus the offset register. `auth` and `algo` name message registers. -/
+inductive Instr where
+  | const (r : Reg) (n : Nat)
+  | arith (o : ArithOp) (r a b : Reg)
+  | jump (t : Nat)
+  /-- Go to `t` when register `r` is not zero, else to the next instruction. -/
+  | branch (r : Reg) (t : Nat)
+  /-- Allocate a cell of `size` words; the handle goes to handle register `k`. -/
+  | alloc (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+  | free (k : Reg)
+  | load (r k off : Reg) (order : Order) (ty width : Nat)
+  | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg)
+  /-- Read the word into `r` and write `v` in one access. -/
+  | swap (r k off v : Reg) (order : Order) (ty width : Nat)
+  | fence (order : Order)
+  | send (qid payload : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg)
+  | ask (qid : Reg)
+  /-- The newest answer to question `qid` this context received, into message register `m`. -/
+  | take (m qid : Reg)
+  /-- Pass the handle of register `k` to the context named by register `to`. -/
+  | grant (k to : Reg) (auth : Option Reg)
+  /-- The `i`-th handle this context holds, into handle register `k`. -/
+  | pick (k i : Reg)
+  | quarantine (k : Reg)
+  | revoke (k : Reg)
+  | erase (k : Reg)
+  | persist (k : Reg)
+  | protect (k rights : Reg)
+  /-- Start the context named by register `c` in domain `d`; it runs from its entry point. -/
+  | spawn (c : Reg) (d : Nat)
+  /-- Wait for the end of the context named by register `c`. -/
+  | join (c : Reg)
+  /-- End this context. -/
+  | stop
+  | switchDomain (d : Nat)
+  | clock (r : Reg)
+  | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg)
+  | wrap (key dest : Reg)
+  /-- Acquire lock `l` at rank `rank`; waiting for a held lock is no step. -/
+  | lock (l rank : Nat)
+  | unlock (l : Nat)
+  /-- Compare the first words of the cells of handles `a` and `b` in fixed time; `1` into `r` if equal. -/
+  | ctEq (r a b : Reg)
+  | mark (p : Nat)
+  | require (p : Nat)
+  /-- The declared clause `id` is due here. -/
+  | clause (id : Nat)
+
+/-- Code: an instruction at each address, and the entry address of every context. -/
+structure Code where
+  instr : Nat → Option Instr
+  entry : Ctx → Nat
+
+end Gabbro.Core.Ref

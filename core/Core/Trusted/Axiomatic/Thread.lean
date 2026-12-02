@@ -1,0 +1,206 @@
+module
+
+public import Core.Trusted.Instr
+public import Core.Trusted.Axiomatic.Consistent
+
+/-
+  Machine B executes code too, without machine A. An execution of a program is an event graph whose every
+  context follows the code from its entry: the events of a context, in program order, are the events its
+  instructions produce, with every choice the code leaves open read off the graph — a load returns the value
+  of the write it reads from (zero when it names none), a picked handle is one the context holds there, a
+  taken answer is the newest answer of its question the context received. Answers may arrive at any point,
+  and a crash restarts context 0. Outside parties write any word of any cell they hold. The runtime of the
+  language is part of what an execution is: allocations take fresh ranges and generations, reads come from
+  real writes and see no overwritten value, a lock is held by one context at a time, and an answer answers
+  a question that was asked. Nothing else is assumed; every guarantee of `Consistent` is then a claim about
+  the program.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- The control of one context in B: its address and registers; a message register holds the event
+    index of an answer together with the answer. -/
+structure TCtl where
+  pc : Nat
+  reg : Reg → Nat
+  cap : Reg → Handle
+  msg : Reg → Option (Nat × Message)
+
+/-- The handle an empty handle register holds. -/
+def noHandle : Handle := ⟨0, 0, false, 0⟩
+
+/-- The control of context `c` at its entry. -/
+def TCtl.init (code : Code) (c : Ctx) : TCtl :=
+  ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none⟩
+
+/-- The next address. -/
+def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
+
+/-- Set a number register. -/
+def TCtl.put (t : TCtl) (r : Reg) (v : Nat) : TCtl :=
+  { t with reg := fun q => if q = r then v else t.reg q }
+
+/-- The cell kind of an allocation from its number. -/
+def cellKindOf : Nat → CellKind
+  | 0 => .data
+  | 1 => .key
+  | _ => .nonce
+
+/-- The answer event index an authorising message register names. -/
+def TCtl.authOf (t : TCtl) (a : Option Reg) : Option Nat :=
+  a.bind fun m => (t.msg m).map Prod.fst
+
+/-- The value a read event `i` at `l` returns: the value of the write it reads from, or zero. -/
+def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
+  match rf with
+  | none => v = 0
+  | some w => ∃ h e a d, x.event w = some (.access h e a d) ∧ e.value = v
+
+/-- `w` is a write of `l` that event `i` can still see: no other write of `l` lies between them in
+    happens-before. -/
+def Execution.Latest (x : Execution) (w i l : Nat) : Prop :=
+  x.WritesAt w l ∧ Hb x w i ∧ ∀ w', x.WritesAt w' l → Hb x w w' → ¬ Hb x w' i
+
+/-- A nonce value seen at event `i` in the word `l`: the value of a write still visible there, or zero
+    when none is. -/
+def NonceValue (x : Execution) (i l v : Nat) : Prop :=
+  (∃ w h e a d, x.Latest w i l ∧ x.event w = some (.access h e a d) ∧ e.value = v) ∨
+  ((∀ w, ¬ (x.WritesAt w l ∧ Hb x w i)) ∧ v = 0)
+
+/-- An instruction step of context `c` that produces no event; `n` is the index of the context's next
+    event (or the size of the run). -/
+inductive Silent (x : Execution) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl → Prop where
+  | const (r : Reg) (v : Nat) : Silent x c n t (.const r v) (t.put r v).next
+  | arith (o : ArithOp) (r a b : Reg) : Silent x c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b))).next
+  | jump (k : Nat) : Silent x c n t (.jump k) { t with pc := k }
+  | branchTaken (r : Reg) (k : Nat) : t.reg r ≠ 0 → Silent x c n t (.branch r k) { t with pc := k }
+  | branchNext (r : Reg) (k : Nat) : t.reg r = 0 → Silent x c n t (.branch r k) t.next
+  | take (m q : Reg) (j : Nat) (msg : Message) :
+      x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n →
+      (∀ j' msg', x.event j' = some (.recv c msg') → msg'.qid = t.reg q → Hb x j' n → j' = j ∨ Hb x j' j) →
+      Silent x c n t (.take m q) { t with msg := fun r => if r = m then some (j, msg) else t.msg r, pc := t.pc + 1 }
+  | takeNone (m q : Reg) :
+      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → ¬ Hb x j n) →
+      Silent x c n t (.take m q) { t with msg := fun r => if r = m then none else t.msg r, pc := t.pc + 1 }
+  | pick (k i : Reg) (h : Handle) :
+      x.Holds c h n → Silent x c n t (.pick k i) { t with cap := fun r => if r = k then h else t.cap r, pc := t.pc + 1 }
+
+/-- An instruction step of context `c` that produces the event `e` at index `i`. -/
+inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : TCtl) : Instr → Ev → TCtl → Prop where
+  | alloc (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+      (base gen owner : Nat) :
+      x.DomainAt c i owner →
+      Emits x dur c i t (.alloc k size label kind purpose layout exec)
+        (.alloc c base (t.reg size) gen owner label (cellKindOf kind) purpose (dur (.alloc k size label kind purpose layout exec)))
+        { t with cap := fun r => if r = k then ⟨base, gen, true, 0⟩ else t.cap r, pc := t.pc + 1 }
+  | free (k : Reg) : Emits x dur c i t (.free k) (.free c (t.cap k) (dur (.free k))) t.next
+  | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v : Nat) :
+      ReadValue x rf v →
+      Emits x dur c i t (.load r k off order ty width)
+        (.access (t.cap k) ⟨c, .read, (t.cap k).base + t.reg off, order, v, rf, width, ty⟩ none
+          (dur (.load r k off order ty width)))
+        (t.put r v).next
+  | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg) :
+      Emits x dur c i t (.store k off v order ty width auth)
+        (.access (t.cap k) ⟨c, .write, (t.cap k).base + t.reg off, order, t.reg v, none, width, ty⟩
+          (t.authOf auth) (dur (.store k off v order ty width auth)))
+        t.next
+  | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old : Nat) :
+      ReadValue x rf old →
+      Emits x dur c i t (.swap r k off v order ty width)
+        (.access (t.cap k) ⟨c, .rmw, (t.cap k).base + t.reg off, order, t.reg v, rf, width, ty⟩ none
+          (dur (.swap r k off v order ty width)))
+        (t.put r old).next
+  | fence (order : Order) : Emits x dur c i t (.fence order) (.fence c order) t.next
+  | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) :
+      Emits x dur c i t (.send q p label channel released auth)
+        (.send c ⟨t.reg q, label, t.reg p⟩ channel released (t.authOf auth)) t.next
+  | ask (q : Reg) : Emits x dur c i t (.ask q) (.ask c (t.reg q)) t.next
+  | grant (k to : Reg) (auth : Option Reg) :
+      Emits x dur c i t (.grant k to auth) (.grant c (t.reg to) (t.cap k) (t.authOf auth)) t.next
+  | quarantine (k : Reg) : Emits x dur c i t (.quarantine k) (.quarantine c (t.cap k)) t.next
+  | revoke (k : Reg) : Emits x dur c i t (.revoke k) (.revoke c (t.cap k)) t.next
+  | erase (k : Reg) : Emits x dur c i t (.erase k) (.erase c (t.cap k)) t.next
+  | persist (k : Reg) : Emits x dur c i t (.persist k) (.persist c (t.cap k)) t.next
+  | protect (k rights : Reg) : Emits x dur c i t (.protect k rights) (.protect c (t.cap k) (t.reg rights)) t.next
+  | spawn (r : Reg) (d : Nat) : Emits x dur c i t (.spawn r d) (.spawn c (t.reg r) d) t.next
+  | join (r : Reg) : Emits x dur c i t (.join r) (.join c (t.reg r)) t.next
+  | switchDomain (d : Nat) : Emits x dur c i t (.switchDomain d) (.switchDomain c d) t.next
+  | clock (r : Reg) (v : Nat) : Emits x dur c i t (.clock r) (.clockRead c v) (t.put r v).next
+  | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) (nv : Option (Loc × Nat)) :
+      (match nonce, nv with
+        | none, none => True
+        | some r, some (l, v) => l = t.reg r ∧ NonceValue x i l v
+        | _, _ => False) →
+      Emits x dur c i t (.crypto key nonce purpose algo)
+        (.crypto c (t.cap key) nv purpose (t.authOf algo) (dur (.crypto key nonce purpose algo))) t.next
+  | wrap (key dest : Reg) : Emits x dur c i t (.wrap key dest) (.wrap c (t.cap key) (t.reg dest)) t.next
+  | lock (l rank : Nat) : Emits x dur c i t (.lock l rank) (.lockAcquire c l rank) t.next
+  | unlock (l : Nat) : Emits x dur c i t (.unlock l) (.lockRelease c l) t.next
+  | ctEq (r a b : Reg) (v : Nat) :
+      Emits x dur c i t (.ctEq r a b) (.ctEq c (t.cap a).base (t.cap b).base (dur (.ctEq r a b))) (t.put r v).next
+  | mark (p : Nat) : Emits x dur c i t (.mark p) (.mark c p) t.next
+  | require (p : Nat) : Emits x dur c i t (.require p) (.require c p) t.next
+  | clause (id : Nat) : Emits x dur c i t (.clause id) (.clause c id) t.next
+
+/-- The index of the next event of a list, or the size of the run when there is none. -/
+def nextIndex (x : Execution) : List (Nat × Ev) → Nat
+  | [] => x.size
+  | (i, _) :: _ => i
+
+/-- Context `c` with control `t` follows the code through the indexed events `evs`. -/
+inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat) (c : Ctx) : TCtl → List (Nat × Ev) → Prop where
+  /-- A context may stop producing events at any point. -/
+  | done (t : TCtl) : Thread x code dur c t []
+  | silent {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} :
+      code.instr t.pc = some ins → Silent x c (nextIndex x evs) t ins t' → Thread x code dur c t' evs →
+      Thread x code dur c t evs
+  | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} :
+      code.instr t.pc = some ins → Emits x dur c i t ins e t' → Thread x code dur c t' evs →
+      Thread x code dur c t ((i, e) :: evs)
+  /-- The context ends; nothing of it follows but answers that still arrive. -/
+  | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
+      code.instr t.pc = some .stop → (∀ p ∈ evs, ∃ m, p.2 = .recv c m) →
+      Thread x code dur c t ((i, .endCtx c) :: evs)
+  /-- An answer arrives. -/
+  | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
+      Thread x code dur c t evs → Thread x code dur c t ((i, .recv c m) :: evs)
+  /-- A crash restarts context 0. -/
+  | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
+      c = 0 → Thread x code dur c (TCtl.init code c) evs → Thread x code dur c t ((i, .crash) :: evs)
+
+/-- `evs` lists the events of context `c` with their indices, in program order. -/
+def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=
+  (∀ i e, x.event i = some e → e.ctx = c → (i, e) ∈ evs) ∧ (∀ p ∈ evs, x.event p.1 = some p.2 ∧ p.2.ctx = c) ∧
+  evs.Pairwise fun p q => x.po p.1 q.1
+
+/-- The runtime of the language as part of an execution: allocations are fresh in range and generation,
+    reads see no overwritten write, a lock has one holder, answers answer asked questions. -/
+structure Runtime (x : Execution) : Prop where
+  disjoint : Disjoint x
+  freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂, a ≠ b →
+    x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁) → x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂) → False
+  readsFrom : ReadsFromReal x
+  coherent : ∀ j h e a d w, x.event j = some (.access h e a d) → e.rf = some w →
+    ∀ w', x.WritesAt w' e.loc → Hb x w w' → ¬ Hb x w' j
+  lockExclusive : LockExclusive x
+  asked : AskProvenance x
+
+/-- `x` is an execution of the code `code` in B under the durations `dur`, with outside parties `outside`
+    and starting domains `dom0`: every context of the program follows the code from its entry (a context
+    other than 0 only after a spawn of it), outside parties only write cells they hold, and the runtime
+    holds. -/
+def ExecutionOf (code : Code) (dur : Instr → Nat) (outside : Ctx → Bool) (dom0 : Ctx → Nat)
+    (x : Execution) : Prop :=
+  x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
+  ∀ c, ∃ evs, x.EventsOf c evs ∧
+    (outside c = false → Thread x code dur c (TCtl.init code c) evs ∧
+      (c ≠ 0 → ∀ p ∈ evs, ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧
+    (outside c = true → ∀ p ∈ evs, ∃ h e, p.2 = .access h e none 0 ∧ e.kind = .write ∧ e.order = .rlx ∧
+      x.Holds c h p.1)
+
+end Gabbro.Core.Axiomatic

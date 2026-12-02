@@ -1,0 +1,186 @@
+module
+
+public import Core.Trusted.Instr
+public import Core.Trusted.Realization
+
+/-
+  Machine A executes code. The state of a run is the reference state together with the control of every
+  context: its address and its registers. Every instruction has one fixed meaning: it performs at most
+  one reference step, the step the instruction names with the values in its registers, and moves the
+  address on. Nothing is guarded: an access through a handle the context does not hold, a lock taken at a
+  wrong rank, a key read as data — each is executed and shows as a violated guarantee of its step. The
+  runtime parts of the language are fixed here too: an allocation takes an address range that overlaps no
+  cell still in use, a load returns the current word (sequentially consistent) and names the write it
+  read when that write still holds the word, and a lock is taken only when it is free. The outside acts
+  freely between any two steps: it answers every asked question with any payload, an outside party writes
+  any word of any cell it holds a writable handle to, and a crash restarts every context while the
+  memory falls back to its durable contents. Durations are the hardware's: a run is taken under one
+  assignment `dur` of durations to instructions.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- The control of one context: its address and its registers. -/
+structure Ctl where
+  pc : Nat
+  reg : Reg → Nat
+  cap : Reg → Cap
+  msg : Reg → Option Msg
+
+/-- The handle an empty handle register holds; it names no allocation. -/
+def noCap : Cap := { loc := 0, gen := 0, write := false }
+
+/-- The control of context `c` at its entry. -/
+def Ctl.init (code : Code) (c : Ctx) : Ctl :=
+  { pc := code.entry c, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none }
+
+/-- Continue at the next address. -/
+def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
+
+/-- Set a register. -/
+def Ctl.set (l : Ctl) (r : Reg) (v : Nat) : Ctl := { l with reg := upd l.reg r v }
+
+/-- Put a handle into a handle register and continue at the next address. -/
+def Ctl.withCap (l : Ctl) (k : Reg) (cap : Cap) : Ctl := { l with cap := upd l.cap k cap, pc := l.pc + 1 }
+
+/-- The kind of an allocation from its number. -/
+def kindOf : Nat → Kind
+  | 0 => .data
+  | 1 => .key
+  | _ => .nonce
+
+/-- The index of the last event that writes `l`, if any. -/
+def lastWriteAt (es : List Event) (l : Loc) : Option Nat :=
+  (List.range es.length).reverse.find? fun i =>
+    match es[i]? with
+    | some e => e.kind.writes && decide (e.loc = l)
+    | none => false
+
+/-- The write a load of `l` reads from: the last write of `l`, while it still holds the current word. -/
+def readsFrom (s : State) (l : Loc) : Option Nat :=
+  match lastWriteAt s.events l with
+  | some i => if (s.events[i]?.map Event.value) = some (s.word l) then some i else none
+  | none => none
+
+/-- The newest answer to question `q` that context `c` received. -/
+def newestReceived (s : State) (c : Ctx) (q : Nat) : Option Msg :=
+  ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = q)).getLast?).map Prod.snd
+
+/-- The address an access through handle register `k` and offset register `off` names. -/
+def Ctl.addr (l : Ctl) (k off : Reg) : Loc := (l.cap k).loc + l.reg off
+
+/-- The meaning of one instruction of context `c` with control `l` in reference state `s`: the reference
+    step it performs (`none`: no step) and the control after it. `d` is the hardware's duration of the
+    instruction. -/
+inductive Exec (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step → Ctl → Prop where
+  | const (r : Reg) (n : Nat) : Exec s c l d (.const r n) none (l.set r n).next
+  | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec s c l d (.arith o r a b) none (l.set r (o.eval (l.reg a) (l.reg b))).next
+  | jump (t : Nat) : Exec s c l d (.jump t) none { l with pc := t }
+  | branchTaken (r : Reg) (t : Nat) : l.reg r ≠ 0 → Exec s c l d (.branch r t) none { l with pc := t }
+  | branchNext (r : Reg) (t : Nat) : l.reg r = 0 → Exec s c l d (.branch r t) none l.next
+  | alloc (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat) :
+      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
+      Exec s c l d (.alloc k size label kind purpose layout exec)
+        (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
+        (l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true, 0⟩)
+  | free (k : Reg) : Exec s c l d (.free k) (some (.free c (l.cap k) d)) l.next
+  | load (r : Reg) (k : Reg) (off : Reg) (order : Order) (ty : Nat) (width : Nat) :
+      Exec s c l d (.load r k off order ty width)
+        (some (.access c (l.cap k) ⟨c, .read, l.addr k off, order, s.word (l.addr k off),
+          readsFrom s (l.addr k off), width, ty⟩ none d))
+        (l.set r (s.word (l.addr k off))).next
+  | store (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) (auth : Option Reg) :
+      Exec s c l d (.store k off v order ty width auth)
+        (some (.access c (l.cap k) ⟨c, .write, l.addr k off, order, l.reg v, none, width, ty⟩
+          (auth.bind l.msg) d))
+        l.next
+  | swap (r : Reg) (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) :
+      Exec s c l d (.swap r k off v order ty width)
+        (some (.access c (l.cap k) ⟨c, .rmw, l.addr k off, order, l.reg v, readsFrom s (l.addr k off),
+          width, ty⟩ none d))
+        (l.set r (s.word (l.addr k off))).next
+  | fence (order : Order) : Exec s c l d (.fence order) (some (.fence c order)) l.next
+  | send (qid : Reg) (payload : Reg) (label : Nat) (channel : Nat) (released : Bool) (auth : Option Reg) :
+      Exec s c l d (.send qid payload label channel released auth)
+        (some (.send c ⟨l.reg qid, label, l.reg payload⟩ channel released (auth.bind l.msg))) l.next
+  | ask (qid : Reg) : Exec s c l d (.ask qid) (some (.ask c (l.reg qid))) l.next
+  | take (m : Reg) (qid : Reg) :
+      Exec s c l d (.take m qid) none { l with msg := upd l.msg m (newestReceived s c (l.reg qid)), pc := l.pc + 1 }
+  | grant (k : Reg) (to : Reg) (auth : Option Reg) : Exec s c l d (.grant k to auth) (some (.grant c (l.reg to) (l.cap k) (auth.bind l.msg))) l.next
+  | pick (k : Reg) (i : Reg) :
+      Exec s c l d (.pick k i) none (l.withCap k (((s.held c)[l.reg i]?).getD noCap))
+  | quarantine (k : Reg) : Exec s c l d (.quarantine k) (some (.quarantine c (l.cap k))) l.next
+  | revoke (k : Reg) : Exec s c l d (.revoke k) (some (.revoke c (l.cap k))) l.next
+  | erase (k : Reg) : Exec s c l d (.erase k) (some (.erase c (l.cap k))) l.next
+  | persist (k : Reg) : Exec s c l d (.persist k) (some (.persist c (l.cap k))) l.next
+  | protect (k : Reg) (rights : Reg) : Exec s c l d (.protect k rights) (some (.protect c (l.cap k) (l.reg rights))) l.next
+  | spawn (r : Reg) (dom : Nat) : Exec s c l d (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
+  | join (r : Reg) : s.ended (l.reg r) = true → Exec s c l d (.join r) (some (.join c (l.reg r))) l.next
+  | stop : Exec s c l d .stop (some (.endCtx c)) l
+  | switchDomain (dom : Nat) : Exec s c l d (.switchDomain dom) (some (.switchDomain c dom)) l.next
+  | clock (r : Reg) (v : Nat) : Exec s c l d (.clock r) (some (.clockRead c v)) (l.set r v).next
+  | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) :
+      Exec s c l d (.crypto key nonce purpose algo)
+        (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (algo.bind l.msg) d)) l.next
+  | wrap (key : Reg) (dest : Reg) : Exec s c l d (.wrap key dest) (some (.wrap c (l.cap key) (l.reg dest))) l.next
+  | lock (lk : Nat) (rank : Nat) : s.locks lk = none → Exec s c l d (.lock lk rank) (some (.lockAcquire c lk rank)) l.next
+  | unlock (lk : Nat) : Exec s c l d (.unlock lk) (some (.lockRelease c lk)) l.next
+  | ctEq (r : Reg) (a : Reg) (b : Reg) :
+      Exec s c l d (.ctEq r a b) (some (.ctEq c (l.cap a).loc (l.cap b).loc d))
+        (l.set r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)).next
+  | mark (p : Nat) : Exec s c l d (.mark p) (some (.mark c p)) l.next
+  | require (p : Nat) : Exec s c l d (.require p) (some (.require c p)) l.next
+  | clause (id : Nat) : Exec s c l d (.clause id) (some (.clause c id)) l.next
+
+/-- The outside steps in state `s`: an answer to an asked question (any receiver, label and payload), a
+    relaxed write of an outside party through a writable handle it holds, a crash. -/
+def OutsideStep (decl : Decl) (s : State) : Step → Prop
+  | .recv _ m => m.qid ∈ s.asked
+  | .access c cap ev a dur => decl.outside c = true ∧ Usable s c cap ∧ cap.write = true ∧
+      ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ a = none ∧ dur = 0
+  | .crash => True
+  | _ => False
+
+/-- The run is final when every started context of the program has ended. -/
+def CodeFinal (decl : Decl) (u : Sys Ctl) : Prop :=
+  ∀ c, u.ref.started c = true → decl.outside c = false → u.ref.ended c = true
+
+/-- The events of a code run: a step of context `c`, or a step of the outside. -/
+inductive CEv where
+  | act (c : Ctx) (r : Option Step)
+  | env (r : Step)
+
+/-- Apply an optional reference step. -/
+def applyOpt (s : State) : Option Step → State
+  | none => s
+  | some r => r.apply s
+
+/-- The control after an outside step: a crash restarts every context at its entry. -/
+def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
+  match r with
+  | .crash => Ctl.init code
+  | _ => ctl
+
+/-- One step of the code `code` with declarations `decl` and durations `dur`: a started, not ended
+    context of the program executes the instruction at its address, or the outside acts. -/
+inductive CStep (code : Code) (decl : Decl) (dur : Instr → Nat) : Sys Ctl → Option CEv → Sys Ctl → Prop where
+  | act {u : Sys Ctl} {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} :
+      ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
+      code.instr (u.ctl c).pc = some i → Exec u.ref c (u.ctl c) (dur i) i r l →
+      CStep code decl dur u (some (.act c r)) ⟨applyOpt u.ref r, upd u.ctl c l⟩
+  | env {u : Sys Ctl} {r : Step} :
+      ¬ CodeFinal decl u → OutsideStep decl u.ref r →
+      CStep code decl dur u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl⟩
+
+/-- The reference step an event emits. -/
+def CEv.emit : Option CEv → Option Step
+  | some (.act _ r) => r
+  | some (.env r) => some r
+  | none => none
+
+/-- The start of a code run: the empty reference state and every context at its entry. -/
+def codeInit (code : Code) (dom : Ctx → Domain) : Sys Ctl := ⟨State.empty dom, Ctl.init code⟩
+
+end Gabbro.Core.Ref

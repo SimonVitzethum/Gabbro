@@ -9,6 +9,9 @@ public import Core.Waechter.RootImports2
 public import Core.Trusted.Event
 public import Core.Trusted.Machine
 public import Core.Trusted.Decl
+public import Core.Trusted.Instr
+public import Core.Trusted.Code
+public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Properties
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.NonEmpty
@@ -29,7 +32,9 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutablecCrash
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledClausesHold
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledBoundsMet
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledFaithful
-public import Core.Trusted.Proofs.Ref.OnRef
+public import Core.Trusted.Proofs.Code.Faithful
+public import Core.Katalog.Rows.LibAB.Link
+public import Core.Katalog.Rows.LibAB.Dma
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryLayout
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryWX
 public import Core.Trusted.Proofs.Ideal.IdealNonVacuous
