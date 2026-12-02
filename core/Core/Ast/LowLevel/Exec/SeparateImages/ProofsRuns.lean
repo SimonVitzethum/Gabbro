@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Exec.SeparateImages.Proofs
 public import Core.Ast.LowLevel.Accel.Dispatch.Proofs
+public import Core.Ast.LowLevel.Exec.Image.Meaning
 
 @[expose] public section
 
@@ -246,8 +247,13 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             refine ⟨?_, ?_, ?_, ?_⟩
             · intro mod' region' image' hmem
               simp only [List.mem_cons] at hmem
-              rcases hmem with rfl | hmem
-              · have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
+              rcases hmem with hmem | hmem
+              · simp only [Prod.mk.injEq] at hmem
+                obtain ⟨h1, h2, h3⟩ := hmem
+                subst h1
+                subst h2
+                subst h3
+                have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
                     (.published auth pub)).authorities := by
                   have h1 : ((m.exec.revokeAliases region).commit
                       (.published auth pub)).authorities =
@@ -277,8 +283,13 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
               · exact hc3 mod' hmret s hs
             · intro mod' region' image' hmem
               simp only [List.mem_cons] at hmem
-              rcases hmem with _ | hmem
-              · exact hfmt
+              rcases hmem with hmem | hmem
+              · simp only [Prod.mk.injEq] at hmem
+                obtain ⟨h1, h2, h3⟩ := hmem
+                subst h1
+                subst h2
+                subst h3
+                exact hfmt
               · exact hc4 mod' region' image' hmem
           | refusedWritableAlias _ =>
             simp only [hmk] at hstep
@@ -328,7 +339,7 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
     | none =>
       simp only [hev] at hstep
       cases hstep
-    | some _ =>
+    | some (dispatch', _) =>
       simp only [hev] at hstep
       cases hstep
       exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
@@ -417,14 +428,19 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
           simp only [hmk] at hstep
           cases hstep
           have hauth := makeExecutable_published_shape _ _ _ _ _ _ _ hmk
-          have hregionEq : slot.region = region := of_decide_eq_true hregion
+          have hregionEq : slot.region = region := hregion
           have hrevokeNone : (m.exec.revokeAliases region).writableAlias region = none :=
             revoke_aliases m.exec region
           refine ⟨?_, ?_, ?_, ?_⟩
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
-            rcases hmem with rfl | hmem
-            · have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
+            rcases hmem with hmem | hmem
+            · simp only [Prod.mk.injEq] at hmem
+              obtain ⟨h1, h2, h3⟩ := hmem
+              subst h1
+              subst h2
+              subst h3
+              have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
                   (.published auth pub)).authorities := by
                 have h1 : ((m.exec.revokeAliases region).commit
                     (.published auth pub)).authorities =
@@ -460,8 +476,13 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
               exact hc3 mod' hmret s hs.1
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
-            rcases hmem with _ | hmem
-            · exact hfmt
+            rcases hmem with hmem | hmem
+            · simp only [Prod.mk.injEq] at hmem
+              obtain ⟨h1, h2, h3⟩ := hmem
+              subst h1
+              subst h2
+              subst h3
+              exact hfmt
             · simp only [List.mem_filter] at hmem
               exact hc4 mod' region' image' hmem.1
         | refusedWritableAlias _ =>
