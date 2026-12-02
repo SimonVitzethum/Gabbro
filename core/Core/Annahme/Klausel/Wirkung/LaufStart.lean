@@ -127,15 +127,18 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                           List.any_cons, List.any_nil, Bool.or_false]
                         split
                         next hguard =>
-                          -- guard true is impossible here, but halt preserves regardless
+                          -- guard true: halt via abstieg; use guard to reduce
+                          have hruf_halt : entry.ruf name target.parameter target.result =
+                              entry.halt (.abstieg name) := by
+                            simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hguard, if_true]
                           have hpc_eq : (entry.ruf name target.parameter target.result).pc =
-                              entry.pc := by rfl
+                              entry.pc := by rw [hruf_halt]; rfl
                           have hfn_eq : (entry.ruf name target.parameter target.result).funktion =
-                              entry.funktion := by rfl
+                              entry.funktion := by rw [hruf_halt]; rfl
                           have hst_eq : (entry.ruf name target.parameter target.result).fortsetzungen =
-                              entry.fortsetzungen := by rfl
+                              entry.fortsetzungen := by rw [hruf_halt]; rfl
                           have hfg_eq : (entry.ruf name target.parameter target.result).funktionen =
-                              entry.funktionen := by rfl
+                              entry.funktionen := by rw [hruf_halt]; rfl
                           exact vollGut_gleiche hentry_gut hpc_eq hfn_eq hst_eq hfg_eq
                         next hguard =>
                           -- push recorded target
