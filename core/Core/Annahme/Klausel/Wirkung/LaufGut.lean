@@ -186,7 +186,6 @@ theorem auswerten_starte_funktionen {frame : Rahmen} {name : Identifier}
   dsimp only
   by_cases hnod : (frame.funktionen.map fun f => f.name.val).Nodup
   · simp only [hnod, Bool.not_true, if_false]
-    dsimp only
     cases hrek : frame.funktionen.find? (fun f =>
         !f.misstAbstieg && Funktion.rekursiv frame.funktionen f) with
     | none =>
@@ -215,7 +214,6 @@ theorem auswerten_starte_funktionen {frame : Rahmen} {name : Identifier}
     | some f =>
         dsimp only
   · simp only [hnod, Bool.not_false, if_true]
-    dsimp only
 
 /-- A top-level head is a definition, a start or the end. -/
 theorem topKopf_form {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
@@ -257,7 +255,7 @@ theorem topKopf_form {code : List Befehl} {tab : List (Identifier × Nat × Nat)
                 simp only [hd, hs, if_false] at hrest
                 cases hrest
   · rw [hende] at hpc
-    exact Or.inr (Or.inr (Option.some.inj hpc))
+    exact Or.inr (Or.inr (Option.some.inj hpc).symm)
 
 /-- The recorded body equation for a running frame. -/
 theorem koerper_find {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
@@ -271,8 +269,9 @@ theorem koerper_find {code : List Befehl} {tab : List (Identifier × Nat × Nat)
       start ≤ (s.lokal c).pc ∧ (s.lokal c).pc < start + len := by
   obtain ⟨f', start, len, hfind, hlo, hhi⟩ := hgut.2.1 f hfn
   have hmem : (f', start, len) ∈ tab := List.mem_of_find?_eq_some hfind
-  have hval : (f', start, len).1.val = f.val :=
-    decide_eq_true_eq.mp (List.find?_some hfind)
+  have hpred : (fun e => decide (e.1.val = f.val)) (f', start, len) = true :=
+    List.find?_some (p := fun e => decide (e.1.val = f.val)) hfind
+  have hval : (f', start, len).1.val = f.val := decide_eq_true_eq.mp hpred
   have hfind2 : tab.find? (fun e => decide (e.1.val = f.val)) = some (f', start, len) :=
     tab_find_hit hnodup hmem hval
   simp only [htab, Option.bind_some]
