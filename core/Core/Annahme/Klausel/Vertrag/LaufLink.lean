@@ -143,40 +143,50 @@ theorem brauchtSchritt_mono (eintraege : List VertragEintrag) (cur : List VC)
   cases he : findeVertrag eintraege site.call.name with
   | none =>
       try rw [he] at h
+      try dsimp only [] at h
       have h' : some cur = some mid := h
       obtain rfl := Option.some_inj.mp h'
       exact hmem
   | some e =>
       try rw [he] at h
+      try dsimp only [] at h
       cases hb : brauchtFormel e.parameters e.vertrag with
       | none =>
           try rw [hb] at h
+          try dsimp only [] at h
           have h' : (none : Option (List VC)) = some mid := h
           cases h'
       | some φ =>
           try rw [hb] at h
+          try dsimp only [] at h
           cases hm : site.call.args.mapM (fun arg => termOfExpr arg.2) with
           | none =>
               try rw [hm] at h
+              try dsimp only [] at h
               have h' : (none : Option (List VC)) = some mid := h
               cases h'
           | some argTerms =>
               try rw [hm] at h
+              try dsimp only [] at h
               cases hs : sigOfScope (functionScope e.scope e.parameters) with
               | none =>
                   try rw [hs] at h
+                  try dsimp only [] at h
                   have h' : (none : Option (List VC)) = some mid := h
                   cases h'
               | some entrySig =>
                   try rw [hs] at h
+                  try dsimp only [] at h
                   cases hv : brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length
                       e.parameters.length argTerms φ (sigOfScopeTotal site.scope) entrySig with
                   | none =>
                       try rw [hv] at h
+                      try dsimp only [] at h
                       have h' : (none : Option (List VC)) = some mid := h
                       cases h'
                   | some vc =>
                       try rw [hv] at h
+                      try dsimp only [] at h
                       have h' : some (vc :: cur) = some mid := h
                       obtain rfl := Option.some_inj.mp h'
                       exact List.mem_cons.mpr (Or.inr hmem)
@@ -323,6 +333,7 @@ theorem brauchtVCInstanz_some (m n : Nat) (argTerms : List Term) (φ : Formula)
   cases hers : ersetzeArgumente m n argTerms φ with
   | none =>
       try rw [hers] at h
+      try dsimp only [] at h
       have h' : (none : Option VC) = some vc := h
       cases h'
   | some ψ =>
@@ -345,6 +356,7 @@ theorem brauchtFormel_some {scope : Scope} (parameters : List (Parameter scope))
   cases hb : v.braucht with
   | none =>
       try rw [hb] at h
+      try dsimp only [] at h
       have h' : (some ⟨⟨[], []⟩, .truth⟩ : Option Formula) = some φ := h
       obtain rfl := Option.some_inj.mp h'
       exact ⟨rfl, rfl⟩
@@ -352,6 +364,7 @@ theorem brauchtFormel_some {scope : Scope} (parameters : List (Parameter scope))
       cases hbed : bedingungFormel parameters e with
       | none =>
           try rw [hbed] at h
+          try dsimp only [] at h
           have h' : (none : Option Formula) = some φ := h
           cases h'
       | some φ' =>
@@ -383,6 +396,7 @@ theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
   cases hn : brauchtVCs u with
   | none =>
       try rw [hn] at h
+      try dsimp only [] at h
       have hs : sammleVCs u = none := by
         unfold sammleVCs
         rw [hn]
@@ -393,6 +407,7 @@ theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
       cases hg : gibtVCs u with
       | none =>
           try rw [hg] at h
+          try dsimp only [] at h
           have hs : sammleVCs u = none := by
             unfold sammleVCs
             rw [hn, hg]
@@ -401,6 +416,7 @@ theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
           exact (Bool.false_ne_true hfalse).elim
       | some gs =>
           try rw [hg] at h
+          try dsimp only [] at h
           have hs : sammleVCs u = some (ns ++ gs) := by
             unfold sammleVCs
             rw [hn, hg]
@@ -513,6 +529,7 @@ theorem suchtGibt_mem {before after : Scope} (u : UnitBody before after) (out : 
                 cases hout
             | some tail =>
                 try rw [htail] at h
+                try dsimp only [] at h
                 have hsub : ∀ x ∈ tail, x ∈ out := by
                   intro x hmem
                   simp only [gibtVCsGehen, htail] at hout
@@ -590,6 +607,7 @@ theorem suchtGibt_mem {before after : Scope} (u : UnitBody before after) (out : 
                 cases hout
             | some tail =>
                 try rw [htail] at h
+                try dsimp only [] at h
                 have hsub : ∀ x ∈ tail, x ∈ out := by
                   intro x hmem
                   simp only [gibtVCsGehen, htail] at hout
@@ -722,6 +740,7 @@ theorem vertragKeeps (u : Ast.Unit) (h : pruefeVertrag u = true) :
   cases hn : brauchtVCs u with
   | none =>
       try rw [hn] at h
+      try dsimp only [] at h
       have hs : sammleVCs u = none := by
         unfold sammleVCs
         rw [hn]
@@ -732,6 +751,7 @@ theorem vertragKeeps (u : Ast.Unit) (h : pruefeVertrag u = true) :
       cases hg : gibtVCs u with
       | none =>
           try rw [hg] at h
+          try dsimp only [] at h
           have hs : sammleVCs u = none := by
             unfold sammleVCs
             rw [hn, hg]
@@ -740,6 +760,7 @@ theorem vertragKeeps (u : Ast.Unit) (h : pruefeVertrag u = true) :
           exact (Bool.false_ne_true hfalse).elim
       | some gs =>
           try rw [hg] at h
+          try dsimp only [] at h
           have hs : sammleVCs u = some (ns ++ gs) := by
             unfold sammleVCs
             rw [hn, hg]
