@@ -198,7 +198,7 @@ def NI (runs : Run → Prop) : Prop :=
     lowOutputs r₁ <+: lowOutputs r₂ ∨ lowOutputs r₂ <+: lowOutputs r₁
 
 /-- A declared clause holds at the point it is reached. -/
-def clausesHoldAt : Step → Prop
+def clausesHoldAt (_ : State) : Step → Prop
   | .alloc _ _ _ _ _ _ _ _ _ => True
   | .free _ _ _ => True
   | .access _ _ _ _ _ => True
@@ -232,7 +232,7 @@ def clausesHoldAt : Step → Prop
 def ClausesHold (init : State) (steps : Run) : Prop := AllSteps init steps clausesHoldAt
 
 /-- A declared bound is met. -/
-def boundsMetAt : Step → Prop
+def boundsMetAt (_ : State) : Step → Prop
   | .alloc _ _ _ _ _ _ _ _ _ => True
   | .free _ _ _ => True
   | .access _ _ _ _ _ => True
