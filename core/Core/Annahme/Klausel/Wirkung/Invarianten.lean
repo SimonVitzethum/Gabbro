@@ -34,21 +34,29 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
     (hs' : ρ.zeit.zustand (t + 1) = some s') :
     PrivatFolge b c s s' := by
   have htakt := ρ.zeit.takt t
-  rw [hs, hspur, hs'] at htakt
+  rw [hs, hs'] at htakt
   cases htakt with
-  | wartet label _ => exact nomatch label
-  | schritt _ hstep =>
+  | wartet heq heq2 hpause =>
+      rw [hspur] at heq
+      exact nomatch heq
+  | schritt heq hstep =>
+      rw [hspur] at heq
+      cases Option.some.inj heq
       cases hstep with
       | schritt himpl =>
           cases himpl with
           | kontext _ _ regel aus =>
               obtain ⟨i, hi, himpl⟩ := regel
-              have hi' : kopf p.code s c = some i := hi
+              have hsys : ((Fragment.einheit p P).system.regel b) =
+                  (b.form.mitStapelgrenze none).regel := rfl
+              have hi' : kopf p.code s c = some i := by
+                have hsys' : (Fragment.einheit p P).system =
+                    system p.code (Schrankendaten.leer (L := Nat) (Lok := Rahmen)).stapel := rfl
+                rw [hsys'] at hi
+                exact hi
               rw [hkopf] at hi'
               cases Option.some.inj hi'
               subst i
-              have hsys : ((Fragment.einheit p P).system.regel b) =
-                  (b.form.mitStapelgrenze none).regel := rfl
               rw [hsys] at himpl
               have hbound : (b.form.mitStapelgrenze none) = b.form := rfl
               rw [hbound] at himpl
@@ -59,7 +67,7 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
               have hakt : plan.aktion = .intern := by
                 rw [hplanEq, plan_lokal_ruf hkl]
                 rfl
-              obtain ⟨_, _, _, _, _, fuehrt, _, hnext⟩ := aus
+              obtain ⟨hrahmen, hlesen, hsperren, v, fuehrt, hfolge, hnext⟩ := aus
               rw [hakt] at fuehrt
               cases fuehrt with
               | intern =>

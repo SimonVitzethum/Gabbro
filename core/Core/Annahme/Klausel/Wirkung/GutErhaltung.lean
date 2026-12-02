@@ -43,7 +43,7 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
       · next hnone =>
           cases h
           have hq : code[q]? = none := none_ab hnone hle
-          obtain ⟨_, _, _, _, _, _, _, _, hcon⟩ := hdef
+          obtain ⟨m1, m2, m3, m4, m5, m6, m7, m8, hcon⟩ := hdef
           rw [hq] at hcon
           cases hcon
       · next hsome =>
@@ -54,7 +54,7 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
           simp only [parseStruktur, hpos] at h
           cases h
           have hq : code[q]? = none := none_ab hpos hle
-          obtain ⟨_, _, _, _, _, _, _, _, hcon⟩ := hdef
+          obtain ⟨m1, m2, m3, m4, m5, m6, m7, m8, hcon⟩ := hdef
           rw [hq] at hcon
           cases hcon
       | some b =>
@@ -121,7 +121,7 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
                               exact (nomatch (Option.some.inj this))
                             · have hge : pos + 2 ≤ q := by omega
                               have hq : code[q]? = none := none_ab hend hge
-                              obtain ⟨_, _, _, _, _, _, _, _, hcon⟩ := hdef
+                              obtain ⟨m1, m2, m3, m4, m5, m6, m7, m8, hcon⟩ := hdef
                               rw [hq] at hcon
                               cases hcon
                       · next =>
