@@ -1,0 +1,115 @@
+module
+
+public import Core.Trusted.Proofs.AB.Upto
+
+/-
+  The control of a context in A and in B agree (`CtlRel`): the same address, registers and labels, the same
+  handles read as B handles, and a message register holds in B the answer it holds in A together with the
+  index of a receipt of it before the current point. An authorising message names in the reading a receipt
+  that B accepts (`authIdx_of`).
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-- A message register of A and of B agree: both empty, or B holds the answer A holds with the index of a
+    receipt of it by `c` before `τ`. -/
+def MsgRel (evs : List Ev) (c : Ctx) (τ : Nat) (am : Option Msg) (bm : Option (Nat × Message)) : Prop :=
+  (am = none ∧ bm = none) ∨
+    ∃ msg j, am = some msg ∧ bm = some (j, toMessage msg) ∧ j < τ ∧ evs[j]? = some (.recv c (toMessage msg))
+
+/-- A's control `l` of context `c` and B's control `t` agree at the point `τ` of the reading `evs`. -/
+structure CtlRel (evs : List Ev) (c : Ctx) (τ : Nat) (l : Ctl) (t : TCtl) : Prop where
+  pc : l.pc = t.pc
+  reg : l.reg = t.reg
+  lab : l.lab = t.lab
+  cap : ∀ k, toHandle (l.cap k) = t.cap k
+  msg : ∀ m, MsgRel evs c τ (l.msg m) (t.msg m)
+
+theorem CtlRel.mono {evs : List Ev} {c : Ctx} {τ τ' : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (hle : τ ≤ τ') : CtlRel evs c τ' l t := by
+  refine ⟨h.pc, h.reg, h.lab, h.cap, fun m => ?_⟩
+  rcases h.msg m with hn | ⟨msg, j, h1, h2, h3, h4⟩
+  · exact Or.inl hn
+  · exact Or.inr ⟨msg, j, h1, h2, by omega, h4⟩
+
+theorem CtlRel.next {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
+    CtlRel evs c τ l.next t.next :=
+  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, h.msg⟩
+
+theorem CtlRel.set {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (r : Reg) (v lb : Nat) : CtlRel evs c τ (l.set r v lb) (t.put r v lb) := by
+  refine ⟨h.pc, ?_, ?_, h.cap, h.msg⟩
+  · funext q
+    show (if q = r then v else l.reg q) = (if q = r then v else t.reg q)
+    rw [h.reg]
+  · funext q
+    show (if q = r then lb else l.lab q) = (if q = r then lb else t.lab q)
+    rw [h.lab]
+
+theorem CtlRel.jump {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (k : Nat) : CtlRel evs c τ { l with pc := k } { t with pc := k } :=
+  ⟨rfl, h.reg, h.lab, h.cap, h.msg⟩
+
+theorem CtlRel.withCap {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (k : Reg) (cap : Cap) :
+    CtlRel evs c τ (l.withCap k cap) { t with cap := fun r => if r = k then toHandle cap else t.cap r, pc := t.pc + 1 } := by
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, fun r => ?_, h.msg⟩
+  show toHandle (if r = k then cap else l.cap r) = (if r = k then toHandle cap else t.cap r)
+  split
+  · rfl
+  · exact h.cap r
+
+theorem CtlRel.take {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (m : Reg) (am : Option Msg) (bm : Option (Nat × Message)) (hm : MsgRel evs c τ am bm) :
+    CtlRel evs c τ { l with msg := upd l.msg m am, pc := l.pc + 1 }
+      { t with msg := fun r => if r = m then bm else t.msg r, pc := t.pc + 1 } := by
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, fun r => ?_⟩
+  show MsgRel evs c τ (if r = m then am else l.msg r) (if r = m then bm else t.msg r)
+  by_cases hr : r = m
+  · rw [if_pos hr, if_pos hr]
+    exact hm
+  · rw [if_neg hr, if_neg hr]
+    exact h.msg r
+
+theorem toHandle_noCap : toHandle noCap = noHandle := rfl
+
+theorem ctlRel_init (evs : List Ev) (code : Code) (c : Ctx) :
+    CtlRel evs c 0 (Ctl.init code c) (TCtl.init code c) :=
+  ⟨rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩⟩
+
+theorem toCellKind_kindOf (k : Nat) : toCellKind (kindOf k) = cellKindOf k := by
+  match k with
+  | 0 => rfl
+  | 1 => rfl
+  | _ + 2 => rfl
+
+/-- The answer index the reading gives an authorising message is one B accepts. -/
+theorem authIdx_of {evs pre : List Ev} {domB : Ctx → Nat} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} {e : Ev}
+    (hrel : CtlRel evs c τ l t) (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ)
+    (hτ : evs[τ]? = some e) (hctx : e.ctx = c) (a : Option Reg) :
+    AuthIdx (Execution.ofList evs domB) c τ t a ((a.bind l.msg).bind (answerIndex pre c)) := by
+  cases a with
+  | none => rfl
+  | some m =>
+    rcases hrel.msg m with ⟨h1, h2⟩ | ⟨msg, j, h1, h2, hj, hev⟩
+    · unfold AuthIdx
+      rw [Option.bind_some, Option.bind_some, h2, h1]
+      rfl
+    · unfold AuthIdx
+      rw [Option.bind_some, Option.bind_some, h2, h1]
+      dsimp only
+      have hprej : pre[j]? = some (.recv c (toMessage msg)) := by rw [hpre j hj]; exact hev
+      obtain ⟨k, hk, hpk⟩ := answerIndex_some hprej
+      have hkl : k < τ := by
+        have := (List.getElem?_eq_some_iff.mp hpk).1
+        omega
+      have hek : evs[k]? = some (.recv c (toMessage msg)) := by rw [← hpre k hkl]; exact hpk
+      rw [Option.bind_some, hk]
+      exact ⟨k, rfl, hek, Hb.po ⟨hkl, _, _, hek, hτ, hctx.symm⟩⟩
+
+end Gabbro.Core.AB

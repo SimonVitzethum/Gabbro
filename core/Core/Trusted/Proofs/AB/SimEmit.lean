@@ -1,0 +1,186 @@
+module
+
+public import Core.Trusted.Proofs.AB.SimValues
+
+/-
+  A step of a context of A that records a step, other than a stop, is a step of B that emits the reading of
+  that step, with agreeing controls after it.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
+    {evs pre : List Ev} {domB : Ctx → Nat} {τ w : Nat} {t : TCtl}
+    (hx : Exec hw s c l d i (some r) l') (hd : d = hw.dur i w) (hstop : i ≠ .stop)
+    (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB τ)
+    (hτ : evs[τ]? = some (readStep s pre r)) (hms : memorySafeAt s r) :
+    ∃ t', Emits (Execution.ofList evs domB) (fun ins => hw.dur ins w) c τ t i (readStep s pre r) t' ∧
+      CtlRel evs c (τ + 1) l' t' := by
+  subst hd
+  have hnext := hrel.next.mono (Nat.le_succ τ)
+  cases hx with
+  | alloc k size label kind purpose layout exec base _ _ =>
+    refine ⟨_, ?_, (hrel.withCap k _).mono (Nat.le_succ τ)⟩
+    have hE := Emits.alloc (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) k size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
+      E.dom
+    rw [← toCellKind_kindOf] at hE
+    rw [hrel.reg]
+    exact hE
+  | free k =>
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.free (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) k
+    rw [← hrel.cap k] at hE
+    exact hE
+  | load r k off order ty width =>
+    have hloc : (t.cap k).base + t.reg off = l.addr k off := by
+      rw [← hrel.cap k, ← hrel.reg]
+      rfl
+    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
+    have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen
+    refine ⟨(t.put r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next, ?_,
+      (hrel.set _ _ _).next.mono (Nat.le_succ τ)⟩
+    have hE := Emits.load (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) r k off order ty width ((readsFrom s (l.addr k off)).bind (accessIndex pre)) (s.word (l.addr k off))
+      (cellLabel s (l.cap k)) (readValue_of E _) hcl
+    rw [hloc, ← hrel.cap k, ← hrel.lab] at hE
+    exact hE
+  | store k off v order ty width auth =>
+    have hloc : (t.cap k).base + t.reg off = l.addr k off := by
+      rw [← hrel.cap k, ← hrel.reg]
+      rfl
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.store (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) k off v order ty width auth ((auth.bind l.msg).bind (answerIndex pre c))
+      (authIdx_of hrel E.hpre E.hlen hτ rfl auth)
+    rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab] at hE
+    exact hE
+  | swap r k off v order ty width =>
+    have hloc : (t.cap k).base + t.reg off = l.addr k off := by
+      rw [← hrel.cap k, ← hrel.reg]
+      rfl
+    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
+    have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen
+    refine ⟨(t.put r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next, ?_,
+      (hrel.set _ _ _).next.mono (Nat.le_succ τ)⟩
+    have hE := Emits.swap (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) r k off v order ty width ((readsFrom s (l.addr k off)).bind (accessIndex pre))
+      (s.word (l.addr k off)) (cellLabel s (l.cap k)) (readValue_of E _) hcl
+    rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab] at hE
+    exact hE
+  | fence order => exact ⟨_, Emits.fence order, hnext⟩
+  | send qid payload label channel released auth =>
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.send (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) qid payload label channel released auth ((auth.bind l.msg).bind (answerIndex pre c))
+      (authIdx_of hrel E.hpre E.hlen hτ rfl auth)
+    rw [← hrel.reg, ← hrel.lab] at hE
+    exact hE
+  | ask qid =>
+    refine ⟨t.next, ?_, hnext⟩
+    rw [hrel.reg]
+    exact Emits.ask qid
+  | grant k to auth =>
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.grant (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) k to auth ((auth.bind l.msg).bind (answerIndex pre c)) (authIdx_of hrel E.hpre E.hlen hτ rfl auth)
+    rw [← hrel.reg, ← hrel.cap k] at hE
+    exact hE
+  | quarantine k =>
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.quarantine (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c)
+      (i := τ) (t := t) k
+    rw [← hrel.cap k] at hE
+    exact hE
+  | revoke k =>
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.revoke (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) k
+    rw [← hrel.cap k] at hE
+    exact hE
+  | erase k =>
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.erase (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) k
+    rw [← hrel.cap k] at hE
+    exact hE
+  | persist k =>
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.persist (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c)
+      (i := τ) (t := t) k
+    rw [← hrel.cap k] at hE
+    exact hE
+  | protect k rights =>
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.protect (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c)
+      (i := τ) (t := t) k rights
+    rw [← hrel.cap k, ← hrel.reg] at hE
+    exact hE
+  | spawn r dom =>
+    refine ⟨t.next, ?_, hnext⟩
+    rw [hrel.reg]
+    exact Emits.spawn r dom
+  | join r _ =>
+    refine ⟨t.next, ?_, hnext⟩
+    rw [hrel.reg]
+    exact Emits.join r
+  | stop => exact absurd rfl hstop
+  | switchDomain dom => exact ⟨_, Emits.switchDomain dom, hnext⟩
+  | clock r v _ => exact ⟨_, Emits.clock r v, (hrel.set r v 0).next.mono (Nat.le_succ τ)⟩
+  | crypto key nonce purpose algo =>
+    refine ⟨t.next, ?_, hnext⟩
+    cases nonce with
+    | none =>
+      have hE := Emits.crypto (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c)
+        (i := τ) (t := t) key none purpose algo none ((algo.bind l.msg).bind (answerIndex pre c))
+        (authIdx_of hrel E.hpre E.hlen hτ rfl algo) True.intro
+      rw [← hrel.cap key] at hE
+      exact hE
+    | some nr =>
+      have hE := Emits.crypto (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c)
+        (i := τ) (t := t) key (some nr) purpose algo (some (l.reg nr, s.word (l.reg nr)))
+        ((algo.bind l.msg).bind (answerIndex pre c)) (authIdx_of hrel E.hpre E.hlen hτ rfl algo)
+        ⟨by rw [hrel.reg], nonceValue_of E _⟩
+      rw [← hrel.cap key] at hE
+      exact hE
+  | wrap key dest =>
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.wrap (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) key dest
+    rw [← hrel.cap key, ← hrel.reg] at hE
+    exact hE
+  | lock lk rank _ => exact ⟨_, Emits.lock lk rank, hnext⟩
+  | unlock lk => exact ⟨_, Emits.unlock lk, hnext⟩
+  | ctEq r a b =>
+    obtain ⟨⟨_, ca, hca, _, hga⟩, ⟨_, cb, hcb, _, hgb⟩⟩ := hms
+    have hla := hrel.cap a ▸ E.cl (l.cap a) ca hca hga
+    have hlb := hrel.cap b ▸ E.cl (l.cap b) cb hcb hgb
+    refine ⟨(t.put r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
+      (max (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next, ?_, (hrel.set _ _ _).next.mono (Nat.le_succ τ)⟩
+    have hE := Emits.ctEq (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) r a b (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0) (cellLabel s (l.cap a))
+      (cellLabel s (l.cap b)) hla hlb
+    simp only [← hrel.cap a, ← hrel.cap b] at hE
+    exact hE
+  | mark p => exact ⟨_, Emits.mark p, hnext⟩
+  | require p => exact ⟨_, Emits.require p, hnext⟩
+  | assert r =>
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.assert (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) r
+    rw [← hrel.reg] at hE
+    exact hE
+  | share k to =>
+    refine ⟨t.next, ?_, hnext⟩
+    have hE := Emits.share (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
+      (t := t) k to
+    rw [← hrel.cap k, ← hrel.reg] at hE
+    exact hE
+
+end Gabbro.Core.AB
