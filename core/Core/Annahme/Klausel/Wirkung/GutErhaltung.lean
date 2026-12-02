@@ -265,34 +265,47 @@ theorem struktur_fakten {code : List Befehl} {haupt : Identifier}
     (htab : parseStruktur code 0 (code.length + 1) = some tab)
     (hstruct : strukturGeprueft code = true) : StrukturFakten code tab haupt := by
   unfold strukturGeprueft at hstruct
-  rw [hhaupt] at hstruct
-  simp only [] at hstruct
-  rw [htab] at hstruct
-  simp only [] at hstruct
-  simp only [Bool.and_eq_true] at hstruct
-  obtain ⟨hcode, hende, hblaetter, hselbst, hnamen⟩ := hstruct
-  refine ⟨htab, hhaupt, ?_, ?_, ?_, ?_, ?_⟩
-  · intro e he
-    exact (List.all_eq_true.mp hcode) e he
-  · intro e he
-    have hmem := (List.all_eq_true.mp hende) e he
-    match hrev : (koerperVon code e.1).reverse with
-    | [] =>
-        simp only [hrev] at hmem
-        cases hmem
-    | last :: rest =>
-        simp only [hrev] at hmem
-        exact ⟨last, rest, hrev, hmem⟩
-  · intro e he
-    have hmem := (List.all_eq_true.mp hblaetter) e he
-    simp only [Bool.or_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hmem
-    rcases hmem with h | h
-    · exact Or.inl h
-    · exact Or.inr h
-  · have hmem := decide_eq_true_eq.mp hselbst
-    exact hmem
-  · have hmem := decide_eq_true_eq.mp hnamen
-    exact hmem
-
-
+  cases hsz : starteZiel code with
+  | none =>
+      rw [hhaupt] at hsz
+      exact nomatch hsz
+  | some haupt' =>
+      cases htab2 : parseStruktur code 0 (code.length + 1) with
+      | none =>
+          rw [htab] at htab2
+          exact nomatch htab2
+      | some tab' =>
+          have e1 : haupt' = haupt := Option.some.inj (hsz.symm.trans hhaupt)
+          have e2 : tab' = tab := Option.some.inj (htab2.symm.trans htab)
+          subst e1
+          subst e2
+          rw [hsz, htab2] at hstruct
+          change ((tab.all fun e => (koerperVon code e.1).all geradlinig) = true ∧
+              (endetMitRueckkehr code = true) ∧
+              ((blaetterRein code haupt) = true) ∧
+              (hauptNichtSelbst code haupt = true) ∧
+              (eindeutigeNamen code = true)) at hstruct
+          obtain ⟨hcode, hende, hblaetter, hselbst, hnamen⟩ := hstruct
+          refine ⟨htab, hhaupt, ?_, ?_, ?_, ?_, ?_⟩
+          · intro e he
+            exact (List.all_eq_true.mp hcode) e he
+          · intro e he
+            have hmem := (List.all_eq_true.mp hende) e he
+            match hrev : (koerperVon code e.1).reverse with
+            | [] =>
+                simp only [hrev] at hmem
+                cases hmem
+            | last :: rest =>
+                simp only [hrev] at hmem
+                exact ⟨last, rest, hrev, hmem⟩
+          · intro e he
+            have hmem := (List.all_eq_true.mp hblaetter) e he
+            simp only [Bool.or_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hmem
+            rcases hmem with h | h
+            · exact Or.inl h
+            · exact Or.inr h
+          · have hmem := decide_eq_true_eq.mp hselbst
+            exact hmem
+          · have hmem := decide_eq_true_eq.mp hnamen
+            exact hmem
 end Gabbro.Core.Annahme.Klausel.Wirkung
