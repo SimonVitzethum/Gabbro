@@ -12,21 +12,30 @@ open Gabbro.Core.Ast.LowLevel.AccelDispatch
 open Gabbro.Core.Ast.LowLevel.AccelRender
 open Gabbro.Core.Katalog
 
-private def sepName (c : Char) : Identifier :=
-  keywordName c [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
-
-def sepIfaceName : Identifier := sepName 'i'
-def sepAppName : Identifier := sepName 'a'
-def sepKernelsName : Identifier := sepName 'k'
-def sepStorageName : Identifier := sepName 't'
-def sepEntryName : Identifier := sepName 'm'
-def sepShadeName : Identifier := sepName 'h'
-def sepSubmitName : Identifier := sepName 'u'
-def sepCompleteName : Identifier := sepName 'c'
-def sepDestName : Identifier := sepName 'd'
-def sepBytesName : Identifier := sepName 'b'
-def sepCoresName : Identifier := sepName 'r'
-def sepSpaceName : Identifier := sepName 'g'
+def sepIfaceName : Identifier :=
+  keywordName 'i' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def sepAppName : Identifier :=
+  keywordName 'a' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def sepKernelsName : Identifier :=
+  keywordName 'k' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def sepStorageName : Identifier :=
+  keywordName 't' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def sepEntryName : Identifier :=
+  keywordName 'm' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def sepShadeName : Identifier :=
+  keywordName 'h' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def sepSubmitName : Identifier :=
+  keywordName 'u' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def sepCompleteName : Identifier :=
+  keywordName 'c' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def sepDestName : Identifier :=
+  keywordName 'd' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def sepBytesName : Identifier :=
+  keywordName 'b' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def sepCoresName : Identifier :=
+  keywordName 'r' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
+def sepSpaceName : Identifier :=
+  keywordName 'g' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
 
 def sepShadeSig : SepSignature := ⟨1, 100, 3, 1, 64, 8⟩
 def sepSubmitSig : SepSignature := ⟨2, 50, 1, 0, 0, 0⟩
@@ -38,7 +47,8 @@ def sepRenderIface : SepInterface :=
   ⟨sepIfaceName, [⟨sepShadeName, .kernel, sepShadeSig⟩]⟩
 
 def sepBlockIface : SepInterface :=
-  ⟨sepName 'j', [⟨sepSubmitName, .func, sepSubmitSig⟩,
+  ⟨keywordName 'j' [] (by decide) (fun _ h => (List.not_mem_nil h).elim),
+    [⟨sepSubmitName, .func, sepSubmitSig⟩,
     ⟨sepCompleteName, .func, sepCompleteSig⟩]⟩
 
 def sepRegion : CodeRegion := ⟨4096, 64⟩

@@ -69,6 +69,12 @@ structure SepProgram where
   assign : List (Identifier × Identifier)
   defaultImage : Identifier
 
+/-- Duplicate-free names as the checker decides them: every name occurs once. This is the
+    decidable form of `List.Nodup` the checker runs; structural recursion, no oracle. -/
+def nodupVals : List RawText → Bool
+  | [] => true
+  | v :: vs => !vs.contains v && nodupVals vs
+
 /-- Every item of every image. -/
 def SepProgram.allItems (prog : SepProgram) : List Identifier :=
   prog.images.flatMap (fun image => image.members.map (fun member => member.name))
@@ -80,7 +86,7 @@ def SepProgram.imageOf (prog : SepProgram) (item : Identifier) : Option Identifi
 /-- Rule 1, first half: every item belongs to exactly one image. The assignment lists every item
     exactly once, in the order the images declare them. -/
 def assignOk (prog : SepProgram) : Bool :=
-  decide (prog.allItems.map (fun item => item.val)).Nodup && decide (prog.assign.map
+  nodupVals (prog.allItems.map (fun item => item.val)) && decide (prog.assign.map
     (fun entry => entry.1.val) = prog.allItems.map (fun item => item.val))
 
 /-- Rule 1, second half: a call into another image goes only through its interface. A call
