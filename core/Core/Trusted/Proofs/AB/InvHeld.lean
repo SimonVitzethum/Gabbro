@@ -1,0 +1,287 @@
+module
+
+public import Core.Trusted.Proofs.AB.InvWord
+
+/-
+  Every handle a context of A holds while it has not ended was given to it by an earlier event of the
+  reading (`Gives`: its allocation, a grant or share to it, or a protection by it) and not lost since
+  (`Loses`). So when the context, or a confined outside party, uses a held handle at an event of its own,
+  B finds that it holds the handle there (`Holds`).
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+theorem toHandle_inj {a b : Cap} (h : toHandle a = toHandle b) : a = b := by
+  cases a
+  cases b
+  cases h
+  rfl
+
+/-- The handle a step newly gives context `c`. -/
+def NewHeld (s : State) (c : Ctx) (cap : Cap) : Step → Prop
+  | .alloc c' base _ _ _ _ _ _ _ =>
+      c' = c ∧ cap = { loc := base, gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), write := true }
+  | .grant _ d cap' _ => d = c ∧ cap = cap'
+  | .share _ d cap' => d = c ∧ cap = cap'
+  | .protect c' via rights => c' = c ∧ cap = { via with rights := rights }
+  | _ => False
+
+theorem mem_filter_ne {cap via : Cap} {l : List Cap} (h : cap ∈ l.filter fun x => decide (x ≠ via)) :
+    cap ∈ l ∧ cap ≠ via := by
+  rw [List.mem_filter] at h
+  refine ⟨h.1, fun he => ?_⟩
+  have h2 := h.2
+  rw [he, decide_eq_false (fun h' : via ≠ via => h' rfl)] at h2
+  cases h2
+
+/-- A held handle was held before the step or is newly given by it. -/
+theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step.apply s r).held c) :
+    cap ∈ s.held c ∨ NewHeld s c cap r := by
+  cases r with
+  | alloc c0 base size label kind purpose dur layout exec =>
+    change cap ∈ (if c = c0 then (⟨base, (s.cells base).elim 0 (fun cell => cell.gen + 1), true, 0⟩ : Cap) ::
+      s.held c0 else s.held c) at h
+    split at h
+    · next hc =>
+      subst hc
+      rcases List.mem_cons.mp h with he | hm
+      · exact Or.inr ⟨rfl, he⟩
+      · exact Or.inl hm
+    · exact Or.inl h
+  | free c0 via dur =>
+    change cap ∈ (if c = c0 then (s.held c0).filter (fun x => decide (x ≠ via)) else s.held c) at h
+    split at h
+    · next hc =>
+      subst hc
+      exact Or.inl (mem_filter_ne h).1
+    · exact Or.inl h
+  | quarantine c0 via =>
+    change cap ∈ (if c = c0 then (s.held c0).filter (fun x => decide (x ≠ via)) else s.held c) at h
+    split at h
+    · next hc =>
+      subst hc
+      exact Or.inl (mem_filter_ne h).1
+    · exact Or.inl h
+  | revoke c0 via =>
+    change cap ∈ (if c = c0 then (s.held c0).filter (fun x => decide (x ≠ via)) else s.held c) at h
+    split at h
+    · next hc =>
+      subst hc
+      exact Or.inl (mem_filter_ne h).1
+    · exact Or.inl h
+  | grant c0 d cap0 auth =>
+    change cap ∈ (if c = d then cap0 :: s.held d else
+      (if c = c0 then (s.held c0).filter (fun x => decide (x ≠ cap0)) else s.held c)) at h
+    split at h
+    · next hd =>
+      subst hd
+      rcases List.mem_cons.mp h with he | hm
+      · exact Or.inr ⟨rfl, he⟩
+      · exact Or.inl hm
+    · split at h
+      · next hc =>
+        subst hc
+        exact Or.inl (mem_filter_ne h).1
+      · exact Or.inl h
+  | share c0 d cap0 =>
+    change cap ∈ (if c = d then cap0 :: s.held d else s.held c) at h
+    split at h
+    · next hd =>
+      subst hd
+      rcases List.mem_cons.mp h with he | hm
+      · exact Or.inr ⟨rfl, he⟩
+      · exact Or.inl hm
+    · exact Or.inl h
+  | protect c0 via rights =>
+    change cap ∈ (if c = c0 then (s.held c0).map (fun x => if x = via then { x with rights := rights } else x)
+      else s.held c) at h
+    split at h
+    · next hc =>
+      subst hc
+      obtain ⟨a, ha, hfa⟩ := List.mem_map.mp h
+      by_cases hav : a = via
+      · subst hav
+        rw [if_pos rfl] at hfa
+        exact Or.inr ⟨rfl, hfa.symm⟩
+      · rw [if_neg hav] at hfa
+        rw [← hfa]
+        exact Or.inl ha
+    · exact Or.inl h
+  | _ => exact Or.inl h
+
+theorem readStep_grant_inv {s : State} {evs : List Ev} {r : Step} {c d : Ctx} {h : Handle} {a : Option Nat}
+    (hr : readStep s evs r = .grant c d h a) : ∃ cap auth, r = .grant c d cap auth ∧ h = toHandle cap := by
+  cases r with
+  | grant c' d' cap auth => cases hr; exact ⟨cap, auth, rfl, rfl⟩
+  | _ => cases hr
+
+theorem readStep_free_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle} {d : Nat}
+    (hr : readStep s evs r = .free c h d) : ∃ cap, r = .free c cap d ∧ h = toHandle cap := by
+  cases r with
+  | free c' cap d' => cases hr; exact ⟨cap, rfl, rfl⟩
+  | _ => cases hr
+
+theorem readStep_quarantine_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle}
+    (hr : readStep s evs r = .quarantine c h) : ∃ cap, r = .quarantine c cap ∧ h = toHandle cap := by
+  cases r with
+  | quarantine c' cap => cases hr; exact ⟨cap, rfl, rfl⟩
+  | _ => cases hr
+
+theorem readStep_revoke_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle}
+    (hr : readStep s evs r = .revoke c h) : ∃ cap, r = .revoke c cap ∧ h = toHandle cap := by
+  cases r with
+  | revoke c' cap => cases hr; exact ⟨cap, rfl, rfl⟩
+  | _ => cases hr
+
+theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle} {rr : Nat}
+    (hr : readStep s evs r = .protect c h rr) : ∃ cap, r = .protect c cap rr ∧ h = toHandle cap := by
+  cases r with
+  | protect c' cap rr' => cases hr; exact ⟨cap, rfl, rfl⟩
+  | _ => cases hr
+
+/-- A handle a step takes from its context and that the context still holds after it was given again by
+    the step; or the context has ended. -/
+theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
+    (hev : x.event n = some (readStep s pre r)) (hl : x.Loses c (toHandle cap) n)
+    (h : cap ∈ (Step.apply s r).held c) : NewHeld s c cap r ∨ (Step.apply s r).ended c = true := by
+  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | ⟨rr, he⟩ | he <;> rw [hev] at he <;>
+    have he := Option.some.inj he
+  · obtain ⟨cap0, auth, rfl, hh⟩ := readStep_grant_inv he
+    have hc := toHandle_inj hh
+    subst cap0
+    change cap ∈ (if c = d then cap :: s.held d else
+      (if c = c then (s.held c).filter (fun x => decide (x ≠ cap)) else s.held c)) at h
+    by_cases hcd : c = d
+    · subst hcd
+      exact Or.inl ⟨rfl, rfl⟩
+    · rw [if_neg hcd, if_pos rfl] at h
+      exact absurd rfl (mem_filter_ne h).2
+  · obtain ⟨cap0, rfl, hh⟩ := readStep_free_inv he
+    have hc := toHandle_inj hh
+    subst cap0
+    change cap ∈ (if c = c then (s.held c).filter (fun x => decide (x ≠ cap)) else s.held c) at h
+    rw [if_pos rfl] at h
+    exact absurd rfl (mem_filter_ne h).2
+  · obtain ⟨cap0, rfl, hh⟩ := readStep_quarantine_inv he
+    have hc := toHandle_inj hh
+    subst cap0
+    change cap ∈ (if c = c then (s.held c).filter (fun x => decide (x ≠ cap)) else s.held c) at h
+    rw [if_pos rfl] at h
+    exact absurd rfl (mem_filter_ne h).2
+  · obtain ⟨cap0, rfl, hh⟩ := readStep_revoke_inv he
+    have hc := toHandle_inj hh
+    subst cap0
+    change cap ∈ (if c = c then (s.held c).filter (fun x => decide (x ≠ cap)) else s.held c) at h
+    rw [if_pos rfl] at h
+    exact absurd rfl (mem_filter_ne h).2
+  · obtain ⟨cap0, rfl, hh⟩ := readStep_protect_inv he
+    have hc := toHandle_inj hh
+    subst cap0
+    change cap ∈ (if c = c then (s.held c).map (fun x => if x = cap then { x with rights := rr } else x)
+      else s.held c) at h
+    rw [if_pos rfl] at h
+    obtain ⟨a, _, hfa⟩ := List.mem_map.mp h
+    by_cases hav : a = cap
+    · subst hav
+      rw [if_pos rfl] at hfa
+      exact Or.inl ⟨rfl, hfa.symm⟩
+    · rw [if_neg hav] at hfa
+      exact absurd hfa hav
+  · have hr := readStep_endCtx he
+    subst hr
+    right
+    show (if c = c then true else s.ended c) = true
+    rw [if_pos rfl]
+
+/-- A newly given handle is given by the event of the step. -/
+theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
+    (hev : x.event n = some (readStep s pre r)) (hnew : NewHeld s c cap r) : x.Gives c (toHandle cap) n := by
+  cases r with
+  | alloc c0 base size label kind purpose dur layout exec =>
+    obtain ⟨rfl, rfl⟩ := hnew
+    exact Or.inl ⟨size, _, label, _, purpose, dur, hev, rfl⟩
+  | grant c0 d cap0 auth =>
+    obtain ⟨rfl, rfl⟩ := hnew
+    exact Or.inr (Or.inl ⟨c0, _, hev⟩)
+  | share c0 d cap0 =>
+    obtain ⟨rfl, rfl⟩ := hnew
+    exact Or.inr (Or.inr (Or.inl ⟨c0, hev⟩))
+  | protect c0 via rights =>
+    obtain ⟨rfl, rfl⟩ := hnew
+    exact Or.inr (Or.inr (Or.inr ⟨toHandle via, hev, rfl, rfl, rfl⟩))
+  | _ => exact hnew.elim
+
+/-- Every handle a context holds while it has not ended was given to it by an earlier event and not lost
+    since. -/
+theorem held_inv (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) :
+    ∀ n, n ≤ run.length → ∀ c cap, cap ∈ ((State.empty dom).after (run.take n)).held c →
+      ((State.empty dom).after (run.take n)).ended c = false →
+      ∃ g, g < n ∧ (Execution.ofList (readRun (State.empty dom) [] run) domB).Gives c (toHandle cap) g ∧
+        ∀ l, g < l → l < n → ¬ (Execution.ofList (readRun (State.empty dom) [] run) domB).Loses c (toHandle cap) l := by
+  intro n
+  induction n with
+  | zero =>
+    intro _ c cap h
+    exact absurd h List.not_mem_nil
+  | succ n ih =>
+    intro hn c cap h hend
+    have hnl : n < run.length := by omega
+    have hev : (Execution.ofList (readRun (State.empty dom) [] run) domB).event n =
+        some (readStep ((State.empty dom).after (run.take n)) (readRun (State.empty dom) [] (run.take n)) run[n]) :=
+      readRun_get _ run n hnl
+    rw [after_succ _ run hnl] at h hend
+    by_cases hnew : NewHeld ((State.empty dom).after (run.take n)) c cap run[n]
+    · exact ⟨n, by omega, new_gives hev hnew, fun l h1 h2 => absurd h2 (by omega)⟩
+    · have hold := (held_sub _ _ c cap h).resolve_right hnew
+      have hend0 : ((State.empty dom).after (run.take n)).ended c = false := by
+        cases he : ((State.empty dom).after (run.take n)).ended c with
+        | false => rfl
+        | true =>
+          rw [apply_ended run[n] he] at hend
+          cases hend
+      obtain ⟨g, hg, hgive, hnone⟩ := ih (by omega) c cap hold hend0
+      refine ⟨g, by omega, hgive, fun l h1 h2 hl => ?_⟩
+      by_cases hln : l = n
+      · subst hln
+        rcases lose_kept hev hl h with hn' | hn'
+        · exact hnew hn'
+        · rw [hn'] at hend
+          cases hend
+      · exact hnone l h1 (by omega) hl
+
+/-- An event that loses a handle of a context is an event of that context. -/
+theorem loses_ctx {x : Execution} {c : Ctx} {h : Handle} {l : Nat} (hl : x.Loses c h l) :
+    ∃ e, x.event l = some e ∧ e.ctx = c := by
+  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | ⟨rr, he⟩ | he <;> exact ⟨_, he, rfl⟩
+
+/-- A handle given before `n` and not lost before `n` is held at an event `i` of the context from `n` on, if
+    the context has no event in between. -/
+theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
+    (hsw : ∀ i j, Sw (Execution.ofList evs domB) i j → i < j) {c : Ctx} {h : Handle} {n i g : Nat} {e : Ev}
+    (hni : n ≤ i) (hi : (Execution.ofList evs domB).event i = some e) (hctx : e.ctx = c)
+    (hnoc : ∀ l e', n ≤ l → l < i → (Execution.ofList evs domB).event l = some e' → e'.ctx ≠ c)
+    (hg : g < n) (hgive : (Execution.ofList evs domB).Gives c h g)
+    (hnone : ∀ l, g < l → l < n → ¬ (Execution.ofList evs domB).Loses c h l) :
+    (Execution.ofList evs domB).Holds c h i := by
+  have hgi : g < i := by omega
+  have hb : Hb (Execution.ofList evs domB) g i := by
+    rcases hgive with ⟨size, owner, label, kind, purpose, dur, hgv, _⟩ | ⟨d, a, hgv⟩ | ⟨d, hgv⟩ |
+      ⟨h0, hgv, _, _, _⟩
+    · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.symm⟩
+    · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, e, hgv, hi, hctx⟩))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, e, hgv, hi, hctx⟩))))⟩))
+    · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.symm⟩
+  refine ⟨g, hb, hgive, fun l hgl hli hl => ?_⟩
+  have h1 := hb_forward_of (ofList_po_forward _ domB) hsw hgl
+  have h2 := hb_forward_of (ofList_po_forward _ domB) hsw hli
+  by_cases hln : l < n
+  · exact hnone l h1 hln hl
+  · obtain ⟨e', he', hc'⟩ := loses_ctx hl
+    exact hnoc l e' (by omega) h2 he' hc'
+
+end Gabbro.Core.AB

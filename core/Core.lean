@@ -46,6 +46,7 @@ public import Core.Trusted.Proofs.AB.RuntimeLock
 public import Core.Trusted.Proofs.AB.RuntimeHolds
 public import Core.Trusted.Proofs.AB.InvCells
 public import Core.Trusted.Proofs.AB.InvWord
+public import Core.Trusted.Proofs.AB.InvHeld
 public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
 public import Core.Katalog.Rows.LibAB.Link
 public import Core.Katalog.Rows.LibAB.Devices
