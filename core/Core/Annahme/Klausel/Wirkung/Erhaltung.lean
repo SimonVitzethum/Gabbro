@@ -22,17 +22,19 @@ theorem Rahmen.ruf_funktionen (frame : Rahmen) (name : Identifier)
   cases hfind : Funktion.finde frame.funktionen name with
   | none =>
       dsimp only
+      rfl
   | some callee =>
       dsimp only
       cases hargs : frame.rufArgumente 0 sources callee.parameter with
       | none =>
           dsimp only
+          rfl
       | some args =>
           dsimp only
           cases hbind : bind with
           | none =>
               dsimp only
-              by_cases hrek : ((⟨frame.pc + 1, frame.temp, frame.lokale, frame.zaehler, frame.obergrenzen, frame.funktion, frame.mass, bind⟩ : Fortsetzung) :: frame.fortsetzungen).any
+              by_cases hrek : ((⟨frame.pc + 1, frame.temp, frame.lokale, frame.zaehler, frame.obergrenzen, frame.funktion, frame.mass, none⟩ : Fortsetzung) :: frame.fortsetzungen).any
                 (fun k => (k.funktion.map Subtype.val) == some name.val) && !callee.misstAbstieg
               · simp only [hrek, ite_true]
                 rfl
@@ -43,11 +45,12 @@ theorem Rahmen.ruf_funktionen (frame : Rahmen) (name : Identifier)
               cases hres : callee.result with
               | none =>
                   dsimp only
+                  rfl
               | some declared =>
                   dsimp only
                   by_cases hfit : tyFits declared target
                   · simp only [hfit, ite_true]
-                    by_cases hrek : ((⟨frame.pc + 1, frame.temp, frame.lokale, frame.zaehler, frame.obergrenzen, frame.funktion, frame.mass, bind⟩ : Fortsetzung) :: frame.fortsetzungen).any
+                    by_cases hrek : ((⟨frame.pc + 1, frame.temp, frame.lokale, frame.zaehler, frame.obergrenzen, frame.funktion, frame.mass, some target⟩ : Fortsetzung) :: frame.fortsetzungen).any
                       (fun k => (k.funktion.map Subtype.val) == some name.val) && !callee.misstAbstieg
                     · simp only [hrek, ite_true]
                       rfl
@@ -60,15 +63,19 @@ theorem Rahmen.ruf_funktionen (frame : Rahmen) (name : Identifier)
     without touching the definitions. -/
 theorem Rahmen.rueckkehr_funktionen (frame : Rahmen) (result : Option Dynamisch) :
     (frame.rueckkehr result).funktionen = frame.funktionen := by
+  simp only [Rahmen.rueckkehr]
   cases hstack : frame.fortsetzungen with
-  | nil => rfl
+  | nil =>
+      dsimp only
   | cons k stack =>
-      simp only [Rahmen.rueckkehr, hstack]
+      dsimp only
       cases heing : k.eingang with
       | none =>
           dsimp only
+          rfl
       | some target =>
           dsimp only
+          rfl
 
 /-- Straight-line evaluation preserves the recorded function table: data
     instructions are record updates, calls and returns go through the
@@ -211,11 +218,11 @@ theorem besucht_definiere {code : List Befehl} {tab : List (Identifier × Nat ×
     (hgut : BesuchtGut code tab frame)
     (hfn : frame.funktion = none)
     {name : Identifier} {params : List (Ty .value)} {result : Option (Ty .value)}
-    {globals : List (Identifier × Ty .value)} {skip : Nat} {measure : Nat}
-    {calls : List Rufstelle} {effects : List Identifier}
+    {globale skip : Nat} {misstAbstieg : Bool}
+    {calls : List Rufstelle} {effects : Option (List CarrierEffect)}
     (hpc : code[frame.pc]? =
-      some (.definiere name params result globals skip measure calls effects)) :
-    FunktionenGut tab ((⟨name, frame.pc + 1, params, result, globals, measure,
+      some (.definiere name params result globale skip misstAbstieg calls effects)) :
+    FunktionenGut tab ((⟨name, frame.pc + 1, params, result, globale, misstAbstieg,
       calls, effects⟩ : Funktion) :: frame.funktionen) ∧
     (∃ fuel rest, parseStruktur code (frame.pc + skip) fuel = some rest ∧
       ∀ e ∈ rest, e ∈ tab) := by
