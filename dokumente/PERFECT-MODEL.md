@@ -1197,13 +1197,19 @@ nothing and projects nothing.
    `Ziel/Form.lean` gives way to it, and every definition of a guarantee in `Sicherheit/`, `Beobachtung/`,
    `Verfeinerung/` and `Ziel/` is deleted once `M₀` carries the leg it duplicates.
 
-Order: (a) the instruction set, its meaning in A and B and the goal over `CodeModel` (done with this
-section); (b) `M₀`: the elaboration of the forms of `Maschine` and `Ast` into code, the checker as rules over
-programs, and the proofs that an accepted program's code keeps every leg in A and B, form by form, starting
-with memory, locks and the outside; (c) the subsystems of §8.1 as code of device contexts; (d) deletion of
-the goal shape of `Ziel/` and of the duplicate guarantee definitions; (e) the guard of §8.4 item 6 checks
-that the premises of every goal theorem are `rows` and `fair` only. Open in the base: durations per step kind
-of the hardware rows beyond one function per instruction, the label of a send computed from the cells it
+8. **Nothing else changes state.** `core/` contains no state and no step of the language outside
+   `Core/Trusted` and libAB; the package guard refuses a declaration that names a state or a step anywhere
+   else. The earlier model layer (its machine, side machines, safety and observation definitions and goal
+   shapes) is removed; its forms are ported into `M₀` one by one, each as elaboration into code.
+
+Order: (a) the instruction set, its meaning in A and B, the goal over `CodeModel`, libAB with linking and
+the DMA engine, the removal of every other state machine and the guard of item 8 (done); (b) `M₀`, built
+fresh: the abstract syntax of the forms (from the inventory of `Ast/Inventory` and the grammar of `Text`),
+their elaboration into code, the checker as rules over programs, and the proof of `GabbroGoal M₀`, form by
+form, starting with memory, locks and the outside; (c) the devices of §8.1 as libAB programs (IOMMU, guests,
+interrupt controllers, timers, accelerator and ray-tracing cores); (d) the guard of §8.4 item 6 checks that
+the premises of every goal theorem are `rows` and `fair` only. Open in the base: durations per step kind of
+the hardware rows beyond one function per instruction, the label of a send computed from the cells it
 reads, hold-time bounds, B's checks of clauses, memory limits and the recovery invariant, and B's crash
 restarting every context.
 
