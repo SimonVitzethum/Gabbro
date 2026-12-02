@@ -146,13 +146,14 @@ theorem sepRule5_erfuellbar : SepRule5ErfuellbarAussage := by
     ⟨0, 2⟩, ⟨0, 2⟩, rfl, rfl, rfl, rfl, rfl, rfl, by decide, by decide⟩, ?_⟩
   · let slotRetired : SepSlot := ⟨0, some 7, sepRegion, 0, sigA⟩
     exact ⟨dispatch, [slotRetired], [(0, sigA)], sepEmptyExec, [7], 0, 0, 0, slotRetired,
-      rfl, rfl, rfl, List.mem_cons_self, by decide⟩
+      rfl, rfl, List.mem_cons_self, by decide⟩
 
 /-- Rule 6 refused: retirement with an outstanding dispatch, and retirement with a handle
     still out. -/
 theorem sepRule6_erfuellbar : SepRule6ErfuellbarAussage := by
   refine ⟨⟨sepInitial, 5, by decide⟩, ?_⟩
-  · intro m mod hout
-    simp only [retireReady, ModuleState.canRetire, hout, Bool.false_and]
+  refine ⟨_, _, ?_⟩
+  intro hout
+  simp only [retireReady, ModuleState.canRetire, hout, Bool.false_and]
 
 end Gabbro.Core.Ast.LowLevel.SeparateImages
