@@ -115,7 +115,27 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                         exact vollGut_gleiche hentry_gut rfl rfl rfl rfl
                         next hguard =>
                           -- guard false: push recorded target
-                          sorry
+                          -- goal reduced to push-record; prove components by reflexivity
+                          -- using definitional unfolding of the record
+                          refine ⟨?_, ?_, ?_, ?_⟩
+                          · refine ⟨?_, ?_, ?_⟩
+                            · intro hnone
+                              cases hnone
+                            · intro f hf
+                              cases Option.some.inj hf
+                              subst hf
+                              refine ⟨target.name, start, len, ?_, ?_, ?_⟩
+                              · exact hfind_eq
+                              · show start ≤ target.adresse
+                                omega
+                              · show target.adresse < start + len
+                                omega
+                            · show List.length _ ≤ 2
+                              simp only [List.length_cons, List.length_nil]
+                              sorry
+                          · sorry
+                          · sorry
+                          · sorry
                         | some declared =>
                             -- tyFits check then stack guard
                             sorry
