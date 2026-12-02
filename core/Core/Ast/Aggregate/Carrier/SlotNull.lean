@@ -208,8 +208,10 @@ theorem lauf_ohneCrash (st : SlotStand) (spur : List SlotEreignis)
     (st' : SlotStand) (rs : List Step)
     (h : st.lauf spur = some (st', rs)) :
     ∀ r ∈ rs, r ≠ .crash := by
-  induction spur generalizing st st' rs with
+  revert st st' rs h
+  induction spur with
   | nil =>
+    intro st st' rs h
     simp only [lauf_nil_eq] at h
     cases h
     intro r hr
@@ -263,7 +265,7 @@ theorem lauf_ohneCrash (st : SlotStand) (spur : List SlotEreignis)
               cases hcon
             · next _ =>
               cases hsch
-        · exact ih st1 st2 rs1 h1 r hmem
+        · exact ih _ _ _ h1 r hmem
 
 /-- **Zero words for fresh slot objects.** The `Ref` image of a disciplined slot trace
     starts from the empty state, whose words are all `0` and whose written set is empty; no

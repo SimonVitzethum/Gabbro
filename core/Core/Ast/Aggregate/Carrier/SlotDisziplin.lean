@@ -232,26 +232,29 @@ def slotAllocZelle (s : State) (c : Ctx) (objC : Nat) : Cell :=
 def slotAllocCap (s : State) (objC : Nat) : Cap :=
   { loc := objC, gen := (s.cells objC).elim 0 fun cell => cell.gen + 1, write := true }
 
-/-- The trace's objects agree with the object map: every `alloc` names the map's object
-    for the allocation counter, every `free` and `zugriff` the map's object for its slot.
-    The stand alone cannot place objects — the Vorgang layer resolves them through its
-    allocator (`SlotVorgang.schritt`), so the agreement is a premise here and a lemma
-    there. Without it the statement would be false: a trace naming any other object takes
-    its steps, but the image capability is not held. -/
-def SpurStimmtMitObj (st : SlotStand) : List SlotEreignis → (Nat → Nat) → Prop
+/-- The trace is placed on the object map under one context: every event runs under `c`,
+    every `alloc` names the map's object for the allocation counter, every `free` and
+    `zugriff` the map's object for its slot. The stand alone cannot place objects — the
+    Vorgang layer resolves them through its allocator (`SlotVorgang.schritt`), so the
+    agreement is a premise here and a lemma there. Without it the statement would be
+    false: a trace naming any other object takes its steps, but the image capability is
+    not held; and the correspondence below speaks about the acting context, so a step of
+    another context needs its own. Single-context slot sessions are the proved case;
+    sharing a slot across contexts is future work with the Vorgang bridge. -/
+def SpurStimmtMitObj (st : SlotStand) (c : Ctx) : List SlotEreignis → (Nat → Nat) → Prop
   | [], _ => True
-  | .alloc c objC dur :: rest, obj =>
-    objC = obj st.arena.belegt ∧
-    ∀ st' r, st.schritt (.alloc c objC dur) = some (st', r) →
-      SpurStimmtMitObj st' rest obj
-  | .free c h o dur :: rest, obj =>
-    o = obj h.slot ∧
-    ∀ st' r, st.schritt (.free c h o dur) = some (st', r) →
-      SpurStimmtMitObj st' rest obj
-  | .zugriff c h o ev dur :: rest, obj =>
-    o = obj h.slot ∧
-    ∀ st' r, st.schritt (.zugriff c h o ev dur) = some (st', r) →
-      SpurStimmtMitObj st' rest obj
+  | .alloc ec objC dur :: rest, obj =>
+    ec = c ∧ objC = obj st.arena.belegt ∧
+    ∀ st' r, st.schritt (.alloc ec objC dur) = some (st', r) →
+      SpurStimmtMitObj st' c rest obj
+  | .free ec h o dur :: rest, obj =>
+    ec = c ∧ o = obj h.slot ∧
+    ∀ st' r, st.schritt (.free ec h o dur) = some (st', r) →
+      SpurStimmtMitObj st' c rest obj
+  | .zugriff ec h o ev dur :: rest, obj =>
+    ec = c ∧ o = obj h.slot ∧
+    ∀ st' r, st.schritt (.zugriff ec h o ev dur) = some (st', r) →
+      SpurStimmtMitObj st' c rest obj
 
 /-- The empty stand matches the empty `Ref` state under any object map: nothing is live,
     nothing is allocated, every generation is zero. -/
@@ -297,7 +300,7 @@ def SlotBildSicherAussage : Prop :=
   ∀ (st : SlotStand) (spur : List SlotEreignis) (s : State) (c : Ctx) (obj : Nat → Nat),
     SlotInvariante st → st.entspricht s c obj → SlotBereichReserviert s obj →
     ObjekteDisjunkt obj → SlotLayoutEingehalten st s obj →
-    SpurStimmtMitObj st spur obj →
+    SpurStimmtMitObj st c spur obj →
     ∀ (st' : SlotStand) (rs : List Step), st.lauf spur = some (st', rs) →
       MemorySafe s rs
 

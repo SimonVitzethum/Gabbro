@@ -312,7 +312,7 @@ theorem SlotBildSicherAussage.erfuellbar :
     ∃ (st : SlotStand) (spur : List SlotEreignis) (s : State) (c : Ctx) (obj : Nat → Nat),
       SlotInvariante st ∧ st.entspricht s c obj ∧ SlotBereichReserviert s obj ∧
       ObjekteDisjunkt obj ∧ SlotLayoutEingehalten st s obj ∧
-      SpurStimmtMitObj st spur obj ∧ ∃ st' rs, st.lauf spur = some (st', rs) := by
+      SpurStimmtMitObj st c spur obj ∧ ∃ st' rs, st.lauf spur = some (st', rs) := by
   refine ⟨SlotStand.leer 0 1 true, [], State.empty fun _ => 0, 0, demoObjOf, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_⟩
   · exact slotInvariante_leer 0 1 true
