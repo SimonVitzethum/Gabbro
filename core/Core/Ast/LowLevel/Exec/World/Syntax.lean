@@ -60,7 +60,7 @@ inductive WorldTree : WorldForm → Type where
       the checker refuses a binding that overlaps another world's span. -/
   | protectPhysical (region : Identifier) (world : WorldKind) (otherwise : Identifier) :
       WorldTree .protectPhysical
-  /-- `provide environment psci abi smc64 contract proved else refused`: firmware written in Gabbro
+  /-- `provide environment fw abi trap64 contract proved else refused`: firmware written in Gabbro
       implements a named environment whose service contracts are proved inside the image. -/
   | provideEnvironment (name abi contract : Identifier) (otherwise : Identifier) :
       WorldTree .provideEnvironment

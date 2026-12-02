@@ -270,14 +270,14 @@ theorem zweiZiehungsSchnitte_erfuellbar
     · exact h
     · have hc : q0.question.endpoint = .cProcess := rfl
       rw [hc] at eq
-      exact absurd eq (by decide)
+      cases eq
   have selected1 : k.enthaelt (.endpoint q1.question.endpoint) := by
     have disj := (fair.gueltig 1).2.2.2.1 _ delivery1
     rcases disj with h | ⟨eq, _⟩
     · exact h
     · have hc : q1.question.endpoint = .cProcess := rfl
       rw [hc] at eq
-      exact absurd eq (by decide)
+      cases eq
   have valid0 : q0.question.zugriffe.all
       ((h.politik.sicht 0 s0.verlauf).gueltig q0.question.endpoint) = true := by
     change q0.question.zugriffe.all (snapshot.gueltig .cProcess) = true
