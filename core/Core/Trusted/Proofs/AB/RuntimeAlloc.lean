@@ -1,0 +1,287 @@
+module
+
+public import Core.Trusted.Proofs.AB.RuntimeReads
+
+/-
+  Two runtime axioms of B about memory hold for the reading of a crash-free code run that keeps A's
+  guarantees: two allocations never create the same cell (`freshGen`: the generation recorded at a base only
+  grows, and a new allocation there takes the next one), and of two overlapping cells one is freed before the
+  other is created (`Disjoint`: a cell that is not freed stays recorded with its generation and extent, and
+  memory safety allocates neither over it nor at its base).
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+theorem readStep_alloc_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx}
+    {base size gen owner label : Nat} {kind : CellKind} {purpose dur : Nat}
+    (hr : readStep s evs r = .alloc c base size gen owner label kind purpose dur) :
+    ∃ label' kind' layout exec, r = .alloc c base size label' kind' purpose dur layout exec ∧
+      gen = (s.cells base).elim 0 fun cell => cell.gen + 1 := by
+  cases r with
+  | alloc c' b sz lb kd pp du layout exec =>
+    cases hr
+    exact ⟨_, _, _, _, rfl, rfl⟩
+  | _ => cases hr
+
+theorem readStep_free {s : State} {evs : List Ev} {c : Ctx} {via : Cap} {d : Nat} :
+    readStep s evs (.free c via d) = .free c (toHandle via) d := rfl
+
+theorem apply_alloc_cells (s : State) (c : Ctx) (b size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
+    (layout : Nat → Option (Nat × Nat)) (exec : Bool) (x : Nat) :
+    (Step.apply s (.alloc c b size label kind purpose dur layout exec)).cells x =
+      if x = b then some ⟨size, s.dom c, (s.cells b).elim 0 (fun cell => cell.gen + 1), label, kind, purpose,
+        .live, layout, exec⟩
+      else s.cells x := rfl
+
+theorem apply_free_cells (s : State) (c : Ctx) (via : Cap) (dur x : Nat) :
+    (Step.apply s (.free c via dur)).cells x =
+      if x = via.loc then (s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed } else s.cells x :=
+  rfl
+
+theorem apply_quarantine_cells (s : State) (c : Ctx) (via : Cap) (x : Nat) :
+    (Step.apply s (.quarantine c via)).cells x =
+      if x = via.loc then (s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }
+      else s.cells x := rfl
+
+theorem apply_revoke_cells (s : State) (c : Ctx) (via : Cap) (x : Nat) :
+    (Step.apply s (.revoke c via)).cells x =
+      if x = via.loc then (s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }
+      else s.cells x := rfl
+
+/-- Whether a step changes the cell table. -/
+def touchesCells : Step → Bool
+  | .alloc .. | .free .. | .quarantine .. | .revoke .. => true
+  | _ => false
+
+theorem apply_cells_other (s : State) (r : Step) (h : touchesCells r = false) : (Step.apply s r).cells = s.cells := by
+  cases r <;> first | rfl | cases h
+
+/-- The cell recorded at `base` carries generation `g` or a newer one. -/
+def GenAtLeast (base g : Nat) (s : State) : Prop := ∃ cell, s.cells base = some cell ∧ g ≤ cell.gen
+
+theorem apply_genAtLeast {base g : Nat} (s : State) (r : Step) (h : GenAtLeast base g s) :
+    GenAtLeast base g (Step.apply s r) := by
+  obtain ⟨cell, hc, hg⟩ := h
+  cases ht : touchesCells r with
+  | false => exact ⟨cell, by rw [apply_cells_other s r ht]; exact hc, hg⟩
+  | true =>
+    cases r with
+    | alloc c b size label kind purpose dur layout exec =>
+      unfold GenAtLeast
+      rw [apply_alloc_cells]
+      split
+      · next hb =>
+        subst hb
+        refine ⟨_, rfl, ?_⟩
+        rw [hc]
+        show g ≤ cell.gen + 1
+        omega
+      · exact ⟨cell, hc, hg⟩
+    | free c via dur =>
+      unfold GenAtLeast
+      rw [apply_free_cells]
+      split
+      · next hb =>
+        subst hb
+        rw [hc]
+        exact ⟨_, rfl, hg⟩
+      · exact ⟨cell, hc, hg⟩
+    | quarantine c via =>
+      unfold GenAtLeast
+      rw [apply_quarantine_cells]
+      split
+      · next hb =>
+        subst hb
+        rw [hc]
+        exact ⟨_, rfl, hg⟩
+      · exact ⟨cell, hc, hg⟩
+    | revoke c via =>
+      unfold GenAtLeast
+      rw [apply_revoke_cells]
+      split
+      · next hb =>
+        subst hb
+        rw [hc]
+        exact ⟨_, rfl, hg⟩
+      · exact ⟨cell, hc, hg⟩
+    | _ => cases ht
+
+/-- The cell `(base, gen)` of extent `size` is recorded and not freed. -/
+def Alive (base gen size : Nat) (s : State) : Prop :=
+  ∃ cell, s.cells base = some cell ∧ cell.gen = gen ∧ cell.size = size ∧ cell.state ≠ .freed
+
+/-- A memory-safe step keeps a cell that is not freed, unless it is the free of that cell. -/
+theorem apply_alive {base g sz : Nat} {s : State} {r : Step} (h : Alive base g sz s) (hms : memorySafeAt s r) :
+    Alive base g sz (Step.apply s r) ∨ ∃ c via d, r = .free c via d ∧ via.loc = base ∧ via.gen = g := by
+  obtain ⟨cell, hc, hg, hsz, hst⟩ := h
+  cases ht : touchesCells r with
+  | false => exact Or.inl ⟨cell, by rw [apply_cells_other s r ht]; exact hc, hg, hsz, hst⟩
+  | true =>
+    cases r with
+    | alloc c b size label kind purpose dur layout exec =>
+      left
+      unfold Alive
+      rw [apply_alloc_cells]
+      split
+      · next hb =>
+        subst hb
+        exact absurd (hms.2.1 cell hc) hst
+      · exact ⟨cell, hc, hg, hsz, hst⟩
+    | free c via dur =>
+      by_cases hb : base = via.loc
+      · subst hb
+        obtain ⟨⟨_, cell', hc', _, hgen⟩, _⟩ := hms
+        rw [hc] at hc'
+        cases hc'
+        exact Or.inr ⟨c, via, dur, rfl, rfl, hgen.trans hg⟩
+      · left
+        unfold Alive
+        rw [apply_free_cells, ite_eq_right_iff.mpr (fun h => absurd h hb)]
+        exact ⟨cell, hc, hg, hsz, hst⟩
+    | quarantine c via =>
+      left
+      unfold Alive
+      rw [apply_quarantine_cells]
+      split
+      · next hb =>
+        subst hb
+        rw [hc]
+        exact ⟨_, rfl, hg, hsz, fun h => by cases h⟩
+      · exact ⟨cell, hc, hg, hsz, hst⟩
+    | revoke c via =>
+      left
+      unfold Alive
+      rw [apply_revoke_cells]
+      split
+      · next hb =>
+        subst hb
+        rw [hc]
+        exact ⟨_, rfl, hg, hsz, fun h => by cases h⟩
+      · exact ⟨cell, hc, hg, hsz, hst⟩
+    | _ => cases ht
+
+theorem after_succ (s₀ : State) (run : Run) {n : Nat} (hn : n < run.length) :
+    s₀.after (run.take (n + 1)) = Step.apply (s₀.after (run.take n)) run[n] := by
+  rw [take_succ_get hn, after_snoc]
+
+/-- A cell created at step `a` is, at every later point, still recorded and not freed, or freed by a step
+    between. -/
+theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run) {a base g sz : Nat}
+    (h0 : Alive base g sz (s₀.after (run.take (a + 1)))) :
+    ∀ k, a + 1 + k ≤ run.length → Alive base g sz (s₀.after (run.take (a + 1 + k))) ∨
+      ∃ f c via d, a < f ∧ f < a + 1 + k ∧ run[f]? = some (.free c via d) ∧ via.loc = base ∧ via.gen = g := by
+  intro k
+  induction k with
+  | zero => exact fun _ => Or.inl h0
+  | succ k ih =>
+    intro hk
+    have hn : a + 1 + k < run.length := by omega
+    have heq : a + 1 + (k + 1) = a + 1 + k + 1 := rfl
+    rcases ih (by omega) with hal | ⟨f, c, via, d, hf1, hf2, hfr, hloc, hgen⟩
+    · rw [heq, after_succ s₀ run hn]
+      rcases apply_alive hal (allSteps_at hms hn) with hal' | ⟨c, via, d, hr, hloc, hgen⟩
+      · exact Or.inl hal'
+      · exact Or.inr ⟨a + 1 + k, c, via, d, by omega, by omega,
+          by rw [List.getElem?_eq_getElem hn, hr], hloc, hgen⟩
+    · exact Or.inr ⟨f, c, via, d, hf1, by omega, hfr, hloc, hgen⟩
+
+/-- The reading's allocation at `a` is the allocation of step `a`, which leaves its cell recorded, live, of
+    its generation and extent. -/
+theorem reading_alloc {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size gen owner label : Nat}
+    {kind : CellKind} {purpose dur : Nat}
+    (h : (readRun s₀ [] run)[a]? = some (.alloc c base size gen owner label kind purpose dur)) :
+    ∃ ha : a < run.length, (∃ label' kind' layout exec,
+      run[a] = .alloc c base size label' kind' purpose dur layout exec) ∧
+      gen = ((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
+      Alive base gen size (s₀.after (run.take (a + 1))) := by
+  obtain ⟨ha, he⟩ := reading_at h
+  obtain ⟨label', kind', layout, exec, hr, hgen⟩ := readStep_alloc_inv he.symm
+  refine ⟨ha, ⟨label', kind', layout, exec, hr⟩, hgen, ?_⟩
+  rw [after_succ s₀ run ha, hr]
+  unfold Alive
+  rw [apply_alloc_cells, if_pos rfl]
+  exact ⟨_, rfl, hgen.symm, rfl, fun h => by cases h⟩
+
+theorem fresh_lt {s₀ : State} {run : Run} {a b : Nat} {c₁ c₂ : Ctx} {base s₁ s₂ g o₁ o₂ l₁ l₂ : Nat}
+    {k₁ k₂ : CellKind} {p₁ p₂ d₁ d₂ : Nat} (hab : a < b)
+    (ha : (readRun s₀ [] run)[a]? = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁))
+    (hb : (readRun s₀ [] run)[b]? = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂)) : False := by
+  obtain ⟨_, _, _, ⟨cell, hc, hg, _, _⟩⟩ := reading_alloc ha
+  obtain ⟨hbl, _, hgb, _⟩ := reading_alloc hb
+  have hge : GenAtLeast base g (s₀.after (run.take (a + 1))) := ⟨cell, hc, by omega⟩
+  obtain ⟨cell', hc', hg'⟩ :=
+    after_take_mono (Q := GenAtLeast base g) (fun s r h => apply_genAtLeast s r h) s₀ run (by omega : a + 1 ≤ b) hge
+  rw [hc'] at hgb
+  have : g = cell'.gen + 1 := hgb
+  omega
+
+/-- No two allocations of the reading create the same cell. -/
+theorem reading_freshGen (s₀ : State) (run : Run) (dom : Ctx → Nat) :
+    ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂, a ≠ b →
+      (Execution.ofList (readRun s₀ [] run) dom).event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁) →
+      (Execution.ofList (readRun s₀ [] run) dom).event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂) → False := by
+  intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ hne ha hb
+  rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
+  · exact fresh_lt hlt ha hb
+  · exact fresh_lt hlt hb ha
+
+/-- Of two overlapping cells of the reading, the earlier is freed before the later is created. -/
+theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : MemorySafe s₀ run) {a b : Nat}
+    {b1 s1 g1 o1 l1 p1 b2 s2 g2 o2 l2 p2 : Nat} {k1 k2 : CellKind} (hab : a < b)
+    (ha : (Execution.ofList (readRun s₀ [] run) dom).Created a b1 s1 g1 o1 l1 k1 p1)
+    (hb : (Execution.ofList (readRun s₀ [] run) dom).Created b b2 s2 g2 o2 l2 k2 p2)
+    (h1 : b1 < b2 + s2) (h2 : b2 < b1 + s1) :
+    ∃ f, (Execution.ofList (readRun s₀ [] run) dom).Frees f b1 g1 ∧
+      Hb (Execution.ofList (readRun s₀ [] run) dom) f b := by
+  obtain ⟨ca, da, hea⟩ := ha
+  obtain ⟨cb, db, heb⟩ := hb
+  have hea' : (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da) := hea
+  have heb' : (readRun s₀ [] run)[b]? = some (.alloc cb b2 s2 g2 o2 l2 k2 p2 db) := heb
+  obtain ⟨_, _, _, halive⟩ := reading_alloc hea'
+  obtain ⟨hbl, ⟨lb, kb, layb, exb, hrb⟩, _, _⟩ := reading_alloc heb'
+  have hmsb := allSteps_at hms hbl
+  rw [hrb] at hmsb
+  obtain ⟨hdisj, _, _⟩ := hmsb
+  have hk : a + 1 + (b - a - 1) = b := by omega
+  have hst := alive_or_freed hms halive (b - a - 1) (by omega)
+  rw [hk] at hst
+  rcases hst with ⟨cell, hc, _, hsz, hstate⟩ | ⟨f, c, via, d, hf1, hf2, hfr, hloc, hgen⟩
+  · exfalso
+    rcases hdisj b1 cell hc hstate with h | h
+    · rw [hsz] at h
+      exact absurd h (Nat.not_le.mpr h2)
+    · exact absurd h (Nat.not_le.mpr h1)
+  · have hfl : f < run.length := by omega
+    have hevf : (readRun s₀ [] run)[f]? = some (.free c (toHandle via) d) := by
+      rw [readRun_get s₀ run f hfl]
+      rw [List.getElem?_eq_getElem hfl] at hfr
+      rw [Option.some.inj hfr]
+      rfl
+    refine ⟨f, ⟨c, toHandle via, d, hevf, hloc, hgen⟩, Hb.sw (Or.inr (Or.inl ⟨hf2, ?_⟩))⟩
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨c, toHandle via, d, s1, a, cb, b2, s2, g2, o2, l2, k2, p2, db, hevf, ⟨ca, o1, l1, k1, p1, da, ?_⟩, heb',
+        ?_, ?_⟩)))))
+    · show (readRun s₀ [] run)[a]? = some (.alloc ca via.loc s1 via.gen o1 l1 k1 p1 da)
+      rw [hloc, hgen]
+      exact hea'
+    · show b2 < via.loc + s1
+      rw [hloc]
+      exact h2
+    · show via.loc < b2 + s2
+      rw [hloc]
+      exact h1
+
+/-- Of two overlapping cells of the reading, one is freed before the other is created. -/
+theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : MemorySafe s₀ run) :
+    Disjoint (Execution.ofList (readRun s₀ [] run) dom) := by
+  intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+  rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
+  · exact Or.inl (disjoint_lt dom hms hlt ha hb h1 h2)
+  · exact Or.inr (disjoint_lt dom hms hlt hb ha (by omega) (by omega))
+
+end Gabbro.Core.AB

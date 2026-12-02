@@ -87,8 +87,11 @@ theorem refSatisfyingRunAll :
     change [allocStep, accessStep] = [] at h
     cases h
   · apply allSteps_double_of
-    · constructor
+    · refine ⟨?_, ?_, ?_⟩
       · intro b cell hmem hlive
+        change none = some cell at hmem
+        cases hmem
+      · intro cell hmem
         change none = some cell at hmem
         cases hmem
       · intro off ty w hl
