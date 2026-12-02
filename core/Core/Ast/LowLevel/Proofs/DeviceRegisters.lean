@@ -249,7 +249,7 @@ theorem register_regelSicher : RegisterRegelSicherAussage := by
   obtain ⟨effects, releases⟩ := wirkungsloser_schritt (hw := run.hw) (t := t) noCrash book rights
   refine ⟨⟨?_, [], effects, releases⟩, ?_, fun _ => kein_sperrwechsel locks, race,
     register_safety k binding access _ _ (setup binding.object) run.hw t c vor middle plan trace next step execute,
-    ?_⟩
+    ?_, ?_⟩
   · intro i actor label recorded ordinary
     rcases traceShape with rfl | ⟨event, rfl⟩
     · cases recorded
