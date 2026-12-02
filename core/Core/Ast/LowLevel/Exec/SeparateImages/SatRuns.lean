@@ -197,13 +197,18 @@ theorem sepSatisfiable : SepSatisfiableAussage := by
       sepWitness_run, sepWitness_checks⟩
 
 theorem sepRuns_erfuellbar : SepRunsErfuellbarAussage := by
+  have hmemLoad : sepWitnessLoad ∈ sepWitnessSteps := List.mem_cons_self _ _
+  have hmemDispatch : (SepStep.dispatch 0 0 0 3) ∈ sepWitnessSteps :=
+    List.mem_cons.mpr (Or.inr List.mem_cons_self)
+  have hmemUnload : (SepStep.unload 0) ∈ sepWitnessSteps :=
+    List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr
+      (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr
+        (Or.inr (List.mem_cons.mpr (Or.inr List.mem_cons_self))))))))))
   refine ⟨⟨sepWitnessMachine, sepWitnessSteps, sepWitnessFinal, sepWitness_genuine,
     sepWitness_run, sepWitness_checks, ?_, ?_, ?_⟩, ?_⟩
-  · exact ⟨sepWitnessLoad, List.mem_cons_self, _, _, _, _, _, _, _, _, _, rfl⟩
-  · exact ⟨.dispatch 0 0 0 3, List.mem_cons.mpr (Or.inr List.mem_cons_self), _, _, _, _, rfl⟩
-  · exact ⟨.unload 0, List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr
-      (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr
-        (Or.inr (List.mem_cons.mpr (Or.inr List.mem_cons_self)))))))))), _, rfl⟩
+  · exact ⟨sepWitnessLoad, hmemLoad, _, _, _, _, _, _, _, _, _, rfl⟩
+  · exact ⟨.dispatch 0 0 0 3, hmemDispatch, _, _, _, _, rfl⟩
+  · exact ⟨.unload 0, hmemUnload, _, rfl⟩
   · exact ⟨sepInitial, 0, sepInitial, .busy, rfl, rfl⟩
 
 end Gabbro.Core.Ast.LowLevel.SeparateImages
