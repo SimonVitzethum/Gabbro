@@ -365,7 +365,7 @@ def SystemEintrittAussage : Prop :=
     Plattform.riscv64.systemAbi.eintritt.befehlsForm
 
 theorem systemEintritt : SystemEintrittAussage := by
-  refine ⟨rfl, rfl, rfl, by omega, by omega, by omega⟩
+  refine ⟨rfl, rfl, rfl, by decide, by decide, by decide⟩
 
 /-- The premises of the entry description hold jointly on the x86 row: its
     register convention is wellformed and its mechanism traps with form 0. -/
