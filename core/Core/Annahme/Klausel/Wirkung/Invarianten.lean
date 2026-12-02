@@ -115,55 +115,98 @@ theorem geradlinig_klasse {b : Befehl} (h : geradlinig b = true) :
   | verneinen v1 => exact Or.inl rfl
   | teilen v1 => exact Or.inl rfl
   | vergleichen v1 v2 => exact Or.inl rfl
-  | springeWenn v1 v2 v3 => by rw [show geradlinig (Befehl.springeWenn v1 v2 v3) = false from rfl] at h; cases h
+  | springeWenn v1 v2 v3 =>
+      rw [show geradlinig (Befehl.springeWenn v1 v2 v3) = false from rfl] at h; cases h
   | zuweisen v1 v2 v3 => exact Or.inl rfl
   | zurueck v1 v2 => exact Or.inl rfl
-  | springe v1 => by rw [show geradlinig (Befehl.springe v1) = false from rfl] at h; cases h
+  | springe v1 =>
+      rw [show geradlinig (Befehl.springe v1) = false from rfl] at h; cases h
   | blockEnde v1 => exact Or.inl rfl
   | bindeWert v1 v2 v3 => exact Or.inl rfl
-  | definiere v1 v2 v3 v4 v5 v6 v7 v8 => by rw [show geradlinig (Befehl.definiere v1 v2 v3 v4 v5 v6 v7 v8) = false from rfl] at h; cases h
+  | definiere v1 v2 v3 v4 v5 v6 v7 v8 =>
+      rw [show geradlinig (Befehl.definiere v1 v2 v3 v4 v5 v6 v7 v8) = false from rfl] at h; cases h
   | rufe v1 v2 v3 => exact Or.inr rfl
   | rueckVoid => exact Or.inl rfl
-  | pruefeMass v1 => by rw [show geradlinig (Befehl.pruefeMass v1) = false from rfl] at h; cases h
-  | setzePasszahl v1 v2 => by rw [show geradlinig (Befehl.setzePasszahl v1 v2) = false from rfl] at h; cases h
-  | whileTest v1 v2 v3 => by rw [show geradlinig (Befehl.whileTest v1 v2 v3) = false from rfl] at h; cases h
-  | forAnfang v1 v2 v3 v4 v5 v6 => by rw [show geradlinig (Befehl.forAnfang v1 v2 v3 v4 v5 v6) = false from rfl] at h; cases h
-  | forTest v1 v2 => by rw [show geradlinig (Befehl.forTest v1 v2) = false from rfl] at h; cases h
-  | forNaechster v1 v2 => by rw [show geradlinig (Befehl.forNaechster v1 v2) = false from rfl] at h; cases h
-  | zurueckSprung v1 => by rw [show geradlinig (Befehl.zurueckSprung v1) = false from rfl] at h; cases h
-  | starte v1 => by rw [show geradlinig (Befehl.starte v1) = false from rfl] at h; cases h
-  | ende => by rw [show geradlinig (Befehl.ende) = false from rfl] at h; cases h
-  | baueArray v1 v2 v3 => by rw [show geradlinig (Befehl.baueArray v1 v2 v3) = false from rfl] at h; cases h
-  | liesArray v1 v2 v3 => by rw [show geradlinig (Befehl.liesArray v1 v2 v3) = false from rfl] at h; cases h
-  | baueTupel v1 v2 => by rw [show geradlinig (Befehl.baueTupel v1 v2) = false from rfl] at h; cases h
-  | liesTupelfeld v1 v2 v3 => by rw [show geradlinig (Befehl.liesTupelfeld v1 v2 v3) = false from rfl] at h; cases h
-  | bindeTupel v1 v2 v3 => by rw [show geradlinig (Befehl.bindeTupel v1 v2 v3) = false from rfl] at h; cases h
-  | definiereRecord v1 v2 v3 => by rw [show geradlinig (Befehl.definiereRecord v1 v2 v3) = false from rfl] at h; cases h
-  | baueRecord v1 v2 v3 v4 v5 => by rw [show geradlinig (Befehl.baueRecord v1 v2 v3 v4 v5) = false from rfl] at h; cases h
-  | liesRecordFeld v1 v2 v3 v4 v5 => by rw [show geradlinig (Befehl.liesRecordFeld v1 v2 v3 v4 v5) = false from rfl] at h; cases h
-  | setzeRecordFeld v1 v2 v3 v4 v5 v6 => by rw [show geradlinig (Befehl.setzeRecordFeld v1 v2 v3 v4 v5 v6) = false from rfl] at h; cases h
-  | definiereVariante v1 v2 v3 => by rw [show geradlinig (Befehl.definiereVariante v1 v2 v3) = false from rfl] at h; cases h
-  | baueVariante v1 v2 v3 v4 v5 => by rw [show geradlinig (Befehl.baueVariante v1 v2 v3 v4 v5) = false from rfl] at h; cases h
-  | waehleVariante v1 v2 v3 v4 v5 => by rw [show geradlinig (Befehl.waehleVariante v1 v2 v3 v4 v5) = false from rfl] at h; cases h
-  | textLiteral v1 v2 => by rw [show geradlinig (Befehl.textLiteral v1 v2) = false from rfl] at h; cases h
-  | textConcat v1 v2 v3 => by rw [show geradlinig (Befehl.textConcat v1 v2 v3) = false from rfl] at h; cases h
-  | textIndex v1 v2 => by rw [show geradlinig (Befehl.textIndex v1 v2) = false from rfl] at h; cases h
-  | substring v1 v2 => by rw [show geradlinig (Befehl.substring v1 v2) = false from rfl] at h; cases h
-  | textLength v1 v2 => by rw [show geradlinig (Befehl.textLength v1 v2) = false from rfl] at h; cases h
-  | definiereTraeger v1 v2 v3 v4 => by rw [show geradlinig (Befehl.definiereTraeger v1 v2 v3 v4) = false from rfl] at h; cases h
-  | optionIstBesetzt v1 v2 => by rw [show geradlinig (Befehl.optionIstBesetzt v1 v2) = false from rfl] at h; cases h
-  | definiereEffektgruppe v1 => by rw [show geradlinig (Befehl.definiereEffektgruppe v1) = false from rfl] at h; cases h
-  | waehleUmgebung v1 v2 v3 => by rw [show geradlinig (Befehl.waehleUmgebung v1 v2 v3) = false from rfl] at h; cases h
-  | bindeRegion v1 v2 => by rw [show geradlinig (Befehl.bindeRegion v1 v2) = false from rfl] at h; cases h
-  | zugriff v1 => by rw [show geradlinig (Befehl.zugriff v1) = false from rfl] at h; cases h
-  | faden v1 => by rw [show geradlinig (Befehl.faden v1) = false from rfl] at h; cases h
-  | aussen v1 => by rw [show geradlinig (Befehl.aussen v1) = false from rfl] at h; cases h
-  | maskiere v1 v2 => by rw [show geradlinig (Befehl.maskiere v1 v2) = false from rfl] at h; cases h
-  | prioritaet v1 => by rw [show geradlinig (Befehl.prioritaet v1) = false from rfl] at h; cases h
-  | sendeUnterbrechung v1 v2 => by rw [show geradlinig (Befehl.sendeUnterbrechung v1 v2) = false from rfl] at h; cases h
-  | leiteLeitung v1 v2 v3 => by rw [show geradlinig (Befehl.leiteLeitung v1 v2 v3) = false from rfl] at h; cases h
-  | emit v1 v2 => by rw [show geradlinig (Befehl.emit v1 v2) = false from rfl] at h; cases h
-  | release v1 v2 v3 v4 v5 => by rw [show geradlinig (Befehl.release v1 v2 v3 v4 v5) = false from rfl] at h; cases h
+  | pruefeMass v1 =>
+      rw [show geradlinig (Befehl.pruefeMass v1) = false from rfl] at h; cases h
+  | setzePasszahl v1 v2 =>
+      rw [show geradlinig (Befehl.setzePasszahl v1 v2) = false from rfl] at h; cases h
+  | whileTest v1 v2 v3 =>
+      rw [show geradlinig (Befehl.whileTest v1 v2 v3) = false from rfl] at h; cases h
+  | forAnfang v1 v2 v3 v4 v5 v6 =>
+      rw [show geradlinig (Befehl.forAnfang v1 v2 v3 v4 v5 v6) = false from rfl] at h; cases h
+  | forTest v1 v2 =>
+      rw [show geradlinig (Befehl.forTest v1 v2) = false from rfl] at h; cases h
+  | forNaechster v1 v2 =>
+      rw [show geradlinig (Befehl.forNaechster v1 v2) = false from rfl] at h; cases h
+  | zurueckSprung v1 =>
+      rw [show geradlinig (Befehl.zurueckSprung v1) = false from rfl] at h; cases h
+  | starte v1 =>
+      rw [show geradlinig (Befehl.starte v1) = false from rfl] at h; cases h
+  | ende =>
+      rw [show geradlinig (Befehl.ende) = false from rfl] at h; cases h
+  | baueArray v1 v2 v3 =>
+      rw [show geradlinig (Befehl.baueArray v1 v2 v3) = false from rfl] at h; cases h
+  | liesArray v1 v2 v3 =>
+      rw [show geradlinig (Befehl.liesArray v1 v2 v3) = false from rfl] at h; cases h
+  | baueTupel v1 v2 =>
+      rw [show geradlinig (Befehl.baueTupel v1 v2) = false from rfl] at h; cases h
+  | liesTupelfeld v1 v2 v3 =>
+      rw [show geradlinig (Befehl.liesTupelfeld v1 v2 v3) = false from rfl] at h; cases h
+  | bindeTupel v1 v2 v3 =>
+      rw [show geradlinig (Befehl.bindeTupel v1 v2 v3) = false from rfl] at h; cases h
+  | definiereRecord v1 v2 v3 =>
+      rw [show geradlinig (Befehl.definiereRecord v1 v2 v3) = false from rfl] at h; cases h
+  | baueRecord v1 v2 v3 v4 v5 =>
+      rw [show geradlinig (Befehl.baueRecord v1 v2 v3 v4 v5) = false from rfl] at h; cases h
+  | liesRecordFeld v1 v2 v3 v4 v5 =>
+      rw [show geradlinig (Befehl.liesRecordFeld v1 v2 v3 v4 v5) = false from rfl] at h; cases h
+  | setzeRecordFeld v1 v2 v3 v4 v5 v6 =>
+      rw [show geradlinig (Befehl.setzeRecordFeld v1 v2 v3 v4 v5 v6) = false from rfl] at h; cases h
+  | definiereVariante v1 v2 v3 =>
+      rw [show geradlinig (Befehl.definiereVariante v1 v2 v3) = false from rfl] at h; cases h
+  | baueVariante v1 v2 v3 v4 v5 =>
+      rw [show geradlinig (Befehl.baueVariante v1 v2 v3 v4 v5) = false from rfl] at h; cases h
+  | waehleVariante v1 v2 v3 v4 v5 =>
+      rw [show geradlinig (Befehl.waehleVariante v1 v2 v3 v4 v5) = false from rfl] at h; cases h
+  | textLiteral v1 v2 =>
+      rw [show geradlinig (Befehl.textLiteral v1 v2) = false from rfl] at h; cases h
+  | textConcat v1 v2 v3 =>
+      rw [show geradlinig (Befehl.textConcat v1 v2 v3) = false from rfl] at h; cases h
+  | textIndex v1 v2 =>
+      rw [show geradlinig (Befehl.textIndex v1 v2) = false from rfl] at h; cases h
+  | substring v1 v2 =>
+      rw [show geradlinig (Befehl.substring v1 v2) = false from rfl] at h; cases h
+  | textLength v1 v2 =>
+      rw [show geradlinig (Befehl.textLength v1 v2) = false from rfl] at h; cases h
+  | definiereTraeger v1 v2 v3 v4 =>
+      rw [show geradlinig (Befehl.definiereTraeger v1 v2 v3 v4) = false from rfl] at h; cases h
+  | optionIstBesetzt v1 v2 =>
+      rw [show geradlinig (Befehl.optionIstBesetzt v1 v2) = false from rfl] at h; cases h
+  | definiereEffektgruppe v1 =>
+      rw [show geradlinig (Befehl.definiereEffektgruppe v1) = false from rfl] at h; cases h
+  | waehleUmgebung v1 v2 v3 =>
+      rw [show geradlinig (Befehl.waehleUmgebung v1 v2 v3) = false from rfl] at h; cases h
+  | bindeRegion v1 v2 =>
+      rw [show geradlinig (Befehl.bindeRegion v1 v2) = false from rfl] at h; cases h
+  | zugriff v1 =>
+      rw [show geradlinig (Befehl.zugriff v1) = false from rfl] at h; cases h
+  | faden v1 =>
+      rw [show geradlinig (Befehl.faden v1) = false from rfl] at h; cases h
+  | aussen v1 =>
+      rw [show geradlinig (Befehl.aussen v1) = false from rfl] at h; cases h
+  | maskiere v1 v2 =>
+      rw [show geradlinig (Befehl.maskiere v1 v2) = false from rfl] at h; cases h
+  | prioritaet v1 =>
+      rw [show geradlinig (Befehl.prioritaet v1) = false from rfl] at h; cases h
+  | sendeUnterbrechung v1 v2 =>
+      rw [show geradlinig (Befehl.sendeUnterbrechung v1 v2) = false from rfl] at h; cases h
+  | leiteLeitung v1 v2 v3 =>
+      rw [show geradlinig (Befehl.leiteLeitung v1 v2 v3) = false from rfl] at h; cases h
+  | emit v1 v2 =>
+      rw [show geradlinig (Befehl.emit v1 v2) = false from rfl] at h; cases h
+  | release v1 v2 v3 v4 v5 =>
+      rw [show geradlinig (Befehl.release v1 v2 v3 v4 v5) = false from rfl] at h; cases h
 
 
 theorem geradlinig_privat {b : Befehl} (h : geradlinig b = true) : b.Privat :=
