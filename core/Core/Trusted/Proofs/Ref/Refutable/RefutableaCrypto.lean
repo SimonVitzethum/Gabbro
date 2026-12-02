@@ -28,17 +28,27 @@ theorem CryptoHygienic_independent :
   let init : State := State.empty (fun _ => 0)
   let keyCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 1, kind := .key, purpose := 0, state := .live,
-      layout := fun _ => none, exec := false }
+      layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
   refine ⟨init, [allocStep, accessStep], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     have h1 := h 1 accessStep rfl
     simp only [cryptoHygienicAt] at h1
-    have hc := h1 keyCell (by rfl)
+    have hc := h1 keyCell rfl
     exact hc rfl
   · apply allSteps_double_of
-    · intro b x hm hl
-      change none = some x at hm
-      cases hm
+    · constructor
+      · intro b x hm hl
+        change none = some x at hm
+        cases hm
+      · intro off ty w hl
+        simp only at hl
+        by_cases hoff : off < 1
+        · simp only [hoff, ite_true] at hl
+          injection hl with hp
+          cases hp
+          omega
+        · simp only [hoff, ite_false] at hl
+          cases hl
     · constructor
       · constructor
         · change cap ∈ [cap]
@@ -46,9 +56,12 @@ theorem CryptoHygienic_independent :
           left
           trivial
         · exact ⟨keyCell, rfl, rfl, rfl⟩
-      · refine ⟨keyCell, rfl, by decide, by decide, ?_⟩
-        intro hwrite
-        rfl
+      · refine ⟨keyCell, rfl, by decide, by decide, ?_, ?_, ?_⟩
+        · intro hwrite
+          rfl
+        · rfl
+        · intro hwrite
+          rfl
   · exact allSteps_double_of init allocStep accessStep trivial trivial
   · exact allSteps_double_of init allocStep accessStep trivial trivial
   · exact allSteps_double_of init allocStep accessStep trivial trivial

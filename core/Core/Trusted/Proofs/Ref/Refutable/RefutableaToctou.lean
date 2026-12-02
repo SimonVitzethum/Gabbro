@@ -26,7 +26,7 @@ theorem ToctouFree_independent :
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let cell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
-      layout := fun _ => none, exec := false }
+      layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
   let ev : Event := { ctx := 0, kind := .write, loc := 7, order := .na, value := 0, rf := none, width := 1, ty := 0 }
   let step : Step := .access 0 cap ev (some msgOld) 0
   let init : State :=
@@ -55,9 +55,12 @@ theorem ToctouFree_independent :
         left
         trivial
       · exact ⟨cell, rfl, rfl, rfl⟩
-    · refine ⟨cell, rfl, by decide, by decide, ?_⟩
-      intro hwrite
-      rfl
+    · refine ⟨cell, rfl, by decide, by decide, ?_, ?_, ?_⟩
+      · intro hwrite
+        rfl
+      · rfl
+      · intro hwrite
+        rfl
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · apply allSteps_singleton_of
