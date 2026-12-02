@@ -127,7 +127,7 @@ theorem declRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option Kost
     (profile : declRestProfil inner pc continuation tree = some rows) :
     SeqBandNamed (decl tree).code rows := by
   cases htree : tree
-  case function fn ordinary params result valid decreases body distinct returns effects =>
+  case function fn ordinary params result valid decreases body distinct returns effects vertrag =>
       simp only [htree, declRestProfil] at profile
       obtain ⟨functionRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
@@ -149,7 +149,7 @@ theorem declRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option Kost
       have joined := SeqBandNamed.append headerBand bodyBand
         (seqBandNamedSeam_nichtSeq (c2 := bodyCode) headerLast)
       have codeEq : (decl (Decl.function fn ordinary params result valid decreases body
-          distinct returns effects)).code = [header] ++ bodyCode := by
+          distinct returns effects vertrag)).code = [header] ++ bodyCode := by
         simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
           functionCode, header, bodyCode, List.append_assoc]
       rw [codeEq]
@@ -208,9 +208,9 @@ theorem unitBodyRestProfil_seqNamed (hbraced : SeqBracedHebung) (inner : Option 
             obtain ⟨n, hn1, hn2, at0⟩ := rightFirst
             refine ⟨⟨none, cont'.zahle n⟩, at0, ?_⟩
             cases hd : first with
-            | function fn ordinary params result valid measure body distinct returns effects _ =>
+            | function fn ordinary params result valid measure body distinct returns effects vertrag =>
                 have nonseq := declFunction_letzte_nichtSeq first
-                  ⟨fn, ordinary, params, result, valid, measure, body, distinct, returns, effects, hd⟩
+                  ⟨fn, ordinary, params, result, valid, measure, body, distinct, returns, effects, vertrag, hd⟩
                 exact (nonseq b (by simpa only [hd] using last) seq).elim
             | _ =>
               have hleftNon : left = (continuation.vor (decl first).code.length).map

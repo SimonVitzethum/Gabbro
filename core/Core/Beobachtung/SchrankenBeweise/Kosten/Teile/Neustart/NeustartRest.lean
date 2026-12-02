@@ -41,7 +41,7 @@ private theorem declRestProfil_erfolg {before after : Scope} (inner : Option Kos
       ∃ rows, funktionRestProfil inner (pc + 1) measure body = some rows) :
     ∃ left, declRestProfil inner pc cont d = some left :=
   match d with
-  | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
+  | Decl.function name ordinary parameters result valid decreases body distinct returns effects vertrag => by
       obtain ⟨rows, hrows⟩ := finite (scope := functionScope before parameters)
         (result := writtenResult result) decreases body
       refine ⟨some ⟨none, cont.zahle 1⟩ :: rows.map (Option.map (KostenRestOrt.mk (some name))), ?_⟩
@@ -105,7 +105,7 @@ private theorem declRestProfil_firstRow {before mid : Scope} (d : Decl before mi
     ∃ place, left[0]? = some (some place) ∧ place.name = none ∧
       place.zeile.wert (fun _ => none) = schaetzeDekl d + cont.fest :=
   match d with
-  | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
+  | Decl.function name ordinary parameters result valid decreases body distinct returns effects vertrag => by
       change (funktionRestProfil (some table) (pc + 1) decreases body).bind
         (fun frows => some (some ⟨none, cont.zahle 1⟩ ::
           frows.map (Option.map (KostenRestOrt.mk (some name))))) = some left at eqn

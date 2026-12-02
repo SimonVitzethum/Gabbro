@@ -39,7 +39,7 @@ private theorem decl_code_nichtleer (tree : Decl before after) : 0 < (decl tree)
 theorem LaderDeclCode.laenge_pos (tree : Decl before after) : 0 < (LaderDeclCode tree).length := by
   have hpos := decl_code_nichtleer tree
   cases tree with
-  | function name ordinary parameters result valid measure body distinct returns effects _ =>
+  | function name ordinary parameters result valid measure body distinct returns effects vertrag =>
       simp only [LaderDeclCode, List.length_take]
       rw [Nat.min_eq_left (by omega : 1 ≤ (decl _).code.length)]
       omega
@@ -78,17 +78,17 @@ theorem LaderDeclCode.laenge_gleich_oder_kopf (tree : Decl before after) :
       ((LaderDeclCode tree).length = 1 ∧
         ∃ bkopf, (decl tree).code[0]? = some bkopf ∧ IstDefiniereKopf bkopf) := by
   cases tree with
-  | function name ordinary parameters result valid measure body distinct returns effects _ =>
+  | function name ordinary parameters result valid measure body distinct returns effects vertrag =>
       let header := functionInstruction before name parameters result measure.isSome
         (functionCode result measure body) (declaredEffects effects)
       have firstHead : (decl (Decl.function name ordinary parameters result valid measure body
-          distinct returns effects : Decl before before)).code[0]? = some header := by
+          distinct returns effects vertrag : Decl before before)).code[0]? = some header := by
         simp only [header, decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
           List.cons_append, List.getElem?_cons_zero]
       have hnonempty : 0 < (decl (Decl.function name ordinary parameters result valid measure body
-          distinct returns effects : Decl before before)).code.length := by
+          distinct returns effects vertrag : Decl before before)).code.length := by
         cases hcode : (decl (Decl.function name ordinary parameters result valid measure body
-          distinct returns effects : Decl before before)).code with
+          distinct returns effects vertrag : Decl before before)).code with
         | nil => rw [hcode] at firstHead; cases firstHead
         | cons => simp only [List.length_cons, Nat.succ_pos]
       refine Or.inr ⟨?_, header, firstHead, ?_⟩
