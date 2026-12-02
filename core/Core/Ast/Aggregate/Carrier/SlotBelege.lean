@@ -86,23 +86,23 @@ theorem hc1 : s1.cells demoObj = some demoCell0 := rfl
 
 theorem hm1 : demoCap0 ∈ s1.held 0 := by
   show demoCap0 ∈ demoCap0 :: s0.held 0
-  exact List.mem_cons_self _
+  exact List.mem_cons_self
 
 theorem hc2 : s2.cells demoObj = some demoCell0 := rfl
 
 theorem hm2 : demoCap0 ∈ s2.held 0 := by
   show demoCap0 ∈ demoCap0 :: s0.held 0
-  exact List.mem_cons_self _
+  exact List.mem_cons_self
 
 theorem hc3 : s3.cells demoObj = some demoCellF := rfl
 
 theorem hm3 : demoCap0 ∈ s3.held 0 := by
   show demoCap0 ∈ demoCap0 :: s0.held 0
-  exact List.mem_cons_self _
+  exact List.mem_cons_self
 
 theorem hm4 : demoCap1 ∈ s4.held 0 := by
   show demoCap1 ∈ demoCap1 :: s3.held 0
-  exact List.mem_cons_self _
+  exact List.mem_cons_self
 
 theorem hc4 : s4.cells demoObj = some demoCell1 := rfl
 

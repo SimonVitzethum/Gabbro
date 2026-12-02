@@ -460,28 +460,33 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
       apply hP
       intro hmem'
       apply h'
-      simp only [Step.apply, List.mem_filter]
-      exact ⟨hmem', hmem⟩
+      rw [List.mem_filter]
+      refine ⟨hmem', ?_⟩
+      simp only [hmem, decide_False, Bool.not_false]
   | free c via dur =>
     intro h'
     exact hP h'
   | access c via ev authBy dur =>
     intro h'
-    simp only [Step.apply] at h' ⊢
-    show (if ev.kind.writes = true then _ else _) = _
+    simp only [Step.apply, State.charge] at h' ⊢
     by_cases hw : ev.kind.writes = true
     · rw [if_pos hw]
-      show (if _ = _ then _ else _) = _
+      simp only [Ref.upd]
       by_cases heq : ev.loc = loc
-      · subst heq
-        exfalso
+      · exfalso
+        rw [heq] at h'
         apply h'
-        simp only [Step.apply, List.mem_cons]
+        simp only [if_pos hw, List.mem_cons]
         exact Or.inl rfl
       · rw [if_neg heq]
-        exact hP (by simpa only [Step.apply] using h')
+        have hmem : loc ∈ s.written := by
+          simp only [if_pos hw, List.mem_cons] at h'
+          exact h'.resolve_left (Ne.symm heq)
+        exact hP hmem
     · rw [if_neg hw]
-      exact hP (by simpa only [Step.apply] using h')
+      have hmem : loc ∉ s.written := by
+        simpa only [if_neg hw] using h'
+      exact hP hmem
   | send c m channel released authBy =>
     intro h'
     exact hP h'
@@ -546,8 +551,9 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
       apply hP
       intro hmem'
       apply h'
-      simp only [Step.apply, List.mem_filter]
-      exact ⟨hmem', hmem⟩
+      rw [List.mem_filter]
+      refine ⟨hmem', ?_⟩
+      simp only [hmem, decide_False, Bool.not_false]
   | mark c p =>
     intro h'
     exact hP h'
@@ -577,7 +583,7 @@ theorem refLaufErhaeltNull (s : State) (rs : Run) (loc : Loc)
     cases k with
     | zero => exact h0 hk
     | succ k =>
-      have hstep := refSchrittErhaeltNull s r loc (hcrash r (List.mem_cons_self _))
+      have hstep := refSchrittErhaeltNull s r loc (hcrash r (List.mem_cons_self))
         (fun hnw => h0 hnw)
       have hrest : ∀ r ∈ rest, r ≠ .crash := fun r hr => hcrash r (List.mem_cons_of_mem _ hr)
       exact ih (Step.apply s r) hrest hstep k hk
