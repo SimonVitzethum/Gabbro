@@ -30,11 +30,12 @@ def QuitsCallAussage : Prop :=
 
 theorem quitsCall : QuitsCallAussage := by
   intro q P ρ p f v hvertrag hok hcode t c s b hs hpos
-  have hquits : "return" ∈ v.quits ∧ "abort" ∈ v.quits := by
+  have hAnd : strukturGeprueft p.code = true ∧
+      decide ("return" ∈ v.quits) = true ∧ decide ("abort" ∈ v.quits) = true := by
     simp only [pruefeQuits, hvertrag] at hok
     simp only [Bool.and_eq_true] at hok
-    obtain ⟨_hstruct, hret, habort⟩ := hok
-    exact ⟨decide_eq_true_eq.mp hret, decide_eq_true_eq.mp habort⟩
+    exact hok
+  exact ⟨decide_eq_true_eq.mp hAnd.2.1, decide_eq_true_eq.mp hAnd.2.2⟩
   exact ⟨fun _ => hquits.1, fun _ => hquits.2⟩
 
 def quitsVertrag : Vertrag9 :=
