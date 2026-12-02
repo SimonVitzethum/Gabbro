@@ -320,7 +320,7 @@ theorem SlotBildSicherAussage.erfuellbar :
   · exact slotStandLeer_reserviert _ _
   · exact demoObj_disjunkt
   · exact slotStandLeer_layout 0 1 true _ _
-  · exact trivial
+  · exact True.intro
   · exact ⟨_, _, rfl⟩
 
 /-- The `SlotBildSicherVorgangAussage` premises hold jointly: the empty Vorgang state, the
