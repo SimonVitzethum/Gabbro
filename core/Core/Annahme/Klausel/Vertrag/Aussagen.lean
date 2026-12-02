@@ -287,7 +287,7 @@ def beispielGibtVerletzt : FnVertrag [] [beispielParam] :=
 def beispielGibtVerletztEinheit : Ast.Unit :=
   ⟨[], .step (.function beispielName beispielOrdinary [beispielParam] none
     (by intro t mem; cases mem) none
-    (.braces (.step (.retVoid rfl) .done)) (by simp only [List.map]; exact List.nodup_singleton _))
+    (.braces (.step (.retVoid rfl) .done)) (by simp only [List.map]; exact List.nodup_singleton _)
     (by intro h; cases h) none beispielGibtVerletzt)
     (.step (.function mainName mainName_direct [] none (by intro t mem; cases mem) none
       (.braces (.step (.directCall (beispielRuf 8)) .done)) List.nodup_nil
@@ -306,7 +306,7 @@ def beispielKeepsVerletzt : Ast.Unit :=
         (Local.here : Local (⟨beispielX, .int 0 0, true, false, false⟩ ::
           functionScope [] [beispielParam]) (.int 0 0))
         ⟨trivial, trivial⟩ rfl (.lit 0) ⟨le_rfl, le_rfl⟩) .done)))
-    (by simp only [List.map]; exact List.nodup_singleton _)) (by intro h; cases h) none
+    (by simp only [List.map]; exact List.nodup_singleton _) (by intro h; cases h) none
     ⟨none, none, [⟨beispielX, (directName_of_singleton rfl).1, by decide⟩], .nat⟩)
     (.step (.function mainName mainName_direct [] none (by intro t mem; cases mem) none
       (.braces (.step (.directCall (beispielRuf 5)) .done)) List.nodup_nil
@@ -351,8 +351,7 @@ theorem beispielRekursionGemessenOk : pruefeDrops beispielRekursivGemessen = tru
 def beispielLex : Ast.Unit :=
   ⟨[], .step (.function beispielName beispielOrdinary [beispielParam] none
     (by intro t mem; cases mem) none
-    (.braces (.step (.retVoid rfl) .done)) (by simp only [List.map]; exact List.nodup_singleton _))
-    (by intro h; cases h) none
+    (.braces (.step (.retVoid rfl) .done)) (by simp only [List.map]; exact List.nodup_singleton _)
     ⟨some beispielBraucht, none, [], .lex⟩) .done⟩
 
 theorem beispielLexAbgelehnt : pruefeVertrag beispielLex = false := by
