@@ -231,8 +231,12 @@ def beispielOrdinary : directName beispielName := directName_of_singleton rfl
 
 def beispielX : Identifier := keywordName 'x' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
 
+def beispielParamValid : WrittenType.valid [] (.integer false 4 none) := by
+  unfold WrittenType.valid WrittenType.storage
+  decide
+
 def beispielParam : Parameter [] :=
-  ⟨beispielX, .integer false 4 none, by decide, (directName_of_singleton rfl).1⟩
+  ⟨beispielX, .integer false 4 none, beispielParamValid, (directName_of_singleton rfl).1⟩
 
 /-- The example precondition `x ≤ 10` over the parameter scope. -/
 def beispielBraucht : Expr (functionScope [] [beispielParam]) .bool :=
