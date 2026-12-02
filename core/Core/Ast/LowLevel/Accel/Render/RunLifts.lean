@@ -331,7 +331,9 @@ theorem renderTargetsWrittenOnlyRun_refused :
       [(drawRefusedState, drawWitnessOp, .elseRender 7)] := by
     simp only [renderRunDraws, hstep]
   have hchan : (RenderResult.elseRender 7).channel ≠ none := by
-    simp only [RenderResult.channel, reduceCtorEq]
+    simp only [RenderResult.channel]
+    intro h
+    cases h
   refine ⟨drawRefusedState, drawWitnessOp, drawRefusedState, .elseRender 7,
     ?_, hchan⟩
   · rw [hrun]
@@ -400,7 +402,9 @@ theorem renderIndexInBoundsRun_refused :
       [(geomRefusedState, geomWitnessOp, .elseRender 7)] := by
     simp only [renderRunGeoms, hstep]
   have hchan : (RenderResult.elseRender 7).channel ≠ none := by
-    simp only [RenderResult.channel, reduceCtorEq]
+    simp only [RenderResult.channel]
+    intro h
+    cases h
   refine ⟨geomRefusedState, geomWitnessOp, geomRefusedState, .elseRender 7,
     ?_, hchan⟩
   · rw [hrun]
@@ -461,7 +465,9 @@ theorem renderCountsOnceRun_refused : RenderCountsOnceRunRefusedAussage := by
       [(geomRefusedState, geomWitnessOp, .elseRender 7)] := by
     simp only [renderRunGeoms, hstep]
   have hchan : (RenderResult.elseRender 7).channel ≠ none := by
-    simp only [RenderResult.channel, reduceCtorEq]
+    simp only [RenderResult.channel]
+    intro h
+    cases h
   refine ⟨geomRefusedState, geomWitnessOp, geomRefusedState, .elseRender 7,
     ?_, hchan⟩
   · rw [hrun]
