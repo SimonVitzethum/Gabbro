@@ -29,7 +29,8 @@ theorem Zugriffsform.beruehrtSperrwort_false (z : Zugriffsform) :
     z.klasse.beruehrtSperrwort = false := by
   cases z <;> rfl
 
-/-- **The five per-form legs of an access instruction.** The race leg is supplied by the run. -/
+/-- **The seven per-form legs of an access instruction.** The race leg is supplied by the run.
+    An access plan is the internal action, so both consumption legs are vacuous. -/
 theorem zugriffRegelPflichten (p : Fragment) (platform : Plattform) (ps : List Praedikat)
     (tab : p.klauseln.invariant = ps.map Praedikat.gilt) (z : Zugriffsform) :
     RegelPflichtenOhneRennen (p.sicherheitsEinheit platform) (.zugriff z) := by
@@ -38,7 +39,14 @@ theorem zugriffRegelPflichten (p : Fragment) (platform : Plattform) (ps : List P
     Befehl.eingebettet p platform (.zugriff z)
   constructor
   · intro H ρ t c w vor zwischen nach plan spur head impl aus
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    have hverb : nach.verbraucht = vor.verbraucht := by
+      obtain ⟨rahmen, _, _, v, aktion, _, zustand⟩ := aus
+      have intern : plan.aktion = .intern := Zugriffsform.ideal_aktion_intern (w := w) z impl
+      rw [intern] at aktion
+      obtain ⟨_, _, vGleich⟩ := fuehrtAus_intern_nil c (p.einheit platform).einrichtung aktion
+      have e1 : nach.verbraucht = zwischen.verbraucht := by rw [zustand, vGleich]
+      exact e1.trans rahmen.verbraucht
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact speicherBein (Zugriffsform.beruehrtSperrwort_false z) Befehl
         (p.sicherheitsEinheit platform) (.zugriff z) (Befehl.zugriff z).form rfl emb
         ρ.hw t c w vor zwischen nach plan spur head impl aus
@@ -58,9 +66,13 @@ theorem zugriffRegelPflichten (p : Fragment) (platform : Plattform) (ps : List P
         ρ.hw t c w vor zwischen nach plan spur head impl aus
     · exact commitBein Befehl (p.sicherheitsEinheit platform) (.zugriff z) (Befehl.zugriff z).form rfl emb
         H ρ t c w vor zwischen nach plan spur head impl aus
+    · intro c' a used
+      have hused := used.2.1
+      have hgleich := congrFun hverb c'
+      omega
   · exact fragenBein Befehl (p.sicherheitsEinheit platform) (.zugriff z) (Befehl.zugriff z).form rfl emb
 
-/-- **Every form of a class-pure fragment carries the five legs and the pending-authority duty.**
+/-- **Every form of a class-pure fragment carries the seven legs and the pending-authority duty.**
     A frame-only form pays its own class; an access form pays the class legs above; a form outside
     the fragment's code never stands at a head, so its duty is vacuous. -/
 theorem fragmentRegelPflichtenOhneRennen (p : Fragment) (platform : Plattform)

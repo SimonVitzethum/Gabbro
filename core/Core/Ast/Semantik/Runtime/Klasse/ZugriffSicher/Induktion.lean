@@ -7,9 +7,9 @@
               model state the machine can reach, so no per-form theorem can close it. For the
               fragments of a source unit the race is instead a RUN invariant, carried by the
               induction (`RennenImGraph` at every cut). This module splits `SchrittSicherheit`
-              into the five legs that remain per-form and the race leg, and reruns the induction
+              into the seven legs that remain per-form and the race leg, and reruns the induction
               with the race supplied from outside. The class-determined legs of an access command
-              then close the five; the one-context argument of `RennenBein` closes the sixth.
+              then close the seven; the one-context argument of `RennenBein` closes the eighth.
               Nothing here changes a pinned statement or weakens a guarantee: the original
               induction keeps its theorem, and this one asks for strictly more information at
               the run level in exchange for strictly less at the step level.
@@ -17,6 +17,7 @@
 module
 
 public import Core.Sicherheit.Lauf
+public import Core.Sicherheit.Legs.Ankunft
 
 @[expose] public section
 
@@ -28,7 +29,7 @@ variable {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
 variable {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form}
 variable {H : Umgebung} {ρ : Lauf E}
 
-/-- The five legs of `SchrittSicherheit` that a form must discharge on its own. The race leg
+/-- The seven legs of `SchrittSicherheit` that a form must discharge on its own. The race leg
     (`RennenImGraph vor.graph → RennenImGraph nach.graph`) is NOT among them: it is carried along
     the run instead. -/
 structure SchrittSicherheitOhneRennen (H : Umgebung) (ρ : Lauf E) (t : Nat)
@@ -39,17 +40,21 @@ structure SchrittSicherheitOhneRennen (H : Umgebung) (ρ : Lauf E) (t : Nat)
   sperrwechsel : ¬ Absturz spur → InvariantenBeimWechsel E vor nach
   register : RegisterImSchritt ρ.hw t vor spur nach
   toctou : CommitImSchritt E H ρ t vor spur nach
+  consumeChecked : ∀ c a, ConsumedAt vor nach c a →
+    Antwort.commitGueltig E.maschine.katalog.plattform a.question a.reply
 
 /-- Forget the race leg of a full step certificate. -/
 theorem SchrittSicherheit.ohneRennen (voll : SchrittSicherheit E H ρ t vor nach spur) :
     SchrittSicherheitOhneRennen H ρ t vor nach spur :=
-  ⟨voll.speicher, voll.invarianten, voll.sperrwechsel, voll.register, voll.toctou⟩
+  ⟨voll.speicher, voll.invarianten, voll.sperrwechsel, voll.register, voll.toctou,
+    voll.consumeChecked⟩
 
 /-- Restore the race leg from a run-level fact about the successor state. -/
 theorem SchrittSicherheitOhneRennen.mitRennen
     (fünf : SchrittSicherheitOhneRennen H ρ t vor nach spur)
     (rennen : RennenImGraph nach.graph) : SchrittSicherheit E H ρ t vor nach spur :=
-  ⟨fünf.speicher, fünf.invarianten, fünf.sperrwechsel, fun _ => rennen, fünf.register, fünf.toctou⟩
+  ⟨fünf.speicher, fünf.invarianten, fünf.sperrwechsel, fun _ => rennen, fünf.register, fünf.toctou,
+    fünf.consumeChecked⟩
 
 /-- The per-form duty without the race leg. -/
 def RegelSicherOhneRennen (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form) (f : Form) : Prop :=
@@ -110,11 +115,20 @@ theorem sicherheit_aus_regeln_ohne_rennen (grenzen : GrenzenSicher E)
   intro H ρ rennen lauf
   have geladen {s} (anfang : ρ.zeit.zustand 0 = some s) :=
     grenzen.laden H ρ.start s lauf.1 lauf.2.2.1 (lauf.anfang.symm.trans anfang)
+  have herkunft := antwort_herkunft grenzen H ρ lauf
+  have geordnet : ConsumeOrderedRun E ρ := by
+    intro t vor spur nach h c a used
+    have h1 : a ∈ vor.angekommen c := List.mem_of_getElem? used.1
+    have hmem : a ∈ vor.antworten := (List.mem_filter.mp h1).1
+    obtain ⟨vorher, _, _⟩ := h
+    obtain ⟨hcut, q, hq, hzu⟩ := herkunft t vor vorher a hmem
+    have hctx : a.context = c.nummer := Nat.eq_of_beq_eq_true (List.mem_filter.mp h1).2
+    exact ⟨hmem, hcut, q, hq, hzu, hzu.2.1.trans hctx⟩
   have schnitte (t : Nat) : ∀ s, ρ.zeit.zustand t = some s → SchnittOhneRennen E t s := by
     induction t with
     | zero =>
       intro s anfang
-      obtain ⟨ereignisse, _, fragen, invariant⟩ := geladen anfang
+      obtain ⟨ereignisse, _, fragen, _, invariant⟩ := geladen anfang
       exact ⟨invariant, fragen_leer fragen⟩
     | succ t ih =>
       intro s nachher
@@ -148,6 +162,8 @@ theorem sicherheit_aus_regeln_ohne_rennen (grenzen : GrenzenSicher E)
   exact ⟨⟨fun _ h => ⟨(geladen h).1, (geladen h).2.1⟩, fun t vor spur nach h => (uebergaenge t vor spur nach h).speicher⟩,
     ⟨fun t s h => (schnitte t.val s h).1, fun t vor spur nach h => (uebergaenge t vor spur nach h).sperrwechsel⟩,
     ⟨fun t s h => rennen t.val s h, fun t vor spur nach h => (uebergaenge t vor spur nach h).register⟩,
-    ⟨fun _ h => (geladen h).2.1, fun t vor spur nach h => (uebergaenge t vor spur nach h).toctou⟩⟩
+    ⟨fun _ h => (geladen h).2.1, fun t vor spur nach h => (uebergaenge t vor spur nach h).toctou,
+      fun t vor spur nach h => (uebergaenge t vor spur nach h).consumeChecked,
+      fun t vor spur nach h c a used => geordnet t vor spur nach h c a used⟩⟩
 
 end Gabbro.Core.Sicherheit

@@ -247,7 +247,7 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
                           · rw [hverbraucht₁, hverbraucht₂, hverbraucht]
                           · rw [hverworfen₁, hverworfen₂, hverworfen]
                           · rw [hbuchung₁, hbuchung₂, hbuch]
-                      | @consume owned₂A answer₂A pending₂A ready₂A sameQuestion₂A =>
+                      | @consume owned₂A answer₂A pending₂A ready₂A sameQuestion₂A _ =>
                         exfalso
                         rw [idle₂] at pending₂A
                         cases pending₂A
@@ -263,7 +263,7 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
                     | iommu _ => exact (Bool.false_ne_true (by assumption)).elim
                     | absturz h =>
                       exact (Bool.false_ne_true (keinAbsturz₂.symm.trans h.1.2)).elim
-            | @consume owned₁ answer₁ pending₁ ready₁ sameQuestion₁ =>
+            | @consume owned₁ answer₁ pending₁ ready₁ sameQuestion₁ evidenz₁ =>
               have owned₂ : Befugt d.binding required access s₂ c :=
                 geraete_befugt_transport owned₁ hbuch (geraete_lokal_gleich quell)
               have pending₂ : (s₂.lokal c).pending = some (d.binding.question access) := by
@@ -276,7 +276,7 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
                 geraete_consume_schliesst_ankunft_aus (target := target) hinv₂ owned₂ pending₂ ready₂
               obtain ⟨spur₂, u₂t, n₂t, regel₂t, aus₂t, _, _, _, _, _, _, _, _⟩ :=
                 geraete_consume_transport vergleich hkopp hz₁ hz₂ quell regel₁ ruleEq aus₁
-                  hplans' rfl owned₁ pending₁ ready₁ sameQuestion₁
+                  hplans' rfl owned₁ pending₁ ready₁ sameQuestion₁ evidenz₁
               have tick₂ := ρ₂.zeit.takt t
               rw [hz₂] at tick₂
               cases tick₂ with
@@ -309,7 +309,7 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
                       rw [← hkerne] at laufA'
                       cases (laufA'.symm.trans lauf₁)
                       cases rule'A with
-                      | @consume owned₂A answer₂A pending₂A ready₂A sameQuestion₂A =>
+                      | @consume owned₂A answer₂A pending₂A ready₂A sameQuestion₂A evidenz₂A =>
                         obtain ⟨_, hfragen₁, hverlauf₁, hantworten₁, hverbraucht₁, hverworfen₁,
                           hbuchung₁, hepoche₁, hgeliefert₁, hkerne₁, hstatus₁, hlokal₁, _, hinitial₁,
                           hrechte₁, hleihen₁, _⟩ :=
@@ -335,13 +335,13 @@ theorem geraete_kontext_erhalt (locals : Umgebung scope) (d : Denotation k scope
                               rw [ruleEq]
                               dsimp only [Rule.machine]
                               exact ⟨_, hplans',
-                                Rule.consume owned₁ pending₁ ready₁ sameQuestion₁⟩⟩
+                                Rule.consume owned₁ pending₁ ready₁ sameQuestion₁ evidenz₁⟩⟩
                             ⟨kopf₂, by
                               dsimp only [Denotation.unit, Gabbro.Core.Ast.LowLevel.Device.unit]
                               rw [ruleEq]
                               dsimp only [Rule.machine]
                               exact ⟨_, hplansA',
-                                Rule.consume owned₂A pending₂A ready₂A sameQuestion₂A⟩⟩).1
+                                Rule.consume owned₂A pending₂A ready₂A sameQuestion₂A evidenz₂A⟩⟩).1
                           have n1lokal : n₁.lokal = uL.lokal := by rw [hlokal₁]; rfl
                           have n2lokal : n₂.lokal = uR.lokal := by rw [hlokal₂]; rfl
                           have n1status : n₁.status = uL.status := by rw [hstatus₁]; rfl

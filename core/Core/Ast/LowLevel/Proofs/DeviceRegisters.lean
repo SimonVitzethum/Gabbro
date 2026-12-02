@@ -52,7 +52,7 @@ theorem register_aussenLokal : RegisterAussenLokalAussage := by
       rcases mem with previous | rfl
       · exact outstanding asked previous epoch unanswered
       · exact ⟨c, rfl, owns.2.2.1⟩
-  | consume _ _ _ _ =>
+  | consume _ _ _ _ _ =>
     cases action
     rw [after]
     exact ⟨⟨fun _ mem => (List.not_mem_nil mem).elim, [],
@@ -108,7 +108,7 @@ theorem register_safety : RegisterSafetyAussage := by
       intro crash
       change Ereignis.persistenz .crash ∈ [_] at crash
       cases List.mem_singleton.mp crash
-  | consume _ _ _ _ =>
+  | consume _ _ _ _ _ =>
     cases action
     rw [after]
     exact ⟨fun _ mem => (List.not_mem_nil mem).elim,
@@ -136,7 +136,7 @@ theorem consume_genau_einmal : ConsumeGenauEinmalAussage := by
     left
     refine ⟨rfl, rfl, ?_⟩
     simp only [setFrame, Function.update_self]
-  | consume _ pending _ sameQuestion =>
+  | consume _ pending _ sameQuestion _ =>
     right
     refine ⟨_, rfl, sameQuestion, pending, ?_⟩
     simp only [setFrame, Function.update_self]
@@ -226,7 +226,7 @@ private theorem register_trace (binding : Binding k) (access : RegisterAccess) {
       accesses next.graph at memory
     obtain ⟨rfl, race⟩ := aussen_label_speicher rfl memory
     refine ⟨?_, ?_, ?_, race, Or.inr ⟨event, rfl⟩⟩ <;> rw [after] <;> rfl
-  | consume _ _ _ _ =>
+  | consume _ _ _ _ _ =>
     cases action
     change Speicherfolge s.initial (.kontext c) s.graph [] accesses next.graph at memory
     have unchanged : accesses = [] ∧ next.graph = s.graph := by
@@ -249,7 +249,7 @@ theorem register_regelSicher : RegisterRegelSicherAussage := by
   obtain ⟨effects, releases⟩ := wirkungsloser_schritt (hw := run.hw) (t := t) noCrash book rights
   refine ⟨⟨?_, [], effects, releases⟩, ?_, fun _ => kein_sperrwechsel locks, race,
     register_safety k binding access _ _ (setup binding.object) run.hw t c vor middle plan trace next step execute,
-    ?_⟩
+    ?_, ?_⟩
   · intro i actor label recorded ordinary
     rcases traceShape with rfl | ⟨event, rfl⟩
     · cases recorded
@@ -270,6 +270,39 @@ theorem register_regelSicher : RegisterRegelSicherAussage := by
     · cases present
     · cases List.mem_singleton.mp present
       cases commit.1
+  · intro c' a' used
+    clear traceShape
+    cases step with
+    | issue _ _ =>
+      cases trace with
+      | mk _ _ =>
+        obtain ⟨rahmen, _, _, zwischen, aktion, _, zustand⟩ := execute
+        cases aktion with
+        | frage _ =>
+          have hverb : next.verbraucht = vor.verbraucht := by
+            rw [zustand]
+            exact rahmen.verbraucht
+          have hused := used.2.1
+          have hgleich := congrFun hverb c'
+          omega
+    | @consume _ answer _ ready _ evidenz =>
+      by_cases heq : c' = c
+      · subst heq
+        have ha : a' = answer := Option.some.inj (used.1.symm.trans ready)
+        subst ha
+        exact evidenz
+      · cases trace with
+        | mk _ _ =>
+          obtain ⟨rahmen, _, _, actV, aktion, _, zustand⟩ := execute
+          have e1 : next.verbraucht c' = actV.verbraucht c' := by rw [zustand]
+          cases aktion with
+          | verbrauche =>
+            have hgleich : next.verbraucht c' = vor.verbraucht c' := by
+              rw [e1]
+              simpa only [Zustand.verbrauche, Function.update_of_ne heq]
+                using congrFun rahmen.verbraucht c'
+            have hused := used.2.1
+            omega
 
 /-- Issuing a question uses the checked device owner. Consuming a reply changes
     its consumption counter and leaves pending questions and their rights intact. -/
@@ -289,7 +322,7 @@ theorem register_regelAntwortSicher : RegisterRegelAntwortSicherAussage := by
     rcases mem with previous | rfl
     · exact befugt q previous epoch unanswered
     · exact ⟨⟨c, rfl, owns.2.2.1⟩, fun _ => ⟨c, rfl, owns.1⟩⟩
-  | consume _ _ _ _ =>
+  | consume _ _ _ _ _ =>
     cases action
     rw [after]
     exact befugt

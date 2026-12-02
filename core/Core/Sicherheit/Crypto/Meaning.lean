@@ -13,7 +13,7 @@ open Gabbro.Core.Ref
 def macCap (e : CheckEnv) : Ref.Cap := ⟨e.compared, 0, false, 0⟩
 
 def macEvent (e : CheckEnv) : Ref.Event :=
-  ⟨e.ctx, .read, e.compared, .sc, 0, none⟩
+  ⟨e.ctx, .read, e.compared, .sc, 0, none, 1, 0⟩
 
 /-- The address of a freshly created nonce. -/
 def nonceAddr (e : CheckEnv) : Ref.Loc :=
@@ -26,9 +26,9 @@ def nonceAddr (e : CheckEnv) : Ref.Loc :=
     `.crypto`, `.access` or `.wrap` step that the reference vocabulary provides. A refused form
     has no meaning, so a refusal cannot be hidden by a trace. -/
 def meaning : CryptoForm → CheckEnv → List Ref.Step
-  | .keyOfPurpose p, e => [.alloc e.ctx e.key.loc 1 keyLabel .key p 0]
-  | .nonceFromCounter, e => [.alloc e.ctx (nonceAddr e) 1 0 .nonce 0 0]
-  | .nonceFromRandomRow, e => [.alloc e.ctx (nonceAddr e) 1 0 .nonce 0 0]
+  | .keyOfPurpose p, e => [.alloc e.ctx e.key.loc 1 keyLabel .key p 0 (fun off => if off < 1 then some (0, 1) else none) false]
+  | .nonceFromCounter, e => [.alloc e.ctx (nonceAddr e) 1 0 .nonce 0 0 (fun off => if off < 1 then some (0, 1) else none) false]
+  | .nonceFromRandomRow, e => [.alloc e.ctx (nonceAddr e) 1 0 .nonce 0 0 (fun off => if off < 1 then some (0, 1) else none) false]
   | .cryptoOperation p, e => [.crypto e.ctx e.key e.nonce p (algorithmFrom e) 0]
   | .purposeMismatch .., _ => []
   | .ctEq, e => [.access e.ctx (macCap e) (macEvent e) none ctEqCost]

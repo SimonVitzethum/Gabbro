@@ -15,11 +15,18 @@ private def formPurpose : CryptoForm → Nat
   | _ => 7
 
 private def witnessKeyCell (purpose : Nat) : Ref.Cell :=
-  ⟨1, 0, 0, keyLabel, .key, purpose, .live⟩
+  { size := 1, owner := 0, gen := 0, label := keyLabel, kind := .key, purpose := purpose, state := .live,
+    layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
 
-private def witnessNonceCell : Ref.Cell := ⟨1, 0, 0, 0, .nonce, 0, .live⟩
-private def witnessMacCell : Ref.Cell := ⟨1, 0, 0, 0, .data, 0, .live⟩
-private def witnessDestCell : Ref.Cell := ⟨1, 0, 0, 0, .data, 0, .live⟩
+private def witnessNonceCell : Ref.Cell :=
+  { size := 1, owner := 0, gen := 0, label := 0, kind := .nonce, purpose := 0, state := .live,
+    layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
+private def witnessMacCell : Ref.Cell :=
+  { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
+    layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
+private def witnessDestCell : Ref.Cell :=
+  { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
+    layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
 
 private def witnessCells (purpose : Nat) : Ref.Loc → Option Ref.Cell
   | 1 => some (witnessKeyCell purpose)

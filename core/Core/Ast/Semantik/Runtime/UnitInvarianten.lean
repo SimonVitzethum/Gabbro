@@ -52,12 +52,12 @@ theorem sicherheitsEinheit_invarianten (u : UnitMitInvarianten) (platform : Plat
       (u.invarianten.map Praedikat.gilt).map
         fun gilt => (⟨none, gilt⟩ : Invariante Nat Zustand) := rfl
 
-/-- The declared part of `InvariantenAmSchnitt`: every tabled invariant holds outside its
-    writers. -/
+/-- The declared part of `InvariantenAmSchnitt`: every tabled invariant holds.
+    Declared source invariants carry no lock (`sperre = none`), so there is no
+    writer scope and no exception. -/
 def DeklariertHalten
     (E : Sicherheit.Einheit Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl) (s : Zustand) : Prop :=
-  ∀ i d, E.invarianten[i]? = some d →
-    (∀ c, s.status c = .laeuft → ¬ s.buchung.schreibt c i) → d.gilt s
+  ∀ (i : Nat) (d : Sicherheit.Invariante Nat Zustand), E.invarianten[i]? = some d → d.gilt s
 
 /-- EVERY RUN OF A CHECKER-ACCEPTED ELABORATED UNIT WITH INVARIANTS IS SAFE (the pinned
     `InvariantenSicherheitAussage` of MK-19 step 2): memory safety, preservation of the
@@ -142,9 +142,7 @@ theorem InvariantenSicherheitAussage.nichtTrivial :
       some (⟨none, Praedikat.gilt
         (Praedikat.vgl .eq (.zelle (.region 0 0)) (.konst 5))⟩ :
         Invariante Nat Zustand) := rfl
-    have w : ∀ c, Leerzustand.status c = .laeuft → ¬ Leerzustand.buchung.schreibt c 0 :=
-      fun _ _ schreibt => schreibt
-    have hg := h 0 _ h0 w
+    have hg := h 0 _ h0
     simp only [Praedikat.gilt, Praedikat.haelt, Vergleich.haelt, Ausdruck.wert] at hg
     have hzero : Leerzustand.initial (.region 0 0) = 0 := rfl
     rw [hzero] at hg

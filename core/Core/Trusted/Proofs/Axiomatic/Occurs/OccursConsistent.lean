@@ -129,6 +129,8 @@ theorem occursTemporal : Temporal occursX := by
       subst h1
       subst h2
       exact ⟨holdsHeErase, liveHeAt13⟩
+    | clause _ _ _ => cases huses
+    | bound _ _ _ _ => cases huses
   · exact occursEndsOnce
   · exact occursCreatedOnce
 

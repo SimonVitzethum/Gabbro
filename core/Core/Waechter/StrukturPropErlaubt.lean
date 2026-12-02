@@ -197,6 +197,7 @@ public meta def strukturPropErlaubt : Array (Name × Name) := #[
   (`Gabbro.Core.Aussen.ZulassungsRegel, `griffbindung),
   (`Gabbro.Core.Aussen.ZulassungsRegel, `namen_nur_griff),
   -- SchrittSicherheit: Befehl.sicher (Ast/Semantik/Runtime/Sicherheit.lean:17) belegt alle Felder pro Form.
+  (`Gabbro.Core.Sicherheit.SchrittSicherheit, `consumeChecked),
   (`Gabbro.Core.Sicherheit.SchrittSicherheit, `invarianten),
   (`Gabbro.Core.Sicherheit.SchrittSicherheit, `register),
   (`Gabbro.Core.Sicherheit.SchrittSicherheit, `rennen),
@@ -206,7 +207,6 @@ public meta def strukturPropErlaubt : Array (Name × Name) := #[
   -- Buchung: Buchung.leer (Maschine/Buchung.lean:48) belegt alle Felder mit False als Default.
   (`Gabbro.Core.Sicherheit.Buchung, `aussengriff),
   (`Gabbro.Core.Sicherheit.Buchung, `haelt),
-  (`Gabbro.Core.Sicherheit.Buchung, `schreibt),
   -- Invariante: sicherheitsEinheit_invarianten (Ast/Semantik/Runtime/UnitInvarianten.lean:74) bindet gilt per Elaboration.
   (`Gabbro.Core.Sicherheit.Invariante, `gilt),
   -- Grammar: tokenGrammar (Text/Syntax.lean:17) belegt beide Felder mit der Token-Grammatik.

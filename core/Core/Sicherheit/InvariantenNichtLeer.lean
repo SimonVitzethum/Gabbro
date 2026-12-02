@@ -14,9 +14,7 @@ theorem invarianten_nichtLeer :
     ∃ (E : Modell) (H : Umgebung) (ρ : Lauf E), Maschine.Laeufe E.maschine H ρ ∧ ¬ InvariantenErhalten E H ρ := by
   let c := Kontext.faden 0
   let z : Laufkonstruktion.Zustand :=
-    { start with
-      sperren := fun _ => ⟨some c, []⟩
-      buchung := { Buchung.leer with schreibt := fun d _ => d = c } }
+    { start with sperren := fun _ => ⟨some c, []⟩ }
   let d : Invariante Unit Laufkonstruktion.Zustand := ⟨some (), fun _ => False⟩
   let plan : Plan := { ruhigerPlan with aktion := .sperre () .geben }
   let form : Formular := fun _ s ps u => ps = [plan] ∧ u = s
