@@ -133,24 +133,24 @@ theorem quellAussengriffHandoff_erfuellbar :
       oeffentlich ((p.einheit platform).etiketten.endpunkt row.endpunkt) = false ∧
       ladeAussengriff platform start row abi slot .invoke .leer = some (griff, nach) ∧
       nach.aussengriff eintritt griff .invoke := by
-  let p : Fragment := { Fragment.leer with geheimeEndpunkte := [.bios] }
-  let griff : Handle := ⟨0, ⟨⟨.bios, 0⟩, 0⟩, [.invoke]⟩
+  let p : Fragment := { Fragment.leer with geheimeEndpunkte := [(.firmware "bios")] }
+  let griff : Handle := ⟨0, ⟨⟨(.firmware "bios"), 0⟩, 0⟩, [.invoke]⟩
   let start : AussenStart := ⟨0, fun _ => none, [], fun _ => none,
     ⟨fun _ => ⟨0, true, true, [7], fun _ => 0⟩,
-      fun e i => if e = .bios ∧ i = 0 then some griff else none, fun _ _ => none⟩⟩
+      fun e i => if e = (.firmware "bios") ∧ i = 0 then some griff else none, fun _ _ => none⟩⟩
   let nach : Sicherheit.Buchung Zelle :=
     { Sicherheit.Buchung.leer with
       aussengriff := fun c g r => False ∨ (c = eintritt ∧ g = griff ∧ r = .invoke) }
-  have admitted : FirmwareZeile.biosServices.zugelassen Plattform.x86_64.katalog .biosInterrupt := by
+  have admitted : FirmwareZeile.biosServices.zugelassen Plattform.x86_64.katalog ⟨0⟩ := by
     refine ⟨?_, rfl⟩
     simp only [Katalog.enthaelt, Plattform.katalog, Plattform.zeilen, Plattform.endpunkte,
       FirmwareZeile.endpunkt, List.map_cons, List.mem_append, List.mem_cons, eq_self, or_true, true_or]
-  have onSlot : start.outside.channels .bios 0 = some griff := rfl
-  have valid : start.outside.gueltig .bios ⟨griff, .invoke⟩ = true := rfl
-  have bound : FirmwareZeile.biosServices.zugelassen Plattform.x86_64.katalog .biosInterrupt ∧
-      griff.channel = 0 ∧ start.outside.gueltig .bios ⟨griff, .invoke⟩ = true :=
+  have onSlot : start.outside.channels (.firmware "bios") 0 = some griff := rfl
+  have valid : start.outside.gueltig (.firmware "bios") ⟨griff, .invoke⟩ = true := rfl
+  have bound : FirmwareZeile.biosServices.zugelassen Plattform.x86_64.katalog ⟨0⟩ ∧
+      griff.channel = 0 ∧ start.outside.gueltig (.firmware "bios") ⟨griff, .invoke⟩ = true :=
     ⟨admitted, rfl, valid⟩
-  refine ⟨p, .x86_64, start, .biosServices, .biosInterrupt, 0, griff, nach,
+  refine ⟨p, .x86_64, start, .biosServices, ⟨0⟩, 0, griff, nach,
     pegel_secret_verborgen, ?_, Or.inr ⟨rfl, rfl, rfl⟩⟩
   simp only [ladeAussengriff, FirmwareZeile.endpunkt, onSlot, Option.bind_some,
     if_pos bound] <;> rfl

@@ -158,7 +158,7 @@ private theorem handoffRegionValid :
       change some Plattform.x86_64.virtio = some device at existsDevice
       cases existsDevice
       exact Or.inl (show 0x2000 ≤ 0x10000000 by omega)
-    | bios | uefi | psci | sbi | hosted | cProcess => cases existsDevice
+    | hosted | cProcess | firmware _name => cases existsDevice
 
 private theorem handoffFrame (p : Fragment) (platform : Plattform) (hw : HwLauf)
     (tick : Nat) (b : Befehl) (s : Zustand) (frame : b.klasse = .lokal ∨ b.klasse = .ruf)

@@ -90,12 +90,12 @@ def QuellEndpunktAuswahlAussage : Prop :=
       oeffentlich (quellEndpunktPegel tree row.endpunkt) = false
 
 theorem quellEndpunktAuswahl_erfuellbar : QuellEndpunktAuswahlAussage := by
-  let tree : Ast.Unit := ⟨[], .step (.environment mainName .biosInterrupt .biosServices true) .done⟩
+  let tree : Ast.Unit := ⟨[], .step (.environment mainName ⟨0⟩ .biosServices true) .done⟩
   let E := elaborieren .x86_64 (category := .unit) tree
-  refine ⟨.x86_64, tree, E, mainName, .biosInterrupt, .biosServices, ⟨rfl, ?_, rfl⟩,
+  refine ⟨.x86_64, tree, E, mainName, ⟨0⟩, .biosServices, ⟨rfl, ?_, rfl⟩,
     List.mem_cons_self, pegel_secret_verborgen⟩
   change ([mainName.val] : List Text.RawText).Nodup ∧
-    ∀ e ∈ [(mainName, DienstAbi.biosInterrupt, FirmwareZeile.biosServices)],
+    ∀ e ∈ [(mainName, ⟨0⟩, FirmwareZeile.biosServices)],
       e.2.2.zugelassen Plattform.x86_64.katalog e.2.1
   refine ⟨List.nodup_singleton _, ?_⟩
   intro e present
