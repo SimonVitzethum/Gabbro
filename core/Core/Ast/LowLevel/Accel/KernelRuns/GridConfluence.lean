@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Accel.KernelRuns.GridStep
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridSize
 
 @[expose] public section
 
@@ -119,7 +119,7 @@ theorem gridGetLane_setLane_other (lanes : List GridLane) (i j : Nat)
           | succ m =>
               simp only [gridSetLane, gridGetLane]
               have h' : n ≠ m := fun heq => h (congrArg Nat.succ heq)
-              exact ih n m x h'
+              exact ih n m h'
 
 /-- Writes at different indices commute. -/
 theorem gridSetLane_comm (lanes : List GridLane) (i j : Nat)
@@ -149,7 +149,7 @@ theorem gridSetLane_comm (lanes : List GridLane) (i j : Nat)
           | succ m =>
               simp only [gridSetLane]
               have h' : n ≠ m := fun heq => h (congrArg Nat.succ heq)
-              rw [ih n m x y h']
+              rw [ih n m h']
 
 /-- A member of a written list is the new lane or an old member. -/
 theorem gridSetLane_mem (lanes : List GridLane) (i : Nat) (x : GridLane)
@@ -253,16 +253,18 @@ theorem gridStep_none_of_complete (dispatch : AccelDispatchState)
     gridRunComplete g → GridStep dispatch spaceOf g g' lbl evs → False := by
   intro hcomp hstep
   cases hstep with
-  | single hget hstep =>
+  | @single g i lane lane' step evsA memA hget hstep =>
       have hmem := gridGetLane_mem _ _ _ hget
       have hnil := hcomp _ hmem
-      have hnone := gridSingleStep_none_of_nil _ _ _ _ hnil
+      have hnone := gridSingleStep_none_of_nil dispatch spaceOf lane g.mem
+        hnil
       rw [hnone] at hstep
       cases hstep
-  | branch hget hstep =>
+  | @branch g i lane lane' memA hget hstep =>
       have hmem := gridGetLane_mem _ _ _ hget
       have hnil := hcomp _ hmem
-      have hnone := gridSingleStep_none_of_nil _ _ _ _ hnil
+      have hnone := gridSingleStep_none_of_nil dispatch spaceOf lane g.mem
+        hnil
       rw [hnone] at hstep
       cases hstep
   | groupBarrier hex _ _ =>
@@ -281,7 +283,7 @@ theorem gridRun_done_of_complete (dispatch : AccelDispatchState)
   intro hrun hcomp
   induction hrun with
   | done _ => exact ⟨rfl, rfl⟩
-  | step hstep _ _ _ =>
+  | step hstep _ _ih =>
       exact (gridStep_none_of_complete _ _ _ _ _ _ hcomp hstep).elim
 
 /-- A write value only reads the buffers the instruction reads. -/
@@ -307,7 +309,8 @@ theorem gridWriteValue_reads (instr : PerfCellInstruction)
   | wgmma f aTile bDesc acc token o h =>
       simp only [gridWriteValue]
       exact hagree aTile (by
-        simp only [perfOpReads, List.mem_cons, List.not_mem_nil, or_false])
+        simp only [perfOpReads, List.mem_cons, List.not_mem_nil, or_false,
+          true_or])
   | warpSplit p c s h => rfl
 
 end Gabbro.Core.Ast.LowLevel.AccelRuns
