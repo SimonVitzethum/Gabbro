@@ -642,18 +642,6 @@ def koerperVon (code : List Befehl) (name : Identifier) : List Befehl :=
   | none => []
   | some (_, start, len) => (code.drop start).take len
 
-/-- Call sites of a body with their offsets, in order. -/
-def rufStellenAux : List Befehl → Nat → List (Nat × Identifier)
-  | [], _ => []
-  | b :: rest, k =>
-      match rufName b with
-      | some name => (k, name) :: rufStellenAux rest (k + 1)
-      | none => rufStellenAux rest (k + 1)
-
-/-- Call sites of a body slice with their offsets, in order. -/
-def rufStellen (body : List Befehl) : List (Nat × Identifier) :=
-  rufStellenAux body 0
-
 def rufName : Befehl → Option Identifier
   | .rufe v1 v2 v3 => some v1
   | .literal v1 v2 => none
@@ -713,7 +701,7 @@ def rufName : Befehl → Option Identifier
   | .sendeUnterbrechung v1 v2 => none
   | .leiteLeitung v1 v2 v3 => none
   | .emit v1 v2 => none
-  | .release v1 v2 v3 v4 => none
+  | .release v1 v2 v3 v4 v5 => none
 
 def starteName : Befehl → Option Identifier
   | .starte v1 => some v1
@@ -774,7 +762,7 @@ def starteName : Befehl → Option Identifier
   | .sendeUnterbrechung v1 v2 => none
   | .leiteLeitung v1 v2 v3 => none
   | .emit v1 v2 => none
-  | .release v1 v2 v3 v4 => none
+  | .release v1 v2 v3 v4 v5 => none
 
 def rufDaten : Befehl → Option (Identifier × List (Ty .value) × Option (Ty .value))
   | .rufe v1 v2 v3 => some (v1, v2, v3)
@@ -835,7 +823,7 @@ def rufDaten : Befehl → Option (Identifier × List (Ty .value) × Option (Ty .
   | .sendeUnterbrechung v1 v2 => none
   | .leiteLeitung v1 v2 v3 => none
   | .emit v1 v2 => none
-  | .release v1 v2 v3 v4 => none
+  | .release v1 v2 v3 v4 v5 => none
 
 def defDatenVoll : Befehl → Option (Identifier × List (Ty .value) × Option (Ty .value))
   | .definiere v1 v2 v3 v4 v5 v6 v7 v8 => some (v1, v2, v3)
@@ -896,10 +884,23 @@ def defDatenVoll : Befehl → Option (Identifier × List (Ty .value) × Option (
   | .sendeUnterbrechung v1 v2 => none
   | .leiteLeitung v1 v2 v3 => none
   | .emit v1 v2 => none
-  | .release v1 v2 v3 v4 => none
+  | .release v1 v2 v3 v4 v5 => none
 
 /-- The remaining static cost from offset `k`: the rest of the body plus the
     leaf costs of the call sites at or after `k`. -/
+
+/-- Call sites of a body with their offsets, in order. -/
+def rufStellenAux : List Befehl → Nat → List (Nat × Identifier)
+  | [], _ => []
+  | b :: rest, k =>
+      match rufName b with
+      | some name => (k, name) :: rufStellenAux rest (k + 1)
+      | none => rufStellenAux rest (k + 1)
+
+/-- Call sites of a body slice with their offsets, in order. -/
+def rufStellen (body : List Befehl) : List (Nat × Identifier) :=
+  rufStellenAux body 0
+
 def restKosten (code : List Befehl) (f : Identifier) (k : Nat) : Nat :=
   let body := koerperVon code f
   let nach := (rufStellen body).filter fun s => decide (k ≤ s.1)
