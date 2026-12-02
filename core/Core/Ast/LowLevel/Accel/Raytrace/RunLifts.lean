@@ -252,7 +252,8 @@ theorem rtDepthBoundRun_refused : RtDepthBoundRunRefusedAussage := by
   have hrun : rtRunTraces rtRefusedState [rtWitnessOp] =
       [(rtRefusedState, rtWitnessOp, mid, .elseChannel 7)] := by
     simp only [rtRunTraces, hstep]
-  have hchan : (RtOutcome.elseChannel 7).channel ≠ none := by decide
+  have hchan : (RtOutcome.elseChannel 7).channel ≠ none := by
+    simp only [RtOutcome.channel, reduceCtorEq]
   refine ⟨rtRefusedState, rtWitnessOp, rtRefusedState, mid, .elseChannel 7,
     ?_, hchan⟩
   · rw [hrun]
@@ -314,7 +315,8 @@ theorem rtMemoryIsolationRun_refused : RtMemoryIsolationRunRefusedAussage := by
   have hrun : rtRunTraces rtRefusedState [rtWitnessOp] =
       [(rtRefusedState, rtWitnessOp, mid, .elseChannel 7)] := by
     simp only [rtRunTraces, hstep]
-  have hchan : (RtOutcome.elseChannel 7).channel ≠ none := by decide
+  have hchan : (RtOutcome.elseChannel 7).channel ≠ none := by
+    simp only [RtOutcome.channel, reduceCtorEq]
   refine ⟨rtRefusedState, rtWitnessOp, rtRefusedState, mid, .elseChannel 7,
     ?_, hchan⟩
   · rw [hrun]
