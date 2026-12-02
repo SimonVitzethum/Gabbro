@@ -45,8 +45,8 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
     cases hstep with
     | schritt himpl =>
       cases himpl with
-      | @kontext u plan spur c w kein bereit regel aus =>
-        obtain ⟨i, hi, himpl⟩ := regel
+      | kontext hkein hbereit hregel haus =>
+        obtain ⟨i, hi, himpl⟩ := hregel
         have hsys : ((Fragment.einheit p P).system.regel b) =
             (b.form.mitStapelgrenze none).regel := rfl
         have hkopf_sys : (Fragment.einheit p P).system.kopf = kopf p.code := rfl
@@ -56,29 +56,28 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
         rw [hsys] at himpl
         have hbound : (b.form.mitStapelgrenze none) = b.form := rfl
         rw [hbound] at himpl
-        have himpl' : b.impl c s w [plan] u := himpl
         have hpriv : b.Privat := hkl.elim Or.inl (fun h => Or.inr (Or.inl h))
-        obtain ⟨hplan, hu⟩ := (b.impl_privat hpriv c s w [plan] u).mp himpl'
-        have hplanEq : plan = b.plan (s.lokal c) 0 := (List.cons.inj hplan).1
+        obtain ⟨hplan, hu⟩ := (b.impl_privat hpriv c s w _ _).mp himpl
+        have hplanEq := (List.cons.inj hplan).1
         have hakt0 : (b.plan (s.lokal c) 0).aktion = .intern := by
           rw [Befehl.plan_lokal_ruf b hkl]
-        obtain ⟨hrahmen, hlesen, hsperren, v, fuehrt, hfolge, hnext⟩ := aus
+        obtain ⟨hrahmen, hlesen, hsperren, v, fuehrt, hfolge, hnext⟩ := haus
         rw [hplanEq, hakt0] at fuehrt
         generalize spur.aussen = evs at fuehrt
         cases fuehrt with
         | intern =>
           refine ⟨?_, ?_, ?_, ?_⟩
-          · have hloc : s'.lokal c = u.lokal c := by rw [hnext]
+          · have hloc : s'.lokal c = v.lokal c := by rw [hnext]
             rw [hloc, hu]
             rfl
           · intro d hd
-            have hloc : s'.lokal d = u.lokal d := by rw [hnext]
+            have hloc : s'.lokal d = v.lokal d := by rw [hnext]
             rw [hloc, hu]
             exact Function.update_of_ne hd _ _
-          · have hbo : s'.buchung = u.buchung := by rw [hnext]
+          · have hbo : s'.buchung = v.buchung := by rw [hnext]
             rw [hbo, hu]
             rfl
-          · have hst : s'.status = u.status := by rw [hnext]
+          · have hst : s'.status = v.status := by rw [hnext]
             rw [hst, hu]
             rfl
 
