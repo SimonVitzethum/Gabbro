@@ -58,6 +58,7 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
         rw [hbound] at himpl
         have hpriv : b.Privat := hkl.elim Or.inl (fun h => Or.inr (Or.inl h))
         obtain ⟨hplan, hu⟩ := (b.impl_privat hpriv c s w _ _).mp himpl
+        subst hu
         have hplanEq := (List.cons.inj hplan).1
         have hakt0 : (b.plan (s.lokal c) 0).aktion = .intern := by
           rw [Befehl.plan_lokal_ruf b hkl]
@@ -67,11 +68,11 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
         cases fuehrt with
         | intern =>
           refine ⟨?_, ?_, ?_, ?_⟩
-          · simp only [hnext, hu, Befehl.nach, Function.update_self]
+          · simp only [hnext, Befehl.nach, Function.update_self]
           · intro d hd
-            simp only [hnext, hu, Befehl.nach, Function.update_of_ne hd]
-          · simp only [hnext, hu, Befehl.nach]
-          · simp only [hnext, hu, Befehl.nach]
+            simp only [hnext, Befehl.nach, Function.update_of_ne hd]
+          · simp only [hnext, Befehl.nach]
+          · simp only [hnext, Befehl.nach]
 
 /-- The head instruction determines the code position. -/
 theorem kopf_an_pc {code : List Befehl} {s : Zustand} {c : Kontext} {b : Befehl}
