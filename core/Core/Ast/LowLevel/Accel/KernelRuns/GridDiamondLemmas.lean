@@ -76,7 +76,7 @@ theorem gridSingleStep_branch_outcome (dispatch : AccelDispatchState)
       rw [if_pos hside]
       exact hs
   | false =>
-      have hneg : ¬ perfCondHolds cond lane.state = true := fun heq => by
+      have hneg : ¬ (perfCondHolds cond lane.state = true) := fun heq => by
         rw [hside] at heq
         cases heq
       have haux := gridSingleStepAux_restBranchFalse dispatch spaceOf
