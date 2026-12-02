@@ -183,11 +183,11 @@ theorem dropsDepth : DropsDepthAussage := by
 
 /-- **InducPrincipleAussage**: the `nat` induction principle closes drops and
     loop measures once their verification conditions hold; `lex` and
-    `strukturell` have no measure constructors and are refused. -/
+    `structural` have no measure constructors and are refused. -/
 def InducPrincipleAussage : Prop :=
   (∀ (u : Ast.Unit), pruefeVertrag u = true → pruefeFolge u = true) ∧
   (∀ (u : Ast.Unit), (∃ e ∈ u.2.vertraege, e.vertrag.folge = .lex) → pruefeVertrag u = false) ∧
-  (∀ (u : Ast.Unit), (∃ e ∈ u.2.vertraege, e.vertrag.folge = .strukturell) → pruefeVertrag u = false)
+  (∀ (u : Ast.Unit), (∃ e ∈ u.2.vertraege, e.vertrag.folge = .structural) → pruefeVertrag u = false)
 
 /-- A false element fails a boolean conjunction. -/
 theorem List.all_eq_false_of_mem {l : List α} {p : α → Bool} {x : α}
