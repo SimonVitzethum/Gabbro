@@ -1,6 +1,7 @@
 module
 
 public import Core.Annahme.Klausel.Wirkung.FormenBeweise
+public import Core.Annahme.Klausel.Wirkung.Geradlinig
 
 @[expose] public section
 
