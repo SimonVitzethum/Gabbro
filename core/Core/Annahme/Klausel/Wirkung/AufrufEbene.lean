@@ -63,7 +63,8 @@ theorem kette_top_stack {code : List Befehl} {tab : List (Identifier × Nat × N
     {haupt : Identifier} {frame : Rahmen}
     (hk : KettenGut code tab haupt frame) (hfn : frame.funktion = none) :
     frame.fortsetzungen = [] := by
-  rcases hk with ⟨_, hst⟩ | ⟨hhaupt, _⟩ | ⟨_, _, hg, _, _⟩ | ⟨_, _, _, _, hg, _, _, _, _, _⟩
+  rcases hk with ⟨_, hst⟩ | ⟨hhaupt, _⟩ | ⟨_, _, hg, _, _, _⟩ |
+    ⟨_, _, _, _, hg, _, _, _, _, _, _⟩
   · exact hst
   · rw [hfn] at hhaupt
     cases hhaupt
@@ -84,8 +85,8 @@ theorem kette_aktiv {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
         ∃ h₁ k₁ k₂ h₂, KontGut code tab k₁ ∧ k₁.funktion = some h₁ ∧
           h₁ ∈ direkteRufe code f ∧ g ∈ direkteRufe code h₁ ∧
           KontGut code tab k₂ ∧ k₂.funktion = some h₂ ∧ h₂ = f) := by
-  rcases hk with ⟨hfn, hst⟩ | ⟨hhaupt, hst⟩   | ⟨g, k, hg, _, hfall⟩ |
-    ⟨g, k₁, k₂, h₁, hg, hkont1, hk1, hgdir, hkont2, hfall⟩
+  rcases hk with ⟨hfn, hst⟩ | ⟨hhaupt, hst⟩   | ⟨g, k, hg, hst, _, hfall⟩ |
+    ⟨g, k₁, k₂, h₁, hg, hst, hkont1, hk1, hgdir, hkont2, hfall⟩
   · rcases haktiv with h | ⟨k, hmem, _⟩
     · rw [hfn] at h
       cases h
@@ -98,7 +99,8 @@ theorem kette_aktiv {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
   · refine ⟨g, hg, ?_⟩
     rcases haktiv with h | ⟨k', hmem, hkf⟩
     · exact Or.inl (Option.some.inj (hg.symm.trans h))
-    · have heq : k' = k := List.mem_singleton.mp hmem
+    · rw [hst] at hmem
+      have heq : k' = k := List.mem_singleton.mp hmem
       subst heq
       rcases hfall with hnone | ⟨h, hh, hgdir⟩
       · rw [hnone] at hkf
@@ -109,7 +111,8 @@ theorem kette_aktiv {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
   · refine ⟨g, hg, ?_⟩
     rcases haktiv with h | ⟨k', hmem, hkf⟩
     · exact Or.inl (Option.some.inj (hg.symm.trans h))
-    · simp only [List.mem_cons, List.mem_singleton] at hmem
+    · rw [hst] at hmem
+      simp only [List.mem_cons, List.mem_singleton] at hmem
       rcases hmem with rfl | rfl
       · have heq : h₁ = f := Option.some.inj (hk1.symm.trans hkf)
         subst heq
