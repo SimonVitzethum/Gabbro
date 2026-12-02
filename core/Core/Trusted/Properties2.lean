@@ -77,6 +77,8 @@ def RefNonEmptyStatement2 : Prop :=
   (∃ init steps, ¬ RightsOnlyShrink init steps) ∧
   (∃ init steps, ¬ Required init steps) ∧
   (∃ init steps, ¬ CrashConsistent init steps) ∧
+  (∃ init steps, ¬ ClausesHold init steps) ∧
+  (∃ init steps, ¬ BoundsMet init steps) ∧
   (∃ init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
     LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
     Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧

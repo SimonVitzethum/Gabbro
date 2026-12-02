@@ -30,7 +30,8 @@ theorem rightsOnlyShrink_independent (d : Nat) :
     ∃ init run, ¬ RightsOnlyShrink init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
       LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime d init run ∧ RaceFree init run ∧
-      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run := by
+      BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run ∧
+      ClausesHold init run ∧ BoundsMet init run := by
   let cap : Cap := { loc := 1, gen := 0, write := true, rights := 0 }
   let cell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
@@ -47,7 +48,7 @@ theorem rightsOnlyShrink_independent (d : Nat) :
       left
       trivial
     · exact ⟨cell, rfl, rfl, rfl⟩
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [rightsOnlyShrinkAt] at h
@@ -70,6 +71,8 @@ theorem rightsOnlyShrink_independent (d : Nat) :
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
   · exact budgetsMet_none
   · exact allSteps_singleton_of init step trivial
-  · exact allSteps_singleton_of _ _ trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
+  · exact allSteps_singleton_of init step trivial
 
 end Gabbro.Core.Ref
