@@ -490,13 +490,13 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
               cases hfind : Funktion.finde (s.lokal c).funktionen name with
               | none =>
                   dsimp only at hact
-                  exact halt_erhalt _ (by rw [hact]; rfl)
+                  exact halt_erhalt _ (by rw [hact]; try dsimp only; rfl)
               | some target =>
                   dsimp only at hact
                   cases hentry : (s.lokal c).eintrittArgumente target.parameter with
                   | none =>
                       dsimp only at hact
-                      exact halt_erhalt _ (by rw [hact]; rfl)
+                      exact halt_erhalt _ (by rw [hact]; try dsimp only; rfl)
                   | some entry =>
                       dsimp only at hact
                       -- successful entry: push the recorded target frame
@@ -528,7 +528,7 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
                       · -- recursion guard halts
                         simp only [hrufhalt, ite_true] at hact
                         dsimp only at hact
-                        exact halt_erhalt _ (by rw [hact]; rfl)
+                        exact halt_erhalt _ (by rw [hact]; try dsimp only; rfl)
                       · simp only [hrufhalt, ite_false] at hact
                         dsimp only at hact
                         -- new frame components from the pushed call
@@ -639,11 +639,11 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
                           cases hnone
           | some bad =>
               dsimp only at hact
-              exact halt_erhalt _ (by rw [hact]; rfl)
+              exact halt_erhalt _ (by rw [hact]; try dsimp only; rfl)
       | some f =>
-          exact halt_erhalt _ (by rw [hact]; rfl)
+          exact halt_erhalt _ (by rw [hact]; try dsimp only; rfl)
     · simp only [hnod, not_false, if_true] at hact
-      exact halt_erhalt _ (by rw [hact]; rfl)
+      exact halt_erhalt _ (by rw [hact]; try dsimp only; rfl)
   · -- end step halts in place
     have hpc_eq : (s'.lokal c).pc = (s.lokal c).pc := by rw [hact]; rfl
     have hfn_eq : (s'.lokal c).funktion = (s.lokal c).funktion := by rw [hact]; rfl
