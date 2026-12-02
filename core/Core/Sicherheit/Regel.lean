@@ -30,7 +30,8 @@ structure SchrittSicherheit (H : Umgebung) (ρ : Lauf E) (t : Nat)
   consumeOrdered : ∀ c a, ConsumedAt vor nach c a →
     a ∈ vor.antworten ∧ a.cut < t ∧
     (∃ q, q ∈ vor.fragen ∧ a.zu q ∧ q.context = c.nummer) ∧
-    ∀ t' vor' nach' spur', a.cut < t' → t' < t → Uebergang E ρ t' vor' nach' spur' →
+    ∀ t' (vor' nach' : Zustand L Ort Wert Raum Lok Grund) (spur' : SchrittSpur Ort Wert),
+      a.cut < t' → t' < t → Uebergang E ρ t' vor' spur' nach' →
       ∀ neu, NeueWirkungen vor' nach' spur' neu →
         ¬ ForeignTouches vor' nach' c a spur' neu
 
