@@ -1122,6 +1122,35 @@ the one machine (PLAN-TRUSTED-BASE §4 steps 6–7); item 4 with every construct
 `core/Core/Sicherheit` and `core/Core/Beobachtung` is reviewed against the legs: a property that is empty where
 its leg is not (the audit of §8.3 and the empty lists of item 5) is repaired at once.
 
+### 8.5 Checker cost — the checker is fast by theorem
+
+A checker that may run for ever, or for hours on a hostile source, is a defect of the tool that no goal theorem
+catches. Its cost is therefore stated and proved, in three tiers, with the degree named — "polynomial" alone is
+not the claim (a degree of seven would satisfy it and be useless).
+
+1. **The language rules in near-linear time.** Types, authority and ownership, lock ranks, flows and labels,
+   effects, typed layout and W^X, slot and generation discipline, race freedom of kernels, the registry duties
+   and the report duties of §8.4 are syntax-directed. Each pass has a step-counted version, and the theorem
+   `pruefeMitFuel (c * groesse u ^ k) u = some (pruefe u)` holds with the constants `c` and `k` written in the
+   statement; the target is `k = 1` (linear, with the symbol tables as balanced maps, `k = 1` up to a logarithm),
+   and every pass states its own degree.
+2. **Clauses polynomial in the program, exponential at most in one clause.** Every function is checked
+   locally against the contracts of what it calls (§8.2), so a verification condition is linear in the size of
+   its function body, never in the program. The theorem: the cost of deciding all clauses of `u` is at most
+   `poly(groesse u) · f(m)`, where `m` is the size of the largest single verification condition, with `poly` and
+   `f` written out. A large program with small clauses is fast; a single large clause costs where it is written.
+3. **Every decision procedure has a proved cost bound.** Each clause fragment the checker decides comes with its
+   procedure's bound (for example polynomial for difference logic and intervals, exponential only in the number
+   of variables of one formula for linear integer arithmetic). A fragment without a proved bound is not admitted:
+   a clause outside every bounded fragment is refused, not decided slowly. A fragment whose decision is
+   NP-hard keeps its exponent on the size of the single formula, never on the program.
+
+The step count is a fuel argument of the checker's functions (no complexity library, no evaluation of the checker
+on programs): fast proofs over the structure of `u`. The bounds also carry the Stage-0 measure (self-translation
+in under an hour) and the rule "check the boundary once, cheaply". Placement: tier 1 with every checker pass
+(M5/M6 and each form's registry entry), tiers 2 and 3 with M5's decision procedures; the guard of §6 refuses a
+checker pass without its cost theorem.
+
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
