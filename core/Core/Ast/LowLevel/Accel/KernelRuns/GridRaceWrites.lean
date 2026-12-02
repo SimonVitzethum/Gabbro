@@ -16,7 +16,12 @@ theorem perfBodyWrites_append_eq_nil_iff (a b : PerfBody) :
     perfBodyWrites (a ++ b) = [] ↔ perfBodyWrites a = [] ∧ perfBodyWrites b = [] := by
   induction a with
   | nil =>
-      simp only [perfBodyWrites, List.nil_append, true_and]
+      constructor
+      · intro h
+        exact ⟨rfl, by simpa [perfBodyWrites] using h⟩
+      · intro h
+        rcases h with ⟨_, hb⟩
+        simpa [perfBodyWrites] using hb
   | cons head tail ih =>
       cases head with
       | op instr =>
@@ -25,27 +30,36 @@ theorem perfBodyWrites_append_eq_nil_iff (a b : PerfBody) :
             have h' : perfOpWrites instr = [] ∧ perfBodyWrites (tail ++ b) = [] := by
               simpa [perfBodyWrites, List.cons_append, List.append_eq_nil_iff] using h
             rcases h' with ⟨hwOp, hrest⟩
-            have htailb := ih.mp hrest
-            exact ⟨⟨hwOp, htailb.1⟩, htailb.2⟩
+            have htailb : perfBodyWrites tail = [] ∧ perfBodyWrites b = [] := ih.mp hrest
+            rcases htailb with ⟨hwTail, hwB⟩
+            constructor
+            · simpa [perfBodyWrites, List.append_eq_nil_iff, hwOp, hwTail]
+            · exact hwB
           · intro h
             rcases h with ⟨hwHead, hwB⟩
-            rcases hwHead with ⟨hwOp, hwTail⟩
+            have h' : perfOpWrites instr = [] ∧ perfBodyWrites tail = [] := by
+              simpa [perfBodyWrites, List.append_eq_nil_iff] using hwHead
+            rcases h' with ⟨hwOp, hwTail⟩
             have hrest : perfBodyWrites (tail ++ b) = [] := ih.mpr ⟨hwTail, hwB⟩
             simpa [perfBodyWrites, List.cons_append, List.append_eq_nil_iff, hwOp] using hrest
       | branch cond thenB elseB =>
           constructor
           · intro h
-            have h' :
-                (perfBodyWrites thenB = [] ∧ perfBodyWrites elseB = []) ∧
-                  perfBodyWrites (tail ++ b) = [] := by
+            have h' : perfBodyWrites thenB = [] ∧ perfBodyWrites elseB = [] ∧
+                perfBodyWrites (tail ++ b) = [] := by
               simpa [perfBodyWrites, List.cons_append, List.append_eq_nil_iff] using h
-            rcases h' with ⟨hThenElse, hrest⟩
-            rcases hThenElse with ⟨hwThen, hwElse⟩
-            have htailb := ih.mp hrest
-            exact ⟨⟨hwThen, hwElse, htailb.1⟩, htailb.2⟩
+            rcases h' with ⟨hwThen, hwElse, hrest⟩
+            have htailb : perfBodyWrites tail = [] ∧ perfBodyWrites b = [] := ih.mp hrest
+            rcases htailb with ⟨hwTail, hwB⟩
+            constructor
+            · simpa [perfBodyWrites, List.append_eq_nil_iff, hwThen, hwElse, hwTail]
+            · exact hwB
           · intro h
             rcases h with ⟨hwHead, hwB⟩
-            rcases hwHead with ⟨hwThen, hwElse, hwTail⟩
+            have h' : perfBodyWrites thenB = [] ∧ perfBodyWrites elseB = [] ∧
+                perfBodyWrites tail = [] := by
+              simpa [perfBodyWrites, List.append_eq_nil_iff] using hwHead
+            rcases h' with ⟨hwThen, hwElse, hwTail⟩
             have hrest : perfBodyWrites (tail ++ b) = [] := ih.mpr ⟨hwTail, hwB⟩
             simpa [perfBodyWrites, List.cons_append, List.append_eq_nil_iff, hwThen, hwElse]
               using hrest
