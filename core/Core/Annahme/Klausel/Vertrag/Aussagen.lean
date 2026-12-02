@@ -448,3 +448,11 @@ theorem inducPrinciple_erfuellbar : pruefeFolge beispielEinheit = true := by
   decide
 
 end Gabbro.Core.Annahme.Klausel.Vertrag
+
+-- DIAGNOSTIC (to be removed)
+example : pruefeFolge beispielEinheit = true := by decide
+example : keepsGehen beispielEinheit.2 = true := by decide
+example : pruefeDrops beispielEinheit = true := by decide
+example : (sammleVCs beispielEinheit).isSome = true := by decide
+example : (brauchtVCs beispielEinheit).isSome = true := by decide
+example : (gibtVCs beispielEinheit).isSome = true := by decide
