@@ -447,12 +447,14 @@ theorem dropsDepth_erfuellbar : pruefeDrops beispielRekursivGemessen = true :=
 theorem inducPrinciple_erfuellbar : pruefeFolge beispielEinheit = true := by
   decide
 
--- DIAGNOSTIC (to be removed): is the mutual WrittenType.type the blocker?
-example : (WrittenType.integer false 4 none).type = .int 0 15 := by decide
-example : (WrittenType.integer false 4 none).type = .int 0 15 := by
-  unfold WrittenType.type WrittenType.storage; decide
-example : (WrittenType.integer false 4 none).secret = false := by decide
-example : (WrittenType.integer false 4 none).secret = false := by
-  unfold WrittenType.secret; decide
+-- DIAGNOSTIC (to be removed): narrow the sigOfScope/functionScope blocker
+example : (functionScope [] [beispielParam]).length = 1 := by decide
+example : (sortOfTy (.int 0 15)).isSome = true := by decide
+example : (Parameter.binding beispielParam).type = .int 0 15 := by decide
+example : (sigOfScope [Parameter.binding beispielParam]).isSome = true := by decide
+example : (sigOfScope (functionScope [] [beispielParam])).isSome = true := by
+  unfold functionScope Parameter.binding WrittenType.binding sigOfScope sortOfTy
+    WrittenType.type WrittenType.secret WrittenType.storage
+  decide
 
 end Gabbro.Core.Annahme.Klausel.Vertrag
