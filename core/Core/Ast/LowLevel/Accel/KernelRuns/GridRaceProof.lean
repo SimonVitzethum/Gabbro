@@ -44,11 +44,12 @@ theorem gridRun_events_noWrites (dispatch : AccelDispatchState)
   | done _ =>
       simp only [gridRunEvents, List.not_mem_nil] at he
   | step hstep htail ih =>
-      have hwfMid := gridStep_preserves_writeFree dispatch spaceOf _ _ _ _ hwf hstep
-      have heSplit : e ∈ _ ++ gridRunEvents _ := by
+      rename_i g mid fin lbl evs rest
+      have hwfMid := gridStep_preserves_writeFree dispatch spaceOf g mid lbl evs hwf hstep
+      have heSplit : e ∈ evs ++ gridRunEvents rest := by
         simpa [gridRunEvents] using he
       rcases List.mem_append.mp heSplit with hhd | htl
-      · exact gridStep_events_noWrites dispatch spaceOf _ _ _ _ hwf hstep e hhd
+      · exact gridStep_events_noWrites dispatch spaceOf g mid lbl evs hwf hstep e hhd
       · exact ih hwfMid e htl
 
 end Gabbro.Core.Ast.LowLevel.AccelRuns
