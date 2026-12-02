@@ -1242,14 +1242,18 @@ counterpart with every high answer zero and the same low observation); progress 
 ready context of the program steps again under fair hardware and host); refused programs have a run that
 breaks a guarantee; B checks clauses and its executions are crash-free (crash consistency is A's leg, at any
 crash); the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
-stale translation to a freed region is a memory-safety violation; the guard refuses any inductive relation
+stale translation to a freed region is a memory-safety violation; the ideal run executes every private
+stretch of a context as one indivisible unit (a step is visible only when another context or the outside
+can see it: an access to a cell that was ever shared or an atomic access, synchronisation, the outside,
+authority passing, starting, ending, durability), so the refinement says that every interleaving is
+equivalent to one in which private work runs undivided; B checks hold limits (`HoldWithin`); the guard refuses any inductive relation
 between two values of one type of Core outside the base machines and libAB, whatever its name. Open beside
 `M₀`: the remaining declarations (budgets, limits, labels, outside parties, clearance) come from the
 elaboration of the language and are as faithful as it is; durations are one number per instruction and
 the clock is free, so timing channels through shared microarchitectural state and time isolation are not
-yet claimed; no theorem yet shows that every run of A is an execution of B; the ideal run is close to the
-run itself; the devices are simplified programs (the TPM folds by arithmetic, not by a hash) whose protocols
-are proved only by their structural profiles; B does not check hold limits. The compiler and the bridge to
+yet claimed; no theorem yet shows that every run of A is an execution of B; the devices are simplified
+programs (the TPM folds by arithmetic, not by a hash) whose protocols are proved only by their structural
+profiles. The compiler and the bridge to
 machine code are not part of the model.
 
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
