@@ -57,24 +57,28 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
         have hbound : (b.form.mitStapelgrenze none) = b.form := rfl
         rw [hbound] at himpl
         have hpriv : b.Privat := hkl.elim Or.inl (fun h => Or.inr (Or.inl h))
-        obtain ⟨hplan, hu⟩ := (b.impl_privat hpriv c s w _ _).mp himpl
-        have hplanEq := (List.cons.inj hplan).1
-        have hakt0 : (b.plan (s.lokal c) 0).aktion = .intern := by
-          rw [Befehl.plan_lokal_ruf b hkl]
-        obtain ⟨hrahmen, hlesen, hsperren, v, fuehrt, hfolge, hnext⟩ := haus
-        rw [hu] at fuehrt
-        rw [hplanEq, hakt0] at fuehrt
-        generalize spur.aussen = evs at fuehrt
-        cases fuehrt with
-        | intern =>
-          refine ⟨?_, ?_, ?_, ?_⟩
-          · rw [hnext]
-            simp only [Befehl.nach, Function.update_self]
-          · intro d hd
-            rw [hnext]
-            simp only [Befehl.nach, Function.update_of_ne hd]
-          · rw [hnext]
-            rfl
+        have key : ∀ (u : Zustand) (plan : Plan),
+            b.impl c s w [plan] u →
+            FuehrtSchrittAus (Fragment.einheit p P).einrichtung t c s u plan spur s' →
+            PrivatFolge b c s s' := by
+          intro u plan himpl haus
+          obtain ⟨hplan, hu⟩ := (b.impl_privat hpriv c s w [plan] u).mp himpl
+          have hplanEq := (List.cons.inj hplan).1
+          have hakt0 : (b.plan (s.lokal c) 0).aktion = .intern := by
+            rw [Befehl.plan_lokal_ruf b hkl]
+          obtain ⟨hrahmen, hlesen, hsperren, v, fuehrt, hfolge, hnext⟩ := haus
+          rw [hplanEq, hakt0] at fuehrt
+          generalize spur.aussen = evs at fuehrt
+          cases fuehrt with
+          | intern =>
+            subst hu
+            refine ⟨?_, ?_, ?_, ?_⟩
+            · simp only [hnext, Befehl.nach, Zustand.lokal, Function.update_self]
+            · intro d hd
+              simp only [hnext, Befehl.nach, Zustand.lokal, Function.update_of_ne hd]
+            · simp only [hnext, Befehl.nach, Zustand.lokal]
+            · simp only [hnext, Befehl.nach, Zustand.lokal]
+        exact key _ _ himpl haus
           · rw [hnext]
             rfl
 
