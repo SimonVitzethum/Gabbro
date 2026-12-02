@@ -257,7 +257,11 @@ theorem contractCallRun_erfuellbar :
     (∀ k, k < [beispielParam].length →
       ∃ p ∈ [(0, Term.intLit 5)], p.1 = k + (sigOfScopeTotal []).vars.length) ∧
     Holds (⟨[.int 5], [.int 5], []⟩ : Env) beispielFormel := by
-  refine ⟨List.mem_cons.mpr (Or.inl rfl), rfl, rfl, rfl, rfl, rfl, beispielAngenommen, rfl, ?_,
+  have hsig : sigOfScope (functionScope [] [beispielParam]) = some ⟨[.int 0 15], []⟩ := by
+    simp only [sigOfScope, functionScope, beispielParam, Parameter.binding, WrittenType.binding,
+      WrittenType.type, WrittenType.storage, sortOfTy, Option.getD, List.map_cons, List.map_nil,
+      List.reverse, HAppend.hAppend, Append.append]
+  refine ⟨List.mem_cons.mpr (Or.inl rfl), rfl, rfl, rfl, hsig, rfl, beispielAngenommen, rfl, ?_,
     ?_, ?_, needsAtCall_erfuellbar⟩
   · exact beispielUmgebung_gross
   · intro p hp
@@ -282,7 +286,11 @@ theorem contractReturnRun_erfuellbar :
     (Holds (⟨[.int 5], [.int 5], []⟩ : Env) beispielFormel →
       Holds (⟨[.int 5], [.int 5], []⟩ : Env) beispielGibtReturn) ∧
     pruefeVertrag beispielEinheit = true := by
-  refine ⟨by simp only [suchtGibt, beispielEinheit, beispielFunktion, beispielVertrag, beispielBraucht, beispielRuf, beispielParam, beispielName, beispielX, beispielFormel, beispielGibtReturn, beispielVcReturn, pruefeVertrag, pruefeFolge, sammleVCs, entscheidetGueltig, keepsGehen, pruefeDrops, UnitBody.vertraege, brauchtVCs, gibtVCs, haeltGeprueft, schreibtNamenRumpf, dropsGehen, ruftAufEinheit, findeVertrag, brauchtFormel, gibtFormel, brauchtVCInstanz, gibtVCsGehen, schreibtNamenBlock, istRekursiv, UnitBody.callSites, bedingungFormel, intFormOkB, fVForm, shiftOldForm, unshiftOldTerm, unshiftOldForm, sigOfScopeTotal, sortOfTyTotal, fVT, intTermOkB, ersetzeArgumente, vertragLeer, gibtVC, schreibtNamenAnweisung, erreichbarNamen, sigOfScope, sortOfTy, formOfExprLayer, ersetzPaare, ersetzPaareAux, wendePaareAn, verschiebeFormula, bracedEndLen, bblockEndLen, wpBlock, schreibtNamenArme, schreibtNamenZugriff, verschiebeForm, verschiebeTerm, wpStmt, substFormula, wpCore, wpBraced, formulaOf, substForm, substTerm, termOfExpr, termOfExprLayer, functionScope, Stmt.callSites, Block.callSites, BracedBlock.callSites, VariantArms.callSites, Parameter.binding, WrittenType.binding, WrittenType.type, WrittenType.secret, WrittenType.storage, FnVertrag.leer, mainName, keywordName, Gabbro.Core.Annahme.Klausel.decide, falsifies, environments, evalTerm, holdsBool, List.map, List.filter, List.foldl, List.foldr, List.find?, List.all, List.any, List.append, List.length, List.reverse, List.mapM, List.range, Option.bind, Option.map, Option.isSome, Option.getD, Bool.and, Bool.or, Bool.not, beq_self_eq_true], rfl, ?_, needsAtCall_erfuellbar, ?_, beispielAngenommen⟩
+  have hsuch : suchtGibt beispielEinheit.2 beispielName =
+      some (1, beispielFormel, beispielGibtReturn, beispielVcReturn) := by
+    simp only [suchtGibt, beispielEinheit, beispielFunktion, beispielVertrag, beispielBraucht, beispielRuf, beispielParam, beispielName, beispielX, beispielFormel, beispielGibtReturn, beispielVcReturn, pruefeVertrag, pruefeFolge, sammleVCs, entscheidetGueltig, keepsGehen, pruefeDrops, UnitBody.vertraege, brauchtVCs, gibtVCs, haeltGeprueft, schreibtNamenRumpf, dropsGehen, ruftAufEinheit, findeVertrag, brauchtFormel, gibtFormel, brauchtVCInstanz, gibtVCsGehen, schreibtNamenBlock, istRekursiv, UnitBody.callSites, bedingungFormel, intFormOkB, fVForm, shiftOldForm, unshiftOldTerm, unshiftOldForm, sigOfScopeTotal, sortOfTyTotal, fVT, intTermOkB, ersetzeArgumente, vertragLeer, gibtVC, schreibtNamenAnweisung, erreichbarNamen, sigOfScope, sortOfTy, formOfExprLayer, ersetzPaare, ersetzPaareAux, wendePaareAn, verschiebeFormula, bracedEndLen, bblockEndLen, wpBlock, schreibtNamenArme, schreibtNamenZugriff, verschiebeForm, verschiebeTerm, wpStmt, substFormula, wpCore, wpBraced, formulaOf, substForm, substTerm, termOfExpr, termOfExprLayer, functionScope, Stmt.callSites, Block.callSites, BracedBlock.callSites, VariantArms.callSites, Parameter.binding, WrittenType.binding, WrittenType.type, WrittenType.secret, WrittenType.storage, FnVertrag.leer, mainName, keywordName, Gabbro.Core.Annahme.Klausel.decide, falsifies, environments, evalTerm, holdsBool, List.map, List.filter, List.foldl, List.foldr, List.find?, List.all, List.any, List.append, List.length, List.reverse, List.mapM, List.range, Option.bind, Option.map, Option.isSome, Option.getD, Bool.and, Bool.or, Bool.not, beq_self_eq_true]
+    rfl
+  refine ⟨hsuch, rfl, ?_, needsAtCall_erfuellbar, ?_, beispielAngenommen⟩
   · have hsig : beispielFormel.sig = ⟨[.int 0 15], []⟩ := rfl
     rw [hsig]
     exact beispielUmgebung_gross
