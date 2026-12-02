@@ -64,6 +64,4 @@ def endetMitRueckkehr (code : List Befehl) : Bool :=
 def kostenEinfach (code : List Befehl) (haupt : Identifier) : Nat :=
   restKosten code haupt 0
 
-/-- The entry target named by the first `starte` instruction, if any. -/
-
 end Gabbro.Core.Annahme.Klausel.Wirkung
