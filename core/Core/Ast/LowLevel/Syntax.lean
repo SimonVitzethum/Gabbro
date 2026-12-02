@@ -130,7 +130,7 @@ theorem printEnvironment_tokens (name : Identifier) (abi : DienstAbi) (row : Fir
   cases row <;> cases secret <;>
     simp only [printEnvironment, environmentTokens, List.map_append, List.map_cons,
       List.map_nil, printFirmwareAbi_value, he, habi, hcat, hname, hassign, hsemi,
-      hattr, hsec, hrow]
+      hattr, hsec, hrow, Bool.false_eq_true, if_false, if_true, eq_self_iff_true]
 
 def Tree.printPieces : Tree form → List PrintedToken
   | .addressType space => space.printPieces
