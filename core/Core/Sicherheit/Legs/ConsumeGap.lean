@@ -356,7 +356,7 @@ theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
   refine ⟨E3, _, _, 1, middle3, last3, spurConsume1, c1, arrivalOk1, run,
     ⟨between, ⟨_, lab⟩, after⟩, used3, guard3, consumeArrived ready3, ?_, ?_, ?_⟩
   · exact Nat.lt_succ_self _
-  · exact ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
+  · exact ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
   · intro t' vor' nach' spur' h1 h2 _ _ _
     have impossible : False := by omega
     exact impossible.elim
