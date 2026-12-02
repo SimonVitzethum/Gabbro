@@ -46,7 +46,6 @@ structure Zustand.NurFaden (a b : Zustand) : Prop where
   leitung : a.leitung = b.leitung
   umfang : a.buchung.umfang = b.buchung.umfang
   adresse : a.buchung.adresse = b.buchung.adresse
-  schreibt : a.buchung.schreibt = b.buchung.schreibt
   aussengriff : a.buchung.aussengriff = b.buchung.aussengriff
   geraet : a.buchung.geraet = b.buchung.geraet
   wirkungen : a.buchung.wirkungen = b.buchung.wirkungen

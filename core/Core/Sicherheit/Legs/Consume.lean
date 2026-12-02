@@ -1,11 +1,17 @@
 /-
   File:      core/Core/Sicherheit/Legs/Consume.lean
   Subject:   THE CONSUMPTION LEG OF TOCTOU FREEDOM (findings F6/F8 follow-up, PERFECT-MODEL §4).
-              `ToctouFrei` (Core/Sicherheit/Aussen.lean) documents that foreign arrivals are
-              checked "at consumption", but none of its conjuncts examines the CONSUMPTION:
-              only commits (`ErfolgreicherCommit` arrivals and unmediated effects in
-              `NeueWirkungen`) are checked. A run that consumes an unchecked foreign answer
-              and never commits satisfies `ToctouFrei`.
+               `ToctouFrei` (Core/Sicherheit/Aussen.lean) checks commits
+               ("at consumption" for arrivals through their evidence) and every
+               consumption through `ConsumeCheckedRun`/`ConsumeOrderedRun`:
+               * every consumption of a foreign answer is detected from the machine
+                 state (`ConsumedAt`: the consumption counter advances for the next
+                 arrived answer);
+               * every consumption cites an answer that carries its commit evidence
+                 (`ConsumeCheckedRun`: `Antwort.commitGueltig`);
+               * every consumption happens after the check of the same answer, and no
+                 foreign writer touches the checked data between the check and the
+                 consumption (`ConsumeOrderedRun`).
 
               This module adds the missing leg, stated over the model run and read against
               the legs of the trusted base (`Ref.askProvenanceAt`, `Ref.toctouFreeAt`):
@@ -15,9 +21,11 @@
                 (`ConsumeCheckedAussage`: `Antwort.commitGueltig`);
               * every consumption happens after the check of the same answer, and no
                 foreign writer touches the checked data between the check and the
-                consumption (`ConsumeOrderedAussage`: arrival cut strictly before the
-                consumption cut, provenance from an issued question, no overlapping
-                foreign arrival, commit or consumption in between).
+              consumption (`ConsumeOrderedAussage`: arrival cut strictly before the
+              consumption cut, provenance from an issued question, no overlapping
+              foreign arrival, commit or consumption in between). `ToctouFrei` carries
+              both legs per run (`ConsumeCheckedRun`, `ConsumeOrderedRun`); the two
+              Aussagen below are their global forms.
               The trusted base has no consume event and no check-then-consume order
               conjunct (`Ref.Step` has `recv` and effect steps with `authBy`, but nothing
               links a check to a later use across an interval with foreign writers):
@@ -26,7 +34,8 @@
               missing interval conjunct is reported as a finding (see the module report).
 
               Nothing pinned is changed: the new leg is a conjunction proposal for the
-              integration (`ToctouFrei` together with the two Aussagen below).
+              integration: the two Aussagen below state the global form of the legs
+              that `ToctouFrei` carries per run.
 -/
 module
 
@@ -48,67 +57,45 @@ open Gabbro.Core.Ref
 variable {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
 variable {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form}
 
-/-- A consumption step, read from the machine state: the context takes exactly its
-    next arrived answer. The protocol action that performs it (`.verbrauche`) leaves
-    no trace in the step's label, so the counters are the event. -/
-def ConsumedAt (vor nach : Zustand L Ort Wert Raum Lok Grund) (c : Kontext)
-    (a : AntwortEreignis) : Prop :=
-  vor.naechsteAntwort c = some a ∧ nach.verbraucht c = vor.verbraucht c + 1 ∧
-    (∀ d, d ≠ c → nach.verbraucht d = vor.verbraucht d) ∧ nach.antworten = vor.antworten
-
-/-- The outside objects a consumption relies on: the answer's own origin and every
-    object its evidence covers. -/
-def CheckedObjectsOf (a : AntwortEreignis) : List Objekt :=
-  a.reply.origin.object :: a.reply.checkedObjects.map Herkunft.object
-
-/-- The outside objects an unmediated commit touches. -/
-def CommitObjectsOf (e : AussenCommit) : List Objekt :=
-  e.frage.handle.origin.object :: e.frage.other.map (fun z => z.handle.origin.object)
-
-/-- Two object lists share an object. -/
-def ObjectsOverlap (l₁ l₂ : List Objekt) : Prop := ∃ o, o ∈ l₁ ∧ o ∈ l₂
-
-/-- Foreign interference with a pending answer: an overlapping foreign arrival, an
-    overlapping unmediated commit of another context, or another context consuming an
-    overlapping answer. -/
-def ForeignTouches (vor nach : Zustand L Ort Wert Raum Lok Grund) (c : Kontext)
-    (a : AntwortEreignis) (spur : SchrittSpur Ort Wert) (neu : List Wirkung) : Prop :=
-  (∃ a' : AntwortEreignis, Katalog.Ereignis.antwort a' ∈ spur.aussen ∧
-    ObjectsOverlap (CheckedObjectsOf a) (CheckedObjectsOf a')) ∨
-  (∃ e : AussenCommit, Wirkung.aussen e ∈ neu ∧ e.kontext ≠ c ∧
-    ObjectsOverlap (CheckedObjectsOf a) (CommitObjectsOf e)) ∨
-  (∃ c' a', c' ≠ c ∧ vor.naechsteAntwort c' = some a' ∧
-    nach.verbraucht c' = vor.verbraucht c' + 1 ∧
-    ObjectsOverlap (CheckedObjectsOf a) (CheckedObjectsOf a'))
-
-/-- **Every consumption cites a checked answer.** The consumed answer carries the
-    commit evidence of its question (`Antwort.commitGueltig` over the catalogue
-    platform of the unit). -/
+/-- **Every consumption cites a checked answer.** The global form of
+    `ConsumeCheckedRun`: the consumed answer carries the commit evidence of its
+    question (`Antwort.commitGueltig` over the catalogue platform of the unit). -/
 def ConsumeCheckedAussage : Prop :=
   ∀ (L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type) [DecidableEq L]
     (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
-    (ρ : Lauf E) (t : Nat) (vor : Zustand L Ort Wert Raum Lok Grund)
-    (spur : SchrittSpur Ort Wert) (nach : Zustand L Ort Wert Raum Lok Grund),
-    Uebergang E ρ t vor spur nach → ∀ c a, ConsumedAt vor nach c a →
-      Antwort.commitGueltig E.maschine.katalog.plattform a.question a.reply
+    (ρ : Lauf E), ConsumeCheckedRun E ρ
 
 /-- **Every consumption happens after the check of the same answer, with no foreign
-    writer in between.** The answer arrived before the consumption cut, it answers an
-    issued question of the consuming context (the `askProvenance` shape), and no
-    transition strictly between the arrival cut and the consumption cut touches its
-    checked objects (the missing `consume` order conjunct). -/
+    writer in between.** The global form of `ConsumeOrderedRun`. -/
 def ConsumeOrderedAussage : Prop :=
   ∀ (L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type) [DecidableEq L]
     (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form)
-    (ρ : Lauf E) (t : Nat) (vor : Zustand L Ort Wert Raum Lok Grund)
-    (spur : SchrittSpur Ort Wert) (nach : Zustand L Ort Wert Raum Lok Grund),
-    Uebergang E ρ t vor spur nach → ∀ c a, ConsumedAt vor nach c a →
-      a ∈ vor.antworten ∧ a.cut < t ∧
+    (ρ : Lauf E), ConsumeOrderedRun E ρ
+
+/-- The per-run legs imply their step form. -/
+theorem consumeChecked_step {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
+    {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form} {ρ : Lauf E}
+    (h : ConsumeCheckedRun E ρ) {t : Nat} {vor : Zustand L Ort Wert Raum Lok Grund}
+    {spur : SchrittSpur Ort Wert} {nach : Zustand L Ort Wert Raum Lok Grund}
+    (ueb : Uebergang E ρ t vor spur nach) {c : Kontext} {a : AntwortEreignis}
+    (used : ConsumedAt vor nach c a) :
+    Antwort.commitGueltig E.maschine.katalog.plattform a.question a.reply :=
+  h t vor spur nach ueb c a used
+
+/-- The per-run order leg implies its step form. -/
+theorem consumeOrdered_step {L Ort Wert Raum Lok Grund Bedingung Wahl Form : Type} [DecidableEq L]
+    {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form} {ρ : Lauf E}
+    (h : ConsumeOrderedRun E ρ) {t : Nat} {vor : Zustand L Ort Wert Raum Lok Grund}
+    {spur : SchrittSpur Ort Wert} {nach : Zustand L Ort Wert Raum Lok Grund}
+    (ueb : Uebergang E ρ t vor spur nach) {c : Kontext} {a : AntwortEreignis}
+    (used : ConsumedAt vor nach c a) :
+    a ∈ vor.antworten ∧ a.cut < t ∧
       (∃ q, q ∈ vor.fragen ∧ a.zu q ∧ q.context = c.nummer) ∧
       ∀ t' (vor' nach' : Zustand L Ort Wert Raum Lok Grund) (spur' : SchrittSpur Ort Wert),
         a.cut < t' → t' < t → Uebergang E ρ t' vor' spur' nach' →
         ∀ neu, NeueWirkungen vor' nach' spur' neu →
-          ¬ ForeignTouches vor' nach' c a spur' neu
+          ¬ ForeignTouches vor' nach' c a spur' neu :=
+  h t vor spur nach ueb c a used
 
 /-- The Ref message of a consumed answer: its question instance decides currency. -/
 def consumeMsgCtx (qid : Nat) : Ref.Msg := ⟨qid, 0, 0⟩
