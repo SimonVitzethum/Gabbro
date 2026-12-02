@@ -149,18 +149,15 @@ theorem gridDrfSc_erfuellbar : GridDrfScErfuellbarAussage := by
     have hj : j = 0 ∨ j = 1 := by omega
     rcases hi with rfl | rfl <;> rcases hj with rfl | rfl
     · exact (hne rfl).elim
-    · have hget0 : gridGetLane [⟨⟨0, 0, 0⟩, obsState, []⟩,
-          ⟨⟨0, 0, 1⟩, obsState, []⟩] 0 =
-          some ⟨⟨0, 0, 0⟩, obsState, []⟩ := rfl
-      have hget1 : gridGetLane [⟨⟨0, 0, 0⟩, obsState, []⟩,
-          ⟨⟨0, 0, 1⟩, obsState, []⟩] 1 =
-          some ⟨⟨0, 0, 1⟩, obsState, []⟩ := rfl
+    · have h01 : (0 : Nat) ≠ 1 := by decide
       rw [hget0] at ha
       rw [hget1] at hb
       cases ha
       cases hb
-      decide
-    · have hget0 : gridGetLane [⟨⟨0, 0, 0⟩, obsState, []⟩,
+      intro h
+      exact absurd (congrArg KernelLaneId.lane h) h01
+    · have h10 : (1 : Nat) ≠ 0 := by decide
+      have hget0 : gridGetLane [⟨⟨0, 0, 0⟩, obsState, []⟩,
           ⟨⟨0, 0, 1⟩, obsState, []⟩] 0 =
           some ⟨⟨0, 0, 0⟩, obsState, []⟩ := rfl
       have hget1 : gridGetLane [⟨⟨0, 0, 0⟩, obsState, []⟩,
@@ -170,7 +167,8 @@ theorem gridDrfSc_erfuellbar : GridDrfScErfuellbarAussage := by
       rw [hget0] at hb
       cases ha
       cases hb
-      decide
+      intro h
+      exact absurd (congrArg KernelLaneId.lane h) h10
     · exact (hne rfl).elim
   · intro lane hmem
     have hmap : gridInitLanes [⟨0, 0, 0⟩, ⟨0, 0, 1⟩]
@@ -227,6 +225,8 @@ theorem gridDrfSc_refused : GridDrfScRefusedAussage := by
     exact perfCheck_nonConvergent _ _ _ 100 rfl rfl hstatic hisAcc hle
       hdisc hconv
   · refine ⟨rfl, rfl, ?_, rfl, Or.inl rfl⟩
-    decide
+    have h01 : (0 : Nat) ≠ 1 := by decide
+    intro h
+    exact absurd (congrArg KernelLaneId.lane h) h01
 
 end Gabbro.Core.Ast.LowLevel.AccelRuns
