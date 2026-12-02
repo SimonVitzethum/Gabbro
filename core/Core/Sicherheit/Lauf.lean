@@ -82,7 +82,9 @@ theorem sicherheit_aus_regeln (grenzen : GrenzenSicher E) :
   exact ⟨⟨fun _ h => ⟨(geladen h).1, (geladen h).2.1⟩, fun t vor spur nach h => (uebergaenge t vor spur nach h).speicher⟩,
     ⟨fun t s h => (schnitte t.val s h).1, fun t vor spur nach h => (uebergaenge t vor spur nach h).sperrwechsel⟩,
     ⟨fun t s h => (schnitte t.val s h).2.1, fun t vor spur nach h => (uebergaenge t vor spur nach h).register⟩,
-    ⟨fun _ h => (geladen h).2.1, fun t vor spur nach h => (uebergaenge t vor spur nach h).toctou⟩⟩
+    ⟨fun _ h => (geladen h).2.1, fun t vor spur nach h => (uebergaenge t vor spur nach h).toctou,
+      fun t vor spur nach h => (uebergaenge t vor spur nach h).consumeChecked,
+      fun t vor spur nach h => (uebergaenge t vor spur nach h).consumeOrdered⟩⟩
 
 private theorem aktion_sperrwechsel
     {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}

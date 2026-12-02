@@ -109,6 +109,7 @@ theorem antwort_sicher {H ρ t a}
   obtain ⟨angebot, aussen, speicher, ziel⟩ := schritt
   have buchung : nach.buchung = vor.buchung := ziel ▸ rfl
   have rechte : nach.rechte = vor.rechte := ziel ▸ rfl
+  have hverb : nach.verbraucht = vor.verbraucht := ziel ▸ rfl
   obtain ⟨zugriff, rennen, wirkungen, freigaben⟩ :=
     katalog_ohne_speicherwirkung (hw := ρ.hw) (t := t) aussen (fun h => nomatch h) speicher buchung rechte
   have erlaubt := angebot_befugt angebot offen
@@ -119,7 +120,7 @@ theorem antwort_sicher {H ρ t a}
     rw [hw.antwort _ _ _ fixiert] at gleich
     exact Aussen.atomar_gueltig gleich erfolg
   refine ⟨⟨⟨zugriff, [], wirkungen, freigaben⟩, invariant,
-    fun _ => kein_sperrwechsel (ziel ▸ rfl), rennen, ?_, ?_⟩, ?_, ?_⟩
+    fun _ => kein_sperrwechsel (ziel ▸ rfl), rennen, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · refine ⟨?_, [], wirkungen, fun _ mem => (List.not_mem_nil mem).elim⟩
     intro ev mem
     rw [aussen] at mem
@@ -139,6 +140,14 @@ theorem antwort_sicher {H ρ t a}
     rw [angebot.1, politik] at antwort
     exact ⟨erlaubt.1, fun fixiert => ⟨aktuell hardware antwort commit.2 fixiert,
       fun _ historie gleich => aktuell historie.1 gleich commit.2 fixiert⟩⟩
+  · intro c a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c
+    omega
+  · intro c a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c
+    omega
   · rw [ziel]
     exact fun q member => Nat.lt_succ_of_lt (alt q member)
   · rw [ziel]
@@ -154,10 +163,11 @@ theorem interrupt_sicher {H ρ t id}
   obtain ⟨_, _, _, _, _, _, _, _, aussen, speicher, ziel⟩ := schritt
   have buchung : nach.buchung = vor.buchung := ziel ▸ rfl
   have rechte : nach.rechte = vor.rechte := ziel ▸ rfl
+  have hverb : nach.verbraucht = vor.verbraucht := ziel ▸ rfl
   obtain ⟨zugriff, rennen, wirkungen, freigaben⟩ :=
     katalog_ohne_speicherwirkung (hw := ρ.hw) (t := t) aussen (fun h => nomatch h) speicher buchung rechte
   refine ⟨⟨⟨zugriff, [], wirkungen, freigaben⟩, invariant,
-    fun _ => kein_sperrwechsel (ziel ▸ rfl), rennen, ?_, ?_⟩, ?_, ?_⟩
+    fun _ => kein_sperrwechsel (ziel ▸ rfl), rennen, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · refine ⟨?_, [], wirkungen, fun _ mem => (List.not_mem_nil mem).elim⟩
     intro ev mem
     rw [aussen] at mem
@@ -171,6 +181,14 @@ theorem interrupt_sicher {H ρ t id}
     intro ev mem other commit
     rw [aussen] at mem
     cases (List.mem_singleton.mp mem).symm.trans commit.1
+  · intro c a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c
+    omega
+  · intro c a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c
+    omega
   · rw [ziel]
     exact fun q member => Nat.lt_succ_of_lt (alt q member)
   · rw [ziel]
@@ -186,13 +204,22 @@ theorem iommu_sicher {H ρ t offer read} (grenzen : GrenzenSicher E)
     exact fun _ => List.not_mem_nil
   have rights : nach.rechte = vor.rechte := by rw [step.frame]
   have locks : nach.sperren = vor.sperren := by rw [step.frame]
+  have hverb : nach.verbraucht = vor.verbraucht := by rw [step.frame]
   obtain ⟨effects, released⟩ := wirkungsloser_schritt_wirkungen (hw := ρ.hw) (t := t)
     (noEvent _) step.wirkungen rights
   obtain ⟨invariant, race⟩ := grenzen.iommu _ _ _ _ _ _ _ enabled step
   refine ⟨⟨⟨iommu_zugriffGebucht step, [], effects, released⟩, invariant,
-    fun _ => kein_sperrwechsel locks, race, ?_, ?_⟩, ?_, ?_⟩
+    fun _ => kein_sperrwechsel locks, race, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · exact ⟨fun _ mem => (noEvent _ mem).elim, [], effects, fun _ mem => (List.not_mem_nil mem).elim⟩
   · exact ⟨fun _ mem => (noEvent _ mem).elim, [], effects, fun _ mem => (List.not_mem_nil mem).elim⟩
+  · intro c a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c
+    omega
+  · intro c a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c
+    omega
   · rw [step.frame]
     exact fun q member => Nat.lt_succ_of_lt (alt q member)
   · rw [step.frame, step.buchung]
@@ -206,10 +233,11 @@ theorem absturz_sicher {H ρ t}
   obtain ⟨label, ziel⟩ := schritt.genau
   have crash : Absturz spur := label ▸ List.mem_cons_self
   have wirkungen : NeueWirkungen vor nach spur [] := Or.inl ⟨crash, ziel ▸ rfl, rfl⟩
+  have hverb : nach.verbraucht = vor.verbraucht := ziel ▸ rfl
   refine ⟨⟨⟨?_, [], wirkungen, List.nodup_nil, fun _ _ mem => (List.not_mem_nil mem).elim,
     fun kein => (kein crash).elim⟩, grenzen.wiederanlauf _ _ _ _ _ schritt,
     fun kein => (kein crash).elim, fun _ => rennen_bei_leeren_ereignissen (ziel ▸ rfl),
-    ?_, ?_⟩, ?_, ?_⟩
+    ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · rw [label]
     intro i actor zugriff mem _
     cases mem
@@ -226,6 +254,14 @@ theorem absturz_sicher {H ρ t}
     rw [label]
     intro ev mem a commit
     cases (List.mem_singleton.mp mem).symm.trans commit.1
+  · intro c a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c
+    omega
+  · intro c a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c
+    omega
   · rw [ziel]
     exact fun q mem => Nat.lt_succ_of_lt (alt q mem)
   · rw [ziel]

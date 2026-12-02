@@ -3,6 +3,7 @@ module
 public import Core.Sicherheit.Speicher
 public import Core.Sicherheit.Invarianten
 public import Core.Sicherheit.Rennen
+public import Core.Sicherheit.Aussen
 
 @[expose] public section
 
@@ -24,6 +25,14 @@ structure SchrittSicherheit (H : Umgebung) (ρ : Lauf E) (t : Nat)
   rennen : RennenImGraph vor.graph → RennenImGraph nach.graph
   register : RegisterImSchritt ρ.hw t vor spur nach
   toctou : CommitImSchritt E H ρ t vor spur nach
+  consumeChecked : ∀ c a, ConsumedAt vor nach c a →
+    Antwort.commitGueltig E.maschine.katalog.plattform a.question a.reply
+  consumeOrdered : ∀ c a, ConsumedAt vor nach c a →
+    a ∈ vor.antworten ∧ a.cut < t ∧
+    (∃ q, q ∈ vor.fragen ∧ a.zu q ∧ q.context = c.nummer) ∧
+    ∀ t' vor' nach' spur', a.cut < t' → t' < t → Uebergang E ρ t' vor' nach' spur' →
+      ∀ neu, NeueWirkungen vor' nach' spur' neu →
+        ¬ ForeignTouches vor' nach' c a spur' neu
 
 /-- The per-form premise for the four safety theorems, checked directly
     against each executed implementation rule and its recorded effects. -/

@@ -31,18 +31,21 @@ theorem Befehl.sicher (p : Fragment) (platform : Plattform) (ps : List Praedikat
     (h : b.Privat := by first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Quellform.privat _ _) :
     RegelSicher (p.sicherheitsEinheit platform) b := by
   intro H ρ t c w vor zwischen nach plan spur head impl execute
-  obtain ⟨hspur, _, hstatus, _, _, _, _, hinitial, hgraph, hbuchung,
+  obtain ⟨hspur, _, hstatus, _, _, hverbraucht, _, hinitial, hgraph, hbuchung,
     hrechte, _, _, _, _, hsperren⟩ :=
     b.vollzug_genau_privat h (w := w) impl execute
   subst hspur
   obtain ⟨_, hnach⟩ := (b.impl_privat h c vor w [plan] zwischen).1 impl
   have ohneAbsturz : ¬ Absturz (⟨[], []⟩ : SchrittSpur Zelle Int) := List.not_mem_nil
   have hub : nach.buchung = vor.buchung := by rw [hbuchung, hnach]; rfl
+  have hverb : nach.verbraucht = vor.verbraucht := by
+    obtain ⟨rahmen, _, _, _, _, _, _⟩ := execute
+    exact hverbraucht.trans rahmen.verbraucht
   have wirkungen :
       NeueWirkungen vor nach (⟨[], []⟩ : SchrittSpur Zelle Int) [] :=
     Or.inr ⟨ohneAbsturz, by rw [hub, List.append_nil]⟩
   have hgr : vor.graph = nach.graph := by rw [hgraph, hnach]; rfl
-  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, fun ordered => hgr ▸ ordered, ?_, ?_⟩
+  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, fun ordered => hgr ▸ ordered, ?_, ?_, ?_, ?_⟩
   · intro i actor l recorded _
     cases recorded
   · refine ⟨List.nodup_nil, fun _ _ mem => (List.not_mem_nil mem).elim, ?_⟩
@@ -52,7 +55,7 @@ theorem Befehl.sicher (p : Fragment) (platform : Plattform) (ps : List Praedikat
     exact nomatch alive.symm.trans lost
   · intro vorSicher
     refine ⟨fun _ _ => trivial, ?_⟩
-    intro i d declared writersNach
+    intro i d declared _writersNach
     change (p.klauseln.invariant.map (fun gilt => ⟨none, gilt⟩))[i]? = some d at declared
     rw [tab, List.getElem?_map] at declared
     obtain ⟨g, hinner, rfl⟩ := Option.map_eq_some_iff.mp declared
@@ -63,11 +66,13 @@ theorem Befehl.sicher (p : Fragment) (platform : Plattform) (ps : List Praedikat
       intro c' hst
       rw [hstatus, hnach]
       exact hst
-    have writersVor : ∀ c', vor.status c' = .laeuft → ¬ vor.buchung.schreibt c' i := by
-      intro c' hst
-      have h1 := writersNach c' (hstNach c' hst)
-      rw [hub] at h1
-      exact h1
+    have writersVor : ∀ c', vor.status c' = .laeuft → ¬ WriterActive (p.sicherheitsEinheit platform) vor c' i := by
+      intro c' _ hcon
+      obtain ⟨l, dd, hmem, hlock, _⟩ := hcon
+      have heq : dd = (⟨none, q.gilt⟩ : Invariante Nat Ast.Semantik.Zustand) :=
+        Option.some.inj (hmem.symm.trans declared)
+      rw [heq] at hlock
+      cases hlock
     have bmem : b ∈ p.code := kopf_mem (show kopf p.code vor c = some b from head)
     have fp : ∀ z ∈ q.beobachtet, b.schreibtMoeglich z = false := by
       intro z hz
@@ -85,6 +90,14 @@ theorem Befehl.sicher (p : Fragment) (platform : Plattform) (ps : List Praedikat
       fun _ mem => (List.not_mem_nil mem).elim⟩
   · exact ⟨fun _ mem => (List.not_mem_nil mem).elim, [], wirkungen,
       fun _ mem => (List.not_mem_nil mem).elim⟩
+  · intro c' a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c'
+    omega
+  · intro c' a used
+    have hused := used.2.1
+    have hgleich := congrFun hverb c'
+    omega
 
 /-- The local value transfer leaves the question ledger and its authority unchanged: the machine
     step keeps the questions, answers, epoch and outside ledger, so pending authority carries over. -/

@@ -40,23 +40,25 @@ private theorem zugriffInvariantenErhaltenInitial {p : Fragment} (platform : Pla
     {ps : List Praedikat}
     (tab : p.klauseln.invariant = ps.map Praedikat.gilt)
     (vor nach : Ast.Semantik.Zustand) (hinit : nach.initial = vor.initial)
-    (hbuch : nach.buchung = vor.buchung) (hstatus : nach.status = vor.status)
+    (_hbuch : nach.buchung = vor.buchung) (_hstatus : nach.status = vor.status)
     (vorSicher : InvariantenAmSchnitt (p.sicherheitsEinheit platform) vor) :
     InvariantenAmSchnitt (p.sicherheitsEinheit platform) nach := by
   obtain ⟨_, deklariert⟩ := vorSicher
   refine ⟨fun _ _ => trivial, ?_⟩
-  intro i d vorhanden writersNach
+  intro i d vorhanden _writersNach
   change (p.klauseln.invariant.map (fun gilt => ⟨none, gilt⟩))[i]? = some d at vorhanden
   rw [tab, List.getElem?_map] at vorhanden
   obtain ⟨g, hinner, rfl⟩ := Option.map_eq_some_iff.mp vorhanden
   rw [List.getElem?_map] at hinner
   obtain ⟨q, hsome, rfl⟩ := Option.map_eq_some_iff.mp hinner
   rw [← tab, ← List.getElem?_map] at vorhanden
-  have writersVor : ∀ c, vor.status c = .laeuft → ¬ vor.buchung.schreibt c i := by
-    intro c hc hcon
-    have hc' : nach.status c = .laeuft := by rw [hstatus]; exact hc
-    have hcon' : nach.buchung.schreibt c i := by rw [hbuch]; exact hcon
-    exact writersNach c hc' hcon'
+  have writersVor : ∀ c, vor.status c = .laeuft → ¬ WriterActive (p.sicherheitsEinheit platform) vor c i := by
+    intro c _ hcon
+    obtain ⟨l, dd, hmem, hlock, _⟩ := hcon
+    have heq : dd = (⟨none, q.gilt⟩ : Invariante Nat Ast.Semantik.Zustand) :=
+      Option.some.inj (hmem.symm.trans vorhanden)
+    rw [heq] at hlock
+    cases hlock
   have vorGilt : q.gilt vor := deklariert i _ vorhanden writersVor
   exact Praedikat.gilt_of_initial q vor nach hinit.symm vorGilt
 
@@ -64,30 +66,28 @@ private theorem zugriffInvariantenErhaltenInitial {p : Fragment} (platform : Pla
 private theorem zugriffInvariantenErhaltenInterrupt {p : Fragment} (platform : Plattform)
     {ps : List Praedikat}
     (tab : p.klauseln.invariant = ps.map Praedikat.gilt)
-    (vor nach : Ast.Semantik.Zustand) (c : Kontext)
-    (hinit : nach.initial = vor.initial) (hbuch : nach.buchung = vor.buchung)
-    (hstatus : ∀ c', c' ≠ c → nach.status c' = vor.status c')
-    (hnach : nach.status c = .laeuft)
+    (vor nach : Ast.Semantik.Zustand) (_c : Kontext)
+    (hinit : nach.initial = vor.initial) (_hbuch : nach.buchung = vor.buchung)
+    (_hstatus : ∀ c', c' ≠ _c → nach.status c' = vor.status c')
+    (_hnach : nach.status _c = .laeuft)
     (vorSicher : InvariantenAmSchnitt (p.sicherheitsEinheit platform) vor) :
     InvariantenAmSchnitt (p.sicherheitsEinheit platform) nach := by
   obtain ⟨_, deklariert⟩ := vorSicher
   refine ⟨fun _ _ => trivial, ?_⟩
-  intro i d vorhanden writersNach
+  intro i d vorhanden _writersNach
   change (p.klauseln.invariant.map (fun gilt => ⟨none, gilt⟩))[i]? = some d at vorhanden
   rw [tab, List.getElem?_map] at vorhanden
   obtain ⟨g, hinner, rfl⟩ := Option.map_eq_some_iff.mp vorhanden
   rw [List.getElem?_map] at hinner
   obtain ⟨q, hsome, rfl⟩ := Option.map_eq_some_iff.mp hinner
   rw [← tab, ← List.getElem?_map] at vorhanden
-  have writersVor : ∀ c', vor.status c' = .laeuft → ¬ vor.buchung.schreibt c' i := by
-    intro c' hc' hcon
-    by_cases heq : c' = c
-    · subst c'
-      have hcon' : nach.buchung.schreibt c i := by rw [hbuch]; exact hcon
-      exact writersNach c hnach hcon'
-    · have hcNach : nach.status c' = .laeuft := by rw [hstatus c' heq]; exact hc'
-      have hcon' : nach.buchung.schreibt c' i := by rw [hbuch]; exact hcon
-      exact writersNach c' hcNach hcon'
+  have writersVor : ∀ c', vor.status c' = .laeuft → ¬ WriterActive (p.sicherheitsEinheit platform) vor c' i := by
+    intro c' _ hcon
+    obtain ⟨l, dd, hmem, hlock, _⟩ := hcon
+    have heq : dd = (⟨none, q.gilt⟩ : Invariante Nat Ast.Semantik.Zustand) :=
+      Option.some.inj (hmem.symm.trans vorhanden)
+    rw [heq] at hlock
+    cases hlock
   have vorGilt : q.gilt vor := deklariert i _ vorhanden writersVor
   exact Praedikat.gilt_of_initial q vor nach hinit.symm vorGilt
 

@@ -80,7 +80,9 @@ theorem sicherheit_erfuellbar :
   · refine ⟨fun t s h => ?_, fun t vor spur nach h => (keine t vor spur nach h).elim⟩
     rw [← init t.val s h]
     exact fun i _ _ => (Speicher.Zustand.leer_elim i).elim
-  · refine ⟨fun s h => ?_, fun t vor spur nach h => (keine t vor spur nach h).elim⟩
+  · refine ⟨fun s h => ?_, fun t vor spur nach h => (keine t vor spur nach h).elim,
+      fun t vor spur nach h c a used => (keine t vor spur nach h).elim,
+      fun t vor spur nach h c a used => (keine t vor spur nach h).elim⟩
     rw [← init 0 s h]
     rfl
 
