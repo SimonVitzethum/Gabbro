@@ -99,8 +99,7 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                     -- ruf arguments (runtime values may refuse)
                     cases hargs2 : entry.rufArgumente 0 target.parameter target.parameter with
                     | none =>
-                        -- refused arguments halt: normalize goal to halt-record, then preserve
-                        simp only [Rahmen.ruf, hfind2, hargs2]
+                        -- refused arguments halt: goal already reduced, close directly
                         exact vollGut_gleiche hentry_gut rfl rfl rfl rfl
                     | some args2 =>
                         -- result binding check
