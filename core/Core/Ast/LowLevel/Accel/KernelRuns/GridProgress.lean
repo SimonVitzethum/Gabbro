@@ -169,7 +169,9 @@ theorem gridLane_reaches_barrierOrEnd_aux (dispatch : AccelDispatchState)
                     (.single i step) evs :=
                   GridStep.single hget hstep
                 obtain ⟨fin, r, lane'', hR, hget'', hid, hdone⟩ :=
-                  ih _ _ _ hget' hsize
+                  ih ⟨gridSetLane g.lanes i
+                    { lane with state := state', rest := tail }, mem'⟩ i
+                    { lane with state := state', rest := tail } hget' hsize
                 exact ⟨fin, (.single i step, evs) :: r, lane'',
                   GridRun.step hgrid hR, hget'', hid, hdone⟩
             | branch cond thenB elseB =>
@@ -201,7 +203,12 @@ theorem gridLane_reaches_barrierOrEnd_aux (dispatch : AccelDispatchState)
                           g.mem⟩ (.branchStep i) [] :=
                       GridStep.branch hget hstep
                     obtain ⟨fin, r, lane'', hR, hget'', hid, hdone⟩ :=
-                      ih _ _ _ hget' hsize
+                      ih ⟨gridSetLane g.lanes i
+                        { lane with rest := (thenB.map fun stmt =>
+                          (stmt, (u && cond.uniform))) ++ tail },
+                        g.mem⟩ i
+                        { lane with rest := (thenB.map fun stmt =>
+                          (stmt, (u && cond.uniform))) ++ tail } hget' hsize
                     exact ⟨fin, (.branchStep i, []) :: r, lane'',
                       GridRun.step hgrid hR, hget'', hid, hdone⟩
                 | false =>
@@ -231,7 +238,12 @@ theorem gridLane_reaches_barrierOrEnd_aux (dispatch : AccelDispatchState)
                           g.mem⟩ (.branchStep i) [] :=
                       GridStep.branch hget hstep
                     obtain ⟨fin, r, lane'', hR, hget'', hid, hdone⟩ :=
-                      ih _ _ _ hget' hsize
+                      ih ⟨gridSetLane g.lanes i
+                        { lane with rest := (elseB.map fun stmt =>
+                          (stmt, (u && cond.uniform))) ++ tail },
+                        g.mem⟩ i
+                        { lane with rest := (elseB.map fun stmt =>
+                          (stmt, (u && cond.uniform))) ++ tail } hget' hsize
                     exact ⟨fin, (.branchStep i, []) :: r, lane'',
                       GridRun.step hgrid hR, hget'', hid, hdone⟩
 
