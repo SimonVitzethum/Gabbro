@@ -77,7 +77,7 @@ theorem consumeChecked_gap : ConsumeCheckedRejectedAussage := by
     have hpos : (fun e : AntwortEreignis => e.context == c1.nummer) arrivalErr = true := by
       simp only [hctx, beq_self_eq_true]
     simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
-    rw [List.filter_cons_of_pos (p := fun e : AntwortEreignis => e.context == c1.nummer) (a := arrivalErr) (l := []) hpos, List.filter_nil]
+    rw [List.filter_cons_of_pos (p := fun e : AntwortEreignis => e.context == c1.nummer) (a := arrivalErr) (l := []) hpos, List.filter_nil, List.getElem?_cons_zero]
   have w1_used : ConsumedAt middle1 last1 c1 arrivalErr :=
     ⟨w1_ready, (Zustand.verbrauch_lokal middle1 c1).2.1,
       fun d h => (Zustand.verbrauch_lokal middle1 c1).2.2 d h, rfl⟩
@@ -270,8 +270,9 @@ theorem consumeOrdered_gap : ConsumeOrderedRejectedAussage := by
     intro h
     have heq := List.mem_singleton.mp h
     cases heq
+  have hwirkB : midB.buchung.wirkungen = midA.buchung.wirkungen := rfl
   have neuB : NeueWirkungen midA midB spurB [] :=
-    Or.inr ⟨keinAbsturzB, by rw [List.append_nil]⟩
+    Or.inr ⟨keinAbsturzB, by rw [hwirkB, List.append_nil]⟩
   have touchB : ForeignTouches midA midB c0 arrivalA spurB [] :=
     Or.inl ⟨arrivalB, List.mem_singleton.mpr rfl, w2_overlap⟩
   refine ⟨E2, _, _, 2, midB, last2, WitnessUnchecked.spurConsume1, c0, arrivalA,
@@ -334,7 +335,7 @@ theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
     have hpos : (fun e : AntwortEreignis => e.context == c1.nummer) arrivalOk1 = true := by
       simp only [hctxOk, beq_self_eq_true]
     simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
-    rw [List.filter_cons_of_pos (p := fun e : AntwortEreignis => e.context == c1.nummer) (a := arrivalOk1) (l := []) hpos, List.filter_nil]
+    rw [List.filter_cons_of_pos (p := fun e : AntwortEreignis => e.context == c1.nummer) (a := arrivalOk1) (l := []) hpos, List.filter_nil, List.getElem?_cons_zero]
   have used3 : ConsumedAt middle3 last3 c1 arrivalOk1 :=
     ⟨ready3, (Zustand.verbrauch_lokal middle3 c1).2.1,
       fun d h => (Zustand.verbrauch_lokal middle3 c1).2.2 d h, rfl⟩
