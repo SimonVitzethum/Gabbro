@@ -206,7 +206,7 @@ theorem irqRegelSicher (k : Katalog) (op : IrqInstruction) :
   have wirkungen : NeueWirkungen vor (frame.advance c vor) (⟨[], []⟩ : SchrittSpur Nat UInt8) [] :=
     Or.inr ⟨ohneAbsturz, (List.append_nil _).symm⟩
   have hverb : (frame.advance c vor).verbraucht = vor.verbraucht := execute.1.verbraucht
-  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, fun ordered => ordered, ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, fun ordered => ordered, ?_, ?_, ?_⟩
   · intro i actor access recorded _
     cases recorded
   · refine ⟨List.nodup_nil, fun _ _ mem => (List.not_mem_nil mem).elim, ?_⟩
@@ -223,10 +223,6 @@ theorem irqRegelSicher (k : Katalog) (op : IrqInstruction) :
       fun _ mem => (List.not_mem_nil mem).elim⟩
   · exact ⟨fun _ mem => (List.not_mem_nil mem).elim, [], wirkungen,
       fun _ mem => (List.not_mem_nil mem).elim⟩
-  · intro c a used
-    have hused := used.2.1
-    have hgleich := congrFun hverb c
-    omega
   · intro c a used
     have hused := used.2.1
     have hgleich := congrFun hverb c

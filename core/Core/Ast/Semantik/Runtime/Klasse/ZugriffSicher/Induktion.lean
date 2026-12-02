@@ -17,6 +17,7 @@
 module
 
 public import Core.Sicherheit.Lauf
+public import Core.Sicherheit.Ankunft
 
 @[expose] public section
 
@@ -41,26 +42,19 @@ structure SchrittSicherheitOhneRennen (H : Umgebung) (ρ : Lauf E) (t : Nat)
   toctou : CommitImSchritt E H ρ t vor spur nach
   consumeChecked : ∀ c a, ConsumedAt vor nach c a →
     Antwort.commitGueltig E.maschine.katalog.plattform a.question a.reply
-  consumeOrdered : ∀ c a, ConsumedAt vor nach c a →
-    a ∈ vor.antworten ∧ a.cut < t ∧
-    (∃ q, q ∈ vor.fragen ∧ a.zu q ∧ q.context = c.nummer) ∧
-    ∀ t' (vor' nach' : Zustand L Ort Wert Raum Lok Grund) (spur' : SchrittSpur Ort Wert),
-      a.cut < t' → t' < t → Uebergang E ρ t' vor' spur' nach' →
-      ∀ neu, NeueWirkungen vor' nach' spur' neu →
-        ¬ ForeignTouches vor' nach' c a spur' neu
 
 /-- Forget the race leg of a full step certificate. -/
 theorem SchrittSicherheit.ohneRennen (voll : SchrittSicherheit E H ρ t vor nach spur) :
     SchrittSicherheitOhneRennen H ρ t vor nach spur :=
   ⟨voll.speicher, voll.invarianten, voll.sperrwechsel, voll.register, voll.toctou,
-    voll.consumeChecked, voll.consumeOrdered⟩
+    voll.consumeChecked⟩
 
 /-- Restore the race leg from a run-level fact about the successor state. -/
 theorem SchrittSicherheitOhneRennen.mitRennen
     (fünf : SchrittSicherheitOhneRennen H ρ t vor nach spur)
     (rennen : RennenImGraph nach.graph) : SchrittSicherheit E H ρ t vor nach spur :=
   ⟨fünf.speicher, fünf.invarianten, fünf.sperrwechsel, fun _ => rennen, fünf.register, fünf.toctou,
-    fünf.consumeChecked, fünf.consumeOrdered⟩
+    fünf.consumeChecked⟩
 
 /-- The per-form duty without the race leg. -/
 def RegelSicherOhneRennen (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl Form) (f : Form) : Prop :=
@@ -121,11 +115,20 @@ theorem sicherheit_aus_regeln_ohne_rennen (grenzen : GrenzenSicher E)
   intro H ρ rennen lauf
   have geladen {s} (anfang : ρ.zeit.zustand 0 = some s) :=
     grenzen.laden H ρ.start s lauf.1 lauf.2.2.1 (lauf.anfang.symm.trans anfang)
+  have herkunft := antwort_herkunft grenzen H ρ lauf
+  have geordnet : ConsumeOrderedRun E ρ := by
+    intro t vor spur nach h c a used
+    have h1 : a ∈ vor.angekommen c := List.mem_of_getElem? used.1
+    have hmem : a ∈ vor.antworten := (List.mem_filter.mp h1).1
+    obtain ⟨vorher, _, _⟩ := h
+    obtain ⟨hcut, q, hq, hzu⟩ := herkunft t vor vorher a hmem
+    have hctx : a.context = c.nummer := Nat.eq_of_beq_eq_true (List.mem_filter.mp h1).2
+    exact ⟨hmem, hcut, q, hq, hzu.2.1.trans hctx⟩
   have schnitte (t : Nat) : ∀ s, ρ.zeit.zustand t = some s → SchnittOhneRennen E t s := by
     induction t with
     | zero =>
       intro s anfang
-      obtain ⟨ereignisse, _, fragen, invariant⟩ := geladen anfang
+      obtain ⟨ereignisse, _, fragen, _, invariant⟩ := geladen anfang
       exact ⟨invariant, fragen_leer fragen⟩
     | succ t ih =>
       intro s nachher
@@ -161,6 +164,6 @@ theorem sicherheit_aus_regeln_ohne_rennen (grenzen : GrenzenSicher E)
     ⟨fun t s h => rennen t.val s h, fun t vor spur nach h => (uebergaenge t vor spur nach h).register⟩,
     ⟨fun _ h => (geladen h).2.1, fun t vor spur nach h => (uebergaenge t vor spur nach h).toctou,
       fun t vor spur nach h => (uebergaenge t vor spur nach h).consumeChecked,
-      fun t vor spur nach h => (uebergaenge t vor spur nach h).consumeOrdered⟩⟩
+      fun t vor spur nach h c a used => geordnet t vor spur nach h c a used⟩⟩
 
 end Gabbro.Core.Sicherheit

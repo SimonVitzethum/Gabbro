@@ -109,7 +109,7 @@ theorem geraete_schnitt_schranke {h : Umgebung} {ρ : Lauf (d.unit locals)}
                       exact Nat.lt_succ_self t
                   · rw [hepoche]
                     exact Nat.le_trans ihepo (Nat.le_succ _)
-                | consume owned pending ready sameQuestion =>
+                | consume owned pending ready sameQuestion _ =>
                   have htick := geraete_consume_tick (target := target) aus hplans rfl
                     owned pending ready sameQuestion
                   obtain ⟨-, hfragen, -, -, -, -, -, hepoche, -, -, -, -, -, -, -, -, -⟩ := htick

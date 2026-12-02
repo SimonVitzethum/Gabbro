@@ -46,7 +46,7 @@ theorem zugriffRegelPflichten (p : Fragment) (platform : Plattform) (ps : List P
       obtain ⟨_, _, vGleich⟩ := fuehrtAus_intern_nil c (p.einheit platform).einrichtung aktion
       have e1 : nach.verbraucht = zwischen.verbraucht := by rw [zustand, vGleich]
       exact e1.trans rahmen.verbraucht
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact speicherBein (Zugriffsform.beruehrtSperrwort_false z) Befehl
         (p.sicherheitsEinheit platform) (.zugriff z) (Befehl.zugriff z).form rfl emb
         ρ.hw t c w vor zwischen nach plan spur head impl aus
@@ -66,10 +66,6 @@ theorem zugriffRegelPflichten (p : Fragment) (platform : Plattform) (ps : List P
         ρ.hw t c w vor zwischen nach plan spur head impl aus
     · exact commitBein Befehl (p.sicherheitsEinheit platform) (.zugriff z) (Befehl.zugriff z).form rfl emb
         H ρ t c w vor zwischen nach plan spur head impl aus
-    · intro c' a used
-      have hused := used.2.1
-      have hgleich := congrFun hverb c'
-      omega
     · intro c' a used
       have hused := used.2.1
       have hgleich := congrFun hverb c'

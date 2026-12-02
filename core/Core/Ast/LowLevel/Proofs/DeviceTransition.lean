@@ -33,7 +33,7 @@ theorem device_transition : RegisterTransitionAussage := by
   | issue _ _ =>
     left
     simp only [setFrame, Function.update_self]
-  | @consume _ answer _ ready same =>
+  | @consume _ answer _ ready same _ =>
     simp only [setFrame, Function.update_self]
     cases written : (RegisterAccess.write decl.row.offset decl.data).result answer.reply with
     | written =>

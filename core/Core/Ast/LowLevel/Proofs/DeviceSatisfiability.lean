@@ -89,7 +89,7 @@ theorem consume_erfuellbar : ConsumeErfuellbarAussage := by
   let plan : Plan := { internal with aktion := .frage q }
   let middle : State := setFrame before owner { before.lokal owner with pending := some q }
   let answer : AntwortEreignis :=
-    ⟨0, owner.nummer, 0, q, ⟨selectedDevice.handle.origin, [], .ok (.register 7)⟩⟩
+    ⟨0, owner.nummer, 0, q, ⟨selectedDevice.handle.origin, [selectedDevice.handle.origin], .ok (.register 7)⟩⟩
   let answered : State := { middle with antworten := [answer] }
   let replyPlan : Plan := { internal with aktion := .verbrauche answer }
   let after : State := setFrame answered owner
@@ -107,7 +107,13 @@ theorem consume_erfuellbar : ConsumeErfuellbarAussage := by
     · simpa only [answered, middle, setFrame, Function.update_self] using owned.2.1
     · simpa only [answered, AussengriffeEigen, middle, setFrame, Function.update_self] using owned.2.2.1
   have reply : Rule selectedDevice access .ready none owner answered replyPlan after := by
-    exact .consume (answer := answer) ownedAnswered rfl readyAnswer rfl
+    have evidenz : Antwort.commitGueltig _ q answer.reply := by
+      intro t mem
+      have hmem : t ∈ ([⟨selectedDevice.handle, (selectedDevice.question access).operation.required⟩] : List Zugriff) := mem
+      have heq := List.mem_singleton.mp hmem
+      rw [heq]
+      exact List.mem_cons_self
+    exact .consume (answer := answer) ownedAnswered rfl readyAnswer rfl evidenz
   refine ⟨rfl, before, middle, plan, answer, replyPlan, after, issue, rfl, rfl, rfl, reply, rfl, ?_, ?_⟩
   · rfl
   · rfl

@@ -27,13 +27,6 @@ structure SchrittSicherheit (H : Umgebung) (ρ : Lauf E) (t : Nat)
   toctou : CommitImSchritt E H ρ t vor spur nach
   consumeChecked : ∀ c a, ConsumedAt vor nach c a →
     Antwort.commitGueltig E.maschine.katalog.plattform a.question a.reply
-  consumeOrdered : ∀ c a, ConsumedAt vor nach c a →
-    a ∈ vor.antworten ∧ a.cut < t ∧
-    (∃ q, q ∈ vor.fragen ∧ a.zu q ∧ q.context = c.nummer) ∧
-    ∀ t' (vor' nach' : Zustand L Ort Wert Raum Lok Grund) (spur' : SchrittSpur Ort Wert),
-      a.cut < t' → t' < t → Uebergang E ρ t' vor' spur' nach' →
-      ∀ neu, NeueWirkungen vor' nach' spur' neu →
-        ¬ ForeignTouches vor' nach' c a spur' neu
 
 /-- The per-form premise for the four safety theorems, checked directly
     against each executed implementation rule and its recorded effects. -/

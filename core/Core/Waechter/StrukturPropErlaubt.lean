@@ -198,7 +198,6 @@ public meta def strukturPropErlaubt : Array (Name × Name) := #[
   (`Gabbro.Core.Aussen.ZulassungsRegel, `namen_nur_griff),
   -- SchrittSicherheit: Befehl.sicher (Ast/Semantik/Runtime/Sicherheit.lean:17) belegt alle Felder pro Form.
   (`Gabbro.Core.Sicherheit.SchrittSicherheit, `consumeChecked),
-  (`Gabbro.Core.Sicherheit.SchrittSicherheit, `consumeOrdered),
   (`Gabbro.Core.Sicherheit.SchrittSicherheit, `invarianten),
   (`Gabbro.Core.Sicherheit.SchrittSicherheit, `register),
   (`Gabbro.Core.Sicherheit.SchrittSicherheit, `rennen),

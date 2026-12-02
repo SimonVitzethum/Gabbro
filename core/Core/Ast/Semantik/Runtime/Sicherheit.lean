@@ -45,7 +45,7 @@ theorem Befehl.sicher (p : Fragment) (platform : Plattform) (ps : List Praedikat
       NeueWirkungen vor nach (⟨[], []⟩ : SchrittSpur Zelle Int) [] :=
     Or.inr ⟨ohneAbsturz, by rw [hub, List.append_nil]⟩
   have hgr : vor.graph = nach.graph := by rw [hgraph, hnach]; rfl
-  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, fun ordered => hgr ▸ ordered, ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, fun ordered => hgr ▸ ordered, ?_, ?_, ?_⟩
   · intro i actor l recorded _
     cases recorded
   · refine ⟨List.nodup_nil, fun _ _ mem => (List.not_mem_nil mem).elim, ?_⟩
@@ -90,10 +90,6 @@ theorem Befehl.sicher (p : Fragment) (platform : Plattform) (ps : List Praedikat
       fun _ mem => (List.not_mem_nil mem).elim⟩
   · exact ⟨fun _ mem => (List.not_mem_nil mem).elim, [], wirkungen,
       fun _ mem => (List.not_mem_nil mem).elim⟩
-  · intro c' a used
-    have hused := used.2.1
-    have hgleich := congrFun hverb c'
-    omega
   · intro c' a used
     have hused := used.2.1
     have hgleich := congrFun hverb c'
