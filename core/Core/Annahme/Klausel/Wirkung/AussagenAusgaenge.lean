@@ -36,7 +36,6 @@ theorem quitsCall : QuitsCallAussage := by
     obtain ⟨⟨_hstruct, hret⟩, habort⟩ := hok
     exact ⟨decide_eq_true_eq.mp hret, decide_eq_true_eq.mp habort⟩
   exact ⟨fun _ => hquits.1, fun _ => hquits.2⟩
-  exact ⟨fun _ => hquits.1, fun _ => hquits.2⟩
 
 def quitsVertrag : Vertrag9 :=
   ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", [.x86_64]⟩
