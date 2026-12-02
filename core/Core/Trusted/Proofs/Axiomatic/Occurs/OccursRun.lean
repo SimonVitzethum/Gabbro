@@ -42,7 +42,7 @@ def occursHp : Handle := ⟨212, 0, true, 0⟩
 def occursHkey : Handle := ⟨300, 0, true, 0⟩
 
 /-- The single read of the witness run. -/
-def occursRead : Event := ⟨0, .read, 100, .na, 0, none⟩
+def occursRead : Event := ⟨0, .read, 100, .na, 0, none, 1, 0⟩
 
 /-- The witness event list: 0 the crash (so no write comes before it), 1-10 the allocations, then one event of every remaining kind that needs no
     further setup. -/
