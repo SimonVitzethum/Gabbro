@@ -148,8 +148,6 @@ theorem sepRule5_erfuellbar : SepRule5ErfuellbarAussage := by
     exact ⟨dispatch, [slotRetired], [(0, sigA)], sepEmptyExec, [7], 0, 0, 0, slotRetired,
       rfl, rfl, List.mem_cons_self, by decide⟩
 
-/-- Rule 6 refused: retirement with an outstanding dispatch, and retirement with a handle
-    still out. -/
 /-- A machine with a handle still out: retirement stays on `else busy`. -/
 def sepBusyMachine : SepMachine :=
   ⟨⟨[], [⟨1, sepShadeName, 0⟩], [], [], 1⟩, default, ⟨[], [], []⟩,
