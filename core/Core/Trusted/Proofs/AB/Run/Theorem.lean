@@ -1,0 +1,136 @@
+module
+
+public import Core.Trusted.Proofs.AB.Run.Induct
+
+/-
+  Every crash-free run of A that keeps A's guarantees, read as events, is an execution of B of the same code
+  under the same hardware choice: the reading is well formed (`reading_wf`), satisfies B's runtime
+  (`reading_runtime`), every context of the program follows its code from its entry (`sim_run`) and acts only
+  after its spawn, and every outside party only receives answers and writes as B allows.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-- An ended context was ended by an earlier step. -/
+theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
+    ∀ n, n ≤ run.length → ((State.empty dom).after (run.take n)).ended c = true →
+      ∃ k, k < n ∧ run[k]? = some (.endCtx c) := by
+  intro n
+  induction n with
+  | zero =>
+    intro _ h
+    cases h
+  | succ n ih =>
+    intro hn h
+    have hnl : n < run.length := by omega
+    rw [after_succ _ run hnl] at h
+    cases hr : run[n] with
+    | endCtx c' =>
+      by_cases hcc : c = c'
+      · subst hcc
+        exact ⟨n, by omega, by rw [List.getElem?_eq_getElem hnl, hr]⟩
+      · rw [hr] at h
+        have h' : (if c = c' then true else ((State.empty dom).after (run.take n)).ended c) = true := h
+        rw [if_neg hcc] at h'
+        obtain ⟨k, hk, hrk⟩ := ih (by omega) h'
+        exact ⟨k, by omega, hrk⟩
+    | _ =>
+      rw [hr] at h
+      obtain ⟨k, hk, hrk⟩ := ih (by omega) h
+      exact ⟨k, by omega, hrk⟩
+
+/-- An outside party never ends: only a context of the program stops. -/
+theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+    {c : Ctx} (hc : decl.outside c = true) (n : Nat) (hn : n ≤ run.length) :
+    ((State.empty dom).after (run.take n)).ended c = false := by
+  cases he : ((State.empty dom).after (run.take n)).ended c with
+  | false => rfl
+  | true =>
+    obtain ⟨k, hk, hrk⟩ := ended_origin dom run c n hn he
+    have hkl : k < run.length := by omega
+    have ho := allSteps_at hR.origin hkl
+    rw [List.getElem?_eq_getElem hkl] at hrk
+    rw [Option.some.inj hrk] at ho
+    rcases ho with ⟨c', _, _, hout, hctx, _⟩ | ho
+    · have hcc : c = c' := hctx
+      rw [← hcc, hc] at hout
+      cases hout
+    · exact (ho : False).elim
+
+/-- The step at an index of an event of the reading has the context of the event. -/
+theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+    {k : Nat} {e : Ev} (hk : k < run.length)
+    (he : e = readStep ((State.empty dom).after (run.take k)) (readRun (State.empty dom) [] (run.take k)) run[k]) :
+    run[k].ctx = e.ctx := by
+  rw [he, readStep_ctx (allSteps_at hR.guar.faithful hk)]
+
+/-- Every crash-free run of A that keeps A's guarantees, read as events, is an execution of B. -/
+theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
+  intro code decl hw dom es u hreach hnc hg
+  have horig := (reaches_origin hreach).2
+  have hR : RunOk decl hw dom (emitted CEv.emit es) := ⟨horig, hnc, hg⟩
+  have hdom := hR.wf.domain
+  refine ⟨hR.wf, rfl, reading_runtime horig hnc hg,
+    fun c => ⟨evsFrom (readX dom (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩⟩
+  · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, hc⟩
+  · exact fun p hp => ((mem_evsFrom hdom _ 0 rfl p).mp hp).2
+  · refine (evsFrom_sorted _ c _ 0 rfl).1.imp_of_mem (fun {a b} ha hb hab => ?_)
+    obtain ⟨_, ha2, ha3⟩ := (mem_evsFrom hdom _ 0 rfl a).mp ha
+    obtain ⟨_, hb2, hb3⟩ := (mem_evsFrom hdom _ 0 rfl b).mp hb
+    exact ⟨hab, a.2, b.2, ha2, hb2, by rw [ha3, hb3]⟩
+  · intro hc
+    refine ⟨sim_run hR c hc _ es u hreach 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c), ?_⟩
+    intro hc0 p hp
+    obtain ⟨_, hpe, hpc⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
+    obtain ⟨hpl, hep⟩ := reading_at hpe
+    have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc
+    have ho := origin_ctx (allSteps_at horig hpl) (hnc _ (List.getElem_mem hpl))
+    rw [hctx, hc] at ho
+    have hstarted : ((State.empty dom).after ((emitted CEv.emit es).take p.1)).started c = true := by
+      rcases ho with h | h
+      · exact h
+      · cases h
+    obtain ⟨k, c0, d, _, hrk⟩ := started_origin dom _ c hc0 p.1 (Nat.le_of_lt hpl) hstarted
+    have hek := reading_at_step (s₀ := State.empty dom) hrk
+    exact ⟨k, c0, d, hek, Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, d, p.2, hek, hpe, hpc⟩)))⟩
+  · intro hc p hp
+    obtain ⟨_, hpe, hpc⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
+    obtain ⟨hpl, hep⟩ := reading_at hpe
+    have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc
+    have ho := allSteps_at horig hpl
+    rcases ho with ⟨c', _, _, hout, hc', _⟩ | ho
+    · rw [hctx] at hc'
+      rw [← hc', hc] at hout
+      cases hout
+    · cases hr : (emitted CEv.emit es)[p.1] with
+      | recv c'' m =>
+        left
+        rw [hr] at hctx hep
+        have hcc : c'' = c := hctx
+        subst hcc
+        exact ⟨toMessage m, hep⟩
+      | access o cap ev a dur =>
+        right
+        rw [hr] at ho hctx hep
+        obtain ⟨_, hconf, _, hkind, horder, _, hlab, ha, hdur⟩ := ho
+        have hoc : o = c := hctx
+        subst hoc
+        subst ha
+        subst hdur
+        refine ⟨toHandle cap, { ev with rf := ev.rf.bind (accessIndex (readRun (State.empty dom) []
+          ((emitted CEv.emit es).take p.1))) }, hep, hkind, horder, hlab, fun hconfc => ?_⟩
+        obtain ⟨⟨hheld, _⟩, _⟩ := hconf hconfc
+        obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) o cap hheld
+          (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
+        exact holds_of_given hR.sw (Nat.le_refl _) hpe hpc (fun l _ h1 h2 _ => absurd h2 (by omega)) hg' hgive hnone
+      | crash => exact absurd hr (hnc _ (hr ▸ List.getElem_mem hpl))
+      | _ =>
+        rw [hr] at ho
+        exact (ho : False).elim
+
+end Gabbro.Core.AB
