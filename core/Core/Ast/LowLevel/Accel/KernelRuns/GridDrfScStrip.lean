@@ -51,7 +51,7 @@ theorem gridStrip (dispatch : AccelDispatchState)
       GridRun dispatch spaceOf fin fin' s' ∧
       (∀ e ∈ gridRunEvents r', e ∈ evs ++ gridRunEvents r) ∧
       (∀ e ∈ gridRunEvents s', e ∈ evs ++ gridRunEvents r) := by
-  induction R generalizing m₁ lbl evs s with
+  induction R generalizing m₁ lbl evs with
   | done g =>
       refine ⟨m₁, [], [(lbl, evs)], GridRun.done _, ?_, ?_, ?_⟩
       · exact GridRun.step s (GridRun.done _)
@@ -61,7 +61,7 @@ theorem gridStrip (dispatch : AccelDispatchState)
       · intro e hm
         simp only [gridRunEvents, List.append_nil] at hm ⊢
         exact hm
-  | @step g mid fin lbl₂ evs₂ rest h₂ htail _ ih =>
+  | @step g mid fin lbl₂ evs₂ rest h₂ htail ih =>
       have hdistMid : gridIdsDistinct mid.lanes :=
         gridStep_preserves_distinct dispatch spaceOf g mid lbl₂ evs₂ hdist
           h₂
