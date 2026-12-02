@@ -84,6 +84,13 @@ def SlotBereichReserviert (s : State) (obj : Nat → Nat) : Prop :=
 def ObjekteDisjunkt (obj : Nat → Nat) : Prop :=
   ∀ s s', s ≠ s' → obj s ≠ obj s'
 
+/-- Assigned live cells carry the slot word layout and are not executable. The open induction
+    establishes this alongside `entspricht`; the bridge needs it for the layout and `exec`
+    conjuncts of `memorySafeAt`. -/
+def SlotLayoutEingehalten (st : SlotStand) (s : State) (obj : Nat → Nat) : Prop :=
+  ∀ slot, st.lebend slot = true → ∀ cell, s.cells (obj slot) = some cell →
+    cell.layout = SlotWortLayout ∧ cell.exec = false
+
 /-- A slot `alloc` reports a memory-safe `Ref` step: the fresh counter slot is dead, so its
     object cell is absent or freed, and reservation rules out every other overlap. -/
 theorem slotAlloc_bildSicher (st : SlotStand) (s : State) (c objC : Ctx)
@@ -97,20 +104,30 @@ theorem slotAlloc_bildSicher (st : SlotStand) (s : State) (c objC : Ctx)
   subst hobjC
   simp only [schritt_alloc_eq, halloc'] at hsch
   cases hsch
-  intro b cell hcell hne
-  by_cases heq : b = obj st.arena.belegt
-  · subst heq
-    have hdead : st.lebend st.arena.belegt = false := hinv.2 _ (Nat.le_refl _)
-    have hfreed := hent.2.1 _ hdead cell hcell
-    exact (hne hfreed).elim
-  · have hdis := hres b cell hcell hne _ heq
-    by_cases hle : b + cell.size ≤ obj st.arena.belegt
-    · exact Or.inl hle
-    · have h1 : obj st.arena.belegt < b + cell.size := lt_of_not_ge hle
-      have hXb : obj st.arena.belegt < b := by
-        by_contra hcon
-        exact hdis ⟨not_lt.mp hcon, h1⟩
+  refine ⟨?_, ?_⟩
+  · intro b cell hcell hne
+    by_cases heq : b = obj st.arena.belegt
+    · subst heq
+      have hdead : st.lebend st.arena.belegt = false := hinv.2 _ (Nat.le_refl _)
+      have hfreed := hent.2.1 _ hdead cell hcell
+      exact (hne hfreed).elim
+    · have hdis := hres b cell hcell hne _ heq
+      by_cases hle : b + cell.size ≤ obj st.arena.belegt
+      · exact Or.inl hle
+      · have h1 : obj st.arena.belegt < b + cell.size := lt_of_not_ge hle
+        have hXb : obj st.arena.belegt < b := by
+          by_contra hcon
+          exact hdis ⟨not_lt.mp hcon, h1⟩
+        omega
+  · intro off ty w hlay
+    have hlay' : (if off = (0 : Nat) then (some (0, 1) : Option (Nat × Nat)) else none) = some (ty, w) := hlay
+    split at hlay'
+    · next heq =>
+      cases hlay'
+      subst heq
       omega
+    · next _ =>
+      cases hlay'
 
 /-- A slot `free` reports a memory-safe `Ref` step: the handle is usable, so the cell is live
     in its generation. -/
@@ -144,7 +161,9 @@ theorem slotZugriff_bildSicher (st : SlotStand) (s : State) (c : Ctx)
     (hacc : h.gueltigIn st ∧ ev.loc = o)
     (hent : st.entspricht s c obj)
     (hobj : ∀ slot, obj slot = o → slot = h.slot)
-    (hobjEq : o = obj h.slot) :
+    (hobjEq : o = obj h.slot)
+    (hlay : SlotLayoutEingehalten st s obj)
+    (hevTy : ev.ty = 0) (hevW : ev.width = 1) :
     ∀ (st' : SlotStand) (r : Step),
       st.schritt (.zugriff c h o ev dur) = some (st', r) → memorySafeAt s r := by
   intro st' r hsch
@@ -152,6 +171,8 @@ theorem slotZugriff_bildSicher (st : SlotStand) (s : State) (c : Ctx)
   cases hsch
   have hg := (gueltigIn_iff h st).mp hacc.1
   obtain ⟨cell, hcell, hlive, hg1, hsize, hmem⟩ := hent.1 h.slot hg.2.1
+  have hlaypair : cell.layout = SlotWortLayout ∧ cell.exec = false :=
+    hlay h.slot hg.2.1 cell hcell
   have hgen : h.generation = cell.gen := by
     have h1 := hg.2.2
     omega
@@ -170,7 +191,10 @@ theorem slotZugriff_bildSicher (st : SlotStand) (s : State) (c : Ctx)
     exact Nat.lt_succ_self _
   have himp' : ev.kind.writes = true → (h.cap o).write = true := fun _ => rfl
   have hgen' : (h.cap o).gen = cell.gen := hgen
-  exact ⟨⟨hmem', cell, hcell, hlive, hgen'⟩, cell, hcell, hle', hlt', himp'⟩
+  have hlayMatch : cell.layout (ev.loc - (h.cap o).loc) = some (ev.ty, ev.width) := by
+    rw [hlaypair.1, heq, hevTy, hevW]
+  have hexecOff : ev.kind.writes = true → cell.exec = false := fun _ => hlaypair.2
+  exact ⟨⟨hmem', cell, hcell, hlive, hgen'⟩, cell, hcell, hle', hlt', himp', hlayMatch, hexecOff⟩
 
 /-- **The image of a disciplined trace is memory-safe (open).** With the state
     correspondence and reservation the §8.4 reference component will carry, every `Ref` step
@@ -183,7 +207,8 @@ theorem slotZugriff_bildSicher (st : SlotStand) (s : State) (c : Ctx)
 def SlotBildSicherAussage : Prop :=
   ∀ (st : SlotStand) (spur : List SlotEreignis) (s : State) (c : Ctx) (obj : Nat → Nat),
     SlotInvariante st → st.entspricht s c obj → SlotBereichReserviert s obj →
-    ObjekteDisjunkt obj →
+    ObjekteDisjunkt obj → SlotLayoutEingehalten st s obj →
+    (∀ (ev : Event) (o : Nat), ev.loc = o → ev.ty = 0 ∧ ev.width = 1) →
     ∀ (st' : SlotStand) (rs : List Step), st.lauf spur = some (st', rs) →
       MemorySafe s rs
 

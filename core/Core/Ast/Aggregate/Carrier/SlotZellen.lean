@@ -83,6 +83,11 @@ inductive SlotEreignis where
   | free (ctx : Ctx) (handle : SlotHandle) (obj : Nat) (dur : Nat)
   | zugriff (ctx : Ctx) (handle : SlotHandle) (obj : Nat) (ev : Event) (dur : Nat)
 
+/-- The trivial one-word layout: offset `0` holds a word of type `0` and width `1`.
+    Point 5 (typed widths) will generalise this; until then every slot cell carries it. -/
+def SlotWortLayout : Nat → Option (Nat × Nat) :=
+  fun off => if off = 0 then some (0, 1) else none
+
 /-- One slot step and the `Ref` step it reports. A slot holds one word, so every allocation
     has size `1` (typed widths are a later item, §8.3 point 5, and stay out of this module).
     `none` is the refusal the checker excludes: a full table, or a dead or stale handle,
@@ -91,7 +96,7 @@ def SlotStand.schritt (st : SlotStand) : SlotEreignis → Option (SlotStand × S
   | .alloc ctx obj dur =>
     match st.arena.alloc with
     | .weiter slot a' =>
-      some ({ st with arena := a', gen := Function.update st.gen slot (st.gen slot + 1), lebend := Function.update st.lebend slot true }, .alloc ctx obj 1 0 .data 0 dur)
+      some ({ st with arena := a', gen := Function.update st.gen slot (st.gen slot + 1), lebend := Function.update st.lebend slot true }, .alloc ctx obj 1 0 .data 0 dur SlotWortLayout false)
     | .halt _ => none
   | .free ctx h obj dur =>
     if h.gueltigIn st then
@@ -109,7 +114,7 @@ theorem schritt_alloc_eq (st : SlotStand) (ctx obj dur : Nat) :
     st.schritt (.alloc ctx obj dur) =
       match st.arena.alloc with
       | .weiter slot a' =>
-        some ({ st with arena := a', gen := Function.update st.gen slot (st.gen slot + 1), lebend := Function.update st.lebend slot true }, .alloc ctx obj 1 0 .data 0 dur)
+        some ({ st with arena := a', gen := Function.update st.gen slot (st.gen slot + 1), lebend := Function.update st.lebend slot true }, .alloc ctx obj 1 0 .data 0 dur SlotWortLayout false)
       | .halt _ => none := rfl
 
 theorem schritt_free_eq (st : SlotStand) (ctx : Ctx) (h : SlotHandle) (obj dur : Nat) :
