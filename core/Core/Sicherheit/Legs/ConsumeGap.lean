@@ -52,7 +52,8 @@ theorem consumeChecked_gap : ConsumeCheckedRejectedAussage := by
     change atomar .x86_64 (sichtErr 0 z1.verlauf) frageLesen = .antwort replyErr
     simpa only [sichtErr] using atomarErr
   have hwit : ∃ q ∈ z1.fragen, z1.epoche ≤ q.cut ∧ arrivalErr.zu q :=
-    ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
+    ⟨frageEvt1, List.Mem.head _, Nat.le_refl _,
+      ⟨Nat.le_refl _, rfl, rfl, rfl⟩⟩
   have huniq : ∀ e ∈ z1.antworten, e.questionInstance ≠ arrivalErr.questionInstance := by
     intro e absent
     exact (List.not_mem_nil absent).elim
@@ -206,7 +207,8 @@ theorem consumeOrdered_gap : ConsumeOrderedRejectedAussage := by
     change atomar .x86_64 (sichtOk 0 z2.verlauf) frageLesen = .antwort replyOk
     simpa only [sichtOk] using atomarOk
   have hwitA : ∃ q ∈ z2.fragen, z2.epoche ≤ q.cut ∧ arrivalA.zu q :=
-    ⟨frageEvtA, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
+    ⟨frageEvtA, List.Mem.head _, Nat.le_refl _,
+      ⟨Nat.le_refl _, rfl, rfl, rfl⟩⟩
   have huniqA : ∀ e ∈ z2.antworten, e.questionInstance ≠ arrivalA.questionInstance := by
     intro e absent
     exact (List.not_mem_nil absent).elim
@@ -219,8 +221,8 @@ theorem consumeOrdered_gap : ConsumeOrderedRejectedAussage := by
     change atomar .x86_64 (sichtOk 1 midA.verlauf) frageLesen = .antwort replyOk
     simpa only [sichtOk] using atomarOk
   have hwitB : ∃ q ∈ midA.fragen, midA.epoche ≤ q.cut ∧ arrivalB.zu q :=
-    ⟨frageEvtB, List.Mem.tail _ (List.Mem.head _), Nat.le_refl _, Nat.le_refl _,
-      rfl, rfl, rfl⟩
+    ⟨frageEvtB, List.Mem.tail _ (List.Mem.head _), Nat.le_refl _,
+      ⟨Nat.zero_le 1, rfl, rfl, rfl⟩⟩
   have huniqB : ∀ e ∈ midA.antworten, e.questionInstance ≠ arrivalB.questionInstance := by
     intro e mem
     have harr : midA.antworten = [arrivalA] := rfl
@@ -329,7 +331,8 @@ theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
     change atomar .x86_64 (sichtOk 0 z3.verlauf) frageLesen = .antwort replyOk
     simpa only [sichtOk] using atomarOk
   have hwitG : ∃ q ∈ z3.fragen, z3.epoche ≤ q.cut ∧ arrivalOk1.zu q :=
-    ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
+    ⟨frageEvt1, List.Mem.head _, Nat.le_refl _,
+      ⟨Nat.le_refl _, rfl, rfl, rfl⟩⟩
   have huniqG : ∀ e ∈ z3.antworten, e.questionInstance ≠ arrivalOk1.questionInstance := by
     intro e absent
     exact (List.not_mem_nil absent).elim
@@ -356,11 +359,8 @@ theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
   refine ⟨E3, _, _, 1, middle3, last3, spurConsume1, c1, arrivalOk1, run,
     ⟨between, ⟨_, lab⟩, after⟩, used3, guard3, consumeArrived ready3, ?_, ?_, ?_⟩
   · exact Nat.lt_succ_self _
-  · refine ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, ?_, ?_, ?_, ?_⟩
-    · exact Nat.le_refl _
-    · rfl
-    · rfl
-    · rfl
+  · refine ⟨frageEvt1, List.Mem.head _, Nat.le_refl _,
+      ⟨Nat.le_refl _, rfl, rfl, rfl⟩⟩
   · intro t' vor' nach' spur' h1 h2 _ _ _
     have impossible : False := by omega
     exact impossible.elim
