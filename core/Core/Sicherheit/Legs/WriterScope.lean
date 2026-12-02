@@ -112,7 +112,7 @@ theorem ownerChangeNeedsLock {e : Einrichtung L Ort Wert Raum Lok Grund Bedingun
       fuehrtAus_sperrenGleich aus (fun l' a' eq => h ⟨l', a', eq⟩)
     have hsame : (nach.sperren l).besitzer = (vor.sperren l).besitzer :=
       congrArg SperrZustand.besitzer (congrFun same l)
-    exact hne hsame.symm
+    exact (hne hsame.symm).elim
 
 /-- **A writer scope is entered only through the declared lock.** If the context
     newly holds the invariant's lock after a step, the step is a lock-protocol
