@@ -51,27 +51,32 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
             (b.form.mitStapelgrenze none).regel := rfl
         have hkopf_sys : (Fragment.einheit p P).system.kopf = kopf p.code := rfl
         rw [hkopf_sys] at hi
-        rw [hkopf] at hi
-        cases Option.some.inj hi
+        have hbi : b = i := Option.some.inj (hkopf.symm.trans hi)
+        rw [← hbi] at himpl
         rw [hsys] at himpl
         have hbound : (b.form.mitStapelgrenze none) = b.form := rfl
         rw [hbound] at himpl
         have hpriv : b.Privat := hkl.elim Or.inl (fun h => Or.inr (Or.inl h))
         obtain ⟨hplan, hu⟩ := (b.impl_privat hpriv c s w _ _).mp himpl
-        subst hu
         have hplanEq := (List.cons.inj hplan).1
         have hakt0 : (b.plan (s.lokal c) 0).aktion = .intern := by
           rw [Befehl.plan_lokal_ruf b hkl]
         obtain ⟨hrahmen, hlesen, hsperren, v, fuehrt, hfolge, hnext⟩ := haus
+        rw [hu] at fuehrt
         rw [hplanEq, hakt0] at fuehrt
         generalize spur.aussen = evs at fuehrt
         cases fuehrt with
         | intern =>
           refine ⟨?_, ?_, ?_, ?_⟩
-          · simp only [hnext, Befehl.nach, Function.update_self]
+          · rw [hnext]
+            simp only [Befehl.nach, Function.update_self]
           · intro d hd
-            simp only [hnext, Befehl.nach, Function.update_of_ne hd]
-          · simp only [hnext, Befehl.nach]
+            rw [hnext]
+            simp only [Befehl.nach, Function.update_of_ne hd]
+          · rw [hnext]
+            rfl
+          · rw [hnext]
+            rfl
           · simp only [hnext, Befehl.nach]
 
 /-- The head instruction determines the code position. -/
