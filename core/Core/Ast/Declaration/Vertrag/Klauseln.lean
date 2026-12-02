@@ -37,10 +37,10 @@ def printLex : PrintedToken :=
   printProgramWord 'l' ['e', 'x'] (by decide) (by
     intro c member; simp only [List.mem_cons, List.not_mem_nil, or_false] at member
     rcases member with rfl | rfl <;> decide)
-def printStrukturell : PrintedToken :=
-  printProgramWord 's' ['t', 'r', 'u', 'k', 't', 'u', 'r', 'e', 'l', 'l'] (by decide) (by
+def printStructural : PrintedToken :=
+  printProgramWord 's' ['t', 'r', 'u', 'c', 't', 'u', 'r', 'a', 'l'] (by decide) (by
     intro c member; simp only [List.mem_cons, List.not_mem_nil, or_false] at member
-    rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
 
 theorem printNeeds_value : printNeeds.value = keyword "needs" := rfl
 theorem printGives_value : printGives.value = keyword "gives" := rfl
@@ -48,13 +48,13 @@ theorem printKeeps_value : printKeeps.value = keyword "keeps" := rfl
 theorem printInduc_value : printInduc.value = keyword "induc" := rfl
 theorem printNat_value : printNat.value = keyword "nat" := rfl
 theorem printLex_value : printLex.value = keyword "lex" := rfl
-theorem printStrukturell_value : printStrukturell.value = keyword "strukturell" := rfl
+theorem printStructural_value : printStructural.value = keyword "structural" := rfl
 
 /-- The word spelling of an induction principle. -/
 def inducWort : InduktionsPrinzip → List Char
   | .nat => "nat".toList
   | .lex => "lex".toList
-  | .strukturell => "strukturell".toList
+  | .structural => "structural".toList
 
 theorem inducWort_inj {p p' : InduktionsPrinzip} (same : inducWort p = inducWort p') :
     p = p' := by
@@ -164,7 +164,7 @@ def keepsPieces : List {name : Identifier // keepsName name} → List PrintedTok
 def inducPieces : InduktionsPrinzip → List PrintedToken
   | .nat => []
   | .lex => [printInduc, printLex]
-  | .strukturell => [printInduc, printStrukturell]
+  | .structural => [printInduc, printStructural]
 
 def vertragPieces (v : FnVertrag scope parameters) : List PrintedToken :=
   needsPieces v.braucht ++ givesPieces v.gibt ++ keepsPieces v.haelt ++ inducPieces v.folge
