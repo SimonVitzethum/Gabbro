@@ -404,8 +404,8 @@ theorem simtProgress_erfuellbar : SimtProgressErfuellbarAussage := by
           ⟨⟨0, 0, 1⟩, obsState, []⟩] := rfl
     rw [hmap] at hget
     have hlen := gridGetLane_some_length _ _ _ hget
-    have hlen2 : [⟨⟨0, 0, 0⟩, obsState, []⟩,
-        ⟨⟨0, 0, 1⟩, obsState, []⟩].length = 2 := rfl
+    have hlen2 : ([⟨⟨0, 0, 0⟩, obsState, []⟩,
+        ⟨⟨0, 0, 1⟩, obsState, []⟩] : List GridLane).length = 2 := rfl
     rw [hlen2] at hlen
     have hi : i = 0 ∨ i = 1 := by omega
     rcases hi with rfl | rfl

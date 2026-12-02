@@ -31,19 +31,22 @@ def gridInit (ids : List KernelLaneId) (mkState : KernelLaneId → PerfState)
     strip lemma. Every premise is used: distinctness and race freedom feed
     the strip step, the two runs feed the induction. -/
 theorem gridJoin (dispatch : AccelDispatchState)
-    (spaceOf : Nat → AccelMemClass) (g fin₁ fin₂ : GridState)
-    (r₁ r₂ : List (GridStepLabel × List KernelMemEvent))
-    (hdist : gridIdsDistinct g.lanes)
-    (hR₁ : GridRun dispatch spaceOf g fin₁ r₁)
-    (hR₂ : GridRun dispatch spaceOf g fin₂ r₂)
-    (hfree : gridEventsRaceFree (gridRunEvents r₁ ++ gridRunEvents r₂)) :
+    (spaceOf : Nat → AccelMemClass) (g fin₁ : GridState)
+    (r₁ : List (GridStepLabel × List KernelMemEvent))
+    (hR₁ : GridRun dispatch spaceOf g fin₁ r₁) :
+    ∀ (fin₂ : GridState) (r₂ : List (GridStepLabel × List KernelMemEvent)),
+    gridIdsDistinct g.lanes →
+    GridRun dispatch spaceOf g fin₂ r₂ →
+    gridEventsRaceFree (gridRunEvents r₁ ++ gridRunEvents r₂) →
     ∃ (fin' : GridState) (s₁ s₂ : List (GridStepLabel × List KernelMemEvent)),
       GridRun dispatch spaceOf fin₁ fin' s₁ ∧
       GridRun dispatch spaceOf fin₂ fin' s₂ := by
-  induction hR₁ generalizing fin₂ r₂ with
+  induction hR₁ with
   | done g =>
+      intro fin₂ r₂ hdist hR₂ hfree
       exact ⟨fin₂, r₂, [], hR₂, GridRun.done _⟩
   | @step g mid fin₁ lbl evs rest hstep htail ih =>
+      intro fin₂ r₂ hdist hR₂ hfree
       have hdistMid : gridIdsDistinct mid.lanes :=
         gridStep_preserves_distinct dispatch spaceOf g mid lbl evs hdist
           hstep
@@ -72,7 +75,7 @@ theorem gridJoin (dispatch : AccelDispatchState)
           · exact List.mem_append.mpr (Or.inr hT)
       have hclean₁ := gridEventsRaceFree_of_subset _ _ hsub₁ hfree
       obtain ⟨fin', s₁, s₂, hS₁, hS₂⟩ :=
-        ih hdistMid hR₂' hclean₁
+        ih fin₂' r₂' hdistMid hR₂' hclean₁
       exact ⟨fin', s₁, s₂ ++ s₂', hS₁, gridRun_trans hS₂' hS₂⟩
 
 /-- DRF-SC over the grid: every step of the grid is atomic with immediate
@@ -106,7 +109,7 @@ theorem gridDrfSc : GridDrfScAussage := by
   intro spaceOf ids mkState mem fin₁ fin₂ r₁ r₂ hdist hR₁ hdone₁ hR₂
     hdone₂ hfree
   obtain ⟨fin', s₁, s₂, hS₁, hS₂⟩ :=
-    gridJoin dispatch spaceOf _ fin₁ fin₂ r₁ r₂ hdist hR₁ hR₂ hfree
+    gridJoin dispatch spaceOf _ fin₁ r₁ hR₁ fin₂ r₂ hdist hR₂ hfree
   obtain ⟨hfin₁, _⟩ :=
     gridRun_done_of_complete dispatch spaceOf fin₁ fin' s₁ hS₁ hdone₁
   obtain ⟨hfin₂, _⟩ :=
@@ -139,8 +142,8 @@ theorem gridDrfSc_erfuellbar : GridDrfScErfuellbarAussage := by
     intro i j hne a b ha hb
     have hlen₁ := gridGetLane_some_length _ _ _ ha
     have hlen₂ := gridGetLane_some_length _ _ _ hb
-    have hlen : [⟨⟨0, 0, 0⟩, obsState, []⟩,
-        ⟨⟨0, 0, 1⟩, obsState, []⟩].length = 2 := rfl
+    have hlen : ([⟨⟨0, 0, 0⟩, obsState, []⟩,
+        ⟨⟨0, 0, 1⟩, obsState, []⟩] : List GridLane).length = 2 := rfl
     rw [hlen] at hlen₁ hlen₂
     have hi : i = 0 ∨ i = 1 := by omega
     have hj : j = 0 ∨ j = 1 := by omega
