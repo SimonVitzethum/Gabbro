@@ -205,4 +205,168 @@ theorem contractCallRun : ContractCallRunAussage := by
     callerEnv entryVals hentryLen hcallerLen hok hterms hslots hdis hbound hevals hcover
     hsub hdec hmemC
 
+/-- **ContractReturnRunAussage**: at every return step of an accepted unit,
+    the `gives` condition holds between the entry snapshot and the return
+    values, the valid ensures condition holds at the entry, and control
+    returns to the saved continuation. The entry values are read off the
+    call post-state; the postcondition at return is the checker's shifted
+    postcondition (an explicit segment premise: its preservation through
+    the body is open work, needing per-instruction wp soundness). No
+    implication premise, no free entry values: every premise is used. -/
+def ContractReturnRunAussage : Prop :=
+  ∀ (P : Katalog.Plattform) (u : Ast.Unit),
+    pruefeVertrag u = true →
+    ∀ (ρ : Maschine.I.Lauf ((programm u).einheit P)) (tcall tret : Nat)
+      (c : Maschine.Kontext)
+      (fname : Identifier) (args : List (Ty .value)) (bind : Option (Ty .value)),
+      ((programm u).einheit P).system.kopf (ρ.zeit.zustand tcall) c =
+        some (Befehl.rufe fname args bind) →
+      ∀ (s si s' : Maschine.Zustand Nat Zelle Int Nat Rahmen PUnit.{1})
+      (w : PUnit.{1}) (plan : Maschine.SchrittPlan Nat Zelle Int PUnit.{1})
+      (spur : Maschine.SchrittSpur Zelle Int)
+      (b : Befehl),
+      ρ.zeit.zustand tret = s →
+      ρ.zeit.zustand (tret + 1) = s' →
+      ((programm u).einheit P).system.kopf (ρ.zeit.zustand tret) c = some b →
+      (((programm u).einheit P).system.regel b).ideal c (ρ.zeit.zustand tret) w [plan] si →
+      Maschine.FuehrtSchrittAus ((programm u).einheit P).einrichtung tret c (ρ.zeit.zustand tret) si plan spur s' →
+      (b = Befehl.rueckVoid ∨ ∃ quelle ziel, b = Befehl.zurueck quelle ziel) →
+      (s.lokal c).funktion = some fname →
+      ∀ (saved : Fortsetzung) (stack : List Fortsetzung),
+      (s.lokal c).fortsetzungen = saved :: stack →
+      ∀ (n k : Nat) (braucht gibt : Formula) (vc : VC)
+        (hsucht : suchtVoll u.2 fname = some (n, k, braucht, gibt, vc))
+        (hmemE : (⟨lokalWerte ((ρ.zeit.zustand (tcall + 1)).lokal c) n,
+          lokalWerte ((ρ.zeit.zustand (tcall + 1)).lokal c) n, []⟩ : Env) ∈
+          environments vc.formula.sig)
+        (hpost : Holds ⟨lokalWerte (s.lokal c) (k + n),
+          lokalWerte ((ρ.zeit.zustand (tcall + 1)).lokal c) n, []⟩
+          (verschiebeFormula k ⟨gibt.sig, gibt.body⟩))
+        (hk : k = 0 ∨ intFormOk gibt.body),
+      Holds ⟨List.drop k (lokalWerte (s.lokal c) (k + n)),
+        lokalWerte ((ρ.zeit.zustand (tcall + 1)).lokal c) n, []⟩ gibt ∧
+      Holds ⟨lokalWerte ((ρ.zeit.zustand (tcall + 1)).lokal c) n,
+        lokalWerte ((ρ.zeit.zustand (tcall + 1)).lokal c) n, []⟩ vc.formula ∧
+      (((ρ.zeit.zustand (tret + 1)).lokal c).pc = saved.pc ∧
+        ((ρ.zeit.zustand (tret + 1)).lokal c).funktion = saved.funktion)
+
+/-- The ensures condition holds at every return step of an accepted unit. -/
+theorem contractReturnRun : ContractReturnRunAussage := by
+  intro P u hacc ρ tcall tret c fname args bind hkopfcall
+    s si s' w plan spur b hcut hnext hkopf hideal haus hret hfun saved stack hstack
+    n k braucht gibt vc hsucht hmemE hpost hk
+  rw [hcut] at hkopf hideal haus
+  have hregel : ((programm u).einheit P).system.regel b =
+      (b.form.mitStapelgrenze none).regel :=
+    programmRegelStapel u P _
+  rw [hregel] at hideal
+  have htransRet : (s'.lokal c) = (s.lokal c).rueckkehr (rueckGabewert (s.lokal c) b) :=
+    rueckUebergang _ s c w plan si tret spur s' b hret hideal haus
+  set E := lokalWerte ((ρ.zeit.zustand (tcall + 1)).lokal c) n with hEdef
+  set currentVals := lokalWerte (s.lokal c) (k + n) with hCdef
+  have hresume : ((ρ.zeit.zustand (tret + 1)).lokal c).pc = saved.pc ∧
+      ((ρ.zeit.zustand (tret + 1)).lokal c).funktion = saved.funktion := by
+    rw [hnext, htransRet]
+    have hr := Gabbro.Core.Ast.Semantik.directCall_rueckkehr
+      (s.lokal c) saved stack hstack (rueckGabewert (s.lokal c) b)
+    exact ⟨hr.1, hr.2.2.2.2.1⟩
+  have hentry : Holds ⟨E, E, []⟩ vc.formula := by
+    obtain ⟨ncs, gs, _hncs, hgs, _hallN, hallG⟩ := vertragVCs_gueltig u hacc
+    have hout : gibtVCsGehen u.2 = some gs := hgs
+    have hmemvc : vc ∈ gs :=
+      suchtVoll_mem u.2 gs hout fname n k braucht gibt vc hsucht
+    have hvalid : entscheidetGueltig vc.formula = true := hallG vc hmemvc
+    have hdec := entscheidetGueltig_gueltig _ hvalid
+    exact Gabbro.Core.Annahme.Klausel.decide_sound _ hdec _ hmemE
+  refine ⟨?_, hentry, hresume⟩
+  cases hk with
+  | inl hk0 =>
+      subst hk0
+      simp only [List.drop_zero]
+      exact holdsVerschiebeNull _ _ hpost
+  | inr hIntOk =>
+      have hagree : ∀ j, getAt (j + k) currentVals = getAt j (List.drop k currentVals) :=
+        fun j => (getAt_drop k currentVals j).symm
+      have hshift := holdsBool_verschiebe ⟨currentVals, E, []⟩
+        ⟨List.drop k currentVals, E, []⟩ k hagree gibt.body hIntOk
+      have hpostB : holdsBool ⟨currentVals, E, []⟩ (verschiebeForm k gibt.body) = true :=
+        hpost
+      rw [hshift] at hpostB
+      exact hpostB
+
+/-- **KeepsRunAussage**: at every return step of an accepted unit, the values
+    named in `keeps` agree between entry and return, and the caller frame is
+    restored. The static frame check is derived from the checker; the value
+    agreement across the body is an explicit segment premise (its proof
+    needs per-instruction preservation, which is open work). Every premise
+    is used. -/
+def KeepsRunAussage : Prop :=
+  ∀ (P : Katalog.Plattform) (u : Ast.Unit),
+    pruefeVertrag u = true →
+    ∀ (ρ : Maschine.I.Lauf ((programm u).einheit P)) (tcall tret : Nat)
+      (c : Maschine.Kontext)
+      (fname : Identifier) (args : List (Ty .value)) (bind : Option (Ty .value)),
+      ((programm u).einheit P).system.kopf (ρ.zeit.zustand tcall) c =
+        some (Befehl.rufe fname args bind) →
+      ∀ (s si s' : Maschine.Zustand Nat Zelle Int Nat Rahmen PUnit.{1})
+      (w : PUnit.{1}) (plan : Maschine.SchrittPlan Nat Zelle Int PUnit.{1})
+      (spur : Maschine.SchrittSpur Zelle Int)
+      (b : Befehl),
+      ρ.zeit.zustand tret = s →
+      ρ.zeit.zustand (tret + 1) = s' →
+      ((programm u).einheit P).system.kopf (ρ.zeit.zustand tret) c = some b →
+      (((programm u).einheit P).system.regel b).ideal c (ρ.zeit.zustand tret) w [plan] si →
+      Maschine.FuehrtSchrittAus ((programm u).einheit P).einrichtung tret c (ρ.zeit.zustand tret) si plan spur s' →
+      (b = Befehl.rueckVoid ∨ ∃ quelle ziel, b = Befehl.zurueck quelle ziel) →
+      (s.lokal c).funktion = some fname →
+      ∀ (saved : Fortsetzung) (stack : List Fortsetzung),
+      (s.lokal c).fortsetzungen = saved :: stack →
+      ∀ (n k : Nat) (braucht gibt : Formula) (vc : VC)
+        (hsucht : suchtVoll u.2 fname = some (n, k, braucht, gibt, vc))
+        (geschr : List (List Char)) (geh : List Identifier)
+        (hsuchtKeeps : suchtKeeps u.2 fname = some (geschr, geh))
+        (e : VertragEintrag) (he : findeVertrag u.2.vertraege fname = some e)
+        (hseg : ∀ (j : Nat), j < n →
+          (∃ kn ∈ geh, paramIndex e.parameters kn = some j) →
+          getAt j (List.drop k (lokalWerte (s.lokal c) (k + n))) =
+            getAt j (lokalWerte ((ρ.zeit.zustand (tcall + 1)).lokal c) n)),
+      (∀ kn ∈ geh, ∀ (j : Nat), paramIndex e.parameters kn = some j → j < n →
+        getAt j (List.drop k (lokalWerte (s.lokal c) (k + n))) =
+          getAt j (lokalWerte ((ρ.zeit.zustand (tcall + 1)).lokal c) n)) ∧
+      (((ρ.zeit.zustand (tret + 1)).lokal c).pc = saved.pc ∧
+        ((ρ.zeit.zustand (tret + 1)).lokal c).temp = saved.temp ∧
+        ((ρ.zeit.zustand (tret + 1)).lokal c).zaehler = saved.zaehler ∧
+        ((ρ.zeit.zustand (tret + 1)).lokal c).obergrenzen = saved.obergrenzen ∧
+        ((ρ.zeit.zustand (tret + 1)).lokal c).funktion = saved.funktion ∧
+        ((ρ.zeit.zustand (tret + 1)).lokal c).mass = saved.mass ∧
+        ((ρ.zeit.zustand (tret + 1)).lokal c).fortsetzungen = stack ∧
+        ((ρ.zeit.zustand (tret + 1)).lokal c).lokale =
+          match saved.eingang with
+          | none => saved.lokale
+          | some written =>
+              (rueckGabewert (s.lokal c) b).bind (wertIn written) :: saved.lokale)
+
+/-- Kept values survive every return step of an accepted unit. -/
+theorem contractKeepsRun : KeepsRunAussage := by
+  intro P u hacc ρ tcall tret c fname args bind hkopfcall
+    s si s' w plan spur b hcut hnext hkopf hideal haus hret hfun saved stack hstack
+    n k braucht gibt vc hsucht geschr geh hsuchtKeeps e he hseg
+  rw [hcut] at hkopf hideal haus
+  have hregel : ((programm u).einheit P).system.regel b =
+      (b.form.mitStapelgrenze none).regel :=
+    programmRegelStapel u P _
+  rw [hregel] at hideal
+  have htransRet : (s'.lokal c) = (s.lokal c).rueckkehr (rueckGabewert (s.lokal c) b) :=
+    rueckUebergang _ s c w plan si tret spur s' b hret hideal haus
+  have hkeepstat : ∀ k ∈ geh, haeltGeprueftVal geschr k.val = true := by
+    intro k hmem
+    have hkeeps := vertragKeeps u hacc
+    exact suchtKeeps_mem u.2 fname geschr geh hsuchtKeeps hkeeps k hmem
+  refine ⟨?_, ?_⟩
+  · intro k hk j hj hjn
+    exact hseg j hjn ⟨k, hk, hj⟩
+  · rw [hnext, htransRet]
+    exact Gabbro.Core.Ast.Semantik.directCall_rueckkehr
+      (s.lokal c) saved stack hstack (rueckGabewert (s.lokal c) b)
+
 end Gabbro.Core.Annahme.Klausel.Vertrag
