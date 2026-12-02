@@ -456,7 +456,7 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
                 rw [h1]
                 exact List.mem_append.mpr (Or.inr (List.mem_singleton.mpr rfl))
               refine ⟨auth, hmemAuth, ?_, ?_⟩ <;> (rw [hauth.1])
-            · simp only [List.mem_filter] at hmem
+            · simp only [List.mem_filter] at hmemRest
               obtain ⟨auth0, hmem0, hreg0, hexe0⟩ := hc1 mod' region' image' hmemRest.1
               exact ⟨auth0, List.mem_append.mpr (Or.inl hmem0), hreg0, hexe0⟩
           · intro s hs
@@ -492,10 +492,10 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
                 congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmemEq
               have h3 : image' = image :=
                 congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmemEq
-              rw [h2, h3]
-              exact hfmt
-            · simp only [List.mem_filter] at hmem
-              exact hc4 mod' region' image' hmemRest.1
+                rw [h2, h3]
+                exact hfmt
+              · simp only [List.mem_filter] at hmemRest
+                exact hc4 mod' region' image' hmemRest.1
         | refusedWritableAlias _ =>
           simp only [hmk] at hstep
           cases hstep
