@@ -354,3 +354,367 @@ theorem starte_ende_pos {code : List Befehl} {pc fuel : Nat}
           cases hrest
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
+
+/-- The acting frame stays fully good: definition, start and end steps keep
+    top-level frames on the parsed path; data steps advance inside the body;
+    calls push a good callee frame; returns restore the saved caller. -/
+theorem acting_erhalt {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
+    {haupt : Identifier} {s s' : Zustand} {c : Kontext} {b : Befehl}
+    (hg : RahmenVollGut code tab haupt (s.lokal c))
+    (hfakten : StrukturFakten code tab haupt)
+    (htab : parseStruktur code 0 (code.length + 1) = some tab)
+    (hi : kopf code s c = some b)
+    (folge : PrivatFolge b c s s') :
+    RahmenVollGut code tab haupt (s'.lokal c) := by
+  have hpc : code[(s.lokal c).pc]? = some b := kopf_an_pc hi
+  obtain ⟨hgut, hfgut, hstapel, hbesucht⟩ := hg
+  have hact : s'.lokal c = b.auswerten (s.lokal c) (s.regionLive) := folge.acting
+  have hnodup : (tab.map fun x => x.1.val).Nodup := hfakten.eindeutig
+  cases hfn : (s.lokal c).funktion with
+  | none =>
+      rcases topKopf_form hbesucht hfn hi with ⟨...⟩ | ⟨...⟩ | _
+      · obtain ⟨name, params, result, globale, skip, misstAbstieg, calls, effects, rfl⟩ := ‹_›
+        -- definition step: appends the parsed entry, stays on the path
+        have hneu := besucht_definiere (hbesucht hfn) hfn hpc
+        have hfn' : (s'.lokal c).funktion = none := by
+          have e : (Befehl.auswerten
+            (.definiere name params result globale skip misstAbstieg calls effects)
+            (s.lokal c) (s.regionLive)).funktion = (s.lokal c).funktion := rfl
+          rw [hact, e, hfn]
+        have hpc' : (s'.lokal c).pc = (s.lokal c).pc + skip := by
+          have e : (Befehl.auswerten
+            (.definiere name params result globale skip misstAbstieg calls effects)
+            (s.lokal c) (s.regionLive)).pc = (s.lokal c).pc + skip := rfl
+          rw [hact, e]
+        have hst' : (s'.lokal c).fortsetzungen = (s.lokal c).fortsetzungen := by
+          have e : (Befehl.auswerten
+            (.definiere name params result globale skip misstAbstieg calls effects)
+            (s.lokal c) (s.regionLive)).fortsetzungen = (s.lokal c).fortsetzungen := rfl
+          rw [hact, e]
+        have hfg' : (s'.lokal c).funktionen = (s.lokal c).funktionen ++ [] := by
+          rw [hact]
+          rfl
+        refine ⟨?_, ?_, ?_, ?_⟩
+        · refine ⟨?_, ?_, ?_⟩
+          · intro hnone
+            rw [hfn'] at hnone
+            -- stack stays empty
+            rw [hst']
+            exact (hgut.1 hfn)
+          · intro f hf
+            rw [hfn'] at hf
+            cases hf
+          · rw [hst']
+            exact hgut.2.2
+        · -- appended entry matches the table
+          have hfgut_new : FunktionenGut tab (s'.lokal c).funktionen := hneu.1
+          -- the new funktionen list is definitionally the appended one
+          have heq : (s'.lokal c).funktionen =
+              (⟨name, (s.lokal c).pc + 1, params, result, globale, misstAbstieg,
+                calls, effects⟩ : Funktion) :: (s.lokal c).funktionen := by
+            rw [hact]
+            rfl
+          rw [heq]
+          exact hfgut_new
+        · rw [hst', hfn']
+          exact hstapel
+        · intro _
+          left
+          exact hneu.2
+      · obtain ⟨name, rfl⟩ := ‹_›
+        -- start step: halt preserves, call enters the recorded target
+        sorry
+      · -- end step: halts in place
+        sorry
+  | some f =>
+      sorry
+
+end Gabbro.Core.Annahme.Klausel.Wirkung
+
+/-- Frames that keep position, function, stack and definitions stay fully
+    good: halts and the end step preserve the invariant. -/
+theorem vollGut_gleiche {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
+    {haupt : Identifier} {old new : Rahmen}
+    (hg : RahmenVollGut code tab haupt old)
+    (hpc : new.pc = old.pc) (hfn : new.funktion = old.funktion)
+    (hst : new.fortsetzungen = old.fortsetzungen)
+    (hfg : new.funktionen = old.funktionen) :
+    RahmenVollGut code tab haupt new := by
+  obtain ⟨hgut, hfgut, hstapel, hbesucht⟩ := hg
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · intro hnone
+      have hnone_old : old.funktion = none := hfn.symm.trans hnone
+      rw [hst]
+      exact hgut.1 hnone_old
+    · intro f hf
+      have hf_old : old.funktion = some f := hfn.symm.trans hf
+      exact hgut.2.1 f hf_old
+    · rw [hst]
+      exact hgut.2.2
+  · rw [hfg]
+    exact hfgut
+  · simpa only [hst, hfn] using hstapel
+  · intro hnone
+    have hnone_old : old.funktion = none := hfn.symm.trans hnone
+    rcases hbesucht hnone_old with ⟨fuel, rest, hrest, hsub⟩ | h
+    · left
+      rw [hpc]
+      exact ⟨fuel, rest, hrest, hsub⟩
+    · right
+      rw [hpc]
+      exact h
+
+/-- Top-level steps preserve full goodness: definitions extend the table on
+    the parsed path, starts halt or enter a recorded target, the end halts. -/
+theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
+    {haupt : Identifier} {s s' : Zustand} {c : Kontext} {b : Befehl}
+    (hg : RahmenVollGut code tab haupt (s.lokal c))
+    (hfakten : StrukturFakten code tab haupt)
+    (htab : parseStruktur code 0 (code.length + 1) = some tab)
+    (hi : kopf code s c = some b)
+    (hfn : (s.lokal c).funktion = none)
+    (folge : PrivatFolge b c s s') :
+    RahmenVollGut code tab haupt (s'.lokal c) := by
+  have hpc : code[(s.lokal c).pc]? = some b := kopf_an_pc hi
+  obtain ⟨hgut, hfgut, hstapel, hbesucht⟩ := hg
+  have hact : s'.lokal c = b.auswerten (s.lokal c) (s.regionLive) := folge.acting
+  have hnodup : (tab.map fun x => x.1.val).Nodup := hfakten.eindeutig
+  rcases topKopf_form hbesucht hfn hi with
+    ⟨name, params, result, globale, skip, misstAbstieg, calls, effects, rfl⟩ |
+    ⟨name, rfl⟩ | rfl
+  · -- definition step
+    have hneu := besucht_definiere hbesucht hfn hpc
+    have hfn' : (s'.lokal c).funktion = none := by
+      have e : (Befehl.auswerten
+        (.definiere name params result globale skip misstAbstieg calls effects)
+        (s.lokal c) (s.regionLive)).funktion = (s.lokal c).funktion := rfl
+      rw [hact, e, hfn]
+    have hpc' : (s'.lokal c).pc = (s.lokal c).pc + skip := by
+      have e : (Befehl.auswerten
+        (.definiere name params result globale skip misstAbstieg calls effects)
+        (s.lokal c) (s.regionLive)).pc = (s.lokal c).pc + skip := rfl
+      rw [hact, e]
+    have hst' : (s'.lokal c).fortsetzungen = (s.lokal c).fortsetzungen := by
+      have e : (Befehl.auswerten
+        (.definiere name params result globale skip misstAbstieg calls effects)
+        (s.lokal c) (s.regionLive)).fortsetzungen = (s.lokal c).fortsetzungen := rfl
+      rw [hact, e]
+    have hfgut_new : FunktionenGut tab (s'.lokal c).funktionen := by
+      rw [hact]
+      exact hneu.1
+    refine ⟨?_, hfgut_new, ?_, ?_⟩
+    · refine ⟨?_, ?_, ?_⟩
+      · intro _
+        rw [hst']
+        exact hgut.1 hfn
+      · intro f hf
+        rw [hfn'] at hf
+        cases hf
+      · rw [hst']
+        exact hgut.2.2
+    · simpa only [hst', hfn', hfn] using hstapel
+    · intro _
+      rw [hpc']
+      left
+      exact hneu.2
+  · -- start step
+    have hbeh := hbesucht hfn
+    have hpar : ∃ fuel rest, parseStruktur code (s.lokal c).pc fuel = some rest ∧
+        ∀ e ∈ rest, e ∈ tab := by
+      rcases hbeh with h | h
+      · exact h
+      · rw [h] at hpc
+        cases Option.some.inj hpc
+    obtain ⟨fuel, rest, hrest, hsub⟩ := hpar
+    -- the end position for the pushed continuation
+    have hende : code[(s.lokal c).pc + 1]? = some .ende := by
+      cases fuel with
+      | zero =>
+          simp only [parseStruktur] at hrest
+          have hne : code[(s.lokal c).pc]? ≠ none := by
+            rw [hpc]
+            exact Option.some_ne_none _
+          rw [if_neg hne] at hrest
+          cases hrest
+      | succ fuel =>
+          exact starte_ende_pos hpc hrest
+    -- case on the start checks
+    simp only [Befehl.auswerten] at hact
+    -- halt leaves preserve everything; prove the component equations per leaf
+    have halt_erhalt : ∀ (stopp : Abschluss),
+        s'.lokal c = (s.lokal c).halt stopp →
+        RahmenVollGut code tab haupt (s'.lokal c) := by
+      intro stopp hhalt
+      have hpc_eq : (s'.lokal c).pc = (s.lokal c).pc := by rw [hhalt]; rfl
+      have hfn_eq : (s'.lokal c).funktion = (s.lokal c).funktion := by rw [hhalt]; rfl
+      have hst_eq : (s'.lokal c).fortsetzungen = (s.lokal c).fortsetzungen := by rw [hhalt]; rfl
+      have hfg_eq : (s'.lokal c).funktionen = (s.lokal c).funktionen := by rw [hhalt]; rfl
+      exact vollGut_gleiche hg hpc_eq hfn_eq hst_eq hfg_eq
+    by_cases hnod : ((s.lokal c).funktionen.map fun f => f.name.val).Nodup
+    · simp only [hnod, not_true, if_false] at hact
+      dsimp only at hact
+      cases hrek : (s.lokal c).funktionen.find? (fun f =>
+          !f.misstAbstieg && Funktion.rekursiv (s.lokal c).funktionen f) with
+      | none =>
+          dsimp only at hact
+          cases hbad : ((s.lokal c).funktionen.flatMap Funktion.ruft).find? (fun call =>
+              !(call.passt (s.lokal c).funktionen)) with
+          | none =>
+              dsimp only at hact
+              cases hfind : Funktion.finde (s.lokal c).funktionen name with
+              | none =>
+                  dsimp only at hact
+                  exact halt_erhalt _ rfl
+              | some target =>
+                  dsimp only at hact
+                  cases hentry : (s.lokal c).eintrittArgumente target.parameter with
+                  | none =>
+                      dsimp only at hact
+                      exact halt_erhalt _ rfl
+                  | some entry =>
+                      dsimp only at hact
+                      -- successful entry: push the recorded target frame
+                      have hmem_tgt : target ∈ (s.lokal c).funktionen := by
+                        simp only [Funktion.finde] at hfind
+                        exact List.mem_of_find?_eq_some hfind
+                      have hpred_tgt : (fun f => f.name.val == name.val) target = true := by
+                        simp only [Funktion.finde] at hfind
+                        exact List.find?_some (p := fun f => f.name.val == name.val) hfind
+                      have hval_tgt : target.name.val = name.val := beq_iff_eq.mp hpred_tgt
+                      have hentry_fg : entry.funktionen = (s.lokal c).funktionen :=
+                        eintrittArgumente_funktionen hentry
+                      obtain ⟨start, len, htabmem, hadr⟩ := hfgut target hmem_tgt
+                      -- the pushed continuation returns to the end
+                      have hkont_top : TopKont code
+                          ⟨(s.lokal c).pc + 1, (s.lokal c).temp, (s.lokal c).lokale,
+                            (s.lokal c).zaehler, (s.lokal c).obergrenzen,
+                            (s.lokal c).funktion, (s.lokal c).mass, none⟩ := by
+                        refine ⟨?_, ?_⟩
+                        · rw [hfn]
+                        · exact hende
+                      -- ruf internal check
+                      by_cases hrufhalt : ((⟨(s.lokal c).pc + 1, (s.lokal c).temp,
+                          (s.lokal c).lokale, (s.lokal c).zaehler, (s.lokal c).obergrenzen,
+                          (s.lokal c).funktion, (s.lokal c).mass, none⟩ : Fortsetzung) ::
+                          (s.lokal c).fortsetzungen).any
+                        (fun k => (k.funktion.map Subtype.val) == some name.val) &&
+                        !target.misstAbstieg
+                      · -- recursion guard halts
+                        simp only [hrufhalt, ite_true] at hact
+                        dsimp only at hact
+                        exact halt_erhalt _ rfl
+                      · simp only [hrufhalt, ite_false] at hact
+                        dsimp only at hact
+                        -- new frame components from the pushed call
+                        have hnew_eq : s'.lokal c =
+                            { (s.lokal c) with pc := target.adresse,
+                              temp := fun _slot => none,
+                              lokale := [],
+                              zaehler := fun _slot => none,
+                              obergrenzen := fun _slot => none,
+                              fortsetzungen := (⟨(s.lokal c).pc + 1, (s.lokal c).temp,
+                                (s.lokal c).lokale, (s.lokal c).zaehler, (s.lokal c).obergrenzen,
+                                (s.lokal c).funktion, (s.lokal c).mass, none⟩ : Fortsetzung) ::
+                                (s.lokal c).fortsetzungen,
+                              funktion := some name, mass := none } := by
+                          rw [hact]
+                          rfl
+                        -- body nonempty gives positive length
+                        have hbody_ne : koerperVon code target.name ≠ [] := by
+                          obtain ⟨last, rest, hrev, _⟩ := hfakten.rueck _ htabmem
+                          intro hempty
+                          rw [hempty] at hrev
+                          simp only [List.reverse_nil] at hrev
+                          cases hrev
+                        have hlen_pos : 0 < len := by
+                          have h1 : (koerperVon code target.name).length ≥ 1 :=
+                            List.length_pos_of_ne_nil hbody_ne
+                          have h2 : (koerperVon code target.name).length ≤ len := by
+                            simp only [koerperVon]
+                            rw [htab]
+                            simp only [Option.bind_some]
+                            -- take len has length ≤ len
+                            exact List.length_take_le _ _
+                          omega
+                        have hfind_eq : tab.find? (fun e => decide (e.1.val = name.val)) =
+                            some (target.name, start, len) := by
+                          have hval2 : (target.name, start, len).1.val = name.val := by
+                            show target.name.val = name.val
+                            exact hval_tgt
+                          exact tab_find_hit hnodup htabmem hval2
+                        refine ⟨?_, ?_, ?_, ?_⟩
+                        · refine ⟨?_, ?_, ?_⟩
+                          · intro hnone
+                            -- new funktion is some name
+                            have : (s'.lokal c).funktion = some name := by rw [hnew_eq]
+                            rw [this] at hnone
+                            cases hnone
+                          · intro f hf
+                            have hf2 : (s'.lokal c).funktion = some name := by rw [hnew_eq]
+                            rw [hf2] at hf
+                            cases Option.some.inj hf
+                            refine ⟨target.name, start, len, ?_, ?_, ?_⟩
+                            · rw [← hval_tgt]
+                              exact hfind_eq
+                            · omega
+                            · omega
+                          · -- stack length 1 + 1
+                            have hstlen : (s'.lokal c).fortsetzungen.length = 2 := by
+                              rw [hnew_eq]
+                              simp only [List.length_cons]
+                              have : (s.lokal c).fortsetzungen = [] := hgut.1 hfn
+                              rw [this]
+                              rfl
+                            omega
+                        · -- definitions preserved through entry and call
+                          have h1 : (s'.lokal c).funktionen = (s.lokal c).funktionen := by
+                            rw [hnew_eq]
+                          rw [h1]
+                          exact hfgut
+                        · -- stack shape by target name
+                          by_cases htn : name.val = haupt.val
+                          · left
+                            refine ⟨htn, ?_⟩
+                            have hsteq : (s'.lokal c).fortsetzungen =
+                                [⟨(s.lokal c).pc + 1, (s.lokal c).temp, (s.lokal c).lokale,
+                                  (s.lokal c).zaehler, (s.lokal c).obergrenzen,
+                                  (s.lokal c).funktion, (s.lokal c).mass, none⟩] := by
+                              rw [hnew_eq]
+                              have : (s.lokal c).fortsetzungen = [] := hgut.1 hfn
+                              rw [this]
+                            rw [hsteq]
+                            exact ⟨_, rfl, hkont_top⟩
+                          · right
+                            refine ⟨htn, ?_⟩
+                            left
+                            have hsteq : (s'.lokal c).fortsetzungen =
+                                [⟨(s.lokal c).pc + 1, (s.lokal c).temp, (s.lokal c).lokale,
+                                  (s.lokal c).zaehler, (s.lokal c).obergrenzen,
+                                  (s.lokal c).funktion, (s.lokal c).mass, none⟩] := by
+                              rw [hnew_eq]
+                              have : (s.lokal c).fortsetzungen = [] := hgut.1 hfn
+                              rw [this]
+                            rw [hsteq]
+                            exact ⟨_, rfl, hkont_top⟩
+                        · intro hnone
+                          have : (s'.lokal c).funktion = some name := by rw [hnew_eq]
+                          rw [this] at hnone
+                          cases hnone
+          | some bad =>
+              dsimp only at hact
+              exact halt_erhalt _ rfl
+      | some f =>
+          dsimp only at hact
+          exact halt_erhalt _ rfl
+    · simp only [hnod, not_false, if_true] at hact
+      dsimp only at hact
+      exact halt_erhalt _ rfl
+  · -- end step halts in place
+    have hpc_eq : (s'.lokal c).pc = (s.lokal c).pc := by rw [hact]; rfl
+    have hfn_eq : (s'.lokal c).funktion = (s.lokal c).funktion := by rw [hact]; rfl
+    have hst_eq : (s'.lokal c).fortsetzungen = (s.lokal c).fortsetzungen := by rw [hact]; rfl
+    have hfg_eq : (s'.lokal c).funktionen = (s.lokal c).funktionen := by rw [hact]; rfl
+    exact vollGut_gleiche hg hpc_eq hfn_eq hst_eq hfg_eq
+
+end Gabbro.Core.Annahme.Klausel.Wirkung
