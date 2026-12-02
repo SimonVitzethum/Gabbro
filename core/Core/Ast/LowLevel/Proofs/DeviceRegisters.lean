@@ -297,8 +297,9 @@ theorem register_regelSicher : RegisterRegelSicherAussage := by
           cases aktion with
           | verbrauche =>
             have hgleich : next.verbraucht c' = vor.verbraucht c' := by
-              have e1 : next.verbraucht c' = zwischen.verbraucht c' := by rw [zustand]
-              have e2 : zwischen.verbraucht c' = middle.verbraucht c' :=
+              have e1 : next.verbraucht c' = (middle.verbrauche c).verbraucht c' := by
+                rw [zustand]
+              have e2 : (middle.verbrauche c).verbraucht c' = middle.verbraucht c' :=
                 Function.update_of_ne (Ne.symm heq) _ _
               have e3 : middle.verbraucht c' = vor.verbraucht c' := congrFun rahmen.verbraucht c'
               exact e1.trans (e2.trans e3)
