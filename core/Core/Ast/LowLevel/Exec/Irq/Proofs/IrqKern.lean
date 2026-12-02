@@ -205,7 +205,7 @@ theorem irqRegelSicher (k : Katalog) (op : IrqInstruction) :
   have ohneAbsturz : ¬ Absturz (⟨[], []⟩ : SchrittSpur Nat UInt8) := List.not_mem_nil
   have wirkungen : NeueWirkungen vor (frame.advance c vor) (⟨[], []⟩ : SchrittSpur Nat UInt8) [] :=
     Or.inr ⟨ohneAbsturz, (List.append_nil _).symm⟩
-  have hverb : (frame.advance c vor).verbraucht = vor.verbraucht := execute.1.verbraucht
+  have hverb : (frame.advance c vor).verbraucht = vor.verbraucht := irqute.1.verbraucht
   refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, fun ordered => ordered, ?_, ?_, ?_⟩
   · intro i actor access recorded _
     cases recorded
