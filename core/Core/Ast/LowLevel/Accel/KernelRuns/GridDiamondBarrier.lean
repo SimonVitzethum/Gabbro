@@ -268,8 +268,7 @@ theorem gridDiamond_branch_groupBarrier (dispatch : AccelDispatchState)
           isClusterBarrier instr = true)) :
     ∃ (mid : GridState),
       GridStep dispatch spaceOf ⟨gridSetLane lanes i laneA', mem⟩ mid
-        (.groupBarrier grp)
-        (groupBarrierEvents (gridSetLane lanes i laneA') grp) ∧
+        (.groupBarrier grp) (groupBarrierEvents lanes grp) ∧
       GridStep dispatch spaceOf
         ⟨lanes.map (gridGroupAdvance dispatch grp), mem⟩ mid
         (.branchStep i) [] := by
@@ -433,19 +432,23 @@ theorem gridDiamond_groupBarrier_groupBarrier (dispatch : AccelDispatchState)
     groupBarrierEvents_map_adv lanes grp₁ grp₂ hgrp₁₂ dispatch
   refine ⟨⟨((lanes.map (gridGroupAdvance dispatch grp₁)).map
       (gridGroupAdvance dispatch grp₂)), mem⟩, ?_, ?_⟩
-  · have hs1 := GridStep.groupBarrier hex₂' hall₂'
-      (rfl : (lanes.map (gridGroupAdvance dispatch grp₁)).map
-        (gridGroupAdvance dispatch grp₂) =
-        (lanes.map (gridGroupAdvance dispatch grp₁)).map
-          (gridGroupAdvance dispatch grp₂))
-    rw [hmark₂] at hs1
+  · have hs1 : GridStep dispatch spaceOf
+        ⟨lanes.map (gridGroupAdvance dispatch grp₁), mem⟩
+        ⟨(lanes.map (gridGroupAdvance dispatch grp₁)).map
+          (gridGroupAdvance dispatch grp₂), mem⟩
+        (.groupBarrier grp₂) (groupBarrierEvents lanes grp₂) := by
+      have hs := GridStep.groupBarrier hex₂' hall₂' rfl
+      rw [hmark₂] at hs
+      exact hs
     exact hs1
-  · have hs2 := GridStep.groupBarrier hex₁' hall₁'
-      (rfl : (lanes.map (gridGroupAdvance dispatch grp₂)).map
-        (gridGroupAdvance dispatch grp₁) =
-        (lanes.map (gridGroupAdvance dispatch grp₂)).map
-          (gridGroupAdvance dispatch grp₁))
-    rw [hmark₁] at hs2
+  · have hs2 : GridStep dispatch spaceOf
+        ⟨lanes.map (gridGroupAdvance dispatch grp₂), mem⟩
+        ⟨(lanes.map (gridGroupAdvance dispatch grp₂)).map
+          (gridGroupAdvance dispatch grp₁), mem⟩
+        (.groupBarrier grp₁) (groupBarrierEvents lanes grp₁) := by
+      have hs := GridStep.groupBarrier hex₁' hall₁' rfl
+      rw [hmark₁] at hs
+      exact hs
     have hcomm := gridGroupAdvance_map_comm lanes dispatch grp₁ grp₂ hne
     rw [hcomm] at hs2
     exact hs2
