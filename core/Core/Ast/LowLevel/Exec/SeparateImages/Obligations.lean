@@ -35,7 +35,7 @@ def SepElaborateAussage : Prop :=
 /-- Rule 1: the assignment covers every item exactly once, in declaration order. -/
 def SepAssignAussage : Prop :=
   ∀ prog : SepProgram, assignOk prog = true →
-    (prog.allItems.map (fun item => item.val)).Nodup ∧
+    nodupVals (prog.allItems.map (fun item => item.val)) = true ∧
     prog.assign.map (fun entry => entry.1.val) =
       prog.allItems.map (fun item => item.val)
 
