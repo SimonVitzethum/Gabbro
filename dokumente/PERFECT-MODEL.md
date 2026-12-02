@@ -1256,16 +1256,18 @@ outside, and where a row shares a timing cell the model shows the channel instea
 Devices: the hardware's hash is an instruction (`hash`), the measurement unit folds with it, and the
 translation engine's protocol is proved from its code (`translation_region_guarded`: a region is reached
 only behind a nonzero table entry). A and B agree on what a context loses: a freed or quarantined handle
-leaves the context's handles in A as it does in B. Open beside `M₀`: the remaining declarations (budgets,
-limits, labels, outside parties, clearance) come from the elaboration of the language and are as faithful
-as it is; the proof of `ARunsAreBExecutionsAussage` (`Trusted/Proofs/AB/Reading`: every crash-free run of A that
-keeps A's guarantees, read event by event, is an execution of B of the same code); the reading and the
-statement are fixed, and preparing them aligned A and B wherever the statement would have been false
-(lost handles, shared handles, answers to outside parties and to contexts that do not run, contexts that
-run once, picks of no handle, nonces of erased cells); its proof runs in three parts: every edge of
-synchronisation of the reading points forward (well-formedness), B's runtime axioms over the reading, and
-a simulation that every context follows its thread; protocol theorems for the devices
-beyond the translation engine. The compiler and the bridge to
+leaves the context's handles in A as it does in B. B admits every run of A: `aRunsAreBExecutions`
+(`Trusted/Proofs/AB/Run/Theorem`, on the standard axioms) proves that every crash-free run of A that keeps A's
+guarantees, read event by event (`Trusted/Proofs/AB/Reading`), is an execution of B of the same code under the
+same hardware choice: the reading is well formed, satisfies B's runtime (fresh and disjoint cells, real and
+coherent reads, exclusive locks, answered questions), every context of the program follows its thread in B
+from its entry and acts only after its spawn, and every outside party only receives answers and writes as B
+allows. Both sides state the same discipline: a question reaches its answer by hand-over, an allocation reuses
+a base only where the cell is freed, a comparison goes through usable handles, a protection changes only the
+handle it is applied to, a nonce is read without synchronisation, and equal answers authorise alike. Open
+beside `M₀`: the remaining declarations (budgets, limits, labels, outside parties, clearance) come from the
+elaboration of the language and are as faithful as it is; protocol theorems for the devices beyond the
+translation engine. The compiler and the bridge to
 machine code are not part of the model.
 
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;

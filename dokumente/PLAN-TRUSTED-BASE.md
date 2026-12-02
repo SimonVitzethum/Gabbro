@@ -125,7 +125,11 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    (`LibAB/Devices`, structural profiles proved from the code), labels that follow the data into sends,
    hold-time limits, B's memory limits (`MemoryWithin`, refutable), a crash restarting every context in B,
    and the guard on the shape of a goal theorem.
-10. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+10. **B admits every run of A.** Done: `aRunsAreBExecutions` (`Proofs/AB`): every crash-free run of A that
+   keeps A's guarantees, read event by event, is an execution of B of the same code under the same hardware
+   choice (well-formed reading, B's runtime, every context's thread, spawn before every event, outside
+   parties as B allows).
+11. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
