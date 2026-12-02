@@ -277,7 +277,13 @@ public meta def pinTableMid3 : Array (Name × UInt64) :=
   (`Gabbro.Core.Sicherheit.WriterContrast.WriterScopeNichtTrivialAussage, 17283787549725804386),
   (`Gabbro.Core.Sicherheit.WriterContrast.WriterScopeRejectedAussage, 1368050949075228351),
   (`Gabbro.Core.Sicherheit.WriterEnterAussage, 347853071570974778),
-  (`Gabbro.Core.Sicherheit.WriterExitAussage, 14651505269769683044)
+  (`Gabbro.Core.Sicherheit.WriterExitAussage, 14651505269769683044),
+  (`Gabbro.Core.Ast.Semantik.LaderSetztSlotNullAussage, 505088832161972414),
+  (`Gabbro.Core.Ast.Semantik.SlotBildSicherAussage, 14343146551945896746),
+  (`Gabbro.Core.Ast.Semantik.SlotBildSicherVorgangAussage, 9091662346763742133),
+  (`Gabbro.Core.Ast.Semantik.SlotErstleseNullAussage, 16161856372922871916),
+  (`Gabbro.Core.Ast.Semantik.SlotNullWortAussage, 6731948281364600275),
+  (`Gabbro.Core.Ast.Semantik.SlotObjekteAkzeptiertAussage, 9425053929312818491)
 ]
 
 end Gabbro.Core.Waechter
