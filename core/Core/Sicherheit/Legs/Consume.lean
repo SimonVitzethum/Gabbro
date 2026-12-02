@@ -144,7 +144,7 @@ theorem consumeUseCurrent (c : Nat) (asked : List Nat) (prior : List Ref.Msg)
   · have hnil : (prior.filter fun m => m.qid = a.qid) = [] := by
       rw [List.filter_eq_nil_iff]
       intro m mem h
-      exact fresh m mem (of_decide_eq_true h)
+      exact fresh m mem (decide_eq_true_eq.mp h)
     have hsingle : ([a].filter fun m => m.qid = a.qid) = [a] :=
       List.filter_cons_of_pos (decide_eq_true rfl)
     have hfilter : ((prior ++ [a]).filter fun m => m.qid = a.qid) = [a] := by
