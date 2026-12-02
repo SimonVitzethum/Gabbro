@@ -18,7 +18,9 @@ theorem perfBodyWrites_append_eq_nil_iff (a b : PerfBody) :
   | nil =>
       constructor
       · intro h
-        exact ⟨rfl, by simpa [perfBodyWrites] using h⟩
+        constructor
+        · simp only [perfBodyWrites]
+        · simpa [perfBodyWrites] using h
       · intro h
         rcases h with ⟨_, hb⟩
         simpa [perfBodyWrites] using hb
