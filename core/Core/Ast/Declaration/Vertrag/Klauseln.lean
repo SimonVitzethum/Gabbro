@@ -58,7 +58,7 @@ def inducWort : InduktionsPrinzip → List Char
 
 theorem inducWort_inj {p p' : InduktionsPrinzip} (same : inducWort p = inducWort p') :
     p = p' := by
-  cases p <;> cases p' <;> first | rfl | exact absurd same (by decide)
+  cases p <;> cases p' <;> first | rfl | exact absurd same (by intro h; cases h)
 
 /-- A bare word never continues an expression: contract keywords and kept names
     terminate the preceding condition or measure expression. -/

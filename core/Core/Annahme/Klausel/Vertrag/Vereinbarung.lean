@@ -58,7 +58,7 @@ theorem evalTerm_agree (E1 E2 : Env) (u : Term) (hok : intTermOk u)
   | intLit _ => exact rfl
   | intVar j =>
       simp only [evalTerm, fVT] at hagree ⊢
-      have hmem : j ∈ [j] := by simp
+      have hmem : j ∈ [j] := List.mem_singleton.mpr rfl
       rw [hagree j hmem]
   | oldIntVar _ => exact hok.elim
   | intAdd a b iha ihb =>

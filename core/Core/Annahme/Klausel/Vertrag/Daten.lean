@@ -105,7 +105,7 @@ theorem slotsAb_mem (m n k : Nat) : k ∈ slotsAb m n ↔ m ≤ k ∧ k < m + n 
   induction n generalizing m k with
   | zero =>
       simp only [slotsAb, List.not_mem_nil, Nat.add_zero]
-      exact iff_of_false (by simp) (by rintro ⟨hle, hlt⟩; omega)
+      exact iff_of_false (fun h => h) (by rintro ⟨hle, hlt⟩; omega)
   | succ n ih =>
       simp only [slotsAb, List.mem_cons]
       constructor
