@@ -1,5 +1,7 @@
 module
 
+public import Core.Annahme.Klausel.Wirkung.Aufruf
+public import Core.Annahme.Klausel.Wirkung.Formen
 public import Core.Annahme.Klausel.Wirkung.Invarianten
 
 @[expose] public section
