@@ -58,34 +58,52 @@ theorem gridSingleStep_branch_rest (dispatch : AccelDispatchState)
             rw [hs] at h
             cases h
 
-/-- The exact outcome of a branch step at any memory. -/
-theorem gridSingleStep_branch_outcome (dispatch : AccelDispatchState)
+/-- The exact outcome of a taken branch step at any memory. -/
+theorem gridSingleStep_branchTrue_outcome (dispatch : AccelDispatchState)
     (spaceOf : Nat → AccelMemClass) (lane : GridLane) (mem : Nat → Nat)
     (cond : BranchCondition) (thenB elseB : PerfBody) (u : Bool)
     (tail : GridRest)
-    (hrest : lane.rest = ((.branch cond thenB elseB, u) :: tail)) :
+    (hrest : lane.rest = ((.branch cond thenB elseB, u) :: tail))
+    (hside : perfCondHolds cond lane.state = true) :
     gridSingleStep dispatch spaceOf lane mem =
-      some ({ id := lane.id, state := lane.state, rest := (((if perfCondHolds cond lane.state then thenB else elseB).map fun stmt => (stmt, (u && cond.uniform))) ++ tail) }, none, [], mem) := by
-  cases hside : perfCondHolds cond lane.state with
-  | true =>
-      have haux := gridSingleStepAux_restBranch dispatch spaceOf lane.id
-        lane.state cond thenB elseB u tail mem hside
-      rw [← hrest] at haux
-      have hs := gridSingleStep_ofAux dispatch spaceOf lane mem _ _ _ _ _
-        haux
-      rw [if_pos hside]
-      exact hs
-  | false =>
-      have hneg : ¬ (perfCondHolds cond lane.state = true) := fun heq => by
-        rw [hside] at heq
-        cases heq
-      have haux := gridSingleStepAux_restBranchFalse dispatch spaceOf
-        lane.id lane.state cond thenB elseB u tail mem hside
-      rw [← hrest] at haux
-      have hs := gridSingleStep_ofAux dispatch spaceOf lane mem _ _ _ _ _
-        haux
-      rw [if_neg hneg]
-      exact hs
+      some ({ id := lane.id, state := lane.state,
+        rest := ((thenB.map fun stmt => (stmt, (u && cond.uniform))) ++ tail) },
+        none, [], mem) := by
+  have haux := gridSingleStepAux_restBranch dispatch spaceOf lane.id
+    lane.state cond thenB elseB u tail mem hside
+  rw [← hrest] at haux
+  have hs := gridSingleStep_ofAux dispatch spaceOf lane mem _ _ _ _ _ haux
+  have hif : ((if perfCondHolds cond lane.state then thenB else elseB).map
+      fun stmt => (stmt, (u && cond.uniform))) =
+      thenB.map fun stmt => (stmt, (u && cond.uniform)) := by
+    rw [if_pos hside]
+  rw [hif] at hs
+  exact hs
+
+/-- The exact outcome of an untaken branch step at any memory. -/
+theorem gridSingleStep_branchFalse_outcome (dispatch : AccelDispatchState)
+    (spaceOf : Nat → AccelMemClass) (lane : GridLane) (mem : Nat → Nat)
+    (cond : BranchCondition) (thenB elseB : PerfBody) (u : Bool)
+    (tail : GridRest)
+    (hrest : lane.rest = ((.branch cond thenB elseB, u) :: tail))
+    (hside : perfCondHolds cond lane.state = false) :
+    gridSingleStep dispatch spaceOf lane mem =
+      some ({ id := lane.id, state := lane.state,
+        rest := ((elseB.map fun stmt => (stmt, (u && cond.uniform))) ++ tail) },
+        none, [], mem) := by
+  have haux := gridSingleStepAux_restBranchFalse dispatch spaceOf
+    lane.id lane.state cond thenB elseB u tail mem hside
+  rw [← hrest] at haux
+  have hs := gridSingleStep_ofAux dispatch spaceOf lane mem _ _ _ _ _ haux
+  have hif : ((if perfCondHolds cond lane.state then thenB else elseB).map
+      fun stmt => (stmt, (u && cond.uniform))) =
+      elseB.map fun stmt => (stmt, (u && cond.uniform)) := by
+    have hneg : ¬ (perfCondHolds cond lane.state = true) := fun heq => by
+      rw [hside] at heq
+      cases heq
+    rw [if_neg hneg]
+  rw [hif] at hs
+  exact hs
 
 /-- Read events only depend on the read buffers. -/
 theorem gridReadsMap_eq (bufs : List Nat) (id : KernelLaneId)
