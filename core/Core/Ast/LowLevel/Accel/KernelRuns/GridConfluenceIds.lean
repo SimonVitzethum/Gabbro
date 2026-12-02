@@ -199,9 +199,9 @@ theorem gridSingleStep_some_op_eq (dispatch : AccelDispatchState)
 theorem gridGroupAdvance_id (dispatch : AccelDispatchState) (grp : Nat)
     (lane : GridLane) :
     (gridGroupAdvance dispatch grp lane).id = lane.id := by
-  unfold gridGroupAdvance
   cases hbar : laneBarrierInstr lane with
-  | none => rfl
+  | none =>
+      rw [gridGroupAdvance_none dispatch grp lane hbar]
   | some instr =>
       have heq := gridGroupAdvance_eq dispatch grp lane instr hbar
       rw [heq]
@@ -214,9 +214,9 @@ theorem gridGroupAdvance_id (dispatch : AccelDispatchState) (grp : Nat)
 theorem gridDeviceAdvance_id (dispatch : AccelDispatchState)
     (lane : GridLane) :
     (gridDeviceAdvance dispatch lane).id = lane.id := by
-  unfold gridDeviceAdvance
   cases hbar : laneBarrierInstr lane with
-  | none => rfl
+  | none =>
+      rw [gridDeviceAdvance_none dispatch lane hbar]
   | some instr =>
       have heq := gridDeviceAdvance_eq dispatch lane instr hbar
       rw [heq]
@@ -261,14 +261,17 @@ theorem gridSingleStep_id (dispatch : AccelDispatchState)
     gridSingleStep dispatch spaceOf lane mem = some (lane', ostep, evs, mem') →
     lane'.id = lane.id := by
   intro h
-  unfold gridSingleStep at h
   cases hres : gridSingleStepAux dispatch spaceOf lane.id lane.state
       lane.rest mem with
   | none =>
-      simp only [hres] at h
+      have hnone := gridSingleStep_ofNoneAux dispatch spaceOf lane mem hres
+      rw [hnone] at h
+      cases h
   | some res =>
       rcases res with ⟨s', r', o', e', m'⟩
-      simp only [hres] at h
+      have hs := gridSingleStep_ofAux dispatch spaceOf lane mem s' r' o'
+        e' m' hres
+      rw [hs] at h
       cases h
       rfl
 
