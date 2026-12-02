@@ -97,8 +97,7 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                     -- unfold ruf now that entry is good; resolve known finde
                     simp only [Rahmen.ruf, hfind2]
                     -- ruf arguments (runtime values may refuse)
-                    -- unfold ruf and resolve finde first, so casing substitutes
-                    simp only [Rahmen.ruf, hfind2]
+                    unfold Rahmen.ruf
                     cases hargs2 : entry.rufArgumente 0 target.parameter target.parameter with
                     | none =>
                         -- refused arguments halt
