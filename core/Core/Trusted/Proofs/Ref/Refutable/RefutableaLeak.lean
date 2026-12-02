@@ -26,7 +26,7 @@ theorem LeakFree_independent :
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let cell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
-      layout := fun _ => none, exec := false }
+      layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [allocStep, endStep], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
@@ -37,12 +37,22 @@ theorem LeakFree_independent :
       simp only [List.mem_cons]
       left
       trivial
-    have hne := h1 cap hcap cell (by rfl) (by rfl)
+    have hne := h1 cap hcap cell rfl (by rfl)
     exact hne rfl
   · apply allSteps_double_of
-    · intro b x hm hl
-      change none = some x at hm
-      cases hm
+    · constructor
+      · intro b x hm hl
+        change none = some x at hm
+        cases hm
+      · intro off ty w hl
+        simp only at hl
+        by_cases hoff : off < 1
+        · simp only [hoff, ite_true] at hl
+          injection hl with hp
+          cases hp
+          omega
+        · simp only [hoff, ite_false] at hl
+          cases hl
     · trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
