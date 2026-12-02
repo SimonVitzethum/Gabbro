@@ -43,21 +43,39 @@ theorem replicate_x_namePart (n : Nat) : ∀ c ∈ List.replicate n 'x', isNameP
     intro c mem
     simp only [List.replicate_succ, List.mem_cons] at mem
     cases mem with
-    | inl eq => subst eq; decide
+    | inl eq =>
+      subst eq
+      apply Or.inl
+      apply Or.inl
+      apply Or.inl
+      simp only [Char.le_def, UInt32.le_iff_toNat_le, UInt32.reduceToNat]
+      decide
     | inr mem => exact ih c mem
 
-/-- The unknown ABI word spells `abi_` followed by `n` `x` characters. -/
+/-- The unknown ABI word spells `abi_` followed by `x` characters. -/
 def unbekanntAbiWort (n : Nat) : PrintedToken :=
-  word 'a' ("bi_".toList ++ List.replicate n 'x') (by decide) (by
+  word 'a' ("bi_".toList ++ List.replicate (100 + n) 'x') (by
+    apply Or.inl
+    apply Or.inl
+    simp only [Char.le_def, UInt32.le_iff_toNat_le, UInt32.reduceToNat]
+    decide) (by
     intro c mem
     cases List.mem_append.mp mem with
     | inl h =>
       simp only [List.mem_cons, List.not_mem_nil] at h
       rcases h with rfl | rfl | rfl
-      · decide
-      · decide
-      · decide
-    | inr h => exact replicate_x_namePart n c h)
+      · apply Or.inl
+        apply Or.inl
+        apply Or.inl
+        simp only [Char.le_def, UInt32.le_iff_toNat_le, UInt32.reduceToNat]
+        decide
+      · apply Or.inl
+        apply Or.inl
+        apply Or.inl
+        simp only [Char.le_def, UInt32.le_iff_toNat_le, UInt32.reduceToNat]
+        decide
+      · exact Or.inl (Or.inr rfl)
+    | inr h => exact replicate_x_namePart (100 + n) c h)
 
 /-- The ABI description spells as its name: a known row name for the five pinned
     rows, `abi_…` for any other trap form. The name is the name of the ABI
