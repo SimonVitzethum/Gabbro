@@ -291,8 +291,11 @@ theorem groupBarrierEvents_setLane_outside (lanes : List GridLane) (i : Nat)
   | cons head tail ih =>
       cases i with
       | zero =>
-          simp only [gridGetLane] at hget
-          cases hget
+          have heq : head = old := by
+            simp only [gridGetLane] at hget
+            cases hget
+            rfl
+          rw [← heq] at hold
           simp only [gridSetLane]
           have hxn : ¬ (x.id.group = grp ∧
               laneBarrierAux x.rest ≠ none) := fun hc => hx hc.1
@@ -315,14 +318,12 @@ theorem gridStep_preserves_distinct (dispatch : AccelDispatchState)
     GridStep dispatch spaceOf g g' lbl evs → gridIdsDistinct g'.lanes := by
   intro hdist hstep
   cases hstep with
-  | @single g i lane lane' step evsA memA hget hstep =>
-      have hid : lane'.id = lane.id :=
-        gridSingleStep_id _ _ _ _ _ _ _ _ hstep
-      exact gridIdsDistinct_set g.lanes i lane lane' hdist hget hid
-  | @branch g i lane lane' memA hget hstep =>
-      have hid : lane'.id = lane.id :=
-        gridSingleStep_id _ _ _ _ _ _ _ _ hstep
-      exact gridIdsDistinct_set g.lanes i lane lane' hdist hget hid
+  | single hget hstep =>
+      have hid := gridSingleStep_id _ _ _ _ _ _ _ _ hstep
+      exact gridIdsDistinct_set _ _ _ _ hdist hget hid
+  | branch hget hstep =>
+      have hid := gridSingleStep_id _ _ _ _ _ _ _ _ hstep
+      exact gridIdsDistinct_set _ _ _ _ hdist hget hid
   | groupBarrier hex hall heq =>
       rw [heq]
       exact gridIdsDistinct_map _ _ (gridGroupAdvance_id dispatch _) hdist
