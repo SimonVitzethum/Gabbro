@@ -12,35 +12,26 @@ open Gabbro.Core.Ast.LowLevel.PerfCells
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
 open Gabbro.Core.Katalog
 
-theorem gridConflict_noWriteLeft {e₁ e₂ : KernelMemEvent}
-    (h : e₁.isWrite = false) : ¬ gridConflict e₁ e₂ := by
+theorem gridConflict_noWrites {e₁ e₂ : KernelMemEvent}
+    (h1 : e₁.isWrite = false) (h2 : e₂.isWrite = false) :
+    ¬ gridConflict e₁ e₂ := by
   intro hc
   rcases hc with ⟨_, _, _, _, hw⟩
   cases hw with
-  | inl h1 =>
-      have h1' := h1
-      rw [h] at h1'
-      cases h1'
-  | inr h2 =>
-      cases h2
-
-theorem gridConflict_noWriteRight {e₁ e₂ : KernelMemEvent}
-    (h : e₂.isWrite = false) : ¬ gridConflict e₁ e₂ := by
-  intro hc
-  rcases hc with ⟨_, _, _, _, hw⟩
-  cases hw with
-  | inl h1 =>
-      cases h1
-  | inr h2 =>
-      have h2' := h2
-      rw [h] at h2'
-      cases h2'
+  | inl hw1 =>
+      have hw1' := hw1
+      rw [h1] at hw1'
+      cases hw1'
+  | inr hw2 =>
+      have hw2' := hw2
+      rw [h2] at hw2'
+      cases hw2'
 
 theorem gridEventsRaceFree_of_noWrites (evs : List KernelMemEvent)
     (h : ∀ e ∈ evs, e.isWrite = false) :
     gridEventsRaceFree evs := by
-  intro e₁ h₁ e₂ _h₂
-  exact gridConflict_noWriteLeft (h e₁ h₁)
+  intro e₁ hm₁ e₂ hm₂
+  exact gridConflict_noWrites (h e₁ hm₁) (h e₂ hm₂)
 
 theorem groupBarrierEvents_noWrites (lanes : List GridLane) (grp : Nat) :
     ∀ e ∈ groupBarrierEvents lanes grp, e.isWrite = false := by
