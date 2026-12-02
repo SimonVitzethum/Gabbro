@@ -66,6 +66,7 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
           have hplanEq := (List.cons.inj hplan).1
           have hakt0 : (b.plan (s.lokal c) 0).aktion = .intern := by
             rw [Befehl.plan_lokal_ruf b hkl]
+            rfl
           obtain ⟨hrahmen, hlesen, hsperren, v, fuehrt, hfolge, hnext⟩ := haus
           rw [hplanEq, hakt0] at fuehrt
           generalize spur.aussen = evs at fuehrt
@@ -79,7 +80,9 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
               rw [hnext]
               simp only [Befehl.nach, Zustand.lokal, Function.update_of_ne hd]
             · rw [hnext]
+              rfl
             · rw [hnext]
+              rfl
         exact key _ _ himpl haus
 
 /-- The head instruction determines the code position. -/
