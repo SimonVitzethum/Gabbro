@@ -94,7 +94,9 @@ theorem sepDispatchChecks_clean : ∀ dispatch slots argSigs exec retired device
         | some _ =>
           simp only [harg, hcode, hargs] at hrest
           obtain ⟨hrest4, hnoalias⟩ := Bool.and_eq_true_iff.mp hrest
-          obtain ⟨_, _, _, _⟩ := hrest4
+          obtain ⟨hrest3, hlive⟩ := Bool.and_eq_true_iff.mp hrest4
+          obtain ⟨hrest2, hsig⟩ := Bool.and_eq_true_iff.mp hrest3
+          obtain ⟨_, _⟩ := Bool.and_eq_true_iff.mp hrest2
           exact of_decide_eq_true hnoalias
 
 /-- No dispatch executes code whose region is still mapped writable. -/
@@ -247,12 +249,9 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             · intro mod' region' image' hmem
               simp only [List.mem_cons] at hmem
               rcases hmem with hmem | hmem
-              · have h1 : mod' = mod := congrArg Prod.fst hmem
-                have h2 : region' = region :=
+              · have h2 : region' = region :=
                   congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmem
-                have h3 : image' = image :=
-                  congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmem
-                rw [h1, h2, h3]
+                rw [h2]
                 have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
                     (.published auth pub)).authorities := by
                   have h1 : ((m.exec.revokeAliases region).commit
@@ -274,7 +273,7 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
               simp only [List.mem_cons] at hs
               rcases hs with hseq | hs
               · intro hcon
-                rw [hseq] at hcon ⊢
+                rw [hseq] at hcon
                 have horigEq : slot.origin = some mod :=
                   of_decide_eq_true horigin
                 have heq : mod = mod' := Option.some_inj.mp (by rw [horigEq] at hcon; exact hcon)
@@ -285,12 +284,11 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             · intro mod' region' image' hmem
               simp only [List.mem_cons] at hmem
               rcases hmem with hmem | hmem
-              · have h1 : mod' = mod := congrArg Prod.fst hmem
-                have h2 : region' = region :=
+              · have h2 : region' = region :=
                   congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmem
                 have h3 : image' = image :=
                   congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmem
-                rw [h1, h2, h3]
+                rw [h2, h3]
                 exact hfmt
               · exact hc4 mod' region' image' hmem
           | refusedWritableAlias _ =>
@@ -435,12 +433,9 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
             rcases hmem with hmem | hmem
-            · have h1 : mod' = mod := congrArg Prod.fst hmem
-              have h2 : region' = region :=
+            · have h2 : region' = region :=
                 congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmem
-              have h3 : image' = image :=
-                congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmem
-              rw [h1, h2, h3]
+              rw [h2]
               have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
                   (.published auth pub)).authorities := by
                 have h1 : ((m.exec.revokeAliases region).commit
@@ -480,12 +475,11 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
             rcases hmem with hmem | hmem
-            · have h1 : mod' = mod := congrArg Prod.fst hmem
-              have h2 : region' = region :=
+            · have h2 : region' = region :=
                 congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmem
               have h3 : image' = image :=
                 congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmem
-              rw [h1, h2, h3]
+              rw [h2, h3]
               exact hfmt
             · simp only [List.mem_filter] at hmem
               exact hc4 mod' region' image' hmem.1
