@@ -492,10 +492,9 @@ carrier with generated `ops` is not placed in `dma` (`R001`).
   not derivable (`R004`); one place at two writable parameters falls at `R007`.
 * **`noalias`.** A writable pointer parameter of an *internal* function the checker holds the
   whole call of (not `pub`, called from a body of the unit, address never taken, effects naming
-  nothing but its own pointer parameters) is emitted `noalias` — resting on `R014` (proved as
-  `r014_ruf_rahmen` in `grammatik/Grammatik/Logik/Vertraege/Objekt/ObjektWurzel.lean`) and on the
-  decided `requires` of `R015`; `noalias` is emitted only from decided facts. The decidable
-  emission rule is a judgment of the model (PERFECT-MODEL §8.3 item 9).
+  nothing but its own pointer parameters) is emitted `noalias` — resting on the root rule `R014`
+  and the decided `requires` of `R015`, both decisions of the model in `core/` (PERFECT-MODEL §8.3
+  item 9); `noalias` is emitted only from decided facts.
 
 Lifetimes and a general borrow checker are not built on purpose; a fragment that needs one is
 booked as a fifth-mechanism finding rather than smuggled in. Design record:
