@@ -313,10 +313,15 @@ theorem seitenGestalt (p : Plattform) :
     p.ziel.page.bitsProStufe.sum + p.ziel.pageShift = p.ziel.virtualBits := by
   cases p <;> simp only [Plattform.ziel] <;> exact ⟨rfl, rfl⟩
 
-inductive SystemEntry where
-  | syscall
-  | svc
-  | ecall
+/-- Neutral entry mechanism of one row: the command form that traps from the
+    unprivileged caller into the kernel, with the privilege change it performs.
+    Argument and result registers live in `SystemAbi`. A new architecture is a
+    new row of this data, never a new constructor; the former instruction names
+    remain nowhere. -/
+structure EintrittMechanismus where
+  befehlsForm : Nat
+  quellPrivileg : AnkunftPrivileg
+  zielPrivileg : AnkunftPrivileg
   deriving DecidableEq, Repr
 
 /-- Register indices of the Linux register convention. The service number is separate from arguments. -/
@@ -324,13 +329,13 @@ structure SystemAbi where
   number : Nat
   arguments : List Nat
   result : Nat
-  entry : SystemEntry
+  eintritt : EintrittMechanismus
   deriving DecidableEq, Repr
 
 def Plattform.systemAbi : Plattform → SystemAbi
-  | .x86_64 => ⟨0, [7, 6, 2, 10, 8, 9], 0, .syscall⟩
-  | .aarch64 => ⟨8, [0, 1, 2, 3, 4, 5], 0, .svc⟩
-  | .riscv64 => ⟨17, [10, 11, 12, 13, 14, 15], 10, .ecall⟩
+  | .x86_64 => ⟨0, [7, 6, 2, 10, 8, 9], 0, ⟨0, .benutzer, .kern⟩⟩
+  | .aarch64 => ⟨8, [0, 1, 2, 3, 4, 5], 0, ⟨1, .benutzer, .kern⟩⟩
+  | .riscv64 => ⟨17, [10, 11, 12, 13, 14, 15], 10, ⟨2, .benutzer, .kern⟩⟩
 
 def SystemAbi.gut (abi : SystemAbi) (z : ZielDaten) : Prop :=
   abi.arguments.Nodup ∧ abi.number ∉ abi.arguments ∧
@@ -343,5 +348,29 @@ theorem systemAbi_gut (p : Plattform) : p.systemAbi.gut p.ziel := by
     simp only [List.nodup_cons, List.nodup_nil, List.mem_cons, List.not_mem_nil, Nat.reduceEqDiff,
       false_or, not_false_eq_true, false_imp_iff, imp_true_iff, true_and, and_true] <;>
     (repeat' apply And.intro) <;> omega
+
+/-- The entry mechanism of each row: the x86 row traps with command form 0, the
+    AArch64 row with form 1, the RISC-V row with form 2, every one from the
+    unprivileged caller into the kernel. The forms are pairwise distinct, as the
+    former instruction names were. -/
+def SystemEintrittAussage : Prop :=
+  Plattform.x86_64.systemAbi.eintritt = ⟨0, .benutzer, .kern⟩ ∧
+  Plattform.aarch64.systemAbi.eintritt = ⟨1, .benutzer, .kern⟩ ∧
+  Plattform.riscv64.systemAbi.eintritt = ⟨2, .benutzer, .kern⟩ ∧
+  Plattform.x86_64.systemAbi.eintritt.befehlsForm ≠
+    Plattform.aarch64.systemAbi.eintritt.befehlsForm ∧
+  Plattform.x86_64.systemAbi.eintritt.befehlsForm ≠
+    Plattform.riscv64.systemAbi.eintritt.befehlsForm ∧
+  Plattform.aarch64.systemAbi.eintritt.befehlsForm ≠
+    Plattform.riscv64.systemAbi.eintritt.befehlsForm
+
+theorem systemEintritt : SystemEintrittAussage := by
+  refine ⟨rfl, rfl, rfl, by omega, by omega, by omega⟩
+
+/-- The premises of the entry description hold jointly on the x86 row: its
+    register convention is wellformed and its mechanism traps with form 0. -/
+theorem systemEintritt_erfuellbar :
+    ∃ abi : SystemAbi, abi.gut Plattform.x86_64.ziel ∧ abi.eintritt = ⟨0, .benutzer, .kern⟩ :=
+  ⟨Plattform.x86_64.systemAbi, systemAbi_gut _, rfl⟩
 
 end Gabbro.Core.Katalog

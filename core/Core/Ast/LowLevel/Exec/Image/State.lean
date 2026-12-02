@@ -25,10 +25,12 @@ inductive PlacementDecision where
   | refusedAlignment (placement : Placement)
 
 /-- The compiler's image record: the declaration with its resolved entry sizes and placements. No
-    machine address is invented by the program; every one here comes from the declaration. -/
+    machine address is invented by the program; every one here comes from the declaration.
+    The format is neutral row data, decided identically on every row. -/
 structure ImageRecord where
   name : Identifier
-  format : ImageFormat
+  format : Bildbeschreibung
+  bekannt : format ∈ bekannteFormate
   entries : List ImageEntry
   placements : List Placement
 
@@ -45,7 +47,7 @@ inductive ImageDecision where
 /-- `LayoutOk` of a declaration: every entry fits the format, names and placed addresses are unique,
     and every placement is aligned. This is a Boolean decision over the declaration. -/
 def ImageRecord.layoutOk (record : ImageRecord) : Bool :=
-  record.entries.all record.format.entryFits &&
+  record.entries.all record.format.eintragPasst &&
     (record.entries.map (fun entry => entry.name.val)).eraseDups.length ==
       record.entries.length &&
     (record.entries.filterMap ImageEntry.address).eraseDups.length ==
@@ -56,8 +58,8 @@ def ImageRecord.layoutOk (record : ImageRecord) : Bool :=
       (!(placement.alignment == 0)) && placement.address % placement.alignment == 0)
 
 def ImageRecord.decide (record : ImageRecord) : ImageDecision :=
-  match record.entries.find? (fun entry => record.format.entryFits entry = false) with
-  | some entry => .entryTooLarge entry (record.format.sizeLimit.getD 0)
+  match record.entries.find? (fun entry => record.format.eintragPasst entry = false) with
+  | some entry => .entryTooLarge entry (record.format.groessenSchranke.getD 0)
   | none =>
     if (record.entries.map (fun entry => entry.name.val)).eraseDups.length == record.entries.length then
       if (record.entries.filterMap ImageEntry.address).eraseDups.length ==

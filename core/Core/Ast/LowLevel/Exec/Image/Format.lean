@@ -1,21 +1,13 @@
 module
 
 public import Core.Ast.LowLevel.Syntax
+public import Core.Katalog.Ziel
 
 @[expose] public section
 
 namespace Gabbro.Core.Ast.LowLevel
 
-open Gabbro.Core.Text
-
-/-- Image formats named by an image declaration. The format selects the header the compiler writes
-    and, where the format is bounded, the largest item that fits. -/
-inductive ImageFormat where
-  | uefi
-  | bootSector
-  | flash
-  | elf
-  deriving DecidableEq, Repr
+open Gabbro.Core.Text Gabbro.Core.Katalog
 
 /-- Where a placement decision puts an item. -/
 inductive PlacementKind where
@@ -30,36 +22,40 @@ structure ImageEntry where
   size : Nat
   address : Option Nat
 
-def ImageFormat.name : ImageFormat → String
-  | .uefi => "uefi"
-  | .bootSector => "boot_sector"
-  | .flash => "flash"
-  | .elf => "elf"
+/-- The executable format rows an image declaration spells. New architectures add rows
+    of `Bildbeschreibung` data; the declaration spells the row name. -/
+def bekannteFormate : List Bildbeschreibung := [elfBild, uefiBild, bootSektorBild, flashBild]
 
-def ImageFormat.token : ImageFormat → Token
-  | .uefi => keyword "uefi"
-  | .bootSector => keyword "boot_sector"
-  | .flash => keyword "flash"
-  | .elf => keyword "elf"
+/-- The size bound of one format row: the boot-sector row holds at most 510 bytes
+    per entry before its signature; every other known row is unbounded. The bound
+    belongs to the named row, never to an architecture. -/
+def Bildbeschreibung.groessenSchranke (b : Bildbeschreibung) : Option Nat :=
+  if b.name == "boot_sector" then some 510 else none
 
-def ImageFormat.print : ImageFormat → PrintedToken
-  | .uefi => lowWord 'u' "efi"
-  | .bootSector => lowWord 'b' "oot_sector"
-  | .flash => lowWord 'f' "lash"
-  | .elf => lowWord 'e' "lf"
-
-/-- The identity of the header the compiler emits for the format. A bounded format carries its
-    limit: a boot sector holds at most 510 bytes before its signature. -/
-def ImageFormat.sizeLimit : ImageFormat → Option Nat
-  | .uefi => none
-  | .bootSector => some 510
-  | .flash => none
-  | .elf => none
-
-def ImageFormat.entryFits (format : ImageFormat) (entry : ImageEntry) : Bool :=
-  match format.sizeLimit with
+def Bildbeschreibung.eintragPasst (b : Bildbeschreibung) (eintrag : ImageEntry) : Bool :=
+  match b.groessenSchranke with
   | none => true
-  | some limit => entry.size ≤ limit
+  | some schranke => eintrag.size ≤ schranke
+
+/-- Every known format row carries a known name: the declaration spells only these. -/
+theorem formatName_bekannt (b : Bildbeschreibung) (h : b ∈ bekannteFormate) :
+    b.name = "elf" ∨ b.name = "uefi" ∨ b.name = "flash" ∨ b.name = "boot_sector" := by
+  simp only [bekannteFormate, List.mem_cons, List.not_mem_nil, false_or] at h
+  rcases h with rfl | rfl | rfl | rfl
+  · exact Or.inl rfl
+  · exact Or.inr (Or.inl rfl)
+  · exact Or.inr (Or.inr (Or.inl rfl))
+  · exact Or.inr (Or.inr (Or.inr rfl))
+
+theorem formatName_unbekannt (b : Bildbeschreibung) (h : b ∈ bekannteFormate)
+    (h1 : ¬ b.name = "elf") (h2 : ¬ b.name = "uefi") (h3 : ¬ b.name = "flash")
+    (h4 : ¬ b.name = "boot_sector") : False := by
+  have known := formatName_bekannt b h
+  rcases known with h | h | h | h
+  · exact (h1 h).elim
+  · exact (h2 h).elim
+  · exact (h3 h).elim
+  · exact (h4 h).elim
 
 def PlacementKind.token : PlacementKind → Token
   | .below => keyword "below"
@@ -69,8 +65,16 @@ def PlacementKind.print : PlacementKind → PrintedToken
   | .below => lowWord 'b' "elow"
   | .at => lowWord 'a' "t"
 
-theorem ImageFormat.name_injective : Function.Injective ImageFormat.name := by
-  intro a b same
-  cases a <;> cases b <;> simp only [ImageFormat.name, String.reduceEq] at same ⊢
+/-- The per-row size bounds, now over neutral format data: the boot-sector row is
+    bounded by 510 bytes per entry, every other known row is unbounded. This is the
+    former format table, decided identically on every row. -/
+def BildformatSchrankenAussage : Prop :=
+  bootSektorBild.groessenSchranke = some 510 ∧
+  elfBild.groessenSchranke = none ∧
+  uefiBild.groessenSchranke = none ∧
+  flashBild.groessenSchranke = none
+
+theorem bildformatSchranken : BildformatSchrankenAussage := by
+  refine ⟨rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.Ast.LowLevel

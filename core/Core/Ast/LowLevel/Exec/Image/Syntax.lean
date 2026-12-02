@@ -6,7 +6,7 @@ public import Core.Ast.LowLevel.Exec.Image.Format
 
 namespace Gabbro.Core.Ast.LowLevel
 
-open Gabbro.Core.Text
+open Gabbro.Core.Text Gabbro.Core.Katalog
 
 /-- Image declaration, placement and code publication (§4.9). Each form is decided; the run-time
     publication form carries an explicit refusal, so no form can halt the program. -/
@@ -17,11 +17,12 @@ inductive ImageForm where
   deriving DecidableEq
 
 /-- Leaves of the image sub-tree. The three forms are declarations or decisions about code; none of
-    them names an instruction, a cell or a target row. -/
+    them names an instruction, a cell or a target row. The declaration spells a known
+    format row by name and carries the row; the checker decides over the row data. -/
 inductive ImageTree : ImageForm → Type where
-  /-- `image name format f { entry e [at addr] … }`. -/
-  | imageDecl (name : Identifier) (format : ImageFormat) (entries : List ImageEntry) :
-      ImageTree .imageDecl
+  /-- `image name format ROW { entry e [at addr] … }`, where `ROW` names a known format row. -/
+  | imageDecl (name : Identifier) (format : Bildbeschreibung) (bekannt : format ∈ bekannteFormate)
+      (entries : List ImageEntry) : ImageTree .imageDecl
   /-- `place item below|at address aligned alignment;`. -/
   | place (item : Identifier) (kind : PlacementKind) (address alignment : Nat) : ImageTree .place
   /-- `make executable code on cores K;`. -/
@@ -41,8 +42,29 @@ theorem printOpenBrace_value : printOpenBrace.value = openBrace := by rfl
 
 theorem printCloseBrace_value : printCloseBrace.value = closeBrace := by rfl
 
-theorem imageFormat_print_token (format : ImageFormat) : format.print.value = format.token := by
-  cases format <;> rfl
+/-- The spelled word of a known format row. The row data is open, but the declaration
+    spells only known row names; an unknown name is refused by the membership proof. -/
+def formatWort (format : Bildbeschreibung) (bekannt : format ∈ bekannteFormate) : PrintedToken :=
+  if _h1 : format.name = "elf" then lowWord 'e' "lf"
+  else if _h2 : format.name = "uefi" then lowWord 'u' "efi"
+  else if _h3 : format.name = "flash" then lowWord 'f' "lash"
+  else if _h4 : format.name = "boot_sector" then lowWord 'b' "oot_sector"
+  else False.elim (formatName_unbekannt format bekannt _h1 _h2 _h3 _h4)
+
+theorem imageFormat_print_bekannt (format : Bildbeschreibung) (bekannt : format ∈ bekannteFormate) :
+    (formatWort format bekannt).value = keyword format.name := by
+  by_cases h1 : format.name = "elf"
+  · simp only [formatWort, h1, dite_true, lowWord_value, keyword, String.reduceToList]
+  · by_cases h2 : format.name = "uefi"
+    · simp only [formatWort, h1, h2, dite_true, dite_false, lowWord_value, keyword,
+        String.reduceToList]
+    · by_cases h3 : format.name = "flash"
+      · simp only [formatWort, h1, h2, h3, dite_true, dite_false, lowWord_value, keyword,
+          String.reduceToList]
+      · by_cases h4 : format.name = "boot_sector"
+        · simp only [formatWort, h1, h2, h3, h4, dite_true, dite_false, lowWord_value, keyword,
+            String.reduceToList]
+        · exact (formatName_unbekannt format bekannt h1 h2 h3 h4).elim
 
 theorem placementKind_print_token (kind : PlacementKind) : kind.print.value = kind.token := by
   cases kind <;> rfl
@@ -86,8 +108,9 @@ theorem imageEntries_production_print : ∀ entries : List ImageEntry,
       printSemicolon_value]
 
 def ImageTree.printPieces : ImageTree form → List PrintedToken
-  | .imageDecl name format entries =>
-    [lowWord 'i' "mage", name.print, lowWord 'f' "ormat", format.print, printOpenBrace] ++
+  | .imageDecl name format bekannt entries =>
+    [lowWord 'i' "mage", name.print, lowWord 'f' "ormat", formatWort format bekannt,
+      printOpenBrace] ++
       imageEntriesPrintPieces entries ++ [printCloseBrace, printSemicolon]
   | .place item kind address alignment =>
     [lowWord 'p' "lace", item.print, kind.print, printInteger address,
@@ -99,8 +122,8 @@ def ImageTree.printPieces : ImageTree form → List PrintedToken
 /-- Exact productions over canonical tokens. Entry sizes are resolved from the compiler's record, so
     the spelling carries only the name and the optional address. -/
 def ImageTree.production : ImageTree form → List Token → Prop
-  | .imageDecl name format entries => fun tokens =>
-    tokens = [keyword "image", .word name.val, keyword "format", format.token, openBrace] ++
+  | .imageDecl name format _ entries => fun tokens =>
+    tokens = [keyword "image", .word name.val, keyword "format", keyword format.name, openBrace] ++
       imageEntriesProduction entries ++ [closeBrace, semicolon]
   | .place item kind address alignment => fun tokens =>
     tokens = [keyword "place", .word item.val, kind.token, .natural address,
@@ -117,10 +140,10 @@ def ImageTree.print (tree : ImageTree form) : RawText := PrintedToken.render tre
 theorem imageTree_production_print (tree : ImageTree form) :
     tree.production (tree.printPieces.map PrintedToken.value) := by
   cases tree with
-  | imageDecl name format entries =>
+  | imageDecl name format bekannt entries =>
     simp only [ImageTree.production, ImageTree.printPieces, imageEntries_production_print,
       List.map_append, List.map_cons, List.map_nil, lowWord_value, identifier_print_value,
-      imageFormat_print_token, printOpenBrace_value, printCloseBrace_value, printSemicolon_value,
+      imageFormat_print_bekannt, printOpenBrace_value, printCloseBrace_value, printSemicolon_value,
       keyword, String.reduceToList]
   | place item kind address alignment =>
     simp only [ImageTree.production, ImageTree.printPieces, List.map_cons, List.map_nil,

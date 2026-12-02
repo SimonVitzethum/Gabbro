@@ -166,7 +166,7 @@ private theorem wideZul : wideE.ZulStart wideEnv wideStart := by
           cases hdev
           simp only [Plattform.virtio, GeraeteDaten.window, Strecke.getrennt]
           omega
-      | bios | uefi | psci | sbi | hosted | cProcess =>
+      | hosted | cProcess | firmware _name =>
           change none = some d at hdev
           cases hdev
     · rcases hr with hEq | hr
@@ -184,7 +184,7 @@ private theorem wideZul : wideE.ZulStart wideEnv wideStart := by
             cases hdev
             simp only [Plattform.virtio, GeraeteDaten.window, Strecke.getrennt]
             omega
-        | bios | uefi | psci | sbi | hosted | cProcess =>
+        | hosted | cProcess | firmware _name =>
             change none = some d at hdev
             cases hdev
       · cases hr

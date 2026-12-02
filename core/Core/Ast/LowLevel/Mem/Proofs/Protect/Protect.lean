@@ -91,7 +91,7 @@ private theorem satRegionOk (extent : Strecke)
       change some satK.plattform.virtio = some d at hdev
       cases hdev
       exact hsep
-  | bios | uefi | psci | sbi | hosted | cProcess =>
+  | hosted | cProcess | firmware _name =>
       change none = some d at hdev
       cases hdev
 

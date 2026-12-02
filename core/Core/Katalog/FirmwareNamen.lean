@@ -22,21 +22,10 @@ def FirmwareZeile.name : FirmwareZeile → String
   | .sbi => "sbi"
 
 def FirmwareZeile.endpunkt : FirmwareZeile → Endpunkt
-  | .biosServices => .bios
-  | .uefi210 => .uefi
-  | .psci => .psci
-  | .sbi => .sbi
-
-def DienstAbi.name : DienstAbi → String
-  | .biosInterrupt => "bios_int"
-  | .efiX64 => "uefi_x64"
-  | .efiAapcs => "uefi_aapcs"
-  | .psciSmc => "psci_smc"
-  | .sbiEcall => "sbi_ecall"
-
-theorem DienstAbi.name_injective : Function.Injective DienstAbi.name := by
-  intro a b same
-  cases a <;> cases b <;> simp only [DienstAbi.name, String.reduceEq] at same ⊢
+  | .biosServices => .firmware "bios"
+  | .uefi210 => .firmware "uefi"
+  | .psci => .firmware "psci"
+  | .sbi => .firmware "sbi"
 
 theorem FirmwareZeile.name_injective : Function.Injective FirmwareZeile.name := by
   intro a b same

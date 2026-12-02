@@ -28,17 +28,17 @@ inductive Zeile where
   deriving DecidableEq, Repr
 
 /-- Hardware device endpoints answer as silicon: only they may fix answers besides the OS row.
-    Firmware endpoints (bios, uefi, psci, sbi), foreign callers (cProcess) and the hosted
+    Firmware rows (named `firmware` rows), foreign callers (`cProcess`) and the hosted
     endpoint itself are not hardware devices. -/
 def isHardwareEndpoint : Endpunkt → Bool
   | .uart | .virtio => true
-  | .bios | .uefi | .psci | .sbi | .hosted | .cProcess => false
+  | .hosted | .cProcess | .firmware _name => false
 
 theorem isHardwareEndpoint_uart : isHardwareEndpoint .uart = true := rfl
 
 theorem isHardwareEndpoint_virtio : isHardwareEndpoint .virtio = true := rfl
 
-theorem isHardwareEndpoint_firmware_sbi : isHardwareEndpoint .sbi = false := rfl
+theorem isHardwareEndpoint_firmware_sbi : isHardwareEndpoint (.firmware "sbi") = false := rfl
 
 theorem isHardwareEndpoint_fremdprozess : isHardwareEndpoint .cProcess = false := rfl
 
@@ -56,7 +56,7 @@ theorem isOsZeile_os : isOsZeile .os = true := rfl
 
 theorem isOsZeile_hosted : isOsZeile (.endpoint .hosted) = true := rfl
 
-theorem isOsZeile_firmware_sbi : isOsZeile (.endpoint .sbi) = false := by decide
+theorem isOsZeile_firmware_sbi : isOsZeile (.endpoint (.firmware "sbi")) = false := by decide
 
 theorem isOsZeile_geraet_uart : isOsZeile (.endpoint .uart) = false := by decide
 
@@ -64,9 +64,9 @@ def ZielZeilen : List Zeile := [.target, .cores, .interrupts, .mmu, .nativeFloat
 
 def Plattform.endpunkte (p : Plattform) : List Endpunkt :=
   match p with
-  | .x86_64 => [.uart, .virtio, .hosted, .cProcess, .bios, .uefi]
-  | .aarch64 => [.uart, .virtio, .hosted, .cProcess, .uefi, .psci]
-  | .riscv64 => [.uart, .virtio, .hosted, .cProcess, .sbi]
+  | .x86_64 => [.uart, .virtio, .hosted, .cProcess, .firmware "bios", .firmware "uefi"]
+  | .aarch64 => [.uart, .virtio, .hosted, .cProcess, .firmware "uefi", .firmware "psci"]
+  | .riscv64 => [.uart, .virtio, .hosted, .cProcess, .firmware "sbi"]
 
 /-- Approved duration rows, in hardware cycles. The current platforms have no reviewed maxima. -/
 def Plattform.dauerZeilen : Plattform → List Zeile
@@ -105,7 +105,7 @@ def wirdFixiert (k : Katalog) (q : Frage) : Prop :=
   (k.enthaelt (.endpoint q.endpoint) ∧ isHardwareEndpoint q.endpoint = true) ∨
     (q.endpoint = .hosted ∧ (k.enthaelt .os ∨ k.enthaelt (.endpoint .hosted)))
 
-theorem wirdFixiert_firmware_sbi (k : Katalog) (q : Frage) (eq : q.endpoint = .sbi) :
+theorem wirdFixiert_firmware_sbi (k : Katalog) (q : Frage) (eq : q.endpoint = .firmware "sbi") :
     ¬ wirdFixiert k q := by
   intro h
   cases h with
@@ -145,8 +145,8 @@ theorem Plattform.zeilen_nodup (p : Plattform) : p.zeilen.Nodup := by
       Plattform.zufallZeilen,
       List.append_nil, List.cons_append, List.nil_append,
       List.map_cons, List.map_nil, List.nodup_cons, List.nodup_nil, List.mem_cons, List.not_mem_nil,
-      reduceCtorEq, Zeile.endpoint.injEq, Zeile.zufall.injEq,
-      false_or, not_false_eq_true, true_and]
+      reduceCtorEq, Zeile.endpoint.injEq, Zeile.zufall.injEq, Endpunkt.firmware.injEq,
+      String.reduceEq, false_or, not_false_eq_true, true_and]
 
 theorem Plattform.katalog_wohlgeformt (p : Plattform) : KatalogWohlgeformt p.katalog :=
   ⟨p.zeilen_nodup, fun _ h => List.mem_append_left _ h, fun _ h => h,

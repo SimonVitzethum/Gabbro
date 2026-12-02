@@ -90,7 +90,7 @@ theorem environmentUnit_erfuellbar : EnvironmentUnitErfuellbarAussage := by
     decide)
   let entry : Decl [] [] := .function mainName mainName_direct [] none
     (fun _ h => (List.not_mem_nil h).elim) none (.braces .done) .nil (fun h => nomatch h) none
-  let args : EnvironmentArgs := ⟨name, .biosInterrupt, .biosServices, [], .step entry .done, true⟩
+  let args : EnvironmentArgs := ⟨name, ⟨0⟩, .biosServices, [], .step entry .done, true⟩
   let E := environmentUnitForm.einheit .x86_64 args
   have image : E.bild.gueltig E.katalog.plattform.ziel := by
     refine ⟨List.Mem.head _, ?_, ?_⟩
@@ -109,7 +109,7 @@ theorem environmentUnit_erfuellbar : EnvironmentUnitErfuellbarAussage := by
   have allowed : zugelassen .x86_64 .unit args.unit := by
     refine ⟨?_, rfl⟩
     change ([name.val] : List RawText).Nodup ∧
-      ∀ e ∈ [(name, DienstAbi.biosInterrupt, FirmwareZeile.biosServices)],
+      ∀ e ∈ [(name, ⟨0⟩, FirmwareZeile.biosServices)],
         e.2.2.zugelassen Plattform.x86_64.katalog e.2.1
     refine ⟨List.nodup_singleton _, ?_⟩
     intro e present
@@ -120,13 +120,13 @@ theorem environmentUnit_erfuellbar : EnvironmentUnitErfuellbarAussage := by
   have accepted : Akzeptiert E := by
     refine Fragment.akzeptiert_ohne_bedarf _ _ rfl ?_ ?_
     · intro b present
-      change b ∈ [.waehleUmgebung name .biosInterrupt .biosServices,
+      change b ∈ [.waehleUmgebung name ⟨0⟩ .biosServices,
         .definiere mainName [] none 0 3 false [] none, .blockEnde 0, .rueckVoid, .starte mainName, .ende] at present
       simp only [List.mem_cons, List.not_mem_nil, or_false] at present
       rcases present with same | same | same | same | same | same <;> cases same <;>
         first | exact Or.inl rfl | exact Or.inr (Or.inl rfl)
     · intro b present frame
-      change b ∈ [.waehleUmgebung name .biosInterrupt .biosServices,
+      change b ∈ [.waehleUmgebung name ⟨0⟩ .biosServices,
         .definiere mainName [] none 0 3 false [] none, .blockEnde 0, .rueckVoid, .starte mainName, .ende] at present
       simp only [List.mem_cons, List.not_mem_nil, or_false] at present
       rcases present with same | same | same | same | same | same <;> cases same <;> rfl
