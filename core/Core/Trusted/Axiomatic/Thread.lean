@@ -178,11 +178,6 @@ inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → Nat) (ha
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       code.instr t.pc = some .stop → (∀ p ∈ evs, ∃ m, p.2 = .recv c m) →
       Thread x code dur hashf c t ((i, .endCtx c) :: evs)
-  /-- The context ends and is started again by a later spawn: it follows the code from its entry. -/
-  | respawn {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
-      code.instr t.pc = some .stop →
-      (∃ sp c₀ d, x.event sp = some (.spawn c₀ c d) ∧ Hb x i sp ∧ ∀ p ∈ evs, Hb x sp p.1) →
-      Thread x code dur hashf c (TCtl.init code c) evs → Thread x code dur hashf c t ((i, .endCtx c) :: evs)
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code dur hashf c t evs → Thread x code dur hashf c t ((i, .recv c m) :: evs)
@@ -215,7 +210,7 @@ def ExecutionOf (code : Code) (dur : Instr → Nat → Nat) (hashf : Nat → Nat
   ∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code dur hashf c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧
-    (outside c = true → ∀ p ∈ evs, ∃ h e, p.2 = .access h e none 0 ∧ e.kind = .write ∧ e.order = .rlx ∧
-      e.label = 0 ∧ (conf c = true → x.Holds c h p.1))
+    (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ ∃ h e, p.2 = .access h e none 0 ∧
+      e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (conf c = true → x.Holds c h p.1))
 
 end Gabbro.Core.Axiomatic

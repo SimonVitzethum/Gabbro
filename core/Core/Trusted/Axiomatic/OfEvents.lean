@@ -29,6 +29,7 @@ def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) : Execution where
     (∃ c c' p, evs[i]? = some (.mark c p) ∧ evs[j]? = some (.require c' p)) ∨
     (∃ c d h a e, evs[i]? = some (.grant c d h a) ∧ evs[j]? = some e ∧ e.ctx = d) ∨
     ((∃ e, evs[i]? = some e) ∧ evs[j]? = some .crash) ∨
+    (∃ c d h e, evs[i]? = some (.share c d h) ∧ evs[j]? = some e ∧ e.ctx = d) ∨
     ∃ (c : Ctx) (h : Handle) (d sz a : Nat) (c2 : Ctx) (b s g o l : Nat) (k : CellKind) (p du : Nat),
       evs[i]? = some (.free c h d) ∧
       (∃ (c' : Ctx) (o' l' : Nat) (k' : CellKind) (p' d' : Nat),
