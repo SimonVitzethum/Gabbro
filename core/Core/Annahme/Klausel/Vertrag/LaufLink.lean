@@ -345,7 +345,7 @@ theorem brauchtVCInstanz_some (m n : Nat) (argTerms : List Term) (φ : Formula)
       | true =>
           simp only [hg] at h
           obtain rfl := Option.some_inj.mp h
-          exact ⟨ψ, hers, hg, rfl⟩
+          exact ⟨ψ, rfl, hg, rfl⟩
 
 /-- A translated precondition carries its guards. -/
 theorem brauchtFormel_some {scope : Scope} (parameters : List (Parameter scope))
@@ -373,7 +373,7 @@ theorem brauchtFormel_some {scope : Scope} (parameters : List (Parameter scope))
           | true =>
               simp only [hg] at h
               obtain rfl := Option.some_inj.mp h
-              exact ((Bool.and_eq_true_iff.mp hg).1, (Bool.and_eq_true_iff.mp hg).2)
+              exact Bool.and_eq_true_iff.mp hg
 
 /-- A decided condition is valid. -/
 theorem entscheidetGueltig_gueltig (φ : Formula) (h : entscheidetGueltig φ = true) :
