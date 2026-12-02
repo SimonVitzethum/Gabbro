@@ -16,8 +16,8 @@ open Gabbro.Core.Ref
 theorem runRaceFree_not_racefree : ¬ RaceFree runRaceFree := by
   intro h
   have hne : (1 : Nat) ≠ 0 := by omega
-  have hrace := h 3 4 ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0⟩ none 0
-    ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none, 1, 0⟩ none 0 rfl rfl hne rfl
+  have hrace := h 3 4 ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0
+    ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0 rfl rfl hne rfl
     (Or.inr rfl) (Or.inl rfl)
   rcases hrace with hb | hb
   · exact runRaceFree_noHb34 hb

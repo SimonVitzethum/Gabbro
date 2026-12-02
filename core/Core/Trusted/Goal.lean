@@ -11,7 +11,8 @@ public import Core.Trusted.Ideal
   language therefore runs on both base machines itself: machine A executes the code operationally, machine
   B executes the same code as a set of event graphs, without A. The goal says, for every accepted program
   and every hardware choice its rows admit: every run of A satisfies every guarantee of A, every execution
-  in B satisfies every guarantee of B and the declared memory limits, the program refines its ideal run, and under fair hardware and host
+  in B satisfies every guarantee of B, the declared memory limits, the labels of stored data and the
+  clearance of outside parties, the program refines its ideal run, and under fair hardware and host
   OS a context of the program can always step until the run is final. The model is not degenerate. The
   hardware rows and the fairness of hardware and host are the only premises; the outside is free in both
   machines.
@@ -41,12 +42,15 @@ structure CodeModel where
   initDom : Program → Ctx → Domain
   /-- The hardware's duration of every instruction. -/
   dur : Hw → Instr → Nat
+  /-- The outside parties the hardware confines to the cells they hold (by an IOMMU or the host's memory
+      protection); every other outside party may write any cell. -/
+  confined : Hw → Ctx → Bool
   /-- The checker: a relation defined by rules. -/
   accepts : Program → Prop
 
 /-- A step of machine A running program `p` under hardware choice `h`. -/
 def CodeModel.step (M : CodeModel) (p : M.Program) (h : M.Hw) : Sys Ctl → Option CEv → Sys Ctl → Prop :=
-  CStep (M.code p) (M.decl p) (M.dur h)
+  CStep (M.code p) (M.decl p) (M.dur h) (M.confined h)
 
 /-- The start of program `p` on machine A. -/
 def CodeModel.init (M : CodeModel) (p : M.Program) : Sys Ctl := codeInit (M.code p) (M.initDom p)
@@ -78,8 +82,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rows p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
     RunGuarantees (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es)) ∧
   (∀ p h, M.accepts p → M.rows p h → ∀ x,
-    ExecutionOf (M.code p) (M.dur h) (M.decl p).outside (M.initDom p) x →
-    Consistent x (M.decl p).constDuration (M.decl p).budget ∧ MemoryWithin x (M.decl p).memLimit) ∧
+    ExecutionOf (M.code p) (M.dur h) (M.decl p).outside (M.confined h) (M.initDom p) x →
+    Consistent x (M.decl p).constDuration (M.decl p).budget ∧ MemoryWithin x (M.decl p).memLimit ∧
+      StoresWithinLabel x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧ SharesConfined x) ∧
   (∀ p h, M.accepts p → M.rows p h → IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∀ p h, M.accepts p → M.rows p h → M.fair p h → ∀ s, Reaches (M.step p h) (M.init p) s →
     ¬ CodeFinal (M.decl p) s → ∃ c r t, M.step p h s (some (.act c r)) t)

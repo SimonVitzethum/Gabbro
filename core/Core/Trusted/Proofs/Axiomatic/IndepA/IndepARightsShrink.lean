@@ -294,7 +294,9 @@ theorem runRightsShrink_not_rightsshrink : ¬ RightsShrink runRightsShrink := by
   have e2eq : runRightsShrink.event 2 = some (Ev.spawn 0 1 0) := rfl
   rcases hs with rfl | rfl | rfl
   · rcases hgives with ⟨size, owner, label, kind, purpose, dur, hev, _⟩ |
-      ⟨d, a, hev⟩ | ⟨h0', hev, _, _, _⟩
+      ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩
+    · rw [e0eq] at hev
+      cases hev
     · rw [e0eq] at hev
       cases hev
     · rw [e0eq] at hev
@@ -302,7 +304,7 @@ theorem runRightsShrink_not_rightsshrink : ¬ RightsShrink runRightsShrink := by
     · rw [e0eq] at hev
       cases hev
   · rcases hgives with ⟨size, owner, label, kind, purpose, dur, hev, _⟩ |
-      ⟨d, a, hev⟩ | ⟨h0', hev, _, _, _⟩
+      ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩
     · rw [e1eq] at hev
       cases hev
     · rw [e1eq] at hev
@@ -312,8 +314,12 @@ theorem runRightsShrink_not_rightsshrink : ¬ RightsShrink runRightsShrink := by
       omega
     · rw [e1eq] at hev
       cases hev
+    · rw [e1eq] at hev
+      cases hev
   · rcases hgives with ⟨size, owner, label, kind, purpose, dur, hev, _⟩ |
-      ⟨d, a, hev⟩ | ⟨h0', hev, _, _, _⟩
+      ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩
+    · rw [e2eq] at hev
+      cases hev
     · rw [e2eq] at hev
       cases hev
     · rw [e2eq] at hev

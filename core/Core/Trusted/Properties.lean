@@ -45,6 +45,7 @@ def Step.ctx : Step → Ctx
   | .persist c .. => c
   | .crash => 0
   | .clause c .. => c
+  | .share c .. => c
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
@@ -82,6 +83,16 @@ def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memory
 /-- Race freedom in the C11 sense over the events of the run. -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   ∀ i j, ¬ Race (init.after steps).events i j
+
+/-- No cell reaches an outside party above its clearance: a handle granted to an outside party names a
+    cell whose label the party may receive. -/
+def outsideClearAt (decl : Decl) (s : State) : Step → Prop
+  | .grant _ d cap _ => decl.outside d = true → (s.cells cap.loc).elim 0 Cell.label ≤ decl.clearance d
+  | .share _ d cap => decl.outside d = true → (s.cells cap.loc).elim 0 Cell.label ≤ decl.clearance d
+  | _ => True
+
+/-- Outside clearance in a run: every step satisfies `outsideClearAt` in the state before it. -/
+def OutsideCleared (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (outsideClearAt decl)
 
 /-- Faithful events: an access event belongs to the context that performs the step, and a read reports
     what it really reads. A read that names a write (`rf`) names an earlier write event to the same
@@ -123,9 +134,11 @@ def leakFreeAt (s : State) : Step → Prop
 /-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
 def LeakFree (init : State) (steps : Run) : Prop := AllSteps init steps leakFreeAt
 
-/-- No data flows down a channel: a send respects its channel label unless it is a declared release. -/
-def noDownFlowAt (_ : State) : Step → Prop
+/-- No data flows down: a send respects its channel label unless it is a declared release, and a write
+    stores no data of a higher label than the label of its cell. -/
+def noDownFlowAt (s : State) : Step → Prop
   | .send _ m channel released .. => released = true ∨ m.label ≤ channel
+  | .access _ via ev _ _ => ev.kind.writes = true → ev.label ≤ (s.cells via.loc).elim 0 Cell.label
   | _ => True
 
 /-- No downward flow in a run: every step satisfies `noDownFlowAt`. -/
@@ -160,9 +173,10 @@ def erasureAt (s : State) : Step → Prop
 /-- Erasure in a run: every step satisfies `erasureAt` in the state before it. -/
 def Erasure (init : State) (steps : Run) : Prop := AllSteps init steps erasureAt
 
-/-- Confinement: a grant passes only a handle that the granting context can use. -/
+/-- Confinement: a grant or a share passes only a handle that the giving context can use. -/
 def confinementAt (s : State) : Step → Prop
   | .grant c _ cap _ => Usable s c cap
+  | .share c _ cap => Usable s c cap
   | _ => True
 
 /-- Confinement in a run: every step satisfies `confinementAt` in the state before it. -/

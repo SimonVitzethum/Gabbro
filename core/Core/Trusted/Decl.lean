@@ -31,6 +31,8 @@ structure Decl where
   /-- The contexts that are outside parties (other software, peers, devices outside the image). The
       machine must let them act arbitrarily (`Realization.outsideFree`). -/
   outside : Ctx → Bool
+  /-- The highest label each outside party may receive, by a send or by a handle granted to it. -/
+  clearance : Ctx → Nat
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. -/

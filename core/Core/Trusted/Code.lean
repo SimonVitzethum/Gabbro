@@ -94,17 +94,17 @@ inductive Exec (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step
   | load (r : Reg) (k : Reg) (off : Reg) (order : Order) (ty : Nat) (width : Nat) :
       Exec s c l d (.load r k off order ty width)
         (some (.access c (l.cap k) ⟨c, .read, l.addr k off, order, s.word (l.addr k off),
-          readsFrom s (l.addr k off), width, ty⟩ none d))
+          readsFrom s (l.addr k off), width, ty, 0⟩ none d))
         (l.set r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next
   | store (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) (auth : Option Reg) :
       Exec s c l d (.store k off v order ty width auth)
-        (some (.access c (l.cap k) ⟨c, .write, l.addr k off, order, l.reg v, none, width, ty⟩
+        (some (.access c (l.cap k) ⟨c, .write, l.addr k off, order, l.reg v, none, width, ty, max (l.lab v) (l.lab off)⟩
           (auth.bind l.msg) d))
         l.next
   | swap (r : Reg) (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) :
       Exec s c l d (.swap r k off v order ty width)
         (some (.access c (l.cap k) ⟨c, .rmw, l.addr k off, order, l.reg v, readsFrom s (l.addr k off),
-          width, ty⟩ none d))
+          width, ty, max (l.lab v) (l.lab off)⟩ none d))
         (l.set r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next
   | fence (order : Order) : Exec s c l d (.fence order) (some (.fence c order)) l.next
   | send (qid : Reg) (payload : Reg) (label : Nat) (channel : Nat) (released : Bool) (auth : Option Reg) :
@@ -141,13 +141,18 @@ inductive Exec (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step
   | clause (id : Nat) : Exec s c l d (.clause id) (some (.clause c id)) l.next
   | msgPayload (r : Reg) (m : Reg) :
       Exec s c l d (.msgPayload r m) none (l.set r ((l.msg m).elim 0 Msg.payload) ((l.msg m).elim 0 Msg.label)).next
+  | share (k : Reg) (to : Reg) : Exec s c l d (.share k to) (some (.share c (l.reg to) (l.cap k))) l.next
+  | msgPresent (r : Reg) (m : Reg) :
+      Exec s c l d (.msgPresent r m) none (l.set r (if (l.msg m).isSome then 1 else 0) 0).next
 
 /-- The outside steps in state `s`: an answer to an asked question (any receiver, label and payload), a
-    relaxed write of an outside party through a writable handle it holds, a crash. -/
-def OutsideStep (decl : Decl) (s : State) : Step → Prop
+    relaxed write of an outside party, and a crash. A confined party (`conf`: its hardware row confines
+    it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds; an
+    unconfined party (a bus master without an IOMMU) writes any word of any cell. -/
+def OutsideStep (decl : Decl) (conf : Ctx → Bool) (s : State) : Step → Prop
   | .recv _ m => m.qid ∈ s.asked
-  | .access c cap ev a dur => decl.outside c = true ∧ Usable s c cap ∧ cap.write = true ∧
-      ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ a = none ∧ dur = 0
+  | .access c cap ev a dur => decl.outside c = true ∧ (conf c = true → Usable s c cap ∧ cap.write = true) ∧
+      ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0
   | .crash => True
   | _ => False
 
@@ -171,16 +176,25 @@ def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
   | .crash => Ctl.init code
   | _ => ctl
 
-/-- One step of the code `code` with declarations `decl` and durations `dur`: a started, not ended
+/-- The control of a context after its own step: a context that ends goes back to its entry, so that a
+    later spawn starts it again from there. -/
+def afterAct (code : Code) (c : Ctx) (r : Option Step) (l : Ctl) : Ctl :=
+  match r with
+  | some (.endCtx _) => Ctl.init code c
+  | _ => l
+
+/-- One step of the code `code` with declarations `decl`, durations `dur` and confined outside parties
+    `conf`: a started, not ended
     context of the program executes the instruction at its address, or the outside acts. -/
-inductive CStep (code : Code) (decl : Decl) (dur : Instr → Nat) : Sys Ctl → Option CEv → Sys Ctl → Prop where
+inductive CStep (code : Code) (decl : Decl) (dur : Instr → Nat) (conf : Ctx → Bool) :
+    Sys Ctl → Option CEv → Sys Ctl → Prop where
   | act {u : Sys Ctl} {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       code.instr (u.ctl c).pc = some i → Exec u.ref c (u.ctl c) (dur i) i r l →
-      CStep code decl dur u (some (.act c r)) ⟨applyOpt u.ref r, upd u.ctl c l⟩
+      CStep code decl dur conf u (some (.act c r)) ⟨applyOpt u.ref r, upd u.ctl c (afterAct code c r l)⟩
   | env {u : Sys Ctl} {r : Step} :
-      ¬ CodeFinal decl u → OutsideStep decl u.ref r →
-      CStep code decl dur u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl⟩
+      ¬ CodeFinal decl u → OutsideStep decl conf u.ref r →
+      CStep code decl dur conf u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl⟩
 
 /-- The reference step an event emits. -/
 def CEv.emit : Option CEv → Option Step

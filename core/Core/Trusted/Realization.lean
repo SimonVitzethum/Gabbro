@@ -34,7 +34,7 @@ def stepGuarantees (decl : Decl) (s : State) (r : Step) : Prop :=
   erasureAt s r ∧ confinementAt s r ∧ lockDisciplineAt s r ∧ askProvenanceAt s r ∧
   ctEqDurAt decl.constDuration s r ∧ rightsOnlyShrinkAt s r ∧ raceStepProp s r ∧
   budgetStepProp decl.budget s r ∧ requiredAt s r ∧ crashConsistentAt decl s r ∧ clausesHoldAt decl s r ∧
-  boundsMetAt decl s r ∧ faithfulAt s r
+  boundsMetAt decl s r ∧ faithfulAt s r ∧ outsideClearAt decl s r
 
 /-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/
 structure RunGuarantees (decl : Decl) (init : State) (run : Run) : Prop where
@@ -56,6 +56,7 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) : Prop where
   clausesHold : ClausesHold decl init run
   boundsMet : BoundsMet decl init run
   faithful : Faithful init run
+  outsideCleared : OutsideCleared decl init run
 
 /-- The state of a realised machine: the reference state, the only shared state, and the private control
     state of every context. -/

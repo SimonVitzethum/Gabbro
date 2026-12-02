@@ -33,6 +33,11 @@ def Instr.keepsAuthorityButSwitches : Instr → Bool
   | .switchDomain _ => true
   | i => Instr.keepsAuthority i
 
+/-- The instruction keeps authority except that it may create a cell and share a handle. -/
+def Instr.keepsAuthorityButSetsUp : Instr → Bool
+  | .alloc .. | .share .. => true
+  | i => Instr.keepsAuthority i
+
 /-- The instruction talks to no outside party. -/
 def Instr.quiet : Instr → Bool
   | .send .. | .ask _ | .take .. | .msgPayload .. => false

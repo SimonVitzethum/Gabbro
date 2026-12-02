@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Instr
 public import Core.Trusted.Axiomatic.Consistent
+public import Core.Trusted.Axiomatic.Bounds
 
 /-
   Machine B executes code too, without machine A. An execution of a program is an event graph whose every
@@ -46,12 +47,6 @@ def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
 def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t with reg := fun q => if q = r then v else t.reg q, lab := fun q => if q = r then lb else t.lab q }
 
-/-- `lb` is the label of the cell of handle `h`: the label its creation gave it, or zero when no event
-    created it. -/
-def Execution.CellLabel (x : Execution) (h : Handle) (lb : Nat) : Prop :=
-  (∃ a size owner kind purpose, x.Created a h.base size h.gen owner lb kind purpose) ∨
-  ((∀ a size owner l kind purpose, ¬ x.Created a h.base size h.gen owner l kind purpose) ∧ lb = 0)
-
 /-- The cell kind of an allocation from its number. -/
 def cellKindOf : Nat → CellKind
   | 0 => .data
@@ -94,6 +89,8 @@ inductive Silent (x : Execution) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl
   | takeNone (m q : Reg) :
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → ¬ Hb x j n) →
       Silent x c n t (.take m q) { t with msg := fun r => if r = m then none else t.msg r, pc := t.pc + 1 }
+  | msgPresent (r m : Reg) :
+      Silent x c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) 0).next
   | msgPayload (r m : Reg) :
       Silent x c n t (.msgPayload r m) (t.put r ((t.msg m).elim 0 fun p => p.2.payload) ((t.msg m).elim 0 fun p => p.2.label)).next
   | pick (k i : Reg) (h : Handle) :
@@ -111,18 +108,18 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
       ReadValue x rf v → x.CellLabel (t.cap k) lb →
       Emits x dur c i t (.load r k off order ty width)
-        (.access (t.cap k) ⟨c, .read, (t.cap k).base + t.reg off, order, v, rf, width, ty⟩ none
+        (.access (t.cap k) ⟨c, .read, (t.cap k).base + t.reg off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
         (t.put r v (max lb (t.lab off))).next
   | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg) :
       Emits x dur c i t (.store k off v order ty width auth)
-        (.access (t.cap k) ⟨c, .write, (t.cap k).base + t.reg off, order, t.reg v, none, width, ty⟩
+        (.access (t.cap k) ⟨c, .write, (t.cap k).base + t.reg off, order, t.reg v, none, width, ty, max (t.lab v) (t.lab off)⟩
           (t.authOf auth) (dur (.store k off v order ty width auth)))
         t.next
   | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old lb : Nat) :
       ReadValue x rf old → x.CellLabel (t.cap k) lb →
       Emits x dur c i t (.swap r k off v order ty width)
-        (.access (t.cap k) ⟨c, .rmw, (t.cap k).base + t.reg off, order, t.reg v, rf, width, ty⟩ none
+        (.access (t.cap k) ⟨c, .rmw, (t.cap k).base + t.reg off, order, t.reg v, rf, width, ty, max (t.lab v) (t.lab off)⟩ none
           (dur (.swap r k off v order ty width)))
         (t.put r old (max lb (t.lab off))).next
   | fence (order : Order) : Emits x dur c i t (.fence order) (.fence c order) t.next
@@ -157,6 +154,7 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
   | mark (p : Nat) : Emits x dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x dur c i t (.require p) (.require c p) t.next
   | clause (id : Nat) : Emits x dur c i t (.clause id) (.clause c id) t.next
+  | share (k to : Reg) : Emits x dur c i t (.share k to) (.share c (t.reg to) (t.cap k)) t.next
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat
@@ -177,6 +175,11 @@ inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat) (c : Ctx) :
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       code.instr t.pc = some .stop → (∀ p ∈ evs, ∃ m, p.2 = .recv c m) →
       Thread x code dur c t ((i, .endCtx c) :: evs)
+  /-- The context ends and is started again by a later spawn: it follows the code from its entry. -/
+  | respawn {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
+      code.instr t.pc = some .stop →
+      (∃ sp c₀ d, x.event sp = some (.spawn c₀ c d) ∧ Hb x i sp ∧ ∀ p ∈ evs, Hb x sp p.1) →
+      Thread x code dur c (TCtl.init code c) evs → Thread x code dur c t ((i, .endCtx c) :: evs)
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code dur c t evs → Thread x code dur c t ((i, .recv c m) :: evs)
@@ -207,15 +210,15 @@ structure Runtime (x : Execution) : Prop where
 
 /-- `x` is an execution of the code `code` in B under the durations `dur`, with outside parties `outside`
     and starting domains `dom0`: every context of the program follows the code from its entry (a context
-    other than 0 only after a spawn of it), outside parties only write cells they hold, and the runtime
-    holds. -/
-def ExecutionOf (code : Code) (dur : Instr → Nat) (outside : Ctx → Bool) (dom0 : Ctx → Nat)
+    other than 0 only after a spawn of it), outside parties write, a confined one (`conf`) only cells it
+    holds and an unconfined one any cell, and the runtime holds. -/
+def ExecutionOf (code : Code) (dur : Instr → Nat) (outside conf : Ctx → Bool) (dom0 : Ctx → Nat)
     (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
   ∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code dur c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧
     (outside c = true → ∀ p ∈ evs, ∃ h e, p.2 = .access h e none 0 ∧ e.kind = .write ∧ e.order = .rlx ∧
-      x.Holds c h p.1)
+      e.label = 0 ∧ (conf c = true → x.Holds c h p.1))
 
 end Gabbro.Core.Axiomatic

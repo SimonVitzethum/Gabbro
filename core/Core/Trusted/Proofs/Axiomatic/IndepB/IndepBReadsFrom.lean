@@ -22,7 +22,7 @@ open Gabbro.Core.Ref
 def hRf : Handle := ⟨0, 0, true, 0⟩
 
 /-- The read event used by the reads-from run. -/
-def eRf : Event := ⟨0, .read, 0, .na, 0, some 0, 1, 0⟩
+def eRf : Event := ⟨0, .read, 0, .na, 0, some 0, 1, 0, 0⟩
 
 /-- The event list for hygiene independence: a data allocation, then a read naming it as its write. -/
 def evsRf : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0, .access hRf eRf none 0]

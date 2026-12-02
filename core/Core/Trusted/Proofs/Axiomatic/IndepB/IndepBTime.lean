@@ -73,7 +73,7 @@ theorem xTime_wf : xTime.WellFormed := ofList_wellFormed _ _ xTime_noSw
 theorem xTime_noGives : ∀ c h s, ¬ xTime.Gives c h s := by
   intro c h s hg
   simp only [Execution.Gives] at hg
-  rcases hg with ⟨size, owner, label, kind, purpose, dur, heq, _⟩ | ⟨d, a, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
+  rcases hg with ⟨size, owner, label, kind, purpose, dur, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
     rcases xTime_mem_cases (xTime_mem_of heq) with h <;> cases h
 
 /-- No context holds a handle in the time run. -/

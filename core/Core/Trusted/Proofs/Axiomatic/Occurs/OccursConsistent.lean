@@ -17,10 +17,16 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
+/-- The witness run shares no handle. -/
+theorem occursNoShare (s c d : Nat) (h : Handle) : occursX.event s ≠ some (.share c d h) := by
+  intro hev
+  have hm := List.mem_of_getElem? hev
+  simp only [occursEvs, List.mem_cons, List.not_mem_nil, or_false, reduceCtorEq, false_or] at hm
+
 /-- No handle is ever given to context 2. -/
 theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   intro h s hg
-  rcases hg with hg | hg | hg
+  rcases hg with hg | hg | hg | hg
   · obtain ⟨size, owner, label, kind, purpose, dur, hev, _⟩ := hg
     have hA := allocCases s 2 h.base size h.gen owner label kind purpose dur hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
@@ -28,6 +34,8 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   · obtain ⟨d, a, hev⟩ := hg
     obtain ⟨_, _, hd, _, _⟩ := uniqGrant s d 2 h a hev
     exact absurd hd (by decide)
+  · obtain ⟨d, hev⟩ := hg
+    exact absurd hev (occursNoShare s d 2 h)
   · obtain ⟨h0, hev, _, _, _⟩ := hg
     obtain ⟨_, hc, _, _⟩ := uniqProtect s 2 h0 h.rights hev
     exact absurd hc (by decide)
@@ -35,7 +43,7 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
 /-- No handle is ever given to context 99. -/
 theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
   intro h s hg
-  rcases hg with hg | hg | hg
+  rcases hg with hg | hg | hg | hg
   · obtain ⟨size, owner, label, kind, purpose, dur, hev, _⟩ := hg
     have hA := allocCases s 99 h.base size h.gen owner label kind purpose dur hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
@@ -43,6 +51,8 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
   · obtain ⟨d, a, hev⟩ := hg
     obtain ⟨_, _, hd, _, _⟩ := uniqGrant s d 99 h a hev
     exact absurd hd (by decide)
+  · obtain ⟨d, hev⟩ := hg
+    exact absurd hev (occursNoShare s d 99 h)
   · obtain ⟨h0, hev, _, _, _⟩ := hg
     obtain ⟨_, hc, _, _⟩ := uniqProtect s 99 h0 h.rights hev
     exact absurd hc (by decide)
@@ -131,6 +141,7 @@ theorem occursTemporal : Temporal occursX := by
       subst h2
       exact ⟨holdsHeErase, liveHeAt13⟩
     | clause _ _ => cases huses
+    | share _ _ _ => cases huses
   · exact occursEndsOnce
   · exact occursCreatedOnce
 

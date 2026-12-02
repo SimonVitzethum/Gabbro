@@ -97,12 +97,12 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ r, x.event l = some (.protect c h r)) ∨
   x.event l = some (.endCtx c)
 
-/-- Event `s` gives the context `c` the handle `h`: the creation of the cell, a grant to `c`, or a
-    shrinking of a handle `c` held. -/
+/-- Event `s` gives the context `c` the handle `h`: the creation of the cell, a grant or a share to `c`,
+    or a shrinking of a handle `c` held. -/
 def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
   (∃ size owner label kind purpose dur, x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur) ∧
       h.write = true) ∨
-  (∃ d a, x.event s = some (.grant d c h a)) ∨
+  (∃ d a, x.event s = some (.grant d c h a)) ∨ (∃ d, x.event s = some (.share d c h)) ∨
   (∃ h0, x.event s = some (.protect c h0 h.rights) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h0.write = h.write)
 
 /-- The context `c` holds the handle `h` at event `i`: some earlier event gave it, and no event between

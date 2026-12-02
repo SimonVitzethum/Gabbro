@@ -3,9 +3,10 @@ module
 public import Core.Trusted.Axiomatic.Execution
 
 /-
-  Memory limits in machine B, stated over the event graph alone: at every event, the cells a domain owns
-  that are alive there (created before it in happens-before, not ended before it) take together at most the
-  domain's declared limit.
+  Further guarantees of machine B stated over the event graph alone: memory limits (at every event, the
+  cells a domain owns that are alive there take together at most the domain's declared limit), labels of
+  stored data (no write stores data above the label of its cell) and outside clearance (no handle granted to
+  an outside party names a cell above the party's clearance).
 -/
 
 @[expose] public section
@@ -27,5 +28,24 @@ def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
     (∀ a ∈ cs, ∃ c base size gen label kind purpose dur,
       x.event a = some (.alloc c base size gen d label kind purpose dur) ∧ x.LiveAt i base gen) →
     (cs.map x.allocSize).sum ≤ lim
+
+/-- `lb` is the label of the cell of handle `h`: the label its creation gave it, or zero when no event
+    created it. -/
+def Execution.CellLabel (x : Execution) (h : Handle) (lb : Nat) : Prop :=
+  (∃ a size owner kind purpose, x.Created a h.base size h.gen owner lb kind purpose) ∨
+  ((∀ a size owner l kind purpose, ¬ x.Created a h.base size h.gen owner l kind purpose) ∧ lb = 0)
+
+/-- No write stores data of a higher label than the label of its cell. -/
+def StoresWithinLabel (x : Execution) : Prop :=
+  ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel h lb → e.label ≤ lb
+
+/-- No cell reaches an outside party above its clearance through a grant or a share. -/
+def OutsideCleared (x : Execution) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
+  ∀ i c d h, ((∃ a, x.event i = some (.grant c d h a)) ∨ x.event i = some (.share c d h)) →
+    outside d = true → ∀ lb, x.CellLabel h lb → lb ≤ clearance d
+
+/-- A share passes only a handle the sharing context holds, of a cell alive there. -/
+def SharesConfined (x : Execution) : Prop :=
+  ∀ i c d h, x.event i = some (.share c d h) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
 
 end Gabbro.Core.Axiomatic

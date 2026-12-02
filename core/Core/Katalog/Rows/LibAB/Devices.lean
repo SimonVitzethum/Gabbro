@@ -23,6 +23,7 @@ public import Core.Katalog.Rows.LibAB.Accel.Barrier
 public import Core.Katalog.Rows.LibAB.Accel.RayTracing
 public import Core.Katalog.Rows.LibAB.Accel.Texture
 public import Core.Katalog.Rows.LibAB.Accel.Matrix
+public import Core.Katalog.Rows.LibAB.Drivers.Generic
 
 /-
   libAB: the catalogue of devices. Every device the plans need (LOW-LEVEL-SYNTAX-PLAN §4, PERFECT-MODEL §8.1
