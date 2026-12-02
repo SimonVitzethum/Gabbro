@@ -45,7 +45,7 @@ theorem gridSetLane_mem (lanes : List GridLane) (i : Nat) (x : GridLane)
 
 /-- A member of the old list different from the replaced lane survives. -/
 theorem gridSetLane_mem_of_ne (lanes : List GridLane) (i : Nat)
-    (old x a : GridLane)
+    (old x : GridLane) {a : GridLane}
     (hget : gridGetLane lanes i = some old)
     (hmem : a ∈ lanes) (hne : a ≠ old) :
     a ∈ gridSetLane lanes i x := by
@@ -66,7 +66,7 @@ theorem gridSetLane_mem_of_ne (lanes : List GridLane) (i : Nat)
           simp only [gridSetLane, List.mem_cons] at hmem ⊢
           rcases hmem with rfl | hmem
           · exact Or.inl rfl
-          · exact Or.inr (ih n hget hmem hne)
+          · exact Or.inr (ih n hget hmem)
 
 /-- The marker events of a group release ignore lanes of other groups,
     even after those advanced past their own barrier. -/
@@ -146,7 +146,7 @@ theorem gridGroupAdvance_comm_lane (dispatch : AccelDispatchState)
         gridGroupAdvance_outside dispatch grp₁ lane h1
       have e2 : gridGroupAdvance dispatch grp₂ lane = lane :=
         gridGroupAdvance_outside dispatch grp₂ lane h2
-      rw [e1, e2]
+      simp only [e1, e2]
 
 /-- Group advances for different groups commute over the lane list. -/
 theorem gridGroupAdvance_map_comm (lanes : List GridLane)
@@ -161,8 +161,6 @@ theorem gridGroupAdvance_map_comm (lanes : List GridLane)
   | cons head tail ih =>
       simp only [List.map_cons]
       rw [gridGroupAdvance_comm_lane dispatch grp₁ grp₂ hne head, ih]
-
-/-- A single step outside the released group commutes with the release. -/
 
 /-- A single step outside the released group commutes with the release:
     the barrier markers are unchanged and the lane updates commute. -/
