@@ -68,11 +68,10 @@ def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
 def Execution.Latest (x : Execution) (w i l : Nat) : Prop :=
   x.WritesAt w l ∧ Hb x w i ∧ ∀ w', x.WritesAt w' l → Hb x w w' → ¬ Hb x w' i
 
-/-- A nonce value seen at event `i` in the word `l`: the value of a write still visible there, or zero
-    when none is. -/
+/-- A nonce value seen at event `i` in the word `l`: the value of a write still visible there, or zero (the
+    word was never written, or its cell was erased or created anew since). -/
 def NonceValue (x : Execution) (i l v : Nat) : Prop :=
-  (∃ w h e a d, x.Latest w i l ∧ x.event w = some (.access h e a d) ∧ e.value = v) ∨
-  ((∀ w, ¬ (x.WritesAt w l ∧ Hb x w i)) ∧ v = 0)
+  (∃ w h e a d, x.Latest w i l ∧ x.event w = some (.access h e a d) ∧ e.value = v) ∨ v = 0
 
 /-- An instruction step of context `c` that produces no event; `n` is the index of the context's next
     event (or the size of the run). -/
@@ -95,6 +94,8 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
       Silent x hashf c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) 0).next
   | msgPayload (r m : Reg) :
       Silent x hashf c n t (.msgPayload r m) (t.put r ((t.msg m).elim 0 fun p => p.2.payload) ((t.msg m).elim 0 fun p => p.2.label)).next
+  | pickNone (k i : Reg) :
+      Silent x hashf c n t (.pick k i) { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }
   | pick (k i : Reg) (h : Handle) :
       x.Holds c h n → Silent x hashf c n t (.pick k i) { t with cap := fun r => if r = k then h else t.cap r, pc := t.pc + 1 }
 

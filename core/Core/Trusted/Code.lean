@@ -149,12 +149,12 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | msgPresent (r : Reg) (m : Reg) :
       Exec hw s c l d (.msgPresent r m) none (l.set r (if (l.msg m).isSome then 1 else 0) 0).next
 
-/-- The outside steps in state `s`: an answer to an asked question (any receiver, label and payload), a
+/-- The outside steps in state `s`: an answer to an asked question (any running receiver, label and payload), a
     relaxed write of an outside party, and a crash. A confined party (`conf`: its hardware row confines
     it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds; an
     unconfined party (a bus master without an IOMMU) writes any word of any cell. -/
 def OutsideStep (decl : Decl) (conf : Ctx → Bool) (s : State) : Step → Prop
-  | .recv _ m => m.qid ∈ s.asked
+  | .recv c m => s.started c = true ∧ m.qid ∈ s.asked
   | .access c cap ev a dur => decl.outside c = true ∧ (conf c = true → Usable s c cap ∧ cap.write = true) ∧
       ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0
   | .crash => True
