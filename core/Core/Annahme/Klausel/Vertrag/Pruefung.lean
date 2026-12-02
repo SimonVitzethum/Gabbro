@@ -418,7 +418,9 @@ theorem dropsGehen_namen : ∀ (u : UnitBody before after)
           obtain ⟨hhead, htail⟩ := h
           simp only [List.mem_cons] at mem ⊢
           rcases mem with hmem | mem
-          · obtain ⟨rfl, rfl⟩ := Prod.mk.injEq.mp hmem
+          · have hnm : nm = name := congrArg Prod.fst hmem
+            have hm : m = decreases.isSome := congrArg Prod.snd hmem
+            subst hnm; subst hm
             exact hhead
           · exact ih _ htail _ _ mem
       | asyncFunction args =>
@@ -427,7 +429,9 @@ theorem dropsGehen_namen : ∀ (u : UnitBody before after)
           obtain ⟨hhead, htail⟩ := h
           simp only [List.mem_cons] at mem ⊢
           rcases mem with hmem | mem
-          · obtain ⟨rfl, rfl⟩ := Prod.mk.injEq.mp hmem
+          · have hnm : nm = args.1.name := congrArg Prod.fst hmem
+            have hm : m = args.1.measure.isSome := congrArg Prod.snd hmem
+            subst hnm; subst hm
             exact hhead
           · exact ih _ htail _ _ mem
       | constant | record | tagged | table | effectGroup | environment =>
