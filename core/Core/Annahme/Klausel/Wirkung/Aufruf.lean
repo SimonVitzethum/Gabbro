@@ -886,8 +886,7 @@ def defDatenVoll : Befehl → Option (Identifier × List (Ty .value) × Option (
   | .emit v1 v2 => none
   | .release v1 v2 v3 v4 v5 => none
 
-/-- The remaining static cost from offset `k`: the rest of the body plus the
-    leaf costs of the call sites at or after `k`. -/
+/-- Remaining static cost from an offset. -/
 
 /-- Call sites of a body with their offsets, in order. -/
 def rufStellenAux : List Befehl → Nat → List (Nat × Identifier)
