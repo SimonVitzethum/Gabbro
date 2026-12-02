@@ -31,6 +31,7 @@
 module
 
 public import Core.Sicherheit.Aussen
+public import Core.Sicherheit.KatalogSchritt
 public import Core.Sicherheit.Laufkonstruktion
 public import Core.Aussen.Frage.Commit
 public import Core.Trusted.Machine
@@ -117,7 +118,7 @@ def consumeRecvOfCtx (c : Nat) (a : Ref.Msg) : Ref.Step := .recv c a
 
 /-- The Ref use event of a consumption: the reading access citing the answer. -/
 def consumeUseOfCtx (c : Nat) (a : Ref.Msg) : Ref.Step :=
-  .access c ⟨0, 0, false⟩ ⟨c, .read, 0, .na, 0, none⟩ (some a) 0
+  .access c ⟨0, 0, false, 0⟩ ⟨c, .read, 0, .na, 0, none⟩ (some a) 0
 
 /-- The Ref state before the use: the asked questions, the earlier answers of other
     questions, and the consumed answer as the newest arrival, received by its context. -/
@@ -195,12 +196,13 @@ theorem consumeStepSilent {E : Einheit Unit Unit Unit Unit Unit Unit Unit Unit U
     {H : Umgebung} {ρ : Lauf E} {t : Nat} {vor nach : Laufkonstruktion.Zustand}
     {c : Kontext} {a : AntwortEreignis}
     (used : ConsumedAt vor nach c a) (buchung : nach.buchung = vor.buchung)
-    (rechte : nach.rechte = vor.rechte) (keinAbsturz : ¬ Absturz ⟨[], []⟩) :
+    (rechte : nach.rechte = vor.rechte)
+    (keinAbsturz : ¬ Absturz (⟨[], []⟩ : SchrittSpur Unit Unit)) :
     CommitImSchritt E H ρ t vor ⟨[], []⟩ nach := by
-  refine ⟨?_, [], ?_, fun _ mem => (List.not_mem_nil mem).elim⟩
-  · intro e mem
-    exact (List.not_mem_nil mem).elim
-  · exact wirkungsloser_schritt keinAbsturz buchung rechte
+  obtain ⟨neuw, _⟩ := wirkungsloser_schritt (hw := ρ.hw) (t := t) keinAbsturz buchung rechte
+  refine ⟨?_, [], neuw, fun _ mem => (List.not_mem_nil mem).elim⟩
+  intro e mem
+  exact (List.not_mem_nil mem).elim
 
 /-- Shared values: a hosted read with full rights, asked by context `c`. -/
 def griff : Handle := ⟨0, ⟨⟨.hosted, 0⟩, 0⟩, [.read, .write]⟩
