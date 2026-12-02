@@ -109,61 +109,49 @@ theorem gridDiamond_op_op (dispatch : AccelDispatchState)
           rw [hissueB] at hrB
           rw [hissueA] at hrA
           have hstepB' : gridSingleStep dispatch spaceOf laneB memA =
-              some ({ laneB with state := (perfExecOp dispatch
-                laneB.state instrB uB).1, rest := tailB },
+              some ({ id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB },
                 some ⟨instrB, uB, laneB.state,
                   (perfExecOp dispatch laneB.state instrB uB).2⟩,
                 evsB, memA) := by
             rw [hEvB, hissueB]
             exact hrB
           have hstepA' : gridSingleStep dispatch spaceOf laneA memB =
-              some ({ laneA with state := (perfExecOp dispatch
-                laneA.state instrA uA).1, rest := tailA },
+              some ({ id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA },
                 some ⟨instrA, uA, laneA.state,
                   (perfExecOp dispatch laneA.state instrA uA).2⟩,
                 evsA, memA) := by
             rw [hEvA, hissueA, ← hsame]
             exact hrA
           have hgetB' : gridGetLane (gridSetLane lanes i
-              { laneA with state := (perfExecOp dispatch laneA.state
-                instrA uA).1, rest := tailA }) j = some laneB := by
+              { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }) j = some laneB := by
             rw [gridGetLane_setLane_other _ _ _ _ hij]
             exact hgetB
           have hgetA' : gridGetLane (gridSetLane lanes j
-              { laneB with state := (perfExecOp dispatch laneB.state
-                instrB uB).1, rest := tailB }) i = some laneA := by
+              { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB }) i = some laneA := by
             rw [gridGetLane_setLane_other _ _ _ _
               (fun heq => hij heq.symm)]
             exact hgetA
           have s1 : GridStep dispatch spaceOf
               ⟨gridSetLane lanes i
-                { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA }, memA⟩
+                { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }, memA⟩
               ⟨gridSetLane (gridSetLane lanes i
-                { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA })
-                j { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB }, memA⟩
+                { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA })
+                j { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB }, memA⟩
               (.single j ⟨instrB, uB, laneB.state,
                 (perfExecOp dispatch laneB.state instrB uB).2⟩) evsB :=
             GridStep.single hgetB' hstepB'
           have s2 : GridStep dispatch spaceOf
               ⟨gridSetLane lanes j
-                { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB }, memB⟩
+                { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB }, memB⟩
               ⟨gridSetLane (gridSetLane lanes j
-                { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB })
-                i { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA }, memA⟩
+                { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB })
+                i { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }, memA⟩
               (.single i ⟨instrA, uA, laneA.state,
                 (perfExecOp dispatch laneA.state instrA uA).2⟩) evsA :=
             GridStep.single hgetA' hstepA'
           have hcomm := gridSetLane_comm lanes i j
-            { laneA with state := (perfExecOp dispatch laneA.state
-              instrA uA).1, rest := tailA }
-            { laneB with state := (perfExecOp dispatch laneB.state
-              instrB uB).1, rest := tailB } hij
+            { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }
+            { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB } hij
           rw [← hcomm] at s2
           exact ⟨_, s1, s2⟩
       | some pB =>
@@ -205,8 +193,7 @@ theorem gridDiamond_op_op (dispatch : AccelDispatchState)
           rw [hissueB] at hrB
           rw [hissueA] at hrA
           have hstepB' : gridSingleStep dispatch spaceOf laneB memA =
-              some ({ laneB with state := (perfExecOp dispatch
-                laneB.state instrB uB).1, rest := tailB },
+              some ({ id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB },
                 some ⟨instrB, uB, laneB.state,
                   (perfExecOp dispatch laneB.state instrB uB).2⟩,
                 evsB, Function.update memA dstB
@@ -214,54 +201,43 @@ theorem gridDiamond_op_op (dispatch : AccelDispatchState)
             rw [hEvB, hissueB]
             exact hrB
           have hstepA' : gridSingleStep dispatch spaceOf laneA memB =
-              some ({ laneA with state := (perfExecOp dispatch
-                laneA.state instrA uA).1, rest := tailA },
+              some ({ id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA },
                 some ⟨instrA, uA, laneA.state,
                   (perfExecOp dispatch laneA.state instrA uA).2⟩,
                 evsA, memB) := by
             rw [hEvA, hissueA]
             exact hrA
           have hgetB' : gridGetLane (gridSetLane lanes i
-              { laneA with state := (perfExecOp dispatch laneA.state
-                instrA uA).1, rest := tailA }) j = some laneB := by
+              { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }) j = some laneB := by
             rw [gridGetLane_setLane_other _ _ _ _ hij]
             exact hgetB
           have hgetA' : gridGetLane (gridSetLane lanes j
-                { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB }) i = some laneA := by
+                { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB }) i = some laneA := by
             rw [gridGetLane_setLane_other _ _ _ _
               (fun heq => hij heq.symm)]
             exact hgetA
           have s1 : GridStep dispatch spaceOf
               ⟨gridSetLane lanes i
-                { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA }, memA⟩
+                { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }, memA⟩
               ⟨gridSetLane (gridSetLane lanes i
-                { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA })
-                j { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB },
+                { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA })
+                j { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB },
                 Function.update memA dstB (gridWriteValue instrB mem)⟩
               (.single j ⟨instrB, uB, laneB.state,
                 (perfExecOp dispatch laneB.state instrB uB).2⟩) evsB :=
             GridStep.single hgetB' hstepB'
           have s2 : GridStep dispatch spaceOf
               ⟨gridSetLane lanes j
-                { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB }, memB⟩
+                { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB }, memB⟩
               ⟨gridSetLane (gridSetLane lanes j
-                { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB })
-                i { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA }, memB⟩
+                { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB })
+                i { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }, memB⟩
               (.single i ⟨instrA, uA, laneA.state,
                 (perfExecOp dispatch laneA.state instrA uA).2⟩) evsA :=
             GridStep.single hgetA' hstepA'
           have hcomm := gridSetLane_comm lanes i j
-            { laneA with state := (perfExecOp dispatch laneA.state
-              instrA uA).1, rest := tailA }
-            { laneB with state := (perfExecOp dispatch laneB.state
-              instrB uB).1, rest := tailB } hij
+            { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }
+            { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB } hij
           rw [← hsame] at s1
           rw [← hcomm] at s2
           exact ⟨_, s1, s2⟩
@@ -303,16 +279,14 @@ theorem gridDiamond_op_op (dispatch : AccelDispatchState)
           rw [hissueB] at hrB
           rw [hissueA] at hrA
           have hstepB' : gridSingleStep dispatch spaceOf laneB memA =
-              some ({ laneB with state := (perfExecOp dispatch
-                laneB.state instrB uB).1, rest := tailB },
+              some ({ id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB },
                 some ⟨instrB, uB, laneB.state,
                   (perfExecOp dispatch laneB.state instrB uB).2⟩,
                 evsB, memA) := by
             rw [hEvB, hissueB]
             exact hrB
           have hstepA' : gridSingleStep dispatch spaceOf laneA memB =
-              some ({ laneA with state := (perfExecOp dispatch
-                laneA.state instrA uA).1, rest := tailA },
+              some ({ id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA },
                 some ⟨instrA, uA, laneA.state,
                   (perfExecOp dispatch laneA.state instrA uA).2⟩,
                 evsA, memA) := by
@@ -321,45 +295,35 @@ theorem gridDiamond_op_op (dispatch : AccelDispatchState)
             rw [hissueA] at hrA ⊢
             exact hrA
           have hgetB' : gridGetLane (gridSetLane lanes i
-              { laneA with state := (perfExecOp dispatch laneA.state
-                instrA uA).1, rest := tailA }) j = some laneB := by
+              { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }) j = some laneB := by
             rw [gridGetLane_setLane_other _ _ _ _ hij]
             exact hgetB
           have hgetA' : gridGetLane (gridSetLane lanes j
-                { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB }) i = some laneA := by
+                { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB }) i = some laneA := by
             rw [gridGetLane_setLane_other _ _ _ _
               (fun heq => hij heq.symm)]
             exact hgetA
           have s1 : GridStep dispatch spaceOf
               ⟨gridSetLane lanes i
-                { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA }, memA⟩
+                { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }, memA⟩
               ⟨gridSetLane (gridSetLane lanes i
-                { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA })
-                j { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB }, memA⟩
+                { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA })
+                j { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB }, memA⟩
               (.single j ⟨instrB, uB, laneB.state,
                 (perfExecOp dispatch laneB.state instrB uB).2⟩) evsB :=
             GridStep.single hgetB' hstepB'
           have s2 : GridStep dispatch spaceOf
               ⟨gridSetLane lanes j
-                { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB }, memB⟩
+                { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB }, memB⟩
               ⟨gridSetLane (gridSetLane lanes j
-                { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB })
-                i { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA }, memA⟩
+                { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB })
+                i { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }, memA⟩
               (.single i ⟨instrA, uA, laneA.state,
                 (perfExecOp dispatch laneA.state instrA uA).2⟩) evsA :=
             GridStep.single hgetA' hstepA'
           have hcomm := gridSetLane_comm lanes i j
-            { laneA with state := (perfExecOp dispatch laneA.state
-              instrA uA).1, rest := tailA }
-            { laneB with state := (perfExecOp dispatch laneB.state
-              instrB uB).1, rest := tailB } hij
+            { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }
+            { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB } hij
           rw [← hcomm] at s2
           exact ⟨_, s1, s2⟩
       | some pB =>
@@ -414,8 +378,7 @@ theorem gridDiamond_op_op (dispatch : AccelDispatchState)
           rw [hissueB] at hrB
           rw [hissueA] at hrA
           have hstepB' : gridSingleStep dispatch spaceOf laneB memA =
-              some ({ laneB with state := (perfExecOp dispatch
-                laneB.state instrB uB).1, rest := tailB },
+              some ({ id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB },
                 some ⟨instrB, uB, laneB.state,
                   (perfExecOp dispatch laneB.state instrB uB).2⟩,
                 evsB, Function.update memA dstB
@@ -423,8 +386,7 @@ theorem gridDiamond_op_op (dispatch : AccelDispatchState)
             rw [hEvB, hissueB]
             exact hrB
           have hstepA' : gridSingleStep dispatch spaceOf laneA memB =
-              some ({ laneA with state := (perfExecOp dispatch
-                laneA.state instrA uA).1, rest := tailA },
+              some ({ id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA },
                 some ⟨instrA, uA, laneA.state,
                   (perfExecOp dispatch laneA.state instrA uA).2⟩,
                 evsA, Function.update memB dstA
@@ -432,47 +394,37 @@ theorem gridDiamond_op_op (dispatch : AccelDispatchState)
             rw [hEvA, hissueA]
             exact hrA
           have hgetB' : gridGetLane (gridSetLane lanes i
-              { laneA with state := (perfExecOp dispatch laneA.state
-                instrA uA).1, rest := tailA }) j = some laneB := by
+              { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }) j = some laneB := by
             rw [gridGetLane_setLane_other _ _ _ _ hij]
             exact hgetB
           have hgetA' : gridGetLane (gridSetLane lanes j
-                { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB }) i = some laneA := by
+                { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB }) i = some laneA := by
             rw [gridGetLane_setLane_other _ _ _ _
               (fun heq => hij heq.symm)]
             exact hgetA
           have s1 : GridStep dispatch spaceOf
               ⟨gridSetLane lanes i
-                { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA }, memA⟩
+                { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }, memA⟩
               ⟨gridSetLane (gridSetLane lanes i
-                { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA })
-                j { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB },
+                { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA })
+                j { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB },
                 Function.update memA dstB (gridWriteValue instrB mem)⟩
               (.single j ⟨instrB, uB, laneB.state,
                 (perfExecOp dispatch laneB.state instrB uB).2⟩) evsB :=
             GridStep.single hgetB' hstepB'
           have s2 : GridStep dispatch spaceOf
               ⟨gridSetLane lanes j
-                { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB }, memB⟩
+                { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB }, memB⟩
               ⟨gridSetLane (gridSetLane lanes j
-                { laneB with state := (perfExecOp dispatch laneB.state
-                  instrB uB).1, rest := tailB })
-                i { laneA with state := (perfExecOp dispatch laneA.state
-                  instrA uA).1, rest := tailA },
+                { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB })
+                i { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA },
                 Function.update memB dstA (gridWriteValue instrA mem)⟩
               (.single i ⟨instrA, uA, laneA.state,
                 (perfExecOp dispatch laneA.state instrA uA).2⟩) evsA :=
             GridStep.single hgetA' hstepA'
           have hcomm := gridSetLane_comm lanes i j
-            { laneA with state := (perfExecOp dispatch laneA.state
-              instrA uA).1, rest := tailA }
-            { laneB with state := (perfExecOp dispatch laneB.state
-              instrB uB).1, rest := tailB } hij
+            { id := laneA.id, state := (perfExecOp dispatch laneA.state instrA uA).1, rest := tailA }
+            { id := laneB.id, state := (perfExecOp dispatch laneB.state instrB uB).1, rest := tailB } hij
           have hjoin : Function.update memB dstA
               (gridWriteValue instrA mem) =
               Function.update memA dstB (gridWriteValue instrB mem) := by
