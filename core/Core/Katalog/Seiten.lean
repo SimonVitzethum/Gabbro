@@ -112,7 +112,28 @@ def MemoryKind.properties : MemoryKind → MemoryKindProperties
     grants. Base Sv39 has no page-based memory type extension in this catalogue. -/
 def ZielDaten.ramMappingKind (z : ZielDaten) (kind : MemoryKind) : Bool :=
   kind.properties.idempotent &&
-    (kind == .normal || (z.page == .x86FourLevel && (kind == .uncached || kind == .writeCombining)))
+    (kind == .normal ||
+      (z.page.uncachedUndKombiniert && (kind == .uncached || kind == .writeCombining)))
+
+/-- Meaning preservation per row: the x86 row admits exactly the idempotent kinds
+    with uncached and write-combining beside normal, as the former x86 paging row did. -/
+theorem x86_ramMappingKind (kind : MemoryKind) :
+    Plattform.x86_64.ziel.ramMappingKind kind =
+      (kind.properties.idempotent &&
+        (kind == .normal || (kind == .uncached || kind == .writeCombining))) := by
+  cases kind <;> decide
+
+/-- Meaning preservation per row: the AArch64 and RISC-V rows admit exactly the
+    idempotent normal kind, as their former paging rows did. -/
+theorem arm_ramMappingKind (kind : MemoryKind) :
+    Plattform.aarch64.ziel.ramMappingKind kind =
+      (kind.properties.idempotent && kind == .normal) := by
+  cases kind <;> decide
+
+theorem riscv_ramMappingKind (kind : MemoryKind) :
+    Plattform.riscv64.ziel.ramMappingKind kind =
+      (kind.properties.idempotent && kind == .normal) := by
+  cases kind <;> decide
 
 /-- The decoded page table and the cache view of a core. The language owns shootdown and reuse. -/
 structure Seiteneintrag where

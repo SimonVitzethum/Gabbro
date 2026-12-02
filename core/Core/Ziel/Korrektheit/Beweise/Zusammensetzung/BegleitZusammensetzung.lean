@@ -122,7 +122,7 @@ theorem BildGueltigAussage.erfuellbar :
     whose target admits elf. -/
 theorem BildGueltigAussage.nichtTrivial :
     ∃ (P : Plattform) (b : Bild), ¬ b.gueltig P.ziel := by
-  refine ⟨Plattform.x86_64, ⟨Bildformat.elf, fun _ => none, [0]⟩, ?_⟩
+  refine ⟨Plattform.x86_64, ⟨elfBild, fun _ => none, [0]⟩, ?_⟩
   intro h
   obtain ⟨byte, present⟩ := h.2.2 0 (List.mem_singleton.mpr rfl)
   cases present

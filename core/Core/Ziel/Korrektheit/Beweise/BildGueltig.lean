@@ -7,7 +7,7 @@
   catalogue (`Fragment.einheit`), so `(einheitVon P t).bild` is the constant image and
   `(einheitVon P t).katalog.plattform.ziel` reduces to `P.ziel`. The admission premise is therefore not
   needed: validity of the image holds for every source tree. Its three conjuncts are the image format
-  (`.elf`, present on every approved platform by `ziele_gut`), the in-bounds condition on image bytes,
+  (`elfBild`, present on every approved platform by `ziele_elf`), the in-bounds condition on image bytes,
   and the presence of a byte at every entry. No statement is changed and no witness or per-program fact
   is used.
 -/
@@ -25,7 +25,7 @@ open Gabbro.Core
 theorem bildGueltig_einheitVon (P : Katalog.Plattform) (t : Ast.Unit) :
     (einheitVon P t).bild.gueltig (einheitVon P t).katalog.plattform.ziel := by
   change (Ast.Semantik.bild : Katalog.Bild).gueltig P.ziel
-  rcases Katalog.ziele_gut P with ⟨_, _, _, _, _, _, _, _, _, helf⟩
+  have helf := Katalog.ziele_elf P
   refine ⟨helf, ?_, ?_⟩
   · intro a byte present
     change (if a = 0 then some 0 else none) = some byte at present

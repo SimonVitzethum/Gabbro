@@ -101,35 +101,36 @@ theorem ZielFXAkzeptiertAussage.nichtTrivial :
   change some z = none at h0
   cases h0
 
-/-- The premises of progress hold jointly: an accepted elaborated unit has a scheduler-fair
-    run without preemption on a hardware-fair history. Feeds: `einheitVon_fair_lauf_erfuellbar`. -/
+/-- The premises of progress hold jointly: an accepted elaborated unit has a run on a
+    hardware-fair history whose preemption returns on crash-free suffixes; scheduler
+    fairness of that run is the run's own theorem (`einheitVon_schedulerFair`), not a
+    premise. Feeds: `einheitVon_fair_lauf_erfuellbar`. -/
 theorem FortschrittAkzeptiertAussage.erfuellbar :
     ∃ (P : Plattform) (t : Ast.Unit) (H : Umgebung)
       (ρ : Maschine.Lauf (einheitVon P t)),
       Annahme.Akzeptiert (einheitVon P t) ∧ Maschine.Laeufe (einheitVon P t) H ρ ∧
         FairLaeufe (einheitVon P t).katalog H ρ.hw ∧
-        Maschine.SchedulerFair (einheitVon P t) ρ ∧
-        Maschine.VerdraengungKehrtZurueck (einheitVon P t) ρ := by
-  obtain ⟨H, ρ, run, fair, sched, ret⟩ :=
+        Maschine.VerdraengungKehrtZurueckAbsturzfrei ρ := by
+  obtain ⟨H, ρ, run, fair, _, ret⟩ :=
     einheitVon_fair_lauf_erfuellbar Plattform.x86_64 trivialUnit trivial_akzeptiert
-  exact ⟨Plattform.x86_64, trivialUnit, H, ρ, trivial_akzeptiert, run, fair, sched, ret⟩
+  exact ⟨Plattform.x86_64, trivialUnit, H, ρ, trivial_akzeptiert, run, fair, ret.absturzfrei⟩
 
-/-- The premises of the selection statement hold jointly: a fair, scheduler-fair,
+/-- The premises of the selection statement hold jointly: a fair,
     preemption-free run of an accepted unit has a matched ideal run with the same environment. -/
 theorem SchedulerFortschrittVoraussetzungAussage.erfuellbar :
     ∃ (P : Plattform) (t : Ast.Unit) (H : Umgebung)
       (ρ : Maschine.Lauf (einheitVon P t)) (η : Maschine.I.Lauf (einheitVon P t)),
       Annahme.Akzeptiert (einheitVon P t) ∧ Maschine.Laeufe (einheitVon P t) H ρ ∧
-        FairLaeufe (einheitVon P t).katalog H ρ.hw ∧ Maschine.SchedulerFair (einheitVon P t) ρ ∧
+        FairLaeufe (einheitVon P t).katalog H ρ.hw ∧
         Maschine.VerdraengungKehrtZurueck (einheitVon P t) ρ ∧
         Maschine.I.Laeufe (einheitVon P t) η ∧ Maschine.I.Laufabgleich ρ η ∧ η.umgebung = H := by
-  obtain ⟨H, ρ, run, fair, sched, ret⟩ :=
+  obtain ⟨H, ρ, run, fair, _, ret⟩ :=
     einheitVon_fair_lauf_erfuellbar Plattform.x86_64 trivialUnit trivial_akzeptiert
   have pflicht : Maschine.I.SimPflichten (einheitVon Plattform.x86_64 trivialUnit) :=
     (Ast.Semantik.Fragment.simBasis (Ast.Semantik.fragment Ast.Category.unit trivialUnit) Plattform.x86_64).mit_formen
       (Ast.Semantik.sim_formen (Ast.Semantik.fragment Ast.Category.unit trivialUnit) Plattform.x86_64)
   obtain ⟨η, valid, matched, _, environment⟩ := Maschine.I.laufabgleich pflicht.abgleich run rfl
-  exact ⟨Plattform.x86_64, trivialUnit, H, ρ, η, trivial_akzeptiert, run, fair, sched, ret,
+  exact ⟨Plattform.x86_64, trivialUnit, H, ρ, η, trivial_akzeptiert, run, fair, ret,
     valid, matched, environment⟩
 
 /-- Scheduler fairness is load-bearing: without it a context hangs although the run is

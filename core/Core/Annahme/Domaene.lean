@@ -252,7 +252,7 @@ def verletzungSystem : MaschinenSystem Unit Unit Unit Unit Unit Unit Unit Unit U
 /-- The violating unit on the approved x86-64 rows. -/
 def verletzungEinheit : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit where
   katalog := Plattform.x86_64.katalog
-  bild := ⟨Bildformat.elf, fun _ => none, []⟩
+  bild := ⟨elfBild, fun _ => none, []⟩
   einrichtung := verletzungEinrichtung
   system := verletzungSystem
   startdaten := fun _ => ⟨fun _ => (), fun _ => .ruht,

@@ -342,15 +342,15 @@ theorem vw_hang : I.Haengt vwEinheit vwRho vwEta vfC := by
     exact ⟨(), [vfPlan], vfZustand, ⟨(), rfl, rfl⟩⟩
 
 /-- THE JOINT PREMISES ARE SATISFIABLE: an accepted elaborated unit admits an admissible,
-    hardware-fair, scheduler-fair run without preemption. The concrete witness is the empty unit on
-    x86-64, shared with `FortschrittAkzeptiertAussage.erfuellbar`. -/
+    hardware-fair run with crash-free preemption return. The concrete witness is the empty unit on
+    x86-64, shared with `FortschrittAkzeptiertAussage.erfuellbar`; scheduler fairness of the
+    witness run is its own theorem (`einheitVon_schedulerFair`), not a premise. -/
 theorem verbindeFortschritt_erfuellbar :
     ∃ (P : Plattform) (t : Ast.Unit) (H : Umgebung) (ρ : Maschine.Lauf (Ziel.Korrektheit.einheitVon P t)),
       Annahme.Akzeptiert (Ziel.Korrektheit.einheitVon P t) ∧
       Laeufe (Ziel.Korrektheit.einheitVon P t) H ρ ∧
       FairLaeufe (Ziel.Korrektheit.einheitVon P t).katalog H ρ.hw ∧
-      SchedulerFair (Ziel.Korrektheit.einheitVon P t) ρ ∧
-      VerdraengungKehrtZurueck (Ziel.Korrektheit.einheitVon P t) ρ := by
+      VerdraengungKehrtZurueckAbsturzfrei ρ := by
   exact Ziel.Korrektheit.FortschrittAkzeptiertAussage.erfuellbar
 
 /-- The added run premises are load-bearing: dropping them admits the hang above. -/
@@ -387,10 +387,10 @@ theorem verbindeFortschritt_mitPraemissen_falsch :
     statement are absent by design — no source form elaborates to `Befehl.faden`, so they would make
     the promise vacuous on `einheitVon`. -/
 theorem verbindeFortschritt : Ast.Semantik.VerbindeFortschrittAussage := by
-  intro P t akzeptiert H ρ lauf fair sf ret c
+  intro P t akzeptiert H ρ lauf fair ret c
   obtain ⟨η, valid, sim, keineHaengt, klasse⟩ :=
     Ziel.Korrektheit.fortschritt_akzeptiert Ziel.Korrektheit.zugriffSchrittExistiert
-      P t akzeptiert H ρ lauf fair sf ret
+      P t akzeptiert H ρ lauf fair ret
   exact ⟨η, valid, sim, keineHaengt c, klasse⟩
 
 end Gabbro.Core.Fortschritt
