@@ -54,16 +54,17 @@ def formatWort (format : Bildbeschreibung) (bekannt : format ∈ bekannteFormate
 theorem imageFormat_print_bekannt (format : Bildbeschreibung) (bekannt : format ∈ bekannteFormate) :
     (formatWort format bekannt).value = keyword format.name := by
   by_cases h1 : format.name = "elf"
-  · simp only [formatWort, h1, dite_true, lowWord_value, keyword, String.reduceToList]
+  · simp only [formatWort, h1, eq_self_iff_true, dite_true, lowWord_value, keyword,
+      String.reduceToList]
   · by_cases h2 : format.name = "uefi"
-    · simp only [formatWort, h1, h2, dite_true, dite_false, lowWord_value, keyword,
-        String.reduceToList]
+    · simp only [formatWort, h1, h2, eq_self_iff_true, dite_true, dite_false, lowWord_value,
+        keyword, String.reduceToList]
     · by_cases h3 : format.name = "flash"
-      · simp only [formatWort, h1, h2, h3, dite_true, dite_false, lowWord_value, keyword,
-          String.reduceToList]
+      · simp only [formatWort, h1, h2, h3, eq_self_iff_true, dite_true, dite_false, lowWord_value,
+          keyword, String.reduceToList]
       · by_cases h4 : format.name = "boot_sector"
-        · simp only [formatWort, h1, h2, h3, h4, dite_true, dite_false, lowWord_value, keyword,
-            String.reduceToList]
+        · simp only [formatWort, h1, h2, h3, h4, eq_self_iff_true, dite_true, dite_false,
+            lowWord_value, keyword, String.reduceToList]
         · exact (formatName_unbekannt format bekannt h1 h2 h3 h4).elim
 
 theorem placementKind_print_token (kind : PlacementKind) : kind.print.value = kind.token := by
