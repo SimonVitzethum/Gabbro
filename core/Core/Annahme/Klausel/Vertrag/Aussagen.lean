@@ -35,7 +35,7 @@ def NeedsAtCallAussage : Prop :=
       getAt (p.1 - m) entryVals = some (.int z)) →
     (∀ k, k < n → ∃ p ∈ pairs, p.1 = k + m) →
     wendePaareAn pairs (verschiebeFormula m φ) = ψ →
-    decide ⟨sig.vars, sig.funcs, ψ.body⟩ = .valid →
+    decide ⟨⟨sig.vars, sig.funcs⟩, ψ.body⟩ = .valid →
     callerEnv ∈ environments ⟨sig.vars, sig.funcs⟩ →
     Holds ⟨entryVals, entryVals, []⟩ φ
 
@@ -44,7 +44,7 @@ theorem needsAtCall : NeedsAtCallAussage := by
   intro m n pairs φ ψ sig callerEnv entryVals hentryLen hcallerLen hok hterms
     hslots hdis hbound hevals hcover hsub hvalid hmem
   have hvc : Holds callerEnv (wendePaareAn pairs (verschiebeFormula m φ)) := by
-    have h0 : Holds callerEnv ⟨sig.vars, sig.funcs, ψ.body⟩ :=
+    have h0 : Holds callerEnv ⟨⟨sig.vars, sig.funcs⟩, ψ.body⟩ :=
       decide_sound _ hvalid _ hmem
     rw [← hsub] at h0
     exact h0
@@ -58,7 +58,7 @@ theorem needsAtCall : NeedsAtCallAussage := by
       rw [hcallerLen]
       exact (hslots p hp).2
   have hshift : holdsBool (setzePaare pairs callerEnv)
-      ((verschiebeFormula m φ).body) = true := hunsubst
+      (verschiebeForm m φ.body) = true := hunsubst
   have hagreeDrop : ∀ j, getAt (j + m) (setzePaare pairs callerEnv).now =
       getAt j (List.drop m (setzePaare pairs callerEnv).now) := by
     intro j
