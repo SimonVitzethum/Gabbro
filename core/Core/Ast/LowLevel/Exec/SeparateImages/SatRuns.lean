@@ -176,17 +176,9 @@ theorem sepLinkCompose : SepLinkComposeAussage := by
         (fun s hs => hgen s (List.mem_cons_of_mem step hs)) hrun
 
 theorem sepNoWritableDispatch : SepNoWritableDispatchAussage := by
-  intro m device code args fence m' out hstep hout
-  cases hslot : slotOf m.slots code with
-  | none =>
-    simp only [sepStep, hslot] at hstep
-    have hpair := Option.some_inj.mp hstep
-    have ho : out = .elseLaunch := (congrArg Prod.snd hpair).symm
-    rw [ho] at hout
-    cases hout
-  | some slot =>
-    exact ⟨slot, hslot, sepStep_dispatch_clean m device code args fence m' out slot
-      hstep hout hslot⟩
+  intro m device code args fence m' out slot hstep hout hslot
+  exact ⟨slot, hslot, sepStep_dispatch_clean m device code args fence m' out slot
+    hstep hout hslot⟩
 
 theorem sepNoDispatchAfterUnload : SepNoDispatchAfterUnloadAussage := by
   refine ⟨?_, ?_⟩
@@ -207,11 +199,9 @@ theorem sepSatisfiable : SepSatisfiableAussage := by
 theorem sepRuns_erfuellbar : SepRunsErfuellbarAussage := by
   refine ⟨⟨sepWitnessMachine, sepWitnessSteps, sepWitnessFinal, sepWitness_genuine,
     sepWitness_run, sepWitness_checks, ?_, ?_, ?_⟩, ?_⟩
-  · exact ⟨sepWitnessLoad, List.mem_cons_self, _, _, _, _, _, _, _, _, _, rfl⟩
-  · exact ⟨.dispatch 0 0 0 3, List.mem_cons.mpr (Or.inr List.mem_cons_self), _, _, _, _, rfl⟩
-  · exact ⟨.unload 0, List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr
-      (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr
-        (Or.inr (List.mem_cons.mpr (Or.inr List.mem_cons_self)))))))))), _, rfl⟩
+  · exact ⟨sepWitnessLoad, by simp, _, _, _, _, _, _, _, _, _, rfl⟩
+  · exact ⟨.dispatch 0 0 0 3, by simp, _, _, _, _, rfl⟩
+  · exact ⟨.unload 0, by simp, _, rfl⟩
   · exact ⟨sepInitial, 0, sepInitial, .busy, rfl, rfl⟩
 
 end Gabbro.Core.Ast.LowLevel.SeparateImages
