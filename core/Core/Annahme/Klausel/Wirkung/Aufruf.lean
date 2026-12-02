@@ -15,26 +15,6 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Maschine
 
-def Aktiv (frame : Rahmen) (f : Identifier) : Prop :=
-  frame.funktion = some f ∨ ∃ k ∈ frame.fortsetzungen, k.funktion = some f
-
-/-- Tick data of context `c` belongs to a call of `f` executing `b`: the frame
-    of `c` is active for `f` and the head command at the cut is `b`. -/
-
-def GehoertZu (code : List Befehl) (s : Zustand) (c : Kontext) (f : Identifier)
-    (b : Befehl) : Prop :=
-  Aktiv (s.lokal c) f ∧ kopf code s c = some b
-
-theorem gehoertZu_kopf {code : List Befehl} {s : Zustand} {c : Kontext}
-    {f : Identifier} {b : Befehl} (h : GehoertZu code s c f b) :
-    kopf code s c = some b :=
-  h.2
-
-theorem gehoertZu_aktiv {code : List Befehl} {s : Zustand} {c : Kontext}
-    {f : Identifier} {b : Befehl} (h : GehoertZu code s c f b) :
-    Aktiv (s.lokal c) f :=
-  h.1
-
 /-- The head command is always taken from the code: `kopf` reads `code[pc]?`.
     Every checker-to-run proof goes through this fact. -/
 
