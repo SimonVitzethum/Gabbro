@@ -79,10 +79,10 @@ theorem ersetzPaareAux_snd_mem : ∀ (m : Nat) (ts : List Term) (p : Nat × Term
   intro m ts
   induction ts generalizing m with
   | nil =>
-      intro m p hmem
+      intro p hmem
       exact (List.not_mem_nil hmem).elim
   | cons hd tl ih =>
-      intro m p hmem
+      intro p hmem
       simp only [ersetzPaareAux, List.mem_cons] at hmem
       rcases hmem with rfl | hmem
       · exact List.mem_cons.mpr (Or.inl rfl)
@@ -188,12 +188,12 @@ theorem brauchtSchritt_foldl_mono (eintraege : List VertragEintrag) :
   intro sites cur
   induction sites generalizing cur with
   | nil =>
-      intro cur out hfold x hmem
+      intro out hfold x hmem
       simp only [List.foldl_nil] at hfold
       obtain rfl := Option.some_inj.mp hfold
       exact hmem
   | cons hd tl ih =>
-      intro cur out hfold x hmem
+      intro out hfold x hmem
       simp only [List.foldl_cons] at hfold
       cases hmid : brauchtSchritt eintraege (some cur) hd with
       | none =>
