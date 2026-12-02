@@ -96,7 +96,9 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · injection hhead with hpre hop hmid hout
+      · injection hhead with hpre hrest
+        injection hrest with hop hrest2
+        injection hrest2 with hmid hout
         subst hpre; subst hop; subst hmid; subst hout
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
@@ -173,7 +175,9 @@ theorem rtMemoryIsolation_run : RtMemoryIsolationRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · injection hhead with hpre hop hmid hout
+      · injection hhead with hpre hrest
+        injection hrest with hop hrest2
+        injection hrest2 with hmid hout
         subst hpre; subst hop; subst hmid; subst hout
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
