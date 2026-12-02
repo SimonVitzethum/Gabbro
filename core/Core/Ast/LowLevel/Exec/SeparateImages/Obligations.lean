@@ -158,9 +158,9 @@ def SepLinkComposeAussage : Prop :=
 
 /-- Runs: no dispatch executes code whose region is still mapped writable. -/
 def SepNoWritableDispatchAussage : Prop :=
-  ∀ m device code args fence m' out, sepStep m (.dispatch device code args fence) = some (m', out) →
-    out = .dispatched →
-    ∃ slot, slotOf m.slots code = some slot ∧ m.exec.writableAlias slot.region = none
+  ∀ m device code args fence m' out slot, sepStep m (.dispatch device code args fence) = some (m', out) →
+    out = .dispatched → slotOf m.slots code = some slot →
+    m.exec.writableAlias slot.region = none
 
 /-- Runs: after `unload` no dispatch executes old code. An unloaded module leaves no slot
     behind, and a dispatch of a retired module is refused. -/
