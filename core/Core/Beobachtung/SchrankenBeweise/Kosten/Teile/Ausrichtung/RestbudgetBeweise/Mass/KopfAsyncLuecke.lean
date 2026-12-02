@@ -25,7 +25,7 @@ theorem kopfFindeKern_asyncLuecke :
   let name : Identifier := keywordName 'f' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
   let args : Surface.AsyncFunctionArgs [] := ⟨⟨name, directName_of_singleton rfl, [], none,
     (fun _ h => (List.not_mem_nil h).elim), none, .braces .done, List.nodup_nil,
-    (fun h => Bool.noConfusion h), none⟩, rfl⟩
+    (fun h => Bool.noConfusion h), none, FnVertrag.leer []⟩, rfl⟩
   let params : List (Ty .value) := args.1.parameters.map fun p => (Parameter.written p).type
   let poll := asyncPollBody args.1.name params (functionCode args.1.result none args.1.body)
   let header := asyncFunctionHeader args.1.name params
