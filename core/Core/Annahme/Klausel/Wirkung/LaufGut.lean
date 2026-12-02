@@ -293,15 +293,18 @@ theorem body_letztes {body : List Befehl} {last : Befehl} {rest : List Befehl}
     body[body.length - 1]? = some last := by
   have hpos : 0 < body.length := List.length_pos_of_ne_nil hmem
   have hlt : body.length - 1 < body.length := by omega
+  have hbody : body = rest.reverse ++ [last] := by
+    have h1 := congrArg List.reverse hrev
+    simp only [List.reverse_reverse, List.reverse_cons] at h1
+    exact h1
   have hlast : body.getLast hmem = last := by
-    have h1 : body = (body.reverse).reverse := (List.reverse_reverse body).symm
-    rw [h1, hrev, List.reverse_cons]
+    subst hbody
     exact List.getLast_append_singleton _
   have hget : body[body.length - 1]? = some (body[body.length - 1]'(hlt)) :=
     List.getElem?_eq_getElem hlt
-  have hge : body[body.length - 1]'(hlt) = body.getLast hmem :=
-    List.getLast_eq_getElem hmem
-  rw [hge, hlast] at hget
+  have helem : body[body.length - 1]'(hlt) = last :=
+    ((List.getLast_eq_getElem hmem).symm.trans hlast)
+  rw [helem] at hget
   exact hget
 
 /-- A non-returning instruction is not at the last body position. -/
@@ -310,7 +313,12 @@ theorem nicht_letztes {body : List Befehl} {b : Befehl} {j : Nat}
     (hret : istRueckkehr b = false)
     (hrueck : ∃ last rest, body.reverse = last :: rest ∧ istRueckkehr last = true) :
     j + 1 < body.length := by
-  have hlt : j < body.length := List.getElem?_lt_length hmem
+  have hlt : j < body.length := by
+    by_contra hle
+    have hle2 : body.length ≤ j := by omega
+    have hnone : body[j]? = none := List.getElem?_eq_none_iff.mpr hle2
+    rw [hnone] at hmem
+    cases hmem
   obtain ⟨last, rest, hrev, hlastret⟩ := hrueck
   have hne : body ≠ [] := List.ne_nil_of_mem (List.mem_of_getElem? hmem)
   by_cases hj : j = body.length - 1
@@ -328,7 +336,8 @@ theorem starte_ende_pos {code : List Befehl} {pc fuel : Nat} {rest : List Befehl
     (hpc : code[pc]? = some (.starte name))
     (hrest : parseStruktur code pc (fuel + 1) = some rest) :
     code[pc + 1]? = some .ende := by
-  simp only [parseStruktur, hpc, defDaten, istStarte, if_true] at hrest
+  simp only [parseStruktur, hpc, defDaten] at hrest
+  simp only [istStarte, if_true] at hrest
   cases h1 : code[pc + 1]? with
   | none =>
       simp only [h1] at hrest
