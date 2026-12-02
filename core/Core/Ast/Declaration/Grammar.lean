@@ -261,7 +261,10 @@ theorem DeclReads.deterministic (left : DeclReads before input a rest)
         Token.natural.injEq, Token.word.injEq, true_and] at same
       obtain ⟨nameEq, abiEq, rowEq, tailEq⟩ := same
       cases Subtype.ext nameEq
-      cases congrArg Katalog.DienstAbi.mk abiEq
+      obtain ⟨a⟩ := abi
+      obtain ⟨b⟩ := otherAbi
+      have hab : a = b := abiEq
+      subst hab
       cases Katalog.FirmwareZeile.name_injective (String.toList_injective (Token.word.inj rowEq))
       cases secret <;> cases otherSecret <;>
         simp only [Bool.false_eq_true, if_false, if_true, List.cons_append, List.nil_append,
