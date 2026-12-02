@@ -74,12 +74,12 @@ theorem beispielUmgebung_gross :
   exact List.mem_singleton.mpr rfl
 
 /-- Substitution pairs only mention argument terms. -/
-theorem ersetzPaareAux_snd_mem (m : Nat) : ∀ (ts : List Term) (p : Nat × Term),
+theorem ersetzPaareAux_snd_mem : ∀ (m : Nat) (ts : List Term) (p : Nat × Term),
     p ∈ ersetzPaareAux m ts → p.2 ∈ ts := by
-  intro ts
+  intro m ts
   induction ts generalizing m with
   | nil =>
-      intro p hmem
+      intro m p hmem
       exact (List.not_mem_nil hmem).elim
   | cons hd tl ih =>
       intro m p hmem
@@ -139,34 +139,44 @@ theorem brauchtSchritt_mono (eintraege : List VertragEintrag) (cur : List VC)
     (site : CallSite) (mid : List VC) (h : brauchtSchritt eintraege (some cur) site = some mid) :
     ∀ x ∈ cur, x ∈ mid := by
   intro x hmem
-  simp only [brauchtSchritt] at h
+  unfold brauchtSchritt at h
   cases he : findeVertrag eintraege site.call.name with
   | none =>
+      rw [he] at h
       have h' : some cur = some mid := h
       obtain rfl := Option.some_inj.mp h'
       exact hmem
   | some e =>
+      rw [he] at h
       cases hb : brauchtFormel e.parameters e.vertrag with
       | none =>
+          rw [hb] at h
           have h' : (none : Option (List VC)) = some mid := h
           cases h'
       | some φ =>
+          rw [hb] at h
           cases hm : site.call.args.mapM (fun arg => termOfExpr arg.2) with
           | none =>
+              rw [hm] at h
               have h' : (none : Option (List VC)) = some mid := h
               cases h'
           | some argTerms =>
+              rw [hm] at h
               cases hs : sigOfScope (functionScope e.scope e.parameters) with
               | none =>
+                  rw [hs] at h
                   have h' : (none : Option (List VC)) = some mid := h
                   cases h'
               | some entrySig =>
+                  rw [hs] at h
                   cases hv : brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length
                       e.parameters.length argTerms φ (sigOfScopeTotal site.scope) entrySig with
                   | none =>
+                      rw [hv] at h
                       have h' : (none : Option (List VC)) = some mid := h
                       cases h'
                   | some vc =>
+                      rw [hv] at h
                       have h' : some (vc :: cur) = some mid := h
                       obtain rfl := Option.some_inj.mp h'
                       exact List.mem_cons.mpr (Or.inr hmem)
@@ -179,12 +189,12 @@ theorem brauchtSchritt_foldl_mono (eintraege : List VertragEintrag) :
   intro sites cur
   induction sites generalizing cur with
   | nil =>
-      intro out hfold x hmem
+      intro cur out hfold x hmem
       simp only [List.foldl_nil] at hfold
       obtain rfl := Option.some_inj.mp hfold
       exact hmem
   | cons hd tl ih =>
-      intro out hfold x hmem
+      intro cur out hfold x hmem
       simp only [List.foldl_cons] at hfold
       cases hmid : brauchtSchritt eintraege (some cur) hd with
       | none =>
