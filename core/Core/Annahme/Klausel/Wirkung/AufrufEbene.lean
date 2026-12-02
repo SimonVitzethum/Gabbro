@@ -122,9 +122,8 @@ theorem kette_aktiv {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
         · rw [hnone] at hkf
           cases hkf
         · have heq : h₂ = f := Option.some.inj (hh2.symm.trans hkf)
-          subst heq
-          exact Or.inr (Or.inr ⟨h₁, k₁, k₂, h₂, hkont1, hk1, hh1dir, hgdir,
-            hkont2, hh2, rfl⟩)
+          exact Or.inr (Or.inr ⟨h₁, k₁, k', h₂, hkont1, hk1, hh1dir, hgdir,
+            hkont2, hh2, heq⟩)
 
 /-- A named continuation that a running call returns through names the entry:
     under the one-level discipline every other body is call-free, so a body
@@ -170,13 +169,13 @@ theorem kette_huelle_mem {code : List Befehl} {tab : List (Identifier × Nat × 
       koerper_find hgut hfakten.eindeutig hfn' hfakten.parse
     have hpc : code[(s.lokal c).pc]? = some b := kopf_an_pc hkopf
     exact koerper_mem hfind hpc hlo hhi
-  rcases hfall with rfl | hgdir | ⟨h₁, _, _, h₂, hkont1, hk1, hh1dir, hgdir, hkont2, hh2, rfl⟩
+  rcases hfall with rfl | hgdir | ⟨h₁, _, _, h₂, hkont1, hk1, hh1dir, hgdir, hkont2, hh2, hfeq⟩
   · exact huelle_kette.mpr (Or.inl hmem_body)
   · exact huelle_kette.mpr (Or.inr ⟨g, hgdir, hmem_body⟩)
   · have e1 : h₁ = haupt := kette_flach hfakten hkont1 hk1 hgdir
-    subst e1
+    rw [e1] at hgdir hh1dir
     have e2 : h₂ = haupt := kette_flach hfakten hkont2 hh2 hh1dir
-    subst e2
+    rw [← e2, hfeq] at hgdir
     exact huelle_kette.mpr (Or.inr ⟨g, hgdir, hmem_body⟩)
 
 /-- The run invariant over the frame stack: along an ideal run whose start
