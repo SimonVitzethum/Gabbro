@@ -11,6 +11,9 @@ public import Core.Ast.LowLevel.Accel.KernelRuns.GridConfluence
 public import Core.Ast.LowLevel.Accel.KernelRuns.GridConfluenceIds
 public import Core.Ast.LowLevel.Accel.KernelRuns.GridDiamondLemmas
 public import Core.Ast.LowLevel.Accel.KernelRuns.GridDiamond
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridDiamondJoints
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridDiamondBranch
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridDiamondBarrier
 public import Core.Katalog.Rows.Form
 
 @[expose] public section
