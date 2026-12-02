@@ -170,7 +170,31 @@ public meta def pinTableMid3 : Array (Name × UInt64) :=
   (`Gabbro.Core.Katalog.BildBeschreibungAussage, 7222567440043230307),
   (`Gabbro.Core.Katalog.KernstartAufgeloestAussage, 9963677249062632349),
   (`Gabbro.Core.Katalog.SeitenAbbildungAussage, 7416858866052149216),
-  (`Gabbro.Core.Katalog.SteuerungsUnterstuetzungAussage, 15274840548069760284)
+  (`Gabbro.Core.Katalog.SteuerungsUnterstuetzungAussage, 15274840548069760284),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SeparateImagesAussage, 15434290036129427730),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepAssignAussage, 2705629473786626658),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepCrossCallAussage, 16640252906532860103),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepDispatchSigAussage, 8978681662053106739),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepElaborateAussage, 3919857561879870130),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepExtractAussage, 8498244830435112001),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepFamiliesAussage, 656507365040765482),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepImplementsAussage, 247301995028040195),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepLinkComposeAussage, 4928860282542749329),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepLoadForAussage, 10256038900905898447),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepNoDispatchAfterUnloadAussage, 10213080547739909574),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepNoWritableDispatchAussage, 453937813819141967),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepOriginInterchangeAussage, 239952218142751754),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepPrintAussage, 11631291003322819680),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepRetireAussage, 15242608276089055390),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepRule1ErfuellbarAussage, 4094297837636840268),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepRule2ErfuellbarAussage, 8870303900824679240),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepRule3ErfuellbarAussage, 12200440793839737865),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepRule4ErfuellbarAussage, 7714060373343438513),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepRule5ErfuellbarAussage, 11389062635873660237),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepRule6ErfuellbarAussage, 11713467448279663707),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepRunsErfuellbarAussage, 2336023207104984484),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepSatisfiableAussage, 14297614831849931830),
+  (`Gabbro.Core.Ast.LowLevel.SeparateImages.SepUpdateOkAussage, 9729848720226332540)
 ]
 
 end Gabbro.Core.Waechter
