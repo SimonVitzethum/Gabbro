@@ -206,6 +206,154 @@ def GridDrfScRefusedAussage : Prop :=
     perfKernelCheck kernel dispatch body = .refused .nonConvergent ∧
     gridConflict e₁ e₂
 
+/-- Soundness of the static race check: every grid run of an accepted kernel
+    from the launch is race-free. The checker accepts only write-free
+    bodies, and only an issued destination ever writes shared memory, so no
+    run emits a write event and no two events conflict. Open: the run
+    invariant that every executed instruction comes from the body. -/
+def PerfRaceCheckSoundAussage : Prop :=
+  ∀ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
+    (body : PerfBody),
+    perfKernelCheck kernel dispatch body = .accepted kernel →
+    ∀ (spaceOf : Nat → AccelMemClass) (ids : List KernelLaneId)
+      (mkState : KernelLaneId → PerfState) (mem : Nat → Nat)
+      (fin : GridState)
+      (r : List (GridStepLabel × List KernelMemEvent)),
+      GridRun dispatch spaceOf (gridInit ids mkState body mem) fin r →
+      gridEventsRaceFree (gridRunEvents r)
+
+/-- DRF-SC over the grid for a checked kernel: like `GridDrfScAussage`, but
+    without the race-freedom premise. From the soundness above, the joint
+    event list of any two runs is write-free and hence race-free, so the
+    strip induction applies. Open: follows from the soundness statement. -/
+def GridDrfScCheckedAussage : Prop :=
+  ∀ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
+    (body : PerfBody),
+    perfKernelCheck kernel dispatch body = .accepted kernel →
+    perfBodyConvergent body = true ∧
+    ∀ (spaceOf : Nat → AccelMemClass) (ids : List KernelLaneId)
+      (mkState : KernelLaneId → PerfState) (mem : Nat → Nat)
+      (fin₁ fin₂ : GridState)
+      (r₁ r₂ : List (GridStepLabel × List KernelMemEvent)),
+      gridIdsDistinct (gridInitLanes ids mkState body) →
+      GridRun dispatch spaceOf (gridInit ids mkState body mem) fin₁ r₁ →
+      gridRunComplete fin₁ →
+      GridRun dispatch spaceOf (gridInit ids mkState body mem) fin₂ r₂ →
+      gridRunComplete fin₂ →
+      fin₁ = fin₂ ∧ fin₁.mem = fin₂.mem
+
+/-- The joint satisfiability of the race check: an accepted write-free body
+    over two distinct lanes admits the empty grid run, whose event list is
+    race-free. No evaluated run serves as witness. -/
+def PerfRaceErfuellbarAussage : Prop :=
+  ∃ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
+    (body : PerfBody) (ids : List KernelLaneId)
+    (mkState : KernelLaneId → PerfState) (mem : Nat → Nat)
+    (fin : GridState)
+    (r : List (GridStepLabel × List KernelMemEvent)),
+    kernel = tripleKernel ∧ dispatch = tripleDispatch ∧
+    body = [.op (.fma 0 1 2 3 7)] ∧ ids = [⟨0, 0, 0⟩, ⟨0, 0, 1⟩] ∧
+    perfKernelCheck kernel dispatch body = .accepted kernel ∧
+    gridIdsDistinct (gridInitLanes ids mkState body) ∧
+    GridRun dispatch (fun _ => AccelMemClass.global)
+      (gridInit ids mkState body mem) fin r ∧
+    gridEventsRaceFree (gridRunEvents r)
+
+theorem perfRace_erfuellbar : PerfRaceErfuellbarAussage := by
+  refine ⟨tripleKernel, tripleDispatch, [.op (.fma 0 1 2 3 7)],
+    [⟨0, 0, 0⟩, ⟨0, 0, 1⟩], fun _ => obsState, fun _ => 0,
+    gridInit [⟨0, 0, 0⟩, ⟨0, 0, 1⟩] (fun _ => obsState)
+      [.op (.fma 0 1 2 3 7)] (fun _ => 0), [], rfl, rfl, rfl, rfl, ?_, ?_,
+    ?_, ?_⟩
+  · have h1 : tripleKernel.base.costBound = some 100 := rfl
+    have h2 : tripleKernel.fastMath = false := rfl
+    have h3 : perfStaticSizesOk tripleKernel = true := rfl
+    have h4 : kernelDecision tripleKernel.base =
+        .accepted tripleKernel.base := rfl
+    have h5 : decide (100 < perfBodyCost [.op (.fma 0 1 2 3 7)]) = false := by
+      simp only [perfBodyCost, perfOpCost]
+      rfl
+    have h6 : perfBodyConvergent [.op (.fma 0 1 2 3 7)] = true := by
+      simp only [perfBodyConvergent, perfStmtsConvergent,
+        perfOpNeedsConvergence]
+      rfl
+    have h7 : perfBodyDisciplined [.op (.fma 0 1 2 3 7)] = true := by
+      simp only [perfBodyDisciplined, perfStmtsDisciplined, perfOpIssue,
+        perfOpWait, perfOpReads]
+      rfl
+    have h8 : (perfStmtsHaveGridBarrier [.op (.fma 0 1 2 3 7)] &&
+        !gridBarrierAdmissible tripleDispatch
+          (perfGroupCount tripleKernel)) = false := by
+      simp only [perfStmtsHaveGridBarrier, Bool.false_and]
+    have h9 : perfBodyRaceFree [.op (.fma 0 1 2 3 7)] = true := by
+      simp only [perfBodyRaceFree, perfBodyWrites, perfOpWrites,
+        List.nil_append, List.append_nil]
+      rfl
+    simp only [perfKernelCheck, h1, h2, h3, h4, h5, h6, h7, h8, h9]
+    rfl
+  · have hmap : gridInitLanes [⟨0, 0, 0⟩, ⟨0, 0, 1⟩]
+        (fun _ => obsState) [.op (.fma 0 1 2 3 7)] =
+        [⟨⟨0, 0, 0⟩, obsState, [((.op (.fma 0 1 2 3 7)), true)]⟩,
+          ⟨⟨0, 0, 1⟩, obsState, [((.op (.fma 0 1 2 3 7)), true)]⟩] := rfl
+    rw [hmap]
+    intro i j hne a b ha hb
+    have hlen₁ := gridGetLane_some_length _ _ _ ha
+    have hlen₂ := gridGetLane_some_length _ _ _ hb
+    have hlen : ([⟨⟨0, 0, 0⟩, obsState,
+        [((.op (.fma 0 1 2 3 7)), true)]⟩,
+        ⟨⟨0, 0, 1⟩, obsState,
+          [((.op (.fma 0 1 2 3 7)), true)]⟩] : List GridLane).length = 2 := rfl
+    rw [hlen] at hlen₁ hlen₂
+    have hi : i = 0 ∨ i = 1 := by omega
+    have hj : j = 0 ∨ j = 1 := by omega
+    rcases hi with rfl | rfl <;> rcases hj with rfl | rfl
+    · exact (hne rfl).elim
+    · have h01 : (0 : Nat) ≠ 1 := by decide
+      have hget0 : gridGetLane [⟨⟨0, 0, 0⟩, obsState,
+          [((.op (.fma 0 1 2 3 7)), true)]⟩,
+          ⟨⟨0, 0, 1⟩, obsState,
+            [((.op (.fma 0 1 2 3 7)), true)]⟩] 0 =
+          some ⟨⟨0, 0, 0⟩, obsState,
+            [((.op (.fma 0 1 2 3 7)), true)]⟩ := rfl
+      have hget1 : gridGetLane [⟨⟨0, 0, 0⟩, obsState,
+          [((.op (.fma 0 1 2 3 7)), true)]⟩,
+          ⟨⟨0, 0, 1⟩, obsState,
+            [((.op (.fma 0 1 2 3 7)), true)]⟩] 1 =
+          some ⟨⟨0, 0, 1⟩, obsState,
+            [((.op (.fma 0 1 2 3 7)), true)]⟩ := rfl
+      rw [hget0] at ha
+      rw [hget1] at hb
+      cases ha
+      cases hb
+      intro h
+      exact absurd (congrArg KernelLaneId.lane h) h01
+    · have h10 : (1 : Nat) ≠ 0 := by decide
+      have hget0 : gridGetLane [⟨⟨0, 0, 0⟩, obsState,
+          [((.op (.fma 0 1 2 3 7)), true)]⟩,
+          ⟨⟨0, 0, 1⟩, obsState,
+            [((.op (.fma 0 1 2 3 7)), true)]⟩] 0 =
+          some ⟨⟨0, 0, 0⟩, obsState,
+            [((.op (.fma 0 1 2 3 7)), true)]⟩ := rfl
+      have hget1 : gridGetLane [⟨⟨0, 0, 0⟩, obsState,
+          [((.op (.fma 0 1 2 3 7)), true)]⟩,
+          ⟨⟨0, 0, 1⟩, obsState,
+            [((.op (.fma 0 1 2 3 7)), true)]⟩] 1 =
+          some ⟨⟨0, 0, 1⟩, obsState,
+            [((.op (.fma 0 1 2 3 7)), true)]⟩ := rfl
+      rw [hget1] at ha
+      rw [hget0] at hb
+      cases ha
+      cases hb
+      intro h
+      exact absurd (congrArg KernelLaneId.lane h) h10
+    · exact (hne rfl).elim
+  · exact GridRun.done _
+  · have hempty : gridRunEvents
+        ([] : List (GridStepLabel × List KernelMemEvent)) = [] := rfl
+    rw [hempty]
+    intro e₁ h₁
+    cases h₁
+
 theorem gridDrfSc_refused : GridDrfScRefusedAussage := by
   refine ⟨tripleKernel, tripleDispatch,
     [.branch (.laneLess 4) [.op (.subgroup .shuffle 0 1 2 3 7)] []],
