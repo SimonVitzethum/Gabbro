@@ -73,7 +73,7 @@ private theorem declRestProfil_band (inner : Option KostenTabelle) {depth : Nat}
     (profile : declRestProfil inner pc continuation tree = some rows) :
     RestEinheitBand depth pc (decl tree).code rows := by
   cases tree <;> simp only [declRestProfil] at profile
-  case function name ordinary params result valid measure body distinct returns effects =>
+  case function name ordinary params result valid measure body distinct returns effects vertrag =>
     obtain ⟨funRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
     cases same
     simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
