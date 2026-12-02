@@ -74,11 +74,33 @@ theorem gridStrip_sSub {A : List KernelMemEvent} {lbl₂ : GridStepLabel}
     ∀ e ∈ gridRunEvents s',
       e ∈ A ++ gridRunEvents ((lbl₂, evsB) :: rest) := by
   intro e hm
-  have hm' := hsub e hm
-  simp only [gridRunEvents] at hm' ⊢
+  have hm' : e ∈ A ++ gridRunEvents rest := hsub e hm
+  show e ∈ A ++ (evsB ++ gridRunEvents rest)
   rcases List.mem_append.mp hm' with hA | hT
   · exact List.mem_append.mpr (Or.inl hA)
   · exact List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inr hT)))
+
+/-- A branch step preserves memory. -/
+theorem gridSingleStep_branch_mem (dispatch : AccelDispatchState)
+    (spaceOf : Nat → AccelMemClass) (lane : GridLane) (mem : Nat → Nat)
+    (lane' : GridLane) (mem' : Nat → Nat)
+    (h : gridSingleStep dispatch spaceOf lane mem =
+      some (lane', none, [], mem')) : mem' = mem := by
+  obtain ⟨cond, thenB, elseB, u, tail, hrest⟩ :=
+    gridSingleStep_branch_rest dispatch spaceOf lane mem lane' [] mem' h
+  cases hside : perfCondHolds cond lane.state with
+  | true =>
+      have h0 := gridSingleStep_branchTrue_outcome dispatch spaceOf
+        lane mem cond thenB elseB u tail hrest hside
+      rw [h0] at h
+      cases h
+      rfl
+  | false =>
+      have h0 := gridSingleStep_branchFalse_outcome dispatch spaceOf
+        lane mem cond thenB elseB u tail hrest hside
+      rw [h0] at h
+      cases h
+      rfl
 
 /-- A single step commutes past a whole run when their joint events are
     race-free: the strip lemma. Both the commuted run and the closing step
@@ -111,9 +133,11 @@ theorem gridStrip (dispatch : AccelDispatchState)
         gridStep_preserves_distinct dispatch spaceOf g mid lbl₂ evs₂ hdist
           h₂
       cases s with
-      | @single iA laneA laneA' stepA evsA memA hgetA hstepA =>
+      | single =>
+          rename_i iA laneA laneA' stepA evsA memA hgetA hstepA
           cases h₂ with
-          | @single iB laneB laneB' stepB evsB memB hgetB hstepB =>
+          | single =>
+              rename_i iB laneB laneB' stepB evsB memB hgetB hstepB
               by_cases heq : iA = iB
               · subst heq
                 have hLane : laneA = laneB := by
@@ -158,10 +182,11 @@ theorem gridStrip (dispatch : AccelDispatchState)
                       ((.single iB stepB, evsB) :: rest)) hclean
                     (fun e hm => List.mem_append.mpr (Or.inl hm)) hsubT
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
-                  ih _ _ _ _ hstepA' hdistMid hcleanIH
+                  ih _ _ _ hstepA' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
                   gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
-          | @branch iB laneB laneB' memB hgetB hstepB =>
+          | branch =>
+              rename_i iB laneB laneB' memB hgetB hstepB
               by_cases heq : iA = iB
               · subst heq
                 have hLane : laneA = laneB := by
@@ -182,10 +207,11 @@ theorem gridStrip (dispatch : AccelDispatchState)
                     g.mem iA iB heq laneA laneB laneA' laneB' stepA evsA
                     evsB memA memB hgetA hgetB hstepA hstepB
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
-                  ih _ _ _ _ hstepA' hdistMid hcleanIH
+                  ih _ _ _ hstepA' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
                   gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
-          | @groupBarrier grp lanes' hex hall heq =>
+          | groupBarrier =>
+              rename_i grp lanes' hex hall heq
               by_cases hgrp : laneA.id.group = grp
               · exact (gridStep_single_groupBarrier_impossible dispatch
                   spaceOf g.lanes g.mem iA grp laneA laneA' stepA evsA
@@ -196,16 +222,19 @@ theorem gridStrip (dispatch : AccelDispatchState)
                     g.lanes g.mem iA grp laneA laneA' stepA evsA memA
                     hgetA hstepA hgrp hex hall
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
-                  ih _ _ _ _ hstepA' hdistMid hcleanIH
+                  ih _ _ _ hstepA' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
                   gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
-          | @gridBarrier lanes' hex hall heq =>
+          | gridBarrier =>
+              rename_i lanes' hex hall heq
               exact (gridStep_single_gridBarrier_impossible dispatch
                 spaceOf g.lanes g.mem iA laneA laneA' stepA evsA memA
                 hgetA hstepA hall).elim
-      | @branch iA laneA laneA' memA hgetA hstepA =>
+      | branch =>
+          rename_i iA laneA laneA' memA hgetA hstepA
           cases h₂ with
-          | @single iB laneB laneB' stepB evsB memB hgetB hstepB =>
+          | single =>
+              rename_i iB laneB laneB' stepB evsB memB hgetB hstepB
               by_cases heq : iA = iB
               · subst heq
                 have hLane : laneA = laneB := by
@@ -226,10 +255,11 @@ theorem gridStrip (dispatch : AccelDispatchState)
                     g.mem iA iB heq laneA laneB laneA' laneB' stepB
                     [] evsB memA memB hgetA hgetB hstepA hstepB
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
-                  ih _ _ _ _ hstepA' hdistMid hcleanIH
+                  ih _ _ _ hstepA' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
                   gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
-          | @branch iB laneB laneB' memB hgetB hstepB =>
+          | branch =>
+              rename_i iB laneB laneB' memB hgetB hstepB
               by_cases heq : iA = iB
               · subst heq
                 have hLane : laneA = laneB := by
@@ -252,30 +282,38 @@ theorem gridStrip (dispatch : AccelDispatchState)
                     g.mem iA iB heq laneA laneB laneA' laneB' [] evsB
                     memA memB hgetA hgetB hstepA hstepB
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
-                  ih _ _ _ _ hstepA' hdistMid hcleanIH
+                  ih _ _ _ hstepA' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
                   gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
-          | @groupBarrier grp lanes' hex hall heq =>
+          | groupBarrier =>
+              rename_i grp lanes' hex hall heq
               by_cases hgrp : laneA.id.group = grp
               · exact (gridStep_branch_groupBarrier_impossible dispatch
                   spaceOf g.lanes g.mem iA grp laneA laneA' [] memA
                   hgetA hstepA hgrp hall).elim
-              · have hcleanIH := gridStrip_clean hclean
+              · have hmemA : memA = g.mem :=
+                  gridSingleStep_branch_mem dispatch spaceOf laneA g.mem
+                    laneA' memA hstepA
+                rw [hmemA] at hstepA
+                have hcleanIH := gridStrip_clean hclean
                 obtain ⟨midJ, hstepB', hstepA'⟩ :=
                   gridDiamond_branch_groupBarrier dispatch spaceOf
                     g.lanes g.mem iA grp laneA laneA' hgetA hstepA
                     hgrp hex hall
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
-                  ih _ _ _ _ hstepA' hdistMid hcleanIH
+                  ih _ _ _ hstepA' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
                   gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
-          | @gridBarrier lanes' hex hall heq =>
+          | gridBarrier =>
+              rename_i lanes' hex hall heq
               exact (gridStep_branch_gridBarrier_impossible dispatch
                 spaceOf g.lanes g.mem iA laneA laneA' [] memA hgetA
                 hstepA hall).elim
-      | @groupBarrier grp lanes' hex hall heq =>
+      | groupBarrier =>
+          rename_i grp lanes' hex hall heq
           cases h₂ with
-          | @single iB laneB laneB' stepB evsB memB hgetB hstepB =>
+          | single =>
+              rename_i iB laneB laneB' stepB evsB memB hgetB hstepB
               by_cases hgrp : laneB.id.group = grp
               · exact (gridStep_single_groupBarrier_impossible dispatch
                   spaceOf g.lanes g.mem iB grp laneB laneB' stepB evsB
@@ -286,24 +324,30 @@ theorem gridStrip (dispatch : AccelDispatchState)
                     g.lanes g.mem iB grp laneB laneB' stepB evsB memB
                     hgetB hstepB hgrp hex hall
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
-                  ih _ _ _ _ hstepB' hdistMid hcleanIH
+                  ih _ _ _ hstepB' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepA' hR', hS',
                   gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
-          | @branch iB laneB laneB' memB hgetB hstepB =>
+          | branch =>
+              rename_i iB laneB laneB' memB hgetB hstepB
               by_cases hgrp : laneB.id.group = grp
               · exact (gridStep_branch_groupBarrier_impossible dispatch
                   spaceOf g.lanes g.mem iB grp laneB laneB' evsB memB
                   hgetB hstepB hgrp hall).elim
-              · have hcleanIH := gridStrip_clean hclean
+              · have hmemB : memB = g.mem :=
+                  gridSingleStep_branch_mem dispatch spaceOf laneB g.mem
+                    laneB' memB hstepB
+                rw [hmemB] at hstepB
+                have hcleanIH := gridStrip_clean hclean
                 obtain ⟨midJ, hstepB', hstepA'⟩ :=
                   gridDiamond_branch_groupBarrier dispatch spaceOf
                     g.lanes g.mem iB grp laneB laneB' hgetB hstepB
                     hgrp hex hall
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
-                  ih _ _ _ _ hstepB' hdistMid hcleanIH
+                  ih _ _ _ hstepB' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepA' hR', hS',
                   gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
-          | @groupBarrier grp₂ lanes₂ hex₂ hall₂ heq₂ =>
+          | groupBarrier =>
+              rename_i grp₂ lanes₂ hex₂ hall₂ heq₂
               by_cases heq' : grp = grp₂
               · subst heq'
                 have hdet := gridStep_det_groupBarrier dispatch g.lanes
@@ -322,26 +366,32 @@ theorem gridStrip (dispatch : AccelDispatchState)
                   gridDiamond_groupBarrier_groupBarrier dispatch spaceOf
                     g.lanes g.mem grp grp₂ heq' hex hall hex₂ hall₂
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
-                  ih _ _ _ _ hstepA' hdistMid hcleanIH
+                  ih _ _ _ hstepA' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
                   gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
-          | @gridBarrier lanes₂ hex₂ hall₂ heq₂ =>
+          | gridBarrier =>
+              rename_i lanes₂ hex₂ hall₂ heq₂
               exact (gridStep_groupBarrier_gridBarrier_impossible g.lanes
                 grp hex hall₂).elim
-      | @gridBarrier lanes' hex hall heq =>
+      | gridBarrier =>
+          rename_i lanes' hex hall heq
           cases h₂ with
-          | @single iB laneB laneB' stepB evsB memB hgetB hstepB =>
+          | single =>
+              rename_i iB laneB laneB' stepB evsB memB hgetB hstepB
               exact (gridStep_single_gridBarrier_impossible dispatch
                 spaceOf g.lanes g.mem iB laneB laneB' stepB evsB memB
                 hgetB hstepB hall).elim
-          | @branch iB laneB laneB' memB hgetB hstepB =>
+          | branch =>
+              rename_i iB laneB laneB' memB hgetB hstepB
               exact (gridStep_branch_gridBarrier_impossible dispatch
                 spaceOf g.lanes g.mem iB laneB laneB' evsB memB hgetB
                 hstepB hall).elim
-          | @groupBarrier grp₂ lanes₂ hex₂ hall₂ heq₂ =>
+          | groupBarrier =>
+              rename_i grp₂ lanes₂ hex₂ hall₂ heq₂
               exact (gridStep_groupBarrier_gridBarrier_impossible g.lanes
                 grp₂ hex₂ hall).elim
-          | @gridBarrier lanes₂ hex₂ hall₂ heq₂ =>
+          | gridBarrier =>
+              rename_i lanes₂ hex₂ hall₂ heq₂
               have hdet := gridStep_det_gridBarrier dispatch g.lanes
                 g.mem lanes' lanes₂ heq heq₂
               rw [hdet.1.symm] at htail
