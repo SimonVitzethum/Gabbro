@@ -77,7 +77,6 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
             rfl
           · rw [hnext]
             rfl
-          · simp only [hnext, Befehl.nach]
 
 /-- The head instruction determines the code position. -/
 theorem kopf_an_pc {code : List Befehl} {s : Zustand} {c : Kontext} {b : Befehl}
