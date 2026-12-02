@@ -274,19 +274,25 @@ theorem brauchtVCInstanz_some (m n : Nat) (argTerms : List Term) (φ : Formula)
     | false =>
         have hcond : (!(argTerms.all fun t => (fVT t).all (· < m))) = true := by
           simp only [hg, Bool.not_false]
+        have hneg1 : ¬ ((!(argTerms.all fun t => intTermOkB t)) = true) := by
+          intro hcon
+          rw [h1] at hcon
+          exact Bool.false_ne_true (Bool.not_true.symm.trans hcon)
         have hnone : brauchtVCInstanz m n argTerms φ callerSig entrySig = none := by
           unfold brauchtVCInstanz
-          have hneg : ¬ ((argTerms.all fun t => intTermOkB t) = false) := by
-            simp only [h1, Bool.not_false, not_false_eq_true]
-          rw [if_neg hneg, if_pos hcond]
+          rw [if_neg hneg1, if_pos hcond]
         rw [hnone] at h
         cases h
   refine ⟨h1, h2, ?_⟩
   unfold brauchtVCInstanz at h
-  have hneg1 : ¬ ((argTerms.all fun t => intTermOkB t) = false) := by
-    simp only [h1, Bool.not_false, not_false_eq_true]
-  have hneg2 : ¬ ((argTerms.all fun t => (fVT t).all (· < m)) = false) := by
-    simp only [h2, Bool.not_false, not_false_eq_true]
+  have hneg1 : ¬ ((!(argTerms.all fun t => intTermOkB t)) = true) := by
+    intro hcon
+    rw [h1] at hcon
+    exact Bool.false_ne_true (Bool.not_true.symm.trans hcon)
+  have hneg2 : ¬ ((!(argTerms.all fun t => (fVT t).all (· < m))) = true) := by
+    intro hcon
+    rw [h2] at hcon
+    exact Bool.false_ne_true (Bool.not_true.symm.trans hcon)
   rw [if_neg hneg1, if_neg hneg2] at h
   cases hers : ersetzeArgumente m n argTerms φ with
   | none =>
@@ -296,14 +302,12 @@ theorem brauchtVCInstanz_some (m n : Nat) (argTerms : List Term) (φ : Formula)
       simp only [hers] at h
       cases hg : intFormOkB ψ.body with
       | false =>
-          have hcond : (intFormOkB ψ.body = true) = False := by
-            simp only [hg, Bool.false_eq_true]
-          rw [if_neg hcond] at h
+          have hneg : ¬ ((intFormOkB ψ.body) = true) :=
+            fun hcon => Bool.false_ne_true (hg.symm.trans hcon)
+          rw [if_neg hneg] at h
           cases h
       | true =>
-          have hcond : (intFormOkB ψ.body = true) = True := by
-            simp only [hg, eq_self_iff_true]
-          rw [if_pos hcond] at h
+          rw [if_pos hg] at h
           obtain rfl := Option.some_inj.mp h
           exact ⟨_, _, hers, rfl, rfl⟩
 
@@ -328,16 +332,13 @@ theorem brauchtFormel_some {scope : Scope} (parameters : List (Parameter scope))
           simp only [hbed] at h
           cases hg : (intFormOkB φ'.body && (fVForm φ'.body).all (· < parameters.length)) with
           | false =>
-              have hcond : ((intFormOkB φ'.body &&
-                  (fVForm φ'.body).all (· < parameters.length)) = true) = False := by
-                simp only [hg, Bool.false_eq_true]
-              rw [if_neg hcond] at h
+              have hneg : ¬ ((intFormOkB φ'.body &&
+                  (fVForm φ'.body).all (· < parameters.length)) = true) :=
+                fun hcon => Bool.false_ne_true (hg.symm.trans hcon)
+              rw [if_neg hneg] at h
               cases h
           | true =>
-              have hcond : ((intFormOkB φ'.body &&
-                  (fVForm φ'.body).all (· < parameters.length)) = true) = True := by
-                simp only [hg, eq_self_iff_true]
-              rw [if_pos hcond] at h
+              rw [if_pos hg] at h
               obtain rfl := Option.some_inj.mp h
               exact ((Bool.and_eq_true_iff.mp hg).1, (Bool.and_eq_true_iff.mp hg).2)
 
@@ -346,10 +347,8 @@ theorem entscheidetGueltig_gueltig (φ : Formula) (h : entscheidetGueltig φ = t
     Gabbro.Core.Annahme.Klausel.decide φ = .valid := by
   unfold entscheidetGueltig at h
   cases hdec : Gabbro.Core.Annahme.Klausel.decide φ with
-  | valid => exact hdec
-  | counterexample e =>
-      dsimp only [hdec] at h
-      exact Bool.false_ne_true h
+  | valid => rfl
+  | counterexample e => exact (Bool.false_ne_true h).elim
 
 /-- Every collected condition of an accepted unit decides valid. -/
 theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
@@ -359,34 +358,51 @@ theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
   unfold pruefeVertrag at h
   simp only [Bool.and_eq_true] at h
   obtain ⟨_, hmatch⟩ := h
-  cases hs : sammleVCs u with
+  cases hn : brauchtVCs u with
   | none =>
-      simp only [hs] at hmatch
-      cases hmatch
-  | some vcs =>
-      simp only [hs] at hmatch
-      simp only [Bool.and_eq_true] at hmatch
-      obtain ⟨hvall, _, _⟩ := hmatch
-      unfold sammleVCs at hs
-      cases hn : brauchtVCs u with
+      have hs : sammleVCs u = none := by
+        unfold sammleVCs
+        rw [hn]
+      rw [hs] at hmatch
+      have hfalse : (match (none : Option (List VC)) with
+          | none => (false : Bool)
+          | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
+            keepsGehen u.2 && pruefeDrops u) = false := rfl
+      rw [hfalse] at hmatch
+      exact Bool.false_ne_true hmatch
+  | some ns =>
+      cases hg : gibtVCs u with
       | none =>
-          simp only [hn] at hs
-          cases hs
-      | some ns =>
-          cases hg : gibtVCs u with
-          | none =>
-              simp only [hn, hg] at hs
-              cases hs
-          | some gs =>
-              simp only [hn, hg] at hs
-              obtain rfl := Option.some_inj.mp hs
-              refine ⟨ns, gs, hn, hg, ?_, ?_⟩
-              · intro vc hmem
-                have := (List.all_eq_true.mp hvall) vc (List.mem_append.mpr (Or.inl hmem))
-                exact this
-              · intro vc hmem
-                have := (List.all_eq_true.mp hvall) vc (List.mem_append.mpr (Or.inr hmem))
-                exact this
+          have hs : sammleVCs u = none := by
+            unfold sammleVCs
+            rw [hn, hg]
+          rw [hs] at hmatch
+          have hfalse : (match (none : Option (List VC)) with
+              | none => (false : Bool)
+              | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
+                keepsGehen u.2 && pruefeDrops u) = false := rfl
+          rw [hfalse] at hmatch
+          exact Bool.false_ne_true hmatch
+      | some gs =>
+          have hs : sammleVCs u = some (ns ++ gs) := by
+            unfold sammleVCs
+            rw [hn, hg]
+          rw [hs] at hmatch
+          have htrue : (match (some (ns ++ gs) : Option (List VC)) with
+              | none => (false : Bool)
+              | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
+                keepsGehen u.2 && pruefeDrops u) =
+              ((ns ++ gs).all (fun vc => entscheidetGueltig vc.formula) &&
+                keepsGehen u.2 && pruefeDrops u) := rfl
+          rw [htrue, Bool.and_eq_true] at hmatch
+          obtain ⟨hvall, _, _⟩ := hmatch
+          refine ⟨ns, gs, hn, hg, ?_, ?_⟩
+          · intro vc hmem
+            have := (List.all_eq_true.mp hvall) vc (List.mem_append.mpr (Or.inl hmem))
+            exact this
+          · intro vc hmem
+            have := (List.all_eq_true.mp hvall) vc (List.mem_append.mpr (Or.inr hmem))
+            exact this
 
 /-- The ensures data of the named function: parameter count with the
     requires/ensures pair and its condition, walked in parallel with the collector. -/
@@ -473,8 +489,7 @@ theorem suchtGibt_mem {before after : Scope} (u : UnitBody before after) (out : 
                               simp only [gibtVCsGehen, htail] at hout
                               cases hout
                           | some tail =>
-                              simp only [gibtVCsGehen, htail] at hout
-                              rw [if_neg hleer, hb, hg, hv] at hout
+                                  simp only [gibtVCsGehen, htail, if_neg hleer, hb, hg, hv] at hout
                               obtain rfl := Option.some_inj.mp hout
                               exact List.mem_cons.mpr (Or.inl rfl)
           · simp only [suchtGibt] at hsucht
@@ -550,8 +565,7 @@ theorem suchtGibt_mem {before after : Scope} (u : UnitBody before after) (out : 
                               simp only [gibtVCsGehen, htail] at hout
                               cases hout
                           | some tail =>
-                              simp only [gibtVCsGehen, htail] at hout
-                              rw [if_neg hleer, hb, hg, hv] at hout
+                                  simp only [gibtVCsGehen, htail, if_neg hleer, hb, hg, hv] at hout
                               obtain rfl := Option.some_inj.mp hout
                               exact List.mem_cons.mpr (Or.inl rfl)
           · simp only [suchtGibt] at hsucht
@@ -680,12 +694,43 @@ theorem vertragKeeps (u : Ast.Unit) (h : pruefeVertrag u = true) :
   unfold pruefeVertrag at h
   simp only [Bool.and_eq_true] at h
   obtain ⟨_, hmatch⟩ := h
-  cases hs : sammleVCs u with
+  cases hn : brauchtVCs u with
   | none =>
-      simp only [hs] at hmatch
-      cases hmatch
-  | some vcs =>
-      simp only [hs, Bool.and_eq_true] at hmatch
-      exact hmatch.2.1
+      have hs : sammleVCs u = none := by
+        unfold sammleVCs
+        rw [hn]
+      rw [hs] at hmatch
+      have hfalse : (match (none : Option (List VC)) with
+          | none => (false : Bool)
+          | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
+            keepsGehen u.2 && pruefeDrops u) = false := rfl
+      rw [hfalse] at hmatch
+      exact Bool.false_ne_true hmatch
+  | some ns =>
+      cases hg : gibtVCs u with
+      | none =>
+          have hs : sammleVCs u = none := by
+            unfold sammleVCs
+            rw [hn, hg]
+          rw [hs] at hmatch
+          have hfalse : (match (none : Option (List VC)) with
+              | none => (false : Bool)
+              | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
+                keepsGehen u.2 && pruefeDrops u) = false := rfl
+          rw [hfalse] at hmatch
+          exact Bool.false_ne_true hmatch
+      | some gs =>
+          have hs : sammleVCs u = some (ns ++ gs) := by
+            unfold sammleVCs
+            rw [hn, hg]
+          rw [hs] at hmatch
+          have htrue : (match (some (ns ++ gs) : Option (List VC)) with
+              | none => (false : Bool)
+              | some vcs => vcs.all (fun vc => entscheidetGueltig vc.formula) &&
+                keepsGehen u.2 && pruefeDrops u) =
+              ((ns ++ gs).all (fun vc => entscheidetGueltig vc.formula) &&
+                keepsGehen u.2 && pruefeDrops u) := rfl
+          rw [htrue, Bool.and_eq_true] at hmatch
+          exact hmatch.2.1
 
 end Gabbro.Core.Annahme.Klausel.Vertrag
