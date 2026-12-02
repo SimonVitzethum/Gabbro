@@ -99,20 +99,9 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                     -- ruf arguments (runtime values may refuse)
                     cases hargs2 : entry.rufArgumente 0 target.parameter target.parameter with
                     | none =>
-                        -- refused arguments halt
-                        have hruf_halt : entry.ruf name target.parameter target.result =
-                            entry.halt (.ungueltigerRuf name) := by
-                          simp only [Rahmen.ruf, hfind2, hargs2]
-                          rfl
-                        have hpc_eq : (entry.ruf name target.parameter target.result).pc =
-                            entry.pc := by rw [hruf_halt]; rfl
-                        have hfn_eq : (entry.ruf name target.parameter target.result).funktion =
-                            entry.funktion := by rw [hruf_halt]; rfl
-                        have hst_eq : (entry.ruf name target.parameter target.result).fortsetzungen =
-                            entry.fortsetzungen := by rw [hruf_halt]; rfl
-                        have hfg_eq : (entry.ruf name target.parameter target.result).funktionen =
-                            entry.funktionen := by rw [hruf_halt]; rfl
-                        exact vollGut_gleiche hentry_gut hpc_eq hfn_eq hst_eq hfg_eq
+                        -- refused arguments halt: normalize goal to halt-record, then preserve
+                        simp only [Rahmen.ruf, hfind2, hargs2]
+                        exact vollGut_gleiche hentry_gut rfl rfl rfl rfl
                     | some args2 =>
                         -- result binding check
                         cases hbindres : target.result with
