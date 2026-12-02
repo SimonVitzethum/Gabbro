@@ -1,7 +1,6 @@
 module
 
 public import Core.Annahme.Klausel.Wirkung.AussagenAufruf
-public import Core.Annahme.Klausel.Wirkung.AufrufEbene
 public import Core.Annahme.Klausel.Wirkung.Transitiv
 
 @[expose] public section
@@ -12,40 +11,18 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Maschine
 
-/-- The `effs` leg reading: at every step of a call of `f`, the head lies in
-    the transitive call hull and the machine reports its effect class, which
-    is admitted by `E`. Pinned for the future `clausesHold` leg: the hull
-    reachability goes through the frame-stack invariant of the ideal run,
-    and the admission through the transitive checker decision. -/
-def EffsCallAussage : Prop :=
-  ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : Vertrag9)
-    (tab : List (Identifier × Nat × Nat)) (haupt : Identifier)
-    (t : Nat) (c : Kontext) (s : Zustand) (b : Befehl),
+/-- The `effs` hull statement: the checker accepts `f`, so every command of
+    the call hull of `f` (body plus transitively called bodies) carries an
+    effect class admitted by `E`. Static statement over the code of the hull,
+    not over runs ("über dem Code der Hülle, nicht über Läufen"). -/
+def EffsHuelleAussage : Prop :=
+  ∀ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeEffs p f = true →
-    q.code = p.code →
-    StrukturFakten q.code tab haupt →
-    Maschine.I.Laeufe (Fragment.einheit q P) ρ →
-    ZustandVollGut q.code tab haupt
-      (Maschine.I.startzustand (Fragment.einheit q P) ρ.start).2 →
-    (∀ t', ZustandVollGut q.code tab haupt (ρ.zeit.zustand t') →
-      ZustandVollGut q.code tab haupt (ρ.zeit.zustand (t' + 1))) →
-    (∀ t' c', KettenGut q.code tab haupt ((ρ.zeit.zustand t').lokal c')) →
-    ρ.zeit.zustand t = s →
-    GehoertZu q.code s c f b →
-    b ∈ huelleKoerper p.code f ∧ klassenIndex b.klasse ∈ v.effs
+    ∀ b ∈ huelleKoerper p.code f, klassenIndex b.klasse ∈ v.effs
 
-theorem effsCall : EffsCallAussage := by
-  intro q P ρ p f v tab haupt t c s b hvertrag hok hcode hfakten hlauf hinit herhalt hkette hs hpos
-  have hg := lauf_gut q P ρ hlauf tab haupt hinit herhalt t
-  rw [hs] at hg
-  have hk := hkette t c
-  rw [hs] at hk
-  have hmem : b ∈ huelleKoerper q.code f :=
-    kette_huelle_mem hfakten (hg c) hk (gehoertZu_aktiv hpos) (gehoertZu_kopf hpos) rfl
-  rw [hcode] at hmem
-  exact ⟨hmem, pruefeEffs_sound p f v hvertrag hok hmem⟩
+theorem effs_huelle : EffsHuelleAussage :=
+  fun p f v hvertrag hok b hmem => pruefeEffs_sound p f v hvertrag hok hmem
 
 def effsVertrag : Vertrag9 :=
   ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", [.x86_64]⟩
@@ -67,38 +44,18 @@ theorem effs_abgelehnt : EffsAbgelehntAussage :=
   ⟨⟨zeugCode, [(zeugF, ⟨[], [], none, 2, 2, ["return", "abort"], [], "code", [.x86_64]⟩)]⟩,
     zeugF, rfl⟩
 
-/-- The `refs` leg reading: at every step of a call of `f`, the head lies in
-    the transitive call hull and every resource it touches is named by `R`.
-    Pinned for the future `clausesHold` leg. -/
-def RefsCallAussage : Prop :=
-  ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : Vertrag9)
-    (tab : List (Identifier × Nat × Nat)) (haupt : Identifier)
-    (t : Nat) (c : Kontext) (s : Zustand) (b : Befehl),
+/-- The `refs` hull statement: the checker accepts `f`, so every command of
+    the call hull of `f` touches only resources named by `R`. Static statement
+    over the code of the hull, not over runs ("über dem Code der Hülle, nicht
+    über Läufen"). -/
+def RefsHuelleAussage : Prop :=
+  ∀ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeRefs p f = true →
-    q.code = p.code →
-    StrukturFakten q.code tab haupt →
-    Maschine.I.Laeufe (Fragment.einheit q P) ρ →
-    ZustandVollGut q.code tab haupt
-      (Maschine.I.startzustand (Fragment.einheit q P) ρ.start).2 →
-    (∀ t', ZustandVollGut q.code tab haupt (ρ.zeit.zustand t') →
-      ZustandVollGut q.code tab haupt (ρ.zeit.zustand (t' + 1))) →
-    (∀ t' c', KettenGut q.code tab haupt ((ρ.zeit.zustand t').lokal c')) →
-    ρ.zeit.zustand t = s →
-    GehoertZu q.code s c f b →
-    b ∈ huelleKoerper p.code f ∧ ∀ r ∈ befehlRessourcen b, r ∈ v.refs
+    ∀ b ∈ huelleKoerper p.code f, ∀ r ∈ befehlRessourcen b, r ∈ v.refs
 
-theorem refsCall : RefsCallAussage := by
-  intro q P ρ p f v tab haupt t c s b hvertrag hok hcode hfakten hlauf hinit herhalt hkette hs hpos
-  have hg := lauf_gut q P ρ hlauf tab haupt hinit herhalt t
-  rw [hs] at hg
-  have hk := hkette t c
-  rw [hs] at hk
-  have hmem : b ∈ huelleKoerper q.code f :=
-    kette_huelle_mem hfakten (hg c) hk (gehoertZu_aktiv hpos) (gehoertZu_kopf hpos) rfl
-  rw [hcode] at hmem
-  exact ⟨hmem, pruefeRefs_sound p f v hvertrag hok hmem⟩
+theorem refs_huelle : RefsHuelleAussage :=
+  fun p f v hvertrag hok b hmem => pruefeRefs_sound p f v hvertrag hok hmem
 
 def refsVertrag : Vertrag9 :=
   ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", [.x86_64]⟩
@@ -119,41 +76,18 @@ def RefsAbgelehntAussage : Prop :=
 theorem refs_abgelehnt : RefsAbgelehntAussage :=
   ⟨⟨zeugCode, []⟩, zeugF, rfl⟩
 
-/-- The `moves` leg reading: without a `moves` clause, the head of every step
-    of a call of `f` lies in the transitive call hull and never hands
-    authority of the caller away. Pinned for the future `clausesHold` leg:
-    the report is whether the head instruction transfers, and it never does.
-    The `moves` postcondition itself (the caller no longer holds `a` and `d`
-    holds it after normal return) needs booking-level handover machinery the
-    model does not carry; it is open work. -/
-def MovesCallAussage : Prop :=
-  ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : Vertrag9)
-    (tab : List (Identifier × Nat × Nat)) (haupt : Identifier)
-    (t : Nat) (c : Kontext) (s : Zustand) (b : Befehl),
+/-- The `moves` hull statement (without a `moves` clause): the checker accepts
+    `f`, so no command of the call hull of `f` hands authority of the caller
+    away. Static statement over the code of the hull, not over runs ("über dem
+    Code der Hülle, nicht über Läufen"). -/
+def MovesHuelleAussage : Prop :=
+  ∀ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeMovesWeg p f = true →
-    q.code = p.code →
-    StrukturFakten q.code tab haupt →
-    Maschine.I.Laeufe (Fragment.einheit q P) ρ →
-    ZustandVollGut q.code tab haupt
-      (Maschine.I.startzustand (Fragment.einheit q P) ρ.start).2 →
-    (∀ t', ZustandVollGut q.code tab haupt (ρ.zeit.zustand t') →
-      ZustandVollGut q.code tab haupt (ρ.zeit.zustand (t' + 1))) →
-    (∀ t' c', KettenGut q.code tab haupt ((ρ.zeit.zustand t').lokal c')) →
-    ρ.zeit.zustand t = s →
-    GehoertZu q.code s c f b →
-    b ∈ huelleKoerper p.code f ∧ uebertraegt b = false
+    ∀ b ∈ huelleKoerper p.code f, uebertraegt b = false
 
-theorem movesCall : MovesCallAussage := by
-  intro q P ρ p f v tab haupt t c s b hvertrag hok hcode hfakten hlauf hinit herhalt hkette hs hpos
-  have hg := lauf_gut q P ρ hlauf tab haupt hinit herhalt t
-  rw [hs] at hg
-  have hk := hkette t c
-  rw [hs] at hk
-  have hmem : b ∈ huelleKoerper q.code f :=
-    kette_huelle_mem hfakten (hg c) hk (gehoertZu_aktiv hpos) (gehoertZu_kopf hpos) rfl
-  rw [hcode] at hmem
+theorem moves_huelle : MovesHuelleAussage := by
+  intro p f v hvertrag hok b hmem
   have hmoves : v.moves = none := by
     simp only [pruefeMovesWeg, hvertrag] at hok
     cases hm : v.moves with
@@ -161,7 +95,21 @@ theorem movesCall : MovesCallAussage := by
         simp only [hm] at hok
         cases hok
     | none => rfl
-  exact ⟨hmem, pruefeMovesWeg_sound p f v hvertrag hmoves hok hmem⟩
+  exact pruefeMovesWeg_sound p f v hvertrag hmoves hok hmem
+
+/-- The `moves` handover hull statement (with a `moves` clause): the checker
+    accepts `f`, so the handover is realised in the hull — a transferring
+    command is present in the body of `f` or of a direct callee. Static
+    statement over the code of the hull, not over runs ("über dem Code der
+    Hülle, nicht über Läufen"). -/
+def MovesVorhandenHuelleAussage : Prop :=
+  ∀ (p : Programm9) (f : Identifier) (v : Vertrag9),
+    vertragVon p f = some v →
+    pruefeMovesVorhanden p f = true →
+    ∃ b ∈ huelleKoerper p.code f, uebertraegt b = true
+
+theorem movesVorhanden_huelle : MovesVorhandenHuelleAussage :=
+  fun p f v hvertrag hok => pruefeMovesVorhanden_sound p f v hvertrag hok
 
 def movesVertrag : Vertrag9 :=
   ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", [.x86_64]⟩

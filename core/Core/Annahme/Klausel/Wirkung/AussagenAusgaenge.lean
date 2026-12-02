@@ -1,7 +1,6 @@
 module
 
 public import Core.Annahme.Klausel.Wirkung.AussagenAufruf
-public import Core.Annahme.Klausel.Wirkung.AufrufEbene
 public import Core.Annahme.Klausel.Wirkung.Transitiv
 
 @[expose] public section
@@ -12,49 +11,23 @@ open Gabbro.Core.Ast
 open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Maschine
 
-/-- The `quits` leg reading: at every step of a call of `f`, the head lies
-    in the transitive call hull, a returning head exits through the admitted
-    return channel and a halted frame through the admitted abort channel. A
-    refusing call or start ends through abort, which the checker therefore
-    requires in `Q`. Pinned for the future `clausesHold` leg. Exit
-    completeness (no other way to leave a call) awaits the run induction
-    over whole calls. -/
-def QuitsCallAussage : Prop :=
-  ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : Vertrag9)
-    (tab : List (Identifier × Nat × Nat)) (haupt : Identifier)
-    (t : Nat) (c : Kontext) (s : Zustand) (b : Befehl),
+/-- The `quits` hull statement: the checker accepts `f`, so the admitted exits
+    carry the normal return through the return channel and the halted frame
+    through the abort channel. A refusing call or start ends through abort,
+    which the checker therefore requires in `Q`. Static statement over the code
+    of the hull, not over runs ("über dem Code der Hülle, nicht über Läufen"). -/
+def QuitsHuelleAussage : Prop :=
+  ∀ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeQuits p f = true →
-    q.code = p.code →
-    StrukturFakten q.code tab haupt →
-    Maschine.I.Laeufe (Fragment.einheit q P) ρ →
-    ZustandVollGut q.code tab haupt
-      (Maschine.I.startzustand (Fragment.einheit q P) ρ.start).2 →
-    (∀ t', ZustandVollGut q.code tab haupt (ρ.zeit.zustand t') →
-      ZustandVollGut q.code tab haupt (ρ.zeit.zustand (t' + 1))) →
-    (∀ t' c', KettenGut q.code tab haupt ((ρ.zeit.zustand t').lokal c')) →
-    ρ.zeit.zustand t = s →
-    GehoertZu q.code s c f b →
-    b ∈ huelleKoerper p.code f ∧
-      ((istRueckkehr b = true → "return" ∈ v.quits) ∧
-      ((s.lokal c).stopp.isSome = true → "abort" ∈ v.quits))
+    "return" ∈ v.quits ∧ "abort" ∈ v.quits
 
-theorem quitsCall : QuitsCallAussage := by
-  intro q P ρ p f v tab haupt t c s b hvertrag hok hcode hfakten hlauf hinit herhalt hkette hs hpos
-  have hg := lauf_gut q P ρ hlauf tab haupt hinit herhalt t
-  rw [hs] at hg
-  have hk := hkette t c
-  rw [hs] at hk
-  have hmem : b ∈ huelleKoerper q.code f :=
-    kette_huelle_mem hfakten (hg c) hk (gehoertZu_aktiv hpos) (gehoertZu_kopf hpos) rfl
-  rw [hcode] at hmem
-  have hquits : "return" ∈ v.quits ∧ "abort" ∈ v.quits := by
-    simp only [pruefeQuits, hvertrag] at hok
-    simp only [Bool.and_eq_true] at hok
-    obtain ⟨⟨_hstruct, hret⟩, habort⟩ := hok
-    exact ⟨decide_eq_true_eq.mp hret, decide_eq_true_eq.mp habort⟩
-  exact ⟨hmem, fun _ => hquits.1, fun _ => hquits.2⟩
+theorem quits_huelle : QuitsHuelleAussage := by
+  intro p f v hvertrag hok
+  simp only [pruefeQuits, hvertrag] at hok
+  simp only [Bool.and_eq_true] at hok
+  obtain ⟨⟨_hstruct, hret⟩, habort⟩ := hok
+  exact ⟨decide_eq_true_eq.mp hret, decide_eq_true_eq.mp habort⟩
 
 def quitsVertrag : Vertrag9 :=
   ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", [.x86_64]⟩
@@ -76,47 +49,20 @@ theorem quits_abgelehnt : QuitsAbgelehntAussage :=
   ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, [], [], "code", [.x86_64]⟩)]⟩,
     zeugF, rfl⟩
 
-/-- The `load` leg reading: at every step of a call of `f`, the head lies in
-    the transitive call hull and a call head names either a defined function
-    or a declared load interface. Pinned for the future `clausesHold` leg. -/
-def LoadCallAussage : Prop :=
-  ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : Vertrag9)
-    (tab : List (Identifier × Nat × Nat)) (haupt : Identifier)
-    (t : Nat) (c : Kontext) (s : Zustand) (b : Befehl) (z : Identifier),
+/-- The `load` hull statement: the checker accepts `f`, so every call target
+    of the call hull of `f` (and the entry target) names either a defined
+    function or a declared load interface. Static statement over the code of the
+    hull, not over runs ("über dem Code der Hülle, nicht über Läufen"). -/
+def LoadHuelleAussage : Prop :=
+  ∀ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeLoad p f = true →
-    q.code = p.code →
-    StrukturFakten q.code tab haupt →
-    Maschine.I.Laeufe (Fragment.einheit q P) ρ →
-    ZustandVollGut q.code tab haupt
-      (Maschine.I.startzustand (Fragment.einheit q P) ρ.start).2 →
-    (∀ t', ZustandVollGut q.code tab haupt (ρ.zeit.zustand t') →
-      ZustandVollGut q.code tab haupt (ρ.zeit.zustand (t' + 1))) →
-    (∀ t' c', KettenGut q.code tab haupt ((ρ.zeit.zustand t').lokal c')) →
-    ρ.zeit.zustand t = s →
-    GehoertZu q.code s c f b →
-    rufName b = some z →
-    b ∈ huelleKoerper p.code f ∧
-      (z.val ∈ definierteNamen p.code ∨ String.mk z.val ∈ v.load)
+    ∀ z : Identifier,
+      z ∈ rufZieleAlle (huelleKoerper p.code f) ∨ z ∈ (starteZiel p.code).toList →
+      z.val ∈ definierteNamen p.code ∨ String.mk z.val ∈ v.load
 
-theorem loadCall : LoadCallAussage := by
-  intro q P ρ p f v tab haupt t c s b z hvertrag hok hcode hfakten hlauf hinit herhalt hkette hs hpos hruf
-  have hg := lauf_gut q P ρ hlauf tab haupt hinit herhalt t
-  rw [hs] at hg
-  have hk := hkette t c
-  rw [hs] at hk
-  have hmem : b ∈ huelleKoerper q.code f :=
-    kette_huelle_mem hfakten (hg c) hk (gehoertZu_aktiv hpos) (gehoertZu_kopf hpos) rfl
-  rw [hcode] at hmem
-  have hzb : z ∈ (rufName b).toList ++ (starteName b).toList := by
-    have h1 : z ∈ (rufName b).toList := by
-      rw [hruf]
-      exact List.mem_singleton.mpr rfl
-    exact List.mem_append.mpr (Or.inl h1)
-  have hz : z ∈ rufZieleAlle (huelleKoerper p.code f) :=
-    List.mem_flatMap.mpr ⟨b, hmem, hzb⟩
-  exact ⟨hmem, pruefeLoad_sound p f v hvertrag hok (Or.inl hz)⟩
+theorem load_huelle : LoadHuelleAussage :=
+  fun p f v hvertrag hok z hmem => pruefeLoad_sound p f v hvertrag hok hmem
 
 def loadVertrag : Vertrag9 :=
   ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", [.x86_64]⟩
@@ -140,42 +86,17 @@ def LoadAbgelehntAussage : Prop :=
 theorem load_abgelehnt : LoadAbgelehntAussage :=
   ⟨⟨[.starte zeugG, .ende], [(zeugF, loadVertrag)]⟩, zeugF, rfl⟩
 
-/-- The `part` leg reading: at every step of a call of `f`, the head lies in
-    the transitive call hull and the executing position lies inside the
-    declared placement section. Pinned for the future `clausesHold` leg. -/
-def PartCallAussage : Prop :=
-  ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : Vertrag9)
-    (tab : List (Identifier × Nat × Nat)) (haupt : Identifier)
-    (t : Nat) (c : Kontext) (s : Zustand) (b : Befehl),
+/-- The `part` hull statement: the checker accepts `f`, so the code lies in
+    the declared placement section. Static statement over the code of the hull,
+    not over runs ("über dem Code der Hülle, nicht über Läufen"). -/
+def PartHuelleAussage : Prop :=
+  ∀ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefePart p f = true →
-    q.code = p.code →
-    StrukturFakten q.code tab haupt →
-    Maschine.I.Laeufe (Fragment.einheit q P) ρ →
-    ZustandVollGut q.code tab haupt
-      (Maschine.I.startzustand (Fragment.einheit q P) ρ.start).2 →
-    (∀ t', ZustandVollGut q.code tab haupt (ρ.zeit.zustand t') →
-      ZustandVollGut q.code tab haupt (ρ.zeit.zustand (t' + 1))) →
-    (∀ t' c', KettenGut q.code tab haupt ((ρ.zeit.zustand t').lokal c')) →
-    ρ.zeit.zustand t = s →
-    GehoertZu q.code s c f b →
-    b ∈ huelleKoerper p.code f ∧
-      (s.lokal c).pc < (abschnittVonName v.part).2
+    p.code.length ≤ (abschnittVonName v.part).2 - (abschnittVonName v.part).1
 
-theorem partCall : PartCallAussage := by
-  intro q P ρ p f v tab haupt t c s b hvertrag hok hcode hfakten hlauf hinit herhalt hkette hs hpos
-  have hg := lauf_gut q P ρ hlauf tab haupt hinit herhalt t
-  rw [hs] at hg
-  have hk := hkette t c
-  rw [hs] at hk
-  have hmem : b ∈ huelleKoerper q.code f :=
-    kette_huelle_mem hfakten (hg c) hk (gehoertZu_aktiv hpos) (gehoertZu_kopf hpos) rfl
-  rw [hcode] at hmem
-  have hlt : (s.lokal c).pc < q.code.length := pc_im_code (gehoertZu_kopf hpos)
-  rw [hcode] at hlt
-  have hlen := pruefePart_sound p f v hvertrag hok
-  exact ⟨hmem, lt_of_lt_of_le hlt (le_trans hlen (Nat.sub_le _ _))⟩
+theorem part_huelle : PartHuelleAussage :=
+  fun p f v hvertrag hok => pruefePart_sound p f v hvertrag hok
 
 def partVertrag : Vertrag9 :=
   ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", [.x86_64]⟩
@@ -197,41 +118,19 @@ theorem part_abgelehnt : PartAbgelehntAussage :=
   ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "daten", [.x86_64]⟩)]⟩,
     zeugF, rfl⟩
 
-/-- The `arch` leg reading: every call of an accepted unit runs on an
-    admitted target row, and every step it executes lies in the transitive
-    call hull and is allowed there. Pinned for the future `clausesHold`
-    leg. -/
-def ArchCallAussage : Prop :=
-  ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : Vertrag9)
-    (tab : List (Identifier × Nat × Nat)) (haupt : Identifier)
-    (t : Nat) (c : Kontext) (s : Zustand) (b : Befehl),
+/-- The `arch` hull statement: the checker accepts `f` for the target row `P`,
+    so the row is admitted and every command of the call hull of `f` is allowed
+    there. Static statement over the code of the hull, not over runs ("über dem
+    Code der Hülle, nicht über Läufen"). -/
+def ArchHuelleAussage : Prop :=
+  ∀ (p : Programm9) (f : Identifier) (P : Katalog.Plattform) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeArch p f P = true →
-    q.code = p.code →
-    StrukturFakten q.code tab haupt →
-    Maschine.I.Laeufe (Fragment.einheit q P) ρ →
-    ZustandVollGut q.code tab haupt
-      (Maschine.I.startzustand (Fragment.einheit q P) ρ.start).2 →
-    (∀ t', ZustandVollGut q.code tab haupt (ρ.zeit.zustand t') →
-      ZustandVollGut q.code tab haupt (ρ.zeit.zustand (t' + 1))) →
-    (∀ t' c', KettenGut q.code tab haupt ((ρ.zeit.zustand t').lokal c')) →
-    ρ.zeit.zustand t = s →
-    GehoertZu q.code s c f b →
-    b ∈ huelleKoerper p.code f ∧
+    ∀ b ∈ huelleKoerper p.code f,
       P ∈ v.arch ∧ Befehl.platformAllowed P b = true
 
-theorem archCall : ArchCallAussage := by
-  intro q P ρ p f v tab haupt t c s b hvertrag hok hcode hfakten hlauf hinit herhalt hkette hs hpos
-  have hg := lauf_gut q P ρ hlauf tab haupt hinit herhalt t
-  rw [hs] at hg
-  have hk := hkette t c
-  rw [hs] at hk
-  have hmem : b ∈ huelleKoerper q.code f :=
-    kette_huelle_mem hfakten (hg c) hk (gehoertZu_aktiv hpos) (gehoertZu_kopf hpos) rfl
-  rw [hcode] at hmem
-  have harch := pruefeArch_sound p f P v hvertrag hok hmem
-  exact ⟨hmem, harch.1, harch.2⟩
+theorem arch_huelle : ArchHuelleAussage :=
+  fun p f P v hvertrag hok b hmem => pruefeArch_sound p f P v hvertrag hok hmem
 
 def archVertrag : Vertrag9 :=
   ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", [.x86_64]⟩
