@@ -207,7 +207,7 @@ def EW : Laufkonstruktion.Modell :=
 
 /-- The old cut leg exempts the ghost state. -/
 theorem oldCutHolds : InvariantenAmSchnitt EW zW :=
-  ⟨fun _ _ => trivial, fun _ _ _ hexempt => (hexempt cW rfl rfl).elim⟩
+  ⟨fun _ _ => True.intro, fun _ _ _ hexempt => (hexempt cW rfl rfl).elim⟩
 
 /-- No lock is held in the ghost state, so no machine-state writer scope exists. -/
 theorem noWriterActive (c : Kontext) :
@@ -251,7 +251,7 @@ theorem writerScope_rejected : WriterScopeRejectedAussage := by
   obtain ⟨zeit, boot, _, _⟩ := schritt_erfuellbar stepW
   obtain ⟨_, run⟩ := laeuft zeit boot
   refine ⟨EWrun, _, _, zW, run, boot, ?_, ?_⟩
-  · exact ⟨fun _ _ => trivial, fun _ _ _ hexempt => (hexempt cW rfl rfl).elim⟩
+  · exact ⟨fun _ _ => True.intro, fun _ _ _ hexempt => (hexempt cW rfl rfl).elim⟩
   · intro held
     have h0 := held.1 ⟨0, Or.inl rfl⟩ zW boot
     exact (h0.2 0 _ rfl (fun c _ => noWriterActive c)).elim
@@ -276,16 +276,16 @@ theorem writerScope_erfuellbar : WriterScopeErfuellbarAussage := by
   obtain ⟨_, run⟩ := laeuft zeit boot
   refine ⟨EG, _, _, run, ?_, ?_⟩
   · intro t s _
-    refine ⟨fun _ _ => trivial, ?_⟩
+    refine ⟨fun _ _ => True.intro, ?_⟩
     intro i d mem _
     cases i with
     | zero =>
       cases mem
-      trivial
+      exact True.intro
     | succ n =>
       cases mem
   · intro t vor spur nach _ _
-    exact fun _ _ => ⟨trivial, fun _ _ _ => trivial⟩
+    exact fun _ _ => ⟨True.intro, fun _ _ _ => True.intro⟩
 
 end WriterContrast
 
