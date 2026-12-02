@@ -55,8 +55,8 @@ theorem formatName_bekannt (b : Bildbeschreibung) (h : b ∈ bekannteFormate) :
   rcases h with rfl | rfl | rfl | rfl | hfalse
   · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr (Or.inl rfl))
   · exact Or.inr (Or.inr (Or.inr rfl))
+  · exact Or.inr (Or.inr (Or.inl rfl))
   · cases hfalse
 
 theorem formatName_unbekannt (b : Bildbeschreibung) (h : b ∈ bekannteFormate)
