@@ -41,8 +41,10 @@ def Umgebung.lade (h : Umgebung) (bild : Bild) : Ladung :=
   { h.ladeBild bild with kernzahl := h.kernzahl }
 
 /-- The entire outside policy is governed by the selected rows. A permitted DMA operation uses only
-    the currently supplied loan. For replies, the row fixes both the mandatory answers and when silence
-    is allowed, for each history, opportunity, and question. -/
+    the currently supplied loan. For replies, only a fixing row fixes the answer — a hardware
+    device as silicon, or the hosted question through the OS row (`os`, legacy
+    `.endpoint .hosted`); firmware, foreign callers and all other outside software answer
+    unbounded outside events. -/
 structure Hardware (k : Katalog) (h : Umgebung) : Prop where
   katalog : KatalogWohlgeformt k
   ziel : h.ziel = k.plattform.ziel
@@ -54,10 +56,10 @@ structure Hardware (k : Katalog) (h : Umgebung) : Prop where
   pages : h.pages = SeitenSchritt h.ziel
   interrupts : h.interrupt = unterbrechungen
   persistence : ∀ r s e t, h.medium r s e t ↔ k.enthaelt .persistence ∧ persistenz r s e t
-  antwort : ∀ time history q, k.enthaelt (.endpoint q.endpoint) →
+  antwort : ∀ time history q, wirdFixiert k q →
     h.politik.antwort time history q = atomar k.plattform (h.politik.sicht time history) q
   dma : ∀ time history e phase access, h.politik.dma time history e phase = some access →
-    k.enthaelt (.endpoint e) ∧
+    k.enthaelt (.endpoint e) ∧ isHardwareEndpoint e = true ∧
       ∃ d l, k.plattform.geraet e = some d ∧ dma d phase l access
 
 /-- The optional virtualization row. Availability is per core and configuration, including the
@@ -149,13 +151,17 @@ def InterruptSignal.ursprung (signale : Nat → List InterruptSignal) :
 def HwLauf.interruptUrsprung (run : HwLauf) := InterruptSignal.ursprung (fun t => (run.angebot t).interrupts)
 
 /-- Validate one offer against the hardware rows. Run conformance also supplies its
-    history to validate references in interrupt delivery attempts. -/
+    history to validate references in interrupt delivery attempts. Delivery for the hosted
+    endpoint is valid through the OS row (`.os`, legacy `.endpoint .hosted`); delivery for
+    any other endpoint needs its selected endpoint row. Firmware, foreign callers and all
+    other outside software never fix an answer, so no delivery promise covers them. -/
 def AngebotGueltig (k : Katalog) (h : Umgebung) (g : Gelegenheit)
     (ursprung : (Nat × Nat) → Nat → Unterbrechung → Prop := fun _ _ _ => True) : Prop :=
   (∀ core, g.core = some core → core < h.kernzahl) ∧
   (∀ core, g.interrupt core = true → core < h.kernzahl) ∧
   (∀ signal ∈ g.interrupts, g.interruptGueltig h ursprung signal) ∧
-  (∀ e, g.delivery e = true → k.enthaelt (.endpoint e)) ∧
+  (∀ e, g.delivery e = true →
+    k.enthaelt (.endpoint e) ∨ (e = .hosted ∧ k.enthaelt .os)) ∧
   ((g.medium = true ∨ g.crash = true) → k.enthaelt .persistence)
 
 theorem AngebotGueltig.interrupt_reserviert {k h g ursprung kern id irq}
@@ -177,14 +183,18 @@ def HwLauf.konform (k : Katalog) (h : Umgebung) (run : HwLauf) : Prop :=
   run.politik = h.politik ∧ ∀ i, AngebotGueltig k h (run.angebot i) (run.interruptUrsprung i)
 
 /-- Fairness quantifies over physical cores and offered service, independently of dispatch, masking,
-    query traffic, arrival consumption, or the existence of a successful implementation step. -/
+    query traffic, arrival consumption, or the existence of a successful implementation step.
+    Delivery fairness covers only the hosted question through the OS row (`.os`, legacy
+    `.endpoint .hosted`) — the only answer arrival the OS row fixes. Firmware, foreign callers,
+    devices and all other outside software may never answer: no delivery promise covers them. -/
 structure FairLaeufe (k : Katalog) (h : Umgebung) (run : HwLauf) : Prop where
   hardware : Hardware k h
   politik : run.politik = h.politik
   gueltig : ∀ i, AngebotGueltig k h (run.angebot i) (run.interruptUrsprung i)
   kerne : kerneSchreiten h.kernzahl (fun i => (run.angebot i).core)
   interrupts : ∀ c, c < h.kernzahl → ∀ cut, ∃ i, cut ≤ i ∧ (run.angebot i).interrupt c = true
-  auslieferung : ∀ e, k.enthaelt (.endpoint e) → ∀ cut, ∃ i, cut ≤ i ∧ (run.angebot i).delivery e = true
+  auslieferung : (k.enthaelt .os ∨ k.enthaelt (.endpoint .hosted)) →
+    ∀ cut, ∃ i, cut ≤ i ∧ (run.angebot i).delivery .hosted = true
   medium : k.enthaelt .persistence → ∀ cut, ∃ i, cut ≤ i ∧ (run.angebot i).medium = true
   cycles : ∀ i j, i ≤ j → (run.angebot i).cycles ≤ (run.angebot j).cycles
   zeit : ∀ cut cycles, ∃ i, cut ≤ i ∧ cycles ≤ (run.angebot i).cycles
@@ -253,18 +263,22 @@ def AntwortEreignis.erlaubt (e : AntwortEreignis) (run : HwLauf) (history : Auss
   (run.angebot e.cut).delivery e.question.endpoint = true ∧
     run.politik.antwort e.cut history e.question = .antwort e.reply
 
-/-- On a fair hardware history, a row that keeps requiring an answer offers it on a later cut.
-    This conclusion is solely about the policy and the schedule. -/
+/-- On a fair hardware history, the OS row that keeps requiring a hosted answer offers it
+    on a later cut. This conclusion is solely about the policy and the schedule; only fixing
+    rows promise delivery, so only the hosted question is offered. -/
 theorem antwort_angeboten {k h run} (fair : FairLaeufe k h run)
     (q : Frage) (history : Nat → AussenVerlauf) (cut : Nat)
-    (selected : k.enthaelt (.endpoint q.endpoint))
+    (hosted : q.endpoint = .hosted)
+    (osSel : k.enthaelt .os ∨ k.enthaelt (.endpoint .hosted))
     (ready : ∀ i, cut ≤ i → ∃ a,
       atomar k.plattform (h.politik.sicht i (history i)) q = .antwort a) :
     ∃ i a, cut ≤ i ∧ (run.angebot i).delivery q.endpoint = true ∧
       run.politik.antwort i (history i) q = .antwort a := by
-  obtain ⟨i, later, offer⟩ := fair.auslieferung q.endpoint selected cut
+  obtain ⟨i, later, offer⟩ := fair.auslieferung osSel cut
   obtain ⟨a, answer⟩ := ready i later
-  refine ⟨i, a, later, offer, ?_⟩
-  rw [fair.politik, fair.hardware.antwort i (history i) q selected, answer]
+  refine ⟨i, a, later, ?_, ?_⟩
+  · rw [hosted]
+    exact offer
+  · rw [fair.politik, fair.hardware.antwort i (history i) q (Or.inr ⟨hosted, osSel⟩), answer]
 
 end Gabbro.Core.Katalog

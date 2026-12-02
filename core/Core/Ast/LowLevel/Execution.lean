@@ -67,7 +67,7 @@ def setup (k : Katalog) : Einrichtung PUnit Nat UInt8 PUnit (Frame k) PUnit PUni
     ⟨0, 0⟩, ⟨entryContext, 0, fun _ => bootData k [] (some 0), fun _ _ => 0, id⟩,
     fun _ => 0, fun _ _ _ => none⟩
 
-def image : Bild := ⟨.elf, fun a => if a = 0 then some 0 else none, [0]⟩
+def image : Bild := ⟨elfBild, fun a => if a = 0 then some 0 else none, [0]⟩
 
 def medium (_ : AussenStart) (_ : Nat) : UInt8 := 0
 

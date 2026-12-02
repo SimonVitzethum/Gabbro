@@ -24,9 +24,12 @@ structure DispatchEntry where
   fence : Nat
   deriving DecidableEq, Repr
 
-/-- The neutral accelerator queue frame. `layout` is the dispatch layout of
-    the selected catalogue row; `completionAnswer` and `budget` are supplied by
-    the arrival contract, never written by the program. -/
+/-- The neutral accelerator queue frame. `layout` is the dispatch layout of the
+    selected catalogue row; `completionAnswer` and `budget` are supplied by the
+    arrival contract, never written by the program. `residentGroups` is the row's
+    residency answer for cooperative launches: how many groups of the grid are
+    resident at once; `cooperative` records that the dispatched kernel was
+    launched cooperatively. -/
 structure AccelDispatchState where
   pc : Nat := 0
   devices : List Nat := []
@@ -38,6 +41,9 @@ structure AccelDispatchState where
   fenceValue : Nat := 0
   completionAnswer : Bool := false
   budget : Nat := 0
+  residentGroups : Nat := 0
+  cooperative : Bool := false
+  deriving DecidableEq, Repr, Inhabited
 
 /-- Resolve the code and argument slots of one submission. -/
 def typedPair (s : AccelDispatchState) (code args : Nat) :

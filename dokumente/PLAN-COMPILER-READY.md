@@ -190,7 +190,7 @@ Grouped by stream. IDs are used in §5–§7. Estimates: LOC / full grammatik bu
 | B21 | **memory bounds (2026-11-14: definitely; an unbounded heap must stay possible)**: per function and per run an upper bound on region/heap/arena use and on stack, computed and checked like `ZeitAb`, with the allocator contract — wherever a bound is declared or derivable (bounded regions, arenas with a ceiling, stack), also as a bound in the size of the input; OPEN regions (`Deklaration.offen`) without a ceiling stay admitted exactly as today, and for them the statement claims no bound (only what the provider gave), never a refusal | 4 000–10 000 / 1–2 / — |
 | B22 | **crash consistency, hardware-independent (2026-11-14).** An abstract persistence semantics: writes to persistent places become durable only through explicit flush/fence steps, in any order the abstraction allows (so every medium within the envelope is covered); interruption is possible at EVERY step; declared crash invariants and statements of the form "if interrupted at point x, the persistent state satisfies P_x" are checked by the checker or proved as program logic; recovery code is ordinary Gabbro verified like any other. **Decided:** a separate statement `GabbroZielAbsturz` beside the goal that reuses the safety legs; crash invariants and P_x are decided by the checker in the decidable fragment, the rest is program logic. Design: `persistent` tables/statics, `flush`/`fence` statements, a ghost durable state, one named medium envelope (design file of the lead) | 12 000–30 000 / 2–3 / — |
 | B23 | **no TOCTOU** — defined in [PERFECT-MODEL.md](PERFECT-MODEL.md) §4 and built as its step M10; counted in B24 | — |
-| B24 | **one theorem: no error except logic and hardware** — the theorem, the model and its construction in `core/` (steps M0–M12) are defined ONLY in [PERFECT-MODEL.md](PERFECT-MODEL.md); this row holds no own version. The construction takes in the model side of every model item of this plan (the L rows, S8–S10, A1–A4, A6, B7–B22, B25–B46, C11, U2, the §0 forms, P1); their size counts only here, from PERFECT-MODEL §8 | 849 000–2 201 000 new |
+| B24 | **one theorem: no error except logic and hardware** — the theorem, the model and its construction in `core/` (steps M0–M10 and M12; there is no M11) are defined ONLY in [PERFECT-MODEL.md](PERFECT-MODEL.md); this row holds no own version. The construction takes in the model side of every model item of this plan (the L rows, S8–S10, A1–A4, A6, B7–B22, B25–B46, C11, U2, the §0 forms, P1); their size counts only here, from PERFECT-MODEL §8 | 849 000–2 201 000 new |
 | B25 | **availability of isolation domains.** A domain (B18) declares a budget — a share of cycles per period on its cores, a memory ceiling, a device bandwidth; `Local` refuses a budget set whose sum exceeds the platform's capacity. `BudgetsMet` (PERFECT-MODEL §2.1) is a conjunct of the fair part of `Refines`: every domain receives at least its share in every period and its memory up to its ceiling, whatever every other domain does. Built from the hold bounds (B8), the dispatch obligations (§3.7) and real time (B19); model side in M8 | counted in B24 |
 | B26 | **erasure of secrets.** `Erasure`, a conjunct of `gabbro_ni`: at every low event the whole architectural state without the storage of live secrets is low-equal in two compared runs, so an attacker reading the entire machine learns nothing about ended secrets. The `Impl` step that ends a high value's lifetime overwrites its storage; the program writes no erasure, and the image gate forbids a pass that removes it. Architectural state only; microarchitectural copies as far as B16/B17 cover them. On B15; model side in M9 | counted in B24 |
 | B27 | **leak freedom.** `LeakFree`, the fifth property of `gabbro_safety`, stated over `Impl`: an ended context holds no linear resource it did not hand over, return or put into quarantine; at the end of a run every resource is back with its provider or in quarantine. From linearity and the typestates of L2 and L13; model side in M7S | counted in B24 |
@@ -253,7 +253,7 @@ holds. The designs are in §4 and the plan.
 | L5 | entry and exit frames generated from `entry` declarations: interrupt, exception, system call, thread switch and first entry of a thread, ONE generic theorem per frame kind; the vector table (IDT with IST stacks, VBAR table, `stvec` table) generated from the declarations; per-core base kept and swapped by the frames (`swapgs`, `tpidr_el1`, `tp`/`sscratch`); the full extended register state (XSAVE size from `cpu.has`, FP/SIMD/SVE, F/D/V) saved on thread switch; `backtrace(into buf)` from generated frame descriptors, allowed in every entry kind (§4.15) | 16 000–41 000 / 2–4 / — |
 | L6 | address spaces: `space.new`, `map`, `unmap`, `protect`, `activate` with the table format as compiler knowledge; memory kinds `normal`/`device`/`write_combining`/`uncached` at `map`, large pages chosen by the compiler, `target.page_size` instead of literals; `unmap` returning a revocation token and `flush(token)` as the generated shootdown to every possible user of the space (users and mapping generation tracked, PCID/ASID and global entries handled) with the theorem "no core translates the range by an entry of an earlier generation"; only `flush(token)` returns the frames; two aliases share one physical identity; reuse and revocation under quiescence; the unit itself is the named assumption `Mmu` | 14 000–36 000 / 2–4 / — |
 | L7 | interrupts beyond `KernPlan`: scoped `interrupts off { }` and `priority at least p { }` per core, re-entry, nesting, `send interrupt v to core k`; the architectural interrupt controller and the per-core timer as constructs (`route line l to core k priority p`, generated end-of-interrupt, `timer.at`/`timer.after`); `nonmaskable`, `machine_check` and `fatal` entries on their own stacks with lock-free code only (no lock, wait or allocation), not blocked by the ordinary mask and delivered as the manual specifies, blocking rules and terminal outcomes included (`IrqDelivery`); an entry kind the platform lacks is refused; debug and performance units: `watch`, breakpoints on code points, `step` of a thread, guest or vCPU, `counter.start(event …)`, their trap entries, slots saved in frames (§4.14) | 14 000–35 000 / 2–4 / — |
-| L8 | user-mode guests: `enter guest g`, `entry syscall`, the isolation boundary of an unverified or separately verified guest (C12), system-call contracts PROVED by the kernel as ordinary program logic; guest memory only through `copy from guest … else fault` / `copy to guest … else fault` (each byte loaded at most once per entry invocation, enforced by an affine read capability per syscall argument (B23 T2), so a second copy of the same bytes is refused, validation on the private copy, no snapshot or cross-invocation consistency claimed; a fault returns the number of bytes copied; generated recovery table; user-access guard open only inside the copy); no guest contract, cost or termination claimed; grants: `grant ports`, `grant device`, `grant cycles`, `grant register … to guest g`, a DMA-capable device only with IOMMU attachment (§4.16) | 20 000–52 000 / 3–5 / — |
+| L8 | user-mode guests: `enter guest g`, `entry syscall`, the isolation boundary of an unverified or separately verified guest (C12), system-call contracts PROVED by the kernel as ordinary program logic; guest memory only through `copy from guest … else fault` / `copy to guest … else fault` (each byte loaded at most once per entry invocation, enforced by an affine read capability per syscall argument (B23 T2), so a second copy of the same bytes is refused, validation on the private copy, no snapshot or cross-invocation consistency claimed; a fault returns the number of bytes copied; generated recovery table; user-access guard open only inside the copy); no guest contract, cost or termination claimed; grants: `grant device` (ports as a region of the row's `port` space), `grant cycles`, `grant register … to guest g`, a DMA-capable device only with IOMMU attachment (§4.16) | 20 000–52 000 / 3–5 / — |
 | L9 | the kernel as its own runtime: premise (d) (`Laufzeit.lader/start/einmal`, spawn) derived from the kernel's proved start, `start core k at f(args) stack t` (neutral; lowered to INIT–SIPI plus the platform's 16-bit arrival code on x86-64, to PSCI `CPU_ON` or SBI `hart_start` elsewhere) and scheduler instead of assumed; stacks sized by B9. In the first kernel the threads of the goal theorem are the per-core roots and the declared interrupt handlers; the kernel spawns no Gabbro thread, user processes are guests (L8); spawning kernel threads later needs the refinement "the scheduler implements spawn and switch" | 8 000–20 000 / 1–3 / — |
 | L10 | parser, exporter, checker (typestate of state, regions, devices, lent and quarantined regions, services, module handles, masks), obligations; refusals by name for everything unmodelled; no assembly bodies, instruction strings or instruction-shaped functions exist; the reserved words `asm`, `prim`, `raw` and `entrust` are refused (`N594`–`N597`) | 25 000–50 000 / 2–4 / — |
 | L11 | positive and negative validation set of the low-level plan §7 (reset to kernel through `jump long`, BIOS and UEFI boundaries, RAM write/read, activate/flush, interrupt entry/return, NMI, second core, guest copy, environment exit, a device at a computed address, DMA with and without an IOMMU, quarantine, a module loaded, updated and unloaded, generated code; forged region, wraparound, stale epoch, alias, wrong state, `jump long` to unmapped code, bad stack, lock in NMI, double guest fetch, service after exit, missing flush, device through a RAM view, undeclared register, a number in a `dma_addr` field, reuse of a quarantined region, raw bytes made executable, `unload` with a live handle) | 5 000–14 000 / 1 / — |
@@ -482,19 +482,20 @@ kernel's own scheduler or the OS; the five weak-memory points → the memory-mod
 
 ## 5. Phases and order
 
-**Order (2026-11-23): the model first**, built fresh in `core/` by the steps M0–M12 of
-[PERFECT-MODEL.md](PERFECT-MODEL.md) §8; `grammatik/` is frozen and stays green until the cutover after M12; Stage 0 is not restructured
-before M12. This section is authoritative for the order across phases; inside phase A, PERFECT-MODEL §8 governs.
+**Order (2026-11-23): the model first**, built fresh in `core/` by the steps M0–M10 and M12 of
+[PERFECT-MODEL.md](PERFECT-MODEL.md) §8; `grammatik/` is frozen and stays green until the cutover at M12; Stage 0 and
+GabbroV stay on `grammatik/` and are not restructured: once `core/` is complete they fall away, replaced by the seed
+chain of [PLAN-SEED.md](PLAN-SEED.md) (Z0/V0 → Z1 → end compiler). This section is authoritative for the order across phases; inside phase A, PERFECT-MODEL §8 governs.
 
 ```
-Phase A  the model in `core/`: PERFECT-MODEL §8, M0–M12 — the model side of every model item of this plan (L rows,
+Phase A  the model in `core/`: PERFECT-MODEL §8, M0–M10 and M12 (there is no M11) — the model side of every model item of this plan (L rows,
          S8–S10, A1–A4, A6, B7–B22 and B25–B46 including the model side of B7 and B11, C11, the §0 forms, P1); ends with
          `gabbro_ziel : GabbroZielForm R₀` (R4 is part of it)
    │
-Phase B  R1, R2, R3 on the finished model: Stage 0 (S1–S7) rebuilt on the reference AST; GabbroV V0–V2 over
-         optional program-logic duties; the checker connected to `Akzeptiert`; A5; the image theorem B6, closed
-         only after image liveness (B7, image side) and the B11 distribution lift for images; then the green
-         cutover that removes `grammatik/` and `uebergang/` (PERFECT-MODEL M12)
+Phase B  the seed chain on the finished model ([PLAN-SEED.md](PLAN-SEED.md) Z0/V0 → Z1 → end compiler), replacing
+         Stage 0 and GabbroV, which stay on `grammatik/` and fall away; the checker connected to `Akzeptiert`; A5;
+         the image theorem B6, closed only after image liveness (B7, image side) and the B11 distribution lift
+         for images; then the green cutover that removes `grammatik/` (PERFECT-MODEL M12)
    │
 Phase C  R5, Lean side: compiler on GIR (C1–C5 with the Lean work of C1/V3, C9 with the same image obligations
          as B6; C6 sized after C5) and kernel rows (K1–K6, K8)
@@ -504,18 +505,18 @@ Later    the compiler written in Gabbro (C7, C8), K7, X1, X2, X4, X5 — not pla
 
 Builds: each PERFECT-MODEL step is merged on its own after a green build of `core/` (fast by PERFECT-MODEL §6.8);
 `grammatik/` is frozen; a change of a pinned foundation of `core/` rebuilds its dependents, so such changes
-are batched per step. Stage-0 builds start only in phase B.
+are batched per step. Seed-chain builds start only in phase B; Stage 0 and GabbroV stay on `grammatik/` and are not rebuilt.
 
 ---
 
 ## 6. Critical path and parallelism
 
-1. **The model (phase A):** M3 → M4 → M10 → M5 → M6 → M6L → M7 → M9 → M8 → M11 → M12 of PERFECT-MODEL §8; the forms (M6, M6F, M6L) run
+1. **The model (phase A):** M3 → M4 → M10 → M5 → M6 → M6L → M7 → M9 → M8 → M12 of PERFECT-MODEL §8; the forms (M6, M6F, M6L) run
    form by form beside M7–M9. The riskiest step is M7, the refinement to `I`.
-2. **Stage 0, GabbroV and the image theorem (phase B):** only on the finished model; B6 is the largest single
+2. **The seed chain and the image theorem (phase B):** only on the finished model; B6 is the largest single
    uncertainty there, and C9 repeats its shape for the compiler.
 3. **The Lean side of compiler and kernel (phase C):** C2 → C3 → C4 → K1, K2 → K3 → K5; the kernel gate cannot be
-   reached with Stage 0, which emits hosted images for the runner only; a kernel image comes from the compiler, whose image theorem (C9) reuses the G side of B6.
+   reached with the seed chain, which emits hosted images for the runner only; a kernel image comes from the compiler, whose image theorem (C9) reuses the G side of B6.
 4. **Gated:** every change of the goal's meaning (PERFECT-MODEL), the rule changes of §8, X1, X4, X5.
 
 ---
@@ -544,7 +545,7 @@ Parts of the sum by gate (each includes what the earlier gates need):
 | Up to | Lean LOC |
 |---|---|
 | the front-end and bridge subset (S1, S2, S6, V; the compiler start itself needs R3 and R4, see §0) | 16 500–54 200 |
-| R3 and R4: trusted Stage-0 output on the migrated model, low-level included (adds M, the rest of S, A5, B6) | 901 300–2 349 700 |
+| R3 and R4: trusted seed-chain output on the finished model, low-level included (adds M, the rest of S, A5, B6) | 901 300–2 349 700 |
 | R5 kernel ready, Lean side (adds C1–C5, C9, C10, C12, C13, C14, K, U1) | 1 125 300–2 933 700 |
 
 Calibration (**measured**): seven Stage-0 forms took about 490 lines and 16 builds; the float satisfiability proof

@@ -31,7 +31,7 @@ abbrev Sicht := Nat → AussenVerlauf → AussenSicht
 
 def katalog := Plattform.x86_64.katalog
 
-def bild : Bild := ⟨.elf, fun a => if a = 0 then some 0 else none, [0]⟩
+def bild : Bild := ⟨elfBild, fun a => if a = 0 then some 0 else none, [0]⟩
 
 def daten : Startdaten Int Nat Gabbro.Core.Ast.Semantik.Rahmen PUnit :=
   ⟨fun _ => Gabbro.Core.Ast.Semantik.Rahmen.start [], fun _ => .laeuft,

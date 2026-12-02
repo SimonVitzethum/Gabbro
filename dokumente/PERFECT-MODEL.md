@@ -8,18 +8,18 @@ draft elsewhere is not a decision.
 
 ## 1. The promise
 
-> For every text `a` that denotes a program `E` which the checker accepts, and for every hardware and environment
-> described by the catalogue rows `E` selects: **every run of the implementation is a run of the ideal meaning `I`
-> of `E` with the same environment answers and the same effects in the same order, under the hardware fairness of
-> the selected rows no thread hangs whose next `I` step is enabled, and no secret leaks.**
+> For every text `a` that denotes a program `E` which the checker accepts, and for every hardware, host OS and
+> environment described by the catalogue rows `E` selects: **every run of the implementation is a run of the ideal
+> meaning `I` of `E` with the same environment answers and the same effects in the same order, under the hardware
+> and OS fairness of the selected rows no thread hangs whose next `I` step is enabled, and no secret leaks.**
 
 Everything `I` allows is the program's logic. Everything `Impl` marks as an error step, and every violation of the
 properties of §2.2 and of the legs of `GoalLegs`, is an error and is excluded; the properties of §2.2 are defined
 over machine primitives, independently of the error marks, so an error class nobody marked still violates them.
 "Effects" are all effects the pinned semantics records: outside questions and answers, device accesses, outputs,
 stops, internal state changes and authority effects — an unauthorised internal write that is undone before any
-output is an error too. The promise is over the modelled machine of `core/` (for the fragment retained from the
-frozen model also G∞, transported in M11; new low-level forms have no G counterpart; after B6/C9 the image). The
+output is an error too. The promise is over the modelled machine of `core/`, built fresh and independent of the
+frozen model, which has no counterpart in the proof (new low-level forms have no G counterpart; after B6/C9 the image). The
 user is not a premise. Hardware enters only as catalogue rows. Everything in this promise is derived through two bridges from the machine of `core/` to two small,
 independent base machines (§7.1).
 
@@ -37,9 +37,9 @@ outside answer where it arrives, the overwrite of storage that held a secret, sp
 that handles high data, budget enforcement only for declared budgets, and the branch after a relaxed atomic load on
 AArch64 and RISC-V. A program that uses none of these runs as a plain compiled program.
 
-Only hardware rows are premises of safety, information flow and erasure: every environment party (outside
+Only hardware rows are premises of safety, information flow and erasure: every other environment party (outside
 software, firmware services, guests, network peers, confined devices) may break its row (§2.4); only progress
-needs the environment rows.
+needs the OS row together with the hardware rows.
 A program may protect chosen types, variables, buffers, heaps, functions and blocks against hardware bit flips;
 the protection is optional and costs only where it is written (§2.5).
 Accelerator code (GPUs, NPUs, DSPs) written in Gabbro, and the program's own driver for it, are covered like CPU code; programs connected by checked
@@ -180,16 +180,12 @@ Bindings that are part of the definitions:
   an attestation). `Runs E H` contains exactly the runs with `Genuine E ρ`, so every theorem holds for every run
   whose loaded modules are genuine; this is the one premise about program logic, and it is visible here. A
   program that loads no module satisfies it on every run, and `NonEmpty` exhibits a run with a genuine load.
-- `GoalLegs` is defined and proved in `core/` as the core-native form of the frozen model's whole guarantee, not a
+- `GoalLegs` is defined and proved in `core/` as the whole guarantee of every accepted program, not a
   list of leg names, with every leg for every accepted program: contracts, invariants, deadlock freedom, race
-  freedom, ownership, authority, time and call logs. The transport package `transport/` (M11) proves that it
-  preserves the frozen guarantee, whose user duty (b) is discharged by acceptance. That proof starts from the FULL
-  premises of the frozen `GabbroZiel`: every retained case (checker, oracle, budget, a `Laufzeit` with a partial
-  start assignment, every `lebt0`, every order assignment of `SchwachX`, the address layout) is embedded into an
-  accepted text and an actual loader run, its cut is named, and the exact conclusion of the frozen model is
-  transported with its nested quantifiers (`spawnSicht`, `SchwachX`, `ZeitAbX`); a budget stop of the frozen model
-  transports as a finite prefix. A case a new loader or memory rule cannot represent needs a preservation argument
-  or an approved exclusion, listed here (there is none).
+  freedom, ownership, authority, time and call logs. It is stated directly over `core/` and proved from `core/`
+  alone: there is no transport from the frozen model, and no premise, case or quantifier of the frozen `GabbroZiel`
+  (checker, oracle, budget, `Laufzeit`, `lebt0`, order assignments of `SchwachX`, address layout, `spawnSicht`,
+  `SchwachX`, `ZeitAbX`) has a counterpart in the proof.
 - Clauses: the written clauses (`requires`, `ensures`, type, module, lock and loop invariants, `decreases`) are
   formulas of the pinned CLAUSE LANGUAGE, and only formulas of it can be written: linear integer arithmetic,
   fixed-width bit-vectors, arrays in the array property fragment, equality with uninterpreted functions, finite sets
@@ -312,8 +308,8 @@ theorem gabbro_sc :                             -- data-race freedom gives seque
   the RC11 witness of `ι` is one total order of all accesses that extends program order, and every read reads the
   last write before it. The user of such a program reasons over interleavings only.
 
-**2.4 Hardware rows and environment rows.** The catalogue rows a program selects are of two kinds, and only the
-first kind is a premise of the safety part of the promise:
+**2.4 Hardware rows, the OS row, and other environment rows.** The catalogue rows a program selects are of three
+kinds, and only the first two kinds are premises of the promise at all:
 
 - `HardwareCore K H`: `H` satisfies the HARDWARE rows of `K` — CPU cores, memory and its ordering, MMU and
   translation caches, IOMMU, interrupt controller and timers, the timing, flush and partitioning rows, fault
@@ -323,14 +319,24 @@ first kind is a premise of the safety part of the promise:
   system management mode, a secure monitor, a hypervisor it runs under), unless a confidential-computing row
   isolates it. A memory row states that memory holds what was written only together with a hammering defence —
   in hardware, or guard rows between domains that the checker decides for the program's frame allocator
-  (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row. `Hardware K H` adds the ENVIRONMENT rows: outside software across a channel, foreign callers of an
-  `entry`, guests and VMs, firmware services, network peers, devices confined by an IOMMU or by `dma` values.
+  (LOW-LEVEL-SYNTAX-PLAN §4.22); DRAM without one has no selectable row.
+- The OS row (`os`, named per hosted platform): the declared contract of the host operating system of a hosted
+  program — syscall semantics and scheduling fairness for the program's threads. Firmware calls (UEFI, SBI,
+  PSCI, BIOS) are NOT OS rows.
+- The OTHER ENVIRONMENT rows: firmware services, outside software across a channel, foreign callers of an
+  `entry`, guests and VMs, network peers, devices confined by an IOMMU or by `dma` values. No leg of the
+  promise names them as a premise: every answer of such software is an unbounded outside event (every value of
+  the declared type is possible), and every safety, flow and erasure leg holds for all of them. Where a
+  guarantee used to follow from such a row (freshness of provider memory, zeroed or disjoint handover), it is
+  checked at the boundary when it arrives, or the checker refuses the program.
 - `gabbro_goal`, `gabbro_ni`, `gabbro_safety` and every theorem of §2.3, §2.5 and §2.6 quantify over
   `HardwareCore`: refinement of `I`, every leg, the six safety properties, NI, `Erasure` and `TimeIsolation` hold
   while every environment party behaves ARBITRARILY within the authority the hardware grants it — it may answer
   anything at any time, never answer, change shared memory while it is read, call entries in any order and
   reentrantly with any register and stack contents. Only progress (`¬ Hangs`, `ClassProgress`, `BudgetsMet`) needs
-  the environment rows, and its leg in `Refines` names them as its premise.
+  the OS row together with the hardware rows (fairness from the OS row for hosted programs, from the hardware
+  rows for cores on bare metal), and its leg in `Refines` names exactly those as its premise. A scheduler in
+  the image (written in Gabbro) is no axiom: its fairness is a theorem about it, or user logic.
 - `NonEmpty` proves `Hardware → HardwareCore` and exhibits an accepted program with a run in which an environment
   party breaks its row, so the weaker premise is really used.
 - The compiler carries it at every boundary to foreign code, and only there: an `entry` reachable from foreign
@@ -644,9 +650,7 @@ effect authorised by an earlier answer, a broken lock discipline, every violatio
 the legs of `GoalLegs` name. The step that ends the lifetime of a high value (scope exit, `consume`, release of its
 region, `take back`) overwrites its storage in registers, stack slots and memory as part of that step;
 this is what `Erasure` (§2.1) needs. From `Local` it is proved that no run takes an error step;
-`I` (§3.4) is `Impl` without them and with whole units. The correspondence to the budgeted machine G of the frozen
-`grammatik/` (every finite prefix of a run of the retained fragment is a G run for a large enough budget) is proved
-in M11 for the retained fragment only. After B6/C9, the emitted image refines `Impl`, and through `Sim` `I`.
+`I` (§3.4) is `Impl` without them and with whole units. After B6/C9, the emitted image refines `Impl`, and through `Sim` `I`.
 
 **Two independent semantics of the base calculus.** Every base construct is defined a second time, independently
 of `Impl`: a denotational semantics `Den` that maps a base program to its set of event structures over the memory
@@ -818,7 +822,7 @@ Trusted, in three tiers that a guard counts (§6.9):
 |---|---|---|---|
 | 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets | the Lean kernel; the two base machines A and B, the shared event type and `Realization` (§7.1), all in `core/Core/Trusted/` outside `Proofs/`; `PolicyParse` | at most 10 000 lines of Lean without proofs, readable by hand |
 | 2 | additionally, that the language means what its documentation says (the functional meaning `I` that program logic is proved over) | the base calculus with its `Impl` rules (cross-checked by `Den`), the translation rules of the surface forms, the grammar | about 15 000–40 000 lines |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; environment rows are premises of progress only), and on the byte level the cell rows of each target (`Hardware T`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | separate |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing), and on the byte level the cell rows of each target (`Hardware T`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | separate |
 
 Not trusted in any tier: the parser, the elaborator, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
@@ -858,14 +862,15 @@ order of the work.
 
 The model is built FRESH in the package `core/`, not by migrating `grammatik/`. Rules:
 - `grammatik/` is frozen: no new features; only repairs that keep the `master` gate green. Its `gabbro_ziel` stays
-  green and is the interim promise until M12. Deliveries for `grammatik/` are
-  not merged; what they contain is ported.
+  green and is the interim promise until M12. There is no transport from `grammatik/` to `core/`: `core/` is proved
+  from its own definitions alone, and no package imports both.
 - Porting, never importing: a piece of `grammatik/` (or of an unmerged branch) enters `core/` as a copy rewritten
-  onto `core/`'s definitions, with its statement reviewed (AGENTS.md §7). The ONLY place that sees both packages is
-  the transport package of M11.
+  onto `core/`'s definitions, with its statement reviewed (AGENTS.md §7).
 - `core/` is green at every commit: the guards of §6 hold from the first semantic commit (M0), so a constructor enters only with
   its complete registry entry, and no step leaves a red build behind.
-- Stage 0 and GabbroV stay on `grammatik/` until M12 and then move onto `core/` (PLAN-COMPILER-READY, phase B).
+- Stage 0 and GabbroV stay on `grammatik/` and are not moved onto `core/`: once `core/` is complete they fall away
+  and the seed chain of [PLAN-SEED.md](PLAN-SEED.md) (Z0/V0 → Z1 → end compiler) takes their place
+  (PLAN-COMPILER-READY, phase B).
 - Each step is merged on its own after a green build of `core/`; sizes are new Lean lines (ranges); no other plan
   text restates them.
 
@@ -887,9 +892,8 @@ The model is built FRESH in the package `core/`, not by migrating `grammatik/`. 
 | **M9 Observations and NI** | `WithinBounds`: hold bounds and cost and time first (B8), then stack (B9), memory (B21), real time (B19, including the numeric upper bounds of the L18 forms); `gabbro_ni` of §2 with `NINonEmpty` and information flow (B15), constant time (B16), speculation safety (B17) and `Erasure` (B26); crash consistency over the persistence envelope with the B22 forms and their registry entries and the crash-atomic migration of persistent data (B38); `gabbro_faults` of §2.5 over fault schedules within the envelope (B32); the timing semantics and `TimeIsolation` with the `isolated in time` admission rule (B41) | M7 | 101 000–264 000 |
 | **M8 Progress** | §3.7 per context and per class under hardware-only fairness; liveness with spawned threads (B7, model side); waiting bounds and starvation freedom (B13) on M9's hold bounds; `BudgetsMet` for the budgets of isolation domains (B25) | M7, M9 (B8 part) | 30 000–78 000 |
 | **M9P Probability** | random sources as rows with their draw laws; the B11 clause forms with their registry entries; a CAUSAL, measure-preserving lifting under every admitted scheduler and non-random policy; from it the B11 guarantees (model side) and `gabbro_dp` with the privacy budgets of B40 | M9 | 40 000–105 000 |
-| **M11 Transport** | `GoalLegs` is defined and proved in `core/`; the package `transport/` imports `grammatik/` and `core/` and proves that `GoalLegs` preserves the frozen model's whole guarantee from the full premises of the frozen `GabbroZiel` (§2.1, the user duty (b) discharged by acceptance), including the budgeted-G prefix correspondence for the retained fragment (§3.5); an excluded case only with approval | M6, M6F, M6L, M6A, M7, M8, M9, M9P, M10 | 6 000–20 000 |
 | **M12 Closing** | the model is closed: `R₀`, `gabbro_goal : GabbroGoalForm R₀` and `gabbro_ni : GabbroNIForm R₀` over the concrete constants; non-degeneracy of every premise bundle (C11); `gabbro_safety : GabbroSafetyForm R₀ S₀` (§2.2); `gabbro_faults` of §2.5 (B32); the corollaries `gabbro_portable` (B28) and `gabbro_sc` (B29) of §2.3; `gabbro_compose`, `gabbro_deterministic`,
-`gabbro_attested`, `gabbro_dp` and `gabbro_confined` (B42) of §2.6; the closing guard of §6 active; zero open registry entries. `grammatik/` and `transport/` stay until Stage 0, the bridge and the guardians have switched to `core/` (PLAN-COMPILER-READY phase B); then both are removed in one green cutover and the header of `Spec.lean` gives way to this file's §2 | M11 | 10 000–27 000 |
+`gabbro_attested`, `gabbro_dp` and `gabbro_confined` (B42) of §2.6; the closing guard of §6 active; zero open registry entries. `grammatik/` stays until the seed chain has taken over from Stage 0 and GabbroV (PLAN-COMPILER-READY phase B); then it is removed in one green cutover and the header of `Spec.lean` gives way to this file's §2 | M6, M6F, M6L, M6A, M7, M8, M9, M9P, M10 | 10 000–27 000 |
 | **Total** | | | **849 000–2 201 000** new (without the low-level and accelerator forms 524 000–1 371 000; M6L 265 000–670 000; M6A 60 000–160 000) |
 
 **Image gate** (PLAN-COMPILER-READY B6 in phase B, C9 in phase C; outside this plan): it lifts the WHOLE promise
@@ -900,9 +904,12 @@ a code check of §2.5), and the same for every accelerator image (C12) — for E
 (C13), so that images of one source differ in where everything lies and not in what they do; state reachability
 alone does not pass it.
 
-Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M11 → M12. M1, M2 and M3 start at once;
+There is no step M11: no transport from `grammatik/` to `core/` exists, and no step depends on one.
+
+Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
-B7–B22, B25–B46, C11); Stage 0, GabbroV and the compiler and kernel are not — they are rebuilt on `core/` and get easier
-through it: Stage 0 parses into the reference AST and its input's meaning is `Denotes` with `elab_sound`;
-GabbroV generates its duties from the one AST and the registry; the image theorem proves `Refines` for the image.
+B7–B22, B25–B46, C11); Stage 0, GabbroV, the compiler and the kernel are not — Stage 0 and GabbroV stay on
+`grammatik/` and fall away once `core/` is complete, replaced by the seed chain of [PLAN-SEED.md](PLAN-SEED.md)
+(Z0/V0 → Z1 → end compiler); the compiler and the kernel are built on `core/` directly and get easier
+through it.

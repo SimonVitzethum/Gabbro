@@ -1,0 +1,190 @@
+module
+
+public import Core.Ast.LowLevel.Cell.Mma.Aussagen
+
+@[expose] public section
+
+namespace Gabbro.Core.Ast.LowLevel
+
+open Gabbro.Core.Text Gabbro.Core.Katalog.Mma Katalog
+
+theorem mmaErgebnisFuer_beweis (f : MmaFormat) : MmaErgebnisFuer f := by
+  refine ⟨?_, rundeW_nan f, rundeW_posInf f, rundeW_negInf f, fun x => rundeW_endlich f x⟩
+  intro kern hfmt hang A B C s ha hb hc
+  calc cellFormatEvaluate kern.baum s
+      = cellFormatSpec kern.baum s := cellFormatEvaluate_eq_spec _ _
+    _ = some (.tile (mmaFormatSpecTile f kern.m kern.n kern.k A B C)) := by
+        simp only [cellFormatSpec, cellEvalWith, baumFormat, MmaKernel.baum,
+          ha, hb, hc, hfmt]
+
+theorem mmaF16Ergebnis : MmaF16ErgebnisAussage := mmaErgebnisFuer_beweis .f16
+
+theorem mmaBf16Ergebnis : MmaBf16ErgebnisAussage := mmaErgebnisFuer_beweis .bf16
+
+theorem mmaF8Ergebnis : MmaF8ErgebnisAussage := mmaErgebnisFuer_beweis .f8
+
+theorem mmaI8Ergebnis : MmaI8ErgebnisAussage := mmaErgebnisFuer_beweis .i8
+
+theorem mmaTf32Ergebnis : MmaTf32ErgebnisAussage := mmaErgebnisFuer_beweis .tf32
+
+theorem mmaF8e5m2Ergebnis : MmaF8e5m2ErgebnisAussage := mmaErgebnisFuer_beweis .f8e5m2
+
+theorem mmaF4Ergebnis : MmaF4ErgebnisAussage := mmaErgebnisFuer_beweis .f4
+
+theorem mmaI4Ergebnis : MmaI4ErgebnisAussage := mmaErgebnisFuer_beweis .i4
+
+theorem mmaAbgelehntFuer_beweis (f : MmaFormat) : MmaAbgelehntFuer f := by
+  intro kern hfmt htraegt
+  simp only [mmaEntscheidung]
+  cases h : kern.reihe.pruefe f with
+  | true =>
+    rw [MmaReihe.pruefe_stimmt] at h
+    exact absurd h htraegt
+  | false => rfl
+
+theorem mmaF16Abgelehnt : MmaF16AbgelehntAussage := mmaAbgelehntFuer_beweis .f16
+
+theorem mmaBf16Abgelehnt : MmaBf16AbgelehntAussage := mmaAbgelehntFuer_beweis .bf16
+
+theorem mmaF8Abgelehnt : MmaF8AbgelehntAussage := mmaAbgelehntFuer_beweis .f8
+
+theorem mmaI8Abgelehnt : MmaI8AbgelehntAussage := mmaAbgelehntFuer_beweis .i8
+
+theorem mmaTf32Abgelehnt : MmaTf32AbgelehntAussage := mmaAbgelehntFuer_beweis .tf32
+
+theorem mmaF8e5m2Abgelehnt : MmaF8e5m2AbgelehntAussage := mmaAbgelehntFuer_beweis .f8e5m2
+
+theorem mmaF4Abgelehnt : MmaF4AbgelehntAussage := mmaAbgelehntFuer_beweis .f4
+
+theorem mmaI4Abgelehnt : MmaI4AbgelehntAussage := mmaAbgelehntFuer_beweis .i4
+
+private def mmaStart (c : Char) (h : isNameStart c) : Identifier :=
+  ⟨[c], ⟨c, [], rfl, h, by intro a ha; cases ha⟩⟩
+
+private def mmaLowerStart (c : Char) (lo : 'a' ≤ c) (hi : c ≤ 'z') : isNameStart c := by
+  unfold isNameStart isLetter
+  left
+  left
+  exact ⟨lo, hi⟩
+
+private def mmaA : Identifier := mmaStart 'a' (mmaLowerStart 'a' (by decide) (by decide))
+private def mmaB : Identifier := mmaStart 'b' (mmaLowerStart 'b' (by decide) (by decide))
+private def mmaC : Identifier := mmaStart 'c' (mmaLowerStart 'c' (by decide) (by decide))
+
+private theorem mmaA_beq_A : (mmaA.val == mmaA.val) = true := by rfl
+private theorem mmaB_beq_B : (mmaB.val == mmaB.val) = true := by rfl
+private theorem mmaC_beq_C : (mmaC.val == mmaC.val) = true := by rfl
+private theorem mmaA_beq_B : (mmaA.val == mmaB.val) = false := by rfl
+private theorem mmaA_beq_C : (mmaA.val == mmaC.val) = false := by rfl
+private theorem mmaB_beq_A : (mmaB.val == mmaA.val) = false := by rfl
+private theorem mmaB_beq_C : (mmaB.val == mmaC.val) = false := by rfl
+private theorem mmaC_beq_A : (mmaC.val == mmaA.val) = false := by rfl
+private theorem mmaC_beq_B : (mmaC.val == mmaB.val) = false := by rfl
+
+private def mmaWitnessState : CellState where
+  values := [(mmaA, .tile [[1]]), (mmaB, .tile [[1]]), (mmaC, .tile [[0]])]
+  bytes := []
+  handles := [mmaA, mmaB, mmaC]
+
+private theorem mmaWitness_lauf (kern : MmaKernel)
+    (ha : kern.a = mmaA) (hb : kern.b = mmaB) (hc : kern.c = mmaC) :
+    (cellFormatEvaluate kern.baum mmaWitnessState).isSome = true := by
+  simp only [MmaKernel.baum, ha, hb, hc, cellFormatEvaluate, cellEvalWith,
+    baumFormat, cellValue, cellHandleValid, mmaWitnessState,
+    List.any_cons, List.any_nil, List.find?_cons, List.find?_nil, Option.map_some,
+    if_true, if_false, Bool.true_and, Bool.and_true, Option.isSome_some,
+    Bool.true_or, Bool.false_or, Bool.or_true, Bool.or_false,
+    mmaA_beq_A, mmaB_beq_B, mmaC_beq_C,
+    mmaA_beq_B, mmaA_beq_C, mmaB_beq_A, mmaB_beq_C, mmaC_beq_A, mmaC_beq_B]
+
+theorem mmaF16Erfuellbar : MmaF16ErfuellbarAussage :=
+  ⟨⟨.f16, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.rdna⟩,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.rdna .f16).mp rfl,
+    mmaWitness_lauf _ rfl rfl rfl⟩
+
+theorem mmaBf16Erfuellbar : MmaBf16ErfuellbarAussage :=
+  ⟨⟨.bf16, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.rdna⟩,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.rdna .bf16).mp rfl,
+    mmaWitness_lauf _ rfl rfl rfl⟩
+
+theorem mmaF8Erfuellbar : MmaF8ErfuellbarAussage :=
+  ⟨⟨.f8, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.cdna⟩,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.cdna .f8).mp rfl,
+    mmaWitness_lauf _ rfl rfl rfl⟩
+
+theorem mmaI8Erfuellbar : MmaI8ErfuellbarAussage :=
+  ⟨⟨.i8, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.rdna⟩,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.rdna .i8).mp rfl,
+    mmaWitness_lauf _ rfl rfl rfl⟩
+
+theorem mmaTf32Erfuellbar : MmaTf32ErfuellbarAussage :=
+  ⟨⟨.tf32, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.cdna⟩,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.cdna .tf32).mp rfl,
+    mmaWitness_lauf _ rfl rfl rfl⟩
+
+theorem mmaF8e5m2Erfuellbar : MmaF8e5m2ErfuellbarAussage :=
+  ⟨⟨.f8e5m2, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.cdna⟩,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.cdna .f8e5m2).mp rfl,
+    mmaWitness_lauf _ rfl rfl rfl⟩
+
+theorem mmaF4Erfuellbar : MmaF4ErfuellbarAussage :=
+  ⟨⟨.f4, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.cdna⟩,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.cdna .f4).mp rfl,
+    mmaWitness_lauf _ rfl rfl rfl⟩
+
+theorem mmaI4Erfuellbar : MmaI4ErfuellbarAussage :=
+  ⟨⟨.i4, 1, 1, 1, mmaA, mmaB, mmaC, mmaA, mmaB, MmaReihe.rdna⟩,
+    mmaWitnessState, rfl, (MmaReihe.pruefe_stimmt MmaReihe.rdna .i4).mp rfl,
+    mmaWitness_lauf _ rfl rfl rfl⟩
+
+/-- A single-format row over a documented family is well formed. -/
+private theorem einFormat_gut (fam : MmaFamilie) (hdoc : fam.dokumentiert = true)
+    (x : MmaFormat) : ({ familie := fam, formate := [x] } : MmaReihe).gut := by
+  refine ⟨hdoc, ?_, ?_⟩
+  · simp only [List.nodup_cons, List.nodup_nil, List.not_mem_nil,
+      not_false_eq_true, and_true]
+  · intro h
+    cases h
+
+private theorem nichtGetragen {reihe : MmaReihe} {f : MmaFormat}
+    (h : reihe.pruefe f = false) : ¬ reihe.traegt f := by
+  intro ht
+  have hT := (MmaReihe.pruefe_stimmt _ _).mpr ht
+  rw [hT] at h
+  exact Bool.noConfusion h
+
+/-- Every format is refused by a well-formed row: the counter-row carries
+    another format. Omission excludes no hardware property. -/
+theorem mmaF16GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .f16 :=
+  ⟨⟨.rdna, [.bf16]⟩, einFormat_gut .rdna rfl _,
+    nichtGetragen rfl⟩
+
+theorem mmaBf16GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .bf16 :=
+  ⟨⟨.rdna, [.f16]⟩, einFormat_gut .rdna rfl _,
+    nichtGetragen rfl⟩
+
+theorem mmaF8GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .f8 :=
+  ⟨MmaReihe.rdna, MmaReihe.rdna_gut,
+    nichtGetragen rfl⟩
+
+theorem mmaI8GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .i8 :=
+  ⟨⟨.rdna, [.f16]⟩, einFormat_gut .rdna rfl _,
+    nichtGetragen rfl⟩
+
+theorem mmaTf32GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .tf32 :=
+  ⟨MmaReihe.rdna, MmaReihe.rdna_gut,
+    nichtGetragen rfl⟩
+
+theorem mmaF8e5m2GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .f8e5m2 :=
+  ⟨MmaReihe.rdna, MmaReihe.rdna_gut,
+    nichtGetragen rfl⟩
+
+theorem mmaF4GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .f4 :=
+  ⟨MmaReihe.xe, MmaReihe.xe_gut,
+    nichtGetragen rfl⟩
+
+theorem mmaI4GegenZeile : ∃ reihe : MmaReihe, reihe.gut ∧ ¬ reihe.traegt .i4 :=
+  ⟨MmaReihe.cdna, MmaReihe.cdna_gut,
+    nichtGetragen rfl⟩
+
+end Gabbro.Core.Ast.LowLevel

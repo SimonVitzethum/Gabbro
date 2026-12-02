@@ -24,8 +24,9 @@ of clauses, no run-time checks of clauses and no user premise (PERFECT-MODEL §1
 The end sequence is:
 
 1. **The goal theorem** over the Lean model (`gabbro_ziel`, §3) — the language's promise, proved.
-2. **A verified checker and compiler** that carry that promise down to machine bytes: Stage 0 first, then the
-   compiler written in Gabbro and proved with GabbroV.
+2. **A verified checker and compiler** that carry that promise down to machine bytes: the seed chain
+   ([PLAN-SEED.md](dokumente/PLAN-SEED.md): Z0/V0 → Z1 → end compiler) first, then the compiler written in
+   Gabbro.
 3. **A system built on it**: the compiler compiles itself, and an operating-system kernel written in Gabbro runs on
    it — with no assembly anywhere and no unverified runtime underneath.
 
@@ -285,7 +286,8 @@ judged only through it. Proofs sit beside it and are not trusted.
 |---|---|
 | The model and the goal (definition) | `dokumente/PERFECT-MODEL.md`, `dokumente/PLAN-TRUSTED-BASE.md` |
 | The trusted base (A, B, bridges) | `core/Core/Trusted/` |
-| The interim goal and model (frozen) | `grammatik/` |
-| Stage 0, GabbroV | `stage0/`, `programmlogik/` |
+| The interim goal and model (frozen; stays until the M12 cutover, no transport to `core/`) | `grammatik/` |
+| Stage 0, GabbroV (stay; fall away at M12, replaced by the seed chain) | `stage0/`, `programmlogik/` |
+| The seed chain | `dokumente/PLAN-SEED.md` |
 | Plans, theorem map | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
 | Guardians | `instrumente/` |

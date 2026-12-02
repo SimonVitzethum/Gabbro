@@ -201,7 +201,8 @@ theorem starkeWarteLauf4_erfuellbar : StarkeWarteLaufAussage := by
     rw [← state (r + 1) s' hs'] at ho'
     exact hchange ho'
   refine ⟨E_4, umgebung4, ρ, C4, 5, 4, akzeptiert_E_4,
-    ⟨fair4.hardware, fair4.konform, hstart, rfl, rfl⟩, fair4, halteschranke, e4halten,
+    ⟨fair4.hardware, fair4.konform, hstart, rfl, rfl⟩,
+    OsFair.fairLaeufe_zu_fairOs fair4, halteschranke, e4halten,
     ⟨s4, rfl, ⟨A, rfl, by intro h; cases h⟩, rfl⟩, ?_, ?_, ?_⟩
   · intro s hs
     rw [← state 4 s hs]
