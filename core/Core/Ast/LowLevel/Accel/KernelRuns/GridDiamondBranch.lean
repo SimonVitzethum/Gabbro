@@ -48,7 +48,13 @@ theorem gridDiamond_branch_branch_join (dispatch : AccelDispatchState)
         some laneA := by
       rw [gridGetLane_setLane_other _ _ _ _ (fun heq => hij heq.symm)]
       exact hgetA
-    have s2 := GridStep.branch hgetA' hA
+    have s2 : GridStep dispatch spaceOf ⟨gridSetLane lanes j
+        { id := laneB.id, state := laneB.state, rest := restB }, mem⟩
+        ⟨gridSetLane (gridSetLane lanes j
+          { id := laneB.id, state := laneB.state, rest := restB }) i
+          { id := laneA.id, state := laneA.state, rest := restA }, mem⟩
+        (.branchStep i) [] :=
+      GridStep.branch hgetA' hA
     have hcomm := gridSetLane_comm lanes i j
       { id := laneA.id, state := laneA.state, rest := restA }
       { id := laneB.id, state := laneB.state, rest := restB } hij
