@@ -137,14 +137,8 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
 
 /-- A position inside bounds holds an instruction. -/
 theorem pos_belegt {code : List Befehl} {pos : Nat} (hlt : pos < code.length) :
-    ∃ b, code[pos]? = some b := by
-  match hq : code[pos]? with
-  | none =>
-      have hsome := (getElem?_eq_some_getElem_iff hlt).mpr True.intro
-      rw [hq] at hsome
-      exact nomatch hsome
-  | some b =>
-      exact ⟨b, hq⟩
+    ∃ b, code[pos]? = some b :=
+  ⟨_, (getElem?_eq_some_getElem_iff hlt).mpr True.intro⟩
 
 /-- The static checker facts used by every run invariant: parsed layout with
     the entry, straight bodies ending in return, one call level, unique names. -/
