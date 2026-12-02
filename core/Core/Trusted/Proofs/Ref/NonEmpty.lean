@@ -172,7 +172,7 @@ theorem refLeakFreeViolated : ∃ init steps, ¬ LeakFree init steps := by
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let cell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
-      layout := fun _ => none, exec := false }
+      layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [allocStep, endStep], ?_⟩
   intro h
@@ -183,7 +183,7 @@ theorem refLeakFreeViolated : ∃ init steps, ¬ LeakFree init steps := by
     simp only [List.mem_cons]
     left
     trivial
-  have hne := h1 cap hcap cell (by rfl) (by rfl)
+  have hne := h1 cap hcap cell rfl (by rfl)
   exact hne rfl
 
 theorem refNoDownFlowViolated : ∃ init steps, ¬ NoDownFlow init steps := by
@@ -203,12 +203,12 @@ theorem refCryptoHygienicViolated : ∃ init steps, ¬ CryptoHygienic init steps
   let init : State := State.empty (fun _ => 0)
   let cellVal : Cell :=
     { size := 1, owner := 0, gen := 0, label := 1, kind := .key, purpose := 0, state := .live,
-      layout := fun _ => none, exec := false }
+      layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
   refine ⟨init, [allocStep, accessStep], ?_⟩
   intro h
   have h1 := h 1 accessStep rfl
   simp only [cryptoHygienicAt] at h1
-  have hc := h1 cellVal (by rfl)
+  have hc := h1 cellVal rfl
   exact hc rfl
 
 theorem refErasureViolated : ∃ init steps, ¬ Erasure init steps := by
@@ -324,9 +324,10 @@ theorem refSatisfyingRunNonTrivial :
       · intro off ty w hl
         simp only at hl
         by_cases hoff : off < 1
-        · simp only [hoff, Nat.lt_irrefl, ite_true] at hl
-          injection hl with hty hw
-          subst hty; subst hw
+        · simp only [hoff, ite_true] at hl
+          injection hl with h1 h2
+          injection h2 with h3
+          subst h1; subst h3
           omega
         · simp only [hoff, Nat.lt_irrefl, ite_false] at hl
           cases hl
