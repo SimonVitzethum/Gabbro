@@ -187,6 +187,28 @@ def uebertraegt : Befehl → Bool
   | .emit v1 v2 => false
   | .release v1 v2 v3 v4 v5 => false
 
+/-- The direct callees of `f`: every call target named in the body of `f`. -/
+def direkteRufe (code : List Befehl) (f : Identifier) : List Identifier :=
+  (koerperVon code f).filterMap rufName
+
+/-- The call hull of `f`: the body of `f` with the bodies of its direct
+    callees. Under the structural discipline this is the whole transitive
+    hull (every callee body is call-free); without it, it is the one-level
+    unfolding the checker decides. -/
+def huelleKoerper (code : List Befehl) (f : Identifier) : List Befehl :=
+  koerperVon code f ++ (direkteRufe code f).flatMap (koerperVon code)
+
+theorem huelle_mem_links {code : List Befehl} {f : Identifier}
+    {b : Befehl} (h : b ∈ koerperVon code f) :
+    b ∈ huelleKoerper code f :=
+  List.mem_append.mpr (Or.inl h)
+
+theorem huelle_mem_rechts {code : List Befehl} {f g : Identifier}
+    {b : Befehl} (hg : g ∈ direkteRufe code f)
+    (h : b ∈ koerperVon code g) :
+    b ∈ huelleKoerper code f :=
+  List.mem_append.mpr (Or.inr (List.mem_flatMap.mpr ⟨g, hg, h⟩))
+
 /-- The placement section of a name: `code` is the whole image range, every
     other name is empty. The loader placement itself is open work. -/
 def abschnittVonName (s : String) : Nat × Nat :=
@@ -302,27 +324,5 @@ def pruefeQuits (p : Programm9) (f : Identifier) : Bool :=
   | some v =>
       strukturGeprueft p.code &&
         decide ("return" ∈ v.quits) && decide ("abort" ∈ v.quits)
-
-/-- The direct callees of `f`: every call target named in the body of `f`. -/
-def direkteRufe (code : List Befehl) (f : Identifier) : List Identifier :=
-  (koerperVon code f).filterMap rufName
-
-/-- The call hull of `f`: the body of `f` with the bodies of its direct
-    callees. Under the structural discipline this is the whole transitive
-    hull (every callee body is call-free); without it, it is the one-level
-    unfolding the checker decides. -/
-def huelleKoerper (code : List Befehl) (f : Identifier) : List Befehl :=
-  koerperVon code f ++ (direkteRufe code f).flatMap (koerperVon code)
-
-theorem huelle_mem_links {code : List Befehl} {f : Identifier}
-    {b : Befehl} (h : b ∈ koerperVon code f) :
-    b ∈ huelleKoerper code f :=
-  List.mem_append.mpr (Or.inl h)
-
-theorem huelle_mem_rechts {code : List Befehl} {f g : Identifier}
-    {b : Befehl} (hg : g ∈ direkteRufe code f)
-    (h : b ∈ koerperVon code g) :
-    b ∈ huelleKoerper code f :=
-  List.mem_append.mpr (Or.inr (List.mem_flatMap.mpr ⟨g, hg, h⟩))
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
