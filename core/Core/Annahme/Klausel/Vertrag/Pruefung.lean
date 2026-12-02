@@ -468,7 +468,7 @@ theorem pruefeDrops_bedeutet (u : Ast.Unit) (h : pruefeDrops u = true)
     ∃ m : Bool, (∃ id : Identifier, id.val = name.val ∧ (id, m) ∈ fnMass u.2) ∧ m = true := by
   unfold istRekursiv at hrec
   obtain ⟨kante, hmem, hcond⟩ := List.any_eq_true.mp hrec
-  simp only [Bool.and_eq_true] at hcond
+  simp only [Bool.or_eq_true] at hcond
   obtain ⟨hsrc, -⟩ := hcond
   obtain ⟨a, b⟩ := kante
   simp only [beq_iff_eq] at hsrc
