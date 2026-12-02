@@ -383,9 +383,5 @@ theorem rufName_ist {b : Befehl} {name : Identifier}
       rw [show rufName (Befehl.emit v1 v2) = none from rfl] at h; cases h
   | .release v1 v2 v3 v4 v5 =>
       rw [show rufName (Befehl.release v1 v2 v3 v4 v5) = none from rfl] at h; cases h
-  | .emit v1 v2 =>
-      rw [show rufName (Befehl.emit v1 v2) = none from rfl] at h; cases h
-  | .release v1 v2 v3 v4 v5 =>
-      rw [show rufName (Befehl.release v1 v2 v3 v4 v5) = none from rfl] at h; cases h
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
