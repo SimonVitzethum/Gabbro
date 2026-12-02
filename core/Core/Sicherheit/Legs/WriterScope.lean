@@ -106,7 +106,7 @@ theorem ownerChangeNeedsLock {e : Einrichtung L Ort Wert Raum Lok Grund Bedingun
       | sperre _ _ =>
         have same : nach.sperren l = vor.sperren l := by
           rw [zustand]
-          exact Function.update_of_ne heq _ _
+          exact Function.update_of_ne (Ne.symm heq) _ _
         exact hne (congrArg SperrZustand.besitzer same).symm
   · have same : nach.sperren = vor.sperren :=
       fuehrtAus_sperrenGleich aus (fun l' a' eq => h ⟨l', a', eq⟩)
@@ -253,12 +253,14 @@ theorem writerScope_rejected : WriterScopeRejectedAussage := by
   let formW : Laufkonstruktion.Formular :=
     fun d s plans u => d = cW ∧ s = zW ∧ plans = [ruhigerPlan] ∧ u = zW
   let EWrun : Laufkonstruktion.Modell := einheit zW formW [invFalse]
+  have executeW : FuehrtSchrittAus einrichtung 0 cW zW zW ruhigerPlan
+      ⟨[], []⟩ zW := by
+    refine ⟨rahmen zW zW.buchung, fun _ absent => (List.not_mem_nil absent).elim,
+      [], zW, .intern, .nil _, rfl⟩
   have stepW : Lauffolge EWrun.maschine (hardware leer) 0 (some zW)
-      (.kontext cW (), ⟨[], []⟩) (some zW) := by
-    refine ausfuehren (c := cW) (plan := ruhigerPlan) ⟨0, rfl, rfl, rfl⟩ ?_ ?_
-    · exact (show formW cW zW [ruhigerPlan] zW from ⟨rfl, rfl, rfl, rfl⟩)
-    · refine ⟨rahmen zW zW.buchung, fun _ absent => (List.not_mem_nil absent).elim,
-        [], zW, .intern, .nil _, rfl⟩
+      (.kontext cW (), ⟨[], []⟩) (some zW) :=
+    ausfuehren (c := cW) (plan := ruhigerPlan) ⟨0, rfl, rfl, rfl⟩
+      (show formW cW zW [ruhigerPlan] zW from ⟨rfl, rfl, rfl, rfl⟩) executeW
   obtain ⟨zeit, boot, _, _⟩ := schritt_erfuellbar stepW
   obtain ⟨_, run⟩ := laeuft zeit boot
   refine ⟨EWrun, _, _, zW, run, boot, ?_, ?_⟩
@@ -280,12 +282,14 @@ theorem writerScope_erfuellbar : WriterScopeErfuellbarAussage := by
   let formW : Laufkonstruktion.Formular :=
     fun d s plans u => d = cW ∧ s = zW ∧ plans = [ruhigerPlan] ∧ u = zW
   let EG : Laufkonstruktion.Modell := einheit zW formW [invTrue]
+  have executeG : FuehrtSchrittAus einrichtung 0 cW zW zW ruhigerPlan
+      ⟨[], []⟩ zW := by
+    refine ⟨rahmen zW zW.buchung, fun _ absent => (List.not_mem_nil absent).elim,
+      [], zW, .intern, .nil _, rfl⟩
   have stepG : Lauffolge EG.maschine (hardware leer) 0 (some zW)
-      (.kontext cW (), ⟨[], []⟩) (some zW) := by
-    refine ausfuehren (c := cW) (plan := ruhigerPlan) ⟨0, rfl, rfl, rfl⟩ ?_ ?_
-    · exact (show formW cW zW [ruhigerPlan] zW from ⟨rfl, rfl, rfl, rfl⟩)
-    · refine ⟨rahmen zW zW.buchung, fun _ absent => (List.not_mem_nil absent).elim,
-        [], zW, .intern, .nil _, rfl⟩
+      (.kontext cW (), ⟨[], []⟩) (some zW) :=
+    ausfuehren (c := cW) (plan := ruhigerPlan) ⟨0, rfl, rfl, rfl⟩
+      (show formW cW zW [ruhigerPlan] zW from ⟨rfl, rfl, rfl, rfl⟩) executeG
   obtain ⟨zeit, boot, _, _⟩ := schritt_erfuellbar stepG
   obtain ⟨_, run⟩ := laeuft zeit boot
   refine ⟨EG, _, _, run, ?_, ?_⟩

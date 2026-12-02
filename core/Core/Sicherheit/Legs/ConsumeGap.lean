@@ -48,7 +48,7 @@ theorem consumeChecked_gap : ConsumeCheckedRejectedAussage := by
   have hdel : ((hardware sichtErr).angebot 0).delivery frageLesen.endpoint = true :=
     decide_eq_true (Or.inl katalogEnthaeltHosted)
   have hpol : (hardware sichtErr).politik.antwort 0 z1.verlauf frageLesen
-      = .antwort replyErr.reply := by
+      = .antwort replyErr := by
     change atomar .x86_64 (sichtErr 0 z1.verlauf) frageLesen = .antwort replyErr
     simpa only [sichtErr] using atomarErr
   have hwit : ∃ q ∈ z1.fragen, z1.epoche ≤ q.cut ∧ arrivalErr.zu q :=
@@ -67,10 +67,9 @@ theorem consumeChecked_gap : ConsumeCheckedRejectedAussage := by
     have harr : middle1.antworten = [arrivalErr] := rfl
     have hvw : middle1.verworfen c1 = 0 := rfl
     have hvb : middle1.verbraucht c1 = 0 := rfl
+    have hctx : arrivalErr.context = c1.nummer := rfl
     have hpos : (fun e : AntwortEreignis => e.context == c1.nummer) arrivalErr = true := by
-      show arrivalErr.context == c1.nummer = true
-      rw [show arrivalErr.context = c1.nummer from rfl]
-      exact beq_self_eq_true _
+      simp only [hctx, beq_self_eq_true]
     simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
     rw [List.filter_cons_of_pos hpos, List.filter_nil]
   have w1_used : ConsumedAt middle1 last1 c1 arrivalErr :=
@@ -188,14 +187,12 @@ theorem consumeOrdered_gap : ConsumeOrderedRejectedAussage := by
     have harr : midB.antworten = [arrivalA, arrivalB] := rfl
     have hvw : midB.verworfen c0 = 0 := rfl
     have hvb : midB.verbraucht c0 = 0 := rfl
+    have hctxA : arrivalA.context = c0.nummer := rfl
+    have hctxB : arrivalB.context = c0.nummer := rfl
     have hA : (fun e : AntwortEreignis => e.context == c0.nummer) arrivalA = true := by
-      show arrivalA.context == c0.nummer = true
-      rw [show arrivalA.context = c0.nummer from rfl]
-      exact beq_self_eq_true _
+      simp only [hctxA, beq_self_eq_true]
     have hB : (fun e : AntwortEreignis => e.context == c0.nummer) arrivalB = true := by
-      show arrivalB.context == c0.nummer = true
-      rw [show arrivalB.context = c0.nummer from rfl]
-      exact beq_self_eq_true _
+      simp only [hctxB, beq_self_eq_true]
     simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
     rw [List.filter_cons_of_pos hA, List.filter_cons_of_pos hB, List.filter_nil,
       List.getElem?_cons_zero]
@@ -317,10 +314,9 @@ theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
     have harr : middle3.antworten = [arrivalOk1] := rfl
     have hvw : middle3.verworfen c1 = 0 := rfl
     have hvb : middle3.verbraucht c1 = 0 := rfl
+    have hctxOk : arrivalOk1.context = c1.nummer := rfl
     have hpos : (fun e : AntwortEreignis => e.context == c1.nummer) arrivalOk1 = true := by
-      show arrivalOk1.context == c1.nummer = true
-      rw [show arrivalOk1.context = c1.nummer from rfl]
-      exact beq_self_eq_true _
+      simp only [hctxOk, beq_self_eq_true]
     simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
     rw [List.filter_cons_of_pos hpos, List.filter_nil]
   have used3 : ConsumedAt middle3 last3 c1 arrivalOk1 :=
