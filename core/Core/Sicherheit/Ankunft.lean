@@ -85,7 +85,7 @@ theorem fuehrtAus_verbrauche_andere {e : Einrichtung L Ort Wert Raum Lok Grund B
   cases schritt with
   | verbrauche _ =>
     show (Function.update (u.verbraucht) c (u.verbraucht c + 1)) d = u.verbraucht d
-    exact Function.update_of_ne (Ne.symm hne) _ _
+    exact Function.update_of_ne hne _ _
 
 /-- A full context step keeps the arrived answers. -/
 theorem fuehrtSchrittAus_antworten_gleich {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
