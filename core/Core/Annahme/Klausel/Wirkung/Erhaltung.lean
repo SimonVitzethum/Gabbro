@@ -20,13 +20,18 @@ theorem Rahmen.ruf_funktionen (frame : Rahmen) (name : Identifier)
     (frame.ruf name sources bind).funktionen = frame.funktionen := by
   simp only [Rahmen.ruf]
   cases hfind : Funktion.finde frame.funktionen name with
-  | none => rfl
+  | none =>
+      dsimp only
   | some callee =>
+      dsimp only
       cases hargs : frame.rufArgumente 0 sources callee.parameter with
-      | none => rfl
+      | none =>
+          dsimp only
       | some args =>
+          dsimp only
           cases hbind : bind with
           | none =>
+              dsimp only
               by_cases hrek : ((⟨frame.pc + 1, frame.temp, frame.lokale, frame.zaehler, frame.obergrenzen, frame.funktion, frame.mass, bind⟩ : Fortsetzung) :: frame.fortsetzungen).any
                 (fun k => (k.funktion.map Subtype.val) == some name.val) && !callee.misstAbstieg
               · simp only [hrek, ite_true]
@@ -34,9 +39,12 @@ theorem Rahmen.ruf_funktionen (frame : Rahmen) (name : Identifier)
               · simp only [hrek, ite_false]
                 rfl
           | some target =>
+              dsimp only
               cases hres : callee.result with
-              | none => rfl
+              | none =>
+                  dsimp only
               | some declared =>
+                  dsimp only
                   by_cases hfit : tyFits declared target
                   · simp only [hfit, ite_true]
                     by_cases hrek : ((⟨frame.pc + 1, frame.temp, frame.lokale, frame.zaehler, frame.obergrenzen, frame.funktion, frame.mass, bind⟩ : Fortsetzung) :: frame.fortsetzungen).any
@@ -57,8 +65,10 @@ theorem Rahmen.rueckkehr_funktionen (frame : Rahmen) (result : Option Dynamisch)
   | cons k stack =>
       simp only [Rahmen.rueckkehr, hstack]
       cases heing : k.eingang with
-      | none => rfl
-      | some target => rfl
+      | none =>
+          dsimp only
+      | some target =>
+          dsimp only
 
 /-- Straight-line evaluation preserves the recorded function table: data
     instructions are record updates, calls and returns go through the
