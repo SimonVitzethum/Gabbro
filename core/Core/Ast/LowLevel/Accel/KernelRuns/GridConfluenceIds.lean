@@ -29,27 +29,12 @@ theorem gridIdsDistinct_set (lanes : List GridLane) (i : Nat)
   · subst hi'
     subst hj'
     exact (hne rfl).elim
-  · subst hj'
-    have hlen := gridGetLane_some_length lanes i old hget
-    have hbx : b = x := by
-      have hsame := gridGetLane_setLane_same lanes i x hlen
-      rw [hsame] at hb
-      exact Option.some_inj.mp hb.symm
-    subst hbx
-    have ha' : gridGetLane lanes i' = some a := by
-      have hother := gridGetLane_setLane_other lanes i i' x
-        (fun heq => hi' heq.symm)
-      rw [hother] at ha
-      exact ha
-    have hlt := hdist i' i hi' a old ha' hget
-    rw [hid]
-    exact hlt
   · subst hi'
     have hlen := gridGetLane_some_length lanes i old hget
-    have hax : a = x := by
+    have hax : x = a := by
       have hsame := gridGetLane_setLane_same lanes i x hlen
       rw [hsame] at ha
-      exact Option.some_inj.mp ha.symm
+      exact Option.some_inj.mp ha
     subst hax
     have hb' : gridGetLane lanes j' = some b := by
       have hother := gridGetLane_setLane_other lanes i j' x
@@ -58,6 +43,21 @@ theorem gridIdsDistinct_set (lanes : List GridLane) (i : Nat)
       exact hb
     have hne' : i ≠ j' := fun heq => hj' heq.symm
     have hlt := hdist i j' hne' old b hget hb'
+    rw [hid]
+    exact hlt
+  · subst hj'
+    have hlen := gridGetLane_some_length lanes i old hget
+    have hbx : x = b := by
+      have hsame := gridGetLane_setLane_same lanes i x hlen
+      rw [hsame] at hb
+      exact Option.some_inj.mp hb
+    subst hbx
+    have ha' : gridGetLane lanes i' = some a := by
+      have hother := gridGetLane_setLane_other lanes i i' x
+        (fun heq => hi' heq.symm)
+      rw [hother] at ha
+      exact ha
+    have hlt := hdist i' i hi' a old ha' hget
     rw [hid]
     exact hlt
   · have ha' : gridGetLane lanes i' = some a := by
