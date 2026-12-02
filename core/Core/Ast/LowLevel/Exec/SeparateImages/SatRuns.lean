@@ -207,12 +207,9 @@ theorem sepSatisfiable : SepSatisfiableAussage := by
 theorem sepRuns_erfuellbar : SepRunsErfuellbarAussage := by
   refine ⟨⟨sepWitnessMachine, sepWitnessSteps, sepWitnessFinal, sepWitness_genuine,
     sepWitness_run, sepWitness_checks, ?_, ?_, ?_⟩, ?_⟩
-  · exact ⟨_, List.mem_cons.mpr (Or.inl rfl), _, _, _, _, _, _, _, _, _, rfl⟩
-  · exact ⟨_, List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl))), _, _, _, rfl⟩
-  · exact ⟨_, List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr
-      (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr
-        (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr
-          (Or.inl rfl))))))))))))), _, rfl⟩
-  · exact ⟨sepInitial, 0, sepInitial, rfl, rfl⟩
+  · exact ⟨sepWitnessLoad, by simp, _, _, _, _, _, _, _, _, _, rfl⟩
+  · exact ⟨.dispatch 0 0 0 3, by simp, _, _, _, _, rfl⟩
+  · exact ⟨.unload 0, by simp, _, rfl⟩
+  · exact ⟨sepInitial, 0, sepInitial, .busy, rfl, rfl⟩
 
 end Gabbro.Core.Ast.LowLevel.SeparateImages
