@@ -160,9 +160,22 @@ def OutsideStep (decl : Decl) (conf : Ctx → Bool) (s : State) : Step → Prop
 def CodeFinal (decl : Decl) (u : Sys Ctl) : Prop :=
   ∀ c, u.ref.started c = true → decl.outside c = false → u.ref.ended c = true
 
-/-- The events of a code run: a step of context `c`, or a step of the outside. -/
+/-- Whether another context or the outside can see a step of a context: an access to a cell that was ever
+    shared, or an atomic access, and every step that synchronises, talks to the outside, passes authority,
+    starts or ends a context or makes memory durable. A plain access to a cell only its context holds, the
+    creation and the release of such a cell, an internal step and the check of a clause are private. -/
+def visibleTo (s : State) : Option Step → Bool
+  | none => false
+  | some (.access _ cap ev _ _) => ev.order.atomic || s.sharedCells.contains cap.loc
+  | some (.alloc ..) => false
+  | some (.free _ via _) => s.sharedCells.contains via.loc
+  | some (.clause ..) => false
+  | some _ => true
+
+/-- The events of a code run: a step of context `c` with its reference step and whether it is visible,
+    or a step of the outside. -/
 inductive CEv where
-  | act (c : Ctx) (r : Option Step)
+  | act (c : Ctx) (r : Option Step) (visible : Bool)
   | env (r : Step)
 
 /-- Apply an optional reference step. -/
@@ -191,14 +204,14 @@ inductive CStep (code : Code) (decl : Decl) (dur : Instr → Nat) (conf : Ctx �
   | act {u : Sys Ctl} {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       code.instr (u.ctl c).pc = some i → Exec u.ref c (u.ctl c) (dur i) i r l →
-      CStep code decl dur conf u (some (.act c r)) ⟨applyOpt u.ref r, upd u.ctl c (afterAct code c r l)⟩
+      CStep code decl dur conf u (some (.act c r (visibleTo u.ref r))) ⟨applyOpt u.ref r, upd u.ctl c (afterAct code c r l)⟩
   | env {u : Sys Ctl} {r : Step} :
       ¬ CodeFinal decl u → OutsideStep decl conf u.ref r →
       CStep code decl dur conf u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl⟩
 
 /-- The reference step an event emits. -/
 def CEv.emit : Option CEv → Option Step
-  | some (.act _ r) => r
+  | some (.act _ r _) => r
   | some (.env r) => some r
   | none => none
 

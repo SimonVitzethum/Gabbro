@@ -48,6 +48,18 @@ def OutsideCleared (x : Execution) (outside : Ctx → Bool) (clearance : Ctx →
 def SharesConfined (x : Execution) : Prop :=
   ∀ i c d h, x.event i = some (.share c d h) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
 
+/-- The duration of the event at `k`, or zero. -/
+def Execution.durAt (x : Execution) (k : Nat) : Nat := (x.event k).elim 0 Ev.duration
+
+/-- Hold-time limits: while a context holds a lock it acquired at `i`, the events it performs after `i` and
+    before releasing the lock take together at most the lock's declared limit. -/
+def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
+  ∀ i c l rank lim, x.event i = some (.lockAcquire c l rank) → holdLimit l = some lim →
+    ∀ ks : List Nat, ks.Nodup →
+      (∀ k ∈ ks, (∃ e, x.event k = some e ∧ e.ctx = c) ∧ x.po i k ∧
+        ∀ j, x.po i j → x.po j k → x.event j ≠ some (.lockRelease c l)) →
+      (ks.map x.durAt).sum ≤ lim
+
 /-- Every declared clause holds where it is reached. -/
 def ClausesKept (x : Execution) : Prop :=
   ∀ i c holds, x.event i = some (.clause c holds) → holds = true
