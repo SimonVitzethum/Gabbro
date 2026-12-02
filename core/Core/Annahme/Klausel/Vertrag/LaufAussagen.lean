@@ -263,10 +263,7 @@ theorem contractCallRun_erfuellbar :
       List.reverse, List.reverseAux, List.append, HAppend.hAppend, Append.append]
     try rfl
   have hbraucht : brauchtFormel [beispielParam] beispielVertrag = some beispielFormel := by
-    simp only [brauchtFormel, beispielVertrag, beispielBraucht, beispielParam, bedingungFormel,
-      formOfExprLayer, termOfExprLayer, sigOfScope, functionScope, Parameter.binding,
-      WrittenType.binding, WrittenType.type, WrittenType.storage, sortOfTy, Option.getD,
-      Option.bind, formOfExpr, intFormOkB, fVForm]
+    simp only [beispielEinheit, beispielFunktion, beispielVertrag, beispielBraucht, beispielRuf, beispielParam, beispielName, beispielX, pruefeVertrag, pruefeFolge, sammleVCs, entscheidetGueltig, keepsGehen, pruefeDrops, UnitBody.vertraege, brauchtVCs, gibtVCs, haeltGeprueft, schreibtNamenRumpf, dropsGehen, ruftAufEinheit, findeVertrag, brauchtFormel, gibtFormel, brauchtVCInstanz, gibtVCsGehen, schreibtNamenBlock, istRekursiv, UnitBody.callSites, bedingungFormel, intFormOkB, fVForm, shiftOldForm, unshiftOldTerm, unshiftOldForm, sigOfScopeTotal, sortOfTyTotal, fVT, intTermOkB, ersetzeArgumente, vertragLeer, gibtVC, schreibtNamenAnweisung, erreichbarNamen, sigOfScope, sortOfTy, formOfExprLayer, ersetzPaare, ersetzPaareAux, wendePaareAn, verschiebeFormula, bracedEndLen, bblockEndLen, wpBlock, schreibtNamenArme, schreibtNamenZugriff, verschiebeForm, verschiebeTerm, wpStmt, substFormula, wpCore, wpBraced, formulaOf, substForm, substTerm, termOfExpr, termOfExprLayer, functionScope, Stmt.callSites, Block.callSites, BracedBlock.callSites, VariantArms.callSites, Parameter.binding, WrittenType.binding, WrittenType.type, WrittenType.secret, WrittenType.storage, FnVertrag.leer, mainName, keywordName, Gabbro.Core.Annahme.Klausel.decide, falsifies, environments, evalTerm, holdsBool, List.map, List.filter, List.foldl, List.foldr, List.find?, List.all, List.any, List.append, List.length, List.reverse, List.mapM, List.range, Option.bind, Option.map, Option.isSome, Option.getD, Bool.and, Bool.or, Bool.not, beq_self_eq_true]
     try rfl
   refine ⟨List.mem_cons.mpr (Or.inl rfl), rfl, hbraucht, rfl, hsig, rfl, beispielAngenommen, rfl, ?_,
     ?_, ?_, needsAtCall_erfuellbar⟩
@@ -276,6 +273,7 @@ theorem contractCallRun_erfuellbar :
     obtain rfl := hp
     exact ⟨5, rfl, rfl⟩
   · intro k hk
+    have hlen : [beispielParam].length = 1 := rfl
     have hk0 : k = 0 := by omega
     subst hk0
     exact ⟨_, List.mem_cons.mpr (Or.inl rfl), rfl⟩
