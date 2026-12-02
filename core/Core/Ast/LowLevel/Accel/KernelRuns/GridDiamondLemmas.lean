@@ -46,8 +46,12 @@ theorem gridSingleStep_branch_rest (dispatch : AccelDispatchState)
               gridSingleStep_ofNoneAux dispatch spaceOf lane mem haux
             rw [hnone] at h
             cases h
-          · have haux := gridSingleStepAux_restOp dispatch spaceOf lane.id
-              lane.state instr u tail mem hwait
+          · have hwait' : isWaitingHead ((.op instr, u)) = false := by
+              cases hwt : isWaitingHead ((.op instr, u)) with
+              | true => exact (hwait hwt).elim
+              | false => rfl
+            have haux := gridSingleStepAux_restOp dispatch spaceOf lane.id
+              lane.state instr u tail mem hwait'
             rw [← hrest] at haux
             have hs := gridSingleStep_ofAux dispatch spaceOf lane mem
               _ _ _ _ _ haux
@@ -61,10 +65,7 @@ theorem gridSingleStep_branch_outcome (dispatch : AccelDispatchState)
     (tail : GridRest)
     (hrest : lane.rest = ((.branch cond thenB elseB, u) :: tail)) :
     gridSingleStep dispatch spaceOf lane mem =
-      some ({ id := lane.id, state := lane.state,
-        rest := (((if perfCondHolds cond lane.state then thenB else elseB).map
-          fun stmt => (stmt, (u && cond.uniform))) ++ tail) },
-        none, [], mem) := by
+      some ({ id := lane.id, state := lane.state, rest := (((if perfCondHolds cond lane.state then thenB else elseB).map fun stmt => (stmt, (u && cond.uniform))) ++ tail) }, none, [], mem) := by
   cases hside : perfCondHolds cond lane.state with
   | true =>
       have haux := gridSingleStepAux_restBranch dispatch spaceOf lane.id
@@ -113,8 +114,7 @@ theorem gridSingleStep_op_rerun (dispatch : AccelDispatchState)
     (hagree : ∀ buf ∈ perfOpReads instr, memNew buf = mem buf)
     (hwrite : gridWriteValue instr memNew = gridWriteValue instr mem) :
     gridSingleStep dispatch spaceOf lane memNew =
-      some ({ id := lane.id, state := (perfExecOp dispatch lane.state instr u).1,
-        rest := tail },
+      some ({ id := lane.id, state := (perfExecOp dispatch lane.state instr u).1, rest := tail },
         some ⟨instr, u, lane.state,
           (perfExecOp dispatch lane.state instr u).2⟩,
         ((perfOpReads instr).map fun buf =>
