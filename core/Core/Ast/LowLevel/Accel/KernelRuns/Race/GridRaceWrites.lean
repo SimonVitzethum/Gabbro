@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Accel.KernelRuns.GridRaceNoWrite
+public import Core.Ast.LowLevel.Accel.KernelRuns.Race.GridRaceNoWrite
 
 @[expose] public section
 
