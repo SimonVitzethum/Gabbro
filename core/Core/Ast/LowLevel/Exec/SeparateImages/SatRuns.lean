@@ -38,7 +38,7 @@ def sepWitnessLoadedModule : LoadedModule :=
   ⟨0, sepModuleImage, ⟨sepRegion, true, true⟩, [⟨1, sepShadeName, 0⟩]⟩
 
 def sepWitnessAfterLoad : SepMachine :=
-  ⟨⟨[sepWitnessLoadedModule], [⟨1, sepShadeName, 0⟩], [], [], 1⟩, sepWitnessDispatch,
+  ⟨⟨[sepWitnessLoadedModule], [⟨1, sepShadeName, 0⟩], [], [], 2⟩, sepWitnessDispatch,
     ⟨[], [⟨sepRegion, true, true⟩], []⟩, [sepWitnessSlot], [(0, sepShadeSig)],
     [(0, sepRegion, sepModuleImage)], [], [], []⟩
 
@@ -49,7 +49,7 @@ def sepWitnessDispatched : AccelDispatchState :=
   ⟨1, [0], 2, [⟨0, 2⟩], [⟨0, 2⟩], [sepWitnessEntry], [], 5, true, 1, 0, false⟩
 
 def sepWitnessAfterDispatch : SepMachine :=
-  ⟨⟨[sepWitnessLoadedModule], [⟨1, sepShadeName, 0⟩], [], [], 1⟩, sepWitnessDispatched,
+  ⟨⟨[sepWitnessLoadedModule], [⟨1, sepShadeName, 0⟩], [], [], 2⟩, sepWitnessDispatched,
     ⟨[], [⟨sepRegion, true, true⟩], []⟩, [sepWitnessSlot], [(0, sepShadeSig)],
     [(0, sepRegion, sepModuleImage)], [⟨0, 0, 3⟩], [], []⟩
 
@@ -58,23 +58,23 @@ def sepWitnessCompleted : AccelDispatchState :=
   ⟨2, [0], 2, [⟨0, 2⟩], [⟨0, 2⟩], [], [sepWitnessEntry], 5, true, 1, 0, false⟩
 
 def sepWitnessAfterFence : SepMachine :=
-  ⟨⟨[sepWitnessLoadedModule], [⟨1, sepShadeName, 0⟩], [], [], 1⟩, sepWitnessCompleted,
+  ⟨⟨[sepWitnessLoadedModule], [⟨1, sepShadeName, 0⟩], [], [], 2⟩, sepWitnessCompleted,
     ⟨[], [⟨sepRegion, true, true⟩], []⟩, [sepWitnessSlot], [(0, sepShadeSig)],
     [(0, sepRegion, sepModuleImage)], [], [], []⟩
 
 /-- The machine after handle return, grace and unload: old code is gone and retired. -/
 def sepWitnessAfterRelease : SepMachine :=
-  ⟨⟨[sepWitnessLoadedModule], [], [], [], 1⟩, sepWitnessCompleted,
+  ⟨⟨[sepWitnessLoadedModule], [], [], [], 2⟩, sepWitnessCompleted,
     ⟨[], [⟨sepRegion, true, true⟩], []⟩, [sepWitnessSlot], [(0, sepShadeSig)],
     [(0, sepRegion, sepModuleImage)], [], [], []⟩
 
 def sepWitnessAfterGrace : SepMachine :=
-  ⟨⟨[sepWitnessLoadedModule], [], [⟨0, 1, [0]⟩], [], 1⟩, sepWitnessCompleted,
+  ⟨⟨[sepWitnessLoadedModule], [], [⟨0, 1, [0]⟩], [], 2⟩, sepWitnessCompleted,
     ⟨[], [⟨sepRegion, true, true⟩], []⟩, [sepWitnessSlot], [(0, sepShadeSig)],
     [(0, sepRegion, sepModuleImage)], [], [], []⟩
 
 def sepWitnessFinal : SepMachine :=
-  ⟨⟨[], [], [], [⟨sepRegion, true⟩], 1⟩, sepWitnessCompleted,
+  ⟨⟨[], [], [], [⟨sepRegion, true⟩], 2⟩, sepWitnessCompleted,
     ⟨[], [⟨sepRegion, true, true⟩], []⟩, [], [(0, sepShadeSig)],
     [], [], [0], [sepRegion]⟩
 
@@ -99,13 +99,13 @@ theorem sepWitness_release :
 
 theorem sepWitness_grace :
     sepStep sepWitnessAfterRelease (.beginGrace 0 1) =
-      some (⟨⟨[sepWitnessLoadedModule], [], [⟨0, 1, []⟩], [], 1⟩, sepWitnessCompleted,
+      some (⟨⟨[sepWitnessLoadedModule], [], [⟨0, 1, []⟩], [], 2⟩, sepWitnessCompleted,
         ⟨[], [⟨sepRegion, true, true⟩], []⟩, [sepWitnessSlot], [(0, sepShadeSig)],
         [(0, sepRegion, sepModuleImage)], [], [], []⟩, .graceBegan) := by
   rfl
 
 theorem sepWitness_quiesce :
-    sepStep ⟨⟨[sepWitnessLoadedModule], [], [⟨0, 1, []⟩], [], 1⟩, sepWitnessCompleted,
+    sepStep ⟨⟨[sepWitnessLoadedModule], [], [⟨0, 1, []⟩], [], 2⟩, sepWitnessCompleted,
       ⟨[], [⟨sepRegion, true, true⟩], []⟩, [sepWitnessSlot], [(0, sepShadeSig)],
       [(0, sepRegion, sepModuleImage)], [], [], []⟩ (.quiesce 0 0) =
       some (sepWitnessAfterGrace, .quiesced) := by
