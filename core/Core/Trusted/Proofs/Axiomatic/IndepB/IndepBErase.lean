@@ -21,7 +21,7 @@ open Gabbro.Core.Ref
 def hE : Handle := ⟨0, 0, true, 0⟩
 
 /-- The write event used by the erasure run. -/
-def eWrE : Event := ⟨0, .write, 0, .na, 0, none⟩
+def eWrE : Event := ⟨0, .write, 0, .na, 0, none, 1, 0⟩
 
 /-- The event list for erasure independence: secret allocation, write, domain switch. -/
 def evsE : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0, .access hE eWrE none 0, .switchDomain 0 5]
