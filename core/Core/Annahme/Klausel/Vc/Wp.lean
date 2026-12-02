@@ -108,6 +108,37 @@ def shiftOldForm : Form → Form
   | .forallIndexF j a f => .forallIndexF j (shiftOldTerm a) (shiftOldForm f)
   | .forallSetF j a f => .forallSetF j (shiftOldTerm a) (shiftOldForm f)
 
+/-- Read an old-snapshot variable from the current snapshot instead. At a
+    function entry the old snapshot repeats the entry state, so entry values
+    read the same under both snapshots; unshifting the ensures precondition
+    keeps the check exact on the diagonal the run link uses, instead of
+    refusing over unrelated old snapshots. -/
+def unshiftOldTerm : Term → Term
+  | .oldIntVar j => .intVar j
+  | .intLit z => .intLit z
+  | .intVar j => .intVar j
+  | .intAdd a b => .intAdd (unshiftOldTerm a) (unshiftOldTerm b)
+  | .intNeg a => .intNeg (unshiftOldTerm a)
+  | .intMulConst k a => .intMulConst k (unshiftOldTerm a)
+  | .intMul a b => .intMul (unshiftOldTerm a) (unshiftOldTerm b)
+  | a => a
+
+/-- Transport a whole formula back to the current snapshot. -/
+def unshiftOldForm : Form → Form
+  | .truth => .truth
+  | .falsity => .falsity
+  | .notF f => .notF (unshiftOldForm f)
+  | .andF a b => .andF (unshiftOldForm a) (unshiftOldForm b)
+  | .orF a b => .orF (unshiftOldForm a) (unshiftOldForm b)
+  | .impF a b => .impF (unshiftOldForm a) (unshiftOldForm b)
+  | .eqF a b => .eqF (unshiftOldTerm a) (unshiftOldTerm b)
+  | .leF a b => .leF (unshiftOldTerm a) (unshiftOldTerm b)
+  | .ltF a b => .ltF (unshiftOldTerm a) (unshiftOldTerm b)
+  | .memF a b => .memF (unshiftOldTerm a) (unshiftOldTerm b)
+  | .forallIntF j lo hi f => .forallIntF j lo hi (unshiftOldForm f)
+  | .forallIndexF j a f => .forallIndexF j (unshiftOldTerm a) (unshiftOldForm f)
+  | .forallSetF j a f => .forallSetF j (unshiftOldTerm a) (unshiftOldForm f)
+
 /-- Written clauses available to the generator: the loop invariant and the callee contract. -/
 structure SpecEnv where
   invariant : Formula
