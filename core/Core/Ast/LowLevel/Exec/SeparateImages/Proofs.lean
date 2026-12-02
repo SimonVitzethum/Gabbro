@@ -16,7 +16,7 @@ theorem sepPrint : SepPrintAussage :=
   fun _ tree => separateTree_production_print tree
 
 theorem sepElaborate : SepElaborateAussage := by
-  refine ⟨⟨by decide, by decide, by decide, by decide, by decide⟩, ?_⟩
+  refine ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, ?_⟩
   intro sigs kind name sig helab
   simp only [elaborateSeparateMember] at helab
   cases hfind : sigs.find? (fun entry => entry.1.val == name.val) with
@@ -99,8 +99,8 @@ theorem sepImplements : SepImplementsAussage := by
     obtain ⟨member, hmem, hcond⟩ := hreq
     obtain ⟨hab, hsig⟩ := Bool.and_eq_true_iff.mp hcond
     obtain ⟨hname, hkind⟩ := Bool.and_eq_true_iff.mp hab
-    refine ⟨member, hmem, beq_iff_eq.mp hname, of_decide_eq_true hkind,
-      of_decide_eq_true hsig⟩
+    refine ⟨member, hmem, beq_iff_eq.mp hname, decide_eq_true_eq.mp hkind,
+      decide_eq_true_eq.mp hsig⟩
   · intro image iface required hmem hall
     have hany : image.members.any (fun member =>
         member.name.val == required.name.val &&
@@ -172,7 +172,7 @@ theorem sepLoadFor : SepLoadForAussage := by
   have h5 := Bool.and_eq_true_iff.mp h4.1
   have h6 := Bool.and_eq_true_iff.mp h5.1
   exact ⟨h6.1, h6.2, h5.2, beq_iff_eq.mp h4.2,
-    of_decide_eq_true h3.2, h2.2, of_decide_eq_true h1.2⟩
+    decide_eq_true_eq.mp h3.2, h2.2, decide_eq_true_eq.mp h1.2⟩
 
 theorem sepExtract : SepExtractAussage := by
   refine ⟨?_, ?_⟩
@@ -199,7 +199,7 @@ theorem sepExtract : SepExtractAussage := by
           (List.find?_some (p := fun iface : SepInterface =>
             iface.name.val == ifaceName.val) hfind), entry,
           List.mem_of_find?_eq_some hmem, beq_iff_eq.mp hname,
-          of_decide_eq_true hkind, rfl⟩
+          decide_eq_true_eq.mp hkind, rfl⟩
   · intro ifaces ifaceName member h
     simp only [extractOk, Option.isSome_some] at h
     cases he : extractSig ifaces ifaceName member with
@@ -242,8 +242,8 @@ theorem sepDispatchSig : SepDispatchSigAussage := by
           obtain ⟨hslotk, hkern⟩ := Bool.and_eq_true_iff.mp hrest2
           refine ⟨slot, asig, codeValue, argsValue, rfl, rfl, rfl, rfl,
             beq_iff_eq.mp hslotk, beq_iff_eq.mp hkern,
-            of_decide_eq_true hsig, hlive,
-            of_decide_eq_true hnoalias⟩
+            decide_eq_true_eq.mp hsig, hlive,
+            decide_eq_true_eq.mp hnoalias⟩
 
 theorem sepOriginInterchange : SepOriginInterchangeAussage := by
   intro dispatch slots1 slots2 argSigs exec retired device code args slot1 slot2
@@ -276,8 +276,8 @@ theorem sepUpdateOk : SepUpdateOkAussage := by
   have h4 := Bool.and_eq_true_iff.mp h3.1
   have h5 := Bool.and_eq_true_iff.mp h4.1
   have h6 := Bool.and_eq_true_iff.mp h5.2
-  exact ⟨h5.1, h6.1, beq_iff_eq.mp h6.2, h4.2, of_decide_eq_true h3.2,
-    of_decide_eq_true h2.2, h1.2⟩
+  exact ⟨h5.1, h6.1, beq_iff_eq.mp h6.2, h4.2, decide_eq_true_eq.mp h3.2,
+    decide_eq_true_eq.mp h2.2, h1.2⟩
 
 /-- A genuine load publishes: the format and descriptor gate decides the loaded branch. -/
 theorem loadModule_loaded (s : ModuleState) (region : CodeRegion) (declared : Identifier)

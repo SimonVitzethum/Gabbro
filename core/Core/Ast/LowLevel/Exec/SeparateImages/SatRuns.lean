@@ -127,7 +127,7 @@ theorem sepWitness_genuine : GenuineTrace sepWitnessSteps := by
   simp only [sepWitnessSteps, List.mem_cons, List.not_mem_nil, or_false] at hmem
   rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · simp only [sepWitnessLoad, GenuineStep]
-    exact ⟨by decide, by decide, by decide, by decide, by decide⟩
+    exact ⟨rfl, rfl, rfl, rfl, rfl⟩
   · exact True.intro
   · exact True.intro
   · exact True.intro
@@ -197,11 +197,14 @@ theorem sepSatisfiable : SepSatisfiableAussage := by
       sepWitness_run, sepWitness_checks⟩
 
 theorem sepRuns_erfuellbar : SepRunsErfuellbarAussage := by
-  have hmemLoad : sepWitnessLoad ∈ sepWitnessSteps := by simp [sepWitnessSteps]
-  have hmemDispatch : (SepStep.dispatch 0 0 0 3) ∈ sepWitnessSteps := by
-    simp [sepWitnessSteps]
-  have hmemUnload : (SepStep.unload 0) ∈ sepWitnessSteps := by
-    simp [sepWitnessSteps]
+  have hmemLoad : sepWitnessLoad ∈ sepWitnessSteps :=
+    List.mem_cons_self
+  have hmemDispatch : (SepStep.dispatch 0 0 0 3) ∈ sepWitnessSteps :=
+    List.mem_cons_of_mem _ List.mem_cons_self
+  have hmemUnload : (SepStep.unload 0) ∈ sepWitnessSteps :=
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        List.mem_cons_self)))))
   refine ⟨⟨sepWitnessMachine, sepWitnessSteps, sepWitnessFinal, sepWitness_genuine,
     sepWitness_run, sepWitness_checks, ?_, ?_, ?_⟩, ?_⟩
   · exact ⟨sepWitnessLoad, hmemLoad, _, _, _, _, _, _, _, _, _, _, rfl⟩

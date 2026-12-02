@@ -82,20 +82,20 @@ def sepEmptyExec : ExecutableState := ⟨[], [], []⟩
 /-- The accepted program: every item in exactly one image, every accelerator family documented
     with its matrix formats, every interface implemented with exact signatures, and a genuine
     family-selected load into the device space. -/
-theorem sepProgram_accepted : assignOk sepProgram = true := by decide
+theorem sepProgram_accepted : assignOk sepProgram = true := rfl
 
-theorem sepKernels_families : familiesOk sepKernelsImage = true := by decide
+theorem sepKernels_families : familiesOk sepKernelsImage = true := rfl
 
-theorem sepKernels_implements : implementsOk sepKernelsImage sepRenderIface = true := by
-  decide
+theorem sepKernels_implements : implementsOk sepKernelsImage sepRenderIface = true :=
+  rfl
 
-theorem sepStorage_implements : implementsOk sepStorageImage sepBlockIface = true := by
-  decide
+theorem sepStorage_implements : implementsOk sepStorageImage sepBlockIface = true :=
+  rfl
 
 theorem sepLoad_accepted :
     loadForOk sepEmptyExec x86PublicationRow sepProvided .ioVirtual sepRegion
-      sepModuleImage sepIfaceName .rdna = true := by
-  decide
+      sepModuleImage sepIfaceName .rdna = true :=
+  rfl
 
 /-- Rule 1 refused: one item in two images, and a direct call across images without the
     interface. -/
@@ -107,22 +107,22 @@ theorem sepRule1_erfuellbar : SepRule1ErfuellbarAussage := by
   let prog : SepProgram := ⟨[], [imgA, imgB],
     [(sepEntryName, sepAppName), (sepEntryName, sepKernelsName),
       (sepShadeName, sepKernelsName)], sepAppName⟩
-  refine ⟨prog, sepEntryName, sepShadeName, by decide, by decide⟩
+  refine ⟨prog, sepEntryName, sepShadeName, by rfl, by rfl⟩
 
 /-- Rule 2 refused: a member with a deviating signature. -/
 theorem sepRule2_erfuellbar : SepRule2ErfuellbarAussage := by
   let bad : SepImage := ⟨sepKernelsName, .accel, [.rdna], some sepIfaceName,
     [⟨sepShadeName, .kernel, sepOtherSig⟩], [], []⟩
   exact ⟨bad, sepRenderIface, ⟨sepShadeName, .kernel, sepShadeSig⟩,
-    List.mem_cons_self, by decide⟩
+    List.mem_cons_self, by rfl⟩
 
 /-- Rule 3 refused: a family without a target-table row, and an image with an unsupported
     matrix format. -/
 theorem sepRule3_erfuellbar : SepRule3ErfuellbarAussage := by
   refine ⟨⟨⟨sepKernelsName, .accel, [.vendor], some sepIfaceName,
-    [⟨sepShadeName, .kernel, sepShadeSig⟩], [], []⟩, rfl, rfl, by decide⟩, ?_⟩
+    [⟨sepShadeName, .kernel, sepShadeSig⟩], [], []⟩, rfl, rfl, by rfl⟩, ?_⟩
   refine ⟨⟨sepKernelsName, .accel, [.rdna], some sepIfaceName,
-    [⟨sepShadeName, .kernel, sepShadeSig⟩], [], [8]⟩, rfl, ?_, by decide⟩
+    [⟨sepShadeName, .kernel, sepShadeSig⟩], [], [8]⟩, rfl, ?_, by rfl⟩
   exact ⟨8, List.mem_cons_self, rfl⟩
 
 /-- Rule 4 refused: a load for a family that does not provide the declared interface, and a
@@ -130,10 +130,10 @@ theorem sepRule3_erfuellbar : SepRule3ErfuellbarAussage := by
 theorem sepRule4_erfuellbar : SepRule4ErfuellbarAussage := by
   refine ⟨?_, ?_⟩
   · exact ⟨sepEmptyExec, x86PublicationRow, sepProvided, sepRegion, sepModuleImage,
-      sepIfaceName, by decide, by decide⟩
+      sepIfaceName, by rfl, by rfl⟩
   · refine ⟨⟨[⟨.cpuMapping, .physical, sepRegion⟩], [], []⟩, x86PublicationRow,
       sepProvided, sepRegion, sepModuleImage, sepIfaceName,
-      ⟨.cpuMapping, .physical, sepRegion⟩, by decide, by decide⟩
+      ⟨.cpuMapping, .physical, sepRegion⟩, by rfl, by rfl⟩
 
 /-- Rule 5 refused: a mismatched code and argument signature, and a retired code slot. -/
 theorem sepRule5_erfuellbar : SepRule5ErfuellbarAussage := by
@@ -143,10 +143,13 @@ theorem sepRule5_erfuellbar : SepRule5ErfuellbarAussage := by
     ⟨0, [0], 2, [⟨0, 2⟩], [⟨0, 2⟩], [], [], 0, false, 0, 0, false⟩
   let slot : SepSlot := ⟨0, none, sepRegion, 0, sigA⟩
   refine ⟨⟨dispatch, [slot], [(0, sigB)], sepEmptyExec, [], 0, 0, 0, slot, sigB,
-    ⟨0, 2⟩, ⟨0, 2⟩, rfl, rfl, rfl, rfl, rfl, rfl, by decide, by decide⟩, ?_⟩
+    ⟨0, 2⟩, ⟨0, 2⟩, rfl, rfl, rfl, rfl, rfl, rfl, by
+      show sepOtherSig ≠ sepShadeSig
+      intro h
+      exact (by decide : (9 : Nat) ≠ 1) (congrArg SepSignature.effects h), by rfl⟩, ?_⟩
   · let slotRetired : SepSlot := ⟨0, some 7, sepRegion, 0, sigA⟩
     exact ⟨dispatch, [slotRetired], [(0, sigA)], sepEmptyExec, [7], 0, 0, 0, slotRetired,
-      rfl, rfl, List.mem_cons_self, by decide⟩
+      rfl, rfl, List.mem_cons_self, by rfl⟩
 
 /-- A machine with a handle still out: retirement stays on `else busy`. -/
 def sepBusyMachine : SepMachine :=
@@ -154,6 +157,6 @@ def sepBusyMachine : SepMachine :=
     [], [], [], [], [], []⟩
 
 theorem sepRule6_erfuellbar : SepRule6ErfuellbarAussage := by
-  refine ⟨⟨sepInitial, 5, by decide⟩, sepBusyMachine, 0, by decide⟩
+  refine ⟨⟨sepInitial, 5, by rfl⟩, sepBusyMachine, 0, by intro _; rfl⟩
 
 end Gabbro.Core.Ast.LowLevel.SeparateImages
