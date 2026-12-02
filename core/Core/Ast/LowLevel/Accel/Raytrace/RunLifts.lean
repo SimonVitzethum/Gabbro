@@ -118,6 +118,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
               head.handler with
             | none =>
                 simp only [hex] at hev
+                cases hev
             | some res =>
                 rcases res with ⟨mid', out'⟩
                 simp only [hex] at hev
