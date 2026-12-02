@@ -16,12 +16,11 @@ open Gabbro.Core.Ast.Semantik
 open Gabbro.Core.Annahme.Klausel
 open Vc
 
-/-- **NeedsAtCallAussage**: at every call of a contracted function, the
-    precondition holds of the passed values. The call transition is the
-    linearisation point of the source call; the checker decision supplies the
-    valid verification condition, and the frame interpretation supplies the
-    argument values. -/
-def NeedsAtCallAussage : Prop :=
+/-- **NeedsSubstitutionAussage**: substitution of the argument terms into the
+    shifted precondition. From a valid substituted verification condition back
+    to the entry precondition, over environments and formulas only: no runs,
+    no call steps. -/
+def NeedsSubstitutionAussage : Prop :=
   ∀ (m n : Nat) (pairs : List (Nat × Term)) (φ : Formula) (ψ : Formula)
     (sig : Signature) (callerEnv : Env) (entryVals : List Val),
     entryVals.length = n →
@@ -40,7 +39,7 @@ def NeedsAtCallAussage : Prop :=
     Holds ⟨entryVals, entryVals, []⟩ φ
 
 /-- From a valid substituted condition back to the entry precondition. -/
-theorem needsAtCall : NeedsAtCallAussage := by
+theorem needsSubstitution : NeedsSubstitutionAussage := by
   intro m n pairs φ ψ sig callerEnv entryVals hentryLen hcallerLen hok hterms
     hslots hdis hbound hevals hcover hsub hvalid hmem
   have hvc : Holds callerEnv (wendePaareAn pairs (verschiebeFormula m φ)) := by
@@ -111,10 +110,11 @@ def WpLaufVoraussetzung (φpre φpost : Formula) : Prop :=
   ∀ (entryEnv returnEnv : Env),
     Holds entryEnv φpre → Holds returnEnv φpost
 
-/-- **GivesAtReturnAussage**: at every normal return of a contracted function,
-    the postcondition holds between entry and return state. The checker
-    supplies the valid ensures condition; the run link is open. -/
-def GivesAtReturnAussage : Prop :=
+/-- **GivesImplicationAussage**: modus ponens over the checker's ensures
+    condition. From the valid implication and the entry precondition to the
+    postcondition between entry and return values, over environments and
+    formulas only: no runs, no return steps. -/
+def GivesImplicationAussage : Prop :=
   ∀ (braucht pre gibt : Formula) (entryVals returnVals : List Val),
     (∀ (entryEnv returnEnv : Env),
       Holds entryEnv ⟨braucht.sig, .impF braucht.body pre.body⟩ →
@@ -124,13 +124,14 @@ def GivesAtReturnAussage : Prop :=
     Holds ⟨returnVals, entryVals, []⟩ gibt
 
 /-- The ensures link is modus ponens over the checker's condition. -/
-theorem givesAtReturn : GivesAtReturnAussage := by
+theorem givesImplication : GivesImplicationAussage := by
   intro braucht pre gibt entryVals returnVals link hvc hpre
   exact link _ _ hvc hpre
 
-/-- **KeepsFrameAussage**: a call preserves every caller local outside the
-    bind target across the return. The machine restores the caller frame. -/
-def KeepsFrameAussage : Prop :=
+/-- **ReturnFrameRestoreAussage**: the return transfer restores the caller
+    frame. Every caller local outside the bind target survives the return:
+    a statement about frames and the `rueckkehr` transfer, no runs. -/
+def ReturnFrameRestoreAussage : Prop :=
   ∀ (callee : Rahmen) (saved : Fortsetzung) (stack : List Fortsetzung)
     (value : Option Dynamisch),
     callee.fortsetzungen = saved :: stack →
@@ -140,7 +141,7 @@ def KeepsFrameAussage : Prop :=
       ∀ (j : Nat), getAt (j + 1) (callee.rueckkehr value).lokale = getAt j saved.lokale)
 
 /-- Caller locals survive the return, up to the bound result. -/
-theorem keepsFrame : KeepsFrameAussage := by
+theorem returnFrameRestore : ReturnFrameRestoreAussage := by
   intro callee saved stack value same
   obtain ⟨_, _, _, _, _, _, _, hloc⟩ := directCall_rueckkehr callee saved stack same value
   constructor
@@ -403,9 +404,9 @@ theorem beispielGueltig :
   rfl
 
 /-- The needs precondition holds jointly for the example. -/
-theorem needsAtCall_erfuellbar :
+theorem needsSubstitution_erfuellbar :
     Holds ⟨[.int 5], [.int 5], []⟩ beispielFormel := by
-  apply needsAtCall (m := 0) (n := 1) (pairs := [(0, Term.intLit 5)])
+  apply needsSubstitution (m := 0) (n := 1) (pairs := [(0, Term.intLit 5)])
     (φ := beispielFormel) (ψ := beispielInstanz) (sig := beispielSig)
     (callerEnv := beispielUmgebung) (entryVals := [.int 5])
   · rfl
@@ -444,13 +445,13 @@ theorem needsAtCall_erfuellbar :
   · exact beispielUmgebung_mem
 
 /-- The gives postcondition holds jointly for the example. -/
-theorem givesAtReturn_erfuellbar :
+theorem givesImplication_erfuellbar :
     Holds ⟨[.int 5], [.int 5], []⟩ beispielFormel := by
-  exact needsAtCall_erfuellbar
+  exact needsSubstitution_erfuellbar
 
 /-- The keeps frame check holds jointly for the accepted example: the body
     writes nothing, so the kept name survives. -/
-theorem keepsFrame_erfuellbar : keepsGehen beispielEinheit.2 = true := by
+theorem returnFrameRestore_erfuellbar : keepsGehen beispielEinheit.2 = true := by
   rfl
 
 /-- The drops check holds jointly for the measured recursive example. -/

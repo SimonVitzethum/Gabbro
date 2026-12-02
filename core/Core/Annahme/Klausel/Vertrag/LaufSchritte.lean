@@ -1,6 +1,6 @@
 module
 
-public import Core.Annahme.Klausel.Vertrag.LaufLink
+public import Core.Annahme.Klausel.Vertrag.LaufWerte
 public import Core.Annahme.Klausel.Vc.TermSound
 public import Core.Ast.Semantik.Elaborierung
 public import Core.Ast.Semantik.Runtime.Regeln
