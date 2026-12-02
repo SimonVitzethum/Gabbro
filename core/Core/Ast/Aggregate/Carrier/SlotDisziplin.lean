@@ -192,7 +192,11 @@ theorem slotZugriff_bildSicher (st : SlotStand) (s : State) (c : Ctx)
   have himp' : ev.kind.writes = true → (h.cap o).write = true := fun _ => rfl
   have hgen' : (h.cap o).gen = cell.gen := hgen
   have hlayMatch : cell.layout (ev.loc - (h.cap o).loc) = some (ev.ty, ev.width) := by
-    rw [hlaypair.1, heq, hevTy, hevW]
+    have hsub : ev.loc - (h.cap o).loc = 0 := by
+      rw [heq]
+      omega
+    have hlay0 : SlotWortLayout 0 = some (0, 1) := rfl
+    rw [hlaypair.1, hsub, hevTy, hevW, hlay0]
   have hexecOff : ev.kind.writes = true → cell.exec = false := fun _ => hlaypair.2
   exact ⟨⟨hmem', cell, hcell, hlive, hgen'⟩, cell, hcell, hle', hlt', himp', hlayMatch, hexecOff⟩
 
