@@ -73,14 +73,14 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
           | intern =>
             subst hu
             refine ⟨?_, ?_, ?_, ?_⟩
-            · simp only [hnext, Befehl.nach, Zustand.lokal, Function.update_self]
+            · rw [hnext]
+              simp only [Befehl.nach, Zustand.lokal, Function.update_self]
             · intro d hd
-              simp only [hnext, Befehl.nach, Zustand.lokal, Function.update_of_ne hd]
-            · simp only [hnext, Befehl.nach, Zustand.lokal]
-            · simp only [hnext, Befehl.nach, Zustand.lokal]
+              rw [hnext]
+              simp only [Befehl.nach, Zustand.lokal, Function.update_of_ne hd]
+            · rw [hnext]
+            · rw [hnext]
         exact key _ _ himpl haus
-          · rw [hnext]
-            rfl
 
 /-- The head instruction determines the code position. -/
 theorem kopf_an_pc {code : List Befehl} {s : Zustand} {c : Kontext} {b : Befehl}
