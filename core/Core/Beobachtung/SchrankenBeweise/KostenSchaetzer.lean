@@ -227,7 +227,7 @@ def berechneKostenTabelle (u : Ast.Unit) : Option KostenTabelle :=
 /-- A function declaration executes its header and skips its body. Other
     declarations execute their elaborated fragments. -/
 def schaetzeDekl : Decl before after → Nat
-  | .function _ _ _ _ _ _ _ _ _ _ => Wirkungsklasse.lokal.kostenZeile.kosten
+  | .function _ _ _ _ _ _ _ _ _ _ _ => Wirkungsklasse.lokal.kostenZeile.kosten
   | d => fragmentKosten (decl d)
 
 def summeDeklarationen : UnitBody before after → Nat
