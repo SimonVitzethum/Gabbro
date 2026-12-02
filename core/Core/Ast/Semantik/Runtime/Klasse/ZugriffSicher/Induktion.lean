@@ -123,7 +123,7 @@ theorem sicherheit_aus_regeln_ohne_rennen (grenzen : GrenzenSicher E)
     obtain ⟨vorher, _, _⟩ := h
     obtain ⟨hcut, q, hq, hzu⟩ := herkunft t vor vorher a hmem
     have hctx : a.context = c.nummer := Nat.eq_of_beq_eq_true (List.mem_filter.mp h1).2
-    exact ⟨hmem, hcut, q, hq, hzu.2.1.trans hctx⟩
+    exact ⟨hmem, hcut, q, hq, hzu, hzu.2.1.trans hctx⟩
   have schnitte (t : Nat) : ∀ s, ρ.zeit.zustand t = some s → SchnittOhneRennen E t s := by
     induction t with
     | zero =>
