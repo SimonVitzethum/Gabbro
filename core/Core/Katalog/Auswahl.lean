@@ -56,9 +56,9 @@ theorem isOsZeile_os : isOsZeile .os = true := rfl
 
 theorem isOsZeile_hosted : isOsZeile (.endpoint .hosted) = true := rfl
 
-theorem isOsZeile_firmware_sbi : isOsZeile (.endpoint (.firmware "sbi")) = false := by decide
+theorem isOsZeile_firmware_sbi : isOsZeile (.endpoint (.firmware "sbi")) = false := rfl
 
-theorem isOsZeile_geraet_uart : isOsZeile (.endpoint .uart) = false := by decide
+theorem isOsZeile_geraet_uart : isOsZeile (.endpoint .uart) = false := rfl
 
 def ZielZeilen : List Zeile := [.target, .cores, .interrupts, .mmu, .nativeFloat, .loader]
 
@@ -111,10 +111,11 @@ theorem wirdFixiert_firmware_sbi (k : Katalog) (q : Frage) (eq : q.endpoint = .f
   cases h with
   | inl hw =>
     rw [eq] at hw
-    exact absurd hw.2 (by decide)
+    simp only [isHardwareEndpoint] at hw
+    cases hw.2
   | inr hos =>
     rw [eq] at hos
-    exact absurd hos.1 (by decide)
+    cases hos.1
 
 theorem wirdFixiert_fremdprozess (k : Katalog) (q : Frage) (eq : q.endpoint = .cProcess) :
     ¬ wirdFixiert k q := by
@@ -122,10 +123,11 @@ theorem wirdFixiert_fremdprozess (k : Katalog) (q : Frage) (eq : q.endpoint = .c
   cases h with
   | inl hw =>
     rw [eq] at hw
-    exact absurd hw.2 (by decide)
+    simp only [isHardwareEndpoint] at hw
+    cases hw.2
   | inr hos =>
     rw [eq] at hos
-    exact absurd hos.1 (by decide)
+    cases hos.1
 
 instance (k : Katalog) (r : Zeile) : Decidable (k.enthaelt r) :=
   inferInstanceAs (Decidable (r ∈ k.zeilen))
