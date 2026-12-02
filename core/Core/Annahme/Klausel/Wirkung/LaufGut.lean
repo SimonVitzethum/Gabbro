@@ -395,10 +395,12 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
     (folge : PrivatFolge b c s s') :
     RahmenVollGut code tab haupt (s'.lokal c) := by
   have hpc : code[(s.lokal c).pc]? = some b := kopf_an_pc hi
-  obtain ⟨hgut, hfgut, hstapel, hbesucht⟩ := hg
+  have hgut := hg.1
+  have hfgut := hg.2.1
+  have hstapel := hg.2.2.1
+  have hbesucht := hg.2.2.2
   have hact : s'.lokal c = b.auswerten (s.lokal c) (s.regionLive) := folge.acting
   have hnodup : (tab.map fun x => x.1.val).Nodup := hfakten.eindeutig
-  have hg_check : RahmenVollGut code tab haupt (s.lokal c) := hg
   rcases topKopf_form hbesucht hfn hi with
     ⟨name, params, result, globale, skip, misstAbstieg, calls, effects, rfl⟩ |
     ⟨name, rfl⟩ | rfl
