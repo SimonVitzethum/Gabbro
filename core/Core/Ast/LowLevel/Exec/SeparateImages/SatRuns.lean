@@ -197,13 +197,11 @@ theorem sepSatisfiable : SepSatisfiableAussage := by
       sepWitness_run, sepWitness_checks⟩
 
 theorem sepRuns_erfuellbar : SepRunsErfuellbarAussage := by
-  have hmemLoad : sepWitnessLoad ∈ sepWitnessSteps := List.mem_cons_self _ _
-  have hmemDispatch : (SepStep.dispatch 0 0 0 3) ∈ sepWitnessSteps :=
-    List.mem_cons.mpr (Or.inr List.mem_cons_self)
-  have hmemUnload : (SepStep.unload 0) ∈ sepWitnessSteps :=
-    List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr
-      (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr
-        (Or.inr (List.mem_cons.mpr (Or.inr List.mem_cons_self))))))))))
+  have hmemLoad : sepWitnessLoad ∈ sepWitnessSteps := by simp [sepWitnessSteps]
+  have hmemDispatch : (SepStep.dispatch 0 0 0 3) ∈ sepWitnessSteps := by
+    simp [sepWitnessSteps]
+  have hmemUnload : (SepStep.unload 0) ∈ sepWitnessSteps := by
+    simp [sepWitnessSteps]
   refine ⟨⟨sepWitnessMachine, sepWitnessSteps, sepWitnessFinal, sepWitness_genuine,
     sepWitness_run, sepWitness_checks, ?_, ?_, ?_⟩, ?_⟩
   · exact ⟨sepWitnessLoad, hmemLoad, _, _, _, _, _, _, _, _, _, rfl⟩
