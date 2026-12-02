@@ -1185,6 +1185,17 @@ nothing and projects nothing.
    and the command processor start contexts and the monitor changes its domain (`Device.authority`).
    Firmware services are not devices but outside parties. The side machines of the low-level layer (§8.1)
    are replaced by these programs, never restated beside them.
+   **Drivers for any device.** A device without a libAB program, standard or not, is an outside party
+   (`Decl.outside`, with its clearance). Its hardware row says only whether it is confined (an IOMMU or the
+   host's memory protection keeps it to the cells it holds); an unconfined bus master may write any cell in
+   A and in B, so no guarantee holds for a program that lets one run, and the checker refuses it. A driver
+   shares a register window with the device (`share`: both hold the cell), shares or maps DMA buffers
+   (through the translation engine), shares the cell of an interrupt line, and asks where the device sits
+   beyond a bus the host owns. Every word the device writes is an outside value: the driver accesses shared
+   words atomically (a plain access races with the device, which the race leg reports), waits a bounded
+   number of times, and checks a value before it uses it (`Drivers/Generic`, with its profile and the theorem
+   that it accesses the window only atomically). Taking a buffer back means freeing or quarantining its
+   cell, which ends every holder's use of it at once.
 3. **Every instruction has one fixed meaning in each machine.** In A an instruction performs at most one
    reference step with the values in its registers; nothing is guarded, so an unsafe instruction is
    executed and shows as a violated guarantee. The runtime is part of the semantics: an allocation takes a
@@ -1214,18 +1225,26 @@ nothing and projects nothing.
    shapes) is removed; its forms are ported into `M₀` one by one, each as elaboration into code.
 
 Order: (a) the instruction set, its meaning in A and B, the goal over `CodeModel`, the removal of every
-other state machine and the guard of item 8; the devices of libAB; labels that follow the data into every
-send (registers carry the label of the cells they were read from, a send carries at least it); hold-time
-limits of locks measured from the state; memory limits checked by B as well (`MemoryWithin`); a crash
-restarting every context in B; and the guard that a goal theorem has exactly the shape `GabbroGoal M`
-(done); (b) `M₀`, built fresh: the abstract syntax of the forms (from the inventory of `Ast/Inventory` and
-the grammar of `Text`), their elaboration into code with the devices of libAB linked in, the checker as
-rules over programs, and the proof of `GabbroGoal M₀`, form by form, starting with memory, locks and the
-outside; (c) the protocol theorems of each device beyond its structural profile. Open in the base: a flow
-of high data into a cell of a lower label through a store (today only sends carry labels, and the
-end-to-end claim is `NI`), B's evaluation of clauses and of the recovery invariant (both are predicates
-over A's state), a way for code to test whether an answer has arrived, and contexts that end and start
-again.
+other state machine and the guard of item 8; the devices of libAB and the driver kit for any device;
+labels that follow the data into sends and stores (a write may not store data above the label of its cell)
+and into grants and shares to outside parties (at most their clearance); hold-time limits of locks;
+memory limits checked by B; a crash restarting every context in B; contexts that end and start again;
+shared handles (`share`); a test for an arrived answer (`msgPresent`); unconfined outside parties that
+write anywhere; and the guard that a goal theorem has exactly the shape `GabbroGoal M` (done). (b) `M₀`,
+built fresh: the abstract syntax of the forms (from `Ast/Inventory` and the grammar of `Text`), their
+elaboration into code with the libAB devices linked in, the checker as rules over programs, and the proof of
+`GabbroGoal M₀`, form by form. Open beside `M₀`, in order of weight: the declarations (`Decl`) and the
+hardware facts (`rows`, `fair`, `dur`, `confined`) are supplied by the model and reach the goal unchecked
+until a verified elaboration ties them to the text and the catalogue rows; noninterference and time
+isolation are not yet part of `GabbroGoal` (only explicit flows are: sends, stores, grants and shares to
+outside parties); durations are one number per instruction, so the timing of shared microarchitectural
+state is not modelled; no theorem yet shows that every run of A is an execution of B, so B could pass
+because it admits too little; progress is only that some context of the program can step; the ideal run
+is close to the run itself; every libAB device is a simplified program and the claim that the real device
+acts like it is only as true as that program is faithful, and its protocol is not yet proved beyond its
+structural profile; B does not evaluate clauses, the recovery invariant or hold limits; the guard against
+other state machines checks names only; the bridge from the model to machine code (image gate) is
+outside this plan.
 
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
