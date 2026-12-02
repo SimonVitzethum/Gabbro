@@ -239,7 +239,7 @@ theorem elaboriert_bild_gueltig (P : Katalog.Plattform) (u : UnitMitInvarianten)
     (elaborierenMitInvarianten P u).bild.gueltig
       (elaborierenMitInvarianten P u).katalog.plattform.ziel := by
   change Ast.Semantik.bild.gueltig P.ziel
-  rcases Katalog.ziele_gut P with ⟨_, _, _, _, _, _, _, _, _, helf⟩
+  have helf := Katalog.ziele_elf P
   refine ⟨helf, ?_, ?_⟩
   · intro a byte present
     change (if a = 0 then some 0 else none) = some byte at present

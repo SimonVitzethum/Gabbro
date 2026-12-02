@@ -350,7 +350,7 @@ def hvAusfuehr (tick : Nat) (x : Zustand Unit Unit Unit Unit Bool Unit) :
   ⟨(by constructor <;> rfl),
     fun _ h => (List.not_mem_nil h).elim, [], toggleUpdate Hv x, .intern, .nil _, rfl⟩
 
-theorem wBildV_format : wBild.format = .elf := rfl
+theorem wBildV_format : wBild.format = elfBild := rfl
 
 theorem wBildV_bytes : wBild.bytes = fun a => if a = 0 then some 0 else none := rfl
 
@@ -360,7 +360,7 @@ theorem wBildV_entries : wBild.entries = [0] := rfl
 theorem wBildV_gueltig : wBild.gueltig E_v.katalog.plattform.ziel := by
   have hplat : E_v.katalog.plattform = Plattform.x86_64 := rfl
   rw [hplat]
-  refine ⟨(ziele_gut _).2.2.2.2.2.2.2.2.2, ?_, ?_⟩
+  refine ⟨(ziele_elf _), ?_, ?_⟩
   · intro a v h
     rw [wBildV_bytes] at h
     have h' : (if a = 0 then some (0 : UInt8) else none) = some v := h

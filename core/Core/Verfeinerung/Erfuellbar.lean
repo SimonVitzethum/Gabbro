@@ -72,7 +72,7 @@ theorem fortschritt_erfuellbar :
               (∃ w spur next, Schritt E'.einrichtung E'.system E'.katalog η'.hw 0 (η'.zeit.zustand 0)
                 (.kontext (.faden 0) w, spur) next) := by
   let k := Plattform.x86_64.katalog
-  let bild : Bild := ⟨.elf, fun a => if a = 0 then some 0 else none, [0]⟩
+  let bild : Bild := ⟨elfBild, fun a => if a = 0 then some 0 else none, [0]⟩
   let entry := Kontext.faden 0
   let daten (kern : Nat) : Startdaten Unit Unit Bool Unit :=
     ⟨fun _ => false, fun c => if c = entry then .laeuft else .ruht,

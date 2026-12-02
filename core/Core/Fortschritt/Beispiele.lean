@@ -55,7 +55,7 @@ def wEinrichtung (Dispatch : Kern → Option Kontext) :
   ⟨fun _ => (), fun _ => (), fun _ => (), fun _ => (), fun _ _ _ => False, fun _ _ => True,
     ⟨0, 1⟩, ⟨A, 0, fun _ => wDaten Dispatch, fun _ _ => (), id⟩, fun _ => 0, fun _ _ _ => none⟩
 
-def wBild : Bild := ⟨.elf, fun a => if a = 0 then some 0 else none, [0]⟩
+def wBild : Bild := ⟨elfBild, fun a => if a = 0 then some 0 else none, [0]⟩
 
 def dispatch1 : Kern → Option Kontext
   | 0 => some A
