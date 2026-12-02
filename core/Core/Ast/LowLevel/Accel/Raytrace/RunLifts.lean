@@ -111,9 +111,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
         cases hAdm : traceAdmissible s head.tlas with
         | false =>
             simp only [evaluateTrace, eq_self_iff_true, hAdm, if_true] at hev
-            injection hev with hev
-            simp only [RtOutcome.channel] at hchan
-            cases hchan
+            nomatch hev
         | true =>
             have hCond : (traceAdmissible s head.tlas = false) = False := by
               simp only [hAdm, reduceCtorEq]
@@ -123,7 +121,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
               head.handler with
             | none =>
                 simp only [hex] at hev
-                injection hev with hev
+                nomatch hev
             | some res =>
                 rcases res with ⟨mid', out'⟩
                 simp only [hex] at hev
