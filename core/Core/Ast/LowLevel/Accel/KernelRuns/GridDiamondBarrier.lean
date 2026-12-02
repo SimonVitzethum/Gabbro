@@ -93,12 +93,16 @@ theorem groupBarrierEvents_map_adv (lanes : List GridLane)
           gridGroupAdvance_outside dispatch grp₂ head hout
         rw [hadv]
         by_cases hb : laneBarrierAux head.rest ≠ none
-        · simp only [groupBarrierEvents, if_pos ⟨hgrp, hb⟩, ih]
-        · simp only [groupBarrierEvents, if_neg (fun hc => hb hc.2), if_neg (fun hc => hb hc.2), ih]
+        · have hcond : head.id.group = grp₁ ∧
+              laneBarrierAux head.rest ≠ none := ⟨hgrp, hb⟩
+          simp only [groupBarrierEvents, if_pos hcond, ih]
+        · have hneg : ¬ (head.id.group = grp₁ ∧
+              laneBarrierAux head.rest ≠ none) := fun hc => hb hc.2
+          simp only [groupBarrierEvents, if_neg hneg, ih]
       · have hcondL : ¬ ((gridGroupAdvance dispatch grp₂ head).id.group =
-            grp₁ ∧
-            laneBarrierAux (gridGroupAdvance dispatch grp₂ head).rest ≠
-              none) := by
+          grp₁ ∧
+          laneBarrierAux (gridGroupAdvance dispatch grp₂ head).rest ≠
+            none) := by
           intro hc
           rw [hgid] at hc
           exact hgrp hc.1
@@ -207,7 +211,7 @@ theorem gridDiamond_single_groupBarrier (dispatch : AccelDispatchState)
     exact hout hgrp₀
   have hmem₀' : lane₀ ∈ gridSetLane lanes i laneA' :=
     gridSetLane_mem_of_ne lanes i laneA laneA' hgetA hmem₀
-      (fun heq => hne₀A heq.symm)
+      (fun heq => hne₀A heq)
   have hex' : ∃ lane ∈ gridSetLane lanes i laneA', lane.id.group = grp ∧
       lane.rest ≠ [] ∧
       ∃ instr, laneBarrierInstr lane = some instr ∧
@@ -280,7 +284,7 @@ theorem gridDiamond_branch_groupBarrier (dispatch : AccelDispatchState)
     exact hout hgrp₀
   have hmem₀' : lane₀ ∈ gridSetLane lanes i laneA' :=
     gridSetLane_mem_of_ne lanes i laneA laneA' hgetA hmem₀
-      (fun heq => hne₀A heq.symm)
+      (fun heq => hne₀A heq)
   have hex' : ∃ lane ∈ gridSetLane lanes i laneA', lane.id.group = grp ∧
       lane.rest ≠ [] ∧
       ∃ instr, laneBarrierInstr lane = some instr ∧
