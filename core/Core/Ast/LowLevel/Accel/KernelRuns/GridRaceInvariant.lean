@@ -15,12 +15,12 @@ open Gabbro.Core.Katalog
 def GridWriteFree (g : GridState) : Prop :=
   ∀ lane ∈ g.lanes, WriteFreeRest lane.rest
 
-theorem gridWriteFree_init (body : PerfBody) (ids : List KernelLaneId)
-    (mkState : KernelLaneId → PerfState) (mem : Nat → Nat) :
+theorem gridWriteFree_initLanes (body : PerfBody) (ids : List KernelLaneId)
+    (mkState : KernelLaneId → PerfState) :
     perfBodyWrites body = [] →
-    GridWriteFree (gridInit ids mkState body mem) := by
+    ∀ lane ∈ ids.map (fun id => (⟨id, mkState id, gridTagBody body⟩ : GridLane)),
+      WriteFreeRest lane.rest := by
   intro hw lane hmem
-  unfold gridInit gridInitLanes at hmem
   simp only [List.mem_map] at hmem
   rcases hmem with ⟨id, _, rfl⟩
   exact writeFreeRest_gridTagBody hw
