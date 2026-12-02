@@ -76,8 +76,8 @@ theorem beispielUmgebung_gross :
 /-- Substitution pairs only mention argument terms. -/
 theorem ersetzPaareAux_snd_mem : ∀ (m : Nat) (ts : List Term) (p : Nat × Term),
     p ∈ ersetzPaareAux m ts → p.2 ∈ ts := by
-  intro m ts
-  induction ts generalizing m with
+  intro ts
+  induction ts with
   | nil =>
       intro p hmem
       exact (List.not_mem_nil hmem).elim
@@ -185,8 +185,8 @@ theorem brauchtSchritt_foldl_mono (eintraege : List VertragEintrag) :
     ∀ (sites : List CallSite) (cur out : List VC),
       sites.foldl (brauchtSchritt eintraege) (some cur) = some out →
       ∀ x ∈ cur, x ∈ out := by
-  intro sites cur
-  induction sites generalizing cur with
+  intro sites
+  induction sites with
   | nil =>
       intro out hfold x hmem
       simp only [List.foldl_nil] at hfold
@@ -219,8 +219,8 @@ theorem brauchtVC_foldl_mem (eintraege : List VertragEintrag) :
     brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length e.parameters.length
       argTerms φ (sigOfScopeTotal site.scope) entrySig = some vc →
     vc ∈ out := by
-  intro sites init
-  induction sites generalizing init with
+  intro sites
+  induction sites with
   | nil =>
       intro _ _ _ _ hmem _ _ _ _ _ _ _ _ _ _
       exact (List.not_mem_nil hmem).elim
