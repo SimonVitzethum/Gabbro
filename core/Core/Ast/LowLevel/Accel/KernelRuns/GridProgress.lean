@@ -316,12 +316,14 @@ theorem simtProgress : SimtProgressAussage := by
     have hadm : clusterBarrierAdmissible [] = true := rfl
     have heval : evaluateClusterBarrier lane₀.state [] handler =
         some ({ lane₀.state with pc := lane₀.state.pc + 1 }, .stepped) := by
-      simp only [evaluateClusterBarrier, hadm, if_true]
+      simp only [evaluateClusterBarrier]
+      rw [if_pos hadm]
     have hop : perfExecOp dispatch lane₀.state
         (.cluster .barrier buf out handler) (laneUniform lane₀) =
         ({ lane₀.state with pc := lane₀.state.pc + 1 }, .stepped) := by
       rw [perfExecOp_barrier_eq, hu]
-      simp only [Bool.not_true, if_false, heval, forceElse_some]
+      simp only [Bool.not_true, Bool.false_eq_true, if_false, heval,
+        forceElse_some]
     have hpc : (perfExecOp dispatch lane₀.state
         (.cluster .barrier buf out handler)
         (laneUniform lane₀)).1.pc = lane₀.state.pc + 1 := by
@@ -349,7 +351,8 @@ theorem simtProgress : SimtProgressAussage := by
       exact ⟨fair'.1, fair'.2 lane₀ hmem⟩
     have heval : evaluateGridBarrier dispatch lane₀.state handler =
         some ({ lane₀.state with pc := lane₀.state.pc + 1 }, .stepped) := by
-      simp only [evaluateGridBarrier, hadm, if_true]
+      simp only [evaluateGridBarrier]
+      rw [if_pos hadm]
     have hop : perfExecOp dispatch lane₀.state (.gridBarrier handler)
         (laneUniform lane₀) =
         ({ lane₀.state with pc := lane₀.state.pc + 1 }, .stepped) := by
