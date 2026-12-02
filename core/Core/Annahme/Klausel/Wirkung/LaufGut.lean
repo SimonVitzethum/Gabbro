@@ -398,6 +398,7 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
   obtain ⟨hgut, hfgut, hstapel, hbesucht⟩ := hg
   have hact : s'.lokal c = b.auswerten (s.lokal c) (s.regionLive) := folge.acting
   have hnodup : (tab.map fun x => x.1.val).Nodup := hfakten.eindeutig
+  have hg_check : RahmenVollGut code tab haupt (s.lokal c) := hg
   rcases topKopf_form hbesucht hfn hi with
     ⟨name, params, result, globale, skip, misstAbstieg, calls, effects, rfl⟩ |
     ⟨name, rfl⟩ | rfl
