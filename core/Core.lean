@@ -42,6 +42,8 @@ public import Core.Trusted.Proofs.AB.Forward
 public import Core.Trusted.Proofs.AB.Access
 public import Core.Trusted.Proofs.AB.RuntimeReads
 public import Core.Trusted.Proofs.AB.RuntimeAlloc
+public import Core.Trusted.Proofs.AB.RuntimeLock
+public import Core.Trusted.Proofs.AB.RuntimeHolds
 public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
 public import Core.Katalog.Rows.LibAB.Link
 public import Core.Katalog.Rows.LibAB.Devices
