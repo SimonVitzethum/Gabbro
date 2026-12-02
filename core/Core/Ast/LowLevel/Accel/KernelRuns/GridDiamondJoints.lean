@@ -142,10 +142,11 @@ theorem gridStep_branch_gridBarrier_impossible
   rcases hall lane hmem with hnil | ⟨instrG, hbarG, hgrid⟩
   · rw [hrest] at hnil
     cases hnil
-  · have haux : laneBarrierHead ((.branch cond thenB elseB, u)) =
-        some instrG := by
-      rw [← hrest]
-      exact hbarG
+  · have haux0 : laneBarrierAux lane.rest = some instrG := hbarG
+    rw [hrest] at haux0
+    have haux : laneBarrierHead ((.branch cond thenB elseB, u)) =
+        some instrG :=
+      haux0
     have hnone : laneBarrierHead
         ((.branch cond thenB elseB, u)) = none := rfl
     rw [hnone] at haux
@@ -202,10 +203,11 @@ theorem gridStep_branch_groupBarrier_impossible
   rcases hall lane hmem hgrp with hnil | ⟨instrC, hbarC, hclus⟩
   · rw [hrest] at hnil
     cases hnil
-  · have haux : laneBarrierHead ((.branch cond thenB elseB, u)) =
-        some instrC := by
-      rw [← hrest]
-      exact hbarC
+  · have haux0 : laneBarrierAux lane.rest = some instrC := hbarC
+    rw [hrest] at haux0
+    have haux : laneBarrierHead ((.branch cond thenB elseB, u)) =
+        some instrC :=
+      haux0
     have hnone : laneBarrierHead
         ((.branch cond thenB elseB, u)) = none := rfl
     rw [hnone] at haux
