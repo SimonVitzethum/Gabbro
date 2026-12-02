@@ -283,7 +283,8 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
 /-- Declarations that ask for nothing: no budget, no memory limit, every clause and the recovery invariant
     true, no outside party. -/
 def trivialDecl : Decl :=
-  { constDuration := 7, budget := fun _ => none, memLimit := fun _ => none, clause := fun _ _ => true,
+  { constDuration := 7, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
+    clause := fun _ _ => true,
     recover := fun _ => true, outside := fun _ => false }
 
 theorem clausesHold_trivial {init : State} {run : Run} : ClausesHold trivialDecl init run := by
@@ -291,8 +292,10 @@ theorem clausesHold_trivial {init : State} {run : Run} : ClausesHold trivialDecl
   cases st <;> trivial
 
 theorem boundsMet_trivial {init : State} {run : Run} : BoundsMet trivialDecl init run := by
-  intro k st _ d lim hlim
-  cases hlim
+  intro k st _
+  refine ⟨fun d lim hlim => ?_, fun l lim c rank hlim => ?_⟩
+  · cases hlim
+  · cases hlim
 
 /-- A read of the acting context that names no write and returns the current word is faithful. -/
 theorem faithfulAt_access_read {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
@@ -328,7 +331,7 @@ theorem refBoundsMetViolated : ∃ decl init steps, ¬ BoundsMet decl init steps
   refine ⟨decl, State.empty (fun _ => 0), [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
-  have hw := h 0 0 rfl [1] (List.pairwise_singleton _ 1) (by
+  have hw := h.1 0 0 rfl [1] (List.pairwise_singleton _ 1) (by
     intro b hb
     rw [List.mem_singleton] at hb
     subst hb

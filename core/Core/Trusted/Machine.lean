@@ -140,6 +140,8 @@ structure State where
   written : List Loc
   /-- The contexts that run: context 0 from the start, every other one from its spawn on. -/
   started : Ctx → Bool := fun c => decide (c = 0)
+  /-- The elapsed time of its holder's domain when each lock was last acquired. -/
+  acquiredAt : Lock → Nat := fun _ => 0
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
@@ -210,7 +212,8 @@ def Step.apply (s : State) : Step → State
           | none => s.noncesSeen
           | some n => (key.loc, s.word n) :: s.noncesSeen }).charge c dur
   | .wrap .. => s
-  | .lockAcquire c l rank => { s with locks := upd s.locks l (some (c, rank)) }
+  | .lockAcquire c l rank =>
+      { s with locks := upd s.locks l (some (c, rank)), acquiredAt := upd s.acquiredAt l (s.elapsed (s.dom c)) }
   | .lockRelease c l => { s with locks := upd s.locks l none }
   | .ask _ qid => { s with asked := s.asked ++ [qid] }
   | .ctEq c _ _ dur => s.charge c dur

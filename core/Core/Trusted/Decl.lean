@@ -22,6 +22,8 @@ structure Decl where
   budget : Domain → Option Nat
   /-- The memory limit of each domain (live bytes, frames included), if it declares one. -/
   memLimit : Domain → Option Nat
+  /-- The longest time each lock may be held, measured in its holder's domain, if it declares one. -/
+  holdLimit : Lock → Option Nat
   /-- The meaning of the declared clause `id` in a state. -/
   clause : Nat → State → Bool
   /-- The declared recovery invariant: it must hold of the durable contents whenever a crash can come. -/

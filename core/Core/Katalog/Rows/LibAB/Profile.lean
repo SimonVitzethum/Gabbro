@@ -1,0 +1,68 @@
+module
+
+public import Core.Katalog.Rows.LibAB.Link
+
+/-
+  libAB: the structural profile of a device program. Each predicate is a property of single instructions;
+  a device proves it for its whole program by computation over its instruction list (`rfl`), and
+  `ofList_all` carries it to every instruction its code can fetch. A device that keeps authority never
+  creates, frees, grants, revokes, widens or quarantines a handle and starts or moves no context, so
+  whatever it touches it touches through handles it was given; a quiet device talks to no outside party;
+  a device whose handles lie within `n` uses only its first `n` handle registers.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.LibAB
+
+open Gabbro.Core.Ref
+
+/-- The instruction neither creates, frees, grants, revokes nor widens authority, and starts or moves no
+    context. -/
+def Instr.keepsAuthority : Instr → Bool
+  | .alloc .. | .free _ | .grant .. | .quarantine _ | .revoke _ | .protect .. | .spawn .. | .switchDomain _ => false
+  | _ => true
+
+/-- The instruction keeps authority except that it may start or wait for contexts. -/
+def Instr.keepsAuthorityButStarts : Instr → Bool
+  | .spawn .. | .join _ => true
+  | i => Instr.keepsAuthority i
+
+/-- The instruction keeps authority except that it may change its domain. -/
+def Instr.keepsAuthorityButSwitches : Instr → Bool
+  | .switchDomain _ => true
+  | i => Instr.keepsAuthority i
+
+/-- The instruction talks to no outside party. -/
+def Instr.quiet : Instr → Bool
+  | .send .. | .ask _ | .take .. | .msgPayload .. => false
+  | _ => true
+
+/-- The handle registers an instruction uses. -/
+def Instr.handles : Instr → List Reg
+  | .alloc k .. => [k]
+  | .free k => [k]
+  | .load _ k .. => [k]
+  | .store k .. => [k]
+  | .swap _ k .. => [k]
+  | .grant k .. => [k]
+  | .pick k _ => [k]
+  | .quarantine k => [k]
+  | .revoke k => [k]
+  | .erase k => [k]
+  | .persist k => [k]
+  | .protect k _ => [k]
+  | .crypto k .. => [k]
+  | .wrap k _ => [k]
+  | .ctEq _ a b => [a, b]
+  | _ => []
+
+/-- The instruction uses only handle registers below `n`. -/
+def Instr.handlesWithin (n : Nat) (i : Instr) : Bool := (Instr.handles i).all fun k => decide (k < n)
+
+/-- A property every instruction of a list has, every instruction its code fetches has. -/
+theorem ofList_all {is : List Instr} {entry : Ctx → Nat} {p : Instr → Bool} (h : is.all p = true)
+    {a : Nat} {i : Instr} (hi : (Code.ofList is entry).instr a = some i) : p i = true :=
+  List.all_eq_true.mp h i (List.mem_of_getElem? hi)
+
+end Gabbro.Core.LibAB
