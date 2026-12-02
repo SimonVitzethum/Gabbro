@@ -101,7 +101,7 @@ private theorem x86RegionsOk (extent : Strecke)
       change some Plattform.x86_64.virtio = some d at hdev
       cases hdev
       exact hsep
-  | bios | uefi | psci | sbi | hosted | cProcess =>
+  | hosted | cProcess | firmware _name =>
       change none = some d at hdev
       cases hdev
 

@@ -5,21 +5,23 @@ public import Core.Katalog.Geraet
 
 namespace Gabbro.Core.Katalog
 
+/-- A named outside row. Device, hosted and foreign-process rows are fixed kinds;
+    every firmware row is named by its catalogue row name (`bios`, `uefi`, `psci`,
+    `sbi`): the service description selects the offered services and the call
+    mechanism, and no firmware name is a constructor. A new architecture adds a
+    named row, never a constructor. -/
 inductive Endpunkt where
   | uart
   | virtio
-  | bios
-  | uefi
-  | psci
-  | sbi
   | hosted
   | cProcess
+  | firmware (name : String)
   deriving DecidableEq, Repr
 
 def Plattform.geraet (p : Plattform) : Endpunkt → Option GeraeteDaten
   | .uart => some p.uart
   | .virtio => some p.virtio
-  | .bios | .uefi | .psci | .sbi | .hosted | .cProcess => none
+  | .hosted | .cProcess | .firmware _name => none
 
 def GeraeteDaten.register (d : GeraeteDaten) (offset : Nat) : Option Register :=
   d.registers.find? (fun r => r.offset == offset)
@@ -120,35 +122,37 @@ structure Frage where
 def Frage.zugriffe (q : Frage) : List Zugriff :=
   ⟨q.handle, q.operation.required⟩ :: q.other
 
-/-- Firmware ABI names belong to the outside row. An exchange with C crosses a process boundary
-    and the wire payload contains only copied bytes. -/
-inductive DienstAbi where
-  | biosInterrupt
-  | efiX64
-  | efiAapcs
-  | psciSmc
-  | sbiEcall
+/-- Neutral call mechanism of one firmware row: the trap form the caller uses.
+    A new architecture is a new row of this data, never a new constructor; the
+    former ABI names remain nowhere, not even as row names. -/
+structure DienstAbi where
+  aufrufForm : Nat
   deriving DecidableEq, Repr
 
 def Plattform.firmwareAbi (p : Plattform) (e : Endpunkt) : Option DienstAbi :=
   match e with
-  | .bios => if p = .x86_64 then some .biosInterrupt else none
-  | .uefi =>
+  | .firmware "bios" => if p = .x86_64 then some ⟨0⟩ else none
+  | .firmware "uefi" =>
     match p with
-    | .x86_64 => some .efiX64
-    | .aarch64 => some .efiAapcs
+    | .x86_64 => some ⟨1⟩
+    | .aarch64 => some ⟨2⟩
     | .riscv64 => none
-  | .psci => if p = .aarch64 then some .psciSmc else none
-  | .sbi => if p = .riscv64 then some .sbiEcall else none
+  | .firmware "psci" => if p = .aarch64 then some ⟨3⟩ else none
+  | .firmware "sbi" => if p = .riscv64 then some ⟨4⟩ else none
+  | .firmware _name => none
   | .uart | .virtio | .hosted | .cProcess => none
 
+/-- The services one named firmware row offers; every other endpoint offers none.
+    The row names select the table; no firmware name is a constructor. -/
 def dienstAngeboten (endpoint : Endpunkt) (service : Dienst) : Bool :=
   match endpoint with
-  | .bios => service ∈ [Dienst.readSectors, .memoryMap, .enableA20]
-  | .uefi => service ∈ [Dienst.memoryMap, .exitBootServices]
-  | .psci => service == .cpuOn
-  | .sbi => service == .hartStart
   | .uart | .virtio | .hosted | .cProcess => false
+  | .firmware name =>
+    (name == "bios" &&
+      (service == .readSectors || service == .memoryMap || service == .enableA20)) ||
+    (name == "uefi" && (service == .memoryMap || service == .exitBootServices)) ||
+    (name == "psci" && service == .cpuOn) ||
+    (name == "sbi" && service == .hartStart)
 
 inductive AussenFehler where
   | unsupported
@@ -200,7 +204,7 @@ def Plattform.operationAngeboten (p : Plattform) (q : Frage) : Bool :=
     | .exchange _ => q.other.isEmpty
     | .read | .write _ | .resolve _ | .firmware _ _ | .registerRead _ | .registerWrite _ _
     | .waitRegister _ _ | .registerConsume _ => false
-  | .bios | .uefi | .psci | .sbi =>
+  | .firmware _name =>
     match q.operation with
     | .firmware service _ => (p.firmwareAbi q.endpoint).isSome && dienstAngeboten q.endpoint service
     | .read | .write _ | .resolve _ | .exchange _ | .registerRead _ | .registerWrite _ _
@@ -290,5 +294,40 @@ theorem atomar_aktuell {p s q a v} (answered : atomar p s q = .antwort a)
           | false => exact (valid (by rw [h]; rfl)).elim
           | true => rfl
         exact ⟨rfl, rfl, List.all_eq_true.mp allValid⟩
+
+/-- The firmware table of every row, over the checker's admission decision: the x86
+    row admits its bios and uefi services, the AArch64 row its uefi and psci
+    services, the RISC-V row its sbi service; every other firmware question is
+    refused. This is the former endpoint and ABI table, now over named rows. -/
+def FirmwareAngebotAussage : Prop :=
+  Plattform.operationAngeboten .x86_64
+      ⟨.firmware "bios", ⟨0, ⟨⟨.firmware "bios", 0⟩, 0⟩, [.invoke]⟩, [], .firmware .readSectors []⟩ = true ∧
+  Plattform.operationAngeboten .x86_64
+      ⟨.firmware "bios", ⟨0, ⟨⟨.firmware "bios", 0⟩, 0⟩, [.invoke]⟩, [], .firmware .memoryMap []⟩ = true ∧
+  Plattform.operationAngeboten .x86_64
+      ⟨.firmware "uefi", ⟨0, ⟨⟨.firmware "uefi", 0⟩, 0⟩, [.invoke]⟩, [], .firmware .exitBootServices []⟩ = true ∧
+  Plattform.operationAngeboten .aarch64
+      ⟨.firmware "uefi", ⟨0, ⟨⟨.firmware "uefi", 0⟩, 0⟩, [.invoke]⟩, [], .firmware .memoryMap []⟩ = true ∧
+  Plattform.operationAngeboten .aarch64
+      ⟨.firmware "psci", ⟨0, ⟨⟨.firmware "psci", 0⟩, 0⟩, [.invoke]⟩, [], .firmware .cpuOn []⟩ = true ∧
+  Plattform.operationAngeboten .riscv64
+      ⟨.firmware "sbi", ⟨0, ⟨⟨.firmware "sbi", 0⟩, 0⟩, [.invoke]⟩, [], .firmware .hartStart []⟩ = true ∧
+  Plattform.operationAngeboten .x86_64
+      ⟨.firmware "psci", ⟨0, ⟨⟨.firmware "psci", 0⟩, 0⟩, [.invoke]⟩, [], .firmware .cpuOn []⟩ = false ∧
+  Plattform.operationAngeboten .riscv64
+      ⟨.firmware "uefi", ⟨0, ⟨⟨.firmware "uefi", 0⟩, 0⟩, [.invoke]⟩, [], .firmware .memoryMap []⟩ = false ∧
+  Plattform.operationAngeboten .aarch64
+      ⟨.firmware "sbi", ⟨0, ⟨⟨.firmware "sbi", 0⟩, 0⟩, [.invoke]⟩, [], .firmware .hartStart []⟩ = false
+
+theorem firmwareAngebot : FirmwareAngebotAussage := by
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The premises of the firmware table hold jointly: the AArch64 row admits a
+    psci cpu-start question on its named row. -/
+theorem firmwareAngebot_erfuellbar :
+    ∃ q : Frage, q.endpoint = .firmware "psci" ∧ q.operation = .firmware .cpuOn [] ∧
+      Plattform.operationAngeboten .aarch64 q = true :=
+  ⟨⟨.firmware "psci", ⟨0, ⟨⟨.firmware "psci", 0⟩, 0⟩, [.invoke]⟩, [], .firmware .cpuOn []⟩,
+    rfl, rfl, rfl⟩
 
 end Gabbro.Core.Katalog

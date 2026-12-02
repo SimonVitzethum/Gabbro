@@ -10,8 +10,8 @@
   safety, flow or erasure leg rests on them.
 
   This module separates the rows at the proposition level: `isOsEndpoint` names exactly
-  one OS endpoint (`.hosted`: syscalls and scheduling of the host); every firmware
-  endpoint (`.bios`, `.uefi`, `.psci`, `.sbi`), every device endpoint and `.cProcess`
+  one OS endpoint (`.hosted`: syscalls and scheduling of the host); every named
+  firmware endpoint, every device endpoint and `.cProcess`
   is a non-OS endpoint. `OsAnnahmeAussage` constrains ONLY the hosted answers;
   `FremdAntwortUnbeschraenktAussage` and `FirmwareAntwortUnbeschraenktAussage` show that
   non-OS answers range over every value of their declared type. `Zeile.os` (with
@@ -34,17 +34,17 @@ open Gabbro.Core.Katalog
     Every other endpoint answers for outside software that is neither hardware nor OS. -/
 def isOsEndpoint : Endpunkt → Bool
   | .hosted => true
-  | .uart | .virtio | .bios | .uefi | .psci | .sbi | .cProcess => false
+  | .uart | .virtio | .cProcess | .firmware _name => false
 
 theorem isOsEndpoint_hosted : isOsEndpoint .hosted = true := rfl
 
-theorem isOsEndpoint_firmware_bios : isOsEndpoint .bios = false := rfl
+theorem isOsEndpoint_firmware_bios : isOsEndpoint (.firmware "bios") = false := rfl
 
-theorem isOsEndpoint_firmware_uefi : isOsEndpoint .uefi = false := rfl
+theorem isOsEndpoint_firmware_uefi : isOsEndpoint (.firmware "uefi") = false := rfl
 
-theorem isOsEndpoint_firmware_psci : isOsEndpoint .psci = false := rfl
+theorem isOsEndpoint_firmware_psci : isOsEndpoint (.firmware "psci") = false := rfl
 
-theorem isOsEndpoint_firmware_sbi : isOsEndpoint .sbi = false := rfl
+theorem isOsEndpoint_firmware_sbi : isOsEndpoint (.firmware "sbi") = false := rfl
 
 theorem isOsEndpoint_fremdprozess : isOsEndpoint .cProcess = false := rfl
 
@@ -54,7 +54,12 @@ theorem isOsEndpoint_geraet_virtio : isOsEndpoint .virtio = false := rfl
 
 /-- Exactly the hosted endpoint is the OS endpoint. -/
 theorem isOsEndpoint_iff (e : Endpunkt) : isOsEndpoint e = true ↔ e = .hosted := by
-  cases e <;> decide
+  cases e with
+  | uart => simp only [isOsEndpoint, reduceCtorEq]
+  | virtio => simp only [isOsEndpoint, reduceCtorEq]
+  | hosted => simp only [isOsEndpoint]
+  | cProcess => simp only [isOsEndpoint, reduceCtorEq]
+  | firmware name => simp only [isOsEndpoint, reduceCtorEq]
 
 /-- The OS row: the new `os` kind, with the hosted endpoint row as its legacy name.
     Firmware rows are never OS rows. -/
@@ -68,9 +73,9 @@ theorem isOsRow_os : isOsRow .os = true := rfl
 
 theorem isOsRow_hosted : isOsRow (.endpoint .hosted) = true := rfl
 
-theorem isOsRow_firmware_sbi : isOsRow (.endpoint .sbi) = false := rfl
+theorem isOsRow_firmware_sbi : isOsRow (.endpoint (.firmware "sbi")) = false := rfl
 
-theorem isOsRow_firmware_uefi : isOsRow (.endpoint .uefi) = false := rfl
+theorem isOsRow_firmware_uefi : isOsRow (.endpoint (.firmware "uefi")) = false := rfl
 
 theorem isOsRow_endpoint_iff (e : Endpunkt) : isOsRow (.endpoint e) = true ↔ e = .hosted := by
   simp only [isOsRow]
@@ -146,23 +151,23 @@ theorem fremdAntwortUnbeschraenkt_nichtTrivial :
     the service is offered, never which bytes arrive. -/
 def FirmwareAntwortUnbeschraenktAussage : Prop :=
   ∀ (resp : List UInt8), ∃ (s : AussenSicht) (q : Frage) (a : Antwort),
-    q.endpoint = .sbi ∧ q.operation = .firmware .hartStart [] ∧
+    q.endpoint = .firmware "sbi" ∧ q.operation = .firmware .hartStart [] ∧
       atomar .riscv64 s q = .antwort a ∧ a.result = .ok (.firmware .hartStart [] resp)
 
 theorem firmwareAntwortUnbeschraenkt : FirmwareAntwortUnbeschraenktAussage := by
   intro resp
-  let handle : Handle := ⟨0, ⟨⟨.sbi, 0⟩, 0⟩, [.invoke]⟩
-  let q : Frage := ⟨.sbi, handle, [], .firmware .hartStart []⟩
+  let handle : Handle := ⟨0, ⟨⟨.firmware "sbi", 0⟩, 0⟩, [.invoke]⟩
+  let q : Frage := ⟨.firmware "sbi", handle, [], .firmware .hartStart []⟩
   let s : AussenSicht :=
     ⟨fun _ => ⟨0, true, true, resp, fun _ => 0⟩,
-      fun e i => if e = .sbi ∧ i = 0 then some handle else none, fun _ _ => none⟩
+      fun e i => if e = .firmware "sbi" ∧ i = 0 then some handle else none, fun _ _ => none⟩
   exact ⟨s, q, ⟨handle.origin, [handle.origin], .ok (.firmware .hartStart [] resp)⟩,
     rfl, rfl, rfl, rfl⟩
 
 /-- Jointly satisfiable: one firmware service with one response. -/
 theorem firmwareAntwortUnbeschraenkt_erfuellbar :
     ∃ (resp : List UInt8) (s : AussenSicht) (q : Frage) (a : Antwort),
-      q.endpoint = .sbi ∧ q.operation = .firmware .hartStart [] ∧
+      q.endpoint = .firmware "sbi" ∧ q.operation = .firmware .hartStart [] ∧
         atomar .riscv64 s q = .antwort a ∧ a.result = .ok (.firmware .hartStart [] resp) := by
   obtain ⟨s, q, a, he, hop, hat, hres⟩ := firmwareAntwortUnbeschraenkt [1]
   exact ⟨[1], s, q, a, he, hop, hat, hres⟩
