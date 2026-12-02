@@ -12,6 +12,49 @@ open Gabbro.Core.Ast.LowLevel.PerfCells
 open Gabbro.Core.Ast.LowLevel.AccelDispatch
 open Gabbro.Core.Katalog
 
+/-- Joining two branch remainders after commuting the lanes. -/
+theorem gridDiamond_branch_branch_join (dispatch : AccelDispatchState)
+    (spaceOf : Nat → AccelMemClass) (lanes : List GridLane)
+    (mem : Nat → Nat) (i j : Nat) (hij : i ≠ j)
+    (laneA laneB : GridLane) (restA restB : GridRest)
+    (hgetA : gridGetLane lanes i = some laneA)
+    (hgetB : gridGetLane lanes j = some laneB)
+    (hA : gridSingleStep dispatch spaceOf laneA mem =
+      some ({ id := laneA.id, state := laneA.state, rest := restA },
+        none, [], mem))
+    (hB : gridSingleStep dispatch spaceOf laneB mem =
+      some ({ id := laneB.id, state := laneB.state, rest := restB },
+        none, [], mem)) :
+    ∃ (mid : GridState),
+      GridStep dispatch spaceOf
+        ⟨gridSetLane lanes i
+          { id := laneA.id, state := laneA.state, rest := restA }, mem⟩ mid
+        (.branchStep j) [] ∧
+      GridStep dispatch spaceOf
+        ⟨gridSetLane lanes j
+          { id := laneB.id, state := laneB.state, rest := restB }, mem⟩ mid
+        (.branchStep i) [] := by
+  refine ⟨⟨gridSetLane (gridSetLane lanes i
+    { id := laneA.id, state := laneA.state, rest := restA }) j
+    { id := laneB.id, state := laneB.state, rest := restB }, mem⟩, ?_, ?_⟩
+  · have hgetB' : gridGetLane (gridSetLane lanes i
+        { id := laneA.id, state := laneA.state, rest := restA }) j =
+        some laneB := by
+      rw [gridGetLane_setLane_other _ _ _ _ hij]
+      exact hgetB
+    exact GridStep.branch hgetB' hB
+  · have hgetA' : gridGetLane (gridSetLane lanes j
+        { id := laneB.id, state := laneB.state, rest := restB }) i =
+        some laneA := by
+      rw [gridGetLane_setLane_other _ _ _ _ (fun heq => hij heq.symm)]
+      exact hgetA
+    have s2 := GridStep.branch hgetA' hA
+    have hcomm := gridSetLane_comm lanes i j
+      { id := laneA.id, state := laneA.state, rest := restA }
+      { id := laneB.id, state := laneB.state, rest := restB } hij
+    rw [← hcomm] at s2
+    exact s2
+
 /-- Two branch steps on different lanes commute. -/
 theorem gridDiamond_branch_branch (dispatch : AccelDispatchState)
     (spaceOf : Nat → AccelMemClass) (lanes : List GridLane)
@@ -30,9 +73,11 @@ theorem gridDiamond_branch_branch (dispatch : AccelDispatchState)
       GridStep dispatch spaceOf ⟨gridSetLane lanes j laneB', memB⟩ mid
         (.branchStep i) evsA := by
   obtain ⟨condA, thenA, elseA, uA, tailA, hrestA⟩ :=
-    gridSingleStep_branch_rest dispatch spaceOf laneA mem laneA' evsA memA hstepA
+    gridSingleStep_branch_rest dispatch spaceOf laneA mem laneA' evsA memA
+      hstepA
   obtain ⟨condB, thenB, elseB, uB, tailB, hrestB⟩ :=
-    gridSingleStep_branch_rest dispatch spaceOf laneB mem laneB' evsB memB hstepB
+    gridSingleStep_branch_rest dispatch spaceOf laneB mem laneB' evsB memB
+      hstepB
   cases hsideA : perfCondHolds condA laneA.state with
   | true =>
       have hA0 := gridSingleStep_branchTrue_outcome dispatch spaceOf
@@ -87,78 +132,7 @@ theorem gridDiamond_branch_branch (dispatch : AccelDispatchState)
             ((elseB.map fun stmt => (stmt, (uB && condB.uniform))) ++ tailB)
             hgetA hgetB hA0 hB0
 
-/-- Joining two branch remainders after commuting the lanes. -/
-theorem gridDiamond_branch_branch_join (dispatch : AccelDispatchState)
-    (spaceOf : Nat → AccelMemClass) (lanes : List GridLane)
-    (mem : Nat → Nat) (i j : Nat) (hij : i ≠ j)
-    (laneA laneB : GridLane) (restA restB : GridRest)
-    (hgetA : gridGetLane lanes i = some laneA)
-    (hgetB : gridGetLane lanes j = some laneB)
-    (hA : gridSingleStep dispatch spaceOf laneA mem =
-      some ({ id := laneA.id, state := laneA.state, rest := restA },
-        none, [], mem))
-    (hB : gridSingleStep dispatch spaceOf laneB mem =
-      some ({ id := laneB.id, state := laneB.state, rest := restB },
-        none, [], mem)) :
-    ∃ (mid : GridState),
-      GridStep dispatch spaceOf
-        ⟨gridSetLane lanes i
-          { id := laneA.id, state := laneA.state, rest := restA }, mem⟩ mid
-        (.branchStep j) [] ∧
-      GridStep dispatch spaceOf
-        ⟨gridSetLane lanes j
-          { id := laneB.id, state := laneB.state, rest := restB }, mem⟩ mid
-        (.branchStep i) [] := by
-  refine ⟨⟨gridSetLane (gridSetLane lanes i
-    { id := laneA.id, state := laneA.state, rest := restA })
-    j { id := laneB.id, state := laneB.state, rest := restB }, mem⟩,
-    ?_, ?_⟩
-  · have hgetB' : gridGetLane (gridSetLane lanes i
-        { id := laneA.id, state := laneA.state, rest := restA }) j =
-        some laneB := by
-      rw [gridGetLane_setLane_other _ _ _ _ hij]
-      exact hgetB
-    exact GridStep.branch hgetB' hB
-  · have hgetA' : gridGetLane (gridSetLane lanes j
-        { id := laneB.id, state := laneB.state, rest := restB }) i =
-        some laneA := by
-      rw [gridGetLane_setLane_other _ _ _ _ (fun heq => hij heq.symm)]
-      exact hgetA
-    have s2 := GridStep.branch hgetA' hA
-    have hcomm := gridSetLane_comm lanes i j
-      { id := laneA.id, state := laneA.state, rest := restA }
-      { id := laneB.id, state := laneB.state, rest := restB } hij
-    rw [← hcomm] at s2
-    exact s2
-
-/-- A branch step preserves its memory and emits no events. -/
-theorem gridSingleStep_branch_mem_evs (dispatch : AccelDispatchState)
-    (spaceOf : Nat → AccelMemClass) (lane : GridLane) (mem : Nat → Nat)
-    (lane' : GridLane) (evs : List KernelMemEvent) (mem' : Nat → Nat)
-    (cond : BranchCondition) (thenB elseB : PerfBody) (u : Bool)
-    (tail : GridRest)
-    (hrest : lane.rest = ((.branch cond thenB elseB, u) :: tail))
-    (hstep : gridSingleStep dispatch spaceOf lane mem =
-      some (lane', none, evs, mem')) :
-    evs = [] ∧ mem' = mem := by
-  cases hside : perfCondHolds cond lane.state with
-  | true =>
-      have hs := gridSingleStep_branchTrue_outcome dispatch spaceOf lane mem
-        cond thenB elseB u tail hrest hside
-      rw [hs] at hstep
-      cases hstep
-      exact ⟨rfl, rfl⟩
-  | false =>
-      have hs := gridSingleStep_branchFalse_outcome dispatch spaceOf lane
-        mem cond thenB elseB u tail hrest hside
-      rw [hs] at hstep
-      cases hstep
-      exact ⟨rfl, rfl⟩
-
-/-- One operation and one branch step on different lanes commute. -/
-
-/-- One single step and one branch step on different lanes commute. The
-    operation replays its events, the branch preserves memory. -/
+/-- One operation step and one branch step on different lanes commute. -/
 theorem gridDiamond_single_branch (dispatch : AccelDispatchState)
     (spaceOf : Nat → AccelMemClass) (lanes : List GridLane)
     (mem : Nat → Nat) (i j : Nat) (hij : i ≠ j)
@@ -177,7 +151,8 @@ theorem gridDiamond_single_branch (dispatch : AccelDispatchState)
       GridStep dispatch spaceOf ⟨gridSetLane lanes j laneB', memB⟩ mid
         (.single i stepA) evsA := by
   obtain ⟨condB, thenB, elseB, uB, tailB, hrestB⟩ :=
-    gridSingleStep_branch_rest dispatch spaceOf laneB mem laneB' evsB memB hstepB
+    gridSingleStep_branch_rest dispatch spaceOf laneB mem laneB' evsB memB
+      hstepB
   cases hsideB : perfCondHolds condB laneB.state with
   | true =>
       have hB0 := gridSingleStep_branchTrue_outcome dispatch spaceOf
@@ -249,7 +224,11 @@ theorem gridDiamond_branch_single (dispatch : AccelDispatchState)
       GridStep dispatch spaceOf ⟨gridSetLane lanes j laneB', memB⟩ mid
         (.branchStep i) evsA := by
   obtain ⟨condA, thenA, elseA, uA, tailA, hrestA⟩ :=
-    gridSingleStep_branch_rest dispatch spaceOf laneA mem laneA' evsA memA hstepA
+    gridSingleStep_branch_rest dispatch spaceOf laneA mem laneA' evsA memA
+      hstepA
+  obtain ⟨instrB, uB, tailB, hrestB, hwaitB, hEvB, hMemB⟩ :=
+    gridSingleStep_some_op_eq dispatch spaceOf laneB mem laneB' stepB evsB
+      memB hstepB
   cases hsideA : perfCondHolds condA laneA.state with
   | true =>
       have hA0 := gridSingleStep_branchTrue_outcome dispatch spaceOf
@@ -303,6 +282,5 @@ theorem gridDiamond_branch_single (dispatch : AccelDispatchState)
           laneB' hij
         rw [← hcomm] at s2
         exact s2
-
 
 end Gabbro.Core.Ast.LowLevel.AccelRuns
