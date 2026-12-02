@@ -154,8 +154,6 @@ theorem refSatisfyingRunAll :
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
 
 theorem refNonEmpty2 : RefNonEmptyStatement2 := by
   refine ⟨refLockDisciplineViolated, refAskProvenanceViolated, refConstTimeViolated,
