@@ -293,16 +293,14 @@ theorem register_regelSicher : RegisterRegelSicherAussage := by
         exact evidenz
       · cases trace with
         | mk _ _ =>
-          obtain ⟨rahmen, _, _, zwischen, aktion, _, zustand⟩ := execute
+          obtain ⟨rahmen, _, _, actV, aktion, _, zustand⟩ := execute
+          have e1 : next.verbraucht c' = actV.verbraucht c' := by rw [zustand]
           cases aktion with
           | verbrauche =>
             have hgleich : next.verbraucht c' = vor.verbraucht c' := by
-              have e1 : next.verbraucht c' = (middle.verbrauche c).verbraucht c' := by
-                rw [zustand]
-              have e2 : (middle.verbrauche c).verbraucht c' = middle.verbraucht c' :=
-                Function.update_of_ne (Ne.symm heq) _ _
-              have e3 : middle.verbraucht c' = vor.verbraucht c' := congrFun rahmen.verbraucht c'
-              exact e1.trans (e2.trans e3)
+              rw [e1]
+              exact (Function.update_of_ne (Ne.symm heq) _ _).trans
+                (congrFun rahmen.verbraucht c')
             have hused := used.2.1
             omega
 
