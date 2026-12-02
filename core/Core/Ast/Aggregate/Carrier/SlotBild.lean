@@ -262,9 +262,11 @@ theorem entspricht_nachFree (st : SlotStand) (s : State) (c : Ctx)
       rw [if_pos rfl] at hcell
       cases hcold : s.cells (h.cap o).loc with
       | none =>
+        rw [hcold] at hcell
         change none = some cell at hcell
         cases hcell
       | some cell0 =>
+        rw [hcold] at hcell
         change some ({ cell0 with state := CellState.freed } : Cell) = some cell at hcell
         obtain rfl := Option.some.inj hcell
         rfl
@@ -312,9 +314,11 @@ theorem reserviert_nachFree (st : SlotStand) (s : State) (c : Ctx)
     rw [if_pos rfl] at hcell
     cases hcold : s.cells (h.cap o).loc with
     | none =>
+      rw [hcold] at hcell
       change none = some cell at hcell
       cases hcell
     | some cell0 =>
+      rw [hcold] at hcell
       change some ({ cell0 with state := CellState.freed } : Cell) = some cell at hcell
       obtain rfl := Option.some.inj hcell
       have hfr : (({ cell0 with state := CellState.freed } : Cell)).state =
@@ -356,9 +360,11 @@ theorem layout_nachFree (st : SlotStand) (s : State) (c : Ctx)
     rw [if_pos rfl] at hcell
     cases hcold : s.cells (h.cap o).loc with
     | none =>
+      rw [hcold] at hcell
       change none = some cell at hcell
       cases hcell
     | some cell0 =>
+      rw [hcold] at hcell
       change some ({ cell0 with state := CellState.freed } : Cell) = some cell at hcell
       obtain rfl := Option.some.inj hcell
       exact hlay slot' hleb0 cell0 hcold
@@ -436,7 +442,7 @@ theorem slotBildSicher : SlotBildSicherAussage := by
         cases e with
         | alloc ec objC dur =>
           obtain ⟨hctx, hagr0, hagr1⟩ := hagr
-          subst hctx
+          rw [hctx] at hsch0 hagr1
           have hsafe := slotAlloc_bildSicher st s c objC obj dur hinv hent hres hdis hagr0
             st1 r hsch0
           have hinv1 := slotSchritt_erhaelt st _ st1 r hsch0 hinv
@@ -449,7 +455,7 @@ theorem slotBildSicher : SlotBildSicherAussage := by
           exact memorySafe_cons s r rs1 hsafe hih
         | free ec h o dur =>
           obtain ⟨hctx, hagr0, hagr1⟩ := hagr
-          subst hctx
+          rw [hctx] at hsch0 hagr1
           have hfree := schritt_free_bedingung st c h o dur st1 r hsch0
           have hsafe := slotFree_bildSicher st s c h obj o dur hfree hent hagr0 st1 r hsch0
           have hinv1 := slotSchritt_erhaelt st _ st1 r hsch0 hinv
@@ -462,7 +468,7 @@ theorem slotBildSicher : SlotBildSicherAussage := by
           exact memorySafe_cons s r rs1 hsafe hih
         | zugriff ec h o ev dur =>
           obtain ⟨hctx, hagr0, hagr1⟩ := hagr
-          subst hctx
+          rw [hctx] at hsch0 hagr1
           have hcon := schritt_zugriff_bedingung st c h o ev dur st1 r hsch0
           have hobj : ∀ slot, obj slot = o → slot = h.slot := by
             intro slot' hcon'
