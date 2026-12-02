@@ -906,6 +906,40 @@ alone does not pass it.
 
 There is no step M11: no transport from `grammatik/` to `core/` exists, and no step depends on one.
 
+### 8.1 One machine
+
+Every form of the language has its meaning in ONE machine: the model machine (`Maschine.Zustand`, `Befehl`, the
+step relation of `Maschine/`). No form has a state or a step relation beside it. Today the low-level and
+accelerator layer (`Ast/LowLevel`, about 70 000 lines: memory spaces, guests, IOMMU, DMA and loans, execution
+frames, traps and worlds, module loading and images, accelerator dispatch, kernel grids, rendering and ray tracing)
+and some aggregate forms (protocol channels, the async executor, parallel blocks) run on machines of their own;
+the goal theorem does not see them, so a refusal the checker misses there (for example a data race inside an
+accepted kernel) escapes every leg. The step **MK-22 One machine** removes that layer of side machines:
+
+1. **State.** The low-level state enters `Zustand` as components of the one state (memory spaces and guests,
+   devices with IOMMU and loans, execution frames, traps and worlds, loaded modules and images, accelerator spaces,
+   dispatch and grids); accelerator lanes and device engines are contexts of the machine, scheduled like threads.
+2. **Steps.** Every low-level operation is an instruction of `Befehl` whose rule is the existing operation lifted
+   onto the one state; a side step relation remains only as a lemma about that rule, never as a definition of
+   meaning. Every memory access of an operation — CPU, device, DMA or lane — is an event of the one memory graph,
+   so race freedom, memory safety, isolation and information flow range over it.
+3. **Meaning only through elaboration.** The meaning of a unit is the code its elaboration produces and nothing
+   else. Elaboration is total on checked units, and every constructor elaborates into at least one instruction whose
+   rule acts on the state (`ElabNonInertAussage`, one registry duty per constructor). A form without a rule of the
+   one machine cannot be accepted.
+4. **The goal catches what the checker misses.** The goal's legs range over every event of every run of the one
+   machine, and the bridge maps every event — lanes and devices included — to an event of B. An accepted form whose
+   runs violate a leg therefore makes the goal unprovable; it is never silently outside it. The non-degeneracy of
+   every form (`_erfuellbar` over an accepted unit that uses it, in a run of the one machine) makes a form that is
+   not connected visible as a missing duty.
+5. **Guard.** §6 gains the rule: outside `Maschine/` and `Ast/Semantik/Runtime/` no definition introduces a state
+   type or a step relation of a language form, and no `…Aussage` about a form quantifies over anything but runs of
+   the one machine.
+
+MK-22 runs beside M6L/M6A, subsystem by subsystem (memory, devices, execution, modules, accelerators, aggregates);
+each subsystem is merged when its operations are instructions, its statements are restated over runs of the one
+machine, and its side machine is deleted.
+
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
