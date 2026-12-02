@@ -236,6 +236,13 @@ theorem huelle_kollaps {code : List Befehl} {tab : List (Identifier × Nat × Na
   apply List.ext
   intro b
   rw [huelle_kette]
-  simp [hempty]
+  constructor
+  · intro h
+    rcases h with h | ⟨g, hg, _⟩
+    · exact h
+    · rw [hempty] at hg
+      cases hg
+  · intro h
+    exact Or.inl h
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
