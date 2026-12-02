@@ -264,8 +264,7 @@ theorem struktur_fakten {code : List Befehl} {haupt : Identifier}
     (hhaupt : starteZiel code = some haupt)
     (htab : parseStruktur code 0 (code.length + 1) = some tab)
     (hstruct : strukturGeprueft code = true) : StrukturFakten code tab haupt := by
-  unfold strukturGeprueft at hstruct
-  simp only [hhaupt, htab, Bool.and_eq_true] at hstruct
+  simp only [strukturGeprueft, hhaupt, htab, Bool.and_eq_true] at hstruct
   obtain ⟨hcode, hende, hblaetter, hselbst, hnamen⟩ := hstruct
   refine ⟨htab, hhaupt, ?_, ?_, ?_, ?_, ?_⟩
   · intro e he
