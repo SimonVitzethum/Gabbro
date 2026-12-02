@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.RunFacts
+public import Core.Trusted.Proofs.AB.Run.Facts
 
 /-
   At every point of a crash-free code run of A that keeps A's guarantees, the facts the simulation of a

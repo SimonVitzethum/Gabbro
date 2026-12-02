@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.SimValues
+public import Core.Trusted.Proofs.AB.Sim.Values
 
 /-
   A step of a context of A that records a step, other than a stop, is a step of B that emits the reading of

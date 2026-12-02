@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.RuntimeLock
+public import Core.Trusted.Proofs.AB.Runtime.Lock
 
 /-
   The runtime of B holds for the reading of a crash-free code run that keeps A's guarantees: second part of

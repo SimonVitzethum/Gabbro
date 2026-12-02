@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.SimEmit
+public import Core.Trusted.Proofs.AB.Sim.Emit
 
 /-
   Facts about a whole crash-free code run of A that keeps A's guarantees, for its simulation in B: the first

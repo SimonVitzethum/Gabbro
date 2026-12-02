@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.InvHeld
+public import Core.Trusted.Proofs.AB.Inv.Held
 
 /-
   What A's receipts say about the answers of the reading: the newest answer to a question that a context

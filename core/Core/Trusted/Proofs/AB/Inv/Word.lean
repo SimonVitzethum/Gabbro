@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.InvCells
+public import Core.Trusted.Proofs.AB.Inv.Cells
 
 /-
   In a crash-free run of A every word is zero or holds the value of the last write of it A recorded: words

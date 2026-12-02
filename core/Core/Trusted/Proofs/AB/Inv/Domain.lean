@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.InvRecv
+public import Core.Trusted.Proofs.AB.Inv.Recv
 
 /-
   The domain A gives a running context is the domain B finds for it at its events (`DomainAt`): the domain of

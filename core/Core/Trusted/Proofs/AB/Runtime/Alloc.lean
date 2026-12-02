@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.RuntimeReads
+public import Core.Trusted.Proofs.AB.Runtime.Reads
 
 /-
   Two runtime axioms of B about memory hold for the reading of a crash-free code run that keeps A's
