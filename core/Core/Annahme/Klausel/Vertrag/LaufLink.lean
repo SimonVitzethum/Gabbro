@@ -234,10 +234,10 @@ theorem brauchtVC_foldl_mem (eintraege : List VertragEintrag) :
   intro sites init
   induction sites generalizing init with
   | nil =>
-      intro init out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
+      intro out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       exact (List.not_mem_nil hmem).elim
   | cons hd tl ih =>
-      intro init out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
+      intro out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       simp only [List.foldl_cons] at hfold
       rcases List.mem_cons.mp hmem with heq | hmemTl
       · rw [heq] at he hargs hvc
@@ -334,20 +334,18 @@ theorem brauchtVCInstanz_some (m n : Nat) (argTerms : List Term) (φ : Formula)
   rw [if_neg hneg1, if_neg hneg2] at h
   cases hers : ersetzeArgumente m n argTerms φ with
   | none =>
-      try rw [hers] at h
-      try dsimp only [] at h
-      have h' : (none : Option VC) = some vc := h
-      cases h'
+      simp only [hers] at h
+      cases h
   | some ψ =>
+      simp only [hers] at h
       cases hg : intFormOkB ψ.body with
       | false =>
-          have h' : (none : Option VC) = some vc := h
-          cases h'
+          simp only [hg] at h
+          cases h
       | true =>
-          have h' : (⟨.requires, ⟨⟨callerSig.vars ++ entrySig.vars, []⟩, ψ.body⟩⟩ : VC) =
-              some vc := h
-          obtain rfl := Option.some_inj.mp h'
-          exact ⟨_, hers, hg, rfl⟩
+          simp only [hg] at h
+          obtain rfl := Option.some_inj.mp h
+          exact ⟨ψ, hers, hg, rfl⟩
 
 /-- A translated precondition carries its guards. -/
 theorem brauchtFormel_some {scope : Scope} (parameters : List (Parameter scope))
@@ -357,26 +355,24 @@ theorem brauchtFormel_some {scope : Scope} (parameters : List (Parameter scope))
   unfold brauchtFormel at h
   cases hb : v.braucht with
   | none =>
-      try rw [hb] at h
-      try dsimp only [] at h
-      have h' : (some ⟨⟨[], []⟩, .truth⟩ : Option Formula) = some φ := h
-      obtain rfl := Option.some_inj.mp h'
+      simp only [hb] at h
+      obtain rfl := Option.some_inj.mp h
       exact ⟨rfl, rfl⟩
   | some e =>
+      simp only [hb] at h
       cases hbed : bedingungFormel parameters e with
       | none =>
-          try rw [hbed] at h
-          try dsimp only [] at h
-          have h' : (none : Option Formula) = some φ := h
-          cases h'
+          simp only [hbed] at h
+          cases h
       | some φ' =>
+          simp only [hbed] at h
           cases hg : (intFormOkB φ'.body && (fVForm φ'.body).all (· < parameters.length)) with
           | false =>
-              have h' : (none : Option Formula) = some φ := h
-              cases h'
+              simp only [hg] at h
+              cases h
           | true =>
-              have h' : (some φ' : Option Formula) = some φ := h
-              obtain rfl := Option.some_inj.mp h'
+              simp only [hg] at h
+              obtain rfl := Option.some_inj.mp h
               exact ((Bool.and_eq_true_iff.mp hg).1, (Bool.and_eq_true_iff.mp hg).2)
 
 /-- A decided condition is valid. -/
@@ -385,7 +381,9 @@ theorem entscheidetGueltig_gueltig (φ : Formula) (h : entscheidetGueltig φ = t
   unfold entscheidetGueltig at h
   cases hdec : Gabbro.Core.Annahme.Klausel.decide φ with
   | valid => rfl
-  | counterexample e => exact (Bool.false_ne_true h).elim
+  | counterexample e =>
+      simp only [hdec] at h
+      exact (Bool.false_ne_true h).elim
 
 /-- Every collected condition of an accepted unit decides valid. -/
 theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
@@ -427,7 +425,7 @@ theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
               keepsGehen u.2 && pruefeDrops u) = true := hmatch
           have h1 := Bool.and_eq_true_iff.mp htrue
           have h2 := Bool.and_eq_true_iff.mp h1.1
-          refine ⟨ns, gs, hn, hg, ?_, ?_⟩
+          refine ⟨ns, gs, rfl, rfl, ?_, ?_⟩
           · intro vc hmem
             have := (List.all_eq_true.mp h2.1) vc (List.mem_append.mpr (Or.inl hmem))
             exact this
