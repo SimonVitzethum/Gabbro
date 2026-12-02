@@ -37,7 +37,7 @@ theorem guestInjectMeaning : GuestInjectMeaningAussage := by
       split at enqueue
       · rename_i ready
         obtain ⟨support, checked⟩ := Bool.and_eq_true_iff.mp ready
-        exact ⟨vm, index, cpu, core, ⟨decide_eq_true_eq.mp vectorOk, Nat.zero_lt_succ 255⟩,
+        exact ⟨vm, index, cpu, core, decide_eq_true_eq.mp vectorOk,
           installed, indexed, selected, support,
           (decide_eq_true_eq.mp checked).1, (decide_eq_true_eq.mp checked).2,
           (Option.some.inj enqueue).symm⟩
@@ -45,7 +45,7 @@ theorem guestInjectMeaning : GuestInjectMeaningAussage := by
     · cases enqueue
   · rintro ⟨vm, index, cpu, core, vectorOk, installed, indexed, selected, support, id, privilege, rfl⟩
     have checked : decide (cpu.id = cpuId ∧ cpu.privilege = .system) = true := decide_eq_true ⟨id, privilege⟩
-    simp only [enqueueVirtualInterrupt, core, decide_eq_true vectorOk.1, if_true, installed, indexed, selected,
+    simp only [enqueueVirtualInterrupt, core, decide_eq_true vectorOk, if_true, installed, indexed, selected,
       Option.bind_eq_bind, Option.bind_some, support, checked, Bool.and_self]
 
 def GuestInjectRefusalAussage : Prop :=
