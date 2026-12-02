@@ -162,7 +162,7 @@ theorem antwort_herkunft (grenzen : GrenzenSicher E) (H : Umgebung) (ρ : Lauf E
               exact ⟨Nat.lt_succ_of_lt hcut, q, hfragen ▸ hq, hzu⟩
             · have heq : a = neu := List.mem_singleton.mp neuMem
               subst heq
-              have hct : neu.cut < t + 1 := by omega
+              have hct : a.cut < t + 1 := by omega
               exact ⟨hct, q, hfragen ▸ hq, hzu⟩
           | interrupt _ schritt =>
             obtain ⟨_, _, _, _, _, _, _, _, _, _, ziel⟩ := schritt
