@@ -353,6 +353,40 @@ theorem starte_ende_pos {code : List Befehl} {pc fuel : Nat}
           simp only [h2, if_false] at hrest
           cases hrest
 
+/-- Frames that keep position, function, stack and definitions stay fully
+    good: halts and the end step preserve the invariant. -/
+theorem vollGut_gleiche {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
+    {haupt : Identifier} {old new : Rahmen}
+    (hg : RahmenVollGut code tab haupt old)
+    (hpc : new.pc = old.pc) (hfn : new.funktion = old.funktion)
+    (hst : new.fortsetzungen = old.fortsetzungen)
+    (hfg : new.funktionen = old.funktionen) :
+    RahmenVollGut code tab haupt new := by
+  obtain ⟨hgut, hfgut, hstapel, hbesucht⟩ := hg
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_⟩
+    · intro hnone
+      have hnone_old : old.funktion = none := hfn.symm.trans hnone
+      rw [hst]
+      exact hgut.1 hnone_old
+    · intro f hf
+      have hf_old : old.funktion = some f := hfn.symm.trans hf
+      exact hgut.2.1 f hf_old
+    · rw [hst]
+      exact hgut.2.2
+  · rw [hfg]
+    exact hfgut
+  · simpa only [hst, hfn] using hstapel
+  · intro hnone
+    have hnone_old : old.funktion = none := hfn.symm.trans hnone
+    rcases hbesucht hnone_old with ⟨fuel, rest, hrest, hsub⟩ | h
+    · left
+      rw [hpc]
+      exact ⟨fuel, rest, hrest, hsub⟩
+    · right
+      rw [hpc]
+      exact h
+
 /-- Top-level steps preserve full goodness: definitions extend the table on
     the parsed path, starts halt or enter a recorded target, the end halts. -/
 theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
@@ -366,13 +400,14 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
     RahmenVollGut code tab haupt (s'.lokal c) := by
   have hpc : code[(s.lokal c).pc]? = some b := kopf_an_pc hi
   obtain ⟨hgut, hfgut, hstapel, hbesucht⟩ := hg
+  have hbg : BesuchtGut code tab (s.lokal c) := hbesucht
   have hact : s'.lokal c = b.auswerten (s.lokal c) (s.regionLive) := folge.acting
   have hnodup : (tab.map fun x => x.1.val).Nodup := hfakten.eindeutig
-  rcases topKopf_form hbesucht hfn hi with
+  rcases topKopf_form hbg hfn hi with
     ⟨name, params, result, globale, skip, misstAbstieg, calls, effects, rfl⟩ |
     ⟨name, rfl⟩ | rfl
   · -- definition step
-    have hneu := besucht_definiere hbesucht hfn hpc
+    have hneu := besucht_definiere hbg hfn hpc
     have hfn' : (s'.lokal c).funktion = none := by
       have e : (Befehl.auswerten
         (.definiere name params result globale skip misstAbstieg calls effects)
@@ -407,7 +442,7 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
       left
       exact hneu.2
   · -- start step
-    have hbeh := hbesucht hfn
+    have hbeh := hbg hfn
     have hpar : ∃ fuel rest, parseStruktur code (s.lokal c).pc fuel = some rest ∧
         ∀ e ∈ rest, e ∈ tab := by
       rcases hbeh with h | h
@@ -495,19 +530,31 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
                       · simp only [hrufhalt, ite_false] at hact
                         dsimp only at hact
                         -- new frame components from the pushed call
-                        have hnew_eq : s'.lokal c =
-                            { (s.lokal c) with pc := target.adresse,
-                              temp := fun _slot => none,
-                              lokale := [],
-                              zaehler := fun _slot => none,
-                              obergrenzen := fun _slot => none,
-                              fortsetzungen := (⟨(s.lokal c).pc + 1, (s.lokal c).temp,
-                                (s.lokal c).lokale, (s.lokal c).zaehler, (s.lokal c).obergrenzen,
-                                (s.lokal c).funktion, (s.lokal c).mass, none⟩ : Fortsetzung) ::
-                                (s.lokal c).fortsetzungen,
-                              funktion := some name, mass := none } := by
+                        have hnew_pc : (s'.lokal c).pc = target.adresse := by
                           rw [hact]
                           rfl
+                        have hnew_fn : (s'.lokal c).funktion = some name := by
+                          rw [hact]
+                          rfl
+                        have hnew_st : (s'.lokal c).fortsetzungen =
+                            (⟨(s.lokal c).pc + 1, (s.lokal c).temp,
+                              (s.lokal c).lokale, (s.lokal c).zaehler,
+                              (s.lokal c).obergrenzen, (s.lokal c).funktion,
+                              (s.lokal c).mass, none⟩ : Fortsetzung) ::
+                            (s.lokal c).fortsetzungen := by
+                          rw [hact]
+                          rfl
+                        have hnew_fg : (s'.lokal c).funktionen = (s.lokal c).funktionen := by
+                          have h1 : (entry.ruf name target.parameter target.result).funktionen =
+                              entry.funktionen :=
+                            rahmen_ruf_funktionen entry name target.parameter target.result
+                          have h2 : entry.funktionen = (s.lokal c).funktionen :=
+                            eintrittArgumente_funktionen hentry
+                          have h3 : (s'.lokal c).funktionen =
+                              (entry.ruf name target.parameter target.result).funktionen := by
+                            rw [hact]
+                            rfl
+                          rw [h3, h1, h2]
                         -- body nonempty gives positive length
                         have hbody_ne : koerperVon code target.name ≠ [] := by
                           obtain ⟨last, rest, hrev, _⟩ := hfakten.rueck _ htabmem
@@ -535,18 +582,19 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
                         · refine ⟨?_, ?_, ?_⟩
                           · intro hnone
                             -- new funktion is some name
-                            have : (s'.lokal c).funktion = some name := by rw [hnew_eq]
-                            rw [this] at hnone
+                            have hfn_new : (s'.lokal c).funktion = some name := hnew_fn
+                            rw [hfn_new] at hnone
                             cases hnone
                           · intro f hf
-                            have hf2 : (s'.lokal c).funktion = some name := by rw [hnew_eq]
+                            have hf2 : (s'.lokal c).funktion = some name := hnew_fn
                             rw [hf2] at hf
                             cases Option.some.inj hf
+                            have hpc2 : (s'.lokal c).pc = start := hnew_pc.trans hadr
                             refine ⟨target.name, start, len, ?_, ?_, ?_⟩
-                            · rw [← hval_tgt]
-                              exact hfind_eq
-                            · omega
-                            · omega
+                            · exact hfind_eq
+                            · rw [hpc2]
+                            · rw [hpc2]
+                              omega
                           · -- stack length 1 + 1
                             have hstlen : (s'.lokal c).fortsetzungen.length = 2 := by
                               rw [hnew_eq]
@@ -556,9 +604,7 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
                               rfl
                             omega
                         · -- definitions preserved through entry and call
-                          have h1 : (s'.lokal c).funktionen = (s.lokal c).funktionen := by
-                            rw [hnew_eq]
-                          rw [h1]
+                          rw [hnew_fg]
                           exact hfgut
                         · -- stack shape by target name
                           by_cases htn : name.val = haupt.val
@@ -568,9 +614,9 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
                                 [⟨(s.lokal c).pc + 1, (s.lokal c).temp, (s.lokal c).lokale,
                                   (s.lokal c).zaehler, (s.lokal c).obergrenzen,
                                   (s.lokal c).funktion, (s.lokal c).mass, none⟩] := by
-                              rw [hnew_eq]
-                              have : (s.lokal c).fortsetzungen = [] := hgut.1 hfn
-                              rw [this]
+                              rw [hnew_st]
+                              have hnil : (s.lokal c).fortsetzungen = [] := hgut.1 hfn
+                              rw [hnil]
                             rw [hsteq]
                             exact ⟨_, rfl, hkont_top⟩
                           · right
@@ -580,14 +626,14 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
                                 [⟨(s.lokal c).pc + 1, (s.lokal c).temp, (s.lokal c).lokale,
                                   (s.lokal c).zaehler, (s.lokal c).obergrenzen,
                                   (s.lokal c).funktion, (s.lokal c).mass, none⟩] := by
-                              rw [hnew_eq]
-                              have : (s.lokal c).fortsetzungen = [] := hgut.1 hfn
-                              rw [this]
+                              rw [hnew_st]
+                              have hnil : (s.lokal c).fortsetzungen = [] := hgut.1 hfn
+                              rw [hnil]
                             rw [hsteq]
                             exact ⟨_, rfl, hkont_top⟩
                         · intro hnone
-                          have : (s'.lokal c).funktion = some name := by rw [hnew_eq]
-                          rw [this] at hnone
+                          have hfn_new : (s'.lokal c).funktion = some name := hnew_fn
+                          rw [hfn_new] at hnone
                           cases hnone
           | some bad =>
               dsimp only at hact
