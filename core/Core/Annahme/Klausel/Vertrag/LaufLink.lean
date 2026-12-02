@@ -142,41 +142,51 @@ theorem brauchtSchritt_mono (eintraege : List VertragEintrag) (cur : List VC)
   unfold brauchtSchritt at h
   cases he : findeVertrag eintraege site.call.name with
   | none =>
-      rw [he] at h
+      try rw [he] at h
+      dsimp only [] at h
       have h' : some cur = some mid := h
       obtain rfl := Option.some_inj.mp h'
       exact hmem
   | some e =>
-      rw [he] at h
+      try rw [he] at h
+      dsimp only [] at h
       cases hb : brauchtFormel e.parameters e.vertrag with
       | none =>
-          rw [hb] at h
+          try rw [hb] at h
+          dsimp only [] at h
           have h' : (none : Option (List VC)) = some mid := h
           cases h'
       | some φ =>
-          rw [hb] at h
+          try rw [hb] at h
+          dsimp only [] at h
           cases hm : site.call.args.mapM (fun arg => termOfExpr arg.2) with
           | none =>
               rw [hm] at h
+              dsimp only [] at h
               have h' : (none : Option (List VC)) = some mid := h
               cases h'
           | some argTerms =>
               rw [hm] at h
+              dsimp only [] at h
               cases hs : sigOfScope (functionScope e.scope e.parameters) with
               | none =>
                   rw [hs] at h
+                  dsimp only [] at h
                   have h' : (none : Option (List VC)) = some mid := h
                   cases h'
               | some entrySig =>
                   rw [hs] at h
+                  dsimp only [] at h
                   cases hv : brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length
                       e.parameters.length argTerms φ (sigOfScopeTotal site.scope) entrySig with
                   | none =>
                       rw [hv] at h
+                      dsimp only [] at h
                       have h' : (none : Option (List VC)) = some mid := h
                       cases h'
                   | some vc =>
                       rw [hv] at h
+                      dsimp only [] at h
                       have h' : some (vc :: cur) = some mid := h
                       obtain rfl := Option.some_inj.mp h'
                       exact List.mem_cons.mpr (Or.inr hmem)
