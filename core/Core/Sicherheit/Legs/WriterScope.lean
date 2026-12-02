@@ -73,6 +73,8 @@ theorem fuehrtAus_sperrenGleich {e : Einrichtung L Ort Wert Raum Lok Grund Bedin
     (aus : FuehrtSchrittAus e t c vor zwischen plan spur nach)
     (h : ∀ l a, plan.aktion ≠ .sperre l a) : nach.sperren = vor.sperren := by
   obtain ⟨rahmen, _, _, _, aktion, _, zustand⟩ := aus
+  generalize hact : plan.aktion = act
+  generalize hau : spur.aussen = out
   cases aktion with
   | sperre _ _ => exact (h _ _ rfl).elim
   | intern | warte _ | frage _ | verbrauche _ | rueckkehr _ _ | starte _ | verbinde _
@@ -98,17 +100,18 @@ theorem ownerChangeNeedsLock {e : Einrichtung L Ort Wert Raum Lok Grund Bedingun
     · exfalso
       obtain ⟨rahmen, _, _, _, aktion, _, zustand⟩ := aus
       rw [hact] at aktion
+      generalize hau : spur.aussen = au
       cases aktion with
       | sperre _ _ =>
         have same : nach.sperren l = vor.sperren l := by
           rw [zustand]
           exact Function.update_of_ne heq _ _
-        exact hne (by rw [same])
+        exact hne (congrArg SperrZustand.besitzer same).symm
   · have same : nach.sperren = vor.sperren :=
       fuehrtAus_sperrenGleich aus (fun l' a' eq => h ⟨l', a', eq⟩)
     have hsame : (nach.sperren l).besitzer = (vor.sperren l).besitzer :=
       congrArg SperrZustand.besitzer (congrFun same l)
-    exact hne hsame
+    exact hne hsame.symm
 
 /-- **A writer scope is entered only through the declared lock.** If the context
     newly holds the invariant's lock after a step, the step is a lock-protocol
@@ -130,7 +133,7 @@ def WriterEnterAussage : Prop :=
 theorem writerEnterLocked : WriterEnterAussage := by
   intro L Ort Wert Raum Lok Grund Bedingung Wahl Form _ E e t c vor zwischen plan spur nach
     aus d i l dd _ _ hvor hnach
-  exact ownerChangeNeedsLock aus (fun heq => hvor (heq.trans hnach))
+  exact ownerChangeNeedsLock (d := d) aus (fun heq => hvor (heq.trans hnach))
 
 /-- **A writer scope ends only through the declared lock.** If the context no
     longer holds the invariant's lock after a step, the step is a lock-protocol
@@ -152,7 +155,7 @@ def WriterExitAussage : Prop :=
 theorem writerExitLocked : WriterExitAussage := by
   intro L Ort Wert Raum Lok Grund Bedingung Wahl Form _ E e t c vor zwischen plan spur nach
     aus d i l dd _ _ hvor hnach
-  exact ownerChangeNeedsLock aus (fun heq => hnach (heq.symm.trans hvor))
+  exact ownerChangeNeedsLock (d := d) aus (fun heq => hnach (heq.symm.trans hvor))
 
 /-- An arrival never creates a writer scope: locks are untouched. -/
 theorem writerStableAnswer {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
@@ -163,6 +166,7 @@ theorem writerStableAnswer {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
     nach.sperren = vor.sperren := by
   obtain ⟨_, _, _, ziel⟩ := h
   rw [ziel]
+  rfl
 
 /-- An interrupt delivery never creates a writer scope: locks are untouched. -/
 theorem writerStableInterrupt {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
@@ -173,6 +177,7 @@ theorem writerStableInterrupt {e : Einrichtung L Ort Wert Raum Lok Grund Bedingu
     nach.sperren = vor.sperren := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, ziel⟩ := h
   rw [ziel]
+  rfl
 
 /-- A crash ends every writer scope: all locks are free afterwards. -/
 theorem writerCrashEnds {region : Strecke} {w : Wiederanlauf Ort Wert Raum Lok Grund}
@@ -182,6 +187,7 @@ theorem writerCrashEnds {region : Strecke} {w : Wiederanlauf Ort Wert Raum Lok G
     (h : AbsturzSchritt region w k run t vor spur nach) (l : L) :
     (nach.sperren l).besitzer = none := by
   rw [h.genau.2]
+  rfl
 
 /-! ## The ghost exempts what the machine state does not.
 
@@ -195,7 +201,8 @@ open Laufkonstruktion
 def cW : Kontext := Kontext.faden 0
 
 def zW : Laufkonstruktion.Zustand :=
-  { start with sperren := fun _ => SperrZustand.frei,
+  { start with
+    sperren := fun _ => ⟨none, []⟩
     buchung := { Buchung.leer with schreibt := fun d _ => d = cW } }
 
 def invFalse : Invariante Unit Laufkonstruktion.Zustand := ⟨some (), fun _ => False⟩
@@ -206,8 +213,11 @@ def EW : Laufkonstruktion.Modell :=
   einheit zW (fun _ _ _ _ => True) [invFalse]
 
 /-- The old cut leg exempts the ghost state. -/
-theorem oldCutHolds : InvariantenAmSchnitt EW zW :=
-  ⟨fun _ _ => True.intro, fun _ _ _ hexempt => (hexempt cW rfl rfl).elim⟩
+theorem oldCutHolds : InvariantenAmSchnitt EW zW := by
+  refine ⟨fun _ _ => True.intro, fun i d _ hexempt => ?_⟩
+  have h1 : zW.status cW = .laeuft := rfl
+  have h2 : zW.buchung.schreibt cW i := rfl
+  exact (hexempt cW h1 h2).elim
 
 /-- No lock is held in the ghost state, so no machine-state writer scope exists. -/
 theorem noWriterActive (c : Kontext) :
@@ -245,13 +255,16 @@ theorem writerScope_rejected : WriterScopeRejectedAussage := by
   have stepW : Lauffolge EWrun.maschine (hardware leer) 0 (some zW)
       (.kontext cW (), ⟨[], []⟩) (some zW) := by
     refine ausfuehren (c := cW) (plan := ruhigerPlan) ⟨0, rfl, rfl, rfl⟩ ?_ ?_
-    · exact ⟨rfl, rfl, rfl, rfl⟩
+    · exact (show formW cW zW [ruhigerPlan] zW from ⟨rfl, rfl, rfl, rfl⟩)
     · refine ⟨rahmen zW zW.buchung, fun _ absent => (List.not_mem_nil absent).elim,
         [], zW, .intern, .nil _, rfl⟩
   obtain ⟨zeit, boot, _, _⟩ := schritt_erfuellbar stepW
   obtain ⟨_, run⟩ := laeuft zeit boot
   refine ⟨EWrun, _, _, zW, run, boot, ?_, ?_⟩
-  · exact ⟨fun _ _ => True.intro, fun _ _ _ hexempt => (hexempt cW rfl rfl).elim⟩
+  · exact ⟨fun _ _ => True.intro, fun i d _ hexempt => by
+      have h1 : zW.status cW = .laeuft := rfl
+      have h2 : zW.buchung.schreibt cW i := rfl
+      exact (hexempt cW h1 h2).elim⟩
   · intro held
     have h0 := held.1 ⟨0, Or.inl rfl⟩ zW boot
     exact (h0.2 0 _ rfl (fun c _ => noWriterActive c)).elim
@@ -269,7 +282,7 @@ theorem writerScope_erfuellbar : WriterScopeErfuellbarAussage := by
   have stepG : Lauffolge EG.maschine (hardware leer) 0 (some zW)
       (.kontext cW (), ⟨[], []⟩) (some zW) := by
     refine ausfuehren (c := cW) (plan := ruhigerPlan) ⟨0, rfl, rfl, rfl⟩ ?_ ?_
-    · exact ⟨rfl, rfl, rfl, rfl⟩
+    · exact (show formW cW zW [ruhigerPlan] zW from ⟨rfl, rfl, rfl, rfl⟩)
     · refine ⟨rahmen zW zW.buchung, fun _ absent => (List.not_mem_nil absent).elim,
         [], zW, .intern, .nil _, rfl⟩
   obtain ⟨zeit, boot, _, _⟩ := schritt_erfuellbar stepG
@@ -285,7 +298,11 @@ theorem writerScope_erfuellbar : WriterScopeErfuellbarAussage := by
     | succ n =>
       cases mem
   · intro t vor spur nach _ _
-    exact fun _ _ => ⟨True.intro, fun _ _ _ => True.intro⟩
+    refine fun _ _ => ⟨True.intro, ?_⟩
+    intro d hmem _
+    have heq : d = invTrue := List.mem_singleton.mp hmem
+    subst heq
+    exact True.intro
 
 end WriterContrast
 
