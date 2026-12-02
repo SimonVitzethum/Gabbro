@@ -5,6 +5,7 @@ public import Core.Annahme.Klausel.Wirkung.Formen
 public import Core.Annahme.Klausel.Wirkung.FormenBeweise
 public import Core.Annahme.Klausel.Wirkung.Geradlinig
 public import Core.Annahme.Klausel.Wirkung.Invarianten
+public import Core.Annahme.Klausel.Wirkung.Pruefer
 public import Core.Annahme.Klausel.Wirkung.Struktur
 
 @[expose] public section
