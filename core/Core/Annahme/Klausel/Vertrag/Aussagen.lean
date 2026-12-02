@@ -252,7 +252,7 @@ def beispielVertrag : FnVertrag [] [beispielParam] :=
             (List.not_mem_cons_of_ne_of_not_mem (by intro h; cases h)
               (List.not_mem_cons_of_ne_of_not_mem (by intro h; cases h)
                 (List.not_mem_cons_of_ne_of_not_mem (by intro h; cases h)
-                  List.not_mem_nil))))))⟩], .nat⟩
+                  List.not_mem_nil)))))⟩], .nat⟩
 
 /-- The example target function. -/
 def beispielFunktion : Decl [] [] :=
