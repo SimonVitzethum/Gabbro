@@ -460,8 +460,10 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
       apply hP
       intro hmem'
       apply h'
+      show loc ∈ List.filter (fun l => !decide (base ≤ l ∧ l < base + size)) s.written
       rw [List.mem_filter]
       refine ⟨hmem', ?_⟩
+      show (!decide (base ≤ loc ∧ loc < base + size)) = true
       rw [decide_eq_false hmem]
       decide
   | free c via dur =>
@@ -553,8 +555,10 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
       apply hP
       intro hmem'
       apply h'
+      show loc ∈ List.filter (fun l => !decide (via.loc ≤ l ∧ l < via.loc + ((s.cells via.loc).elim 1 fun cell => cell.size))) s.written
       rw [List.mem_filter]
       refine ⟨hmem', ?_⟩
+      show (!decide (via.loc ≤ loc ∧ loc < via.loc + ((s.cells via.loc).elim 1 fun cell => cell.size))) = true
       rw [decide_eq_false hmem]
       decide
   | mark c p =>
