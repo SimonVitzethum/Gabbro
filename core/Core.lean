@@ -108,6 +108,9 @@ public import Core.Waechter.Lokal
 public import Core.Fortschritt.Beweise.SperrUebergabe
 public import Core.Ast.Aggregate.Carrier.OsGrenze
 public import Core.Aussen.Frage.OhneStabil
+public import Core.Sicherheit.Legs.Consume
+public import Core.Sicherheit.Legs.ConsumeGap
+public import Core.Sicherheit.Legs.WriterScope
 public import Core.Ast.LowLevel.Proofs.DeviceElse.AnswerElse
 public import Core.Ast.LowLevel.Exec.Proofs.CapsElse
 public import Core.Katalog.Rows.FaultEnvelope
