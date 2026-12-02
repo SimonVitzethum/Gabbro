@@ -15,9 +15,9 @@ open Gabbro.Core.Katalog
 /-- A recorded branch step comes from a branch head. -/
 theorem gridSingleStep_branch_rest (dispatch : AccelDispatchState)
     (spaceOf : Nat → AccelMemClass) (lane : GridLane) (mem : Nat → Nat)
-    (lane' : GridLane) (mem' : Nat → Nat) :
+    (lane' : GridLane) (evs : List KernelMemEvent) (mem' : Nat → Nat) :
     gridSingleStep dispatch spaceOf lane mem =
-      some (lane', none, [], mem') →
+      some (lane', none, evs, mem') →
     ∃ (cond : BranchCondition) (thenB elseB : PerfBody) (u : Bool)
       (tail : GridRest),
       lane.rest = ((.branch cond thenB elseB, u) :: tail) := by
