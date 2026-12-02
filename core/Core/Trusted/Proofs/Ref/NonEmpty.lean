@@ -326,8 +326,7 @@ theorem refSatisfyingRunNonTrivial :
         by_cases hoff : off < 1
         · simp only [hoff, ite_true] at hl
           injection hl with h1 h2
-          injection h2 with h3
-          subst h1; subst h3
+          subst h1; subst h2
           omega
         · simp only [hoff, Nat.lt_irrefl, ite_false] at hl
           cases hl
