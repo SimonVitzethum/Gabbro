@@ -467,13 +467,11 @@ theorem pruefeDrops_bedeutet (u : Ast.Unit) (h : pruefeDrops u = true)
     (name : Identifier) (hrec : istRekursiv (ruftAufEinheit u.2) name.val = true) :
     ∃ m : Bool, (∃ id : Identifier, id.val = name.val ∧ (id, m) ∈ fnMass u.2) ∧ m = true := by
   unfold istRekursiv at hrec
-  obtain ⟨kante, hmem, hcond⟩ := List.any_eq_true.mp hrec
-  simp only [Bool.or_eq_true] at hcond
-  obtain ⟨hsrc, -⟩ := hcond
+  obtain ⟨kante, hmem, -⟩ := List.any_eq_true.mp hrec
   obtain ⟨a, b⟩ := kante
-  simp only [beq_iff_eq] at hsrc
-  have hmem' : (a, b) ∈ (ruftAufEinheit u.2) := (List.mem_filter.mp hmem).1
-  cases hsrc
+  obtain ⟨hmem', hfilter⟩ := List.mem_filter.mp hmem
+  have heq : a = name.val := beq_iff_eq.mp hfilter
+  rw [heq] at hmem'
   obtain ⟨id, m, hid, hfnmass⟩ := ruftAuf_quelle u.2 name.val b hmem'
   refine ⟨m, ⟨id, hid, hfnmass⟩, ?_⟩
   have hdrop : dropsGehen u.2 (ruftAufEinheit u.2) = true := h
