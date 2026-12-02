@@ -1247,13 +1247,21 @@ stretch of a context as one indivisible unit (a step is visible only when anothe
 can see it: an access to a cell that was ever shared or an atomic access, synchronisation, the outside,
 authority passing, starting, ending, durability), so the refinement says that every interleaving is
 equivalent to one in which private work runs undivided; B checks hold limits (`HoldWithin`); the guard refuses any inductive relation
-between two values of one type of Core outside the base machines and libAB, whatever its name. Open beside
-`M₀`: the remaining declarations (budgets, limits, labels, outside parties, clearance) come from the
-elaboration of the language and are as faithful as it is; durations are one number per instruction and
-the clock is free, so timing channels through shared microarchitectural state and time isolation are not
-yet claimed; no theorem yet shows that every run of A is an execution of B; the devices are simplified
-programs (the TPM folds by arithmetic, not by a hash) whose protocols are proved only by their structural
-profiles. The compiler and the bridge to
+between two values of one type of Core outside the base machines and libAB, whatever its name. Timing: the duration of an
+instruction depends on the state of its domain's timing cell (`Hw.timingCell`, shared or partitioned by the
+hardware row), every instruction changes that state (`Hw.touch`), and the clock of a time-partitioned domain
+shows its own elapsed time; `cstep_time_isolated` proves for every program that a domain with a timing cell
+of its own is untouched in elapsed time and timing state by every step of another domain and of the
+outside, and where a row shares a timing cell the model shows the channel instead of claiming isolation.
+Devices: the hardware's hash is an instruction (`hash`), the measurement unit folds with it, and the
+translation engine's protocol is proved from its code (`translation_region_guarded`: a region is reached
+only behind a nonzero table entry). A and B agree on what a context loses: a freed or quarantined handle
+leaves the context's handles in A as it does in B. Open beside `M₀`: the remaining declarations (budgets,
+limits, labels, outside parties, clearance) come from the elaboration of the language and are as faithful
+as it is; the theorem that every crash-free run of A, read as events, is an execution of B in the sense of
+`ExecutionOf` (its next step: a reading of A's steps as B's events with answer indices, the runtime axioms
+of B over that reading, and a simulation of each context's thread); protocol theorems for the devices
+beyond the translation engine. The compiler and the bridge to
 machine code are not part of the model.
 
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
