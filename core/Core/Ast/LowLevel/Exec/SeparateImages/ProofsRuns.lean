@@ -104,25 +104,24 @@ theorem sepStep_dispatch_clean : ∀ m device code args fence m' out slot,
     m.exec.writableAlias slot.region = none := by
   intro m device code args fence m' out slot hstep hout hslot
   simp only [sepStep, hslot] at hstep
-  cases hchk : sepDispatchChecks m.dispatch m.slots m.argSigs m.exec m.retired
-      device code args with
-  | false =>
-    simp only [hchk, Bool.not_false, Bool.false_eq_true, reduceIte] at hstep
+  by_cases hchk : sepDispatchChecks m.dispatch m.slots m.argSigs m.exec m.retired
+      device code args = true
+  · simp only [hchk, Bool.not_true, Bool.true_eq_false, reduceIte] at hstep
+    obtain ⟨hadm, _⟩ := Bool.and_eq_true_iff.mp hchk
+    obtain ⟨_, _, hevEq⟩ :=
+      evaluateLaunch_submitted m.dispatch device code args fence 0 hadm
+    simp only [hevEq] at hstep
+    cases hstep
+    exact sepDispatchChecks_clean m.dispatch m.slots m.argSigs m.exec m.retired
+      device code args slot hchk hslot
+  · have hchk' : sepDispatchChecks m.dispatch m.slots m.argSigs m.exec m.retired
+        device code args = false :=
+      Bool.eq_false_iff.mpr hchk
+    simp only [hchk', Bool.not_false, Bool.false_eq_true, reduceIte] at hstep
     have hpair := Option.some_inj.mp hstep
     have ho : out = .elseLaunch := (congrArg Prod.snd hpair).symm
     rw [ho] at hout
     cases hout
-  | true =>
-    simp only [hchk, Bool.not_true, Bool.true_eq_false, reduceIte] at hstep
-    cases hev : evaluateLaunch m.dispatch device code args fence 0 with
-    | none =>
-      simp only [hev] at hstep
-      cases hstep
-    | some _ =>
-      simp only [hev] at hstep
-      cases hstep
-      exact sepDispatchChecks_clean m.dispatch m.slots m.argSigs m.exec m.retired
-        device code args slot hchk hslot
 
 /-- After `unload` no slot of the old code is left behind. -/
 theorem sepStep_unload_removes : ∀ m mod m' out code slot,
@@ -248,9 +247,12 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             · intro mod' region' image' hmem
               simp only [List.mem_cons] at hmem
               rcases hmem with hmem | hmem
-              · have h12 := Prod.mk.injEq.mp hmem
-                have h23 := Prod.mk.injEq.mp h12.2
-                rw [h12.1, h23.1, h23.2]
+              · have h1 : mod' = mod := congrArg Prod.fst hmem
+                have h2 : region' = region :=
+                  congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmem
+                have h3 : image' = image :=
+                  congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmem
+                rw [h1, h2, h3]
                 have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
                     (.published auth pub)).authorities := by
                   have h1 : ((m.exec.revokeAliases region).commit
@@ -283,9 +285,12 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             · intro mod' region' image' hmem
               simp only [List.mem_cons] at hmem
               rcases hmem with hmem | hmem
-              · have h12 := Prod.mk.injEq.mp hmem
-                have h23 := Prod.mk.injEq.mp h12.2
-                rw [h12.1, h23.1, h23.2]
+              · have h1 : mod' = mod := congrArg Prod.fst hmem
+                have h2 : region' = region :=
+                  congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmem
+                have h3 : image' = image :=
+                  congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmem
+                rw [h1, h2, h3]
                 exact hfmt
               · exact hc4 mod' region' image' hmem
           | refusedWritableAlias _ =>
@@ -312,33 +317,31 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
       subst hm
       exact ⟨hc1, hc2, hc3, hc4⟩
     | some _ =>
-      cases hchk : sepDispatchChecks m.dispatch m.slots m.argSigs m.exec m.retired
-          device code args with
-      | false =>
-        simp only [hslot, hchk, Bool.not_false, reduceIte] at hstep
+      by_cases hchk : sepDispatchChecks m.dispatch m.slots m.argSigs m.exec m.retired
+          device code args = true
+      · simp only [hslot, hchk, Bool.not_true, Bool.true_eq_false, reduceIte] at hstep
+        obtain ⟨hadm, _⟩ := Bool.and_eq_true_iff.mp hchk
+        obtain ⟨_, _, hevEq⟩ :=
+          evaluateLaunch_submitted m.dispatch device code args fence 0 hadm
+        simp only [hevEq] at hstep
+        cases hstep
+        exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
+          fun a h s h2 => hc3 a h s h2, fun a b c h => hc4 a b c h⟩
+      · have hchk' : sepDispatchChecks m.dispatch m.slots m.argSigs m.exec m.retired
+            device code args = false :=
+          Bool.eq_false_iff.mpr hchk
+        simp only [hslot, hchk', Bool.not_false, Bool.false_eq_true, reduceIte] at hstep
         have hm : m' = m := (congrArg Prod.fst (Option.some_inj.mp hstep)).symm
         subst hm
         exact ⟨hc1, hc2, hc3, hc4⟩
-      | true =>
-        simp only [hslot, hchk, Bool.not_true, reduceIte] at hstep
-        cases hev : evaluateLaunch m.dispatch device code args fence 0 with
-        | none =>
-          simp only [hev] at hstep
-          cases hstep
-        | some _ =>
-          simp only [hev] at hstep
-          cases hstep
-          exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
-            fun a h s h2 => hc3 a h s h2, fun a b c h => hc4 a b c h⟩
   | fenceDone device =>
     simp only [sepStep] at hstep
-    cases hev : evaluateCompletion m.dispatch device 0 with
-    | none =>
-      simp only [hev] at hstep
-      cases hstep
-    | some (dispatch', _) =>
-      simp only [hev] at hstep
-      cases hstep
+    split at hstep
+    · cases hstep
+    · cases hstep
+      exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
+        fun a h s h2 => hc3 a h s h2, fun a b c h => hc4 a b c h⟩
+    · cases hstep
       exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
         fun a h s h2 => hc3 a h s h2, fun a b c h => hc4 a b c h⟩
   | beginGrace _ _ =>
@@ -432,11 +435,12 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
             rcases hmem with hmem | hmem
-            · simp only [Prod.mk.injEq] at hmem
-              obtain ⟨h1, h2, h3⟩ := hmem
-              subst h1
-              subst h2
-              subst h3
+            · have h1 : mod' = mod := congrArg Prod.fst hmem
+              have h2 : region' = region :=
+                congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmem
+              have h3 : image' = image :=
+                congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmem
+              rw [h1, h2, h3]
               have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
                   (.published auth pub)).authorities := by
                 have h1 : ((m.exec.revokeAliases region).commit
@@ -476,11 +480,12 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
             rcases hmem with hmem | hmem
-            · simp only [Prod.mk.injEq] at hmem
-              obtain ⟨h1, h2, h3⟩ := hmem
-              subst h1
-              subst h2
-              subst h3
+            · have h1 : mod' = mod := congrArg Prod.fst hmem
+              have h2 : region' = region :=
+                congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.1) hmem
+              have h3 : image' = image :=
+                congrArg (fun t : Nat × CodeRegion × ModuleImage => t.2.2) hmem
+              rw [h1, h2, h3]
               exact hfmt
             · simp only [List.mem_filter] at hmem
               exact hc4 mod' region' image' hmem.1
