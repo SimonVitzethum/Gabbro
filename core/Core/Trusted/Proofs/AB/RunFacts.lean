@@ -1,0 +1,83 @@
+module
+
+public import Core.Trusted.Proofs.AB.SimEmit
+
+/-
+  Facts about a whole crash-free code run of A that keeps A's guarantees, for its simulation in B: the first
+  event of a context from a point on, where started and ended contexts come from, and the facts the silent and
+  the event-producing steps of a context need at a point (`TakeFacts`, held handles, `EmitCtx`).
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-- The first event of `c` from `τ` on: no event of `c` lies before it from `τ` on. -/
+theorem evsFrom_head {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size) :
+    ∀ d τ, x.size - τ = d → ∀ p rest, evsFrom x c τ = p :: rest →
+      τ ≤ p.1 ∧ x.event p.1 = some p.2 ∧ p.2.ctx = c ∧ ∀ k e, τ ≤ k → k < p.1 → x.event k = some e → e.ctx ≠ c := by
+  intro d
+  induction d with
+  | zero =>
+    intro τ hd p rest h
+    rw [evsFrom_ge (by omega)] at h
+    cases h
+  | succ d ih =>
+    intro τ hd p rest h
+    have hτ : τ < x.size := by omega
+    cases he : x.event τ with
+    | none =>
+      rw [evsFrom_other (fun e h' => by rw [he] at h'; cases h')] at h
+      obtain ⟨h1, h2, h3, h4⟩ := ih (τ + 1) (by omega) p rest h
+      refine ⟨by omega, h2, h3, fun k e hk1 hk2 hk => ?_⟩
+      rcases Nat.eq_or_lt_of_le hk1 with heq | hlt
+      · rw [← heq, he] at hk
+        cases hk
+      · exact h4 k e hlt hk2 hk
+    | some e =>
+      by_cases hc : e.ctx = c
+      · rw [evsFrom_mine hτ he hc] at h
+        cases h
+        exact ⟨Nat.le_refl _, he, hc, fun k e' hk1 hk2 _ => absurd hk2 (by omega)⟩
+      · rw [evsFrom_other (fun e' h' => by rw [he] at h'; cases h'; exact hc)] at h
+        obtain ⟨h1, h2, h3, h4⟩ := ih (τ + 1) (by omega) p rest h
+        refine ⟨by omega, h2, h3, fun k e' hk1 hk2 hk => ?_⟩
+        rcases Nat.eq_or_lt_of_le hk1 with heq | hlt
+        · rw [← heq, he] at hk
+          cases hk
+          exact hc
+        · exact h4 k e' hlt hk2 hk
+
+/-- A started context other than `0` was spawned by an earlier step. -/
+theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 0) :
+    ∀ n, n ≤ run.length → ((State.empty dom).after (run.take n)).started c = true →
+      ∃ k c0 d, k < n ∧ run[k]? = some (.spawn c0 c d) := by
+  intro n
+  induction n with
+  | zero =>
+    intro _ h
+    have : decide (c = 0) = true := h
+    exact absurd (decide_eq_true_iff.mp this) hc
+  | succ n ih =>
+    intro hn h
+    have hnl : n < run.length := by omega
+    rw [after_succ _ run hnl] at h
+    cases hr : run[n] with
+    | spawn c0 c' d =>
+      by_cases hcc : c = c'
+      · subst hcc
+        exact ⟨n, c0, d, by omega, by rw [List.getElem?_eq_getElem hnl, hr]⟩
+      · rw [hr] at h
+        have h' : (if c = c' then true else ((State.empty dom).after (run.take n)).started c) = true := h
+        rw [if_neg hcc] at h'
+        obtain ⟨k, c1, d1, hk, hrk⟩ := ih (by omega) h'
+        exact ⟨k, c1, d1, by omega, hrk⟩
+    | _ =>
+      rw [hr] at h
+      obtain ⟨k, c1, d1, hk, hrk⟩ := ih (by omega) h
+      exact ⟨k, c1, d1, by omega, hrk⟩
+
+end Gabbro.Core.AB
