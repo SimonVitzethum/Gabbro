@@ -36,19 +36,19 @@ def demoCap0 : Cap := { loc := demoObj, gen := 0, write := true }
 def demoCap1 : Cap := { loc := demoObj, gen := 1, write := true }
 
 def demoCell0 : Cell :=
-  { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live }
+  { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := SlotWortLayout, exec := false }
 def demoCellF : Cell :=
-  { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .freed }
+  { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .freed, layout := SlotWortLayout, exec := false }
 def demoCell1 : Cell :=
-  { size := 1, owner := 0, gen := 1, label := 0, kind := .data, purpose := 0, state := .live }
+  { size := 1, owner := 0, gen := 1, label := 0, kind := .data, purpose := 0, state := .live, layout := SlotWortLayout, exec := false }
 
 /-- A concrete read event at the demo object. -/
-def demoLesen : Event := ⟨0, .read, demoObj, .na, 0, none⟩
+def demoLesen : Event := ⟨0, .read, demoObj, .na, 0, none, 1, 0⟩
 
-def imgA0 : Step := .alloc 0 demoObj 1 0 .data 0 0
+def imgA0 : Step := .alloc 0 demoObj 1 0 .data 0 0 SlotWortLayout false
 def imgR0 : Step := .access 0 demoCap0 demoLesen none 0
 def imgF0 : Step := .free 0 demoCap0 0
-def imgA1 : Step := .alloc 0 demoObj 1 0 .data 0 0
+def imgA1 : Step := .alloc 0 demoObj 1 0 .data 0 0 SlotWortLayout false
 def imgR1 : Step := .access 0 demoCap1 demoLesen none 0
 
 /-- Open demo carrier. -/
@@ -107,10 +107,20 @@ theorem hc4 : s4.cells demoObj = some demoCell1 := rfl
 
 theorem eSafe0 : memorySafeAt s0 imgA0 := by
   simp only [imgA0, memorySafeAt]
-  intro b cell hcell hne
-  have hempty : s0.cells b = none := rfl
-  rw [hempty] at hcell
-  cases hcell
+  refine ⟨?_, ?_⟩
+  · intro b cell hcell hne
+    have hempty : s0.cells b = none := rfl
+    rw [hempty] at hcell
+    cases hcell
+  · intro off ty w hlay
+    have hlay' : (if off = (0 : Nat) then (some (0, 1) : Option (Nat × Nat)) else none) = some (ty, w) := hlay
+    split at hlay'
+    · next heq =>
+      cases hlay'
+      subst heq
+      omega
+    · next _ =>
+      cases hlay'
 
 theorem eSafe1 : memorySafeAt s1 imgR0 := by
   have hle' : (demoCap0).loc ≤ demoLesen.loc := Nat.le_refl _
@@ -118,7 +128,9 @@ theorem eSafe1 : memorySafeAt s1 imgR0 := by
   have himp' : demoLesen.kind.writes = true → (demoCap0).write = true := fun _ => rfl
   have hgen' : demoCap0.gen = demoCell0.gen := rfl
   have hlive' : demoCell0.state = CellState.live := rfl
-  exact ⟨⟨hm1, demoCell0, hc1, hlive', hgen'⟩, demoCell0, hc1, hle', hlt', himp'⟩
+  have hlayMatch : demoCell0.layout (demoLesen.loc - demoCap0.loc) = some (demoLesen.ty, demoLesen.width) := rfl
+  have hexecOff : demoLesen.kind.writes = true → demoCell0.exec = false := fun _ => rfl
+  exact ⟨⟨hm1, demoCell0, hc1, hlive', hgen'⟩, demoCell0, hc1, hle', hlt', himp', hlayMatch, hexecOff⟩
 
 theorem eSafe2 : memorySafeAt s2 imgF0 := by
   have hgen' : demoCap0.gen = demoCell0.gen := rfl
@@ -127,19 +139,29 @@ theorem eSafe2 : memorySafeAt s2 imgF0 := by
 
 theorem eSafe3 : memorySafeAt s3 imgA1 := by
   simp only [imgA1, memorySafeAt]
-  intro b cell hcell hne
-  by_cases heq : b = demoObj
-  · subst heq
-    have hceq : cell = demoCellF := Option.some.inj (hcell.symm.trans hc3)
-    subst hceq
-    exact (hne rfl).elim
-  · have e3 : s3.cells b = (if b = demoObj then (s2.cells demoObj).map (fun cell => { cell with state := CellState.freed }) else s2.cells b) := rfl
-    rw [e3, if_neg heq] at hcell
-    have e2 : s2.cells b = s1.cells b := rfl
-    rw [e2] at hcell
-    have e1 : s1.cells b = (if b = demoObj then some demoCell0 else none) := rfl
-    rw [e1, if_neg heq] at hcell
-    cases hcell
+  refine ⟨?_, ?_⟩
+  · intro b cell hcell hne
+    by_cases heq : b = demoObj
+    · subst heq
+      have hceq : cell = demoCellF := Option.some.inj (hcell.symm.trans hc3)
+      subst hceq
+      exact (hne rfl).elim
+    · have e3 : s3.cells b = (if b = demoObj then (s2.cells demoObj).map (fun cell => { cell with state := CellState.freed }) else s2.cells b) := rfl
+      rw [e3, if_neg heq] at hcell
+      have e2 : s2.cells b = s1.cells b := rfl
+      rw [e2] at hcell
+      have e1 : s1.cells b = (if b = demoObj then some demoCell0 else none) := rfl
+      rw [e1, if_neg heq] at hcell
+      cases hcell
+  · intro off ty w hlay
+    have hlay' : (if off = (0 : Nat) then (some (0, 1) : Option (Nat × Nat)) else none) = some (ty, w) := hlay
+    split at hlay'
+    · next heq =>
+      cases hlay'
+      subst heq
+      omega
+    · next _ =>
+      cases hlay'
 
 theorem eSafe4 : memorySafeAt s4 imgR1 := by
   have hle' : (demoCap1).loc ≤ demoLesen.loc := Nat.le_refl _
@@ -147,7 +169,9 @@ theorem eSafe4 : memorySafeAt s4 imgR1 := by
   have himp' : demoLesen.kind.writes = true → (demoCap1).write = true := fun _ => rfl
   have hgen' : demoCap1.gen = demoCell1.gen := rfl
   have hlive' : demoCell1.state = CellState.live := rfl
-  exact ⟨⟨hm4, demoCell1, hc4, hlive', hgen'⟩, demoCell1, hc4, hle', hlt', himp'⟩
+  have hlayMatch : demoCell1.layout (demoLesen.loc - demoCap1.loc) = some (demoLesen.ty, demoLesen.width) := rfl
+  have hexecOff : demoLesen.kind.writes = true → demoCell1.exec = false := fun _ => rfl
+  exact ⟨⟨hm4, demoCell1, hc4, hlive', hgen'⟩, demoCell1, hc4, hle', hlt', himp', hlayMatch, hexecOff⟩
 
 /-- Jointly satisfiable: free slot `0`, reallocate it after the counter reset and reuse the
     cell — every image step is memory-safe. -/
