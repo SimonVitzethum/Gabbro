@@ -20,8 +20,16 @@ over machine primitives, independently of the error marks, so an error class nob
 stops, internal state changes and authority effects — an unauthorised internal write that is undone before any
 output is an error too. The promise is over the modelled machine of `core/`, built fresh and independent of the
 frozen model, which has no counterpart in the proof (new low-level forms have no G counterpart; after B6/C9 the image). The
-user is not a premise. Hardware enters only as catalogue rows. Everything in this promise is derived through two bridges from the machine of `core/` to two small,
-independent base machines (§7.1).
+user is not a premise. Hardware enters only as catalogue rows. Every guarantee in this promise is a leg of two small, independent base machines, stated directly over the
+reference steps the machine of `core/` emits (§7.1, §8.4).
+
+**Every error is a defect of the language.** A violation that a run of an accepted program can show — of a
+property of §2.2, of a leg, of a declared contract, invariant or bound — is a defect of the model, the checker or
+the compiler. It is never intended behaviour and never the program's logic, and it is never recorded as an
+accepted gap: the checker refuses such programs, and the model makes every such violation visible to the goal, so
+that a defect leaves the goal unprovable instead of hidden (§8.1 item 4, §8.3). The program's logic is what `I`
+allows and what the program declares beyond the language; a result the language defines (the `else` of a full
+region, a refused outside answer) is not an error.
 
 **The checker decides everything that can be written.** Every clause a program can write lies in a decidable
 clause language, and the checker decides it completely: a true clause is accepted, a false one is refused with a
@@ -266,8 +274,9 @@ and a pinned lemma proves that every step violating them is an error step of `Im
 meaning, in the refinement, in the implementation rules or in the error marks cannot hide a violation. They hold
 on EVERY run, fair or not, and follow from `Local` alone:
 - `MemorySafe`: every memory access is to an allocated, live (current generation), in-extent location through
-  a handle the acting context holds with the needed right; no release of a released or foreign object; no
-  integer becomes an address.
+  a handle the acting context holds with the needed right, with the type and width of the layout that
+  generation was allocated for; no write to executable code; no release of a released or foreign object; no
+  integer becomes an address. Every releasable slot, frame and scope region is an allocation of its own (§8.3).
 - `InvariantsPreserved`: every declared invariant (type, lock-protected, module, loop) holds at every cut at which
   no context is inside a writer of it, at every release and at every acquisition of its lock.
 - `RaceFree`: in the run's RC11 graph every two conflicting accesses (same location, one a write, one
@@ -849,13 +858,12 @@ imports nothing but itself and Mathlib/Init, uses only Lean's three standard axi
 A and B are written independently so that a mistake in one is not repeated in the other.
 A and B are small, safe abstractions — at most an abstract CPU (contexts, cells with handles, accesses and fences,
 locks, questions and answers, domains, a clock, durations, keys and nonces) — with nothing low-level and nothing
-that is program logic in them. The machine of the language is the model of `core/`; two bridges, each proved
-once, relate it to the bases: every run of an accepted program, abstracted to the reference steps it performs, is
-a run of A (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`, stated over the
-reference run that exactly this run emits) and, read as events, a consistent execution of B. The abstraction is
-total on memory, authority and outside effects, so an error of the language shows as a broken guarantee in the
-small bases. Bases, abstraction and bridges are finished once and then pinned by hash; a change is red until a
-deliberate re-pin. The goal theorems are derived from the bridges. `dokumente/PLAN-TRUSTED-BASE.md` holds the
+that is program logic in them. The machine of the language is the model of `core/`; it carries the reference state and every step emits
+and applies its reference steps, so every run of an accepted program is, by construction, a run of A (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`, stated over the
+reference run that exactly this run emits) and, read as events, a consistent execution of B. The completeness theorem
+(§8.4) makes the emission total on everything a guarantee speaks about, so an error of the language shows as a
+broken guarantee in the small bases. Bases and the completeness theorem are finished once and then pinned by hash;
+a change is red until a deliberate re-pin. The goal theorems are the legs of the bases (§8.4). `dokumente/PLAN-TRUSTED-BASE.md` holds the
 order of the work.
 
 ## 8. Building `core/` — the plan
@@ -882,10 +890,10 @@ The model is built FRESH in the package `core/`, not by migrating `grammatik/`. 
 | **M3 Memory model** | RC11 with truly SC `seq_cst`, `po ∪ rf` acyclic, DRF-SC, the operational graph machine (sound and complete), the axiomatic hardware models x86-TSO, AArch64 and RVWMO taken from their published definitions as hardware rows with the lowering of RC11 to each proved sound (the same mappings the compiler uses, so an error in RC11 or in a hardware model shows as a failed lowering proof), the allowed and forbidden outcomes of the published litmus suites as theorems, the sink and append lemmas, ported from `grammatik/Grammatik/Speichermodell/RC11/` and the branch `agent/s5b-w`; an event type that the machines of M4 and `I` both produce | M0 | 25 000–65 000 |
 | **M4 Machines and `I`** | constructor-independent foundations of the implementation machine and of `I` (§3.4, §3.5): the base calculus `Base` (§3.1) with its `Impl` rules, its second semantics `Den` and `impl_den`; the instruction machine as implementation layer with `exec_refines_base`; states, contexts, events over M3, units at proved linearisation points with their mover obligations, the generic derivation of `I` from `Impl` (whole error-free units), the error steps of `Impl`, lock owners with queue and hand-off, the delay rule, authority and lifetime, the pinned outcome type, `I.Determined`, `I.Progress`; the state contains the low-level concepts from the start (per-core state, privilege, active space, masks, interrupt and NMI preemption, devices, DMA and guests as outside with typestates, catalogue events); statements such as `start`/`child` become real when their constructors enter in M6 | M2, M3 | 41 000–105 000 |
 | **M10 Outside rule** | the foundation of §4: transitive outside provenance, validity at commit, the catalogue admission rule, device typestates; `HardwareCore` and the arbitrary outside party of §2.4 with its boundary obligations (B31) | M2, M4 | 16 000–42 000 |
-| **M5 Acceptance** | `Accepted` over every configuration (§3.2, B39): the clause language with its decision procedures (proved complete for every clause kind), the verification-condition calculus over `I` with its soundness theorem, the pinned table of partial operations decided as obligations, lock and wait ranks, the whitelist guard | M4, M10 | 35 000–92 000 |
-| **M6 Existing forms** | every form of the existing language, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples) and P1 (aggregates by value, in-place construction), each constructor in ONE guarded commit with its complete registry entry of §6.5 (surface constructors: `Parse`, the translation into `Base`, `Realises`, `Local` and `_satisfiable`; a base construct the form needs and `Base` lacks enters with its `Impl` rule, error steps, unit decomposition, mover proofs, `Den` clause and preservation); `Denotes`, `elab_sound`, `elab_complete`, both round trips | M1, M4, M5, M10 | 30 000–80 000 |
+| **M5 Acceptance** | `Accepted` over every configuration (§3.2, B39): the clause language with its decision procedures (proved complete for every clause kind), the verification-condition calculus over `I` with its soundness theorem, the pinned table of partial operations decided as obligations, lock and wait ranks, the whitelist guard, the conformance of function values and its indirect-call rule (§8.2) | M4, M10 | 35 000–92 000 |
+| **M6 Existing forms** | every form of the existing language, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples) and P1 (aggregates by value, in-place construction), function-value types with contracts and the indirect call (§8.2), each constructor in ONE guarded commit with its complete registry entry of §6.5 (surface constructors: `Parse`, the translation into `Base`, `Realises`, `Local` and `_satisfiable`; a base construct the form needs and `Base` lacks enters with its `Impl` rule, error steps, unit decomposition, mover proofs, `Den` clause and preservation); `Denotes`, `elab_sound`, `elab_complete`, both round trips | M1, M4, M5, M10 | 30 000–80 000 |
 | **M6F Further forms** | the same for async (`async fn`, `.await`, `join`, executor; PLAN S8) with complete registry entries (M8 proves their progress after M7 closes), statically checked internal state (PLAN S9), scope regions (PLAN S10), index types bound to their collection and the iteration forms that produce them (PLAN U2), plain payloads of `publish`/`awaits` (B12), invariants inside a running writer (B14), isolation in `I`'s authority (B18), the protection forms of §2.5 with their `else fault` channels (B32), protocols and session-typed channels with `gabbro_compose` (B34), deterministic parallel blocks with `gabbro_deterministic` (B35), the key and nonce types of cryptographic hygiene (B36) | M6 | 79 000–206 000 |
-| **M6L Low-level forms** | the same for every low-level form of LOW-LEVEL-SYNTAX-PLAN §4 (rows L0–L18 of PLAN-COMPILER-READY) — outside-interface forms (firmware, OS and device services) select pinned catalogue rows by name, and the selected row supplies the service contract; a program never writes one; done also requires the cross-constructor theorems of the L rows — isolation, TLB shootdown, DMA through the IOMMU and through `dma` values with quarantine, the linking theorem for genuine modules loaded, updated (B30) and unloaded at run time, the re-arrangement of the program's own code at run time (C14), the boot hand-off chain from 16 bit, `measure` and `attest` with `gabbro_attested` (B37); for timed low-level forms (L18) M6L delivers the time semantics and its local preservation, and their numeric upper bounds close in M9 with B19 | M6 | 265 000–670 000 |
+| **M6L Low-level forms** | the same for every low-level form of LOW-LEVEL-SYNTAX-PLAN §4 (rows L0–L18 of PLAN-COMPILER-READY) — outside-interface forms (firmware, OS and device services) select pinned catalogue rows by name, and the selected row supplies the service contract; a program never writes one; done also requires the cross-constructor theorems of the L rows — isolation, TLB shootdown, DMA through the IOMMU and through `dma` values with quarantine, the linking theorem for genuine modules loaded, updated (B30) and unloaded at run time against interfaces with contracts (§8.2), the re-arrangement of the program's own code at run time (C14), the boot hand-off chain from 16 bit, `measure` and `attest` with `gabbro_attested` (B37); for timed low-level forms (L18) M6L delivers the time semantics and its local preservation, and their numeric upper bounds close in M9 with B19 | M6 | 265 000–670 000 |
 | **M6A Accelerator forms** | the same for every accelerator form of LOW-LEVEL-SYNTAX-PLAN §4.20 (row L19): accelerators as device values with their rows (execution of lanes, groups and subgroups, memory spaces, a scoped extension of RC11 with DRF-SC per scope, the accelerator's MMU and its page-table format), kernel functions, `group` memory, barriers in uniform control flow, scoped atomics, the matrix, ray tracing and texture cells, `accel_code<K>`, `kernel_args<K>` and `accel<r>` with the typed dispatch layouts the driver writes, completion as a checked device answer with `else hung`, quarantine and reset; done also requires the cross-constructor theorems — isolation through the accelerator's space or the IOMMU, race freedom of kernels from decided disjointness, cost and time bounds of kernels (B33) | M6L, M3 | 60 000–160 000 |
 | **M7 Refinement** | `Sim` of §3.6 for every run, proved as the generic reduction theorem; STARTS on M4 from the S7 prototype (`grammatik/Grammatik/Zielsatz/Ideal/Prototyp/`, ported) and grows with every form; CLOSES only with the cases of M6F, M6L and M6A (the acceptance case `flush`; linearisability of lock-free structures, B20) and the missing legs (B10); `Sim` covers crash points and the recovery continuation generically from M4 on, and M9 re-closes `Sim` for the persistence forms of B22 | starts M4; closes M6, M6F, M6L, M6A | 48 000–125 000 |
 | **M7S Safety theorems** | the six properties of §2.2 defined over the implementation machine, M3 and M10 (defined on M4/M10, before the forms enter), their refutability `SafetyNonEmpty`, and the generic proof of each, leak freedom (B27) and cryptographic hygiene (B36) included, and the confinement of components (`gabbro_confined`, B42), the trusted vocabulary `Ref` with `toRef` and `impl_refines_ref`, the textbook implications and `ConjunctNonEmpty` (§2.7, B45), from the per-form obligations; every M6/M6F/M6L constructor discharges them with its registry entry; `gabbro_safety` is stated in M12 | M4, M5, M10; closes with M7 | 30 000–76 000 |
@@ -905,6 +913,195 @@ a code check of §2.5), and the same for every accelerator image (C12) — for E
 alone does not pass it.
 
 There is no step M11: no transport from `grammatik/` to `core/` exists, and no step depends on one.
+
+### 8.1 One machine
+
+Every form of the language has its meaning in ONE machine: the model machine (`Maschine.Zustand`, `Befehl`, the
+step relation of `Maschine/`). No form has a state or a step relation beside it. Today the low-level and
+accelerator layer (`Ast/LowLevel`, about 70 000 lines: memory spaces, guests, IOMMU, DMA and loans, execution
+frames, traps and worlds, module loading and images, accelerator dispatch, kernel grids, rendering and ray tracing)
+and some aggregate forms (protocol channels, the async executor, parallel blocks) run on machines of their own;
+the goal theorem does not see them, so a refusal the checker misses there (for example a data race inside an
+accepted kernel) escapes every leg. The step **MK-22 One machine** removes that layer of side machines:
+
+1. **State.** The low-level state enters `Zustand` as components of the one state (memory spaces and guests,
+   devices with IOMMU and loans, execution frames, traps and worlds, loaded modules and images, accelerator spaces,
+   dispatch and grids); accelerator lanes and device engines are contexts of the machine, scheduled like threads.
+2. **Steps.** Every low-level operation is an instruction of `Befehl` whose rule is the existing operation lifted
+   onto the one state; a side step relation remains only as a lemma about that rule, never as a definition of
+   meaning. Every memory access of an operation — CPU, device, DMA or lane — is an event of the one memory graph,
+   so race freedom, memory safety, isolation and information flow range over it.
+3. **Meaning only through elaboration.** The meaning of a unit is the code its elaboration produces and nothing
+   else. Elaboration is total on checked units, and every constructor elaborates into at least one instruction whose
+   rule acts on the state (`ElabNonInertAussage`, one registry duty per constructor). A form without a rule of the
+   one machine cannot be accepted.
+4. **The goal catches what the checker misses.** The goal's legs range over every event of every run of the one
+   machine, and every event — lanes and devices included — is a reference step read as an event of B (§8.4). An accepted form whose
+   runs violate a leg therefore makes the goal unprovable; it is never silently outside it. The non-degeneracy of
+   every form (`_erfuellbar` over an accepted unit that uses it, in a run of the one machine) makes a form that is
+   not connected visible as a missing duty.
+5. **Guard.** §6 gains the rule: outside `Maschine/` and `Ast/Semantik/Runtime/` no definition introduces a state
+   type or a step relation of a language form, and no `…Aussage` about a form quantifies over anything but runs of
+   the one machine.
+
+MK-22 runs beside M6L/M6A, subsystem by subsystem (memory, devices, execution, modules, accelerators, aggregates);
+each subsystem is merged when its operations are instructions, its statements are restated over runs of the one
+machine, and its side machine is deleted.
+
+### 8.2 Contracts on function values and module interfaces
+
+A call whose callee is a value — a function value stored in data, a callback, the entry of a loaded module — is
+checked against the contract of the value's TYPE, and the checker decides that every function that becomes such a
+value fulfils it. No contract crosses an indirect call unchecked, and no property after one is left to program
+logic when the type states it.
+
+1. **Type.** A function-value type carries its signature (parameters, result, reason channel), `effects`, `costs`
+   and a contract: `requires` over its parameters and `ensures` over its parameters and result, in the clause
+   language of M5. A missing clause is `true`; nothing is derived.
+2. **Conformance, decided.** `&f` (and every export of a module against an interface, item 5) is accepted exactly
+   when the signatures fit, `effects(f) ⊆ effects(T)`, `costs(f) ≤ costs(T)`, `requires(T) ⇒ requires(f)` and
+   `requires(T) ∧ ensures(f) ⇒ ensures(T)`, the two implications decided by the clause decision procedure of M5
+   (complete for the fragment), not by syntactic inclusion of conjuncts. The same relation decides `spec`/`impl`
+   and `dyn` conformance; there is one conformance relation in `core/`.
+3. **Call.** At an indirect call the verification-condition calculus takes the obligation `requires(T)` at the
+   arguments and the assumption `ensures(T)` at the result from the type of the callee expression — never from the
+   enclosing function's contract. The value of a function-value type in the model is a function of the unit or of a
+   loaded module together with its decided conformance, so the call rule of the one machine (§8.1) proves: the
+   callee starts in a state satisfying its own `requires`, and the caller resumes in a state satisfying
+   `ensures(T)`.
+4. **What still does not cross.** A function whose contract needs a held lock or an interrupt context is not a
+   value (refused, as today); lock ranks cross only a module interface (item 5). Everything else of the callee —
+   memory safety, race freedom, effects, costs, isolation, flows — holds as for a direct call.
+5. **Module interfaces.** An interface of LOW-LEVEL-SYNTAX-PLAN §4.9 lists for every export a function-value type
+   (item 1) and its lock rank, and the invariants and the regions and device values that cross it. A module is
+   accepted against the interface only if every export conforms by item 2; the loading program is accepted against
+   the interface's types alone. The linking theorem of M6L states, for every load, update (B30) and unload order of
+   genuine modules: every call into a loaded export satisfies the interface contract of item 3, so the host's
+   guarantees and the contracts it relies on hold whichever conforming module is loaded. `Genuine` stays the one
+   premise about the module's bytes (§2.1).
+6. **Non-degeneracy.** One `_erfuellbar` lemma per bundle: an accepted unit with a function value whose `requires`
+   and `ensures` are not `true`, stored in data and called indirectly; a module plan whose interface carries such a
+   contract and a host that calls it. A second lemma shows the decision is not vacuous: a unit in which `&f` would
+   need an implication that fails is refused.
+
+Placement: items 2 and 3 enter with M5 (the decision and the call rule of the calculus), items 1 and 3 with M6 (the
+type and the indirect call as constructors, added at the END of their inductives), item 5 with M6L and the modules
+subsystem of MK-22, item 6 with each. The meaning of the goal statement does not change: its legs already range
+over indirect calls; the change makes more programs carry checked contracts. The lines are counted in M5, M6 and
+M6L.
+
+### 8.3 No memory error escapes the goal
+
+`MemorySafe` (§2.2) speaks of allocations: an access goes through a held handle of the current generation of a live
+cell, inside its extent, and nothing freed is used again. That promise reaches exactly as far as the allocations
+and accesses the realization reports to `Ref`. Anything the language can release, reinterpret or reach below that
+granularity would be invisible to the leg, and a checker that let such a use through would leave `gabbro_safety`
+provable, against §8.1 item 4. Therefore every class of memory error is a violation of a `Ref` property, and the
+model reports at the granularity the language offers:
+
+1. **Slots are cells.** Every carrier slot that can be released is its own allocation in `Ref`: `alloc` and a
+   generated `insert` report `Ref.Step.alloc` with a fresh generation; `free A[i]`, a generated `remove` and `reset`
+   (for every slot of the ending generation) report `Ref.Step.free` of that slot's handle; every read or write
+   through an index or a pointer into the slot reports `Ref.Step.access` through that handle. A busy mark that is
+   only a ghost and steers no step is no release; the substrate's `free` and `reset` (MK-09) become these events.
+2. **Indices and pointers carry their generation.** An index or pointer value into a carrier with releases is
+   bound to the generation of the slot it was produced for (a ghost, no run-time word). The checker decides that no
+   index or pointer outlives its slot — the static death of `free` (`N586`), staleness after `reset` (`N211`), the
+   same rule for a generated `remove`, across function boundaries and through aliases; a use it cannot place is
+   refused — and the realization maps the value to the slot's handle, so a stale use the checker missed is a
+   `MemorySafe` violation.
+3. **Frames and scope regions are cells.** A call frame and a scope region (PLAN S10) are allocations; leaving the
+   function or the block (every exit) reports `Ref.Step.free`. No handle, index or pointer into them survives the
+   exit: the checker refuses every escape. The stack depth is decided (B9) and the frames of an accepted program fit
+   their declared stack, so an overflow is no run of an accepted program.
+4. **Carriers without releases.** A table whose `ops` release nothing keeps every slot live for the table's
+   lifetime; storing new content into a slot is an ordinary write to live memory. The language offers no way to
+   release memory outside items 1–3, the release of a region (`Ref.Step.free`) and the quarantine of §2.2.
+5. **Typed memory.** A `Ref` cell carries the layout its allocation was made for, and an access carries the type
+   and width it reads or writes at its offset; `memorySafeAt` requires them to match the layout of the live
+   generation. Reading a variant's payload under another case, a slot under a foreign type, or one location with
+   accesses of different widths is a `MemorySafe` violation; a checked decoding (a `format` view, L3) is the only way
+   to read bytes as a type, and it is an access of that type.
+6. **No undefined contents.** A `Ref` allocation starts zero; the model machine matches it: a read of a slot or
+   region before its first write observes zero or is an error step of `Impl`, never an arbitrary value.
+7. **Code is not data.** An executable region is a cell of its own kind: while it is executable no context holds a
+   write handle to it (`make executable` revokes them first, LOW-LEVEL-SYNTAX-PLAN §4.9), and `memorySafeAt` refuses
+   a write through any handle to it.
+8. **Every accessor is seen.** CPU, device, DMA and accelerator lane accesses are events of the one memory graph
+   (§8.1), each through a handle of the actor that holds it; memory from outside enters as a region with its
+   extent, never from a number.
+9. **No distinctness assumption.** A function that relies on two of its pointer parameters being distinct states
+   it as a `requires`, decided at every call, across a link included (§8.2); without it a writable pair with a
+   possibly shared root is refused. `noalias` is emitted only from decided facts.
+10. **Non-degeneracy.** For each item an `_erfuellbar` lemma (an accepted unit that uses the form — frees and
+    reallocates a slot, leaves a scope region, decodes bytes, publishes code — with `MemorySafe` holding) and a
+    `_nichtTrivial` lemma (a run of the one machine that makes the error — a stale index, an escaped frame pointer,
+    a read under a foreign type, a write to executable code — violates `MemorySafe`; only the checker excludes it).
+
+Placement: items 1, 3 and 6 with the carrier and region substrate in M6/M6F and the memory subsystem of MK-22;
+item 2 and 9 with M5 (the decisions) and M6 (index and pointer types, U2); item 5 in the trusted vocabulary
+(`Ref.Cell` gains the layout, the access its type and width; `Core/Trusted` stays Mathlib-only) with its counterpart in
+the axiomatic base machine; items 7 and 8 with M6L and MK-22; item 10 with each. `MemorySafe` keeps its name and
+role; its reach grows to every slot, frame, type and accessor.
+
+### 8.4 The legs — one basis for every goal theorem, and nothing beside it
+
+Every guarantee of every goal theorem is built on ONE small, pinned set of legs, and nothing in `core/` can act
+outside them. A guarantee defined anywhere else, or a state change no leg sees, is a defect (§1).
+
+1. **The legs.** The legs are the guarantees of the two base machines (PLAN-TRUSTED-BASE §3: memory safety with
+   disjoint allocations, race freedom, no stale check, no leak, confinement, rights only shrink, lock discipline,
+   answer provenance, constant-time comparison, no downward flow, cryptographic hygiene, erasure, budgets, order
+   obligations, crash consistency, noninterference and time isolation), extended by the three that are missing
+   there:
+   - **typed memory** — a cell carries its layout, an access its type and width, and they match (§8.3 item 5);
+   - **declared clauses** — every `requires`, `ensures`, invariant (type, module, lock-protected, loop) holds at
+     each point where the language says it must: entry, exit, every cut outside its writers, every release and
+     acquisition of its lock, every loop head. A clause is reported at its point with its value, the value being
+     the denotation of the declared clause in the state (counted text of the abstraction);
+   - **bounds** — cost, time, stack, memory and hold time of every declared bound, measured from the state
+     (frames and cells of §8.3, the charged durations), never from a list the elaboration may leave empty.
+   Each new leg is one guarantee of A and one of B, with a refutation and an independence theorem like the
+   others (PLAN-TRUSTED-BASE §2).
+2. **The model states the same legs directly — no bridge in between.** The one machine (§8.1) carries the
+   reference state as a component of `Zustand`, and every step's trace consists of reference steps (`Ref.Step`)
+   that the step rule itself emits and applies (`Step.apply`). The safety properties of §2.2 (`Speichersicher`,
+   `Rennfrei`, `InvariantenErhalten`, `ToctouFrei`), `ImSchranken`, `Nichtinterferent` and every leg of
+   `GoalLegs` ARE the legs of the trusted base applied to the reference run a machine run emits:
+   `RunGuarantees` for A and, through the generic reading `Trusted/Reading`, `Consistent` for B. There is no
+   second definition of a guarantee in `core/Core/Sicherheit` or `core/Core/Beobachtung` and no bridge to prove
+   afterwards: `Simulates` holds by construction, and a model that breaks a leg fails the goal theorem itself.
+   `R₀`, `S₀` and `GabbroSicherheitForm` name the legs.
+3. **Nothing bypasses them — the completeness theorem.** A pinned view `Geschuetzt` of the machine state, defined
+   from `Zustand` alone, contains every component a guarantee speaks about: memory contents, life and generation
+   of every object, holdings and rights, the outside history, locks, clocks and charged durations, flow labels,
+   durability, the code position of every context with the clauses due there, and the whole low-level component
+   of §8.1 (address spaces and guests, devices with IOMMU and loans, execution frames, traps and worlds, modules
+   and images, accelerator spaces, dispatch and grids). The theorem `MeldungVollstaendigAussage`: `Geschuetzt` is
+   a function of the reference state component, and every step changes it exactly as the reference steps it
+   emits do — a step that emits none leaves it unchanged. So no instruction, form, device, lane or environment
+   step can change anything a guarantee speaks about without a reference step every leg sees. The components of
+   `Zustand` outside `Geschuetzt` (program counter, temporaries of a frame) are a pinned list; a new component of
+   `Zustand` that is placed on neither side is refused by the guard of §6.
+4. **Every form reports.** The registry duty of every constructor (§6.5) gains its part of item 3: the rule of
+   its instruction emits the reference steps for every change of `Geschuetzt` it makes. `Realization.NonVacuous`
+   is strengthened accordingly: besides one occurrence per step kind, every form of the inventory occurs in an
+   accepted unit whose run emits its steps.
+5. **Elaboration carries everything declared.** `Bezeichnet a E` puts every clause, invariant (with its lock
+   scope) and bound written in `a` into `E`; the frame `R₀` never elaborates with empty clause lists, empty bounds
+   or empty mark stands. A form that declares something the model cannot yet carry is refused. The checker decides
+   over the same `E` the goal speaks about (there is no second unit with the declarations beside it).
+6. **Guard.** §6 gains the rule: a definition of a guarantee (a `Prop` over runs that a goal theorem uses) is
+   either a leg of the trusted base or the reading of one over the abstraction; the dependency closure of every
+   goal theorem reaches the legs, and no goal statement names `Sicherheit.*` or `Beobachtung.*` definitions that
+   are not readings of legs.
+
+Placement: item 1 in the trusted base (PLAN-TRUSTED-BASE §4, new step); items 2 and 3 with MK-22, subsystem by
+subsystem — the reference state enters `Zustand` and each subsystem's steps emit reference steps as they move onto
+the one machine (PLAN-TRUSTED-BASE §4 steps 6–7); item 4 with every constructor
+(M6, M6F, M6L, M6A); item 5 with M5/M6 and MK-21; item 6 in M0's guards. Until item 2 is done, every property of
+`core/Core/Sicherheit` and `core/Core/Beobachtung` is reviewed against the legs: a property that is empty where
+its leg is not (the audit of §8.3 and the empty lists of item 5) is repaired at once.
 
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every

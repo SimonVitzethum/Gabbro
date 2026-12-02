@@ -237,9 +237,9 @@ let a = Shape::area(c);                       // T from the argument; explicit: 
 **Conformance** (decidable, a Bool of the checker; the same rule serves `dyn` and O43):
 
 - after substituting the instance (types and effect arguments) into the spec function:
-  every conjunct of `requires(impl)` occurs in `requires(spec)` (the impl asks for no more), and every
-  conjunct of `ensures(spec)` occurs in `ensures(impl)` (the impl promises no less) — inclusion of normalised
-  predicate lists, the mechanism `refines` already uses;
+  `requires(spec) ⇒ requires(impl)` (the impl asks for no more) and `requires(spec) ∧ ensures(impl) ⇒
+  ensures(spec)` (the impl promises no less), both decided by the clause decision procedure — the one
+  conformance relation of [PERFECT-MODEL.md](PERFECT-MODEL.md) §8.2 in `core/`;
 - `effects(impl) ⊆` the substituted `effects(spec)`; `costs(impl) ≤ costs(spec)`;
 - no `Held(L)` in a spec function (no lock crosses an abstract call, as `N036` at a pointer);
 - every spec function implemented, nothing else in the `impl`; at most one `impl` per spec and type tuple in
@@ -390,11 +390,12 @@ that the table call equals the model's case analysis; the table's contents are v
 
 ### 6.3 Contract-carrying function pointers (O43)
 
-- Lifts `N589`: a `fnptr` type may carry `requires` and `ensures`. `&f` conforms when `SigPasst` holds and the
-  contract inclusion of §5.1 holds (requires contravariant, ensures covariant, effects ⊆, costs ≤).
-- A call through the pointer is checked against the type's contract; the conformance proof travels with the
-  value (`{f // D.passt f sig = true}` gains the contract part).
-- Model change in `SigPasst`/`Deklaration.passt` and the indirect call rule; `gabbro_ziel` re-proved.
+- Lifts `N589`: a `fnptr` type may carry `requires` and `ensures`. `&f` conforms when the signatures fit and
+  the decided conformance of [PERFECT-MODEL.md](PERFECT-MODEL.md) §8.2 holds (requires contravariant, ensures
+  covariant, effects ⊆, costs ≤).
+- A call through the pointer is checked against the type's contract; the conformance travels with the value.
+- In `core/`: the type and the indirect call in M6, the decision and the call rule in M5, module interfaces with
+  the same contracts in M6L (PERFECT-MODEL §8.2).
 - Independent of `dyn`; useful for callbacks stored in data where no spec group exists.
 
 ---

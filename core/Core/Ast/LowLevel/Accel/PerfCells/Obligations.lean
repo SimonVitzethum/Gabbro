@@ -92,6 +92,26 @@ def PerfBodyDisciplineAussage : Prop :=
     perfKernelCheck kernel dispatch body = .accepted kernel →
     perfBodyDisciplined body = true)
 
+/-- The checker decides static race freedom from the write footprint of the
+    body: a body with a static write on any path is refused for its race,
+    since every lane runs the same body and two lanes would write the same
+    cell; an accepted body is write-free. -/
+def PerfBodyRaceAussage : Prop :=
+  (∀ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState) (body : PerfBody)
+    (bound : Nat),
+    kernel.base.costBound = some bound → kernel.fastMath = false →
+    perfStaticSizesOk kernel = true →
+    perfDecisionAccepted (kernelDecision kernel.base) = true →
+    perfBodyCost body ≤ bound → perfBodyConvergent body = true →
+    perfBodyDisciplined body = true →
+    (perfStmtsHaveGridBarrier body &&
+      !gridBarrierAdmissible dispatch (perfGroupCount kernel)) = false →
+    perfBodyRaceFree body = false →
+    perfKernelCheck kernel dispatch body = .refused .race) ∧
+  (∀ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState) (body : PerfBody),
+    perfKernelCheck kernel dispatch body = .accepted kernel →
+    perfBodyRaceFree body = true)
+
 /-- Every subgroup result is a pure function of the lane values, flags and
     scalar slots: two frames agreeing on every lane value, on the flags of
     their group lanes and on the scalar slot give the same outcome. The
