@@ -61,9 +61,10 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
               obtain ⟨hplan, hu⟩ := (b.impl_privat hpriv c s w _ _).mp himpl'
               have hplanEq := (List.cons.inj hplan).1
               have hakt0 : (b.plan (s.lokal c) 0).aktion = .intern := by
-                rw [plan_lokal_ruf hkl]
+                rw [Befehl.plan_lokal_ruf hkl]
               obtain ⟨hrahmen, hlesen, hsperren, v, fuehrt, hfolge, hnext⟩ := aus
               rw [hplanEq, hakt0] at fuehrt
+              generalize spur.aussen = evs at fuehrt
               cases fuehrt with
               | intern =>
                   refine ⟨?_, ?_, ?_, ?_⟩
