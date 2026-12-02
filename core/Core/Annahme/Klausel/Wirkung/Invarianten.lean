@@ -45,7 +45,7 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
       cases hstep with
       | schritt himpl =>
               cases himpl with
-              | @kontext s s' u plan spur c w kein bereit regel aus =>
+              | @kontext u plan spur c w kein bereit regel aus =>
                   obtain ⟨i, hi, himpl⟩ := regel
               have hsys : ((Fragment.einheit p P).system.regel b) =
                   (b.form.mitStapelgrenze none).regel := rfl
