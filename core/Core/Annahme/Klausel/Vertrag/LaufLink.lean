@@ -139,44 +139,34 @@ theorem brauchtSchritt_mono (eintraege : List VertragEintrag) (cur : List VC)
     (site : CallSite) (mid : List VC) (h : brauchtSchritt eintraege (some cur) site = some mid) :
     ∀ x ∈ cur, x ∈ mid := by
   intro x hmem
-  unfold brauchtSchritt at h
+  simp only [brauchtSchritt] at h
   cases he : findeVertrag eintraege site.call.name with
   | none =>
-      try rw [he] at h
       have h' : some cur = some mid := h
       obtain rfl := Option.some_inj.mp h'
       exact hmem
   | some e =>
-      try rw [he] at h
       cases hb : brauchtFormel e.parameters e.vertrag with
       | none =>
-          try rw [hb] at h
           have h' : (none : Option (List VC)) = some mid := h
           cases h'
       | some φ =>
-          try rw [hb] at h
           cases hm : site.call.args.mapM (fun arg => termOfExpr arg.2) with
           | none =>
-              try rw [hm] at h
               have h' : (none : Option (List VC)) = some mid := h
               cases h'
           | some argTerms =>
-              try rw [hm] at h
               cases hs : sigOfScope (functionScope e.scope e.parameters) with
               | none =>
-                  try rw [hs] at h
                   have h' : (none : Option (List VC)) = some mid := h
                   cases h'
               | some entrySig =>
-                  try rw [hs] at h
                   cases hv : brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length
                       e.parameters.length argTerms φ (sigOfScopeTotal site.scope) entrySig with
                   | none =>
-                      try rw [hv] at h
                       have h' : (none : Option (List VC)) = some mid := h
                       cases h'
                   | some vc =>
-                      try rw [hv] at h
                       have h' : some (vc :: cur) = some mid := h
                       obtain rfl := Option.some_inj.mp h'
                       exact List.mem_cons.mpr (Or.inr hmem)
