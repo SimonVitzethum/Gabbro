@@ -43,7 +43,6 @@ private theorem zugriffSchreibtGleich (z : Zugriffsform) {c : Kontext} {vor : Zu
   rcases schritt with ⟨_, _, gleich⟩ | ⟨_, _, _, _, gleich⟩
   · rw [gleich]
     simp only [Schrittform.verweigert]
-    exact trivial
   · rw [gleich]
     cases z <;>
       simp only [Schrittform.zugriffNach, Schrittform.nach, Schrittform.buchungNach,
@@ -89,7 +88,6 @@ theorem zugriffInvariantenBein (p : Fragment) (platform : Plattform) (ps : List 
       Option.some.inj (hmem.symm.trans vorhanden)
     rw [heq] at hlock
     cases hlock
-  change (p.sicherheitsEinheit platform).invarianten[i]? = some (⟨none, q.gilt⟩ : Invariante Nat Zustand) at vorhanden
   change (p.sicherheitsEinheit platform).invarianten[i]? = some (⟨none, q.gilt⟩ : Invariante Nat Zustand) at vorhanden
   have vorGilt := vorSicher.2 i _ vorhanden writersVor
   change q.gilt nach
