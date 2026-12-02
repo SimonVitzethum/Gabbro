@@ -480,7 +480,6 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
       exact vollGut_gleiche hg hpc_eq hfn_eq hst_eq hfg_eq
     by_cases hnod : ((s.lokal c).funktionen.map fun f => f.name.val).Nodup
     · simp only [hnod, not_true, if_false] at hact
-      dsimp only at hact
       cases hrek : (s.lokal c).funktionen.find? (fun f =>
           !f.misstAbstieg && Funktion.rekursiv (s.lokal c).funktionen f) with
       | none =>
@@ -646,7 +645,6 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
           dsimp only at hact
           exact halt_erhalt _ rfl
     · simp only [hnod, not_false, if_true] at hact
-      dsimp only at hact
       exact halt_erhalt _ rfl
   · -- end step halts in place
     have hpc_eq : (s'.lokal c).pc = (s.lokal c).pc := by rw [hact]; rfl
