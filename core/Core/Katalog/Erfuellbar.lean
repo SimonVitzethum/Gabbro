@@ -44,7 +44,7 @@ def Umgebung.referenzLauf (k : Katalog) (cores : Nat) (sicht : Nat → AussenVer
     { core := some (i % cores)
       interrupt := fun c => decide (c < cores)
       interrupts := []
-      delivery := fun e => decide (k.enthaelt (.endpoint e))
+      delivery := fun e => decide (k.enthaelt (.endpoint e) ∨ (e = .hosted ∧ k.enthaelt .os))
       medium := decide (k.enthaelt .persistence)
       crash := false
       cycles := i }
@@ -72,7 +72,13 @@ theorem Umgebung.referenz_fair (k : Katalog) (cores : Nat) (sicht : Nat → Auss
       | inr crash => cases crash
   kerne := kerneSchreiten_reihum positive
   interrupts := fun _ hc cut => ⟨cut, Nat.le_refl cut, decide_eq_true hc⟩
-  auslieferung := fun _ selected cut => ⟨cut, Nat.le_refl cut, decide_eq_true selected⟩
+  auslieferung := by
+    intro osSel cut
+    refine ⟨cut, Nat.le_refl cut, ?_⟩
+    apply decide_eq_true
+    rcases osSel with h | h
+    · exact Or.inr ⟨rfl, h⟩
+    · exact Or.inl h
   medium := fun selected cut => ⟨cut, Nat.le_refl cut, decide_eq_true selected⟩
   cycles := fun _ _ le => le
   zeit := fun cut n => ⟨cut + n, Nat.le_add_right cut n, Nat.le_add_left n cut⟩

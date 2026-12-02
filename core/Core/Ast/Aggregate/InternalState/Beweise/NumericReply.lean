@@ -21,7 +21,6 @@ def probeEreignis : AntwortEreignis :=
 
 theorem probe_gueltig : AntwortEreignis.gueltigBeiCommit Plattform.x86_64 probeEreignis := by
   rw [AntwortEreignis.gueltigBeiCommit, Antwort.commitGueltig]
-  left
   intro t member
   simp only [probeFrage, probeEreignis, Frage.zugriffe, AussenOperation.required,
     List.mem_cons, List.not_mem_nil, or_false] at member

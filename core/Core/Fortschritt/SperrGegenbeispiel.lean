@@ -44,7 +44,7 @@ def E_h : Einheit Unit Unit Unit Unit Bool Unit Unit Unit Unit :=
 
 theorem eh_halten : E_h.schranken.halten () = some 5 := rfl
 
-theorem wBild_format : wBild.format = .elf := rfl
+theorem wBild_format : wBild.format = elfBild := rfl
 
 theorem wBild_bytes : wBild.bytes = fun a => if a = 0 then some 0 else none := rfl
 
@@ -54,7 +54,7 @@ theorem wBild_entries : wBild.entries = [0] := rfl
 theorem wBild_gueltig : wBild.gueltig E_1.katalog.plattform.ziel := by
   have hplat : E_1.katalog.plattform = Plattform.x86_64 := rfl
   rw [hplat]
-  refine ⟨(ziele_gut _).2.2.2.2.2.2.2.2.2, ?_, ?_⟩
+  refine ⟨(ziele_elf _), ?_, ?_⟩
   · intro a v h
     rw [wBild_bytes] at h
     have h' : (if a = 0 then some (0 : UInt8) else none) = some v := h

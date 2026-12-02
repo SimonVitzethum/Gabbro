@@ -70,7 +70,8 @@ def AussengriffeEigen (s : Zustand L Ort Wert Raum Lok Grund) (c : Kontext) (q :
 
 /-- Outside rules checked on the ideal context step. A question needs program-side rights
     at issue. An unmediated commit has no catalogue reply that can revalidate it or fail,
-    so it needs pinned stability and its operation must succeed under the admitted rely. -/
+    so its operation must succeed under the admitted rely at the commit snapshot. No row
+    states stability: a stale handle fails the atomic check and the program is refused. -/
 def AussenKontextLokal [DecidableEq L]
     (E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι) (c : Kontext)
     (run : HwLauf) (t : Nat) (s : Zustand L Ort Wert Raum Lok Grund)
@@ -81,7 +82,6 @@ def AussenKontextLokal [DecidableEq L]
     ∀ effect, Sicherheit.Wirkung.aussen effect ∈ neu →
       effect.kontext = c ∧ AussengriffeEigen s c effect.frage ∧
       E.katalog.enthaelt (.endpoint effect.frage.endpoint) ∧
-      (∀ z ∈ effect.frage.zugriffe, Aussen.ReihenStabil E.katalog.plattform z.handle.origin.object) ∧
       ∀ H, Hardware E.katalog H → run.konform E.katalog H →
         ∃ reply, E.katalog.zulaessig (run.politik.sicht t s.verlauf) effect.frage reply ∧
           reply.result.isOk = true
@@ -98,20 +98,24 @@ def AussenGueltig [DecidableEq L] (E : Einheit L Ort Wert Raum Lok Grund Bedingu
     | .kontext c _ => AussenKontextLokal E c run t s spur s'
     | .antwort a =>
       ∀ H, Hardware E.katalog H → run.konform E.katalog H → a.reply.result.isOk = true →
+        wirdFixiert E.katalog a.question →
         Aussen.GueltigBeiCommit E.katalog.plattform (run.politik.sicht t s.verlauf) a.question
     | .interrupt _ | .absturz | .iommu .. => True) ∧
   ∀ (η : I.Lauf E), I.Laeufe E η → ∀ t a spur,
     η.zeit.spur t = some (.antwort a, spur) → a.reply.result.isOk = true →
     ∃ c, c.nummer = a.context ∧ AussengriffeEigen (η.zeit.zustand t) c a.question
 
-/-- The reply boundary establishes validity in the commit view for any conformant policy. -/
+/-- The reply boundary establishes validity in the commit view for any conformant policy,
+    for fixing rows. Other outside software answers unbounded events: its arrivals are
+    checked at arrival, never through the row. -/
 theorem antwort_gueltig [DecidableEq L]
     {E : Einheit L Ort Wert Raum Lok Grund Bedingung Wahl ι} {run t a s spur s' H}
     (step : AntwortSchritt E.einrichtung E.katalog run t a s spur s')
     (hardware : Hardware E.katalog H) (konform : run.konform E.katalog H)
+    (fixiert : wirdFixiert E.katalog a.question)
     (ok : a.reply.result.isOk = true) :
     Aussen.GueltigBeiCommit E.katalog.plattform (run.politik.sicht t s.verlauf) a.question :=
-  Aussen.atomar_gueltig (step.1.zulaessig hardware konform).2 ok
+  Aussen.atomar_gueltig (step.1.zulaessig hardware konform fixiert).2 ok
 
 /-- **The outside rule of §4 inside `Lokal`**: the selected platform admits only interfaces
     where every query goes through an owned handle with a failure channel (`ZulassungsRegel`),
@@ -342,13 +346,12 @@ theorem stale_griff_ungueltig (s : AussenSicht) (e : Endpunkt) (t : Zugriff)
   simp only [AussenSicht.gueltig, hbeq, Bool.and_false, Bool.false_and]
 
 /-- **An effect whose authorisation rests only on an earlier answer is refused** (§4): the
-    handle records the earlier answer's generation, the commit snapshot moved on, and no row
-    stability covers the object — so validity at commit fails on both disjuncts. -/
+    handle records the earlier answer's generation while the commit snapshot moved on,
+    so the same-event check fails. -/
 theorem fruehere_provenienz_verweigert (p : Plattform) (s : AussenSicht) (q : Frage)
     (t : Zugriff) (mem : t ∈ q.zugriffe) (frueher : Herkunft)
     (spur : t.handle.origin = frueher)
-    (alt : frueher ≠ s.herkunft t.handle.origin.object)
-    (ninstabil : ¬ Aussen.ReihenStabil p t.handle.origin.object) :
+    (alt : frueher ≠ s.herkunft t.handle.origin.object) :
     ¬ Aussen.GueltigBeiCommit p s q := by
   subst spur
   intro hval
@@ -358,21 +361,19 @@ theorem fruehere_provenienz_verweigert (p : Plattform) (s : AussenSicht) (q : Fr
     have hfalse := stale_griff_ungueltig s q.endpoint t alt
     rw [hfalse] at htrue
     exact Bool.false_ne_true htrue
-  | stabil fest => exact ninstabil (fest t mem)
 
 /-- **Only earlier-answer provenance never establishes validity at commit**: the value `u`
     derives from the earlier answer `a₀` (M10 `Abgeleitet`, so its label carries that answer's
-    origin), the handle the effect uses records that earlier generation, the commit snapshot
-    moved on, and no row stability covers the object. -/
+    origin), the handle the effect uses records that earlier generation, and the commit snapshot
+    moved on. -/
 theorem fruehere_ableitung_verweigert (p : Plattform) (s : AussenSicht) (q : Frage)
     (t : Zugriff) (mem : t ∈ q.zugriffe) (u : Gabbro.Core.Aussen.Wert Handle)
     (eq : u.inhalt = t.handle) (a₀ : Antwort) (abgel : Aussen.Abgeleitet u a₀)
     (issued : a₀.origin = t.handle.origin)
-    (alt : a₀.origin ≠ s.herkunft t.handle.origin.object)
-    (ninstabil : ¬ Aussen.ReihenStabil p t.handle.origin.object) :
+    (alt : a₀.origin ≠ s.herkunft t.handle.origin.object) :
     ¬ Aussen.GueltigBeiCommit p s q := by
   have _traegt := Aussen.abgeleitet_traegt u a₀ abgel
   have _gleich := eq
-  exact fruehere_provenienz_verweigert p s q t mem a₀.origin issued.symm alt ninstabil
+  exact fruehere_provenienz_verweigert p s q t mem a₀.origin issued.symm alt
 
 end Gabbro.Core.Annahme

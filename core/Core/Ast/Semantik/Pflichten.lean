@@ -1,7 +1,7 @@
 module
 
 public import Core.Ast.Semantik.Elaborierung
-public import Core.Annahme
+public import Core.Annahme.Root
 public import Core.Ideal.Komposition
 public import Core.Verfeinerung.Maschine
 public import Core.Maschine.Einheit

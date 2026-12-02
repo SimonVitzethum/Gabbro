@@ -442,6 +442,16 @@ unload drv else busy;                                                         //
   per supported revision, and the revision field of the blob is checked against them before the update; `Hardware T`
   then holds with the row of the active revision on each core. A blob without a row is refused.
 
+**Model status (separate images).** Separate images including accelerator images are modelled in
+`core/Core/Ast/LowLevel/Exec/ModuleLoad/SeparateImages/` with the fixed syntax of `SYNTAX.md`: interfaces, images with
+formats (`elf`, `accel`, `module`), per-family images (`for F1, F2`), `implements` with exact signatures,
+family-selected loads into a device space (`load module bytes as I for F into gs`), kernel extraction
+(`k.shade` as `accel_code`), and fence-gated `update`/`unload`. Every rule above is a decided checker
+predicate with an accepted and a refused instance; the link statement covers every composition of the
+program with genuine modules (CPU and accelerator) in any load, exchange and unload order on the shared
+dispatch machine, with no dispatch on writable-mapped code and no dispatch of old code after `unload`.
+Genuineness of the bytes and platform detection stay program logic.
+
 ### 4.10 Compile-time selection: `if (…) then { … } else { … }`
 
 ```gabbro
@@ -629,8 +639,8 @@ entry perf_overflow (o: overflow_info) { … }
 
 ### 4.16 Rights granted to guests (L8)
 
-- `grant ports p .. q to guest g` (generated I/O permission bitmap on x86-64; refused by name on targets without
-  ports), `grant device d to guest g` (its window mapped with kind `device`; a DMA-capable device only together
+- Ports are a region of the `port` address space, which a target row has (x86-64, 16 bits) or lacks; they are
+  granted like every device region. `grant device d to guest g` (its window mapped with kind `device`; a DMA-capable device only together
   with an IOMMU attachment to the guest's space), `grant cycles to guest g` and `grant register r to guest g read`
   for registers the architecture allows user access to (counter, timer and feature registers).
 - For VMs the optional intercept set of §4.11 decides which granted registers and ports are passed through; the
@@ -712,7 +722,7 @@ rule, a parser/exporter form, an `_erfuellbar` lemma, and on the compiler side a
 | L5 | interrupt, exception, thread-switch and first-entry frames, `per core`, `core.id`, `switch to`, `backtrace` | 8 |
 | L6 | `space.new`, `map` with kinds, `unmap` (token), `protect`, `flush(token)`, `activate` | 6 |
 | L7 | `nonmaskable`, `machine_check`, `fatal` entries, `interrupts off`, `priority at least`, `send interrupt`, `route line`, `timer.at`/`after`, `watch`, watch/break entries, `step`, `counter.start`, `perf_overflow` entry | 13 |
-| L8 | `enter guest`, `entry syscall`, `copy from guest`, `copy to guest`, `grant ports`, `grant device`, `grant cycles`, `grant register` | 8 |
+| L8 | `enter guest`, `entry syscall`, `copy from guest`, `copy to guest`, `grant device`, `grant cycles`, `grant register` | 8 |
 | L9 | `start core` with its arrival frame | 1 |
 | L12 | environment declaration, service call, consuming service, resident firmware declaration | 4 |
 | L13 | `image`, `place`, `make executable`, module interfaces, `load module`/`unload`, `update module`, `rerandomize code` | 7 |
@@ -770,16 +780,19 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
   bound is refused.
 - **Special units are cells of GIR, reachable from Gabbro** (MACHINE-IR-PLAN §4.4):
   - matrix units (tensor cores, matrix cores, NPUs): `mma<m, n, k, A, B, C>(a, b, c)` over tiles, with the element
-    types the row offers (`f16`, `bf16`, `f8`, `i8`, `tf32`, …), structured-sparse variants as their own family;
+    types the row offers (`f16`, `bf16`, `f8` as OCP E4M3, `f8e5m2`, `f4` as OCP E2M1, `i8`, `i4`, `tf32`),
+    structured-sparse variants as their own family;
   - ray tracing units (RT cores, ray accelerators): `ray.intersect_box(node, ray)`, `ray.intersect_triangle(tri,
     ray)` and `ray.traverse(bvh, ray, query) -> hit` over a BVH in a declared layout, the any-hit and closest-hit
     logic as Gabbro closures the traversal calls; `hits.reorder(key)` reorders lanes by a key (shader execution
     reordering); opacity and displacement micro-maps as layouts the traversal reads;
   - texture units: `texture.sample(t, coords, sampler)` and `texture.gather` over textures in a declared layout.
   On a target without such a unit the cell is ordinary GIR and tiles into vector cells, so the same source runs
-  everywhere and the unit only changes speed. A BVH or texture layout the vendor keeps undocumented can be built
-  only by the vendor's driver code, which is then a named environment row; a documented layout (AMD's BVH nodes,
-  linear and tiled texture formats) is built by the program.
+everywhere and the unit only changes speed. A BVH or texture layout the vendor keeps undocumented can be built
+only by the vendor's driver code: written in Gabbro it is program logic like any driver; outside the image its
+answers are unbounded outside events, checked at arrival, and no leg rests on them; a documented layout (AMD's
+BVH nodes,
+linear and tiled texture formats) is built by the program.
 - **Isolation.** The accelerator reaches only what its page tables map; the tables are written by `gs.map` under
   the row's format, with rights no wider than the lent region's. Without a trusted accelerator MMU the IOMMU
   (§4.12) confines it. `take back` requires the unmap and the flush of the accelerator's translation caches; a
@@ -787,10 +800,31 @@ gs.unmap(xa); gs.flush(); take back xs else quarantined;  // as for every lent r
   kernels: secret storage in `group` and `private` memory is overwritten at the end of its group.
 - **Targets.** An accelerator family is a target table of GIR (wave width as vector length, register files as
   location counts, scopes, matrix, ray and texture cells) with rows measured by M on the accelerator. Families with
-  a documented ISA (AMD RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is reachable only
-  through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
-  an environment row; the checked meaning of the kernel and the guarantees of the driver hold either way, and the
-   device-side bytes rest on that row.
+   a documented ISA (AMD RDNA/CDNA, Intel Xe) are compiled to their bytes. A family whose ISA is reachable only
+through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
+an outside-software row: its output is checked like every module load (genuine by the program's own hash or
+attestation, §2.1), and no guarantee rests on the row itself.
+- **Model status (separate accelerator images).** Accelerator images are declared per family
+(`image kernels format accel for amd_rdna3, intel_xe2 implements render_kernels { kernel shade; }`) and loaded
+per family into a device space (`load module bytes as render_kernels for amd_rdna3 into gs`); `k.shade` is typed
+accelerator code and dispatches only with an argument record of the same kernel signature, interchangeably
+whether the code comes from the image record or a loaded module. Retirement waits for every dispatch fence
+before unmap and flush of the device translation caches; the shared dispatch machine is reused, no second
+machine exists for this. Modelled with the separate-image statements above.
+- **Ray tracing pipelines (current state).** The declaration
+  `raytrace NAME for FAMILY { geometry …; miss M; payload P, attributes A; max depth n; }` binds one hit-program
+  body per geometry kind and role (`closest` writes the payload and releases it before the next bounce, `any`
+  only reads, `intersection` produces the hit with attributes); `NAME.trace(tlas, ray, payload, mask m)` runs one
+  traversal over the shared dispatch machine, `hits.reorder(key)` reorders lanes by key, and `accel.build` /
+  `accel.refit` manage BLAS/TLAS structures with motion blur and masks (refit only on the recorded build
+  topology). Trace, build and refit are commands over `AccelDispatchState` with fence completion and the shared
+  budget; BVH and payload authority are held regions. The compiler generates the typed shader-binding table from
+  the declaration; there is no surface form for a handwritten table. The checker derives the recursion depth,
+  payload writers, cost and release discipline from the hit bodies, the geometry kinds per body, instances from
+  built structures only, and refuses the NVIDIA family as an accelerator selection (vendor component as
+  environment row); AMD and Intel rows grant the ray units, and without a unit the same cells run as vector
+   code. Callables are ordinary functions. Modelled in
+   `core/Core/Ast/LowLevel/Accel/Raytrace/` with a pathtracer-shaped satisfiability instance.
 
 ### 4.20.1 Rendering: geometry, fragment, pipeline, draw
 
@@ -835,6 +869,37 @@ raster coverage as row behaviour (every result the row allows); Early-Z is an op
 change. Checker: geometry output equals fragment input per field, counts under maxima, primitive indices
 under vertex count, `counts` exactly once uniform, derivatives quad-uniform, fragments write only bound
 targets in declared format, cost bound per stage; memory, isolation, NI and erasure as for compute kernels.
+
+### 4.20a Performance cells: model status (wave 1)
+
+The model in `core/Core/Ast/LowLevel/Accel/PerfCells/` carries the approved performance cells; the checker
+decides each of them, the compiler has no per-program work beyond tiling them into GIR cells:
+
+- **Subgroups.** `subgroup.reduce_<op>(x, pred, lane)`, `subgroup.scan_<op>(x, pred, lane)` with
+  `op ∈ {add, mul, min, max, and, or, xor}`, `subgroup.ballot/all/any/match/broadcast/shuffle`: admitted only on a
+  control path the checker decides convergent; anything else takes the refusal channel, so a subgroup can never
+  split at an operation. Reductions fold lane values in lane order; the order is fixed, never a fast-math variant.
+- **Asynchronous copies.** `group.copy_async(src -> dst)` and `tensor.load_async(desc, coords -> tile)` issue a
+  linear token and guard the destination; the destination is unreadable and unwritable until `token.wait()` after
+  the device answer. An unissued token takes the `else` channel; before the answer the queue stays pending.
+- **Cluster.** `over grid(n) group(g) cluster(c)`, `cluster.barrier/rank/shared`: the barrier needs the convergent
+  path, the rank lies below the cluster size, a shared buffer is held with its rank in range.
+- **Grid-wide barrier.** `grid.barrier()` in a `cooperative` kernel advances only when every group is resident
+  within the row capacity; otherwise the `else` channel is taken and no lane hangs.
+- **`warpgroup.mma(a_tile, b_desc, acc, format)`** issues asynchronously with a token and a wait like a copy;
+  the row names the format (`f16`, `bf16`, `tf32`, `f8`); a format the row does not name takes `else`.
+  Named gap: the approved `f4` format has no catalogue constructor yet (`MmaFormat` ends at `tf32`);
+  the model reads the row's format list, so adding the constructor needs no model change beyond the row.
+- **Warp specialization.** `group.split(producers, consumers, stages)` is hang-free exactly for positive fixed
+  roles, a positive stage count within the row limit and roles that fit one group; anything else is refused.
+- **Floating point.** No fast-math: a kernel with fast-math is refused, `fma` is explicit and exact
+  (`a * b + c`), reductions over one lane are that lane.
+- **Rows.** Every cell reads its formats, residency capacity and pipe limits from the selected catalogue row;
+  without the named unit the same source evaluates identically over vector cells.
+
+Joint satisfiability holds over three kernel programs (GEMM with cluster and `wgmma`, subgroup reduction,
+copy pipeline with arrival and wait) and four refused counterprograms (divergent shuffle, read before wait,
+non-resident grid barrier, hanging warp pipeline).
 
 ### 4.21 Time protection between domains (B41)
 

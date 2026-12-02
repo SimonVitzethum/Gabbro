@@ -82,7 +82,7 @@ def trivialesSystem : MaschinenSystem Unit Unit Unit Unit Unit Unit Unit Unit Un
 /-- The trivial unit on the approved x86-64 rows. -/
 def trivialeEinheit : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit where
   katalog := Plattform.x86_64.katalog
-  bild := ⟨Bildformat.elf, fun _ => none, []⟩
+  bild := ⟨elfBild, fun _ => none, []⟩
   einrichtung := ⟨fun _ => (), fun _ => (), fun _ => (), fun _ => (),
     fun _ _ _ => False, fun _ _ => True, ⟨0, 0⟩,
     ⟨.faden 0, 0,
@@ -188,7 +188,7 @@ def gebenSystem : MaschinenSystem Unit Unit Unit Unit Unit Unit Unit Unit Unit :
 /-- The release-witness unit: hold bound three, the holder's rule offers `geben`. -/
 def E_geben : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit where
   katalog := Plattform.x86_64.katalog
-  bild := ⟨Bildformat.elf, fun _ => none, []⟩
+  bild := ⟨elfBild, fun _ => none, []⟩
   einrichtung := gebenEinrichtung
   system := gebenSystem
   startdaten := fun _ => gebenDaten
@@ -231,7 +231,7 @@ def wartefreiHalter : Kontext := .faden 0
 /-- The section-witness unit: two bound locks, the honest wait report, silent rules. -/
 def wartefreiEinheit : Einheit Bool Unit Unit Unit Unit Unit Unit Unit Unit where
   katalog := Plattform.x86_64.katalog
-  bild := ⟨Bildformat.elf, fun _ => none, []⟩
+  bild := ⟨elfBild, fun _ => none, []⟩
   einrichtung := ⟨fun _ => (), fun _ => (), fun _ => (), fun _ => (),
     fun _ _ _ => False, fun _ _ => True, ⟨0, 0⟩,
     ⟨.faden 0, 0,
@@ -310,7 +310,7 @@ def kreuzSystem : MaschinenSystem Bool Unit Unit Unit Unit Unit Unit Unit Unit :
 /-- The cross-waiting unit on the approved x86-64 rows. -/
 def kreuzEinheit : Einheit Bool Unit Unit Unit Unit Unit Unit Unit Unit where
   katalog := Plattform.x86_64.katalog
-  bild := ⟨Bildformat.elf, fun _ => none, []⟩
+  bild := ⟨elfBild, fun _ => none, []⟩
   einrichtung := ⟨fun _ => (), fun _ => (), fun _ => (), fun _ => (),
     fun _ _ _ => False, fun _ _ => True, ⟨0, 0⟩,
     ⟨.faden 0, 0,
@@ -370,12 +370,12 @@ def staleFrage : Frage where
   operation := .read
 
 /-- On the empty outside snapshot no question is valid at commit: every access fails the
-    same-event check and no row stability covers the object. -/
+    same-event check. -/
 theorem stale_nicht_gueltig (p : Plattform) :
     ¬ Aussen.GueltigBeiCommit p AussenSicht.leer staleFrage := by
   apply fruehere_provenienz_verweigert p _ _
     ⟨staleFrage.handle, staleFrage.operation.required⟩ List.mem_cons_self
-    staleFrage.handle.origin rfl ?_ (Aussen.hosted_nicht_stabil _ _ rfl)
+    staleFrage.handle.origin rfl ?_
   show staleFrage.handle.origin ≠ _
   intro hcon
   exact nomatch hcon
@@ -392,7 +392,7 @@ def staleSystem : MaschinenSystem Unit Unit Unit Unit Unit Unit Unit Unit Unit :
 /-- The stale-emitting unit on the approved x86-64 rows. -/
 def staleEinheit : Einheit Unit Unit Unit Unit Unit Unit Unit Unit Unit where
   katalog := Plattform.x86_64.katalog
-  bild := ⟨Bildformat.elf, fun _ => none, []⟩
+  bild := ⟨elfBild, fun _ => none, []⟩
   einrichtung := ⟨fun _ => (), fun _ => (), fun _ => (), fun _ => (),
     fun _ _ _ => False, fun _ _ => True, ⟨0, 0⟩,
     ⟨.faden 0, 0,
