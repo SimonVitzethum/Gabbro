@@ -66,9 +66,7 @@ theorem gridSingleStep_branchTrue_outcome (dispatch : AccelDispatchState)
     (hrest : lane.rest = ((.branch cond thenB elseB, u) :: tail))
     (hside : perfCondHolds cond lane.state = true) :
     gridSingleStep dispatch spaceOf lane mem =
-      some ({ id := lane.id, state := lane.state,
-        rest := ((thenB.map fun stmt => (stmt, (u && cond.uniform))) ++ tail) },
-        none, [], mem) := by
+      some ({ id := lane.id, state := lane.state, rest := ((thenB.map fun stmt => (stmt, (u && cond.uniform))) ++ tail) }, none, [], mem) := by
   have haux := gridSingleStepAux_restBranch dispatch spaceOf lane.id
     lane.state cond thenB elseB u tail mem hside
   rw [← hrest] at haux
@@ -88,9 +86,7 @@ theorem gridSingleStep_branchFalse_outcome (dispatch : AccelDispatchState)
     (hrest : lane.rest = ((.branch cond thenB elseB, u) :: tail))
     (hside : perfCondHolds cond lane.state = false) :
     gridSingleStep dispatch spaceOf lane mem =
-      some ({ id := lane.id, state := lane.state,
-        rest := ((elseB.map fun stmt => (stmt, (u && cond.uniform))) ++ tail) },
-        none, [], mem) := by
+      some ({ id := lane.id, state := lane.state, rest := ((elseB.map fun stmt => (stmt, (u && cond.uniform))) ++ tail) }, none, [], mem) := by
   have haux := gridSingleStepAux_restBranchFalse dispatch spaceOf
     lane.id lane.state cond thenB elseB u tail mem hside
   rw [← hrest] at haux
