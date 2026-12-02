@@ -311,7 +311,10 @@ def bracedEndLen {result : Option (Ty .value)} {before : Scope}
   | .braces body => bblockEndLen body
 
 /-- The ensures VC of one function: its body must establish the postcondition
-    from the precondition. Call-free bodies only; nested contracts are open. -/
+    from the precondition. The generated precondition reads entry values
+    through the old snapshot; unshifting it to the current snapshot keeps
+    the check exact on the diagonal the run link uses. Call-free bodies
+    only; nested contracts are open. -/
 def gibtVC {scope : Scope} (parameters : List (Parameter scope))
     {result : Option WrittenType}
     (body : BracedBlock (writtenResult result) (functionScope scope parameters))
@@ -329,7 +332,7 @@ def gibtVC {scope : Scope} (parameters : List (Parameter scope))
           | none => none
           | some (pre, vcs) =>
               if vcs.all (fun vc => entscheidetGueltig vc.formula) then
-                some ⟨.ensures, ⟨braucht.sig, .impF braucht.body pre.body⟩⟩
+                some ⟨.ensures, ⟨braucht.sig, .impF braucht.body (unshiftOldForm pre.body)⟩⟩
               else none
 
 /-- A contract is empty when it constrains nothing. -/
