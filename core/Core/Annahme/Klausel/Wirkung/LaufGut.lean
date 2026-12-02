@@ -377,15 +377,16 @@ theorem vollGut_gleiche {code : List Befehl} {tab : List (Identifier × Nat × N
   · simpa only [hst, hfn] using hstapel
   · intro hnone
     have hnone_old : old.funktion = none := hfn.symm.trans hnone
-    obtain ⟨-, hdisj⟩ := hbesucht hnone_old
-    refine hdisj.elim ?_ ?_
-    · intro hwit
-      obtain ⟨fuel, rest, hrest, hsub⟩ := hwit
-      rw [hpc]
-      exact ⟨fuel, rest, hrest, hsub⟩
-    · intro h
-      rw [hpc]
-      exact h
+    cases hconj : hbesucht hnone_old with
+    | intro hfg2 hdisj =>
+        cases hdisj with
+        | inl hwit =>
+            obtain ⟨fuel, rest, hrest, hsub⟩ := hwit
+            rw [hpc]
+            exact ⟨fuel, rest, hrest, hsub⟩
+        | inr h =>
+            rw [hpc]
+            exact h
 
 /-- Top-level steps preserve full goodness: definitions extend the table on
     the parsed path, starts halt or enter a recorded target, the end halts. -/
