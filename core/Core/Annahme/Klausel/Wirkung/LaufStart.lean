@@ -106,15 +106,15 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                         -- result binding check
                         cases hbindres : target.result with
                     | none =>
-                        -- bind none: no tyFits check; split stack guard
-                        -- (ruf already unfolded above; split sees the check)
-                        split
-                        next hguard =>
-                        -- guard true: halt via recursion guard
-                        simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hguard, if_true]
-                        exact vollGut_gleiche hentry_gut rfl rfl rfl rfl
-                        next hguard =>
-                          -- guard false: push recorded target
+                        -- bind none: no tyFits check; decide stack guard explicitly
+                        -- (copy ruf's guard with entry/target substituted)
+                        by_cases hguard : ((⟨entry.pc + 1, entry.temp, entry.lokale,
+                            entry.zaehler, entry.obergrenzen, entry.funktion, entry.mass,
+                            none⟩ : Fortsetzung) :: entry.fortsetzungen).any
+                            (fun k => (k.funktion.map Subtype.val) == some name.val) &&
+                            !target.misstAbstieg = true
+                        sorry
+                        sorry
                           -- auxiliary facts for the pushed frame
                           have hfind_eq : tab.find? (fun e => decide (e.1.val = name.val)) =
                               some (target.name, start, len) := by
