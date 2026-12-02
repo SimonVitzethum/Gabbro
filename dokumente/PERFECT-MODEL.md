@@ -982,6 +982,35 @@ subsystem of MK-22, item 6 with each. The meaning of the goal statement does not
 over indirect calls; the change makes more programs carry checked contracts. The lines are counted in M5, M6 and
 M6L.
 
+### 8.3 Every slot is an allocation of `Ref`
+
+`MemorySafe` (§2.2) speaks of allocations: an access goes through a held handle of the current generation of a live
+cell, and nothing freed is used again. That promise is only as fine as the allocations the realization reports. A
+release the language offers below the granularity of `Ref` — a slot of a table or an arena given back while the
+carrier itself stays live — would be invisible to the leg: a checker that let a dead index through would leave
+`gabbro_safety` provable, against §8.1 item 4. Therefore:
+
+1. **Slots are cells.** Every carrier slot that can be released is its own allocation in `Ref`: `alloc` and a
+   generated `insert` report `Ref.Step.alloc` with a fresh generation; `free A[i]`, a generated `remove`, `reset`
+   (for every slot of the ending generation) and the exit of a scope region report `Ref.Step.free` of that slot's
+   handle; every read or write through an index or a pointer into the slot reports `Ref.Step.access` through that
+   handle. A busy mark that is only a ghost and steers no step is no release; the substrate's `free` and `reset`
+   (MK-09) become these events.
+2. **Indices carry their generation.** An index value of a carrier with releases is bound to the generation of the
+   slot it was produced for (a ghost, no run-time word). The checker decides that no index outlives its slot — the
+   static death of `free` (`N586`), staleness after `reset` (`N211`), and the same rule for a generated `remove` —
+   and the realization maps the index to the slot's handle, so a stale use the checker missed is a `MemorySafe`
+   violation and makes the goal unprovable.
+3. **Carriers without releases.** A table whose `ops` release nothing keeps every slot live for the table's
+   lifetime; writing new content into a slot the program considers unused is a write to live memory, not a reuse of
+   freed memory, and stays program logic. The language offers no way to release a slot outside items 1 and 2.
+4. **Non-degeneracy.** `_erfuellbar`: an accepted unit that frees a slot, allocates again and reuses the cell, with
+   `MemorySafe` holding; `_nichtTrivial`: a run of the one machine that reads a slot through an index of a freed
+   generation violates `MemorySafe` (the model shows the error; only the checker excludes it).
+
+Placement: item 1 with the carrier substrate in M6 and the memory subsystem of MK-22, item 2 with M5 (the decision)
+and M6 (the index types, U2), item 4 with each; `MemorySafe` itself is unchanged, its reach grows to every slot.
+
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
