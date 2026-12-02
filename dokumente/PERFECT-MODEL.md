@@ -23,6 +23,14 @@ frozen model, which has no counterpart in the proof (new low-level forms have no
 user is not a premise. Hardware enters only as catalogue rows. Everything in this promise is derived through two bridges from the machine of `core/` to two small,
 independent base machines (§7.1).
 
+**Every error is a defect of the language.** A violation that a run of an accepted program can show — of a
+property of §2.2, of a leg, of a declared contract, invariant or bound — is a defect of the model, the checker or
+the compiler. It is never intended behaviour and never the program's logic, and it is never recorded as an
+accepted gap: the checker refuses such programs, and the model makes every such violation visible to the goal, so
+that a defect leaves the goal unprovable instead of hidden (§8.1 item 4, §8.3). The program's logic is what `I`
+allows and what the program declares beyond the language; a result the language defines (the `else` of a full
+region, a refused outside answer) is not an error.
+
 **The checker decides everything that can be written.** Every clause a program can write lies in a decidable
 clause language, and the checker decides it completely: a true clause is accepted, a false one is refused with a
 counterexample. There are no run-time checks of clauses, no proofs of clauses and no user premise. Every
@@ -266,8 +274,9 @@ and a pinned lemma proves that every step violating them is an error step of `Im
 meaning, in the refinement, in the implementation rules or in the error marks cannot hide a violation. They hold
 on EVERY run, fair or not, and follow from `Local` alone:
 - `MemorySafe`: every memory access is to an allocated, live (current generation), in-extent location through
-  a handle the acting context holds with the needed right; no release of a released or foreign object; no
-  integer becomes an address.
+  a handle the acting context holds with the needed right, with the type and width of the layout that
+  generation was allocated for; no write to executable code; no release of a released or foreign object; no
+  integer becomes an address. Every releasable slot, frame and scope region is an allocation of its own (§8.3).
 - `InvariantsPreserved`: every declared invariant (type, lock-protected, module, loop) holds at every cut at which
   no context is inside a writer of it, at every release and at every acquisition of its lock.
 - `RaceFree`: in the run's RC11 graph every two conflicting accesses (same location, one a write, one
@@ -982,34 +991,59 @@ subsystem of MK-22, item 6 with each. The meaning of the goal statement does not
 over indirect calls; the change makes more programs carry checked contracts. The lines are counted in M5, M6 and
 M6L.
 
-### 8.3 Every slot is an allocation of `Ref`
+### 8.3 No memory error escapes the goal
 
 `MemorySafe` (§2.2) speaks of allocations: an access goes through a held handle of the current generation of a live
-cell, and nothing freed is used again. That promise is only as fine as the allocations the realization reports. A
-release the language offers below the granularity of `Ref` — a slot of a table or an arena given back while the
-carrier itself stays live — would be invisible to the leg: a checker that let a dead index through would leave
-`gabbro_safety` provable, against §8.1 item 4. Therefore:
+cell, inside its extent, and nothing freed is used again. That promise reaches exactly as far as the allocations
+and accesses the realization reports to `Ref`. Anything the language can release, reinterpret or reach below that
+granularity would be invisible to the leg, and a checker that let such a use through would leave `gabbro_safety`
+provable, against §8.1 item 4. Therefore every class of memory error is a violation of a `Ref` property, and the
+model reports at the granularity the language offers:
 
 1. **Slots are cells.** Every carrier slot that can be released is its own allocation in `Ref`: `alloc` and a
-   generated `insert` report `Ref.Step.alloc` with a fresh generation; `free A[i]`, a generated `remove`, `reset`
-   (for every slot of the ending generation) and the exit of a scope region report `Ref.Step.free` of that slot's
-   handle; every read or write through an index or a pointer into the slot reports `Ref.Step.access` through that
-   handle. A busy mark that is only a ghost and steers no step is no release; the substrate's `free` and `reset`
-   (MK-09) become these events.
-2. **Indices carry their generation.** An index value of a carrier with releases is bound to the generation of the
-   slot it was produced for (a ghost, no run-time word). The checker decides that no index outlives its slot — the
-   static death of `free` (`N586`), staleness after `reset` (`N211`), and the same rule for a generated `remove` —
-   and the realization maps the index to the slot's handle, so a stale use the checker missed is a `MemorySafe`
-   violation and makes the goal unprovable.
-3. **Carriers without releases.** A table whose `ops` release nothing keeps every slot live for the table's
-   lifetime; writing new content into a slot the program considers unused is a write to live memory, not a reuse of
-   freed memory, and stays program logic. The language offers no way to release a slot outside items 1 and 2.
-4. **Non-degeneracy.** `_erfuellbar`: an accepted unit that frees a slot, allocates again and reuses the cell, with
-   `MemorySafe` holding; `_nichtTrivial`: a run of the one machine that reads a slot through an index of a freed
-   generation violates `MemorySafe` (the model shows the error; only the checker excludes it).
+   generated `insert` report `Ref.Step.alloc` with a fresh generation; `free A[i]`, a generated `remove` and `reset`
+   (for every slot of the ending generation) report `Ref.Step.free` of that slot's handle; every read or write
+   through an index or a pointer into the slot reports `Ref.Step.access` through that handle. A busy mark that is
+   only a ghost and steers no step is no release; the substrate's `free` and `reset` (MK-09) become these events.
+2. **Indices and pointers carry their generation.** An index or pointer value into a carrier with releases is
+   bound to the generation of the slot it was produced for (a ghost, no run-time word). The checker decides that no
+   index or pointer outlives its slot — the static death of `free` (`N586`), staleness after `reset` (`N211`), the
+   same rule for a generated `remove`, across function boundaries and through aliases; a use it cannot place is
+   refused — and the realization maps the value to the slot's handle, so a stale use the checker missed is a
+   `MemorySafe` violation.
+3. **Frames and scope regions are cells.** A call frame and a scope region (PLAN S10) are allocations; leaving the
+   function or the block (every exit) reports `Ref.Step.free`. No handle, index or pointer into them survives the
+   exit: the checker refuses every escape. The stack depth is decided (B9) and the frames of an accepted program fit
+   their declared stack, so an overflow is no run of an accepted program.
+4. **Carriers without releases.** A table whose `ops` release nothing keeps every slot live for the table's
+   lifetime; storing new content into a slot is an ordinary write to live memory. The language offers no way to
+   release memory outside items 1–3, the release of a region (`Ref.Step.free`) and the quarantine of §2.2.
+5. **Typed memory.** A `Ref` cell carries the layout its allocation was made for, and an access carries the type
+   and width it reads or writes at its offset; `memorySafeAt` requires them to match the layout of the live
+   generation. Reading a variant's payload under another case, a slot under a foreign type, or one location with
+   accesses of different widths is a `MemorySafe` violation; a checked decoding (a `format` view, L3) is the only way
+   to read bytes as a type, and it is an access of that type.
+6. **No undefined contents.** A `Ref` allocation starts zero; the model machine matches it: a read of a slot or
+   region before its first write observes zero or is an error step of `Impl`, never an arbitrary value.
+7. **Code is not data.** An executable region is a cell of its own kind: while it is executable no context holds a
+   write handle to it (`make executable` revokes them first, LOW-LEVEL-SYNTAX-PLAN §4.9), and `memorySafeAt` refuses
+   a write through any handle to it.
+8. **Every accessor is seen.** CPU, device, DMA and accelerator lane accesses are events of the one memory graph
+   (§8.1), each through a handle of the actor that holds it; memory from outside enters as a region with its
+   extent, never from a number.
+9. **No distinctness assumption.** A function that relies on two of its pointer parameters being distinct states
+   it as a `requires`, decided at every call, across a link included (§8.2); without it a writable pair with a
+   possibly shared root is refused. `noalias` is emitted only from decided facts.
+10. **Non-degeneracy.** For each item an `_erfuellbar` lemma (an accepted unit that uses the form — frees and
+    reallocates a slot, leaves a scope region, decodes bytes, publishes code — with `MemorySafe` holding) and a
+    `_nichtTrivial` lemma (a run of the one machine that makes the error — a stale index, an escaped frame pointer,
+    a read under a foreign type, a write to executable code — violates `MemorySafe`; only the checker excludes it).
 
-Placement: item 1 with the carrier substrate in M6 and the memory subsystem of MK-22, item 2 with M5 (the decision)
-and M6 (the index types, U2), item 4 with each; `MemorySafe` itself is unchanged, its reach grows to every slot.
+Placement: items 1, 3 and 6 with the carrier and region substrate in M6/M6F and the memory subsystem of MK-22;
+item 2 and 9 with M5 (the decisions) and M6 (index and pointer types, U2); item 5 in the trusted vocabulary
+(`Ref.Cell` gains the layout, the access its type and width; `Core/Trusted` stays Mathlib-only) with the bridge to
+the axiomatic base machine; items 7 and 8 with M6L and MK-22; item 10 with each. `MemorySafe` keeps its name and
+role; its reach grows to every slot, frame, type and accessor.
 
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every

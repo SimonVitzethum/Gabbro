@@ -21,6 +21,17 @@ the other way. **The checker decides everything that can be written:** every cla
 language and is decided completely (true: accepted; false: refused with a counterexample); there are no proofs
 of clauses, no run-time checks of clauses and no user premise (PERFECT-MODEL §1, §2.1, §3.2).
 
+**Every error that can occur is a defect of the language, never intended and never program logic.** If a run of an
+accepted program can violate a guarantee — memory safety, race freedom, authority, isolation, a declared contract
+or invariant, a bound, a flow, any leg of the promise — that is a defect in the model, the checker or the compiler,
+and it is repaired there: the checker refuses the program, or the model makes the violation visible to the goal so
+that the goal theorem cannot be proved while the defect exists. No such failure is ever written down as intended
+behaviour, as an accepted gap, as "not claimed", or as the program's own logic, and no plumbing property is booked
+as logic because its proof would rest on a program invariant (the checker decides that invariant or refuses).
+Program logic is only what a program means beyond the language: the functional statements it declares and proves.
+A result the language defines and the program must handle — the `else` of a full region, a refused outside answer
+— is not an error.
+
 The end sequence is:
 
 1. **The goal theorem** over the Lean model (`gabbro_ziel`, §3) — the language's promise, proved.
