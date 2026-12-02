@@ -235,6 +235,7 @@ theorem huelle_kollaps {code : List Befehl} {tab : List (Identifier × Nat × Na
     · exact direkteRufe_leer hleer
   have hnil : (direkteRufe code g).flatMap (koerperVon code) = [] := by
     rw [hempty]
+    exact List.flatMap_nil
   simp only [huelleKoerper, hnil, List.append_nil]
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
