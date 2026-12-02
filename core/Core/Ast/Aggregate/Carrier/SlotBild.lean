@@ -59,7 +59,10 @@ theorem entspricht_nachAlloc (st : SlotStand) (s : State) (c : Ctx)
         rw [hof] at hg3
         simp only [Function.update_self]
         rw [hgenalloc, hg3]
-      · rw [hheld, hof]
+      · have hcap : slotAllocCap s objC =
+            { loc := objC, gen := (s.cells objC).elim 0 fun cell => cell.gen + 1,
+              write := true } := rfl
+        rw [hheld, hof, hgenalloc, hcap]
         exact List.mem_cons_self
     · have hleb0 : st.lebend slot' = true := by
         rw [hstleb] at hleb
@@ -141,8 +144,9 @@ theorem reserviert_nachAlloc (st : SlotStand) (s : State) (c : Ctx)
     obtain rfl := Option.some.inj hcell
     intro hcon
     rw [hsize0] at hcon
-    have heq' : obj slot = objC := by omega
-    exact hne2 (by rw [heq, heq'])
+    have heq' : obj slot = objC :=
+      Nat.le_antisymm (Nat.le_of_lt_succ hcon.2) hcon.1
+    exact hne2 (heq.trans heq'.symm)
   · unfold upd at hcell
     rw [if_neg heq] at hcell
     exact hres b cell hcell hne slot hne2
