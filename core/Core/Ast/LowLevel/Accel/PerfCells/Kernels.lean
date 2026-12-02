@@ -27,11 +27,13 @@ def tripleKernel : PerfKernelDecl :=
 def tripleDispatch : AccelDispatchState :=
   { residentGroups := 4, cooperative := true }
 
-/-- The accepted body: an asynchronous warpgroup matrix operation in the `f4`
-    format, its wait, a subgroup reduction and the grid-wide barrier. -/
+/-- The accepted body: an explicit fused multiply-add, a subgroup reduction
+    and the grid-wide barrier. It issues nothing, so no two lanes ever write
+    the same cell. The former warpgroup matrix issue wrote one accumulator
+    from every lane and is refused for its race since the race check. -/
 def tripleBody : PerfBody :=
-  [.op (.wgmma .f4 4 5 6 0 3 7), .op (.asyncWait 0 7),
-    .op (.subgroup (.reduce .add) 0 1 2 3 7), .op (.gridBarrier 7)]
+  [.op (.fma 0 1 2 3 7), .op (.subgroup (.reduce .add) 0 1 2 3 7),
+    .op (.gridBarrier 7)]
 
 /-- The observation frame: three lanes with values ten above the lane index,
     the three tiles held and free, four groups running. -/
@@ -78,7 +80,11 @@ theorem perfAcceptedTriple_erfuellbar : PerfAcceptedTripleAussage := by
       simp only [tripleBody, tripleDispatch, tripleKernel, witnessBase,
         perfStmtsHaveGridBarrier, perfGroupCount, gridBarrierAdmissible]
       rfl
-    simp only [perfKernelCheck, h1, h2, h3, h4, h5, h6, h7, h8]
+    have h9 : perfBodyRaceFree tripleBody = true := by
+      simp only [tripleBody, perfBodyRaceFree, perfBodyWrites, perfOpWrites,
+        List.nil_append, List.append_nil]
+      rfl
+    simp only [perfKernelCheck, h1, h2, h3, h4, h5, h6, h7, h8, h9]
     rfl
   · simp only [tripleBody, perfBodyConvergent, perfStmtsConvergent,
       perfOpNeedsConvergence]
@@ -280,6 +286,47 @@ theorem perfNonResidentGrid_refused : PerfNonResidentGridAussage := by
     simp only [perfStmtsHaveGridBarrier]
   exact perfCheck_nonResidentGrid _ _ _ 100 rfl rfl hstatic hisAcc hle hconv
     hdisc hgrid hnres
+
+/-- Counterprogram eight: two lanes writing the same cell without a barrier
+    are refused for their race. The warpgroup matrix issue writes one
+    accumulator from every lane, so the static write footprint is nonempty
+    although cost, convergence, discipline and residency all pass. -/
+def PerfRaceRefusedAussage : Prop :=
+  ∃ (kernel : PerfKernelDecl) (dispatch : AccelDispatchState)
+    (body : PerfBody),
+    body = [.op (.wgmma .f4 4 5 6 0 3 7), .op (.asyncWait 0 7)] ∧
+    perfKernelCheck kernel dispatch body = .refused .race
+
+theorem perfRace_refused : PerfRaceRefusedAussage := by
+  refine ⟨tripleKernel, tripleDispatch,
+    [.op (.wgmma .f4 4 5 6 0 3 7), .op (.asyncWait 0 7)], rfl, ?_⟩
+  have hle : perfBodyCost [.op (.wgmma .f4 4 5 6 0 3 7),
+      .op (.asyncWait 0 7)] ≤ 100 := by
+    simp only [perfBodyCost, perfOpCost]
+    omega
+  have hconv : perfBodyConvergent [.op (.wgmma .f4 4 5 6 0 3 7),
+      .op (.asyncWait 0 7)] = true := by
+    simp only [perfBodyConvergent, perfStmtsConvergent, perfOpNeedsConvergence]
+    rfl
+  have hdisc : perfBodyDisciplined [.op (.wgmma .f4 4 5 6 0 3 7),
+      .op (.asyncWait 0 7)] = true := by
+    simp only [perfBodyDisciplined, perfStmtsDisciplined, perfOpIssue,
+      perfOpWait, perfOpReads]
+    rfl
+  have hgrid : (perfStmtsHaveGridBarrier [.op (.wgmma .f4 4 5 6 0 3 7),
+      .op (.asyncWait 0 7)] &&
+      !gridBarrierAdmissible tripleDispatch
+        (perfGroupCount tripleKernel)) = false := by
+    simp only [perfStmtsHaveGridBarrier, Bool.false_and]
+  have hrace : perfBodyRaceFree [.op (.wgmma .f4 4 5 6 0 3 7),
+      .op (.asyncWait 0 7)] = false := by
+    simp only [perfBodyRaceFree, perfBodyWrites, perfOpWrites,
+      List.nil_append, List.append_nil]
+    rfl
+  have hstatic : perfStaticSizesOk tripleKernel = true := rfl
+  have hisAcc : perfDecisionAccepted (kernelDecision tripleKernel.base) = true := rfl
+  exact perfCheck_race _ _ _ 100 rfl rfl hstatic hisAcc hle hconv hdisc hgrid
+    hrace
 
 /-- The joint satisfiability of the accepted triple and its runs. -/
 def PerfKernelsErfuellbarAussage : Prop :=
