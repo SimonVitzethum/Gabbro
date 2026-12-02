@@ -266,6 +266,20 @@ def beispielEinheit : Ast.Unit :=
 
 /-- The accepted example passes the checker. -/
 theorem beispielAngenommen : pruefeVertrag beispielEinheit = true := by
+  unfold pruefeVertrag pruefeFolge sammleVCs brauchtVCs gibtVCs gibtVCsGehen
+    vertragLeer brauchtFormel gibtFormel bedingungFormel sigOfScope sortOfTy
+    formOfExprLayer termOfExpr termOfExprLayer sigOfScopeTotal sortOfTyTotal
+    findeVertrag brauchtVCInstanz ersetzeArgumente ersetzPaare ersetzPaareAux
+    wendePaareAn verschiebeFormula verschiebeForm verschiebeTerm gibtVC
+    bracedEndLen bblockEndLen wpBlock wpStmt wpBraced wpCore formulaOf
+    functionScope Parameter.binding WrittenType.binding WrittenType.type
+    WrittenType.secret WrittenType.storage intFormOkB intTermOkB
+    entscheidetGueltig keepsGehen haeltGeprueft schreibtNamenRumpf
+    schreibtNamenBlock schreibtNamenAnweisung schreibtNamenArme schreibtNamenZugriff
+    ruftAufEinheit fnMass erreichbarNamen istRekursiv pruefeDrops dropsGehen
+    UnitBody.vertraege UnitBody.callSites Stmt.callSites Block.callSites
+    BracedBlock.callSites VariantArms.callSites shiftOldForm shiftOldTerm
+    substFormula substForm substTerm fVT fVForm
   decide
 
 /-- A call violating `needs` is refused. -/
@@ -276,6 +290,20 @@ def beispielVerletzt : Ast.Unit :=
       (by intro h; cases h) none) .done)⟩
 
 theorem beispielAbgelehnt : pruefeVertrag beispielVerletzt = false := by
+  unfold pruefeVertrag pruefeFolge sammleVCs brauchtVCs gibtVCs gibtVCsGehen
+    vertragLeer brauchtFormel gibtFormel bedingungFormel sigOfScope sortOfTy
+    formOfExprLayer termOfExpr termOfExprLayer sigOfScopeTotal sortOfTyTotal
+    findeVertrag brauchtVCInstanz ersetzeArgumente ersetzPaare ersetzPaareAux
+    wendePaareAn verschiebeFormula verschiebeForm verschiebeTerm gibtVC
+    bracedEndLen bblockEndLen wpBlock wpStmt wpBraced wpCore formulaOf
+    functionScope Parameter.binding WrittenType.binding WrittenType.type
+    WrittenType.secret WrittenType.storage intFormOkB intTermOkB
+    entscheidetGueltig keepsGehen haeltGeprueft schreibtNamenRumpf
+    schreibtNamenBlock schreibtNamenAnweisung schreibtNamenArme schreibtNamenZugriff
+    ruftAufEinheit fnMass erreichbarNamen istRekursiv pruefeDrops dropsGehen
+    UnitBody.vertraege UnitBody.callSites Stmt.callSites Block.callSites
+    BracedBlock.callSites VariantArms.callSites shiftOldForm shiftOldTerm
+    substFormula substForm substTerm fVT fVForm
   decide
 /-- A body violating `gives` is refused. -/
 def beispielGibtVerletzt : FnVertrag [] [beispielParam] :=
@@ -294,6 +322,20 @@ def beispielGibtVerletztEinheit : Ast.Unit :=
       (by intro h; cases h) none) .done)⟩
 
 theorem beispielGibtAbgelehnt : pruefeVertrag beispielGibtVerletztEinheit = false := by
+  unfold pruefeVertrag pruefeFolge sammleVCs brauchtVCs gibtVCs gibtVCsGehen
+    vertragLeer brauchtFormel gibtFormel bedingungFormel sigOfScope sortOfTy
+    formOfExprLayer termOfExpr termOfExprLayer sigOfScopeTotal sortOfTyTotal
+    findeVertrag brauchtVCInstanz ersetzeArgumente ersetzPaare ersetzPaareAux
+    wendePaareAn verschiebeFormula verschiebeForm verschiebeTerm gibtVC
+    bracedEndLen bblockEndLen wpBlock wpStmt wpBraced wpCore formulaOf
+    functionScope Parameter.binding WrittenType.binding WrittenType.type
+    WrittenType.secret WrittenType.storage intFormOkB intTermOkB
+    entscheidetGueltig keepsGehen haeltGeprueft schreibtNamenRumpf
+    schreibtNamenBlock schreibtNamenAnweisung schreibtNamenArme schreibtNamenZugriff
+    ruftAufEinheit fnMass erreichbarNamen istRekursiv pruefeDrops dropsGehen
+    UnitBody.vertraege UnitBody.callSites Stmt.callSites Block.callSites
+    BracedBlock.callSites VariantArms.callSites shiftOldForm shiftOldTerm
+    substFormula substForm substTerm fVT fVForm
   decide
 
 /-- A body writing a kept name is refused. The shadowing mutable local is
@@ -317,6 +359,20 @@ theorem beispielKeepsGehen : keepsGehen beispielKeepsVerletzt.2 = false := by
   decide
 
 theorem beispielKeepsAbgelehnt : pruefeVertrag beispielKeepsVerletzt = false := by
+  unfold pruefeVertrag pruefeFolge sammleVCs brauchtVCs gibtVCs gibtVCsGehen
+    vertragLeer brauchtFormel gibtFormel bedingungFormel sigOfScope sortOfTy
+    formOfExprLayer termOfExpr termOfExprLayer sigOfScopeTotal sortOfTyTotal
+    findeVertrag brauchtVCInstanz ersetzeArgumente ersetzPaare ersetzPaareAux
+    wendePaareAn verschiebeFormula verschiebeForm verschiebeTerm gibtVC
+    bracedEndLen bblockEndLen wpBlock wpStmt wpBraced wpCore formulaOf
+    functionScope Parameter.binding WrittenType.binding WrittenType.type
+    WrittenType.secret WrittenType.storage intFormOkB intTermOkB
+    entscheidetGueltig keepsGehen haeltGeprueft schreibtNamenRumpf
+    schreibtNamenBlock schreibtNamenAnweisung schreibtNamenArme schreibtNamenZugriff
+    ruftAufEinheit fnMass erreichbarNamen istRekursiv pruefeDrops dropsGehen
+    UnitBody.vertraege UnitBody.callSites Stmt.callSites Block.callSites
+    BracedBlock.callSites VariantArms.callSites shiftOldForm shiftOldTerm
+    substFormula substForm substTerm fVT fVForm
   decide
 
 /-- A recursive function without a measure is refused. -/
@@ -447,14 +503,5 @@ theorem dropsDepth_erfuellbar : pruefeDrops beispielRekursivGemessen = true :=
 theorem inducPrinciple_erfuellbar : pruefeFolge beispielEinheit = true := by
   decide
 
--- DIAGNOSTIC (to be removed): narrow the sigOfScope/functionScope blocker
-example : (functionScope [] [beispielParam]).length = 1 := by decide
-example : (sortOfTy (.int 0 15)).isSome = true := by decide
-example : (Parameter.binding beispielParam).type = .int 0 15 := by decide
-example : (sigOfScope [Parameter.binding beispielParam]).isSome = true := by decide
-example : (sigOfScope (functionScope [] [beispielParam])).isSome = true := by
-  unfold functionScope Parameter.binding WrittenType.binding sigOfScope sortOfTy
-    WrittenType.type WrittenType.secret WrittenType.storage
-  decide
 
 end Gabbro.Core.Annahme.Klausel.Vertrag
