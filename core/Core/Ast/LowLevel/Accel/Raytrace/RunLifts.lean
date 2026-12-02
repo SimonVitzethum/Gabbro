@@ -101,7 +101,11 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
         have hop : op = head := hhead.2.1
         have hmid : mid = (rtTraceStep s head).1 := hhead.2.2.1
         have hout : out = (rtTraceStep s head).2 := hhead.2.2.2
-        subst hpre; subst hop; subst hmid; subst hout
+        rw [hmid, hpre]
+        rw [hout] at hchan
+        rw [hpre, hop] at hGet
+        rw [hop] at hclose
+        rw [hpre] at hclaim hok
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
         cases hAdm : traceAdmissible s head.tlas with
@@ -179,10 +183,9 @@ theorem rtMemoryIsolation_run : RtMemoryIsolationRunAussage := by
       rcases hmem with hhead | htail
       · simp only [Prod.mk.injEq] at hhead
         have hpre : pre = s := hhead.1
-        have hop : op = head := hhead.2.1
-        have hmid : mid = (rtTraceStep s head).1 := hhead.2.2.1
         have hout : out = (rtTraceStep s head).2 := hhead.2.2.2
-        subst hpre; subst hop; subst hmid; subst hout
+        rw [hpre]
+        rw [hout] at hchan
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
         exact (rtMemoryIsolation).1 s head.tlas head.geom head.isClosest
