@@ -40,7 +40,7 @@ def effsZeug : Programm9 :=
   ⟨zeugCode, [(zeugF, effsVertrag)]⟩
 
 def EffsErfuellbarAussage : Prop :=
-  ∃ (p : Programm9) (f : Identifier) (v : vertrag9),
+  ∃ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v ∧ pruefeEffs p f = true
 
 theorem effs_erfuellbar : EffsErfuellbarAussage :=
@@ -58,7 +58,7 @@ theorem effs_abgelehnt : EffsAbgelehntAussage :=
     named by `R`. Pinned for the future `clausesHold` leg. -/
 def RefsCallAussage : Prop :=
   ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : vertrag9),
+    (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeRefs p f = true →
     q.code = p.code →
@@ -81,7 +81,7 @@ def refsZeug : Programm9 :=
   ⟨zeugCode, [(zeugF, refsVertrag)]⟩
 
 def RefsErfuellbarAussage : Prop :=
-  ∃ (p : Programm9) (f : Identifier) (v : vertrag9),
+  ∃ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v ∧ pruefeRefs p f = true
 
 theorem refs_erfuellbar : RefsErfuellbarAussage :=
@@ -101,7 +101,7 @@ theorem refs_abgelehnt : RefsAbgelehntAussage :=
     handover machinery the model does not carry; it is open work. -/
 def MovesCallAussage : Prop :=
   ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : vertrag9),
+    (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeMovesWeg p f = true →
     q.code = p.code →
@@ -131,7 +131,7 @@ def movesZeug : Programm9 :=
   ⟨zeugCode, [(zeugF, movesVertrag)]⟩
 
 def MovesErfuellbarAussage : Prop :=
-  ∃ (p : Programm9) (f : Identifier) (v : vertrag9),
+  ∃ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v ∧ pruefeMovesWeg p f = true
 
 theorem moves_erfuellbar : MovesErfuellbarAussage :=
@@ -141,7 +141,7 @@ def MovesAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeMovesWeg p f = false
 
 theorem moves_abgelehnt : MovesAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], some ("a", "d"), 2, 2, ["return", "abort"], [], "code", [.x86_64])]⟩⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], some ("a", "d"), 2, 2, ["return", "abort"], [], "code", [.x86_64])]⟩,
     zeugF, rfl⟩
 
 /-- With `moves`, the handover is present in the called code: some

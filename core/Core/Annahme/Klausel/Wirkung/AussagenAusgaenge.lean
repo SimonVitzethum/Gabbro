@@ -18,7 +18,7 @@ open Gabbro.Core.Maschine
     a call) awaits the run induction over whole calls. -/
 def QuitsCallAussage : Prop :=
   ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : vertrag9),
+    (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeQuits p f = true →
     q.code = p.code →
@@ -43,7 +43,7 @@ def quitsZeug : Programm9 :=
   ⟨zeugCode, [(zeugF, quitsVertrag)]⟩
 
 def QuitsErfuellbarAussage : Prop :=
-  ∃ (p : Programm9) (f : Identifier) (v : vertrag9),
+  ∃ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v ∧ pruefeQuits p f = true
 
 theorem quits_erfuellbar : QuitsErfuellbarAussage :=
@@ -53,7 +53,7 @@ def QuitsAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeQuits p f = false
 
 theorem quits_abgelehnt : QuitsAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, [], [], "code", [.x86_64])]⟩⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, [], [], "code", [.x86_64])]⟩,
     zeugF, rfl⟩
 
 /-- The `load` leg reading: at every step of a call of `f`, a call head
@@ -61,7 +61,7 @@ theorem quits_abgelehnt : QuitsAbgelehntAussage :=
     the future `clausesHold` leg. -/
 def LoadCallAussage : Prop :=
   ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : vertrag9),
+    (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeLoad p f = true →
     q.code = p.code →
@@ -88,7 +88,7 @@ def loadZeug : Programm9 :=
   ⟨zeugCode, [(zeugF, loadVertrag)]⟩
 
 def LoadErfuellbarAussage : Prop :=
-  ∃ (p : Programm9) (f : Identifier) (v : vertrag9),
+  ∃ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v ∧ pruefeLoad p f = true
 
 theorem load_erfuellbar : LoadErfuellbarAussage :=
@@ -108,7 +108,7 @@ theorem load_abgelehnt : LoadAbgelehntAussage :=
     future `clausesHold` leg. -/
 def PartCallAussage : Prop :=
   ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : vertrag9),
+    (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefePart p f = true →
     q.code = p.code →
@@ -131,7 +131,7 @@ def partZeug : Programm9 :=
   ⟨zeugCode, [(zeugF, partVertrag)]⟩
 
 def PartErfuellbarAussage : Prop :=
-  ∃ (p : Programm9) (f : Identifier) (v : vertrag9),
+  ∃ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v ∧ pruefePart p f = true
 
 theorem part_erfuellbar : PartErfuellbarAussage :=
@@ -141,7 +141,7 @@ def PartAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefePart p f = false
 
 theorem part_abgelehnt : PartAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "daten", [.x86_64])]⟩⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "daten", [.x86_64])]⟩,
     zeugF, rfl⟩
 
 /-- The `arch` leg reading: every call of an accepted unit runs on an
@@ -149,7 +149,7 @@ theorem part_abgelehnt : PartAbgelehntAussage :=
     Pinned for the future `clausesHold` leg. -/
 def ArchCallAussage : Prop :=
   ∀ (q : Fragment) (P : Katalog.Plattform) (ρ : Maschine.I.Lauf (Fragment.einheit q P))
-    (p : Programm9) (f : Identifier) (v : vertrag9),
+    (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v →
     pruefeArch p f P = true →
     q.code = p.code →
@@ -173,7 +173,7 @@ def archZeug : Programm9 :=
   ⟨zeugCode, [(zeugF, archVertrag)]⟩
 
 def ArchErfuellbarAussage : Prop :=
-  ∃ (p : Programm9) (f : Identifier) (v : vertrag9),
+  ∃ (p : Programm9) (f : Identifier) (v : Vertrag9),
     vertragVon p f = some v ∧ pruefeArch p f .x86_64 = true
 
 theorem arch_erfuellbar : ArchErfuellbarAussage :=
@@ -183,7 +183,7 @@ def ArchAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeArch p f .x86_64 = false
 
 theorem arch_abgelehnt : ArchAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", [])]⟩⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", [])]⟩,
     zeugF, rfl⟩
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
