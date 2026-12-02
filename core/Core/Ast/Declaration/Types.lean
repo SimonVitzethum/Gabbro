@@ -58,12 +58,12 @@ def VariantMember.valid (member : VariantMember) (scope : Scope) : Prop :=
 
 /-- The induction principle closing a function's `drops` and loop measures:
     `nat` is the single lower-bounded integer measure, `lex` a lexicographic tuple
-    and `strukturell` structural descent. Only `nat` has measure constructors in the
+    and `structural` structural descent. Only `nat` has measure constructors in the
     model; the checker refuses the other two with the missing VC machinery. -/
 inductive InduktionsPrinzip where
   | nat
   | lex
-  | strukturell
+  | structural
   deriving DecidableEq, Repr
 
 /-- A retained name is an ordinary local that is not a clause keyword. -/

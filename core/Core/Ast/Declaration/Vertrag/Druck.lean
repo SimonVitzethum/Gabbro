@@ -55,11 +55,11 @@ theorem InducReads.printReads (p : InduktionsPrinzip)
       have hw : printLex.value = .word (inducWort .lex) := rfl
       simp only [inducPieces, List.map_cons, List.map_nil, hp, hw, List.cons_append, List.nil_append]
       exact .present .lex _ rfl
-  | strukturell =>
+  | structural =>
       have hp : printInduc.value = keyword "induc" := rfl
-      have hw : printStrukturell.value = .word (inducWort .strukturell) := rfl
+      have hw : printStructural.value = .word (inducWort .structural) := rfl
       simp only [inducPieces, List.map_cons, List.map_nil, hp, hw, List.cons_append, List.nil_append]
-      exact .present .strukturell _ rfl
+      exact .present .structural _ rfl
 
 theorem vertragHead (v : FnVertrag scope parameters) (bodyRest : List Token)
     (bodyHead : ∃ tail, bodyRest = openBrace :: tail) :
@@ -90,7 +90,7 @@ theorem vertragHead (v : FnVertrag scope parameters) (bodyRest : List Token)
                   exact ⟨_, _, by simp only [vertragPieces, needsPieces, givesPieces, keepsPieces,
                     inducPieces, List.map_append, List.map_nil, List.map_cons, printInduc_value,
                     List.cons_append, List.nil_append]; rfl, Or.inr (Or.inr (Or.inr (Or.inl rfl)))⟩
-              | strukturell =>
+              | structural =>
                   exact ⟨_, _, by simp only [vertragPieces, needsPieces, givesPieces, keepsPieces,
                     inducPieces, List.map_append, List.map_nil, List.map_cons, printInduc_value,
                     List.cons_append, List.nil_append]; rfl, Or.inr (Or.inr (Or.inr (Or.inl rfl)))⟩
@@ -124,7 +124,7 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
             | lex =>
                 exact ⟨_, _, by simp only [givesPieces, keepsPieces, inducPieces, List.map_cons,
                   List.map_nil, printInduc_value, List.cons_append, List.nil_append]; rfl, Or.inr (Or.inr (Or.inl rfl))⟩
-            | strukturell =>
+            | structural =>
                 exact ⟨_, _, by simp only [givesPieces, keepsPieces, inducPieces, List.map_cons,
                   List.map_nil, printInduc_value, List.cons_append, List.nil_append]; rfl, Or.inr (Or.inr (Or.inl rfl))⟩
         | cons n ns =>
@@ -143,7 +143,7 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         | lex =>
             exact ⟨_, _, by simp only [keepsPieces, inducPieces, List.map_cons, List.map_nil,
               printInduc_value, List.cons_append, List.nil_append]; rfl, Or.inr (Or.inl rfl)⟩
-        | strukturell =>
+        | structural =>
             exact ⟨_, _, by simp only [keepsPieces, inducPieces, List.map_cons, List.map_nil,
               printInduc_value, List.cons_append, List.nil_append]; rfl, Or.inr (Or.inl rfl)⟩
     | cons n ns =>
@@ -158,7 +158,7 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
     | lex =>
         exact ⟨_, _, by simp only [inducPieces, List.map_cons, List.map_nil, printInduc_value,
           List.cons_append, List.nil_append]; rfl, Or.inl rfl⟩
-    | strukturell =>
+    | structural =>
         exact ⟨_, _, by simp only [inducPieces, List.map_cons, List.map_nil, printInduc_value,
           List.cons_append, List.nil_append]; rfl, Or.inl rfl⟩
   refine .vertrag (afterNeeds := List.map PrintedToken.value (givesPieces gibt) ++
@@ -256,9 +256,9 @@ theorem vertragReads.printReads (v : FnVertrag scope parameters) (bodyRest : Lis
         simp only [inducPieces, List.map_cons, List.map_nil, printInduc_value, printLex_value,
           List.cons_append, List.nil_append]
         exact .present .lex _ rfl
-    | strukturell =>
-        simp only [inducPieces, List.map_cons, List.map_nil, printInduc_value, printStrukturell_value,
+    | structural =>
+        simp only [inducPieces, List.map_cons, List.map_nil, printInduc_value, printStructural_value,
           List.cons_append, List.nil_append]
-        exact .present .strukturell _ rfl
+        exact .present .structural _ rfl
 
 end Gabbro.Core.Ast
