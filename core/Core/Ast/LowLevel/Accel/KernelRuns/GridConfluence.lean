@@ -246,6 +246,36 @@ theorem gridEventsRaceFree_append_right (a b : List KernelMemEvent) :
   exact h e₁ (List.mem_append.mpr (Or.inr h₁))
     e₂ (List.mem_append.mpr (Or.inr h₂))
 
+/-- No single step leaves a complete state. -/
+theorem gridStep_none_of_complete_single (dispatch : AccelDispatchState)
+    (spaceOf : Nat → AccelMemClass) (g : GridState) (i : Nat)
+    (lane lane' : GridLane) (step : PerfStep) (evs : List KernelMemEvent)
+    (mem' : Nat → Nat) :
+    gridRunComplete g → gridGetLane g.lanes i = some lane →
+    gridSingleStep dispatch spaceOf lane g.mem =
+      some (lane', some step, evs, mem') → False := by
+  intro hcomp hget hstep
+  have hmem := gridGetLane_mem _ _ _ hget
+  have hnil := hcomp _ hmem
+  have hnone := gridSingleStep_none_of_nil dispatch spaceOf lane g.mem hnil
+  rw [hnone] at hstep
+  cases hstep
+
+/-- No branch step leaves a complete state. -/
+theorem gridStep_none_of_complete_branch (dispatch : AccelDispatchState)
+    (spaceOf : Nat → AccelMemClass) (g : GridState) (i : Nat)
+    (lane lane' : GridLane) (evs : List KernelMemEvent)
+    (mem' : Nat → Nat) :
+    gridRunComplete g → gridGetLane g.lanes i = some lane →
+    gridSingleStep dispatch spaceOf lane g.mem =
+      some (lane', none, evs, mem') → False := by
+  intro hcomp hget hstep
+  have hmem := gridGetLane_mem _ _ _ hget
+  have hnil := hcomp _ hmem
+  have hnone := gridSingleStep_none_of_nil dispatch spaceOf lane g.mem hnil
+  rw [hnone] at hstep
+  cases hstep
+
 /-- No grid step leaves a complete state. -/
 theorem gridStep_none_of_complete (dispatch : AccelDispatchState)
     (spaceOf : Nat → AccelMemClass) (g g' : GridState)
@@ -253,20 +283,12 @@ theorem gridStep_none_of_complete (dispatch : AccelDispatchState)
     gridRunComplete g → GridStep dispatch spaceOf g g' lbl evs → False := by
   intro hcomp hstep
   cases hstep with
-  | @single g i lane lane' step evsA memA hget hstep =>
-      have hmem := gridGetLane_mem _ _ _ hget
-      have hnil := hcomp _ hmem
-      have hnone := gridSingleStep_none_of_nil dispatch spaceOf lane g.mem
-        hnil
-      rw [hnone] at hstep
-      cases hstep
-  | @branch g i lane lane' memA hget hstep =>
-      have hmem := gridGetLane_mem _ _ _ hget
-      have hnil := hcomp _ hmem
-      have hnone := gridSingleStep_none_of_nil dispatch spaceOf lane g.mem
-        hnil
-      rw [hnone] at hstep
-      cases hstep
+  | single hget hstep =>
+      exact gridStep_none_of_complete_single _ _ _ _ _ _ _ _ _ hcomp hget
+        hstep
+  | branch hget hstep =>
+      exact gridStep_none_of_complete_branch _ _ _ _ _ _ _ _ hcomp hget
+        hstep
   | groupBarrier hex _ _ =>
       obtain ⟨lane, hmem, _, hne, _⟩ := hex
       exact hne (hcomp _ hmem)
