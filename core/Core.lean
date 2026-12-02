@@ -187,6 +187,10 @@ public import Core.Ast.LowLevel.Accel.KernelRuns.Grid
 public import Core.Ast.LowLevel.Accel.KernelRuns.GridJoints
 public import Core.Ast.LowLevel.Accel.KernelRuns.GridStep
 public import Core.Ast.LowLevel.Accel.KernelRuns.GridSize
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridConfluence
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridConfluenceIds
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridDiamondLemmas
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridDiamond
 public import Core.Ast.Expression.ParallelAussagen
 meta import Core.Waechter.Check
 public import Core.Waechter.Table.RootImports3
