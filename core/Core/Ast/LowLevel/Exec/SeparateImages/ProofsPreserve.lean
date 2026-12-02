@@ -59,7 +59,7 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             obtain ⟨h2, hregion⟩ := Bool.and_eq_true_iff.mp h3
             obtain ⟨_, horigin⟩ := Bool.and_eq_true_iff.mp h2
             have hauth := makeExecutable_published_shape _ _ _ _ _ _ _ hmk
-            have hregionEq : slot.region = region := of_decide_eq_true hregion
+            have hregionEq : slot.region = region := decide_eq_true_eq.mp hregion
             have hrevokeNone : (m.exec.revokeAliases region).writableAlias region = none :=
               revoke_aliases m.exec region
             refine ⟨?_, ?_, ?_, ?_⟩
@@ -92,7 +92,7 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
               · intro hcon
                 rw [hseq] at hcon
                 have horigEq : slot.origin = some mod :=
-                  of_decide_eq_true horigin
+                  decide_eq_true_eq.mp horigin
                 have heq : mod = mod' := Option.some_inj.mp (by rw [horigEq] at hcon; exact hcon)
                 have hnotin := slotLive_not_mem slot m.retired mod horigEq hlive
                 rw [heq] at hnotin

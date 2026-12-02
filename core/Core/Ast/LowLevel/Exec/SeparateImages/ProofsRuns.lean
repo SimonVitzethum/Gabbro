@@ -97,7 +97,7 @@ theorem sepDispatchChecks_clean : ∀ dispatch slots argSigs exec retired device
           obtain ⟨hrest3, hlive⟩ := Bool.and_eq_true_iff.mp hrest4
           obtain ⟨hrest2, hsig⟩ := Bool.and_eq_true_iff.mp hrest3
           obtain ⟨_, _⟩ := Bool.and_eq_true_iff.mp hrest2
-          exact of_decide_eq_true hnoalias
+          exact decide_eq_true_eq.mp hnoalias
 
 /-- No dispatch executes code whose region is still mapped writable. -/
 theorem sepStep_dispatch_clean : ∀ m device code args fence m' out slot,
