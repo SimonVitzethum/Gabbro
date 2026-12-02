@@ -11,21 +11,25 @@ public import Core.Trusted.Proofs.Ref.NonEmpty2
 
 namespace Gabbro.Core.Ref
 
-theorem ClausesHold_refutable : ∃ init run, ¬ ClausesHold init run :=
+/-- Declarations whose every clause is false. -/
+def falseClauseDecl : Decl := { trivialDecl with clause := fun _ _ => false }
+
+theorem ClausesHold_refutable : ∃ decl init run, ¬ ClausesHold decl init run :=
   refClausesHoldViolated
 
+/-- Clauses are independent: reaching a point whose declared clause is false violates them, while every
+    other guarantee holds. -/
 theorem ClausesHold_independent :
-    ∃ init run, ¬ ClausesHold init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
-      NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
-      LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧
-      RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent init run ∧
-      BoundsMet init run := by
-  let step : Step := .clause 0 1 false
+    ∃ init run, ¬ ClausesHold falseClauseDecl init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
+      LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧
+      Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime 7 init run ∧
+      RightsOnlyShrink init run ∧ RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
+      CrashConsistent trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
+  let step : Step := .clause 0 1
   let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
-    simp only [clausesHoldAt] at h
     cases h
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
@@ -42,6 +46,7 @@ theorem ClausesHold_independent :
   · exact budgetsMet_none
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
+  · exact boundsMet_trivial
   · exact allSteps_singleton_of init step trivial
 
 end Gabbro.Core.Ref

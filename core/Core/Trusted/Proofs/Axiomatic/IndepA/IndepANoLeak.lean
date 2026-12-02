@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 
 /-
@@ -205,9 +206,9 @@ theorem noleak_independent :
       ¬ (GuaranteeList x d budget)[6]! := by
   refine ⟨runNoLeak, 0, fun _ => none, ?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 19 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 := by omega
-    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    have hj22 : j < 20 := hj
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
+    rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runNoLeak.WellFormed
       exact runNoLeak_wf
     · show Spatial runNoLeak
@@ -244,6 +245,7 @@ theorem noleak_independent :
       exact crash_ofList _ _ rfl
     · show LockExclusive runNoLeak
       exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal runNoLeak; exact readsFromReal_ofList _ _ rfl
   · show ¬ NoLeak runNoLeak
     exact runNoLeak_not_noleak
 

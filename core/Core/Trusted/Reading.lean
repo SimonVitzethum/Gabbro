@@ -1,6 +1,7 @@
 module
 
-public import Core.Trusted.Realization
+public import Core.Trusted.Machine
+public import Core.Trusted.Axiomatic
 public import Core.Trusted.Axiomatic
 
 /-
@@ -76,8 +77,7 @@ def Reader.event (rd : Reader) : Step → Ev
   | .require c p => .require c p
   | .persist c via => .persist c (toHandle via)
   | .crash => .crash
-  | .clause c id holds => .clause c id holds
-  | .bound c kind used limit => .bound c kind used limit
+  | .clause c id => .clause c id
 
 /-- The memory of the reading after the step `r`, which became the event with index `i`. -/
 def Reader.next (rd : Reader) (i : Nat) (r : Step) : Reader where

@@ -96,10 +96,8 @@ inductive Ev where
   | persist (c : Ctx) (h : Handle)
   /-- A crash: volatile contents are lost. -/
   | crash
-  /-- The context reaches the point where the declared clause `id` must hold; `holds` is its value in the current state. -/
-  | clause (c : Ctx) (id : Nat) (holds : Bool)
-  /-- A declared bound of kind `kind` with its measured use and its limit. -/
-  | bound (c : Ctx) (kind : Nat) (used limit : Nat)
+  /-- The context reaches a point where the declared clause `id` must hold. -/
+  | clause (c : Ctx) (id : Nat)
 
 /-- The context that acts in an event. -/
 def Ev.ctx : Ev → Ctx
@@ -130,7 +128,6 @@ def Ev.ctx : Ev → Ctx
   | .persist c .. => c
   | .crash => 0
   | .clause c .. => c
-  | .bound c .. => c
 
 /-- The duration an event charges to its context's domain; events without a duration charge nothing. -/
 def Ev.duration : Ev → Nat
@@ -139,8 +136,7 @@ def Ev.duration : Ev → Nat
   | .access _ _ _ d => d
   | .crypto _ _ _ _ _ d => d
   | .ctEq _ _ _ d => d
-  | .clause _ _ _ => 0
-  | .bound _ _ _ _ => 0
+  | .clause _ _ => 0
   | _ => 0
 
 end Gabbro.Core.Axiomatic

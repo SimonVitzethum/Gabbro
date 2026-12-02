@@ -18,10 +18,10 @@ def GuaranteeList (x : Execution) (d : Nat) (budget : Nat → Option Nat) : List
   [x.WellFormed, Spatial x, Temporal x, Disjoint x, RaceFree x, Current x, NoLeak x, Confined x,
    RightsShrink x, LockDiscipline x, AskProvenance x, ConstTime x d, NoDownFlow x, CryptoHygiene x,
    Erasure x, BudgetsMet x budget, Required x, CrashConsistent x,
-   LockExclusive x]
+   LockExclusive x, ReadsFromReal x]
 
 /-- The number of single-run guarantees of B. -/
-def guaranteeCount : Nat := 19
+def guaranteeCount : Nat := 20
 
 /-- Independence of the guarantees: for each guarantee some run breaks it and satisfies all others. -/
 def GuaranteesIndependent : Prop :=

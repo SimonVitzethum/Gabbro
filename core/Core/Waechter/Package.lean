@@ -61,7 +61,7 @@ public meta def trustedBaseModules : List Name :=
    `Core.Trusted.Axiomatic.Memory, `Core.Trusted.Axiomatic.Control, `Core.Trusted.Axiomatic.Flow,
    `Core.Trusted.Axiomatic.Relational, `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.NonVacuous, `Core.Trusted.Axiomatic.OfEvents,
    `Core.Trusted.Axiomatic,
-   `Core.Trusted.Machine, `Core.Trusted.Properties, `Core.Trusted.Properties2,
+   `Core.Trusted.Machine, `Core.Trusted.Decl, `Core.Trusted.Properties, `Core.Trusted.Properties2,
    `Core.Trusted.Textbook, `Core.Trusted.Simulation, `Core.Trusted.Realization, `Core.Trusted.PolicyVocab,
    `Core.Trusted.PolicyScan, `Core.Trusted.Token, `Core.Trusted.Ideal,
    `Core.Trusted.Reading, `Core.Trusted.Goal]

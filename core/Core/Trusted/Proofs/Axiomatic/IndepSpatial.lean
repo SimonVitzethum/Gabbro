@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
@@ -273,7 +274,7 @@ theorem spatial_independent : ∃ x d budget,
     ¬ (GuaranteeList x d budget)[1]! := by
   refine ⟨xSpatial, 0, fun _ => some 8, ?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 19 := hj
+    have hj' : j < 20 := hj
     interval_cases j
     · show xSpatial.WellFormed; exact xSpatial_wf
     · exact (hne rfl).elim
@@ -294,6 +295,7 @@ theorem spatial_independent : ∃ x d budget,
     · show Required xSpatial; exact required_ofList _ _ rfl
     · show CrashConsistent xSpatial; exact crash_ofList _ _ rfl
     · show LockExclusive xSpatial; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xSpatial; exact readsFromReal_ofList _ _ rfl
   · show ¬ Spatial xSpatial; exact xSpatial_viol
 
 end Gabbro.Core.Axiomatic

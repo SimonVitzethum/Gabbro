@@ -1,35 +1,33 @@
 module
 
 public import Core.Trusted.Properties2
-public import Core.Trusted.Proofs.Ref.NonEmpty
+public import Core.Trusted.Proofs.Ref.NonEmpty2
 
 @[expose] public section
 
 namespace Gabbro.Core.Ref
 
-/-- Crash consistency is refuted by a crash while a word differs from its durable contents. -/
-theorem crashConsistent_refutable : ∃ init run, ¬ CrashConsistent init run := by
-  refine ⟨{ State.empty (fun _ => 0) with word := fun _ => 5 }, [.crash], ?_⟩
-  apply notAllSteps_of_notAt
-  intro h
-  have h0 := h.1 0
-  cases h0
+/-- Declarations whose recovery invariant never holds. -/
+def noRecoverDecl : Decl := { trivialDecl with recover := fun _ => false }
+
+/-- Crash consistency is refuted by a crash whose durable contents violate the recovery invariant. -/
+theorem crashConsistent_refutable : ∃ decl init run, ¬ CrashConsistent decl init run :=
+  refCrashConsistentViolated
 
 /-- The crash counterexample violates exactly that guarantee: every other step property holds vacuously
     for a crash. -/
 theorem crashConsistent_independent (d : Nat) :
-    ∃ init run, ¬ CrashConsistent init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
-      NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
-      LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime d init run ∧ RightsOnlyShrink init run ∧
-      RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
-      ClausesHold init run ∧ BoundsMet init run := by
+    ∃ init run, ¬ CrashConsistent noRecoverDecl init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
+      LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧
+      Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime d init run ∧
+      RightsOnlyShrink init run ∧ RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
+      ClausesHold trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let step : Step := .crash
-  let init : State := { State.empty (fun _ => 0) with word := fun _ => 5 }
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  let init : State := State.empty (fun _ => 0)
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
-    have h0 := h.1 0
-    cases h0
+    cases h
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
@@ -45,6 +43,7 @@ theorem crashConsistent_independent (d : Nat) :
   · exact budgetsMet_none
   · exact allSteps_singleton_of init step trivial
   · exact allSteps_singleton_of init step trivial
+  · exact boundsMet_trivial
   · exact allSteps_singleton_of init step trivial
 
 end Gabbro.Core.Ref

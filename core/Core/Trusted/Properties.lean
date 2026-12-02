@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Machine
+public import Core.Trusted.Decl
 
 /-
   The guarantees over `Ref` runs (PERFECT-MODEL §2.7). Each is a predicate on a run, defined by what a
@@ -45,7 +45,6 @@ def Step.ctx : Step → Ctx
   | .persist c .. => c
   | .crash => 0
   | .clause c .. => c
-  | .bound c .. => c
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
@@ -75,8 +74,6 @@ def memorySafeAt (s : State) : Step → Prop
   | .ctEq _ a b _ =>
       (∃ cell, s.cells a = some cell ∧ cell.state = .live) ∧
         ∃ cell, s.cells b = some cell ∧ cell.state = .live
-  | .clause _ _ _ => True
-  | .bound _ _ _ _ => True
   | _ => True
 
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it. -/
@@ -85,6 +82,21 @@ def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memory
 /-- Race freedom in the C11 sense over the events of the run. -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   ∀ i j, ¬ Race (init.after steps).events i j
+
+/-- Faithful events: an access event belongs to the context that performs the step, and a read reports
+    what it really reads. A read that names a write (`rf`) names an earlier write event to the same
+    address and returns its value; a read that names none returns the current word. So no event can
+    invent a value or a synchronisation that hides a race. -/
+def faithfulAt (s : State) : Step → Prop
+  | .access c _ ev _ _ =>
+      ev.ctx = c ∧
+      (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
+        (ev.kind = .read → ev.value = w.value)) ∧
+      (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
+  | _ => True
+
+/-- Faithful events in a run: every step satisfies `faithfulAt` in the state before it. -/
+def Faithful (init : State) (steps : Run) : Prop := AllSteps init steps faithfulAt
 
 /-- `a` is the newest answer to its question. -/
 def NewestAnswer (s : State) (a : Msg) : Prop :=
@@ -197,73 +209,22 @@ def NI (runs : Run → Prop) : Prop :=
   ∀ r₁ r₂, runs r₁ → runs r₂ → lowInputs r₁ = lowInputs r₂ →
     lowOutputs r₁ <+: lowOutputs r₂ ∨ lowOutputs r₂ <+: lowOutputs r₁
 
-/-- A declared clause holds at the point it is reached. -/
-def clausesHoldAt (_ : State) : Step → Prop
-  | .alloc _ _ _ _ _ _ _ _ _ => True
-  | .free _ _ _ => True
-  | .access _ _ _ _ _ => True
-  | .send _ _ _ _ _ => True
-  | .recv _ _ => True
-  | .grant _ _ _ _ => True
-  | .quarantine _ _ => True
-  | .endCtx _ => True
-  | .spawn _ _ _ => True
-  | .join _ _ => True
-  | .switchDomain _ _ => True
-  | .clockRead _ _ => True
-  | .crypto _ _ _ _ _ _ => True
-  | .wrap _ _ _ => True
-  | .lockAcquire _ _ _ => True
-  | .lockRelease _ _ => True
-  | .ask _ _ => True
-  | .ctEq _ _ _ _ => True
-  | .protect _ _ _ => True
-  | .fence _ _ => True
-  | .revoke _ _ => True
-  | .erase _ _ => True
-  | .mark _ _ => True
-  | .require _ _ => True
-  | .persist _ _ => True
-  | .crash => True
-  | .clause _ _ holds => holds = true
-  | .bound _ _ _ _ => True
+/-- A declared clause holds at the point it is reached, evaluated from the declaration in the state; the
+    machine only names the point. -/
+def clausesHoldAt (decl : Decl) (s : State) : Step → Prop
+  | .clause _ id => decl.clause id s = true
+  | _ => True
 
 /-- Declared clauses hold in a run: every step satisfies `clausesHoldAt` in the state before it. -/
-def ClausesHold (init : State) (steps : Run) : Prop := AllSteps init steps clausesHoldAt
+def ClausesHold (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (clausesHoldAt decl)
 
-/-- A declared bound is met. -/
-def boundsMetAt (_ : State) : Step → Prop
-  | .alloc _ _ _ _ _ _ _ _ _ => True
-  | .free _ _ _ => True
-  | .access _ _ _ _ _ => True
-  | .send _ _ _ _ _ => True
-  | .recv _ _ => True
-  | .grant _ _ _ _ => True
-  | .quarantine _ _ => True
-  | .endCtx _ => True
-  | .spawn _ _ _ => True
-  | .join _ _ => True
-  | .switchDomain _ _ => True
-  | .clockRead _ _ => True
-  | .crypto _ _ _ _ _ _ => True
-  | .wrap _ _ _ => True
-  | .lockAcquire _ _ _ => True
-  | .lockRelease _ _ => True
-  | .ask _ _ => True
-  | .ctEq _ _ _ _ => True
-  | .protect _ _ _ => True
-  | .fence _ _ => True
-  | .revoke _ _ => True
-  | .erase _ _ => True
-  | .mark _ _ => True
-  | .require _ _ => True
-  | .persist _ _ => True
-  | .crash => True
-  | .clause _ _ _ => True
-  | .bound _ _ used limit => used ≤ limit
+/-- Declared memory limits are met after every step, measured from the state: the live allocations of a
+    domain never take more words than its declared limit. Nothing is reported by the machine. -/
+def boundsMetAt (decl : Decl) (s : State) (r : Step) : Prop :=
+  ∀ d lim, decl.memLimit d = some lim → LiveWithin (r.apply s) d lim
 
 /-- Declared bounds are met in a run: every step satisfies `boundsMetAt` in the state before it. -/
-def BoundsMet (init : State) (steps : Run) : Prop := AllSteps init steps boundsMetAt
+def BoundsMet (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (boundsMetAt decl)
 
 /-- No conjunct is decoration: every property is violated by some run, and one non-empty run satisfies
     all trace guarantees together. -/
@@ -279,10 +240,11 @@ def RefNonEmptyStatement : Prop :=
   (∃ isolated runs, ¬ TimeIsolation isolated runs) ∧
   (∃ budget init steps, ¬ BudgetsMet budget init steps) ∧
   (∃ runs, ¬ NI runs) ∧
-  (∃ init steps, ¬ ClausesHold init steps) ∧
-  (∃ init steps, ¬ BoundsMet init steps) ∧
-  (∃ init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
+  (∃ decl init steps, ¬ ClausesHold decl init steps) ∧
+  (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
+  (∃ init steps, ¬ Faithful init steps) ∧
+  (∃ decl init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
     LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
-    Confinement init steps ∧ ClausesHold init steps ∧ BoundsMet init steps)
+    Confinement init steps ∧ ClausesHold decl init steps ∧ BoundsMet decl init steps ∧ Faithful init steps)
 
 end Gabbro.Core.Ref

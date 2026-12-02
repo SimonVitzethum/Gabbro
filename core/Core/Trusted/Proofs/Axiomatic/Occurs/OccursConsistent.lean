@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursLive
 import Mathlib.Tactic.IntervalCases
 
@@ -129,8 +130,7 @@ theorem occursTemporal : Temporal occursX := by
       subst h1
       subst h2
       exact ⟨holdsHeErase, liveHeAt13⟩
-    | clause _ _ _ => cases huses
-    | bound _ _ _ _ => cases huses
+    | clause _ _ => cases huses
   · exact occursEndsOnce
   · exact occursCreatedOnce
 
@@ -294,14 +294,14 @@ theorem occursConsistent : Consistent occursX 0 (fun _ => none) :=
   ⟨occursWf, occursSpatial, occursTemporal, occursDisjoint, occursRaceFree, occursCurrent,
     occursNoLeak, occursConfined, occursRightsShrink, occursLockDiscipline, occursAskProvenance,
     occursConstTime, occursNoDownFlow, occursCryptoHygiene, occursErasure, occursBudgetsMet,
-    occursRequired, occursCrashConsistent, occursLockExclusive⟩
+    occursRequired, occursCrashConsistent, occursLockExclusive, readsFromReal_ofList _ _ rfl⟩
 
 /-- Consistency holds exactly when every entry of the guarantee list holds. -/
 theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option Nat) :
     Consistent x d budget ↔ ∀ j, j < guaranteeCount → (GuaranteeList x d budget)[j]! := by
   constructor
   · intro h j hj
-    have hj22 : j < 19 := hj
+    have hj22 : j < 20 := hj
     interval_cases j
     · exact h.wellFormed
     · exact h.spatial
@@ -322,8 +322,9 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h.required
     · exact h.crashConsistent
     · exact h.lockExclusive
+    · exact h.readsFrom
   · intro h
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact h 0 (by decide)
     · exact h 1 (by decide)
     · exact h 2 (by decide)
@@ -343,5 +344,6 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h 16 (by decide)
     · exact h 17 (by decide)
     · exact h 18 (by decide)
+    · exact h 19 (by decide)
 
 end Gabbro.Core.Axiomatic

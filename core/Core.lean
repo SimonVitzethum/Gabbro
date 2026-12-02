@@ -8,6 +8,7 @@ public import Core.Waechter.RootImports
 public import Core.Waechter.RootImports2
 public import Core.Trusted.Event
 public import Core.Trusted.Machine
+public import Core.Trusted.Decl
 public import Core.Trusted.Properties
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.NonEmpty
@@ -27,6 +28,8 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutablecRequired
 public import Core.Trusted.Proofs.Ref.Refutable.RefutablecCrash
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledClausesHold
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledBoundsMet
+public import Core.Trusted.Proofs.Ref.Refutable.RefutabledFaithful
+public import Core.Trusted.Proofs.Ref.OnRef
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryLayout
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryWX
 public import Core.Trusted.Proofs.Ideal.IdealNonVacuous
