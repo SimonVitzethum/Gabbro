@@ -267,7 +267,7 @@ def beispielEinheit : Ast.Unit :=
 /-- The accepted example passes the checker. -/
 theorem beispielAngenommen : pruefeVertrag beispielEinheit = true := by
   simp only [beispielEinheit, beispielFunktion, beispielVertrag, beispielBraucht, beispielRuf, beispielParam, beispielName, beispielX, pruefeVertrag, pruefeFolge, sammleVCs, entscheidetGueltig, keepsGehen, pruefeDrops, UnitBody.vertraege, brauchtVCs, gibtVCs, haeltGeprueft, schreibtNamenRumpf, dropsGehen, ruftAufEinheit, findeVertrag, brauchtFormel, gibtFormel, brauchtVCInstanz, gibtVCsGehen, schreibtNamenBlock, istRekursiv, UnitBody.callSites, bedingungFormel, intFormOkB, fVForm, shiftOldForm, unshiftOldTerm, unshiftOldForm, sigOfScopeTotal, sortOfTyTotal, fVT, intTermOkB, ersetzeArgumente, vertragLeer, gibtVC, schreibtNamenAnweisung, erreichbarNamen, sigOfScope, sortOfTy, formOfExprLayer, ersetzPaare, ersetzPaareAux, wendePaareAn, verschiebeFormula, bracedEndLen, bblockEndLen, wpBlock, schreibtNamenArme, schreibtNamenZugriff, verschiebeForm, verschiebeTerm, wpStmt, substFormula, wpCore, wpBraced, formulaOf, substForm, substTerm, termOfExpr, termOfExprLayer, functionScope, Stmt.callSites, Block.callSites, BracedBlock.callSites, VariantArms.callSites, Parameter.binding, WrittenType.binding, WrittenType.type, WrittenType.secret, WrittenType.storage, FnVertrag.leer, mainName, keywordName, Gabbro.Core.Annahme.Klausel.decide, falsifies, environments, evalTerm, holdsBool, List.map, List.filter, List.foldl, List.foldr, List.find?, List.all, List.any, List.append, List.length, List.reverse, List.mapM, List.range, Option.bind, Option.map, Option.isSome, Option.getD, Bool.and, Bool.or, Bool.not, BracedBlock.toBase, HAppend.hAppend, Block.toBase, Stmt.toBase, Append.append, List.reverseAux, prodLists, bindList, sortValues, listProd, intRange, indexRange, arrayLength, subsets, beq_self_eq_true]
-  decide
+  rfl
 
 
 
@@ -280,7 +280,7 @@ def beispielVerletzt : Ast.Unit :=
 
 theorem beispielAbgelehnt : pruefeVertrag beispielVerletzt = false := by
   simp only [beispielVerletzt, beispielFunktion, beispielVertrag, beispielBraucht, beispielRuf, beispielParam, beispielName, beispielX, pruefeVertrag, pruefeFolge, sammleVCs, entscheidetGueltig, keepsGehen, pruefeDrops, UnitBody.vertraege, brauchtVCs, gibtVCs, haeltGeprueft, schreibtNamenRumpf, dropsGehen, ruftAufEinheit, findeVertrag, brauchtFormel, gibtFormel, brauchtVCInstanz, gibtVCsGehen, schreibtNamenBlock, istRekursiv, UnitBody.callSites, bedingungFormel, intFormOkB, fVForm, shiftOldForm, unshiftOldTerm, unshiftOldForm, sigOfScopeTotal, sortOfTyTotal, fVT, intTermOkB, ersetzeArgumente, vertragLeer, gibtVC, schreibtNamenAnweisung, erreichbarNamen, sigOfScope, sortOfTy, formOfExprLayer, ersetzPaare, ersetzPaareAux, wendePaareAn, verschiebeFormula, bracedEndLen, bblockEndLen, wpBlock, schreibtNamenArme, schreibtNamenZugriff, verschiebeForm, verschiebeTerm, wpStmt, substFormula, wpCore, wpBraced, formulaOf, substForm, substTerm, termOfExpr, termOfExprLayer, functionScope, Stmt.callSites, Block.callSites, BracedBlock.callSites, VariantArms.callSites, Parameter.binding, WrittenType.binding, WrittenType.type, WrittenType.secret, WrittenType.storage, FnVertrag.leer, mainName, keywordName, Gabbro.Core.Annahme.Klausel.decide, falsifies, environments, evalTerm, holdsBool, List.map, List.filter, List.foldl, List.foldr, List.find?, List.all, List.any, List.append, List.length, List.reverse, List.mapM, List.range, Option.bind, Option.map, Option.isSome, Option.getD, Bool.and, Bool.or, Bool.not, BracedBlock.toBase, HAppend.hAppend, Block.toBase, Stmt.toBase, Append.append, List.reverseAux, prodLists, bindList, sortValues, listProd, intRange, indexRange, arrayLength, subsets, beq_self_eq_true]
-  decide
+  rfl
 /-- A body violating `gives` is refused. -/
 def beispielGibtVerletzt : FnVertrag [] [beispielParam] :=
   ⟨some beispielBraucht, some (.compare .le (.variable
@@ -299,7 +299,7 @@ def beispielGibtVerletztEinheit : Ast.Unit :=
 
 theorem beispielGibtAbgelehnt : pruefeVertrag beispielGibtVerletztEinheit = false := by
   simp only [beispielGibtVerletztEinheit, beispielGibtVerletzt, beispielBraucht, beispielRuf, beispielParam, beispielName, beispielX, pruefeVertrag, pruefeFolge, sammleVCs, entscheidetGueltig, keepsGehen, pruefeDrops, UnitBody.vertraege, brauchtVCs, gibtVCs, haeltGeprueft, schreibtNamenRumpf, dropsGehen, ruftAufEinheit, findeVertrag, brauchtFormel, gibtFormel, brauchtVCInstanz, gibtVCsGehen, schreibtNamenBlock, istRekursiv, UnitBody.callSites, bedingungFormel, intFormOkB, fVForm, shiftOldForm, unshiftOldTerm, unshiftOldForm, sigOfScopeTotal, sortOfTyTotal, fVT, intTermOkB, ersetzeArgumente, vertragLeer, gibtVC, schreibtNamenAnweisung, erreichbarNamen, sigOfScope, sortOfTy, formOfExprLayer, ersetzPaare, ersetzPaareAux, wendePaareAn, verschiebeFormula, bracedEndLen, bblockEndLen, wpBlock, schreibtNamenArme, schreibtNamenZugriff, verschiebeForm, verschiebeTerm, wpStmt, substFormula, wpCore, wpBraced, formulaOf, substForm, substTerm, termOfExpr, termOfExprLayer, functionScope, Stmt.callSites, Block.callSites, BracedBlock.callSites, VariantArms.callSites, Parameter.binding, WrittenType.binding, WrittenType.type, WrittenType.secret, WrittenType.storage, FnVertrag.leer, mainName, keywordName, Gabbro.Core.Annahme.Klausel.decide, falsifies, environments, evalTerm, holdsBool, List.map, List.filter, List.foldl, List.foldr, List.find?, List.all, List.any, List.append, List.length, List.reverse, List.mapM, List.range, Option.bind, Option.map, Option.isSome, Option.getD, Bool.and, Bool.or, Bool.not, BracedBlock.toBase, HAppend.hAppend, Block.toBase, Stmt.toBase, Append.append, List.reverseAux, prodLists, bindList, sortValues, listProd, intRange, indexRange, arrayLength, subsets, beq_self_eq_true]
-  decide
+  rfl
 
 /-- A body writing a kept name is refused. The shadowing mutable local is
     written, so the frame check fails while the contract is otherwise empty. -/
@@ -319,11 +319,11 @@ def beispielKeepsVerletzt : Ast.Unit :=
 
 /-- The keeps violation is refused at the frame check. -/
 theorem beispielKeepsGehen : keepsGehen beispielKeepsVerletzt.2 = false := by
-  decide
+  rfl
 
 theorem beispielKeepsAbgelehnt : pruefeVertrag beispielKeepsVerletzt = false := by
   simp only [beispielKeepsVerletzt, beispielRuf, beispielParam, beispielName, beispielX, pruefeVertrag, pruefeFolge, sammleVCs, entscheidetGueltig, keepsGehen, pruefeDrops, UnitBody.vertraege, brauchtVCs, gibtVCs, haeltGeprueft, schreibtNamenRumpf, dropsGehen, ruftAufEinheit, findeVertrag, brauchtFormel, gibtFormel, brauchtVCInstanz, gibtVCsGehen, schreibtNamenBlock, istRekursiv, UnitBody.callSites, bedingungFormel, intFormOkB, fVForm, shiftOldForm, unshiftOldTerm, unshiftOldForm, sigOfScopeTotal, sortOfTyTotal, fVT, intTermOkB, ersetzeArgumente, vertragLeer, gibtVC, schreibtNamenAnweisung, erreichbarNamen, sigOfScope, sortOfTy, formOfExprLayer, ersetzPaare, ersetzPaareAux, wendePaareAn, verschiebeFormula, bracedEndLen, bblockEndLen, wpBlock, schreibtNamenArme, schreibtNamenZugriff, verschiebeForm, verschiebeTerm, wpStmt, substFormula, wpCore, wpBraced, formulaOf, substForm, substTerm, termOfExpr, termOfExprLayer, functionScope, Stmt.callSites, Block.callSites, BracedBlock.callSites, VariantArms.callSites, Parameter.binding, WrittenType.binding, WrittenType.type, WrittenType.secret, WrittenType.storage, FnVertrag.leer, mainName, keywordName, Gabbro.Core.Annahme.Klausel.decide, falsifies, environments, evalTerm, holdsBool, List.map, List.filter, List.foldl, List.foldr, List.find?, List.all, List.any, List.append, List.length, List.reverse, List.mapM, List.range, Option.bind, Option.map, Option.isSome, Option.getD, Bool.and, Bool.or, Bool.not, BracedBlock.toBase, HAppend.hAppend, Block.toBase, Stmt.toBase, Append.append, List.reverseAux, prodLists, bindList, sortValues, listProd, intRange, indexRange, arrayLength, subsets, beq_self_eq_true]
-  decide
+  rfl
 
 /-- A recursive function without a measure is refused. -/
 def beispielRekursiv : Ast.Unit :=
@@ -334,7 +334,7 @@ def beispielRekursiv : Ast.Unit :=
     ⟨none, none, [], .nat⟩) .done⟩
 
 theorem beispielRekursionAbgelehnt : pruefeVertrag beispielRekursiv = false := by
-  decide
+  rfl
 
 /-- A recursive function with a measure passes the drops check. -/
 def beispielMass : Measure (functionScope [] [beispielParam]) :=
@@ -351,7 +351,7 @@ def beispielRekursivGemessen : Ast.Unit :=
     ⟨none, none, [], .nat⟩) .done⟩
 
 theorem beispielRekursionGemessenOk : pruefeDrops beispielRekursivGemessen = true := by
-  decide
+  rfl
 
 /-- A non-`nat` induction principle is refused. -/
 def beispielLex : Ast.Unit :=
@@ -362,7 +362,7 @@ def beispielLex : Ast.Unit :=
     ⟨some beispielBraucht, none, [], .lex⟩) .done⟩
 
 theorem beispielLexAbgelehnt : pruefeVertrag beispielLex = false := by
-  decide
+  rfl
 
 /-- The singleton signature and environment of the example argument. -/
 def beispielSig : Signature := ⟨[.int 5 5], []⟩
@@ -443,7 +443,7 @@ theorem givesAtReturn_erfuellbar :
 /-- The keeps frame check holds jointly for the accepted example: the body
     writes nothing, so the kept name survives. -/
 theorem keepsFrame_erfuellbar : keepsGehen beispielEinheit.2 = true := by
-  decide
+  rfl
 
 /-- The drops check holds jointly for the measured recursive example. -/
 theorem dropsDepth_erfuellbar : pruefeDrops beispielRekursivGemessen = true :=
@@ -451,7 +451,7 @@ theorem dropsDepth_erfuellbar : pruefeDrops beispielRekursivGemessen = true :=
 
 /-- The induction principle holds jointly for the accepted example. -/
 theorem inducPrinciple_erfuellbar : pruefeFolge beispielEinheit = true := by
-  decide
+  rfl
 
 
 end Gabbro.Core.Annahme.Klausel.Vertrag
