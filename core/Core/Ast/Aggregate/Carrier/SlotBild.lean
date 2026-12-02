@@ -164,14 +164,6 @@ theorem layout_nachAlloc (st : SlotStand) (s : State) (c : Ctx)
   have hstleb : ({ st with arena := a', gen := Function.update st.gen st.arena.belegt (st.gen st.arena.belegt + 1), lebend := Function.update st.lebend st.arena.belegt true } : SlotStand).lebend = Function.update st.lebend st.arena.belegt true := rfl
   intro slot' hleb cell hcell
   rw [hcells] at hcell
-  have hleb0 : st.lebend slot' = true := by
-    rw [hstleb] at hleb
-    by_cases heq : slot' = st.arena.belegt
-    · subst heq
-      simp only [Function.update_self] at hleb
-      cases hleb
-    · rw [Function.update_of_ne heq] at hleb
-      exact hleb
   by_cases heq : slot' = st.arena.belegt
   · subst heq
     have hof : obj st.arena.belegt = objC := hobjC.symm
@@ -182,7 +174,11 @@ theorem layout_nachAlloc (st : SlotStand) (s : State) (c : Ctx)
     refine ⟨?_, ?_⟩
     · rfl
     · rfl
-  · have hne2 : obj slot' ≠ objC := by
+  · have hleb0 : st.lebend slot' = true := by
+      rw [hstleb] at hleb
+      rw [Function.update_of_ne heq] at hleb
+      exact hleb
+    have hne2 : obj slot' ≠ objC := by
       rw [hobjC]
       exact hdis slot' st.arena.belegt heq
     unfold upd at hcell
@@ -367,8 +363,13 @@ theorem layout_nachFree (st : SlotStand) (s : State) (c : Ctx)
     are untouched. -/
 theorem entspricht_nachZugriff (st : SlotStand) (s : State) (c : Ctx)
     (obj : Nat → Nat) (h : SlotHandle) (o : Nat) (ev : Event) (dur : Nat)
-    (hent : st.entspricht s c obj) :
-    st.entspricht (Step.apply s (.access c (h.cap o) ev none dur)) c obj := by
+    (hent : st.entspricht s c obj)
+    (st' : SlotStand) (r : Step)
+    (hsch : st.schritt (.zugriff c h o ev dur) = some (st', r)) :
+    st'.entspricht (Step.apply s r) c obj := by
+  have hcon := schritt_zugriff_bedingung st c h o ev dur st' r hsch
+  simp only [schritt_zugriff_eq, if_pos hcon] at hsch
+  cases hsch
   have hcells : (Step.apply s (.access c (h.cap o) ev none dur)).cells = s.cells := rfl
   have hheld : (Step.apply s (.access c (h.cap o) ev none dur)).held = s.held := rfl
   refine ⟨fun slot' hleb => ?_, fun slot' hdead cell hcell => ?_, fun slot' => ?_⟩
@@ -383,8 +384,13 @@ theorem entspricht_nachZugriff (st : SlotStand) (s : State) (c : Ctx)
 /-- A `zugriff` image step preserves the reservation. -/
 theorem reserviert_nachZugriff (st : SlotStand) (s : State) (c : Ctx)
     (obj : Nat → Nat) (h : SlotHandle) (o : Nat) (ev : Event) (dur : Nat)
-    (hres : SlotBereichReserviert s obj) :
-    SlotBereichReserviert (Step.apply s (.access c (h.cap o) ev none dur)) obj := by
+    (hres : SlotBereichReserviert s obj)
+    (st' : SlotStand) (r : Step)
+    (hsch : st.schritt (.zugriff c h o ev dur) = some (st', r)) :
+    SlotBereichReserviert (Step.apply s r) obj := by
+  have hcon := schritt_zugriff_bedingung st c h o ev dur st' r hsch
+  simp only [schritt_zugriff_eq, if_pos hcon] at hsch
+  cases hsch
   have hcells : (Step.apply s (.access c (h.cap o) ev none dur)).cells = s.cells := rfl
   intro b cell hcell hne slot hne2
   rw [hcells] at hcell
@@ -393,8 +399,13 @@ theorem reserviert_nachZugriff (st : SlotStand) (s : State) (c : Ctx)
 /-- A `zugriff` image step preserves the layout. -/
 theorem layout_nachZugriff (st : SlotStand) (s : State) (c : Ctx)
     (obj : Nat → Nat) (h : SlotHandle) (o : Nat) (ev : Event) (dur : Nat)
-    (hlay : SlotLayoutEingehalten st s obj) :
-    SlotLayoutEingehalten st (Step.apply s (.access c (h.cap o) ev none dur)) obj := by
+    (hlay : SlotLayoutEingehalten st s obj)
+    (st' : SlotStand) (r : Step)
+    (hsch : st.schritt (.zugriff c h o ev dur) = some (st', r)) :
+    SlotLayoutEingehalten st' (Step.apply s r) obj := by
+  have hcon := schritt_zugriff_bedingung st c h o ev dur st' r hsch
+  simp only [schritt_zugriff_eq, if_pos hcon] at hsch
+  cases hsch
   have hcells : (Step.apply s (.access c (h.cap o) ev none dur)).cells = s.cells := rfl
   intro slot' hleb cell hcell
   rw [hcells] at hcell
@@ -469,9 +480,9 @@ theorem slotBildSicher : SlotBildSicherAussage := by
           have hsafe := slotZugriff_bildSicher st s c h obj o ev dur hent hobj hagr0 hlay
             st1 r hsch0
           have hinv1 := slotSchritt_erhaelt st _ st1 r hsch0 hinv
-          have hent1 := entspricht_nachZugriff st s c obj h o ev dur hent
-          have hres1 := reserviert_nachZugriff st s c obj h o ev dur hres
-          have hlay1 := layout_nachZugriff st s c obj h o ev dur hlay
+          have hent1 := entspricht_nachZugriff st s c obj h o ev dur hent st1 r hsch0
+          have hres1 := reserviert_nachZugriff st s c obj h o ev dur hres st1 r hsch0
+          have hlay1 := layout_nachZugriff st s c obj h o ev dur hlay st1 r hsch0
           have hagr1' := hagr1 st1 r hsch0
           have hih : MemorySafe (Step.apply s r) rs1 :=
             ih st1 (Step.apply s r) hinv1 hent1 hres1 hdis hlay1 hagr1' st' rs1 hlauf1
