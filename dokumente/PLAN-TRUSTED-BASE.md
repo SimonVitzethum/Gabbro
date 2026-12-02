@@ -72,8 +72,8 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 | faithful events | `faithful`: an access event belongs to the acting context; a read returns what its named write wrote, or the current word | `rfShape` in `WellFormed`: reads-from names a write to the same address that does not happen after the read |
 | noninterference, time isolation (relational) | `NI`, `TimeIsolation` | `Relational` |
 | typed memory (open) | `memorySafe` with layout and access type/width | `spatial` with layout |
-| declared clauses | `clausesHold`: the base evaluates the declared clause in the state at the point the machine names | open |
-| bounds | `budgetsMet` (time) and `boundsMet` (live words of a domain after every step, frames included), measured from the state | `budgetsMet`; memory open |
+| declared clauses | `clausesHold`: the base evaluates the declared clause in the state at the `clause` instruction | open (a clause is a predicate over A's state) |
+| bounds | `budgetsMet` (time) and `boundsMet` (live words of a domain after every step, frames included; hold time of every lock), measured from the state | `budgetsMet`; `MemoryWithin` (live words of a domain at every event); hold time open |
 | progress (open beyond the step part) | `progress` (no stuck state, today) and `eventuallySteps`: under the run's fairness every context that has not ended takes its next step or waits on a bounded lock, answer or device wait that ends | `progress` over the same waits |
 
 These legs are the ONE basis of every goal theorem (PERFECT-MODEL §8.4): the properties of the model are their
@@ -121,7 +121,11 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    and `cstep_faithful`.
 8. **Nothing else changes state.** Done: every other state machine of `core/` is removed, and the
    package guard refuses a declaration naming a state or a step outside `Core/Trusted` and libAB.
-9. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+9. **Devices and the rest of the base.** Done: the libAB catalogue of every device the plans need
+   (`LibAB/Devices`, structural profiles proved from the code), labels that follow the data into sends,
+   hold-time limits, B's memory limits (`MemoryWithin`, refutable), a crash restarting every context in B,
+   and the guard on the shape of a goal theorem.
+10. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 

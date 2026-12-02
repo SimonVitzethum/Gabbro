@@ -1171,9 +1171,20 @@ nothing and projects nothing.
    `grant`, its removal a `revoke`, a transfer an access of the device's context. So every change of state
    a device makes is a reference step of A and an event of B. The hardware row of a device names its
    program and holds the one assumption about it: the real device acts like that program. libAB is not
-   trusted; it links device code with program code (`Katalog/Rows/LibAB/Link`) and proves the properties of each device
-   from its code (`Katalog/Rows/LibAB/Dma`: the DMA engine never changes authority). The side machines of the low-level
-   layer (§8.1) are replaced by libAB programs, never restated beside them.
+   trusted; it links device code with program code (`Katalog/Rows/LibAB/Link`) and proves the structural
+   profile of each device from its code (`Profile`). The catalogue `LibAB/Devices` holds every device the
+   plans need, each with its plan row: the DMA engine, a serial device, a network card and a block device
+   (§4.6 L2); one translation engine serving the IOMMU (§4.12 L16) and the MMU (§4.3 L6), with no cached
+   translation; the interrupt controller and the timer (§4.4 L7, §4.18 L18); the power controller (§4.5 L9,
+   §4.13 L4); the random source (B11); the measurement and attestation unit (B37); the persistence unit
+   (B22); the performance counter and the watchpoint unit (§4.14 L7); the memory scrubber (§4.22 B44); the
+   flush unit for shared timing state (§4.21 B41); the microcode unit (L4); the vCPU entry and exit (§4.11
+   L15); the secure monitor (§4.17 L17); and the accelerator's command processor, group barrier,
+   ray-tracing core, texture unit and matrix unit (§4.20 L19). Every device keeps authority (it creates,
+   frees, grants, revokes, widens or quarantines no handle) except that the power controller, the vCPU unit
+   and the command processor start contexts and the monitor changes its domain (`Device.authority`).
+   Firmware services are not devices but outside parties. The side machines of the low-level layer (§8.1)
+   are replaced by these programs, never restated beside them.
 3. **Every instruction has one fixed meaning in each machine.** In A an instruction performs at most one
    reference step with the values in its registers; nothing is guarded, so an unsafe instruction is
    executed and shows as a violated guarantee. The runtime is part of the semantics: an allocation takes a
@@ -1202,16 +1213,19 @@ nothing and projects nothing.
    else. The earlier model layer (its machine, side machines, safety and observation definitions and goal
    shapes) is removed; its forms are ported into `M₀` one by one, each as elaboration into code.
 
-Order: (a) the instruction set, its meaning in A and B, the goal over `CodeModel`, libAB with linking and
-the DMA engine, the removal of every other state machine and the guard of item 8 (done); (b) `M₀`, built
-fresh: the abstract syntax of the forms (from the inventory of `Ast/Inventory` and the grammar of `Text`),
-their elaboration into code, the checker as rules over programs, and the proof of `GabbroGoal M₀`, form by
-form, starting with memory, locks and the outside; (c) the devices of §8.1 as libAB programs (IOMMU, guests,
-interrupt controllers, timers, accelerator and ray-tracing cores); (d) the guard of §8.4 item 6 checks that
-the premises of every goal theorem are `rows` and `fair` only. Open in the base: durations per step kind of
-the hardware rows beyond one function per instruction, the label of a send computed from the cells it
-reads, hold-time bounds, B's checks of clauses, memory limits and the recovery invariant, and B's crash
-restarting every context.
+Order: (a) the instruction set, its meaning in A and B, the goal over `CodeModel`, the removal of every
+other state machine and the guard of item 8; the devices of libAB; labels that follow the data into every
+send (registers carry the label of the cells they were read from, a send carries at least it); hold-time
+limits of locks measured from the state; memory limits checked by B as well (`MemoryWithin`); a crash
+restarting every context in B; and the guard that a goal theorem has exactly the shape `GabbroGoal M`
+(done); (b) `M₀`, built fresh: the abstract syntax of the forms (from the inventory of `Ast/Inventory` and
+the grammar of `Text`), their elaboration into code with the devices of libAB linked in, the checker as
+rules over programs, and the proof of `GabbroGoal M₀`, form by form, starting with memory, locks and the
+outside; (c) the protocol theorems of each device beyond its structural profile. Open in the base: a flow
+of high data into a cell of a lower label through a store (today only sends carry labels, and the
+end-to-end claim is `NI`), B's evaluation of clauses and of the recovery invariant (both are predicates
+over A's state), a way for code to test whether an answer has arrived, and contexts that end and start
+again.
 
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
