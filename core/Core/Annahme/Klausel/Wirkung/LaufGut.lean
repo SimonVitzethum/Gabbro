@@ -348,8 +348,7 @@ theorem starte_ende_pos {code : List Befehl} {pc fuel : Nat}
       cases h2 : istEnde b1 with
       | true =>
           have hb1 := istEnde_ist h2
-          rw [hb1] at h1
-          exact h1
+          rw [hb1]
       | false =>
           simp only [h2, if_false] at hrest
           cases hrest
