@@ -334,7 +334,7 @@ theorem gridStrip (dispatch : AccelDispatchState)
               rename_i iB laneB laneB' memB hgetB hstepB
               by_cases hgrp : laneB.id.group = grp
               · exact (gridStep_branch_groupBarrier_impossible dispatch
-                  spaceOf g.lanes g.mem iB grp laneB laneB' evs₂ memB
+                  spaceOf g.lanes g.mem iB grp laneB laneB' [] memB
                   hgetB hstepB hgrp hall).elim
               · have hmemB : memB = g.mem :=
                   gridSingleStep_branch_mem dispatch spaceOf laneB g.mem
@@ -390,7 +390,7 @@ theorem gridStrip (dispatch : AccelDispatchState)
           | branch =>
               rename_i iB laneB laneB' memB hgetB hstepB
               exact (gridStep_branch_gridBarrier_impossible dispatch
-                spaceOf g.lanes g.mem iB laneB laneB' evs₂ memB hgetB
+                spaceOf g.lanes g.mem iB laneB laneB' [] memB hgetB
                 hstepB hall).elim
           | groupBarrier =>
               rename_i grp₂ lanes₂ hex₂ hall₂ heq₂
