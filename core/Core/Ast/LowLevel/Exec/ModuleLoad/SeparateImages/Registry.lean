@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Exec.SeparateImages.SatRuns
+public import Core.Ast.LowLevel.Exec.ModuleLoad.SeparateImages.SatRuns
 
 @[expose] public section
 

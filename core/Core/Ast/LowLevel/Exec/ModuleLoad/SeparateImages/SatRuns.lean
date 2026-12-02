@@ -1,7 +1,7 @@
 module
 
-public import Core.Ast.LowLevel.Exec.SeparateImages.Sat
-public import Core.Ast.LowLevel.Exec.SeparateImages.ProofsPreserve
+public import Core.Ast.LowLevel.Exec.ModuleLoad.SeparateImages.Sat
+public import Core.Ast.LowLevel.Exec.ModuleLoad.SeparateImages.ProofsPreserve
 
 @[expose] public section
 

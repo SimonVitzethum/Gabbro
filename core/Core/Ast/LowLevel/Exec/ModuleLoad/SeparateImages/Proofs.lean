@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Exec.SeparateImages.Obligations
+public import Core.Ast.LowLevel.Exec.ModuleLoad.SeparateImages.Obligations
 
 @[expose] public section
 

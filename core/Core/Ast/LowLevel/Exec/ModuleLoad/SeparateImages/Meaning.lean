@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Exec.SeparateImages.State
+public import Core.Ast.LowLevel.Exec.ModuleLoad.SeparateImages.State
 public import Core.Ast.LowLevel.Accel.Dispatch.Meaning
 
 @[expose] public section

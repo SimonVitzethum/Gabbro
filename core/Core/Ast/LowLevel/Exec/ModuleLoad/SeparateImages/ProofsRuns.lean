@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Exec.SeparateImages.Proofs
+public import Core.Ast.LowLevel.Exec.ModuleLoad.SeparateImages.Proofs
 public import Core.Ast.LowLevel.Accel.Dispatch.Proofs
 public import Core.Ast.LowLevel.Exec.Image.Meaning
 

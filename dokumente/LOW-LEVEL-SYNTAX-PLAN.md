@@ -443,7 +443,7 @@ unload drv else busy;                                                         //
   then holds with the row of the active revision on each core. A blob without a row is refused.
 
 **Model status (separate images).** Separate images including accelerator images are modelled in
-`core/Core/Ast/LowLevel/Exec/SeparateImages/` with the fixed syntax of `SYNTAX.md`: interfaces, images with
+`core/Core/Ast/LowLevel/Exec/ModuleLoad/SeparateImages/` with the fixed syntax of `SYNTAX.md`: interfaces, images with
 formats (`elf`, `accel`, `module`), per-family images (`for F1, F2`), `implements` with exact signatures,
 family-selected loads into a device space (`load module bytes as I for F into gs`), kernel extraction
 (`k.shade` as `accel_code`), and fence-gated `update`/`unload`. Every rule above is a decided checker

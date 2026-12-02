@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Exec.SeparateImages.Meaning
+public import Core.Ast.LowLevel.Exec.ModuleLoad.SeparateImages.Meaning
 
 @[expose] public section
 
