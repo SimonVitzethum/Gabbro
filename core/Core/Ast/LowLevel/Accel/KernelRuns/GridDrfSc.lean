@@ -76,7 +76,7 @@ theorem gridJoin (dispatch : AccelDispatchState)
       have hclean₁ := gridEventsRaceFree_of_subset _ _ hsub₁ hfree
       obtain ⟨fin', s₁, s₂, hS₁, hS₂⟩ :=
         ih fin₂' r₂' hdistMid hR₂' hclean₁
-      exact ⟨fin', s₁, s₂ ++ s₂', hS₁, gridRun_trans hS₂' hS₂⟩
+      exact ⟨fin', s₁, s₂' ++ s₂, hS₁, gridRun_trans hS₂' hS₂⟩
 
 /-- DRF-SC over the grid: every step of the grid is atomic with immediate
     shared memory, so every grid run already is a sequentially consistent
