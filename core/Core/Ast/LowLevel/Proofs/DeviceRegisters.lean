@@ -300,8 +300,8 @@ theorem register_regelSicher : RegisterRegelSicherAussage := by
           | verbrauche =>
             have hgleich : next.verbraucht c' = vor.verbraucht c' := by
               rw [e1]
-              exact (fuehrtAus_verbrauche_andere aktion heq).trans
-                (congrFun rahmen.verbraucht c')
+              simpa only [Zustand.verbrauche, Function.update_of_ne heq]
+                using congrFun rahmen.verbraucht c'
             have hused := used.2.1
             omega
 
