@@ -150,6 +150,12 @@ theorem gridDrfSc_erfuellbar : GridDrfScErfuellbarAussage := by
     rcases hi with rfl | rfl <;> rcases hj with rfl | rfl
     · exact (hne rfl).elim
     · have h01 : (0 : Nat) ≠ 1 := by decide
+      have hget0 : gridGetLane [⟨⟨0, 0, 0⟩, obsState, []⟩,
+          ⟨⟨0, 0, 1⟩, obsState, []⟩] 0 =
+          some ⟨⟨0, 0, 0⟩, obsState, []⟩ := rfl
+      have hget1 : gridGetLane [⟨⟨0, 0, 0⟩, obsState, []⟩,
+          ⟨⟨0, 0, 1⟩, obsState, []⟩] 1 =
+          some ⟨⟨0, 0, 1⟩, obsState, []⟩ := rfl
       rw [hget0] at ha
       rw [hget1] at hb
       cases ha
