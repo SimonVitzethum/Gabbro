@@ -253,34 +253,19 @@ theorem gridDrfScChecked : GridDrfScCheckedAussage := by
   have hconv := perfCheck_accepted_convergent kernel dispatch body hacc
   refine ⟨hconv, ?_⟩
   intro spaceOf ids mkState mem fin₁ fin₂ r₁ r₂ hdist hR₁ hdone₁ hR₂ hdone₂
+  have hwrites := perfBodyRaceFree_writes body (perfCheck_accepted_raceFree kernel dispatch body hacc)
+  have hwf : GridWriteFree ⟨ids.map (fun id => ⟨id, mkState id, gridTagBody body⟩), mem⟩ := by
+    intro lane hmem
+    exact gridWriteFree_initLanes body ids mkState hwrites lane hmem
+  have hno₁ := gridRun_events_noWrites dispatch spaceOf _ _ _ (by simpa [gridInit, gridInitLanes] using hR₁) hwf
+  have hno₂ := gridRun_events_noWrites dispatch spaceOf _ _ _ (by simpa [gridInit, gridInitLanes] using hR₂) hwf
   have hfree : gridEventsRaceFree (gridRunEvents r₁ ++ gridRunEvents r₂) := by
-    have hfree₁ := perfRaceCheckSound kernel dispatch body hacc spaceOf ids mkState mem fin₁ r₁ hR₁
-    have hfree₂ := perfRaceCheckSound kernel dispatch body hacc spaceOf ids mkState mem fin₂ r₂ hR₂
-    have hsub₁ : ∀ e ∈ gridRunEvents r₁, e ∈ gridRunEvents r₁ ++ gridRunEvents r₂ := by
-      intro e he; exact List.mem_append.mpr (Or.inl he)
-    have hsub₂ : ∀ e ∈ gridRunEvents r₂, e ∈ gridRunEvents r₁ ++ gridRunEvents r₂ := by
-      intro e he; exact List.mem_append.mpr (Or.inr he)
     intro e₁ he₁ e₂ he₂
     rcases List.mem_append.mp he₁ with h11 | h12 <;> rcases List.mem_append.mp he₂ with h21 | h22
-    · exact hfree₁ e₁ h11 e₂ h21
-    · exact (perfRaceCheckSound_core kernel dispatch body hacc spaceOf ids mkState mem fin₁ r₁
-        (by simpa [gridInit, gridInitLanes] using hR₁) e₁ h11 |> fun _ => ?_)
-      exact (perfRaceCheckSound_core kernel dispatch body hacc spaceOf ids mkState mem fin₂ r₂
-        (by simpa [gridInit, gridInitLanes] using hR₂) e₂ h22 |> fun _ => ?_)
-      -- fallback to no-write argument via core
-      have hwrites := perfBodyRaceFree_writes body (perfCheck_accepted_raceFree kernel dispatch body hacc)
-      have hwf : GridWriteFree ⟨ids.map (fun id => ⟨id, mkState id, gridTagBody body⟩), mem⟩ := by
-        intro lane hmem; exact gridWriteFree_initLanes body ids mkState hwrites lane hmem
-      have hno₁ := gridRun_events_noWrites dispatch spaceOf _ _ _ (by simpa [gridInit, gridInitLanes] using hR₁) hwf e₁ h11
-      have hno₂ := gridRun_events_noWrites dispatch spaceOf _ _ _ (by simpa [gridInit, gridInitLanes] using hR₂) hwf e₂ h22
-      exact gridConflict_noWrites hno₁ hno₂
-    · have hwrites := perfBodyRaceFree_writes body (perfCheck_accepted_raceFree kernel dispatch body hacc)
-      have hwf : GridWriteFree ⟨ids.map (fun id => ⟨id, mkState id, gridTagBody body⟩), mem⟩ := by
-        intro lane hmem; exact gridWriteFree_initLanes body ids mkState hwrites lane hmem
-      have hno₁ := gridRun_events_noWrites dispatch spaceOf _ _ _ (by simpa [gridInit, gridInitLanes] using hR₁) hwf e₁ h12
-      have hno₂ := gridRun_events_noWrites dispatch spaceOf _ _ _ (by simpa [gridInit, gridInitLanes] using hR₂) hwf e₂ h21
-      exact gridConflict_noWrites hno₁ hno₂
-    · exact hfree₂ e₁ h12 e₂ h22
+    · exact gridConflict_noWrites (hno₁ e₁ h11) (hno₁ e₂ h21)
+    · exact gridConflict_noWrites (hno₁ e₁ h11) (hno₂ e₂ h22)
+    · exact gridConflict_noWrites (hno₂ e₁ h12) (hno₁ e₂ h21)
+    · exact gridConflict_noWrites (hno₂ e₁ h12) (hno₂ e₂ h22)
   exact (gridDrfSc kernel dispatch body hacc).2 spaceOf ids mkState mem fin₁ fin₂ r₁ r₂
     hdist hR₁ hdone₁ hR₂ hdone₂ hfree
 
