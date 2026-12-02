@@ -248,11 +248,9 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             · intro mod' region' image' hmem
               simp only [List.mem_cons] at hmem
               rcases hmem with hmem | hmem
-              · simp only [Prod.mk.injEq] at hmem
-                obtain ⟨h1, h2, h3⟩ := hmem
-                subst h1
-                subst h2
-                subst h3
+              · have h12 := Prod.mk.injEq.mp hmem
+                have h23 := Prod.mk.injEq.mp h12.2
+                rw [h12.1, h23.1, h23.2]
                 have hmemAuth : auth ∈ ((m.exec.revokeAliases region).commit
                     (.published auth pub)).authorities := by
                   have h1 : ((m.exec.revokeAliases region).commit
@@ -265,15 +263,16 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
                 exact ⟨auth0, List.mem_append.mpr (Or.inl hmem0), hreg0, hexe0⟩
             · intro s hs
               simp only [List.mem_cons] at hs
-              rcases hs with rfl | hs
-              · rw [hregionEq]
+              rcases hs with hseq | hs
+              · rw [hseq, hregionEq]
                 exact commit_preserves_none _ _ _ hrevokeNone
               · exact commit_preserves_none _ _ _
                   (revokeAliases_preserves_none _ _ _ (hc2 s hs))
             · intro mod' hmret s hs
               simp only [List.mem_cons] at hs
-              rcases hs with rfl | hs
+              rcases hs with hseq | hs
               · intro hcon
+                rw [hseq] at hcon ⊢
                 have horigEq : slot.origin = some mod :=
                   of_decide_eq_true horigin
                 have heq : mod = mod' := Option.some_inj.mp (by rw [horigEq] at hcon; exact hcon)
@@ -284,11 +283,9 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             · intro mod' region' image' hmem
               simp only [List.mem_cons] at hmem
               rcases hmem with hmem | hmem
-              · simp only [Prod.mk.injEq] at hmem
-                obtain ⟨h1, h2, h3⟩ := hmem
-                subst h1
-                subst h2
-                subst h3
+              · have h12 := Prod.mk.injEq.mp hmem
+                have h23 := Prod.mk.injEq.mp h12.2
+                rw [h12.1, h23.1, h23.2]
                 exact hfmt
               · exact hc4 mod' region' image' hmem
           | refusedWritableAlias _ =>
@@ -453,18 +450,20 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
               exact ⟨auth0, List.mem_append.mpr (Or.inl hmem0), hreg0, hexe0⟩
           · intro s hs
             simp only [List.mem_cons] at hs
-            rcases hs with rfl | hs
-            · rw [hregionEq]
+            rcases hs with hseq | hs
+            · rw [hseq, hregionEq]
               exact commit_preserves_none _ _ _ hrevokeNone
             · simp only [List.mem_filter] at hs
               exact commit_preserves_none _ _ _
                 (revokeAliases_preserves_none _ _ _ (hc2 s hs.1))
           · intro mod' hmret s hs
             simp only [List.mem_cons] at hs
-            rcases hs with rfl | hs
-            · cases horig : slot.origin with
+            rcases hs with hseq | hs
+            · rw [hseq]
+              cases horig : slot.origin with
               | none =>
                 intro hcon
+                rw [horig] at hcon
                 cases hcon
               | some mod'' =>
                 intro hcon
