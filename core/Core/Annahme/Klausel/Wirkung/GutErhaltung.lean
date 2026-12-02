@@ -271,28 +271,28 @@ theorem struktur_fakten {code : List Befehl} {haupt : Identifier}
       hauptNichtSelbst code haupt && eindeutigeNamen code) : Bool) = true) at hstruct
   simp only [Bool.and_eq_true] at hstruct
   obtain ⟨hcode, hende, hblaetter, hselbst, hnamen⟩ := hstruct
-          refine ⟨htab, hhaupt, ?_, ?_, ?_, ?_, ?_⟩
-          · intro e he
-            exact (List.all_eq_true.mp hcode) e he
-          · intro e he
-            have hmem := (List.all_eq_true.mp hende) e he
-            match hrev : (koerperVon code e.1).reverse with
-            | [] =>
-                simp only [hrev] at hmem
-                cases hmem
-            | last :: rest =>
-                simp only [hrev] at hmem
-                exact ⟨last, rest, hrev, hmem⟩
-          · intro e he
-            have hmem := (List.all_eq_true.mp hblaetter) e he
-            simp only [Bool.or_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hmem
-            rcases hmem with h | h
-            · exact Or.inl h
-            · exact Or.inr h
-          · have hmem := decide_eq_true_eq.mp hselbst
-            exact hmem
-          · have hmem := decide_eq_true_eq.mp hnamen
-            exact hmem
+  refine ⟨htab, hhaupt, ?_, ?_, ?_, ?_, ?_⟩
+  · intro e he
+    exact (List.all_eq_true.mp hcode) e he
+  · intro e he
+    have hmem := (List.all_eq_true.mp hende) e he
+    match hrev : (koerperVon code e.1).reverse with
+    | [] =>
+        simp only [hrev] at hmem
+        cases hmem
+    | last :: rest =>
+        simp only [hrev] at hmem
+        exact ⟨last, rest, hrev, hmem⟩
+  · intro e he
+    have hmem := (List.all_eq_true.mp hblaetter) e he
+    simp only [Bool.or_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hmem
+    rcases hmem with h | h
+    · exact Or.inl h
+    · exact Or.inr h
+  · have hmem := decide_eq_true_eq.mp hselbst
+    exact hmem
+  · have hmem := decide_eq_true_eq.mp hnamen
+    exact hmem
 
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
