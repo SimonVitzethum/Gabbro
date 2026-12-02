@@ -66,6 +66,11 @@ theorem DienstAbi.name_injective : Function.Injective DienstAbi.name := by
         simp only [List.length_append, List.length_replicate] at hlen <;>
         have h4 : "abi_".toList.length = 4 := rfl <;>
         simp only [h4] at hlen <;>
+        have hbios : "bios_int".toList.length = 8 := rfl <;>
+        have huefiX : "uefi_x64".toList.length = 8 := rfl <;>
+        have huefiA : "uefi_aapcs".toList.length = 10 := rfl <;>
+        have hpsci : "psci_smc".toList.length = 8 := rfl <;>
+        have hsbi : "sbi_ecall".toList.length = 9 := rfl <;>
         omega
   · have ha5 : 5 ≤ a := by omega
     obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le ha5
@@ -80,6 +85,11 @@ theorem DienstAbi.name_injective : Function.Injective DienstAbi.name := by
         simp only [List.length_append, List.length_replicate] at hlen <;>
         have h4 : "abi_".toList.length = 4 := rfl <;>
         simp only [h4] at hlen <;>
+        have hbios : "bios_int".toList.length = 8 := rfl <;>
+        have huefiX : "uefi_x64".toList.length = 8 := rfl <;>
+        have huefiA : "uefi_aapcs".toList.length = 10 := rfl <;>
+        have hpsci : "psci_smc".toList.length = 8 := rfl <;>
+        have hsbi : "sbi_ecall".toList.length = 9 := rfl <;>
         omega
     · have hb5 : 5 ≤ b := by omega
       obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hb5
