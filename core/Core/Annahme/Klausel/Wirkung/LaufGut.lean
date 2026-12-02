@@ -451,10 +451,10 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                         none⟩ : Fortsetzung) :: frame.fortsetzungen).any
                       (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                       !target.misstAbstieg
-                    · simp only [hrufhalt, ite_true]
+                    · rw [if_pos hrufhalt]
                       dsimp only
                       exact halt_erhalt _ _ rfl
-                    · simp only [hrufhalt, ite_false]
+                    · rw [if_neg hrufhalt]
                       dsimp only
                       have hnew_pc : (entry.ruf name target.parameter target.result).pc =
                           target.adresse := by rfl
