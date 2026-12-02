@@ -84,7 +84,7 @@ theorem sepCrossCall_same :
   obtain ⟨callerImage, calleeImage, hcaller, hcallee, hor⟩ :=
     sepCrossCall_exists prog caller callee none h
   rcases hor with heq | ⟨ifaceName, hvia, _⟩
-  · simp only [hcaller, hcallee, heq]
+  · simp only [hcaller, hcallee, heq, Option.map_some]
   · cases hvia
 
 theorem sepCrossCall : SepCrossCallAussage :=
@@ -124,8 +124,8 @@ theorem sepFamilies : SepFamiliesAussage := by
       simp only [familiesOk, hfmt] at h
       cases hfams : image.families with
       | nil =>
-        refine ⟨fun _ => rfl, fun hcon => by rw [hfmt] at hcon; cases hcon,
-          fun hcon => by rw [hfmt] at hcon; cases hcon⟩
+        refine ⟨fun _ => rfl, fun hcon => by simp only [hfmt, reduceCtorEq] at hcon,
+          fun hcon => by simp only [hfmt, reduceCtorEq] at hcon⟩
       | cons _ _ =>
         simp only [hfams, List.isEmpty_cons] at h
         cases h
@@ -133,8 +133,8 @@ theorem sepFamilies : SepFamiliesAussage := by
       simp only [familiesOk, hfmt] at h
       cases hfams : image.families with
       | nil =>
-        refine ⟨fun hcon => by rw [hfmt] at hcon; cases hcon, fun _ => rfl,
-          fun hcon => by rw [hfmt] at hcon; cases hcon⟩
+        refine ⟨fun hcon => by simp only [hfmt, reduceCtorEq] at hcon, fun _ => rfl,
+          fun hcon => by simp only [hfmt, reduceCtorEq] at hcon⟩
       | cons _ _ =>
         simp only [hfams, List.isEmpty_cons] at h
         cases h
@@ -144,8 +144,8 @@ theorem sepFamilies : SepFamiliesAussage := by
       obtain ⟨hnonempty, hdoc⟩ := Bool.and_eq_true_iff.mp hrest
       have hne : image.families ≠ [] :=
         List.isEmpty_eq_false_iff.mp (Bool.not_eq_true'.mp hnonempty)
-      refine ⟨fun hcon => by rw [hfmt] at hcon; cases hcon,
-        fun hcon => by rw [hfmt] at hcon; cases hcon,
+      refine ⟨fun hcon => by simp only [hfmt, reduceCtorEq] at hcon,
+        fun hcon => by simp only [hfmt, reduceCtorEq] at hcon,
         fun _ => ⟨hne, ?_, ?_⟩⟩
       · intro family hmem
         exact (List.all_eq_true.mp hdoc) family hmem
@@ -200,7 +200,7 @@ theorem sepExtract : SepExtractAussage := by
       simp only [he, Option.isSome_none] at h
       cases h
     | some sig =>
-      exact ⟨sig, he⟩
+      exact ⟨sig, rfl⟩
 
 theorem sepDispatchSig : SepDispatchSigAussage := by
   intro dispatch slots argSigs exec retired device code args h
@@ -233,7 +233,7 @@ theorem sepDispatchSig : SepDispatchSigAussage := by
           obtain ⟨hrest3, hlive⟩ := Bool.and_eq_true_iff.mp hrest4
           obtain ⟨hrest2, hsig⟩ := Bool.and_eq_true_iff.mp hrest3
           obtain ⟨hslotk, hkern⟩ := Bool.and_eq_true_iff.mp hrest2
-          refine ⟨slot, asig, codeValue, argsValue, hslot, harg, hcode, hargs,
+          refine ⟨slot, asig, codeValue, argsValue, rfl, rfl, rfl, rfl,
             beq_iff_eq.mp hslotk, beq_iff_eq.mp hkern,
             decide_eq_true_eq.mp hsig, hlive,
             decide_eq_true_eq.mp hnoalias⟩
@@ -241,14 +241,15 @@ theorem sepDispatchSig : SepDispatchSigAussage := by
 theorem sepOriginInterchange : SepOriginInterchangeAussage := by
   intro dispatch slots1 slots2 argSigs exec retired device code args slot1 slot2
     hs1 hs2 hkernel hsig hregion hlive1 hlive2
-  simp only [sepDispatchChecks, hs1, hs2]
+  unfold sepDispatchChecks
+  rw [hs1, hs2]
   cases hcode : dispatch.codes[code]? with
   | none => rfl
   | some codeValue =>
     cases hargs : dispatch.argumentRecords[args]? with
     | none => rfl
     | some argsValue =>
-      simp only [hkernel, hsig, hregion, hlive1, hlive2]
+      rw [hkernel, hsig, hregion, hlive1, hlive2]
 
 theorem sepRetire : SepRetireAussage := by
   intro modules mod pending h
