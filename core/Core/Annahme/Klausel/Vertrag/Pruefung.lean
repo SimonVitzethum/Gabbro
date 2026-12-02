@@ -466,8 +466,10 @@ def pruefeVertrag (u : Ast.Unit) : Bool :=
 theorem pruefeDrops_bedeutet (u : Ast.Unit) (h : pruefeDrops u = true)
     (name : Identifier) (hrec : istRekursiv (ruftAufEinheit u.2) name.val = true) :
     ∃ m : Bool, (∃ id : Identifier, id.val = name.val ∧ (id, m) ∈ fnMass u.2) ∧ m = true := by
-  unfold istRekursiv at hrec
-  obtain ⟨kante, hmem, -⟩ := List.any_eq_true.mp hrec
+  have hreach := hrec
+  unfold istRekursiv at hreach
+  simp only [← Nat.succ_eq_add_one, erreichbarNamen] at hreach
+  obtain ⟨kante, hmem, -⟩ := List.any_eq_true.mp hreach
   obtain ⟨a, b⟩ := kante
   obtain ⟨hmem', hfilter⟩ := List.mem_filter.mp hmem
   have heq : a = name.val := beq_iff_eq.mp hfilter
