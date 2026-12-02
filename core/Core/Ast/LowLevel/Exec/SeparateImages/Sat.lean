@@ -114,7 +114,7 @@ theorem sepRule2_erfuellbar : SepRule2ErfuellbarAussage := by
   let bad : SepImage := ⟨sepKernelsName, .accel, [.rdna], some sepIfaceName,
     [⟨sepShadeName, .kernel, sepOtherSig⟩], [], []⟩
   exact ⟨bad, sepRenderIface, ⟨sepShadeName, .kernel, sepShadeSig⟩,
-    by simp, by decide⟩
+    List.mem_cons_self, by decide⟩
 
 /-- Rule 3 refused: a family without a target-table row, and an image with an unsupported
     matrix format. -/
@@ -123,7 +123,7 @@ theorem sepRule3_erfuellbar : SepRule3ErfuellbarAussage := by
     [⟨sepShadeName, .kernel, sepShadeSig⟩], [], []⟩, rfl, rfl, by decide⟩, ?_⟩
   refine ⟨⟨sepKernelsName, .accel, [.rdna], some sepIfaceName,
     [⟨sepShadeName, .kernel, sepShadeSig⟩], [], [8]⟩, rfl, ?_, by decide⟩
-  exact ⟨8, by simp, rfl⟩
+  exact ⟨8, List.mem_cons_self, rfl⟩
 
 /-- Rule 4 refused: a load for a family that does not provide the declared interface, and a
     load with a writable alias still open. -/
@@ -146,7 +146,7 @@ theorem sepRule5_erfuellbar : SepRule5ErfuellbarAussage := by
     ⟨0, 2⟩, ⟨0, 2⟩, rfl, rfl, rfl, rfl, rfl, rfl, by decide, by decide⟩, ?_⟩
   · let slotRetired : SepSlot := ⟨0, some 7, sepRegion, 0, sigA⟩
     exact ⟨dispatch, [slotRetired], [(0, sigA)], sepEmptyExec, [7], 0, 0, 0, slotRetired,
-      rfl, rfl, rfl, List.mem_singleton.mpr rfl, by decide⟩
+      rfl, rfl, rfl, List.mem_cons_self, by decide⟩
 
 /-- Rule 6 refused: retirement with an outstanding dispatch, and retirement with a handle
     still out. -/
