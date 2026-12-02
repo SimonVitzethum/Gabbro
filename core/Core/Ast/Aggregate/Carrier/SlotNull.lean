@@ -51,7 +51,7 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
     (hP : loc ∉ s.written → s.word loc = 0) :
     loc ∉ (Step.apply s r).written → (Step.apply s r).word loc = 0 := by
   cases r with
-  | alloc c base size label kind purpose dur =>
+  | alloc c base size label kind purpose dur layout exec =>
     intro h'
     simp only [Step.apply] at h' ⊢
     show (if base ≤ loc ∧ loc < base + size then 0 else s.word loc) = 0
@@ -174,6 +174,12 @@ theorem refSchrittErhaeltNull (s : State) (r : Step) (loc : Loc) (hcrash : r ≠
   | crash =>
     intro _
     exact absurd rfl hcrash
+  | clause c id holds =>
+    intro h'
+    exact hP h'
+  | bound c kind used limit =>
+    intro h'
+    exact hP h'
 
 /-- A crash-free `Ref` run preserves the zero-read at every prefix: an unread location reads
     `0` until its first write. -/
