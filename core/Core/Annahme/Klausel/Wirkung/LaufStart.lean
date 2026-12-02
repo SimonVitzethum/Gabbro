@@ -120,9 +120,13 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                         dsimp only
                         -- result binding check
                         cases hbindres : target.result with
-                        | none =>
-                            dsimp only
-                            sorry
+                    | none =>
+                        -- bind none: no tyFits check; stack guard computes to false
+                        -- (entry stack empty, entry function none)
+                        simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hentry_comp.1,
+                          hentry_comp.2.1, hentry_comp.2.2, hfn, hgut.1 hfn,
+                          List.any_cons, List.any_nil, Bool.or_false]
+                        sorry
                         | some declared =>
                             dsimp only
                             sorry
