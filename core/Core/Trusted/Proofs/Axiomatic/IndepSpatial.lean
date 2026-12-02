@@ -64,7 +64,7 @@ theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
     · cases he
       cases hr1
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩⟩
     all_goals
       have hc := xSpatial_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

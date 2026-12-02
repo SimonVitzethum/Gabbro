@@ -211,7 +211,7 @@ def Step.apply (s : State) : Step → State
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined })
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) }
   | .endCtx c => { s with ended := upd s.ended c true }
-  | .spawn _ c' d => { s with dom := upd s.dom c' d, started := upd s.started c' true, ended := upd s.ended c' false }
+  | .spawn _ c' d => { s with dom := upd s.dom c' d, started := upd s.started c' true }
   | .join .. => s
   | .switchDomain c d => { s with dom := upd s.dom c d }
   | .clockRead .. => s

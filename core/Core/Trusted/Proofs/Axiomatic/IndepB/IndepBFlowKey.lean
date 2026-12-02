@@ -52,7 +52,7 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
     rcases hc with ⟨_, heq⟩
     cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩⟩
     all_goals
       have hc := xFlow_cases _ _ hi
       rcases hc with ⟨_, heq⟩

@@ -63,6 +63,7 @@ structure Execution.WellFormed (x : Execution) : Prop where
     (∃ c c' p, x.event i = some (.mark c p) ∧ x.event j = some (.require c' p)) ∨
     (∃ c d h a e, x.event i = some (.grant c d h a) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
+    (∃ c d h e, x.event i = some (.share c d h) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ c h d, x.event i = some (.free c h d)) ∧ ∃ c b s g o l k p d, x.event j = some (.alloc c b s g o l k p d))
   hbIrrefl : ∀ i, ¬ Hb x i i
 

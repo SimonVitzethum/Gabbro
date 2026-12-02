@@ -200,13 +200,6 @@ def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
   | .crash => Ctl.init code
   | _ => ctl
 
-/-- The control of a context after its own step: a context that ends goes back to its entry, so that a
-    later spawn starts it again from there. -/
-def afterAct (code : Code) (c : Ctx) (r : Option Step) (l : Ctl) : Ctl :=
-  match r with
-  | some (.endCtx _) => Ctl.init code c
-  | _ => l
-
 /-- One step of the code `code` with declarations `decl` under the hardware choice `hw`: the duration of an
     instruction depends on the state of its domain's timing cell, which the instruction then changes; a started, not ended
     context of the program executes the instruction at its address, or the outside acts. -/
@@ -216,7 +209,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       code.instr (u.ctl c).pc = some i →
       Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c)))) i r l →
       CStep code decl hw u (some (.act c r (visibleTo u.ref r)))
-        ⟨applyOpt u.ref r, upd u.ctl c (afterAct code c r l),
+        ⟨applyOpt u.ref r, upd u.ctl c l,
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i)⟩
   | env {u : CSys} {r : Step} :
       ¬ CodeFinal decl u → OutsideStep decl hw.confined u.ref r →

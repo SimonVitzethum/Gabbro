@@ -173,10 +173,12 @@ def erasureAt (s : State) : Step → Prop
 /-- Erasure in a run: every step satisfies `erasureAt` in the state before it. -/
 def Erasure (init : State) (steps : Run) : Prop := AllSteps init steps erasureAt
 
-/-- Confinement: a grant or a share passes only a handle that the giving context can use. -/
+/-- Confinement: a grant or a share passes only a handle that the giving context can use, and a spawn starts
+    only a context that never ran (a context runs once; starting again is a fresh context). -/
 def confinementAt (s : State) : Step → Prop
   | .grant c _ cap _ => Usable s c cap
   | .share c _ cap => Usable s c cap
+  | .spawn _ c' _ => s.started c' = false
   | _ => True
 
 /-- Confinement in a run: every step satisfies `confinementAt` in the state before it. -/
