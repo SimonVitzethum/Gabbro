@@ -1233,18 +1233,24 @@ shared handles (`share`); a test for an arrived answer (`msgPresent`); unconfine
 write anywhere; and the guard that a goal theorem has exactly the shape `GabbroGoal M` (done). (b) `M₀`,
 built fresh: the abstract syntax of the forms (from `Ast/Inventory` and the grammar of `Text`), their
 elaboration into code with the libAB devices linked in, the checker as rules over programs, and the proof of
-`GabbroGoal M₀`, form by form. Open beside `M₀`, in order of weight: the declarations (`Decl`) and the
-hardware facts (`rows`, `fair`, `dur`, `confined`) are supplied by the model and reach the goal unchecked
-until a verified elaboration ties them to the text and the catalogue rows; noninterference and time
-isolation are not yet part of `GabbroGoal` (only explicit flows are: sends, stores, grants and shares to
-outside parties); durations are one number per instruction, so the timing of shared microarchitectural
-state is not modelled; no theorem yet shows that every run of A is an execution of B, so B could pass
-because it admits too little; progress is only that some context of the program can step; the ideal run
-is close to the run itself; every libAB device is a simplified program and the claim that the real device
-acts like it is only as true as that program is faithful, and its protocol is not yet proved beyond its
-structural profile; B does not evaluate clauses, the recovery invariant or hold limits; the guard against
-other state machines checks names only; the bridge from the model to machine code (image gate) is
-outside this plan.
+`GabbroGoal K M₀`, form by form, over the language (every accepted program), with the fixed catalogue `K`.
+Settled in the base: hardware facts are a fixed structure (`Hw`: durations, confinement, fairness) and the
+only assumptions are the rows of the one catalogue a program selects (the model selects, it never writes a
+row); clauses are code (`assert`), evaluated identically and independently by A and B from registers;
+noninterference is part of the goal (high answers influence no low input or output: every run has a
+counterpart with every high answer zero and the same low observation); progress is per context (every
+ready context of the program steps again under fair hardware and host); refused programs have a run that
+breaks a guarantee; B checks clauses and its executions are crash-free (crash consistency is A's leg, at any
+crash); the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
+stale translation to a freed region is a memory-safety violation; the guard refuses any inductive relation
+between two values of one type of Core outside the base machines and libAB, whatever its name. Open beside
+`M₀`: the remaining declarations (budgets, limits, labels, outside parties, clearance) come from the
+elaboration of the language and are as faithful as it is; durations are one number per instruction and
+the clock is free, so timing channels through shared microarchitectural state and time isolation are not
+yet claimed; no theorem yet shows that every run of A is an execution of B; the ideal run is close to the
+run itself; the devices are simplified programs (the TPM folds by arithmetic, not by a hash) whose protocols
+are proved only by their structural profiles; B does not check hold limits. The compiler and the bridge to
+machine code are not part of the model.
 
 Critical path: M3 → M4 → M10 → M5 → M6 → M6L → M6A → M7 (close, with M7S) → M9 → M8 → M12. M1, M2 and M3 start at once;
 M7 starts on M4 and grows with every form; M6F and M6L run form by form beside M7–M9. Riskiest step: M7, the refinement to `I`; its prototype exists. Scope: every
