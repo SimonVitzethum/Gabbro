@@ -331,7 +331,8 @@ theorem nicht_letztes {body : List Befehl} {b : Befehl} {j : Nat}
   · omega
 
 /-- A start is followed by the end: the parser checks the end right after. -/
-theorem starte_ende_pos {code : List Befehl} {pc fuel : Nat} {rest : List Befehl}
+theorem starte_ende_pos {code : List Befehl} {pc fuel : Nat}
+    {rest : List (Identifier × Nat × Nat)}
     {name : Identifier}
     (hpc : code[pc]? = some (.starte name))
     (hrest : parseStruktur code pc (fuel + 1) = some rest) :
