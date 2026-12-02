@@ -139,7 +139,7 @@ theorem antwort_herkunft (grenzen : GrenzenSicher E) (H : Umgebung) (ρ : Lauf E
         | schritt h =>
           cases h with
           | kontext _ _ _ aus =>
-            have hant : nach.antworten = vor.antworten :=
+            have hant : s.antworten = vor.antworten :=
               fuehrtSchrittAus_antworten_gleich aus
             rw [hant] at mem
             obtain ⟨hcut, q, hq, hzu⟩ := ih vor vorher a mem
@@ -147,36 +147,40 @@ theorem antwort_herkunft (grenzen : GrenzenSicher E) (H : Umgebung) (ρ : Lauf E
               fuehrtSchrittAus_fragen_mem aus hq, hzu⟩
           | antwort _ schritt =>
             obtain ⟨angebot, _, _, ziel⟩ := schritt
-            have hant : nach.antworten = vor.antworten ++ [a] := by
-              have h1 : nach.antworten = (vor.antwort a).antworten := by rw [ziel]
-              rw [h1, (antwort_global vor a).1]
-            have hfragen : nach.fragen = vor.fragen := ziel ▸ rfl
-            rw [hant] at mem
+            obtain ⟨neu, hneu, hschnitt, q, hq, hzu⟩ :
+                ∃ neu : AntwortEreignis, s.antworten = vor.antworten ++ [neu] ∧
+                  neu.cut = t ∧ ∃ q ∈ vor.fragen, neu.zu q := by
+              refine ⟨_, ?_, angebot.1, ?_⟩
+              · rw [ziel]
+                exact (Zustand.antwort_global vor _).1
+              · obtain ⟨q₀, hq₀, _, hzu₀⟩ := angebot.2.2.2.1
+                exact ⟨q₀, hq₀, hzu₀⟩
+            have hfragen : s.fragen = vor.fragen := ziel ▸ rfl
+            rw [hneu] at mem
             rcases List.mem_append.mp mem with vorMem | neuMem
             · obtain ⟨hcut, q, hq, hzu⟩ := ih vor vorher a vorMem
               exact ⟨Nat.lt_succ_of_lt hcut, q, hfragen ▸ hq, hzu⟩
-            · have heq : a = a := rfl
-              have istNeu : a = schritt.a := List.mem_singleton.mp neuMem
-              subst istNeu
-              obtain ⟨q, hq, hzu⟩ := angebot.2.2.2.1
-              exact ⟨angebot.1.symm ▸ Nat.lt_succ_self _, q, hfragen ▸ hq, hzu⟩
+            · have heq : a = neu := List.mem_singleton.mp neuMem
+              subst heq
+              have hct : neu.cut < t + 1 := by omega
+              exact ⟨hct, q, hfragen ▸ hq, hzu⟩
           | interrupt _ schritt =>
             obtain ⟨_, _, _, _, _, _, _, _, _, _, ziel⟩ := schritt
-            have hant : nach.antworten = vor.antworten := ziel ▸ rfl
-            have hfragen : nach.fragen = vor.fragen := ziel ▸ rfl
+            have hant : s.antworten = vor.antworten := ziel ▸ rfl
+            have hfragen : s.fragen = vor.fragen := ziel ▸ rfl
             rw [hant] at mem
             obtain ⟨hcut, q, hq, hzu⟩ := ih vor vorher a mem
             exact ⟨Nat.lt_succ_of_lt hcut, q, hfragen ▸ hq, hzu⟩
           | absturz schritt =>
             obtain ⟨_, ziel⟩ := schritt.genau
-            have hant : nach.antworten = vor.antworten := ziel ▸ rfl
-            have hfragen : nach.fragen = vor.fragen := ziel ▸ rfl
+            have hant : s.antworten = vor.antworten := ziel ▸ rfl
+            have hfragen : s.fragen = vor.fragen := ziel ▸ rfl
             rw [hant] at mem
             obtain ⟨hcut, q, hq, hzu⟩ := ih vor vorher a mem
             exact ⟨Nat.lt_succ_of_lt hcut, q, hfragen ▸ hq, hzu⟩
           | iommu dma =>
-            have hant : nach.antworten = vor.antworten := by rw [dma.frame]
-            have hfragen : nach.fragen = vor.fragen := by rw [dma.frame]
+            have hant : s.antworten = vor.antworten := by rw [dma.frame]
+            have hfragen : s.fragen = vor.fragen := by rw [dma.frame]
             rw [hant] at mem
             obtain ⟨hcut, q, hq, hzu⟩ := ih vor vorher a mem
             exact ⟨Nat.lt_succ_of_lt hcut, q, hfragen ▸ hq, hzu⟩
