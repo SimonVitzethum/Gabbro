@@ -103,14 +103,18 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
         | false =>
             simp only [evaluateTrace, eq_self_iff_true, hAdm,
               if_true] at hev
-            cases hev
+            injection hev with hev
+            simp only [Prod.mk.injEq] at hev
+            have hout : (rtTraceStep s head).2 =
+                RtOutcome.elseChannel head.handler := hev.2.symm
+            rw [hout] at hchan
             simp only [RtOutcome.channel] at hchan
-            cases hchan
         | true =>
             have hCond : (traceAdmissible s head.tlas = false) = False := by
               simp only [hAdm, reduceCtorEq]
-            simp only [evaluateTrace, hCond, if_false, hGet, hclose,
-              hBody] at hev
+            simp only [evaluateTrace, hCond, if_false, hGet] at hev
+            rw [hclose] at hev
+            simp only [hBody] at hev
             cases hex : executeHit s head.geom body true head.result
               head.handler with
             | none =>
@@ -121,8 +125,10 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
                 cases hch : out'.channel with
                 | some _ =>
                     simp only [hch] at hev
-                    cases hev
-                    rw [hch] at hchan
+                    injection hev with hev
+                    simp only [Prod.mk.injEq] at hev
+                    have hout : (rtTraceStep s head).2 = out' := hev.2.symm
+                    rw [hout, hch] at hchan
                     cases hchan
                 | none =>
                     simp only [hch] at hev
