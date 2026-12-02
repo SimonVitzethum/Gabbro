@@ -290,7 +290,7 @@ def RenderTargetsWrittenOnlyRunErfuellbarAussage : Prop :=
 
 theorem renderTargetsWrittenOnlyRun_erfuellbar :
     RenderTargetsWrittenOnlyRunErfuellbarAussage := by
-  have hAdm : drawAdmissible drawWitnessState 0 3 = true := by decide
+  have hAdm : drawAdmissible drawWitnessState 0 3 = true := by rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateDraw drawWitnessState 0 3 7 =
       some (mid, .drawSubmitted 0 3) :=
     ⟨_, by
@@ -363,7 +363,7 @@ def RenderIndexInBoundsRunErfuellbarAussage : Prop :=
 
 theorem renderIndexInBoundsRun_erfuellbar :
     RenderIndexInBoundsRunErfuellbarAussage := by
-  have hAdm : geometryAdmissible geomWitnessState 0 = true := by decide
+  have hAdm : geometryAdmissible geomWitnessState 0 = true := by rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateGeometry geomWitnessState 0 7 =
       some (mid, .geometryOk 0) :=
     ⟨_, by
@@ -421,7 +421,7 @@ def RenderCountsOnceRunErfuellbarAussage : Prop :=
 
 theorem renderCountsOnceRun_erfuellbar :
     RenderCountsOnceRunErfuellbarAussage := by
-  have hAdm : geometryAdmissible geomWitnessState 0 = true := by decide
+  have hAdm : geometryAdmissible geomWitnessState 0 = true := by rfl
   have hGet : geomWitnessState.geometries[0]? = some geomWitnessDecl := rfl
   obtain ⟨mid, hev⟩ : ∃ mid, evaluateGeometry geomWitnessState 0 7 =
       some (mid, .geometryOk 0) :=

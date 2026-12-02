@@ -207,11 +207,11 @@ def RtDepthBoundRunErfuellbarAussage : Prop :=
     mid.depth = pre.depth + (bodyTraceCalls [] + 1)
 
 theorem rtDepthBoundRun_erfuellbar : RtDepthBoundRunErfuellbarAussage := by
-  have hAdm : traceAdmissible rtWitnessState 5 = true := by decide
+  have hAdm : traceAdmissible rtWitnessState 5 = true := by rfl
   have hGet : rtWitnessState.geoms[0]? = some rtWitnessDecl := rfl
   have hBody : rtWitnessDecl.closest = some [] := rfl
   have hClaim : claimPayloadAdmissible rtWitnessState [] true = true := rfl
-  have hOk : bounceBudgetOk rtWitnessState [] true = true := by decide
+  have hOk : bounceBudgetOk rtWitnessState [] true = true := by rfl
   obtain ⟨mid, out, hev, hout, hdepth⟩ : ∃ mid out,
       evaluateTrace rtWitnessState 5 0 true .accept 0 7 = some (mid, out) ∧
       out = .hitAccepted 0 ∧
@@ -269,11 +269,11 @@ def RtMemoryIsolationRunErfuellbarAussage : Prop :=
 
 theorem rtMemoryIsolationRun_erfuellbar :
     RtMemoryIsolationRunErfuellbarAussage := by
-  have hAdm : traceAdmissible rtWitnessState 5 = true := by decide
+  have hAdm : traceAdmissible rtWitnessState 5 = true := by rfl
   have hGet : rtWitnessState.geoms[0]? = some rtWitnessDecl := rfl
   have hBody : rtWitnessDecl.closest = some [] := rfl
   have hClaim : claimPayloadAdmissible rtWitnessState [] true = true := rfl
-  have hOk : bounceBudgetOk rtWitnessState [] true = true := by decide
+  have hOk : bounceBudgetOk rtWitnessState [] true = true := by rfl
   obtain ⟨mid, out, hev, hout, hdepth⟩ : ∃ mid out,
       evaluateTrace rtWitnessState 5 0 true .accept 0 7 = some (mid, out) ∧
       out = .hitAccepted 0 ∧
