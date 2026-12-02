@@ -375,6 +375,10 @@ public import Core.Annahme.Klausel.Wirkung.LaufGut
 public import Core.Annahme.Klausel.Wirkung.LaufSchritt
 public import Core.Annahme.Klausel.Wirkung.LaufStart
 public import Core.Annahme.Klausel.Wirkung.Struktur
+public import Core.Annahme.Klausel.Wirkung.AussagenAufruf
+public import Core.Annahme.Klausel.Wirkung.AussagenSchritte
+public import Core.Annahme.Klausel.Wirkung.AussagenSchranken
+public import Core.Annahme.Klausel.Wirkung.AussagenAusgaenge
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Independence
