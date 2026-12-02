@@ -37,50 +37,50 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
   rw [hs, hs'] at htakt
   cases htakt with
   | wartet heq heq2 hpause =>
-      rw [hspur] at heq
-      exact nomatch heq
+    rw [hspur] at heq
+    exact nomatch heq
   | schritt heq hstep =>
-      rw [hspur] at heq
-      cases Option.some.inj heq
-      cases hstep with
-      | schritt himpl =>
-              cases himpl with
-              | @kontext u plan spur c w kein bereit regel aus =>
-                  obtain ⟨i, hi, himpl⟩ := regel
-              have hsys : ((Fragment.einheit p P).system.regel b) =
-                  (b.form.mitStapelgrenze none).regel := rfl
-              have hkopf_sys : (Fragment.einheit p P).system.kopf = kopf p.code := rfl
-              rw [hkopf_sys] at hi
-              rw [hkopf] at hi
-              cases Option.some.inj hi
-              rw [hsys] at himpl
-              have hbound : (b.form.mitStapelgrenze none) = b.form := rfl
-              rw [hbound] at himpl
-              have himpl' : b.impl c s w [plan] u := himpl
-              have hpriv : b.Privat := hkl.elim Or.inl (fun h => Or.inr (Or.inl h))
-              obtain ⟨hplan, hu⟩ := (b.impl_privat hpriv c s w [plan] u).mp himpl'
-              have hplanEq : plan = b.plan (s.lokal c) 0 := (List.cons.inj hplan).1
-              have hakt0 : (b.plan (s.lokal c) 0).aktion = .intern := by
-                rw [Befehl.plan_lokal_ruf b hkl]
-              obtain ⟨hrahmen, hlesen, hsperren, v, fuehrt, hfolge, hnext⟩ := aus
-              rw [hplanEq, hakt0] at fuehrt
-              generalize spur.aussen = evs at fuehrt
-              cases fuehrt with
-              | intern =>
-                  refine ⟨?_, ?_, ?_, ?_⟩
-                  · have : s'.lokal c = u.lokal c := by rw [hnext]
-                    rw [this, hu]
-                    rfl
-                  · intro d hd
-                    have : s'.lokal d = u.lokal d := by rw [hnext]
-                    rw [this, hu]
-                    exact Function.update_of_ne hd _ _
-                  · have : s'.buchung = u.buchung := by rw [hnext]
-                    rw [this, hu]
-                    rfl
-                  · have : s'.status = u.status := by rw [hnext]
-                    rw [this, hu]
-                    rfl
+    rw [hspur] at heq
+    cases Option.some.inj heq
+    cases hstep with
+    | schritt himpl =>
+      cases himpl with
+      | @kontext u plan spur c w kein bereit regel aus =>
+        obtain ⟨i, hi, himpl⟩ := regel
+        have hsys : ((Fragment.einheit p P).system.regel b) =
+            (b.form.mitStapelgrenze none).regel := rfl
+        have hkopf_sys : (Fragment.einheit p P).system.kopf = kopf p.code := rfl
+        rw [hkopf_sys] at hi
+        rw [hkopf] at hi
+        cases Option.some.inj hi
+        rw [hsys] at himpl
+        have hbound : (b.form.mitStapelgrenze none) = b.form := rfl
+        rw [hbound] at himpl
+        have himpl' : b.impl c s w [plan] u := himpl
+        have hpriv : b.Privat := hkl.elim Or.inl (fun h => Or.inr (Or.inl h))
+        obtain ⟨hplan, hu⟩ := (b.impl_privat hpriv c s w [plan] u).mp himpl'
+        have hplanEq : plan = b.plan (s.lokal c) 0 := (List.cons.inj hplan).1
+        have hakt0 : (b.plan (s.lokal c) 0).aktion = .intern := by
+          rw [Befehl.plan_lokal_ruf b hkl]
+        obtain ⟨hrahmen, hlesen, hsperren, v, fuehrt, hfolge, hnext⟩ := aus
+        rw [hplanEq, hakt0] at fuehrt
+        generalize spur.aussen = evs at fuehrt
+        cases fuehrt with
+        | intern =>
+          refine ⟨?_, ?_, ?_, ?_⟩
+          · have hloc : s'.lokal c = u.lokal c := by rw [hnext]
+            rw [hloc, hu]
+            rfl
+          · intro d hd
+            have hloc : s'.lokal d = u.lokal d := by rw [hnext]
+            rw [hloc, hu]
+            exact Function.update_of_ne hd _ _
+          · have hbo : s'.buchung = u.buchung := by rw [hnext]
+            rw [hbo, hu]
+            rfl
+          · have hst : s'.status = u.status := by rw [hnext]
+            rw [hst, hu]
+            rfl
 
 /-- The head instruction determines the code position. -/
 theorem kopf_an_pc {code : List Befehl} {s : Zustand} {c : Kontext} {b : Befehl}
