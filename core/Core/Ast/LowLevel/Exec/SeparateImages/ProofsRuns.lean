@@ -165,36 +165,23 @@ theorem sepStep_dispatch_refused_retired : ∀ m device code args fence m' out s
     have hcon : m.retired.contains mod = true := by
       simp only [List.contains_eq_mem, hmem, decide_true]
     simp only [slotLive, horig, hcon, Bool.not_true]
-  simp only [sepStep, hslot] at hstep
-  cases harg : argSigOf m.argSigs args with
-  | none =>
-    simp only [sepDispatchChecks, hslot, harg, Bool.and_false,
-      Bool.false_eq_true, reduceIte] at hstep
-    have hout : out = .elseLaunch :=
-      (congrArg Prod.snd (Option.some_inj.mp hstep)).symm
-    exact hout
-  | some _ =>
-    cases hcode : m.dispatch.codes[code]? with
-    | none =>
-      simp only [sepDispatchChecks, hslot, harg, hcode, Bool.and_false,
-        Bool.false_eq_true, reduceIte] at hstep
-      have hout : out = .elseLaunch :=
-        (congrArg Prod.snd (Option.some_inj.mp hstep)).symm
-      exact hout
-    | some _ =>
-      cases hargs : m.dispatch.argumentRecords[args]? with
-      | none =>
-        simp only [sepDispatchChecks, hslot, harg, hcode, hargs, Bool.and_false,
-          Bool.false_eq_true, reduceIte] at hstep
-        have hout : out = .elseLaunch :=
-          (congrArg Prod.snd (Option.some_inj.mp hstep)).symm
-        exact hout
-      | some _ =>
-        simp only [sepDispatchChecks, hslot, harg, hcode, hargs, hlive, Bool.and_false,
-          Bool.false_eq_true, reduceIte] at hstep
-        have hout : out = .elseLaunch :=
-          (congrArg Prod.snd (Option.some_inj.mp hstep)).symm
-        exact hout
+  have hchk : sepDispatchChecks m.dispatch m.slots m.argSigs m.exec m.retired
+      device code args = false := by
+    unfold sepDispatchChecks
+    rw [hslot]
+    cases harg : argSigOf m.argSigs args with
+    | none => simp only [Bool.and_false]
+    | some asig =>
+      cases hcode : m.dispatch.codes[code]? with
+      | none => simp only [Bool.and_false]
+      | some codeValue =>
+        cases hargs : m.dispatch.argumentRecords[args]? with
+        | none => simp only [Bool.and_false]
+        | some argsValue =>
+          simp only [hlive, Bool.and_false, Bool.false_and]
+  simp only [sepStep, hslot, hchk, Bool.not_false, Bool.false_eq_true, reduceIte] at hstep
+  have hout : out = .elseLaunch := (congrArg Prod.snd (Option.some_inj.mp hstep)).symm
+  exact hout
 
 /-- Every step keeps the composition invariant: loaded code stays published executable, no
     slot keeps a writable alias, and no slot names a retired module. -/
@@ -334,14 +321,39 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
         exact ⟨hc1, hc2, hc3, hc4⟩
   | fenceDone device =>
     simp only [sepStep] at hstep
-    split at hstep
-    · cases hstep
-    · cases hstep
-      exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
-        fun a h s h2 => hc3 a h s h2, fun a b c h => hc4 a b c h⟩
-    · cases hstep
-      exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
-        fun a h s h2 => hc3 a h s h2, fun a b c h => hc4 a b c h⟩
+    cases hev : evaluateCompletion m.dispatch device 0 with
+    | none =>
+      simp only [hev] at hstep
+      cases hstep
+    | some pair =>
+      cases pair with
+      | mk dispatch' result =>
+        cases result with
+        | submitted entry =>
+          simp only [hev] at hstep
+          cases hstep
+          exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
+            fun a h s h2 => hc3 a h s h2, fun a b c h => hc4 a b c h⟩
+        | completed entry =>
+          simp only [hev] at hstep
+          cases hstep
+          exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
+            fun a h s h2 => hc3 a h s h2, fun a b c h => hc4 a b c h⟩
+        | pending =>
+          simp only [hev] at hstep
+          cases hstep
+          exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
+            fun a h s h2 => hc3 a h s h2, fun a b c h => hc4 a b c h⟩
+        | elseLaunch handler =>
+          simp only [hev] at hstep
+          cases hstep
+          exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
+            fun a h s h2 => hc3 a h s h2, fun a b c h => hc4 a b c h⟩
+        | elseCompletion handler =>
+          simp only [hev] at hstep
+          cases hstep
+          exact ⟨fun a b c h => hc1 a b c h, fun s h => hc2 s h,
+            fun a h s h2 => hc3 a h s h2, fun a b c h => hc4 a b c h⟩
   | beginGrace _ _ =>
     simp only [sepStep] at hstep
     cases hstep
@@ -457,13 +469,12 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
                 (revokeAliases_preserves_none _ _ _ (hc2 s hs.1))
           · intro mod' hmret s hs
             simp only [List.mem_cons] at hs
-            rcases hs with hseq | hs
-            · rw [hseq]
-              cases horig : slot.origin with
-              | none =>
-                intro hcon
-                rw [horig] at hcon
-                cases hcon
+              rcases hs with hseq | hs
+              · rw [hseq]
+                cases horig : slot.origin with
+                | none =>
+                  intro hcon
+                  cases hcon
               | some mod'' =>
                 intro hcon
                 have heq : mod'' = mod' := Option.some_inj.mp hcon
