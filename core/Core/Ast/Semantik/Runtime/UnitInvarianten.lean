@@ -57,7 +57,7 @@ theorem sicherheitsEinheit_invarianten (u : UnitMitInvarianten) (platform : Plat
     writer scope and no exception. -/
 def DeklariertHalten
     (E : Sicherheit.Einheit Nat Zelle Int Nat Rahmen PUnit PUnit PUnit Befehl) (s : Zustand) : Prop :=
-  ∀ i d, E.invarianten[i]? = some d → d.gilt s
+  ∀ (i : Nat) (d : Sicherheit.Invariante Nat Zustand), E.invarianten[i]? = some d → d.gilt s
 
 /-- EVERY RUN OF A CHECKER-ACCEPTED ELABORATED UNIT WITH INVARIANTS IS SAFE (the pinned
     `InvariantenSicherheitAussage` of MK-19 step 2): memory safety, preservation of the
