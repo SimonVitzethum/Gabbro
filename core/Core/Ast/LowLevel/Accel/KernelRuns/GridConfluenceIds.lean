@@ -296,8 +296,7 @@ theorem groupBarrierEvents_setLane_outside (lanes : List GridLane) (i : Nat)
       | zero =>
           have heq : head = old := by
             simp only [gridGetLane] at hget
-            cases hget
-            rfl
+            exact Option.some_inj.mp hget
           rw [← heq] at hold
           simp only [gridSetLane]
           have hxn : ¬ (x.id.group = grp ∧
