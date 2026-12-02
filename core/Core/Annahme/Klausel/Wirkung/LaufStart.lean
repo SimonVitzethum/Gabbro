@@ -130,7 +130,8 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                         -- guard true: halt via abstieg; use guard to reduce
                         have hruf_halt : entry.ruf name target.parameter target.result =
                             entry.halt (.abstieg name) := by
-                          simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hguard, if_true]
+                          simp only [Rahmen.ruf, hfind2, hargs2, hbindres] at *
+                          rw [if_pos hguard]
                           rfl
                           have hpc_eq : (entry.ruf name target.parameter target.result).pc =
                               entry.pc := by rw [hruf_halt]; rfl
