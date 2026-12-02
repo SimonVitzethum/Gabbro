@@ -38,6 +38,7 @@ public import Core.Ast.LowLevel.Exec.SeparateImages.Meaning
 public import Core.Ast.LowLevel.Exec.SeparateImages.Obligations
 public import Core.Ast.LowLevel.Exec.SeparateImages.Proofs
 public import Core.Ast.LowLevel.Exec.SeparateImages.ProofsRuns
+public import Core.Ast.LowLevel.Exec.SeparateImages.ProofsPreserve
 public import Core.Ast.LowLevel.Exec.SeparateImages.Sat
 public import Core.Ast.LowLevel.Exec.SeparateImages.SatRuns
 public import Core.Ast.LowLevel.Exec.SeparateImages.Registry
