@@ -230,8 +230,9 @@ def beispielOrdinary : directName beispielName := directName_of_singleton rfl
 def beispielX : Identifier := keywordName 'x' [] (by decide) (fun _ h => (List.not_mem_nil h).elim)
 
 def beispielParamValid : WrittenType.valid [] (.integer false 4 none) := by
-  unfold WrittenType.valid WrittenType.storage
-  decide
+  simp only [WrittenType.valid, WrittenType.storage, Option.getD, Nat.reducePow,
+    Nat.reduceSub, Int.reduceSub, reduceCtorEq, ite_true, ite_false, Prod.fst, Prod.snd]
+  omega
 
 def beispielParam : Parameter [] :=
   ⟨beispielX, .integer false 4 none, beispielParamValid, (directName_of_singleton rfl).1⟩
@@ -244,7 +245,14 @@ def beispielBraucht : Expr (functionScope [] [beispielParam]) .bool :=
 /-- The example contract: `needs` and `gives` the bound, keeps `x`, `nat`. -/
 def beispielVertrag : FnVertrag [] [beispielParam] :=
   ⟨some beispielBraucht, some beispielBraucht,
-    [⟨beispielX, (directName_of_singleton rfl).1, by decide⟩], .nat⟩
+    [⟨beispielX, (directName_of_singleton rfl).1, by
+      exact List.not_mem_cons_of_ne_of_not_mem (by intro h; cases h)
+        (List.not_mem_cons_of_ne_of_not_mem (by intro h; cases h)
+          (List.not_mem_cons_of_ne_of_not_mem (by intro h; cases h)
+            (List.not_mem_cons_of_ne_of_not_mem (by intro h; cases h)
+              (List.not_mem_cons_of_ne_of_not_mem (by intro h; cases h)
+                (List.not_mem_cons_of_ne_of_not_mem (by intro h; cases h)
+                  List.not_mem_nil))))⟩], .nat⟩
 
 /-- The example target function. -/
 def beispielFunktion : Decl [] [] :=
