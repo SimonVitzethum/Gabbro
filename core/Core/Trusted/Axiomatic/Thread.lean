@@ -53,9 +53,13 @@ def cellKindOf : Nat → CellKind
   | 1 => .key
   | _ => .nonce
 
-/-- The answer event index an authorising message register names. -/
-def TCtl.authOf (t : TCtl) (a : Option Reg) : Option Nat :=
-  a.bind fun m => (t.msg m).map Prod.fst
+/-- The answer index an event at `i` of context `c` may name for the authorising message register `a`: none
+    when no register or an empty one is named, and otherwise a receipt by `c` of the message the register
+    holds that happens before `i`. Any receipt of an equal message will do: equal answers authorise alike. -/
+def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j : Option Nat) : Prop :=
+  match a.bind t.msg with
+  | none => j = none
+  | some p => ∃ k, j = some k ∧ x.event k = some (.recv c p.2) ∧ Hb x k i
 
 /-- The value a read event `i` at `l` returns: the value of the write it reads from, or zero. -/
 def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
@@ -63,15 +67,12 @@ def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
   | none => v = 0
   | some w => ∃ h e a d, x.event w = some (.access h e a d) ∧ e.value = v
 
-/-- `w` is a write of `l` that event `i` can still see: no other write of `l` lies between them in
-    happens-before. -/
-def Execution.Latest (x : Execution) (w i l : Nat) : Prop :=
-  x.WritesAt w l ∧ Hb x w i ∧ ∀ w', x.WritesAt w' l → Hb x w w' → ¬ Hb x w' i
-
-/-- A nonce value seen at event `i` in the word `l`: the value of a write still visible there, or zero (the
-    word was never written, or its cell was erased or created anew since). -/
+/-- A nonce value seen at event `i` in the word `l`: the value of a write of `l` that does not happen after
+    `i` (the nonce is read without synchronisation, so any such write may be seen), or zero (the word was never
+    written, or its cell was erased or created anew since). -/
 def NonceValue (x : Execution) (i l v : Nat) : Prop :=
-  (∃ w h e a d, x.Latest w i l ∧ x.event w = some (.access h e a d) ∧ e.value = v) ∨ v = 0
+  (∃ w h e a d, x.event w = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l ∧ e.value = v ∧
+    ¬ Hb x i w) ∨ v = 0
 
 /-- An instruction step of context `c` that produces no event; `n` is the index of the context's next
     event (or the size of the run). -/
@@ -114,10 +115,11 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
         (.access (t.cap k) ⟨c, .read, (t.cap k).base + t.reg off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
         (t.put r v (max lb (t.lab off))).next
-  | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg) :
+  | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg) (ai : Option Nat) :
+      AuthIdx x c i t auth ai →
       Emits x dur c i t (.store k off v order ty width auth)
         (.access (t.cap k) ⟨c, .write, (t.cap k).base + t.reg off, order, t.reg v, none, width, ty, max (t.lab v) (t.lab off)⟩
-          (t.authOf auth) (dur (.store k off v order ty width auth)))
+          ai (dur (.store k off v order ty width auth)))
         t.next
   | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old lb : Nat) :
       ReadValue x rf old → x.CellLabel (t.cap k) lb →
@@ -126,12 +128,14 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
           (dur (.swap r k off v order ty width)))
         (t.put r old (max lb (t.lab off))).next
   | fence (order : Order) : Emits x dur c i t (.fence order) (.fence c order) t.next
-  | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) :
+  | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) (ai : Option Nat) :
+      AuthIdx x c i t auth ai →
       Emits x dur c i t (.send q p label channel released auth)
-        (.send c ⟨t.reg q, max label (t.lab p), t.reg p⟩ channel released (t.authOf auth)) t.next
+        (.send c ⟨t.reg q, max label (t.lab p), t.reg p⟩ channel released ai) t.next
   | ask (q : Reg) : Emits x dur c i t (.ask q) (.ask c (t.reg q)) t.next
-  | grant (k to : Reg) (auth : Option Reg) :
-      Emits x dur c i t (.grant k to auth) (.grant c (t.reg to) (t.cap k) (t.authOf auth)) t.next
+  | grant (k to : Reg) (auth : Option Reg) (ai : Option Nat) :
+      AuthIdx x c i t auth ai →
+      Emits x dur c i t (.grant k to auth) (.grant c (t.reg to) (t.cap k) ai) t.next
   | quarantine (k : Reg) : Emits x dur c i t (.quarantine k) (.quarantine c (t.cap k)) t.next
   | revoke (k : Reg) : Emits x dur c i t (.revoke k) (.revoke c (t.cap k)) t.next
   | erase (k : Reg) : Emits x dur c i t (.erase k) (.erase c (t.cap k)) t.next
@@ -141,13 +145,14 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
   | join (r : Reg) : Emits x dur c i t (.join r) (.join c (t.reg r)) t.next
   | switchDomain (d : Nat) : Emits x dur c i t (.switchDomain d) (.switchDomain c d) t.next
   | clock (r : Reg) (v : Nat) : Emits x dur c i t (.clock r) (.clockRead c v) (t.put r v 0).next
-  | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) (nv : Option (Loc × Nat)) :
+  | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) (nv : Option (Loc × Nat))
+      (ai : Option Nat) : AuthIdx x c i t algo ai →
       (match nonce, nv with
         | none, none => True
         | some r, some (l, v) => l = t.reg r ∧ NonceValue x i l v
         | _, _ => False) →
       Emits x dur c i t (.crypto key nonce purpose algo)
-        (.crypto c (t.cap key) nv purpose (t.authOf algo) (dur (.crypto key nonce purpose algo))) t.next
+        (.crypto c (t.cap key) nv purpose ai (dur (.crypto key nonce purpose algo))) t.next
   | wrap (key dest : Reg) : Emits x dur c i t (.wrap key dest) (.wrap c (t.cap key) (t.reg dest)) t.next
   | lock (l rank : Nat) : Emits x dur c i t (.lock l rank) (.lockAcquire c l rank) t.next
   | unlock (l : Nat) : Emits x dur c i t (.unlock l) (.lockRelease c l) t.next
