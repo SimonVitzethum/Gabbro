@@ -447,12 +447,14 @@ theorem dropsDepth_erfuellbar : pruefeDrops beispielRekursivGemessen = true :=
 theorem inducPrinciple_erfuellbar : pruefeFolge beispielEinheit = true := by
   decide
 
--- DIAGNOSTIC (to be removed)
-example : pruefeFolge beispielEinheit = true := by decide
-example : keepsGehen beispielEinheit.2 = true := by decide
-example : pruefeDrops beispielEinheit = true := by decide
-example : (sammleVCs beispielEinheit).isSome = true := by decide
-example : (brauchtVCs beispielEinheit).isSome = true := by decide
-example : (gibtVCs beispielEinheit).isSome = true := by decide
+-- DIAGNOSTIC (to be removed): bisect the brauchtVCs path
+example : beispielEinheit.2.callSites.length = 1 := by decide
+example : beispielEinheit.2.vertraege.length = 1 := by decide
+example : (findeVertrag beispielEinheit.2.vertraege beispielName).isSome = true := by decide
+example : (sigOfScope (functionScope [] [beispielParam])).isSome = true := by decide
+example : (bedingungFormel [beispielParam] beispielBraucht).isSome = true := by decide
+example : (match beispielEinheit.2.callSites with
+  | [site] => (site.call.args.mapM (fun arg => termOfExpr arg.2)).isSome
+  | _ => false) = true := by decide
 
 end Gabbro.Core.Annahme.Klausel.Vertrag
