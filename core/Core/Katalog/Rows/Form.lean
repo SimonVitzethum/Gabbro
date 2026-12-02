@@ -96,12 +96,7 @@ inductive AccelCapability where
 abbrev DispatchLayout := Nat
 
 /-- One accelerator catalogue row (LOW-LEVEL-SYNTAX-PLAN §4.20, MACHINE-IR-PLAN
-    §4.4). Only what the row names is guaranteed; everything else stays free.
-    `independentScheduling` is a silicon property of the row: with `true` the
-    hardware may schedule the lanes of one subgroup independently, so a lane
-    may wait for another lane of the same subgroup; with `false` the checker
-    refuses every such wait. The default `false` keeps every existing row at
-    its proved meaning. -/
+    §4.4). Only what the row names is guaranteed; everything else stays free. -/
 structure AcceleratorRow where
   space : AccelAddressSpace
   rings : List AccelRing
@@ -110,7 +105,6 @@ structure AcceleratorRow where
   recovery : AccelRecovery
   memories : List AccelSpaceClass
   units : List AccelUnit
-  independentScheduling : Bool := false
   deriving DecidableEq, Repr
 
 /-- What a row grants of a capability. -/
