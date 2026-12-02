@@ -99,8 +99,8 @@ theorem sepImplements : SepImplementsAussage := by
     obtain ⟨member, hmem, hcond⟩ := hreq
     obtain ⟨hab, hsig⟩ := Bool.and_eq_true_iff.mp hcond
     obtain ⟨hname, hkind⟩ := Bool.and_eq_true_iff.mp hab
-    refine ⟨member, hmem, beq_iff_eq.mp hname, decide_eq_true_eq.mp hkind,
-      decide_eq_true_eq.mp hsig⟩
+    refine ⟨member, hmem, beq_iff_eq.mp hname, of_decide_eq_true hkind,
+      of_decide_eq_true hsig⟩
   · intro image iface required hmem hall
     have hany : image.members.any (fun member =>
         member.name.val == required.name.val &&
@@ -158,14 +158,15 @@ theorem sepFamilies : SepFamiliesAussage := by
 
 theorem sepLoadFor : SepLoadForAussage := by
   intro exec row provided space region image declared family h
-  simp only [loadForOk, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨h6, hspace⟩ := h
-  obtain ⟨h5, hexec⟩ := h6
-  obtain ⟨h4, hnoalias⟩ := h5
-  obtain ⟨h3, hdesc⟩ := h4
-  obtain ⟨h2, hfmt⟩ := h3
-  obtain ⟨hdoc, hprov⟩ := h2
-  exact ⟨hdoc, hprov, hfmt, beq_iff_eq.mp hdesc, hnoalias, hexec, hspace⟩
+  simp only [loadForOk] at h
+  have h1 := Bool.and_eq_true_iff.mp h
+  have h2 := Bool.and_eq_true_iff.mp h1.1
+  have h3 := Bool.and_eq_true_iff.mp h2.1
+  have h4 := Bool.and_eq_true_iff.mp h3.1
+  have h5 := Bool.and_eq_true_iff.mp h4.1
+  have h6 := Bool.and_eq_true_iff.mp h5.1
+  exact ⟨h6.1, h6.2, h5.2, beq_iff_eq.mp h4.2,
+    of_decide_eq_true h3.2, h2.2, of_decide_eq_true h1.2⟩
 
 theorem sepExtract : SepExtractAussage := by
   refine ⟨?_, ?_⟩
@@ -192,7 +193,7 @@ theorem sepExtract : SepExtractAussage := by
           (List.find?_some (p := fun iface : SepInterface =>
             iface.name.val == ifaceName.val) hfind), entry,
           List.mem_of_find?_eq_some hmem, beq_iff_eq.mp hname,
-          decide_eq_true_eq.mp hkind, rfl⟩
+          of_decide_eq_true hkind, rfl⟩
   · intro ifaces ifaceName member h
     simp only [extractOk, Option.isSome_some] at h
     cases he : extractSig ifaces ifaceName member with
@@ -235,21 +236,24 @@ theorem sepDispatchSig : SepDispatchSigAussage := by
           obtain ⟨hslotk, hkern⟩ := Bool.and_eq_true_iff.mp hrest2
           refine ⟨slot, asig, codeValue, argsValue, rfl, rfl, rfl, rfl,
             beq_iff_eq.mp hslotk, beq_iff_eq.mp hkern,
-            decide_eq_true_eq.mp hsig, hlive,
-            decide_eq_true_eq.mp hnoalias⟩
+            of_decide_eq_true hsig, hlive,
+            of_decide_eq_true hnoalias⟩
 
 theorem sepOriginInterchange : SepOriginInterchangeAussage := by
   intro dispatch slots1 slots2 argSigs exec retired device code args slot1 slot2
     hs1 hs2 hkernel hsig hregion hlive1 hlive2
   unfold sepDispatchChecks
   rw [hs1, hs2]
-  cases hcode : dispatch.codes[code]? with
+  cases harg : argSigOf argSigs args with
   | none => rfl
-  | some codeValue =>
-    cases hargs : dispatch.argumentRecords[args]? with
+  | some asig =>
+    cases hcode : dispatch.codes[code]? with
     | none => rfl
-    | some argsValue =>
-      rw [hkernel, hsig, hregion, hlive1, hlive2]
+    | some codeValue =>
+      cases hargs : dispatch.argumentRecords[args]? with
+      | none => rfl
+      | some argsValue =>
+        rw [hkernel, hsig, hregion, hlive1, hlive2]
 
 theorem sepRetire : SepRetireAussage := by
   intro modules mod pending h
@@ -258,14 +262,15 @@ theorem sepRetire : SepRetireAussage := by
 
 theorem sepUpdateOk : SepUpdateOkAussage := by
   intro modules mod pending region image declared row slot retired h
-  simp only [updateOk, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨h5, hlive⟩ := h
-  obtain ⟨h4, hregion⟩ := h5
-  obtain ⟨h3, horigin⟩ := h4
-  obtain ⟨h2, hexec⟩ := h3
-  obtain ⟨hretire, hfmtdec⟩ := h2
-  obtain ⟨hfmt, hdesc⟩ := Bool.and_eq_true_iff.mp hfmtdec
-  exact ⟨hretire, hfmt, beq_iff_eq.mp hdesc, hexec, horigin, hregion, hlive⟩
+  simp only [updateOk] at h
+  have h1 := Bool.and_eq_true_iff.mp h
+  have h2 := Bool.and_eq_true_iff.mp h1.1
+  have h3 := Bool.and_eq_true_iff.mp h2.1
+  have h4 := Bool.and_eq_true_iff.mp h3.1
+  have h5 := Bool.and_eq_true_iff.mp h4.1
+  have h6 := Bool.and_eq_true_iff.mp h5.2
+  exact ⟨h5.1, h6.1, beq_iff_eq.mp h6.2, h4.2, of_decide_eq_true h3.2,
+    of_decide_eq_true h2.2, h1.2⟩
 
 /-- A genuine load publishes: the format and descriptor gate decides the loaded branch. -/
 theorem loadModule_loaded (s : ModuleState) (region : CodeRegion) (declared : Identifier)

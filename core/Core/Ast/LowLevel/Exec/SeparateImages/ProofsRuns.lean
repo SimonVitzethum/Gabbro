@@ -32,10 +32,11 @@ theorem commit_preserves_none (s : ExecutableState) (d : ExecutableDecision) (r 
 theorem slotLive_not_mem (slot : SepSlot) (retired : List Nat) (mod : Nat)
     (horig : slot.origin = some mod) (hlive : slotLive slot retired = true) :
     mod ∉ retired := by
-  have hc : retired.contains mod = false :=
-    Bool.not_eq_true'.mp (by simpa only [slotLive, horig] using hlive)
-  rw [List.contains_eq_mem] at hc
-  exact of_decide_eq_false hc
+  intro hmem
+  have hcon : retired.contains mod = true := by
+    simp only [List.contains_eq_mem, hmem, decide_true]
+  simp only [slotLive, horig, hcon, Bool.not_true] at hlive
+  cases hlive
 
 /-- A published decision carries exactly the revoked region as executable authority with the
     row's execute-only choice and steps. -/
@@ -93,7 +94,7 @@ theorem sepDispatchChecks_clean : ∀ dispatch slots argSigs exec retired device
           simp only [harg, hcode, hargs] at hrest
           obtain ⟨hrest4, hnoalias⟩ := Bool.and_eq_true_iff.mp hrest
           obtain ⟨_, _, _, _⟩ := hrest4
-          exact decide_eq_true_eq.mp hnoalias
+          exact of_decide_eq_true hnoalias
 
 /-- No dispatch executes code whose region is still mapped writable. -/
 theorem sepStep_dispatch_clean : ∀ m device code args fence m' out slot,
@@ -239,7 +240,7 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
             obtain ⟨h2, hregion⟩ := Bool.and_eq_true_iff.mp h3
             obtain ⟨_, horigin⟩ := Bool.and_eq_true_iff.mp h2
             have hauth := makeExecutable_published_shape _ _ _ _ _ _ _ hmk
-            have hregionEq : slot.region = region := decide_eq_true_eq.mp hregion
+            have hregionEq : slot.region = region := of_decide_eq_true hregion
             have hrevokeNone : (m.exec.revokeAliases region).writableAlias region = none :=
               revoke_aliases m.exec region
             refine ⟨?_, ?_, ?_, ?_⟩
@@ -268,7 +269,7 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
               rcases hs with rfl | hs
               · intro hcon
                 have horigEq : slot.origin = some mod :=
-                  decide_eq_true_eq.mp horigin
+                  of_decide_eq_true horigin
                 have heq : mod = mod' := Option.some_inj.mp (by rw [horigEq] at hcon; exact hcon)
                 have hnotin := slotLive_not_mem slot m.retired mod horigEq hlive
                 rw [heq] at hnotin
@@ -416,7 +417,7 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
           simp only [hmk] at hstep
           cases hstep
           have hauth := makeExecutable_published_shape _ _ _ _ _ _ _ hmk
-          have hregionEq : slot.region = region := decide_eq_true_eq.mp hregion
+          have hregionEq : slot.region = region := of_decide_eq_true hregion
           have hrevokeNone : (m.exec.revokeAliases region).writableAlias region = none :=
             revoke_aliases m.exec region
           refine ⟨?_, ?_, ?_, ?_⟩
