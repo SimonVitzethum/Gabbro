@@ -363,6 +363,7 @@ public import Core.Annahme.Klausel.Vertrag.LaufKeeps
 public import Core.Annahme.Klausel.Vertrag.LaufSchritte
 public import Core.Annahme.Klausel.Vertrag.LaufVoll
 public import Core.Annahme.Klausel.Wirkung.Aufruf
+public import Core.Annahme.Klausel.Wirkung.AufrufEbene
 public import Core.Annahme.Klausel.Wirkung.Formen
 public import Core.Annahme.Klausel.Wirkung.FormenBeweise
 public import Core.Annahme.Klausel.Wirkung.Geradlinig
@@ -375,6 +376,7 @@ public import Core.Annahme.Klausel.Wirkung.LaufGut
 public import Core.Annahme.Klausel.Wirkung.LaufSchritt
 public import Core.Annahme.Klausel.Wirkung.LaufStart
 public import Core.Annahme.Klausel.Wirkung.Struktur
+public import Core.Annahme.Klausel.Wirkung.Transitiv
 public import Core.Annahme.Klausel.Wirkung.AussagenAufruf
 public import Core.Annahme.Klausel.Wirkung.AussagenSchritte
 public import Core.Annahme.Klausel.Wirkung.AussagenSchranken

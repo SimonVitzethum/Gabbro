@@ -43,10 +43,10 @@ def CostCallAussage : Prop :=
     pruefeCost p f = true →
     q.code = p.code →
     ∀ (t₀ t₁ : Nat) (c : Kontext) (s₀ s₀' s₁ s₁' : Zustand),
-      ρ.zeit.zustand t₀ = some s₀ →
-      ρ.zeit.zustand (t₀ + 1) = some s₀' →
-      ρ.zeit.zustand t₁ = some s₁ →
-      ρ.zeit.zustand (t₁ + 1) = some s₁' →
+      ρ.zeit.zustand t₀ = s₀ →
+      ρ.zeit.zustand (t₀ + 1) = s₀' →
+      ρ.zeit.zustand t₁ = s₁ →
+      ρ.zeit.zustand (t₁ + 1) = s₁' →
       RufEintritt s₀ s₀' c f →
       RufAustritt s₁ s₁' c f →
       t₀ < t₁ →
@@ -83,13 +83,13 @@ def LimitCallAussage : Prop :=
     q.code = p.code →
     ∀ (tiefe regionen : Nat),
       pruefeLimit p f tiefe regionen = true →
-      ∀ (t₀ : Nat) (c : Kontext) (s₀ s₀' : Zustand),
-        ρ.zeit.zustand t₀ = some s₀ →
-        ρ.zeit.zustand (t₀ + 1) = some s₀' →
-        RufEintritt s₀ s₀' c f →
-        ∀ (t : Nat) (s : Zustand),
-          t₀ ≤ t →
-          ρ.zeit.zustand t = some s →
+    ∀ (t₀ : Nat) (c : Kontext) (s₀ s₀' : Zustand),
+      ρ.zeit.zustand t₀ = s₀ →
+      ρ.zeit.zustand (t₀ + 1) = s₀' →
+      RufEintritt s₀ s₀' c f →
+      ∀ (t : Nat) (s : Zustand),
+        t₀ ≤ t →
+        ρ.zeit.zustand t = s →
           (s.lokal c).funktion = some f →
           SpeicherMass s c ≤ v.limit
 
