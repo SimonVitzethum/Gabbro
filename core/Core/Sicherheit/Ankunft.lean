@@ -75,6 +75,18 @@ theorem fuehrtAus_fragen_mem {e : Einrichtung L Ort Wert Raum Lok Grund Bedingun
   | leite _ _ _ => exact mem
   | ruecknahmeAbschliessen _ => exact mem
 
+/-- A consumption step advances only its own counter: every other context keeps
+    its count. -/
+theorem fuehrtAus_verbrauche_andere {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
+    {t : Nat} {c : Kontext} {s u : Zustand L Ort Wert Raum Lok Grund}
+    {a : AntwortEreignis} {v : Zustand L Ort Wert Raum Lok Grund}
+    (schritt : FuehrtAus e t c s u (.verbrauche a) [] [] v) {d : Kontext}
+    (hne : d ≠ c) : v.verbraucht d = u.verbraucht d := by
+  cases schritt with
+  | verbrauche _ =>
+    show (Function.update (u.verbraucht) c (u.verbraucht c + 1)) d = u.verbraucht d
+    exact Function.update_of_ne (Ne.symm hne) _ _
+
 /-- A full context step keeps the arrived answers. -/
 theorem fuehrtSchrittAus_antworten_gleich {e : Einrichtung L Ort Wert Raum Lok Grund Bedingung}
     {t : Nat} {c : Kontext} {s u : Zustand L Ort Wert Raum Lok Grund}
