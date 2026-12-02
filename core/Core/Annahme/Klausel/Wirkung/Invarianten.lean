@@ -44,9 +44,9 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
       cases Option.some.inj heq
       cases hstep with
       | schritt himpl =>
-          cases himpl with
-          | kontext _ _ regel aus =>
-              obtain ⟨i, hi, himpl⟩ := regel
+              cases himpl with
+              | @kontext s s' u plan spur c w kein bereit regel aus =>
+                  obtain ⟨i, hi, himpl⟩ := regel
               have hsys : ((Fragment.einheit p P).system.regel b) =
                   (b.form.mitStapelgrenze none).regel := rfl
               have hkopf_sys : (Fragment.einheit p P).system.kopf = kopf p.code := rfl
@@ -56,12 +56,12 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
               rw [hsys] at himpl
               have hbound : (b.form.mitStapelgrenze none) = b.form := rfl
               rw [hbound] at himpl
-              have himpl' : b.impl c s w _ _ := himpl
+              have himpl' : b.impl c s w [plan] u := himpl
               have hpriv : b.Privat := hkl.elim Or.inl (fun h => Or.inr (Or.inl h))
-              obtain ⟨hplan, hu⟩ := (b.impl_privat hpriv c s w _ _).mp himpl'
-              have hplanEq := (List.cons.inj hplan).1
+              obtain ⟨hplan, hu⟩ := (b.impl_privat hpriv c s w [plan] u).mp himpl'
+              have hplanEq : plan = b.plan (s.lokal c) 0 := (List.cons.inj hplan).1
               have hakt0 : (b.plan (s.lokal c) 0).aktion = .intern := by
-                rw [Befehl.plan_lokal_ruf hkl]
+                rw [Befehl.plan_lokal_ruf b hkl]
               obtain ⟨hrahmen, hlesen, hsperren, v, fuehrt, hfolge, hnext⟩ := aus
               rw [hplanEq, hakt0] at fuehrt
               generalize spur.aussen = evs at fuehrt
