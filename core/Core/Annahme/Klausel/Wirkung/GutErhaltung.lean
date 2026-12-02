@@ -33,7 +33,7 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
     (q : Nat) (hle : pos ≤ q)
     (hdef : ∃ name params result globale skip misstAbstieg ruft effects,
       code[q]? = some (.definiere name params result globale skip misstAbstieg ruft effects)) :
-    (∃ name skip, code[q]? = some (.definiere name _ _ _ _ skip _ _ _) ∧
+    (∃ name skip, code[q]? = some (.definiere name _ _ _ skip _ _ _) ∧
       (name, q + 1, skip - 1) ∈ tab) ∨
     (∃ e ∈ tab, e.2.1 ≤ q ∧ q < e.2.1 + e.2.2) := by
   induction fuel generalizing pos tab q with
