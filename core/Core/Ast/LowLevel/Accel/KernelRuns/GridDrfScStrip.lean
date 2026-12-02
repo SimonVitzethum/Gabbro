@@ -197,7 +197,7 @@ theorem gridStrip (dispatch : AccelDispatchState)
                     laneA' stepA evs memA hstepA
                 obtain ⟨condB, thenB, elseB, uB, tailB, hrestB⟩ :=
                   gridSingleStep_branch_rest dispatch spaceOf laneB
-                    g.mem laneB' evs₂ memB hstepB
+                    g.mem laneB' [] memB hstepB
                 rw [hLane] at hrestA
                 rw [hrestA] at hrestB
                 cases hrestB
@@ -205,7 +205,7 @@ theorem gridStrip (dispatch : AccelDispatchState)
                 obtain ⟨midJ, hstepB', hstepA'⟩ :=
                   gridDiamond_single_branch dispatch spaceOf g.lanes
                     g.mem iA iB heq laneA laneB laneA' laneB' stepA evs
-                    evs₂ memA memB hgetA hgetB hstepA hstepB
+                    [] memA memB hgetA hgetB hstepA hstepB
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ hstepA' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
@@ -280,7 +280,7 @@ theorem gridStrip (dispatch : AccelDispatchState)
               · have hcleanIH := gridStrip_clean hclean
                 obtain ⟨midJ, hstepB', hstepA'⟩ :=
                   gridDiamond_branch_branch dispatch spaceOf g.lanes
-                    g.mem iA iB heq laneA laneB laneA' laneB' [] evs₂
+                    g.mem iA iB heq laneA laneB laneA' laneB' [] []
                     memA memB hgetA hgetB hstepA hstepB
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ hstepA' hdistMid hcleanIH
@@ -325,6 +325,7 @@ theorem gridStrip (dispatch : AccelDispatchState)
                   gridDiamond_single_groupBarrier dispatch spaceOf
                     g.lanes g.mem iB grp laneB laneB' stepB evs₂ memB
                     hgetB hstepB hgrp hex hall
+                subst heq
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ hstepB' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepA' hR', hS',
@@ -344,6 +345,7 @@ theorem gridStrip (dispatch : AccelDispatchState)
                   gridDiamond_branch_groupBarrier dispatch spaceOf
                     g.lanes g.mem iB grp laneB laneB' hgetB hstepB
                     hgrp hex hall
+                subst heq
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ hstepB' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepA' hR', hS',
@@ -368,6 +370,7 @@ theorem gridStrip (dispatch : AccelDispatchState)
                   gridDiamond_groupBarrier_groupBarrier dispatch spaceOf
                     g.lanes g.mem grp grp₂ heq' hex hall hex₂ hall₂
                 subst heq₂
+                subst heq
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ hstepA' hdistMid hcleanIH
                 exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
