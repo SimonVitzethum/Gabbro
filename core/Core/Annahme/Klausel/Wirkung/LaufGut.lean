@@ -65,11 +65,14 @@ theorem rufStellenAux_mem {body : List Befehl} {k : Nat} {j : Nat}
     {b : Befehl} {name : Identifier}
     (hpos : body[j]? = some b) (hruf : rufName b = some name) :
     (j + k, name) ∈ rufStellenAux body k := by
-  induction body generalizing k j with
+  revert k j hpos hruf
+  induction body with
   | nil =>
+      intro k j hpos hruf
       simp only [List.getElem?_nil] at hpos
       cases hpos
   | cons hd tl ih =>
+      intro k j hpos hruf
       cases j with
       | zero =>
           have hhd_eq : hd = b := Option.some.inj hpos
