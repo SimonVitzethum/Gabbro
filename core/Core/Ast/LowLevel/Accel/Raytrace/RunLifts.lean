@@ -84,19 +84,21 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
   | cons head rest ih =>
       intro pre op mid out hmem hchan hclose decl body hGet hBody hclaim
         hok
-      obtain ⟨midh, outh, hst⟩ : ∃ a b, rtTraceStep s head = (a, b) :=
-        ⟨(rtTraceStep s head).1, (rtTraceStep s head).2, by
-          generalize rtTraceStep s head = p
-          cases p
-          rfl⟩
+      have hstep : rtTraceStep s head =
+          ((rtTraceStep s head).1, (rtTraceStep s head).2) := by
+        generalize rtTraceStep s head = p
+        cases p
+        rfl
       have hunfold : rtRunTraces s (head :: rest) =
-          (s, head, midh, outh) :: rtRunTraces midh rest := by
-        simp only [rtRunTraces, hst]
+          (s, head, (rtTraceStep s head).1, (rtTraceStep s head).2) ::
+            rtRunTraces (rtTraceStep s head).1 rest := by
+        simp only [rtRunTraces]
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
       · cases hhead
-        have hev := rtTraceStep_eval s head midh outh hst hchan
+        have hev := rtTraceStep_eval s head (rtTraceStep s head).1
+          (rtTraceStep s head).2 hstep hchan
         cases hAdm : traceAdmissible s head.tlas with
         | false =>
             simp only [evaluateTrace, eq_self_iff_true, hAdm,
@@ -130,7 +132,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
                     rw [←hmid]
                     exact (rtDepthBound).1 s head.geom body head.result
                       head.handler mid' out' hclaim hok hex hch
-      · exact ih midh pre op mid out htail hchan hclose
+      · exact ih (rtTraceStep s head).1 pre op mid out htail hchan hclose
           decl body hGet hBody hclaim hok
 
 /-- Memory isolation in every run: every non-refused trace of every run
