@@ -75,7 +75,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .lockAcquire c l rank => .lockAcquire c l rank
   | .lockRelease c l => .lockRelease c l
   | .ask c q => .ask c q
-  | .ctEq c a b dur => .ctEq c a b dur
+  | .ctEq c a b dur => .ctEq c a.loc b.loc dur
   | .protect c via rights => .protect c (toHandle via) rights
   | .fence c o => .fence c o
   | .revoke c via => .revoke c (toHandle via)
