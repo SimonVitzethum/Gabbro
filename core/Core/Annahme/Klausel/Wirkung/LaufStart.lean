@@ -96,7 +96,50 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                       exact hfind
                     -- unfold ruf now that entry is good; resolve known finde
                     simp only [Rahmen.ruf, hfind2]
-                    sorry
+                    -- ruf arguments (runtime values may refuse)
+                    cases hargs2 : entry.rufArgumente 0 target.parameter target.parameter with
+                    | none =>
+                        -- refused arguments halt
+                        have hruf_halt : entry.ruf name target.parameter target.result =
+                            entry.halt (.ungueltigerRuf name) := by
+                          simp only [Rahmen.ruf, hfind2, hargs2]
+                        have hpc_eq : (entry.ruf name target.parameter target.result).pc =
+                            entry.pc := by rw [hruf_halt]; rfl
+                        have hfn_eq : (entry.ruf name target.parameter target.result).funktion =
+                            entry.funktion := by rw [hruf_halt]; rfl
+                        have hst_eq : (entry.ruf name target.parameter target.result).fortsetzungen =
+                            entry.fortsetzungen := by rw [hruf_halt]; rfl
+                        have hfg_eq : (entry.ruf name target.parameter target.result).funktionen =
+                            entry.funktionen := by rw [hruf_halt]; rfl
+                        exact vollGut_gleiche hentry_gut hpc_eq hfn_eq hst_eq hfg_eq
+                    | some args2 =>
+                        -- result binding check
+                        cases hbindres : target.result with
+                    | none =>
+                        -- bind none: no tyFits check; split stack guard
+                        -- (unfold ruf fully first so split sees the check)
+                        simp only [Rahmen.ruf, hfind2, hargs2, hbindres]
+                        split
+                        next hguard =>
+                          -- guard true: halt via recursion guard
+                          have hruf_halt : entry.ruf name target.parameter target.result =
+                              entry.halt (.abstieg name) := by
+                            simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hguard, if_true]
+                          have hpc_eq : (entry.ruf name target.parameter target.result).pc =
+                              entry.pc := by rw [hruf_halt]; rfl
+                          have hfn_eq : (entry.ruf name target.parameter target.result).funktion =
+                              entry.funktion := by rw [hruf_halt]; rfl
+                          have hst_eq : (entry.ruf name target.parameter target.result).fortsetzungen =
+                              entry.fortsetzungen := by rw [hruf_halt]; rfl
+                          have hfg_eq : (entry.ruf name target.parameter target.result).funktionen =
+                              entry.funktionen := by rw [hruf_halt]; rfl
+                          exact vollGut_gleiche hentry_gut hpc_eq hfn_eq hst_eq hfg_eq
+                        next hguard =>
+                          -- guard false: push recorded target
+                          sorry
+                        | some declared =>
+                            -- tyFits check then stack guard
+                            sorry
 
         | some bad =>
             dsimp only
