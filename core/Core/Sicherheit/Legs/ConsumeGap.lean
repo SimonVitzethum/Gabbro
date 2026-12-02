@@ -46,13 +46,11 @@ theorem consumeChecked_gap : ConsumeCheckedRejectedAussage := by
     Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
     (.aussen : SpeicherAkteur Unit) label id
   have offered : z1.AntwortAngeboten katalog (hardware sichtErr) 0 arrivalErr := by
-    refine ⟨rfl, ⟨⟨?_, ?_⟩, katalogEnthaeltHosted, ?_, ?_⟩
-    · exact decide_eq_true (Or.inl katalogEnthaeltHosted)
-    · change atomar .x86_64 (sichtErr 0 z1.verlauf) frageLesen = .antwort replyErr
-      simpa only [sichtErr] using atomarErr
-    · exact ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
-    · intro e absent
-      exact (List.not_mem_nil absent).elim
+    refine ⟨rfl, ⟨⟨decide_eq_true (Or.inl katalogEnthaeltHosted), ?_⟩, katalogEnthaeltHosted,
+      ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩,
+      fun e absent => (List.not_mem_nil absent).elim⟩
+    change atomar .x86_64 (sichtErr 0 z1.verlauf) frageLesen = .antwort replyErr
+    simpa only [sichtErr] using atomarErr
   let middle1 : Laufkonstruktion.Zustand := { z1.antwort arrivalErr with graph := g }
   let last1 : Laufkonstruktion.Zustand := middle1.verbrauche c1
   let form1 : Laufkonstruktion.Formular :=
@@ -69,8 +67,8 @@ theorem consumeChecked_gap : ConsumeCheckedRejectedAussage := by
     simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
     rw [List.filter_cons_of_pos hpos, List.filter_nil]
   have w1_used : ConsumedAt middle1 last1 c1 arrivalErr :=
-    ⟨w1_ready, (verbrauch_lokal middle1 c1).2.1,
-      fun d h => (verbrauch_lokal middle1 c1).2.2 d h, rfl⟩
+    ⟨w1_ready, (Zustand.verbrauch_lokal middle1 c1).2.1,
+      fun d h => (Zustand.verbrauch_lokal middle1 c1).2.2 d h, rfl⟩
   let spurA : Spur := ⟨[(.aussen, label)], [.antwort arrivalErr]⟩
   have first : Lauffolge E1.maschine (hardware sichtErr) 0 (some z1)
       (.antwort arrivalErr, spurA) (some middle1) :=
@@ -195,29 +193,26 @@ theorem consumeOrdered_gap : ConsumeOrderedRejectedAussage := by
     rw [List.filter_cons_of_pos hA, List.filter_cons_of_pos hB, List.filter_nil,
       List.getElem?_cons_zero]
   have w2_used : ConsumedAt midB last2 c0 arrivalA :=
-    ⟨w2_ready, (verbrauch_lokal midB c0).2.1,
-      fun d h => (verbrauch_lokal midB c0).2.2 d h, rfl⟩
+    ⟨w2_ready, (Zustand.verbrauch_lokal midB c0).2.1,
+      fun d h => (Zustand.verbrauch_lokal midB c0).2.2 d h, rfl⟩
   have offeredA : z2.AntwortAngeboten katalog (hardware sichtOk) 0 arrivalA := by
-    refine ⟨rfl, ⟨⟨?_, ?_⟩, katalogEnthaeltHosted, ?_, ?_⟩
-    · exact decide_eq_true (Or.inl katalogEnthaeltHosted)
-    · change atomar .x86_64 (sichtOk 0 z2.verlauf) frageLesen = .antwort replyOk
-      simpa only [sichtOk] using atomarOk
-    · exact ⟨frageEvtA, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
-    · intro e absent
-      exact (List.not_mem_nil absent).elim
+    refine ⟨rfl, ⟨⟨decide_eq_true (Or.inl katalogEnthaeltHosted), ?_⟩, katalogEnthaeltHosted,
+      ⟨frageEvtA, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩,
+      fun e absent => (List.not_mem_nil absent).elim⟩
+    change atomar .x86_64 (sichtOk 0 z2.verlauf) frageLesen = .antwort replyOk
+    simpa only [sichtOk] using atomarOk
   have offeredB : midA.AntwortAngeboten katalog (hardware sichtOk) 1 arrivalB := by
-    refine ⟨rfl, ⟨⟨?_, ?_⟩, katalogEnthaeltHosted, ?_, ?_⟩
-    · exact decide_eq_true (Or.inl katalogEnthaeltHosted)
-    · change atomar .x86_64 (sichtOk 1 midA.verlauf) frageLesen = .antwort replyOk
-      simpa only [sichtOk] using atomarOk
-    · exact ⟨frageEvtB, List.Mem.tail _ (List.Mem.head _), Nat.le_refl _, Nat.le_refl _,
-        rfl, rfl, rfl⟩
-    · intro e mem
-      have harr : midA.antworten = [arrivalA] := rfl
-      rw [harr] at mem
-      have heq : e = arrivalA := List.mem_singleton.mp mem
-      subst heq
-      decide
+    refine ⟨rfl, ⟨⟨decide_eq_true (Or.inl katalogEnthaeltHosted), ?_⟩, katalogEnthaeltHosted,
+      ⟨frageEvtB, List.Mem.tail _ (List.Mem.head _), Nat.le_refl _, Nat.le_refl _,
+        rfl, rfl⟩,
+      fun e mem => ?_⟩
+    change atomar .x86_64 (sichtOk 1 midA.verlauf) frageLesen = .antwort replyOk
+    simpa only [sichtOk] using atomarOk
+    have harr : midA.antworten = [arrivalA] := rfl
+    rw [harr] at mem
+    have heq : e = arrivalA := List.mem_singleton.mp mem
+    subst heq
+    decide
   let spurB : Spur := ⟨[(.aussen, labelB)], [.antwort arrivalB]⟩
   have first : Lauffolge E2.maschine (hardware sichtOk) 0 (some z2)
       (.antwort arrivalA, spurA) (some midA) :=
@@ -309,16 +304,14 @@ theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
     simp only [Zustand.naechsteAntwort, Zustand.angekommen, harr, hvw, hvb, Nat.add_zero]
     rw [List.filter_cons_of_pos hpos, List.filter_nil]
   have used3 : ConsumedAt middle3 last3 c1 arrivalOk1 :=
-    ⟨ready3, (verbrauch_lokal middle3 c1).2.1,
-      fun d h => (verbrauch_lokal middle3 c1).2.2 d h, rfl⟩
+    ⟨ready3, (Zustand.verbrauch_lokal middle3 c1).2.1,
+      fun d h => (Zustand.verbrauch_lokal middle3 c1).2.2 d h, rfl⟩
   have offered : z3.AntwortAngeboten katalog (hardware sichtOk) 0 arrivalOk1 := by
-    refine ⟨rfl, ⟨⟨?_, ?_⟩, katalogEnthaeltHosted, ?_, ?_⟩
-    · exact decide_eq_true (Or.inl katalogEnthaeltHosted)
-    · change atomar .x86_64 (sichtOk 0 z3.verlauf) frageLesen = .antwort replyOk
-      simpa only [sichtOk] using atomarOk
-    · exact ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
-    · intro e absent
-      exact (List.not_mem_nil absent).elim
+    refine ⟨rfl, ⟨⟨decide_eq_true (Or.inl katalogEnthaeltHosted), ?_⟩, katalogEnthaeltHosted,
+      ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩,
+      fun e absent => (List.not_mem_nil absent).elim⟩
+    change atomar .x86_64 (sichtOk 0 z3.verlauf) frageLesen = .antwort replyOk
+    simpa only [sichtOk] using atomarOk
   let spurA : Spur := ⟨[(.aussen, label)], [.antwort arrivalOk1]⟩
   have first : Lauffolge E3.maschine (hardware sichtOk) 0 (some z3)
       (.antwort arrivalOk1, spurA) (some middle3) :=
@@ -340,7 +333,7 @@ theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
   refine ⟨E3, _, _, 1, middle3, last3, spurConsume1, c1, arrivalOk1, run,
     ⟨between, ⟨_, lab⟩, after⟩, used3, guard3, consumeArrived ready3, ?_, ?_, ?_⟩
   · exact Nat.lt_succ_self _
-  · exact ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
+  · exact ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
   · intro t' vor' nach' spur' h1 h2 _ _ _
     have impossible : False := by omega
     exact impossible.elim
