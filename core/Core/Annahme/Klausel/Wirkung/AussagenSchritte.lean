@@ -50,7 +50,7 @@ def EffsAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeEffs p f = false
 
 theorem effs_abgelehnt : EffsAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[], [], none, 2, 2, ["return", "abort"], [], "code", [.x86_64])]⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[], [], none, 2, 2, ["return", "abort"], [], "code", [.x86_64]⟩)]⟩,
     zeugF, rfl⟩
 
 /-- The `refs` leg reading: at every step of a call of `f`, the machine
@@ -141,7 +141,7 @@ def MovesAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeMovesWeg p f = false
 
 theorem moves_abgelehnt : MovesAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], some ("a", "d"), 2, 2, ["return", "abort"], [], "code", [.x86_64])]⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], some ("a", "d"), 2, 2, ["return", "abort"], [], "code", [.x86_64]⟩)]⟩,
     zeugF, rfl⟩
 
 /-- With `moves`, the handover is present in the called code: some
