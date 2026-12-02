@@ -1,6 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.DeviceUnit
+public import Core.Sicherheit.Ankunft
 public import Core.Sicherheit.KatalogSchritt
 
 @[expose] public section
