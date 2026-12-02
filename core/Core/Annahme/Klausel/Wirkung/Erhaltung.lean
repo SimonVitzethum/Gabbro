@@ -69,13 +69,6 @@ theorem Rahmen.rueckkehr_funktionen (frame : Rahmen) (result : Option Dynamisch)
       dsimp only
   | cons k stack =>
       dsimp only
-      cases heing : k.eingang with
-      | none =>
-          dsimp only
-          rfl
-      | some target =>
-          dsimp only
-          rfl
 
 /-- Straight-line evaluation preserves the recorded function table: data
     instructions are record updates, calls and returns go through the
@@ -238,8 +231,13 @@ theorem besucht_definiere {code : List Befehl} {tab : List (Identifier × Nat ×
         cases hrest
     | succ fuel =>
         simp only [parseStruktur, hpc, defDaten] at hrest
-        rw [Option.map_eq_some'] at hrest
-        obtain ⟨rest', htail, hcons⟩ := hrest
+        cases htail : parseStruktur code (frame.pc + skip) fuel with
+        | none =>
+            simp only [htail, Option.map_none] at hrest
+            cases hrest
+        | some rest' =>
+            simp only [htail, Option.map_some] at hrest
+            have hcons : (name, frame.pc + 1, skip - 1) :: rest' = rest := hrest
         have hmem : (name, frame.pc + 1, skip - 1) ∈ rest := by
           rw [hcons]
           exact List.mem_cons.mpr (Or.inl rfl)
