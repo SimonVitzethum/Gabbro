@@ -69,7 +69,7 @@ theorem pruefeEffs_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
     {b : Befehl} (hmem : b ∈ p.code) : klassenIndex b.klasse ∈ v.effs := by
   simp only [pruefeEffs, hvertrag] at hok
   have hall := (List.all_eq_true.mp hok) b hmem
-  have hall := of_decide_eq_true hall
+  have hall := decide_eq_true_eq.mp hall
   exact hall
 
 /-- The resources an instruction touches: memory, outside, threads, regions
@@ -213,7 +213,7 @@ theorem pruefeRefs_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
   have hall := (List.all_eq_true.mp hok) b hmem
   intro r hr
   have hall2 := (List.all_eq_true.mp hall) r hr
-  exact of_decide_eq_true hall2
+  exact decide_eq_true_eq.mp hall2
 
 /-- Without `moves` the function hands no authority of the caller away: no
     transferring step occurs in the call. -/
@@ -231,7 +231,7 @@ theorem pruefeMovesWeg_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
     {b : Befehl} (hmem : b ∈ p.code) : uebertraegt b = false := by
   simp only [pruefeMovesWeg, hvertrag, hmoves] at hok
   have hall := (List.all_eq_true.mp hok) b hmem
-  have hall := of_decide_eq_true hall
+  have hall := decide_eq_true_eq.mp hall
   exact hall
 
 /-- With `moves` the handover is realised in the body: a transferring step is
@@ -270,8 +270,8 @@ theorem pruefeLoad_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
   have hall := (List.all_eq_true.mp hok) z hmem
   simp only [Bool.or_eq_true] at hall
   rcases hall with hall | hall
-  · exact Or.inl (of_decide_eq_true hall)
-  · exact Or.inr (of_decide_eq_true hall)
+  · exact Or.inl (decide_eq_true_eq.mp hall)
+  · exact Or.inr (decide_eq_true_eq.mp hall)
 
 /-- The placement section of a name: `code` is the whole image range, every
     other name is empty. The loader placement itself is open work. -/
@@ -293,7 +293,7 @@ theorem pruefePart_sound (p : Programm9) (f : Identifier) (v : Vertrag9)
   cases hsec : abschnittVonName v.part with
   | mk lo hi =>
       simp only [hsec] at hok ⊢
-      exact of_decide_eq_true hok
+      exact decide_eq_true_eq.mp hok
 
 /-- `arch A`: the unit is refused for every target row outside `A`. -/
 def pruefeArch (p : Programm9) (f : Identifier) (P : Katalog.Plattform) : Bool :=
@@ -308,7 +308,7 @@ theorem pruefeArch_sound (p : Programm9) (f : Identifier) (P : Katalog.Plattform
     P ∈ v.arch ∧ ∀ b ∈ p.code, Befehl.platformAllowed P b = true := by
   simp only [pruefeArch, hvertrag, Bool.and_eq_true] at hok
   obtain ⟨hmem, hall⟩ := hok
-  refine ⟨of_decide_eq_true hmem, fun b hb => ?_⟩
+  refine ⟨decide_eq_true_eq.mp hmem, fun b hb => ?_⟩
   exact List.all_eq_true.mp hall b hb
 
 /-- The static `ruf` argument check: target defined, arities and types fit and
