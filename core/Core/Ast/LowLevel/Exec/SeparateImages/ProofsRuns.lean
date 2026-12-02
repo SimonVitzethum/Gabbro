@@ -469,20 +469,22 @@ theorem sepStep_preserves_checks : ∀ m step m' out, machineChecks m →
                 (revokeAliases_preserves_none _ _ _ (hc2 s hsRest.1))
           · intro mod' hmret s hs
             simp only [List.mem_cons] at hs
-              rcases hs with hseq | hsRest
-              · rw [hseq]
-                cases horig : slot.origin with
-                | none =>
-                  intro hcon
-                  cases hcon
+            cases hs with
+            | inl hseq =>
+              rw [hseq]
+              cases horig : slot.origin with
+              | none =>
+                intro hcon
+                cases hcon
               | some mod'' =>
                 intro hcon
                 have heq : mod'' = mod' := Option.some_inj.mp hcon
                 have hnotin := slotLive_not_mem slot m.retired mod'' horig hlive
                 rw [heq] at hnotin
                 exact hnotin hmret
-            · simp only [List.mem_filter] at hsRest
-              exact hc3 mod' hmret s hsRest.1
+            | inr hs =>
+              simp only [List.mem_filter] at hs
+              exact hc3 mod' hmret s hs.1
           · intro mod' region' image' hmem
             simp only [List.mem_cons] at hmem
             rcases hmem with hmemEq | hmemRest
