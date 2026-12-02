@@ -69,7 +69,7 @@ def CostAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeCost p f = false
 
 theorem cost_abgelehnt : CostAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 1, 2, ["return", "abort"], [], "code", [.x86_64])]⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 1, 2, ["return", "abort"], [], "code", [.x86_64]⟩)]⟩,
     zeugF, rfl⟩
 
 /-- The `limit` leg reading: in every state of a call of `f`, the memory
@@ -110,7 +110,7 @@ def LimitAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeLimit p f 0 0 = false
 
 theorem limit_abgelehnt : LimitAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 1, ["return", "abort"], [], "code", [.x86_64])]⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 1, ["return", "abort"], [], "code", [.x86_64]⟩)]⟩,
     zeugF, rfl⟩
 
 end Gabbro.Core.Annahme.Klausel.Wirkung

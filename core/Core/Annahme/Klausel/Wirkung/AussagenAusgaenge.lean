@@ -31,8 +31,9 @@ def QuitsCallAussage : Prop :=
 theorem quitsCall : QuitsCallAussage := by
   intro q P ρ p f v hvertrag hok hcode t c s b hs hpos
   have hquits : "return" ∈ v.quits ∧ "abort" ∈ v.quits := by
-    simp only [pruefeQuits, hvertrag, Bool.and_eq_true] at hok
-    obtain ⟨-, hret, habort⟩ := hok
+    simp only [pruefeQuits, hvertrag] at hok
+    simp only [Bool.and_eq_true] at hok
+    obtain ⟨_hstruct, hret, habort⟩ := hok
     exact ⟨decide_eq_true_eq.mp hret, decide_eq_true_eq.mp habort⟩
   exact ⟨fun _ => hquits.1, fun _ => hquits.2⟩
 
@@ -53,7 +54,7 @@ def QuitsAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeQuits p f = false
 
 theorem quits_abgelehnt : QuitsAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, [], [], "code", [.x86_64])]⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, [], [], "code", [.x86_64]⟩)]⟩,
     zeugF, rfl⟩
 
 /-- The `load` leg reading: at every step of a call of `f`, a call head
@@ -141,7 +142,7 @@ def PartAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefePart p f = false
 
 theorem part_abgelehnt : PartAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "daten", [.x86_64])]⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "daten", [.x86_64]⟩)]⟩,
     zeugF, rfl⟩
 
 /-- The `arch` leg reading: every call of an accepted unit runs on an
@@ -183,7 +184,7 @@ def ArchAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeArch p f .x86_64 = false
 
 theorem arch_abgelehnt : ArchAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", [])]⟩,
+  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", []]⟩)]⟩,
     zeugF, rfl⟩
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
