@@ -285,7 +285,7 @@ theorem struktur_fakten {code : List Befehl} {haupt : Identifier}
         cases hmem
     | last :: rest =>
         simp only [hrev] at hmem
-        exact ⟨last, rest, hrev, hmem⟩
+        exact ⟨last, rest, rfl, hmem⟩
   · intro e he
     unfold blaetterRein at hblaetter
     rw [htab] at hblaetter
