@@ -1060,7 +1060,13 @@ outside them. A guarantee defined anywhere else, or a state change no leg sees, 
      acquisition of its lock, every loop head. A clause is reported at its point with its value, the value being
      the denotation of the declared clause in the state (counted text of the abstraction);
    - **bounds** — cost, time, stack, memory and hold time of every declared bound, measured from the state
-     (frames and cells of §8.3, the charged durations), never from a list the elaboration may leave empty.
+     (frames and cells of §8.3, the charged durations), never from a list the elaboration may leave empty;
+   - **progress** — no accepted run deadlocks, livelocks or starves a context: in every run, every context that
+     has not ended takes its next step, or waits only for a lock, an answer or a device whose wait is bounded
+     (lock ranks and hand-over, `within … else` of every outside wait), and under the fairness of the run's
+     hardware and host every such wait ends. Fairness is a premise of this leg only, bound to the one
+     environment of the run; the safety legs never assume it. Absence of a stuck state (`Realization.progress`)
+     is the step part of this leg, not all of it.
    Each new leg is one guarantee of A and one of B, with a refutation and an independence theorem like the
    others (PLAN-TRUSTED-BASE §2).
 2. **The model states the same legs directly — no bridge in between.** The one machine (§8.1) carries the
@@ -1083,8 +1089,21 @@ outside them. A guarantee defined anywhere else, or a state change no leg sees, 
    step can change anything a guarantee speaks about without a reference step every leg sees. The components of
    `Zustand` outside `Geschuetzt` (program counter, temporaries of a frame) are a pinned list; a new component of
    `Zustand` that is placed on neither side is refused by the guard of §6.
+   The same theorem states that every reported value is true (**report fidelity**): the value of a `clause`
+   report is the denotation of the declared clause in `Geschuetzt`; `used` and `limit` of a `bound` report are the
+   measured use and the declared limit read from `Geschuetzt`; the type, width, value and order of an `access`
+   event are those of the access the instruction performs on the cell, never those it was declared with; the
+   label of a `send` is the label of the data sent, computed from `Geschuetzt`. A report the machine could fill in
+   with any other value would make a leg checkable against a fiction; `MeldungVollstaendigAussage` excludes it.
+   And it states that no due report is missing (**report duty**): whenever a context stands at a point where a
+   declared clause or bound is due (entry, exit, every cut outside the clause's writers, every release and
+   acquisition of its lock, every loop head, every charge of a bounded resource — all of them part of
+   `Geschuetzt` as the code position with its due clauses), the step that leaves the point emits the report
+   before any other reference step. A form that omits a due report changes nothing in `Geschuetzt` and would
+   escape the first half of the theorem; the report duty makes the omission a failure of the theorem.
 4. **Every form reports.** The registry duty of every constructor (§6.5) gains its part of item 3: the rule of
-   its instruction emits the reference steps for every change of `Geschuetzt` it makes. `Realization.NonVacuous`
+   its instruction emits the reference steps for every change of `Geschuetzt` it makes, with true values, and
+   the reports due at the points it leaves. `Realization.NonVacuous`
    is strengthened accordingly: besides one occurrence per step kind, every form of the inventory occurs in an
    accepted unit whose run emits its steps.
 5. **Elaboration carries everything declared.** `Bezeichnet a E` puts every clause, invariant (with its lock
