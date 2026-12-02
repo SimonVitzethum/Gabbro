@@ -63,11 +63,11 @@ lemma productionUnique {form : Form} {tokens : List Token} {a b : Tree form}
           simp only [environmentTokens, List.cons_append, List.nil_append,
             List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at hname habi hrow
           have hna : na.val = nb.val := by simpa using hname
-          have habiForm : abi.aufrufForm = abi'.aufrufForm := by
-            simpa only [keyword, Token.natural.injEq] using habi
+          have habiName : abi.name.toList = abi'.name.toList := by
+            simpa only [keyword, Token.word.injEq] using habi
           have hrowName : row.name.toList = row'.name.toList := by
             simpa only [keyword, Token.word.injEq] using hrow
-          have habiEq : abi = abi' := congrArg DienstAbi.mk habiForm
+          have habiEq := DienstAbi.name_injective (String.toList_injective habiName)
           have hrowEq := FirmwareZeile.name_injective (String.toList_injective hrowName)
           have hnaEq : na = nb := Subtype.ext hna
           subst nb
