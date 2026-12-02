@@ -16,10 +16,10 @@ theorem none_ab {code : List Befehl} {pos : Nat} (h : code[pos]? = none) {q : Na
   by_contra hcon
   push_neg at hcon
   obtain ⟨a, ha⟩ := Option.ne_none_iff_exists'.mp hcon
-  obtain ⟨hlt, _⟩ := getElem?_eq_some_iff.mp ha
+  obtain ⟨hlt, _⟩ := List.getElem?_eq_some_iff.mp ha
   have hlt' : pos < code.length := Nat.lt_of_le_of_lt hle hlt
   have hsome : ∃ a, code[pos]? = some a :=
-    ⟨_, getElem?_eq_some_iff.mpr ⟨hlt', rfl⟩⟩
+    ⟨_, List.getElem?_eq_some_iff.mpr ⟨hlt', rfl⟩⟩
   obtain ⟨a', ha'⟩ := hsome
   rw [h] at ha'
   cases ha'
@@ -138,7 +138,7 @@ theorem def_oder_koerper (code : List Befehl) (pos fuel : Nat)
 /-- A position inside bounds holds an instruction. -/
 theorem pos_belegt {code : List Befehl} {pos : Nat} (hlt : pos < code.length) :
     ∃ b, code[pos]? = some b :=
-  ⟨_, (getElem?_eq_some_getElem_iff hlt).mpr True.intro⟩
+  ⟨_, (List.getElem?_eq_some_getElem_iff hlt).mpr True.intro⟩
 
 /-- The static checker facts used by every run invariant: parsed layout with
     the entry, straight bodies ending in return, one call level, unique names. -/
