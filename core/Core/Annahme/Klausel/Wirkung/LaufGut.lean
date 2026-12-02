@@ -480,11 +480,13 @@ theorem acting_none {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
       exact vollGut_gleiche hg hpc_eq hfn_eq hst_eq hfg_eq
     by_cases hnod : ((s.lokal c).funktionen.map fun f => f.name.val).Nodup
     · simp only [hnod, not_true, if_false] at hact
-      cases hrek : (s.lokal c).funktionen.find? (fun f =>
-          !f.misstAbstieg && Funktion.rekursiv (s.lokal c).funktionen f) with
+      cases hrek : List.find? (fun f =>
+          !f.misstAbstieg && Funktion.rekursiv (s.lokal c).funktionen f)
+          (s.lokal c).funktionen with
       | none =>
-          cases hbad : ((s.lokal c).funktionen.flatMap Funktion.ruft).find? (fun call =>
-              !(call.passt (s.lokal c).funktionen)) with
+          cases hbad : List.find? (fun call =>
+              !(call.passt (s.lokal c).funktionen))
+              ((s.lokal c).funktionen.flatMap Funktion.ruft) with
           | none =>
               dsimp only at hact
               cases hfind : Funktion.finde (s.lokal c).funktionen name with
