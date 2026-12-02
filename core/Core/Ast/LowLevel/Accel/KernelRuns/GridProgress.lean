@@ -408,13 +408,19 @@ theorem simtProgress_erfuellbar : SimtProgressErfuellbarAussage := by
         ⟨⟨0, 0, 1⟩, obsState, []⟩] : List GridLane).length = 2 := rfl
     rw [hlen2] at hlen
     have hi : i = 0 ∨ i = 1 := by omega
+    have hget0 : gridGetLane [⟨⟨0, 0, 0⟩, obsState, []⟩,
+        ⟨⟨0, 0, 1⟩, obsState, []⟩] 0 =
+        some ⟨⟨0, 0, 0⟩, obsState, []⟩ := rfl
+    have hget1 : gridGetLane [⟨⟨0, 0, 0⟩, obsState, []⟩,
+        ⟨⟨0, 0, 1⟩, obsState, []⟩] 1 =
+        some ⟨⟨0, 0, 1⟩, obsState, []⟩ := rfl
     rcases hi with rfl | rfl
-    · have hg' : lane = ⟨⟨0, 0, 0⟩, obsState, []⟩ :=
-        Option.some_inj.mp hget
-      rw [hg']
-    · have hg' : lane = ⟨⟨0, 0, 1⟩, obsState, []⟩ :=
-        Option.some_inj.mp hget
-      rw [hg']
+    · rw [hget0] at hget
+      cases hget
+      rfl
+    · rw [hget1] at hget
+      cases hget
+      rfl
 
 /-- The refused counterprogram: a lane waiting on another lane of its own
     subgroup (a subgroup exchange under a lane-dependent branch) is refused
