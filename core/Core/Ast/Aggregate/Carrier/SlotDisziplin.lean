@@ -194,7 +194,7 @@ theorem slotZugriff_bildSicher (st : SlotStand) (s : State) (c : Ctx)
   have hlayMatch : cell.layout (ev.loc - (h.cap o).loc) = some (ev.ty, ev.width) := by
     have hsub : ev.loc - (h.cap o).loc = 0 := by
       rw [heq]
-      omega
+      exact Nat.sub_self _
     have hlay0 : SlotWortLayout 0 = some (0, 1) := rfl
     rw [hlaypair.1, hsub, hevTy, hevW, hlay0]
   have hexecOff : ev.kind.writes = true → cell.exec = false := fun _ => hlaypair.2
