@@ -38,7 +38,7 @@ theorem asyncFunction_erfuellbar : AsyncFunctionErfuellbarAussage := by
   let name : Identifier := keywordName 'f' [] (by decide) (fun _ member => (List.not_mem_nil member).elim)
   let args : Surface.AsyncFunctionArgs [] := ⟨⟨name, directName_of_singleton rfl, [], none,
     (fun _ h => (List.not_mem_nil h).elim), none, .braces .done, List.nodup_nil,
-    (fun h => Bool.noConfusion h), none⟩, rfl⟩
+    (fun h => Bool.noConfusion h), none, Gabbro.Core.Ast.FnVertrag.leer []⟩, rfl⟩
   let form := asyncFunctionForm []
   let s := (I.startzustand (form.einheit platform args) start).2
   exact ⟨args, form.erfuellbar_aus_erreichbar platform start args s .start

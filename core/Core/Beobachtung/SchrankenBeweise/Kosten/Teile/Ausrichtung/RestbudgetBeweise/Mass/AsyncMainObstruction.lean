@@ -27,7 +27,7 @@ def asyncMainArgs : Surface.AsyncFunctionArgs [] :=
   ⟨⟨mainName, mainName_direct, [], none,
     (fun _ h => (List.not_mem_nil h).elim), none,
     (.braces (.step (.directCall callToCallee) .done)),
-    List.nodup_nil, (fun h => Bool.noConfusion h), none⟩, rfl⟩
+    List.nodup_nil, (fun h => Bool.noConfusion h), none, FnVertrag.leer []⟩, rfl⟩
 
 def syncCallee : Decl [] [] :=
   .function calleeName calleeOrdinary
@@ -35,6 +35,7 @@ def syncCallee : Decl [] [] :=
     (some .bool) (by intro t h; cases List.mem_singleton.mp h; trivial) none
     (.braces (.step (.ret rfl .trueLit trivial) .done))
     (List.nodup_singleton _) (fun _ => rfl) none
+    (FnVertrag.leer [⟨mainName, .bool, trivial, mainName_direct.1⟩])
 
 /-- An async `main` whose body issues one ordinary call, followed by a
      synchronous callee with a kernel. -/
