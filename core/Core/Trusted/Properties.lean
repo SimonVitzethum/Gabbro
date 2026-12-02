@@ -58,6 +58,7 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ _ _ _ layout _ =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
+        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
         ∀ off ty w, layout off = some (ty, w) → off + w ≤ size
   | .access c via ev .. =>
       Usable s c via ∧ ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧

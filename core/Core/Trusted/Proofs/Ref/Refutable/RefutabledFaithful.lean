@@ -38,8 +38,11 @@ theorem Faithful_independent :
     have hc : (1 : Nat) = 0 := h2.1
     cases hc
   · apply allSteps_double_of
-    · constructor
+    · refine ⟨?_, ?_, ?_⟩
       · intro b cell hmem hlive
+        change none = some cell at hmem
+        cases hmem
+      · intro cell hmem
         change none = some cell at hmem
         cases hmem
       · intro off ty w hl
