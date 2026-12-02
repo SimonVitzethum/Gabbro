@@ -85,7 +85,10 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
       intro pre op mid out hmem hchan hclose decl body hGet hBody hclaim
         hok
       obtain ⟨midh, outh, hst⟩ : ∃ a b, rtTraceStep s head = (a, b) :=
-        ⟨_, _, rfl⟩
+        ⟨(rtTraceStep s head).1, (rtTraceStep s head).2, by
+          generalize rtTraceStep s head = p
+          cases p
+          rfl⟩
       have hunfold : rtRunTraces s (head :: rest) =
           (s, head, midh, outh) :: rtRunTraces midh rest := by
         simp only [rtRunTraces, hst]
@@ -110,15 +113,15 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
               head.handler with
             | none =>
                 simp only [hex] at hev
-              | some res =>
+            | some res =>
                 rcases res with ⟨mid', out'⟩
                 simp only [hex] at hev
                 cases hch : out'.channel with
-                    | some _ =>
-                        simp only [hch] at hev
-                        cases hev
-                        rw [hch] at hchan
-                        cases hchan
+                | some _ =>
+                    simp only [hch] at hev
+                    cases hev
+                    rw [hch] at hchan
+                    cases hchan
                 | none =>
                     simp only [hch] at hev
                     injection hev with hev
