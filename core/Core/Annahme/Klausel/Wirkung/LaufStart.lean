@@ -125,7 +125,13 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                         simp only [Rahmen.ruf, hfind2, hargs2, hbindres, hentry_comp.1,
                           hentry_comp.2.1, hentry_comp.2.2, hfn, hgut.1 hfn,
                           List.any_cons, List.any_nil, Bool.or_false]
-                        sorry
+                        split
+                        next hguard =>
+                          -- guard true is impossible here, but halt preserves regardless
+                          sorry
+                        next hguard =>
+                          -- push recorded target
+                          sorry
                         | some declared =>
                             dsimp only
                             sorry
