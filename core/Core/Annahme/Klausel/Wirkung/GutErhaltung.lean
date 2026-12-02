@@ -275,6 +275,9 @@ theorem struktur_fakten {code : List Befehl} {haupt : Identifier}
   · intro e he
     exact (List.all_eq_true.mp hcode) e he
   · intro e he
+    unfold endetMitRueckkehr at hende
+    rw [htab] at hende
+    dsimp only at hende
     have hmem := (List.all_eq_true.mp hende) e he
     match hrev : (koerperVon code e.1).reverse with
     | [] =>
@@ -284,15 +287,20 @@ theorem struktur_fakten {code : List Befehl} {haupt : Identifier}
         simp only [hrev] at hmem
         exact ⟨last, rest, hrev, hmem⟩
   · intro e he
+    unfold blaetterRein at hblaetter
+    rw [htab] at hblaetter
+    dsimp only at hblaetter
     have hmem := (List.all_eq_true.mp hblaetter) e he
     simp only [Bool.or_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hmem
     rcases hmem with h | h
     · exact Or.inl h
     · exact Or.inr h
-  · have hmem := decide_eq_true_eq.mp hselbst
-    exact hmem
-  · have hmem := decide_eq_true_eq.mp hnamen
-    exact hmem
+  · unfold hauptNichtSelbst at hselbst
+    exact decide_eq_true_eq.mp hselbst
+  · unfold eindeutigeNamen at hnamen
+    rw [htab] at hnamen
+    dsimp only at hnamen
+    exact decide_eq_true_eq.mp hnamen
 
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
