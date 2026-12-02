@@ -454,7 +454,7 @@ theorem effectGroup_useErfuellbar : EffectGroupUseErfuellbarAussage := by
   let body : BracedBlock (writtenResult none) (functionScope scope []) := .braces .done
   let a : Surface.FunctionArgs scope :=
     ⟨fnName, hdirect, [], none, (by intro t h; cases h), none, body, by simp_all,
-      (by intro h; cases h), some clause⟩
+      (by intro h; cases h), some clause, FnVertrag.leer []⟩
   let tree : Ast.Unit :=
     ⟨_, .step (.table carrier) (.step (.effectGroup group) (.step a.declaration .done))⟩
   let E := elaborieren (category := .unit) platform tree
