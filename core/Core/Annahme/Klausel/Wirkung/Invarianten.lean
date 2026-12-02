@@ -49,12 +49,9 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
               obtain ⟨i, hi, himpl⟩ := regel
               have hsys : ((Fragment.einheit p P).system.regel b) =
                   (b.form.mitStapelgrenze none).regel := rfl
-              have hi' : kopf p.code s c = some i := by
-                have hsys' : (Fragment.einheit p P).system =
-                    system p.code (Schrankendaten.leer (L := Nat) (Lok := Rahmen)).stapel := rfl
-                rw [hsys'] at hi
-                exact hi
-              rw [hkopf] at hi'
+              have hkopf_sys : (Fragment.einheit p P).system.kopf = kopf p.code := rfl
+              rw [hkopf_sys] at hi
+              rw [hkopf] at hi
               cases Option.some.inj hi'
               subst i
               rw [hsys] at himpl
