@@ -77,7 +77,7 @@ theorem beispielUmgebung_gross :
 theorem ersetzPaareAux_snd_mem : ∀ (m : Nat) (ts : List Term) (p : Nat × Term),
     p ∈ ersetzPaareAux m ts → p.2 ∈ ts := by
   intro m ts
-  induction ts generalizing m with
+  induction ts with
   | nil =>
       intro p hmem
       exact (List.not_mem_nil hmem).elim
@@ -143,50 +143,40 @@ theorem brauchtSchritt_mono (eintraege : List VertragEintrag) (cur : List VC)
   cases he : findeVertrag eintraege site.call.name with
   | none =>
       try rw [he] at h
-      dsimp only [] at h
       have h' : some cur = some mid := h
       obtain rfl := Option.some_inj.mp h'
       exact hmem
   | some e =>
       try rw [he] at h
-      dsimp only [] at h
       cases hb : brauchtFormel e.parameters e.vertrag with
       | none =>
           try rw [hb] at h
-          dsimp only [] at h
           have h' : (none : Option (List VC)) = some mid := h
           cases h'
       | some φ =>
           try rw [hb] at h
-          dsimp only [] at h
           cases hm : site.call.args.mapM (fun arg => termOfExpr arg.2) with
           | none =>
-              rw [hm] at h
-              dsimp only [] at h
+              try rw [hm] at h
               have h' : (none : Option (List VC)) = some mid := h
               cases h'
           | some argTerms =>
-              rw [hm] at h
-              dsimp only [] at h
+              try rw [hm] at h
               cases hs : sigOfScope (functionScope e.scope e.parameters) with
               | none =>
-                  rw [hs] at h
-                  dsimp only [] at h
+                  try rw [hs] at h
                   have h' : (none : Option (List VC)) = some mid := h
                   cases h'
               | some entrySig =>
-                  rw [hs] at h
-                  dsimp only [] at h
+                  try rw [hs] at h
                   cases hv : brauchtVCInstanz (sigOfScopeTotal site.scope).vars.length
                       e.parameters.length argTerms φ (sigOfScopeTotal site.scope) entrySig with
                   | none =>
-                      rw [hv] at h
-                      dsimp only [] at h
+                      try rw [hv] at h
                       have h' : (none : Option (List VC)) = some mid := h
                       cases h'
                   | some vc =>
-                      rw [hv] at h
-                      dsimp only [] at h
+                      try rw [hv] at h
                       have h' : some (vc :: cur) = some mid := h
                       obtain rfl := Option.some_inj.mp h'
                       exact List.mem_cons.mpr (Or.inr hmem)
@@ -197,7 +187,7 @@ theorem brauchtSchritt_foldl_mono (eintraege : List VertragEintrag) :
       sites.foldl (brauchtSchritt eintraege) (some cur) = some out →
       ∀ x ∈ cur, x ∈ out := by
   intro sites cur
-  induction sites generalizing cur with
+  induction sites with
   | nil =>
       intro out hfold x hmem
       simp only [List.foldl_nil] at hfold
@@ -232,11 +222,12 @@ theorem brauchtVC_foldl_mem (eintraege : List VertragEintrag) :
       argTerms φ (sigOfScopeTotal site.scope) entrySig = some vc →
     vc ∈ out := by
   intro sites
-  induction sites generalizing init with
+  induction sites with
   | nil =>
       intro init out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       exact (List.not_mem_nil hmem).elim
   | cons hd tl ih =>
+      trace_state
       intro init out hfold site hmem e he φ hφ argTerms hargs entrySig hentry vc hvc
       simp only [List.foldl_cons] at hfold
       rcases List.mem_cons.mp hmem with rfl | hmemTl
@@ -332,6 +323,7 @@ theorem brauchtVCInstanz_some (m n : Nat) (argTerms : List Term) (φ : Formula)
   rw [if_neg hneg1, if_neg hneg2] at h
   cases hers : ersetzeArgumente m n argTerms φ with
   | none =>
+      try rw [hers] at h
       have h' : (none : Option VC) = some vc := h
       cases h'
   | some ψ =>
@@ -353,12 +345,14 @@ theorem brauchtFormel_some {scope : Scope} (parameters : List (Parameter scope))
   unfold brauchtFormel at h
   cases hb : v.braucht with
   | none =>
+      try rw [hb] at h
       have h' : (some ⟨⟨[], []⟩, .truth⟩ : Option Formula) = some φ := h
       obtain rfl := Option.some_inj.mp h'
       exact ⟨rfl, rfl⟩
   | some e =>
       cases hbed : bedingungFormel parameters e with
       | none =>
+          try rw [hbed] at h
           have h' : (none : Option Formula) = some φ := h
           cases h'
       | some φ' =>
@@ -389,6 +383,7 @@ theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
   obtain ⟨_, hmatch⟩ := h
   cases hn : brauchtVCs u with
   | none =>
+      try rw [hn] at h
       have hs : sammleVCs u = none := by
         unfold sammleVCs
         rw [hn]
@@ -398,6 +393,7 @@ theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
   | some ns =>
       cases hg : gibtVCs u with
       | none =>
+          try rw [hg] at h
           have hs : sammleVCs u = none := by
             unfold sammleVCs
             rw [hn, hg]
@@ -405,6 +401,7 @@ theorem vertragVCs_gueltig (u : Ast.Unit) (h : pruefeVertrag u = true) :
           have hfalse : (false : Bool) = true := hmatch
           exact (Bool.false_ne_true hfalse).elim
       | some gs =>
+          try rw [hg] at h
           have hs : sammleVCs u = some (ns ++ gs) := by
             unfold sammleVCs
             rw [hn, hg]
@@ -516,6 +513,7 @@ theorem suchtGibt_mem {before after : Scope} (u : UnitBody before after) (out : 
                 simp only [gibtVCsGehen, htail] at hout
                 cases hout
             | some tail =>
+                try rw [htail] at h
                 have hsub : ∀ x ∈ tail, x ∈ out := by
                   intro x hmem
                   simp only [gibtVCsGehen, htail] at hout
@@ -592,6 +590,7 @@ theorem suchtGibt_mem {before after : Scope} (u : UnitBody before after) (out : 
                 simp only [gibtVCsGehen, htail] at hout
                 cases hout
             | some tail =>
+                try rw [htail] at h
                 have hsub : ∀ x ∈ tail, x ∈ out := by
                   intro x hmem
                   simp only [gibtVCsGehen, htail] at hout
@@ -723,6 +722,7 @@ theorem vertragKeeps (u : Ast.Unit) (h : pruefeVertrag u = true) :
   obtain ⟨_, hmatch⟩ := h
   cases hn : brauchtVCs u with
   | none =>
+      try rw [hn] at h
       have hs : sammleVCs u = none := by
         unfold sammleVCs
         rw [hn]
@@ -732,6 +732,7 @@ theorem vertragKeeps (u : Ast.Unit) (h : pruefeVertrag u = true) :
   | some ns =>
       cases hg : gibtVCs u with
       | none =>
+          try rw [hg] at h
           have hs : sammleVCs u = none := by
             unfold sammleVCs
             rw [hn, hg]
@@ -739,6 +740,7 @@ theorem vertragKeeps (u : Ast.Unit) (h : pruefeVertrag u = true) :
           have hfalse : (false : Bool) = true := hmatch
           exact (Bool.false_ne_true hfalse).elim
       | some gs =>
+          try rw [hg] at h
           have hs : sammleVCs u = some (ns ++ gs) := by
             unfold sammleVCs
             rw [hn, hg]
