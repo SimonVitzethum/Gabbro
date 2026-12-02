@@ -67,19 +67,11 @@ theorem privatSchritt {p : Fragment} {P : Katalog.Plattform} {ρ : Lauf (Fragmen
         cases fuehrt with
         | intern =>
           refine ⟨?_, ?_, ?_, ?_⟩
-          · have hloc : s'.lokal c = v.lokal c := by rw [hnext]
-            rw [hloc, hu]
-            rfl
+          · simp only [hnext, hu, Befehl.nach, Function.update_self]
           · intro d hd
-            have hloc : s'.lokal d = v.lokal d := by rw [hnext]
-            rw [hloc, hu]
-            exact Function.update_of_ne hd _ _
-          · have hbo : s'.buchung = v.buchung := by rw [hnext]
-            rw [hbo, hu]
-            rfl
-          · have hst : s'.status = v.status := by rw [hnext]
-            rw [hst, hu]
-            rfl
+            simp only [hnext, hu, Befehl.nach, Function.update_of_ne hd]
+          · simp only [hnext, hu, Befehl.nach]
+          · simp only [hnext, hu, Befehl.nach]
 
 /-- The head instruction determines the code position. -/
 theorem kopf_an_pc {code : List Befehl} {s : Zustand} {c : Kontext} {b : Befehl}
