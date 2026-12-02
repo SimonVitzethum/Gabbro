@@ -175,7 +175,7 @@ theorem massPC_profile
         rw [show (unitBody (.step first rest)).code = (decl first).code ++ (unitBody rest).code by rfl] at atPC
         rwa [List.getElem?_append_left inside] at atPC
       cases hfirst : first with
-      | function name ordinary params result valid measure body distinct returns effects _ =>
+      | function name ordinary params result valid measure body distinct returns effects vertrag =>
         rw [hfirst] at profile
         simp only [unitBodyRestProfil] at profile
         obtain ⟨left, leftProfile, profile⟩ := Option.bind_eq_some_iff.mp profile
@@ -190,7 +190,7 @@ theorem massPC_profile
           let code := functionCode result (none : Option (Measure (functionScope before params))) body
           let header := functionInstruction before name params result
               ((none : Option (Measure (functionScope before params))).isSome) code (declaredEffects effects)
-          have layout : (decl (.function name ordinary params result valid none body distinct returns effects)).code =
+          have layout : (decl (.function name ordinary params result valid none body distinct returns effects vertrag)).code =
               [header] ++ ((bracedBlock body).code ++ [.rueckVoid]) := by
             rfl
           rw [layout] at localPC
@@ -204,7 +204,7 @@ theorem massPC_profile
           let code := functionCode result (some m) body
           let header := functionInstruction before name params result (some m).isSome code (declaredEffects effects)
           let continuation : KostenRestZeile := ⟨summeDeklarationen rest + dispatch, []⟩
-          have layout : (decl (.function name ordinary params result valid (some m) body distinct returns effects)).code =
+          have layout : (decl (.function name ordinary params result valid (some m) body distinct returns effects vertrag)).code =
               [header] ++ (measurePrologue (some m)).code ++ ((bracedBlock body).code ++ [.rueckVoid]) := by
             simp only [decl, Fragment.mitScope, Fragment.mitGrenzen, code, header, functionCode,
               Fragment.anhaengen, Fragment.einzel, List.append_assoc]
