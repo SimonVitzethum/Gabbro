@@ -47,7 +47,7 @@ theorem writeFreeRest_setLane (lanes : List GridLane) (i : Nat)
           · exact hall head (List.mem_cons.mpr (Or.inl rfl))
           · exact ih n (fun l hl => hall l (List.mem_cons.mpr (Or.inr hl))) hmem
 
-end Gabbro.Core.Ast.LowLevel.AccelRuns
+
 
 theorem gridSingleStep_writeFree (dispatch : AccelDispatchState)
     (spaceOf : Nat → AccelMemClass) (lane lane' : GridLane)
@@ -166,3 +166,5 @@ theorem gridWriteFree_map_device (dispatch : AccelDispatchState)
   simp only [List.mem_map] at hmem
   rcases hmem with ⟨l, hl, rfl⟩
   exact gridDeviceAdvance_writeFree dispatch l (hall l hl)
+
+end Gabbro.Core.Ast.LowLevel.AccelRuns
