@@ -203,7 +203,7 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                                 (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                                 !target.misstAbstieg) = false :=
                                 eq_false_of_ne_true hguard
-                              refine push_vollGut hentry_gut hfn_entry hfind_eq hlen_pos
+                              refine push_vollGut (bind := none) hentry_gut hfn_entry hfind_eq hlen_pos
                                 ?_ ?_ ?_ ?_ hende_entry
                               · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF]
                                 exact hadr
@@ -233,8 +233,8 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                                     (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                                     !target.misstAbstieg) = false :=
                                     eq_false_of_ne_true hguard
-                                  refine push_vollGut hentry_gut hfn_entry hfind_eq hlen_pos
-                                    ?_ ?_ ?_ ?_ hende_entry
+                                  refine push_vollGut (bind := some declared) hentry_gut
+                                    hfn_entry hfind_eq hlen_pos ?_ ?_ ?_ ?_ hende_entry
                                   · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF]
                                     exact hadr
                                   · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF]
