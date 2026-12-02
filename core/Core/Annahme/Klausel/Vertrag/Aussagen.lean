@@ -88,14 +88,12 @@ theorem needsAtCall : NeedsAtCallAussage := by
         (getAt (q.1 - m) entryVals).getD (.int 0) := by
       intro q hq
       obtain ⟨z, hz, hg⟩ := hevals q hq
-      rw [hz, hg]
+      simp only [hz, hg, Option.getD_some]
     have hget := setzePaare_getAt_cover pairs callerEnv
       (fun s => (getAt (s - m) entryVals).getD (.int 0)) (j + m) hlen hvals hdis
       ⟨p, hpmem, hpslot⟩
     have hjm : j + m - m = j := by omega
-    rw [hget]
-    show (getAt (j + m - m) entryVals).getD (.int 0) = _
-    rw [hjm, hw]
+    simp only [hget, hjm, hw, Option.getD_some]
   have hfinal : holdsBool ⟨entryVals, entryVals, []⟩ φ.body = true := by
     have h2 := holdsBool_agree
       ⟨List.drop m (setzePaare pairs callerEnv).now,
@@ -178,7 +176,7 @@ theorem dropsDepth : DropsDepthAussage := by
   · intro u h name hrec
     exact pruefeDrops_bedeutet u h name hrec
   · intro frame name slot value saved old hfn hread hfind hmass hdesc
-    exact (function_decreases frame name slot value saved old hfn hread hfind hmass).1 hdesc
+    exact ((function_decreases frame name slot value saved old hfn hread hfind hmass).1 hdesc).1
   · intro mass depth hdesc
     exact function_rekursionstiefe mass depth hdesc
 
