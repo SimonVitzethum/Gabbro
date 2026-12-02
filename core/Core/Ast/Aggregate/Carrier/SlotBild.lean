@@ -77,7 +77,7 @@ theorem entspricht_nachAlloc (st : SlotStand) (s : State) (c : Ctx)
       have hgen0 : (Function.update st.gen st.arena.belegt (st.gen st.arena.belegt + 1)) slot' =
           st.gen slot' := Function.update_of_ne heq _ _
       refine ⟨cell, hcell, hlive, ?_, hsize, ?_⟩
-      · rw [hgen0]
+      · rw [hstgen, hgen0]
         exact hg1
       · rw [hheld]
         exact List.mem_cons_of_mem _ hmem
@@ -135,13 +135,14 @@ theorem reserviert_nachAlloc (st : SlotStand) (s : State) (c : Ctx)
   intro b cell hcell hne slot hne2
   rw [hcells] at hcell
   by_cases heq : b = objC
-  · subst heq
+  · rw [heq] at hcell ⊢
     unfold upd at hcell
     rw [if_pos rfl] at hcell
     obtain rfl := Option.some.inj hcell
     intro hcon
     rw [hsize0] at hcon
-    omega
+    have heq' : obj slot = objC := by omega
+    exact hne2 (by rw [heq, heq'])
   · unfold upd at hcell
     rw [if_neg heq] at hcell
     exact hres b cell hcell hne slot hne2
