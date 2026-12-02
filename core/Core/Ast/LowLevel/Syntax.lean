@@ -116,9 +116,21 @@ theorem printEnvironment_tokens (name : Identifier) (abi : DienstAbi) (row : Fir
     (secret : Bool) :
     (printEnvironment name abi row secret).map PrintedToken.value =
       environmentTokens name abi row secret := by
+  have he : (lowWord 'e' "nvironment").value = keyword "environment" := rfl
+  have habi : (lowWord 'a' "bi").value = keyword "abi" := rfl
+  have hcat : (lowWord 'c' "atalogue").value = keyword "catalogue" := rfl
+  have hname (name : Identifier) : name.print.value = .word name.val := rfl
+  have hassign : printAssignment.value = assignment := rfl
+  have hsemi : printSemicolon.value = semicolon := rfl
+  have hattr : printTypeAttribute.value = .punctuation ['@'] := rfl
+  have hsec : (printTypeLevel true).value = keyword "secret" := rfl
+  have hrow : ∀ (row : FirmwareZeile), (printFirmwareRow row).value = keyword row.name := by
+    intro row
+    cases row <;> rfl
   cases row <;> cases secret <;>
     simp only [printEnvironment, environmentTokens, List.map_append, List.map_cons,
-      List.map_nil, printFirmwareAbi_value]
+      List.map_nil, printFirmwareAbi_value, he, habi, hcat, hname, hassign, hsemi,
+      hattr, hsec, hrow]
 
 def Tree.printPieces : Tree form → List PrintedToken
   | .addressType space => space.printPieces
