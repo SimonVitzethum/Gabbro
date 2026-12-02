@@ -171,7 +171,6 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                           unfold koerperVon
                           rw [htab]
                           simp only [Option.bind_some, hpred_eq, hfind_eq]
-                          dsimp only
                         rw [hkoerp]
                         exact List.length_take_le _ _
                       omega
@@ -197,10 +196,6 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                                 (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                                 !target.misstAbstieg) = true
                             · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguard]
-                              dsimp only
-                              simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguard]
-                              dsimp only
-                              simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguard]
                               exact vollGut_gleiche hentry_gut rfl rfl rfl rfl
                             · have hguardF : (((⟨entry.pc + 1, entry.temp, entry.lokale,
                                 entry.zaehler, entry.obergrenzen, entry.funktion, entry.mass,
@@ -208,46 +203,20 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                                 (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                                 !target.misstAbstieg) = false :=
                                 eq_false_of_ne_true hguard
-                              have hpc : (entry.ruf name target.parameter target.result).pc =
-                                  start := by
-                                rw [hbindres]
-                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hguardF]
-                                dsimp only
-                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hguardF]
-                                dsimp only
-                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hguardF]
+                              refine push_vollGut hentry_gut hfn_entry hfind_eq hlen_pos
+                                ?_ ?_ ?_ ?_ hende_entry
+                              · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF]
                                 exact hadr
-                              have hfnn : (entry.ruf name target.parameter target.result).funktion =
-                                  some name := by
-                                rw [hbindres]
-                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hguardF]
-                                dsimp only
-                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hguardF]
-                                dsimp only
-                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hguardF]
+                              · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF]
                                 exact rfl
-                              have hst : (entry.ruf name target.parameter target.result).fortsetzungen =
-                                  [⟨entry.pc + 1, entry.temp, entry.lokale, entry.zaehler,
-                                    entry.obergrenzen, entry.funktion, entry.mass, none⟩] := by
-                                rw [hbindres]
-                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hguardF]
-                                dsimp only
-                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hguardF]
-                                dsimp only
-                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hguardF]
+                              · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF]
                                 rw [hst_empty]
-                              have hfg : (entry.ruf name target.parameter target.result).funktionen =
-                                  entry.funktionen :=
-                                rahmen_ruf_funktionen entry name target.parameter target.result
-                              exact push_vollGut hentry_gut hfn_entry hfind_eq hlen_pos
-                                hpc hfnn hst hfg hende_entry
+                              · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hguardF]
+                                exact rfl
                         | some declared =>
                             cases hfit : tyFits declared declared with
                             | false =>
                                 simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit]
-                                dsimp only
-                                simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit]
-                                dsimp only
                                 simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit]
                                 exact vollGut_gleiche hentry_gut rfl rfl rfl rfl
                             | true =>
@@ -257,10 +226,6 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                                     (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                                     !target.misstAbstieg) = true
                                 · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguard]
-                                  dsimp only
-                                  simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguard]
-                                  dsimp only
-                                  simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguard]
                                   exact vollGut_gleiche hentry_gut rfl rfl rfl rfl
                                 · have hguardF : (((⟨entry.pc + 1, entry.temp, entry.lokale,
                                     entry.zaehler, entry.obergrenzen, entry.funktion, entry.mass,
@@ -268,40 +233,16 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                                     (fun k => (k.funktion.map Subtype.val) == some name.val) &&
                                     !target.misstAbstieg) = false :=
                                     eq_false_of_ne_true hguard
-                                  have hpc : (entry.ruf name target.parameter target.result).pc =
-                                      start := by
-                                    rw [hbindres]
-                                    simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hfit, hguardF]
-                                    dsimp only
-                                    simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hfit, hguardF]
-                                    dsimp only
-                                    simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hfit, hguardF]
+                                  refine push_vollGut hentry_gut hfn_entry hfind_eq hlen_pos
+                                    ?_ ?_ ?_ ?_ hende_entry
+                                  · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF]
                                     exact hadr
-                                  have hfnn : (entry.ruf name target.parameter target.result).funktion =
-                                      some name := by
-                                    rw [hbindres]
-                                    simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hfit, hguardF]
-                                    dsimp only
-                                    simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hfit, hguardF]
-                                    dsimp only
-                                    simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hfit, hguardF]
+                                  · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF]
                                     exact rfl
-                                  have hst : (entry.ruf name target.parameter target.result).fortsetzungen =
-                                      [⟨entry.pc + 1, entry.temp, entry.lokale, entry.zaehler,
-                                        entry.obergrenzen, entry.funktion, entry.mass,
-                                        some declared⟩] := by
-                                    rw [hbindres]
-                                    simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hfit, hguardF]
-                                    dsimp only
-                                    simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hfit, hguardF]
-                                    dsimp only
-                                    simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hfit, hguardF]
+                                  · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF]
                                     rw [hst_empty]
-                                  have hfg : (entry.ruf name target.parameter target.result).funktionen =
-                                      entry.funktionen :=
-                                    rahmen_ruf_funktionen entry name target.parameter target.result
-                                  exact push_vollGut hentry_gut hfn_entry hfind_eq hlen_pos
-                                    hpc hfnn hst hfg hende_entry
+                                  · simp only [Rahmen.ruf, Id.run, hfind2, hargs2, hbindres, hfit, hguardF]
+                                    exact rfl
 
         | some bad =>
             dsimp only
