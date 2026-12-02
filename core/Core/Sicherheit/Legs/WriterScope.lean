@@ -73,8 +73,8 @@ theorem fuehrtAus_sperrenGleich {e : Einrichtung L Ort Wert Raum Lok Grund Bedin
     (aus : FuehrtSchrittAus e t c vor zwischen plan spur nach)
     (h : ∀ l a, plan.aktion ≠ .sperre l a) : nach.sperren = vor.sperren := by
   obtain ⟨rahmen, _, _, _, aktion, _, zustand⟩ := aus
-  generalize hact : plan.aktion = act
-  generalize hau : spur.aussen = out
+  obtain ⟨pakt, _, _, _, _, _⟩ := plan
+  obtain ⟨_, _⟩ := spur
   cases aktion with
   | sperre _ _ => exact (h _ _ rfl).elim
   | intern | warte _ | frage _ | verbrauche _ | rueckkehr _ _ | starte _ | verbinde _
@@ -98,9 +98,10 @@ theorem ownerChangeNeedsLock {e : Einrichtung L Ort Wert Raum Lok Grund Bedingun
     · subst heq
       exact ⟨a, hact⟩
     · exfalso
-      obtain ⟨rahmen, _, _, _, aktion, _, zustand⟩ := aus
+      obtain ⟨_, _, _, _, aktion, _, zustand⟩ := aus
+      obtain ⟨pakt, _, _, _, _, _⟩ := plan
+      obtain ⟨_, _⟩ := spur
       rw [hact] at aktion
-      generalize hau : spur.aussen = au
       cases aktion with
       | sperre _ _ =>
         have same : nach.sperren l = vor.sperren l := by

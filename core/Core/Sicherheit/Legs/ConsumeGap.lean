@@ -45,12 +45,19 @@ theorem consumeChecked_gap : ConsumeCheckedRejectedAussage := by
   obtain ⟨g, append⟩ := Speicher.Zustand.schritt_ohne_lesen
     Speicher.Zustand.leer_konsistent Speicher.Zustand.leer_vollstaendig
     (.aussen : SpeicherAkteur Unit) label id
-  have offered : z1.AntwortAngeboten katalog (hardware sichtErr) 0 arrivalErr := by
-    refine ⟨rfl, ⟨⟨decide_eq_true (Or.inl katalogEnthaeltHosted), ?_⟩, katalogEnthaeltHosted,
-      ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩,
-      fun e absent => (List.not_mem_nil absent).elim⟩
+  have hdel : ((hardware sichtErr).angebot 0).delivery frageLesen.endpoint = true :=
+    decide_eq_true (Or.inl katalogEnthaeltHosted)
+  have hpol : (hardware sichtErr).politik.antwort 0 z1.verlauf frageLesen
+      = .antwort replyErr.reply := by
     change atomar .x86_64 (sichtErr 0 z1.verlauf) frageLesen = .antwort replyErr
     simpa only [sichtErr] using atomarErr
+  have hwit : ∃ q ∈ z1.fragen, z1.epoche ≤ q.cut ∧ arrivalErr.zu q :=
+    ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
+  have huniq : ∀ e ∈ z1.antworten, e.questionInstance ≠ arrivalErr.questionInstance := by
+    intro e absent
+    exact (List.not_mem_nil absent).elim
+  have offered : z1.AntwortAngeboten katalog (hardware sichtErr) 0 arrivalErr :=
+    ⟨rfl, ⟨hdel, hpol⟩, katalogEnthaeltHosted, hwit, huniq⟩
   let middle1 : Laufkonstruktion.Zustand := { z1.antwort arrivalErr with graph := g }
   let last1 : Laufkonstruktion.Zustand := middle1.verbrauche c1
   let form1 : Laufkonstruktion.Formular :=
@@ -195,24 +202,37 @@ theorem consumeOrdered_gap : ConsumeOrderedRejectedAussage := by
   have w2_used : ConsumedAt midB last2 c0 arrivalA :=
     ⟨w2_ready, (Zustand.verbrauch_lokal midB c0).2.1,
       fun d h => (Zustand.verbrauch_lokal midB c0).2.2 d h, rfl⟩
-  have offeredA : z2.AntwortAngeboten katalog (hardware sichtOk) 0 arrivalA := by
-    refine ⟨rfl, ⟨⟨decide_eq_true (Or.inl katalogEnthaeltHosted), ?_⟩, katalogEnthaeltHosted,
-      ⟨frageEvtA, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩,
-      fun e absent => (List.not_mem_nil absent).elim⟩
+  have hdelA : ((hardware sichtOk).angebot 0).delivery frageLesen.endpoint = true :=
+    decide_eq_true (Or.inl katalogEnthaeltHosted)
+  have hpolA : (hardware sichtOk).politik.antwort 0 z2.verlauf frageLesen
+      = .antwort replyOk := by
     change atomar .x86_64 (sichtOk 0 z2.verlauf) frageLesen = .antwort replyOk
     simpa only [sichtOk] using atomarOk
-  have offeredB : midA.AntwortAngeboten katalog (hardware sichtOk) 1 arrivalB := by
-    refine ⟨rfl, ⟨⟨decide_eq_true (Or.inl katalogEnthaeltHosted), ?_⟩, katalogEnthaeltHosted,
-      ⟨frageEvtB, List.Mem.tail _ (List.Mem.head _), Nat.le_refl _, Nat.le_refl _,
-        rfl, rfl⟩,
-      fun e mem => ?_⟩
+  have hwitA : ∃ q ∈ z2.fragen, z2.epoche ≤ q.cut ∧ arrivalA.zu q :=
+    ⟨frageEvtA, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
+  have huniqA : ∀ e ∈ z2.antworten, e.questionInstance ≠ arrivalA.questionInstance := by
+    intro e absent
+    exact (List.not_mem_nil absent).elim
+  have offeredA : z2.AntwortAngeboten katalog (hardware sichtOk) 0 arrivalA :=
+    ⟨rfl, ⟨hdelA, hpolA⟩, katalogEnthaeltHosted, hwitA, huniqA⟩
+  have hdelB : ((hardware sichtOk).angebot 1).delivery frageLesen.endpoint = true :=
+    decide_eq_true (Or.inl katalogEnthaeltHosted)
+  have hpolB : (hardware sichtOk).politik.antwort 1 midA.verlauf frageLesen
+      = .antwort replyOk := by
     change atomar .x86_64 (sichtOk 1 midA.verlauf) frageLesen = .antwort replyOk
     simpa only [sichtOk] using atomarOk
+  have hwitB : ∃ q ∈ midA.fragen, midA.epoche ≤ q.cut ∧ arrivalB.zu q :=
+    ⟨frageEvtB, List.Mem.tail _ (List.Mem.head _), Nat.le_refl _, Nat.le_refl _,
+      rfl, rfl, rfl⟩
+  have huniqB : ∀ e ∈ midA.antworten, e.questionInstance ≠ arrivalB.questionInstance := by
+    intro e mem
     have harr : midA.antworten = [arrivalA] := rfl
     rw [harr] at mem
     have heq : e = arrivalA := List.mem_singleton.mp mem
     subst heq
     decide
+  have offeredB : midA.AntwortAngeboten katalog (hardware sichtOk) 1 arrivalB :=
+    ⟨rfl, ⟨hdelB, hpolB⟩, katalogEnthaeltHosted, hwitB, huniqB⟩
   let spurB : Spur := ⟨[(.aussen, labelB)], [.antwort arrivalB]⟩
   have first : Lauffolge E2.maschine (hardware sichtOk) 0 (some z2)
       (.antwort arrivalA, spurA) (some midA) :=
@@ -306,12 +326,19 @@ theorem consume_jointlySatisfiable : ConsumeJointlySatisfiableAussage := by
   have used3 : ConsumedAt middle3 last3 c1 arrivalOk1 :=
     ⟨ready3, (Zustand.verbrauch_lokal middle3 c1).2.1,
       fun d h => (Zustand.verbrauch_lokal middle3 c1).2.2 d h, rfl⟩
-  have offered : z3.AntwortAngeboten katalog (hardware sichtOk) 0 arrivalOk1 := by
-    refine ⟨rfl, ⟨⟨decide_eq_true (Or.inl katalogEnthaeltHosted), ?_⟩, katalogEnthaeltHosted,
-      ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩,
-      fun e absent => (List.not_mem_nil absent).elim⟩
+  have hdelG : ((hardware sichtOk).angebot 0).delivery frageLesen.endpoint = true :=
+    decide_eq_true (Or.inl katalogEnthaeltHosted)
+  have hpolG : (hardware sichtOk).politik.antwort 0 z3.verlauf frageLesen
+      = .antwort replyOk := by
     change atomar .x86_64 (sichtOk 0 z3.verlauf) frageLesen = .antwort replyOk
     simpa only [sichtOk] using atomarOk
+  have hwitG : ∃ q ∈ z3.fragen, z3.epoche ≤ q.cut ∧ arrivalOk1.zu q :=
+    ⟨frageEvt1, List.Mem.head _, Nat.le_refl _, Nat.le_refl _, rfl, rfl, rfl⟩
+  have huniqG : ∀ e ∈ z3.antworten, e.questionInstance ≠ arrivalOk1.questionInstance := by
+    intro e absent
+    exact (List.not_mem_nil absent).elim
+  have offered : z3.AntwortAngeboten katalog (hardware sichtOk) 0 arrivalOk1 :=
+    ⟨rfl, ⟨hdelG, hpolG⟩, katalogEnthaeltHosted, hwitG, huniqG⟩
   let spurA : Spur := ⟨[(.aussen, label)], [.antwort arrivalOk1]⟩
   have first : Lauffolge E3.maschine (hardware sichtOk) 0 (some z3)
       (.antwort arrivalOk1, spurA) (some middle3) :=
