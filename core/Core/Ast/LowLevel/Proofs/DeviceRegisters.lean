@@ -271,6 +271,7 @@ theorem register_regelSicher : RegisterRegelSicherAussage := by
     · cases List.mem_singleton.mp present
       cases commit.1
   · intro c' a' used
+    clear traceShape
     cases step with
     | issue _ _ =>
       obtain ⟨rahmen, _, _, v, aktion, _, zustand⟩ := execute
