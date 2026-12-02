@@ -96,6 +96,8 @@ inductive Instr where
   | msgPresent (r m : Reg)
   /-- Give the context named by register `to` a copy of the handle of register `k`; this context keeps it. -/
   | share (k to : Reg)
+  /-- The hardware's hash of registers `a` and `b`, into register `r`. -/
+  | hash (r a b : Reg)
 
 /-- Code: an instruction at each address, and the entry address of every context. -/
 structure Code where

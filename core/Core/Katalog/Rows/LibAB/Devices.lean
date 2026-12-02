@@ -5,6 +5,7 @@ public import Core.Katalog.Rows.LibAB.Io.Uart
 public import Core.Katalog.Rows.LibAB.Io.Nic
 public import Core.Katalog.Rows.LibAB.Io.Block
 public import Core.Katalog.Rows.LibAB.Platform.Translation
+public import Core.Katalog.Rows.LibAB.Platform.TranslationProtocol
 public import Core.Katalog.Rows.LibAB.Platform.InterruptController
 public import Core.Katalog.Rows.LibAB.Platform.Timer
 public import Core.Katalog.Rows.LibAB.Platform.Power

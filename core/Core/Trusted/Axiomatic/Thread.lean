@@ -76,25 +76,27 @@ def NonceValue (x : Execution) (i l v : Nat) : Prop :=
 
 /-- An instruction step of context `c` that produces no event; `n` is the index of the context's next
     event (or the size of the run). -/
-inductive Silent (x : Execution) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl → Prop where
-  | const (r : Reg) (v : Nat) : Silent x c n t (.const r v) (t.put r v 0).next
-  | arith (o : ArithOp) (r a b : Reg) : Silent x c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b)) (max (t.lab a) (t.lab b))).next
-  | jump (k : Nat) : Silent x c n t (.jump k) { t with pc := k }
-  | branchTaken (r : Reg) (k : Nat) : t.reg r ≠ 0 → Silent x c n t (.branch r k) { t with pc := k }
-  | branchNext (r : Reg) (k : Nat) : t.reg r = 0 → Silent x c n t (.branch r k) t.next
+inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl → Prop where
+  | const (r : Reg) (v : Nat) : Silent x hashf c n t (.const r v) (t.put r v 0).next
+  | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b)) (max (t.lab a) (t.lab b))).next
+  | jump (k : Nat) : Silent x hashf c n t (.jump k) { t with pc := k }
+  | branchTaken (r : Reg) (k : Nat) : t.reg r ≠ 0 → Silent x hashf c n t (.branch r k) { t with pc := k }
+  | branchNext (r : Reg) (k : Nat) : t.reg r = 0 → Silent x hashf c n t (.branch r k) t.next
   | take (m q : Reg) (j : Nat) (msg : Message) :
       x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n →
       (∀ j' msg', x.event j' = some (.recv c msg') → msg'.qid = t.reg q → Hb x j' n → j' = j ∨ Hb x j' j) →
-      Silent x c n t (.take m q) { t with msg := fun r => if r = m then some (j, msg) else t.msg r, pc := t.pc + 1 }
+      Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then some (j, msg) else t.msg r, pc := t.pc + 1 }
   | takeNone (m q : Reg) :
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → ¬ Hb x j n) →
-      Silent x c n t (.take m q) { t with msg := fun r => if r = m then none else t.msg r, pc := t.pc + 1 }
+      Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then none else t.msg r, pc := t.pc + 1 }
+  | hash (r a b : Reg) :
+      Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (max (t.lab a) (t.lab b))).next
   | msgPresent (r m : Reg) :
-      Silent x c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) 0).next
+      Silent x hashf c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) 0).next
   | msgPayload (r m : Reg) :
-      Silent x c n t (.msgPayload r m) (t.put r ((t.msg m).elim 0 fun p => p.2.payload) ((t.msg m).elim 0 fun p => p.2.label)).next
+      Silent x hashf c n t (.msgPayload r m) (t.put r ((t.msg m).elim 0 fun p => p.2.payload) ((t.msg m).elim 0 fun p => p.2.label)).next
   | pick (k i : Reg) (h : Handle) :
-      x.Holds c h n → Silent x c n t (.pick k i) { t with cap := fun r => if r = k then h else t.cap r, pc := t.pc + 1 }
+      x.Holds c h n → Silent x hashf c n t (.pick k i) { t with cap := fun r => if r = k then h else t.cap r, pc := t.pc + 1 }
 
 /-- An instruction step of context `c` that produces the event `e` at index `i`. -/
 inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : TCtl) : Instr → Ev → TCtl → Prop where
@@ -162,27 +164,28 @@ def nextIndex (x : Execution) : List (Nat × Ev) → Nat
   | (i, _) :: _ => i
 
 /-- Context `c` with control `t` follows the code through the indexed events `evs`. -/
-inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat) (c : Ctx) : TCtl → List (Nat × Ev) → Prop where
+inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → Nat) (hashf : Nat → Nat → Nat) (c : Ctx) :
+    TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/
-  | done (t : TCtl) : Thread x code dur c t []
+  | done (t : TCtl) : Thread x code dur hashf c t []
   | silent {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} :
-      code.instr t.pc = some ins → Silent x c (nextIndex x evs) t ins t' → Thread x code dur c t' evs →
-      Thread x code dur c t evs
-  | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} :
-      code.instr t.pc = some ins → Emits x dur c i t ins e t' → Thread x code dur c t' evs →
-      Thread x code dur c t ((i, e) :: evs)
+      code.instr t.pc = some ins → Silent x hashf c (nextIndex x evs) t ins t' → Thread x code dur hashf c t' evs →
+      Thread x code dur hashf c t evs
+  | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} (w : Nat) :
+      code.instr t.pc = some ins → Emits x (fun ins' => dur ins' w) c i t ins e t' → Thread x code dur hashf c t' evs →
+      Thread x code dur hashf c t ((i, e) :: evs)
   /-- The context ends; nothing of it follows but answers that still arrive. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       code.instr t.pc = some .stop → (∀ p ∈ evs, ∃ m, p.2 = .recv c m) →
-      Thread x code dur c t ((i, .endCtx c) :: evs)
+      Thread x code dur hashf c t ((i, .endCtx c) :: evs)
   /-- The context ends and is started again by a later spawn: it follows the code from its entry. -/
   | respawn {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       code.instr t.pc = some .stop →
       (∃ sp c₀ d, x.event sp = some (.spawn c₀ c d) ∧ Hb x i sp ∧ ∀ p ∈ evs, Hb x sp p.1) →
-      Thread x code dur c (TCtl.init code c) evs → Thread x code dur c t ((i, .endCtx c) :: evs)
+      Thread x code dur hashf c (TCtl.init code c) evs → Thread x code dur hashf c t ((i, .endCtx c) :: evs)
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
-      Thread x code dur c t evs → Thread x code dur c t ((i, .recv c m) :: evs)
+      Thread x code dur hashf c t evs → Thread x code dur hashf c t ((i, .recv c m) :: evs)
 
 /-- `evs` lists the events of context `c` with their indices, in program order. -/
 def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=
@@ -205,11 +208,12 @@ structure Runtime (x : Execution) : Prop where
     and starting domains `dom0`: every context of the program follows the code from its entry (a context
     other than 0 only after a spawn of it), outside parties write, a confined one (`conf`) only cells it
     holds and an unconfined one any cell, and the runtime holds. -/
-def ExecutionOf (code : Code) (dur : Instr → Nat) (outside conf : Ctx → Bool) (dom0 : Ctx → Nat)
+def ExecutionOf (code : Code) (dur : Instr → Nat → Nat) (hashf : Nat → Nat → Nat) (outside conf : Ctx → Bool)
+    (dom0 : Ctx → Nat)
     (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
   ∀ c, ∃ evs, x.EventsOf c evs ∧
-    (outside c = false → Thread x code dur c (TCtl.init code c) evs ∧
+    (outside c = false → Thread x code dur hashf c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧
     (outside c = true → ∀ p ∈ evs, ∃ h e, p.2 = .access h e none 0 ∧ e.kind = .write ∧ e.order = .rlx ∧
       e.label = 0 ∧ (conf c = true → x.Holds c h p.1))

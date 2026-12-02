@@ -46,17 +46,17 @@ def CodeModel.rowsHold (K : Nat → Row) (M : CodeModel) (p : M.Program) (h : Hw
   ∀ i ∈ M.rowsOf p, (K i).holds h
 
 /-- A step of machine A running program `p` under hardware choice `h`. -/
-def CodeModel.step (M : CodeModel) (p : M.Program) (h : Hw) : Sys Ctl → Option CEv → Sys Ctl → Prop :=
-  CStep (M.code p) (M.decl p) h.dur h.confined
+def CodeModel.step (M : CodeModel) (p : M.Program) (h : Hw) : CSys → Option CEv → CSys → Prop :=
+  CStep (M.code p) (M.decl p) h
 
 /-- The start of program `p` on machine A. -/
-def CodeModel.init (M : CodeModel) (p : M.Program) : Sys Ctl := codeInit (M.code p) (M.initDom p)
+def CodeModel.init (M : CodeModel) (p : M.Program) : CSys := codeInit (M.code p) (M.initDom p)
 
 /-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
     is that context's step, the outside steps are the environment's, and a step is visible when another
     context or the outside can see it (`visibleTo`), so a unit is a whole private stretch of one context. -/
 def impl (M : CodeModel) (p : M.Program) (h : Hw) : IdealRun.Impl where
-  State := Sys Ctl
+  State := CSys
   Label := CEv
   step := M.step p h
   actor := fun _ e => match e with
@@ -89,7 +89,7 @@ def GabbroGoal (K : Nat → Row) (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
     RunGuarantees (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es)) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ x,
-    ExecutionOf (M.code p) h.dur (M.decl p).outside h.confined (M.initDom p) x →
+    ExecutionOf (M.code p) h.dur h.hash (M.decl p).outside h.confined (M.initDom p) x →
     Consistent x (M.decl p).constDuration (M.decl p).budget ∧ MemoryWithin x (M.decl p).memLimit ∧
       StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
       SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit) ∧
