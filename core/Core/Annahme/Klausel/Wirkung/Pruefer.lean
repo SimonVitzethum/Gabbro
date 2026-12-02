@@ -359,18 +359,15 @@ def strukturGeprueft (code : List Befehl) : Bool :=
           hauptNichtSelbst code haupt && eindeutigeNamen code
 
 /-- `cost c`: the structural discipline with well-typed calls and a static
-    one-level call cost within `c`: the call's own cost plus the entry call's
-    cost covering a nested leaf. Crash-free intervals; crash-robust accounting
-    is open work. -/
+    one-level call cost within `c`: the call's own static cost plus one step
+    for a possible refusing call or start. Crash-free intervals; crash-robust
+    accounting is open work. -/
 def pruefeCost (p : Programm9) (f : Identifier) : Bool :=
   match vertragVon p f with
   | none => false
   | some v =>
-      match starteZiel p.code with
-      | none => false
-      | some haupt =>
-          strukturGeprueft p.code && alleRufePassen p.code &&
-            decide (kostenEinfach p.code f + kostenEinfach p.code haupt ≤ v.cost)
+      strukturGeprueft p.code && alleRufePassen p.code &&
+        decide (kostenEinfach p.code f + 1 ≤ v.cost)
 
 /-- `limit m`: the structural discipline with an entry budget discharging the
     two additional frames of the one call level. -/
@@ -381,13 +378,14 @@ def pruefeLimit (p : Programm9) (f : Identifier) (eintrittTiefe eintrittRegionen
       strukturGeprueft p.code &&
         decide (eintrittTiefe + eintrittRegionen + 2 ≤ v.limit)
 
-/-- `quits Q`: the structural discipline with well-typed calls and a normal
-    return among the admitted exits. -/
+/-- `quits Q`: the structural discipline with a normal return and an abort
+    among the admitted exits. A refusing call or start ends the call through
+    the abort exit, which the checker therefore requires in `Q`. -/
 def pruefeQuits (p : Programm9) (f : Identifier) : Bool :=
   match vertragVon p f with
   | none => false
   | some v =>
-      strukturGeprueft p.code && alleRufePassen p.code &&
-        decide ("return" ∈ v.quits)
+      strukturGeprueft p.code &&
+        decide ("return" ∈ v.quits) && decide ("abort" ∈ v.quits)
 
 end Gabbro.Core.Annahme.Klausel.Wirkung

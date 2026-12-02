@@ -350,6 +350,10 @@ public import Core.Annahme.Klausel.Vertrag.LaufGibt
 public import Core.Annahme.Klausel.Vertrag.LaufKeeps
 public import Core.Annahme.Klausel.Vertrag.LaufSchritte
 public import Core.Annahme.Klausel.Vertrag.LaufVoll
+public import Core.Annahme.Klausel.Wirkung.Aufruf
+public import Core.Annahme.Klausel.Wirkung.Invarianten
+public import Core.Annahme.Klausel.Wirkung.Pruefer
+public import Core.Annahme.Klausel.Wirkung.GutErhaltung
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Independence
