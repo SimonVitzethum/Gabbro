@@ -112,12 +112,13 @@ theorem kette_aktiv {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
     rcases haktiv with h | ⟨k', hmem, hkf⟩
     · exact Or.inl (Option.some.inj (hg.symm.trans h))
     · rw [hst] at hmem
-      simp only [List.mem_cons, List.mem_singleton] at hmem
-      rcases hmem with rfl | rfl
+      rcases List.mem_cons.mp hmem with rfl | hmem2
       · have heq : h₁ = f := Option.some.inj (hk1.symm.trans hkf)
         subst heq
         exact Or.inr (Or.inl hgdir)
-      · rcases hfall with hnone | ⟨h₂, hh2, hh1dir⟩
+      · have heq : k' = k₂ := List.mem_singleton.mp hmem2
+        subst heq
+        rcases hfall with hnone | ⟨h₂, hh2, hh1dir⟩
         · rw [hnone] at hkf
           cases hkf
         · have heq : h₂ = f := Option.some.inj (hh2.symm.trans hkf)
