@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Sicherheit/Ankunft.lean
+  File:      core/Core/Sicherheit/Legs/Ankunft.lean
   Subject:   ARRIVAL HISTORY OF A RUN (finding F6/F8 follow-up, PERFECT-MODEL §4).
               Every answer in a run state arrived at its own cut through an arrival
               transition, with provenance from an issued question of its own context:

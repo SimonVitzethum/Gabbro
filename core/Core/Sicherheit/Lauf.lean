@@ -1,7 +1,7 @@
 module
 
 public import Core.Sicherheit.Grenzen
-public import Core.Sicherheit.Ankunft
+public import Core.Sicherheit.Legs.Ankunft
 
 @[expose] public section
 
