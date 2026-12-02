@@ -46,7 +46,8 @@ theorem MemInstruction.regelSicher (k : Katalog) (op : MemInstruction) :
     cases op <;> exact (List.append_nil _).symm
   have rights : (op.successor frame t c vor).rechte = vor.rechte := by cases op <;> rfl
   have locks : (op.successor frame t c vor).sperren = vor.sperren := by cases op <;> rfl
-  have hverb : (op.successor frame t c vor).verbraucht = vor.verbraucht := execute.1.verbraucht
+  have hverb : (op.successor frame t c vor).verbraucht = vor.verbraucht := by
+    cases op <;> rfl
   refine ⟨⟨?_, [], wirkungen, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i actor access recorded _
     cases recorded
