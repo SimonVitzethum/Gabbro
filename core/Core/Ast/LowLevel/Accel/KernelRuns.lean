@@ -2,6 +2,7 @@ module
 
 public import Core.Ast.LowLevel.Accel.PerfCells.Kernels
 public import Core.Ast.LowLevel.Accel.Proofs.Scoped
+public import Core.Ast.LowLevel.Accel.Memory
 public import Core.Katalog.Rows.Form
 
 @[expose] public section
@@ -56,7 +57,7 @@ structure KernelMemEvent where
     This reuses `perfExecBody`, it is not a second executor beside it. -/
 def kernelLaneExec (dispatch : AccelDispatchState) (frame : KernelLaneFrame)
     (body : PerfBody) : KernelLaneFrame × List PerfStep :=
-  ({ frame with state := (perfExecBody dispatch frame.state body true).1 },
+  (⟨frame.id, (perfExecBody dispatch frame.state body true).1⟩,
    (perfExecBody dispatch frame.state body true).2)
 
 /-- The grid execution: every lane frame runs the same body through the
@@ -129,7 +130,9 @@ theorem kernelGrid_aussage : KernelGridAussage := by
     exact ⟨rfl, rfl⟩
   · intro dispatch frames body x hx
     obtain ⟨frame, hframe, heq⟩ := kernelExecGrid_mem dispatch frames body x hx
-    exact ⟨frame, hframe, by rw [heq]⟩
+    refine ⟨frame, hframe, ?_⟩
+    rw [heq]
+    exact kernelLaneExec_trace dispatch frame body
 
 /-- A concrete two-lane grid runs the empty body to two empty traces. -/
 def KernelGridErfuellbarAussage : Prop :=
@@ -367,14 +370,13 @@ def SimtProgressErfuellbarAussage : Prop :=
 theorem simtProgress_erfuellbar : SimtProgressErfuellbarAussage := by
   obtain ⟨kernel, dispatch, body, hkk, hdd, hbb, hacc, hconv, hdisc,
     hcost⟩ := perfAcceptedTriple_erfuellbar
-  refine ⟨kernel, dispatch, body, [⟨⟨0, 0, 0⟩, obsState⟩], ?_, ?_, ?_, ?_⟩
-  · rw [hkk, hdd, hbb]
-    exact hacc
-  · rw [hdd]
-    rfl
+  subst hkk; subst hdd; subst hbb
+  refine ⟨tripleKernel, tripleDispatch, tripleBody, [⟨⟨0, 0, 0⟩, obsState⟩],
+    hacc, ?_, ?_, ?_⟩
+  · rfl
   · intro frame hmem
     simp only [List.mem_singleton] at hmem
-    rw [hmem, hdd]
+    rw [hmem]
     decide
   · intro x hx step hmem
     exact perfCell_halts step.result

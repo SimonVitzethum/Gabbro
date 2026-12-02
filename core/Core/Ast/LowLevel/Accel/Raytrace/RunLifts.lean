@@ -96,20 +96,25 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · cases hhead
+      · simp only [Prod.mk.injEq] at hhead
+        have hpre : pre = s := hhead.1
+        have hop : op = head := hhead.2.1
+        have hmid : mid = (rtTraceStep s head).1 := hhead.2.2.1
+        have hout : out = (rtTraceStep s head).2 := hhead.2.2.2
+        subst hpre; subst hop; subst hmid; subst hout
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
-        simp only [evaluateTrace] at hev
         cases hAdm : traceAdmissible s head.tlas with
         | false =>
-            simp only [eq_self_iff_true, hAdm, if_true] at hev
+            simp only [evaluateTrace, eq_self_iff_true, hAdm, if_true] at hev
             injection hev with hev
             simp only [RtOutcome.channel] at hchan
             cases hchan
         | true =>
             have hCond : (traceAdmissible s head.tlas = false) = False := by
               simp only [hAdm, reduceCtorEq]
-            simp only [hCond, if_false, hGet, hclose, hBody] at hev
+            simp only [evaluateTrace, hCond, if_false, hGet, hclose,
+              hBody] at hev
             cases hex : executeHit s head.geom body true head.result
               head.handler with
             | none =>
@@ -172,10 +177,15 @@ theorem rtMemoryIsolation_run : RtMemoryIsolationRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · cases hhead
+      · simp only [Prod.mk.injEq] at hhead
+        have hpre : pre = s := hhead.1
+        have hop : op = head := hhead.2.1
+        have hmid : mid = (rtTraceStep s head).1 := hhead.2.2.1
+        have hout : out = (rtTraceStep s head).2 := hhead.2.2.2
+        subst hpre; subst hop; subst hmid; subst hout
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
-        exact rtMemoryIsolation s head.tlas head.geom head.isClosest
+        exact (rtMemoryIsolation).1 s head.tlas head.geom head.isClosest
           head.result head.mask head.handler (rtTraceStep s head).1
           (rtTraceStep s head).2 hev hchan
       · exact ih (rtTraceStep s head).1 pre op mid out htail hchan
@@ -291,8 +301,8 @@ theorem rtMemoryIsolationRun_erfuellbar :
     ?_⟩
   · rw [hrun]
     exact List.mem_cons.mpr (Or.inl rfl)
-  · have hprop := rtMemoryIsolation rtWitnessState 5 0 true .accept 0 7 mid
-      out hev hchan
+  · have hprop := (rtMemoryIsolation).1 rtWitnessState 5 0 true .accept 0 7
+      mid out hev hchan
     exact hprop.1
 
 /-- The same refused trace holds no region fact in its run. -/
