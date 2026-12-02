@@ -128,13 +128,33 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                         split
                         next hguard =>
                           -- guard true is impossible here, but halt preserves regardless
-                          sorry
+                          have hpc_eq : (entry.ruf name target.parameter target.result).pc =
+                              entry.pc := by rfl
+                          have hfn_eq : (entry.ruf name target.parameter target.result).funktion =
+                              entry.funktion := by rfl
+                          have hst_eq : (entry.ruf name target.parameter target.result).fortsetzungen =
+                              entry.fortsetzungen := by rfl
+                          have hfg_eq : (entry.ruf name target.parameter target.result).funktionen =
+                              entry.funktionen := by rfl
+                          exact vollGut_gleiche hentry_gut hpc_eq hfn_eq hst_eq hfg_eq
                         next hguard =>
                           -- push recorded target
                           sorry
                         | some declared =>
                             dsimp only
-                            sorry
+                            -- tyFits check and stack guard via splitting (no naming needed)
+                            split
+                            next hty =>
+                              -- tyFits failed: halt
+                              sorry
+                            next hty =>
+                              split
+                              next hguard =>
+                                -- guard true: halt
+                                sorry
+                              next hguard =>
+                                -- guard false: push recorded target
+                                sorry
         | some bad =>
             dsimp only
             exact halt_erhalt _ _ rfl
