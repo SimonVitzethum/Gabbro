@@ -30,12 +30,12 @@ def QuitsCallAussage : Prop :=
 
 theorem quitsCall : QuitsCallAussage := by
   intro q P ρ p f v hvertrag hok hcode t c s b hs hpos
-  have hAnd : strukturGeprueft p.code = true ∧
-      decide ("return" ∈ v.quits) = true ∧ decide ("abort" ∈ v.quits) = true := by
+  have hquits : "return" ∈ v.quits ∧ "abort" ∈ v.quits := by
     simp only [pruefeQuits, hvertrag] at hok
     simp only [Bool.and_eq_true] at hok
-    exact hok
-  exact ⟨decide_eq_true_eq.mp hAnd.2.1, decide_eq_true_eq.mp hAnd.2.2⟩
+    obtain ⟨⟨_hstruct, hret⟩, habort⟩ := hok
+    exact ⟨decide_eq_true_eq.mp hret, decide_eq_true_eq.mp habort⟩
+  exact ⟨fun _ => hquits.1, fun _ => hquits.2⟩
   exact ⟨fun _ => hquits.1, fun _ => hquits.2⟩
 
 def quitsVertrag : Vertrag9 :=
@@ -78,9 +78,14 @@ theorem loadCall : LoadCallAussage := by
   have hmem : b ∈ p.code := by
     rw [← hcode]
     exact kopf_mem (gehoertZu_kopf hpos)
+  have h1 : z ∈ (rufName b).toList := by
+    rw [hruf]
+    exact List.mem_singleton.mpr rfl
+  have h2 : z ∈ (rufName b).toList ++ (starteName b).toList :=
+    List.mem_append.mpr (Or.inl h1)
   have hz : z ∈ rufZieleAlle p.code := by
-    simp only [rufZieleAlle, hruf, Option.toList]
-    exact List.mem_append.mpr (Or.inl (List.mem_singleton.mpr rfl))
+    simp only [rufZieleAlle]
+    exact List.mem_flatMap.mpr ⟨b, hmem, h2⟩
   exact pruefeLoad_sound p f v hvertrag hok hz
 
 def loadVertrag : Vertrag9 :=
