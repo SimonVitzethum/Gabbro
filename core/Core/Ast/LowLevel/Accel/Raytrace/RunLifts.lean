@@ -109,7 +109,7 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
               head.handler := hev.2.symm
             rw [hout] at hchan
             simp only [RtOutcome.channel, reduceCtorEq] at hchan
-            cases hchan
+            exact False.elim hchan
         | true =>
             have hCond : (traceAdmissible s head.tlas = false) = False := by
               simp only [hAdm, reduceCtorEq]
