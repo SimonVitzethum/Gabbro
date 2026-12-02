@@ -119,8 +119,10 @@ axioms, and the guard (layout, standalone imports, pins) is green.
 7. **The language on A and B.** Done: the shared instruction set `Instr`, its meaning in A (`Code`) and in
    B (`Axiomatic/Thread`, `ExecutionOf` with the runtime axioms), the goal `GabbroGoal` over `CodeModel`,
    and `cstep_faithful`.
-8. **`M₀`.** Open: the elaboration of every form of `core/` into code, the checker as rules, and the
-   proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–e); then the base and the goal are
+8. **Nothing else changes state.** Done: every other state machine of `core/` is removed, and the
+   package guard refuses a declaration naming a state or a step outside `Core/Trusted` and libAB.
+9. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+   proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
 ## 5. Who writes what
