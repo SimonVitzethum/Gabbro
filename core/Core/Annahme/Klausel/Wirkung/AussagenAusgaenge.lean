@@ -183,8 +183,13 @@ theorem arch_erfuellbar : ArchErfuellbarAussage :=
 def ArchAbgelehntAussage : Prop :=
   ∃ (p : Programm9) (f : Identifier), pruefeArch p f .x86_64 = false
 
+def archAbgelehntVertrag : Vertrag9 :=
+  ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", []⟩
+
+def archAbgelehntZeug : Programm9 :=
+  ⟨zeugCode, [(zeugF, archAbgelehntVertrag)]⟩
+
 theorem arch_abgelehnt : ArchAbgelehntAussage :=
-  ⟨⟨zeugCode, [(zeugF, ⟨[0, 1], [], none, 2, 2, ["return", "abort"], [], "code", []]⟩)]⟩,
-    zeugF, rfl⟩
+  ⟨archAbgelehntZeug, zeugF, rfl⟩
 
 end Gabbro.Core.Annahme.Klausel.Wirkung
