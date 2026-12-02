@@ -329,8 +329,8 @@ theorem updateModule_updated (s : ModuleState) (id : Nat) (region : CodeRegion)
       .updated
         ({ s with
           modules := (s.modules.filter (fun entry => entry.id != id)) ++
-            [{ id := id, image := image, authority := ⟨region, true, true⟩,
-              handles := image.newHandles id s.nextId }]
+            [⟨id, image, ⟨region, true, true⟩,
+              image.newHandles id s.nextId⟩]
           grace := s.grace.filter (fun entry => entry.module != id)
           outstanding := (s.outstanding.filter (fun handle => handle.module != id)) ++
             image.newHandles id s.nextId
