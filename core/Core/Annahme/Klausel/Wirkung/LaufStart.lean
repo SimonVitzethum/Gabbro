@@ -100,7 +100,6 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                     | none =>
                         -- refused arguments halt: force substitution then reduce
                         simp only [hargs2]
-                        dsimp only
                         exact vollGut_gleiche hentry_gut rfl rfl rfl rfl
                     | some args2 =>
                         -- result binding check
