@@ -228,15 +228,22 @@ theorem gridDiamond_single_groupBarrier (dispatch : AccelDispatchState)
     · exact hall lane hmOld hgrp
   refine ⟨⟨(gridSetLane lanes i laneA').map
       (gridGroupAdvance dispatch grp), memA⟩, ?_, ?_⟩
-  · have hs1 := GridStep.groupBarrier hex' hall' (rfl :
-      (gridSetLane lanes i laneA').map (gridGroupAdvance dispatch grp) =
-        (gridSetLane lanes i laneA').map (gridGroupAdvance dispatch grp))
+  · have hs1 : GridStep dispatch spaceOf ⟨gridSetLane lanes i laneA', memA⟩
+        ⟨(gridSetLane lanes i laneA').map (gridGroupAdvance dispatch grp),
+          memA⟩
+        (.groupBarrier grp) (groupBarrierEvents (gridSetLane lanes i laneA') grp) :=
+      GridStep.groupBarrier hex' hall' rfl
     rw [hmark] at hs1
     exact hs1
   · have hgetA' : gridGetLane (lanes.map (gridGroupAdvance dispatch grp)) i =
         some laneA := by
       rw [gridGetLane_map, hgetA, Option.map_some, hadvAl]
-    have s2 := GridStep.single hgetA' hstepA
+    have s2 : GridStep dispatch spaceOf
+        ⟨lanes.map (gridGroupAdvance dispatch grp), mem⟩
+        ⟨gridSetLane (lanes.map (gridGroupAdvance dispatch grp)) i laneA',
+          memA⟩
+        (.single i stepA) evsA :=
+      GridStep.single hgetA' hstepA
     have hadvA' : laneA' = gridGroupAdvance dispatch grp laneA' :=
       hadvA.symm
     rw [hadvA'] at s2
@@ -301,15 +308,22 @@ theorem gridDiamond_branch_groupBarrier (dispatch : AccelDispatchState)
     · exact hall lane hmOld hgrp
   refine ⟨⟨(gridSetLane lanes i laneA').map
       (gridGroupAdvance dispatch grp), mem⟩, ?_, ?_⟩
-  · have hs1 := GridStep.groupBarrier hex' hall' (rfl :
-      (gridSetLane lanes i laneA').map (gridGroupAdvance dispatch grp) =
-        (gridSetLane lanes i laneA').map (gridGroupAdvance dispatch grp))
+  · have hs1 : GridStep dispatch spaceOf ⟨gridSetLane lanes i laneA', mem⟩
+        ⟨(gridSetLane lanes i laneA').map (gridGroupAdvance dispatch grp),
+          mem⟩
+        (.groupBarrier grp) (groupBarrierEvents (gridSetLane lanes i laneA') grp) :=
+      GridStep.groupBarrier hex' hall' rfl
     rw [hmark] at hs1
     exact hs1
   · have hgetA' : gridGetLane (lanes.map (gridGroupAdvance dispatch grp)) i =
         some laneA := by
       rw [gridGetLane_map, hgetA, Option.map_some, hadvAl]
-    have s2 := GridStep.branch hgetA' hstepA
+    have s2 : GridStep dispatch spaceOf
+        ⟨lanes.map (gridGroupAdvance dispatch grp), mem⟩
+        ⟨gridSetLane (lanes.map (gridGroupAdvance dispatch grp)) i laneA',
+          mem⟩
+        (.branchStep i) [] :=
+      GridStep.branch hgetA' hstepA
     have hadvA' : laneA' = gridGroupAdvance dispatch grp laneA' :=
       (gridGroupAdvance_outside dispatch grp laneA' houtA).symm
     rw [hadvA'] at s2
