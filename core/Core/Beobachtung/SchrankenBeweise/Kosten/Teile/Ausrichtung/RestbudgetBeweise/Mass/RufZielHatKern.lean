@@ -102,9 +102,10 @@ private theorem declRufe_function {before} (name : Identifier) (ordinary : direc
     (distinct : (parameters.map (fun p => p.name.val)).Nodup)
     (returns : result.isSome = true → body.returns = true)
     (effects : Option (EffectClause before parameters))
+    (vertrag : FnVertrag before parameters)
     (sites : List CallSite) (sub : ∀ site ∈ body.callSites, site ∈ sites) :
     RufeAusQuelle (decl (Decl.function name ordinary parameters result valid decreases body
-      distinct returns effects)).code sites := by
+      distinct returns effects vertrag)).code sites := by
   simp only [decl, Fragment.mitScope_code, Fragment.anhaengen_code, Fragment.einzel_code]
   rw [RufeAusQuelle.append_iff]
   exact ⟨RufeAusQuelle.einfach (by intro n a bi h; cases h) (sites := sites),
@@ -175,9 +176,9 @@ private theorem declRufe {before after} (d : Decl before after) (sites : List Ca
   cases d with
   | constant name ordinary written valid value staticValue fits =>
       exact declRufe_constant before name ordinary written valid value staticValue fits sites
-  | function name ordinary parameters result valid decreases body distinct returns effects _ =>
+  | function name ordinary parameters result valid decreases body distinct returns effects vertrag =>
       exact declRufe_function name ordinary parameters result valid decreases body
-        distinct returns effects sites sub
+        distinct returns effects vertrag sites sub
   | record exported name fields valid distinct =>
       exact declRufe_record before exported name fields valid distinct sites
   | tagged exported name first tail valid distinct =>

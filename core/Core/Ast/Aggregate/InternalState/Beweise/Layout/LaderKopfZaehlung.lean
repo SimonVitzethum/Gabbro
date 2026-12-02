@@ -32,11 +32,11 @@ private theorem definiere_decl_gleich {before after : Scope} (d : Decl before af
   obtain ⟨i0, hskip⟩ := LaderDeclCode.definiere_skip d (m := 0) inside lookup
   subst i
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
+  | function fn ordinary parameters result valid measure body distinct returns effects vertrag =>
       let head := functionInstruction before fn parameters result measure.isSome
         (functionCode result measure body) (declaredEffects effects)
       have headLookup : (decl (Decl.function fn ordinary parameters result valid measure body
-          distinct returns effects : Decl before before)).code[0]? = some head := by
+          distinct returns effects vertrag : Decl before before)).code[0]? = some head := by
         simp only [head, decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
           List.cons_append, List.getElem?_cons_zero]
       have bEq : head = .definiere name ps res g skip m calls eff :=

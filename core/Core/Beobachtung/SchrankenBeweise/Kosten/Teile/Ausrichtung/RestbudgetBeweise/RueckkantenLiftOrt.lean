@@ -35,7 +35,7 @@ theorem declRestProfil_supplyOrtNamed (inner : Option KostenTabelle) (pc : Nat)
     (profile : declRestProfil inner pc continuation tree = some rows) :
     BackPairSupplyOrtNamed (decl tree).code rows := by
   cases htree : tree
-  case function fn ordinary params result valid decreases body distinct returns effects =>
+  case function fn ordinary params result valid decreases body distinct returns effects vertrag =>
       simp only [htree, declRestProfil] at profile
       obtain ⟨functionRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
@@ -54,7 +54,7 @@ theorem declRestProfil_supplyOrtNamed (inner : Option KostenTabelle) (pc : Nat)
           (functionRows.map (fun row => row.map (KostenRestOrt.mk (some fn)))) := by
         exact funktionRestProfil_supplyOrtNamed inner (pc + 1) decreases body fn hfun
       have codeEq : (decl (Decl.function fn ordinary params result valid decreases body
-          distinct returns effects)).code = [header] ++
+          distinct returns effects vertrag)).code = [header] ++
             ((measurePrologue decreases).code ++ (bracedBlock body).code ++ [.rueckVoid]) := by
         simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
           functionCode, header, List.append_assoc]

@@ -39,7 +39,7 @@ private theorem declRestProfil_ersterSlot {before after : Scope} (inner : Option
       declRestProfil inner pc cont d = some rows →
       ∃ place, rows[0]? = some (some place) ∧ place.name = none :=
   match d with
-  | Decl.function name ordinary params result valid decreases body distinct returns effects => by
+  | Decl.function name ordinary params result valid decreases body distinct returns effects vertrag => by
     intro rows profile
     change (funktionRestProfil inner (pc + 1) decreases body).bind
       (fun frows => some (some ⟨none, cont.zahle 1⟩ ::

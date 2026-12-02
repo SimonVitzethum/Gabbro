@@ -158,7 +158,7 @@ private theorem laderEinfach_pc {before after : Scope} (d : Decl before after)
       simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
         List.length_append, List.length_singleton] at len1
       omega
-  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
+  | function fn ordinary parameters result valid measure body distinct returns effects vertrag =>
       exfalso
       have hpos : 0 < (functionCode result measure body).code.length := by
         simp only [functionCode, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
@@ -271,13 +271,13 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
               omega
             rw [outEq]
             exact laderPcUnit_succ u here codeLookup noDef withinCode
-      | function fn ordinary parameters result valid measure body distinct returns effects _ =>
+      | function fn ordinary parameters result valid measure body distinct returns effects vertrag =>
           have headEq : b = functionInstruction sc0 fn parameters result measure.isSome
               (functionCode result measure body) (declaredEffects effects) := by
             have hlen : (LaderDeclCode (Decl.function fn ordinary parameters result valid measure
-                body distinct returns effects : Decl sc0 sc1)).length = 1 := by
+                body distinct returns effects vertrag : Decl sc0 sc1)).length = 1 := by
               have hpos : 0 < (decl (Decl.function fn ordinary parameters result valid measure
-                  body distinct returns effects : Decl sc0 sc1)).code.length := by
+                  body distinct returns effects vertrag : Decl sc0 sc1)).code.length := by
                 simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
                   List.length_cons, List.length_append, List.length_singleton, List.length_nil,
                   Nat.zero_add]
@@ -286,7 +286,7 @@ theorem LaderPcUnit.ziel (u : Ast.Unit) {pc : Nat} (here : LaderPcUnit u pc)
               exact Nat.min_eq_left (by omega)
             have i0 : i = 0 := by omega
             have firstLookup : (decl (Decl.function fn ordinary parameters result valid measure
-                body distinct returns effects : Decl sc0 sc1)).code[0]? =
+                body distinct returns effects vertrag : Decl sc0 sc1)).code[0]? =
                 some (functionInstruction sc0 fn parameters result measure.isSome
                   (functionCode result measure body) (declaredEffects effects)) := by
               simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,

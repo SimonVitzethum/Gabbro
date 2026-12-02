@@ -93,7 +93,7 @@ private theorem declRestProfil_positiv (inner : Option KostenTabelle) (pc : Nat)
     (decl : Decl before after) : ∀ places,
       declRestProfil inner pc continuation decl = some places → OrtePositiv places :=
   match decl with
-  | Decl.function name ordinary parameters result valid decreases body distinct returns effects => by
+  | Decl.function name ordinary parameters result valid decreases body distinct returns effects vertrag => by
       intro places eq
       change (funktionRestProfil inner (pc + 1) decreases body).bind
         (fun (rows : List (Option KostenRestZeile)) => some (some ⟨none, continuation.zahle 1⟩ ::

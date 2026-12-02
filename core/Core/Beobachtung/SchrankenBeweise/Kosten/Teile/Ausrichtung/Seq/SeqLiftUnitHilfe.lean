@@ -63,7 +63,7 @@ theorem declCode_pos_seq (d : Decl before after) : 0 < (decl d).code.length := b
       simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         List.length_append, List.length_cons, List.length_nil]
       omega
-  | function name ordinary params result valid measure body distinct returns effects _ =>
+  | function name ordinary params result valid measure body distinct returns effects vertrag =>
       simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
         List.length_append, List.length_cons, List.length_nil]
       omega
@@ -90,7 +90,7 @@ theorem declCode_pos_seq (d : Decl before after) : 0 < (decl d).code.length := b
 /-- Every declaration pays for at least one tick. -/
 theorem schaetzeDekl_pos_local (d : Decl before after) : 1 ≤ schaetzeDekl d := by
   cases d with
-  | function name ordinary params result valid measure body distinct returns effects _ =>
+  | function name ordinary params result valid measure body distinct returns effects vertrag =>
       simp only [schaetzeDekl, Wirkungsklasse.kostenZeile_kosten]
       exact le_rfl
   | constant name ordinary written valid value static fits =>
@@ -195,7 +195,7 @@ theorem declRestProfil_ersteZeile {before} (inner : Option KostenTabelle) (pc : 
     ∃ n : Nat, 1 ≤ n ∧ n ≤ schaetzeDekl d ∧
       rows[0]? = some (some ⟨none, cont.zahle n⟩) := by
   cases hd : d with
-  | function name ordinary params result valid measure body distinct returns effects _ =>
+  | function name ordinary params result valid measure body distinct returns effects vertrag =>
       simp only [hd, declRestProfil] at profile
       obtain ⟨functionRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
@@ -224,10 +224,10 @@ theorem declRestProfil_ersteZeile {before} (inner : Option KostenTabelle) (pc : 
 /-- A generated function declaration ends with the non-sequential return
     instruction, so no successor row is owed at its last position. -/
 theorem declFunction_letzte_nichtSeq {before} (d : Decl before before)
-    (isFun : ∃ name ordinary params result valid measure body distinct returns effects,
-      d = Decl.function name ordinary params result valid measure body distinct returns effects) :
+    (isFun : ∃ name ordinary params result valid measure body distinct returns effects vertrag,
+      d = Decl.function name ordinary params result valid measure body distinct returns effects vertrag) :
     ∀ b, (decl d).code[(decl d).code.length - 1]? = some b → ¬ sequentialArt b := by
-  obtain ⟨name, ordinary, params, result, valid, measure, body, distinct, returns, effects, rfl⟩ := isFun
+  obtain ⟨name, ordinary, params, result, valid, measure, body, distinct, returns, effects, vertrag, rfl⟩ := isFun
   intro b atLast
   let header := functionInstruction before name params result measure.isSome
     (functionCode result measure body) (declaredEffects effects)
@@ -304,7 +304,7 @@ theorem unitBodyRestProfil_letzteZeile {before} (inner : Option KostenTabelle) (
           intro b last seq
           simp only [unitBody, hrest, Fragment.anhaengen, Fragment.leer, List.append_nil] at last
           cases hd : first with
-          | function fn ordinary params result valid measure body distinct returns effects _ =>
+          | function fn ordinary params result valid measure body distinct returns effects vertrag =>
               have nonseq := declFunction_letzte_nichtSeq first
                   ⟨fn, ordinary, params, result, valid, measure, body, distinct, returns, effects, hd⟩
               exact (nonseq b (by simpa only [hd] using last) seq).elim

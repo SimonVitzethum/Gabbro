@@ -122,7 +122,7 @@ theorem declRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
     (profile : declRestProfil inner pc continuation tree = some rows) :
     RufSupplyKosten (decl tree).code rows suffix (rufOracle (inner.getD [])) := by
   cases htree : tree
-  case function fn ordinary params result valid decreases body distinct returns effects =>
+  case function fn ordinary params result valid decreases body distinct returns effects vertrag =>
       simp only [htree, declRestProfil] at profile
       obtain ⟨functionRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
@@ -139,7 +139,7 @@ theorem declRestProfil_rufSupplyKosten (inner : Option KostenTabelle) (pc : Nat)
         RufSupplyKosten.of_keinRuf rfl headerClean
       have bodyS := funktionRestProfil_rufSupplyKosten inner (pc + 1) decreases body fn suffix hfun
       have codeEq : (decl (Decl.function fn ordinary params result valid decreases body
-          distinct returns effects)).code = [header] ++
+          distinct returns effects vertrag)).code = [header] ++
             ((measurePrologue decreases).code ++ (bracedBlock body).code ++ [.rueckVoid]) := by
         simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
           header, functionCode, List.append_assoc]

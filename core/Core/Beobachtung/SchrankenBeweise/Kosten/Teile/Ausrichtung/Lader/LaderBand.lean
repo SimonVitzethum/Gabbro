@@ -121,13 +121,13 @@ theorem LaderDeclCode.definiere_skip {before' after' : Scope} (d : Decl before' 
   let sc0 : Scope := before'
   let sc1 : Scope := after'
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
+  | function fn ordinary parameters result valid measure body distinct returns effects vertrag =>
       have hlen1 : (LaderDeclCode
-          (Decl.function fn ordinary parameters result valid measure body distinct returns effects
+          (Decl.function fn ordinary parameters result valid measure body distinct returns effects vertrag
             : Decl sc0 sc1)).length = 1 := by
         simp only [LaderDeclCode, List.length_take]
         have hpos : 0 < (decl (Decl.function fn ordinary parameters result valid measure body
-            distinct returns effects : Decl sc0 sc1)).code.length := by
+            distinct returns effects vertrag : Decl sc0 sc1)).code.length := by
           simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
             List.length_cons, List.length_append, List.length_singleton, List.length_nil, Nat.zero_add]
           omega
@@ -136,7 +136,7 @@ theorem LaderDeclCode.definiere_skip {before' after' : Scope} (d : Decl before' 
       have i0 : i = 0 := by omega
       subst i
       have headLookup : (decl (Decl.function fn ordinary parameters result valid measure body
-          distinct returns effects : Decl sc0 sc1)).code[0]? =
+          distinct returns effects vertrag : Decl sc0 sc1)).code[0]? =
           some (functionInstruction sc0 fn parameters result measure.isSome
             (functionCode result measure body) (declaredEffects effects)) := by
         simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,

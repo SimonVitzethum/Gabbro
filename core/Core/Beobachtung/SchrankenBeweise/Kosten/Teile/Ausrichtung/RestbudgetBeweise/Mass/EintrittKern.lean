@@ -31,10 +31,10 @@ private theorem definiere_decl_art {before after : Scope} (d : Decl before after
   obtain ⟨hi0, _⟩ := LaderDeclCode.definiere_skip d (m := 0) inside lookup
   subst i
   cases d with
-  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
+  | function fn ordinary parameters result valid measure body distinct returns effects vertrag =>
       left
       have headLookup : (decl (Decl.function fn ordinary parameters result valid measure body
-          distinct returns effects : Decl before before)).code[0]? =
+          distinct returns effects vertrag : Decl before before)).code[0]? =
           some (functionInstruction before fn parameters result measure.isSome
             (functionCode result measure body) (declaredEffects effects)) := by
         simp only [decl, Fragment.anhaengen, Fragment.einzel, Fragment.mitScope_code,
@@ -126,7 +126,7 @@ private theorem findeKern_step_of_step_done {before middle after} (first : Decl 
     (found : findeKern (.step first (UnitBody.done : UnitBody middle middle)) name = some kern) :
     ∃ kern', findeKern (.step first rest) name = some kern' := by
   cases first with
-  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
+  | function fn ordinary parameters result valid measure body distinct returns effects vertrag =>
       simp only [findeKern] at found
       split at found
       · rename_i eqn
@@ -143,7 +143,7 @@ private theorem findeKern_of_rest {before middle after} (first : Decl before mid
     (found : findeKern rest name = some kern) :
     ∃ kern', findeKern (.step first rest) name = some kern' := by
   cases first with
-  | function fn ordinary parameters result valid measure body distinct returns effects _ =>
+  | function fn ordinary parameters result valid measure body distinct returns effects vertrag =>
       by_cases same : fn.val == name.val
       · simp only [findeKern, same, if_true]
         exact ⟨⟨⟨_, _, body⟩, measure⟩, rfl⟩

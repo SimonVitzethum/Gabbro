@@ -39,10 +39,10 @@ private theorem codeLetzteRufFrei (front : List Befehl) (last : Befehl)
 private theorem declNichtFunktion_ruf_hatNachfolger (d : Decl before after) :
     ∀ i b, (decl d).code[i]? = some b → kostenTaktart b = .ruf → i + 1 < (decl d).code.length := by
   cases d with
-  | function name ordinary params result valid measure body distinct returns effects _ =>
+  | function name ordinary params result valid measure body distinct returns effects vertrag =>
       let header := functionInstruction before name params result measure.isSome
         (functionCode result measure body) (declaredEffects effects)
-      have lastEq : (decl (Decl.function name ordinary params result valid measure body distinct returns effects)).code =
+      have lastEq : (decl (Decl.function name ordinary params result valid measure body distinct returns effects vertrag)).code =
           ([header] ++ (measurePrologue measure).code ++ (bracedBlock body).code) ++ [Befehl.rueckVoid] := by
         simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
           header, functionCode, List.append_assoc]
@@ -97,7 +97,7 @@ theorem declRestProfil_rufSupplyOrt (inner : Option KostenTabelle) (pc : Nat)
     (suffix : List (Option KostenRestOrt)) :
     RufSupplyOrt (decl tree).code rows suffix := by
   cases htree : tree
-  case function fn ordinary params result valid decreases body distinct returns effects =>
+  case function fn ordinary params result valid decreases body distinct returns effects vertrag =>
       simp only [htree, declRestProfil] at profile
       obtain ⟨functionRows, hfun, same⟩ := Option.bind_eq_some_iff.mp profile
       cases same
@@ -116,7 +116,7 @@ theorem declRestProfil_rufSupplyOrt (inner : Option KostenTabelle) (pc : Nat)
           (functionRows.map (fun row => Option.map (KostenRestOrt.mk (some fn)) row)) suffix :=
         funktionRestProfil_rufSupplyOrt inner (pc + 1) decreases body fn hfun suffix
       have codeEq : (decl (Decl.function fn ordinary params result valid decreases body
-          distinct returns effects)).code = [header] ++
+          distinct returns effects vertrag)).code = [header] ++
             ((measurePrologue decreases).code ++ (bracedBlock body).code ++ [.rueckVoid]) := by
         simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel,
           header, functionCode, List.append_assoc]

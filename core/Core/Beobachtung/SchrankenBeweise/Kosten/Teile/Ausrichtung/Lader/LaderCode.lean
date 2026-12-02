@@ -199,8 +199,8 @@ theorem optionCode_keinRuecken (slot : Nat) (value : OptionInitializer scope cou
     a function declaration contributes only the header that skips the body. -/
 def LaderDeclCode (tree : Decl before after) : List Befehl :=
   match tree with
-  | Decl.function name ordinary parameters result valid measure body distinct returns effects =>
-      (decl (Decl.function name ordinary parameters result valid measure body distinct returns effects)).code.take 1
+  | Decl.function name ordinary parameters result valid measure body distinct returns effects vertrag =>
+      (decl (Decl.function name ordinary parameters result valid measure body distinct returns effects vertrag)).code.take 1
   | Decl.asyncFunction args => (decl (Decl.asyncFunction args)).code.take 1
   | _ => (decl tree).code
 
@@ -244,10 +244,10 @@ theorem LaderDeclCode_keinRuecken (tree : Decl before after) :
         intro d h
         simp only [asyncFunctionHeader, Fragment.functionHeader, Rueckkantenbefehl,
           reduceCtorEq, false_or, exists_false] at h)
-  | function name ordinary parameters result valid measure body distinct returns effects _ =>
+  | function name ordinary parameters result valid measure body distinct returns effects vertrag =>
       simp only [LaderDeclCode]
       rw [show (decl (Decl.function name ordinary parameters result valid measure body
-          distinct returns effects : Decl before before)).code.take 1 =
+          distinct returns effects vertrag : Decl before before)).code.take 1 =
         [functionInstruction before name parameters result measure.isSome
           (functionCode result measure body) (declaredEffects effects)] by
         simp only [decl, Fragment.mitScope_code, Fragment.anhaengen, Fragment.einzel]
