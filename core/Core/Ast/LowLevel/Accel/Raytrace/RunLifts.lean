@@ -96,23 +96,15 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
       rw [hunfold] at hmem
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
-      · simp only [Prod.mk.injEq] at hhead
-        have hpre : pre = s := hhead.1
-        have hop : op = head := hhead.2.1
-        have hmid : mid = (rtTraceStep s head).1 := hhead.2.2.1
-        have hout : out = (rtTraceStep s head).2 := hhead.2.2.2
-        rw [hmid, hpre]
-        rw [hout] at hchan
-        rw [hpre, hop] at hGet
-        rw [hop] at hclose
-        rw [hpre] at hclaim hok
-        have hev := rtTraceStep_eval s head (rtTraceStep s head).1
-          (rtTraceStep s head).2 hstep hchan
+      · generalize (rtTraceStep s head).1 = midR
+        generalize (rtTraceStep s head).2 = outR
+        cases hhead
+        have hev := rtTraceStep_eval s head midR outR hstep hchan
         by_cases hAdmF : traceAdmissible s head.tlas = false
         · simp only [evaluateTrace, if_pos hAdmF] at hev
           injection hev with hev
           simp only [Prod.mk.injEq] at hev
-          have hout : (rtTraceStep s head).2 = RtOutcome.elseChannel head.handler := hev.2.symm
+          have hout : outR = RtOutcome.elseChannel head.handler := hev.2.symm
           rw [hout] at hchan
           simp only [RtOutcome.channel, reduceCtorEq] at hchan
           exact False.elim hchan
