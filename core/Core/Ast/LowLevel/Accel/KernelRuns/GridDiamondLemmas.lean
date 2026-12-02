@@ -73,15 +73,18 @@ theorem gridSingleStep_branch_outcome (dispatch : AccelDispatchState)
       rw [← hrest] at haux
       have hs := gridSingleStep_ofAux dispatch spaceOf lane mem _ _ _ _ _
         haux
-      simp only [hside] at hs
+      rw [if_pos hside]
       exact hs
   | false =>
+      have hneg : ¬ perfCondHolds cond lane.state = true := fun heq => by
+        rw [hside] at heq
+        cases heq
       have haux := gridSingleStepAux_restBranchFalse dispatch spaceOf
         lane.id lane.state cond thenB elseB u tail mem hside
       rw [← hrest] at haux
       have hs := gridSingleStep_ofAux dispatch spaceOf lane mem _ _ _ _ _
         haux
-      simp only [hside] at hs
+      rw [if_neg hneg]
       exact hs
 
 /-- Read events only depend on the read buffers. -/
