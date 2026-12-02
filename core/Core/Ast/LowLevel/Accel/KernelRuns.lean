@@ -43,7 +43,7 @@ def ScopedDrfScAussage : Prop :=
 
 theorem scopedDrfSc : ScopedDrfScAussage := by
   refine ⟨?_, scopedRaceRefusal⟩
-  intro E Ort Wert S access hAll a b
+  intro E Ort Wert S access hAll _ a b
   exact scopedHbEmbedding S access hAll a b
 
 private def drfFreeGraph : Graph Bool Nat Nat :=
