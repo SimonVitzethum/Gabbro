@@ -14,6 +14,7 @@ public import Core.Ast.LowLevel.Accel.KernelRuns.GridDiamond
 public import Core.Ast.LowLevel.Accel.KernelRuns.GridDiamondJoints
 public import Core.Ast.LowLevel.Accel.KernelRuns.GridDiamondBranch
 public import Core.Ast.LowLevel.Accel.KernelRuns.GridDiamondBarrier
+public import Core.Ast.LowLevel.Accel.KernelRuns.GridDrfScStrip
 public import Core.Katalog.Rows.Form
 
 @[expose] public section

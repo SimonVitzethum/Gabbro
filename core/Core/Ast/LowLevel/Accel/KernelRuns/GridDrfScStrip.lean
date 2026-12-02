@@ -19,7 +19,7 @@ theorem gridEventsRaceFree_of_subset (l₁ l₂ : List KernelMemEvent)
   intro e₁ hm₁ e₂ hm₂
   exact hfree e₁ (hsub e₁ hm₁) e₂ (hsub e₂ hm₂)
 
-/-- Two event lists over one race-free universe join. -/
+/-- Two event lists under one race-free universe join. -/
 theorem gridEventsRaceFree_append_of_subset (l₁ l₂ U : List KernelMemEvent)
     (hfree : gridEventsRaceFree U)
     (hsub₁ : ∀ e ∈ l₁, e ∈ U) (hsub₂ : ∀ e ∈ l₂, e ∈ U) :
@@ -34,6 +34,51 @@ theorem gridEventsRaceFree_append_of_subset (l₁ l₂ U : List KernelMemEvent)
     · exact hsub₁ e₂ h
     · exact hsub₂ e₂ h
   exact hfree e₁ hmem₁ e₂ hmem₂
+
+/-- Clean universe for the induction step: dropping the head event block of
+    the run preserves race freedom. -/
+theorem gridStrip_clean {A : List KernelMemEvent} {lbl₂ : GridStepLabel}
+    {evsB : List KernelMemEvent}
+    {rest : List (GridStepLabel × List KernelMemEvent)}
+    (hclean : gridEventsRaceFree
+      (A ++ gridRunEvents ((lbl₂, evsB) :: rest))) :
+    gridEventsRaceFree (A ++ gridRunEvents rest) := by
+  refine gridEventsRaceFree_append_of_subset _ _ _ hclean
+    (fun e hm => List.mem_append.mpr (Or.inl hm)) ?_
+  intro e hm
+  show e ∈ A ++ (evsB ++ gridRunEvents rest)
+  exact List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inr hm)))
+
+/-- The commuted run stays inside the original event set. -/
+theorem gridStrip_rSub {A : List KernelMemEvent} {lbl₂ : GridStepLabel}
+    {evsB : List KernelMemEvent}
+    {r' rest : List (GridStepLabel × List KernelMemEvent)}
+    (hsub : ∀ e ∈ gridRunEvents r', e ∈ A ++ gridRunEvents rest) :
+    ∀ e ∈ gridRunEvents ((lbl₂, evsB) :: r'),
+      e ∈ A ++ gridRunEvents ((lbl₂, evsB) :: rest) := by
+  intro e hm
+  simp only [gridRunEvents] at hm ⊢
+  rcases List.mem_append.mp hm with h | h
+  · exact List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inl h)))
+  · have hm' := hsub e h
+    simp only [gridRunEvents] at hm' ⊢
+    rcases List.mem_append.mp hm' with hA | hT
+    · exact List.mem_append.mpr (Or.inl hA)
+    · exact List.mem_append.mpr (Or.inr hT)
+
+/-- The closing steps stay inside the original event set. -/
+theorem gridStrip_sSub {A : List KernelMemEvent} {lbl₂ : GridStepLabel}
+    {evsB : List KernelMemEvent}
+    {s' rest : List (GridStepLabel × List KernelMemEvent)}
+    (hsub : ∀ e ∈ gridRunEvents s', e ∈ A ++ gridRunEvents rest) :
+    ∀ e ∈ gridRunEvents s',
+      e ∈ A ++ gridRunEvents ((lbl₂, evsB) :: rest) := by
+  intro e hm
+  have hm' := hsub e hm
+  simp only [gridRunEvents] at hm' ⊢
+  rcases List.mem_append.mp hm' with hA | hT
+  · exact List.mem_append.mpr (Or.inl hA)
+  · exact List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inr hT)))
 
 /-- A single step commutes past a whole run when their joint events are
     race-free: the strip lemma. Both the commuted run and the closing step
@@ -114,25 +159,8 @@ theorem gridStrip (dispatch : AccelDispatchState)
                     (fun e hm => List.mem_append.mpr (Or.inl hm)) hsubT
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ _ hstepA' hdistMid hcleanIH
-                refine ⟨fin', _, _, ?_, ?_, ?_, ?_⟩
-                · exact GridRun.step hstepB' hR'
-                · exact hS'
-                · intro e hm
-                  simp only [gridRunEvents] at hm ⊢
-                  rcases List.mem_append.mp hm with h | h
-                  · exact List.mem_append.mpr (Or.inr
-                      (List.mem_append.mpr (Or.inl h)))
-                  · have hm' := hsubR' e h
-                    simp only [gridRunEvents] at hm' ⊢
-                    rcases List.mem_append.mp hm' with hA | hT
-                    · exact List.mem_append.mpr (Or.inl hA)
-                    · exact List.mem_append.mpr (Or.inr hT)
-                · intro e hm
-                  have hm' := hsubS' e hm
-                  simp only [gridRunEvents] at hm' ⊢
-                  rcases List.mem_append.mp hm' with hA | hT
-                  · exact List.mem_append.mpr (Or.inl hA)
-                  · exact List.mem_append.mpr (Or.inr hT)
+                exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
+                  gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
           | @branch iB laneB laneB' memB hgetB hstepB =>
               by_cases heq : iA = iB
               · subst heq
@@ -148,82 +176,29 @@ theorem gridStrip (dispatch : AccelDispatchState)
                 rw [hLane] at hrestA
                 rw [hrestA] at hrestB
                 cases hrestB
-              · have hcleanIH : gridEventsRaceFree
-                    (evsA ++ gridRunEvents rest) :=
-                  gridEventsRaceFree_append_of_subset _ _
-                    (evsA ++ gridRunEvents
-                      ((.branchStep iB, evsB) :: rest)) hclean
-                    (fun e hm => List.mem_append.mpr (Or.inl hm))
-                    (by intro e hm
-                        simp only [gridRunEvents]
-                        exact List.mem_append.mpr (Or.inr
-                          (List.mem_append.mpr (Or.inr hm))))
+              · have hcleanIH := gridStrip_clean hclean
                 obtain ⟨midJ, hstepB', hstepA'⟩ :=
-                  gridDiamond_single_branch dispatch spaceOf g.lanes g.mem
-                    iA iB heq laneA laneB laneA' laneB' stepA evsA evsB
-                    memA memB hgetA hstepB
+                  gridDiamond_single_branch dispatch spaceOf g.lanes
+                    g.mem iA iB heq laneA laneB laneA' laneB' stepA evsA
+                    evsB memA memB hgetA hgetB hstepA hstepB
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ _ hstepA' hdistMid hcleanIH
-                refine ⟨fin', _, _, ?_, ?_, ?_, ?_⟩
-                · exact GridRun.step hstepB' hR'
-                · exact hS'
-                · intro e hm
-                  simp only [gridRunEvents] at hm ⊢
-                  rcases List.mem_append.mp hm with h | h
-                  · exact List.mem_append.mpr (Or.inr
-                      (List.mem_append.mpr (Or.inl h)))
-                  · have hm' := hsubR' e h
-                    simp only [gridRunEvents] at hm' ⊢
-                    rcases List.mem_append.mp hm' with hA | hT
-                    · exact List.mem_append.mpr (Or.inl hA)
-                    · exact List.mem_append.mpr (Or.inr hT)
-                · intro e hm
-                  have hm' := hsubS' e hm
-                  simp only [gridRunEvents] at hm' ⊢
-                  rcases List.mem_append.mp hm' with hA | hT
-                  · exact List.mem_append.mpr (Or.inl hA)
-                  · exact List.mem_append.mpr (Or.inr hT)
+                exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
+                  gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
           | @groupBarrier grp lanes' hex hall heq =>
               by_cases hgrp : laneA.id.group = grp
               · exact (gridStep_single_groupBarrier_impossible dispatch
                   spaceOf g.lanes g.mem iA grp laneA laneA' stepA evsA
                   memA hgetA hstepA hgrp hall).elim
-              · have hcleanIH : gridEventsRaceFree
-                    (evsA ++ gridRunEvents rest) :=
-                  gridEventsRaceFree_append_of_subset _ _
-                    (evsA ++ gridRunEvents
-                      ((.groupBarrier grp,
-                        groupBarrierEvents g.lanes grp) :: rest)) hclean
-                    (fun e hm => List.mem_append.mpr (Or.inl hm))
-                    (by intro e hm
-                        simp only [gridRunEvents]
-                        exact List.mem_append.mpr (Or.inr
-                          (List.mem_append.mpr (Or.inr hm))))
+              · have hcleanIH := gridStrip_clean hclean
                 obtain ⟨midJ, hstepB', hstepA'⟩ :=
                   gridDiamond_single_groupBarrier dispatch spaceOf
                     g.lanes g.mem iA grp laneA laneA' stepA evsA memA
                     hgetA hstepA hgrp hex hall
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ _ hstepA' hdistMid hcleanIH
-                refine ⟨fin', _, _, ?_, ?_, ?_, ?_⟩
-                · exact GridRun.step hstepB' hR'
-                · exact hS'
-                · intro e hm
-                  simp only [gridRunEvents] at hm ⊢
-                  rcases List.mem_append.mp hm with h | h
-                  · exact List.mem_append.mpr (Or.inr
-                      (List.mem_append.mpr (Or.inl h)))
-                  · have hm' := hsubR' e h
-                    simp only [gridRunEvents] at hm' ⊢
-                    rcases List.mem_append.mp hm' with hA | hT
-                    · exact List.mem_append.mpr (Or.inl hA)
-                    · exact List.mem_append.mpr (Or.inr hT)
-                · intro e hm
-                  have hm' := hsubS' e hm
-                  simp only [gridRunEvents] at hm' ⊢
-                  rcases List.mem_append.mp hm' with hA | hT
-                  · exact List.mem_append.mpr (Or.inl hA)
-                  · exact List.mem_append.mpr (Or.inr hT)
+                exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
+                  gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
           | @gridBarrier lanes' hex hall heq =>
               exact (gridStep_single_gridBarrier_impossible dispatch
                 spaceOf g.lanes g.mem iA laneA laneA' stepA evsA memA
@@ -238,48 +213,22 @@ theorem gridStrip (dispatch : AccelDispatchState)
                   rfl
                 obtain ⟨condA, thenA, elseA, uA, tailA, hrestA⟩ :=
                   gridSingleStep_branch_rest dispatch spaceOf laneA g.mem
-                    laneA' evsA memA hstepA
+                    laneA' [] memA hstepA
                 obtain ⟨instrB, uB, tailB, hrestB, hwaitB⟩ :=
                   gridSingleStep_some_op dispatch spaceOf laneB g.mem
                     laneB' stepB evsB memB hstepB
                 rw [hLane] at hrestA
                 rw [hrestA] at hrestB
                 cases hrestB
-              · have hcleanIH : gridEventsRaceFree
-                    (evsA ++ gridRunEvents rest) :=
-                  gridEventsRaceFree_append_of_subset _ _
-                    (evsA ++ gridRunEvents
-                      ((.single iB stepB, evsB) :: rest)) hclean
-                    (fun e hm => List.mem_append.mpr (Or.inl hm))
-                    (by intro e hm
-                        simp only [gridRunEvents]
-                        exact List.mem_append.mpr (Or.inr
-                          (List.mem_append.mpr (Or.inr hm))))
+              · have hcleanIH := gridStrip_clean hclean
                 obtain ⟨midJ, hstepB', hstepA'⟩ :=
-                  gridDiamond_branch_single dispatch spaceOf g.lanes g.mem
-                    iA iB heq laneA laneB laneA' laneB' stepB evsA evsB
-                    memA memB hgetA hstepB
+                  gridDiamond_branch_single dispatch spaceOf g.lanes
+                    g.mem iA iB heq laneA laneB laneA' laneB' stepB
+                    [] evsB memA memB hgetA hgetB hstepA hstepB
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ _ hstepA' hdistMid hcleanIH
-                refine ⟨fin', _, _, ?_, ?_, ?_, ?_⟩
-                · exact GridRun.step hstepB' hR'
-                · exact hS'
-                · intro e hm
-                  simp only [gridRunEvents] at hm ⊢
-                  rcases List.mem_append.mp hm with h | h
-                  · exact List.mem_append.mpr (Or.inr
-                      (List.mem_append.mpr (Or.inl h)))
-                  · have hm' := hsubR' e h
-                    simp only [gridRunEvents] at hm' ⊢
-                    rcases List.mem_append.mp hm' with hA | hT
-                    · exact List.mem_append.mpr (Or.inl hA)
-                    · exact List.mem_append.mpr (Or.inr hT)
-                · intro e hm
-                  have hm' := hsubS' e hm
-                  simp only [gridRunEvents] at hm' ⊢
-                  rcases List.mem_append.mp hm' with hA | hT
-                  · exact List.mem_append.mpr (Or.inl hA)
-                  · exact List.mem_append.mpr (Or.inr hT)
+                exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
+                  gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
           | @branch iB laneB laneB' memB hgetB hstepB =>
               by_cases heq : iA = iB
               · subst heq
@@ -297,85 +246,32 @@ theorem gridStrip (dispatch : AccelDispatchState)
                 · intro e hm
                   simp only [gridRunEvents] at hm
                   cases hm
-              · obtain ⟨midJ, hstepB', hstepA'⟩ :=
-                  gridDiamond_branch_branch dispatch spaceOf g.lanes g.mem
-                    iA iB heq laneA laneB laneA' laneB' evsA evsB memA
-                    memB hgetA hgetB hstepA hstepB
-                have hcleanIH : gridEventsRaceFree
-                    (evsA ++ gridRunEvents rest) :=
-                  gridEventsRaceFree_append_of_subset _ _
-                    (evsA ++ gridRunEvents
-                      ((.branchStep iB, evsB) :: rest)) hclean
-                    (fun e hm => List.mem_append.mpr (Or.inl hm))
-                    (by intro e hm
-                        simp only [gridRunEvents]
-                        exact List.mem_append.mpr (Or.inr
-                          (List.mem_append.mpr (Or.inr hm))))
+              · have hcleanIH := gridStrip_clean hclean
+                obtain ⟨midJ, hstepB', hstepA'⟩ :=
+                  gridDiamond_branch_branch dispatch spaceOf g.lanes
+                    g.mem iA iB heq laneA laneB laneA' laneB' [] evsB
+                    memA memB hgetA hgetB hstepA hstepB
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ _ hstepA' hdistMid hcleanIH
-                refine ⟨fin', _, _, ?_, ?_, ?_, ?_⟩
-                · exact GridRun.step hstepB' hR'
-                · exact hS'
-                · intro e hm
-                  simp only [gridRunEvents] at hm ⊢
-                  rcases List.mem_append.mp hm with h | h
-                  · exact List.mem_append.mpr (Or.inr
-                      (List.mem_append.mpr (Or.inl h)))
-                  · have hm' := hsubR' e h
-                    simp only [gridRunEvents] at hm' ⊢
-                    rcases List.mem_append.mp hm' with hA | hT
-                    · exact List.mem_append.mpr (Or.inl hA)
-                    · exact List.mem_append.mpr (Or.inr hT)
-                · intro e hm
-                  have hm' := hsubS' e hm
-                  simp only [gridRunEvents] at hm' ⊢
-                  rcases List.mem_append.mp hm' with hA | hT
-                  · exact List.mem_append.mpr (Or.inl hA)
-                  · exact List.mem_append.mpr (Or.inr hT)
+                exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
+                  gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
           | @groupBarrier grp lanes' hex hall heq =>
               by_cases hgrp : laneA.id.group = grp
               · exact (gridStep_branch_groupBarrier_impossible dispatch
-                  spaceOf g.lanes g.mem iA grp laneA laneA' evsA memA
+                  spaceOf g.lanes g.mem iA grp laneA laneA' [] memA
                   hgetA hstepA hgrp hall).elim
-              · obtain ⟨midJ, hstepB', hstepA'⟩ :=
+              · have hcleanIH := gridStrip_clean hclean
+                obtain ⟨midJ, hstepB', hstepA'⟩ :=
                   gridDiamond_branch_groupBarrier dispatch spaceOf
-                    g.lanes g.mem iA grp laneA laneA' evsA memA hgetA
-                    hstepA hgrp hex hall
-                have hcleanIH : gridEventsRaceFree
-                    (evsA ++ gridRunEvents rest) :=
-                  gridEventsRaceFree_append_of_subset _ _
-                    (evsA ++ gridRunEvents
-                      ((.groupBarrier grp,
-                        groupBarrierEvents g.lanes grp) :: rest)) hclean
-                    (fun e hm => List.mem_append.mpr (Or.inl hm))
-                    (by intro e hm
-                        simp only [gridRunEvents]
-                        exact List.mem_append.mpr (Or.inr
-                          (List.mem_append.mpr (Or.inr hm))))
+                    g.lanes g.mem iA grp laneA laneA' hgetA hstepA
+                    hgrp hex hall
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ _ hstepA' hdistMid hcleanIH
-                refine ⟨fin', _, _, ?_, ?_, ?_, ?_⟩
-                · exact GridRun.step hstepB' hR'
-                · exact hS'
-                · intro e hm
-                  simp only [gridRunEvents] at hm ⊢
-                  rcases List.mem_append.mp hm with h | h
-                  · exact List.mem_append.mpr (Or.inr
-                      (List.mem_append.mpr (Or.inl h)))
-                  · have hm' := hsubR' e h
-                    simp only [gridRunEvents] at hm' ⊢
-                    rcases List.mem_append.mp hm' with hA | hT
-                    · exact List.mem_append.mpr (Or.inl hA)
-                    · exact List.mem_append.mpr (Or.inr hT)
-                · intro e hm
-                  have hm' := hsubS' e hm
-                  simp only [gridRunEvents] at hm' ⊢
-                  rcases List.mem_append.mp hm' with hA | hT
-                  · exact List.mem_append.mpr (Or.inl hA)
-                  · exact List.mem_append.mpr (Or.inr hT)
+                exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
+                  gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
           | @gridBarrier lanes' hex hall heq =>
               exact (gridStep_branch_gridBarrier_impossible dispatch
-                spaceOf g.lanes g.mem iA laneA laneA' evsA memA hgetA
+                spaceOf g.lanes g.mem iA laneA laneA' [] memA hgetA
                 hstepA hall).elim
       | @groupBarrier grp lanes' hex hall heq =>
           cases h₂ with
@@ -384,119 +280,54 @@ theorem gridStrip (dispatch : AccelDispatchState)
               · exact (gridStep_single_groupBarrier_impossible dispatch
                   spaceOf g.lanes g.mem iB grp laneB laneB' stepB evsB
                   memB hgetB hstepB hgrp hall).elim
-              · have hcleanIH : gridEventsRaceFree
-                    (groupBarrierEvents g.lanes grp ++ gridRunEvents rest) :=
-                  gridEventsRaceFree_append_of_subset _ _
-                    (groupBarrierEvents g.lanes grp ++ gridRunEvents rest)
-                    hclean
-                    (fun e hm => List.mem_append.mpr (Or.inl hm))
-                    (by intro e hm
-                        simp only [gridRunEvents] at hm ⊢
-                        exact List.mem_append.mpr (Or.inr hm))
+              · have hcleanIH := gridStrip_clean hclean
                 obtain ⟨midJ, hstepB', hstepA'⟩ :=
                   gridDiamond_single_groupBarrier dispatch spaceOf
                     g.lanes g.mem iB grp laneB laneB' stepB evsB memB
                     hgetB hstepB hgrp hex hall
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ _ hstepB' hdistMid hcleanIH
-                refine ⟨fin', _, _, ?_, ?_, ?_, ?_⟩
-                · exact GridRun.step hstepA' hR'
-                · exact hS'
-                · intro e hm
-                  simp only [gridRunEvents] at hm ⊢
-                  rcases List.mem_append.mp hm with h | h
-                  · exact hsubR' _ h
-                  · exact hsubS' _ h
-                · intro e hm
-                  have hm' := hsubS' e hm
-                  simp only [gridRunEvents] at hm ⊢
-                  exact hm'
+                exact ⟨fin', _, _, GridRun.step hstepA' hR', hS',
+                  gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
           | @branch iB laneB laneB' memB hgetB hstepB =>
               by_cases hgrp : laneB.id.group = grp
               · exact (gridStep_branch_groupBarrier_impossible dispatch
                   spaceOf g.lanes g.mem iB grp laneB laneB' evsB memB
                   hgetB hstepB hgrp hall).elim
-              · have hcleanIH : gridEventsRaceFree
-                    (groupBarrierEvents g.lanes grp ++ gridRunEvents rest) :=
-                  gridEventsRaceFree_append_of_subset _ _
-                    (groupBarrierEvents g.lanes grp ++ gridRunEvents rest)
-                    hclean
-                    (fun e hm => List.mem_append.mpr (Or.inl hm))
-                    (by intro e hm
-                        simp only [gridRunEvents] at hm ⊢
-                        exact List.mem_append.mpr (Or.inr hm))
+              · have hcleanIH := gridStrip_clean hclean
                 obtain ⟨midJ, hstepB', hstepA'⟩ :=
                   gridDiamond_branch_groupBarrier dispatch spaceOf
-                    g.lanes g.mem iB grp laneB laneB' evsB memB hgetB
-                    hstepB hgrp hex hall
+                    g.lanes g.mem iB grp laneB laneB' hgetB hstepB
+                    hgrp hex hall
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ _ hstepB' hdistMid hcleanIH
-                refine ⟨fin', _, _, ?_, ?_, ?_, ?_⟩
-                · exact GridRun.step hstepA' hR'
-                · exact hS'
-                · intro e hm
-                  simp only [gridRunEvents] at hm ⊢
-                  rcases List.mem_append.mp hm with h | h
-                  · exact hsubR' _ h
-                  · exact hsubS' _ h
-                · intro e hm
-                  have hm' := hsubS' e hm
-                  simp only [gridRunEvents] at hm ⊢
-                  exact hm'
-          | @groupBarrier grp' lanes'' hex' hall' heq =>
-              by_cases heq' : grp = grp'
+                exact ⟨fin', _, _, GridRun.step hstepA' hR', hS',
+                  gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
+          | @groupBarrier grp₂ lanes₂ hex₂ hall₂ heq₂ =>
+              by_cases heq' : grp = grp₂
               · subst heq'
-                have hdet := gridStep_det_groupBarrier g.lanes g.mem grp
-                  lanes' lanes'' heq hex
-                rw [hdet.1] at htail
+                have hdet := gridStep_det_groupBarrier dispatch g.lanes
+                  g.mem grp lanes' lanes₂ heq heq₂
+                rw [hdet.1.symm] at htail
                 refine ⟨fin, _, [], htail, GridRun.done fin, ?_, ?_⟩
                 · intro e hm
                   simp only [gridRunEvents] at hm ⊢
-                  exact List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inr hm)))
+                  exact List.mem_append.mpr
+                    (Or.inr (List.mem_append.mpr (Or.inr hm)))
                 · intro e hm
                   simp only [gridRunEvents] at hm
                   cases hm
-              · have hne : grp ≠ grp' := fun heq'' => heq' (heq''.symm ▸ rfl)
-                have hsubT : ∀ e ∈ gridRunEvents rest,
-                    e ∈ groupBarrierEvents g.lanes grp ++ gridRunEvents
-                      ((.groupBarrier grp',
-                        groupBarrierEvents g.lanes grp') :: rest) := by
-                  intro e hm
-                  simp only [gridRunEvents]
-                  exact List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inr hm)))
-                have hcleanIH : gridEventsRaceFree
-                    (groupBarrierEvents g.lanes grp ++ gridRunEvents rest) :=
-                  gridEventsRaceFree_append_of_subset _ _
-                    (groupBarrierEvents g.lanes grp ++ gridRunEvents
-                      ((.groupBarrier grp', groupBarrierEvents g.lanes grp') :: rest)) hclean
-                    (fun e hm => List.mem_append.mpr (Or.inl hm)) hsubT
+              · have hcleanIH := gridStrip_clean hclean
                 obtain ⟨midJ, hstepB', hstepA'⟩ :=
                   gridDiamond_groupBarrier_groupBarrier dispatch spaceOf
-                    g.lanes g.mem grp grp' hne hex hall hex' hall'
+                    g.lanes g.mem grp grp₂ heq' hex hall hex₂ hall₂
                 obtain ⟨fin', r', s', hR', hS', hsubR', hsubS'⟩ :=
                   ih _ _ _ _ hstepA' hdistMid hcleanIH
-                refine ⟨fin', _, _, ?_, ?_, ?_, ?_⟩
-                · exact GridRun.step hstepB' hR'
-                · exact hS'
-                · intro e hm
-                  simp only [gridRunEvents] at hm ⊢
-                  rcases List.mem_append.mp hm with h | h
-                  · exact List.mem_append.mpr (Or.inr
-                      (List.mem_append.mpr (Or.inl h)))
-                  · have hm' := hsubR' e h
-                    simp only [gridRunEvents] at hm' ⊢
-                    rcases List.mem_append.mp hm' with hA | hT
-                    · exact List.mem_append.mpr (Or.inl hA)
-                    · exact List.mem_append.mpr (Or.inr hT)
-                · intro e hm
-                  have hm' := hsubS' e hm
-                  simp only [gridRunEvents] at hm' ⊢
-                  rcases List.mem_append.mp hm' with hA | hT
-                  · exact List.mem_append.mpr (Or.inl hA)
-                  · exact List.mem_append.mpr (Or.inr hT)
-          | @gridBarrier lanes' hex hall heq =>
-              exact (gridStep_groupBarrier_gridBarrier_impossible
-                dispatch spaceOf g.lanes grp hex hall).elim
+                exact ⟨fin', _, _, GridRun.step hstepB' hR', hS',
+                  gridStrip_rSub hsubR', gridStrip_sSub hsubS'⟩
+          | @gridBarrier lanes₂ hex₂ hall₂ heq₂ =>
+              exact (gridStep_groupBarrier_gridBarrier_impossible g.lanes
+                grp hex hall₂).elim
       | @gridBarrier lanes' hex hall heq =>
           cases h₂ with
           | @single iB laneB laneB' stepB evsB memB hgetB hstepB =>
@@ -507,42 +338,18 @@ theorem gridStrip (dispatch : AccelDispatchState)
               exact (gridStep_branch_gridBarrier_impossible dispatch
                 spaceOf g.lanes g.mem iB laneB laneB' evsB memB hgetB
                 hstepB hall).elim
-          | @groupBarrier grp' lanes'' hex' hall' heq =>
-              exact (gridStep_groupBarrier_gridBarrier_impossible
-                dispatch spaceOf g.lanes grp' hex' hall).elim
-          | @gridBarrier lanes'' hex' hall' heq =>
-              subst heq
-              subst heq'
-              exact ⟨fin, _, [], htail, GridRun.done fin, ?_, ?_⟩
-              · intro e hm
-                simp only [gridRunEvents] at hm ⊢
-                exact List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inr hm)))
-              · intro e hm
-                simp only [gridRunEvents] at hm
-                cases hm
-
-end Gabbro.Core.Ast.LowLevel.AccelRuns
-      | @gridBarrier lanes' hex hall heq =>
-          cases h₂ with
-          | @single iB laneB laneB' stepB evsB memB hgetB hstepB =>
-              exact (gridStep_single_gridBarrier_impossible dispatch
-                spaceOf g.lanes memB iB laneB laneB' stepB evsB memB
-                hgetB hstepB hall).elim
-          | @branch iB laneB laneB' memB hgetB hstepB =>
-              exact (gridStep_branch_gridBarrier_impossible dispatch
-                spaceOf g.lanes memB iB laneB laneB' evsB memB hgetB
-                hstepB hall).elim
-          | @groupBarrier grp' lanes'' hex' hall' heq =>
-              exact (gridStep_groupBarrier_gridBarrier_impossible
-                dispatch spaceOf g.lanes grp' hex' hall).elim
-          | @gridBarrier lanes'' hex' hall' heq =>
-              have hdet := gridStep_det_gridBarrier lanes g.mem lanes'
-                lanes'' heq hex
-              rw [hdet.1] at htail
+          | @groupBarrier grp₂ lanes₂ hex₂ hall₂ heq₂ =>
+              exact (gridStep_groupBarrier_gridBarrier_impossible g.lanes
+                grp₂ hex₂ hall).elim
+          | @gridBarrier lanes₂ hex₂ hall₂ heq₂ =>
+              have hdet := gridStep_det_gridBarrier dispatch g.lanes
+                g.mem lanes' lanes₂ heq heq₂
+              rw [hdet.1.symm] at htail
               refine ⟨fin, _, [], htail, GridRun.done fin, ?_, ?_⟩
               · intro e hm
                 simp only [gridRunEvents] at hm ⊢
-                exact List.mem_append.mpr (Or.inr (List.mem_append.mpr (Or.inr hm)))
+                exact List.mem_append.mpr
+                  (Or.inr (List.mem_append.mpr (Or.inr hm)))
               · intro e hm
                 simp only [gridRunEvents] at hm
                 cases hm

@@ -56,7 +56,8 @@ theorem gridStep_det_branch (dispatch : AccelDispatchState)
   exact ⟨rfl, rfl, rfl⟩
 
 /-- Two group releases of one group agree. -/
-theorem gridStep_det_groupBarrier (lanes : List GridLane) (mem : Nat → Nat)
+theorem gridStep_det_groupBarrier (dispatch : AccelDispatchState)
+    (lanes : List GridLane) (mem : Nat → Nat)
     (grp : Nat) (lanesA lanesB : List GridLane) :
     lanesA = lanes.map (gridGroupAdvance dispatch grp) →
     lanesB = lanes.map (gridGroupAdvance dispatch grp) →
@@ -67,7 +68,8 @@ theorem gridStep_det_groupBarrier (lanes : List GridLane) (mem : Nat → Nat)
   exact ⟨heq, rfl⟩
 
 /-- Two device releases agree. -/
-theorem gridStep_det_gridBarrier (lanes : List GridLane) (mem : Nat → Nat)
+theorem gridStep_det_gridBarrier (dispatch : AccelDispatchState)
+    (lanes : List GridLane) (mem : Nat → Nat)
     (lanesA lanesB : List GridLane) :
     lanesA = lanes.map (gridDeviceAdvance dispatch) →
     lanesB = lanes.map (gridDeviceAdvance dispatch) →
