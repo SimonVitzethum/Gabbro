@@ -17,7 +17,7 @@
 module
 
 public import Core.Sicherheit.Lauf
-public import Core.Sicherheit.Ankunft
+public import Core.Sicherheit.Legs.Ankunft
 
 @[expose] public section
 
