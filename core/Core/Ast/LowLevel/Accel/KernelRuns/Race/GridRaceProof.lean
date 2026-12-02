@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Accel.KernelRuns.GridRaceConflict
+public import Core.Ast.LowLevel.Accel.KernelRuns.Race.GridRaceConflict
 
 @[expose] public section
 

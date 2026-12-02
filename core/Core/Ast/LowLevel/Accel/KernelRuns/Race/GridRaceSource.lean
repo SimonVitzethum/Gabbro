@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Accel.KernelRuns.GridRaceSound
+public import Core.Ast.LowLevel.Accel.KernelRuns.Race.GridRaceSound
 
 @[expose] public section
 

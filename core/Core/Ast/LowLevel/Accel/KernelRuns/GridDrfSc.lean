@@ -1,7 +1,7 @@
 module
 
 public import Core.Ast.LowLevel.Accel.KernelRuns.GridDrfScStrip
-public import Core.Ast.LowLevel.Accel.KernelRuns.GridRaceChecked
+public import Core.Ast.LowLevel.Accel.KernelRuns.Race.GridRaceChecked
 public import Core.Ast.LowLevel.Accel.PerfCells.Checker
 public import Core.Ast.LowLevel.Accel.PerfCells.Kernels
 

@@ -1,6 +1,6 @@
 module
 
-public import Core.Ast.LowLevel.Accel.KernelRuns.GridRaceEvents
+public import Core.Ast.LowLevel.Accel.KernelRuns.Race.GridRaceEvents
 
 @[expose] public section
 
