@@ -126,7 +126,7 @@ theorem sepWitness_genuine : GenuineTrace sepWitnessSteps := by
   simp only [sepWitnessSteps, List.mem_cons, List.not_mem_nil, or_false] at hmem
   rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · simp only [sepWitnessLoad, GenuineStep]
-    exact ⟨by decide, rfl, by decide, by decide, rfl⟩
+    exact ⟨by decide, by decide, by decide, by decide, by decide⟩
   · exact True.intro
   · exact True.intro
   · exact True.intro
