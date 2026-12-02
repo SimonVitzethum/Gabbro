@@ -95,15 +95,36 @@ theorem acting_starte {code : List Befehl} {tab : List (Identifier × Nat × Nat
                     have hfind2 : Funktion.finde entry.funktionen name = some target := by
                       rw [hentry_fg]
                       exact hfind
+                    -- entry is fully good (record update preserves everything)
+                    have hentry_gut : RahmenVollGut code tab haupt entry := by
+                      obtain ⟨epc, efn, est⟩ := hentry_comp
+                      exact vollGut_gleiche hg epc efn est hentry_fg
                     -- ruf arguments (runtime values may refuse)
                     cases hargs2 : entry.rufArgumente 0 target.parameter target.parameter with
                     | none =>
-                        dsimp only
-                        -- show halt and preserve
-                        sorry
+                        -- refused arguments halt
+                        have hruf_halt : entry.ruf name target.parameter target.result =
+                            entry.halt (.ungueltigerRuf name) := by
+                          simp only [Rahmen.ruf, hfind2, hargs2]
+                        have hpc_eq : (entry.ruf name target.parameter target.result).pc =
+                            entry.pc := by rw [hruf_halt]; rfl
+                        have hfn_eq : (entry.ruf name target.parameter target.result).funktion =
+                            entry.funktion := by rw [hruf_halt]; rfl
+                        have hst_eq : (entry.ruf name target.parameter target.result).fortsetzungen =
+                            entry.fortsetzungen := by rw [hruf_halt]; rfl
+                        have hfg_eq : (entry.ruf name target.parameter target.result).funktionen =
+                            entry.funktionen := by rw [hruf_halt]; rfl
+                        exact vollGut_gleiche hentry_gut hpc_eq hfn_eq hst_eq hfg_eq
                     | some args2 =>
                         dsimp only
-                        sorry
+                        -- result binding check
+                        cases hbindres : target.result with
+                        | none =>
+                            dsimp only
+                            sorry
+                        | some declared =>
+                            dsimp only
+                            sorry
         | some bad =>
             dsimp only
             exact halt_erhalt _ _ rfl
