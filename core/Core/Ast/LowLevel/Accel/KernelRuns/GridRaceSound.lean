@@ -18,18 +18,13 @@ open Gabbro.Core.Katalog
 theorem perfBodyRaceFree_writes (body : PerfBody) :
     perfBodyRaceFree body = true → perfBodyWrites body = [] := by
   intro h
-  have hne : (perfBodyWrites body = []) ≠ false := by
-    intro hfalse
-    have hdec : perfBodyRaceFree body = false := by
-      simp only [perfBodyRaceFree, hfalse, decide_false]
-    rw [hdec] at h
-    cases h
   cases hw : perfBodyWrites body with
   | nil => rfl
   | cons x xs =>
-      exfalso
-      apply hne
-      simp [hw]
+      have hfalse : perfBodyRaceFree body = false := by
+        simp only [perfBodyRaceFree, hw, decide_false]
+      rw [hfalse] at h
+      cases h
 
 theorem perfOpWrites_eq_nil_of_bodyWrites_op (instr : PerfCellInstruction)
     (rest : PerfBody) :
