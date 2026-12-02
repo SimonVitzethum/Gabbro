@@ -99,24 +99,29 @@ theorem rtDepthBound_run : RtDepthBoundRunAussage := by
       · cases hhead
         have hev := rtTraceStep_eval s head (rtTraceStep s head).1
           (rtTraceStep s head).2 hstep hchan
-        by_cases hAdmF : traceAdmissible s head.tlas = false
-        · simp only [evaluateTrace, if_pos hAdmF] at hev
-          injection hev with hev
-          simp only [Prod.mk.injEq] at hev
-          have hout : (rtTraceStep s head).2 = RtOutcome.elseChannel head.handler := hev.2.symm
-          rw [hout] at hchan
-          simp only [RtOutcome.channel, reduceCtorEq] at hchan
-          exact False.elim hchan
-        · simp only [evaluateTrace, if_neg hAdmF, hGet, hclose,
-            hBody] at hev
-          cases hex : executeHit s head.geom body true head.result
-            head.handler with
-          | none =>
-              simp only [hex, reduceCtorEq] at hev
-              exact False.elim hev
-            | some res =>
+        cases hAdm : traceAdmissible s head.tlas with
+        | false =>
+            simp only [evaluateTrace, eq_self_iff_true, hAdm,
+              if_true] at hev
+            injection hev with hev
+            simp only [Prod.mk.injEq] at hev
+            have hout : (rtTraceStep s head).2 = RtOutcome.elseChannel
+              head.handler := hev.2.symm
+            rw [hout] at hchan
+            simp only [RtOutcome.channel, reduceCtorEq] at hchan
+            exact False.elim hchan
+        | true =>
+            have hCond : (traceAdmissible s head.tlas = false) = False := by
+              simp only [hAdm, reduceCtorEq]
+            simp only [evaluateTrace, hCond, if_false, hGet, hclose,
+              hBody] at hev
+            cases hex : executeHit s head.geom body true head.result
+              head.handler with
+            | none =>
+                simp only [reduceCtorEq] at hev
+                exact False.elim hev
+              | some res =>
                 rcases res with ⟨mid', out'⟩
-                simp only [hex] at hev
                 cases hch : out'.channel with
                 | some _ =>
                     simp only [hch] at hev
