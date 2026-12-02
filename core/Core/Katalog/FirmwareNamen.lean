@@ -31,6 +31,67 @@ theorem FirmwareZeile.name_injective : Function.Injective FirmwareZeile.name := 
   intro a b same
   cases a <;> cases b <;> simp only [FirmwareZeile.name, String.reduceEq] at same ⊢
 
+/-- Neutral ABI description: the surface name the declaration spells and the trap form
+    the caller uses. The name is the name of the ABI description of the selected row;
+    the elaboration resolves it against the row data (`firmwareAbi`), an unknown name
+    is refused. A new architecture is a new row of this data, never a new constructor;
+    the former ABI names remain as the known row names. -/
+def DienstAbi.name (abi : DienstAbi) : String :=
+  if abi.aufrufForm = 0 then "bios_int"
+  else if abi.aufrufForm = 1 then "uefi_x64"
+  else if abi.aufrufForm = 2 then "uefi_aapcs"
+  else if abi.aufrufForm = 3 then "psci_smc"
+  else if abi.aufrufForm = 4 then "sbi_ecall"
+  else String.ofList ("abi_".toList ++ List.replicate abi.aufrufForm 'x')
+
+theorem DienstAbi.name_injective : Function.Injective DienstAbi.name := by
+  intro a b same
+  obtain ⟨a⟩ := a
+  obtain ⟨b⟩ := b
+  by_cases ha : a < 5
+  · by_cases hb : b < 5
+    · interval_cases a <;> interval_cases b <;>
+        simp only [DienstAbi.name] at same ⊢ <;>
+        first | rfl | exact absurd same (by decide)
+    · have hb0 : b ≠ 0 := by omega
+      have hb1 : b ≠ 1 := by omega
+      have hb2 : b ≠ 2 := by omega
+      have hb3 : b ≠ 3 := by omega
+      have hb4 : b ≠ 4 := by omega
+      interval_cases a <;>
+        simp only [DienstAbi.name, hb0, hb1, hb2, hb3, hb4] at same <;>
+        have hlist := congrArg String.toList same <;>
+        simp only [String.toList_ofList] at hlist <;>
+        have hhead := congrArg List.head? hlist <;>
+        exact absurd (Option.some.inj hhead) (by decide)
+  · have ha0 : a ≠ 0 := by omega
+    have ha1 : a ≠ 1 := by omega
+    have ha2 : a ≠ 2 := by omega
+    have ha3 : a ≠ 3 := by omega
+    have ha4 : a ≠ 4 := by omega
+    by_cases hb : b < 5
+    · interval_cases b <;>
+        simp only [DienstAbi.name, ha0, ha1, ha2, ha3, ha4] at same <;>
+        have hlist := congrArg String.toList same <;>
+        simp only [String.toList_ofList] at hlist <;>
+        have hhead := congrArg List.head? hlist <;>
+        exact absurd (Option.some.inj hhead) (by decide)
+    · have hb0 : b ≠ 0 := by omega
+      have hb1 : b ≠ 1 := by omega
+      have hb2 : b ≠ 2 := by omega
+      have hb3 : b ≠ 3 := by omega
+      have hb4 : b ≠ 4 := by omega
+      simp only [DienstAbi.name, ha0, ha1, ha2, ha3, ha4, hb0, hb1, hb2, hb3, hb4] at same
+      have hlist := congrArg String.toList same
+      simp only [String.toList_ofList] at hlist
+      have hlen := congrArg List.length hlist
+      simp only [List.length_append, List.length_replicate] at hlen
+      have h4 : "abi_".toList.length = 4 := rfl
+      simp only [h4] at hlen
+      have hab : a = b := by omega
+      cases hab
+      rfl
+
 def FirmwareZeile.zugelassen (row : FirmwareZeile) (k : Katalog) (abi : DienstAbi) : Prop :=
   k.enthaelt (.endpoint row.endpunkt) ∧ k.plattform.firmwareAbi row.endpunkt = some abi
 

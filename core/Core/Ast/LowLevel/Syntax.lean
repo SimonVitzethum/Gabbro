@@ -26,7 +26,7 @@ inductive Tree : Form → Type where
   | regionAddress (region : Identifier) : Tree .regionAddress
   /-- `r.view as T`, which borrows a normal region under the checked layout of `T`. -/
   | view (region : Identifier) (type : WrittenType) : Tree .view
-  /-- `environment name abi N = catalogue ROW;`, with no contract in the source tree. -/
+  /-- `environment name abi ABI = catalogue ROW;`, with no contract in the source tree. -/
   | environment (name : Identifier) (abi : DienstAbi) (row : FirmwareZeile) : Tree .environment
 
 def printFirmwareRow : FirmwareZeile → PrintedToken
@@ -35,14 +35,56 @@ def printFirmwareRow : FirmwareZeile → PrintedToken
   | .psci => lowWord 'p' "sci"
   | .sbi => lowWord 's' "bi"
 
-/-- The call mechanism spells as its trap-form number: the row is neutral data,
-    so its spelling is a number, never an architecture name. -/
+/-- Every `x` tail is a valid name part, so the unknown ABI word spells. -/
+theorem replicate_x_namePart (n : Nat) : ∀ c ∈ List.replicate n 'x', isNamePart c := by
+  induction n with
+  | zero => intro c mem; simp only [List.replicate_zero, List.not_mem_nil] at mem
+  | succ n ih =>
+    intro c mem
+    simp only [List.replicate_succ, List.mem_cons] at mem
+    cases mem with
+    | inl eq => subst eq; decide
+    | inr mem => exact ih c mem
+
+/-- The unknown ABI word spells `abi_` followed by `n` `x` characters. -/
+def unbekanntAbiWort (n : Nat) : PrintedToken :=
+  word 'a' ("bi_".toList ++ List.replicate n 'x') (by decide) (by
+    intro c mem
+    cases List.mem_append.mp mem with
+    | inl h =>
+      simp only [List.mem_cons, List.not_mem_nil] at h
+      rcases h with rfl | rfl | rfl
+      · decide
+      · decide
+      · decide
+    | inr h => exact replicate_x_namePart n c h)
+
+/-- The ABI description spells as its name: a known row name for the five pinned
+    rows, `abi_…` for any other trap form. The name is the name of the ABI
+    description of the selected row. -/
 def printFirmwareAbi (abi : DienstAbi) : PrintedToken :=
-  printInteger abi.aufrufForm
+  if abi.aufrufForm = 0 then lowWord 'b' "ios_int"
+  else if abi.aufrufForm = 1 then lowWord 'u' "efi_x64"
+  else if abi.aufrufForm = 2 then lowWord 'u' "efi_aapcs"
+  else if abi.aufrufForm = 3 then lowWord 'p' "sci_smc"
+  else if abi.aufrufForm = 4 then lowWord 's' "bi_ecall"
+  else unbekanntAbiWort abi.aufrufForm
+
+theorem printFirmwareAbi_value (abi : DienstAbi) :
+    (printFirmwareAbi abi).value = keyword abi.name := by
+  obtain ⟨n⟩ := abi
+  unfold printFirmwareAbi DienstAbi.name
+  match n with
+  | 0 => rfl
+  | 1 => rfl
+  | 2 => rfl
+  | 3 => rfl
+  | 4 => rfl
+  | n + 5 => rfl
 
 def environmentTokens (name : Identifier) (abi : DienstAbi) (row : FirmwareZeile)
     (secret : Bool := false) : List Token :=
-  [keyword "environment", .word name.val, keyword "abi", .natural abi.aufrufForm,
+  [keyword "environment", .word name.val, keyword "abi", keyword abi.name,
     assignment, keyword "catalogue", keyword row.name] ++
     (if secret then [.punctuation ['@'], keyword "secret", semicolon] else [semicolon])
 
@@ -56,7 +98,9 @@ theorem printEnvironment_tokens (name : Identifier) (abi : DienstAbi) (row : Fir
     (secret : Bool) :
     (printEnvironment name abi row secret).map PrintedToken.value =
       environmentTokens name abi row secret := by
-  cases row <;> cases secret <;> rfl
+  cases row <;> cases secret <;>
+    simp only [printEnvironment, environmentTokens, List.map_append, List.map_cons,
+      List.map_nil, printFirmwareAbi_value]
 
 def Tree.printPieces : Tree form → List PrintedToken
   | .addressType space => space.printPieces
