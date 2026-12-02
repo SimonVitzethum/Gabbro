@@ -22,7 +22,8 @@ theorem perfBodyRaceFree_writes (body : PerfBody) :
   | nil => rfl
   | cons x xs =>
       have hfalse : perfBodyRaceFree body = false := by
-        simp only [perfBodyRaceFree, hw, decide_false]
+        simp only [perfBodyRaceFree, hw]
+        rfl
       rw [hfalse] at h
       cases h
 
