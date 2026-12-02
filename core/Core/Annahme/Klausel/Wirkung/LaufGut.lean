@@ -183,7 +183,6 @@ theorem auswerten_starte_funktionen {frame : Rahmen} {name : Identifier}
     {live : Nat → Bool} :
     (Befehl.auswerten (.starte name) frame live).funktionen = frame.funktionen := by
   simp only [Befehl.auswerten]
-  dsimp only
   by_cases hnod : (frame.funktionen.map fun f => f.name.val).Nodup
   · simp only [hnod, Bool.not_true, if_false]
     cases hrek : frame.funktionen.find? (fun f =>
@@ -269,8 +268,9 @@ theorem koerper_find {code : List Befehl} {tab : List (Identifier × Nat × Nat)
       start ≤ (s.lokal c).pc ∧ (s.lokal c).pc < start + len := by
   obtain ⟨f', start, len, hfind, hlo, hhi⟩ := hgut.2.1 f hfn
   have hmem : (f', start, len) ∈ tab := List.mem_of_find?_eq_some hfind
-  have hpred : (fun e => decide (e.1.val = f.val)) (f', start, len) = true :=
-    List.find?_some (p := fun e => decide (e.1.val = f.val)) hfind
+  have hpred : (fun e : Identifier × Nat × Nat => decide (e.1.val = f.val))
+      (f', start, len) = true :=
+    List.find?_some (p := fun e : Identifier × Nat × Nat => decide (e.1.val = f.val)) hfind
   have hval : (f', start, len).1.val = f.val := decide_eq_true_eq.mp hpred
   have hfind2 : tab.find? (fun e => decide (e.1.val = f.val)) = some (f', start, len) :=
     tab_find_hit hnodup hmem hval
