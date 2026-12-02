@@ -410,7 +410,7 @@ theorem needsAtCall_erfuellbar :
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
     obtain rfl := hp
     obtain rfl := hq
-    exact List.not_mem_nil _
+    exact List.not_mem_nil
   · intro j hj
     have hfv : fVForm beispielFormel.body = [0] := rfl
     rw [hfv] at hj
