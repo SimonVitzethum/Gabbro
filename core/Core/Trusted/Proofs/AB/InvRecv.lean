@@ -1,0 +1,132 @@
+module
+
+public import Core.Trusted.Proofs.AB.InvHeld
+
+/-
+  What A's receipts say about the answers of the reading: the newest answer to a question that a context
+  received before a point is the last answer step to that context with that question before the point, and
+  none exists when A finds none. And an answer the context received is found by `answerIndex` among the events
+  read so far.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-- The receipts a step records. -/
+def stepRecv : Step → List (Ctx × Msg)
+  | .recv c m => [(c, m)]
+  | _ => []
+
+theorem apply_received (s : State) (r : Step) : (Step.apply s r).received = s.received ++ stepRecv r := by
+  cases r <;> first | rfl | exact (List.append_nil _).symm
+
+theorem newest_recv_match (s : State) (c : Ctx) (m : Msg) (q : Nat) (hq : m.qid = q) :
+    newestReceived (Step.apply s (.recv c m)) c q = some m := by
+  unfold newestReceived
+  rw [apply_received, List.filter_append]
+  have hf : List.filter (fun p : Ctx × Msg => decide (p.1 = c ∧ p.2.qid = q)) (stepRecv (.recv c m)) = [(c, m)] := by
+    show List.filter (fun p : Ctx × Msg => decide (p.1 = c ∧ p.2.qid = q)) [(c, m)] = [(c, m)]
+    have hd : decide ((c, m).1 = c ∧ (c, m).2.qid = q) = true := decide_eq_true ⟨rfl, hq⟩
+    rw [List.filter_cons_of_pos (p := fun p : Ctx × Msg => decide (p.1 = c ∧ p.2.qid = q)) (a := (c, m)) hd]
+    rfl
+  rw [hf, List.getLast?_concat]
+  rfl
+
+theorem newest_other (s : State) (r : Step) (c : Ctx) (q : Nat) (h : ∀ m, r = .recv c m → m.qid ≠ q) :
+    newestReceived (Step.apply s r) c q = newestReceived s c q := by
+  unfold newestReceived
+  rw [apply_received, List.filter_append]
+  have hf : List.filter (fun p : Ctx × Msg => decide (p.1 = c ∧ p.2.qid = q)) (stepRecv r) = [] := by
+    cases r with
+    | recv c0 m0 =>
+      show List.filter (fun p : Ctx × Msg => decide (p.1 = c ∧ p.2.qid = q)) [(c0, m0)] = []
+      have hn : ¬ (c0 = c ∧ m0.qid = q) := fun ⟨hc, hq⟩ => by subst hc; exact h m0 rfl hq
+      have hd : ¬ decide ((c0, m0).1 = c ∧ (c0, m0).2.qid = q) = true := by
+        rw [decide_eq_false hn]
+        exact Bool.false_ne_true
+      rw [List.filter_cons_of_neg (p := fun p : Ctx × Msg => decide (p.1 = c ∧ p.2.qid = q)) (a := (c0, m0)) hd]
+      rfl
+    | _ => rfl
+  rw [hf, List.append_nil]
+
+/-- What the newest receipt says about the answer steps before `τ`. -/
+def RecvFacts (run : Run) (τ : Nat) (c : Ctx) (q : Nat) : Option Msg → Prop
+  | none => ∀ j m', j < τ → run[j]? = some (.recv c m') → m'.qid ≠ q
+  | some m => m.qid = q ∧ ∃ j, j < τ ∧ run[j]? = some (.recv c m) ∧
+      ∀ j' m', j' < τ → run[j']? = some (.recv c m') → m'.qid = q → j' ≤ j
+
+/-- The newest receipt A finds is the last answer step to the context with the question. -/
+theorem recv_facts (dom : Ctx → Domain) (run : Run) :
+    ∀ τ, τ ≤ run.length → ∀ c q, RecvFacts run τ c q (newestReceived ((State.empty dom).after (run.take τ)) c q) := by
+  intro τ
+  induction τ with
+  | zero => intro _ c q j m' hj; omega
+  | succ τ ih =>
+    intro hτ c q
+    have hl : τ < run.length := by omega
+    rw [after_succ _ run hl]
+    by_cases hm : ∃ m0, run[τ] = .recv c m0 ∧ m0.qid = q
+    · obtain ⟨m0, hr, hq⟩ := hm
+      rw [hr, newest_recv_match _ c m0 q hq]
+      refine ⟨hq, τ, by omega, by rw [List.getElem?_eq_getElem hl, hr], fun j' m' hj' _ _ => by omega⟩
+    · have hno : ∀ m, run[τ] = .recv c m → m.qid ≠ q := fun m hr hq => hm ⟨m, hr, hq⟩
+      rw [newest_other _ _ c q hno]
+      have hold := ih (by omega) c q
+      have hτr : ∀ m', run[τ]? = some (.recv c m') → m'.qid ≠ q := by
+        intro m' h
+        rw [List.getElem?_eq_getElem hl] at h
+        exact hno m' (Option.some.inj h)
+      cases hn : newestReceived ((State.empty dom).after (run.take τ)) c q with
+      | none =>
+        rw [hn] at hold
+        intro j m' hj h
+        by_cases hjτ : j = τ
+        · subst hjτ
+          exact hτr m' h
+        · exact hold j m' (by omega) h
+      | some m =>
+        rw [hn] at hold
+        obtain ⟨hq, j, hj, hrj, hmax⟩ := hold
+        refine ⟨hq, j, by omega, hrj, fun j' m' hj' h hq' => ?_⟩
+        by_cases hjτ : j' = τ
+        · subst hjτ
+          exact absurd hq' (hτr m' h)
+        · exact hmax j' m' (by omega) h hq'
+
+/-- An answer the context received is found among the events read so far. -/
+theorem answerIndex_some {evs : List Ev} {c : Ctx} {m : Msg} {j : Nat}
+    (hj : evs[j]? = some (.recv c (toMessage m))) :
+    ∃ k, answerIndex evs c m = some k ∧ evs[k]? = some (.recv c (toMessage m)) := by
+  cases h : answerIndex evs c m with
+  | none =>
+    exfalso
+    unfold answerIndex at h
+    have hjl : j < evs.length := (List.getElem?_eq_some_iff.mp hj).1
+    have hno := List.find?_eq_none.mp h j (by rw [List.mem_reverse, List.mem_range]; exact hjl)
+    apply hno
+    rw [hj]
+    dsimp only
+    rw [decide_eq_true rfl, decide_eq_true rfl]
+    rfl
+  | some k =>
+    unfold answerIndex at h
+    have hp := List.find?_some h
+    refine ⟨k, rfl, ?_⟩
+    cases hk : evs[k]? with
+    | none =>
+      rw [hk] at hp
+      cases hp
+    | some e =>
+      rw [hk] at hp
+      cases e with
+      | recv c' m' =>
+        dsimp only at hp
+        obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp hp
+        rw [decide_eq_true_iff.mp h1, decide_eq_true_iff.mp h2]
+      | _ => cases hp
+
+end Gabbro.Core.AB
