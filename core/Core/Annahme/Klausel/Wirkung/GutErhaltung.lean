@@ -264,28 +264,9 @@ theorem struktur_fakten {code : List Befehl} {haupt : Identifier}
     (hhaupt : starteZiel code = some haupt)
     (htab : parseStruktur code 0 (code.length + 1) = some tab)
     (hstruct : strukturGeprueft code = true) : StrukturFakten code tab haupt := by
-  unfold strukturGeprueft at hstruct
-  cases hsz : starteZiel code with
-  | none =>
-      rw [hhaupt] at hsz
-      exact nomatch hsz
-  | some hauptS =>
-      cases htab2 : parseStruktur code 0 (code.length + 1) with
-      | none =>
-          rw [htab] at htab2
-          exact nomatch htab2
-      | some tabS =>
-          have e1 : hauptS = haupt := Option.some.inj (hsz.symm.trans hhaupt)
-          have e2 : tabS = tab := Option.some.inj (htab2.symm.trans htab)
-          rw [e1] at hsz
-          rw [e2] at htab2
-          rw [hsz, htab2] at hstruct
-          change ((((tab.all fun e => (koerperVon code e.1).all geradlinig) &&
-            endetMitRueckkehr code && blaetterRein code haupt &&
-            hauptNichtSelbst code haupt && eindeutigeNamen code) : Bool) = true) at hstruct
-          simp only [Bool.and_eq_true] at hstruct
-          obtain ⟨hcode, hende, hblaetter, hselbst, hnamen⟩ := hstruct
-          refine ⟨htab, hhaupt, ?_, ?_, ?_, ?_, ?_⟩
+  simp only [strukturGeprueft, hhaupt, htab, Bool.and_eq_true] at hstruct
+  obtain ⟨hcode, hende, hblaetter, hselbst, hnamen⟩ := hstruct
+  refine ⟨htab, hhaupt, ?_, ?_, ?_, ?_, ?_⟩
           · intro e he
             exact (List.all_eq_true.mp hcode) e he
           · intro e he
