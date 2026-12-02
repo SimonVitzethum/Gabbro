@@ -12,7 +12,7 @@ structure SourceReference where
   locator : String
 
 /-- The milestones that admit the inventoried forms into the model. -/
-inductive OwningStep where
+inductive OwningPart where
   | m6
   | m6f
   | m6l
@@ -26,6 +26,6 @@ structure SurfaceForm where
   key : String
   description : String
   reference : SourceReference
-  step : OwningStep
+  step : OwningPart
 
 end Gabbro.Core.Inventory

@@ -78,6 +78,28 @@ public meta def trustedBaseLimit : Nat := 10000
 private meta def lineCount (input : String) : Nat :=
   (input.splitOn "\n").length - (if input.endsWith "\n" then 1 else 0)
 
+/-- The words that name a state or a step of a machine. -/
+private meta def stateWords : List String :=
+  ["Step", "Steps", "Schritt", "Schritte", "State", "Zustand", "Run", "Runs", "Lauf", "Laeufe", "Reaches",
+   "ReachesBy", "Erreichbar"]
+
+/-- The last component of the name a source line declares, if it declares one. -/
+private meta def declaredName? (line : String) : Option String :=
+  let ws := (line.splitOn " ").filter (· ≠ "")
+  let ws := ws.dropWhile fun w => w.startsWith "@[" || w == "private" || w == "protected" ||
+    w == "noncomputable" || w == "public" || w == "partial"
+  match ws with
+  | kw :: name :: _ =>
+    if ["inductive", "structure", "class", "def", "abbrev"].contains kw then
+      some ((name.splitOn ".").getLast?.getD name)
+    else none
+  | _ => none
+
+/-- Only the base machines and libAB define states and steps: every change of state of the language
+    happens on A, on B or in a libAB program running on them. -/
+private meta def mayDefineState (m : Name) : Bool :=
+  (`Core.Trusted).isPrefixOf m || (`Core.Katalog.Rows.LibAB).isPrefixOf m
+
 /-- Checks module headers, line counts, package import boundaries and reachability from Core, including
     private source imports. It runs whenever Lean elaborates Core.lean. Lake may reuse the root's artifact
     when an orphan is the only filesystem change, so that case requires a fresh root elaboration. -/
@@ -91,6 +113,11 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
     let lines := (source.input.splitOn "\n").length - (if source.input.endsWith "\n" then 1 else 0)
     if lines >= 500 then
       errors := errors.push s!"{source.path} has {lines} lines (must be below 500)"
+    unless mayDefineState source.moduleName do
+      for line in source.input.splitOn "\n" do
+        if let some n := declaredName? line then
+          if stateWords.any (n.endsWith ·) then
+            errors := errors.push s!"{source.path} declares {n}: states and steps live only on A, B and libAB"
     for imp in source.header.imports do
       unless allowedImport imp.module do
         errors := errors.push s!"{source.moduleName} imports {imp.module}, outside the package boundary"
