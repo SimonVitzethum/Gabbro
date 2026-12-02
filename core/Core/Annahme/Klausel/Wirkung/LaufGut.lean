@@ -184,7 +184,7 @@ theorem auswerten_starte_funktionen {frame : Rahmen} {name : Identifier}
     (Befehl.auswerten (.starte name) frame live).funktionen = frame.funktionen := by
   simp only [Befehl.auswerten]
   by_cases hnod : (frame.funktionen.map fun f => f.name.val).Nodup
-  · simp only [hnod, Bool.not_true, if_false]
+  · simp only [hnod, not_true, if_false]
     cases hrek : frame.funktionen.find? (fun f =>
         !f.misstAbstieg && Funktion.rekursiv frame.funktionen f) with
     | none =>
@@ -212,7 +212,7 @@ theorem auswerten_starte_funktionen {frame : Rahmen} {name : Identifier}
             dsimp only
     | some f =>
         dsimp only
-  · simp only [hnod, Bool.not_false, if_true]
+  · simp only [hnod, not_false, if_true]
 
 /-- A top-level head is a definition, a start or the end. -/
 theorem topKopf_form {code : List Befehl} {tab : List (Identifier × Nat × Nat)}
