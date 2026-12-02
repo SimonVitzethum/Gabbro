@@ -87,9 +87,11 @@ theorem allSteps_cons {P : State → Step → Prop} (s : State) (r : Step) (rs :
     | succ k => exact h k st hk
 
 /-- What a step of a running context of the program may be, as the state before it determines: never an
-    answer or a crash, and a join only of an ended context. -/
+    answer or a crash, a join only of an ended context, and an access that reads from a write reads from the
+    write `readsFrom` names. -/
 def ProgStep (s : State) : Step → Prop
   | .join _ c' => s.ended c' = true
+  | .access _ _ ev _ _ => ∀ k, ev.rf = some k → readsFrom s ev.loc = some k
   | .recv .. => False
   | .crash => False
   | _ => True
@@ -104,6 +106,9 @@ theorem exec_progStep {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : I
     (h : Exec hw s c l d i (some r) l') : ProgStep s r := by
   cases h with
   | join _ hj => exact hj
+  | load => exact fun _ hk => hk
+  | swap => exact fun _ hk => hk
+  | store => exact fun _ hk => by cases hk
   | _ => exact True.intro
 
 /-- A code run reaches the reference state of the steps it emits, and each of them has its origin. -/

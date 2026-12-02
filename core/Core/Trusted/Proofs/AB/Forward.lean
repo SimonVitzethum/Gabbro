@@ -19,9 +19,8 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 theorem accessIndex_lt {evs : List Ev} {k i : Nat} (h : accessIndex evs k = some i) : i < evs.length := by
-  unfold accessIndex at h
   have hm := List.mem_of_getElem? h
-  rw [List.mem_filter, List.mem_range] at hm
+  rw [accessIndices, List.mem_filter, List.mem_range] at hm
   exact hm.1
 
 /-- A read of the reading names an event read before it. -/
