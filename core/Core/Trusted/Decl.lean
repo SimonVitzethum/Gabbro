@@ -28,7 +28,7 @@ structure Decl where
   /-- The declared recovery invariant: it must hold of the durable contents whenever a crash can come. -/
   recover : (Loc → Nat) → Bool
   /-- The contexts that are outside parties (other software, peers, devices outside the image). The
-      machine must let them act arbitrarily (`Realization.outsideFree`). -/
+      machines let them act arbitrarily (`OutsideStep` in A, `ExecutionOf` in B). -/
   outside : Ctx → Bool
   /-- The highest label each outside party may receive, by a send or by a handle granted to it. -/
   clearance : Ctx → Nat

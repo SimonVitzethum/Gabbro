@@ -34,7 +34,7 @@ def waitAdversary (u₀ : CSys) : Adversary := fun h => (none, lastState u₀ h)
 
 theorem waitAdversary_valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
     (waitAdversary u₀).Valid code decl hw u₀ :=
-  fun _ _ _ => ⟨fun h => (nomatch h), Or.inr ⟨rfl, rfl⟩⟩
+  fun _ _ _ => ⟨fun h => (nomatch h), fun _ _ h => (nomatch h), fun _ _ _ _ h => (nomatch h), Or.inr ⟨rfl, rfl⟩⟩
 
 open Classical in
 /-- The probabilistic guarantees can fail: context `0` has not ended after no step with probability one,
