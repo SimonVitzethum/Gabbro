@@ -63,6 +63,10 @@ public import Core.Trusted.Proofs.AB.Run.Theorem
 public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
 public import Core.Katalog.Rows.LibAB.Link
 public import Core.Katalog.Rows.LibAB.Devices
+public import Core.Katalog.Rows.LibAB.Protocol
+public import Core.Katalog.Rows.LibAB.Protocols.Io
+public import Core.Katalog.Rows.LibAB.Protocols.Platform
+public import Core.Katalog.Rows.LibAB.Protocols.Units
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryLayout
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryWX
 public import Core.Trusted.Proofs.Ideal.IdealNonVacuous
