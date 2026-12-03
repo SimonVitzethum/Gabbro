@@ -19,36 +19,36 @@ open Gabbro.Core.Axiomatic
 
 /-- The size of a cell from its one allocation among the events. -/
 theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
-    ∀ (evs : List Ev) (a : Nat) (c o lb pu du : Nat) (k : CellKind),
-      evs[a]? = some (.alloc c h.base sz h.gen o lb k pu du) →
-      (∀ i c' sz' o' lb' k' pu' du', evs[i]? = some (.alloc c' h.base sz' h.gen o' lb' k' pu' du') → i = a) →
+    ∀ (evs : List Ev) (a : Nat) (c o lb pu du : Nat) (k : CellKind) (ly : (Nat → Option (Nat × Nat))),
+      evs[a]? = some (.alloc c h.base sz h.gen o lb k pu du ly) →
+      (∀ i c' sz' o' lb' k' pu' du' ly', evs[i]? = some (.alloc c' h.base sz' h.gen o' lb' k' pu' du' ly') → i = a) →
       cellSizeIn evs h = some sz := by
   intro evs
   induction evs with
-  | nil => intro a _ _ _ _ _ _ ha; cases ha
+  | nil => intro a _ _ _ _ _ _ _ ha; cases ha
   | cons x xs ih =>
-    intro a c o lb pu du k ha huniq
+    intro a c o lb pu du k ly ha huniq
     unfold cellSizeIn
     rw [List.findSome?_cons]
     cases a with
     | zero =>
-      have hx : x = .alloc c h.base sz h.gen o lb k pu du := Option.some.inj ha
+      have hx : x = .alloc c h.base sz h.gen o lb k pu du ly := Option.some.inj ha
       subst hx
-      have hs : allocSize h (.alloc c h.base sz h.gen o lb k pu du) = some sz := if_pos ⟨rfl, rfl⟩
+      have hs : allocSize h (.alloc c h.base sz h.gen o lb k pu du ly) = some sz := if_pos ⟨rfl, rfl⟩
       rw [hs]
     | succ a =>
       have hx : allocSize h x = none := by
         cases x with
-        | alloc c' b' s' g' o' l' k' p' d' =>
+        | alloc c' b' s' g' o' l' k' p' d' y' =>
           show (if b' = h.base ∧ g' = h.gen then some s' else none) = none
           rw [if_neg]
           rintro ⟨hb, hg⟩
           subst hb hg
-          exact absurd (huniq 0 c' s' o' l' k' p' d' rfl) (by omega)
+          exact absurd (huniq 0 c' s' o' l' k' p' d' y' rfl) (by omega)
         | _ => rfl
       rw [hx]
-      exact ih a c o lb pu du k ha fun i c' sz' o' lb' k' pu' du' hi =>
-        by have := huniq (i + 1) c' sz' o' lb' k' pu' du' hi; omega
+      exact ih a c o lb pu du k ly ha fun i c' sz' o' lb' k' pu' du' ly' hi =>
+        by have := huniq (i + 1) c' sz' o' lb' k' pu' du' ly' hi; omega
 
 /-- The extent of the cell of a usable handle among the events read so far is the extent A uses. -/
 theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤ run.length) {c : Ctx} {via : Cap}
@@ -63,10 +63,10 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
     rfl
   rw [hcap]
   have ha' : (readRun (State.empty dom) [] (run.take n))[a]? =
-      some (.alloc c' (toHandle via).base cell.size (toHandle via).gen o cell.label k p du) := by
+      some (.alloc c' (toHandle via).base cell.size (toHandle via).gen o cell.label k p du cell.layout) := by
     rw [← reading_get_prefix (State.empty dom) run han hn, ha, ← hgen]
     rfl
-  refine cellSizeIn_of_unique _ a c' o cell.label p du k ha' fun i c₂ sz' o' lb' k' pu' du' hi => ?_
+  refine cellSizeIn_of_unique _ a c' o cell.label p du k cell.layout ha' fun i c₂ sz' o' lb' k' pu' du' ly' hi => ?_
   have hil : i < n := by
     have := (List.getElem?_eq_some_iff.mp hi).1
     rwa [readRun_take_length (State.empty dom) run hn] at this
@@ -74,7 +74,7 @@ theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤
   by_cases hia : i = a
   · exact hia
   · exact (reading_freshGen (State.empty dom) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
-      k' k pu' p du' du hia hi (by show (readRun (State.empty dom) [] run)[a]? = _; rw [ha, hgen])).elim
+      k' k pu' p du' du ly' cell.layout hia hi (by show (readRun (State.empty dom) [] run)[a]? = _; rw [ha, hgen])).elim
 
 /-- At every point of a memory-safe run of A the words and their durable contents follow the updates of the
     reading. -/

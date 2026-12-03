@@ -89,10 +89,10 @@ theorem runCurrent_cryptohygiene : CryptoHygiene runCurrent := by
     · cases heq
     · cases heq
       have ha0 := runCurrent_allocAt n 0 size 0 owner label CellKind.key purpose hcr
-      obtain ⟨c, dur, hev⟩ := hcr
+      obtain ⟨c, dur, _, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runCurrent.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
       rw [eA0] at hev
       cases hev
   · intro i c key nonce purpose algo d hcr

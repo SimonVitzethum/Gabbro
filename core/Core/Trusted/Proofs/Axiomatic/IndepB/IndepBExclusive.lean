@@ -54,7 +54,7 @@ theorem xEx_noSw : ∀ i j, ¬ Sw xEx i j := by
   · have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xEx_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -70,7 +70,7 @@ theorem xEx_wf : xEx.WellFormed := ofList_wellFormed _ _ xEx_noSw
 theorem xEx_noGives : ∀ c h s, ¬ xEx.Gives c h s := by
   intro c h s hg
   simp only [Execution.Gives] at hg
-  rcases hg with ⟨size, owner, label, kind, purpose, dur, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
+  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
     rcases xEx_mem_cases (xEx_mem_of heq) with h | h <;> cases h
 
 /-- No context holds a handle in the exclusion run. -/
@@ -95,7 +95,7 @@ theorem xEx_temporal : Temporal xEx := by
   · intro f g base gen hf hg
     exact (xEx_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, heq⟩ := hca
+    obtain ⟨c, dur, _, heq⟩ := hca
     have hc := xEx_cases a _ heq
     rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
 
@@ -114,7 +114,7 @@ theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, heq⟩ := ha
+    obtain ⟨c, dur, _, heq⟩ := ha
     have hc := xEx_cases a _ heq
     rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
@@ -144,7 +144,7 @@ theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
 theorem xEx_crypto : CryptoHygiene xEx := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hi n size owner label purpose hc
-    obtain ⟨c, dur, heq⟩ := hc
+    obtain ⟨c, dur, _, heq⟩ := hc
     have hcases := xEx_cases n _ heq
     rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   · intro i c key nonce purpose algo d hi

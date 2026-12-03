@@ -72,13 +72,13 @@ theorem runAskProvenance_temporal : Temporal runAskProvenance := by
     · obtain ⟨rfl, heq⟩ := runAskProvenance_event f _ hev
       cases heq
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
-    obtain ⟨c, dur, hev⟩ := ha
+    obtain ⟨c, dur, _, hev⟩ := ha
     obtain ⟨rfl, heq⟩ := runAskProvenance_event a _ hev
     cases heq
 
 theorem runAskProvenance_disjoint : Disjoint runAskProvenance := by
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
-  obtain ⟨c, dur, hev⟩ := ha
+  obtain ⟨c, dur, _, hev⟩ := ha
   obtain ⟨rfl, heq⟩ := runAskProvenance_event a _ hev
   cases heq
 

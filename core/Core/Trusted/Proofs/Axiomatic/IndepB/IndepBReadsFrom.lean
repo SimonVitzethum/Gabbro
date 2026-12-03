@@ -25,16 +25,16 @@ def hRf : Handle := ⟨0, 0, true, 0⟩
 def eRf : Event := ⟨0, .read, 0, .na, 1, some 0, 1, 0, 0⟩
 
 /-- The event list for hygiene independence: a data allocation, then a read naming it as its write. -/
-def evsRf : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0, .access hRf eRf none 0]
+def evsRf : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none), .access hRf eRf none 0]
 
 /-- The run for hygiene independence. -/
 def xRf : Execution := Execution.ofList evsRf (fun _ => 0)
 
 /-- Every event of the reads-from run is one of its two list entries. -/
 theorem xRf_cases : ∀ i (e : Ev), xRf.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0) ∨ (i = 1 ∧ e = .access hRf eRf none 0) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none)) ∨ (i = 1 ∧ e = .access hRf eRf none 0) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0, .access hRf eRf none 0] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none), .access hRf eRf none 0] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -44,7 +44,7 @@ theorem xRf_cases : ∀ i (e : Ev), xRf.event i = some e →
 
 /-- Membership in the reads-from list is one of the two entries. -/
 theorem xRf_mem_cases : ∀ {e : Ev}, e ∈ evsRf →
-    e = .alloc 0 0 1 0 0 0 .data 0 0 ∨ e = .access hRf eRf none 0 := by
+    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) ∨ e = .access hRf eRf none 0 := by
   intro e he
   simp only [evsRf, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -65,7 +65,7 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
     · cases he
       cases hr1
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xRf_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -106,7 +106,7 @@ theorem xRf_spatial : Spatial xRf := by
     constructor
     · intro hw
       cases hw
-    · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega)⟩
+    · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega)⟩
 
 /-- The reads-from run is temporally safe. -/
 theorem xRf_temporal : Temporal xRf := by
@@ -121,15 +121,15 @@ theorem xRf_temporal : Temporal xRf := by
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xRf_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, rfl, rfl⟩,
+      · exact ⟨0, Hb.po xRf_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩,
           fun l _ _ => xRf_noEndsLoses.2 _ _ _⟩
-      · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, rfl⟩, Hb.po xRf_po01,
+      · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xRf_po01,
           fun f hf => (xRf_noEndsLoses.1 f 0 0 hf).elim⟩
   · intro f g base gen hf hg
     exact (xRf_noEndsLoses.1 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, heq⟩ := hca
-    obtain ⟨c', dur', heq'⟩ := hcb
+    obtain ⟨c, dur, _, heq⟩ := hca
+    obtain ⟨c', dur', _, heq'⟩ := hcb
     have ha0 : a = 0 := by
       have hc := xRf_cases a _ heq
       rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
@@ -146,8 +146,8 @@ theorem xRf_temporal : Temporal xRf := by
 theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
   refine ⟨?_, ?_⟩
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, heq⟩ := ha
-    obtain ⟨c', dur', heq'⟩ := hb
+    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c', dur', _, heq'⟩ := hb
     have ha0 : a = 0 := by
       have hc := xRf_cases a _ heq
       rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
@@ -241,7 +241,7 @@ theorem xRf_rest :
 theorem xRf_crypto : CryptoHygiene xRf := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hi n size owner label purpose hc
-    obtain ⟨c, dur, hn⟩ := hc
+    obtain ⟨c, dur, _, hn⟩ := hc
     rcases xRf_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
       first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
   · intro i c key nonce purpose algo d hi
@@ -254,7 +254,7 @@ theorem xRf_crypto : CryptoHygiene xRf := by
 theorem xRf_viol : ¬ ReadsFromReal xRf := by
   intro h
   rcases h 1 hRf eRf none 0 0 rfl rfl with ⟨_, _, _, _, h0, _⟩ | ⟨_, _, hv⟩
-  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0) := rfl
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none)) := rfl
     rw [h0'] at h0
     cases h0
   · exact absurd (hv rfl) (by decide)

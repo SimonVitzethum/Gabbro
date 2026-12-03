@@ -151,11 +151,20 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         subst ha
         subst hdur
         refine ⟨_, _, hep, hkind, horder, hlab, fun hconfc => ?_⟩
-        obtain ⟨⟨hheld, _⟩, _⟩ := hconf hconfc
+        obtain ⟨⟨hheld, cellU, hcellU, _, hgenU⟩, hwr, cell, hcell, hlo, hhi, hlay, _⟩ := hconf hconfc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) o cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-          hg' hgive hnone
+        refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
+          hg' hgive hnone, hwr, ?_⟩
+        rw [hcellU] at hcell
+        cases hcell
+        obtain ⟨a, c', o', k, pu, du, _, he⟩ :=
+          cells_created dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
+        refine ⟨a, c', cellU.size, o', cellU.label, k, pu, du, cellU.layout, ?_, hlo, hhi, hlay⟩
+        show (readRun (State.empty dom) [] (emitted CEv.emit es))[a]? =
+          some (.alloc c' cap.loc cellU.size cap.gen o' cellU.label k pu du cellU.layout)
+        rw [hgenU]
+        exact he
       | crash =>
         rw [hr] at hep
         exact Or.inr (Or.inr hep)

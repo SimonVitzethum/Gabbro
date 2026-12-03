@@ -27,8 +27,8 @@ theorem occursNoShare (s c d : Nat) (h : Handle) : occursX.event s ≠ some (.sh
 theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   intro h s hg
   rcases hg with hg | hg | hg | hg
-  · obtain ⟨size, owner, label, kind, purpose, dur, hev, _⟩ := hg
-    have hA := allocCases s 2 h.base size h.gen owner label kind purpose dur hev
+  · obtain ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ := hg
+    have hA := allocCases s 2 h.base size h.gen owner label kind purpose dur _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
     exact absurd hc (by decide)
   · obtain ⟨d, a, hev⟩ := hg
@@ -44,8 +44,8 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
 theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
   intro h s hg
   rcases hg with hg | hg | hg | hg
-  · obtain ⟨size, owner, label, kind, purpose, dur, hev, _⟩ := hg
-    have hA := allocCases s 99 h.base size h.gen owner label kind purpose dur hev
+  · obtain ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ := hg
+    have hA := allocCases s 99 h.base size h.gen owner label kind purpose dur _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
     exact absurd hc (by decide)
   · obtain ⟨d, a, hev⟩ := hg
@@ -63,7 +63,7 @@ theorem occursSpatial : Spatial occursX := by
   refine ⟨?_, ?_⟩
   · intro hw
     exact absurd hw (by decide)
-  · exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, rfl⟩, by decide, by decide⟩
+  · exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, by decide, by decide⟩
 
 theorem occursTemporal : Temporal occursX := by
   refine ⟨?_, ?_, ?_⟩
@@ -232,8 +232,8 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hev n size owner label purpose hc
     obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess i h e a d hev
-    obtain ⟨c, dur, ha⟩ := hc
-    have hA := allocCases n c 100 size 0 owner label .key purpose dur ha
+    obtain ⟨c, dur, _, ha⟩ := hc
+    have hA := allocCases n c 100 size 0 owner label .key purpose dur _ ha
     obtain ⟨_, _, _, _, _, _, hOr⟩ := hA
     rcases hOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h'
     · obtain ⟨_, _, hkk, _⟩ := h'
@@ -258,7 +258,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
       cases hbb
   · intro i c key nonce purpose algo d hev
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCrypto i c key nonce purpose algo d hev
-    have hC9 : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, rfl⟩
+    have hC9 : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, _, rfl⟩
     refine ⟨?_, ?_, ?_⟩
     · exact ⟨9, 1, 0, 0, hC9⟩
     · rfl
@@ -266,16 +266,16 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
       cases hn
   · intro i c key dest hev
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hev
-    have hC9w : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, rfl⟩
-    have hD1 : occursX.Created 1 100 1 0 0 0 .data 0 := ⟨0, 0, rfl⟩
+    have hC9w : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, _, rfl⟩
+    have hD1 : occursX.Created 1 100 1 0 0 0 .data 0 := ⟨0, 0, _, rfl⟩
     refine ⟨?_, ?_⟩
     · exact ⟨9, 1, 0, 0, 5, hC9w⟩
     · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15⟩
 
 theorem occursErasure : Erasure occursX := by
   intro i c d' _ d _ n base size gen label kind purpose hc hlabel _
-  obtain ⟨c0, dur, ha⟩ := hc
-  have hA := allocCases n c0 base size gen d label kind purpose dur ha
+  obtain ⟨c0, dur, _, ha⟩ := hc
+  have hA := allocCases n c0 base size gen d label kind purpose dur _ ha
   obtain ⟨_, _, _, _, hl0, _, _⟩ := hA
   subst hl0
   exact absurd hlabel (Nat.lt_irrefl 0)

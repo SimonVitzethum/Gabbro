@@ -9,7 +9,7 @@ public import Core.Trusted.Axiomatic.OfEvents
   The legs added for releases and for progress in B are not degenerate: a send marked as a release without a
   declaration breaks the release leg in A and in B and is seen by the observer; a set whose only execution
   has a context that acted and cannot act again breaks progress in B, and a set without such a context
-  keeps it.
+  keeps it; an access to a cell whose layout declares no slot there breaks typed memory in B.
 -/
 
 @[expose] public section
@@ -90,5 +90,34 @@ theorem progressesB_satisfiable :
   change ([] : List Ev)[i]? = some e at he
   rw [List.getElem?_nil] at he
   cases he
+
+/-- An execution whose one cell declares no slot and is read. -/
+def untypedAccess : Execution :=
+  Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none),
+    .access ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0] fun _ => 0
+
+/-- Typed memory can fail: the access goes to a cell whose layout declares no slot. -/
+theorem typed_refutable : ¬ Typed untypedAccess := by
+  intro h
+  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hly⟩ :=
+    h 1 ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 rfl
+  cases n with
+  | zero =>
+    have h0 : untypedAccess.event 0 = some (Ev.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none)) := rfl
+    rw [h0] at hn
+    cases hn
+    cases hly
+  | succ n =>
+    cases n with
+    | zero =>
+      have h1 : untypedAccess.event 1 =
+          some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
+      rw [h1] at hn
+      cases hn
+    | succ n =>
+      change ([Ev.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none),
+        Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0] : List Ev)[n + 2]? = some _ at hn
+      rw [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_nil] at hn
+      cases hn
 
 end Gabbro.Core.Axiomatic

@@ -48,16 +48,16 @@ def occursRead : Event := ⟨0, .read, 100, .na, 0, none, 1, 0, 0⟩
     further setup. -/
 def occursEvs : List Ev :=
   [.crash,
-    .alloc 0 100 1 0 0 0 .data 0 0,
-    .alloc 0 116 1 0 0 0 .data 0 0,
-    .alloc 0 132 1 0 0 0 .data 0 0,
-    .alloc 0 148 1 0 0 0 .data 0 0,
-    .alloc 0 164 1 0 0 0 .data 0 0,
-    .alloc 0 180 1 0 0 0 .data 0 0,
-    .alloc 0 196 1 0 0 0 .data 0 0,
-    .alloc 0 212 1 0 0 0 .data 0 0,
-    .alloc 0 300 1 0 0 0 .key 5 0,
-    .alloc 0 500 1 0 0 0 .data 0 0,
+    .alloc 0 100 1 0 0 0 .data 0 0 (fun _ => none),
+    .alloc 0 116 1 0 0 0 .data 0 0 (fun _ => none),
+    .alloc 0 132 1 0 0 0 .data 0 0 (fun _ => none),
+    .alloc 0 148 1 0 0 0 .data 0 0 (fun _ => none),
+    .alloc 0 164 1 0 0 0 .data 0 0 (fun _ => none),
+    .alloc 0 180 1 0 0 0 .data 0 0 (fun _ => none),
+    .alloc 0 196 1 0 0 0 .data 0 0 (fun _ => none),
+    .alloc 0 212 1 0 0 0 .data 0 0 (fun _ => none),
+    .alloc 0 300 1 0 0 0 .key 5 0 (fun _ => none),
+    .alloc 0 500 1 0 0 0 .data 0 0 (fun _ => none),
     .access occursH0 occursRead none 0,
     .persist 0 occursH0,
     .erase 0 occursHe,
@@ -106,15 +106,15 @@ theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 41 := by
   have hb2 : i < 41 := by rw [← occursLen]; exact hb
   exact hb2
 
-theorem allocCases : ∀ i c b s g o l k p d,
-    occursEvs[i]? = some (.alloc c b s g o l k p d) →
+theorem allocCases : ∀ i c b s g o l k p d ly,
+    occursEvs[i]? = some (.alloc c b s g o l k p d ly) →
     c = 0 ∧ s = 1 ∧ g = 0 ∧ o = 0 ∧ l = 0 ∧ d = 0 ∧
     ((i = 1 ∧ b = 100 ∧ k = .data ∧ p = 0) ∨ (i = 2 ∧ b = 116 ∧ k = .data ∧ p = 0) ∨
       (i = 3 ∧ b = 132 ∧ k = .data ∧ p = 0) ∨ (i = 4 ∧ b = 148 ∧ k = .data ∧ p = 0) ∨
       (i = 5 ∧ b = 164 ∧ k = .data ∧ p = 0) ∨ (i = 6 ∧ b = 180 ∧ k = .data ∧ p = 0) ∨
       (i = 7 ∧ b = 196 ∧ k = .data ∧ p = 0) ∨ (i = 8 ∧ b = 212 ∧ k = .data ∧ p = 0) ∨
       (i = 9 ∧ b = 300 ∧ k = .key ∧ p = 5) ∨ (i = 10 ∧ b = 500 ∧ k = .data ∧ p = 0)) := by
-  intro i c b s g o l k p d h
+  intro i c b s g o l k p d ly h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h
   · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inl ⟨rfl, rfl, rfl, rfl⟩⟩

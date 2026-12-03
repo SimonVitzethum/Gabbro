@@ -70,7 +70,7 @@ theorem runTemporal_not_temporal : ¬ Temporal runTemporal := by
 
 theorem runTemporal_disjoint : Disjoint runTemporal := by
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
-  obtain ⟨c, dur, hev⟩ := ha
+  obtain ⟨c, dur, _, hev⟩ := ha
   obtain ⟨rfl, heq⟩ := runTemporal_event a _ hev
   cases heq
 

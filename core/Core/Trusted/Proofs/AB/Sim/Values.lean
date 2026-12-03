@@ -31,8 +31,8 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
     (E : EmitCtx s c evs pre domB τ) {addr : Loc} {i : Nat} (hv : visibleUpdate pre addr = some i) :
     i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
         e.value = s.word addr) ∨
-      (((∃ c base size gen owner label kind purpose dur,
-          evs[i]? = some (.alloc c base size gen owner label kind purpose dur)) ∨
+      (((∃ c base size gen owner label kind purpose dur ly,
+          evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly)) ∨
         (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0)) := by
   have hword := E.vis.word addr
   rw [hv] at hword
@@ -55,8 +55,8 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
       have hU : (e.kind.writes && decide (e.loc = addr)) = true := hP.1
       rw [Bool.and_eq_true, decide_eq_true_eq] at hU
       exact Or.inl ⟨h, e, a, d, hx.symm, hU.1, hU.2, by simp only [valueIn, hev]⟩
-    | alloc c base size gen owner label kind purpose dur =>
-      exact Or.inr ⟨Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, hx.symm⟩, by simp only [valueIn, hev]⟩
+    | alloc c base size gen owner label kind purpose dur ly =>
+      exact Or.inr ⟨Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, ly, hx.symm⟩, by simp only [valueIn, hev]⟩
     | erase c h => exact Or.inr ⟨Or.inr ⟨c, h, hx.symm⟩, by simp only [valueIn, hev]⟩
     | _ =>
       have h1 := hP.1

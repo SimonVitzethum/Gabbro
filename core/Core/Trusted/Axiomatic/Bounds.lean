@@ -18,15 +18,15 @@ open Gabbro.Core.Ref
 /-- The size of the cell created by event `a`, or zero when `a` creates none. -/
 def Execution.allocSize (x : Execution) (a : Nat) : Nat :=
   match x.event a with
-  | some (.alloc _ _ size _ _ _ _ _ _) => size
+  | some (.alloc _ _ size _ _ _ _ _ _ _) => size
   | _ => 0
 
 /-- Memory limits: at every event `i`, every duplicate-free list of creation events of cells owned by a
     domain with a declared limit and alive at `i` has sizes summing to at most that limit. -/
 def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
   ∀ i d lim, limit d = some lim → ∀ cs : List Nat, cs.Nodup →
-    (∀ a ∈ cs, ∃ c base size gen label kind purpose dur,
-      x.event a = some (.alloc c base size gen d label kind purpose dur) ∧ x.LiveAt i base gen) →
+    (∀ a ∈ cs, ∃ c base size gen label kind purpose dur ly,
+      x.event a = some (.alloc c base size gen d label kind purpose dur ly) ∧ x.LiveAt i base gen) →
     (cs.map x.allocSize).sum ≤ lim
 
 /-- `lb` is the label of the cell of handle `h`: the label its creation gave it, or zero when no event
@@ -63,5 +63,13 @@ def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
 /-- Every declared clause holds where it is reached. -/
 def ClausesKept (x : Execution) : Prop :=
   ∀ i c holds, x.event i = some (.clause c holds) → holds = true
+
+/-- Typed memory: every access goes, at its offset in its cell, to a slot the layout of the cell declares with
+    exactly the type and width of the access. -/
+def Typed (x : Execution) : Prop :=
+  ∀ i h e a d, x.event i = some (.access h e a d) →
+    ∃ n c size owner label kind purpose dur ly,
+      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly) ∧
+        ly (e.loc - h.base) = some (e.ty, e.width)
 
 end Gabbro.Core.Axiomatic

@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
 theorem cells_created (dom : Ctx → Domain) (run : Run) :
     ∀ n, n ≤ run.length → ∀ base cell, ((State.empty dom).after (run.take n)).cells base = some cell →
       ∃ a c' o k p du, a < n ∧
-        (readRun (State.empty dom) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du) := by
+        (readRun (State.empty dom) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du cell.layout) := by
   intro n
   induction n with
   | zero =>
@@ -31,17 +31,17 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl] at h
     have hold : ∀ cell', ((State.empty dom).after (run.take n)).cells base = some cell' → cell'.size = cell.size →
-        cell'.gen = cell.gen → cell'.label = cell.label →
+        cell'.gen = cell.gen → cell'.label = cell.label → cell'.layout = cell.layout →
         ∃ a c' o k p du, a < n + 1 ∧
-          (readRun (State.empty dom) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du) := by
-      intro cell' hc hs hg hl
+          (readRun (State.empty dom) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du cell.layout) := by
+      intro cell' hc hs hg hl hly
       obtain ⟨a, c', o, k, p, du, ha, he⟩ := ih (by omega) base cell' hc
-      rw [hs, hg, hl] at he
+      rw [hs, hg, hl, hly] at he
       exact ⟨a, c', o, k, p, du, by omega, he⟩
     cases ht : touchesCells run[n] with
     | false =>
       rw [apply_cells_other _ _ ht] at h
-      exact hold cell h rfl rfl rfl
+      exact hold cell h rfl rfl rfl rfl
     | true =>
       cases hr : run[n] with
       | alloc c b size label kind purpose dur layout exec =>
@@ -53,7 +53,7 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
           refine ⟨n, c, ((State.empty dom).after (run.take n)).dom c, toCellKind kind, purpose, dur, by omega, ?_⟩
           rw [readRun_get _ run n hnl, hr]
           rfl
-        · exact hold cell h rfl rfl rfl
+        · exact hold cell h rfl rfl rfl rfl
       | free c via dur =>
         rw [hr, apply_free_cells] at h
         split at h
@@ -65,8 +65,8 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
           | some cell' =>
             rw [hc] at h
             cases h
-            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl
-        · exact hold cell h rfl rfl rfl
+            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl rfl
+        · exact hold cell h rfl rfl rfl rfl
       | quarantine c via =>
         rw [hr, apply_quarantine_cells] at h
         split at h
@@ -78,8 +78,8 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
           | some cell' =>
             rw [hc] at h
             cases h
-            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl
-        · exact hold cell h rfl rfl rfl
+            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl rfl
+        · exact hold cell h rfl rfl rfl rfl
       | revoke c via =>
         rw [hr, apply_revoke_cells] at h
         split at h
@@ -91,8 +91,8 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
           | some cell' =>
             rw [hc] at h
             cases h
-            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl
-        · exact hold cell h rfl rfl rfl
+            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl rfl
+        · exact hold cell h rfl rfl rfl rfl
       | _ => rw [hr] at ht; cases ht
 
 /-- The label A reads through a handle of a recorded cell's generation is the label B gives the handle. -/
@@ -107,11 +107,11 @@ theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n �
     rw [hc]
     rfl
   rw [hl]
-  refine Or.inl ⟨a, cell.size, o, k, p, c', du, ?_⟩
+  refine Or.inl ⟨a, cell.size, o, k, p, c', du, cell.layout, ?_⟩
   show (readRun (State.empty dom) [] run)[a]? = _
   rw [he]
-  show some (Ev.alloc c' cap.loc cell.size cell.gen o cell.label k p du) =
-    some (Ev.alloc c' cap.loc cell.size cap.gen o cell.label k p du)
+  show some (Ev.alloc c' cap.loc cell.size cell.gen o cell.label k p du cell.layout) =
+    some (Ev.alloc c' cap.loc cell.size cap.gen o cell.label k p du cell.layout)
   rw [hg]
 
 end Gabbro.Core.AB

@@ -8,9 +8,9 @@ public import Core.Trusted.Code
   not hidden behind a crash). A context is enabled in a state when it can act there. Hardware and host are
   fair when every context that is enabled again and again also acts again and again (strong fairness).
   Fairness says nothing about the outside: it answers, writes and crashes as it likes, only it cannot keep
-  an enabled context from acting forever. A context advances when it takes a step another context or the
-  outside can see, or a step while it waits for an answer to a question that was asked and that it has
-  not received.
+  an enabled context from acting forever. A context advances when it takes a synchronising step (a lock, a
+  join, a spawn, its end, a send, a question, passing a handle) or waits for the outside, directly for an
+  answer or through a chain of locks and joins that ends at a context waiting for an answer.
 -/
 
 @[expose] public section
@@ -41,14 +41,33 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
   ∀ c, (∀ n, ∃ m, n ≤ m ∧ Enabled code decl hw (state m) c) → ∀ n, ∃ m, n ≤ m ∧ ActsAt label m c
 
 /-- Context `c` waits for the outside in `u`: its next instruction takes the answer to a question that was
-    asked and of which it has received no answer. -/
-def WaitsOutside (code : Code) (u : CSys) (c : Ctx) : Prop :=
-  ∃ m q, code.instr (u.ctl c).pc = some (.take m q) ∧ (u.ctl c).reg q ∈ u.ref.asked ∧
-    newestReceived u.ref c ((u.ctl c).reg q) = none
+    asked and of which it has received no answer; or it waits for a lock whose holder waits for the outside;
+    or it waits for the end of a context that waits for the outside. A cycle of waits is no waiting for the
+    outside: it is a deadlock. -/
+inductive Waiting (code : Code) (u : CSys) : Ctx → Prop where
+  | answer {c : Ctx} {m q : Reg} : code.instr (u.ctl c).pc = some (.take m q) → (u.ctl c).reg q ∈ u.ref.asked →
+      newestReceived u.ref c ((u.ctl c).reg q) = none → Waiting code u c
+  | lock {c d : Ctx} {lk rank rank' : Nat} : code.instr (u.ctl c).pc = some (.lock lk rank) →
+      u.ref.locks lk = some (d, rank') → Waiting code u d → Waiting code u c
+  | join {c : Ctx} {r : Reg} : code.instr (u.ctl c).pc = some (.join r) → u.ref.ended ((u.ctl c).reg r) = false →
+      Waiting code u ((u.ctl c).reg r) → Waiting code u c
 
-/-- Context `c` advances in step `n`: it acts, and the step is visible to another context or the outside,
-    or `c` waits for the outside. -/
+/-- A step that completes a synchronisation or reaches the outside: a lock is taken, a context is joined,
+    started or ends, a message is sent, a question is asked, a handle is passed on. Memory accesses, atomic
+    or not, are not among them, so spinning on a flag is not progress. -/
+def Step.synchronizes : Step → Bool
+  | .lockAcquire .. => true
+  | .join .. => true
+  | .spawn .. => true
+  | .endCtx .. => true
+  | .send .. => true
+  | .ask .. => true
+  | .grant .. => true
+  | .share .. => true
+  | _ => false
+
+/-- Context `c` advances in step `n`: it takes a synchronising step, or it waits for the outside. -/
 def AdvancesAt (code : Code) (state : Nat → CSys) (label : Nat → Option CEv) (n : Nat) (c : Ctx) : Prop :=
-  ∃ r v, label n = some (.act c r v) ∧ (v = true ∨ WaitsOutside code (state n) c)
+  (∃ st v, label n = some (.act c (some st) v) ∧ st.synchronizes = true) ∨ Waiting code (state n) c
 
 end Gabbro.Core.Ref

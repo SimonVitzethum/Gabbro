@@ -58,7 +58,7 @@ theorem runRaceFree_confined : Confined runRaceFree := by
   · cases heq
     refine ⟨?_, ?_⟩
     · have eAlloc : runRaceFree.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
       have hg : Execution.Gives runRaceFree 0 ⟨0, 0, true, 0⟩ 0 :=
         gives_alloc_of eAlloc rfl
       refine ⟨0, runRaceFree_hb01, hg, ?_⟩
@@ -67,7 +67,7 @@ theorem runRaceFree_confined : Confined runRaceFree := by
       have l2 := runRaceFree_fwd _ _ h2l
       omega
     · have eAlloc : runRaceFree.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
       have hc : Execution.Created runRaceFree 0 0 10 0 0 0 CellKind.data 0 :=
         created_of eAlloc
       refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runRaceFree_hb01, ?_⟩
@@ -116,18 +116,18 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
     · cases heq
     · cases heq
       have ha0 := runRaceFree_allocAt n 0 size 0 owner label CellKind.key purpose hcr
-      obtain ⟨c, dur, hev⟩ := hcr
+      obtain ⟨c, dur, _, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runRaceFree.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
       rw [eA0] at hev
       cases hev
     · cases heq
       have ha0 := runRaceFree_allocAt n 0 size 0 owner label CellKind.key purpose hcr
-      obtain ⟨c, dur, hev⟩ := hcr
+      obtain ⟨c, dur, _, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runRaceFree.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
       rw [eA0] at hev
       cases hev
   · intro i c key nonce purpose algo d hcr

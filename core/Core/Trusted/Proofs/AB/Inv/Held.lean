@@ -204,7 +204,7 @@ theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
   cases r with
   | alloc c0 base size label kind purpose dur layout exec =>
     obtain ⟨rfl, rfl⟩ := hnew
-    exact Or.inl ⟨size, _, label, _, purpose, dur, hev, rfl⟩
+    exact Or.inl ⟨size, _, label, _, purpose, dur, _, hev, rfl⟩
   | grant c0 d cap0 auth =>
     obtain ⟨rfl, rfl⟩ := hnew
     exact Or.inr (Or.inl ⟨c0, _, hev⟩)
@@ -274,10 +274,10 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
     rotate_left
     · subst hcr
       have hg' : (evs[g]?).isSome = true := by
-        rcases hgive with ⟨_, _, _, _, _, _, hgv, _⟩ | ⟨_, _, hgv⟩ | ⟨_, hgv⟩ | ⟨_, hgv, _⟩ <;>
+        rcases hgive with ⟨_, _, _, _, _, _, _, hgv, _⟩ | ⟨_, _, hgv⟩ | ⟨_, hgv⟩ | ⟨_, hgv, _⟩ <;>
           exact Option.isSome_iff_exists.mpr ⟨_, hgv⟩
       exact hb_to_crash hgi hg' hi
-    rcases hgive with ⟨size, owner, label, kind, purpose, dur, hgv, _⟩ | ⟨d, a, hgv⟩ | ⟨d, hgv⟩ |
+    rcases hgive with ⟨size, owner, label, kind, purpose, dur, _, hgv, _⟩ | ⟨d, a, hgv⟩ | ⟨d, hgv⟩ |
       ⟨h0, hgv, _, _, _⟩
     · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.symm⟩
     · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, e, hgv, hi, hctx⟩))⟩))
