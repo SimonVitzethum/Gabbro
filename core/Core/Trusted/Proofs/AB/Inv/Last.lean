@@ -74,7 +74,7 @@ theorem visibleUpdate_eq (evs : List Ev) (l : Loc) :
 /-- The update at `u` of the word `l` is made durable after the events read so far: it set the word to zero, or
     a persist of the word after it came before any crash after it. -/
 def persistedIn (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
-  zeroesIn evs l evs[u]? ||
+  setsIn evs l evs[u]? ||
     (List.range evs.length).any fun p => decide (u < p) && persistsIn evs l evs[p]? &&
       (List.range p).all fun k => !(decide (u < k) && isCrash evs[k]?)
 
@@ -83,7 +83,7 @@ def durableUpdate (evs : List Ev) (l : Loc) : Option Nat :=
   lastWhere evs.length fun u => updatesIn evs l evs[u]? && persistedIn evs l u
 
 theorem survivesIn_iff {evs : List Ev} {l : Loc} {u : Nat} :
-    survivesIn evs l u = true ↔ zeroesIn evs l evs[u]? = true ∨
+    survivesIn evs l u = true ↔ setsIn evs l evs[u]? = true ∨
       ∀ k, k < evs.length → u < k → isCrash evs[k]? = true →
         ∃ p, p < k ∧ u < p ∧ persistsIn evs l evs[p]? = true := by
   unfold survivesIn
@@ -118,7 +118,7 @@ theorem survivesIn_iff {evs : List Ev} {l : Loc} {u : Nat} :
 def NoCrashIn (evs : List Ev) (u p : Nat) : Prop := ∀ k, u < k → k < p → isCrash evs[k]? = false
 
 theorem persistedIn_iff {evs : List Ev} {l : Loc} {u : Nat} :
-    persistedIn evs l u = true ↔ zeroesIn evs l evs[u]? = true ∨
+    persistedIn evs l u = true ↔ setsIn evs l evs[u]? = true ∨
       ∃ p, p < evs.length ∧ u < p ∧ persistsIn evs l evs[p]? = true ∧ NoCrashIn evs u p := by
   unfold persistedIn
   rw [Bool.or_eq_true]

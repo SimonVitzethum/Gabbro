@@ -97,7 +97,8 @@ theorem readRun_take_length (s₀ : State) (run : Run) {k : Nat} (hk : k ≤ run
   omega
 
 /-- The context of a step of a crash-free code run is a started context of the program or an outside party. -/
-theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin decl hw s r) (hr : r ≠ .crash) :
+theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin decl hw s r) (hr : r ≠ .crash)
+    (hf : ∀ l v, r ≠ .fault l v) :
     s.started r.ctx = true ∨ decl.outside r.ctx = true := by
   rcases h with ⟨c, hs, _, _, hc, _⟩ | ho
   · rw [hc]
@@ -106,6 +107,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | recv c m => exact Or.inl ho.1
     | access c cap ev a dur => exact Or.inr ho.1
     | crash => exact absurd rfl hr
+    | fault l v => exact absurd rfl (hf l v)
     | _ => exact (ho : False).elim
 
 /-- Every synchronisation edge of the reading of a code run that keeps confinement, outside clearance and
@@ -136,13 +138,14 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     have hctxj : run[j].ctx = c' := by
       rw [← hctx, hej, readStep_ctx (allSteps_at hf hkj)]
     have hcj : (s₀.after (run.take j)).started c' = true ∨ decl.outside c' = true := by
-      by_cases hcr : run[j] = .crash
-      · rw [hcr] at hctxj
-        have hc0 : c' = 0 := hctxj.symm
+      by_cases hcr : run[j] = .crash ∨ ∃ l v, run[j] = .fault l v
+      · have hc0 : c' = 0 := by
+          rcases hcr with h | ⟨l, v, h⟩ <;> rw [h] at hctxj <;> exact hctxj.symm
         rw [hc0]
         exact Or.inl (after_take_mono (Q := fun s => s.started 0 = true) (fun s r h => apply_started r h)
           s₀ run (Nat.zero_le j) h0)
-      · have hcj := origin_ctx (allSteps_at horig hkj) hcr
+      · have hcj := origin_ctx (allSteps_at horig hkj) (fun h => hcr (Or.inl h))
+          (fun l v h => hcr (Or.inr ⟨l, v, h⟩))
         rwa [hctxj] at hcj
     apply Nat.lt_of_not_le
     intro hji
@@ -170,7 +173,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
         exact hend
       · exact (ho : False).elim
     have hendj : (s₀.after (run.take j)).ended c' = true := by
-      rcases hoj with ⟨_, _, _, _, _, hp⟩ | ho
+      rcases hoj with ⟨_, _, _, _, _, hp, _⟩ | ho
       · exact hp
       · exact (ho : False).elim
     apply Nat.lt_of_not_le

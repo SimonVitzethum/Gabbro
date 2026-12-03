@@ -156,6 +156,8 @@ inductive Upto (x : Execution) (code : Code) (dur : Instr → Nat → Nat) (hash
       Upto x code dur hashf c t₀ (τ + 1) t
   | crash {τ : Nat} {t : TCtl} : Upto x code dur hashf c t₀ τ t → τ < x.size → x.event τ = some .crash →
       Upto x code dur hashf c t₀ (τ + 1) (TCtl.init code c)
+  | fault {τ : Nat} {t : TCtl} {l v : Nat} : Upto x code dur hashf c t₀ τ t → τ < x.size →
+      x.event τ = some (.fault l v) → 0 = c → Upto x code dur hashf c t₀ (τ + 1) t
 
 /-- From `τ₀` to `τ` context `c` only receives answers and crashes while others act. -/
 inductive Stopped (x : Execution) (c : Ctx) (τ₀ : Nat) : Nat → Prop where
@@ -163,6 +165,7 @@ inductive Stopped (x : Execution) (c : Ctx) (τ₀ : Nat) : Nat → Prop where
   | answer {τ : Nat} {m : Message} : Stopped x c τ₀ τ → x.event τ = some (.recv c m) → Stopped x c τ₀ (τ + 1)
   | other {τ : Nat} : Stopped x c τ₀ τ → (∀ e, x.event τ = some e → ¬ Mine c e) → Stopped x c τ₀ (τ + 1)
   | crash {τ : Nat} : Stopped x c τ₀ τ → x.event τ = some .crash → Stopped x c τ₀ (τ + 1)
+  | fault {τ l v : Nat} : Stopped x c τ₀ τ → x.event τ = some (.fault l v) → Stopped x c τ₀ (τ + 1)
 
 /-- A forward derivation and a thread for the rest give a thread from the start. -/
 theorem upto_thread {x : Execution} {code : Code} {dur : Instr → Nat → Nat} {hashf : Nat → Nat → Nat} {c : Ctx}
@@ -191,11 +194,16 @@ theorem upto_thread {x : Execution} {code : Code} {dur : Instr → Nat → Nat} 
     apply ih
     rw [evsFrom_crash hτ he]
     exact Thread.crash ht
+  | fault _ hτ he hc ih =>
+    intro ht
+    apply ih
+    rw [evsFrom_mine hτ he hc]
+    exact Thread.fault ht
 
 /-- After a stop only answers of the context and crashes follow. -/
 theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size)
     {τ₀ τ : Nat} (h : Stopped x c τ₀ τ) :
-    ∀ p ∈ evsFrom x c τ₀, p.1 < τ → (∃ m, p.2 = .recv c m) ∨ p.2 = .crash := by
+    ∀ p ∈ evsFrom x c τ₀, p.1 < τ → (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ l v, p.2 = .fault l v := by
   induction h with
   | refl =>
     intro p hp hlt
@@ -224,6 +232,14 @@ theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome
     · have hpe : p.1 = τ := by omega
       obtain ⟨_, h2, _⟩ := (mem_evsFrom hdom _ τ₀ rfl p).mp hp
       rw [hpe, he] at h2
-      exact Or.inr (Option.some.inj h2).symm
+      exact Or.inr (Or.inl (Option.some.inj h2).symm)
+  | @fault τ l v _ he ih =>
+    intro p hp hlt
+    by_cases hpt : p.1 < τ
+    · exact ih p hp hpt
+    · have hpe : p.1 = τ := by omega
+      obtain ⟨_, h2, _⟩ := (mem_evsFrom hdom _ τ₀ rfl p).mp hp
+      rw [hpe, he] at h2
+      exact Or.inr (Or.inr ⟨l, v, (Option.some.inj h2).symm⟩)
 
 end Gabbro.Core.AB

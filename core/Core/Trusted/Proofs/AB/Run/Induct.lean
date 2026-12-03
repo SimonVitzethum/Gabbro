@@ -107,6 +107,13 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [hctxo]
           exact hoc
         | crash => exact simInv_crash (u := u) hτs he rfl rfl hinv
+        | fault l v =>
+          by_cases hcc : (0 : Ctx) = c
+          · exact simInv_fault hτs he hcc rfl rfl hinv
+          · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+            rw [he] at he'
+            rw [← Option.some.inj he']
+            exact not_mine hcc rfl
         | _ => exact (ho : False).elim
     | spec _ _ _ _ _ =>
       exact ih τ hτ hdrop hu (simInv_same (u := u) rfl rfl hinv)

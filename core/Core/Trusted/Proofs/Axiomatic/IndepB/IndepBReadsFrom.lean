@@ -253,7 +253,12 @@ theorem xRf_crypto : CryptoHygiene xRf := by
     the zero the allocation left. -/
 theorem xRf_viol : ¬ ReadsFromReal xRf := by
   intro h
-  rcases h 1 hRf eRf none 0 0 rfl rfl with ⟨_, _, _, _, h0, _⟩ | ⟨_, _, hv⟩
+  rcases h 1 hRf eRf none 0 0 rfl rfl with ⟨_, _, _, _, h0, _⟩ | ⟨_, _, hv⟩ | ⟨_, hf, _⟩
+  rotate_right
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none)) := rfl
+    have hf' : xRf.event 0 = _ := hf
+    rw [h0'] at hf'
+    cases hf'
   · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none)) := rfl
     rw [h0'] at h0
     cases h0

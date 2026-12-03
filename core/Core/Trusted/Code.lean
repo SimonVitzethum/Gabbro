@@ -154,11 +154,11 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       Exec hw s c l d (.msgPresent r m) none (l.set r (if (l.msg m).isSome then 1 else 0) 0).next
 
 /-- The outside steps in state `s`: an answer to an asked question (any running receiver, label and payload), a
-    relaxed write of an outside party, and a crash. A confined party (`conf`: its hardware row confines
+    relaxed write of an outside party, a crash, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
     it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, inside
     the cell, to a slot of its layout and not into executable memory; an unconfined party (a bus master
     without an IOMMU) writes any word of any cell. -/
-def OutsideStep (decl : Decl) (conf : Ctx → Bool) (s : State) : Step → Prop
+def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.qid ∈ s.asked
   | .access c cap ev a dur => decl.outside c = true ∧
       (conf c = true → Usable s c cap ∧ cap.write = true ∧ ∃ cell, s.cells cap.loc = some cell ∧
@@ -166,6 +166,7 @@ def OutsideStep (decl : Decl) (conf : Ctx → Bool) (s : State) : Step → Prop
         cell.exec = false) ∧
       ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0
   | .crash => True
+  | .fault _ _ => faults = true
   | _ => False
 
 /-- The state of a code run: the reference state, the control of every context, and the state of every
@@ -240,7 +241,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
           upd u.uarch (hw.timingCell (u.ref.dom c))
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchAddr (u.ctl c) i))⟩
   | env {u : CSys} {r : Step} :
-      ¬ CodeFinal decl u → OutsideStep decl hw.confined u.ref r →
+      ¬ CodeFinal decl u → OutsideStep decl hw.confined hw.faults u.ref r →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch⟩
   | spec {u : CSys} {c : Ctx} {pc w : Nat} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →

@@ -65,6 +65,7 @@ theorem occursAtRequire : occursX.event 40 = some (.require 0 9) := rfl
 
 theorem occursAtFence : occursX.event 36 = some (.fence 0 .na) := rfl
 theorem occursAtClause : occursX.event 37 = some (.clause 0 true) := rfl
+theorem occursAtFault : occursX.event 41 = some (.fault 1000 0) := rfl
 
 /-- Every kind of event occurs in a consistent run. -/
 theorem everyEventOccurs : EveryEventOccurs := by
@@ -78,6 +79,7 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | grant _ _ _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 14, _, occursAtGrant, rfl⟩
   | quarantine _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 19, _, occursAtQuarantine, rfl⟩
   | endCtx _ => exact ⟨occursX, 0, _, _, occursConsistent, 27, _, occursAtEndCtx, rfl⟩
+  | fault _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 41, _, occursAtFault, rfl⟩
   | spawn _ _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 25, _, occursAtSpawn, rfl⟩
   | join _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 28, _, occursAtJoin, rfl⟩
   | switchDomain _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 30, _, occursAtSwitchDomain, rfl⟩

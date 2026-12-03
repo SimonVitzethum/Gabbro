@@ -136,7 +136,7 @@ theorem reading_asked {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   have ho := allSteps_at horig hk
   rw [hr] at ho
   have hq : m'.qid ∈ ((State.empty dom).after (run.take i)).asked := by
-    rcases ho with ⟨_, _, _, _, _, hp⟩ | ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
     · exact (hp : False).elim
     · exact ho.2
   obtain ⟨k, c', hki, hask, hno⟩ := asked_origin dom run i (Nat.le_of_lt hk) m'.qid hq

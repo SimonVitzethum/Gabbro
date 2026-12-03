@@ -58,10 +58,18 @@ def zeroesIn (evs : List Ev) (l : Loc) : Option Ev → Bool
   | some (.erase _ h) => coversIn evs h l
   | _ => false
 
-/-- The event `e` updates the word `l`: it writes `l` or sets it to zero. -/
+/-- The event `e` is a fault of the word `l`. -/
+def faultsIn (l : Loc) : Option Ev → Bool
+  | some (.fault l' _) => decide (l' = l)
+  | _ => false
+
+/-- The event `e` sets the word `l` and its durable contents at once: a zeroing or a fault. -/
+def setsIn (evs : List Ev) (l : Loc) (e : Option Ev) : Bool := zeroesIn evs l e || faultsIn l e
+
+/-- The event `e` updates the word `l`: it writes `l`, or sets it with its durable contents. -/
 def updatesIn (evs : List Ev) (l : Loc) : Option Ev → Bool
   | some (.access _ e _ _) => e.kind.writes && decide (e.loc = l)
-  | e => zeroesIn evs l e
+  | e => setsIn evs l e
 
 /-- The event `e` makes the word `l` durable: a persist of a cell that covers it. -/
 def persistsIn (evs : List Ev) (l : Loc) : Option Ev → Bool
@@ -76,7 +84,7 @@ def isCrash : Option Ev → Bool
 /-- The update at `u` of the word `l` still holds after the events read so far: it set the word to zero,
     or every crash after it comes after a persist of the word after it. -/
 def survivesIn (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
-  zeroesIn evs l evs[u]? ||
+  setsIn evs l evs[u]? ||
     (List.range evs.length).all fun k => !(decide (u < k) && isCrash evs[k]?) ||
       (List.range k).any fun p => decide (u < p) && persistsIn evs l evs[p]?
 
@@ -87,6 +95,7 @@ def visibleUpdate (evs : List Ev) (l : Loc) : Option Nat :=
 
 /-- One step of A, in the state `s` before it and after the events `evs`, as an event of B. -/
 def readStep (s : State) (evs : List Ev) : Step → Ev
+  | .fault l v => .fault l v
   | .alloc c base size label kind purpose dur layout _ =>
       .alloc c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind) purpose dur
         layout
@@ -133,7 +142,7 @@ def ARunsAreBExecutionsAussage : Prop :=
   ∀ (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (es : List (Option CEv)) (u : CSys),
     ReachesBy (CStep code decl hw) (codeInit code dom) es u →
     RunGuarantees decl (State.empty dom) (emitted CEv.emit es) →
-    ExecutionOf code hw.dur hw.hash decl.outside hw.confined dom
+    ExecutionOf code hw.dur hw.hash decl.outside hw.confined hw.faults dom
       (Execution.ofList (readRun (State.empty dom) [] (emitted CEv.emit es)) dom)
 
 end Gabbro.Core.AB

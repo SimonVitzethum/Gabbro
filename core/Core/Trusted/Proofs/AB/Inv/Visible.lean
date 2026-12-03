@@ -16,10 +16,12 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- The value the update at the index gives its word; zero for none, an allocation or an erasure. -/
+/-- The value the update at the index gives its word: the value of a write or a fault; zero for none, an
+    allocation or an erasure. -/
 def valueIn (evs : List Ev) : Option Nat → Nat
   | some u => match evs[u]? with
     | some (.access _ e _ _) => e.value
+    | some (.fault _ v) => v
     | _ => 0
   | none => 0
 
@@ -75,7 +77,7 @@ theorem snoc_update_visible {evs : List Ev} {e : Ev} {l : Loc} (hu : updatesIn (
 
 /-- An update that sets the word to zero is at once durable. -/
 theorem snoc_zero_durable {evs : List Ev} {e : Ev} {l : Loc} (hu : updatesIn (evs ++ [e]) l (some e) = true)
-    (hz : zeroesIn (evs ++ [e]) l (some e) = true) : durableUpdate (evs ++ [e]) l = some evs.length := by
+    (hz : setsIn (evs ++ [e]) l (some e) = true) : durableUpdate (evs ++ [e]) l = some evs.length := by
   unfold durableUpdate
   have hp : persistedIn (evs ++ [e]) l evs.length = true := by
     apply persistedIn_iff.mpr
@@ -87,7 +89,7 @@ theorem snoc_zero_durable {evs : List Ev} {e : Ev} {l : Loc} (hu : updatesIn (ev
 
 /-- A write of the word, which persists nothing, leaves its durable update. -/
 theorem snoc_write_durable {evs : List Ev} {e : Ev} (hcov : CovInv evs) {l : Loc}
-    (hz : zeroesIn (evs ++ [e]) l (some e) = false) (hp : persistsIn (evs ++ [e]) l (some e) = false) :
+    (hz : setsIn (evs ++ [e]) l (some e) = false) (hp : persistsIn (evs ++ [e]) l (some e) = false) :
     durableUpdate (evs ++ [e]) l = durableUpdate evs l := by
   unfold durableUpdate
   have hnp : persistedIn (evs ++ [e]) l evs.length = false := by
@@ -137,7 +139,7 @@ theorem snoc_crash_visible {evs : List Ev} (hcov : CovInv evs) (l : Loc) :
   constructor
   · intro h
     rcases survivesIn_iff.mp h with hz | hs
-    · rw [zeroesIn_snoc hcov hv] at hz
+    · rw [setsIn_snoc hcov hv] at hz
       exact persistedIn_iff.mpr (Or.inl hz)
     · have hsurv : survivesIn evs l v = true := by
         apply survivesIn_iff.mpr

@@ -36,7 +36,7 @@ theorem vis_zero {s' : State} {evs : List Ev} {e : Ev} {l : Loc}
     (hval : valueIn (evs ++ [e]) (some evs.length) = 0) :
     s'.word l = valueIn (evs ++ [e]) (visibleUpdate (evs ++ [e]) l) ∧
       s'.durable l = valueIn (evs ++ [e]) (durableUpdate (evs ++ [e]) l) := by
-  rw [snoc_update_visible hu, snoc_zero_durable hu hz, hw, hd, hval]
+  rw [snoc_update_visible hu, snoc_zero_durable hu (by unfold setsIn; rw [hz]; rfl), hw, hd, hval]
   exact ⟨rfl, rfl⟩
 
 theorem coversIn_cap {evs : List Ev} {s : State} {via : Cap}
@@ -98,7 +98,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show (decide (base ≤ l) && decide (l < base + size)) = true
         rw [decide_eq_true hin.1, decide_eq_true hin.2]
         rfl
-      refine vis_zero ?_ ?_ hz hz ?_
+      refine vis_zero ?_ ?_ (by show setsIn _ l _ = true; unfold setsIn; rw [hz]; rfl) hz ?_
       · show (if base ≤ l ∧ l < base + size then 0 else s.word l) = 0
         rw [if_pos hin]
       · show (if base ≤ l ∧ l < base + size then 0 else s.durable l) = 0
@@ -110,7 +110,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show (decide (base ≤ l) && decide (l < base + size)) = false
         rw [decide_range]
         exact decide_eq_false hin
-      refine vis_keep hv hcov ?_ ?_ hz rfl rfl
+      refine vis_keep hv hcov ?_ ?_ (by show setsIn _ l _ = false; unfold setsIn; rw [hz]; rfl) rfl rfl
       · show (if base ≤ l ∧ l < base + size then 0 else s.word l) = s.word l
         rw [if_neg hin]
       · show (if base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
@@ -125,7 +125,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show coversIn (evs ++ [readStep s evs (.erase c via)]) (toHandle via) l = true
         rw [hcov']
         exact decide_eq_true hin
-      refine vis_zero ?_ ?_ hz hz ?_
+      refine vis_zero ?_ ?_ (by show setsIn _ l _ = true; unfold setsIn; rw [hz]; rfl) hz ?_
       · show (if via.loc ≤ l ∧ l < via.loc + capSize s via then 0 else s.word l) = 0
         rw [if_pos hin]
       · show (if via.loc ≤ l ∧ l < via.loc + capSize s via then 0 else s.durable l) = 0
@@ -136,7 +136,7 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         show coversIn (evs ++ [readStep s evs (.erase c via)]) (toHandle via) l = false
         rw [hcov']
         exact decide_eq_false hin
-      refine vis_keep hv hcov ?_ ?_ hz rfl rfl
+      refine vis_keep hv hcov ?_ ?_ (by show setsIn _ l _ = false; unfold setsIn; rw [hz]; rfl) rfl rfl
       · show (if via.loc ≤ l ∧ l < via.loc + capSize s via then 0 else s.word l) = s.word l
         rw [if_neg hin]
       · show (if via.loc ≤ l ∧ l < via.loc + capSize s via then 0 else s.durable l) = s.durable l
@@ -169,6 +169,28 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       s.durable l = valueIn (evs ++ [Ev.crash]) (durableUpdate (evs ++ [Ev.crash]) l)
     rw [snoc_crash_visible hcov, snoc_crash_durable hcov, valueIn_snoc (fun u h => durableUpdate_lt h)]
     exact ⟨hv.durable l, hv.durable l⟩
+  | fault l' v =>
+    by_cases hl : l' = l
+    · subst hl
+      have hu : updatesIn (evs ++ [readStep s evs (.fault l' v)]) l' (some (readStep s evs (.fault l' v))) = true := by
+        show (zeroesIn (evs ++ [Ev.fault l' v]) l' (some (Ev.fault l' v)) || decide (l' = l')) = true
+        rw [decide_eq_true rfl, Bool.or_true]
+      rw [snoc_update_visible hu, snoc_zero_durable hu hu]
+      refine ⟨?_, ?_⟩
+      · show (if l' = l' then v else s.word l') = valueIn (evs ++ [Ev.fault l' v]) (some evs.length)
+        rw [if_pos rfl]
+        simp only [valueIn, get_snoc_eq]
+      · show (if l' = l' then v else s.durable l') = valueIn (evs ++ [Ev.fault l' v]) (some evs.length)
+        rw [if_pos rfl]
+        simp only [valueIn, get_snoc_eq]
+    · refine vis_keep hv hcov ?_ ?_ ?_ rfl rfl
+      · show (if l = l' then v else s.word l) = s.word l
+        rw [if_neg (fun h => hl h.symm)]
+      · show (if l = l' then v else s.durable l) = s.durable l
+        rw [if_neg (fun h => hl h.symm)]
+      · show (zeroesIn (evs ++ [Ev.fault l' v]) l (some (Ev.fault l' v)) || decide (l' = l)) = false
+        rw [decide_eq_false hl]
+        rfl
   | _ => exact vis_keep hv hcov rfl rfl rfl rfl rfl
 
 /-- A step of A keeps `VisInv`. -/

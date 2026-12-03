@@ -74,10 +74,11 @@ def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
 
 /-- A nonce value seen at event `i` in the word `l`: the value of a write of `l` that does not happen after
     `i` (the nonce is read without synchronisation, so any such write may be seen), or zero (the word was never
-    written, or its cell was erased or created anew since). -/
+    written, or its cell was erased or created anew since), or the value of a fault of `l` that does not happen
+    after `i`. -/
 def NonceValue (x : Execution) (i l v : Nat) : Prop :=
   (∃ w h e a d, x.event w = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l ∧ e.value = v ∧
-    ¬ Hb x i w) ∨ v = 0
+    ¬ Hb x i w) ∨ v = 0 ∨ ∃ w, x.Faults w l v ∧ ¬ Hb x i w
 
 /-- An instruction step of context `c` that produces no event; `n` is the index of the context's next
     event (or the size of the run). -/
@@ -188,11 +189,14 @@ inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → Nat) (ha
       Thread x code dur hashf c t ((i, e) :: evs)
   /-- The context ends; nothing of it follows but answers that still arrive and crashes. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
-      code.instr t.pc = some .stop → (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ p.2 = .crash) →
+      code.instr t.pc = some .stop → (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ l v, p.2 = .fault l v) →
       Thread x code dur hashf c t ((i, .endCtx c) :: evs)
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code dur hashf c t evs → Thread x code dur hashf c t ((i, .recv c m) :: evs)
+  /-- A fault of the memory, ordered among the events of context `0`; the context goes on. -/
+  | fault {t : TCtl} {i l v : Nat} {evs : List (Nat × Ev)} :
+      Thread x code dur hashf c t evs → Thread x code dur hashf c t ((i, .fault l v) :: evs)
   /-- A crash: the context starts again from its entry. -/
   | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       Thread x code dur hashf c (TCtl.init code c) evs → Thread x code dur hashf c t ((i, .crash) :: evs)
@@ -225,17 +229,19 @@ structure Runtime (x : Execution) : Prop where
     and starting domains `dom0`: every context of the program follows the code from its entry, again after
     every crash (a context other than 0 acts only after a spawn of it), outside parties write, a confined
     one (`conf`) only through writable handles it holds, inside the cell and to a slot of its layout, an
-    unconfined one any word, and the runtime holds. -/
+    unconfined one any word, the memory has faults only when the hardware has them, and the runtime holds. -/
 def ExecutionOf (code : Code) (dur : Instr → Nat → Nat) (hashf : Nat → Nat → Nat) (outside conf : Ctx → Bool)
+    (faults : Bool)
     (dom0 : Ctx → Nat)
     (x : Execution) : Prop :=
-  x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
+  x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → faults = true) ∧
   ∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code dur hashf c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (conf c = true → x.Holds c h p.1 ∧ h.write = true ∧
         ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
-          h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width))) ∨ p.2 = .crash)
+          h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width))) ∨ p.2 = .crash ∨
+      ∃ l v, p.2 = .fault l v)
 
 end Gabbro.Core.Axiomatic
