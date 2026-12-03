@@ -50,13 +50,16 @@ abbrev AdversaryB := List Execution → Execution
 def ReachedB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : List Execution → Prop :=
   ReachedG (rndB decl dom0) (fillB dom0) A
 
-/-- The adversary only extends executions of `E` by one event other than a crash or a fault of the memory
-    (they come from the hardware or the host, never from the scheduler or the outside), on every chain it
-    reaches, whatever the draw. -/
+/-- The adversary only extends executions of `E` by one event, on every chain it reaches, whatever the draw;
+    it also plays the hardware and the host, so the event may be a crash or a fault when `E` has them. -/
 def AdversaryB.Valid (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
-  ∀ h d, ReachedB decl dom0 A h → newEvent dom0 h (fillB dom0 h (A h) d) ≠ some .crash ∧
-    (∀ l v, newEvent dom0 h (fillB dom0 h (A h) d) ≠ some (.fault l v)) ∧ let x := fillB dom0 h (A h) d
+  ∀ h d, ReachedB decl dom0 A h → let x := fillB dom0 h (A h) d
     (lastExec dom0 h).Extends x ∧ x.size = (lastExec dom0 h).size + 1 ∧ E x
+
+open Classical in
+/-- The chain up to the first execution with a crash or a fault, which no program logic controls. -/
+noncomputable def beforeHwB (h : List Execution) : List Execution :=
+  h.takeWhile fun x => decide (∀ i, x.event i ≠ some .crash ∧ ∀ l v, x.event i ≠ some (.fault l v))
 
 /-- The expectation of `f` over the chain after `n` steps from the start. -/
 def expB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (f : List Execution → ℚ) (n : Nat) : ℚ :=
@@ -127,19 +130,23 @@ def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
       m'.qid = q ∧ m'.label = m.label ∧
       A' h = { A h with event := fun i => if i = (A h).size - 1 then some (.recv c m') else (A h).event i })
 
-/-- The probabilistic guarantees over the executions `E` of B, as over machine A. -/
+/-- The probabilistic guarantees over the executions `E` of B, as over machine A: each up to the first crash
+    or fault. -/
 def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) : Prop :=
   ∀ A : AdversaryB, A.Valid E decl dom0 →
-    (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k, probB decl dom0 A (StepsWithoutEndB dom0 c n) k ≤ 1 - (p : ℚ) / r) ∧
-    (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probB decl dom0 A (StepsWithoutEndB dom0 c n) k ≤ ε) ∧
-    (∀ c b, decl.expected c = some b → ∀ k, expB decl dom0 A (fun h => ((lastExec dom0 h).actsOf c : ℚ)) k ≤ b) ∧
+    (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
+      probB decl dom0 A (fun h => StepsWithoutEndB dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
+    (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
+      probB decl dom0 A (fun h => StepsWithoutEndB dom0 c n (beforeHwB h)) k ≤ ε) ∧
+    (∀ c b, decl.expected c = some b → ∀ k,
+      expB decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl dom0 → A'.Valid E decl dom0 → A'.Blind decl dom0 →
       NeighbourB dom0 q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
-        probB decl dom0 A (fun h => T (lastExec dom0 h).sends) k ≤
-          (p : ℚ) / r * probB decl dom0 A' (fun h => T (lastExec dom0 h).sends) k) ∧
+        probB decl dom0 A (fun h => T (lastExec dom0 (beforeHwB h)).sends) k ≤
+          (p : ℚ) / r * probB decl dom0 A' (fun h => T (lastExec dom0 (beforeHwB h)).sends) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl dom0 →
       ∀ (G : List (List (Option Ev) × List (Ctx × Nat × Nat × Nat)) → Nat) k,
-        probB decl dom0 A (fun h => (lastExec dom0 h).answersAll ≤ b ∧
-          (lastExec dom0 h).firstAnswer q = some (G (h.map (viewB decl)))) k ≤ (p : ℚ) / r)
+        probB decl dom0 A (fun h => (lastExec dom0 (beforeHwB h)).answersAll ≤ b ∧
+          (lastExec dom0 (beforeHwB h)).firstAnswer q = some (G ((beforeHwB h).map (viewB decl)))) k ≤ (p : ℚ) / r)
 
 end Gabbro.Core.Axiomatic

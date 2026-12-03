@@ -41,7 +41,10 @@ def ctEqDurAt (d : Option Nat) (_ : State) : Step → Prop
   | .ctEq _ _ _ dur => ∀ n, d = some n → dur = n
   | _ => True
 
-/-- Constant time in a run: when a duration `d` is declared, every comparison takes it (`ctEqDurAt`). -/
+/-- Constant time in a run: when a duration `d` is declared, every comparison takes it (`ctEqDurAt`). This leg
+    carries a hardware row into the run and adds nothing of its own: `declare consttime N` selects the row
+    `compare` (every comparison instruction takes `N`), so it holds under that assumption. That secrets do not
+    change when anything happens is the timed noninterference of the goal, not this leg. -/
 def ConstTime (d : Option Nat) (init : State) (steps : Run) : Prop := AllSteps init steps (ctEqDurAt d)
 
 /-- Rights only shrink: a protected handle keeps a bit set of its old rights. -/

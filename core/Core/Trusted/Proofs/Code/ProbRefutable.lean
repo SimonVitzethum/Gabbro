@@ -34,7 +34,7 @@ def waitAdversary (u₀ : CSys) : Adversary := fun h => (none, lastState u₀ h)
 
 theorem waitAdversary_valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
     (waitAdversary u₀).Valid code decl hw u₀ :=
-  fun _ _ _ => ⟨fun h => (nomatch h), fun _ _ h => (nomatch h), fun _ _ _ _ h => (nomatch h), Or.inr ⟨rfl, rfl⟩⟩
+  fun _ _ _ => Or.inr ⟨rfl, rfl⟩
 
 open Classical in
 /-- The probabilistic guarantees can fail: context `0` has not ended after no step with probability one,
@@ -45,7 +45,7 @@ theorem probGuarantees_refutable :
   obtain ⟨h1, -⟩ := h (waitAdversary _) (waitAdversary_valid _ _ _ _)
   have hb := h1 0 0 1 1 (List.mem_singleton_self _) 0
   have hp : probOf (probDecl [(0, 0, 1, 1)]) (codeInit emptyCode fun _ => 0) (waitAdversary (codeInit emptyCode fun _ => 0))
-      (StepsWithoutEnd (codeInit emptyCode fun _ => 0) 0 0) 0 = 1 := by
+      (fun h => StepsWithoutEnd (codeInit emptyCode fun _ => 0) 0 0 (beforeHw h)) 0 = 1 := by
     show (if StepsWithoutEnd (codeInit emptyCode fun _ => 0) 0 0 [] then (1 : ℚ) else 0) = 1
     rw [if_pos ⟨Nat.zero_le _, rfl⟩]
   rw [hp] at hb
