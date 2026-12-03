@@ -243,7 +243,15 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    or has ended) or a program crashes, the messages over every link walk its session; and on fair runs
    without loss or crash the two programs never wait for each other for ever. Waiting on the outside or on
    a partner that waits on the outside stays allowed.
-24. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+24. **Reach of components and masked faults.** Done (B42, the machine part of B32): a context may declare
+   its reach (`declare sends C CH …`, `declare asks C Q …`); in A and in B it then sends only on those
+   channels, asks only those questions, passes no handle to an outside party and starts only contexts whose
+   declared reach lies within its own, so a dependency run in such a context reaches nothing beyond it. A
+   program may declare `declare faults K [P]`: every execution with at most `K` faults of the memory has a
+   fault-free execution in which every context received and sent at least the same, in the same order, up to
+   its first mark `P` (the detection; without `P` faults are corrected). The end state of parallel blocks
+   (B35) and attestation of the image (B37) need the forms and the image and come with `M₀` and the compiler.
+25. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
