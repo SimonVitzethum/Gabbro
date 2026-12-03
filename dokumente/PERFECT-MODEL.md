@@ -849,8 +849,8 @@ Everything a reader must trust for the guarantees lies in `core/Core/Trusted/` (
 imports nothing but itself and Mathlib/Init, uses only Lean's three standard axioms (the ZFC level: `propext`,
 `Classical.choice`, `Quot.sound`; no `axiom` declaration) and contains no runnable code (no `main`, `IO`, `#eval`,
 `partial`, `unsafe`, `extern`, compiled table). It consists of
-- **base machine A**, operational (`Machine`, `Properties`, `Properties2`, `Textbook`, `Simulation`,
-  `Realization`): a reference machine whose steps carry the per-step guarantees, with unsafe behaviour only as a
+- **base machine A**, operational (`Machine`, `Properties`, `Properties2`, `Textbook`, `Reach`,
+  `RunGuarantees`, `Code`): a reference machine whose steps carry the per-step guarantees, with unsafe behaviour only as a
   stopping error step;
 - **base machine B**, axiomatic (`Axiomatic/`): a run is a finite event graph with program order and
   synchronisation, and every guarantee is a statement over that graph (memory, control, information and time
@@ -860,8 +860,8 @@ A and B are written independently so that a mistake in one is not repeated in th
 A and B are small, safe abstractions — at most an abstract CPU (contexts, cells with handles, accesses and fences,
 locks, questions and answers, domains, a clock, durations, keys and nonces) — with nothing low-level and nothing
 that is program logic in them. The machine of the language is the model of `core/`; it carries the reference state and every step emits
-and applies its reference steps, so every run of an accepted program is, by construction, a run of A (`Realization`: `simulates`, `stepsGuaranteed`, `progress`, `NonVacuous`, `Correct`, stated over the
-reference run that exactly this run emits) and, read as events, a consistent execution of B. The completeness theorem
+and applies its reference steps, so every run of an accepted program is, by construction, a run of A and, read as events, a consistent
+execution of B; `GabbroGoal` states every guarantee over these runs. The completeness theorem
 (§8.4) makes the emission total on everything a guarantee speaks about, so an error of the language shows as a
 broken guarantee in the small bases. Bases and the completeness theorem are finished once and then pinned by hash;
 a change is red until a deliberate re-pin. The goal theorems are the legs of the bases (§8.4). `dokumente/PLAN-TRUSTED-BASE.md` holds the
@@ -1066,7 +1066,7 @@ outside them. A guarantee defined anywhere else, or a state change no leg sees, 
      has not ended takes its next step, or waits only for a lock, an answer or a device whose wait is bounded
      (lock ranks and hand-over, `within … else` of every outside wait), and under the fairness of the run's
      hardware and host every such wait ends. Fairness is a premise of this leg only, bound to the one
-     environment of the run; the safety legs never assume it. Absence of a stuck state (`Realization.progress`)
+     environment of the run; the safety legs never assume it. Absence of a stuck state
      is the step part of this leg, not all of it.
    Each new leg is one guarantee of A and one of B, with a refutation and an independence theorem like the
    others (PLAN-TRUSTED-BASE §2).
@@ -1104,7 +1104,7 @@ outside them. A guarantee defined anywhere else, or a state change no leg sees, 
    escape the first half of the theorem; the report duty makes the omission a failure of the theorem.
 4. **Every form reports.** The registry duty of every constructor (§6.5) gains its part of item 3: the rule of
    its instruction emits the reference steps for every change of `Geschuetzt` it makes, with true values, and
-   the reports due at the points it leaves. `Realization.NonVacuous`
+   the reports due at the points it leaves. `CodeModel.NonVacuous`
    is strengthened accordingly: besides one occurrence per step kind, every form of the inventory occurs in an
    accepted unit whose run emits its steps.
 5. **Elaboration carries everything declared.** `Bezeichnet a E` puts every clause, invariant (with its lock
