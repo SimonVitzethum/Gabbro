@@ -34,7 +34,7 @@ theorem BoundsMet_independent :
       intro b hb
       rw [List.mem_singleton] at hb
       subst hb
-      exact ⟨_, rfl, rfl, rfl⟩)
+      exact ⟨List.mem_cons_self .., _, rfl, rfl, rfl⟩)
     have h1 : ((Step.apply init step).cells 1).elim 0 Cell.size = 1 := rfl
     simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1] at hw
     omega

@@ -165,6 +165,8 @@ structure State where
   serving : Lock → Nat := fun _ => 0
   /-- The ticket a context holds for a lock while it waits for it. -/
   ticket : Ctx → Lock → Option Nat := fun _ _ => none
+  /-- The cells allocated since the machine last started: what the memory of this start holds. -/
+  sinceStart : List Loc := []
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
@@ -209,6 +211,7 @@ def Step.apply (s : State) : Step → State
         cells := upd s.cells base (some
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
             state := .live, layout := layout, exec := exec })
+        sinceStart := base :: s.sinceStart
         word := fun l => if base ≤ l ∧ l < base + size then 0 else s.word l
         durable := fun l => if base ≤ l ∧ l < base + size then 0 else s.durable l
         written := s.written.filter fun l => !decide (base ≤ l ∧ l < base + size)
@@ -284,7 +287,8 @@ def Step.apply (s : State) : Step → State
         dom := s.startDom
         asked := []
         answered := []
-        received := [] }
+        received := []
+        sinceStart := [] }
   | .clause .. => s
   | .share _ d cap => { s with held := upd s.held d (cap :: s.held d), sharedCells := cap.loc :: s.sharedCells }
   | .fault l v =>

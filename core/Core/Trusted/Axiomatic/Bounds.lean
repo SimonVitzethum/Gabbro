@@ -22,11 +22,13 @@ def Execution.allocSize (x : Execution) (a : Nat) : Nat :=
   | _ => 0
 
 /-- Memory limits: at every event `i`, every duplicate-free list of creation events of cells owned by a
-    domain with a declared limit and alive at `i` has sizes summing to at most that limit. -/
+    domain with a declared limit, made since the machine last started and alive at `i`, has sizes summing
+    to at most that limit (a crash restarts the machine, so each start has the whole limit). -/
 def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
   ∀ i d lim, limit d = some lim → ∀ cs : List Nat, cs.Nodup →
     (∀ a ∈ cs, ∃ c base size gen label kind purpose dur ly,
-      x.event a = some (.alloc c base size gen d label kind purpose dur ly) ∧ x.LiveAt i base gen) →
+      x.event a = some (.alloc c base size gen d label kind purpose dur ly) ∧ x.LiveAt i base gen ∧
+        ¬ x.CrashBetween a i) →
     (cs.map x.allocSize).sum ≤ lim
 
 /-- `lb` is the label of the cell of handle `h`: the label its creation gave it, or zero when no event
@@ -42,7 +44,7 @@ def StoresWithinLabel (x : Execution) : Prop :=
 /-- No cell reaches an outside party above its clearance through a grant or a share. -/
 def OutsideCleared (x : Execution) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
   ∀ i c d h, ((∃ a, x.event i = some (.grant c d h a)) ∨ x.event i = some (.share c d h)) →
-    outside d = true → ∀ lb, x.CellLabel h lb → lb ≤ clearance d
+    outside d = true → ∀ lb, x.CellLabel h lb → Flows lb (clearance d)
 
 /-- A share passes only a handle the sharing context holds, of a cell alive there. -/
 def SharesConfined (x : Execution) : Prop :=
@@ -51,13 +53,14 @@ def SharesConfined (x : Execution) : Prop :=
 /-- The duration of the event at `k`, or zero. -/
 def Execution.durAt (x : Execution) (k : Nat) : Nat := (x.event k).elim 0 Ev.duration
 
-/-- Hold-time limits: while a context holds a lock it acquired at `i`, the events it performs after `i` and
-    before releasing the lock take together at most the lock's declared limit. -/
+/-- Hold-time limits, measured as in A in the domain of the holder: while a context holds a lock it
+    acquired at `i`, the events that contexts of its domain perform after `i` and before the lock is
+    released take together at most the lock's declared limit. -/
 def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
   ∀ i c l rank lim, x.event i = some (.lockAcquire c l rank) → holdLimit l = some lim →
     ∀ ks : List Nat, ks.Nodup →
-      (∀ k ∈ ks, (∃ e, x.event k = some e ∧ e.ctx = c) ∧ x.po i k ∧ ¬ x.CrashBetween i k ∧
-        ∀ j, x.po i j → x.po j k → x.event j ≠ some (.lockRelease c l)) →
+      (∀ k ∈ ks, (∃ e dm, x.event k = some e ∧ x.DomainAt c i dm ∧ x.DomainAt e.ctx k dm) ∧ i < k ∧
+        ¬ x.CrashBetween i k ∧ ∀ j, i < j → j < k → x.event j ≠ some (.lockRelease c l)) →
       (ks.map x.durAt).sum ≤ lim
 
 /-- Every declared clause holds where it is reached. -/
