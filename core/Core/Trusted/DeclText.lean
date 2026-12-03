@@ -23,6 +23,7 @@ public import Core.Trusted.Platform.Devices
     declare bounded N              the program selects the row bounding every instruction by N
     declare dataindependent        the program selects the row for timing independent of values
     declare reliablecompute        the program selects the row for reliable registers and execution units
+    declare nocrash                the program selects the row for a machine that never stops by itself
     declare release C CH           context C may release data on channel CH
     declare level D N              domain D has level N (its contexts observe at level N)
     declare deterministic          the same answers give the same messages
@@ -186,10 +187,10 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "row".toList then some (.row n)
           else if k == "terminates".toList then some (.terminates n)
           else if k == "devicebase".toList then some (.deviceBase n)
-          else if k == "confined".toList then some (.row (8 * n))
-          else if k == "isolated".toList then some (.row (8 * n + 1))
-          else if k == "partitioned".toList then some (.row (8 * n + 2))
-          else if k == "bounded".toList then some (.row (8 * n + 4))
+          else if k == "confined".toList then some (.row (9 * n))
+          else if k == "isolated".toList then some (.row (9 * n + 1))
+          else if k == "partitioned".toList then some (.row (9 * n + 2))
+          else if k == "bounded".toList then some (.row (9 * n + 4))
           else none
       | none => none
   | [k, a, b] =>
@@ -210,6 +211,7 @@ def declOfWords : List (List Char) → Option DeclLine
       else if k == "reliable".toList then some (.row 3)
       else if k == "dataindependent".toList then some (.row 5)
       else if k == "reliablecompute".toList then some (.row 7)
+      else if k == "nocrash".toList then some (.row 8)
       else none
   | k :: rest =>
       if k == "recover".toList then (atomsOf rest).map .recover
@@ -375,7 +377,7 @@ def deviceBaseOfText (text : String) : Nat :=
 def rowsOfText (text : String) : List Nat :=
   (declLines text).filterMap fun d => match d with
     | .row i => some i
-    | .constTime n => some (8 * n + 6)
+    | .constTime n => some (9 * n + 6)
     | _ => none
 
 end Gabbro.Core.Ref

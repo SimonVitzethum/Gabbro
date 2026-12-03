@@ -100,13 +100,29 @@ theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     · exact ho
   | _ => rw [hr] at he; cases he
 
+/-- A crash in the reading comes from a crash of the machine, which only hardware or a host that may stop
+    it makes. -/
+theorem reading_crashes {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (horig : AllSteps (State.empty dom) run (Origin decl hw)) :
+    ∀ i, (readX dom run).event i = some .crash → hw.crashes = true := by
+  intro i hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom) [] run)[i]? = _)
+  have ho := allSteps_at horig hk
+  cases hr : run[i] with
+  | crash =>
+    rw [hr] at ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
+    · exact hp.elim
+    · exact ho
+  | _ => rw [hr] at he; cases he
+
 /-- Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B. -/
 theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
   intro code decl hw dom es u hreach hg
   have horig := (reaches_origin hreach).2
   have hR : RunOk decl hw dom (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
-  refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig,
+  refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,
     fun c => ⟨evsFrom (readX dom (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩⟩
   · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
   · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩

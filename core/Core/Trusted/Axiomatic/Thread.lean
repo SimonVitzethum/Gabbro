@@ -269,10 +269,11 @@ structure Runtime (x : Execution) : Prop where
     one (`conf`) only through writable handles it holds, inside the cell and to a slot of its layout, an
     unconfined one any word, the memory has faults only when the hardware has them, and the runtime holds. -/
 def ExecutionOf (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat) (outside conf : Ctx → Bool)
-    (faults glitches : Bool)
+    (faults glitches crashes : Bool)
     (dom0 : Ctx → Nat)
     (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → faults = true) ∧
+  (∀ i, x.event i = some .crash → crashes = true) ∧
   ∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code dur hashf glitches c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧
