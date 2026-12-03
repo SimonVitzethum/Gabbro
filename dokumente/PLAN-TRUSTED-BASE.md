@@ -288,6 +288,10 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    program may declare a DMA engine and lend it the cells to copy (`share`); the engine keeps authority and
    uses only the handles it is given (`dmaProgram_keepsAuthority`, its profile), so it reaches no other
    cell. A program under a host uses a device of the host the same way through the host's IOMMU row.
+   Mapping a DMA region through system calls of the host is program logic: the program allocates the
+   buffer, asks the host (a question, a send), shares the cell with the device as an outside party, and
+   takes the answer; the language guarantees only that nothing but the shared cells is reachable, that
+   the cell's label flows to the party's clearance, and that every answer is checked where it is used.
    A crash restarts every context that had started, an over-approximation of a reboot: every guarantee
    then holds for more runs, not fewer.
 29. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
