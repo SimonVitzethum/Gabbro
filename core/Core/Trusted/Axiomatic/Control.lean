@@ -63,7 +63,8 @@ def SpawnOnce (x : Execution) : Prop :=
     ∀ i j c₁ c₂ c' d₁ d₂, x.event i = some (.spawn c₁ c' d₁) → x.event j = some (.spawn c₂ c' d₂) → i ≠ j →
       x.CrashBetween i j ∨ x.CrashBetween j i
 
-/-- Constant time: when a fixed duration `d` is declared, every comparison carries it. -/
+/-- Constant time: when a fixed duration `d` is declared, every comparison carries it. It carries the selected
+    row `compare` into the execution; timing secrecy is the timed noninterference of the goal. -/
 def ConstTime (x : Execution) (d : Option Nat) : Prop :=
   ∀ i c a b dur n, x.event i = some (.ctEq c a b dur) → d = some n → dur = n
 
