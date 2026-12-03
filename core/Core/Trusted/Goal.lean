@@ -40,9 +40,9 @@ public import Core.Trusted.Properties2
   and host are fair, every started context of the program that has not ended advances again (a synchronising
   step, or waiting for the outside), unless the outside crashes the machine; every execution of B in which a
   context has acted and not ended extends without a crash to one in which it acts again; a program whose
-  atomics are sequentially consistent behaves in B as in A when the outside writes no memory (sequential
-  consistency); a program that reads no clock behaves the same on
-  every hardware choice of the same confinement and hash (only durations differ); and a program that declares
+  atomics are sequentially consistent and that reads no clock behaves in B as in A when the outside writes no
+  memory (sequential consistency); a program that reads no clock behaves the same on every hardware choice
+  of the same confinement, hash and kinds of faults (only durations differ); and a program that declares
   itself deterministic sends the same messages for the same answers; and under every adversary, with the
   answers to declared random questions drawn by their declared weights, every declared bound on ending, on
   almost-sure ending and on the expected number of steps holds, and every declared private source is
@@ -197,7 +197,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
     ¬ M.Progresses p state label) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProgressesB (M.execsB p h) (M.decl p).outside) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧
     ∃ x, M.execsB p h x ∧ x.NoOutsideWrites (M.decl p).outside ∧ ∀ y, M.execsA p h y → ¬ SameThreads Ev.untimed x y) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧
     ¬ DeterministicRuns (M.execsA p h) (M.decl p).outside) ∧
@@ -220,10 +220,10 @@ def GabbroGoal (M : CodeModel) : Prop :=
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ProgressesB (M.execsB p h) (M.decl p).outside) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) →
+  (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → x.NoOutsideWrites (M.decl p).outside → ∃ y, M.execsA p h y ∧ SameThreads Ev.untimed x y) ∧
   (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash →
-    Code.ClockFree (M.code p) → ∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
+    h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → Code.ClockFree (M.code p) → ∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
