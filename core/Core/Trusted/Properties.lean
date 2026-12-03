@@ -81,9 +81,60 @@ def memorySafeAt (s : State) : Step → Prop
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it. -/
 def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memorySafeAt
 
-/-- Race freedom in the C11 sense over the events of the run. -/
-def RaceFree (init : State) (steps : Run) : Prop :=
-  ∀ i j, ¬ Race (init.after steps).events i j
+/-- The step is an access of memory. -/
+def Step.isAccess : Step → Bool
+  | .access .. => true
+  | _ => false
+
+/-- The step is an allocation. -/
+def Step.isAlloc : Step → Bool
+  | .alloc .. => true
+  | _ => false
+
+/-- The index in the event list of the access at step `i`: the accesses before it. -/
+def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).length
+
+/-- Step `i` synchronises with the later step `j` of the run: a lock released and then acquired with nothing
+    of the lock between, a context spawned and its steps, a context ended and joined, a handle granted or shared
+    and the steps of its receiver, a point marked and required, a crash and every step before or after it, a
+    question asked and an answer to it, a free and a later allocation, two waits for one lock, a releasing write
+    read by an acquiring read. These are the edges of B's happens-before, read on the steps. -/
+def stepSync (run : Run) (i j : Nat) : Prop :=
+  i < j ∧
+  ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
+      ∀ k, i < k → k < j → ∀ c'' r', run[k]? ≠ some (.lockRelease c'' l) ∧ run[k]? ≠ some (.lockAcquire c'' l r')) ∨
+    (∃ c c' d s, run[i]? = some (.spawn c c' d) ∧ run[j]? = some s ∧ s.ctx = c') ∨
+    (∃ c c', run[i]? = some (.endCtx c') ∧ run[j]? = some (.join c c')) ∨
+    (∃ c d cap a s, run[i]? = some (.grant c d cap a) ∧ run[j]? = some s ∧ s.ctx = d) ∨
+    (∃ c d cap s, run[i]? = some (.share c d cap) ∧ run[j]? = some s ∧ s.ctx = d) ∨
+    (∃ c c' p, run[i]? = some (.mark c p) ∧ run[j]? = some (.require c' p)) ∨
+    ((∃ s, run[i]? = some s) ∧ run[j]? = some .crash) ∨
+    (run[i]? = some .crash ∧ ∃ s, run[j]? = some s) ∨
+    (∃ c q c' m, run[i]? = some (.ask c q) ∧ run[j]? = some (.recv c' m) ∧ m.qid = q) ∨
+    (∃ c cap d s, run[i]? = some (.free c cap d) ∧ run[j]? = some s ∧ s.isAlloc = true) ∨
+    (∃ c c' l, run[i]? = some (.lockWait c l) ∧ run[j]? = some (.lockWait c' l)) ∨
+    (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
+      run[j]? = some (.access c2 v2 e2 a2 d2) ∧ e1.kind.writes = true ∧ e1.order.releases = true ∧
+      e2.order.acquires = true ∧ e2.rf = some (evIndex run i)))
+
+/-- Happens-before on the steps of a run: program order (steps of one context in order) and
+    synchronisation, closed under transitivity. -/
+inductive StepHb (run : Run) : Nat → Nat → Prop
+  | po {i j : Nat} {a b : Step} : i < j → run[i]? = some a → run[j]? = some b → a.ctx = b.ctx → StepHb run i j
+  | sync {i j : Nat} : stepSync run i j → StepHb run i j
+  | trans {i j k : Nat} : StepHb run i j → StepHb run j k → StepHb run i k
+
+/-- A data race between steps `i` and `j`: two accesses of different contexts to one address, one of them a
+    write and one not atomic, ordered by no happens-before. -/
+def StepRace (run : Run) (i j : Nat) : Prop :=
+  ∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
+    run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
+    (e1.order.atomic = false ∨ e2.order.atomic = false) ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i
+
+/-- Race freedom in the C11 sense over the steps of the run, with every synchronisation of the run: locks,
+    spawns, joins, hand-overs of handles, marks, questions, crashes and release-acquire accesses. -/
+def RaceFree (_init : State) (steps : Run) : Prop :=
+  ∀ i j, ¬ StepRace steps i j
 
 /-- No cell reaches an outside party above its clearance: a handle granted to an outside party names a
     cell whose label the party may receive; and no outside party is started as a context of the program. -/

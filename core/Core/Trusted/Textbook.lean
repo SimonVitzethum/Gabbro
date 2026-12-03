@@ -49,10 +49,10 @@ def memorySafe_temporalAussage : Prop :=
 /-! C11 data-race freedom: conflicting non-atomic events of distinct contexts are ordered by
     happens-before; two atomic conflicting events are never a race. -/
 
-def RaceFreeC11 (init : State) (steps : Run) : Prop :=
-  ∀ i j a b, (init.after steps).events[i]? = some a → (init.after steps).events[j]? = some b →
-    Conflict a b → (a.order.atomic = false ∨ b.order.atomic = false) →
-    HB (init.after steps).events i j ∨ HB (init.after steps).events j i
+def RaceFreeC11 (_init : State) (steps : Run) : Prop :=
+  ∀ i j c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, steps[i]? = some (.access c1 v1 e1 a1 d1) →
+    steps[j]? = some (.access c2 v2 e2 a2 d2) → Conflict e1 e2 → (e1.order.atomic = false ∨ e2.order.atomic = false) →
+    StepHb steps i j ∨ StepHb steps j i
 
 /-- Race freedom gives the C11 formulation: conflicting non-atomic events are ordered. -/
 def raceFree_c11Aussage : Prop :=
