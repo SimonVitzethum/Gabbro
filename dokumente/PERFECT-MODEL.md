@@ -830,7 +830,7 @@ Trusted, in three tiers that a guard counts (§6.9):
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets | the Lean kernel; the two base machines A and B, the shared event type and `Realization` (§7.1), all in `core/Core/Trusted/` outside `Proofs/`; `DeclText` | at most 10 000 lines of Lean without proofs, readable by hand |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets | the Lean kernel; the two base machines A and B, the shared event type and `Goal` (§7.1), all in `core/Core/Trusted/` outside `Proofs/`; `DeclText` | at most 10 000 lines of Lean without proofs, readable by hand |
 | 2 | additionally, that the language means what its documentation says (the functional meaning `I` that program logic is proved over) | the base calculus with its `Impl` rules (cross-checked by `Den`), the translation rules of the surface forms, the grammar | about 15 000–40 000 lines |
 | 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing), and on the byte level the cell rows of each target (`Hardware T`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | separate |
 
