@@ -12,6 +12,7 @@ public import Core.Trusted.Axiomatic.Secrecy
 public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Runs.Prob
+public import Core.Trusted.Runs.Compose
 public import Core.Trusted.Axiomatic.ProbB
 public import Core.Trusted.Properties2
 
@@ -40,7 +41,9 @@ public import Core.Trusted.Properties2
   answers to declared random questions drawn by their declared weights, every declared bound on ending, on
   almost-sure ending and on the expected number of steps holds, and every declared private source is
   differentially private with its declared factor, over A (`Prob`) and over B (`ProbB`); and every context of a
-  domain with a declared share advances within its share of rounds of a scheduler that is fair with a bound. The observers of noninterference are the
+  domain with a declared share advances within its share of rounds of a scheduler that is fair with a bound;
+  and two accepted programs linked by sessions they declare dually, running together, keep every session and
+  never wait for each other for ever (`Compose`). The observers of noninterference are the
   outside parties and the program's domains up to the observer's level. The model is not degenerate: every leg except the structural ones is broken by some refused
   program. The selected rows and the fairness of hardware and host are the only assumptions; the outside is
   free in both machines.
@@ -191,6 +194,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ProbGuarantees (M.code p) (M.decl p) h (M.init p) ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) (M.initDom p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
     SharesKept (M.code p) (M.decl p) h (M.init p) ∧
-      SharesKeptB (M.execsB p h) (M.decl p).outside (M.decl p).share)
+      SharesKeptB (M.execsB p h) (M.decl p).outside (M.decl p).share) ∧
+  (∀ p₁ p₂ h₁ h₂ w, M.accepts p₁ → M.accepts p₂ → M.rowsHold p₁ h₁ → M.rowsHold p₂ h₂ →
+    DualSessions (M.decl p₁) (M.decl p₂) w →
+    PairKept (M.code p₁) (M.code p₂) (M.decl p₁) (M.decl p₂) h₁ h₂ w (M.init p₁) (M.init p₂))
 
 end Gabbro.Core.Goal
