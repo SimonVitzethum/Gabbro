@@ -76,7 +76,8 @@ structure Decl where
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. -/
 def LiveWithin (s : State) (d : Domain) (lim : Nat) : Prop :=
-  ∀ bs : List Loc, bs.Nodup → (∀ b ∈ bs, ∃ cell, s.cells b = some cell ∧ cell.state = .live ∧ cell.owner = d) →
+  ∀ bs : List Loc, bs.Nodup →
+    (∀ b ∈ bs, b ∈ s.sinceStart ∧ ∃ cell, s.cells b = some cell ∧ cell.state = .live ∧ cell.owner = d) →
     (bs.map fun b => (s.cells b).elim 0 Cell.size).sum ≤ lim
 
 end Gabbro.Core.Ref

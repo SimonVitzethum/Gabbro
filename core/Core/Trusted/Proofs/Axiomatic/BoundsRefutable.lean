@@ -39,7 +39,7 @@ theorem memoryWithin_refutable : ∃ x limit, ¬ MemoryWithin x limit := by
     intro a ha
     rw [List.mem_singleton] at ha
     subst ha
-    exact ⟨0, 0, 1, 0, 0, .data, 0, 0, _, rfl, xMem_live⟩)
+    exact ⟨0, 0, 1, 0, 0, .data, 0, 0, _, rfl, xMem_live, noCrashBetween_ofList rfl⟩)
   have h1 : xMem.allocSize 0 = 1 := rfl
   simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1] at hw
   omega
@@ -64,12 +64,19 @@ def xGrantUp : Execution :=
 theorem outsideCleared_refutable : ∃ x outside clearance, ¬ OutsideCleared x outside clearance := by
   refine ⟨xGrantUp, fun _ => true, fun _ => 0, fun h => ?_⟩
   have hl := h 1 0 1 ⟨0, 0, true, 0⟩ (Or.inl ⟨none, rfl⟩) rfl 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
-  exact absurd hl (Nat.not_succ_le_zero 0)
+  exact absurd hl (by decide)
 
 /-- B's declared clauses can be violated: a run reaching a clause that does not hold. -/
 theorem clausesKept_refutable : ∃ x, ¬ ClausesKept x := by
   refine ⟨Execution.ofList [.clause 0 false] (fun _ => 0), fun h => ?_⟩
   cases h 0 0 false rfl
+
+/-- In an execution without domain switches and spawns every context is in its starting domain. -/
+theorem domainAt_plain {evs : List Ev} {dom0 : Ctx → Nat}
+    (hsw : ∀ (k c d : Nat), evs[k]? ≠ some (Ev.switchDomain c d))
+    (hsp : ∀ (k c0 c d : Nat), evs[k]? ≠ some (Ev.spawn c0 c d))
+    (c i : Nat) : (Execution.ofList evs dom0).DomainAt c i (dom0 c) :=
+  Or.inr ⟨fun s d' _ hs => absurd hs (hsw s c d'), Or.inr ⟨fun s c0 d' hs => absurd hs (hsp s c0 c d'), rfl⟩⟩
 
 /-- A run that takes a lock and then spends five time units holding it. -/
 def xHold : Execution :=
@@ -82,10 +89,18 @@ theorem holdWithin_refutable : ∃ x holdLimit, ¬ HoldWithin x holdLimit := by
     intro k hk
     rw [List.mem_singleton] at hk
     subst hk
-    refine ⟨⟨_, rfl, rfl⟩, ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl⟩, noCrashBetween_ofList rfl, fun j hj1 hj2 => ?_⟩
-    obtain ⟨h1, _⟩ := hj1
-    obtain ⟨h2, _⟩ := hj2
-    omega)
+    have hsw : ∀ k c d, ([Ev.lockAcquire 0 7 0, .alloc 0 0 1 0 0 0 .data 0 5 (fun _ => none)] : List Ev)[k]? ≠
+        some (Ev.switchDomain c d) := fun k c d hk => by
+      have hm := List.mem_of_getElem? hk
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+      rcases hm with h1 | h1 <;> cases h1
+    have hsp : ∀ k c0 c d, ([Ev.lockAcquire 0 7 0, .alloc 0 0 1 0 0 0 .data 0 5 (fun _ => none)] : List Ev)[k]? ≠
+        some (Ev.spawn c0 c d) := fun k c0 c d hk => by
+      have hm := List.mem_of_getElem? hk
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+      rcases hm with h1 | h1 <;> cases h1
+    exact ⟨⟨_, _, rfl, domainAt_plain hsw hsp 0 0, domainAt_plain hsw hsp 0 1⟩, Nat.zero_lt_one,
+      noCrashBetween_ofList rfl, fun j hj1 hj2 => by omega⟩)
   have h1 : xHold.durAt 1 = 5 := rfl
   simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1] at hw
   omega
