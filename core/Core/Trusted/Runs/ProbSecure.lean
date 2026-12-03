@@ -21,6 +21,8 @@ namespace Gabbro.Core.Ref
     payload hidden, and the program's timeline after it. -/
 def lowView (ℓ : Nat) (ch : Choice) : Option CEv × List (Ctx × Nat) :=
   (match ch.1 with
+    | some (.act c (some (.alloc _ base _ _ k _ _ _ _)) v) =>
+      some (.act c (some (.alloc c base 0 0 k 0 0 (fun _ => none) false)) v)
     | some (.act c _ v) => some (.act c none v)
     | some (.env (.recv c m)) => if Flows m.label ℓ then ch.1 else some (.env (.recv c { m with payload := 0 }))
     | some (.env (.access c via ev a d)) =>

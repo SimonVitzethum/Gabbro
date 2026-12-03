@@ -37,11 +37,15 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   · rw [hend] at he
     cases he
 
+theorem touchAddr_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t)
+    (i : Instr) : touchAddr l i = t.touchAddr i := by
+  cases i <;> simp only [touchAddr, TCtl.touchAddr, Ctl.addr] <;> rw [← hrel.cap, ← hrel.reg] <;> rfl
+
 theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {r : Step} {l : Ctl} {w : Nat}
     (hτl : τ < run.length) (hrun : run[τ] = r) (hu : u.ref = (State.empty dom).after (run.take τ))
     (hst : u.ref.started c = true) (hend : u.ref.ended c = false) (hins : code.instr (u.ctl c).pc = some i)
-    (hx : Exec hw u.ref c (u.ctl c) (hw.dur i w (ctlView (u.ctl c))) i (some r) l)
+    (hx : Exec hw u.ref c (u.ctl c) (hw.dur i w (ctlView (u.ctl c) i)) i (some r) l)
     (href : u'.ref = Step.apply u.ref r) (hctl : u'.ctl c = l) (h : SimInv code hw dom run c τ u) :
     SimInv code hw dom run c (τ + 1) u' := by
   rw [hu] at hx hst href
@@ -66,9 +70,11 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     · have hms := allSteps_at hR.guar.memorySafe hτl
       rw [hrun] at hms
       obtain ⟨t', hem, hrel'⟩ := sim_emit hx rfl hstop hrel (emitCtx_of hR hτl he hctx hst) he hms
-      have hv : ctlView (u.ctl c) = ⟨t.pc, t.reg⟩ := by
-        show (⟨(u.ctl c).pc, (u.ctl c).reg⟩ : View) = _
-        rw [hrel.pc, hrel.reg]
+      have hv : (fun ins => hw.dur ins w (ctlView (u.ctl c) ins)) =
+          fun ins => hw.dur ins w ⟨t.pc, t.reg, t.touchAddr ins⟩ := by
+        funext ins
+        show hw.dur ins w ⟨(u.ctl c).pc, (u.ctl c).reg, touchAddr (u.ctl c) ins⟩ = _
+        rw [touchAddr_rel hrel ins, hrel.pc, hrel.reg]
       rw [hv] at hem
       refine Or.inl ⟨t', Upto.emit w hup (by rw [← hrel.pc]; exact hins) hem hτs he hctx, Or.inl ⟨?_, ?_⟩⟩
       · rw [href, apply_ended_noend _ _ (exec_not_endCtx hx hstop), ← hu]

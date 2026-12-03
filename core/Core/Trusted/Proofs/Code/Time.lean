@@ -62,7 +62,7 @@ theorem clock_isolated {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {r : 
 theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv} {d : Nat}
     (h : CStep code decl hw u e t) (hpart : ∀ d', hw.timingCell d' = hw.timingCell d → d' = d)
     (hother : ∀ c r v, e = some (.act c r v) → u.ref.dom c ≠ d)
-    (hspec : ∀ c, e = some (.spec c) → u.ref.dom c ≠ d)
+    (hspec : ∀ c pc n, e = some (.spec c pc n) → u.ref.dom c ≠ d)
     (hout : hw.outsideTouches (hw.timingCell d) = false) :
     t.ref.elapsed d = u.ref.elapsed d ∧ t.uarch (hw.timingCell d) = u.uarch (hw.timingCell d) := by
   cases h with
@@ -77,8 +77,8 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     · have hne : hw.timingCell d ≠ hw.timingCell (u.ref.dom c) := fun e => hd (hpart _ e.symm)
       simp only [upd]
       rw [if_neg hne]
-  | @spec c _ _ _ _ _ _ _ =>
-    have hd := hspec c rfl
+  | @spec c _ _ _ _ _ _ _ _ =>
+    have hd := hspec c _ _ rfl
     refine ⟨rfl, ?_⟩
     have hne : hw.timingCell d ≠ hw.timingCell (u.ref.dom c) := fun e => hd (hpart _ e.symm)
     simp only [upd]

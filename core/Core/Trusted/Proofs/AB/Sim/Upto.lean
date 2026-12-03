@@ -148,7 +148,7 @@ inductive Upto (x : Execution) (code : Code) (dur : Instr → Nat → View → N
   | silent {τ : Nat} {t t' : TCtl} {ins : Instr} : Upto x code dur hashf glitches c t₀ τ t → code.instr t.pc = some ins →
       Silent x hashf c (nextIndex x (evsFrom x c τ)) t ins t' → Upto x code dur hashf glitches c t₀ τ t'
   | emit {τ : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} (w : Nat) : Upto x code dur hashf glitches c t₀ τ t →
-      code.instr t.pc = some ins → Emits x (fun i => dur i w ⟨t.pc, t.reg⟩) c τ t ins e t' → τ < x.size → x.event τ = some e →
+      code.instr t.pc = some ins → Emits x (fun i => dur i w ⟨t.pc, t.reg, t.touchAddr i⟩) c τ t ins e t' → τ < x.size → x.event τ = some e →
       e.ctx = c → Upto x code dur hashf glitches c t₀ (τ + 1) t'
   | answer {τ : Nat} {t : TCtl} {m : Message} : Upto x code dur hashf glitches c t₀ τ t → τ < x.size →
       x.event τ = some (.recv c m) → Upto x code dur hashf glitches c t₀ (τ + 1) t
