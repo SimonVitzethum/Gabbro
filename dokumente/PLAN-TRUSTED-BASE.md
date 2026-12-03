@@ -73,10 +73,10 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 | declared releases | `ReleasesDeclared`: a send marked as a release goes on a channel the program declares for its context | `Execution.ReleasesDeclared` |
 | noninterference at every observer level, timed | `NoninterferentAt` over the runs of A read as executions: the observer sees sends, questions, every change of a cell it can read and every handle passed to it, each with its domain's time; only declared releases are not seen | `NoninterferentAt` over the executions of B |
 | time isolation | an isolated domain's clock is its own elapsed time (`Exec.clock`); durations come from the domain's timing cell, which the hardware row partitions; timing towards an observer is part of noninterference | the clock is free in B (it carries no isolation); timing towards an observer is part of noninterference |
-| typed memory (open) | `memorySafe` with layout and access type/width | `spatial` with layout |
-| declared clauses | `clausesHold`: the base evaluates the declared clause in the state at the `clause` instruction | open (a clause is a predicate over A's state) |
-| bounds | `budgetsMet` (time) and `boundsMet` (live words of a domain after every step, frames included; hold time of every lock), measured from the state | `budgetsMet`; `MemoryWithin` (live words of a domain at every event); hold time open |
-| progress | on every fair infinite run (`FairRun`, strong fairness; a run may wait at any step) every started context that has not ended advances again: a visible step or a step while it waits for an asked, unanswered question, unless the outside crashes | `ProgressesB`: an execution in which a context acted and has not ended extends without a crash to one in which it acts again |
+| typed memory | `memorySafe`: every access goes to a slot of the cell's layout with its type and width | `Typed`: the same against the layout the allocation event carries |
+| declared clauses | `clausesHold`: the base evaluates the declared clause in the state at the `clause` instruction | `ClausesKept`: the clause event of `assert`, evaluated from registers |
+| bounds | `budgetsMet` (time) and `boundsMet` (live words of a domain after every step, frames included; hold time of every lock), measured from the state | `budgetsMet`; `MemoryWithin` (live words of a domain at every event); `HoldWithin` (hold time) |
+| progress | on every fair infinite run (`FairRun`, strong fairness; a run may wait at any step) every started context that has not ended advances again: a synchronising step (lock, join, spawn, end, send, ask, passing a handle) or waiting for the outside, directly for an answer or through a chain of locks and joins (`Waiting`; a cycle is a deadlock), unless the outside crashes; spinning on memory is no progress | `ProgressesB`: an execution in which a context acted and has not ended extends without a crash to one in which it acts again |
 
 These legs are the ONE basis of every goal theorem (PERFECT-MODEL §8.4): the properties of the model are their
 readings over the abstraction, and the completeness theorem `MeldungVollstaendigAussage` shows that nothing in the
@@ -148,7 +148,14 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    impossible for a computed checker, since noninterference and progress are undecidable). Limits of the
    statement: noninterference is possibilistic (no probabilities in A and B) and time is the domain's own
    elapsed time, not a global clock.
-12. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+12. **No chosen catalogue, typed memory in B, shaped outside writes.** Done: the goal is `GabbroGoal M`
+   over the one catalogue of the trusted base (`catalogue`: confinement of an outside party, an isolated
+   clock, a private timing cell; selected by `declare confined/isolated/partitioned`), so no goal theorem
+   chooses its own hardware assumptions; the allocation event of B carries the layout and B checks typed
+   memory (`Typed`); a confined outside party writes, in A and in B, only inside a cell it holds and to a
+   slot of its layout, so a program may hand writable memory to a confined party, while an unconfined one
+   breaks memory safety and needs a row that confines it.
+13. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
