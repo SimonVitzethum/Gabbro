@@ -163,7 +163,14 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    depends on addresses and speculative execution (B16, B17), faults and hammering (B32, B44), probabilities
    (B11), waiting bounds with a fair lock (B13), availability (B25), and the guarantees bound to forms (B8 and
    B21 per function, B9, B10, B14, B20, B30, B34, B37, B38, B39, B40).
-14. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+14. **Plan guarantees, wave 2.** Done: timing follows addresses (an instruction changes its domain's timing
+   cell by what it is and the address it accesses), and the hardware speculates (`Transient`, step `spec`
+   of A: at any point it may run code of a context transiently, from any address, with the context's
+   registers and the current memory, changing only the timing cell; a fence stops it). Constant time and
+   speculation safety (B16, B17) are thereby part of the timed noninterference leg: a secret that reaches an
+   address, even transiently, shows in the time of a later observation unless a fence or a private timing
+   cell stops it. `cstep_time_isolated` covers transient execution.
+15. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
