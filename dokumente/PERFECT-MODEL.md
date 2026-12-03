@@ -1210,13 +1210,20 @@ nothing and projects nothing.
    outside parties write any word of any cell they hold, and a crash comes at any point. A guarantee never
    rests on the behaviour of the outside.
 5. **Only accepted programs, and every one of them.** Every guarantee is stated for exactly the programs
-   the checker (a relation defined by rules) accepts, never for fewer.
+   the checker accepts, never for fewer. The checker and the elaboration are computed functions of the
+   program text (`accepts : String → Bool`); the guard refuses a goal theorem whose model uses a Core
+   definition that is noncomputable or replaced by other code, so the checker decides and cannot be a
+   proposition about the program's runs.
 6. **The only premises are hardware and OS.** `rows` (the selected hardware rows) is the only premise of
-   every guarantee; `fair` (hardware and host OS) is added only for progress; durations are the hardware's.
+   every guarantee; fairness of hardware and host is added only for progress, as a property of the run
+   (`FairRun`: a context enabled at infinitely many steps acts at infinitely many steps); durations are the
+   hardware's. Fair runs exist from every state (`fairRun_exists`), so the progress leg is never vacuous.
 7. **The goal is `GabbroGoal M₀`** (`Trusted/Goal`) for the one model `M₀` of `core/`: for every accepted
    program and every hardware choice its rows admit, every run of A satisfies every guarantee of A, every
-   execution in B satisfies every guarantee of B, the program refines its ideal run, and under fair
-   hardware and host it can always step until the run is final; `M₀` is not degenerate. The goal shape of
+   execution in B satisfies every guarantee of B, every run of A read event by event is an execution in B,
+   the runs of A and the executions of B are noninterferent at every observer level, the program refines its
+   ideal run, and on every fair infinite run every started context of the program that has not ended acts
+   again; `M₀` is not degenerate. The goal shape of
    `Ziel/Form.lean` gives way to it, and every definition of a guarantee in `Sicherheit/`, `Beobachtung/`,
    `Verfeinerung/` and `Ziel/` is deleted once `M₀` carries the leg it duplicates.
 
@@ -1235,13 +1242,19 @@ write anywhere; and the guard that a goal theorem has exactly the shape `GabbroG
 built fresh: the abstract syntax of the forms (from `Ast/Inventory` and the grammar of `Text`), their
 elaboration into code with the libAB devices linked in, the checker as rules over programs, and the proof of
 `GabbroGoal K M₀`, form by form, over the language (every accepted program), with the fixed catalogue `K`.
-Settled in the base: hardware facts are a fixed structure (`Hw`: durations, confinement, fairness) and the
+Settled in the base: hardware facts are a fixed structure (`Hw`: durations, timing cells, confinement, hash) and the
 only assumptions are the rows of the one catalogue a program selects (the model selects, it never writes a
 row); clauses are code (`assert`), evaluated identically and independently by A and B from registers;
-noninterference is part of the goal (high answers influence no low input or output: every run has a
-counterpart with every high answer zero and the same low observation); progress is per context (every
-ready context of the program steps again under fair hardware and host); refused programs have a run that
-breaks a guarantee; B checks clauses; a crash may come at any point in A and in B: it is ordered with every
+noninterference is part of the goal at every observer level `ℓ`, over the runs of A and over the executions
+of B (`Axiomatic/Secrecy`): the observer is every outside party of clearance at most `ℓ`; it sees the sends
+on channels up to `ℓ` that are not declared releases, the questions to the outside, and every write of the
+program to a cell one of its parties holds at some event (any cell if one of them is unconfined); its inputs
+are the answers up to `ℓ`, the writes of outside parties into cells up to `ℓ` and the crashes; every run or
+execution has a counterpart in the same set with every secret at `ℓ` zero and the same inputs and
+observations at `ℓ`; progress is per context on every infinite run of A on which hardware and host are fair
+(strong fairness; the outside stays free), and implies progress as a possibility from every reachable state
+(`goal_progress_possible`); refused programs have a run that breaks a guarantee of A, one that breaks
+noninterference and a fair run that breaks progress; B checks clauses; a crash may come at any point in A and in B: it is ordered with every
 event, every context of the program that has not ended starts again from its entry in the domain it started in,
 every lock is free, every question and answer before it is forgotten, and every word falls back to its durable
 contents (an allocation or erasure zeroes a word and its durable contents at once, a persist
