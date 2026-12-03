@@ -155,7 +155,15 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    memory (`Typed`); a confined outside party writes, in A and in B, only inside a cell it holds and to a
    slot of its layout, so a program may hand writable memory to a confined party, while an unconfined one
    breaks memory safety and needs a row that confines it.
-13. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+13. **Plan guarantees, wave 1.** Done: sequential consistency of programs without atomics (B29: every
+   execution of B is a run of A, context by context, `Axiomatic/Behaviour`); the same behaviour on every
+   hardware choice of the same confinement and hash for a program that reads no clock (B28); determinism of a
+   program that declares it (B35, over A and B); the program's own domains as observers of noninterference at
+   their declared level (B18, B41: what a domain reads and the clock it sees). Open in later waves: timing that
+   depends on addresses and speculative execution (B16, B17), faults and hammering (B32, B44), probabilities
+   (B11), waiting bounds with a fair lock (B13), availability (B25), and the guarantees bound to forms (B8 and
+   B21 per function, B9, B10, B14, B20, B30, B34, B37, B38, B39, B40).
+14. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
