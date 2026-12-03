@@ -63,6 +63,10 @@ structure Decl where
   /-- The declared share of each domain: a context of a domain with share `n` advances within `n` rounds of
       the scheduler. -/
   share : Domain → Option Nat
+  /-- The session spoken over channel `ch` with another program: the question its answers arrive as, the
+      side the program takes, and transitions `(state, direction, question, next state)` from state `0`, where
+      direction `false` is a message of side `false`. -/
+  session : Nat → Option (Nat × Bool × List (Nat × Bool × Nat × Nat))
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. -/

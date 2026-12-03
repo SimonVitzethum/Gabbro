@@ -37,6 +37,8 @@ public import Core.Trusted.Platform.Devices
                                    constants P (queue base, stride, bit, domain, purpose, point, size, width,
                                    normal domain, secure domain, in this order; missing ones take defaults)
     declare devicebase B           the code of the declared devices starts at address B
+    declare session CH Q SIDE S D Q' T ...   a session with another program: sent on CH, answered on question Q,
+                                   as side SIDE (0 or 1), transitions (S, D, Q', T) with direction D (0 or 1)
     declare recover A or A ...     the durable contents satisfy one of the atoms
                                    (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold
 
@@ -87,6 +89,7 @@ inductive DeclLine where
   | share (d : Domain) (n : Nat)
   | device (d : Gabbro.Core.LibAB.Device) (c : Ctx) (params : List Nat)
   | deviceBase (b : Nat)
+  | session (channel q : Nat) (side : Bool) (transitions : List (Nat × Bool × Nat × Nat))
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -154,6 +157,11 @@ def triplesOf : List Nat → List (Nat × Nat × Nat)
   | a :: b :: c :: rest => (a, b, c) :: triplesOf rest
   | _ => []
 
+/-- The words read four at a time as transitions with a direction (`1` is `true`). -/
+def quadsOf : List Nat → List (Nat × Bool × Nat × Nat)
+  | a :: d :: b :: c :: rest => (a, d == 1, b, c) :: quadsOf rest
+  | _ => []
+
 /-- A declaration from the words after `declare`. -/
 def declOfWords : List (List Char) → Option DeclLine
   | [k, a] =>
@@ -207,6 +215,13 @@ def declOfWords : List (List Char) → Option DeclLine
         match rest.map natOfChars with
         | some ch :: ts =>
           if ts.all Option.isSome && ts.length % 3 = 0 then some (.protocol ch (triplesOf (ts.filterMap id)))
+          else none
+        | _ => none
+      else if k == "session".toList then
+        match rest.map natOfChars with
+        | some ch :: some q :: some side :: ts =>
+          if side ≤ 1 && ts.all Option.isSome && ts.length % 4 = 0 then
+            some (.session ch q (side == 1) (quadsOf (ts.filterMap id)))
           else none
         | _ => none
       else if k == "guess".toList then
@@ -272,6 +287,8 @@ def Decl.ofText (text : String) : Decl where
     (fun o d => match d with | .protocol ch' ts => if ch' = ch then some ts else o | _ => o) none
   share := fun dom => (declLines text).foldl
     (fun o d => match d with | .share d' n => if d' = dom then some n else o | _ => o) none
+  session := fun ch => (declLines text).foldl
+    (fun o d => match d with | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none
 
 /-- The domain every context of a program text starts in. -/
 def domainsOfText (text : String) (c : Ctx) : Domain :=
