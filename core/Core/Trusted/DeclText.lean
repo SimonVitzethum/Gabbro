@@ -50,6 +50,8 @@ public import Core.Trusted.Platform.Devices
   A later declaration of the same item replaces an earlier one. What a program does not declare stays
   undeclared: no budget, no limit, no outside party, domain zero, no row, recovery always admitted, no
   release, every domain at level zero, not deterministic.
+  Declarations stand in the header: the first lines of the text, up to the first line that is neither
+  empty nor a `declare` line. A later line that starts with `declare` makes the declarations ill formed.
   A `declare` line of no listed form makes the declarations ill formed (`DeclsWellFormed`), and the goal
   requires every accepted program to have well-formed declarations, so a mistyped declaration is refused
   instead of silently ignored.
@@ -257,15 +259,39 @@ def declOfWords : List (List Char) → Option DeclLine
       else none
   | [] => none
 
-/-- The `declare` lines of a text, each read as a declaration (`none`: a line of no listed form). -/
+/-- The words of a line. -/
+def wordsOf (line : List Char) : List (List Char) :=
+  splitChars (fun ch => ch == ' ' || ch == '\t' || ch == '\r') line
+
+/-- The line is empty or a `declare` line: it belongs to the header. -/
+def headerLine (line : List Char) : Bool :=
+  match wordsOf line with
+  | w :: _ => w == "declare".toList
+  | [] => true
+
+/-- The line starts with the word `declare`. -/
+def declareLine (line : List Char) : Bool :=
+  match wordsOf line with
+  | w :: _ => w == "declare".toList
+  | [] => false
+
+/-- The header of a text: its first lines up to the first line that is neither empty nor a `declare` line. -/
+def headerOf (text : String) : List (List Char) := (splitChars (· == '\n') text.toList).takeWhile headerLine
+
+/-- The `declare` lines of the header of a text, each read as a declaration (`none`: a line of no listed
+    form). Declarations are read from the header only. -/
 def declsOf (text : String) : List (Option DeclLine) :=
-  (splitChars (· == '\n') text.toList).filterMap fun line =>
-    match splitChars (fun ch => ch == ' ' || ch == '\t' || ch == '\r') line with
+  (headerOf text).filterMap fun line =>
+    match wordsOf line with
     | w :: rest => if w == "declare".toList then some (declOfWords rest) else none
     | [] => none
 
-/-- Every `declare` line of the text has one of the listed forms. -/
-def DeclsWellFormed (text : String) : Prop := ∀ d ∈ declsOf text, d.isSome = true
+/-- The declarations of the text are well formed: every `declare` line of the header has one of the listed
+    forms, and no line after the header starts with `declare` (so no line that the program's syntax reads as
+    part of a literal, a comment or code can look like a declaration). -/
+def DeclsWellFormed (text : String) : Prop :=
+  (∀ d ∈ declsOf text, d.isSome = true) ∧
+    ∀ line ∈ (splitChars (· == '\n') text.toList).dropWhile headerLine, declareLine line = false
 
 /-- The declarations of a text. -/
 def declLines (text : String) : List DeclLine := (declsOf text).filterMap id
