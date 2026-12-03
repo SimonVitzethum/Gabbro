@@ -226,7 +226,9 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    at any time, asked or not (A's outside step `recv` and B's runtime have no condition on questions).
    Answer provenance is the program's duty: an effect cites as its authority only an answer to a question
    the program asked (in A the question is among those asked; in B an ask happens before the answer), and
-   every question is asked once. Waiting for the outside covers every question.
+   every question is asked once. Waiting for the outside covers every question. The outside also shares timing state: it may set
+   the state of every timing cell it shares at any time (`Hw.outsideTouches`, step `noise` of A: other
+   software on the same core or cache); only the row `partitioned` keeps a domain's cell from it.
 22. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
