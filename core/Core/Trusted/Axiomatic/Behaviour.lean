@@ -86,35 +86,40 @@ def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop 
       ((∃ h' e' a' d', x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true) ∨
         (∃ l v, x.event j = some (.fault l v)) ∨ x.startOf j < x.startOf i)
 
-/-- `es` lists, in program order, what enters context `c` in start `n` of the machine from outside that
-    start, each event without the indices of other events and without its duration. -/
-def Execution.InputsIn (x : Execution) (outside : Ctx → Bool) (c n : Nat) (es : List Ev) : Prop :=
+/-- `es` is the course of context `c` in start `n` of the machine: its events there other than crashes, in
+    program order, each without the indices of other events and without its duration. -/
+def Execution.CourseIn (x : Execution) (c n : Nat) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise x.po ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ x.startOf i = n ∧ x.InputAt outside i) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ x.startOf i = n) ∧
     is.map (fun i => (x.event i).map Ev.untimed) = es.map some
 
-/-- `ss` lists, in program order, the messages context `c` sends in start `n` of the machine. -/
-def Execution.SendsIn (x : Execution) (c n : Nat) (ss : List Ev) : Prop :=
+open Classical in
+/-- `vs` shows where in the course of context `c` in start `n` data enters from outside that start, and
+    what: an input at its place, every other event as a blank. -/
+noncomputable def Execution.InputViewIn (x : Execution) (outside : Ctx → Bool) (c n : Nat)
+    (vs : List (Option Ev)) : Prop :=
   ∃ is : List Nat, is.Pairwise x.po ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ x.startOf i = n ∧ e.isSend = true) ∧
-    is.map (fun i => (x.event i).map Ev.untimed) = ss.map some
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ x.startOf i = n) ∧
+    is.map (fun i => if x.InputAt outside i then (x.event i).map Ev.untimed else none) = vs
 
 /-- An answer arriving. -/
 def Ev.isRecv : Ev → Bool
   | .recv .. => true
   | _ => false
 
-/-- Determinism, across crashes and faults: in two executions of `E` in which every context takes in the
-    same data from outside each start in the same order, every context sends in each start the same
-    messages in the same order, until one of the two is cut short by a crash (one list is a prefix of the
-    other), and exactly the same when both executions end every context without a crash. How the contexts
-    interleave, when the hardware crashes and where the memory fails change nothing else. -/
+/-- Determinism, across crashes and faults, as the same course: in two executions of `E` in which every
+    context takes in the same data from outside each start at the same places of its course (as far as both
+    go), every context runs the same course in each start, event for event, until one of the two is cut
+    short by a crash (one course is a prefix of the other), and exactly the same when both executions end
+    every context without a crash. How the contexts interleave, when the hardware crashes and where the
+    memory fails change nothing else. -/
 def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
-  ∀ x y, E x → E y → (∀ c n es es', x.InputsIn outside c n es → y.InputsIn outside c n es' → es = es') →
-    ∀ c n ss ss', x.SendsIn c n ss → y.SendsIn c n ss' →
-      (ss <+: ss' ∨ ss' <+: ss) ∧
+  ∀ x y, E x → E y →
+    (∀ c n vs vs', x.InputViewIn outside c n vs → y.InputViewIn outside c n vs' → vs <+: vs' ∨ vs' <+: vs) →
+    ∀ c n es es', x.CourseIn c n es → y.CourseIn c n es' →
+      (es <+: es' ∨ es' <+: es) ∧
       (x.Complete outside → y.Complete outside → (∀ i, x.event i ≠ some .crash) → (∀ i, y.event i ≠ some .crash) →
-        ss = ss')
+        es = es')
 
 /-- The questions `qs` walk the protocol `ts` from state `s`: every one has a transition. -/
 def walksProtocol (ts : List (Nat × Nat × Nat)) : Nat → List Nat → Bool

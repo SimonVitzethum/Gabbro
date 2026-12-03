@@ -227,7 +227,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
       ∃ y, M.execsA p h y ∧ SameThreads Ev.untimed x y) ∧
   (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash →
-    h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → Code.ClockFree (M.code p) → ∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
+    h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → Code.ClockFree (M.code p) → ∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
@@ -241,7 +241,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
     SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
       (fun k => M.init (ps.getD k ""))) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
-    EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p) (deviceBaseOfText p)) ∧
+    EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p)
+      (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsB p h) k pt)
 

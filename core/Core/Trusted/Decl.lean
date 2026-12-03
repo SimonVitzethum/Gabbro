@@ -21,7 +21,8 @@ structure Decl where
   constDuration : Option Nat
   /-- The time budget of each domain, if it declares one. -/
   budget : Domain → Option Nat
-  /-- The memory limit of each domain (live bytes, frames included), if it declares one. -/
+  /-- The memory limit of each domain in words of live cells allocated since the machine last started, if it
+      declares one. -/
   memLimit : Domain → Option Nat
   /-- The longest time each lock may be held, measured in its holder's domain, if it declares one. -/
   holdLimit : Lock → Option Nat
