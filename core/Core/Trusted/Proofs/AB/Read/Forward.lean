@@ -104,7 +104,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
   · rw [hc]
     exact Or.inl hs
   · cases r with
-    | recv c m => exact Or.inl ho.1
+    | recv c m => exact Or.inl ho
     | access c cap ev a dur => exact Or.inr ho.1
     | crash => exact absurd rfl hr
     | fault l v => exact absurd rfl (hf l v)

@@ -220,7 +220,7 @@ def Execution.LatestScWrite (x : Execution) (S : Nat → Nat → Prop) (l j v : 
 
 /-- The runtime of the language as part of an execution: allocations are fresh in range and generation,
     a read returns an update that may still hold and sees none that certainly holds after it, a lock has
-    one holder, answers answer questions asked since the last crash, a crash is ordered with every event, the
+    one holder, a crash is ordered with every event, the
     waits for one lock are ordered, a lock goes to its waiters in the order they came, and the sequentially
     consistent accesses lie in one order that extends happens-before, in which a sequentially consistent read
     sees the latest sequentially consistent write of its word or a write that does not happen before it
@@ -234,8 +234,6 @@ structure Runtime (x : Execution) : Prop where
   coherent : ∀ j h e a d w, x.event j = some (.access h e a d) → e.rf = some w →
     x.Survives w e.loc j ∧ ∀ u, x.Updates u e.loc → Hb x w u → Hb x u j → ¬ x.SurelySurvives u e.loc j
   lockExclusive : LockExclusive x
-  asked : ∀ i c m, x.event i = some (.recv c m) →
-    ∃ a c', x.event a = some (.ask c' m.qid) ∧ Hb x a i ∧ ¬ x.CrashBetween a i
   fresh : ∀ j h e a d, x.event j = some (.access h e a d) → e.kind ≠ .write → e.rf = none →
     ∀ u, x.Updates u e.loc → Hb x u j → ¬ x.SurelySurvives u e.loc j
   crashTotal : ∀ k i, x.event k = some .crash → i < x.size → i ≠ k → Hb x i k ∨ Hb x k i

@@ -6,13 +6,12 @@ public import Core.Trusted.Proofs.Ref.NonEmpty2
 
 namespace Gabbro.Core.Ref
 
-/-- Answer provenance is refutable: receiving a message for a question never asked violates it. -/
+/-- Answer provenance is refutable: asking a question a second time violates it. -/
 theorem askProvenance_refutable : ∃ init steps, ¬ AskProvenance init steps :=
   refAskProvenanceViolated
 
-/-- Answer provenance is independent: receiving for a question never asked violates only
-    answer provenance; every other per-step guarantee holds for the same run (the step is no
-    access, send, lock, device or crash step, and its context runs). -/
+/-- Answer provenance is independent: asking a question a second time violates only answer provenance;
+    every other per-step guarantee holds for the same run. -/
 theorem askProvenance_independent :
     ∀ d, ∃ init run, ¬ AskProvenance init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
@@ -20,15 +19,12 @@ theorem askProvenance_independent :
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   intro d
-  let msg : Msg := { qid := 3, label := 0, payload := 9 }
-  let step : Step := .recv 0 msg
-  let init : State := State.empty (fun _ => 0)
+  let step : Step := .ask 0 3
+  let init : State := { State.empty (fun _ => 0) with asked := [3] }
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
-    simp only [askProvenanceAt] at h
-    change 3 ∈ ([] : List Nat) at h
-    cases h
+    exact h (List.mem_singleton_self 3)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)

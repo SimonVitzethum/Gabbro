@@ -36,10 +36,19 @@ def LockExclusive (x : Execution) : Prop :=
     (∃ t, x.event t = some (.lockRelease c' l) ∧ Hb x j t ∧ Hb x t i) ∨
     x.CrashBetween i j ∨ x.CrashBetween j i
 
-/-- Answer provenance: a message is received only for a question that was asked and that happened before
-    the receipt. -/
+/-- The answer an event cites as its authority, if any. -/
+def Ev.cites : Ev → Option Nat
+  | .access _ _ a _ => a
+  | .send _ _ _ _ a => a
+  | .grant _ _ _ a => a
+  | .crypto _ _ _ _ a _ => a
+  | _ => none
+
+/-- Answer provenance: the outside may send any message at any time, so an event takes as its authority only
+    an answer to a question the program asked before the answer arrived. -/
 def AskProvenance (x : Execution) : Prop :=
-  ∀ i c m, x.event i = some (.recv c m) → ∃ a c', x.event a = some (.ask c' m.qid) ∧ Hb x a i
+  ∀ i e a c m, x.event i = some e → e.cites = some a → x.event a = some (.recv c m) →
+    ∃ q c', x.event q = some (.ask c' m.qid) ∧ Hb x q a
 
 /-- Constant time: every comparison carries the declared fixed duration `d`. -/
 def ConstTime (x : Execution) (d : Nat) : Prop :=

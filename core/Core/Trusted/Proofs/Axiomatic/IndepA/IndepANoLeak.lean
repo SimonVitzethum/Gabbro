@@ -167,7 +167,7 @@ theorem runNoLeak_lockdiscipline : LockDiscipline runNoLeak := by
     rcases runNoLeak_event i _ hrel with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_askprovenance : AskProvenance runNoLeak := by
-  intro i c m hrecv
+  intro _ _ i c m _ _ hrecv
   rcases runNoLeak_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_consttime : ConstTime runNoLeak 0 := by

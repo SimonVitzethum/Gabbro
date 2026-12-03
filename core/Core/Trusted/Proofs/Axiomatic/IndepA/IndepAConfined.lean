@@ -134,7 +134,7 @@ theorem runConfined_lockdiscipline : LockDiscipline runConfined := by
     cases heq
 
 theorem runConfined_askprovenance : AskProvenance runConfined := by
-  intro i c m hrecv
+  intro _ _ i c m _ _ hrecv
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hrecv
   cases heq
 

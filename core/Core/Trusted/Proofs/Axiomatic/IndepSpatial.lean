@@ -212,7 +212,7 @@ theorem xSpatial_controlFlow :
     · intro i c l hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c m hi
+  · intro _ _ i c m _ _ hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c a b dur hi

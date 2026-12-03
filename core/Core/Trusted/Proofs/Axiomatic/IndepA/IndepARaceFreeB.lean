@@ -92,7 +92,7 @@ theorem runRaceFree_lockdiscipline : LockDiscipline runRaceFree := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_askprovenance : AskProvenance runRaceFree := by
-  intro i c m hrecv
+  intro _ _ i c m _ _ hrecv
   rcases runRaceFree_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

@@ -174,7 +174,7 @@ theorem xTime_rest :
       have hc := xTime_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-  · intro i c m hi
+  · intro _ _ i c m _ _ hi
     have hc := xTime_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq

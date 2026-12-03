@@ -4,9 +4,9 @@ public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 
 /-
-  Answer provenance is independent: receiving an answer nobody asked for breaks answer
-  provenance, while every other single-run guarantee holds vacuously. The run consists of
-  a single event.
+  Answer provenance is independent: an answer nobody asked for, cited as the authority of a send, breaks
+  answer provenance, while every other single-run guarantee holds. The run consists of the answer and the
+  send.
 -/
 
 @[expose] public section
@@ -14,149 +14,132 @@ public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
-/-- The run that breaks answer provenance alone: a receipt without a question. -/
+/-- The run that breaks answer provenance alone: an answer without a question, cited by a send. -/
 def runAskProvenance : Execution :=
-  Execution.ofList [Ev.recv 0 ⟨0, 0, 0⟩] (fun _ => 0)
+  Execution.ofList [Ev.recv 0 ⟨0, 0, 0⟩, Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)] (fun _ => 0)
 
-/-- Every event of the run is the single receipt. -/
+/-- Every event of the run is the answer or the send. -/
 theorem runAskProvenance_event : ∀ i v, runAskProvenance.event i = some v →
-    i = 0 ∧ v = Ev.recv 0 ⟨0, 0, 0⟩ := by
+    (i = 0 ∧ v = Ev.recv 0 ⟨0, 0, 0⟩) ∨ (i = 1 ∧ v = Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)) := by
   intro i v h
-  have he : (([Ev.recv 0 ⟨0, 0, 0⟩] : List Ev)[i]? = some v) := h
-  have hlen : i < 1 := (List.getElem_of_getElem? he).1
-  by_cases h0 : i = 0
-  · subst h0
-    have e0 : runAskProvenance.event 0 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
+  have he : (([Ev.recv 0 ⟨0, 0, 0⟩, Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)] : List Ev)[i]? = some v) := h
+  have hlen : i < 2 := (List.getElem_of_getElem? he).1
+  rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
+  · have e0 : runAskProvenance.event 0 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
     rw [e0] at h
     cases h
-    exact (And.intro rfl rfl)
-  · exfalso
-    omega
+    exact Or.inl (And.intro rfl rfl)
+  · have e1 : runAskProvenance.event 1 = some (Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)) := rfl
+    rw [e1] at h
+    cases h
+    exact Or.inr (And.intro rfl rfl)
 
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runAskProvenance_sw : ∀ i j, Sw runAskProvenance i j → i < j := by
   intro i j h
   rcases h with h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hi
-    cases heq
+    rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨hlt, _⟩ := h
     exact hlt
   · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hi
-    cases heq
+    rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨c, c', hi, hj⟩ := h
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hi
-    cases heq
+    rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runAskProvenance_wf : runAskProvenance.WellFormed := by
-  have w := ofList_wf [Ev.recv 0 ⟨0, 0, 0⟩] (fun _ => 0) runAskProvenance_sw
+  have w := ofList_wf [Ev.recv 0 ⟨0, 0, 0⟩, Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)] (fun _ => 0) runAskProvenance_sw
   exact w
 
 theorem runAskProvenance_spatial : Spatial runAskProvenance := by
   intro i h e a d hacc
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hacc
-  cases heq
+  rcases runAskProvenance_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_temporal : Temporal runAskProvenance := by
   refine ⟨?_, ?_, ?_⟩
   · intro i ev c h hev huses
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hev
-    cases heq
-    cases huses
+    rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> cases huses
   · intro f g base gen hf hg
     rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
-    · obtain ⟨rfl, heq⟩ := runAskProvenance_event f _ hev
-      cases heq
-    · obtain ⟨rfl, heq⟩ := runAskProvenance_event f _ hev
-      cases heq
-    · obtain ⟨rfl, heq⟩ := runAskProvenance_event f _ hev
-      cases heq
+    · rcases runAskProvenance_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    · rcases runAskProvenance_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    · rcases runAskProvenance_event f _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
     obtain ⟨c, dur, _, hev⟩ := ha
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event a _ hev
-    cases heq
+    rcases runAskProvenance_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_disjoint : Disjoint runAskProvenance := by
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
   obtain ⟨c, dur, _, hev⟩ := ha
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event a _ hev
-  cases heq
+  rcases runAskProvenance_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_racefree : RaceFree runAskProvenance := by
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hi
-  cases heq
+  rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_current : Current runAskProvenance := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hacc
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hacc
-    cases heq
+    rcases runAskProvenance_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c m ch r a hs
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hs
-    cases heq
+    rcases runAskProvenance_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+    · cases heq
+    · cases heq
+      refine ⟨0, ⟨0, 0, 0⟩, rfl, Hb.po ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl⟩, fun ⟨k, hk, _, _⟩ => ?_,
+        fun b c' m' hb _ hne _ => ?_⟩
+      · rcases runAskProvenance_event k _ hk with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+      · rcases runAskProvenance_event b _ hb with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+        · exact absurd rfl hne
+        · cases heq
   · intro i c d h a hg
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hg
-    cases heq
+    rcases runAskProvenance_event i _ hg with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_noleak : NoLeak runAskProvenance := by
   intro i c h hev hholds
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hev
-  cases heq
+  rcases runAskProvenance_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_confined : Confined runAskProvenance := by
   intro i c d h a hgr
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hgr
-  cases heq
+  rcases runAskProvenance_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_rightsshrink : RightsShrink runAskProvenance := by
   intro i c h r hpr
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hpr
-  cases heq
+  rcases runAskProvenance_event i _ hpr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_lockdiscipline : LockDiscipline runAskProvenance := by
   refine ⟨?_, ?_⟩
   · intro i c l rank hacq
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hacq
-    cases heq
+    rcases runAskProvenance_event i _ hacq with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c l hrel
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hrel
-    cases heq
+    rcases runAskProvenance_event i _ hrel with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_not_askprovenance : ¬ AskProvenance runAskProvenance := by
   intro h
-  have hrecv : runAskProvenance.event 0 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
-  have hex := h 0 0 ⟨0, 0, 0⟩ hrecv
-  obtain ⟨a, c', ha, _⟩ := hex
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event a _ ha
-  cases heq
+  obtain ⟨q, c', hq, _⟩ := h 1 (Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)) 0 0 ⟨0, 0, 0⟩ rfl rfl rfl
+  rcases runAskProvenance_event q _ hq with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_consttime : ConstTime runAskProvenance 0 := by
   intro i c a b dur hct
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hct
-  cases heq
+  rcases runAskProvenance_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_nodownflow : NoDownFlow runAskProvenance := by
   intro i c m ch r a hs
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hs
-  cases heq
+  rcases runAskProvenance_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+  · cases heq
+  · cases heq
+    exact Or.inl rfl
 
 theorem runAskProvenance_cryptohygiene : CryptoHygiene runAskProvenance := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hacc
-    cases heq
+    rcases runAskProvenance_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key nonce purpose algo d hcr
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hcr
-    cases heq
+    rcases runAskProvenance_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hwr
-    obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hwr
-    cases heq
+    rcases runAskProvenance_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_erasure : Erasure runAskProvenance := by
   intro i c d' hsw hdom n base size gen label kind purpose hcr hlab hhb
-  obtain ⟨rfl, heq⟩ := runAskProvenance_event i _ hsw
-  cases heq
+  rcases runAskProvenance_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_budgetsmet : BudgetsMet runAskProvenance (fun _ => none) := by
   intro d b hb

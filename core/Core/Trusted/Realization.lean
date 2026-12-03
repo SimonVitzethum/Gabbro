@@ -99,7 +99,7 @@ structure Realization where
     ∀ e t, step p h s e t → ∀ r, emit e = some r → stepGuarantees (decl p) s.ref r
   outsideFree : ∀ p h, accepts p → rows p h → ∀ s, Reaches (step p h) ⟨State.empty (initDom p), initCtl p⟩ s →
     ¬ final s →
-    (∀ q, q ∈ s.ref.asked → ∀ payload, ∃ e t c m, step p h s e t ∧ emit e = some (.recv c m) ∧
+    (∀ q payload, ∃ e t c m, step p h s e t ∧ emit e = some (.recv c m) ∧
         m.qid = q ∧ m.payload = payload) ∧
     (∃ e t, step p h s e t ∧ emit e = some .crash) ∧
     (∀ c cap cell off ty w v, (decl p).outside c = true → s.ref.ended c = false → Usable s.ref c cap →

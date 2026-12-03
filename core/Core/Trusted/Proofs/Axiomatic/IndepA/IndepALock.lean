@@ -130,7 +130,7 @@ theorem runLockDiscipline_not_lockdiscipline : ¬ LockDiscipline runLockDiscipli
   omega
 
 theorem runLockDiscipline_askprovenance : AskProvenance runLockDiscipline := by
-  intro i c m hrecv
+  intro _ _ i c m _ _ hrecv
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hrecv
   cases heq
 

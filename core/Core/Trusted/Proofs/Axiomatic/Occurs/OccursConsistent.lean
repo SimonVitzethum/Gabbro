@@ -215,7 +215,7 @@ theorem occursLockDiscipline : LockDiscipline occursX := by
       exact absurd hlt2 (Nat.lt_irrefl 33)
 
 theorem occursAskProvenance : AskProvenance occursX := by
-  intro i c m hev
+  intro _ _ i c m _ _ hev
   obtain ⟨rfl, rfl, rfl⟩ := uniqRecv i c m hev
   exact ⟨24, 0, rfl, Hb.sw (Or.inr (Or.inl ⟨by omega,
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 11, 1, ⟨11, 0, 0⟩, rfl, rfl, rfl⟩))))))⟩))⟩
