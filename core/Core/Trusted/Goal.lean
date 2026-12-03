@@ -12,6 +12,7 @@ public import Core.Trusted.Axiomatic.Secrecy
 public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Runs.Prob
+public import Core.Trusted.Axiomatic.ProbB
 public import Core.Trusted.Properties2
 
 /-
@@ -37,7 +38,7 @@ public import Core.Trusted.Properties2
   itself deterministic sends the same messages for the same answers; and under every adversary, with the
   answers to declared random questions drawn by their declared weights, every declared bound on ending, on
   almost-sure ending and on the expected number of steps holds, and every declared private source is
-  differentially private with its declared factor (`Prob`). The observers of noninterference are the
+  differentially private with its declared factor, over A (`Prob`) and over B (`ProbB`). The observers of noninterference are the
   outside parties and the program's domains up to the observer's level. The model is not degenerate: every leg except the structural ones is broken by some refused
   program. The selected rows and the fairness of hardware and host are the only assumptions; the outside is
   free in both machines.
@@ -175,6 +176,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     Code.ClockFree (M.code p) → ∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ProbGuarantees (M.code p) (M.decl p) h (M.init p))
+  (∀ p h, M.accepts p → M.rowsHold p h →
+    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) (M.initDom p))
 
 end Gabbro.Core.Goal

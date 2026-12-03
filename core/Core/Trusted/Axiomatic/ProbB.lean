@@ -1,0 +1,138 @@
+module
+
+public import Core.Trusted.Axiomatic.Liveness
+public import Core.Trusted.Axiomatic.Behaviour
+public import Core.Trusted.Runs.Draws
+public import Core.Trusted.Decl
+public import Core.Trusted.Axiomatic.OfEvents
+
+/-
+  Probabilities over machine B. A run of B is a chain of executions of the program, each one event longer
+  than the one before and extending it. An adversary, an arbitrary function of the chain so far, picks the
+  next execution, so it resolves the scheduling, every weak read and every answer of the outside; only when
+  the new event is an answer to a declared random question is its payload drawn with the declared weights.
+  The legs are those of machine A, read on events: declared bounds on ending, almost-sure ending, declared
+  bounds on the expected number of events, differential privacy of private sources and bounds on guessing a
+  random secret, the last two against adversaries that decide from their view only.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- The execution a chain has reached; the empty execution before the first event. -/
+def lastExec (dom0 : Ctx → Nat) (h : List Execution) : Execution :=
+  h.getLast?.getD (Execution.ofList [] dom0)
+
+/-- The event the execution `x` adds after the chain `h`. -/
+def newEvent (dom0 : Ctx → Nat) (h : List Execution) (x : Execution) : Option Ev :=
+  if (lastExec dom0 h).size < x.size then x.event (x.size - 1) else none
+
+/-- The weights of the draw the new event makes: an answer to a random question. -/
+def rndB (decl : Decl) (dom0 : Ctx → Nat) (h : List Execution) (x : Execution) : Option (List Nat) :=
+  match newEvent dom0 h x with
+  | some (.recv _ m) => if decl.random m.qid = [] then none else some (decl.random m.qid)
+  | _ => none
+
+/-- The execution `x` with the payload of its new answer set to the draw `d`. -/
+def fillB (dom0 : Ctx → Nat) (h : List Execution) (x : Execution) (d : Nat) : Execution :=
+  match newEvent dom0 h x with
+  | some (.recv c m) =>
+    { x with event := fun i => if i = x.size - 1 then some (.recv c { m with payload := d }) else x.event i }
+  | _ => x
+
+/-- An adversary of B: from the chain it picks the next execution. -/
+abbrev AdversaryB := List Execution → Execution
+
+/-- The adversary only extends executions of `E` by one event, whatever the draw. -/
+def AdversaryB.Valid (E : Execution → Prop) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
+  ∀ h d, let x := fillB dom0 h (A h) d
+    (lastExec dom0 h).Extends x ∧ x.size = (lastExec dom0 h).size + 1 ∧ E x
+
+/-- The expectation of `f` over the chain after `n` steps from the start. -/
+def expB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (f : List Execution → ℚ) (n : Nat) : ℚ :=
+  expOfG (rndB decl dom0) (fillB dom0) A f n []
+
+open Classical in
+/-- The probability that the chain after `n` steps satisfies `P`. -/
+noncomputable def probB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (P : List Execution → Prop) (n : Nat) : ℚ :=
+  expB decl dom0 A (fun h => if P h then 1 else 0) n
+
+open Classical in
+/-- The events of context `c` in `x` that are its own acts. -/
+noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
+  ((List.range x.size).filter fun i => decide (x.ActsIn c i)).length
+
+/-- Context `c` has `n` acts in the reached execution and has not ended. -/
+def StepsWithoutEndB (dom0 : Ctx → Nat) (c : Ctx) (n : Nat) (h : List Execution) : Prop :=
+  n ≤ (lastExec dom0 h).actsOf c ∧ ∀ i, (lastExec dom0 h).event i ≠ some (.endCtx c)
+
+/-- The messages sent in an execution, in the order of its events. -/
+def Execution.sends (x : Execution) : List (Ctx × Nat × Nat × Nat) :=
+  (List.range x.size).filterMap fun i => match x.event i with
+    | some (.send c m ch _ _) => some (c, ch, m.qid, m.payload)
+    | _ => none
+
+/-- The answers to question `q` in an execution. -/
+def Execution.answersTo (x : Execution) (q : Nat) : Nat :=
+  ((List.range x.size).filter fun i => match x.event i with
+    | some (.recv _ m) => decide (m.qid = q)
+    | _ => false).length
+
+/-- All answers in an execution. -/
+def Execution.answersAll (x : Execution) : Nat :=
+  ((List.range x.size).filter fun i => match x.event i with
+    | some (.recv _ _) => true
+    | _ => false).length
+
+/-- The payload of the first answer to question `q` in an execution. -/
+def Execution.firstAnswer (x : Execution) (q : Nat) : Option Nat :=
+  (List.range x.size).findSome? fun i => match x.event i with
+    | some (.recv _ m) => if m.qid = q then some m.payload else none
+    | _ => none
+
+/-- What the adversary sees of an event: an event of the program only as the context and the kind of event;
+    an answer to a random or private question without its payload; every other event of the outside as it
+    is. -/
+def shapeOf (decl : Decl) : Ev → Ev
+  | .recv c m =>
+    if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then .recv c { m with payload := 0 } else .recv c m
+  | .access h e a d => if decl.outside e.ctx = true then .access h e a d else .mark e.ctx 0
+  | .crash => .crash
+  | .fault l v => .fault l v
+  | e => .mark e.ctx (e.ctorIdx + 1)
+
+/-- The adversary's view of an execution: the shapes of its events and the messages sent. -/
+def viewB (decl : Decl) (x : Execution) : List (Option Ev) × List (Ctx × Nat × Nat × Nat) :=
+  ((List.range x.size).map fun i => (x.event i).map (shapeOf decl), x.sends)
+
+/-- The adversary decides from its view only. -/
+def AdversaryB.Blind (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
+  ∀ h h', h.map (viewB decl) = h'.map (viewB decl) →
+    (newEvent dom0 h (A h)).map (shapeOf decl) = (newEvent dom0 h' (A h')).map (shapeOf decl)
+
+/-- `A` and `A'` differ in at most one answer to the private question `q`. -/
+def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
+  ∃ k, ∀ h, A' h = A h ∨
+    ((lastExec dom0 h).answersTo q = k ∧ ∃ c m m', newEvent dom0 h (A h) = some (.recv c m) ∧ m.qid = q ∧
+      m'.qid = q ∧ m'.label = m.label ∧
+      A' h = { A h with event := fun i => if i = (A h).size - 1 then some (.recv c m') else (A h).event i })
+
+/-- The probabilistic guarantees over the executions `E` of B, as over machine A. -/
+def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) : Prop :=
+  ∀ A : AdversaryB, A.Valid E dom0 →
+    (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k, probB decl dom0 A (StepsWithoutEndB dom0 c n) k ≤ 1 - (p : ℚ) / r) ∧
+    (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probB decl dom0 A (StepsWithoutEndB dom0 c n) k ≤ ε) ∧
+    (∀ c b, decl.expected c = some b → ∀ k, expB decl dom0 A (fun h => ((lastExec dom0 h).actsOf c : ℚ)) k ≤ b) ∧
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl dom0 → A'.Valid E dom0 → A'.Blind decl dom0 →
+      NeighbourB dom0 q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
+        probB decl dom0 A (fun h => T (lastExec dom0 h).sends) k ≤
+          (p : ℚ) / r * probB decl dom0 A' (fun h => T (lastExec dom0 h).sends) k) ∧
+    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl dom0 →
+      ∀ (G : List (List (Option Ev) × List (Ctx × Nat × Nat × Nat)) → Nat) k,
+        probB decl dom0 A (fun h => (lastExec dom0 h).answersAll ≤ b ∧
+          (lastExec dom0 h).firstAnswer q = some (G (h.map (viewB decl)))) k ≤ (p : ℚ) / r)
+
+end Gabbro.Core.Axiomatic

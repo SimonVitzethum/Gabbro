@@ -1,0 +1,28 @@
+module
+
+public import Mathlib.Algebra.Order.Field.Rat
+
+/-
+  The generic decision process of the probability semantics. A run is a history of steps of some type `X`.
+  An adversary picks the next step from the history; when the step it picks is a draw (`rnd` gives weights),
+  the step that happens is filled with a drawn value `d` (`fill`), with probability weight `d` over the sum
+  of the weights. The expectation of a function of the history after `n` more steps is a finite sum over the
+  rationals. Machine A and machine B are instances.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- The expectation of `f` over the history after `n` more steps from `h`, under the adversary `A`. -/
+def expOfG {X : Type} (rnd : List X → X → Option (List Nat)) (fill : List X → X → Nat → X)
+    (A : List X → X) (f : List X → ℚ) : Nat → List X → ℚ
+  | 0, h => f h
+  | n + 1, h =>
+    match rnd h (A h) with
+    | some ws =>
+      ((List.range ws.length).map fun d =>
+        ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * expOfG rnd fill A f n (h ++ [fill h (A h) d])).sum
+    | none => expOfG rnd fill A f n (h ++ [A h])
+
+end Gabbro.Core.Ref
