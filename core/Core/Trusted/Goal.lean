@@ -15,6 +15,7 @@ public import Core.Trusted.Runs.Prob
 public import Core.Trusted.Runs.ProbSecure
 public import Core.Trusted.Runs.Compose
 public import Core.Trusted.Runs.Shared
+public import Core.Trusted.Runs.Forms
 public import Core.Trusted.Axiomatic.Reach
 public import Core.Trusted.Axiomatic.ProbB
 public import Core.Trusted.Properties2
@@ -69,6 +70,8 @@ structure CodeModel where
   elaborate : String → Code
   /-- The checker: it decides every program text. -/
   accepts : String → Bool
+  /-- The site of the text that each code address performs, if any (`Forms`). -/
+  siteOf : String → Nat → Option Nat
 
 /-- The code of program `p`: its elaboration, with the program of every device the text declares placed by
     the trusted base from the declared device base on (`LibAB.withDevices`), each run by its context. -/
@@ -236,6 +239,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
     SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
       (fun k => M.init (ps.getD k ""))) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h →
+    EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p) (deviceBaseOfText p)) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsB p h) k pt)
 
