@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Runtime.Seen
 public import Core.Trusted.Proofs.AB.Runtime.Fifo
-public import Core.Trusted.Proofs.AB.Runtime.Join
+public import Core.Trusted.Proofs.AB.Runtime.Waits
 
 /-
   The runtime of B holds for the reading of a code run that keeps A's guarantees, crashes included: second
@@ -22,18 +22,6 @@ theorem reading_hb_forward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
     ∀ i j, Hb (Execution.ofList (readRun (State.empty dom) [] run) dom) i j → i < j :=
   fun _ _ hb => hb_forward_of (ofList_po_forward _ dom)
     (reading_sw_forward dom horig rfl hg.confinement hg.outsideCleared hg.faithful) hb
-
-theorem readStep_lockWait_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {l : Nat}
-    (h : readStep s evs r = .lockWait c l) : r = .lockWait c l := by
-  cases r with
-  | lockWait c' l' => cases h; rfl
-  | _ => cases h
-
-theorem readStep_lockAcquire_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {l rank : Nat}
-    (h : readStep s evs r = .lockAcquire c l rank) : r = .lockAcquire c l rank := by
-  cases r with
-  | lockAcquire c' l' rank' => cases h; rfl
-  | _ => cases h
 
 /-- The waits for one lock in the reading are ordered by their hand-over. -/
 theorem reading_waitsOrdered (dom : Ctx → Domain) (run : Run) :
@@ -213,6 +201,7 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     reading_fresh hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
     reading_crashTotal _ dom, reading_waitsOrdered dom run,
     reading_lockFifo horig hg.lockDiscipline (reading_hb_forward horig hg),
-    reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg), reading_joinEnded horig⟩
+    reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg), reading_joinEnded horig,
+    reading_waitBeforeAcquire horig (reading_hb_forward horig hg), reading_waitOnce horig (reading_hb_forward horig hg)⟩
 
 end Gabbro.Core.AB

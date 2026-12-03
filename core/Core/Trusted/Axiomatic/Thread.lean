@@ -291,6 +291,14 @@ structure Runtime (x : Execution) : Prop where
   /-- A context is joined only once it has ended: every join has an end of the joined context, which comes
       before it (`Sw`). -/
   joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e, x.event e = some (.endCtx c')
+  /-- A context acquires a lock only after waiting for it since its last acquisition and the last crash. -/
+  waitBeforeAcquire : ∀ a c l r, x.event a = some (.lockAcquire c l r) →
+    ∃ w, x.event w = some (.lockWait c l) ∧ Hb x w a ∧ ¬ x.CrashBetween w a ∧
+      ∀ k r', x.event k = some (.lockAcquire c l r') → Hb x w k → ¬ Hb x k a
+  /-- A context waits for a lock once per acquisition: between two of its waits lies an acquisition or a
+      crash. -/
+  waitOnce : ∀ w₁ w₂ c l, x.event w₁ = some (.lockWait c l) → x.event w₂ = some (.lockWait c l) → Hb x w₁ w₂ →
+    x.CrashBetween w₁ w₂ ∨ ∃ a r, x.event a = some (.lockAcquire c l r) ∧ Hb x w₁ a ∧ Hb x a w₂
 
 /-- `x` is an execution of the code `code` in B under the durations `dur`, with outside parties `outside`
     and starting domains `dom0`: every context of the program follows the code from its entry, again after
