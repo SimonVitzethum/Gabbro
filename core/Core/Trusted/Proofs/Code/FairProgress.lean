@@ -5,9 +5,10 @@ public import Core.Trusted.Goal
 
 /-
   The progress leg over fair runs is at least as strong as progress as a possibility: if every started
-  context that has not ended acts again on every fair infinite run from the start, then from every reachable
-  state such a context can act again. The fair run is the path to the state followed by a fair run from it
-  (`fairRun_exists`); a final run only waits, so every step up to an action is a step of A.
+  context that has not ended advances again on every fair infinite run from the start (unless the outside
+  crashes the machine), then from every reachable state such a context can act again. The fair run is the
+  path to the state followed by a fair run from it on which the outside never acts (`fairRun_exists`), and
+  the waits on the way are dropped.
 -/
 
 @[expose] public section
@@ -42,70 +43,43 @@ theorem reaches_indexed {code : Code} {decl : Decl} {hw : Hw} {u s : CSys}
           Nat.add_sub_cancel, Nat.add_sub_cancel]
         exact hstep j (by omega)
 
-/-- A step of A starts in a state that is not final. -/
-theorem cstep_not_final {code : Code} {decl : Decl} {hw : Hw} {u v : CSys} {e : Option CEv}
-    (h : CStep code decl hw u e v) : ¬ CodeFinal decl u := by
-  cases h with
-  | act hnf _ _ _ _ _ => exact hnf
-  | env hnf _ => exact hnf
+/-- A finite run takes one more step at its end. -/
+theorem fairProgress_reachesBy_snoc {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {s t u : Sys}
+    {es : List (Option Ev)} {e : Option Ev} (h : ReachesBy step s es t) (hs : step t e u) :
+    ReachesBy step s (es ++ [e]) u := by
+  induction h with
+  | refl _ => exact ReachesBy.cons e hs (ReachesBy.refl _)
+  | cons e' h1 _ ih => exact ReachesBy.cons e' h1 (ih hs)
 
-/-- A final run only waits from then on. -/
-theorem final_waits {code : Code} {decl : Decl} {hw : Hw} {st : Nat → CSys} {lb : Nat → Option CEv}
-    (hrun : ∀ n, CStepOrWait code decl hw (st n) (lb n) (st (n + 1))) (i : Nat) (hf : CodeFinal decl (st i)) :
-    ∀ d, st (i + d) = st i ∧ lb (i + d) = none := by
-  have wait : ∀ n, CodeFinal decl (st n) → lb n = none ∧ st (n + 1) = st n := by
-    intro n hfn
-    rcases hrun n with hs | ⟨_, hl, hst⟩
-    · exact absurd hfn (cstep_not_final hs)
-    · exact ⟨hl, hst⟩
-  intro d
-  induction d with
-  | zero => exact ⟨rfl, (wait i hf).1⟩
-  | succ d ih =>
-    have hfd : CodeFinal decl (st (i + d)) := by rw [ih.1]; exact hf
-    have hwt := wait (i + d) hfd
-    have hs : st (i + (d + 1)) = st i := by
-      show st (i + d + 1) = st i
-      rw [hwt.2, ih.1]
-    refine ⟨hs, (wait (i + (d + 1)) ?_).1⟩
-    rw [hs]
-    exact hf
-
-/-- Steps of A from `a` through `a + j` form a finite run that takes every label on the way. -/
-theorem steps_reachesBy {code : Code} {decl : Decl} {hw : Hw} {st : Nat → CSys} {lb : Nat → Option CEv} :
-    ∀ j a, (∀ i, a ≤ i → i ≤ a + j → CStep code decl hw (st i) (lb i) (st (i + 1))) →
-      ∃ es, ReachesBy (CStep code decl hw) (st a) es (st (a + j + 1)) ∧ ∀ i, a ≤ i → i ≤ a + j → lb i ∈ es := by
+/-- Waits can be dropped: steps or waits from `a` to `a + j` form a finite run of A that takes every label
+    that is not a wait. -/
+theorem waits_reachesBy {code : Code} {decl : Decl} {hw : Hw} {st : Nat → CSys} {lb : Nat → Option CEv} :
+    ∀ j a, (∀ i, a ≤ i → i < a + j → CStepOrWait code decl hw (st i) (lb i) (st (i + 1))) →
+      ∃ es, ReachesBy (CStep code decl hw) (st a) es (st (a + j)) := by
   intro j
   induction j with
-  | zero =>
-    intro a h
-    refine ⟨[lb a], ReachesBy.cons (lb a) (h a (Nat.le_refl a) (Nat.le_refl a)) (ReachesBy.refl _), ?_⟩
-    intro i h1 h2
-    have : i = a := by omega
-    rw [this]
-    exact List.mem_singleton_self _
+  | zero => intro a _; exact ⟨[], ReachesBy.refl _⟩
   | succ j ih =>
     intro a h
-    obtain ⟨es, hr, hmem⟩ := ih (a + 1) (fun i h1 h2 => h i (by omega) (by omega))
-    have he : a + 1 + j + 1 = a + (j + 1) + 1 := by omega
+    obtain ⟨es, hr⟩ := ih (a + 1) (fun i h1 h2 => h i (by omega) (by omega))
+    have he : a + 1 + j = a + (j + 1) := by omega
     rw [he] at hr
-    refine ⟨lb a :: es, ReachesBy.cons (lb a) (h a (Nat.le_refl a) (by omega)) hr, ?_⟩
-    intro i h1 h2
-    by_cases hi : i = a
-    · rw [hi]
-      exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (hmem i (by omega) (by omega))
+    rcases h a (Nat.le_refl a) (by omega) with hs | ⟨_, hst⟩
+    · exact ⟨lb a :: es, ReachesBy.cons (lb a) hs hr⟩
+    · rw [hst] at hr
+      exact ⟨es, hr⟩
 
-/-- Progress on every fair run from `u₀` gives progress as a possibility from every reachable state. -/
+/-- Progress on every fair run from `u₀` gives progress as a possibility from every reachable state. The fair
+    run from the state never lets the outside act, so the leg's escape by a crash does not apply there. -/
 theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys}
     (hprog : ∀ state label, IsInfRun code decl hw u₀ state label → FairRun code decl hw state label →
       ∀ n c, (state n).ref.started c = true → decl.outside c = false → (state n).ref.ended c = false →
-        ∃ m, n ≤ m ∧ ActsAt label m c)
+        ∃ m, n ≤ m ∧ (AdvancesAt code state label m c ∨ label m = some (.env .crash)))
     (hreach : Reaches (CStep code decl hw) u₀ s) (c : Ctx) (hst : s.ref.started c = true)
     (ho : decl.outside c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (CStep code decl hw) s es t ∧ ∃ r v, some (CEv.act c r v) ∈ es := by
   obtain ⟨k, p, l, hp0, hpk, hstep⟩ := reaches_indexed hreach
-  obtain ⟨st, lb, ⟨hst0, hrun⟩, hfair⟩ := fairRun_exists code decl hw s
+  obtain ⟨st, lb, ⟨hst0, hrun⟩, hfair, hkind⟩ := fairRun_exists code decl hw s
   let state : Nat → CSys := fun n => if n < k then p n else st (n - k)
   let label : Nat → Option CEv := fun n => if n < k then l n else lb (n - k)
   have hstate_ge : ∀ n, k ≤ n → state n = st (n - k) := fun n hn => if_neg (Nat.not_lt.mpr hn)
@@ -146,22 +120,31 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys}
     rw [hlabel_ge (m + k) (by omega), Nat.add_sub_cancel]
     exact hl
   have hsk : state k = s := by rw [hstate_ge k (Nat.le_refl k), Nat.sub_self]; exact hst0
-  obtain ⟨m, hkm, r, v, hact⟩ := hprog state label hinf hfair' k c (by rw [hsk]; exact hst) ho
+  obtain ⟨m, hkm, hadv⟩ := hprog state label hinf hfair' k c (by rw [hsk]; exact hst) ho
     (by rw [hsk]; exact hen)
-  rw [hlabel_ge m hkm] at hact
-  have hsteps : ∀ i, 0 ≤ i → i ≤ 0 + (m - k) → CStep code decl hw (st i) (lb i) (st (i + 1)) := by
-    intro i _ hi
-    rcases hrun i with hs | ⟨hf, _, _⟩
+  have hact : ∃ r v, lb (m - k) = some (CEv.act c r v) := by
+    rcases hadv with ⟨r, v, hl, _⟩ | hcr
+    · rw [hlabel_ge m hkm] at hl
+      exact ⟨r, v, hl⟩
+    · rw [hlabel_ge m hkm] at hcr
+      rcases hkind (m - k) with hn | ⟨c', r', v', hl⟩
+      · rw [hn] at hcr
+        cases hcr
+      · rw [hl] at hcr
+        cases hcr
+  obtain ⟨r, v, hl⟩ := hact
+  obtain ⟨es, hr⟩ := waits_reachesBy (m - k) 0 (fun i _ _ => hrun i)
+  have hlast : CStep code decl hw (st (m - k)) (lb (m - k)) (st (m - k + 1)) := by
+    rcases hrun (m - k) with hs | ⟨hn, _⟩
     · exact hs
-    · exfalso
-      have hwt := (final_waits hrun i hf (m - k - i)).2
-      rw [show i + (m - k - i) = m - k by omega, hact] at hwt
-      cases hwt
-  obtain ⟨es, hr, hmem⟩ := steps_reachesBy (m - k) 0 hsteps
-  rw [hst0] at hr
-  refine ⟨es, _, hr, r, v, ?_⟩
-  rw [← hact]
-  exact hmem (m - k) (Nat.zero_le _) (by omega)
+    · rw [hl] at hn
+      cases hn
+  rw [Nat.zero_add] at hr
+  have hr' := fairProgress_reachesBy_snoc hr hlast
+  rw [hst0] at hr'
+  refine ⟨es ++ [lb (m - k)], _, hr', r, v, ?_⟩
+  rw [hl]
+  exact List.mem_append.2 (Or.inr (List.mem_singleton.2 rfl))
 
 end Gabbro.Core.Ref
 
@@ -176,6 +159,7 @@ theorem goal_progress_possible {K : Nat → Row} {M : CodeModel} (hg : GabbroGoa
     (c : Ctx) (hst : s.ref.started c = true) (ho : (M.decl p).outside c = false)
     (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (M.step p h) s es t ∧ ∃ r v, some (CEv.act c r v) ∈ es :=
-  progress_possible (fun state label hi hf => hg.2.2.2.2.2.2.2 p h hacc hrows state label hi hf) hreach c hst ho hen
+  have hprog := hg.2.2.2.2.2.2.2.1
+  progress_possible (fun state label hi hf => hprog p h hacc hrows state label hi hf) hreach c hst ho hen
 
 end Gabbro.Core.Goal

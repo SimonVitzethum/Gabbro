@@ -9,27 +9,31 @@ public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Ideal
 public import Core.Trusted.Fair
 public import Core.Trusted.Axiomatic.Secrecy
+public import Core.Trusted.Axiomatic.Liveness
+public import Core.Trusted.Properties2
 
 /-
   The goal over the trusted base. The model is the language: the code each program text elaborates to and
   the checker, both computable functions of the text (the guard refuses a goal theorem over a model that is
-  not computed). The declarations, starting domains and selected rows of the
-  catalogue are read from the program text by the trusted base (`DeclText`), and every accepted program
-  declares only in the listed forms. The language runs on both base machines itself: machine A executes the code operationally, machine
-  B executes the same code as a set of event graphs, without A. The goal says, for every accepted program
-  and every hardware choice the selected rows of the fixed catalogue `K` admit: every run of A satisfies
-  every guarantee of A; every run of A, read event by event, is an execution in B; every execution in B
-  satisfies every guarantee of B, the declared memory limits, the
-  labels of stored data, the declared clauses, the clearance of outside parties and the confinement of
-  shares; at every observer level, the runs of A and the executions of B are noninterferent: what the
-  outside parties up to that level see could have happened with every secret input zero; the program
-  refines its ideal run, in which every private stretch of a context runs as one indivisible unit; and on
-  every infinite run of A on which hardware and host are fair, every started context of the program that
-  has not ended acts again. The model is not degenerate: every leg except the structural ones is broken by
-  some refused program. The rows of `K` and the fairness of hardware and host are the only assumptions;
-  the outside is free in both machines.
+  not computed). The declarations, starting domains, releases and selected rows of the catalogue are read
+  from the program text by the trusted base (`DeclText`), and every accepted program declares only in the
+  listed forms. The language runs on both base machines itself: machine A executes the code operationally,
+  machine B executes the same code as a set of event graphs, without A. The goal says, for every accepted
+  program and every hardware choice the selected rows of the fixed catalogue `K` admit: every run of A
+  satisfies every guarantee of A and releases only where it declares; every run of A, read event by event,
+  is an execution in B; every execution in B satisfies every guarantee of B, the declared memory limits,
+  the labels of stored data, the declared clauses, the clearance of outside parties, the confinement of
+  shares, the hold limits and the declared releases; at every observer level, the runs of A and the
+  executions of B are noninterferent: what the outside parties up to that level see, and when they see it,
+  could have happened with every secret input zero; the program refines its ideal run, in which every
+  private stretch of a context runs as one indivisible unit; on every infinite run of A on which hardware
+  and host are fair, every started context of the program that has not ended advances again (a step the
+  others can see, or a step while it waits for an answer), unless the outside crashes the machine; and every
+  execution of B in which a context has acted and not ended extends without a crash to one in which it acts
+  again. The model is not degenerate: every leg except the structural ones is broken by some refused
+  program. The rows of `K` and the fairness of hardware and host are the only assumptions; the outside is
+  free in both machines.
 -/
-
 @[expose] public section
 
 namespace Gabbro.Core.Goal
@@ -76,16 +80,30 @@ def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
     x = Execution.ofList (AB.readRun (State.empty (M.initDom p)) [] (emitted CEv.emit es)) (M.initDom p)
 
 /-- The set of executions `E` of program `p` is noninterferent at observer level `ℓ` under the declared
-    outside parties and clearances and the confinement of the hardware choice `h`. -/
+    outside parties, clearances and releases and the confinement of the hardware choice `h`. -/
 def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Execution → Prop) : Prop :=
-  NoninterferentAt E (M.decl p).outside h.confined (M.decl p).clearance ℓ
+  NoninterferentAt E (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release ℓ
+
+/-- The guarantees of the run of A of program `p` that takes the events `es`: every guarantee of A, and
+    every release is declared. -/
+def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) : Prop :=
+  RunGuarantees (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es) ∧
+    ReleasesDeclared (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es)
+
+/-- The guarantees of the execution `x` in B of program `p`: every guarantee of B, the declared memory
+    limits, the labels of stored data, the declared clauses, the clearance of outside parties, the
+    confinement of shares, the hold limits and the declared releases. -/
+def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
+  Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover ∧ MemoryWithin x (M.decl p).memLimit ∧
+    StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
+    SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release
 
 /-- On the infinite run `state`, `label` of program `p`, every started context of the program that has not
-    ended acts again. -/
+    ended advances again, unless the outside crashes the machine first. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → (state n).ref.ended c = false →
-    ∃ m, n ≤ m ∧ ActsAt label m c
+    ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) state label m c ∨ label m = some (.env .crash))
 
 /-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
     is that context's step, the outside steps are the environment's, and a step is visible when another
@@ -103,17 +121,23 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
     | none => false
   error _ := False
 
-/-- The model is not degenerate: accepted programs exist; refused programs exist that break a guarantee of
-    A, noninterference and progress on a fair run; the selected rows of every accepted program can hold; and
-    every kind of reference step is taken in some run of an accepted program. -/
+/-- The model is not degenerate: accepted programs exist; for every leg that is not structural a refused
+    program exists that breaks it (a guarantee of A, a guarantee of B, noninterference over A and over B,
+    refinement of the ideal run, progress on a fair run of A, progress in B); the selected rows of every
+    accepted program can hold; and every kind of reference step is taken in some run of an accepted
+    program. -/
 def CodeModel.NonVacuous (K : Nat → Row) (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
-    ¬ RunGuarantees (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es)) ∧
+    ¬ M.AGuarantees p es) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ∃ x, M.execsB p h x ∧ ¬ M.BGuarantees p x) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsA p h)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ∃ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
     ¬ M.Progresses p state label) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ¬ ProgressesB (M.execsB p h) (M.decl p).outside) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold K p h) ∧
   ∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold K p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
     M.step p h s e t ∧ CEv.emit e = some r' ∧ r'.ctorIdx = r.ctorIdx
@@ -123,16 +147,14 @@ def GabbroGoal (K : Nat → Row) (M : CodeModel) : Prop :=
   M.NonVacuous K ∧
   (∀ p, M.accepts p → DeclsWellFormed p) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
-    RunGuarantees (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es)) ∧
-  (∀ p h, M.accepts p → M.rowsHold K p h → ∀ x, M.execsB p h x →
-    Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover ∧ MemoryWithin x (M.decl p).memLimit ∧
-      StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
-      SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit) ∧
+    M.AGuarantees p es) ∧
+  (∀ p h, M.accepts p → M.rowsHold K p h → ∀ x, M.execsB p h x → M.BGuarantees p x) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ ℓ, M.Secure p h ℓ (M.execsA p h) ∧ M.Secure p h ℓ (M.execsB p h)) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
-    M.Progresses p state label)
+    M.Progresses p state label) ∧
+  (∀ p h, M.accepts p → M.rowsHold K p h → ProgressesB (M.execsB p h) (M.decl p).outside)
 
 end Gabbro.Core.Goal

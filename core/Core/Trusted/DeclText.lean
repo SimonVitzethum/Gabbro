@@ -15,11 +15,13 @@ public import Core.Trusted.Decl
     declare outside C N            context C is an outside party with clearance N
     declare domain C D             context C starts in domain D
     declare row I                  the program selects row I of the catalogue
+    declare release C CH           context C may release data on channel CH
     declare recover A or A ...     the durable contents satisfy one of the atoms
                                    (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold
 
   A later declaration of the same item replaces an earlier one. What a program does not declare stays
-  undeclared: no budget, no limit, no outside party, domain zero, no row, recovery always admitted.
+  undeclared: no budget, no limit, no outside party, domain zero, no row, recovery always admitted, no
+  release.
   A `declare` line of no listed form makes the declarations ill formed (`DeclsWellFormed`), and the goal
   requires every accepted program to have well-formed declarations, so a mistyped declaration is refused
   instead of silently ignored.
@@ -51,6 +53,7 @@ inductive DeclLine where
   | domain (c : Ctx) (d : Domain)
   | row (i : Nat)
   | recover (atoms : List RecoverAtom)
+  | release (c : Ctx) (channel : Nat)
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -103,6 +106,7 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "holdlimit".toList then some (.holdLimit x y)
           else if k == "outside".toList then some (.outside x y)
           else if k == "domain".toList then some (.domain x y)
+          else if k == "release".toList then some (.release x y)
           else none
       | _, _ => none
   | k :: rest => if k == "recover".toList then (atomsOf rest).map .recover else none
@@ -134,6 +138,9 @@ def Decl.ofText (text : String) : Decl where
   outside := fun c => (declLines text).any fun d => match d with | .outside c' _ => c' == c | _ => false
   clearance := fun c => (declLines text).foldl
     (fun n d => match d with | .outside c' m => if c' = c then m else n | _ => n) 0
+  release := fun c ch => (declLines text).any fun d => match d with
+    | .release c' ch' => c' == c && ch' == ch
+    | _ => false
 
 /-- The domain every context of a program text starts in. -/
 def domainsOfText (text : String) (c : Ctx) : Domain :=

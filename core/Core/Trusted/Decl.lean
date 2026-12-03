@@ -4,7 +4,8 @@ public import Core.Trusted.Machine
 
 /-
   What a program declares, as the trusted base reads it. Every guarantee that depends on a declaration
-  (constant-time comparison, budgets, memory limits, clauses, crash recovery, the outside parties) reads
+  (constant-time comparison, budgets, memory limits, clauses, crash recovery, the outside parties, the
+  releases) reads
   it from here, never from a value the machine reports at a step. A machine therefore cannot make a leg
   hold by reporting a convenient value: a clause is evaluated in the state, a limit is measured from the
   state, and which contexts are outside parties is fixed before the run.
@@ -31,6 +32,9 @@ structure Decl where
   outside : Ctx → Bool
   /-- The highest label each outside party may receive, by a send or by a handle granted to it. -/
   clearance : Ctx → Nat
+  /-- The declared releases: context `c` may release data of any label on channel `ch` when `release c ch`.
+      A send marked as a release is allowed only there, and only there is it not an observation. -/
+  release : Ctx → Nat → Bool
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. -/

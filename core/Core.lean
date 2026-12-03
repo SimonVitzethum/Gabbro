@@ -69,6 +69,7 @@ public import Core.Trusted.Proofs.AB.Run.Induct
 public import Core.Trusted.Proofs.AB.Run.Theorem
 public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
 public import Core.Trusted.Proofs.Axiomatic.SecrecyRefutable
+public import Core.Trusted.Proofs.Axiomatic.LegsRefutable
 public import Core.Katalog.Rows.LibAB.Link
 public import Core.Katalog.Rows.LibAB.Devices
 public import Core.Katalog.Rows.LibAB.Protocol

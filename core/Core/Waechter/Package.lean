@@ -64,7 +64,7 @@ public meta def trustedBaseModules : List Name :=
    `Core.Trusted.Machine, `Core.Trusted.Decl, `Core.Trusted.Properties, `Core.Trusted.Properties2,
    `Core.Trusted.Textbook, `Core.Trusted.Simulation, `Core.Trusted.Realization, `Core.Trusted.DeclText, `Core.Trusted.Reading,
    `Core.Trusted.Token, `Core.Trusted.Ideal,
-   `Core.Trusted.Instr, `Core.Trusted.Hardware, `Core.Trusted.Code, `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Axiomatic.Bounds, `Core.Trusted.Axiomatic.Secrecy,
+   `Core.Trusted.Instr, `Core.Trusted.Hardware, `Core.Trusted.Code, `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Axiomatic.Bounds, `Core.Trusted.Axiomatic.Secrecy, `Core.Trusted.Axiomatic.Liveness,
    `Core.Trusted.Fair, `Core.Trusted.Goal]
 
 /-- All of tier 1 is self-contained: its definitions and statements depend only on tier 1 itself (theorems
