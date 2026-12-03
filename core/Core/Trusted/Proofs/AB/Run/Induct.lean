@@ -117,5 +117,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         | _ => exact (ho : False).elim
     | spec _ _ _ _ _ =>
       exact ih τ hτ hdrop hu (simInv_same (u := u) rfl rfl hinv)
+    | noise _ _ =>
+      exact ih τ hτ hdrop hu (simInv_same (u := u) rfl rfl hinv)
 
 end Gabbro.Core.AB

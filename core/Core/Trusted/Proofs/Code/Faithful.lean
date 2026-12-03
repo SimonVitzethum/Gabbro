@@ -84,6 +84,7 @@ theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
     cases he
     exact exec_faithful hx
   | spec _ _ _ _ _ => cases he
+  | noise _ _ => cases he
   | env _ ho =>
     cases he
     cases r with

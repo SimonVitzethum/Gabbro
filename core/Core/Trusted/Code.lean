@@ -19,7 +19,8 @@ public import Core.Trusted.Hardware
   assignment `dur` of durations to instructions, and they depend on the state of the domain's timing cell,
   which every instruction changes by what it is and the address it accesses. The hardware speculates: at any
   point it may execute code of a context transiently, from any address, with the context's registers and the
-  current memory; that changes nothing but the timing cell, and a fence stops it.
+  current memory; that changes nothing but the timing cell, and a fence stops it. The outside may set the
+  state of every timing cell it shares at any time (other software on the same core or cache).
 -/
 
 @[expose] public section
@@ -219,6 +220,8 @@ inductive CEv where
   | env (r : Step)
   /-- The hardware executes code of context `c` transiently; nothing but its timing state changes. -/
   | spec (c : Ctx)
+  /-- The outside sets the state of the timing cell `cell` it shares to `w`. -/
+  | noise (cell w : Nat)
 
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
@@ -250,12 +253,16 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       Transient code hw u.ref c { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w →
       CStep code decl hw u (some (.spec c)) ⟨u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w⟩
+  | noise {u : CSys} {cell w : Nat} :
+      ¬ CodeFinal decl u → hw.outsideTouches cell = true →
+      CStep code decl hw u (some (.noise cell w)) ⟨u.ref, u.ctl, upd u.uarch cell w⟩
 
 /-- The reference step an event emits. -/
 def CEv.emit : Option CEv → Option Step
   | some (.act _ r _) => r
   | some (.env r) => some r
   | some (.spec _) => none
+  | some (.noise _ _) => none
   | none => none
 
 /-- The start of a code run: the empty reference state and every context at its entry. -/

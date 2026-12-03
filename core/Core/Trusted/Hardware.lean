@@ -35,6 +35,9 @@ structure Hw where
   confined : Ctx → Bool
   /-- The memory may change a word by itself (radiation, row hammering, wear). -/
   faults : Bool
+  /-- The timing cells the outside shares (other software on the same core or cache): it may change their
+      state at any time. -/
+  outsideTouches : Nat → Bool
 
 /-- A row of the catalogue: a named property of hardware choices. -/
 structure Row where
@@ -44,13 +47,14 @@ structure Row where
 /-- The one catalogue of rows. Row `i` is read as `i = 4 * arg + kind`: kind 0 confines the outside
     party `arg` to the cells it holds (an IOMMU or the host's memory protection); kind 1 makes the clock of
     domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell that no other domain
-    uses; kind 3 is reliable memory under a named defence (error correction, refresh against row
+    and not the outside uses; kind 3 is reliable memory under a named defence (error correction, refresh against row
     hammering): memory holds what was written. -/
 def catalogue (i : Nat) : Row :=
   match i % 4 with
   | 0 => ⟨"confined", fun h => h.confined (i / 4) = true⟩
   | 1 => ⟨"isolated", fun h => h.isolated (i / 4) = true⟩
-  | 2 => ⟨"partitioned", fun h => ∀ d, d ≠ i / 4 → h.timingCell d ≠ h.timingCell (i / 4)⟩
+  | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 4 → h.timingCell d ≠ h.timingCell (i / 4)) ∧
+      h.outsideTouches (h.timingCell (i / 4)) = false⟩
   | _ => ⟨"reliable", fun h => h.faults = false⟩
 
 end Gabbro.Core.Ref
