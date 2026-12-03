@@ -1,0 +1,84 @@
+module
+
+public import Core.Trusted.Axiomatic.Thread
+
+/-
+  The behaviour of an execution as each context sees it, and the legs that compare behaviours: sequential
+  consistency of programs without atomics (every execution of B is one of A), the same behaviour on every
+  target (the hardware choice changes durations only), and determinism of a program that declares it.
+  A behaviour is the sequence of events of each context in program order, read without the indices of
+  other events (which differ between executions) and without durations (which differ between targets).
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- An event without the indices of other events it names and without its duration. -/
+def Ev.untimed : Ev → Ev
+  | .alloc c b s g o l k p _ ly => .alloc c b s g o l k p 0 ly
+  | .free c h _ => .free c h 0
+  | .access h e _ _ => .access h { e with rf := none } none 0
+  | .send c m ch r _ => .send c m ch r none
+  | .grant c d h _ => .grant c d h none
+  | .crypto c k n p _ _ => .crypto c k n p none 0
+  | .ctEq c a b _ => .ctEq c a b 0
+  | e => e
+
+/-- `es` lists, in program order, the events of context `c` in `x` other than crashes, each read through
+    `f`. -/
+def Execution.ThreadIs (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev) : Prop :=
+  ∃ is : List Nat, is.Pairwise x.po ∧ (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash) ∧
+    is.map (fun i => (x.event i).map f) = es.map some
+
+/-- Every context does the same in `x` and in `y`, read through `f`. -/
+def SameThreads (f : Ev → Ev) (x y : Execution) : Prop :=
+  ∀ c es, x.ThreadIs f c es ↔ y.ThreadIs f c es
+
+/-- An instruction accesses memory only plainly, without atomics or fences. -/
+def Instr.plain : Instr → Bool
+  | .load _ _ _ o _ _ => o == .na
+  | .store _ _ _ o _ _ _ => o == .na
+  | .swap .. => false
+  | .fence .. => false
+  | _ => true
+
+/-- The code synchronises only through locks, joins, spawns and messages: no atomic access, no fence. -/
+def Code.PlainOnly (code : Code) : Prop :=
+  ∀ pc i, code.instr pc = some i → Instr.plain i = true
+
+/-- The code reads no clock, so its behaviour does not depend on durations. -/
+def Code.ClockFree (code : Code) : Prop :=
+  ∀ pc r, code.instr pc ≠ some (.clock r)
+
+/-- Every context of the program that acted has ended. -/
+def Execution.Complete (x : Execution) (outside : Ctx → Bool) : Prop :=
+  ∀ c, outside c = false → (∃ i e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash) →
+    ∃ i, x.event i = some (.endCtx c)
+
+/-- Nothing enters the execution from the outside but answers: no write of an outside party, no crash. -/
+def Execution.OnlyAnswers (x : Execution) (outside : Ctx → Bool) : Prop :=
+  (∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = false) ∧ ∀ i, x.event i ≠ some .crash
+
+/-- An answer arriving. -/
+def Ev.isRecv : Ev → Bool
+  | .recv .. => true
+  | _ => false
+
+/-- A message sent. -/
+def Ev.isSend : Ev → Bool
+  | .send .. => true
+  | _ => false
+
+/-- Determinism: two complete executions of `E` into which only answers enter, and in which every context
+    receives the same answers in the same order, send the same messages in the same order per context. -/
+def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
+  ∀ x y, E x → E y → x.Complete outside → y.Complete outside → x.OnlyAnswers outside → y.OnlyAnswers outside →
+    (∀ c es es', x.ThreadIs Ev.untimed c es → y.ThreadIs Ev.untimed c es' →
+      es.filter Ev.isRecv = es'.filter Ev.isRecv) →
+    ∀ c es es', x.ThreadIs Ev.untimed c es → y.ThreadIs Ev.untimed c es' →
+      es.filter Ev.isSend = es'.filter Ev.isSend
+
+end Gabbro.Core.Axiomatic

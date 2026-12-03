@@ -285,7 +285,8 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
 def trivialDecl : Decl :=
   { constDuration := 7, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
     recover := fun _ => true, outside := fun _ => false, clearance := fun _ => 0,
-    release := fun _ _ => false }
+    release := fun _ _ => false,
+    level := fun _ => 0, deterministic := false }
 
 theorem boundsMet_trivial {init : State} {run : Run} : BoundsMet trivialDecl init run := by
   intro k st _
