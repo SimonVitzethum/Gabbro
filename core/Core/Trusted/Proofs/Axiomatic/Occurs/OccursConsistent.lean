@@ -212,7 +212,7 @@ theorem occursAskProvenance : AskProvenance occursX := by
   intro i c m hev
   obtain ⟨rfl, rfl, rfl⟩ := uniqRecv i c m hev
   exact ⟨24, 0, rfl, Hb.sw (Or.inr (Or.inl ⟨by omega,
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨0, 11, 1, ⟨11, 0, 0⟩, rfl, rfl, rfl⟩)))))⟩))⟩
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 11, 1, ⟨11, 0, 0⟩, rfl, rfl, rfl⟩))))))⟩))⟩
 
 theorem occursConstTime : ConstTime occursX 0 := by
   intro i c a b dur hev
@@ -283,12 +283,9 @@ theorem occursLockExclusive : LockExclusive occursX := by
   obtain ⟨rfl, _⟩ := uniqLockAcquire j c' l r' hj
   exact absurd rfl hne
 
-/-- The crash comes first, so no write happens before it. -/
-theorem occursCrashConsistent : CrashConsistent occursX := by
-  intro i hi w l _ hb
-  have h0 := uniqCrash i hi
-  subst h0
-  exact absurd (occursHbForward w 0 hb) (Nat.not_lt_zero w)
+/-- Under the recovery invariant that admits every durable contents, every crash is consistent. -/
+theorem occursCrashConsistent : CrashConsistent occursX (fun _ => true) :=
+  fun _ _ _ _ => rfl
 
 /-- The one requirement of the witness run follows its mark in program order. -/
 theorem occursRequired : Required occursX := by
@@ -302,15 +299,15 @@ theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
   cases hb'
 
 /-- The witness run is consistent. -/
-theorem occursConsistent : Consistent occursX 0 (fun _ => none) :=
+theorem occursConsistent : Consistent occursX 0 (fun _ => none) (fun _ => true) :=
   ⟨occursWf, occursSpatial, occursTemporal, occursDisjoint, occursRaceFree, occursCurrent,
     occursNoLeak, occursConfined, occursRightsShrink, occursLockDiscipline, occursAskProvenance,
     occursConstTime, occursNoDownFlow, occursCryptoHygiene, occursErasure, occursBudgetsMet,
     occursRequired, occursCrashConsistent, occursLockExclusive, readsFromReal_ofList _ _ rfl⟩
 
 /-- Consistency holds exactly when every entry of the guarantee list holds. -/
-theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option Nat) :
-    Consistent x d budget ↔ ∀ j, j < guaranteeCount → (GuaranteeList x d budget)[j]! := by
+theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool) :
+    Consistent x d budget recover ↔ ∀ j, j < guaranteeCount → (GuaranteeList x d budget recover)[j]! := by
   constructor
   · intro h j hj
     have hj22 : j < 20 := hj

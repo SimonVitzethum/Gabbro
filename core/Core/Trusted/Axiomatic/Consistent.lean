@@ -4,8 +4,8 @@ public import Core.Trusted.Axiomatic.Relational
 
 /-
   Consistency of one run of machine B: the run is well formed and satisfies every guarantee that is a
-  property of a single event graph. `d` is the declared constant duration of comparisons and `budget` the
-  budget of each domain. The relational guarantees are stated for sets of runs in `Relational`.
+  property of a single event graph. `d` is the declared constant duration of comparisons, `budget` the
+  budget of each domain and `recover` the declared recovery invariant. The relational guarantees are stated for sets of runs in `Relational`.
 -/
 
 @[expose] public section
@@ -13,7 +13,7 @@ public import Core.Trusted.Axiomatic.Relational
 namespace Gabbro.Core.Axiomatic
 
 /-- A consistent run: well formed and satisfying all single-run guarantees. -/
-structure Consistent (x : Execution) (d : Nat) (budget : Nat → Option Nat) : Prop where
+structure Consistent (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool) : Prop where
   wellFormed : x.WellFormed
   spatial : Spatial x
   temporal : Temporal x
@@ -31,7 +31,7 @@ structure Consistent (x : Execution) (d : Nat) (budget : Nat → Option Nat) : P
   erasure : Erasure x
   budgetsMet : BudgetsMet x budget
   required : Required x
-  crashConsistent : CrashConsistent x
+  crashConsistent : CrashConsistent x recover
   lockExclusive : LockExclusive x
   readsFrom : ReadsFromReal x
 

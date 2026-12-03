@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Runtime.Holds
+public import Core.Trusted.Proofs.AB.Runtime.Lock
 
 /-
   Every cell A records was created by an earlier allocation event of the reading with the same base,

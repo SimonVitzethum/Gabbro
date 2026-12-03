@@ -58,7 +58,7 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
   · have hc := xShare_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hs, hj2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hs, hj2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     rotate_left 4
     · have hi1 := (xShare_cases i _ hs)
       have hj := xShare_cases j _ hj2
@@ -189,7 +189,7 @@ theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare ∧ BudgetsMet xSh
       (by show (0:ℕ) ≤ 0; omega)
 
 /-- The share run is consistent. -/
-theorem xShare_consistent : Consistent xShare 0 (fun _ => some 0) :=
+theorem xShare_consistent : Consistent xShare 0 (fun _ => some 0) (fun _ => true) :=
   ⟨xShare_wf, xShare_spatial, xShare_temporal, xShare_disjointRace.1, xShare_disjointRace.2,
     xShare_noEffectLeak.1, xShare_noEffectLeak.2.1, xShare_noEffectLeak.2.2.1, xShare_noEffectLeak.2.2.2,
     xShare_controlFlow.1, xShare_controlFlow.2.1, xShare_controlFlow.2.2.1, xShare_controlFlow.2.2.2,

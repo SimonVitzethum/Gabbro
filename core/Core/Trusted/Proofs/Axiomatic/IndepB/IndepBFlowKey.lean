@@ -52,7 +52,7 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
     rcases hc with ⟨_, heq⟩
     cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xFlow_cases _ _ hi
       rcases hc with ⟨_, heq⟩
@@ -194,10 +194,10 @@ theorem xFlow_viol : ¬ NoDownFlow xFlow := by
     omega
 
 /-- No downward flow is independent: the flow run satisfies every other guarantee. -/
-theorem noDownFlow_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[12]! := by
-  refine ⟨xFlow, 0, fun _ => some 0, ?_, ?_⟩
+theorem noDownFlow_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[12]! := by
+  refine ⟨xFlow, 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -218,7 +218,7 @@ theorem noDownFlow_independent : ∃ x d budget,
     · show Erasure xFlow; exact xFlow_rest.2.2.1
     · show BudgetsMet xFlow (fun _ => some 0); exact xFlow_rest.2.2.2
     · show Required xFlow; exact required_ofList _ _ rfl
-    · show CrashConsistent xFlow; exact crash_ofList _ _ rfl
+    · show CrashConsistent xFlow (fun _ => true); exact crash_ofList _ _ rfl
     · show LockExclusive xFlow; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xFlow; exact readsFromReal_ofList _ _ rfl
   · show ¬ NoDownFlow xFlow; exact xFlow_viol

@@ -65,7 +65,7 @@ theorem xKey_noSw : ∀ i j, ¬ Sw xKey i j := by
     · cases he
       cases hr1
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xKey_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -243,10 +243,10 @@ theorem xKey_viol : ¬ CryptoHygiene xKey := by
   exact h.1 1 hK eK none 0 rfl 0 1 0 0 0 ⟨0, 0, rfl⟩
 
 /-- Cryptographic hygiene is independent: the key run satisfies every other guarantee. -/
-theorem cryptoHygiene_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[13]! := by
-  refine ⟨xKey, 0, fun _ => some 0, ?_, ?_⟩
+theorem cryptoHygiene_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[13]! := by
+  refine ⟨xKey, 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -267,7 +267,7 @@ theorem cryptoHygiene_independent : ∃ x d budget,
     · show Erasure xKey; exact xKey_rest.1
     · show BudgetsMet xKey (fun _ => some 0); exact xKey_rest.2
     · show Required xKey; exact required_ofList _ _ rfl
-    · show CrashConsistent xKey; exact crash_ofList _ _ rfl
+    · show CrashConsistent xKey (fun _ => true); exact crash_ofList _ _ rfl
     · show LockExclusive xKey; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xKey; exact readsFromReal_ofList _ _ rfl
   · show ¬ CryptoHygiene xKey; exact xKey_viol

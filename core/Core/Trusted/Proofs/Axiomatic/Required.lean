@@ -30,8 +30,8 @@ def Ev.isCrash : Ev → Bool
   | _ => false
 
 /-- An event list without a crash is crash consistent. -/
-theorem crash_ofList (evs : List Ev) (dom0 : Ref.Ctx → Nat) (h : (evs.all fun e => !e.isCrash) = true) :
-    CrashConsistent (Execution.ofList evs dom0) := by
+theorem crash_ofList {r : (Nat → Nat) → Bool} (evs : List Ev) (dom0 : Ref.Ctx → Nat) (h : (evs.all fun e => !e.isCrash) = true) :
+    CrashConsistent (Execution.ofList evs dom0) r := by
   intro i hi
   have hmem : Ev.crash ∈ evs := List.mem_of_getElem? hi
   have hall := List.all_eq_true.mp h _ hmem

@@ -97,7 +97,7 @@ def GabbroGoal (K : Nat → Row) (M : CodeModel) : Prop :=
     RunGuarantees (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es)) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ x,
     ExecutionOf (M.code p) h.dur h.hash (M.decl p).outside h.confined (M.initDom p) x →
-    Consistent x (M.decl p).constDuration (M.decl p).budget ∧ MemoryWithin x (M.decl p).memLimit ∧
+    Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover ∧ MemoryWithin x (M.decl p).memLimit ∧
       StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
       SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →

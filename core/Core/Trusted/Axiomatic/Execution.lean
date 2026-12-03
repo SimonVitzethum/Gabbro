@@ -17,7 +17,8 @@ open Gabbro.Core.Ref
 
 /-- A finite run. `event i` is the `i`-th event for `i < size`. `po` is program order. `handoff i j`
     says that the acquire `j` takes the lock that the release `i` gave up, that the requirement `j` takes the
-    point that the mark `i` reached, that the receiver of the grant `i` acts in `j`, that the crash `j` comes after `i`, or
+    point that the mark `i` reached, that the receiver of the grant `i` acts in `j`, that the crash `j` comes after `i`
+    or the event `j` after the crash `i`, or
     that the allocation `j` reuses memory the free `i` released. `domain0 c` is the domain
     context `c` starts in. -/
 structure Execution where
@@ -48,7 +49,7 @@ inductive Hb (x : Execution) : Nat → Nat → Prop where
 /-- The run is well formed: events exist exactly below `size`; program order is a strict total order
     on the events of each context and relates only events of one context; a hand-over goes from a
     release to an acquire of the same lock, from a question to an answer to it, from a mark to a requirement of the same point, from a grant to an event of
-    the receiving context, from any event to a crash, or from a free to a later
+    the receiving context, from any event to a crash and from a crash to any event, or from a free to a later
     allocation that reuses its memory; no event happens before itself. -/
 structure Execution.WellFormed (x : Execution) : Prop where
   domain : ∀ i, (x.event i).isSome = true ↔ i < x.size
@@ -64,7 +65,8 @@ structure Execution.WellFormed (x : Execution) : Prop where
     ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
     (∃ c d h e, x.event i = some (.share c d h) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ c h d, x.event i = some (.free c h d)) ∧ ∃ c b s g o l k p d, x.event j = some (.alloc c b s g o l k p d)) ∨
-    (∃ c q c' m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c' m) ∧ m.qid = q)
+    (∃ c q c' m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c' m) ∧ m.qid = q) ∨
+    (x.event i = some .crash ∧ ∃ e, x.event j = some e)
   hbIrrefl : ∀ i, ¬ Hb x i i
 
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/
@@ -124,5 +126,52 @@ def Execution.DomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
   (∃ s, x.po s i ∧ x.event s = some (.switchDomain c d) ∧
       ∀ t d', x.po s t → x.po t i → x.event t ≠ some (.switchDomain c d')) ∨
   ((∀ s d', x.po s i → x.event s ≠ some (.switchDomain c d')) ∧ x.StartDomainAt c i d)
+
+/-- The cell of the handle `h` covers the word `l`. -/
+def Execution.Covers (x : Execution) (h : Handle) (l : Nat) : Prop :=
+  ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
+    h.base ≤ l ∧ l < h.base + size
+
+/-- Event `u` sets the word `l` to zero, in memory and in its durable contents: an allocation of a cell
+    that covers `l`, or an erasure of one. -/
+def Execution.Zeroes (x : Execution) (u l : Nat) : Prop :=
+  (∃ c base size gen owner label kind purpose d,
+      x.event u = some (.alloc c base size gen owner label kind purpose d) ∧ base ≤ l ∧ l < base + size) ∨
+  (∃ c h, x.event u = some (.erase c h) ∧ x.Covers h l)
+
+/-- Event `u` updates the word `l`: it writes `l` or sets it to zero. -/
+def Execution.Updates (x : Execution) (u l : Nat) : Prop := x.WritesAt u l ∨ x.Zeroes u l
+
+/-- Event `p` makes the current contents of the word `l` durable: a persist of a cell that covers `l`. -/
+def Execution.Persists (x : Execution) (p l : Nat) : Prop :=
+  ∃ c h, x.event p = some (.persist c h) ∧ x.Covers h l
+
+/-- No crash lies between the events `a` and `b`. -/
+def Execution.NoCrashBetween (x : Execution) (a b : Nat) : Prop :=
+  ∀ k, x.event k = some .crash → Hb x a k → Hb x k b → False
+
+/-- The update `u` of `l` may be in the durable contents at the crash `k`: it sets `l` to zero, or a persist
+    of `l` that does not happen before `u`, with no crash between them, happens before `k`. -/
+def Execution.MayPersist (x : Execution) (u l k : Nat) : Prop :=
+  x.Zeroes u l ∨ ∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p
+
+/-- The update `u` of `l` is certainly made durable before the crash `k`: it sets `l` to zero, or a persist
+    of `l` after `u`, with no crash between them, happens before `k`. -/
+def Execution.MustPersist (x : Execution) (u l k : Nat) : Prop :=
+  x.Zeroes u l ∨ ∃ p, x.Persists p l ∧ Hb x u p ∧ Hb x p k ∧ x.NoCrashBetween u p
+
+/-- The update `u` of `l` may still hold at event `j`: every crash between them may have kept it. -/
+def Execution.Survives (x : Execution) (u l j : Nat) : Prop :=
+  ∀ k, x.event k = some .crash → Hb x u k → Hb x k j → x.MayPersist u l k
+
+/-- The update `u` of `l` certainly holds at event `j` unless overwritten: every crash between them kept it. -/
+def Execution.SurelySurvives (x : Execution) (u l j : Nat) : Prop :=
+  ∀ k, x.event k = some .crash → Hb x u k → Hb x k j → x.MustPersist u l k
+
+/-- The value the update `u` gives its word: the value of a write, zero for an allocation or erasure. -/
+def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
+  (∃ h e a d, x.event u = some (.access h e a d) ∧ e.value = v) ∨
+  ((∃ c base size gen owner label kind purpose d, x.event u = some (.alloc c base size gen owner label kind purpose d)) ∨
+    (∃ c h, x.event u = some (.erase c h))) ∧ v = 0
 
 end Gabbro.Core.Axiomatic

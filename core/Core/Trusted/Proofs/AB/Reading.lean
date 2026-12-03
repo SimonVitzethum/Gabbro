@@ -6,10 +6,10 @@ public import Core.Trusted.Axiomatic.OfEvents
 
 /-
   The reading of a run of machine A as a run of machine B, and the statement that B does not admit too
-  little: every crash-free run of A that keeps A's guarantees, read event by event, is an execution of B of
-  the same code. The reading is not trusted; it exists only for this statement. A step becomes the event of
-  the same kind; an allocation gets the generation and the owner A gives it; a read names the B index of the
-  write A names; an effect authorised by an answer names the B index of the newest receipt of that answer by
+  little: every run of A that keeps A's guarantees, crashes included, read event by event, is an execution of
+  B of the same code. The reading is not trusted; it exists only for this statement. A step becomes the event
+  of the same kind; an allocation gets the generation and the owner A gives it; a read names the latest
+  update of its word that still holds (every crash since kept it); an effect authorised by an answer names the B index of the newest receipt of that answer by
   its context; a nonce is read with its value.
 -/
 
@@ -38,19 +38,52 @@ def answerIndex (evs : List Ev) (c : Ctx) (m : Msg) : Option Nat :=
     | some (.recv c' m') => decide (c' = c) && decide (m' = toMessage m)
     | _ => false
 
-/-- Whether an event of B is an access. -/
-def isAccess : Ev → Bool
-  | .access .. => true
+/-- The size of the cell an event allocates, if it allocates the cell of the handle `h`. -/
+def allocSize (h : Handle) : Ev → Option Nat
+  | .alloc _ base size gen _ _ _ _ _ => if base = h.base ∧ gen = h.gen then some size else none
+  | _ => none
+
+/-- The size of the cell of the handle `h`, from the allocation among the events read so far that created it. -/
+def cellSizeIn (evs : List Ev) (h : Handle) : Option Nat := evs.findSome? (allocSize h)
+
+/-- The cell of the handle `h` covers the word `l`, as the events read so far created it. -/
+def coversIn (evs : List Ev) (h : Handle) (l : Loc) : Bool :=
+  match cellSizeIn evs h with
+  | some size => decide (h.base ≤ l) && decide (l < h.base + size)
+  | none => false
+
+/-- The event `e` sets the word `l` to zero: an allocation or an erasure of a cell that covers it. -/
+def zeroesIn (evs : List Ev) (l : Loc) : Option Ev → Bool
+  | some (.alloc _ base size _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
+  | some (.erase _ h) => coversIn evs h l
   | _ => false
 
-/-- Whether the event at index `j` of the events read so far is an access. -/
-def accessAt (evs : List Ev) (j : Nat) : Bool := (evs[j]?.map isAccess).getD false
+/-- The event `e` updates the word `l`: it writes `l` or sets it to zero. -/
+def updatesIn (evs : List Ev) (l : Loc) : Option Ev → Bool
+  | some (.access _ e _ _) => e.kind.writes && decide (e.loc = l)
+  | e => zeroesIn evs l e
 
-/-- The B indices of the access events among the events read so far, in order. -/
-def accessIndices (evs : List Ev) : List Nat := (List.range evs.length).filter (accessAt evs)
+/-- The event `e` makes the word `l` durable: a persist of a cell that covers it. -/
+def persistsIn (evs : List Ev) (l : Loc) : Option Ev → Bool
+  | some (.persist _ h) => coversIn evs h l
+  | _ => false
 
-/-- The B index of the `k`-th access event among the events read so far. -/
-def accessIndex (evs : List Ev) (k : Nat) : Option Nat := (accessIndices evs)[k]?
+/-- Whether the event `e` is a crash. -/
+def isCrash : Option Ev → Bool
+  | some .crash => true
+  | _ => false
+
+/-- The update at `u` of the word `l` still holds after the events read so far: it set the word to zero,
+    or every crash after it comes after a persist of the word after it. -/
+def survivesIn (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
+  zeroesIn evs l evs[u]? ||
+    (List.range evs.length).all fun k => !(decide (u < k) && isCrash evs[k]?) ||
+      (List.range k).any fun p => decide (u < p) && persistsIn evs l evs[p]?
+
+/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
+    update of `l` that still holds; none when there is none and the word holds zero. -/
+def visibleUpdate (evs : List Ev) (l : Loc) : Option Nat :=
+  (List.range evs.length).reverse.find? fun u => updatesIn evs l evs[u]? && survivesIn evs l u
 
 /-- One step of A, in the state `s` before it and after the events `evs`, as an event of B. -/
 def readStep (s : State) (evs : List Ev) : Step → Ev
@@ -58,7 +91,8 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
       .alloc c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind) purpose dur
   | .free c via dur => .free c (toHandle via) dur
   | .access c via ev authBy dur =>
-      .access (toHandle via) { ev with rf := ev.rf.bind (accessIndex evs) } (authBy.bind (answerIndex evs c)) dur
+      .access (toHandle via) { ev with rf := if ev.kind = .write then none else visibleUpdate evs ev.loc }
+        (authBy.bind (answerIndex evs c)) dur
   | .send c m channel released authBy =>
       .send c (toMessage m) channel released (authBy.bind (answerIndex evs c))
   | .recv c m => .recv c (toMessage m)
@@ -92,12 +126,11 @@ def readRun : State → List Ev → Run → List Ev
   | _, evs, [] => evs
   | s, evs, r :: rs => readRun (r.apply s) (evs ++ [readStep s evs r]) rs
 
-/-- Every crash-free run of A that keeps A's guarantees, read as events, is an execution of B of the same
-    code under the same hardware choice: B admits at least what A runs. -/
+/-- Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B of the
+    same code under the same hardware choice: B admits at least what A runs. -/
 def ARunsAreBExecutionsAussage : Prop :=
   ∀ (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (es : List (Option CEv)) (u : CSys),
     ReachesBy (CStep code decl hw) (codeInit code dom) es u →
-    (∀ r ∈ emitted CEv.emit es, r ≠ .crash) →
     RunGuarantees decl (State.empty dom) (emitted CEv.emit es) →
     ExecutionOf code hw.dur hw.hash decl.outside hw.confined dom
       (Execution.ofList (readRun (State.empty dom) [] (emitted CEv.emit es)) dom)

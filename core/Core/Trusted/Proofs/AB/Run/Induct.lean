@@ -22,6 +22,13 @@ theorem upd_other {α β : Type} [DecidableEq α] (f : α → β) {a x : α} (b 
   show (if x = a then b else f x) = f x
   rw [if_neg h]
 
+/-- A step of the program is read as no crash. -/
+theorem readStep_noCrash {s s' : State} {evs : List Ev} {r : Step} (hp : ProgStep s' r) :
+    isCrashEv (readStep s evs r) = false := by
+  cases r with
+  | crash => exact (hp : False).elim
+  | _ => rfl
+
 /-- Every context of the program follows its code in B through its events of the reading. -/
 theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom run) (c : Ctx) (hc : decl.outside c = false) :
@@ -68,19 +75,14 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             rw [he] at he'
             have hf := allSteps_at hR.guar.faithful hτl
             rw [hrun] at hf
-            rw [← Option.some.inj he', readStep_ctx hf, hrc]
-            exact hcc
+            rw [← Option.some.inj he']
+            refine not_mine (by rw [readStep_ctx hf, hrc]; exact hcc) (readStep_noCrash (exec_progStep hx))
     | @env r _ ho =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
-      have hnc : r ≠ .crash := hR.noCrash r (by rw [← hrun]; exact List.getElem_mem hτl)
       refine ih (τ + 1) hτl hdrop' ?_ ?_
       · show Step.apply u.ref r = _
         rw [after_succ _ run hτl, hrun, hu]
-      · have hctl : afterOutside code r u.ctl c = u.ctl c := by
-          cases r with
-          | crash => exact absurd rfl hnc
-          | _ => rfl
-        have he : (readX dom run).event τ = some (readStep ((State.empty dom).after (run.take τ))
+      · have he : (readX dom run).event τ = some (readStep ((State.empty dom).after (run.take τ))
             (readRun (State.empty dom) [] (run.take τ)) r) := by
           show (readRun (State.empty dom) [] run)[τ]? = _
           rw [readRun_get _ run τ hτl, hrun]
@@ -89,21 +91,22 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         | recv c'' m =>
           by_cases hcc : c'' = c
           · subst hcc
-            exact simInv_answer hτs he hctl rfl hinv
-          · refine simInv_other (fun e' he' => ?_) hctl rfl hinv
+            exact simInv_answer hτs he rfl rfl hinv
+          · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
             rw [he] at he'
             rw [← Option.some.inj he']
-            exact hcc
+            exact not_mine hcc rfl
         | access o cap ev a dur =>
           obtain ⟨hout, _, hctxo, _⟩ := ho
           have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
-          refine simInv_other (fun e' he' => ?_) hctl rfl hinv
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
           rw [he] at he'
           rw [← Option.some.inj he']
+          refine not_mine ?_ rfl
           show ev.ctx ≠ c
           rw [hctxo]
           exact hoc
-        | crash => exact absurd rfl hnc
+        | crash => exact simInv_crash (u := u) hτs he rfl rfl hinv
         | _ => exact (ho : False).elim
 
 end Gabbro.Core.AB

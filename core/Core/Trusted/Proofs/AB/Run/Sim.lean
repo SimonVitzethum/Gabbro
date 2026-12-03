@@ -42,7 +42,7 @@ theorem simInv_same {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {
   exact h
 
 theorem simInv_other {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
-    (hev : ∀ e, (readX dom run).event τ = some e → e.ctx ≠ c) (hctl : u'.ctl c = u.ctl c)
+    (hev : ∀ e, (readX dom run).event τ = some e → ¬ Mine c e) (hctl : u'.ctl c = u.ctl c)
     (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
     SimInv code hw dom run c (τ + 1) u' := by
   rcases h with ⟨t, hup, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, hlt, hup, hins, hev', hst⟩
@@ -62,6 +62,17 @@ theorem simInv_answer {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · rw [evsFrom_mine (c := c) hτ hev rfl] at hdone
     cases hdone
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, by omega, hup, hins, hev', Stopped.answer hst hev⟩
+
+theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
+    {u u' : CSys} (hτ : τ < (readX dom run).size) (hev : (readX dom run).event τ = some .crash)
+    (hctl : u'.ctl c = Ctl.init code c) (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
+    SimInv code hw dom run c (τ + 1) u' := by
+  rcases h with ⟨t, hup, ⟨he, _⟩ | hdone⟩ | ⟨he, τs, t, hlt, hup, hins, hev', hst⟩
+  · exact Or.inl ⟨_, Upto.crash hup hτ hev, Or.inl ⟨by rw [hend]; exact he,
+      by rw [hctl]; exact (ctlRel_init _ code c).mono (Nat.zero_le _)⟩⟩
+  · rw [evsFrom_crash hτ hev] at hdone
+    cases hdone
+  · exact Or.inr ⟨by rw [hend]; exact he, τs, t, by omega, hup, hins, hev', Stopped.crash hst hev⟩
 
 theorem readX_size (dom : Ctx → Domain) (run : Run) : (readX dom run).size = run.length := by
   show (readRun (State.empty dom) [] run).length = run.length

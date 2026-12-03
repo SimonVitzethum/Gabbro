@@ -7,8 +7,8 @@ import Mathlib.Tactic.IntervalCases
 
 /-
   Independence of guarantee 20 of machine B (`NonVacuous.GuaranteeList`): reads-from is real. The
-  witness allocates a data cell and reads it, naming the allocation as the write it reads from. The read
-  is spatially and temporally safe and breaks nothing else.
+  witness allocates a data cell and reads one from it, naming the allocation, which left zero, as the update it
+  reads from. The read is spatially and temporally safe and breaks nothing else.
 -/
 
 
@@ -22,7 +22,7 @@ open Gabbro.Core.Ref
 def hRf : Handle := ⟨0, 0, true, 0⟩
 
 /-- The read event used by the reads-from run. -/
-def eRf : Event := ⟨0, .read, 0, .na, 0, some 0, 1, 0, 0⟩
+def eRf : Event := ⟨0, .read, 0, .na, 1, some 0, 1, 0, 0⟩
 
 /-- The event list for hygiene independence: a data allocation, then a read naming it as its write. -/
 def evsRf : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0, .access hRf eRf none 0]
@@ -65,7 +65,7 @@ theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
     · cases he
       cases hr1
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xRf_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -249,19 +249,21 @@ theorem xRf_crypto : CryptoHygiene xRf := by
   · intro i c key dest hi
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- The reads-from run violates real reads-from: its read names the allocation, not a write. -/
+/-- The reads-from run violates real reads-from: its read names the allocation, not a write, and returns one, not
+    the zero the allocation left. -/
 theorem xRf_viol : ¬ ReadsFromReal xRf := by
   intro h
-  obtain ⟨_, _, _, _, h0, _⟩ := h 1 hRf eRf none 0 0 rfl rfl
-  have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0) := rfl
-  rw [h0'] at h0
-  cases h0
+  rcases h 1 hRf eRf none 0 0 rfl rfl with ⟨_, _, _, _, h0, _⟩ | ⟨_, _, hv⟩
+  · have h0' : xRf.event 0 = some (.alloc 0 0 1 0 0 0 .data 0 0) := rfl
+    rw [h0'] at h0
+    cases h0
+  · exact absurd (hv rfl) (by decide)
 
 /-- Real reads-from is independent: the reads-from run satisfies every other guarantee. -/
-theorem readsFrom_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 19 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[19]! := by
-  refine ⟨xRf, 0, fun _ => some 0, ?_, ?_⟩
+theorem readsFrom_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 19 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[19]! := by
+  refine ⟨xRf, 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -282,7 +284,7 @@ theorem readsFrom_independent : ∃ x d budget,
     · show Erasure xRf; exact xRf_rest.1
     · show BudgetsMet xRf (fun _ => some 0); exact xRf_rest.2
     · show Required xRf; exact required_ofList _ _ rfl
-    · show CrashConsistent xRf; exact crash_ofList _ _ rfl
+    · show CrashConsistent xRf (fun _ => true); exact crash_ofList _ _ rfl
     · show LockExclusive xRf; exact exclusive_ofList _ _ rfl
     · exact (hne rfl).elim
   · show ¬ ReadsFromReal xRf; exact xRf_viol

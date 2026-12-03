@@ -54,7 +54,7 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
     rcases hc with ⟨_, heq⟩
     cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xBudget_cases _ _ hi
       rcases hc with ⟨_, heq⟩
@@ -202,10 +202,10 @@ theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
   omega
 
 /-- Budgets are independent: the budget run satisfies every other guarantee. -/
-theorem budgetsMet_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[15]! := by
-  refine ⟨xBudget, 0, fun _ => some 0, ?_, ?_⟩
+theorem budgetsMet_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[15]! := by
+  refine ⟨xBudget, 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -226,7 +226,7 @@ theorem budgetsMet_independent : ∃ x d budget,
     · show Erasure xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2
     · exact (hne rfl).elim
     · show Required xBudget; exact required_ofList _ _ rfl
-    · show CrashConsistent xBudget; exact crash_ofList _ _ rfl
+    · show CrashConsistent xBudget (fun _ => true); exact crash_ofList _ _ rfl
     · show LockExclusive xBudget; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xBudget; exact readsFromReal_ofList _ _ rfl
   · show ¬ BudgetsMet xBudget (fun _ => some 0); exact xBudget_viol
@@ -333,10 +333,10 @@ theorem xWfBad_viol : ¬ xWfBad.WellFormed := by
   exact h.poIrrefl 0 True.intro
 
 /-- Well-formedness is independent: the ill-formed run satisfies every other guarantee. -/
-theorem wellFormed_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[0]! := by
-  refine ⟨xWfBad, 0, fun _ => some 0, ?_, ?_⟩
+theorem wellFormed_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[0]! := by
+  refine ⟨xWfBad, 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -360,7 +360,7 @@ theorem wellFormed_independent : ∃ x d budget,
       intro i c p hi
       rw [xWfBad_event] at hi
       cases hi
-    · show CrashConsistent xWfBad
+    · show CrashConsistent xWfBad (fun _ => true)
       intro i hi
       rw [xWfBad_event] at hi
       cases hi

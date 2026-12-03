@@ -10,10 +10,12 @@ public import Core.Trusted.Axiomatic.Bounds
   instructions produce, with every choice the code leaves open read off the graph — a load returns the value
   of the write it reads from (zero when it names none), a picked handle is one the context holds there, a
   taken answer is the newest answer of its question the context received. Answers may arrive at any point.
-  The executions of B are crash-free: crash consistency is a leg of A, which admits a crash at every point. Outside parties write any word of any cell they hold. The runtime of the
-  language is part of what an execution is: allocations take fresh ranges and generations, reads come from
-  real writes and see no overwritten value, a lock is held by one context at a time, and an answer answers
-  a question that was asked. Nothing else is assumed; every guarantee of `Consistent` is then a claim about
+  A crash may come at any point: it is ordered with every event, every context of the program that has not
+  ended starts again from its entry, and every word falls back to its durable contents. Outside parties
+  write any word of any cell they hold. The runtime of the language is part of what an execution is:
+  allocations take fresh ranges and generations, a read returns the latest update of its word that holds
+  there (one kept by every crash since, zero when there is none) and sees no update that certainly holds
+  after it, a lock is held by one context at a time, and an answer answers a question that was asked. Nothing else is assumed; every guarantee of `Consistent` is then a claim about
   the program.
 -/
 
@@ -61,11 +63,12 @@ def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j :
   | none => j = none
   | some p => ∃ k, j = some k ∧ x.event k = some (.recv c p.2) ∧ Hb x k i
 
-/-- The value a read event `i` at `l` returns: the value of the write it reads from, or zero. -/
+/-- The value a read event returns: the value of the update it reads from (zero for an allocation or
+    erasure), or zero when it names none. -/
 def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
   match rf with
   | none => v = 0
-  | some w => ∃ h e a d, x.event w = some (.access h e a d) ∧ e.value = v
+  | some w => x.UpdateValue w v
 
 /-- A nonce value seen at event `i` in the word `l`: the value of a write of `l` that does not happen after
     `i` (the nonce is read without synchronisation, so any such write may be seen), or zero (the word was never
@@ -180,43 +183,51 @@ inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → Nat) (ha
   | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} (w : Nat) :
       code.instr t.pc = some ins → Emits x (fun ins' => dur ins' w) c i t ins e t' → Thread x code dur hashf c t' evs →
       Thread x code dur hashf c t ((i, e) :: evs)
-  /-- The context ends; nothing of it follows but answers that still arrive. -/
+  /-- The context ends; nothing of it follows but answers that still arrive and crashes. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
-      code.instr t.pc = some .stop → (∀ p ∈ evs, ∃ m, p.2 = .recv c m) →
+      code.instr t.pc = some .stop → (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ p.2 = .crash) →
       Thread x code dur hashf c t ((i, .endCtx c) :: evs)
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code dur hashf c t evs → Thread x code dur hashf c t ((i, .recv c m) :: evs)
+  /-- A crash: the context starts again from its entry. -/
+  | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
+      Thread x code dur hashf c (TCtl.init code c) evs → Thread x code dur hashf c t ((i, .crash) :: evs)
 
-/-- `evs` lists the events of context `c` with their indices, in program order. -/
+/-- `evs` lists the events of context `c` and the crashes with their indices, in happens-before order. -/
 def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=
-  (∀ i e, x.event i = some e → e.ctx = c → (i, e) ∈ evs) ∧ (∀ p ∈ evs, x.event p.1 = some p.2 ∧ p.2.ctx = c) ∧
-  evs.Pairwise fun p q => x.po p.1 q.1
+  (∀ i e, x.event i = some e → (e.ctx = c ∨ e = .crash) → (i, e) ∈ evs) ∧
+  (∀ p ∈ evs, x.event p.1 = some p.2 ∧ (p.2.ctx = c ∨ p.2 = .crash)) ∧
+  evs.Pairwise fun p q => Hb x p.1 q.1
 
 /-- The runtime of the language as part of an execution: allocations are fresh in range and generation,
-    reads see no overwritten write, a lock has one holder, answers answer asked questions. -/
+    a read returns an update that may still hold and sees none that certainly holds after it, a lock has
+    one holder, answers answer asked questions, and a crash is ordered with every event. -/
 structure Runtime (x : Execution) : Prop where
   disjoint : Disjoint x
   freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂, a ≠ b →
     x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁) → x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂) → False
   readsFrom : ReadsFromReal x
   coherent : ∀ j h e a d w, x.event j = some (.access h e a d) → e.rf = some w →
-    ∀ w', x.WritesAt w' e.loc → Hb x w w' → ¬ Hb x w' j
+    x.Survives w e.loc j ∧ ∀ u, x.Updates u e.loc → Hb x w u → Hb x u j → ¬ x.SurelySurvives u e.loc j
   lockExclusive : LockExclusive x
   asked : AskProvenance x
+  fresh : ∀ j h e a d, x.event j = some (.access h e a d) → e.kind ≠ .write → e.rf = none →
+    ∀ u, x.Updates u e.loc → Hb x u j → ¬ x.SurelySurvives u e.loc j
+  crashTotal : ∀ k i, x.event k = some .crash → i < x.size → i ≠ k → Hb x i k ∨ Hb x k i
 
 /-- `x` is an execution of the code `code` in B under the durations `dur`, with outside parties `outside`
-    and starting domains `dom0`: every context of the program follows the code from its entry (a context
-    other than 0 only after a spawn of it), outside parties write, a confined one (`conf`) only cells it
-    holds and an unconfined one any cell, and the runtime holds. -/
+    and starting domains `dom0`: every context of the program follows the code from its entry, again after
+    every crash (a context other than 0 acts only after a spawn of it), outside parties write, a confined
+    one (`conf`) only cells it holds and an unconfined one any cell, and the runtime holds. -/
 def ExecutionOf (code : Code) (dur : Instr → Nat → Nat) (hashf : Nat → Nat → Nat) (outside conf : Ctx → Bool)
     (dom0 : Ctx → Nat)
     (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧
   ∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code dur hashf c (TCtl.init code c) evs ∧
-      (c ≠ 0 → ∀ p ∈ evs, ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧
-    (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ ∃ h e, p.2 = .access h e none 0 ∧
-      e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (conf c = true → x.Holds c h p.1))
+      (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧
+    (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
+      e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (conf c = true → x.Holds c h p.1)) ∨ p.2 = .crash)
 
 end Gabbro.Core.Axiomatic

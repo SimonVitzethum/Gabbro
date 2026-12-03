@@ -4,7 +4,7 @@ public import Core.Trusted.Proofs.AB.Sim.Silent
 
 /-
   The facts at a point of an A run that the simulation of an event-producing step uses (`EmitCtx`), and the
-  two value facts B demands: the value A reads is the value of the write the reading names, or zero
+  two value facts B demands: the value A reads is the value of the update the reading names, or zero
   (`ReadValue`), and a nonce A reads is the value of a write that does not happen after the read, or zero
   (`NonceValue`).
 -/
@@ -20,53 +20,77 @@ open Gabbro.Core.Axiomatic
 structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat) (τ : Nat) : Prop where
   hpre : ∀ k, k < τ → pre[k]? = evs[k]?
   hlen : pre.length = τ
-  word : WordInv s
-  acc : AccInv pre s.events
+  vis : VisInv s pre
   cl : ∀ cap cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
     (Execution.ofList evs domB).CellLabel (toHandle cap) (cellLabel s cap)
   dom : (Execution.ofList evs domB).DomainAt c τ (s.dom c)
   hb : ∀ i j, Hb (Execution.ofList evs domB) i j → i < j
 
-/-- The access index of a recorded event names an access event of the reading equal to it but for the write
-    it reads from. -/
-theorem accessIndex_event {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (E : EmitCtx s c evs pre domB τ) {k : Nat} {w : Event} (hk : s.events[k]? = some w) :
-    ∃ (i : Nat) (h : Handle) (e : Event) (a : Option Nat) (d : Nat), accessIndex pre k = some i ∧ i < τ ∧
-      evs[i]? = some (.access h e a d) ∧ noRf e = noRf w := by
-  have hkl : k < s.events.length := (List.getElem?_eq_some_iff.mp hk).1
-  have hkl' : k < (accessIndices pre).length := by rw [E.acc.1]; exact hkl
-  have hidx : (accessIndices pre)[k]? = some (accessIndices pre)[k] := List.getElem?_eq_getElem hkl'
-  obtain ⟨h, e, a, d, he, hnr⟩ := E.acc.2 k _ w hidx hk
-  have hil : (accessIndices pre)[k] < τ := by
-    have := accessIndices_lt (List.mem_of_getElem? hidx)
-    rw [E.hlen] at this
-    exact this
-  exact ⟨_, h, e, a, d, hidx, hil, by rw [← E.hpre _ hil]; exact he, hnr⟩
+/-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
+theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
+    (E : EmitCtx s c evs pre domB τ) {addr : Loc} {i : Nat} (hv : visibleUpdate pre addr = some i) :
+    i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
+        e.value = s.word addr) ∨
+      (((∃ c base size gen owner label kind purpose dur,
+          evs[i]? = some (.alloc c base size gen owner label kind purpose dur)) ∨
+        (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0)) := by
+  have hword := E.vis.word addr
+  rw [hv] at hword
+  rw [visibleUpdate_eq] at hv
+  obtain ⟨hil, hP, _⟩ := lastWhere_some hv
+  rw [Bool.and_eq_true] at hP
+  have hiτ : i < τ := by rw [← E.hlen]; exact hil
+  refine ⟨hiτ, ?_⟩
+  have hx := E.hpre i hiτ
+  cases hev : pre[i]? with
+  | none =>
+    rw [hev] at hP
+    have h1 := hP.1
+    cases h1
+  | some x =>
+    rw [hev] at hP hx
+    rw [hword]
+    cases x with
+    | access h e a d =>
+      have hU : (e.kind.writes && decide (e.loc = addr)) = true := hP.1
+      rw [Bool.and_eq_true, decide_eq_true_eq] at hU
+      exact Or.inl ⟨h, e, a, d, hx.symm, hU.1, hU.2, by simp only [valueIn, hev]⟩
+    | alloc c base size gen owner label kind purpose dur =>
+      exact Or.inr ⟨Or.inl ⟨c, base, size, gen, owner, label, kind, purpose, dur, hx.symm⟩, by simp only [valueIn, hev]⟩
+    | erase c h => exact Or.inr ⟨Or.inr ⟨c, h, hx.symm⟩, by simp only [valueIn, hev]⟩
+    | _ =>
+      have h1 := hP.1
+      cases h1
 
-/-- The value A reads is the value of the write the reading names, or zero when it names none. -/
+/-- The value A reads is the value of the update the reading names, or zero when it names none. -/
 theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
     (E : EmitCtx s c evs pre domB τ) (addr : Loc) :
-    ReadValue (Execution.ofList evs domB) ((readsFrom s addr).bind (accessIndex pre)) (s.word addr) := by
-  cases hrf : readsFrom s addr with
-  | none => exact word_zero_of_readsFrom_none E.word hrf
-  | some k =>
-    obtain ⟨w, hw, _, _, hval⟩ := readsFrom_spec hrf
-    obtain ⟨i, h, e, a, d, hidx, _, he, hnr⟩ := accessIndex_event E hw
-    rw [Option.bind_some, hidx]
-    exact ⟨h, e, a, d, he, (congrArg Event.value hnr : (noRf e).value = (noRf w).value).trans hval⟩
+    ReadValue (Execution.ofList evs domB) (visibleUpdate pre addr) (s.word addr) := by
+  cases hv : visibleUpdate pre addr with
+  | none =>
+    have hword := E.vis.word addr
+    rw [hv] at hword
+    exact hword
+  | some i =>
+    rcases (shown_update E hv).2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩
+    · exact Or.inl ⟨h, e, a, d, he, hval⟩
+    · exact Or.inr ⟨hz, h0⟩
 
 /-- A nonce A reads is the value of a write that does not happen after the read, or zero. -/
 theorem nonceValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
     (E : EmitCtx s c evs pre domB τ) (addr : Loc) :
     NonceValue (Execution.ofList evs domB) τ addr (s.word addr) := by
-  rcases E.word addr with h0 | ⟨k, w, hk, hwr, hloc, hval, _⟩
-  · exact Or.inr h0
-  · obtain ⟨i, h, e, a, d, _, hil, he, hnr⟩ := accessIndex_event E hk
-    have hkind : e.kind = w.kind := (congrArg Event.kind hnr : (noRf e).kind = (noRf w).kind)
-    refine Or.inl ⟨i, h, e, a, d, he, by rw [hkind]; exact hwr,
-      (congrArg Event.loc hnr : (noRf e).loc = (noRf w).loc).trans hloc,
-      (congrArg Event.value hnr : (noRf e).value = (noRf w).value).trans hval, fun hb => ?_⟩
-    have := E.hb _ _ hb
-    omega
+  cases hv : visibleUpdate pre addr with
+  | none =>
+    have hword := E.vis.word addr
+    rw [hv] at hword
+    exact Or.inr hword
+  | some i =>
+    obtain ⟨hiτ, hcase⟩ := shown_update E hv
+    rcases hcase with ⟨h, e, a, d, he, hwr, hloc, hval⟩ | ⟨_, h0⟩
+    · refine Or.inl ⟨i, h, e, a, d, he, hwr, hloc, hval, fun hb => ?_⟩
+      have := E.hb _ _ hb
+      omega
+    · exact Or.inr h0
 
 end Gabbro.Core.AB
