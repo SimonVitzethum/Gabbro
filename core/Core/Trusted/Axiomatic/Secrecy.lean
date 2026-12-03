@@ -155,9 +155,11 @@ noncomputable def Execution.lowOutputs (x : Execution) (outside conf : Ctx → B
     ((x.obsOf outside conf clearance release ℓ (x.event i)).orElse fun _ => x.viewOf outside level ℓ i).map
       fun o => (o, x.timeAt isolated i)
 
-/-- The inputs at level `ℓ`, in the order of the events. -/
-noncomputable def Execution.lowInputs (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) : List Input :=
-  (List.range x.size).filterMap fun i => x.inputOf outside ℓ (x.event i)
+/-- The inputs at level `ℓ` with their times, in the order of the events: a matching run must let them
+    arrive when they arrived, so it cannot hide a timing leak behind a later input. -/
+noncomputable def Execution.lowInputs (x : Execution) (outside : Ctx → Bool) (isolated : Nat → Bool) (ℓ : Nat) :
+    List (Input × Nat) :=
+  (List.range x.size).filterMap fun i => (x.inputOf outside ℓ (x.event i)).map fun o => (o, x.timeAt isolated i)
 
 /-- Every secret at level `ℓ` is zero: the payload of every answer above `ℓ` and the value of every write of
     an outside party into a cell above `ℓ`. -/
@@ -167,10 +169,10 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) :
     x.CellAbove h ℓ → e.value = 0)
 
 /-- The set of executions `E` is noninterferent at level `ℓ`: every execution in it is matched by one in it
-    whose secrets at `ℓ` are zero, with the same inputs and the same timed observations at `ℓ`. -/
+    whose secrets at `ℓ` are zero, with the same timed inputs and the same timed observations at `ℓ`. -/
 def NoninterferentAt (E : Execution → Prop) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated : Nat → Bool) (ℓ : Nat) : Prop :=
-  ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside ℓ = x.lowInputs outside ℓ ∧
+  ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside isolated ℓ = x.lowInputs outside isolated ℓ ∧
     x'.lowOutputs outside conf clearance release level isolated ℓ =
       x.lowOutputs outside conf clearance release level isolated ℓ
 

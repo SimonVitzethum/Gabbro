@@ -120,13 +120,13 @@ def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys
   Execution.ofList (AB.readRun (State.empty (M.initDom p)) [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p)
 
 /-- Noninterference over machine A at observer level `ℓ`: every run of A is matched by a run of A whose
-    secrets at `ℓ` are zero, with the same inputs at `ℓ` and the same changes of the outside to the timing
+    secrets at `ℓ` are zero, with the same timed inputs at `ℓ` and the same changes of the outside to the timing
     cells it shares, that the observer cannot tell apart: the same timed observations, and the same states
     of the shared timing cells as a co-resident party probes them. -/
 def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
   ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
     (M.readOf p tr').SecretsZero (M.decl p).outside ℓ ∧
-    (M.readOf p tr').lowInputs (M.decl p).outside ℓ = (M.readOf p tr).lowInputs (M.decl p).outside ℓ ∧
+    (M.readOf p tr').lowInputs (M.decl p).outside h.isolated ℓ = (M.readOf p tr).lowInputs (M.decl p).outside h.isolated ℓ ∧
     noiseOf tr' = noiseOf tr ∧
     (M.readOf p tr').lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
         (M.decl p).level h.isolated ℓ =
@@ -137,7 +137,7 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
 /-- What the observer at level `ℓ` sees of a run of A of program `p`: its timed observations and the states
     of the shared timing cells as co-resident software probes them. -/
 noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (tr : List Choice) :
-    List (Obs × Nat) × List (Nat → Option Nat) :=
+    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) :=
   ((M.readOf p tr).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
       (M.decl p).level h.isolated ℓ, sharedSeen h tr)
 
