@@ -292,6 +292,10 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    buffer, asks the host (a question, a send), shares the cell with the device as an outside party, and
    takes the answer; the language guarantees only that nothing but the shared cells is reachable, that
    the cell's label flows to the party's clearance, and that every answer is checked where it is used.
+   The host may also provide memory itself: an outside party allocates a fresh cell and grants it to a
+   context of the program or shares it with one (a mapped region, a window of device registers), in A and
+   in B; the cell lies in the outside party's domain, so the checker keeps outside parties out of domains
+   with a memory limit.
    A crash restarts every context that had started, an over-approximation of a reboot: every guarantee
    then holds for more runs, not fewer.
 29. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
