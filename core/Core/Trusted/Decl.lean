@@ -67,6 +67,11 @@ structure Decl where
       side the program takes, and transitions `(state, direction, question, next state)` from state `0`, where
       direction `false` is a message of side `false`. -/
   session : Nat → Option (Nat × Bool × List (Nat × Bool × Nat × Nat))
+  /-- The reach of a context: the channels it may send on and the questions it may ask. -/
+  reach : Ctx → Option (List Nat × List Nat)
+  /-- The faults of the memory the program masks: at most `k` per execution, detected at point `p` (or
+      corrected when `p` is none). -/
+  faults : Option (Nat × Option Nat)
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. -/

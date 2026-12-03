@@ -22,7 +22,7 @@ def noReleaseDecl : Decl :=
     recover := fun _ => true, outside := fun _ => false, clearance := fun _ => 0, release := fun _ _ => false,
     level := fun _ => 0, deterministic := false,
     random := fun _ => [], ends := [], terminates := fun _ => false, expected := fun _ => none,
-    privacy := fun _ => none, guess := fun _ => none, protocol := fun _ => none, share := fun _ => none, session := fun _ => none }
+    privacy := fun _ => none, guess := fun _ => none, protocol := fun _ => none, share := fun _ => none, session := fun _ => none, reach := fun _ => none, faults := none }
 
 /-- A run of A whose only step is a send marked as a release breaks the release leg when nothing is
     declared. -/

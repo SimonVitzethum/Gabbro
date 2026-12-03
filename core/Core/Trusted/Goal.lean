@@ -13,6 +13,7 @@ public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Runs.Prob
 public import Core.Trusted.Runs.Compose
+public import Core.Trusted.Axiomatic.Reach
 public import Core.Trusted.Axiomatic.ProbB
 public import Core.Trusted.Properties2
 
@@ -108,7 +109,8 @@ def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Exec
 def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) : Prop :=
   RunGuarantees (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es) ∧
     ReleasesDeclared (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es) ∧
-    ProtocolsKept (M.decl p).protocol (emitted CEv.emit es)
+    ProtocolsKept (M.decl p).protocol (emitted CEv.emit es) ∧
+    ReachKept (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es)
 
 /-- The guarantees of the execution `x` in B of program `p`: every guarantee of B, the declared memory
     limits, the labels of stored data, the declared clauses, the clearance of outside parties, the
@@ -118,7 +120,7 @@ def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
     SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
-    x.ProtocolsKept (M.decl p).protocol
+    x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (M.decl p).outside
 
 /-- On the infinite run `state`, `label` of program `p`, every started context of the program that has not
     ended advances again, unless the outside crashes the machine first. -/
@@ -197,6 +199,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
       SharesKeptB (M.execsB p h) (M.decl p).outside (M.decl p).share) ∧
   (∀ p₁ p₂ h₁ h₂ w, M.accepts p₁ → M.accepts p₂ → M.rowsHold p₁ h₁ → M.rowsHold p₂ h₂ →
     DualSessions (M.decl p₁) (M.decl p₂) w →
-    PairKept (M.code p₁) (M.code p₂) (M.decl p₁) (M.decl p₂) h₁ h₂ w (M.init p₁) (M.init p₂))
+    PairKept (M.code p₁) (M.code p₂) (M.decl p₁) (M.decl p₂) h₁ h₂ w (M.init p₁) (M.init p₂)) ∧
+  (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
+    FaultsMasked (M.execsB p h) k pt)
 
 end Gabbro.Core.Goal

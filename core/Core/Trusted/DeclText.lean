@@ -37,6 +37,9 @@ public import Core.Trusted.Platform.Devices
                                    constants P (queue base, stride, bit, domain, purpose, point, size, width,
                                    normal domain, secure domain, in this order; missing ones take defaults)
     declare devicebase B           the code of the declared devices starts at address B
+    declare sends C CH ...         context C sends only on these channels (its reach)
+    declare asks C Q ...           context C asks only these questions (its reach)
+    declare faults K [P]           up to K faults of the memory are corrected, or detected at point P
     declare session CH Q SIDE S D Q' T ...   a session with another program: sent on CH, answered on question Q,
                                    as side SIDE (0 or 1), transitions (S, D, Q', T) with direction D (0 or 1)
     declare recover A or A ...     the durable contents satisfy one of the atoms
@@ -90,6 +93,9 @@ inductive DeclLine where
   | device (d : Gabbro.Core.LibAB.Device) (c : Ctx) (params : List Nat)
   | deviceBase (b : Nat)
   | session (channel q : Nat) (side : Bool) (transitions : List (Nat × Bool × Nat × Nat))
+  | sends (c : Ctx) (channels : List Nat)
+  | asks (c : Ctx) (questions : List Nat)
+  | faults (k : Nat) (point : Option Nat)
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -217,6 +223,18 @@ def declOfWords : List (List Char) → Option DeclLine
           if ts.all Option.isSome && ts.length % 3 = 0 then some (.protocol ch (triplesOf (ts.filterMap id)))
           else none
         | _ => none
+      else if k == "sends".toList || k == "asks".toList then
+        match rest.map natOfChars with
+        | some c :: ns =>
+          if ns.all Option.isSome then
+            some (if k == "sends".toList then .sends c (ns.filterMap id) else .asks c (ns.filterMap id))
+          else none
+        | _ => none
+      else if k == "faults".toList then
+        match rest.map natOfChars with
+        | [some n] => some (.faults n none)
+        | [some n, some p] => some (.faults n (some p))
+        | _ => none
       else if k == "session".toList then
         match rest.map natOfChars with
         | some ch :: some q :: some side :: ts =>
@@ -287,6 +305,13 @@ def Decl.ofText (text : String) : Decl where
     (fun o d => match d with | .protocol ch' ts => if ch' = ch then some ts else o | _ => o) none
   share := fun dom => (declLines text).foldl
     (fun o d => match d with | .share d' n => if d' = dom then some n else o | _ => o) none
+  reach := fun c =>
+    let ls := declLines text
+    if ls.any (fun d => match d with | .sends c' _ => c' == c | .asks c' _ => c' == c | _ => false) then
+      some (ls.foldl (fun o d => match d with | .sends c' chs => if c' = c then chs else o | _ => o) [],
+        ls.foldl (fun o d => match d with | .asks c' qs => if c' = c then qs else o | _ => o) [])
+    else none
+  faults := (declLines text).foldl (fun o d => match d with | .faults n p => some (n, p) | _ => o) none
   session := fun ch => (declLines text).foldl
     (fun o d => match d with | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none
 
