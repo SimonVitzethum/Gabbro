@@ -133,5 +133,8 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   cl := fun _ _ hc hg => cellLabel_agrees (Nat.le_of_lt hτ) dom hc hg
   dom := domainAt_of h.origin h.guar.confinement h.guar.outsideCleared h.guar.faithful he hctx hst
   hb := h.hb
+  fresh := reading_freshGen (State.empty dom) run dom
+  cov := (vis_run dom run h.guar.memorySafe τ (Nat.le_of_lt hτ)).2
+  here := by rw [he]; rfl
 
 end Gabbro.Core.AB

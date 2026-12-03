@@ -87,13 +87,15 @@ def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
   | none => v = 0
   | some w => x.UpdateValue w v
 
-/-- A nonce value seen at event `i` in the word `l`: the value of a write of `l` that does not happen after
-    `i` (the nonce is read without synchronisation, so any such write may be seen), or zero (the word was never
-    written, or its cell was erased or created anew since), or the value of a fault of `l` that does not happen
-    after `i`. -/
-def NonceValue (x : Execution) (i l v : Nat) : Prop :=
-  (∃ w h e a d, x.event w = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l ∧ e.value = v ∧
-    ¬ Hb x i w) ∨ v = 0 ∨ ∃ w, x.Faults w l v ∧ ¬ Hb x i w
+/-- The value `v` of the word `l` seen at event `i` by an instruction that reads it without naming an
+    update (a nonce, a comparison): the value of an update of `l` that does not happen after `i`, may still
+    hold at `i` and has no update that certainly holds between it and `i`; or zero when no update of `l`
+    that certainly holds happens before `i`. This is the coherence a read of B has (`Runtime.coherent`,
+    `Runtime.fresh`). -/
+def SeenValue (x : Execution) (i l v : Nat) : Prop :=
+  (∃ w, x.Updates w l ∧ x.UpdateValue w v ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
+      ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i) ∨
+    (v = 0 ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i)
 
 /-- An instruction step of context `c` that produces no event; `n` is the index of the context's next
     event (or the size of the run). -/
@@ -171,7 +173,7 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
       (ai : Option Nat) : AuthIdx x c i t algo ai →
       (match nonce, nv with
         | none, none => True
-        | some r, some (l, v) => l = t.reg r ∧ NonceValue x i l v
+        | some r, some (l, v) => l = t.reg r ∧ SeenValue x i l v
         | _, _ => False) →
       Emits x dur c i t (.crypto key nonce purpose algo)
         (.crypto c (t.cap key) nv purpose ai (dur (.crypto key nonce purpose algo))) t.next
@@ -179,9 +181,11 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
   | lock (l rank : Nat) : Emits x dur c i t (.lock l rank) (.lockAcquire c l rank) t.next
   | lockWait (l rank : Nat) : Emits x dur c i t (.lock l rank) (.lockWait c l) t
   | unlock (l : Nat) : Emits x dur c i t (.unlock l) (.lockRelease c l) t.next
-  | ctEq (r a b : Reg) (v la lb : Nat) :
+  | ctEq (r a b : Reg) (va vb la lb : Nat) :
       x.CellLabel (t.cap a) la → x.CellLabel (t.cap b) lb →
-      Emits x dur c i t (.ctEq r a b) (.ctEq c (t.cap a).base (t.cap b).base (dur (.ctEq r a b))) (t.putRel r v (joinLabel la lb)).next
+      SeenValue x i (t.cap a).base va → SeenValue x i (t.cap b).base vb →
+      Emits x dur c i t (.ctEq r a b) (.ctEq c (t.cap a).base (t.cap b).base (dur (.ctEq r a b)))
+        (t.putRel r (if va = vb then 1 else 0) (joinLabel la lb)).next
   | mark (p : Nat) : Emits x dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x dur c i t (.require p) (.require c p) t.next
   | assert (r : Reg) : Emits x dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next
