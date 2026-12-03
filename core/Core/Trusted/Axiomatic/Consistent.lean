@@ -13,7 +13,7 @@ public import Core.Trusted.Axiomatic.Relational
 namespace Gabbro.Core.Axiomatic
 
 /-- A consistent run: well formed and satisfying all single-run guarantees. -/
-structure Consistent (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool) : Prop where
+structure Consistent (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool) : Prop where
   wellFormed : x.WellFormed
   spatial : Spatial x
   temporal : Temporal x

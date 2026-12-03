@@ -98,7 +98,7 @@ theorem xBudget_temporal : Temporal xBudget := by
 
 /-- The budget run satisfies every guarantee but budgets. -/
 theorem xBudget_rest :
-    Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget ∧ Current xBudget ∧ NoLeak xBudget ∧ Confined xBudget ∧ RightsShrink xBudget ∧ LockDiscipline xBudget ∧ AskProvenance xBudget ∧ ConstTime xBudget 0 ∧ NoDownFlow xBudget ∧ CryptoHygiene xBudget ∧ Erasure xBudget := by
+    Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget ∧ Current xBudget ∧ NoLeak xBudget ∧ Confined xBudget ∧ RightsShrink xBudget ∧ LockDiscipline xBudget ∧ AskProvenance xBudget ∧ ConstTime xBudget (some 0) ∧ NoDownFlow xBudget ∧ CryptoHygiene xBudget ∧ Erasure xBudget := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hi
     have hc := xBudget_cases i _ hi
@@ -158,7 +158,7 @@ theorem xBudget_rest :
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c a b dur hi
+  · intro i c a b dur _ hi
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -205,7 +205,7 @@ theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
 theorem budgetsMet_independent : ∃ x d budget recover,
     (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget recover)[j]!) ∧
     ¬ (GuaranteeList x d budget recover)[15]! := by
-  refine ⟨xBudget, 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
+  refine ⟨xBudget, some 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -220,7 +220,7 @@ theorem budgetsMet_independent : ∃ x d budget recover,
     · show RightsShrink xBudget; exact xBudget_rest.2.2.2.2.2.2.1
     · show LockDiscipline xBudget; exact xBudget_rest.2.2.2.2.2.2.2.1
     · show AskProvenance xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.1
-    · show ConstTime xBudget 0; exact xBudget_rest.2.2.2.2.2.2.2.2.2.1
+    · show ConstTime xBudget (some 0); exact xBudget_rest.2.2.2.2.2.2.2.2.2.1
     · show NoDownFlow xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.1
     · show CryptoHygiene xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.1
     · show Erasure xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2
@@ -242,7 +242,7 @@ theorem xWfBad_event (i : Nat) : xWfBad.event i = none := rfl
 /-- Every event-based guarantee holds vacuously over the ill-formed run. -/
 theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧ RaceFree xWfBad ∧
     Current xWfBad ∧ NoLeak xWfBad ∧ Confined xWfBad ∧ RightsShrink xWfBad ∧
-    LockDiscipline xWfBad ∧ AskProvenance xWfBad ∧ ConstTime xWfBad 0 ∧
+    LockDiscipline xWfBad ∧ AskProvenance xWfBad ∧ ConstTime xWfBad (some 0) ∧
     NoDownFlow xWfBad ∧ CryptoHygiene xWfBad ∧ Erasure xWfBad ∧
     BudgetsMet xWfBad (fun _ => some 0) := by
   refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -296,7 +296,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · intro _ _ i c m _ _ hi
     rw [xWfBad_event] at hi
     cases hi
-  · intro i c a b dur hi
+  · intro i c a b dur _ hi
     rw [xWfBad_event] at hi
     cases hi
   · intro i c m ch r a hi
@@ -336,7 +336,7 @@ theorem xWfBad_viol : ¬ xWfBad.WellFormed := by
 theorem wellFormed_independent : ∃ x d budget recover,
     (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList x d budget recover)[j]!) ∧
     ¬ (GuaranteeList x d budget recover)[0]! := by
-  refine ⟨xWfBad, 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
+  refine ⟨xWfBad, some 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -351,7 +351,7 @@ theorem wellFormed_independent : ∃ x d budget recover,
     · show RightsShrink xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.1
     · show LockDiscipline xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.1
     · show AskProvenance xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.1
-    · show ConstTime xWfBad 0; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.1
+    · show ConstTime xWfBad (some 0); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.1
     · show NoDownFlow xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.1
     · show CryptoHygiene xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.1
     · show Erasure xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.1

@@ -193,16 +193,16 @@ theorem xTime_rest :
       (by show (1:ℕ) ≤ 8; omega)
 
 /-- The time run violates constant time: its comparison does not take the declared duration. -/
-theorem xTime_viol : ¬ ConstTime xTime 0 := by
+theorem xTime_viol : ¬ ConstTime xTime (some 0) := by
   intro h
-  have hdur := h 0 0 5 7 1 rfl
+  have hdur := h 0 0 5 7 1 0 rfl rfl
   cases hdur
 
 /-- Constant time is independent: the time run satisfies every other guarantee. -/
 theorem constTime_independent : ∃ x d budget recover,
     (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList x d budget recover)[j]!) ∧
     ¬ (GuaranteeList x d budget recover)[11]! := by
-  refine ⟨xTime, 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
+  refine ⟨xTime, some 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -226,6 +226,6 @@ theorem constTime_independent : ∃ x d budget recover,
     · show CrashConsistent xTime (fun _ => true); exact crash_ofList _ _ rfl
     · show LockExclusive xTime; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xTime; exact readsFromReal_ofList _ _ rfl
-  · show ¬ ConstTime xTime 0; exact xTime_viol
+  · show ¬ ConstTime xTime (some 0); exact xTime_viol
 
 end Gabbro.Core.Axiomatic

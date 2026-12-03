@@ -98,7 +98,7 @@ theorem xFlow_temporal : Temporal xFlow := by
 
 /-- The flow run satisfies every memory, effect and lock guarantee. -/
 theorem xFlow_memory :
-    Spatial xFlow ∧ Disjoint xFlow ∧ RaceFree xFlow ∧ NoLeak xFlow ∧ Confined xFlow ∧ RightsShrink xFlow ∧ LockDiscipline xFlow ∧ AskProvenance xFlow ∧ ConstTime xFlow 0 := by
+    Spatial xFlow ∧ Disjoint xFlow ∧ RaceFree xFlow ∧ NoLeak xFlow ∧ Confined xFlow ∧ RightsShrink xFlow ∧ LockDiscipline xFlow ∧ AskProvenance xFlow ∧ ConstTime xFlow (some 0) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hi
     have hc := xFlow_cases i _ hi
@@ -138,7 +138,7 @@ theorem xFlow_memory :
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c a b dur hi
+  · intro i c a b dur _ hi
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -197,7 +197,7 @@ theorem xFlow_viol : ¬ NoDownFlow xFlow := by
 theorem noDownFlow_independent : ∃ x d budget recover,
     (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList x d budget recover)[j]!) ∧
     ¬ (GuaranteeList x d budget recover)[12]! := by
-  refine ⟨xFlow, 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
+  refine ⟨xFlow, some 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -212,7 +212,7 @@ theorem noDownFlow_independent : ∃ x d budget recover,
     · show RightsShrink xFlow; exact xFlow_memory.2.2.2.2.2.1
     · show LockDiscipline xFlow; exact xFlow_memory.2.2.2.2.2.2.1
     · show AskProvenance xFlow; exact xFlow_memory.2.2.2.2.2.2.2.1
-    · show ConstTime xFlow 0; exact xFlow_memory.2.2.2.2.2.2.2.2
+    · show ConstTime xFlow (some 0); exact xFlow_memory.2.2.2.2.2.2.2.2
     · exact (hne rfl).elim
     · show CryptoHygiene xFlow; exact xFlow_rest.2.1
     · show Erasure xFlow; exact xFlow_rest.2.2.1

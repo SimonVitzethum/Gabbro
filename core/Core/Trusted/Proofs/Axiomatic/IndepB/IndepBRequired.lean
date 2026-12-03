@@ -193,8 +193,9 @@ theorem xReq_rest :
       (by show (1:ℕ) ≤ 8; omega)
 
 /-- The requirement run violates constant time: its requirement does not take the declared duration. -/
-theorem xReq_const : ConstTime xReq 0 := by
-  intro i c a b dur hi
+theorem xReq_const : ConstTime xReq (some 0) := by
+  intro i c a b dur n hi hn
+  cases hn
   have hc := xReq_cases i _ hi
   rcases hc with ⟨_, heq⟩
   cases heq
@@ -211,7 +212,7 @@ theorem xReq_viol : ¬ Required xReq := by
 theorem required_independent : ∃ x d budget recover,
     (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList x d budget recover)[j]!) ∧
     ¬ (GuaranteeList x d budget recover)[16]! := by
-  refine ⟨xReq, 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
+  refine ⟨xReq, some 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -226,7 +227,7 @@ theorem required_independent : ∃ x d budget recover,
     · show RightsShrink xReq; exact xReq_memory.2.2.2.2.2.2
     · show LockDiscipline xReq; exact xReq_rest.1
     · show AskProvenance xReq; exact xReq_rest.2.1
-    · show ConstTime xReq 0; exact xReq_const
+    · show ConstTime xReq (some 0); exact xReq_const
     · show NoDownFlow xReq; exact xReq_rest.2.2.1
     · show CryptoHygiene xReq; exact xReq_crypto
     · show Erasure xReq; exact xReq_rest.2.2.2.1

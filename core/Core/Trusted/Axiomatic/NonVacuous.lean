@@ -14,7 +14,7 @@ public import Core.Trusted.Axiomatic.Consistent
 namespace Gabbro.Core.Axiomatic
 
 /-- The single-run guarantees of B in a fixed order; a consistent run satisfies all of them. -/
-def GuaranteeList (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool) : List Prop :=
+def GuaranteeList (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool) : List Prop :=
   [x.WellFormed, Spatial x, Temporal x, Disjoint x, RaceFree x, Current x, NoLeak x, Confined x,
    RightsShrink x, LockDiscipline x, AskProvenance x, ConstTime x d, NoDownFlow x, CryptoHygiene x,
    Erasure x, BudgetsMet x budget, Required x, CrashConsistent x recover,
@@ -25,7 +25,7 @@ def guaranteeCount : Nat := 20
 
 /-- Independence of the guarantees: for each guarantee some run breaks it and satisfies all others. -/
 def GuaranteesIndependent : Prop :=
-  ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+  ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
     (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget recover)[j]!) ∧
       ¬ (GuaranteeList x d budget recover)[k]!
 

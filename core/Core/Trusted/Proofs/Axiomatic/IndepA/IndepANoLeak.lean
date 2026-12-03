@@ -170,8 +170,9 @@ theorem runNoLeak_askprovenance : AskProvenance runNoLeak := by
   intro _ _ i c m _ _ hrecv
   rcases runNoLeak_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runNoLeak_consttime : ConstTime runNoLeak 0 := by
-  intro i c a b dur hct
+theorem runNoLeak_consttime : ConstTime runNoLeak (some 0) := by
+  intro i c a b dur n hct hn
+  cases hn
   rcases runNoLeak_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_nodownflow : NoDownFlow runNoLeak := by
@@ -198,10 +199,10 @@ theorem runNoLeak_budgetsmet : BudgetsMet runNoLeak (fun _ => none) := by
 
 /-- No-leak is independent: some run breaks it and satisfies all other guarantees. -/
 theorem noleak_independent :
-    ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
       (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList x d budget recover)[j]!) ∧
       ¬ (GuaranteeList x d budget recover)[6]! := by
-  refine ⟨runNoLeak, 0, fun _ => none, fun _ => true, ?_, ?_⟩
+  refine ⟨runNoLeak, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -226,7 +227,7 @@ theorem noleak_independent :
       exact runNoLeak_lockdiscipline
     · show AskProvenance runNoLeak
       exact runNoLeak_askprovenance
-    · show ConstTime runNoLeak 0
+    · show ConstTime runNoLeak (some 0)
       exact runNoLeak_consttime
     · show NoDownFlow runNoLeak
       exact runNoLeak_nodownflow

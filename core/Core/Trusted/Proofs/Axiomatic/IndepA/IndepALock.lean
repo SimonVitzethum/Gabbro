@@ -134,8 +134,9 @@ theorem runLockDiscipline_askprovenance : AskProvenance runLockDiscipline := by
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hrecv
   cases heq
 
-theorem runLockDiscipline_consttime : ConstTime runLockDiscipline 0 := by
-  intro i c a b dur hct
+theorem runLockDiscipline_consttime : ConstTime runLockDiscipline (some 0) := by
+  intro i c a b dur n hct hn
+  cases hn
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hct
   cases heq
 
@@ -168,10 +169,10 @@ theorem runLockDiscipline_budgetsmet : BudgetsMet runLockDiscipline (fun _ => no
 
 /-- Lock discipline is independent: some run breaks it and satisfies all other guarantees. -/
 theorem lockdiscipline_independent :
-    ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
       (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList x d budget recover)[j]!) ∧
       ¬ (GuaranteeList x d budget recover)[9]! := by
-  refine ⟨runLockDiscipline, 0, fun _ => none, fun _ => true, ?_, ?_⟩
+  refine ⟨runLockDiscipline, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -196,7 +197,7 @@ theorem lockdiscipline_independent :
       exact runLockDiscipline_rightsshrink
     · show AskProvenance runLockDiscipline
       exact runLockDiscipline_askprovenance
-    · show ConstTime runLockDiscipline 0
+    · show ConstTime runLockDiscipline (some 0)
       exact runLockDiscipline_consttime
     · show NoDownFlow runLockDiscipline
       exact runLockDiscipline_nodownflow

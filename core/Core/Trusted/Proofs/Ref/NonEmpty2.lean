@@ -29,12 +29,11 @@ theorem refAskProvenanceViolated : ∃ init steps, ¬ AskProvenance init steps :
 theorem refConstTimeViolated : ∃ d init steps, ¬ ConstTime d init steps := by
   let step : Step := .ctEq 0 ⟨1, 0, false, 0⟩ ⟨2, 0, false, 0⟩ 9
   let init : State := State.empty (fun _ => 0)
-  refine ⟨5, init, [step], ?_⟩
+  refine ⟨some 5, init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
   simp only [ctEqDurAt] at h
-  change 9 = 5 at h
-  cases h
+  cases h 5 rfl
 
 theorem refRightsOnlyShrinkViolated : ∃ init steps, ¬ RightsOnlyShrink init steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true, rights := 0 }
@@ -63,7 +62,7 @@ theorem refCrashConsistentViolated : ∃ decl init steps, ¬ CrashConsistent dec
 theorem refSatisfyingRunAll :
     ∃ decl init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
       LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
-      Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧ ConstTime 7 init steps ∧
+      Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧ ConstTime (some 7) init steps ∧
       RightsOnlyShrink init steps ∧ Required init steps ∧ CrashConsistent decl init steps ∧
       ClausesHold init steps ∧ BoundsMet decl init steps ∧ Faithful init steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }

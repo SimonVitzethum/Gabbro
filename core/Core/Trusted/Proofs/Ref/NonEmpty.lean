@@ -283,7 +283,7 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
 /-- Declarations that ask for nothing: no budget, no memory limit, every clause and the recovery invariant
     true, no outside party. -/
 def trivialDecl : Decl :=
-  { constDuration := 7, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
+  { constDuration := some 7, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
     recover := fun _ => true, outside := fun _ => false, clearance := fun _ => 0,
     release := fun _ _ => false,
     level := fun _ => 0, deterministic := false,

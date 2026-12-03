@@ -8,19 +8,19 @@ public import Core.Trusted.Proofs.Ref.NonEmpty
 namespace Gabbro.Core.Ref
 
 /-- Every constant duration is refuted by a comparison step with a different duration. -/
-theorem constTime_refutable (d : Nat) : ∃ init run, ¬ ConstTime d init run := by
+theorem constTime_refutable (d : Nat) : ∃ init run, ¬ ConstTime (some d) init run := by
   let step : Step := .ctEq 0 ⟨1, 0, false, 0⟩ ⟨2, 0, false, 0⟩ (d + 1)
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
   simp only [ctEqDurAt] at h
-  omega
+  exact absurd (h d rfl) (by omega)
 
 /-- The constant-time counterexample violates exactly that guarantee: both cells are live and held,
     the context runs, and every other step property holds vacuously for the comparison. -/
 theorem constTime_independent (d : Nat) :
-    ∃ init run, ¬ ConstTime d init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
+    ∃ init run, ¬ ConstTime (some d) init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
       LockDiscipline init run ∧ AskProvenance init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
@@ -40,7 +40,7 @@ theorem constTime_independent (d : Nat) :
   · apply notAllSteps_of_notAt
     intro h
     simp only [ctEqDurAt] at h
-    omega
+    exact absurd (h d rfl) (by omega)
   · exact allSteps_singleton_of init step
       ⟨⟨List.mem_cons.mpr (Or.inl rfl), cell1, rfl, rfl, rfl⟩,
         ⟨List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl))), cell2, rfl, rfl, rfl⟩⟩

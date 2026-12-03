@@ -18,7 +18,7 @@ namespace Gabbro.Core.Ref
 
 /-- Declarations without any release. -/
 def noReleaseDecl : Decl :=
-  { constDuration := 0, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
+  { constDuration := none, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
     recover := fun _ => true, outside := fun _ => false, clearance := fun _ => 0, release := fun _ _ => false,
     level := fun _ => 0, deterministic := false,
     random := fun _ => [], ends := [], terminates := fun _ => false, expected := fun _ => none,

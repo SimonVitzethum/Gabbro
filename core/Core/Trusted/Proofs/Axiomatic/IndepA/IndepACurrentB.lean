@@ -68,8 +68,9 @@ theorem runCurrent_askprovenance : AskProvenance runCurrent := by
     exact ⟨1, 0, rfl, runCurrent_hb13⟩
   · cases heq
 
-theorem runCurrent_consttime : ConstTime runCurrent 0 := by
-  intro i c a b dur hct
+theorem runCurrent_consttime : ConstTime runCurrent (some 0) := by
+  intro i c a b dur n hct hn
+  cases hn
   rcases runCurrent_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -114,10 +115,10 @@ theorem runCurrent_budgetsmet : BudgetsMet runCurrent (fun _ => none) := by
 
 /-- Currency is independent: some run breaks it and satisfies all other guarantees. -/
 theorem current_independent :
-    ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
       (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList x d budget recover)[j]!) ∧
       ¬ (GuaranteeList x d budget recover)[5]! := by
-  refine ⟨runCurrent, 0, fun _ => none, fun _ => true, ?_, ?_⟩
+  refine ⟨runCurrent, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -142,7 +143,7 @@ theorem current_independent :
       exact runCurrent_lockdiscipline
     · show AskProvenance runCurrent
       exact runCurrent_askprovenance
-    · show ConstTime runCurrent 0
+    · show ConstTime runCurrent (some 0)
       exact runCurrent_consttime
     · show NoDownFlow runCurrent
       exact runCurrent_nodownflow

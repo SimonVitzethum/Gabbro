@@ -142,13 +142,13 @@ theorem evsFrom_sorted (x : Execution) (c : Ctx) :
         exact ⟨hp, fun p h => by have := hge p h; omega⟩
 
 /-- Context `c` follows the code in B from `t₀` through its events before `τ`, reaching `t`. -/
-inductive Upto (x : Execution) (code : Code) (dur : Instr → Nat → Nat) (hashf : Nat → Nat → Nat) (c : Ctx)
+inductive Upto (x : Execution) (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat) (c : Ctx)
     (t₀ : TCtl) : Nat → TCtl → Prop where
   | start : Upto x code dur hashf c t₀ 0 t₀
   | silent {τ : Nat} {t t' : TCtl} {ins : Instr} : Upto x code dur hashf c t₀ τ t → code.instr t.pc = some ins →
       Silent x hashf c (nextIndex x (evsFrom x c τ)) t ins t' → Upto x code dur hashf c t₀ τ t'
   | emit {τ : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} (w : Nat) : Upto x code dur hashf c t₀ τ t →
-      code.instr t.pc = some ins → Emits x (fun i => dur i w) c τ t ins e t' → τ < x.size → x.event τ = some e →
+      code.instr t.pc = some ins → Emits x (fun i => dur i w ⟨t.pc, t.reg⟩) c τ t ins e t' → τ < x.size → x.event τ = some e →
       e.ctx = c → Upto x code dur hashf c t₀ (τ + 1) t'
   | answer {τ : Nat} {t : TCtl} {m : Message} : Upto x code dur hashf c t₀ τ t → τ < x.size →
       x.event τ = some (.recv c m) → Upto x code dur hashf c t₀ (τ + 1) t
@@ -168,7 +168,7 @@ inductive Stopped (x : Execution) (c : Ctx) (τ₀ : Nat) : Nat → Prop where
   | fault {τ l v : Nat} : Stopped x c τ₀ τ → x.event τ = some (.fault l v) → Stopped x c τ₀ (τ + 1)
 
 /-- A forward derivation and a thread for the rest give a thread from the start. -/
-theorem upto_thread {x : Execution} {code : Code} {dur : Instr → Nat → Nat} {hashf : Nat → Nat → Nat} {c : Ctx}
+theorem upto_thread {x : Execution} {code : Code} {dur : Instr → Nat → View → Nat} {hashf : Nat → Nat → Nat} {c : Ctx}
     {t₀ t : TCtl} {τ : Nat} (h : Upto x code dur hashf c t₀ τ t) :
     Thread x code dur hashf c t (evsFrom x c τ) → Thread x code dur hashf c t₀ (evsFrom x c 0) := by
   induction h with

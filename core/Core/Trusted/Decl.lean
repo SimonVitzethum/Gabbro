@@ -18,7 +18,7 @@ namespace Gabbro.Core.Ref
 /-- The declarations of one program. -/
 structure Decl where
   /-- The fixed duration of every constant-time comparison. -/
-  constDuration : Nat
+  constDuration : Option Nat
   /-- The time budget of each domain, if it declares one. -/
   budget : Domain → Option Nat
   /-- The memory limit of each domain (live bytes, frames included), if it declares one. -/

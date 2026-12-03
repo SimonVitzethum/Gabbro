@@ -50,9 +50,9 @@ def AskProvenance (x : Execution) : Prop :=
   ∀ i e a c m, x.event i = some e → e.cites = some a → x.event a = some (.recv c m) →
     ∃ q c', x.event q = some (.ask c' m.qid) ∧ Hb x q a
 
-/-- Constant time: every comparison carries the declared fixed duration `d`. -/
-def ConstTime (x : Execution) (d : Nat) : Prop :=
-  ∀ i c a b dur, x.event i = some (.ctEq c a b dur) → dur = d
+/-- Constant time: when a fixed duration `d` is declared, every comparison carries it. -/
+def ConstTime (x : Execution) (d : Option Nat) : Prop :=
+  ∀ i c a b dur n, x.event i = some (.ctEq c a b dur) → d = some n → dur = n
 
 
 /-- `img` may be the durable contents at the crash `k`: every word holds the value of an update before `k`

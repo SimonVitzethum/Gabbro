@@ -158,7 +158,7 @@ theorem xShare_noEffectLeak : Current xShare ∧ NoLeak xShare ∧ Confined xSha
 
 /-- The share run keeps locks, provenance, time and flows. -/
 theorem xShare_controlFlow :
-    LockDiscipline xShare ∧ AskProvenance xShare ∧ ConstTime xShare 0 ∧ NoDownFlow xShare := by
+    LockDiscipline xShare ∧ AskProvenance xShare ∧ ConstTime xShare (some 0) ∧ NoDownFlow xShare := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -167,7 +167,7 @@ theorem xShare_controlFlow :
       rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro _ _ i c m _ _ hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur hi
+  · intro i c a b dur _ hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -189,7 +189,7 @@ theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare ∧ BudgetsMet xSh
       (by show (0:ℕ) ≤ 0; omega)
 
 /-- The share run is consistent. -/
-theorem xShare_consistent : Consistent xShare 0 (fun _ => some 0) (fun _ => true) :=
+theorem xShare_consistent : Consistent xShare (some 0) (fun _ => some 0) (fun _ => true) :=
   ⟨xShare_wf, xShare_spatial, xShare_temporal, xShare_disjointRace.1, xShare_disjointRace.2,
     xShare_noEffectLeak.1, xShare_noEffectLeak.2.1, xShare_noEffectLeak.2.2.1, xShare_noEffectLeak.2.2.2,
     xShare_controlFlow.1, xShare_controlFlow.2.1, xShare_controlFlow.2.2.1, xShare_controlFlow.2.2.2,

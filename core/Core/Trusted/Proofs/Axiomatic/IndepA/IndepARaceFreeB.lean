@@ -96,8 +96,9 @@ theorem runRaceFree_askprovenance : AskProvenance runRaceFree := by
   rcases runRaceFree_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runRaceFree_consttime : ConstTime runRaceFree 0 := by
-  intro i c a b dur hct
+theorem runRaceFree_consttime : ConstTime runRaceFree (some 0) := by
+  intro i c a b dur n hct hn
+  cases hn
   rcases runRaceFree_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -149,10 +150,10 @@ theorem runRaceFree_budgetsmet : BudgetsMet runRaceFree (fun _ => none) := by
 
 /-- Race freedom is independent: some run breaks it and satisfies all other guarantees. -/
 theorem racefree_independent :
-    ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
       (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList x d budget recover)[j]!) ∧
       ¬ (GuaranteeList x d budget recover)[4]! := by
-  refine ⟨runRaceFree, 0, fun _ => none, fun _ => true, ?_, ?_⟩
+  refine ⟨runRaceFree, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -177,7 +178,7 @@ theorem racefree_independent :
       exact runRaceFree_lockdiscipline
     · show AskProvenance runRaceFree
       exact runRaceFree_askprovenance
-    · show ConstTime runRaceFree 0
+    · show ConstTime runRaceFree (some 0)
       exact runRaceFree_consttime
     · show NoDownFlow runRaceFree
       exact runRaceFree_nodownflow
