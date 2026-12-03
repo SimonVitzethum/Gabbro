@@ -79,7 +79,7 @@ def BoundedFairRun (code : Code) (decl : Decl) (hw : Hw) (k : Nat) (state : Nat 
 
 /-- Availability of the declared shares: on every infinite run on which hardware and host are fair with bound
     `k`, a started context of the program that has not ended and runs in a domain with share `n` advances
-    within `n * k` steps, unless the outside crashes the machine first. -/
+    within `n * k` steps, unless the hardware or the host crashes the machine first. -/
 def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
   ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label →
     ∀ i c n, (state i).ref.started c = true → decl.outside c = false → (state i).ref.ended c = false →

@@ -4,9 +4,11 @@ public import Core.Trusted.Runs.Fair
 public import Core.Trusted.Runs.Draws
 
 /-
-  Probabilities over machine A. A run is driven by an adversary: an arbitrary function of the history of the
-  run so far that picks the next step (a step of a context, a step of the outside, or waiting), so the
-  scheduler and every answer of the outside stay adversarial. Only the answers to the declared random
+  Probabilities over machine A. A probabilistic bound is a property of the program itself, decided by the
+  checker ahead of time: it holds whatever the scheduler and the outside do. A run is driven by an
+  adversary: an arbitrary function of the history of the run so far that picks the next step (a step of a
+  context, a step of the outside other than a crash, or waiting), so the scheduler and every answer of the
+  outside stay adversarial; a crash comes only from the hardware or the host and is no choice of it. Only the answers to the declared random
   questions are drawn: when the adversary lets such an answer arrive, its payload is drawn with the declared
   weights, independently of everything before. Probabilities and expectations are taken over these draws, for
   the first `n` steps, as finite sums over the rationals. The legs over them: every declared bound on ending,
@@ -48,10 +50,11 @@ def withDraw (decl : Decl) (u : CSys) (ch : Choice) (d : Nat) : Choice :=
 def Reached (decl : Decl) (u₀ : CSys) (A : Adversary) : List Choice → Prop :=
   ReachedG (fun _ ch => (randomDraw decl ch.1).map fun r => r.2.2) (fun h ch d => withDraw decl (lastState u₀ h) ch d) A
 
-/-- The adversary makes only steps of A from the code `code`: on every history it reaches, whatever the
-    draw, the step it leads to is a step of A or waiting. -/
+/-- The adversary makes only steps of A from the code `code`, and never a crash (a crash comes from the
+    hardware or the host, never from the scheduler or the outside): on every history it reaches, whatever
+    the draw, the step it leads to is a step of A other than a crash, or waiting. -/
 def Adversary.Valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
-  ∀ h d, Reached decl u₀ A h → CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
+  ∀ h d, Reached decl u₀ A h → (A h).1 ≠ some (.env .crash) ∧ CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
     (withDraw decl (lastState u₀ h) (A h) d).2
 
 /-- The expectation of `f` over the history after `n` more steps from the history `h`, under the adversary
@@ -125,16 +128,9 @@ def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
     | some (.env (.recv _ m)) => if m.qid = q then some m.payload else none
     | _ => none
 
-/-- The history since the last crash: a crash restarts every context, so what a context does is counted
-    from there. -/
-def sinceCrash (h : List Choice) : List Choice :=
-  (h.reverse.takeWhile fun ch => match ch.1 with
-    | some (.env .crash) => false
-    | _ => true).reverse
-
-/-- Context `c` has taken `n` steps since the last crash and not ended. -/
+/-- Context `c` has taken `n` steps and not ended. -/
 def StepsWithoutEnd (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
-  n ≤ actsCount c (sinceCrash h) ∧ (lastState u₀ h).ref.ended c = false
+  n ≤ actsCount c h ∧ (lastState u₀ h).ref.ended c = false
 
 /-- The probabilistic guarantees of the code `code` from `u₀`: for every valid adversary, every declared bound
     on ending holds, every context declared to end ends almost surely, every declared bound on the expected
@@ -145,7 +141,7 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
   ∀ A, A.Valid code decl hw u₀ →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k, probOf decl u₀ A (StepsWithoutEnd u₀ c n) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probOf decl u₀ A (StepsWithoutEnd u₀ c n) k ≤ ε) ∧
-    (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c (sinceCrash h) : ℚ)) k [] ≤ b) ∧
+    (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c h : ℚ)) k [] ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl u₀ → A'.Valid code decl hw u₀ → A'.Blind decl u₀ →
       Neighbour u₀ q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
         probOf decl u₀ A (fun h => T (sendsOf h)) k ≤ (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf h)) k) ∧

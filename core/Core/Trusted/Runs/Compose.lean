@@ -6,7 +6,7 @@ public import Core.Trusted.Runs.Fair
   Programs running together, each on its own machine A, connected by links. A link between programs `a`
   and `b` carries what `a` sends on a channel to a context of `b` as messages of a fixed question, and back;
   a link is authentic (a named property of it): no one else sends on its questions, while every other
-  message, write and crash of the outside stays free. A send on a linked channel is delivered at once, or
+  message and write of the outside, and every crash of the hardware or the host, stays free. A send on a linked channel is delivered at once, or
   lost when the receiver cannot receive (it has not started or has ended). Each link carries one session
   that both ends declare, `a` as side `false` and `b` as side `true`: transitions
   `(state, direction, question, next state)` from state `0`. Until a message is lost or a program crashes,
