@@ -84,8 +84,7 @@ public import Core.Waechter.Table.RootImports3
 
 
 
-public import Core.Trusted.PolicyVocab
-public import Core.Trusted.PolicyScan
+public import Core.Trusted.DeclText
 
 
 public import Core.Trusted.Simulation

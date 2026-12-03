@@ -1,15 +1,17 @@
 module
 
 public import Core.Trusted.Code
+public import Core.Trusted.DeclText
 public import Core.Trusted.Hardware
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Ideal
 
 /-
-  The goal over the trusted base. The model is the language: its programs, the code each program elaborates
-  to, the declarations, the rows of the catalogue a program selects, and the checker, a relation defined by
-  rules. The language runs on both base machines itself: machine A executes the code operationally, machine
+  The goal over the trusted base. The model is the language: the code each program text elaborates to and
+  the checker, a relation defined by rules. The declarations, starting domains and selected rows of the
+  catalogue are read from the program text by the trusted base (`DeclText`), and every accepted program
+  declares only in the listed forms. The language runs on both base machines itself: machine A executes the code operationally, machine
   B executes the same code as a set of event graphs, without A. The goal says, for every accepted program
   and every hardware choice the selected rows of the fixed catalogue `K` admit: every run of A satisfies
   every guarantee of A; every execution in B satisfies every guarantee of B, the declared memory limits, the
@@ -27,35 +29,39 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- What the model of the language supplies. -/
+/-- What the model of the language supplies: for every program text, the code it elaborates to, and the
+    checker. The declarations, the starting domains and the selected rows are not supplied by the model:
+    the trusted base reads them from the text itself (`DeclText`). -/
 structure CodeModel where
-  Program : Type
-  /-- The code a program elaborates to. -/
-  code : Program → Code
-  /-- Its declarations. -/
-  decl : Program → Decl
-  /-- The domain every context starts in. -/
-  initDom : Program → Ctx → Domain
-  /-- The rows of the catalogue the program selects. -/
-  rowsOf : Program → List Nat
+  /-- The code a program text elaborates to. -/
+  code : String → Code
   /-- The checker: a relation defined by rules. -/
-  accepts : Program → Prop
+  accepts : String → Prop
+
+/-- The declarations of program `p`, read from its text. -/
+def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
+
+/-- The domain every context of program `p` starts in, read from its text. -/
+def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
+
+/-- The rows of the catalogue program `p` selects, read from its text. -/
+def CodeModel.rowsOf (_ : CodeModel) (p : String) : List Nat := rowsOfText p
 
 /-- The selected rows of the catalogue `K` hold of the hardware choice `h`. -/
-def CodeModel.rowsHold (K : Nat → Row) (M : CodeModel) (p : M.Program) (h : Hw) : Prop :=
+def CodeModel.rowsHold (K : Nat → Row) (M : CodeModel) (p : String) (h : Hw) : Prop :=
   ∀ i ∈ M.rowsOf p, (K i).holds h
 
 /-- A step of machine A running program `p` under hardware choice `h`. -/
-def CodeModel.step (M : CodeModel) (p : M.Program) (h : Hw) : CSys → Option CEv → CSys → Prop :=
+def CodeModel.step (M : CodeModel) (p : String) (h : Hw) : CSys → Option CEv → CSys → Prop :=
   CStep (M.code p) (M.decl p) h
 
 /-- The start of program `p` on machine A. -/
-def CodeModel.init (M : CodeModel) (p : M.Program) : CSys := codeInit (M.code p) (M.initDom p)
+def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p)
 
 /-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
     is that context's step, the outside steps are the environment's, and a step is visible when another
     context or the outside can see it (`visibleTo`), so a unit is a whole private stretch of one context. -/
-def impl (M : CodeModel) (p : M.Program) (h : Hw) : IdealRun.Impl where
+def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv
   step := M.step p h
@@ -86,6 +92,7 @@ def CodeModel.NonVacuous (K : Nat → Row) (M : CodeModel) : Prop :=
 /-- The goal over the trusted base for the catalogue `K` and the model `M`. -/
 def GabbroGoal (K : Nat → Row) (M : CodeModel) : Prop :=
   M.NonVacuous K ∧
+  (∀ p, M.accepts p → DeclsWellFormed p) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
     RunGuarantees (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es)) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ x,

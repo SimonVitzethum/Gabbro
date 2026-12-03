@@ -51,7 +51,7 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
   return (sources, errors)
 
 /-- Tier 1 of the trusted base (PERFECT-MODEL §7): the reference machine `Ref`, its properties, the textbook
-    formulations, the simulation statements that say what it means to implement `Ref`, and `PolicyParse`.
+    formulations, the simulation statements that say what it means to implement `Ref`, and the declaration reader `DeclText`.
     Every guarantee is trusted only through these files; they must stay below `trustedBaseLimit` lines in
     total, sit directly in `Core/Trusted`, and import nothing but each other and the libraries (the base is
     standalone). A module that belongs to tier 1 is listed here, so that growing the trusted text is a
@@ -62,8 +62,8 @@ public meta def trustedBaseModules : List Name :=
    `Core.Trusted.Axiomatic.Relational, `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.NonVacuous, `Core.Trusted.Axiomatic.OfEvents,
    `Core.Trusted.Axiomatic,
    `Core.Trusted.Machine, `Core.Trusted.Decl, `Core.Trusted.Properties, `Core.Trusted.Properties2,
-   `Core.Trusted.Textbook, `Core.Trusted.Simulation, `Core.Trusted.Realization, `Core.Trusted.PolicyVocab,
-   `Core.Trusted.PolicyScan, `Core.Trusted.Token, `Core.Trusted.Ideal,
+   `Core.Trusted.Textbook, `Core.Trusted.Simulation, `Core.Trusted.Realization, `Core.Trusted.DeclText,
+   `Core.Trusted.Token, `Core.Trusted.Ideal,
    `Core.Trusted.Instr, `Core.Trusted.Hardware, `Core.Trusted.Code, `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Axiomatic.Bounds, `Core.Trusted.Goal]
 
 /-- All of tier 1 is self-contained: its definitions and statements depend only on tier 1 itself (theorems

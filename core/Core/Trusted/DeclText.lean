@@ -1,0 +1,146 @@
+module
+
+public import Core.Trusted.Decl
+
+/-
+  The declarations of a program, read from its text by the trusted base itself, so that no elaboration
+  stands between what the programmer wrote and what the guarantees are measured against. A declaration is
+  a line whose first word is `declare`; every other line belongs to the language and is not read here.
+  Words are separated by spaces and tabs, numbers are decimal. The forms are
+
+    declare consttime N            every constant-time comparison takes N
+    declare budget D N             domain D has the time budget N
+    declare memlimit D N           the live cells of domain D take at most N words
+    declare holdlimit L N          lock L is held at most N
+    declare outside C N            context C is an outside party with clearance N
+    declare domain C D             context C starts in domain D
+    declare row I                  the program selects row I of the catalogue
+    declare recover A or A ...     the durable contents satisfy one of the atoms
+                                   (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold
+
+  A later declaration of the same item replaces an earlier one. What a program does not declare stays
+  undeclared: no budget, no limit, no outside party, domain zero, no row, recovery always admitted.
+  A `declare` line of no listed form makes the declarations ill formed (`DeclsWellFormed`), and the goal
+  requires every accepted program to have well-formed declarations, so a mistyped declaration is refused
+  instead of silently ignored.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- A condition on the durable contents. -/
+inductive RecoverAtom where
+  | eq (l : Loc) (n : Nat)
+  | ne (l : Loc) (n : Nat)
+  | le (l l' : Loc)
+
+/-- Whether the durable contents `w` satisfy the atom. -/
+def RecoverAtom.eval (w : Loc → Nat) : RecoverAtom → Bool
+  | .eq l n => w l == n
+  | .ne l n => w l != n
+  | .le l l' => decide (w l ≤ w l')
+
+/-- One declaration. -/
+inductive DeclLine where
+  | constTime (n : Nat)
+  | budget (d : Domain) (n : Nat)
+  | memLimit (d : Domain) (n : Nat)
+  | holdLimit (l : Lock) (n : Nat)
+  | outside (c : Ctx) (clearance : Nat)
+  | domain (c : Ctx) (d : Domain)
+  | row (i : Nat)
+  | recover (atoms : List RecoverAtom)
+
+/-- The pieces of `cs` between separators, without empty pieces. -/
+def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
+  (cs.foldr (fun ch acc => if sep ch then [] :: acc else
+    match acc with
+    | [] => [[ch]]
+    | w :: ws => (ch :: w) :: ws) [[]]).filter fun w => !w.isEmpty
+
+/-- A decimal number: a nonempty run of digits. -/
+def natOfChars (cs : List Char) : Option Nat :=
+  if !cs.isEmpty && cs.all Char.isDigit then
+    some (cs.foldl (fun n ch => 10 * n + (ch.toNat - '0'.toNat)) 0)
+  else none
+
+/-- One atom of a recovery condition. -/
+def atomOf (k a b : List Char) : Option RecoverAtom :=
+  match natOfChars a, natOfChars b with
+  | some x, some y =>
+      if k == "eq".toList then some (.eq x y)
+      else if k == "ne".toList then some (.ne x y)
+      else if k == "le".toList then some (.le x y)
+      else none
+  | _, _ => none
+
+/-- The atoms of a recovery condition, separated by `or`. -/
+def atomsOf : List (List Char) → Option (List RecoverAtom)
+  | [k, a, b] => (atomOf k a b).map fun x => [x]
+  | k :: a :: b :: o :: rest =>
+      if o == "or".toList then
+        match atomOf k a b, atomsOf rest with
+        | some x, some xs => some (x :: xs)
+        | _, _ => none
+      else none
+  | _ => none
+
+/-- A declaration from the words after `declare`. -/
+def declOfWords : List (List Char) → Option DeclLine
+  | [k, a] =>
+      match natOfChars a with
+      | some n =>
+          if k == "consttime".toList then some (.constTime n)
+          else if k == "row".toList then some (.row n)
+          else none
+      | none => none
+  | [k, a, b] =>
+      match natOfChars a, natOfChars b with
+      | some x, some y =>
+          if k == "budget".toList then some (.budget x y)
+          else if k == "memlimit".toList then some (.memLimit x y)
+          else if k == "holdlimit".toList then some (.holdLimit x y)
+          else if k == "outside".toList then some (.outside x y)
+          else if k == "domain".toList then some (.domain x y)
+          else none
+      | _, _ => none
+  | k :: rest => if k == "recover".toList then (atomsOf rest).map .recover else none
+  | [] => none
+
+/-- The `declare` lines of a text, each read as a declaration (`none`: a line of no listed form). -/
+def declsOf (text : String) : List (Option DeclLine) :=
+  (splitChars (· == '\n') text.toList).filterMap fun line =>
+    match splitChars (fun ch => ch == ' ' || ch == '\t' || ch == '\r') line with
+    | w :: rest => if w == "declare".toList then some (declOfWords rest) else none
+    | [] => none
+
+/-- Every `declare` line of the text has one of the listed forms. -/
+def DeclsWellFormed (text : String) : Prop := ∀ d ∈ declsOf text, d.isSome = true
+
+/-- The declarations of a text. -/
+def declLines (text : String) : List DeclLine := (declsOf text).filterMap id
+
+/-- The declarations a program text makes, as the guarantees read them. -/
+def Decl.ofText (text : String) : Decl where
+  constDuration := (declLines text).foldl (fun n d => match d with | .constTime m => m | _ => n) 0
+  budget := fun dom => (declLines text).foldl
+    (fun o d => match d with | .budget d' m => if d' = dom then some m else o | _ => o) none
+  memLimit := fun dom => (declLines text).foldl
+    (fun o d => match d with | .memLimit d' m => if d' = dom then some m else o | _ => o) none
+  holdLimit := fun l => (declLines text).foldl
+    (fun o d => match d with | .holdLimit l' m => if l' = l then some m else o | _ => o) none
+  recover := fun w => (declLines text).all fun d => match d with | .recover as => as.any (·.eval w) | _ => true
+  outside := fun c => (declLines text).any fun d => match d with | .outside c' _ => c' == c | _ => false
+  clearance := fun c => (declLines text).foldl
+    (fun n d => match d with | .outside c' m => if c' = c then m else n | _ => n) 0
+
+/-- The domain every context of a program text starts in. -/
+def domainsOfText (text : String) (c : Ctx) : Domain :=
+  (declLines text).foldl (fun n d => match d with | .domain c' m => if c' = c then m else n | _ => n) 0
+
+/-- The rows of the catalogue a program text selects. -/
+def rowsOfText (text : String) : List Nat :=
+  (declLines text).filterMap fun d => match d with | .row i => some i | _ => none
+
+end Gabbro.Core.Ref
