@@ -179,6 +179,9 @@ structure CSys where
   ref : State
   ctl : Ctx → Ctl
   uarch : Nat → Nat
+  /-- The program's steps so far, each by its context and duration: what a clock that is not
+      time-partitioned depends on. -/
+  timeline : List (Ctx × Nat)
 
 /-- The run is final when every started context of the program has ended. -/
 def CodeFinal (decl : Decl) (u : CSys) : Prop :=
@@ -248,20 +251,22 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       code.instr (u.ctl c).pc = some i →
       Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c))) i r l →
+      (∀ v, r = some (.clockRead c v) → hw.isolated (u.ref.dom c) = false → v = hw.wall u.timeline) →
       CStep code decl hw u (some (.act c r (visibleTo u.ref r)))
         ⟨applyOpt u.ref r, upd u.ctl c l,
           upd u.uarch (hw.timingCell (u.ref.dom c))
-            (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))⟩
+            (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)),
+          u.timeline ++ [(c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c)))]⟩
   | env {u : CSys} {r : Step} :
       ¬ CodeFinal decl u → OutsideStep decl hw.confined hw.faults u.ref r →
-      CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch⟩
+      CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc w : Nat} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       Transient code hw u.ref c { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w →
-      CStep code decl hw u (some (.spec c)) ⟨u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w⟩
+      CStep code decl hw u (some (.spec c)) ⟨u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline⟩
   | noise {u : CSys} {cell w : Nat} :
       ¬ CodeFinal decl u → hw.outsideTouches cell = true →
-      CStep code decl hw u (some (.noise cell w)) ⟨u.ref, u.ctl, upd u.uarch cell w⟩
+      CStep code decl hw u (some (.noise cell w)) ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩
 
 /-- The reference step an event emits. -/
 def CEv.emit : Option CEv → Option Step
@@ -272,6 +277,6 @@ def CEv.emit : Option CEv → Option Step
   | none => none
 
 /-- The start of a code run: the empty reference state and every context at its entry. -/
-def codeInit (code : Code) (dom : Ctx → Domain) : CSys := ⟨State.empty dom, Ctl.init code, fun _ => 0⟩
+def codeInit (code : Code) (dom : Ctx → Domain) : CSys := ⟨State.empty dom, Ctl.init code, fun _ => 0, []⟩
 
 end Gabbro.Core.Ref

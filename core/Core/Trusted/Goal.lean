@@ -13,6 +13,7 @@ public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Runs.Prob
 public import Core.Trusted.Runs.Compose
+public import Core.Trusted.Runs.Shared
 public import Core.Trusted.Axiomatic.Reach
 public import Core.Trusted.Axiomatic.ProbB
 public import Core.Trusted.Properties2
@@ -29,8 +30,9 @@ public import Core.Trusted.Properties2
   is an execution in B; every execution in B satisfies every guarantee of B, the declared memory limits,
   the labels of stored data, the declared clauses, the clearance of outside parties, the confinement of
   shares, the hold limits, the declared releases and typed memory; at every observer level, the runs of A and the
-  executions of B are noninterferent: what the outside parties up to that level see, and when they see it,
-  could have happened with every secret input zero; the program refines its ideal run, in which every
+  executions of B are noninterferent: what the outside parties up to that level see, and when they see it
+  (every domain delays every other unless time-partitioned), and in A also what co-resident software probes
+  of the timing cells it shares, could have happened with every secret input zero; the program refines its ideal run, in which every
   private stretch of a context runs as one indivisible unit; on every infinite run of A on which hardware
   and host are fair, every started context of the program that has not ended advances again (a synchronising
   step, or waiting for the outside), unless the outside crashes the machine; every execution of B in which a
@@ -105,6 +107,25 @@ def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Exec
   NoninterferentAt E (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level
     h.isolated ℓ
 
+/-- The run of A of program `p` along the trace `tr`, read event by event as an execution. -/
+def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys)) : Execution :=
+  Execution.ofList (AB.readRun (State.empty (M.initDom p)) [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p)
+
+/-- Noninterference over machine A at observer level `ℓ`: every run of A is matched by a run of A whose
+    secrets at `ℓ` are zero, with the same inputs at `ℓ` and the same changes of the outside to the timing
+    cells it shares, that the observer cannot tell apart: the same timed observations, and the same states
+    of the shared timing cells as a co-resident party probes them. -/
+def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
+  ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
+    (M.readOf p tr').SecretsZero (M.decl p).outside ℓ ∧
+    (M.readOf p tr').lowInputs (M.decl p).outside ℓ = (M.readOf p tr).lowInputs (M.decl p).outside ℓ ∧
+    noiseOf tr' = noiseOf tr ∧
+    (M.readOf p tr').lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+        (M.decl p).level h.isolated ℓ =
+      (M.readOf p tr).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+        (M.decl p).level h.isolated ℓ ∧
+    sharedSeen h tr' = sharedSeen h tr
+
 /-- The guarantees of the run of A of program `p` that takes the events `es`: every guarantee of A, and
     every release is declared, and the messages sent on every channel follow its declared protocol. -/
 def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) : Prop :=
@@ -158,7 +179,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
     ¬ M.AGuarantees p es) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ x, M.execsB p h x ∧ ¬ M.BGuarantees p x) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsA p h)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ state label,
@@ -181,7 +202,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     M.AGuarantees p es) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsB p h x → M.BGuarantees p x) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ ℓ, M.Secure p h ℓ (M.execsA p h) ∧ M.Secure p h ℓ (M.execsB p h)) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ (M.execsB p h)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
