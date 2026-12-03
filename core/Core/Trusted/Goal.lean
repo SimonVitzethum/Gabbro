@@ -133,6 +133,7 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
     | some (.act _ _ v) => v
     | some (.env _) => true
     | some (.spec _) => false
+    | some (.noise _ _) => true
     | none => false
   error _ := False
 
