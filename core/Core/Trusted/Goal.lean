@@ -164,13 +164,29 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → (state n).ref.ended c = false →
     ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) state label m c ∨ label m = some (.env .crash))
 
+/-- A reference step without its duration and without the value a clock showed: the ideal run takes the
+    same steps in another order, so its timing may differ. -/
+def Step.untimed : Step → Step
+  | .alloc c base size label kind purpose _ layout exec => .alloc c base size label kind purpose 0 layout exec
+  | .free c via _ => .free c via 0
+  | .access c via ev a _ => .access c via ev a 0
+  | .crypto c key nonce purpose algo _ => .crypto c key nonce purpose algo 0
+  | .ctEq c a b _ => .ctEq c a b 0
+  | .clockRead c _ => .clockRead c 0
+  | r => r
+
+/-- An event of a code run without durations and clock values. -/
+def CEv.untimed : CEv → CEv
+  | .act c r v => .act c (r.map Step.untimed) v
+  | e => e
+
 /-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
     is that context's step, the outside steps are the environment's, and a step is visible when another
     context or the outside can see it (`visibleTo`), so a unit is a whole private stretch of one context. -/
 def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv
-  step := M.step p h
+  step u e v := ∃ e', M.step p h u e' v ∧ e'.map CEv.untimed = e
   actor := fun _ e => match e with
     | some (.act c _ _) => some c
     | _ => none

@@ -18,7 +18,47 @@ theorem reading_mca {dom : Ctx → Domain} {run : Run} (outside : Ctx → Bool)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom) [] run) dom) i j → i < j) :
     (Execution.ofList (readRun (State.empty dom) [] run) dom).MultiCopyAtomic outside := by
   refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h, fun i j k h1 h2 => Nat.lt_trans h1 h2,
-    fun i j _ _ hne => Nat.lt_or_gt_of_ne hne, fun i j _ _ hb => hfwd i j hb, ?_⟩
+    fun i j _ _ hne => Nat.lt_or_gt_of_ne hne, fun i j _ _ hb => hfwd i j hb, ?_, ?_⟩
+  rotate_left
+  · intro j h e a d v hj _ hk hrf hvP hvW hvj
+    obtain ⟨hjl, hrf'⟩ := access_rf (hj : (readRun (State.empty dom) [] run)[j]? = _)
+    rw [if_neg hk, hrf] at hrf'
+    have hnone := hrf'.symm
+    rw [visibleUpdate_eq] at hnone
+    have hlen := readRun_take_length (State.empty dom) run (Nat.le_of_lt hjl)
+    have hvl : v < (readRun (State.empty dom) [] (run.take j)).length := by rw [hlen]; exact hvj
+    have hP := lastWhere_none hnone v hvl
+    have hpre := prefix_get (dom' := dom) hjl
+    obtain ⟨h', e', a', d', hv', hw', hl'⟩ := hvW
+    have hvpre : (readRun (State.empty dom) [] (run.take j))[v]? = some (.access h' e' a' d') := by
+      rw [← hpre v hvl]
+      exact hv'
+    have hU : updatesIn (readRun (State.empty dom) [] (run.take j)) e.loc
+        (readRun (State.empty dom) [] (run.take j))[v]? = true := by
+      rw [hvpre]
+      show (e'.kind.writes && decide (e'.loc = e.loc)) = true
+      rw [hw', decide_eq_true hl']
+      rfl
+    refine Classical.byContradiction fun hnc => ?_
+    have hS : survivesIn (readRun (State.empty dom) [] (run.take j)) e.loc v = true := by
+      apply survivesIn_iff.mpr
+      right
+      intro k hk' hvk hck
+      exfalso
+      apply hnc
+      have hkj : k < j := by rw [hlen] at hk'; exact hk'
+      have hkc : (readRun (State.empty dom) [] run)[k]? = some .crash := by
+        rw [hpre k hk']
+        cases hx : (readRun (State.empty dom) [] (run.take j))[k]? with
+        | none => rw [hx] at hck; cases hck
+        | some x =>
+          rw [hx] at hck
+          cases x <;> first | rfl | cases hck
+      have hv'' : (readRun (State.empty dom) [] run)[v]? = some (.access h' e' a' d') := hv'
+      have hj' : (readRun (State.empty dom) [] run)[j]? = some (.access h e a d) := hj
+      exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+    rw [hU, hS] at hP
+    cases hP
   intro j h e a d w v hj _ hk hrf hwP hv
   obtain ⟨_, hwr, hvj, hnc, hmaxv⟩ := hv
   obtain ⟨hjl, hrf'⟩ := access_rf (hj : (readRun (State.empty dom) [] run)[j]? = _)
