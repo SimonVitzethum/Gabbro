@@ -57,11 +57,12 @@ theorem clock_isolated {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {r : 
   | clock _ _ hv => exact hv hiso
 
 /-- Time isolation: when the timing cell of domain `d` belongs to `d` alone, a step of a context of another
-    domain and every step of the outside leave both the elapsed time of `d` and the state of its timing
-    cell unchanged. -/
+    domain, a transient execution of such a context and every step of the outside leave both the elapsed
+    time of `d` and the state of its timing cell unchanged. -/
 theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv} {d : Nat}
     (h : CStep code decl hw u e t) (hpart : ∀ d', hw.timingCell d' = hw.timingCell d → d' = d)
-    (hother : ∀ c r v, e = some (.act c r v) → u.ref.dom c ≠ d) :
+    (hother : ∀ c r v, e = some (.act c r v) → u.ref.dom c ≠ d)
+    (hspec : ∀ c, e = some (.spec c) → u.ref.dom c ≠ d) :
     t.ref.elapsed d = u.ref.elapsed d ∧ t.uarch (hw.timingCell d) = u.uarch (hw.timingCell d) := by
   cases h with
   | @act c i r l _ _ _ _ _ hx =>
@@ -75,6 +76,12 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     · have hne : hw.timingCell d ≠ hw.timingCell (u.ref.dom c) := fun e => hd (hpart _ e.symm)
       simp only [upd]
       rw [if_neg hne]
+  | @spec c _ _ _ _ _ _ _ =>
+    have hd := hspec c rfl
+    refine ⟨rfl, ?_⟩
+    have hne : hw.timingCell d ≠ hw.timingCell (u.ref.dom c) := fun e => hd (hpart _ e.symm)
+    simp only [upd]
+    rw [if_neg hne]
   | @env r _ ho =>
     refine ⟨?_, rfl⟩
     cases r with

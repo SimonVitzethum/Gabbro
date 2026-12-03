@@ -108,5 +108,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           exact hoc
         | crash => exact simInv_crash (u := u) hτs he rfl rfl hinv
         | _ => exact (ho : False).elim
+    | spec _ _ _ _ _ =>
+      exact ih τ hτ hdrop hu (simInv_same (u := u) rfl rfl hinv)
 
 end Gabbro.Core.AB
