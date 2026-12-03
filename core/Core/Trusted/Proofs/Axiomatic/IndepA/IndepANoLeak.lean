@@ -18,22 +18,22 @@ open Gabbro.Core.Ref
 /-- The run that breaks no-leak alone: an allocation, then the end of its context. -/
 def runNoLeak : Execution :=
   Execution.ofList
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
      Ev.endCtx 0]
     (fun _ => 0)
 
 /-- Every event of the run is the allocation or the end of the context. -/
 theorem runNoLeak_event : ∀ i v, runNoLeak.event i = some v →
-    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨
+    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) ∨
     (i = 1 ∧ v = Ev.endCtx 0) := by
   intro i v h
-  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
     Ev.endCtx 0] : List Ev)[i]? = some v) := h
   have hlen : i < 2 := (List.getElem_of_getElem? he).1
   by_cases h0 : i = 0
   · subst h0
     have e0 : runNoLeak.event 0 =
-        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
     rw [e0] at h
     cases h
     exact Or.inl (And.intro rfl rfl)
@@ -59,7 +59,7 @@ theorem runNoLeak_allocAt : ∀ a base size gen owner label kind purpose,
     runNoLeak.Created a base size gen owner label kind purpose →
     a = 0 ∧ base = 0 ∧ gen = 0 := by
   intro a base size gen owner label kind purpose hcr
-  obtain ⟨c, dur, hev⟩ := hcr
+  obtain ⟨c, dur, _, hev⟩ := hcr
   rcases runNoLeak_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
     exact ⟨rfl, rfl, rfl⟩
@@ -84,7 +84,7 @@ theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
       · cases heq2
 theorem runNoLeak_wf : runNoLeak.WellFormed := by
   have w := ofList_wf
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
      Ev.endCtx 0]
     (fun _ => 0) runNoLeak_sw
   exact w
@@ -138,7 +138,7 @@ theorem runNoLeak_current : Current runNoLeak := by
 theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
   intro h
   have eAlloc : runNoLeak.event 0 =
-      some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+      some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
   have hg : Execution.Gives runNoLeak 0 ⟨0, 0, true, 5⟩ 0 := gives_alloc_of eAlloc rfl
   have hholds : runNoLeak.Holds 0 ⟨0, 0, true, 5⟩ 1 :=
     ⟨0, runNoLeak_hb01, hg, by

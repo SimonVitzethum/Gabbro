@@ -45,8 +45,8 @@ instance (c : Ctx) (e : Ev) : Decidable (Mine c e) := by
 /-- The size of a cell among the events comes from an allocation among them. -/
 theorem cellSizeIn_alloc {h : Handle} {sz : Nat} :
     ∀ (evs : List Ev), cellSizeIn evs h = some sz →
-      ∃ (n : Nat) (c : Ctx) (o lb : Nat) (k : CellKind) (p du : Nat),
-        evs[n]? = some (Ev.alloc c h.base sz h.gen o lb k p du) := by
+      ∃ (n : Nat) (c : Ctx) (o lb : Nat) (k : CellKind) (p du : Nat) (ly : (Nat → Option (Nat × Nat))),
+        evs[n]? = some (Ev.alloc c h.base sz h.gen o lb k p du ly) := by
   intro evs
   induction evs with
   | nil => intro h; cases h
@@ -59,13 +59,13 @@ theorem cellSizeIn_alloc {h : Handle} {sz : Nat} :
       rw [hx] at hs
       cases hs
       cases x with
-      | alloc c b' s g o lb k p du =>
+      | alloc c b' s g o lb k p du ly =>
         have hx' : (if b' = h.base ∧ g = h.gen then some s else none) = some sz := hx
         by_cases hbg : b' = h.base ∧ g = h.gen
         · rw [if_pos hbg] at hx'
           cases hx'
           obtain ⟨rfl, rfl⟩ := hbg
-          exact ⟨0, c, o, lb, k, p, du, rfl⟩
+          exact ⟨0, c, o, lb, k, p, du, ly, rfl⟩
         · rw [if_neg hbg] at hx'
           cases hx'
       | _ => cases hx
@@ -85,9 +85,9 @@ theorem covers_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {h : Han
     rw [hs] at hc
     change (decide (h.base ≤ l) && decide (l < h.base + sz)) = true at hc
     rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hc
-    obtain ⟨n, c, o, lb, k, p, du, hn⟩ := cellSizeIn_alloc evs hs
+    obtain ⟨n, c, o, lb, k, p, du, ly, hn⟩ := cellSizeIn_alloc evs hs
     have hnl : n < evs.length := (List.getElem?_eq_some_iff.mp hn).1
-    exact ⟨n, sz, o, lb, k, p, ⟨c, du, by show R[n]? = _; rw [hpre n hnl, hn]⟩, hc.1, hc.2⟩
+    exact ⟨n, sz, o, lb, k, p, ⟨c, du, ly, by show R[n]? = _; rw [hpre n hnl, hn]⟩, hc.1, hc.2⟩
 
 theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
     (h : zeroesIn evs l evs[u]? = true) : (Execution.ofList R dom).Zeroes u l := by
@@ -97,10 +97,10 @@ theorem zeroes_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat
   | some e =>
     rw [he] at h hx
     cases e with
-    | alloc c base size gen o lb k p du =>
+    | alloc c base size gen o lb k p du ly =>
       change (decide (base ≤ l) && decide (l < base + size)) = true at h
       rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
-      exact Or.inl ⟨c, base, size, gen, o, lb, k, p, du, hx, h.1, h.2⟩
+      exact Or.inl ⟨c, base, size, gen, o, lb, k, p, du, ly, hx, h.1, h.2⟩
     | erase c hh => exact Or.inr ⟨c, hh, hx, covers_of_in hpre h⟩
     | _ => cases h
 
@@ -117,8 +117,9 @@ theorem persists_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : N
 
 /-- Two allocations of one base and generation in the reading are one event. -/
 def FreshGen (x : Execution) : Prop :=
-  ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂, a ≠ b →
-    x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁) → x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂) → False
+  ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂, a ≠ b →
+    x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁) → x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂) →
+      False
 
 theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom))
     {h : Handle} {l : Loc} (hs : (cellSizeIn evs h).isSome = true) (hc : (Execution.ofList R dom).Covers h l) :
@@ -126,10 +127,10 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
   cases hsz : cellSizeIn evs h with
   | none => rw [hsz] at hs; cases hs
   | some sz =>
-    obtain ⟨n, c, o, lb, k, p, du, hn⟩ := cellSizeIn_alloc evs hsz
+    obtain ⟨n, c, o, lb, k, p, du, ly, hn⟩ := cellSizeIn_alloc evs hsz
     have hnl : n < evs.length := (List.getElem?_eq_some_iff.mp hn).1
-    obtain ⟨m, size, owner, label, kind, purpose, ⟨c', dur, hm⟩, h1, h2⟩ := hc
-    have hn' : (Execution.ofList R dom).event n = some (.alloc c h.base sz h.gen o lb k p du) := by
+    obtain ⟨m, size, owner, label, kind, purpose, ⟨c', dur, ly', hm⟩, h1, h2⟩ := hc
+    have hn' : (Execution.ofList R dom).event n = some (.alloc c h.base sz h.gen o lb k p du ly) := by
       show R[n]? = _
       rw [hpre n hnl, hn]
     have hsize : size = sz := by
@@ -138,7 +139,7 @@ theorem covers_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
         rw [hm] at hn'
         cases hn'
         rfl
-      · exact (hfresh m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du hmn hm hn').elim
+      · exact (hfresh m n c' c h.base size sz h.gen owner o label lb kind k purpose p dur du ly' ly hmn hm hn').elim
     unfold coversIn
     rw [hsz, ← hsize]
     show (decide (h.base ≤ l) && decide (l < h.base + size)) = true
@@ -149,7 +150,7 @@ theorem zeroes_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh 
     (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (h : (Execution.ofList R dom).Zeroes u l) :
     zeroesIn evs l evs[u]? = true := by
   have hx : (Execution.ofList R dom).event u = evs[u]? := hpre u hu
-  rcases h with ⟨c, base, size, gen, o, lb, k, p, du, he, h1, h2⟩ | ⟨c, hh, he, hc⟩
+  rcases h with ⟨c, base, size, gen, o, lb, k, p, du, ly, he, h1, h2⟩ | ⟨c, hh, he, hc⟩
   · rw [hx] at he
     rw [he]
     show (decide (base ≤ l) && decide (l < base + size)) = true

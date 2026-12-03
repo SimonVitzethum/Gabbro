@@ -20,7 +20,7 @@ open Gabbro.Core.Ref
 /-- The run that breaks race freedom alone: a shared cell, an unordered read and write. -/
 def runRaceFree : Execution :=
   Execution.ofList
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
      Ev.grant 0 1 ⟨0, 0, true, 0⟩ none,
      Ev.spawn 0 1 0,
      Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
@@ -29,13 +29,13 @@ def runRaceFree : Execution :=
 
 /-- Every event of the run is one of the five listed events. -/
 theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
-    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨
+    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) ∨
     (i = 1 ∧ v = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨
     (i = 2 ∧ v = Ev.spawn 0 1 0) ∨
     (i = 3 ∧ v = Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) ∨
     (i = 4 ∧ v = Ev.access ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) := by
   intro i v h
-  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
     Ev.grant 0 1 ⟨0, 0, true, 0⟩ none,
     Ev.spawn 0 1 0,
     Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
@@ -45,7 +45,7 @@ theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
   by_cases h0 : i = 0
   · subst h0
     have e0 : runRaceFree.event 0 =
-        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
     rw [e0] at h
     cases h
     exact Or.inl (And.intro rfl rfl)
@@ -95,7 +95,7 @@ theorem runRaceFree_allocAt : ∀ a base size gen owner label kind purpose,
     runRaceFree.Created a base size gen owner label kind purpose →
     a = 0 ∧ base = 0 ∧ gen = 0 := by
   intro a base size gen owner label kind purpose hcr
-  obtain ⟨c, dur, hev⟩ := hcr
+  obtain ⟨c, dur, _, hev⟩ := hcr
   rcases runRaceFree_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
@@ -146,7 +146,7 @@ theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runRaceFree_wf : runRaceFree.WellFormed := by
   have w := ofList_wf
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
      Ev.grant 0 1 ⟨0, 0, true, 0⟩ none,
      Ev.spawn 0 1 0,
      Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
@@ -224,7 +224,7 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
         cases e3eq
         cases hw
       · rcases h with ⟨hlt, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, _⟩ |
-          ⟨_, hj⟩ | ⟨c, d, h, e, hi, hj, _⟩ | ⟨c, h, d, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ |
+          ⟨_, hj⟩ | ⟨c, d, h, e, hi, hj, _⟩ | ⟨c, h, d, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ |
           ⟨c, q, _, _, hi, _⟩ | ⟨hi, _⟩⟩
         · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.lockRelease c l := Option.some.inj hi
@@ -284,7 +284,7 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
     · intro hw
       cases hw
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
-      · exact ⟨0, 0, rfl⟩
+      · exact ⟨0, 0, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
         exact ⟨hb1, hb2⟩
@@ -293,7 +293,7 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
     · intro hw
       rfl
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
-      · exact ⟨0, 0, rfl⟩
+      · exact ⟨0, 0, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
         exact ⟨hb1, hb2⟩
@@ -339,7 +339,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
         · rw [e2eq] at hev2
           cases hev2
       · have eAlloc : runRaceFree.event 0 =
-            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
         have hc : Execution.Created runRaceFree 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
         refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runRaceFree_hb03, ?_⟩
@@ -350,7 +350,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
       subst hctx
       refine ⟨?_, ?_⟩
       · have eAlloc : runRaceFree.event 0 =
-            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
         have hg : Execution.Gives runRaceFree 0 ⟨0, 0, true, 1⟩ 0 :=
           gives_alloc_of eAlloc rfl
         refine ⟨0, runRaceFree_hb04, hg, ?_⟩
@@ -407,7 +407,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
           · rw [e3eq] at hev3
             cases hev3
       · have eAlloc : runRaceFree.event 0 =
-            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
         have hc : Execution.Created runRaceFree 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
         refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runRaceFree_hb04, ?_⟩

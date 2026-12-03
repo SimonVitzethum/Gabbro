@@ -25,16 +25,16 @@ def hK : Handle := ⟨0, 0, true, 0⟩
 def eK : Event := ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
-def evsK : List Ev := [.alloc 0 0 1 0 0 0 .key 0 0, .access hK eK none 0]
+def evsK : List Ev := [.alloc 0 0 1 0 0 0 .key 0 0 (fun _ => none), .access hK eK none 0]
 
 /-- The run for hygiene independence. -/
 def xKey : Execution := Execution.ofList evsK (fun _ => 0)
 
 /-- Every event of the key run is one of its two list entries. -/
 theorem xKey_cases : ∀ i (e : Ev), xKey.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .key 0 0) ∨ (i = 1 ∧ e = .access hK eK none 0) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .key 0 0 (fun _ => none)) ∨ (i = 1 ∧ e = .access hK eK none 0) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .key 0 0, .access hK eK none 0] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .key 0 0 (fun _ => none), .access hK eK none 0] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -44,7 +44,7 @@ theorem xKey_cases : ∀ i (e : Ev), xKey.event i = some e →
 
 /-- Membership in the key list is one of the two entries. -/
 theorem xKey_mem_cases : ∀ {e : Ev}, e ∈ evsK →
-    e = .alloc 0 0 1 0 0 0 .key 0 0 ∨ e = .access hK eK none 0 := by
+    e = .alloc 0 0 1 0 0 0 .key 0 0 (fun _ => none) ∨ e = .access hK eK none 0 := by
   intro e he
   simp only [evsK, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -65,7 +65,7 @@ theorem xKey_noSw : ∀ i j, ¬ Sw xKey i j := by
     · cases he
       cases hr1
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xKey_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -106,7 +106,7 @@ theorem xKey_spatial : Spatial xKey := by
     constructor
     · intro hw
       cases hw
-    · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega)⟩
+    · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega)⟩
 
 /-- The key run is temporally safe. -/
 theorem xKey_temporal : Temporal xKey := by
@@ -121,15 +121,15 @@ theorem xKey_temporal : Temporal xKey := by
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xKey_po01, Or.inl ⟨1, 0, 0, .key, 0, 0, rfl, rfl⟩,
+      · exact ⟨0, Hb.po xKey_po01, Or.inl ⟨1, 0, 0, .key, 0, 0, _, rfl, rfl⟩,
           fun l _ _ => xKey_noEndsLoses.2 _ _ _⟩
-      · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, rfl⟩, Hb.po xKey_po01,
+      · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, rfl⟩, Hb.po xKey_po01,
           fun f hf => (xKey_noEndsLoses.1 f 0 0 hf).elim⟩
   · intro f g base gen hf hg
     exact (xKey_noEndsLoses.1 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, heq⟩ := hca
-    obtain ⟨c', dur', heq'⟩ := hcb
+    obtain ⟨c, dur, _, heq⟩ := hca
+    obtain ⟨c', dur', _, heq'⟩ := hcb
     have ha0 : a = 0 := by
       have hc := xKey_cases a _ heq
       rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
@@ -146,8 +146,8 @@ theorem xKey_temporal : Temporal xKey := by
 theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
   refine ⟨?_, ?_⟩
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, heq⟩ := ha
-    obtain ⟨c', dur', heq'⟩ := hb
+    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c', dur', _, heq'⟩ := hb
     have ha0 : a = 0 := by
       have hc := xKey_cases a _ heq
       rcases hc with ⟨h, _⟩ | ⟨_, heq2⟩
@@ -240,7 +240,7 @@ theorem xKey_rest :
 /-- The key run violates cryptographic hygiene: it reads a key cell. -/
 theorem xKey_viol : ¬ CryptoHygiene xKey := by
   intro h
-  exact h.1 1 hK eK none 0 rfl 0 1 0 0 0 ⟨0, 0, rfl⟩
+  exact h.1 1 hK eK none 0 rfl 0 1 0 0 0 ⟨0, 0, _, rfl⟩
 
 /-- Cryptographic hygiene is independent: the key run satisfies every other guarantee. -/
 theorem cryptoHygiene_independent : ∃ x d budget recover,

@@ -87,7 +87,7 @@ noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) 
     if outside e.ctx = false ∧ e.kind.writes = true ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then
       some (.wrote e.ctx e.loc e.value)
     else none
-  | some (.alloc c base size gen _ _ _ _ _) =>
+  | some (.alloc c base size gen _ _ _ _ _ _) =>
     if outside c = false ∧ x.ReadableCell outside conf clearance ℓ base gen then some (.created c base size gen)
     else none
   | some (.erase c h) =>

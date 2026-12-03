@@ -40,7 +40,7 @@ def answerIndex (evs : List Ev) (c : Ctx) (m : Msg) : Option Nat :=
 
 /-- The size of the cell an event allocates, if it allocates the cell of the handle `h`. -/
 def allocSize (h : Handle) : Ev → Option Nat
-  | .alloc _ base size gen _ _ _ _ _ => if base = h.base ∧ gen = h.gen then some size else none
+  | .alloc _ base size gen _ _ _ _ _ _ => if base = h.base ∧ gen = h.gen then some size else none
   | _ => none
 
 /-- The size of the cell of the handle `h`, from the allocation among the events read so far that created it. -/
@@ -54,7 +54,7 @@ def coversIn (evs : List Ev) (h : Handle) (l : Loc) : Bool :=
 
 /-- The event `e` sets the word `l` to zero: an allocation or an erasure of a cell that covers it. -/
 def zeroesIn (evs : List Ev) (l : Loc) : Option Ev → Bool
-  | some (.alloc _ base size _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
+  | some (.alloc _ base size _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
   | some (.erase _ h) => coversIn evs h l
   | _ => false
 
@@ -87,8 +87,9 @@ def visibleUpdate (evs : List Ev) (l : Loc) : Option Nat :=
 
 /-- One step of A, in the state `s` before it and after the events `evs`, as an event of B. -/
 def readStep (s : State) (evs : List Ev) : Step → Ev
-  | .alloc c base size label kind purpose dur _ _ =>
+  | .alloc c base size label kind purpose dur layout _ =>
       .alloc c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind) purpose dur
+        layout
   | .free c via dur => .free c (toHandle via) dur
   | .access c via ev authBy dur =>
       .access (toHandle via) { ev with rf := if ev.kind = .write then none else visibleUpdate evs ev.loc }

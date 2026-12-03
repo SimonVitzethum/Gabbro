@@ -20,23 +20,23 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The event list for budget independence: one allocation charged one unit. -/
-def evsBg : List Ev := [.alloc 0 0 1 0 0 0 .data 0 1]
+def evsBg : List Ev := [.alloc 0 0 1 0 0 0 .data 0 1 (fun _ => none)]
 
 /-- The run for budget independence. -/
 def xBudget : Execution := Execution.ofList evsBg (fun _ => 0)
 
 /-- The only event of the budget run is its allocation. -/
 theorem xBudget_cases : ∀ i (e : Ev), xBudget.event i = some e →
-    i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 1 := by
+    i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 1 (fun _ => none) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .data 0 1] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 1 (fun _ => none)] : List Ev)[i]? = some e := h
   have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
   exact ⟨rfl, h'.symm⟩
 
 /-- Membership in the budget list is the allocation. -/
-theorem xBudget_mem_cases : ∀ {e : Ev}, e ∈ evsBg → e = .alloc 0 0 1 0 0 0 .data 0 1 := by
+theorem xBudget_mem_cases : ∀ {e : Ev}, e ∈ evsBg → e = .alloc 0 0 1 0 0 0 .data 0 1 (fun _ => none) := by
   intro e he
   simp only [evsBg, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -54,7 +54,7 @@ theorem xBudget_noSw : ∀ i j, ¬ Sw xBudget i j := by
     rcases hc with ⟨_, heq⟩
     cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xBudget_cases _ _ hi
       rcases hc with ⟨_, heq⟩
@@ -84,8 +84,8 @@ theorem xBudget_temporal : Temporal xBudget := by
     rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rcases xBudget_mem_cases (xBudget_mem_of heq) with h <;> cases h
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, heq⟩ := hca
-    obtain ⟨c', dur', heq'⟩ := hcb
+    obtain ⟨c, dur, _, heq⟩ := hca
+    obtain ⟨c', dur', _, heq'⟩ := hcb
     have ha0 : a = 0 := by
       have hc := xBudget_cases a _ heq
       rcases hc with ⟨h, _⟩
@@ -105,8 +105,8 @@ theorem xBudget_rest :
     rcases hc with ⟨_, heq⟩
     cases heq
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, heq⟩ := ha
-    obtain ⟨c', dur', heq'⟩ := hb
+    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c', dur', _, heq'⟩ := hb
     have ha0 : a = 0 := by
       have hc := xBudget_cases a _ heq
       rcases hc with ⟨h, _⟩
@@ -168,7 +168,7 @@ theorem xBudget_rest :
     cases heq
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi n size owner label purpose hc
-      obtain ⟨c, dur, heq⟩ := hc
+      obtain ⟨c, dur, _, heq⟩ := hc
       have hcases := xBudget_cases n _ heq
       rcases hcases with ⟨_, heq2⟩
       simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
@@ -257,11 +257,11 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
       rw [xWfBad_event] at heq <;> cases heq
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, heq⟩ := hca
+    obtain ⟨c, dur, _, heq⟩ := hca
     rw [xWfBad_event] at heq
     cases heq
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, heq⟩ := ha
+    obtain ⟨c, dur, _, heq⟩ := ha
     rw [xWfBad_event] at heq
     cases heq
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
@@ -304,7 +304,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     cases hi
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi n size owner label purpose hc
-      obtain ⟨c, dur, heq⟩ := hc
+      obtain ⟨c, dur, _, heq⟩ := hc
       rw [xWfBad_event] at heq
       cases heq
     · intro i c key nonce purpose algo d hi

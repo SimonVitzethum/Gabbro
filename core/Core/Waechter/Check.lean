@@ -81,7 +81,8 @@ private meta def coreDefinitionsOf (env : Environment) (e : Expr) : Array Name :
       | _ => pure ()
   return out
 
-/-- A goal theorem has exactly the shape `GabbroGoal K M`: its only premises are the hardware rows and the
+/-- A goal theorem has exactly the shape `GabbroGoal M`: the catalogue of rows is the one of the trusted base
+    (`catalogue`), not chosen by the theorem, and its only premises are the hardware rows and the
     fairness of hardware and host that `GabbroGoal` names (PERFECT-MODEL §8.6 item 6). Its model is
     computed: no Core definition the model uses is noncomputable or replaced by other code
     (`implemented_by`, `extern`), so the checker and the elaboration are functions the compiler runs, and a
@@ -98,7 +99,7 @@ private meta def goalShapeErrors (env : Environment) (decls : Array Name) : Arra
             if isNoncomputable env d || (Compiler.getImplementedBy? env d).isSome || isExtern env d then
               some s!"{name}: the model uses {d}, which is not computed; the checker and the elaboration are computed functions"
             else none
-        else #[s!"{name} does not have the shape GabbroGoal K M: a goal theorem has no premise beyond the hardware rows and the fairness of hardware and host"]
+        else #[s!"{name} does not have the shape GabbroGoal M: a goal theorem has no premise beyond the hardware rows and the fairness of hardware and host"]
       | none => #[]
     | _ => #[]
 

@@ -30,11 +30,11 @@ def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) : Execution where
     (∃ c d h a e, evs[i]? = some (.grant c d h a) ∧ evs[j]? = some e ∧ e.ctx = d) ∨
     ((∃ e, evs[i]? = some e) ∧ evs[j]? = some .crash) ∨
     (∃ c d h e, evs[i]? = some (.share c d h) ∧ evs[j]? = some e ∧ e.ctx = d) ∨
-    (∃ (c : Ctx) (h : Handle) (d sz a : Nat) (c2 : Ctx) (b s g o l : Nat) (k : CellKind) (p du : Nat),
+    (∃ (c : Ctx) (h : Handle) (d sz a : Nat) (c2 : Ctx) (b s g o l : Nat) (k : CellKind) (p du : Nat) (ly : (Nat → Option (Nat × Nat))),
       evs[i]? = some (.free c h d) ∧
-      (∃ (c' : Ctx) (o' l' : Nat) (k' : CellKind) (p' d' : Nat),
-        evs[a]? = some (.alloc c' h.base sz h.gen o' l' k' p' d')) ∧
-      evs[j]? = some (.alloc c2 b s g o l k p du) ∧ b < h.base + sz ∧ h.base < b + s) ∨
+      (∃ (c' : Ctx) (o' l' : Nat) (k' : CellKind) (p' d' : Nat) (ly' : (Nat → Option (Nat × Nat))),
+        evs[a]? = some (.alloc c' h.base sz h.gen o' l' k' p' d' ly')) ∧
+      evs[j]? = some (.alloc c2 b s g o l k p du ly) ∧ b < h.base + sz ∧ h.base < b + s) ∨
     (∃ c q c' m, evs[i]? = some (.ask c q) ∧ evs[j]? = some (.recv c' m) ∧ m.qid = q) ∨
     (evs[i]? = some .crash ∧ ∃ e, evs[j]? = some e))
   domain0 := dom0

@@ -18,7 +18,7 @@ open Gabbro.Core.Ref
 /-- The run that breaks currency alone: an access on a stale answer. -/
 def runCurrent : Execution :=
   Execution.ofList
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
      Ev.ask 0 0,
      Ev.recv 0 ⟨0, 0, 0⟩,
      Ev.recv 0 ⟨0, 9, 0⟩,
@@ -27,13 +27,13 @@ def runCurrent : Execution :=
 
 /-- Every event of the run is one of the five listed events. -/
 theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
-    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨
+    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) ∨
     (i = 1 ∧ v = Ev.ask 0 0) ∨
     (i = 2 ∧ v = Ev.recv 0 ⟨0, 0, 0⟩) ∨
     (i = 3 ∧ v = Ev.recv 0 ⟨0, 9, 0⟩) ∨
     (i = 4 ∧ v = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := by
   intro i v h
-  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
     Ev.ask 0 0,
     Ev.recv 0 ⟨0, 0, 0⟩,
     Ev.recv 0 ⟨0, 9, 0⟩,
@@ -43,7 +43,7 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
   by_cases h0 : i = 0
   · subst h0
     have e0 : runCurrent.event 0 =
-        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
     rw [e0] at h
     cases h
     exact Or.inl (And.intro rfl rfl)
@@ -91,7 +91,7 @@ theorem runCurrent_allocAt : ∀ a base size gen owner label kind purpose,
     runCurrent.Created a base size gen owner label kind purpose →
     a = 0 ∧ base = 0 ∧ gen = 0 := by
   intro a base size gen owner label kind purpose hcr
-  obtain ⟨c, dur, hev⟩ := hcr
+  obtain ⟨c, dur, _, hev⟩ := hcr
   rcases runCurrent_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
@@ -124,7 +124,7 @@ theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runCurrent_wf : runCurrent.WellFormed := by
   have w := ofList_wf
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
      Ev.ask 0 0,
      Ev.recv 0 ⟨0, 0, 0⟩,
      Ev.recv 0 ⟨0, 9, 0⟩,
@@ -170,7 +170,7 @@ theorem runCurrent_spatial : Spatial runCurrent := by
     · intro hw
       cases hw
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
-      · exact ⟨0, 0, rfl⟩
+      · exact ⟨0, 0, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
         exact ⟨hb1, hb2⟩
@@ -193,7 +193,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
       subst hctx
       refine ⟨?_, ?_⟩
       · have eAlloc : runCurrent.event 0 =
-            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
         have hg : Execution.Gives runCurrent 0 ⟨0, 0, true, 0⟩ 0 :=
           gives_alloc_of eAlloc rfl
         refine ⟨0, runCurrent_hb04, hg, ?_⟩
@@ -248,7 +248,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
           · rw [e3eq] at hev3
             cases hev3
       · have eAlloc : runCurrent.event 0 =
-            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
         have hc : Execution.Created runCurrent 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
         refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runCurrent_hb04, ?_⟩

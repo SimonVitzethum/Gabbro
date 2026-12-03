@@ -18,8 +18,8 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 theorem readStep_alloc_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx}
-    {base size gen owner label : Nat} {kind : CellKind} {purpose dur : Nat}
-    (hr : readStep s evs r = .alloc c base size gen owner label kind purpose dur) :
+    {base size gen owner label : Nat} {kind : CellKind} {purpose dur : Nat} {ly : (Nat → Option (Nat × Nat))}
+    (hr : readStep s evs r = .alloc c base size gen owner label kind purpose dur ly) :
     ∃ label' kind' layout exec, r = .alloc c base size label' kind' purpose dur layout exec ∧
       gen = (s.cells base).elim 0 fun cell => cell.gen + 1 := by
   cases r with
@@ -193,8 +193,8 @@ theorem alive_or_freed {s₀ : State} {run : Run} (hms : MemorySafe s₀ run) {a
 /-- The reading's allocation at `a` is the allocation of step `a`, which leaves its cell recorded, live, of
     its generation and extent. -/
 theorem reading_alloc {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size gen owner label : Nat}
-    {kind : CellKind} {purpose dur : Nat}
-    (h : (readRun s₀ [] run)[a]? = some (.alloc c base size gen owner label kind purpose dur)) :
+    {kind : CellKind} {purpose dur : Nat} {ly : (Nat → Option (Nat × Nat))}
+    (h : (readRun s₀ [] run)[a]? = some (.alloc c base size gen owner label kind purpose dur ly)) :
     ∃ ha : a < run.length, (∃ label' kind' layout exec,
       run[a] = .alloc c base size label' kind' purpose dur layout exec) ∧
       gen = ((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
@@ -208,9 +208,9 @@ theorem reading_alloc {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size 
   exact ⟨_, rfl, hgen.symm, rfl, fun h => by cases h⟩
 
 theorem fresh_lt {s₀ : State} {run : Run} {a b : Nat} {c₁ c₂ : Ctx} {base s₁ s₂ g o₁ o₂ l₁ l₂ : Nat}
-    {k₁ k₂ : CellKind} {p₁ p₂ d₁ d₂ : Nat} (hab : a < b)
-    (ha : (readRun s₀ [] run)[a]? = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁))
-    (hb : (readRun s₀ [] run)[b]? = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂)) : False := by
+    {k₁ k₂ : CellKind} {p₁ p₂ d₁ d₂ : Nat} {y₁ y₂ : (Nat → Option (Nat × Nat))} (hab : a < b)
+    (ha : (readRun s₀ [] run)[a]? = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁))
+    (hb : (readRun s₀ [] run)[b]? = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂)) : False := by
   obtain ⟨_, _, _, ⟨cell, hc, hg, _, _⟩⟩ := reading_alloc ha
   obtain ⟨hbl, _, hgb, _⟩ := reading_alloc hb
   have hge : GenAtLeast base g (s₀.after (run.take (a + 1))) := ⟨cell, hc, by omega⟩
@@ -222,10 +222,10 @@ theorem fresh_lt {s₀ : State} {run : Run} {a b : Nat} {c₁ c₂ : Ctx} {base 
 
 /-- No two allocations of the reading create the same cell. -/
 theorem reading_freshGen (s₀ : State) (run : Run) (dom : Ctx → Nat) :
-    ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂, a ≠ b →
-      (Execution.ofList (readRun s₀ [] run) dom).event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁) →
-      (Execution.ofList (readRun s₀ [] run) dom).event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂) → False := by
-  intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ hne ha hb
+    ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂, a ≠ b →
+      (Execution.ofList (readRun s₀ [] run) dom).event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁) →
+      (Execution.ofList (readRun s₀ [] run) dom).event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂) → False := by
+  intro a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ hne ha hb
   rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
   · exact fresh_lt hlt ha hb
   · exact fresh_lt hlt hb ha
@@ -238,10 +238,10 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
     (h1 : b1 < b2 + s2) (h2 : b2 < b1 + s1) :
     ∃ f, (Execution.ofList (readRun s₀ [] run) dom).Frees f b1 g1 ∧
       Hb (Execution.ofList (readRun s₀ [] run) dom) f b := by
-  obtain ⟨ca, da, hea⟩ := ha
-  obtain ⟨cb, db, heb⟩ := hb
-  have hea' : (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da) := hea
-  have heb' : (readRun s₀ [] run)[b]? = some (.alloc cb b2 s2 g2 o2 l2 k2 p2 db) := heb
+  obtain ⟨ca, da, ya, hea⟩ := ha
+  obtain ⟨cb, db, yb, heb⟩ := hb
+  have hea' : (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da ya) := hea
+  have heb' : (readRun s₀ [] run)[b]? = some (.alloc cb b2 s2 g2 o2 l2 k2 p2 db yb) := heb
   obtain ⟨_, _, _, halive⟩ := reading_alloc hea'
   obtain ⟨hbl, ⟨lb, kb, layb, exb, hrb⟩, _, _⟩ := reading_alloc heb'
   have hmsb := allSteps_at hms hbl
@@ -264,9 +264,9 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       rfl
     refine ⟨f, ⟨c, toHandle via, d, hevf, hloc, hgen⟩, Hb.sw (Or.inr (Or.inl ⟨hf2, ?_⟩))⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c, toHandle via, d, s1, a, cb, b2, s2, g2, o2, l2, k2, p2, db, hevf, ⟨ca, o1, l1, k1, p1, da, ?_⟩, heb',
+      ⟨c, toHandle via, d, s1, a, cb, b2, s2, g2, o2, l2, k2, p2, db, yb, hevf, ⟨ca, o1, l1, k1, p1, da, ya, ?_⟩, heb',
         ?_, ?_⟩)))))
-    · show (readRun s₀ [] run)[a]? = some (.alloc ca via.loc s1 via.gen o1 l1 k1 p1 da)
+    · show (readRun s₀ [] run)[a]? = some (.alloc ca via.loc s1 via.gen o1 l1 k1 p1 da ya)
       rw [hloc, hgen]
       exact hea'
     · show b2 < via.loc + s1

@@ -15,7 +15,7 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-theorem occursAtAlloc : occursX.event 1 = some (.alloc 0 100 1 0 0 0 .data 0 0) := rfl
+theorem occursAtAlloc : occursX.event 1 = some (.alloc 0 100 1 0 0 0 .data 0 0 (fun _ => none)) := rfl
 
 theorem occursAtAccess : occursX.event 11 = some (.access occursH0 occursRead none 0) := rfl
 

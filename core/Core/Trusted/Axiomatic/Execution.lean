@@ -64,14 +64,14 @@ structure Execution.WellFormed (x : Execution) : Prop where
     (∃ c d h a e, x.event i = some (.grant c d h a) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
     (∃ c d h e, x.event i = some (.share c d h) ∧ x.event j = some e ∧ e.ctx = d) ∨
-    ((∃ c h d, x.event i = some (.free c h d)) ∧ ∃ c b s g o l k p d, x.event j = some (.alloc c b s g o l k p d)) ∨
+    ((∃ c h d, x.event i = some (.free c h d)) ∧ ∃ c b s g o l k p d ly, x.event j = some (.alloc c b s g o l k p d ly)) ∨
     (∃ c q c' m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c' m) ∧ m.qid = q) ∨
     (x.event i = some .crash ∧ ∃ e, x.event j = some e)
   hbIrrefl : ∀ i, ¬ Hb x i i
 
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/
 def Execution.Created (x : Execution) (a base size gen owner label : Nat) (kind : CellKind) (purpose : Nat) : Prop :=
-  ∃ c dur, x.event a = some (.alloc c base size gen owner label kind purpose dur)
+  ∃ c dur ly, x.event a = some (.alloc c base size gen owner label kind purpose dur ly)
 
 /-- Event `f` ends the life of the cell `(base, gen)`: a free, a quarantine or a revoke, which
     quarantines the cell of the revoked handle. -/
@@ -103,7 +103,7 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
 /-- Event `s` gives the context `c` the handle `h`: the creation of the cell, a grant or a share to `c`,
     or a shrinking of a handle `c` held. -/
 def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
-  (∃ size owner label kind purpose dur, x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur) ∧
+  (∃ size owner label kind purpose dur ly, x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly) ∧
       h.write = true) ∨
   (∃ d a, x.event s = some (.grant d c h a)) ∨ (∃ d, x.event s = some (.share d c h)) ∨
   (∃ h0, x.event s = some (.protect c h0 h.rights) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h0.write = h.write)
@@ -140,8 +140,8 @@ def Execution.Covers (x : Execution) (h : Handle) (l : Nat) : Prop :=
 /-- Event `u` sets the word `l` to zero, in memory and in its durable contents: an allocation of a cell
     that covers `l`, or an erasure of one. -/
 def Execution.Zeroes (x : Execution) (u l : Nat) : Prop :=
-  (∃ c base size gen owner label kind purpose d,
-      x.event u = some (.alloc c base size gen owner label kind purpose d) ∧ base ≤ l ∧ l < base + size) ∨
+  (∃ c base size gen owner label kind purpose d ly,
+      x.event u = some (.alloc c base size gen owner label kind purpose d ly) ∧ base ≤ l ∧ l < base + size) ∨
   (∃ c h, x.event u = some (.erase c h) ∧ x.Covers h l)
 
 /-- Event `u` updates the word `l`: it writes `l` or sets it to zero. -/
@@ -176,7 +176,7 @@ def Execution.SurelySurvives (x : Execution) (u l j : Nat) : Prop :=
 /-- The value the update `u` gives its word: the value of a write, zero for an allocation or erasure. -/
 def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
   (∃ h e a d, x.event u = some (.access h e a d) ∧ e.value = v) ∨
-  ((∃ c base size gen owner label kind purpose d, x.event u = some (.alloc c base size gen owner label kind purpose d)) ∨
+  ((∃ c base size gen owner label kind purpose d ly, x.event u = some (.alloc c base size gen owner label kind purpose d ly)) ∨
     (∃ c h, x.event u = some (.erase c h))) ∧ v = 0
 
 end Gabbro.Core.Axiomatic

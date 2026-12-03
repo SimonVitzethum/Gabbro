@@ -51,7 +51,7 @@ theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
     rcases hc with ⟨_, heq⟩
     cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xReq_cases _ _ hi
       rcases hc with ⟨_, heq⟩
@@ -70,7 +70,7 @@ theorem xReq_wf : xReq.WellFormed := ofList_wellFormed _ _ xReq_noSw
 theorem xReq_noGives : ∀ c h s, ¬ xReq.Gives c h s := by
   intro c h s hg
   simp only [Execution.Gives] at hg
-  rcases hg with ⟨size, owner, label, kind, purpose, dur, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
+  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
     rcases xReq_mem_cases (xReq_mem_of heq) with h <;> cases h
 
 /-- No context holds a handle in the requirement run. -/
@@ -96,7 +96,7 @@ theorem xReq_temporal : Temporal xReq := by
   · intro f g base gen hf hg
     exact (xReq_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, heq⟩ := hca
+    obtain ⟨c, dur, _, heq⟩ := hca
     have hc := xReq_cases a _ heq
     rcases hc with ⟨_, heq2⟩
     cases heq2
@@ -110,7 +110,7 @@ theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
     rcases hc with ⟨_, heq⟩
     cases heq
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, heq⟩ := ha
+    obtain ⟨c, dur, _, heq⟩ := ha
     have hc := xReq_cases a _ heq
     rcases hc with ⟨_, heq2⟩
     cases heq2
@@ -148,7 +148,7 @@ theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
 theorem xReq_crypto : CryptoHygiene xReq := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hi n size owner label purpose hc
-    obtain ⟨c, dur, heq⟩ := hc
+    obtain ⟨c, dur, _, heq⟩ := hc
     have hcases := xReq_cases n _ heq
     rcases hcases with ⟨_, heq2⟩
     cases heq2

@@ -8,7 +8,8 @@ public import Core.Trusted.Instr
   (an IOMMU or the host's memory protection) and the hash function. Fairness of hardware and host is not a
   field: it is a property of a run (`FairRun`), and the progress leg ranges over fair runs only. A row of the
   catalogue is a named property of hardware choices; a program selects rows, and the goal assumes exactly
-  the selected rows of the one fixed catalogue. The model of the language selects rows; it never writes one.
+  the selected rows of the one fixed catalogue `catalogue` defined here. The model of the language selects
+  rows; it never writes one, and no goal theorem chooses its own catalogue.
 -/
 
 @[expose] public section
@@ -36,5 +37,15 @@ structure Hw where
 structure Row where
   name : String
   holds : Hw → Prop
+
+/-- The one catalogue of rows. Row `i` is read as `i = 3 * arg + kind`: kind 0 confines the outside
+    party `arg` to the cells it holds (an IOMMU or the host's memory protection); kind 1 makes the clock of
+    domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell that no other domain
+    uses. -/
+def catalogue (i : Nat) : Row :=
+  match i % 3 with
+  | 0 => ⟨"confined", fun h => h.confined (i / 3) = true⟩
+  | 1 => ⟨"isolated", fun h => h.isolated (i / 3) = true⟩
+  | _ => ⟨"partitioned", fun h => ∀ d, d ≠ i / 3 → h.timingCell d ≠ h.timingCell (i / 3)⟩
 
 end Gabbro.Core.Ref

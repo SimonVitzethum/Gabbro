@@ -51,7 +51,7 @@ theorem xTime_noSw : ∀ i j, ¬ Sw xTime i j := by
     rcases hc with ⟨_, heq⟩
     cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xTime_cases _ _ hi
       rcases hc with ⟨_, heq⟩
@@ -70,7 +70,7 @@ theorem xTime_wf : xTime.WellFormed := ofList_wellFormed _ _ xTime_noSw
 theorem xTime_noGives : ∀ c h s, ¬ xTime.Gives c h s := by
   intro c h s hg
   simp only [Execution.Gives] at hg
-  rcases hg with ⟨size, owner, label, kind, purpose, dur, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
+  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
     rcases xTime_mem_cases (xTime_mem_of heq) with h <;> cases h
 
 /-- No context holds a handle in the time run. -/
@@ -96,7 +96,7 @@ theorem xTime_temporal : Temporal xTime := by
   · intro f g base gen hf hg
     exact (xTime_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, heq⟩ := hca
+    obtain ⟨c, dur, _, heq⟩ := hca
     have hc := xTime_cases a _ heq
     rcases hc with ⟨_, heq2⟩
     cases heq2
@@ -110,7 +110,7 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
     rcases hc with ⟨_, heq⟩
     cases heq
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, heq⟩ := ha
+    obtain ⟨c, dur, _, heq⟩ := ha
     have hc := xTime_cases a _ heq
     rcases hc with ⟨_, heq2⟩
     cases heq2
@@ -148,7 +148,7 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
 theorem xTime_crypto : CryptoHygiene xTime := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hi n size owner label purpose hc
-    obtain ⟨c, dur, heq⟩ := hc
+    obtain ⟨c, dur, _, heq⟩ := hc
     have hcases := xTime_cases n _ heq
     rcases hcases with ⟨_, heq2⟩
     cases heq2

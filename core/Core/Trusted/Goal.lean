@@ -19,11 +19,11 @@ public import Core.Trusted.Properties2
   from the program text by the trusted base (`DeclText`), and every accepted program declares only in the
   listed forms. The language runs on both base machines itself: machine A executes the code operationally,
   machine B executes the same code as a set of event graphs, without A. The goal says, for every accepted
-  program and every hardware choice the selected rows of the fixed catalogue `K` admit: every run of A
+  program and every hardware choice the selected rows of the one catalogue (`catalogue`) admit: every run of A
   satisfies every guarantee of A and releases only where it declares; every run of A, read event by event,
   is an execution in B; every execution in B satisfies every guarantee of B, the declared memory limits,
   the labels of stored data, the declared clauses, the clearance of outside parties, the confinement of
-  shares, the hold limits and the declared releases; at every observer level, the runs of A and the
+  shares, the hold limits, the declared releases and typed memory; at every observer level, the runs of A and the
   executions of B are noninterferent: what the outside parties up to that level see, and when they see it,
   could have happened with every secret input zero; the program refines its ideal run, in which every
   private stretch of a context runs as one indivisible unit; on every infinite run of A on which hardware
@@ -31,7 +31,7 @@ public import Core.Trusted.Properties2
   others can see, or a step while it waits for an answer), unless the outside crashes the machine; and every
   execution of B in which a context has acted and not ended extends without a crash to one in which it acts
   again. The model is not degenerate: every leg except the structural ones is broken by some refused
-  program. The rows of `K` and the fairness of hardware and host are the only assumptions; the outside is
+  program. The selected rows and the fairness of hardware and host are the only assumptions; the outside is
   free in both machines.
 -/
 @[expose] public section
@@ -59,9 +59,9 @@ def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOf
 /-- The rows of the catalogue program `p` selects, read from its text. -/
 def CodeModel.rowsOf (_ : CodeModel) (p : String) : List Nat := rowsOfText p
 
-/-- The selected rows of the catalogue `K` hold of the hardware choice `h`. -/
-def CodeModel.rowsHold (K : Nat → Row) (M : CodeModel) (p : String) (h : Hw) : Prop :=
-  ∀ i ∈ M.rowsOf p, (K i).holds h
+/-- The selected rows of the one catalogue hold of the hardware choice `h`. -/
+def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
+  ∀ i ∈ M.rowsOf p, (catalogue i).holds h
 
 /-- A step of machine A running program `p` under hardware choice `h`. -/
 def CodeModel.step (M : CodeModel) (p : String) (h : Hw) : CSys → Option CEv → CSys → Prop :=
@@ -92,11 +92,11 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) 
 
 /-- The guarantees of the execution `x` in B of program `p`: every guarantee of B, the declared memory
     limits, the labels of stored data, the declared clauses, the clearance of outside parties, the
-    confinement of shares, the hold limits and the declared releases. -/
+    confinement of shares, the hold limits, the declared releases and typed memory. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
-    SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release
+    SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x
 
 /-- On the infinite run `state`, `label` of program `p`, every started context of the program that has not
     ended advances again, unless the outside crashes the machine first. -/
@@ -126,35 +126,35 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
     refinement of the ideal run, progress on a fair run of A, progress in B); the selected rows of every
     accepted program can hold; and every kind of reference step is taken in some run of an accepted
     program. -/
-def CodeModel.NonVacuous (K : Nat → Row) (M : CodeModel) : Prop :=
+def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
     ¬ M.AGuarantees p es) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ∃ x, M.execsB p h x ∧ ¬ M.BGuarantees p x) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsA p h)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ∃ state label,
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ x, M.execsB p h x ∧ ¬ M.BGuarantees p x) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsA p h)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
     ¬ M.Progresses p state label) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold K p h ∧ ¬ ProgressesB (M.execsB p h) (M.decl p).outside) ∧
-  (∀ p, M.accepts p → ∃ h, M.rowsHold K p h) ∧
-  ∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold K p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProgressesB (M.execsB p h) (M.decl p).outside) ∧
+  (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
+  ∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
     M.step p h s e t ∧ CEv.emit e = some r' ∧ r'.ctorIdx = r.ctorIdx
 
-/-- The goal over the trusted base for the catalogue `K` and the model `M`. -/
-def GabbroGoal (K : Nat → Row) (M : CodeModel) : Prop :=
-  M.NonVacuous K ∧
+/-- The goal over the trusted base for the model `M`, under the one catalogue of rows. -/
+def GabbroGoal (M : CodeModel) : Prop :=
+  M.NonVacuous ∧
   (∀ p, M.accepts p → DeclsWellFormed p) ∧
-  (∀ p h, M.accepts p → M.rowsHold K p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
+  (∀ p h, M.accepts p → M.rowsHold p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
     M.AGuarantees p es) ∧
-  (∀ p h, M.accepts p → M.rowsHold K p h → ∀ x, M.execsB p h x → M.BGuarantees p x) ∧
-  (∀ p h, M.accepts p → M.rowsHold K p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
-  (∀ p h, M.accepts p → M.rowsHold K p h → ∀ ℓ, M.Secure p h ℓ (M.execsA p h) ∧ M.Secure p h ℓ (M.execsB p h)) ∧
-  (∀ p h, M.accepts p → M.rowsHold K p h → IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
-  (∀ p h, M.accepts p → M.rowsHold K p h → ∀ state label,
+  (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsB p h x → M.BGuarantees p x) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → ∀ ℓ, M.Secure p h ℓ (M.execsA p h) ∧ M.Secure p h ℓ (M.execsB p h)) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → ∀ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
-  (∀ p h, M.accepts p → M.rowsHold K p h → ProgressesB (M.execsB p h) (M.decl p).outside)
+  (∀ p h, M.accepts p → M.rowsHold p h → ProgressesB (M.execsB p h) (M.decl p).outside)
 
 end Gabbro.Core.Goal

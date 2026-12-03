@@ -20,7 +20,7 @@ open Gabbro.Core.Ref
 /-- The run that breaks rights shrinking alone: a granted handle shrunk beyond its rights. -/
 def runRightsShrink : Execution :=
   Execution.ofList
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
      Ev.grant 0 1 ⟨0, 0, true, 0⟩ none,
      Ev.spawn 0 1 0,
      Ev.protect 1 ⟨0, 0, true, 0⟩ 1]
@@ -28,12 +28,12 @@ def runRightsShrink : Execution :=
 
 /-- Every event of the run is one of the four listed events. -/
 theorem runRightsShrink_event : ∀ i v, runRightsShrink.event i = some v →
-    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨
+    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) ∨
     (i = 1 ∧ v = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) ∨
     (i = 2 ∧ v = Ev.spawn 0 1 0) ∨
     (i = 3 ∧ v = Ev.protect 1 ⟨0, 0, true, 0⟩ 1) := by
   intro i v h
-  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
     Ev.grant 0 1 ⟨0, 0, true, 0⟩ none,
     Ev.spawn 0 1 0,
     Ev.protect 1 ⟨0, 0, true, 0⟩ 1] : List Ev)[i]? = some v) := h
@@ -41,7 +41,7 @@ theorem runRightsShrink_event : ∀ i v, runRightsShrink.event i = some v →
   by_cases h0 : i = 0
   · subst h0
     have e0 : runRightsShrink.event 0 =
-        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
     rw [e0] at h
     cases h
     exact Or.inl (And.intro rfl rfl)
@@ -84,7 +84,7 @@ theorem runRightsShrink_allocAt : ∀ a base size gen owner label kind purpose,
     runRightsShrink.Created a base size gen owner label kind purpose →
     a = 0 ∧ base = 0 ∧ gen = 0 := by
   intro a base size gen owner label kind purpose hcr
-  obtain ⟨c, dur, hev⟩ := hcr
+  obtain ⟨c, dur, _, hev⟩ := hcr
   rcases runRightsShrink_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
@@ -124,7 +124,7 @@ theorem runRightsShrink_sw : ∀ i j, Sw runRightsShrink i j → i < j := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runRightsShrink_wf : runRightsShrink.WellFormed := by
   have w := ofList_wf
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
      Ev.grant 0 1 ⟨0, 0, true, 0⟩ none,
      Ev.spawn 0 1 0,
      Ev.protect 1 ⟨0, 0, true, 0⟩ 1]
@@ -203,7 +203,7 @@ theorem runRightsShrink_temporal : Temporal runRightsShrink := by
         · rw [e2eq] at hev2
           cases hev2
       · have eAlloc : runRightsShrink.event 0 =
-            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+            some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
         have hc : Execution.Created runRightsShrink 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
         refine ⟨0, 10, 0, 0, CellKind.data, 0, hc,
@@ -256,7 +256,7 @@ theorem runRightsShrink_confined : Confined runRightsShrink := by
   · cases heq
     refine ⟨?_, ?_⟩
     · have eAlloc : runRightsShrink.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
       have hg : Execution.Gives runRightsShrink 0 ⟨0, 0, true, 0⟩ 0 :=
         gives_alloc_of eAlloc rfl
       refine ⟨0, runRightsShrink_hb01, hg, ?_⟩
@@ -265,7 +265,7 @@ theorem runRightsShrink_confined : Confined runRightsShrink := by
       have l2 := runRightsShrink_fwd _ _ h2l
       omega
     · have eAlloc : runRightsShrink.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
       have hc : Execution.Created runRightsShrink 0 0 10 0 0 0 CellKind.data 0 :=
         created_of eAlloc
       refine ⟨0, 10, 0, 0, CellKind.data, 0, hc,
@@ -284,12 +284,12 @@ theorem runRightsShrink_not_rightsshrink : ¬ RightsShrink runRightsShrink := by
   have hlt := runRightsShrink_fwd _ _ hbs
   have hs : s = 0 ∨ s = 1 ∨ s = 2 := by omega
   have e0eq : runRightsShrink.event 0 =
-      some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+      some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
   have e1eq : runRightsShrink.event 1 =
       some (Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) := rfl
   have e2eq : runRightsShrink.event 2 = some (Ev.spawn 0 1 0) := rfl
   rcases hs with rfl | rfl | rfl
-  · rcases hgives with ⟨size, owner, label, kind, purpose, dur, hev, _⟩ |
+  · rcases hgives with ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ |
       ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩
     · rw [e0eq] at hev
       cases hev
@@ -299,7 +299,7 @@ theorem runRightsShrink_not_rightsshrink : ¬ RightsShrink runRightsShrink := by
       cases hev
     · rw [e0eq] at hev
       cases hev
-  · rcases hgives with ⟨size, owner, label, kind, purpose, dur, hev, _⟩ |
+  · rcases hgives with ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ |
       ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩
     · rw [e1eq] at hev
       cases hev
@@ -312,7 +312,7 @@ theorem runRightsShrink_not_rightsshrink : ¬ RightsShrink runRightsShrink := by
       cases hev
     · rw [e1eq] at hev
       cases hev
-  · rcases hgives with ⟨size, owner, label, kind, purpose, dur, hev, _⟩ |
+  · rcases hgives with ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ |
       ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩
     · rw [e2eq] at hev
       cases hev

@@ -22,16 +22,16 @@ def hSh : Handle := ⟨0, 0, true, 0⟩
 
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
-def evsSh : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0, .share 0 1 hSh]
+def evsSh : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none), .share 0 1 hSh]
 
 /-- The run for hygiene independence. -/
 def xShare : Execution := Execution.ofList evsSh (fun _ => 0)
 
 /-- Every event of the share run is one of its two list entries. -/
 theorem xShare_cases : ∀ i (e : Ev), xShare.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0) ∨ (i = 1 ∧ e = .share 0 1 hSh) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none)) ∨ (i = 1 ∧ e = .share 0 1 hSh) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0, .share 0 1 hSh] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none), .share 0 1 hSh] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -41,7 +41,7 @@ theorem xShare_cases : ∀ i (e : Ev), xShare.event i = some e →
 
 /-- Membership in the share list is one of the two entries. -/
 theorem xShare_mem_cases : ∀ {e : Ev}, e ∈ evsSh →
-    e = .alloc 0 0 1 0 0 0 .data 0 0 ∨ e = .share 0 1 hSh := by
+    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) ∨ e = .share 0 1 hSh := by
   intro e he
   simp only [evsSh, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -58,7 +58,7 @@ theorem xShare_noSw : ∀ i j, ¬ Sw xShare i j := by
   · have hc := xShare_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hs, hj2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
+      ⟨_, _, _, _, hs, hj2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     rotate_left 4
     · have hi1 := (xShare_cases i _ hs)
       have hj := xShare_cases j _ hj2
@@ -109,8 +109,8 @@ theorem xShare_temporal : Temporal xShare := by
   · intro f g base gen hf _
     exact (xShare_noEndsLoses.1 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
-    obtain ⟨c, dur, heq⟩ := hca
-    obtain ⟨c', dur', heq'⟩ := hcb
+    obtain ⟨c, dur, _, heq⟩ := hca
+    obtain ⟨c', dur', _, heq'⟩ := hcb
     have ha0 : a = 0 := by
       rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
       · exact h
@@ -125,8 +125,8 @@ theorem xShare_temporal : Temporal xShare := by
 theorem xShare_disjointRace : Disjoint xShare ∧ RaceFree xShare := by
   refine ⟨?_, ?_⟩
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
-    obtain ⟨c, dur, heq⟩ := ha
-    obtain ⟨c', dur', heq'⟩ := hb
+    obtain ⟨c, dur, _, heq⟩ := ha
+    obtain ⟨c', dur', _, heq'⟩ := hb
     have ha0 : a = 0 := by
       rcases xShare_cases a _ heq with ⟨h, _⟩ | ⟨_, heq2⟩
       · exact h

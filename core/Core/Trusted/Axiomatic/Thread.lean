@@ -112,7 +112,7 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
       (base gen owner : Nat) :
       x.DomainAt c i owner →
       Emits x dur c i t (.alloc k size label kind purpose layout exec)
-        (.alloc c base (t.reg size) gen owner label (cellKindOf kind) purpose (dur (.alloc k size label kind purpose layout exec)))
+        (.alloc c base (t.reg size) gen owner label (cellKindOf kind) purpose (dur (.alloc k size label kind purpose layout exec)) layout)
         { t with cap := fun r => if r = k then ⟨base, gen, true, 0⟩ else t.cap r, pc := t.pc + 1 }
   | free (k : Reg) : Emits x dur c i t (.free k) (.free c (t.cap k) (dur (.free k))) t.next
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
@@ -208,8 +208,9 @@ def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop
     one holder, answers answer questions asked since the last crash, and a crash is ordered with every event. -/
 structure Runtime (x : Execution) : Prop where
   disjoint : Disjoint x
-  freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂, a ≠ b →
-    x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁) → x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂) → False
+  freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂, a ≠ b →
+    x.event a = some (.alloc c₁ base s₁ g o₁ l₁ k₁ p₁ d₁ y₁) → x.event b = some (.alloc c₂ base s₂ g o₂ l₂ k₂ p₂ d₂ y₂) →
+      False
   readsFrom : ReadsFromReal x
   coherent : ∀ j h e a d w, x.event j = some (.access h e a d) → e.rf = some w →
     x.Survives w e.loc j ∧ ∀ u, x.Updates u e.loc → Hb x w u → Hb x u j → ¬ x.SurelySurvives u e.loc j
@@ -223,7 +224,8 @@ structure Runtime (x : Execution) : Prop where
 /-- `x` is an execution of the code `code` in B under the durations `dur`, with outside parties `outside`
     and starting domains `dom0`: every context of the program follows the code from its entry, again after
     every crash (a context other than 0 acts only after a spawn of it), outside parties write, a confined
-    one (`conf`) only cells it holds and an unconfined one any cell, and the runtime holds. -/
+    one (`conf`) only through writable handles it holds, inside the cell and to a slot of its layout, an
+    unconfined one any word, and the runtime holds. -/
 def ExecutionOf (code : Code) (dur : Instr → Nat → Nat) (hashf : Nat → Nat → Nat) (outside conf : Ctx → Bool)
     (dom0 : Ctx → Nat)
     (x : Execution) : Prop :=
@@ -232,6 +234,8 @@ def ExecutionOf (code : Code) (dur : Instr → Nat → Nat) (hashf : Nat → Nat
     (outside c = false → Thread x code dur hashf c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
-      e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (conf c = true → x.Holds c h p.1)) ∨ p.2 = .crash)
+      e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (conf c = true → x.Holds c h p.1 ∧ h.write = true ∧
+        ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
+          h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width))) ∨ p.2 = .crash)
 
 end Gabbro.Core.Axiomatic

@@ -19,29 +19,29 @@ open Gabbro.Core.Ref
 /-- The run that breaks disjointness alone: two overlapping live allocations. -/
 def runDisjoint : Execution :=
   Execution.ofList
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
-     Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0]
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
+     Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0 (fun _ => none)]
     (fun _ => 0)
 
 /-- Every event of the run is one of the two allocations. -/
 theorem runDisjoint_event : ∀ i v, runDisjoint.event i = some v →
-    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) ∨
-    (i = 1 ∧ v = Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0) := by
+    (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) ∨
+    (i = 1 ∧ v = Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := by
   intro i v h
-  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
-    Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0] : List Ev)[i]? = some v) := h
+  have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
+    Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0 (fun _ => none)] : List Ev)[i]? = some v) := h
   have hlen : i < 2 := (List.getElem_of_getElem? he).1
   by_cases h0 : i = 0
   · subst h0
     have e0 : runDisjoint.event 0 =
-        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0) := rfl
+        some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
     rw [e0] at h
     cases h
     exact Or.inl (And.intro rfl rfl)
   · by_cases h1 : i = 1
     · subst h1
       have e1 : runDisjoint.event 1 =
-          some (Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0) := rfl
+          some (Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
       rw [e1] at h
       cases h
       exact Or.inr (And.intro rfl rfl)
@@ -61,7 +61,7 @@ theorem runDisjoint_allocAt : ∀ a base size gen owner label kind purpose,
     runDisjoint.Created a base size gen owner label kind purpose →
     (a = 0 ∧ base = 0 ∧ gen = 0) ∨ (a = 1 ∧ base = 5 ∧ gen = 0) := by
   intro a base size gen owner label kind purpose hcr
-  obtain ⟨c, dur, hev⟩ := hcr
+  obtain ⟨c, dur, _, hev⟩ := hcr
   rcases runDisjoint_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
     exact Or.inl (And.intro rfl (And.intro rfl rfl))
@@ -82,8 +82,8 @@ theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 theorem runDisjoint_wf : runDisjoint.WellFormed := by
   have w := ofList_wf
-    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0,
-     Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0]
+    [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
+     Ev.alloc 0 5 10 0 0 0 CellKind.data 0 0 (fun _ => none)]
     (fun _ => 0) runDisjoint_sw
   exact w
 
@@ -108,8 +108,8 @@ theorem runDisjoint_temporal : Temporal runDisjoint := by
 
 theorem runDisjoint_not_disjoint : ¬ Disjoint runDisjoint := by
   intro h
-  have ha0 : runDisjoint.Created 0 0 10 0 0 0 CellKind.data 0 := ⟨0, 0, rfl⟩
-  have ha1 : runDisjoint.Created 1 5 10 0 0 0 CellKind.data 0 := ⟨0, 0, rfl⟩
+  have ha0 : runDisjoint.Created 0 0 10 0 0 0 CellKind.data 0 := ⟨0, 0, _, rfl⟩
+  have ha1 : runDisjoint.Created 1 5 10 0 0 0 CellKind.data 0 := ⟨0, 0, _, rfl⟩
   have hdisj := h 0 1 0 10 0 0 0 CellKind.data 0 5 10 0 0 0 CellKind.data 0 ha0 ha1
     (by omega) (by omega) (by omega)
   rcases hdisj with ⟨f, hends, _⟩ | ⟨f, hends, _⟩
