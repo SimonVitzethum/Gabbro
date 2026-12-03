@@ -163,7 +163,7 @@ theorem xEx_rest :
     · intro i c l hi
       have hc := xEx_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c m hi
+  · intro _ _ i c m _ _ hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi

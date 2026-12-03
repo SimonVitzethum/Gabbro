@@ -116,7 +116,7 @@ theorem runTemporal_lockdiscipline : LockDiscipline runTemporal := by
     cases heq
 
 theorem runTemporal_askprovenance : AskProvenance runTemporal := by
-  intro i c m hrecv
+  intro _ _ i c m _ _ hrecv
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hrecv
   cases heq
 

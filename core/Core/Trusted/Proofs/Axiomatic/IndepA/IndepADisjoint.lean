@@ -151,7 +151,7 @@ theorem runDisjoint_lockdiscipline : LockDiscipline runDisjoint := by
     rcases runDisjoint_event i _ hrel with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_askprovenance : AskProvenance runDisjoint := by
-  intro i c m hrecv
+  intro _ _ i c m _ _ hrecv
   rcases runDisjoint_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_consttime : ConstTime runDisjoint 0 := by

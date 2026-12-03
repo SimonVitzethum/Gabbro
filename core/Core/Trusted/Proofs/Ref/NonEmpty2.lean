@@ -19,15 +19,12 @@ theorem refLockDisciplineViolated : ∃ init steps, ¬ LockDiscipline init steps
   cases hbad
 
 theorem refAskProvenanceViolated : ∃ init steps, ¬ AskProvenance init steps := by
-  let msg : Msg := { qid := 3, label := 0, payload := 9 }
-  let step : Step := .recv 0 msg
-  let init : State := State.empty (fun _ => 0)
+  let step : Step := .ask 0 3
+  let init : State := { State.empty (fun _ => 0) with asked := [3] }
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
-  simp only [askProvenanceAt] at h
-  change 3 ∈ ([] : List Nat) at h
-  cases h
+  exact h (List.mem_singleton_self 3)
 
 theorem refConstTimeViolated : ∃ d init steps, ¬ ConstTime d init steps := by
   let step : Step := .ctEq 0 ⟨1, 0, false, 0⟩ ⟨2, 0, false, 0⟩ 9

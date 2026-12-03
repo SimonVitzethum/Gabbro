@@ -154,7 +154,7 @@ theorem xBudget_rest :
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-  · intro i c m hi
+  · intro _ _ i c m _ _ hi
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -293,7 +293,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     · intro i c l hi
       rw [xWfBad_event] at hi
       cases hi
-  · intro i c m hi
+  · intro _ _ i c m _ _ hi
     rw [xWfBad_event] at hi
     cases hi
   · intro i c a b dur hi

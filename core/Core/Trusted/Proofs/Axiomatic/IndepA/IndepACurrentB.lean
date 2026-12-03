@@ -57,7 +57,7 @@ theorem runCurrent_lockdiscipline : LockDiscipline runCurrent := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_askprovenance : AskProvenance runCurrent := by
-  intro i c m hrecv
+  intro _ _ i c m _ _ hrecv
   rcases runCurrent_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq

@@ -333,7 +333,7 @@ theorem runRightsShrink_lockdiscipline : LockDiscipline runRightsShrink := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRightsShrink_askprovenance : AskProvenance runRightsShrink := by
-  intro i c m hrecv
+  intro _ _ i c m _ _ hrecv
   rcases runRightsShrink_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

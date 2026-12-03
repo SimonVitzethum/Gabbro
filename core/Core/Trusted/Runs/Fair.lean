@@ -40,12 +40,12 @@ def ActsAt (label : Nat → Option CEv) (n : Nat) (c : Ctx) : Prop :=
 def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label : Nat → Option CEv) : Prop :=
   ∀ c, (∀ n, ∃ m, n ≤ m ∧ Enabled code decl hw (state m) c) → ∀ n, ∃ m, n ≤ m ∧ ActsAt label m c
 
-/-- Context `c` waits for the outside in `u`: its next instruction takes the answer to a question that was
-    asked and of which it has received no answer; or it waits for a lock whose holder waits for the outside;
+/-- Context `c` waits for the outside in `u`: its next instruction takes a message of a question of which it
+    has received none (the outside may send one at any time); or it waits for a lock whose holder waits for the outside;
     or it waits for the end of a context that waits for the outside. A cycle of waits is no waiting for the
     outside: it is a deadlock. -/
 inductive Waiting (code : Code) (u : CSys) : Ctx → Prop where
-  | answer {c : Ctx} {m q : Reg} : code.instr (u.ctl c).pc = some (.take m q) → (u.ctl c).reg q ∈ u.ref.asked →
+  | answer {c : Ctx} {m q : Reg} : code.instr (u.ctl c).pc = some (.take m q) →
       newestReceived u.ref c ((u.ctl c).reg q) = none → Waiting code u c
   | lock {c d : Ctx} {lk rank rank' : Nat} : code.instr (u.ctl c).pc = some (.lock lk rank) →
       u.ref.locks lk = some (d, rank') → Waiting code u d → Waiting code u c
