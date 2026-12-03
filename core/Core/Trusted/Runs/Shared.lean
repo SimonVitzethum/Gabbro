@@ -5,9 +5,9 @@ public import Core.Trusted.Code
 /-
   What other software on the same hardware sees. A timing cell the outside shares (`Hw.outsideTouches`) is
   read by the outside as well as written: a co-resident party probes its state (cache lines, predictor
-  entries) at any time. A run of A is therefore seen with the states of the shared timing cells after
-  every step, up to repetition (a probe sees changes, not how long nothing changed), and with the outside's
-  own changes to them.
+  entries) at any time. A run of A is therefore seen with every change of the states of the shared
+  timing cells and the wall-clock time at which it showed (a probe has a clock), and with the outside's own
+  changes to them.
 -/
 
 @[expose] public section
@@ -21,20 +21,22 @@ inductive Trace {Sys Ev : Type} (step : Sys → Option Ev → Sys → Prop) : Sy
       step u e v → Trace step v tr → Trace step u ((e, v) :: tr)
 
 open Classical in
-/-- A list without repetitions of neighbours: what a probe that sees changes sees. -/
-noncomputable def destutter {α : Type} (l : List α) : List α :=
+/-- The changes of a timed list: each entry whose value differs from the one before, with the time it first
+    showed; what a probe that reads a clock sees. -/
+noncomputable def changesOf {α : Type} (l : List (α × Nat)) : List (α × Nat) :=
   l.foldr (fun a acc => match acc with
-    | b :: _ => if a = b then acc else a :: acc
+    | b :: rest => if a.1 = b.1 then a :: rest else a :: acc
     | [] => [a]) []
 
 /-- The states of the timing cells the outside shares, in the state `u`. -/
 def sharedView (hw : Hw) (u : CSys) : Nat → Option Nat :=
   fun cell => if hw.outsideTouches cell then some (u.uarch cell) else none
 
-/-- What the outside sees of the shared timing cells along a run: their states after every step, up to
-    repetition. -/
-noncomputable def sharedSeen (hw : Hw) (tr : List (Option CEv × CSys)) : List (Nat → Option Nat) :=
-  destutter (tr.map fun p => sharedView hw p.2)
+/-- What the outside sees of the shared timing cells along a run: every change of their states with the
+    wall-clock time it showed, as a co-resident party with a clock probes them (Prime+Probe measures when a
+    line changed, not only that it did). -/
+noncomputable def sharedSeen (hw : Hw) (tr : List (Option CEv × CSys)) : List ((Nat → Option Nat) × Nat) :=
+  changesOf (tr.map fun p => (sharedView hw p.2, hw.wall p.2.timeline))
 
 /-- The outside's own changes to the timing cells it shares along a run, in order. -/
 def noiseOf (tr : List (Option CEv × CSys)) : List (Nat × Nat) :=
