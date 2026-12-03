@@ -281,6 +281,9 @@ def ExecutionOf (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Na
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (conf c = true → x.Holds c h p.1 ∧ h.write = true ∧
         ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
           h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width))) ∨ p.2 = .crash ∨
-      ∃ l v, p.2 = .fault l v)
+      (∃ l v, p.2 = .fault l v) ∨
+      (∃ base size gen owner label kind purpose ly, p.2 = .alloc c base size gen owner label kind purpose 0 ly) ∨
+      (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ x.Holds c h p.1) ∨
+      (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ x.Holds c h p.1))
 
 end Gabbro.Core.Axiomatic
