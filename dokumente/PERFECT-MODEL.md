@@ -1242,8 +1242,9 @@ noninterference is part of the goal (high answers influence no low input or outp
 counterpart with every high answer zero and the same low observation); progress is per context (every
 ready context of the program steps again under fair hardware and host); refused programs have a run that
 breaks a guarantee; B checks clauses; a crash may come at any point in A and in B: it is ordered with every
-event, every context of the program that has not ended starts again from its entry, and every word falls back
-to its durable contents (an allocation or erasure zeroes a word and its durable contents at once, a persist
+event, every context of the program that has not ended starts again from its entry in the domain it started in,
+every lock is free, every question and answer before it is forgotten, and every word falls back to its durable
+contents (an allocation or erasure zeroes a word and its durable contents at once, a persist
 makes the current contents of its cell durable); a read in B returns the latest update of its word that every
 crash since may have kept and sees no update that certainly holds after it, and a read that names no update
 sees none that certainly holds; crash consistency is a leg of both machines (in B: every durable contents a
@@ -1262,7 +1263,8 @@ outside, and where a row shares a timing cell the model shows the channel instea
 Devices: the hardware's hash is an instruction (`hash`), the measurement unit folds with it, and the
 translation engine's protocol is proved from its code (`translation_region_guarded`: a region is reached
 only behind a nonzero table entry). A and B agree on what a context loses: a freed or quarantined handle
-leaves the context's handles in A as it does in B. B admits every run of A: `aRunsAreBExecutions`
+leaves the context's handles in A as it does in B. B admits every run of A, and the goal says so (every run of A of an accepted program, read event by event with
+the reading of the trusted base `Trusted/Reading`, is an execution in B): `aRunsAreBExecutions`
 (`Trusted/Proofs/AB/Run/Theorem`, on the standard axioms) proves that every run of A that keeps A's guarantees,
 crashes included, read event by event (`Trusted/Proofs/AB/Reading`; a read names the latest update of its word
 that every crash since kept), is an execution of B of the same code under the same hardware choice: the reading
