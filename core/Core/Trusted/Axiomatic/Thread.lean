@@ -208,10 +208,23 @@ def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop
   (∀ p ∈ evs, x.event p.1 = some p.2 ∧ (p.2.ctx = c ∨ p.2 = .crash)) ∧
   evs.Pairwise fun p q => Hb x p.1 q.1
 
+/-- Event `i` is a sequentially consistent access. -/
+def Execution.IsSc (x : Execution) (i : Nat) : Prop :=
+  ∃ h e a d, x.event i = some (.access h e a d) ∧ e.order = .sc
+
+/-- `v` is the latest sequentially consistent write of the word `l` before event `j` in the order `S` that
+    no crash lies after. -/
+def Execution.LatestScWrite (x : Execution) (S : Nat → Nat → Prop) (l j v : Nat) : Prop :=
+  x.IsSc v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
+    ∀ v', x.IsSc v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
+
 /-- The runtime of the language as part of an execution: allocations are fresh in range and generation,
     a read returns an update that may still hold and sees none that certainly holds after it, a lock has
     one holder, answers answer questions asked since the last crash, a crash is ordered with every event, the
-    waits for one lock are ordered, and a lock goes to its waiters in the order they came. -/
+    waits for one lock are ordered, a lock goes to its waiters in the order they came, and the sequentially
+    consistent accesses lie in one order that extends happens-before, in which a sequentially consistent read
+    sees the latest sequentially consistent write of its word or a write that does not happen before it
+    (C11 §29.3). -/
 structure Runtime (x : Execution) : Prop where
   disjoint : Disjoint x
   freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂, a ≠ b →
@@ -231,6 +244,10 @@ structure Runtime (x : Execution) : Prop where
   lockFifo : ∀ w₁ w₂ a₂ c₁ c₂ l r₂, x.event w₁ = some (.lockWait c₁ l) → x.event w₂ = some (.lockWait c₂ l) →
     c₁ ≠ c₂ → Hb x w₁ w₂ → x.event a₂ = some (.lockAcquire c₂ l r₂) → Hb x w₂ a₂ → ¬ x.CrashBetween w₁ a₂ →
     ∃ a₁ r₁, x.event a₁ = some (.lockAcquire c₁ l r₁) ∧ Hb x w₁ a₁ ∧ Hb x a₁ a₂
+  scOrder : ∃ S : Nat → Nat → Prop, (∀ i, ¬ S i i) ∧ (∀ i j k, S i j → S j k → S i k) ∧
+    (∀ i j, x.IsSc i → x.IsSc j → i ≠ j → S i j ∨ S j i) ∧ (∀ i j, x.IsSc i → x.IsSc j → Hb x i j → S i j) ∧
+    ∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
+      x.LatestScWrite S e.loc j v → w = v ∨ ¬ Hb x w v
 
 /-- `x` is an execution of the code `code` in B under the durations `dur`, with outside parties `outside`
     and starting domains `dom0`: every context of the program follows the code from its entry, again after
