@@ -127,10 +127,13 @@ theorem fairSched_fair (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
   obtain ⟨m, _, hm⟩ := hdec ((fairLow code decl hw u₀ K (N0 + K)).card + 1)
   omega
 
-/-- From every state of machine A there is an infinite run on which hardware and host are fair. -/
+/-- From every state of machine A there is an infinite run on which hardware and host are fair, and on which
+    the outside never acts. -/
 theorem fairRun_exists (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
-    ∃ state label, IsInfRun code decl hw u₀ state label ∧ FairRun code decl hw state label :=
+    ∃ state label, IsInfRun code decl hw u₀ state label ∧ FairRun code decl hw state label ∧
+      ∀ n, label n = none ∨ ∃ c r v, label n = some (.act c r v) :=
   ⟨fun n => (fairSched code decl hw u₀ n).1, fairLabel code decl hw u₀,
-    ⟨rfl, fun n => (fairSched_ok code decl hw u₀ n).1⟩, fairSched_fair code decl hw u₀⟩
+    ⟨rfl, fun n => (fairSched_ok code decl hw u₀ n).1⟩, fairSched_fair code decl hw u₀,
+    fairLabel_kind code decl hw u₀⟩
 
 end Gabbro.Core.Ref

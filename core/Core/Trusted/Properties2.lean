@@ -86,4 +86,14 @@ def RefNonEmptyStatement2 : Prop :=
     CrashConsistent decl init steps ∧ ClausesHold init steps ∧ BoundsMet decl init steps ∧
     Faithful init steps)
 
+/-- Releases are declared: a send marked as a release goes on a channel on which the program declares that
+    its context may release. -/
+def releaseDeclaredAt (decl : Decl) (_ : State) : Step → Prop
+  | .send c _ channel released _ => released = true → decl.release c channel = true
+  | _ => True
+
+/-- Releases are declared in a run: every step satisfies `releaseDeclaredAt`. -/
+def ReleasesDeclared (decl : Decl) (init : State) (steps : Run) : Prop :=
+  AllSteps init steps (releaseDeclaredAt decl)
+
 end Gabbro.Core.Ref

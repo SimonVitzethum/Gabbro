@@ -4,14 +4,19 @@ public import Core.Trusted.Axiomatic.Bounds
 
 /-
   Noninterference over machine B, for every observer level `ℓ`. The observer at level `ℓ` is all outside
-  parties whose clearance is at most `ℓ`, together. It sees every send of the program on a channel up to `ℓ`
-  that is not a declared release, every question the program asks the outside, and every write of the
-  program to a cell it can read: a cell one of its parties holds a handle to at some event, or any cell when
-  one of its parties is unconfined. What enters a run from the outside is an answer, a write of an outside
-  party and a crash; an answer above `ℓ` and a write of an outside party into a cell above `ℓ` are secret at
-  `ℓ`. A set of executions is noninterferent at `ℓ` when every execution in it is matched by one in it whose
-  secrets at `ℓ` are all zero, with the same inputs and the same observations at `ℓ`: what the observer
-  sees could have happened without any secret.
+  parties whose clearance is at most `ℓ`, together. It sees, each with the time at which it happens:
+  every send of the program on a channel up to `ℓ` that is not a declared release (a release is declared
+  for a context and a channel; a send merely marked as a release is still seen), every question the program
+  asks the outside, every change the program makes to a cell the observer can read (a write, a creation, an
+  erasure, the end of its life, a narrowing of rights, a wrapped key stored in it), and every handle the
+  program passes to one of its parties. The observer can read a cell when one of its parties holds a handle
+  to it at some event, and every cell when one of its parties is unconfined. The time of an event is the
+  time its domain has spent before it: the durations of the earlier events in the same domain.
+  What enters a run from the outside is an answer, a write of an outside party and a crash; an answer above
+  `ℓ` and a write of an outside party into a cell above `ℓ` are secret at `ℓ`. A set of executions is
+  noninterferent at `ℓ` when every execution in it is matched by one in it whose secrets at `ℓ` are all
+  zero, with the same inputs and the same timed observations at `ℓ`: what the observer sees, and when, could
+  have happened without any secret.
 -/
 
 @[expose] public section
@@ -20,11 +25,17 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- What the observer sees of the program: a send, a question, a write to a cell it can read. -/
+/-- What the observer sees of the program. -/
 inductive Obs where
   | sent (c : Ctx) (channel qid payload : Nat)
   | asked (c : Ctx) (qid : Nat)
   | wrote (c : Ctx) (loc value : Nat)
+  | created (c : Ctx) (base size gen : Nat)
+  | erased (c : Ctx) (base gen : Nat)
+  | ended (c : Ctx) (base gen : Nat)
+  | narrowed (c : Ctx) (base gen rights : Nat)
+  | wrapped (c : Ctx) (dest : Nat)
+  | gained (d : Ctx) (h : Handle)
   deriving DecidableEq
 
 /-- What enters a run from the outside: an answer, a write of an outside party, a crash. -/
@@ -38,28 +49,69 @@ inductive Input where
 def Observer (outside : Ctx → Bool) (clearance : Ctx → Nat) (ℓ d : Nat) : Prop :=
   outside d = true ∧ clearance d ≤ ℓ
 
-/-- The observer at level `ℓ` can read the cell of the handle `h`: one of its parties is unconfined, or
-    holds a handle to that cell at some event. -/
-def Execution.ReadableAt (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat)
-    (h : Handle) : Prop :=
+/-- The observer at level `ℓ` can read the cell `(base, gen)`: one of its parties is unconfined, or holds a
+    handle to that cell at some event. -/
+def Execution.ReadableCell (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat)
+    (base gen : Nat) : Prop :=
   ∃ d, Observer outside clearance ℓ d ∧
-    (conf d = false ∨ ∃ h' j, x.Holds d h' j ∧ h'.base = h.base ∧ h'.gen = h.gen)
+    (conf d = false ∨ ∃ h' j, x.Holds d h' j ∧ h'.base = base ∧ h'.gen = gen)
+
+/-- The observer at level `ℓ` can read the location `l`: one of its parties is unconfined, or holds a
+    handle at some event to a cell whose extent contains `l`. -/
+def Execution.ReadableLoc (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat)
+    (l : Nat) : Prop :=
+  ∃ d, Observer outside clearance ℓ d ∧
+    (conf d = false ∨ ∃ h' j a size owner label kind purpose, x.Holds d h' j ∧
+      x.Created a h'.base size h'.gen owner label kind purpose ∧ h'.base ≤ l ∧ l < h'.base + size)
 
 /-- The cell of the handle `h` has a label above `ℓ`. -/
 def Execution.CellAbove (x : Execution) (h : Handle) (ℓ : Nat) : Prop :=
   ∀ lb, x.CellLabel h lb → ℓ < lb
 
 open Classical in
-/-- What the observer at level `ℓ` sees of an event. -/
+/-- The time of event `i`: the durations of the earlier events (by index) whose context is in the domain
+    the context of `i` is in at `i`. -/
+noncomputable def Execution.timeAt (x : Execution) (i : Nat) : Nat :=
+  (((List.range i).filter fun j => decide (∃ e f dm, x.event i = some e ∧ x.DomainAt e.ctx i dm ∧
+    x.event j = some f ∧ x.DomainAt f.ctx j dm)).map x.durAt).sum
+
+open Classical in
+/-- What the observer at level `ℓ` sees of an event, under the declared releases `release`. -/
 noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (ℓ : Nat) : Option Ev → Option Obs
+    (release : Ctx → Nat → Bool) (ℓ : Nat) : Option Ev → Option Obs
   | some (.send c m ch rel _) =>
-    if outside c = false ∧ ch ≤ ℓ ∧ rel = false then some (.sent c ch m.qid m.payload) else none
+    if outside c = false ∧ ch ≤ ℓ ∧ ¬ (rel = true ∧ release c ch = true) then some (.sent c ch m.qid m.payload)
+    else none
   | some (.ask c q) => if outside c = false then some (.asked c q) else none
   | some (.access h e _ _) =>
-    if outside e.ctx = false ∧ e.kind.writes = true ∧ x.ReadableAt outside conf clearance ℓ h then
+    if outside e.ctx = false ∧ e.kind.writes = true ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then
       some (.wrote e.ctx e.loc e.value)
     else none
+  | some (.alloc c base size gen _ _ _ _ _) =>
+    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ base gen then some (.created c base size gen)
+    else none
+  | some (.erase c h) =>
+    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then some (.erased c h.base h.gen)
+    else none
+  | some (.free c h _) =>
+    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then some (.ended c h.base h.gen)
+    else none
+  | some (.quarantine c h) =>
+    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then some (.ended c h.base h.gen)
+    else none
+  | some (.revoke c h) =>
+    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then some (.ended c h.base h.gen)
+    else none
+  | some (.protect c h r) =>
+    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then
+      some (.narrowed c h.base h.gen r)
+    else none
+  | some (.wrap c _ dest) =>
+    if outside c = false ∧ x.ReadableLoc outside conf clearance ℓ dest then some (.wrapped c dest) else none
+  | some (.grant c d h _) =>
+    if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
+  | some (.share c d h) =>
+    if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
   | _ => none
 
 open Classical in
@@ -72,10 +124,11 @@ noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (�
   | some .crash => some .crash
   | _ => none
 
-/-- The observations at level `ℓ`, in the order of the events. -/
+/-- The observations at level `ℓ` with their times, in the order of the events. -/
 noncomputable def Execution.lowOutputs (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (ℓ : Nat) : List Obs :=
-  (List.range x.size).filterMap fun i => x.obsOf outside conf clearance ℓ (x.event i)
+    (release : Ctx → Nat → Bool) (ℓ : Nat) : List (Obs × Nat) :=
+  (List.range x.size).filterMap fun i =>
+    (x.obsOf outside conf clearance release ℓ (x.event i)).map fun o => (o, x.timeAt i)
 
 /-- The inputs at level `ℓ`, in the order of the events. -/
 noncomputable def Execution.lowInputs (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) : List Input :=
@@ -89,10 +142,15 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) :
     x.CellAbove h ℓ → e.value = 0)
 
 /-- The set of executions `E` is noninterferent at level `ℓ`: every execution in it is matched by one in it
-    whose secrets at `ℓ` are zero, with the same inputs and the same observations at `ℓ`. -/
-def NoninterferentAt (E : Execution → Prop) (outside conf : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat) :
-    Prop :=
+    whose secrets at `ℓ` are zero, with the same inputs and the same timed observations at `ℓ`. -/
+def NoninterferentAt (E : Execution → Prop) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
+    (release : Ctx → Nat → Bool) (ℓ : Nat) : Prop :=
   ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside ℓ = x.lowInputs outside ℓ ∧
-    x'.lowOutputs outside conf clearance ℓ = x.lowOutputs outside conf clearance ℓ
+    x'.lowOutputs outside conf clearance release ℓ = x.lowOutputs outside conf clearance release ℓ
+
+/-- Releases are declared: every send marked as a release goes on a channel on which its context may
+    release. -/
+def Execution.ReleasesDeclared (x : Execution) (release : Ctx → Nat → Bool) : Prop :=
+  ∀ i c m ch a, x.event i = some (.send c m ch true a) → release c ch = true
 
 end Gabbro.Core.Axiomatic
