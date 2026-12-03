@@ -30,6 +30,7 @@ public import Core.Trusted.Decl
                                    set of messages by at most the factor P/R
     declare guess Q P R K          an adversary with at most K answers guesses the first answer to the random
                                    question Q with probability at most P/R
+    declare protocol CH S Q T ...  messages sent on channel CH follow the transitions (S, Q, T) from state 0
     declare recover A or A ...     the durable contents satisfy one of the atoms
                                    (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold
 
@@ -76,6 +77,7 @@ inductive DeclLine where
   | expected (c : Ctx) (b : Nat)
   | privacy (q p r : Nat)
   | guess (q p r k : Nat)
+  | protocol (channel : Nat) (transitions : List (Nat × Nat × Nat))
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -110,6 +112,11 @@ def atomsOf : List (List Char) → Option (List RecoverAtom)
         | _, _ => none
       else none
   | _ => none
+
+/-- Consecutive triples of a list of numbers. -/
+def triplesOf : List Nat → List (Nat × Nat × Nat)
+  | a :: b :: c :: rest => (a, b, c) :: triplesOf rest
+  | _ => []
 
 /-- A declaration from the words after `declare`. -/
 def declOfWords : List (List Char) → Option DeclLine
@@ -149,6 +156,12 @@ def declOfWords : List (List Char) → Option DeclLine
       else if k == "privacy".toList then
         match rest.map natOfChars with
         | [some x, some y, some z] => some (.privacy x y z)
+        | _ => none
+      else if k == "protocol".toList then
+        match rest.map natOfChars with
+        | some ch :: ts =>
+          if ts.all Option.isSome && ts.length % 3 = 0 then some (.protocol ch (triplesOf (ts.filterMap id)))
+          else none
         | _ => none
       else if k == "guess".toList then
         match rest.map natOfChars with
@@ -209,6 +222,8 @@ def Decl.ofText (text : String) : Decl where
     (fun o d => match d with | .privacy q' p r => if q' = q then some (p, r) else o | _ => o) none
   guess := fun q => (declLines text).foldl
     (fun o d => match d with | .guess q' p r k => if q' = q then some (p, r, k) else o | _ => o) none
+  protocol := fun ch => (declLines text).foldl
+    (fun o d => match d with | .protocol ch' ts => if ch' = ch then some ts else o | _ => o) none
 
 /-- The domain every context of a program text starts in. -/
 def domainsOfText (text : String) (c : Ctx) : Domain :=

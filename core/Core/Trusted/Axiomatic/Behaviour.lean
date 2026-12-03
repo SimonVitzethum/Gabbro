@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.Thread
+public import Core.Trusted.Machine
 
 /-
   The behaviour of an execution as each context sees it, and the legs that compare behaviours: sequential
@@ -82,5 +83,34 @@ def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :
       es.filter Ev.isRecv = es'.filter Ev.isRecv) →
     ∀ c es es', x.ThreadIs Ev.untimed c es → y.ThreadIs Ev.untimed c es' →
       es.filter Ev.isSend = es'.filter Ev.isSend
+
+/-- The questions `qs` walk the protocol `ts` from state `s`: every one has a transition. -/
+def walksProtocol (ts : List (Nat × Nat × Nat)) : Nat → List Nat → Bool
+  | _, [] => true
+  | s, q :: rest =>
+    match ts.find? fun t => t.1 == s && t.2.1 == q with
+    | some t => walksProtocol ts t.2.2 rest
+    | none => false
+
+/-- The questions of the messages context `c` sends on channel `ch` in a run of A. -/
+def sentOn (c : Ctx) (ch : Nat) (run : Run) : List Nat :=
+  List.filterMap (fun (st : Step) => match st with
+    | .send c' m ch' _ _ => if c' = c ∧ ch' = ch then some m.qid else none
+    | _ => none) run
+
+/-- The questions of the messages sent on channel `ch` among events. -/
+def sentOnEvs (ch : Nat) (es : List Ev) : List Nat :=
+  es.filterMap fun e => match e with
+    | .send _ m ch' _ _ => if ch' = ch then some m.qid else none
+    | _ => none
+
+/-- Protocols in a run of A: the messages each context sends on a channel with a declared protocol walk it. -/
+def ProtocolsKept (protocol : Nat → Option (List (Nat × Nat × Nat))) (run : Run) : Prop :=
+  ∀ c ch ts, protocol ch = some ts → walksProtocol ts 0 (sentOn c ch run) = true
+
+/-- Protocols in an execution of B: the messages each context sends on a channel with a declared protocol, in
+    program order, walk it. -/
+def Execution.ProtocolsKept (x : Execution) (protocol : Nat → Option (List (Nat × Nat × Nat))) : Prop :=
+  ∀ c ch ts es, protocol ch = some ts → x.ThreadIs Ev.untimed c es → walksProtocol ts 0 (sentOnEvs ch es) = true
 
 end Gabbro.Core.Axiomatic
