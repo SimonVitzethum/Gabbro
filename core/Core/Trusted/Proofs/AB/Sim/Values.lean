@@ -1,12 +1,13 @@
 module
 
 public import Core.Trusted.Proofs.AB.Sim.Silent
+public import Core.Trusted.Proofs.AB.Runtime.Seen
 
 /-
   The facts at a point of an A run that the simulation of an event-producing step uses (`EmitCtx`), and the
   two value facts B demands: the value A reads is the value of the update the reading names, or zero
-  (`ReadValue`), and a nonce A reads is the value of a write that does not happen after the read, or zero
-  (`NonceValue`).
+  (`ReadValue`), and a word A reads
+  without naming an update shows the latest surviving update or zero, as B's coherence demands (`SeenValue`).
 -/
 
 @[expose] public section
@@ -25,6 +26,9 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
     (Execution.ofList evs domB).CellLabel (toHandle cap) (cellLabel s cap)
   dom : (Execution.ofList evs domB).DomainAt c τ (s.dom c)
   hb : ∀ i j, Hb (Execution.ofList evs domB) i j → i < j
+  fresh : FreshGen (Execution.ofList evs domB)
+  cov : CovInv pre
+  here : (evs[τ]?).isSome = true
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
@@ -89,24 +93,49 @@ theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
     · exact Or.inr (Or.inr ⟨addr, hf⟩)
 
-/-- A nonce A reads is the value of a write that does not happen after the read, or zero. -/
-theorem nonceValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
+/-- The value of a word A shows at `τ` is the value B's coherence allows there: the latest update of the word
+    that survives, or zero when none does. -/
+theorem seenValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
     (E : EmitCtx s c evs pre domB τ) (addr : Loc) :
-    NonceValue (Execution.ofList evs domB) τ addr (s.word addr) := by
+    SeenValue (Execution.ofList evs domB) τ addr (s.word addr) := by
+  have hpre' : ∀ i, i < pre.length → evs[i]? = pre[i]? := fun i hi => (E.hpre i (E.hlen ▸ hi)).symm
+  have hjR : (evs[pre.length]?).isSome = true := by rw [E.hlen]; exact E.here
   cases hv : visibleUpdate pre addr with
   | none =>
     have hword := E.vis.word addr
     rw [hv] at hword
-    exact Or.inr (Or.inl hword)
-  | some i =>
-    obtain ⟨hiτ, hcase⟩ := shown_update E hv
-    rcases hcase with ⟨h, e, a, d, he, hwr, hloc, hval⟩ | ⟨_, h0⟩ | hf
-    · refine Or.inl ⟨i, h, e, a, d, he, hwr, hloc, hval, fun hb => ?_⟩
-      have := E.hb _ _ hb
+    refine Or.inr ⟨hword, fun u hu huτ hsure => ?_⟩
+    rw [visibleUpdate_eq] at hv
+    have hnone := lastWhere_none hv
+    have hul : u < pre.length := by rw [E.hlen]; exact E.hb u τ huτ
+    rw [← E.hlen] at hsure
+    have hsv := survivesIn_of_surely hpre' E.hb E.fresh E.cov hul hjR hsure
+    have hup := updates_to_in hpre' E.fresh E.cov hul hu
+    have := hnone u hul
+    rw [hup, hsv] at this
+    cases this
+  | some w =>
+    obtain ⟨hwτ, hcase⟩ := shown_update E hv
+    have hv' := hv
+    rw [visibleUpdate_eq] at hv'
+    obtain ⟨hwl, hP, hmax⟩ := lastWhere_some hv'
+    rw [Bool.and_eq_true] at hP
+    have hval : (Execution.ofList evs domB).UpdateValue w (s.word addr) := by
+      rcases hcase with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ | hf
+      · exact Or.inl ⟨h, e, a, d, he, hval⟩
+      · exact Or.inr (Or.inl ⟨hz, h0⟩)
+      · exact Or.inr (Or.inr ⟨addr, hf⟩)
+    refine Or.inl ⟨w, updates_of_in hpre' hwl hP.1, hval, fun hb => ?_,
+      survives_of_in hpre' E.hb E.hlen.symm hP.2, fun u hu hwu huτ hsure => ?_⟩
+    · have := E.hb _ _ hb
       omega
-    · exact Or.inr (Or.inl h0)
-    · refine Or.inr (Or.inr ⟨i, hf, fun hb => ?_⟩)
-      have := E.hb _ _ hb
-      omega
+    · have hwu' := E.hb w u hwu
+      have hul : u < pre.length := by rw [E.hlen]; exact E.hb u τ huτ
+      rw [← E.hlen] at hsure
+      have hsv := survivesIn_of_surely hpre' E.hb E.fresh E.cov hul hjR hsure
+      have hup := updates_to_in hpre' E.fresh E.cov hul hu
+      have := hmax u hwu' hul
+      rw [hup, hsv] at this
+      cases this
 
 end Gabbro.Core.AB

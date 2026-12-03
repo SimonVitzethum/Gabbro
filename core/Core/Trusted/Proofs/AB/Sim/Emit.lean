@@ -154,7 +154,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
       have hE := Emits.crypto (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c)
         (i := τ) (t := t) key (some nr) purpose algo (some (l.reg nr, s.word (l.reg nr)))
         ((algo.bind l.msg).bind (answerIndex pre c)) (authIdx_of hrel E.hpre E.hlen hτ rfl E.hb algo)
-        ⟨by rw [hrel.reg], nonceValue_of E _⟩
+        ⟨by rw [hrel.reg], seenValue_of E _⟩
       rw [← hrel.cap key] at hE
       exact hE
   | wrap key dest =>
@@ -174,8 +174,8 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
       (joinLabel (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next, ?_,
       (hrel.setRel _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.ctEq (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
-      (t := t) r a b (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0) (cellLabel s (l.cap a))
-      (cellLabel s (l.cap b)) hla hlb
+      (t := t) r a b (s.word (l.cap a).loc) (s.word (l.cap b).loc) (cellLabel s (l.cap a))
+      (cellLabel s (l.cap b)) hla hlb (by rw [← hrel.cap a]; exact seenValue_of E _) (by rw [← hrel.cap b]; exact seenValue_of E _)
     simp only [← hrel.cap a, ← hrel.cap b] at hE
     exact hE
   | mark p => exact ⟨_, Emits.mark p, hnext⟩
