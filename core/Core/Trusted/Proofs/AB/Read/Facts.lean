@@ -144,6 +144,8 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
       exact ⟨hu, hall⟩
     | noise _ _ =>
       exact ⟨hu, hall⟩
+    | glitch _ _ _ _ _ =>
+      exact ⟨hu, hall⟩
 
 /-- A property every step keeps holds after every list of steps. -/
 theorem foldl_keeps {Q : State → Prop} (hQ : ∀ s r, Q s → Q (Step.apply s r)) (rest : Run) (t : State)

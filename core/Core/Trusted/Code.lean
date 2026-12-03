@@ -231,6 +231,10 @@ inductive CEv where
   | spec (c : Ctx)
   /-- The outside sets the state of the timing cell `cell` it shares to `w`. -/
   | noise (cell w : Nat)
+  /-- The hardware changes register `r` of context `c` by itself (a fault of a register or of the result of
+      an instruction): its number to `v` and its handle to `cap`, which may be any handle, since a pointer
+      is a number in a register. -/
+  | glitch (c : Ctx) (r : Reg) (v : Nat) (cap : Cap)
 
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
@@ -267,6 +271,12 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
   | noise {u : CSys} {cell w : Nat} :
       ¬ CodeFinal decl u → hw.outsideTouches cell = true →
       CStep code decl hw u (some (.noise cell w)) ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩
+  | glitch {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} :
+      ¬ CodeFinal decl u → hw.cpuFaults = true → decl.outside c = false → u.ref.started c = true →
+      u.ref.ended c = false →
+      CStep code decl hw u (some (.glitch c r v cap))
+        ⟨u.ref, upd u.ctl c { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap },
+          u.uarch, u.timeline⟩
 
 /-- The reference step an event emits. -/
 def CEv.emit : Option CEv → Option Step
@@ -274,6 +284,7 @@ def CEv.emit : Option CEv → Option Step
   | some (.env r) => some r
   | some (.spec _) => none
   | some (.noise _ _) => none
+  | some (.glitch ..) => none
   | none => none
 
 /-- The start of a code run: the empty reference state and every context at its entry. -/

@@ -58,6 +58,9 @@ structure Hw where
   confined : Ctx → Bool
   /-- The memory may change a word by itself (radiation, row hammering, wear). -/
   faults : Bool
+  /-- Registers and execution units may change a value by themselves (a flipped bit in a register or in
+      the result of an instruction). -/
+  cpuFaults : Bool
   /-- The timing cells the outside shares (other software on the same core or cache): it may change their
       state at any time. -/
   outsideTouches : Nat → Bool
@@ -67,7 +70,7 @@ structure Row where
   name : String
   holds : Hw → Prop
 
-/-- The one catalogue of rows. Row `i` is read as `i = 7 * arg + kind`: kind 0 confines the outside
+/-- The one catalogue of rows. Row `i` is read as `i = 8 * arg + kind`: kind 0 confines the outside
     party `arg` to the cells it holds (an IOMMU or the host's memory protection); kind 1 makes the clock of
     domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell that no other domain
     and not the outside uses; kind 3 is reliable memory under a named defence (error correction, refresh
@@ -75,18 +78,20 @@ structure Row where
     `arg` (a worst-case execution time); kind 5 is timing independent of values (data-independent timing
     with store bypass, buffer sampling and value-following prefetch switched off): durations and the timing
     state depend on addresses and branch outcomes only, never on the values of registers; kind 6 makes
-    every constant-time comparison take exactly `arg`. -/
+    every constant-time comparison take exactly `arg`; kind 7 is reliable registers and execution units under
+    a named defence (lockstep cores, hardened logic). -/
 def catalogue (i : Nat) : Row :=
-  match i % 7 with
-  | 0 => ⟨"confined", fun h => h.confined (i / 7) = true⟩
-  | 1 => ⟨"isolated", fun h => h.isolated (i / 7) = true⟩
-  | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 7 → h.timingCell d ≠ h.timingCell (i / 7)) ∧
-      h.outsideTouches (h.timingCell (i / 7)) = false⟩
+  match i % 8 with
+  | 0 => ⟨"confined", fun h => h.confined (i / 8) = true⟩
+  | 1 => ⟨"isolated", fun h => h.isolated (i / 8) = true⟩
+  | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 8 → h.timingCell d ≠ h.timingCell (i / 8)) ∧
+      h.outsideTouches (h.timingCell (i / 8)) = false⟩
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
-  | 4 => ⟨"bounded", fun h => ∀ ins w v, h.dur ins w v ≤ i / 7⟩
+  | 4 => ⟨"bounded", fun h => ∀ ins w v, h.dur ins w v ≤ i / 8⟩
   | 5 => ⟨"dataIndependent", fun h =>
       (∀ ins w v v', v.pc = v'.pc → h.dur ins w v = h.dur ins w v') ∧
       ∀ ins w t t', t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → h.touch w ins t = h.touch w ins t'⟩
-  | _ => ⟨"compare", fun h => ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 7⟩
+  | 6 => ⟨"compare", fun h => ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 8⟩
+  | _ => ⟨"reliableCompute", fun h => h.cpuFaults = false⟩
 
 end Gabbro.Core.Ref

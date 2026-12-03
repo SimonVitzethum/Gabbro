@@ -179,29 +179,37 @@ def nextIndex (x : Execution) : List (Nat × Ev) → Nat
   | (i, _) :: _ => i
 
 /-- Context `c` with control `t` follows the code through the indexed events `evs`. -/
-inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat) (c : Ctx) :
+inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat)
+    (glitches : Bool) (c : Ctx) :
     TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/
-  | done (t : TCtl) : Thread x code dur hashf c t []
+  | done (t : TCtl) : Thread x code dur hashf glitches c t []
   | silent {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} :
-      code.instr t.pc = some ins → Silent x hashf c (nextIndex x evs) t ins t' → Thread x code dur hashf c t' evs →
-      Thread x code dur hashf c t evs
+      code.instr t.pc = some ins → Silent x hashf c (nextIndex x evs) t ins t' → Thread x code dur hashf glitches c t' evs →
+      Thread x code dur hashf glitches c t evs
   | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} (w : Nat) :
-      code.instr t.pc = some ins → Emits x (fun ins' => dur ins' w ⟨t.pc, t.reg⟩) c i t ins e t' → Thread x code dur hashf c t' evs →
-      Thread x code dur hashf c t ((i, e) :: evs)
+      code.instr t.pc = some ins → Emits x (fun ins' => dur ins' w ⟨t.pc, t.reg⟩) c i t ins e t' → Thread x code dur hashf glitches c t' evs →
+      Thread x code dur hashf glitches c t ((i, e) :: evs)
   /-- The context ends; nothing of it follows but answers that still arrive and crashes. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       code.instr t.pc = some .stop → (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ l v, p.2 = .fault l v) →
-      Thread x code dur hashf c t ((i, .endCtx c) :: evs)
+      Thread x code dur hashf glitches c t ((i, .endCtx c) :: evs)
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
-      Thread x code dur hashf c t evs → Thread x code dur hashf c t ((i, .recv c m) :: evs)
+      Thread x code dur hashf glitches c t evs → Thread x code dur hashf glitches c t ((i, .recv c m) :: evs)
   /-- A fault of the memory, ordered among the events of context `0`; the context goes on. -/
   | fault {t : TCtl} {i l v : Nat} {evs : List (Nat × Ev)} :
-      Thread x code dur hashf c t evs → Thread x code dur hashf c t ((i, .fault l v) :: evs)
+      Thread x code dur hashf glitches c t evs → Thread x code dur hashf glitches c t ((i, .fault l v) :: evs)
   /-- A crash: the context starts again from its entry. -/
   | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
-      Thread x code dur hashf c (TCtl.init code c) evs → Thread x code dur hashf c t ((i, .crash) :: evs)
+      Thread x code dur hashf glitches c (TCtl.init code c) evs → Thread x code dur hashf glitches c t ((i, .crash) :: evs)
+  /-- On hardware whose registers may fail, a register changes by itself, without an event: its number and
+      its handle. -/
+  | glitch {t : TCtl} {r : Reg} {v : Nat} {h : Handle} {evs : List (Nat × Ev)} :
+      glitches = true →
+      Thread x code dur hashf glitches c
+        { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs →
+      Thread x code dur hashf glitches c t evs
 
 /-- `evs` lists the events of context `c` and the crashes with their indices, in happens-before order. -/
 def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=
@@ -254,12 +262,12 @@ structure Runtime (x : Execution) : Prop where
     one (`conf`) only through writable handles it holds, inside the cell and to a slot of its layout, an
     unconfined one any word, the memory has faults only when the hardware has them, and the runtime holds. -/
 def ExecutionOf (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat) (outside conf : Ctx → Bool)
-    (faults : Bool)
+    (faults glitches : Bool)
     (dom0 : Ctx → Nat)
     (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → faults = true) ∧
   ∀ c, ∃ evs, x.EventsOf c evs ∧
-    (outside c = false → Thread x code dur hashf c (TCtl.init code c) evs ∧
+    (outside c = false → Thread x code dur hashf glitches c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (conf c = true → x.Holds c h p.1 ∧ h.write = true ∧
