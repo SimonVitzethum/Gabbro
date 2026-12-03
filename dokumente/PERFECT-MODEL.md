@@ -1241,8 +1241,13 @@ row); clauses are code (`assert`), evaluated identically and independently by A 
 noninterference is part of the goal (high answers influence no low input or output: every run has a
 counterpart with every high answer zero and the same low observation); progress is per context (every
 ready context of the program steps again under fair hardware and host); refused programs have a run that
-breaks a guarantee; B checks clauses and its executions are crash-free (crash consistency is A's leg, at any
-crash); the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
+breaks a guarantee; B checks clauses; a crash may come at any point in A and in B: it is ordered with every
+event, every context of the program that has not ended starts again from its entry, and every word falls back
+to its durable contents (an allocation or erasure zeroes a word and its durable contents at once, a persist
+makes the current contents of its cell durable); a read in B returns the latest update of its word that every
+crash since may have kept and sees no update that certainly holds after it, and a read that names no update
+sees none that certainly holds; crash consistency is a leg of both machines (in B: every durable contents a
+crash may fall back to satisfies the declared recovery invariant); the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
 stale translation to a freed region is a memory-safety violation; the ideal run executes every private
 stretch of a context as one indivisible unit (a step is visible only when another context or the outside
 can see it: an access to a cell that was ever shared or an atomic access, synchronisation, the outside,
@@ -1258,11 +1263,12 @@ Devices: the hardware's hash is an instruction (`hash`), the measurement unit fo
 translation engine's protocol is proved from its code (`translation_region_guarded`: a region is reached
 only behind a nonzero table entry). A and B agree on what a context loses: a freed or quarantined handle
 leaves the context's handles in A as it does in B. B admits every run of A: `aRunsAreBExecutions`
-(`Trusted/Proofs/AB/Run/Theorem`, on the standard axioms) proves that every crash-free run of A that keeps A's
-guarantees, read event by event (`Trusted/Proofs/AB/Reading`), is an execution of B of the same code under the
-same hardware choice: the reading is well formed, satisfies B's runtime (fresh and disjoint cells, real and
-coherent reads, exclusive locks, answered questions), every context of the program follows its thread in B
-from its entry and acts only after its spawn, and every outside party only receives answers and writes as B
+(`Trusted/Proofs/AB/Run/Theorem`, on the standard axioms) proves that every run of A that keeps A's guarantees,
+crashes included, read event by event (`Trusted/Proofs/AB/Reading`; a read names the latest update of its word
+that every crash since kept), is an execution of B of the same code under the same hardware choice: the reading
+is well formed, satisfies B's runtime (fresh and disjoint cells, real reads that see the latest surviving update,
+exclusive locks, answered questions, crashes ordered with every event), every context of the program follows
+its thread in B from its entry and again after every crash and acts only after its spawn, and every outside party only receives answers and writes as B
 allows. Both sides state the same discipline: a question reaches its answer by hand-over, an allocation reuses
 a base only where the cell is freed, a comparison goes through usable handles, a protection changes only the
 handle it is applied to, a nonce is read without synchronisation, and equal answers authorise alike. The
