@@ -203,7 +203,7 @@ theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confine
 
 /-- The spatial run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xSpatial_controlFlow :
-    LockDiscipline xSpatial ∧ AskProvenance xSpatial ∧ ConstTime xSpatial 0 ∧ NoDownFlow xSpatial := by
+    LockDiscipline xSpatial ∧ AskProvenance xSpatial ∧ ConstTime xSpatial (some 0) ∧ NoDownFlow xSpatial := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -215,7 +215,7 @@ theorem xSpatial_controlFlow :
   · intro _ _ i c m _ _ hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur hi
+  · intro i c a b dur _ hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -270,7 +270,7 @@ theorem xSpatial_viol : ¬ Spatial xSpatial := by
 theorem spatial_independent : ∃ x d budget recover,
     (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget recover)[j]!) ∧
     ¬ (GuaranteeList x d budget recover)[1]! := by
-  refine ⟨xSpatial, 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
+  refine ⟨xSpatial, some 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -285,7 +285,7 @@ theorem spatial_independent : ∃ x d budget recover,
     · show RightsShrink xSpatial; exact xSpatial_noEffectLeak.2.2.2
     · show LockDiscipline xSpatial; exact xSpatial_controlFlow.1
     · show AskProvenance xSpatial; exact xSpatial_controlFlow.2.1
-    · show ConstTime xSpatial 0; exact xSpatial_controlFlow.2.2.1
+    · show ConstTime xSpatial (some 0); exact xSpatial_controlFlow.2.2.1
     · show NoDownFlow xSpatial; exact xSpatial_controlFlow.2.2.2
     · show CryptoHygiene xSpatial; exact xSpatial_rest.1
     · show Erasure xSpatial; exact xSpatial_rest.2.1

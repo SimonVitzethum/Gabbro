@@ -9,7 +9,7 @@ public import Core.Trusted.Platform.Devices
   a line whose first word is `declare`; every other line belongs to the language and is not read here.
   Words are separated by spaces and tabs, numbers are decimal. The forms are
 
-    declare consttime N            every constant-time comparison takes N
+    declare consttime N            every constant-time comparison takes N (selects the row for it)
     declare budget D N             domain D has the time budget N
     declare memlimit D N           the live cells of domain D take at most N words
     declare holdlimit L N          lock L is held at most N
@@ -20,6 +20,8 @@ public import Core.Trusted.Platform.Devices
     declare isolated D             the program selects the row isolating the clock of domain D
     declare partitioned D          the program selects the row giving domain D its own timing cell
     declare reliable               the program selects the row for reliable memory
+    declare bounded N              the program selects the row bounding every instruction by N
+    declare dataindependent        the program selects the row for timing independent of values
     declare release C CH           context C may release data on channel CH
     declare level D N              domain D has level N (its contexts observe at level N)
     declare deterministic          the same answers give the same messages
@@ -177,9 +179,10 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "row".toList then some (.row n)
           else if k == "terminates".toList then some (.terminates n)
           else if k == "devicebase".toList then some (.deviceBase n)
-          else if k == "confined".toList then some (.row (4 * n))
-          else if k == "isolated".toList then some (.row (4 * n + 1))
-          else if k == "partitioned".toList then some (.row (4 * n + 2))
+          else if k == "confined".toList then some (.row (7 * n))
+          else if k == "isolated".toList then some (.row (7 * n + 1))
+          else if k == "partitioned".toList then some (.row (7 * n + 2))
+          else if k == "bounded".toList then some (.row (7 * n + 4))
           else none
       | none => none
   | [k, a, b] =>
@@ -198,6 +201,7 @@ def declOfWords : List (List Char) → Option DeclLine
       | _, _ => none
   | [k] => if k == "deterministic".toList then some .deterministic
       else if k == "reliable".toList then some (.row 3)
+      else if k == "dataindependent".toList then some (.row 5)
       else none
   | k :: rest =>
       if k == "recover".toList then (atomsOf rest).map .recover
@@ -268,7 +272,7 @@ def declLines (text : String) : List DeclLine := (declsOf text).filterMap id
 
 /-- The declarations a program text makes, as the guarantees read them. -/
 def Decl.ofText (text : String) : Decl where
-  constDuration := (declLines text).foldl (fun n d => match d with | .constTime m => m | _ => n) 0
+  constDuration := (declLines text).foldl (fun n d => match d with | .constTime m => some m | _ => n) none
   budget := fun dom => (declLines text).foldl
     (fun o d => match d with | .budget d' m => if d' = dom then some m else o | _ => o) none
   memLimit := fun dom => (declLines text).foldl
@@ -337,6 +341,9 @@ def deviceBaseOfText (text : String) : Nat :=
 
 /-- The rows of the catalogue a program text selects. -/
 def rowsOfText (text : String) : List Nat :=
-  (declLines text).filterMap fun d => match d with | .row i => some i | _ => none
+  (declLines text).filterMap fun d => match d with
+    | .row i => some i
+    | .constTime n => some (7 * n + 6)
+    | _ => none
 
 end Gabbro.Core.Ref

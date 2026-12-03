@@ -220,8 +220,9 @@ theorem occursAskProvenance : AskProvenance occursX := by
   exact ⟨24, 0, rfl, Hb.sw (Or.inr (Or.inl ⟨by omega,
     Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 11, 1, ⟨11, 0, 0⟩, rfl, rfl, rfl⟩))))))⟩))⟩
 
-theorem occursConstTime : ConstTime occursX 0 := by
-  intro i c a b dur hev
+theorem occursConstTime : ConstTime occursX (some 0) := by
+  intro i c a b dur n hev hn
+  cases hn
   obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur hev
   rfl
 
@@ -305,7 +306,7 @@ theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
   cases hb'
 
 /-- The witness run is consistent. -/
-theorem occursConsistent : Consistent occursX 0 (fun _ => none) (fun _ => true) :=
+theorem occursConsistent : Consistent occursX (some 0) (fun _ => none) (fun _ => true) :=
   ⟨occursWf, occursSpatial, occursTemporal, occursDisjoint, occursRaceFree, occursCurrent,
     occursNoLeak, occursConfined, occursRightsShrink, occursLockDiscipline, occursAskProvenance,
     occursConstTime, occursNoDownFlow, occursCryptoHygiene, occursErasure, occursBudgetsMet,

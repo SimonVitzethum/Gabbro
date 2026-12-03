@@ -22,7 +22,7 @@ theorem BoundsMet_refutable : ∃ decl init run, ¬ BoundsMet decl init run :=
 theorem BoundsMet_independent :
     ∃ init run, ¬ BoundsMet zeroMemDecl init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
       LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧
-      Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime 7 init run ∧
+      Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime (some 7) init run ∧
       RightsOnlyShrink init run ∧ RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
       CrashConsistent zeroMemDecl init run ∧ ClausesHold init run ∧ Faithful init run := by
   let step : Step := .alloc 0 1 1 0 .data 0 0 (fun _ => none) false

@@ -120,8 +120,9 @@ theorem runTemporal_askprovenance : AskProvenance runTemporal := by
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hrecv
   cases heq
 
-theorem runTemporal_consttime : ConstTime runTemporal 0 := by
-  intro i c a b dur hct
+theorem runTemporal_consttime : ConstTime runTemporal (some 0) := by
+  intro i c a b dur n hct hn
+  cases hn
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hct
   cases heq
 
@@ -154,10 +155,10 @@ theorem runTemporal_budgetsmet : BudgetsMet runTemporal (fun _ => none) := by
 
 /-- Temporal safety is independent: some run breaks it and satisfies all other guarantees. -/
 theorem temporal_independent :
-    ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
       (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList x d budget recover)[j]!) ∧
       ¬ (GuaranteeList x d budget recover)[2]! := by
-  refine ⟨runTemporal, 0, fun _ => none, fun _ => true, ?_, ?_⟩
+  refine ⟨runTemporal, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -182,7 +183,7 @@ theorem temporal_independent :
       exact runTemporal_lockdiscipline
     · show AskProvenance runTemporal
       exact runTemporal_askprovenance
-    · show ConstTime runTemporal 0
+    · show ConstTime runTemporal (some 0)
       exact runTemporal_consttime
     · show NoDownFlow runTemporal
       exact runTemporal_nodownflow

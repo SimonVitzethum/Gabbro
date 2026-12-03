@@ -24,7 +24,7 @@ theorem occurs_durableImage : occursX.DurableImage 0 (fun _ => 0) :=
 theorem crashConsistent_independent : ∃ x d budget recover,
     (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList x d budget recover)[j]!) ∧
     ¬ (GuaranteeList x d budget recover)[17]! := by
-  refine ⟨occursX, 0, fun _ => none, fun _ => false, ?_, ?_⟩
+  refine ⟨occursX, some 0, fun _ => none, fun _ => false, ?_, ?_⟩
   · intro j hj hne
     have h := occursConsistent
     have hj' : j < 20 := hj

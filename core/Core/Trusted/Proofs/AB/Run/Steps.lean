@@ -41,7 +41,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {r : Step} {l : Ctl} {w : Nat}
     (hτl : τ < run.length) (hrun : run[τ] = r) (hu : u.ref = (State.empty dom).after (run.take τ))
     (hst : u.ref.started c = true) (hend : u.ref.ended c = false) (hins : code.instr (u.ctl c).pc = some i)
-    (hx : Exec hw u.ref c (u.ctl c) (hw.dur i w) i (some r) l)
+    (hx : Exec hw u.ref c (u.ctl c) (hw.dur i w (ctlView (u.ctl c))) i (some r) l)
     (href : u'.ref = Step.apply u.ref r) (hctl : u'.ctl c = l) (h : SimInv code hw dom run c τ u) :
     SimInv code hw dom run c (τ + 1) u' := by
   rw [hu] at hx hst href
@@ -66,6 +66,10 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     · have hms := allSteps_at hR.guar.memorySafe hτl
       rw [hrun] at hms
       obtain ⟨t', hem, hrel'⟩ := sim_emit hx rfl hstop hrel (emitCtx_of hR hτl he hctx hst) he hms
+      have hv : ctlView (u.ctl c) = ⟨t.pc, t.reg⟩ := by
+        show (⟨(u.ctl c).pc, (u.ctl c).reg⟩ : View) = _
+        rw [hrel.pc, hrel.reg]
+      rw [hv] at hem
       refine Or.inl ⟨t', Upto.emit w hup (by rw [← hrel.pc]; exact hins) hem hτs he hctx, Or.inl ⟨?_, ?_⟩⟩
       · rw [href, apply_ended_noend _ _ (exec_not_endCtx hx hstop), ← hu]
         exact hend

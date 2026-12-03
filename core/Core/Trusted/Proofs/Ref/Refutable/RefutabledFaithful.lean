@@ -20,7 +20,7 @@ theorem Faithful_refutable : ∃ init run, ¬ Faithful init run :=
 theorem Faithful_independent :
     ∃ init run, ¬ Faithful init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
-      LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧
+      LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime (some 7) init run ∧ RightsOnlyShrink init run ∧
       RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
       CrashConsistent trivialDecl init run ∧ ClausesHold init run ∧ BoundsMet trivialDecl init run := by
   let cap : Cap := { loc := 1, gen := 0, write := true }

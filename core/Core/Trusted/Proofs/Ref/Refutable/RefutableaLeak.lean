@@ -19,7 +19,7 @@ theorem LeakFree_refutable : ∃ init run, ¬ LeakFree init run :=
 theorem LeakFree_independent :
     ∃ init run, ¬ LeakFree init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ NoDownFlow init run ∧
       CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧ LockDiscipline init run ∧
-      AskProvenance init run ∧ ConstTime 7 init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
+      AskProvenance init run ∧ ConstTime (some 7) init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let allocStep : Step := .alloc 0 7 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false

@@ -178,8 +178,9 @@ theorem xEx_rest :
       (by show (2:ℕ) ≤ 8; omega)
 
 /-- The exclusion run keeps constant time: it has no comparison. -/
-theorem xEx_const : ConstTime xEx 0 := by
-  intro i c a b dur hi
+theorem xEx_const : ConstTime xEx (some 0) := by
+  intro i c a b dur n hi hn
+  cases hn
   have hc := xEx_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
@@ -196,7 +197,7 @@ theorem xEx_viol : ¬ LockExclusive xEx := by
 theorem lockExclusive_independent : ∃ x d budget recover,
     (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList x d budget recover)[j]!) ∧
     ¬ (GuaranteeList x d budget recover)[18]! := by
-  refine ⟨xEx, 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
+  refine ⟨xEx, some 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -211,7 +212,7 @@ theorem lockExclusive_independent : ∃ x d budget recover,
     · show RightsShrink xEx; exact xEx_memory.2.2.2.2.2.2
     · show LockDiscipline xEx; exact xEx_rest.1
     · show AskProvenance xEx; exact xEx_rest.2.1
-    · show ConstTime xEx 0; exact xEx_const
+    · show ConstTime xEx (some 0); exact xEx_const
     · show NoDownFlow xEx; exact xEx_rest.2.2.1
     · show CryptoHygiene xEx; exact xEx_crypto
     · show Erasure xEx; exact xEx_rest.2.2.2.1

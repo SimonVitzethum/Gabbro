@@ -36,13 +36,13 @@ def askProvenanceAt (s : State) : Step → Prop
 /-- Answer provenance in a run: every step satisfies `askProvenanceAt` in the state before it. -/
 def AskProvenance (init : State) (steps : Run) : Prop := AllSteps init steps askProvenanceAt
 
-/-- Constant time: every comparison step carries the declared fixed duration. -/
-def ctEqDurAt (d : Nat) (_ : State) : Step → Prop
-  | .ctEq _ _ _ dur => dur = d
+/-- Constant time: when a fixed duration is declared, every comparison step carries it. -/
+def ctEqDurAt (d : Option Nat) (_ : State) : Step → Prop
+  | .ctEq _ _ _ dur => ∀ n, d = some n → dur = n
   | _ => True
 
-/-- Constant time in a run: every comparison takes the declared duration `d` (`ctEqDurAt`). -/
-def ConstTime (d : Nat) (init : State) (steps : Run) : Prop := AllSteps init steps (ctEqDurAt d)
+/-- Constant time in a run: when a duration `d` is declared, every comparison takes it (`ctEqDurAt`). -/
+def ConstTime (d : Option Nat) (init : State) (steps : Run) : Prop := AllSteps init steps (ctEqDurAt d)
 
 /-- Rights only shrink: a protected handle keeps a bit set of its old rights. -/
 def rightsOnlyShrinkAt (s : State) : Step → Prop
@@ -85,7 +85,7 @@ def RefNonEmptyStatement2 : Prop :=
   (∃ decl init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
     LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
     Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧
-    ConstTime 7 init steps ∧ RightsOnlyShrink init steps ∧ Required init steps ∧
+    ConstTime (some 7) init steps ∧ RightsOnlyShrink init steps ∧ Required init steps ∧
     CrashConsistent decl init steps ∧ ClausesHold init steps ∧ BoundsMet decl init steps ∧
     Faithful init steps)
 

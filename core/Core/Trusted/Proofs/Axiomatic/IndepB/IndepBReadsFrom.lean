@@ -206,7 +206,7 @@ theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf ∧ Right
 
 /-- The reads-from run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xRf_controlFlow :
-    LockDiscipline xRf ∧ AskProvenance xRf ∧ ConstTime xRf 0 ∧ NoDownFlow xRf := by
+    LockDiscipline xRf ∧ AskProvenance xRf ∧ ConstTime xRf (some 0) ∧ NoDownFlow xRf := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -218,7 +218,7 @@ theorem xRf_controlFlow :
   · intro _ _ i c m _ _ hi
     have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur hi
+  · intro i c a b dur _ hi
     have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -268,7 +268,7 @@ theorem xRf_viol : ¬ ReadsFromReal xRf := by
 theorem readsFrom_independent : ∃ x d budget recover,
     (∀ j, j < guaranteeCount → j ≠ 19 → (GuaranteeList x d budget recover)[j]!) ∧
     ¬ (GuaranteeList x d budget recover)[19]! := by
-  refine ⟨xRf, 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
+  refine ⟨xRf, some 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -283,7 +283,7 @@ theorem readsFrom_independent : ∃ x d budget recover,
     · show RightsShrink xRf; exact xRf_noEffectLeak.2.2.2
     · show LockDiscipline xRf; exact xRf_controlFlow.1
     · show AskProvenance xRf; exact xRf_controlFlow.2.1
-    · show ConstTime xRf 0; exact xRf_controlFlow.2.2.1
+    · show ConstTime xRf (some 0); exact xRf_controlFlow.2.2.1
     · show NoDownFlow xRf; exact xRf_controlFlow.2.2.2
     · show CryptoHygiene xRf; exact xRf_crypto
     · show Erasure xRf; exact xRf_rest.1

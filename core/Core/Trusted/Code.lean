@@ -203,6 +203,12 @@ def touchAddr (l : Ctl) : Instr → Nat
   | .swap _ k off .. => l.addr k off
   | _ => 0
 
+/-- What an instruction shows the hardware before it executes. -/
+def ctlView (l : Ctl) : View := ⟨l.pc, l.reg⟩
+
+/-- What an instruction executed from `l` to `l'` shows the timing state. -/
+def touchOf (l l' : Ctl) (i : Instr) : Touch := ⟨l.pc, l'.pc, touchAddr l i, l.reg, l'.reg⟩
+
 /-- A transient execution of context `c` from the control `l`: instructions of the code run with the
     context's registers and the current memory, without any architectural effect, and change only the state
     `w` of the timing cell; it never passes a fence. The hardware may start it at any address, so it
@@ -211,7 +217,7 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) : Ctl → Nat 
   | stop {l : Ctl} {w : Nat} : Transient code hw s c l w w
   | step {l l' : Ctl} {w w' d : Nat} {i : Instr} {r : Option Step} :
       code.instr l.pc = some i → (∀ o, i ≠ .fence o) → Exec hw s c l d i r l' →
-      Transient code hw s c l' (hw.touch w i (touchAddr l i)) w' → Transient code hw s c l w w'
+      Transient code hw s c l' (hw.touch w i (touchOf l l' i)) w' → Transient code hw s c l w w'
 
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible,
     or a step of the outside. -/
@@ -241,11 +247,11 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
   | act {u : CSys} {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       code.instr (u.ctl c).pc = some i →
-      Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c)))) i r l →
+      Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c))) i r l →
       CStep code decl hw u (some (.act c r (visibleTo u.ref r)))
         ⟨applyOpt u.ref r, upd u.ctl c l,
           upd u.uarch (hw.timingCell (u.ref.dom c))
-            (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchAddr (u.ctl c) i))⟩
+            (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))⟩
   | env {u : CSys} {r : Step} :
       ¬ CodeFinal decl u → OutsideStep decl hw.confined hw.faults u.ref r →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch⟩

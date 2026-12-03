@@ -16,17 +16,36 @@ public import Core.Trusted.Instr
 
 namespace Gabbro.Core.Ref
 
+/-- What an instruction shows the hardware before it executes: its address and the values of the
+    registers. The duration may depend on all of it (a divider whose time depends on its operands, a
+    predictor indexed by the address). -/
+structure View where
+  pc : Nat
+  reg : Reg → Nat
+
+/-- What an executed instruction shows the timing state: its address, the address it continues at (the
+    outcome of a branch), the memory address it accesses (zero when none) and the registers before and
+    after (the values it computes, loads and stores). Predictors, prefetchers that follow loaded values,
+    store forwarding and value-dependent buffers may remember any of it. -/
+structure Touch where
+  pc : Nat
+  next : Nat
+  addr : Nat
+  before : Reg → Nat
+  after : Reg → Nat
+
 /-- A choice of the hardware and the host for a whole run. The microarchitectural state (caches, predictors,
     buffers) is a number per timing cell; every domain uses the timing cell `timingCell d`, so domains with the
     same cell share it and domains with different cells are partitioned. -/
 structure Hw where
-  /-- The duration of an instruction, given the state of the timing cell of the acting domain. -/
-  dur : Instr → Nat → Nat
+  /-- The duration of an instruction, given the state of the timing cell of the acting domain and what the
+      instruction shows before it executes. -/
+  dur : Instr → Nat → View → Nat
   /-- The timing cell of each domain. -/
   timingCell : Nat → Nat
-  /-- How an instruction changes the state of the timing cell of its domain, given the address it accesses
-      (zero when it accesses none): caches and predictors remember addresses. -/
-  touch : Nat → Instr → Nat → Nat
+  /-- How an instruction changes the state of the timing cell of its domain, given what it shows: caches,
+      predictors and buffers may remember addresses, branch outcomes and values. -/
+  touch : Nat → Instr → Touch → Nat
   /-- The domains whose clock shows their own elapsed time (time-partitioned domains). -/
   isolated : Nat → Bool
   /-- The hash function the hardware computes (`hash` instruction). -/
@@ -44,17 +63,26 @@ structure Row where
   name : String
   holds : Hw → Prop
 
-/-- The one catalogue of rows. Row `i` is read as `i = 4 * arg + kind`: kind 0 confines the outside
+/-- The one catalogue of rows. Row `i` is read as `i = 7 * arg + kind`: kind 0 confines the outside
     party `arg` to the cells it holds (an IOMMU or the host's memory protection); kind 1 makes the clock of
     domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell that no other domain
-    and not the outside uses; kind 3 is reliable memory under a named defence (error correction, refresh against row
-    hammering): memory holds what was written. -/
+    and not the outside uses; kind 3 is reliable memory under a named defence (error correction, refresh
+    against row hammering): memory holds what was written; kind 4 bounds the duration of every instruction by
+    `arg` (a worst-case execution time); kind 5 is timing independent of values (data-independent timing
+    with store bypass, buffer sampling and value-following prefetch switched off): durations and the timing
+    state depend on addresses and branch outcomes only, never on the values of registers; kind 6 makes
+    every constant-time comparison take exactly `arg`. -/
 def catalogue (i : Nat) : Row :=
-  match i % 4 with
-  | 0 => ⟨"confined", fun h => h.confined (i / 4) = true⟩
-  | 1 => ⟨"isolated", fun h => h.isolated (i / 4) = true⟩
-  | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 4 → h.timingCell d ≠ h.timingCell (i / 4)) ∧
-      h.outsideTouches (h.timingCell (i / 4)) = false⟩
-  | _ => ⟨"reliable", fun h => h.faults = false⟩
+  match i % 7 with
+  | 0 => ⟨"confined", fun h => h.confined (i / 7) = true⟩
+  | 1 => ⟨"isolated", fun h => h.isolated (i / 7) = true⟩
+  | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 7 → h.timingCell d ≠ h.timingCell (i / 7)) ∧
+      h.outsideTouches (h.timingCell (i / 7)) = false⟩
+  | 3 => ⟨"reliable", fun h => h.faults = false⟩
+  | 4 => ⟨"bounded", fun h => ∀ ins w v, h.dur ins w v ≤ i / 7⟩
+  | 5 => ⟨"dataIndependent", fun h =>
+      (∀ ins w v v', v.pc = v'.pc → h.dur ins w v = h.dur ins w v') ∧
+      ∀ ins w t t', t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → h.touch w ins t = h.touch w ins t'⟩
+  | _ => ⟨"compare", fun h => ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 7⟩
 
 end Gabbro.Core.Ref

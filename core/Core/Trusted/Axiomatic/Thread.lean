@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Instr
+public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Axiomatic.Consistent
 public import Core.Trusted.Axiomatic.Bounds
 
@@ -178,7 +179,7 @@ def nextIndex (x : Execution) : List (Nat × Ev) → Nat
   | (i, _) :: _ => i
 
 /-- Context `c` with control `t` follows the code through the indexed events `evs`. -/
-inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → Nat) (hashf : Nat → Nat → Nat) (c : Ctx) :
+inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat) (c : Ctx) :
     TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/
   | done (t : TCtl) : Thread x code dur hashf c t []
@@ -186,7 +187,7 @@ inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → Nat) (ha
       code.instr t.pc = some ins → Silent x hashf c (nextIndex x evs) t ins t' → Thread x code dur hashf c t' evs →
       Thread x code dur hashf c t evs
   | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} (w : Nat) :
-      code.instr t.pc = some ins → Emits x (fun ins' => dur ins' w) c i t ins e t' → Thread x code dur hashf c t' evs →
+      code.instr t.pc = some ins → Emits x (fun ins' => dur ins' w ⟨t.pc, t.reg⟩) c i t ins e t' → Thread x code dur hashf c t' evs →
       Thread x code dur hashf c t ((i, e) :: evs)
   /-- The context ends; nothing of it follows but answers that still arrive and crashes. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
@@ -252,7 +253,7 @@ structure Runtime (x : Execution) : Prop where
     every crash (a context other than 0 acts only after a spawn of it), outside parties write, a confined
     one (`conf`) only through writable handles it holds, inside the cell and to a slot of its layout, an
     unconfined one any word, the memory has faults only when the hardware has them, and the runtime holds. -/
-def ExecutionOf (code : Code) (dur : Instr → Nat → Nat) (hashf : Nat → Nat → Nat) (outside conf : Ctx → Bool)
+def ExecutionOf (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat) (outside conf : Ctx → Bool)
     (faults : Bool)
     (dom0 : Ctx → Nat)
     (x : Execution) : Prop :=

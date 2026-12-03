@@ -138,8 +138,9 @@ theorem runConfined_askprovenance : AskProvenance runConfined := by
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hrecv
   cases heq
 
-theorem runConfined_consttime : ConstTime runConfined 0 := by
-  intro i c a b dur hct
+theorem runConfined_consttime : ConstTime runConfined (some 0) := by
+  intro i c a b dur n hct hn
+  cases hn
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hct
   cases heq
 
@@ -172,10 +173,10 @@ theorem runConfined_budgetsmet : BudgetsMet runConfined (fun _ => none) := by
 
 /-- Confinement is independent: some run breaks it and satisfies all other guarantees. -/
 theorem confined_independent :
-    ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
       (∀ j, j < guaranteeCount → j ≠ 7 → (GuaranteeList x d budget recover)[j]!) ∧
       ¬ (GuaranteeList x d budget recover)[7]! := by
-  refine ⟨runConfined, 0, fun _ => none, fun _ => true, ?_, ?_⟩
+  refine ⟨runConfined, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -200,7 +201,7 @@ theorem confined_independent :
       exact runConfined_lockdiscipline
     · show AskProvenance runConfined
       exact runConfined_askprovenance
-    · show ConstTime runConfined 0
+    · show ConstTime runConfined (some 0)
       exact runConfined_consttime
     · show NoDownFlow runConfined
       exact runConfined_nodownflow

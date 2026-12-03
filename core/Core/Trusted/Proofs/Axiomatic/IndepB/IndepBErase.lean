@@ -219,7 +219,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The erasure run keeps locks, provenance, time and flows. -/
-theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ ConstTime xErase 0 ∧
+theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ ConstTime xErase (some 0) ∧
     NoDownFlow xErase := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
@@ -232,7 +232,7 @@ theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ 
   · intro _ _ i c m _ _ hi
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur hi
+  · intro i c a b dur _ hi
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -289,7 +289,7 @@ theorem xErase_viol : ¬ Erasure xErase := by
 theorem erasure_independent : ∃ x d budget recover,
     (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList x d budget recover)[j]!) ∧
     ¬ (GuaranteeList x d budget recover)[14]! := by
-  refine ⟨xErase, 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
+  refine ⟨xErase, some 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -304,7 +304,7 @@ theorem erasure_independent : ∃ x d budget recover,
     · show RightsShrink xErase; exact xErase_noEffectLeak.2.2.2
     · show LockDiscipline xErase; exact xErase_controlFlow.1
     · show AskProvenance xErase; exact xErase_controlFlow.2.1
-    · show ConstTime xErase 0; exact xErase_controlFlow.2.2.1
+    · show ConstTime xErase (some 0); exact xErase_controlFlow.2.2.1
     · show NoDownFlow xErase; exact xErase_controlFlow.2.2.2
     · show CryptoHygiene xErase; exact xErase_rest.1
     · exact (hne rfl).elim

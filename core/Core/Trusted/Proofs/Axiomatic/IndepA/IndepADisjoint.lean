@@ -154,8 +154,9 @@ theorem runDisjoint_askprovenance : AskProvenance runDisjoint := by
   intro _ _ i c m _ _ hrecv
   rcases runDisjoint_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runDisjoint_consttime : ConstTime runDisjoint 0 := by
-  intro i c a b dur hct
+theorem runDisjoint_consttime : ConstTime runDisjoint (some 0) := by
+  intro i c a b dur n hct hn
+  cases hn
   rcases runDisjoint_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_nodownflow : NoDownFlow runDisjoint := by
@@ -182,10 +183,10 @@ theorem runDisjoint_budgetsmet : BudgetsMet runDisjoint (fun _ => none) := by
 
 /-- Disjointness is independent: some run breaks it and satisfies all other guarantees. -/
 theorem disjoint_independent :
-    ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
       (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList x d budget recover)[j]!) ∧
       ¬ (GuaranteeList x d budget recover)[3]! := by
-  refine ⟨runDisjoint, 0, fun _ => none, fun _ => true, ?_, ?_⟩
+  refine ⟨runDisjoint, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -210,7 +211,7 @@ theorem disjoint_independent :
       exact runDisjoint_lockdiscipline
     · show AskProvenance runDisjoint
       exact runDisjoint_askprovenance
-    · show ConstTime runDisjoint 0
+    · show ConstTime runDisjoint (some 0)
       exact runDisjoint_consttime
     · show NoDownFlow runDisjoint
       exact runDisjoint_nodownflow
