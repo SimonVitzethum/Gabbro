@@ -260,15 +260,14 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    is not time-partitioned shows a function of the program's timeline the hardware chooses; noninterference
    over A also compares the shared timing cells as co-resident software probes them, with the outside's
    changes to them as inputs.
-26. **Open findings of the review of the goal.** (a) Register and execution faults: only memory faults
-   exist; a register or a result may also flip on real hardware, so `faults` must reach the control of a
-   context in A and in B, with its own row. (b) Labels form a chain: two outside parties at incomparable
-   levels cannot be expressed, and a channel is its level, so two endpoints of one level are one channel;
-   labels become a lattice and channels get a declared level. (c) Noninterference is possibilistic: a
-   leak through the probabilities of the scheduler or of outside answers is not covered outside the
-   declared probabilistic bounds. (d) Composition covers two programs; a system of more programs may wait
-   in a cycle across three. (e) Declarations are read line by line from the whole text, including lines
-   the syntax of `M₀` may treat as literals; `M₀` must refuse such a text.
+26. **Findings of the review of the goal.** Done: (a) registers and execution units may fail
+   (`Hw.cpuFaults`, step `glitch` of A changing a number and a handle, a silent rule of B threads, row
+   `reliablecompute`); (b) labels, clearances, levels and channels are sets of compartments (`Flows`,
+   `joinLabel`), so incomparable parties and distinct endpoints exist; (c) noninterference in probability
+   over A for every pair of valid adversaries that decide from the observer's view and differ only in
+   secret payloads; validity and blindness of adversaries are judged on the histories they reach, which
+   made the privacy and guessing legs non-degenerate; (d) composition of any number of programs with no
+   cycle of waits; (e) declarations stand in the header of the text.
 27. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
