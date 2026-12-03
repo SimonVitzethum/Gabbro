@@ -24,8 +24,9 @@ structure Hw where
   dur : Instr → Nat → Nat
   /-- The timing cell of each domain. -/
   timingCell : Nat → Nat
-  /-- How an instruction changes the state of the timing cell of its domain. -/
-  touch : Nat → Instr → Nat
+  /-- How an instruction changes the state of the timing cell of its domain, given the address it accesses
+      (zero when it accesses none): caches and predictors remember addresses. -/
+  touch : Nat → Instr → Nat → Nat
   /-- The domains whose clock shows their own elapsed time (time-partitioned domains). -/
   isolated : Nat → Bool
   /-- The hash function the hardware computes (`hash` instruction). -/

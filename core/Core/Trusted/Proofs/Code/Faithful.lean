@@ -83,6 +83,7 @@ theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
   | act _ _ _ _ _ hx =>
     cases he
     exact exec_faithful hx
+  | spec _ _ _ _ _ => cases he
   | env _ ho =>
     cases he
     cases r with

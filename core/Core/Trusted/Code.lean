@@ -16,7 +16,10 @@ public import Core.Trusted.Hardware
   freely between any two steps: it answers every asked question with any payload, an outside party writes
   any word of any cell it holds a writable handle to, and a crash restarts every context while the
   memory falls back to its durable contents. Durations are the hardware's: a run is taken under one
-  assignment `dur` of durations to instructions.
+  assignment `dur` of durations to instructions, and they depend on the state of the domain's timing cell,
+  which every instruction changes by what it is and the address it accesses. The hardware speculates: at any
+  point it may execute code of a context transiently, from any address, with the context's registers and the
+  current memory; that changes nothing but the timing cell, and a fence stops it.
 -/
 
 @[expose] public section
@@ -188,11 +191,30 @@ def visibleTo (s : State) : Option Step → Bool
   | some (.clause ..) => false
   | some _ => true
 
+/-- The address an instruction accesses in memory, or zero. -/
+def touchAddr (l : Ctl) : Instr → Nat
+  | .load _ k off .. => l.addr k off
+  | .store k off .. => l.addr k off
+  | .swap _ k off .. => l.addr k off
+  | _ => 0
+
+/-- A transient execution of context `c` from the control `l`: instructions of the code run with the
+    context's registers and the current memory, without any architectural effect, and change only the state
+    `w` of the timing cell; it never passes a fence. The hardware may start it at any address, so it
+    over-approximates every predictor. -/
+inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) : Ctl → Nat → Nat → Prop where
+  | stop {l : Ctl} {w : Nat} : Transient code hw s c l w w
+  | step {l l' : Ctl} {w w' d : Nat} {i : Instr} {r : Option Step} :
+      code.instr l.pc = some i → (∀ o, i ≠ .fence o) → Exec hw s c l d i r l' →
+      Transient code hw s c l' (hw.touch w i (touchAddr l i)) w' → Transient code hw s c l w w'
+
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible,
     or a step of the outside. -/
 inductive CEv where
   | act (c : Ctx) (r : Option Step) (visible : Bool)
   | env (r : Step)
+  /-- The hardware executes code of context `c` transiently; nothing but its timing state changes. -/
+  | spec (c : Ctx)
 
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
@@ -215,15 +237,21 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c)))) i r l →
       CStep code decl hw u (some (.act c r (visibleTo u.ref r)))
         ⟨applyOpt u.ref r, upd u.ctl c l,
-          upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i)⟩
+          upd u.uarch (hw.timingCell (u.ref.dom c))
+            (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchAddr (u.ctl c) i))⟩
   | env {u : CSys} {r : Step} :
       ¬ CodeFinal decl u → OutsideStep decl hw.confined u.ref r →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch⟩
+  | spec {u : CSys} {c : Ctx} {pc w : Nat} :
+      ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
+      Transient code hw u.ref c { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w →
+      CStep code decl hw u (some (.spec c)) ⟨u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w⟩
 
 /-- The reference step an event emits. -/
 def CEv.emit : Option CEv → Option Step
   | some (.act _ r _) => r
   | some (.env r) => some r
+  | some (.spec _) => none
   | none => none
 
 /-- The start of a code run: the empty reference state and every context at its entry. -/
