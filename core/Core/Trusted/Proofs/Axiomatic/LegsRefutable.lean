@@ -50,7 +50,7 @@ theorem obsOf_undeclared_release (x : Execution) (outside conf : Ctx → Bool) (
     (ho : outside c = false) (hch : Flows ch ℓ) (hr : release c ch = false) :
     x.obsOf outside conf clearance release ℓ (some (.send c m ch true a)) = some (.sent c ch m.qid m.payload) := by
   show ite _ _ _ = _
-  exact if_pos ⟨ho, hch, fun h => Bool.false_ne_true (hr ▸ h.2)⟩
+  rw [if_pos ⟨ho, hch⟩, if_neg (fun h => Bool.false_ne_true (hr ▸ h.2))]
 
 /-- The execution in which context `0` reaches a point and nothing else happens. -/
 def markOnly : Execution := Execution.ofList [.mark 0 0] fun _ => 0

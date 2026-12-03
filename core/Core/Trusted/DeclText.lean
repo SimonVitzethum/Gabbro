@@ -24,7 +24,9 @@ public import Core.Trusted.Platform.Devices
     declare dataindependent        the program selects the row for timing independent of values
     declare reliablecompute        the program selects the row for reliable registers and execution units
     declare nocrash                the program selects the row for a machine that never stops by itself
-    declare release C CH           context C may release data on channel CH
+    declare release C CH           context C may release on channel CH the result of a release function
+                                   (a hash, a comparison in constant time); only that value, not when
+                                   or whether it is sent, may depend on secrets
     declare level D N              domain D has level N (its contexts observe at level N)
     declare deterministic          the same answers give the same messages
     declare random Q W0 W1 ...     answers to question Q are drawn: payload d with weight Wd

@@ -36,13 +36,15 @@ structure TCtl where
   msg : Reg → Option (Nat × Message)
   /-- The label of the value in each number register. -/
   lab : Reg → Nat
+  /-- The number register holds the direct result of a release function. -/
+  rel : Reg → Bool
 
 /-- The handle an empty handle register holds. -/
 def noHandle : Handle := ⟨0, 0, false, 0⟩
 
 /-- The control of context `c` at its entry. -/
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
-  ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0⟩
+  ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => false⟩
 
 /-- The memory address an instruction accesses from the control `t`, or zero. -/
 def TCtl.touchAddr (t : TCtl) : Instr → Nat
@@ -56,7 +58,12 @@ def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
 
 /-- Set a number register to a value of label `lb`. -/
 def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
-  { t with reg := fun q => if q = r then v else t.reg q, lab := fun q => if q = r then lb else t.lab q }
+  { t with reg := fun q => if q = r then v else t.reg q, lab := fun q => if q = r then lb else t.lab q,
+           rel := fun q => if q = r then false else t.rel q }
+
+/-- Put the result `v` of a release function into a number register. -/
+def TCtl.putRel (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
+  { t.put r v lb with rel := fun q => if q = r then true else t.rel q }
 
 /-- The cell kind of an allocation from its number. -/
 def cellKindOf : Nat → CellKind
@@ -105,7 +112,7 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) →
       Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then none else t.msg r, pc := t.pc + 1 }
   | hash (r a b : Reg) :
-      Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
+      Silent x hashf c n t (.hash r a b) (t.putRel r (hashf (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
   | msgPresent (r m : Reg) :
       Silent x hashf c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) 0).next
   | msgPayload (r m : Reg) :
@@ -146,7 +153,7 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
   | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
       Emits x dur c i t (.send q p label channel released auth)
-        (.send c ⟨t.reg q, joinLabel label (t.lab p), t.reg p⟩ channel released ai) t.next
+        (.send c ⟨t.reg q, joinLabel label (t.lab p), t.reg p⟩ channel (released && t.rel p) ai) t.next
   | ask (q : Reg) : Emits x dur c i t (.ask q) (.ask c (t.reg q)) t.next
   | grant (k to : Reg) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
@@ -174,7 +181,7 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
   | unlock (l : Nat) : Emits x dur c i t (.unlock l) (.lockRelease c l) t.next
   | ctEq (r a b : Reg) (v la lb : Nat) :
       x.CellLabel (t.cap a) la → x.CellLabel (t.cap b) lb →
-      Emits x dur c i t (.ctEq r a b) (.ctEq c (t.cap a).base (t.cap b).base (dur (.ctEq r a b))) (t.put r v (joinLabel la lb)).next
+      Emits x dur c i t (.ctEq r a b) (.ctEq c (t.cap a).base (t.cap b).base (dur (.ctEq r a b))) (t.putRel r v (joinLabel la lb)).next
   | mark (p : Nat) : Emits x dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x dur c i t (.require p) (.require c p) t.next
   | assert (r : Reg) : Emits x dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next

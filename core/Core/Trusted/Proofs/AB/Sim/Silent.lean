@@ -60,7 +60,7 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Inst
   | hash r a b =>
     refine ⟨_, Silent.hash r a b, ?_⟩
     rw [← hrel.reg, ← hrel.lab]
-    exact (hrel.set _ _ _).next
+    exact (hrel.setRel _ _ _).next
   | msgPayload r m =>
     refine ⟨_, Silent.msgPayload r m, ?_⟩
     have hv : (t.msg m).elim 0 (fun p => p.2.payload) = (l.msg m).elim 0 Msg.payload ∧
