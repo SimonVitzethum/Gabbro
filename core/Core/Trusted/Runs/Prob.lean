@@ -7,8 +7,9 @@ public import Core.Trusted.Runs.Draws
   Probabilities over machine A. A probabilistic bound is a property of the program itself, decided by the
   checker ahead of time: it holds whatever the scheduler and the outside do. A run is driven by an
   adversary: an arbitrary function of the history of the run so far that picks the next step (a step of a
-  context, a step of the outside other than a crash, or waiting), so the scheduler and every answer of the
-  outside stay adversarial; a crash comes only from the hardware or the host and is no choice of it. Only the answers to the declared random
+  context, a step of the outside, or waiting, never a crash or a fault), so the scheduler and every answer of the
+  outside stay adversarial; crashes and faults come only from the hardware or the host and are no choice
+  of it. Only the answers to the declared random
   questions are drawn: when the adversary lets such an answer arrive, its payload is drawn with the declared
   weights, independently of everything before. Probabilities and expectations are taken over these draws, for
   the first `n` steps, as finite sums over the rationals. The legs over them: every declared bound on ending,
@@ -50,11 +51,12 @@ def withDraw (decl : Decl) (u : CSys) (ch : Choice) (d : Nat) : Choice :=
 def Reached (decl : Decl) (u₀ : CSys) (A : Adversary) : List Choice → Prop :=
   ReachedG (fun _ ch => (randomDraw decl ch.1).map fun r => r.2.2) (fun h ch d => withDraw decl (lastState u₀ h) ch d) A
 
-/-- The adversary makes only steps of A from the code `code`, and never a crash (a crash comes from the
-    hardware or the host, never from the scheduler or the outside): on every history it reaches, whatever
-    the draw, the step it leads to is a step of A other than a crash, or waiting. -/
+/-- The adversary makes only steps of A from the code `code`, and never a crash or a fault of memory or
+    registers (they come from the hardware or the host, never from the scheduler or the outside): on every
+    history it reaches, whatever the draw, the step it leads to is such a step of A, or waiting. -/
 def Adversary.Valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
-  ∀ h d, Reached decl u₀ A h → (A h).1 ≠ some (.env .crash) ∧ CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
+  ∀ h d, Reached decl u₀ A h → (A h).1 ≠ some (.env .crash) ∧ (∀ l v, (A h).1 ≠ some (.env (.fault l v))) ∧
+    (∀ c r v cap, (A h).1 ≠ some (.glitch c r v cap)) ∧ CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
     (withDraw decl (lastState u₀ h) (A h) d).2
 
 /-- The expectation of `f` over the history after `n` more steps from the history `h`, under the adversary

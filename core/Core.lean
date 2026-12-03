@@ -105,11 +105,8 @@ public import Core.Waechter.Table.RootImports3
 public import Core.Trusted.DeclText
 
 
-public import Core.Trusted.Simulation
-public import Core.Trusted.Realization
-public import Core.Trusted.Proofs.Ref.RealizationProofs
-public import Core.Trusted.Proofs.Ref.SimulationProofs
-public import Core.Trusted.Proofs.Ref.SimulationSatisfiable
+public import Core.Trusted.Reach
+public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Proofs.Ref.TextbookProofs
 public import Core.Trusted.Proofs.Ref.TextbookSatisfiable
 public import Core.Trusted.Axiomatic

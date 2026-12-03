@@ -12,8 +12,10 @@ public import Core.Trusted.Axiomatic.Bounds
   program passes to one of its parties. The contexts of the program in a domain of level at most `ℓ` belong
   to the observer too: it sees every value they read and every clock they read. The observer can read a cell when one of its parties holds a handle
   to it at some event, and every cell when one of its parties is unconfined. The time of an event is the
-  time its domain has spent before it: the durations of the earlier events in the same domain.
-  What enters a run from the outside is an answer, a write of an outside party and a crash; an answer above
+  sum of the durations of all earlier events, since every domain delays every other on shared hardware;
+  for a time-partitioned domain it is the sum over the earlier events of that domain.
+  What enters a run from outside the program is an answer, a write of an outside party, and a crash or a
+  fault of the memory from the hardware or the host; an answer above
   `ℓ` and a write of an outside party into a cell above `ℓ` are secret at `ℓ`. A set of executions is
   noninterferent at `ℓ` when every execution in it is matched by one in it whose secrets at `ℓ` are all
   zero, with the same inputs and the same timed observations at `ℓ`: what the observer sees, and when, could
@@ -41,7 +43,8 @@ inductive Obs where
   | clock (c : Ctx) (value : Nat)
   deriving DecidableEq
 
-/-- What enters a run from the outside: an answer, a write of an outside party, a crash. -/
+/-- What enters a run from outside the program: an answer, a write of an outside party, a crash or a fault
+    of the memory from the hardware or the host. -/
 inductive Input where
   | answer (c : Ctx) (qid label payload : Nat)
   | written (d : Ctx) (loc value : Nat)

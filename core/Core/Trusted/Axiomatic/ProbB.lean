@@ -50,11 +50,12 @@ abbrev AdversaryB := List Execution → Execution
 def ReachedB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : List Execution → Prop :=
   ReachedG (rndB decl dom0) (fillB dom0) A
 
-/-- The adversary only extends executions of `E` by one event other than a crash (a crash comes from the
-    hardware or the host, never from the scheduler or the outside), on every chain it reaches, whatever
-    the draw. -/
+/-- The adversary only extends executions of `E` by one event other than a crash or a fault of the memory
+    (they come from the hardware or the host, never from the scheduler or the outside), on every chain it
+    reaches, whatever the draw. -/
 def AdversaryB.Valid (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
-  ∀ h d, ReachedB decl dom0 A h → newEvent dom0 h (fillB dom0 h (A h) d) ≠ some .crash ∧ let x := fillB dom0 h (A h) d
+  ∀ h d, ReachedB decl dom0 A h → newEvent dom0 h (fillB dom0 h (A h) d) ≠ some .crash ∧
+    (∀ l v, newEvent dom0 h (fillB dom0 h (A h) d) ≠ some (.fault l v)) ∧ let x := fillB dom0 h (A h) d
     (lastExec dom0 h).Extends x ∧ x.size = (lastExec dom0 h).size + 1 ∧ E x
 
 /-- The expectation of `f` over the chain after `n` steps from the start. -/

@@ -11,7 +11,7 @@ public import Core.Trusted.Axiomatic.Bounds
   instructions produce, with every choice the code leaves open read off the graph — a load returns the value
   of the write it reads from (zero when it names none), a picked handle is one the context holds there, a
   taken answer is the newest answer of its question the context received since the last crash. Answers may arrive at any point.
-  A crash may come at any point: it is ordered with every event, every context of the program that has not
+  A crash may come at any point where the hardware or the host may stop the machine: it is ordered with every event, every context of the program that has not
   ended starts again from its entry in the domain it started in, every word falls back to its durable
   contents, every lock is free, and every question and answer before it is forgotten. Outside parties
   write any word of any cell they hold. The runtime of the language is part of what an execution is:

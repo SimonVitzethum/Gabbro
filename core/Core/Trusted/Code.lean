@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Instr
-public import Core.Trusted.Realization
+public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Platform.Hardware
 
 /-
