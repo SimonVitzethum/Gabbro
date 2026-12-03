@@ -229,7 +229,13 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    every question is asked once. Waiting for the outside covers every question. The outside also shares timing state: it may set
    the state of every timing cell it shares at any time (`Hw.outsideTouches`, step `noise` of A: other
    software on the same core or cache); only the row `partitioned` keeps a domain's cell from it.
-22. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+22. **Devices in the trusted base.** Done: the programs of the 24 libAB devices are part of the trusted base
+   (`Trusted/Platform`). A program declares the devices it relies on (`declare device KIND C P …`,
+   `declare devicebase B`), and the trusted base places each device program from the device base on, moves
+   its jumps, and lets context `C` run it (`withDevices`); the code of the goal is the model's elaboration
+   with these devices, so the model cannot change or drop a device. The declaration is the named assumption
+   that the real device acts like its program; the properties of every device stay theorems in libAB.
+23. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
