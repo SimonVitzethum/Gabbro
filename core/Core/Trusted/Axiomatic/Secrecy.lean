@@ -9,7 +9,8 @@ public import Core.Trusted.Axiomatic.Bounds
   for a context and a channel; a send merely marked as a release is still seen), every question the program
   asks the outside, every change the program makes to a cell the observer can read (a write, a creation, an
   erasure, the end of its life, a narrowing of rights, a wrapped key stored in it), and every handle the
-  program passes to one of its parties. The observer can read a cell when one of its parties holds a handle
+  program passes to one of its parties. The contexts of the program in a domain of level at most `ℓ` belong
+  to the observer too: it sees every value they read and every clock they read. The observer can read a cell when one of its parties holds a handle
   to it at some event, and every cell when one of its parties is unconfined. The time of an event is the
   time its domain has spent before it: the durations of the earlier events in the same domain.
   What enters a run from the outside is an answer, a write of an outside party and a crash; an answer above
@@ -36,6 +37,8 @@ inductive Obs where
   | narrowed (c : Ctx) (base gen rights : Nat)
   | wrapped (c : Ctx) (dest : Nat)
   | gained (d : Ctx) (h : Handle)
+  | read (c : Ctx) (loc value : Nat)
+  | clock (c : Ctx) (value : Nat)
   deriving DecidableEq
 
 /-- What enters a run from the outside: an answer, a write of an outside party, a crash. -/
@@ -124,11 +127,26 @@ noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (�
   | some .crash => some .crash
   | _ => none
 
+open Classical in
+/-- What the contexts of the program in domains of level at most `ℓ` see at event `i`: a value they read and
+    a clock they read. -/
+noncomputable def Execution.viewOf (x : Execution) (outside : Ctx → Bool) (level : Nat → Nat) (ℓ i : Nat) :
+    Option Obs :=
+  match x.event i with
+  | some (.access _ e _ _) =>
+    if outside e.ctx = false ∧ e.kind ≠ .write ∧ ∃ d, x.DomainAt e.ctx i d ∧ level d ≤ ℓ then
+      some (.read e.ctx e.loc e.value)
+    else none
+  | some (.clockRead c v) =>
+    if outside c = false ∧ ∃ d, x.DomainAt c i d ∧ level d ≤ ℓ then some (.clock c v) else none
+  | _ => none
+
 /-- The observations at level `ℓ` with their times, in the order of the events. -/
 noncomputable def Execution.lowOutputs (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (release : Ctx → Nat → Bool) (ℓ : Nat) : List (Obs × Nat) :=
+    (release : Ctx → Nat → Bool) (level : Nat → Nat) (ℓ : Nat) : List (Obs × Nat) :=
   (List.range x.size).filterMap fun i =>
-    (x.obsOf outside conf clearance release ℓ (x.event i)).map fun o => (o, x.timeAt i)
+    ((x.obsOf outside conf clearance release ℓ (x.event i)).orElse fun _ => x.viewOf outside level ℓ i).map
+      fun o => (o, x.timeAt i)
 
 /-- The inputs at level `ℓ`, in the order of the events. -/
 noncomputable def Execution.lowInputs (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) : List Input :=
@@ -144,9 +162,9 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) :
 /-- The set of executions `E` is noninterferent at level `ℓ`: every execution in it is matched by one in it
     whose secrets at `ℓ` are zero, with the same inputs and the same timed observations at `ℓ`. -/
 def NoninterferentAt (E : Execution → Prop) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (release : Ctx → Nat → Bool) (ℓ : Nat) : Prop :=
+    (release : Ctx → Nat → Bool) (level : Nat → Nat) (ℓ : Nat) : Prop :=
   ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside ℓ = x.lowInputs outside ℓ ∧
-    x'.lowOutputs outside conf clearance release ℓ = x.lowOutputs outside conf clearance release ℓ
+    x'.lowOutputs outside conf clearance release level ℓ = x.lowOutputs outside conf clearance release level ℓ
 
 /-- Releases are declared: every send marked as a release goes on a channel on which its context may
     release. -/

@@ -10,6 +10,7 @@ public import Core.Trusted.Ideal
 public import Core.Trusted.Fair
 public import Core.Trusted.Axiomatic.Secrecy
 public import Core.Trusted.Axiomatic.Liveness
+public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Properties2
 
 /-
@@ -27,10 +28,13 @@ public import Core.Trusted.Properties2
   executions of B are noninterferent: what the outside parties up to that level see, and when they see it,
   could have happened with every secret input zero; the program refines its ideal run, in which every
   private stretch of a context runs as one indivisible unit; on every infinite run of A on which hardware
-  and host are fair, every started context of the program that has not ended advances again (a step the
-  others can see, or a step while it waits for an answer), unless the outside crashes the machine; and every
-  execution of B in which a context has acted and not ended extends without a crash to one in which it acts
-  again. The model is not degenerate: every leg except the structural ones is broken by some refused
+  and host are fair, every started context of the program that has not ended advances again (a synchronising
+  step, or waiting for the outside), unless the outside crashes the machine; every execution of B in which a
+  context has acted and not ended extends without a crash to one in which it acts again; a program without
+  atomics behaves in B as in A (sequential consistency); a program that reads no clock behaves the same on
+  every hardware choice of the same confinement and hash (only durations differ); and a program that declares
+  itself deterministic sends the same messages for the same answers. The observers of noninterference are the
+  outside parties and the program's domains up to the observer's level. The model is not degenerate: every leg except the structural ones is broken by some refused
   program. The selected rows and the fairness of hardware and host are the only assumptions; the outside is
   free in both machines.
 -/
@@ -80,9 +84,9 @@ def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
     x = Execution.ofList (AB.readRun (State.empty (M.initDom p)) [] (emitted CEv.emit es)) (M.initDom p)
 
 /-- The set of executions `E` of program `p` is noninterferent at observer level `ℓ` under the declared
-    outside parties, clearances and releases and the confinement of the hardware choice `h`. -/
+    outside parties, clearances, releases and domain levels and the confinement of the hardware choice `h`. -/
 def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Execution → Prop) : Prop :=
-  NoninterferentAt E (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release ℓ
+  NoninterferentAt E (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level ℓ
 
 /-- The guarantees of the run of A of program `p` that takes the events `es`: every guarantee of A, and
     every release is declared. -/
@@ -138,6 +142,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
     ¬ M.Progresses p state label) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProgressesB (M.execsB p h) (M.decl p).outside) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ Code.PlainOnly (M.code p) ∧
+    ∃ x, M.execsB p h x ∧ ∀ y, M.execsA p h y → ¬ SameThreads Ev.untimed x y) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧
+    ¬ DeterministicRuns (M.execsA p h) (M.decl p).outside) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
   ∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
     M.step p h s e t ∧ CEv.emit e = some r' ∧ r'.ctorIdx = r.ctorIdx
@@ -155,6 +163,12 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ProgressesB (M.execsB p h) (M.decl p).outside)
+  (∀ p h, M.accepts p → M.rowsHold p h → ProgressesB (M.execsB p h) (M.decl p).outside) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → Code.PlainOnly (M.code p) →
+    ∀ x, M.execsB p h x → ∃ y, M.execsA p h y ∧ SameThreads Ev.untimed x y) ∧
+  (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash →
+    Code.ClockFree (M.code p) → ∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true →
+    DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside)
 
 end Gabbro.Core.Goal

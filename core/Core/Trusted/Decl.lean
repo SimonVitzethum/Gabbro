@@ -35,6 +35,11 @@ structure Decl where
   /-- The declared releases: context `c` may release data of any label on channel `ch` when `release c ch`.
       A send marked as a release is allowed only there, and only there is it not an observation. -/
   release : Ctx → Nat → Bool
+  /-- The level of each domain: the contexts of a domain of level at most `ℓ` belong to the observer at
+      level `ℓ`, so what they read and the clock they see must not depend on secrets above `ℓ`. -/
+  level : Domain → Nat
+  /-- The program declares itself deterministic: the same answers give the same messages. -/
+  deterministic : Bool
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. -/
