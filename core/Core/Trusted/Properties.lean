@@ -212,19 +212,20 @@ def cryptoHygienicAt (s : State) : Step → Prop
 /-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it. -/
 def CryptoHygienic (init : State) (steps : Run) : Prop := AllSteps init steps cryptoHygienicAt
 
-/-- No word of a secret allocation of the domain was written since the allocation was last zeroed (by its
-    creation or an erase). -/
-def SecretsErased (s : State) (d : Domain) : Prop :=
+/-- No word of a secret allocation of the domain was written by a context of the program since the allocation
+    was last zeroed (by its creation or an erase). What an outside party writes (a device by DMA, the host) is
+    not a secret of the domain: the outside knows it, and an unconfined party writes at any time. -/
+def SecretsErased (outside : Ctx → Bool) (s : State) (d : Domain) : Prop :=
   ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label →
-    ∀ l, b ≤ l → l < b + cell.size → l ∉ s.written
+    ∀ c l, (c, l) ∈ s.written → b ≤ l → l < b + cell.size → outside c = true
 
 /-- Erasure: when a context leaves its domain, the domain's secret allocations are erased. -/
-def erasureAt (s : State) : Step → Prop
-  | .switchDomain c _ => SecretsErased s (s.dom c)
+def erasureAt (outside : Ctx → Bool) (s : State) : Step → Prop
+  | .switchDomain c _ => SecretsErased outside s (s.dom c)
   | _ => True
 
 /-- Erasure in a run: every step satisfies `erasureAt` in the state before it. -/
-def Erasure (init : State) (steps : Run) : Prop := AllSteps init steps erasureAt
+def Erasure (outside : Ctx → Bool) (init : State) (steps : Run) : Prop := AllSteps init steps (erasureAt outside)
 
 /-- Confinement: a grant or a share passes only a handle that the giving context can use, and a spawn starts
     only a context not started in this start (a crash leaves only context `0` started, so every other context
@@ -310,7 +311,7 @@ def RefNonEmptyStatement : Prop :=
   (∃ init steps, ¬ LeakFree init steps) ∧
   (∃ init steps, ¬ NoDownFlow init steps) ∧
   (∃ init steps, ¬ CryptoHygienic init steps) ∧
-  (∃ init steps, ¬ Erasure init steps) ∧
+  (∃ init steps, ¬ Erasure (fun _ => false) init steps) ∧
   (∃ init steps, ¬ Confinement init steps) ∧
   (∃ isolated runs, ¬ TimeIsolation isolated runs) ∧
   (∃ budget init steps, ¬ BudgetsMet budget init steps) ∧
@@ -319,7 +320,7 @@ def RefNonEmptyStatement : Prop :=
   (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
   (∃ init steps, ¬ Faithful init steps) ∧
   (∃ decl init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
-    LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
+    LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure (fun _ => false) init steps ∧
     Confinement init steps ∧ ClausesHold init steps ∧ BoundsMet decl init steps ∧ Faithful init steps)
 
 end Gabbro.Core.Ref

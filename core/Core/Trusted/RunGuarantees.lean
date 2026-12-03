@@ -20,7 +20,7 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) : Prop where
   leakFree : LeakFree init run
   noDownFlow : NoDownFlow init run
   cryptoHygienic : CryptoHygienic init run
-  erasure : Erasure init run
+  erasure : Erasure decl.outside init run
   confinement : Confinement init run
   lockDiscipline : LockDiscipline init run
   askProvenance : AskProvenance init run

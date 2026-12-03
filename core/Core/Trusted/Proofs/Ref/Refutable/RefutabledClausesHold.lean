@@ -18,7 +18,7 @@ theorem ClausesHold_refutable : ∃ init run, ¬ ClausesHold init run :=
     other guarantee holds. -/
 theorem ClausesHold_independent :
     ∃ init run, ¬ ClausesHold init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
-      LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧
+      LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime (some 7) init run ∧
       RightsOnlyShrink init run ∧ RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
       CrashConsistent trivialDecl init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by

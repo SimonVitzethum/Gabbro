@@ -133,7 +133,7 @@ inductive Step where
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
     addresses each context wrote since it last persisted their cell, `received` which context received
-    which answer, and `written` the addresses written since their cell was last zeroed. -/
+    which answer, and `written` the addresses written since their cell was last zeroed, each with its writer. -/
 structure State where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -150,7 +150,7 @@ structure State where
   durable : Loc → Nat
   unpersisted : List (Ctx × Loc)
   received : List (Ctx × Msg)
-  written : List Loc
+  written : List (Ctx × Loc)
   /-- The contexts that run: context 0 from the start, every other one from its spawn on. -/
   started : Ctx → Bool := fun c => decide (c = 0)
   /-- The elapsed time of its holder's domain when each lock was last acquired. -/
@@ -215,7 +215,7 @@ def Step.apply (s : State) : Step → State
         sinceStart := base :: s.sinceStart
         word := fun l => if base ≤ l ∧ l < base + size then 0 else s.word l
         durable := fun l => if base ≤ l ∧ l < base + size then 0 else s.durable l
-        written := s.written.filter fun l => !decide (base ≤ l ∧ l < base + size)
+        written := s.written.filter fun p => !decide (base ≤ p.2 ∧ p.2 < base + size)
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }).charge c dur
   | .free c via dur =>
       ({ s with
@@ -226,7 +226,7 @@ def Step.apply (s : State) : Step → State
         events := s.events ++ [ev]
         word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
         unpersisted := if ev.kind.writes then (c, ev.loc) :: s.unpersisted else s.unpersisted
-        written := if ev.kind.writes then ev.loc :: s.written else s.written }).charge c dur
+        written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written }).charge c dur
   | .send .. => s
   | .recv c m => { s with answered := s.answered ++ [m], received := s.received ++ [(c, m)] }
   | .grant c d cap _ =>
@@ -271,7 +271,7 @@ def Step.apply (s : State) : Step → State
       { s with
         word := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.word l
         durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.durable l
-        written := s.written.filter fun l => !decide (via.loc ≤ l ∧ l < via.loc + size) }
+        written := s.written.filter fun p => !decide (via.loc ≤ p.2 ∧ p.2 < via.loc + size) }
   | .mark _ p => { s with marked := s.marked ++ [p] }
   | .require .. => s
   | .persist c via =>
@@ -297,7 +297,7 @@ def Step.apply (s : State) : Step → State
       { s with
         word := upd s.word l v
         durable := upd s.durable l v
-        written := s.written.filter fun l' => !decide (l' = l)
+        written := s.written.filter fun p => !decide (p.2 = l)
         unpersisted := s.unpersisted.filter fun w => !decide (w.2 = l) }
 
 /-- A run is a list of steps. -/
