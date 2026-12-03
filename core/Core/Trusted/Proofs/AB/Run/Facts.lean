@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Proofs.AB.Sim.Emit
 
 /-
-  Facts about a whole crash-free code run of A that keeps A's guarantees, for its simulation in B: the first
+  Facts about a whole code run of A that keeps A's guarantees, for its simulation in B: the first
   event of a context from a point on, where started and ended contexts come from, and the facts the silent and
   the event-producing steps of a context need at a point (`TakeFacts`, held handles, `EmitCtx`).
 -/
@@ -15,10 +15,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- The first event of `c` from `τ` on: no event of `c` lies before it from `τ` on. -/
+/-- The first event `c` follows from `τ` on: no event of `c` and no crash lies before it from `τ` on. -/
 theorem evsFrom_head {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size) :
     ∀ d τ, x.size - τ = d → ∀ p rest, evsFrom x c τ = p :: rest →
-      τ ≤ p.1 ∧ x.event p.1 = some p.2 ∧ p.2.ctx = c ∧ ∀ k e, τ ≤ k → k < p.1 → x.event k = some e → e.ctx ≠ c := by
+      τ ≤ p.1 ∧ x.event p.1 = some p.2 ∧ Mine c p.2 ∧
+        ∀ k e, τ ≤ k → k < p.1 → x.event k = some e → ¬ Mine c e := by
   intro d
   induction d with
   | zero =>
@@ -38,8 +39,8 @@ theorem evsFrom_head {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome
         cases hk
       · exact h4 k e hlt hk2 hk
     | some e =>
-      by_cases hc : e.ctx = c
-      · rw [evsFrom_mine hτ he hc] at h
+      by_cases hc : Mine c e
+      · rw [evsFrom_cons hτ he hc] at h
         cases h
         exact ⟨Nat.le_refl _, he, hc, fun k e' hk1 hk2 _ => absurd hk2 (by omega)⟩
       · rw [evsFrom_other (fun e' h' => by rw [he] at h'; cases h'; exact hc)] at h

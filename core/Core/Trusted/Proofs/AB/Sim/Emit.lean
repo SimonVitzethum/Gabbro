@@ -47,7 +47,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     refine ⟨(t.put r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next, ?_,
       (hrel.set _ _ _).next.mono (Nat.le_succ τ)⟩
     have hE := Emits.load (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
-      (t := t) r k off order ty width ((readsFrom s (l.addr k off)).bind (accessIndex pre)) (s.word (l.addr k off))
+      (t := t) r k off order ty width (visibleUpdate pre (l.addr k off)) (s.word (l.addr k off))
       (cellLabel s (l.cap k)) (readValue_of E _) hcl
     rw [hloc, ← hrel.cap k, ← hrel.lab] at hE
     exact hE
@@ -70,7 +70,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     refine ⟨(t.put r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next, ?_,
       (hrel.set _ _ _).next.mono (Nat.le_succ τ)⟩
     have hE := Emits.swap (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
-      (t := t) r k off v order ty width ((readsFrom s (l.addr k off)).bind (accessIndex pre))
+      (t := t) r k off v order ty width (visibleUpdate pre (l.addr k off))
       (s.word (l.addr k off)) (cellLabel s (l.cap k)) (readValue_of E _) hcl
     rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab] at hE
     exact hE

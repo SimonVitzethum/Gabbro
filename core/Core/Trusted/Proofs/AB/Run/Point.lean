@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Proofs.AB.Run.Facts
 
 /-
-  At every point of a crash-free code run of A that keeps A's guarantees, the facts the simulation of a
+  At every point of a code run of A that keeps A's guarantees, the facts the simulation of a
   context's step needs hold: what B's `take` and `pick` need at the context's next event, and the facts of an
   event-producing step (`EmitCtx`).
 -/
@@ -15,15 +15,14 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- A crash-free run of A from the empty state whose steps have their origin and keep A's guarantees. -/
+/-- A run of A from the empty state whose steps have their origin and keep A's guarantees. -/
 structure RunOk (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (run : Run) : Prop where
   origin : AllSteps (State.empty dom) run (Origin decl hw)
-  noCrash : ∀ r ∈ run, r ≠ .crash
   guar : RunGuarantees decl (State.empty dom) run
 
 theorem RunOk.sw {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom run) :
     ∀ i j, Sw (Execution.ofList (readRun (State.empty dom) [] run) dom) i j → i < j :=
-  reading_sw_forward dom h.origin h.noCrash h.guar.confinement h.guar.outsideCleared h.guar.faithful
+  reading_sw_forward dom h.origin rfl h.guar.confinement h.guar.outsideCleared h.guar.faithful
 
 theorem RunOk.hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom run) :
     ∀ i j, Hb (Execution.ofList (readRun (State.empty dom) [] run) dom) i j → i < j :=
@@ -31,7 +30,7 @@ theorem RunOk.hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h :
 
 theorem RunOk.wf {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom run) :
     (Execution.ofList (readRun (State.empty dom) [] run) dom).WellFormed :=
-  reading_wf dom h.origin h.noCrash h.guar.confinement h.guar.outsideCleared h.guar.faithful
+  reading_wf dom h.origin rfl h.guar.confinement h.guar.outsideCleared h.guar.faithful
 
 /-- What B's `take` needs at the next event of `c` from `τ` on holds for the newest answers A finds at `τ`. -/
 theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom run)
@@ -47,12 +46,12 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rw [hm] at hrf
     obtain ⟨hq, j, hj, hrj, hmax⟩ := hrf
     have hevj := reading_at_step (s₀ := State.empty dom) hrj
-    refine ⟨j, hj, hevj, hq, Hb.po ⟨by omega, _, _, hevj, hn0, hc0.symm⟩, fun j' msg' hej' hq' hb' => ?_⟩
+    refine ⟨j, hj, hevj, hq, hb_to_mine (by omega) hevj rfl hn0 hc0, fun j' msg' hej' hq' hb' => ?_⟩
     have hj'n := h.hb _ _ hb'
     have hj'τ : j' < τ := by
       apply Nat.lt_of_not_le
       intro hge
-      exact hfirst j' _ hge hj'n hej' rfl
+      exact hfirst j' _ hge hj'n hej' (Or.inl rfl)
     obtain ⟨hj'l, he'⟩ := reading_at hej'
     obtain ⟨m'', hr'', hmsg⟩ := readStep_recv_inv he'.symm
     have hle := hmax j' m'' hj'τ (by rw [List.getElem?_eq_getElem hj'l, hr''])
@@ -66,7 +65,7 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     have hjτ : j < τ := by
       apply Nat.lt_of_not_le
       intro hge
-      exact hfirst j _ hge hjn hej rfl
+      exact hfirst j _ hge hjn hej (Or.inl rfl)
     obtain ⟨hjl, he'⟩ := reading_at hej
     obtain ⟨m'', hr'', hmsg⟩ := readStep_recv_inv he'.symm
     exact hrf j m'' hjτ (by rw [List.getElem?_eq_getElem hjl, hr'']) (by rw [← hq, hmsg]; rfl)
@@ -92,10 +91,9 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       (readRun (State.empty dom) [] (run.take τ)) dom τ where
   hpre := fun k hk => (reading_get_prefix (State.empty dom) run hk (Nat.le_of_lt hτ)).symm
   hlen := readRun_take_length (State.empty dom) run (Nat.le_of_lt hτ)
-  word := wordInv_run dom run h.noCrash τ (Nat.le_of_lt hτ)
-  acc := accInv_readRun (State.empty dom) [] (run.take τ) (accInv_empty dom)
+  vis := (vis_run dom run h.guar.memorySafe τ (Nat.le_of_lt hτ)).1
   cl := fun _ _ hc hg => cellLabel_agrees (Nat.le_of_lt hτ) dom hc hg
-  dom := domainAt_of h.origin h.guar.confinement h.noCrash h.guar.outsideCleared h.guar.faithful he hctx hst
+  dom := domainAt_of h.origin h.guar.confinement h.guar.outsideCleared h.guar.faithful he hctx hst
   hb := h.hb
 
 end Gabbro.Core.AB

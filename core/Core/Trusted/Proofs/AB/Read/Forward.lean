@@ -1,11 +1,12 @@
 module
 
 public import Core.Trusted.Proofs.AB.Read.Facts
+public import Core.Trusted.Proofs.AB.Inv.Last
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 
 /-
-  The reading of a crash-free code run that keeps A's guarantees is a well-formed run of B: every
-  synchronisation edge of the reading goes forward in the list. A read names an earlier event; a spawned
+  The reading of a code run that keeps A's guarantees is a well-formed run of B: every synchronisation edge of
+  the reading goes forward in the list. A read names an earlier event; a spawned
   context acts only after its spawn, because a context of the program runs once (confinement) and no outside
   party is started; a join of a context comes after its end, because a context ends once and is joined only
   once it has ended. Every other edge is a hand-over, which goes forward by construction.
@@ -18,20 +19,17 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-theorem accessIndex_lt {evs : List Ev} {k i : Nat} (h : accessIndex evs k = some i) : i < evs.length := by
-  have hm := List.mem_of_getElem? h
-  rw [accessIndices, List.mem_filter, List.mem_range] at hm
-  exact hm.1
-
 /-- A read of the reading names an event read before it. -/
 theorem readStep_rf_lt {s : State} {evs : List Ev} {r : Step} {h : Handle} {e : Event} {a : Option Nat}
     {d i : Nat} (hr : readStep s evs r = .access h e a d) (hi : e.rf = some i) : i < evs.length := by
   cases r with
   | access c via ev authBy dur =>
     cases hr
-    have hi' : ev.rf.bind (accessIndex evs) = some i := hi
-    obtain ⟨k, _, hk⟩ := Option.bind_eq_some_iff.mp hi'
-    exact accessIndex_lt hk
+    have hi' : (if ev.kind = .write then none else visibleUpdate evs ev.loc) = some i := hi
+    split at hi'
+    · cases hi'
+    · rw [visibleUpdate_eq] at hi'
+      exact (lastWhere_some hi').1
   | _ => cases hr
 
 theorem readStep_spawn {s : State} {evs : List Ev} {r : Step} {c c' : Ctx} {d : Nat}
@@ -117,10 +115,10 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | crash => exact absurd rfl hr
     | _ => exact (ho : False).elim
 
-/-- Every synchronisation edge of the reading of a crash-free code run that keeps confinement, outside
-    clearance and faithfulness goes forward. -/
+/-- Every synchronisation edge of the reading of a code run that keeps confinement, outside clearance and
+    faithfulness goes forward. -/
 theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (dom : Ctx → Nat)
-    (horig : AllSteps s₀ run (Origin decl hw)) (hnc : ∀ r ∈ run, r ≠ .crash)
+    (horig : AllSteps s₀ run (Origin decl hw)) (h0 : s₀.started 0 = true)
     (hconf : Confinement s₀ run) (hout : OutsideCleared decl s₀ run) (hf : Faithful s₀ run) :
     ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom) i j → i < j := by
   intro i j hsw
@@ -144,8 +142,15 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     have hnout : decl.outside c' = false := houti
     have hctxj : run[j].ctx = c' := by
       rw [← hctx, hej, readStep_ctx (allSteps_at hf hkj)]
-    have hcj := origin_ctx (allSteps_at horig hkj) (hnc _ (List.getElem_mem hkj))
-    rw [hctxj] at hcj
+    have hcj : (s₀.after (run.take j)).started c' = true ∨ decl.outside c' = true := by
+      by_cases hcr : run[j] = .crash
+      · rw [hcr] at hctxj
+        have hc0 : c' = 0 := hctxj.symm
+        rw [hc0]
+        exact Or.inl (after_take_mono (Q := fun s => s.started 0 = true) (fun s r h => apply_started r h)
+          s₀ run (Nat.zero_le j) h0)
+      · have hcj := origin_ctx (allSteps_at horig hkj) hcr
+        rwa [hctxj] at hcj
     apply Nat.lt_of_not_le
     intro hji
     rcases hcj with hs | ho
@@ -181,12 +186,12 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     rw [hendi] at hei'
     cases hei'
 
-/-- The reading of a crash-free code run that keeps confinement, outside clearance and faithfulness is a
-    well-formed run of B. -/
+/-- The reading of a code run that keeps confinement, outside clearance and faithfulness is a well-formed run
+    of B. -/
 theorem reading_wf {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (dom : Ctx → Nat)
-    (horig : AllSteps s₀ run (Origin decl hw)) (hnc : ∀ r ∈ run, r ≠ .crash)
+    (horig : AllSteps s₀ run (Origin decl hw)) (h0 : s₀.started 0 = true)
     (hconf : Confinement s₀ run) (hout : OutsideCleared decl s₀ run) (hf : Faithful s₀ run) :
     (Execution.ofList (readRun s₀ [] run) dom).WellFormed :=
-  ofList_wf _ _ (reading_sw_forward dom horig hnc hconf hout hf)
+  ofList_wf _ _ (reading_sw_forward dom horig h0 hconf hout hf)
 
 end Gabbro.Core.AB

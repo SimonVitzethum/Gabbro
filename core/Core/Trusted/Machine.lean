@@ -180,8 +180,9 @@ def Step.dur : Step → Nat
 def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
   { s with elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
 
-/-- The state after one step. A new allocation starts with all its words zero, so no data of an
-    earlier owner of the same addresses is visible through it. -/
+/-- The state after one step. A new allocation starts with all its words zero, in memory and in their
+    durable contents, so no data of an earlier owner of the same addresses is visible through it, not even
+    after a crash; an erasure clears the durable contents too. -/
 def Step.apply (s : State) : Step → State
   | .alloc c base size label kind purpose dur layout exec =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
@@ -190,6 +191,7 @@ def Step.apply (s : State) : Step → State
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
             state := .live, layout := layout, exec := exec })
         word := fun l => if base ≤ l ∧ l < base + size then 0 else s.word l
+        durable := fun l => if base ≤ l ∧ l < base + size then 0 else s.durable l
         written := s.written.filter fun l => !decide (base ≤ l ∧ l < base + size)
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }).charge c dur
   | .free c via dur =>
@@ -237,6 +239,7 @@ def Step.apply (s : State) : Step → State
       let size : Nat := (s.cells via.loc).elim 1 fun cell => cell.size
       { s with
         word := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.word l
+        durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.durable l
         written := s.written.filter fun l => !decide (via.loc ≤ l ∧ l < via.loc + size) }
   | .mark _ p => { s with marked := s.marked ++ [p] }
   | .require .. => s

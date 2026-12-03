@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Inv.Word
+public import Core.Trusted.Proofs.AB.Runtime.Holds
 
 /-
   Every handle a context of A holds while it has not ended was given to it by an earlier event of the
@@ -259,17 +259,24 @@ theorem loses_ctx {x : Execution} {c : Ctx} {h : Handle} {l : Nat} (hl : x.Loses
     ∃ e, x.event l = some e ∧ e.ctx = c := by
   rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | ⟨rr, he⟩ | he <;> exact ⟨_, he, rfl⟩
 
-/-- A handle given before `n` and not lost before `n` is held at an event `i` of the context from `n` on, if
-    the context has no event in between. -/
+/-- A handle given before `n` and not lost before `n` is held at an event `i` of the context or a crash from
+    `n` on, if the context has no event in between. -/
 theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
     (hsw : ∀ i j, Sw (Execution.ofList evs domB) i j → i < j) {c : Ctx} {h : Handle} {n i g : Nat} {e : Ev}
-    (hni : n ≤ i) (hi : (Execution.ofList evs domB).event i = some e) (hctx : e.ctx = c)
-    (hnoc : ∀ l e', n ≤ l → l < i → (Execution.ofList evs domB).event l = some e' → e'.ctx ≠ c)
+    (hni : n ≤ i) (hi : (Execution.ofList evs domB).event i = some e) (hctx : Mine c e)
+    (hnoc : ∀ l e', n ≤ l → l < i → (Execution.ofList evs domB).event l = some e' → ¬ Mine c e')
     (hg : g < n) (hgive : (Execution.ofList evs domB).Gives c h g)
     (hnone : ∀ l, g < l → l < n → ¬ (Execution.ofList evs domB).Loses c h l) :
     (Execution.ofList evs domB).Holds c h i := by
   have hgi : g < i := by omega
   have hb : Hb (Execution.ofList evs domB) g i := by
+    rcases (mine_iff.mp hctx) with hctx | hcr
+    rotate_left
+    · subst hcr
+      have hg' : (evs[g]?).isSome = true := by
+        rcases hgive with ⟨_, _, _, _, _, _, hgv, _⟩ | ⟨_, _, hgv⟩ | ⟨_, hgv⟩ | ⟨_, hgv, _⟩ <;>
+          exact Option.isSome_iff_exists.mpr ⟨_, hgv⟩
+      exact hb_to_crash hgi hg' hi
     rcases hgive with ⟨size, owner, label, kind, purpose, dur, hgv, _⟩ | ⟨d, a, hgv⟩ | ⟨d, hgv⟩ |
       ⟨h0, hgv, _, _, _⟩
     · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.symm⟩
@@ -282,6 +289,6 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
   by_cases hln : l < n
   · exact hnone l h1 hln hl
   · obtain ⟨e', he', hc'⟩ := loses_ctx hl
-    exact hnoc l e' (by omega) h2 he' hc'
+    exact hnoc l e' (by omega) h2 he' (Or.inl hc')
 
 end Gabbro.Core.AB

@@ -45,13 +45,18 @@ def ConstTime (x : Execution) (d : Nat) : Prop :=
   ∀ i c a b dur, x.event i = some (.ctEq c a b dur) → dur = d
 
 
-/-- Crash consistency: every write before a crash is made durable before it by a persist of its cell that
-    comes after the write. -/
-def CrashConsistent (x : Execution) : Prop :=
-  ∀ i, x.event i = some .crash → ∀ w l, x.WritesAt w l → Hb x w i →
-    ∃ p c h, x.event p = some (.persist c h) ∧ Hb x w p ∧ Hb x p i ∧
-      ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
-        h.base ≤ l ∧ l < h.base + size
+/-- `img` may be the durable contents at the crash `k`: every word holds the value of an update before `k`
+    that may be durable at `k` and that no later update certainly durable at `k` replaced, or zero when no
+    update of the word is certainly durable at `k`. -/
+def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) : Prop :=
+  ∀ l, (∃ u, x.Updates u l ∧ x.UpdateValue u (img l) ∧ Hb x u k ∧ x.MayPersist u l k ∧
+          ∀ u', x.Updates u' l → Hb x u u' → Hb x u' k → x.MustPersist u' l k → False) ∨
+       (img l = 0 ∧ ∀ u, x.Updates u l → Hb x u k → x.MustPersist u l k → False)
+
+/-- Crash consistency: wherever a crash comes, every durable contents it may fall back to satisfy the
+    declared recovery invariant `recover`. -/
+def CrashConsistent (x : Execution) (recover : (Nat → Nat) → Bool) : Prop :=
+  ∀ k, x.event k = some .crash → ∀ img, x.DurableImage k img → recover img = true
 
 /-- Order obligations: every required point was marked before the requirement. -/
 def Required (x : Execution) : Prop :=

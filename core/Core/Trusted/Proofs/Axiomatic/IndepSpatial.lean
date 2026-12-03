@@ -64,7 +64,7 @@ theorem xSpatial_noSw : ∀ i j, ¬ Sw xSpatial i j := by
     · cases he
       cases hr1
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xSpatial_cases _ _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -267,10 +267,10 @@ theorem xSpatial_viol : ¬ Spatial xSpatial := by
   omega
 
 /-- Spatial safety is independent: the spatial run satisfies every other guarantee. -/
-theorem spatial_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[1]! := by
-  refine ⟨xSpatial, 0, fun _ => some 8, ?_, ?_⟩
+theorem spatial_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[1]! := by
+  refine ⟨xSpatial, 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -291,7 +291,7 @@ theorem spatial_independent : ∃ x d budget,
     · show Erasure xSpatial; exact xSpatial_rest.2.1
     · show BudgetsMet xSpatial (fun _ => some 8); exact xSpatial_rest.2.2
     · show Required xSpatial; exact required_ofList _ _ rfl
-    · show CrashConsistent xSpatial; exact crash_ofList _ _ rfl
+    · show CrashConsistent xSpatial (fun _ => true); exact crash_ofList _ _ rfl
     · show LockExclusive xSpatial; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xSpatial; exact readsFromReal_ofList _ _ rfl
   · show ¬ Spatial xSpatial; exact xSpatial_viol

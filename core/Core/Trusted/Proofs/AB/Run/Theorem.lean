@@ -3,10 +3,11 @@ module
 public import Core.Trusted.Proofs.AB.Run.Induct
 
 /-
-  Every crash-free run of A that keeps A's guarantees, read as events, is an execution of B of the same code
-  under the same hardware choice: the reading is well formed (`reading_wf`), satisfies B's runtime
-  (`reading_runtime`), every context of the program follows its code from its entry (`sim_run`) and acts only
-  after its spawn, and every outside party only receives answers and writes as B allows.
+  Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B of the same
+  code under the same hardware choice: the reading is well formed (`reading_wf`), satisfies B's runtime
+  (`reading_runtime`), every context of the program follows its code from its entry and again from its entry
+  after every crash (`sim_run`) and acts only after its spawn, and every outside party only receives answers and
+  writes as B allows.
 -/
 
 @[expose] public section
@@ -69,27 +70,50 @@ theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     run[k].ctx = e.ctx := by
   rw [he, readStep_ctx (allSteps_at hR.guar.faithful hk)]
 
-/-- Every crash-free run of A that keeps A's guarantees, read as events, is an execution of B. -/
+/-- Two events a context follows, in index order, are ordered by happens-before. -/
+theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+    {c : Ctx} {p q : Nat × Ev} (hpq : p.1 < q.1)
+    (hp : (readX dom run).event p.1 = some p.2) (hpm : Mine c p.2)
+    (hq : (readX dom run).event q.1 = some q.2) (hqm : Mine c q.2) : Hb (readX dom run) p.1 q.1 := by
+  have hp' : (readRun (State.empty dom) [] run)[p.1]? = some p.2 := hp
+  have hq' : (readRun (State.empty dom) [] run)[q.1]? = some q.2 := hq
+  rcases mine_iff.mp hqm with hqc | hqc
+  · rcases mine_iff.mp hpm with hpc | hpc
+    · exact hb_to_mine hpq hp' hpc hq' hqm
+    · rw [hpc] at hp'
+      exact hb_from_crash hpq hp' (by rw [hq']; rfl)
+  · rw [hqc] at hq'
+    exact hb_to_crash hpq (by rw [hp']; rfl) hq'
+
+/-- Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B. -/
 theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
-  intro code decl hw dom es u hreach hnc hg
+  intro code decl hw dom es u hreach hg
   have horig := (reaches_origin hreach).2
-  have hR : RunOk decl hw dom (emitted CEv.emit es) := ⟨horig, hnc, hg⟩
+  have hR : RunOk decl hw dom (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
-  refine ⟨hR.wf, rfl, reading_runtime horig hnc hg,
+  refine ⟨hR.wf, rfl, reading_runtime horig hg,
     fun c => ⟨evsFrom (readX dom (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩⟩
-  · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, hc⟩
-  · exact fun p hp => ((mem_evsFrom hdom _ 0 rfl p).mp hp).2
+  · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
+  · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩
   · refine (evsFrom_sorted _ c _ 0 rfl).1.imp_of_mem (fun {a b} ha hb hab => ?_)
     obtain ⟨_, ha2, ha3⟩ := (mem_evsFrom hdom _ 0 rfl a).mp ha
     obtain ⟨_, hb2, hb3⟩ := (mem_evsFrom hdom _ 0 rfl b).mp hb
-    exact ⟨hab, a.2, b.2, ha2, hb2, by rw [ha3, hb3]⟩
+    exact hb_of_mine hR hab ha2 ha3 hb2 hb3
   · intro hc
     refine ⟨sim_run hR c hc _ es u hreach 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c), ?_⟩
-    intro hc0 p hp
-    obtain ⟨_, hpe, hpc⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
+    intro hc0 p hp hpnc
+    obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
+    have hpc : p.2.ctx = c := by
+      rcases mine_iff.mp hpm with h | h
+      · exact h
+      · exact absurd h hpnc
     obtain ⟨hpl, hep⟩ := reading_at hpe
     have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc
-    have ho := origin_ctx (allSteps_at horig hpl) (hnc _ (List.getElem_mem hpl))
+    have hnc : (emitted CEv.emit es)[p.1] ≠ .crash := by
+      intro hcr
+      rw [hcr] at hep
+      exact hpnc hep
+    have ho := origin_ctx (allSteps_at horig hpl) hnc
     rw [hctx, hc] at ho
     have hstarted : ((State.empty dom).after ((emitted CEv.emit es).take p.1)).started c = true := by
       rcases ho with h | h
@@ -99,7 +123,10 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
     have hek := reading_at_step (s₀ := State.empty dom) hrk
     exact ⟨k, c0, d, hek, Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, d, p.2, hek, hpe, hpc⟩)))⟩
   · intro hc p hp
-    obtain ⟨_, hpe, hpc⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
+    obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
+    rcases mine_iff.mp hpm with hpc | hpcr
+    rotate_left
+    · exact Or.inr (Or.inr hpcr)
     obtain ⟨hpl, hep⟩ := reading_at hpe
     have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc
     have ho := allSteps_at horig hpl
@@ -116,19 +143,22 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         exact ⟨toMessage m, hep⟩
       | access o cap ev a dur =>
         right
+        left
         rw [hr] at ho hctx hep
-        obtain ⟨_, hconf, _, hkind, horder, _, hlab, ha, hdur⟩ := ho
+        obtain ⟨_, hconf, _, hkind, horder, hrf, hlab, ha, hdur⟩ := ho
         have hoc : o = c := hctx
         subst hoc
         subst ha
         subst hdur
-        refine ⟨toHandle cap, { ev with rf := ev.rf.bind (accessIndex (readRun (State.empty dom) []
-          ((emitted CEv.emit es).take p.1))) }, hep, hkind, horder, hlab, fun hconfc => ?_⟩
+        refine ⟨_, _, hep, hkind, horder, hlab, fun hconfc => ?_⟩
         obtain ⟨⟨hheld, _⟩, _⟩ := hconf hconfc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) o cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact holds_of_given hR.sw (Nat.le_refl _) hpe hpc (fun l _ h1 h2 _ => absurd h2 (by omega)) hg' hgive hnone
-      | crash => exact absurd hr (hnc _ (hr ▸ List.getElem_mem hpl))
+        exact holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
+          hg' hgive hnone
+      | crash =>
+        rw [hr] at hep
+        exact Or.inr (Or.inr hep)
       | _ =>
         rw [hr] at ho
         exact (ho : False).elim

@@ -6,7 +6,8 @@ public import Core.Trusted.Proofs.AB.Inv.Domain
   B's `Thread` consumes a context's events from the first on; a run of A produces them one after another.
   `Upto` is the same derivation built forward along the indices of the run: silent steps at a point see the
   context's next event from that point on, an event of the context is emitted, an answer arrives, or another
-  context acts. After a stop only answers and other contexts follow (`Stopped`). Both convert into `Thread`.
+  context acts, or a crash starts the context again from its entry. A context's events include every crash.
+  After a stop only answers, crashes and other contexts follow (`Stopped`). Both convert into `Thread`.
 -/
 
 @[expose] public section
@@ -16,11 +17,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- The events of context `c` from index `τ` on, with their indices. -/
+/-- The events context `c` follows from index `τ` on, with their indices: its own and the crashes. -/
 def evsFrom (x : Execution) (c : Ctx) (τ : Nat) : List (Nat × Ev) :=
   if τ < x.size then
     match x.event τ with
-    | some e => if e.ctx = c then (τ, e) :: evsFrom x c (τ + 1) else evsFrom x c (τ + 1)
+    | some e => if Mine c e then (τ, e) :: evsFrom x c (τ + 1) else evsFrom x c (τ + 1)
     | none => evsFrom x c (τ + 1)
   else []
 termination_by x.size - τ
@@ -28,13 +29,21 @@ termination_by x.size - τ
 theorem evsFrom_ge {x : Execution} {c : Ctx} {τ : Nat} (h : x.size ≤ τ) : evsFrom x c τ = [] := by
   rw [evsFrom, if_neg (by omega)]
 
-theorem evsFrom_mine {x : Execution} {c : Ctx} {τ : Nat} {e : Ev} (hτ : τ < x.size) (he : x.event τ = some e)
-    (hc : e.ctx = c) : evsFrom x c τ = (τ, e) :: evsFrom x c (τ + 1) := by
+theorem evsFrom_cons {x : Execution} {c : Ctx} {τ : Nat} {e : Ev} (hτ : τ < x.size) (he : x.event τ = some e)
+    (hc : Mine c e) : evsFrom x c τ = (τ, e) :: evsFrom x c (τ + 1) := by
   rw [evsFrom, if_pos hτ, he]
   dsimp only
   rw [if_pos hc]
 
-theorem evsFrom_other {x : Execution} {c : Ctx} {τ : Nat} (h : ∀ e, x.event τ = some e → e.ctx ≠ c) :
+theorem evsFrom_mine {x : Execution} {c : Ctx} {τ : Nat} {e : Ev} (hτ : τ < x.size) (he : x.event τ = some e)
+    (hc : e.ctx = c) : evsFrom x c τ = (τ, e) :: evsFrom x c (τ + 1) :=
+  evsFrom_cons hτ he (Or.inl hc)
+
+theorem evsFrom_crash {x : Execution} {c : Ctx} {τ : Nat} (hτ : τ < x.size) (he : x.event τ = some .crash) :
+    evsFrom x c τ = (τ, .crash) :: evsFrom x c (τ + 1) :=
+  evsFrom_cons hτ he (Or.inr rfl)
+
+theorem evsFrom_other {x : Execution} {c : Ctx} {τ : Nat} (h : ∀ e, x.event τ = some e → ¬ Mine c e) :
     evsFrom x c τ = evsFrom x c (τ + 1) := by
   by_cases hτ : τ < x.size
   · rw [evsFrom, if_pos hτ]
@@ -45,9 +54,9 @@ theorem evsFrom_other {x : Execution} {c : Ctx} {τ : Nat} (h : ∀ e, x.event �
       rw [if_neg (h e he)]
   · rw [evsFrom_ge (by omega), evsFrom_ge (by omega)]
 
-/-- The events from `τ` on are the events of `c` at indices from `τ` on. -/
+/-- The events from `τ` on are the events of `c` and the crashes at indices from `τ` on. -/
 theorem mem_evsFrom {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size) :
-    ∀ d τ, x.size - τ = d → ∀ p, p ∈ evsFrom x c τ ↔ τ ≤ p.1 ∧ x.event p.1 = some p.2 ∧ p.2.ctx = c := by
+    ∀ d τ, x.size - τ = d → ∀ p, p ∈ evsFrom x c τ ↔ τ ≤ p.1 ∧ x.event p.1 = some p.2 ∧ Mine c p.2 := by
   intro d
   induction d with
   | zero =>
@@ -76,8 +85,8 @@ theorem mem_evsFrom {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome 
           cases h2
         · exact hlt
     | some e =>
-      by_cases hc : e.ctx = c
-      · rw [evsFrom_mine hτ he hc, List.mem_cons, ih']
+      by_cases hc : Mine c e
+      · rw [evsFrom_cons hτ he hc, List.mem_cons, ih']
         constructor
         · rintro (rfl | ⟨h1, h2, h3⟩)
           · exact ⟨Nat.le_refl _, he, hc⟩
@@ -122,8 +131,8 @@ theorem evsFrom_sorted (x : Execution) (c : Ctx) :
       rw [evsFrom_other (fun e h => by rw [he] at h; cases h)]
       exact ⟨hp, fun p h => by have := hge p h; omega⟩
     | some e =>
-      by_cases hc : e.ctx = c
-      · rw [evsFrom_mine hτ he hc]
+      by_cases hc : Mine c e
+      · rw [evsFrom_cons hτ he hc]
         refine ⟨List.Pairwise.cons (fun q hq => by have := hge q hq; dsimp only; omega) hp, fun p h => ?_⟩
         rcases List.mem_cons.mp h with rfl | hm
         · exact Nat.le_refl _
@@ -143,14 +152,17 @@ inductive Upto (x : Execution) (code : Code) (dur : Instr → Nat → Nat) (hash
       e.ctx = c → Upto x code dur hashf c t₀ (τ + 1) t'
   | answer {τ : Nat} {t : TCtl} {m : Message} : Upto x code dur hashf c t₀ τ t → τ < x.size →
       x.event τ = some (.recv c m) → Upto x code dur hashf c t₀ (τ + 1) t
-  | other {τ : Nat} {t : TCtl} : Upto x code dur hashf c t₀ τ t → (∀ e, x.event τ = some e → e.ctx ≠ c) →
+  | other {τ : Nat} {t : TCtl} : Upto x code dur hashf c t₀ τ t → (∀ e, x.event τ = some e → ¬ Mine c e) →
       Upto x code dur hashf c t₀ (τ + 1) t
+  | crash {τ : Nat} {t : TCtl} : Upto x code dur hashf c t₀ τ t → τ < x.size → x.event τ = some .crash →
+      Upto x code dur hashf c t₀ (τ + 1) (TCtl.init code c)
 
-/-- From `τ₀` to `τ` context `c` only receives answers while others act. -/
+/-- From `τ₀` to `τ` context `c` only receives answers and crashes while others act. -/
 inductive Stopped (x : Execution) (c : Ctx) (τ₀ : Nat) : Nat → Prop where
   | refl : Stopped x c τ₀ τ₀
   | answer {τ : Nat} {m : Message} : Stopped x c τ₀ τ → x.event τ = some (.recv c m) → Stopped x c τ₀ (τ + 1)
-  | other {τ : Nat} : Stopped x c τ₀ τ → (∀ e, x.event τ = some e → e.ctx ≠ c) → Stopped x c τ₀ (τ + 1)
+  | other {τ : Nat} : Stopped x c τ₀ τ → (∀ e, x.event τ = some e → ¬ Mine c e) → Stopped x c τ₀ (τ + 1)
+  | crash {τ : Nat} : Stopped x c τ₀ τ → x.event τ = some .crash → Stopped x c τ₀ (τ + 1)
 
 /-- A forward derivation and a thread for the rest give a thread from the start. -/
 theorem upto_thread {x : Execution} {code : Code} {dur : Instr → Nat → Nat} {hashf : Nat → Nat → Nat} {c : Ctx}
@@ -174,10 +186,16 @@ theorem upto_thread {x : Execution} {code : Code} {dur : Instr → Nat → Nat} 
     apply ih
     rw [evsFrom_other hno]
     exact ht
+  | crash _ hτ he ih =>
+    intro ht
+    apply ih
+    rw [evsFrom_crash hτ he]
+    exact Thread.crash ht
 
-/-- After a stop only answers of the context follow. -/
+/-- After a stop only answers of the context and crashes follow. -/
 theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size)
-    {τ₀ τ : Nat} (h : Stopped x c τ₀ τ) : ∀ p ∈ evsFrom x c τ₀, p.1 < τ → ∃ m, p.2 = .recv c m := by
+    {τ₀ τ : Nat} (h : Stopped x c τ₀ τ) :
+    ∀ p ∈ evsFrom x c τ₀, p.1 < τ → (∃ m, p.2 = .recv c m) ∨ p.2 = .crash := by
   induction h with
   | refl =>
     intro p hp hlt
@@ -190,7 +208,7 @@ theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome
     · have hpe : p.1 = τ := by omega
       obtain ⟨_, h2, _⟩ := (mem_evsFrom hdom _ τ₀ rfl p).mp hp
       rw [hpe, he] at h2
-      exact ⟨m, (Option.some.inj h2).symm⟩
+      exact Or.inl ⟨m, (Option.some.inj h2).symm⟩
   | @other τ _ hno ih =>
     intro p hp hlt
     by_cases hpt : p.1 < τ
@@ -199,5 +217,13 @@ theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome
       obtain ⟨_, h2, h3⟩ := (mem_evsFrom hdom _ τ₀ rfl p).mp hp
       rw [hpe] at h2
       exact absurd h3 (hno p.2 h2)
+  | @crash τ _ he ih =>
+    intro p hp hlt
+    by_cases hpt : p.1 < τ
+    · exact ih p hp hpt
+    · have hpe : p.1 = τ := by omega
+      obtain ⟨_, h2, _⟩ := (mem_evsFrom hdom _ τ₀ rfl p).mp hp
+      rw [hpe, he] at h2
+      exact Or.inr (Option.some.inj h2).symm
 
 end Gabbro.Core.AB

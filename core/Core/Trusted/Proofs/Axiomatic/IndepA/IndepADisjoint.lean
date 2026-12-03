@@ -182,10 +182,10 @@ theorem runDisjoint_budgetsmet : BudgetsMet runDisjoint (fun _ => none) := by
 
 /-- Disjointness is independent: some run breaks it and satisfies all other guarantees. -/
 theorem disjoint_independent :
-    ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat),
-      (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList x d budget)[j]!) ∧
-      ¬ (GuaranteeList x d budget)[3]! := by
-  refine ⟨runDisjoint, 0, fun _ => none, ?_, ?_⟩
+    ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList x d budget recover)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover)[3]! := by
+  refine ⟨runDisjoint, 0, fun _ => none, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -222,7 +222,7 @@ theorem disjoint_independent :
       exact runDisjoint_budgetsmet
     · show Required runDisjoint
       exact required_ofList _ _ rfl
-    · show CrashConsistent runDisjoint
+    · show CrashConsistent runDisjoint (fun _ => true)
       exact crash_ofList _ _ rfl
     · show LockExclusive runDisjoint
       exact exclusive_ofList _ _ rfl

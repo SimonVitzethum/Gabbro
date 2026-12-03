@@ -99,13 +99,13 @@ theorem apply_spawn_started (s : State) (c0 c : Ctx) (d : Nat) : (Step.apply s (
 /-- The domain A gives a running context of the program at an event of it is the domain B finds there. -/
 theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom) run (Origin decl hw)) (hconf : Confinement (State.empty dom) run)
-    (hnc : ∀ r ∈ run, r ≠ .crash) (hout : OutsideCleared decl (State.empty dom) run)
+    (hout : OutsideCleared decl (State.empty dom) run)
     (hf : Faithful (State.empty dom) run) {c : Ctx} {τ : Nat} {e : Ev}
     (he : (readRun (State.empty dom) [] run)[τ]? = some e) (hctx : e.ctx = c)
     (hst : ((State.empty dom).after (run.take τ)).started c = true) :
     (Execution.ofList (readRun (State.empty dom) [] run) dom).DomainAt c τ
       (((State.empty dom).after (run.take τ)).dom c) := by
-  have hsw := reading_sw_forward dom horig hnc hconf hout hf
+  have hsw := reading_sw_forward dom horig rfl hconf hout hf
   have hτl : τ < run.length := (reading_at he).1
   rcases domCase dom run c τ (Nat.le_of_lt hτl) with ⟨hnone, hdom⟩ | ⟨s, hs, hset, hlast⟩
   · refine Or.inr ⟨fun s d' hpo hev => ?_, Or.inr ⟨fun s c0 d' hev hb => ?_, hdom.symm⟩⟩

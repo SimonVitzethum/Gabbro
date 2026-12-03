@@ -89,11 +89,13 @@ def RightsShrink (x : Execution) : Prop :=
     ∃ h0, x.Holds c h0 i ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ Nat.land r h0.rights = r
 
 /-- Reads-from is real: an access that names the event it reads from names a write access to the same
-    address that does not happen after it, and a plain read returns the value written there. A run that
+    address, or an allocation or erasure that set it to zero, that does not happen after it, and a plain
+    read returns the value written there (zero after an allocation or erasure). A run that
     breaks this is still a run of B; it violates this guarantee. -/
 def ReadsFromReal (x : Execution) : Prop :=
   ∀ j h e a d i, x.event j = some (.access h e a d) → e.rf = some i →
-    ∃ h' e' a' d', x.event i = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = e.loc ∧
-      ¬ Hb x j i ∧ (e.kind = .read → e.value = e'.value)
+    (∃ h' e' a' d', x.event i = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = e.loc ∧
+      ¬ Hb x j i ∧ (e.kind = .read → e.value = e'.value)) ∨
+    (x.Zeroes i e.loc ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = 0))
 
 end Gabbro.Core.Axiomatic

@@ -51,7 +51,7 @@ theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
     rcases hc with ⟨_, heq⟩
     cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xReq_cases _ _ hi
       rcases hc with ⟨_, heq⟩
@@ -208,10 +208,10 @@ theorem xReq_viol : ¬ Required xReq := by
   cases heq
 
 /-- Order obligations are independent: the requirement run satisfies every other guarantee. -/
-theorem required_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[16]! := by
-  refine ⟨xReq, 0, fun _ => some 8, ?_, ?_⟩
+theorem required_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[16]! := by
+  refine ⟨xReq, 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -232,7 +232,7 @@ theorem required_independent : ∃ x d budget,
     · show Erasure xReq; exact xReq_rest.2.2.2.1
     · show BudgetsMet xReq (fun _ => some 8); exact xReq_rest.2.2.2.2
     · exact (hne rfl).elim
-    · show CrashConsistent xReq; exact crash_ofList _ _ rfl
+    · show CrashConsistent xReq (fun _ => true); exact crash_ofList _ _ rfl
     · show LockExclusive xReq; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xReq; exact readsFromReal_ofList _ _ rfl
   · show ¬ Required xReq; exact xReq_viol

@@ -51,7 +51,7 @@ theorem xTime_noSw : ∀ i j, ¬ Sw xTime i j := by
     rcases hc with ⟨_, heq⟩
     cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
-      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩⟩
     all_goals
       have hc := xTime_cases _ _ hi
       rcases hc with ⟨_, heq⟩
@@ -199,10 +199,10 @@ theorem xTime_viol : ¬ ConstTime xTime 0 := by
   cases hdur
 
 /-- Constant time is independent: the time run satisfies every other guarantee. -/
-theorem constTime_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[11]! := by
-  refine ⟨xTime, 0, fun _ => some 8, ?_, ?_⟩
+theorem constTime_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[11]! := by
+  refine ⟨xTime, 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -223,7 +223,7 @@ theorem constTime_independent : ∃ x d budget,
     · show Erasure xTime; exact xTime_rest.2.2.2.1
     · show BudgetsMet xTime (fun _ => some 8); exact xTime_rest.2.2.2.2
     · show Required xTime; exact required_ofList _ _ rfl
-    · show CrashConsistent xTime; exact crash_ofList _ _ rfl
+    · show CrashConsistent xTime (fun _ => true); exact crash_ofList _ _ rfl
     · show LockExclusive xTime; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xTime; exact readsFromReal_ofList _ _ rfl
   · show ¬ ConstTime xTime 0; exact xTime_viol

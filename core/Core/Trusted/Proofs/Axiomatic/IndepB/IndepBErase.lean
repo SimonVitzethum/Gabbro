@@ -286,10 +286,10 @@ theorem xErase_viol : ¬ Erasure xErase := by
     · cases heq2
 
 /-- Erasure is independent: the erasure run satisfies every other guarantee. -/
-theorem erasure_independent : ∃ x d budget,
-    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList x d budget)[j]!) ∧
-    ¬ (GuaranteeList x d budget)[14]! := by
-  refine ⟨xErase, 0, fun _ => some 8, ?_, ?_⟩
+theorem erasure_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[14]! := by
+  refine ⟨xErase, 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -310,7 +310,7 @@ theorem erasure_independent : ∃ x d budget,
     · exact (hne rfl).elim
     · show BudgetsMet xErase (fun _ => some 8); exact xErase_rest.2
     · show Required xErase; exact required_ofList _ _ rfl
-    · show CrashConsistent xErase; exact crash_ofList _ _ rfl
+    · show CrashConsistent xErase (fun _ => true); exact crash_ofList _ _ rfl
     · show LockExclusive xErase; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xErase; exact readsFromReal_ofList _ _ rfl
   · show ¬ Erasure xErase; exact xErase_viol
