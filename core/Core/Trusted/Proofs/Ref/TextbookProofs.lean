@@ -50,14 +50,13 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
 /-- Race freedom gives the C11 formulation. -/
 theorem raceFree_c11 : raceFree_c11Aussage := by
   intro init steps h
-  intro i j a b ha hb hconf hatom
-  by_cases hij : HB (init.after steps).events i j
+  intro i j c1 v1 e1 a1 d1 c2 v2 e2 a2 d2 ha hb hconf hatom
+  by_cases hij : StepHb steps i j
   · exact Or.inl hij
-  · by_cases hji : HB (init.after steps).events j i
+  · by_cases hji : StepHb steps j i
     · exact Or.inr hji
     · exfalso
-      apply h i j
-      exact ⟨a, b, ha, hb, hconf, hatom, hij, hji⟩
+      exact h i j ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, ha, hb, hconf, hatom, hij, hji⟩
 
 /-- Two conflicting atomic events are never a race. -/
 theorem atomicConflictNotRace : atomicConflictNotRaceAussage := by

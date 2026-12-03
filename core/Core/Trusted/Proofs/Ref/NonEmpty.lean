@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Properties
+public import Core.Trusted.Proofs.Ref.RaceSteps
 
 @[expose] public section
 
@@ -108,42 +109,40 @@ theorem refMemorySafeViolated : ∃ init steps, ¬ MemorySafe init steps := by
   change cap ∈ ([] : List Cap) at hheld
   cases hheld
 
+/-- A write of context `0` to cell `11`. -/
+def raceStepA : Step :=
+  .access 0 { loc := 11, gen := 0, write := true }
+    { ctx := 0, kind := .write, loc := 11, order := .na, value := 1, rf := none, width := 1, ty := 0 } none 0
+
+/-- A read of context `1` of cell `11`. -/
+def raceStepB : Step :=
+  .access 1 { loc := 11, gen := 0, write := false }
+    { ctx := 1, kind := .read, loc := 11, order := .na, value := 0, rf := none, width := 1, ty := 0 } none 0
+
 theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
-  let capA : Cap := { loc := 11, gen := 0, write := true }
-  let capB : Cap := { loc := 11, gen := 0, write := false }
-  let evA : Event := { ctx := 0, kind := .write, loc := 11, order := .na, value := 1, rf := none, width := 1, ty := 0 }
-  let evB : Event := { ctx := 1, kind := .read, loc := 11, order := .na, value := 0, rf := none, width := 1, ty := 0 }
-  let stepA : Step := .access 0 capA evA none 0
-  let stepB : Step := .access 1 capB evB none 0
-  let init : State := State.empty (fun _ => 0)
-  let steps : Run := [stepA, stepB]
-  refine ⟨init, steps, ?_⟩
-  have hes : (init.after steps).events = [evA, evB] := by rfl
-  intro hRF
-  have hRace := hRF 0 1
-  apply hRace
-  refine ⟨evA, evB, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [hes]
-    rfl
-  · rw [hes]
-    rfl
-  · simp only [Conflict]
-    constructor
-    · rfl
-    · constructor
-      · decide
-      · left
-        rfl
-  · left
-    rfl
-  · rw [hes]
-    refine noHB_into_one [evA, evB] evB rfl rfl ?_
-    intro a ha
-    change some evA = some a at ha
-    cases ha
-    decide
-  · rw [hes]
-    exact noHB_into_zero [evA, evB] evA rfl rfl
+  refine ⟨State.empty (fun _ => 0), [raceStepA, raceStepB], fun hRF => hRF 0 1 ?_⟩
+  have hno01 : ¬ StepHb [raceStepA, raceStepB] 0 1 := by
+    intro h
+    cases h with
+    | po _ ha hb hc =>
+      have ha' : raceStepA = _ := Option.some.inj ha
+      have hb' : raceStepB = _ := Option.some.inj hb
+      subst ha' hb'
+      cases hc
+    | sync hs =>
+      obtain ⟨_, hd⟩ := hs
+      rcases hd with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩ |
+        ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, h1⟩ | ⟨h1, _⟩ | ⟨_, _, _, _, h1, _⟩ |
+        ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, h1, _, _, hrel, _⟩
+      all_goals first
+        | (have h1' := Option.some.inj h1; cases h1'; done)
+        | (have h1' := Option.some.inj h1; cases h1'; cases hrel)
+    | trans h1 h2 =>
+      have := stepHb_lt h1
+      have := stepHb_lt h2
+      omega
+  exact ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, by decide, Or.inl rfl⟩, Or.inl rfl,
+    hno01, fun h => absurd (stepHb_lt h) (by omega)⟩
 
 theorem refToctouFreeViolated : ∃ init steps, ¬ ToctouFree init steps := by
   let msgOld : Msg := { qid := 3, label := 0, payload := 10 }
@@ -406,27 +405,7 @@ theorem refSatisfyingRunNonTrivial :
         · rfl
         · intro hwrite
           rfl
-  · have hes : (init.after steps).events = [ev] := by rfl
-    intro i j hRace
-    rcases hRace with ⟨a, b, ha, hb, hconf, hatom, hnot1, hnot2⟩
-    rw [hes] at ha hb
-    cases i with
-    | zero =>
-        cases j with
-        | zero =>
-            change some ev = some a at ha
-            change some ev = some b at hb
-            cases ha
-            cases hb
-            simp only [Conflict] at hconf
-            rcases hconf with ⟨_, hctx, _⟩
-            exact hctx rfl
-        | succ j =>
-            change none = some b at hb
-            cases hb
-    | succ i =>
-        change none = some a at ha
-        cases ha
+  · exact raceFree_of_accesses (Nat.le_of_ble_eq_true rfl)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
@@ -453,34 +432,10 @@ theorem refNonEmpty : RefNonEmptyStatement := by
     refBudgetsMetViolated, refNIViolated, refClausesHoldViolated, refBoundsMetViolated,
     refFaithfulViolated, refSatisfyingRunNonTrivial⟩
 
-/-- A list of at most one event has no race: a race needs two events of different contexts. -/
-theorem noRace_of_length_le_one (es : List Event) (h : es.length ≤ 1) (i j : Nat) : ¬ Race es i j := by
-  rintro ⟨a, b, ha, hb, ⟨_, hctx, _⟩, _, _, _⟩
-  match es, h, i, j, ha, hb with
-  | [], _, _, _, ha, _ =>
-      simp only [List.getElem?_nil] at ha
-      cases ha
-  | [_], _, 0, 0, ha, hb =>
-      simp only [List.getElem?_cons_zero] at ha hb
-      injection ha with ha
-      injection hb with hb
-      subst ha
-      subst hb
-      exact hctx rfl
-  | [_], _, i + 1, _, ha, _ =>
-      simp only [List.getElem?_cons_succ, List.getElem?_nil] at ha
-      cases ha
-  | [_], _, 0, j + 1, _, hb =>
-      simp only [List.getElem?_cons_succ, List.getElem?_nil] at hb
-      cases hb
-  | _ :: _ :: _, h, _, _, _, _ =>
-      simp only [List.length_cons] at h
-      omega
-
-/-- A run whose final event list holds at most one event is race-free. -/
-theorem raceFree_of_length {init : State} {run : Run} (h : (init.after run).events.length ≤ 1) :
+/-- A run with at most one access is race-free. -/
+theorem raceFree_of_length {init : State} {run : Run} (h : (run.filter Step.isAccess).length ≤ 1) :
     RaceFree init run :=
-  fun i j => noRace_of_length_le_one _ h i j
+  raceFree_of_accesses h
 
 /-- Without a declared budget every run meets its budgets. -/
 theorem budgetsMet_none {init : State} {run : Run} : BudgetsMet (fun _ => none) init run := by

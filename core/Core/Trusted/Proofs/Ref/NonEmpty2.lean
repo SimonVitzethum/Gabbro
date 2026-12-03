@@ -108,27 +108,7 @@ theorem refSatisfyingRunAll :
         · rfl
         · intro hwrite
           rfl
-  · have hes : (init.after steps).events = [ev] := by rfl
-    intro i j hRace
-    rcases hRace with ⟨a, b, ha, hb, hconf, hatom, hnot1, hnot2⟩
-    rw [hes] at ha hb
-    cases i with
-    | zero =>
-        cases j with
-        | zero =>
-            change some ev = some a at ha
-            change some ev = some b at hb
-            cases ha
-            cases hb
-            simp only [Conflict] at hconf
-            rcases hconf with ⟨_, hctx, _⟩
-            exact hctx rfl
-        | succ j =>
-            change none = some b at hb
-            cases hb
-    | succ i =>
-        change none = some a at ha
-        cases ha
+  · exact raceFree_of_accesses (Nat.le_of_ble_eq_true rfl)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
