@@ -77,13 +77,6 @@ theorem apply_ended {s : State} {c : Ctx} (r : Step) (h : s.ended c = true) :
     · exact h
   | _ => exact h
 
-theorem apply_asked {s : State} {q : Nat} (r : Step) (h : q ∈ s.asked) : q ∈ (Step.apply s r).asked := by
-  cases r with
-  | ask a qid =>
-    show q ∈ s.asked ++ [qid]
-    exact List.mem_append_left _ h
-  | _ => exact h
-
 /-- The event at an index of the reading is the reading of the step at that index. -/
 theorem reading_at {s₀ : State} {run : Run} {k : Nat} {e : Ev} (h : (readRun s₀ [] run)[k]? = some e) :
     ∃ hk : k < run.length, e = readStep (s₀.after (run.take k)) (readRun s₀ [] (run.take k)) run[k] := by

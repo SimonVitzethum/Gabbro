@@ -17,10 +17,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- Whether a step takes or releases the lock `l`. -/
+/-- Whether a step takes or releases the lock `l`; a crash releases every lock. -/
 def isLockOp (l : Lock) : Step → Bool
   | .lockAcquire _ l' _ => Nat.beq l' l
   | .lockRelease _ l' => Nat.beq l' l
+  | .crash => true
   | _ => false
 
 theorem isLockOp_acq (c : Ctx) (l : Lock) (rank : Nat) : isLockOp l (.lockAcquire c l rank) = true :=
@@ -39,6 +40,7 @@ theorem apply_locks_other {l : Lock} (s : State) (r : Step) (h : isLockOp l r = 
     have hne : l ≠ l' := fun he => by subst he; rw [isLockOp_rel] at h; cases h
     show (if l = l' then _ else s.locks l) = _
     rw [if_neg hne]
+  | crash => cases h
   | _ => rfl
 
 theorem apply_acquire_locks (s : State) (c : Ctx) (l : Lock) (rank : Nat) :
@@ -53,7 +55,7 @@ theorem apply_release_locks (s : State) (c : Ctx) (l : Lock) :
 
 /-- A lock operation on `l` takes or releases `l`. -/
 theorem isLockOp_true {l : Lock} {r : Step} (h : isLockOp l r = true) :
-    (∃ c rank, r = .lockAcquire c l rank) ∨ ∃ c, r = .lockRelease c l := by
+    (∃ c rank, r = .lockAcquire c l rank) ∨ (∃ c, r = .lockRelease c l) ∨ r = .crash := by
   cases r with
   | lockAcquire c l' rank =>
     have he : l' = l := Nat.eq_of_beq_eq_true h
@@ -62,7 +64,8 @@ theorem isLockOp_true {l : Lock} {r : Step} (h : isLockOp l r = true) :
   | lockRelease c l' =>
     have he : l' = l := Nat.eq_of_beq_eq_true h
     subst he
-    exact Or.inr ⟨c, rfl⟩
+    exact Or.inr (Or.inl ⟨c, rfl⟩)
+  | crash => exact Or.inr (Or.inr rfl)
   | _ => cases h
 
 /-- The holder of a lock does not change over steps that do not touch it. -/
@@ -103,11 +106,13 @@ theorem holder_origin (dom : Ctx → Domain) (run : Run) (l : Lock) :
         exact hop
       · exact hnone k hk h1 (by omega)
     | true =>
-      rcases isLockOp_true hop with ⟨c', rank', hr⟩ | ⟨c', hr⟩
+      rcases isLockOp_true hop with ⟨c', rank', hr⟩ | ⟨c', hr⟩ | hr
       · rw [hr, apply_acquire_locks] at h
         cases h
         exact ⟨n, by omega, by rw [List.getElem?_eq_getElem hnl, hr], fun k hk h1 h2 => absurd h2 (by omega)⟩
       · rw [hr, apply_release_locks] at h
+        cases h
+      · rw [hr] at h
         cases h
 
 /-- Of the indices below `j` from `t` on with a property, there is a last one. -/
@@ -218,9 +223,22 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
       rw [Option.some.inj hj] at hdj
       exact hdj.2
     rw [hstable, after_succ _ run ht'l] at hfree
-    rcases isLockOp_true hop' with ⟨ca, ra, hra⟩ | ⟨cr, hrr⟩
+    rcases isLockOp_true hop' with ⟨ca, ra, hra⟩ | ⟨cr, hrr⟩ | hcr
     · rw [hra, apply_acquire_locks] at hfree
       cases hfree
+    rotate_left
+    · -- the last operation on `l` before `j` is a crash at `t'`, after `t` and before `j`
+      have htt : t < t' := by
+        rcases Nat.eq_or_lt_of_le htt' with heq | hlt
+        · subst heq
+          rw [List.getElem?_eq_getElem htl, hcr] at ht
+          cases ht
+        · exact hlt
+      have hec := reading_at_step (s₀ := State.empty dom) (by rw [List.getElem?_eq_getElem ht'l, hcr] :
+        run[t']? = some .crash)
+      have het := reading_at_step (s₀ := State.empty dom) ht
+      have hej := reading_at_step (s₀ := State.empty dom) hj
+      exact Hb.trans (hb_to_crash htt (by rw [het]; rfl) hec) (hb_from_crash ht'j hec (by rw [hej]; rfl))
     · -- the last operation on `l` before `j` is a release at `t'`, handed over to `j`
       have hhand : Hb (Execution.ofList (readRun (State.empty dom) [] run) domB) t' j := by
         have het' := reading_at_step (s₀ := State.empty dom) (by rw [List.getElem?_eq_getElem ht'l, hrr] :
@@ -267,15 +285,17 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
           exact Hb.po ⟨hat', _, _, hea, het', rfl⟩
         exact Hb.trans (Hb.trans hta' hpo) hhand
 
-/-- Of two acquisitions of one lock in the reading, the first holder releases it in between. -/
+/-- Of two acquisitions of one lock in the reading, the first holder releases it in between, or a crash lies
+    between them. -/
 theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom) run)
     (domB : Ctx → Nat) : LockExclusive (Execution.ofList (readRun (State.empty dom) [] run) domB) := by
   have one : ∀ i j c c' l r r', i < j →
       (readRun (State.empty dom) [] run)[i]? = some (.lockAcquire c l r) →
       (readRun (State.empty dom) [] run)[j]? = some (.lockAcquire c' l r') →
-      ∃ t, (Execution.ofList (readRun (State.empty dom) [] run) domB).event t = some (.lockRelease c l) ∧
+      (∃ t, (Execution.ofList (readRun (State.empty dom) [] run) domB).event t = some (.lockRelease c l) ∧
         Hb (Execution.ofList (readRun (State.empty dom) [] run) domB) i t ∧
-        Hb (Execution.ofList (readRun (State.empty dom) [] run) domB) t j := by
+        Hb (Execution.ofList (readRun (State.empty dom) [] run) domB) t j) ∨
+      (Execution.ofList (readRun (State.empty dom) [] run) domB).CrashBetween i j := by
     intro i j c c' l r r' hij hi hj
     obtain ⟨hil, hei⟩ := reading_at hi
     obtain ⟨hjl, hej⟩ := reading_at hj
@@ -313,7 +333,7 @@ theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDisc
           | true => exact absurd ⟨hk, hb⟩ (hfirst k (by omega) (by omega)))
       rwa [show i + 1 + (t1 - (i + 1)) = t1 by omega, hheld] at this
     have hd1 := allSteps_at hld ht1l
-    rcases isLockOp_true hop1 with ⟨ca, ra, hra⟩ | ⟨cr, hrr⟩
+    rcases isLockOp_true hop1 with ⟨ca, ra, hra⟩ | ⟨cr, hrr⟩ | hcr
     · rw [hra] at hd1
       rw [hd1.2] at hat1
       cases hat1
@@ -323,12 +343,20 @@ theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDisc
       cases hh
       have hrel : run[t1]? = some (.lockRelease c l) := by rw [List.getElem?_eq_getElem ht1l, hrr]
       have het1 := reading_at_step (s₀ := State.empty dom) hrel
-      refine ⟨t1, het1, Hb.po ⟨hit1, _, _, hi, het1, rfl⟩, ?_⟩
+      refine Or.inl ⟨t1, het1, Hb.po ⟨hit1, _, _, hi, het1, rfl⟩, ?_⟩
       exact release_before_acquire hld l domB (j + 1) j (by omega) t1 c c' r' (by omega) hrel
         (by rw [List.getElem?_eq_getElem hjl, hrj])
+    · have hec := reading_at_step (s₀ := State.empty dom) (by rw [List.getElem?_eq_getElem ht1l, hcr] :
+        run[t1]? = some .crash)
+      exact Or.inr ⟨t1, hec, hb_to_crash hit1 (by rw [hi]; rfl) hec,
+        hb_from_crash (by omega) hec (by rw [hj]; rfl)⟩
   intro i j c c' l r r' hi hj hne
   rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-  · exact Or.inl (one i j c c' l r r' hlt hi hj)
-  · exact Or.inr (one j i c' c l r' r hlt hj hi)
+  · rcases one i j c c' l r r' hlt hi hj with h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inr (Or.inl h))
+  · rcases one j i c' c l r' r hlt hj hi with h | h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr (Or.inr h))
 
 end Gabbro.Core.AB

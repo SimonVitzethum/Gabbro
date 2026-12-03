@@ -29,7 +29,7 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   ⟨reading_disjoint dom hg.memorySafe, reading_freshGen _ run dom,
     reading_readsFrom horig hg.memorySafe (reading_hb_forward horig hg),
     reading_coherent hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
-    reading_lockExclusive hg.lockDiscipline dom, reading_asked horig,
+    reading_lockExclusive hg.lockDiscipline dom, reading_asked horig (reading_hb_forward horig hg),
     reading_fresh hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
     reading_crashTotal _ dom⟩
 

@@ -18,11 +18,13 @@ open Gabbro.Core.Axiomatic
 /-- What B's `take` needs at the next event `n` of `c`, from the newest answers A finds. -/
 def TakeFacts (evs : List Ev) (domB : Ctx → Nat) (c : Ctx) (τ n : Nat) (newest : Nat → Option Msg) : Prop :=
   ∀ q, (∀ m, newest q = some m → ∃ j, j < τ ∧ evs[j]? = some (.recv c (toMessage m)) ∧ m.qid = q ∧
-      Hb (Execution.ofList evs domB) j n ∧
+      (∀ k, j < k → k < τ → evs[k]? ≠ some .crash) ∧
+      Hb (Execution.ofList evs domB) j n ∧ ¬ (Execution.ofList evs domB).CrashBetween j n ∧
       ∀ j' msg', (Execution.ofList evs domB).event j' = some (.recv c msg') → msg'.qid = q →
-        Hb (Execution.ofList evs domB) j' n → j' = j ∨ Hb (Execution.ofList evs domB) j' j) ∧
+        Hb (Execution.ofList evs domB) j' n → ¬ (Execution.ofList evs domB).CrashBetween j' n →
+        j' = j ∨ Hb (Execution.ofList evs domB) j' j) ∧
     (newest q = none → ∀ j msg, (Execution.ofList evs domB).event j = some (.recv c msg) → msg.qid = q →
-      ¬ Hb (Execution.ofList evs domB) j n)
+      Hb (Execution.ofList evs domB) j n → (Execution.ofList evs domB).CrashBetween j n)
 
 theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {l' : Ctl}
     {evs : List Ev} {domB : Ctx → Nat} {τ n : Nat} {t : TCtl}
@@ -46,10 +48,10 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Inst
       refine ⟨_, Silent.takeNone m q (fun j msg he hq hb => hnone hn j msg he (by rw [hrel.reg]; exact hq) hb), ?_⟩
       exact hrel.take m none none (Or.inl ⟨rfl, rfl⟩)
     | some m0 =>
-      obtain ⟨j, hj, hev, hq, hb, hmax⟩ := hsome m0 hn
-      refine ⟨_, Silent.take m q j (toMessage m0) hev (by rw [← hrel.reg]; exact hq) hb
-        (fun j' msg' he hq' hb' => hmax j' msg' he (by rw [hrel.reg]; exact hq') hb'), ?_⟩
-      exact hrel.take m (some m0) (some (j, toMessage m0)) (Or.inr ⟨m0, j, rfl, rfl, hj, hev⟩)
+      obtain ⟨j, hj, hev, hq, hnc, hb, hncb, hmax⟩ := hsome m0 hn
+      refine ⟨_, Silent.take m q j (toMessage m0) hev (by rw [← hrel.reg]; exact hq) hb hncb
+        (fun j' msg' he hq' hb' hnc' => hmax j' msg' he (by rw [hrel.reg]; exact hq') hb' hnc'), ?_⟩
+      exact hrel.take m (some m0) (some (j, toMessage m0)) (Or.inr ⟨m0, j, rfl, rfl, hj, hev, hnc⟩)
   | pick k i =>
     cases hp : (s.held c)[l.reg i]? with
     | none => exact ⟨_, Silent.pickNone k i, hrel.withCap k noCap⟩

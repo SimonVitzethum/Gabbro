@@ -200,9 +200,13 @@ theorem occursLockDiscipline : LockDiscipline occursX := by
   · intro i c l hev
     obtain ⟨rfl, rfl, rfl⟩ := uniqLockRelease i c l hev
     unfold Execution.HoldsLock
-    refine ⟨32, 5, ?_, ?_, ?_⟩
+    refine ⟨32, 5, ?_, ?_, ?_, ?_⟩
     · exact ⟨by decide, _, _, rfl, rfl, rfl⟩
     · rfl
+    · rintro ⟨k, hk, hb, _⟩
+      have hk0 := uniqCrash k hk
+      subst hk0
+      exact absurd (occursHbForward 32 0 hb) (by decide)
     · intro t h1 h2 hcon
       obtain ⟨rfl, _, _⟩ := uniqLockRelease t 0 0 hcon
       obtain ⟨hlt2, _⟩ := h2

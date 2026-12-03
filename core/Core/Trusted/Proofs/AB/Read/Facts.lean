@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Reading
+public import Core.Trusted.Reading
 public import Core.Trusted.Proofs.Code.Time
 
 /-

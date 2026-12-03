@@ -37,6 +37,13 @@ theorem crash_ofList {r : (Nat → Nat) → Bool} (evs : List Ev) (dom0 : Ref.Ct
   have hall := List.all_eq_true.mp h _ hmem
   cases hall
 
+/-- In an event list without a crash no crash lies between two events. -/
+theorem noCrashBetween_ofList {evs : List Ev} {dom0 : Ref.Ctx → Nat} (h : (evs.all fun e => !e.isCrash) = true)
+    {a b : Nat} : ¬ (Execution.ofList evs dom0).CrashBetween a b := by
+  rintro ⟨k, hk, _, _⟩
+  have hall := List.all_eq_true.mp h _ (List.mem_of_getElem? hk)
+  cases hall
+
 /-- The event acquires a lock. -/
 def Ev.isAcquire : Ev → Bool
   | .lockAcquire .. => true

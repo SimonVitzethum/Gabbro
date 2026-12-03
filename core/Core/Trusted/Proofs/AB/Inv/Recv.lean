@@ -21,13 +21,16 @@ def stepRecv : Step → List (Ctx × Msg)
   | .recv c m => [(c, m)]
   | _ => []
 
-theorem apply_received (s : State) (r : Step) : (Step.apply s r).received = s.received ++ stepRecv r := by
-  cases r <;> first | rfl | exact (List.append_nil _).symm
+theorem apply_received (s : State) (r : Step) (hr : r ≠ .crash) :
+    (Step.apply s r).received = s.received ++ stepRecv r := by
+  cases r with
+  | crash => exact absurd rfl hr
+  | _ => first | rfl | exact (List.append_nil _).symm
 
 theorem newest_recv_match (s : State) (c : Ctx) (m : Msg) (q : Nat) (hq : m.qid = q) :
     newestReceived (Step.apply s (.recv c m)) c q = some m := by
   unfold newestReceived
-  rw [apply_received, List.filter_append]
+  rw [apply_received _ _ (fun h => by cases h), List.filter_append]
   have hf : List.filter (fun p : Ctx × Msg => decide (p.1 = c ∧ p.2.qid = q)) (stepRecv (.recv c m)) = [(c, m)] := by
     show List.filter (fun p : Ctx × Msg => decide (p.1 = c ∧ p.2.qid = q)) [(c, m)] = [(c, m)]
     have hd : decide ((c, m).1 = c ∧ (c, m).2.qid = q) = true := decide_eq_true ⟨rfl, hq⟩
@@ -36,10 +39,11 @@ theorem newest_recv_match (s : State) (c : Ctx) (m : Msg) (q : Nat) (hq : m.qid 
   rw [hf, List.getLast?_concat]
   rfl
 
-theorem newest_other (s : State) (r : Step) (c : Ctx) (q : Nat) (h : ∀ m, r = .recv c m → m.qid ≠ q) :
+theorem newest_other (s : State) (r : Step) (hr : r ≠ .crash) (c : Ctx) (q : Nat)
+    (h : ∀ m, r = .recv c m → m.qid ≠ q) :
     newestReceived (Step.apply s r) c q = newestReceived s c q := by
   unfold newestReceived
-  rw [apply_received, List.filter_append]
+  rw [apply_received _ _ hr, List.filter_append]
   have hf : List.filter (fun p : Ctx × Msg => decide (p.1 = c ∧ p.2.qid = q)) (stepRecv r) = [] := by
     cases r with
     | recv c0 m0 =>
@@ -53,13 +57,16 @@ theorem newest_other (s : State) (r : Step) (c : Ctx) (q : Nat) (h : ∀ m, r = 
     | _ => rfl
   rw [hf, List.append_nil]
 
-/-- What the newest receipt says about the answer steps before `τ`. -/
-def RecvFacts (run : Run) (τ : Nat) (c : Ctx) (q : Nat) : Option Msg → Prop
-  | none => ∀ j m', j < τ → run[j]? = some (.recv c m') → m'.qid ≠ q
-  | some m => m.qid = q ∧ ∃ j, j < τ ∧ run[j]? = some (.recv c m) ∧
-      ∀ j' m', j' < τ → run[j']? = some (.recv c m') → m'.qid = q → j' ≤ j
+/-- No crash step lies strictly between the indices `j` and `τ` of the run. -/
+def NoCrashIn' (run : Run) (j τ : Nat) : Prop := ∀ k, j < k → k < τ → run[k]? ≠ some .crash
 
-/-- The newest receipt A finds is the last answer step to the context with the question. -/
+/-- What the newest receipt says about the answer steps before `τ`: answers before the last crash are forgotten. -/
+def RecvFacts (run : Run) (τ : Nat) (c : Ctx) (q : Nat) : Option Msg → Prop
+  | none => ∀ j m', j < τ → run[j]? = some (.recv c m') → m'.qid = q → ¬ NoCrashIn' run j τ
+  | some m => m.qid = q ∧ ∃ j, j < τ ∧ run[j]? = some (.recv c m) ∧ NoCrashIn' run j τ ∧
+      ∀ j' m', j' < τ → run[j']? = some (.recv c m') → m'.qid = q → NoCrashIn' run j' τ → j' ≤ j
+
+/-- The newest receipt A finds is the last answer step to the context with the question since the last crash. -/
 theorem recv_facts (dom : Ctx → Domain) (run : Run) :
     ∀ τ, τ ≤ run.length → ∀ c q, RecvFacts run τ c q (newestReceived ((State.empty dom).after (run.take τ)) c q) := by
   intro τ
@@ -69,38 +76,59 @@ theorem recv_facts (dom : Ctx → Domain) (run : Run) :
     intro hτ c q
     have hl : τ < run.length := by omega
     rw [after_succ _ run hl]
+    by_cases hcr : run[τ] = .crash
+    · rw [hcr]
+      intro j m' hj hrj _ hno
+      have hjτ : j < τ := by
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hj with h | h
+        · exact h
+        · subst h
+          rw [List.getElem?_eq_getElem hl, hcr] at hrj
+          cases hrj
+      exact hno τ hjτ (Nat.lt_succ_self τ) (by rw [List.getElem?_eq_getElem hl, hcr])
+    have hnc : run[τ]? ≠ some .crash := by
+      rw [List.getElem?_eq_getElem hl]
+      exact fun h => hcr (Option.some.inj h)
     by_cases hm : ∃ m0, run[τ] = .recv c m0 ∧ m0.qid = q
     · obtain ⟨m0, hr, hq⟩ := hm
       rw [hr, newest_recv_match _ c m0 q hq]
-      refine ⟨hq, τ, by omega, by rw [List.getElem?_eq_getElem hl, hr], fun j' m' hj' _ _ => by omega⟩
+      exact ⟨hq, τ, by omega, by rw [List.getElem?_eq_getElem hl, hr], fun k h1 h2 => absurd h2 (by omega),
+        fun j' m' hj' _ _ _ => by omega⟩
     · have hno : ∀ m, run[τ] = .recv c m → m.qid ≠ q := fun m hr hq => hm ⟨m, hr, hq⟩
-      rw [newest_other _ _ c q hno]
+      rw [newest_other _ _ hcr c q hno]
       have hold := ih (by omega) c q
       have hτr : ∀ m', run[τ]? = some (.recv c m') → m'.qid ≠ q := by
         intro m' h
         rw [List.getElem?_eq_getElem hl] at h
         exact hno m' (Option.some.inj h)
+      have hext : ∀ j, NoCrashIn' run j τ → NoCrashIn' run j (τ + 1) := by
+        intro j h k h1 h2
+        rcases Nat.lt_succ_iff_lt_or_eq.mp h2 with h2 | h2
+        · exact h k h1 h2
+        · rw [h2]
+          exact hnc
+      have hshr : ∀ j, NoCrashIn' run j (τ + 1) → NoCrashIn' run j τ := fun j h k h1 h2 => h k h1 (by omega)
       cases hn : newestReceived ((State.empty dom).after (run.take τ)) c q with
       | none =>
         rw [hn] at hold
-        intro j m' hj h
+        intro j m' hj h hq hnoc
         by_cases hjτ : j = τ
         · subst hjτ
-          exact hτr m' h
-        · exact hold j m' (by omega) h
+          exact hτr m' h hq
+        · exact hold j m' (by omega) h hq (hshr j hnoc)
       | some m =>
         rw [hn] at hold
-        obtain ⟨hq, j, hj, hrj, hmax⟩ := hold
-        refine ⟨hq, j, by omega, hrj, fun j' m' hj' h hq' => ?_⟩
+        obtain ⟨hq, j, hj, hrj, hnj, hmax⟩ := hold
+        refine ⟨hq, j, by omega, hrj, hext j hnj, fun j' m' hj' h hq' hn' => ?_⟩
         by_cases hjτ : j' = τ
         · subst hjτ
           exact absurd hq' (hτr m' h)
-        · exact hmax j' m' (by omega) h hq'
+        · exact hmax j' m' (by omega) h hq' (hshr j' hn')
 
 /-- An answer the context received is found among the events read so far. -/
 theorem answerIndex_some {evs : List Ev} {c : Ctx} {m : Msg} {j : Nat}
     (hj : evs[j]? = some (.recv c (toMessage m))) :
-    ∃ k, answerIndex evs c m = some k ∧ evs[k]? = some (.recv c (toMessage m)) := by
+    ∃ k, answerIndex evs c m = some k ∧ evs[k]? = some (.recv c (toMessage m)) ∧ j ≤ k := by
   cases h : answerIndex evs c m with
   | none =>
     exfalso
@@ -113,9 +141,19 @@ theorem answerIndex_some {evs : List Ev} {c : Ctx} {m : Msg} {j : Nat}
     rw [decide_eq_true rfl, decide_eq_true rfl]
     rfl
   | some k =>
+    have hjl : j < evs.length := (List.getElem?_eq_some_iff.mp hj).1
+    have hmax := (lastWhere_some (h : lastWhere evs.length _ = some k)).2.2
+    have hjk : j ≤ k := by
+      apply Nat.le_of_not_lt
+      intro hkj
+      have := hmax j hkj hjl
+      rw [hj] at this
+      dsimp only at this
+      rw [decide_eq_true rfl, decide_eq_true rfl] at this
+      cases this
     unfold answerIndex at h
     have hp := List.find?_some h
-    refine ⟨k, rfl, ?_⟩
+    refine ⟨k, rfl, ?_, hjk⟩
     cases hk : evs[k]? with
     | none =>
       rw [hk] at hp

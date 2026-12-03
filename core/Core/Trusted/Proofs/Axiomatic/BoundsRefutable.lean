@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Axiomatic.OfEvents
+public import Core.Trusted.Proofs.Axiomatic.Required
 
 /-
   The memory limit of machine B is not decoration: one live cell of one word in a domain whose limit is
@@ -81,7 +82,7 @@ theorem holdWithin_refutable : ∃ x holdLimit, ¬ HoldWithin x holdLimit := by
     intro k hk
     rw [List.mem_singleton] at hk
     subst hk
-    refine ⟨⟨_, rfl, rfl⟩, ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl⟩, fun j hj1 hj2 => ?_⟩
+    refine ⟨⟨_, rfl, rfl⟩, ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl⟩, noCrashBetween_ofList rfl, fun j hj1 hj2 => ?_⟩
     obtain ⟨h1, _⟩ := hj1
     obtain ⟨h2, _⟩ := hj2
     omega)

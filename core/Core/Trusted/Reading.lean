@@ -7,7 +7,7 @@ public import Core.Trusted.Axiomatic.OfEvents
 /-
   The reading of a run of machine A as a run of machine B, and the statement that B does not admit too
   little: every run of A that keeps A's guarantees, crashes included, read event by event, is an execution of
-  B of the same code. The reading is not trusted; it exists only for this statement. A step becomes the event
+  B of the same code. The reading is part of the trusted base: the goal names it. A step becomes the event
   of the same kind; an allocation gets the generation and the owner A gives it; a read names the latest
   update of its word that still holds (every crash since kept it); an effect authorised by an answer names the B index of the newest receipt of that answer by
   its context; a nonce is read with its value.

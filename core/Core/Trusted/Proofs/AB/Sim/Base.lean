@@ -17,10 +17,11 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-- A message register of A and of B agree: both empty, or B holds the answer A holds with the index of a
-    receipt of it by `c` before `τ`. -/
+    receipt of it by `c` before `τ` with no crash since. -/
 def MsgRel (evs : List Ev) (c : Ctx) (τ : Nat) (am : Option Msg) (bm : Option (Nat × Message)) : Prop :=
   (am = none ∧ bm = none) ∨
-    ∃ msg j, am = some msg ∧ bm = some (j, toMessage msg) ∧ j < τ ∧ evs[j]? = some (.recv c (toMessage msg))
+    ∃ msg j, am = some msg ∧ bm = some (j, toMessage msg) ∧ j < τ ∧ evs[j]? = some (.recv c (toMessage msg)) ∧
+      ∀ k, j < k → k < τ → evs[k]? ≠ some .crash
 
 /-- A's control `l` of context `c` and B's control `t` agree at the point `τ` of the reading `evs`. -/
 structure CtlRel (evs : List Ev) (c : Ctx) (τ : Nat) (l : Ctl) (t : TCtl) : Prop where
@@ -31,11 +32,14 @@ structure CtlRel (evs : List Ev) (c : Ctx) (τ : Nat) (l : Ctl) (t : TCtl) : Pro
   msg : ∀ m, MsgRel evs c τ (l.msg m) (t.msg m)
 
 theorem CtlRel.mono {evs : List Ev} {c : Ctx} {τ τ' : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
-    (hle : τ ≤ τ') : CtlRel evs c τ' l t := by
+    (hle : τ ≤ τ') (hnc : ∀ k, τ ≤ k → k < τ' → evs[k]? ≠ some .crash) : CtlRel evs c τ' l t := by
   refine ⟨h.pc, h.reg, h.lab, h.cap, fun m => ?_⟩
-  rcases h.msg m with hn | ⟨msg, j, h1, h2, h3, h4⟩
+  rcases h.msg m with hn | ⟨msg, j, h1, h2, h3, h4, h5⟩
   · exact Or.inl hn
-  · exact Or.inr ⟨msg, j, h1, h2, by omega, h4⟩
+  · refine Or.inr ⟨msg, j, h1, h2, by omega, h4, fun k hk1 hk2 => ?_⟩
+    by_cases hkt : k < τ
+    · exact h5 k hk1 hkt
+    · exact hnc k (by omega) hk2
 
 theorem CtlRel.next {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l.next t.next :=
@@ -78,8 +82,8 @@ theorem CtlRel.take {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h
 
 theorem toHandle_noCap : toHandle noCap = noHandle := rfl
 
-theorem ctlRel_init (evs : List Ev) (code : Code) (c : Ctx) :
-    CtlRel evs c 0 (Ctl.init code c) (TCtl.init code c) :=
+theorem ctlRel_init (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) :
+    CtlRel evs c τ (Ctl.init code c) (TCtl.init code c) :=
   ⟨rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩⟩
 
 theorem toCellKind_kindOf (k : Nat) : toCellKind (kindOf k) = cellKindOf k := by
@@ -91,12 +95,13 @@ theorem toCellKind_kindOf (k : Nat) : toCellKind (kindOf k) = cellKindOf k := by
 /-- The answer index the reading gives an authorising message is one B accepts. -/
 theorem authIdx_of {evs pre : List Ev} {domB : Ctx → Nat} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} {e : Ev}
     (hrel : CtlRel evs c τ l t) (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ)
-    (hτ : evs[τ]? = some e) (hctx : e.ctx = c) (a : Option Reg) :
+    (hτ : evs[τ]? = some e) (hctx : e.ctx = c) (hb : ∀ i j, Hb (Execution.ofList evs domB) i j → i < j)
+    (a : Option Reg) :
     AuthIdx (Execution.ofList evs domB) c τ t a ((a.bind l.msg).bind (answerIndex pre c)) := by
   cases a with
   | none => rfl
   | some m =>
-    rcases hrel.msg m with ⟨h1, h2⟩ | ⟨msg, j, h1, h2, hj, hev⟩
+    rcases hrel.msg m with ⟨h1, h2⟩ | ⟨msg, j, h1, h2, hj, hev, hnc⟩
     · unfold AuthIdx
       rw [Option.bind_some, Option.bind_some, h2, h1]
       rfl
@@ -104,12 +109,16 @@ theorem authIdx_of {evs pre : List Ev} {domB : Ctx → Nat} {c : Ctx} {τ : Nat}
       rw [Option.bind_some, Option.bind_some, h2, h1]
       dsimp only
       have hprej : pre[j]? = some (.recv c (toMessage msg)) := by rw [hpre j hj]; exact hev
-      obtain ⟨k, hk, hpk⟩ := answerIndex_some hprej
+      obtain ⟨k, hk, hpk, hjk⟩ := answerIndex_some hprej
       have hkl : k < τ := by
         have := (List.getElem?_eq_some_iff.mp hpk).1
         omega
       have hek : evs[k]? = some (.recv c (toMessage msg)) := by rw [← hpre k hkl]; exact hpk
       rw [Option.bind_some, hk]
-      exact ⟨k, rfl, hek, Hb.po ⟨hkl, _, _, hek, hτ, hctx.symm⟩⟩
+      refine ⟨k, rfl, hek, Hb.po ⟨hkl, _, _, hek, hτ, hctx.symm⟩, ?_⟩
+      rintro ⟨k', hk', h1', h2'⟩
+      have := hb k k' h1'
+      have := hb k' τ h2'
+      exact hnc k' (by omega) (by omega) hk'
 
 end Gabbro.Core.AB

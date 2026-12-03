@@ -202,20 +202,6 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
     | _ =>
       exact Or.inr (zeroes_of_in hpre hu (by rw [he]; exact h))
 
-/-- Every event of the reading happens before a later crash. -/
-theorem hb_to_crash {i k : Nat} (hik : i < k) (hi : (R[i]?).isSome = true) (hk : R[k]? = some .crash) :
-    Hb (Execution.ofList R dom) i k := by
-  cases he : R[i]? with
-  | none => rw [he] at hi; cases hi
-  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hik, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, he⟩, hk⟩)))⟩))
-
-/-- A crash of the reading happens before every later event. -/
-theorem hb_from_crash {k j : Nat} (hkj : k < j) (hk : R[k]? = some .crash) (hj : (R[j]?).isSome = true) :
-    Hb (Execution.ofList R dom) k j := by
-  cases he : R[j]? with
-  | none => rw [he] at hj; cases hj
-  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hk, e, he⟩))))))⟩))
-
 /-- An event of context `c` happens before a later event `c` follows: one of its own or a crash. -/
 theorem hb_to_mine {c : Ctx} {j n : Nat} {e e' : Ev} (hjn : j < n) (hj : R[j]? = some e) (hc : e.ctx = c)
     (hn : R[n]? = some e') (hm : Mine c e') : Hb (Execution.ofList R dom) j n := by

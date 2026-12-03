@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Axiomatic.NoRf
+public import Core.Trusted.Proofs.Axiomatic.Required
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
@@ -185,8 +186,11 @@ theorem xEx_const : ConstTime xEx 0 := by
 /-- The exclusion run violates mutual exclusion: neither acquisition is released. -/
 theorem xEx_viol : ¬ LockExclusive xEx := by
   intro h
-  rcases h 0 1 0 1 7 1 1 rfl rfl (by decide) with ⟨t, ht, _⟩ | ⟨t, ht, _⟩ <;>
-    rcases xEx_cases t _ ht with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  rcases h 0 1 0 1 7 1 1 rfl rfl (by decide) with ⟨t, ht, _⟩ | ⟨t, ht, _⟩ | hcb | hcb
+  · rcases xEx_cases t _ ht with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xEx_cases t _ ht with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · exact noCrashBetween_ofList rfl hcb
+  · exact noCrashBetween_ofList rfl hcb
 
 /-- Mutual exclusion is independent: the exclusion run satisfies every other guarantee. -/
 theorem lockExclusive_independent : ∃ x d budget recover,

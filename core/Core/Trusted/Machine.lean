@@ -111,7 +111,8 @@ inductive Step where
   | require (c : Ctx) (p : Nat)
   /-- Make the current contents of the cell of `via` durable for the writes of the context. -/
   | persist (c : Ctx) (via : Cap)
-  /-- A crash: every cell falls back to its durable contents. -/
+  /-- A crash: every cell falls back to its durable contents, every lock is free, every context is back in the
+      domain it started in, and every question and answer is forgotten. -/
   | crash
   /-- The context reaches a point where a declared clause must hold; `holds` is its value, which the
       fixed meaning of the `assert` instruction computes from the context's register, never the model. -/
@@ -147,6 +148,9 @@ structure State where
   acquiredAt : Lock → Nat := fun _ => 0
   /-- The cells whose handle was ever shared: more than one context may access them. -/
   sharedCells : List Loc := []
+  /-- The domain each context starts in: its domain at the start, or the one its last spawn names. A crash
+      puts every context back into it. -/
+  startDom : Ctx → Domain := fun _ => 0
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
@@ -166,6 +170,7 @@ def State.empty (dom : Ctx → Domain) : State where
   unpersisted := []
   received := []
   written := []
+  startDom := dom
 
 /-- The duration a step charges to the domain of its context; steps without a duration charge zero. -/
 def Step.dur : Step → Nat
@@ -213,7 +218,7 @@ def Step.apply (s : State) : Step → State
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined })
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) }
   | .endCtx c => { s with ended := upd s.ended c true }
-  | .spawn _ c' d => { s with dom := upd s.dom c' d, started := upd s.started c' true }
+  | .spawn _ c' d => { s with dom := upd s.dom c' d, started := upd s.started c' true, startDom := upd s.startDom c' d }
   | .join .. => s
   | .switchDomain c d => { s with dom := upd s.dom c d }
   | .clockRead .. => s
@@ -248,7 +253,14 @@ def Step.apply (s : State) : Step → State
       { s with
         durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then s.word l else s.durable l
         unpersisted := s.unpersisted.filter fun w => !decide (w.1 = c ∧ via.loc ≤ w.2 ∧ w.2 < via.loc + size) }
-  | .crash => { s with word := s.durable }
+  | .crash =>
+      { s with
+        word := s.durable
+        locks := fun _ => none
+        dom := s.startDom
+        asked := []
+        answered := []
+        received := [] }
   | .clause .. => s
   | .share _ d cap => { s with held := upd s.held d (cap :: s.held d), sharedCells := cap.loc :: s.sharedCells }
 
