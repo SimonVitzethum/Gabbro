@@ -88,7 +88,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     have hE := Emits.send (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t) qid payload label channel released auth ((auth.bind l.msg).bind (answerIndex pre c))
       (authIdx_of hrel E.hpre E.hlen hτ rfl E.hb auth)
-    rw [← hrel.reg, ← hrel.lab] at hE
+    rw [← hrel.reg, ← hrel.lab, ← hrel.rel] at hE
     exact hE
   | ask qid =>
     refine ⟨t.next, ?_, hnext⟩
@@ -170,8 +170,9 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     obtain ⟨⟨_, ca, hca, _, hga⟩, ⟨_, cb, hcb, _, hgb⟩⟩ := hms
     have hla := hrel.cap a ▸ E.cl (l.cap a) ca hca hga
     have hlb := hrel.cap b ▸ E.cl (l.cap b) cb hcb hgb
-    refine ⟨(t.put r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
-      (joinLabel (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next, ?_, (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
+    refine ⟨(t.putRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
+      (joinLabel (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next, ?_,
+      (hrel.setRel _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.ctEq (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t) r a b (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0) (cellLabel s (l.cap a))
       (cellLabel s (l.cap b)) hla hlb

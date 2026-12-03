@@ -30,10 +30,11 @@ structure CtlRel (evs : List Ev) (c : Ctx) (τ : Nat) (l : Ctl) (t : TCtl) : Pro
   lab : l.lab = t.lab
   cap : ∀ k, toHandle (l.cap k) = t.cap k
   msg : ∀ m, MsgRel evs c τ (l.msg m) (t.msg m)
+  rel : l.rel = t.rel
 
 theorem CtlRel.mono {evs : List Ev} {c : Ctx} {τ τ' : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (hle : τ ≤ τ') (hnc : ∀ k, τ ≤ k → k < τ' → evs[k]? ≠ some .crash) : CtlRel evs c τ' l t := by
-  refine ⟨h.pc, h.reg, h.lab, h.cap, fun m => ?_⟩
+  refine ⟨h.pc, h.reg, h.lab, h.cap, fun m => ?_, h.rel⟩
   rcases h.msg m with hn | ⟨msg, j, h1, h2, h3, h4, h5⟩
   · exact Or.inl hn
   · refine Or.inr ⟨msg, j, h1, h2, by omega, h4, fun k hk1 hk2 => ?_⟩
@@ -43,26 +44,37 @@ theorem CtlRel.mono {evs : List Ev} {c : Ctx} {τ τ' : Nat} {l : Ctl} {t : TCtl
 
 theorem CtlRel.next {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l.next t.next :=
-  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, h.msg⟩
+  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, h.msg, h.rel⟩
 
 theorem CtlRel.set {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (r : Reg) (v lb : Nat) : CtlRel evs c τ (l.set r v lb) (t.put r v lb) := by
-  refine ⟨h.pc, ?_, ?_, h.cap, h.msg⟩
+  refine ⟨h.pc, ?_, ?_, h.cap, h.msg, ?_⟩
   · funext q
     show (if q = r then v else l.reg q) = (if q = r then v else t.reg q)
     rw [h.reg]
   · funext q
     show (if q = r then lb else l.lab q) = (if q = r then lb else t.lab q)
     rw [h.lab]
+  · funext q
+    show (if q = r then false else l.rel q) = (if q = r then false else t.rel q)
+    rw [h.rel]
+
+theorem CtlRel.setRel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (r : Reg) (v lb : Nat) : CtlRel evs c τ (l.setRel r v lb) (t.putRel r v lb) := by
+  have hs := h.set r v lb
+  refine ⟨hs.pc, hs.reg, hs.lab, hs.cap, hs.msg, ?_⟩
+  funext q
+  show (if q = r then true else l.rel q) = (if q = r then true else t.rel q)
+  rw [h.rel]
 
 theorem CtlRel.jump {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (k : Nat) : CtlRel evs c τ { l with pc := k } { t with pc := k } :=
-  ⟨rfl, h.reg, h.lab, h.cap, h.msg⟩
+  ⟨rfl, h.reg, h.lab, h.cap, h.msg, h.rel⟩
 
 theorem CtlRel.withCap {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (k : Reg) (cap : Cap) :
     CtlRel evs c τ (l.withCap k cap) { t with cap := fun r => if r = k then toHandle cap else t.cap r, pc := t.pc + 1 } := by
-  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, fun r => ?_, h.msg⟩
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, fun r => ?_, h.msg, h.rel⟩
   show toHandle (if r = k then cap else l.cap r) = (if r = k then toHandle cap else t.cap r)
   split
   · rfl
@@ -72,7 +84,7 @@ theorem CtlRel.take {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h
     (m : Reg) (am : Option Msg) (bm : Option (Nat × Message)) (hm : MsgRel evs c τ am bm) :
     CtlRel evs c τ { l with msg := upd l.msg m am, pc := l.pc + 1 }
       { t with msg := fun r => if r = m then bm else t.msg r, pc := t.pc + 1 } := by
-  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, fun r => ?_⟩
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, fun r => ?_, h.rel⟩
   show MsgRel evs c τ (if r = m then am else l.msg r) (if r = m then bm else t.msg r)
   by_cases hr : r = m
   · rw [if_pos hr, if_pos hr]
@@ -84,7 +96,7 @@ theorem toHandle_noCap : toHandle noCap = noHandle := rfl
 
 theorem ctlRel_init (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) :
     CtlRel evs c τ (Ctl.init code c) (TCtl.init code c) :=
-  ⟨rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩⟩
+  ⟨rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
 
 theorem toCellKind_kindOf (k : Nat) : toCellKind (kindOf k) = cellKindOf k := by
   match k with

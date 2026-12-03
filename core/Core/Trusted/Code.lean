@@ -35,19 +35,27 @@ structure Ctl where
   cap : Reg → Cap
   msg : Reg → Option Msg
   lab : Reg → Nat
+  /-- The number register holds the direct result of a release function (a hash, a comparison in constant
+      time): only such a value may leave as a declared release. -/
+  rel : Reg → Bool
 
 /-- The handle an empty handle register holds; it names no allocation. -/
 def noCap : Cap := { loc := 0, gen := 0, write := false }
 
 /-- The control of context `c` at its entry. -/
 def Ctl.init (code : Code) (c : Ctx) : Ctl :=
-  { pc := code.entry c, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0 }
+  { pc := code.entry c, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0,
+    rel := fun _ => false }
 
 /-- Continue at the next address. -/
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
 
-/-- Set a register to a value of label `lb`. -/
-def Ctl.set (l : Ctl) (r : Reg) (v lb : Nat) : Ctl := { l with reg := upd l.reg r v, lab := upd l.lab r lb }
+/-- Set a register to a value of label `lb`; it is no result of a release function. -/
+def Ctl.set (l : Ctl) (r : Reg) (v lb : Nat) : Ctl :=
+  { l with reg := upd l.reg r v, lab := upd l.lab r lb, rel := upd l.rel r false }
+
+/-- Set a register to the result `v` of a release function, of label `lb`. -/
+def Ctl.setRel (l : Ctl) (r : Reg) (v lb : Nat) : Ctl := { l.set r v lb with rel := upd l.rel r true }
 
 /-- The label of the cell a handle names (zero when it names none). -/
 def cellLabel (s : State) (cap : Cap) : Nat := (s.cells cap.loc).elim 0 Cell.label
@@ -115,7 +123,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | fence (order : Order) : Exec hw s c l d (.fence order) (some (.fence c order)) l.next
   | send (qid : Reg) (payload : Reg) (label : Nat) (channel : Nat) (released : Bool) (auth : Option Reg) :
       Exec hw s c l d (.send qid payload label channel released auth)
-        (some (.send c ⟨l.reg qid, joinLabel label (l.lab payload), l.reg payload⟩ channel released (auth.bind l.msg))) l.next
+        (some (.send c ⟨l.reg qid, joinLabel label (l.lab payload), l.reg payload⟩ channel (released && l.rel payload)
+          (auth.bind l.msg))) l.next
   | ask (qid : Reg) : Exec hw s c l d (.ask qid) (some (.ask c (l.reg qid))) l.next
   | take (m : Reg) (qid : Reg) :
       Exec hw s c l d (.take m qid) none { l with msg := upd l.msg m (newestReceived s c (l.reg qid)), pc := l.pc + 1 }
@@ -134,7 +143,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | clock (r : Reg) (v : Nat) : (hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c)) →
       Exec hw s c l d (.clock r) (some (.clockRead c v)) (l.set r v 0).next
   | hash (r : Reg) (a : Reg) (b : Reg) :
-      Exec hw s c l d (.hash r a b) none (l.set r (hw.hash (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
+      Exec hw s c l d (.hash r a b) none (l.setRel r (hw.hash (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) :
       Exec hw s c l d (.crypto key nonce purpose algo)
         (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (algo.bind l.msg) d)) l.next
@@ -145,7 +154,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | unlock (lk : Nat) : Exec hw s c l d (.unlock lk) (some (.lockRelease c lk)) l.next
   | ctEq (r : Reg) (a : Reg) (b : Reg) :
       Exec hw s c l d (.ctEq r a b) (some (.ctEq c (l.cap a) (l.cap b) d))
-        (l.set r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
+        (l.setRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
           (joinLabel (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next
   | mark (p : Nat) : Exec hw s c l d (.mark p) (some (.mark c p)) l.next
   | require (p : Nat) : Exec hw s c l d (.require p) (some (.require c p)) l.next

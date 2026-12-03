@@ -71,7 +71,9 @@ theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         split
         · rfl
         · exact hrel.cap k,
-      hrel.msg⟩
+      hrel.msg,
+      by funext q; show (if q = r then false else (u.ctl c).rel q) = (if q = r then false else t.rel q)
+         rw [hrel.rel]⟩
   · exact Or.inl ⟨t, hup, Or.inr hdone⟩
   · exact Or.inr ⟨by rw [href]; exact he, τs, t, hlt, hup, hins, hev', hst⟩
 

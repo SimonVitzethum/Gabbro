@@ -88,7 +88,8 @@ open Classical in
 noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (ℓ : Nat) : Option Ev → Option Obs
   | some (.send c m ch rel _) =>
-    if outside c = false ∧ Flows ch ℓ ∧ ¬ (rel = true ∧ release c ch = true) then some (.sent c ch m.qid m.payload)
+    if outside c = false ∧ Flows ch ℓ then
+      some (.sent c ch m.qid (if rel = true ∧ release c ch = true then 0 else m.payload))
     else none
   | some (.ask c q) => if outside c = false then some (.asked c q) else none
   | some (.access h e _ _) =>
