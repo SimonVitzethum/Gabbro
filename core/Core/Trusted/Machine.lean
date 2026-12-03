@@ -115,7 +115,8 @@ inductive Step where
   /-- Make the current contents of the cell of `via` durable for the writes of the context. -/
   | persist (c : Ctx) (via : Cap)
   /-- A crash: every cell falls back to its durable contents, every lock is free, every context is back in the
-      domain it started in, and every question and answer is forgotten. -/
+      domain it started in, every question and answer is forgotten, and only context `0` counts as started:
+      every other context runs again once it is spawned again (it ran once per start). -/
   | crash
   /-- The context reaches a point where a declared clause must hold; `holds` is its value, which the
       fixed meaning of the `assert` instruction computes from the context's register, never the model. -/
@@ -285,6 +286,7 @@ def Step.apply (s : State) : Step → State
         serving := s.nextTicket
         ticket := fun _ _ => none
         dom := s.startDom
+        started := fun c => decide (c = 0)
         asked := []
         answered := []
         received := []

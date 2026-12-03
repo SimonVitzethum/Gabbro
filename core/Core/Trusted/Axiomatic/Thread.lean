@@ -310,7 +310,7 @@ structure Runtime (x : Execution) : Prop where
 
 /-- `x` is an execution of the code `code` in B under the durations `dur`, with outside parties `outside`
     and starting domains `dom0`: every context of the program follows the code from its entry, again after
-    every crash (a context other than 0 acts only after a spawn of it), outside parties write, a confined
+    every crash (a context other than 0 acts only after a spawn of it since the last crash), outside parties write, a confined
     one (`conf`) only through writable handles it holds, inside the cell and to a slot of its layout, an
     unconfined one any word, the memory has faults only when the hardware has them, and the runtime holds. -/
 def ExecutionOf (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat) (outside conf : Ctx → Bool)
@@ -321,7 +321,8 @@ def ExecutionOf (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Na
   (∀ i, x.event i = some .crash → crashes = true) ∧ (mca = true → x.MultiCopyAtomic outside) ∧
   ∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code dur hashf glitches c (TCtl.init code c) evs ∧
-      (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧
+      (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
+        ¬ x.CrashBetween s p.1)) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (conf c = true → x.Holds c h p.1 ∧ h.write = true ∧
         ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧

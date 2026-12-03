@@ -45,7 +45,7 @@ theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
     rw [hrel] at hr
     cases hr
   · exact h.1
-  · obtain ⟨c, c', d, e, hi, hj, hctx⟩ := h
+  · obtain ⟨c, c', d, e, hi, hj, hctx, _⟩ := h
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqSpawn i c c' d hi
     have hj26 := ctx1Idx j e hj hctx
     omega

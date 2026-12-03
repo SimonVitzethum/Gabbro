@@ -7,7 +7,8 @@ public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 /-
   The reading of a code run that keeps A's guarantees is a well-formed run of B: every synchronisation edge of
   the reading goes forward in the list. A read names an earlier event; a spawned
-  context acts only after its spawn, because a context of the program runs once (confinement) and no outside
+  context acts only after its spawn in the same start, because a context of the program is spawned once per
+  start (confinement) and a crash leaves only context 0 started and no outside
   party is started; a join of a context comes after its end, because a context ends once and is joined only
   once it has ended. Every other edge is a hand-over, which goes forward by construction.
 -/
@@ -57,7 +58,7 @@ theorem readStep_ctx {s : State} {evs : List Ev} {r : Step} (hf : faithfulAt s r
   | access c via ev authBy dur => exact hf.1
   | _ => rfl
 
-theorem apply_started {s : State} {c : Ctx} (r : Step) (h : s.started c = true) :
+theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : s.started c = true) :
     (Step.apply s r).started c = true := by
   cases r with
   | spawn a c' d =>
@@ -65,7 +66,49 @@ theorem apply_started {s : State} {c : Ctx} (r : Step) (h : s.started c = true) 
     split
     · rfl
     · exact h
+  | crash => exact absurd rfl hr
   | _ => exact h
+
+theorem apply_started_zero (s : State) (r : Step) (h : s.started 0 = true) : (Step.apply s r).started 0 = true := by
+  cases r with
+  | spawn a c' d =>
+    show (if (0 : Ctx) = c' then true else s.started 0) = true
+    split
+    · rfl
+    · exact h
+  | crash => rfl
+  | _ => exact h
+
+theorem after_take_succ_fw (s₀ : State) (run : Run) {n : Nat} (hn : n < run.length) :
+    s₀.after (run.take (n + 1)) = Step.apply (s₀.after (run.take n)) run[n] := by
+  rw [List.take_succ, List.getElem?_eq_getElem hn, Option.toList_some]
+  show List.foldl Step.apply s₀ (run.take n ++ [run[n]]) = _
+  rw [List.foldl_append]
+  rfl
+
+/-- A context started at `a` is still started at `b`, or a crash lies between. -/
+theorem started_until {s₀ : State} {run : Run} {c : Ctx} {a : Nat} (ha : (s₀.after (run.take a)).started c = true) :
+    ∀ b, a ≤ b → b ≤ run.length →
+      (s₀.after (run.take b)).started c = true ∨ ∃ k, a ≤ k ∧ k < b ∧ run[k]? = some .crash := by
+  intro b
+  induction b with
+  | zero =>
+    intro hab _
+    have h0 : a = 0 := by omega
+    subst h0
+    exact Or.inl ha
+  | succ b ih =>
+    intro hab hb
+    rcases Nat.eq_or_lt_of_le hab with heq | hlt
+    · rw [← heq]
+      exact Or.inl ha
+    · have hbl : b < run.length := by omega
+      rcases ih (by omega) (by omega) with hs | ⟨k, h1, h2, h3⟩
+      · rw [after_take_succ_fw s₀ run hbl]
+        by_cases hr : run[b] = .crash
+        · exact Or.inr ⟨b, by omega, by omega, by rw [List.getElem?_eq_getElem hbl, hr]⟩
+        · exact Or.inl (apply_started _ hr hs)
+      · exact Or.inr ⟨k, h1, by omega, h3⟩
 
 theorem apply_ended {s : State} {c : Ctx} (r : Step) (h : s.ended c = true) :
     (Step.apply s r).ended c = true := by
@@ -120,7 +163,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     (hconf : Confinement s₀ run) (hout : OutsideCleared decl s₀ run) (hf : Faithful s₀ run) :
     ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom) i j → i < j := by
   intro i j hsw
-  rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf⟩ | hh | ⟨c, c', d, e, hi, hj, hctx⟩ |
+  rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf⟩ | hh | ⟨c, c', d, e, hi, hj, hctx, hnocr⟩ |
     ⟨c, c', hi, hj⟩
   · have hj' : (readRun s₀ [] run)[j]? = some (.access h2 e2 a2 d2) := hj
     obtain ⟨hk, he⟩ := reading_at hj'
@@ -140,23 +183,33 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     have hnout : decl.outside c' = false := houti
     have hctxj : run[j].ctx = c' := by
       rw [← hctx, hej, readStep_ctx (allSteps_at hf hkj)]
-    have hcj : (s₀.after (run.take j)).started c' = true ∨ decl.outside c' = true := by
-      by_cases hcr : run[j] = .crash ∨ ∃ l v, run[j] = .fault l v
-      · have hc0 : c' = 0 := by
-          rcases hcr with h | ⟨l, v, h⟩ <;> rw [h] at hctxj <;> exact hctxj.symm
-        rw [hc0]
-        exact Or.inl (after_take_mono (Q := fun s => s.started 0 = true) (fun s r h => apply_started r h)
-          s₀ run (Nat.zero_le j) h0)
-      · have hcj := origin_ctx (allSteps_at horig hkj) (fun h => hcr (Or.inl h))
-          (fun l v h => hcr (Or.inr ⟨l, v, h⟩))
-        rwa [hctxj] at hcj
+    have h0i : (s₀.after (run.take i)).started 0 = true :=
+      after_take_mono (Q := fun s => s.started 0 = true) (fun s r h => apply_started_zero s r h) s₀ run (Nat.zero_le i) h0
+    have hc'0 : c' ≠ 0 := fun h => by rw [h, h0i] at hnot; cases hnot
+    have hncr : run[j] ≠ .crash := fun h => hc'0 (by rw [← hctxj, h]; rfl)
+    have hcj := origin_ctx (allSteps_at horig hkj) hncr (fun l v h => hc'0 (by rw [← hctxj, h]; rfl))
+    rw [hctxj] at hcj
     apply Nat.lt_of_not_le
     intro hji
     rcases hcj with hs | ho
-    · have hsi := after_take_mono (Q := fun s => s.started c' = true) (fun s r h => apply_started r h)
-        s₀ run hji hs
-      rw [hnot] at hsi
-      cases hsi
+    · rcases Nat.eq_or_lt_of_le hji with heq | hlt
+      · subst heq
+        rw [hnot] at hs
+        cases hs
+      · rcases started_until hs i (Nat.le_of_lt hlt) (Nat.le_of_lt hki) with hs' | ⟨k, hk1, hk2, hk3⟩
+        · rw [hnot] at hs'
+          cases hs'
+        · have hkl : k < run.length := by omega
+          have hjk : j ≠ k := fun h => by
+            subst h
+            rw [List.getElem?_eq_getElem hkl] at hk3
+            exact hncr (Option.some.inj hk3)
+          have hrk : run[k] = .crash := Option.some.inj ((List.getElem?_eq_getElem hkl).symm.trans hk3)
+          have hkR : (readRun s₀ [] run)[k]? = some .crash := by
+            rw [readRun_get s₀ run k hkl, hrk]
+            rfl
+          exact hnocr ⟨k, hkR, ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, hj'⟩, hkR⟩)))⟩,
+            ⟨hk2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkR, _, hi'⟩)))))))⟩⟩
     · rw [hnout] at ho
       cases ho
   · have hi' : (readRun s₀ [] run)[i]? = some (.endCtx c') := hi
