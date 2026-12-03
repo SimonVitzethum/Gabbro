@@ -102,7 +102,7 @@ def ProgStep (s : State) : Step → Prop
 def Origin (decl : Decl) (hw : Hw) (s : State) (r : Step) : Prop :=
   (∃ c, s.started c = true ∧ s.ended c = false ∧ decl.outside c = false ∧ r.ctx = c ∧ ProgStep s r ∧
     ∀ l v, r ≠ .fault l v) ∨
-  OutsideStep decl hw.confined hw.faults s r
+  OutsideStep decl hw.confined hw.faults hw.crashes s r
 
 theorem exec_progStep {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
     (h : Exec hw s c l d i (some r) l') : ProgStep s r := by
