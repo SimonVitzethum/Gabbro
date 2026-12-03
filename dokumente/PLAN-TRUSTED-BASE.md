@@ -275,7 +275,22 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    value comes from the outside or is otherwise unknown ahead of time (an answer, a word an outside party
    wrote, a measured duration); the elaboration of `M₀` and the compiler insert no other check, and a
    property the checker cannot decide ahead of time is refused, not checked at run time.
-28. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+28. **Devices complete, configured right, DMA for every program.** Done: besides the devices of the plans,
+   the trusted base holds the standard device classes (real-time clock, watchdog, GPIO, I2C, SPI, USB
+   xHCI, SATA AHCI, SD/MMC, virtio block and net, CAN, audio, display scan-out, sensors) and architecture
+   rows for Arm (SMMUv3, GIC and ITS, generic timer, PSCI, SCMI, RME, MPAM, PMU, debug), RISC-V (IOMMU,
+   PLIC, APLIC, IMSIC, ACLINT, SBI, PMP/ePMP, WorldGuard, Zkr, HPM) and x86 (VT-d, AMD-Vi, IOAPIC, local
+   APIC, HPET, ACPI PM, RDRAND, TDX/SEV-SNP). A device without a row stays an outside party, confined by
+   its IOMMU row. Misconfigured constants of a standard device are corrected before the device is placed
+   (`DeviceParams.normalize`); the elaboration of `M₀` and the compiler correct every further
+   misconfiguration of a standard device they can decide (register order, queue sizes, alignment) instead
+   of refusing the program, and refuse only what no correction can repair. DMA needs no kernel: any
+   program may declare a DMA engine and lend it the cells to copy (`share`); the engine keeps authority and
+   uses only the handles it is given (`dmaProgram_keepsAuthority`, its profile), so it reaches no other
+   cell. A program under a host uses a device of the host the same way through the host's IOMMU row.
+   A crash restarts every context that had started, an over-approximation of a reboot: every guarantee
+   then holds for more runs, not fewer.
+29. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
