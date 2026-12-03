@@ -12,6 +12,12 @@ module
 
 namespace Gabbro.Core.Ref
 
+/-- Data of label `a` may flow to label `b`: the compartments of `a` (its bits) are among those of `b`. -/
+abbrev Flows (a b : Nat) : Prop := a &&& b = a
+
+/-- The label of data computed from data of labels `a` and `b`: all compartments of both. -/
+def joinLabel (a b : Nat) : Nat := a ||| b
+
 /-- An address. -/
 abbrev Loc := Nat
 

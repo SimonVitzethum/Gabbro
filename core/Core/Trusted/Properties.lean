@@ -88,8 +88,8 @@ def RaceFree (init : State) (steps : Run) : Prop :=
 /-- No cell reaches an outside party above its clearance: a handle granted to an outside party names a
     cell whose label the party may receive; and no outside party is started as a context of the program. -/
 def outsideClearAt (decl : Decl) (s : State) : Step → Prop
-  | .grant _ d cap _ => decl.outside d = true → (s.cells cap.loc).elim 0 Cell.label ≤ decl.clearance d
-  | .share _ d cap => decl.outside d = true → (s.cells cap.loc).elim 0 Cell.label ≤ decl.clearance d
+  | .grant _ d cap _ => decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d)
+  | .share _ d cap => decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d)
   | .spawn _ c' _ => decl.outside c' = false
   | _ => True
 
@@ -139,8 +139,8 @@ def LeakFree (init : State) (steps : Run) : Prop := AllSteps init steps leakFree
 /-- No data flows down: a send respects its channel label unless it is a declared release, and a write
     stores no data of a higher label than the label of its cell. -/
 def noDownFlowAt (s : State) : Step → Prop
-  | .send _ m channel released .. => released = true ∨ m.label ≤ channel
-  | .access _ via ev _ _ => ev.kind.writes = true → ev.label ≤ (s.cells via.loc).elim 0 Cell.label
+  | .send _ m channel released .. => released = true ∨ Flows m.label channel
+  | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label ((s.cells via.loc).elim 0 Cell.label)
   | _ => True
 
 /-- No downward flow in a run: every step satisfies `noDownFlowAt`. -/

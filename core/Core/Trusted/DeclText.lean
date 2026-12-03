@@ -48,6 +48,10 @@ public import Core.Trusted.Platform.Devices
     declare recover A or A ...     the durable contents satisfy one of the atoms
                                    (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold
 
+  Labels, clearances, levels and channels are sets of compartments, one per bit (`Flows`): a party or
+  domain of label `N` sees exactly the channels and data whose compartments are among those of `N`. A
+  channel is named by its label, so two endpoints are told apart by a compartment each (a network channel
+  `2`, a log channel `4`), and parties with disjoint compartments see nothing of each other.
   A later declaration of the same item replaces an earlier one. What a program does not declare stays
   undeclared: no budget, no limit, no outside party, domain zero, no row, recovery always admitted, no
   release, every domain at level zero, not deterministic.

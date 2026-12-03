@@ -86,7 +86,7 @@ def Ctl.addr (l : Ctl) (k off : Reg) : Loc := (l.cap k).loc + l.reg off
     instruction. -/
 inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step → Ctl → Prop where
   | const (r : Reg) (n : Nat) : Exec hw s c l d (.const r n) none (l.set r n 0).next
-  | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec hw s c l d (.arith o r a b) none (l.set r (o.eval (l.reg a) (l.reg b)) (max (l.lab a) (l.lab b))).next
+  | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec hw s c l d (.arith o r a b) none (l.set r (o.eval (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
   | jump (t : Nat) : Exec hw s c l d (.jump t) none { l with pc := t }
   | branchTaken (r : Reg) (t : Nat) : l.reg r ≠ 0 → Exec hw s c l d (.branch r t) none { l with pc := t }
   | branchNext (r : Reg) (t : Nat) : l.reg r = 0 → Exec hw s c l d (.branch r t) none l.next
@@ -101,21 +101,21 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       Exec hw s c l d (.load r k off order ty width)
         (some (.access c (l.cap k) ⟨c, .read, l.addr k off, order, s.word (l.addr k off),
           readsFrom s (l.addr k off), width, ty, 0⟩ none d))
-        (l.set r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next
+        (l.set r (s.word (l.addr k off)) (joinLabel (cellLabel s (l.cap k)) (l.lab off))).next
   | store (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) (auth : Option Reg) :
       Exec hw s c l d (.store k off v order ty width auth)
-        (some (.access c (l.cap k) ⟨c, .write, l.addr k off, order, l.reg v, none, width, ty, max (l.lab v) (l.lab off)⟩
+        (some (.access c (l.cap k) ⟨c, .write, l.addr k off, order, l.reg v, none, width, ty, joinLabel (l.lab v) (l.lab off)⟩
           (auth.bind l.msg) d))
         l.next
   | swap (r : Reg) (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) :
       Exec hw s c l d (.swap r k off v order ty width)
         (some (.access c (l.cap k) ⟨c, .rmw, l.addr k off, order, l.reg v, readsFrom s (l.addr k off),
-          width, ty, max (l.lab v) (l.lab off)⟩ none d))
-        (l.set r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next
+          width, ty, joinLabel (l.lab v) (l.lab off)⟩ none d))
+        (l.set r (s.word (l.addr k off)) (joinLabel (cellLabel s (l.cap k)) (l.lab off))).next
   | fence (order : Order) : Exec hw s c l d (.fence order) (some (.fence c order)) l.next
   | send (qid : Reg) (payload : Reg) (label : Nat) (channel : Nat) (released : Bool) (auth : Option Reg) :
       Exec hw s c l d (.send qid payload label channel released auth)
-        (some (.send c ⟨l.reg qid, max label (l.lab payload), l.reg payload⟩ channel released (auth.bind l.msg))) l.next
+        (some (.send c ⟨l.reg qid, joinLabel label (l.lab payload), l.reg payload⟩ channel released (auth.bind l.msg))) l.next
   | ask (qid : Reg) : Exec hw s c l d (.ask qid) (some (.ask c (l.reg qid))) l.next
   | take (m : Reg) (qid : Reg) :
       Exec hw s c l d (.take m qid) none { l with msg := upd l.msg m (newestReceived s c (l.reg qid)), pc := l.pc + 1 }
@@ -134,7 +134,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | clock (r : Reg) (v : Nat) : (hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c)) →
       Exec hw s c l d (.clock r) (some (.clockRead c v)) (l.set r v 0).next
   | hash (r : Reg) (a : Reg) (b : Reg) :
-      Exec hw s c l d (.hash r a b) none (l.set r (hw.hash (l.reg a) (l.reg b)) (max (l.lab a) (l.lab b))).next
+      Exec hw s c l d (.hash r a b) none (l.set r (hw.hash (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) :
       Exec hw s c l d (.crypto key nonce purpose algo)
         (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (algo.bind l.msg) d)) l.next
@@ -146,7 +146,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | ctEq (r : Reg) (a : Reg) (b : Reg) :
       Exec hw s c l d (.ctEq r a b) (some (.ctEq c (l.cap a) (l.cap b) d))
         (l.set r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
-          (max (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next
+          (joinLabel (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next
   | mark (p : Nat) : Exec hw s c l d (.mark p) (some (.mark c p)) l.next
   | require (p : Nat) : Exec hw s c l d (.require p) (some (.require c p)) l.next
   | assert (r : Reg) : Exec hw s c l d (.assert r) (some (.clause c (decide (l.reg r ≠ 0)))) l.next

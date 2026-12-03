@@ -51,7 +51,7 @@ inductive Input where
 
 /-- The outside party `d` belongs to the observer at level `ℓ`. -/
 def Observer (outside : Ctx → Bool) (clearance : Ctx → Nat) (ℓ d : Nat) : Prop :=
-  outside d = true ∧ clearance d ≤ ℓ
+  outside d = true ∧ Flows (clearance d) ℓ
 
 /-- The observer at level `ℓ` can read the cell `(base, gen)`: one of its parties is unconfined, or holds a
     handle to that cell at some event. -/
@@ -70,7 +70,7 @@ def Execution.ReadableLoc (x : Execution) (outside conf : Ctx → Bool) (clearan
 
 /-- The cell of the handle `h` has a label above `ℓ`. -/
 def Execution.CellAbove (x : Execution) (h : Handle) (ℓ : Nat) : Prop :=
-  ∀ lb, x.CellLabel h lb → ℓ < lb
+  ∀ lb, x.CellLabel h lb → ¬ Flows lb ℓ
 
 open Classical in
 /-- The time of event `i` as an observer sees it: the durations of all earlier events (by index), since
@@ -85,7 +85,7 @@ open Classical in
 noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (ℓ : Nat) : Option Ev → Option Obs
   | some (.send c m ch rel _) =>
-    if outside c = false ∧ ch ≤ ℓ ∧ ¬ (rel = true ∧ release c ch = true) then some (.sent c ch m.qid m.payload)
+    if outside c = false ∧ Flows ch ℓ ∧ ¬ (rel = true ∧ release c ch = true) then some (.sent c ch m.qid m.payload)
     else none
   | some (.ask c q) => if outside c = false then some (.asked c q) else none
   | some (.access h e _ _) =>
@@ -122,7 +122,7 @@ noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) 
 open Classical in
 /-- What enters the run from the outside at level `ℓ`, for one event. -/
 noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) : Option Ev → Option Input
-  | some (.recv c m) => if m.label ≤ ℓ then some (.answer c m.qid m.label m.payload) else none
+  | some (.recv c m) => if Flows m.label ℓ then some (.answer c m.qid m.label m.payload) else none
   | some (.access h e _ _) =>
     if outside e.ctx = true ∧ e.kind.writes = true ∧ ¬ x.CellAbove h ℓ then some (.written e.ctx e.loc e.value)
     else none
@@ -137,11 +137,11 @@ noncomputable def Execution.viewOf (x : Execution) (outside : Ctx → Bool) (lev
     Option Obs :=
   match x.event i with
   | some (.access _ e _ _) =>
-    if outside e.ctx = false ∧ e.kind ≠ .write ∧ ∃ d, x.DomainAt e.ctx i d ∧ level d ≤ ℓ then
+    if outside e.ctx = false ∧ e.kind ≠ .write ∧ ∃ d, x.DomainAt e.ctx i d ∧ Flows (level d) ℓ then
       some (.read e.ctx e.loc e.value)
     else none
   | some (.clockRead c v) =>
-    if outside c = false ∧ ∃ d, x.DomainAt c i d ∧ level d ≤ ℓ then some (.clock c v) else none
+    if outside c = false ∧ ∃ d, x.DomainAt c i d ∧ Flows (level d) ℓ then some (.clock c v) else none
   | _ => none
 
 /-- The observations at level `ℓ` with their times, in the order of the events. -/
@@ -158,7 +158,7 @@ noncomputable def Execution.lowInputs (x : Execution) (outside : Ctx → Bool) (
 /-- Every secret at level `ℓ` is zero: the payload of every answer above `ℓ` and the value of every write of
     an outside party into a cell above `ℓ`. -/
 def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) : Prop :=
-  (∀ i c m, x.event i = some (.recv c m) → ℓ < m.label → m.payload = 0) ∧
+  (∀ i c m, x.event i = some (.recv c m) → ¬ Flows m.label ℓ → m.payload = 0) ∧
   (∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = true → e.kind.writes = true →
     x.CellAbove h ℓ → e.value = 0)
 

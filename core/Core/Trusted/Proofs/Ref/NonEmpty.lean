@@ -321,7 +321,7 @@ theorem noDownFlowAt_access {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : 
     (h : ev.label = 0) : noDownFlowAt s (.access c cap ev a d) := by
   intro _
   rw [h]
-  exact Nat.zero_le _
+  exact Nat.zero_and _
 
 theorem refClausesHoldViolated : ∃ init steps, ¬ ClausesHold init steps := by
   let step : Step := .clause 0 false
