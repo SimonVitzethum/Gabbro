@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Decl
+public import Core.Trusted.Platform.Devices
 
 /-
   The declarations of a program, read from its text by the trusted base itself, so that no elaboration
@@ -32,6 +33,10 @@ public import Core.Trusted.Decl
                                    question Q with probability at most P/R
     declare protocol CH S Q T ...  messages sent on channel CH follow the transitions (S, Q, T) from state 0
     declare share D N              a context of domain D advances within N rounds of a bounded-fair scheduler
+    declare device KIND C P ...    context C runs the device KIND (a name of `LibAB.Device`) with the
+                                   constants P (queue base, stride, bit, domain, purpose, point, size, width,
+                                   normal domain, secure domain, in this order; missing ones take defaults)
+    declare devicebase B           the code of the declared devices starts at address B
     declare recover A or A ...     the durable contents satisfy one of the atoms
                                    (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold
 
@@ -80,6 +85,8 @@ inductive DeclLine where
   | guess (q p r k : Nat)
   | protocol (channel : Nat) (transitions : List (Nat × Nat × Nat))
   | share (d : Domain) (n : Nat)
+  | device (d : Gabbro.Core.LibAB.Device) (c : Ctx) (params : List Nat)
+  | deviceBase (b : Nat)
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -115,6 +122,33 @@ def atomsOf : List (List Char) → Option (List RecoverAtom)
       else none
   | _ => none
 
+/-- The device a name in a declaration denotes. -/
+def deviceOfName (w : List Char) : Option Gabbro.Core.LibAB.Device :=
+  (([("dma", .dma),
+    ("uart", .uart),
+    ("nic", .nic),
+    ("block", .block),
+    ("iommu", .iommu),
+    ("mmu", .mmu),
+    ("interruptController", .interruptController),
+    ("timer", .timer),
+    ("power", .power),
+    ("rng", .rng),
+    ("tpm", .tpm),
+    ("persistence", .persistence),
+    ("perfCounter", .perfCounter),
+    ("watch", .watch),
+    ("eccScrubber", .eccScrubber),
+    ("timingFlush", .timingFlush),
+    ("microcode", .microcode),
+    ("vcpu", .vcpu),
+    ("monitor", .monitor),
+    ("commandProcessor", .commandProcessor),
+    ("barrier", .barrier),
+    ("rayTracing", .rayTracing),
+    ("texture", .texture),
+    ("matrix", .matrix)] : List (String × Gabbro.Core.LibAB.Device)).find? fun p => p.1.toList == w).map Prod.snd
+
 /-- Consecutive triples of a list of numbers. -/
 def triplesOf : List Nat → List (Nat × Nat × Nat)
   | a :: b :: c :: rest => (a, b, c) :: triplesOf rest
@@ -128,6 +162,7 @@ def declOfWords : List (List Char) → Option DeclLine
           if k == "consttime".toList then some (.constTime n)
           else if k == "row".toList then some (.row n)
           else if k == "terminates".toList then some (.terminates n)
+          else if k == "devicebase".toList then some (.deviceBase n)
           else if k == "confined".toList then some (.row (4 * n))
           else if k == "isolated".toList then some (.row (4 * n + 1))
           else if k == "partitioned".toList then some (.row (4 * n + 2))
@@ -155,6 +190,14 @@ def declOfWords : List (List Char) → Option DeclLine
       else if k == "random".toList then
         match rest.map natOfChars with
         | some q :: ws => if ws.all Option.isSome && !ws.isEmpty then some (.random q (ws.filterMap id)) else none
+        | _ => none
+      else if k == "device".toList then
+        match rest with
+        | name :: c :: ps =>
+          match deviceOfName name, natOfChars c with
+          | some d, some cn => if ps.all fun w => (natOfChars w).isSome then
+              some (.device d cn (ps.filterMap natOfChars)) else none
+          | _, _ => none
         | _ => none
       else if k == "privacy".toList then
         match rest.map natOfChars with
@@ -233,6 +276,22 @@ def Decl.ofText (text : String) : Decl where
 /-- The domain every context of a program text starts in. -/
 def domainsOfText (text : String) (c : Ctx) : Domain :=
   (declLines text).foldl (fun n d => match d with | .domain c' m => if c' = c then m else n | _ => n) 0
+
+/-- The constants of a declared device, in the order of the declaration. -/
+def paramsOf (ns : List Nat) : Gabbro.Core.LibAB.DeviceParams :=
+  { qbase := ns.getD 0 0, stride := ns.getD 1 1, bit := ns.getD 2 1, dom := ns.getD 3 0, purpose := ns.getD 4 0,
+    point := ns.getD 5 0, size := ns.getD 6 0, width := ns.getD 7 0, normalDom := ns.getD 8 0,
+    secureDom := ns.getD 9 1 }
+
+/-- The devices a program text declares, each with the context that runs it and its constants. -/
+def devicesOfText (text : String) : List (Gabbro.Core.LibAB.Device × Ctx × Gabbro.Core.LibAB.DeviceParams) :=
+  (declLines text).filterMap fun d => match d with
+    | .device dv c ps => some (dv, c, paramsOf ps)
+    | _ => none
+
+/-- The address the code of the declared devices starts at (by default far above any program). -/
+def deviceBaseOfText (text : String) : Nat :=
+  (declLines text).foldl (fun b d => match d with | .deviceBase n => n | _ => b) (2 ^ 40)
 
 /-- The rows of the catalogue a program text selects. -/
 def rowsOfText (text : String) : List Nat :=

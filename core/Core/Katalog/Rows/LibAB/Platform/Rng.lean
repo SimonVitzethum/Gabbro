@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesSoc
 
 /-
   libAB: A random source, as code. Handle 0 is the source cell: word 0 the random value, word 1 the valid flag. Whenever the consumer has
@@ -14,20 +15,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- A random source. -/
-def rngProgram (qbase stride : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 7 qbase, .const 8 stride,
-    .pick 0 0,
-    .load 2 0 1 .acq 0 1,
-    .branch 2 5,
-    .ask 7,
-    .take 0 7,
-    .msgPayload 3 0,
-    .store 0 0 3 .na 0 1 none,
-    .store 0 1 1 .rel 0 1 none,
-    .arith .add 7 7 8,
-    .jump 5 ]
 
 /-- A random source as code; every context running it starts at its first instruction. -/
 def rngCode (qbase stride : Nat) : Code := Code.ofList (rngProgram qbase stride) fun _ => 0

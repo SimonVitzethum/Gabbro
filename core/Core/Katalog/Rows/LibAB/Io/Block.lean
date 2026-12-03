@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesIo
 
 /-
   libAB: A block device with a submission queue (NVMe-like), as code. The device holds two handles: the queue cell (word 0 the number of submitted entries, word 1 the number
@@ -15,33 +16,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- A block device with a submission queue (NVMe-like). -/
-def blockProgram (qbase stride : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 7 qbase, .const 8 stride,
-    .pick 0 0, .pick 1 1,
-    .load 3 0 0 .acq 0 1,
-    .load 4 0 1 .na 0 1,
-    .arith .lt 5 4 3,
-    .branch 5 12,
-    .jump 7,
-    .arith .mul 6 4 2,
-    .arith .add 6 6 2,
-    .load 9 0 6 .na 0 1,
-    .arith .add 10 6 1,
-    .load 11 0 10 .na 0 1,
-    .branch 9 23,
-    .ask 7,
-    .take 0 7,
-    .msgPayload 12 0,
-    .store 1 11 12 .na 0 1 none,
-    .jump 25,
-    .load 12 1 11 .na 0 1,
-    .send 7 12 0 0 false none,
-    .arith .add 7 7 8,
-    .arith .add 4 4 1,
-    .store 0 1 4 .rel 0 1 none,
-    .jump 7 ]
 
 /-- A block device with a submission queue (NVMe-like) as code; every context running it starts at its first instruction. -/
 def blockCode (qbase stride : Nat) : Code := Code.ofList (blockProgram qbase stride) fun _ => 0

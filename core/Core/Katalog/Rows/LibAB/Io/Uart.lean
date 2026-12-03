@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesIo
 
 /-
   libAB: A serial device (16550- or PL011-like), as code. The device holds one handle, its register cell: word 0 the byte to send, word 1 the send flag (the
@@ -17,24 +18,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- A serial device (16550- or PL011-like). -/
-def uartProgram (qbase stride : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 7 qbase, .const 8 stride,
-    .pick 0 0,
-    .load 4 0 1 .acq 0 1,
-    .branch 4 16,
-    .ask 7,
-    .take 0 7,
-    .msgPayload 5 0,
-    .store 0 2 5 .na 0 1 none,
-    .store 0 3 1 .rel 0 1 none,
-    .arith .add 7 7 8,
-    .jump 7,
-    .load 6 0 0 .na 0 1,
-    .send 0 6 0 0 false none,
-    .store 0 1 0 .rel 0 1 none,
-    .jump 7 ]
 
 /-- A serial device (16550- or PL011-like) as code; every context running it starts at its first instruction. -/
 def uartCode (qbase stride : Nat) : Code := Code.ofList (uartProgram qbase stride) fun _ => 0

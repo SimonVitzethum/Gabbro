@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesSoc
 
 /-
   libAB: An interrupt controller, as code. Handles: 0 the controller cell (word 0 the pending lines as bits, word 1 the enabled lines), 1 the
@@ -15,21 +16,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- An interrupt controller. -/
-def interruptControllerProgram : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2,
-    .pick 0 0, .pick 1 1,
-    .load 3 0 0 .acq 0 1,
-    .load 4 0 1 .na 0 1,
-    .arith .land 5 3 4,
-    .branch 5 10,
-    .jump 5,
-    .arith .sub 6 3 5,
-    .store 0 0 6 .rel 0 1 none,
-    .store 1 0 5 .na 0 1 none,
-    .store 1 1 1 .rel 0 1 none,
-    .jump 5 ]
 
 /-- An interrupt controller as code; every context running it starts at its first instruction. -/
 def interruptControllerCode : Code := Code.ofList (interruptControllerProgram) fun _ => 0

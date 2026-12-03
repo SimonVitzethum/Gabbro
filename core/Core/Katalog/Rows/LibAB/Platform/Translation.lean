@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesSoc
 
 /-
   libAB: The translation engine of the IOMMU and the MMU, as code. One engine serves both device address
@@ -23,46 +24,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- The translation engine of the IOMMU and the MMU. -/
-def translationProgram : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 4 4,
-    .pick 0 0, .pick 1 1, .pick 2 2, .pick 4 3,
-    .load 6 0 0 .acq 0 1,
-    .branch 6 12,
-    .jump 9,
-    .load 10 0 3 .na 0 1,
-    .arith .eq 13 10 2,
-    .branch 13 41,
-    .load 7 0 1 .na 0 1,
-    .arith .add 14 7 1,
-    .load 15 4 0 .na 0 1,
-    .arith .eq 13 15 14,
-    .branch 13 23,
-    .load 8 1 7 .na 0 1,
-    .store 4 0 14 .na 0 1 none,
-    .store 4 1 8 .na 0 1 none,
-    .load 8 4 1 .na 0 1,
-    .branch 8 31,
-    .store 2 1 7 .na 0 1 none,
-    .load 12 2 0 .na 0 1,
-    .arith .add 12 12 1,
-    .store 2 0 12 .rel 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 9,
-    .pick 3 8,
-    .load 9 0 2 .na 0 1,
-    .branch 10 37,
-    .load 11 3 9 .na 0 1,
-    .store 0 4 11 .na 0 1 none,
-    .jump 39,
-    .load 11 0 4 .na 0 1,
-    .store 3 9 11 .na 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 9,
-    .store 4 0 0 .na 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 9 ]
 
 /-- The translation engine of the IOMMU and the MMU as code; every context running it starts at its first instruction. -/
 def translationCode : Code := Code.ofList (translationProgram) fun _ => 0

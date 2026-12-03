@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesSoc
 
 /-
   libAB: A power controller that starts cores (PSCI-like), as code. Handle 0 is the request cell: word 0 the request (`1` start a core), word 1 the context of the core to
@@ -13,18 +14,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- A power controller that starts cores (PSCI-like). -/
-def powerProgram (dom : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1,
-    .pick 0 0,
-    .load 2 0 0 .acq 0 1,
-    .branch 2 6,
-    .jump 3,
-    .load 3 0 1 .na 0 1,
-    .spawn 3 dom,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 3 ]
 
 /-- A power controller that starts cores (PSCI-like) as code; every context running it starts at its first instruction. -/
 def powerCode (dom : Nat) : Code := Code.ofList (powerProgram dom) fun _ => 0

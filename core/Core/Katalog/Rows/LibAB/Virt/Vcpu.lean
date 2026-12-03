@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesAccel
 
 /-
   libAB: The entry and exit of a virtual CPU, as code. Handle 0 is the vCPU cell: word 0 the state (`1` run requested, `2` running, `3` exited), word 1 the
@@ -15,21 +16,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- The entry and exit of a virtual CPU. -/
-def vcpuProgram (dom : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 3 3,
-    .pick 0 0,
-    .load 4 0 0 .acq 0 1,
-    .arith .eq 5 4 1,
-    .branch 5 9,
-    .jump 5,
-    .load 6 0 2 .na 0 1,
-    .store 0 0 2 .rel 0 1 none,
-    .spawn 6 dom,
-    .join 6,
-    .store 0 0 3 .rel 0 1 none,
-    .jump 5 ]
 
 /-- The entry and exit of a virtual CPU as code; every context running it starts at its first instruction. -/
 def vcpuCode (dom : Nat) : Code := Code.ofList (vcpuProgram dom) fun _ => 0

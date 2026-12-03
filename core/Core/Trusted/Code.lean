@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Instr
 public import Core.Trusted.Realization
-public import Core.Trusted.Hardware
+public import Core.Trusted.Platform.Hardware
 
 /-
   Machine A executes code. The state of a run is the reference state together with the control of every

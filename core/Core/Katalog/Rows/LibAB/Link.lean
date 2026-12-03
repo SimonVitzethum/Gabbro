@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Instr
+public import Core.Trusted.Platform.Devices
 
 /-
   libAB: what lies around the two base machines, written in their instruction set. Devices (the IOMMU,
@@ -19,22 +19,6 @@ public import Core.Trusted.Instr
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- An instruction moved by `b` addresses: its jump targets move with it. -/
-def Instr.shift (b : Nat) : Instr → Instr
-  | .jump t => .jump (t + b)
-  | .branch r t => .branch r (t + b)
-  | i => i
-
-/-- Code from a list of instructions, with one entry address for every context. -/
-def Code.ofList (is : List Instr) (entry : Ctx → Nat) : Code :=
-  { instr := fun a => is[a]?, entry := entry }
-
-/-- The program `prog` linked with the device code `dev` placed at address `b`; the contexts `isDev`
-    start at their device entry, all others at their program entry. -/
-def link (prog dev : Code) (b : Nat) (isDev : Ctx → Bool) : Code :=
-  { instr := fun a => if a < b then prog.instr a else (dev.instr (a - b)).map (Instr.shift b)
-    entry := fun c => if isDev c then dev.entry c + b else prog.entry c }
 
 /-- Below `b` the linked code is the program. -/
 theorem link_prog {prog dev : Code} {b a : Nat} {isDev : Ctx → Bool} (h : a < b) :

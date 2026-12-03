@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesAccel
 
 /-
   libAB: The secure monitor that switches worlds, as code. Handles: 0 the normal world's call cell (word 0 the call flag, word 1 the argument, word 2 the result),
@@ -16,29 +17,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- The secure monitor that switches worlds. -/
-def monitorProgram (normalDom secureDom : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1,
-    .pick 0 0, .pick 1 1,
-    .const 2 2,
-    .pick 2 2,
-    .load 3 0 0 .acq 0 1,
-    .branch 3 9,
-    .jump 6,
-    .switchDomain secureDom,
-    .load 4 0 1 .na 0 1,
-    .store 2 0 4 .na 0 1 none,
-    .store 1 1 4 .na 0 1 none,
-    .store 1 0 1 .rel 0 1 none,
-    .load 5 1 0 .acq 0 1,
-    .branch 5 14,
-    .load 6 1 2 .na 0 1,
-    .erase 2,
-    .switchDomain normalDom,
-    .store 0 2 6 .na 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 6 ]
 
 /-- The secure monitor that switches worlds as code; every context running it starts at its first instruction. -/
 def monitorCode (normalDom secureDom : Nat) : Code := Code.ofList (monitorProgram normalDom secureDom) fun _ => 0

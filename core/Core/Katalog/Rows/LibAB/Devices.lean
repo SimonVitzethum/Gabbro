@@ -24,6 +24,7 @@ public import Core.Katalog.Rows.LibAB.Accel.Barrier
 public import Core.Katalog.Rows.LibAB.Accel.RayTracing
 public import Core.Katalog.Rows.LibAB.Accel.Texture
 public import Core.Katalog.Rows.LibAB.Accel.Matrix
+public import Core.Trusted.Platform.Devices
 public import Core.Katalog.Rows.LibAB.Drivers.Generic
 
 /-
@@ -39,76 +40,6 @@ public import Core.Katalog.Rows.LibAB.Drivers.Generic
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- The devices of libAB. -/
-inductive Device where
-  | dma
-  | uart
-  | nic
-  | block
-  | iommu
-  | mmu
-  | interruptController
-  | timer
-  | power
-  | rng
-  | tpm
-  | persistence
-  | perfCounter
-  | watch
-  | eccScrubber
-  | timingFlush
-  | microcode
-  | vcpu
-  | monitor
-  | commandProcessor
-  | barrier
-  | rayTracing
-  | texture
-  | matrix
-  deriving DecidableEq
-
-/-- The constants a device's hardware row fixes: question numbers (`qbase`, `stride`), its interrupt line
-    bit, the domain it starts contexts in, the purpose of its key, the point it marks, the size it walks,
-    the width of its texture, and the two domains of the monitor. -/
-structure DeviceParams where
-  qbase : Nat := 0
-  stride : Nat := 1
-  bit : Nat := 1
-  dom : Nat := 0
-  purpose : Nat := 0
-  point : Nat := 0
-  size : Nat := 0
-  width : Nat := 0
-  normalDom : Nat := 0
-  secureDom : Nat := 1
-
-/-- The program of a device under the constants of its row. -/
-def Device.program (p : DeviceParams) : Device → List Instr
-  | .dma => dmaProgram
-  | .uart => uartProgram p.qbase p.stride
-  | .nic => nicProgram p.qbase p.stride
-  | .block => blockProgram p.qbase p.stride
-  | .iommu => translationProgram
-  | .mmu => translationProgram
-  | .interruptController => interruptControllerProgram
-  | .timer => timerProgram p.bit
-  | .power => powerProgram p.dom
-  | .rng => rngProgram p.qbase p.stride
-  | .tpm => tpmProgram p.purpose
-  | .persistence => persistenceProgram
-  | .perfCounter => perfCounterProgram p.bit
-  | .watch => watchProgram p.bit
-  | .eccScrubber => eccScrubberProgram p.size
-  | .timingFlush => timingFlushProgram p.point
-  | .microcode => microcodeProgram p.purpose
-  | .vcpu => vcpuProgram p.dom
-  | .monitor => monitorProgram p.normalDom p.secureDom
-  | .commandProcessor => commandProcessorProgram p.dom
-  | .barrier => barrierProgram
-  | .rayTracing => rayTracingProgram
-  | .texture => textureProgram p.width
-  | .matrix => matrixProgram
 
 /-- A device as code. -/
 def Device.code (p : DeviceParams) (d : Device) : Code := Code.ofList (d.program p) fun _ => 0
