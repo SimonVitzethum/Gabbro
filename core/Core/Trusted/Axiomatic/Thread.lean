@@ -162,6 +162,7 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
         (.crypto c (t.cap key) nv purpose ai (dur (.crypto key nonce purpose algo))) t.next
   | wrap (key dest : Reg) : Emits x dur c i t (.wrap key dest) (.wrap c (t.cap key) (t.reg dest)) t.next
   | lock (l rank : Nat) : Emits x dur c i t (.lock l rank) (.lockAcquire c l rank) t.next
+  | lockWait (l rank : Nat) : Emits x dur c i t (.lock l rank) (.lockWait c l) t
   | unlock (l : Nat) : Emits x dur c i t (.unlock l) (.lockRelease c l) t.next
   | ctEq (r a b : Reg) (v la lb : Nat) :
       x.CellLabel (t.cap a) la → x.CellLabel (t.cap b) lb →
@@ -209,7 +210,8 @@ def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop
 
 /-- The runtime of the language as part of an execution: allocations are fresh in range and generation,
     a read returns an update that may still hold and sees none that certainly holds after it, a lock has
-    one holder, answers answer questions asked since the last crash, and a crash is ordered with every event. -/
+    one holder, answers answer questions asked since the last crash, a crash is ordered with every event, the
+    waits for one lock are ordered, and a lock goes to its waiters in the order they came. -/
 structure Runtime (x : Execution) : Prop where
   disjoint : Disjoint x
   freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂, a ≠ b →
@@ -224,6 +226,11 @@ structure Runtime (x : Execution) : Prop where
   fresh : ∀ j h e a d, x.event j = some (.access h e a d) → e.kind ≠ .write → e.rf = none →
     ∀ u, x.Updates u e.loc → Hb x u j → ¬ x.SurelySurvives u e.loc j
   crashTotal : ∀ k i, x.event k = some .crash → i < x.size → i ≠ k → Hb x i k ∨ Hb x k i
+  waitsOrdered : ∀ i j c c' l, x.event i = some (.lockWait c l) → x.event j = some (.lockWait c' l) → i ≠ j →
+    Hb x i j ∨ Hb x j i
+  lockFifo : ∀ w₁ w₂ a₂ c₁ c₂ l r₂, x.event w₁ = some (.lockWait c₁ l) → x.event w₂ = some (.lockWait c₂ l) →
+    c₁ ≠ c₂ → Hb x w₁ w₂ → x.event a₂ = some (.lockAcquire c₂ l r₂) → Hb x w₂ a₂ → ¬ x.CrashBetween w₁ a₂ →
+    ∃ a₁ r₁, x.event a₁ = some (.lockAcquire c₁ l r₁) ∧ Hb x w₁ a₁ ∧ Hb x a₁ a₂
 
 /-- `x` is an execution of the code `code` in B under the durations `dur`, with outside parties `outside`
     and starting domains `dom0`: every context of the program follows the code from its entry, again after

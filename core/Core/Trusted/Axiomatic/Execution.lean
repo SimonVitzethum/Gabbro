@@ -66,7 +66,8 @@ structure Execution.WellFormed (x : Execution) : Prop where
     (∃ c d h e, x.event i = some (.share c d h) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ c h d, x.event i = some (.free c h d)) ∧ ∃ c b s g o l k p d ly, x.event j = some (.alloc c b s g o l k p d ly)) ∨
     (∃ c q c' m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c' m) ∧ m.qid = q) ∨
-    (x.event i = some .crash ∧ ∃ e, x.event j = some e)
+    (x.event i = some .crash ∧ ∃ e, x.event j = some e) ∨
+    (∃ c c' l, x.event i = some (.lockWait c l) ∧ x.event j = some (.lockWait c' l))
   hbIrrefl : ∀ i, ¬ Hb x i i
 
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/

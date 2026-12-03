@@ -105,6 +105,8 @@ inductive Ev where
   /-- A fault of the memory: the word `l` and its durable contents become `v`; it is ordered in program
       order of context `0`, like a crash belongs to every context. -/
   | fault (l v : Nat)
+  /-- Context `c` starts waiting for lock `l`. -/
+  | lockWait (c : Ctx) (l : Nat)
 
 /-- The context that acts in an event. -/
 def Ev.ctx : Ev → Ctx
@@ -137,6 +139,7 @@ def Ev.ctx : Ev → Ctx
   | .clause c .. => c
   | .share c .. => c
   | .fault .. => 0
+  | .lockWait c .. => c
 
 /-- The duration an event charges to its context's domain; events without a duration charge nothing. -/
 def Ev.duration : Ev → Nat

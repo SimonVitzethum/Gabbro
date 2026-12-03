@@ -163,7 +163,8 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
       (t := t) key dest
     rw [← hrel.cap key, ← hrel.reg] at hE
     exact hE
-  | lock lk rank _ => exact ⟨_, Emits.lock lk rank, hnext⟩
+  | lock lk rank _ _ => exact ⟨_, Emits.lock lk rank, hnext⟩
+  | lockWait lk rank _ => exact ⟨_, Emits.lockWait lk rank, hrel.mono (Nat.le_succ τ) hnc1⟩
   | unlock lk => exact ⟨_, Emits.unlock lk, hnext⟩
   | ctEq r a b =>
     obtain ⟨⟨_, ca, hca, _, hga⟩, ⟨_, cb, hcb, _, hgb⟩⟩ := hms

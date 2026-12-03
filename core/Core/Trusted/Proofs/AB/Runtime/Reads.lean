@@ -57,7 +57,7 @@ theorem hb_from_crash {R : List Ev} {dom : Ctx → Nat} {k j : Nat} (hkj : k < j
     Hb (Execution.ofList R dom) k j := by
   cases he : R[j]? with
   | none => rw [he] at hj; cases hj
-  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hk, e, he⟩))))))⟩))
+  | some e => exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk, e, he⟩)))))))⟩))
 
 /-- The questions a step asks. -/
 def stepAsked : Step → List Nat
