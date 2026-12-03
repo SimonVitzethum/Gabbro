@@ -296,6 +296,11 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    context of the program or shares it with one (a mapped region, a window of device registers), in A and
    in B; the cell lies in the outside party's domain, so the checker keeps outside parties out of domains
    with a memory limit.
+   Composition is as strong as each program: every program is proved safe against an arbitrary outside, so
+   every leg of each program holds whatever its partners do; the system leg adds what needs the partners,
+   sessions kept and no cycle of waits. Sequential consistency is claimed without writes of outside parties
+   because hardware that is not multi-copy atomic lets contexts see them in different orders; a row for
+   multi-copy-atomic hardware (Arm v8, RISC-V, x86 are) with its axiom in B would lift that premise.
    A crash restarts every context that had started, an over-approximation of a reboot: every guarantee
    then holds for more runs, not fewer.
 29. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
@@ -326,6 +331,19 @@ axioms, and the guard (layout, standalone imports, pins) is green.
      the session typing; reach, masked faults and shares from their checks.
    - *Non-degeneracy.* One accepted program that reaches every reference step kind, and for every
      non-structural leg one refused program that breaks it, both written in the syntax of M₀.1.
+   - *M₀ wholly under the goal.* The goal speaks about the reference steps of the code, so a form that
+     hid its effect inside a cell (an arena or a table reusing slots of one cell, a lock or a channel built
+     from plain memory, a scheduler in code) would keep every leg and still betray the programmer: the old
+     slot-reuse use-after-free was exactly this. Two rules close it. (1) Every concept with a lifetime, an
+     authority or a synchronisation is an instruction of the trusted base with its own reference step
+     (allocation, free, grant, share, lock, send, spawn, clock, crypto, release); M₀ never emulates one in
+     plain memory, and every object with its own lifetime (an arena slot, a table entry, a region) is a
+     cell of its own with its own generation. (2) The form skeleton of the text becomes trusted: the trusted
+     base reads which forms occur and where (as it reads the header), assigns each lifetime, authority and
+     synchronisation form its class of reference step, and the goal gains the leg that every execution of
+     such a form emits a step of its class and every step of these classes comes from such a form. The
+     elaboration stays the untrusted meaning of every other form; a form that hides an effect then breaks
+     a leg instead of the programmer's expectation.
    Work order: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
    the remaining forms one by one, each with its fragment, its checker rule and its case of M₀.4 and M₀.5;
    then the base and the goal are pinned by hash. Estimate: several months; the critical path is M₀.4.
