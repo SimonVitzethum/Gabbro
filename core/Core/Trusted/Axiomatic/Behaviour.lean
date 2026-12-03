@@ -66,11 +66,23 @@ def Execution.Complete (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∀ c, outside c = false → (∃ i e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash) →
     ∃ i, x.event i = some (.endCtx c)
 
-/-- Nothing enters the execution from the outside but answers: no write of an outside party, no crash, no
-    fault. -/
-def Execution.OnlyAnswers (x : Execution) (outside : Ctx → Bool) : Prop :=
-  (∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = false) ∧ (∀ i, x.event i ≠ some .crash) ∧
-    ∀ i l v, x.event i ≠ some (.fault l v)
+/-- No crash and no fault of the memory comes from the hardware in the execution. -/
+def Execution.NoHardwareStop (x : Execution) : Prop :=
+  (∀ i, x.event i ≠ some .crash) ∧ ∀ i l v, x.event i ≠ some (.fault l v)
+
+/-- Event `i` brings data from the outside into its context: an answer, or a read of a word an outside party
+    wrote. A clock reading is no input: a deterministic program sends the same whatever the clocks show. -/
+def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
+  (∃ c m, x.event i = some (.recv c m)) ∨
+    ∃ h e a d j h' e' a' d', x.event i = some (.access h e a d) ∧ e.rf = some j ∧
+      x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true
+
+/-- `es` lists, in program order, what enters context `c` from the outside in `x`, each event without the
+    indices of other events and without its duration. -/
+def Execution.InputsOf (x : Execution) (outside : Ctx → Bool) (c : Ctx) (es : List Ev) : Prop :=
+  ∃ is : List Nat, is.Pairwise x.po ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ x.InputAt outside i) ∧
+    is.map (fun i => (x.event i).map Ev.untimed) = es.map some
 
 /-- An answer arriving. -/
 def Ev.isRecv : Ev → Bool
@@ -82,12 +94,13 @@ def Ev.isSend : Ev → Bool
   | .send .. => true
   | _ => false
 
-/-- Determinism: two complete executions of `E` into which only answers enter, and in which every context
-    receives the same answers in the same order, send the same messages in the same order per context. -/
+/-- Determinism: two complete executions of `E` without a crash or a fault from the hardware, in which every
+    context takes in the same data from the outside in the same order (answers and words outside parties
+    wrote), send the same messages in the same order per context: how the contexts interleave
+    changes nothing. -/
 def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
-  ∀ x y, E x → E y → x.Complete outside → y.Complete outside → x.OnlyAnswers outside → y.OnlyAnswers outside →
-    (∀ c es es', x.ThreadIs Ev.untimed c es → y.ThreadIs Ev.untimed c es' →
-      es.filter Ev.isRecv = es'.filter Ev.isRecv) →
+  ∀ x y, E x → E y → x.Complete outside → y.Complete outside → x.NoHardwareStop → y.NoHardwareStop →
+    (∀ c es es', x.InputsOf outside c es → y.InputsOf outside c es' → es = es') →
     ∀ c es es', x.ThreadIs Ev.untimed c es → y.ThreadIs Ev.untimed c es' →
       es.filter Ev.isSend = es'.filter Ev.isSend
 
