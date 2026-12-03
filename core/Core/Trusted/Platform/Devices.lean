@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Platform.DevicesIo
 public import Core.Trusted.Platform.DevicesSoc
 public import Core.Trusted.Platform.DevicesAccel
+public import Core.Trusted.Platform.DevicesStd
 
 /-
   The devices of the trusted base. A program declares the devices it relies on in its text
@@ -44,6 +45,86 @@ inductive Device where
   | rayTracing
   | texture
   | matrix
+  /-- A real-time clock. -/
+  | rtc
+  /-- A watchdog that tells the host when the program stops kicking it. -/
+  | watchdog
+  /-- General-purpose pins, an I2C and an SPI controller: register windows like a serial device. -/
+  | gpio
+  | i2c
+  | spi
+  /-- Command-ring controllers: a USB host controller (xHCI), a SATA controller (AHCI), an SD/MMC host and
+      a virtio block device, each running the submission-queue program of a block device. -/
+  | usbHost
+  | sata
+  | sdmmc
+  | virtioBlock
+  /-- Stream devices: a virtio network device, a CAN controller and an audio device, each running the
+      ring program of a network card. -/
+  | virtioNet
+  | can
+  | audio
+  /-- A display that scans out a frame buffer. -/
+  | display
+  /-- A thermal or other sensor: outside values arrive in its cell like random words. -/
+  | sensor
+  /- Architecture rows: each runs the program of its device class. -/
+  /-- Arm SMMUv3 (IOMMU). -/
+  | smmu
+  /-- Arm GICv3/v4 distributor and redistributors. -/
+  | gic
+  /-- Arm GIC interrupt translation service. -/
+  | gicIts
+  /-- Arm generic timer. -/
+  | armTimer
+  /-- Arm PSCI power state coordination. -/
+  | psci
+  /-- Arm SCMI system control. -/
+  | scmi
+  /-- Arm RME realms (granule protection). -/
+  | rme
+  /-- Arm MPAM cache and bandwidth partitioning. -/
+  | mpam
+  /-- Arm PMU. -/
+  | armPmu
+  /-- Arm debug watchpoints. -/
+  | coresight
+  /-- RISC-V IOMMU. -/
+  | riscvIommu
+  /-- RISC-V PLIC. -/
+  | plic
+  /-- RISC-V AIA APLIC. -/
+  | aplic
+  /-- RISC-V AIA IMSIC. -/
+  | imsic
+  /-- RISC-V ACLINT timer and software interrupts. -/
+  | aclint
+  /-- RISC-V SBI hart state management. -/
+  | sbi
+  /-- RISC-V PMP and ePMP physical memory protection. -/
+  | pmp
+  /-- RISC-V WorldGuard worlds. -/
+  | worldGuard
+  /-- RISC-V Zkr entropy source. -/
+  | zkr
+  /-- RISC-V hardware performance monitors. -/
+  | riscvHpm
+  /-- x86 Intel VT-d. -/
+  | vtd
+  /-- x86 AMD-Vi. -/
+  | amdIommu
+  /-- x86 IOAPIC. -/
+  | ioapic
+  /-- x86 local APIC. -/
+  | lapic
+  /-- x86 HPET. -/
+  | hpet
+  /-- x86 ACPI power management. -/
+  | acpiPm
+  /-- x86 RDRAND/RDSEED. -/
+  | rdrand
+  /-- x86 TDX and SEV-SNP trust domains. -/
+  | tdx
   deriving DecidableEq
 
 /-- The constants a device's hardware row fixes: question numbers (`qbase`, `stride`), its interrupt line
@@ -60,6 +141,7 @@ structure DeviceParams where
   width : Nat := 0
   normalDom : Nat := 0
   secureDom : Nat := 1
+  period : Nat := 1
 
 /-- The program of a device under the constants of its row. -/
 def Device.program (p : DeviceParams) : Device → List Instr
@@ -87,6 +169,57 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .rayTracing => rayTracingProgram
   | .texture => textureProgram p.width
   | .matrix => matrixProgram
+  | .rtc => rtcProgram
+  | .watchdog => watchdogProgram p.period
+  | .gpio => uartProgram p.qbase p.stride
+  | .i2c => uartProgram p.qbase p.stride
+  | .spi => uartProgram p.qbase p.stride
+  | .usbHost => blockProgram p.qbase p.stride
+  | .sata => blockProgram p.qbase p.stride
+  | .sdmmc => blockProgram p.qbase p.stride
+  | .virtioBlock => blockProgram p.qbase p.stride
+  | .virtioNet => nicProgram p.qbase p.stride
+  | .can => nicProgram p.qbase p.stride
+  | .audio => nicProgram p.qbase p.stride
+  | .display => scanoutProgram p.size
+  | .sensor => rngProgram p.qbase p.stride
+  | .smmu => translationProgram
+  | .gic => interruptControllerProgram
+  | .gicIts => interruptControllerProgram
+  | .armTimer => timerProgram p.bit
+  | .psci => powerProgram p.dom
+  | .scmi => powerProgram p.dom
+  | .rme => monitorProgram p.normalDom p.secureDom
+  | .mpam => timingFlushProgram p.point
+  | .armPmu => perfCounterProgram p.bit
+  | .coresight => watchProgram p.bit
+  | .riscvIommu => translationProgram
+  | .plic => interruptControllerProgram
+  | .aplic => interruptControllerProgram
+  | .imsic => interruptControllerProgram
+  | .aclint => timerProgram p.bit
+  | .sbi => powerProgram p.dom
+  | .pmp => translationProgram
+  | .worldGuard => monitorProgram p.normalDom p.secureDom
+  | .zkr => rngProgram p.qbase p.stride
+  | .riscvHpm => perfCounterProgram p.bit
+  | .vtd => translationProgram
+  | .amdIommu => translationProgram
+  | .ioapic => interruptControllerProgram
+  | .lapic => interruptControllerProgram
+  | .hpet => timerProgram p.bit
+  | .acpiPm => powerProgram p.dom
+  | .rdrand => rngProgram p.qbase p.stride
+  | .tdx => monitorProgram p.normalDom p.secureDom
+
+/-- The constants of a device row with every misconfiguration of a standard device corrected: a stride of
+    zero (every request would reuse one question and take a stale answer) becomes one; an interrupt bit, a
+    size, a width and a period of zero (a device that never signals, scrubs, draws or expires) become one;
+    a secure domain equal to the normal domain (no separation) becomes the domain after it. -/
+def DeviceParams.normalize (p : DeviceParams) : DeviceParams :=
+  { p with stride := max 1 p.stride, bit := max 1 p.bit, size := max 1 p.size, width := max 1 p.width,
+           period := max 1 p.period,
+           secureDom := if p.secureDom = p.normalDom then p.normalDom + 1 else p.secureDom }
 
 /-- An instruction moved by `b` addresses: its jump targets move with it. -/
 def Instr.shift (b : Nat) : Instr → Instr
