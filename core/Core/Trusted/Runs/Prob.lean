@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Runs.Fair
-public import Mathlib.Algebra.Order.Field.Rat
+public import Core.Trusted.Runs.Draws
 
 /-
   Probabilities over machine A. A run is driven by an adversary: an arbitrary function of the history of the
@@ -52,14 +52,9 @@ def Adversary.Valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adv
 
 /-- The expectation of `f` over the history after `n` more steps from the history `h`, under the adversary
     `A`: a random answer is drawn with its weights, every other step is the adversary's. -/
-def expOf (decl : Decl) (u₀ : CSys) (A : Adversary) (f : List Choice → ℚ) : Nat → List Choice → ℚ
-  | 0, h => f h
-  | n + 1, h =>
-    match randomDraw decl (A h).1 with
-    | some (_, _, ws) =>
-      ((List.range ws.length).map fun d =>
-        ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * expOf decl u₀ A f n (h ++ [withDraw decl (lastState u₀ h) (A h) d])).sum
-    | none => expOf decl u₀ A f n (h ++ [A h])
+def expOf (decl : Decl) (u₀ : CSys) (A : Adversary) (f : List Choice → ℚ) (n : Nat) (h : List Choice) : ℚ :=
+  expOfG (fun _ ch => (randomDraw decl ch.1).map fun r => r.2.2) (fun h ch d => withDraw decl (lastState u₀ h) ch d)
+    A f n h
 
 open Classical in
 /-- The probability that the history after `n` steps from the start satisfies `P`. -/
