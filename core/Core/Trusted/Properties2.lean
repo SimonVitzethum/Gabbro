@@ -66,7 +66,7 @@ def Required (init : State) (steps : Run) : Prop := AllSteps init steps required
 /-- Crash consistency: a crash may come at any point where the hardware or the host may stop the machine,
     and wherever it comes the durable contents it falls back to satisfy the declared recovery invariant. -/
 def crashConsistentAt (decl : Decl) (s : State) : Step → Prop
-  | .crash => decl.recover s.durable = true
+  | .crash => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) → decl.recover img = true
   | _ => True
 
 /-- Crash consistency of a run: every step satisfies `crashConsistentAt` in the state before it. -/
