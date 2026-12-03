@@ -54,7 +54,7 @@ theorem storesWithinLabel_refutable : ∃ x, ¬ StoresWithinLabel x := by
   refine ⟨xStoreUp, fun h => ?_⟩
   have hl := h 1 ⟨0, 0, true, 0⟩ ⟨0, .write, 0, .na, 5, none, 1, 0, 1⟩ none 0 rfl rfl 0
     (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
-  exact absurd hl (Nat.not_succ_le_zero 0)
+  exact absurd hl (by decide)
 
 /-- A run that grants a cell of label one to context 1. -/
 def xGrantUp : Execution :=

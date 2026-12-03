@@ -37,7 +37,7 @@ def Execution.CellLabel (x : Execution) (h : Handle) (lb : Nat) : Prop :=
 
 /-- No write stores data of a higher label than the label of its cell. -/
 def StoresWithinLabel (x : Execution) : Prop :=
-  ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel h lb → e.label ≤ lb
+  ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel h lb → Flows e.label lb
 
 /-- No cell reaches an outside party above its clearance through a grant or a share. -/
 def OutsideCleared (x : Execution) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=

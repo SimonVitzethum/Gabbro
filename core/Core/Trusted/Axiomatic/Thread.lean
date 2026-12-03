@@ -85,7 +85,7 @@ def NonceValue (x : Execution) (i l v : Nat) : Prop :=
     event (or the size of the run). -/
 inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl → Prop where
   | const (r : Reg) (v : Nat) : Silent x hashf c n t (.const r v) (t.put r v 0).next
-  | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b)) (max (t.lab a) (t.lab b))).next
+  | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
   | jump (k : Nat) : Silent x hashf c n t (.jump k) { t with pc := k }
   | branchTaken (r : Reg) (k : Nat) : t.reg r ≠ 0 → Silent x hashf c n t (.branch r k) { t with pc := k }
   | branchNext (r : Reg) (k : Nat) : t.reg r = 0 → Silent x hashf c n t (.branch r k) t.next
@@ -98,7 +98,7 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) →
       Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then none else t.msg r, pc := t.pc + 1 }
   | hash (r a b : Reg) :
-      Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (max (t.lab a) (t.lab b))).next
+      Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
   | msgPresent (r m : Reg) :
       Silent x hashf c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) 0).next
   | msgPayload (r m : Reg) :
@@ -122,24 +122,24 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
       Emits x dur c i t (.load r k off order ty width)
         (.access (t.cap k) ⟨c, .read, (t.cap k).base + t.reg off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
-        (t.put r v (max lb (t.lab off))).next
+        (t.put r v (joinLabel lb (t.lab off))).next
   | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
       Emits x dur c i t (.store k off v order ty width auth)
-        (.access (t.cap k) ⟨c, .write, (t.cap k).base + t.reg off, order, t.reg v, none, width, ty, max (t.lab v) (t.lab off)⟩
+        (.access (t.cap k) ⟨c, .write, (t.cap k).base + t.reg off, order, t.reg v, none, width, ty, joinLabel (t.lab v) (t.lab off)⟩
           ai (dur (.store k off v order ty width auth)))
         t.next
   | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old lb : Nat) :
       ReadValue x rf old → x.CellLabel (t.cap k) lb →
       Emits x dur c i t (.swap r k off v order ty width)
-        (.access (t.cap k) ⟨c, .rmw, (t.cap k).base + t.reg off, order, t.reg v, rf, width, ty, max (t.lab v) (t.lab off)⟩ none
+        (.access (t.cap k) ⟨c, .rmw, (t.cap k).base + t.reg off, order, t.reg v, rf, width, ty, joinLabel (t.lab v) (t.lab off)⟩ none
           (dur (.swap r k off v order ty width)))
-        (t.put r old (max lb (t.lab off))).next
+        (t.put r old (joinLabel lb (t.lab off))).next
   | fence (order : Order) : Emits x dur c i t (.fence order) (.fence c order) t.next
   | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
       Emits x dur c i t (.send q p label channel released auth)
-        (.send c ⟨t.reg q, max label (t.lab p), t.reg p⟩ channel released ai) t.next
+        (.send c ⟨t.reg q, joinLabel label (t.lab p), t.reg p⟩ channel released ai) t.next
   | ask (q : Reg) : Emits x dur c i t (.ask q) (.ask c (t.reg q)) t.next
   | grant (k to : Reg) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
@@ -167,7 +167,7 @@ inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : T
   | unlock (l : Nat) : Emits x dur c i t (.unlock l) (.lockRelease c l) t.next
   | ctEq (r a b : Reg) (v la lb : Nat) :
       x.CellLabel (t.cap a) la → x.CellLabel (t.cap b) lb →
-      Emits x dur c i t (.ctEq r a b) (.ctEq c (t.cap a).base (t.cap b).base (dur (.ctEq r a b))) (t.put r v (max la lb)).next
+      Emits x dur c i t (.ctEq r a b) (.ctEq c (t.cap a).base (t.cap b).base (dur (.ctEq r a b))) (t.put r v (joinLabel la lb)).next
   | mark (p : Nat) : Emits x dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x dur c i t (.require p) (.require c p) t.next
   | assert (r : Reg) : Emits x dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next

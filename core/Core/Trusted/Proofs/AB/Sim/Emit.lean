@@ -52,7 +52,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
       rfl
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
     have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen
-    refine ⟨(t.put r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next, ?_,
+    refine ⟨(t.put r (s.word (l.addr k off)) (joinLabel (cellLabel s (l.cap k)) (l.lab off))).next, ?_,
       (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.load (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w vw) (c := c) (i := τ)
       (t := t) r k off order ty width (visibleUpdate pre (l.addr k off)) (s.word (l.addr k off))
@@ -75,7 +75,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
       rfl
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
     have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen
-    refine ⟨(t.put r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next, ?_,
+    refine ⟨(t.put r (s.word (l.addr k off)) (joinLabel (cellLabel s (l.cap k)) (l.lab off))).next, ?_,
       (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.swap (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w vw) (c := c) (i := τ)
       (t := t) r k off v order ty width (visibleUpdate pre (l.addr k off))
@@ -171,7 +171,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     have hla := hrel.cap a ▸ E.cl (l.cap a) ca hca hga
     have hlb := hrel.cap b ▸ E.cl (l.cap b) cb hcb hgb
     refine ⟨(t.put r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
-      (max (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next, ?_, (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
+      (joinLabel (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next, ?_, (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.ctEq (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w vw) (c := c) (i := τ)
       (t := t) r a b (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0) (cellLabel s (l.cap a))
       (cellLabel s (l.cap b)) hla hlb

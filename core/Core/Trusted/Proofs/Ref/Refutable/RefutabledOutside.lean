@@ -21,7 +21,7 @@ theorem OutsideCleared_refutable : ∃ decl init run, ¬ OutsideCleared decl ini
     [.grant 0 1 { loc := 5, gen := 0, write := true } none], ?_⟩
   apply notAllSteps_of_notAt
   intro h
-  have hl : 1 ≤ 0 := h rfl
-  omega
+  have hl : Flows 1 0 := h rfl
+  exact absurd hl (by decide)
 
 end Gabbro.Core.Ref

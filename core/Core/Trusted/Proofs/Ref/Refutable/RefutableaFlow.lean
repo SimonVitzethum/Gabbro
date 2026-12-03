@@ -29,7 +29,9 @@ theorem NoDownFlow_independent :
   · apply notAllSteps_of_notAt
     intro h
     simp only [noDownFlowAt] at h
-    rcases h with h | h <;> cases h
+    rcases h with h | h
+    · cases h
+    · exact absurd h (by decide)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)

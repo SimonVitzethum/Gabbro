@@ -19,7 +19,10 @@ def upd {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) : α �
 
 /-- A security domain. -/
 abbrev Domain := Nat
-/-- A label; `0` is public, larger is more secret. -/
+/-- A label: a set of compartments, one per bit; `0` is public. Labels form a lattice: data of label `a` may
+    flow to a party of label `b` when every compartment of `a` is one of `b` (`Flows`), and data computed from
+    two values carries both their compartments (`joinLabel`). Two parties with disjoint compartments are
+    incomparable: neither may see the other's data. -/
 abbrev Label := Nat
 /-- A lock name. -/
 abbrev Lock := Nat

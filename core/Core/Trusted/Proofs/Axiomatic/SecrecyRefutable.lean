@@ -23,7 +23,7 @@ theorem noninterferent_refutable :
   intro h
   obtain ⟨x', hx', hz, _, _⟩ := h (secretAnswer 5) rfl
   subst hx'
-  have h5 := hz.1 0 0 ⟨0, 1, 5⟩ rfl (Nat.zero_lt_one)
+  have h5 := hz.1 0 0 ⟨0, 1, 5⟩ rfl (by decide)
   exact absurd h5 (by decide)
 
 /-- Noninterference at level `0` can hold of a set with an execution: its secret answer is zero. -/

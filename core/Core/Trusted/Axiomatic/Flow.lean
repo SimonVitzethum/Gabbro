@@ -18,7 +18,7 @@ open Gabbro.Core.Ref
 /-- No data flows down a channel: a send keeps the label of its data within its channel, unless it is a
     declared release. -/
 def NoDownFlow (x : Execution) : Prop :=
-  ∀ i c m ch r a, x.event i = some (.send c m ch r a) → r = true ∨ m.label ≤ ch
+  ∀ i c m ch r a, x.event i = some (.send c m ch r a) → r = true ∨ Flows m.label ch
 
 /-- The cell `(base, gen)` holds zero at event `i`: it was created or erased before `i`, and no write to its
     extent lies between that event and `i`. -/
