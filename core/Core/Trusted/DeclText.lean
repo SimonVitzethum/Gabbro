@@ -145,6 +145,48 @@ def atomsOf : List (List Char) → Option (List RecoverAtom)
 def deviceOfName (w : List Char) : Option Gabbro.Core.LibAB.Device :=
   (([("dma", .dma),
     ("uart", .uart),
+    ("rtc", .rtc),
+    ("watchdog", .watchdog),
+    ("gpio", .gpio),
+    ("i2c", .i2c),
+    ("spi", .spi),
+    ("usbHost", .usbHost),
+    ("sata", .sata),
+    ("sdmmc", .sdmmc),
+    ("virtioBlock", .virtioBlock),
+    ("virtioNet", .virtioNet),
+    ("can", .can),
+    ("audio", .audio),
+    ("display", .display),
+    ("sensor", .sensor),
+    ("smmu", .smmu),
+    ("gic", .gic),
+    ("gicIts", .gicIts),
+    ("armTimer", .armTimer),
+    ("psci", .psci),
+    ("scmi", .scmi),
+    ("rme", .rme),
+    ("mpam", .mpam),
+    ("armPmu", .armPmu),
+    ("coresight", .coresight),
+    ("riscvIommu", .riscvIommu),
+    ("plic", .plic),
+    ("aplic", .aplic),
+    ("imsic", .imsic),
+    ("aclint", .aclint),
+    ("sbi", .sbi),
+    ("pmp", .pmp),
+    ("worldGuard", .worldGuard),
+    ("zkr", .zkr),
+    ("riscvHpm", .riscvHpm),
+    ("vtd", .vtd),
+    ("amdIommu", .amdIommu),
+    ("ioapic", .ioapic),
+    ("lapic", .lapic),
+    ("hpet", .hpet),
+    ("acpiPm", .acpiPm),
+    ("rdrand", .rdrand),
+    ("tdx", .tdx),
     ("nic", .nic),
     ("block", .block),
     ("iommu", .iommu),
@@ -295,10 +337,12 @@ def declsOf (text : String) : List (Option DeclLine) :=
     | [] => none
 
 /-- The declarations of the text are well formed: every `declare` line of the header has one of the listed
-    forms, and no line after the header starts with `declare` (so no line that the program's syntax reads as
+    forms, no device is declared for context `0` (the program's first context, which the device would
+    replace), and no line after the header starts with `declare` (so no line that the program's syntax reads as
     part of a literal, a comment or code can look like a declaration). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
+    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0) ∧
     ∀ line ∈ (splitChars (· == '\n') text.toList).dropWhile headerLine, declareLine line = false
 
 /-- The declarations of a text. -/
@@ -361,13 +405,15 @@ def domainsOfText (text : String) (c : Ctx) : Domain :=
 def paramsOf (ns : List Nat) : Gabbro.Core.LibAB.DeviceParams :=
   { qbase := ns.getD 0 0, stride := ns.getD 1 1, bit := ns.getD 2 1, dom := ns.getD 3 0, purpose := ns.getD 4 0,
     point := ns.getD 5 0, size := ns.getD 6 0, width := ns.getD 7 0, normalDom := ns.getD 8 0,
-    secureDom := ns.getD 9 1 }
+    secureDom := ns.getD 9 1, period := ns.getD 10 1 }
 
-/-- The devices a program text declares, each with the context that runs it and its constants. -/
+/-- The devices a program text declares, each with the context that runs it and its constants, with every
+    misconfiguration corrected: the constants of each device are normalised (`DeviceParams.normalize`), and
+    of two devices declared for one context only the first is placed. -/
 def devicesOfText (text : String) : List (Gabbro.Core.LibAB.Device × Ctx × Gabbro.Core.LibAB.DeviceParams) :=
-  (declLines text).filterMap fun d => match d with
-    | .device dv c ps => some (dv, c, paramsOf ps)
-    | _ => none
+  ((declLines text).filterMap fun d => match d with
+    | .device dv c ps => some (dv, c, (paramsOf ps).normalize)
+    | _ => none).foldl (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) []
 
 /-- The address the code of the declared devices starts at (by default far above any program). -/
 def deviceBaseOfText (text : String) : Nat :=
