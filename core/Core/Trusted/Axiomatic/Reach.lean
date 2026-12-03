@@ -1,0 +1,75 @@
+module
+
+public import Core.Trusted.Axiomatic.Behaviour
+public import Core.Trusted.Decl
+
+/-
+  Confinement of components: a context with a declared reach sends only on the channels and asks only the
+  questions of its reach, passes no handle to an outside party, and starts only contexts whose declared reach
+  lies within its own. So a component (a library, a dependency) declared with a reach reaches nothing of the
+  outside beyond it, whatever its code does, and neither do the contexts it starts.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- The reach `r` lies within the reach `r'`. -/
+def reachWithin (r r' : List Nat × List Nat) : Prop := (∀ ch ∈ r.1, ch ∈ r'.1) ∧ ∀ q ∈ r.2, q ∈ r'.2
+
+/-- A step keeps the declared reach of its context. -/
+def reachAt (decl : Decl) (_ : State) : Step → Prop
+  | .send c _ ch _ _ => ∀ r, decl.reach c = some r → ch ∈ r.1
+  | .ask c q => ∀ r, decl.reach c = some r → q ∈ r.2
+  | .grant c d _ _ => ∀ r, decl.reach c = some r → decl.outside d = false
+  | .share c d _ => ∀ r, decl.reach c = some r → decl.outside d = false
+  | .spawn c c' _ => ∀ r, decl.reach c = some r → ∃ r', decl.reach c' = some r' ∧ reachWithin r' r
+  | _ => True
+
+/-- Reach in a run of A: every step keeps the declared reach of its context. -/
+def ReachKept (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (reachAt decl)
+
+end Gabbro.Core.Ref
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- An event keeps the declared reach of its context. -/
+def reachOk (reach : Ctx → Option (List Nat × List Nat)) (outside : Ctx → Bool) : Ev → Prop
+  | .send c _ ch _ _ => ∀ r, reach c = some r → ch ∈ r.1
+  | .ask c q => ∀ r, reach c = some r → q ∈ r.2
+  | .grant c d _ _ => ∀ r, reach c = some r → outside d = false
+  | .share c d _ => ∀ r, reach c = some r → outside d = false
+  | .spawn c c' _ => ∀ r, reach c = some r → ∃ r', reach c' = some r' ∧ reachWithin r' r
+  | _ => True
+
+/-- Reach in an execution of B: every event keeps the declared reach of its context. -/
+def Execution.ReachKept (x : Execution) (reach : Ctx → Option (List Nat × List Nat)) (outside : Ctx → Bool) :
+    Prop :=
+  ∀ i e, x.event i = some e → reachOk reach outside e
+
+/-- The execution has at most `k` faults of the memory. -/
+def Execution.FaultsAtMost (x : Execution) (k : Nat) : Prop :=
+  ∃ is : List Nat, is.length ≤ k ∧ ∀ i l v, x.event i = some (.fault l v) → i ∈ is
+
+/-- The events of a context before it first reaches the point `p`; all of them when `p` is none. -/
+def beforeMark (p : Option Nat) (es : List Ev) : List Ev :=
+  match p with
+  | none => es
+  | some p => es.takeWhile fun e => match e with
+    | .mark _ p' => p' != p
+    | _ => true
+
+/-- Faults are masked: every execution in `E` with at most `k` faults of the memory has a fault-free
+    execution in `E` in which every context received at least the answers and sent at least the messages it
+    did, in the same order, up to the point `p` at which it detected a fault (with `p` none, faults are
+    corrected and never detected). After the detection a context follows its own fault logic, under every
+    other guarantee. -/
+def FaultsMasked (E : Execution → Prop) (k : Nat) (p : Option Nat) : Prop :=
+  ∀ x, E x → x.FaultsAtMost k → ∃ y, E y ∧ (∀ i l v, y.event i ≠ some (.fault l v)) ∧
+    ∀ c es es', x.ThreadIs Ev.untimed c es → y.ThreadIs Ev.untimed c es' →
+      (beforeMark p es).filter Ev.isSend <+: es'.filter Ev.isSend ∧
+      (beforeMark p es).filter Ev.isRecv <+: es'.filter Ev.isRecv
+
+end Gabbro.Core.Axiomatic
