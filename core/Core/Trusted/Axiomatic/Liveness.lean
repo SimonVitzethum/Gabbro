@@ -33,4 +33,13 @@ def ProgressesB (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
   ∀ x, E x → ∀ c, outside c = false → (∃ i, x.ActsIn c i) → (∀ i, x.event i ≠ some (.endCtx c)) →
     ∃ y, E y ∧ x.Extends y ∧ (∀ i, x.size ≤ i → y.event i ≠ some .crash) ∧ ∃ i, x.size ≤ i ∧ y.ActsIn c i
 
+/-- Availability in B: every execution in `E` in which a context of the program acted in a domain with
+    share `n` and has not ended extends, without a crash and by at most `n` events, to one in `E` in which
+    the context acts again. -/
+def SharesKeptB (E : Execution → Prop) (outside : Ctx → Bool) (share : Nat → Option Nat) : Prop :=
+  ∀ x, E x → ∀ c d n, outside c = false → share d = some n → (∃ i, x.ActsIn c i ∧ x.DomainAt c i d) →
+    (∀ i, x.event i ≠ some (.endCtx c)) →
+    ∃ y, E y ∧ x.Extends y ∧ y.size ≤ x.size + n ∧ (∀ i, x.size ≤ i → y.event i ≠ some .crash) ∧
+      ∃ i, x.size ≤ i ∧ y.ActsIn c i
+
 end Gabbro.Core.Axiomatic
