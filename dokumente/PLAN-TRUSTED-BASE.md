@@ -268,7 +268,14 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    secret payloads; validity and blindness of adversaries are judged on the histories they reach, which
    made the privacy and guessing legs non-degenerate; (d) composition of any number of programs with no
    cycle of waits; (e) declarations stand in the header of the text.
-27. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+27. **Decided ahead of time.** Every property the language promises is decided by the checker before the
+   program runs: probabilistic bounds are properties of the program, holding whatever the scheduler and
+   the outside do, and no adversary can stop the machine (a crash comes only from the hardware or the host,
+   `Hw.crashes`, row `nocrash`). A run-time check exists only where the program text writes one or where a
+   value comes from the outside or is otherwise unknown ahead of time (an answer, a word an outside party
+   wrote, a measured duration); the elaboration of `M₀` and the compiler insert no other check, and a
+   property the checker cannot decide ahead of time is refused, not checked at run time.
+28. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
