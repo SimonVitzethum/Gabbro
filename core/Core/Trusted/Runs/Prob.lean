@@ -44,10 +44,14 @@ def withDraw (decl : Decl) (u : CSys) (ch : Choice) (d : Nat) : Choice :=
     (some (.env (.recv c { m with payload := d })), ⟨(Step.recv c { m with payload := d }).apply u.ref, u.ctl, u.uarch, u.timeline⟩)
   | none => ch
 
-/-- The adversary makes only steps of A from the code `code`: whatever the draw, the step it leads to is a
-    step of A or waiting. -/
+/-- The histories the adversary `A` reaches from `u₀`. -/
+def Reached (decl : Decl) (u₀ : CSys) (A : Adversary) : List Choice → Prop :=
+  ReachedG (fun _ ch => (randomDraw decl ch.1).map fun r => r.2.2) (fun h ch d => withDraw decl (lastState u₀ h) ch d) A
+
+/-- The adversary makes only steps of A from the code `code`: on every history it reaches, whatever the
+    draw, the step it leads to is a step of A or waiting. -/
 def Adversary.Valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
-  ∀ h d, CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
+  ∀ h d, Reached decl u₀ A h → CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
     (withDraw decl (lastState u₀ h) (A h) d).2
 
 /-- The expectation of `f` over the history after `n` more steps from the history `h`, under the adversary
@@ -103,10 +107,11 @@ def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
 def advView (decl : Decl) (h : List Choice) : List (Option CEv) × List (Ctx × Nat × Nat × Nat) :=
   (h.map (viewOf decl), sendsOf h)
 
-/-- The adversary decides from its view only: on histories it cannot tell apart it takes steps it cannot
-    tell apart. -/
-def Adversary.Blind (decl : Decl) (A : Adversary) : Prop :=
-  ∀ h h', advView decl h = advView decl h' → viewOf decl (A h) = viewOf decl (A h')
+/-- The adversary decides from its view only: on histories it reaches and cannot tell apart it takes steps it
+    cannot tell apart. -/
+def Adversary.Blind (decl : Decl) (u₀ : CSys) (A : Adversary) : Prop :=
+  ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → advView decl h = advView decl h' →
+    viewOf decl (A h) = viewOf decl (A h')
 
 /-- The answers that arrived in the history. -/
 def answersAll (h : List Choice) : Nat :=
@@ -134,10 +139,10 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k, probOf decl u₀ A (StepsWithoutEnd u₀ c n) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probOf decl u₀ A (StepsWithoutEnd u₀ c n) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c h : ℚ)) k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl → A'.Valid code decl hw u₀ → A'.Blind decl →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl u₀ → A'.Valid code decl hw u₀ → A'.Blind decl u₀ →
       Neighbour u₀ q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
         probOf decl u₀ A (fun h => T (sendsOf h)) k ≤ (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf h)) k) ∧
-    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl →
+    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl u₀ →
       ∀ (G : List (Option CEv) × List (Ctx × Nat × Nat × Nat) → Nat) k,
         probOf decl u₀ A (fun h => answersAll h ≤ b ∧ firstAnswer q h = some (G (advView decl h))) k ≤ (p : ℚ) / r)
 

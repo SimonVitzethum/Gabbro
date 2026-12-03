@@ -46,9 +46,14 @@ def fillB (dom0 : Ctx → Nat) (h : List Execution) (x : Execution) (d : Nat) : 
 /-- An adversary of B: from the chain it picks the next execution. -/
 abbrev AdversaryB := List Execution → Execution
 
-/-- The adversary only extends executions of `E` by one event, whatever the draw. -/
-def AdversaryB.Valid (E : Execution → Prop) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
-  ∀ h d, let x := fillB dom0 h (A h) d
+/-- The chains the adversary `A` reaches. -/
+def ReachedB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : List Execution → Prop :=
+  ReachedG (rndB decl dom0) (fillB dom0) A
+
+/-- The adversary only extends executions of `E` by one event, on every chain it reaches, whatever the
+    draw. -/
+def AdversaryB.Valid (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
+  ∀ h d, ReachedB decl dom0 A h → let x := fillB dom0 h (A h) d
     (lastExec dom0 h).Extends x ∧ x.size = (lastExec dom0 h).size + 1 ∧ E x
 
 /-- The expectation of `f` over the chain after `n` steps from the start. -/
@@ -110,7 +115,7 @@ def viewB (decl : Decl) (x : Execution) : List (Option Ev) × List (Ctx × Nat �
 
 /-- The adversary decides from its view only. -/
 def AdversaryB.Blind (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
-  ∀ h h', h.map (viewB decl) = h'.map (viewB decl) →
+  ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A h' → h.map (viewB decl) = h'.map (viewB decl) →
     (newEvent dom0 h (A h)).map (shapeOf decl) = (newEvent dom0 h' (A h')).map (shapeOf decl)
 
 /-- `A` and `A'` differ in at most one answer to the private question `q`. -/
@@ -122,11 +127,11 @@ def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
 
 /-- The probabilistic guarantees over the executions `E` of B, as over machine A. -/
 def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) : Prop :=
-  ∀ A : AdversaryB, A.Valid E dom0 →
+  ∀ A : AdversaryB, A.Valid E decl dom0 →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k, probB decl dom0 A (StepsWithoutEndB dom0 c n) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probB decl dom0 A (StepsWithoutEndB dom0 c n) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expB decl dom0 A (fun h => ((lastExec dom0 h).actsOf c : ℚ)) k ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl dom0 → A'.Valid E dom0 → A'.Blind decl dom0 →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl dom0 → A'.Valid E decl dom0 → A'.Blind decl dom0 →
       NeighbourB dom0 q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
         probB decl dom0 A (fun h => T (lastExec dom0 h).sends) k ≤
           (p : ℚ) / r * probB decl dom0 A' (fun h => T (lastExec dom0 h).sends) k) ∧
