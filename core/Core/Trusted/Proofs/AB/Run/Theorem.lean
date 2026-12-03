@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.AB.Runtime.Mca
 public import Core.Trusted.Proofs.AB.Run.Induct
 
 /-
@@ -123,6 +124,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
   have hR : RunOk decl hw dom (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
   refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,
+    fun _ => reading_mca decl.outside (reading_hb_forward horig hg),
     fun c => ⟨evsFrom (readX dom (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩⟩
   · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
   · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩

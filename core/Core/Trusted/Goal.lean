@@ -100,7 +100,7 @@ def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M
 
 /-- The executions of B of program `p` under hardware choice `h`. -/
 def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop :=
-  ExecutionOf (M.code p) h.dur h.hash (M.decl p).outside h.confined h.faults h.cpuFaults h.crashes (M.initDom p)
+  ExecutionOf (M.code p) h.dur h.hash (M.decl p).outside h.confined h.faults h.cpuFaults h.crashes h.mca (M.initDom p)
 
 /-- The runs of A of program `p` under hardware choice `h`, each read event by event as an execution. -/
 def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
@@ -224,7 +224,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
     M.Progresses p state label) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ProgressesB (M.execsB p h) (M.decl p).outside) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
-    ∀ x, M.execsB p h x → x.NoOutsideWrites (M.decl p).outside → ∃ y, M.execsA p h y ∧ SameThreads Ev.untimed x y) ∧
+    ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
+      ∃ y, M.execsA p h y ∧ SameThreads Ev.untimed x y) ∧
   (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash →
     h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → Code.ClockFree (M.code p) → ∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
