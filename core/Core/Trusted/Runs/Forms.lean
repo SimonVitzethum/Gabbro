@@ -1,0 +1,90 @@
+module
+
+public import Core.Trusted.Runs.Shared
+public import Core.Trusted.DeclText
+
+/-
+  The form skeleton of a program text, read by the trusted base. Every concept with a lifetime, an
+  authority or a synchronisation is an instruction with its own reference step; the text names it by a word
+  (`alloc`, `free`, `grant`, `lock`, `send`, …). The trusted base reads every such word after the header as
+  a site of its effects, and the model maps each site to the code addresses that perform them. The goal then
+  asks that every step with such an effect comes from an address mapped to a site of that effect, and that
+  every mapped address performs an effect of its site: no form can hide an effect in plain memory (an
+  allocator, a lock or a channel built from words), and no effect can appear that the text does not name.
+  A site word inside a literal or a comment is a site too, so the syntax of the model keeps these words for
+  their forms.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- The classes of effects that the text names. -/
+inductive Effect where
+  | alloc | free | grant | share | quarantine | revoke | protect | erase | persist | wrap | crypto
+  | spawn | join | lock | unlock | send | ask | switchDomain | clock
+  deriving DecidableEq
+
+/-- The effect class of a reference step, if it has one. -/
+def Step.effect : Step → Option Effect
+  | .alloc .. => some .alloc
+  | .free .. => some .free
+  | .grant .. => some .grant
+  | .share .. => some .share
+  | .quarantine .. => some .quarantine
+  | .revoke .. => some .revoke
+  | .protect .. => some .protect
+  | .erase .. => some .erase
+  | .persist .. => some .persist
+  | .wrap .. => some .wrap
+  | .crypto .. => some .crypto
+  | .spawn .. => some .spawn
+  | .join .. => some .join
+  | .lockAcquire .. => some .lock
+  | .lockWait .. => some .lock
+  | .lockRelease .. => some .unlock
+  | .send .. => some .send
+  | .ask .. => some .ask
+  | .switchDomain .. => some .switchDomain
+  | .clockRead .. => some .clock
+  | _ => none
+
+/-- The effects a word of the text names: a form of one effect, or a scoped form that allocates and frees
+    (a region, a table, an arena) or takes and releases (a lock). -/
+def effectsOfWord (w : List Char) : List Effect :=
+  ([("alloc", [Effect.alloc]), ("free", [.free]), ("region", [.alloc, .free]), ("table", [.alloc, .free]),
+    ("arena", [.alloc, .free]), ("grant", [.grant]), ("share", [.share]), ("quarantine", [.quarantine]),
+    ("revoke", [.revoke]), ("protect", [.protect]), ("erase", [.erase]), ("persist", [.persist]),
+    ("wrap", [.wrap]), ("encrypt", [.crypto]), ("decrypt", [.crypto]), ("sign", [.crypto]),
+    ("verify", [.crypto]), ("spawn", [.spawn]), ("join", [.join]), ("lock", [.lock, .unlock]),
+    ("unlock", [.unlock]), ("send", [.send]), ("ask", [.ask]), ("enter", [.switchDomain]),
+    ("clock", [.clock])] : List (String × List Effect)).foldl
+    (fun acc p => if p.1.toList == w then p.2 else acc) []
+
+/-- The sites of a program text: every word after the header that names effects, in order, with the effects
+    it names. -/
+def sitesOf (text : String) : List (List Effect) :=
+  (((splitChars (· == '\n') text.toList).dropWhile headerLine).flatMap fun line =>
+    (splitChars (fun ch => !(ch.isAlphanum || ch == '_')) line).map effectsOfWord).filter fun es => !es.isEmpty
+
+/-- The state before step `k` of a trace from `u₀`. -/
+def preState (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) : CSys :=
+  match k with
+  | 0 => u₀
+  | k + 1 => ((tr[k]?).map Prod.snd).getD u₀
+
+/-- The effects of a run follow the sites of the text: every site is mapped to an address, and on every run
+    from `u₀`, every step of a context at an address below `limit` (the program, not a device) that has an
+    effect comes from an address mapped to a site naming that effect, and every step at a mapped address has
+    an effect its site names. -/
+def EffectsFaithful (step : CSys → Option CEv → CSys → Prop) (u₀ : CSys) (sites : List (List Effect))
+    (siteOf : Nat → Option Nat) (limit : Nat) : Prop :=
+  (∀ s, s < sites.length → ∃ pc, siteOf pc = some s) ∧
+  ∀ tr, Trace step u₀ tr → ∀ k c r v, (tr[k]?).map Prod.fst = some (some (.act c r v)) →
+    ((preState u₀ tr k).ctl c).pc < limit →
+    (∀ ef, r.bind Step.effect = some ef → ∃ s es, siteOf ((preState u₀ tr k).ctl c).pc = some s ∧
+      sites[s]? = some es ∧ ef ∈ es) ∧
+    (∀ s es, siteOf ((preState u₀ tr k).ctl c).pc = some s → sites[s]? = some es →
+      ∃ ef, r.bind Step.effect = some ef ∧ ef ∈ es)
+
+end Gabbro.Core.Ref
