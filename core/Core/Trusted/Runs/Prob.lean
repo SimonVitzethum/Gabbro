@@ -41,7 +41,7 @@ def randomDraw (decl : Decl) : Option CEv → Option (Ctx × Msg × List Nat)
 def withDraw (decl : Decl) (u : CSys) (ch : Choice) (d : Nat) : Choice :=
   match randomDraw decl ch.1 with
   | some (c, m, _) =>
-    (some (.env (.recv c { m with payload := d })), ⟨(Step.recv c { m with payload := d }).apply u.ref, u.ctl, u.uarch⟩)
+    (some (.env (.recv c { m with payload := d })), ⟨(Step.recv c { m with payload := d }).apply u.ref, u.ctl, u.uarch, u.timeline⟩)
   | none => ch
 
 /-- The adversary makes only steps of A from the code `code`: whatever the draw, the step it leads to is a
@@ -85,7 +85,8 @@ def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
   ∃ k, ∀ h, A' h = A h ∨
     (answersTo q h = k ∧ ∃ c m m', (A h).1 = some (.env (.recv c m)) ∧ m.qid = q ∧ m'.qid = q ∧ m'.label = m.label ∧
       A' h = (some (.env (.recv c m')),
-        ⟨(Step.recv c m').apply (lastState u₀ h).ref, (lastState u₀ h).ctl, (lastState u₀ h).uarch⟩))
+        ⟨(Step.recv c m').apply (lastState u₀ h).ref, (lastState u₀ h).ctl, (lastState u₀ h).uarch,
+          (lastState u₀ h).timeline⟩))
 
 /-- What the adversary sees of a step: which context acts and whether others can see it, transient
     execution, and every outside step, with the payload of an answer to a random or private question hidden;

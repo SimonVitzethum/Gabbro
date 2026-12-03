@@ -46,6 +46,9 @@ structure Hw where
   /-- How an instruction changes the state of the timing cell of its domain, given what it shows: caches,
       predictors and buffers may remember addresses, branch outcomes and values. -/
   touch : Nat → Instr → Touch → Nat
+  /-- The time a clock of a domain that is not time-partitioned shows after the program's steps so far,
+      each given by its context and duration: other software and the program's own contexts all delay it. -/
+  wall : List (Nat × Nat) → Nat
   /-- The domains that are time-partitioned: their clock shows their own elapsed time, and no other domain
       delays them, so an observer sees their events at times that depend on their own durations only. -/
   isolated : Nat → Bool

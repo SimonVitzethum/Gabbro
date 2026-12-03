@@ -20,7 +20,7 @@ def emptyCode : Code := { instr := fun _ => none, entry := fun _ => 0 }
 def plainHw : Hw :=
   { dur := fun _ _ => 1, timingCell := fun _ => 0, touch := fun w _ _ => w, isolated := fun _ => false,
     hash := fun a b => a + b, confined := fun _ => false, faults := false,
-    outsideTouches := fun _ => false }
+    outsideTouches := fun _ => false, wall := fun _ => 0 }
 
 /-- Declarations with the given probabilistic bounds and nothing else. -/
 def probDecl (ends : List (Ctx × Nat × Nat × Nat)) : Decl :=
