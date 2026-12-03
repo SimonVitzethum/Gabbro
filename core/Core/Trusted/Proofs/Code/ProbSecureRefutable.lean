@@ -64,6 +64,7 @@ theorem secretAdv_view (v : Nat) (h : List Choice) (hr : Reached (probDecl []) e
 
 theorem secretAdv_valid (v : Nat) : (secretAdv v).Valid emptyCode (probDecl []) plainHw emptyStart := by
   intro h d _
+  refine ⟨(by unfold secretAdv; split <;> intro hc <;> cases hc), ?_⟩
   have hw : withDraw (probDecl []) (lastState emptyStart h) (secretAdv v h) d = secretAdv v h := by
     unfold withDraw
     rw [secretAdv_draw]

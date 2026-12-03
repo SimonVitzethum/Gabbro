@@ -158,7 +158,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
 
 /-- The outside steps in state `s`: a message to any running context, with any question, label and payload
     (asked or not), a
-    relaxed write of an outside party, a crash, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
+    relaxed write of an outside party, a crash of the hardware or the host, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
     it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, inside
     the cell, to a slot of its layout and not into executable memory; an unconfined party (a bus master
     without an IOMMU) writes any word of any cell. -/

@@ -50,10 +50,11 @@ abbrev AdversaryB := List Execution → Execution
 def ReachedB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : List Execution → Prop :=
   ReachedG (rndB decl dom0) (fillB dom0) A
 
-/-- The adversary only extends executions of `E` by one event, on every chain it reaches, whatever the
-    draw. -/
+/-- The adversary only extends executions of `E` by one event other than a crash (a crash comes from the
+    hardware or the host, never from the scheduler or the outside), on every chain it reaches, whatever
+    the draw. -/
 def AdversaryB.Valid (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
-  ∀ h d, ReachedB decl dom0 A h → let x := fillB dom0 h (A h) d
+  ∀ h d, ReachedB decl dom0 A h → newEvent dom0 h (fillB dom0 h (A h) d) ≠ some .crash ∧ let x := fillB dom0 h (A h) d
     (lastExec dom0 h).Extends x ∧ x.size = (lastExec dom0 h).size + 1 ∧ E x
 
 /-- The expectation of `f` over the chain after `n` steps from the start. -/
@@ -65,19 +66,14 @@ open Classical in
 noncomputable def probB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (P : List Execution → Prop) (n : Nat) : ℚ :=
   expB decl dom0 A (fun h => if P h then 1 else 0) n
 
-/-- No crash comes after event `i` in `x`: event `i` belongs to the current start of the machine. -/
-def Execution.SinceCrash (x : Execution) (i : Nat) : Prop := ∀ j, i < j → x.event j ≠ some .crash
-
 open Classical in
-/-- The events of context `c` in `x` that are its own acts since the last crash (a crash restarts every
-    context). -/
+/-- The events of context `c` in `x` that are its own acts. -/
 noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
-  ((List.range x.size).filter fun i => decide (x.ActsIn c i ∧ x.SinceCrash i)).length
+  ((List.range x.size).filter fun i => decide (x.ActsIn c i)).length
 
-/-- Context `c` has `n` acts since the last crash in the reached execution and has not ended since. -/
+/-- Context `c` has `n` acts in the reached execution and has not ended. -/
 def StepsWithoutEndB (dom0 : Ctx → Nat) (c : Ctx) (n : Nat) (h : List Execution) : Prop :=
-  n ≤ (lastExec dom0 h).actsOf c ∧
-    ∀ i, (lastExec dom0 h).SinceCrash i → (lastExec dom0 h).event i ≠ some (.endCtx c)
+  n ≤ (lastExec dom0 h).actsOf c ∧ ∀ i, (lastExec dom0 h).event i ≠ some (.endCtx c)
 
 /-- The messages sent in an execution, in the order of its events. -/
 def Execution.sends (x : Execution) : List (Ctx × Nat × Nat × Nat) :=

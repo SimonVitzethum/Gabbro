@@ -38,7 +38,7 @@ public import Core.Trusted.Properties2
   the observer sees; the program refines its ideal run, in which every
   private stretch of a context runs as one indivisible unit; on every infinite run of A on which hardware
   and host are fair, every started context of the program that has not ended advances again (a synchronising
-  step, or waiting for the outside), unless the outside crashes the machine; every execution of B in which a
+  step, or waiting for the outside), unless the hardware or the host crashes the machine; every execution of B in which a
   context has acted and not ended extends without a crash to one in which it acts again; a program whose
   atomics are sequentially consistent and that reads no clock behaves in B as in A when the outside writes no
   memory (sequential consistency); a program that reads no clock behaves the same on every hardware choice
@@ -155,7 +155,7 @@ def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
     x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (M.decl p).outside
 
 /-- On the infinite run `state`, `label` of program `p`, every started context of the program that has not
-    ended advances again, unless the outside crashes the machine first. -/
+    ended advances again, unless the hardware or the host crashes the machine first. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → (state n).ref.ended c = false →
