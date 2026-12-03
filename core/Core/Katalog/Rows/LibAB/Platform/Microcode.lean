@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesSoc
 
 /-
   libAB: A microcode update unit, as code. Handles: 0 the request cell (word 0 the request, word 1 the installed version), 1 the update image
@@ -13,19 +14,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- A microcode update unit. -/
-def microcodeProgram (purpose : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2,
-    .pick 0 0, .pick 1 1, .pick 2 2,
-    .load 3 0 0 .acq 0 1,
-    .branch 3 9,
-    .jump 6,
-    .crypto 2 none purpose none,
-    .load 4 1 0 .na 0 1,
-    .store 0 1 4 .na 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 6 ]
 
 /-- A microcode update unit as code; every context running it starts at its first instruction. -/
 def microcodeCode (purpose : Nat) : Code := Code.ofList (microcodeProgram purpose) fun _ => 0

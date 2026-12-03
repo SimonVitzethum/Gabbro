@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesIo
 
 /-
   libAB: a DMA copy engine as code. The engine is a context of its own. The program hands it three
@@ -17,27 +18,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- The DMA copy engine. Registers: `0` zero, `1` one, `2` the word index, `3` the length, `4` a test,
-    `5` two, `6` the word in transit. Handle registers: `0` descriptor, `1` source, `2` destination. -/
-def dmaProgram : List Instr :=
-  [ .const 0 0,
-    .const 1 1,
-    .const 5 2,
-    .pick 0 0,
-    .pick 1 1,
-    .pick 2 5,
-    .load 3 0 0 .acq 0 1,
-    .const 2 0,
-    .arith .lt 4 2 3,
-    .branch 4 11,
-    .jump 15,
-    .load 6 1 2 .na 0 1,
-    .store 2 2 6 .na 0 1 none,
-    .arith .add 2 2 1,
-    .jump 8,
-    .store 0 1 1 .rel 0 1 none,
-    .stop ]
 
 /-- The DMA engine as code; every context running it starts at its first instruction. -/
 def dmaCode : Code := Code.ofList dmaProgram fun _ => 0

@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesSoc
 
 /-
   libAB: A debug watchpoint unit, as code. Handles: 0 the watch cell (word 0 enabled, word 1 the watched offset, word 2 the last value seen),
@@ -15,24 +16,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- A debug watchpoint unit. -/
-def watchProgram (bit : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 7 bit,
-    .pick 0 0, .pick 1 1, .pick 2 2,
-    .load 3 0 0 .acq 0 1,
-    .branch 3 10,
-    .jump 7,
-    .load 4 0 1 .na 0 1,
-    .load 5 1 4 .rlx 0 1,
-    .load 6 0 2 .na 0 1,
-    .arith .eq 8 5 6,
-    .branch 8 7,
-    .store 0 2 5 .na 0 1 none,
-    .load 9 2 0 .na 0 1,
-    .arith .lor 9 9 7,
-    .store 2 0 9 .rel 0 1 none,
-    .jump 7 ]
 
 /-- A debug watchpoint unit as code; every context running it starts at its first instruction. -/
 def watchCode (bit : Nat) : Code := Code.ofList (watchProgram bit) fun _ => 0

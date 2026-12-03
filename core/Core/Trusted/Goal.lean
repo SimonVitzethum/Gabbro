@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Code
 public import Core.Trusted.DeclText
 public import Core.Trusted.Reading
-public import Core.Trusted.Hardware
+public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Ideal
@@ -56,10 +56,15 @@ open Gabbro.Core.Axiomatic
     checker, both functions computed from the text. The declarations, the starting domains and the selected
     rows are not supplied by the model: the trusted base reads them from the text itself (`DeclText`). -/
 structure CodeModel where
-  /-- The code a program text elaborates to. -/
-  code : String → Code
+  /-- The code a program text elaborates to, before the declared devices are placed. -/
+  elaborate : String → Code
   /-- The checker: it decides every program text. -/
   accepts : String → Bool
+
+/-- The code of program `p`: its elaboration, with the program of every device the text declares placed by
+    the trusted base from the declared device base on (`LibAB.withDevices`), each run by its context. -/
+def CodeModel.code (M : CodeModel) (p : String) : Code :=
+  Gabbro.Core.LibAB.withDevices (M.elaborate p) (deviceBaseOfText p) (devicesOfText p)
 
 /-- The declarations of program `p`, read from its text. -/
 def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p

@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesIo
 
 /-
   libAB: A network card, as code. The card holds three handles: a control cell (word 0 the number of received words, word 1 the send
@@ -15,27 +16,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- A network card. -/
-def nicProgram (qbase stride : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 7 qbase, .const 8 stride,
-    .pick 0 0, .pick 1 1, .pick 2 2,
-    .load 3 0 1 .acq 0 1,
-    .branch 3 19,
-    .ask 7,
-    .take 0 7,
-    .msgPayload 5 0,
-    .load 4 0 0 .na 0 1,
-    .store 1 4 5 .na 0 1 none,
-    .arith .add 4 4 1,
-    .store 0 0 4 .rel 0 1 none,
-    .arith .add 7 7 8,
-    .jump 8,
-    .load 6 2 0 .na 0 1,
-    .send 7 6 0 0 false none,
-    .arith .add 7 7 8,
-    .store 0 1 0 .rel 0 1 none,
-    .jump 8 ]
 
 /-- A network card as code; every context running it starts at its first instruction. -/
 def nicCode (qbase stride : Nat) : Code := Code.ofList (nicProgram qbase stride) fun _ => 0

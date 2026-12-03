@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesSoc
 
 /-
   libAB: A flush unit for shared timing state (time protection), as code. Handles: 0 the request cell (word 0 the request), 1 the cell that stands for the microarchitectural
@@ -14,18 +15,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- A flush unit for shared timing state (time protection). -/
-def timingFlushProgram (point : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1,
-    .pick 0 0, .pick 1 1,
-    .load 2 0 0 .acq 0 1,
-    .branch 2 7,
-    .jump 4,
-    .erase 1,
-    .mark point,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 4 ]
 
 /-- A flush unit for shared timing state (time protection) as code; every context running it starts at its first instruction. -/
 def timingFlushCode (point : Nat) : Code := Code.ofList (timingFlushProgram point) fun _ => 0

@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesSoc
 
 /-
   libAB: A timer, as code. Handles: 0 the timer cell (word 0 the deadline, `0` for none), 1 the interrupt controller's cell.
@@ -13,22 +14,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- A timer. -/
-def timerProgram (bit : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 7 bit,
-    .pick 0 0, .pick 1 1,
-    .load 2 0 0 .acq 0 1,
-    .branch 2 8,
-    .jump 5,
-    .clock 3,
-    .arith .lt 4 3 2,
-    .branch 4 5,
-    .load 5 1 0 .na 0 1,
-    .arith .lor 5 5 7,
-    .store 1 0 5 .rel 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 5 ]
 
 /-- A timer as code; every context running it starts at its first instruction. -/
 def timerCode (bit : Nat) : Code := Code.ofList (timerProgram bit) fun _ => 0

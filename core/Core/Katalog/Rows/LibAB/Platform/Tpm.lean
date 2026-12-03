@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesSoc
 
 /-
   libAB: A measurement and attestation unit (TPM-like), as code. Handles: 0 the unit's cell (word 0 the request, `1` extend and `2` quote; word 1 the operand; word 2 the
@@ -14,27 +15,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- A measurement and attestation unit (TPM-like). -/
-def tpmProgram (purpose : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 5 4,
-    .pick 0 0, .pick 1 1,
-    .load 6 0 0 .acq 0 1,
-    .branch 6 9,
-    .jump 6,
-    .arith .eq 7 6 1,
-    .branch 7 16,
-    .crypto 1 none purpose none,
-    .load 8 0 2 .na 0 1,
-    .store 0 5 8 .na 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 6,
-    .load 8 0 2 .na 0 1,
-    .load 9 0 1 .na 0 1,
-    .hash 8 8 9,
-    .store 0 2 8 .na 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 6 ]
 
 /-- A measurement and attestation unit (TPM-like) as code; every context running it starts at its first instruction. -/
 def tpmCode (purpose : Nat) : Code := Code.ofList (tpmProgram purpose) fun _ => 0

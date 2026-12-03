@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesAccel
 
 /-
   libAB: The command processor of an accelerator, as code. Handle 0 is the dispatch cell: word 0 the doorbell, word 1 the number of lanes, word 2 the first lane
@@ -15,35 +16,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- The command processor of an accelerator. -/
-def commandProcessorProgram (dom : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 3 3,
-    .pick 0 0,
-    .load 4 0 0 .acq 0 1,
-    .branch 4 8,
-    .jump 5,
-    .load 5 0 1 .na 0 1,
-    .load 6 0 2 .na 0 1,
-    .const 7 0,
-    .arith .lt 8 7 5,
-    .branch 8 14,
-    .jump 18,
-    .arith .add 9 6 7,
-    .spawn 9 dom,
-    .arith .add 7 7 1,
-    .jump 11,
-    .const 7 0,
-    .arith .lt 8 7 5,
-    .branch 8 22,
-    .jump 26,
-    .arith .add 9 6 7,
-    .join 9,
-    .arith .add 7 7 1,
-    .jump 19,
-    .store 0 3 1 .rel 0 1 none,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 5 ]
 
 /-- The command processor of an accelerator as code; every context running it starts at its first instruction. -/
 def commandProcessorCode (dom : Nat) : Code := Code.ofList (commandProcessorProgram dom) fun _ => 0

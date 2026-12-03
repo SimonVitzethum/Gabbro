@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Profile
+public import Core.Trusted.Platform.DevicesSoc
 
 /-
   libAB: A persistence unit, as code. Handles: 0 the request cell (word 0 the request), 1 the persistent region. On a request the unit makes
@@ -13,17 +14,6 @@ public import Core.Katalog.Rows.LibAB.Profile
 namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
-
-/-- A persistence unit. -/
-def persistenceProgram : List Instr :=
-  [ .const 0 0, .const 1 1,
-    .pick 0 0, .pick 1 1,
-    .load 2 0 0 .acq 0 1,
-    .branch 2 7,
-    .jump 4,
-    .persist 1,
-    .store 0 0 0 .rel 0 1 none,
-    .jump 4 ]
 
 /-- A persistence unit as code; every context running it starts at its first instruction. -/
 def persistenceCode : Code := Code.ofList (persistenceProgram) fun _ => 0
