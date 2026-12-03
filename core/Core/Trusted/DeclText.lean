@@ -28,6 +28,8 @@ public import Core.Trusted.Decl
     declare expected C B           context C takes at most B steps in expectation
     declare privacy Q P R          answers to Q are private; one changed answer changes the probability of any
                                    set of messages by at most the factor P/R
+    declare guess Q P R K          an adversary with at most K answers guesses the first answer to the random
+                                   question Q with probability at most P/R
     declare recover A or A ...     the durable contents satisfy one of the atoms
                                    (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold
 
@@ -73,6 +75,7 @@ inductive DeclLine where
   | terminates (c : Ctx)
   | expected (c : Ctx) (b : Nat)
   | privacy (q p r : Nat)
+  | guess (q p r k : Nat)
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -147,6 +150,10 @@ def declOfWords : List (List Char) → Option DeclLine
         match rest.map natOfChars with
         | [some x, some y, some z] => some (.privacy x y z)
         | _ => none
+      else if k == "guess".toList then
+        match rest.map natOfChars with
+        | [some x, some y, some z, some w] => some (.guess x y z w)
+        | _ => none
       else if k == "ends".toList then
         match rest.map natOfChars with
         | [some x, some y, some z, some w] => some (.ends x y z w)
@@ -200,6 +207,8 @@ def Decl.ofText (text : String) : Decl where
     (fun o d => match d with | .expected c' b => if c' = c then some b else o | _ => o) none
   privacy := fun q => (declLines text).foldl
     (fun o d => match d with | .privacy q' p r => if q' = q then some (p, r) else o | _ => o) none
+  guess := fun q => (declLines text).foldl
+    (fun o d => match d with | .guess q' p r k => if q' = q then some (p, r, k) else o | _ => o) none
 
 /-- The domain every context of a program text starts in. -/
 def domainsOfText (text : String) (c : Ctx) : Domain :=
