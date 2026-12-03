@@ -193,7 +193,10 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    message sent), and no such adversary that lets at most `K` answers arrive guesses the first answer to a
    random question with probability above `P/R` (`declare guess Q P R K`, the information-theoretic security
    form of cryptography). Refutable and satisfiable (`ProbRefutable`). Reductions to hardness rows need a
-   cost model of adversaries (arbitrary functions have no cost), which the base does not have.
+   cost model of adversaries (arbitrary functions have no cost), which the base does not have. The same legs hold over B
+   (`Axiomatic/ProbB`): a run of B is a chain of executions, each one event longer; the adversary picks the
+   next execution (scheduling, weak reads, answers) and only answers to random questions are drawn; both
+   machines share the decision process `Runs/Draws`.
 17. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
