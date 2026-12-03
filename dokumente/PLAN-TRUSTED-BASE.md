@@ -88,8 +88,8 @@ machine changes what a leg speaks about without a reference step.
 Each step is done when the named theorems build on `dev`, `#print axioms` of each shows only the three standard
 axioms, and the guard (layout, standalone imports, pins) is green.
 
-1. **Base A.** Done: an abstract CPU with 25 step kinds, the per-step guarantees above, `Simulation`,
-   `Realization`, one refutation and one independence theorem per guarantee. Fixed on the way: a new allocation
+1. **Base A.** Done: an abstract CPU with 25 step kinds, the per-step guarantees above, `Reach`,
+   `RunGuarantees`, one refutation and one independence theorem per guarantee. Fixed on the way: a new allocation
    zeroes its words; `Correct` is stated over the path taken and includes race freedom, budgets and progress
    without stuck states; a question is asked once.
 2. **Base B.** Done: 25 event kinds, 20 guarantees in `Consistent`, `guaranteesIndependent`, `everyEventOccurs`,
@@ -117,8 +117,8 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    declaration a leg reads; `clause` names only its point and the base evaluates it; memory limits are
    measured from the state; `Faithful` in A and `ReadsFromReal` in B (both guarantees, not shape
    conditions); crash consistency is the declared recovery invariant at any crash; every guarantee is
-   stated for exactly the accepted programs; `Realization` is the generic interface of a machine on
-   `Ref.State` with private control per context, free outside, `rows` and `fair` as the only premises.
+   stated for exactly the accepted programs; the goal `GabbroGoal` is the one statement over them, with the
+   selected rows and fairness as its only premises.
 7. **The language on A and B.** Done: the shared instruction set `Instr`, its meaning in A (`Code`) and in
    B (`Axiomatic/Thread`, `ExecutionOf` with the runtime axioms), the goal `GabbroGoal` over `CodeModel`,
    and `cstep_faithful`.
