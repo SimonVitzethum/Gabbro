@@ -57,6 +57,7 @@ inductive Waiting (code : Code) (u : CSys) : Ctx → Prop where
     or not, are not among them, so spinning on a flag is not progress. -/
 def Step.synchronizes : Step → Bool
   | .lockAcquire .. => true
+  | .lockWait .. => true
   | .join .. => true
   | .spawn .. => true
   | .endCtx .. => true

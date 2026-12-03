@@ -96,6 +96,7 @@ def visibleUpdate (evs : List Ev) (l : Loc) : Option Nat :=
 /-- One step of A, in the state `s` before it and after the events `evs`, as an event of B. -/
 def readStep (s : State) (evs : List Ev) : Step → Ev
   | .fault l v => .fault l v
+  | .lockWait c l => .lockWait c l
   | .alloc c base size label kind purpose dur layout _ =>
       .alloc c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind) purpose dur
         layout

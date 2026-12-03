@@ -12,7 +12,7 @@ public import Core.Trusted.Hardware
   wrong rank, a key read as data — each is executed and shows as a violated guarantee of its step. The
   runtime parts of the language are fixed here too: an allocation takes an address range that overlaps no
   cell still in use, a load returns the current word (sequentially consistent) and names the write it
-  read when that write still holds the word, and a lock is taken only when it is free. The outside acts
+  read when that write still holds the word, and a lock is taken only when it is free and in the order of the tickets its waiters drew. The outside acts
   freely between any two steps: it answers every asked question with any payload, an outside party writes
   any word of any cell it holds a writable handle to, and a crash restarts every context while the
   memory falls back to its durable contents. Durations are the hardware's: a run is taken under one
@@ -138,7 +138,9 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       Exec hw s c l d (.crypto key nonce purpose algo)
         (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (algo.bind l.msg) d)) l.next
   | wrap (key : Reg) (dest : Reg) : Exec hw s c l d (.wrap key dest) (some (.wrap c (l.cap key) (l.reg dest))) l.next
-  | lock (lk : Nat) (rank : Nat) : s.locks lk = none → Exec hw s c l d (.lock lk rank) (some (.lockAcquire c lk rank)) l.next
+  | lock (lk : Nat) (rank : Nat) : s.locks lk = none → s.ticket c lk = some (s.serving lk) →
+      Exec hw s c l d (.lock lk rank) (some (.lockAcquire c lk rank)) l.next
+  | lockWait (lk : Nat) (rank : Nat) : s.ticket c lk = none → Exec hw s c l d (.lock lk rank) (some (.lockWait c lk)) l
   | unlock (lk : Nat) : Exec hw s c l d (.unlock lk) (some (.lockRelease c lk)) l.next
   | ctEq (r : Reg) (a : Reg) (b : Reg) :
       Exec hw s c l d (.ctEq r a b) (some (.ctEq c (l.cap a) (l.cap b) d))

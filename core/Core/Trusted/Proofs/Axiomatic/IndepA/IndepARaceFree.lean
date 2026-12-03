@@ -225,7 +225,7 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
         cases hw
       · rcases h with ⟨hlt, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, _⟩ |
           ⟨_, hj⟩ | ⟨c, d, h, e, hi, hj, _⟩ | ⟨c, h, d, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ |
-          ⟨c, q, _, _, hi, _⟩ | ⟨hi, _⟩⟩
+          ⟨c, q, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨cw, _, lw, hi, _⟩⟩
         · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.lockRelease c l := Option.some.inj hi
           exact Ev.noConfusion e3eq
@@ -248,6 +248,9 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
           exact Ev.noConfusion e3eq
         · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.crash := Option.some.inj hi
+          exact Ev.noConfusion e3eq
+        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+              Ev.lockWait cw lw := Option.some.inj hi
           exact Ev.noConfusion e3eq
       · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
         have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =

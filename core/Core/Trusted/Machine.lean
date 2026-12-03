@@ -123,6 +123,8 @@ inductive Step where
   /-- A fault of the memory: the word `l` and its durable contents become `v` without any write (radiation,
       row hammering, wear). Only hardware without the row for reliable memory makes it. -/
   | fault (l : Loc) (v : Nat)
+  /-- Context `c` starts waiting for lock `l`: it draws the lock's next ticket. -/
+  | lockWait (c : Ctx) (l : Lock)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
@@ -154,6 +156,12 @@ structure State where
   /-- The domain each context starts in: its domain at the start, or the one its last spawn names. A crash
       puts every context back into it. -/
   startDom : Ctx → Domain := fun _ => 0
+  /-- The next ticket each lock hands out to a context that starts waiting for it. -/
+  nextTicket : Lock → Nat := fun _ => 0
+  /-- The ticket each lock serves next. -/
+  serving : Lock → Nat := fun _ => 0
+  /-- The ticket a context holds for a lock while it waits for it. -/
+  ticket : Ctx → Lock → Option Nat := fun _ _ => none
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
 def State.empty (dom : Ctx → Domain) : State where
@@ -232,7 +240,15 @@ def Step.apply (s : State) : Step → State
           | some n => (key.loc, s.word n) :: s.noncesSeen }).charge c dur
   | .wrap .. => s
   | .lockAcquire c l rank =>
-      { s with locks := upd s.locks l (some (c, rank)), acquiredAt := upd s.acquiredAt l (s.elapsed (s.dom c)) }
+      { s with
+        locks := upd s.locks l (some (c, rank))
+        acquiredAt := upd s.acquiredAt l (s.elapsed (s.dom c))
+        serving := upd s.serving l (s.serving l + 1)
+        ticket := upd s.ticket c (upd (s.ticket c) l none) }
+  | .lockWait c l =>
+      { s with
+        ticket := upd s.ticket c (upd (s.ticket c) l (some (s.nextTicket l)))
+        nextTicket := upd s.nextTicket l (s.nextTicket l + 1) }
   | .lockRelease c l => { s with locks := upd s.locks l none }
   | .ask _ qid => { s with asked := s.asked ++ [qid] }
   | .ctEq c _ _ dur => s.charge c dur
@@ -260,6 +276,8 @@ def Step.apply (s : State) : Step → State
       { s with
         word := s.durable
         locks := fun _ => none
+        serving := s.nextTicket
+        ticket := fun _ _ => none
         dom := s.startDom
         asked := []
         answered := []

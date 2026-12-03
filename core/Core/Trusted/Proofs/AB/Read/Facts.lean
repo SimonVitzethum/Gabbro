@@ -93,6 +93,8 @@ def ProgStep (s : State) : Step → Prop
   | .access _ _ ev _ _ => ev.kind = .read → ev.value = s.word ev.loc
   | .recv .. => False
   | .crash => False
+  | .lockAcquire c l _ => s.ticket c l = some (s.serving l)
+  | .lockWait c l => s.ticket c l = none
   | _ => True
 
 /-- Every step a code run emits is a step of a started, unended context of the program, of that context, or a
@@ -109,6 +111,8 @@ theorem exec_progStep {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : I
   | load => exact fun _ => rfl
   | swap => exact fun hk => by cases hk
   | store => exact fun hk => by cases hk
+  | lock _ _ _ ht => exact ht
+  | lockWait _ _ ht => exact ht
   | _ => exact True.intro
 
 /-- An instruction makes no fault of the memory. -/
