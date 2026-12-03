@@ -18,34 +18,6 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- An ended context was ended by an earlier step. -/
-theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
-    ∀ n, n ≤ run.length → ((State.empty dom).after (run.take n)).ended c = true →
-      ∃ k, k < n ∧ run[k]? = some (.endCtx c) := by
-  intro n
-  induction n with
-  | zero =>
-    intro _ h
-    cases h
-  | succ n ih =>
-    intro hn h
-    have hnl : n < run.length := by omega
-    rw [after_succ _ run hnl] at h
-    cases hr : run[n] with
-    | endCtx c' =>
-      by_cases hcc : c = c'
-      · subst hcc
-        exact ⟨n, by omega, by rw [List.getElem?_eq_getElem hnl, hr]⟩
-      · rw [hr] at h
-        have h' : (if c = c' then true else ((State.empty dom).after (run.take n)).ended c) = true := h
-        rw [if_neg hcc] at h'
-        obtain ⟨k, hk, hrk⟩ := ih (by omega) h'
-        exact ⟨k, by omega, hrk⟩
-    | _ =>
-      rw [hr] at h
-      obtain ⟨k, hk, hrk⟩ := ih (by omega) h
-      exact ⟨k, by omega, hrk⟩
-
 /-- An outside party never ends: only a context of the program stops. -/
 theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
     {c : Ctx} (hc : decl.outside c = true) (n : Nat) (hn : n ≤ run.length) :

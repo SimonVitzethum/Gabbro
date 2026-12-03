@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Runtime.Seen
 public import Core.Trusted.Proofs.AB.Runtime.Fifo
+public import Core.Trusted.Proofs.AB.Runtime.Join
 
 /-
   The runtime of B holds for the reading of a code run that keeps A's guarantees, crashes included: second
@@ -212,6 +213,6 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     reading_fresh hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
     reading_crashTotal _ dom, reading_waitsOrdered dom run,
     reading_lockFifo horig hg.lockDiscipline (reading_hb_forward horig hg),
-    reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg)⟩
+    reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg), reading_joinEnded horig⟩
 
 end Gabbro.Core.AB
