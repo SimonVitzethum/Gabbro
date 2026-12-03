@@ -1223,8 +1223,8 @@ nothing and projects nothing.
    execution in B satisfies every guarantee of B, every run of A read event by event is an execution in B,
    every release is declared, the runs of A and the executions of B are noninterferent at every observer
    level with timed observations, the program refines its ideal run, on every fair infinite run every started
-   context of the program that has not ended advances again (a visible step, or a step while it waits for an
-   answer) unless the outside crashes, and every execution of B in which a context acted and has not ended
+   context of the program that has not ended advances again (a synchronising step, or waiting for the
+   outside) unless the outside crashes, and every execution of B in which a context acted and has not ended
    extends without a crash to one in which it acts again; `M₀` is not degenerate: every non-structural leg
    is broken by some refused program. The goal shape of
    `Ziel/Form.lean` gives way to it, and every definition of a guarantee in `Sicherheit/`, `Beobachtung/`,
@@ -1244,9 +1244,10 @@ shared handles (`share`); a test for an arrived answer (`msgPresent`); unconfine
 write anywhere; and the guard that a goal theorem has exactly the shape `GabbroGoal M` (done). (b) `M₀`,
 built fresh: the abstract syntax of the forms (from `Ast/Inventory` and the grammar of `Text`), their
 elaboration into code with the libAB devices linked in, the checker as rules over programs, and the proof of
-`GabbroGoal K M₀`, form by form, over the language (every accepted program), with the fixed catalogue `K`.
+`GabbroGoal M₀`, form by form, over the language (every accepted program), under the one catalogue of the
+trusted base (`catalogue`).
 Settled in the base: hardware facts are a fixed structure (`Hw`: durations, timing cells, confinement, hash) and the
-only assumptions are the rows of the one catalogue a program selects (the model selects, it never writes a
+only assumptions are the rows of the one catalogue of the trusted base (`catalogue`) a program selects (the model selects, it never writes a
 row); clauses are code (`assert`), evaluated identically and independently by A and B from registers;
 noninterference is part of the goal at every observer level `ℓ`, over the runs of A and over the executions
 of B (`Axiomatic/Secrecy`): the observer is every outside party of clearance at most `ℓ`; it sees, each with
@@ -1259,8 +1260,10 @@ its parties; its inputs are the answers up to `ℓ`, the writes of outside parti
 the crashes; every run or execution has a counterpart in the same set with every secret at `ℓ` zero and the
 same inputs and timed observations at `ℓ`; progress is per context on every infinite run of A on which
 hardware and host are fair (strong fairness; the outside stays free; a run may wait at any step, so a
-deadlock is a fair run): the context advances, by a visible step or a step while it waits for an asked,
-unanswered question, unless the outside crashes; this implies progress as a possibility from every
+deadlock is a fair run): the context advances, by a synchronising step (lock, join, spawn, end, send,
+question, passing a handle) or by waiting for the outside, directly for an answer or through a chain of
+locks and joins that ends there (a cycle is a deadlock), unless the outside crashes; spinning on memory is
+no progress; this implies progress as a possibility from every
 reachable state (`goal_progress_possible`); in B progress is extension without a crash
 (`Axiomatic/Liveness`); refused programs break each non-structural leg (A, B, noninterference over A and
 over B, refinement, progress in A and in B); B checks clauses; a crash may come at any point in A and in B: it is ordered with every
