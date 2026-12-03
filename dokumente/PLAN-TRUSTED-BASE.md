@@ -179,7 +179,19 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    an input. Every leg therefore holds on hardware with faults or only under the named row; the
    `protected(detect | correct)` forms that tolerate faults come with `M₀`. `aRunsAreBExecutions` carries
    faults.
-16. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+16. **Plan guarantees, wave 4: probability.** Done (B11, B40): machine A as a decision process
+   (`Runs/Prob`). An adversary, an arbitrary function of the history, picks every step, so the scheduler and
+   every answer of the outside stay adversarial; only the answers to declared random questions
+   (`declare random Q W0 W1 …`) are drawn with their weights, independently. Probabilities and expectations
+   are finite sums over the rationals for the first `n` steps. Under every valid adversary: every declared
+   bound on ending holds (`declare ends C N P R`), every context declared to end ends almost surely
+   (`declare terminates C`), every declared bound on the expected number of steps holds
+   (`declare expected C B`), and every declared private source is differentially private
+   (`declare privacy Q P R`: changing one answer to `Q` changes the probability of any set of sent messages
+   by at most `P/R`). Refutable and satisfiable (`ProbRefutable`). Open in this wave: the security forms of
+   cryptography (advantage bounds against bounded adversaries and reductions to named hardness rows), and
+   probability in B.
+17. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
