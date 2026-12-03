@@ -251,7 +251,25 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    fault-free execution in which every context received and sent at least the same, in the same order, up to
    its first mark `P` (the detection; without `P` faults are corrected). The end state of parallel blocks
    (B35) and attestation of the image (B37) need the forms and the image and come with `M₀` and the compiler.
-25. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+25. **Timing as real hardware has it.** Done: the duration of an instruction may depend on its address and
+   the values of its registers, and the timing state on address, branch outcome, memory address and the
+   registers before and after (dividers, predictors, store forwarding, value-following prefetch). Rows
+   `bounded N` (worst-case duration, needed for budgets and hold limits), `dataindependent` and `compare N`
+   (selected by `declare consttime N`; without it no comparison duration is claimed). An observer sees
+   every event at a time shaped by all earlier events unless its domain is time-partitioned; a clock that
+   is not time-partitioned shows a function of the program's timeline the hardware chooses; noninterference
+   over A also compares the shared timing cells as co-resident software probes them, with the outside's
+   changes to them as inputs.
+26. **Open findings of the review of the goal.** (a) Register and execution faults: only memory faults
+   exist; a register or a result may also flip on real hardware, so `faults` must reach the control of a
+   context in A and in B, with its own row. (b) Labels form a chain: two outside parties at incomparable
+   levels cannot be expressed, and a channel is its level, so two endpoints of one level are one channel;
+   labels become a lattice and channels get a declared level. (c) Noninterference is possibilistic: a
+   leak through the probabilities of the scheduler or of outside answers is not covered outside the
+   declared probabilistic bounds. (d) Composition covers two programs; a system of more programs may wait
+   in a cycle across three. (e) Declarations are read line by line from the whole text, including lines
+   the syntax of `M₀` may treat as literals; `M₀` must refuse such a text.
+27. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
