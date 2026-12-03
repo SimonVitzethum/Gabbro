@@ -53,6 +53,10 @@ structure Decl where
   /-- The private sources: answers to question `q` are private data, and changing one of them changes the
       probability of any set of messages sent by at most the factor `p / r` (`e^ε`). -/
   privacy : Nat → Option (Nat × Nat)
+  /-- Declared guessing bounds: for `guess q = some (p, r, k)`, no adversary that sees only its view and lets
+      at most `k` answers arrive guesses the first answer to the random question `q` with probability above
+      `p / r`. -/
+  guess : Nat → Option (Nat × Nat × Nat)
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. -/

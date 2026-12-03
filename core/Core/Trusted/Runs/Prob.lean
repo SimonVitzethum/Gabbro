@@ -10,9 +10,12 @@ public import Mathlib.Algebra.Order.Field.Rat
   questions are drawn: when the adversary lets such an answer arrive, its payload is drawn with the declared
   weights, independently of everything before. Probabilities and expectations are taken over these draws, for
   the first `n` steps, as finite sums over the rationals. The legs over them: every declared bound on ending,
-  almost-sure ending, every declared bound on the expected number of steps, and differential privacy of the
+  almost-sure ending, every declared bound on the expected number of steps (for every adversary), and, for
+  every adversary that decides from its view only (which context acts and the outside's own steps, never
+  the program's data or a private or random answer, and every message sent): differential privacy of the
   declared private sources (changing one private answer changes the probability of any set of sent messages
-  by at most the declared factor). All of them hold for every adversary.
+  by at most the declared factor) and the declared bounds on guessing a random secret with a bounded number
+  of answers (the information-theoretic security form of cryptography).
 -/
 
 @[expose] public section
@@ -89,20 +92,57 @@ def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
       A' h = (some (.env (.recv c m')),
         ⟨(Step.recv c m').apply (lastState u₀ h).ref, (lastState u₀ h).ctl, (lastState u₀ h).uarch⟩))
 
+/-- What the adversary sees of a step: which context acts and whether others can see it, transient
+    execution, and every outside step, with the payload of an answer to a random or private question hidden;
+    never the data of the program. -/
+def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
+  match ch.1 with
+  | some (.act c _ v) => some (.act c none v)
+  | some (.env (.recv c m)) =>
+    if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then some (.env (.recv c { m with payload := 0 }))
+    else ch.1
+  | e => e
+
+/-- The adversary's view of a history: its steps as `viewOf` shows them, and every message sent. -/
+def advView (decl : Decl) (h : List Choice) : List (Option CEv) × List (Ctx × Nat × Nat × Nat) :=
+  (h.map (viewOf decl), sendsOf h)
+
+/-- The adversary decides from its view only: on histories it cannot tell apart it takes steps it cannot
+    tell apart. -/
+def Adversary.Blind (decl : Decl) (A : Adversary) : Prop :=
+  ∀ h h', advView decl h = advView decl h' → viewOf decl (A h) = viewOf decl (A h')
+
+/-- The answers that arrived in the history. -/
+def answersAll (h : List Choice) : Nat :=
+  (h.filter fun ch => match ch.1 with
+    | some (.env (.recv _ _)) => true
+    | _ => false).length
+
+/-- The payload of the first answer to question `q` in the history. -/
+def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
+  h.findSome? fun ch => match ch.1 with
+    | some (.env (.recv _ m)) => if m.qid = q then some m.payload else none
+    | _ => none
+
 /-- Context `c` has taken `n` steps and not ended. -/
 def StepsWithoutEnd (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
   n ≤ actsCount c h ∧ (lastState u₀ h).ref.ended c = false
 
 /-- The probabilistic guarantees of the code `code` from `u₀`: for every valid adversary, every declared bound
     on ending holds, every context declared to end ends almost surely, every declared bound on the expected
-    number of steps holds, and every private source is differentially private with its declared factor. -/
+    number of steps holds, every private source is differentially private with its declared factor against
+    every adversary that decides from its view, and no such adversary guesses a declared random secret with
+    more than its declared probability. -/
 def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
   ∀ A, A.Valid code decl hw u₀ →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k, probOf decl u₀ A (StepsWithoutEnd u₀ c n) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probOf decl u₀ A (StepsWithoutEnd u₀ c n) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c h : ℚ)) k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A'.Valid code decl hw u₀ → Neighbour u₀ q A A' →
-      ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
-        probOf decl u₀ A (fun h => T (sendsOf h)) k ≤ (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf h)) k)
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl → A'.Valid code decl hw u₀ → A'.Blind decl →
+      Neighbour u₀ q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
+        probOf decl u₀ A (fun h => T (sendsOf h)) k ≤ (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf h)) k) ∧
+    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl →
+      ∀ (G : List (Option CEv) × List (Ctx × Nat × Nat × Nat) → Nat) k,
+        probOf decl u₀ A (fun h => answersAll h ≤ b ∧ firstAnswer q h = some (G (advView decl h))) k ≤ (p : ℚ) / r)
 
 end Gabbro.Core.Ref

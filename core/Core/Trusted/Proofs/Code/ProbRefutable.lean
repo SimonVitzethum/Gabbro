@@ -26,7 +26,7 @@ def probDecl (ends : List (Ctx × Nat × Nat × Nat)) : Decl :=
   { constDuration := 0, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
     recover := fun _ => true, outside := fun _ => false, clearance := fun _ => 0, release := fun _ _ => false,
     level := fun _ => 0, deterministic := false, random := fun _ => [], ends := ends,
-    terminates := fun _ => false, expected := fun _ => none, privacy := fun _ => none }
+    terminates := fun _ => false, expected := fun _ => none, privacy := fun _ => none, guess := fun _ => none }
 
 /-- The adversary that only waits. -/
 def waitAdversary (u₀ : CSys) : Adversary := fun h => (none, lastState u₀ h)
@@ -54,10 +54,11 @@ theorem probGuarantees_refutable :
 theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) :
     ProbGuarantees code (probDecl []) hw u₀ := by
   intro A _
-  refine ⟨fun c n p r hm => ?_, fun c hc => ?_, fun c b hb => ?_, fun q p r A' hq => ?_⟩
+  refine ⟨fun c n p r hm => ?_, fun c hc => ?_, fun c b hb => ?_, fun q p r A' hq => ?_, fun q p r b hq => ?_⟩
   · cases hm
   · cases hc
   · cases hb
+  · cases hq
   · cases hq
 
 end Gabbro.Core.Ref
