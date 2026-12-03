@@ -73,11 +73,12 @@ def Execution.CellAbove (x : Execution) (h : Handle) (ℓ : Nat) : Prop :=
   ∀ lb, x.CellLabel h lb → ℓ < lb
 
 open Classical in
-/-- The time of event `i`: the durations of the earlier events (by index) whose context is in the domain
-    the context of `i` is in at `i`. -/
-noncomputable def Execution.timeAt (x : Execution) (i : Nat) : Nat :=
-  (((List.range i).filter fun j => decide (∃ e f dm, x.event i = some e ∧ x.DomainAt e.ctx i dm ∧
-    x.event j = some f ∧ x.DomainAt f.ctx j dm)).map x.durAt).sum
+/-- The time of event `i` as an observer sees it: the durations of all earlier events (by index), since
+    every domain may delay every other on shared hardware; for a domain that is time-partitioned
+    (`isolated`, a selected row), only the durations of the earlier events in that domain. -/
+noncomputable def Execution.timeAt (x : Execution) (isolated : Nat → Bool) (i : Nat) : Nat :=
+  (((List.range i).filter fun j => decide (∃ e dm, x.event i = some e ∧ x.DomainAt e.ctx i dm ∧
+    (isolated dm = false ∨ ∃ f, x.event j = some f ∧ x.DomainAt f.ctx j dm))).map x.durAt).sum
 
 open Classical in
 /-- What the observer at level `ℓ` sees of an event, under the declared releases `release`. -/
@@ -145,10 +146,10 @@ noncomputable def Execution.viewOf (x : Execution) (outside : Ctx → Bool) (lev
 
 /-- The observations at level `ℓ` with their times, in the order of the events. -/
 noncomputable def Execution.lowOutputs (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (release : Ctx → Nat → Bool) (level : Nat → Nat) (ℓ : Nat) : List (Obs × Nat) :=
+    (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated : Nat → Bool) (ℓ : Nat) : List (Obs × Nat) :=
   (List.range x.size).filterMap fun i =>
     ((x.obsOf outside conf clearance release ℓ (x.event i)).orElse fun _ => x.viewOf outside level ℓ i).map
-      fun o => (o, x.timeAt i)
+      fun o => (o, x.timeAt isolated i)
 
 /-- The inputs at level `ℓ`, in the order of the events. -/
 noncomputable def Execution.lowInputs (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) : List Input :=
@@ -164,9 +165,10 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) :
 /-- The set of executions `E` is noninterferent at level `ℓ`: every execution in it is matched by one in it
     whose secrets at `ℓ` are zero, with the same inputs and the same timed observations at `ℓ`. -/
 def NoninterferentAt (E : Execution → Prop) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (release : Ctx → Nat → Bool) (level : Nat → Nat) (ℓ : Nat) : Prop :=
+    (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated : Nat → Bool) (ℓ : Nat) : Prop :=
   ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside ℓ = x.lowInputs outside ℓ ∧
-    x'.lowOutputs outside conf clearance release level ℓ = x.lowOutputs outside conf clearance release level ℓ
+    x'.lowOutputs outside conf clearance release level isolated ℓ =
+      x.lowOutputs outside conf clearance release level isolated ℓ
 
 /-- Releases are declared: every send marked as a release goes on a channel on which its context may
     release. -/

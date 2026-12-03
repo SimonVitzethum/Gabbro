@@ -102,7 +102,8 @@ def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
 /-- The set of executions `E` of program `p` is noninterferent at observer level `ℓ` under the declared
     outside parties, clearances, releases and domain levels and the confinement of the hardware choice `h`. -/
 def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Execution → Prop) : Prop :=
-  NoninterferentAt E (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level ℓ
+  NoninterferentAt E (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level
+    h.isolated ℓ
 
 /-- The guarantees of the run of A of program `p` that takes the events `es`: every guarantee of A, and
     every release is declared, and the messages sent on every channel follow its declared protocol. -/
