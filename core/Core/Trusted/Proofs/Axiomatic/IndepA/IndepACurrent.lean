@@ -272,7 +272,7 @@ theorem runCurrent_not_current : ¬ Current runCurrent := by
   have hacc : runCurrent.event 4 =
       some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := rfl
   have hcur := hc1 4 ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ 2 0 hacc
-  obtain ⟨c, m, hrecv, hba, hnone⟩ := hcur
+  obtain ⟨c, m, hrecv, hba, _, hnone⟩ := hcur
   have e2eq : runCurrent.event 2 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
   rw [e2eq] at hrecv
   cases hrecv

@@ -22,10 +22,18 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     ∃ t', Emits (Execution.ofList evs domB) (fun ins => hw.dur ins w) c τ t i (readStep s pre r) t' ∧
       CtlRel evs c (τ + 1) l' t' := by
   subst hd
-  have hnext := hrel.next.mono (Nat.le_succ τ)
+  have hnc1 : ∀ k, τ ≤ k → k < τ + 1 → evs[k]? ≠ some .crash := by
+    intro k h1 h2 he
+    have hk : k = τ := by omega
+    subst hk
+    rw [hτ] at he
+    have hr := readStep_crash_inv (Option.some.inj he)
+    subst hr
+    exact (exec_progStep hx : False)
+  have hnext := hrel.next.mono (Nat.le_succ τ) hnc1
   cases hx with
   | alloc k size label kind purpose layout exec base _ _ =>
-    refine ⟨_, ?_, (hrel.withCap k _).mono (Nat.le_succ τ)⟩
+    refine ⟨_, ?_, (hrel.withCap k _).mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.alloc (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
       (t := t) k size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
       E.dom
@@ -45,7 +53,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
     have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen
     refine ⟨(t.put r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next, ?_,
-      (hrel.set _ _ _).next.mono (Nat.le_succ τ)⟩
+      (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.load (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
       (t := t) r k off order ty width (visibleUpdate pre (l.addr k off)) (s.word (l.addr k off))
       (cellLabel s (l.cap k)) (readValue_of E _) hcl
@@ -58,7 +66,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     refine ⟨t.next, ?_, hnext⟩
     have hE := Emits.store (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
       (t := t) k off v order ty width auth ((auth.bind l.msg).bind (answerIndex pre c))
-      (authIdx_of hrel E.hpre E.hlen hτ rfl auth)
+      (authIdx_of hrel E.hpre E.hlen hτ rfl E.hb auth)
     rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab] at hE
     exact hE
   | swap r k off v order ty width =>
@@ -68,7 +76,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
     have hcl := hrel.cap k ▸ E.cl (l.cap k) cell hcell hgen
     refine ⟨(t.put r (s.word (l.addr k off)) (max (cellLabel s (l.cap k)) (l.lab off))).next, ?_,
-      (hrel.set _ _ _).next.mono (Nat.le_succ τ)⟩
+      (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.swap (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
       (t := t) r k off v order ty width (visibleUpdate pre (l.addr k off))
       (s.word (l.addr k off)) (cellLabel s (l.cap k)) (readValue_of E _) hcl
@@ -79,7 +87,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     refine ⟨t.next, ?_, hnext⟩
     have hE := Emits.send (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
       (t := t) qid payload label channel released auth ((auth.bind l.msg).bind (answerIndex pre c))
-      (authIdx_of hrel E.hpre E.hlen hτ rfl auth)
+      (authIdx_of hrel E.hpre E.hlen hτ rfl E.hb auth)
     rw [← hrel.reg, ← hrel.lab] at hE
     exact hE
   | ask qid =>
@@ -89,7 +97,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
   | grant k to auth =>
     refine ⟨t.next, ?_, hnext⟩
     have hE := Emits.grant (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
-      (t := t) k to auth ((auth.bind l.msg).bind (answerIndex pre c)) (authIdx_of hrel E.hpre E.hlen hτ rfl auth)
+      (t := t) k to auth ((auth.bind l.msg).bind (answerIndex pre c)) (authIdx_of hrel E.hpre E.hlen hτ rfl E.hb auth)
     rw [← hrel.reg, ← hrel.cap k] at hE
     exact hE
   | quarantine k =>
@@ -132,20 +140,20 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     exact Emits.join r
   | stop => exact absurd rfl hstop
   | switchDomain dom => exact ⟨_, Emits.switchDomain dom, hnext⟩
-  | clock r v _ => exact ⟨_, Emits.clock r v, (hrel.set r v 0).next.mono (Nat.le_succ τ)⟩
+  | clock r v _ => exact ⟨_, Emits.clock r v, (hrel.set r v 0).next.mono (Nat.le_succ τ) hnc1⟩
   | crypto key nonce purpose algo =>
     refine ⟨t.next, ?_, hnext⟩
     cases nonce with
     | none =>
       have hE := Emits.crypto (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c)
         (i := τ) (t := t) key none purpose algo none ((algo.bind l.msg).bind (answerIndex pre c))
-        (authIdx_of hrel E.hpre E.hlen hτ rfl algo) True.intro
+        (authIdx_of hrel E.hpre E.hlen hτ rfl E.hb algo) True.intro
       rw [← hrel.cap key] at hE
       exact hE
     | some nr =>
       have hE := Emits.crypto (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c)
         (i := τ) (t := t) key (some nr) purpose algo (some (l.reg nr, s.word (l.reg nr)))
-        ((algo.bind l.msg).bind (answerIndex pre c)) (authIdx_of hrel E.hpre E.hlen hτ rfl algo)
+        ((algo.bind l.msg).bind (answerIndex pre c)) (authIdx_of hrel E.hpre E.hlen hτ rfl E.hb algo)
         ⟨by rw [hrel.reg], nonceValue_of E _⟩
       rw [← hrel.cap key] at hE
       exact hE
@@ -162,7 +170,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     have hla := hrel.cap a ▸ E.cl (l.cap a) ca hca hga
     have hlb := hrel.cap b ▸ E.cl (l.cap b) cb hcb hgb
     refine ⟨(t.put r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
-      (max (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next, ?_, (hrel.set _ _ _).next.mono (Nat.le_succ τ)⟩
+      (max (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next, ?_, (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.ctEq (x := Execution.ofList evs domB) (dur := fun ins => hw.dur ins w) (c := c) (i := τ)
       (t := t) r a b (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0) (cellLabel s (l.cap a))
       (cellLabel s (l.cap b)) hla hlb

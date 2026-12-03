@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Code
 public import Core.Trusted.DeclText
+public import Core.Trusted.Reading
 public import Core.Trusted.Hardware
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Axiomatic.Bounds
@@ -14,7 +15,8 @@ public import Core.Trusted.Ideal
   declares only in the listed forms. The language runs on both base machines itself: machine A executes the code operationally, machine
   B executes the same code as a set of event graphs, without A. The goal says, for every accepted program
   and every hardware choice the selected rows of the fixed catalogue `K` admit: every run of A satisfies
-  every guarantee of A; every execution in B satisfies every guarantee of B, the declared memory limits, the
+  every guarantee of A; every run of A, read event by event, is an execution in B; every execution in B
+  satisfies every guarantee of B, the declared memory limits, the
   labels of stored data, the declared clauses, the clearance of outside parties and the confinement of
   shares; high answers influence no low observation (noninterference); the program refines its ideal run, in which every private stretch of a context runs as one indivisible
   unit;
@@ -100,6 +102,9 @@ def GabbroGoal (K : Nat → Row) (M : CodeModel) : Prop :=
     Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover ∧ MemoryWithin x (M.decl p).memLimit ∧
       StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
       SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit) ∧
+  (∀ p h, M.accepts p → M.rowsHold K p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
+    ExecutionOf (M.code p) h.dur h.hash (M.decl p).outside h.confined (M.initDom p)
+      (Execution.ofList (AB.readRun (State.empty (M.initDom p)) [] (emitted CEv.emit es)) (M.initDom p))) ∧
   (∀ p h, M.accepts p → M.rowsHold K p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
     ∃ es' u', ReachesBy (M.step p h) (M.init p) es' u' ∧ HighZero (emitted CEv.emit es') ∧
       lowInputs (emitted CEv.emit es') = lowInputs (emitted CEv.emit es) ∧

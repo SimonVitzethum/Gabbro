@@ -56,7 +56,7 @@ def Execution.durAt (x : Execution) (k : Nat) : Nat := (x.event k).elim 0 Ev.dur
 def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
   ∀ i c l rank lim, x.event i = some (.lockAcquire c l rank) → holdLimit l = some lim →
     ∀ ks : List Nat, ks.Nodup →
-      (∀ k ∈ ks, (∃ e, x.event k = some e ∧ e.ctx = c) ∧ x.po i k ∧
+      (∀ k ∈ ks, (∃ e, x.event k = some e ∧ e.ctx = c) ∧ x.po i k ∧ ¬ x.CrashBetween i k ∧
         ∀ j, x.po i j → x.po j k → x.event j ≠ some (.lockRelease c l)) →
       (ks.map x.durAt).sum ≤ lim
 

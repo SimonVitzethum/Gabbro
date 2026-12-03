@@ -120,12 +120,17 @@ def Execution.StartDomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
       ∀ t c1 d', x.event t = some (.spawn c1 c d') → Hb x s t → ¬ Hb x t i) ∨
   ((∀ s c0 d', x.event s = some (.spawn c0 c d') → ¬ Hb x s i) ∧ x.domain0 c = d)
 
+/-- A crash lies between the events `a` and `b`. -/
+def Execution.CrashBetween (x : Execution) (a b : Nat) : Prop :=
+  ∃ k, x.event k = some .crash ∧ Hb x a k ∧ Hb x k b
+
 /-- The domain of context `c` at event `i` is `d`: the last domain switch of `c` before `i` in program
-    order names `d`, or there is none and `c` started in `d`. -/
+    order since the last crash names `d`, or there is none and `c` started in `d` (a crash puts every context
+    back into the domain it started in). -/
 def Execution.DomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
-  (∃ s, x.po s i ∧ x.event s = some (.switchDomain c d) ∧
+  (∃ s, x.po s i ∧ x.event s = some (.switchDomain c d) ∧ ¬ x.CrashBetween s i ∧
       ∀ t d', x.po s t → x.po t i → x.event t ≠ some (.switchDomain c d')) ∨
-  ((∀ s d', x.po s i → x.event s ≠ some (.switchDomain c d')) ∧ x.StartDomainAt c i d)
+  ((∀ s d', x.po s i → x.event s = some (.switchDomain c d') → x.CrashBetween s i) ∧ x.StartDomainAt c i d)
 
 /-- The cell of the handle `h` covers the word `l`. -/
 def Execution.Covers (x : Execution) (h : Handle) (l : Nat) : Prop :=

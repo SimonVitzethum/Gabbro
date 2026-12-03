@@ -9,9 +9,10 @@ public import Core.Trusted.Axiomatic.Bounds
   context follows the code from its entry: the events of a context, in program order, are the events its
   instructions produce, with every choice the code leaves open read off the graph — a load returns the value
   of the write it reads from (zero when it names none), a picked handle is one the context holds there, a
-  taken answer is the newest answer of its question the context received. Answers may arrive at any point.
+  taken answer is the newest answer of its question the context received since the last crash. Answers may arrive at any point.
   A crash may come at any point: it is ordered with every event, every context of the program that has not
-  ended starts again from its entry, and every word falls back to its durable contents. Outside parties
+  ended starts again from its entry in the domain it started in, every word falls back to its durable
+  contents, every lock is free, and every question and answer before it is forgotten. Outside parties
   write any word of any cell they hold. The runtime of the language is part of what an execution is:
   allocations take fresh ranges and generations, a read returns the latest update of its word that holds
   there (one kept by every crash since, zero when there is none) and sees no update that certainly holds
@@ -57,11 +58,12 @@ def cellKindOf : Nat → CellKind
 
 /-- The answer index an event at `i` of context `c` may name for the authorising message register `a`: none
     when no register or an empty one is named, and otherwise a receipt by `c` of the message the register
-    holds that happens before `i`. Any receipt of an equal message will do: equal answers authorise alike. -/
+    holds that happens before `i` with no crash between. Any receipt of an equal message will do: equal answers
+    authorise alike. -/
 def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j : Option Nat) : Prop :=
   match a.bind t.msg with
   | none => j = none
-  | some p => ∃ k, j = some k ∧ x.event k = some (.recv c p.2) ∧ Hb x k i
+  | some p => ∃ k, j = some k ∧ x.event k = some (.recv c p.2) ∧ Hb x k i ∧ ¬ x.CrashBetween k i
 
 /-- The value a read event returns: the value of the update it reads from (zero for an allocation or
     erasure), or zero when it names none. -/
@@ -86,11 +88,12 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
   | branchTaken (r : Reg) (k : Nat) : t.reg r ≠ 0 → Silent x hashf c n t (.branch r k) { t with pc := k }
   | branchNext (r : Reg) (k : Nat) : t.reg r = 0 → Silent x hashf c n t (.branch r k) t.next
   | take (m q : Reg) (j : Nat) (msg : Message) :
-      x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n →
-      (∀ j' msg', x.event j' = some (.recv c msg') → msg'.qid = t.reg q → Hb x j' n → j' = j ∨ Hb x j' j) →
+      x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → ¬ x.CrashBetween j n →
+      (∀ j' msg', x.event j' = some (.recv c msg') → msg'.qid = t.reg q → Hb x j' n → ¬ x.CrashBetween j' n →
+        j' = j ∨ Hb x j' j) →
       Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then some (j, msg) else t.msg r, pc := t.pc + 1 }
   | takeNone (m q : Reg) :
-      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → ¬ Hb x j n) →
+      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) →
       Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then none else t.msg r, pc := t.pc + 1 }
   | hash (r a b : Reg) :
       Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (max (t.lab a) (t.lab b))).next
@@ -202,7 +205,7 @@ def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop
 
 /-- The runtime of the language as part of an execution: allocations are fresh in range and generation,
     a read returns an update that may still hold and sees none that certainly holds after it, a lock has
-    one holder, answers answer asked questions, and a crash is ordered with every event. -/
+    one holder, answers answer questions asked since the last crash, and a crash is ordered with every event. -/
 structure Runtime (x : Execution) : Prop where
   disjoint : Disjoint x
   freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂, a ≠ b →
@@ -211,7 +214,8 @@ structure Runtime (x : Execution) : Prop where
   coherent : ∀ j h e a d w, x.event j = some (.access h e a d) → e.rf = some w →
     x.Survives w e.loc j ∧ ∀ u, x.Updates u e.loc → Hb x w u → Hb x u j → ¬ x.SurelySurvives u e.loc j
   lockExclusive : LockExclusive x
-  asked : AskProvenance x
+  asked : ∀ i c m, x.event i = some (.recv c m) →
+    ∃ a c', x.event a = some (.ask c' m.qid) ∧ Hb x a i ∧ ¬ x.CrashBetween a i
   fresh : ∀ j h e a d, x.event j = some (.access h e a d) → e.kind ≠ .write → e.rf = none →
     ∀ u, x.Updates u e.loc → Hb x u j → ¬ x.SurelySurvives u e.loc j
   crashTotal : ∀ k i, x.event k = some .crash → i < x.size → i ≠ k → Hb x i k ∨ Hb x k i

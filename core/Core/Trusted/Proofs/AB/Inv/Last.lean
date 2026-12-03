@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Reading
+public import Core.Trusted.Reading
 
 /-
   The facts about the reading's choice of the update a read sees (`visibleUpdate`): the latest index below a

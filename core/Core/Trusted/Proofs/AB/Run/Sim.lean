@@ -32,7 +32,7 @@ def SimInv (code : Code) (hw : Hw) (dom : Ctx → Domain) (run : Run) (c : Ctx) 
 
 theorem simInv_init (code : Code) (hw : Hw) (dom : Ctx → Domain) (run : Run) (c : Ctx) :
     SimInv code hw dom run c 0 (codeInit code dom) :=
-  Or.inl ⟨_, Upto.start, Or.inl ⟨rfl, ctlRel_init _ code c⟩⟩
+  Or.inl ⟨_, Upto.start, Or.inl ⟨rfl, ctlRel_init _ code c 0⟩⟩
 
 theorem simInv_same {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
     (href : u'.ref = u.ref) (hctl : u'.ctl c = u.ctl c) (h : SimInv code hw dom run c τ u) :
@@ -46,8 +46,12 @@ theorem simInv_other {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
     SimInv code hw dom run c (τ + 1) u' := by
   rcases h with ⟨t, hup, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, hlt, hup, hins, hev', hst⟩
-  · exact Or.inl ⟨t, Upto.other hup hev, Or.inl ⟨by rw [hend]; exact he,
-      by rw [hctl]; exact hrel.mono (Nat.le_succ τ)⟩⟩
+  · refine Or.inl ⟨t, Upto.other hup hev, Or.inl ⟨by rw [hend]; exact he, ?_⟩⟩
+    rw [hctl]
+    refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
+    have hkτ : k = τ := by omega
+    subst hkτ
+    exact hev _ hk (Or.inr rfl)
   · exact Or.inl ⟨t, Upto.other hup hev, Or.inr (by rw [← evsFrom_other hev]; exact hdone)⟩
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, by omega, hup, hins, hev', Stopped.other hst hev⟩
 
@@ -57,8 +61,14 @@ theorem simInv_answer {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
     SimInv code hw dom run c (τ + 1) u' := by
   rcases h with ⟨t, hup, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, hlt, hup, hins, hev', hst⟩
-  · exact Or.inl ⟨t, Upto.answer hup hτ hev, Or.inl ⟨by rw [hend]; exact he,
-      by rw [hctl]; exact hrel.mono (Nat.le_succ τ)⟩⟩
+  · refine Or.inl ⟨t, Upto.answer hup hτ hev, Or.inl ⟨by rw [hend]; exact he, ?_⟩⟩
+    rw [hctl]
+    refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
+    have hkτ : k = τ := by omega
+    subst hkτ
+    have hev' : (readRun (State.empty dom) [] run)[k]? = some (.recv c m) := hev
+    rw [hev'] at hk
+    cases hk
   · rw [evsFrom_mine (c := c) hτ hev rfl] at hdone
     cases hdone
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, by omega, hup, hins, hev', Stopped.answer hst hev⟩
@@ -69,7 +79,7 @@ theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     SimInv code hw dom run c (τ + 1) u' := by
   rcases h with ⟨t, hup, ⟨he, _⟩ | hdone⟩ | ⟨he, τs, t, hlt, hup, hins, hev', hst⟩
   · exact Or.inl ⟨_, Upto.crash hup hτ hev, Or.inl ⟨by rw [hend]; exact he,
-      by rw [hctl]; exact (ctlRel_init _ code c).mono (Nat.zero_le _)⟩⟩
+      by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
   · rw [evsFrom_crash hτ hev] at hdone
     cases hdone
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, by omega, hup, hins, hev', Stopped.crash hst hev⟩

@@ -15,9 +15,9 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The context `c` holds the lock `l` at event `i`: it acquired it before `i` in program order and has not
-    released it since. -/
+    released it since, and no crash freed it since. -/
 def Execution.HoldsLock (x : Execution) (c l i : Nat) : Prop :=
-  ∃ s rank, x.po s i ∧ x.event s = some (.lockAcquire c l rank) ∧
+  ∃ s rank, x.po s i ∧ x.event s = some (.lockAcquire c l rank) ∧ ¬ x.CrashBetween s i ∧
     ∀ t, x.po s t → x.po t i → x.event t ≠ some (.lockRelease c l)
 
 /-- Lock discipline: a lock is acquired at a rank above every rank the context already holds, a lock the
@@ -29,11 +29,12 @@ def LockDiscipline (x : Execution) : Prop :=
   (∀ i c l, x.event i = some (.lockRelease c l) → x.HoldsLock c l i)
 
 /-- Mutual exclusion: of two acquisitions of one lock, the first is released before the second in
-    happens-before. -/
+    happens-before, or a crash, which frees every lock, lies between them. -/
 def LockExclusive (x : Execution) : Prop :=
   ∀ i j c c' l r r', x.event i = some (.lockAcquire c l r) → x.event j = some (.lockAcquire c' l r') → i ≠ j →
     (∃ t, x.event t = some (.lockRelease c l) ∧ Hb x i t ∧ Hb x t j) ∨
-    (∃ t, x.event t = some (.lockRelease c' l) ∧ Hb x j t ∧ Hb x t i)
+    (∃ t, x.event t = some (.lockRelease c' l) ∧ Hb x j t ∧ Hb x t i) ∨
+    x.CrashBetween i j ∨ x.CrashBetween j i
 
 /-- Answer provenance: a message is received only for a question that was asked and that happened before
     the receipt. -/
