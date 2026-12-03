@@ -299,8 +299,8 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    Composition is as strong as each program: every program is proved safe against an arbitrary outside, so
    every leg of each program holds whatever its partners do; the system leg adds what needs the partners,
    sessions kept and no cycle of waits. Sequential consistency is claimed without writes of outside parties
-   because hardware that is not multi-copy atomic lets contexts see them in different orders; a row for
-   multi-copy-atomic hardware (Arm v8, RISC-V, x86 are) with its axiom in B would lift that premise.
+   unless the program selects the row for multi-copy-atomic hardware (Arm v8, RISC-V, x86 are), whose axiom
+   in B orders the sequentially consistent accesses and the outside writes in one order (done).
    A crash restarts every context that had started, an over-approximation of a reboot: every guarantee
    then holds for more runs, not fewer.
 29. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
@@ -341,7 +341,8 @@ axioms, and the guard (layout, standalone imports, pins) is green.
      cell of its own with its own generation. (2) The form skeleton of the text becomes trusted: the trusted
      base reads which forms occur and where (as it reads the header), assigns each lifetime, authority and
      synchronisation form its class of reference step, and the goal gains the leg that every execution of
-     such a form emits a step of its class and every step of these classes comes from such a form. The
+     such a form emits a step of its class and every step of these classes comes from such a form (done:
+     `Runs/Forms`, `EffectsFaithful`, `CodeModel.siteOf`). The
      elaboration stays the untrusted meaning of every other form; a form that hides an effect then breaks
      a leg instead of the programmer's expectation.
    Work order: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
