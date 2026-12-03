@@ -214,7 +214,15 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    within `N·K` steps unless the outside crashes (`SharesKept`); in B every execution in which such a
    context acted extends without a crash by at most `N` events to one in which it acts again
    (`SharesKeptB`).
-20. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+20. **Plan guarantees, wave 8: sequential consistency with atomics.** Done (B29): B orders the sequentially
+   consistent accesses in one order that extends happens-before, in which a sequentially consistent read
+   sees the latest sequentially consistent write of its word that no crash lies after, or a write that does
+   not happen before it (runtime axiom `scOrder`, C11 §29.3; the reading satisfies it in the order of its
+   events). The leg: a program whose atomics are all sequentially consistent and that has no fence behaves in
+   B as in A in every execution without memory writes of the outside. Relaxed writes of an outside party
+   (a device writing by DMA) may be seen in different orders by different contexts on hardware that is not
+   multi-copy atomic, so no language can claim sequential consistency for them.
+21. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
