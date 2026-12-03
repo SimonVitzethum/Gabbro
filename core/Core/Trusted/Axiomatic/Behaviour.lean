@@ -66,43 +66,55 @@ def Execution.Complete (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∀ c, outside c = false → (∃ i e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash) →
     ∃ i, x.event i = some (.endCtx c)
 
-/-- No crash and no fault of the memory comes from the hardware in the execution. -/
-def Execution.NoHardwareStop (x : Execution) : Prop :=
-  (∀ i, x.event i ≠ some .crash) ∧ ∀ i l v, x.event i ≠ some (.fault l v)
+/-- A message sent. -/
+def Ev.isSend : Ev → Bool
+  | .send .. => true
+  | _ => false
 
-/-- Event `i` brings data from the outside into its context: an answer, or a read of a word an outside party
-    wrote. A clock reading is no input: a deterministic program sends the same whatever the clocks show. -/
+open Classical in
+/-- The start of the machine event `i` belongs to: the number of crashes before it. -/
+noncomputable def Execution.startOf (x : Execution) (i : Nat) : Nat :=
+  ((List.range x.size).filter fun k => decide (x.event k = some .crash ∧ Hb x k i)).length
+
+/-- Event `i` brings data into its context from outside its own start: an answer, a read of a word an
+    outside party wrote or the memory changed by a fault, or a read of a word written before the last crash
+    (what an earlier start left in durable memory). A clock reading is no input: a deterministic program
+    sends the same whatever the clocks show. -/
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   (∃ c m, x.event i = some (.recv c m)) ∨
-    ∃ h e a d j h' e' a' d', x.event i = some (.access h e a d) ∧ e.rf = some j ∧
-      x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true
+    ∃ h e a d j, x.event i = some (.access h e a d) ∧ e.rf = some j ∧
+      ((∃ h' e' a' d', x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true) ∨
+        (∃ l v, x.event j = some (.fault l v)) ∨ x.startOf j < x.startOf i)
 
-/-- `es` lists, in program order, what enters context `c` from the outside in `x`, each event without the
-    indices of other events and without its duration. -/
-def Execution.InputsOf (x : Execution) (outside : Ctx → Bool) (c : Ctx) (es : List Ev) : Prop :=
+/-- `es` lists, in program order, what enters context `c` in start `n` of the machine from outside that
+    start, each event without the indices of other events and without its duration. -/
+def Execution.InputsIn (x : Execution) (outside : Ctx → Bool) (c n : Nat) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise x.po ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ x.InputAt outside i) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ x.startOf i = n ∧ x.InputAt outside i) ∧
     is.map (fun i => (x.event i).map Ev.untimed) = es.map some
+
+/-- `ss` lists, in program order, the messages context `c` sends in start `n` of the machine. -/
+def Execution.SendsIn (x : Execution) (c n : Nat) (ss : List Ev) : Prop :=
+  ∃ is : List Nat, is.Pairwise x.po ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ x.startOf i = n ∧ e.isSend = true) ∧
+    is.map (fun i => (x.event i).map Ev.untimed) = ss.map some
 
 /-- An answer arriving. -/
 def Ev.isRecv : Ev → Bool
   | .recv .. => true
   | _ => false
 
-/-- A message sent. -/
-def Ev.isSend : Ev → Bool
-  | .send .. => true
-  | _ => false
-
-/-- Determinism: two complete executions of `E` without a crash or a fault from the hardware, in which every
-    context takes in the same data from the outside in the same order (answers and words outside parties
-    wrote), send the same messages in the same order per context: how the contexts interleave
-    changes nothing. -/
+/-- Determinism, across crashes and faults: in two executions of `E` in which every context takes in the
+    same data from outside each start in the same order, every context sends in each start the same
+    messages in the same order, until one of the two is cut short by a crash (one list is a prefix of the
+    other), and exactly the same when both executions end every context without a crash. How the contexts
+    interleave, when the hardware crashes and where the memory fails change nothing else. -/
 def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
-  ∀ x y, E x → E y → x.Complete outside → y.Complete outside → x.NoHardwareStop → y.NoHardwareStop →
-    (∀ c es es', x.InputsOf outside c es → y.InputsOf outside c es' → es = es') →
-    ∀ c es es', x.ThreadIs Ev.untimed c es → y.ThreadIs Ev.untimed c es' →
-      es.filter Ev.isSend = es'.filter Ev.isSend
+  ∀ x y, E x → E y → (∀ c n es es', x.InputsIn outside c n es → y.InputsIn outside c n es' → es = es') →
+    ∀ c n ss ss', x.SendsIn c n ss → y.SendsIn c n ss' →
+      (ss <+: ss' ∨ ss' <+: ss) ∧
+      (x.Complete outside → y.Complete outside → (∀ i, x.event i ≠ some .crash) → (∀ i, y.event i ≠ some .crash) →
+        ss = ss')
 
 /-- The questions `qs` walk the protocol `ts` from state `s`: every one has a transition. -/
 def walksProtocol (ts : List (Nat × Nat × Nat)) : Nat → List Nat → Bool
