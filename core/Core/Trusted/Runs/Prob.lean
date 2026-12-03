@@ -125,9 +125,16 @@ def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
     | some (.env (.recv _ m)) => if m.qid = q then some m.payload else none
     | _ => none
 
-/-- Context `c` has taken `n` steps and not ended. -/
+/-- The history since the last crash: a crash restarts every context, so what a context does is counted
+    from there. -/
+def sinceCrash (h : List Choice) : List Choice :=
+  (h.reverse.takeWhile fun ch => match ch.1 with
+    | some (.env .crash) => false
+    | _ => true).reverse
+
+/-- Context `c` has taken `n` steps since the last crash and not ended. -/
 def StepsWithoutEnd (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
-  n ≤ actsCount c h ∧ (lastState u₀ h).ref.ended c = false
+  n ≤ actsCount c (sinceCrash h) ∧ (lastState u₀ h).ref.ended c = false
 
 /-- The probabilistic guarantees of the code `code` from `u₀`: for every valid adversary, every declared bound
     on ending holds, every context declared to end ends almost surely, every declared bound on the expected
@@ -138,7 +145,7 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
   ∀ A, A.Valid code decl hw u₀ →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k, probOf decl u₀ A (StepsWithoutEnd u₀ c n) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probOf decl u₀ A (StepsWithoutEnd u₀ c n) k ≤ ε) ∧
-    (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c h : ℚ)) k [] ≤ b) ∧
+    (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c (sinceCrash h) : ℚ)) k [] ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl u₀ → A'.Valid code decl hw u₀ → A'.Blind decl u₀ →
       Neighbour u₀ q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
         probOf decl u₀ A (fun h => T (sendsOf h)) k ≤ (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf h)) k) ∧

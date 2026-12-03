@@ -65,14 +65,19 @@ open Classical in
 noncomputable def probB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) (P : List Execution → Prop) (n : Nat) : ℚ :=
   expB decl dom0 A (fun h => if P h then 1 else 0) n
 
-open Classical in
-/-- The events of context `c` in `x` that are its own acts. -/
-noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
-  ((List.range x.size).filter fun i => decide (x.ActsIn c i)).length
+/-- No crash comes after event `i` in `x`: event `i` belongs to the current start of the machine. -/
+def Execution.SinceCrash (x : Execution) (i : Nat) : Prop := ∀ j, i < j → x.event j ≠ some .crash
 
-/-- Context `c` has `n` acts in the reached execution and has not ended. -/
+open Classical in
+/-- The events of context `c` in `x` that are its own acts since the last crash (a crash restarts every
+    context). -/
+noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
+  ((List.range x.size).filter fun i => decide (x.ActsIn c i ∧ x.SinceCrash i)).length
+
+/-- Context `c` has `n` acts since the last crash in the reached execution and has not ended since. -/
 def StepsWithoutEndB (dom0 : Ctx → Nat) (c : Ctx) (n : Nat) (h : List Execution) : Prop :=
-  n ≤ (lastExec dom0 h).actsOf c ∧ ∀ i, (lastExec dom0 h).event i ≠ some (.endCtx c)
+  n ≤ (lastExec dom0 h).actsOf c ∧
+    ∀ i, (lastExec dom0 h).SinceCrash i → (lastExec dom0 h).event i ≠ some (.endCtx c)
 
 /-- The messages sent in an execution, in the order of its events. -/
 def Execution.sends (x : Execution) : List (Ctx × Nat × Nat × Nat) :=
