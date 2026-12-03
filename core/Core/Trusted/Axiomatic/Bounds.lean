@@ -27,8 +27,8 @@ def Execution.allocSize (x : Execution) (a : Nat) : Nat :=
 def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
   ∀ i d lim, limit d = some lim → ∀ cs : List Nat, cs.Nodup →
     (∀ a ∈ cs, ∃ c base size gen label kind purpose dur ly,
-      x.event a = some (.alloc c base size gen d label kind purpose dur ly) ∧ x.LiveAt i base gen ∧
-        ¬ x.CrashBetween a i) →
+      x.event a = some (.alloc c base size gen d label kind purpose dur ly) ∧ x.DomainAt c a d ∧
+        x.LiveAt i base gen ∧ ¬ x.CrashBetween a i) →
     (cs.map x.allocSize).sum ≤ lim
 
 /-- `lb` is the label of the cell of handle `h`: the label its creation gave it, or zero when no event
