@@ -18,7 +18,7 @@ theorem LeakFree_refutable : ∃ init run, ¬ LeakFree init run :=
     it, while every other guarantee holds for the same run. -/
 theorem LeakFree_independent :
     ∃ init run, ¬ LeakFree init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ NoDownFlow init run ∧
-      CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧ LockDiscipline init run ∧
+      CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧ LockDiscipline init run ∧
       AskProvenance init run ∧ ConstTime (some 7) init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by

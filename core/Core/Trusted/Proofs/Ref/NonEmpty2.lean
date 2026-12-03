@@ -61,7 +61,7 @@ theorem refCrashConsistentViolated : ∃ decl init steps, ¬ CrashConsistent dec
 /-- One non-empty run satisfies every original and every new guarantee together. -/
 theorem refSatisfyingRunAll :
     ∃ decl init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
-      LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure init steps ∧
+      LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure (fun _ => false) init steps ∧
       Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧ ConstTime (some 7) init steps ∧
       RightsOnlyShrink init steps ∧ Required init steps ∧ CrashConsistent decl init steps ∧
       ClausesHold init steps ∧ BoundsMet decl init steps ∧ Faithful init steps := by

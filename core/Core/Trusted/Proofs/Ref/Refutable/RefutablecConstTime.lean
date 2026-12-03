@@ -21,7 +21,7 @@ theorem constTime_refutable (d : Nat) : ∃ init run, ¬ ConstTime (some d) init
     the context runs, and every other step property holds vacuously for the comparison. -/
 theorem constTime_independent (d : Nat) :
     ∃ init run, ¬ ConstTime (some d) init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
-      NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure init run ∧ Confinement init run ∧
+      NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧
       LockDiscipline init run ∧ AskProvenance init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by

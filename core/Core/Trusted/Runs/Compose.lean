@@ -10,8 +10,9 @@ public import Core.Trusted.Runs.Fair
   lost when the receiver cannot receive (it has not started or has ended). Each link carries one session
   that both ends declare, `a` as side `false` and `b` as side `true`: transitions
   `(state, direction, question, next state)` from state `0`. Until a message is lost or a program crashes,
-  the messages over every link walk its session; and on fair runs no group of contexts waits for ever,
-  each for a linked message from another member of the group (no cycle of waits across programs).
+  the messages over every link walk its session; and, when the links go up a ranking of the programs (no
+  cycle of callers, `Wiring.Ranked`), on fair runs no group of contexts waits for ever, each for a linked
+  message from another member of the group (no cycle of waits across programs).
 -/
 
 @[expose] public section
@@ -114,18 +115,26 @@ def walksSession (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Bool ×
     | some t => walksSession ts t.2.2.2 rest
     | none => false
 
+/-- The links go up a ranking of the programs: side `false` of every link (the caller) ranks below side
+    `true` (the callee), so no chain of calls across programs comes back to where it started. Each program
+    is checked alone, so a cycle of callers (`a` calls `b` calls `c` calls `a`, each waiting on its callee
+    while owing a reply) is excluded by the wiring, not by a program. -/
+def Wiring.Ranked (w : Wiring) : Prop :=
+  ∃ rank : Nat → Nat, ∀ l ∈ w, rank l.a < rank l.b
+
 /-- A system of `n` programs running together over links whose sessions they declare dually: on every
     run from `u₀`, until a linked message is lost or a program crashes, the messages over every link walk
-    its session; and on every such run on which hardware and host are fair to every program and nothing is
-    lost or crashes, there is no group of contexts that from some step on all wait for ever, each for a
-    linked message from the program of another member of the group. -/
+    its session; and, when the links go up a ranking of the programs, on every such run on which hardware
+    and host are fair to every program and nothing is lost or crashes, there is no group of contexts that
+    from some step on all wait for ever, each for a linked message from the program of another member of the
+    group. -/
 def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
     (u₀ : Nat → CSys) : Prop :=
   ∀ (state : Nat → Nat → CSys) (label : Nat → Nat → Option CEv),
     state 0 = u₀ → (∀ t, SysStep codes decls hws n w (state t) (label t) (state (t + 1))) →
     (∀ l ∈ w, ∀ q ts t, (decls l.a).session l.ch₁ = some (q, false, ts) → (∀ s, s < t → ¬ Broken w n label s) →
       walksSession ts 0 (linkTrace l label t) = true) ∧
-    ((∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => state t k) (fun t => label t k)) →
+    (w.Ranked → (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => state t k) (fun t => label t k)) →
       (∀ t, ¬ Broken w n label t) →
       ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ ∀ t, t₀ ≤ t → ∀ p ∈ g,
         ∃ p' ∈ g, WaitsOn w (codes p.1) p.1 p'.1 (state t p.1) p.2)

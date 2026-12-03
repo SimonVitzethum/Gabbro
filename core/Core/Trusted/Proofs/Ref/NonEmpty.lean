@@ -210,20 +210,20 @@ theorem refCryptoHygienicViolated : ∃ init steps, ¬ CryptoHygienic init steps
   have hc := h1 cellVal rfl
   exact hc rfl
 
-theorem refErasureViolated : ∃ init steps, ¬ Erasure init steps := by
+theorem refErasureViolated : ∃ init steps, ¬ Erasure (fun _ => false) init steps := by
   let secretCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 1, kind := .data, purpose := 0, state := .live,
       layout := fun _ => none, exec := false }
   let init : State :=
     { State.empty (fun _ => 0) with
       cells := fun l => if l = 7 then some secretCell else none,
-      written := [7] }
+      written := [(0, 7)] }
   let step : Step := .switchDomain 0 1
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
   simp only [erasureAt, SecretsErased] at h
-  exact h 7 secretCell rfl rfl (by decide) 7 (Nat.le_refl 7) (by decide) (List.mem_singleton_self 7)
+  exact Bool.false_ne_true (h 7 secretCell rfl rfl (by decide) 0 7 (List.mem_singleton_self _) (Nat.le_refl 7) (by decide))
 
 theorem refConfinementViolated : ∃ init steps, ¬ Confinement init steps := by
   let cap : Cap := { loc := 7, gen := 0, write := true }
@@ -360,7 +360,7 @@ theorem refSatisfyingRunNonTrivial :
     ∃ decl init steps, steps ≠ [] ∧
       MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
       LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧
-      Erasure init steps ∧ Confinement init steps ∧ ClausesHold init steps ∧ BoundsMet decl init steps ∧
+      Erasure (fun _ => false) init steps ∧ Confinement init steps ∧ ClausesHold init steps ∧ BoundsMet decl init steps ∧
       Faithful init steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
