@@ -19,7 +19,8 @@ public import Core.Trusted.Platform.Hardware
   assignment `dur` of durations to instructions, and they depend on the state of the domain's timing cell,
   which every instruction changes by what it is and the address it accesses. The hardware speculates: at any
   point it may execute code of a context transiently, from any address, with the context's registers and the
-  current memory; that changes nothing but the timing cell, and a fence stops it. The outside may set the
+  current memory; that changes nothing but the timing cell; a fence stops it only on hardware with a
+  speculation barrier, and its accesses stay inside usable cells only on hardware that confines them. The outside may set the
   state of every timing cell it shares at any time (other software on the same core or cache).
 -/
 
@@ -228,10 +229,11 @@ def touchAddr (l : Ctl) : Instr → Nat
 /-- What an instruction shows the hardware before it executes. -/
 def ctlView (l : Ctl) (i : Instr) : View := ⟨l.pc, l.reg, touchAddr l i⟩
 
-/-- An instruction the hardware may execute transiently: not a fence, which stops it, and not an allocation,
-    whose fresh address only the runtime chooses. -/
-def Instr.transient : Instr → Bool
-  | .fence .. => false
+/-- An instruction the hardware may execute transiently: not an allocation, whose fresh address only the
+    runtime chooses, and not a fence when the hardware has a speculation barrier with every fence
+    (`barrier`); without one, speculation runs past a fence. -/
+def Instr.transient (barrier : Bool) : Instr → Bool
+  | .fence .. => !barrier
   | .alloc .. => false
   | _ => true
 
@@ -240,14 +242,16 @@ def touchOf (l l' : Ctl) (i : Instr) : Touch := ⟨l.pc, l'.pc, touchAddr l i, l
 
 /-- A transient execution of context `c` from the control `l`: instructions of the code run with the
     context's registers and the current memory, without any architectural effect, and change only the state
-    `w` of the timing cell, in `n` instructions; it never passes a fence. The hardware may start it at any
-    address, so it over-approximates every predictor. A clock read in it shows what the clock shows (`tl` is
+    `w` of the timing cell, in `n` instructions; it passes a fence unless the hardware has a speculation
+    barrier, and its accesses read any word unless the hardware confines them to the cells the context can
+    use. The hardware may start it at any address, so it over-approximates every predictor. A clock read in it shows what the clock shows (`tl` is
     the program's timeline), so the start and the length fix it. -/
 inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ctx × Nat)) :
     Nat → Ctl → Nat → Nat → Prop where
   | stop {l : Ctl} {w : Nat} : Transient code hw s c tl 0 l w w
   | step {n : Nat} {l l' : Ctl} {w w' d : Nat} {i : Instr} {r : Option Step} :
-      code.instr l.pc = some i → i.transient = true → Exec hw s c l d i r l' →
+      code.instr l.pc = some i → i.transient hw.specBarrier = true → Exec hw s c l d i r l' →
+      (hw.specConfined = true → ∀ st, r = some st → st.isAccess = true → memorySafeAt s st) →
       (∀ v, r = some (.clockRead c v) → hw.isolated (s.dom c) = false → v = hw.wall tl) →
       Transient code hw s c tl n l' (hw.touch w i (touchOf l l' i)) w' → Transient code hw s c tl (n + 1) l w w'
 

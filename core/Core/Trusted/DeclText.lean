@@ -25,6 +25,8 @@ public import Core.Trusted.Platform.Devices
     declare reliablecompute        the program selects the row for reliable registers and execution units
     declare nocrash                the program selects the row for a machine that never stops by itself
     declare multicopy              the program selects the row for multi-copy-atomic hardware
+    declare specbarrier            the program selects the row for a speculation barrier with every fence
+    declare specconfined           the program selects the row confining transient accesses to usable cells
     declare release C CH           context C may release on channel CH the result of a release function
                                    (a hash, a comparison in constant time); only that value, not when
                                    or whether it is sent, may depend on secrets
@@ -232,10 +234,10 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "row".toList then some (.row n)
           else if k == "terminates".toList then some (.terminates n)
           else if k == "devicebase".toList then some (.deviceBase n)
-          else if k == "confined".toList then some (.row (10 * n))
-          else if k == "isolated".toList then some (.row (10 * n + 1))
-          else if k == "partitioned".toList then some (.row (10 * n + 2))
-          else if k == "bounded".toList then some (.row (10 * n + 4))
+          else if k == "confined".toList then some (.row (16 * n))
+          else if k == "isolated".toList then some (.row (16 * n + 1))
+          else if k == "partitioned".toList then some (.row (16 * n + 2))
+          else if k == "bounded".toList then some (.row (16 * n + 4))
           else none
       | none => none
   | [k, a, b] =>
@@ -258,6 +260,8 @@ def declOfWords : List (List Char) → Option DeclLine
       else if k == "reliablecompute".toList then some (.row 7)
       else if k == "nocrash".toList then some (.row 8)
       else if k == "multicopy".toList then some (.row 9)
+      else if k == "specbarrier".toList then some (.row 10)
+      else if k == "specconfined".toList then some (.row 11)
       else none
   | k :: rest =>
       if k == "recover".toList then (atomsOf rest).map .recover
@@ -427,7 +431,7 @@ def deviceBaseOfText (text : String) : Nat :=
 def rowsOfText (text : String) : List Nat :=
   (declLines text).filterMap fun d => match d with
     | .row i => some i
-    | .constTime n => some (10 * n + 6)
+    | .constTime n => some (16 * n + 6)
     | _ => none
 
 end Gabbro.Core.Ref

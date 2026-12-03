@@ -71,13 +71,20 @@ structure Hw where
   /-- The timing cells the outside shares (other software on the same core or cache): it may change their
       state at any time. -/
   outsideTouches : Nat → Bool
+  /-- A fence stops transient execution: the target table emits a speculation barrier with every fence
+      (`lfence` on x86, `sb` on Arm, ...). Without it a fence orders memory, and speculation runs past it. -/
+  specBarrier : Bool
+  /-- Transient execution is confined: every access it makes stays inside a cell the context can use, with
+      a handle it holds (hardware that bounds speculative accesses by the handle). Without it a transient
+      access reads any word. -/
+  specConfined : Bool
 
 /-- A row of the catalogue: a named property of hardware choices. -/
 structure Row where
   name : String
   holds : Hw → Prop
 
-/-- The one catalogue of rows. Row `i` is read as `i = 10 * arg + kind`: kind 0 confines the outside
+/-- The one catalogue of rows. Row `i` is read as `i = 16 * arg + kind`: kind 0 confines the outside
     party `arg` to the cells it holds (an IOMMU or the host's memory protection); kind 1 makes the clock of
     domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell that no other domain
     and not the outside uses; kind 3 is reliable memory under a named defence (error correction, refresh
@@ -88,21 +95,26 @@ structure Row where
     registers; kind 6 makes
     every constant-time comparison take exactly `arg`; kind 7 is reliable registers and execution units under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
-    (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware. -/
+    (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
+    is a speculation barrier with every fence; kind 11 confines transient accesses to the cells the context
+    can use; kinds 12 to 15 are rows that no hardware choice meets. -/
 def catalogue (i : Nat) : Row :=
-  match i % 10 with
-  | 0 => ⟨"confined", fun h => h.confined (i / 10) = true⟩
-  | 1 => ⟨"isolated", fun h => h.isolated (i / 10) = true⟩
-  | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 10 → h.timingCell d ≠ h.timingCell (i / 10)) ∧
-      h.outsideTouches (h.timingCell (i / 10)) = false⟩
+  match i % 16 with
+  | 0 => ⟨"confined", fun h => h.confined (i / 16) = true⟩
+  | 1 => ⟨"isolated", fun h => h.isolated (i / 16) = true⟩
+  | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 16 → h.timingCell d ≠ h.timingCell (i / 16)) ∧
+      h.outsideTouches (h.timingCell (i / 16)) = false⟩
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
-  | 4 => ⟨"bounded", fun h => ∀ ins w v, h.dur ins w v ≤ i / 10⟩
+  | 4 => ⟨"bounded", fun h => ∀ ins w v, h.dur ins w v ≤ i / 16⟩
   | 5 => ⟨"dataIndependent", fun h =>
       (∀ ins w v v', v.pc = v'.pc → v.addr = v'.addr → h.dur ins w v = h.dur ins w v') ∧
       ∀ ins w t t', t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → h.touch w ins t = h.touch w ins t'⟩
-  | 6 => ⟨"compare", fun h => ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 10⟩
+  | 6 => ⟨"compare", fun h => ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 16⟩
   | 7 => ⟨"reliableCompute", fun h => h.cpuFaults = false⟩
   | 8 => ⟨"noCrash", fun h => h.crashes = false⟩
-  | _ => ⟨"multiCopyAtomic", fun h => h.mca = true⟩
+  | 9 => ⟨"multiCopyAtomic", fun h => h.mca = true⟩
+  | 10 => ⟨"speculationBarrier", fun h => h.specBarrier = true⟩
+  | 11 => ⟨"speculationConfined", fun h => h.specConfined = true⟩
+  | _ => ⟨"none", fun _ => False⟩
 
 end Gabbro.Core.Ref
