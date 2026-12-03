@@ -188,9 +188,12 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    (`declare terminates C`), every declared bound on the expected number of steps holds
    (`declare expected C B`), and every declared private source is differentially private
    (`declare privacy Q P R`: changing one answer to `Q` changes the probability of any set of sent messages
-   by at most `P/R`). Refutable and satisfiable (`ProbRefutable`). Open in this wave: the security forms of
-   cryptography (advantage bounds against bounded adversaries and reductions to named hardness rows), and
-   probability in B.
+   by at most `P/R`) against every adversary that decides from its view (`Adversary.Blind`: which context
+   acts and the outside's own steps, never the program's data or a private or random answer, and every
+   message sent), and no such adversary that lets at most `K` answers arrive guesses the first answer to a
+   random question with probability above `P/R` (`declare guess Q P R K`, the information-theoretic security
+   form of cryptography). Refutable and satisfiable (`ProbRefutable`). Reductions to hardness rows need a
+   cost model of adversaries (arbitrary functions have no cost), which the base does not have.
 17. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
