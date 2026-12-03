@@ -129,7 +129,14 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    guarantees, crashes included, read event by event, is an execution of B of the same code under the same
    hardware choice (well-formed reading, B's runtime with durable reads, every context's thread restarting at
    every crash, spawn before every event, outside parties as B allows).
-11. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+11. **The goal without loopholes.** Done: the checker and the elaboration are computed (`accepts : String →
+   Bool`, and the guard refuses a goal theorem over a model that uses a noncomputable or replaced Core
+   definition); noninterference at every observer level over the runs of A and the executions of B
+   (`Axiomatic/Secrecy`, refutable and satisfiable); progress on every fair infinite run of A
+   (`Fair`: strong fairness of hardware and host as a property of the run, fair runs exist from every state,
+   and the leg implies progress as a possibility); `NonVacuous` asks for refused programs that break
+   noninterference and progress.
+12. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
