@@ -56,7 +56,8 @@ theorem refCrashConsistentViolated : ∃ decl init steps, ¬ CrashConsistent dec
   refine ⟨{ trivialDecl with recover := fun _ => false }, State.empty (fun _ => 0), [.crash], ?_⟩
   apply notAllSteps_of_notAt
   intro h
-  cases h
+  have h1 := h (State.empty (fun _ => 0)).durable (fun _ => Or.inl rfl)
+  cases h1
 
 /-- One non-empty run satisfies every original and every new guarantee together. -/
 theorem refSatisfyingRunAll :

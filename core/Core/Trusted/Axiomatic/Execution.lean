@@ -161,9 +161,11 @@ def Execution.NoCrashBetween (x : Execution) (a b : Nat) : Prop :=
   ∀ k, x.event k = some .crash → Hb x a k → Hb x k b → False
 
 /-- The update `u` of `l` may be in the durable contents at the crash `k`: it sets `l` to zero, or a persist
-    of `l` that does not happen before `u`, with no crash between them, happens before `k`. -/
+    of `l` that does not happen before `u`, with no crash between them, happens before `k`, or it is a write
+    with no crash between it and `k`, which a cache may write back to durable memory at any time. -/
 def Execution.MayPersist (x : Execution) (u l k : Nat) : Prop :=
-  x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨ ∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p
+  x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨ (∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p) ∨
+    (x.WritesAt u l ∧ x.NoCrashBetween u k)
 
 /-- The update `u` of `l` is certainly made durable before the crash `k`: it sets `l` to zero, or a persist
     of `l` after `u`, with no crash between them, happens before `k`. -/

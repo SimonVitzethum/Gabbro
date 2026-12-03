@@ -114,7 +114,8 @@ inductive Step where
   | require (c : Ctx) (p : Nat)
   /-- Make the current contents of the cell of `via` durable for the writes of the context. -/
   | persist (c : Ctx) (via : Cap)
-  /-- A crash: every cell falls back to its durable contents, every lock is free, every context is back in the
+  /-- A crash: every cell falls back to its durable contents (machine A takes the persisted contents; the
+      write-back of dirty values a cache may do at any time is in the crash-consistency leg and in B), every lock is free, every context is back in the
       domain it started in, every question and answer is forgotten, and only context `0` counts as started:
       every other context runs again once it is spawned again (it ran once per start). -/
   | crash
@@ -149,6 +150,9 @@ structure State where
   marked : List Nat
   durable : Loc → Nat
   unpersisted : List (Ctx × Loc)
+  /-- The values written to each word since its cell was last made durable or zeroed: a cache may write any of
+      them back to durable memory at any time, so a crash may fall back to any of them. -/
+  dirty : List (Loc × Nat) := []
   received : List (Ctx × Msg)
   written : List (Ctx × Loc)
   /-- The contexts that run: context 0 from the start, every other one from its spawn on. -/
@@ -215,6 +219,7 @@ def Step.apply (s : State) : Step → State
         sinceStart := base :: s.sinceStart
         word := fun l => if base ≤ l ∧ l < base + size then 0 else s.word l
         durable := fun l => if base ≤ l ∧ l < base + size then 0 else s.durable l
+        dirty := s.dirty.filter fun p => !decide (base ≤ p.1 ∧ p.1 < base + size)
         written := s.written.filter fun p => !decide (base ≤ p.2 ∧ p.2 < base + size)
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }).charge c dur
   | .free c via dur =>
@@ -226,6 +231,7 @@ def Step.apply (s : State) : Step → State
         events := s.events ++ [ev]
         word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
         unpersisted := if ev.kind.writes then (c, ev.loc) :: s.unpersisted else s.unpersisted
+        dirty := if ev.kind.writes then (ev.loc, ev.value) :: s.dirty else s.dirty
         written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written }).charge c dur
   | .send .. => s
   | .recv c m => { s with answered := s.answered ++ [m], received := s.received ++ [(c, m)] }
@@ -271,6 +277,7 @@ def Step.apply (s : State) : Step → State
       { s with
         word := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.word l
         durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.durable l
+        dirty := s.dirty.filter fun p => !decide (via.loc ≤ p.1 ∧ p.1 < via.loc + size)
         written := s.written.filter fun p => !decide (via.loc ≤ p.2 ∧ p.2 < via.loc + size) }
   | .mark _ p => { s with marked := s.marked ++ [p] }
   | .require .. => s
@@ -278,10 +285,12 @@ def Step.apply (s : State) : Step → State
       let size : Nat := (s.cells via.loc).elim 1 fun cell => cell.size
       { s with
         durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then s.word l else s.durable l
+        dirty := s.dirty.filter fun p => !decide (via.loc ≤ p.1 ∧ p.1 < via.loc + size)
         unpersisted := s.unpersisted.filter fun w => !decide (w.1 = c ∧ via.loc ≤ w.2 ∧ w.2 < via.loc + size) }
   | .crash =>
       { s with
         word := s.durable
+        dirty := []
         locks := fun _ => none
         serving := s.nextTicket
         ticket := fun _ _ => none
@@ -297,6 +306,7 @@ def Step.apply (s : State) : Step → State
       { s with
         word := upd s.word l v
         durable := upd s.durable l v
+        dirty := s.dirty.filter fun p => !decide (p.1 = l)
         written := s.written.filter fun p => !decide (p.2 = l)
         unpersisted := s.unpersisted.filter fun w => !decide (w.2 = l) }
 
