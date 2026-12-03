@@ -208,7 +208,13 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    lock are ordered by a hand-over and the runtime axiom `lockFifo` says that no later waiter takes the lock
    first; `aRunsAreBExecutions` proves both for the reading (`Runtime/Tickets`, `Runtime/Fifo`). With the
    progress leg this is starvation freedom: a waiter is overtaken by nobody who came later.
-19. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+19. **Plan guarantees, wave 7: availability.** Done (B25): a domain declares a share (`declare share D N`).
+   On every infinite run of A on which hardware and host are fair with a bound `K` (a context enabled for
+   `K` steps acts within them), a started context of a domain with share `N` that has not ended advances
+   within `N·K` steps unless the outside crashes (`SharesKept`); in B every execution in which such a
+   context acted extends without a crash by at most `N` events to one in which it acts again
+   (`SharesKeptB`).
+20. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
