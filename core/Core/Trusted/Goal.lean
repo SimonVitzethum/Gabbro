@@ -38,7 +38,8 @@ public import Core.Trusted.Properties2
   itself deterministic sends the same messages for the same answers; and under every adversary, with the
   answers to declared random questions drawn by their declared weights, every declared bound on ending, on
   almost-sure ending and on the expected number of steps holds, and every declared private source is
-  differentially private with its declared factor, over A (`Prob`) and over B (`ProbB`). The observers of noninterference are the
+  differentially private with its declared factor, over A (`Prob`) and over B (`ProbB`); and every context of a
+  domain with a declared share advances within its share of rounds of a scheduler that is fair with a bound. The observers of noninterference are the
   outside parties and the program's domains up to the observer's level. The model is not degenerate: every leg except the structural ones is broken by some refused
   program. The selected rows and the fairness of hardware and host are the only assumptions; the outside is
   free in both machines.
@@ -180,6 +181,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
-    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) (M.initDom p))
+    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) (M.initDom p)) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h →
+    SharesKept (M.code p) (M.decl p) h (M.init p) ∧
+      SharesKeptB (M.execsB p h) (M.decl p).outside (M.decl p).share)
 
 end Gabbro.Core.Goal

@@ -31,6 +31,7 @@ public import Core.Trusted.Decl
     declare guess Q P R K          an adversary with at most K answers guesses the first answer to the random
                                    question Q with probability at most P/R
     declare protocol CH S Q T ...  messages sent on channel CH follow the transitions (S, Q, T) from state 0
+    declare share D N              a context of domain D advances within N rounds of a bounded-fair scheduler
     declare recover A or A ...     the durable contents satisfy one of the atoms
                                    (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold
 
@@ -78,6 +79,7 @@ inductive DeclLine where
   | privacy (q p r : Nat)
   | guess (q p r k : Nat)
   | protocol (channel : Nat) (transitions : List (Nat × Nat × Nat))
+  | share (d : Domain) (n : Nat)
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -142,6 +144,7 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "release".toList then some (.release x y)
           else if k == "level".toList then some (.level x y)
           else if k == "expected".toList then some (.expected x y)
+          else if k == "share".toList then some (.share x y)
           else none
       | _, _ => none
   | [k] => if k == "deterministic".toList then some .deterministic
@@ -224,6 +227,8 @@ def Decl.ofText (text : String) : Decl where
     (fun o d => match d with | .guess q' p r k => if q' = q then some (p, r, k) else o | _ => o) none
   protocol := fun ch => (declLines text).foldl
     (fun o d => match d with | .protocol ch' ts => if ch' = ch then some ts else o | _ => o) none
+  share := fun dom => (declLines text).foldl
+    (fun o d => match d with | .share d' n => if d' = dom then some n else o | _ => o) none
 
 /-- The domain every context of a program text starts in. -/
 def domainsOfText (text : String) (c : Ctx) : Domain :=

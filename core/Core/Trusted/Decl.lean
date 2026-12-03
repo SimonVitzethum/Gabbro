@@ -60,6 +60,9 @@ structure Decl where
   /-- The declared protocol of each channel: transitions `(state, question, next state)` from state `0`; the
       messages a context sends on the channel follow it. -/
   protocol : Nat → Option (List (Nat × Nat × Nat))
+  /-- The declared share of each domain: a context of a domain with share `n` advances within `n` rounds of
+      the scheduler. -/
+  share : Domain → Option Nat
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. -/
