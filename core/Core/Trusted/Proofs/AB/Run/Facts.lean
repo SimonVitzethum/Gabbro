@@ -52,10 +52,10 @@ theorem evsFrom_head {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome
           exact hc
         · exact h4 k e' hlt hk2 hk
 
-/-- A started context other than `0` was spawned by an earlier step. -/
+/-- A started context other than `0` was spawned by an earlier step, with no crash since. -/
 theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 0) :
     ∀ n, n ≤ run.length → ((State.empty dom).after (run.take n)).started c = true →
-      ∃ k c0 d, k < n ∧ run[k]? = some (.spawn c0 c d) := by
+      ∃ k c0 d, k < n ∧ run[k]? = some (.spawn c0 c d) ∧ ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
   intro n
   induction n with
   | zero =>
@@ -66,19 +66,32 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
     intro hn h
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl] at h
+    have hext : ∀ k, (∀ m, k < m → m < n → run[m]? ≠ some .crash) → run[n] ≠ .crash →
+        ∀ m, k < m → m < n + 1 → run[m]? ≠ some .crash := by
+      intro k hk hnc m h1 h2 hm
+      rcases Nat.lt_or_ge m n with hlt | hge
+      · exact hk m h1 hlt hm
+      · have hmn : m = n := by omega
+        subst hmn
+        rw [List.getElem?_eq_getElem hnl] at hm
+        exact hnc (Option.some.inj hm)
     cases hr : run[n] with
     | spawn c0 c' d =>
       by_cases hcc : c = c'
       · subst hcc
-        exact ⟨n, c0, d, by omega, by rw [List.getElem?_eq_getElem hnl, hr]⟩
+        exact ⟨n, c0, d, by omega, by rw [List.getElem?_eq_getElem hnl, hr], fun m h1 h2 => absurd h2 (by omega)⟩
       · rw [hr] at h
         have h' : (if c = c' then true else ((State.empty dom).after (run.take n)).started c) = true := h
         rw [if_neg hcc] at h'
-        obtain ⟨k, c1, d1, hk, hrk⟩ := ih (by omega) h'
-        exact ⟨k, c1, d1, by omega, hrk⟩
+        obtain ⟨k, c1, d1, hk, hrk, hnk⟩ := ih (by omega) h'
+        exact ⟨k, c1, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h)⟩
+    | crash =>
+      rw [hr] at h
+      have : decide (c = 0) = true := h
+      exact absurd (decide_eq_true_iff.mp this) hc
     | _ =>
       rw [hr] at h
-      obtain ⟨k, c1, d1, hk, hrk⟩ := ih (by omega) h
-      exact ⟨k, c1, d1, by omega, hrk⟩
+      obtain ⟨k, c1, d1, hk, hrk, hnk⟩ := ih (by omega) h
+      exact ⟨k, c1, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h)⟩
 
 end Gabbro.Core.AB

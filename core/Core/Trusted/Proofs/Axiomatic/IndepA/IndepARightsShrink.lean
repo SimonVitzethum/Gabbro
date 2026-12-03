@@ -102,7 +102,7 @@ theorem runRightsShrink_sw : ∀ i j, Sw runRightsShrink i j → i < j := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨hlt, _⟩ := h
     exact hlt
-  · obtain ⟨c, c', d, e, hi, hj, hctx⟩ := h
+  · obtain ⟨c, c', d, e, hi, hj, hctx, _⟩ := h
     rcases runRightsShrink_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
@@ -149,6 +149,7 @@ theorem runRightsShrink_hb23 : Hb runRightsShrink 2 3 := by
   have e3eq : runRightsShrink.event 3 =
       some (Ev.protect 1 ⟨0, 0, true, 0⟩ 1) := rfl
   have hsw : Sw runRightsShrink 2 3 := sw_spawn_of e2eq e3eq rfl
+    (fun ⟨_, _, h1, h2⟩ => by have := h1.1; have := h2.1; omega)
   exact Hb.sw hsw
 
 theorem runRightsShrink_hb03 : Hb runRightsShrink 0 3 :=

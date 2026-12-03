@@ -124,9 +124,16 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
       rcases ho with h | h
       · exact h
       · cases h
-    obtain ⟨k, c0, d, _, hrk⟩ := started_origin dom _ c hc0 p.1 (Nat.le_of_lt hpl) hstarted
+    obtain ⟨k, c0, d, hkp, hrk, hnk⟩ := started_origin dom _ c hc0 p.1 (Nat.le_of_lt hpl) hstarted
     have hek := reading_at_step (s₀ := State.empty dom) hrk
-    exact ⟨k, c0, d, hek, Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, d, p.2, hek, hpe, hpc⟩)))⟩
+    refine ⟨k, c0, d, hek, Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, d, p.2, hek, hpe, hpc,
+      fun ⟨m, _, h1, h2⟩ => by have := h1.1; have := h2.1; omega⟩))), ?_⟩
+    rintro ⟨m, hm, h1, h2⟩
+    have hkm := hR.hb _ _ h1
+    have hmp := hR.hb _ _ h2
+    have hml : m < (emitted CEv.emit es).length := by omega
+    obtain ⟨_, hme⟩ := reading_at hm
+    exact hnk m hkm hmp (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
   · intro hc p hp
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     rcases mine_iff.mp hpm with hpc | hpcr
