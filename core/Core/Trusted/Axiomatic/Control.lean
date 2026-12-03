@@ -50,6 +50,19 @@ def AskProvenance (x : Execution) : Prop :=
   ∀ i e a c m, x.event i = some e → e.cites = some a → x.event a = some (.recv c m) →
     ∃ q c', x.event q = some (.ask c' m.qid) ∧ Hb x q a
 
+/-- Every question is asked once per start: two asks of one question have a crash between them (as A's
+    `AskProvenance`, which asks every question once). -/
+def AskOnce (x : Execution) : Prop :=
+  ∀ i j c c' q, x.event i = some (.ask c q) → x.event j = some (.ask c' q) → i ≠ j →
+    x.CrashBetween i j ∨ x.CrashBetween j i
+
+/-- Every context is spawned once per start and context `0` never: two spawns of one context have a crash
+    between them (A's confinement of spawns). -/
+def SpawnOnce (x : Execution) : Prop :=
+  (∀ i c d, x.event i ≠ some (.spawn c 0 d)) ∧
+    ∀ i j c₁ c₂ c' d₁ d₂, x.event i = some (.spawn c₁ c' d₁) → x.event j = some (.spawn c₂ c' d₂) → i ≠ j →
+      x.CrashBetween i j ∨ x.CrashBetween j i
+
 /-- Constant time: when a fixed duration `d` is declared, every comparison carries it. -/
 def ConstTime (x : Execution) (d : Option Nat) : Prop :=
   ∀ i c a b dur n, x.event i = some (.ctEq c a b dur) → d = some n → dur = n

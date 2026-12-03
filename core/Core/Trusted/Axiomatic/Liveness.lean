@@ -5,7 +5,8 @@ public import Core.Trusted.Axiomatic.Execution
 /-
   Progress over machine B. An execution of B is finite, so progress is stated as extension: whenever a
   context of the program has acted and not ended, the execution extends, without a crash, to an execution
-  of the same set in which that context acts again. An answer arriving for the context does not count as
+  of the same set in which that context advances again: a synchronising event of it, as in A, so spinning on
+  memory is no progress. An answer arriving for the context does not count as
   its acting, and the extension may not crash the machine to restart it: a deadlock or a wait that no
   answer can end is a violation.
 -/
@@ -26,20 +27,40 @@ def Execution.Extends (x y : Execution) : Prop :=
 def Execution.ActsIn (x : Execution) (c i : Nat) : Prop :=
   ∃ e, x.event i = some e ∧ e.ctx = c ∧ (∀ m, e ≠ .recv c m) ∧ e ≠ .crash
 
+/-- An event that completes a synchronisation or reaches the outside, as A's `Step.synchronizes`: a lock is
+    taken or waited for, a context is joined, started or ends, a message is sent, a question is asked, a
+    handle is passed on. Memory accesses, atomic or not, are not among them, so spinning on a flag is not
+    progress. -/
+def Ev.synchronizes : Ev → Bool
+  | .lockAcquire .. => true
+  | .lockWait .. => true
+  | .join .. => true
+  | .spawn .. => true
+  | .endCtx .. => true
+  | .send .. => true
+  | .ask .. => true
+  | .grant .. => true
+  | .share .. => true
+  | _ => false
+
+/-- Context `c` advances in event `i`: a synchronising event of `c`. -/
+def Execution.AdvancesIn (x : Execution) (c i : Nat) : Prop :=
+  ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.synchronizes = true
+
 /-- Progress over the set of executions `E` with outside parties `outside`: every execution in `E` in which
     a context of the program has acted and not ended extends, without a crash, to one in `E` in which the
-    context acts again. -/
+    context advances again with a synchronising event. -/
 def ProgressesB (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
   ∀ x, E x → ∀ c, outside c = false → (∃ i, x.ActsIn c i) → (∀ i, x.event i ≠ some (.endCtx c)) →
-    ∃ y, E y ∧ x.Extends y ∧ (∀ i, x.size ≤ i → y.event i ≠ some .crash) ∧ ∃ i, x.size ≤ i ∧ y.ActsIn c i
+    ∃ y, E y ∧ x.Extends y ∧ (∀ i, x.size ≤ i → y.event i ≠ some .crash) ∧ ∃ i, x.size ≤ i ∧ y.AdvancesIn c i
 
 /-- Availability in B: every execution in `E` in which a context of the program acted in a domain with
     share `n` and has not ended extends, without a crash and by at most `n` events, to one in `E` in which
-    the context acts again. -/
+    the context advances again with a synchronising event. -/
 def SharesKeptB (E : Execution → Prop) (outside : Ctx → Bool) (share : Nat → Option Nat) : Prop :=
   ∀ x, E x → ∀ c d n, outside c = false → share d = some n → (∃ i, x.ActsIn c i ∧ x.DomainAt c i d) →
     (∀ i, x.event i ≠ some (.endCtx c)) →
     ∃ y, E y ∧ x.Extends y ∧ y.size ≤ x.size + n ∧ (∀ i, x.size ≤ i → y.event i ≠ some .crash) ∧
-      ∃ i, x.size ≤ i ∧ y.ActsIn c i
+      ∃ i, x.size ≤ i ∧ y.AdvancesIn c i
 
 end Gabbro.Core.Axiomatic
