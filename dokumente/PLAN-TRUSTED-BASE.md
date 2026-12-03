@@ -38,7 +38,8 @@ order in which it is built. `PERFECT-MODEL.md` §7 states the honest limits, §8
 
 - Location `core/Core/Trusted/` (definitions, statements, doc comments); proofs only in `core/Core/Trusted/Proofs/`.
   It imports nothing but itself and Mathlib/Init; the guard's `trustedBaseModules` lists every counted module.
-- Size: small enough to read by hand (today about 1 800 lines without proofs), a doc comment for every
+- Size: small enough to read by hand: at most 8 000 lines without proofs, doc comments included (today about
+  3 700), a doc comment for every
   declaration, no tactics, `decide`, meta definitions or computed tables in base files.
 - **Axioms are ZFC only:** no `axiom` declaration; `#print axioms` shows `propext`, `Classical.choice`,
   `Quot.sound`. The guarantees of B are definitions over natural numbers, finite lists and relations.
@@ -170,7 +171,15 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    speculation safety (B16, B17) are thereby part of the timed noninterference leg: a secret that reaches an
    address, even transiently, shows in the time of a later observation unless a fence or a private timing
    cell stops it. `cstep_time_isolated` covers transient execution.
-15. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+15. **Plan guarantees, wave 3: faults of the memory.** Done (B32, B44): the hardware may change a word and
+   its durable contents by itself (`Hw.faults`; step `fault` of A, event `fault` of B, ordered in program
+   order of context `0` like a crash belongs to every context), and only the row for reliable memory
+   (`declare reliable`: a named defence such as error correction or refresh against row hammering) excludes
+   it. In B a fault is an update that is durable at once, which reads may see; noninterference counts it as
+   an input. Every leg therefore holds on hardware with faults or only under the named row; the
+   `protected(detect | correct)` forms that tolerate faults come with `M₀`. `aRunsAreBExecutions` carries
+   faults.
+16. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
