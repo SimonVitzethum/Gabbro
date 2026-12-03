@@ -5,7 +5,8 @@ public import Core.Trusted.Machine
 
 /-
   The behaviour of an execution as each context sees it, and the legs that compare behaviours: sequential
-  consistency of programs without atomics (every execution of B is one of A), the same behaviour on every
+  consistency of programs whose atomics are sequentially consistent (every execution of B without memory
+  writes of the outside is one of A), the same behaviour on every
   target (the hardware choice changes durations only), and determinism of a program that declares it.
   A behaviour is the sequence of events of each context in program order, read without the indices of
   other events (which differ between executions) and without durations (which differ between targets).
@@ -38,17 +39,23 @@ def Execution.ThreadIs (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev) 
 def SameThreads (f : Ev → Ev) (x y : Execution) : Prop :=
   ∀ c es, x.ThreadIs f c es ↔ y.ThreadIs f c es
 
-/-- An instruction accesses memory only plainly, without atomics or fences. -/
-def Instr.plain : Instr → Bool
-  | .load _ _ _ o _ _ => o == .na
-  | .store _ _ _ o _ _ _ => o == .na
-  | .swap .. => false
+/-- An instruction accesses memory plainly or sequentially consistently, and is no fence. -/
+def Instr.scOnly : Instr → Bool
+  | .load _ _ _ o _ _ => o == .na || o == .sc
+  | .store _ _ _ o _ _ _ => o == .na || o == .sc
+  | .swap _ _ _ _ o _ _ => o == .sc
   | .fence .. => false
   | _ => true
 
-/-- The code synchronises only through locks, joins, spawns and messages: no atomic access, no fence. -/
-def Code.PlainOnly (code : Code) : Prop :=
-  ∀ pc i, code.instr pc = some i → Instr.plain i = true
+/-- The code's atomics are all sequentially consistent, and it has no fence. -/
+def Code.ScOnly (code : Code) : Prop :=
+  ∀ pc i, code.instr pc = some i → Instr.scOnly i = true
+
+/-- No outside party writes memory in the execution. Relaxed writes of an outside party (a device writing
+    by DMA) may be seen in different orders by different contexts on hardware that is not multi-copy
+    atomic, so sequential consistency is claimed only without them. -/
+def Execution.NoOutsideWrites (x : Execution) (outside : Ctx → Bool) : Prop :=
+  ∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = false
 
 /-- The code reads no clock, so its behaviour does not depend on durations. -/
 def Code.ClockFree (code : Code) : Prop :=

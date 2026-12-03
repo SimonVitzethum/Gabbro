@@ -136,6 +136,70 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   · rw [hrc] at hr
     exact absurd hr (hnc t (by omega) (by omega))
 
+/-- In the reading, the order of the events orders the sequentially consistent accesses, and a sequentially
+    consistent read names the latest surviving update of its word, which is no earlier than the latest
+    sequentially consistent write that no crash lies after. -/
+theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom) [] run) dom) i j → i < j) :
+    ∃ S : Nat → Nat → Prop, (∀ i, ¬ S i i) ∧ (∀ i j k, S i j → S j k → S i k) ∧
+      (∀ i j, (Execution.ofList (readRun (State.empty dom) [] run) dom).IsSc i →
+        (Execution.ofList (readRun (State.empty dom) [] run) dom).IsSc j → i ≠ j → S i j ∨ S j i) ∧
+      (∀ i j, (Execution.ofList (readRun (State.empty dom) [] run) dom).IsSc i →
+        (Execution.ofList (readRun (State.empty dom) [] run) dom).IsSc j →
+        Hb (Execution.ofList (readRun (State.empty dom) [] run) dom) i j → S i j) ∧
+      ∀ j h e a d w v, (Execution.ofList (readRun (State.empty dom) [] run) dom).event j = some (.access h e a d) →
+        e.order = .sc → e.kind ≠ .write → e.rf = some w →
+        (Execution.ofList (readRun (State.empty dom) [] run) dom).LatestScWrite S e.loc j v →
+        w = v ∨ ¬ Hb (Execution.ofList (readRun (State.empty dom) [] run) dom) w v := by
+  refine ⟨fun i j => i < j, fun i h => Nat.lt_irrefl i h, fun i j k h1 h2 => Nat.lt_trans h1 h2,
+    fun i j _ _ hne => Nat.lt_or_gt_of_ne hne, fun i j _ _ hb => hfwd i j hb, ?_⟩
+  intro j h e a d w v hj _ hk hrf hv
+  obtain ⟨_, hwr, hvj, hnc, _⟩ := hv
+  obtain ⟨hjl, hrf'⟩ := access_rf (hj : (readRun (State.empty dom) [] run)[j]? = _)
+  rw [if_neg hk, hrf] at hrf'
+  by_cases hwv : w = v
+  · exact Or.inl hwv
+  · right
+    intro hb
+    have hlt := hfwd w v hb
+    have hvis := hrf'.symm
+    rw [visibleUpdate_eq] at hvis
+    obtain ⟨_, _, hmax⟩ := lastWhere_some hvis
+    have hlen := readRun_take_length (State.empty dom) run (Nat.le_of_lt hjl)
+    have hvj' : v < j := hvj
+    have hvl : v < (readRun (State.empty dom) [] (run.take j)).length := by rw [hlen]; exact hvj'
+    have hP := hmax v hlt hvl
+    have hpre := prefix_get (dom' := dom) hjl
+    obtain ⟨h', e', a', d', hv', hw', hl'⟩ := hwr
+    have hvpre : (readRun (State.empty dom) [] (run.take j))[v]? = some (.access h' e' a' d') := by
+      rw [← hpre v hvl]
+      exact hv'
+    have hU : updatesIn (readRun (State.empty dom) [] (run.take j)) e.loc
+        (readRun (State.empty dom) [] (run.take j))[v]? = true := by
+      rw [hvpre]
+      show (e'.kind.writes && decide (e'.loc = e.loc)) = true
+      rw [hw', decide_eq_true hl']
+      rfl
+    have hS : survivesIn (readRun (State.empty dom) [] (run.take j)) e.loc v = true := by
+      apply survivesIn_iff.mpr
+      right
+      intro k hk' hvk hck
+      exfalso
+      apply hnc
+      have hkj : k < j := by rw [hlen] at hk'; exact hk'
+      have hkc : (readRun (State.empty dom) [] run)[k]? = some .crash := by
+        rw [hpre k hk']
+        cases hx : (readRun (State.empty dom) [] (run.take j))[k]? with
+        | none => rw [hx] at hck; cases hck
+        | some x =>
+          rw [hx] at hck
+          cases x <;> first | rfl | cases hck
+      have hv'' : (readRun (State.empty dom) [] run)[v]? = some (.access h' e' a' d') := hv'
+      have hj' : (readRun (State.empty dom) [] run)[j]? = some (.access h e a d) := hj
+      exact ⟨k, hkc, hb_to_crash hvk (by rw [hv'']; rfl) hkc, hb_from_crash hkj hkc (by rw [hj']; rfl)⟩
+    rw [hU, hS] at hP
+    cases hP
+
 /-- The reading of a code run that keeps A's guarantees satisfies every runtime axiom of B. -/
 theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom) run (Origin decl hw))
@@ -147,6 +211,7 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     reading_lockExclusive hg.lockDiscipline dom, reading_asked horig (reading_hb_forward horig hg),
     reading_fresh hg.memorySafe (reading_hb_forward horig hg) (reading_freshGen _ run dom),
     reading_crashTotal _ dom, reading_waitsOrdered dom run,
-    reading_lockFifo horig hg.lockDiscipline (reading_hb_forward horig hg)⟩
+    reading_lockFifo horig hg.lockDiscipline (reading_hb_forward horig hg),
+    reading_scOrder (decl := decl) (hw := hw) (reading_hb_forward horig hg)⟩
 
 end Gabbro.Core.AB
