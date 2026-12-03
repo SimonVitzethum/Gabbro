@@ -288,7 +288,7 @@ def trivialDecl : Decl :=
     release := fun _ _ => false,
     level := fun _ => 0, deterministic := false,
     random := fun _ => [], ends := [], terminates := fun _ => false, expected := fun _ => none,
-    privacy := fun _ => none, guess := fun _ => none }
+    privacy := fun _ => none, guess := fun _ => none, protocol := fun _ => none }
 
 theorem boundsMet_trivial {init : State} {run : Run} : BoundsMet trivialDecl init run := by
   intro k st _

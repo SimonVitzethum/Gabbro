@@ -94,18 +94,21 @@ def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Exec
   NoninterferentAt E (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level ℓ
 
 /-- The guarantees of the run of A of program `p` that takes the events `es`: every guarantee of A, and
-    every release is declared. -/
+    every release is declared, and the messages sent on every channel follow its declared protocol. -/
 def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) : Prop :=
   RunGuarantees (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es) ∧
-    ReleasesDeclared (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es)
+    ReleasesDeclared (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es) ∧
+    ProtocolsKept (M.decl p).protocol (emitted CEv.emit es)
 
 /-- The guarantees of the execution `x` in B of program `p`: every guarantee of B, the declared memory
     limits, the labels of stored data, the declared clauses, the clearance of outside parties, the
-    confinement of shares, the hold limits, the declared releases and typed memory. -/
+    confinement of shares, the hold limits, the declared releases, typed memory and the declared protocols of
+    channels. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
-    SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x
+    SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
+    x.ProtocolsKept (M.decl p).protocol
 
 /-- On the infinite run `state`, `label` of program `p`, every started context of the program that has not
     ended advances again, unless the outside crashes the machine first. -/

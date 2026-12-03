@@ -57,6 +57,9 @@ structure Decl where
       at most `k` answers arrive guesses the first answer to the random question `q` with probability above
       `p / r`. -/
   guess : Nat → Option (Nat × Nat × Nat)
+  /-- The declared protocol of each channel: transitions `(state, question, next state)` from state `0`; the
+      messages a context sends on the channel follow it. -/
+  protocol : Nat → Option (List (Nat × Nat × Nat))
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. -/
