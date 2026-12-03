@@ -290,9 +290,37 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    cell. A program under a host uses a device of the host the same way through the host's IOMMU row.
    A crash restarts every context that had started, an over-approximation of a reboot: every guarantee
    then holds for more runs, not fewer.
-29. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
-   proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
-   pinned by hash.
+29. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
+   next, and the goal is proved for it as a whole, never for a fragment that is later widened:
+   - *M₀.1 Syntax.* The abstract syntax of every form of `Ast/Inventory` (about 400 entries: existing,
+     planned, low-level, further) as one inductive family, read by the grammar of `Text`; the declarations
+     stay the header the trusted base reads.
+   - *M₀.2 Elaboration.* Every form becomes a fragment of `Instr` with an interface: the registers it reads
+     and writes, the handles it holds before and after, the reference steps it may emit, and the points it
+     marks. Fragments compose by placement and jump moving (as `link` does for devices); no form inserts a
+     run-time check (item 27). Standard devices are configured by the elaboration, which corrects what it
+     can decide (item 28).
+   - *M₀.3 Checker.* A computed function of the text: typing with labels as compartments, ownership and
+     authority of handles, lock ranks and hold limits, the clause calculus deciding every declared clause,
+     the static bounds (time with `bounded`, memory per start, probabilities ahead of time), the reach of
+     contexts and the sessions of links. It decides or refuses.
+   - *M₀.4 Preservation.* One invariant of the reference state and the controls of an accepted program
+     (typing of every register and cell, ownership, labels, lock ranks, open waits), shown to hold at the
+     start and to be kept by every step of A: by every instruction of every elaborated fragment, by every
+     outside step, crash and fault the hardware choice admits, by transient execution and noise. Every
+     per-step guarantee of `RunGuarantees` follows from it; B follows by `aRunsAreBExecutions` together
+     with the invariant read in B.
+   - *M₀.5 The relational and liveness legs.* Noninterference (A with co-resident probes, B, and in
+     probability) by an unwinding relation built from the label typing; refinement of the ideal run from
+     the private stretches of the fragments; progress and progress in B from lock ranks, the absence of
+     cycles of waits and the fairness of the run; sequential consistency, portability and determinism from
+     the race freedom the typing gives; the probabilistic legs from the static analysis; composition from
+     the session typing; reach, masked faults and shares from their checks.
+   - *Non-degeneracy.* One accepted program that reaches every reference step kind, and for every
+     non-structural leg one refused program that breaks it, both written in the syntax of M₀.1.
+   Work order: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
+   the remaining forms one by one, each with its fragment, its checker rule and its case of M₀.4 and M₀.5;
+   then the base and the goal are pinned by hash. Estimate: several months; the critical path is M₀.4.
 
 ## 5. Who writes what
 
