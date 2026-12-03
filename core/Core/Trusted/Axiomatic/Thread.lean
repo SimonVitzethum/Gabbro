@@ -44,6 +44,13 @@ def noHandle : Handle := ⟨0, 0, false, 0⟩
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
   ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0⟩
 
+/-- The memory address an instruction accesses from the control `t`, or zero. -/
+def TCtl.touchAddr (t : TCtl) : Instr → Nat
+  | .load _ k off .. => (t.cap k).base + t.reg off
+  | .store k off .. => (t.cap k).base + t.reg off
+  | .swap _ k off .. => (t.cap k).base + t.reg off
+  | _ => 0
+
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
 
@@ -188,7 +195,7 @@ inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → View →
       code.instr t.pc = some ins → Silent x hashf c (nextIndex x evs) t ins t' → Thread x code dur hashf glitches c t' evs →
       Thread x code dur hashf glitches c t evs
   | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} (w : Nat) :
-      code.instr t.pc = some ins → Emits x (fun ins' => dur ins' w ⟨t.pc, t.reg⟩) c i t ins e t' → Thread x code dur hashf glitches c t' evs →
+      code.instr t.pc = some ins → Emits x (fun ins' => dur ins' w ⟨t.pc, t.reg, t.touchAddr ins'⟩) c i t ins e t' → Thread x code dur hashf glitches c t' evs →
       Thread x code dur hashf glitches c t ((i, e) :: evs)
   /-- The context ends; nothing of it follows but answers that still arrive and crashes. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :

@@ -174,7 +174,7 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   visible e := match e with
     | some (.act _ _ v) => v
     | some (.env _) => true
-    | some (.spec _) => false
+    | some (.spec ..) => false
     | some (.noise _ _) => true
     | some (.glitch ..) => true
     | none => false

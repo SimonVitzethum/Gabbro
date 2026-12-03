@@ -207,28 +207,39 @@ def touchAddr (l : Ctl) : Instr → Nat
   | _ => 0
 
 /-- What an instruction shows the hardware before it executes. -/
-def ctlView (l : Ctl) : View := ⟨l.pc, l.reg⟩
+def ctlView (l : Ctl) (i : Instr) : View := ⟨l.pc, l.reg, touchAddr l i⟩
+
+/-- An instruction the hardware may execute transiently: not a fence, which stops it, and not an allocation,
+    whose fresh address only the runtime chooses. -/
+def Instr.transient : Instr → Bool
+  | .fence .. => false
+  | .alloc .. => false
+  | _ => true
 
 /-- What an instruction executed from `l` to `l'` shows the timing state. -/
 def touchOf (l l' : Ctl) (i : Instr) : Touch := ⟨l.pc, l'.pc, touchAddr l i, l.reg, l'.reg⟩
 
 /-- A transient execution of context `c` from the control `l`: instructions of the code run with the
     context's registers and the current memory, without any architectural effect, and change only the state
-    `w` of the timing cell; it never passes a fence. The hardware may start it at any address, so it
-    over-approximates every predictor. -/
-inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) : Ctl → Nat → Nat → Prop where
-  | stop {l : Ctl} {w : Nat} : Transient code hw s c l w w
-  | step {l l' : Ctl} {w w' d : Nat} {i : Instr} {r : Option Step} :
-      code.instr l.pc = some i → (∀ o, i ≠ .fence o) → Exec hw s c l d i r l' →
-      Transient code hw s c l' (hw.touch w i (touchOf l l' i)) w' → Transient code hw s c l w w'
+    `w` of the timing cell, in `n` instructions; it never passes a fence. The hardware may start it at any
+    address, so it over-approximates every predictor. A clock read in it shows what the clock shows (`tl` is
+    the program's timeline), so the start and the length fix it. -/
+inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ctx × Nat)) :
+    Nat → Ctl → Nat → Nat → Prop where
+  | stop {l : Ctl} {w : Nat} : Transient code hw s c tl 0 l w w
+  | step {n : Nat} {l l' : Ctl} {w w' d : Nat} {i : Instr} {r : Option Step} :
+      code.instr l.pc = some i → i.transient = true → Exec hw s c l d i r l' →
+      (∀ v, r = some (.clockRead c v) → hw.isolated (s.dom c) = false → v = hw.wall tl) →
+      Transient code hw s c tl n l' (hw.touch w i (touchOf l l' i)) w' → Transient code hw s c tl (n + 1) l w w'
 
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible,
     or a step of the outside. -/
 inductive CEv where
   | act (c : Ctx) (r : Option Step) (visible : Bool)
   | env (r : Step)
-  /-- The hardware executes code of context `c` transiently; nothing but its timing state changes. -/
-  | spec (c : Ctx)
+  /-- The hardware executes `n` instructions of context `c` transiently from address `pc`; nothing but its
+      timing state changes. -/
+  | spec (c : Ctx) (pc n : Nat)
   /-- The outside sets the state of the timing cell `cell` it shares to `w`. -/
   | noise (cell w : Nat)
   /-- The hardware changes register `r` of context `c` by itself (a fault of a register or of the result of
@@ -254,20 +265,20 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
   | act {u : CSys} {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       code.instr (u.ctl c).pc = some i →
-      Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c))) i r l →
+      Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) i r l →
       (∀ v, r = some (.clockRead c v) → hw.isolated (u.ref.dom c) = false → v = hw.wall u.timeline) →
       CStep code decl hw u (some (.act c r (visibleTo u.ref r)))
         ⟨applyOpt u.ref r, upd u.ctl c l,
           upd u.uarch (hw.timingCell (u.ref.dom c))
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)),
-          u.timeline ++ [(c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c)))]⟩
+          u.timeline ++ [(c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))]⟩
   | env {u : CSys} {r : Step} :
       ¬ CodeFinal decl u → OutsideStep decl hw.confined hw.faults u.ref r →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
-  | spec {u : CSys} {c : Ctx} {pc w : Nat} :
+  | spec {u : CSys} {c : Ctx} {pc n w : Nat} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
-      Transient code hw u.ref c { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w →
-      CStep code decl hw u (some (.spec c)) ⟨u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline⟩
+      Transient code hw u.ref c u.timeline n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w →
+      CStep code decl hw u (some (.spec c pc n)) ⟨u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline⟩
   | noise {u : CSys} {cell w : Nat} :
       ¬ CodeFinal decl u → hw.outsideTouches cell = true →
       CStep code decl hw u (some (.noise cell w)) ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩
@@ -282,7 +293,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
 def CEv.emit : Option CEv → Option Step
   | some (.act _ r _) => r
   | some (.env r) => some r
-  | some (.spec _) => none
+  | some (.spec ..) => none
   | some (.noise _ _) => none
   | some (.glitch ..) => none
   | none => none

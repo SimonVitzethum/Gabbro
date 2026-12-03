@@ -16,12 +16,13 @@ public import Core.Trusted.Instr
 
 namespace Gabbro.Core.Ref
 
-/-- What an instruction shows the hardware before it executes: its address and the values of the
-    registers. The duration may depend on all of it (a divider whose time depends on its operands, a
-    predictor indexed by the address). -/
+/-- What an instruction shows the hardware before it executes: its address, the values of the registers and
+    the memory address it accesses (zero when none). The duration may depend on all of it (a divider whose
+    time depends on its operands, a predictor indexed by the address, a cache hit or miss of the access). -/
 structure View where
   pc : Nat
   reg : Reg → Nat
+  addr : Nat
 
 /-- What an executed instruction shows the timing state: its address, the address it continues at (the
     outcome of a branch), the memory address it accesses (zero when none) and the registers before and
@@ -77,7 +78,8 @@ structure Row where
     against row hammering): memory holds what was written; kind 4 bounds the duration of every instruction by
     `arg` (a worst-case execution time); kind 5 is timing independent of values (data-independent timing
     with store bypass, buffer sampling and value-following prefetch switched off): durations and the timing
-    state depend on addresses and branch outcomes only, never on the values of registers; kind 6 makes
+    state depend on instruction and memory addresses and branch outcomes only, never on the values of
+    registers; kind 6 makes
     every constant-time comparison take exactly `arg`; kind 7 is reliable registers and execution units under
     a named defence (lockstep cores, hardened logic). -/
 def catalogue (i : Nat) : Row :=
@@ -89,7 +91,7 @@ def catalogue (i : Nat) : Row :=
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
   | 4 => ⟨"bounded", fun h => ∀ ins w v, h.dur ins w v ≤ i / 8⟩
   | 5 => ⟨"dataIndependent", fun h =>
-      (∀ ins w v v', v.pc = v'.pc → h.dur ins w v = h.dur ins w v') ∧
+      (∀ ins w v v', v.pc = v'.pc → v.addr = v'.addr → h.dur ins w v = h.dur ins w v') ∧
       ∀ ins w t t', t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → h.touch w ins t = h.touch w ins t'⟩
   | 6 => ⟨"compare", fun h => ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 8⟩
   | _ => ⟨"reliableCompute", fun h => h.cpuFaults = false⟩
