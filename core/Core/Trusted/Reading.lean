@@ -143,7 +143,7 @@ def ARunsAreBExecutionsAussage : Prop :=
   ∀ (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (es : List (Option CEv)) (u : CSys),
     ReachesBy (CStep code decl hw) (codeInit code dom) es u →
     RunGuarantees decl (State.empty dom) (emitted CEv.emit es) →
-    ExecutionOf code hw.dur hw.hash decl.outside hw.confined hw.faults hw.cpuFaults hw.crashes dom
+    ExecutionOf code hw.dur hw.hash decl.outside hw.confined hw.faults hw.cpuFaults hw.crashes hw.mca dom
       (Execution.ofList (readRun (State.empty dom) [] (emitted CEv.emit es)) dom)
 
 end Gabbro.Core.AB

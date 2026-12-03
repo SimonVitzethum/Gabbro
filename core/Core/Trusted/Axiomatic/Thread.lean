@@ -241,6 +241,25 @@ def Execution.LatestScWrite (x : Execution) (S : Nat → Nat → Prop) (l j v : 
   x.IsSc v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
     ∀ v', x.IsSc v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
 
+/-- Event `i` is a sequentially consistent access or a write of an outside party. -/
+def Execution.IsScOrOutside (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
+  x.IsSc i ∨ ∃ h e a d, x.event i = some (.access h e a d) ∧ e.kind = .write ∧ outside e.ctx = true
+
+/-- `v` is the last write to `l` before `j` in the order `S` among the events `P`, with no crash after it. -/
+def Execution.LatestWriteIn (x : Execution) (P : Nat → Prop) (S : Nat → Nat → Prop) (l j v : Nat) : Prop :=
+  P v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
+    ∀ v', P v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
+
+/-- Multi-copy atomicity: the sequentially consistent accesses and the writes of outside parties lie in one
+    order that extends happens-before, and a sequentially consistent read of such a write reads the last
+    one before it in that order, so no two contexts see two writes in different orders. -/
+def Execution.MultiCopyAtomic (x : Execution) (outside : Ctx → Bool) : Prop :=
+  ∃ S : Nat → Nat → Prop, (∀ i, ¬ S i i) ∧ (∀ i j k, S i j → S j k → S i k) ∧
+    (∀ i j, x.IsScOrOutside outside i → x.IsScOrOutside outside j → i ≠ j → S i j ∨ S j i) ∧
+    (∀ i j, x.IsScOrOutside outside i → x.IsScOrOutside outside j → Hb x i j → S i j) ∧
+    ∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
+      x.IsScOrOutside outside w → x.LatestWriteIn (x.IsScOrOutside outside) S e.loc j v → w = v
+
 /-- The runtime of the language as part of an execution: allocations are fresh in range and generation,
     a read returns an update that may still hold and sees none that certainly holds after it, a lock has
     one holder, a crash is ordered with every event, the
@@ -276,11 +295,11 @@ structure Runtime (x : Execution) : Prop where
     one (`conf`) only through writable handles it holds, inside the cell and to a slot of its layout, an
     unconfined one any word, the memory has faults only when the hardware has them, and the runtime holds. -/
 def ExecutionOf (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat) (outside conf : Ctx → Bool)
-    (faults glitches crashes : Bool)
+    (faults glitches crashes mca : Bool)
     (dom0 : Ctx → Nat)
     (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → faults = true) ∧
-  (∀ i, x.event i = some .crash → crashes = true) ∧
+  (∀ i, x.event i = some .crash → crashes = true) ∧ (mca = true → x.MultiCopyAtomic outside) ∧
   ∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code dur hashf glitches c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1)) ∧

@@ -6,7 +6,7 @@ public import Core.Trusted.DeclText
 /-
   The form skeleton of a program text, read by the trusted base. Every concept with a lifetime, an
   authority or a synchronisation is an instruction with its own reference step; the text names it by a word
-  (`alloc`, `free`, `grant`, `lock`, `send`, …). The trusted base reads every such word after the header as
+  (`alloc`, `new`, `insert`, `free`, `remove`, `drop`, `grant`, `lock`, `send`, …). The trusted base reads every such word after the header as
   a site of its effects, and the model maps each site to the code addresses that perform them. The goal then
   asks that every step with such an effect comes from an address mapped to a site of that effect, and that
   every mapped address performs an effect of its site: no form can hide an effect in plain memory (an
@@ -52,7 +52,8 @@ def Step.effect : Step → Option Effect
 /-- The effects a word of the text names: a form of one effect, or a scoped form that allocates and frees
     (a region, a table, an arena) or takes and releases (a lock). -/
 def effectsOfWord (w : List Char) : List Effect :=
-  ([("alloc", [Effect.alloc]), ("free", [.free]), ("region", [.alloc, .free]), ("table", [.alloc, .free]),
+  ([("alloc", [Effect.alloc]), ("new", [.alloc]), ("insert", [.alloc]), ("free", [.free]),
+    ("remove", [.free]), ("drop", [.free]), ("delete", [.free]), ("reset", [.free]), ("region", [.alloc, .free]), ("table", [.alloc, .free]),
     ("arena", [.alloc, .free]), ("grant", [.grant]), ("share", [.share]), ("quarantine", [.quarantine]),
     ("revoke", [.revoke]), ("protect", [.protect]), ("erase", [.erase]), ("persist", [.persist]),
     ("wrap", [.wrap]), ("encrypt", [.crypto]), ("decrypt", [.crypto]), ("sign", [.crypto]),
