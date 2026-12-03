@@ -197,7 +197,12 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    (`Axiomatic/ProbB`): a run of B is a chain of executions, each one event longer; the adversary picks the
    next execution (scheduling, weak reads, answers) and only answers to random questions are drawn; both
    machines share the decision process `Runs/Draws`.
-17. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+17. **Plan guarantees, wave 5: protocols.** Done (B34): a channel declares a protocol
+   (`declare protocol CH S Q T …`, transitions from state `0` over the question of a message); the
+   messages each context sends on the channel walk it, in A over the run and in B in program order
+   (`ProtocolsKept`). Messages carry no type beyond their question, so a protocol orders kinds of
+   messages, not their contents.
+18. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
