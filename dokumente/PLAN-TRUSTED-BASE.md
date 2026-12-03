@@ -235,7 +235,15 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    its jumps, and lets context `C` run it (`withDevices`); the code of the goal is the model's elaboration
    with these devices, so the model cannot change or drop a device. The declaration is the named assumption
    that the real device acts like its program; the properties of every device stay theorems in libAB.
-23. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+23. **Two programs together.** Done: two accepted programs run together, each on its own machine A, linked
+   by wires that carry sends on a channel of one as messages of a question of the other (`Runs/Compose`). A
+   wire is authentic: the outside sends no message on a wired question, everything else stays free. Each
+   link carries one session that both programs declare (`declare session CH Q SIDE S D Q' T …`), the first
+   as side 0 and the second as side 1. The leg: until a wired message is lost (its receiver has not started
+   or has ended) or a program crashes, the messages over every link walk its session; and on fair runs
+   without loss or crash the two programs never wait for each other for ever. Waiting on the outside or on
+   a partner that waits on the outside stays allowed.
+24. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
