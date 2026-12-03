@@ -62,8 +62,8 @@ private theorem runGuarantees_of_allSteps {decl : Decl} {init : State}
     have h := hr run.length
     rw [List.take_length] at h
     exact h i j
-  · intro k dm b hdb
-    exact hb k dm b hdb
+  · intro dm b hdb j k _ _
+    exact Nat.le_trans (Nat.sub_le _ _) (hb k dm b hdb)
 
 /-- The empty start state has no event, so no race. -/
 private theorem empty_noRace (dom : Ctx → Domain) : ∀ i j, ¬ Race (State.empty dom).events i j := by

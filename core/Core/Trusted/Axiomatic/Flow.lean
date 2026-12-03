@@ -54,9 +54,11 @@ def Erasure (x : Execution) : Prop :=
       Hb x n i → x.ZeroAt i base gen size
 
 /-- Budgets: for every domain with a budget, the durations of any set of distinct events that contexts
-    perform while in that domain add up to at most the budget. -/
+    perform while in that domain, with no crash between them, add up to at most the budget (a crash
+    restarts the machine, so each start has the whole budget). -/
 def BudgetsMet (x : Execution) (budget : Nat → Option Nat) : Prop :=
   ∀ d b, budget d = some b → ∀ is : List Nat, is.Nodup →
+    (∀ i j k, i ∈ is → j ∈ is → i < k → k < j → x.event k ≠ some .crash) →
     (∀ i, i ∈ is → ∃ e, x.event i = some e ∧ x.DomainAt e.ctx i d) →
     (is.filterMap fun i => (x.event i).map Ev.duration).sum ≤ b
 
