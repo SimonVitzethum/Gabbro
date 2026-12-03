@@ -161,7 +161,8 @@ theorem simulates_budgetsMet : simulates_budgetsMetAussage := by
   intro Sys Ev step emit abs budget h hP s u hrun hinit
   rcases simulates_allSteps h hP hrun with ⟨run, hfinal, _⟩
   refine ⟨run, hfinal, ?_⟩
-  intro k d b hb
+  intro d b hb j k _ _
+  refine Nat.le_trans (Nat.sub_le _ _) ?_
   have hdecomp : (State.after (abs s) (run.take k)).after (run.drop k) = State.after (abs s) run := by
     calc
       (State.after (abs s) (run.take k)).after (run.drop k)

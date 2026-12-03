@@ -258,9 +258,12 @@ theorem refBudgetsMetViolated : ∃ budget init steps, ¬ BudgetsMet budget init
   let init : State := State.empty (fun _ => 0)
   refine ⟨budget, init, [step], ?_⟩
   intro hB
-  have hb := hB 1 0 0 rfl
-  change 1 ≤ 0 at hb
-  cases hb
+  have hb := hB 0 0 rfl 0 1 (Nat.zero_le 1) (fun m _ h2 hm => by
+    have hm0 : m = 0 := by omega
+    subst hm0
+    simp only [step, List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hm)
+  change 1 - 0 ≤ 0 at hb
+  omega
 
 theorem refNIViolated : ∃ runs, ¬ NI runs := by
   let msg1 : Msg := { qid := 0, label := 0, payload := 1 }
@@ -481,7 +484,7 @@ theorem raceFree_of_length {init : State} {run : Run} (h : (init.after run).even
 
 /-- Without a declared budget every run meets its budgets. -/
 theorem budgetsMet_none {init : State} {run : Run} : BudgetsMet (fun _ => none) init run := by
-  intro _ _ _ hb
+  intro _ _ hb
   cases hb
 
 end Gabbro.Core.Ref

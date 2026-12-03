@@ -117,7 +117,7 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
 theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
     (hdur : ∀ e ∈ evs, e.duration ≤ D) (hle : evs.length * D ≤ B) :
     BudgetsMet (Execution.ofList evs (fun _ => 0)) (fun _ => some B) := by
-  intro d b hb is hnodup hall
+  intro d b hb is hnodup _ hall
   have hbB : B = b := Option.some_inj.mp hb
   rw [←hbB]
   have hlen : is.length ≤ evs.length := by

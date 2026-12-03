@@ -205,9 +205,12 @@ def TimeIsolation (isolated : Domain → Prop) (runs : State × Run → Prop) : 
   ∀ a b, runs a → runs b → ∀ d, isolated d → durOf d a.1 a.2 = durOf d b.1 b.2 →
     obsOf d a.1 a.2 = obsOf d b.1 b.2
 
-/-- Budgets: no domain ever exceeds its budget (the elapsed time only grows, so the end state decides). -/
+/-- Budgets: no domain spends more than its budget between two crashes (a crash restarts the machine, so
+    each start has the whole budget): in every stretch of the run without a crash the elapsed time of the
+    domain grows by at most the budget. -/
 def BudgetsMet (budget : Domain → Option Nat) (init : State) (steps : Run) : Prop :=
-  ∀ k d b, budget d = some b → (init.after (steps.take k)).elapsed d ≤ b
+  ∀ d b, budget d = some b → ∀ j k, j ≤ k → (∀ m, j ≤ m → m < k → steps[m]? ≠ some .crash) →
+      (init.after (steps.take k)).elapsed d - (init.after (steps.take j)).elapsed d ≤ b
 
 /-- The public inputs of a run. -/
 def lowInputs (steps : Run) : List Nat :=
