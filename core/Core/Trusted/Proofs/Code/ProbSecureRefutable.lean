@@ -54,13 +54,13 @@ theorem secretAdv_reached (v : Nat) (h : List Choice) (hr : Reached (probDecl []
     exact ⟨h1, h2, h3⟩
 
 theorem secretAdv_view (v : Nat) (h : List Choice) (hr : Reached (probDecl []) emptyStart (secretAdv v) h) :
-    lowView 0 (secretAdv v h) = (some (.env (.recv 0 (secretMsg 0))), []) := by
-  obtain ⟨h1, h2, h3⟩ := secretAdv_reached v h hr
+    pickOf 0 (secretAdv v h) = some (.env (.recv 0 (secretMsg 0))) := by
+  obtain ⟨h1, h2, _⟩ := secretAdv_reached v h hr
   unfold secretAdv
   rw [if_pos ⟨h1, h2⟩]
-  show (if Flows 1 0 then _ else _, _) = _
+  show (if Flows 1 0 then _ else _) = _
   rw [if_neg (by decide)]
-  exact Prod.ext rfl h3
+  rfl
 
 theorem secretAdv_valid (v : Nat) : (secretAdv v).Valid emptyCode (probDecl []) plainHw emptyStart := by
   intro h d _
@@ -95,9 +95,9 @@ theorem secretAdv_prob (v : Nat) (P : List Choice → Prop) :
 theorem probNoninterferent_refutable :
     ¬ ProbNoninterferent emptyCode (probDecl []) plainHw emptyStart 0 (firstAnswer 0) := by
   intro h
-  have hb : ∀ v, (secretAdv v).BlindAt (probDecl []) emptyStart 0 := fun v h h' hr hr' _ => by
+  have hb : ∀ v, (secretAdv v).BlindAt (probDecl []) emptyStart 0 (firstAnswer 0) := fun v h h' hr hr' _ => by
     rw [secretAdv_view v h hr, secretAdv_view v h' hr']
-  have hs : (secretAdv 5).SameLow (probDecl []) emptyStart 0 (secretAdv 0) := fun h h' hr hr' _ => by
+  have hs : (secretAdv 5).SameLow (probDecl []) emptyStart 0 (firstAnswer 0) (secretAdv 0) := fun h h' hr hr' _ => by
     rw [secretAdv_view 5 h hr, secretAdv_view 0 h' hr']
   have he := h _ _ (secretAdv_valid 5) (secretAdv_valid 0) (hb 5) (hb 0) hs 1 (fun o => o = some 5)
   have h5 : probOf (probDecl []) emptyStart (secretAdv 5) (fun h => firstAnswer 0 h = some 5) 1 = 1 := by
