@@ -22,6 +22,12 @@ public import Core.Trusted.Decl
     declare release C CH           context C may release data on channel CH
     declare level D N              domain D has level N (its contexts observe at level N)
     declare deterministic          the same answers give the same messages
+    declare random Q W0 W1 ...     answers to question Q are drawn: payload d with weight Wd
+    declare ends C N P R           context C takes N steps without ending with probability at most 1 - P/R
+    declare terminates C           context C ends almost surely
+    declare expected C B           context C takes at most B steps in expectation
+    declare privacy Q P R          answers to Q are private; one changed answer changes the probability of any
+                                   set of messages by at most the factor P/R
     declare recover A or A ...     the durable contents satisfy one of the atoms
                                    (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold
 
@@ -62,6 +68,11 @@ inductive DeclLine where
   | release (c : Ctx) (channel : Nat)
   | level (d : Domain) (n : Nat)
   | deterministic
+  | random (q : Nat) (weights : List Nat)
+  | ends (c : Ctx) (n p r : Nat)
+  | terminates (c : Ctx)
+  | expected (c : Ctx) (b : Nat)
+  | privacy (q p r : Nat)
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -104,6 +115,7 @@ def declOfWords : List (List Char) → Option DeclLine
       | some n =>
           if k == "consttime".toList then some (.constTime n)
           else if k == "row".toList then some (.row n)
+          else if k == "terminates".toList then some (.terminates n)
           else if k == "confined".toList then some (.row (4 * n))
           else if k == "isolated".toList then some (.row (4 * n + 1))
           else if k == "partitioned".toList then some (.row (4 * n + 2))
@@ -119,12 +131,27 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "domain".toList then some (.domain x y)
           else if k == "release".toList then some (.release x y)
           else if k == "level".toList then some (.level x y)
+          else if k == "expected".toList then some (.expected x y)
           else none
       | _, _ => none
   | [k] => if k == "deterministic".toList then some .deterministic
       else if k == "reliable".toList then some (.row 3)
       else none
-  | k :: rest => if k == "recover".toList then (atomsOf rest).map .recover else none
+  | k :: rest =>
+      if k == "recover".toList then (atomsOf rest).map .recover
+      else if k == "random".toList then
+        match rest.map natOfChars with
+        | some q :: ws => if ws.all Option.isSome && !ws.isEmpty then some (.random q (ws.filterMap id)) else none
+        | _ => none
+      else if k == "privacy".toList then
+        match rest.map natOfChars with
+        | [some x, some y, some z] => some (.privacy x y z)
+        | _ => none
+      else if k == "ends".toList then
+        match rest.map natOfChars with
+        | [some x, some y, some z, some w] => some (.ends x y z w)
+        | _ => none
+      else none
   | [] => none
 
 /-- The `declare` lines of a text, each read as a declaration (`none`: a line of no listed form). -/
@@ -161,6 +188,18 @@ def Decl.ofText (text : String) : Decl where
   deterministic := (declLines text).any fun d => match d with
     | .deterministic => true
     | _ => false
+  random := fun q => (declLines text).foldl
+    (fun o d => match d with | .random q' ws => if q' = q then ws else o | _ => o) []
+  ends := (declLines text).filterMap fun d => match d with
+    | .ends c n p r => some (c, n, p, r)
+    | _ => none
+  terminates := fun c => (declLines text).any fun d => match d with
+    | .terminates c' => c' == c
+    | _ => false
+  expected := fun c => (declLines text).foldl
+    (fun o d => match d with | .expected c' b => if c' = c then some b else o | _ => o) none
+  privacy := fun q => (declLines text).foldl
+    (fun o d => match d with | .privacy q' p r => if q' = q then some (p, r) else o | _ => o) none
 
 /-- The domain every context of a program text starts in. -/
 def domainsOfText (text : String) (c : Ctx) : Domain :=

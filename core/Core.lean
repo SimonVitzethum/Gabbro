@@ -38,6 +38,7 @@ public import Core.Trusted.Proofs.Code.Faithful
 public import Core.Trusted.Proofs.Code.Time
 public import Core.Trusted.Proofs.Code.FairRuns
 public import Core.Trusted.Proofs.Code.FairProgress
+public import Core.Trusted.Proofs.Code.ProbRefutable
 public import Core.Trusted.Reading
 public import Core.Trusted.Proofs.AB.Read.Facts
 public import Core.Trusted.Proofs.AB.Read.Forward

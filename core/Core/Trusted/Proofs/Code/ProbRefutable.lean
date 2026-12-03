@@ -1,0 +1,63 @@
+module
+
+public import Core.Trusted.Runs.Prob
+public import Mathlib.Tactic.NormNum
+
+/-
+  The probabilistic guarantees are not degenerate: a declaration that bounds the probability of not having
+  ended after no step by zero is broken by every adversary, here the one that only waits; and a program that
+  declares no probabilistic bound keeps them.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- Code without instructions. -/
+def emptyCode : Code := { instr := fun _ => none, entry := fun _ => 0 }
+
+/-- A hardware choice with unit durations, one shared timing cell, nothing confined and no faults. -/
+def plainHw : Hw :=
+  { dur := fun _ _ => 1, timingCell := fun _ => 0, touch := fun w _ _ => w, isolated := fun _ => false,
+    hash := fun a b => a + b, confined := fun _ => false, faults := false }
+
+/-- Declarations with the given probabilistic bounds and nothing else. -/
+def probDecl (ends : List (Ctx × Nat × Nat × Nat)) : Decl :=
+  { constDuration := 0, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
+    recover := fun _ => true, outside := fun _ => false, clearance := fun _ => 0, release := fun _ _ => false,
+    level := fun _ => 0, deterministic := false, random := fun _ => [], ends := ends,
+    terminates := fun _ => false, expected := fun _ => none, privacy := fun _ => none }
+
+/-- The adversary that only waits. -/
+def waitAdversary (u₀ : CSys) : Adversary := fun h => (none, lastState u₀ h)
+
+theorem waitAdversary_valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
+    (waitAdversary u₀).Valid code decl hw u₀ :=
+  fun _ _ => Or.inr ⟨rfl, rfl⟩
+
+open Classical in
+/-- The probabilistic guarantees can fail: context `0` has not ended after no step with probability one,
+    above the declared bound zero. -/
+theorem probGuarantees_refutable :
+    ¬ ProbGuarantees emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) := by
+  intro h
+  obtain ⟨h1, -⟩ := h (waitAdversary _) (waitAdversary_valid _ _ _ _)
+  have hb := h1 0 0 1 1 (List.mem_singleton_self _) 0
+  have hp : probOf (probDecl [(0, 0, 1, 1)]) (codeInit emptyCode fun _ => 0) (waitAdversary (codeInit emptyCode fun _ => 0))
+      (StepsWithoutEnd (codeInit emptyCode fun _ => 0) 0 0) 0 = 1 := by
+    show (if StepsWithoutEnd (codeInit emptyCode fun _ => 0) 0 0 [] then (1 : ℚ) else 0) = 1
+    rw [if_pos ⟨Nat.zero_le _, rfl⟩]
+  rw [hp] at hb
+  norm_num at hb
+
+/-- The probabilistic guarantees hold of a program that declares no probabilistic bound. -/
+theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) :
+    ProbGuarantees code (probDecl []) hw u₀ := by
+  intro A _
+  refine ⟨fun c n p r hm => ?_, fun c hc => ?_, fun c b hb => ?_, fun q p r A' hq => ?_⟩
+  · cases hm
+  · cases hc
+  · cases hb
+  · cases hq
+
+end Gabbro.Core.Ref

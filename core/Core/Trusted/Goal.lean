@@ -7,10 +7,11 @@ public import Core.Trusted.Hardware
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Ideal
-public import Core.Trusted.Fair
+public import Core.Trusted.Runs.Fair
 public import Core.Trusted.Axiomatic.Secrecy
 public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Axiomatic.Behaviour
+public import Core.Trusted.Runs.Prob
 public import Core.Trusted.Properties2
 
 /-
@@ -33,7 +34,10 @@ public import Core.Trusted.Properties2
   context has acted and not ended extends without a crash to one in which it acts again; a program without
   atomics behaves in B as in A (sequential consistency); a program that reads no clock behaves the same on
   every hardware choice of the same confinement and hash (only durations differ); and a program that declares
-  itself deterministic sends the same messages for the same answers. The observers of noninterference are the
+  itself deterministic sends the same messages for the same answers; and under every adversary, with the
+  answers to declared random questions drawn by their declared weights, every declared bound on ending, on
+  almost-sure ending and on the expected number of steps holds, and every declared private source is
+  differentially private with its declared factor (`Prob`). The observers of noninterference are the
   outside parties and the program's domains up to the observer's level. The model is not degenerate: every leg except the structural ones is broken by some refused
   program. The selected rows and the fairness of hardware and host are the only assumptions; the outside is
   free in both machines.
@@ -170,6 +174,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash →
     Code.ClockFree (M.code p) → ∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true →
-    DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside)
+    DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → ProbGuarantees (M.code p) (M.decl p) h (M.init p))
 
 end Gabbro.Core.Goal

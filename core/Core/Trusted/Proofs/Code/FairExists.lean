@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Fair
+public import Core.Trusted.Runs.Fair
 public import Mathlib.Data.Nat.Pairing
 public import Mathlib.Data.Nat.Find
 public import Mathlib.Data.Finset.Card
