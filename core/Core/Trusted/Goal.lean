@@ -94,7 +94,7 @@ def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M
 
 /-- The executions of B of program `p` under hardware choice `h`. -/
 def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop :=
-  ExecutionOf (M.code p) h.dur h.hash (M.decl p).outside h.confined h.faults (M.initDom p)
+  ExecutionOf (M.code p) h.dur h.hash (M.decl p).outside h.confined h.faults h.cpuFaults (M.initDom p)
 
 /-- The runs of A of program `p` under hardware choice `h`, each read event by event as an execution. -/
 def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
@@ -166,6 +166,7 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
     | some (.env _) => true
     | some (.spec _) => false
     | some (.noise _ _) => true
+    | some (.glitch ..) => true
     | none => false
   error _ := False
 

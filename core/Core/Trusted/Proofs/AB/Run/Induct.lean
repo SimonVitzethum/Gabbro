@@ -35,7 +35,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
     ∀ (u : CSys) (es : List (Option CEv)) (u_end : CSys), ReachesBy (CStep code decl hw) u es u_end →
       ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es → u.ref = (State.empty dom).after (run.take τ) →
       SimInv code hw dom run c τ u →
-      Thread (readX dom run) code hw.dur hw.hash c (TCtl.init code c) (evsFrom (readX dom run) c 0) := by
+      Thread (readX dom run) code hw.dur hw.hash hw.cpuFaults c (TCtl.init code c) (evsFrom (readX dom run) c 0) := by
   intro u es u_end hreach
   induction hreach with
   | refl u =>
@@ -119,5 +119,11 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
       exact ih τ hτ hdrop hu (simInv_same (u := u) rfl rfl hinv)
     | noise _ _ =>
       exact ih τ hτ hdrop hu (simInv_same (u := u) rfl rfl hinv)
+    | @glitch c' r v cap _ hcf _ _ _ =>
+      refine ih τ hτ hdrop hu ?_
+      by_cases hcc : c' = c
+      · subst hcc
+        exact simInv_glitch (u := u) hcf rfl (upd_self u.ctl c' _) hinv
+      · exact simInv_same (u := u) rfl (upd_other _ _ (fun h => hcc h.symm)) hinv
 
 end Gabbro.Core.AB

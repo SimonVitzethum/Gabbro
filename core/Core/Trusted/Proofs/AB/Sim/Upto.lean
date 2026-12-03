@@ -142,22 +142,25 @@ theorem evsFrom_sorted (x : Execution) (c : Ctx) :
         exact ⟨hp, fun p h => by have := hge p h; omega⟩
 
 /-- Context `c` follows the code in B from `t₀` through its events before `τ`, reaching `t`. -/
-inductive Upto (x : Execution) (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat) (c : Ctx)
-    (t₀ : TCtl) : Nat → TCtl → Prop where
-  | start : Upto x code dur hashf c t₀ 0 t₀
-  | silent {τ : Nat} {t t' : TCtl} {ins : Instr} : Upto x code dur hashf c t₀ τ t → code.instr t.pc = some ins →
-      Silent x hashf c (nextIndex x (evsFrom x c τ)) t ins t' → Upto x code dur hashf c t₀ τ t'
-  | emit {τ : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} (w : Nat) : Upto x code dur hashf c t₀ τ t →
+inductive Upto (x : Execution) (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat)
+    (glitches : Bool) (c : Ctx) (t₀ : TCtl) : Nat → TCtl → Prop where
+  | start : Upto x code dur hashf glitches c t₀ 0 t₀
+  | silent {τ : Nat} {t t' : TCtl} {ins : Instr} : Upto x code dur hashf glitches c t₀ τ t → code.instr t.pc = some ins →
+      Silent x hashf c (nextIndex x (evsFrom x c τ)) t ins t' → Upto x code dur hashf glitches c t₀ τ t'
+  | emit {τ : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} (w : Nat) : Upto x code dur hashf glitches c t₀ τ t →
       code.instr t.pc = some ins → Emits x (fun i => dur i w ⟨t.pc, t.reg⟩) c τ t ins e t' → τ < x.size → x.event τ = some e →
-      e.ctx = c → Upto x code dur hashf c t₀ (τ + 1) t'
-  | answer {τ : Nat} {t : TCtl} {m : Message} : Upto x code dur hashf c t₀ τ t → τ < x.size →
-      x.event τ = some (.recv c m) → Upto x code dur hashf c t₀ (τ + 1) t
-  | other {τ : Nat} {t : TCtl} : Upto x code dur hashf c t₀ τ t → (∀ e, x.event τ = some e → ¬ Mine c e) →
-      Upto x code dur hashf c t₀ (τ + 1) t
-  | crash {τ : Nat} {t : TCtl} : Upto x code dur hashf c t₀ τ t → τ < x.size → x.event τ = some .crash →
-      Upto x code dur hashf c t₀ (τ + 1) (TCtl.init code c)
-  | fault {τ : Nat} {t : TCtl} {l v : Nat} : Upto x code dur hashf c t₀ τ t → τ < x.size →
-      x.event τ = some (.fault l v) → 0 = c → Upto x code dur hashf c t₀ (τ + 1) t
+      e.ctx = c → Upto x code dur hashf glitches c t₀ (τ + 1) t'
+  | answer {τ : Nat} {t : TCtl} {m : Message} : Upto x code dur hashf glitches c t₀ τ t → τ < x.size →
+      x.event τ = some (.recv c m) → Upto x code dur hashf glitches c t₀ (τ + 1) t
+  | other {τ : Nat} {t : TCtl} : Upto x code dur hashf glitches c t₀ τ t → (∀ e, x.event τ = some e → ¬ Mine c e) →
+      Upto x code dur hashf glitches c t₀ (τ + 1) t
+  | crash {τ : Nat} {t : TCtl} : Upto x code dur hashf glitches c t₀ τ t → τ < x.size → x.event τ = some .crash →
+      Upto x code dur hashf glitches c t₀ (τ + 1) (TCtl.init code c)
+  | fault {τ : Nat} {t : TCtl} {l v : Nat} : Upto x code dur hashf glitches c t₀ τ t → τ < x.size →
+      x.event τ = some (.fault l v) → 0 = c → Upto x code dur hashf glitches c t₀ (τ + 1) t
+  | glitch {τ : Nat} {t : TCtl} {r : Reg} {v : Nat} {h : Handle} : Upto x code dur hashf glitches c t₀ τ t →
+      glitches = true →
+      Upto x code dur hashf glitches c t₀ τ { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
 
 /-- From `τ₀` to `τ` context `c` only receives answers and crashes while others act. -/
 inductive Stopped (x : Execution) (c : Ctx) (τ₀ : Nat) : Nat → Prop where
@@ -168,9 +171,9 @@ inductive Stopped (x : Execution) (c : Ctx) (τ₀ : Nat) : Nat → Prop where
   | fault {τ l v : Nat} : Stopped x c τ₀ τ → x.event τ = some (.fault l v) → Stopped x c τ₀ (τ + 1)
 
 /-- A forward derivation and a thread for the rest give a thread from the start. -/
-theorem upto_thread {x : Execution} {code : Code} {dur : Instr → Nat → View → Nat} {hashf : Nat → Nat → Nat} {c : Ctx}
-    {t₀ t : TCtl} {τ : Nat} (h : Upto x code dur hashf c t₀ τ t) :
-    Thread x code dur hashf c t (evsFrom x c τ) → Thread x code dur hashf c t₀ (evsFrom x c 0) := by
+theorem upto_thread {x : Execution} {code : Code} {dur : Instr → Nat → View → Nat} {hashf : Nat → Nat → Nat}
+    {glitches : Bool} {c : Ctx} {t₀ t : TCtl} {τ : Nat} (h : Upto x code dur hashf glitches c t₀ τ t) :
+    Thread x code dur hashf glitches c t (evsFrom x c τ) → Thread x code dur hashf glitches c t₀ (evsFrom x c 0) := by
   induction h with
   | start => exact id
   | silent _ hins hs ih => exact fun ht => ih (Thread.silent hins hs ht)
@@ -199,6 +202,7 @@ theorem upto_thread {x : Execution} {code : Code} {dur : Instr → Nat → View 
     apply ih
     rw [evsFrom_mine hτ he hc]
     exact Thread.fault ht
+  | glitch _ hg ih => exact fun ht => ih (Thread.glitch hg ht)
 
 /-- After a stop only answers of the context and crashes follow. -/
 theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size)

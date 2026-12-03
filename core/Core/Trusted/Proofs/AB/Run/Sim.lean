@@ -23,10 +23,10 @@ abbrev readX (dom : Ctx → Domain) (run : Run) : Execution :=
 
 /-- The simulation of context `c` at point `τ` of the run with A in `u`. -/
 def SimInv (code : Code) (hw : Hw) (dom : Ctx → Domain) (run : Run) (c : Ctx) (τ : Nat) (u : CSys) : Prop :=
-  (∃ t, Upto (readX dom run) code hw.dur hw.hash c (TCtl.init code c) τ t ∧
+  (∃ t, Upto (readX dom run) code hw.dur hw.hash hw.cpuFaults c (TCtl.init code c) τ t ∧
       ((u.ref.ended c = false ∧ CtlRel (readRun (State.empty dom) [] run) c τ (u.ctl c) t) ∨
         evsFrom (readX dom run) c τ = [])) ∨
-  (u.ref.ended c = true ∧ ∃ τs t, τs < τ ∧ Upto (readX dom run) code hw.dur hw.hash c (TCtl.init code c) τs t ∧
+  (u.ref.ended c = true ∧ ∃ τs t, τs < τ ∧ Upto (readX dom run) code hw.dur hw.hash hw.cpuFaults c (TCtl.init code c) τs t ∧
       code.instr t.pc = some .stop ∧ (readX dom run).event τs = some (.endCtx c) ∧
       Stopped (readX dom run) c (τs + 1) τ)
 
@@ -54,6 +54,26 @@ theorem simInv_other {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     exact hev _ hk (Or.inr rfl)
   · exact Or.inl ⟨t, Upto.other hup hev, Or.inr (by rw [← evsFrom_other hev]; exact hdone)⟩
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, by omega, hup, hins, hev', Stopped.other hst hev⟩
+
+/-- A fault of a register of context `c`: the context in B changes the same register without an event. -/
+theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
+    {r : Reg} {v : Nat} {cap : Cap} (hcf : hw.cpuFaults = true) (href : u'.ref = u.ref)
+    (hctl : u'.ctl c = { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap })
+    (h : SimInv code hw dom run c τ u) : SimInv code hw dom run c τ u' := by
+  rcases h with ⟨t, hup, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, hlt, hup, hins, hev', hst⟩
+  · refine Or.inl ⟨_, Upto.glitch (r := r) (v := v) (h := toHandle cap) hup hcf, Or.inl ⟨by rw [href]; exact he, ?_⟩⟩
+    rw [hctl]
+    exact ⟨hrel.pc, by funext q; show (if q = r then v else (u.ctl c).reg q) = _; rw [hrel.reg]; rfl,
+      by funext q; show (if q = r then (u.ctl c).lab r else (u.ctl c).lab q) = (if q = r then t.lab r else t.lab q)
+         rw [hrel.lab],
+      fun k => by
+        show toHandle (if k = r then cap else (u.ctl c).cap k) = (if k = r then toHandle cap else t.cap k)
+        split
+        · rfl
+        · exact hrel.cap k,
+      hrel.msg⟩
+  · exact Or.inl ⟨t, hup, Or.inr hdone⟩
+  · exact Or.inr ⟨by rw [href]; exact he, τs, t, hlt, hup, hins, hev', hst⟩
 
 theorem simInv_answer {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
     {u u' : CSys} {m : Message} (hτ : τ < (readX dom run).size)
@@ -112,7 +132,7 @@ theorem readX_size (dom : Ctx → Domain) (run : Run) : (readX dom run).size = r
 theorem simInv_final {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} {u : CSys} (hτ : run.length ≤ τ)
     (h : SimInv code hw dom run c τ u) :
-    Thread (readX dom run) code hw.dur hw.hash c (TCtl.init code c) (evsFrom (readX dom run) c 0) := by
+    Thread (readX dom run) code hw.dur hw.hash hw.cpuFaults c (TCtl.init code c) (evsFrom (readX dom run) c 0) := by
   have hsz : (readX dom run).size ≤ τ := by rw [readX_size]; exact hτ
   have hdom := hR.wf.domain
   rcases h with ⟨t, hup, _⟩ | ⟨_, τs, t, hlt, hup, hins, hev, hst⟩

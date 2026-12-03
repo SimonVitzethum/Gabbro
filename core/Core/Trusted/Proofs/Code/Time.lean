@@ -96,5 +96,6 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
       subst hdur
       exact charge_zero _ c d
     | _ => first | rfl | exact ho.elim
+  | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
 
 end Gabbro.Core.Ref
