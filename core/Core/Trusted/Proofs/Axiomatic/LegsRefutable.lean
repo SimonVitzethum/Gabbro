@@ -20,7 +20,9 @@ namespace Gabbro.Core.Ref
 def noReleaseDecl : Decl :=
   { constDuration := 0, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
     recover := fun _ => true, outside := fun _ => false, clearance := fun _ => 0, release := fun _ _ => false,
-    level := fun _ => 0, deterministic := false }
+    level := fun _ => 0, deterministic := false,
+    random := fun _ => [], ends := [], terminates := fun _ => false, expected := fun _ => none,
+    privacy := fun _ => none }
 
 /-- A run of A whose only step is a send marked as a release breaks the release leg when nothing is
     declared. -/

@@ -1,0 +1,108 @@
+module
+
+public import Core.Trusted.Runs.Fair
+public import Mathlib.Algebra.Order.Field.Rat
+
+/-
+  Probabilities over machine A. A run is driven by an adversary: an arbitrary function of the history of the
+  run so far that picks the next step (a step of a context, a step of the outside, or waiting), so the
+  scheduler and every answer of the outside stay adversarial. Only the answers to the declared random
+  questions are drawn: when the adversary lets such an answer arrive, its payload is drawn with the declared
+  weights, independently of everything before. Probabilities and expectations are taken over these draws, for
+  the first `n` steps, as finite sums over the rationals. The legs over them: every declared bound on ending,
+  almost-sure ending, every declared bound on the expected number of steps, and differential privacy of the
+  declared private sources (changing one private answer changes the probability of any set of sent messages
+  by at most the declared factor). All of them hold for every adversary.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- One step of a run as the adversary picks it: its label and the state after it. -/
+abbrev Choice := Option CEv × CSys
+
+/-- An adversary: from the history of the run it picks the next step. -/
+abbrev Adversary := List Choice → Choice
+
+/-- The state after the history `h` from `u₀`. -/
+def lastState (u₀ : CSys) (h : List Choice) : CSys := (h.getLast?.map Prod.snd).getD u₀
+
+/-- The draw a step makes: an answer to a random question, with the context, the message and the weights. -/
+def randomDraw (decl : Decl) : Option CEv → Option (Ctx × Msg × List Nat)
+  | some (.env (.recv c m)) => if decl.random m.qid = [] then none else some (c, m, decl.random m.qid)
+  | _ => none
+
+/-- The step taken when the adversary picks `ch` in the state `u` and the draw is `d`: a random answer
+    carries the draw as its payload; every other step is the adversary's. -/
+def withDraw (decl : Decl) (u : CSys) (ch : Choice) (d : Nat) : Choice :=
+  match randomDraw decl ch.1 with
+  | some (c, m, _) =>
+    (some (.env (.recv c { m with payload := d })), ⟨(Step.recv c { m with payload := d }).apply u.ref, u.ctl, u.uarch⟩)
+  | none => ch
+
+/-- The adversary makes only steps of A from the code `code`: whatever the draw, the step it leads to is a
+    step of A or waiting. -/
+def Adversary.Valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
+  ∀ h d, CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
+    (withDraw decl (lastState u₀ h) (A h) d).2
+
+/-- The expectation of `f` over the history after `n` more steps from the history `h`, under the adversary
+    `A`: a random answer is drawn with its weights, every other step is the adversary's. -/
+def expOf (decl : Decl) (u₀ : CSys) (A : Adversary) (f : List Choice → ℚ) : Nat → List Choice → ℚ
+  | 0, h => f h
+  | n + 1, h =>
+    match randomDraw decl (A h).1 with
+    | some (_, _, ws) =>
+      ((List.range ws.length).map fun d =>
+        ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * expOf decl u₀ A f n (h ++ [withDraw decl (lastState u₀ h) (A h) d])).sum
+    | none => expOf decl u₀ A f n (h ++ [A h])
+
+open Classical in
+/-- The probability that the history after `n` steps from the start satisfies `P`. -/
+noncomputable def probOf (decl : Decl) (u₀ : CSys) (A : Adversary) (P : List Choice → Prop) (n : Nat) : ℚ :=
+  expOf decl u₀ A (fun h => if P h then 1 else 0) n []
+
+/-- The steps context `c` takes in the history. -/
+def actsCount (c : Ctx) (h : List Choice) : Nat :=
+  (h.filter fun ch => match ch.1 with
+    | some (.act c' _ _) => decide (c' = c)
+    | _ => false).length
+
+/-- The answers to question `q` that arrived in the history. -/
+def answersTo (q : Nat) (h : List Choice) : Nat :=
+  (h.filter fun ch => match ch.1 with
+    | some (.env (.recv _ m)) => decide (m.qid = q)
+    | _ => false).length
+
+/-- The messages sent in the history: context, channel, question and payload. -/
+def sendsOf (h : List Choice) : List (Ctx × Nat × Nat × Nat) :=
+  h.filterMap fun ch => match CEv.emit ch.1 with
+    | some (.send c m channel _ _) => some (c, channel, m.qid, m.payload)
+    | _ => none
+
+/-- The adversaries `A` and `A'` differ in at most one answer to the private question `q`: at the histories
+    with `k` earlier answers to `q`, `A'` may let the same answer arrive with another payload. -/
+def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
+  ∃ k, ∀ h, A' h = A h ∨
+    (answersTo q h = k ∧ ∃ c m m', (A h).1 = some (.env (.recv c m)) ∧ m.qid = q ∧ m'.qid = q ∧ m'.label = m.label ∧
+      A' h = (some (.env (.recv c m')),
+        ⟨(Step.recv c m').apply (lastState u₀ h).ref, (lastState u₀ h).ctl, (lastState u₀ h).uarch⟩))
+
+/-- Context `c` has taken `n` steps and not ended. -/
+def StepsWithoutEnd (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
+  n ≤ actsCount c h ∧ (lastState u₀ h).ref.ended c = false
+
+/-- The probabilistic guarantees of the code `code` from `u₀`: for every valid adversary, every declared bound
+    on ending holds, every context declared to end ends almost surely, every declared bound on the expected
+    number of steps holds, and every private source is differentially private with its declared factor. -/
+def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
+  ∀ A, A.Valid code decl hw u₀ →
+    (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k, probOf decl u₀ A (StepsWithoutEnd u₀ c n) k ≤ 1 - (p : ℚ) / r) ∧
+    (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probOf decl u₀ A (StepsWithoutEnd u₀ c n) k ≤ ε) ∧
+    (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c h : ℚ)) k [] ≤ b) ∧
+    (∀ q p r A', decl.privacy q = some (p, r) → A'.Valid code decl hw u₀ → Neighbour u₀ q A A' →
+      ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
+        probOf decl u₀ A (fun h => T (sendsOf h)) k ≤ (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf h)) k)
+
+end Gabbro.Core.Ref

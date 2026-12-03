@@ -40,6 +40,19 @@ structure Decl where
   level : Domain → Nat
   /-- The program declares itself deterministic: the same answers give the same messages. -/
   deterministic : Bool
+  /-- The random questions: an answer to question `q` is drawn with weights `random q` (the payload `d` with
+      probability `(random q)[d] / sum`); an empty list means the question is not random. -/
+  random : Nat → List Nat
+  /-- Declared bounds on ending: for `(c, n, p, r)`, the probability that context `c` takes `n` steps without
+      having ended is at most `1 - p / r`, whatever the adversary does. -/
+  ends : List (Ctx × Nat × Nat × Nat)
+  /-- The contexts declared to end almost surely, whatever the adversary does. -/
+  terminates : Ctx → Bool
+  /-- The declared bound on the expected number of steps of each context. -/
+  expected : Ctx → Option Nat
+  /-- The private sources: answers to question `q` are private data, and changing one of them changes the
+      probability of any set of messages sent by at most the factor `p / r` (`e^ε`). -/
+  privacy : Nat → Option (Nat × Nat)
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. -/
