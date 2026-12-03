@@ -106,6 +106,27 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           show ev.ctx ≠ c
           rw [hctxo]
           exact hoc
+        | alloc o base size label kind purpose dur layout exec =>
+          have hout := ho.1
+          have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hoc rfl
+        | grant o d cap a =>
+          have hout := ho.1
+          have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hoc rfl
+        | share o d cap =>
+          have hout := ho.1
+          have hoc : o ≠ c := fun h => by rw [h, hc] at hout; cases hout
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hoc rfl
         | crash => exact simInv_crash (u := u) hτs he rfl rfl hinv
         | fault l v =>
           by_cases hcc : (0 : Ctx) = c

@@ -161,7 +161,9 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
     it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, inside
     the cell, to a slot of its layout and not into executable memory; an unconfined party (a bus master
-    without an IOMMU) writes any word of any cell. -/
+    without an IOMMU) writes any word of any cell. An outside party (the host, a device) may also provide
+    memory: it allocates a fresh cell and grants it to a context of the program or shares it with one (a
+    region the host maps, a window of device registers). -/
 def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c _ => s.started c = true
   | .access c cap ev a dur => decl.outside c = true ∧
@@ -171,6 +173,12 @@ def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s :
       ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0
   | .crash => crashes = true
   | .fault _ _ => faults = true
+  | .alloc c base size _ _ _ dur layout _ => decl.outside c = true ∧ dur = 0 ∧
+      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
+      (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
+      ∀ off ty w, layout off = some (ty, w) → off + w ≤ size
+  | .grant c d cap a => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ a = none
+  | .share c d cap => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap
   | _ => False
 
 /-- The state of a code run: the reference state, the control of every context, and the state of every

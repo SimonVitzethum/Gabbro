@@ -108,6 +108,9 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | access c cap ev a dur => exact Or.inr ho.1
     | crash => exact absurd rfl hr
     | fault l v => exact absurd rfl (hf l v)
+    | alloc c base size label kind purpose dur layout exec => exact Or.inr ho.1
+    | grant c d cap a => exact Or.inr ho.1
+    | share c d cap => exact Or.inr ho.1
     | _ => exact (ho : False).elim
 
 /-- Every synchronisation edge of the reading of a code run that keeps confinement, outside clearance and

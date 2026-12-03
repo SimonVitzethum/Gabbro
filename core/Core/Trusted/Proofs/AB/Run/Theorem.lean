@@ -201,7 +201,35 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         exact Or.inr (Or.inr (Or.inl hep))
       | fault l v =>
         rw [hr] at hep
-        exact Or.inr (Or.inr (Or.inr ⟨l, v, hep⟩))
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, hep⟩)))
+      | alloc c' base size label kind purpose dur layout exec =>
+        rw [hr] at ho hctx hep
+        obtain ⟨_, hdur, _⟩ := ho
+        subst hdur
+        have hcc : c' = c := hctx
+        subst hcc
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hep⟩))))
+      | grant c' d cap a =>
+        rw [hr] at ho hctx hep
+        obtain ⟨_, hd, ⟨hheld, _⟩, ha⟩ := ho
+        subst ha
+        have hcc : c' = c := hctx
+        subst hcc
+        obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
+          (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, hep, hd,
+          holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
+            hg' hgive hnone⟩)))))
+      | share c' d cap =>
+        rw [hr] at ho hctx hep
+        obtain ⟨_, hd, ⟨hheld, _⟩⟩ := ho
+        have hcc : c' = c := hctx
+        subst hcc
+        obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
+          (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, hep, hd,
+          holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
+            hg' hgive hnone⟩)))))
       | _ =>
         rw [hr] at ho
         exact (ho : False).elim

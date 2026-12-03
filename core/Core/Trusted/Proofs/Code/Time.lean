@@ -95,6 +95,10 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
       obtain ⟨_, _, _, _, _, _, _, _, hdur⟩ := ho
       subst hdur
       exact charge_zero _ c d
+    | alloc c base size label kind purpose dur layout exec =>
+      obtain ⟨_, hdur, _⟩ := ho
+      subst hdur
+      exact charge_zero _ c d
     | _ => first | rfl | exact ho.elim
   | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
 
