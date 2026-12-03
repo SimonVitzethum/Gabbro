@@ -252,13 +252,17 @@ def Execution.LatestWriteIn (x : Execution) (P : Nat → Prop) (S : Nat → Nat 
 
 /-- Multi-copy atomicity: the sequentially consistent accesses and the writes of outside parties lie in one
     order that extends happens-before, and a sequentially consistent read of such a write reads the last
-    one before it in that order, so no two contexts see two writes in different orders. -/
+    one before it in that order, and a sequentially consistent read that reads no write has none of them
+    before it since the last crash, so no two contexts see two writes in different orders and no context
+    reads a location backwards. -/
 def Execution.MultiCopyAtomic (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∃ S : Nat → Nat → Prop, (∀ i, ¬ S i i) ∧ (∀ i j k, S i j → S j k → S i k) ∧
     (∀ i j, x.IsScOrOutside outside i → x.IsScOrOutside outside j → i ≠ j → S i j ∨ S j i) ∧
     (∀ i j, x.IsScOrOutside outside i → x.IsScOrOutside outside j → Hb x i j → S i j) ∧
-    ∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
-      x.IsScOrOutside outside w → x.LatestWriteIn (x.IsScOrOutside outside) S e.loc j v → w = v
+    (∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
+      x.IsScOrOutside outside w → x.LatestWriteIn (x.IsScOrOutside outside) S e.loc j v → w = v) ∧
+    ∀ j h e a d v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = none →
+      x.IsScOrOutside outside v → x.WritesAt v e.loc → S v j → x.CrashBetween v j
 
 /-- The runtime of the language as part of an execution: allocations are fresh in range and generation,
     a read returns an update that may still hold and sees none that certainly holds after it, a lock has
