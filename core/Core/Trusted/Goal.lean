@@ -51,8 +51,10 @@ public import Core.Trusted.Properties2
   domain with a declared share advances within its share of rounds of a scheduler that is fair with a bound;
   and accepted programs linked by sessions they declare dually, running together, keep every session and
   never wait for each other in a cycle for ever (`Compose`). The observers of noninterference are the
-  outside parties and the program's domains up to the observer's level. The model is not degenerate: every leg except the structural ones is broken by some refused
-  program. The selected rows and the fairness of hardware and host are the only assumptions; the outside is
+  outside parties and the program's domains up to the observer's level. The model is not degenerate (`NonVacuous`): the guarantees of A and of B,
+  noninterference over A and over B, refinement of the ideal run, progress over A and B, sequential
+  consistency and determinism are each broken by some refused program; for the other legs
+  (probabilities, shares, composition, effects and faults) this statement claims no refusing program. The selected rows and the fairness of hardware and host are the only assumptions; the outside is
   free in both machines.
 -/
 @[expose] public section
@@ -149,13 +151,13 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) 
 
 /-- The guarantees of the execution `x` in B of program `p`: every guarantee of B, the declared memory
     limits, the labels of stored data, the declared clauses, the clearance of outside parties, the
-    confinement of shares, the hold limits, the declared releases, typed memory and the declared protocols of
-    channels. -/
+    confinement of shares, the hold limits, the declared releases, typed memory, the declared protocols of
+    channels and reach, and every question asked and every context spawned once per start. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
     SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
-    x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (M.decl p).outside
+    x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (M.decl p).outside ∧ AskOnce x ∧ SpawnOnce x
 
 /-- On the infinite run `state`, `label` of program `p`, every started context of the program that has not
     ended advances again, unless the hardware or the host crashes the machine first. -/
@@ -199,11 +201,11 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
     | none => false
   error _ := False
 
-/-- The model is not degenerate: accepted programs exist; for every leg that is not structural a refused
-    program exists that breaks it (a guarantee of A, a guarantee of B, noninterference over A and over B,
-    refinement of the ideal run, progress on a fair run of A, progress in B); the selected rows of every
-    accepted program can hold; and every kind of reference step is taken in some run of an accepted
-    program. -/
+/-- The model is not degenerate: accepted programs exist; for each of these legs a refused program exists
+    that breaks it: a guarantee of A, a guarantee of B, noninterference over A and over B, refinement of the
+    ideal run, progress on a fair run of A, progress in B, sequential consistency and determinism; the
+    selected rows of every accepted program can hold; and every kind of reference step is taken in some run
+    of an accepted program. -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧

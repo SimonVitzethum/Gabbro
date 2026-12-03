@@ -172,7 +172,9 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     the cell, to a slot of its layout and not into executable memory; an unconfined party (a bus master
     without an IOMMU) writes any word of any cell. An outside party (the host, a device) may also provide
     memory: it allocates a fresh cell and grants it to a context of the program or shares it with one (a
-    region the host maps, a window of device registers). -/
+    region the host maps, a window of device registers). Memory once provided stays: a host or device that
+    takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host
+    (`Hw.crashes`), never a step the program sees. -/
 def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c _ => s.started c = true
   | .access c cap ev a dur => decl.outside c = true ∧
