@@ -276,7 +276,10 @@ theorem xErase_viol : ¬ Erasure xErase := by
     rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   have hdom : xErase.DomainAt 0 2 0 := Or.inr ⟨fun s d' hpo hev => absurd hev (hno s d' hpo), Or.inr ⟨hnosp, rfl⟩⟩
   have h02 : Hb xErase 0 2 := Hb.trans (Hb.po xErase_po01) (Hb.po xErase_po12)
-  obtain ⟨e, hez, _, hnw⟩ := h 2 0 5 rfl 0 hdom 0 0 1 0 1 .data 0 ⟨0, 0, _, rfl⟩ (by omega) h02
+  have hdom0 : xErase.DomainAt 0 0 0 :=
+    Or.inr ⟨fun s d' hpo _ => absurd hpo.1 (Nat.not_lt_zero s), Or.inr ⟨fun s c0 d' hs _ => (by
+      rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
+  obtain ⟨e, hez, _, hnw⟩ := h 2 0 5 rfl 0 hdom 0 0 1 0 1 .data 0 ⟨0, 0, _, rfl⟩ ⟨0, 0, _, rfl, hdom0⟩ (by omega) h02
   have hw : xErase.WritesAt 1 0 := ⟨hE, eWrE, none, 0, rfl, rfl, rfl⟩
   rcases hez with ⟨c, hh, heq, _, _⟩ | ⟨sz, o, l, k, p, c, dur, _, heq⟩
   · rcases xErase_cases e _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2

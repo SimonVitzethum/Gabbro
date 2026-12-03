@@ -39,7 +39,12 @@ theorem memoryWithin_refutable : ∃ x limit, ¬ MemoryWithin x limit := by
     intro a ha
     rw [List.mem_singleton] at ha
     subst ha
-    exact ⟨0, 0, 1, 0, 0, .data, 0, 0, _, rfl, xMem_live, noCrashBetween_ofList rfl⟩)
+    have hdom0 : xMem.DomainAt 0 0 0 :=
+      Or.inr ⟨fun s d' hpo _ => absurd hpo.1 (Nat.not_lt_zero s), Or.inr ⟨fun s c0 d' hs _ => (by
+        have hm := List.mem_of_getElem? hs
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+        rcases hm with h1 | h1 <;> cases h1), rfl⟩⟩
+    exact ⟨0, 0, 1, 0, 0, .data, 0, 0, _, rfl, hdom0, xMem_live, noCrashBetween_ofList rfl⟩)
   have h1 : xMem.allocSize 0 = 1 := rfl
   simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1] at hw
   omega

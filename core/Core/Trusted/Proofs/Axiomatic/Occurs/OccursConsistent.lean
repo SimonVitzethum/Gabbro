@@ -276,7 +276,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15⟩
 
 theorem occursErasure : Erasure occursX := by
-  intro i c d' _ d _ n base size gen label kind purpose hc hlabel _
+  intro i c d' _ d _ n base size gen label kind purpose hc _ hlabel _
   obtain ⟨c0, dur, _, ha⟩ := hc
   have hA := allocCases n c0 base size gen d label kind purpose dur _ ha
   obtain ⟨_, _, _, _, hl0, _, _⟩ := hA
