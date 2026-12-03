@@ -1221,9 +1221,12 @@ nothing and projects nothing.
 7. **The goal is `GabbroGoal M₀`** (`Trusted/Goal`) for the one model `M₀` of `core/`: for every accepted
    program and every hardware choice its rows admit, every run of A satisfies every guarantee of A, every
    execution in B satisfies every guarantee of B, every run of A read event by event is an execution in B,
-   the runs of A and the executions of B are noninterferent at every observer level, the program refines its
-   ideal run, and on every fair infinite run every started context of the program that has not ended acts
-   again; `M₀` is not degenerate. The goal shape of
+   every release is declared, the runs of A and the executions of B are noninterferent at every observer
+   level with timed observations, the program refines its ideal run, on every fair infinite run every started
+   context of the program that has not ended advances again (a visible step, or a step while it waits for an
+   answer) unless the outside crashes, and every execution of B in which a context acted and has not ended
+   extends without a crash to one in which it acts again; `M₀` is not degenerate: every non-structural leg
+   is broken by some refused program. The goal shape of
    `Ziel/Form.lean` gives way to it, and every definition of a guarantee in `Sicherheit/`, `Beobachtung/`,
    `Verfeinerung/` and `Ziel/` is deleted once `M₀` carries the leg it duplicates.
 
@@ -1246,15 +1249,21 @@ Settled in the base: hardware facts are a fixed structure (`Hw`: durations, timi
 only assumptions are the rows of the one catalogue a program selects (the model selects, it never writes a
 row); clauses are code (`assert`), evaluated identically and independently by A and B from registers;
 noninterference is part of the goal at every observer level `ℓ`, over the runs of A and over the executions
-of B (`Axiomatic/Secrecy`): the observer is every outside party of clearance at most `ℓ`; it sees the sends
-on channels up to `ℓ` that are not declared releases, the questions to the outside, and every write of the
-program to a cell one of its parties holds at some event (any cell if one of them is unconfined); its inputs
-are the answers up to `ℓ`, the writes of outside parties into cells up to `ℓ` and the crashes; every run or
-execution has a counterpart in the same set with every secret at `ℓ` zero and the same inputs and
-observations at `ℓ`; progress is per context on every infinite run of A on which hardware and host are fair
-(strong fairness; the outside stays free), and implies progress as a possibility from every reachable state
-(`goal_progress_possible`); refused programs have a run that breaks a guarantee of A, one that breaks
-noninterference and a fair run that breaks progress; B checks clauses; a crash may come at any point in A and in B: it is ordered with every
+of B (`Axiomatic/Secrecy`): the observer is every outside party of clearance at most `ℓ`; it sees, each with
+the time its domain has spent before it, the sends on channels up to `ℓ` that are not declared releases (a
+release is declared in the text for a context and a channel, `declare release C CH`, and a send marked as a
+release elsewhere breaks the release leg of A and B and is seen), the questions to the outside, every change
+the program makes to a cell one of its parties holds at some event (any cell if one of them is unconfined):
+writes, creations, erasures, ends of life, narrowed rights, wrapped keys, and every handle passed to one of
+its parties; its inputs are the answers up to `ℓ`, the writes of outside parties into cells up to `ℓ` and
+the crashes; every run or execution has a counterpart in the same set with every secret at `ℓ` zero and the
+same inputs and timed observations at `ℓ`; progress is per context on every infinite run of A on which
+hardware and host are fair (strong fairness; the outside stays free; a run may wait at any step, so a
+deadlock is a fair run): the context advances, by a visible step or a step while it waits for an asked,
+unanswered question, unless the outside crashes; this implies progress as a possibility from every
+reachable state (`goal_progress_possible`); in B progress is extension without a crash
+(`Axiomatic/Liveness`); refused programs break each non-structural leg (A, B, noninterference over A and
+over B, refinement, progress in A and in B); B checks clauses; a crash may come at any point in A and in B: it is ordered with every
 event, every context of the program that has not ended starts again from its entry in the domain it started in,
 every lock is free, every question and answer before it is forgotten, and every word falls back to its durable
 contents (an allocation or erasure zeroes a word and its durable contents at once, a persist
