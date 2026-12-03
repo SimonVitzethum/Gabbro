@@ -55,9 +55,14 @@ theorem zeroesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu
     | erase c h => exact coversIn_snoc (hcov u c h (Or.inl he)) l
     | _ => rfl
 
+theorem setsIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
+    setsIn (evs ++ [e]) l (evs ++ [e])[u]? = setsIn evs l evs[u]? := by
+  unfold setsIn
+  rw [zeroesIn_snoc hcov hu, get_snoc_lt hu]
+
 theorem updatesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat} (hu : u < evs.length) (l : Loc) :
     updatesIn (evs ++ [e]) l (evs ++ [e])[u]? = updatesIn evs l evs[u]? := by
-  have hz := zeroesIn_snoc (e := e) hcov hu l
+  have hz := setsIn_snoc (e := e) hcov hu l
   rw [get_snoc_lt hu] at hz ⊢
   cases he : evs[u]? with
   | none => rfl
@@ -85,7 +90,7 @@ theorem isCrash_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) :
 theorem survivesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) (hc : isCrash (some e) = false)
     {u : Nat} (hu : u < evs.length) (l : Loc) : survivesIn (evs ++ [e]) l u = survivesIn evs l u := by
   apply Bool.eq_iff_iff.mpr
-  rw [survivesIn_iff, survivesIn_iff, zeroesIn_snoc hcov hu, length_snoc]
+  rw [survivesIn_iff, survivesIn_iff, setsIn_snoc hcov hu, length_snoc]
   apply or_congr Iff.rfl
   constructor
   · intro h k hk huk hck
@@ -106,7 +111,7 @@ theorem persistedIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) {l : Loc}
     (hp' : persistsIn (evs ++ [e]) l (some e) = false)
     {u : Nat} (hu : u < evs.length) : persistedIn (evs ++ [e]) l u = persistedIn evs l u := by
   apply Bool.eq_iff_iff.mpr
-  rw [persistedIn_iff, persistedIn_iff, zeroesIn_snoc hcov hu, length_snoc]
+  rw [persistedIn_iff, persistedIn_iff, setsIn_snoc hcov hu, length_snoc]
   apply or_congr Iff.rfl
   constructor
   · rintro ⟨p, hp1, hup, hps, hno⟩

@@ -169,11 +169,33 @@ theorem persists_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
   rw [he]
   exact covers_to_in hpre hfresh (hcov u c hh (Or.inr he)) hc
 
+theorem faults_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
+    (h : faultsIn l evs[u]? = true) : ∃ v, (Execution.ofList R dom).Faults u l v := by
+  have hx : (Execution.ofList R dom).event u = evs[u]? := hpre u hu
+  cases he : evs[u]? with
+  | none => rw [he] at h; cases h
+  | some e =>
+    rw [he] at h hx
+    cases e with
+    | fault l' v =>
+      change decide (l' = l) = true at h
+      rw [decide_eq_true_eq] at h
+      subst h
+      exact ⟨v, hx⟩
+    | _ => cases h
+
+theorem faults_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l v : Loc} (hu : u < evs.length)
+    (h : (Execution.ofList R dom).Faults u l v) : faultsIn l evs[u]? = true := by
+  have hx : (Execution.ofList R dom).event u = evs[u]? := hpre u hu
+  have hf : evs[u]? = some (.fault l v) := by rw [← hx]; exact h
+  rw [hf]
+  exact decide_eq_true rfl
+
 theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh : FreshGen (Execution.ofList R dom))
     (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (h : (Execution.ofList R dom).Updates u l) :
     updatesIn evs l evs[u]? = true := by
   have hx : (Execution.ofList R dom).event u = evs[u]? := hpre u hu
-  rcases h with ⟨hh, e, a, d, he, hw, hl⟩ | hz
+  rcases h with ⟨hh, e, a, d, he, hw, hl⟩ | hz | ⟨v, hf⟩
   · rw [hx] at he
     rw [he]
     show (e.kind.writes && decide (e.loc = l)) = true
@@ -186,7 +208,11 @@ theorem updates_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfresh
       rw [he] at hz'
       cases e with
       | access => cases hz'
-      | _ => exact hz'
+      | _ => simp only [updatesIn, setsIn, hz', Bool.true_or]
+  · have hf' : evs[u]? = some (.fault l v) := by rw [← hx]; exact hf
+    rw [hf']
+    show (zeroesIn evs l (some (Ev.fault l v)) || decide (l = l)) = true
+    rw [decide_eq_true rfl, Bool.or_true]
 
 theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
     (h : updatesIn evs l evs[u]? = true) : (Execution.ofList R dom).Updates u l := by
@@ -200,8 +226,14 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
       change (ev.kind.writes && decide (ev.loc = l)) = true at h
       rw [Bool.and_eq_true, decide_eq_true_eq] at h
       exact Or.inl ⟨hh, ev, a, d, hx, h.1, h.2⟩
+    | fault l' v =>
+      change (false || decide (l' = l)) = true at h
+      rw [Bool.false_or, decide_eq_true_eq] at h
+      subst h
+      exact Or.inr (Or.inr ⟨v, hx⟩)
     | _ =>
-      exact Or.inr (zeroes_of_in hpre hu (by rw [he]; exact h))
+      simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h
+      exact Or.inr (Or.inl (zeroes_of_in hpre hu (by rw [he]; exact h)))
 
 /-- An event of context `c` happens before a later event `c` follows: one of its own or a crash. -/
 theorem hb_to_mine {c : Ctx} {j n : Nat} {e e' : Ev} (hjn : j < n) (hj : R[j]? = some e) (hc : e.ctx = c)

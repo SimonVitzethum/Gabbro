@@ -120,6 +120,9 @@ inductive Step where
   /-- `d` gets a copy of the handle; `c` keeps it, so both may use the cell (shared memory, a register
       window a device and its driver both see). -/
   | share (c d : Ctx) (cap : Cap)
+  /-- A fault of the memory: the word `l` and its durable contents become `v` without any write (radiation,
+      row hammering, wear). Only hardware without the row for reliable memory makes it. -/
+  | fault (l : Loc) (v : Nat)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
@@ -263,6 +266,12 @@ def Step.apply (s : State) : Step → State
         received := [] }
   | .clause .. => s
   | .share _ d cap => { s with held := upd s.held d (cap :: s.held d), sharedCells := cap.loc :: s.sharedCells }
+  | .fault l v =>
+      { s with
+        word := upd s.word l v
+        durable := upd s.durable l v
+        written := s.written.filter fun l' => !decide (l' = l)
+        unpersisted := s.unpersisted.filter fun w => !decide (w.2 = l) }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

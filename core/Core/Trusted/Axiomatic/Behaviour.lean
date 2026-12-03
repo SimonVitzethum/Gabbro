@@ -58,9 +58,11 @@ def Execution.Complete (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∀ c, outside c = false → (∃ i e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash) →
     ∃ i, x.event i = some (.endCtx c)
 
-/-- Nothing enters the execution from the outside but answers: no write of an outside party, no crash. -/
+/-- Nothing enters the execution from the outside but answers: no write of an outside party, no crash, no
+    fault. -/
 def Execution.OnlyAnswers (x : Execution) (outside : Ctx → Bool) : Prop :=
-  (∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = false) ∧ ∀ i, x.event i ≠ some .crash
+  (∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = false) ∧ (∀ i, x.event i ≠ some .crash) ∧
+    ∀ i l v, x.event i ≠ some (.fault l v)
 
 /-- An answer arriving. -/
 def Ev.isRecv : Ev → Bool

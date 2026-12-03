@@ -18,6 +18,7 @@ public import Core.Trusted.Decl
     declare confined C             the program selects the row confining outside party C
     declare isolated D             the program selects the row isolating the clock of domain D
     declare partitioned D          the program selects the row giving domain D its own timing cell
+    declare reliable               the program selects the row for reliable memory
     declare release C CH           context C may release data on channel CH
     declare level D N              domain D has level N (its contexts observe at level N)
     declare deterministic          the same answers give the same messages
@@ -103,9 +104,9 @@ def declOfWords : List (List Char) → Option DeclLine
       | some n =>
           if k == "consttime".toList then some (.constTime n)
           else if k == "row".toList then some (.row n)
-          else if k == "confined".toList then some (.row (3 * n))
-          else if k == "isolated".toList then some (.row (3 * n + 1))
-          else if k == "partitioned".toList then some (.row (3 * n + 2))
+          else if k == "confined".toList then some (.row (4 * n))
+          else if k == "isolated".toList then some (.row (4 * n + 1))
+          else if k == "partitioned".toList then some (.row (4 * n + 2))
           else none
       | none => none
   | [k, a, b] =>
@@ -120,7 +121,9 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "level".toList then some (.level x y)
           else none
       | _, _ => none
-  | [k] => if k == "deterministic".toList then some .deterministic else none
+  | [k] => if k == "deterministic".toList then some .deterministic
+      else if k == "reliable".toList then some (.row 3)
+      else none
   | k :: rest => if k == "recover".toList then (atomsOf rest).map .recover else none
   | [] => none
 

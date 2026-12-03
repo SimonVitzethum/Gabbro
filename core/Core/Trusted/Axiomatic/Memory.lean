@@ -96,6 +96,7 @@ def ReadsFromReal (x : Execution) : Prop :=
   ∀ j h e a d i, x.event j = some (.access h e a d) → e.rf = some i →
     (∃ h' e' a' d', x.event i = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = e.loc ∧
       ¬ Hb x j i ∧ (e.kind = .read → e.value = e'.value)) ∨
-    (x.Zeroes i e.loc ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = 0))
+    (x.Zeroes i e.loc ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = 0)) ∨
+    (∃ v, x.Faults i e.loc v ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = v))
 
 end Gabbro.Core.Axiomatic

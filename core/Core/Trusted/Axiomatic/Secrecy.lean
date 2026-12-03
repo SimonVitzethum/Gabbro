@@ -46,6 +46,7 @@ inductive Input where
   | answer (c : Ctx) (qid label payload : Nat)
   | written (d : Ctx) (loc value : Nat)
   | crash
+  | fault (loc value : Nat)
   deriving DecidableEq
 
 /-- The outside party `d` belongs to the observer at level `ℓ`. -/
@@ -125,6 +126,7 @@ noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (�
     if outside e.ctx = true ∧ e.kind.writes = true ∧ ¬ x.CellAbove h ℓ then some (.written e.ctx e.loc e.value)
     else none
   | some .crash => some .crash
+  | some (.fault l v) => some (.fault l v)
   | _ => none
 
 open Classical in

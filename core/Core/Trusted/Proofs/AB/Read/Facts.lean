@@ -98,8 +98,9 @@ def ProgStep (s : State) : Step → Prop
 /-- Every step a code run emits is a step of a started, unended context of the program, of that context, or a
     step of the outside. -/
 def Origin (decl : Decl) (hw : Hw) (s : State) (r : Step) : Prop :=
-  (∃ c, s.started c = true ∧ s.ended c = false ∧ decl.outside c = false ∧ r.ctx = c ∧ ProgStep s r) ∨
-  OutsideStep decl hw.confined s r
+  (∃ c, s.started c = true ∧ s.ended c = false ∧ decl.outside c = false ∧ r.ctx = c ∧ ProgStep s r ∧
+    ∀ l v, r ≠ .fault l v) ∨
+  OutsideStep decl hw.confined hw.faults s r
 
 theorem exec_progStep {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
     (h : Exec hw s c l d i (some r) l') : ProgStep s r := by
@@ -109,6 +110,13 @@ theorem exec_progStep {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : I
   | swap => exact fun hk => by cases hk
   | store => exact fun hk => by cases hk
   | _ => exact True.intro
+
+/-- An instruction makes no fault of the memory. -/
+theorem exec_not_fault {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
+    (h : Exec hw s c l d i (some r) l') : ∀ a v, r ≠ .fault a v := by
+  intro a v hr
+  subst hr
+  cases h
 
 /-- A code run reaches the reference state of the steps it emits, and each of them has its origin. -/
 theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es : List (Option CEv)}
@@ -124,7 +132,8 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
       | none =>
         exact ⟨hu, hall⟩
       | some r =>
-        refine ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, (exec_ctx hx).1, exec_progStep hx⟩, hall⟩⟩
+        refine ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, (exec_ctx hx).1, exec_progStep hx,
+          exec_not_fault hx⟩, hall⟩⟩
     | @env r _ ho =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr ho, hall⟩⟩
     | spec _ _ _ _ _ =>

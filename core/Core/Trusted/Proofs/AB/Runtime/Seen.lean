@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
 /-- A plain read of a code run returns the current word. -/
 theorem read_value {decl : Decl} {hw : Hw} {s : State} {c : Ctx} {via : Cap} {ev : Event} {a : Option Msg}
     {d : Nat} (ho : Origin decl hw s (.access c via ev a d)) (hk : ev.kind = .read) : ev.value = s.word ev.loc := by
-  rcases ho with ⟨_, _, _, _, _, hp⟩ | ho
+  rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
   · exact hp hk
   · obtain ⟨_, _, _, hkind, _⟩ := ho
     rw [hkind] at hk
@@ -42,12 +42,16 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
   have hkl : k < evs.length := by omega
   have hke : evs[k]? = some .crash := by rw [← hpre k hkl]; exact hk
   rcases survivesIn_iff.mp hs with hz | hs
-  · exact Or.inl (zeroes_of_in hpre (by omega) hz)
+  · unfold setsIn at hz
+    rw [Bool.or_eq_true] at hz
+    rcases hz with hz | hf
+    · exact Or.inl (zeroes_of_in hpre (by omega) hz)
+    · exact Or.inr (Or.inl (faults_of_in hpre (by omega) hf))
   · have hcr : isCrash evs[k]? = true := by rw [hke]; rfl
     obtain ⟨p, hpk, hwp, hps, hno⟩ := survives_first hs k hkl hk1 hcr
-    refine Or.inr ⟨p, persists_of_in hpre (by omega) hps, fun hb => by have := hfwd p w hb; omega,
+    refine Or.inr (Or.inr ⟨p, persists_of_in hpre (by omega) hps, fun hb => by have := hfwd p w hb; omega,
       hb_to_crash hpk (by rw [hpre p (by omega)]; exact isSome_of_lt (by omega)) hk,
-      fun k0 hk0 h1 h2 => ?_⟩
+      fun k0 hk0 h1 h2 => ?_⟩)
     have := hfwd w k0 h1
     have := hfwd k0 p h2
     have hk0l : k0 < evs.length := by omega
@@ -62,7 +66,7 @@ theorem survivesIn_of_surely (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
     (hfwd : ∀ i j, Hb (Execution.ofList R dom) i j → i < j) (hfresh : FreshGen (Execution.ofList R dom))
     (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (hjR : (R[evs.length]?).isSome = true)
     (hs : (Execution.ofList R dom).SurelySurvives u l evs.length) : survivesIn evs l u = true := by
-  by_cases hz : zeroesIn evs l evs[u]? = true
+  by_cases hz : setsIn evs l evs[u]? = true
   · exact survivesIn_iff.mpr (Or.inl hz)
   · apply survivesIn_iff.mpr
     right
@@ -77,8 +81,9 @@ theorem survivesIn_of_surely (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
         | crash => rfl
         | _ => cases hck
     rcases hs k hke (hb_to_crash huk (by rw [hpre u hu]; exact isSome_of_lt hu) hke) (hb_from_crash hk hke hjR) with
-      hz' | ⟨p, hp, hup, hpk, _⟩
-    · exact absurd (zeroes_to_in hpre hfresh hcov hu hz') hz
+      hz' | ⟨v, hf⟩ | ⟨p, hp, hup, hpk, _⟩
+    · exact absurd (by unfold setsIn; rw [zeroes_to_in hpre hfresh hcov hu hz']; rfl) hz
+    · exact absurd (by unfold setsIn; rw [faults_to_in hpre hu hf, Bool.or_true]) hz
     · have h1 := hfwd u p hup
       have h2 := hfwd p k hpk
       exact ⟨p, h2, h1, persists_to_in hpre hfresh hcov (by omega) hp⟩
@@ -135,9 +140,20 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
         refine ⟨h', e', a', d', hx, hU.1, hU.2, hnot, fun hrd => ?_⟩
         rw [hval hrd]
         simp only [valueIn, hev]
+      | fault l' v =>
+        have hl : l' = ev.loc := by
+          have h1 := hP.1
+          change (false || decide (l' = ev.loc)) = true at h1
+          rw [Bool.false_or, decide_eq_true_eq] at h1
+          exact h1
+        subst hl
+        refine Or.inr (Or.inr ⟨v, hx, hnot, fun hrd => ?_⟩)
+        rw [hval hrd]
+        simp only [valueIn, hev]
       | _ =>
-        right
-        refine ⟨zeroes_of_in hpre hil (by rw [hev]; exact hP.1), hnot, fun hrd => ?_⟩
+        have h1 := hP.1
+        simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h1
+        refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (by rw [hev]; exact h1), hnot, fun hrd => ?_⟩)
         rw [hval hrd]
         simp only [valueIn, hev]
 

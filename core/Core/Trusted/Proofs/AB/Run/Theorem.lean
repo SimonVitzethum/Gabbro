@@ -85,13 +85,28 @@ theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   · rw [hqc] at hq'
     exact hb_to_crash hpq (by rw [hp']; rfl) hq'
 
+/-- A fault in the reading comes from a fault of the memory, which only hardware with faults makes. -/
+theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (horig : AllSteps (State.empty dom) run (Origin decl hw)) :
+    ∀ i l v, (readX dom run).event i = some (.fault l v) → hw.faults = true := by
+  intro i l v hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom) [] run)[i]? = _)
+  have ho := allSteps_at horig hk
+  cases hr : run[i] with
+  | fault l' v' =>
+    rw [hr] at ho
+    rcases ho with ⟨_, _, _, _, _, _, hnf⟩ | ho
+    · exact absurd rfl (hnf l' v')
+    · exact ho
+  | _ => rw [hr] at he; cases he
+
 /-- Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B. -/
 theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
   intro code decl hw dom es u hreach hg
   have horig := (reaches_origin hreach).2
   have hR : RunOk decl hw dom (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
-  refine ⟨hR.wf, rfl, reading_runtime horig hg,
+  refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig,
     fun c => ⟨evsFrom (readX dom (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩⟩
   · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
   · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩
@@ -113,7 +128,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
       intro hcr
       rw [hcr] at hep
       exact hpnc hep
-    have ho := origin_ctx (allSteps_at horig hpl) hnc
+    have ho := origin_ctx (allSteps_at horig hpl) hnc (fun l v h => hc0 (by rw [← hctx, h]; rfl))
     rw [hctx, hc] at ho
     have hstarted : ((State.empty dom).after ((emitted CEv.emit es).take p.1)).started c = true := by
       rcases ho with h | h
@@ -126,7 +141,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     rcases mine_iff.mp hpm with hpc | hpcr
     rotate_left
-    · exact Or.inr (Or.inr hpcr)
+    · exact Or.inr (Or.inr (Or.inl hpcr))
     obtain ⟨hpl, hep⟩ := reading_at hpe
     have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc
     have ho := allSteps_at horig hpl
@@ -167,7 +182,10 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         exact he
       | crash =>
         rw [hr] at hep
-        exact Or.inr (Or.inr hep)
+        exact Or.inr (Or.inr (Or.inl hep))
+      | fault l v =>
+        rw [hr] at hep
+        exact Or.inr (Or.inr (Or.inr ⟨l, v, hep⟩))
       | _ =>
         rw [hr] at ho
         exact (ho : False).elim
