@@ -70,11 +70,13 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 | order obligations | `required` | `required` |
 | crash consistency | `crashConsistent`: the declared recovery invariant holds of the durable contents at every crash; a crash may come at any point | `crashConsistent` (still the older form: every write before a crash persisted) |
 | faithful events | `faithful`: an access event belongs to the acting context; a read returns what its named write wrote, or the current word | `rfShape` in `WellFormed`: reads-from names a write to the same address that does not happen after the read |
-| noninterference, time isolation (relational) | `NI`, `TimeIsolation` | `Relational` |
+| declared releases | `ReleasesDeclared`: a send marked as a release goes on a channel the program declares for its context | `Execution.ReleasesDeclared` |
+| noninterference at every observer level, timed | `NoninterferentAt` over the runs of A read as executions: the observer sees sends, questions, every change of a cell it can read and every handle passed to it, each with its domain's time; only declared releases are not seen | `NoninterferentAt` over the executions of B |
+| time isolation | an isolated domain's clock is its own elapsed time (`Exec.clock`); durations come from the domain's timing cell, which the hardware row partitions; timing towards an observer is part of noninterference | the clock is free in B (it carries no isolation); timing towards an observer is part of noninterference |
 | typed memory (open) | `memorySafe` with layout and access type/width | `spatial` with layout |
 | declared clauses | `clausesHold`: the base evaluates the declared clause in the state at the `clause` instruction | open (a clause is a predicate over A's state) |
 | bounds | `budgetsMet` (time) and `boundsMet` (live words of a domain after every step, frames included; hold time of every lock), measured from the state | `budgetsMet`; `MemoryWithin` (live words of a domain at every event); hold time open |
-| progress (open beyond the step part) | `progress` (no stuck state, today) and `eventuallySteps`: under the run's fairness every context that has not ended takes its next step or waits on a bounded lock, answer or device wait that ends | `progress` over the same waits |
+| progress | on every fair infinite run (`FairRun`, strong fairness; a run may wait at any step) every started context that has not ended advances again: a visible step or a step while it waits for an asked, unanswered question, unless the outside crashes | `ProgressesB`: an execution in which a context acted and has not ended extends without a crash to one in which it acts again |
 
 These legs are the ONE basis of every goal theorem (PERFECT-MODEL §8.4): the properties of the model are their
 readings over the abstraction, and the completeness theorem `MeldungVollstaendigAussage` shows that nothing in the
@@ -136,6 +138,16 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    (`Fair`: strong fairness of hardware and host as a property of the run, fair runs exist from every state,
    and the leg implies progress as a possibility); `NonVacuous` asks for refused programs that break
    noninterference and progress.
+   Then: releases are declared in the text and checked in A and B; the observer sees time and every change
+   of a cell it can read and every handle passed to it; progress in A means advancing (visible, or waiting
+   for an answer), a run may wait anywhere so a deadlock is not hidden by a crash; progress in B as
+   extension without a crash; `NonVacuous` asks for a refused program per non-structural leg (A, B,
+   noninterference over A and over B, refinement, progress in A and in B). Not closable without `M₀`:
+   that the legs hold together for a non-trivial checker (that is `GabbroGoal M₀` itself) and how much the
+   checker accepts (completeness against the rules of `M₀`; exact completeness against the semantic legs is
+   impossible for a computed checker, since noninterference and progress are undecidable). Limits of the
+   statement: noninterference is possibilistic (no probabilities in A and B) and time is the domain's own
+   elapsed time, not a global clock.
 12. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
