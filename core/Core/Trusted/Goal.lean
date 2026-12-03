@@ -45,8 +45,8 @@ public import Core.Trusted.Properties2
   almost-sure ending and on the expected number of steps holds, and every declared private source is
   differentially private with its declared factor, over A (`Prob`) and over B (`ProbB`); and every context of a
   domain with a declared share advances within its share of rounds of a scheduler that is fair with a bound;
-  and two accepted programs linked by sessions they declare dually, running together, keep every session and
-  never wait for each other for ever (`Compose`). The observers of noninterference are the
+  and accepted programs linked by sessions they declare dually, running together, keep every session and
+  never wait for each other in a cycle for ever (`Compose`). The observers of noninterference are the
   outside parties and the program's domains up to the observer's level. The model is not degenerate: every leg except the structural ones is broken by some refused
   program. The selected rows and the fairness of hardware and host are the only assumptions; the outside is
   free in both machines.
@@ -219,9 +219,11 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h →
     SharesKept (M.code p) (M.decl p) h (M.init p) ∧
       SharesKeptB (M.execsB p h) (M.decl p).outside (M.decl p).share) ∧
-  (∀ p₁ p₂ h₁ h₂ w, M.accepts p₁ → M.accepts p₂ → M.rowsHold p₁ h₁ → M.rowsHold p₂ h₂ →
-    DualSessions (M.decl p₁) (M.decl p₂) w →
-    PairKept (M.code p₁) (M.code p₂) (M.decl p₁) (M.decl p₂) h₁ h₂ w (M.init p₁) (M.init p₂)) ∧
+  (∀ (ps : List String) (hs : Nat → Hw) w, (∀ p ∈ ps, M.accepts p) →
+    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
+    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
+    SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
+      (fun k => M.init (ps.getD k ""))) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsB p h) k pt)
 

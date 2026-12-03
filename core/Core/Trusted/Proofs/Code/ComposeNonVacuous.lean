@@ -5,7 +5,7 @@ public import Core.Trusted.Proofs.Code.ProbRefutable
 
 /-
   The composition leg is not degenerate: dual sessions on a link can be declared, a message against the
-  session breaks the session walk, and two programs without links keep the leg.
+  session breaks the session walk, and programs without links keep the leg.
 -/
 
 @[expose] public section
@@ -16,24 +16,25 @@ namespace Gabbro.Core.Ref
 def sessionDecl (side : Bool) : Decl :=
   { probDecl [] with session := fun ch => if ch = 0 then some (0, side, [(0, false, 0, 1)]) else none }
 
-/-- The premises of the composition leg hold jointly with a link: the two sides declare dual sessions. -/
+/-- The premises of the composition leg hold jointly with a link: two programs declare dual sessions. -/
 theorem dualSessions_erfuellbar :
-    DualSessions (sessionDecl false) (sessionDecl true) [⟨0, 0, 0, 0, 0, 0⟩] := by
+    DualSessions (fun k => sessionDecl (k == 1)) 2 [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] := by
   intro l hl
   rw [List.mem_singleton] at hl
   subst hl
-  exact ⟨_, rfl, rfl⟩
+  exact ⟨by decide, by decide, by decide, _, rfl, rfl⟩
 
 /-- A message the session does not allow breaks the walk: side `true` may not speak first. -/
 theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] = false := rfl
 
-/-- Two programs without links keep the composition leg. -/
-theorem pairKept_unlinked (code₁ code₂ : Code) (decl₁ decl₂ : Decl) (hw₁ hw₂ : Hw) (u₁ u₂ : CSys) :
-    PairKept code₁ code₂ decl₁ decl₂ hw₁ hw₂ [] u₁ u₂ := by
+/-- Programs without links keep the composition leg. -/
+theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat)
+    (u₀ : Nat → CSys) : SystemKept codes decls hws n [] u₀ := by
   intro state label _ _
-  refine ⟨fun l hl => (nomatch hl), fun _ _ _ hex => ?_⟩
-  obtain ⟨n, c₁, c₂, h⟩ := hex
-  obtain ⟨_, _, _, _, w, hw, _⟩ := (h n (Nat.le_refl _)).1
-  cases hw
+  refine ⟨fun l hl => (nomatch hl), fun _ _ hex => ?_⟩
+  obtain ⟨t₀, g, hg, h⟩ := hex
+  obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
+  obtain ⟨_, _, _, _, _, _, x, hx, _⟩ := h t₀ (Nat.le_refl _) p hp
+  cases hx
 
 end Gabbro.Core.Ref

@@ -3,29 +3,27 @@ module
 public import Core.Trusted.Runs.Fair
 
 /-
-  Two programs running together, each on its own machine A, connected by wires. A wire from one program to
-  the other carries the messages the first sends on a channel to a context of the second, as messages of a
-  fixed question; a wire is authentic (a named property of the link): no one else sends on it, while every
-  other message, write and crash of the outside stays free. A send on a wired channel is delivered at once,
-  or lost when the receiver cannot receive (it has not started or has ended). Each link carries one session
-  that both programs declare, the first as side `false` and the second as side `true`: transitions
+  Programs running together, each on its own machine A, connected by links. A link between programs `a`
+  and `b` carries what `a` sends on a channel to a context of `b` as messages of a fixed question, and back;
+  a link is authentic (a named property of it): no one else sends on its questions, while every other
+  message, write and crash of the outside stays free. A send on a linked channel is delivered at once, or
+  lost when the receiver cannot receive (it has not started or has ended). Each link carries one session
+  that both ends declare, `a` as side `false` and `b` as side `true`: transitions
   `(state, direction, question, next state)` from state `0`. Until a message is lost or a program crashes,
-  the messages over a link walk its session, and two programs never wait for each other for ever.
+  the messages over every link walk its session; and on fair runs no group of contexts waits for ever,
+  each for a linked message from another member of the group (no cycle of waits across programs).
 -/
 
 @[expose] public section
 
 namespace Gabbro.Core.Ref
 
-/-- A wire: messages sent on `channel` arrive at context `to` of the other program as messages of `qid`. -/
-structure Wire where
-  channel : Nat
-  to : Ctx
-  qid : Nat
-
-/-- A link between two programs that speak one session: the first sends on `ch₁` and its context `c₁`
-    receives the answers as question `q₁`; the second sends on `ch₂` and its context `c₂` receives as `q₂`. -/
+/-- A link between program `a` and program `b` that speak one session: `a` sends on `ch₁` and its
+    context `c₁` receives the answers as question `q₁`; `b` sends on `ch₂` and its context `c₂` receives
+    as `q₂`. -/
 structure Link where
+  a : Nat
+  b : Nat
   ch₁ : Nat
   c₁ : Ctx
   q₁ : Nat
@@ -33,82 +31,82 @@ structure Link where
   c₂ : Ctx
   q₂ : Nat
 
-/-- The links between two programs. -/
+/-- The links of a system of programs. -/
 abbrev Wiring := List Link
 
-/-- The wires from the first program to the second. -/
-def Wiring.forth (w : Wiring) : List Wire := w.map fun l => ⟨l.ch₁, l.c₂, l.q₂⟩
+/-- A wire out of a program: messages sent on `channel` arrive at context `to` of program `prog` as
+    messages of `qid`. -/
+structure Wire where
+  channel : Nat
+  prog : Nat
+  to : Ctx
+  qid : Nat
 
-/-- The wires from the second program to the first. -/
-def Wiring.back (w : Wiring) : List Wire := w.map fun l => ⟨l.ch₂, l.c₁, l.q₁⟩
+/-- The wires out of program `k`. -/
+def Wiring.out (w : Wiring) (k : Nat) : List Wire :=
+  w.filterMap (fun l => if l.a = k then some ⟨l.ch₁, l.b, l.c₂, l.q₂⟩ else none) ++
+    w.filterMap fun l => if l.b = k then some ⟨l.ch₂, l.a, l.c₁, l.q₁⟩ else none
 
-/-- The question `q` of context `c` is fed by a wire. -/
-def Wired (ws : List Wire) (c : Ctx) (q : Nat) : Prop := ∃ w ∈ ws, w.to = c ∧ w.qid = q
+/-- The question `q` of context `c` of program `k` is fed by a link from program `k'`. -/
+def Wiring.Feeds (w : Wiring) (k' k : Nat) (c : Ctx) (q : Nat) : Prop :=
+  ∃ x ∈ w.out k', x.prog = k ∧ x.to = c ∧ x.qid = q
 
-/-- The message a step delivers over the wires `ws`: a send on a wired channel, readdressed. -/
-def deliver (ws : List Wire) : Option CEv → Option (Ctx × Msg)
+/-- The message a step of a program delivers over its wires `ws`: a send on a linked channel, readdressed. -/
+def deliver (ws : List Wire) : Option CEv → Option (Nat × Ctx × Msg)
   | some (.act _ (some (.send _ m ch _ _)) _) =>
-    (ws.find? fun w => w.channel == ch).map fun w => (w.to, { m with qid := w.qid })
+    (ws.find? fun x => x.channel == ch).map fun x => (x.prog, x.to, { m with qid := x.qid })
   | _ => none
 
-/-- The step is no outside message on a wired question. -/
-def NotWiredRecv (ws : List Wire) (e : Option CEv) : Prop :=
-  ∀ c m, e = some (.env (.recv c m)) → ¬ Wired ws c m.qid
+/-- The step of program `k` is no outside message on a linked question. -/
+def NotLinkedRecv (w : Wiring) (k : Nat) (e : Option CEv) : Prop :=
+  ∀ c m, e = some (.env (.recv c m)) → ∀ k', ¬ w.Feeds k' k c m.qid
 
-/-- A step of the pair `(u₁, u₂)` of program states: one program steps, and a send on a wired channel
-    arrives at the other program at once, or is dropped when it cannot arrive. -/
-inductive PairStep (code₁ code₂ : Code) (decl₁ decl₂ : Decl) (hw₁ hw₂ : Hw) (w : Wiring) :
-    CSys × CSys → Option CEv × Option CEv → CSys × CSys → Prop where
-  | left {u₁ u₂ v₁ : CSys} {e : Option CEv} :
-      CStep code₁ decl₁ hw₁ u₁ e v₁ → NotWiredRecv w.back e → deliver w.forth e = none →
-      PairStep code₁ code₂ decl₁ decl₂ hw₁ hw₂ w (u₁, u₂) (e, none) (v₁, u₂)
-  | leftSend {u₁ u₂ v₁ v₂ : CSys} {e : Option CEv} {c : Ctx} {m : Msg} :
-      CStep code₁ decl₁ hw₁ u₁ e v₁ → deliver w.forth e = some (c, m) →
-      CStep code₂ decl₂ hw₂ u₂ (some (.env (.recv c m))) v₂ →
-      PairStep code₁ code₂ decl₁ decl₂ hw₁ hw₂ w (u₁, u₂) (e, some (.env (.recv c m))) (v₁, v₂)
-  | leftDrop {u₁ u₂ v₁ : CSys} {e : Option CEv} {c : Ctx} {m : Msg} :
-      CStep code₁ decl₁ hw₁ u₁ e v₁ → deliver w.forth e = some (c, m) →
-      (∀ v₂, ¬ CStep code₂ decl₂ hw₂ u₂ (some (.env (.recv c m))) v₂) →
-      PairStep code₁ code₂ decl₁ decl₂ hw₁ hw₂ w (u₁, u₂) (e, none) (v₁, u₂)
-  | right {u₁ u₂ v₂ : CSys} {e : Option CEv} :
-      CStep code₂ decl₂ hw₂ u₂ e v₂ → NotWiredRecv w.forth e → deliver w.back e = none →
-      PairStep code₁ code₂ decl₁ decl₂ hw₁ hw₂ w (u₁, u₂) (none, e) (u₁, v₂)
-  | rightSend {u₁ u₂ v₁ v₂ : CSys} {e : Option CEv} {c : Ctx} {m : Msg} :
-      CStep code₂ decl₂ hw₂ u₂ e v₂ → deliver w.back e = some (c, m) →
-      CStep code₁ decl₁ hw₁ u₁ (some (.env (.recv c m))) v₁ →
-      PairStep code₁ code₂ decl₁ decl₂ hw₁ hw₂ w (u₁, u₂) (some (.env (.recv c m)), e) (v₁, v₂)
-  | rightDrop {u₁ u₂ v₂ : CSys} {e : Option CEv} {c : Ctx} {m : Msg} :
-      CStep code₂ decl₂ hw₂ u₂ e v₂ → deliver w.back e = some (c, m) →
-      (∀ v₁, ¬ CStep code₁ decl₁ hw₁ u₁ (some (.env (.recv c m))) v₁) →
-      PairStep code₁ code₂ decl₁ decl₂ hw₁ hw₂ w (u₁, u₂) (none, e) (u₁, v₂)
-  | wait {u : CSys × CSys} : PairStep code₁ code₂ decl₁ decl₂ hw₁ hw₂ w u (none, none) u
+/-- Only program `k` steps, with label `e`. -/
+def only (k : Nat) (e : Option CEv) : Nat → Option CEv := fun k' => if k' = k then e else none
 
-/-- Context `c` waits for a message over a wire: its next instruction takes a wired question that has no
-    message. -/
-def WaitsWired (ws : List Wire) (code : Code) (u : CSys) (c : Ctx) : Prop :=
+/-- One step of the system of `n` programs: one program steps, and a send on a linked channel arrives at
+    the other end at once, or is lost when it cannot arrive. -/
+inductive SysStep (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring) :
+    (Nat → CSys) → (Nat → Option CEv) → (Nat → CSys) → Prop where
+  | solo {u : Nat → CSys} {k : Nat} {e : Option CEv} {v : CSys} :
+      k < n → CStep (codes k) (decls k) (hws k) (u k) e v → NotLinkedRecv w k e → deliver (w.out k) e = none →
+      SysStep codes decls hws n w u (only k e) (upd u k v)
+  | send {u : Nat → CSys} {k j : Nat} {e : Option CEv} {v v' : CSys} {c : Ctx} {m : Msg} :
+      k < n → j < n → j ≠ k → CStep (codes k) (decls k) (hws k) (u k) e v → deliver (w.out k) e = some (j, c, m) →
+      CStep (codes j) (decls j) (hws j) (u j) (some (.env (.recv c m))) v' →
+      SysStep codes decls hws n w u (fun k' => if k' = k then e else if k' = j then some (.env (.recv c m)) else none)
+        (upd (upd u k v) j v')
+  | drop {u : Nat → CSys} {k j : Nat} {e : Option CEv} {v : CSys} {c : Ctx} {m : Msg} :
+      k < n → CStep (codes k) (decls k) (hws k) (u k) e v → deliver (w.out k) e = some (j, c, m) →
+      (j = k ∨ ∀ v', ¬ CStep (codes j) (decls j) (hws j) (u j) (some (.env (.recv c m))) v') →
+      SysStep codes decls hws n w u (only k e) (upd u k v)
+  | wait {u : Nat → CSys} : SysStep codes decls hws n w u (fun _ => none) u
+
+/-- Context `c` of program `k` waits for a linked message from program `k'`: its next instruction takes a
+    question fed by a link from `k'` that has no message. -/
+def WaitsOn (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx) : Prop :=
   ∃ m q, code.instr (u.ctl c).pc = some (.take m q) ∧ newestReceived u.ref c ((u.ctl c).reg q) = none ∧
-    Wired ws c ((u.ctl c).reg q)
+    w.Feeds k' k c ((u.ctl c).reg q)
 
-/-- Step `n` of a pair run loses a wired message (its receiver could not receive it) or crashes a program. -/
-def Broken (w : Wiring) (label : Nat → Option CEv × Option CEv) (n : Nat) : Prop :=
-  (deliver w.forth (label n).1 ≠ none ∧ (label n).2 = none) ∨
-  (deliver w.back (label n).2 ≠ none ∧ (label n).1 = none) ∨
-  (label n).1 = some (.env .crash) ∨ (label n).2 = some (.env .crash)
+/-- Step `t` of a system run loses a linked message or crashes a program. -/
+def Broken (w : Wiring) (n : Nat) (label : Nat → Nat → Option CEv) (t : Nat) : Prop :=
+  ∃ k, k < n ∧ (label t k = some (.env .crash) ∨
+    ∃ j c m, deliver (w.out k) (label t k) = some (j, c, m) ∧ label t j = none)
 
-/-- The session steps a pair label makes on link `l`: a delivered message of the first program on `ch₁`
-    (direction `false`) or of the second on `ch₂` (direction `true`), with the question its sender gave. -/
-def linkStep (l : Link) : Option CEv × Option CEv → List (Bool × Nat)
-  | (some (.act _ (some (.send _ m ch _ _)) _), some (.env (.recv ..))) => if ch = l.ch₁ then [(false, m.qid)] else []
-  | (some (.env (.recv ..)), some (.act _ (some (.send _ m ch _ _)) _)) => if ch = l.ch₂ then [(true, m.qid)] else []
-  | _ => []
+/-- The session steps a system label makes on link `l`: a delivered message of `a` on `ch₁` (direction
+    `false`) or of `b` on `ch₂` (direction `true`), with the question its sender gave. -/
+def linkStep (l : Link) (e : Nat → Option CEv) : List (Bool × Nat) :=
+  match e l.a, e l.b with
+  | some (.act _ (some (.send _ m ch _ _)) _), some (.env (.recv ..)) => if ch = l.ch₁ then [(false, m.qid)] else []
+  | some (.env (.recv ..)), some (.act _ (some (.send _ m ch _ _)) _) => if ch = l.ch₂ then [(true, m.qid)] else []
+  | _, _ => []
 
-/-- The session steps of the first `n` labels of a pair run on link `l`. -/
-def linkTrace (l : Link) (label : Nat → Option CEv × Option CEv) : Nat → List (Bool × Nat)
+/-- The session steps of the first `t` labels of a system run on link `l`. -/
+def linkTrace (l : Link) (label : Nat → Nat → Option CEv) : Nat → List (Bool × Nat)
   | 0 => []
-  | n + 1 => linkTrace l label n ++ linkStep l (label n)
+  | t + 1 => linkTrace l label t ++ linkStep l (label t)
 
-/-- The session steps `ss` walk the session `ts` from state `s`: every one has a transition with its
-    direction and question. -/
+/-- The session steps `ss` walk the session `ts` from state `s`. -/
 def walksSession (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Bool × Nat) → Bool
   | _, [] => true
   | s, (d, q) :: rest =>
@@ -116,25 +114,25 @@ def walksSession (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Bool ×
     | some t => walksSession ts t.2.2.2 rest
     | none => false
 
-/-- Two programs running together over links whose sessions they declare dually: on every run of the pair
-    from `(u₁, u₂)`, until a wired message is lost or a program crashes, the messages over every link walk its
-    session; and on every such run on which hardware and host are fair to both programs and nothing is lost
-    or crashes, no context of the first and no context of the second wait for wired messages for ever
-    together (the two programs never wait for each other for ever). -/
-def PairKept (code₁ code₂ : Code) (decl₁ decl₂ : Decl) (hw₁ hw₂ : Hw) (w : Wiring) (u₁ u₂ : CSys) : Prop :=
-  ∀ (state : Nat → CSys × CSys) (label : Nat → Option CEv × Option CEv),
-    state 0 = (u₁, u₂) → (∀ n, PairStep code₁ code₂ decl₁ decl₂ hw₁ hw₂ w (state n) (label n) (state (n + 1))) →
-    (∀ l ∈ w, ∀ q ts n, decl₁.session l.ch₁ = some (q, false, ts) → (∀ m, m < n → ¬ Broken w label m) →
-      walksSession ts 0 (linkTrace l label n) = true) ∧
-    (FairRun code₁ decl₁ hw₁ (fun n => (state n).1) (fun n => (label n).1) →
-      FairRun code₂ decl₂ hw₂ (fun n => (state n).2) (fun n => (label n).2) → (∀ m, ¬ Broken w label m) →
-      ¬ ∃ n c₁ c₂, ∀ m, n ≤ m →
-        WaitsWired w.back code₁ (state m).1 c₁ ∧ WaitsWired w.forth code₂ (state m).2 c₂)
+/-- A system of `n` programs running together over links whose sessions they declare dually: on every
+    run from `u₀`, until a linked message is lost or a program crashes, the messages over every link walk
+    its session; and on every such run on which hardware and host are fair to every program and nothing is
+    lost or crashes, there is no group of contexts that from some step on all wait for ever, each for a
+    linked message from the program of another member of the group. -/
+def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
+    (u₀ : Nat → CSys) : Prop :=
+  ∀ (state : Nat → Nat → CSys) (label : Nat → Nat → Option CEv),
+    state 0 = u₀ → (∀ t, SysStep codes decls hws n w (state t) (label t) (state (t + 1))) →
+    (∀ l ∈ w, ∀ q ts t, (decls l.a).session l.ch₁ = some (q, false, ts) → (∀ s, s < t → ¬ Broken w n label s) →
+      walksSession ts 0 (linkTrace l label t) = true) ∧
+    ((∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => state t k) (fun t => label t k)) →
+      (∀ t, ¬ Broken w n label t) →
+      ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ ∀ t, t₀ ≤ t → ∀ p ∈ g,
+        ∃ p' ∈ g, WaitsOn w (codes p.1) p.1 p'.1 (state t p.1) p.2)
 
-/-- The links connect dual session declarations: on every link, the first program declares the session on
-    `ch₁` with answers on `q₁` as side `false`, and the second declares the same transitions on `ch₂` with
-    answers on `q₂` as side `true`. -/
-def DualSessions (decl₁ decl₂ : Decl) (w : Wiring) : Prop :=
-  ∀ l ∈ w, ∃ ts, decl₁.session l.ch₁ = some (l.q₁, false, ts) ∧ decl₂.session l.ch₂ = some (l.q₂, true, ts)
+/-- The links connect dual session declarations of distinct programs among the `n`. -/
+def DualSessions (decls : Nat → Decl) (n : Nat) (w : Wiring) : Prop :=
+  ∀ l ∈ w, l.a < n ∧ l.b < n ∧ l.a ≠ l.b ∧
+    ∃ ts, (decls l.a).session l.ch₁ = some (l.q₁, false, ts) ∧ (decls l.b).session l.ch₂ = some (l.q₂, true, ts)
 
 end Gabbro.Core.Ref
