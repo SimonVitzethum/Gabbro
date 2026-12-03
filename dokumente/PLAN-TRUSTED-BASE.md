@@ -202,7 +202,13 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    messages each context sends on the channel walk it, in A over the run and in B in program order
    (`ProtocolsKept`). Messages carry no type beyond their question, so a protocol orders kinds of
    messages, not their contents.
-18. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
+18. **Plan guarantees, wave 6: fair locks.** Done (B13): a lock is a ticket lock. A context that reaches
+   `lock` first draws the lock's next ticket (step `lockWait` of A, event `lockWait` of B); it takes the lock
+   only when the lock is free and its ticket is served; a crash voids every ticket. In B the waits for one
+   lock are ordered by a hand-over and the runtime axiom `lockFifo` says that no later waiter takes the lock
+   first; `aRunsAreBExecutions` proves both for the reading (`Runtime/Tickets`, `Runtime/Fifo`). With the
+   progress leg this is starvation freedom: a waiter is overtaken by nobody who came later.
+19. **`M₀`.** Open: the syntax of the forms, their elaboration into code, the checker as rules, and the
    proof of `GabbroGoal M₀`, form by form (PERFECT-MODEL §8.6 order b–d); then the base and the goal are
    pinned by hash.
 
