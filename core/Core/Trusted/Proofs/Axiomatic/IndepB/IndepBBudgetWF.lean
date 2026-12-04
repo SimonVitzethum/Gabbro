@@ -8,7 +8,7 @@ import Mathlib.Tactic.IntervalCases
 /-
   Independence of the guarantees 21 and 0 of machine B (`NonVacuous.GuaranteeList`):
   budgets and well-formedness itself. The budget witness charges one unit against the
-  zero budget; with a single allocation every other guarantee holds vacuously. The
+  zero budget; with a single tick every other guarantee holds vacuously. The
   well-formedness witness keeps an empty event graph but a cyclic program order, so
   every event-based guarantee holds vacuously while `poIrrefl` fails.
 -/
@@ -19,24 +19,24 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- The event list for budget independence: one allocation charged one unit. -/
-def evsBg : List Ev := [.alloc 0 0 1 0 0 0 .data 0 1 (fun _ => none)]
+/-- The event list for budget independence: one instruction whose tick charges one unit. -/
+def evsBg : List Ev := [.tick 0 1]
 
 /-- The run for budget independence. -/
 def xBudget : Execution := Execution.ofList evsBg (fun _ => 0)
 
-/-- The only event of the budget run is its allocation. -/
+/-- The only event of the budget run is its tick. -/
 theorem xBudget_cases : ∀ i (e : Ev), xBudget.event i = some e →
-    i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 1 (fun _ => none) := by
+    i = 0 ∧ e = .tick 0 1 := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .data 0 1 (fun _ => none)] : List Ev)[i]? = some e := h
+  have h' : ([.tick 0 1] : List Ev)[i]? = some e := h
   have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
   exact ⟨rfl, h'.symm⟩
 
-/-- Membership in the budget list is the allocation. -/
-theorem xBudget_mem_cases : ∀ {e : Ev}, e ∈ evsBg → e = .alloc 0 0 1 0 0 0 .data 0 1 (fun _ => none) := by
+/-- Membership in the budget list is the tick. -/
+theorem xBudget_mem_cases : ∀ {e : Ev}, e ∈ evsBg → e = .tick 0 1 := by
   intro e he
   simp only [evsBg, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he

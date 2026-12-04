@@ -85,7 +85,7 @@ def occursEvs : List Ev :=
     .fence 0 .na,
     .fence 0 .na,
     .clause 0 true,
-    .fence 0 .na,
+    .tick 0 0,
     .mark 0 9,
     .require 0 9,
     .fault 1000 0,

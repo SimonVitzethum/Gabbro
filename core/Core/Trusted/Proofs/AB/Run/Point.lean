@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Run.Facts
+public import Core.Trusted.Proofs.AB.Read.Held
 
 /-
   At every point of a code run of A that keeps A's guarantees, the facts the simulation of a
@@ -107,18 +108,6 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     obtain ⟨hjl, he'⟩ := reading_at hej
     obtain ⟨m'', hr'', hmsg⟩ := readStep_recv_inv he'.symm
     exact hcross j hjτ (hrf j m'' hjτ (by rw [List.getElem?_eq_getElem hjl, hr'']) (by rw [← hq, hmsg]; rfl))
-
-/-- Every handle a running context holds at `τ` is held in B at its next event. -/
-theorem pick_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom run)
-    {τ : Nat} (hτ : τ ≤ run.length) {c : Ctx} {p : Nat × Ev} {rest : List (Nat × Ev)}
-    (hhead : evsFrom (Execution.ofList (readRun (State.empty dom) [] run) dom) c τ = p :: rest)
-    (hend : ((State.empty dom).after (run.take τ)).ended c = false) :
-    ∀ cap ∈ ((State.empty dom).after (run.take τ)).held c,
-      (Execution.ofList (readRun (State.empty dom) [] run) dom).Holds c (toHandle cap) p.1 := by
-  intro cap hcap
-  obtain ⟨hτn, hn0, hc0, hfirst⟩ := evsFrom_head h.wf.domain _ τ rfl p rest hhead
-  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom τ hτ c cap hcap hend
-  exact holds_of_given h.sw hτn hn0 hc0 (fun l e' h1 h2 he => hfirst l e' h1 h2 he) hg hgive hnone
 
 /-- The facts of an event-producing step of a started context `c` at `τ`. -/
 theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom run)

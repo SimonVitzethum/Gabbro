@@ -42,6 +42,10 @@ theorem CtlRel.mono {evs : List Ev} {c : Ctx} {τ τ' : Nat} {l : Ctl} {t : TCtl
     · exact h5 k hk1 hkt
     · exact hnc k (by omega) hk2
 
+theorem CtlRel.owed_irrel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (o : Option Nat) : CtlRel evs c τ l { t with owed := o } :=
+  ⟨h.pc, h.reg, h.lab, h.cap, h.msg, h.rel⟩
+
 theorem CtlRel.next {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l.next t.next :=
   ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, h.msg, h.rel⟩

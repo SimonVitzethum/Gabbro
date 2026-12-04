@@ -97,12 +97,26 @@ def ProgStep (s : State) : Step → Prop
   | .lockWait c l => s.ticket c l = none
   | _ => True
 
-/-- Every step a code run emits is a step of a started, unended context of the program, of that context, or a
-    step of the outside. -/
+/-- Every step a code run emits is a step of a started, unended context of the program, of that context, a
+    step of the outside, or the tick of an instruction of a started context of the program, which follows the
+    instruction's step (after a stop, the context has ended). -/
 def Origin (decl : Decl) (hw : Hw) (s : State) (r : Step) : Prop :=
   (∃ c, s.started c = true ∧ s.ended c = false ∧ decl.outside c = false ∧ r.ctx = c ∧ ProgStep s r ∧
     ∀ l v, r ≠ .fault l v) ∨
-  OutsideStep decl hw.confined hw.faults hw.crashes s r
+  OutsideStep decl hw.confined hw.faults hw.crashes s r ∨
+  ∃ c d, r = .tick c d ∧ s.started c = true ∧ decl.outside c = false
+
+theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : s.started c = true) :
+    (Step.apply s r).started c = true := by
+  cases r with
+  | spawn a c' d =>
+    show (if c = c' then true else s.started c) = true
+    split
+    · rfl
+    · exact h
+  | crash => exact absurd rfl hr
+  | _ => exact h
+
 
 theorem exec_progStep {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
     (h : Exec hw s c l d i (some r) l') : ProgStep s r := by
@@ -134,12 +148,13 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
     | @act c i r l _ hout hs hend _ hx =>
       cases r with
       | none =>
-        exact ⟨hu, hall⟩
+        exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨c, _, rfl, hs, hout⟩), hall⟩⟩
       | some r =>
         refine ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, (exec_ctx hx).1, exec_progStep hx,
-          exec_not_fault hx⟩, hall⟩⟩
+          exec_not_fault hx⟩, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨c, _, rfl,
+            apply_started r (exec_ctx hx).2 hs, hout⟩), hall⟩⟩⟩
     | @env r _ ho =>
-      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr ho, hall⟩⟩
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ho), hall⟩⟩
     | spec _ _ _ _ _ =>
       exact ⟨hu, hall⟩
     | noise _ _ =>

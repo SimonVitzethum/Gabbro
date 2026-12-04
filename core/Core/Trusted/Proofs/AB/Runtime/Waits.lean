@@ -122,9 +122,10 @@ theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
   rw [hra] at ho
   have ht : ((State.empty dom).after (run.take a)).ticket c l =
       some (((State.empty dom).after (run.take a)).serving l) := by
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
     · exact hp
     · exact (ho : False).elim
+    · cases hTk
   obtain ⟨w, hwa, hrw, hbet⟩ := ticket_some_origin dom run c l a (Nat.le_of_lt hal) _ ht
   have hew := reading_at_step (s₀ := State.empty dom) hrw
   have hea : (readRun (State.empty dom) [] run)[a]? = some (Ev.lockAcquire c l r) := ha
@@ -162,9 +163,10 @@ theorem reading_waitOnce {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   have ho := allSteps_at horig hl2
   rw [hr2] at ho
   have ht : ((State.empty dom).after (run.take w₂)).ticket c l = none := by
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
     · exact hp
     · exact (ho : False).elim
+    · cases hTk
   obtain ⟨k, hk1, hk2, hk⟩ := ticket_none_between dom run c l w₂ (Nat.le_of_lt hl2) ht w₁ hlt
     (by rw [List.getElem?_eq_getElem hl1, hr1])
   have hek : ∀ r', run[k]? = some r' →

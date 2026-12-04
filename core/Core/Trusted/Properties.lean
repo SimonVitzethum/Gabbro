@@ -48,6 +48,7 @@ def Step.ctx : Step → Ctx
   | .share c .. => c
   | .fault .. => 0
   | .lockWait c .. => c
+  | .tick c .. => c
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=

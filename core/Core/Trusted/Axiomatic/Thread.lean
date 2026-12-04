@@ -8,9 +8,10 @@ public import Core.Trusted.Axiomatic.Bounds
 /-
   Machine B executes code too, without machine A. An execution of a program is an event graph whose every
   context follows the code from its entry: the events of a context, in program order, are the events its
-  instructions produce, with every choice the code leaves open read off the graph — a load returns the value
-  of the write it reads from (zero when it names none), a picked handle is one the context holds there, a
-  taken answer is the newest answer of its question the context received since the last crash. Answers may arrive at any point.
+  instructions produce, each instruction followed by its tick, which carries its duration, with every choice
+  the code leaves open read off the graph — a load returns the value of the write it reads from (zero when it
+  names none), a picked handle is the one at the picked position of the handles the context holds there, in
+  the order machine A keeps them, a taken answer is the newest answer of its question the context received since the last crash. Answers may arrive at any point.
   A crash may come at any point where the hardware or the host may stop the machine: it is ordered with every event, every context of the program that has not
   ended starts again from its entry in the domain it started in, every word falls back to its durable
   contents, every lock is free, and every question and answer before it is forgotten. Outside parties
@@ -38,13 +39,15 @@ structure TCtl where
   lab : Reg → Nat
   /-- The number register holds the direct result of a release function. -/
   rel : Reg → Bool
+  /-- The duration of the last instruction while its tick has not come yet. -/
+  owed : Option Nat
 
 /-- The handle an empty handle register holds. -/
 def noHandle : Handle := ⟨0, 0, false, 0⟩
 
 /-- The control of context `c` at its entry. -/
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
-  ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => false⟩
+  ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => false, none⟩
 
 /-- The memory address an instruction accesses from the control `t`, or zero. -/
 def TCtl.touchAddr (t : TCtl) : Instr → Nat
@@ -97,8 +100,26 @@ def SeenValue (x : Execution) (i l v : Nat) : Prop :=
       ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i) ∨
     (v = 0 ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i)
 
-/-- An instruction step of context `c` that produces no event; `n` is the index of the context's next
-    event (or the size of the run). -/
+/-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
+    handle of a cell it creates and a handle granted or shared to it come first, a handle it loses is dropped,
+    a handle it shrinks changes in place. -/
+def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
+  | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true, 0⟩ :: hs else hs
+  | .free c' h _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .grant c' d h _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .quarantine c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .revoke c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
+  | .protect c' h r => if c' = c then hs.map fun h' => if h' = h then { h' with rights := r } else h' else hs
+  | .share _ d h => if d = c then h :: hs else hs
+  | _ => hs
+
+/-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of
+    their indices, the order in which the run takes them. A `pick` reads its handle from this list. -/
+def Execution.heldList (x : Execution) (c : Ctx) (n : Nat) : List Handle :=
+  ((List.range n).filterMap x.event).foldl (heldStep c) []
+
+/-- An instruction step of context `c` that produces no event but its tick; `n` is the index of the
+    context's next event, which is that tick in a run of A (or the size of the run). -/
 inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl → Prop where
   | const (r : Reg) (v : Nat) : Silent x hashf c n t (.const r v) (t.put r v 0).next
   | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
@@ -119,10 +140,9 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
       Silent x hashf c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) 0).next
   | msgPayload (r m : Reg) :
       Silent x hashf c n t (.msgPayload r m) (t.put r ((t.msg m).elim 0 fun p => p.2.payload) ((t.msg m).elim 0 fun p => p.2.label)).next
-  | pickNone (k i : Reg) :
-      Silent x hashf c n t (.pick k i) { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }
-  | pick (k i : Reg) (h : Handle) :
-      x.Holds c h n → Silent x hashf c n t (.pick k i) { t with cap := fun r => if r = k then h else t.cap r, pc := t.pc + 1 }
+  | pick (k i : Reg) :
+      Silent x hashf c n t (.pick k i)
+        { t with cap := fun r => if r = k then ((x.heldList c n)[t.reg i]?).getD noHandle else t.cap r, pc := t.pc + 1 }
 
 /-- An instruction step of context `c` that produces the event `e` at index `i`. -/
 inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : TCtl) : Instr → Ev → TCtl → Prop where
@@ -202,15 +222,28 @@ inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → View →
     TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/
   | done (t : TCtl) : Thread x code dur hashf glitches c t []
-  | silent {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} :
-      code.instr t.pc = some ins → Silent x hashf c (nextIndex x evs) t ins t' → Thread x code dur hashf glitches c t' evs →
+  /-- An instruction without an event; its duration is owed until its tick. -/
+  | silent {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} (w : Nat) :
+      t.owed = none → code.instr t.pc = some ins → Silent x hashf c (nextIndex x evs) t ins t' →
+      Thread x code dur hashf glitches c { t' with owed := some (dur ins w ⟨t.pc, t.reg, t.touchAddr ins⟩) } evs →
       Thread x code dur hashf glitches c t evs
+  /-- An instruction with an event; its duration is owed until its tick. -/
   | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} (w : Nat) :
-      code.instr t.pc = some ins → Emits x (fun ins' => dur ins' w ⟨t.pc, t.reg, t.touchAddr ins'⟩) c i t ins e t' → Thread x code dur hashf glitches c t' evs →
+      t.owed = none → code.instr t.pc = some ins →
+      Emits x (fun ins' => dur ins' w ⟨t.pc, t.reg, t.touchAddr ins'⟩) c i t ins e t' →
+      Thread x code dur hashf glitches c { t' with owed := some (dur ins w ⟨t.pc, t.reg, t.touchAddr ins⟩) } evs →
       Thread x code dur hashf glitches c t ((i, e) :: evs)
-  /-- The context ends; nothing of it follows but answers that still arrive and crashes. -/
-  | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
-      code.instr t.pc = some .stop → (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ l v, p.2 = .fault l v) →
+  /-- The tick of the last instruction charges its duration. -/
+  | tick {t : TCtl} {i d : Nat} {evs : List (Nat × Ev)} :
+      t.owed = some d → Thread x code dur hashf glitches c { t with owed := none } evs →
+      Thread x code dur hashf glitches c t ((i, .tick c d) :: evs)
+  /-- The context ends; nothing of it follows but the tick of its stop, answers that still arrive and
+      crashes. -/
+  | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} (w : Nat) :
+      t.owed = none → code.instr t.pc = some .stop →
+      (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ l v, p.2 = .fault l v) ∨
+        p.2 = .tick c (dur .stop w ⟨t.pc, t.reg, t.touchAddr .stop⟩)) →
+      (∀ p ∈ evs, ∀ q ∈ evs, (∃ d, p.2 = .tick c d) → (∃ d, q.2 = .tick c d) → p.1 = q.1) →
       Thread x code dur hashf glitches c t ((i, .endCtx c) :: evs)
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :

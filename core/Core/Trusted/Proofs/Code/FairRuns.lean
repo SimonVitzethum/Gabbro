@@ -22,12 +22,12 @@ theorem fairSched_last_stays (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys)
   | zero => rfl
   | succ j ih =>
     have step : (fairSched code decl hw u₀ (N + j + 1)).2 c = (fairSched code decl hw u₀ (N + j)).2 c := by
-      rcases fairSched_last_step code decl hw u₀ (N + j) with ⟨c', r, v, hl, hlast, _⟩ | ⟨_, hlast⟩
+      rcases fairSched_last_step code decl hw u₀ (N + j) with ⟨c', r, v, _, hl, hlast, _⟩ | ⟨_, hlast⟩
       · rw [hlast]
         have hc : c ≠ c' := by
           intro h
           subst h
-          exact hno (N + j) (Nat.le_add_right N j) ⟨r, v, hl⟩
+          exact hno (N + j) (Nat.le_add_right N j) ⟨r, v, _, hl⟩
         exact fairSched_upd_other _ _ hc
       · rw [hlast]
     exact step.trans ih
@@ -44,7 +44,7 @@ theorem fairLow_sub (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (K m : N
   obtain ⟨hkK, c', hc'⟩ := hk
   have hk' := Finset.mem_range.mp hkK
   refine ⟨hkK, ?_⟩
-  rcases fairSched_last_step code decl hw u₀ m with ⟨cs, r, v, _, hlast, _⟩ | ⟨_, hlast⟩
+  rcases fairSched_last_step code decl hw u₀ m with ⟨cs, r, v, _, _, hlast, _⟩ | ⟨_, hlast⟩
   · by_cases h : c' = cs
     · exfalso
       rw [hlast, h, fairSched_upd_self] at hc'
@@ -63,11 +63,11 @@ theorem fairLow_lost (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (K m : 
     (hno : ¬ ActsAt (fairLabel code decl hw u₀) m c) :
     fairLow code decl hw u₀ K (m + 1) ⊂ fairLow code decl hw u₀ K m := by
   rw [Finset.ssubset_iff_of_subset (fairLow_sub code decl hw u₀ K m hm)]
-  rcases fairSched_last_step code decl hw u₀ m with ⟨cs, r, v, hl, hlast, hmin⟩ | ⟨hnot, _⟩
+  rcases fairSched_last_step code decl hw u₀ m with ⟨cs, r, v, _, hl, hlast, hmin⟩ | ⟨hnot, _⟩
   · have hne : c ≠ cs := by
       intro h
       subst h
-      exact hno ⟨r, v, hl⟩
+      exact hno ⟨r, v, _, hl⟩
     have hle := hmin c hen
     have hneK : Nat.pair ((fairSched code decl hw u₀ m).2 cs) cs ≠ K := by
       intro h
@@ -131,7 +131,7 @@ theorem fairSched_fair (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
     the outside never acts. -/
 theorem fairRun_exists (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
     ∃ state label, IsInfRun code decl hw u₀ state label ∧ FairRun code decl hw state label ∧
-      ∀ n, label n = none ∨ ∃ c r v, label n = some (.act c r v) :=
+      ∀ n, label n = none ∨ ∃ c r v d, label n = some (.act c r v d) :=
   ⟨fun n => (fairSched code decl hw u₀ n).1, fairLabel code decl hw u₀,
     ⟨rfl, fun n => (fairSched_ok code decl hw u₀ n).1⟩, fairSched_fair code decl hw u₀,
     fairLabel_kind code decl hw u₀⟩

@@ -75,19 +75,28 @@ theorem exec_faithful {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : I
   | store => exact faithfulAt_write
   | _ => exact True.intro
 
-/-- Every step of a code run is faithful: the instruction steps by `exec_faithful`, the outside writes
-    because they name no write and are writes. -/
+/-- Every step of a code run is faithful: the instruction steps by `exec_faithful`, a tick trivially, the
+    outside writes because they name no write and are writes. -/
 theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
-    {e : Option CEv} {r : Step} (h : CStep code decl hw u e t) (he : CEv.emit e = some r) : faithfulAt u.ref r := by
+    {e : Option CEv} {r : Step} (h : CStep code decl hw u e t) (he : r ∈ CEv.emit e) :
+    faithfulAt u.ref r := by
   cases h with
-  | act _ _ _ _ _ hx =>
-    cases he
-    exact exec_faithful hx
+  | @act c _ ro _ _ _ _ _ _ hx =>
+    rcases List.mem_append.mp he with h1 | h1
+    · cases ro with
+      | none => cases h1
+      | some r' =>
+        have h2 : r = r' := List.mem_singleton.mp h1
+        subst h2
+        exact exec_faithful hx
+    · rw [List.mem_singleton.mp h1]
+      exact True.intro
   | spec _ _ _ _ _ => cases he
   | noise _ _ => cases he
   | glitch _ _ _ _ _ => cases he
   | env _ ho =>
-    cases he
+    have h2 := List.mem_singleton.mp he
+    subst h2
     cases r with
     | access c cap ev a dur' =>
       obtain ⟨_, _, hctx, hk, _, hrf, _, _, _⟩ := ho

@@ -253,7 +253,7 @@ theorem refTimeIsolationViolated : ∃ iso runs, ¬ TimeIsolation iso runs := by
 
 theorem refBudgetsMetViolated : ∃ budget init steps, ¬ BudgetsMet budget init steps := by
   let budget : Domain → Option Nat := fun _ => some 0
-  let step : Step := .alloc 0 7 1 0 .data 0 1 (fun off => if off < 1 then some (0, 1) else none) false
+  let step : Step := .tick 0 1
   let init : State := State.empty (fun _ => 0)
   refine ⟨budget, init, [step], ?_⟩
   intro hB

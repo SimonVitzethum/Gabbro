@@ -131,6 +131,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .crash => .crash
   | .clause c holds => .clause c holds
   | .share c d cap => .share c d (toHandle cap)
+  | .tick c d => .tick c d
 
 /-- A run of A from state `s`, read after the events `evs`. -/
 def readRun : State → List Ev → Run → List Ev

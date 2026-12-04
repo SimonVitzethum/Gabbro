@@ -58,17 +58,6 @@ theorem readStep_ctx {s : State} {evs : List Ev} {r : Step} (hf : faithfulAt s r
   | access c via ev authBy dur => exact hf.1
   | _ => rfl
 
-theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : s.started c = true) :
-    (Step.apply s r).started c = true := by
-  cases r with
-  | spawn a c' d =>
-    show (if c = c' then true else s.started c) = true
-    split
-    · rfl
-    · exact h
-  | crash => exact absurd rfl hr
-  | _ => exact h
-
 theorem apply_started_zero (s : State) (r : Step) (h : s.started 0 = true) : (Step.apply s r).started 0 = true := by
   cases r with
   | spawn a c' d =>
@@ -143,7 +132,7 @@ theorem readRun_take_length (s₀ : State) (run : Run) {k : Nat} (hk : k ≤ run
 theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin decl hw s r) (hr : r ≠ .crash)
     (hf : ∀ l v, r ≠ .fault l v) :
     s.started r.ctx = true ∨ decl.outside r.ctx = true := by
-  rcases h with ⟨c, hs, _, _, hc, _⟩ | ho
+  rcases h with ⟨c, hs, _, _, hc, _⟩ | ho | ⟨c, d, hrt, hs, _⟩
   · rw [hc]
     exact Or.inl hs
   · cases r with
@@ -155,6 +144,8 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | grant c d cap a => exact Or.inr ho.1
     | share c d cap => exact Or.inr ho.1
     | _ => exact (ho : False).elim
+  · subst hrt
+    exact Or.inl hs
 
 /-- Every synchronisation edge of the reading of a code run that keeps confinement, outside clearance and
     faithfulness goes forward. -/
@@ -223,15 +214,17 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     rw [hri] at hoi
     rw [hrj] at hoj
     have hendi : (s₀.after (run.take i)).ended c' = false := by
-      rcases hoi with ⟨c0, _, hend, _, hc, _⟩ | ho
+      rcases hoi with ⟨c0, _, hend, _, hc, _⟩ | ho | ⟨_, _, ht, _⟩
       · have hc' : c' = c0 := hc
         rw [hc']
         exact hend
       · exact (ho : False).elim
+      · cases ht
     have hendj : (s₀.after (run.take j)).ended c' = true := by
-      rcases hoj with ⟨_, _, _, _, _, hp, _⟩ | ho
+      rcases hoj with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, ht, _⟩
       · exact hp
       · exact (ho : False).elim
+      · cases ht
     apply Nat.lt_of_not_le
     intro hji
     have hei' := after_take_mono (Q := fun s => s.ended c' = true) (fun s r h => apply_ended r h) s₀ run hji hendj

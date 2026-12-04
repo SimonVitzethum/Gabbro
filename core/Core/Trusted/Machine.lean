@@ -130,6 +130,9 @@ inductive Step where
   | fault (l : Loc) (v : Nat)
   /-- Context `c` starts waiting for lock `l`: it draws the lock's next ticket. -/
   | lockWait (c : Ctx) (l : Lock)
+  /-- An instruction of context `c` has taken `dur`: every instruction, whether it computes in registers only
+      or has an effect, is followed by its tick, which charges its duration to the domain of its context. -/
+  | tick (c : Ctx) (dur : Nat)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
@@ -193,13 +196,10 @@ def State.empty (dom : Ctx → Domain) : State where
   written := []
   startDom := dom
 
-/-- The duration a step charges to the domain of its context; steps without a duration charge zero. -/
+/-- The duration a step charges to the domain of its context: only a tick charges, the duration of the
+    instruction before it; the duration fields of other steps record the duration of their instruction. -/
 def Step.dur : Step → Nat
-  | .alloc _ _ _ _ _ _ d _ _ => d
-  | .free _ _ d => d
-  | .access _ _ _ _ d => d
-  | .crypto _ _ _ _ _ d => d
-  | .ctEq _ _ _ d => d
+  | .tick _ d => d
   | _ => 0
 
 /-- Charge the duration of a step to the domain of its context. -/
@@ -221,18 +221,18 @@ def Step.apply (s : State) : Step → State
         durable := fun l => if base ≤ l ∧ l < base + size then 0 else s.durable l
         dirty := s.dirty.filter fun p => !decide (base ≤ p.1 ∧ p.1 < base + size)
         written := s.written.filter fun p => !decide (base ≤ p.2 ∧ p.2 < base + size)
-        held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) }).charge c dur
+        held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) })
   | .free c via dur =>
       ({ s with
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed })
-        held := upd s.held c ((s.held c).filter fun x => x ≠ via) }).charge c dur
+        held := upd s.held c ((s.held c).filter fun x => x ≠ via) })
   | .access c _ ev _ dur =>
       ({ s with
         events := s.events ++ [ev]
         word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
         unpersisted := if ev.kind.writes then (c, ev.loc) :: s.unpersisted else s.unpersisted
         dirty := if ev.kind.writes then (ev.loc, ev.value) :: s.dirty else s.dirty
-        written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written }).charge c dur
+        written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written })
   | .send .. => s
   | .recv c m => { s with answered := s.answered ++ [m], received := s.received ++ [(c, m)] }
   | .grant c d cap _ =>
@@ -250,7 +250,7 @@ def Step.apply (s : State) : Step → State
       ({ s with
         noncesSeen := match nonce with
           | none => s.noncesSeen
-          | some n => (key.loc, s.word n) :: s.noncesSeen }).charge c dur
+          | some n => (key.loc, s.word n) :: s.noncesSeen })
   | .wrap .. => s
   | .lockAcquire c l rank =>
       { s with
@@ -264,7 +264,7 @@ def Step.apply (s : State) : Step → State
         nextTicket := upd s.nextTicket l (s.nextTicket l + 1) }
   | .lockRelease c l => { s with locks := upd s.locks l none }
   | .ask _ qid => { s with asked := s.asked ++ [qid] }
-  | .ctEq c _ _ dur => s.charge c dur
+  | .ctEq .. => s
   | .protect c via rights =>
       { s with held := upd s.held c ((s.held c).map fun cap => if cap = via then { cap with rights := rights } else cap) }
   | .fence .. => s
@@ -309,6 +309,7 @@ def Step.apply (s : State) : Step → State
         dirty := s.dirty.filter fun p => !decide (p.1 = l)
         written := s.written.filter fun p => !decide (p.2 = l)
         unpersisted := s.unpersisted.filter fun w => !decide (w.2 = l) }
+  | .tick c dur => s.charge c dur
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step
