@@ -217,6 +217,7 @@ def visibleTo (s : State) : Option Step → Bool
   | some (.alloc ..) => false
   | some (.free _ via _) => s.sharedCells.contains via.loc
   | some (.clause ..) => false
+  | some (.tick ..) => false
   | some _ => true
 
 /-- The address an instruction accesses in memory, or zero. -/
@@ -258,7 +259,8 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible,
     or a step of the outside. -/
 inductive CEv where
-  | act (c : Ctx) (r : Option Step) (visible : Bool)
+  /-- Context `c` executes an instruction that takes `dur`, with its reference step, if any. -/
+  | act (c : Ctx) (r : Option Step) (visible : Bool) (dur : Nat)
   | env (r : Step)
   /-- The hardware executes `n` instructions of context `c` transiently from address `pc`; nothing but its
       timing state changes. -/
@@ -283,15 +285,18 @@ def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
 
 /-- One step of the code `code` with declarations `decl` under the hardware choice `hw`: the duration of an
     instruction depends on the state of its domain's timing cell, which the instruction then changes; a started, not ended
-    context of the program executes the instruction at its address, or the outside acts. -/
+    context of the program executes the instruction at its address, and its tick charges the duration to the
+    context's domain, or the outside acts. -/
 inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → CSys → Prop where
   | act {u : CSys} {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       code.instr (u.ctl c).pc = some i →
       Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) i r l →
       (∀ v, r = some (.clockRead c v) → hw.isolated (u.ref.dom c) = false → v = hw.wall u.timeline) →
-      CStep code decl hw u (some (.act c r (visibleTo u.ref r)))
-        ⟨applyOpt u.ref r, upd u.ctl c l,
+      CStep code decl hw u (some (.act c r (visibleTo u.ref r)
+          (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))))
+        ⟨Step.apply (applyOpt u.ref r) (.tick c (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))),
+          upd u.ctl c l,
           upd u.uarch (hw.timingCell (u.ref.dom c))
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)),
           u.timeline ++ [(c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))]⟩
@@ -312,14 +317,15 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
         ⟨u.ref, upd u.ctl c { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap },
           u.uarch, u.timeline⟩
 
-/-- The reference step an event emits. -/
-def CEv.emit : Option CEv → Option Step
-  | some (.act _ r _) => r
-  | some (.env r) => some r
-  | some (.spec ..) => none
-  | some (.noise _ _) => none
-  | some (.glitch ..) => none
-  | none => none
+/-- The reference steps an event emits: an instruction its step, if any, and then its tick; an outside step
+    itself. -/
+def CEv.emit : Option CEv → List Step
+  | some (.act c r _ d) => r.toList ++ [.tick c d]
+  | some (.env r) => [r]
+  | some (.spec ..) => []
+  | some (.noise _ _) => []
+  | some (.glitch ..) => []
+  | none => []
 
 /-- The start of a code run: the empty reference state and every context at its entry. -/
 def codeInit (code : Code) (dom : Ctx → Domain) : CSys := ⟨State.empty dom, Ctl.init code, fun _ => 0, []⟩

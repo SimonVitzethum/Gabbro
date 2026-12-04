@@ -29,11 +29,11 @@ def IsInfRun (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (state : Nat �
 
 /-- Context `c` can act in state `u`. -/
 def Enabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) : Prop :=
-  ∃ r v t, CStep code decl hw u (some (.act c r v)) t
+  ∃ r v d t, CStep code decl hw u (some (.act c r v d)) t
 
 /-- Context `c` acts in step `n`. -/
 def ActsAt (label : Nat → Option CEv) (n : Nat) (c : Ctx) : Prop :=
-  ∃ r v, label n = some (.act c r v)
+  ∃ r v d, label n = some (.act c r v d)
 
 /-- Hardware and host are fair on the run: every context that is enabled at infinitely many steps acts at
     infinitely many steps. -/
@@ -69,7 +69,7 @@ def Step.synchronizes : Step → Bool
 
 /-- Context `c` advances in step `n`: it takes a synchronising step, or it waits for the outside. -/
 def AdvancesAt (code : Code) (state : Nat → CSys) (label : Nat → Option CEv) (n : Nat) (c : Ctx) : Prop :=
-  (∃ st v, label n = some (.act c (some st) v) ∧ st.synchronizes = true) ∨ Waiting code (state n) c
+  (∃ st v d, label n = some (.act c (some st) v d) ∧ st.synchronizes = true) ∨ Waiting code (state n) c
 
 /-- Hardware and host are fair with bound `k` on the run: a context that is enabled at every step of a stretch
     of `k` steps acts within it. -/

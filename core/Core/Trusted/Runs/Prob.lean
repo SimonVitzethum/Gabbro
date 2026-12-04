@@ -84,7 +84,7 @@ noncomputable def probOf (decl : Decl) (u₀ : CSys) (A : Adversary) (P : List C
 /-- The steps context `c` takes in the history. -/
 def actsCount (c : Ctx) (h : List Choice) : Nat :=
   (h.filter fun ch => match ch.1 with
-    | some (.act c' _ _) => decide (c' = c)
+    | some (.act c' ..) => decide (c' = c)
     | _ => false).length
 
 /-- The answers to question `q` that arrived in the history. -/
@@ -95,8 +95,8 @@ def answersTo (q : Nat) (h : List Choice) : Nat :=
 
 /-- The messages sent in the history: context, channel, question and payload. -/
 def sendsOf (h : List Choice) : List (Ctx × Nat × Nat × Nat) :=
-  h.filterMap fun ch => match CEv.emit ch.1 with
-    | some (.send c m channel _ _) => some (c, channel, m.qid, m.payload)
+  h.flatMap fun ch => (CEv.emit ch.1).filterMap fun r => match r with
+    | .send c m channel _ _ => some (c, channel, m.qid, m.payload)
     | _ => none
 
 /-- The adversaries `A` and `A'` differ in at most one answer to the private question `q`: at the histories
@@ -108,12 +108,13 @@ def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
         ⟨(Step.recv c m').apply (lastState u₀ h).ref, (lastState u₀ h).ctl, (lastState u₀ h).uarch,
           (lastState u₀ h).timeline⟩))
 
-/-- What the adversary sees of a step: which context acts and whether others can see it, transient
+/-- What the adversary sees of a step: which context acts and whether others can see it, without how long it
+    took, transient
     execution, and every outside step, with the payload of an answer to a random or private question hidden;
     never the data of the program. -/
 def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
   match ch.1 with
-  | some (.act c _ v) => some (.act c none v)
+  | some (.act c _ v _) => some (.act c none v 0)
   | some (.env (.recv c m)) =>
     if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then some (.env (.recv c { m with payload := 0 }))
     else ch.1

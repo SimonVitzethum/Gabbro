@@ -54,9 +54,10 @@ theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   have ho := allSteps_at horig hjl
   rw [hr] at ho
   have hend : ((State.empty dom).after (run.take j)).ended c' = true := by
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
     · exact hp
     · exact (ho : False).elim
+    · cases hTk
   obtain ⟨k, _, hrk⟩ := ended_origin dom run c' j (Nat.le_of_lt hjl) hend
   exact ⟨k, reading_at_step (s₀ := State.empty dom) hrk⟩
 

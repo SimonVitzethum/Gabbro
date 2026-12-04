@@ -175,11 +175,12 @@ def Step.untimed : Step → Step
   | .crypto c key nonce purpose algo _ => .crypto c key nonce purpose algo 0
   | .ctEq c a b _ => .ctEq c a b 0
   | .clockRead c _ => .clockRead c 0
+  | .tick c _ => .tick c 0
   | r => r
 
 /-- An event of a code run without durations and clock values. -/
 def CEv.untimed : CEv → CEv
-  | .act c r v => .act c (r.map Step.untimed) v
+  | .act c r v _ => .act c (r.map Step.untimed) v 0
   | e => e
 
 /-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
@@ -190,10 +191,10 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   Label := CEv
   step u e v := ∃ e', M.step p h u e' v ∧ e'.map CEv.untimed = e
   actor := fun _ e => match e with
-    | some (.act c _ _) => some c
+    | some (.act c ..) => some c
     | _ => none
   visible e := match e with
-    | some (.act _ _ v) => v
+    | some (.act _ _ v _) => v
     | some (.env _) => true
     | some (.spec ..) => false
     | some (.noise _ _) => true
@@ -224,7 +225,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ¬ DeterministicRuns (M.execsA p h) (M.decl p).outside) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
   ∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
-    M.step p h s e t ∧ CEv.emit e = some r' ∧ r'.ctorIdx = r.ctorIdx
+    M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx
 
 /-- The goal over the trusted base for the model `M`, under the one catalogue of rows. -/
 def GabbroGoal (M : CodeModel) : Prop :=

@@ -24,7 +24,7 @@ inductive ReachesBy {Sys Ev : Type} (step : Sys → Option Ev → Sys → Prop) 
       step s e t → ReachesBy step t es u → ReachesBy step s (e :: es) u
 
 /-- The reference run that a list of system events stands for: its visible events, in order. -/
-def emitted {Ev : Type} (emit : Option Ev → Option Step) (es : List (Option Ev)) : Run :=
-  es.filterMap emit
+def emitted {Ev : Type} (emit : Option Ev → List Step) (es : List (Option Ev)) : Run :=
+  es.flatMap emit
 
 end Gabbro.Core.Ref

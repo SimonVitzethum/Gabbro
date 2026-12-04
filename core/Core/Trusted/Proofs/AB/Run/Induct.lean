@@ -52,31 +52,41 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
     | @act c' i ro l _ _ hst' hend hins hx =>
       cases ro with
       | none =>
-        refine ih τ hτ hdrop hu ?_
-        by_cases hcc : c' = c
-        · subst hcc
-          exact simInv_silent hR hτ hu hend hins hx rfl (upd_self _ _ _) hinv
-        · exact simInv_same (u := u) rfl (upd_other _ _ (fun h => hcc h.symm)) hinv
-      | some r =>
-        obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
+        obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .tick c' _ :: emitted CEv.emit es)
         refine ih (τ + 1) hτl hdrop' ?_ ?_
-        · show Step.apply u.ref r = _
+        · show Step.apply u.ref (.tick c' _) = _
           rw [after_succ _ run hτl, hrun, hu]
         · by_cases hcc : c' = c
           · subst hcc
-            exact simInv_emit hR hτl hrun hu hst' hend hins hx rfl (upd_self _ _ _) hinv
-          · have hrc : r.ctx = c' := (exec_ctx hx).1
-            refine simInv_other (fun e' he' => ?_) (upd_other _ _ (fun h => hcc h.symm))
-              (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc)) hinv
-            have he : (readX dom run).event τ = some (readStep ((State.empty dom).after (run.take τ))
-                (readRun (State.empty dom) [] (run.take τ)) r) := by
-              show (readRun (State.empty dom) [] run)[τ]? = _
-              rw [readRun_get _ run τ hτl, hrun]
-            rw [he] at he'
-            have hf := allSteps_at hR.guar.faithful hτl
-            rw [hrun] at hf
+            exact simInv_silent hR hτl hrun hu hend hins hx rfl (upd_self _ _ _) hinv
+          · refine simInv_other (fun e' he' => ?_) (upd_other _ _ (fun h => hcc h.symm)) rfl hinv
+            rw [tick_at hτl hrun] at he'
             rw [← Option.some.inj he']
-            refine not_mine (by rw [readStep_ctx hf, hrc]; exact hcc) (readStep_noCrash (exec_progStep hx))
+            exact not_mine hcc rfl
+      | some r =>
+        obtain ⟨hτl, hrun, hdrop1⟩ := drop_cons (hdrop : run.drop τ = r :: .tick c' _ :: emitted CEv.emit es)
+        obtain ⟨hτl1, hrun1, hdrop'⟩ := drop_cons hdrop1
+        refine ih (τ + 1 + 1) hτl1 hdrop' ?_ ?_
+        · show Step.apply (Step.apply u.ref r) (.tick c' _) = _
+          rw [after_succ _ run hτl1, hrun1, after_succ _ run hτl, hrun, hu]
+        · by_cases hcc : c' = c
+          · subst hcc
+            exact simInv_emit hR hτl1 hrun hrun1 hu hst' hend hins hx rfl (upd_self _ _ _) hinv
+          · have hrc : r.ctx = c' := (exec_ctx hx).1
+            refine simInv_other2 (fun e' he' => ?_) (fun e' he' => ?_) (upd_other _ _ (fun h => hcc h.symm))
+              (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc)) hinv
+            · have he : (readX dom run).event τ = some (readStep ((State.empty dom).after (run.take τ))
+                  (readRun (State.empty dom) [] (run.take τ)) r) := by
+                show (readRun (State.empty dom) [] run)[τ]? = _
+                rw [readRun_get _ run τ hτl, hrun]
+              rw [he] at he'
+              have hf := allSteps_at hR.guar.faithful hτl
+              rw [hrun] at hf
+              rw [← Option.some.inj he']
+              exact not_mine (by rw [readStep_ctx hf, hrc]; exact hcc) (readStep_noCrash (exec_progStep hx))
+            · rw [tick_at hτl1 hrun1] at he'
+              rw [← Option.some.inj he']
+              exact not_mine hcc rfl
     | @env r _ ho =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
       refine ih (τ + 1) hτl hdrop' ?_ ?_

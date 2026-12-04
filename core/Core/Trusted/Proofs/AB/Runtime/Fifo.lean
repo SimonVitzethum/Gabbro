@@ -42,9 +42,10 @@ theorem ticketInv_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     refine ticketInv_step _ _ l (ih (by omega)) fun c rank hr => ?_
     have ho := allSteps_at horig hnl
     rw [hr] at ho
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
     · exact hp
     · exact ho.elim
+    · cases hTk
 
 /-- In a run of A, a context that started waiting for a lock before another acquires it before the other's
     next acquisition, unless a crash comes between. -/
@@ -96,10 +97,11 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         · exact Or.inr (he.trans hcur)
         · have ho := allSteps_at horig hk
           rw [hr] at ho
-          rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
+          rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
           · exact absurd ((hp : (stAt dom run (w₁ + 1 + d)).ticket c₁ l = none).symm.trans hcur)
               (fun h => by cases h)
           · exact ho.elim
+          · cases hTk
         · exact Or.inl ⟨w₁ + 1 + d, rank, by omega, by omega, by rw [List.getElem?_eq_getElem hk, hr]⟩
         · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₁ + 1 + d) (by omega) (by omega))
   -- every ticket `c₂` holds after its wait is at least its first one
@@ -131,11 +133,12 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   have hσ : t₁ < (stAt dom run a₂).serving l := by
     have ho := allSteps_at horig hlen
     rw [get_of_some ha₂ hlen] at ho
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
     · have hp' : (stAt dom run a₂).ticket c₂ l = some ((stAt dom run a₂).serving l) := hp
       have h1 := hB (a₂ - (w₂ + 1)) (by omega) _ (by rw [show w₂ + 1 + (a₂ - (w₂ + 1)) = a₂ by omega]; exact hp')
       omega
     · exact ho.elim
+    · cases hTk
   have hs1 : (stAt dom run (w₁ + 1)).serving l ≤ t₁ :=
     ((ticketInv_run horig l (w₁ + 1) (by omega)).2.1 c₁ t₁ hT1).1
   -- the served ticket passes the ticket of `c₁` at an acquisition
@@ -164,10 +167,11 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   have hck : (stAt dom run k).ticket c l = some t₁ := by
     have ho := allSteps_at horig hkl
     rw [get_of_some hkr hkl] at ho
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
     · have hp' : (stAt dom run k).ticket c l = some ((stAt dom run k).serving l) := hp
       rw [hp', hks]
     · exact ho.elim
+    · cases hTk
   rcases hA (k - (w₁ + 1)) (by omega) with ⟨a, r1, h1, h2, h3⟩ | hcur
   · exact ⟨a, r1, h1, by omega, h3⟩
   · rw [show w₁ + 1 + (k - (w₁ + 1)) = k by omega] at hcur

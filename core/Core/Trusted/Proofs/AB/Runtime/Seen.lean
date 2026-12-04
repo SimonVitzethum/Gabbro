@@ -20,11 +20,12 @@ open Gabbro.Core.Axiomatic
 /-- A plain read of a code run returns the current word. -/
 theorem read_value {decl : Decl} {hw : Hw} {s : State} {c : Ctx} {via : Cap} {ev : Event} {a : Option Msg}
     {d : Nat} (ho : Origin decl hw s (.access c via ev a d)) (hk : ev.kind = .read) : ev.value = s.word ev.loc := by
-  rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
+  rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
   · exact hp hk
   · obtain ⟨_, _, _, hkind, _⟩ := ho
     rw [hkind] at hk
     cases hk
+  · cases hTk
 
 theorem isSome_of_lt {evs : List Ev} {i : Nat} (h : i < evs.length) : (evs[i]?).isSome = true := by
   rw [List.getElem?_eq_getElem h]

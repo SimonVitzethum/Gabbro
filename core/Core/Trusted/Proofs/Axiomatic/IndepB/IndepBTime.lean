@@ -189,7 +189,7 @@ theorem xTime_rest :
   · exact ofList_budgetsMet _ 1 8
       (by intro e he
           rcases xTime_mem_cases he with rfl
-          exact le_rfl)
+          exact Nat.zero_le _)
       (by show (1:ℕ) ≤ 8; omega)
 
 /-- The time run violates constant time: its comparison does not take the declared duration. -/

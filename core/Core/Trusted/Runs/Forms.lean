@@ -81,7 +81,7 @@ def preState (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) : CSys :=
 def EffectsFaithful (step : CSys → Option CEv → CSys → Prop) (u₀ : CSys) (sites : List (List Effect))
     (siteOf : Nat → Option Nat) (isDevice : Ctx → Bool) : Prop :=
   (∀ s, s < sites.length → ∃ pc, siteOf pc = some s) ∧
-  ∀ tr, Trace step u₀ tr → ∀ k c r v, (tr[k]?).map Prod.fst = some (some (.act c r v)) →
+  ∀ tr, Trace step u₀ tr → ∀ k c r v d, (tr[k]?).map Prod.fst = some (some (.act c r v d)) →
     isDevice c = false →
     (∀ ef, r.bind Step.effect = some ef → ∃ s es, siteOf ((preState u₀ tr k).ctl c).pc = some s ∧
       sites[s]? = some es ∧ ef ∈ es) ∧

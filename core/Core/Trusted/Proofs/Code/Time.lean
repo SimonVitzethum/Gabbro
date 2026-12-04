@@ -6,7 +6,7 @@ public import Core.Trusted.Proofs.Code.Faithful
 /-
   Time isolation of the code machine, for every program. The duration of an instruction depends only on the
   state of its domain's timing cell, and only the instructions of that domain change that state; the elapsed
-  time of a domain grows only by the durations of its own steps; and the clock of a time-partitioned domain
+  time of a domain grows only by the ticks of its own instructions; and the clock of a time-partitioned domain
   shows exactly its elapsed time. So for a domain whose timing cell no other domain shares, nothing another
   domain or the outside does changes what the domain can observe of time. Where the hardware row shares a
   timing cell between domains, the other domain's instructions change the shared state and with it the
@@ -41,11 +41,7 @@ theorem exec_ctx {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
 theorem apply_elapsed_other (s : State) (r : Step) (d : Nat) (hc : r ≠ .crash) (h : s.dom r.ctx ≠ d) :
     (r.apply s).elapsed d = s.elapsed d := by
   cases r with
-  | alloc c _ _ _ _ _ dur _ _ => exact charge_other _ c dur d h
-  | free c _ dur => exact charge_other _ c dur d h
-  | access c _ _ _ dur => exact charge_other _ c dur d h
-  | crypto c _ _ _ _ dur => exact charge_other _ c dur d h
-  | ctEq c _ _ dur => exact charge_other _ c dur d h
+  | tick c dur => exact charge_other _ c dur d h
   | crash => exact absurd rfl hc
   | _ => rfl
 
@@ -57,19 +53,22 @@ theorem clock_isolated {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {r : 
   | clock _ _ hv => exact hv hiso
 
 /-- Time isolation: when the timing cell of domain `d` belongs to `d` alone and the outside does not share it,
-    a step of a context of another domain, a transient execution of such a context and every step of the
+    a step of a context of another domain that stays outside `d` (a context that switches into `d` charges
+    the switch to `d`), a transient execution of such a context and every step of the
     outside leave both the elapsed time of `d` and the state of its timing cell unchanged. -/
 theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv} {d : Nat}
     (h : CStep code decl hw u e t) (hpart : ∀ d', hw.timingCell d' = hw.timingCell d → d' = d)
-    (hother : ∀ c r v, e = some (.act c r v) → u.ref.dom c ≠ d)
+    (hother : ∀ c r v dur, e = some (.act c r v dur) → u.ref.dom c ≠ d ∧ t.ref.dom c ≠ d)
     (hspec : ∀ c pc n, e = some (.spec c pc n) → u.ref.dom c ≠ d)
     (hout : hw.outsideTouches (hw.timingCell d) = false) :
     t.ref.elapsed d = u.ref.elapsed d ∧ t.uarch (hw.timingCell d) = u.uarch (hw.timingCell d) := by
   cases h with
   | @act c i r l _ _ _ _ _ hx =>
-    have hd := hother c r _ rfl
+    obtain ⟨hd, hd'⟩ := hother c r _ _ rfl
     refine ⟨?_, ?_⟩
-    · cases r with
+    · show ((applyOpt u.ref r).charge c _).elapsed d = _
+      rw [charge_other (applyOpt u.ref r) c _ d hd']
+      cases r with
       | none => rfl
       | some r' =>
         obtain ⟨hctx, hcr⟩ := exec_ctx hx
@@ -91,14 +90,6 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
   | @env r _ ho =>
     refine ⟨?_, rfl⟩
     cases r with
-    | access c cap ev a dur =>
-      obtain ⟨_, _, _, _, _, _, _, _, hdur⟩ := ho
-      subst hdur
-      exact charge_zero _ c d
-    | alloc c base size label kind purpose dur layout exec =>
-      obtain ⟨_, hdur, _⟩ := ho
-      subst hdur
-      exact charge_zero _ c d
     | _ => first | rfl | exact ho.elim
   | glitch _ _ _ _ _ => exact ⟨rfl, rfl⟩
 

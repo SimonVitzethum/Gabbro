@@ -5,8 +5,8 @@ public import Core.Trusted.Proofs.AB.Inv.Domain
 /-
   B's `Thread` consumes a context's events from the first on; a run of A produces them one after another.
   `Upto` is the same derivation built forward along the indices of the run: silent steps at a point see the
-  context's next event from that point on, an event of the context is emitted, an answer arrives, or another
-  context acts, or a crash starts the context again from its entry. A context's events include every crash.
+  context's next event from that point on, an event of the context is emitted, the tick of its instruction
+  follows, an answer arrives, or another context acts, or a crash starts the context again from its entry. A context's events include every crash.
   After a stop only answers, crashes and other contexts follow (`Stopped`). Both convert into `Thread`.
 -/
 
@@ -145,11 +145,15 @@ theorem evsFrom_sorted (x : Execution) (c : Ctx) :
 inductive Upto (x : Execution) (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat)
     (glitches : Bool) (c : Ctx) (t₀ : TCtl) : Nat → TCtl → Prop where
   | start : Upto x code dur hashf glitches c t₀ 0 t₀
-  | silent {τ : Nat} {t t' : TCtl} {ins : Instr} : Upto x code dur hashf glitches c t₀ τ t → code.instr t.pc = some ins →
-      Silent x hashf c (nextIndex x (evsFrom x c τ)) t ins t' → Upto x code dur hashf glitches c t₀ τ t'
+  | silent {τ : Nat} {t t' : TCtl} {ins : Instr} (w : Nat) : Upto x code dur hashf glitches c t₀ τ t → t.owed = none →
+      code.instr t.pc = some ins → Silent x hashf c (nextIndex x (evsFrom x c τ)) t ins t' →
+      Upto x code dur hashf glitches c t₀ τ { t' with owed := some (dur ins w ⟨t.pc, t.reg, t.touchAddr ins⟩) }
   | emit {τ : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} (w : Nat) : Upto x code dur hashf glitches c t₀ τ t →
-      code.instr t.pc = some ins → Emits x (fun i => dur i w ⟨t.pc, t.reg, t.touchAddr i⟩) c τ t ins e t' → τ < x.size → x.event τ = some e →
-      e.ctx = c → Upto x code dur hashf glitches c t₀ (τ + 1) t'
+      t.owed = none → code.instr t.pc = some ins →
+      Emits x (fun i => dur i w ⟨t.pc, t.reg, t.touchAddr i⟩) c τ t ins e t' → τ < x.size → x.event τ = some e →
+      e.ctx = c → Upto x code dur hashf glitches c t₀ (τ + 1) { t' with owed := some (dur ins w ⟨t.pc, t.reg, t.touchAddr ins⟩) }
+  | tick {τ : Nat} {t : TCtl} {d : Nat} : Upto x code dur hashf glitches c t₀ τ t → t.owed = some d → τ < x.size →
+      x.event τ = some (.tick c d) → Upto x code dur hashf glitches c t₀ (τ + 1) { t with owed := none }
   | answer {τ : Nat} {t : TCtl} {m : Message} : Upto x code dur hashf glitches c t₀ τ t → τ < x.size →
       x.event τ = some (.recv c m) → Upto x code dur hashf glitches c t₀ (τ + 1) t
   | other {τ : Nat} {t : TCtl} : Upto x code dur hashf glitches c t₀ τ t → (∀ e, x.event τ = some e → ¬ Mine c e) →
@@ -176,12 +180,17 @@ theorem upto_thread {x : Execution} {code : Code} {dur : Instr → Nat → View 
     Thread x code dur hashf glitches c t (evsFrom x c τ) → Thread x code dur hashf glitches c t₀ (evsFrom x c 0) := by
   induction h with
   | start => exact id
-  | silent _ hins hs ih => exact fun ht => ih (Thread.silent hins hs ht)
-  | emit w _ hins hem hτ he hc ih =>
+  | silent w _ hown hins hs ih => exact fun ht => ih (Thread.silent w hown hins hs ht)
+  | emit w _ hown hins hem hτ he hc ih =>
     intro ht
     apply ih
     rw [evsFrom_mine hτ he hc]
-    exact Thread.emit w hins hem ht
+    exact Thread.emit w hown hins hem ht
+  | tick _ hown hτ he ih =>
+    intro ht
+    apply ih
+    rw [evsFrom_mine (c := c) hτ he rfl]
+    exact Thread.tick hown ht
   | answer _ hτ he ih =>
     intro ht
     apply ih

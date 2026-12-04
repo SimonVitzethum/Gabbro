@@ -85,7 +85,7 @@ theorem domainAt_plain {evs : List Ev} {dom0 : Ctx → Nat}
 
 /-- A run that takes a lock and then spends five time units holding it. -/
 def xHold : Execution :=
-  Execution.ofList [.lockAcquire 0 7 0, .alloc 0 0 1 0 0 0 .data 0 5 (fun _ => none)] (fun _ => 0)
+  Execution.ofList [.lockAcquire 0 7 0, .tick 0 5] (fun _ => 0)
 
 /-- B's hold-time limit can be violated. -/
 theorem holdWithin_refutable : ∃ x holdLimit, ¬ HoldWithin x holdLimit := by
@@ -94,12 +94,12 @@ theorem holdWithin_refutable : ∃ x holdLimit, ¬ HoldWithin x holdLimit := by
     intro k hk
     rw [List.mem_singleton] at hk
     subst hk
-    have hsw : ∀ k c d, ([Ev.lockAcquire 0 7 0, .alloc 0 0 1 0 0 0 .data 0 5 (fun _ => none)] : List Ev)[k]? ≠
+    have hsw : ∀ k c d, ([Ev.lockAcquire 0 7 0, .tick 0 5] : List Ev)[k]? ≠
         some (Ev.switchDomain c d) := fun k c d hk => by
       have hm := List.mem_of_getElem? hk
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
       rcases hm with h1 | h1 <;> cases h1
-    have hsp : ∀ k c0 c d, ([Ev.lockAcquire 0 7 0, .alloc 0 0 1 0 0 0 .data 0 5 (fun _ => none)] : List Ev)[k]? ≠
+    have hsp : ∀ k c0 c d, ([Ev.lockAcquire 0 7 0, .tick 0 5] : List Ev)[k]? ≠
         some (Ev.spawn c0 c d) := fun k c0 c d hk => by
       have hm := List.mem_of_getElem? hk
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm

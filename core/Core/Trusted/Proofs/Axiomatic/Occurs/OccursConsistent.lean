@@ -72,6 +72,7 @@ theorem occursTemporal : Temporal occursX := by
     | alloc _ _ _ _ _ _ _ _ _ => cases huses
     | fault _ _ => cases huses
     | lockWait _ _ => cases huses
+    | tick _ _ => cases huses
     | free cf hf df =>
       obtain ⟨h1, h2⟩ := huses
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree i cf hf df hev

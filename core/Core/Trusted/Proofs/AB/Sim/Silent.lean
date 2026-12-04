@@ -5,7 +5,7 @@ public import Core.Trusted.Proofs.AB.Sim.Base
 /-
   A step of a context of A that records nothing is a silent step of B with agreeing controls, given what B's
   `take` and `pick` need at the context's next event: the newest answer A finds is the newest receipt that
-  happens before that event, and every handle A holds is held there.
+  happens before that event, and the handles A holds, in A's order, are B's list of held handles there.
 -/
 
 @[expose] public section
@@ -30,7 +30,7 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Inst
     {evs : List Ev} {domB : Ctx → Nat} {τ n : Nat} {t : TCtl}
     (hx : Exec hw s c l d i none l') (hrel : CtlRel evs c τ l t)
     (htake : TakeFacts evs domB c τ n (newestReceived s c))
-    (hpick : ∀ cap ∈ s.held c, (Execution.ofList evs domB).Holds c (toHandle cap) n) :
+    (hpick : (Execution.ofList evs domB).heldList c n = (s.held c).map toHandle) :
     ∃ t', Silent (Execution.ofList evs domB) hw.hash c n t i t' ∧ CtlRel evs c τ l' t' := by
   cases hx with
   | const r v => exact ⟨_, Silent.const r v, (hrel.set r v 0).next⟩
@@ -53,10 +53,13 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Inst
         (fun j' msg' he hq' hb' hnc' => hmax j' msg' he (by rw [hrel.reg]; exact hq') hb' hnc'), ?_⟩
       exact hrel.take m (some m0) (some (j, toMessage m0)) (Or.inr ⟨m0, j, rfl, rfl, hj, hev, hnc⟩)
   | pick k i =>
-    cases hp : (s.held c)[l.reg i]? with
-    | none => exact ⟨_, Silent.pickNone k i, hrel.withCap k noCap⟩
-    | some cap =>
-      exact ⟨_, Silent.pick k i (toHandle cap) (hpick cap (List.mem_of_getElem? hp)), hrel.withCap k cap⟩
+    refine ⟨_, Silent.pick k i, ?_⟩
+    have hh : ((Execution.ofList evs domB).heldList c n)[t.reg i]?.getD noHandle =
+        toHandle (((s.held c)[l.reg i]?).getD noCap) := by
+      rw [hpick, ← hrel.reg, List.getElem?_map]
+      cases (s.held c)[l.reg i]? <;> rfl
+    rw [hh]
+    exact hrel.withCap k _
   | hash r a b =>
     refine ⟨_, Silent.hash r a b, ?_⟩
     rw [← hrel.reg, ← hrel.lab]

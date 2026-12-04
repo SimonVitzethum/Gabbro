@@ -27,6 +27,7 @@ def Ev.untimed : Ev → Ev
   | .grant c d h _ => .grant c d h none
   | .crypto c k n p _ _ => .crypto c k n p none 0
   | .ctEq c a b _ => .ctEq c a b 0
+  | .tick c _ => .tick c 0
   | e => e
 
 /-- `es` lists, in program order, the events of context `c` in `x` other than crashes, each read through

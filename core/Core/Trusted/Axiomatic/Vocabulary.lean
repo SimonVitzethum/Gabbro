@@ -40,7 +40,8 @@ structure Message where
   deriving DecidableEq
 
 /-- One event of a run. `auth` names the event (an index in the run) of the answer that authorises an
-    effect; `dur` is the duration charged to the domain of the acting context. -/
+    effect; `dur` is the duration of the instruction that made the event, which the tick after it charges
+    to the domain of the acting context. -/
 inductive Ev where
   /-- A cell `[base, base + size)` of generation `gen` is created for `owner`, with a label, a kind,
       (for keys) a purpose and the layout of its slots (for an offset, the type and width of the slot
@@ -107,6 +108,8 @@ inductive Ev where
   | fault (l v : Nat)
   /-- Context `c` starts waiting for lock `l`. -/
   | lockWait (c : Ctx) (l : Nat)
+  /-- An instruction of context `c` has taken `dur`: every instruction is followed by its tick. -/
+  | tick (c : Ctx) (dur : Nat)
 
 /-- The context that acts in an event. -/
 def Ev.ctx : Ev → Ctx
@@ -140,15 +143,12 @@ def Ev.ctx : Ev → Ctx
   | .share c .. => c
   | .fault .. => 0
   | .lockWait c .. => c
+  | .tick c .. => c
 
-/-- The duration an event charges to its context's domain; events without a duration charge nothing. -/
+/-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
+    the duration fields of other events record the duration of their instruction, which its tick charges. -/
 def Ev.duration : Ev → Nat
-  | .alloc _ _ _ _ _ _ _ _ d _ => d
-  | .free _ _ d => d
-  | .access _ _ _ d => d
-  | .crypto _ _ _ _ _ d => d
-  | .ctEq _ _ _ d => d
-  | .clause _ _ => 0
+  | .tick _ d => d
   | _ => 0
 
 end Gabbro.Core.Axiomatic

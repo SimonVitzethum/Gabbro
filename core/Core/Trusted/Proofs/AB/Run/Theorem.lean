@@ -30,11 +30,12 @@ theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     have ho := allSteps_at hR.origin hkl
     rw [List.getElem?_eq_getElem hkl] at hrk
     rw [Option.some.inj hrk] at ho
-    rcases ho with ⟨c', _, _, hout, hctx, _⟩ | ho
+    rcases ho with ⟨c', _, _, hout, hctx, _⟩ | ho | ⟨_, _, hTk, _⟩
     · have hcc : c = c' := hctx
       rw [← hcc, hc] at hout
       cases hout
     · exact (ho : False).elim
+    · cases hTk
 
 /-- The step at an index of an event of the reading has the context of the event. -/
 theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
@@ -68,9 +69,10 @@ theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   cases hr : run[i] with
   | fault l' v' =>
     rw [hr] at ho
-    rcases ho with ⟨_, _, _, _, _, _, hnf⟩ | ho
+    rcases ho with ⟨_, _, _, _, _, _, hnf⟩ | ho | ⟨_, _, hTk, _⟩
     · exact absurd rfl (hnf l' v')
     · exact ho
+    · cases hTk
   | _ => rw [hr] at he; cases he
 
 /-- A crash in the reading comes from a crash of the machine, which only hardware or a host that may stop
@@ -84,9 +86,10 @@ theorem reading_crashes {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   cases hr : run[i] with
   | crash =>
     rw [hr] at ho
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
     · exact hp.elim
     · exact ho
+    · cases hTk
   | _ => rw [hr] at he; cases he
 
 /-- Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B. -/
@@ -142,7 +145,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
     obtain ⟨hpl, hep⟩ := reading_at hpe
     have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc
     have ho := allSteps_at horig hpl
-    rcases ho with ⟨c', _, _, hout, hc', _⟩ | ho
+    rcases ho with ⟨c', _, _, hout, hc', _⟩ | ho | ⟨c'', _, hTk, _, hout''⟩
     · rw [hctx] at hc'
       rw [← hc', hc] at hout
       cases hout
@@ -214,5 +217,9 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
       | _ =>
         rw [hr] at ho
         exact (ho : False).elim
+    · rw [hTk] at hctx
+      have hcc : c'' = c := hctx
+      rw [hcc, hc] at hout''
+      cases hout''
 
 end Gabbro.Core.AB
