@@ -303,7 +303,24 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    in B orders the sequentially consistent accesses and the outside writes in one order (done).
    A crash restarts every context that had started, an over-approximation of a reboot: every guarantee
    then holds for more runs, not fewer.
-29. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
+29. **Every leg on A and on B.** The goal states every leg twice, once over A and once over B, so that an
+   error of either machine shows against the other; a leg on one side only is a finding. Done: the safety
+   legs pair up (memory safety with spatial, temporal, disjoint and typed memory; TOCTOU with `Current`;
+   leak freedom with `NoLeak`; confinement with `Confined`, `SharesConfined` and `SpawnOnce`; no downward
+   flow with `StoresWithinLabel`; answer provenance with `AskOnce`; lock discipline with `LockExclusive`;
+   bounds with `MemoryWithin` and `HoldWithin`; faithful events with `ReadsFromReal`). Over B: noninterference
+   in probability (`ProbNoninterferentB`, adversaries that pick the next execution and see of the program
+   only which context acts), the ideal run (`IdealB`: a state is the events so far, a step the next event of
+   an execution, visible as in A), portability on hardware of the same multi-copy atomicity, composition
+   (`ComposeB`: the executions of the programs tied by a delivery of linked sends, each end's view of a link
+   walks its session, and no group of contexts waiting on each other's programs is stuck), effects from
+   their sites (`Sites`: the controls a context comes to in an execution); over A: masked faults;
+   `NonVacuous` asks for refused programs against the ideal run and determinism over B too. Each new leg of B
+   is refuted (`LegsRefutableB`). Open: the timing cells in B. B keeps no state of the timing cells, so the
+   duration of an instruction may come from any state, and noninterference over B cannot see what
+   co-resident software probes; B gets the timing cells, transient execution and the outside's touches as
+   A has them, and `SecureA`'s probe of the shared cells its counterpart over B.
+30. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
    next, and the goal is proved for it as a whole, never for a fragment that is later widened:
    - *M₀.1 Syntax.* The abstract syntax of every form of `Ast/Inventory` (about 400 entries: existing,
      planned, low-level, further) as one inductive family, read by the grammar of `Text`; the declarations
@@ -342,7 +359,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
      base reads which forms occur and where (as it reads the header), assigns each lifetime, authority and
      synchronisation form its class of reference step, and the goal gains the leg that every execution of
      such a form emits a step of its class and every step of these classes comes from such a form (done:
-     `Runs/Forms`, `EffectsFaithful`, `CodeModel.siteOf`). The
+     `Runs/Forms`, `EffectsFaithful`, `CodeModel.siteOf`, and over B `Axiomatic/Sites`, `EffectsFaithfulB`). The
      elaboration stays the untrusted meaning of every other form; a form that hides an effect then breaks
      a leg instead of the programmer's expectation.
    Work order: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
