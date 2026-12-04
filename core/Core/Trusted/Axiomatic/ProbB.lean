@@ -5,6 +5,7 @@ public import Core.Trusted.Axiomatic.Behaviour
 public import Core.Trusted.Runs.Draws
 public import Core.Trusted.Decl
 public import Core.Trusted.Axiomatic.OfEvents
+public import Core.Trusted.Axiomatic.Bounds
 
 /-
   Probabilities over machine B. A run of B is a chain of executions of the program, each one event longer
@@ -148,5 +149,47 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) 
       ∀ (G : List (List (Option Ev) × List (Ctx × Nat × Nat × Nat)) → Nat) k,
         probB decl dom0 A (fun h => (lastExec dom0 (beforeHwB h)).answersAll ≤ b ∧
           (lastExec dom0 (beforeHwB h)).firstAnswer q = some (G ((beforeHwB h).map (viewB decl)))) k ≤ (p : ℚ) / r)
+
+open Classical in
+/-- What an adversary of B may decide from at level `ℓ` of the event it adds to `x`, as A's `pickOf`: of an
+    event of the program only its context, and of a fresh allocation its address and kind; every event of the
+    outside, with the payload of an answer and the value an outside party writes hidden unless its label (for
+    a write, the label of its cell) flows to `ℓ`; never the program's data. -/
+noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
+  | .recv c m => if Flows m.label ℓ then .recv c m else .recv c { m with payload := 0 }
+  | .crash => .crash
+  | .fault l v => .fault l v
+  | .access h e a d =>
+    if decl.outside e.ctx = true then
+      (if ∃ lb, x.CellLabel h lb ∧ Flows lb ℓ then .access h e a d else .access h { e with value := 0 } a d)
+    else .mark e.ctx 0
+  | .alloc c base size gen owner label kind purpose dur ly =>
+    if decl.outside c = true then .alloc c base size gen owner label kind purpose dur ly
+    else .alloc c base 0 0 0 0 kind 0 0 (fun _ => none)
+  | e => if decl.outside e.ctx = true then e else .mark e.ctx 0
+
+/-- The adversary decides at level `ℓ` from what the observer sees (`obs`): on chains it reaches with the
+    same observation, the events it adds look the same at `ℓ`. -/
+def AdversaryB.BlindAt {Obs : Type} (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat) (obs : List Execution → Obs)
+    (A : AdversaryB) : Prop :=
+  ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A h' → obs h = obs h' →
+    (newEvent dom0 h (A h)).map (pickB decl ℓ (A h)) = (newEvent dom0 h' (A h')).map (pickB decl ℓ (A h'))
+
+/-- Two adversaries add events that look the same at `ℓ` on chains they reach with the same observation:
+    they differ only in secret payloads. -/
+def AdversaryB.SameLow {Obs : Type} (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat) (obs : List Execution → Obs)
+    (A A' : AdversaryB) : Prop :=
+  ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A' h' → obs h = obs h' →
+    (newEvent dom0 h (A h)).map (pickB decl ℓ (A h)) = (newEvent dom0 h' (A' h')).map (pickB decl ℓ (A' h'))
+
+/-- Noninterference in probability over the executions `E` of B at level `ℓ` for the observation `obs` of a
+    chain, as over machine A: any two valid adversaries that decide from what the observer sees and add the
+    same events at `ℓ` on what it sees give every set of observations the same probability after every
+    number of steps. -/
+def ProbNoninterferentB {Obs : Type} (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat)
+    (obs : List Execution → Obs) : Prop :=
+  ∀ A A' : AdversaryB, A.Valid E decl dom0 → A'.Valid E decl dom0 → A.BlindAt decl dom0 ℓ obs →
+    A'.BlindAt decl dom0 ℓ obs → A.SameLow decl dom0 ℓ obs A' →
+    ∀ k (T : Obs → Prop), probB decl dom0 A (fun h => T (obs h)) k = probB decl dom0 A' (fun h => T (obs h)) k
 
 end Gabbro.Core.Axiomatic

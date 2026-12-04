@@ -1,0 +1,124 @@
+module
+
+public import Core.Trusted.Axiomatic.Sites
+public import Core.Trusted.Axiomatic.Liveness
+public import Core.Trusted.Runs.Compose
+
+/-
+  Programs running together over links, each as an execution of B, without machine A. The executions of the
+  programs are tied by a delivery: a send on a linked channel arrives, if at all, as an answer of the wire's
+  question at the wire's context, with the message's label and payload, the sends of one program over one
+  wire in the order sent, each at most once; and every answer on a question a link feeds is such an arrival,
+  so a link is authentic while every other message of the outside stays free. Each end of a link sees the
+  link as its sends on it and the arrivals over it, in the order of its own events, up to its first crash,
+  its first send that has not arrived, and the first arrival of a message its peer sent after a crash of the
+  peer. Each end's view walks the session of the link; and, when the links go up a ranking of the programs,
+  no group of contexts, each waiting for a linked message from the program of another member, is stuck: the
+  executions extend, every send arriving and nothing crashing, until a member advances.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- The wire of program `k` on channel `ch`, if the channel is linked. -/
+def wireOf (w : Wiring) (k ch : Nat) : Option Wire :=
+  (w.out k).find? fun x => x.channel == ch
+
+/-- The wire over which event `i` of program `k` sends, if it is a send on a linked channel. -/
+def sendWire (w : Wiring) (xs : Nat → Execution) (k i : Nat) : Option Wire :=
+  match (xs k).event i with
+  | some (.send _ _ ch _ _) => wireOf w k ch
+  | _ => none
+
+/-- The executions `xs` of `n` programs run together over the links `w`, the linked send at event `i` of
+    program `k` arriving at event `dlv k i` of the program its wire leads to: each is an execution of its
+    program (`E k`); a send arrives as an answer of its wire's question at its wire's context with its label
+    and payload; two sends of one program over one wire arrive in the order sent; an arrival is the arrival
+    of one send; and every answer on a question that a link feeds is an arrival. -/
+def SysExecB (E : Nat → Execution → Prop) (n : Nat) (w : Wiring) (xs : Nat → Execution)
+    (dlv : Nat → Nat → Option Nat) : Prop :=
+  (∀ k, k < n → E k (xs k)) ∧
+  (∀ k i j, dlv k i = some j → k < n ∧ ∃ c m ch r a x, (xs k).event i = some (.send c m ch r a) ∧
+    wireOf w k ch = some x ∧ (xs x.prog).event j = some (.recv x.to { m with qid := x.qid })) ∧
+  (∀ k i i' j j', dlv k i = some j → dlv k i' = some j' → sendWire w xs k i = sendWire w xs k i' → i < i' →
+    j < j') ∧
+  (∀ k k' i i' j, dlv k i = some j → dlv k' i' = some j →
+    (sendWire w xs k i).map Wire.prog = (sendWire w xs k' i').map Wire.prog → k = k' ∧ i = i') ∧
+  ∀ j idx c m, j < n → (xs j).event idx = some (.recv c m) → (∃ k', w.Feeds k' j c m.qid) →
+    ∃ k i, dlv k i = some idx ∧ (sendWire w xs k i).map Wire.prog = some j
+
+/-- The question of the send at event `i` of `x`, if it sends on channel `ch`. -/
+def sentQid (x : Execution) (ch i : Nat) : Option Nat :=
+  match x.event i with
+  | some (.send _ m ch' _ _) => if ch' = ch then some m.qid else none
+  | _ => none
+
+/-- The event of program `peer` whose send on `ch` arrives at event `i`, if any. -/
+def arrivalFrom (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (peer ch i : Nat) : Option Nat :=
+  (List.range (xs peer).size).find? fun i' => dlv peer i' == some i && (sentQid (xs peer) ch i').isSome
+
+/-- The two ends of link `l` as program `k` sees them: its direction, its channel, its peer and the peer's
+    channel. -/
+def linkSide (l : Link) (k : Nat) : Bool × Nat × Nat × Nat :=
+  if k = l.a then (false, l.ch₁, l.b, l.ch₂) else (true, l.ch₂, l.a, l.ch₁)
+
+/-- The session step event `i` of program `k` makes on link `l` as `k` sees it: a send on its channel in its
+    direction, an arrival of the peer's send in the other, each with the question its sender gave. -/
+def endStep (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k i : Nat) :
+    Option (Bool × Nat) :=
+  match linkSide l k with
+  | (dir, mine, peer, peerCh) =>
+    match sentQid (xs k) mine i with
+    | some q => some (dir, q)
+    | none => ((arrivalFrom xs dlv peer peerCh i).bind (sentQid (xs peer) peerCh)).map fun q => (!dir, q)
+
+/-- Event `i` of program `k` ends what `k` sees of link `l` intact: a crash of `k`, a send of `k` on the link
+    that has not arrived, or the arrival of a message the peer sent after a crash of the peer. -/
+def endBreaks (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k i : Nat) : Bool :=
+  match linkSide l k with
+  | (_, mine, peer, peerCh) =>
+    (match (xs k).event i with
+      | some .crash => true
+      | _ => false) ||
+    ((sentQid (xs k) mine i).isSome && (dlv k i).isNone) ||
+    match arrivalFrom xs dlv peer peerCh i with
+    | some i' => (List.range i').any fun j => match (xs peer).event j with
+      | some .crash => true
+      | _ => false
+    | none => false
+
+/-- The session steps program `k` sees on link `l`, in the order of its events, while the link is intact. -/
+def endView (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k : Nat) : List (Bool × Nat) :=
+  ((List.range (xs k).size).takeWhile fun i => !endBreaks l xs dlv k i).filterMap (endStep l xs dlv k)
+
+/-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has come to
+    a take of a question that a link from `k'` feeds and that no answer since the last crash answers. -/
+def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c : Ctx) : Prop :=
+  ∃ evs u m q, x.EventsOf c evs ∧ Visits x code hw.dur hw.hash hw.cpuFaults c (TCtl.init code c) evs u [] ∧
+    u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ w.Feeds k' k c (u.reg q) ∧
+    ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → ∃ i, x.event i = some .crash ∧ Hb x j i
+
+/-- Nothing of the system executions `xs` is broken: no program crashes and every linked send arrived. -/
+def SysIntactB (w : Wiring) (n : Nat) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) : Prop :=
+  ∀ k i, k < n → (xs k).event i ≠ some .crash ∧ ((sendWire w xs k i).isSome → (dlv k i).isSome)
+
+/-- A system of `n` programs over links whose sessions they declare, in B: in every system execution, each
+    end of every link sees the link walk its session; and, when the links go up a ranking of the programs, for
+    every system execution in which nothing is broken and every member of a group of contexts waits for a
+    linked message from the program of another member, the executions extend, each program's own, with every
+    earlier arrival kept, nothing crashing and every send arriving, until a member advances. -/
+def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw)
+    (n : Nat) (w : Wiring) : Prop :=
+  ∀ xs dlv, SysExecB E n w xs dlv →
+    (∀ l ∈ w, ∀ q ts, (decls l.a).session l.ch₁ = some (q, false, ts) →
+      walksSession ts 0 (endView l xs dlv l.a) = true ∧ walksSession ts 0 (endView l xs dlv l.b) = true) ∧
+    (w.Ranked → SysIntactB w n xs dlv → ∀ g : List (Nat × Ctx), g ≠ [] →
+      (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs p.1) p.2) →
+      ∃ ys dlv', SysExecB E n w ys dlv' ∧ SysIntactB w n ys dlv' ∧ (∀ k, k < n → (xs k).Extends (ys k)) ∧
+        (∀ k i j, dlv k i = some j → dlv' k i = some j) ∧
+        ∃ p ∈ g, ∃ i, (xs p.1).size ≤ i ∧ (ys p.1).AdvancesIn p.2 i)
+
+end Gabbro.Core.Axiomatic

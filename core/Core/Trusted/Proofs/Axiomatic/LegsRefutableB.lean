@@ -1,0 +1,219 @@
+module
+
+public import Core.Trusted.Axiomatic.Sites
+public import Core.Trusted.Axiomatic.ComposeB
+public import Core.Trusted.Axiomatic.IdealB
+public import Core.Trusted.Axiomatic.OfEvents
+public import Core.Trusted.Proofs.Code.ProbRefutable
+public import Core.Trusted.Proofs.Ideal.IdealSound
+
+/-
+  The legs that machine B states as machine A does are not degenerate: an instruction without an effect at
+  an address mapped to a site of an effect breaks the faithfulness of effects in B, and a message that a
+  linked program sends against the session of its link breaks the composition in B.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- Code whose only instruction, at the entry of every context, sets a register: no effect. -/
+def constCode : Code := { instr := fun pc => if pc = 0 then some (.const 0 0) else none, entry := fun _ => 0 }
+
+/-- The execution without events. -/
+def emptyExec : Execution := Execution.ofList [] fun _ => 0
+
+theorem emptyExec_eventsOf (c : Ctx) : emptyExec.EventsOf c [] := by
+  refine ⟨fun i e hi _ => ?_, (fun p hp => nomatch hp), List.Pairwise.nil⟩
+  change ([] : List Ev)[i]? = some e at hi
+  rw [List.getElem?_nil] at hi
+  cases hi
+
+/-- An instruction without an effect at an address mapped to a site of allocations breaks the faithfulness
+    of effects in B. -/
+theorem effectsFaithfulB_refutable :
+    ¬ EffectsFaithfulB (fun x => x = emptyExec) constCode (fun _ _ _ => 1) (fun a b => a + b) false
+      (fun _ => false) [[.alloc]] (fun _ => some 0) (fun _ => false) := by
+  intro h
+  have hv : Visits emptyExec constCode (fun _ _ _ => 1) (fun a b => a + b) false 0 (TCtl.init constCode 0) []
+      (TCtl.init constCode 0) [] := .here (.done _)
+  have h2 := (h.2 emptyExec rfl 0 [] _ [] (.const 0 0) rfl rfl (Or.inl rfl) (emptyExec_eventsOf 0) hv rfl rfl).2
+  exact (h2 0 [.alloc] rfl rfl).2.1 _ (Silent.const 0 0)
+
+/-- One link from program `0`, sending on channel `7` to context `0` of program `1` as question `4`, and
+    back on channel `8` to context `0` of program `0` as question `3`. -/
+def oneLink : Link := ⟨0, 1, 7, 0, 3, 8, 0, 4⟩
+
+/-- Program `0` sends one message of question `1` on the link; program `1` receives it. -/
+def linkedExecs (k : Nat) : Execution :=
+  if k = 0 then Execution.ofList [.send 0 ⟨1, 0, 0⟩ 7 false none] fun _ => 0
+  else Execution.ofList [.recv 0 ⟨4, 0, 0⟩] fun _ => 0
+
+/-- The send of program `0` arrives as the first event of program `1`. -/
+def linkedDlv (k i : Nat) : Option Nat := if k = 0 ∧ i = 0 then some 0 else none
+
+/-- Declarations whose session on channel `7` allows only question `0` from its start. -/
+def sessionDecl : Decl := { probDecl [] with session := fun ch => if ch = 7 then some (3, false, [(0, false, 0, 1)]) else none }
+
+theorem linkedDlv_eq {k i j : Nat} (h : linkedDlv k i = some j) : k = 0 ∧ i = 0 ∧ j = 0 := by
+  unfold linkedDlv at h
+  split at h
+  · rename_i hk
+    cases h
+    exact ⟨hk.1, hk.2, rfl⟩
+  · cases h
+
+theorem linked_sysExec : SysExecB (fun k x => x = linkedExecs k) 2 [oneLink] linkedExecs linkedDlv := by
+  refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi => ?_, fun k k' i i' j h h' _ => ?_,
+    fun j idx c m hj he _ => ?_⟩
+  · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
+    exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl, rfl⟩
+  · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
+    obtain ⟨_, rfl, rfl⟩ := linkedDlv_eq h'
+    exact absurd hi (Nat.lt_irrefl 0)
+  · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
+    obtain ⟨rfl, rfl, _⟩ := linkedDlv_eq h'
+    exact ⟨rfl, rfl⟩
+  · match j, idx, hj, he with
+    | 0, i, _, he =>
+      exfalso
+      cases i with
+      | zero => cases he
+      | succ i =>
+        change [Ev.send 0 ⟨1, 0, 0⟩ 7 false none][i + 1]? = _ at he
+        rw [List.getElem?_cons_succ, List.getElem?_nil] at he
+        cases he
+    | 1, 0, _, _ => exact ⟨0, 0, rfl, rfl⟩
+    | 1, i + 1, _, he =>
+      exfalso
+      change [Ev.recv 0 ⟨4, 0, 0⟩][i + 1]? = _ at he
+      rw [List.getElem?_cons_succ, List.getElem?_nil] at he
+      cases he
+    | j + 2, _, hj, _ => omega
+
+/-- A message sent on a link against the session of the link breaks the composition in B. -/
+theorem systemKeptB_refutable :
+    ¬ SystemKeptB (fun k x => x = linkedExecs k) (fun _ => constCode) (fun _ => sessionDecl) (fun _ => plainHw) 2
+      [oneLink] := by
+  intro h
+  have hw := ((h linkedExecs linkedDlv linked_sysExec).1 oneLink (List.mem_singleton_self _) 3 [(0, false, 0, 1)]
+    rfl).1
+  have hf : walksSession [(0, false, 0, 1)] 0 (endView oneLink linkedExecs linkedDlv oneLink.a) = false := rfl
+  rw [hf] at hw
+  cases hw
+
+/-- A private allocation of context `0`. -/
+def privA : Ev := .alloc 0 0 1 0 0 0 (cellKindOf 0) 0 0 fun _ => none
+
+/-- A second private allocation of context `0`. -/
+def privB : Ev := .alloc 0 1 1 0 0 0 (cellKindOf 0) 0 0 fun _ => none
+
+/-- A send of context `1`, which the outside sees. -/
+def sendV : Ev := .send 1 ⟨0, 0, 0⟩ 0 false none
+
+/-- Two executions: context `0` allocates, then context `1` sends, or context `0` allocates again. -/
+def twoExecs (x : Execution) : Prop :=
+  x = Execution.ofList [privA, sendV] (fun _ => 0) ∨ x = Execution.ofList [privA, privB] (fun _ => 0)
+
+/-- The machine of the two executions. -/
+def twoImpl : IdealRun.Impl := implB twoExecs fun _ => false
+
+/-- The label of the event `e` after the events `evs`. -/
+def twoLabel (evs : List Ev) (e : Ev) : Option (Ev × Bool) :=
+  some (e.untimed, e.ofEnv (fun _ => false) || visibleAfter evs e)
+
+theorem two_step0 {l : Option twoImpl.Label} {u : twoImpl.State} (h : twoImpl.step [] l u) :
+    u = [privA] ∧ l = twoLabel [] privA := by
+  obtain ⟨e, x, hx, hs, rfl, rfl⟩ := h
+  have h0 := hs.2 0 (Nat.zero_lt_one : 0 < 1)
+  rcases hx with rfl | rfl
+  all_goals
+    have he : privA = e := Option.some.inj h0
+    subst he
+    exact ⟨rfl, rfl⟩
+
+theorem two_step1 {l : Option twoImpl.Label} {u : twoImpl.State} (h : twoImpl.step [privA] l u) :
+    (u = [privA, sendV] ∧ l = twoLabel [privA] sendV) ∨ (u = [privA, privB] ∧ l = twoLabel [privA] privB) := by
+  obtain ⟨e, x, hx, hs, rfl, rfl⟩ := h
+  have h1 := hs.2 1 (Nat.lt_succ_self 1 : 1 < 2)
+  rcases hx with rfl | rfl
+  · have he : sendV = e := Option.some.inj h1
+    subst he
+    exact Or.inl ⟨rfl, rfl⟩
+  · have he : privB = e := Option.some.inj h1
+    subst he
+    exact Or.inr ⟨rfl, rfl⟩
+
+theorem two_step2 {evs : List Ev} {l : Option twoImpl.Label} {u : twoImpl.State} (hl : evs.length = 2)
+    (h : twoImpl.step evs l u) : False := by
+  obtain ⟨e, x, hx, hs, _, _⟩ := h
+  have h1 := hs.1
+  rw [List.length_append, hl] at h1
+  rcases hx with rfl | rfl
+  all_goals
+    change 3 ≤ 2 at h1
+    omega
+
+/-- No ideal run starts from `[privA, privB]`'s end with a visible label. -/
+theorem two_irun2 {evs : List Ev} {os : List (Option twoImpl.Label)} {t : twoImpl.State} (hl : evs.length = 2)
+    (h : IdealRun.IRun twoImpl evs os t) : os = [] := by
+  rcases IdealRun.IRun.inv h with ⟨rfl, _⟩ | ⟨u, o, os', _, hs, _⟩
+  · rfl
+  · exfalso
+    rcases IdealRun.IStep.inv hs with ⟨c, ls, _, hp, hne, _, _⟩ | ⟨l, _, hst, _, _⟩
+    · rcases IdealRun.Path.inv hp with ⟨rfl, _⟩ | ⟨l, u', ms, _, hst, _, _⟩
+      · exact hne rfl
+      · exact two_step2 hl hst
+    · exact two_step2 hl hst
+
+/-- The ideal run of B is not degenerate: context `0` takes a private step after which it may step
+    privately again, so its unit cannot stop for the visible step of context `1` that the run takes there. -/
+theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
+  intro h
+  have hp : IdealRun.Path twoImpl (fun _ l => ¬ twoImpl.error l) [] [twoLabel [] privA, twoLabel [privA] sendV]
+      [privA, sendV] :=
+    .cons ⟨privA, _, Or.inl rfl, ⟨Nat.le_succ 1, fun i hi => by
+        cases i with
+        | zero => rfl
+        | succ i =>
+          change i + 1 < 1 at hi
+          omega⟩, rfl, rfl⟩ (fun h => h)
+      (.cons ⟨sendV, _, Or.inl rfl, ⟨Nat.le_refl 2, fun i hi => rfl⟩, rfl, rfl⟩ (fun h => h) (.nil _))
+  obtain ⟨t', hr⟩ := h _ _ hp fun c l u hs _ => (two_step2 rfl hs).elim
+  have hfilt : List.filter twoImpl.visible [twoLabel [] privA, twoLabel [privA] sendV] =
+      [twoLabel [privA] sendV] := rfl
+  rw [hfilt] at hr
+  rcases IdealRun.IRun.inv hr with ⟨hc, _⟩ | ⟨u, o, os, ho, hs, hr'⟩
+  · cases hc
+  · rcases IdealRun.IStep.inv hs with ⟨c, ls, rfl, hp, hne, _, hdone⟩ | ⟨l, rfl, hst, hact, _⟩
+    · rcases IdealRun.Path.inv hp with ⟨rfl, _⟩ | ⟨l, u1, ms, rfl, hst, hP, hp'⟩
+      · exact hne rfl
+      · obtain ⟨rfl, rfl⟩ := two_step0 hst
+        have hc : c = 0 := by
+          have := hP.1
+          change some 0 = some c at this
+          exact (Option.some.inj this).symm
+        subst hc
+        rcases IdealRun.Path.inv hp' with ⟨rfl, rfl⟩ | ⟨l2, u2, ms2, rfl, hst', hP', hp''⟩
+        · have := hdone _ _ (⟨privB, _, Or.inr rfl, ⟨Nat.le_refl 2, fun i hi => rfl⟩, rfl, rfl⟩ :
+            twoImpl.step [privA] (twoLabel [privA] privB) [privA, privB]) rfl
+          change false = true at this
+          cases this
+        · rcases two_step1 hst' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+          · have h1 := hP'.1
+            change some 1 = some 0 at h1
+            cases h1
+          · rcases IdealRun.Path.inv hp'' with ⟨rfl, rfl⟩ | ⟨l3, u3, ms3, rfl, hst'', _, _⟩
+            · have hos := two_irun2 rfl hr'
+              subst hos
+              have hf : List.filter twoImpl.visible [twoLabel [] privA, twoLabel [privA] privB] ++ [] = [] := rfl
+              rw [hf] at ho
+              cases ho
+            · exact two_step2 rfl hst''
+    · obtain ⟨rfl, rfl⟩ := two_step0 hst
+      change some 0 = none at hact
+      cases hact
+
+end Gabbro.Core.Axiomatic

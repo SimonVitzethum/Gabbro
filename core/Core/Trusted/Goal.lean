@@ -19,6 +19,9 @@ public import Core.Trusted.Runs.Forms
 public import Core.Trusted.Axiomatic.Reach
 public import Core.Trusted.Axiomatic.ProbB
 public import Core.Trusted.Properties2
+public import Core.Trusted.Axiomatic.Sites
+public import Core.Trusted.Axiomatic.ComposeB
+public import Core.Trusted.Axiomatic.IdealB
 
 /-
   The goal over the trusted base. The model is the language: the code each program text elaborates to and
@@ -26,7 +29,8 @@ public import Core.Trusted.Properties2
   not computed). The declarations, starting domains, releases and selected rows of the catalogue are read
   from the program text by the trusted base (`DeclText`), and every accepted program declares only in the
   listed forms. The language runs on both base machines itself: machine A executes the code operationally,
-  machine B executes the same code as a set of event graphs, without A. The goal says, for every accepted
+  machine B executes the same code as a set of event graphs, without A. Every leg is stated twice, once
+  over A and once over B, so that an error in either machine shows against the other. The goal says, for every accepted
   program and every hardware choice the selected rows of the one catalogue (`catalogue`) admit: every run of A
   satisfies every guarantee of A and releases only where it declares; every run of A, read event by event,
   is an execution in B; every execution in B satisfies every guarantee of B, the declared memory limits,
@@ -34,26 +38,29 @@ public import Core.Trusted.Properties2
   shares, the hold limits, the declared releases and typed memory; at every observer level, the runs of A and the
   executions of B are noninterferent: what the outside parties up to that level see, and when they see it
   (every domain delays every other unless time-partitioned), and in A also what co-resident software probes
-  of the timing cells it shares, could have happened with every secret input zero, and in A every set of such
-  observations is as likely whatever the secrets, under every scheduler and outside that decide from what
-  the observer sees; the program refines its ideal run, in which every
-  private stretch of a context runs as one indivisible unit; on every infinite run of A on which hardware
+  of the timing cells it shares, could have happened with every secret input zero, and over A and over B every
+  set of such observations is as likely whatever the secrets, under every scheduler and outside that decide
+  from what the observer sees; the program refines its ideal run, in which every private stretch of a
+  context runs as one indivisible unit, over A and over B (`IdealB`); on every infinite run of A on which hardware
   and host are fair, every started context of the program that has not ended advances again (a synchronising
   step, or waiting for the outside), unless the hardware or the host crashes the machine; every execution of B in which a
   context has acted and not ended extends without a crash to one in which it acts again; a program whose
   atomics are sequentially consistent and that reads no clock behaves in B as in A when the outside writes no
   memory (sequential consistency); a program that reads no clock behaves the same on every hardware choice
-  of the same confinement, hash and kinds of faults (only durations differ); and a program that declares
-  itself deterministic sends the same messages for the same answers; and under every adversary, with the
+  of the same confinement, hash and kinds of faults (only durations differ), in A and, on hardware of the
+  same multi-copy atomicity, in B; and a program that declares itself deterministic sends the same messages
+  for the same answers, in A and in B; and under every adversary, with the
   answers to declared random questions drawn by their declared weights, every declared bound on ending, on
   almost-sure ending and on the expected number of steps holds, and every declared private source is
   differentially private with its declared factor, over A (`Prob`) and over B (`ProbB`); and every context of a
   domain with a declared share advances within its share of rounds of a scheduler that is fair with a bound;
   and accepted programs linked by sessions they declare dually, running together, keep every session and
-  never wait for each other in a cycle for ever (`Compose`). The observers of noninterference are the
+  never wait for each other in a cycle for ever, over A (`Compose`) and over B (`ComposeB`); every effect of
+  a run comes from a site of the text that names it, over A (`Forms`) and over B (`Sites`); and a program that
+  declares how many faults of the memory it masks masks them, in A and in B. The observers of noninterference are the
   outside parties and the program's domains up to the observer's level. The model is not degenerate (`NonVacuous`): the guarantees of A and of B,
-  noninterference over A and over B, refinement of the ideal run, progress over A and B, sequential
-  consistency and determinism are each broken by some refused program; for the other legs
+  noninterference over A and over B, refinement of the ideal run over A and over B, progress over A and B, sequential
+  consistency and determinism over A and over B are each broken by some refused program; for the other legs
   (probabilities, shares, composition, effects and faults) this statement claims no refusing program. The selected rows and the fairness of hardware and host are the only assumptions; the outside is
   free in both machines.
 -/
@@ -141,6 +148,13 @@ noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : 
   ((M.readOf p tr).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
       (M.decl p).level h.isolated ℓ, sharedSeen h tr)
 
+/-- What the observer at level `ℓ` sees of a chain of executions of B of program `p`: the timed observations
+    of the execution it has reached. -/
+noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (hs : List Execution) :
+    List (Obs × Nat) :=
+  (lastExec (M.initDom p) hs).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+    (M.decl p).level h.isolated ℓ
+
 /-- The guarantees of the run of A of program `p` that takes the events `es`: every guarantee of A, and
     every release is declared, and the messages sent on every channel follow its declared protocol. -/
 def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) : Prop :=
@@ -204,7 +218,8 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
 
 /-- The model is not degenerate: accepted programs exist; for each of these legs a refused program exists
     that breaks it: a guarantee of A, a guarantee of B, noninterference over A and over B, refinement of the
-    ideal run, progress on a fair run of A, progress in B, sequential consistency and determinism; the
+    ideal run over A and over B, progress on a fair run of A, progress in B, sequential consistency, and
+    determinism over A and over B; the
     selected rows of every accepted program can hold; and every kind of reference step is taken in some run
     of an accepted program. -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
@@ -215,6 +230,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ IdealRun.RefinesIdeal (implB (M.execsB p h) (M.decl p).outside) []) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
     ¬ M.Progresses p state label) ∧
@@ -223,6 +239,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ∃ x, M.execsB p h x ∧ x.NoOutsideWrites (M.decl p).outside ∧ ∀ y, M.execsA p h y → ¬ SameThreads Ev.untimed x y) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
     ¬ DeterministicRuns (M.execsA p h) (M.decl p).outside) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
+    ¬ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
   ∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
     M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx
@@ -236,8 +254,10 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsB p h x → M.BGuarantees p x) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ (M.execsB p h) ∧
-    ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
+    ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
+    ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ)) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p) ∧
+    IdealRun.RefinesIdeal (implB (M.execsB p h) (M.decl p).outside) []) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
@@ -246,7 +266,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
       ∃ y, M.execsA p h y ∧ SameThreads Ev.untimed x y) ∧
   (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash →
-    h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → Code.ClockFree (M.code p) → ∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
+    h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → Code.ClockFree (M.code p) →
+    (∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
+    (h.mca = h'.mca → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
@@ -258,11 +280,15 @@ def GabbroGoal (M : CodeModel) : Prop :=
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
     SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
-      (fun k => M.init (ps.getD k ""))) ∧
+      (fun k => M.init (ps.getD k "")) ∧
+    SystemKeptB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k ""))
+      (fun k => M.decl (ps.getD k "")) hs ps.length w) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
     EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p)
-      (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
+      (fun c => (devicesOfText p).any fun dv => dv.2.1 == c) ∧
+    EffectsFaithfulB (M.execsB p h) (M.code p) h.dur h.hash h.cpuFaults (M.decl p).outside (sitesOf p)
+      (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
-    FaultsMasked (M.execsB p h) k pt)
+    FaultsMasked (M.execsA p h) k pt ∧ FaultsMasked (M.execsB p h) k pt)
 
 end Gabbro.Core.Goal
