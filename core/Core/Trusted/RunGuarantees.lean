@@ -6,12 +6,82 @@ public import Core.Trusted.Properties2
 /-
   The named guarantees of a whole run of the reference machine (`RunGuarantees`), which the goal states of
   every run of machine A of every accepted program. Race freedom in A orders the steps of a run by every
-  synchronisation B knows (`StepHb`).
+  synchronisation B knows (`StepHb`); the durable contents a crash may fall back to are read with it as well
+  (`DurableImageStep`), so every order of the run's unordered steps is covered.
 -/
 
 @[expose] public section
 
 namespace Gabbro.Core.Ref
+
+/-- The step writes the word `l`. -/
+def Step.writesWord (l : Loc) : Step → Prop
+  | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
+  | _ => False
+
+/-- In the state `s` before it, the step sets the word `l` in memory and durable contents at once: an
+    allocation or erasure of a cell covering it, or a fault of it. -/
+def Step.setsWord (s : State) (l : Loc) : Step → Prop
+  | .alloc _ base size .. => base ≤ l ∧ l < base + size
+  | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
+  | .fault l' _ => l' = l
+  | _ => False
+
+/-- In the state `s` before it, the step makes the word `l` durable: a persist of a cell covering it. -/
+def Step.persistsWord (s : State) (l : Loc) : Step → Prop
+  | .persist _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
+  | _ => False
+
+/-- The value the step gives the word it updates. -/
+def Step.updateValue : Step → Nat → Prop
+  | .access _ _ ev _ _, v => ev.value = v
+  | .alloc .., v => v = 0
+  | .erase .., v => v = 0
+  | .fault _ v', v => v' = v
+  | _, _ => False
+
+section
+variable (init : State) (run : Run)
+
+/-- Step `u` updates the word `l`. -/
+def UpdatesStep (u : Nat) (l : Loc) : Prop :=
+  ∃ r, run[u]? = some r ∧ (r.writesWord l ∨ r.setsWord (init.after (run.take u)) l)
+
+/-- No crash lies strictly between the steps `a` and `b`. -/
+def NoCrashStep (a b : Nat) : Prop := ∀ k, run[k]? = some .crash → a < k → k < b → False
+
+/-- Step `p` makes the word `l` durable. -/
+def PersistsStep (p : Nat) (l : Loc) : Prop :=
+  ∃ r, run[p]? = some r ∧ r.persistsWord (init.after (run.take p)) l
+
+/-- The update `u` of `l` may be durable at the crash `k`: it set the word with its durable contents, or a
+    persist of the word that does not happen before it, with no crash between them, comes before `k`, or it is a
+    write with no crash between it and `k`. -/
+def MayPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
+  (∃ r, run[u]? = some r ∧ r.setsWord (init.after (run.take u)) l) ∨
+  (∃ p, PersistsStep init run p l ∧ ¬ StepHb run p u ∧ p < k ∧ NoCrashStep run u p) ∨
+  ((∃ r, run[u]? = some r ∧ r.writesWord l) ∧ NoCrashStep run u k)
+
+/-- The update `u` of `l` is certainly durable at the crash `k`: it set the word with its durable contents,
+    or a persist of the word after it in happens-before, with no crash between them, comes before `k`. -/
+def MustPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
+  (∃ r, run[u]? = some r ∧ r.setsWord (init.after (run.take u)) l) ∨
+  ∃ p, PersistsStep init run p l ∧ StepHb run u p ∧ p < k ∧ NoCrashStep run u p
+
+/-- `img` may be the durable contents at the crash `k`. -/
+def DurableImageStep (k : Nat) (img : Loc → Nat) : Prop :=
+  ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧ r.updateValue (img l) ∧ u < k ∧
+          MayPersistStep init run u l k ∧
+          ∀ u', UpdatesStep init run u' l → StepHb run u u' → u' < k → MustPersistStep init run u' l k → False) ∨
+       (img l = 0 ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
+
+end
+
+/-- Crash images: wherever a crash comes, every durable contents it may fall back to in any order of the
+    run's unordered steps satisfies the declared recovery invariant. -/
+def CrashImages (decl : Decl) (init : State) (run : Run) : Prop :=
+  ∀ k, run[k]? = some .crash → ∀ img, DurableImageStep init run k img → decl.recover img = true
+
 
 /-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/
 structure RunGuarantees (decl : Decl) (init : State) (run : Run) : Prop where
@@ -30,6 +100,7 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) : Prop where
   budgetsMet : BudgetsMet decl.budget init run
   required : Required init run
   crashConsistent : CrashConsistent decl init run
+  crashImages : CrashImages decl init run
   clausesHold : ClausesHold init run
   boundsMet : BoundsMet decl init run
   faithful : Faithful init run
