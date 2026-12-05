@@ -126,7 +126,8 @@ def SOp.read (t : Thread) : SOp → SOpV
     comparison, the budget of each domain in instructions, the hold limit of each lock in instructions, the
     recovery invariant over durable memory, the share of execution each domain is promised, whether the
     program is deterministic, the faults it masks (how many, and the point at which it detects one), and the
-    system calls whose answers are uniformly random. -/
+    system calls whose answers are uniformly random, the threads that end almost surely, the expected number
+    of steps of a thread, the private system calls with their privacy factor, and the number of device sites. -/
 structure SDecl where
   outside : Nat → Bool
   domain0 : Nat → Nat
@@ -144,6 +145,10 @@ structure SDecl where
   deterministic : Bool
   faults : Option (Nat × Option Nat)
   random : Nat → Bool
+  terminates : Nat → Bool
+  expected : Nat → Option Nat
+  privacy : Nat → Option (Nat × Nat)
+  sites : Nat
 
 /-- A compiled program on S. -/
 structure SImage where

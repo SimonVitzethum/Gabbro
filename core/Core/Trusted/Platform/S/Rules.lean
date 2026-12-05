@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.S.Legs2
+public import Core.Trusted.Platform.S.System
 
 /-
   The program rules: for each form of the language a template, a short list of S instructions, each with
@@ -45,11 +45,26 @@ def Rules.image {Form : Type} (R : Rules Form) (p : String) : SImage where
   ann a := ((R.code p)[a]?).bind Prod.snd
   decl := R.decl p
 
-/-- The goal on S for the rules `R`: every run, from the start at address `0`, of the code the rules produce
-    from an accepted program keeps every guarantee, under an operating system within its contract. It is a
-    statement about that code alone and names neither machine A nor machine B. -/
+/-- The goal on S for the rules `R`, under every operating system within its contract and every hardware: every
+    run of the code the rules produce from an accepted program, started at address `0`, keeps every guarantee;
+    the code is noninterferent at every level, without and with time and in probability, keeps its
+    probabilistic guarantees, is deterministic where declared, sequentially consistent without plain atomic
+    stores, portable across what the hardware may do, makes progress and keeps its shares under a fair
+    scheduler, refines the ideal run, realises its device sites faithfully and masks its declared faults;
+    and accepted programs linked into a system keep progress. It is a statement about that code alone and
+    names neither machine A nor machine B. -/
 def SGoal {Form : Type} (R : Rules Form) (accepts : String → Prop) (contract : Os → Prop) : Prop :=
-  ∀ p, accepts p → ∀ os hw, contract os → ∀ s₀ tr s, SInit 0 s₀ → SRun (R.image p) os hw s₀ tr s →
-    Guarantees tr (R.image p) ∧ Guarantees2 tr (R.image p)
+  (∀ p, accepts p → ∀ os hw, contract os →
+    (∀ s₀ tr s, SInit 0 s₀ → SRun (R.image p) os hw s₀ tr s →
+      Guarantees tr (R.image p) ∧ Guarantees2 tr (R.image p)) ∧
+    (∀ ℓ, Secure (R.image p) os hw ℓ false ∧ Secure (R.image p) os hw ℓ true ∧
+      ∀ s₀, SInit 0 s₀ → ProbSecure (R.image p) os hw s₀ ℓ) ∧
+    (∀ s₀, SInit 0 s₀ → ProbGuaranteesS (R.image p) os hw s₀) ∧
+    Deterministic (R.image p) os hw ∧ SeqConsistent (R.image p) os hw ∧ Portable (R.image p) os ∧
+    Progresses (R.image p) os hw ∧ SharesKept (R.image p) os hw ∧ RefinesIdealS (R.image p) os hw ∧
+    EffectsFaithful (R.image p) os hw ∧ FaultsMasked (R.image p) os hw) ∧
+  ∀ (ps : List String) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink), (∀ p ∈ ps, accepts p) →
+    (∀ k, k < ps.length → contract (oss k)) →
+    SystemKept (fun k => R.image (ps.getD k "")) oss hws ps.length w
 
 end Gabbro.Core.S

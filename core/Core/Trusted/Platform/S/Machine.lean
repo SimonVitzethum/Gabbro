@@ -228,6 +228,17 @@ def Thread.start : Thread := ⟨0, fun _ => 0, ⟨false, false, false⟩, [], fa
 /-- The bytes `b` with the byte at `a` set to `v`. -/
 def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
 
+/-- The state after thread `k` (as `t`) made a system call answered with `r` and the stores `ps`: the result in
+    `rax`, the stores buffered, the thread ended when the call exits, and a new thread started at the least free
+    index where the call spawns one. -/
+def callState (os : Os) (s : SState) (k : Nat) (t : Thread) (r : Nat) (ps : List Pending) : SState :=
+  ⟨fun j => if j = k then some { (t.set .rax r).next with buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
+    else match os.spawn (t.reg .rax) t.args with
+      | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
+          some ⟨entry, fun q => if q = .rsp then word sp else 0, ⟨false, false, false⟩, [], false⟩
+        else s.threads j
+      | none => s.threads j, s.mem, s.durable⟩
+
 /-- One step of S with the code `code`, the operating system `os` and the hardware `hw`: a thread executes an
     instruction, the oldest buffered store of a thread reaches memory, a thread makes a system call, which the
     operating system answers within its contract, or a thread flushes a line to durable memory; and, where the
@@ -245,13 +256,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
       os.answer (t.reg .rax) t.args (t.view s.mem) r ps →
-      SStep code os hw s (.call k (t.reg .rax) t.args r ps)
-        ⟨fun j => if j = k then some { (t.set .rax r).next with buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
-          else match os.spawn (t.reg .rax) t.args with
-            | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
-                some ⟨entry, fun q => if q = .rsp then word sp else 0, ⟨false, false, false⟩, [], false⟩
-              else s.threads j
-            | none => s.threads j, s.mem, s.durable⟩
+      SStep code os hw s (.call k (t.reg .rax) t.args r ps) (callState os s k t r ps)
   | flush {s : SState} {k : Nat} {t : Thread} {o : Mem} :
       s.threads k = some t → t.done = false → code t.rip = some (.clflush o) → t.buf = [] →
       SStep code os hw s (.flush k (t.addr o))
