@@ -176,6 +176,8 @@ structure State where
   started : Ctx → Bool := fun c => decide (c = 0)
   /-- The elapsed time of its holder's domain when each lock was last acquired. -/
   acquiredAt : Lock → Nat := fun _ => 0
+  /-- The domain of its holder when each lock was last acquired: the hold time is measured there. -/
+  acquiredDom : Lock → Domain := fun _ => 0
   /-- The cells whose handle was ever shared: more than one context may access them. -/
   sharedCells : List Loc := []
   /-- The domain each context starts in: its domain at the start, or the one its last spawn names. A crash
@@ -273,6 +275,7 @@ def Step.apply (s : State) : Step → State
         locks := upd s.locks l (some (c, rank))
         lockRank := upd s.lockRank l (some rank)
         acquiredAt := upd s.acquiredAt l (s.elapsed (s.dom c))
+        acquiredDom := upd s.acquiredDom l (s.dom c)
         serving := upd s.serving l (s.serving l + 1)
         ticket := upd s.ticket c (upd (s.ticket c) l none) }
   | .lockWait c l =>

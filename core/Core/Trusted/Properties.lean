@@ -297,11 +297,13 @@ def ClausesHold (init : State) (steps : Run) : Prop := AllSteps init steps claus
 
 /-- Declared bounds are met after every step, measured from the state: the live allocations of a domain
     never take more words than its declared memory limit, and a held lock has not been held longer than its
-    declared hold limit in its holder's domain. Nothing is reported by the machine. -/
+    declared hold limit in its holder's domain, now and at its acquisition. Nothing is reported by the
+    machine. -/
 def boundsMetAt (decl : Decl) (s : State) (r : Step) : Prop :=
   (∀ d lim, decl.memLimit d = some lim → LiveWithin (r.apply s) d lim) ∧
   ∀ l lim c rank, decl.holdLimit l = some lim → (r.apply s).locks l = some (c, rank) →
-    (r.apply s).elapsed ((r.apply s).dom c) - (r.apply s).acquiredAt l ≤ lim
+    (r.apply s).elapsed ((r.apply s).dom c) - (r.apply s).acquiredAt l ≤ lim ∧
+      (r.apply s).elapsed ((r.apply s).acquiredDom l) - (r.apply s).acquiredAt l ≤ lim
 
 /-- Declared bounds are met in a run: every step satisfies `boundsMetAt` in the state before it. -/
 def BoundsMet (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (boundsMetAt decl)
