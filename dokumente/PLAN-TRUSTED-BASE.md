@@ -321,9 +321,9 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    changes that state; the outside touches the cells it shares, and a clock shows the wall clock of the ticks
    before it, or in a time-partitioned domain the time of the ticks charged to that domain, in A and in B (`Step.touch`, `Step.spec`, `Step.noise`).
    Noninterference over B compares the outside's touches and the states of the shared cells as a co-resident
-   party with a clock probes them, as `SecureA` does. Open: B lets a transient run leave the timing cell of
-   its domain in any state instead of following it instruction by instruction, so transient leaks are
-   checked over A only. `NonVacuous` asks for every kind of event in an execution of B as for every
+   party with a clock probes them, as `SecureA` does. A transient run follows the code instruction by instruction in B as in A
+   (`TransientB`), and where the hardware confines speculation its accesses reach only cells the context
+   holds, created before and not ended since (`MayReach`). `NonVacuous` asks for every kind of event in an execution of B as for every
    kind of step in a run of A; portability over B needs only that the new hardware choice is not multi-copy
    atomic where the old one is not (every run of A is).
 30. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
