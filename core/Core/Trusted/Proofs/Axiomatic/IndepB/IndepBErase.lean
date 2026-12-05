@@ -284,7 +284,7 @@ theorem xErase_viol : ¬ Erasure xErase := by
       · omega), Or.inr ⟨fun s c0 d' hs _ => (by
       rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
   obtain ⟨z, _, h1z, hz2⟩ := h 2 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
-    (Hb.po xErase_po12)
+    (by omega)
   have := xErase_hb _ _ h1z
   have := xErase_hb _ _ hz2
   omega
