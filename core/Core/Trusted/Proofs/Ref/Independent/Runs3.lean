@@ -1,0 +1,137 @@
+module
+
+public import Core.Trusted.Proofs.Ref.Independent.Runs1
+public import Core.Trusted.Proofs.Ref.Independent.Runs2
+
+/-
+  Crash images are independent of the other core legs: two contexts write `6` and `5` to one word with
+  atomic writes they do not order, the second persists the word and the machine crashes. The state of A has
+  `6` durable, so crash consistency holds with the recovery invariant "the word holds `6`"; but the first
+  write may reach durable memory after the persist, so a crash image holds `5`.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- Atomic writes of `5` by context `0` and of `6` by context `1`. -/
+def a5 : Event := { ctx := 0, kind := .write, loc := 1, order := .rlx, value := 5, rf := none, width := 1, ty := 0 }
+def a6 : Event := { ctx := 1, kind := .write, loc := 1, order := .rlx, value := 6, rf := none, width := 1, ty := 0 }
+
+/-- After a crash the word `1` holds `6`. -/
+def crash6Decl : Decl := { trivialDecl with recover := fun img => img 1 == 6 }
+
+def runCrashImg : Run :=
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false, .share 0 1 (capAt 1), .access 0 (capAt 1) a5 none 0,
+   .access 1 (capAt 1) a6 none 0, .persist 1 (capAt 1), .crash]
+
+/-- The contents in which the first write is durable. -/
+def crashImg5 : Loc → Nat := fun l => if l = 1 then 5 else 0
+
+theorem runCrashImg_unordered : ¬ StepHb runCrashImg 2 3 := by
+  have hs : ¬ stepSync runCrashImg 2 3 := not_stepSync_access (c1 := 0) (v1 := capAt 1) (e1 := a5) (a1 := none)
+    (d1 := 0) rfl rfl (fun e => by cases e)
+  have hc : (Step.access 0 (capAt 1) a5 none 0).ctx ≠ (Step.access 1 (capAt 1) a6 none 0).ctx := fun e => by cases e
+  exact not_stepHb_next rfl rfl hc hs
+
+theorem runCrashImg_consistent : CrashConsistent crash6Decl (State.empty fun _ => 0) runCrashImg := by
+  unfold CrashConsistent runCrashImg
+  refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_step (fun img h => ?_) (allSteps_done _))))))
+  show (img 1 == 6) = true
+  rcases h 1 with h1 | h1
+  · rw [h1]
+    rfl
+  · cases h1
+
+/-- The first write may reach durable memory after the persist of the second: a crash image holds `5`. -/
+theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashImg 5 crashImg5 := by
+  intro l
+  by_cases hl : l = 1
+  · subst hl
+    refine Or.inl ⟨2, _, rfl, ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩, rfl, by omega,
+      Or.inr (Or.inl ⟨4, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩,
+        fun h => absurd (stepHb_lt h) (by omega), by omega, ?_⟩), ?_⟩
+    · intro k hk h1 h2
+      obtain rfl : k = 3 := by omega
+      cases hk
+    · intro u' hu hb hlt _
+      have h2 := stepHb_lt hb
+      rcases u' with _ | _ | _ | _ | _ | u'
+      all_goals first | omega | skip
+      · exact runCrashImg_unordered hb
+      · obtain ⟨r, hr, hw | hs⟩ := hu <;> cases hr <;> first | exact hw | exact hs
+  · refine Or.inr ⟨if_neg hl, fun u hu _ _ => ?_⟩
+    obtain ⟨r, hr, hw | hs⟩ := hu
+    · rcases u with _ | _ | _ | _ | _ | _ | u <;> cases hr <;> first | exact hw | exact hl hw.2.symm
+    · rcases u with _ | _ | _ | _ | _ | _ | u <;> cases hr <;>
+        first | exact hs | exact hl (Nat.le_antisymm (Nat.le_of_lt_succ hs.2) hs.1)
+
+/-- A crash image that a write unordered with the persist leaves behind breaks only crash images. -/
+theorem indep_crashImages : IndependentLeg 15 := by
+  refine ⟨crash6Decl, fun _ => 0, runCrashImg, ?_, fun i hi hne => ?_⟩
+  · intro h
+    have hc := h 5 rfl crashImg5 runCrashImg_image
+    cases hc
+  · skip
+    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
+    all_goals first | exact absurd rfl hne | omega | skip
+    all_goals first
+      | exact raceFree_of_atomic rfl
+      | exact runCrashImg_consistent
+      | exact budgetsMet_none
+      | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
+      | exact crashImages_of_noCrash (noCrash_of_all rfl)
+      | exact protocolsKept_none
+      | skip
+    all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals first
+      | exact True.intro
+      | rfl
+      | (intro _ h; cases h; done)
+      | (intro h; cases h; done)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+          fun _ => rfl⟩
+      | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
+      | (intro cell h; cases h; intro hk; cases hk; done)
+      | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
+      | exact fun _ => rfl
+      | exact Or.inr rfl
+      | exact Or.inl rfl
+      | exact List.Mem.head _
+
+/-- Every core leg of A but crash consistency is independent of the others. Crash consistency is not shown
+    independent here: the contents it checks, durable or written back by a cache, are expected to be among the
+    crash images of a memory-safe run, so that it would follow from crash images. -/
+theorem aCore_independent : ∀ j, j < 23 → j ≠ 14 → IndependentLeg j := by
+  intro j hj hne
+  rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
+  · exact indep_memorySafe
+  · exact indep_toctou
+  · exact indep_leak
+  · exact indep_downFlow
+  · exact indep_crypto
+  · exact indep_erasure
+  · exact indep_confinement
+  · exact indep_lock
+  · exact indep_ask
+  · exact indep_constTime
+  · exact indep_rights
+  · exact indep_race
+  · exact indep_budget
+  · exact indep_required
+  · exact absurd rfl hne
+  · exact indep_crashImages
+  · exact indep_clause
+  · exact indep_hold
+  · exact indep_faithful
+  · exact indep_outside
+  · exact indep_release
+  · exact indep_protocol
+  · exact indep_reach
+  · omega
+
+end Gabbro.Core.Ref
