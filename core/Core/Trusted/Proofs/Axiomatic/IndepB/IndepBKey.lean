@@ -121,7 +121,7 @@ theorem xKey_temporal : Temporal xKey := by
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xKey_po01, Or.inl ⟨1, 0, 0, .key, 0, 0, _, rfl, rfl⟩,
+      · exact ⟨0, Hb.po xKey_po01, Or.inl ⟨1, 0, 0, .key, 0, 0, _, rfl, rfl, rfl⟩,
           fun l _ _ => xKey_noEndsLoses.2 _ _ _⟩
       · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, rfl⟩, Hb.po xKey_po01,
           fun f hf => (xKey_noEndsLoses.1 f 0 0 hf).elim⟩

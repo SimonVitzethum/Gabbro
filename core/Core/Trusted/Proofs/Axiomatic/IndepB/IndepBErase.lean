@@ -127,7 +127,7 @@ theorem xErase_temporal : Temporal xErase := by
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xErase_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl⟩,
+      · exact ⟨0, Hb.po xErase_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl, rfl⟩,
           fun l _ _ => xErase_noLoses _ _ _⟩
       · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xErase_po01,
           fun f hf => (xErase_noEnds f 0 0 hf).elim⟩

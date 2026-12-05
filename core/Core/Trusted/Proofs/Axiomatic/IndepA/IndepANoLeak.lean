@@ -139,15 +139,15 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
   intro h
   have eAlloc : runNoLeak.event 0 =
       some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
-  have hg : Execution.Gives runNoLeak 0 ⟨0, 0, true, 5⟩ 0 := gives_alloc_of eAlloc rfl
-  have hholds : runNoLeak.Holds 0 ⟨0, 0, true, 5⟩ 1 :=
+  have hg : Execution.Gives runNoLeak 0 ⟨0, 0, true, 0⟩ 0 := gives_alloc_of eAlloc rfl rfl
+  have hholds : runNoLeak.Holds 0 ⟨0, 0, true, 0⟩ 1 :=
     ⟨0, runNoLeak_hb01, hg, by
       intro l h1l h2l
       have l1 := runNoLeak_fwd _ _ h1l
       have l2 := runNoLeak_fwd _ _ h2l
       omega⟩
   have hend : runNoLeak.event 1 = some (Ev.endCtx 0) := rfl
-  have hleak := h 1 0 ⟨0, 0, true, 5⟩ hend hholds
+  have hleak := h 1 0 ⟨0, 0, true, 0⟩ hend hholds
   obtain ⟨f, hends, _⟩ := hleak
   exact runNoLeak_noEnds f 0 0 hends
 

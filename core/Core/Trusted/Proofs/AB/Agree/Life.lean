@@ -165,6 +165,6 @@ theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     have huse : (run[k]?).bind Step.capUsed = some cap := by rw [h]; exact hu
     by_cases hkf : StepHb run k f
     · exact stepHb_read hR hkf
-    · exact (hR.guar.raceFree k f (Or.inr ⟨cap, via, huse, hend, hb'.symm, hg'.symm, hgt, hkf⟩)).elim
+    · exact (hR.guar.raceFree.1 k f (Or.inr ⟨cap, via, huse, hend, hb'.symm, hg'.symm, hgt, hkf⟩)).elim
 
 end Gabbro.Core.AB

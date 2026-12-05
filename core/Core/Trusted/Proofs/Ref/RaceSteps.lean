@@ -18,8 +18,11 @@ theorem stepHb_lt {run : Run} {i j : Nat} (h : StepHb run i j) : i < j := by
   | sync hs => exact hs.1
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
-/-- The step uses or ends a cell. -/
-def Step.touchesCell (r : Step) : Bool := r.capUsed.isSome
+/-- The step uses or ends a cell, or ends a context. -/
+def Step.touchesCell (r : Step) : Bool :=
+  r.capUsed.isSome || match r with
+    | .endCtx _ => true
+    | _ => false
 
 theorem capEnded_touches {r : Step} {e : Cap} (h : r.capEnded = some e) : r.touchesCell = true := by
   cases r <;> first | rfl | cases h
@@ -59,9 +62,18 @@ theorem two_steps {p : Step → Bool} {run : Run} {i j : Nat} {a b : Step} (hij 
           omega
         · exact h2
 
-/-- A run with at most one step that uses a cell has no race. -/
+/-- A run with at most one step that uses a cell or ends a context has no race. -/
 theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touchesCell).length ≤ 1) :
     RaceFree init run := by
+  refine ⟨?_, fun i f c cap e hi _ he _ _ hfi => ?_⟩
+  rotate_left
+  · exfalso
+    cases hrf : run[f]? with
+    | none => rw [hrf] at he; cases he
+    | some rf =>
+      rw [hrf] at he
+      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hfi) hrf hi (capEnded_touches he) rfl
+      omega
   rintro i j (⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, ha, hb, ⟨_, hctx, _⟩, _, _, _⟩ | ⟨u, e, hu, he, _, _, hij, _⟩)
   · by_cases hij : i = j
     · subst hij
@@ -79,7 +91,7 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
         rw [hri] at hu
         rw [hrj] at he
         have hti : ri.touchesCell = true := by
-          show ri.capUsed.isSome = true
+          show (ri.capUsed.isSome || _) = true
           rw [show ri.capUsed = some u from hu]
           rfl
         have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hri hrj hti (capEnded_touches he)
