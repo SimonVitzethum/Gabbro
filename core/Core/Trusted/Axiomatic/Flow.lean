@@ -39,14 +39,15 @@ def CryptoHygiene (x : Execution) : Prop :=
     ∃ b size gen owner label kind purpose n, x.Created n b size gen owner label kind purpose ∧
       b ≤ dest ∧ dest < b + size ∧ x.LiveAt i b gen)
 
-/-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that a
-    context of that domain made before the switch has been overwritten with zero before the switch: an
-    allocation or erasure of a cell covering the word happens after the write and before the switch. Data an
-    outside party writes carries no secret of the domain (its label is zero). -/
+/-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any
+    context of that domain made before the switch, whether or not it happens before the switch, has been
+    overwritten with zero before the switch: an allocation or erasure of a cell covering the word happens
+    after the write and before the switch. Data an outside party writes carries no secret of the domain (its
+    label is zero). -/
 def Erasure (x : Execution) : Prop :=
   ∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
-      x.DomainAt e.ctx w d → Hb x w i → ∃ z, x.Zeroes z e.loc ∧ Hb x w z ∧ Hb x z i
+      x.DomainAt e.ctx w d → w < i → ∃ z, x.Zeroes z e.loc ∧ Hb x w z ∧ Hb x z i
 
 /-- Budgets: for every domain with a budget, the durations of any set of distinct events that contexts
     perform while in that domain, with no crash between them, add up to at most the budget (a crash

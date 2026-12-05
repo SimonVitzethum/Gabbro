@@ -75,7 +75,7 @@ theorem agree_erasure {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   intro i c d' he d hdi w h e a dur hew hwr hlab hdw hwi
   have hri := run_switch_of he
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
-  have hwi' := hR.hb _ _ hwi
+  have hwi' := hwi
   -- the switch is a step of a started context
   have hsti : ((State.empty dom).after (run.take i)).started c = true := by
     have ho := allSteps_at hR.origin hil

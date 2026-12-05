@@ -131,33 +131,44 @@ def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :
       (x.Complete outside → y.Complete outside → (∀ i, x.event i ≠ some .crash) → (∀ i, y.event i ≠ some .crash) →
         es = es')
 
-/-- The questions `qs` walk the protocol `ts` from state `s`: every one has a transition. -/
-def walksProtocol (ts : List (Nat × Nat × Nat)) : Nat → List Nat → Bool
+/-- The questions walk the protocol `ts` from state `s`, starting again from state `0` at every crash (`none`):
+    every question has a transition. -/
+def walksStarts (ts : List (Nat × Nat × Nat)) : Nat → List (Option Nat) → Bool
   | _, [] => true
-  | s, q :: rest =>
+  | _, none :: rest => walksStarts ts 0 rest
+  | s, some q :: rest =>
     match ts.find? fun t => t.1 == s && t.2.1 == q with
-    | some t => walksProtocol ts t.2.2 rest
+    | some t => walksStarts ts t.2.2 rest
     | none => false
 
-/-- The questions of the messages context `c` sends on channel `ch` in a run of A. -/
-def sentOn (c : Ctx) (ch : Nat) (run : Run) : List Nat :=
+/-- The questions of the messages context `c` sends on channel `ch` in a run of A, with a crash as `none`. -/
+def sentOn (c : Ctx) (ch : Nat) (run : Run) : List (Option Nat) :=
   List.filterMap (fun (st : Step) => match st with
-    | .send c' m ch' _ _ => if c' = c ∧ ch' = ch then some m.qid else none
+    | .send c' m ch' _ _ => if c' = c ∧ ch' = ch then some (some m.qid) else none
+    | .crash => some none
     | _ => none) run
 
-/-- The questions of the messages sent on channel `ch` among events. -/
-def sentOnEvs (ch : Nat) (es : List Ev) : List Nat :=
+/-- The questions of the messages sent on channel `ch` among events, with a crash as `none`. -/
+def sentOnEvs (ch : Nat) (es : List Ev) : List (Option Nat) :=
   es.filterMap fun e => match e with
-    | .send _ m ch' _ _ => if ch' = ch then some m.qid else none
+    | .send _ m ch' _ _ => if ch' = ch then some (some m.qid) else none
+    | .crash => some none
     | _ => none
 
-/-- Protocols in a run of A: the messages each context sends on a channel with a declared protocol walk it. -/
+/-- Protocols in a run of A, per start: the messages each context sends on a channel with a declared protocol
+    walk it, from its first state again after every crash (the peer sees the crash). -/
 def ProtocolsKept (protocol : Nat → Option (List (Nat × Nat × Nat))) (run : Run) : Prop :=
-  ∀ c ch ts, protocol ch = some ts → walksProtocol ts 0 (sentOn c ch run) = true
+  ∀ c ch ts, protocol ch = some ts → walksStarts ts 0 (sentOn c ch run) = true
 
-/-- Protocols in an execution of B: the messages each context sends on a channel with a declared protocol, in
-    program order, walk it. -/
+/-- The events of context `c` and the crashes, in happens-before. -/
+def Execution.ThreadCrashIs (x : Execution) (c : Ctx) (es : List Ev) : Prop :=
+  ∃ is : List Nat, is.Pairwise (Hb x) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ ((e.ctx = c ∧ e ≠ .crash ∧ e.timing = false) ∨ e = .crash)) ∧
+    is.map x.event = es.map some
+
+/-- Protocols in an execution of B, per start: the messages each context sends on a channel with a declared
+    protocol, in happens-before, walk it, from its first state again after every crash. -/
 def Execution.ProtocolsKept (x : Execution) (protocol : Nat → Option (List (Nat × Nat × Nat))) : Prop :=
-  ∀ c ch ts es, protocol ch = some ts → x.ThreadIs Ev.untimed c es → walksProtocol ts 0 (sentOnEvs ch es) = true
+  ∀ c ch ts es, protocol ch = some ts → x.ThreadCrashIs c es → walksStarts ts 0 (sentOnEvs ch es) = true
 
 end Gabbro.Core.Axiomatic

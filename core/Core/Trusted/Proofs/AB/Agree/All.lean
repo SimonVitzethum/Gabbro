@@ -50,7 +50,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     agree_memoryWithin hR, agree_storesWithinLabel hR.guar.memorySafe hR.guar.noDownFlow,
     agree_clauses hR.guar.clausesHold, agree_outsideCleared hR.guar.confinement hR.guar.outsideCleared,
     agree_sharesConfined hR, agree_holdWithin hR, agree_releases hrel, agree_typed hR.guar.memorySafe,
-    agree_protocolsKept hprot, agree_reach hreach, agree_askOnce hR.guar.askProvenance,
+    agree_protocolsKept hR hprot, agree_reach hreach, agree_askOnce hR.guar.askProvenance,
     agree_spawnOnce hR.guar.confinement, agree_lockRanked hR, agree_erasesOrdered hR⟩
 
 end Gabbro.Core.AB
