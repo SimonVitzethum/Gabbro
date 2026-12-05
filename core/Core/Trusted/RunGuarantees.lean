@@ -106,4 +106,56 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) : Prop where
   faithful : Faithful init run
   outsideCleared : OutsideCleared decl init run
 
+/-- Every word of a cell not freed lies in no other such cell, in every state of the run. -/
+def DisjointRun (init : State) (run : Run) : Prop :=
+  ∀ n, n ≤ run.length → ∀ b b' cell cell', (init.after (run.take n)).cells b = some cell →
+    (init.after (run.take n)).cells b' = some cell' → b ≠ b' → cell.state ≠ .freed → cell'.state ≠ .freed →
+    b + cell.size ≤ b' ∨ b' + cell'.size ≤ b
+
+/-- Of two acquisitions of one lock, the holder of the first releases it in between, or a crash lies between. -/
+def LockExclusiveRun (run : Run) : Prop :=
+  ∀ (i j : Nat) c c' l r r', i < j → run[i]? = some (Step.lockAcquire c l r) → run[j]? = some (Step.lockAcquire c' l r') →
+    (∃ t : Nat, i < t ∧ t < j ∧ run[t]? = some (Step.lockRelease c l)) ∨ ∃ k : Nat, i < k ∧ k < j ∧ run[k]? = some Step.crash
+
+/-- Every access goes to a slot of its cell's layout with its type and width. -/
+def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
+  | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width)
+  | _ => True
+
+/-- Every question is asked when it is not yet asked in this start. -/
+def AskOnceRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
+  | .ask _ q => q ∉ s.asked
+  | _ => True
+
+/-- Every context is spawned when it is not yet started in this start. -/
+def SpawnOnceRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
+  | .spawn _ c' _ => s.started c' = false
+  | _ => True
+
+/-- Every write stores data within the label of its cell. -/
+def StoresWithinLabelRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
+  | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label ((s.cells via.loc).elim 0 Cell.label)
+  | _ => True
+
+/-- Every share passes a usable handle of its context. -/
+def SharesConfinedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
+  | .share c _ cap => Usable s c cap
+  | _ => True
+
+/-- Every access that names a write it reads from names an earlier write to its address, with its value. -/
+def ReadsFromRealRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
+  | .access _ _ ev _ _ => ∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧
+      w.loc = ev.loc ∧ (ev.kind = .read → ev.value = w.value)
+  | _ => True
+
+/-- The explicit forms in A of B's guarantees that A keeps as parts of others. -/
+structure RunGuaranteesExtra (init : State) (run : Run) : Prop where
+  disjoint : DisjointRun init run
+  lockExclusive : LockExclusiveRun run
+  typed : TypedRun init run
+  askOnce : AskOnceRun init run
+  spawnOnce : SpawnOnceRun init run
+  storesWithinLabel : StoresWithinLabelRun init run
+  sharesConfined : SharesConfinedRun init run
+  readsFromReal : ReadsFromRealRun init run
 end Gabbro.Core.Ref

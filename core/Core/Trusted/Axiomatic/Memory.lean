@@ -55,7 +55,7 @@ def Disjoint (x : Execution) : Prop :=
     b1 < b2 + s2 → b2 < b1 + s1 →
     (∃ f, x.Frees f b1 g1 ∧ Hb x f b) ∨ (∃ f, x.Frees f b2 g2 ∧ Hb x f a)
 
-/-- Race freedom in the C11 sense: two conflicting accesses of different contexts, one of which writes
+/-- Race freedom: two conflicting accesses of different contexts, one of which writes
     and one of which is non-atomic, are ordered by happens-before. -/
 def RaceFree (x : Execution) : Prop :=
   ∀ i j h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) →
