@@ -202,7 +202,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
           (hw.touch ((readX dom run).uarchAt (τ + 1 + 1) (hw.timingCell (u.ref.dom c))) i (t.touchOf t' i)))
         rw [hw2, touchOf_rel hrel hrel' i])
       refine Or.inl ⟨_, hup3, rfl, Or.inl ⟨?_, ?_⟩⟩
-      · rw [hendu, apply_ended_noend _ _ (exec_not_endCtx hx' hstop), ← hu]
+      · rw [hendu, apply_ended_noend _ _ (exec_not_endCtx hx' hstop) (exec_not_crash hx'), ← hu]
         exact hend
       · rw [hctl]
         refine CtlRel.owed_irrel (hrel'.mono (by omega) fun k h1 h2 hk => ?_) none

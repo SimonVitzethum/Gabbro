@@ -130,7 +130,7 @@ def SeenValue (x : Execution) (i l v : Nat) : Prop :=
 
 /-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
     handle of a cell it creates and a handle granted or shared to it come first, a handle it loses is dropped,
-    a handle it shrinks changes in place. -/
+    a handle it shrinks changes in place, and its end drops every handle. -/
 def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true, 0⟩ :: hs else hs
   | .free c' h _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
@@ -139,6 +139,7 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .revoke c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .protect c' h r => if c' = c then hs.map fun h' => if h' = h then { h' with rights := r } else h' else hs
   | .share _ d h => if d = c then h :: hs else hs
+  | .endCtx c' => if c' = c then [] else hs
   | _ => hs
 
 /-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of
@@ -280,6 +281,15 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       code.instr t.pc = some .stop →
       TransientB x code hw c i n t (hw.touch w .stop (t.touchOf t .stop)) w' → TransientB x code hw c i (n + 1) t w w'
 
+/-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
+    of its stop, once each, answers that still arrive, faults, and touches of the outside. -/
+def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
+  (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ l v, p.2 = .fault l v) ∨ (∃ cl v, p.2 = .noise cl v) ∨
+    p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) ∨
+    p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop))) ∧
+  (∀ p ∈ evs, ∀ q ∈ evs, (∃ d, p.2 = .tick c d) → (∃ d, q.2 = .tick c d) → p.1 = q.1) ∧
+  (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1)
+
 /-- Context `c` with control `t` follows the code through the indexed events `evs` on the hardware `hw`. -/
 inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/
@@ -314,16 +324,16 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       TransientB x code hw c i n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w →
       Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w) :: evs)
   /-- The context ends; nothing of it follows but the tick and the touch of its stop, answers that still
-      arrive, crashes, faults and touches of the outside. -/
+      arrive, faults and touches of the outside, and no crash. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm →
-      (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ l v, p.2 = .fault l v) ∨
-        (∃ cl v, p.2 = .noise cl v) ∨
-        p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) ∨
-        p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop))) →
-      (∀ p ∈ evs, ∀ q ∈ evs, (∃ d, p.2 = .tick c d) → (∃ d, q.2 = .tick c d) → p.1 = q.1) →
-      (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1) →
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
       Thread x code hw c t ((i, .endCtx c) :: evs)
+  /-- The context ends, and after the tick and touch of its stop, answers, faults and touches of the outside a
+      crash comes: the context starts again from its entry. -/
+  | stopCrash {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      Thread x code hw c (TCtl.init code c) rest →
+      Thread x code hw c t ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest))
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code hw c t evs → Thread x code hw c t ((i, .recv c m) :: evs)

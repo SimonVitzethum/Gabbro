@@ -29,7 +29,7 @@ structure Execution where
   domain0 : Ctx → Nat
 
 /-- Synchronises-with: a releasing write read by an acquiring read; a lock hand-over; a spawn before
-    every event of the new context in the same start (not before a crash that precedes the spawn); the end of a context before its join. A question handed to its
+    every event of the new context in the same start (not before a crash that precedes the spawn); the end of a context before its join in the same start. A question handed to its
     answer, a lock hand-over, a marked point handed to a requirement of it a handle handed to
     another context the order of every event before a crash and the
     reuse of freed memory are `handoff`. -/
@@ -39,7 +39,8 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
   x.handoff i j ∨
   (∃ c c' d e, x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c' ∧
       ¬ ∃ k, x.event k = some .crash ∧ x.handoff j k ∧ x.handoff k i) ∨
-  (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c'))
+  (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c') ∧
+      ¬ ∃ k, x.event k = some .crash ∧ ((x.handoff i k ∧ x.handoff k j) ∨ (x.handoff j k ∧ x.handoff k i)))
 
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
 inductive Hb (x : Execution) : Nat → Nat → Prop where

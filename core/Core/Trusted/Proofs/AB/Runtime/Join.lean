@@ -38,6 +38,9 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
         rw [if_neg hcc] at h'
         obtain ⟨k, hk, hrk⟩ := ih (by omega) h'
         exact ⟨k, by omega, hrk⟩
+    | crash =>
+      rw [hr] at h
+      cases h
     | _ =>
       rw [hr] at h
       obtain ⟨k, hk, hrk⟩ := ih (by omega) h

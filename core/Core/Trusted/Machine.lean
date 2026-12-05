@@ -267,7 +267,7 @@ def Step.apply (s : State) : Step → State
       { s with
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined })
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) }
-  | .endCtx c => { s with ended := upd s.ended c true }
+  | .endCtx c => { s with ended := upd s.ended c true, held := upd s.held c [] }
   | .spawn _ c' d => { s with dom := upd s.dom c' d, started := upd s.started c' true, startDom := upd s.startDom c' d }
   | .join .. => s
   | .switchDomain c d => { s with dom := upd s.dom c d }
@@ -330,6 +330,7 @@ def Step.apply (s : State) : Step → State
         received := []
         prompted := []
         askedBy := []
+        ended := fun _ => false
         sinceStart := [] }
   | .clause .. => s
   | .share _ d cap => { s with held := upd s.held d (cap :: s.held d), sharedCells := cap.loc :: s.sharedCells }

@@ -49,7 +49,7 @@ theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqSpawn i c c' d hi
     have hj26 := ctx1Idx j e hj hctx
     omega
-  · obtain ⟨c, c', hi, hj⟩ := h
+  · obtain ⟨c, c', hi, hj, _⟩ := h
     rcases uniqEndCtx i c' hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · obtain ⟨rfl, _, _⟩ := uniqJoin j c 2 hj
       decide

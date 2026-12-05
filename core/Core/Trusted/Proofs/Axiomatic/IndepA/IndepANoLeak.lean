@@ -75,7 +75,7 @@ theorem runNoLeak_sw : ∀ i j, Sw runNoLeak i j → i < j := by
     exact hlt
   · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
     rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · obtain ⟨c, c', hi, hj⟩ := h
+  · obtain ⟨c, c', hi, hj, _⟩ := h
     rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
     · cases heq

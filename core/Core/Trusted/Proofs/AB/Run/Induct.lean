@@ -86,7 +86,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
               htime rfl (upd_self _ _ _) hinv
           · have hrc : r.ctx = c' := (exec_ctx hx).1
             refine simInv_other3 (fun e' he' => ?_) (fun e' he' => ?_) (fun e' he' => ?_)
-              (upd_other _ _ (fun h => hcc h.symm)) (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc)) hinv
+              (upd_other _ _ (fun h => hcc h.symm)) (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx)) hinv
             · rw [readX_at hτl0 hrun] at he'
               have hf := allSteps_at hR.guar.faithful hτl0
               rw [hrun] at hf
@@ -149,7 +149,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [he] at he'
           rw [← Option.some.inj he']
           exact not_mine hoc rfl
-        | crash => exact simInv_crash (u := u) hτs he rfl rfl hinv
+        | crash => exact simInv_crash (u := u) hR.wf.domain hτs he rfl rfl hinv
         | fault l v =>
           by_cases hcc : (0 : Ctx) = c
           · exact simInv_fault hτs he hcc rfl rfl hinv

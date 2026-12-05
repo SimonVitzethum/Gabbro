@@ -160,15 +160,18 @@ theorem simInv_noise {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.noise hS.rest hev }⟩
 
 theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
-    {u u' : CSys} (hτ : τ < (readX dom run).size) (hev : (readX dom run).event τ = some .crash)
-    (hctl : u'.ctl c = Ctl.init code c) (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
+    {u u' : CSys} (hdom : ∀ i, ((readX dom run).event i).isSome = true ↔ i < (readX dom run).size)
+    (hτ : τ < (readX dom run).size) (hev : (readX dom run).event τ = some .crash)
+    (hctl : u'.ctl c = Ctl.init code c) (hend : u'.ref.ended c = false) (h : SimInv code hw dom run c τ u) :
     SimInv code hw dom run c (τ + 1) u' := by
   rcases h with ⟨t, hup, hown, ⟨he, _⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
-  · exact Or.inl ⟨_, Upto.crash hup hτ hev, rfl, Or.inl ⟨by rw [hend]; exact he,
-      by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
+  · exact Or.inl ⟨_, Upto.crash hup hτ hev, rfl, Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
   · rw [evsFrom_crash hτ hev] at hdone
     cases hdone
-  · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.crash hS.rest hev }⟩
+  · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
+    have htouch : (readX dom run).event (τs + 1 + 1) = _ := hS.touch
+    exact Or.inl ⟨_, Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev, rfl,
+      Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
 
 theorem readX_size (dom : Ctx → Domain) (run : Run) : (readX dom run).size = run.length := by
   show (readRun (State.empty dom) [] run).length = run.length
@@ -192,68 +195,36 @@ theorem simInv_final {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain
     have hτs1 : τs + 1 < (readX dom run).size := (hdom (τs + 1)).mp (by rw [hS.tick]; rfl)
     have hτs2 : τs + 1 + 1 < (readX dom run).size := (hdom (τs + 2)).mp (by rw [hS.touch]; rfl)
     have htouch : (readX dom run).event (τs + 1 + 1) = _ := hS.touch
+    obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
     rw [evsFrom_mine (c := c) hτs hS.endc rfl, evsFrom_mine (c := c) hτs1 hS.tick rfl,
-      evsFrom_mine (c := c) hτs2 htouch rfl]
-    have hrest : ∀ p ∈ evsFrom (readX dom run) c (τs + 1 + 1 + 1),
-        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ l v, p.2 = .fault l v) ∨ ∃ cl v, p.2 = .noise cl v := by
-      intro p hp
-      refine stopped_recv hdom hS.rest p hp ?_
-      have h2 := ((mem_evsFrom hdom _ _ rfl p).mp hp).2.1
-      exact Nat.lt_of_lt_of_le ((hdom p.1).mp (by rw [h2]; rfl)) hsz
-    have hnt : ∀ p ∈ evsFrom (readX dom run) c (τs + 1 + 1 + 1), ¬ ∃ d, p.2 = .tick c d := by
-      rintro p hp ⟨d, hd⟩
-      rcases hrest p hp with ⟨m, hm⟩ | hm | ⟨l, v, hm⟩ | ⟨l, v, hm⟩ <;> rw [hm] at hd <;> cases hd
-    have hno : ∀ p ∈ evsFrom (readX dom run) c (τs + 1 + 1 + 1), ¬ ∃ a b, p.2 = .touch c a b := by
-      rintro p hp ⟨a, b, hd⟩
-      rcases hrest p hp with ⟨m, hm⟩ | hm | ⟨l, v, hm⟩ | ⟨l, v, hm⟩ <;> rw [hm] at hd <;> cases hd
-    refine Thread.stop dm hS.own hS.ins hS.dom (fun p hp => ?_) (fun p hp q hq hpt hqt => ?_)
-      (fun p hp q hq hpt hqt => ?_)
-    · rcases List.mem_cons.mp hp with rfl | hp
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-      · rcases List.mem_cons.mp hp with rfl | hp
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
-        · rcases hrest p hp with h1 | h1 | h1 | h1
-          · exact Or.inl h1
-          · exact Or.inr (Or.inl h1)
-          · exact Or.inr (Or.inr (Or.inl h1))
-          · exact Or.inr (Or.inr (Or.inr (Or.inl h1)))
-    · rcases List.mem_cons.mp hp with rfl | hp'
-      · rcases List.mem_cons.mp hq with rfl | hq'
-        · rfl
-        · rcases List.mem_cons.mp hq' with rfl | hq''
-          · obtain ⟨d, hd⟩ := hqt
-            cases hd
-          · exact absurd hqt (hnt q hq'')
-      · rcases List.mem_cons.mp hp' with rfl | hp''
-        · obtain ⟨d, hd⟩ := hpt
-          cases hd
-        · exact absurd hpt (hnt p hp'')
-    · rcases List.mem_cons.mp hp with rfl | hp'
-      · obtain ⟨a, b, hd⟩ := hpt
-        cases hd
-      · rcases List.mem_cons.mp hp' with rfl | hp''
-        · rcases List.mem_cons.mp hq with rfl | hq'
-          · obtain ⟨a, b, hd⟩ := hqt
-            cases hd
-          · rcases List.mem_cons.mp hq' with rfl | hq''
-            · rfl
-            · exact absurd hqt (hno q hq'')
-        · exact absurd hpt (hno p hp'')
+      evsFrom_mine (c := c) hτs2 htouch rfl, show τs + 1 + 1 + 1 = τs + 3 by omega, hL, evsFrom_ge hsz,
+      List.append_nil]
+    exact Thread.stop dm hS.own hS.ins hS.dom (stopTail_build hLp)
 
 theorem exec_not_endCtx {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
     (hx : Exec hw s c l d i (some r) l') (hstop : i ≠ .stop) : ∀ c', r ≠ .endCtx c' := by
   cases hx <;> first | exact absurd rfl hstop | (intro c' h; cases h)
 
-theorem apply_ended_noend (s : State) (r : Step) (h : ∀ c', r ≠ .endCtx c') : (Step.apply s r).ended = s.ended := by
+theorem exec_not_crash {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
+    (hx : Exec hw s c l d i (some r) l') : r ≠ .crash := by
+  intro h
+  subst h
+  cases hx
+
+theorem apply_ended_noend (s : State) (r : Step) (h : ∀ c', r ≠ .endCtx c') (hc : r ≠ .crash) :
+    (Step.apply s r).ended = s.ended := by
   cases r with
   | endCtx c' => exact absurd rfl (h c')
+  | crash => exact absurd rfl hc
   | _ => rfl
 
-theorem apply_ended_ne (s : State) (r : Step) (c : Ctx) (h : r.ctx ≠ c) : (Step.apply s r).ended c = s.ended c := by
+theorem apply_ended_ne (s : State) (r : Step) (c : Ctx) (h : r.ctx ≠ c) (hc : r ≠ .crash) :
+    (Step.apply s r).ended c = s.ended c := by
   cases r with
   | endCtx c' =>
     show (if c = c' then true else s.ended c) = s.ended c
     rw [if_neg (fun he => h he.symm)]
+  | crash => exact absurd rfl hc
   | _ => rfl
 
 theorem drop_cons {run : Run} {τ : Nat} {r : Step} {rest : Run} (h : run.drop τ = r :: rest) :
