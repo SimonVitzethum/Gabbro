@@ -19,7 +19,7 @@ public import Core.Trusted.Axiomatic.Timing
   contents, every lock is free, and every question and answer before it is forgotten. Outside parties
   write any word of any cell they hold, and touch any timing cell they share. The hardware may run any
   instructions of a context transiently between two of its instructions; that changes only the timing cell
-  of its domain, in any state. A clock shows the wall clock of the ticks before it, and in a
+  of its domain, as the instructions it runs touch it. A clock shows the wall clock of the ticks before it, and in a
   time-partitioned domain the time of the ticks charged to that domain, each tick to the domain its context
   is in there.
   The runtime of the language is part of what an execution is:
@@ -245,6 +245,36 @@ def nextIndex (x : Execution) : List (Nat × Ev) → Nat
   | [] => x.size
   | (i, _) :: _ => i
 
+/-- Context `c` may reach word `l` through handle `h` at event `i`: it holds the handle there, and the cell of
+    the handle was created before `i`, covers `l` and has not ended before `i`. -/
+def Execution.MayReach (x : Execution) (c : Ctx) (i : Nat) (h : Handle) (l : Nat) : Prop :=
+  h ∈ x.heldList c i ∧
+    (∃ a c0 size owner label kind purpose dur ly, a < i ∧
+      x.event a = some (.alloc c0 h.base size h.gen owner label kind purpose dur ly) ∧ h.base ≤ l ∧
+      l < h.base + size) ∧
+    ∀ f, f < i → ¬ x.Ends f h.base h.gen
+
+/-- A transient run of context `c` at event `i` from control `t`: `n` instructions of the code run with the
+    context's registers and what the execution lets them read there, without any event, and change only the
+    state `w` of the timing cell to `w'`, as in A (`Transient`); labels play no part in it. It passes a fence
+    unless the hardware has a speculation barrier, and its accesses reach any word unless the hardware confines
+    them to the cells the context may reach. -/
+inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) :
+    Nat → TCtl → Nat → Nat → Prop where
+  | done {t : TCtl} {w : Nat} : TransientB x code hw c i 0 t w w
+  | silent {n : Nat} {t t' : TCtl} {ins : Instr} {w w' : Nat} (lab : Reg → Nat) :
+      code.instr t.pc = some ins → ins.transient hw.specBarrier = true → Silent x hw.hash c i t ins t' →
+      TransientB x code hw c i n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' →
+      TransientB x code hw c i (n + 1) t w w'
+  | emit {n : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} {w w' : Nat} (dur : Instr → Nat) (lab : Reg → Nat) :
+      code.instr t.pc = some ins → ins.transient hw.specBarrier = true → Emits x hw dur c i t ins e t' →
+      (hw.specConfined = true → ∀ h ev a d, e = .access h ev a d → x.MayReach c i h ev.loc) →
+      TransientB x code hw c i n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' →
+      TransientB x code hw c i (n + 1) t w w'
+  | halt {n : Nat} {t : TCtl} {w w' : Nat} :
+      code.instr t.pc = some .stop →
+      TransientB x code hw c i n t (hw.touch w .stop (t.touchOf t .stop)) w' → TransientB x code hw c i (n + 1) t w w'
+
 /-- Context `c` with control `t` follows the code through the indexed events `evs` on the hardware `hw`. -/
 inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/
@@ -273,10 +303,10 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   | touch {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)} :
       t.owed = some p → p.ticked = true → Thread x code hw c { t with owed := none } evs →
       Thread x code hw c t ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs)
-  /-- A transient run between two instructions: it leaves the timing cell of the context's domain in any
-      state (B does not follow a transient run instruction by instruction; machine A does). -/
+  /-- A transient run from any address, between two instructions, of the timing cell of its domain. -/
   | spec {t : TCtl} {i pc n w : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → x.DomainAt c i dm →
+      TransientB x code hw c i n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w →
       Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w) :: evs)
   /-- The context ends; nothing of it follows but the tick and the touch of its stop, answers that still
       arrive, crashes, faults and touches of the outside. -/

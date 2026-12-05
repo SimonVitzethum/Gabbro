@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Run.Time
+public import Core.Trusted.Proofs.AB.Run.Spec
 
 /-
   The simulation state of a context is kept by every step of the code run: a silent step of the context, a
@@ -15,22 +15,12 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-theorem touchAddr_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t)
-    (i : Instr) : touchAddr l i = t.touchAddr i := by
-  cases i <;> simp only [touchAddr, TCtl.touchAddr, Ctl.addr] <;> rw [← hrel.cap, ← hrel.reg] <;> rfl
-
 /-- The duration of an instruction is the same seen from A's control and from B's agreeing control. -/
 theorem dur_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t) (hw : Hw)
     (w : Nat) (ins : Instr) : hw.dur ins w (t.view ins) = hw.dur ins w (ctlView l ins) := by
   show _ = hw.dur ins w ⟨l.pc, l.reg, touchAddr l ins⟩
   rw [touchAddr_rel hrel ins, hrel.pc, hrel.reg]
   rfl
-
-/-- What an instruction shows the timing state is the same seen from A's controls and B's agreeing ones. -/
-theorem touchOf_rel {evs evs' : List Ev} {c : Ctx} {τ τ' : Nat} {l l' : Ctl} {t t' : TCtl}
-    (h : CtlRel evs c τ l t) (h' : CtlRel evs' c τ' l' t') (ins : Instr) : touchOf l l' ins = t.touchOf t' ins := by
-  show (⟨l.pc, l'.pc, touchAddr l ins, l.reg, l'.reg⟩ : Touch) = ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg⟩
-  rw [touchAddr_rel h ins, h.pc, h'.pc, h.reg, h'.reg]
 
 /-- The tick of context `c` at `τ` in the reading. -/
 theorem tick_at {dom : Ctx → Domain} {run : Run} {τ : Nat} {c : Ctx} {d : Nat} (hτl : τ < run.length)
@@ -238,6 +228,8 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     (hτl : τ < run.length) (hrun : run[τ] = .spec c pc n (hw.timingCell (u.ref.dom c)) w)
     (hu : u.ref = (State.empty dom).after (run.take τ)) (hst : u.ref.started c = true)
     (hend : u.ref.ended c = false) (href : u'.ref = u.ref) (hctl : u'.ctl c = u.ctl c)
+    (htr : Transient code hw u.ref c u.timeline n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w)
+    (htime : TimeInv dom run τ u)
     (h : SimInv code hw dom run c τ u) : SimInv code hw dom run c (τ + 1) u' := by
   have he : (readX dom run).event τ = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w) := by
     show (readRun (State.empty dom) [] run)[τ]? = _
@@ -246,7 +238,18 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
   have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl
   have hdm := domainAt_run hR hu he rfl hst
   rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone⟩ | ⟨he', _⟩
-  · refine Or.inl ⟨t, Upto.spec (u.ref.dom c) hup hown hdm hτs he, hown, Or.inl ⟨by rw [href]; exact hend, ?_⟩⟩
+  · have htrB : TransientB (readX dom run) code hw c τ n { t with pc := pc }
+        ((readX dom run).uarchAt τ (hw.timingCell (u.ref.dom c))) w := by
+      rw [htime.1]
+      have hst' := hst
+      rw [hu] at hst'
+      have he' : (readRun (State.empty dom) [] run)[τ]? = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w) := he
+      revert htr
+      rw [hu]
+      intro htr
+      exact sim_transient hR hτl he' rfl hst' htime.2 (fun k c' d _ hk => tickDom_domainAt hR k c' d hk) htr _
+        (hrel.jump pc)
+    refine Or.inl ⟨t, Upto.spec (u.ref.dom c) hup hown hdm htrB hτs he, hown, Or.inl ⟨by rw [href]; exact hend, ?_⟩⟩
     rw [hctl]
     refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
     have hkτ : k = τ := by omega

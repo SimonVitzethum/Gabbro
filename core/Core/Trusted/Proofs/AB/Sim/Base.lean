@@ -46,6 +46,22 @@ theorem CtlRel.owed_irrel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TC
     (o : Option Pending) : CtlRel evs c τ l { t with owed := o } :=
   ⟨h.pc, h.reg, h.lab, h.cap, h.msg, h.rel⟩
 
+/-- B's control may carry any labels when it agrees with A's in everything else. -/
+theorem CtlRel.relabel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    {t' : TCtl} (hpc : t'.pc = t.pc) (hreg : t'.reg = t.reg) (hcap : t'.cap = t.cap) (hmsg : t'.msg = t.msg)
+    (hrl : t'.rel = t.rel) : CtlRel evs c τ l { t' with lab := l.lab } :=
+  ⟨h.pc.trans hpc.symm, h.reg.trans hreg.symm, rfl, fun k => (h.cap k).trans (congrFun hcap k).symm,
+    fun m => by
+      show MsgRel evs c τ (l.msg m) (t'.msg m)
+      rw [hmsg]
+      exact h.msg m,
+    h.rel.trans hrl.symm⟩
+
+/-- A control agreeing with A's keeps agreeing with A's labels set. -/
+theorem CtlRel.lab' {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
+    CtlRel evs c τ l { t with lab := l.lab } :=
+  h.relabel rfl rfl rfl rfl rfl
+
 theorem CtlRel.next {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l.next t.next :=
   ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, h.msg, h.rel⟩
