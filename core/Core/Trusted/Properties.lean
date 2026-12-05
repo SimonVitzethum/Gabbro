@@ -144,15 +144,41 @@ inductive StepHb (run : Run) : Nat → Nat → Prop
   | sync {i j : Nat} : stepSync run i j → StepHb run i j
   | trans {i j k : Nat} : StepHb run i j → StepHb run j k → StepHb run i k
 
-/-- A data race between steps `i` and `j`: two accesses of different contexts to one address, one of them a
-    write and one not atomic, ordered by no happens-before. -/
+/-- The handle a step uses or passes on, if any. -/
+def Step.capUsed : Step → Option Cap
+  | .access _ via .. => some via
+  | .free _ via _ => some via
+  | .quarantine _ via => some via
+  | .protect _ via _ => some via
+  | .crypto _ key .. => some key
+  | .wrap _ key _ => some key
+  | .erase _ via => some via
+  | .persist _ via => some via
+  | .revoke _ via => some via
+  | .grant _ _ cap _ => some cap
+  | .share _ _ cap => some cap
+  | _ => none
+
+/-- The handle whose cell a step ends, if any. -/
+def Step.capEnded : Step → Option Cap
+  | .free _ via _ => some via
+  | .quarantine _ via => some via
+  | .revoke _ via => some via
+  | _ => none
+
+/-- A race between steps `i` and `j`: two accesses of different contexts to one address, one of them a write
+    and one not atomic, ordered by no happens-before; or a use of a cell and a later end of the same cell that
+    does not happen after the use, so the end could overtake it. -/
 def StepRace (run : Run) (i j : Nat) : Prop :=
-  ∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
+  (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
-    (e1.order.atomic = false ∨ e2.order.atomic = false) ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i
+    (e1.order.atomic = false ∨ e2.order.atomic = false) ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ u e, (run[i]?).bind Step.capUsed = some u ∧ (run[j]?).bind Step.capEnded = some e ∧ u.loc = e.loc ∧
+    u.gen = e.gen ∧ i < j ∧ ¬ StepHb run i j)
 
 /-- Race freedom in the C11 sense over the steps of the run, with every synchronisation of the run: locks,
-    spawns, joins, hand-overs of handles, marks, questions, crashes and release-acquire accesses. -/
+    spawns, joins, hand-overs of handles, marks, questions, crashes and release-acquire accesses; and every end
+    of a cell happens after every earlier use of it. -/
 def RaceFree (_init : State) (steps : Run) : Prop :=
   ∀ i j, ¬ StepRace steps i j
 

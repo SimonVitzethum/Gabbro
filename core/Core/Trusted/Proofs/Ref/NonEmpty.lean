@@ -141,7 +141,7 @@ theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
       have := stepHb_lt h1
       have := stepHb_lt h2
       omega
-  exact ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, by decide, Or.inl rfl⟩, Or.inl rfl,
+  exact Or.inl ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, by decide, Or.inl rfl⟩, Or.inl rfl,
     hno01, fun h => absurd (stepHb_lt h) (by omega)⟩
 
 theorem refToctouFreeViolated : ∃ init steps, ¬ ToctouFree init steps := by
@@ -406,7 +406,7 @@ theorem refSatisfyingRunNonTrivial :
         · rfl
         · intro hwrite
           rfl
-  · exact raceFree_of_accesses (Nat.le_of_ble_eq_true rfl)
+  · exact raceFree_of_cells (Nat.le_of_ble_eq_true rfl)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
@@ -434,9 +434,9 @@ theorem refNonEmpty : RefNonEmptyStatement := by
     refFaithfulViolated, refSatisfyingRunNonTrivial⟩
 
 /-- A run with at most one access is race-free. -/
-theorem raceFree_of_length {init : State} {run : Run} (h : (run.filter Step.isAccess).length ≤ 1) :
+theorem raceFree_of_length {init : State} {run : Run} (h : (run.filter Step.touchesCell).length ≤ 1) :
     RaceFree init run :=
-  raceFree_of_accesses h
+  raceFree_of_cells h
 
 /-- Without a declared budget every run meets its budgets. -/
 theorem budgetsMet_none {init : State} {run : Run} : BudgetsMet (fun _ => none) init run := by

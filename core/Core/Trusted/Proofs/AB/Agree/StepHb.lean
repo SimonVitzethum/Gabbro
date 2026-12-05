@@ -307,8 +307,8 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   · by_cases hji : StepHb run j i
     · exact Or.inr (stepHb_read hR hji)
     · exfalso
-      refine hR.guar.raceFree i j ⟨c1, v1, E1, a1', d1', c2, v2, E2, a2', d2', hri, hrj,
+      refine hR.guar.raceFree i j (Or.inl ⟨c1, v1, E1, a1', d1', c2, v2, E2, a2', d2', hri, hrj,
         ⟨by rw [← hl1, ← hl2]; exact hloc, by rw [← hc1, ← hc2]; exact hctx, by rw [← hk1, ← hk2]; exact hwr⟩,
-        by rw [← ho1, ← ho2]; exact hat, hij, hji⟩
+        by rw [← ho1, ← ho2]; exact hat, hij, hji⟩)
 
 end Gabbro.Core.AB

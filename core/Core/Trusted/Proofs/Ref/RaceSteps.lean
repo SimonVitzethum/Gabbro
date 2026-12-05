@@ -3,8 +3,8 @@ module
 public import Core.Trusted.Properties
 
 /-
-  Facts about happens-before on the steps of a run: it goes forward, a run with at most one access has no
-  race, and a run of two unsynchronised accesses of different contexts has one.
+  Facts about happens-before on the steps of a run: it goes forward, a run with at most one step that uses a
+  cell has no race, and a run of two unsynchronised accesses of different contexts has one.
 -/
 
 @[expose] public section
@@ -18,14 +18,20 @@ theorem stepHb_lt {run : Run} {i j : Nat} (h : StepHb run i j) : i < j := by
   | sync hs => exact hs.1
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
-/-- Two different access steps make two accesses. -/
-theorem two_accesses {run : Run} {i j : Nat} {a b : Step} (hij : i ≠ j) (ha : run[i]? = some a)
-    (hb : run[j]? = some b) (hA : a.isAccess = true) (hB : b.isAccess = true) :
-    2 ≤ (run.filter Step.isAccess).length := by
+/-- The step uses or ends a cell. -/
+def Step.touchesCell (r : Step) : Bool := r.capUsed.isSome
+
+theorem capEnded_touches {r : Step} {e : Cap} (h : r.capEnded = some e) : r.touchesCell = true := by
+  cases r <;> first | rfl | cases h
+
+/-- Two different steps with a property make two entries of the run filtered by it. -/
+theorem two_steps {p : Step → Bool} {run : Run} {i j : Nat} {a b : Step} (hij : i ≠ j) (ha : run[i]? = some a)
+    (hb : run[j]? = some b) (hA : p a = true) (hB : p b = true) :
+    2 ≤ (run.filter p).length := by
   induction run generalizing i j with
   | nil => cases ha
   | cons x xs ih =>
-    have hone : ∀ (k : Nat) (s : Step), xs[k]? = some s → s.isAccess = true → 1 ≤ (xs.filter Step.isAccess).length :=
+    have hone : ∀ (k : Nat) (s : Step), xs[k]? = some s → p s = true → 1 ≤ (xs.filter p).length :=
       fun k s hk hs => List.length_pos_of_mem (List.mem_filter.mpr ⟨List.mem_of_getElem? hk, hs⟩)
     cases i with
     | zero =>
@@ -53,16 +59,30 @@ theorem two_accesses {run : Run} {i j : Nat} {a b : Step} (hij : i ≠ j) (ha : 
           omega
         · exact h2
 
-/-- A run with at most one access has no race. -/
-theorem raceFree_of_accesses {init : State} {run : Run} (h : (run.filter Step.isAccess).length ≤ 1) :
+/-- A run with at most one step that uses a cell has no race. -/
+theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touchesCell).length ≤ 1) :
     RaceFree init run := by
-  rintro i j ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, ha, hb, ⟨_, hctx, _⟩, _, _, _⟩
-  by_cases hij : i = j
-  · subst hij
-    rw [ha] at hb
-    cases hb
-    exact hctx rfl
-  · have := two_accesses hij ha hb rfl rfl
-    omega
+  rintro i j (⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, ha, hb, ⟨_, hctx, _⟩, _, _, _⟩ | ⟨u, e, hu, he, _, _, hij, _⟩)
+  · by_cases hij : i = j
+    · subst hij
+      rw [ha] at hb
+      cases hb
+      exact hctx rfl
+    · have := two_steps (p := Step.touchesCell) hij ha hb rfl rfl
+      omega
+  · cases hri : run[i]? with
+    | none => rw [hri] at hu; cases hu
+    | some ri =>
+      cases hrj : run[j]? with
+      | none => rw [hrj] at he; cases he
+      | some rj =>
+        rw [hri] at hu
+        rw [hrj] at he
+        have hti : ri.touchesCell = true := by
+          show ri.capUsed.isSome = true
+          rw [show ri.capUsed = some u from hu]
+          rfl
+        have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hri hrj hti (capEnded_touches he)
+        omega
 
 end Gabbro.Core.Ref
