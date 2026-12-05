@@ -74,6 +74,7 @@ public import Core.Trusted.Proofs.AB.Run.Induct
 public import Core.Trusted.Proofs.AB.Run.Theorem
 public import Core.Trusted.Proofs.AB.Agree.Simple
 public import Core.Trusted.Proofs.AB.Agree.Once
+public import Core.Trusted.Proofs.AB.Agree.Labels
 public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
 public import Core.Trusted.Proofs.Axiomatic.SecrecyRefutable
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutable
