@@ -82,6 +82,7 @@ public import Core.Trusted.Proofs.AB.Agree.Lock
 public import Core.Trusted.Proofs.AB.Agree.Budget
 public import Core.Trusted.Proofs.AB.Agree.Hold
 public import Core.Trusted.Proofs.AB.Agree.Protocol
+public import Core.Trusted.Proofs.AB.Agree.StepHb
 public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
 public import Core.Trusted.Proofs.Axiomatic.SecrecyRefutable
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutable
