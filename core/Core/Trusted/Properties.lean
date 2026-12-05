@@ -74,7 +74,8 @@ def memorySafeAt (s : State) : Step → Prop
   | .free c via .. => Usable s c via ∧ via.write = true
   | .quarantine c via => Usable s c via
   | .crypto c key .. => Usable s c key
-  | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live
+  | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ 0 < cell.size ∧
+      ∃ dcap, Usable s c dcap ∧ dcap.loc = dest
   | .erase c via => Usable s c via
   | .persist c via => Usable s c via
   | .revoke c via => Usable s c via
@@ -168,13 +169,16 @@ def Step.capEnded : Step → Option Cap
 
 /-- A race between steps `i` and `j`: two accesses of different contexts to one address, one of them a write
     and one not atomic, ordered by no happens-before; or a use of a cell and a later end of the same cell that
-    does not happen after the use, so the end could overtake it. -/
+    does not happen after the use, so the end could overtake it; or a wrap into a cell and a later end of a cell
+    at that place that does not happen after the wrap. -/
 def StepRace (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
     (e1.order.atomic = false ∨ e2.order.atomic = false) ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
   (∃ u e, (run[i]?).bind Step.capUsed = some u ∧ (run[j]?).bind Step.capEnded = some e ∧ u.loc = e.loc ∧
-    u.gen = e.gen ∧ i < j ∧ ¬ StepHb run i j)
+    u.gen = e.gen ∧ i < j ∧ ¬ StepHb run i j) ∨
+  (∃ c key dest e, run[i]? = some (.wrap c key dest) ∧ (run[j]?).bind Step.capEnded = some e ∧ e.loc = dest ∧
+    i < j ∧ ¬ StepHb run i j)
 
 /-- Race freedom in the C11 sense over the steps of the run, with every synchronisation of the run: locks,
     spawns, joins, hand-overs of handles, marks, questions, crashes and release-acquire accesses; and every end
@@ -254,7 +258,7 @@ def cryptoHygienicAt (s : State) : Step → Prop
   | .crypto _ key nonce purpose algoFrom _ =>
       (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.purpose = purpose) ∧ algoFrom = none ∧
       ∀ n, nonce = some n →
-        (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce) ∧ (key.loc, s.word n) ∉ s.noncesSeen
+        (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce ∧ 0 < cell.size) ∧ (key.loc, s.word n) ∉ s.noncesSeen
   | .wrap _ key _ => ∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key
   | _ => True
 

@@ -16,11 +16,12 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-- Every recorded cell was created by an earlier allocation of the reading with its base, generation,
-    extent and label. -/
-theorem cells_created (dom : Ctx → Domain) (run : Run) :
+    extent, label, kind and purpose. -/
+theorem cells_created_kind (dom : Ctx → Domain) (run : Run) :
     ∀ n, n ≤ run.length → ∀ base cell, ((State.empty dom).after (run.take n)).cells base = some cell →
-      ∃ a c' o k p du, a < n ∧
-        (readRun (State.empty dom) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du cell.layout) := by
+      ∃ a c' o du, a < n ∧
+        (readRun (State.empty dom) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label
+          (toCellKind cell.kind) cell.purpose du cell.layout) := by
   intro n
   induction n with
   | zero =>
@@ -31,17 +32,19 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
     have hnl : n < run.length := by omega
     rw [after_succ _ run hnl] at h
     have hold : ∀ cell', ((State.empty dom).after (run.take n)).cells base = some cell' → cell'.size = cell.size →
-        cell'.gen = cell.gen → cell'.label = cell.label → cell'.layout = cell.layout →
-        ∃ a c' o k p du, a < n + 1 ∧
-          (readRun (State.empty dom) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du cell.layout) := by
-      intro cell' hc hs hg hl hly
-      obtain ⟨a, c', o, k, p, du, ha, he⟩ := ih (by omega) base cell' hc
-      rw [hs, hg, hl, hly] at he
-      exact ⟨a, c', o, k, p, du, by omega, he⟩
+        cell'.gen = cell.gen → cell'.label = cell.label → cell'.layout = cell.layout → cell'.kind = cell.kind →
+        cell'.purpose = cell.purpose →
+        ∃ a c' o du, a < n + 1 ∧
+          (readRun (State.empty dom) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label
+            (toCellKind cell.kind) cell.purpose du cell.layout) := by
+      intro cell' hc hs hg hl hly hk hp
+      obtain ⟨a, c', o, du, ha, he⟩ := ih (by omega) base cell' hc
+      rw [hs, hg, hl, hly, hk, hp] at he
+      exact ⟨a, c', o, du, by omega, he⟩
     cases ht : touchesCells run[n] with
     | false =>
       rw [apply_cells_other _ _ ht] at h
-      exact hold cell h rfl rfl rfl rfl
+      exact hold cell h rfl rfl rfl rfl rfl rfl
     | true =>
       cases hr : run[n] with
       | alloc c b size label kind purpose dur layout exec =>
@@ -50,10 +53,10 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
         · next hb =>
           subst hb
           cases h
-          refine ⟨n, c, ((State.empty dom).after (run.take n)).dom c, toCellKind kind, purpose, dur, by omega, ?_⟩
+          refine ⟨n, c, ((State.empty dom).after (run.take n)).dom c, dur, by omega, ?_⟩
           rw [readRun_get _ run n hnl, hr]
           rfl
-        · exact hold cell h rfl rfl rfl rfl
+        · exact hold cell h rfl rfl rfl rfl rfl rfl
       | free c via dur =>
         rw [hr, apply_free_cells] at h
         split at h
@@ -65,8 +68,8 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
           | some cell' =>
             rw [hc] at h
             cases h
-            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl rfl
-        · exact hold cell h rfl rfl rfl rfl
+            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl rfl rfl rfl
+        · exact hold cell h rfl rfl rfl rfl rfl rfl
       | quarantine c via =>
         rw [hr, apply_quarantine_cells] at h
         split at h
@@ -78,8 +81,8 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
           | some cell' =>
             rw [hc] at h
             cases h
-            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl rfl
-        · exact hold cell h rfl rfl rfl rfl
+            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl rfl rfl rfl
+        · exact hold cell h rfl rfl rfl rfl rfl rfl
       | revoke c via =>
         rw [hr, apply_revoke_cells] at h
         split at h
@@ -91,9 +94,19 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
           | some cell' =>
             rw [hc] at h
             cases h
-            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl rfl
-        · exact hold cell h rfl rfl rfl rfl
+            exact hold cell' (by rw [hb]; exact hc) rfl rfl rfl rfl rfl rfl
+        · exact hold cell h rfl rfl rfl rfl rfl rfl
       | _ => rw [hr] at ht; cases ht
+
+/-- Every recorded cell was created by an earlier allocation of the reading with its base, generation,
+    extent and label. -/
+theorem cells_created (dom : Ctx → Domain) (run : Run) :
+    ∀ n, n ≤ run.length → ∀ base cell, ((State.empty dom).after (run.take n)).cells base = some cell →
+      ∃ a c' o k p du, a < n ∧
+        (readRun (State.empty dom) [] run)[a]? = some (.alloc c' base cell.size cell.gen o cell.label k p du cell.layout) := by
+  intro n hn base cell h
+  obtain ⟨a, c', o, du, ha, he⟩ := cells_created_kind dom run n hn base cell h
+  exact ⟨a, c', o, _, _, du, ha, he⟩
 
 /-- The label A reads through a handle of a recorded cell's generation is the label B gives the handle. -/
 theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n ≤ run.length) (domB : Ctx → Nat)
