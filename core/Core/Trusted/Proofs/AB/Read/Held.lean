@@ -90,6 +90,11 @@ theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step) :
     · subst hd
       simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, List.map_cons]
     · simp only [readStep, heldStep, Step.apply, upd, hd, Ne.symm hd, ↓reduceIte]
+  | endCtx c' =>
+    by_cases h : c' = c
+    · subst h
+      simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, List.map_nil]
+    · simp only [readStep, heldStep, Step.apply, upd, h, Ne.symm h, ↓reduceIte]
   | _ => rfl
 
 theorem foldl_readRun (c : Ctx) (rs : Run) :

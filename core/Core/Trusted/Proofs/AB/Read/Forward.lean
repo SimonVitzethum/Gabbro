@@ -99,7 +99,7 @@ theorem started_until {s₀ : State} {run : Run} {c : Ctx} {a : Nat} (ha : (s₀
         · exact Or.inl (apply_started _ hr hs)
       · exact Or.inr ⟨k, h1, by omega, h3⟩
 
-theorem apply_ended {s : State} {c : Ctx} (r : Step) (h : s.ended c = true) :
+theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash) (h : s.ended c = true) :
     (Step.apply s r).ended c = true := by
   cases r with
   | endCtx c' =>
@@ -107,7 +107,34 @@ theorem apply_ended {s : State} {c : Ctx} (r : Step) (h : s.ended c = true) :
     split
     · rfl
     · exact h
+  | crash => exact absurd rfl hc
   | _ => exact h
+
+/-- A context that has ended stays ended until a crash. -/
+theorem crash_between_of_ended {s₀ : State} {run : Run} {c : Ctx} {j : Nat}
+    (hj : (s₀.after (run.take j)).ended c = true) :
+    ∀ d, j + d ≤ run.length → (s₀.after (run.take (j + d))).ended c = false →
+      ∃ k, j ≤ k ∧ k < j + d ∧ run[k]? = some .crash := by
+  intro d
+  induction d with
+  | zero =>
+    intro _ h
+    rw [Nat.add_zero, hj] at h
+    cases h
+  | succ d ih =>
+    intro hl h
+    have hnl : j + d < run.length := by omega
+    by_cases hc : run[j + d]? = some .crash
+    · exact ⟨j + d, by omega, by omega, hc⟩
+    · have hprev : (s₀.after (run.take (j + d))).ended c = false := by
+        cases he : (s₀.after (run.take (j + d))).ended c with
+        | false => rfl
+        | true =>
+          rw [show j + (d + 1) = (j + d) + 1 by omega, after_take_succ_fw s₀ run hnl] at h
+          rw [apply_ended _ (fun hr => hc (by rw [List.getElem?_eq_getElem hnl, hr])) he] at h
+          cases h
+      obtain ⟨k, h1, h2, h3⟩ := ih (by omega) hprev
+      exact ⟨k, h1, by omega, h3⟩
 
 /-- The event at an index of the reading is the reading of the step at that index. -/
 theorem reading_at {s₀ : State} {run : Run} {k : Nat} {e : Ev} (h : (readRun s₀ [] run)[k]? = some e) :
@@ -159,7 +186,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom) i j → i < j := by
   intro i j hsw
   rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf⟩ | hh | ⟨c, c', d, e, hi, hj, hctx, hnocr⟩ |
-    ⟨c, c', hi, hj⟩
+    ⟨c, c', hi, hj, hnocrj⟩
   · have hj' : (readRun s₀ [] run)[j]? = some (.access h2 e2 a2 d2) := hj
     obtain ⟨hk, he⟩ := reading_at hj'
     have hlt := readStep_rf_lt he.symm hrf
@@ -231,9 +258,25 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
       · cases ht
     apply Nat.lt_of_not_le
     intro hji
-    have hei' := after_take_mono (Q := fun s => s.ended c' = true) (fun s r h => apply_ended r h) s₀ run hji hendj
-    rw [hendi] at hei'
-    cases hei'
+    rcases Nat.lt_or_eq_of_le hji with hlt | heq
+    · obtain ⟨k, hjk, hki, hk⟩ := crash_between_of_ended hendj (i - j) (by omega)
+        (by rw [show j + (i - j) = i by omega]; exact hendi)
+      have hkl : k < run.length := by omega
+      have hrk : run[k] = .crash := Option.some.inj ((List.getElem?_eq_getElem hkl).symm.trans hk)
+      have hkR : (readRun s₀ [] run)[k]? = some .crash := by
+        rw [readRun_get s₀ run k hkl, hrk]
+        rfl
+      have hjk' : j < k := by
+        rcases Nat.lt_or_eq_of_le hjk with h' | h'
+        · exact h'
+        · subst h'
+          rw [hkR] at hj'
+          cases hj'
+      exact hnocrj ⟨k, hkR, Or.inr ⟨⟨hjk', Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, hj'⟩, hkR⟩)))⟩,
+        ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkR, _, hi'⟩)))))))⟩⟩⟩
+    · subst heq
+      rw [hi'] at hj'
+      cases hj'
 
 /-- The reading of a code run that keeps confinement, outside clearance and faithfulness is a well-formed run
     of B. -/

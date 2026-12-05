@@ -71,7 +71,7 @@ theorem secretAdv_valid (v : Nat) : (secretAdv v).Valid emptyCode (probDecl []) 
   unfold secretAdv
   split
   · rename_i hc
-    refine Or.inl (CStep.env (fun hf => ?_) hc.1)
+    refine Or.inl (CStep.env (Or.inl fun hf => ?_) hc.1)
     have := hf 0 hc.1 rfl
     rw [hc.2] at this
     cases this

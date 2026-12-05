@@ -298,7 +298,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)),
           u.timeline ++ [(c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))]⟩
   | env {u : CSys} {r : Step} :
-      ¬ CodeFinal decl u → OutsideStep decl hw.confined hw.faults hw.crashes u.ref r →
+      (¬ CodeFinal decl u ∨ r = .crash) → OutsideStep decl hw.confined hw.faults hw.crashes u.ref r →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w : Nat} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →

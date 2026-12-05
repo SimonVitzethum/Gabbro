@@ -238,7 +238,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
 theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
     {i j : Nat} (h : stepSync run i j) : Hb (readX dom run) i j := by
   obtain ⟨hij, h⟩ := h
-  rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ⟩ |
+  rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, hnoc⟩ |
     ⟨c, d, cap, a, s, hI, hJ, hs⟩ | ⟨c, d, cap, s, hI, hJ, hs⟩ | ⟨c, c', p, hI, hJ⟩ | ⟨⟨s, hI⟩, hJ⟩ |
     ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ | ⟨c, cap, d, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
     ⟨c, c', l, hI, hJ⟩ | ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩
@@ -247,7 +247,12 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dom := dom) he)⟩⟩⟩))
   · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
       fun ⟨k, _, k1, k2⟩ => by have := k1.1; have := k2.1; omega⟩)))
-  · exact Hb.sw (Or.inr (Or.inr (Or.inr ⟨c, c', ev_of_run hI, ev_of_run hJ⟩)))
+  · refine Hb.sw (Or.inr (Or.inr (Or.inr ⟨c, c', ev_of_run hI, ev_of_run hJ, ?_⟩)))
+    rintro ⟨k, hk, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
+    · exact hnoc k h1.1 h2.1 ((crash_reading (dom := dom)).mpr hk)
+    · have := h1.1
+      have := h2.1
+      omega
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inl
       ⟨c, d, _, _, _, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs⟩))⟩))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl

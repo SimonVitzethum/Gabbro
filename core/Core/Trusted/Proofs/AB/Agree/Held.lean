@@ -18,7 +18,7 @@ open Gabbro.Core.Axiomatic
 /-- The step makes the context `c` lose the handle `cap` from its list. -/
 def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
   (∃ d, r = .free c cap d) ∨ (∃ d a, r = .grant c d cap a ∧ d ≠ c) ∨ r = .quarantine c cap ∨
-    (∃ rr, r = .protect c cap rr) ∨ r = .revoke c cap
+    (∃ rr, r = .protect c cap rr) ∨ r = .revoke c cap ∨ r = .endCtx c
 
 /-- A step keeps a handle in a context's list unless it makes the context lose it. -/
 theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap ∈ s.held c) :
@@ -80,8 +80,15 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
       subst h
       by_cases hv : cap = via
       · subst hv
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
       · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
+    · exact Or.inl hc
+  | endCtx c' =>
+    show cap ∈ (if c = c' then _ else s.held c) ∨ _
+    split
+    · next h =>
+      subst h
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))
     · exact Or.inl hc
   | share c' d' cap' =>
     left
@@ -95,12 +102,13 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
 theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap : Cap} (hk : k < run.length)
     (h : LosesStep run[k] c cap) : (readX dom run).Loses c (toHandle cap) k := by
   have hr : run[k]? = some run[k] := List.getElem?_eq_getElem hk
-  rcases h with ⟨d, he⟩ | ⟨d, a, he, _⟩ | he | ⟨rr, he⟩ | he <;> rw [he] at hr
+  rcases h with ⟨d, he⟩ | ⟨d, a, he, _⟩ | he | ⟨rr, he⟩ | he | he <;> rw [he] at hr
   · exact Or.inr (Or.inl ⟨d, ev_of_run hr⟩)
   · exact Or.inl ⟨d, _, ev_of_run hr⟩
   · exact Or.inr (Or.inr (Or.inl (ev_of_run hr)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rr, ev_of_run hr⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (ev_of_run hr)))))
 
 /-- A handle in a context's list right after an event stays there to `i` while B sees the context not
     lose it in between. -/

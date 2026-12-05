@@ -123,7 +123,8 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
       ∀ k, i < k → k < j → ∀ c'' r', run[k]? ≠ some (.lockRelease c'' l) ∧ run[k]? ≠ some (.lockAcquire c'' l r')) ∨
     (∃ c c' d s, run[i]? = some (.spawn c c' d) ∧ run[j]? = some s ∧ s.ctx = c') ∨
-    (∃ c c', run[i]? = some (.endCtx c') ∧ run[j]? = some (.join c c')) ∨
+    (∃ c c', run[i]? = some (.endCtx c') ∧ run[j]? = some (.join c c') ∧
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
     (∃ c d cap a s, run[i]? = some (.grant c d cap a) ∧ run[j]? = some s ∧ s.ctx = d) ∨
     (∃ c d cap s, run[i]? = some (.share c d cap) ∧ run[j]? = some s ∧ s.ctx = d) ∨
     (∃ c c' p, run[i]? = some (.mark c p) ∧ run[j]? = some (.require c' p)) ∨
