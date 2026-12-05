@@ -8,7 +8,7 @@ public import Core.Trusted.Axiomatic.Reach
   The two machines agree on the legs they both state: where a run of A keeps a leg as A states it, the reading
   of the run keeps the leg as B states it. A wrong statement on one side shows as an agreement that cannot be
   proved. Here the legs whose B form reads a single event: the declared clauses, the declared releases, the
-  declared reach and typed memory.
+  declared reach, typed memory, spatial safety, constant time and no downward flow of sends.
 -/
 
 @[expose] public section
@@ -75,6 +75,56 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) =
       some (Ev.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout)
     rw [hgen]
+  | _ => cases hstep
+
+/-- Every access of the reading of a memory-safe run lies in the extent of the cell its handle names, and
+    writes only through a writable handle. -/
+theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom) run) :
+    Spatial (readX dom run) := by
+  intro i hd e a d he
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  have hms := allSteps_at h hk
+  generalize run[i] = r at hstep hms
+  cases r with
+  | access c via ev a' d' =>
+    cases hstep
+    obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', hlo, hhi, hw, _⟩ := hms
+    rw [hcell] at hcell'
+    cases hcell'
+    obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    refine ⟨hw, n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, ?_⟩, hlo, hhi⟩
+    show (readRun (State.empty dom) [] run)[n]? = _
+    rw [hev]
+    show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) =
+      some (Ev.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout)
+    rw [hgen]
+  | _ => cases hstep
+
+/-- Every comparison of the reading of a run whose comparisons take the declared duration takes it. -/
+theorem agree_constTime {d : Option Nat} {dom : Ctx → Domain} {run : Run}
+    (h : Gabbro.Core.Ref.ConstTime d (State.empty dom) run) : Gabbro.Core.Axiomatic.ConstTime (readX dom run) d := by
+  intro i c a b dur n he hn
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  have h' := allSteps_at h hk
+  generalize run[i] = r at hstep h'
+  cases r with
+  | ctEq c' a' b' dur' =>
+    cases hstep
+    exact h' n hn
+  | _ => cases hstep
+
+/-- Every send of the reading of a run without downward flow is a release or keeps its label within its
+    channel. -/
+theorem agree_noDownFlow {dom : Ctx → Domain} {run : Run}
+    (h : Gabbro.Core.Ref.NoDownFlow (State.empty dom) run) : Gabbro.Core.Axiomatic.NoDownFlow (readX dom run) := by
+  intro i c m ch rel a he
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  have h' := allSteps_at h hk
+  generalize run[i] = r at hstep h'
+  cases r with
+  | send c' m' ch' rel' a' =>
+    cases hstep
+    exact h'
   | _ => cases hstep
 
 end Gabbro.Core.AB
