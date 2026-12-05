@@ -166,6 +166,9 @@ structure State where
       them back to durable memory at any time, so a crash may fall back to any of them. -/
   dirty : List (Loc × Nat) := []
   received : List (Ctx × Msg)
+  /-- The answers each context received to a question already asked when they arrived, since the last
+      crash: the only answers an effect may cite. -/
+  prompted : List (Ctx × Msg) := []
   written : List (Ctx × Loc)
   /-- The contexts that run: context 0 from the start, every other one from its spawn on. -/
   started : Ctx → Bool := fun c => decide (c = 0)
@@ -243,7 +246,9 @@ def Step.apply (s : State) : Step → State
         dirty := if ev.kind.writes then (ev.loc, ev.value) :: s.dirty else s.dirty
         written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written })
   | .send .. => s
-  | .recv c m => { s with answered := s.answered ++ [m], received := s.received ++ [(c, m)] }
+  | .recv c m =>
+      { s with answered := s.answered ++ [m], received := s.received ++ [(c, m)],
+               prompted := if m.qid ∈ s.asked then s.prompted ++ [(c, m)] else s.prompted }
   | .grant c d cap _ =>
       { s with held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d) }
   | .quarantine c via =>
@@ -308,6 +313,7 @@ def Step.apply (s : State) : Step → State
         asked := []
         answered := []
         received := []
+        prompted := []
         sinceStart := [] }
   | .clause .. => s
   | .share _ d cap => { s with held := upd s.held d (cap :: s.held d), sharedCells := cap.loc :: s.sharedCells }
