@@ -19,7 +19,9 @@ public import Core.Trusted.Axiomatic.Timing
   contents, every lock is free, and every question and answer before it is forgotten. Outside parties
   write any word of any cell they hold, and touch any timing cell they share. The hardware may run any
   instructions of a context transiently between two of its instructions; that changes only the timing cell
-  of its domain, in any state. A clock outside a time-partitioned domain shows the wall clock of the ticks before it.
+  of its domain, in any state. A clock shows the wall clock of the ticks before it, and in a
+  time-partitioned domain the time of the ticks charged to that domain, each tick to the domain its context
+  is in there.
   The runtime of the language is part of what an execution is:
   allocations take fresh ranges and generations, a read returns the latest update of its word that holds
   there (one kept by every crash since, zero when there is none) and sees no update that certainly holds
@@ -212,7 +214,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | join (r : Reg) : Emits x hw dur c i t (.join r) (.join c (t.reg r)) t.next
   | switchDomain (d : Nat) : Emits x hw dur c i t (.switchDomain d) (.switchDomain c d) t.next
   | clock (r : Reg) (v : Nat) :
-      (∃ dm, x.DomainAt c i dm ∧ (hw.isolated dm = false → v = hw.wall (x.timelineBefore i))) →
+      (∃ dm, x.DomainAt c i dm ∧ (hw.isolated dm = false → v = hw.wall (x.timelineBefore i)) ∧
+        (hw.isolated dm = true → ∃ f : Nat → Nat,
+          (∀ k c' d, k < i → x.event k = some (.tick c' d) → x.DomainAt c' k (f k)) ∧ v = x.elapsedWith f dm i)) →
       Emits x hw dur c i t (.clock r) (.clockRead c v) (t.put r v 0).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) (nv : Option (Loc × Nat))
       (ai : Option Nat) : AuthIdx x c i t algo ai →

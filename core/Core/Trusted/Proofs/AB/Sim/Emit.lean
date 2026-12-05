@@ -20,7 +20,10 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB τ)
     (hτ : evs[τ]? = some (readStep s pre r)) (hms : memorySafeAt s r) {tl : List (Ctx × Nat)}
     (htl : (Execution.ofList evs domB).timelineBefore τ = tl)
-    (hclock : ∀ v, r = .clockRead c v → hw.isolated (s.dom c) = false → v = hw.wall tl) :
+    (hclock : ∀ v, r = .clockRead c v → hw.isolated (s.dom c) = false → v = hw.wall tl) {F : Nat → Nat}
+    (hF : ∀ k c' d, k < τ → (Execution.ofList evs domB).event k = some (.tick c' d) →
+      (Execution.ofList evs domB).DomainAt c' k (F k))
+    (hel : (Execution.ofList evs domB).elapsedWith F (s.dom c) τ = s.elapsed (s.dom c)) :
     ∃ t', Emits (Execution.ofList evs domB) hw (fun ins => hw.dur ins w (ctlView l ins)) c τ t i (readStep s pre r) t' ∧
       CtlRel evs c (τ + 1) l' t' := by
   subst hd
@@ -142,8 +145,9 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     exact Emits.join r
   | stop => exact absurd rfl hstop
   | switchDomain dom => exact ⟨_, Emits.switchDomain dom, hnext⟩
-  | clock r v _ =>
-    exact ⟨_, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hclock v rfl hiso⟩,
+  | clock r v hiv =>
+    exact ⟨_, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hclock v rfl hiso,
+        fun hiso => ⟨F, hF, by rw [hel]; exact hiv hiso⟩⟩,
       (hrel.set r v 0).next.mono (Nat.le_succ τ) hnc1⟩
   | crypto key nonce purpose algo =>
     refine ⟨t.next, ?_, hnext⟩

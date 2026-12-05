@@ -54,6 +54,31 @@ theorem domainAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   rw [hu] at hst ⊢
   exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he hctx hst
 
+/-- Every tick of the reading lies in the domain A charges it to. -/
+theorem tickDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+    (k : Nat) (c' : Ctx) (d : Nat) (he : (readX dom run).event k = some (.tick c' d)) :
+    (readX dom run).DomainAt c' k (tickDom dom run k) := by
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+  have hget : run[k]? = some run[k] := List.getElem?_eq_getElem hk
+  have ho := allSteps_at hR.origin hk
+  cases hr : run[k] with
+  | tick a b =>
+    rw [hr] at hstep ho
+    cases hstep
+    have hst : ((State.empty dom).after (run.take k)).started c' = true := by
+      rcases ho with ⟨c0, hs, _, _, hc, _⟩ | ho | ⟨_, hTb, _⟩
+      · have : c' = c0 := hc
+        rw [this]
+        exact hs
+      · exact ho.elim
+      · exact (hTb c' rfl).1
+    have htd : tickDom dom run k = ((State.empty dom).after (run.take k)).dom c' := by
+      unfold tickDom
+      rw [hget, hr]
+    rw [htd]
+    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he rfl hst
+  | _ => rw [hr] at hstep; cases hstep
+
 theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {l : Ctl}
     (hτl : τ + 1 < run.length)
@@ -167,7 +192,8 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     · have hms := allSteps_at hR.guar.memorySafe hτl0
       rw [hrun] at hms
       obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop hrel (emitCtx_of hR hτl0 he hctx hst) he hms htime.2
-        (fun v hv hiso => hclock v hv (by rw [hu]; exact hiso))
+        (fun v hv hiso => hclock v hv (by rw [hu]; exact hiso)) (fun k c' d _ hk => tickDom_domainAt hR k c' d hk)
+        (elapsed_read dom run τ (by omega) _)
       rw [← hu] at hem he hctx
       have hv : (fun ins => hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) ins)) =
           fun ins => hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (t.view ins) := by

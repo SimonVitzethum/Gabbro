@@ -47,8 +47,8 @@ public import Core.Trusted.Axiomatic.IdealB
   context has acted and not ended extends without a crash to one in which it acts again; a program whose
   atomics are sequentially consistent and that reads no clock behaves in B as in A when the outside writes no
   memory (sequential consistency); a program that reads no clock behaves the same on every hardware choice
-  of the same confinement, hash and kinds of faults (only durations differ), in A and, on hardware of the
-  same multi-copy atomicity, in B; and a program that declares itself deterministic sends the same messages
+  of the same confinement, hash and kinds of faults (only durations differ), in A and in B (in B unless only the
+  new choice is multi-copy atomic, which every run of A is anyway); and a program that declares itself deterministic sends the same messages
   for the same answers, in A and in B; and under every adversary, with the
   answers to declared random questions drawn by their declared weights, every declared bound on ending, on
   almost-sure ending and on the expected number of steps holds, and every declared private source is
@@ -222,7 +222,8 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
     ideal run over A and over B, progress on a fair run of A, progress in B, sequential consistency, and
     determinism over A and over B; the
     selected rows of every accepted program can hold; and every kind of reference step is taken in some run
-    of an accepted program. -/
+    of an accepted program on A, and every kind of event occurs in some execution of an accepted program in
+    B. -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
@@ -243,8 +244,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
     ¬ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
-  ∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
-    M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx
+  (∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
+    M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx) ∧
+  ∀ e : Ev, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
+    e'.ctorIdx = e.ctorIdx
 
 /-- The goal over the trusted base for the model `M`, under the one catalogue of rows. -/
 def GabbroGoal (M : CodeModel) : Prop :=
@@ -269,7 +272,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash →
     h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → Code.ClockFree (M.code p) →
     (∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
-    (h.mca = h'.mca → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
+    ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
