@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
 /-- A plain read of a code run returns the current word. -/
 theorem read_value {decl : Decl} {hw : Hw} {s : State} {c : Ctx} {via : Cap} {ev : Event} {a : Option Msg}
     {d : Nat} (ho : Origin decl hw s (.access c via ev a d)) (hk : ev.kind = .read) : ev.value = s.word ev.loc := by
-  rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
+  rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
   · exact hp hk
   · obtain ⟨_, _, _, hkind, _⟩ := ho
     rw [hkind] at hk

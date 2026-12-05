@@ -89,10 +89,17 @@ theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
         have h2 : r = r' := List.mem_singleton.mp h1
         subst h2
         exact exec_faithful hx
-    · rw [List.mem_singleton.mp h1]
-      exact True.intro
-  | spec _ _ _ _ _ => cases he
-  | noise _ _ => cases he
+    · rcases List.mem_cons.mp h1 with h2 | h2
+      · rw [h2]
+        exact True.intro
+      · rw [List.mem_singleton.mp h2]
+        exact True.intro
+  | spec _ _ _ _ _ =>
+    rw [List.mem_singleton.mp he]
+    exact True.intro
+  | noise _ _ =>
+    rw [List.mem_singleton.mp he]
+    exact True.intro
   | glitch _ _ _ _ _ => cases he
   | env _ ho =>
     have h2 := List.mem_singleton.mp he

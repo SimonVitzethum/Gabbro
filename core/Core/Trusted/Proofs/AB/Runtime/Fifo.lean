@@ -42,7 +42,7 @@ theorem ticketInv_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     refine ticketInv_step _ _ l (ih (by omega)) fun c rank hr => ?_
     have ho := allSteps_at horig hnl
     rw [hr] at ho
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
     · exact hp
     · exact ho.elim
     · cases hTk
@@ -97,7 +97,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         · exact Or.inr (he.trans hcur)
         · have ho := allSteps_at horig hk
           rw [hr] at ho
-          rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
+          rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
           · exact absurd ((hp : (stAt dom run (w₁ + 1 + d)).ticket c₁ l = none).symm.trans hcur)
               (fun h => by cases h)
           · exact ho.elim
@@ -133,7 +133,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   have hσ : t₁ < (stAt dom run a₂).serving l := by
     have ho := allSteps_at horig hlen
     rw [get_of_some ha₂ hlen] at ho
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
     · have hp' : (stAt dom run a₂).ticket c₂ l = some ((stAt dom run a₂).serving l) := hp
       have h1 := hB (a₂ - (w₂ + 1)) (by omega) _ (by rw [show w₂ + 1 + (a₂ - (w₂ + 1)) = a₂ by omega]; exact hp')
       omega
@@ -167,7 +167,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   have hck : (stAt dom run k).ticket c l = some t₁ := by
     have ho := allSteps_at horig hkl
     rw [get_of_some hkr hkl] at ho
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
     · have hp' : (stAt dom run k).ticket c l = some ((stAt dom run k).serving l) := hp
       rw [hp', hks]
     · exact ho.elim

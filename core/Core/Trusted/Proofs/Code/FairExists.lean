@@ -39,7 +39,7 @@ def FairSchedOk (code : Code) (decl : Decl) (hw : Hw) (n : Nat) (q : CSys × (Ct
     (out : Option CEv × CSys × (Ctx → Nat)) : Prop :=
   CStepOrWait code decl hw q.1 out.1 out.2.1 ∧
   ((∃ c, Enabled code decl hw q.1 c) →
-    ∃ c r v d, out.1 = some (.act c r v d) ∧ out.2.2 = upd q.2 c (n + 1) ∧
+    ∃ c r v d cell w, out.1 = some (.act c r v d cell w) ∧ out.2.2 = upd q.2 c (n + 1) ∧
       ∀ c', Enabled code decl hw q.1 c' → Nat.pair (q.2 c) c ≤ Nat.pair (q.2 c') c') ∧
   ((¬ ∃ c, Enabled code decl hw q.1 c) → out.1 = none ∧ out.2.2 = q.2)
 
@@ -50,9 +50,9 @@ theorem fairSchedOk_exists (code : Code) (decl : Decl) (hw : Hw) (n : Nat) (q : 
       obtain ⟨c, hc⟩ := hen
       exact ⟨_, c, hc, rfl⟩
     obtain ⟨c, hc, hck⟩ := Nat.find_spec hk
-    obtain ⟨r, v, d, t, hs⟩ := hc
-    refine ⟨(some (.act c r v d), t, upd q.2 c (n + 1)), Or.inl hs,
-      fun _ => ⟨c, r, v, d, rfl, rfl, fun c' hc' => ?_⟩, fun h => absurd hen h⟩
+    obtain ⟨r, v, d, cell, w, t, hs⟩ := hc
+    refine ⟨(some (.act c r v d cell w), t, upd q.2 c (n + 1)), Or.inl hs,
+      fun _ => ⟨c, r, v, d, cell, w, rfl, rfl, fun c' hc' => ?_⟩, fun h => absurd hen h⟩
     rw [hck]
     exact Nat.find_min' hk ⟨c', hc', rfl⟩
   · exact ⟨(none, q.1, q.2), Or.inr ⟨rfl, rfl⟩, fun h => absurd h hen, fun _ => ⟨rfl, rfl⟩⟩
@@ -86,7 +86,7 @@ theorem fairSched_last_le (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
     intro c
     obtain ⟨_, hen, hnone⟩ := fairSched_ok code decl hw u₀ n
     by_cases he : ∃ c, Enabled code decl hw (fairSched code decl hw u₀ n).1 c
-    · obtain ⟨c', _, _, _, _, hl, _⟩ := hen he
+    · obtain ⟨c', _, _, _, _, _, _, hl, _⟩ := hen he
       change (fairSched code decl hw u₀ (n + 1)).2 c ≤ n + 1
       rw [hl]
       by_cases hc : c = c'
@@ -101,7 +101,7 @@ theorem fairSched_last_le (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) :
 /-- What step `n` does to the times last served: either it serves `c'` at `n + 1` and acts with it, or it
     leaves every time unchanged. -/
 theorem fairSched_last_step (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (n : Nat) :
-    (∃ c' r v d, fairLabel code decl hw u₀ n = some (.act c' r v d) ∧
+    (∃ c' r v d cell w, fairLabel code decl hw u₀ n = some (.act c' r v d cell w) ∧
       (fairSched code decl hw u₀ (n + 1)).2 = upd (fairSched code decl hw u₀ n).2 c' (n + 1) ∧
       ∀ c, Enabled code decl hw (fairSched code decl hw u₀ n).1 c →
         Nat.pair ((fairSched code decl hw u₀ n).2 c') c' ≤ Nat.pair ((fairSched code decl hw u₀ n).2 c) c) ∨
@@ -114,11 +114,11 @@ theorem fairSched_last_step (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) 
 
 /-- The scheduler never lets the outside act: every label is an action of a context or nothing. -/
 theorem fairLabel_kind (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (n : Nat) :
-    fairLabel code decl hw u₀ n = none ∨ ∃ c r v d, fairLabel code decl hw u₀ n = some (.act c r v d) := by
+    fairLabel code decl hw u₀ n = none ∨ ∃ c r v d cell w, fairLabel code decl hw u₀ n = some (.act c r v d cell w) := by
   obtain ⟨_, hen, hnone⟩ := fairSched_ok code decl hw u₀ n
   by_cases he : ∃ c, Enabled code decl hw (fairSched code decl hw u₀ n).1 c
-  · obtain ⟨c, r, v, d, hl, _⟩ := hen he
-    exact Or.inr ⟨c, r, v, d, hl⟩
+  · obtain ⟨c, r, v, d, cell, w, hl, _⟩ := hen he
+    exact Or.inr ⟨c, r, v, d, cell, w, hl⟩
   · exact Or.inl (hnone he).1
 
 end Gabbro.Core.Ref

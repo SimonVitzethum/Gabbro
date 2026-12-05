@@ -43,7 +43,7 @@ theorem CtlRel.mono {evs : List Ev} {c : Ctx} {τ τ' : Nat} {l : Ctl} {t : TCtl
     · exact hnc k (by omega) hk2
 
 theorem CtlRel.owed_irrel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
-    (o : Option Nat) : CtlRel evs c τ l { t with owed := o } :=
+    (o : Option Pending) : CtlRel evs c τ l { t with owed := o } :=
   ⟨h.pc, h.reg, h.lab, h.cap, h.msg, h.rel⟩
 
 theorem CtlRel.next {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :

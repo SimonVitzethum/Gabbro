@@ -97,7 +97,7 @@ def endView (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Na
 /-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has come to
     a take of a question that a link from `k'` feeds and that no answer since the last crash answers. -/
 def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c : Ctx) : Prop :=
-  ∃ evs u m q, x.EventsOf c evs ∧ Visits x code hw.dur hw.hash hw.cpuFaults c (TCtl.init code c) evs u [] ∧
+  ∃ evs u m q, x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
     u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ w.Feeds k' k c (u.reg q) ∧
     ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → ∃ i, x.event i = some .crash ∧ Hb x j i
 

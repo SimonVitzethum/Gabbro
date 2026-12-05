@@ -37,8 +37,8 @@ public import Core.Trusted.Axiomatic.IdealB
   the labels of stored data, the declared clauses, the clearance of outside parties, the confinement of
   shares, the hold limits, the declared releases and typed memory; at every observer level, the runs of A and the
   executions of B are noninterferent: what the outside parties up to that level see, and when they see it
-  (every domain delays every other unless time-partitioned), and in A also what co-resident software probes
-  of the timing cells it shares, could have happened with every secret input zero, and over A and over B every
+  (every domain delays every other unless time-partitioned), and what co-resident software probes of the
+  timing cells it shares, could have happened with every secret input zero, and over A and over B every
   set of such observations is as likely whatever the secrets, under every scheduler and outside that decide
   from what the observer sees; the program refines its ideal run, in which every private stretch of a
   context runs as one indivisible unit, over A and over B (`IdealB`); on every infinite run of A on which hardware
@@ -109,7 +109,7 @@ def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M
 
 /-- The executions of B of program `p` under hardware choice `h`. -/
 def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop :=
-  ExecutionOf (M.code p) h.dur h.hash (M.decl p).outside h.confined h.faults h.cpuFaults h.crashes h.mca (M.initDom p)
+  ExecutionOf (M.code p) h (M.decl p).outside (M.initDom p)
 
 /-- The runs of A of program `p` under hardware choice `h`, each read event by event as an execution. -/
 def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
@@ -120,7 +120,7 @@ def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
     outside parties, clearances, releases and domain levels and the confinement of the hardware choice `h`. -/
 def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Execution → Prop) : Prop :=
   NoninterferentAt E (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level
-    h.isolated ℓ
+    h.isolated h.outsideTouches h.wall ℓ
 
 /-- The run of A of program `p` along the trace `tr`, read event by event as an execution. -/
 def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys)) : Execution :=
@@ -194,7 +194,8 @@ def Step.untimed : Step → Step
 
 /-- An event of a code run without durations and clock values. -/
 def CEv.untimed : CEv → CEv
-  | .act c r v _ => .act c (r.map Step.untimed) v 0
+  | .act c r v _ _ _ => .act c (r.map Step.untimed) v 0 0 0
+  | .spec c pc n _ _ => .spec c pc n 0 0
   | e => e
 
 /-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
@@ -208,7 +209,7 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
     | some (.act c ..) => some c
     | _ => none
   visible e := match e with
-    | some (.act _ _ v _) => v
+    | some (.act _ _ v _ _ _) => v
     | some (.env _) => true
     | some (.spec ..) => false
     | some (.noise _ _) => true
@@ -286,7 +287,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h →
     EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p)
       (fun c => (devicesOfText p).any fun dv => dv.2.1 == c) ∧
-    EffectsFaithfulB (M.execsB p h) (M.code p) h.dur h.hash h.cpuFaults (M.decl p).outside (sitesOf p)
+    EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside (sitesOf p)
       (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsA p h) k pt ∧ FaultsMasked (M.execsB p h) k pt)

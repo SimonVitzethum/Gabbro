@@ -316,10 +316,15 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    walks its session, and no group of contexts waiting on each other's programs is stuck), effects from
    their sites (`Sites`: the controls a context comes to in an execution); over A: masked faults;
    `NonVacuous` asks for refused programs against the ideal run and determinism over B too. Each new leg of B
-   is refuted (`LegsRefutableB`). Open: the timing cells in B. B keeps no state of the timing cells, so the
-   duration of an instruction may come from any state, and noninterference over B cannot see what
-   co-resident software probes; B gets the timing cells, transient execution and the outside's touches as
-   A has them, and `SecureA`'s probe of the shared cells its counterpart over B.
+   is refuted (`LegsRefutableB`). Done too: the timing cells in B (`Axiomatic/Timing`). Every instruction is followed by its
+   tick, whose duration comes from the state its domain's timing cell has there, and by its touch, which
+   changes that state; the outside touches the cells it shares, and a clock outside a time-partitioned domain
+   shows the wall clock of the ticks before it, in A and in B (`Step.touch`, `Step.spec`, `Step.noise`).
+   Noninterference over B compares the outside's touches and the states of the shared cells as a co-resident
+   party with a clock probes them, as `SecureA` does. Open: B lets a transient run leave the timing cell of
+   its domain in any state instead of following it instruction by instruction, so transient leaks are
+   checked over A only; and a clock in a time-partitioned domain is free in B (it needs the domain of a
+   context at an event to be unique in B).
 30. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
    next, and the goal is proved for it as a whole, never for a fragment that is later widened:
    - *M₀.1 Syntax.* The abstract syntax of every form of `Ast/Inventory` (about 400 entries: existing,

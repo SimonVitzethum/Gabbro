@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.AB.Run.Sim
+public import Core.Trusted.Proofs.AB.Run.Time
 
 /-
   The simulation state of a context is kept by every step of the code run: a silent step of the context, a
@@ -21,9 +21,16 @@ theorem touchAddr_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} 
 
 /-- The duration of an instruction is the same seen from A's control and from B's agreeing control. -/
 theorem dur_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t) (hw : Hw)
-    (w : Nat) (ins : Instr) : hw.dur ins w ⟨t.pc, t.reg, t.touchAddr ins⟩ = hw.dur ins w (ctlView l ins) := by
+    (w : Nat) (ins : Instr) : hw.dur ins w (t.view ins) = hw.dur ins w (ctlView l ins) := by
   show _ = hw.dur ins w ⟨l.pc, l.reg, touchAddr l ins⟩
   rw [touchAddr_rel hrel ins, hrel.pc, hrel.reg]
+  rfl
+
+/-- What an instruction shows the timing state is the same seen from A's controls and B's agreeing ones. -/
+theorem touchOf_rel {evs evs' : List Ev} {c : Ctx} {τ τ' : Nat} {l l' : Ctl} {t t' : TCtl}
+    (h : CtlRel evs c τ l t) (h' : CtlRel evs' c τ' l' t') (ins : Instr) : touchOf l l' ins = t.touchOf t' ins := by
+  show (⟨l.pc, l'.pc, touchAddr l ins, l.reg, l'.reg⟩ : Touch) = ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg⟩
+  rw [touchAddr_rel h ins, h.pc, h'.pc, h.reg, h'.reg]
 
 /-- The tick of context `c` at `τ` in the reading. -/
 theorem tick_at {dom : Ctx → Domain} {run : Run} {τ : Nat} {c : Ctx} {d : Nat} (hτl : τ < run.length)
@@ -32,48 +39,94 @@ theorem tick_at {dom : Ctx → Domain} {run : Run} {τ : Nat} {c : Ctx} {d : Nat
   rw [readRun_get _ run τ hτl, hrun]
   rfl
 
+/-- The touch of context `c` at `τ` in the reading. -/
+theorem touch_at {dom : Ctx → Domain} {run : Run} {τ : Nat} {c : Ctx} {cl w : Nat} (hτl : τ < run.length)
+    (hrun : run[τ] = .touch c cl w) : (readX dom run).event τ = some (.touch c cl w) := by
+  show (readRun (State.empty dom) [] run)[τ]? = _
+  rw [readRun_get _ run τ hτl, hrun]
+  rfl
+
+/-- The domain of context `c` at an event of it is A's. -/
+theorem domainAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+    {c : Ctx} {τ : Nat} {e : Ev} {u : CSys} (hu : u.ref = (State.empty dom).after (run.take τ))
+    (he : (readX dom run).event τ = some e) (hctx : e.ctx = c) (hst : u.ref.started c = true) :
+    (readX dom run).DomainAt c τ (u.ref.dom c) := by
+  rw [hu] at hst ⊢
+  exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he hctx hst
+
 theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {l : Ctl} {w : Nat}
-    (hτl : τ < run.length) (hrun : run[τ] = .tick c (hw.dur i w (ctlView (u.ctl c) i)))
-    (hu : u.ref = (State.empty dom).after (run.take τ))
+    (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {l : Ctl}
+    (hτl : τ + 1 < run.length)
+    (hrun : run[τ] = .tick c (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)))
+    (hrun1 : run[τ + 1] = .touch c (hw.timingCell (u.ref.dom c))
+      (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)))
+    (hu : u.ref = (State.empty dom).after (run.take τ)) (hst : u.ref.started c = true)
     (hend : u.ref.ended c = false) (hins : code.instr (u.ctl c).pc = some i)
-    (hx : Exec hw u.ref c (u.ctl c) (hw.dur i w (ctlView (u.ctl c) i)) i none l)
+    (hx : Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) i none l)
+    (htime : TimeInv dom run τ u)
     (hendu : u'.ref.ended c = u.ref.ended c) (hctl : u'.ctl c = l)
-    (h : SimInv code hw dom run c τ u) : SimInv code hw dom run c (τ + 1) u' := by
-  have he := tick_at (dom := dom) hτl hrun
-  have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl
+    (h : SimInv code hw dom run c τ u) : SimInv code hw dom run c (τ + 1 + 1) u' := by
+  have hτl0 : τ < run.length := by omega
+  have he := tick_at (dom := dom) hτl0 hrun
+  have he1 := touch_at (dom := dom) hτl hrun1
+  have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl0
+  have hτs1 : τ + 1 < (readX dom run).size := by rw [readX_size]; exact hτl
   have hev := evsFrom_mine (c := c) hτs he rfl
+  have hdm := domainAt_run hR hu he rfl hst
   rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone⟩ | ⟨he', _⟩
-  · rw [hu] at hx
-    obtain ⟨t', hs, hrel'⟩ := sim_silent hx hrel (takeFacts_of hR (Nat.le_of_lt hτl) hev)
-      (heldList_read dom dom run c (Nat.le_of_lt hτl))
-    have hup1 := Upto.silent w hup hown (by rw [← hrel.pc]; exact hins) (by rw [hev]; exact hs)
-    have hup2 := Upto.tick hup1 (by show some _ = some _; rw [dur_rel hrel]) hτs he
-    refine Or.inl ⟨_, hup2, rfl, Or.inl ⟨by rw [hendu]; exact hend, ?_⟩⟩
+  · have hx' := hx
+    rw [hu] at hx'
+    obtain ⟨t', hs, hrel'⟩ := sim_silent hx' hrel (takeFacts_of hR (Nat.le_of_lt hτl0) hev)
+      (heldList_read dom dom run c (Nat.le_of_lt hτl0))
+    have hup1 := Upto.silent (u.ref.dom c) (u.uarch (hw.timingCell (u.ref.dom c))) hup hown
+      (by rw [← hrel.pc]; exact hins) (by rw [hev]; exact hs) (by rw [hev]; exact hdm)
+    have hup2 := Upto.tick hup1 rfl rfl (htime.1 _) hτs (by
+      rw [he]
+      show some (Ev.tick c _) = some (Ev.tick c (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (t.view i)))
+      rw [dur_rel hrel])
+    have hw1 : (readX dom run).uarchAt (τ + 1) (hw.timingCell (u.ref.dom c)) = u.uarch (hw.timingCell (u.ref.dom c)) := by
+      rw [uarchAt_succ_none he rfl]
+      exact htime.1 _
+    have hup3 := Upto.touch hup2 rfl rfl hτs1 (by
+      rw [he1]
+      show some (Ev.touch c _ _) = some (Ev.touch c (hw.timingCell (u.ref.dom c))
+        (hw.touch ((readX dom run).uarchAt (τ + 1) (hw.timingCell (u.ref.dom c))) i (t.touchOf t' i)))
+      rw [hw1, touchOf_rel hrel hrel' i])
+    refine Or.inl ⟨_, hup3, rfl, Or.inl ⟨by rw [hendu]; exact hend, ?_⟩⟩
     rw [hctl]
-    refine CtlRel.owed_irrel (hrel'.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_) none
-    have hkτ : k = τ := by omega
-    subst hkτ
-    have he2 : (readRun (State.empty dom) [] run)[k]? = some (.tick c _) := he
-    rw [he2] at hk
-    cases hk
+    refine CtlRel.owed_irrel (hrel'.mono (by omega) fun k h1 h2 hk => ?_) none
+    have he2 : (readRun (State.empty dom) [] run)[τ]? = some (.tick c _) := he
+    have he3 : (readRun (State.empty dom) [] run)[τ + 1]? = some (.touch c _ _) := he1
+    rcases Nat.lt_or_ge k (τ + 1) with hk1 | hk1
+    · have hkτ : k = τ := by omega
+      subst hkτ
+      rw [he2] at hk
+      cases hk
+    · have hkτ : k = τ + 1 := by omega
+      subst hkτ
+      rw [he3] at hk
+      cases hk
   · rw [hev] at hdone
     cases hdone
   · rw [hend] at he'
     cases he'
 
 theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {r : Step} {l : Ctl} {w : Nat}
-    (hτl : τ + 1 < run.length) (hrun : run[τ] = r)
-    (hrun1 : run[τ + 1] = .tick c (hw.dur i w (ctlView (u.ctl c) i)))
+    (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {r : Step} {l : Ctl}
+    (hτl : τ + 1 + 1 < run.length) (hrun : run[τ] = r)
+    (hrun1 : run[τ + 1] = .tick c (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)))
+    (hrun2 : run[τ + 1 + 1] = .touch c (hw.timingCell (u.ref.dom c))
+      (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)))
     (hu : u.ref = (State.empty dom).after (run.take τ))
     (hst : u.ref.started c = true) (hend : u.ref.ended c = false) (hins : code.instr (u.ctl c).pc = some i)
-    (hx : Exec hw u.ref c (u.ctl c) (hw.dur i w (ctlView (u.ctl c) i)) i (some r) l)
+    (hx : Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) i (some r) l)
+    (hclock : ∀ v, r = .clockRead c v → hw.isolated (u.ref.dom c) = false → v = hw.wall u.timeline)
+    (htime : TimeInv dom run τ u)
     (hendu : u'.ref.ended c = (Step.apply u.ref r).ended c) (hctl : u'.ctl c = l)
     (h : SimInv code hw dom run c τ u) :
-    SimInv code hw dom run c (τ + 1 + 1) u' := by
+    SimInv code hw dom run c (τ + 1 + 1 + 1) u' := by
   have hτl0 : τ < run.length := by omega
-  rw [hu] at hx hst hendu
+  have hτl1 : τ + 1 < run.length := by omega
   have he : (readRun (State.empty dom) [] run)[τ]? =
       some (readStep ((State.empty dom).after (run.take τ)) (readRun (State.empty dom) [] (run.take τ)) r) := by
     rw [readRun_get _ run τ hτl0, hrun]
@@ -84,38 +137,98 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     rw [readStep_ctx hf]
     exact (exec_ctx hx).1
   have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl0
-  have hτs1 : τ + 1 < (readX dom run).size := by rw [readX_size]; exact hτl
-  have htk := tick_at (dom := dom) hτl hrun1
+  have hτs1 : τ + 1 < (readX dom run).size := by rw [readX_size]; exact hτl1
+  have hτs2 : τ + 1 + 1 < (readX dom run).size := by rw [readX_size]; exact hτl
+  have htk := tick_at (dom := dom) hτl1 hrun1
+  have htc := touch_at (dom := dom) hτl hrun2
+  have hdm := domainAt_run hR hu he hctx hst
+  have hnt : r.isTime = false := by cases hx <;> rfl
+  obtain ⟨hns, _⟩ := readStep_untimed (s := (State.empty dom).after (run.take τ))
+    (evs := readRun (State.empty dom) [] (run.take τ)) hnt
+  have hw1 : (readX dom run).uarchAt (τ + 1) (hw.timingCell (u.ref.dom c)) = u.uarch (hw.timingCell (u.ref.dom c)) := by
+    rw [uarchAt_succ_none (x := readX dom run) he hns]
+    exact htime.1 _
+  have hw2 : (readX dom run).uarchAt (τ + 1 + 1) (hw.timingCell (u.ref.dom c)) =
+      u.uarch (hw.timingCell (u.ref.dom c)) := by
+    rw [uarchAt_succ_none htk rfl]
+    exact hw1
+  have hx' := hx
+  rw [hu] at hx' hst hendu
   rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone⟩ | ⟨he', _⟩
   · by_cases hstop : i = .stop
     · subst hstop
-      cases hx
-      refine Or.inr ⟨?_, τ, t, w, by omega, hup, hown, by rw [← hrel.pc]; exact hins, he,
-        by rw [dur_rel hrel]; exact htk, Stopped.refl⟩
+      cases hx'
+      refine Or.inr ⟨?_, τ, t, u.ref.dom c, by omega, hup,
+        ⟨hown, by rw [← hrel.pc]; exact hins, hdm, he, by rw [htk, hw1, dur_rel hrel],
+          by rw [htc, hw2, touchOf_rel hrel hrel .stop], Stopped.refl⟩⟩
       rw [hendu]
       show (if c = c then true else _) = true
       rw [if_pos rfl]
     · have hms := allSteps_at hR.guar.memorySafe hτl0
       rw [hrun] at hms
-      obtain ⟨t', hem, hrel'⟩ := sim_emit hx rfl hstop hrel (emitCtx_of hR hτl0 he hctx hst) he hms
-      have hv : (fun ins => hw.dur ins w (ctlView (u.ctl c) ins)) =
-          fun ins => hw.dur ins w ⟨t.pc, t.reg, t.touchAddr ins⟩ := by
+      obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop hrel (emitCtx_of hR hτl0 he hctx hst) he hms htime.2
+        (fun v hv hiso => hclock v hv (by rw [hu]; exact hiso))
+      rw [← hu] at hem he hctx
+      have hv : (fun ins => hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) ins)) =
+          fun ins => hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (t.view ins) := by
         funext ins
         rw [dur_rel hrel]
       rw [hv] at hem
-      have hup1 := Upto.emit w hup hown (by rw [← hrel.pc]; exact hins) hem hτs he hctx
-      have hup2 := Upto.tick hup1 (by show some _ = some _; rw [dur_rel hrel]) hτs1 htk
-      refine Or.inl ⟨_, hup2, rfl, Or.inl ⟨?_, ?_⟩⟩
-      · rw [hendu, apply_ended_noend _ _ (exec_not_endCtx hx hstop), ← hu]
+      have hup1 := Upto.emit (u.ref.dom c) (u.uarch (hw.timingCell (u.ref.dom c))) hup hown
+        (by rw [← hrel.pc]; exact hins) hem hdm hτs he hctx
+      have hup2 := Upto.tick hup1 rfl rfl hw1 hτs1 (by
+        rw [htk]
+        show some (Ev.tick c _) = some (Ev.tick c (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (t.view i)))
+        rw [dur_rel hrel])
+      have hup3 := Upto.touch hup2 rfl rfl hτs2 (by
+        rw [htc]
+        show some (Ev.touch c _ _) = some (Ev.touch c (hw.timingCell (u.ref.dom c))
+          (hw.touch ((readX dom run).uarchAt (τ + 1 + 1) (hw.timingCell (u.ref.dom c))) i (t.touchOf t' i)))
+        rw [hw2, touchOf_rel hrel hrel' i])
+      refine Or.inl ⟨_, hup3, rfl, Or.inl ⟨?_, ?_⟩⟩
+      · rw [hendu, apply_ended_noend _ _ (exec_not_endCtx hx' hstop), ← hu]
         exact hend
       · rw [hctl]
-        refine CtlRel.owed_irrel (hrel'.mono (Nat.le_succ (τ + 1)) fun k h1 h2 hk => ?_) none
-        have hkτ : k = τ + 1 := by omega
-        subst hkτ
+        refine CtlRel.owed_irrel (hrel'.mono (by omega) fun k h1 h2 hk => ?_) none
         have he2 : (readRun (State.empty dom) [] run)[τ + 1]? = some (.tick c _) := htk
-        rw [he2] at hk
-        cases hk
+        have he3 : (readRun (State.empty dom) [] run)[τ + 1 + 1]? = some (.touch c _ _) := htc
+        rcases Nat.lt_or_ge k (τ + 1 + 1) with hk1 | hk1
+        · have hkτ : k = τ + 1 := by omega
+          subst hkτ
+          rw [he2] at hk
+          cases hk
+        · have hkτ : k = τ + 1 + 1 := by omega
+          subst hkτ
+          rw [he3] at hk
+          cases hk
   · rw [evsFrom_mine (c := c) hτs he hctx] at hdone
+    cases hdone
+  · rw [hend] at he'
+    cases he'
+
+/-- A transient run of context `c`: B's thread takes the transient run of the timing cell of its domain. -/
+theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} {u u' : CSys} {pc n w : Nat}
+    (hτl : τ < run.length) (hrun : run[τ] = .spec c pc n (hw.timingCell (u.ref.dom c)) w)
+    (hu : u.ref = (State.empty dom).after (run.take τ)) (hst : u.ref.started c = true)
+    (hend : u.ref.ended c = false) (href : u'.ref = u.ref) (hctl : u'.ctl c = u.ctl c)
+    (h : SimInv code hw dom run c τ u) : SimInv code hw dom run c (τ + 1) u' := by
+  have he : (readX dom run).event τ = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w) := by
+    show (readRun (State.empty dom) [] run)[τ]? = _
+    rw [readRun_get _ run τ hτl, hrun]
+    rfl
+  have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl
+  have hdm := domainAt_run hR hu he rfl hst
+  rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone⟩ | ⟨he', _⟩
+  · refine Or.inl ⟨t, Upto.spec (u.ref.dom c) hup hown hdm hτs he, hown, Or.inl ⟨by rw [href]; exact hend, ?_⟩⟩
+    rw [hctl]
+    refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
+    have hkτ : k = τ := by omega
+    subst hkτ
+    have he2 : (readRun (State.empty dom) [] run)[k]? = some (.spec c pc n _ w) := he
+    rw [he2] at hk
+    cases hk
+  · rw [evsFrom_mine (c := c) hτs he rfl] at hdone
     cases hdone
   · rw [hend] at he'
     cases he'

@@ -114,7 +114,8 @@ def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
     never the data of the program. -/
 def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
   match ch.1 with
-  | some (.act c _ v _) => some (.act c none v 0)
+  | some (.act c _ v _ _ _) => some (.act c none v 0 0 0)
+  | some (.spec c pc n _ _) => some (.spec c pc n 0 0)
   | some (.env (.recv c m)) =>
     if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then some (.env (.recv c { m with payload := 0 }))
     else ch.1

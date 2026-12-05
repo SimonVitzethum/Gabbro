@@ -21,46 +21,55 @@ open Gabbro.Core.Ref
 
 /-- Context `c`, following the code as `Thread` does from control `t` through a prefix of the indexed events
     `evs`, comes to control `u`, from which it follows the code through the rest `rest`. -/
-inductive Visits (x : Execution) (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat)
-    (glitches : Bool) (c : Ctx) : TCtl → List (Nat × Ev) → TCtl → List (Nat × Ev) → Prop where
+inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
+    TCtl → List (Nat × Ev) → TCtl → List (Nat × Ev) → Prop where
   /-- The context is at `t`. -/
   | here {t : TCtl} {evs : List (Nat × Ev)} :
-      Thread x code dur hashf glitches c t evs → Visits x code dur hashf glitches c t evs t evs
+      Thread x code hw c t evs → Visits x code hw c t evs t evs
   /-- An instruction without an event, then on. -/
-  | silent {t t' u : TCtl} {ins : Instr} {evs rest : List (Nat × Ev)} (w : Nat) :
-      t.owed = none → code.instr t.pc = some ins → Silent x hashf c (nextIndex x evs) t ins t' →
-      Visits x code dur hashf glitches c { t' with owed := some (dur ins w ⟨t.pc, t.reg, t.touchAddr ins⟩) } evs
-        u rest →
-      Visits x code dur hashf glitches c t evs u rest
+  | silent {t t' u : TCtl} {ins : Instr} {evs rest : List (Nat × Ev)} (dm w : Nat) :
+      t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) t ins t' →
+      x.DomainAt c (nextIndex x evs) dm →
+      Visits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+        evs u rest →
+      Visits x code hw c t evs u rest
   /-- An instruction with an event, then on. -/
-  | emit {t t' u : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)} (w : Nat) :
+  | emit {t t' u : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)} (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins →
-      Emits x (fun ins' => dur ins' w ⟨t.pc, t.reg, t.touchAddr ins'⟩) c i t ins e t' →
-      Visits x code dur hashf glitches c { t' with owed := some (dur ins w ⟨t.pc, t.reg, t.touchAddr ins⟩) } evs
-        u rest →
-      Visits x code dur hashf glitches c t ((i, e) :: evs) u rest
+      Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
+      Visits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+        evs u rest →
+      Visits x code hw c t ((i, e) :: evs) u rest
   /-- The tick of the last instruction, then on. -/
-  | tick {t u : TCtl} {i d : Nat} {evs rest : List (Nat × Ev)} :
-      t.owed = some d → Visits x code dur hashf glitches c { t with owed := none } evs u rest →
-      Visits x code dur hashf glitches c t ((i, .tick c d) :: evs) u rest
+  | tick {t u : TCtl} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
+      t.owed = some p → p.ticked = false → x.uarchAt i p.cell = p.w →
+      Visits x code hw c { t with owed := some { p with ticked := true } } evs u rest →
+      Visits x code hw c t ((i, .tick c (hw.dur p.ins p.w p.view)) :: evs) u rest
+  /-- The touch of the last instruction, then on. -/
+  | touch {t u : TCtl} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
+      t.owed = some p → p.ticked = true → Visits x code hw c { t with owed := none } evs u rest →
+      Visits x code hw c t ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u rest
+  /-- A transient run, then on. -/
+  | spec {t u : TCtl} {i pc n w : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → x.DomainAt c i dm → Visits x code hw c t evs u rest →
+      Visits x code hw c t ((i, .spec c pc n (hw.timingCell dm) w) :: evs) u rest
   /-- An answer arrives, then on. -/
   | answer {t u : TCtl} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :
-      Visits x code dur hashf glitches c t evs u rest →
-      Visits x code dur hashf glitches c t ((i, .recv c m) :: evs) u rest
+      Visits x code hw c t evs u rest → Visits x code hw c t ((i, .recv c m) :: evs) u rest
   /-- A fault of the memory, then on. -/
   | fault {t u : TCtl} {i l v : Nat} {evs rest : List (Nat × Ev)} :
-      Visits x code dur hashf glitches c t evs u rest →
-      Visits x code dur hashf glitches c t ((i, .fault l v) :: evs) u rest
+      Visits x code hw c t evs u rest → Visits x code hw c t ((i, .fault l v) :: evs) u rest
+  /-- A touch of the outside, then on. -/
+  | noise {t u : TCtl} {i cell w : Nat} {evs rest : List (Nat × Ev)} :
+      Visits x code hw c t evs u rest → Visits x code hw c t ((i, .noise cell w) :: evs) u rest
   /-- A crash, then on from the entry. -/
   | crash {t u : TCtl} {i : Nat} {evs rest : List (Nat × Ev)} :
-      Visits x code dur hashf glitches c (TCtl.init code c) evs u rest →
-      Visits x code dur hashf glitches c t ((i, .crash) :: evs) u rest
+      Visits x code hw c (TCtl.init code c) evs u rest → Visits x code hw c t ((i, .crash) :: evs) u rest
   /-- A register changes by itself, then on. -/
   | glitch {t u : TCtl} {r : Reg} {v : Nat} {h : Handle} {evs rest : List (Nat × Ev)} :
-      glitches = true →
-      Visits x code dur hashf glitches c
-        { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs u rest →
-      Visits x code dur hashf glitches c t evs u rest
+      hw.cpuFaults = true →
+      Visits x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs u rest →
+      Visits x code hw c t evs u rest
 
 /-- The effect class of an event of B, if it has one, as `Step.effect` of the step it reads. -/
 def Ev.effect : Ev → Option Effect
@@ -95,18 +104,18 @@ def Execution.Runs (x : Execution) (c : Ctx) : Prop :=
     execution in `E`, to an instruction, every event the instruction emits there that has an effect comes from
     an address mapped to a site naming that effect, and at a mapped address the instruction is neither silent
     nor the end of the context, and every event it emits there has an effect its site names. -/
-def EffectsFaithfulB (E : Execution → Prop) (code : Code) (dur : Instr → Nat → View → Nat)
-    (hashf : Nat → Nat → Nat) (glitches : Bool) (outside : Ctx → Bool) (sites : List (List Effect))
+def EffectsFaithfulB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool)
+    (sites : List (List Effect))
     (siteOf : Nat → Option Nat) (isDevice : Ctx → Bool) : Prop :=
   (∀ s, s < sites.length → ∃ pc, siteOf pc = some s) ∧
   ∀ x, E x → ∀ c evs u rest ins, outside c = false → isDevice c = false → x.Runs c → x.EventsOf c evs →
-    Visits x code dur hashf glitches c (TCtl.init code c) evs u rest → u.owed = none →
+    Visits x code hw c (TCtl.init code c) evs u rest → u.owed = none →
     code.instr u.pc = some ins →
-    (∀ w i e t' ef, Emits x (fun ins' => dur ins' w ⟨u.pc, u.reg, u.touchAddr ins'⟩) c i u ins e t' →
+    (∀ w i e t' ef, Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
       e.effect = some ef → ∃ s es, siteOf u.pc = some s ∧ sites[s]? = some es ∧ ef ∈ es) ∧
     (∀ s es, siteOf u.pc = some s → sites[s]? = some es →
-      ins ≠ .stop ∧ (∀ t', ¬ Silent x hashf c (nextIndex x rest) u ins t') ∧
-      ∀ w i e t', Emits x (fun ins' => dur ins' w ⟨u.pc, u.reg, u.touchAddr ins'⟩) c i u ins e t' →
+      ins ≠ .stop ∧ (∀ t', ¬ Silent x hw.hash c (nextIndex x rest) u ins t') ∧
+      ∀ w i e t', Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
         ∃ ef, e.effect = some ef ∧ ef ∈ es)
 
 end Gabbro.Core.Axiomatic

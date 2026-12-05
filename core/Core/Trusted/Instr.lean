@@ -104,4 +104,12 @@ structure Code where
   instr : Nat → Option Instr
   entry : Ctx → Nat
 
+/-- An instruction the hardware may execute transiently: not an allocation, whose fresh address only the
+    runtime chooses, and not a fence when the hardware has a speculation barrier with every fence
+    (`barrier`); without one, speculation runs past a fence. -/
+def Instr.transient (barrier : Bool) : Instr → Bool
+  | .fence .. => !barrier
+  | .alloc .. => false
+  | _ => true
+
 end Gabbro.Core.Ref

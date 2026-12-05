@@ -54,7 +54,7 @@ def Wiring.Feeds (w : Wiring) (k' k : Nat) (c : Ctx) (q : Nat) : Prop :=
 
 /-- The message a step of a program delivers over its wires `ws`: a send on a linked channel, readdressed. -/
 def deliver (ws : List Wire) : Option CEv → Option (Nat × Ctx × Msg)
-  | some (.act _ (some (.send _ m ch _ _)) _ _) =>
+  | some (.act _ (some (.send _ m ch _ _)) _ _ _ _) =>
     (ws.find? fun x => x.channel == ch).map fun x => (x.prog, x.to, { m with qid := x.qid })
   | _ => none
 
@@ -98,8 +98,8 @@ def Broken (w : Wiring) (n : Nat) (label : Nat → Nat → Option CEv) (t : Nat)
     `false`) or of `b` on `ch₂` (direction `true`), with the question its sender gave. -/
 def linkStep (l : Link) (e : Nat → Option CEv) : List (Bool × Nat) :=
   match e l.a, e l.b with
-  | some (.act _ (some (.send _ m ch _ _)) _ _), some (.env (.recv ..)) => if ch = l.ch₁ then [(false, m.qid)] else []
-  | some (.env (.recv ..)), some (.act _ (some (.send _ m ch _ _)) _ _) => if ch = l.ch₂ then [(true, m.qid)] else []
+  | some (.act _ (some (.send _ m ch _ _)) _ _ _ _), some (.env (.recv ..)) => if ch = l.ch₁ then [(false, m.qid)] else []
+  | some (.env (.recv ..)), some (.act _ (some (.send _ m ch _ _)) _ _ _ _) => if ch = l.ch₂ then [(true, m.qid)] else []
   | _, _ => []
 
 /-- The session steps of the first `t` labels of a system run on link `l`. -/

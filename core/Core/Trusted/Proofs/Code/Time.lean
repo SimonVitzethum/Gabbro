@@ -58,13 +58,13 @@ theorem clock_isolated {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {r : 
     outside leave both the elapsed time of `d` and the state of its timing cell unchanged. -/
 theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv} {d : Nat}
     (h : CStep code decl hw u e t) (hpart : ∀ d', hw.timingCell d' = hw.timingCell d → d' = d)
-    (hother : ∀ c r v dur, e = some (.act c r v dur) → u.ref.dom c ≠ d ∧ t.ref.dom c ≠ d)
-    (hspec : ∀ c pc n, e = some (.spec c pc n) → u.ref.dom c ≠ d)
+    (hother : ∀ c r v dur cell w, e = some (.act c r v dur cell w) → u.ref.dom c ≠ d ∧ t.ref.dom c ≠ d)
+    (hspec : ∀ c pc n cell w, e = some (.spec c pc n cell w) → u.ref.dom c ≠ d)
     (hout : hw.outsideTouches (hw.timingCell d) = false) :
     t.ref.elapsed d = u.ref.elapsed d ∧ t.uarch (hw.timingCell d) = u.uarch (hw.timingCell d) := by
   cases h with
   | @act c i r l _ _ _ _ _ hx =>
-    obtain ⟨hd, hd'⟩ := hother c r _ _ rfl
+    obtain ⟨hd, hd'⟩ := hother c r _ _ _ _ rfl
     refine ⟨?_, ?_⟩
     · show ((applyOpt u.ref r).charge c _).elapsed d = _
       rw [charge_other (applyOpt u.ref r) c _ d hd']
@@ -77,7 +77,7 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
       simp only [upd]
       rw [if_neg hne]
   | @spec c _ _ _ _ _ _ _ _ =>
-    have hd := hspec c _ _ rfl
+    have hd := hspec c _ _ _ _ rfl
     refine ⟨rfl, ?_⟩
     have hne : hw.timingCell d ≠ hw.timingCell (u.ref.dom c) := fun e => hd (hpart _ e.symm)
     simp only [upd]
