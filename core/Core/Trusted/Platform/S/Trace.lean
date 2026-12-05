@@ -29,11 +29,12 @@ inductive SOp where
   /-- The thread takes, waits for or releases a lock of the given rank. -/
   | acquire (lock rank : Nat)
   | release (lock : Nat)
-  /-- The thread sends the word in `val` on a channel with the label of its data, as a declared release or not. -/
-  | send (ch label : Nat) (released : Bool) (val : GReg)
+  /-- The thread sends the word in `val` on a channel, a message of kind `q` with the label of its data, as a
+      declared release or not. -/
+  | send (ch label q : Nat) (released : Bool) (val : GReg)
   /-- The thread asks the question `q`, or receives an answer to it in `val`. -/
   | ask (q : Nat)
-  | recv (q : Nat) (val : GReg)
+  | recv (q label : Nat) (val : GReg)
   /-- The thread enters the domain `d`. -/
   | switchDomain (d : Nat)
   /-- The thread zeroes, or makes durable, the region at `base`. -/
@@ -50,6 +51,19 @@ inductive SOp where
   | access (label : Nat) (atomic : Bool)
   /-- The thread ends. -/
   | finish
+  /-- The thread acts on the answer to `q` it holds in `val`. -/
+  | use (q : Nat) (val : GReg)
+  /-- A cryptographic operation with the key region at `key` and a nonce from the word at `nonce`, for a
+      purpose; a wrap of the key region into the word at `dest`. -/
+  | crypto (key nonce : GReg) (purpose : Nat)
+  | wrap (key dest : GReg)
+  /-- A comparison of constant duration begins or ends. -/
+  | ctBegin
+  | ctEnd
+  /-- The instruction waits for the lock. -/
+  | spin (lock : Nat)
+  /-- The system call realises the effect of the device site. -/
+  | effect (site : Nat)
 
 /-- The operation with its operands read: register operands become words. -/
 inductive SOpV where
@@ -58,9 +72,9 @@ inductive SOpV where
   | give (to base : Nat) (keep : Bool)
   | acquire (lock rank : Nat)
   | release (lock : Nat)
-  | send (ch label : Nat) (released : Bool) (val : Nat)
+  | send (ch label q : Nat) (released : Bool) (val : Nat)
   | ask (q : Nat)
-  | recv (q val : Nat)
+  | recv (q label val : Nat)
   | switchDomain (d : Nat)
   | erase (base : Nat)
   | persist (base : Nat)
@@ -70,6 +84,13 @@ inductive SOpV where
   | access (label : Nat) (atomic : Bool)
   | join (t : Nat)
   | finish
+  | use (q val : Nat)
+  | crypto (key nonce purpose : Nat)
+  | wrap (key dest : Nat)
+  | ctBegin
+  | ctEnd
+  | spin (lock : Nat)
+  | effect (site : Nat)
 
 /-- Read the operands of an operation in a thread. -/
 def SOp.read (t : Thread) : SOp → SOpV
@@ -78,9 +99,9 @@ def SOp.read (t : Thread) : SOp → SOpV
   | .give to b keep => .give (t.reg to) (t.reg b) keep
   | .acquire l r => .acquire l r
   | .release l => .release l
-  | .send ch l r v => .send ch l r (t.reg v)
+  | .send ch l q r v => .send ch l q r (t.reg v)
   | .ask q => .ask q
-  | .recv q v => .recv q (t.reg v)
+  | .recv q l v => .recv q l (t.reg v)
   | .switchDomain d => .switchDomain d
   | .erase b => .erase (t.reg b)
   | .persist b => .persist (t.reg b)
@@ -90,16 +111,39 @@ def SOp.read (t : Thread) : SOp → SOpV
   | .access l a => .access l a
   | .join r => .join (t.reg r)
   | .finish => .finish
+  | .use q v => .use q (t.reg v)
+  | .crypto k n p => .crypto (t.reg k) (t.reg n) p
+  | .wrap k d => .wrap (t.reg k) (t.reg d)
+  | .ctBegin => .ctBegin
+  | .ctEnd => .ctEnd
+  | .spin l => .spin l
+  | .effect s => .effect s
 
 /-- What the program declares, in S's terms: which threads are outside parties (devices emulated behind
     system calls), the domain each thread starts in, the label each channel may carry, the clearance of each
-    outside party, memory limits per domain and the rank order of locks. -/
+    outside party, memory limits per domain, the reach of each thread (channels and questions), the releases
+    each thread may make on a channel, the protocol of each channel, the duration of a constant-time
+    comparison, the budget of each domain in instructions, the hold limit of each lock in instructions, the
+    recovery invariant over durable memory, the share of execution each domain is promised, whether the
+    program is deterministic, the faults it masks (how many, and the point at which it detects one), and the
+    system calls whose answers are uniformly random. -/
 structure SDecl where
   outside : Nat → Bool
   domain0 : Nat → Nat
   channel : Nat → Nat
   clearance : Nat → Nat
   memLimit : Nat → Option Nat
+  reach : Nat → Option (List Nat × List Nat)
+  release : Nat → Nat → Bool
+  protocol : Nat → Option (List (Nat × Nat × Nat))
+  ctDuration : Option Nat
+  budget : Nat → Option Nat
+  holdLimit : Nat → Option Nat
+  recover : Bytes → Bool
+  share : Nat → Option Nat
+  deterministic : Bool
+  faults : Option (Nat × Option Nat)
+  random : Nat → Bool
 
 /-- A compiled program on S. -/
 structure SImage where
@@ -108,20 +152,23 @@ structure SImage where
   decl : SDecl
 
 /-- A run of an image: the steps taken from a state, each with the state before it. -/
-inductive SRun (img : SImage) (os : Os) : SState → List (SState × SEv) → SState → Prop where
-  | nil (s : SState) : SRun img os s [] s
+inductive SRun (img : SImage) (os : Os) (hw : SHw) : SState → List (SState × SEv) → SState → Prop where
+  | nil (s : SState) : SRun img os hw s [] s
   | cons {s s' s'' : SState} {e : SEv} {rest : List (SState × SEv)} :
-      SStep img.code os s e s' → SRun img os s' rest s'' → SRun img os s ((s, e) :: rest) s''
+      SStep img.code os hw s e s' → SRun img os hw s' rest s'' → SRun img os hw s ((s, e) :: rest) s''
 
 /-- A trace: the steps of a run, each with the state before it. -/
 abbrev STrace := List (SState × SEv)
 
 /-- The thread of the step at `i`. -/
 def STrace.thread (tr : STrace) (i : Nat) : Option Nat :=
-  (tr[i]?).map fun p => match p.2 with
-    | .exec k _ => k
-    | .drain k _ => k
-    | .call k .. => k
+  (tr[i]?).bind fun p => match p.2 with
+    | .exec k _ => some k
+    | .drain k _ => some k
+    | .call k .. => some k
+    | .flush k _ => some k
+    | .crash => none
+    | .fault .. => none
 
 /-- The thread `k` as it was before the step at `i`. -/
 def STrace.threadAt (tr : STrace) (i k : Nat) : Option Thread := (tr[i]?).bind fun p => p.1.threads k
@@ -168,7 +215,8 @@ def STrace.drainsAt (tr : STrace) (d a : Nat) : Prop :=
 
 /-- Synchronisation on S: a load or locked instruction reads bytes the last drained store before it wrote;
     two locked instructions on overlapping words are ordered as they ran; a spawning call comes before the
-    steps of the thread it started; the exit of a thread comes before a join of it. -/
+    steps of the thread it started; the exit of a thread comes before a join of it; every step comes before
+    a later crash, and a crash before every later step. -/
 def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ acc, tr.access img j = some acc ∧ tr.drainsAt i acc.addr ∧
@@ -178,7 +226,8 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
     (∃ s k n args r ps t, tr[i]? = some (s, .call k n args r ps) ∧ (s.threads t).isNone ∧
       ((tr[i + 1]?).bind fun p => p.1.threads t).isSome ∧ tr.thread j = some t) ∨
     (∃ s k n args r ps t, tr[i]? = some (s, .call k n args r ps) ∧ tr.thread i = some t ∧
-      ((tr[i + 1]?).bind fun p => p.1.threads t).map Thread.done = some true ∧ tr.op img j = some (.join t)))
+      ((tr[i + 1]?).bind fun p => p.1.threads t).map Thread.done = some true ∧ tr.op img j = some (.join t)) ∨
+    (∃ s, tr[j]? = some (s, .crash)) ∨ (∃ s, tr[i]? = some (s, .crash)))
 
 /-- Happens-before on S: program order of each thread and synchronisation, closed under transitivity. -/
 inductive SHb (tr : STrace) (img : SImage) : Nat → Nat → Prop where

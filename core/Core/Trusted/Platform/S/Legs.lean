@@ -120,7 +120,7 @@ def MemoryWithin : Prop :=
 
 /-- No downward flow on S: a send carries data within its channel's label, unless it is a declared release. -/
 def NoDownFlow : Prop :=
-  ∀ i ch l r v, tr.op img i = some (.send ch l r v) → r = true ∨ l ≤ img.decl.channel ch
+  ∀ i ch l q r v, tr.op img i = some (.send ch l q r v) → r = true ∨ l ≤ img.decl.channel ch
 
 /-- Clauses on S: every checked clause holds. -/
 def ClausesKept : Prop := ∀ i h, tr.op img i = some (.clause h) → h = true
@@ -131,7 +131,7 @@ def Required : Prop :=
 
 /-- Answer provenance on S: every receipt of an answer comes after its question was asked. -/
 def AskProvenance : Prop :=
-  ∀ i q v, tr.op img i = some (.recv q v) → ∃ j, tr.op img j = some (.ask q) ∧ SHb tr img j i
+  ∀ i q l v, tr.op img i = some (.recv q l v) → ∃ j, tr.op img j = some (.ask q) ∧ SHb tr img j i
 
 /-- The guarantees of a run of a compiled program on S. -/
 structure Guarantees : Prop where

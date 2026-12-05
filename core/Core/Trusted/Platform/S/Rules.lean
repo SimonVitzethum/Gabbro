@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.S.Legs
+public import Core.Trusted.Platform.S.Legs2
 
 /-
   The program rules: for each form of the language a template, a short list of S instructions, each with
@@ -49,7 +49,7 @@ def Rules.image {Form : Type} (R : Rules Form) (p : String) : SImage where
     from an accepted program keeps every guarantee, under an operating system within its contract. It is a
     statement about that code alone and names neither machine A nor machine B. -/
 def SGoal {Form : Type} (R : Rules Form) (accepts : String → Prop) (contract : Os → Prop) : Prop :=
-  ∀ p, accepts p → ∀ os, contract os → ∀ s₀ tr s, SInit 0 s₀ → SRun (R.image p) os s₀ tr s →
-    Guarantees tr (R.image p)
+  ∀ p, accepts p → ∀ os hw, contract os → ∀ s₀ tr s, SInit 0 s₀ → SRun (R.image p) os hw s₀ tr s →
+    Guarantees tr (R.image p) ∧ Guarantees2 tr (R.image p)
 
 end Gabbro.Core.S
