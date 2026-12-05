@@ -1,0 +1,55 @@
+module
+
+public import Core.Trusted.Proofs.AB.Agree.Crash
+
+/-
+  A and B agree leg by leg: the reading of every run of A that keeps A's guarantees, its declared releases,
+  protocols and reach keeps every guarantee the goal states of an execution of B. Each leg is stated over
+  A and over B and proved on both sides; this theorem connects the two statements of every leg.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-- Every leg A keeps holds in B for the reading of the run. -/
+theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+    (hrel : ReleasesDeclared decl (State.empty dom) run) (hprot : Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run)
+    (hreach : ReachKept decl (State.empty dom) run) :
+    Consistent (readX dom run) decl.constDuration decl.budget decl.recover ∧ MemoryWithin (readX dom run) decl.memLimit ∧
+      StoresWithinLabel (readX dom run) ∧ ClausesKept (readX dom run) ∧
+      Gabbro.Core.Axiomatic.OutsideCleared (readX dom run) decl.outside decl.clearance ∧
+      SharesConfined (readX dom run) ∧ HoldWithin (readX dom run) decl.holdLimit ∧
+      (readX dom run).ReleasesDeclared decl.release ∧ Typed (readX dom run) ∧
+      (readX dom run).ProtocolsKept decl.protocol ∧ (readX dom run).ReachKept decl.reach decl.outside ∧
+      AskOnce (readX dom run) ∧ SpawnOnce (readX dom run) :=
+  ⟨{ wellFormed := hR.wf
+     spatial := agree_spatial hR.guar.memorySafe
+     temporal := agree_temporal hR
+     disjoint := reading_disjoint dom hR.guar.memorySafe
+     raceFree := agree_raceFree hR
+     current := agree_current hR
+     noLeak := agree_noLeak hR
+     confined := agree_confined hR
+     rightsShrink := agree_rightsShrink hR
+     lockDiscipline := agree_lockDiscipline hR
+     askProvenance := agree_askProvenance hR.guar.askProvenance hR.guar.cryptoHygienic
+     constTime := agree_constTime hR.guar.constTime
+     noDownFlow := agree_noDownFlow hR.guar.noDownFlow
+     cryptoHygiene := agree_cryptoHygiene hR
+     erasure := agree_erasure hR
+     budgetsMet := agree_budgetsMet hR
+     required := agree_required hR.guar.required
+     crashConsistent := agree_crashConsistent hR
+     lockExclusive := reading_lockExclusive hR.guar.lockDiscipline dom
+     readsFrom := reading_readsFrom hR.origin hR.guar.memorySafe hR.hb },
+    agree_memoryWithin hR, agree_storesWithinLabel hR.guar.memorySafe hR.guar.noDownFlow,
+    agree_clauses hR.guar.clausesHold, agree_outsideCleared hR.guar.confinement hR.guar.outsideCleared,
+    agree_sharesConfined hR, agree_holdWithin hR, agree_releases hrel, agree_typed hR.guar.memorySafe,
+    agree_protocolsKept hprot, agree_reach hreach, agree_askOnce hR.guar.askProvenance,
+    agree_spawnOnce hR.guar.confinement⟩
+
+end Gabbro.Core.AB
