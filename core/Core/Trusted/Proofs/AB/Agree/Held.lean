@@ -1,0 +1,191 @@
+module
+
+public import Core.Trusted.Proofs.AB.Agree.Memory
+
+/-
+  A handle B finds held by a context at an event of the context is in A's list of the context's handles
+  there: the event that gave it put it into the list, and only a step of the context that loses it, which
+  B would see between the giving and the event, takes it out again.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-- The step makes the context `c` lose the handle `cap` from its list. -/
+def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
+  (∃ d, r = .free c cap d) ∨ (∃ d a, r = .grant c d cap a ∧ d ≠ c) ∨ r = .quarantine c cap ∨
+    (∃ rr, r = .protect c cap rr) ∨ r = .revoke c cap
+
+/-- A step keeps a handle in a context's list unless it makes the context lose it. -/
+theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap ∈ s.held c) :
+    cap ∈ (Step.apply s r).held c ∨ LosesStep r c cap := by
+  cases r with
+  | alloc c' b sz lb kd p du ly ex =>
+    left
+    show cap ∈ (if c = c' then _ else s.held c)
+    split
+    · next h => subst h; exact List.mem_cons_of_mem _ hc
+    · exact hc
+  | free c' via d =>
+    show cap ∈ (if c = c' then _ else s.held c) ∨ _
+    split
+    · next h =>
+      subst h
+      by_cases hv : cap = via
+      · subst hv
+        exact Or.inr (Or.inl ⟨d, rfl⟩)
+      · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
+    · exact Or.inl hc
+  | grant c' d' cap' a =>
+    show cap ∈ (if c = d' then _ else (if c = c' then _ else s.held c)) ∨ _
+    split
+    · next h => subst h; exact Or.inl (List.mem_cons_of_mem _ hc)
+    · next hd =>
+      split
+      · next h =>
+        subst h
+        by_cases hv : cap = cap'
+        · subst hv
+          exact Or.inr (Or.inr (Or.inl ⟨d', a, rfl, fun e => hd e.symm⟩))
+        · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
+      · exact Or.inl hc
+  | quarantine c' via =>
+    show cap ∈ (if c = c' then _ else s.held c) ∨ _
+    split
+    · next h =>
+      subst h
+      by_cases hv : cap = via
+      · subst hv
+        exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
+    · exact Or.inl hc
+  | protect c' via rr =>
+    show cap ∈ (if c = c' then _ else s.held c) ∨ _
+    split
+    · next h =>
+      subst h
+      by_cases hv : cap = via
+      · subst hv
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rr, rfl⟩))))
+      · exact Or.inl (List.mem_map.mpr ⟨cap, hc, if_neg hv⟩)
+    · exact Or.inl hc
+  | revoke c' via =>
+    show cap ∈ (if c = c' then _ else s.held c) ∨ _
+    split
+    · next h =>
+      subst h
+      by_cases hv : cap = via
+      · subst hv
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+      · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
+    · exact Or.inl hc
+  | share c' d' cap' =>
+    left
+    show cap ∈ (if c = d' then _ else s.held c)
+    split
+    · next h => subst h; exact List.mem_cons_of_mem _ hc
+    · exact hc
+  | _ => exact Or.inl hc
+
+/-- A step that makes a context lose a handle is read as an event by which B sees it lose it. -/
+theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap : Cap} (hk : k < run.length)
+    (h : LosesStep run[k] c cap) : (readX dom run).Loses c (toHandle cap) k := by
+  have hr : run[k]? = some run[k] := List.getElem?_eq_getElem hk
+  rcases h with ⟨d, he⟩ | ⟨d, a, he, _⟩ | he | ⟨rr, he⟩ | he <;> rw [he] at hr
+  · exact Or.inr (Or.inl ⟨d, ev_of_run hr⟩)
+  · exact Or.inl ⟨d, _, ev_of_run hr⟩
+  · exact Or.inr (Or.inr (Or.inl (ev_of_run hr)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rr, ev_of_run hr⟩))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))
+
+/-- A handle in a context's list right after an event stays there to `i` while B sees the context not
+    lose it in between. -/
+theorem held_stays {dom : Ctx → Domain} {run : Run} {s i : Nat} {c : Ctx} {cap : Cap}
+    (hnl : ∀ k, s < k → k < i → ¬ (readX dom run).Loses c (toHandle cap) k) (hi : i ≤ run.length) :
+    ∀ d, s + 1 + d ≤ i → cap ∈ ((State.empty dom).after (run.take (s + 1))).held c →
+      cap ∈ ((State.empty dom).after (run.take (s + 1 + d))).held c := by
+  intro d
+  induction d with
+  | zero => intro _ h; exact h
+  | succ d ih =>
+    intro hd h
+    have hk : s + 1 + d < run.length := by omega
+    rw [show s + 1 + (d + 1) = s + 1 + d + 1 from rfl, after_succ _ run hk]
+    rcases apply_held_keep _ run[s + 1 + d] (ih (by omega) h) with h' | hl
+    · exact h'
+    · exact (hnl _ (by omega) (by omega) (loses_read hk hl)).elim
+
+/-- A handle B finds held by `c` at an event of `c` is in A's list of `c`'s handles there. -/
+theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+    {i : Nat} {c : Ctx} {h : Handle} {e : Ev} (he : (readX dom run).event i = some e) (hctx : e.ctx = c)
+    (hh : (readX dom run).Holds c h i) :
+    ∃ cap, cap ∈ ((State.empty dom).after (run.take i)).held c ∧ toHandle cap = h := by
+  obtain ⟨s, hsi, hg, hnl⟩ := hh
+  have hsi' := hR.hb _ _ hsi
+  have hil : i < run.length := (reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)).1
+  -- every later event of `c` happens after the giving
+  have hafter : ∀ k e', s < k → (readX dom run).event k = some e' → e'.ctx = c → Hb (readX dom run) s k := by
+    intro k e' hsk hek hck
+    rcases hg with ⟨_, _, _, _, _, _, _, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, _⟩
+    · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm⟩
+    · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, e', hes, hek, hck⟩))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, e', hes, hek, hck⟩))))⟩))
+    · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm⟩
+  have hnl' : ∀ cap, toHandle cap = h → ∀ k, s < k → k < i → ¬ (readX dom run).Loses c (toHandle cap) k := by
+    intro cap hcap k h1 h2 hlos
+    rw [hcap] at hlos
+    have hek : ∃ e', (readX dom run).event k = some e' ∧ e'.ctx = c := by
+      rcases hlos with ⟨d, a, hk⟩ | ⟨d, hk⟩ | hk | hk | ⟨r, hk⟩ | hk <;> exact ⟨_, hk, rfl⟩
+    obtain ⟨e', hek, hck⟩ := hek
+    exact hnl k (hafter k e' h1 hek hck) (Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm⟩) hlos
+  have hsl : s < run.length := by omega
+  have finish : ∀ cap, toHandle cap = h → cap ∈ ((State.empty dom).after (run.take (s + 1))).held c →
+      ∃ cap, cap ∈ ((State.empty dom).after (run.take i)).held c ∧ toHandle cap = h := by
+    intro cap hcap hin
+    have := held_stays (hnl' cap hcap) (Nat.le_of_lt hil) (i - (s + 1)) (by omega) hin
+    rw [show s + 1 + (i - (s + 1)) = i by omega] at this
+    exact ⟨cap, this, hcap⟩
+  rw [after_succ _ run hsl] at finish
+  rcases hg with ⟨size, o, lb, kd, p, du, ly, hes, hw, hr⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, hw0⟩
+  · obtain ⟨kd', ex, hrs, hgen, _⟩ := run_alloc_of hes
+    rw [List.getElem?_eq_getElem hsl] at hrs
+    refine finish ⟨h.base, h.gen, true, 0⟩ ?_ ?_
+    · show (⟨h.base, h.gen, true, 0⟩ : Handle) = h
+      rw [← hw, ← hr]
+    · rw [Option.some.inj hrs]
+      show _ ∈ (if c = c then _ else _)
+      rw [if_pos rfl, hgen]
+      exact List.mem_cons_self ..
+  · obtain ⟨cap, a', hrs, hcap⟩ := run_grant_of hes
+    rw [List.getElem?_eq_getElem hsl] at hrs
+    refine finish cap hcap ?_
+    rw [Option.some.inj hrs]
+    show _ ∈ (if c = c then _ else _)
+    rw [if_pos rfl]
+    exact List.mem_cons_self ..
+  · obtain ⟨cap, hrs, hcap⟩ := run_share_of hes
+    rw [List.getElem?_eq_getElem hsl] at hrs
+    refine finish cap hcap ?_
+    rw [Option.some.inj hrs]
+    show _ ∈ (if c = c then _ else _)
+    rw [if_pos rfl]
+    exact List.mem_cons_self ..
+  · obtain ⟨via, hrs, hvia⟩ := run_protect_of hes
+    have hv : via ∈ ((State.empty dom).after (run.take s)).held c := (usable_of_use hR hrs rfl).1
+    rw [List.getElem?_eq_getElem hsl] at hrs
+    refine finish { via with rights := h.rights } ?_ ?_
+    · have hl : via.loc = h.base := (congrArg Handle.base hvia).trans hb0
+      have hgg : via.gen = h.gen := (congrArg Handle.gen hvia).trans hg0
+      have hww : via.write = h.write := (congrArg Handle.write hvia).trans hw0
+      show (⟨via.loc, via.gen, via.write, h.rights⟩ : Handle) = h
+      rw [hl, hgg, hww]
+    · rw [Option.some.inj hrs]
+      show _ ∈ (if c = c then _ else _)
+      rw [if_pos rfl]
+      exact List.mem_map.mpr ⟨via, hv, if_pos rfl⟩
+
+end Gabbro.Core.AB
