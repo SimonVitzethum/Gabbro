@@ -1,0 +1,80 @@
+module
+
+public import Core.Trusted.Proofs.AB.Run.Theorem
+public import Core.Trusted.Axiomatic.Secrecy
+public import Core.Trusted.Axiomatic.Reach
+
+/-
+  The two machines agree on the legs they both state: where a run of A keeps a leg as A states it, the reading
+  of the run keeps the leg as B states it. A wrong statement on one side shows as an agreement that cannot be
+  proved. Here the legs whose B form reads a single event: the declared clauses, the declared releases, the
+  declared reach and typed memory.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-- Every declared clause holds in the reading of a run in which every clause holds. -/
+theorem agree_clauses {dom : Ctx → Domain} {run : Run} (h : ClausesHold (State.empty dom) run) :
+    ClausesKept (readX dom run) := by
+  intro i c holds he
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  have h' := allSteps_at h hk
+  generalize run[i] = r at hstep h'
+  cases r with
+  | clause c' b =>
+    cases hstep
+    exact h'
+  | _ => cases hstep
+
+/-- Every release of the reading of a run that releases only where it declares is declared. -/
+theorem agree_releases {decl : Decl} {dom : Ctx → Domain} {run : Run}
+    (h : ReleasesDeclared decl (State.empty dom) run) : (readX dom run).ReleasesDeclared decl.release := by
+  intro i c m ch a he
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  have h' := allSteps_at h hk
+  generalize run[i] = r at hstep h'
+  cases r with
+  | send c' m' ch' rel a' =>
+    cases hstep
+    exact h' rfl
+  | _ => cases hstep
+
+/-- The reading of a run that keeps the declared reach keeps it. -/
+theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachKept decl (State.empty dom) run) :
+    (readX dom run).ReachKept decl.reach decl.outside := by
+  intro i e he
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  have h' := allSteps_at h hk
+  subst hstep
+  generalize run[i] = r at h'
+  cases r <;> first | exact h' | trivial
+
+/-- Every access of the reading of a memory-safe run goes to a slot its cell declares, with its type and
+    width. -/
+theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom) run) :
+    Typed (readX dom run) := by
+  intro i hd e a d he
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  have hms := allSteps_at h hk
+  generalize run[i] = r at hstep hms
+  cases r with
+  | access c via ev a' d' =>
+    cases hstep
+    obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', _, _, _, hly, _⟩ := hms
+    rw [hcell] at hcell'
+    cases hcell'
+    obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    refine ⟨n, c', cell.size, o, cell.label, k, p, du, cell.layout, ?_, hly⟩
+    show (readRun (State.empty dom) [] run)[n]? = _
+    rw [hev]
+    show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) =
+      some (Ev.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout)
+    rw [hgen]
+  | _ => cases hstep
+
+end Gabbro.Core.AB
