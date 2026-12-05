@@ -68,6 +68,9 @@ theorem occursAtClause : occursX.event 37 = some (.clause 0 true) := rfl
 theorem occursAtFault : occursX.event 41 = some (.fault 1000 0) := rfl
 theorem occursAtLockWait : occursX.event 42 = some (.lockWait 0 7) := rfl
 theorem occursAtTick : occursX.event 38 = some (.tick 0 0) := rfl
+theorem occursAtTouch : occursX.event 43 = some (.touch 0 0 0) := rfl
+theorem occursAtSpec : occursX.event 44 = some (.spec 0 0 0 0 0) := rfl
+theorem occursAtNoise : occursX.event 45 = some (.noise 0 0) := rfl
 
 /-- Every kind of event occurs in a consistent run. -/
 theorem everyEventOccurs : EveryEventOccurs := by
@@ -83,6 +86,9 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | endCtx _ => exact ⟨occursX, 0, _, _, occursConsistent, 27, _, occursAtEndCtx, rfl⟩
   | fault _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 41, _, occursAtFault, rfl⟩
   | lockWait _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 42, _, occursAtLockWait, rfl⟩
+  | touch _ _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 43, _, occursAtTouch, rfl⟩
+  | spec _ _ _ _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 44, _, occursAtSpec, rfl⟩
+  | noise _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 45, _, occursAtNoise, rfl⟩
   | spawn _ _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 25, _, occursAtSpawn, rfl⟩
   | join _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 28, _, occursAtJoin, rfl⟩
   | switchDomain _ _ => exact ⟨occursX, 0, _, _, occursConsistent, 30, _, occursAtSwitchDomain, rfl⟩

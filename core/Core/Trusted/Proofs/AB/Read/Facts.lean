@@ -95,16 +95,34 @@ def ProgStep (s : State) : Step → Prop
   | .crash => False
   | .lockAcquire c l _ => s.ticket c l = some (s.serving l)
   | .lockWait c l => s.ticket c l = none
+  | .noise .. => False
   | _ => True
 
+/-- The step only charges or changes timing: a tick, a touch, a transient run or a touch of the outside. -/
+def _root_.Gabbro.Core.Ref.Step.isTime : Step → Bool
+  | .tick .. => true
+  | .touch .. => true
+  | .spec .. => true
+  | .noise .. => true
+  | _ => false
+
+/-- The context whose timing a step charges or changes, if it is one of the program's. -/
+def _root_.Gabbro.Core.Ref.Step.timedBy : Step → Option Ctx
+  | .tick c _ => some c
+  | .touch c .. => some c
+  | .spec c .. => some c
+  | _ => none
+
 /-- Every step a code run emits is a step of a started, unended context of the program, of that context, a
-    step of the outside, or the tick of an instruction of a started context of the program, which follows the
-    instruction's step (after a stop, the context has ended). -/
+    step of the outside, or a step of timing: the tick and the touch of an instruction of a started context of
+    the program, which follow the instruction's step (after a stop, the context has ended), a transient run
+    of such a context, or a touch of the outside. -/
 def Origin (decl : Decl) (hw : Hw) (s : State) (r : Step) : Prop :=
   (∃ c, s.started c = true ∧ s.ended c = false ∧ decl.outside c = false ∧ r.ctx = c ∧ ProgStep s r ∧
     ∀ l v, r ≠ .fault l v) ∨
   OutsideStep decl hw.confined hw.faults hw.crashes s r ∨
-  ∃ c d, r = .tick c d ∧ s.started c = true ∧ decl.outside c = false
+  (r.isTime = true ∧ (∀ c, r.timedBy = some c → s.started c = true ∧ decl.outside c = false) ∧
+    ∀ cell w, r = .noise cell w → hw.outsideTouches cell = true)
 
 theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : s.started c = true) :
     (Step.apply s r).started c = true := by
@@ -148,17 +166,31 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
     | @act c i r l _ hout hs hend _ hx =>
       cases r with
       | none =>
-        exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨c, _, rfl, hs, hout⟩), hall⟩⟩
+        exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by
+          cases hc'
+          exact ⟨hs, hout⟩, fun _ _ h => by cases h⟩), (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl,
+          fun c' hc' => by
+            cases hc'
+            exact ⟨apply_started _ (fun h => by cases h) hs, hout⟩, fun _ _ h => by cases h⟩), hall⟩⟩⟩
       | some r =>
+        have hs' := apply_started r (exec_ctx hx).2 hs
         refine ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, (exec_ctx hx).1, exec_progStep hx,
-          exec_not_fault hx⟩, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨c, _, rfl,
-            apply_started r (exec_ctx hx).2 hs, hout⟩), hall⟩⟩⟩
+          exec_not_fault hx⟩, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by
+            cases hc'
+            exact ⟨hs', hout⟩, fun _ _ h => by cases h⟩), (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl,
+            fun c' hc' => by
+              cases hc'
+              exact ⟨apply_started _ (fun h => by cases h) hs', hout⟩, fun _ _ h => by cases h⟩), hall⟩⟩⟩⟩
     | @env r _ ho =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ho), hall⟩⟩
-    | spec _ _ _ _ _ =>
-      exact ⟨hu, hall⟩
-    | noise _ _ =>
-      exact ⟨hu, hall⟩
+    | @spec c _ _ _ _ hout hs _ _ =>
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by
+        cases hc'
+        exact ⟨hs, hout⟩, fun _ _ h => by cases h⟩), hall⟩⟩
+    | @noise _ _ _ hn =>
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, (fun c' hc' => by cases hc'), fun _ _ h => by
+        cases h
+        exact hn⟩), hall⟩⟩
     | glitch _ _ _ _ _ =>
       exact ⟨hu, hall⟩
 

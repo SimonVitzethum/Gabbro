@@ -30,10 +30,19 @@ def Ev.untimed : Ev → Ev
   | .tick c _ => .tick c 0
   | e => e
 
-/-- `es` lists, in program order, the events of context `c` in `x` other than crashes, each read through
-    `f`. -/
+/-- The event changes only the timing of the hardware: the touch of an instruction, a transient run, a
+    touch of the outside. It is no part of what a context does. -/
+def Ev.timing : Ev → Bool
+  | .touch .. => true
+  | .spec .. => true
+  | .noise .. => true
+  | _ => false
+
+/-- `es` lists, in program order, the events of context `c` in `x` other than crashes and timing events,
+    each read through `f`. -/
 def Execution.ThreadIs (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev) : Prop :=
-  ∃ is : List Nat, is.Pairwise x.po ∧ (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash) ∧
+  ∃ is : List Nat, is.Pairwise x.po ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ e.timing = false) ∧
     is.map (fun i => (x.event i).map f) = es.map some
 
 /-- Every context does the same in `x` and in `y`, read through `f`. -/
@@ -87,11 +96,11 @@ def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop 
       ((∃ h' e' a' d', x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true) ∨
         (∃ l v, x.event j = some (.fault l v)) ∨ x.startOf j < x.startOf i)
 
-/-- `es` is the course of context `c` in start `n` of the machine: its events there other than crashes, in
-    program order, each without the indices of other events and without its duration. -/
+/-- `es` is the course of context `c` in start `n` of the machine: its events there other than crashes and
+    timing events, in program order, each without the indices of other events and without its duration. -/
 def Execution.CourseIn (x : Execution) (c n : Nat) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise x.po ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ x.startOf i = n) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ e.timing = false ∧ x.startOf i = n) ∧
     is.map (fun i => (x.event i).map Ev.untimed) = es.map some
 
 open Classical in
@@ -100,7 +109,7 @@ open Classical in
 noncomputable def Execution.InputViewIn (x : Execution) (outside : Ctx → Bool) (c n : Nat)
     (vs : List (Option Ev)) : Prop :=
   ∃ is : List Nat, is.Pairwise x.po ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ x.startOf i = n) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ e.timing = false ∧ x.startOf i = n) ∧
     is.map (fun i => if x.InputAt outside i then (x.event i).map Ev.untimed else none) = vs
 
 /-- An answer arriving. -/

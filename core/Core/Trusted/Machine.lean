@@ -133,6 +133,15 @@ inductive Step where
   /-- An instruction of context `c` has taken `dur`: every instruction, whether it computes in registers only
       or has an effect, is followed by its tick, which charges its duration to the domain of its context. -/
   | tick (c : Ctx) (dur : Nat)
+  /-- The instruction of context `c` leaves the timing cell `cell` of its domain in state `w`; the reference
+      state does not change. -/
+  | touch (c : Ctx) (cell w : Nat)
+  /-- The hardware runs `n` instructions of context `c` transiently from address `pc`; they leave the timing
+      cell `cell` of its domain in state `w`; the reference state does not change. -/
+  | spec (c : Ctx) (pc n cell w : Nat)
+  /-- The outside sets the state of the timing cell `cell` it shares to `w`; the reference state does not
+      change. -/
+  | noise (cell w : Nat)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
@@ -310,6 +319,9 @@ def Step.apply (s : State) : Step → State
         written := s.written.filter fun p => !decide (p.2 = l)
         unpersisted := s.unpersisted.filter fun w => !decide (w.2 = l) }
   | .tick c dur => s.charge c dur
+  | .touch .. => s
+  | .spec .. => s
+  | .noise .. => s
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

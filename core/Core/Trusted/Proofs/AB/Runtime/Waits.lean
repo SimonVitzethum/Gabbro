@@ -122,7 +122,7 @@ theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
   rw [hra] at ho
   have ht : ((State.empty dom).after (run.take a)).ticket c l =
       some (((State.empty dom).after (run.take a)).serving l) := by
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
     · exact hp
     · exact (ho : False).elim
     · cases hTk
@@ -163,7 +163,7 @@ theorem reading_waitOnce {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   have ho := allSteps_at horig hl2
   rw [hr2] at ho
   have ht : ((State.empty dom).after (run.take w₂)).ticket c l = none := by
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
     · exact hp
     · exact (ho : False).elim
     · cases hTk

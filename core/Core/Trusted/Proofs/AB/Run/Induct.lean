@@ -34,12 +34,12 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
     (hR : RunOk decl hw dom run) (c : Ctx) (hc : decl.outside c = false) :
     ∀ (u : CSys) (es : List (Option CEv)) (u_end : CSys), ReachesBy (CStep code decl hw) u es u_end →
       ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es → u.ref = (State.empty dom).after (run.take τ) →
-      SimInv code hw dom run c τ u →
-      Thread (readX dom run) code hw.dur hw.hash hw.cpuFaults c (TCtl.init code c) (evsFrom (readX dom run) c 0) := by
+      SimInv code hw dom run c τ u → TimeInv dom run τ u →
+      Thread (readX dom run) code hw c (TCtl.init code c) (evsFrom (readX dom run) c 0) := by
   intro u es u_end hreach
   induction hreach with
   | refl u =>
-    intro τ _ hdrop _ hinv
+    intro τ _ hdrop _ hinv _
     have hlen : run.length ≤ τ := by
       have := congrArg List.length hdrop
       rw [List.length_drop] at this
@@ -47,55 +47,67 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
       omega
     exact simInv_final hR hlen hinv
   | @cons u u1 u2 e es hst _ ih =>
-    intro τ hτ hdrop hu hinv
+    intro τ hτ hdrop hu hinv htime
     cases hst with
-    | @act c' i ro l _ _ hst' hend hins hx =>
+    | @act c' i ro l _ _ hst' hend hins hx hclk =>
       cases ro with
       | none =>
-        obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .tick c' _ :: emitted CEv.emit es)
-        refine ih (τ + 1) hτl hdrop' ?_ ?_
+        obtain ⟨hτl0, hrun, hdrop1⟩ := drop_cons (hdrop : run.drop τ = .tick c' _ :: .touch c' _ _ :: emitted CEv.emit es)
+        obtain ⟨hτl, hrun1, hdrop'⟩ := drop_cons hdrop1
+        refine ih (τ + 1 + 1) hτl hdrop' ?_ ?_ ?_
         · show Step.apply u.ref (.tick c' _) = _
-          rw [after_succ _ run hτl, hrun, hu]
+          rw [after_succ _ run hτl, hrun1, after_succ _ run hτl0, hrun, hu]
+          rfl
         · by_cases hcc : c' = c
           · subst hcc
-            exact simInv_silent hR hτl hrun hu hend hins hx rfl (upd_self _ _ _) hinv
-          · refine simInv_other (fun e' he' => ?_) (upd_other _ _ (fun h => hcc h.symm)) rfl hinv
-            rw [tick_at hτl hrun] at he'
-            rw [← Option.some.inj he']
-            exact not_mine hcc rfl
+            exact simInv_silent hR hτl hrun hrun1 hu hst' hend hins hx htime rfl (upd_self _ _ _) hinv
+          · refine simInv_other2 (fun e' he' => ?_) (fun e' he' => ?_) (upd_other _ _ (fun h => hcc h.symm)) rfl hinv
+            · rw [tick_at hτl0 hrun] at he'
+              rw [← Option.some.inj he']
+              exact not_mine hcc rfl
+            · rw [touch_at hτl hrun1] at he'
+              rw [← Option.some.inj he']
+              exact not_mine hcc rfl
+        · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _)]⟩) hτl hrun1 rfl rfl rfl rfl
+            (timeInv_tick (u := u) hτl0 hrun rfl rfl htime)
       | some r =>
-        obtain ⟨hτl, hrun, hdrop1⟩ := drop_cons (hdrop : run.drop τ = r :: .tick c' _ :: emitted CEv.emit es)
-        obtain ⟨hτl1, hrun1, hdrop'⟩ := drop_cons hdrop1
-        refine ih (τ + 1 + 1) hτl1 hdrop' ?_ ?_
+        obtain ⟨hτl0, hrun, hdrop1⟩ :=
+          drop_cons (hdrop : run.drop τ = r :: .tick c' _ :: .touch c' _ _ :: emitted CEv.emit es)
+        obtain ⟨hτl1, hrun1, hdrop2⟩ := drop_cons hdrop1
+        obtain ⟨hτl, hrun2, hdrop'⟩ := drop_cons hdrop2
+        have hnt : r.isTime = false := by cases hx <;> rfl
+        refine ih (τ + 1 + 1 + 1) hτl hdrop' ?_ ?_ ?_
         · show Step.apply (Step.apply u.ref r) (.tick c' _) = _
-          rw [after_succ _ run hτl1, hrun1, after_succ _ run hτl, hrun, hu]
+          rw [after_succ _ run hτl, hrun2, after_succ _ run hτl1, hrun1, after_succ _ run hτl0, hrun, hu]
+          rfl
         · by_cases hcc : c' = c
           · subst hcc
-            exact simInv_emit hR hτl1 hrun hrun1 hu hst' hend hins hx rfl (upd_self _ _ _) hinv
+            exact simInv_emit hR hτl hrun hrun1 hrun2 hu hst' hend hins hx (fun v hv => hclk v (by rw [hv]))
+              htime rfl (upd_self _ _ _) hinv
           · have hrc : r.ctx = c' := (exec_ctx hx).1
-            refine simInv_other2 (fun e' he' => ?_) (fun e' he' => ?_) (upd_other _ _ (fun h => hcc h.symm))
-              (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc)) hinv
-            · have he : (readX dom run).event τ = some (readStep ((State.empty dom).after (run.take τ))
-                  (readRun (State.empty dom) [] (run.take τ)) r) := by
-                show (readRun (State.empty dom) [] run)[τ]? = _
-                rw [readRun_get _ run τ hτl, hrun]
-              rw [he] at he'
-              have hf := allSteps_at hR.guar.faithful hτl
+            refine simInv_other3 (fun e' he' => ?_) (fun e' he' => ?_) (fun e' he' => ?_)
+              (upd_other _ _ (fun h => hcc h.symm)) (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc)) hinv
+            · rw [readX_at hτl0 hrun] at he'
+              have hf := allSteps_at hR.guar.faithful hτl0
               rw [hrun] at hf
               rw [← Option.some.inj he']
               exact not_mine (by rw [readStep_ctx hf, hrc]; exact hcc) (readStep_noCrash (exec_progStep hx))
             · rw [tick_at hτl1 hrun1] at he'
               rw [← Option.some.inj he']
               exact not_mine hcc rfl
+            · rw [touch_at hτl hrun2] at he'
+              rw [← Option.some.inj he']
+              exact not_mine hcc rfl
+        · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _)]⟩) hτl hrun2 rfl rfl rfl rfl
+            (timeInv_tick (u := u) hτl1 hrun1 rfl rfl (timeInv_untimed (u' := u) hτl0 hrun hnt rfl rfl htime))
     | @env r _ ho =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
-      refine ih (τ + 1) hτl hdrop' ?_ ?_
+      have hnt : r.isTime = false := by cases r <;> first | rfl | exact (ho : False).elim
+      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun hnt rfl rfl htime)
       · show Step.apply u.ref r = _
         rw [after_succ _ run hτl, hrun, hu]
       · have he : (readX dom run).event τ = some (readStep ((State.empty dom).after (run.take τ))
-            (readRun (State.empty dom) [] (run.take τ)) r) := by
-          show (readRun (State.empty dom) [] run)[τ]? = _
-          rw [readRun_get _ run τ hτl, hrun]
+            (readRun (State.empty dom) [] (run.take τ)) r) := readX_at hτl hrun
         have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl
         cases r with
         | recv c'' m =>
@@ -146,12 +158,35 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             rw [← Option.some.inj he']
             exact not_mine hcc rfl
         | _ => exact (ho : False).elim
-    | spec _ _ _ _ _ =>
-      exact ih τ hτ hdrop hu (simInv_same (u := u) rfl rfl hinv)
-    | noise _ _ =>
-      exact ih τ hτ hdrop hu (simInv_same (u := u) rfl rfl hinv)
+    | @spec c' pc n w _ hout hst' hend' _ =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w :: emitted CEv.emit es)
+      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_set hτl hrun rfl rfl rfl rfl htime)
+      · show u.ref = _
+        rw [after_succ _ run hτl, hrun, hu]
+        rfl
+      · by_cases hcc : c' = c
+        · subst hcc
+          exact simInv_spec hR hτl hrun hu hst' hend' rfl rfl hinv
+        · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [readX_at hτl hrun] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hcc rfl
+    | @noise cell w _ hn =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .noise cell w :: emitted CEv.emit es)
+      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_set hτl hrun rfl rfl rfl rfl htime)
+      · show u.ref = _
+        rw [after_succ _ run hτl, hrun, hu]
+        rfl
+      · have he : (readX dom run).event τ = some (.noise cell w) := readX_at hτl hrun
+        have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl
+        by_cases hcc : (0 : Ctx) = c
+        · exact simInv_noise hτs he hcc rfl rfl hinv
+        · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hcc rfl
     | @glitch c' r v cap _ hcf _ _ _ =>
-      refine ih τ hτ hdrop hu ?_
+      refine ih τ hτ hdrop hu ?_ htime
       by_cases hcc : c' = c
       · subst hcc
         exact simInv_glitch (u := u) hcf rfl (upd_self u.ctl c' _) hinv

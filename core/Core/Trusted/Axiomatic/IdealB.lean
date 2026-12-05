@@ -7,10 +7,11 @@ public import Core.Trusted.Axiomatic.Behaviour
   Machine B as the ideal construction reads it, without machine A. A state is the events that have happened,
   in the order of their indices; a step adds the next event of an execution of the program that starts with
   them, labelled without its duration and clock value and with whether it is visible. A step is the
-  environment's when its event is (an answer arriving, a fault, a crash, an event of an outside party), and
-  visible when the environment makes it or, as in A (`visibleTo`), another context or the outside can see
-  it: every event but a plain access to a cell no share has passed on, the creation of a cell, the release of
-  a cell no share has passed on, the check of a clause and a tick.
+  environment's when its event is (an answer arriving, a fault, a crash, a transient run, a touch of the
+  outside, an event of an outside party), and visible when the environment makes it, a transient run
+  excepted, or, as in A (`visibleTo`), another context or the outside can see it: every event but a plain
+  access to a cell no share has passed on, the creation of a cell, the release of a cell no share has passed
+  on, the check of a clause, a tick and a touch.
 -/
 
 @[expose] public section
@@ -32,14 +33,26 @@ def visibleAfter (evs : List Ev) : Ev → Bool
   | .free _ h _ => sharedIn evs h.base
   | .clause .. => false
   | .tick .. => false
+  | .touch .. => false
+  | .spec .. => false
   | _ => true
 
-/-- The event is the environment's: an answer arriving, a fault, a crash or an event of an outside party. -/
+/-- The event is the environment's: an answer arriving, a fault, a crash, a transient run of the hardware, a
+    touch of the outside or an event of an outside party. -/
 def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
   | .recv .. => true
   | .fault .. => true
   | .crash => true
+  | .spec .. => true
+  | .noise .. => true
   | e => outside e.ctx
+
+/-- The step adding the event after the events `evs` is visible, as in A: a step of the environment but a
+    transient run, which nobody sees, and a step of the program that another context or the outside can
+    see. -/
+def Ev.shown (outside : Ctx → Bool) (evs : List Ev) : Ev → Bool
+  | .spec .. => false
+  | e => e.ofEnv outside || visibleAfter evs e
 
 /-- The first events of `x`, in the order of their indices, are `evs`. -/
 def Execution.StartsWith (x : Execution) (evs : List Ev) : Prop :=
@@ -51,7 +64,7 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) : IdealRun.Impl wher
   State := List Ev
   Label := Ev × Bool
   step evs l evs' := ∃ e x, E x ∧ x.StartsWith (evs ++ [e]) ∧ evs' = evs ++ [e] ∧
-    l = some (e.untimed, e.ofEnv outside || visibleAfter evs e)
+    l = some (e.untimed, e.shown outside evs)
   actor _ l := match l with
     | some (e, _) => if e.ofEnv outside then none else some e.ctx
     | none => none

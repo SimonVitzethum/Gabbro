@@ -89,15 +89,18 @@ def occursEvs : List Ev :=
     .mark 0 9,
     .require 0 9,
     .fault 1000 0,
-    .lockWait 0 7]
+    .lockWait 0 7,
+    .touch 0 0 0,
+    .spec 0 0 0 0 0,
+    .noise 0 0]
 
 /-- The witness run: the event list read as an event graph. -/
 def occursX : Execution := Execution.ofList occursEvs (fun _ => 0)
 
-theorem occursLen : occursEvs.length = 43 := rfl
+theorem occursLen : occursEvs.length = 46 := rfl
 
 /-- Every event of the list lies below its length. -/
-theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 43 := by
+theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 46 := by
   intro i e h
   have hb : i < occursEvs.length := by
     by_contra hc
@@ -105,7 +108,7 @@ theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 43 := by
     have hn : occursEvs[i]? = none := List.getElem?_eq_none_iff.mpr hle
     rw [h] at hn
     cases hn
-  have hb2 : i < 43 := by rw [← occursLen]; exact hb
+  have hb2 : i < 46 := by rw [← occursLen]; exact hb
   exact hb2
 
 theorem allocCases : ∀ i c b s g o l k p d ly,

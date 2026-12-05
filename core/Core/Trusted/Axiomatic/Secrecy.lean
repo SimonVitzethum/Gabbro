@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.Bounds
+public import Core.Trusted.Axiomatic.Timing
 
 /-
   Noninterference over machine B, for every observer level `ℓ`. The observer at level `ℓ` is all outside
@@ -18,8 +19,9 @@ public import Core.Trusted.Axiomatic.Bounds
   fault of the memory from the hardware or the host; an answer above
   `ℓ` and a write of an outside party into a cell above `ℓ` are secret at `ℓ`. A set of executions is
   noninterferent at `ℓ` when every execution in it is matched by one in it whose secrets at `ℓ` are all
-  zero, with the same inputs and the same timed observations at `ℓ`: what the observer sees, and when, could
-  have happened without any secret.
+  zero, with the same inputs, the same touches of the outside to the timing cells it shares, the same timed
+  observations at `ℓ` and the same states of the shared timing cells as a co-resident party probes them, as
+  over A: what the observer sees, and when, could have happened without any secret.
 -/
 
 @[expose] public section
@@ -169,12 +171,17 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) :
     x.CellAbove h ℓ → e.value = 0)
 
 /-- The set of executions `E` is noninterferent at level `ℓ`: every execution in it is matched by one in it
-    whose secrets at `ℓ` are zero, with the same timed inputs and the same timed observations at `ℓ`. -/
+    whose secrets at `ℓ` are zero, with the same timed inputs, the same touches of the outside to the timing
+    cells it shares (`shared`), the same timed observations at `ℓ`, and the same states of the shared timing
+    cells as a co-resident party with the wall clock `wall` probes them. -/
 def NoninterferentAt (E : Execution → Prop) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated : Nat → Bool) (ℓ : Nat) : Prop :=
+    (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated shared : Nat → Bool)
+    (wall : List (Ctx × Nat) → Nat) (ℓ : Nat) : Prop :=
   ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside isolated ℓ = x.lowInputs outside isolated ℓ ∧
+    x'.noiseList = x.noiseList ∧
     x'.lowOutputs outside conf clearance release level isolated ℓ =
-      x.lowOutputs outside conf clearance release level isolated ℓ
+      x.lowOutputs outside conf clearance release level isolated ℓ ∧
+    x'.sharedSeen shared wall = x.sharedSeen shared wall
 
 /-- Releases are declared: every send marked as a release goes on a channel on which its context may
     release. -/

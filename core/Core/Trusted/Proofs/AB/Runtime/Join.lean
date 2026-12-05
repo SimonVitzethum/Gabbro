@@ -54,7 +54,7 @@ theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   have ho := allSteps_at horig hjl
   rw [hr] at ho
   have hend : ((State.empty dom).after (run.take j)).ended c' = true := by
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
     · exact hp
     · exact (ho : False).elim
     · cases hTk

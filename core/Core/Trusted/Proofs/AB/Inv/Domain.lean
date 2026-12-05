@@ -220,7 +220,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     have ho := allSteps_at horig hs'l
     rw [hr] at ho
     have hst' : ((State.empty dom).after (run.take s')).started c = true := by
-      rcases ho with ⟨c', hs1, _, _, hc', _⟩ | ho | ⟨_, _, hTk, _⟩
+      rcases ho with ⟨c', hs1, _, _, hc', _⟩ | ho | ⟨hTk, _⟩
       · have : c = c' := hc'
         rw [this]
         exact hs1

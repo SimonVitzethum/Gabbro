@@ -19,9 +19,9 @@ def secretAnswer (v : Nat) : Execution := Execution.ofList [.recv 0 ⟨0, 1, v�
 
 /-- Noninterference at level `0` can fail: the only execution has a secret answer `5`. -/
 theorem noninterferent_refutable :
-    ¬ NoninterferentAt (fun x => x = secretAnswer 5) (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0) (fun _ => false) 0 := by
+    ¬ NoninterferentAt (fun x => x = secretAnswer 5) (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 := by
   intro h
-  obtain ⟨x', hx', hz, _, _⟩ := h (secretAnswer 5) rfl
+  obtain ⟨x', hx', hz, _⟩ := h (secretAnswer 5) rfl
   subst hx'
   have h5 := hz.1 0 0 ⟨0, 1, 5⟩ rfl (by decide)
   exact absurd h5 (by decide)
@@ -29,8 +29,8 @@ theorem noninterferent_refutable :
 /-- Noninterference at level `0` can hold of a set with an execution: its secret answer is zero. -/
 theorem noninterferent_satisfiable :
     (∃ x, x = secretAnswer 0) ∧
-      NoninterferentAt (fun x => x = secretAnswer 0) (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0) (fun _ => false) 0 := by
-  refine ⟨⟨_, rfl⟩, fun x hx => ⟨x, hx, ⟨?_, ?_⟩, rfl, rfl⟩⟩
+      NoninterferentAt (fun x => x = secretAnswer 0) (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 := by
+  refine ⟨⟨_, rfl⟩, fun x hx => ⟨x, hx, ⟨?_, ?_⟩, rfl, rfl, rfl, rfl⟩⟩
   · intro i c m hi _
     subst hx
     cases i with

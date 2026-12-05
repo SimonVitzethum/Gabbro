@@ -34,11 +34,11 @@ theorem emptyExec_eventsOf (c : Ctx) : emptyExec.EventsOf c [] := by
 /-- An instruction without an effect at an address mapped to a site of allocations breaks the faithfulness
     of effects in B. -/
 theorem effectsFaithfulB_refutable :
-    ¬ EffectsFaithfulB (fun x => x = emptyExec) constCode (fun _ _ _ => 1) (fun a b => a + b) false
-      (fun _ => false) [[.alloc]] (fun _ => some 0) (fun _ => false) := by
+    ¬ EffectsFaithfulB (fun x => x = emptyExec) constCode plainHw (fun _ => false) [[.alloc]] (fun _ => some 0)
+      (fun _ => false) := by
   intro h
-  have hv : Visits emptyExec constCode (fun _ _ _ => 1) (fun a b => a + b) false 0 (TCtl.init constCode 0) []
-      (TCtl.init constCode 0) [] := .here (.done _)
+  have hv : Visits emptyExec constCode plainHw 0 (TCtl.init constCode 0) [] (TCtl.init constCode 0) [] :=
+    .here (.done _)
   have h2 := (h.2 emptyExec rfl 0 [] _ [] (.const 0 0) rfl rfl (Or.inl rfl) (emptyExec_eventsOf 0) hv rfl rfl).2
   exact (h2 0 [.alloc] rfl rfl).2.1 _ (Silent.const 0 0)
 

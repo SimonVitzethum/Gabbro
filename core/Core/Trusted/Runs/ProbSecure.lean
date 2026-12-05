@@ -18,14 +18,16 @@ public import Core.Trusted.Runs.Prob
 namespace Gabbro.Core.Ref
 
 /-- The choice an adversary makes in one step, as far as it may depend on what it decides from: which
-    context acts and whether others see it (not how long it took), the address of a fresh allocation, the steps of the outside and the
-    hardware, with the payload of an answer and the value of an outside write hidden when their label (for a
+    context acts and whether others see it (not how long it took nor what it left in the timing cells), the
+    address of a fresh allocation, the steps of the outside and the hardware (of a transient run its start
+    and length, not what it left), with the payload of an answer and the value of an outside write hidden when their label (for a
     write, the label of its cell) does not flow to `ℓ`; never the program's data. -/
 def pickOf (ℓ : Nat) (ch : Choice) : Option CEv :=
   match ch.1 with
-  | some (.act c (some (.alloc _ base _ _ k _ _ _ _)) v _) =>
-    some (.act c (some (.alloc c base 0 0 k 0 0 (fun _ => none) false)) v 0)
-  | some (.act c _ v _) => some (.act c none v 0)
+  | some (.act c (some (.alloc _ base _ _ k _ _ _ _)) v _ _ _) =>
+    some (.act c (some (.alloc c base 0 0 k 0 0 (fun _ => none) false)) v 0 0 0)
+  | some (.act c _ v _ _ _) => some (.act c none v 0 0 0)
+  | some (.spec c pc n _ _) => some (.spec c pc n 0 0)
   | some (.env (.recv c m)) => if Flows m.label ℓ then ch.1 else some (.env (.recv c { m with payload := 0 }))
   | some (.env (.access c via ev a d)) =>
     if Flows (cellLabel ch.2.ref via) ℓ then ch.1 else some (.env (.access c via { ev with value := 0 } a d))

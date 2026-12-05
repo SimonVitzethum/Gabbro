@@ -132,6 +132,9 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .clause c holds => .clause c holds
   | .share c d cap => .share c d (toHandle cap)
   | .tick c d => .tick c d
+  | .touch c cell w => .touch c cell w
+  | .spec c pc n cell w => .spec c pc n cell w
+  | .noise cell w => .noise cell w
 
 /-- A run of A from state `s`, read after the events `evs`. -/
 def readRun : State → List Ev → Run → List Ev
@@ -144,7 +147,7 @@ def ARunsAreBExecutionsAussage : Prop :=
   ∀ (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (es : List (Option CEv)) (u : CSys),
     ReachesBy (CStep code decl hw) (codeInit code dom) es u →
     RunGuarantees decl (State.empty dom) (emitted CEv.emit es) →
-    ExecutionOf code hw.dur hw.hash decl.outside hw.confined hw.faults hw.cpuFaults hw.crashes hw.mca dom
+    ExecutionOf code hw decl.outside dom
       (Execution.ofList (readRun (State.empty dom) [] (emitted CEv.emit es)) dom)
 
 end Gabbro.Core.AB

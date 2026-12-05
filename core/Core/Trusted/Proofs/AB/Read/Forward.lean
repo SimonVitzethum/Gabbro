@@ -130,22 +130,26 @@ theorem readRun_take_length (s₀ : State) (run : Run) {k : Nat} (hk : k ≤ run
 
 /-- The context of a step of a crash-free code run is a started context of the program or an outside party. -/
 theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin decl hw s r) (hr : r ≠ .crash)
-    (hf : ∀ l v, r ≠ .fault l v) :
+    (hf : r.ctx ≠ 0) :
     s.started r.ctx = true ∨ decl.outside r.ctx = true := by
-  rcases h with ⟨c, hs, _, _, hc, _⟩ | ho | ⟨c, d, hrt, hs, _⟩
+  rcases h with ⟨c, hs, _, _, hc, _⟩ | ho | ⟨hT, hTb⟩
   · rw [hc]
     exact Or.inl hs
   · cases r with
     | recv c m => exact Or.inl ho
     | access c cap ev a dur => exact Or.inr ho.1
     | crash => exact absurd rfl hr
-    | fault l v => exact absurd rfl (hf l v)
+    | fault l v => exact absurd rfl hf
     | alloc c base size label kind purpose dur layout exec => exact Or.inr ho.1
     | grant c d cap a => exact Or.inr ho.1
     | share c d cap => exact Or.inr ho.1
     | _ => exact (ho : False).elim
-  · subst hrt
-    exact Or.inl hs
+  · cases r with
+    | tick c d => exact Or.inl (hTb.1 c rfl).1
+    | touch c _ _ => exact Or.inl (hTb.1 c rfl).1
+    | spec c _ _ _ _ => exact Or.inl (hTb.1 c rfl).1
+    | noise _ _ => exact absurd rfl hf
+    | _ => cases hT
 
 /-- Every synchronisation edge of the reading of a code run that keeps confinement, outside clearance and
     faithfulness goes forward. -/
@@ -178,7 +182,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
       after_take_mono (Q := fun s => s.started 0 = true) (fun s r h => apply_started_zero s r h) s₀ run (Nat.zero_le i) h0
     have hc'0 : c' ≠ 0 := fun h => by rw [h, h0i] at hnot; cases hnot
     have hncr : run[j] ≠ .crash := fun h => hc'0 (by rw [← hctxj, h]; rfl)
-    have hcj := origin_ctx (allSteps_at horig hkj) hncr (fun l v h => hc'0 (by rw [← hctxj, h]; rfl))
+    have hcj := origin_ctx (allSteps_at horig hkj) hncr (fun h => hc'0 (by rw [← hctxj]; exact h))
     rw [hctxj] at hcj
     apply Nat.lt_of_not_le
     intro hji
@@ -214,14 +218,14 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     rw [hri] at hoi
     rw [hrj] at hoj
     have hendi : (s₀.after (run.take i)).ended c' = false := by
-      rcases hoi with ⟨c0, _, hend, _, hc, _⟩ | ho | ⟨_, _, ht, _⟩
+      rcases hoi with ⟨c0, _, hend, _, hc, _⟩ | ho | ⟨ht, _⟩
       · have hc' : c' = c0 := hc
         rw [hc']
         exact hend
       · exact (ho : False).elim
       · cases ht
     have hendj : (s₀.after (run.take j)).ended c' = true := by
-      rcases hoj with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, ht, _⟩
+      rcases hoj with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨ht, _⟩
       · exact hp
       · exact (ho : False).elim
       · cases ht

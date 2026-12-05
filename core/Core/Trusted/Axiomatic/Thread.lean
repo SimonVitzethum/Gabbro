@@ -4,18 +4,23 @@ public import Core.Trusted.Instr
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Axiomatic.Consistent
 public import Core.Trusted.Axiomatic.Bounds
+public import Core.Trusted.Axiomatic.Timing
 
 /-
   Machine B executes code too, without machine A. An execution of a program is an event graph whose every
   context follows the code from its entry: the events of a context, in program order, are the events its
-  instructions produce, each instruction followed by its tick, which carries its duration, with every choice
+  instructions produce, each instruction followed by its tick, which carries its duration as the state of
+  its domain's timing cell gives it, and its touch, which changes that state, with every choice
   the code leaves open read off the graph — a load returns the value of the write it reads from (zero when it
   names none), a picked handle is the one at the picked position of the handles the context holds there, in
   the order machine A keeps them, a taken answer is the newest answer of its question the context received since the last crash. Answers may arrive at any point.
   A crash may come at any point where the hardware or the host may stop the machine: it is ordered with every event, every context of the program that has not
   ended starts again from its entry in the domain it started in, every word falls back to its durable
   contents, every lock is free, and every question and answer before it is forgotten. Outside parties
-  write any word of any cell they hold. The runtime of the language is part of what an execution is:
+  write any word of any cell they hold, and touch any timing cell they share. The hardware may run any
+  instructions of a context transiently between two of its instructions; that changes only the timing cell
+  of its domain, in any state. A clock outside a time-partitioned domain shows the wall clock of the ticks before it.
+  The runtime of the language is part of what an execution is:
   allocations take fresh ranges and generations, a read returns the latest update of its word that holds
   there (one kept by every crash since, zero when there is none) and sees no update that certainly holds
   after it, a lock is held by one context at a time, and an answer answers a question that was asked. Nothing else is assumed; every guarantee of `Consistent` is then a claim about
@@ -28,6 +33,17 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
+/-- What an executed instruction still owes: its tick, which charges the duration the instruction takes from
+    the state `w` of the timing cell `cell` of its context's domain (the state the cell has when the tick
+    comes), and then its touch, which changes that state; `ticked` once the tick has come. -/
+structure Pending where
+  ins : Instr
+  view : View
+  touch : Touch
+  cell : Nat
+  w : Nat
+  ticked : Bool
+
 /-- The control of one context in B: its address and registers; a message register holds the event
     index of an answer together with the answer. -/
 structure TCtl where
@@ -39,8 +55,8 @@ structure TCtl where
   lab : Reg → Nat
   /-- The number register holds the direct result of a release function. -/
   rel : Reg → Bool
-  /-- The duration of the last instruction while its tick has not come yet. -/
-  owed : Option Nat
+  /-- What the last instruction owes while its tick or its touch has not come yet. -/
+  owed : Option Pending
 
 /-- The handle an empty handle register holds. -/
 def noHandle : Handle := ⟨0, 0, false, 0⟩
@@ -55,6 +71,12 @@ def TCtl.touchAddr (t : TCtl) : Instr → Nat
   | .store k off .. => (t.cap k).base + t.reg off
   | .swap _ k off .. => (t.cap k).base + t.reg off
   | _ => 0
+
+/-- What an instruction shows the hardware before it executes from the control `t`. -/
+def TCtl.view (t : TCtl) (ins : Instr) : View := ⟨t.pc, t.reg, t.touchAddr ins⟩
+
+/-- What an instruction executed from `t` to `t'` shows the timing state. -/
+def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch := ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg⟩
 
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
@@ -145,122 +167,143 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
         { t with cap := fun r => if r = k then ((x.heldList c n)[t.reg i]?).getD noHandle else t.cap r, pc := t.pc + 1 }
 
 /-- An instruction step of context `c` that produces the event `e` at index `i`. -/
-inductive Emits (x : Execution) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : TCtl) : Instr → Ev → TCtl → Prop where
+inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : TCtl) :
+    Instr → Ev → TCtl → Prop where
   | alloc (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (base gen owner : Nat) :
       x.DomainAt c i owner →
-      Emits x dur c i t (.alloc k size label kind purpose layout exec)
+      Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label (cellKindOf kind) purpose (dur (.alloc k size label kind purpose layout exec)) layout)
         { t with cap := fun r => if r = k then ⟨base, gen, true, 0⟩ else t.cap r, pc := t.pc + 1 }
-  | free (k : Reg) : Emits x dur c i t (.free k) (.free c (t.cap k) (dur (.free k))) t.next
+  | free (k : Reg) : Emits x hw dur c i t (.free k) (.free c (t.cap k) (dur (.free k))) t.next
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
       ReadValue x rf v → x.CellLabel (t.cap k) lb →
-      Emits x dur c i t (.load r k off order ty width)
+      Emits x hw dur c i t (.load r k off order ty width)
         (.access (t.cap k) ⟨c, .read, (t.cap k).base + t.reg off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
         (t.put r v (joinLabel lb (t.lab off))).next
   | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
-      Emits x dur c i t (.store k off v order ty width auth)
+      Emits x hw dur c i t (.store k off v order ty width auth)
         (.access (t.cap k) ⟨c, .write, (t.cap k).base + t.reg off, order, t.reg v, none, width, ty, joinLabel (t.lab v) (t.lab off)⟩
           ai (dur (.store k off v order ty width auth)))
         t.next
   | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old lb : Nat) :
       ReadValue x rf old → x.CellLabel (t.cap k) lb →
-      Emits x dur c i t (.swap r k off v order ty width)
+      Emits x hw dur c i t (.swap r k off v order ty width)
         (.access (t.cap k) ⟨c, .rmw, (t.cap k).base + t.reg off, order, t.reg v, rf, width, ty, joinLabel (t.lab v) (t.lab off)⟩ none
           (dur (.swap r k off v order ty width)))
         (t.put r old (joinLabel lb (t.lab off))).next
-  | fence (order : Order) : Emits x dur c i t (.fence order) (.fence c order) t.next
+  | fence (order : Order) : Emits x hw dur c i t (.fence order) (.fence c order) t.next
   | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
-      Emits x dur c i t (.send q p label channel released auth)
+      Emits x hw dur c i t (.send q p label channel released auth)
         (.send c ⟨t.reg q, joinLabel label (t.lab p), t.reg p⟩ channel (released && t.rel p) ai) t.next
-  | ask (q : Reg) : Emits x dur c i t (.ask q) (.ask c (t.reg q)) t.next
+  | ask (q : Reg) : Emits x hw dur c i t (.ask q) (.ask c (t.reg q)) t.next
   | grant (k to : Reg) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
-      Emits x dur c i t (.grant k to auth) (.grant c (t.reg to) (t.cap k) ai) t.next
-  | quarantine (k : Reg) : Emits x dur c i t (.quarantine k) (.quarantine c (t.cap k)) t.next
-  | revoke (k : Reg) : Emits x dur c i t (.revoke k) (.revoke c (t.cap k)) t.next
-  | erase (k : Reg) : Emits x dur c i t (.erase k) (.erase c (t.cap k)) t.next
-  | persist (k : Reg) : Emits x dur c i t (.persist k) (.persist c (t.cap k)) t.next
-  | protect (k rights : Reg) : Emits x dur c i t (.protect k rights) (.protect c (t.cap k) (t.reg rights)) t.next
-  | spawn (r : Reg) (d : Nat) : Emits x dur c i t (.spawn r d) (.spawn c (t.reg r) d) t.next
-  | join (r : Reg) : Emits x dur c i t (.join r) (.join c (t.reg r)) t.next
-  | switchDomain (d : Nat) : Emits x dur c i t (.switchDomain d) (.switchDomain c d) t.next
-  | clock (r : Reg) (v : Nat) : Emits x dur c i t (.clock r) (.clockRead c v) (t.put r v 0).next
+      Emits x hw dur c i t (.grant k to auth) (.grant c (t.reg to) (t.cap k) ai) t.next
+  | quarantine (k : Reg) : Emits x hw dur c i t (.quarantine k) (.quarantine c (t.cap k)) t.next
+  | revoke (k : Reg) : Emits x hw dur c i t (.revoke k) (.revoke c (t.cap k)) t.next
+  | erase (k : Reg) : Emits x hw dur c i t (.erase k) (.erase c (t.cap k)) t.next
+  | persist (k : Reg) : Emits x hw dur c i t (.persist k) (.persist c (t.cap k)) t.next
+  | protect (k rights : Reg) : Emits x hw dur c i t (.protect k rights) (.protect c (t.cap k) (t.reg rights)) t.next
+  | spawn (r : Reg) (d : Nat) : Emits x hw dur c i t (.spawn r d) (.spawn c (t.reg r) d) t.next
+  | join (r : Reg) : Emits x hw dur c i t (.join r) (.join c (t.reg r)) t.next
+  | switchDomain (d : Nat) : Emits x hw dur c i t (.switchDomain d) (.switchDomain c d) t.next
+  | clock (r : Reg) (v : Nat) :
+      (∃ dm, x.DomainAt c i dm ∧ (hw.isolated dm = false → v = hw.wall (x.timelineBefore i))) →
+      Emits x hw dur c i t (.clock r) (.clockRead c v) (t.put r v 0).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) (nv : Option (Loc × Nat))
       (ai : Option Nat) : AuthIdx x c i t algo ai →
       (match nonce, nv with
         | none, none => True
         | some r, some (l, v) => l = t.reg r ∧ SeenValue x i l v
         | _, _ => False) →
-      Emits x dur c i t (.crypto key nonce purpose algo)
+      Emits x hw dur c i t (.crypto key nonce purpose algo)
         (.crypto c (t.cap key) nv purpose ai (dur (.crypto key nonce purpose algo))) t.next
-  | wrap (key dest : Reg) : Emits x dur c i t (.wrap key dest) (.wrap c (t.cap key) (t.reg dest)) t.next
-  | lock (l rank : Nat) : Emits x dur c i t (.lock l rank) (.lockAcquire c l rank) t.next
-  | lockWait (l rank : Nat) : Emits x dur c i t (.lock l rank) (.lockWait c l) t
-  | unlock (l : Nat) : Emits x dur c i t (.unlock l) (.lockRelease c l) t.next
+  | wrap (key dest : Reg) : Emits x hw dur c i t (.wrap key dest) (.wrap c (t.cap key) (t.reg dest)) t.next
+  | lock (l rank : Nat) : Emits x hw dur c i t (.lock l rank) (.lockAcquire c l rank) t.next
+  | lockWait (l rank : Nat) : Emits x hw dur c i t (.lock l rank) (.lockWait c l) t
+  | unlock (l : Nat) : Emits x hw dur c i t (.unlock l) (.lockRelease c l) t.next
   | ctEq (r a b : Reg) (va vb la lb : Nat) :
       x.CellLabel (t.cap a) la → x.CellLabel (t.cap b) lb →
       SeenValue x i (t.cap a).base va → SeenValue x i (t.cap b).base vb →
-      Emits x dur c i t (.ctEq r a b) (.ctEq c (t.cap a).base (t.cap b).base (dur (.ctEq r a b)))
+      Emits x hw dur c i t (.ctEq r a b) (.ctEq c (t.cap a).base (t.cap b).base (dur (.ctEq r a b)))
         (t.putRel r (if va = vb then 1 else 0) (joinLabel la lb)).next
-  | mark (p : Nat) : Emits x dur c i t (.mark p) (.mark c p) t.next
-  | require (p : Nat) : Emits x dur c i t (.require p) (.require c p) t.next
-  | assert (r : Reg) : Emits x dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next
-  | share (k to : Reg) : Emits x dur c i t (.share k to) (.share c (t.reg to) (t.cap k)) t.next
+  | mark (p : Nat) : Emits x hw dur c i t (.mark p) (.mark c p) t.next
+  | require (p : Nat) : Emits x hw dur c i t (.require p) (.require c p) t.next
+  | assert (r : Reg) : Emits x hw dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next
+  | share (k to : Reg) : Emits x hw dur c i t (.share k to) (.share c (t.reg to) (t.cap k)) t.next
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat
   | [] => x.size
   | (i, _) :: _ => i
 
-/-- Context `c` with control `t` follows the code through the indexed events `evs`. -/
-inductive Thread (x : Execution) (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat)
-    (glitches : Bool) (c : Ctx) :
-    TCtl → List (Nat × Ev) → Prop where
+/-- Context `c` with control `t` follows the code through the indexed events `evs` on the hardware `hw`. -/
+inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/
-  | done (t : TCtl) : Thread x code dur hashf glitches c t []
-  /-- An instruction without an event; its duration is owed until its tick. -/
-  | silent {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} (w : Nat) :
-      t.owed = none → code.instr t.pc = some ins → Silent x hashf c (nextIndex x evs) t ins t' →
-      Thread x code dur hashf glitches c { t' with owed := some (dur ins w ⟨t.pc, t.reg, t.touchAddr ins⟩) } evs →
-      Thread x code dur hashf glitches c t evs
-  /-- An instruction with an event; its duration is owed until its tick. -/
-  | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} (w : Nat) :
+  | done (t : TCtl) : Thread x code hw c t []
+  /-- An instruction without an event; it owes its tick and its touch of the timing cell `hw.timingCell dm`
+      of its domain, which it finds in state `w`. -/
+  | silent {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} (dm w : Nat) :
+      t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) t ins t' →
+      x.DomainAt c (nextIndex x evs) dm →
+      Thread x code hw c
+        { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } evs →
+      Thread x code hw c t evs
+  /-- An instruction with an event; it owes its tick and its touch. -/
+  | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins →
-      Emits x (fun ins' => dur ins' w ⟨t.pc, t.reg, t.touchAddr ins'⟩) c i t ins e t' →
-      Thread x code dur hashf glitches c { t' with owed := some (dur ins w ⟨t.pc, t.reg, t.touchAddr ins⟩) } evs →
-      Thread x code dur hashf glitches c t ((i, e) :: evs)
-  /-- The tick of the last instruction charges its duration. -/
-  | tick {t : TCtl} {i d : Nat} {evs : List (Nat × Ev)} :
-      t.owed = some d → Thread x code dur hashf glitches c { t with owed := none } evs →
-      Thread x code dur hashf glitches c t ((i, .tick c d) :: evs)
-  /-- The context ends; nothing of it follows but the tick of its stop, answers that still arrive and
-      crashes. -/
-  | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} (w : Nat) :
-      t.owed = none → code.instr t.pc = some .stop →
+      Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
+      Thread x code hw c
+        { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } evs →
+      Thread x code hw c t ((i, e) :: evs)
+  /-- The tick of the last instruction charges its duration from the state its timing cell has there. -/
+  | tick {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)} :
+      t.owed = some p → p.ticked = false → x.uarchAt i p.cell = p.w →
+      Thread x code hw c { t with owed := some { p with ticked := true } } evs →
+      Thread x code hw c t ((i, .tick c (hw.dur p.ins p.w p.view)) :: evs)
+  /-- The touch of the last instruction changes the state of its timing cell. -/
+  | touch {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)} :
+      t.owed = some p → p.ticked = true → Thread x code hw c { t with owed := none } evs →
+      Thread x code hw c t ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs)
+  /-- A transient run between two instructions: it leaves the timing cell of the context's domain in any
+      state (B does not follow a transient run instruction by instruction; machine A does). -/
+  | spec {t : TCtl} {i pc n w : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → x.DomainAt c i dm →
+      Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w) :: evs)
+  /-- The context ends; nothing of it follows but the tick and the touch of its stop, answers that still
+      arrive, crashes, faults and touches of the outside. -/
+  | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm →
       (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ l v, p.2 = .fault l v) ∨
-        p.2 = .tick c (dur .stop w ⟨t.pc, t.reg, t.touchAddr .stop⟩)) →
+        (∃ cl v, p.2 = .noise cl v) ∨
+        p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) ∨
+        p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop))) →
       (∀ p ∈ evs, ∀ q ∈ evs, (∃ d, p.2 = .tick c d) → (∃ d, q.2 = .tick c d) → p.1 = q.1) →
-      Thread x code dur hashf glitches c t ((i, .endCtx c) :: evs)
+      (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1) →
+      Thread x code hw c t ((i, .endCtx c) :: evs)
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
-      Thread x code dur hashf glitches c t evs → Thread x code dur hashf glitches c t ((i, .recv c m) :: evs)
+      Thread x code hw c t evs → Thread x code hw c t ((i, .recv c m) :: evs)
   /-- A fault of the memory, ordered among the events of context `0`; the context goes on. -/
   | fault {t : TCtl} {i l v : Nat} {evs : List (Nat × Ev)} :
-      Thread x code dur hashf glitches c t evs → Thread x code dur hashf glitches c t ((i, .fault l v) :: evs)
+      Thread x code hw c t evs → Thread x code hw c t ((i, .fault l v) :: evs)
+  /-- A touch of the outside, ordered among the events of context `0`; the context goes on. -/
+  | noise {t : TCtl} {i cell w : Nat} {evs : List (Nat × Ev)} :
+      Thread x code hw c t evs → Thread x code hw c t ((i, .noise cell w) :: evs)
   /-- A crash: the context starts again from its entry. -/
   | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
-      Thread x code dur hashf glitches c (TCtl.init code c) evs → Thread x code dur hashf glitches c t ((i, .crash) :: evs)
+      Thread x code hw c (TCtl.init code c) evs → Thread x code hw c t ((i, .crash) :: evs)
   /-- On hardware whose registers may fail, a register changes by itself, without an event: its number and
       its handle. -/
   | glitch {t : TCtl} {r : Reg} {v : Nat} {h : Handle} {evs : List (Nat × Ev)} :
-      glitches = true →
-      Thread x code dur hashf glitches c
+      hw.cpuFaults = true →
+      Thread x code hw c
         { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs →
-      Thread x code dur hashf glitches c t evs
+      Thread x code hw c t evs
 
 /-- `evs` lists the events of context `c` and the crashes with their indices, in happens-before order. -/
 def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=
@@ -341,26 +384,25 @@ structure Runtime (x : Execution) : Prop where
   waitOnce : ∀ w₁ w₂ c l, x.event w₁ = some (.lockWait c l) → x.event w₂ = some (.lockWait c l) → Hb x w₁ w₂ →
     x.CrashBetween w₁ w₂ ∨ ∃ a r, x.event a = some (.lockAcquire c l r) ∧ Hb x w₁ a ∧ Hb x a w₂
 
-/-- `x` is an execution of the code `code` in B under the durations `dur`, with outside parties `outside`
-    and starting domains `dom0`: every context of the program follows the code from its entry, again after
-    every crash (a context other than 0 acts only after a spawn of it since the last crash), outside parties write, a confined
-    one (`conf`) only through writable handles it holds, inside the cell and to a slot of its layout, an
-    unconfined one any word, the memory has faults only when the hardware has them, and the runtime holds. -/
-def ExecutionOf (code : Code) (dur : Instr → Nat → View → Nat) (hashf : Nat → Nat → Nat) (outside conf : Ctx → Bool)
-    (faults glitches crashes mca : Bool)
-    (dom0 : Ctx → Nat)
-    (x : Execution) : Prop :=
-  x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → faults = true) ∧
-  (∀ i, x.event i = some .crash → crashes = true) ∧ (mca = true → x.MultiCopyAtomic outside) ∧
+/-- `x` is an execution of the code `code` in B on the hardware `hw`, with outside parties `outside` and
+    starting domains `dom0`: every context of the program follows the code from its entry, again after every
+    crash (a context other than 0 acts only after a spawn of it since the last crash), outside parties write,
+    a confined one only through writable handles it holds, inside the cell and to a slot of its layout, an
+    unconfined one any word, the memory has faults, the machine crashes and the outside touches a timing cell
+    only when the hardware lets it, and the runtime holds. -/
+def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
+  x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
+  (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
+  (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
   ∀ c, ∃ evs, x.EventsOf c evs ∧
-    (outside c = false → Thread x code dur hashf glitches c (TCtl.init code c) evs ∧
+    (outside c = false → Thread x code hw c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
         ¬ x.CrashBetween s p.1)) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
-      e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (conf c = true → x.Holds c h p.1 ∧ h.write = true ∧
+      e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
           h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width))) ∨ p.2 = .crash ∨
-      (∃ l v, p.2 = .fault l v) ∨
+      (∃ l v, p.2 = .fault l v) ∨ (∃ cell w, p.2 = .noise cell w) ∨
       (∃ base size gen owner label kind purpose ly, p.2 = .alloc c base size gen owner label kind purpose 0 ly) ∨
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ x.Holds c h p.1) ∨
       (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ x.Holds c h p.1))

@@ -30,7 +30,7 @@ theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     have ho := allSteps_at hR.origin hkl
     rw [List.getElem?_eq_getElem hkl] at hrk
     rw [Option.some.inj hrk] at ho
-    rcases ho with ⟨c', _, _, hout, hctx, _⟩ | ho | ⟨_, _, hTk, _⟩
+    rcases ho with ⟨c', _, _, hout, hctx, _⟩ | ho | ⟨hTk, _⟩
     · have hcc : c = c' := hctx
       rw [← hcc, hc] at hout
       cases hout
@@ -69,7 +69,7 @@ theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
   cases hr : run[i] with
   | fault l' v' =>
     rw [hr] at ho
-    rcases ho with ⟨_, _, _, _, _, _, hnf⟩ | ho | ⟨_, _, hTk, _⟩
+    rcases ho with ⟨_, _, _, _, _, _, hnf⟩ | ho | ⟨hTk, _⟩
     · exact absurd rfl (hnf l' v')
     · exact ho
     · cases hTk
@@ -86,10 +86,28 @@ theorem reading_crashes {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   cases hr : run[i] with
   | crash =>
     rw [hr] at ho
-    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hTk, _⟩
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
     · exact hp.elim
     · exact ho
     · cases hTk
+  | _ => rw [hr] at he; cases he
+
+/-- A touch of the outside in the reading touches a timing cell the outside shares. -/
+theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (horig : AllSteps (State.empty dom) run (Origin decl hw)) :
+    ∀ i cell w, (readX dom run).event i = some (.noise cell w) → hw.outsideTouches cell = true := by
+  intro i cell w hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom) [] run)[i]? = _)
+  have ho := allSteps_at horig hk
+  cases hr : run[i] with
+  | noise cell' w' =>
+    rw [hr] at ho he
+    have hc : cell' = cell := by cases he; rfl
+    subst hc
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hn⟩
+    · exact hp.elim
+    · exact ho.elim
+    · exact hn cell' w' rfl
   | _ => rw [hr] at he; cases he
 
 /-- Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B. -/
@@ -99,7 +117,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
   have hR : RunOk decl hw dom (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
   refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,
-    fun _ => reading_mca decl.outside (reading_hb_forward horig hg),
+    fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig,
     fun c => ⟨evsFrom (readX dom (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩⟩
   · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
   · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩
@@ -108,7 +126,8 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
     obtain ⟨_, hb2, hb3⟩ := (mem_evsFrom hdom _ 0 rfl b).mp hb
     exact hb_of_mine hR hab ha2 ha3 hb2 hb3
   · intro hc
-    refine ⟨sim_run hR c hc _ es u hreach 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c), ?_⟩
+    refine ⟨sim_run hR c hc _ es u hreach 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c)
+      (timeInv_init code dom _), ?_⟩
     intro hc0 p hp hpnc
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     have hpc : p.2.ctx = c := by
@@ -121,7 +140,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
       intro hcr
       rw [hcr] at hep
       exact hpnc hep
-    have ho := origin_ctx (allSteps_at horig hpl) hnc (fun l v h => hc0 (by rw [← hctx, h]; rfl))
+    have ho := origin_ctx (allSteps_at horig hpl) hnc (fun h => hc0 (by rw [← hctx]; exact h))
     rw [hctx, hc] at ho
     have hstarted : ((State.empty dom).after ((emitted CEv.emit es).take p.1)).started c = true := by
       rcases ho with h | h
@@ -145,7 +164,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
     obtain ⟨hpl, hep⟩ := reading_at hpe
     have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc
     have ho := allSteps_at horig hpl
-    rcases ho with ⟨c', _, _, hout, hc', _⟩ | ho | ⟨c'', _, hTk, _, hout''⟩
+    rcases ho with ⟨c', _, _, hout, hc', _⟩ | ho | ⟨hTk, hTb⟩
     · rw [hctx] at hc'
       rw [← hc', hc] at hout
       cases hout
@@ -192,7 +211,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         subst hdur
         have hcc : c' = c := hctx
         subst hcc
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hep⟩))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hep⟩)))))
       | grant c' d cap a =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩, ha⟩ := ho
@@ -201,9 +220,9 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, hep, hd,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, hep, hd,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone⟩)))))
+            hg' hgive hnone⟩))))))
       | share c' d cap =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩⟩ := ho
@@ -211,15 +230,36 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, hep, hd,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, hep, hd,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone⟩)))))
+            hg' hgive hnone⟩))))))
       | _ =>
         rw [hr] at ho
         exact (ho : False).elim
-    · rw [hTk] at hctx
-      have hcc : c'' = c := hctx
-      rw [hcc, hc] at hout''
-      cases hout''
+    · cases hr : (emitted CEv.emit es)[p.1] with
+      | noise cl w =>
+        rw [hr] at hep
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cl, w, hep⟩))))
+      | tick c'' d =>
+        rw [hr] at hctx hTb
+        have hcc : c'' = c := hctx
+        have hout'' := (hTb.1 c'' rfl).2
+        rw [hcc, hc] at hout''
+        cases hout''
+      | touch c'' _ _ =>
+        rw [hr] at hctx hTb
+        have hcc : c'' = c := hctx
+        have hout'' := (hTb.1 c'' rfl).2
+        rw [hcc, hc] at hout''
+        cases hout''
+      | spec c'' _ _ _ _ =>
+        rw [hr] at hctx hTb
+        have hcc : c'' = c := hctx
+        have hout'' := (hTb.1 c'' rfl).2
+        rw [hcc, hc] at hout''
+        cases hout''
+      | _ =>
+        rw [hr] at hTk
+        cases hTk
 
 end Gabbro.Core.AB

@@ -79,7 +79,7 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys}
     (hreach : Reaches (CStep code decl hw) u₀ s) (c : Ctx) (hst : s.ref.started c = true)
     (ho : decl.outside c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (CStep code decl hw) s es t ∧
-      ((∃ r v d, some (CEv.act c r v d) ∈ es) ∨ Waiting code t c) := by
+      ((∃ r v d cell w, some (CEv.act c r v d cell w) ∈ es) ∨ Waiting code t c) := by
   obtain ⟨k, p, l, hp0, hpk, hstep⟩ := reaches_indexed hreach
   obtain ⟨st, lb, ⟨hst0, hrun⟩, hfair, hkind⟩ := fairRun_exists code decl hw s
   let state : Nat → CSys := fun n => if n < k then p n else st (n - k)
@@ -117,8 +117,8 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys}
       exact he
     obtain ⟨m, hm, ha⟩ := hfair c' hst' N
     refine ⟨m + k, by omega, ?_⟩
-    obtain ⟨r, v, d, hl⟩ := ha
-    refine ⟨r, v, d, ?_⟩
+    obtain ⟨r, v, d, cell, w, hl⟩ := ha
+    refine ⟨r, v, d, cell, w, ?_⟩
     rw [hlabel_ge (m + k) (by omega), Nat.add_sub_cancel]
     exact hl
   have hsk : state k = s := by rw [hstate_ge k (Nat.le_refl k), Nat.sub_self]; exact hst0
@@ -126,21 +126,21 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys}
     (by rw [hsk]; exact hen)
   obtain ⟨es0, hr0⟩ := waits_reachesBy (m - k) 0 (fun i _ _ => hrun i)
   rw [Nat.zero_add, hst0] at hr0
-  rcases hadv with (⟨st', v, d, hl, _⟩ | hwait) | hcr
+  rcases hadv with (⟨st', v, d, cell, w, hl, _⟩ | hwait) | hcr
   · rw [hlabel_ge m hkm] at hl
     have hlast : CStep code decl hw (st (m - k)) (lb (m - k)) (st (m - k + 1)) := by
       rcases hrun (m - k) with hs | ⟨hn, _⟩
       · exact hs
       · rw [hl] at hn
         cases hn
-    refine ⟨es0 ++ [lb (m - k)], _, fairProgress_reachesBy_snoc hr0 hlast, Or.inl ⟨some st', v, d, ?_⟩⟩
+    refine ⟨es0 ++ [lb (m - k)], _, fairProgress_reachesBy_snoc hr0 hlast, Or.inl ⟨some st', v, d, cell, w, ?_⟩⟩
     rw [hl]
     exact List.mem_append.2 (Or.inr (List.mem_singleton.2 rfl))
   · rw [hstate_ge m hkm] at hwait
     exact ⟨es0, _, hr0, Or.inr hwait⟩
   · rw [hlabel_ge m hkm] at hcr
     exfalso
-    rcases hkind (m - k) with hn | ⟨c', r', v', _, hl⟩
+    rcases hkind (m - k) with hn | ⟨c', r', v', _, _, _, hl⟩
     · rw [hn] at hcr
       cases hcr
     · rw [hl] at hcr
@@ -158,7 +158,7 @@ theorem goal_progress_possible {M : CodeModel} (hg : GabbroGoal M) {p : String} 
     (hacc : M.accepts p) (hrows : M.rowsHold p h) {s : CSys} (hreach : Reaches (M.step p h) (M.init p) s)
     (c : Ctx) (hst : s.ref.started c = true) (ho : (M.decl p).outside c = false)
     (hen : s.ref.ended c = false) :
-    ∃ es t, ReachesBy (M.step p h) s es t ∧ ((∃ r v d, some (CEv.act c r v d) ∈ es) ∨ Waiting (M.code p) t c) :=
+    ∃ es t, ReachesBy (M.step p h) s es t ∧ ((∃ r v d cell w, some (CEv.act c r v d cell w) ∈ es) ∨ Waiting (M.code p) t c) :=
   have hprog := hg.2.2.2.2.2.2.2.1
   progress_possible (fun state label hi hf => hprog p h hacc hrows state label hi hf) hreach c hst ho hen
 

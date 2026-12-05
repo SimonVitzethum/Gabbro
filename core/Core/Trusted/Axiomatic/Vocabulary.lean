@@ -110,6 +110,15 @@ inductive Ev where
   | lockWait (c : Ctx) (l : Nat)
   /-- An instruction of context `c` has taken `dur`: every instruction is followed by its tick. -/
   | tick (c : Ctx) (dur : Nat)
+  /-- The instruction of context `c` leaves the timing cell `cell` of its domain in state `w`: every tick is
+      followed by its touch. -/
+  | touch (c : Ctx) (cell w : Nat)
+  /-- The hardware runs `n` instructions of context `c` transiently from address `pc`; they leave the timing
+      cell `cell` of its domain in state `w` and change nothing else. -/
+  | spec (c : Ctx) (pc n cell w : Nat)
+  /-- The outside sets the state of the timing cell `cell` it shares to `w`; it is ordered in program order of
+      context `0`, like a fault. -/
+  | noise (cell w : Nat)
 
 /-- The context that acts in an event. -/
 def Ev.ctx : Ev → Ctx
@@ -144,6 +153,9 @@ def Ev.ctx : Ev → Ctx
   | .fault .. => 0
   | .lockWait c .. => c
   | .tick c .. => c
+  | .touch c .. => c
+  | .spec c .. => c
+  | .noise .. => 0
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/
