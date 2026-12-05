@@ -1,0 +1,159 @@
+module
+
+public import Core.Trusted.Proofs.Ref.Independent.Tools
+
+/-
+  What a memory-safe step does to one word: nothing, a write, a setting of the word together with its
+  durable contents (allocation, erasure, fault), a persist, or a crash. Each case says how the word, its
+  durable contents and the values a cache may write back change.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- What the step `r` from `s` to `s'` does to the word `l`. -/
+inductive WordEffect (s s' : State) (r : Step) (l : Loc) : Prop
+  | none : s'.word l = s.word l → s'.durable l = s.durable l → (∀ v, (l, v) ∈ s'.dirty → (l, v) ∈ s.dirty) →
+      ¬ r.writesWord l → ¬ r.setsWord s l → ¬ r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
+  | write (v : Nat) : s'.word l = v → s'.durable l = s.durable l →
+      (∀ v', (l, v') ∈ s'.dirty → v' = v ∨ (l, v') ∈ s.dirty) → r.writesWord l → r.updateValue v →
+      ¬ r.setsWord s l → ¬ r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
+  | set (v : Nat) : s'.word l = v → s'.durable l = v → (∀ v', (l, v') ∉ s'.dirty) → r.setsWord s l →
+      r.updateValue v → ¬ r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
+  | persist : s'.word l = s.word l → s'.durable l = s.word l → (∀ v', (l, v') ∉ s'.dirty) → ¬ r.writesWord l →
+      ¬ r.setsWord s l → r.persistsWord s l → r ≠ Step.crash → WordEffect s s' r l
+  | crash : r = Step.crash → s'.word l = s.durable l → s'.durable l = s.durable l → s'.dirty = [] →
+      WordEffect s s' r l
+
+theorem not_mem_filter_of {xs : List (Loc × Nat)} {c : Loc × Nat → Prop} [DecidablePred c] {x : Loc × Nat}
+    (hc : c x) : x ∉ xs.filter fun p => !decide (c p) := by
+  intro h
+  have h2 : (!decide (c x)) = true := (List.mem_filter.mp h).2
+  rw [decide_eq_true hc] at h2
+  cases h2
+
+theorem mem_of_mem_filter' {xs : List (Loc × Nat)} {f : Loc × Nat → Bool} {x : Loc × Nat}
+    (h : x ∈ xs.filter f) : x ∈ xs :=
+  (List.mem_filter.mp h).1
+
+theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : WordEffect s (r.apply s) r l := by
+  cases r with
+  | access c via ev a d =>
+    cases hw : ev.kind.writes with
+    | false =>
+      refine WordEffect.none ?_ rfl ?_ ?_ (fun h => h) (fun h => h) (fun h => by cases h)
+      · show (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word) l = s.word l
+        rw [hw]
+        rfl
+      · intro v hv
+        have hv' : (l, v) ∈ (if ev.kind.writes = true then (ev.loc, ev.value) :: s.dirty else s.dirty) := hv
+        rw [hw] at hv'
+        exact hv'
+      · intro h
+        have h1 : ev.kind.writes = true := h.1
+        rw [hw] at h1
+        cases h1
+    | true =>
+      by_cases hl : ev.loc = l
+      · refine WordEffect.write ev.value ?_ rfl ?_ ⟨hw, hl⟩ rfl (fun h => h) (fun h => h) (fun h => by cases h)
+        · show (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word) l = ev.value
+          rw [hw]
+          show (if l = ev.loc then ev.value else s.word l) = ev.value
+          exact if_pos hl.symm
+        · intro v hv
+          have hv' : (l, v) ∈ (if ev.kind.writes = true then (ev.loc, ev.value) :: s.dirty else s.dirty) := hv
+          rw [hw] at hv'
+          rcases List.mem_cons.mp hv' with e | e
+          · exact Or.inl (Prod.mk.inj e).2
+          · exact Or.inr e
+      · refine WordEffect.none ?_ rfl ?_ (fun h => hl h.2) (fun h => h) (fun h => h) (fun h => by cases h)
+        · show (if ev.kind.writes = true then upd s.word ev.loc ev.value else s.word) l = s.word l
+          rw [hw]
+          show (if l = ev.loc then ev.value else s.word l) = s.word l
+          exact if_neg fun e => hl e.symm
+        · intro v hv
+          have hv' : (l, v) ∈ (if ev.kind.writes = true then (ev.loc, ev.value) :: s.dirty else s.dirty) := hv
+          rw [hw] at hv'
+          rcases List.mem_cons.mp hv' with e | e
+          · exact absurd (Prod.mk.inj e).1.symm hl
+          · exact e
+  | alloc c base size label kind purpose dur layout exec =>
+    by_cases hc : base ≤ l ∧ l < base + size
+    · refine WordEffect.set 0 ?_ ?_ (fun v => not_mem_filter_of (c := fun p => base ≤ p.1 ∧ p.1 < base + size) hc) hc rfl
+        (fun h => h) (fun h => by cases h)
+      · show (if base ≤ l ∧ l < base + size then 0 else s.word l) = 0
+        exact if_pos hc
+      · show (if base ≤ l ∧ l < base + size then 0 else s.durable l) = 0
+        exact if_pos hc
+    · refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hc (fun h => h) (fun h => by cases h)
+      · show (if base ≤ l ∧ l < base + size then 0 else s.word l) = s.word l
+        exact if_neg hc
+      · show (if base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
+        exact if_neg hc
+  | erase c via =>
+    obtain ⟨_, x, hx, _⟩ := hm
+    have hsize : (s.cells via.loc).elim 1 (fun cell => cell.size) = x.size := by rw [hx]; rfl
+    by_cases hc : via.loc ≤ l ∧ l < via.loc + x.size
+    · have hc' : via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size) := by
+        rw [hsize]; exact hc
+      refine WordEffect.set 0 ?_ ?_
+        (fun v => not_mem_filter_of (c := fun p => via.loc ≤ p.1 ∧ p.1 < via.loc + (s.cells via.loc).elim 1
+          (fun cell => cell.size)) hc') ⟨x, hx, hc⟩ rfl (fun h => h) (fun h => by cases h)
+      · show (if via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size) then 0 else s.word l) = 0
+        exact if_pos hc'
+      · show (if via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size) then 0
+          else s.durable l) = 0
+        exact if_pos hc'
+    · have hc' : ¬ (via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size)) := by
+        rw [hsize]; exact hc
+      refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) ?_ (fun h => h) (fun h => by cases h)
+      · show (if via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size) then 0
+          else s.word l) = s.word l
+        exact if_neg hc'
+      · show (if via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size) then 0
+          else s.durable l) = s.durable l
+        exact if_neg hc'
+      · rintro ⟨y, hy, hr⟩
+        rw [hx] at hy
+        cases hy
+        exact hc hr
+  | persist c via =>
+    obtain ⟨_, x, hx, _⟩ := hm
+    have hsize : (s.cells via.loc).elim 1 (fun cell => cell.size) = x.size := by rw [hx]; rfl
+    by_cases hc : via.loc ≤ l ∧ l < via.loc + x.size
+    · have hc' : via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size) := by
+        rw [hsize]; exact hc
+      refine WordEffect.persist rfl ?_
+        (fun v => not_mem_filter_of (c := fun p => via.loc ≤ p.1 ∧ p.1 < via.loc + (s.cells via.loc).elim 1
+          (fun cell => cell.size)) hc') (fun h => h) (fun h => h) ⟨x, hx, hc⟩ (fun h => by cases h)
+      show (if via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size) then s.word l
+        else s.durable l) = s.word l
+      exact if_pos hc'
+    · have hc' : ¬ (via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size)) := by
+        rw [hsize]; exact hc
+      refine WordEffect.none rfl ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) (fun h => h) ?_ (fun h => by cases h)
+      · show (if via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size) then s.word l
+          else s.durable l) = s.durable l
+        exact if_neg hc'
+      · rintro ⟨y, hy, hr⟩
+        rw [hx] at hy
+        cases hy
+        exact hc hr
+  | fault l' v =>
+    by_cases hl : l' = l
+    · refine WordEffect.set v ?_ ?_ (fun v' => not_mem_filter_of (c := fun p => p.1 = l') hl.symm) hl rfl
+        (fun h => h) (fun h => by cases h)
+      · show (if l = l' then v else s.word l) = v
+        exact if_pos hl.symm
+      · show (if l = l' then v else s.durable l) = v
+        exact if_pos hl.symm
+    · refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hl (fun h => h) (fun h => by cases h)
+      · show (if l = l' then v else s.word l) = s.word l
+        exact if_neg fun e => hl e.symm
+      · show (if l = l' then v else s.durable l) = s.durable l
+        exact if_neg fun e => hl e.symm
+  | crash => exact WordEffect.crash rfl rfl rfl rfl
+  | _ => exact WordEffect.none rfl rfl (fun _ h => h) (fun h => h) (fun h => h) (fun h => h) (fun h => by cases h)
+
+end Gabbro.Core.Ref
