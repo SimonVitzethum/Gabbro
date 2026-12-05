@@ -331,13 +331,14 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    `add`/`sub`/`and`/`or`/`xor`/`imul`, `div`, `cmp`, `jmp`/`jcc`, the locked `xchg`/`cmpxchg`, `mfence` and
    `syscall`; no devices (assumed emulated behind system calls). S assumes only the hardware and the
    operating system's contract for system calls (`Os`). Every part of the language (each `Instr`) gets a
-   minimal template of S instructions and a rule of the language under which the template needs no check
-   at run time; only data from outside is checked. The theorems follow from the rules and the templates,
-   not from `GabbroGoal`: every program that keeps the rules compiles to S and runs there one to one as the
-   language means it, memory-safe, race-free and keeping every invariant. Done: S1, the machine. Open: S2,
-   the representation of A's state on S (handles as addresses, the metadata of cells ghost); S3, the rules;
-   S4, the templates and the compiler; S5, the template lemmas and the composition theorem, with its
-   satisfiability and a refuting program.
+   minimal template of S instructions that needs no check at run time; only data from outside is checked.
+   The theorems follow from the templates, not from `GabbroGoal`: every template runs its step of A one to
+   one on S whenever the step meets A's own step conditions (memory safety, lock discipline and the
+   others), and a run of A whose steps all meet them, race-free, compiles to S and runs there one to one,
+   under x86-TSO too. The rules of the language that give every accepted program these conditions are
+   `M₀`'s (M₀.3, M₀.4), not S's. Done: S1, the machine. Open: S2, the representation of A's state on S
+   (handles as addresses, the metadata of cells ghost); S4, the templates and the compiler; S5, the template
+   lemmas and the composition theorem, with its satisfiability and a refuting program.
 31. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
    next, and the goal is proved for it as a whole, never for a fragment that is later widened:
    - *M₀.1 Syntax.* The abstract syntax of every form of `Ast/Inventory` (about 400 entries: existing,
