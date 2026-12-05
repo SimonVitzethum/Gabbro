@@ -4,12 +4,13 @@ public import Core.Trusted.Platform.S.Prob
 
 /-
   The statements about S that concern devices, faults and systems of programs. Devices are emulated behind
-  system calls: every device site of a program is a marked system call, and the code makes no system call
-  that is not marked. Faults the program declares masked are masked: a run with at most the declared number
-  of faults has a fault-free run in which every thread received and sent at least the same, up to the point
-  at which it detected a fault. Programs linked by channels, each on its own S under the operating system
-  that carries the links, keep progress: when the links go up from lower to higher programs, a thread that
-  has not exited advances again in an extension of the system run.
+  system calls: every device site of a program is a marked system call, and every system call the code makes
+  is one its rules classify (an input, an output, a mapping of memory, a spawn or an exit) or a device site.
+  Faults the program declares masked are masked: a run with at most the declared number of faults has a
+  fault-free run in which every context received and sent at least the same, up to the point at which it
+  detected a fault after one came. Programs linked by sessions they declare dually, each on its own S under
+  the operating system that carries the links in order, keep progress: when the links go up from lower to
+  higher programs, a thread that has not exited advances again in an extension of the system run.
 -/
 
 @[expose] public section
@@ -17,11 +18,14 @@ public import Core.Trusted.Platform.S.Prob
 namespace Gabbro.Core.S
 
 /-- Device effects follow the sites of the program: every site is a marked system call, and every system
-    call the code makes is marked, as a device site of the program or another operation of the language. -/
+    call the code makes is classified as an input, an output, a mapping of memory, a spawn or an exit, or is
+    a device site of the program. -/
 def EffectsFaithful (img : SImage) (os : Os) (hw : SHw) : Prop :=
   (∀ site, site < img.decl.sites → ∃ rip, img.code rip = some .syscall ∧ img.ann rip = some (.effect site)) ∧
   ∀ tr, Runs img os hw tr → ∀ (i : Nat) (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) →
-    ∃ t o, s.threads k = some t ∧ img.ann t.rip = some o ∧ ∀ site, o = .effect site → site < img.decl.sites
+    (img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨ (img.io.maps n args r).isSome ∨
+    (os.spawn n args).isSome ∨ os.exits n = true ∨
+    ∃ t site, s.threads k = some t ∧ img.ann t.rip = some (.effect site) ∧ site < img.decl.sites
 
 /-- The fault events of a trace. -/
 def faultsIn (tr : STrace) : Nat :=
@@ -29,31 +33,41 @@ def faultsIn (tr : STrace) : Nat :=
     | .fault .. => true
     | _ => false).length
 
-/-- The operations of a thread before it first marks the point `p`; all of them when `p` is none. -/
-def beforeMarkS (p : Option Nat) (ops : List SOpV) : List SOpV :=
-  match p with
-  | none => ops
-  | some p => ops.takeWhile fun o => match o with
-    | .mark p' => p' != p
-    | _ => true
+/-- What context `c` sent and received, in order: outputs (channel, question, payload) and inputs
+    (question, answer). -/
+def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat × Nat) :=
+  (List.range tr.length).filterMap fun i => match tr[i]? with
+    | some (s, SEv.call k n args r _) =>
+      if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then
+        match img.io.output n args, img.io.input n args with
+        | some (ch, q, v), _ => some (true, ch, q, v)
+        | none, some (q, _) => some (false, 0, q, r)
+        | none, none => none
+      else none
+    | _ => none
 
-/-- A send or a receipt. -/
-def SOpV.isSend : SOpV → Bool
-  | .send .. => true
-  | _ => false
-
-def SOpV.isRecv : SOpV → Bool
-  | .recv .. => true
-  | _ => false
+/-- The first step at which context `c` marks the point `p` after a fault came, if any. -/
+def detection (img : SImage) (tr : STrace) (c p : Nat) : Option Nat :=
+  (List.range tr.length).find? fun i =>
+    decide (tr.op img i = some (.mark p)) &&
+      (match tr.thread i with
+        | some k => decide (tr.ctx img i k = some c)
+        | none => false) &&
+      (List.range i).any fun m => match tr[m]? with
+        | some (_, SEv.fault ..) => true
+        | _ => false
 
 /-- Faults are masked on S: with the declared bound `k` and detection point `p`, every run with at most `k`
-    faults has a fault-free run in which every thread received and sent at least what it did, in order, up
-    to the point at which it detected a fault. -/
+    faults has a fault-free run in which every context sent and received at least what it did, in order, up
+    to the point at which it detected a fault after one came. -/
 def FaultsMasked (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ k p, img.decl.faults = some (k, p) → ∀ tr, Runs img os hw tr → faultsIn tr ≤ k →
-    ∃ tr', Runs img os hw tr' ∧ faultsIn tr' = 0 ∧ ∀ t,
-      (beforeMarkS p (threadOps img tr t)).filter SOpV.isSend <+: (threadOps img tr' t).filter SOpV.isSend ∧
-      (beforeMarkS p (threadOps img tr t)).filter SOpV.isRecv <+: (threadOps img tr' t).filter SOpV.isRecv
+    ∃ tr', Runs img os hw tr' ∧ faultsIn tr' = 0 ∧ ∀ c,
+      (match p with
+        | some p => match detection img tr c p with
+          | some i => exchanges img (tr.take i) c
+          | none => exchanges img tr c
+        | none => exchanges img tr c) <+: exchanges img tr' c
 
 /-- A link: channel `ch₁` of program `a` joined to channel `ch₂` of program `b`. -/
 structure SLink where
@@ -65,31 +79,47 @@ structure SLink where
 /-- The two ends of a link, each with its program, channel, peer program and peer channel. -/
 def SLink.ends (l : SLink) : List (Nat × Nat × Nat × Nat) := [(l.a, l.ch₁, l.b, l.ch₂), (l.b, l.ch₂, l.a, l.ch₁)]
 
-/-- The step at `i` of a trace sends the value `v` on channel `ch`. -/
-def SendsOn (img : SImage) (tr : STrace) (i ch v : Nat) : Prop := ∃ l q r, tr.op img i = some (.send ch l q r v)
+/-- The two programs of a link declare its session dually: the same transitions, from opposite sides. -/
+def DualLink (imgs : Nat → SImage) (l : SLink) : Prop :=
+  ∃ q q' side ts, (imgs l.a).decl.session l.ch₁ = some (q, side, ts) ∧
+    (imgs l.b).decl.session l.ch₂ = some (q', !side, ts)
 
-/-- The step at `j` of a trace receives the value `v` on the linked channel `ch` (its question). -/
-def RecvsOn (img : SImage) (tr : STrace) (j ch v : Nat) : Prop := ∃ l, tr.op img j = some (.recv ch l v)
+/-- The step at `i` of a trace outputs `v` on channel `ch`. -/
+def SendsOn (img : SImage) (tr : STrace) (i ch v : Nat) : Prop := ∃ k q, tr.output img i k ch q v
 
-/-- A system run: a run of each program, and a delivery of linked sends: every delivered send arrives as a
-    receipt of the same value on the peer channel, and every receipt on a linked channel is a delivered
-    send. -/
+/-- The step at `j` of a trace receives the value `v` as an answer to the question `ch` (a linked channel). -/
+def RecvsOn (img : SImage) (tr : STrace) (j ch v : Nat) : Prop := ∃ k l, tr.input img j k ch l v
+
+/-- A system run: a run of each program, and an in-order delivery of linked sends: every delivered send
+    arrives as a receipt of the same value on the peer channel, later sends arrive later, and every receipt
+    on a linked channel is a delivered send. -/
 def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
     (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat) : Prop :=
   (∀ k, k < n → Runs (imgs k) (oss k) (hws k) (trs k)) ∧
   ∀ l ∈ w, ∀ e ∈ l.ends,
-    (∀ i j v, dlv e.1 i = some j → SendsOn (imgs e.1) (trs e.1) i e.2.1 v → RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v) ∧
+    (∀ i j v, dlv e.1 i = some j → SendsOn (imgs e.1) (trs e.1) i e.2.1 v →
+      RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v) ∧
+    (∀ i i' j j', i < i' → dlv e.1 i = some j → dlv e.1 i' = some j' → j < j') ∧
     ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i e.2.1 v
 
-/-- The system kept on S: when the links go up from lower to higher programs, in every system run without
-    a crash, a thread of a program that has not exited advances again (a step that is not waiting for a lock)
-    in an extension of the system run without a crash that keeps every delivery. -/
+/-- Thread `t` advances at step `i` of a trace: a system call or flush of it, or a step of it or of its buffer
+    that changes memory. -/
+def AdvancesAt (tr : STrace) (i t : Nat) : Prop :=
+  (∃ s n args r ps, tr[i]? = some (s, SEv.call t n args r ps)) ∨
+  (∃ s a, tr[i]? = some (s, SEv.flush t a)) ∨
+  ((tr.thread i = some t ∨ ∃ s p, tr[i]? = some (s, SEv.drain t p)) ∧
+    ∃ s s', (tr[i]?).map Prod.fst = some s ∧ (tr[i + 1]?).map Prod.fst = some s' ∧ s'.mem ≠ s.mem)
+
+/-- The system kept on S: when the links go up from lower to higher programs and every link is declared
+    dually, in every system run without a crash, a thread of a program that has not exited advances again in
+    an extension of the system run without a crash that keeps every delivery. -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
-  (∀ l ∈ w, l.a < l.b) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
+  (∀ l ∈ w, l.a < l.b ∧ DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
     (∀ k (i : Nat) (s : SState), k < n → (trs k)[i]? ≠ some (s, SEv.crash)) →
     ∀ k t th, k < n → ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) → th.done = false →
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
-        (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧ (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
-        ∃ i, (trs k).length ≤ i ∧ (trs' k).thread i = some t ∧ ∀ lk, (trs' k).op (imgs k) i ≠ some (.spin lk)
+        (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
+        (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
+        ∃ i, (trs k).length ≤ i ∧ AdvancesAt (trs' k) i t
 
 end Gabbro.Core.S

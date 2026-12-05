@@ -5,12 +5,13 @@ public import Core.Trusted.Runs.Draws
 
 /-
   Probabilities on S. A run is driven by an adversary, a function of the history so far that picks the next
-  step of S (a thread's instruction, a drain, a system call with the operating system's answer, a crash or
-  fault when the hardware has them) or waits; only the answers of the system calls declared random are
-  drawn, uniformly over a byte. Probabilities and expectations are taken over these draws for the first `n`
-  steps, up to the first crash or fault. The statements: noninterference in probability for adversaries
-  that see only what the observer at `ℓ` sees, almost-sure ending and expected steps of declared threads,
-  and differential privacy of the declared private calls.
+  step of S (a thread's instruction, a drain, a system call with the operating system's answer, a write-back,
+  a crash or fault when the hardware has them) or waits; only the answers to the questions declared random
+  are drawn, with their declared weights. Probabilities and expectations are taken over these draws for the
+  first `n` steps, up to the first crash or fault. The statements: noninterference in probability for
+  adversaries that see only which thread acts, the steps of the hardware and the observations at `ℓ`;
+  the declared bounds on ending, almost-sure ending and expected steps of contexts; differential privacy of
+  the declared private questions; and the declared bounds on guessing a random answer.
 -/
 
 @[expose] public section
@@ -25,55 +26,58 @@ abbrev SChoice := Option SEv × SState
 /-- An adversary: from the history it picks the next step. -/
 abbrev SAdversary := List SChoice → SChoice
 
-/-- The state after the history from `s₀`. -/
-def lastS (s₀ : SState) (h : List SChoice) : SState := (h.getLast?.map Prod.snd).getD s₀
+/-- The state after the history from the start. -/
+def lastS (h : List SChoice) : SState := (h.getLast?.map Prod.snd).getD SState.start
 
 section
-variable (img : SImage) (os : Os) (hw : SHw) (s₀ : SState)
+variable (img : SImage) (os : Os) (hw : SHw)
 
-/-- A random system call is drawn uniformly over a byte. -/
+/-- An answer to a random question is drawn with the question's declared weights. -/
 def drawS (ch : SChoice) : Option (List Nat) :=
   match ch.1 with
-  | some (.call _ n _ _ _) => if img.decl.random n then some (List.replicate 256 1) else none
+  | some (.call _ n args _ _) => match img.io.input n args with
+    | some (q, _) => if img.decl.random q = [] then none else some (img.decl.random q)
+    | none => none
   | _ => none
 
-/-- The step a pick becomes with the draw `d`: a random call answered with `d`. -/
+/-- The step a pick becomes with the draw `d`: a random question answered with `d`. -/
 def fillS (h : List SChoice) (ch : SChoice) (d : Nat) : SChoice :=
   match ch.1 with
   | some (.call k n args _ ps) =>
-    match (lastS s₀ h).threads k with
-    | some t => (some (.call k n args d ps), callState os (lastS s₀ h) k t d ps)
+    match (lastS h).threads k with
+    | some t => (some (.call k n args d ps), callState os (lastS h) k t d ps)
     | none => ch
   | _ => ch
 
 /-- The histories the adversary reaches. -/
-def ReachedS (A : SAdversary) : List SChoice → Prop :=
-  ReachedG (fun _ ch => drawS img ch) (fillS os s₀) A
+def ReachedS (A : SAdversary) : List SChoice → Prop := ReachedG (fun _ ch => drawS img ch) (fillS os) A
 
 /-- The step the adversary's pick leads to with the draw `d`. -/
 def pickS (A : SAdversary) (h : List SChoice) (d : Nat) : SChoice :=
   match drawS img (A h) with
-  | some _ => fillS os s₀ h (A h) d
+  | some _ => fillS os h (A h) d
   | none => A h
 
 /-- The adversary makes only steps of S, or waits. -/
 def ValidS (A : SAdversary) : Prop :=
-  ∀ h d, ReachedS img os s₀ A h →
-    ((pickS img os s₀ A h d).1 = none ∧ (pickS img os s₀ A h d).2 = lastS s₀ h) ∨
-    ∃ e, (pickS img os s₀ A h d).1 = some e ∧ SStep img.code os hw (lastS s₀ h) e (pickS img os s₀ A h d).2
+  ∀ h d, ReachedS img os A h →
+    ((pickS img os A h d).1 = none ∧ (pickS img os A h d).2 = lastS h) ∨
+    ∃ e, (pickS img os A h d).1 = some e ∧ SStep img.code os hw (lastS h) e (pickS img os A h d).2
 
 open Classical in
 /-- The probability that the history after `n` steps from the start satisfies `P`. -/
 noncomputable def probS (A : SAdversary) (P : List SChoice → Prop) (n : Nat) : ℚ :=
-  expOfG (fun _ ch => drawS img ch) (fillS os s₀) A (fun h => if P h then 1 else 0) n []
+  expOfG (fun _ ch => drawS img ch) (fillS os) A (fun h => if P h then 1 else 0) n []
 
 /-- The expectation of `f` over the history after `n` steps from the start. -/
 def expS (A : SAdversary) (f : List SChoice → ℚ) (n : Nat) : ℚ :=
-  expOfG (fun _ ch => drawS img ch) (fillS os s₀) A f n []
+  expOfG (fun _ ch => drawS img ch) (fillS os) A f n []
+
+end
 
 /-- The history as a trace: each step with the state before it. -/
-def traceOf : List SChoice → STrace
-  | h => (List.range h.length).filterMap fun j => (h[j]?).bind fun ch => ch.1.map fun e => (lastS s₀ (h.take j), e)
+def traceOf (h : List SChoice) : STrace :=
+  (List.range h.length).filterMap fun j => (h[j]?).bind fun ch => ch.1.map fun e => (lastS (h.take j), e)
 
 /-- The history up to the first crash or fault. -/
 def beforeHwS (h : List SChoice) : List SChoice :=
@@ -82,71 +86,79 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     | some (.fault ..) => false
     | _ => true
 
-end
-
-/-- What the observer at `ℓ` sees of a step: which thread acts at which instruction, every step of the
-    hardware, and of a system call its number and arguments, with its answer and stores only when it is a
-    receipt at a label within `ℓ`; never the bytes a store carries. -/
-def viewS (img : SImage) (ℓ : Nat) (s : SState) : Option SEv → Option SEv
-  | some (.call k n args r ps) =>
-    match opOf img s (.call k n args r ps) with
-    | some (.recv _ l _) => if l ≤ ℓ then some (.call k n args r ps) else some (.call k n args 0 [])
-    | _ => some (.call k n args 0 [])
-  | some (.drain k p) => some (.drain k ⟨p.addr, []⟩)
+/-- What the adversary sees of a step: which thread acts, and every step of the hardware; never an address of
+    code, an answer, or the bytes of a store or of the memory. -/
+def viewS : Option SEv → Option SEv
+  | some (.exec k _) => some (.exec k 0)
+  | some (.call k _ _ _ _) => some (.call k 0 [] 0 [])
+  | some (.drain k _) => some (.drain k ⟨0, []⟩)
+  | some (.flush k _) => some (.flush k 0)
   | e => e
 
 section
-variable (img : SImage) (os : Os) (hw : SHw) (s₀ : SState)
+variable (img : SImage) (os : Os) (hw : SHw)
 
-/-- The adversary picks the same where the observer at `ℓ` sees the same. -/
-def BlindS (ℓ : Nat) (obs : List SChoice → List (Nat × Nat × Nat)) (A A' : SAdversary) : Prop :=
-  ∀ h h', ReachedS img os s₀ A h → ReachedS img os s₀ A' h' → obs h = obs h' →
-    viewS img ℓ (lastS s₀ h) (A h).1 = viewS img ℓ (lastS s₀ h') (A' h').1
+/-- The adversaries pick alike where the observer at `ℓ` sees alike. -/
+def BlindS (ℓ : Nat) (A A' : SAdversary) : Prop :=
+  ∀ h h', ReachedS img os A h → ReachedS img os A' h' →
+    (h.map fun ch => viewS ch.1) = (h'.map fun ch => viewS ch.1) →
+    observations img ℓ (traceOf h) = observations img ℓ (traceOf h') → viewS (A h).1 = viewS (A' h').1
 
-/-- Noninterference in probability on S at `ℓ`: any two valid adversaries that pick the same where the
-    observer sees the same, each blind to what the observer cannot see, give every set of observations the
-    same probability after every number of steps. -/
+/-- Noninterference in probability on S at `ℓ`: any two valid adversaries that pick alike where the observer
+    sees alike give every set of observations the same probability after every number of steps. -/
 def ProbSecure (ℓ : Nat) : Prop :=
-  ∀ A A', ValidS img os hw s₀ A → ValidS img os hw s₀ A' →
-    BlindS img os s₀ ℓ (fun h => outputs img ℓ (traceOf s₀ h)) A A →
-    BlindS img os s₀ ℓ (fun h => outputs img ℓ (traceOf s₀ h)) A' A' →
-    BlindS img os s₀ ℓ (fun h => outputs img ℓ (traceOf s₀ h)) A A' →
-    ∀ k (T : List (Nat × Nat × Nat) → Prop),
-      probS img os s₀ A (fun h => T (outputs img ℓ (traceOf s₀ h))) k =
-        probS img os s₀ A' (fun h => T (outputs img ℓ (traceOf s₀ h))) k
+  ∀ A A', ValidS img os hw A → ValidS img os hw A' → BlindS img os ℓ A A' →
+    ∀ k (T : List (Nat × Nat × Nat × Nat) → Prop),
+      probS img os A (fun h => T (observations img ℓ (traceOf h))) k =
+        probS img os A' (fun h => T (observations img ℓ (traceOf h))) k
 
-/-- The steps thread `k` takes in a history. -/
-def stepsOfS (k : Nat) (h : List SChoice) : Nat := (h.filter fun ch => (ch.1.bind SEv.thread) == some k).length
+/-- The steps the threads of context `c` take in a history. -/
+def stepsOfS (c : Nat) (h : List SChoice) : Nat :=
+  ((List.range h.length).filter fun j => match (h[j]?).bind (fun ch => ch.1.bind SEv.thread) with
+    | some k => ((lastS (h.take j)).threads k).bind (fun t => img.decl.ctxOf t.entry) == some c
+    | none => false).length
 
-/-- The thread `k` has not exited after the history. -/
-def RunningS (k : Nat) (h : List SChoice) : Prop :=
-  ∃ t, (lastS s₀ h).threads k = some t ∧ t.done = false
+/-- Some thread of context `c` has not exited after the history. -/
+def RunningS (c : Nat) (h : List SChoice) : Prop :=
+  ∃ k t, (lastS h).threads k = some t ∧ t.done = false ∧ img.decl.ctxOf t.entry = some c
 
-/-- The answers of system call `n` in a history. -/
-def answersOfS (n : Nat) (h : List SChoice) : Nat :=
+/-- The answers to question `q` in a history. -/
+def answersOfS (q : Nat) (h : List SChoice) : Nat :=
   (h.filter fun ch => match ch.1 with
-    | some (.call _ n' ..) => n' == n
+    | some (.call _ n args _ _) => (img.io.input n args).map Prod.fst == some q
     | _ => false).length
 
-/-- The adversaries differ in at most one answer of the private system call `n`. -/
-def NeighbourS (n : Nat) (A A' : SAdversary) : Prop :=
-  ∃ j, ∀ h, A' h = A h ∨
-    (answersOfS n h = j ∧ ∃ k args r r' ps, (A h).1 = some (.call k n args r ps) ∧
-      (A' h).1 = some (.call k n args r' ps))
+/-- The first answer to question `q` in a history. -/
+def firstAnswerS (q : Nat) (h : List SChoice) : Option Nat :=
+  h.findSome? fun ch => match ch.1 with
+    | some (.call _ n args r _) => if (img.io.input n args).map Prod.fst = some q then some r else none
+    | _ => none
 
-/-- The probabilistic guarantees on S, up to the first crash or fault: every thread declared to end ends
-    almost surely, every declared bound on the expected steps of a thread holds, and every private system
-    call is differentially private with its factor against adversaries that never see an answer. -/
+/-- The adversaries differ in at most one answer to the private question `q`. -/
+def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
+  ∃ j, ∀ h, A' h = A h ∨
+    (answersOfS img q h = j ∧ ∃ k n args r r' ps, (A h).1 = some (.call k n args r ps) ∧
+      (img.io.input n args).map Prod.fst = some q ∧ (A' h).1 = some (.call k n args r' ps))
+
+/-- The probabilistic guarantees on S, up to the first crash or fault: every declared bound on ending holds,
+    every context declared to end ends almost surely, every declared bound on the expected steps holds, every
+    private question is differentially private with its factor, and no adversary that sees only its view
+    guesses a random answer better than declared. -/
 def ProbGuaranteesS : Prop :=
-  ∀ A, ValidS img os hw s₀ A →
-    (∀ k, img.decl.terminates k = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ m,
-      probS img os s₀ A (fun h => n ≤ stepsOfS k (beforeHwS h) ∧ RunningS s₀ k (beforeHwS h)) m ≤ ε) ∧
-    (∀ k b, img.decl.expected k = some b → ∀ m, expS img os s₀ A (fun h => (stepsOfS k (beforeHwS h) : ℚ)) m ≤ b) ∧
-    (∀ n p r A' ℓ, img.decl.privacy n = some (p, r) → ValidS img os hw s₀ A' → NeighbourS n A A' →
-      BlindS img os s₀ ℓ (fun h => outputs img ℓ (traceOf s₀ h)) A A' →
-      ∀ m (T : List (Nat × Nat × Nat) → Prop),
-        probS img os s₀ A (fun h => T (outputs img ℓ (traceOf s₀ (beforeHwS h)))) m ≤
-          (p : ℚ) / r * probS img os s₀ A' (fun h => T (outputs img ℓ (traceOf s₀ (beforeHwS h)))) m)
+  ∀ A, ValidS img os hw A →
+    (∀ c n p r, (c, n, p, r) ∈ img.decl.ends → ∀ m,
+      probS img os A (fun h => n ≤ stepsOfS img c (beforeHwS h) ∧ RunningS img c (beforeHwS h)) m ≤ 1 - (p : ℚ) / r) ∧
+    (∀ c, img.decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ m,
+      probS img os A (fun h => n ≤ stepsOfS img c (beforeHwS h) ∧ RunningS img c (beforeHwS h)) m ≤ ε) ∧
+    (∀ c b, img.decl.expected c = some b → ∀ m, expS img os A (fun h => (stepsOfS img c (beforeHwS h) : ℚ)) m ≤ b) ∧
+    (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidS img os hw A' → NeighbourS img q A A' →
+      BlindS img os ℓ A A' → ∀ m (T : List (Nat × Nat × Nat × Nat) → Prop),
+        probS img os A (fun h => T (observations img ℓ (traceOf (beforeHwS h)))) m ≤
+          (p : ℚ) / r * probS img os A' (fun h => T (observations img ℓ (traceOf (beforeHwS h)))) m) ∧
+    (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os 0 A A →
+      ∀ (G : List (Option SEv) → Nat) m,
+        probS img os A (fun h => answersOfS img q (beforeHwS h) ≤ b ∧
+          firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS ch.1))) m ≤ (p : ℚ) / r)
 
 end
 
