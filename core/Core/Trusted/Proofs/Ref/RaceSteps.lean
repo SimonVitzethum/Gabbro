@@ -74,7 +74,15 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
       rw [hrf] at he
       have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hfi) hrf hi (capEnded_touches he) rfl
       omega
-  rintro i j (⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, ha, hb, ⟨_, hctx, _⟩, _, _, _⟩ | ⟨u, e, hu, he, _, _, hij, _⟩)
+  rintro i j (⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, ha, hb, ⟨_, hctx, _⟩, _, _, _⟩ | ⟨u, e, hu, he, _, _, hij, _⟩ |
+    ⟨cw, key, dest, e, hw, he, _, hij, _⟩)
+  rotate_right
+  · cases hrj : run[j]? with
+    | none => rw [hrj] at he; cases he
+    | some rj =>
+      rw [hrj] at he
+      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hw hrj rfl (capEnded_touches he)
+      omega
   · by_cases hij : i = j
     · subst hij
       rw [ha] at hb
