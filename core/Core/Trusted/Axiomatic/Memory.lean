@@ -64,10 +64,10 @@ def RaceFree (x : Execution) : Prop :=
     Hb x i j ∨ Hb x j i
 
 /-- The answer `a` is the current answer to its question at event `i`: it is an answer that
-    happened before `i`, and no other answer to the same question lies between. -/
+    happened before `i`, and no other answer to the same question for the same context lies between. -/
 def Execution.Current (x : Execution) (a i : Nat) : Prop :=
   ∃ c m, x.event a = some (.recv c m) ∧ Hb x a i ∧ ¬ x.CrashBetween a i ∧
-    ∀ b c' m', x.event b = some (.recv c' m') → m'.qid = m.qid → b ≠ a → ¬ (Hb x a b ∧ Hb x b i)
+    ∀ b m', x.event b = some (.recv c m') → m'.qid = m.qid → b ≠ a → ¬ (Hb x a b ∧ Hb x b i)
 
 /-- No effect rests on an answer that a newer answer has replaced. -/
 def Current (x : Execution) : Prop :=

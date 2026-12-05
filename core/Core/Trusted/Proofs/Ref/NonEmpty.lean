@@ -150,7 +150,8 @@ theorem refToctouFreeViolated : ∃ init steps, ¬ ToctouFree init steps := by
   let cap : Cap := { loc := 7, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .read, loc := 7, order := .na, value := 0, rf := none, width := 1, ty := 0 }
   let step : Step := .access 0 cap ev (some msgOld) 0
-  let init : State := { State.empty (fun _ => 0) with answered := [msgOld, msgNew] }
+  let init : State :=
+    { State.empty (fun _ => 0) with answered := [msgOld, msgNew], received := [(0, msgOld), (0, msgNew)] }
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
