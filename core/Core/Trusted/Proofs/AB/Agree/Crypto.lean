@@ -244,6 +244,6 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           rcases hrf with ⟨d, hrf⟩ | hrf | hrf <;> rw [hrf] <;> rfl
         by_cases hif : StepHb run i f
         · exact stepHb_read hR hif
-        · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩))).elim
+        · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inl ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩)))).elim
 
 end Gabbro.Core.AB

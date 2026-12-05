@@ -171,6 +171,9 @@ structure State where
   prompted : List (Ctx × Msg) := []
   /-- The rank each lock was first acquired at; a crash keeps it, so a lock keeps one rank in every start. -/
   lockRank : Lock → Option Nat := fun _ => none
+  /-- The writes of secret data (a label above zero) not yet erased: the domain of the writer, the word, and
+      the base and generation of the cell written through; only an erasure of that cell removes them. -/
+  secretWrites : List (Domain × Loc × Loc × Nat) := []
   written : List (Ctx × Loc)
   /-- The contexts that run: context 0 from the start, every other one from its spawn on. -/
   started : Ctx → Bool := fun c => decide (c = 0)
@@ -242,9 +245,11 @@ def Step.apply (s : State) : Step → State
       ({ s with
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed })
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) })
-  | .access c _ ev _ dur =>
+  | .access c via ev _ dur =>
       ({ s with
         events := s.events ++ [ev]
+        secretWrites := if ev.kind.writes && decide (0 < ev.label) then
+            (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
         word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
         unpersisted := if ev.kind.writes then (c, ev.loc) :: s.unpersisted else s.unpersisted
         dirty := if ev.kind.writes then (ev.loc, ev.value) :: s.dirty else s.dirty
@@ -298,7 +303,8 @@ def Step.apply (s : State) : Step → State
         word := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.word l
         durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.durable l
         dirty := s.dirty.filter fun p => !decide (via.loc ≤ p.1 ∧ p.1 < via.loc + size)
-        written := s.written.filter fun p => !decide (via.loc ≤ p.2 ∧ p.2 < via.loc + size) }
+        written := s.written.filter fun p => !decide (via.loc ≤ p.2 ∧ p.2 < via.loc + size)
+        secretWrites := s.secretWrites.filter fun p => !decide (p.2.2.1 = via.loc ∧ p.2.2.2 = via.gen) }
   | .mark _ p => { s with marked := s.marked ++ [p] }
   | .require .. => s
   | .persist c via =>
