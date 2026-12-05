@@ -136,14 +136,20 @@ structure SDecl where
   guess : Nat → Option (Nat × Nat × Nat)
   sites : Nat
 
-/-- How a program uses system calls for the language's input and output, as its rules lay it down: which
-    calls send `(channel, question, payload)` to the outside, which ask the outside a question (and of which
-    label the answer is), and which map memory into the program (the range, from the arguments and the
-    result). -/
+/-- How system calls carry the language's input and output, as the host contract lays it down: which calls
+    send `(channel, question, payload)` to the outside and which range of memory they send with it, which ask
+    the outside a question (and of which label the answer is), which map memory into the program (the range,
+    from the arguments and the result), and which range of memory the operating system may store into. -/
 structure SysIO where
   output : Nat → List Nat → Option (Nat × Nat × Nat)
   input : Nat → List Nat → Option (Nat × Nat)
   maps : Nat → List Nat → Nat → Option (Nat × Nat)
+  reads : Nat → List Nat → Option (Nat × Nat)
+  fills : Nat → List Nat → Option (Nat × Nat)
+
+/-- Labels are sets of compartments, one per bit: data of label `a` may flow to a party of label `b` when every
+    compartment of `a` is one of `b`; data computed from two values carries both their compartments (`|||`). -/
+def LFlows (a b : Nat) : Prop := a &&& b = a
 
 /-- A compiled program on S. -/
 structure SImage where
@@ -238,13 +244,15 @@ def STrace.access (tr : STrace) (img : SImage) (i : Nat) : Option SAccess :=
 /-- The bytes `[a, a + 8)` and `[b, b + 8)` overlap. -/
 def overlap8 (a b : Nat) : Prop := a < b + 8 ∧ b < a + 8
 
-/-- The stores thread `k` issued in the steps `[a, n)`. -/
+/-- The stores thread `k` put into its buffer in the steps `[a, n)`: one per store instruction, and those of
+    the operating system with each of its system calls. -/
 def STrace.storesIn (tr : STrace) (img : SImage) (k a n : Nat) : Nat :=
-  ((List.range (n - a)).filter fun i => match tr[a + i]? with
-    | some (_, .exec k' rip) => k' == k && (match img.code rip with
-      | some (.store ..) => true
-      | _ => false)
-    | _ => false).length
+  ((List.range (n - a)).map fun i => match tr[a + i]? with
+    | some (_, .exec k' rip) => if k' = k then (match img.code rip with
+      | some (.store ..) => 1
+      | _ => 0) else 0
+    | some (_, .call k' _ _ _ ps) => if k' = k then ps.length else 0
+    | _ => 0).sum
 
 /-- The stores of thread `k` that reached memory in the steps `[a, n)`. -/
 def STrace.drainsIn (tr : STrace) (k a n : Nat) : Nat :=
@@ -297,51 +305,111 @@ inductive SHb (tr : STrace) (img : SImage) : Nat → Nat → Prop where
   | sync {i j : Nat} : tr.Sync img i j → SHb tr img i j
   | trans {i j k : Nat} : SHb tr img i j → SHb tr img j k → SHb tr img i k
 
-/-- The labels of data along a run: of each thread's registers and of each byte of memory. -/
+/-- The labels of data along a run: of each thread's registers, flags and control (what its branches so far
+    depended on), of each store waiting in a thread's buffer (in order), and of each byte of memory and of
+    durable memory. -/
 structure Taint where
   reg : Nat → GReg → Nat
+  flag : Nat → Nat
+  pc : Nat → Nat
+  buf : Nat → List Nat
   mem : Nat → Nat
+  dur : Nat → Nat
 
-/-- The highest label of the eight bytes at `a`. -/
-def Taint.word (τ : Taint) (a : Nat) : Nat := ((List.range 8).map fun i => τ.mem (a + i)).foldl max 0
+/-- No label anywhere. -/
+def Taint.zero : Taint := ⟨fun _ _ => 0, fun _ => 0, fun _ => 0, fun _ => [], fun _ => 0, fun _ => 0⟩
 
-/-- The labels after one step: an input carries its declared label into the result register and into the
-    bytes it writes; a load takes the label of the bytes, a store gives the bytes the label of its register,
-    moves and arithmetic carry labels on; a crash clears every label. -/
+/-- The label of the byte at `x` as thread `t` (number `k`) reads it: of memory, and of every store in its
+    buffer that covers it. -/
+def Taint.byte (τ : Taint) (t : Thread) (k x : Nat) : Nat :=
+  ((t.buf.zip (τ.buf k)).filter fun q => decide (q.1.addr ≤ x ∧ x < q.1.addr + q.1.bytes.length)).foldl
+    (fun l q => l ||| q.2) (τ.mem x)
+
+/-- The label of the eight bytes at `a` as thread `t` (number `k`) reads them. -/
+def Taint.word (τ : Taint) (t : Thread) (k a : Nat) : Nat :=
+  (List.range 8).foldl (fun l i => l ||| τ.byte t k (a + i)) 0
+
+/-- The label of the range `[a, a + n)` as thread `t` (number `k`) reads it. -/
+def Taint.range (τ : Taint) (t : Thread) (k a n : Nat) : Nat :=
+  (List.range n).foldl (fun l i => l ||| τ.byte t k (a + i)) 0
+
+/-- The label of the arguments of a system call of thread `k`: every argument register and its control. -/
+def Taint.args (τ : Taint) (k : Nat) : Nat :=
+  [GReg.rdi, .rsi, .rdx, .r10, .r8, .r9].foldl (fun l r => l ||| τ.reg k r) (τ.pc k)
+
+/-- The labels after one step. A value carries the labels of everything it was computed from and the
+    control of its thread; a comparison or arithmetic gives the flags their label and a conditional jump
+    adds it to the control; a store gives its label to the buffer and the bytes take it only when it reaches
+    memory; an input carries its declared label into the result and into what the operating system stores;
+    a flush or a write-back gives durable memory the labels of memory; a crash keeps the labels of durable
+    memory and clears all others. -/
 def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
   | (s, .exec k rip) =>
     match s.threads k, img.code rip with
     | some t, some i =>
-      let setR := fun (r : GReg) (l : Nat) =>
-        ({ τ with reg := fun k' q => if k' = k ∧ q = r then l else τ.reg k' q } : Taint)
+      let c := τ.pc k
+      let setR := fun (r : GReg) (l : Nat) => fun k' q => if k' = k ∧ q = r then l else τ.reg k' q
+      let setF := fun (l : Nat) => fun k' => if k' = k then l else τ.flag k'
+      let wr := fun (a l : Nat) => fun x => if a ≤ x ∧ x < a + 8 then l else τ.mem x
       match i with
-      | .movRI d _ => setR d 0
-      | .movRR d r => setR d (τ.reg k r)
-      | .load d o => setR d (τ.word (t.addr o))
-      | .store o r => { τ with mem := fun x => if t.addr o ≤ x ∧ x < t.addr o + 8 then τ.reg k r else τ.mem x }
-      | .alu _ d r => setR d (max (τ.reg k d) (τ.reg k r))
+      | .movRI d _ => { τ with reg := setR d c }
+      | .movRR d r => { τ with reg := setR d (τ.reg k r ||| c) }
+      | .load d o => { τ with reg := setR d (τ.word t k (t.addr o) ||| c) }
+      | .store _ r => { τ with buf := fun k' => if k' = k then τ.buf k ++ [τ.reg k r ||| c] else τ.buf k' }
+      | .alu _ d r =>
+        let l := τ.reg k d ||| τ.reg k r ||| c
+        { τ with reg := setR d l, flag := setF l }
       | .div r =>
-        { τ with reg := fun k' q => (if k' = k ∧ (q = .rax ∨ q = .rdx) then
-            max (τ.reg k r) (max (τ.reg k .rax) (τ.reg k .rdx)) else τ.reg k' q) }
+        let l := τ.reg k r ||| τ.reg k .rax ||| τ.reg k .rdx ||| c
+        { τ with reg := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then l else τ.reg k' q, flag := setF l }
+      | .cmp a b => { τ with flag := setF (τ.reg k a ||| τ.reg k b ||| c) }
+      | .jcc _ _ => { τ with pc := fun k' => if k' = k then c ||| τ.flag k else τ.pc k' }
       | .xchg o r =>
-        { reg := fun k' q => if k' = k ∧ q = r then τ.word (t.addr o) else τ.reg k' q,
-          mem := fun x => if t.addr o ≤ x ∧ x < t.addr o + 8 then τ.reg k r else τ.mem x }
+        { τ with reg := setR r (τ.word t k (t.addr o) ||| c), mem := wr (t.addr o) (τ.reg k r ||| c) }
       | .cmpxchg o r =>
-        { reg := fun k' q => (if k' = k ∧ q = .rax then max (τ.word (t.addr o)) (max (τ.reg k r) (τ.reg k .rax))
-            else τ.reg k' q),
-          mem := fun x => (if t.addr o ≤ x ∧ x < t.addr o + 8 then
-            max (τ.word (t.addr o)) (max (τ.reg k r) (τ.reg k .rax)) else τ.mem x) }
+        let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| c
+        { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l }
       | _ => τ
     | _, _ => τ
+  | (_, .drain k p) =>
+    { τ with mem := fun x => if p.addr ≤ x ∧ x < p.addr + p.bytes.length then (τ.buf k).headD 0 else τ.mem x,
+             buf := fun k' => if k' = k then (τ.buf k).tail else τ.buf k' }
   | (_, .call k n args _ ps) =>
-    { reg := fun k' q => (if k' = k ∧ q = .rax then ((img.io.input n args).map Prod.snd).getD 0 else τ.reg k' q),
-      mem := fun x => (if (∃ p ∈ ps, p.addr ≤ x ∧ x < p.addr + p.bytes.length) then
-        ((img.io.input n args).map Prod.snd).getD 0 else τ.mem x) }
-  | (_, .crash) => ⟨fun _ _ => 0, fun _ => 0⟩
+    let l := ((img.io.input n args).map Prod.snd).getD 0 ||| τ.pc k
+    { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else τ.reg k' q,
+             buf := fun k' => if k' = k then τ.buf k ++ ps.map (fun _ => l) else τ.buf k' }
+  | (s, .flush k a) =>
+    { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.mem x else τ.dur x }
+  | (_, .evict line) =>
+    { τ with dur := fun x => if line * 64 ≤ x ∧ x < line * 64 + 64 then τ.mem x else τ.dur x }
+  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur }
   | (_, _) => τ
 
 /-- The labels before the step at `n`. -/
-def STrace.taint (tr : STrace) (img : SImage) (n : Nat) : Taint :=
-  (tr.take n).foldl (Taint.step img) ⟨fun _ _ => 0, fun _ => 0⟩
+def STrace.taint (tr : STrace) (img : SImage) (n : Nat) : Taint := (tr.take n).foldl (Taint.step img) Taint.zero
+
+/-- The label of the value the step at `i` writes to memory: of the register a store or locked instruction
+    writes, with the control of its thread. -/
+def STrace.writeLabel (tr : STrace) (img : SImage) (i : Nat) : Nat :=
+  match tr[i]? with
+  | some (s, .exec k rip) => match s.threads k, img.code rip with
+    | some _, some (.store _ r) => (tr.taint img i).reg k r ||| (tr.taint img i).pc k
+    | some _, some (.xchg _ r) => (tr.taint img i).reg k r ||| (tr.taint img i).pc k
+    | some t, some (.cmpxchg o r) =>
+      (tr.taint img i).word t k (t.addr o) ||| (tr.taint img i).reg k r ||| (tr.taint img i).reg k .rax |||
+        (tr.taint img i).pc k
+    | _, _ => 0
+  | _ => 0
+
+/-- The label of the data an output system call at `i` of thread `k` sends: its arguments, its control, and
+    the range of memory the call sends, as the thread reads it. -/
+def STrace.outLabel (tr : STrace) (img : SImage) (i k : Nat) : Nat :=
+  match tr[i]? with
+  | some (s, .call _ n args _ _) => match s.threads k with
+    | some t => (tr.taint img i).args k ||| (match img.io.reads n args with
+      | some (a, len) => (tr.taint img i).range t k a len
+      | none => 0)
+    | none => 0
+  | _ => 0
 
 end Gabbro.Core.S

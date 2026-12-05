@@ -49,8 +49,9 @@ public import Core.Trusted.Platform.S.Rules
   atomics are sequentially consistent and that reads no clock behaves in B as in A when the outside writes no
   memory (sequential consistency); a program that reads no clock behaves the same on every hardware choice
   of the same confinement, hash and kinds of faults (only durations differ), in A and in B (in B unless only the
-  new choice is multi-copy atomic, which every run of A is anyway); and a program that declares itself deterministic sends the same messages
-  for the same answers, in A and in B; and under every adversary, with the
+  new choice is multi-copy atomic, which every run of A is anyway); and a program that declares itself deterministic
+  takes the same course for the same answers, in A and in B (so the checker refuses the declaration where
+  the course depends on the schedule); and under every adversary, with the
   answers to declared random questions drawn by their declared weights, every declared bound on ending, on
   almost-sure ending and on the expected number of steps holds, and every declared private source is
   differentially private with its declared factor, over A (`Prob`) and over B (`ProbB`); and every context of a
@@ -59,12 +60,18 @@ public import Core.Trusted.Platform.S.Rules
   never wait for each other in a cycle for ever, over A (`Compose`) and over B (`ComposeB`); every effect of
   a run comes from a site of the text that names it, over A (`Forms`) and over B (`Sites`); and a program that
   declares how many faults of the memory it masks masks them, in A and in B. The observers of noninterference are the
-  outside parties and the program's domains up to the observer's level. The code each program's rules produce on machine S, an x86-64
-  subset independent of A and B, keeps every leg stated over S alone (`S.SGoal`), and runs as meant: what each
-  context sends and receives there, some run of A does. The model is not degenerate (`NonVacuous`): every
-  single leg over A, over B and over S, and each of the other legs, is broken by some refused program, and the
-  premise bundles of the conditional legs can hold. The selected rows and the fairness of hardware and host are the only assumptions; the outside is
-  free in both machines.
+  outside parties and the program's domains up to the observer's level; noninterference says that whatever
+  they see of a run they see of a run with every secret zero. The code each program's rules produce on
+  machine S, an x86-64 subset independent of A and B, keeps every leg stated over S alone (`S.SGoal`) under
+  every operating system that keeps the host contract the text selects, and runs as meant: every run on S
+  exchanges with the outside, context by context and in one order, what some run of A does, and every run of
+  A is done so by some run on S. The model is not degenerate (`NonVacuous`): every leg over A, over B and
+  over S that a program can break, and each of the other legs, is broken by some refused program; every kind
+  of step and event occurs in a run of an accepted program; and the premise bundles of the conditional legs
+  hold for accepted programs. The assumptions are the selected rows of the hardware catalogue (for S also
+  that every instruction takes the same time and that no transient execution leaks), the selected host
+  contract of the operating system (which also carries the links between linked programs authentically),
+  and the fairness of hardware and host in the progress legs; the outside is free in both machines.
 -/
 @[expose] public section
 
@@ -192,28 +199,39 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
     terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
     sites := (sitesOf p).length }
 
-/-- The image of program `p` on machine S: the code its rules produce, with its declarations. -/
-def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p (M.sdeclOf p)
+/-- The host contract program `p` selects. -/
+def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract := S.osCatalogue (osOfText p)
 
-/-- A hardware of S that the selected rows of program `p` admit: it crashes or faults only where a hardware
-    choice the rows admit does. -/
+/-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
+    classification of system calls of its host contract. -/
+def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p (M.sdeclOf p) (M.scontract p).io
+
+/-- A hardware of S that the selected rows of program `p` admit: it crashes, faults in memory or faults in the
+    processor only where a hardware choice the rows admit does. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
-  ∃ h, M.rowsHold p h ∧ (hw.crashes = true → h.crashes = true) ∧ (hw.faults = true → h.faults = true)
+  ∃ h, M.rowsHold p h ∧ (hw.crashes = true → h.crashes = true) ∧ (hw.faults = true → h.faults = true) ∧
+    (hw.cpuFaults = true → h.cpuFaults = true)
 
-/-- What context `c` sent and received in a run of A, in order: sends (channel, question, payload) and answers
-    (question, payload), in the form machine S reads them. -/
-def aExchanges (run : Run) (c : Ctx) : List (Bool × Nat × Nat × Nat) :=
+/-- Everything the contexts sent and received in a run of A, in order, each with its context: sends (channel,
+    question, payload) and answers (question, payload), in the form machine S reads them. -/
+def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat) :=
   run.filterMap fun st => match st with
-    | .send c' m ch _ _ => if c' = c then some (true, ch, m.qid, m.payload) else none
-    | .recv c' m => if c' = c then some (false, 0, m.qid, m.payload) else none
+    | .send c m ch _ _ => some (c, true, ch, m.qid, m.payload)
+    | .recv c m => some (c, false, 0, m.qid, m.payload)
     | _ => none
 
-/-- Program `p` runs on S as it is meant to: every run of its code on S, on hardware its rows admit, sends
-    and receives, context by context, what some run of A of the program does. -/
+/-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
+    its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by
+    context, what some run of A of the program does; and every run of A is done so by a run on S under such an
+    operating system, on every hardware of S with the same kinds of crash and fault. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
-  ∀ os hw tr s, M.hwOkS p hw → S.SRun (M.simage p) os hw S.SState.start tr s →
+  (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw S.SState.start tr s →
     ∃ h es u, M.rowsHold p h ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-      ∀ c, S.exchanges (M.simage p) tr c = aExchanges (emitted CEv.emit es) c
+      S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es)) ∧
+  ∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → ∀ hw : S.SHw, hw.crashes = h.crashes →
+    hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
+    ∃ os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os hw S.SState.start tr s ∧
+      S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es)
 
 /-- The legs of A for program `p` along the events `es`, one by one. -/
 def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List Prop :=
@@ -228,6 +246,17 @@ def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List
    Gabbro.Core.Ref.OutsideCleared d i r, DisjointRun i r, LockExclusiveRun r, TypedRun i r, AskOnceRun i r,
    SpawnOnceRun i r, StoresWithinLabelRun i r, SharesConfinedRun i r, ReadsFromRealRun i r,
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept d i r]
+
+/-- The legs of A that hold on every run of A by the construction of the machine, so no program breaks them:
+    constant time is the selected row `compare` (index 9), events are faithful and reads name real writes
+    because the code reads what memory holds and the outside only writes (indices 18 and 27). They stay
+    legs of the goal; the predicates themselves are broken by step lists in `Proofs.Ref`. -/
+def aBuiltIn : List Nat := [9, 18, 27]
+
+/-- The legs of B that hold on every execution of B by its construction (`ExecutionOf`): well-formedness,
+    disjoint cells, exclusive locks and real reads-from are part of the runtime (indices 0, 3, 18, 19), and
+    constant time is the selected row `compare` (index 11). -/
+def bBuiltIn : List Nat := [0, 3, 11, 18, 19]
 
 /-- The legs of B for program `p` on the execution `x`, one by one. -/
 def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
@@ -248,7 +277,8 @@ def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=
    S.Confined tr img, S.NoLeak tr img, S.Erasure tr img, S.MemoryWithin tr img, S.NoDownFlow tr img,
    S.ClausesKept tr img, S.Required tr img, S.AskProvenance tr img, S.Current tr img, S.CryptoHygiene tr img,
    S.ConstTime tr img, S.BudgetsMet tr img, S.HoldWithin tr img, S.CrashConsistent tr img,
-   S.ProtocolsKept tr img, S.ReachKept tr img, S.ReleasesDeclared tr img, S.OncePerStart tr img]
+   S.ProtocolsKept tr img, S.ReachKept tr img, S.ReleasesDeclared tr img, S.OncePerStart tr img,
+   S.CtxKnown tr img]
 
 /-- The legs of the code of an image on S that compare runs or follow runs without end, one by one. -/
 def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
@@ -302,29 +332,51 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   error _ := False
 
 /-- The model is not degenerate. Accepted programs exist, their selected rows can hold, and the premise
-    bundles of the conditional legs can hold for them (a deterministic program on hardware without faults, a
-    program that masks faults, a run of an accepted program's code on S that takes a step). Every single leg
-    is broken by some refused program: each guarantee of A (`AList`), each guarantee of B (`BList`), each
-    guarantee of a run on S (`sRunList`) and of the code on S (`sImageList`); noninterference over A and over
-    B; refinement of the ideal run over A and over B; progress on a fair run of A and in B; sequential
-    consistency; determinism over A and over B; the probabilistic guarantees, shares, effects, masked faults
-    and portability over A and B; the systems of linked programs; and running on S as meant. Every kind of
-    reference step is taken in some run of an accepted program on A, and every kind of event occurs in some
-    execution of an accepted program in B. -/
+    bundles of the conditional legs hold for accepted programs: a deterministic program on hardware without
+    faults; a program that masks faults on hardware that faults; an infinite fair run of A with a context
+    that has started and not ended; a program with sequentially consistent atomics and no clock with an
+    execution in B in which the outside writes no memory; two different admitted hardware choices of the same
+    kinds; accepted programs linked by dual sessions; a domain with a declared share. Every kind of event of S
+    and every marked operation occurs in a run of an accepted program's code on S, and so does an output.
+    Every single leg that a program can break is broken by some refused program: each guarantee of A
+    (`AList`) and of B (`BList`) but those that hold by the construction of the machines (`aBuiltIn`,
+    `bBuiltIn`), each guarantee of a run on S (`sRunList`) and of the code on S (`sImageList`);
+    noninterference over A and over B; refinement of the ideal run over A and over B; progress on a fair run
+    of A and in B; sequential consistency; determinism over A and over B; the probabilistic guarantees,
+    shares, effects, masked faults and portability over A and B; the systems of linked programs; and running
+    on S as meant. Every kind of reference step is taken in some run of an accepted program on A, and every
+    kind of event occurs in some execution of an accepted program in B. -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧
-  (∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt)) ∧
-  (∃ p os hw tr s, M.accepts p ∧ M.hwOkS p hw ∧ S.SRun (M.simage p) os hw S.SState.start tr s ∧ tr ≠ []) ∧
-  (∀ j, j < (M.AList "" []).length → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u,
+  (∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ h.faults = true) ∧
+  (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
+    FairRun (M.code p) (M.decl p) h state label ∧ (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧
+    (state n).ref.ended c = false) ∧
+  (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
+    x.NoOutsideWrites (M.decl p).outside) ∧
+  (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧
+    h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ Code.ClockFree (M.code p)) ∧
+  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), w ≠ [] ∧ (∀ p ∈ ps, M.accepts p) ∧
+    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧ DualSessions (fun k => M.decl (ps.getD k "")) ps.length w) ∧
+  (∃ p h d n, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).share d = some n) ∧
+  (∀ e : S.SEv, ∃ p os hw, ∃ tr : S.STrace, ∃ (s : S.SState) (i : Nat) (st : S.SState) (e' : S.SEv), M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    S.SRun (M.simage p) os hw S.SState.start tr s ∧ tr[i]? = some (st, e') ∧ e'.ctorIdx = e.ctorIdx) ∧
+  (∀ o : S.SOpV, ∃ p os hw, ∃ tr : S.STrace, ∃ s i, ∃ o' : S.SOpV, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    S.SRun (M.simage p) os hw S.SState.start tr s ∧ tr.op (M.simage p) i = some o' ∧ o'.ctorIdx = o.ctorIdx) ∧
+  (∃ p os hw, ∃ tr : S.STrace, ∃ s i k ch q v, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    S.SRun (M.simage p) os hw S.SState.start tr s ∧ tr.output (M.simage p) i k ch q v) ∧
+  (∀ j, j < (M.AList "" []).length → j ∉ aBuiltIn → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u,
     ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p es).getD j True) ∧
-  (∀ j, j < (M.BList "" (Execution.ofList [] fun _ => 0)).length → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧
-    ∃ x, M.execsB p h x ∧ ¬ (M.BList p x).getD j True) ∧
+  (∀ j, j < (M.BList "" (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
+    M.rowsHold p h ∧ ∃ x, M.execsB p h x ∧ ¬ (M.BList p x).getD j True) ∧
   (∀ j, j < (sRunList [] (M.simage "")).length → ∃ p os hw tr s, ¬ M.accepts p ∧ M.hwOkS p hw ∧
-    S.SRun (M.simage p) os hw S.SState.start tr s ∧ ¬ (sRunList tr (M.simage p)).getD j True) ∧
+    S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os hw S.SState.start tr s ∧
+    ¬ (sRunList tr (M.simage p)).getD j True) ∧
   (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false⟩
-      ⟨false, false, none⟩).length →
-    ∃ p os hw, ¬ M.accepts p ∧ M.hwOkS p hw ∧ ¬ (sImageList (M.simage p) os hw).getD j True) ∧
+      ⟨false, false, none, false⟩).length →
+    ∃ p os hw, ¬ M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+      ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
@@ -411,7 +463,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsA p h) k pt ∧ FaultsMasked (M.execsB p h) k pt) ∧
-  S.SGoal M.srules M.sdeclOf (fun p => M.accepts p = true) M.hwOkS ∧
+  S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
   ∀ p, M.accepts p → M.SRealises p
 
 end Gabbro.Core.Goal

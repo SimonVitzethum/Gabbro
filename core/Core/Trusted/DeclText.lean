@@ -111,6 +111,7 @@ inductive DeclLine where
   | sends (c : Ctx) (channels : List Nat)
   | asks (c : Ctx) (questions : List Nat)
   | faults (k : Nat) (point : Option Nat)
+  | os (n : Nat)
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -234,6 +235,7 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "row".toList then some (.row n)
           else if k == "terminates".toList then some (.terminates n)
           else if k == "devicebase".toList then some (.deviceBase n)
+          else if k == "os".toList then some (.os n)
           else if k == "confined".toList then some (.row (16 * n))
           else if k == "isolated".toList then some (.row (16 * n + 1))
           else if k == "partitioned".toList then some (.row (16 * n + 2))
@@ -426,6 +428,10 @@ def devicesOfText (text : String) : List (Gabbro.Core.LibAB.Device × Ctx × Gab
 /-- The address the code of the declared devices starts at (by default far above any program). -/
 def deviceBaseOfText (text : String) : Nat :=
   (declLines text).foldl (fun b d => match d with | .deviceBase n => n | _ => b) (2 ^ 40)
+
+/-- The host contract of the catalogue a program text selects (`declare os N`; by default the first). -/
+def osOfText (text : String) : Nat :=
+  (declLines text).foldl (fun b d => match d with | .os n => n | _ => b) 0
 
 /-- The rows of the catalogue a program text selects. -/
 def rowsOfText (text : String) : List Nat :=

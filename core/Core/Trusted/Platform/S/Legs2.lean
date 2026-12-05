@@ -38,20 +38,19 @@ def NonceAt (i v : Nat) : Prop :=
   ∃ s k t key nonce p, (tr[i]?).map Prod.fst = some s ∧ tr.thread i = some k ∧ s.threads k = some t ∧
     tr.op img i = some (.crypto key nonce p) ∧ read64 (t.view s.mem) nonce = v
 
-/-- The key region the cryptographic operation at `i` uses was created by the allocation at `c`. -/
-def KeyOf (i c : Nat) : Prop :=
-  ∃ key nonce p, tr.op img i = some (.crypto key nonce p) ∧ LiveKindAt tr img c i 1 key
+/-- The cryptographic operation at `i` uses the key region at `key`. -/
+def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key nonce p)
 
 /-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live
     key region; a cryptographic operation uses a live key region of its own purpose and a nonce from a live
     nonce region, whose value no other operation with the same key region uses; a wrap takes a live key
-    region and writes into a live region. -/
+    region and writes into a live region. Nonces are unique per key region, across every start of the program. -/
 def CryptoHygiene : Prop :=
   (∀ i a c, tr.access img i = some a → ¬ LiveKindAt tr img c i 1 a.addr) ∧
   (∀ i key nonce p, tr.op img i = some (.crypto key nonce p) →
     (∃ c size label, tr.op img c = some (.alloc key size label 1 p) ∧ LiveAt tr img c i) ∧
     (∃ c, LiveKindAt tr img c i 2 nonce) ∧
-    ∀ j c v, j ≠ i → KeyOf tr img i c → KeyOf tr img j c → NonceAt tr img i v → ¬ NonceAt tr img j v) ∧
+    ∀ j v, j ≠ i → KeyOf tr img j key → NonceAt tr img i v → ¬ NonceAt tr img j v) ∧
   (∀ i key dest, tr.op img i = some (.wrap key dest) →
     (∃ c size label p, tr.op img c = some (.alloc key size label 1 p) ∧ LiveAt tr img c i) ∧
     ∃ c kind, LiveKindAt tr img c i kind dest)
@@ -83,11 +82,10 @@ def HoldWithin : Prop :=
         ∀ j, i < j → j < m → tr.thread j = some k → tr.op img j ≠ some (.release l)) →
       ks.length ≤ lim
 
-/-- Crash consistency on S: wherever a crash comes before any fault, the durable memory it falls back to
-    satisfies the declared recovery invariant (lines the cache wrote back by itself are durable). -/
+/-- Crash consistency on S: wherever a crash comes, the durable memory it falls back to satisfies the declared
+    recovery invariant (lines the cache wrote back by itself are durable). -/
 def CrashConsistent : Prop :=
-  ∀ (i : Nat) (s : SState), tr[i]? = some (s, SEv.crash) →
-    (∀ m (sm : SState) a v, m < i → tr[m]? ≠ some (sm, SEv.fault a v)) → img.decl.recover s.durable = true
+  ∀ (i : Nat) (s : SState), tr[i]? = some (s, SEv.crash) → img.decl.recover s.durable = true
 
 /-- A protocol walk from a state over questions: each follows a transition of the protocol. -/
 def walks (ts : List (Nat × Nat × Nat)) : Nat → List Nat → Bool
@@ -128,10 +126,11 @@ def ReachKept : Prop :=
     (∀ t c', tr.starts i t → tr.ctx img (i + 1) t = some c' → ∃ chs' qs', img.decl.reach c' = some (chs', qs') ∧
       (∀ ch ∈ chs', ch ∈ chs) ∧ ∀ q ∈ qs', q ∈ qs)
 
-/-- Releases on S: an output marked as a release goes on a channel on which its context may release. -/
+/-- Releases on S: an output marked as a release is made by a thread of a context that may release on its
+    channel. -/
 def ReleasesDeclared : Prop :=
-  ∀ i k c ch q v, tr.output img i k ch q v → tr.op img i = some .released → tr.ctx img i k = some c →
-    img.decl.release c ch = true
+  ∀ i k ch q v, tr.output img i k ch q v → tr.op img i = some .released →
+    ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true
 
 /-- Every question is asked once per start, every context started once per start, and the context of the
     first thread never started by a system call. -/
