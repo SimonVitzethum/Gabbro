@@ -169,6 +169,8 @@ structure State where
   /-- The answers each context received to a question already asked when they arrived, since the last
       crash: the only answers an effect may cite. -/
   prompted : List (Ctx × Msg) := []
+  /-- The rank each lock was first acquired at; a crash keeps it, so a lock keeps one rank in every start. -/
+  lockRank : Lock → Option Nat := fun _ => none
   written : List (Ctx × Loc)
   /-- The contexts that run: context 0 from the start, every other one from its spawn on. -/
   started : Ctx → Bool := fun c => decide (c = 0)
@@ -269,6 +271,7 @@ def Step.apply (s : State) : Step → State
   | .lockAcquire c l rank =>
       { s with
         locks := upd s.locks l (some (c, rank))
+        lockRank := upd s.lockRank l (some rank)
         acquiredAt := upd s.acquiredAt l (s.elapsed (s.dom c))
         serving := upd s.serving l (s.serving l + 1)
         ticket := upd s.ticket c (upd (s.ticket c) l none) }
