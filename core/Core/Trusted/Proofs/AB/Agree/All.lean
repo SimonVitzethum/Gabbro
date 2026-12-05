@@ -25,7 +25,8 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       SharesConfined (readX dom run) ∧ HoldWithin (readX dom run) decl.holdLimit ∧
       (readX dom run).ReleasesDeclared decl.release ∧ Typed (readX dom run) ∧
       (readX dom run).ProtocolsKept decl.protocol ∧ (readX dom run).ReachKept decl.reach decl.outside ∧
-      AskOnce (readX dom run) ∧ SpawnOnce (readX dom run) :=
+      AskOnce (readX dom run) ∧ SpawnOnce (readX dom run) ∧ LockRanked (readX dom run) ∧
+      ErasesOrdered (readX dom run) :=
   ⟨{ wellFormed := hR.wf
      spatial := agree_spatial hR.guar.memorySafe
      temporal := agree_temporal hR
@@ -50,6 +51,6 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     agree_clauses hR.guar.clausesHold, agree_outsideCleared hR.guar.confinement hR.guar.outsideCleared,
     agree_sharesConfined hR, agree_holdWithin hR, agree_releases hrel, agree_typed hR.guar.memorySafe,
     agree_protocolsKept hprot, agree_reach hreach, agree_askOnce hR.guar.askProvenance,
-    agree_spawnOnce hR.guar.confinement⟩
+    agree_spawnOnce hR.guar.confinement, agree_lockRanked hR, agree_erasesOrdered hR⟩
 
 end Gabbro.Core.AB

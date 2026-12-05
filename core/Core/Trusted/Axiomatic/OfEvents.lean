@@ -37,7 +37,7 @@ def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) : Execution where
       (∃ (c' : Ctx) (o' l' : Nat) (k' : CellKind) (p' d' : Nat) (ly' : (Nat → Option (Nat × Nat))),
         evs[a]? = some (.alloc c' h.base sz h.gen o' l' k' p' d' ly')) ∧
       evs[j]? = some (.alloc c2 b s g o l k p du ly) ∧ b < h.base + sz ∧ h.base < b + s) ∨
-    (∃ c q c' m, evs[i]? = some (.ask c q) ∧ evs[j]? = some (.recv c' m) ∧ m.qid = q) ∨
+    (∃ c q m, evs[i]? = some (.ask c q) ∧ evs[j]? = some (.recv c m) ∧ m.qid = q) ∨
     (evs[i]? = some .crash ∧ ∃ e, evs[j]? = some e) ∨
     (∃ c c' l, evs[i]? = some (.lockWait c l) ∧ evs[j]? = some (.lockWait c' l)))
   domain0 := dom0

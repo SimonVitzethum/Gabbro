@@ -63,7 +63,7 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
     fun i c' d' z cz e hi _ hzi _ => stepHb_of_oneCtx h hzi hi⟩
   rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
     ⟨u, e, _, he, _, _, hij, hn⟩ | ⟨c', key, dest, e, _, he, _, hij, hn⟩ |
-    ⟨c', v, ev, a, d, c'', e, _, _, hj, _, _, hij, hn⟩
+    ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, hn1, hn2⟩
   · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
     · exact hn1 (stepHb_of_oneCtx h hlt hj)
     · subst heq
@@ -75,7 +75,12 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
     exact hn (stepHb_of_oneCtx h hij hb)
   · rcases some_of_bind_some he with ⟨b, hb⟩
     exact hn (stepHb_of_oneCtx h hij hb)
-  · exact hn (stepHb_of_oneCtx h hij hj)
+  · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+    · exact hn1 (stepHb_of_oneCtx h hlt hj)
+    · subst heq
+      rw [hi4] at hj
+      cases hj
+    · exact hn2 (stepHb_of_oneCtx h hgt hi4)
 
 /-- The step creates a cell of at most one word, or creates none. -/
 def Step.smallCells : Step → Bool

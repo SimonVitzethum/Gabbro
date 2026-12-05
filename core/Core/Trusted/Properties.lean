@@ -112,7 +112,7 @@ def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).l
 /-- Step `i` synchronises with the later step `j` of the run: a lock released and then acquired with nothing
     of the lock between, a context spawned and its steps, a context ended and joined, a handle granted or shared
     and the steps of its receiver, a point marked and required, a crash and every step before or after it, a
-    question asked and an answer to it, a free and a later allocation that reuses the memory of the freed
+    question asked and an answer to it received by the asking context, a free and a later allocation that reuses the memory of the freed
     cell (the cell its last allocation at that base created), two waits for one lock (taking a ticket is an
     atomic read-modify-write of the lock's ticket counter, so the later wait reads the earlier one's ticket),
     a releasing write read by an acquiring read that sees it (nothing between them can change what the read
@@ -129,7 +129,7 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
     (∃ c c' p, run[i]? = some (.mark c p) ∧ run[j]? = some (.require c' p)) ∨
     ((∃ s, run[i]? = some s) ∧ run[j]? = some .crash) ∨
     (run[i]? = some .crash ∧ ∃ s, run[j]? = some s) ∨
-    (∃ c q c' m, run[i]? = some (.ask c q) ∧ run[j]? = some (.recv c' m) ∧ m.qid = q) ∨
+    (∃ c q m, run[i]? = some (.ask c q) ∧ run[j]? = some (.recv c m) ∧ m.qid = q) ∨
     (∃ c cap d b s a asz, run[i]? = some (.free c cap d) ∧ (run[j]?).bind Step.allocExtent = some (b, s) ∧ a < i ∧
       (run[a]?).bind Step.allocExtent = some (cap.loc, asz) ∧
       (∀ k, a < k → k < i → ∀ sz, (run[k]?).bind Step.allocExtent ≠ some (cap.loc, sz)) ∧
@@ -172,8 +172,8 @@ def Step.capEnded : Step → Option Cap
 /-- A race between steps `i` and `j`: two accesses of different contexts to one address, one of them a write
     and one not atomic, ordered by no happens-before; or a use of a cell and a later end of the same cell that
     does not happen after the use, so the end could overtake it; or a wrap into a cell and a later end of a cell
-    at that place that does not happen after the wrap; or a write through a handle and a later erasure of its
-    cell that does not happen after the write. -/
+    at that place that does not happen after the wrap; or an access through a handle and an erasure of its cell
+    that happen-before does not order, so the access may see or leave half-erased data. -/
 def StepRace (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
@@ -182,8 +182,8 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
     u.gen = e.gen ∧ i < j ∧ ¬ StepHb run i j) ∨
   (∃ c key dest e, run[i]? = some (.wrap c key dest) ∧ (run[j]?).bind Step.capEnded = some e ∧ e.loc = dest ∧
     i < j ∧ ¬ StepHb run i j) ∨
-  (∃ c v ev a d c' e, run[i]? = some (.access c v ev a d) ∧ ev.kind.writes = true ∧ run[j]? = some (.erase c' e) ∧
-    e.loc = v.loc ∧ e.gen = v.gen ∧ i < j ∧ ¬ StepHb run i j)
+  (∃ c v ev a d c' e, run[i]? = some (.access c v ev a d) ∧ run[j]? = some (.erase c' e) ∧
+    e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i)
 
 /-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release
     sequences, so it is stronger than race freedom in the C11 sense): locks, spawns, joins, hand-overs of handles, marks, questions, crashes and release-acquire accesses; and every end

@@ -24,7 +24,8 @@ def lockDisciplineAt (s : State) : Step → Prop
 def LockDiscipline (init : State) (steps : Run) : Prop := AllSteps init steps lockDisciplineAt
 
 /-- Answer provenance: the outside may send any message at any time, so the program takes an answer as the
-    authority of an effect only when its context received it to a question already asked when it arrived,
+    authority of an effect only when its context received it to a question that context had already asked
+    when it arrived,
     and it asks every question once, so every answer it relies on belongs to exactly one asking. -/
 def askProvenanceAt (s : State) : Step → Prop
   | .ask _ qid => qid ∉ s.asked

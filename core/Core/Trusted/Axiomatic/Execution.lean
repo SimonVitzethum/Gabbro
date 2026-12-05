@@ -66,7 +66,7 @@ structure Execution.WellFormed (x : Execution) : Prop where
     ((∃ e, x.event i = some e) ∧ x.event j = some .crash) ∨
     (∃ c d h e, x.event i = some (.share c d h) ∧ x.event j = some e ∧ e.ctx = d) ∨
     ((∃ c h d, x.event i = some (.free c h d)) ∧ ∃ c b s g o l k p d ly, x.event j = some (.alloc c b s g o l k p d ly)) ∨
-    (∃ c q c' m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c' m) ∧ m.qid = q) ∨
+    (∃ c q m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c m) ∧ m.qid = q) ∨
     (x.event i = some .crash ∧ ∃ e, x.event j = some e) ∨
     (∃ c c' l, x.event i = some (.lockWait c l) ∧ x.event j = some (.lockWait c' l))
   hbIrrefl : ∀ i, ¬ Hb x i i
@@ -161,11 +161,11 @@ def Execution.NoCrashBetween (x : Execution) (a b : Nat) : Prop :=
   ∀ k, x.event k = some .crash → Hb x a k → Hb x k b → False
 
 /-- The update `u` of `l` may be in the durable contents at the crash `k`: it sets `l` to zero, or a persist
-    of `l` that does not happen before `u`, with no crash between them, happens before `k`, or it is a write
-    with no crash between it and `k`, which a cache may write back to durable memory at any time. -/
+    of `l` that does not happen before `u`, with no crash between them, happens before `k`, or it is a write,
+    which a cache may write back to durable memory at any time, also before an earlier crash. -/
 def Execution.MayPersist (x : Execution) (u l k : Nat) : Prop :=
   x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨ (∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p) ∨
-    (x.WritesAt u l ∧ x.NoCrashBetween u k)
+    x.WritesAt u l
 
 /-- The update `u` of `l` is certainly made durable before the crash `k`: it sets `l` to zero, or a persist
     of `l` after `u`, with no crash between them, happens before `k`. -/

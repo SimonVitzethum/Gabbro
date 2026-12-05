@@ -53,23 +53,29 @@ def Execution.ReachKept (x : Execution) (reach : Ctx → Option (List Nat × Lis
 def Execution.FaultsAtMost (x : Execution) (k : Nat) : Prop :=
   ∃ is : List Nat, is.length ≤ k ∧ ∀ i l v, x.event i = some (.fault l v) → i ∈ is
 
-/-- The events of a context before it first reaches the point `p`; all of them when `p` is none. -/
-def beforeMark (p : Option Nat) (es : List Ev) : List Ev :=
-  match p with
-  | none => es
-  | some p => es.takeWhile fun e => match e with
-    | .mark _ p' => p' != p
-    | _ => true
+/-- The event at `i` marks the point `p` after a fault of the memory came: the detection of a fault. -/
+def Execution.detects (x : Execution) (p : Option Nat) (i : Nat) : Bool :=
+  match p, x.event i with
+  | some p, some (.mark _ p') => p' == p && (List.range i).any fun j => match x.event j with
+    | some (.fault ..) => true
+    | _ => false
+  | _, _ => false
+
+/-- The events of context `c` in program order, read through `f`, before it first detects a fault (all of
+    them when it detects none). -/
+def Execution.BeforeDetection (x : Execution) (f : Ev → Ev) (c : Ctx) (p : Option Nat) (es : List Ev) : Prop :=
+  ∃ is : List Nat, is.Pairwise x.po ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ e.timing = false) ∧
+    (is.takeWhile fun i => !x.detects p i).map (fun i => (x.event i).map f) = es.map some
 
 /-- Faults are masked: every execution in `E` with at most `k` faults of the memory has a fault-free
     execution in `E` in which every context received at least the answers and sent at least the messages it
-    did, in the same order, up to the point `p` at which it detected a fault (with `p` none, faults are
-    corrected and never detected). After the detection a context follows its own fault logic, under every
-    other guarantee. -/
+    did, in the same order, up to the point `p` at which it detected a fault after one came (with `p` none,
+    faults are corrected and never detected). After the detection a context follows its own fault logic, under
+    every other guarantee. -/
 def FaultsMasked (E : Execution → Prop) (k : Nat) (p : Option Nat) : Prop :=
   ∀ x, E x → x.FaultsAtMost k → ∃ y, E y ∧ (∀ i l v, y.event i ≠ some (.fault l v)) ∧
-    ∀ c es es', x.ThreadIs Ev.untimed c es → y.ThreadIs Ev.untimed c es' →
-      (beforeMark p es).filter Ev.isSend <+: es'.filter Ev.isSend ∧
-      (beforeMark p es).filter Ev.isRecv <+: es'.filter Ev.isRecv
+    ∀ c es es', x.BeforeDetection Ev.untimed c p es → y.ThreadIs Ev.untimed c es' →
+      es.filter Ev.isSend <+: es'.filter Ev.isSend ∧ es.filter Ev.isRecv <+: es'.filter Ev.isRecv
 
 end Gabbro.Core.Axiomatic

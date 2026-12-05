@@ -219,4 +219,9 @@ theorem agree_lockDiscipline {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     obtain ⟨r, hl⟩ := hd
     exact locks_to_holds hR he rfl hl
 
+/-- The reading of a run of A gives every acquisition of a lock its one rank. -/
+theorem agree_lockRanked {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
+    Gabbro.Core.Axiomatic.LockRanked (readX dom run) :=
+  fun _ _ _ _ _ _ _ hi hj => rank_unique hR.guar.lockDiscipline (run_acquire_of hi) (run_acquire_of hj)
+
 end Gabbro.Core.AB

@@ -222,7 +222,7 @@ theorem occursAskProvenance : AskProvenance occursX := by
   intro _ _ i c m _ _ hev
   obtain ⟨rfl, rfl, rfl⟩ := uniqRecv i c m hev
   exact ⟨24, 0, rfl, Hb.sw (Or.inr (Or.inl ⟨by omega,
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 11, 1, ⟨11, 0, 0⟩, rfl, rfl, rfl⟩))))))⟩))⟩
+    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 11, ⟨11, 0, 0⟩, rfl, rfl, rfl⟩))))))⟩))⟩
 
 theorem occursConstTime : ConstTime occursX (some 0) := by
   intro i c a b dur n hev hn

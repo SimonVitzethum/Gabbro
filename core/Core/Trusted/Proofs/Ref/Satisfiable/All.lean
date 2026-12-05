@@ -47,8 +47,9 @@ theorem covers {decl : Decl} {dom : Ctx → Domain} {run : Run} {i : Nat} {r r' 
     ∃ decl dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl (State.empty dom) run :=
   ⟨decl, dom, run, ⟨r', List.mem_of_getElem? hi, hc⟩, h⟩
 
-/-- Every kind of step of A is taken in a run that keeps every guarantee of A, so no strengthening of a
-    guarantee rules a kind of step out. -/
+/-- Every kind of step of A is taken in a list of steps that keeps every guarantee of A: the guarantees, as
+    predicates on step lists, are consistent with each other and leave room for every kind of step. That the
+    runs of A of accepted programs keep them is the goal, not this lemma. -/
 theorem aBundle_erfuellbar (r : Step) :
     ∃ decl dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl (State.empty dom) run := by
   cases r

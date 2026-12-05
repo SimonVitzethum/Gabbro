@@ -179,12 +179,14 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) 
 /-- The guarantees of the execution `x` in B of program `p`: every guarantee of B, the declared memory
     limits, the labels of stored data, the declared clauses, the clearance of outside parties, the
     confinement of shares, the hold limits, the declared releases, typed memory, the declared protocols of
-    channels and reach, and every question asked and every context spawned once per start. -/
+    channels and reach, every question asked and every context spawned once per start, one rank per lock, and
+    erasures ordered with every access to their cell. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
     SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
-    x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (M.decl p).outside ∧ AskOnce x ∧ SpawnOnce x
+    x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (M.decl p).outside ∧ AskOnce x ∧ SpawnOnce x ∧
+    LockRanked x ∧ ErasesOrdered x
 
 /-- The declarations of program `p` in machine S's terms, as the trusted base reads them from its text: by
     context, with each start address named by the rules; the recovery invariant reads durable memory in
@@ -269,7 +271,7 @@ def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
    Gabbro.Core.Axiomatic.CrashConsistent x d.recover, LockExclusive x, ReadsFromReal x, MemoryWithin x d.memLimit,
    StoresWithinLabel x, ClausesKept x, Gabbro.Core.Axiomatic.OutsideCleared x d.outside d.clearance,
    SharesConfined x, HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
-   x.ReachKept d.reach d.outside, AskOnce x, SpawnOnce x]
+   x.ReachKept d.reach d.outside, AskOnce x, SpawnOnce x, LockRanked x, ErasesOrdered x]
 
 /-- The legs of a run of an image on S, one by one. -/
 def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=

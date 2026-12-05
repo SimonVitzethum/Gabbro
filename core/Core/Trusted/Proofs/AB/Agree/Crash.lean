@@ -212,7 +212,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     obtain ⟨r, hr, _⟩ := id hu'
     have huS := isSome_of_run (dom := dom) hr
     refine ⟨u, r, hr, hu', value_BA hr hv, huk', ?_, fun u' hu'' hs hu'k hm => ?_⟩
-    · rcases hmay with hz | hf | ⟨p, hp, hpu, hpk, hnc⟩ | ⟨hw, hnc⟩
+    · rcases hmay with hz | hf | ⟨p, hp, hpu, hpk, hnc⟩ | hw
       · exact Or.inl ((sets_iff hR u l).mp (Or.inl hz))
       · exact Or.inl ((sets_iff hR u l).mp (Or.inr hf))
       · obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
@@ -222,8 +222,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         obtain ⟨c, v, E, a', d', hrr, hl', _, hk', _⟩ := run_access_of he
         rw [hr] at hrr
         cases hrr
-        exact Or.inr (Or.inr ⟨⟨_, hr, by rw [← hk']; exact hw1, by rw [← hl']; exact hw2⟩,
-          (noCrash_iff hR huS hkS).mp hnc⟩)
+        exact Or.inr (Or.inr ⟨_, hr, by rw [← hk']; exact hw1, by rw [← hl']; exact hw2⟩)
     · obtain ⟨r', hr', _⟩ := id hu''
       exact hneg u' (updates_AB hR hu'') (stepHb_read hR hs) (hb_to_crash hu'k (isSome_of_run hr') hkr)
         (must u' l hu'' hu'k hm)
@@ -237,5 +236,33 @@ theorem agree_crashConsistent {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {ru
     (hR : RunOk decl hw dom run) : CrashConsistent (readX dom run) decl.recover := by
   intro k hk img himg
   exact hR.guar.crashImages k ((crash_reading (dom := dom)).mpr hk) img (image_BA hR hk himg)
+
+theorem run_access_cap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event} {a : Option Nat}
+    {d : Nat} (he : (readX dom run).event k = some (.access h e a d)) :
+    ∃ c v E a' d', run[k]? = some (.access c v E a' d') ∧ toHandle v = h := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+  rw [List.getElem?_eq_getElem hk]
+  revert hs
+  generalize run[k] = st
+  intro hs
+  cases st with
+  | access c v E a' d' =>
+    injection hs with hh _ _ _
+    exact ⟨c, v, E, a', d', rfl, hh.symm⟩
+  | _ => cases hs
+
+/-- The reading of a run of A orders every access with every erasure of its cell. -/
+theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
+    ErasesOrdered (readX dom run) := by
+  intro i j h e a d c h' hi hj hb hg
+  obtain ⟨c1, v, E, a', d', hri, hv⟩ := run_access_cap_of hi
+  obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
+  refine Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr
+    ⟨c1, v, E, a', d', c, via, hri, hrj, ?_, ?_, fun hs => hno (Or.inl (stepHb_read hR hs)),
+      fun hs => hno (Or.inr (stepHb_read hR hs))⟩)))
+  · rw [← hvia, ← hv] at hb
+    exact hb
+  · rw [← hvia, ← hv] at hg
+    exact hg
 
 end Gabbro.Core.AB

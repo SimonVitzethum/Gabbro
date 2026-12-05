@@ -240,7 +240,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   obtain ⟨hij, h⟩ := h
   rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ⟩ |
     ⟨c, d, cap, a, s, hI, hJ, hs⟩ | ⟨c, d, cap, s, hI, hJ, hs⟩ | ⟨c, c', p, hI, hJ⟩ | ⟨⟨s, hI⟩, hJ⟩ |
-    ⟨hI, s, hJ⟩ | ⟨c, q, c', m, hI, hJ, hq⟩ | ⟨c, cap, d, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
+    ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ | ⟨c, cap, d, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
     ⟨c, c', l, hI, hJ⟩ | ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dom := dom) he),
@@ -257,7 +257,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨ev_of_run hI, _, ev_of_run hJ⟩)))))))⟩))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c, q, c', _, ev_of_run hI, ev_of_run hJ, hq⟩))))))⟩))
+      ⟨c, q, _, ev_of_run hI, ev_of_run hJ, hq⟩))))))⟩))
   · exact freeAlloc_read hR hij hI hJ hai ha hno h1 h2
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       ⟨c, c', l, ev_of_run hI, ev_of_run hJ⟩)))))))⟩))

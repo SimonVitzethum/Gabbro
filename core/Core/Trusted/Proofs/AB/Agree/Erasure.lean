@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Crypto
+public import Core.Trusted.Proofs.Ref.RaceSteps
 
 /-
   A and B agree on erasure. A write of secret data by a context of a domain is recorded by A, with the cell
@@ -147,7 +148,8 @@ theorem agree_erasure {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     have hwz' : StepHb run w z := by
       apply Classical.byContradiction
       intro hn
-      exact hR.guar.raceFree.1 w z (Or.inr (Or.inr (Or.inr ⟨cw, v, E, a', du', cz, e', hgetw, hwr, hrz, hzl, hzg, hwz, hn⟩)))
+      exact hR.guar.raceFree.1 w z (Or.inr (Or.inr (Or.inr ⟨cw, v, E, a', du', cz, e', hgetw, hrz, hzl, hzg, hn,
+        fun h => absurd (stepHb_lt h) (by omega)⟩)))
     have hzi' : StepHb run z i := hR.guar.raceFree.2.2 i c d' z cz e' hri hrz (by omega)
       ⟨E.loc, by rw [hdc, hzl, hzg]; exact hrecz⟩
     refine ⟨z, ?_, stepHb_read hR hwz', stepHb_read hR hzi'⟩
