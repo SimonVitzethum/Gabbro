@@ -165,13 +165,15 @@ structure SState where
   mem : Bytes
   durable : Bytes
 
-/-- What the hardware may do beyond executing the program (crash, or change a byte of memory), and how deep
-    its store buffers are. -/
+/-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
+    of a thread), and how deep its store buffers are. -/
 structure SHw where
   crashes : Bool
   faults : Bool
-  /-- The depth of the store buffers, if bounded; x86-64 processors differ in it. -/
+  /-- With `some n`, a store buffer holds at most `n + 1` stores; every x86-64 processor holds at least one,
+      and they differ in how many more. -/
   bufLimit : Option Nat
+  cpuFaults : Bool
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
@@ -192,7 +194,7 @@ def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, 
 /-- What a step of S shows: thread `k` executed the instruction at `rip`, a buffered store of thread `k`
     reached memory, thread `k` made a system call with its number, arguments, result and stores, thread `k`
     flushed the line of an address, a cache line was written back to durable memory by itself, the machine
-    crashed, or a fault set a byte. -/
+    crashed, a fault set a byte, or a fault of the processor set a register of a thread. -/
 inductive SEv where
   | exec (k rip : Nat)
   | drain (k : Nat) (p : Pending)
@@ -201,6 +203,7 @@ inductive SEv where
   | evict (line : Nat)
   | crash
   | fault (addr v : Nat)
+  | glitch (k : Nat) (r : GReg) (v : Nat)
 
 /-- One instruction of thread `t` in memory `m`, giving the thread after it and the stores it buffers;
     locked instructions and `mfence` run only with an empty buffer and write memory directly. -/
@@ -255,12 +258,13 @@ def callState (os : Os) (s : SState) (k : Nat) (t : Thread) (r : Nat) (ps : List
     operating system answers within its contract, a thread flushes a line to durable memory, or the cache writes
     a line back to durable memory by itself at any time; and, where the hardware does so, the machine crashes
     (every thread, buffer and cached value is lost, memory falls back to its durable contents, and the program
-    starts again) or a fault sets a byte. A store buffer holds at most the hardware's depth. -/
+    starts again), a fault sets a byte, or a fault of the processor sets a register. A store buffer holds at most
+    the hardware's depth. -/
 
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
       s.threads k = some t → t.done = false → code t.rip = some i → Exec s.mem t i t' m' →
-      (∀ n, hw.bufLimit = some n → t'.buf.length ≤ n) →
+      (∀ n, hw.bufLimit = some n → t'.buf.length ≤ n + 1) →
       SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable⟩
   | drain {s : SState} {k : Nat} {t : Thread} {p : Pending} {rest : List Pending} :
       s.threads k = some t → t.buf = p :: rest →
@@ -282,5 +286,8 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       hw.crashes = true → SStep code os hw s .crash ⟨fun j => if j = 0 then some Thread.start else none, s.durable, s.durable⟩
   | fault {s : SState} {a v : Nat} :
       hw.faults = true → SStep code os hw s (.fault a v) ⟨s.threads, setByte s.mem a v, setByte s.durable a v⟩
+  | glitch {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
+      hw.cpuFaults = true → s.threads k = some t →
+      SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable⟩
 
 end Gabbro.Core.S

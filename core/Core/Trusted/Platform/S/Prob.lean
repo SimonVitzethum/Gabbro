@@ -86,11 +86,15 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     | some (.fault ..) => false
     | _ => true
 
-/-- What the adversary sees of a step: which thread acts, and every step of the hardware; never an address of
-    code, an answer, or the bytes of a store or of the memory. -/
-def viewS : Option SEv → Option SEv
+/-- What the adversary at `ℓ` sees of a step: which thread acts, every step of the hardware, the answers to
+    questions of labels within `ℓ` and the results of calls that are no input; never an address of code, an
+    answer to a question of another label, or the bytes of a store or of the memory. -/
+def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.exec k _) => some (.exec k 0)
-  | some (.call k _ _ _ _) => some (.call k 0 [] 0 [])
+  | some (.call k n args r _) =>
+    some (.call k 0 [] (if (match img.io.input n args with
+      | some (_, l) => decide (l &&& ℓ = l)
+      | none => true) then r else 0) [])
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
   | e => e
@@ -101,14 +105,14 @@ variable (img : SImage) (os : Os) (hw : SHw)
 /-- The adversaries pick alike where the observer at `ℓ` sees alike. -/
 def BlindS (ℓ : Nat) (A A' : SAdversary) : Prop :=
   ∀ h h', ReachedS img os A h → ReachedS img os A' h' →
-    (h.map fun ch => viewS ch.1) = (h'.map fun ch => viewS ch.1) →
-    observations img ℓ (traceOf h) = observations img ℓ (traceOf h') → viewS (A h).1 = viewS (A' h').1
+    (h.map fun ch => viewS img ℓ ch.1) = (h'.map fun ch => viewS img ℓ ch.1) →
+    observations img ℓ (traceOf h) = observations img ℓ (traceOf h') → viewS img ℓ (A h).1 = viewS img ℓ (A' h').1
 
 /-- Noninterference in probability on S at `ℓ`: any two valid adversaries that pick alike where the observer
     sees alike give every set of observations the same probability after every number of steps. -/
 def ProbSecure (ℓ : Nat) : Prop :=
   ∀ A A', ValidS img os hw A → ValidS img os hw A' → BlindS img os ℓ A A' →
-    ∀ k (T : List (Nat × Nat × Nat × Nat) → Prop),
+    ∀ k (T : List SObs → Prop),
       probS img os A (fun h => T (observations img ℓ (traceOf h))) k =
         probS img os A' (fun h => T (observations img ℓ (traceOf h))) k
 
@@ -152,13 +156,13 @@ def ProbGuaranteesS : Prop :=
       probS img os A (fun h => n ≤ stepsOfS img c (beforeHwS h) ∧ RunningS img c (beforeHwS h)) m ≤ ε) ∧
     (∀ c b, img.decl.expected c = some b → ∀ m, expS img os A (fun h => (stepsOfS img c (beforeHwS h) : ℚ)) m ≤ b) ∧
     (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidS img os hw A' → NeighbourS img q A A' →
-      BlindS img os ℓ A A' → ∀ m (T : List (Nat × Nat × Nat × Nat) → Prop),
+      BlindS img os ℓ A A' → ∀ m (T : List SObs → Prop),
         probS img os A (fun h => T (observations img ℓ (traceOf (beforeHwS h)))) m ≤
           (p : ℚ) / r * probS img os A' (fun h => T (observations img ℓ (traceOf (beforeHwS h)))) m) ∧
     (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os 0 A A →
       ∀ (G : List (Option SEv) → Nat) m,
         probS img os A (fun h => answersOfS img q (beforeHwS h) ≤ b ∧
-          firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS ch.1))) m ≤ (p : ℚ) / r)
+          firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS img 0 ch.1))) m ≤ (p : ℚ) / r)
 
 end
 

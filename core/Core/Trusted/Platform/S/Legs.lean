@@ -79,12 +79,13 @@ def HoldsLock (k l i s rank : Nat) : Prop :=
   s < i ∧ tr.thread s = some k ∧ tr.op img s = some (.acquire l rank) ∧ ¬ CrashBetween tr s i ∧
     ∀ t, s < t → t < i → tr.thread t = some k → tr.op img t ≠ some (.release l)
 
-/-- Lock discipline on S: a thread takes a lock it does not hold, at a rank above every rank it holds, and
-    releases only a lock it holds. -/
+/-- Lock discipline on S: a thread takes a lock it does not hold, at a rank above every rank it holds and at the
+    one rank the lock keeps in every start, and releases only a lock it holds. -/
 def LockDiscipline : Prop :=
   (∀ i k l rank, tr.thread i = some k → tr.op img i = some (.acquire l rank) →
     (∀ s r, ¬ HoldsLock tr img k l i s r) ∧ ∀ l' s r, HoldsLock tr img k l' i s r → r < rank) ∧
-  ∀ i k l, tr.thread i = some k → tr.op img i = some (.release l) → ∃ s r, HoldsLock tr img k l i s r
+  (∀ i k l, tr.thread i = some k → tr.op img i = some (.release l) → ∃ s r, HoldsLock tr img k l i s r) ∧
+  ∀ i j l r r', tr.op img i = some (.acquire l r) → tr.op img j = some (.acquire l r') → r = r'
 
 /-- Mutual exclusion on S: of two acquisitions of one lock, the first is released, in happens-before, before
     the second, or a crash lies between them. -/
@@ -100,7 +101,7 @@ def Confined : Prop :=
   ∀ i k to base keep, tr.thread i = some k → tr.op img i = some (.give to base keep) →
     HoldsAt tr img k base i ∧ (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
     (img.decl.outside to = true → ∀ c s l, Allocates tr img c base s l → LiveAt tr img c i →
-      l ≤ img.decl.clearance to)
+      LFlows l (img.decl.clearance to))
 
 /-- Leak freedom on S: when a thread exits, every region it holds has ended before, in happens-before, after
     its last allocation. -/
@@ -117,15 +118,26 @@ def DomainAt (k i d : Nat) : Prop :=
   ((∀ s d', s < i → tr.thread s = some k → tr.op img s = some (.switchDomain d') → CrashBetween tr s i) ∧
     ∃ c, tr.ctx img i k = some c ∧ img.decl.domain0 c = d)
 
-/-- Erasure on S: when a thread leaves a domain, every word of secret data (a label above zero) a thread of
-    the domain stored before, in the same start, has been overwritten with zero after the store and before
-    the leaving. -/
+/-- The step at `w` stores secret data (a label above zero) into the word at `a` for thread `k`: an
+    instruction of `k` that writes it, or a system call of `k` whose operating system stores an answer of a
+    secret label there. -/
+def StoresSecret (w k a : Nat) : Prop :=
+  (∃ acc, tr.access img w = some acc ∧ acc.writes = true ∧ acc.thread = k ∧ acc.addr = a ∧
+    0 < tr.writeLabel img w) ∨
+  ∃ s n args r ps p q l, tr[w]? = some (s, SEv.call k n args r ps) ∧ img.io.input n args = some (q, l) ∧
+    0 < l ∧ p ∈ ps ∧ p.addr = a
+
+/-- Erasure on S: when a thread leaves a domain, its registers but the stack pointer hold zero, and every word
+    of secret data that a thread of the domain stored in the same start before, by an instruction or through
+    the operating system, has been overwritten with zero after the store and before the leaving, in
+    happens-before. -/
 def Erasure : Prop :=
-  ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') → ∀ d, DomainAt tr img k i d →
-    ∀ w a, tr.access img w = some a → a.writes = true → 0 < (tr.taint img (w + 1)).word a.addr →
-      DomainAt tr img a.thread w d → SHb tr img w i → ¬ CrashBetween tr w i →
-      ∃ z b, tr.access img z = some b ∧ b.writes = true ∧ b.value = 0 ∧ b.addr = a.addr ∧
-        SHb tr img w z ∧ SHb tr img z i
+  ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
+    (∀ t, tr.threadAt i k = some t → ∀ r, r ≠ .rsp → t.reg r = 0) ∧
+    ∀ d, DomainAt tr img k i d → ∀ w k' a, w < i → ¬ CrashBetween tr w i → StoresSecret tr img w k' a →
+      DomainAt tr img k' w d →
+      ∃ z b, tr.access img z = some b ∧ b.writes = true ∧ b.value = 0 ∧ b.addr = a ∧ SHb tr img w z ∧
+        SHb tr img z i
 
 /-- Memory limits on S: at every step, the distinct live regions allocated by threads of a domain with a
     limit add up to at most the limit. -/
@@ -137,10 +149,19 @@ def MemoryWithin : Prop :=
       | some (.alloc _ size ..) => size
       | _ => 0).sum ≤ lim
 
-/-- No downward flow on S: every output carries data whose label flows to its channel, unless it is a release. -/
+/-- The output at `i` of thread `k` on channel `ch` is a declared release: marked as one, and its context may
+    release on the channel. -/
+def DeclaredRelease (i k ch : Nat) : Prop :=
+  tr.op img i = some .released ∧ ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true
+
+/-- No downward flow on S: every output that is not a declared release sends data, from its arguments, its
+    control and the memory it sends, whose label flows to its channel. -/
 def NoDownFlow : Prop :=
-  ∀ i k ch q v, tr.output img i k ch q v → tr.op img i ≠ some .released →
-    (tr.taint img i).reg k .rsi ≤ ch
+  ∀ i k ch q v, tr.output img i k ch q v → ¬ DeclaredRelease tr img i k ch → LFlows (tr.outLabel img i k) ch
+
+/-- Every thread that runs belongs to a context: the address it started at names one. -/
+def CtxKnown : Prop :=
+  ∀ i k t, tr.threadAt i k = some t → ∃ c, img.decl.ctxOf t.entry = some c
 
 /-- Clauses on S: every checked clause holds. -/
 def ClausesKept : Prop := ∀ i h, tr.op img i = some (.clause h) → h = true
@@ -169,6 +190,7 @@ structure Guarantees : Prop where
   clausesKept : ClausesKept tr img
   required : Required tr img
   askProvenance : AskProvenance tr img
+  ctxKnown : CtxKnown tr img
 
 end
 

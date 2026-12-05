@@ -7,10 +7,12 @@ public import Core.Trusted.Ideal
   The statements about S that compare runs or follow a run without end, on S's trace alone: noninterference
   (without and with time), determinism, sequential consistency of race-free code without plain atomic stores,
   portability across x86-64 processors of every store-buffer depth, progress and availability under a fair
-  scheduler, and refinement of the ideal run built from S. Inputs and outputs are the system calls the image
-  classifies; the observer at level `ℓ` sees the outputs on channels up to `ℓ` and what the threads of the
-  domains up to `ℓ` read; the time of a step is the number of thread steps before it. A thread advances when
-  it makes a system call or a flush, or changes memory; spinning on a lock changes nothing.
+  scheduler, and refinement of the ideal run built from S. Inputs and outputs are the system calls the host
+  contract classifies; the observer at level `ℓ` (a set of compartments) sees the outputs on channels within
+  `ℓ` (of a declared release only that it happened), the questions within `ℓ` asked, and what the threads of
+  domains within `ℓ` read; the time of a step is the number of thread steps before it, every instruction
+  counting alike (the named timing assumption of S). A thread advances when it makes a system call or a
+  synchronising step of the language (a lock taken or released, a region given, a join).
 -/
 
 @[expose] public section
@@ -30,42 +32,69 @@ def Runs (img : SImage) (os : Os) (hw : SHw) (tr : STrace) : Prop := ∃ s, SRun
 section
 variable (img : SImage)
 
-/-- The answers received at labels within `ℓ` (low) or above it (high): question and value, in order. -/
+/-- The answers received at labels within `ℓ` (low) or not (high): question and value, in order. -/
 def inputs (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × Nat) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (_, SEv.call _ n args r _) => match img.io.input n args with
-      | some (q, l) => if decide (l ≤ ℓ) = low then some (q, r) else none
+      | some (q, l) => if decide (l &&& ℓ = l) = low then some (q, r) else none
       | none => none
     | _ => none
 
-/-- What the observer at `ℓ` sees: the outputs on channels up to `ℓ` that are not releases (channel, question
-    and payload), and the words read by threads whose domain is of a level up to `ℓ` (thread, address and the
-    word as the thread reads it), each with its time, the number of thread steps before it. -/
-def observations (ℓ : Nat) (tr : STrace) : List (Nat × Nat × Nat × Nat) :=
+/-- The domain of thread `k` at step `i`: the last domain it entered in the same start, or the starting domain
+    of its context. -/
+def STrace.domainAt (tr : STrace) (k i : Nat) : Option Nat :=
+  ((List.range i).foldl (fun acc j => match tr[j]? with
+    | some (_, SEv.crash) => none
+    | _ => if tr.thread j = some k then (match tr.op img j with
+        | some (.switchDomain d) => some d
+        | _ => acc) else acc) none).orElse fun _ => (tr.ctx img i k).map img.decl.domain0
+
+/-- One observation, with its time. -/
+inductive SObs where
+  | out (ch q v time : Nat)
+  | load (k a v time : Nat)
+  | ask (q time : Nat)
+  deriving DecidableEq
+
+/-- An observation without its time. -/
+def SObs.untimed : SObs → SObs
+  | .out ch q v _ => .out ch q v 0
+  | .load k a v _ => .load k a v 0
+  | .ask q _ => .ask q 0
+
+/-- What the observer at `ℓ` sees, each with its time (the number of thread steps before it): the outputs on
+    channels within `ℓ` (channel, question and payload; of a declared release the payload zero), the questions
+    of labels within `ℓ` asked, and the words read by threads whose current domain is of a level within `ℓ`
+    (thread, address and the word as the thread reads it). -/
+def observations (ℓ : Nat) (tr : STrace) : List SObs :=
   (List.range tr.length).filterMap fun i =>
     let time := ((List.range i).filter fun m => (tr.thread m).isSome).length
     match tr[i]? with
-    | some (_, SEv.call k n args _ _) => match img.io.output n args with
-      | some (ch, q, v) => if ch ≤ ℓ ∧ tr.op img i ≠ some .released then some (ch, q, v, time) else none
-      | none => none
+    | some (_, SEv.call k n args _ _) => match img.io.output n args, img.io.input n args with
+      | some (ch, q, v), _ =>
+        if ch &&& ℓ = ch then
+          (if tr.op img i = some .released ∧ ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true then
+            some (.out ch q 0 time) else some (.out ch q v time))
+        else none
+      | none, some (q, l) => if l &&& ℓ = l then some (.ask q time) else none
+      | none, none => none
     | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
       | some t, some (.load _ o) =>
-        match tr.ctx img i k with
-        | some c => if img.decl.level (img.decl.domain0 c) ≤ ℓ then
-            some (k, t.addr o, read64 (t.view s.mem) (t.addr o), time) else none
+        match tr.domainAt img k i with
+        | some d => if img.decl.level d &&& ℓ = img.decl.level d then
+            some (.load k (t.addr o) (read64 (t.view s.mem) (t.addr o)) time) else none
         | none => none
       | _, _ => none
     | _ => none
 
-/-- Noninterference on S at `ℓ`: for any two runs with the same low inputs, a run exists with the high inputs
-    of the second and the low inputs and observations of the first; with `timed`, also at the same times. -/
+/-- Noninterference on S at `ℓ`: every run has a run with the same answers within `ℓ`, every other answer
+    zero, and the same observations; with `timed`, also at the same times. So what the observer sees of a run
+    it sees of a run without secrets. -/
 def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
-  ∀ tr₁ tr₂, Runs img os hw tr₁ → Runs img os hw tr₂ → inputs img true ℓ tr₁ = inputs img true ℓ tr₂ →
-    ∃ tr₃, Runs img os hw tr₃ ∧ inputs img false ℓ tr₃ = inputs img false ℓ tr₂ ∧
-      inputs img true ℓ tr₃ = inputs img true ℓ tr₁ ∧
-      (if timed then observations img ℓ tr₃ = observations img ℓ tr₁
-       else (observations img ℓ tr₃).map (fun o => (o.1, o.2.1, o.2.2.1)) =
-         (observations img ℓ tr₁).map (fun o => (o.1, o.2.1, o.2.2.1)))
+  ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ (∀ p ∈ inputs img false ℓ tr', p.2 = 0) ∧
+    inputs img true ℓ tr' = inputs img true ℓ tr ∧
+    (if timed then observations img ℓ tr' = observations img ℓ tr
+     else (observations img ℓ tr').map SObs.untimed = (observations img ℓ tr).map SObs.untimed)
 
 /-- What context `c` does, in order: its marked operations, outputs and loaded words. -/
 def behaviour (tr : STrace) (c : Nat) : List (Option SOpV × Nat × Nat) :=
@@ -88,9 +117,11 @@ def callsOf (tr : STrace) (c : Nat) : List (Nat × List Nat × Nat) :=
     | _ => none
 
 /-- Determinism on S: for a program declared deterministic, on hardware without faults, two runs in which a
-    context is told the same things show the context doing the same, one a prefix of the other. -/
+    context is told the same things show the context doing the same, one a prefix of the other: every marked
+    operation, output and loaded word, so the checker refuses the declaration for a program whose course
+    depends on the schedule (a contended lock, a spin). -/
 def Deterministic (os : Os) (hw : SHw) : Prop :=
-  img.decl.deterministic = true → hw.faults = false → ∀ tr₁ tr₂, Runs img os hw tr₁ → Runs img os hw tr₂ → ∀ c,
+  img.decl.deterministic = true → hw.faults = false → hw.cpuFaults = false → ∀ tr₁ tr₂, Runs img os hw tr₁ → Runs img os hw tr₂ → ∀ c,
     callsOf img tr₁ c = callsOf img tr₂ c →
     behaviour img tr₁ c <+: behaviour img tr₂ c ∨ behaviour img tr₂ c <+: behaviour img tr₁ c
 
@@ -130,11 +161,24 @@ def Fair (img : SImage) (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat →
   (∀ k, (∀ n, ∃ m, n ≤ m ∧ Enabled img os hw (st m) k) → ∀ n, ∃ m, n ≤ m ∧ ((lb m).thread = some k ∨ lb m = .crash)) ∧
   ∀ n k t, (st n).threads k = some t → t.buf ≠ [] → ∃ m p, n ≤ m ∧ (lb m = .drain k p ∨ lb m = .crash)
 
-/-- Thread `k` advances at step `m`: a system call or flush of it, or a step of it or of its buffer that
-    changes memory. -/
-def Advances (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
-  (∃ n args r ps, lb m = .call k n args r ps) ∨ (∃ a, lb m = .flush k a) ∨
-  (((lb m).thread = some k ∨ ∃ p, lb m = .drain k p) ∧ (st (m + 1)).mem ≠ (st m).mem)
+/-- The language operations that synchronise: a lock taken or released, a region given, a join. -/
+def SOpV.synchronizes : SOpV → Bool
+  | .acquire .. => true
+  | .release .. => true
+  | .give .. => true
+  | .join .. => true
+  | _ => false
+
+/-- A strongly fair scheduler with bound `b`: a thread that can step at every step of a stretch of `b` steps
+    steps within it. -/
+def BoundedFair (img : SImage) (os : Os) (hw : SHw) (b : Nat) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
+  ∀ n k, (∀ m, n ≤ m → m < n + b → Enabled img os hw (st m) k) → ∃ m, n ≤ m ∧ m < n + b ∧ (lb m).thread = some k
+
+/-- Thread `k` advances at step `m`: a system call of it, or an instruction of it that realises a synchronising
+    operation of the language. Spinning advances nothing. -/
+def Advances (img : SImage) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
+  (∃ n args r ps, lb m = .call k n args r ps) ∨
+  ∃ rip t o, lb m = .exec k rip ∧ (st m).threads k = some t ∧ img.ann rip = some o ∧ (o.read t).synchronizes = true
 
 section
 variable (img : SImage)
@@ -143,17 +187,18 @@ variable (img : SImage)
     outside, unless the machine crashes first; threads that spin on each other never advance. -/
 def Progresses (os : Os) (hw : SHw) : Prop :=
   ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb → ∀ n k t, (st n).threads k = some t → t.done = false →
-    ∃ m, n ≤ m ∧ (Advances st lb m k ∨ WaitsOutside img (st m) k ∨ lb m = .crash)
+    ∃ m, n ≤ m ∧ (Advances img st lb m k ∨ WaitsOutside img (st m) k ∨ lb m = .crash)
 
 /-- The finite trace of the first `n` steps of an infinite run. -/
 def prefixOf (st : Nat → SState) (lb : Nat → SEv) (n : Nat) : STrace := (List.range n).map fun m => (st m, lb m)
 
-/-- Availability on S: on a fair infinite run, a thread of a domain with a share of `sh` that has not exited
-    advances, or waits for the outside, within `sh` steps of the machine, unless the machine crashes first. -/
+/-- Availability on S: on an infinite run under a scheduler fair with bound `b`, a thread of a domain with a
+    share of `sh` that has not exited advances, or waits for the outside, within `sh * b` steps, unless the
+    machine crashes first. -/
 def SharesKept (os : Os) (hw : SHw) : Prop :=
-  ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb → ∀ n k t d sh, (st n).threads k = some t →
+  ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → ∀ n k t d sh, (st n).threads k = some t →
     t.done = false → img.decl.share d = some sh → DomainAt (prefixOf st lb (n + 1)) img k n d →
-    ∃ m, n ≤ m ∧ m ≤ n + sh ∧ (Advances st lb m k ∨ WaitsOutside img (st m) k ∨ lb m = .crash)
+    ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img st lb m k ∨ WaitsOutside img (st m) k ∨ lb m = .crash)
 
 end
 

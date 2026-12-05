@@ -127,6 +127,7 @@ public import Core.Trusted.Platform.S.Legs2
 public import Core.Trusted.Platform.S.Relational
 public import Core.Trusted.Platform.S.Prob
 public import Core.Trusted.Platform.S.System
+public import Core.Trusted.Platform.S.Contract
 public import Core.Trusted.Platform.S.Rules
 public import Core.Trusted.Textbook
 public import Core.Katalog.Rows.Mma.Zeilen

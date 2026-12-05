@@ -17,9 +17,10 @@ public import Core.Trusted.Platform.S.Prob
 
 namespace Gabbro.Core.S
 
-/-- Device effects follow the sites of the program: every site is a marked system call, and every system
-    call the code makes is classified as an input, an output, a mapping of memory, a spawn or an exit, or is
-    a device site of the program. -/
+/-- Device effects follow the sites of the program: every effect the program text declares (`sites`, read by
+    the trusted base from the text) has a system call in the code marked as its site, and every system call the
+    code makes is one the host contract classifies (an input, an output, a mapping of memory, the start or the
+    exit of a thread) or is marked as one of these sites. -/
 def EffectsFaithful (img : SImage) (os : Os) (hw : SHw) : Prop :=
   (∀ site, site < img.decl.sites → ∃ rip, img.code rip = some .syscall ∧ img.ann rip = some (.effect site)) ∧
   ∀ tr, Runs img os hw tr → ∀ (i : Nat) (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) →
@@ -44,6 +45,18 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
         | none, some (q, _) => some (false, 0, q, r)
         | none, none => none
       else none
+    | _ => none
+
+/-- Everything the contexts sent and received, in order, each with its context: what the system calls of the
+    trace exchanged with the outside. -/
+def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat × Nat) :=
+  (List.range tr.length).filterMap fun i => match tr[i]? with
+    | some (s, SEv.call k n args r _) => match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
+      | some c => match img.io.output n args, img.io.input n args with
+        | some (ch, q, v), _ => some (c, true, ch, q, v)
+        | none, some (q, _) => some (c, false, 0, q, r)
+        | none, none => none
+      | none => none
     | _ => none
 
 /-- The first step at which context `c` marks the point `p` after a fault came, if any. -/
@@ -102,24 +115,32 @@ def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : N
     (∀ i i' j j', i < i' → dlv e.1 i = some j → dlv e.1 i' = some j' → j < j') ∧
     ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i e.2.1 v
 
-/-- Thread `t` advances at step `i` of a trace: a system call or flush of it, or a step of it or of its buffer
-    that changes memory. -/
-def AdvancesAt (tr : STrace) (i t : Nat) : Prop :=
+/-- Thread `t` advances at step `i` of a trace: a system call of it, or an instruction of it that realises a
+    synchronising operation of the language. -/
+def AdvancesAt (img : SImage) (tr : STrace) (i t : Nat) : Prop :=
   (∃ s n args r ps, tr[i]? = some (s, SEv.call t n args r ps)) ∨
-  (∃ s a, tr[i]? = some (s, SEv.flush t a)) ∨
-  ((tr.thread i = some t ∨ ∃ s p, tr[i]? = some (s, SEv.drain t p)) ∧
-    ∃ s s', (tr[i]?).map Prod.fst = some s ∧ (tr[i + 1]?).map Prod.fst = some s' ∧ s'.mem ≠ s.mem)
+  ∃ o, tr.thread i = some t ∧ tr.op img i = some o ∧ o.synchronizes = true
+
+/-- At the end of the traces, thread `t` of program `k` waits at an input on a linked channel whose peer program
+    has no thread left that has not exited: its peer is done, so there is nothing to wait for and no cycle. -/
+def PeerDone (imgs : Nat → SImage) (w : List SLink) (trs : Nat → STrace) (k t : Nat) : Prop :=
+  ∃ th q l, ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) ∧
+    (imgs k).code th.rip = some .syscall ∧ (imgs k).io.input (th.reg .rax) th.args = some (q, l) ∧
+    ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = k ∧ e.2.1 = q ∧
+      ∀ t' th', ((trs e.2.2.1).getLast?.map fun p => p.1.threads t') = some (some th') → th'.done = true
 
 /-- The system kept on S: when the links go up from lower to higher programs and every link is declared
     dually, in every system run without a crash, a thread of a program that has not exited advances again in
-    an extension of the system run without a crash that keeps every delivery. -/
+    an extension of the system run without a crash that keeps every delivery, unless it waits on a link whose
+    peer is done. -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
   (∀ l ∈ w, l.a < l.b ∧ DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
     (∀ k (i : Nat) (s : SState), k < n → (trs k)[i]? ≠ some (s, SEv.crash)) →
     ∀ k t th, k < n → ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) → th.done = false →
+      PeerDone imgs w trs k t ∨
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
-        ∃ i, (trs k).length ≤ i ∧ AdvancesAt (trs' k) i t
+        ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (trs' k) i t
 
 end Gabbro.Core.S
