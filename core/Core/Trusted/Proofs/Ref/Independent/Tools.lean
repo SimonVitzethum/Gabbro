@@ -24,8 +24,9 @@ def aCoreList (decl : Decl) (init : State) (run : Run) : List Prop :=
    ClausesHold init run, BoundsMet decl init run, Faithful init run, OutsideCleared decl init run,
    ReleasesDeclared decl init run, Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run, ReachKept decl init run]
 
-/-- The core leg `j` of A is independent of the others: a run from the start breaks it and keeps every other
-    core leg. -/
+/-- The core leg `j` of A is independent of the others, as predicates on step lists: a list of steps from the
+    start breaks it and keeps every other core leg. Whether a run of A of some program can break it is a
+    question about the machine (`Goal.aBuiltIn`). -/
 def IndependentLeg (j : Nat) : Prop :=
   ∃ decl dom run, ¬ (aCoreList decl (State.empty dom) run).getD j True ∧
     ∀ i, i < 23 → i ≠ j → (aCoreList decl (State.empty dom) run).getD i True
@@ -67,7 +68,7 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
     (hjc : run[j]? ≠ some Step.crash) : ¬ stepSync run i j := by
   rintro ⟨_, h⟩
   rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩ |
-    ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ | ⟨_, _, _, _, h1, _⟩ |
+    ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ | ⟨_, _, _, h1, _⟩ |
     ⟨_, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩
   all_goals first
     | (rw [hi] at h1; cases h1; done)
@@ -95,7 +96,7 @@ theorem safe_of_get {run : Run} (h : run.all Step.raceSafe = true) {k : Nat} {st
 theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe = true) : RaceFree init run := by
   refine ⟨fun i j hr => ?_, fun i _ c _ _ hi _ _ _ _ _ => ?_, fun i c _ _ _ _ hi _ _ _ => ?_⟩
   · rcases hr with ⟨_, _, e1, _, _, _, _, e2, _, _, hi, hj, _, ha, _, _⟩ | ⟨_, e, _, he, _⟩ |
-      ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hj, _⟩
+      ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩
     · have h1 : e1.order.atomic = true := safe_of_get h hi
       have h2 : e2.order.atomic = true := safe_of_get h hj
       rcases ha with ha | ha

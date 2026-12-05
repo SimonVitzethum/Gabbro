@@ -73,7 +73,7 @@ def occursEvs : List Ev :=
     .send 0 ⟨0, 0, 0⟩ 0 false none,
     .ask 0 11,
     .spawn 0 1 7,
-    .recv 1 ⟨11, 0, 0⟩,
+    .recv 0 ⟨11, 0, 0⟩,
     .endCtx 2,
     .join 0 2,
     .endCtx 99,
@@ -203,7 +203,7 @@ theorem uniqSpawn : ∀ i c c' d, occursEvs[i]? = some (.spawn c c' d) →
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
-theorem uniqRecv : ∀ i c m, occursEvs[i]? = some (.recv c m) → i = 26 ∧ c = 1 ∧ m = ⟨11, 0, 0⟩ := by
+theorem uniqRecv : ∀ i c m, occursEvs[i]? = some (.recv c m) → i = 26 ∧ c = 0 ∧ m = ⟨11, 0, 0⟩ := by
   intro i c m h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩

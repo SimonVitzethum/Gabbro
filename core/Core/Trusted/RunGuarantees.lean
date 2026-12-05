@@ -56,11 +56,11 @@ def PersistsStep (p : Nat) (l : Loc) : Prop :=
 
 /-- The update `u` of `l` may be durable at the crash `k`: it set the word with its durable contents, or a
     persist of the word that does not happen before it, with no crash between them, comes before `k`, or it is a
-    write with no crash between it and `k`. -/
+    write, which a cache may write back at any time, also before an earlier crash. -/
 def MayPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
   (∃ r, run[u]? = some r ∧ r.setsWord (init.after (run.take u)) l) ∨
   (∃ p, PersistsStep init run p l ∧ ¬ StepHb run p u ∧ p < k ∧ NoCrashStep run u p) ∨
-  ((∃ r, run[u]? = some r ∧ r.writesWord l) ∧ NoCrashStep run u k)
+  (∃ r, run[u]? = some r ∧ r.writesWord l)
 
 /-- The update `u` of `l` is certainly durable at the crash `k`: it set the word with its durable contents,
     or a persist of the word after it in happens-before, with no crash between them, comes before `k`. -/

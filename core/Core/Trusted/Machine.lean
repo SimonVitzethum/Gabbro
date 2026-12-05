@@ -169,6 +169,9 @@ structure State where
   /-- The answers each context received to a question already asked when they arrived, since the last
       crash: the only answers an effect may cite. -/
   prompted : List (Ctx × Msg) := []
+  /-- The questions each context asked since the last crash: an answer is the authority of an effect of a
+      context only when that context asked its question. -/
+  askedBy : List (Ctx × Nat) := []
   /-- The rank each lock was first acquired at; a crash keeps it, so a lock keeps one rank in every start. -/
   lockRank : Lock → Option Nat := fun _ => none
   /-- The writes of secret data (a label above zero) not yet erased: the domain of the writer, the word, and
@@ -257,7 +260,7 @@ def Step.apply (s : State) : Step → State
   | .send .. => s
   | .recv c m =>
       { s with answered := s.answered ++ [m], received := s.received ++ [(c, m)],
-               prompted := if m.qid ∈ s.asked then s.prompted ++ [(c, m)] else s.prompted }
+               prompted := if (c, m.qid) ∈ s.askedBy then s.prompted ++ [(c, m)] else s.prompted }
   | .grant c d cap _ =>
       { s with held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d) }
   | .quarantine c via =>
@@ -288,7 +291,7 @@ def Step.apply (s : State) : Step → State
         ticket := upd s.ticket c (upd (s.ticket c) l (some (s.nextTicket l)))
         nextTicket := upd s.nextTicket l (s.nextTicket l + 1) }
   | .lockRelease c l => { s with locks := upd s.locks l none }
-  | .ask _ qid => { s with asked := s.asked ++ [qid] }
+  | .ask c qid => { s with asked := s.asked ++ [qid], askedBy := s.askedBy ++ [(c, qid)] }
   | .ctEq .. => s
   | .protect c via rights =>
       { s with held := upd s.held c ((s.held c).map fun cap => if cap = via then { cap with rights := rights } else cap) }
@@ -326,6 +329,7 @@ def Step.apply (s : State) : Step → State
         answered := []
         received := []
         prompted := []
+        askedBy := []
         sinceStart := [] }
   | .clause .. => s
   | .share _ d cap => { s with held := upd s.held d (cap :: s.held d), sharedCells := cap.loc :: s.sharedCells }

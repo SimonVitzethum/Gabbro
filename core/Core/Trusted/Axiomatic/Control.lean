@@ -21,12 +21,17 @@ def Execution.HoldsLock (x : Execution) (c l i : Nat) : Prop :=
     ∀ t, x.po s t → x.po t i → x.event t ≠ some (.lockRelease c l)
 
 /-- Lock discipline: a lock is acquired at a rank above every rank the context already holds, a lock the
-    context already holds is not acquired again, and a lock is released only by a context that holds it. -/
+    context already holds is not acquired again, and a lock is released only by a context that holds it; that
+    every acquisition carries the one rank of its lock is `LockRanked`. -/
 def LockDiscipline (x : Execution) : Prop :=
   (∀ i c l rank, x.event i = some (.lockAcquire c l rank) →
     ¬ x.HoldsLock c l i ∧
     ∀ s l' r', x.po s i → x.event s = some (.lockAcquire c l' r') → x.HoldsLock c l' i → r' < rank) ∧
   (∀ i c l, x.event i = some (.lockRelease c l) → x.HoldsLock c l i)
+
+/-- Every acquisition of a lock carries the one rank of the lock, in every start. -/
+def LockRanked (x : Execution) : Prop :=
+  ∀ i j c c' l r r', x.event i = some (.lockAcquire c l r) → x.event j = some (.lockAcquire c' l r') → r = r'
 
 /-- Mutual exclusion: of two acquisitions of one lock, the first is released before the second in
     happens-before, or a crash, which frees every lock, lies between them. -/

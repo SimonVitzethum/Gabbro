@@ -63,6 +63,12 @@ def RaceFree (x : Execution) : Prop :=
     (e1.kind.writes = true ∨ e2.kind.writes = true) → (e1.order.atomic = false ∨ e2.order.atomic = false) →
     Hb x i j ∨ Hb x j i
 
+/-- Erasures are ordered: an access through a handle and an erasure of its cell are ordered by happens-before,
+    so no access sees or leaves half-erased data. -/
+def ErasesOrdered (x : Execution) : Prop :=
+  ∀ i j h e a d c h', x.event i = some (.access h e a d) → x.event j = some (.erase c h') → h'.base = h.base →
+    h'.gen = h.gen → Hb x i j ∨ Hb x j i
+
 /-- The answer `a` is the current answer to its question at event `i`: it is an answer that
     happened before `i`, and no other answer to the same question for the same context lies between. -/
 def Execution.Current (x : Execution) (a i : Nat) : Prop :=
