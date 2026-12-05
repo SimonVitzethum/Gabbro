@@ -221,7 +221,7 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
       have hdj := allSteps_at hld hjl
       rw [List.getElem?_eq_getElem hjl] at hj
       rw [Option.some.inj hj] at hdj
-      exact hdj.2
+      exact hdj.2.1
     rw [hstable, after_succ _ run ht'l] at hfree
     rcases isLockOp_true hop' with ⟨ca, ra, hra⟩ | ⟨cr, hrr⟩ | hcr
     · rw [hra, apply_acquire_locks] at hfree
@@ -310,7 +310,7 @@ theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDisc
     have hfreej : ((State.empty dom).after (run.take j)).locks l = none := by
       have hdj := allSteps_at hld hjl
       rw [hrj] at hdj
-      exact hdj.2
+      exact hdj.2.1
     have hheld : ((State.empty dom).after (run.take (i + 1))).locks l = some (c, r) := by
       rw [after_succ _ run hil, hri, apply_acquire_locks]
     have hex : ∃ k, i < k ∧ k ≤ j - 1 ∧ ∃ hk : k < run.length, isLockOp l run[k] = true := by
@@ -335,7 +335,7 @@ theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDisc
     have hd1 := allSteps_at hld ht1l
     rcases isLockOp_true hop1 with ⟨ca, ra, hra⟩ | ⟨cr, hrr⟩ | hcr
     · rw [hra] at hd1
-      rw [hd1.2] at hat1
+      rw [hd1.2.1] at hat1
       cases hat1
     · rw [hrr] at hd1
       obtain ⟨rk, hh⟩ := hd1

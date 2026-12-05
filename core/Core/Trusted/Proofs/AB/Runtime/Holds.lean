@@ -83,7 +83,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   have hfree : (stAt dom run a₂).locks l = none := by
     have hd := allSteps_at hld hka
     rw [get_of_some ra₂ hka] at hd
-    exact hd.2
+    exact hd.2.1
   have hex : ∃ k, a₁ < k ∧ k ≤ a₂ - 1 ∧ ∃ r, run[k]? = some r ∧ isLockOp l r = true := by
     apply Classical.byContradiction
     intro hno
@@ -108,7 +108,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   rw [get_of_some hr htl] at hdt
   rcases isLockOp_true hop with ⟨c, rank, hra⟩ | ⟨c, hrr⟩ | hrc
   · rw [hra] at hdt
-    have hd2 : (stAt dom run t).locks l = none := hdt.2
+    have hd2 : (stAt dom run t).locks l = none := hdt.2.1
     rw [hlocks] at hd2
     cases hd2
   · rw [hrr] at hdt hr

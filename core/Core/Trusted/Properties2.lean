@@ -13,10 +13,10 @@ public import Core.Trusted.Properties
 namespace Gabbro.Core.Ref
 
 /-- Lock discipline: a lock is acquired only when it is free and at a rank above every rank the context
-    already holds, and a lock is released only by its owner. -/
+    already holds and at the one rank the lock keeps, and a lock is released only by its owner. -/
 def lockDisciplineAt (s : State) : Step → Prop
   | .lockAcquire c l rank =>
-      (∀ l' r', s.locks l' = some (c, r') → r' < rank) ∧ s.locks l = none
+      (∀ l' r', s.locks l' = some (c, r') → r' < rank) ∧ s.locks l = none ∧ ∀ r, s.lockRank l = some r → r = rank
   | .lockRelease c l => ∃ r, s.locks l = some (c, r)
   | _ => True
 
