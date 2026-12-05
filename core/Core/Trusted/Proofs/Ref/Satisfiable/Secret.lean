@@ -1,0 +1,105 @@
+module
+
+public import Core.Trusted.Proofs.Ref.Satisfiable.Base
+
+/-
+  Secrets, erasure and the end of a context can be kept together: a context allocates a secret cell, writes
+  secret data into it, erases it, leaves its domain, frees the cell and ends; the run keeps every guarantee
+  of A, so the erasure of every secret write before a change of domain and the end of a context only after
+  the end of its cells can be met.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- The handle of the secret cell. -/
+def secretCap : Cap := { loc := 1, gen := 0, write := true }
+
+/-- One word of type `0`. -/
+def secretLayout : Nat → Option (Nat × Nat) := fun off => if off < 1 then some (0, 1) else none
+
+/-- A write of secret data of label `1` into the secret cell. -/
+def secretEv : Event :=
+  { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0, label := 1 }
+
+/-- Allocate a secret cell, write a secret, erase it, leave the domain, free the cell, end. -/
+def secretRun : Run :=
+  [.alloc 0 1 1 1 .data 0 0 secretLayout false, .access 0 secretCap secretEv none 0, .erase 0 secretCap,
+   .switchDomain 0 1, .free 0 secretCap 0, .endCtx 0]
+
+theorem secretLayout_fits : ∀ off ty w, secretLayout off = some (ty, w) → off + w ≤ 1 := by
+  intro off ty w hl
+  simp only [secretLayout] at hl
+  split at hl
+  · cases hl
+    omega
+  · cases hl
+
+theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := by
+  unfold MemorySafe secretRun
+  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), secretLayout_fits⟩
+    (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
+      rfl, fun _ => rfl⟩
+    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
+    (allSteps_step True.intro
+    (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
+    (allSteps_step True.intro (allSteps_done _))))))
+
+theorem secretRun_noDownFlow : NoDownFlow (State.empty fun _ => 0) secretRun := by
+  unfold NoDownFlow secretRun
+  exact allSteps_step True.intro (allSteps_step (fun _ => rfl) (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
+
+theorem secretRun_stores : StoresWithinLabelRun (State.empty fun _ => 0) secretRun := by
+  unfold StoresWithinLabelRun secretRun
+  exact allSteps_step True.intro (allSteps_step (fun _ => rfl) (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
+
+theorem secretRun_crypto : CryptoHygienic (State.empty fun _ => 0) secretRun := by
+  unfold CryptoHygienic secretRun
+  exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h; exact fun hk => by cases hk)
+    (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
+
+theorem secretRun_erasure : Erasure trivialDecl.outside (State.empty fun _ => 0) secretRun := by
+  unfold Erasure secretRun
+  exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step ⟨fun _ _ _ _ _ _ _ hw => (by cases hw), fun _ hw => by cases hw⟩
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
+
+theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by
+  unfold LeakFree secretRun
+  exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_step (fun _ hc => by cases hc) (allSteps_done _))))))
+
+theorem secretRun_faithful : Faithful (State.empty fun _ => 0) secretRun := by
+  unfold Faithful secretRun
+  exact allSteps_step True.intro (allSteps_step ⟨rfl, fun _ h => (by cases h), fun _ h => by cases h⟩
+    (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
+
+theorem secretRun_typed : TypedRun (State.empty fun _ => 0) secretRun := by
+  unfold TypedRun secretRun
+  exact allSteps_step True.intro (allSteps_step (Exists.intro _ (And.intro rfl rfl))
+    (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
+
+theorem secretRun_reads : ReadsFromRealRun (State.empty fun _ => 0) secretRun := by
+  unfold ReadsFromRealRun secretRun
+  exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h)
+    (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
+
+/-- The secret run keeps every guarantee of A. -/
+theorem secretRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) secretRun := by
+  have hctx : ∀ r ∈ secretRun, r.ctx = 0 := oneCtx_of_all rfl
+  refine ⟨⟨secretRun_memorySafe, ?_, secretRun_leakFree, secretRun_noDownFlow, secretRun_crypto, secretRun_erasure,
+      ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ?_, ?_, crashImages_of_noCrash (noCrash_of_all rfl),
+      ?_, boundsMet_trivial, secretRun_faithful, ?_⟩,
+    ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
+      secretRun_typed, ?_, ?_, secretRun_stores, ?_, secretRun_reads⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals exact True.intro
+
+end Gabbro.Core.Ref

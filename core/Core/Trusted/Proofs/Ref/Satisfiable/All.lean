@@ -1,0 +1,90 @@
+module
+
+public import Core.Trusted.Proofs.Ref.Satisfiable.Lock
+public import Core.Trusted.Proofs.Ref.Satisfiable.Crash
+public import Core.Trusted.Proofs.Ref.Satisfiable.Cells
+
+/-
+  The guarantees of A leave room for every kind of step: questions, answers and effects resting on them,
+  marks and clauses, fences, clock readings, waits, timing steps, spawns, joins and faults of memory are taken
+  in a run that keeps every guarantee; together with the runs of locks, secrets, crashes, keys and cells,
+  every kind of step occurs in a run that keeps the whole bundle the goal states of a run of A.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- A public answer to the question `1`. -/
+def miscMsg : Msg := { qid := 1, label := 0, payload := 4 }
+
+/-- A question asked and answered, a send resting on the answer, a point marked and required, a clause, a
+    fence, a clock reading, a wait for a lock, timing steps, a spawn and a join, and a fault of memory. -/
+def miscRun : Run :=
+  [.ask 0 1, .recv 0 miscMsg, .send 0 miscMsg 0 false (some miscMsg), .mark 0 1, .require 0 1, .clause 0 true,
+   .fence 0 .sc, .clockRead 0 0, .lockWait 0 1, .touch 0 0 0, .spec 0 0 0 0 0, .noise 0 0, .spawn 0 1 0,
+   .join 0 1, .fault 9 0]
+
+/-- The run of the other kinds of step keeps every guarantee of A. -/
+theorem miscRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) miscRun := by
+  have hctx : ∀ r ∈ miscRun, r.ctx = 0 := oneCtx_of_all rfl
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ?_, ?_,
+      crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
+    ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
+      ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals first
+    | exact True.intro
+    | rfl
+    | exact ⟨rfl, List.Mem.head _⟩
+    | exact List.Mem.head _
+    | exact Or.inr rfl
+    | (intro _ h; cases h; done)
+    | (intro h; cases h; done)
+
+theorem covers {decl : Decl} {dom : Ctx → Domain} {run : Run} {i : Nat} {r r' : Step}
+    (h : ABundle decl (State.empty dom) run) (hi : run[i]? = some r') (hc : r'.ctorIdx = r.ctorIdx) :
+    ∃ decl dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl (State.empty dom) run :=
+  ⟨decl, dom, run, ⟨r', List.mem_of_getElem? hi, hc⟩, h⟩
+
+/-- Every kind of step of A is taken in a run that keeps every guarantee of A, so no strengthening of a
+    guarantee rules a kind of step out. -/
+theorem aBundle_erfuellbar (r : Step) :
+    ∃ decl dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl (State.empty dom) run := by
+  cases r
+  · exact covers secretRun_erfuellbar (i := 0) rfl rfl
+  · exact covers secretRun_erfuellbar (i := 4) rfl rfl
+  · exact covers secretRun_erfuellbar (i := 1) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 2) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 1) rfl rfl
+  · exact covers cellRun_erfuellbar (i := 8) rfl rfl
+  · exact covers cellRun_erfuellbar (i := 2) rfl rfl
+  · exact covers secretRun_erfuellbar (i := 5) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 12) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 13) rfl rfl
+  · exact covers secretRun_erfuellbar (i := 3) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 7) rfl rfl
+  · exact covers cryptoRun_erfuellbar (i := 2) rfl rfl
+  · exact covers cryptoRun_erfuellbar (i := 4) rfl rfl
+  · exact covers lockRun_erfuellbar (i := 0) rfl rfl
+  · exact covers lockRun_erfuellbar (i := 3) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 0) rfl rfl
+  · exact covers cryptoRun_erfuellbar (i := 5) rfl rfl
+  · exact covers cellRun_erfuellbar (i := 1) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 6) rfl rfl
+  · exact covers cellRun_erfuellbar (i := 4) rfl rfl
+  · exact covers secretRun_erfuellbar (i := 2) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 3) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 4) rfl rfl
+  · exact covers crashRun_erfuellbar (i := 2) rfl rfl
+  · exact covers crashRun_erfuellbar (i := 3) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 5) rfl rfl
+  · exact covers cellRun_erfuellbar (i := 6) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 14) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 8) rfl rfl
+  · exact covers lockRun_erfuellbar (i := 2) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 9) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 10) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 11) rfl rfl
+
+end Gabbro.Core.Ref
