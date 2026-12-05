@@ -59,6 +59,7 @@ def markOnly : Execution := Execution.ofList [.mark 0 0] fun _ => 0
     and cannot act again. -/
 theorem progressesB_refutable : ¬ ProgressesB (fun x => x = markOnly) fun _ => false := by
   intro h
+  replace h := h.1
   have hend : ∀ i, markOnly.event i ≠ some (.endCtx 0) := by
     intro i hi
     cases i with
@@ -84,7 +85,8 @@ theorem progressesB_refutable : ¬ ProgressesB (fun x => x = markOnly) fun _ => 
       change [Ev.mark 0 0][i + 1]? = some _ at hc
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hc
       cases hc
-  obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := h markOnly rfl 0 rfl ⟨0, hact⟩ markOnly rfl hext hnc hend
+  obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := h markOnly rfl 0 rfl ⟨0, hact⟩ markOnly rfl hext hnc
+    (fun i hi => absurd hi (hend i))
   subst hy
   have hsize : markOnly.size = 1 := rfl
   cases i with
@@ -97,12 +99,17 @@ theorem progressesB_refutable : ¬ ProgressesB (fun x => x = markOnly) fun _ => 
 /-- Progress in B holds of a set whose only execution is empty. -/
 theorem progressesB_satisfiable :
     ProgressesB (fun x => x = Execution.ofList [] fun _ => 0) fun _ => false := by
-  intro x hx c _ hacts _
-  subst hx
-  obtain ⟨i, e, he, _⟩ := hacts
-  change ([] : List Ev)[i]? = some e at he
-  rw [List.getElem?_nil] at he
-  cases he
+  refine ⟨fun x hx c _ hacts _ => ?_, fun xs hc _ => ?_⟩
+  · subst hx
+    obtain ⟨i, e, he, _⟩ := hacts
+    change ([] : List Ev)[i]? = some e at he
+    rw [List.getElem?_nil] at he
+    cases he
+  · have h0 := (hc 0).1
+    have h1 := (hc 1).1
+    have hs := (hc 0).2.2
+    rw [h0, h1] at hs
+    exact absurd hs (Nat.ne_of_lt (Nat.lt_succ_self _))
 
 /-- An execution whose one cell declares no slot and is read. -/
 def untypedAccess : Execution :=

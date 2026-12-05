@@ -48,22 +48,57 @@ def Ev.synchronizes : Ev → Bool
 def Execution.AdvancesIn (x : Execution) (c i : Nat) : Prop :=
   ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.synchronizes = true
 
-/-- Progress over the set of executions `E` with outside parties `outside`: once a context of the program
-    has acted, every execution in `E` it reaches without a crash and without having ended, however the run
-    went on, extends again, without a crash, to one in `E` in which the context advances with a
-    synchronising event: from no point on is the context stuck for ever. -/
-def ProgressesB (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
-  ∀ x, E x → ∀ c, outside c = false → (∃ i, x.ActsIn c i) → ∀ y, E y → x.Extends y →
-    (∀ i, x.size ≤ i → y.event i ≠ some .crash) → (∀ i, y.event i ≠ some (.endCtx c)) →
-    ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn c i
+/-- Context `c` has not ended since the last crash in `y`: every end of it lies before a crash. -/
+def Execution.NotEnded (y : Execution) (c : Ctx) : Prop :=
+  ∀ i, y.event i = some (.endCtx c) → ∃ k, i < k ∧ y.event k = some .crash
 
-/-- Availability in B: once a context of the program acted in a domain with share `n`, every execution in
-    `E` it reaches without a crash and without having ended extends again, without a crash and by at most `n`
-    events, to one in `E` in which the context advances with a synchronising event. -/
+/-- An infinite chain in `E`: each execution extends the one before by exactly one event. -/
+def ChainB (E : Execution → Prop) (xs : Nat → Execution) : Prop :=
+  ∀ n, E (xs n) ∧ (xs n).Extends (xs (n + 1)) ∧ (xs (n + 1)).size = (xs n).size + 1
+
+/-- The event the chain adds at step `n`. -/
+def chainEvent (xs : Nat → Execution) (n : Nat) : Option Ev := (xs (n + 1)).event (xs n).size
+
+/-- Context `c` can act after `x` in `E`: some execution of `E` extends `x` by one event of `c`. -/
+def EnabledB (E : Execution → Prop) (x : Execution) (c : Ctx) : Prop :=
+  ∃ y e, E y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some e ∧ e.ctx = c
+
+/-- A strongly fair chain: a context that can act again and again does act again and again. -/
+def FairChainB (E : Execution → Prop) (xs : Nat → Execution) : Prop :=
+  ∀ c, (∀ n, ∃ m, n ≤ m ∧ EnabledB E (xs m) c) → ∀ n, ∃ m e, n ≤ m ∧ chainEvent xs m = some e ∧ e.ctx = c
+
+/-- A chain fair with bound `b`: a context that can act at every step of a stretch of `b` steps acts in it. -/
+def BoundedFairChainB (E : Execution → Prop) (b : Nat) (xs : Nat → Execution) : Prop :=
+  ∀ n c, (∀ m, n ≤ m → m < n + b → EnabledB E (xs m) c) →
+    ∃ m e, n ≤ m ∧ m < n + b ∧ chainEvent xs m = some e ∧ e.ctx = c
+
+/-- Progress over the set of executions `E` with outside parties `outside`. Once a context of the program
+    has acted, every execution in `E` it reaches without a crash and without having ended since, however the
+    run went on, extends again, without a crash, to one in `E` in which the context advances with a
+    synchronising event: no context is stuck for ever, so a deadlock is a violation. And on every infinite
+    fair chain of executions in `E`, a context that acted and has not ended advances again, unless the machine
+    crashes or the context can never act again (it waits for the outside). -/
+def ProgressesB (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
+  (∀ x, E x → ∀ c, outside c = false → (∃ i, x.ActsIn c i) → ∀ y, E y → x.Extends y →
+    (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c →
+    ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
+  ∀ xs, ChainB E xs → FairChainB E xs → ∀ n c, outside c = false → (∃ i, (xs n).ActsIn c i) → (xs n).NotEnded c →
+    ∃ m, n ≤ m ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨ chainEvent xs m = some .crash ∨
+      ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
+
+/-- Availability in B. Once a context of the program acted in a domain with share `n`, every execution in `E`
+    it reaches without a crash and without having ended since extends again, without a crash and by at most
+    `n` events, to one in `E` in which the context advances with a synchronising event. And on every infinite
+    chain of executions in `E` fair with bound `b`, such a context advances within `n * b` steps, unless the
+    machine crashes or the context cannot act. -/
 def SharesKeptB (E : Execution → Prop) (outside : Ctx → Bool) (share : Nat → Option Nat) : Prop :=
-  ∀ x, E x → ∀ c d n, outside c = false → share d = some n → (∃ i, x.ActsIn c i ∧ x.DomainAt c i d) →
-    ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash) → (∀ i, y.event i ≠ some (.endCtx c)) →
+  (∀ x, E x → ∀ c d n, outside c = false → share d = some n → (∃ i, x.ActsIn c i ∧ x.DomainAt c i d) →
+    ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c →
     ∃ z, E z ∧ y.Extends z ∧ z.size ≤ y.size + n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧
-      ∃ i, y.size ≤ i ∧ z.AdvancesIn c i
+      ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
+  ∀ b xs, ChainB E xs → BoundedFairChainB E b xs → ∀ k c d n, outside c = false → share d = some n →
+    (∃ i, (xs k).ActsIn c i ∧ (xs k).DomainAt c i d) → (xs k).NotEnded c →
+    ∃ m, k ≤ m ∧ m < k + n * b ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨
+      chainEvent xs m = some .crash ∨ ¬ EnabledB E (xs m) c)
 
 end Gabbro.Core.Axiomatic
