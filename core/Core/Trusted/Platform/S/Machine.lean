@@ -143,6 +143,8 @@ structure Thread where
   buf : List Pending
   /-- The thread has exited. -/
   done : Bool
+  /-- The address the thread started at: it names the context of the program the thread runs. -/
+  entry : Nat
 
 /-- The memory as thread `t` reads it: memory with its own buffered stores applied, oldest first. -/
 def Thread.view (t : Thread) (m : Bytes) : Bytes := t.buf.foldl (fun m p => p.apply m) m
@@ -163,15 +165,20 @@ structure SState where
   mem : Bytes
   durable : Bytes
 
-/-- What the hardware may do beyond executing the program: crash, or change a byte of memory (a fault). -/
+/-- What the hardware may do beyond executing the program (crash, or change a byte of memory), and how deep
+    its store buffers are. -/
 structure SHw where
   crashes : Bool
   faults : Bool
+  /-- The depth of the store buffers, if bounded; x86-64 processors differ in it. -/
+  bufLimit : Option Nat
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
     memory, whether the call starts a thread (at the instruction and with the stack the contract names), and
-    whether it ends the calling thread. -/
+    whether it ends the calling thread; which calls are outputs (a channel and the payload, read from the
+    arguments), which are inputs (the question answered and the label of the answer), and which map memory
+    into the program (the range, read from the arguments and the result). -/
 structure Os where
   /-- `answer n args view r ps`: the call may return `r` and make the stores `ps`. -/
   answer : Nat → List Nat → Bytes → Nat → List Pending → Prop
@@ -179,18 +186,26 @@ structure Os where
   spawn : Nat → List Nat → Option (Nat × Nat)
   /-- The call ends the calling thread. -/
   exits : Nat → Bool
+  /-- The call sends a payload on a channel to the outside: `(channel, payload)`. -/
+  output : Nat → List Nat → Option (Nat × Nat)
+  /-- The call asks the outside the question `q` and returns its answer, of label `l`: `(q, l)`. -/
+  input : Nat → List Nat → Option (Nat × Nat)
+  /-- The call answered with `r` maps the range `(base, size)` into the program. -/
+  maps : Nat → List Nat → Nat → Option (Nat × Nat)
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
 
 /-- What a step of S shows: thread `k` executed the instruction at `rip`, a buffered store of thread `k`
     reached memory, thread `k` made a system call with its number, arguments, result and stores, thread `k`
-    flushed the line of an address, the machine crashed, or a fault set a byte. -/
+    flushed the line of an address, a cache line was written back to durable memory by itself, the machine
+    crashed, or a fault set a byte. -/
 inductive SEv where
   | exec (k rip : Nat)
   | drain (k : Nat) (p : Pending)
   | call (k n : Nat) (args : List Nat) (r : Nat) (ps : List Pending)
   | flush (k addr : Nat)
+  | evict (line : Nat)
   | crash
   | fault (addr v : Nat)
 
@@ -223,7 +238,10 @@ inductive Exec (m : Bytes) (t : Thread) : SInstr → Thread → Bytes → Prop w
   | mfence : t.buf = [] → Exec m t .mfence t.next m
 
 /-- The first thread of a start: at address `0`, every register zero. -/
-def Thread.start : Thread := ⟨0, fun _ => 0, ⟨false, false, false⟩, [], false⟩
+def Thread.start : Thread := ⟨0, fun _ => 0, ⟨false, false, false⟩, [], false, 0⟩
+
+/-- The state a program starts in: thread `0` at address `0`, memory and durable memory zero. -/
+def SState.start : SState := ⟨fun j => if j = 0 then some Thread.start else none, fun _ => 0, fun _ => 0⟩
 
 /-- The bytes `b` with the byte at `a` set to `v`. -/
 def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
@@ -235,19 +253,21 @@ def callState (os : Os) (s : SState) (k : Nat) (t : Thread) (r : Nat) (ps : List
   ⟨fun j => if j = k then some { (t.set .rax r).next with buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
     else match os.spawn (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
-          some ⟨entry, fun q => if q = .rsp then word sp else 0, ⟨false, false, false⟩, [], false⟩
+          some ⟨entry, fun q => if q = .rsp then word sp else 0, ⟨false, false, false⟩, [], false, entry⟩
         else s.threads j
       | none => s.threads j, s.mem, s.durable⟩
 
 /-- One step of S with the code `code`, the operating system `os` and the hardware `hw`: a thread executes an
     instruction, the oldest buffered store of a thread reaches memory, a thread makes a system call, which the
-    operating system answers within its contract, or a thread flushes a line to durable memory; and, where the
-    hardware does so, the machine crashes (every thread and buffer is lost, memory falls back to contents in
-    which each byte is its durable value or the value memory held, and the program starts again) or a fault
-    sets a byte. -/
+    operating system answers within its contract, a thread flushes a line to durable memory, or the cache writes
+    a line back to durable memory by itself at any time; and, where the hardware does so, the machine crashes
+    (every thread, buffer and cached value is lost, memory falls back to its durable contents, and the program
+    starts again) or a fault sets a byte. A store buffer holds at most the hardware's depth. -/
+
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
       s.threads k = some t → t.done = false → code t.rip = some i → Exec s.mem t i t' m' →
+      (∀ n, hw.bufLimit = some n → t'.buf.length ≤ n) →
       SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable⟩
   | drain {s : SState} {k : Nat} {t : Thread} {p : Pending} {rest : List Pending} :
       s.threads k = some t → t.buf = p :: rest →
@@ -262,9 +282,11 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.flush k (t.addr o))
         ⟨fun j => if j = k then some t.next else s.threads j, s.mem,
           fun x => if t.addr o / 64 * 64 ≤ x ∧ x < t.addr o / 64 * 64 + 64 then s.mem x else s.durable x⟩
-  | crash {s : SState} {img : Bytes} :
-      hw.crashes = true → (∀ a, img a = s.durable a ∨ img a = s.mem a) →
-      SStep code os hw s .crash ⟨fun j => if j = 0 then some Thread.start else none, img, img⟩
+  | evict {s : SState} {line : Nat} :
+      SStep code os hw s (.evict line)
+        ⟨s.threads, s.mem, fun x => if line * 64 ≤ x ∧ x < line * 64 + 64 then s.mem x else s.durable x⟩
+  | crash {s : SState} :
+      hw.crashes = true → SStep code os hw s .crash ⟨fun j => if j = 0 then some Thread.start else none, s.durable, s.durable⟩
   | fault {s : SState} {a v : Nat} :
       hw.faults = true → SStep code os hw s (.fault a v) ⟨s.threads, setByte s.mem a v, setByte s.durable a v⟩
 

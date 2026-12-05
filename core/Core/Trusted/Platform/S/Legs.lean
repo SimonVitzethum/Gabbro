@@ -3,11 +3,14 @@ module
 public import Core.Trusted.Platform.S.Trace
 
 /-
-  The guarantees of a run of a compiled program on S, stated on S's trace alone: memory safety, race freedom,
+  The guarantees of a run on S, stated on S's trace alone: memory safety and disjoint regions, race freedom,
   lock discipline and mutual exclusion, confinement, leak freedom, memory limits, erasure, flow, clauses,
-  order obligations and answer provenance. Regions are the ranges the marked allocations hand out; a thread
-  holds a region it allocated or was given and has not given away or ended; a region is live at a step
-  when its allocation happens before the step and its end, if any, not before it.
+  order obligations and answer provenance. Regions are the ranges marked allocations hand out inside memory
+  the operating system mapped into the program; a thread holds a region it allocated or was given and has
+  not given away or ended; a region is live at a step when its allocation happens before the step in the same
+  start and its end, if any, not before it. A crash ends every region, lock, holding and thread of the start.
+  Erasure is read from the bytes written, flow from the labels of the data, the end of a thread from its
+  exit.
 -/
 
 @[expose] public section
@@ -23,42 +26,57 @@ def Allocates (c base size label : Nat) : Prop := ∃ k p, tr.op img c = some (.
 /-- The step at `f` ends the region at `base`. -/
 def EndsRegion (f base : Nat) : Prop := ∃ r, tr.op img f = some (.finishRegion base r)
 
-/-- The region the allocation at `c` created is live at the step `i`: the allocation happens before `i`, and
-    every later end of it before another allocation at its base is `i` itself or happens after `i`. -/
+/-- The region the allocation at `c` creates lies in memory a system call of the same start mapped into the
+    program before it. -/
+def Mapped (c : Nat) : Prop :=
+  ∃ base size label m k s n args r ps mb ms, Allocates tr img c base size label ∧
+    tr[m]? = some (s, SEv.call k n args r ps) ∧ img.io.maps n args r = some (mb, ms) ∧ SHb tr img m c ∧
+    mb ≤ base ∧ base + size ≤ mb + ms
+
+/-- The region the allocation at `c` created is live at the step `i`: the allocation happens before `i` in the
+    same start, and every later end of it before another allocation at its base is `i` itself or happens
+    after `i`. -/
 def LiveAt (c i : Nat) : Prop :=
-  ∃ base size label, Allocates tr img c base size label ∧ SHb tr img c i ∧
+  ∃ base size label, Allocates tr img c base size label ∧ SHb tr img c i ∧ ¬ CrashBetween tr c i ∧
     ∀ f, c < f → EndsRegion tr img f base → (∀ m s l, c < m → m < f → ¬ Allocates tr img m base s l) →
       f = i ∨ SHb tr img i f
 
-/-- The step at `g` gives thread `k` the region at `base`: its allocation by `k`, or a give to `k`. -/
+/-- The step at `g` gives thread `k` the region at `base`: its allocation by `k`, or a give to the context of
+    `k`. -/
 def GivesTo (k base g : Nat) : Prop :=
   (∃ s l, Allocates tr img g base s l ∧ tr.thread g = some k) ∨
-  ∃ keep, tr.op img g = some (.give k base keep)
+  ∃ keep c, tr.op img g = some (.give c base keep) ∧ tr.ctx img g k = some c
 
-/-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it or of `k`. -/
+/-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it, or its exit. -/
 def LosesAt (k base l : Nat) : Prop :=
-  tr.thread l = some k ∧ ((∃ to, tr.op img l = some (.give to base false)) ∨ EndsRegion tr img l base ∨
-    tr.op img l = some .finish)
+  (tr.thread l = some k ∧ ((∃ to, tr.op img l = some (.give to base false)) ∨ EndsRegion tr img l base)) ∨
+  tr.ends l k
 
 /-- Thread `k` holds the region at `base` at step `i`. -/
 def HoldsAt (k base i : Nat) : Prop :=
-  ∃ g, SHb tr img g i ∧ GivesTo tr img k base g ∧ ∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l
+  ∃ g, SHb tr img g i ∧ ¬ CrashBetween tr g i ∧ GivesTo tr img k base g ∧
+    ∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l
 
-/-- Memory safety on S: every access lies inside a live region its thread holds. -/
+/-- Memory safety on S: every access lies inside a live, mapped region its thread holds. -/
 def MemSafe : Prop :=
   ∀ i a, tr.access img i = some a → ∃ c base size label, Allocates tr img c base size label ∧
-    base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧ LiveAt tr img c i ∧ HoldsAt tr img a.thread base i
+    base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧ HoldsAt tr img a.thread base i
 
-/-- Race freedom on S: two accesses of different threads to overlapping words, one of them writing and one
-    not atomic, are ordered by happens-before. -/
+/-- Disjoint regions on S: two regions live at one step that overlap are one allocation. -/
+def Disjoint : Prop :=
+  ∀ i c c' b s l b' s' l', LiveAt tr img c i → LiveAt tr img c' i → Allocates tr img c b s l →
+    Allocates tr img c' b' s' l' → b < b' + s' → b' < b + s → c = c'
+
+/-- Race freedom on S: two accesses of different threads to overlapping bytes, one of them writing, are
+    ordered by happens-before unless both are atomic accesses of the same word. -/
 def RaceFree : Prop :=
   ∀ i j a b, tr.access img i = some a → tr.access img j = some b → a.thread ≠ b.thread →
-    overlap8 a.addr b.addr → (a.writes = true ∨ b.writes = true) → (a.atomic = false ∨ b.atomic = false) →
-    SHb tr img i j ∨ SHb tr img j i
+    overlap8 a.addr b.addr → (a.writes = true ∨ b.writes = true) →
+    ¬ (a.atomic = true ∧ b.atomic = true ∧ a.addr = b.addr) → SHb tr img i j ∨ SHb tr img j i
 
-/-- Thread `k` holds the lock `l` at step `i`, acquired at `s` with a rank. -/
+/-- Thread `k` holds the lock `l` at step `i`, acquired at `s` with a rank in the same start. -/
 def HoldsLock (k l i s rank : Nat) : Prop :=
-  s < i ∧ tr.thread s = some k ∧ tr.op img s = some (.acquire l rank) ∧
+  s < i ∧ tr.thread s = some k ∧ tr.op img s = some (.acquire l rank) ∧ ¬ CrashBetween tr s i ∧
     ∀ t, s < t → t < i → tr.thread t = some k → tr.op img t ≠ some (.release l)
 
 /-- Lock discipline on S: a thread takes a lock it does not hold, at a rank above every rank it holds, and
@@ -69,47 +87,48 @@ def LockDiscipline : Prop :=
   ∀ i k l, tr.thread i = some k → tr.op img i = some (.release l) → ∃ s r, HoldsLock tr img k l i s r
 
 /-- Mutual exclusion on S: of two acquisitions of one lock, the first is released, in happens-before, before
-    the second. -/
+    the second, or a crash lies between them. -/
 def LockExclusive : Prop :=
   ∀ i j k k' l r r', i < j → tr.thread i = some k → tr.op img i = some (.acquire l r) →
     tr.thread j = some k' → tr.op img j = some (.acquire l r') →
-    ∃ t, tr.thread t = some k ∧ tr.op img t = some (.release l) ∧ SHb tr img i t ∧ SHb tr img t j
+    (∃ t, tr.thread t = some k ∧ tr.op img t = some (.release l) ∧ SHb tr img i t ∧ SHb tr img t j) ∨
+      CrashBetween tr i j
 
 /-- Confinement on S: a give passes a live region the giving thread holds, and a region given to an outside
     party carries a label within its clearance. -/
 def Confined : Prop :=
   ∀ i k to base keep, tr.thread i = some k → tr.op img i = some (.give to base keep) →
     HoldsAt tr img k base i ∧ (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
-    (img.decl.outside to = true → ∀ c s l, Allocates tr img c base s l → c < i → l ≤ img.decl.clearance to)
+    (img.decl.outside to = true → ∀ c s l, Allocates tr img c base s l → LiveAt tr img c i →
+      l ≤ img.decl.clearance to)
 
-/-- Leak freedom on S: when a thread ends, every region it holds has ended before, in happens-before. -/
+/-- Leak freedom on S: when a thread exits, every region it holds has ended before, in happens-before, after
+    its last allocation. -/
 def NoLeak : Prop :=
-  ∀ i k base, tr.thread i = some k → tr.op img i = some .finish → HoldsAt tr img k base i →
-    ∃ f, EndsRegion tr img f base ∧ SHb tr img f i
+  ∀ i k base, tr.ends i k → HoldsAt tr img k base i →
+    ∃ c s l f, Allocates tr img c base s l ∧ c < f ∧ (∀ m s' l', c < m → m < i → ¬ Allocates tr img m base s' l') ∧
+      EndsRegion tr img f base ∧ SHb tr img f i
 
-/-- The domain of thread `k` at step `i`: the last domain it entered before `i`, or its starting one. -/
+/-- The domain of thread `k` at step `i`: the last domain it entered before `i` in the same start, or the
+    starting domain of its context. -/
 def DomainAt (k i d : Nat) : Prop :=
-  (∃ s, s < i ∧ tr.thread s = some k ∧ tr.op img s = some (.switchDomain d) ∧
+  (∃ s, s < i ∧ tr.thread s = some k ∧ tr.op img s = some (.switchDomain d) ∧ ¬ CrashBetween tr s i ∧
     ∀ t d', s < t → t < i → tr.thread t = some k → tr.op img t ≠ some (.switchDomain d')) ∨
-  ((∀ s d', s < i → tr.thread s = some k → tr.op img s ≠ some (.switchDomain d')) ∧ img.decl.domain0 k = d)
+  ((∀ s d', s < i → tr.thread s = some k → tr.op img s = some (.switchDomain d') → CrashBetween tr s i) ∧
+    ∃ c, tr.ctx img i k = some c ∧ img.decl.domain0 c = d)
 
-/-- The step at `z` zeroes the address `a`: an allocation or an erasure of a region covering it. -/
-def Zeroes (z a : Nat) : Prop :=
-  (∃ base size label, Allocates tr img z base size label ∧ base ≤ a ∧ a < base + size) ∨
-  ∃ base, tr.op img z = some (.erase base) ∧
-    ∃ c size label, c < z ∧ Allocates tr img c base size label ∧ base ≤ a ∧ a < base + size ∧
-      ∀ m s l, c < m → m < z → ¬ Allocates tr img m base s l
-
-/-- Erasure on S: when a thread leaves a domain, every secret a thread of the domain stored before has been
-    zeroed after the store and before the leaving. -/
+/-- Erasure on S: when a thread leaves a domain, every word of secret data (a label above zero) a thread of
+    the domain stored before, in the same start, has been overwritten with zero after the store and before
+    the leaving. -/
 def Erasure : Prop :=
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') → ∀ d, DomainAt tr img k i d →
-    ∀ w a l at', tr.access img w = some a → a.writes = true → tr.op img w = some (.access l at') → 0 < l →
-      DomainAt tr img a.thread w d → SHb tr img w i →
-      ∃ z, Zeroes tr img z a.addr ∧ SHb tr img w z ∧ SHb tr img z i
+    ∀ w a, tr.access img w = some a → a.writes = true → 0 < (tr.taint img (w + 1)).word a.addr →
+      DomainAt tr img a.thread w d → SHb tr img w i → ¬ CrashBetween tr w i →
+      ∃ z b, tr.access img z = some b ∧ b.writes = true ∧ b.value = 0 ∧ b.addr = a.addr ∧
+        SHb tr img w z ∧ SHb tr img z i
 
-/-- Memory limits on S: at every step, the live regions allocated in a domain with a limit, distinct, add up
-    to at most the limit. -/
+/-- Memory limits on S: at every step, the distinct live regions allocated by threads of a domain with a
+    limit add up to at most the limit. -/
 def MemoryWithin : Prop :=
   ∀ i d lim, img.decl.memLimit d = some lim → ∀ cs : List Nat, cs.Nodup →
     (∀ c ∈ cs, ∃ base size label k, Allocates tr img c base size label ∧ tr.thread c = some k ∧
@@ -118,9 +137,10 @@ def MemoryWithin : Prop :=
       | some (.alloc _ size ..) => size
       | _ => 0).sum ≤ lim
 
-/-- No downward flow on S: a send carries data within its channel's label, unless it is a declared release. -/
+/-- No downward flow on S: every output carries data whose label flows to its channel, unless it is a release. -/
 def NoDownFlow : Prop :=
-  ∀ i ch l q r v, tr.op img i = some (.send ch l q r v) → r = true ∨ l ≤ img.decl.channel ch
+  ∀ i k ch q v, tr.output img i k ch q v → tr.op img i ≠ some .released →
+    (tr.taint img i).reg k .rsi ≤ ch
 
 /-- Clauses on S: every checked clause holds. -/
 def ClausesKept : Prop := ∀ i h, tr.op img i = some (.clause h) → h = true
@@ -129,13 +149,15 @@ def ClausesKept : Prop := ∀ i h, tr.op img i = some (.clause h) → h = true
 def Required : Prop :=
   ∀ i p, tr.op img i = some (.require p) → ∃ j, tr.op img j = some (.mark p) ∧ SHb tr img j i
 
-/-- Answer provenance on S: every receipt of an answer comes after its question was asked. -/
+/-- Answer provenance on S: a thread acts only on an answer to a question it asked before, in the same start. -/
 def AskProvenance : Prop :=
-  ∀ i q l v, tr.op img i = some (.recv q l v) → ∃ j, tr.op img j = some (.ask q) ∧ SHb tr img j i
+  ∀ i k q v, tr.thread i = some k → tr.op img i = some (.use q v) →
+    ∃ j l, j < i ∧ tr.input img j k q l v ∧ ¬ CrashBetween tr j i
 
 /-- The guarantees of a run of a compiled program on S. -/
 structure Guarantees : Prop where
   memSafe : MemSafe tr img
+  disjoint : Disjoint tr img
   raceFree : RaceFree tr img
   lockDiscipline : LockDiscipline tr img
   lockExclusive : LockExclusive tr img
@@ -149,9 +171,5 @@ structure Guarantees : Prop where
   askProvenance : AskProvenance tr img
 
 end
-
-/-- The state an image starts in: thread `0` at `entry`, every register zero, no other thread, any memory. -/
-def SInit (entry : Nat) (s : SState) : Prop :=
-  s.threads 0 = some ⟨entry, fun _ => 0, ⟨false, false, false⟩, [], false⟩ ∧ ∀ k, k ≠ 0 → s.threads k = none
 
 end Gabbro.Core.S
