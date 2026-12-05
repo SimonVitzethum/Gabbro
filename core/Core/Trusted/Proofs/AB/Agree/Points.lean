@@ -1,0 +1,90 @@
+module
+
+public import Core.Trusted.Proofs.AB.Agree.Labels
+
+/-
+  A and B agree on order obligations and on the shrinking of rights: a point A finds marked was marked by an
+  earlier step, whose mark is handed to the requirement in the reading; and a handle a context of A protects
+  is one it holds, as B reads holding, with the rights shrinking.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-- A marked point of A was marked by an earlier step. -/
+theorem marked_from (s₀ : State) (hs₀ : s₀.marked = []) (run : Run) :
+    ∀ n, n ≤ run.length → ∀ p, p ∈ (s₀.after (run.take n)).marked → ∃ j c, j < n ∧ run[j]? = some (.mark c p) := by
+  intro n
+  induction n with
+  | zero =>
+    intro _ p hp
+    change p ∈ s₀.marked at hp
+    rw [hs₀] at hp
+    cases hp
+  | succ n ih =>
+    intro hn p hp
+    rw [after_succ _ run (by omega)] at hp
+    have hget : run[n]? = some run[n] := List.getElem?_eq_getElem (by omega)
+    revert hp hget
+    generalize run[n] = r
+    intro hp hget
+    cases r with
+    | mark c q =>
+      rcases List.mem_append.mp hp with h | h
+      · obtain ⟨j, c', hj, hm⟩ := ih (by omega) p h
+        exact ⟨j, c', by omega, hm⟩
+      · have : p = q := List.mem_singleton.mp h
+        subst this
+        exact ⟨n, c, by omega, hget⟩
+    | _ =>
+      obtain ⟨j, c', hj, hm⟩ := ih (by omega) p hp
+      exact ⟨j, c', by omega, hm⟩
+
+/-- Every requirement of the reading of a run that requires only marked points has a mark handed to it. -/
+theorem agree_required {dom : Ctx → Domain} {run : Run}
+    (h : Gabbro.Core.Ref.Required (State.empty dom) run) : Gabbro.Core.Axiomatic.Required (readX dom run) := by
+  intro i c p he
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  have h' := allSteps_at h hk
+  generalize hr : run[i] = r at hstep h'
+  cases r with
+  | require c' q =>
+    cases hstep
+    obtain ⟨j, cm, hj, hm⟩ := marked_from _ rfl run i (Nat.le_of_lt hk) p h'
+    obtain ⟨hjl, hmj⟩ := List.getElem?_eq_some_iff.mp hm
+    have hjm : (readRun (State.empty dom) [] run)[j]? = some (.mark cm p) := by
+      rw [readRun_get _ run j hjl, hmj]
+      rfl
+    exact ⟨j, cm, hjm, Hb.sw (Or.inr (Or.inl ⟨hj, Or.inr (Or.inl ⟨cm, c, p, hjm, he⟩)⟩))⟩
+  | _ => cases hstep
+
+/-- Every protect of the reading of a run of A protects a handle its context holds there, shrinking its
+    rights. -/
+theorem agree_rightsShrink {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
+    RightsShrink (readX dom run) := by
+  intro i c h r he
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  have hs := allSteps_at hR.guar.memorySafe hk
+  have hrs := allSteps_at hR.guar.rightsOnlyShrink hk
+  have ho := allSteps_at hR.origin hk
+  generalize hr : run[i] = st at hstep hs hrs ho
+  cases st with
+  | protect c' via rights =>
+    cases hstep
+    have hend : ((State.empty dom).after (run.take i)).ended c = false := by
+      rcases ho with ⟨c0, _, hend, _, hc, _⟩ | ho | ⟨hT, _⟩
+      · have : c = c0 := hc
+        rw [this]
+        exact hend
+      · exact ho.elim
+      · cases hT
+    obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hk) c via hs.1 hend
+    exact ⟨toHandle via, holds_of_given hR.sw (Nat.le_refl i) he (Or.inl rfl)
+      (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone, rfl, rfl, hrs⟩
+  | _ => cases hstep
+
+end Gabbro.Core.AB
