@@ -109,7 +109,7 @@ theorem refSatisfyingRunAll :
         · rfl
         · intro hwrite
           rfl
-  · exact raceFree_of_accesses (Nat.le_of_ble_eq_true rfl)
+  · exact raceFree_of_cells (Nat.le_of_ble_eq_true rfl)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
