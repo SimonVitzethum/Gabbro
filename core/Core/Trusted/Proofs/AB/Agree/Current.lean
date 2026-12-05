@@ -1,0 +1,103 @@
+module
+
+public import Core.Trusted.Proofs.AB.Agree.Ask
+public import Core.Trusted.Proofs.AB.Run.Point
+
+/-
+  A and B agree that no effect rests on an answer a newer answer has replaced: the answer an effect of A cites
+  is the newest its context received to its question since the last crash; the reading cites that very
+  receipt, and no later receipt of the question by the context, and no crash, lies before the effect.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.AB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-- The receipt the reading cites for an answer A finds newest at `i` is current at the event `i` of its
+    context. -/
+theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+    {i : Nat} (hi : i < run.length) {c : Ctx} {msg : Msg} {e : Ev}
+    (he : (readX dom run).event i = some e) (hctx : e.ctx = c)
+    (hnew : NewestAnswer ((State.empty dom).after (run.take i)) c msg) {a : Nat}
+    (ha : answerIndex (readRun (State.empty dom) [] (run.take i)) c msg = some a) :
+    (readX dom run).Current a i := by
+  have hnr : newestReceived ((State.empty dom).after (run.take i)) c msg.qid = some msg := hnew
+  have hrf : RecvFacts run i c msg.qid (some msg) := by
+    rw [← hnr]
+    exact recv_facts dom run i (Nat.le_of_lt hi) c msg.qid
+  obtain ⟨_, j, hj, hrj, hnoj, hmax⟩ := hrf
+  obtain ⟨hal, hae⟩ := answerIndex_spec ha
+  rw [readRun_take_length _ run (Nat.le_of_lt hi)] at hal
+  have hae' : (readX dom run).event a = some (.recv c (toMessage msg)) := by
+    show (readRun (State.empty dom) [] run)[a]? = _
+    rw [reading_get_prefix _ run hal (Nat.le_of_lt hi)]
+    exact hae
+  have hjp : (readRun (State.empty dom) [] (run.take i))[j]? = some (.recv c (toMessage msg)) := by
+    rw [← reading_get_prefix _ run hj (Nat.le_of_lt hi)]
+    exact reading_at_step hrj
+  obtain ⟨k, hk, _, hjk⟩ := answerIndex_some hjp
+  rw [ha] at hk
+  cases hk
+  obtain ⟨hal', hra⟩ := reading_at (hae' : (readRun (State.empty dom) [] run)[a]? = _)
+  obtain ⟨m'', hr'', hmsg⟩ := readStep_recv_inv hra.symm
+  have hnoa : NoCrashIn' run a i := fun k h1 h2 => hnoj k (by omega) h2
+  have haj : a ≤ j := hmax a m'' hal (by rw [List.getElem?_eq_getElem hal', hr''])
+    (congrArg Message.qid hmsg).symm hnoa
+  have heq : a = j := by omega
+  subst heq
+  refine ⟨c, toMessage msg, hae', Hb.po ⟨hal, _, _, hae', he, hctx.symm⟩, ?_, ?_⟩
+  · rintro ⟨k, hk, h1, h2⟩
+    exact hnoj k (hR.hb a k h1) (hR.hb k i h2) (crash_reading.mpr hk)
+  · rintro b m' hb hq hne ⟨h1, h2⟩
+    have hab := hR.hb a b h1
+    have hbi := hR.hb b i h2
+    obtain ⟨hbl, hrb⟩ := reading_at (hb : (readRun (State.empty dom) [] run)[b]? = _)
+    obtain ⟨m3, hr3, hm3⟩ := readStep_recv_inv hrb.symm
+    have hle := hmax b m3 hbi (by rw [List.getElem?_eq_getElem hbl, hr3])
+      ((congrArg Message.qid hm3).symm.trans hq)
+      (fun k h1' h2' => hnoj k (by omega) h2')
+    omega
+
+/-- No effect of the reading of a run of A rests on an answer a newer answer to its context has replaced. -/
+theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
+    Gabbro.Core.Axiomatic.Current (readX dom run) := by
+  refine ⟨fun i h ev a d he => ?_, fun i c m ch r a he => ?_, fun i c d h a he => ?_⟩
+  all_goals
+    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+    have ht := allSteps_at hR.guar.toctouFree hk
+    have hf := allSteps_at hR.guar.faithful hk
+    generalize run[i] = r at hstep ht hf
+    cases r with
+    | access c' via ev' auth d' =>
+      dsimp only [readStep] at hstep
+      cases auth with
+      | none => first | (injection hstep with _ _ h3 _; cases h3) | injection hstep
+      | some msg =>
+        first
+        | (injection hstep with h1 h2 h3 h4
+           exact cite_current hR hk he (by rw [h2]; exact hf.1) ht.1 h3.symm)
+        | injection hstep
+    | send c' m' ch' rel auth =>
+      dsimp only [readStep] at hstep
+      cases auth with
+      | none => first | (injection hstep with _ _ _ _ h5; cases h5) | injection hstep
+      | some msg =>
+        first
+        | (injection hstep with h1 h2 h3 h4 h5
+           exact cite_current hR hk he h1 ht.1 h5.symm)
+        | injection hstep
+    | grant c' d' cap auth =>
+      dsimp only [readStep] at hstep
+      cases auth with
+      | none => first | (injection hstep with _ _ _ h4; cases h4) | injection hstep
+      | some msg =>
+        first
+        | (injection hstep with h1 h2 h3 h4
+           exact cite_current hR hk he h1 ht.1 h4.symm)
+        | injection hstep
+    | _ => cases hstep
+
+end Gabbro.Core.AB

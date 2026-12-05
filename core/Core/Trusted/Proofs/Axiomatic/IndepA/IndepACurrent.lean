@@ -277,7 +277,7 @@ theorem runCurrent_not_current : ¬ Current runCurrent := by
   rw [e2eq] at hrecv
   cases hrecv
   have e3eq : runCurrent.event 3 = some (Ev.recv 0 ⟨0, 9, 0⟩) := rfl
-  have hbad := hnone 3 0 ⟨0, 9, 0⟩ e3eq rfl (by omega) ⟨runCurrent_hb23, runCurrent_hb34⟩
+  have hbad := hnone 3 ⟨0, 9, 0⟩ e3eq rfl (by omega) ⟨runCurrent_hb23, runCurrent_hb34⟩
   exact hbad
 
 

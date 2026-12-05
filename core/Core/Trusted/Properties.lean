@@ -166,16 +166,16 @@ def faithfulAt (s : State) : Step → Prop
 /-- Faithful events in a run: every step satisfies `faithfulAt` in the state before it. -/
 def Faithful (init : State) (steps : Run) : Prop := AllSteps init steps faithfulAt
 
-/-- `a` is the newest answer to its question. -/
-def NewestAnswer (s : State) (a : Msg) : Prop :=
-  (s.answered.filter fun m => m.qid = a.qid).getLast? = some a
+/-- `a` is the newest answer to its question that context `c` received. -/
+def NewestAnswer (s : State) (c : Ctx) (a : Msg) : Prop :=
+  ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = a.qid)).getLast?).map Prod.snd = some a
 
 /-- No effect (an access, a send, a grant) rests on an answer that a newer answer has replaced, or on an
     answer its own context did not receive. -/
 def toctouFreeAt (s : State) : Step → Prop
-  | .access c _ _ (some a) _ => NewestAnswer s a ∧ (c, a) ∈ s.received
-  | .send c _ _ _ (some a) => NewestAnswer s a ∧ (c, a) ∈ s.received
-  | .grant c _ _ (some a) => NewestAnswer s a ∧ (c, a) ∈ s.received
+  | .access c _ _ (some a) _ => NewestAnswer s c a ∧ (c, a) ∈ s.received
+  | .send c _ _ _ (some a) => NewestAnswer s c a ∧ (c, a) ∈ s.received
+  | .grant c _ _ (some a) => NewestAnswer s c a ∧ (c, a) ∈ s.received
   | _ => True
 
 /-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/

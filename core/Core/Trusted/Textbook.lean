@@ -93,12 +93,15 @@ def ni_not_runPrefixTiniAussage : Prop :=
       lowOutputs (r₁.take (min r₁.length r₂.length)) =
       lowOutputs (r₂.take (min r₁.length r₂.length)))
 
-/-! No stale effect: an effect rests on the newest answer to its question at its own time. -/
+/-! No stale effect: an effect rests on the newest answer to its question its context received, at its own time. -/
 
 def noStaleAt (s : State) : Step → Prop
-  | .access _ _ _ (some a) _ => (s.answered.filter fun m => m.qid = a.qid).getLast? = some a
-  | .send _ _ _ _ (some a) => (s.answered.filter fun m => m.qid = a.qid).getLast? = some a
-  | .grant _ _ _ (some a) => (s.answered.filter fun m => m.qid = a.qid).getLast? = some a
+  | .access c _ _ (some a) _ =>
+      ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = a.qid)).getLast?).map Prod.snd = some a
+  | .send c _ _ _ (some a) =>
+      ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = a.qid)).getLast?).map Prod.snd = some a
+  | .grant c _ _ (some a) =>
+      ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = a.qid)).getLast?).map Prod.snd = some a
   | _ => True
 
 /-- No stale effect in a run: every step satisfies `noStaleAt` in the state before it. -/
