@@ -74,7 +74,17 @@ theorem progressesB_refutable : ¬ ProgressesB (fun x => x = markOnly) fun _ => 
   have h2 : Ev.mark 0 0 ≠ Ev.crash := fun hm => by cases hm
   have hev : markOnly.event 0 = some (Ev.mark 0 0) := List.getElem?_cons_zero
   have hact : markOnly.ActsIn 0 0 := ⟨Ev.mark 0 0, hev, rfl, h1, h2⟩
-  obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := h markOnly rfl 0 rfl ⟨0, hact⟩ hend
+  have hext : markOnly.Extends markOnly :=
+    ⟨Nat.le_refl _, rfl, fun _ _ => rfl, fun _ _ _ _ => ⟨Iff.rfl, Iff.rfl⟩⟩
+  have hnc : ∀ i, markOnly.size ≤ i → markOnly.event i ≠ some .crash := by
+    intro i hi hc
+    cases i with
+    | zero => cases hi
+    | succ i =>
+      change [Ev.mark 0 0][i + 1]? = some _ at hc
+      rw [List.getElem?_cons_succ, List.getElem?_nil] at hc
+      cases hc
+  obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := h markOnly rfl 0 rfl ⟨0, hact⟩ markOnly rfl hext hnc hend
   subst hy
   have hsize : markOnly.size = 1 := rfl
   cases i with

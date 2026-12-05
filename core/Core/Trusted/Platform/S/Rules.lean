@@ -30,6 +30,8 @@ structure Rules (Form : Type) where
   template : Form → List (SInstr × Option SOp)
   /-- How the language's input and output use system calls. -/
   io : SysIO
+  /-- The context of the program whose threads start at each address of its code. -/
+  entryCtx : String → Nat → Option Nat
 
 /-- The templates of a list of forms laid one after the other from `off`, each moved by its offset. -/
 def layout {Form : Type} (template : Form → List (SInstr × Option SOp)) : Nat → List Form → List (SInstr × Option SOp)

@@ -113,9 +113,11 @@ def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).l
     of the lock between, a context spawned and its steps, a context ended and joined, a handle granted or shared
     and the steps of its receiver, a point marked and required, a crash and every step before or after it, a
     question asked and an answer to it, a free and a later allocation that reuses the memory of the freed
-    cell (the cell its last allocation at that base created), two waits for one lock, a releasing write read
-    by an acquiring read that sees it (nothing between them can change what the read sees). These are the
-    edges of B's happens-before, read on the steps. -/
+    cell (the cell its last allocation at that base created), two waits for one lock (taking a ticket is an
+    atomic read-modify-write of the lock's ticket counter, so the later wait reads the earlier one's ticket),
+    a releasing write read by an acquiring read that sees it (nothing between them can change what the read
+    sees). These are edges of B's happens-before, read on the steps; there are no release sequences, so
+    this order is narrower than C11's and race freedom over it stronger. -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
@@ -183,8 +185,8 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
   (∃ c v ev a d c' e, run[i]? = some (.access c v ev a d) ∧ ev.kind.writes = true ∧ run[j]? = some (.erase c' e) ∧
     e.loc = v.loc ∧ e.gen = v.gen ∧ i < j ∧ ¬ StepHb run i j)
 
-/-- Race freedom in the C11 sense over the steps of the run, with every synchronisation of the run: locks,
-    spawns, joins, hand-overs of handles, marks, questions, crashes and release-acquire accesses; and every end
+/-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release
+    sequences, so it is stronger than race freedom in the C11 sense): locks, spawns, joins, hand-overs of handles, marks, questions, crashes and release-acquire accesses; and every end
     of a cell happens after every earlier use of it, a context ends only after every end of a cell it still
     holds, and a context leaves its domain only after every erasure of a secret its domain wrote. -/
 def RaceFree (init : State) (steps : Run) : Prop :=

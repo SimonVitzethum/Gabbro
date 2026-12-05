@@ -176,9 +176,8 @@ structure SHw where
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
     memory, whether the call starts a thread (at the instruction and with the stack the contract names), and
-    whether it ends the calling thread; which calls are outputs (a channel and the payload, read from the
-    arguments), which are inputs (the question answered and the label of the answer), and which map memory
-    into the program (the range, read from the arguments and the result). -/
+    whether it ends the calling thread. Which calls are the program's inputs, outputs and mappings of memory
+    its rules say (`SysIO`). -/
 structure Os where
   /-- `answer n args view r ps`: the call may return `r` and make the stores `ps`. -/
   answer : Nat → List Nat → Bytes → Nat → List Pending → Prop
@@ -186,12 +185,6 @@ structure Os where
   spawn : Nat → List Nat → Option (Nat × Nat)
   /-- The call ends the calling thread. -/
   exits : Nat → Bool
-  /-- The call sends a payload on a channel to the outside: `(channel, payload)`. -/
-  output : Nat → List Nat → Option (Nat × Nat)
-  /-- The call asks the outside the question `q` and returns its answer, of label `l`: `(q, l)`. -/
-  input : Nat → List Nat → Option (Nat × Nat)
-  /-- The call answered with `r` maps the range `(base, size)` into the program. -/
-  maps : Nat → List Nat → Nat → Option (Nat × Nat)
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
