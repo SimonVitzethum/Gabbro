@@ -70,8 +70,8 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
       rfl
     refine ⟨t.next, ?_, hnext.lab'⟩
     have hE := Emits.store (x := Execution.ofList evs domB) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) k off v order ty width auth ((auth.bind l.msg).bind (answerIndex pre c))
-      (authIdx_of hrel E.hpre E.hlen hτ hctx₀ E.hb auth)
+      (t := t) k off v order ty width auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c))
+      (authIdx_take hrel E hτ hctx₀ auth)
     rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab] at hE
     exact hE
   | swap r k off v order ty width =>
@@ -91,8 +91,8 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
   | send qid payload label channel released auth =>
     refine ⟨t.next, ?_, hnext.lab'⟩
     have hE := Emits.send (x := Execution.ofList evs domB) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) qid payload label channel released auth ((auth.bind l.msg).bind (answerIndex pre c))
-      (authIdx_of hrel E.hpre E.hlen hτ hctx₀ E.hb auth)
+      (t := t) qid payload label channel released auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c))
+      (authIdx_take hrel E hτ hctx₀ auth)
     rw [← hrel.reg, ← hrel.lab, ← hrel.rel] at hE
     exact hE
   | ask qid =>
@@ -102,7 +102,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
   | grant k to auth =>
     refine ⟨t.next, ?_, hnext.lab'⟩
     have hE := Emits.grant (x := Execution.ofList evs domB) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) k to auth ((auth.bind l.msg).bind (answerIndex pre c)) (authIdx_of hrel E.hpre E.hlen hτ hctx₀ E.hb auth)
+      (t := t) k to auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) (authIdx_take hrel E hτ hctx₀ auth)
     rw [← hrel.reg, ← hrel.cap k] at hE
     exact hE
   | quarantine k =>
@@ -154,14 +154,14 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
     cases nonce with
     | none =>
       have hE := Emits.crypto (x := Execution.ofList evs domB) (hw := hw) (dur := dur) (c := c)
-        (i := τ) (t := t) key none purpose algo none ((algo.bind l.msg).bind (answerIndex pre c))
-        (authIdx_of hrel E.hpre E.hlen hτ hctx₀ E.hb algo) True.intro
+        (i := τ) (t := t) key none purpose algo none ((algo.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c))
+        (authIdx_take hrel E hτ hctx₀ algo) True.intro
       rw [← hrel.cap key] at hE
       exact hE
     | some nr =>
       have hE := Emits.crypto (x := Execution.ofList evs domB) (hw := hw) (dur := dur) (c := c)
         (i := τ) (t := t) key (some nr) purpose algo (some (l.reg nr, s.word (l.reg nr)))
-        ((algo.bind l.msg).bind (answerIndex pre c)) (authIdx_of hrel E.hpre E.hlen hτ hctx₀ E.hb algo)
+        ((algo.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) (authIdx_take hrel E hτ hctx₀ algo)
         ⟨by rw [hrel.reg], seenValue_of E _⟩
       rw [← hrel.cap key] at hE
       exact hE

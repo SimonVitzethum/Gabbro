@@ -13,7 +13,7 @@ public import Core.Trusted.Axiomatic.Timing
   its domain's timing cell gives it, and its touch, which changes that state, with every choice
   the code leaves open read off the graph — a load returns the value of the write it reads from (zero when it
   names none), a picked handle is the one at the picked position of the handles the context holds there, in
-  the order machine A keeps them, a taken answer is the newest answer of its question the context received since the last crash. Answers may arrive at any point.
+  the order machine A keeps them, a taken answer, and the answer an effect takes as its authority, is the newest answer of its question the context received since the last crash. Answers may arrive at any point.
   A crash may come at any point where the hardware or the host may stop the machine: it is ordered with every event, every context of the program that has not
   ended starts again from its entry in the domain it started in, every word falls back to its durable
   contents, every lock is free, and every question and answer before it is forgotten. Outside parties
@@ -98,14 +98,18 @@ def cellKindOf : Nat → CellKind
   | 1 => .key
   | _ => .nonce
 
-/-- The answer index an event at `i` of context `c` may name for the authorising message register `a`: none
-    when no register or an empty one is named, and otherwise a receipt by `c` of the message the register
-    holds that happens before `i` with no crash between. Any receipt of an equal message will do: equal answers
-    authorise alike. -/
+/-- The answer index an event at `i` of context `c` names for the authorising question register `a`: none when
+    no register is named; otherwise the newest answer to the question in `a` that `c` received before `i`
+    since the last crash, taken by the event itself, or none when there is no such answer. An answer is used
+    where it is read, never kept for a later decision. -/
 def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j : Option Nat) : Prop :=
-  match a.bind t.msg with
+  match a with
   | none => j = none
-  | some p => ∃ k, j = some k ∧ x.event k = some (.recv c p.2) ∧ Hb x k i ∧ ¬ x.CrashBetween k i
+  | some q =>
+    (∃ k msg, j = some k ∧ x.event k = some (.recv c msg) ∧ msg.qid = t.reg q ∧ Hb x k i ∧ ¬ x.CrashBetween k i ∧
+      ∀ k' msg', x.event k' = some (.recv c msg') → msg'.qid = t.reg q → Hb x k' i → ¬ x.CrashBetween k' i →
+        k' = k ∨ Hb x k' k) ∨
+    (j = none ∧ ∀ k msg, x.event k = some (.recv c msg) → msg.qid = t.reg q → Hb x k i → x.CrashBetween k i)
 
 /-- The value a read event returns: the value of the update it reads from (zero for an allocation or
     erasure), or zero when it names none. -/

@@ -114,7 +114,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | store (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) (auth : Option Reg) :
       Exec hw s c l d (.store k off v order ty width auth)
         (some (.access c (l.cap k) ⟨c, .write, l.addr k off, order, l.reg v, none, width, ty, joinLabel (l.lab v) (l.lab off)⟩
-          (auth.bind l.msg) d))
+          (auth.bind fun q => newestReceived s c (l.reg q)) d))
         l.next
   | swap (r : Reg) (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) :
       Exec hw s c l d (.swap r k off v order ty width)
@@ -125,11 +125,11 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | send (qid : Reg) (payload : Reg) (label : Nat) (channel : Nat) (released : Bool) (auth : Option Reg) :
       Exec hw s c l d (.send qid payload label channel released auth)
         (some (.send c ⟨l.reg qid, joinLabel label (l.lab payload), l.reg payload⟩ channel (released && l.rel payload)
-          (auth.bind l.msg))) l.next
+          (auth.bind fun q => newestReceived s c (l.reg q)))) l.next
   | ask (qid : Reg) : Exec hw s c l d (.ask qid) (some (.ask c (l.reg qid))) l.next
   | take (m : Reg) (qid : Reg) :
       Exec hw s c l d (.take m qid) none { l with msg := upd l.msg m (newestReceived s c (l.reg qid)), pc := l.pc + 1 }
-  | grant (k : Reg) (to : Reg) (auth : Option Reg) : Exec hw s c l d (.grant k to auth) (some (.grant c (l.reg to) (l.cap k) (auth.bind l.msg))) l.next
+  | grant (k : Reg) (to : Reg) (auth : Option Reg) : Exec hw s c l d (.grant k to auth) (some (.grant c (l.reg to) (l.cap k) (auth.bind fun q => newestReceived s c (l.reg q)))) l.next
   | pick (k : Reg) (i : Reg) :
       Exec hw s c l d (.pick k i) none (l.withCap k (((s.held c)[l.reg i]?).getD noCap))
   | quarantine (k : Reg) : Exec hw s c l d (.quarantine k) (some (.quarantine c (l.cap k))) l.next
@@ -147,7 +147,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       Exec hw s c l d (.hash r a b) none (l.setRel r (hw.hash (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) :
       Exec hw s c l d (.crypto key nonce purpose algo)
-        (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (algo.bind l.msg) d)) l.next
+        (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (algo.bind fun q => newestReceived s c (l.reg q)) d)) l.next
   | wrap (key : Reg) (dest : Reg) : Exec hw s c l d (.wrap key dest) (some (.wrap c (l.cap key) (l.reg dest))) l.next
   | lock (lk : Nat) (rank : Nat) : s.locks lk = none → s.ticket c lk = some (s.serving lk) →
       Exec hw s c l d (.lock lk rank) (some (.lockAcquire c lk rank)) l.next

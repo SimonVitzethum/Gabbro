@@ -125,5 +125,12 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   fresh := reading_freshGen (State.empty dom) run dom
   cov := (vis_run dom run h.guar.memorySafe τ (Nat.le_of_lt hτ)).2
   here := by rw [he]; rfl
+  take := by
+    have hτs : τ < (Execution.ofList (readRun (State.empty dom) [] run) dom).size := by
+      show τ < (readRun (State.empty dom) [] run).length
+      rw [readRun_length]
+      simp only [List.length_nil]
+      omega
+    exact takeFacts_of h (Nat.le_of_lt hτ) (evsFrom_mine hτs he hctx)
 
 end Gabbro.Core.AB

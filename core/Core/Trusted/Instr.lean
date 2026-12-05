@@ -43,7 +43,9 @@ def ArithOp.eval : ArithOp → Nat → Nat → Nat
   | .lor, a, b => Nat.lor a b
 
 /-- One instruction. `kind` of an allocation is `0` data, `1` key, `2` nonce. An access addresses the
-    word at the handle's base plus the offset register. `auth` and `algo` name message registers. -/
+    word at the handle's base plus the offset register. `auth` and `algo` name registers that hold a
+    question: the instruction itself takes the newest answer to it as its authority, so an answer is used where
+    it is read and never kept for a later decision. -/
 inductive Instr where
   | const (r : Reg) (n : Nat)
   | arith (o : ArithOp) (r a b : Reg)

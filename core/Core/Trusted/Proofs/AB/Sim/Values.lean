@@ -29,6 +29,7 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   fresh : FreshGen (Execution.ofList evs domB)
   cov : CovInv pre
   here : (evs[τ]?).isSome = true
+  take : TakeFacts evs domB c τ τ (newestReceived s c)
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
@@ -137,5 +138,47 @@ theorem seenValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
       have := hmax u hwu' hul
       rw [hup, hsv] at this
       cases this
+
+/-- The answer index the reading gives the authority an effect of A takes at `τ` is the one B's effect takes. -/
+theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {l : Ctl} {t : TCtl}
+    {e : Ev} (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB τ) (hτ : evs[τ]? = some e)
+    (hctx : e.ctx = c) (a : Option Reg) :
+    AuthIdx (Execution.ofList evs domB) c τ t a
+      ((a.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) := by
+  cases a with
+  | none => rfl
+  | some q =>
+    obtain ⟨hsome, hnone⟩ := E.take (l.reg q)
+    unfold AuthIdx
+    dsimp only
+    rw [Option.bind_some]
+    cases hn : newestReceived s c (l.reg q) with
+    | none =>
+      refine Or.inr ⟨rfl, fun k msg hk hq hb => hnone hn k msg hk (by rw [hrel.reg]; exact hq) hb⟩
+    | some m0 =>
+      obtain ⟨j, hj, hev, hq, hnc, hb, hncb, hmax⟩ := hsome m0 hn
+      have hjp : pre[j]? = some (.recv c (toMessage m0)) := by rw [E.hpre j hj]; exact hev
+      obtain ⟨k, hk, hkp, hjk⟩ := answerIndex_some hjp
+      have hkl : k < τ := by
+        have := (List.getElem?_eq_some_iff.mp hkp).1
+        rw [E.hlen] at this
+        exact this
+      have hke : evs[k]? = some (.recv c (toMessage m0)) := by rw [← E.hpre k hkl]; exact hkp
+      have hkj : k = j := by
+        rcases Nat.eq_or_lt_of_le hjk with h | h
+        · exact h.symm
+        · exfalso
+          have hbk : Hb (Execution.ofList evs domB) k τ := Hb.po ⟨hkl, _, _, hke, hτ, hctx.symm⟩
+          have hnck : ¬ (Execution.ofList evs domB).CrashBetween k τ := by
+            rintro ⟨m, hm, h1, h2⟩
+            exact hnc m (by have := E.hb k m h1; omega) (E.hb m τ h2) hm
+          rcases hmax k (toMessage m0) hke hq hbk hnck with h' | h'
+          · omega
+          · have := E.hb k j h'
+            omega
+      subst hkj
+      rw [Option.bind_some, hk]
+      refine Or.inl ⟨k, toMessage m0, rfl, hev, by rw [← hrel.reg]; exact hq, hb, hncb,
+        fun k' msg' he' hq' hb' hnc' => hmax k' msg' he' (by rw [hrel.reg]; exact hq') hb' hnc'⟩
 
 end Gabbro.Core.AB
