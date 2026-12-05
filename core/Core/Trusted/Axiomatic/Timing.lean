@@ -6,7 +6,8 @@ public import Core.Trusted.Axiomatic.Bounds
   The timing of an execution of B, read off its events as machine A keeps it: the state of every timing cell
   before an event is what the last touch of an instruction, transient run or touch of the outside on that
   cell before it left (zero before any); the timeline before an event is the ticks before it, each with its
-  context and duration, from which the hardware's wall clock reads. A co-resident party sees every change of the timing
+  context and duration, from which the hardware's wall clock reads; the time a domain has taken is the sum of
+  the ticks charged to it. A co-resident party sees every change of the timing
   cells it shares with the time it showed, and touches them itself.
 -/
 
@@ -43,6 +44,11 @@ def Execution.uarchAt (x : Execution) (j cell : Nat) : Nat :=
     keeps it. -/
 def Execution.timelineBefore (x : Execution) (j : Nat) : List (Ctx × Nat) :=
   (List.range j).filterMap fun i => (x.event i).bind Ev.tickOf
+
+/-- The time domain `dm` has taken before event `j` when the tick at each event `k` is charged to the domain
+    `f k`: the durations of the ticks before `j` charged to `dm`. -/
+def Execution.elapsedWith (x : Execution) (f : Nat → Nat) (dm j : Nat) : Nat :=
+  ((List.range j).map fun k => ((x.event k).bind Ev.tickOf).elim 0 fun p => if f k = dm then p.2 else 0).sum
 
 open Classical in
 /-- The changes of a timed list: each entry whose value differs from the one before, with the time it first

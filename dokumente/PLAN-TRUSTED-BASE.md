@@ -318,13 +318,14 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    `NonVacuous` asks for refused programs against the ideal run and determinism over B too. Each new leg of B
    is refuted (`LegsRefutableB`). Done too: the timing cells in B (`Axiomatic/Timing`). Every instruction is followed by its
    tick, whose duration comes from the state its domain's timing cell has there, and by its touch, which
-   changes that state; the outside touches the cells it shares, and a clock outside a time-partitioned domain
-   shows the wall clock of the ticks before it, in A and in B (`Step.touch`, `Step.spec`, `Step.noise`).
+   changes that state; the outside touches the cells it shares, and a clock shows the wall clock of the ticks
+   before it, or in a time-partitioned domain the time of the ticks charged to that domain, in A and in B (`Step.touch`, `Step.spec`, `Step.noise`).
    Noninterference over B compares the outside's touches and the states of the shared cells as a co-resident
    party with a clock probes them, as `SecureA` does. Open: B lets a transient run leave the timing cell of
    its domain in any state instead of following it instruction by instruction, so transient leaks are
-   checked over A only; and a clock in a time-partitioned domain is free in B (it needs the domain of a
-   context at an event to be unique in B).
+   checked over A only. `NonVacuous` asks for every kind of event in an execution of B as for every
+   kind of step in a run of A; portability over B needs only that the new hardware choice is not multi-copy
+   atomic where the old one is not (every run of A is).
 30. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
    next, and the goal is proved for it as a whole, never for a fragment that is later widened:
    - *M₀.1 Syntax.* The abstract syntax of every form of `Ast/Inventory` (about 400 entries: existing,
