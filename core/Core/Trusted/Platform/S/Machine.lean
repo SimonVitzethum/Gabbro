@@ -71,6 +71,8 @@ inductive SInstr where
   | mfence
   /-- `syscall`: the number in `rax`, the arguments in `rdi rsi rdx r10 r8 r9`, the result into `rax`. -/
   | syscall
+  /-- `clflush [m]`: makes the 64-byte line of the address durable, as memory holds it. -/
+  | clflush (m : Mem)
 
 /-- Words of S are 64 bits wide. -/
 def wordMod : Nat := 2 ^ 64
@@ -155,10 +157,16 @@ def Thread.set (t : Thread) (r : GReg) (v : Nat) : Thread :=
 /-- Continue at the next instruction. -/
 def Thread.next (t : Thread) : Thread := { t with rip := t.rip + 1 }
 
-/-- The state of S: the threads and the memory. -/
+/-- The state of S: the threads, the memory, and its durable contents, which survive a crash. -/
 structure SState where
   threads : Nat → Option Thread
   mem : Bytes
+  durable : Bytes
+
+/-- What the hardware may do beyond executing the program: crash, or change a byte of memory (a fault). -/
+structure SHw where
+  crashes : Bool
+  faults : Bool
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
@@ -176,11 +184,15 @@ structure Os where
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
 
 /-- What a step of S shows: thread `k` executed the instruction at `rip`, a buffered store of thread `k`
-    reached memory, or thread `k` made a system call with its number, arguments, result and stores. -/
+    reached memory, thread `k` made a system call with its number, arguments, result and stores, thread `k`
+    flushed the line of an address, the machine crashed, or a fault set a byte. -/
 inductive SEv where
   | exec (k rip : Nat)
   | drain (k : Nat) (p : Pending)
   | call (k n : Nat) (args : List Nat) (r : Nat) (ps : List Pending)
+  | flush (k addr : Nat)
+  | crash
+  | fault (addr v : Nat)
 
 /-- One instruction of thread `t` in memory `m`, giving the thread after it and the stores it buffers;
     locked instructions and `mfence` run only with an empty buffer and write memory directly. -/
@@ -210,26 +222,45 @@ inductive Exec (m : Bytes) (t : Thread) : SInstr → Thread → Bytes → Prop w
         { (t.set .rax (read64 m (t.addr o))).next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) } m
   | mfence : t.buf = [] → Exec m t .mfence t.next m
 
-/-- One step of S with the code `code` and the operating system `os`: a thread executes an instruction, the
-    oldest buffered store of a thread reaches memory, or a thread makes a system call, which the operating
-    system answers within its contract. -/
-inductive SStep (code : Nat → Option SInstr) (os : Os) : SState → SEv → SState → Prop where
+/-- The first thread of a start: at address `0`, every register zero. -/
+def Thread.start : Thread := ⟨0, fun _ => 0, ⟨false, false, false⟩, [], false⟩
+
+/-- The bytes `b` with the byte at `a` set to `v`. -/
+def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
+
+/-- One step of S with the code `code`, the operating system `os` and the hardware `hw`: a thread executes an
+    instruction, the oldest buffered store of a thread reaches memory, a thread makes a system call, which the
+    operating system answers within its contract, or a thread flushes a line to durable memory; and, where the
+    hardware does so, the machine crashes (every thread and buffer is lost, memory falls back to contents in
+    which each byte is its durable value or the value memory held, and the program starts again) or a fault
+    sets a byte. -/
+inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
       s.threads k = some t → t.done = false → code t.rip = some i → Exec s.mem t i t' m' →
-      SStep code os s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m'⟩
+      SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable⟩
   | drain {s : SState} {k : Nat} {t : Thread} {p : Pending} {rest : List Pending} :
       s.threads k = some t → t.buf = p :: rest →
-      SStep code os s (.drain k p)
-        ⟨fun j => if j = k then some { t with buf := rest } else s.threads j, p.apply s.mem⟩
+      SStep code os hw s (.drain k p)
+        ⟨fun j => if j = k then some { t with buf := rest } else s.threads j, p.apply s.mem, s.durable⟩
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
       os.answer (t.reg .rax) t.args (t.view s.mem) r ps →
-      SStep code os s (.call k (t.reg .rax) t.args r ps)
+      SStep code os hw s (.call k (t.reg .rax) t.args r ps)
         ⟨fun j => if j = k then some { (t.set .rax r).next with buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
           else match os.spawn (t.reg .rax) t.args with
             | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
                 some ⟨entry, fun q => if q = .rsp then word sp else 0, ⟨false, false, false⟩, [], false⟩
               else s.threads j
-            | none => s.threads j, s.mem⟩
+            | none => s.threads j, s.mem, s.durable⟩
+  | flush {s : SState} {k : Nat} {t : Thread} {o : Mem} :
+      s.threads k = some t → t.done = false → code t.rip = some (.clflush o) → t.buf = [] →
+      SStep code os hw s (.flush k (t.addr o))
+        ⟨fun j => if j = k then some t.next else s.threads j, s.mem,
+          fun x => if t.addr o / 64 * 64 ≤ x ∧ x < t.addr o / 64 * 64 + 64 then s.mem x else s.durable x⟩
+  | crash {s : SState} {img : Bytes} :
+      hw.crashes = true → (∀ a, img a = s.durable a ∨ img a = s.mem a) →
+      SStep code os hw s .crash ⟨fun j => if j = 0 then some Thread.start else none, img, img⟩
+  | fault {s : SState} {a v : Nat} :
+      hw.faults = true → SStep code os hw s (.fault a v) ⟨s.threads, setByte s.mem a v, setByte s.durable a v⟩
 
 end Gabbro.Core.S

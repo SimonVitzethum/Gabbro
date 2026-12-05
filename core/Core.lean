@@ -110,6 +110,7 @@ public import Core.Trusted.Goal
 public import Core.Trusted.Platform.S.Machine
 public import Core.Trusted.Platform.S.Trace
 public import Core.Trusted.Platform.S.Legs
+public import Core.Trusted.Platform.S.Legs2
 public import Core.Trusted.Platform.S.Rules
 public import Core.Trusted.Textbook
 public import Core.Katalog.Rows.Mma.Zeilen
