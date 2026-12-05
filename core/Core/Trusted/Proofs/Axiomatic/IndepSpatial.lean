@@ -98,7 +98,7 @@ theorem xSpatial_noLoses : ∀ c h l, ¬ xSpatial.Loses c h l := by
 
 /-- The spatial run gives the handle by allocation. -/
 theorem xSpatial_gives : xSpatial.Gives 0 hS 0 :=
-  Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩
+  Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩
 
 /-- The spatial run holds the handle at the write. -/
 theorem xSpatial_holds : xSpatial.Holds 0 hS 1 :=

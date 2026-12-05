@@ -178,9 +178,12 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
 
 /-- Race freedom in the C11 sense over the steps of the run, with every synchronisation of the run: locks,
     spawns, joins, hand-overs of handles, marks, questions, crashes and release-acquire accesses; and every end
-    of a cell happens after every earlier use of it. -/
-def RaceFree (_init : State) (steps : Run) : Prop :=
-  ∀ i j, ¬ StepRace steps i j
+    of a cell happens after every earlier use of it, and a context ends only after every end of a cell it still
+    holds. -/
+def RaceFree (init : State) (steps : Run) : Prop :=
+  (∀ i j, ¬ StepRace steps i j) ∧
+  ∀ i f c cap e, steps[i]? = some (.endCtx c) → cap ∈ (init.after (steps.take i)).held c →
+    (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i
 
 /-- No cell reaches an outside party above its clearance: a handle granted to an outside party names a
     cell whose label the party may receive; and no outside party is started as a context of the program. -/

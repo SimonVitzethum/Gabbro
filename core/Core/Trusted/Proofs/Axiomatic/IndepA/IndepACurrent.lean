@@ -195,7 +195,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
       · have eAlloc : runCurrent.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
         have hg : Execution.Gives runCurrent 0 ⟨0, 0, true, 0⟩ 0 :=
-          gives_alloc_of eAlloc rfl
+          gives_alloc_of eAlloc rfl rfl
         refine ⟨0, runCurrent_hb04, hg, ?_⟩
         intro l h1l h2l
         have l1 := runCurrent_fwd _ _ h1l

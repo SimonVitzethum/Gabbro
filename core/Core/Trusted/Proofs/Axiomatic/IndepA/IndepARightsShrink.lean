@@ -259,7 +259,7 @@ theorem runRightsShrink_confined : Confined runRightsShrink := by
     · have eAlloc : runRightsShrink.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
       have hg : Execution.Gives runRightsShrink 0 ⟨0, 0, true, 0⟩ 0 :=
-        gives_alloc_of eAlloc rfl
+        gives_alloc_of eAlloc rfl rfl
       refine ⟨0, runRightsShrink_hb01, hg, ?_⟩
       intro l h1l h2l
       have l1 := runRightsShrink_fwd _ _ h1l

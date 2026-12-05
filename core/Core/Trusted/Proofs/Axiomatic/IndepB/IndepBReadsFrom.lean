@@ -121,7 +121,7 @@ theorem xRf_temporal : Temporal xRf := by
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xRf_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩,
+      · exact ⟨0, Hb.po xRf_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩,
           fun l _ _ => xRf_noEndsLoses.2 _ _ _⟩
       · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xRf_po01,
           fun f hf => (xRf_noEndsLoses.1 f 0 0 hf).elim⟩

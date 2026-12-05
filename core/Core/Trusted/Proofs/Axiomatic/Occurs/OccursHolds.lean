@@ -145,70 +145,70 @@ theorem noLosesHp : ∀ l, Hb occursX 8 l → Hb occursX l 18 → ¬ occursX.Los
 theorem holdsH0access : occursX.Holds 0 occursH0 11 := by
   refine ⟨1, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩
   · intro l _ _ hlos
     exact absurd hlos (noLosesH0 l)
 
 theorem holdsH0persist : occursX.Holds 0 occursH0 12 := by
   refine ⟨1, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩
   · intro l _ _ hlos
     exact absurd hlos (noLosesH0 l)
 
 theorem holdsHeErase : occursX.Holds 0 occursHe 13 := by
   refine ⟨6, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩
   · intro l _ _ hlos
     exact absurd hlos (noLosesHe l)
 
 theorem holdsH1grant : occursX.Holds 0 occursH1 14 := by
   refine ⟨2, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩
   · intro l hsl hli hlos
     exact absurd hlos (noLosesH1 l hsl hli)
 
 theorem holdsHkeyWrap : occursX.Holds 0 occursHkey 15 := by
   refine ⟨9, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .key, 5, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .key, 5, 0, _, rfl, rfl, rfl⟩
   · intro l _ _ hlos
     exact absurd hlos (noLosesHkey l)
 
 theorem holdsHkeyCrypto : occursX.Holds 0 occursHkey 16 := by
   refine ⟨9, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .key, 5, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .key, 5, 0, _, rfl, rfl, rfl⟩
   · intro l _ _ hlos
     exact absurd hlos (noLosesHkey l)
 
 theorem holdsHpProtect : occursX.Holds 0 occursHp 18 := by
   refine ⟨8, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩
   · intro l hsl hli hlos
     exact absurd hlos (noLosesHp l hsl hli)
 
 theorem holdsHqQuar : occursX.Holds 0 occursHq 19 := by
   refine ⟨3, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩
   · intro l hsl hli hlos
     exact absurd hlos (noLosesHq l hsl hli)
 
 theorem holdsHfFree : occursX.Holds 0 occursHf 20 := by
   refine ⟨4, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩
   · intro l hsl hli hlos
     exact absurd hlos (noLosesHf l hsl hli)
 
 theorem holdsHrRevoke : occursX.Holds 0 occursHr 21 := by
   refine ⟨5, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩
-  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩
   · intro l hsl hli hlos
     exact absurd hlos (noLosesHr l hsl hli)
 

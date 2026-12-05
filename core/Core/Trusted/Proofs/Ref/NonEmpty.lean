@@ -120,7 +120,7 @@ def raceStepB : Step :=
     { ctx := 1, kind := .read, loc := 11, order := .na, value := 0, rf := none, width := 1, ty := 0 } none 0
 
 theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
-  refine ⟨State.empty (fun _ => 0), [raceStepA, raceStepB], fun hRF => hRF 0 1 ?_⟩
+  refine ⟨State.empty (fun _ => 0), [raceStepA, raceStepB], fun hRF => hRF.1 0 1 ?_⟩
   have hno01 : ¬ StepHb [raceStepA, raceStepB] 0 1 := by
     intro h
     cases h with

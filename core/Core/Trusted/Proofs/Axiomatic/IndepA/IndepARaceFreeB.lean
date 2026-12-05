@@ -17,7 +17,7 @@ theorem runRaceFree_not_racefree : ¬ RaceFree runRaceFree := by
   intro h
   have hne : (1 : Nat) ≠ 0 := by omega
   have hrace := h 3 4 ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0
-    ⟨0, 0, true, 1⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0 rfl rfl hne rfl
+    ⟨0, 0, true, 0⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0 rfl rfl hne rfl
     (Or.inr rfl) (Or.inl rfl)
   rcases hrace with hb | hb
   · exact runRaceFree_noHb34 hb
@@ -53,29 +53,7 @@ theorem runRaceFree_noleak : NoLeak runRaceFree := by
 theorem runRaceFree_confined : Confined runRaceFree := by
   intro i c d h a hgr
   rcases runRaceFree_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩
-  · cases heq
-  · cases heq
-    refine ⟨?_, ?_⟩
-    · have eAlloc : runRaceFree.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
-      have hg : Execution.Gives runRaceFree 0 ⟨0, 0, true, 0⟩ 0 :=
-        gives_alloc_of eAlloc rfl
-      refine ⟨0, runRaceFree_hb01, hg, ?_⟩
-      intro l h1l h2l
-      have l1 := runRaceFree_fwd _ _ h1l
-      have l2 := runRaceFree_fwd _ _ h2l
-      omega
-    · have eAlloc : runRaceFree.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
-      have hc : Execution.Created runRaceFree 0 0 10 0 0 0 CellKind.data 0 :=
-        created_of eAlloc
-      refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runRaceFree_hb01, ?_⟩
-      intro f hf
-      exact False.elim (runRaceFree_noEnds f 0 0 hf)
-  · cases heq
-  · cases heq
-  · cases heq
+    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_rightsshrink : RightsShrink runRaceFree := by
   intro i c h r hpr

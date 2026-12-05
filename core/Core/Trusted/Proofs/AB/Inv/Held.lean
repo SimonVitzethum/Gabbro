@@ -204,7 +204,7 @@ theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
   cases r with
   | alloc c0 base size label kind purpose dur layout exec =>
     obtain ⟨rfl, rfl⟩ := hnew
-    exact Or.inl ⟨size, _, label, _, purpose, dur, _, hev, rfl⟩
+    exact Or.inl ⟨size, _, label, _, purpose, dur, _, hev, rfl, rfl⟩
   | grant c0 d cap0 auth =>
     obtain ⟨rfl, rfl⟩ := hnew
     exact Or.inr (Or.inl ⟨c0, _, hev⟩)
