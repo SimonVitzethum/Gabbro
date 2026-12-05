@@ -29,6 +29,8 @@ public import Core.Trusted.Proofs.Ref.Independent.Extra
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
 public import Core.Trusted.Proofs.Ref.Independent.Runs2
 public import Core.Trusted.Proofs.Ref.Independent.Runs3
+public import Core.Trusted.Proofs.Ref.Independent.CrashEffect
+public import Core.Trusted.Proofs.Ref.Independent.CrashDerived
 public import Core.Trusted.Proofs.Ref.Refutable.RefutableaMemorySafe
 public import Core.Trusted.Proofs.Ref.Refutable.RefutableaToctou
 public import Core.Trusted.Proofs.Ref.Refutable.RefutableaLeak

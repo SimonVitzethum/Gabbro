@@ -103,9 +103,8 @@ theorem indep_crashImages : IndependentLeg 15 := by
       | exact Or.inl rfl
       | exact List.Mem.head _
 
-/-- Every core leg of A but crash consistency is independent of the others. Crash consistency is not shown
-    independent here: the contents it checks, durable or written back by a cache, are expected to be among the
-    crash images of a memory-safe run, so that it would follow from crash images. -/
+/-- Every core leg of A but crash consistency is independent of the others. Crash consistency is not: in a
+    memory-safe run from the start it follows from crash images (`crashConsistent_of_images`). -/
 theorem aCore_independent : ∀ j, j < 23 → j ≠ 14 → IndependentLeg j := by
   intro j hj hne
   rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
