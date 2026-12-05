@@ -154,11 +154,4 @@ end
 def SInit (entry : Nat) (s : SState) : Prop :=
   s.threads 0 = some ⟨entry, fun _ => 0, ⟨false, false, false⟩, [], false⟩ ∧ ∀ k, k ≠ 0 → s.threads k = none
 
-/-- The goal on S for a translation `compile` of programs to images (with their entry), under an operating
-    system within its contract: every run of an accepted program's image keeps every guarantee. It names
-    neither machine A nor machine B. -/
-def SGoal (accepts : String → Prop) (compile : String → SImage × Nat) (contract : Os → Prop) : Prop :=
-  ∀ p, accepts p → ∀ os, contract os → ∀ s₀ tr s, SInit (compile p).2 s₀ → SRun (compile p).1 os s₀ tr s →
-    Guarantees tr (compile p).1
-
 end Gabbro.Core.S
