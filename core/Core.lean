@@ -76,6 +76,7 @@ public import Core.Trusted.Proofs.AB.Agree.Simple
 public import Core.Trusted.Proofs.AB.Agree.Once
 public import Core.Trusted.Proofs.AB.Agree.Labels
 public import Core.Trusted.Proofs.AB.Agree.Points
+public import Core.Trusted.Proofs.AB.Agree.Ask
 public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
 public import Core.Trusted.Proofs.Axiomatic.SecrecyRefutable
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutable

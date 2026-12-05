@@ -35,7 +35,8 @@ theorem ToctouFree_independent :
       cells := fun l => if l = 7 then some cell else none,
       held := fun c => if c = 0 then [cap] else [],
       answered := [msgOld, msgNew],
-      asked := [3] }
+      asked := [3],
+      prompted := [(0, msgOld)] }
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
