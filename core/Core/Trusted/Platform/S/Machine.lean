@@ -1,0 +1,232 @@
+module
+
+public import Mathlib.Data.Nat.Basic
+
+/-
+  Machine S: the part of x86-64 the language compiles to, and nothing else. Threads, each with the sixteen
+  general-purpose registers, the flags a comparison sets and an instruction pointer; one byte memory shared by
+  all threads, read and written eight bytes at a time in little-endian order; and the x86-TSO memory order: a
+  store of a thread goes into the thread's store buffer first and reaches memory later, in order, eight bytes
+  at once; a thread reads its own buffered stores; `mfence` and the locked instructions wait until the
+  thread's buffer is empty. Instruction addresses are positions in the code; encoding the instructions into
+  bytes is the assembler's part. S knows no devices and no capabilities.
+
+  Two things are assumed and nothing else: that x86-64 hardware executes these instructions so, and that the
+  operating system answers a system call within its contract (`Os`): it returns a value the contract allows,
+  writes into the calling thread's memory only bytes the contract allows (through the thread's store
+  buffer, as stores of the same core), starts a thread where the contract says, and ends a thread that
+  exits. Every device a program uses is assumed emulated on S behind such calls.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.S
+
+/-- The sixteen general-purpose registers of x86-64. -/
+inductive GReg where
+  | rax | rcx | rdx | rbx | rsp | rbp | rsi | rdi | r8 | r9 | r10 | r11 | r12 | r13 | r14 | r15
+  deriving DecidableEq
+
+/-- A memory operand `[base + disp]`. -/
+structure Mem where
+  base : GReg
+  disp : Nat
+
+/-- The two-operand arithmetic of S, each on 64-bit words. -/
+inductive AluOp where
+  | add | sub | and | or | xor | imul
+  deriving DecidableEq
+
+/-- The conditions of a conditional jump after a comparison: equal, not equal, below and above or equal
+    (unsigned), less and greater or equal (signed). -/
+inductive Cond where
+  | e | ne | b | ae | l | ge
+  deriving DecidableEq
+
+/-- An instruction of S. -/
+inductive SInstr where
+  /-- `mov r, imm64`. -/
+  | movRI (d : GReg) (imm : Nat)
+  /-- `mov r, r`. -/
+  | movRR (d s : GReg)
+  /-- `mov r, qword [m]`. -/
+  | load (d : GReg) (m : Mem)
+  /-- `mov qword [m], r`. -/
+  | store (m : Mem) (s : GReg)
+  /-- `op d, s`: add, sub, and, or, xor, imul (the low 64 bits). -/
+  | alu (o : AluOp) (d s : GReg)
+  /-- `div s`: `rdx:rax` divided by `s`, quotient into `rax`, remainder into `rdx`. -/
+  | div (s : GReg)
+  /-- `cmp a, b`. -/
+  | cmp (a b : GReg)
+  /-- `jmp t`. -/
+  | jmp (t : Nat)
+  /-- `jcc t`. -/
+  | jcc (cc : Cond) (t : Nat)
+  /-- `xchg qword [m], r`, locked. -/
+  | xchg (m : Mem) (r : GReg)
+  /-- `lock cmpxchg qword [m], r`: compares with `rax`. -/
+  | cmpxchg (m : Mem) (r : GReg)
+  /-- `mfence`. -/
+  | mfence
+  /-- `syscall`: the number in `rax`, the arguments in `rdi rsi rdx r10 r8 r9`, the result into `rax`. -/
+  | syscall
+
+/-- Words of S are 64 bits wide. -/
+def wordMod : Nat := 2 ^ 64
+
+/-- A value as a 64-bit word. -/
+def word (n : Nat) : Nat := n % wordMod
+
+/-- A word as a signed integer (two's complement). -/
+def signed (n : Nat) : Int := if word n < 2 ^ 63 then (word n : Int) else (word n : Int) - wordMod
+
+/-- The result of an arithmetic operation, as hardware computes it. -/
+def AluOp.eval : AluOp → Nat → Nat → Nat
+  | .add, a, b => word (a + b)
+  | .sub, a, b => word (a + wordMod - word b)
+  | .and, a, b => Nat.land (word a) (word b)
+  | .or, a, b => Nat.lor (word a) (word b)
+  | .xor, a, b => Nat.xor (word a) (word b)
+  | .imul, a, b => word (a * b)
+
+/-- The flags a comparison sets, as the conditions read them: zero, carry (unsigned below), and signed
+    less (sign differs from overflow). -/
+structure Flags where
+  zf : Bool
+  cf : Bool
+  lt : Bool
+
+/-- The flags of `cmp a, b`. -/
+def cmpFlags (a b : Nat) : Flags := ⟨decide (word a = word b), decide (word a < word b), decide (signed a < signed b)⟩
+
+/-- Whether a condition holds under the flags. -/
+def Cond.holds : Cond → Flags → Bool
+  | .e, f => f.zf
+  | .ne, f => !f.zf
+  | .b, f => f.cf
+  | .ae, f => !f.cf
+  | .l, f => f.lt
+  | .ge, f => !f.lt
+
+/-- A byte memory. -/
+abbrev Bytes := Nat → Nat
+
+/-- The 64-bit word at address `a`, little-endian. -/
+def read64 (m : Bytes) (a : Nat) : Nat :=
+  ((List.range 8).map fun k => m (a + k) % 256 * 256 ^ k).sum
+
+/-- The memory with the word `v` stored at address `a`, little-endian. -/
+def write64 (m : Bytes) (a v : Nat) : Bytes :=
+  fun x => if a ≤ x ∧ x < a + 8 then v / 256 ^ (x - a) % 256 else m x
+
+/-- A buffered store: bytes written at consecutive addresses from `addr`, reaching memory at once. -/
+structure Pending where
+  addr : Nat
+  bytes : List Nat
+
+/-- The memory with a buffered store applied. -/
+def Pending.apply (p : Pending) (m : Bytes) : Bytes :=
+  fun x => if p.addr ≤ x ∧ x < p.addr + p.bytes.length then (p.bytes.getD (x - p.addr) 0) else m x
+
+/-- The eight bytes of the word `v`, little-endian. -/
+def bytesOf (v : Nat) : List Nat := (List.range 8).map fun k => v / 256 ^ k % 256
+
+/-- One thread of S. -/
+structure Thread where
+  rip : Nat
+  reg : GReg → Nat
+  flags : Flags
+  /-- The thread's store buffer, oldest first. -/
+  buf : List Pending
+  /-- The thread has exited. -/
+  done : Bool
+
+/-- The memory as thread `t` reads it: memory with its own buffered stores applied, oldest first. -/
+def Thread.view (t : Thread) (m : Bytes) : Bytes := t.buf.foldl (fun m p => p.apply m) m
+
+/-- The address of a memory operand. -/
+def Thread.addr (t : Thread) (o : Mem) : Nat := word (t.reg o.base + o.disp)
+
+/-- Set a register. -/
+def Thread.set (t : Thread) (r : GReg) (v : Nat) : Thread :=
+  { t with reg := fun q => if q = r then word v else t.reg q }
+
+/-- Continue at the next instruction. -/
+def Thread.next (t : Thread) : Thread := { t with rip := t.rip + 1 }
+
+/-- The state of S: the threads and the memory. -/
+structure SState where
+  threads : Nat → Option Thread
+  mem : Bytes
+
+/-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
+    memory as the thread reads it, the results it may return, the stores it may make into the thread's
+    memory, whether the call starts a thread (at the instruction and with the stack the contract names), and
+    whether it ends the calling thread. -/
+structure Os where
+  /-- `answer n args view r ps`: the call may return `r` and make the stores `ps`. -/
+  answer : Nat → List Nat → Bytes → Nat → List Pending → Prop
+  /-- The call starts a new thread at instruction `entry` with stack pointer `sp`, if any. -/
+  spawn : Nat → List Nat → Option (Nat × Nat)
+  /-- The call ends the calling thread. -/
+  exits : Nat → Bool
+
+/-- The arguments of a system call. -/
+def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
+
+/-- What a step of S shows: nothing, or a system call with its number, arguments, result and stores. -/
+inductive SEv where
+  | none
+  | call (k n : Nat) (args : List Nat) (r : Nat) (ps : List Pending)
+
+/-- One instruction of thread `t` in memory `m`, giving the thread after it and the stores it buffers;
+    locked instructions and `mfence` run only with an empty buffer and write memory directly. -/
+inductive Exec (m : Bytes) (t : Thread) : SInstr → Thread → Bytes → Prop where
+  | movRI (d : GReg) (imm : Nat) : Exec m t (.movRI d imm) (t.set d imm).next m
+  | movRR (d s : GReg) : Exec m t (.movRR d s) (t.set d (t.reg s)).next m
+  | load (d : GReg) (o : Mem) : Exec m t (.load d o) (t.set d (read64 (t.view m) (t.addr o))).next m
+  | store (o : Mem) (s : GReg) :
+      Exec m t (.store o s) { t.next with buf := t.buf ++ [⟨t.addr o, bytesOf (t.reg s)⟩] } m
+  | alu (o : AluOp) (d s : GReg) (f : Flags) :
+      Exec m t (.alu o d s) { (t.set d (o.eval (t.reg d) (t.reg s))).next with flags := f } m
+  | div (s : GReg) (f : Flags) : t.reg s ≠ 0 → (t.reg .rdx * wordMod + t.reg .rax) / t.reg s < wordMod →
+      Exec m t (.div s)
+        { ((t.set .rax ((t.reg .rdx * wordMod + t.reg .rax) / t.reg s)).set .rdx
+            ((t.reg .rdx * wordMod + t.reg .rax) % t.reg s)).next with flags := f } m
+  | cmp (a b : GReg) : Exec m t (.cmp a b) { t.next with flags := cmpFlags (t.reg a) (t.reg b) } m
+  | jmp (k : Nat) : Exec m t (.jmp k) { t with rip := k } m
+  | jccTaken (cc : Cond) (k : Nat) : cc.holds t.flags = true → Exec m t (.jcc cc k) { t with rip := k } m
+  | jccNext (cc : Cond) (k : Nat) : cc.holds t.flags = false → Exec m t (.jcc cc k) t.next m
+  | xchg (o : Mem) (r : GReg) : t.buf = [] →
+      Exec m t (.xchg o r) (t.set r (read64 m (t.addr o))).next (write64 m (t.addr o) (t.reg r))
+  | cmpxchgEq (o : Mem) (r : GReg) : t.buf = [] → word (read64 m (t.addr o)) = word (t.reg .rax) →
+      Exec m t (.cmpxchg o r) { t.next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) }
+        (write64 m (t.addr o) (t.reg r))
+  | cmpxchgNe (o : Mem) (r : GReg) : t.buf = [] → word (read64 m (t.addr o)) ≠ word (t.reg .rax) →
+      Exec m t (.cmpxchg o r)
+        { (t.set .rax (read64 m (t.addr o))).next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) } m
+  | mfence : t.buf = [] → Exec m t .mfence t.next m
+
+/-- One step of S with the code `code` and the operating system `os`: a thread executes an instruction, the
+    oldest buffered store of a thread reaches memory, or a thread makes a system call, which the operating
+    system answers within its contract. -/
+inductive SStep (code : Nat → Option SInstr) (os : Os) : SState → SEv → SState → Prop where
+  | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
+      s.threads k = some t → t.done = false → code t.rip = some i → Exec s.mem t i t' m' →
+      SStep code os s .none ⟨fun j => if j = k then some t' else s.threads j, m'⟩
+  | drain {s : SState} {k : Nat} {t : Thread} {p : Pending} {rest : List Pending} :
+      s.threads k = some t → t.buf = p :: rest →
+      SStep code os s .none ⟨fun j => if j = k then some { t with buf := rest } else s.threads j, p.apply s.mem⟩
+  | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
+      s.threads k = some t → t.done = false → code t.rip = some .syscall →
+      os.answer (t.reg .rax) t.args (t.view s.mem) r ps →
+      SStep code os s (.call k (t.reg .rax) t.args r ps)
+        ⟨fun j => if j = k then some { (t.set .rax r).next with buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
+          else match os.spawn (t.reg .rax) t.args with
+            | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
+                some ⟨entry, fun q => if q = .rsp then word sp else 0, ⟨false, false, false⟩, [], false⟩
+              else s.threads j
+            | none => s.threads j, s.mem⟩
+
+end Gabbro.Core.S

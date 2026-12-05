@@ -326,7 +326,19 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    holds, created before and not ended since (`MayReach`). `NonVacuous` asks for every kind of event in an execution of B as for every
    kind of step in a run of A; portability over B needs only that the new hardware choice is not multi-copy
    atomic where the old one is not (every run of A is).
-30. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
+30. **Machine S and the compilation theorem.** S is the part of x86-64 the language compiles to
+   (`Platform/S`): threads with the sixteen registers, a byte memory under x86-TSO, the instructions `mov`,
+   `add`/`sub`/`and`/`or`/`xor`/`imul`, `div`, `cmp`, `jmp`/`jcc`, the locked `xchg`/`cmpxchg`, `mfence` and
+   `syscall`; no devices (assumed emulated behind system calls). S assumes only the hardware and the
+   operating system's contract for system calls (`Os`). Every part of the language (each `Instr`) gets a
+   minimal template of S instructions and a rule of the language under which the template needs no check
+   at run time; only data from outside is checked. The theorems follow from the rules and the templates,
+   not from `GabbroGoal`: every program that keeps the rules compiles to S and runs there one to one as the
+   language means it, memory-safe, race-free and keeping every invariant. Done: S1, the machine. Open: S2,
+   the representation of A's state on S (handles as addresses, the metadata of cells ghost); S3, the rules;
+   S4, the templates and the compiler; S5, the template lemmas and the composition theorem, with its
+   satisfiability and a refuting program.
+31. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
    next, and the goal is proved for it as a whole, never for a fragment that is later widened:
    - *M₀.1 Syntax.* The abstract syntax of every form of `Ast/Inventory` (about 400 entries: existing,
      planned, low-level, further) as one inductive family, read by the grammar of `Text`; the declarations
