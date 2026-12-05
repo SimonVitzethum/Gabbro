@@ -20,13 +20,6 @@ open Gabbro.Core.Ref
 def NoDownFlow (x : Execution) : Prop :=
   ∀ i c m ch r a, x.event i = some (.send c m ch r a) → r = true ∨ Flows m.label ch
 
-/-- The cell `(base, gen)` holds zero at event `i`: it was created or erased before `i`, and no write to its
-    extent lies between that event and `i`. -/
-def Execution.ZeroAt (x : Execution) (i base gen size : Nat) : Prop :=
-  ∃ e, ((∃ c h, x.event e = some (.erase c h) ∧ h.base = base ∧ h.gen = gen) ∨
-      ∃ sz o l k p, x.Created e base sz gen o l k p) ∧ Hb x e i ∧
-    ∀ w l, x.WritesAt w l → base ≤ l → l < base + size → Hb x e w → ¬ Hb x w i
-
 /-- Cryptographic hygiene: no access touches a cell of kind key; a cryptographic operation uses a cell of
     kind key for its own purpose, with an algorithm no outside answer chose, and a nonce from a cell of
     kind nonce whose value no other operation with a key at the same base uses; a wrap takes a key cell and
@@ -46,13 +39,14 @@ def CryptoHygiene (x : Execution) : Prop :=
     ∃ b size gen owner label kind purpose n, x.Created n b size gen owner label kind purpose ∧
       b ≤ dest ∧ dest < b + size ∧ x.LiveAt i b gen)
 
-/-- Erasure: when a context switches domain, every secret cell of its domain (created by a context in that
-    domain) is zero, whether or not its life has ended: erased before the switch, and not written since. -/
+/-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that a
+    context of that domain made before the switch has been overwritten with zero before the switch: an
+    allocation or erasure of a cell covering the word happens after the write and before the switch. Data an
+    outside party writes carries no secret of the domain (its label is zero). -/
 def Erasure (x : Execution) : Prop :=
   ∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
-    ∀ n base size gen label kind purpose, x.Created n base size gen d label kind purpose →
-      (∃ c' dur ly, x.event n = some (.alloc c' base size gen d label kind purpose dur ly) ∧ x.DomainAt c' n d) →
-      0 < label → Hb x n i → x.ZeroAt i base gen size
+    ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
+      x.DomainAt e.ctx w d → Hb x w i → ∃ z, x.Zeroes z e.loc ∧ Hb x w z ∧ Hb x z i
 
 /-- Budgets: for every domain with a budget, the durations of any set of distinct events that contexts
     perform while in that domain, with no crash between them, add up to at most the budget (a crash

@@ -89,6 +89,7 @@ public import Core.Trusted.Proofs.AB.Agree.Memory
 public import Core.Trusted.Proofs.AB.Agree.Held
 public import Core.Trusted.Proofs.AB.Agree.NoLeak
 public import Core.Trusted.Proofs.AB.Agree.Crypto
+public import Core.Trusted.Proofs.AB.Agree.Erasure
 public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
 public import Core.Trusted.Proofs.Axiomatic.SecrecyRefutable
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutable

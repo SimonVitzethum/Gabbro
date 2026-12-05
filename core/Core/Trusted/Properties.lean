@@ -170,7 +170,8 @@ def Step.capEnded : Step → Option Cap
 /-- A race between steps `i` and `j`: two accesses of different contexts to one address, one of them a write
     and one not atomic, ordered by no happens-before; or a use of a cell and a later end of the same cell that
     does not happen after the use, so the end could overtake it; or a wrap into a cell and a later end of a cell
-    at that place that does not happen after the wrap. -/
+    at that place that does not happen after the wrap; or a write through a handle and a later erasure of its
+    cell that does not happen after the write. -/
 def StepRace (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
@@ -178,16 +179,21 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
   (∃ u e, (run[i]?).bind Step.capUsed = some u ∧ (run[j]?).bind Step.capEnded = some e ∧ u.loc = e.loc ∧
     u.gen = e.gen ∧ i < j ∧ ¬ StepHb run i j) ∨
   (∃ c key dest e, run[i]? = some (.wrap c key dest) ∧ (run[j]?).bind Step.capEnded = some e ∧ e.loc = dest ∧
-    i < j ∧ ¬ StepHb run i j)
+    i < j ∧ ¬ StepHb run i j) ∨
+  (∃ c v ev a d c' e, run[i]? = some (.access c v ev a d) ∧ ev.kind.writes = true ∧ run[j]? = some (.erase c' e) ∧
+    e.loc = v.loc ∧ e.gen = v.gen ∧ i < j ∧ ¬ StepHb run i j)
 
 /-- Race freedom in the C11 sense over the steps of the run, with every synchronisation of the run: locks,
     spawns, joins, hand-overs of handles, marks, questions, crashes and release-acquire accesses; and every end
-    of a cell happens after every earlier use of it, and a context ends only after every end of a cell it still
-    holds. -/
+    of a cell happens after every earlier use of it, a context ends only after every end of a cell it still
+    holds, and a context leaves its domain only after every erasure of a secret its domain wrote. -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ i j, ¬ StepRace steps i j) ∧
-  ∀ i f c cap e, steps[i]? = some (.endCtx c) → cap ∈ (init.after (steps.take i)).held c →
-    (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i
+  (∀ i f c cap e, steps[i]? = some (.endCtx c) → cap ∈ (init.after (steps.take i)).held c →
+    (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i) ∧
+  ∀ i c d' z cz e, steps[i]? = some (.switchDomain c d') → steps[z]? = some (.erase cz e) → z < i →
+    (∃ l, ((init.after (steps.take i)).dom c, l, e.loc, e.gen) ∈ (init.after (steps.take z)).secretWrites) →
+    StepHb steps z i
 
 /-- No cell reaches an outside party above its clearance: a handle granted to an outside party names a
     cell whose label the party may receive; and no outside party is started as a context of the program. -/
@@ -272,9 +278,10 @@ def SecretsErased (outside : Ctx → Bool) (s : State) (d : Domain) : Prop :=
   ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label →
     ∀ c l, (c, l) ∈ s.written → b ≤ l → l < b + cell.size → outside c = true
 
-/-- Erasure: when a context leaves its domain, the domain's secret allocations are erased. -/
+/-- Erasure: when a context leaves its domain, the domain's secret allocations are erased, and every secret
+    its domain wrote was erased through the cell it was written to. -/
 def erasureAt (outside : Ctx → Bool) (s : State) : Step → Prop
-  | .switchDomain c _ => SecretsErased outside s (s.dom c)
+  | .switchDomain c _ => SecretsErased outside s (s.dom c) ∧ ∀ w ∈ s.secretWrites, w.1 ≠ s.dom c
   | _ => True
 
 /-- Erasure in a run: every step satisfies `erasureAt` in the state before it. -/

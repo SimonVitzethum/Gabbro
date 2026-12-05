@@ -139,7 +139,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     exact hlk cap hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) hlive
   · rw [show a + 1 + (i - (a + 1)) = i by omega] at h2
     rw [← hgen] at h5
-    have hsh := hR.guar.raceFree.2 i f c cap e hri hcap h3 (h4.trans hloc.symm) (h5.trans hgn.symm) h2
+    have hsh := hR.guar.raceFree.2.1 i f c cap e hri hcap h3 (h4.trans hloc.symm) (h5.trans hgn.symm) h2
     refine ⟨f, ?_, stepHb_read hR hsh⟩
     have hfl : f < run.length := by omega
     have hget : run[f]? = some run[f] := List.getElem?_eq_getElem hfl
