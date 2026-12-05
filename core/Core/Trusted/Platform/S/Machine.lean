@@ -175,9 +175,11 @@ structure Os where
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
 
-/-- What a step of S shows: nothing, or a system call with its number, arguments, result and stores. -/
+/-- What a step of S shows: thread `k` executed the instruction at `rip`, a buffered store of thread `k`
+    reached memory, or thread `k` made a system call with its number, arguments, result and stores. -/
 inductive SEv where
-  | none
+  | exec (k rip : Nat)
+  | drain (k : Nat) (p : Pending)
   | call (k n : Nat) (args : List Nat) (r : Nat) (ps : List Pending)
 
 /-- One instruction of thread `t` in memory `m`, giving the thread after it and the stores it buffers;
@@ -214,10 +216,11 @@ inductive Exec (m : Bytes) (t : Thread) : SInstr → Thread → Bytes → Prop w
 inductive SStep (code : Nat → Option SInstr) (os : Os) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
       s.threads k = some t → t.done = false → code t.rip = some i → Exec s.mem t i t' m' →
-      SStep code os s .none ⟨fun j => if j = k then some t' else s.threads j, m'⟩
+      SStep code os s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m'⟩
   | drain {s : SState} {k : Nat} {t : Thread} {p : Pending} {rest : List Pending} :
       s.threads k = some t → t.buf = p :: rest →
-      SStep code os s .none ⟨fun j => if j = k then some { t with buf := rest } else s.threads j, p.apply s.mem⟩
+      SStep code os s (.drain k p)
+        ⟨fun j => if j = k then some { t with buf := rest } else s.threads j, p.apply s.mem⟩
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
       os.answer (t.reg .rax) t.args (t.view s.mem) r ps →

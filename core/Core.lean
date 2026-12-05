@@ -108,6 +108,8 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryWX
 public import Core.Trusted.Proofs.Ideal.IdealNonVacuous
 public import Core.Trusted.Goal
 public import Core.Trusted.Platform.S.Machine
+public import Core.Trusted.Platform.S.Trace
+public import Core.Trusted.Platform.S.Legs
 public import Core.Trusted.Textbook
 public import Core.Katalog.Rows.Mma.Zeilen
 public import Core.Katalog.Rows.Form
