@@ -1,0 +1,105 @@
+module
+
+public import Core.Trusted.Proofs.Ref.Satisfiable.Secret
+
+/-
+  Crash images can be kept with a recovery invariant that is not trivial: a context allocates a cell,
+  writes `5` into it, persists the cell, and the machine crashes; the program declares that after a crash the
+  word holds `5`. Every durable contents the crash may fall back to, in every order of the run's unordered
+  steps, satisfies it, and so does every contents a cache may have written back.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- A public write of `5`. -/
+def crashEv : Event :=
+  { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
+
+/-- Allocate a cell, write `5`, persist the cell, crash. -/
+def crashRun : Run :=
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false, .access 0 secretCap crashEv none 0, .persist 0 secretCap, .crash]
+
+/-- After a crash the word `1` holds `5`. -/
+def crashDecl : Decl := { trivialDecl with recover := fun img => img 1 == 5 }
+
+theorem crashRun_memorySafe : MemorySafe (State.empty fun _ => 0) crashRun := by
+  unfold MemorySafe crashRun
+  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), secretLayout_fits⟩
+    (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
+      rfl, fun _ => rfl⟩
+    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
+    (allSteps_step True.intro (allSteps_done _))))
+
+theorem crashRun_crypto : CryptoHygienic (State.empty fun _ => 0) crashRun := by
+  unfold CryptoHygienic crashRun
+  exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h; exact fun hk => by cases hk)
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
+
+theorem crashRun_faithful : Faithful (State.empty fun _ => 0) crashRun := by
+  unfold Faithful crashRun
+  exact allSteps_step True.intro (allSteps_step ⟨rfl, fun _ h => (by cases h), fun _ h => by cases h⟩
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
+
+theorem crashRun_typed : TypedRun (State.empty fun _ => 0) crashRun := by
+  unfold TypedRun crashRun
+  exact allSteps_step True.intro (allSteps_step (Exists.intro _ (And.intro rfl rfl))
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
+
+theorem crashRun_reads : ReadsFromRealRun (State.empty fun _ => 0) crashRun := by
+  unfold ReadsFromRealRun crashRun
+  exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h)
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
+
+/-- The contents the crash falls back to, with every value a cache may have written back, hold `5`. -/
+theorem crashRun_consistent : CrashConsistent crashDecl (State.empty fun _ => 0) crashRun := by
+  unfold CrashConsistent crashRun
+  refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step (fun img h => ?_) (allSteps_done _))))
+  show (img 1 == 5) = true
+  rcases h 1 with h1 | h1
+  · rw [h1]
+    rfl
+  · cases h1
+
+/-- Every durable contents the crash may fall back to holds `5`: the write is persisted after it in program
+    order, so the allocation's zero can no longer be the last durable value. -/
+theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRun := by
+  intro k hk img himg
+  have hctx : ∀ r ∈ crashRun, r.ctx = 0 := oneCtx_of_all rfl
+  have hk3 : k = 3 := by
+    rcases k with _ | _ | _ | _ | k
+    all_goals first | (cases hk; done) | rfl
+  subst hk3
+  have h5 : img 1 = 5 := by
+    rcases himg 1 with ⟨u, r, hu, _, hv, hlt, _, hno⟩ | ⟨_, hno⟩
+    · rcases u with _ | _ | _ | u
+      · exfalso
+        exact hno 1 ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩ (stepHb_of_oneCtx hctx (by omega) rfl) (by omega)
+          (Or.inr ⟨2, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩, stepHb_of_oneCtx hctx (by omega) rfl,
+            by omega, fun _ _ h1 h2 => by omega⟩)
+      · cases hu
+        exact hv.symm
+      · cases hu
+        exact False.elim hv
+      · omega
+    · exfalso
+      exact hno 0 ⟨_, rfl, Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _⟩⟩ (by omega)
+        (Or.inl ⟨_, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩)
+  show (img 1 == 5) = true
+  rw [h5]
+  rfl
+
+/-- The crash run keeps every guarantee of A. -/
+theorem crashRun_erfuellbar : ABundle crashDecl (State.empty fun _ => 0) crashRun := by
+  have hctx : ∀ r ∈ crashRun, r.ctx = 0 := oneCtx_of_all rfl
+  refine ⟨⟨crashRun_memorySafe, ?_, ?_, ?_, crashRun_crypto, ?_, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx,
+      budgetsMet_none, ?_, crashRun_consistent, crashRun_images, ?_,
+      boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h), crashRun_faithful, ?_⟩,
+    ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
+      crashRun_typed, ?_, ?_, ?_, ?_, crashRun_reads⟩, ?_, protocolsKept_none, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals first | exact True.intro | exact fun _ => rfl
+
+end Gabbro.Core.Ref

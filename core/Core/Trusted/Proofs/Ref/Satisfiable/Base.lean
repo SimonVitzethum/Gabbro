@@ -1,0 +1,251 @@
+module
+
+public import Core.Trusted.RunGuarantees
+public import Core.Trusted.Axiomatic.Reach
+public import Core.Trusted.Proofs.Ref.NonEmpty
+
+/-
+  Tools for the satisfiability of the guarantees of A on concrete runs: a run is checked step by step from the
+  left; a run of one context is race-free, since program order orders any two of its steps; a run whose cells
+  all have at most one word keeps its cells apart; and a run without a crash has no crash image to check.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- The whole bundle of guarantees the goal states of a run of A: every guarantee, its explicit forms of the
+    guarantees B states separately, declared releases, protocols and reach. -/
+def ABundle (decl : Decl) (init : State) (run : Run) : Prop :=
+  RunGuarantees decl init run ∧ RunGuaranteesExtra init run ∧ ReleasesDeclared decl init run ∧
+    Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run ∧ ReachKept decl init run
+
+theorem allSteps_done {P : State → Step → Prop} (s : State) : AllSteps s [] P := by
+  intro k st hk
+  cases hk
+
+theorem allSteps_step {P : State → Step → Prop} {s : State} {r : Step} {rs : Run}
+    (h0 : P s r) (h1 : AllSteps (r.apply s) rs P) : AllSteps s (r :: rs) P := by
+  intro k st hk
+  cases k with
+  | zero =>
+    have hr : r = st := Option.some.inj hk
+    subst hr
+    exact h0
+  | succ k => exact h1 k st hk
+
+theorem lt_of_getElem?_some {α : Type} {l : List α} {i : Nat} {a : α} (h : l[i]? = some a) : i < l.length := by
+  apply Nat.lt_of_not_le
+  intro hn
+  rw [List.getElem?_eq_none hn] at h
+  cases h
+
+theorem some_of_bind_some {α β : Type} {o : Option α} {f : α → Option β} {b : β} (h : o.bind f = some b) :
+    ∃ a, o = some a := by
+  cases ho : o with
+  | none =>
+    rw [ho] at h
+    cases h
+  | some a => exact ⟨a, rfl⟩
+
+/-- In a run of one context, program order orders every step before a later one. -/
+theorem stepHb_of_oneCtx {run : Run} {c : Ctx} (h : ∀ r ∈ run, r.ctx = c) {i j : Nat} {b : Step}
+    (hij : i < j) (hj : run[j]? = some b) : StepHb run i j := by
+  have hjl := lt_of_getElem?_some hj
+  have hil : i < run.length := Nat.lt_trans hij hjl
+  refine StepHb.po hij (List.getElem?_eq_getElem hil) hj ?_
+  rw [h _ (List.getElem_mem hil), h _ (List.mem_of_getElem? hj)]
+
+/-- A run of one context is race-free. -/
+theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ run, r.ctx = c) :
+    RaceFree init run := by
+  refine ⟨fun i j hr => ?_, fun i f c' cap e hi _ _ _ _ hfi => stepHb_of_oneCtx h hfi hi,
+    fun i c' d' z cz e hi _ hzi _ => stepHb_of_oneCtx h hzi hi⟩
+  rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
+    ⟨u, e, _, he, _, _, hij, hn⟩ | ⟨c', key, dest, e, _, he, _, hij, hn⟩ |
+    ⟨c', v, ev, a, d, c'', e, _, _, hj, _, _, hij, hn⟩
+  · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+    · exact hn1 (stepHb_of_oneCtx h hlt hj)
+    · subst heq
+      rw [hi] at hj
+      cases hj
+      exact hc.2.1 rfl
+    · exact hn2 (stepHb_of_oneCtx h hgt hi)
+  · rcases some_of_bind_some he with ⟨b, hb⟩
+    exact hn (stepHb_of_oneCtx h hij hb)
+  · rcases some_of_bind_some he with ⟨b, hb⟩
+    exact hn (stepHb_of_oneCtx h hij hb)
+  · exact hn (stepHb_of_oneCtx h hij hj)
+
+/-- The step creates a cell of at most one word, or creates none. -/
+def Step.smallCells : Step → Bool
+  | .alloc _ _ size .. => Nat.ble size 1
+  | _ => true
+
+theorem cells_small_step {s : State} {r : Step} (hr : r.smallCells = true)
+    (hs : ∀ b cell, s.cells b = some cell → cell.size ≤ 1) : ∀ b cell, (r.apply s).cells b = some cell → cell.size ≤ 1 := by
+  intro b cell hb
+  cases r with
+  | alloc c base size label kind purpose dur layout exec =>
+    simp only [Step.apply, upd] at hb
+    split at hb
+    · cases hb
+      exact Nat.le_of_ble_eq_true hr
+    · exact hs b cell hb
+  | free c via dur =>
+    simp only [Step.apply, upd] at hb
+    split at hb
+    · cases h : s.cells via.loc with
+      | none =>
+        rw [h] at hb
+        cases hb
+      | some x =>
+        rw [h] at hb
+        cases hb
+        exact hs _ x h
+    · exact hs b cell hb
+  | quarantine c via =>
+    simp only [Step.apply, upd] at hb
+    split at hb
+    · cases h : s.cells via.loc with
+      | none =>
+        rw [h] at hb
+        cases hb
+      | some x =>
+        rw [h] at hb
+        cases hb
+        exact hs _ x h
+    · exact hs b cell hb
+  | revoke c via =>
+    simp only [Step.apply, upd] at hb
+    split at hb
+    · cases h : s.cells via.loc with
+      | none =>
+        rw [h] at hb
+        cases hb
+      | some x =>
+        rw [h] at hb
+        cases hb
+        exact hs _ x h
+    · exact hs b cell hb
+  | _ => exact hs b cell hb
+
+theorem cells_small_after {s : State} {run : Run} (hr : run.all Step.smallCells = true)
+    (hs : ∀ b cell, s.cells b = some cell → cell.size ≤ 1) :
+    ∀ b cell, (s.after run).cells b = some cell → cell.size ≤ 1 := by
+  induction run generalizing s with
+  | nil => exact hs
+  | cons r rest ih =>
+    simp only [List.all_cons, Bool.and_eq_true] at hr
+    exact ih (s := r.apply s) hr.2 (cells_small_step hr.1 hs)
+
+/-- In a run whose cells have at most one word, distinct cells never overlap. -/
+theorem disjointRun_of_small {init : State} {run : Run} (hr : run.all Step.smallCells = true)
+    (hs : ∀ b cell, init.cells b = some cell → cell.size ≤ 1) : DisjointRun init run := by
+  intro n _ b b' cell cell' hb hb' hne _ _
+  have ht : (run.take n).all Step.smallCells = true :=
+    List.all_eq_true.mpr fun x hx => List.all_eq_true.mp hr x (List.mem_of_mem_take hx)
+  have h1 := cells_small_after ht hs b cell hb
+  have h2 := cells_small_after ht hs b' cell' hb'
+  rcases Nat.lt_or_gt_of_ne hne with h | h
+  · exact Or.inl (Nat.le_trans (Nat.add_le_add_left h1 b) (Nat.succ_le_of_lt h))
+  · exact Or.inr (Nat.le_trans (Nat.add_le_add_left h2 b') (Nat.succ_le_of_lt h))
+
+/-- A run without a crash has no crash image to check. -/
+theorem crashImages_of_noCrash {decl : Decl} {init : State} {run : Run} (h : ∀ k : Nat, run[k]? ≠ some Step.crash) :
+    CrashImages decl init run := fun k hk => absurd hk (h k)
+
+/-- A run without a lock acquisition keeps every lock exclusive. -/
+theorem lockExclusive_of_noAcquire {run : Run} (h : ∀ (k : Nat) c l r, run[k]? ≠ some (Step.lockAcquire c l r)) :
+    LockExclusiveRun run := fun i _ c _ l r _ _ hi _ => absurd hi (h i c l r)
+
+/-- Without a declared protocol every run keeps its protocols. -/
+theorem protocolsKept_none {run : Run} : Gabbro.Core.Axiomatic.ProtocolsKept (fun _ => none) run := by
+  intro _ _ _ h
+  cases h
+
+/-- The step is a crash. -/
+def Step.isCrash : Step → Bool
+  | .crash => true
+  | _ => false
+
+theorem noCrash_of_all {run : Run} (h : (run.all fun r => !r.isCrash) = true) : ∀ k : Nat, run[k]? ≠ some Step.crash := by
+  intro k hk
+  have hc := List.all_eq_true.mp h _ (List.mem_of_getElem? hk)
+  cases hc
+
+theorem oneCtx_of_all {run : Run} {c : Ctx} (h : (run.all fun r => r.ctx == c) = true) : ∀ r ∈ run, r.ctx = c :=
+  fun r hr => Nat.eq_of_beq_eq_true (List.all_eq_true.mp h r hr)
+
+/-- A step adds at most its duration to the elapsed time of a domain. -/
+theorem elapsed_step (s : State) (r : Step) (d : Domain) : (r.apply s).elapsed d ≤ s.elapsed d + r.dur := by
+  cases r with
+  | tick c dur =>
+    show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur)) d ≤ s.elapsed d + dur
+    simp only [upd]
+    split
+    · next h =>
+      subst h
+      exact Nat.le_refl _
+    · exact Nat.le_add_right _ _
+  | _ => exact Nat.le_add_right _ _
+
+theorem elapsed_after (s : State) (run : Run) (d : Domain) :
+    (s.after run).elapsed d ≤ s.elapsed d + (run.map Step.dur).sum := by
+  induction run generalizing s with
+  | nil => exact Nat.le_add_right _ _
+  | cons r rest ih =>
+    have h1 := ih (r.apply s)
+    have h2 := elapsed_step s r d
+    simp only [List.map_cons, List.sum_cons]
+    exact Nat.le_trans h1 (by omega)
+
+theorem sum_take_le (run : Run) (k : Nat) : ((run.take k).map Step.dur).sum ≤ (run.map Step.dur).sum := by
+  have h := congrArg (fun l : Run => (l.map Step.dur).sum) (List.take_append_drop k run)
+  simp only [List.map_append, List.sum_append] at h
+  omega
+
+theorem after_take_succ {init : State} {run : Run} {k : Nat} {st : Step} (hk : run[k]? = some st) :
+    st.apply (init.after (run.take k)) = init.after (run.take (k + 1)) := by
+  rw [List.take_succ, hk]
+  simp only [State.after, Option.toList, List.foldl_append, List.foldl_cons, List.foldl_nil]
+
+/-- A run whose ticks add up to at most every declared budget meets its budgets. -/
+theorem budgetsMet_of_total {budget : Domain → Option Nat} {init : State} {run : Run}
+    (h0 : ∀ d, init.elapsed d = 0) (hb : ∀ d b, budget d = some b → (run.map Step.dur).sum ≤ b) :
+    BudgetsMet budget init run := by
+  intro d b hd j k _ _
+  have h1 := elapsed_after init (run.take k) d
+  have h2 := sum_take_le run k
+  have h3 := hb d b hd
+  rw [h0 d] at h1
+  omega
+
+/-- Without memory limits, a run whose ticks add up to at most every declared hold limit meets its bounds. -/
+theorem boundsMet_of_total {decl : Decl} {init : State} {run : Run} (hm : ∀ d, decl.memLimit d = none)
+    (h0 : ∀ d, init.elapsed d = 0) (hh : ∀ l lim, decl.holdLimit l = some lim → (run.map Step.dur).sum ≤ lim) :
+    BoundsMet decl init run := by
+  intro k st hk
+  refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_⟩
+  · rw [hm d] at hd
+    cases hd
+  · rw [after_take_succ hk]
+    have h1 := elapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).dom c)
+    have h1' := elapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).acquiredDom l)
+    have h2 := sum_take_le run (k + 1)
+    have h3 := hh l lim hl
+    rw [h0] at h1 h1'
+    exact ⟨by omega, by omega⟩
+
+/-- The step takes a lock. -/
+def Step.isLockAcquire : Step → Bool
+  | .lockAcquire .. => true
+  | _ => false
+
+theorem noAcquire_of_all {run : Run} (h : (run.all fun r => !r.isLockAcquire) = true) :
+    ∀ (k : Nat) c l r, run[k]? ≠ some (Step.lockAcquire c l r) := by
+  intro k c l r hk
+  have hc := List.all_eq_true.mp h _ (List.mem_of_getElem? hk)
+  cases hc
+
+end Gabbro.Core.Ref

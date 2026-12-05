@@ -1,0 +1,57 @@
+module
+
+public import Core.Trusted.Proofs.Ref.Satisfiable.Base
+
+/-
+  Locks with ranks, hold limits and budgets can be kept together: a context takes two locks in rank order,
+  lets time pass while it holds both, releases them, and takes the first again at the rank it keeps; with a
+  hold limit and a budget of two on every lock and domain, the run keeps every guarantee of A.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- Two nested locks taken in rank order, time passing while both are held, both released, and the first one
+    taken again at its rank. -/
+def lockRun : Run :=
+  [.lockAcquire 0 1 1, .lockAcquire 0 2 2, .tick 0 2, .lockRelease 0 2, .lockRelease 0 1,
+   .lockAcquire 0 1 1, .lockRelease 0 1]
+
+/-- A hold limit and a budget of two everywhere. -/
+def lockDecl : Decl := { trivialDecl with holdLimit := fun _ => some 2, budget := fun _ => some 2 }
+
+theorem lockRun_exclusive : LockExclusiveRun lockRun := by
+  intro i j c c' l r r' hij hi hj
+  rcases i with _ | _ | _ | _ | _ | _ | _ | i <;> rcases j with _ | _ | _ | _ | _ | _ | _ | j <;>
+    first
+    | omega
+    | (cases hi; done)
+    | (cases hj; done)
+    | (cases hi; cases hj; done)
+    | (cases hi; cases hj; exact Or.inl ⟨4, by omega, by omega, rfl⟩)
+
+theorem lockRun_discipline : LockDiscipline (State.empty fun _ => 0) lockRun := by
+  refine allSteps_step ?_ (allSteps_step ?_ (allSteps_step True.intro (allSteps_step (Exists.intro 2 rfl)
+    (allSteps_step (Exists.intro 1 rfl) (allSteps_step ?_ (allSteps_step (Exists.intro 1 rfl) (allSteps_done _)))))))
+  all_goals
+    refine And.intro (fun l' r' h => ?_) (And.intro rfl (fun r h => ?_)) <;>
+      simp only [Step.apply, State.empty, State.charge, upd] at h <;> (repeat' split at h) <;>
+      first
+      | omega
+      | (cases h <;> omega)
+      | (rename_i hh; cases hh)
+
+/-- The lock run keeps every guarantee of A. -/
+theorem lockRun_erfuellbar : ABundle lockDecl (State.empty fun _ => 0) lockRun := by
+  have hctx : ∀ r ∈ lockRun, r.ctx = 0 := oneCtx_of_all rfl
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, lockRun_discipline, ?_, ?_, ?_, raceFree_of_oneCtx hctx,
+      budgetsMet_of_total (fun _ => rfl) (fun _ _ h => by cases h; exact Nat.le_refl _), ?_, ?_,
+      crashImages_of_noCrash (noCrash_of_all rfl), ?_,
+      boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h; exact Nat.le_refl _), ?_, ?_⟩,
+    ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockRun_exclusive, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_,
+    protocolsKept_none, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals exact True.intro
+
+end Gabbro.Core.Ref

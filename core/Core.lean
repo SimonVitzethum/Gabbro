@@ -18,6 +18,12 @@ public import Core.Trusted.Properties
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.NonEmpty
 public import Core.Trusted.Proofs.Ref.NonEmpty2
+public import Core.Trusted.Proofs.Ref.Satisfiable.Base
+public import Core.Trusted.Proofs.Ref.Satisfiable.Lock
+public import Core.Trusted.Proofs.Ref.Satisfiable.Secret
+public import Core.Trusted.Proofs.Ref.Satisfiable.Crash
+public import Core.Trusted.Proofs.Ref.Satisfiable.Cells
+public import Core.Trusted.Proofs.Ref.Satisfiable.All
 public import Core.Trusted.Proofs.Ref.Refutable.RefutableaMemorySafe
 public import Core.Trusted.Proofs.Ref.Refutable.RefutableaToctou
 public import Core.Trusted.Proofs.Ref.Refutable.RefutableaLeak
