@@ -119,8 +119,7 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hi, hj, hq⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hi, hj⟩)))))))
-  · intro i h
-    exact absurd (ofList_hb_lt hsw i i h) (Nat.lt_irrefl i)
+  · exact ofList_hb_lt hsw
 
 /-- An event-list run meets every budget once the list length times the per-event duration
     bound fits: every indexed event lies below the length, and every charged duration is

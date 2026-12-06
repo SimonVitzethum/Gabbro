@@ -124,7 +124,6 @@ theorem occursWf : occursX.WellFormed := by
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hrel, hacq, hq⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hrel, e, hacq⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hrel, hacq⟩)))))))
-  · intro i h
-    exact (Nat.lt_irrefl i) (occursHbForward i i h)
+  · exact occursHbForward
 
 end Gabbro.Core.Axiomatic

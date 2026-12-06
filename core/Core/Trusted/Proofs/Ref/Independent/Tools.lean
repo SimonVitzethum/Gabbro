@@ -93,7 +93,8 @@ theorem safe_of_get {run : Run} (h : run.all Step.raceSafe = true) {k : Nat} {st
 /-- A run of atomic accesses that ends no cell, wraps nothing, erases nothing, ends no context and changes no
     domain is race-free, however its contexts interleave. -/
 theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe = true) : RaceFree init run := by
-  refine ⟨fun i j hr => ?_, fun i _ c _ _ hi _ _ _ _ _ => ?_, fun i c _ _ _ _ hi _ _ _ => ?_⟩
+  refine ⟨fun i j hr => ?_, fun i _ c _ _ hi _ _ _ _ _ => ?_, fun i c _ _ _ _ hi _ _ _ => ?_,
+    fun _ z _ _ _ _ _ _ _ _ _ hz _ _ _ _ => ?_⟩
   · rcases hr with ⟨_, _, e1, _, _, _, _, e2, _, _, hi, hj, _, ha, _, _⟩ | ⟨_, e, _, he, _⟩ |
       ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩
     · have h1 : e1.order.atomic = true := safe_of_get h hi
@@ -114,6 +115,8 @@ theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe
   · have hs := safe_of_get h hi
     cases hs
   · have hs := safe_of_get h hi
+    cases hs
+  · have hs := safe_of_get h hz
     cases hs
 
 end Gabbro.Core.Ref

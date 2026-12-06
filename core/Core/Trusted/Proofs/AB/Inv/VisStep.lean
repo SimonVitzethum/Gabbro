@@ -61,12 +61,13 @@ theorem apply_durRegion {s : State} {r : Step} : (Step.apply s r).durRegion = s.
 /-- A step keeps the label of the cell A records at `b`, but the creation of a cell there, which records its
     label, as the event it reads as says. -/
 theorem labels_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
-    ((Step.apply s r).cells b).map Cell.label =
-      if allocAt b (some (readStep s evs r)) = true then allocLabel (some (readStep s evs r))
-      else (s.cells b).map Cell.label := by
+    ((Step.apply s r).cells b).map cellKey =
+      if allocAt b (some (readStep s evs r)) = true then allocKey (some (readStep s evs r))
+      else (s.cells b).map cellKey := by
   cases r with
   | alloc c base size label kind purpose dur layout exec =>
-    show ((upd s.cells base _) b).map Cell.label = if decide (base = b) = true then some label else _
+    show ((upd s.cells base _) b).map cellKey =
+      if decide (base = b) = true then some (label, s.dom c, toCellKind kind exec) else _
     unfold upd
     by_cases hb : b = base
     · subst hb
@@ -74,47 +75,67 @@ theorem labels_step (s : State) (evs : List Ev) (r : Step) (b : Nat) :
       rfl
     · rw [if_neg hb, if_neg (fun h => hb (decide_eq_true_iff.mp h).symm)]
   | free c via d =>
-    show ((upd s.cells via.loc _) b).map Cell.label = (s.cells b).map Cell.label
+    show ((upd s.cells via.loc _) b).map cellKey = (s.cells b).map cellKey
     unfold upd
     split
     · next h => subst h; cases s.cells via.loc <;> rfl
     · rfl
   | quarantine c via =>
-    show ((upd s.cells via.loc _) b).map Cell.label = (s.cells b).map Cell.label
+    show ((upd s.cells via.loc _) b).map cellKey = (s.cells b).map cellKey
     unfold upd
     split
     · next h => subst h; cases s.cells via.loc <;> rfl
     · rfl
   | revoke c via =>
-    show ((upd s.cells via.loc _) b).map Cell.label = (s.cells b).map Cell.label
+    show ((upd s.cells via.loc _) b).map cellKey = (s.cells b).map cellKey
     unfold upd
     split
     · next h => subst h; cases s.cells via.loc <;> rfl
     · rfl
   | crash =>
-    show ((s.cells b).map fun cell => { cell with state := .freed }).map Cell.label = (s.cells b).map Cell.label
+    show ((s.cells b).map fun cell => { cell with state := .freed }).map cellKey = (s.cells b).map cellKey
     cases s.cells b <;> rfl
   | _ => rfl
+
+/-- Two kinds of A read as the same kind of B exactly when they agree, and, for data, agree in
+    executability. -/
+theorem toCellKind_eq_iff (k k' : Kind) (e e' : Bool) :
+    toCellKind k e = toCellKind k' e' ↔ k = k' ∧ (k' = .data → e = e') := by
+  cases k <;> cases k' <;> cases e <;> cases e' <;> decide
+
+/-- B's comparison of label, owner and kind is A's `Cell.keepsFor`. -/
+theorem keyFlowsInto_cellKey (cell : Cell) (owner : Domain) (label : Label) (kind : Kind) (exec : Bool) :
+    keyFlowsInto (some (cellKey cell)) (some (label, owner, toCellKind kind exec)) =
+      cell.keepsFor owner label kind exec := by
+  show (decide (Flows cell.label label) &&
+      decide ((cell.owner, toCellKind cell.kind cell.exec) = (owner, toCellKind kind exec))) =
+    (decide (Flows cell.label label) && decide (cell.owner = owner) && decide (cell.kind = kind) &&
+      decide (kind = .data → cell.exec = exec))
+  rw [Bool.and_assoc, Bool.and_assoc]
+  congr 1
+  apply Bool.eq_iff_iff.mpr
+  simp only [Bool.and_eq_true, decide_eq_true_eq, Prod.mk.injEq, toCellKind_eq_iff]
 
 /-- The reading counts the creation of a cell as the durable cell created again exactly when A keeps its
     contents. -/
 theorem keepsIn_alloc {s : State} {evs : List Ev}
-    (hl : ∀ b, (s.cells b).map Cell.label = lastLabelAt evs b evs.length)
+    (hl : ∀ b, (s.cells b).map cellKey = lastKeyAt evs b evs.length)
     (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
     (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
     keepsIn s.durRegion (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)])
-      evs.length = s.keeps base size label := by
+      evs.length = s.keeps c base size label kind exec := by
   unfold State.keeps
   rcases hd : s.durRegion with _ | ⟨b, n⟩
   · rfl
   · show (allocAt b (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)])[evs.length]? &&
         decide (allocExtent (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)])[evs.length]? =
           some n) &&
-        flowsInto (lastLabelAt (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)]) b
+        keyFlowsInto (lastKeyAt (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)]) b
           evs.length)
-          (allocLabel (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)])[evs.length]?)) = _
-    rw [get_snoc_eq, lastLabelAt_snoc (Nat.le_refl _), ← hl b]
-    show (decide (base = b) && decide (some size = some n) && flowsInto ((s.cells b).map Cell.label) (some label)) = _
+          (allocKey (evs ++ [readStep s evs (.alloc c base size label kind purpose dur layout exec)])[evs.length]?)) = _
+    rw [get_snoc_eq, lastKeyAt_snoc (Nat.le_refl _), ← hl b]
+    show (decide (base = b) && decide (some size = some n) &&
+      keyFlowsInto ((s.cells b).map cellKey) (some (label, s.dom c, toCellKind kind exec))) = _
     by_cases hb : base = b
     · subst hb
       cases hc : s.cells base with
@@ -122,8 +143,10 @@ theorem keepsIn_alloc {s : State} {evs : List Ev}
         show (decide (base = base) && decide (some size = some n) && false) = false
         rw [Bool.and_false]
       | some cell =>
-        show (decide (base = base) && decide (some size = some n) && decide (Flows cell.label label)) =
-          (decide (base = base) && decide (size = n) && decide (Flows cell.label label))
+        show (decide (base = base) && decide (some size = some n) &&
+          keyFlowsInto (some (cellKey cell)) (some (label, s.dom c, toCellKind kind exec))) =
+          (decide (base = base) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec)
+        rw [keyFlowsInto_cellKey]
         by_cases hsn : size = n
         · rw [decide_eq_true (congrArg some hsn), decide_eq_true hsn]
         · rw [decide_eq_false (fun h => hsn (Option.some.inj h)), decide_eq_false hsn]
@@ -131,7 +154,7 @@ theorem keepsIn_alloc {s : State} {evs : List Ev}
       cases s.cells base with
       | none => rfl
       | some cell =>
-        show false = (decide (base = b) && decide (size = n) && decide (Flows cell.label label))
+        show false = (decide (base = b) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec)
         rw [decide_eq_false hb, Bool.false_and, Bool.false_and]
 
 /-- The word and durable contents of `l` after a step of A follow the updates of the events read so far. -/
@@ -174,13 +197,13 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
           rfl
   | alloc c base size label kind purpose dur layout exec =>
     have hk := keepsIn_alloc hv.labels c base size label kind purpose dur layout exec
-    cases hkeep : s.keeps base size label with
+    cases hkeep : s.keeps c base size label kind exec with
     | true =>
       rw [hkeep] at hk
       refine vis_keep hv hcov ?_ ?_ (Or.inr hk) rfl rfl
-      · show (if s.keeps base size label = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = s.word l
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = s.word l
         rw [hkeep, if_neg (fun h => Bool.noConfusion h.1)]
-      · show (if s.keeps base size label = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
         rw [hkeep, if_neg (fun h => Bool.noConfusion h.1)]
     | false =>
     rw [hkeep] at hk
@@ -191,9 +214,9 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         rw [decide_eq_true hin.1, decide_eq_true hin.2]
         rfl
       refine vis_zero ?_ ?_ (by show setsIn _ l _ = true; unfold setsIn; rw [hz]; rfl) hz ?_ hk
-      · show (if s.keeps base size label = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = 0
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = 0
         rw [if_pos ⟨hkeep, hin⟩]
-      · show (if s.keeps base size label = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = 0
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = 0
         rw [if_pos ⟨hkeep, hin⟩]
       · show valueIn (evs ++ [_]) (some evs.length) = 0
         simp only [valueIn, get_snoc_eq] <;> rfl
@@ -203,9 +226,9 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
         rw [decide_range]
         exact decide_eq_false hin
       refine vis_keep hv hcov ?_ ?_ (Or.inl (by show setsIn _ l _ = false; unfold setsIn; rw [hz]; rfl)) rfl rfl
-      · show (if s.keeps base size label = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = s.word l
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = s.word l
         rw [if_neg (fun h => hin h.2)]
-      · show (if s.keeps base size label = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
         rw [if_neg (fun h => hin h.2)]
   | erase c via =>
     have hs := hcell c via (Or.inl rfl)
@@ -315,7 +338,7 @@ theorem visInv_step {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) (
     exact (visInv_point r hv hcov hcell l).1
   · rw [apply_durRegion]
     exact (visInv_point r hv hcov hcell l).2
-  · rw [length_snoc, lastLabelAt_last, ← hv.labels b]
+  · rw [length_snoc, lastKeyAt_last, ← hv.labels b]
     exact labels_step s evs r b
 
 /-- A step of A keeps `CovInv`. -/

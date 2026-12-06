@@ -151,8 +151,7 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hi, hj, hq⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hi, hj⟩)))))))
-  · intro i h
-    have hlt := hb_forward_of (ofList_po_forward evs dom0) hsw h
-    omega
+  · intro i j h
+    exact hb_forward_of (ofList_po_forward evs dom0) hsw h
 
 end Gabbro.Core.Axiomatic

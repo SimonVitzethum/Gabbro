@@ -48,7 +48,7 @@ theorem emptyEx_wf : emptyEx.WellFormed := by
   · intro i j e1 e2 hne h1; exact (emptyEx_event_none h1).elim
   · intro i j e1 e2 h; exact h.elim
   · intro i j h; exact h.elim
-  · intro i; exact emptyEx_noHb i i
+  · intro i j h; exact (emptyEx_noHb i j h).elim
 
 
 def oneAccess : Execution :=
@@ -103,7 +103,7 @@ theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ S
       by_cases hi : i = 0 <;> by_cases hj : j = 0 <;> simp_all [oneAccess]
     · intro i j e1 e2 h; exact h.elim
     · intro i j h; exact h.elim
-    · intro i; exact oneAccess_noHb i i
+    · intro i j h; exact (oneAccess_noHb i j h).elim
   · intro h
     obtain ⟨_, n, size, owner, label, kind, purpose, hc, _⟩ :=
       h 0 ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero

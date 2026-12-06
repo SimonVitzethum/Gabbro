@@ -36,27 +36,27 @@ def faultsIn (tr : STrace) : Nat :=
     | .fault a _ => some (a / 8)
     | _ => none).eraseDups.length
 
-/-- What context `c` sent and received, in order: outputs (channel, question, payload) and inputs
-    (question, answer). -/
-def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat × Nat) :=
+/-- What context `c` sent and received, in order: outputs (channel, question, payload, and the memory sent with
+    it) and inputs (question, answer). -/
+def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (s, SEv.call k n args r _) =>
       if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then
         match img.io.output n args, img.io.input n args with
-        | some (ch, q, v), _ => some (true, ch, q, v)
-        | none, some q => some (false, 0, q, r)
+        | some (ch, q, v), _ => some (true, ch, q, v, sentBytes img s k n args)
+        | none, some q => some (false, 0, q, r, [])
         | none, none => none
       else none
     | _ => none
 
 /-- Everything the contexts sent and received, in order, each with its context: what the system calls of the
-    trace exchanged with the outside. -/
-def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat × Nat) :=
+    trace exchanged with the outside, the memory sent with an output included. -/
+def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (s, SEv.call k n args r _) => match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
       | some c => match img.io.output n args, img.io.input n args with
-        | some (ch, q, v), _ => some (c, true, ch, q, v)
-        | none, some q => some (c, false, 0, q, r)
+        | some (ch, q, v), _ => some (c, true, ch, q, v, sentBytes img s k n args)
+        | none, some q => some (c, false, 0, q, r, [])
         | none, none => none
       | none => none
     | _ => none
@@ -157,20 +157,21 @@ def PeerDone (imgs : Nat → SImage) (w : List SLink) (trs : Nat → STrace) (k 
     ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = k ∧ e.2.1 = q ∧
       ∀ t' th', ((trs e.2.2.1).getLast?.map fun p => p.1.threads t') = some (some th') → th'.done = true
 
-/-- The system kept on S: when the links go up from lower to higher programs and every link is declared
-    dually, in every system run without a crash, the messages over every link walk its session as each end
-    sees them, and a thread of a program that has not exited advances again in an extension of the system run
-    without a crash that keeps every delivery, unless it waits on a link whose peer is done. -/
+/-- The system kept on S: when every link is declared dually, in every system run without a crash, the messages
+    over every link walk its session as each end sees them (as in A and B, whatever the order of the links);
+    and when moreover the links go up from lower to higher programs, a thread of a program that has not exited
+    advances again in an extension of the system run without a crash that keeps every delivery, unless it
+    waits on a link whose peer is done. -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
-  (∀ l ∈ w, l.a < l.b ∧ DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
+  (∀ l ∈ w, DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
     (∀ k (i : Nat) (s : SState), k < n → (trs k)[i]? ≠ some (s, SEv.crash)) →
     (∀ l ∈ w, ∀ e ∈ l.ends, ∀ q side ts, (imgs e.1).decl.session e.2.1 = some (q, side, ts) →
       sessionWalk ts 0 (endViewS imgs trs dlv e side) = true) ∧
-    ∀ k t th, k < n → ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) → th.done = false →
+    ((∀ l ∈ w, l.a < l.b) → ∀ k t th, k < n → ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) → th.done = false →
       PeerDone imgs w trs k t ∨
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
-        ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (trs' k) i t
+        ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (trs' k) i t)
 
 end Gabbro.Core.S

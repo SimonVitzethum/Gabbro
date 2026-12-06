@@ -45,7 +45,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
      cryptoHygiene := agree_cryptoHygiene hR
      erasure := agree_erasure hR
      budgetsMet := agree_budgetsMet hR
-     required := agree_required hR.guar.required
+     required := agree_required hR hR.guar.required
      crashConsistent := agree_crashConsistent hR
      lockExclusive := reading_lockExclusive hR.guar.lockDiscipline dom
      readsFrom := reading_readsFrom hR.origin hR.guar.memorySafe hR.hb },

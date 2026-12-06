@@ -23,28 +23,47 @@ def SInstr.reloc (off : Nat) : SInstr → SInstr
   | .jcc cc t => .jcc cc (t + off)
   | i => i
 
-/-- The rules of the translation to S over the forms `Form` of the language. -/
-structure Rules (Form : Type) where
-  /-- The forms of a program text, in order. -/
-  forms : String → List Form
-  /-- The template of a form: its instructions with their marks, jump targets counted from its start. -/
-  template : Form → List (SInstr × Option SOp)
-  /-- The context of the program whose threads start at each address of its code. -/
-  entryCtx : String → Nat → Option Nat
+/-- The rules of the translation to S over the forms of the language: pieces of the program text. -/
+structure Rules where
+  /-- The forms of a program text, in order: pieces of the text, which together make it up (`Rules.Splits`). -/
+  forms : String → List String
+  /-- The template of a form: its instructions with their marks, jump targets counted from its start. A form
+      is translated by its own text alone, the same in every program. -/
+  template : String → List (SInstr × Option SOp)
+
+/-- The forms of the rules make up the program text `p`, one after the other: every piece of code comes from a
+    piece of the text, and the line a form begins at is a line of the text. -/
+def Rules.Splits (R : Rules) (p : String) : Prop := String.join (R.forms p) = p
 
 /-- The templates of a list of forms laid one after the other from `off`, each moved by its offset. -/
-def layout {Form : Type} (template : Form → List (SInstr × Option SOp)) : Nat → List Form → List (SInstr × Option SOp)
+def layout (template : String → List (SInstr × Option SOp)) : Nat → List String → List (SInstr × Option SOp)
   | _, [] => []
   | off, f :: rest =>
     (template f).map (fun p => (p.1.reloc off, p.2)) ++ layout template (off + (template f).length) rest
 
 /-- The code the rules produce from a program text, starting at address `0`. -/
-def Rules.code {Form : Type} (R : Rules Form) (p : String) : List (SInstr × Option SOp) :=
+def Rules.code (R : Rules) (p : String) : List (SInstr × Option SOp) :=
   layout R.template 0 (R.forms p)
+
+/-- Each form of the text from the line `line` and the address `off` on, with the line it begins at and the
+    address its code begins at. -/
+def formStarts (template : String → List (SInstr × Option SOp)) : Nat → Nat → List String → List (Nat × Nat)
+  | _, _, [] => []
+  | line, off, f :: rest => (line, off) ::
+      formStarts template (line + (f.toList.filter (· == '\n')).length) (off + (template f).length) rest
+
+/-- The context whose threads start at the address `a` of the code of `p`, under the entries `entries` the
+    text declares (context, line): context `0` at address `0`, where the first thread of every start begins,
+    and a declared context at the address of the code of the first form that begins at its line. The rules
+    choose the code, never which context it belongs to. -/
+def Rules.ctxOf (R : Rules) (p : String) (entries : List (Nat × Nat)) (a : Nat) : Option Nat :=
+  if a = 0 then some 0 else
+    (entries.find? fun e => ((formStarts R.template 0 0 (R.forms p)).find? fun f => f.1 == e.2).map Prod.snd ==
+      some a).map Prod.fst
 
 /-- The image of a program text under the rules, with the declarations `d` and the classification of system
     calls `io` the trusted base read from it. -/
-def Rules.image {Form : Type} (R : Rules Form) (p : String) (d : SDecl) (io : SysIO) : SImage where
+def Rules.image (R : Rules) (p : String) (d : SDecl) (io : SysIO) : SImage where
   code a := ((R.code p)[a]?).map Prod.fst
   ann a := ((R.code p)[a]?).bind Prod.snd
   decl := d
@@ -69,9 +88,9 @@ def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
     contract and every hardware its selected rows admit (`hwOk`), the code the rules produce keeps every
     statement; and accepted programs linked into a system keep progress. It is a statement about that code
     alone and names neither machine A nor machine B. -/
-def SGoal {Form : Type} (R : Rules Form) (declOf : String → SDecl) (contractOf : String → OsContract)
+def SGoal (R : Rules) (declOf : String → SDecl) (contractOf : String → OsContract)
     (accepts : String → Prop) (hwOk : String → SHw → Prop) : Prop :=
-  (∀ p, accepts p → ∀ hw, hwOk p hw → ImageKept (R.image p (declOf p) (contractOf p).io) (contractOf p) hw) ∧
+  (∀ p, accepts p → R.Splits p ∧ ∀ hw, hwOk p hw → ImageKept (R.image p (declOf p) (contractOf p).io) (contractOf p) hw) ∧
   ∀ (ps : List String) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink), (∀ p ∈ ps, accepts p) →
     (∀ k, k < ps.length → hwOk (ps.getD k "") (hws k) ∧ OsOk (contractOf (ps.getD k "")) (oss k)) →
     SystemKept (fun k => R.image (ps.getD k "") (declOf (ps.getD k "")) (contractOf (ps.getD k "")).io) oss hws

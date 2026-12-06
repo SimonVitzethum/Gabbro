@@ -122,7 +122,7 @@ def ReachKept : Prop :=
   ∀ i k c chs qs, tr.thread i = some k → tr.ctx img i k = some c → img.decl.reach c = some (chs, qs) →
     (∀ ch q v, tr.output img i k ch q v → ch ∈ chs) ∧
     (∀ q l r, tr.input img i k q l r → q ∈ qs) ∧
-    (∀ to base keep, tr.op img i = some (.give to base keep) → img.decl.outside to = false) ∧
+    (∀ to base keep w, tr.op img i = some (.give to base keep w) → img.decl.outside to = false) ∧
     (∀ t c', tr.starts i t → tr.ctx img (i + 1) t = some c' → ∃ chs' qs', img.decl.reach c' = some (chs', qs') ∧
       (∀ ch ∈ chs', ch ∈ chs) ∧ ∀ q ∈ qs', q ∈ qs)
 
@@ -145,10 +145,13 @@ def StoresWithinLabel : Prop :=
     base ≤ a.addr → a.addr + 8 ≤ base + size → LiveAt tr img c i → LFlows (tr.writeLabel img i) label
 
 /-- Domain changes on S are declared, as A's and B's `SwitchesDeclared`: a thread enters a domain only where the
-    text lets its current domain go. -/
+    text lets its current domain go, and a thread starts a thread only of a context whose starting domain the
+    text lets the starting thread's current domain go to (as a spawn into a domain in A and B). -/
 def SwitchesDeclared : Prop :=
-  ∀ i k d, tr.thread i = some k → tr.op img i = some (.switchDomain d) → ∀ d0, DomainAt tr img k i d0 →
-    img.decl.switches d0 d = true
+  (∀ i k d, tr.thread i = some k → tr.op img i = some (.switchDomain d) → ∀ d0, DomainAt tr img k i d0 →
+    img.decl.switches d0 d = true) ∧
+  ∀ i k t c d0, tr.thread i = some k → tr.starts i t → tr.ctx img (i + 1) t = some c → DomainAt tr img k i d0 →
+    img.decl.switches d0 (img.decl.domain0 c) = true
 
 /-- Every question is asked once per start, every context started once per start, and the context of the
     first thread never started by a system call. -/

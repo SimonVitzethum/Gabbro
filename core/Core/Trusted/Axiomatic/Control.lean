@@ -96,8 +96,9 @@ def Execution.DurableImage (x : Execution) (k : Nat) (img : Nat → Nat) : Prop 
 def CrashConsistent (x : Execution) (recover : (Nat → Nat) → Bool) : Prop :=
   ∀ k, x.event k = some .crash → ∀ img, x.DurableImage k img → recover img = true
 
-/-- Order obligations: every required point was marked before the requirement. -/
+/-- Order obligations: every required point was marked before the requirement, in the same start (a crash
+    forgets every point reached, as in A). -/
 def Required (x : Execution) : Prop :=
-  ∀ i c p, x.event i = some (.require c p) → ∃ j c', x.event j = some (.mark c' p) ∧ Hb x j i
+  ∀ i c p, x.event i = some (.require c p) → ∃ j c', x.event j = some (.mark c' p) ∧ Hb x j i ∧ ¬ x.CrashBetween j i
 
 end Gabbro.Core.Axiomatic

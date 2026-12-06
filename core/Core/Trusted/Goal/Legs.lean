@@ -31,7 +31,9 @@ public import Core.Trusted.Runs.OnS
   not computed). The declarations, starting domains, releases and selected rows of the catalogue are read
   from the program text by the trusted base (`DeclText`), and every accepted program declares only in the
   listed forms. The text also fixes what the outside cannot choose: the label of every answer, the durable region
-  (a crash ends every cell and handle in A, B and S; the durable cell created again keeps its contents) and the
+  (a crash ends every cell and handle in A, B and S; the durable cell created again by the same domain, of the
+  same kind and with a label the old one flows into, keeps its contents), the code each context begins with
+  on S (`declare entry C L`) and the
   domain changes the program may make (a switch clears every register). The language runs on both base machines itself: machine A executes the code operationally,
   machine B executes the same code as a set of event graphs, without A. Every leg is stated twice, once
   over A and once over B, so that an error in either machine shows against the other. The goal says, for every accepted
@@ -94,7 +96,7 @@ structure CodeModel where
   /-- The site of the text that each code address performs, if any (`Forms`). -/
   siteOf : String → Nat → Option Nat
   /-- The program rules of the translation to machine S, over forms that are pieces of the text (`S.Rules`). -/
-  srules : S.Rules String
+  srules : S.Rules
 
 /-- The code of program `p`: its elaboration, with the program of every device the text declares placed by
     the trusted base from the declared device base on (`LibAB.withDevices`), each run by its context. -/
@@ -203,11 +205,12 @@ def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
     x.SwitchesDeclared (M.decl p).switches
 
 /-- The declarations of program `p` in machine S's terms, as the trusted base reads them from its text: by
-    context, with each start address named by the rules; the recovery invariant reads durable memory in
-    words of eight bytes. -/
+    context, the context of each start address read from the entries the text declares (`declare entry C L`,
+    the code the rules produce for line `L`); the recovery invariant reads durable memory in words of eight
+    bytes. -/
 def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
   let d := Decl.ofText p
-  { ctxOf := M.srules.entryCtx p, outside := d.outside, domain0 := domainsOfText p, level := d.level,
+  { ctxOf := M.srules.ctxOf p (entriesOfText p), outside := d.outside, domain0 := domainsOfText p, level := d.level,
     clearance := d.clearance, memLimit := d.memLimit, budget := d.budget, share := d.share,
     holdLimit := d.holdLimit, reach := d.reach, release := d.release, protocol := d.protocol,
     session := d.session, ctDuration := d.constDuration, recover := fun b => d.recover (fun l => S.read64 b (8 * l)),
@@ -353,140 +356,5 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
     | some (.glitch ..) => true
     | none => false
   error _ := False
-
-/-- The model is not degenerate. Accepted programs exist, their selected rows can hold, and the premise
-    bundles of the conditional legs hold for accepted programs: a deterministic program on hardware without
-    faults; a program that masks faults on hardware that faults; an infinite fair run of A with a context
-    that has started and not ended; a program with sequentially consistent atomics and no clock with an
-    execution in B in which the outside writes no memory; two different admitted hardware choices of the same
-    kinds; accepted programs linked by dual sessions; a domain with a declared share. Every kind of event of S
-    and every marked operation occurs in a run of an accepted program's code on S, and so does an output.
-    Every single leg that a program can break is broken by some refused program: each guarantee of A
-    (`AList`) and of B (`BList`) but those that hold by the construction of the machines (`aBuiltIn`,
-    `bBuiltIn`), each guarantee of a run on S (`sRunList`) and of the code on S (`sImageList`);
-    noninterference over A and over B; refinement of the ideal run over A and over B; progress on a fair run
-    of A and in B; sequential consistency; determinism over A and over B; the probabilistic guarantees,
-    shares, effects, masked faults and portability over A and B; the systems of linked programs; and running
-    on S as meant. Every kind of reference step is taken in some run of an accepted program on A, and every
-    kind of event occurs in some execution of an accepted program in B. -/
-def CodeModel.NonVacuous (M : CodeModel) : Prop :=
-  (∃ p, M.accepts p) ∧
-  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧
-  (∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ h.faults = true) ∧
-  (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
-    FairRun (M.code p) (M.decl p) h state label ∧ (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧
-    (state n).ref.ended c = false) ∧
-  (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
-    x.NoOutsideWrites (M.decl p).outside) ∧
-  (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧
-    h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ Code.ClockFree (M.code p)) ∧
-  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), w ≠ [] ∧ (∀ p ∈ ps, M.accepts p) ∧
-    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧ DualSessions (fun k => M.decl (ps.getD k "")) ps.length w) ∧
-  (∃ p h d n, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).share d = some n) ∧
-  (∀ e : S.SEv, ∃ p os hw, ∃ tr : S.STrace, ∃ (s : S.SState) (i : Nat) (st : S.SState) (e' : S.SEv), M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    S.SRun (M.simage p) os hw S.SState.start tr s ∧ tr[i]? = some (st, e') ∧ e'.ctorIdx = e.ctorIdx) ∧
-  (∀ o : S.SOpV, ∃ p os hw, ∃ tr : S.STrace, ∃ s i, ∃ o' : S.SOpV, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    S.SRun (M.simage p) os hw S.SState.start tr s ∧ tr.op (M.simage p) i = some o' ∧ o'.ctorIdx = o.ctorIdx) ∧
-  (∃ p os hw, ∃ tr : S.STrace, ∃ s i k ch q v, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    S.SRun (M.simage p) os hw S.SState.start tr s ∧ tr.output (M.simage p) i k ch q v) ∧
-  (∀ j, j < (M.AList "" []).length → j ∉ aBuiltIn → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u,
-    ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p es).getD j True) ∧
-  (∀ j, j < (M.BList "" (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
-    M.rowsHold p h ∧ ∃ x, M.execsB p h x ∧ ¬ (M.BList p x).getD j True) ∧
-  (∀ j, j < (sRunList [] (M.simage "")).length → ∃ p os hw tr s, ¬ M.accepts p ∧ M.hwOkS p hw ∧
-    S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os hw S.SState.start tr s ∧
-    ¬ (sRunList tr (M.simage p)).getD j True) ∧
-  (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false⟩
-      ⟨false, false, none, false⟩).length →
-    ∃ p os hw, ¬ M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-      ¬ (sImageList (M.simage p) os hw).getD j True) ∧
-  (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ IdealRun.RefinesIdeal (implB (M.execsB p h) (M.decl p).outside) []) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ state label,
-    IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
-    ¬ M.Progresses p state label) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProgressesB (M.execsB p h) (M.decl p).outside) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧
-    ∃ x, M.execsB p h x ∧ x.NoOutsideWrites (M.decl p).outside ∧ ∀ y, M.execsA p h y → ¬ SameThreads Ev.untimed x y) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
-    ¬ DeterministicRuns (M.execsA p h) (M.decl p).outside) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
-    ¬ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) (M.initDom p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ SharesKept (M.code p) (M.decl p) h (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ SharesKeptB (M.execsB p h) (M.decl p).outside (M.decl p).share) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p)
-      (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside
-      (sitesOf p) (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
-  (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsA p h) k pt) ∧
-  (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsB p h) k pt) ∧
-  (∃ p h h', ¬ M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧
-    h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ Code.ClockFree (M.code p) ∧
-    ∃ x, M.execsA p h x ∧ ∀ y, M.execsA p h' y → ¬ SameThreads Ev.untimed x y) ∧
-  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧
-    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
-    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
-    ¬ (SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
-      (fun k => M.init (ps.getD k "")) ∧
-      SystemKeptB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k ""))
-        (fun k => M.decl (ps.getD k "")) hs ps.length w)) ∧
-  (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
-  (∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
-    M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx) ∧
-  ∀ e : Ev, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
-    e'.ctorIdx = e.ctorIdx
-
-/-- The goal over the trusted base for the model `M`, under the one catalogue of rows. -/
-def GabbroGoal (M : CodeModel) : Prop :=
-  M.NonVacuous ∧
-  (∀ p, M.accepts p → DeclsWellFormed p) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
-    M.AGuarantees p es) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsB p h x → M.BGuarantees p x) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ (M.execsB p h) ∧
-    ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
-    ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p) ∧
-    IdealRun.RefinesIdeal (implB (M.execsB p h) (M.decl p).outside) []) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ state label,
-    IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
-    M.Progresses p state label) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ProgressesB (M.execsB p h) (M.decl p).outside) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
-    ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
-      ∃ y, M.execsA p h y ∧ SameThreads Ev.untimed x y) ∧
-  (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash →
-    h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → Code.ClockFree (M.code p) →
-    (∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
-    ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
-    DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h →
-    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) (M.initDom p)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h →
-    SharesKept (M.code p) (M.decl p) h (M.init p) ∧
-      SharesKeptB (M.execsB p h) (M.decl p).outside (M.decl p).share) ∧
-  (∀ (ps : List String) (hs : Nat → Hw) w, (∀ p ∈ ps, M.accepts p) →
-    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
-    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →
-    SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
-      (fun k => M.init (ps.getD k "")) ∧
-    SystemKeptB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k ""))
-      (fun k => M.decl (ps.getD k "")) hs ps.length w) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h →
-    EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p)
-      (fun c => (devicesOfText p).any fun dv => dv.2.1 == c) ∧
-    EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside (sitesOf p)
-      (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
-  (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
-    FaultsMasked (M.execsA p h) k pt ∧ FaultsMasked (M.execsB p h) k pt) ∧
-  S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
-  ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ M.SRealises p
 
 end Gabbro.Core.Goal

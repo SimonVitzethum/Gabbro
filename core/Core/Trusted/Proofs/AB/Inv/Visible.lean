@@ -33,7 +33,7 @@ def valueIn (evs : List Ev) : Option Nat → Nat
 structure VisInv (s : State) (evs : List Ev) : Prop where
   word : ∀ l, s.word l = valueIn evs (visibleUpdate s.durRegion evs l)
   durable : ∀ l, s.durable l = valueIn evs (durableUpdate s.durRegion evs l)
-  labels : ∀ b, (s.cells b).map Cell.label = lastLabelAt evs b evs.length
+  labels : ∀ b, (s.cells b).map cellKey = lastKeyAt evs b evs.length
 
 theorem visibleUpdate_lt {dur : Option (Nat × Nat)} {evs : List Ev} {l : Loc} {u : Nat}
     (h : visibleUpdate dur evs l = some u) : u < evs.length :=
@@ -49,20 +49,20 @@ theorem keepsIn_last_of {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (h 
   rcases dur with _ | ⟨b, n⟩
   · rfl
   · show (allocAt b (evs ++ [e])[evs.length]? && decide (allocExtent (evs ++ [e])[evs.length]? = some n) &&
-        flowsInto (lastLabelAt (evs ++ [e]) b evs.length) (allocLabel (evs ++ [e])[evs.length]?)) = false
+        keyFlowsInto (lastKeyAt (evs ++ [e]) b evs.length) (allocKey (evs ++ [e])[evs.length]?)) = false
     rw [get_snoc_eq, h, decide_eq_false (fun (h : (none : Option Nat) = some n) => Option.some_ne_none n h.symm),
       Bool.and_false, Bool.false_and]
 
 /-- The label of the last cell created at `b` after a new event. -/
-theorem lastLabelAt_last (evs : List Ev) (e : Ev) (b : Nat) :
-    lastLabelAt (evs ++ [e]) b (evs.length + 1) =
-      if allocAt b (some e) = true then allocLabel (some e) else lastLabelAt evs b evs.length := by
-  show (lastWhere (evs.length + 1) (fun a => allocAt b (evs ++ [e])[a]?)).bind (fun a => allocLabel (evs ++ [e])[a]?) = _
+theorem lastKeyAt_last (evs : List Ev) (e : Ev) (b : Nat) :
+    lastKeyAt (evs ++ [e]) b (evs.length + 1) =
+      if allocAt b (some e) = true then allocKey (some e) else lastKeyAt evs b evs.length := by
+  show (lastWhere (evs.length + 1) (fun a => allocAt b (evs ++ [e])[a]?)).bind (fun a => allocKey (evs ++ [e])[a]?) = _
   rw [lastWhere_succ, get_snoc_eq]
   split
-  · show allocLabel (evs ++ [e])[evs.length]? = _
+  · show allocKey (evs ++ [e])[evs.length]? = _
     rw [get_snoc_eq]
-  · exact lastLabelAt_snoc (Nat.le_refl _)
+  · exact lastKeyAt_snoc (Nat.le_refl _)
 
 theorem valueIn_snoc {evs : List Ev} {e : Ev} {o : Option Nat} (h : ∀ u, o = some u → u < evs.length) :
     valueIn (evs ++ [e]) o = valueIn evs o := by

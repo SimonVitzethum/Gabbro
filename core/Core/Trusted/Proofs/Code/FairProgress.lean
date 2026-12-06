@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Code.FairRuns
-public import Core.Trusted.Goal
+public import Core.Trusted.Goal.Statement
 
 /-
   The progress leg over fair runs is at least as strong as progress as a possibility: if every started

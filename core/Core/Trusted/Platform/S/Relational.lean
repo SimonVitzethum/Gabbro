@@ -52,44 +52,78 @@ def STrace.domainAt (tr : STrace) (k i : Nat) : Option Nat :=
         | some (.switchDomain d) => some d
         | _ => acc) else acc) none).orElse fun _ => (tr.ctx img i k).map img.decl.domain0
 
+/-- The regions an outside party within `ℓ` (one whose clearance flows into `ℓ`) was given and that have not
+    ended before the step `i`, in the same start: base and size of each. -/
+def sharedView (ℓ : Nat) (tr : STrace) (i : Nat) : List (Nat × Nat) :=
+  ((List.range i).foldl (fun (acc : List (Nat × Nat) × List (Nat × Nat)) j => match tr[j]? with
+    | some (_, SEv.crash) => ([], [])
+    | _ => match tr.op img j with
+      | some (.alloc b n ..) => ((b, n) :: acc.1, acc.2)
+      | some (.give to b _ _) =>
+        if img.decl.outside to = true ∧ img.decl.clearance to &&& ℓ = img.decl.clearance to then
+          (acc.1, (b, ((acc.1.find? fun p => p.1 == b).map Prod.snd).getD 0) :: acc.2)
+        else acc
+      | some (.finishRegion b _) => (acc.1, acc.2.filter fun p => p.1 != b)
+      | _ => acc) ([], [])).2
+
 /-- One observation, with its time. -/
 inductive SObs where
-  | out (ch q v time : Nat)
+  | out (ch q v : Nat) (bytes : List Nat) (time : Nat)
   | load (k a v time : Nat)
   | ask (q time : Nat)
+  | give (to base size time : Nat)
+  | store (a v time : Nat)
   deriving DecidableEq
 
 /-- An observation without its time. -/
 def SObs.untimed : SObs → SObs
-  | .out ch q v _ => .out ch q v 0
+  | .out ch q v b _ => .out ch q v b 0
   | .load k a v _ => .load k a v 0
   | .ask q _ => .ask q 0
+  | .give to b n _ => .give to b n 0
+  | .store a v _ => .store a v 0
 
 /-- What the observer at `ℓ` sees, each with its time (the number of thread steps before it): the outputs on
-    channels within `ℓ` (channel, question and payload; of a declared release the payload zero), every
-    question asked (whether a question is asked is seen at every level, as in A and B), and the words read by
+    channels within `ℓ` (channel, question, payload and the memory sent with it; of a declared release the
+    payload zero, never the memory), every
+    question asked (whether a question is asked is seen at every level, as in A and B), the words read by
     threads whose current domain is of a level within `ℓ` (thread, address and the word as the thread reads
-    it). -/
+    it), every region given to an outside party within `ℓ` (party, base and size: the party sees the region,
+    as A and B show a handle handed to the observer), and every word stored into a region such a party was
+    given and still has (address and value: the party reads shared memory, as A and B show writes of cells
+    the observer can read). -/
 def observations (ℓ : Nat) (tr : STrace) : List SObs :=
-  (List.range tr.length).filterMap fun i =>
+  (List.range tr.length).flatMap fun i =>
     let time := ((List.range i).filter fun m => (tr.thread m).isSome).length
-    match tr[i]? with
-    | some (_, SEv.call k n args _ _) => match img.io.output n args, img.io.input n args with
-      | some (ch, q, v), _ =>
-        if ch &&& ℓ = ch then
-          (if tr.op img i = some .released ∧ ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true then
-            some (.out ch q 0 time) else some (.out ch q v time))
-        else none
-      | none, some q => some (.ask q time)
-      | none, none => none
-    | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
-      | some t, some (.load _ o) =>
-        match tr.domainAt img k i with
-        | some d => if img.decl.level d &&& ℓ = img.decl.level d then
-            some (.load k (t.addr o) (read64 (t.view s.mem) (t.addr o)) time) else none
-        | none => none
-      | _, _ => none
-    | _ => none
+    let seen : List SObs := match tr[i]? with
+      | some (s, SEv.call k n args _ _) => match img.io.output n args, img.io.input n args with
+        | some (ch, q, v), _ =>
+          if ch &&& ℓ = ch then
+            (if tr.op img i = some .released ∧ ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true then
+              [.out ch q 0 (sentBytes img s k n args) time] else [.out ch q v (sentBytes img s k n args) time])
+          else []
+        | none, some q => [.ask q time]
+        | none, none => []
+      | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
+        | some t, some (.load _ o) =>
+          match tr.domainAt img k i with
+          | some d => if img.decl.level d &&& ℓ = img.decl.level d then
+              [.load k (t.addr o) (read64 (t.view s.mem) (t.addr o)) time] else []
+          | none => []
+        | _, _ => []
+      | _ => []
+    let stored : List SObs := match tr.access img i with
+      | some a =>
+        if (a.writes && (sharedView img ℓ tr i).any fun p => decide (p.1 ≤ a.addr ∧ a.addr < p.1 + p.2)) = true then
+          [.store a.addr a.value time] else []
+      | none => []
+    let given : List SObs := match tr.op img i with
+      | some (.give to b _ _) =>
+        if img.decl.outside to = true ∧ img.decl.clearance to &&& ℓ = img.decl.clearance to then
+          [.give to b ((((sharedView img ℓ tr (i + 1)).find? fun p => p.1 == b).map Prod.snd).getD 0) time]
+        else []
+      | _ => []
+    seen ++ stored ++ given
 
 /-- Noninterference on S at `ℓ`: every run has a run with the same answers within `ℓ`, every other answer
     zero, and the same observations; with `timed`, also at the same times. So what the observer sees of a run

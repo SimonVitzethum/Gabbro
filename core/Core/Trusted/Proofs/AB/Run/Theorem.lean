@@ -203,13 +203,11 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         subst ha
         subst hdur
         refine ⟨_, _, hep, hkind, horder, hlab, fun hconfc => ?_⟩
-        obtain ⟨⟨hheld, cellU, hcellU, _, hgenU⟩, hwr, cell, hcell, hlo, hhi, hlay, hexec⟩ := hconf hconfc
+        obtain ⟨hheld, hwr, cellU, hcellU, hgenU, hlo, hhi, hlay, hexec⟩ := hconf hconfc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) o cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
           hg' hgive hnone, hwr, ?_⟩
-        rw [hcellU] at hcell
-        cases hcell
         obtain ⟨a, c', o', du, _, he⟩ :=
           cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
         refine ⟨a, c', cellU.size, o', cellU.label, toCellKind cellU.kind cellU.exec, cellU.purpose, du,
