@@ -48,39 +48,50 @@ theorem some_of_bind_some {α β : Type} {o : Option α} {f : α → Option β} 
     cases h
   | some a => exact ⟨a, rfl⟩
 
-/-- In a run of one context, program order orders every step before a later one. -/
-theorem stepHb_of_oneCtx {run : Run} {c : Ctx} (h : ∀ r ∈ run, r.ctx = c) {i j : Nat} {b : Step}
-    (hij : i < j) (hj : run[j]? = some b) : StepHb run i j := by
-  have hjl := lt_of_getElem?_some hj
-  have hil : i < run.length := Nat.lt_trans hij hjl
-  refine StepHb.po hij (List.getElem?_eq_getElem hil) hj ?_
-  rw [h _ (List.getElem_mem hil), h _ (List.mem_of_getElem? hj)]
+/-- In a run of one context, program order orders every step of the context before a later one. -/
+theorem stepHb_of_oneCtx {run : Run} {c : Ctx} (h : ∀ r ∈ run, r.ctx = c) {i j : Nat} {a b : Step}
+    (hij : i < j) (hi : run[i]? = some a) (hj : run[j]? = some b) (ha : a.ofHw = false) (hb : b.ofHw = false) :
+    StepHb run i j :=
+  StepHb.po hij hi hj (by rw [h _ (List.mem_of_getElem? hi), h _ (List.mem_of_getElem? hj)]) ha hb
+
+theorem ofHw_of_capUsed {r : Step} {u : Cap} (h : r.capUsed = some u) : r.ofHw = false := by
+  cases r <;> first | rfl | cases h
+
+theorem ofHw_of_capEnded {r : Step} {e : Cap} (h : r.capEnded = some e) : r.ofHw = false := by
+  cases r <;> first | rfl | cases h
 
 /-- A run of one context is race-free. -/
 theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ run, r.ctx = c) :
     RaceFree init run := by
-  refine ⟨fun i j hr => ?_, fun i f c' cap e hi _ _ _ _ hfi => stepHb_of_oneCtx h hfi hi,
-    fun i c' d' z cz e hi _ hzi _ => stepHb_of_oneCtx h hzi hi⟩
-  rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
-    ⟨u, e, _, he, _, _, hij, hn⟩ | ⟨c', key, dest, e, _, he, _, hij, hn⟩ |
-    ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, hn1, hn2⟩
-  · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
-    · exact hn1 (stepHb_of_oneCtx h hlt hj)
-    · subst heq
-      rw [hi] at hj
-      cases hj
-      exact hc.2.1 rfl
-    · exact hn2 (stepHb_of_oneCtx h hgt hi)
+  refine ⟨fun i j hr => ?_, fun i f c' cap e hi _ he _ _ hfi => ?_, fun i c' d' z cz e hi hz hzi _ =>
+    stepHb_of_oneCtx h hzi hz hi rfl rfl⟩
+  · rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
+      ⟨u, e, hu, he, _, _, hij, hn⟩ | ⟨c', key, dest, e, hi', he, _, hij, hn⟩ |
+      ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, hn1, hn2⟩
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hi hj rfl rfl)
+      · subst heq
+        rw [hi] at hj
+        cases hj
+        exact hc.2.1 rfl
+      · exact hn2 (stepHb_of_oneCtx h hgt hj hi rfl rfl)
+    · rcases some_of_bind_some hu with ⟨a, ha⟩
+      rcases some_of_bind_some he with ⟨b, hb⟩
+      rw [ha] at hu
+      rw [hb] at he
+      exact hn (stepHb_of_oneCtx h hij ha hb (ofHw_of_capUsed hu) (ofHw_of_capEnded he))
+    · rcases some_of_bind_some he with ⟨b, hb⟩
+      rw [hb] at he
+      exact hn (stepHb_of_oneCtx h hij hi' hb rfl (ofHw_of_capEnded he))
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hi4 hj rfl rfl)
+      · subst heq
+        rw [hi4] at hj
+        cases hj
+      · exact hn2 (stepHb_of_oneCtx h hgt hj hi4 rfl rfl)
   · rcases some_of_bind_some he with ⟨b, hb⟩
-    exact hn (stepHb_of_oneCtx h hij hb)
-  · rcases some_of_bind_some he with ⟨b, hb⟩
-    exact hn (stepHb_of_oneCtx h hij hb)
-  · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
-    · exact hn1 (stepHb_of_oneCtx h hlt hj)
-    · subst heq
-      rw [hi4] at hj
-      cases hj
-    · exact hn2 (stepHb_of_oneCtx h hgt hi4)
+    rw [hb] at he
+    exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl
 
 /-- The step creates a cell of at most one word, or creates none. -/
 def Step.smallCells : Step → Bool

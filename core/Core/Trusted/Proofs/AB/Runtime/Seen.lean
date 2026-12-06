@@ -82,12 +82,12 @@ theorem survivesIn_of_surely (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
         | crash => rfl
         | _ => cases hck
     rcases hs k hke (hb_to_crash huk (by rw [hpre u hu]; exact isSome_of_lt hu) hke) (hb_from_crash hk hke hjR) with
-      hz' | ⟨v, hf⟩ | ⟨p, hp, hup, hpk, _⟩
+      hz' | ⟨v, hf⟩ | ⟨p, c, h, hpe, hcv, hup, hpk, _⟩
     · exact absurd (by unfold setsIn; rw [zeroes_to_in hpre hfresh hcov hu hz']; rfl) hz
     · exact absurd (by unfold setsIn; rw [faults_to_in hpre hu hf, Bool.or_true]) hz
     · have h1 := hfwd u p hup
       have h2 := hfwd p k hpk
-      exact ⟨p, h2, h1, persists_to_in hpre hfresh hcov (by omega) hp⟩
+      exact ⟨p, h2, h1, persists_to_in hpre hfresh hcov (by omega) (Or.inl ⟨c, h, hpe, hcv⟩)⟩
 
 /-- The facts of the reading at an access `j` of a run of A: the events before it are those of the whole
     reading, and the update it names is the latest one that survives. -/

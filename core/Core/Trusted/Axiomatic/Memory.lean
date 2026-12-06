@@ -105,4 +105,12 @@ def ReadsFromReal (x : Execution) : Prop :=
     (x.Zeroes i e.loc ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = 0)) ∨
     (∃ v, x.Faults i e.loc v ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = v))
 
+/-- A crash ends the memory of its start, as on S and in A: an event of a program context uses no handle to a
+    cell created before a crash that lies between the creation and the use, unless the cell lies in the
+    durable region the text declares (`dur`: word address and number of words). -/
+def CrashScoped (x : Execution) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : Prop :=
+  ∀ i e c h, x.event i = some e → e.Uses c h → outside c = false →
+    ∀ a size owner label kind purpose, x.Created a h.base size h.gen owner label kind purpose →
+      ¬ x.CrashBetween a i ∨ ∃ b n, dur = some (b, n) ∧ b ≤ h.base ∧ h.base + size ≤ b + n
+
 end Gabbro.Core.Axiomatic

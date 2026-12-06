@@ -50,10 +50,12 @@ def Ev.cites : Ev → Option Nat
   | _ => none
 
 /-- Answer provenance: the outside may send any message at any time, so an event takes as its authority only
-    an answer to a question the program asked before the answer arrived. -/
+    an answer its own context received to a question that context asked before the answer arrived, all in one
+    start: no crash between the asking and the answer, nor between the answer and the event (as A's
+    `prompted`, which a crash clears). -/
 def AskProvenance (x : Execution) : Prop :=
   ∀ i e a c m, x.event i = some e → e.cites = some a → x.event a = some (.recv c m) →
-    ∃ q c', x.event q = some (.ask c' m.qid) ∧ Hb x q a
+    e.ctx = c ∧ ∃ q, x.event q = some (.ask c m.qid) ∧ Hb x q a ∧ ¬ x.CrashBetween q a ∧ ¬ x.CrashBetween a i
 
 /-- Every question is asked once per start: two asks of one question have a crash between them (as A's
     `AskProvenance`, which asks every question once). -/

@@ -84,7 +84,11 @@ def memorySafeAt (s : State) : Step → Prop
   | .ctEq c a b _ => Usable s c a ∧ Usable s c b
   | _ => True
 
-/-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it. -/
+/-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside
+    parties and of the hardware included. An unconfined outside party may write any word, and a glitch of the
+    registers may move any access; so a program with an outside party that its rows do not confine
+    (`declare confined C`), or a program that accesses memory without reliable registers
+    (`declare reliablecompute`), has runs that break this leg, and no checker that keeps the goal accepts it. -/
 def MemorySafe (init : State) (steps : Run) : Prop := AllSteps init steps memorySafeAt
 
 /-- The step is an access of memory. -/
@@ -111,14 +115,16 @@ def Step.blocksRead (l : Loc) : Step → Bool
 def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).length
 
 /-- Step `i` synchronises with the later step `j` of the run: a lock released and then acquired with nothing
-    of the lock between, a context spawned and its steps, a context ended and joined, a handle granted or shared
-    and the steps of its receiver, a point marked and required, a crash and every step before or after it, a
+    of the lock between, a context spawned and its steps, a context ended and joined, a crash and every step
+    before or after it, a
     question asked and an answer to it received by the asking context, a free and a later allocation that reuses the memory of the freed
     cell (the cell its last allocation at that base created), two waits for one lock (taking a ticket is an
     atomic read-modify-write of the lock's ticket counter, so the later wait reads the earlier one's ticket),
     a releasing write read by an acquiring read that sees it (nothing between them can change what the read
     sees). These are edges of B's happens-before, read on the steps; there are no release sequences, so
-    this order is narrower than C11's and race freedom over it stronger. -/
+    this order is narrower than C11's and race freedom over it stronger. A grant or share of a handle and a
+    marked point do not synchronise: neither B nor S orders them, so a context that receives a handle or
+    requires a point orders itself after the giver by a lock, a releasing write or a join. -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
@@ -126,9 +132,6 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
     (∃ c c' d s, run[i]? = some (.spawn c c' d) ∧ run[j]? = some s ∧ s.ctx = c') ∨
     (∃ c c', run[i]? = some (.endCtx c') ∧ run[j]? = some (.join c c') ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
-    (∃ c d cap a s, run[i]? = some (.grant c d cap a) ∧ run[j]? = some s ∧ s.ctx = d) ∨
-    (∃ c d cap s, run[i]? = some (.share c d cap) ∧ run[j]? = some s ∧ s.ctx = d) ∨
-    (∃ c c' p, run[i]? = some (.mark c p) ∧ run[j]? = some (.require c' p)) ∨
     ((∃ s, run[i]? = some s) ∧ run[j]? = some .crash) ∨
     (run[i]? = some .crash ∧ ∃ s, run[j]? = some s) ∨
     (∃ c q m, run[i]? = some (.ask c q) ∧ run[j]? = some (.recv c m) ∧ m.qid = q) ∨
@@ -142,10 +145,20 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       e2.order.acquires = true ∧ e2.rf = some (evIndex run i) ∧ e2.kind ≠ .write ∧ e1.loc = e2.loc ∧
       ∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e2.loc = false))
 
-/-- Happens-before on the steps of a run: program order (steps of one context in order) and
-    synchronisation, closed under transitivity. -/
+/-- The step is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Step.ctx`
+    files it under context `0`, but it is in no context's program order. -/
+def Step.ofHw : Step → Bool
+  | .crash => true
+  | .fault .. => true
+  | .noise .. => true
+  | .writeBack .. => true
+  | _ => false
+
+/-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps
+    in none) and synchronisation, closed under transitivity. -/
 inductive StepHb (run : Run) : Nat → Nat → Prop
-  | po {i j : Nat} {a b : Step} : i < j → run[i]? = some a → run[j]? = some b → a.ctx = b.ctx → StepHb run i j
+  | po {i j : Nat} {a b : Step} : i < j → run[i]? = some a → run[j]? = some b → a.ctx = b.ctx →
+      a.ofHw = false → b.ofHw = false → StepHb run i j
   | sync {i j : Nat} : stepSync run i j → StepHb run i j
   | trans {i j k : Nat} : StepHb run i j → StepHb run j k → StepHb run i k
 
@@ -188,7 +201,8 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
     e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i)
 
 /-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release
-    sequences, so it is stronger than race freedom in the C11 sense): locks, spawns, joins, hand-overs of handles, marks, questions, crashes and release-acquire accesses; and every end
+    sequences, so it is stronger than race freedom in the C11 sense): locks, spawns, joins, questions, crashes,
+    reuse of freed memory and release-acquire accesses; and every end
     of a cell happens after every earlier use of it, a context ends only after every end of a cell it still
     holds, and a context leaves its domain only after every erasure of a secret its domain wrote. -/
 def RaceFree (init : State) (steps : Run) : Prop :=
@@ -277,7 +291,7 @@ def CryptoHygienic (init : State) (steps : Run) : Prop := AllSteps init steps cr
 
 /-- No word of a secret allocation of the domain was written by a context of the program since the allocation
     was last zeroed (by its creation or an erase). What an outside party writes (a device by DMA, the host) is
-    not a secret of the domain: the outside knows it, and an unconfined party writes at any time. -/
+    not a secret of the domain: the outside knows it. -/
 def SecretsErased (outside : Ctx → Bool) (s : State) (d : Domain) : Prop :=
   ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label →
     ∀ c l, (c, l) ∈ s.written → b ≤ l → l < b + cell.size → outside c = true

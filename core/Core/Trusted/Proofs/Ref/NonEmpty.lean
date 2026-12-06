@@ -124,15 +124,15 @@ theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
   have hno01 : ¬ StepHb [raceStepA, raceStepB] 0 1 := by
     intro h
     cases h with
-    | po _ ha hb hc =>
+    | po _ ha hb hc _ _ =>
       have ha' : raceStepA = _ := Option.some.inj ha
       have hb' : raceStepB = _ := Option.some.inj hb
       subst ha' hb'
       cases hc
     | sync hs =>
       obtain ⟨_, hd⟩ := hs
-      rcases hd with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩ |
-        ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, h1⟩ | ⟨h1, _⟩ | ⟨_, _, _, _, h1, _⟩ |
+      rcases hd with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h1⟩ | ⟨h1, _⟩ |
+        ⟨_, _, _, _, h1, _⟩ |
         ⟨_, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, h1, _, _, hrel, _⟩
       all_goals first
         | (have h1' := Option.some.inj h1; cases h1'; done)

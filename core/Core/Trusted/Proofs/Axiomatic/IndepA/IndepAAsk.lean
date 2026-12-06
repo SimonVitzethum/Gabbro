@@ -114,7 +114,7 @@ theorem runAskProvenance_lockdiscipline : LockDiscipline runAskProvenance := by
 
 theorem runAskProvenance_not_askprovenance : ¬ AskProvenance runAskProvenance := by
   intro h
-  obtain ⟨q, c', hq, _⟩ := h 1 (Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)) 0 0 ⟨0, 0, 0⟩ rfl rfl rfl
+  obtain ⟨_, q, hq, _⟩ := h 1 (Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)) 0 0 ⟨0, 0, 0⟩ rfl rfl rfl
   rcases runAskProvenance_event q _ hq with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_consttime : ConstTime runAskProvenance (some 0) := by

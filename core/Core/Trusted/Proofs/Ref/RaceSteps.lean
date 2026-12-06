@@ -14,7 +14,7 @@ namespace Gabbro.Core.Ref
 /-- Happens-before on steps goes forward. -/
 theorem stepHb_lt {run : Run} {i j : Nat} (h : StepHb run i j) : i < j := by
   induction h with
-  | po hlt _ _ _ => exact hlt
+  | po hlt _ _ _ _ _ => exact hlt
   | sync hs => exact hs.1
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 

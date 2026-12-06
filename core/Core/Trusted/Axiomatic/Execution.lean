@@ -28,11 +28,12 @@ structure Execution where
   handoff : Nat → Nat → Prop
   domain0 : Ctx → Nat
 
-/-- Synchronises-with: a releasing write read by an acquiring read; a lock hand-over; a spawn before
-    every event of the new context in the same start (not before a crash that precedes the spawn); the end of a context before its join in the same start. A question handed to its
-    answer, a lock hand-over, a marked point handed to a requirement of it a handle handed to
-    another context the order of every event before a crash and the
-    reuse of freed memory are `handoff`. -/
+/-- Synchronises-with: a releasing write read by an acquiring read; a hand-over (`handoff`: a lock handed on,
+    a question handed to its answer, every event before a crash and every event after it, freed memory handed
+    to its reuse, two waits for one lock, and, where the runtime orders them, a grant or share before events
+    of the receiver and a marked point before a requirement of it); a spawn before every event of the new
+    context in the same start (not before a crash that precedes the spawn); the end of a context before its
+    join in the same start. -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i) ∨
@@ -163,16 +164,20 @@ def Execution.NoCrashBetween (x : Execution) (a b : Nat) : Prop :=
   ∀ k, x.event k = some .crash → Hb x a k → Hb x k b → False
 
 /-- The update `u` of `l` may be in the durable contents at the crash `k`: it sets `l` to zero, or a persist
-    of `l` that does not happen before `u`, with no crash between them, happens before `k`, or it is a write,
-    which a cache may write back to durable memory at any time, also before an earlier crash. -/
+    of `l` that does not happen before `u`, with no crash between them, happens before `k`, or it is a write
+    with no crash between it and `k`, which the cache may still write back as `k` strikes. A write lost at an
+    earlier crash stays lost: a write-back before that crash is an event of its own (`Ev.writeBack`). -/
 def Execution.MayPersist (x : Execution) (u l k : Nat) : Prop :=
   x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨ (∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p) ∨
-    x.WritesAt u l
+    (x.WritesAt u l ∧ x.NoCrashBetween u k)
 
 /-- The update `u` of `l` is certainly made durable before the crash `k`: it sets `l` to zero, or a persist
-    of `l` after `u`, with no crash between them, happens before `k`. -/
+    of a cell covering `l` by the program after `u`, with no crash between them, happens before `k`. A
+    write-back of the cache is never certain (it may write back an older value, and no context orders it), as
+    in A, where the steps of the hardware are in no program order. -/
 def Execution.MustPersist (x : Execution) (u l k : Nat) : Prop :=
-  x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨ ∃ p, x.Persists p l ∧ Hb x u p ∧ Hb x p k ∧ x.NoCrashBetween u p
+  x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨
+    ∃ p c h, x.event p = some (.persist c h) ∧ x.Covers h l ∧ Hb x u p ∧ Hb x p k ∧ x.NoCrashBetween u p
 
 /-- The update `u` of `l` may still hold at event `j`: every crash between them may have kept it. -/
 def Execution.Survives (x : Execution) (u l j : Nat) : Prop :=

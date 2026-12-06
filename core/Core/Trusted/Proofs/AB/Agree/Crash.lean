@@ -200,6 +200,49 @@ theorem value_BA {dom : Ctx → Domain} {run : Run} {u v : Nat} {r : Step} (hr :
     | fault l' v' => injection he' with _ h2; exact h2.symm
     | _ => cases he'
 
+theorem ctx_of_ofHw {r : Step} (h : r.ofHw = true) : r.ctx = 0 := by
+  cases r <;> first | rfl | cases h
+
+/-- In A a step of the hardware other than a crash happens after a step only across a crash between them:
+    it is in no program order, and only a crash, or a spawn of context `0` (which confinement forbids),
+    synchronises with it. -/
+theorem stepHb_to_hw {run : Run} (hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), run[i]? ≠ some (Step.spawn c 0 d))
+    {u p : Nat}
+    (h : StepHb run u p) : ∀ {r : Step}, run[p]? = some r → r.ofHw = true → r ≠ .crash →
+      ∃ k, u ≤ k ∧ k < p ∧ run[k]? = some .crash := by
+  induction h with
+  | po _ _ hb _ _ hbf =>
+    intro r hr hhw _
+    rw [hb] at hr
+    cases hr
+    rw [hbf] at hhw
+    cases hhw
+  | @sync i j hs =>
+    intro r hr hhw hnc
+    obtain ⟨hij, hd⟩ := hs
+    rcases hd with ⟨c, c', l, rk, hI, hJ, _⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, _⟩ | ⟨_, hJ⟩ |
+      ⟨hI, _⟩ | ⟨c, q, m, hI, hJ, _⟩ | ⟨c, cap, d, b, sz, a, asz, hI, hJ, _⟩ | ⟨c, c', l, hI, hJ⟩ |
+      ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, _⟩
+    · rw [hJ] at hr; cases hr; cases hhw
+    · rw [hJ] at hr
+      cases hr
+      have h0 := ctx_of_ofHw hhw
+      rw [hs] at h0
+      subst h0
+      exact absurd hI (hsp i c d)
+    · rw [hJ] at hr; cases hr; cases hhw
+    · rw [hJ] at hr; cases hr; exact absurd rfl hnc
+    · exact ⟨i, Nat.le_refl _, hij, hI⟩
+    · rw [hJ] at hr; cases hr; cases hhw
+    · rw [hr] at hJ
+      cases r <;> first | (cases hJ; done) | (cases hhw; done)
+    · rw [hJ] at hr; cases hr; cases hhw
+    · rw [hJ] at hr; cases hr; cases hhw
+  | trans h1 _ _ ih2 =>
+    intro r hr hhw hnc
+    obtain ⟨k, hk1, hk2, hk3⟩ := ih2 hr hhw hnc
+    exact ⟨k, Nat.le_trans (Nat.le_of_lt (stepHb_lt h1)) hk1, hk2, hk3⟩
+
 /-- Every image B allows at a crash of the reading is one A's crash images allow. -/
 theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
     {k : Nat} (hk : (readX dom run).event k = some .crash) {img : Nat → Nat} (h : (readX dom run).DurableImage k img) :
@@ -217,8 +260,20 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       · exact Or.inl hz
       · exact Or.inr (Or.inl hf)
     · obtain ⟨rp, hrp, _⟩ := id hp
-      exact Or.inr (Or.inr ⟨p, (persists_iff hR p l).mpr hp, stepHb_read hR hup,
-        hb_to_crash hpk (isSome_of_run hrp) hkr, (noCrash_iff hR huS (isSome_of_run hrp)).mpr hnc⟩)
+      rcases (persists_iff hR p l).mpr hp with ⟨c, h, hpe, hcov⟩ | hwb
+      · exact Or.inr (Or.inr ⟨p, c, h, hpe, hcov, stepHb_read hR hup,
+          hb_to_crash hpk (isSome_of_run hrp) hkr, (noCrash_iff hR huS (isSome_of_run hrp)).mpr hnc⟩)
+      · exfalso
+        have hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), run[i]? ≠ some (Step.spawn c 0 d) :=
+          fun i c d he => (agree_spawnOnce hR.guar.confinement).1 i c d (ev_of_run (dom := dom) he)
+        obtain ⟨k', hk1, hk2, hk3⟩ := stepHb_to_hw hsp hup (run_writeBack_of hwb) rfl (fun e => by cases e)
+        rcases Nat.eq_or_lt_of_le hk1 with e | e
+        · subst e
+          obtain ⟨r', hr', hw'⟩ := hu
+          rw [hk3] at hr'
+          cases hr'
+          rcases hw' with h' | h' <;> cases h'
+        · exact hnc k' hk3 e hk2
   intro l
   rcases h l with ⟨u, hu, hv, huk, hmay, hneg⟩ | ⟨h0, hneg⟩
   · left
@@ -233,11 +288,12 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       · obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
         exact Or.inr (Or.inl ⟨p, (persists_iff hR p l).mp hp, fun hs => hpu (stepHb_read hR hs), hR.hb _ _ hpk,
           (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc⟩)
-      · obtain ⟨hh, e, a, d, he, hw1, hw2⟩ := hw
+      · obtain ⟨⟨hh, e, a, d, he, hw1, hw2⟩, hnck⟩ := hw
         obtain ⟨c, v, E, a', d', hrr, hl', _, hk', _⟩ := run_access_of he
         rw [hr] at hrr
         cases hrr
-        exact Or.inr (Or.inr ⟨_, hr, by rw [← hk']; exact hw1, by rw [← hl']; exact hw2⟩)
+        exact Or.inr (Or.inr ⟨_, hr, ⟨by rw [← hk']; exact hw1, by rw [← hl']; exact hw2⟩,
+          (noCrash_iff hR huS hkS).mp hnck⟩)
     · obtain ⟨r', hr', _⟩ := id hu''
       exact hneg u' (updates_AB hR hu'') (stepHb_read hR hs) (hb_to_crash hu'k (isSome_of_run hr') hkr)
         (must u' l hu'' hu'k hm)

@@ -238,8 +238,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
 theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
     {i j : Nat} (h : stepSync run i j) : Hb (readX dom run) i j := by
   obtain ⟨hij, h⟩ := h
-  rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, hnoc⟩ |
-    ⟨c, d, cap, a, s, hI, hJ, hs⟩ | ⟨c, d, cap, s, hI, hJ, hs⟩ | ⟨c, c', p, hI, hJ⟩ | ⟨⟨s, hI⟩, hJ⟩ |
+  rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
     ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ | ⟨c, cap, d, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
     ⟨c, c', l, hI, hJ⟩ | ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
@@ -253,11 +252,6 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · have := h1.1
       have := h2.1
       omega
-  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inl
-      ⟨c, d, _, _, _, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs⟩))⟩))
-  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c, d, _, _, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs⟩))))⟩))
-  · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inl ⟨c, c', p, ev_of_run hI, ev_of_run hJ⟩)⟩))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run hI⟩, ev_of_run hJ⟩)))⟩))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨ev_of_run hI, _, ev_of_run hJ⟩)))))))⟩))
@@ -279,7 +273,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
     {i j : Nat} (h : StepHb run i j) : Hb (readX dom run) i j := by
   induction h with
-  | po hij ha hb hc =>
+  | po hij ha hb hc _ _ =>
     exact Hb.po ⟨hij, _, _, ev_of_run ha, ev_of_run hb, by rw [ctx_of_run hR ha, ctx_of_run hR hb]; exact hc⟩
   | sync hs => exact stepSync_read hR hs
   | trans _ _ ih1 ih2 => exact Hb.trans ih1 ih2

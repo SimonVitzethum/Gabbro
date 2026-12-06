@@ -8,7 +8,7 @@ public import Core.Trusted.Axiomatic.Behaviour
   in the order of their indices; a step adds the next event of an execution of the program that starts with
   them, labelled without its duration and clock value and with whether it is visible. A step is the
   environment's when its event is (an answer arriving, a fault, a crash, a transient run, a touch of the
-  outside, an event of an outside party), and visible when the environment makes it, a transient run
+  outside, a write-back of the cache, an event of an outside party), and visible when the environment makes it, a transient run
   excepted, or, as in A (`visibleTo`), another context or the outside can see it: every event but a plain
   access to a cell no share has passed on, the creation of a cell, the release of a cell no share has passed
   on, the check of a clause, a tick and a touch.
@@ -38,13 +38,14 @@ def visibleAfter (evs : List Ev) : Ev → Bool
   | _ => true
 
 /-- The event is the environment's: an answer arriving, a fault, a crash, a transient run of the hardware, a
-    touch of the outside or an event of an outside party. -/
+    touch of the outside, a write-back of the cache or an event of an outside party. -/
 def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
   | .recv .. => true
   | .fault .. => true
   | .crash => true
   | .spec .. => true
   | .noise .. => true
+  | .writeBack .. => true
   | e => outside e.ctx
 
 /-- The step adding the event after the events `evs` is visible, as in A: a step of the environment but a
