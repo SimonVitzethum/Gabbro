@@ -205,10 +205,10 @@ theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
   omega
 
 /-- Budgets are independent: the budget run satisfies every other guarantee. -/
-theorem budgetsMet_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[15]! := by
-  refine ⟨xBudget, some 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
+theorem budgetsMet_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true))[15]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -233,6 +233,11 @@ theorem budgetsMet_independent : ∃ x d budget recover,
     · show LockExclusive xBudget; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xBudget; exact readsFromReal_ofList _ _ rfl
   · show ¬ BudgetsMet xBudget (fun _ => some 0); exact xBudget_viol
+
+theorem budgetsMet_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[15]! :=
+  ⟨xBudget, some 0, fun _ => some 0, fun _ => true, budgetsMet_independent_core⟩
 
 /-- The ill-formed run: no events, but program order relates everything to everything. -/
 def xWfBad : Execution :=
@@ -336,10 +341,10 @@ theorem xWfBad_viol : ¬ xWfBad.WellFormed := by
   exact h.poIrrefl 0 True.intro
 
 /-- Well-formedness is independent: the ill-formed run satisfies every other guarantee. -/
-theorem wellFormed_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[0]! := by
-  refine ⟨xWfBad, some 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
+theorem wellFormed_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true))[0]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -374,5 +379,10 @@ theorem wellFormed_independent : ∃ x d budget recover,
     · show ReadsFromReal xWfBad
       exact readsFromReal_of_noRf fun _ _ hi => by rw [xWfBad_event] at hi; cases hi
   · show ¬ xWfBad.WellFormed; exact xWfBad_viol
+
+theorem wellFormed_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[0]! :=
+  ⟨xWfBad, some 0, fun _ => some 0, fun _ => true, wellFormed_independent_core⟩
 
 end Gabbro.Core.Axiomatic

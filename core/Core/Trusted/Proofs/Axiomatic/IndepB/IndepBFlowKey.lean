@@ -194,10 +194,10 @@ theorem xFlow_viol : ¬ NoDownFlow xFlow := by
     exact absurd h5 (by decide)
 
 /-- No downward flow is independent: the flow run satisfies every other guarantee. -/
-theorem noDownFlow_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[12]! := by
-  refine ⟨xFlow, some 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
+theorem noDownFlow_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList xFlow (some 0) (fun _ => some 0) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList xFlow (some 0) (fun _ => some 0) (fun _ => true))[12]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -222,5 +222,10 @@ theorem noDownFlow_independent : ∃ x d budget recover,
     · show LockExclusive xFlow; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xFlow; exact readsFromReal_ofList _ _ rfl
   · show ¬ NoDownFlow xFlow; exact xFlow_viol
+
+theorem noDownFlow_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[12]! :=
+  ⟨xFlow, some 0, fun _ => some 0, fun _ => true, noDownFlow_independent_core⟩
 
 end Gabbro.Core.Axiomatic

@@ -182,11 +182,10 @@ theorem runDisjoint_budgetsmet : BudgetsMet runDisjoint (fun _ => none) := by
   cases hb
 
 /-- Disjointness is independent: some run breaks it and satisfies all other guarantees. -/
-theorem disjoint_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[3]! := by
-  refine ⟨runDisjoint, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
+theorem disjoint_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true))[3]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -230,5 +229,11 @@ theorem disjoint_independent :
     · show ReadsFromReal runDisjoint; exact readsFromReal_ofList _ _ rfl
   · show ¬ Disjoint runDisjoint
     exact runDisjoint_not_disjoint
+
+theorem disjoint_independent :
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList x d budget recover)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover)[3]! :=
+  ⟨runDisjoint, some 0, fun _ => none, fun _ => true, disjoint_independent_core⟩
 
 end Gabbro.Core.Axiomatic

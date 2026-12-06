@@ -172,11 +172,10 @@ theorem runConfined_budgetsmet : BudgetsMet runConfined (fun _ => none) := by
   cases hb
 
 /-- Confinement is independent: some run breaks it and satisfies all other guarantees. -/
-theorem confined_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 7 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[7]! := by
-  refine ⟨runConfined, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
+theorem confined_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 7 → (GuaranteeList runConfined (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList runConfined (some 0) (fun _ => none) (fun _ => true))[7]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -220,5 +219,11 @@ theorem confined_independent :
     · show ReadsFromReal runConfined; exact readsFromReal_ofList _ _ rfl
   · show ¬ Confined runConfined
     exact runConfined_not_confined
+
+theorem confined_independent :
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 7 → (GuaranteeList x d budget recover)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover)[7]! :=
+  ⟨runConfined, some 0, fun _ => none, fun _ => true, confined_independent_core⟩
 
 end Gabbro.Core.Axiomatic

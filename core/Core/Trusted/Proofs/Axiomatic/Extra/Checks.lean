@@ -1,0 +1,228 @@
+module
+
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+
+/-
+  Checks of an event list that give the legs of B beyond the twenty guarantees for the execution read from
+  it: each check is a computation over the list, so a small execution keeps the leg by evaluation.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+variable {evs : List Ev} {dom : Ctx → Nat} {outside : Ctx → Bool}
+
+theorem mem_of_event {i : Nat} {e : Ev} (h : (Execution.ofList evs dom).event i = some e) : e ∈ evs :=
+  List.mem_of_getElem? h
+
+theorem lt_of_event {i : Nat} {e : Ev} (h : (Execution.ofList evs dom).event i = some e) : i < evs.length :=
+  (List.getElem?_eq_some_iff.mp h).1
+
+/-- Every checked clause holds. -/
+def clausesOk (evs : List Ev) : Bool := evs.all fun e => match e with
+  | .clause _ h => h
+  | _ => true
+
+theorem clausesKept_of (h : clausesOk evs = true) : ClausesKept (Execution.ofList evs dom) := by
+  intro i c b he
+  exact List.all_eq_true.mp h _ (mem_of_event he)
+
+/-- The event creates the cell of `h`. -/
+def isAllocOf (h : Handle) : Ev → Bool
+  | .alloc _ b _ g _ _ _ _ _ _ => decide (b = h.base) && decide (g = h.gen)
+  | _ => false
+
+/-- The event, if it creates a cell, gives it a label into which `lb` flows. -/
+def labelAbove (lb : Nat) : Ev → Bool
+  | .alloc _ _ _ _ _ l _ _ _ _ => decide (lb &&& l = lb)
+  | _ => true
+
+/-- Every write stores data whose label flows into the label of its cell: zero, or a label below that of every
+    creation of the cell, of which there is one. -/
+def writesFit (evs : List Ev) : Bool := evs.all fun e => match e with
+  | .access h ev _ _ => !ev.kind.writes || decide (ev.label = 0) ||
+      (evs.any (isAllocOf h) && evs.all fun a => !isAllocOf h a || labelAbove ev.label a)
+  | _ => true
+
+theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Execution.ofList evs dom) := by
+  intro i hh e a d he hw lb hcl
+  have hc := List.all_eq_true.mp h _ (mem_of_event he)
+  change (!e.kind.writes || decide (e.label = 0) ||
+    (evs.any (isAllocOf hh) && evs.all fun a => !isAllocOf hh a || labelAbove e.label a)) = true at hc
+  rw [hw, Bool.not_true, Bool.false_or] at hc
+  show e.label &&& lb = e.label
+  rcases Bool.or_eq_true_iff.mp hc with h0 | h1
+  · rw [decide_eq_true_eq] at h0
+    rw [h0, Nat.zero_and]
+  · rw [Bool.and_eq_true] at h1
+    obtain ⟨hany, hall⟩ := h1
+    rcases hcl with ⟨n, size, owner, kind, purpose, c, dur, ly, hn⟩ | ⟨hnone, hlb⟩
+    · have := List.all_eq_true.mp hall _ (mem_of_event hn)
+      simp only [isAllocOf, labelAbove, decide_true, Bool.and_self, Bool.not_true, Bool.false_or,
+        decide_eq_true_eq] at this
+      exact this
+    · exfalso
+      obtain ⟨f, hf, hfa⟩ := List.any_eq_true.mp hany
+      obtain ⟨n, hn⟩ := List.mem_iff_getElem?.mp hf
+      cases f with
+      | alloc c b size g owner l kind purpose dur ly =>
+        simp only [isAllocOf, Bool.and_eq_true, decide_eq_true_eq] at hfa
+        obtain ⟨hb, hg⟩ := hfa
+        subst hb
+        subst hg
+        exact hnone n size owner l kind purpose ⟨c, dur, ly, hn⟩
+      | _ => cases hfa
+
+/-- No share. -/
+def noShare (evs : List Ev) : Bool := evs.all fun e => match e with
+  | .share .. => false
+  | _ => true
+
+theorem sharesConfined_of (h : noShare evs = true) : SharesConfined (Execution.ofList evs dom) := by
+  intro i c d hh he
+  have := List.all_eq_true.mp h _ (mem_of_event he)
+  cases this
+
+/-- The allocation `a` creates the cell of `h` with a slot at the offset of `ev` of its type and width. -/
+def allocFits (h : Handle) (ev : Event) : Ev → Bool
+  | .alloc _ b _ g _ _ _ _ _ ly => decide (b = h.base) && decide (g = h.gen) &&
+      decide (ly (ev.loc - h.base) = some (ev.ty, ev.width))
+  | _ => false
+
+/-- Every access goes to a slot an allocation of its cell declares with its type and width. -/
+def typedOk (evs : List Ev) : Bool := evs.all fun e => match e with
+  | .access h ev _ _ => evs.any (allocFits h ev)
+  | _ => true
+
+theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
+  intro i hh e a d he
+  have hc : evs.any (allocFits hh e) = true := List.all_eq_true.mp h _ (mem_of_event he)
+  obtain ⟨f, hf, hfit⟩ := List.any_eq_true.mp hc
+  obtain ⟨n, hn⟩ := List.mem_iff_getElem?.mp hf
+  cases f with
+  | alloc c b size g owner label kind purpose dur ly =>
+    simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
+    obtain ⟨⟨hb, hg⟩, hly⟩ := hfit
+    subst hb
+    subst hg
+    exact ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hly⟩
+  | _ => cases hfit
+
+/-- Two events at `i` and `j` of the list clash under `p`. -/
+def clashAt (p : Ev → Ev → Bool) (evs : List Ev) (i j : Nat) : Bool :=
+  match evs[i]?, evs[j]? with
+  | some a, some b => p a b
+  | _, _ => false
+
+/-- No two different positions of the list clash under `p`. -/
+def noClash (p : Ev → Ev → Bool) (evs : List Ev) : Bool :=
+  (List.range evs.length).all fun i => (List.range evs.length).all fun j => decide (i = j) || !clashAt p evs i j
+
+theorem noClash_spec {p : Ev → Ev → Bool} (h : noClash p evs = true) {i j : Nat} {a b : Ev}
+    (hi : evs[i]? = some a) (hj : evs[j]? = some b) (hne : i ≠ j) : p a b = false := by
+  have hil := (List.getElem?_eq_some_iff.mp hi).1
+  have hjl := (List.getElem?_eq_some_iff.mp hj).1
+  have h1 := List.all_eq_true.mp h i (List.mem_range.mpr hil)
+  have h2 := List.all_eq_true.mp h1 j (List.mem_range.mpr hjl)
+  rw [decide_eq_false hne, Bool.false_or, Bool.not_eq_true'] at h2
+  unfold clashAt at h2
+  rw [hi, hj] at h2
+  exact h2
+
+/-- An access and an erasure of its cell. -/
+def eraseClash : Ev → Ev → Bool
+  | .access h _ _ _, .erase _ h' => decide (h'.base = h.base) && decide (h'.gen = h.gen)
+  | _, _ => false
+
+theorem erasesOrdered_of (h : noClash eraseClash evs = true) : ErasesOrdered (Execution.ofList evs dom) := by
+  intro i j hh e a d c h' hi hj hb hg
+  by_cases hne : i = j
+  · subst hne
+    rw [hi] at hj
+    cases hj
+  · have := noClash_spec h hi hj hne
+    simp only [eraseClash, hb, hg, decide_true, Bool.and_self, Bool.true_eq_false] at this
+
+/-- Two asks of one question. -/
+def askClash : Ev → Ev → Bool
+  | .ask _ q, .ask _ q' => decide (q = q')
+  | _, _ => false
+
+theorem askOnce_of (h : noClash askClash evs = true) : AskOnce (Execution.ofList evs dom) := by
+  intro i j c c' q hi hj hne
+  have := noClash_spec h hi hj hne
+  simp only [askClash, decide_true, Bool.true_eq_false] at this
+
+/-- Two spawns of one context. -/
+def spawnClash : Ev → Ev → Bool
+  | .spawn _ c _, .spawn _ c' _ => decide (c = c')
+  | _, _ => false
+
+/-- No spawn of context `0`. -/
+def noSpawnZero (evs : List Ev) : Bool := evs.all fun e => match e with
+  | .spawn _ c _ => !decide (c = 0)
+  | _ => true
+
+theorem spawnOnce_of (h0 : noSpawnZero evs = true) (h : noClash spawnClash evs = true) :
+    SpawnOnce (Execution.ofList evs dom) := by
+  refine ⟨fun i c d he => ?_, fun i j c₁ c₂ c' d₁ d₂ hi hj hne => ?_⟩
+  · have := List.all_eq_true.mp h0 _ (mem_of_event he)
+    simp only [decide_true, Bool.not_true, Bool.false_eq_true] at this
+  · have := noClash_spec h hi hj hne
+    simp only [spawnClash, decide_true, Bool.true_eq_false] at this
+
+/-- Two acquisitions of one lock at different ranks. -/
+def rankClash : Ev → Ev → Bool
+  | .lockAcquire _ l r, .lockAcquire _ l' r' => decide (l = l') && !decide (r = r')
+  | _, _ => false
+
+theorem lockRanked_of (h : noClash rankClash evs = true) : LockRanked (Execution.ofList evs dom) := by
+  intro i j c c' l r r' hi hj
+  by_cases hne : i = j
+  · subst hne
+    rw [hi] at hj
+    cases hj
+    rfl
+  · have := noClash_spec h hi hj hne
+    change (decide (l = l) && !decide (r = r')) = false at this
+    rw [decide_eq_true rfl, Bool.true_and] at this
+    by_cases hr : r = r'
+    · exact hr
+    · rw [decide_eq_false hr] at this
+      cases this
+
+/-- No crash after the first event. -/
+def crashesFirst (evs : List Ev) : Bool := (evs.drop 1).all fun e => match e with
+  | .crash => false
+  | _ => true
+
+theorem crashScoped_of (h : crashesFirst evs = true)
+    (hfwd : ∀ i j, Hb (Execution.ofList evs dom) i j → i < j) :
+    CrashScoped (Execution.ofList evs dom) outside none := by
+  intro i e c hh _ _ _ a size owner label kind purpose _
+  refine Or.inl ?_
+  rintro ⟨k, hk, h1, _⟩
+  have hak := hfwd a k h1
+  have hk' : (evs.drop 1)[k - 1]? = some .crash := by
+    rw [List.getElem?_drop, show 1 + (k - 1) = k by omega]
+    exact hk
+  have := List.all_eq_true.mp h _ (List.mem_of_getElem? hk')
+  cases this
+
+/-- No crash. -/
+def noCrash (evs : List Ev) : Bool := evs.all fun e => match e with
+  | .crash => false
+  | _ => true
+
+theorem crashScoped_noCrash (h : noCrash evs = true) :
+    CrashScoped (Execution.ofList evs dom) outside none := by
+  intro i e c hh _ _ _ a size owner label kind purpose _
+  refine Or.inl ?_
+  rintro ⟨k, hk, _, _⟩
+  have := List.all_eq_true.mp h _ (mem_of_event hk)
+  cases this
+
+end Gabbro.Core.Axiomatic

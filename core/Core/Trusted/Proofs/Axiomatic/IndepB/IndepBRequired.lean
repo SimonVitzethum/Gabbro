@@ -209,10 +209,10 @@ theorem xReq_viol : ¬ Required xReq := by
   cases heq
 
 /-- Order obligations are independent: the requirement run satisfies every other guarantee. -/
-theorem required_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[16]! := by
-  refine ⟨xReq, some 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
+theorem required_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true))[16]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -237,5 +237,10 @@ theorem required_independent : ∃ x d budget recover,
     · show LockExclusive xReq; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xReq; exact readsFromReal_ofList _ _ rfl
   · show ¬ Required xReq; exact xReq_viol
+
+theorem required_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[16]! :=
+  ⟨xReq, some 0, fun _ => some 8, fun _ => true, required_independent_core⟩
 
 end Gabbro.Core.Axiomatic
