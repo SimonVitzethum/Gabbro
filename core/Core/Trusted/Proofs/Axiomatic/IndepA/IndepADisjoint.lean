@@ -174,9 +174,10 @@ theorem runDisjoint_cryptohygiene : CryptoHygiene runDisjoint := by
   · intro i c key dest hwr
     rcases runDisjoint_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runDisjoint_erasure : Erasure runDisjoint := by
-  intro i c d' hsw hdom n base size gen label kind purpose hcr hlab hhb
-  rcases runDisjoint_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+theorem runDisjoint_erasure : Erasure runDisjoint (fun _ => false) := by
+  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  all_goals
+    rcases runDisjoint_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_budgetsmet : BudgetsMet runDisjoint (fun _ => none) := by
   intro d b hb
@@ -185,8 +186,8 @@ theorem runDisjoint_budgetsmet : BudgetsMet runDisjoint (fun _ => none) := by
 
 /-- Disjointness is independent: some run breaks it and satisfies all other guarantees. -/
 theorem disjoint_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true))[3]! := by
+    (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList runDisjoint (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[3]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
@@ -218,7 +219,7 @@ theorem disjoint_independent_core :
       exact runDisjoint_nodownflow
     · show CryptoHygiene runDisjoint
       exact runDisjoint_cryptohygiene
-    · show Erasure runDisjoint
+    · show Erasure runDisjoint (fun _ => false)
       exact runDisjoint_erasure
     · show BudgetsMet runDisjoint (fun _ => none)
       exact runDisjoint_budgetsmet
@@ -233,9 +234,10 @@ theorem disjoint_independent_core :
     exact runDisjoint_not_disjoint
 
 theorem disjoint_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[3]! :=
-  ⟨runDisjoint, some 0, fun _ => none, fun _ => true, disjoint_independent_core⟩
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+      (outside : Gabbro.Core.Ref.Ctx → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 3 → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[3]! :=
+  ⟨runDisjoint, some 0, fun _ => none, fun _ => true, fun _ => false, disjoint_independent_core⟩
 
 end Gabbro.Core.Axiomatic

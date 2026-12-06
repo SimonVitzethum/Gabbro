@@ -61,8 +61,16 @@ def requiredAt (s : State) : Step → Prop
   | .require _ p => p ∈ s.marked
   | _ => True
 
-/-- Order obligations in a run: every step satisfies `requiredAt` in the state before it. -/
-def Required (init : State) (steps : Run) : Prop := AllSteps init steps requiredAt
+/-- Every requirement has a mark of its point before it in happens-before, with no crash between, as in B
+    and S: a mark another context makes reaches the requirement only through a synchronisation, not by the order
+    in which the trace happens to list them. -/
+def RequiredOrdered (steps : Run) : Prop :=
+  ∀ i c p, steps[i]? = some (.require c p) → ∃ j c', steps[j]? = some (.mark c' p) ∧ StepHb steps j i ∧
+    ∀ k, j < k → k < i → steps[k]? ≠ some .crash
+
+/-- Order obligations in a run: every step satisfies `requiredAt` in the state before it, and every
+    requirement follows a mark of its point in happens-before (`RequiredOrdered`). -/
+def Required (init : State) (steps : Run) : Prop := AllSteps init steps requiredAt ∧ RequiredOrdered steps
 
 /-- Crash consistency: a crash may come at any point where the hardware or the host may stop the machine,
     and wherever it comes the durable contents it falls back to satisfy the declared recovery invariant. -/

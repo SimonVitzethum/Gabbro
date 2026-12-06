@@ -281,11 +281,12 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     · exact ⟨9, 1, 0, 0, 5, hC9w⟩
     · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15⟩
 
-theorem occursErasure : Erasure occursX := by
-  intro i c d' _ d _ w h e a dur hw hwr _ _ _
-  obtain ⟨_, _, he, _, _⟩ := uniqAccess w h e a dur hw
-  subst he
-  cases hwr
+theorem occursErasure : Erasure occursX (fun _ => false) := by
+  refine ⟨fun i c d' _ d _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ d _ w h e a dur hw hwr _ _ _ _ => ?_⟩
+  all_goals
+    obtain ⟨_, _, he, _, _⟩ := uniqAccess w h e a dur hw
+    subst he
+    cases hwr
 
 /-- The witness run acquires its lock once, so mutual exclusion holds. -/
 theorem occursLockExclusive : LockExclusive occursX := by
@@ -314,15 +315,16 @@ theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
   cases hb'
 
 /-- The witness run is consistent. -/
-theorem occursConsistent : Consistent occursX (some 0) (fun _ => none) (fun _ => true) :=
+theorem occursConsistent : Consistent occursX (some 0) (fun _ => none) (fun _ => true) (fun _ => false) :=
   ⟨occursWf, occursSpatial, occursTemporal, occursDisjoint, occursRaceFree, occursCurrent,
     occursNoLeak, occursConfined, occursRightsShrink, occursLockDiscipline, occursAskProvenance,
     occursConstTime, occursNoDownFlow, occursCryptoHygiene, occursErasure, occursBudgetsMet,
     occursRequired, occursCrashConsistent, occursLockExclusive, readsFromReal_ofList _ _ rfl⟩
 
 /-- Consistency holds exactly when every entry of the guarantee list holds. -/
-theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool) :
-    Consistent x d budget recover ↔ ∀ j, j < guaranteeCount → (GuaranteeList x d budget recover)[j]! := by
+theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+    (outside : Gabbro.Core.Ref.Ctx → Bool) :
+    Consistent x d budget recover outside ↔ ∀ j, j < guaranteeCount → (GuaranteeList x d budget recover outside)[j]! := by
   constructor
   · intro h j hj
     have hj22 : j < 20 := hj

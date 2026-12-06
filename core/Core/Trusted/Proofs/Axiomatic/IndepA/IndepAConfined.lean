@@ -161,10 +161,11 @@ theorem runConfined_cryptohygiene : CryptoHygiene runConfined := by
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hwr
     cases heq
 
-theorem runConfined_erasure : Erasure runConfined := by
-  intro i c d' hsw hdom n base size gen label kind purpose hcr hlab hhb
-  obtain ⟨rfl, heq⟩ := runConfined_event i _ hsw
-  cases heq
+theorem runConfined_erasure : Erasure runConfined (fun _ => false) := by
+  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  all_goals
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hsw
+    cases heq
 
 theorem runConfined_budgetsmet : BudgetsMet runConfined (fun _ => none) := by
   intro d b hb
@@ -173,8 +174,8 @@ theorem runConfined_budgetsmet : BudgetsMet runConfined (fun _ => none) := by
 
 /-- Confinement is independent: some run breaks it and satisfies all other guarantees. -/
 theorem confined_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 7 → (GuaranteeList runConfined (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList runConfined (some 0) (fun _ => none) (fun _ => true))[7]! := by
+    (∀ j, j < guaranteeCount → j ≠ 7 → (GuaranteeList runConfined (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList runConfined (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[7]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
@@ -206,7 +207,7 @@ theorem confined_independent_core :
       exact runConfined_nodownflow
     · show CryptoHygiene runConfined
       exact runConfined_cryptohygiene
-    · show Erasure runConfined
+    · show Erasure runConfined (fun _ => false)
       exact runConfined_erasure
     · show BudgetsMet runConfined (fun _ => none)
       exact runConfined_budgetsmet
@@ -221,9 +222,10 @@ theorem confined_independent_core :
     exact runConfined_not_confined
 
 theorem confined_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 7 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[7]! :=
-  ⟨runConfined, some 0, fun _ => none, fun _ => true, confined_independent_core⟩
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+      (outside : Gabbro.Core.Ref.Ctx → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 7 → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[7]! :=
+  ⟨runConfined, some 0, fun _ => none, fun _ => true, fun _ => false, confined_independent_core⟩
 
 end Gabbro.Core.Axiomatic

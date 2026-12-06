@@ -221,11 +221,14 @@ def RaceFree (init : State) (steps : Run) : Prop :=
     ev.loc < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size →
     (∀ k, w < k → k < z → steps[k]? ≠ some .crash) → StepHb steps w z
 
-/-- No cell reaches an outside party above its clearance: a handle granted to an outside party names a
-    cell whose label the party may receive; and no outside party is started as a context of the program. -/
+/-- No cell reaches an outside party above its clearance: a handle granted or shared to an outside party names
+    a cell whose label the party may receive and that is no key (a key leaves only by `wrap`, whatever its
+    label); and no outside party is started as a context of the program. -/
 def outsideClearAt (decl : Decl) (s : State) : Step → Prop
-  | .grant _ d cap _ => decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d)
-  | .share _ d cap => decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d)
+  | .grant _ d cap _ => decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
+      ∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key
+  | .share _ d cap => decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
+      ∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key
   | .spawn _ c' _ => decl.outside c' = false
   | _ => True
 
@@ -272,8 +275,10 @@ def leakFreeAt (s : State) : Step → Prop
 /-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
 def LeakFree (init : State) (steps : Run) : Prop := AllSteps init steps leakFreeAt
 
-/-- No data flows down: a send respects its channel label unless it is a declared release, and a write
-    stores no data of a higher label than the label of its cell. -/
+/-- No data flows down explicitly: a send respects its channel label unless it is a declared release, and a
+    write stores no data of a higher label than the label of its cell. The labels follow data, not control: what
+    a branch on a secret decides is carried by noninterference (`Secure`), which compares whole runs. The leg on
+    S (`S.NoDownFlow`) also counts the control of each thread, so it is stronger there. -/
 def noDownFlowAt (s : State) : Step → Prop
   | .send _ m channel released .. => released = true ∨ Flows m.label channel
   | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label ((s.cells via.loc).elim 0 Cell.label)

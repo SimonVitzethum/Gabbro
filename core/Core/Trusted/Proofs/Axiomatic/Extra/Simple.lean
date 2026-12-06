@@ -70,9 +70,9 @@ theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList
     cases this
 
 /-- An execution of simple events keeps every one of the twenty guarantees of B. -/
-theorem simple_guarantees (h : simpleOk evs = true) (d : Option Nat) (recover : (Nat → Nat) → Bool)
+theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs = true) (d : Option Nat) (recover : (Nat → Nat) → Bool)
     (hcr : (evs.all fun e => !e.isCrash) = true) :
-    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) d (fun _ => none) recover)[j]! := by
+    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) d (fun _ => none) recover o)[j]! := by
   have hs : ∀ {i : Nat} {e : Ev}, (Execution.ofList evs dom).event i = some e → simpleEv e = true :=
     fun he => simple_of h he
   intro j hj
@@ -141,10 +141,8 @@ theorem simple_guarantees (h : simpleOk evs = true) (d : Option Nat) (recover : 
   · show CryptoHygiene (Execution.ofList evs dom)
     refine ⟨fun i hh e a du hi => ?_, fun i c key nonce purpose algo du hi => ?_, fun i c key dest hi => ?_⟩ <;>
       (have := hs hi; cases this)
-  · show Erasure (Execution.ofList evs dom)
-    intro i c d' hi
-    have := hs hi
-    cases this
+  · show Erasure (Execution.ofList evs dom) o
+    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;> (have := hs hi; cases this)
   · show BudgetsMet (Execution.ofList evs dom) (fun _ => none)
     intro d b hb
     cases hb

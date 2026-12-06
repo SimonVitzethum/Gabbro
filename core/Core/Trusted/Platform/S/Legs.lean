@@ -171,21 +171,27 @@ def StoresSecret (w k a : Nat) : Prop :=
 /-- The byte `a` lies in the durable region the text declares (words of eight bytes). -/
 def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 * b ≤ a ∧ a < 8 * b + 8 * n
 
-/-- Erasure on S: when a thread leaves a domain, its registers but the stack pointer hold zero, and every word
+/-- Erasure on S: when a thread leaves a domain, its registers but the stack pointer and its flags hold zero
+    and its store buffer is empty (as A clears the whole control of the context), and every word
     of secret data that a thread of the domain stored before, in this start, or in an earlier one when the
     word lies in the durable region (a secret made durable survives a crash; every other memory of an earlier
     start the operating system took back, and a fresh mapping reads zero, as A and B end every cell outside
     the durable region at a crash), by an instruction or through the operating system, has been overwritten
-    with zero after the store and before the leaving, in happens-before; in the durable region the zero has
+    with zero after the store and before the leaving, in happens-before, and the zero has left the store buffer
+    of its thread by the leaving (no store of that thread to the word is still pending); in the durable region
+    the zero has
     also reached durable memory before the leaving (a flush of its line while memory holds it), as A's `erase`
     clears durable contents. -/
 def Erasure : Prop :=
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
-    (∀ t, tr.threadAt i k = some t → ∀ r, r ≠ .rsp → t.reg r = 0) ∧
+    (∀ t, tr.threadAt i k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = ⟨false, false, false⟩ ∧
+      t.buf = []) ∧
     ∀ d, DomainAt tr img k i d → ∀ w k' a, w < i → StoresSecret tr img w k' a →
       DomainAt tr img k' w d → (CrashBetween tr w i → ∃ x, a ≤ x ∧ x < a + 8 ∧ InDurable img x) →
       ∃ z b, tr.access img z = some b ∧ b.writes = true ∧ b.value = 0 ∧ b.addr = a ∧ SHb tr img w z ∧
-        SHb tr img z i ∧ ∀ x, a ≤ x → x < a + 8 → InDurable img x →
+        SHb tr img z i ∧
+        (∀ th, tr.threadAt i b.thread = some th → ∀ p ∈ th.buf, ¬ (p.addr < a + 8 ∧ a < p.addr + p.bytes.length)) ∧
+        ∀ x, a ≤ x → x < a + 8 → InDurable img x →
           ∃ f s' k'' a', z < f ∧ f < i ∧ tr[f]? = some (s', SEv.flush k'' a') ∧ a' / 64 = x / 64 ∧ s'.mem x = 0
 
 /-- Memory limits on S: at every step, the distinct live regions allocated by threads of a domain with a

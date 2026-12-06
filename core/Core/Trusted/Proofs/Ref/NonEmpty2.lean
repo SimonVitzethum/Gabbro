@@ -48,9 +48,7 @@ theorem refRightsOnlyShrinkViolated : ∃ init steps, ¬ RightsOnlyShrink init s
 
 theorem refRequiredViolated : ∃ init steps, ¬ Required init steps := by
   refine ⟨State.empty (fun _ => 0), [.require 0 5], ?_⟩
-  apply notAllSteps_of_notAt
-  intro h
-  cases h
+  exact fun h => notAllSteps_of_notAt _ _ (fun h' => by cases h') h.1
 
 theorem refCrashConsistentViolated : ∃ decl init steps, ¬ CrashConsistent decl init steps := by
   refine ⟨{ trivialDecl with recover := fun _ => false }, State.empty (fun _ => 0), [.crash], ?_⟩
@@ -125,7 +123,8 @@ theorem refSatisfyingRunAll :
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · apply allSteps_double_of <;> change True <;> trivial
-  · apply allSteps_double_of <;> change True <;> trivial
+  · refine ⟨?_, requiredOrdered_of_all rfl⟩
+    apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
   · exact boundsMet_trivial

@@ -44,9 +44,15 @@ def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key n
 /-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live
     key region; a cryptographic operation uses a live key region of its own purpose and a nonce from a live
     nonce region, whose value no other operation with the same key region uses; a wrap takes a live key
-    region and writes into a live region. Nonces are unique per key region, across every start of the program. -/
+    region and writes into a live region. Nonces are unique per key region, across every start of the program.
+    A key leaves only by wrap, as in A and B: no live key region is given to an outside party, and no system
+    call sends or reads a byte of one. -/
 def CryptoHygiene : Prop :=
   (∀ i a c, tr.access img i = some a → ¬ LiveKindAt tr img c i 1 a.addr) ∧
+  (∀ i to base keep w, tr.op img i = some (.give to base keep w) → img.decl.outside to = true →
+    ∀ c, ¬ LiveKindAt tr img c i 1 base) ∧
+  (∀ i (s : SState) k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) → img.io.reads n args = some (a, len) →
+    ∀ x c, a ≤ x → x < a + len → ¬ LiveKindAt tr img c i 1 x) ∧
   (∀ i key nonce p, tr.op img i = some (.crypto key nonce p) →
     (∃ c size label, tr.op img c = some (.alloc key size label 1 p) ∧ LiveAt tr img c i) ∧
     (∃ c, LiveKindAt tr img c i 2 nonce) ∧
@@ -95,26 +101,28 @@ def walks (ts : List (Nat × Nat × Nat)) : Nat → List Nat → Bool
     | some t => walks ts t.2.2 rest
     | none => false
 
-/-- The questions of the outputs of context `c` on channel `ch` in the steps `[a, b)`, in order. -/
-def sentKinds (c ch a b : Nat) : List Nat :=
+/-- The questions of the outputs on channel `ch` in the steps `[a, b)`, in order, whichever thread of the
+    program makes them. -/
+def sentKinds (ch a b : Nat) : List Nat :=
   (List.range (b - a)).filterMap fun m =>
     match tr[a + m]? with
-    | some (s, SEv.call k n args _ _) =>
-      if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then
-        match img.io.output n args with
-        | some (ch', q, _) => if ch' = ch then some q else none
-        | none => none
-      else none
+    | some (_, SEv.call _ n args _ _) =>
+      match img.io.output n args with
+      | some (ch', q, _) => if ch' = ch then some q else none
+      | none => none
     | _ => none
 
 /-- A start begins at step `a`: the first step, or the step after a crash. -/
 def StartsAt (a : Nat) : Prop := a = 0 ∨ ∃ (s : SState), tr[a - 1]? = some (s, SEv.crash)
 
-/-- Protocols on S: in every start, the outputs of each context on a channel with a declared protocol walk it
-    from its first state; inputs are the outside's choice, as in A and B. -/
+/-- Protocols on S, as in A and B: in every start, the outputs on a channel with a declared protocol, of all
+    threads together, walk it from its first state, and two outputs on such a channel with no crash between them
+    are ordered by happens-before; inputs are the outside's choice. -/
 def ProtocolsKept : Prop :=
-  ∀ c ch ts a b, img.decl.protocol ch = some ts → StartsAt tr a → ¬ CrashBetween tr (a - 1) b →
-    walks ts 0 (sentKinds tr img c ch a b) = true
+  ∀ ch ts, img.decl.protocol ch = some ts →
+    (∀ a b, StartsAt tr a → ¬ CrashBetween tr (a - 1) b → walks ts 0 (sentKinds tr img ch a b) = true) ∧
+    ∀ i j k k' q q' v v', i < j → tr.output img i k ch q v → tr.output img j k' ch q' v' → ¬ CrashBetween tr i j →
+      SHb tr img i j
 
 /-- Reach on S: a context with a declared reach outputs only on its channels, asks only its questions, gives
     nothing to an outside party, and starts only contexts within its reach. -/

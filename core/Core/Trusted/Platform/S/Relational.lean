@@ -153,30 +153,28 @@ def STrace.ByteFromOutside (tr : STrace) (i x : Nat) : Prop :=
   ∃ m s v, tr.startBegin i ≤ m ∧ m < i ∧ tr[m]? = some (s, SEv.fault x v) ∧
     ∀ m', m < m' → m' < i → ¬ tr.WritesMem img m' x
 
-/-- What context `c` does, in order: its marked operations, outputs and loaded words. -/
-def behaviour (tr : STrace) (c : Nat) : List (Option SOpV × Nat × Nat) :=
+/-- One step of a context as its behaviour records it: a system call with its number, arguments, answer and
+    the memory it sends (so an output is recorded with its channel, question, payload and bytes); a load with
+    its address and the word it reads; any other instruction with its marked operation only. -/
+def stepRecord (tr : STrace) (i : Nat) : Option (Option SOpV × Nat × List Nat × Nat × List Nat) :=
+  match tr[i]? with
+  | some (s, SEv.call k n args r _) => some (tr.op img i, n, args, r, sentBytes img s k n args)
+  | some (s, SEv.exec k' rip) => match s.threads k', img.code rip with
+    | some t, some (.load _ o) => some (tr.op img i, t.addr o, [], read64 (t.view s.mem) (t.addr o), [])
+    | _, _ => some (tr.op img i, 0, [], 0, [])
+  | _ => none
+
+/-- What context `c` does, in order: its marked operations, system calls (outputs with what they send) and
+    loaded words. -/
+def behaviour (tr : STrace) (c : Nat) : List (Option SOpV × Nat × List Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => match tr.thread i with
-    | some k => if tr.ctx img i k = some c then
-        match tr[i]? with
-        | some (_, SEv.call _ n args r _) => some (tr.op img i, n, r)
-        | some (s, SEv.exec k' rip) => match s.threads k', img.code rip with
-          | some t, some (.load _ o) => some (tr.op img i, t.addr o, read64 (t.view s.mem) (t.addr o))
-          | _, _ => some (tr.op img i, 0, 0)
-        | _ => none
-      else none
+    | some k => if tr.ctx img i k = some c then stepRecord img tr i else none
     | none => none
 
 /-- What context `c` does in the start `n`, in order. -/
-def behaviourIn (tr : STrace) (c n : Nat) : List (Option SOpV × Nat × Nat) :=
+def behaviourIn (tr : STrace) (c n : Nat) : List (Option SOpV × Nat × List Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr.thread i with
-    | some k => if tr.ctx img i k = some c then
-        match tr[i]? with
-        | some (_, SEv.call _ m args r _) => some (tr.op img i, m, r)
-        | some (s, SEv.exec k' rip) => match s.threads k', img.code rip with
-          | some t, some (.load _ o) => some (tr.op img i, t.addr o, read64 (t.view s.mem) (t.addr o))
-          | _, _ => some (tr.op img i, 0, 0)
-        | _ => none
-      else none
+    | some k => if tr.ctx img i k = some c then stepRecord img tr i else none
     | none => none
     else none
 
@@ -200,7 +198,8 @@ noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Na
 /-- Determinism on S: for a program declared deterministic, on a processor without faults, in two runs in
     which a context is told the same in one start (its system calls with their answers, and the words it
     loads that came from outside the start: from an earlier start or a fault of memory), the context does the
-    same in that start, one a prefix of the other: every marked operation, output and loaded word. So the
+    same in that start, one a prefix of the other: every marked operation, system call (an output with its
+    payload and the memory it sends) and loaded word. So the
     checker refuses the declaration for a program whose course depends on the schedule (a contended lock, a
     spin) or on a clock. -/
 def Deterministic (os : Os) (hw : SHw) : Prop :=
@@ -223,11 +222,11 @@ def SeqConsistent (os : Os) (hw : SHw) : Prop :=
     ∃ tr', Runs img os hw tr' ∧ SCRun img tr' ∧ ∀ c, behaviour img tr' c = behaviour img tr c
 
 /-- Portability on S: the code behaves alike on every x86-64 processor whatever its store-buffer depth:
-    every run on the hardware `hw` has a run on every hardware of other depth with the same crashes, faults
-    of memory and faults of the processor (so one the selected rows admit as well) in which every context
-    behaves the same. -/
+    every run on the hardware `hw` has a run on every hardware of other depth with the same release function,
+    crashes, faults of memory and faults of the processor (so one the selected rows admit as well) in which
+    every context behaves the same. -/
 def Portable (os : Os) (hw : SHw) : Prop :=
-  ∀ hw' tr, hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
+  ∀ hw' tr, hw'.hash = hw.hash → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
     Runs img os hw tr → ∃ tr', Runs img os hw' tr' ∧ ∀ c, behaviour img tr' c = behaviour img tr c
 
 /-- An infinite run of the image from its start. -/
@@ -265,11 +264,14 @@ def BoundedFair (img : SImage) (os : Os) (hw : SHw) (b : Nat) (st : Nat → SSta
 /-- The finite trace of the first `n` steps of an infinite run. -/
 def prefixOf (st : Nat → SState) (lb : Nat → SEv) (n : Nat) : STrace := (List.range n).map fun m => (st m, lb m)
 
-/-- Thread `k` advances at step `m`: a system call of it, or an instruction of it that realises a synchronising
-    operation of the language; a join only once a thread of the joined context has ended before it in the
-    same start (as `Sync` orders them). Spinning advances nothing. -/
-def Advances (img : SImage) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
-  (∃ n args r ps, lb m = .call k n args r ps) ∨
+/-- Thread `k` advances at step `m`: a system call of it that reaches the outside or starts or ends a thread
+    (an output, an input, a spawn, an exit: as A's sends, questions, spawns and ends), or an instruction of it
+    that realises a synchronising operation of the language; a join only once a thread of the joined context has
+    ended before it in the same start (as `Sync` orders them). Spinning advances nothing, and neither does a
+    loop of other system calls (mapping memory again and again). -/
+def Advances (img : SImage) (os : Os) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
+  (∃ n args r ps, lb m = .call k n args r ps ∧ ((img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨
+    (os.spawn n args).isSome ∨ os.exits n = true)) ∨
   ∃ rip t o, lb m = .exec k rip ∧ (st m).threads k = some t ∧ img.ann rip = some o ∧ (o.read t).synchronizes = true ∧
     ∀ c, o.read t = .join c → ∃ i t' th, i < m ∧ (prefixOf st lb (m + 1)).ends i t' ∧ (st i).threads t' = some th ∧
       img.decl.ctxOf th.entry = some c ∧ ¬ CrashBetween (prefixOf st lb (m + 1)) i m
@@ -281,7 +283,7 @@ variable (img : SImage)
     outside, unless the machine crashes first; threads that spin on each other never advance. -/
 def Progresses (os : Os) (hw : SHw) : Prop :=
   ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb → ∀ n k t, (st n).threads k = some t → t.done = false →
-    ∃ m, n ≤ m ∧ (Advances img st lb m k ∨ WaitsOutside img (st m) k ∨ lb m = .crash)
+    ∃ m, n ≤ m ∧ (Advances img os st lb m k ∨ WaitsOutside img (st m) k ∨ lb m = .crash)
 
 /-- Availability on S: on an infinite run under a scheduler fair with bound `b`, a thread of a domain with a
     share of `sh` that has not exited advances, or waits for the outside, within `sh * b` steps, unless the
@@ -289,7 +291,7 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
 def SharesKept (os : Os) (hw : SHw) : Prop :=
   ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → ∀ n k t d sh, (st n).threads k = some t →
     t.done = false → img.decl.share d = some sh → DomainAt (prefixOf st lb (n + 1)) img k n d →
-    ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img st lb m k ∨ WaitsOutside img (st m) k ∨ lb m = .crash)
+    ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img os st lb m k ∨ WaitsOutside img (st m) k ∨ lb m = .crash)
 
 end
 

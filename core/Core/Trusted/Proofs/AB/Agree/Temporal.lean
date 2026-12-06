@@ -6,7 +6,8 @@ public import Core.Trusted.Proofs.AB.Agree.Life
   A and B agree on temporal safety and on confinement: every event of the reading that uses, grants or
   shares a handle comes from a step of A that uses it, so the handle is held and its cell alive; a cell
   ends at most once, since an end needs a live cell and a memory-safe run never revives an ended one; and
-  every cell is created once.
+  every cell is created once. They agree on order obligations and on protocols, which A states in its
+  happens-before and B in its own.
 -/
 
 @[expose] public section
@@ -105,5 +106,100 @@ theorem agree_sharesConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
   obtain ⟨cap, hr, hcap⟩ := run_share_of he
   subst hcap
   exact ⟨holds_of_use hR hr rfl, live_of_use hR hr rfl⟩
+
+/-- Every requirement of the reading of a run whose requirements follow a mark in A's happens-before follows
+    that mark in B's, with no crash between. -/
+theorem agree_required {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    (h : RequiredOrdered run) : Gabbro.Core.Axiomatic.Required (readX dom dR run) := by
+  intro i c p he
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+  generalize hr : run[i] = r at hstep
+  cases r with
+  | require c' q =>
+    cases hstep
+    obtain ⟨j, cm, hm, hhb, hnc⟩ := h i c p (by rw [List.getElem?_eq_getElem hk, hr])
+    obtain ⟨hjl, hmj⟩ := List.getElem?_eq_some_iff.mp hm
+    have hjm : (readRun (State.empty dom dR) [] run)[j]? = some (.mark cm p) := by
+      rw [readRun_get _ run j hjl, hmj]
+      rfl
+    refine ⟨j, cm, hjm, stepHb_read hR hhb, ?_⟩
+    rintro ⟨k, hkc, h1, h2⟩
+    exact hnc k (hR.hb j k h1) (hR.hb k i h2) ((crash_reading (dR := dR) (dom := dom)).mpr hkc)
+  | _ => cases hstep
+
+/-- A send of the reading on a channel is the reading of a send of A there. -/
+theorem send_of_reading {dom : Ctx → Domain} {run : Run} {i : Nat} {c : Ctx} {m : Message} {ch : Nat} {r : Bool}
+    {a : Option Nat} (he : (readX dom dR run).event i = some (.send c m ch r a)) :
+    ∃ c' m' a', run[i]? = some (.send c' m' ch r a') := by
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+  generalize hr : run[i] = st at hstep
+  cases st with
+  | send c' m' ch' r' a' =>
+    cases hstep
+    exact ⟨_, _, _, by rw [List.getElem?_eq_getElem hk, hr]⟩
+  | _ => cases hstep
+
+/-- The messages the reading of a run of A sends on a channel with a declared protocol walk it in every start
+    and are ordered by happens-before, when they are in A. -/
+theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    {protocol : Nat → Option (List (Nat × Nat × Nat))} (hR : RunOk decl hw dom dR run)
+    (h : Gabbro.Core.Axiomatic.ProtocolsKept protocol run) : (readX dom dR run).ProtocolsKept protocol := by
+  intro ch ts hp
+  obtain ⟨hA, hord⟩ := h ch ts hp
+  refine ⟨fun i j c c' m m' r r' a a' hij hi hj hnc => ?_, fun es ⟨is, hpw, hmem, hmap⟩ => ?_⟩
+  · obtain ⟨c1, m1, a1, hi'⟩ := send_of_reading hi
+    obtain ⟨c2, m2, a2, hj'⟩ := send_of_reading hj
+    exact stepHb_read hR (hord i j c1 c2 m1 m2 r r' a1 a2 hij hi' hj'
+      fun k h1 h2 hc => hnc k h1 h2 ((crash_reading (dR := dR) (dom := dom)).mp hc))
+  suffices hs : sentOnEvs ch es = sentOn ch run by
+    rw [hs]
+    exact hA
+  have his : is = (List.range run.length).filter (chanMember (readX dom dR run) ch) := by
+    refine sorted_eq _ _ (hpw.imp fun hb => hR.hb _ _ hb) (List.pairwise_lt_range.filter _) (fun x => ?_)
+    rw [hmem, List.mem_filter, List.mem_range]
+    constructor
+    · intro hx
+      obtain ⟨e, he, _⟩ := id hx
+      exact ⟨(reading_at (he : (readRun (State.empty dom dR) [] run)[x]? = _)).1, chanMember_iff.mpr hx⟩
+    · intro ⟨_, hq⟩
+      exact chanMember_iff.mp hq
+  unfold sentOnEvs sentOn
+  rw [filterMap_of_map_some is es hmap, his, List.filterMap_filter]
+  rw [filterMap_eq_range _ run]
+  refine filterMap_congr_mem _ fun i hi => ?_
+  have hil : i < run.length := List.mem_range.mp hi
+  rw [List.getElem?_eq_getElem hil]
+  cases hr' : run[i] with
+  | send c' m ch' rr a =>
+    have hev := readX_at (dR := dR) (dom := dom) hil hr'
+    have hq : chanMember (readX dom dR run) ch i = Nat.beq ch' ch := by
+      unfold chanMember
+      rw [hev]
+      rfl
+    rw [hq, hev]
+    by_cases hch : ch' = ch
+    · rw [hch, Nat.beq_refl, if_pos rfl]
+      rfl
+    · have hb : Nat.beq ch' ch = false := by
+        cases hb' : Nat.beq ch' ch with
+        | false => rfl
+        | true => exact absurd (Nat.eq_of_beq_eq_true hb') hch
+      rw [hb]
+      show none = (if ch' = ch then some (some m.qid) else none)
+      rw [if_neg hch]
+  | crash =>
+    have hev := readX_at (dR := dR) (dom := dom) hil hr'
+    have hq : chanMember (readX dom dR run) ch i = true := by
+      unfold chanMember
+      rw [hev]
+      rfl
+    rw [hq, if_pos rfl, hev]
+    rfl
+  | _ =>
+    have hev := readX_at (dR := dR) (dom := dom) hil hr'
+    split
+    · rw [hev]
+      rfl
+    · rfl
 
 end Gabbro.Core.AB

@@ -143,10 +143,11 @@ theorem runTemporal_cryptohygiene : CryptoHygiene runTemporal := by
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hwr
     cases heq
 
-theorem runTemporal_erasure : Erasure runTemporal := by
-  intro i c d' hsw hdom n base size gen label kind purpose hcr hlab hhb
-  obtain ⟨rfl, heq⟩ := runTemporal_event i _ hsw
-  cases heq
+theorem runTemporal_erasure : Erasure runTemporal (fun _ => false) := by
+  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  all_goals
+    obtain ⟨rfl, heq⟩ := runTemporal_event i _ hsw
+    cases heq
 
 theorem runTemporal_budgetsmet : BudgetsMet runTemporal (fun _ => none) := by
   intro d b hb
@@ -155,8 +156,8 @@ theorem runTemporal_budgetsmet : BudgetsMet runTemporal (fun _ => none) := by
 
 /-- Temporal safety is independent: some run breaks it and satisfies all other guarantees. -/
 theorem temporal_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true))[2]! := by
+    (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList runTemporal (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[2]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
@@ -188,7 +189,7 @@ theorem temporal_independent_core :
       exact runTemporal_nodownflow
     · show CryptoHygiene runTemporal
       exact runTemporal_cryptohygiene
-    · show Erasure runTemporal
+    · show Erasure runTemporal (fun _ => false)
       exact runTemporal_erasure
     · show BudgetsMet runTemporal (fun _ => none)
       exact runTemporal_budgetsmet
@@ -203,9 +204,10 @@ theorem temporal_independent_core :
     exact runTemporal_not_temporal
 
 theorem temporal_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[2]! :=
-  ⟨runTemporal, some 0, fun _ => none, fun _ => true, temporal_independent_core⟩
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+      (outside : Gabbro.Core.Ref.Ctx → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 2 → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[2]! :=
+  ⟨runTemporal, some 0, fun _ => none, fun _ => true, fun _ => false, temporal_independent_core⟩
 
 end Gabbro.Core.Axiomatic

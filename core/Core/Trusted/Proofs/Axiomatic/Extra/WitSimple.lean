@@ -82,10 +82,10 @@ theorem indepProtocol : (∀ j, j < bLegCount → j ≠ 28 → (bFullList xProto
     ¬ (bFullList xProtocol PProtocol).getD 28 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraProtocol, fun h => ?_⟩
   have h' : xProtocol.ProtocolsKept (fun _ => some []) := h
-  have hw := h' 0 0 [] [.send 0 ⟨0, 0, 0⟩ 0 false none] rfl ⟨[0], List.pairwise_singleton _ _, fun i => ⟨fun hi => by
+  have hw := (h' 0 [] rfl).2 [.send 0 ⟨0, 0, 0⟩ 0 false none] ⟨[0], List.pairwise_singleton _ _, fun i => ⟨fun hi => by
       rw [List.mem_singleton] at hi
       subst hi
-      exact ⟨_, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩, fun ⟨e, he, _⟩ => by
+      exact ⟨_, rfl, Or.inl ⟨0, ⟨0, 0, 0⟩, false, none, rfl⟩⟩, fun ⟨e, he, _⟩ => by
       have := lt_of_event he
       exact List.mem_singleton.mpr (by change i < 1 at this; omega)⟩, rfl⟩
   cases hw

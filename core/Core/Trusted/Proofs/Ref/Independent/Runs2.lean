@@ -52,6 +52,7 @@ theorem indep_race : IndependentLeg 11 := by
   · skip
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
       | exact budgetsMet_none
@@ -88,6 +89,7 @@ theorem indep_budget : IndependentLeg 12 := by
   · have hctx : ∀ r ∈ runBudget, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
       | exact budgetsMet_none
@@ -118,11 +120,12 @@ theorem indep_budget : IndependentLeg 12 := by
 theorem indep_required : IndependentLeg 13 := by
   refine ⟨trivialDecl, fun _ => 0, runRequired, ?_, fun i hi hne => ?_⟩
   · intro h
-    have h1 := h 0 _ rfl
+    have h1 := (show Required _ _ from h).1 0 _ rfl
     cases h1
   · have hctx : ∀ r ∈ runRequired, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
       | exact budgetsMet_none
@@ -158,6 +161,7 @@ theorem indep_clause : IndependentLeg 16 := by
   · have hctx : ∀ r ∈ runClause, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
       | exact budgetsMet_none
@@ -192,6 +196,7 @@ theorem indep_hold : IndependentLeg 17 := by
   · have hctx : ∀ r ∈ runHold, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
       | exact budgetsMet_none
@@ -227,6 +232,7 @@ theorem indep_faithful : IndependentLeg 18 := by
   · have hctx : ∀ r ∈ runFaithful, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
       | exact budgetsMet_none
@@ -262,6 +268,7 @@ theorem indep_outside : IndependentLeg 19 := by
   · have hctx : ∀ r ∈ runOutside, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
       | exact budgetsMet_none
@@ -297,6 +304,7 @@ theorem indep_release : IndependentLeg 20 := by
   · have hctx : ∀ r ∈ runRelease, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
       | exact budgetsMet_none
@@ -327,11 +335,12 @@ theorem indep_release : IndependentLeg 20 := by
 theorem indep_protocol : IndependentLeg 21 := by
   refine ⟨protoDecl, fun _ => 0, runProtocol, ?_, fun i hi hne => ?_⟩
   · intro h
-    have h1 := h 0 0 [] rfl
+    have h1 := (h 0 [] rfl).1
     cases h1
   · have hctx : ∀ r ∈ runProtocol, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
       | exact budgetsMet_none
@@ -367,6 +376,7 @@ theorem indep_reach : IndependentLeg 22 := by
   · have hctx : ∀ r ∈ runProtocol, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
       | exact budgetsMet_none

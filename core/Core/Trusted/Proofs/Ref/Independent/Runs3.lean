@@ -76,6 +76,7 @@ theorem indep_crashImages : IndependentLeg 15 := by
   · skip
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_atomic rfl
       | exact runCrashImg_consistent

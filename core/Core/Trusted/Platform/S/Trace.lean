@@ -55,8 +55,6 @@ inductive SOp where
   /-- A comparison of constant duration begins or ends. -/
   | ctBegin
   | ctEnd
-  /-- The system call realises the effect of the device site. -/
-  | effect (site : Nat)
   /-- The output system call is a declared release. -/
   | released
 
@@ -78,7 +76,6 @@ inductive SOpV where
   | wrap (key dest : Nat)
   | ctBegin
   | ctEnd
-  | effect (site : Nat)
   | released
   deriving DecidableEq
 
@@ -100,7 +97,6 @@ def SOp.read (t : Thread) : SOp → SOpV
   | .wrap k d => .wrap (t.reg k) (t.reg d)
   | .ctBegin => .ctBegin
   | .ctEnd => .ctEnd
-  | .effect s => .effect s
   | .released => .released
 
 /-- What the program declares, in S's terms, by context (a context is named by the address its threads start
@@ -109,8 +105,7 @@ def SOp.read (t : Thread) : SOp → SOpV
     hold limits per lock; the reach and releases of each context; the protocol of each channel and the
     session of each linked channel; the duration of a constant-time comparison; the recovery invariant over
     durable memory; whether the program is deterministic; the faults it masks; the weights of the random
-    questions; the bounds on ending, almost-sure ending, expected steps, privacy and guessing; the number
-    of device sites; the label of the answers to each question (`declare label Q N`); and the durable region
+    questions; the bounds on ending, almost-sure ending, expected steps, privacy and guessing; the label of the answers to each question (`declare label Q N`); and the durable region
     (`declare durable B N`: the words from word address `B`, so the bytes from `8 * B`). -/
 structure SDecl where
   ctxOf : Nat → Option Nat
@@ -136,7 +131,6 @@ structure SDecl where
   expected : Nat → Option Nat
   privacy : Nat → Option (Nat × Nat)
   guess : Nat → Option (Nat × Nat × Nat)
-  sites : Nat
   qlabel : Nat → Nat
   durable : Option (Nat × Nat)
   switches : Nat → Nat → Bool := fun _ _ => true
@@ -356,10 +350,12 @@ def Taint.args (τ : Taint) (k : Nat) : Nat :=
     control of its thread, and a value loaded or stored at an address also the label of the address register
     (where a secret index points tells the secret); a register holds the result of a release function when
     the hardware's hash instruction wrote it, when the end of a comparison in constant time (`ctEnd`) sets it
-    to `0` or `1` (one bit, as A's `ctEq`), or when it copies such a register, and never by a mark alone; a
-    hash carries the labels of its operands; a comparison or arithmetic gives the flags their label and a
-    conditional jump
-    adds it to the control; a store gives its label to the buffer and the bytes take it only when it reaches
+    from the flags without a branch (`setcc`: one bit, as A's `ctEq`), or when it copies such a register, and
+    never by a mark alone; a hash carries the labels of its operands; a comparison or arithmetic gives the flags
+    their label, `setcc` gives it to its register, and a conditional jump adds it to the control of the thread
+    for the rest of the thread's life (S keeps no join points, so a thread that branched on a secret sends
+    nothing lower again: stronger than A and B, whose single-step flow leg follows data and leaves control to
+    noninterference); a store gives its label to the buffer and the bytes take it only when it reaches
     memory; the result of a system call, and what the operating system stores with it, carries the arguments
     and control of the call, the range of memory the call reads and, for an input, the label the text
     declares for its question; a thread the call starts begins with the label of the call's arguments in its
@@ -374,7 +370,7 @@ def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
       let setF := fun (l : Nat) => fun k' => if k' = k then l else τ.flag k'
       let wr := fun (a l : Nat) => fun x => if a ≤ x ∧ x < a + 8 then l else τ.mem x
       let rr : Bool := match img.ann rip, i with
-        | some .ctEnd, .movRI _ imm => decide (imm ≤ 1)
+        | some .ctEnd, .setcc _ _ => true
         | _, _ => false
       let setV := fun (r : GReg) (b : Bool) => fun k' q => if k' = k ∧ q = r then b else τ.rel k' q
       match i with
@@ -399,6 +395,7 @@ def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
         let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| τ.reg k o.base ||| c
         { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr }
       | .hash d a b => { τ with reg := setR d (τ.reg k a ||| τ.reg k b ||| c), rel := setV d true }
+      | .setcc d _ => { τ with reg := setR d (τ.flag k ||| c), rel := setV d rr }
       | _ => τ
     | _, _ => τ
   | (_, .drain k p) =>

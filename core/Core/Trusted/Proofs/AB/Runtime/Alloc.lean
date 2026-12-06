@@ -312,4 +312,131 @@ theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : M
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr (Or.inr h))
 
+/-- A step keeps the record of a word a context wrote unless it creates a cell covering the word without keeping
+    its contents, erases a cell covering it, is a fault setting it, or is a crash and the word lies outside the
+    durable region. -/
+theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc} (h : x ∈ s.written) :
+    x ∈ (Step.apply s r).written ∨
+      (∃ c b size lb kd p du ly ex, r = .alloc c b size lb kd p du ly ex ∧ s.keeps c b size lb kd ex = false ∧
+        b ≤ x.2 ∧ x.2 < b + size) ∨
+      (∃ cz e, r = .erase cz e ∧ e.loc ≤ x.2 ∧ x.2 < e.loc + (s.cells e.loc).elim 1 Cell.size) ∨
+      (∃ v, r = .fault x.2 v) ∨
+      (r = .crash ∧ s.inDurable x.2 = false) := by
+  cases r with
+  | alloc c b size lb kd p du ly ex =>
+    cases hk : s.keeps c b size lb kd ex with
+    | true =>
+      left
+      refine List.mem_filter.mpr ⟨h, ?_⟩
+      show (s.keeps c b size lb kd ex || !decide (b ≤ x.2 ∧ x.2 < b + size)) = true
+      rw [hk]
+      rfl
+    | false =>
+      by_cases hm : b ≤ x.2 ∧ x.2 < b + size
+      · exact Or.inr (Or.inl ⟨c, b, size, lb, kd, p, du, ly, ex, rfl, hk, hm.1, hm.2⟩)
+      · left
+        refine List.mem_filter.mpr ⟨h, ?_⟩
+        show (s.keeps c b size lb kd ex || !decide (b ≤ x.2 ∧ x.2 < b + size)) = true
+        rw [hk, decide_eq_false hm]
+        rfl
+  | access c via ev a dur =>
+    left
+    show x ∈ (if _ then _ else s.written)
+    split
+    · exact List.mem_cons_of_mem _ h
+    · exact h
+  | erase cz e =>
+    by_cases hm : e.loc ≤ x.2 ∧ x.2 < e.loc + (s.cells e.loc).elim 1 Cell.size
+    · exact Or.inr (Or.inr (Or.inl ⟨cz, e, rfl, hm.1, hm.2⟩))
+    · left
+      refine List.mem_filter.mpr ⟨h, ?_⟩
+      show (!decide (e.loc ≤ x.2 ∧ x.2 < e.loc + (s.cells e.loc).elim 1 Cell.size)) = true
+      rw [decide_eq_false hm]
+      rfl
+  | fault l v =>
+    by_cases hm : x.2 = l
+    · rw [← hm]
+      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨v, rfl⟩)))
+    · left
+      refine List.mem_filter.mpr ⟨h, ?_⟩
+      show (!decide (x.2 = l)) = true
+      rw [decide_eq_false hm]
+      rfl
+  | crash =>
+    cases hd : s.inDurable x.2 with
+    | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
+    | false => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
+  | _ => exact Or.inl h
+
+/-- A property of the states of a run that holds at `m` and not at `m + d` is lost by some step between. -/
+theorem lost_between {P : State → Prop} {init : State} {run : Run} {m : Nat} :
+    ∀ d, P (init.after (run.take m)) → ¬ P (init.after (run.take (m + d))) →
+      ∃ k, m ≤ k ∧ k < m + d ∧ P (init.after (run.take k)) ∧ ¬ P (init.after (run.take (k + 1))) := by
+  intro d
+  induction d with
+  | zero => intro h hn; exact absurd h hn
+  | succ d ih =>
+    intro h hn
+    by_cases hp : P (init.after (run.take (m + d)))
+    · exact ⟨m + d, by omega, by omega, hp, hn⟩
+    · obtain ⟨k, h1, h2, h3, h4⟩ := ih h hp
+      exact ⟨k, h1, by omega, h3, h4⟩
+
+/-- Without an allocation at its base, the cell recorded there keeps its owner, label and size. -/
+theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell : Cell} :
+    ∀ d, m + d ≤ run.length → ((State.empty dom dR).after (run.take m)).cells base = some cell →
+      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex, run[k]? ≠ some (.alloc c base size lb kd p du ly ex)) →
+      ∃ cell', ((State.empty dom dR).after (run.take (m + d))).cells base = some cell' ∧ cell'.owner = cell.owner ∧
+        cell'.label = cell.label ∧ cell'.size = cell.size := by
+  intro d
+  induction d with
+  | zero => intro _ h _; exact ⟨cell, h, rfl, rfl, rfl⟩
+  | succ d ih =>
+    intro hd h hno
+    have hk : m + d < run.length := by omega
+    obtain ⟨c1, h1, ho, hl, hs⟩ := ih (by omega) h (fun k h1 h2 => hno k h1 (by omega))
+    have hget : run[m + d]? = some run[m + d] := List.getElem?_eq_getElem hk
+    rw [show m + (d + 1) = m + d + 1 from rfl, after_succ _ run hk]
+    revert hget
+    generalize run[m + d] = st
+    intro hget
+    cases ht : touchesCells st with
+    | false =>
+      rw [apply_cells_other _ _ ht]
+      exact ⟨c1, h1, ho, hl, hs⟩
+    | true =>
+      cases st with
+      | alloc c b size lb kd p du ly ex =>
+        rw [apply_alloc_cells]
+        by_cases hb : base = b
+        · subst hb
+          exact absurd hget (hno (m + d) (by omega) (by omega) c size lb kd p du ly ex)
+        · rw [if_neg hb]
+          exact ⟨c1, h1, ho, hl, hs⟩
+      | free c via dur =>
+        rw [apply_free_cells]
+        split
+        · next hb =>
+          rw [← hb, h1]
+          exact ⟨_, rfl, ho, hl, hs⟩
+        · exact ⟨c1, h1, ho, hl, hs⟩
+      | quarantine c via =>
+        rw [apply_quarantine_cells]
+        split
+        · next hb =>
+          rw [← hb, h1]
+          exact ⟨_, rfl, ho, hl, hs⟩
+        · exact ⟨c1, h1, ho, hl, hs⟩
+      | revoke c via =>
+        rw [apply_revoke_cells]
+        split
+        · next hb =>
+          rw [← hb, h1]
+          exact ⟨_, rfl, ho, hl, hs⟩
+        · exact ⟨c1, h1, ho, hl, hs⟩
+      | crash =>
+        rw [apply_crash_cells, h1]
+        exact ⟨_, rfl, ho, hl, hs⟩
+      | _ => cases ht
+
 end Gabbro.Core.AB

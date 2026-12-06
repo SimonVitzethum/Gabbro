@@ -116,10 +116,11 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
     rcases runRaceFree_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runRaceFree_erasure : Erasure runRaceFree := by
-  intro i c d' hsw hdom n base size gen label kind purpose hcr hlab hhb
-  rcases runRaceFree_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+theorem runRaceFree_erasure : Erasure runRaceFree (fun _ => false) := by
+  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  all_goals
+    rcases runRaceFree_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_budgetsmet : BudgetsMet runRaceFree (fun _ => none) := by
   intro d b hb
@@ -128,8 +129,8 @@ theorem runRaceFree_budgetsmet : BudgetsMet runRaceFree (fun _ => none) := by
 
 /-- Race freedom is independent: some run breaks it and satisfies all other guarantees. -/
 theorem racefree_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList runRaceFree (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList runRaceFree (some 0) (fun _ => none) (fun _ => true))[4]! := by
+    (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList runRaceFree (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList runRaceFree (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[4]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
@@ -161,7 +162,7 @@ theorem racefree_independent_core :
       exact runRaceFree_nodownflow
     · show CryptoHygiene runRaceFree
       exact runRaceFree_cryptohygiene
-    · show Erasure runRaceFree
+    · show Erasure runRaceFree (fun _ => false)
       exact runRaceFree_erasure
     · show BudgetsMet runRaceFree (fun _ => none)
       exact runRaceFree_budgetsmet
@@ -176,9 +177,10 @@ theorem racefree_independent_core :
     exact runRaceFree_not_racefree
 
 theorem racefree_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[4]! :=
-  ⟨runRaceFree, some 0, fun _ => none, fun _ => true, racefree_independent_core⟩
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+      (outside : Gabbro.Core.Ref.Ctx → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[4]! :=
+  ⟨runRaceFree, some 0, fun _ => none, fun _ => true, fun _ => false, racefree_independent_core⟩
 
 end Gabbro.Core.Axiomatic

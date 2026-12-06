@@ -41,10 +41,10 @@ theorem lockish_of (h : lockishOk evs = true) {i : Nat} {e : Ev}
     (he : (Execution.ofList evs dom).event i = some e) : lockishEv e = true :=
   List.all_eq_true.mp h _ (mem_of_event he)
 
-theorem lockish_guarantees (h : lockishOk evs = true) (d : Option Nat) (recover : (Nat → Nat) → Bool)
+theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs = true) (d : Option Nat) (recover : (Nat → Nat) → Bool)
     (hcr : (evs.all fun e => !e.isCrash) = true) (hwf : (Execution.ofList evs dom).WellFormed)
     (hld : LockDiscipline (Execution.ofList evs dom)) (hex : LockExclusive (Execution.ofList evs dom)) :
-    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) d (fun _ => none) recover)[j]! := by
+    ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) d (fun _ => none) recover o)[j]! := by
   have hs : ∀ {i : Nat} {e : Ev}, (Execution.ofList evs dom).event i = some e → lockishEv e = true :=
     fun he => lockish_of h he
   intro j hj
@@ -113,10 +113,8 @@ theorem lockish_guarantees (h : lockishOk evs = true) (d : Option Nat) (recover 
   · show CryptoHygiene (Execution.ofList evs dom)
     refine ⟨fun i hh e a du hi => ?_, fun i c key nonce purpose algo du hi => ?_, fun i c key dest hi => ?_⟩ <;>
       (have := hs hi; cases this)
-  · show Erasure (Execution.ofList evs dom)
-    intro i c d' hi
-    have := hs hi
-    cases this
+  · show Erasure (Execution.ofList evs dom) o
+    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;> (have := hs hi; cases this)
   · show BudgetsMet (Execution.ofList evs dom) (fun _ => none)
     intro d b hb
     cases hb

@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Machine
+public import Core.Trusted.Properties
 
 /-
   The behaviour of an execution as each context sees it, and the legs that compare behaviours: sequential
@@ -143,10 +144,11 @@ def walksStarts (ts : List (Nat × Nat × Nat)) : Nat → List (Option Nat) → 
     | some t => walksStarts ts t.2.2 rest
     | none => false
 
-/-- The questions of the messages context `c` sends on channel `ch` in a run of A, with a crash as `none`. -/
-def sentOn (c : Ctx) (ch : Nat) (run : Run) : List (Option Nat) :=
+/-- The questions of the messages the program sends on channel `ch` in a run of A, whichever context sends
+    them, with a crash as `none`. -/
+def sentOn (ch : Nat) (run : Run) : List (Option Nat) :=
   List.filterMap (fun (st : Step) => match st with
-    | .send c' m ch' _ _ => if c' = c ∧ ch' = ch then some (some m.qid) else none
+    | .send _ m ch' _ _ => if ch' = ch then some (some m.qid) else none
     | .crash => some none
     | _ => none) run
 
@@ -157,23 +159,32 @@ def sentOnEvs (ch : Nat) (es : List Ev) : List (Option Nat) :=
     | .crash => some none
     | _ => none
 
-/-- Protocols in a run of A, per start: the messages each context sends on a channel with a declared protocol
-    walk it, from its first state again after every crash (the peer sees the crash). A protocol binds what the
-    program sends; what arrives is the outside's choice, free as everywhere in the model, and the program reacts to
-    it within the protocol (a session between two programs binds both sides, `Compose`). -/
+/-- Protocols in a run of A, per start and per channel: the messages the program sends on a channel with a
+    declared protocol, from all its contexts together, walk it, from its first state again after every crash
+    (the peer sees the crash, and it sees one channel, not the contexts behind it); and two sends on such a
+    channel in one start are ordered by happens-before, so the order the peer sees is the program's and not
+    a race. A protocol binds what the program sends; what arrives is the outside's choice, free as everywhere
+    in the model, and the program reacts to it within the protocol (a session between two programs binds both
+    sides, `Compose`). -/
 def ProtocolsKept (protocol : Nat → Option (List (Nat × Nat × Nat))) (run : Run) : Prop :=
-  ∀ c ch ts, protocol ch = some ts → walksStarts ts 0 (sentOn c ch run) = true
+  ∀ ch ts, protocol ch = some ts → walksStarts ts 0 (sentOn ch run) = true ∧
+    ∀ i j c c' m m' r r' a a', i < j → run[i]? = some (.send c m ch r a) → run[j]? = some (.send c' m' ch r' a') →
+      (∀ k, i < k → k < j → run[k]? ≠ some .crash) → Gabbro.Core.Ref.StepHb run i j
 
-/-- The events of context `c` and the crashes, in happens-before. -/
-def Execution.ThreadCrashIs (x : Execution) (c : Ctx) (es : List Ev) : Prop :=
+/-- The sends on channel `ch` and the crashes of an execution, in happens-before. -/
+def Execution.ChannelCrashIs (x : Execution) (ch : Nat) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise (Hb x) ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ ((e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) ∨ e = .crash)) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ ((∃ c m r a, e = .send c m ch r a) ∨ e = .crash)) ∧
     is.map x.event = es.map some
 
-/-- Protocols in an execution of B, per start: the messages each context sends on a channel with a declared
-    protocol, in happens-before, walk it, from its first state again after every crash; what arrives is the
-    outside's choice, as in A. -/
+/-- Protocols in an execution of B, per start and per channel, as in A: two sends on a channel with a declared
+    protocol with no crash between them are ordered by happens-before, and the messages sent there, from all
+    contexts together and in happens-before, walk it, from its first state again after every crash; what
+    arrives is the outside's choice, as in A. -/
 def Execution.ProtocolsKept (x : Execution) (protocol : Nat → Option (List (Nat × Nat × Nat))) : Prop :=
-  ∀ c ch ts es, protocol ch = some ts → x.ThreadCrashIs c es → walksStarts ts 0 (sentOnEvs ch es) = true
+  ∀ ch ts, protocol ch = some ts →
+    (∀ i j c c' m m' r r' a a', i < j → x.event i = some (.send c m ch r a) → x.event j = some (.send c' m' ch r' a') →
+      (∀ k, i < k → k < j → x.event k ≠ some .crash) → Hb x i j) ∧
+    ∀ es, x.ChannelCrashIs ch es → walksStarts ts 0 (sentOnEvs ch es) = true
 
 end Gabbro.Core.Axiomatic

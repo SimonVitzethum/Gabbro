@@ -21,7 +21,7 @@ variable {dR : Option (Nat × Nat)}
 theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     (hrel : ReleasesDeclared decl (State.empty dom dR) run) (hprot : Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run)
     (hreach : ReachKept decl (State.empty dom dR) run) :
-    Consistent (readX dom dR run) decl.constDuration decl.budget decl.recover ∧ MemoryWithin (readX dom dR run) decl.memLimit ∧
+    Consistent (readX dom dR run) decl.constDuration decl.budget decl.recover decl.outside ∧ MemoryWithin (readX dom dR run) decl.memLimit ∧
       StoresWithinLabel (readX dom dR run) ∧ ClausesKept (readX dom dR run) ∧
       Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) decl.outside decl.clearance ∧
       SharesConfined (readX dom dR run) ∧ HoldWithin (readX dom dR run) decl.holdLimit ∧
@@ -45,7 +45,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
      cryptoHygiene := agree_cryptoHygiene hR
      erasure := agree_erasure hR
      budgetsMet := agree_budgetsMet hR
-     required := agree_required hR hR.guar.required
+     required := agree_required hR hR.guar.required.2
      crashConsistent := agree_crashConsistent hR
      lockExclusive := reading_lockExclusive hR.guar.lockDiscipline dom
      readsFrom := reading_readsFrom hR.origin hR.guar.memorySafe hR.hb },
@@ -54,5 +54,11 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     agree_sharesConfined hR, agree_holdWithin hR, agree_releases hrel, agree_typed hR.guar.memorySafe,
     agree_protocolsKept hR hprot, agree_reach hreach, agree_askOnce hR.guar.askProvenance,
     agree_spawnOnce hR.guar.confinement, agree_lockRanked hR, agree_erasesOrdered hR⟩
+
+/-- Every run of A with its guarantees is, read as events, an execution of B. -/
+theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
+  intro code decl hw dom dR es u hreach hg
+  have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨(reaches_origin hreach).2, hg⟩
+  exact readX_executionOf hreach hg (agree_confined hR) (agree_sharesConfined hR)
 
 end Gabbro.Core.AB

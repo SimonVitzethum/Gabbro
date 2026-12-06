@@ -44,8 +44,12 @@ def ArithOp.eval : ArithOp → Nat → Nat → Nat
 
 /-- One instruction. `kind` of an allocation is `0` data, `1` key, `2` nonce. An access addresses the
     word at the handle's base plus the offset register. `auth` and `algo` name registers that hold a
-    question: the instruction itself takes the newest answer to it as its authority, so an answer is used where
-    it is read and never kept for a later decision. -/
+    question: the instruction itself takes the newest answer to it as its authority, so an authority is used
+    where it is read and never kept for a later decision. An answer taken into a message register (`take`) and
+    its payload read into a number register (`msgPayload`) are a checked copy: data of the program from then
+    on, as the outside may change its objects at any time and only a copy protects (the copy carries the
+    label of the answer, and noninterference and flow follow it). A decision that must rest on the current
+    answer cites it (`auth`). -/
 inductive Instr where
   | const (r : Reg) (n : Nat)
   | arith (o : ArithOp) (r a b : Reg)
@@ -90,7 +94,9 @@ inductive Instr where
   | ctEq (r a b : Reg)
   | mark (p : Nat)
   | require (p : Nat)
-  /-- A declared clause is due here; its value has been computed into register `r` (not zero: it holds). -/
+  /-- A declared clause is due here; its value has been computed into register `r` (not zero: it holds). The
+      legs check this value at the site; that it is the clause the text writes is the elaboration's (the
+      trusted base reads only the declarations of the text, not its expressions). -/
   | assert (r : Reg)
   /-- The payload of the answer in message register `m` (zero when it holds none), into register `r`. -/
   | msgPayload (r m : Reg)

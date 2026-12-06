@@ -437,8 +437,9 @@ structure Runtime (x : Execution) : Prop where
     starting domains `dom0`: every context of the program follows the code from its entry, again after every
     crash (a context other than 0 acts only after a spawn of it since the last crash), outside parties write,
     a confined one only through writable handles it holds, inside the cell and to a slot of its layout, an
-    unconfined one any word, the memory has faults, the machine crashes and the outside touches a timing cell
-    only when the hardware lets it, and the runtime holds. -/
+    unconfined one any word, outside parties create cells outside the durable region and grant or share only
+    handles they hold of cells in use (as A's `Usable`), the memory has faults, the machine crashes and the
+    outside touches a timing cell only when the hardware lets it, and the runtime holds. -/
 def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
@@ -453,8 +454,9 @@ def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx →
         ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
           h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width) ∧ k ≠ .code)) ∨
         p.2 = .crash ∨
-      (∃ base size gen owner label kind purpose ly, p.2 = .alloc c base size gen owner label kind purpose 0 ly) ∨
-      (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ x.Holds c h p.1) ∨
-      (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ x.Holds c h p.1))
+      (∃ base size gen owner label kind purpose ly, p.2 = .alloc c base size gen owner label kind purpose 0 ly ∧
+        ∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∨
+      (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
+      (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen))
 
 end Gabbro.Core.Axiomatic

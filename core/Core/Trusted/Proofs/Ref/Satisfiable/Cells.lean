@@ -142,7 +142,7 @@ theorem cryptoRun_constTime : ConstTime trivialDecl.constDuration (State.empty f
 theorem cryptoRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) cryptoRun := by
   have hctx : ∀ r ∈ cryptoRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨⟨cryptoRun_memorySafe, ?_, ?_, ?_, cryptoRun_crypto, ?_, ?_, ?_, ?_, cryptoRun_constTime, ?_,
-      raceFree_of_oneCtx hctx, budgetsMet_none, ?_, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
+      raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
       boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
@@ -187,7 +187,7 @@ theorem cellRun_shares : SharesConfinedRun (State.empty fun _ => 0) cellRun := b
 theorem cellRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) cellRun := by
   have hctx : ∀ r ∈ cellRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨⟨cellRun_memorySafe, ?_, ?_, ?_, ?_, ?_, cellRun_confinement, ?_, ?_, ?_, ?_,
-      raceFree_of_oneCtx hctx, budgetsMet_none, ?_, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
+      raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
       boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, cellRun_shares, ?_⟩, ?_, protocolsKept_none, ?_⟩

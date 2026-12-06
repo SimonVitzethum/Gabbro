@@ -76,7 +76,10 @@ public import Core.Trusted.Runs.OnS
   hold for accepted programs. The assumptions are the selected rows of the hardware catalogue (for S also
   that every instruction takes the same time and that no transient execution leaks), the selected host
   contract of the operating system (which also carries the links between linked programs authentically),
-  and the fairness of hardware and host in the progress legs; the outside is free in both machines.
+  and the fairness of hardware and host in the progress legs; the outside is free in both machines. The legs
+  treat the hardware's release function as a function and nothing more: a declared release sends its value, and
+  that this value reveals nothing further of a secret operand is the one cryptographic assumption, the hardness
+  of the hash the hardware computes (`Hw.hash`, the same function on A, B and S).
 -/
 @[expose] public section
 
@@ -197,7 +200,7 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) 
     channels and reach, every question asked and every context spawned once per start, one rank per lock,
     erasures ordered with every access to their cell, and a crash ends the memory of its start. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
-  Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover ∧ MemoryWithin x (M.decl p).memLimit ∧
+  Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
     SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
     x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (M.decl p).outside ∧ AskOnce x ∧ SpawnOnce x ∧
@@ -216,7 +219,7 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
     session := d.session, ctDuration := d.constDuration, recover := fun b => d.recover (fun l => S.read64 b (8 * l)),
     deterministic := d.deterministic, faults := d.faults, random := d.random, ends := d.ends,
     terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
-    sites := (sitesOf p).length, qlabel := labelOfText p, durable := durableOfText p, switches := d.switches }
+    qlabel := labelOfText p, durable := durableOfText p, switches := d.switches }
 
 /-- The host contract program `p` selects; a program that names no contract of the catalogue is refused
     (`GabbroGoal`), so the default never applies to an accepted program. -/
@@ -227,27 +230,29 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
     classification of system calls of its host contract. -/
 def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p (M.sdeclOf p) (M.scontract p).io
 
-/-- A hardware of S that the selected rows of program `p` admit: it crashes, faults in memory or faults in the
-    processor only where a hardware choice the rows admit does. -/
+/-- A hardware of S that the selected rows of program `p` admit: it computes the release function of a
+    hardware choice the rows admit, and crashes, faults in memory or faults in the processor only where that
+    choice does. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
-  ∃ h, M.rowsHold p h ∧ (hw.crashes = true → h.crashes = true) ∧ (hw.faults = true → h.faults = true) ∧
-    (hw.cpuFaults = true → h.cpuFaults = true)
+  ∃ h, M.rowsHold p h ∧ hw.hash = h.hash ∧ (hw.crashes = true → h.crashes = true) ∧
+    (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true)
 
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
     its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by
     context, what some run of A of the program does, and each context of the program realises the same
     operations of the language, in order (so the marks of the code are the operations of the program, none left out and none
     made up); every run of A whose outside answers only questions asked is done so by a run on S under such
-    an operating system, on every hardware of S with the same kinds of crash and fault; and when the code of A
+    an operating system, on every hardware of S with the same release function and the same kinds of crash and
+    fault; and when the code of A
     has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw S.SState.start tr s →
     S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr →
-    ∃ h es u, M.rowsHold p h ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ ReachesBy (M.step p h) (M.init p) es u ∧
       S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es) ∧
       ∀ c, (M.decl p).outside c = false → sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
   (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
-    ∀ hw : S.SHw, hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
+    ∀ hw : S.SHw, hw.hash = h.hash → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     ∃ os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os hw S.SState.start tr s ∧
       S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧
       S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es) ∧
@@ -289,7 +294,7 @@ def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
   [x.WellFormed, Spatial x, Temporal x, Gabbro.Core.Axiomatic.Disjoint x, Gabbro.Core.Axiomatic.RaceFree x,
    Gabbro.Core.Axiomatic.Current x, NoLeak x, Confined x, RightsShrink x, Gabbro.Core.Axiomatic.LockDiscipline x,
    Gabbro.Core.Axiomatic.AskProvenance x, Gabbro.Core.Axiomatic.ConstTime x d.constDuration,
-   Gabbro.Core.Axiomatic.NoDownFlow x, CryptoHygiene x, Gabbro.Core.Axiomatic.Erasure x,
+   Gabbro.Core.Axiomatic.NoDownFlow x, CryptoHygiene x, Gabbro.Core.Axiomatic.Erasure x d.outside,
    Gabbro.Core.Axiomatic.BudgetsMet x d.budget, Gabbro.Core.Axiomatic.Required x,
    Gabbro.Core.Axiomatic.CrashConsistent x d.recover, LockExclusive x, ReadsFromReal x, MemoryWithin x d.memLimit,
    StoresWithinLabel x, ClausesKept x, Gabbro.Core.Axiomatic.OutsideCleared x d.outside d.clearance,

@@ -231,11 +231,11 @@ theorem xCell_controlFlow :
 
 /-- The cell run keeps secrets, take-back order and budgets. -/
 theorem xCell_rest :
-    Erasure (xCell lbl wl ly) ∧ BudgetsMet (xCell lbl wl ly) (fun _ => some 0) := by
+    (∀ o : Gabbro.Core.Ref.Ctx → Bool, Erasure (xCell lbl wl ly) o) ∧ BudgetsMet (xCell lbl wl ly) (fun _ => some 0) := by
   refine ⟨?_, ?_⟩
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    have hc := xCell_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro o
+    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;>
+      rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xCell_mem_cases he with rfl | rfl <;> exact le_rfl)
@@ -254,8 +254,8 @@ theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
     rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The cell run keeps every one of the twenty guarantees of B. -/
-theorem xCell_guarantees : ∀ j, j < guaranteeCount →
-    (GuaranteeList (xCell lbl wl ly) (some 0) (fun _ => some 0) (fun _ => true))[j]! := by
+theorem xCell_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
+    (GuaranteeList (xCell lbl wl ly) (some 0) (fun _ => some 0) (fun _ => true) o)[j]! := by
   intro j hj
   have hj' : j < 20 := hj
   interval_cases j
@@ -273,7 +273,7 @@ theorem xCell_guarantees : ∀ j, j < guaranteeCount →
   · exact xCell_controlFlow.2.2.1
   · exact xCell_controlFlow.2.2.2
   · exact xCell_crypto
-  · exact xCell_rest.1
+  · exact xCell_rest.1 o
   · exact xCell_rest.2
   · exact required_ofList _ _ rfl
   · exact crash_ofList _ _ rfl

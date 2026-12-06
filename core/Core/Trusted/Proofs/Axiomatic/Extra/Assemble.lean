@@ -16,7 +16,7 @@ open Gabbro.Core.Ref
 
 /-- Every leg but `k` holds once every guarantee but `k` and every further leg but `k` hold. -/
 theorem bFull_of {x : Execution} {P : BParams} {k : Nat}
-    (hc : ∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x P.d P.budget P.recover)[j]!)
+    (hc : ∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x P.d P.budget P.recover P.outside)[j]!)
     (he : ∀ j, j < 16 → j + 20 ≠ k → (bExtraList x P).getD j True) :
     ∀ j, j < bLegCount → j ≠ k → (bFullList x P).getD j True := by
   intro j hj hne

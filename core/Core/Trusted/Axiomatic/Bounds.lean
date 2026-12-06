@@ -41,10 +41,12 @@ def Execution.CellLabel (x : Execution) (h : Handle) (lb : Nat) : Prop :=
 def StoresWithinLabel (x : Execution) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel h lb → Flows e.label lb
 
-/-- No cell reaches an outside party above its clearance through a grant or a share. -/
+/-- No cell reaches an outside party above its clearance through a grant or a share, and no key cell reaches
+    one at all (a key leaves only by wrap), as in A. -/
 def OutsideCleared (x : Execution) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
   ∀ i c d h, ((∃ a, x.event i = some (.grant c d h a)) ∨ x.event i = some (.share c d h)) →
-    outside d = true → ∀ lb, x.CellLabel h lb → Flows lb (clearance d)
+    outside d = true → (∀ lb, x.CellLabel h lb → Flows lb (clearance d)) ∧
+      ∀ a size owner l purpose, ¬ x.Created a h.base size h.gen owner l .key purpose
 
 /-- A share passes only a handle the sharing context holds, of a cell alive there. -/
 def SharesConfined (x : Execution) : Prop :=

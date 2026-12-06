@@ -15,8 +15,9 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- No data flows down a channel: a send keeps the label of its data within its channel, unless it is a
-    declared release. -/
+/-- No data flows down a channel explicitly: a send keeps the label of its data within its channel, unless it
+    is a declared release. As in A, labels follow data, not control; implicit flows are carried by
+    noninterference, and the leg on S also counts control. -/
 def NoDownFlow (x : Execution) : Prop :=
   ∀ i c m ch r a, x.event i = some (.send c m ch r a) → r = true ∨ Flows m.label ch
 
@@ -41,15 +42,30 @@ def CryptoHygiene (x : Execution) : Prop :=
 
 /-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any
     context of that domain made before the switch, whether or not it happens before the switch, has been
-    overwritten with zero before the switch: an allocation or erasure of a cell covering the word happens
-    after the write and before the switch, or a crash lies between and the word lies outside the declared
-    durable region (a crash ends every cell there, and every cell created there again starts zero). Data an
-    outside party writes carries no secret of the domain (its label is zero). -/
-def Erasure (x : Execution) : Prop :=
-  ∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
+    erased before the switch: an erasure of a cell covering the word happens after the write and before the
+    switch (a new creation of a cell does not count, as in A and S: the program erases its secrets itself), or
+    a crash lies between and the word lies outside the declared durable region (a crash ends every cell there,
+    and every cell created there again starts zero). And, as in A (`SecretsErased`), every word a context of
+    the program wrote into a secret cell of that domain (a label above zero) that is still the newest cell at
+    its base when the switch comes has been overwritten since (by an erasure or a creation covering it, or a
+    fault of memory setting it, as A forgets such a word), or a crash
+    came since and the word lies outside the durable region; this second part follows the order of the
+    execution, as A follows its trace. Data an outside party writes carries no secret of the domain (its label
+    is zero, and the outside knows it). -/
+def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
+  (∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
-      x.DomainAt e.ctx w d → w < i → (∃ z, x.Zeroes z e.loc ∧ Hb x w z ∧ Hb x z i) ∨
-        (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))
+      x.DomainAt e.ctx w d → w < i →
+        (∃ z c' h', x.event z = some (.erase c' h') ∧ x.Covers h' e.loc ∧ Hb x w z ∧ Hb x z i) ∨
+        (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
+  ∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
+    ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → outside e.ctx = false → w < i →
+      (∃ n size label kind purpose, x.Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
+      (∀ u c' size' gen' o' l' k' p' d'' ly', w < u → u < i →
+        x.event u ≠ some (.alloc c' h.base size' gen' o' l' k' p' d'' ly')) →
+      (∃ z, (x.Zeroes z e.loc ∨ ∃ v, x.Faults z e.loc v) ∧ w < z ∧ z < i) ∨
+      ((∃ k, x.event k = some .crash ∧ w < k ∧ k < i) ∧
+        ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))
 
 /-- Budgets: for every domain with a budget, the durations of any set of distinct events that contexts
     perform while in that domain, with no crash between them, add up to at most the budget (a crash

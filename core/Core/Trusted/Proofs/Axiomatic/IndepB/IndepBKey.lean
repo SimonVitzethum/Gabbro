@@ -227,11 +227,12 @@ theorem xKey_controlFlow :
 
 /-- The key run keeps secrets, take-back order and budgets. -/
 theorem xKey_rest :
-    Erasure xKey ∧ BudgetsMet xKey (fun _ => some 0) := by
+    Erasure xKey (fun _ => false) ∧ BudgetsMet xKey (fun _ => some 0) := by
   refine ⟨?_, ?_⟩
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    have hc := xKey_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      have hc := xKey_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xKey_mem_cases he with rfl | rfl <;> exact le_rfl)
@@ -244,8 +245,8 @@ theorem xKey_viol : ¬ CryptoHygiene xKey := by
 
 /-- Cryptographic hygiene is independent: the key run satisfies every other guarantee. -/
 theorem cryptoHygiene_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true))[13]! := by
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[13]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
@@ -264,7 +265,7 @@ theorem cryptoHygiene_independent_core :
     · show ConstTime xKey (some 0); exact xKey_controlFlow.2.2.1
     · show NoDownFlow xKey; exact xKey_controlFlow.2.2.2
     · exact (hne rfl).elim
-    · show Erasure xKey; exact xKey_rest.1
+    · show Erasure xKey (fun _ => false); exact xKey_rest.1
     · show BudgetsMet xKey (fun _ => some 0); exact xKey_rest.2
     · show Required xKey; exact required_ofList _ _ rfl
     · show CrashConsistent xKey (fun _ => true); exact crash_ofList _ _ rfl
@@ -272,9 +273,9 @@ theorem cryptoHygiene_independent_core :
     · show ReadsFromReal xKey; exact readsFromReal_ofList _ _ rfl
   · show ¬ CryptoHygiene xKey; exact xKey_viol
 
-theorem cryptoHygiene_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[13]! :=
-  ⟨xKey, some 0, fun _ => some 0, fun _ => true, cryptoHygiene_independent_core⟩
+theorem cryptoHygiene_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[13]! :=
+  ⟨xKey, some 0, fun _ => some 0, fun _ => true, fun _ => false, cryptoHygiene_independent_core⟩
 
 end Gabbro.Core.Axiomatic

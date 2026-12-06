@@ -70,14 +70,14 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', _, _, _, hly, hexec⟩ := hms
     rw [hcell] at hcell'
     cases hcell'
-    obtain ⟨n, c', o, du, _, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
-    refine ⟨n, c', cell.size, o, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, ?_, hly,
+    obtain ⟨n, c', du, _, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, ?_, hly,
       fun hw => ?_⟩
     · show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]
-      show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+      show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
           cell.layout) =
-        some (Ev.alloc c' via.loc cell.size via.gen o cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+        some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
           cell.layout)
       rw [hgen]
     · rw [hexec hw]

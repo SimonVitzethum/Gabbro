@@ -23,7 +23,8 @@ open Gabbro.Core.Ref
     under the neutral declarations, breaks that leg among all and keeps every other. -/
 theorem indep_of_core {x : Execution} {d : Option Nat} {b : Nat → Option Nat} {r : (Nat → Nat) → Bool} {k : Nat}
     (hk : k < 20)
-    (hc : (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d b r)[j]!) ∧ ¬ (GuaranteeList x d b r)[k]!)
+    (hc : (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d b r (fun _ => false))[j]!) ∧
+      ¬ (GuaranteeList x d b r (fun _ => false))[k]!)
     (he : ∀ j, j < 16 → (bExtraList x (BParams.neutral d b r)).getD j True) :
     (∀ j, j < bLegCount → j ≠ k → (bFullList x (BParams.neutral d b r)).getD j True) ∧
       ¬ (bFullList x (BParams.neutral d b r)).getD k True := by

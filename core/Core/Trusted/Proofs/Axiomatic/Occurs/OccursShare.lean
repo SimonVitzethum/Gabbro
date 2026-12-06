@@ -173,7 +173,7 @@ theorem xShare_controlFlow :
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The share run keeps cryptographic hygiene, secrets and budgets. -/
-theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare ∧ BudgetsMet xShare (fun _ => some 0) := by
+theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare (fun _ => false) ∧ BudgetsMet xShare (fun _ => some 0) := by
   refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
   · intro i h e a d hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -181,15 +181,16 @@ theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare ∧ BudgetsMet xSh
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xShare_mem_cases he with rfl | rfl <;> exact le_rfl)
       (by show (0:ℕ) ≤ 0; omega)
 
 /-- The share run is consistent. -/
-theorem xShare_consistent : Consistent xShare (some 0) (fun _ => some 0) (fun _ => true) :=
+theorem xShare_consistent : Consistent xShare (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) :=
   ⟨xShare_wf, xShare_spatial, xShare_temporal, xShare_disjointRace.1, xShare_disjointRace.2,
     xShare_noEffectLeak.1, xShare_noEffectLeak.2.1, xShare_noEffectLeak.2.2.1, xShare_noEffectLeak.2.2.2,
     xShare_controlFlow.1, xShare_controlFlow.2.1, xShare_controlFlow.2.2.1, xShare_controlFlow.2.2.2,

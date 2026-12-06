@@ -1,11 +1,22 @@
 module
 
-public import Core.Trusted.Properties
+public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.RaceSteps
 
 @[expose] public section
 
 namespace Gabbro.Core.Ref
+
+/-- The step is a requirement. -/
+def Step.isRequire : Step → Bool
+  | .require .. => true
+  | _ => false
+
+/-- A run without requirements orders every requirement. -/
+theorem requiredOrdered_of_all {run : Run} (h : run.all (fun st => !st.isRequire) = true) : RequiredOrdered run := by
+  intro i c p hi
+  have := List.all_eq_true.mp h _ (List.mem_of_getElem? hi)
+  cases this
 
 theorem notAllSteps_of_notAt {P : State → Step → Prop} (s : State) (t : Step)
     (hnot : ¬ P s t) : ¬ AllSteps s [t] P := by
