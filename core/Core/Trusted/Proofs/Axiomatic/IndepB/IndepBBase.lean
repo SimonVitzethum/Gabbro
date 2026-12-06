@@ -23,25 +23,27 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
+variable {dur0 : Option (Nat × Nat)}
+
 /-- The event projection of an event-list run is the list lookup. -/
 theorem ofList_event (evs : List Ev) (dom0 : Ctx → Nat) (i : Nat) :
-    (Execution.ofList evs dom0).event i = evs[i]? := rfl
+    (Execution.ofList evs dom0 dur0).event i = evs[i]? := rfl
 
 /-- The size of an event-list run is the list length. -/
 theorem ofList_size (evs : List Ev) (dom0 : Ctx → Nat) :
-    (Execution.ofList evs dom0).size = evs.length := rfl
+    (Execution.ofList evs dom0 dur0).size = evs.length := rfl
 
 /-- Program order of an event-list run is the index order within one context. -/
 theorem ofList_po (evs : List Ev) (dom0 : Ctx → Nat) (i j : Nat) :
-    (Execution.ofList evs dom0).po i j =
+    (Execution.ofList evs dom0 dur0).po i j =
       (i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx ∧ a.ofHw = false ∧ b.ofHw = false) :=
   rfl
 
 /-- Every happens-before edge of an event-list run without synchronisation goes forward
     in the index order. -/
 theorem ofList_hb_lt {evs : List Ev} {dom0 : Ctx → Nat}
-    (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0) i j)
-    (a b : Nat) (h : Hb (Execution.ofList evs dom0) a b) : a < b := by
+    (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0 dur0) i j)
+    (a b : Nat) (h : Hb (Execution.ofList evs dom0 dur0) a b) : a < b := by
   induction h with
   | po h =>
     rw [ofList_po] at h
@@ -51,8 +53,8 @@ theorem ofList_hb_lt {evs : List Ev} {dom0 : Ctx → Nat}
 
 /-- An event-list run without synchronisation is well formed. -/
 theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
-    (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0) i j) :
-    (Execution.ofList evs dom0).WellFormed := by
+    (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0 dur0) i j) :
+    (Execution.ofList evs dom0 dur0).WellFormed := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     simp only [ofList_event, ofList_size]

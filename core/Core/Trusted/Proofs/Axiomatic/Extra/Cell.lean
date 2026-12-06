@@ -97,7 +97,7 @@ theorem xCell_noEndsLoses : (∀ f base gen, ¬ (xCell lbl wl ly).Ends f base ge
       rcases xCell_mem_cases (xCell_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq <;>
+    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq <;>
       rcases xCell_mem_cases (xCell_mem_of heq) with h | h <;> cases h
 
 /-- The cell run is spatially safe. -/
@@ -127,7 +127,7 @@ theorem xCell_temporal : Temporal (xCell lbl wl ly) := by
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xCell_po01, Or.inl ⟨1, 0, lbl, .data, 0, 0, _, rfl, rfl, rfl⟩,
           fun l _ _ => xCell_noEndsLoses.2 _ _ _⟩
-      · exact ⟨0, 1, 0, lbl, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xCell_po01,
+      · exact ⟨0, 1, 0, lbl, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xCell_po01, noCrashBetween_ofList rfl,
           fun f hf => (xCell_noEndsLoses.1 f 0 0 hf).elim⟩
   · intro f g base gen hf hg
     exact (xCell_noEndsLoses.1 f base gen hf).elim

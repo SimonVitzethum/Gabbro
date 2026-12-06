@@ -17,10 +17,12 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- The event the reading gives a step of the run. -/
 theorem ev_of_run {dom : Ctx → Domain} {run : Run} {k : Nat} {r : Step} (h : run[k]? = some r) :
-    (readX dom run).event k = some (readStep ((State.empty dom).after (run.take k))
-      (readRun (State.empty dom) [] (run.take k)) r) :=
+    (readX dom dR run).event k = some (readStep ((State.empty dom dR).after (run.take k))
+      (readRun (State.empty dom dR) [] (run.take k)) r) :=
   reading_at_step h
 
 theorem apply_cells_gen {base : Loc} (s : State) (r : Step) (h : ∀ sz, r.allocExtent ≠ some (base, sz)) :
@@ -51,6 +53,9 @@ theorem apply_cells_gen {base : Loc} (s : State) (r : Step) (h : ∀ sz, r.alloc
       rw [he]
       cases s.cells via.loc <;> rfl
     · rfl
+  | crash =>
+    show ((s.cells base).map fun (cell : Cell) => { cell with state := .freed }).map Cell.gen = _
+    cases s.cells base <;> rfl
   | _ => rfl
 
 /-- The cell at a base has the generation its last allocation there gave it. -/
@@ -58,8 +63,8 @@ theorem gen_last_alloc {dom : Ctx → Domain} {run : Run} {a : Nat} {base : Loc}
     (ha : (run[a]?).bind Step.allocExtent = some (base, asz)) :
     ∀ d, a + 1 + d ≤ run.length →
       (∀ k, a < k → k < a + 1 + d → ∀ sz, (run[k]?).bind Step.allocExtent ≠ some (base, sz)) →
-      (((State.empty dom).after (run.take (a + 1 + d))).cells base).map Cell.gen =
-        some ((((State.empty dom).after (run.take a)).cells base).elim 0 fun cell => cell.gen + 1) := by
+      (((State.empty dom dR).after (run.take (a + 1 + d))).cells base).map Cell.gen =
+        some ((((State.empty dom dR).after (run.take a)).cells base).elim 0 fun cell => cell.gen + 1) := by
   intro d
   induction d with
   | zero =>
@@ -143,10 +148,10 @@ theorem visible_read {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j
     {c1 : Ctx} {v1 : Cap} {e1 : Event} {a1 : Option Msg} {d1 : Nat} (hI : run[i]? = some (.access c1 v1 e1 a1 d1))
     (hw : e1.kind.writes = true)
     (hblk : ∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e1.loc = false) :
-    visibleUpdate (readRun (State.empty dom) [] (run.take j)) e1.loc = some i := by
-  have hlen := readRun_take_length (State.empty dom) run hj
-  have hget : ∀ k (hkl : k < run.length), k < j → (readRun (State.empty dom) [] (run.take j))[k]? =
-      some (readStep ((State.empty dom).after (run.take k)) (readRun (State.empty dom) [] (run.take k)) run[k]) := by
+    visibleUpdate ((State.empty dom dR).after (run.take j)).durRegion (readRun (State.empty dom dR) [] (run.take j)) e1.loc = some i := by
+  have hlen := readRun_take_length (State.empty dom dR) run hj
+  have hget : ∀ k (hkl : k < run.length), k < j → (readRun (State.empty dom dR) [] (run.take j))[k]? =
+      some (readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) run[k]) := by
     intro k hkl hk
     rw [← reading_get_prefix _ run hk hj, readRun_get _ run k hkl]
   have hil : i < run.length := by omega
@@ -158,11 +163,15 @@ theorem visible_read {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j
   refine find_rev_range j i hij ?_ fun k h1 h2 => ?_
   · rw [Bool.and_eq_true]
     refine ⟨?_, ?_⟩
-    · rw [hget i hil hij]
-      simp only [hri]
-      show (e1.kind.writes && decide (e1.loc = e1.loc)) = true
-      rw [hw, decide_eq_true rfl]
-      rfl
+    · rw [Bool.and_eq_true]
+      refine ⟨?_, ?_⟩
+      · rw [hget i hil hij]
+        simp only [hri]
+        show (e1.kind.writes && decide (e1.loc = e1.loc)) = true
+        rw [hw, decide_eq_true rfl]
+        rfl
+      · rw [Bool.not_eq_true']
+        exact keepsIn_none_of (by rw [hget i hil hij, hri]; rfl)
     · unfold survivesIn
       rw [Bool.or_eq_true]
       right
@@ -181,27 +190,27 @@ theorem visible_read {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j
     rw [hget k hkl h2, updatesIn_read _ _ _ _ run[k] (hblk k h1 h2 run[k] (List.getElem?_eq_getElem hkl))]
     rfl
 
-theorem ctx_of_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem ctx_of_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} (h : run[k]? = some r) :
-    (readStep ((State.empty dom).after (run.take k)) (readRun (State.empty dom) [] (run.take k)) r).ctx = r.ctx := by
+    (readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) r).ctx = r.ctx := by
   obtain ⟨hk, hr⟩ := List.getElem?_eq_some_iff.mp h
   have hf := allSteps_at hR.guar.faithful hk
   rw [hr] at hf
   exact readStep_ctx hf
 
 /-- A free of A hands its memory, in the reading, to an allocation that reuses it. -/
-theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i j : Nat} (hij : i < j) {c : Ctx} {cap : Cap} {d b s a asz : Nat} (hI : run[i]? = some (.free c cap d))
     (hJ : (run[j]?).bind Step.allocExtent = some (b, s)) (hai : a < i)
     (ha : (run[a]?).bind Step.allocExtent = some (cap.loc, asz))
     (hno : ∀ k, a < k → k < i → ∀ sz, (run[k]?).bind Step.allocExtent ≠ some (cap.loc, sz))
-    (h1 : b < cap.loc + asz) (h2 : cap.loc < b + s) : Hb (readX dom run) i j := by
+    (h1 : b < cap.loc + asz) (h2 : cap.loc < b + s) : Hb (readX dom dR run) i j := by
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hI).1
   have hms := allSteps_at hR.guar.memorySafe hil
   rw [List.getElem?_eq_getElem hil] at hI
   rw [Option.some.inj hI] at hms
   obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
-  have hg := gen_last_alloc (dom := dom) ha (i - (a + 1)) (by omega) (fun k k1 k2 => hno k k1 (by omega))
+  have hg := gen_last_alloc (dR := dR) (dom := dom) ha (i - (a + 1)) (by omega) (fun k k1 k2 => hno k k1 (by omega))
   rw [show a + 1 + (i - (a + 1)) = i by omega, hcell] at hg
   have hcg := hgen.trans (Option.some.inj hg)
   have hI' : run[i]? = some (.free c cap d) := by rw [List.getElem?_eq_getElem hil, hI]
@@ -213,9 +222,9 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     | alloc c' b' sz' label kind purpose dur layout exec =>
       have ha' : (b', sz') = (cap.loc, asz) := Option.some.inj ha
       injection ha' with hb' hs'
-      have heA : (readX dom run).event a = some (.alloc c' b' sz'
-          ((((State.empty dom).after (run.take a)).cells b').elim 0 fun cell => cell.gen + 1)
-          (((State.empty dom).after (run.take a)).dom c') label (toCellKind kind) purpose dur layout) :=
+      have heA : (readX dom dR run).event a = some (.alloc c' b' sz'
+          ((((State.empty dom dR).after (run.take a)).cells b').elim 0 fun cell => cell.gen + 1)
+          (((State.empty dom dR).after (run.take a)).dom c') label (toCellKind kind exec) purpose dur layout) :=
         ev_of_run hra
       rw [hb', hs', ← hcg] at heA
       cases hrj : run[j]? with
@@ -235,20 +244,20 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     | _ => cases ha
 
 /-- Every synchronisation edge of A between two steps is a happens-before edge of the reading. -/
-theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
-    {i j : Nat} (h : stepSync run i j) : Hb (readX dom run) i j := by
+theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {i j : Nat} (h : stepSync run i j) : Hb (readX dom dR run) i j := by
   obtain ⟨hij, h⟩ := h
   rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
     ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ | ⟨c, cap, d, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
     ⟨c, c', l, hI, hJ⟩ | ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
-      fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dom := dom) he),
-        fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dom := dom) he)⟩⟩⟩))
+      fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
+        fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
   · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
       fun ⟨k, _, k1, k2⟩ => by have := k1.1; have := k2.1; omega⟩)))
   · refine Hb.sw (Or.inr (Or.inr (Or.inr ⟨c, c', ev_of_run hI, ev_of_run hJ, ?_⟩)))
     rintro ⟨k, hk, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
-    · exact hnoc k h1.1 h2.1 ((crash_reading (dom := dom)).mpr hk)
+    · exact hnoc k h1.1 h2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hk)
     · have := h1.1
       have := h2.1
       omega
@@ -262,16 +271,16 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       ⟨c, c', l, ev_of_run hI, ev_of_run hJ⟩)))))))⟩))
   · have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hJ).1
     rw [← hloc] at hblk
-    have hvis := visible_read (dom := dom) hij (Nat.le_of_lt hjl) hI hw hblk
-    have hrf : (if e2.kind = .write then none else visibleUpdate (readRun (State.empty dom) [] (run.take j)) e2.loc) =
+    have hvis := visible_read (dR := dR) (dom := dom) hij (Nat.le_of_lt hjl) hI hw hblk
+    have hrf : (if e2.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take j)).durRegion (readRun (State.empty dom dR) [] (run.take j)) e2.loc) =
         some i := by
       rw [if_neg hk, ← hloc]
       exact hvis
     exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf⟩)
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
-theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
-    {i j : Nat} (h : StepHb run i j) : Hb (readX dom run) i j := by
+theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {i j : Nat} (h : StepHb run i j) : Hb (readX dom dR run) i j := by
   induction h with
   | po hij ha hb hc haf hbf =>
     exact Hb.po ⟨hij, _, _, ev_of_run ha, ev_of_run hb, by rw [ctx_of_run hR ha, ctx_of_run hR hb]; exact hc,
@@ -281,10 +290,10 @@ theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 
 /-- An access of the reading is the reading of an access step with the same address, context, kind and order. -/
 theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
-    (he : (readX dom run).event k = some (.access h e a d)) :
+    (he : (readX dom dR run).event k = some (.access h e a d)) :
     ∃ c v E a' d', run[k]? = some (.access c v E a' d') ∧ e.loc = E.loc ∧ e.ctx = E.ctx ∧ e.kind = E.kind ∧
       e.order = E.order := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
@@ -297,8 +306,8 @@ theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} 
   | _ => cases hs
 
 /-- The reading of a race-free run of A is race-free. -/
-theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
-    Gabbro.Core.Axiomatic.RaceFree (readX dom run) := by
+theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
+    Gabbro.Core.Axiomatic.RaceFree (readX dom dR run) := by
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hloc hwr hat
   obtain ⟨c1, v1, E1, a1', d1', hri, hl1, hc1, hk1, ho1⟩ := run_access_of hi
   obtain ⟨c2, v2, E2, a2', d2', hrj, hl2, hc2, hk2, ho2⟩ := run_access_of hj

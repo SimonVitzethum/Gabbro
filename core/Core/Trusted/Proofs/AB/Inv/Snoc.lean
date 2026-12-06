@@ -86,6 +86,40 @@ theorem isCrash_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) :
     isCrash (evs ++ [e])[u]? = isCrash evs[u]? := by
   rw [get_snoc_lt hu]
 
+theorem lastLabelAt_snoc {evs : List Ev} {e : Ev} {b u : Nat} (hu : u ≤ evs.length) :
+    lastLabelAt (evs ++ [e]) b u = lastLabelAt evs b u := by
+  have hf : lastWhere u (fun a => allocAt b (evs ++ [e])[a]?) = lastWhere u (fun a => allocAt b evs[a]?) :=
+    lastWhere_congr fun v hv => by rw [get_snoc_lt (by omega)]
+  show (lastWhere u (fun a => allocAt b (evs ++ [e])[a]?)).bind (fun a => allocLabel (evs ++ [e])[a]?) =
+    (lastWhere u (fun a => allocAt b evs[a]?)).bind (fun a => allocLabel evs[a]?)
+  rw [hf]
+  cases h : lastWhere u (fun a => allocAt b evs[a]?) with
+  | none => rfl
+  | some a =>
+    show allocLabel (evs ++ [e])[a]? = allocLabel evs[a]?
+    rw [get_snoc_lt (by have := (lastWhere_some h).1; omega)]
+
+theorem keepsIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) :
+    keepsIn dur (evs ++ [e]) u = keepsIn dur evs u := by
+  rcases dur with _ | ⟨b, n⟩
+  · rfl
+  · show (allocAt b (evs ++ [e])[u]? && decide (allocExtent (evs ++ [e])[u]? = some n) &&
+        flowsInto (lastLabelAt (evs ++ [e]) b u) (allocLabel (evs ++ [e])[u]?)) =
+      (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
+        flowsInto (lastLabelAt evs b u) (allocLabel evs[u]?))
+    rw [get_snoc_lt hu, lastLabelAt_snoc (Nat.le_of_lt hu)]
+
+theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat}
+    (hu : u < evs.length) (l : Loc) : effIn dur (evs ++ [e]) l u = effIn dur evs l u := by
+  unfold effIn
+  rw [updatesIn_snoc hcov hu, keepsIn_snoc hu]
+
+theorem effIn_last (dur : Option (Nat × Nat)) (evs : List Ev) (e : Ev) (l : Loc) :
+    effIn dur (evs ++ [e]) l evs.length =
+      (updatesIn (evs ++ [e]) l (some e) && !keepsIn dur (evs ++ [e]) evs.length) := by
+  unfold effIn
+  rw [get_snoc_eq]
+
 /-- An earlier update survives after a new event that is no crash exactly as before. -/
 theorem survivesIn_snoc {evs : List Ev} {e : Ev} (hcov : CovInv evs) (hc : isCrash (some e) = false)
     {u : Nat} (hu : u < evs.length) (l : Loc) : survivesIn (evs ++ [e]) l u = survivesIn evs l u := by

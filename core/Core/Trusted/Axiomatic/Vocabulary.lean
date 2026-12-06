@@ -30,7 +30,14 @@ inductive CellKind where
   | data
   | key
   | nonce
+  /-- Executable memory: code, never written. -/
+  | code
   deriving DecidableEq
+
+/-- The kind of a cell created executable (`exec`) or not: an executable data cell is code. -/
+def CellKind.withExec : CellKind → Bool → CellKind
+  | .data, true => .code
+  | k, _ => k
 
 /-- A message to or from the outside, with the security label of its data. -/
 structure Message where

@@ -17,9 +17,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- The target of a happens-before is an event. -/
-theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX dom run) i j) :
-    ((readX dom run).event j).isSome = true := by
+theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX dom dR run) i j) :
+    ((readX dom dR run).event j).isSome = true := by
   induction h with
   | po hp =>
     obtain ⟨_, _, b, _, hb, _⟩ := hp
@@ -35,20 +37,20 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
   | trans _ _ _ ih => exact ih
 
-theorem lt_of_hb {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX dom run) i j) : j < run.length := by
+theorem lt_of_hb {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX dom dR run) i j) : j < run.length := by
   have hs := hb_target h
-  cases he : (readX dom run).event j with
+  cases he : (readX dom dR run).event j with
   | none => rw [he] at hs; cases hs
-  | some e => exact (reading_at (he : (readRun (State.empty dom) [] run)[j]? = _)).1
+  | some e => exact (reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)).1
 
 /-- An allocation of the reading is the reading of an allocation step of A. -/
 theorem run_alloc_of {dom : Ctx → Domain} {run : Run} {a : Nat} {c : Ctx} {base size gen o lb : Nat} {k : CellKind}
     {p du : Nat} {ly : Nat → Option (Nat × Nat)}
-    (he : (readX dom run).event a = some (.alloc c base size gen o lb k p du ly)) :
+    (he : (readX dom dR run).event a = some (.alloc c base size gen o lb k p du ly)) :
     ∃ kd ex, run[a]? = some (.alloc c base size lb kd p du ly ex) ∧
-      gen = (((State.empty dom).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
-      o = ((State.empty dom).after (run.take a)).dom c := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[a]? = _)
+      gen = (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) ∧
+      o = ((State.empty dom dR).after (run.take a)).dom c := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[a]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[a] = st
@@ -61,17 +63,17 @@ theorem run_alloc_of {dom : Ctx → Domain} {run : Run} {a : Nat} {c : Ctx} {bas
   | _ => cases hs
 
 /-- The cell an allocation of A created stays in its place, unchanged, while nothing ends it. -/
-theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {a i : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
     (ha : run[a]? = some (.alloc c base size lb kd p du ly ex)) (hi : i ≤ run.length)
-    (hlive : ∀ f, (readX dom run).Ends f base
-      ((((State.empty dom).after (run.take a)).cells base).elim 0 fun cell => cell.gen + 1) →
-      f = i ∨ Hb (readX dom run) i f) :
+    (hlive : ∀ f, (readX dom dR run).Ends f base
+      ((((State.empty dom dR).after (run.take a)).cells base).elim 0 fun cell => cell.gen + 1) →
+      f = i ∨ Hb (readX dom dR run) i f) (hnc : ∀ k, a < k → k < i → run[k]? ≠ some .crash) :
     ∀ d, a + 1 + d ≤ i →
-      ((State.empty dom).after (run.take (a + 1 + d))).cells base = ((State.empty dom).after (run.take (a + 1))).cells base := by
+      ((State.empty dom dR).after (run.take (a + 1 + d))).cells base = ((State.empty dom dR).after (run.take (a + 1))).cells base := by
   have hal : a < run.length := (List.getElem?_eq_some_iff.mp ha).1
-  have hfirst : ((State.empty dom).after (run.take (a + 1))).cells base = some ⟨size, ((State.empty dom).after (run.take a)).dom c,
-      (((State.empty dom).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1), lb, kd, p, .live, ly, ex⟩ := by
+  have hfirst : ((State.empty dom dR).after (run.take (a + 1))).cells base = some ⟨size, ((State.empty dom dR).after (run.take a)).dom c,
+      (((State.empty dom dR).after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1), lb, kd, p, .live, ly, ex⟩ := by
     rw [after_succ _ run hal]
     rw [List.getElem?_eq_getElem hal] at ha
     rw [Option.some.inj ha, apply_alloc_cells, if_pos rfl]
@@ -86,8 +88,8 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     rw [show a + 1 + (d + 1) = a + 1 + d + 1 from rfl, after_succ _ run hk, hfirst]
     have hms := allSteps_at hR.guar.memorySafe hk
     -- an end of the cell at step `a + 1 + d` would come before `i`
-    have noEnd : ∀ (via : Cap), via.loc = base → Usable ((State.empty dom).after (run.take (a + 1 + d))) (run[a + 1 + d]).ctx via →
-        (readX dom run).Ends (a + 1 + d) base via.gen → False := by
+    have noEnd : ∀ (via : Cap), via.loc = base → Usable ((State.empty dom dR).after (run.take (a + 1 + d))) (run[a + 1 + d]).ctx via →
+        (readX dom dR run).Ends (a + 1 + d) base via.gen → False := by
       intro via hl hu hend
       obtain ⟨_, cell', hcell', _, hgen'⟩ := hu
       rw [hl, hcur] at hcell'
@@ -134,6 +136,7 @@ theorem cell_stays {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         refine noEnd via hb.symm (by rw [hr]; exact hms) (Or.inr (Or.inr ⟨c', toHandle via, ?_, hb.symm, rfl⟩))
         exact ev_of_run (by rw [List.getElem?_eq_getElem hk, hr])
       · exact hcur
+    | crash => exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc _ (by omega) (by omega))
     | _ => rw [apply_cells_other _ _ rfl]; exact hcur
 
 theorem apply_sinceStart_mono {x : Loc} (s : State) (r : Step) (hr : r ≠ .crash) (h : x ∈ s.sinceStart) :
@@ -148,18 +151,18 @@ def allocBase (x : Execution) (a : Nat) : Nat :=
 
 /-- A cell B counts at `i` was allocated before `i`, and from then to `i` A keeps it in its place, live,
     with its size and owner, and since the last start. -/
-theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i a d : Nat} {c : Ctx} {base size gen lb : Nat} {kind : CellKind} {purpose dur : Nat}
     {ly : Nat → Option (Nat × Nat)}
-    (he : (readX dom run).event a = some (.alloc c base size gen d lb kind purpose dur ly))
-    (hlv : (readX dom run).LiveAt i base gen) (hnc : ¬ (readX dom run).CrashBetween a i) :
-    a < i ∧ i < run.length ∧ base ∈ ((State.empty dom).after (run.take i)).sinceStart ∧
-      (∀ τ, a < τ → τ ≤ i → ((State.empty dom).after (run.take τ)).cells base =
-        ((State.empty dom).after (run.take (a + 1))).cells base) ∧
-      ∃ cell, ((State.empty dom).after (run.take (a + 1))).cells base = some cell ∧ cell.state = .live ∧
+    (he : (readX dom dR run).event a = some (.alloc c base size gen d lb kind purpose dur ly))
+    (hlv : (readX dom dR run).LiveAt i base gen) (hnc : ¬ (readX dom dR run).CrashBetween a i) :
+    a < i ∧ i < run.length ∧ base ∈ ((State.empty dom dR).after (run.take i)).sinceStart ∧
+      (∀ τ, a < τ → τ ≤ i → ((State.empty dom dR).after (run.take τ)).cells base =
+        ((State.empty dom dR).after (run.take (a + 1))).cells base) ∧
+      ∃ cell, ((State.empty dom dR).after (run.take (a + 1))).cells base = some cell ∧ cell.state = .live ∧
         cell.owner = d ∧ cell.size = size := by
   obtain ⟨kd, ex, hra, hgen, hown⟩ := run_alloc_of he
-  obtain ⟨a', s', o', l', k', p', ⟨c', du', ly', ha'⟩, hb', hends⟩ := hlv
+  obtain ⟨a', s', o', l', k', p', ⟨c', du', ly', ha'⟩, hb', _, hends⟩ := hlv
   have haa : a' = a := by
     by_cases h : a' = a
     · exact h
@@ -169,23 +172,28 @@ theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   have hil := lt_of_hb hb'
   have hal : a' < run.length := by omega
   rw [hgen] at hends
-  have stays := cell_stays hR hra (Nat.le_of_lt hil) hends
-  have hfirst : ((State.empty dom).after (run.take (a' + 1))).cells base = some ⟨size,
-      ((State.empty dom).after (run.take a')).dom c,
-      (((State.empty dom).after (run.take a')).cells base).elim 0 (fun cell => cell.gen + 1), lb, kd, purpose,
+  have stays := cell_stays hR hra (Nat.le_of_lt hil) hends fun k h1 h2 hk => hnc ⟨k,
+    (crash_reading (dR := dR) (dom := dom)).mp hk,
+    hb_to_crash h1 (isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega))
+      ((crash_reading (dR := dR) (dom := dom)).mp hk),
+    hb_from_crash h2 ((crash_reading (dR := dR) (dom := dom)).mp hk)
+      (isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega))⟩
+  have hfirst : ((State.empty dom dR).after (run.take (a' + 1))).cells base = some ⟨size,
+      ((State.empty dom dR).after (run.take a')).dom c,
+      (((State.empty dom dR).after (run.take a')).cells base).elim 0 (fun cell => cell.gen + 1), lb, kd, purpose,
       .live, ly, ex⟩ := by
     rw [after_succ _ run hal]
     rw [List.getElem?_eq_getElem hal] at hra
     rw [Option.some.inj hra, apply_alloc_cells, if_pos rfl]
-  have hs0 : base ∈ ((State.empty dom).after (run.take (a' + 1))).sinceStart := by
+  have hs0 : base ∈ ((State.empty dom dR).after (run.take (a' + 1))).sinceStart := by
     rw [after_succ _ run hal]
     rw [List.getElem?_eq_getElem hal] at hra
     rw [Option.some.inj hra]
     exact List.mem_cons_self ..
-  have haS : ((readRun (State.empty dom) [] run)[a']?).isSome = true := by
-    rw [show (readRun (State.empty dom) [] run)[a']? = _ from he]; rfl
-  have hiS : ((readRun (State.empty dom) [] run)[i]?).isSome = true := hb_target hb'
-  have hsi := keeps_until_crash (State.empty dom) run (fun s => base ∈ s.sinceStart)
+  have haS : ((readRun (State.empty dom dR) [] run)[a']?).isSome = true := by
+    rw [show (readRun (State.empty dom dR) [] run)[a']? = _ from he]; rfl
+  have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := hb_target hb'
+  have hsi := keeps_until_crash (State.empty dom dR) run (fun s => base ∈ s.sinceStart)
     (fun s r hr h => apply_sinceStart_mono s r hr h) hs0 (i - (a' + 1)) (by omega)
     (fun m h1 h2 hc => hnc (crash_between_of hai haS hiS ⟨m, by omega, by omega, hc⟩))
   rw [show a' + 1 + (i - (a' + 1)) = i by omega] at hsi
@@ -194,15 +202,15 @@ theorem member_facts {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   rwa [show a' + 1 + (τ - (a' + 1)) = τ by omega] at this
 
 /-- The reading of a run of A keeps every memory limit A keeps. -/
-theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
-    MemoryWithin (readX dom run) decl.memLimit := by
+theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
+    MemoryWithin (readX dom dR run) decl.memLimit := by
   intro i d lim hlim cs hnd hcs
   have F : ∀ a ∈ cs, ∃ c base size gen lb kind purpose dur ly,
-      (readX dom run).event a = some (.alloc c base size gen d lb kind purpose dur ly) ∧ a < i ∧ i < run.length ∧
-      base ∈ ((State.empty dom).after (run.take i)).sinceStart ∧
-      (∀ τ, a < τ → τ ≤ i → ((State.empty dom).after (run.take τ)).cells base =
-        ((State.empty dom).after (run.take (a + 1))).cells base) ∧
-      ∃ cell, ((State.empty dom).after (run.take (a + 1))).cells base = some cell ∧ cell.state = .live ∧
+      (readX dom dR run).event a = some (.alloc c base size gen d lb kind purpose dur ly) ∧ a < i ∧ i < run.length ∧
+      base ∈ ((State.empty dom dR).after (run.take i)).sinceStart ∧
+      (∀ τ, a < τ → τ ≤ i → ((State.empty dom dR).after (run.take τ)).cells base =
+        ((State.empty dom dR).after (run.take (a + 1))).cells base) ∧
+      ∃ cell, ((State.empty dom dR).after (run.take (a + 1))).cells base = some cell ∧ cell.state = .live ∧
         cell.owner = d ∧ cell.size = size := by
     intro a ha
     obtain ⟨c, base, size, gen, lb, kind, purpose, dur, ly, he, _, hlv, hnc⟩ := hcs a ha
@@ -216,26 +224,26 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
     rw [← after_succ _ run hkl, show i - 1 + 1 = i by omega] at hB
     -- the cell of a counted allocation, as A's state at `i` holds it
     have cellAt : ∀ a ∈ a0 :: rest, ∃ c base size gen lb kind purpose dur ly,
-        (readX dom run).event a = some (.alloc c base size gen d lb kind purpose dur ly) ∧
-        base ∈ ((State.empty dom).after (run.take i)).sinceStart ∧
-        ∃ cell, ((State.empty dom).after (run.take i)).cells base = some cell ∧ cell.state = .live ∧
+        (readX dom dR run).event a = some (.alloc c base size gen d lb kind purpose dur ly) ∧
+        base ∈ ((State.empty dom dR).after (run.take i)).sinceStart ∧
+        ∃ cell, ((State.empty dom dR).after (run.take i)).cells base = some cell ∧ cell.state = .live ∧
           cell.owner = d ∧ cell.size = size := by
       intro a ha
       obtain ⟨c, base, size, gen, lb, kind, purpose, dur, ly, he, hai, _, hs, hst, cell, hc, hl, ho, hsz⟩ := F a ha
       exact ⟨c, base, size, gen, lb, kind, purpose, dur, ly, he, hs, cell, by rw [hst i hai (Nat.le_refl i)]; exact hc,
         hl, ho, hsz⟩
     have hbase : ∀ a c base size gen lb kind purpose dur ly,
-        (readX dom run).event a = some (.alloc c base size gen d lb kind purpose dur ly) →
-        allocBase (readX dom run) a = base ∧ (readX dom run).allocSize a = size := by
+        (readX dom dR run).event a = some (.alloc c base size gen d lb kind purpose dur ly) →
+        allocBase (readX dom dR run) a = base ∧ (readX dom dR run).allocSize a = size := by
       intro a c base size gen lb kind purpose dur ly he
       unfold allocBase Execution.allocSize
       rw [he]
       exact ⟨rfl, rfl⟩
-    have hnodup : ((a0 :: rest).map (allocBase (readX dom run))).Nodup := by
+    have hnodup : ((a0 :: rest).map (allocBase (readX dom dR run))).Nodup := by
       refine List.Nodup.map_on (fun x hx y hy hxy => ?_) hnd
       by_contra hne
       have two : ∀ x y, x ∈ a0 :: rest → y ∈ a0 :: rest → x < y →
-          allocBase (readX dom run) x = allocBase (readX dom run) y → False := by
+          allocBase (readX dom dR run) x = allocBase (readX dom dR run) y → False := by
         intro x y hx hy hlt heq
         obtain ⟨_, bx, _, _, _, _, _, _, _, hex, hxi, _, _, hstx, cellx, hcx, hlx, _⟩ := F x hx
         obtain ⟨cy, by', sy, gy, lby, ky, py, dy, lyy, hey, hyi, hyl, _⟩ := F y hy
@@ -253,9 +261,9 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
       rcases Nat.lt_or_gt_of_ne hne with h | h
       · exact two x y hx hy h hxy
       · exact two y x hy hx h hxy.symm
-    have hmem : ∀ b ∈ (a0 :: rest).map (allocBase (readX dom run)),
-        b ∈ ((State.empty dom).after (run.take i)).sinceStart ∧ ∃ cell,
-          ((State.empty dom).after (run.take i)).cells b = some cell ∧ cell.state = .live ∧ cell.owner = d := by
+    have hmem : ∀ b ∈ (a0 :: rest).map (allocBase (readX dom dR run)),
+        b ∈ ((State.empty dom dR).after (run.take i)).sinceStart ∧ ∃ cell,
+          ((State.empty dom dR).after (run.take i)).cells b = some cell ∧ cell.state = .live ∧ cell.owner = d := by
       intro b hb
       obtain ⟨a, ha, hab⟩ := List.mem_map.mp hb
       obtain ⟨_, base, _, _, _, _, _, _, _, he, hs, cell, hc, hl, ho, _⟩ := cellAt a ha
@@ -267,7 +275,7 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
     · exact hsum
     · obtain ⟨_, base, size, _, _, _, _, _, _, he, _, cell, hc, _, _, hsz⟩ := cellAt a ha
       obtain ⟨hb, hs⟩ := hbase _ _ _ _ _ _ _ _ _ _ he
-      show (readX dom run).allocSize a = (((State.empty dom).after (run.take i)).cells (allocBase (readX dom run) a)).elim 0 Cell.size
+      show (readX dom dR run).allocSize a = (((State.empty dom dR).after (run.take i)).cells (allocBase (readX dom dR run) a)).elim 0 Cell.size
       rw [hs, hb, hc, ← hsz]
       rfl
 

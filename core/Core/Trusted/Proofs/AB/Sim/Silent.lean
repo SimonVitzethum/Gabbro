@@ -15,23 +15,25 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- What B's `take` needs at the next event `n` of `c`, from the newest answers A finds. -/
-def TakeFacts (evs : List Ev) (domB : Ctx → Nat) (c : Ctx) (τ n : Nat) (newest : Nat → Option Msg) : Prop :=
+def TakeFacts (evs : List Ev) (domB : Ctx → Nat) (dR : Option (Nat × Nat)) (c : Ctx) (τ n : Nat) (newest : Nat → Option Msg) : Prop :=
   ∀ q, (∀ m, newest q = some m → ∃ j, j < τ ∧ evs[j]? = some (.recv c (toMessage m)) ∧ m.qid = q ∧
       (∀ k, j < k → k < τ → evs[k]? ≠ some .crash) ∧
-      Hb (Execution.ofList evs domB) j n ∧ ¬ (Execution.ofList evs domB).CrashBetween j n ∧
-      ∀ j' msg', (Execution.ofList evs domB).event j' = some (.recv c msg') → msg'.qid = q →
-        Hb (Execution.ofList evs domB) j' n → ¬ (Execution.ofList evs domB).CrashBetween j' n →
-        j' = j ∨ Hb (Execution.ofList evs domB) j' j) ∧
-    (newest q = none → ∀ j msg, (Execution.ofList evs domB).event j = some (.recv c msg) → msg.qid = q →
-      Hb (Execution.ofList evs domB) j n → (Execution.ofList evs domB).CrashBetween j n)
+      Hb (Execution.ofList evs domB dR) j n ∧ ¬ (Execution.ofList evs domB dR).CrashBetween j n ∧
+      ∀ j' msg', (Execution.ofList evs domB dR).event j' = some (.recv c msg') → msg'.qid = q →
+        Hb (Execution.ofList evs domB dR) j' n → ¬ (Execution.ofList evs domB dR).CrashBetween j' n →
+        j' = j ∨ Hb (Execution.ofList evs domB dR) j' j) ∧
+    (newest q = none → ∀ j msg, (Execution.ofList evs domB dR).event j = some (.recv c msg) → msg.qid = q →
+      Hb (Execution.ofList evs domB dR) j n → (Execution.ofList evs domB dR).CrashBetween j n)
 
 theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {l' : Ctl}
     {evs : List Ev} {domB : Ctx → Nat} {τ n : Nat} {t : TCtl}
     (hx : Exec hw s c l d i none l') (hrel : CtlRel evs c τ l t)
-    (htake : TakeFacts evs domB c τ n (newestReceived s c))
-    (hpick : (Execution.ofList evs domB).heldList c n = (s.held c).map toHandle) :
-    ∃ t', Silent (Execution.ofList evs domB) hw.hash c n t i t' ∧ CtlRel evs c τ l' t' := by
+    (htake : TakeFacts evs domB dR c τ n (newestReceived s c))
+    (hpick : (Execution.ofList evs domB dR).heldList c n = (s.held c).map toHandle) :
+    ∃ t', Silent (Execution.ofList evs domB dR) hw.hash c n t i t' ∧ CtlRel evs c τ l' t' := by
   cases hx with
   | const r v => exact ⟨_, Silent.const r v, (hrel.set r v 0).next⟩
   | arith o r a b =>
@@ -54,7 +56,7 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Inst
       exact hrel.take m (some m0) (some (j, toMessage m0)) (Or.inr ⟨m0, j, rfl, rfl, hj, hev, hnc⟩)
   | pick k i =>
     refine ⟨_, Silent.pick k i, ?_⟩
-    have hh : ((Execution.ofList evs domB).heldList c n)[t.reg i]?.getD noHandle =
+    have hh : ((Execution.ofList evs domB dR).heldList c n)[t.reg i]?.getD noHandle =
         toHandle (((s.held c)[l.reg i]?).getD noCap) := by
       rw [hpick, ← hrel.reg, List.getElem?_map]
       cases (s.held c)[l.reg i]? <;> rfl

@@ -83,7 +83,13 @@ theorem progressesB_refutable : ¬ ProgressesB (fun x => x = markOnly) fun _ => 
       change [Ev.mark 0 0][i + 1]? = some _ at hc
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hc
       cases hc
-  obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := h markOnly rfl 0 rfl ⟨0, hact⟩ markOnly rfl hext hnc
+  obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := h markOnly rfl 0 rfl ⟨0, hact, fun k hk hc => by
+      cases k with
+      | zero => omega
+      | succ k =>
+        change [Ev.mark 0 0][k + 1]? = some _ at hc
+        rw [List.getElem?_cons_succ, List.getElem?_nil] at hc
+        cases hc⟩ markOnly rfl hext hnc
     (fun i hi => absurd hi (hend i))
   subst hy
   have hsize : markOnly.size = 1 := rfl
@@ -99,7 +105,7 @@ theorem progressesB_satisfiable :
     ProgressesB (fun x => x = Execution.ofList [] fun _ => 0) fun _ => false := by
   refine ⟨fun x hx c _ hacts _ => ?_, fun xs hc _ => ?_⟩
   · subst hx
-    obtain ⟨i, e, he, _⟩ := hacts
+    obtain ⟨i, ⟨e, he, _⟩, _⟩ := hacts
     change ([] : List Ev)[i]? = some e at he
     rw [List.getElem?_nil] at he
     cases he
@@ -117,7 +123,7 @@ def untypedAccess : Execution :=
 /-- Typed memory can fail: the access goes to a cell whose layout declares no slot. -/
 theorem typed_refutable : ¬ Typed untypedAccess := by
   intro h
-  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hly⟩ :=
+  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hly, _⟩ :=
     h 1 ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 rfl
   cases n with
   | zero =>

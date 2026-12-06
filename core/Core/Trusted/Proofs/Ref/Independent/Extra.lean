@@ -133,6 +133,15 @@ theorem cellsApart_step {s : State} {r : Step} (hs : CellsApart s.cells) (hm : m
     show CellsApart (upd s.cells via.loc ((s.cells via.loc).map fun cell => { cell with state := .quarantined }))
     rw [hx]
     exact cellsApart_mark hs hx hlive .quarantined
+  | crash =>
+    intro b b' cell cell' hb _ _ hf _
+    change ((s.cells b).map fun cell => { cell with state := .freed }) = some cell at hb
+    cases hc : s.cells b with
+    | none => rw [hc] at hb; cases hb
+    | some x =>
+      rw [hc] at hb
+      cases hb
+      exact absurd rfl hf
   | _ => exact hs
 
 /-- In a memory-safe run from the start, cells not freed never overlap. -/

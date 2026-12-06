@@ -16,9 +16,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 theorem run_erase_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle}
-    (he : (readX dom run).event k = some (.erase c h)) : ∃ via, run[k]? = some (.erase c via) ∧ toHandle via = h := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+    (he : (readX dom dR run).event k = some (.erase c h)) : ∃ via, run[k]? = some (.erase c via) ∧ toHandle via = h := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
@@ -28,8 +30,8 @@ theorem run_erase_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h :
   | _ => cases hs
 
 theorem run_persist_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle}
-    (he : (readX dom run).event k = some (.persist c h)) : ∃ via, run[k]? = some (.persist c via) ∧ toHandle via = h := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+    (he : (readX dom dR run).event k = some (.persist c h)) : ∃ via, run[k]? = some (.persist c via) ∧ toHandle via = h := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
@@ -39,8 +41,8 @@ theorem run_persist_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h
   | _ => cases hs
 
 theorem run_fault_of {dom : Ctx → Domain} {run : Run} {k : Nat} {l v : Nat}
-    (he : (readX dom run).event k = some (.fault l v)) : run[k]? = some (.fault l v) := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+    (he : (readX dom dR run).event k = some (.fault l v)) : run[k]? = some (.fault l v) := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
@@ -49,22 +51,22 @@ theorem run_fault_of {dom : Ctx → Domain} {run : Run} {k : Nat} {l v : Nat}
   rfl
 
 /-- A's cover of a word by the cell of a usable handle is B's. -/
-theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {u : Nat} {r : Step} {via : Cap} (hr : run[u]? = some r) (hu : r.capUsed = some via) (l : Loc) :
-    (∃ cell, ((State.empty dom).after (run.take u)).cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size) ↔
-      (readX dom run).Covers (toHandle via) l := by
+    (∃ cell, ((State.empty dom dR).after (run.take u)).cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size) ↔
+      (readX dom dR run).Covers (toHandle via) l := by
   have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
   obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr hu
   obtain ⟨n', c', o', du', _, he'⟩ := cells_created_kind dom run u (Nat.le_of_lt hul) via.loc cell hcell
-  have hn' : (readX dom run).event n' = some (.alloc c' via.loc cell.size via.gen o' cell.label (toCellKind cell.kind)
+  have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen o' cell.label (toCellKind cell.kind cell.exec)
       cell.purpose du' cell.layout) := by
-    show (readRun (State.empty dom) [] run)[n']? = _
+    show (readRun (State.empty dom dR) [] run)[n']? = _
     rw [he', hgen]
   constructor
   · rintro ⟨cell', hc', h1, h2⟩
     rw [hcell] at hc'
     cases hc'
-    exact ⟨n', cell.size, o', cell.label, toCellKind cell.kind, cell.purpose, ⟨c', du', cell.layout, hn'⟩, h1, h2⟩
+    exact ⟨n', cell.size, o', cell.label, toCellKind cell.kind cell.exec, cell.purpose, ⟨c', du', cell.layout, hn'⟩, h1, h2⟩
   · rintro ⟨n, size, o, lb, kd, p, ⟨c'', du, ly, hn⟩, h1, h2⟩
     have hsz : size = cell.size := by
       by_cases hnn : n = n'
@@ -74,23 +76,45 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn hn hn').elim
     exact ⟨cell, hcell, h1, by rw [← hsz]; exact h2⟩
 
+/-- B reads an allocation of A as the durable cell created again exactly when A keeps its contents. -/
+theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {u : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
+    (hr : run[u]? = some (.alloc c base size lb kd p du ly ex)) :
+    (readX dom dR run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps base size lb = true := by
+  have hu : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+  have hru : run[u] = .alloc c base size lb kd p du ly ex := by
+    rw [List.getElem?_eq_getElem hu] at hr
+    exact Option.some.inj hr
+  have hlen := readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hu)
+  have hlen1 := readRun_take_length (State.empty dom dR) run (Nat.succ_le_of_lt hu)
+  have hpre : ∀ i, i < (readRun (State.empty dom dR) [] (run.take (u + 1))).length →
+      (readRun (State.empty dom dR) [] run)[i]? = (readRun (State.empty dom dR) [] (run.take (u + 1)))[i]? :=
+    fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
+  have hk := keepsAt_iff (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
+  rw [hk, take_succ_get hu, readRun_snoc, hru]
+  have hv := (vis_run dom run hR.guar.memorySafe u (Nat.le_of_lt hu)).1
+  have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _
+  have := keepsIn_alloc hv.labels c base size lb kd p du ly ex
+  rw [hd, hlen] at this
+  rw [this]
+
 /-- An update B reads is an update of the same step of A. -/
-theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
-    {u l : Nat} (h : (readX dom run).Updates u l) : UpdatesStep (State.empty dom) run u l := by
-  rcases h with ⟨hh, e, a, d, he, hw, hl⟩ | (⟨c, base, size, gen, o, lb, kd, p, du, ly, he, h1, h2⟩ |
+theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {u l : Nat} (h : (readX dom dR run).Updates u l) : UpdatesStep (State.empty dom dR) run u l := by
+  rcases h with ⟨hh, e, a, d, he, hw, hl⟩ | (⟨c, base, size, gen, o, lb, kd, p, du, ly, he, h1, h2, hnk⟩ |
     ⟨c, hh, he, hcov⟩) | ⟨v, he⟩
   · obtain ⟨c, v, E, a', d', hr, hl', _, hk', _⟩ := run_access_of he
     exact ⟨_, hr, Or.inl ⟨by rw [← hk']; exact hw, by rw [← hl']; exact hl⟩⟩
   · obtain ⟨kd', ex, hr, _, _⟩ := run_alloc_of he
-    exact ⟨_, hr, Or.inr ⟨h1, h2⟩⟩
+    exact ⟨_, hr, Or.inr ⟨Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mpr ht), h1, h2⟩⟩
   · obtain ⟨via, hr, hv⟩ := run_erase_of he
     subst hv
     exact ⟨_, hr, Or.inr ((cover_iff hR hr rfl l).mpr hcov)⟩
   · exact ⟨_, run_fault_of he, Or.inr rfl⟩
 
 /-- An update of a step of A is an update B reads. -/
-theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
-    {u l : Nat} (h : UpdatesStep (State.empty dom) run u l) : (readX dom run).Updates u l := by
+theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {u l : Nat} (h : UpdatesStep (State.empty dom dR) run u l) : (readX dom dR run).Updates u l := by
   obtain ⟨r, hr, hw | hs⟩ := h
   · cases r with
     | access c v ev a d =>
@@ -99,7 +123,8 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     | _ => exact hw.elim
   · cases r with
     | alloc c base size lb kd p du ly ex =>
-      exact Or.inr (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, ev_of_run hr, hs.1, hs.2⟩))
+      exact Or.inr (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, ev_of_run hr, hs.2.1, hs.2.2,
+        fun hk => absurd ((keepsAt_run hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩))
     | erase c via => exact Or.inr (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩))
     | fault l' v =>
       have hl : l' = l := hs
@@ -108,8 +133,8 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     | _ => exact hs.elim
 
 theorem run_writeBack_of {dom : Ctx → Domain} {run : Run} {k l : Nat}
-    (he : (readX dom run).event k = some (.writeBack l)) : run[k]? = some (.writeBack l) := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+    (he : (readX dom dR run).event k = some (.writeBack l)) : run[k]? = some (.writeBack l) := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
@@ -118,8 +143,8 @@ theorem run_writeBack_of {dom : Ctx → Domain} {run : Run} {k l : Nat}
   rfl
 
 /-- A persist B reads is a persist of the same step of A, and back. -/
-theorem persists_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
-    (p l : Nat) : (readX dom run).Persists p l ↔ PersistsStep (State.empty dom) run p l := by
+theorem persists_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    (p l : Nat) : (readX dom dR run).Persists p l ↔ PersistsStep (State.empty dom dR) run p l := by
   constructor
   · rintro (⟨c, h, he, hcov⟩ | he)
     · obtain ⟨via, hr, hv⟩ := run_persist_of he
@@ -136,20 +161,22 @@ theorem persists_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     | _ => exact hp.elim
 
 /-- A step of A sets a word exactly when B reads it as a zeroing or a fault of the word. -/
-theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
-    (u l : Nat) : ((readX dom run).Zeroes u l ∨ ∃ v, (readX dom run).Faults u l v) ↔
-      ∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom).after (run.take u)) l := by
+theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    (u l : Nat) : ((readX dom dR run).Zeroes u l ∨ ∃ v, (readX dom dR run).Faults u l v) ↔
+      ∃ r, run[u]? = some r ∧ r.setsWord ((State.empty dom dR).after (run.take u)) l := by
   constructor
-  · rintro ((⟨c, base, size, gen, o, lb, kd, p, du, ly, he, h1, h2⟩ | ⟨c, hh, he, hcov⟩) | ⟨v, he⟩)
+  · rintro ((⟨c, base, size, gen, o, lb, kd, p, du, ly, he, h1, h2, hnk⟩ | ⟨c, hh, he, hcov⟩) | ⟨v, he⟩)
     · obtain ⟨kd', ex, hr, _, _⟩ := run_alloc_of he
-      exact ⟨_, hr, h1, h2⟩
+      exact ⟨_, hr, Bool.eq_false_iff.mpr fun ht => hnk ((keepsAt_run hR hr).mpr ht), h1, h2⟩
     · obtain ⟨via, hr, hv⟩ := run_erase_of he
       subst hv
       exact ⟨_, hr, (cover_iff hR hr rfl l).mpr hcov⟩
     · exact ⟨_, run_fault_of he, rfl⟩
   · rintro ⟨r, hr, hs⟩
     cases r with
-    | alloc c base size lb kd p du ly ex => exact Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, ev_of_run hr, hs.1, hs.2⟩)
+    | alloc c base size lb kd p du ly ex =>
+      exact Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, ev_of_run hr, hs.2.1, hs.2.2,
+        fun hk => absurd ((keepsAt_run hR hr).mp hk) (by rw [hs.1]; exact Bool.false_ne_true)⟩)
     | erase c via => exact Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hs⟩)
     | fault l' v =>
       have hl : l' = l := hs
@@ -158,31 +185,31 @@ theorem sets_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     | _ => exact hs.elim
 
 theorem isSome_of_run {dom : Ctx → Domain} {run : Run} {k : Nat} {r : Step} (h : run[k]? = some r) :
-    ((readRun (State.empty dom) [] run)[k]?).isSome = true := by
-  rw [show (readRun (State.empty dom) [] run)[k]? = _ from ev_of_run (dom := dom) h]
+    ((readRun (State.empty dom dR) [] run)[k]?).isSome = true := by
+  rw [show (readRun (State.empty dom dR) [] run)[k]? = _ from ev_of_run (dR := dR) (dom := dom) h]
   rfl
 
-theorem isSome_of_event {dom : Ctx → Domain} {run : Run} {k : Nat} {e : Ev} (h : (readX dom run).event k = some e) :
-    ((readRun (State.empty dom) [] run)[k]?).isSome = true := by
-  rw [show (readRun (State.empty dom) [] run)[k]? = _ from h]
+theorem isSome_of_event {dom : Ctx → Domain} {run : Run} {k : Nat} {e : Ev} (h : (readX dom dR run).event k = some e) :
+    ((readRun (State.empty dom dR) [] run)[k]?).isSome = true := by
+  rw [show (readRun (State.empty dom dR) [] run)[k]? = _ from h]
   rfl
 
 /-- No crash lies between two events in B exactly when none lies between them in the run. -/
-theorem noCrash_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
-    {a b : Nat} (ha : ((readRun (State.empty dom) [] run)[a]?).isSome = true)
-    (hb : ((readRun (State.empty dom) [] run)[b]?).isSome = true) :
-    (readX dom run).NoCrashBetween a b ↔ NoCrashStep run a b := by
+theorem noCrash_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {a b : Nat} (ha : ((readRun (State.empty dom dR) [] run)[a]?).isSome = true)
+    (hb : ((readRun (State.empty dom dR) [] run)[b]?).isSome = true) :
+    (readX dom dR run).NoCrashBetween a b ↔ NoCrashStep run a b := by
   constructor
   · intro h k hk h1 h2
-    have hk' := (crash_reading (dom := dom)).mp hk
+    have hk' := (crash_reading (dR := dR) (dom := dom)).mp hk
     exact h k hk' (hb_to_crash h1 ha hk') (hb_from_crash h2 hk' hb)
   · intro h k hk h1 h2
     exact h k (crash_reading.mpr hk) (hR.hb _ _ h1) (hR.hb _ _ h2)
 
 /-- The value B gives an update is the value of the step of A. -/
 theorem value_BA {dom : Ctx → Domain} {run : Run} {u v : Nat} {r : Step} (hr : run[u]? = some r)
-    (h : (readX dom run).UpdateValue u v) : r.updateValue v := by
-  have he := ev_of_run (dom := dom) hr
+    (h : (readX dom dR run).UpdateValue u v) : r.updateValue v := by
+  have he := ev_of_run (dR := dR) (dom := dom) hr
   rcases h with ⟨hh, e, a, d, hu, hv⟩ | ⟨⟨c, base, size, gen, o, lb, kd, p, du, ly, hu⟩ | ⟨c, hh, hu⟩, hv⟩ | ⟨l, hu⟩
   all_goals
     rw [hu] at he
@@ -244,17 +271,17 @@ theorem stepHb_to_hw {run : Run} (hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), ru
     exact ⟨k, Nat.le_trans (Nat.le_of_lt (stepHb_lt h1)) hk1, hk2, hk3⟩
 
 /-- Every image B allows at a crash of the reading is one A's crash images allow. -/
-theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
-    {k : Nat} (hk : (readX dom run).event k = some .crash) {img : Nat → Nat} (h : (readX dom run).DurableImage k img) :
-    DurableImageStep (State.empty dom) run k img := by
-  have hkS : ((readRun (State.empty dom) [] run)[k]?).isSome = true := isSome_of_event hk
-  have hkr : (readRun (State.empty dom) [] run)[k]? = some .crash := hk
+theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {k : Nat} (hk : (readX dom dR run).event k = some .crash) {img : Nat → Nat} (h : (readX dom dR run).DurableImage k img) :
+    DurableImageStep (State.empty dom dR) run k img := by
+  have hkS : ((readRun (State.empty dom dR) [] run)[k]?).isSome = true := isSome_of_event hk
+  have hkr : (readRun (State.empty dom dR) [] run)[k]? = some .crash := hk
   -- an update A certainly made durable before the crash is one B certainly made durable
-  have must : ∀ u l, UpdatesStep (State.empty dom) run u l → u < k → MustPersistStep (State.empty dom) run u l k →
-      (readX dom run).MustPersist u l k := by
+  have must : ∀ u l, UpdatesStep (State.empty dom dR) run u l → u < k → MustPersistStep (State.empty dom dR) run u l k →
+      (readX dom dR run).MustPersist u l k := by
     intro u l hu huk hm
     obtain ⟨r, hr, _⟩ := id hu
-    have huS := isSome_of_run (dom := dom) hr
+    have huS := isSome_of_run (dR := dR) (dom := dom) hr
     rcases hm with hs | ⟨p, hp, hup, hpk, hnc⟩
     · rcases (sets_iff hR u l).mpr hs with hz | hf
       · exact Or.inl hz
@@ -265,7 +292,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           hb_to_crash hpk (isSome_of_run hrp) hkr, (noCrash_iff hR huS (isSome_of_run hrp)).mpr hnc⟩)
       · exfalso
         have hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), run[i]? ≠ some (Step.spawn c 0 d) :=
-          fun i c d he => (agree_spawnOnce hR.guar.confinement).1 i c d (ev_of_run (dom := dom) he)
+          fun i c d he => (agree_spawnOnce hR.guar.confinement).1 i c d (ev_of_run (dR := dR) (dom := dom) he)
         obtain ⟨k', hk1, hk2, hk3⟩ := stepHb_to_hw hsp hup (run_writeBack_of hwb) rfl (fun e => by cases e)
         rcases Nat.eq_or_lt_of_le hk1 with e | e
         · subst e
@@ -280,7 +307,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     have huk' := hR.hb _ _ huk
     have hu' := updates_BA hR hu
     obtain ⟨r, hr, _⟩ := id hu'
-    have huS := isSome_of_run (dom := dom) hr
+    have huS := isSome_of_run (dR := dR) (dom := dom) hr
     refine ⟨u, r, hr, hu', value_BA hr hv, huk', ?_, fun u' hu'' hs hu'k hm => ?_⟩
     · rcases hmay with hz | hf | ⟨p, hp, hpu, hpk, hnc⟩ | hw
       · exact Or.inl ((sets_iff hR u l).mp (Or.inl hz))
@@ -304,14 +331,14 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
 
 /-- The reading of a run of A keeps every recovery invariant A's crash images keep. -/
 theorem agree_crashConsistent {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom run) : CrashConsistent (readX dom run) decl.recover := by
+    (hR : RunOk decl hw dom dR run) : CrashConsistent (readX dom dR run) decl.recover := by
   intro k hk img himg
-  exact hR.guar.crashImages k ((crash_reading (dom := dom)).mpr hk) img (image_BA hR hk himg)
+  exact hR.guar.crashImages k ((crash_reading (dR := dR) (dom := dom)).mpr hk) img (image_BA hR hk himg)
 
 theorem run_access_cap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} {e : Event} {a : Option Nat}
-    {d : Nat} (he : (readX dom run).event k = some (.access h e a d)) :
+    {d : Nat} (he : (readX dom dR run).event k = some (.access h e a d)) :
     ∃ c v E a' d', run[k]? = some (.access c v E a' d') ∧ toHandle v = h := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
@@ -323,8 +350,8 @@ theorem run_access_cap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Hand
   | _ => cases hs
 
 /-- The reading of a run of A orders every access with every erasure of its cell. -/
-theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
-    ErasesOrdered (readX dom run) := by
+theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
+    ErasesOrdered (readX dom dR run) := by
   intro i j h e a d c h' hi hj hb hg
   obtain ⟨c1, v, E, a', d', hri, hv⟩ := run_access_cap_of hi
   obtain ⟨via, hrj, hvia⟩ := run_erase_of hj

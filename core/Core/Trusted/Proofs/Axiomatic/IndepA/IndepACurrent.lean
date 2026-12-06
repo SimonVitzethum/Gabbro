@@ -205,53 +205,17 @@ theorem runCurrent_temporal : Temporal runCurrent := by
         have e2eq : runCurrent.event 2 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
         have e3eq : runCurrent.event 3 = some (Ev.recv 0 ⟨0, 9, 0⟩) := rfl
         rcases hl with rfl | rfl | rfl <;> intro hlos
-        · rcases hlos with ⟨d, a, hev1⟩ | ⟨d, hev1⟩ | hev1 | hev1 |
-            ⟨r, hev1⟩ | hev1
-          · rw [e1eq] at hev1
-            cases hev1
-          · rw [e1eq] at hev1
-            cases hev1
-          · rw [e1eq] at hev1
-            cases hev1
-          · rw [e1eq] at hev1
-            cases hev1
-          · rw [e1eq] at hev1
-            cases hev1
-          · rw [e1eq] at hev1
-            cases hev1
-        · rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 |
-            ⟨r, hev2⟩ | hev2
-          · rw [e2eq] at hev2
-            cases hev2
-          · rw [e2eq] at hev2
-            cases hev2
-          · rw [e2eq] at hev2
-            cases hev2
-          · rw [e2eq] at hev2
-            cases hev2
-          · rw [e2eq] at hev2
-            cases hev2
-          · rw [e2eq] at hev2
-            cases hev2
-        · rcases hlos with ⟨d, a, hev3⟩ | ⟨d, hev3⟩ | hev3 | hev3 |
-            ⟨r, hev3⟩ | hev3
-          · rw [e3eq] at hev3
-            cases hev3
-          · rw [e3eq] at hev3
-            cases hev3
-          · rw [e3eq] at hev3
-            cases hev3
-          · rw [e3eq] at hev3
-            cases hev3
-          · rw [e3eq] at hev3
-            cases hev3
-          · rw [e3eq] at hev3
-            cases hev3
+        · rcases hlos with ⟨d, a, hev1⟩ | ⟨d, hev1⟩ | hev1 | hev1 | ⟨r, hev1⟩ | hev1 | hev1 <;>
+            (rw [e1eq] at hev1; cases hev1)
+        · rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 | ⟨r, hev2⟩ | hev2 | hev2 <;>
+            (rw [e2eq] at hev2; cases hev2)
+        · rcases hlos with ⟨d, a, hev3⟩ | ⟨d, hev3⟩ | hev3 | hev3 | ⟨r, hev3⟩ | hev3 | hev3 <;>
+            (rw [e3eq] at hev3; cases hev3)
       · have eAlloc : runCurrent.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
         have hc : Execution.Created runCurrent 0 0 10 0 0 0 CellKind.data 0 :=
           created_of eAlloc
-        refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runCurrent_hb04, ?_⟩
+        refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runCurrent_hb04, noCrashBetween_ofList rfl, ?_⟩
         intro f hf
         exact False.elim (runCurrent_noEnds f 0 0 hf)
   · intro f g base gen hf hg

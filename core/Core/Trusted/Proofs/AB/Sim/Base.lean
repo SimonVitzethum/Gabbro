@@ -66,6 +66,10 @@ theorem CtlRel.next {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h
     CtlRel evs c τ l.next t.next :=
   ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, h.msg, h.rel⟩
 
+theorem CtlRel.cleared {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
+    CtlRel evs c τ l.cleared t.cleared :=
+  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
+
 theorem CtlRel.set {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (r : Reg) (v lb : Nat) : CtlRel evs c τ (l.set r v lb) (t.put r v lb) := by
   refine ⟨h.pc, ?_, ?_, h.cap, h.msg, ?_⟩
@@ -118,7 +122,8 @@ theorem ctlRel_init (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) :
     CtlRel evs c τ (Ctl.init code c) (TCtl.init code c) :=
   ⟨rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
 
-theorem toCellKind_kindOf (k : Nat) : toCellKind (kindOf k) = cellKindOf k := by
+theorem toCellKind_kindOf (k : Nat) (exec : Bool) :
+    toCellKind (kindOf k) exec = (cellKindOf k).withExec exec := by
   match k with
   | 0 => rfl
   | 1 => rfl

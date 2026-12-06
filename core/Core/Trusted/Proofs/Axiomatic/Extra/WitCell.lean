@@ -18,7 +18,7 @@ open Gabbro.Core.Ref
 /-- A cell under a memory limit of zero. -/
 def PMem : BParams := { BParams.neutral (some 0) (fun _ => some 0) (fun _ => true) with limit := fun _ => some 0 }
 
-theorem extraMem : ∀ j, j < 15 → j + 20 ≠ 20 → (bExtraList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD j True := by
+theorem extraMem : ∀ j, j < 16 → j + 20 ≠ 20 → (bExtraList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -26,7 +26,7 @@ theorem extraMem : ∀ j, j < 15 → j + 20 ≠ 20 → (bExtraList (xCell 0 0 (f
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact (hne rfl).elim
+    | exact switchesDeclared_all _ | exact (hne rfl).elim
 
 theorem indepMem : (∀ j, j < bLegCount → j ≠ 20 → (bFullList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD j True) ∧
     ¬ (bFullList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD 20 True := by
@@ -36,7 +36,7 @@ theorem indepMem : (∀ j, j < bLegCount → j ≠ 20 → (bFullList (xCell 0 0 
     Or.inr ⟨fun s _ hpo _ => absurd hpo.1 (Nat.not_lt_zero s), Or.inr ⟨fun s c0 d' hs _ => (by
       rcases xCell_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
   have hl : (xCell 0 0 (fun _ => some (0, 1))).LiveAt 1 0 0 :=
-    ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xCell_po01, fun f hf => (xCell_noEndsLoses.1 f 0 0 hf).elim⟩
+    ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xCell_po01, noCrashBetween_ofList rfl, fun f hf => (xCell_noEndsLoses.1 f 0 0 hf).elim⟩
   have hnc : ¬ (xCell 0 0 (fun _ => some (0, 1))).CrashBetween 0 1 := by
     rintro ⟨k, hk, _⟩
     rcases xCell_cases k _ hk with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -50,7 +50,7 @@ theorem indepMem : (∀ j, j < bLegCount → j ≠ 20 → (bFullList (xCell 0 0 
 /-- Data of label one stored into a cell of label zero. -/
 def PLabel : BParams := BParams.neutral (some 0) (fun _ => some 0) (fun _ => true)
 
-theorem extraLabel : ∀ j, j < 15 → j + 20 ≠ 21 → (bExtraList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD j True := by
+theorem extraLabel : ∀ j, j < 16 → j + 20 ≠ 21 → (bExtraList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -58,7 +58,7 @@ theorem extraLabel : ∀ j, j < 15 → j + 20 ≠ 21 → (bExtraList (xCell 0 1 
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact (hne rfl).elim
+    | exact switchesDeclared_all _ | exact (hne rfl).elim
 
 theorem indepLabel : (∀ j, j < bLegCount → j ≠ 21 → (bFullList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD j True) ∧
     ¬ (bFullList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD 21 True := by
@@ -70,7 +70,7 @@ theorem indepLabel : (∀ j, j < bLegCount → j ≠ 21 → (bFullList (xCell 0 
 /-- An access to a cell whose layout declares no slot. -/
 def PTyped : BParams := BParams.neutral (some 0) (fun _ => some 0) (fun _ => true)
 
-theorem extraTyped : ∀ j, j < 15 → j + 20 ≠ 27 → (bExtraList (xCell 0 0 (fun _ => none)) PTyped).getD j True := by
+theorem extraTyped : ∀ j, j < 16 → j + 20 ≠ 27 → (bExtraList (xCell 0 0 (fun _ => none)) PTyped).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -78,13 +78,13 @@ theorem extraTyped : ∀ j, j < 15 → j + 20 ≠ 27 → (bExtraList (xCell 0 0 
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact (hne rfl).elim
+    | exact switchesDeclared_all _ | exact (hne rfl).elim
 
 theorem indepTyped : (∀ j, j < bLegCount → j ≠ 27 → (bFullList (xCell 0 0 (fun _ => none)) PTyped).getD j True) ∧
     ¬ (bFullList (xCell 0 0 (fun _ => none)) PTyped).getD 27 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraTyped, fun h => ?_⟩
   have h' : Typed (xCell 0 0 (fun _ => none)) := h
-  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hly⟩ := h' 1 hC (eW 0) none 0 rfl
+  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hly, _⟩ := h' 1 hC (eW 0) none 0 rfl
   rcases xCell_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩
   · cases heq
     cases hly

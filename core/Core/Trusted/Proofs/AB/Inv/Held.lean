@@ -16,6 +16,8 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 theorem toHandle_inj {a b : Cap} (h : toHandle a = toHandle b) : a = b := by
   cases a
   cases b
@@ -117,6 +119,9 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
     split at h
     · exact absurd h List.not_mem_nil
     · exact Or.inl h
+  | crash =>
+    change cap ∈ ([] : List Cap) at h
+    exact absurd h List.not_mem_nil
   | _ => exact Or.inl h
 
 theorem readStep_grant_inv {s : State} {evs : List Ev} {r : Step} {c d : Ctx} {h : Handle} {a : Option Nat}
@@ -154,7 +159,7 @@ theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
 theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
     (hev : x.event n = some (readStep s pre r)) (hl : x.Loses c (toHandle cap) n)
     (h : cap ∈ (Step.apply s r).held c) : NewHeld s c cap r := by
-  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | ⟨rr, he⟩ | he <;> rw [hev] at he <;>
+  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | ⟨rr, he⟩ | he | he <;> rw [hev] at he <;>
     have he := Option.some.inj he
   · obtain ⟨cap0, auth, rfl, hh⟩ := readStep_grant_inv he
     have hc := toHandle_inj hh
@@ -202,6 +207,10 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
     change cap ∈ (if c = c then [] else s.held c) at h
     rw [if_pos rfl] at h
     exact absurd h List.not_mem_nil
+  · have hr : r = .crash := by cases r <;> first | rfl | cases he
+    subst hr
+    change cap ∈ ([] : List Cap) at h
+    exact absurd h List.not_mem_nil
 
 /-- A newly given handle is given by the event of the step. -/
 theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
@@ -223,9 +232,9 @@ theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
 
 /-- Every handle a context holds was given to it by an earlier event and not lost since. -/
 theorem held_inv' (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) :
-    ∀ n, n ≤ run.length → ∀ c cap, cap ∈ ((State.empty dom).after (run.take n)).held c →
-      ∃ g, g < n ∧ (Execution.ofList (readRun (State.empty dom) [] run) domB).Gives c (toHandle cap) g ∧
-        ∀ l, g < l → l < n → ¬ (Execution.ofList (readRun (State.empty dom) [] run) domB).Loses c (toHandle cap) l := by
+    ∀ n, n ≤ run.length → ∀ c cap, cap ∈ ((State.empty dom dR).after (run.take n)).held c →
+      ∃ g, g < n ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Gives c (toHandle cap) g ∧
+        ∀ l, g < l → l < n → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Loses c (toHandle cap) l := by
   intro n
   induction n with
   | zero =>
@@ -234,11 +243,11 @@ theorem held_inv' (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) :
   | succ n ih =>
     intro hn c cap h
     have hnl : n < run.length := by omega
-    have hev : (Execution.ofList (readRun (State.empty dom) [] run) domB).event n =
-        some (readStep ((State.empty dom).after (run.take n)) (readRun (State.empty dom) [] (run.take n)) run[n]) :=
+    have hev : (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).event n =
+        some (readStep ((State.empty dom dR).after (run.take n)) (readRun (State.empty dom dR) [] (run.take n)) run[n]) :=
       readRun_get _ run n hnl
     rw [after_succ _ run hnl] at h
-    by_cases hnew : NewHeld ((State.empty dom).after (run.take n)) c cap run[n]
+    by_cases hnew : NewHeld ((State.empty dom dR).after (run.take n)) c cap run[n]
     · exact ⟨n, by omega, new_gives hev hnew, fun l h1 h2 => absurd h2 (by omega)⟩
     · have hold := (held_sub _ _ c cap h).resolve_right hnew
       obtain ⟨g, hg, hgive, hnone⟩ := ih (by omega) c cap hold
@@ -251,28 +260,29 @@ theorem held_inv' (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) :
 /-- Every handle a context holds while it has not ended was given to it by an earlier event and not lost
     since. -/
 theorem held_inv (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) (n : Nat) (hn : n ≤ run.length) (c : Ctx)
-    (cap : Cap) (h : cap ∈ ((State.empty dom).after (run.take n)).held c)
-    (_ : ((State.empty dom).after (run.take n)).ended c = false) :
-    ∃ g, g < n ∧ (Execution.ofList (readRun (State.empty dom) [] run) domB).Gives c (toHandle cap) g ∧
-      ∀ l, g < l → l < n → ¬ (Execution.ofList (readRun (State.empty dom) [] run) domB).Loses c (toHandle cap) l :=
+    (cap : Cap) (h : cap ∈ ((State.empty dom dR).after (run.take n)).held c)
+    (_ : ((State.empty dom dR).after (run.take n)).ended c = false) :
+    ∃ g, g < n ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Gives c (toHandle cap) g ∧
+      ∀ l, g < l → l < n → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).Loses c (toHandle cap) l :=
   held_inv' dom run domB n hn c cap h
 
 /-- An event that loses a handle of a context is an event of that context. -/
 theorem loses_ctx {x : Execution} {c : Ctx} {h : Handle} {l : Nat} (hl : x.Loses c h l) :
-    ∃ e, x.event l = some e ∧ e.ctx = c ∧ e.ofHw = false := by
-  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | ⟨rr, he⟩ | he <;> exact ⟨_, he, rfl, rfl⟩
+    (∃ e, x.event l = some e ∧ e.ctx = c ∧ e.ofHw = false) ∨ x.event l = some .crash := by
+  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | ⟨rr, he⟩ | he | he <;>
+    first | exact Or.inl ⟨_, he, rfl, rfl⟩ | exact Or.inr he
 
 /-- A handle given before `n` and not lost before `n` is held at an event `i` of the context or a crash from
     `n` on, if the context has no event in between. -/
 theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
-    (hsw : ∀ i j, Sw (Execution.ofList evs domB) i j → i < j) {c : Ctx} {h : Handle} {n i g : Nat} {e : Ev}
-    (hni : n ≤ i) (hi : (Execution.ofList evs domB).event i = some e) (hctx : Mine c e)
-    (hnoc : ∀ l e', n ≤ l → l < i → (Execution.ofList evs domB).event l = some e' → ¬ Mine c e')
-    (hg : g < n) (hgive : (Execution.ofList evs domB).Gives c h g)
-    (hnone : ∀ l, g < l → l < n → ¬ (Execution.ofList evs domB).Loses c h l) :
-    (Execution.ofList evs domB).Holds c h i := by
+    (hsw : ∀ i j, Sw (Execution.ofList evs domB dR) i j → i < j) {c : Ctx} {h : Handle} {n i g : Nat} {e : Ev}
+    (hni : n ≤ i) (hi : (Execution.ofList evs domB dR).event i = some e) (hctx : Mine c e)
+    (hnoc : ∀ l e', n ≤ l → l < i → (Execution.ofList evs domB dR).event l = some e' → ¬ Mine c e')
+    (hg : g < n) (hgive : (Execution.ofList evs domB dR).Gives c h g)
+    (hnone : ∀ l, g < l → l < n → ¬ (Execution.ofList evs domB dR).Loses c h l) :
+    (Execution.ofList evs domB dR).Holds c h i := by
   have hgi : g < i := by omega
-  have hb : Hb (Execution.ofList evs domB) g i := by
+  have hb : Hb (Execution.ofList evs domB dR) g i := by
     rcases (mine_iff.mp hctx) with hctx | hcr
     rotate_left
     · subst hcr
@@ -291,7 +301,8 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
   have h2 := hb_forward_of (ofList_po_forward _ domB) hsw hli
   by_cases hln : l < n
   · exact hnone l h1 hln hl
-  · obtain ⟨e', he', hc', hf'⟩ := loses_ctx hl
-    exact hnoc l e' (by omega) h2 he' (Or.inl ⟨hc', hf'⟩)
+  · rcases loses_ctx hl with ⟨e', he', hc', hf'⟩ | hcr
+    · exact hnoc l e' (by omega) h2 he' (Or.inl ⟨hc', hf'⟩)
+    · exact hnoc l .crash (by omega) h2 hcr (Or.inr rfl)
 
 end Gabbro.Core.AB

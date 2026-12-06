@@ -25,6 +25,10 @@ namespace Gabbro.Core.Ref
 inductive Effect where
   | alloc | free | grant | share | quarantine | revoke | protect | erase | persist | wrap | crypto
   | spawn | join | lock | unlock | send | ask | switchDomain | clock
+  /-- A declared clause is checked. -/
+  | clause
+  /-- A point of an order obligation is marked, or required. -/
+  | mark | require
   deriving DecidableEq
 
 /-- The effect class of a reference step, if it has one. -/
@@ -49,10 +53,15 @@ def Step.effect : Step → Option Effect
   | .ask .. => some .ask
   | .switchDomain .. => some .switchDomain
   | .clockRead .. => some .clock
+  | .clause .. => some .clause
+  | .mark .. => some .mark
+  | .require .. => some .require
   | _ => none
 
 /-- The effects a word of the text names: a form of one effect, or a scoped form that allocates and frees
-    (a region, a table, an arena) or takes and releases (a lock). -/
+    (a region, a table, an arena) or takes and releases (a lock); a contract word names the check of its clause,
+    and an order word the marks and requirements of its obligation, so a clause or obligation the text declares
+    is checked where the text names it and nowhere else. -/
 def effectsOfWord (w : List Char) : List Effect :=
   ([("alloc", [Effect.alloc]), ("new", [.alloc]), ("insert", [.alloc]), ("free", [.free]),
     ("remove", [.free]), ("drop", [.free]), ("delete", [.free]), ("reset", [.free]), ("region", [.alloc, .free]), ("table", [.alloc, .free]),
@@ -61,7 +70,9 @@ def effectsOfWord (w : List Char) : List Effect :=
     ("wrap", [.wrap]), ("encrypt", [.crypto]), ("decrypt", [.crypto]), ("sign", [.crypto]),
     ("verify", [.crypto]), ("spawn", [.spawn]), ("join", [.join]), ("lock", [.lock, .unlock]),
     ("unlock", [.unlock]), ("send", [.send]), ("ask", [.ask]), ("enter", [.switchDomain]),
-    ("clock", [.clock])] : List (String × List Effect)).foldl
+    ("clock", [.clock]), ("requires", [.clause]), ("ensures", [.clause]), ("maintains", [.clause]),
+    ("invariant", [.clause]), ("check", [.clause]), ("order", [.mark, .require]), ("advances", [.mark]),
+    ("retires", [.require])] : List (String × List Effect)).foldl
     (fun acc p => if p.1.toList == w then p.2 else acc) []
 
 /-- The sites of a program text: every word after the header that names effects, in order, with the effects

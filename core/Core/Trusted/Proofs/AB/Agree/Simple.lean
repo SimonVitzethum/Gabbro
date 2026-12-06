@@ -18,11 +18,13 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- Every declared clause holds in the reading of a run in which every clause holds. -/
-theorem agree_clauses {dom : Ctx → Domain} {run : Run} (h : ClausesHold (State.empty dom) run) :
-    ClausesKept (readX dom run) := by
+theorem agree_clauses {dom : Ctx → Domain} {run : Run} (h : ClausesHold (State.empty dom dR) run) :
+    ClausesKept (readX dom dR run) := by
   intro i c holds he
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk
   generalize run[i] = r at hstep h'
   cases r with
@@ -33,9 +35,9 @@ theorem agree_clauses {dom : Ctx → Domain} {run : Run} (h : ClausesHold (State
 
 /-- Every release of the reading of a run that releases only where it declares is declared. -/
 theorem agree_releases {decl : Decl} {dom : Ctx → Domain} {run : Run}
-    (h : ReleasesDeclared decl (State.empty dom) run) : (readX dom run).ReleasesDeclared decl.release := by
+    (h : ReleasesDeclared decl (State.empty dom dR) run) : (readX dom dR run).ReleasesDeclared decl.release := by
   intro i c m ch a he
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk
   generalize run[i] = r at hstep h'
   cases r with
@@ -45,10 +47,10 @@ theorem agree_releases {decl : Decl} {dom : Ctx → Domain} {run : Run}
   | _ => cases hstep
 
 /-- The reading of a run that keeps the declared reach keeps it. -/
-theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachKept decl (State.empty dom) run) :
-    (readX dom run).ReachKept decl.reach decl.outside := by
+theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachKept decl (State.empty dom dR) run) :
+    (readX dom dR run).ReachKept decl.reach decl.outside := by
   intro i e he
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk
   subst hstep
   generalize run[i] = r at h'
@@ -56,33 +58,38 @@ theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachK
 
 /-- Every access of the reading of a memory-safe run goes to a slot its cell declares, with its type and
     width. -/
-theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom) run) :
-    Typed (readX dom run) := by
+theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run) :
+    Typed (readX dom dR run) := by
   intro i hd e a d he
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have hms := allSteps_at h hk
   generalize run[i] = r at hstep hms
   cases r with
   | access c via ev a' d' =>
     cases hstep
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', _, _, _, hly, _⟩ := hms
+    obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', _, _, _, hly, hexec⟩ := hms
     rw [hcell] at hcell'
     cases hcell'
-    obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) via.loc cell hcell
-    refine ⟨n, c', cell.size, o, cell.label, k, p, du, cell.layout, ?_, hly⟩
-    show (readRun (State.empty dom) [] run)[n]? = _
-    rw [hev]
-    show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) =
-      some (Ev.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout)
-    rw [hgen]
+    obtain ⟨n, c', o, du, _, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    refine ⟨n, c', cell.size, o, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, ?_, hly,
+      fun hw => ?_⟩
+    · show (readRun (State.empty dom dR) [] run)[n]? = _
+      rw [hev]
+      show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+          cell.layout) =
+        some (Ev.alloc c' via.loc cell.size via.gen o cell.label (toCellKind cell.kind cell.exec) cell.purpose du
+          cell.layout)
+      rw [hgen]
+    · rw [hexec hw]
+      cases cell.kind <;> exact fun h => CellKind.noConfusion h
   | _ => cases hstep
 
 /-- Every access of the reading of a memory-safe run lies in the extent of the cell its handle names, and
     writes only through a writable handle. -/
-theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom) run) :
-    Spatial (readX dom run) := by
+theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run) :
+    Spatial (readX dom dR run) := by
   intro i hd e a d he
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have hms := allSteps_at h hk
   generalize run[i] = r at hstep hms
   cases r with
@@ -93,7 +100,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
     cases hcell'
     obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) via.loc cell hcell
     refine ⟨hw, n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, ?_⟩, hlo, hhi⟩
-    show (readRun (State.empty dom) [] run)[n]? = _
+    show (readRun (State.empty dom dR) [] run)[n]? = _
     rw [hev]
     show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) =
       some (Ev.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout)
@@ -102,9 +109,9 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
 
 /-- Every comparison of the reading of a run whose comparisons take the declared duration takes it. -/
 theorem agree_constTime {d : Option Nat} {dom : Ctx → Domain} {run : Run}
-    (h : Gabbro.Core.Ref.ConstTime d (State.empty dom) run) : Gabbro.Core.Axiomatic.ConstTime (readX dom run) d := by
+    (h : Gabbro.Core.Ref.ConstTime d (State.empty dom dR) run) : Gabbro.Core.Axiomatic.ConstTime (readX dom dR run) d := by
   intro i c a b dur n he hn
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk
   generalize run[i] = r at hstep h'
   cases r with
@@ -116,9 +123,9 @@ theorem agree_constTime {d : Option Nat} {dom : Ctx → Domain} {run : Run}
 /-- Every send of the reading of a run without downward flow is a release or keeps its label within its
     channel. -/
 theorem agree_noDownFlow {dom : Ctx → Domain} {run : Run}
-    (h : Gabbro.Core.Ref.NoDownFlow (State.empty dom) run) : Gabbro.Core.Axiomatic.NoDownFlow (readX dom run) := by
+    (h : Gabbro.Core.Ref.NoDownFlow (State.empty dom dR) run) : Gabbro.Core.Axiomatic.NoDownFlow (readX dom dR run) := by
   intro i c m ch rel a he
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk
   generalize run[i] = r at hstep h'
   cases r with

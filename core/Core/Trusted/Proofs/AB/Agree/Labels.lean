@@ -16,15 +16,17 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- The label B finds for a handle of a cell A keeps in its generation is the cell's label. -/
 theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
-    (hcell : ((State.empty dom).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen) :
-    ∀ lb, (readX dom run).CellLabel (toHandle via) lb → lb = cell.label := by
+    (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen) :
+    ∀ lb, (readX dom dR run).CellLabel (toHandle via) lb → lb = cell.label := by
   obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run τ hτ via.loc cell hcell
-  have hn : (readX dom run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) := hev
+  have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) := hev
   intro lb hlb
   rcases hlb with ⟨a, size, owner, kind, purpose, c₁, d₁, y₁, ha⟩ | ⟨hnone, _⟩
-  · have ha' : (readX dom run).event a =
+  · have ha' : (readX dom dR run).event a =
         some (.alloc c₁ via.loc size cell.gen owner lb kind purpose d₁ y₁) := by
       rw [← hgen]
       exact ha
@@ -38,10 +40,10 @@ theorem cellLabel_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ �
 
 /-- No write of the reading of a memory-safe run without downward flow stores data above the label of its
     cell. -/
-theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : MemorySafe (State.empty dom) run)
-    (hnd : Gabbro.Core.Ref.NoDownFlow (State.empty dom) run) : StoresWithinLabel (readX dom run) := by
+theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : MemorySafe (State.empty dom dR) run)
+    (hnd : Gabbro.Core.Ref.NoDownFlow (State.empty dom dR) run) : StoresWithinLabel (readX dom dR run) := by
   intro i hd e a d he hw lb hlb
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have hs := allSteps_at hms hk
   have hn := allSteps_at hnd hk
   generalize run[i] = r at hstep hs hn
@@ -58,16 +60,16 @@ theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : Memory
 /-- No cell of the reading of a confined run that keeps outside clearance reaches an outside party above its
     clearance through a grant or a share. -/
 theorem agree_outsideCleared {decl : Decl} {dom : Ctx → Domain} {run : Run}
-    (hcf : Confinement (State.empty dom) run) (hoc : Gabbro.Core.Ref.OutsideCleared decl (State.empty dom) run) :
-    Gabbro.Core.Axiomatic.OutsideCleared (readX dom run) decl.outside decl.clearance := by
+    (hcf : Confinement (State.empty dom dR) run) (hoc : Gabbro.Core.Ref.OutsideCleared decl (State.empty dom dR) run) :
+    Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) decl.outside decl.clearance := by
   intro i c d h hev hout lb hlb
-  have hev' : ∃ e, (readX dom run).event i = some e ∧
+  have hev' : ∃ e, (readX dom dR run).event i = some e ∧
       ((∃ a, e = .grant c d h a) ∨ e = .share c d h) := by
     rcases hev with ⟨a, ha⟩ | ha
     · exact ⟨_, ha, Or.inl ⟨a, rfl⟩⟩
     · exact ⟨_, ha, Or.inr rfl⟩
   obtain ⟨e, he, hform⟩ := hev'
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have hc := allSteps_at hcf hk
   have ho := allSteps_at hoc hk
   generalize run[i] = r at hstep hc ho

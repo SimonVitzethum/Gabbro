@@ -24,16 +24,16 @@ open Gabbro.Core.Ref
 theorem indep_of_core {x : Execution} {d : Option Nat} {b : Nat → Option Nat} {r : (Nat → Nat) → Bool} {k : Nat}
     (hk : k < 20)
     (hc : (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d b r)[j]!) ∧ ¬ (GuaranteeList x d b r)[k]!)
-    (he : ∀ j, j < 15 → (bExtraList x (BParams.neutral d b r)).getD j True) :
+    (he : ∀ j, j < 16 → (bExtraList x (BParams.neutral d b r)).getD j True) :
     (∀ j, j < bLegCount → j ≠ k → (bFullList x (BParams.neutral d b r)).getD j True) ∧
       ¬ (bFullList x (BParams.neutral d b r)).getD k True := by
   refine ⟨bFull_of hc.1 (fun j hj _ => he j hj), fun h => ?_⟩
   interval_cases k <;> exact hc.2 h
 
-/-- The thirty-five legs of B are independent. -/
+/-- The thirty-six legs of B are independent. -/
 theorem bLegsIndependent : BLegsIndependent := by
   intro k hk
-  have hk' : k < 35 := hk
+  have hk' : k < 36 := hk
   interval_cases k
   · exact ⟨xWfBad, BParams.neutral (some 0) (fun _ => some 0) (fun _ => true), indep_of_core (by omega) wellFormed_independent_core extra_xWfBad⟩
   · exact ⟨xSpatial, BParams.neutral (some 0) (fun _ => some 8) (fun _ => true), indep_of_core (by omega) spatial_independent_core extra_xSpatial⟩
@@ -70,5 +70,6 @@ theorem bLegsIndependent : BLegsIndependent := by
   · exact ⟨xRank, PRank, indepRank⟩
   · exact ⟨xEr, PEr, indepEr⟩
   · exact ⟨xCr, PCr, indepCr⟩
+  · exact ⟨xSwitch, PSwitch, indepSwitch⟩
 
 end Gabbro.Core.Axiomatic

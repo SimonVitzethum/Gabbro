@@ -115,7 +115,8 @@ inductive Step where
   /-- Make the current contents of the cell of `via` durable for the writes of the context. -/
   | persist (c : Ctx) (via : Cap)
   /-- A crash: every cell falls back to its durable contents (the contents persisted, or written back by the
-      cache with `writeBack`), every lock is free, every context is back in the
+      cache with `writeBack`) and ends, every handle is lost (the durable cell is created again to be used),
+      the writes outside the durable region are gone, every lock is free, every context is back in the
       domain it started in, every question and answer is forgotten, and only context `0` counts as started:
       every other context runs again once it is spawned again (it ran once per start). -/
   | crash
@@ -200,9 +201,13 @@ structure State where
   ticket : Ctx → Lock → Option Nat := fun _ _ => none
   /-- The cells allocated since the machine last started: what the memory of this start holds. -/
   sinceStart : List Loc := []
+  /-- The durable region the text declares, if any: its word address and number of words. The cell created at
+      its address with its extent is the durable cell; creating it again after a crash keeps its contents. -/
+  durRegion : Option (Nat × Nat) := none
 
-/-- The start state: no allocation, no event, every context running in its domain `dom c`. -/
-def State.empty (dom : Ctx → Domain) : State where
+/-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable
+    region `dur` the text declares. -/
+def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : State where
   cells := fun _ => none
   word := fun _ => 0
   held := fun _ => []
@@ -220,6 +225,21 @@ def State.empty (dom : Ctx → Domain) : State where
   received := []
   written := []
   startDom := dom
+  durRegion := dur
+
+/-- The word `l` lies in the declared durable region. -/
+def State.inDurable (s : State) (l : Loc) : Bool :=
+  match s.durRegion with
+  | some (b, n) => decide (b ≤ l ∧ l < b + n)
+  | none => false
+
+/-- Creating a cell at `base` with `size` words and label `label` keeps the contents there: the cell is the
+    declared durable region, and the cell created there before it had a label that flows into `label`, so the
+    data kept was stored at a label `label` may read. Every other creation zeroes its words. -/
+def State.keeps (s : State) (base size : Nat) (label : Label) : Bool :=
+  match s.durRegion, s.cells base with
+  | some (b, n), some cell => decide (base = b) && decide (size = n) && decide (Flows cell.label label)
+  | _, _ => false
 
 /-- The duration a step charges to the domain of its context: only a tick charges, the duration of the
     instruction before it; the duration fields of other steps record the duration of their instruction. -/
@@ -233,19 +253,22 @@ def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
 
 /-- The state after one step. A new allocation starts with all its words zero, in memory and in their
     durable contents, so no data of an earlier owner of the same addresses is visible through it, not even
-    after a crash; an erasure clears the durable contents too. -/
+    after a crash; only the durable cell created again keeps its contents (`State.keeps`), and a secret written
+    into the earlier cell is still owed its erasure through that cell. An erasure clears the durable contents
+    too. -/
 def Step.apply (s : State) : Step → State
   | .alloc c base size label kind purpose dur layout exec =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
+      let keep : Bool := s.keeps base size label
       ({ s with
         cells := upd s.cells base (some
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
             state := .live, layout := layout, exec := exec })
         sinceStart := base :: s.sinceStart
-        word := fun l => if base ≤ l ∧ l < base + size then 0 else s.word l
-        durable := fun l => if base ≤ l ∧ l < base + size then 0 else s.durable l
-        dirty := s.dirty.filter fun p => !decide (base ≤ p.1 ∧ p.1 < base + size)
-        written := s.written.filter fun p => !decide (base ≤ p.2 ∧ p.2 < base + size)
+        word := fun l => if keep = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l
+        durable := fun l => if keep = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l
+        dirty := s.dirty.filter fun p => keep || !decide (base ≤ p.1 ∧ p.1 < base + size)
+        written := s.written.filter fun p => keep || !decide (base ≤ p.2 ∧ p.2 < base + size)
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) })
   | .free c via dur =>
       ({ s with
@@ -321,6 +344,10 @@ def Step.apply (s : State) : Step → State
         unpersisted := s.unpersisted.filter fun w => !decide (w.1 = c ∧ via.loc ≤ w.2 ∧ w.2 < via.loc + size) }
   | .crash =>
       { s with
+        cells := fun l => (s.cells l).map fun cell => { cell with state := .freed }
+        held := fun _ => []
+        written := s.written.filter fun p => s.inDurable p.2
+        secretWrites := s.secretWrites.filter fun w => s.inDurable w.2.1
         word := s.durable
         dirty := []
         locks := fun _ => none

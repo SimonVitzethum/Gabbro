@@ -59,8 +59,11 @@ public import Core.Trusted.Platform.Devices
                                    (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold; an atom
                                    reads a word of the durable region, every other word reads as zero
     declare durable B N            the durable region: the N words from word address B (on S, the bytes
-                                   from 8 * B); the program keeps it at that fixed address in every start
-    declare label Q N              answers to question Q carry the label N on S (undeclared: zero)
+                                   from 8 * B); the program creates its one cell there again in every start,
+                                   which keeps its contents
+    declare label Q N              answers to question Q carry the label N (undeclared: zero)
+    declare switch D E             a context may go from domain D to domain E, by a switch or by spawning a
+                                   context there (undeclared: only within one domain)
     declare os N                   the program runs under host contract N of the catalogue (`S.osCatalogue`);
                                    a number the catalogue does not hold is refused
 
@@ -125,6 +128,7 @@ inductive DeclLine where
   | os (n : Nat)
   | label (q n : Nat)
   | durable (base size : Nat)
+  | switch (d e : Nat)
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -269,6 +273,7 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "share".toList then some (.share x y)
           else if k == "label".toList then some (.label x y)
           else if k == "durable".toList then some (.durable x y)
+          else if k == "switch".toList then some (.switch x y)
           else none
       | _, _ => none
   | [k] => if k == "deterministic".toList then some .deterministic
@@ -363,11 +368,15 @@ def declsOf (text : String) : List (Option DeclLine) :=
 
 /-- The declarations of the text are well formed: every `declare` line of the header has one of the listed
     forms, no device is declared for context `0` (the program's first context, which the device would
-    replace), and no line after the header starts with `declare` (so no line that the program's syntax reads as
+    replace), every declared bound `p / r` has `r` above zero (else it is no probability), and no line after the
+    header starts with `declare` (so no line that the program's syntax reads as
     part of a literal, a comment or code can look like a declaration). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0) ∧
+    (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < r) ∧
+    (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r) ∧
+    (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r) ∧
     ∀ line ∈ (splitChars (· == '\n') text.toList).dropWhile headerLine, declareLine line = false
 
 /-- The declarations of a text. -/
@@ -436,6 +445,10 @@ def Decl.ofText (text : String) : Decl where
         ls.foldl (fun o d => match d with | .asks c' qs => if c' = c then qs else o | _ => o) [])
     else none
   faults := (declLines text).foldl (fun o d => match d with | .faults n p => some (n, p) | _ => o) none
+  qlabel := labelOfText text
+  switches := fun d e => decide (d = e) || (declLines text).any fun l => match l with
+    | .switch d' e' => d' == d && e' == e
+    | _ => false
   session := fun ch => (declLines text).foldl
     (fun o d => match d with | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none
 

@@ -17,16 +17,16 @@ open Gabbro.Core.Ref
 /-- Every leg but `k` holds once every guarantee but `k` and every further leg but `k` hold. -/
 theorem bFull_of {x : Execution} {P : BParams} {k : Nat}
     (hc : ∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x P.d P.budget P.recover)[j]!)
-    (he : ∀ j, j < 15 → j + 20 ≠ k → (bExtraList x P).getD j True) :
+    (he : ∀ j, j < 16 → j + 20 ≠ k → (bExtraList x P).getD j True) :
     ∀ j, j < bLegCount → j ≠ k → (bFullList x P).getD j True := by
   intro j hj hne
-  have hj' : j < 35 := hj
+  have hj' : j < 36 := hj
   rcases Nat.lt_or_ge j 20 with h | h
   · have := hc j h hne
     interval_cases j <;> exact this
   · obtain ⟨m, rfl⟩ : ∃ m, j = m + 20 := ⟨j - 20, by omega⟩
     have := he m (by omega) hne
-    have hm : m < 15 := by omega
+    have hm : m < 16 := by omega
     interval_cases m <;> exact this
 
 end Gabbro.Core.Axiomatic

@@ -73,6 +73,16 @@ theorem cells_below_step {B : Nat} {s : State} {r : Step} (hr : r.allocBelow B =
         cases hb
         exact hs _ x hx
     · exact hs b cell hb
+  | crash =>
+    simp only [Step.apply] at hb
+    cases hx : s.cells b with
+    | none =>
+      rw [hx] at hb
+      cases hb
+    | some x =>
+      rw [hx] at hb
+      cases hb
+      exact hs _ x hx
   | _ => exact hs b cell hb
 
 theorem cells_below_after {B : Nat} {s : State} {run : Run} (hr : run.all (Step.allocBelow B) = true)
@@ -86,10 +96,10 @@ theorem cells_below_after {B : Nat} {s : State} {run : Run} (hr : run.all (Step.
 
 /-- A one-word allocation at `B` after a run whose allocations lie below `B` is memory-safe. -/
 theorem allocAt_safe {B : Nat} (d : Ctx → Domain) (l : Run) (hl : l.all (Step.allocBelow B) = true)
-    {c : Ctx} {label : Label} {kind : Kind} {purpose dur : Nat} {exec : Bool} :
-    memorySafeAt ((State.empty d).after l) (.alloc c B 1 label kind purpose dur secretLayout exec) := by
+    {c : Ctx} {label : Label} {kind : Kind} {purpose dur : Nat} :
+    memorySafeAt ((State.empty d).after l) (.alloc c B 1 label kind purpose dur secretLayout false) := by
   have hinv := cells_below_after (s := State.empty d) hl (fun _ _ h => by cases h)
-  refine ⟨fun b cell h _ => Or.inl ?_, fun cell h => ?_, secretLayout_fits⟩
+  refine ⟨fun b cell h _ => Or.inl ?_, fun cell h => ?_, secretLayout_fits, fun h => by cases h⟩
   · have h1 := hinv b cell h
     exact Nat.le_trans (Nat.add_le_add_left h1.2 b) h1.1
   · exact absurd (hinv B cell h).1 (Nat.lt_irrefl B)

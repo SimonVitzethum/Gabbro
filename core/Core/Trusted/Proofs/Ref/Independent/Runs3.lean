@@ -65,7 +65,7 @@ theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashIm
     obtain ⟨r, hr, hw | hs⟩ := hu
     · rcases u with _ | _ | _ | _ | _ | _ | u <;> cases hr <;> first | exact hw | exact hl hw.2.symm
     · rcases u with _ | _ | _ | _ | _ | _ | u <;> cases hr <;>
-        first | exact hs | exact hl (Nat.le_antisymm (Nat.le_of_lt_succ hs.2) hs.1)
+        first | exact hs | exact hl (Nat.le_antisymm (Nat.le_of_lt_succ hs.2.2) hs.2.1)
 
 /-- A crash image that a write unordered with the persist leaves behind breaks only crash images. -/
 theorem indep_crashImages : IndependentLeg 15 := by

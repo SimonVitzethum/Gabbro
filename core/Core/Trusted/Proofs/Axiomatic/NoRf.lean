@@ -12,6 +12,8 @@ public import Core.Trusted.Axiomatic.OfEvents
 
 namespace Gabbro.Core.Axiomatic
 
+variable {dur0 : Option (Nat × Nat)}
+
 /-- The event is not an access that names the write it reads from. -/
 def Ev.noRf : Ev → Bool
   | .access _ e _ _ => e.rf.isNone
@@ -26,7 +28,7 @@ theorem readsFromReal_of_noRf {x : Execution} (h : ∀ j ev, x.event j = some ev
 
 /-- An event-list run without reads-from has real reads-from. -/
 theorem readsFromReal_ofList (evs : List Ev) (dom0 : Nat → Nat) (h : evs.all Ev.noRf = true) :
-    ReadsFromReal (Execution.ofList evs dom0) :=
+    ReadsFromReal (Execution.ofList evs dom0 dur0) :=
   readsFromReal_of_noRf fun _ ev hj => List.all_eq_true.mp h ev (List.mem_of_getElem? hj)
 
 end Gabbro.Core.Axiomatic

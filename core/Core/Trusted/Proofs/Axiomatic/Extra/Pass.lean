@@ -88,7 +88,7 @@ theorem xShB_noEndsLoses : (∀ f base gen, ¬ xShB.Ends f base gen) ∧
       rcases xShB_mem_cases (xShB_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq <;>
+    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq <;>
       rcases xShB_mem_cases (xShB_mem_of heq) with h | h <;> cases h
 
 /-- The unheld share run is spatially safe: it has no access. -/
@@ -342,7 +342,7 @@ theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr ∧ Right
     · cases heq
     · cases heq
       refine ⟨⟨0, Hb.po xGr_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
-        ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xGr_po01, fun f hf => (xGr_noEnds f 0 0 hf).elim⟩⟩
+        ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xGr_po01, noCrashBetween_ofList rfl, fun f hf => (xGr_noEnds f 0 0 hf).elim⟩⟩
       have := xGr_hb _ _ h1
       have := xGr_hb _ _ h2
       omega
@@ -410,7 +410,7 @@ theorem xGr_guarantees : ∀ j, j < guaranteeCount →
 /-- A share by a context that does not hold the handle. -/
 def PShareBad : BParams := BParams.neutral (some 0) (fun _ => some 0) (fun _ => true)
 
-theorem extraShareBad : ∀ j, j < 15 → j + 20 ≠ 24 → (bExtraList xShB PShareBad).getD j True := by
+theorem extraShareBad : ∀ j, j < 16 → j + 20 ≠ 24 → (bExtraList xShB PShareBad).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -418,7 +418,7 @@ theorem extraShareBad : ∀ j, j < 15 → j + 20 ≠ 24 → (bExtraList xShB PSh
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact (hne rfl).elim
+    | exact switchesDeclared_all _ | exact (hne rfl).elim
 
 theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 24 → (bFullList xShB PShareBad).getD j True) ∧
     ¬ (bFullList xShB PShareBad).getD 24 True := by
@@ -431,7 +431,7 @@ theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 24 → (bFullList xShB P
 /-- A grant of a cell of label one to an outside party of clearance zero. -/
 def PGrant : BParams := { BParams.neutral (some 0) (fun _ => some 0) (fun _ => true) with outside := fun c => decide (c = 3), clearance := fun _ => 0 }
 
-theorem extraGrant : ∀ j, j < 15 → j + 20 ≠ 23 → (bExtraList xGr PGrant).getD j True := by
+theorem extraGrant : ∀ j, j < 16 → j + 20 ≠ 23 → (bExtraList xGr PGrant).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -439,7 +439,7 @@ theorem extraGrant : ∀ j, j < 15 → j + 20 ≠ 23 → (bExtraList xGr PGrant)
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact (hne rfl).elim
+    | exact switchesDeclared_all _ | exact (hne rfl).elim
 
 theorem indepGrant : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xGr PGrant).getD j True) ∧
     ¬ (bFullList xGr PGrant).getD 23 True := by

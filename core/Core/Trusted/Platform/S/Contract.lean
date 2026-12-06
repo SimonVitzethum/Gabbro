@@ -54,11 +54,16 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- The fixed mapping maps at the address the program passes. -/
   mapsFixed : ∀ args view r ps, os.answer c.mapFixedCall args view r ps → r = args.getD 0 0
 
+/-- The range `[a, a + len)` is the durable region `dur` declares (in words of eight bytes). -/
+def IsDurable (dur : Option (Nat × Nat)) (a len : Nat) : Prop := ∃ b n, dur = some (b, n) ∧ a = 8 * b ∧ len = 8 * n
+
 /-- Along the trace, the operating system keeps the part of the contract that spans calls: every mapping maps
-    memory that reads zero right after the call, and two mappings of one start do not overlap. -/
-def FreshMaps (io : SysIO) (tr : STrace) : Prop :=
+    memory that reads zero right after the call, but a mapping of the durable region `dur`, which keeps what
+    memory holds there (what durable memory kept over a crash); and two mappings of one start do not overlap. -/
+def FreshMaps (io : SysIO) (dur : Option (Nat × Nat)) (tr : STrace) : Prop :=
   (∀ i s k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) → io.maps n args r = some (a, len) →
-    ∀ s' e, tr[i + 1]? = some (s', e) → ∀ x, a ≤ x → x < a + len → s'.mem x = 0) ∧
+    ∀ s' e, tr[i + 1]? = some (s', e) → ∀ x, a ≤ x → x < a + len →
+      (¬ IsDurable dur a len → s'.mem x = 0) ∧ (IsDurable dur a len → s'.mem x = s.mem x)) ∧
   ∀ i j s s' k k' n n' args args' r r' ps ps' a len a' len', i < j → ¬ CrashBetween tr i j →
     tr[i]? = some (s, SEv.call k n args r ps) → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
     io.maps n args r = some (a, len) → io.maps n' args' r' = some (a', len') → a + len ≤ a' ∨ a' + len' ≤ a

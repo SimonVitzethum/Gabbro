@@ -17,9 +17,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- The reading of a run from the empty state as an execution of B. -/
-abbrev readX (dom : Ctx → Domain) (run : Run) : Execution :=
-  Execution.ofList (readRun (State.empty dom) [] run) dom
+abbrev readX (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) : Execution :=
+  Execution.ofList (readRun (State.empty dom dR) [] run) dom dR
 
 /-- Context `c` stopped at event `τs` from control `t` in domain `dm`: the tick and the touch of its stop
     follow, and then, up to `τ`, only answers, crashes, faults, touches of the outside and other contexts. -/
@@ -34,28 +36,28 @@ structure StopAt (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (τs : Nat) (
   rest : Stopped x c (τs + 3) τ
 
 /-- The simulation of context `c` at point `τ` of the run with A in `u`. -/
-def SimInv (code : Code) (hw : Hw) (dom : Ctx → Domain) (run : Run) (c : Ctx) (τ : Nat) (u : CSys) : Prop :=
-  (∃ t, Upto (readX dom run) code hw c (TCtl.init code c) τ t ∧ t.owed = none ∧
-      ((u.ref.ended c = false ∧ CtlRel (readRun (State.empty dom) [] run) c τ (u.ctl c) t) ∨
-        evsFrom (readX dom run) c τ = [])) ∨
+def SimInv (code : Code) (hw : Hw) (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (c : Ctx) (τ : Nat) (u : CSys) : Prop :=
+  (∃ t, Upto (readX dom dR run) code hw c (TCtl.init code c) τ t ∧ t.owed = none ∧
+      ((u.ref.ended c = false ∧ CtlRel (readRun (State.empty dom dR) [] run) c τ (u.ctl c) t) ∨
+        evsFrom (readX dom dR run) c τ = [])) ∨
   (u.ref.ended c = true ∧ ∃ τs t dm, τs + 2 < τ ∧
-      Upto (readX dom run) code hw c (TCtl.init code c) τs t ∧ StopAt (readX dom run) code hw c τs t dm τ)
+      Upto (readX dom dR run) code hw c (TCtl.init code c) τs t ∧ StopAt (readX dom dR run) code hw c τs t dm τ)
 
 theorem simInv_init (code : Code) (hw : Hw) (dom : Ctx → Domain) (run : Run) (c : Ctx) :
-    SimInv code hw dom run c 0 (codeInit code dom) :=
+    SimInv code hw dom dR run c 0 (codeInit code dom dR) :=
   Or.inl ⟨_, Upto.start, rfl, Or.inl ⟨rfl, ctlRel_init _ code c 0⟩⟩
 
 theorem simInv_same {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
-    (href : u'.ref = u.ref) (hctl : u'.ctl c = u.ctl c) (h : SimInv code hw dom run c τ u) :
-    SimInv code hw dom run c τ u' := by
+    (href : u'.ref = u.ref) (hctl : u'.ctl c = u.ctl c) (h : SimInv code hw dom dR run c τ u) :
+    SimInv code hw dom dR run c τ u' := by
   unfold SimInv
   rw [href, hctl]
   exact h
 
 theorem simInv_other {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
-    (hev : ∀ e, (readX dom run).event τ = some e → ¬ Mine c e) (hctl : u'.ctl c = u.ctl c)
-    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
-    SimInv code hw dom run c (τ + 1) u' := by
+    (hev : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c e) (hctl : u'.ctl c = u.ctl c)
+    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom dR run c τ u) :
+    SimInv code hw dom dR run c (τ + 1) u' := by
   rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
   · refine Or.inl ⟨t, Upto.other hup hev, hown, Or.inl ⟨by rw [hend]; exact he, ?_⟩⟩
     rw [hctl]
@@ -68,26 +70,26 @@ theorem simInv_other {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
 
 /-- Two events of other contexts in a row: a silent instruction of another context, its tick and its touch. -/
 theorem simInv_other2 {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
-    (hev : ∀ e, (readX dom run).event τ = some e → ¬ Mine c e)
-    (hev1 : ∀ e, (readX dom run).event (τ + 1) = some e → ¬ Mine c e) (hctl : u'.ctl c = u.ctl c)
-    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
-    SimInv code hw dom run c (τ + 1 + 1) u' :=
+    (hev : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c e)
+    (hev1 : ∀ e, (readX dom dR run).event (τ + 1) = some e → ¬ Mine c e) (hctl : u'.ctl c = u.ctl c)
+    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom dR run c τ u) :
+    SimInv code hw dom dR run c (τ + 1 + 1) u' :=
   simInv_other hev1 rfl rfl (simInv_other (u' := u') hev hctl hend h)
 
 /-- Three events of other contexts in a row: an instruction of another context, its tick and its touch. -/
 theorem simInv_other3 {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
-    (hev : ∀ e, (readX dom run).event τ = some e → ¬ Mine c e)
-    (hev1 : ∀ e, (readX dom run).event (τ + 1) = some e → ¬ Mine c e)
-    (hev2 : ∀ e, (readX dom run).event (τ + 1 + 1) = some e → ¬ Mine c e) (hctl : u'.ctl c = u.ctl c)
-    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
-    SimInv code hw dom run c (τ + 1 + 1 + 1) u' :=
+    (hev : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c e)
+    (hev1 : ∀ e, (readX dom dR run).event (τ + 1) = some e → ¬ Mine c e)
+    (hev2 : ∀ e, (readX dom dR run).event (τ + 1 + 1) = some e → ¬ Mine c e) (hctl : u'.ctl c = u.ctl c)
+    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom dR run c τ u) :
+    SimInv code hw dom dR run c (τ + 1 + 1 + 1) u' :=
   simInv_other hev2 rfl rfl (simInv_other2 (u' := u') hev hev1 hctl hend h)
 
 /-- A fault of a register of context `c`: the context in B changes the same register without an event. -/
 theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
     {r : Reg} {v : Nat} {cap : Cap} (hcf : hw.cpuFaults = true) (href : u'.ref = u.ref)
     (hctl : u'.ctl c = { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap })
-    (h : SimInv code hw dom run c τ u) : SimInv code hw dom run c τ u' := by
+    (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c τ u' := by
   rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
   · refine Or.inl ⟨_, Upto.glitch (r := r) (v := v) (h := toHandle cap) hup hcf, hown, Or.inl ⟨by rw [href]; exact he, ?_⟩⟩
     rw [hctl]
@@ -106,17 +108,17 @@ theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · exact Or.inr ⟨by rw [href]; exact he, τs, t, dm, hlt, hup, hS⟩
 
 theorem simInv_answer {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
-    {u u' : CSys} {m : Message} (hτ : τ < (readX dom run).size)
-    (hev : (readX dom run).event τ = some (.recv c m)) (hctl : u'.ctl c = u.ctl c)
-    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
-    SimInv code hw dom run c (τ + 1) u' := by
+    {u u' : CSys} {m : Message} (hτ : τ < (readX dom dR run).size)
+    (hev : (readX dom dR run).event τ = some (.recv c m)) (hctl : u'.ctl c = u.ctl c)
+    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom dR run c τ u) :
+    SimInv code hw dom dR run c (τ + 1) u' := by
   rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
   · refine Or.inl ⟨t, Upto.answer hup hτ hev, hown, Or.inl ⟨by rw [hend]; exact he, ?_⟩⟩
     rw [hctl]
     refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
     have hkτ : k = τ := by omega
     subst hkτ
-    have hev' : (readRun (State.empty dom) [] run)[k]? = some (.recv c m) := hev
+    have hev' : (readRun (State.empty dom dR) [] run)[k]? = some (.recv c m) := hev
     rw [hev'] at hk
     cases hk
   · rw [evsFrom_mine (c := c) hτ hev rfl rfl] at hdone
@@ -124,41 +126,41 @@ theorem simInv_answer {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.answer hS.rest hev }⟩
 
 theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
-    {u u' : CSys} (hdom : ∀ i, ((readX dom run).event i).isSome = true ↔ i < (readX dom run).size)
-    (hτ : τ < (readX dom run).size) (hev : (readX dom run).event τ = some .crash)
-    (hctl : u'.ctl c = Ctl.init code c) (hend : u'.ref.ended c = false) (h : SimInv code hw dom run c τ u) :
-    SimInv code hw dom run c (τ + 1) u' := by
+    {u u' : CSys} (hdom : ∀ i, ((readX dom dR run).event i).isSome = true ↔ i < (readX dom dR run).size)
+    (hτ : τ < (readX dom dR run).size) (hev : (readX dom dR run).event τ = some .crash)
+    (hctl : u'.ctl c = Ctl.init code c) (hend : u'.ref.ended c = false) (h : SimInv code hw dom dR run c τ u) :
+    SimInv code hw dom dR run c (τ + 1) u' := by
   rcases h with ⟨t, hup, hown, ⟨he, _⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
   · exact Or.inl ⟨_, Upto.crash hup hτ hev, rfl, Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
   · rw [evsFrom_crash hτ hev] at hdone
     cases hdone
   · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
-    have htouch : (readX dom run).event (τs + 1 + 1) = _ := hS.touch
+    have htouch : (readX dom dR run).event (τs + 1 + 1) = _ := hS.touch
     exact Or.inl ⟨_, Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev, rfl,
       Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
 
-theorem readX_size (dom : Ctx → Domain) (run : Run) : (readX dom run).size = run.length := by
-  show (readRun (State.empty dom) [] run).length = run.length
+theorem readX_size (dom : Ctx → Domain) (run : Run) : (readX dom dR run).size = run.length := by
+  show (readRun (State.empty dom dR) [] run).length = run.length
   rw [readRun_length]
   simp only [List.length_nil]
   omega
 
 /-- At the end of the run, B's thread of the context exists. -/
 theorem simInv_final {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} {u : CSys} (hτ : run.length ≤ τ)
-    (h : SimInv code hw dom run c τ u) :
-    Thread (readX dom run) code hw c (TCtl.init code c) (evsFrom (readX dom run) c 0) := by
-  have hsz : (readX dom run).size ≤ τ := by rw [readX_size]; exact hτ
+    (hR : RunOk decl hw dom dR run) {c : Ctx} {τ : Nat} {u : CSys} (hτ : run.length ≤ τ)
+    (h : SimInv code hw dom dR run c τ u) :
+    Thread (readX dom dR run) code hw c (TCtl.init code c) (evsFrom (readX dom dR run) c 0) := by
+  have hsz : (readX dom dR run).size ≤ τ := by rw [readX_size]; exact hτ
   have hdom := hR.wf.domain
   rcases h with ⟨t, hup, _⟩ | ⟨_, τs, t, dm, hlt, hup, hS⟩
   · apply upto_thread hup
     rw [evsFrom_ge hsz]
     exact Thread.done t
   · apply upto_thread hup
-    have hτs : τs < (readX dom run).size := (hdom τs).mp (by rw [hS.endc]; rfl)
-    have hτs1 : τs + 1 < (readX dom run).size := (hdom (τs + 1)).mp (by rw [hS.tick]; rfl)
-    have hτs2 : τs + 1 + 1 < (readX dom run).size := (hdom (τs + 2)).mp (by rw [hS.touch]; rfl)
-    have htouch : (readX dom run).event (τs + 1 + 1) = _ := hS.touch
+    have hτs : τs < (readX dom dR run).size := (hdom τs).mp (by rw [hS.endc]; rfl)
+    have hτs1 : τs + 1 < (readX dom dR run).size := (hdom (τs + 1)).mp (by rw [hS.tick]; rfl)
+    have hτs2 : τs + 1 + 1 < (readX dom dR run).size := (hdom (τs + 2)).mp (by rw [hS.touch]; rfl)
+    have htouch : (readX dom dR run).event (τs + 1 + 1) = _ := hS.touch
     obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
     rw [evsFrom_mine (c := c) hτs hS.endc rfl rfl, evsFrom_mine (c := c) hτs1 hS.tick rfl rfl,
       evsFrom_mine (c := c) hτs2 htouch rfl rfl, show τs + 1 + 1 + 1 = τs + 3 by omega, hL, evsFrom_ge hsz,

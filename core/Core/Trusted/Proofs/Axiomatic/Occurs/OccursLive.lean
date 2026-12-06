@@ -15,7 +15,8 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 theorem liveH0at11 : occursX.LiveAt 11 100 0 := by
-  refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
+  refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact ⟨0, 0, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -31,7 +32,8 @@ theorem liveH0at11 : occursX.LiveAt 11 100 0 := by
       cases hb1
 
 theorem liveH0at12 : occursX.LiveAt 12 100 0 := by
-  refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
+  refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact ⟨0, 0, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -47,7 +49,8 @@ theorem liveH0at12 : occursX.LiveAt 12 100 0 := by
       cases hb1
 
 theorem liveH0at15 : occursX.LiveAt 15 100 0 := by
-  refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
+  refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact ⟨0, 0, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -63,7 +66,8 @@ theorem liveH0at15 : occursX.LiveAt 15 100 0 := by
       cases hb1
 
 theorem liveHeAt13 : occursX.LiveAt 13 180 0 := by
-  refine ⟨6, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
+  refine ⟨6, 1, 0, 0, .data, 0, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact ⟨0, 0, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -79,7 +83,8 @@ theorem liveHeAt13 : occursX.LiveAt 13 180 0 := by
       cases hb1
 
 theorem liveH1at14 : occursX.LiveAt 14 116 0 := by
-  refine ⟨2, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
+  refine ⟨2, 1, 0, 0, .data, 0, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact ⟨0, 0, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -95,7 +100,8 @@ theorem liveH1at14 : occursX.LiveAt 14 116 0 := by
       cases hb1
 
 theorem liveHkeyAt15 : occursX.LiveAt 15 300 0 := by
-  refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_, ?_⟩
+  refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact ⟨0, 0, _, rfl⟩
   · exact Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -111,7 +117,8 @@ theorem liveHkeyAt15 : occursX.LiveAt 15 300 0 := by
       cases hb1
 
 theorem liveHkeyAt16 : occursX.LiveAt 16 300 0 := by
-  refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_, ?_⟩
+  refine ⟨9, 1, 0, 0, .key, 5, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact ⟨0, 0, _, rfl⟩
   · exact Hb.po ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -127,7 +134,8 @@ theorem liveHkeyAt16 : occursX.LiveAt 16 300 0 := by
       cases hb1
 
 theorem liveHpAt18 : occursX.LiveAt 18 212 0 := by
-  refine ⟨8, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
+  refine ⟨8, 1, 0, 0, .data, 0, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact ⟨0, 0, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -143,7 +151,8 @@ theorem liveHpAt18 : occursX.LiveAt 18 212 0 := by
       cases hb1
 
 theorem liveHqat19 : occursX.LiveAt 19 132 0 := by
-  refine ⟨3, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
+  refine ⟨3, 1, 0, 0, .data, 0, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact ⟨0, 0, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -159,7 +168,8 @@ theorem liveHqat19 : occursX.LiveAt 19 132 0 := by
       cases hb1
 
 theorem liveHfAt20 : occursX.LiveAt 20 148 0 := by
-  refine ⟨4, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
+  refine ⟨4, 1, 0, 0, .data, 0, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact ⟨0, 0, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf
@@ -175,7 +185,8 @@ theorem liveHfAt20 : occursX.LiveAt 20 148 0 := by
       cases hb1
 
 theorem liveHrAt21 : occursX.LiveAt 21 164 0 := by
-  refine ⟨5, 1, 0, 0, .data, 0, ?_, ?_, ?_⟩
+  refine ⟨5, 1, 0, 0, .data, 0, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
   · exact ⟨0, 0, _, rfl⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
   · intro f hf

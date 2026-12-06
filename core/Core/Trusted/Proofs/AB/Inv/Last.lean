@@ -62,14 +62,31 @@ theorem lastWhere_none {n : Nat} {P : Nat → Bool} (h : lastWhere n P = none) :
         · rfl
         · exact absurd hpn hp
 
+theorem lastWhere_of {n : Nat} {P : Nat → Bool} {a : Nat} (ha : a < n) (hp : P a = true)
+    (hno : ∀ v, a < v → v < n → P v = false) : lastWhere n P = some a := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    rw [lastWhere_succ]
+    by_cases han : a = n
+    · subst han
+      exact if_pos hp
+    · rw [if_neg (by rw [hno n (by omega) (by omega)]; exact Bool.false_ne_true)]
+      exact ih (by omega) fun v h1 h2 => hno v h1 (by omega)
+
 theorem lastWhere_congr {n : Nat} {P Q : Nat → Bool} (h : ∀ v, v < n → P v = Q v) : lastWhere n P = lastWhere n Q := by
   induction n with
   | zero => rfl
   | succ n ih =>
     rw [lastWhere_succ, lastWhere_succ, h n (Nat.lt_succ_self n), ih fun v hv => h v (by omega)]
 
-theorem visibleUpdate_eq (evs : List Ev) (l : Loc) :
-    visibleUpdate evs l = lastWhere evs.length fun u => updatesIn evs l evs[u]? && survivesIn evs l u := rfl
+/-- The event at `u` updates the word `l` as the reading counts it under the durable region `dur`: it updates
+    `l` and is no creation of the durable cell that keeps its contents. -/
+def effIn (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
+  updatesIn evs l evs[u]? && !keepsIn dur evs u
+
+theorem visibleUpdate_eq (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) :
+    visibleUpdate dur evs l = lastWhere evs.length fun u => effIn dur evs l u && survivesIn evs l u := rfl
 
 /-- The update at `u` of the word `l` is made durable after the events read so far: it set the word to zero, or
     a persist of the word after it came before any crash after it. -/
@@ -79,8 +96,8 @@ def persistedIn (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
       (List.range p).all fun k => !(decide (u < k) && isCrash evs[k]?)
 
 /-- The update whose value the durable contents of the word `l` hold after the events read so far. -/
-def durableUpdate (evs : List Ev) (l : Loc) : Option Nat :=
-  lastWhere evs.length fun u => updatesIn evs l evs[u]? && persistedIn evs l u
+def durableUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) : Option Nat :=
+  lastWhere evs.length fun u => effIn dur evs l u && persistedIn evs l u
 
 theorem survivesIn_iff {evs : List Ev} {l : Loc} {u : Nat} :
     survivesIn evs l u = true ↔ setsIn evs l evs[u]? = true ∨

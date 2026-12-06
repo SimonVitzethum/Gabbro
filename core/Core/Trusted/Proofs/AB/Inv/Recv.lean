@@ -16,6 +16,8 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- The receipts a step records. -/
 def stepRecv : Step → List (Ctx × Msg)
   | .recv c m => [(c, m)]
@@ -68,7 +70,7 @@ def RecvFacts (run : Run) (τ : Nat) (c : Ctx) (q : Nat) : Option Msg → Prop
 
 /-- The newest receipt A finds is the last answer step to the context with the question since the last crash. -/
 theorem recv_facts (dom : Ctx → Domain) (run : Run) :
-    ∀ τ, τ ≤ run.length → ∀ c q, RecvFacts run τ c q (newestReceived ((State.empty dom).after (run.take τ)) c q) := by
+    ∀ τ, τ ≤ run.length → ∀ c q, RecvFacts run τ c q (newestReceived ((State.empty dom dR).after (run.take τ)) c q) := by
   intro τ
   induction τ with
   | zero => intro _ c q j m' hj; omega
@@ -108,7 +110,7 @@ theorem recv_facts (dom : Ctx → Domain) (run : Run) :
         · rw [h2]
           exact hnc
       have hshr : ∀ j, NoCrashIn' run j (τ + 1) → NoCrashIn' run j τ := fun j h k h1 h2 => h k h1 (by omega)
-      cases hn : newestReceived ((State.empty dom).after (run.take τ)) c q with
+      cases hn : newestReceived ((State.empty dom dR).after (run.take τ)) c q with
       | none =>
         rw [hn] at hold
         intro j m' hj h hq hnoc

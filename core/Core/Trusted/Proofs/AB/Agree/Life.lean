@@ -20,10 +20,12 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- The context of a step that uses a handle has not ended. -/
-theorem notEnded_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem notEnded_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap) :
-    ((State.empty dom).after (run.take k)).ended r.ctx = false := by
+    ((State.empty dom dR).after (run.take k)).ended r.ctx = false := by
   obtain ⟨hk, hr⟩ := List.getElem?_eq_some_iff.mp h
   have ho := allSteps_at hR.origin hk
   rw [hr] at ho
@@ -38,9 +40,9 @@ theorem notEnded_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   · cases r <;> first | (simp only [Step.capUsed, reduceCtorEq] at hu; done) | cases hT
 
 /-- A step that uses a handle uses a usable one of its context. -/
-theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap) :
-    Usable ((State.empty dom).after (run.take k)) r.ctx cap := by
+    Usable ((State.empty dom dR).after (run.take k)) r.ctx cap := by
   obtain ⟨hk, hr⟩ := List.getElem?_eq_some_iff.mp h
   have hs := allSteps_at hR.guar.memorySafe hk
   have hc := allSteps_at hR.guar.confinement hk
@@ -60,13 +62,13 @@ theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   | _ => cases hu
 
 /-- B finds the handle a step of A uses held by the step's context. -/
-theorem holds_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem holds_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap) :
-    (readX dom run).Holds r.ctx (toHandle cap) k := by
+    (readX dom dR run).Holds r.ctx (toHandle cap) k := by
   have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
   obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom k (Nat.le_of_lt hk) r.ctx cap (usable_of_use hR h hu).1
     (notEnded_of_use hR h hu)
-  have hhw : (readStep ((State.empty dom).after (run.take k)) (readRun (State.empty dom) [] (run.take k)) r).ofHw =
+  have hhw : (readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) r).ofHw =
       false := by
     rw [readStep_ofHw]
     cases r <;> first | rfl | cases hu
@@ -74,9 +76,9 @@ theorem holds_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
 
 theorem run_grant_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h : Handle} {a : Option Nat}
-    (he : (readX dom run).event k = some (.grant d c h a)) :
+    (he : (readX dom dR run).event k = some (.grant d c h a)) :
     ∃ cap a', run[k]? = some (.grant d c cap a') ∧ toHandle cap = h := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
@@ -89,9 +91,9 @@ theorem run_grant_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h
   | _ => cases hs
 
 theorem run_share_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h : Handle}
-    (he : (readX dom run).event k = some (.share d c h)) :
+    (he : (readX dom dR run).event k = some (.share d c h)) :
     ∃ cap, run[k]? = some (.share d c cap) ∧ toHandle cap = h := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
@@ -104,9 +106,9 @@ theorem run_share_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h
   | _ => cases hs
 
 theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle} {r : Nat}
-    (he : (readX dom run).event k = some (.protect c h r)) :
+    (he : (readX dom dR run).event k = some (.protect c h r)) :
     ∃ via, run[k]? = some (.protect c via r) ∧ toHandle via = h := by
-  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
@@ -119,9 +121,9 @@ theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h
   | _ => cases hs
 
 /-- The cell of a handle a step of A uses was created before the step in B's happens-before. -/
-theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
+theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ∀ n k, k < n → ∀ r cap, run[k]? = some r → r.capUsed = some cap →
-      ∃ a size o lb kd p, (readX dom run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom run) a k := by
+      ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a k := by
   intro n
   induction n with
   | zero => intro k hk; omega
@@ -150,14 +152,56 @@ theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       rw [hl, hg] at hcr
       exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
 
+/-- No crash lies between the creation of a cell and a point at which A keeps it live: a crash ends every
+    cell. -/
+theorem noCrash_of_live {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {k : Nat} (hk : k ≤ run.length) {base : Loc} {cell : Cell}
+    (hcell : ((State.empty dom dR).after (run.take k)).cells base = some cell) (hlive : cell.state = .live)
+    {a size o lb : Nat} {kd : CellKind} {p : Nat} (hcr : (readX dom dR run).Created a base size cell.gen o lb kd p) :
+    ¬ (readX dom dR run).CrashBetween a k := by
+  rintro ⟨kc, hkc, h1, h2⟩
+  have hak := hR.hb _ _ h1
+  have hkk := hR.hb _ _ h2
+  obtain ⟨c0, du0, ly0, hea⟩ := hcr
+  obtain ⟨_, _, _, cell0, hc0, hg0, _, _⟩ := reading_alloc (s₀ := State.empty dom dR) (run := run) hea
+  have hge : GenAtLeast base cell.gen ((State.empty dom dR).after (run.take (a + 1))) :=
+    ⟨cell0, hc0, Nat.le_of_eq hg0.symm⟩
+  obtain ⟨cellk, hck, hgk⟩ := after_take_mono (Q := GenAtLeast base cell.gen)
+    (fun s r h => apply_genAtLeast s r h) _ run (by omega : a + 1 ≤ kc) hge
+  have hrk := (crash_reading (dR := dR) (dom := dom)).mpr hkc
+  have hkcl : kc < run.length := (List.getElem?_eq_some_iff.mp hrk).1
+  have hrk' : run[kc] = .crash := by
+    rw [List.getElem?_eq_getElem hkcl] at hrk
+    exact Option.some.inj hrk
+  have hdead : Dead base cell.gen ((State.empty dom dR).after (run.take (kc + 1))) := by
+    rw [after_succ _ run hkcl, hrk']
+    exact ⟨{ cellk with state := .freed }, by rw [apply_crash_cells, hck]; rfl, hgk, fun _ h => by cases h⟩
+  have hd := dead_stays _ run hdead (k - (kc + 1)) (by omega)
+  rw [show kc + 1 + (k - (kc + 1)) = k by omega, Dead, hcell] at hd
+  obtain ⟨cell', hc', _, hnl⟩ := hd
+  cases hc'
+  exact hnl rfl hlive
+
+/-- No crash lies between the creation of a cell and a step of A that uses a handle of it: a crash ends every
+    cell, and A uses only live cells. -/
+theorem noCrash_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap)
+    {a size o lb : Nat} {kd : CellKind} {p : Nat} (hcr : (readX dom dR run).Created a cap.loc size cap.gen o lb kd p) :
+    ¬ (readX dom dR run).CrashBetween a k := by
+  have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
+  obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR h hu
+  rw [hgen] at hcr
+  exact noCrash_of_live hR (Nat.le_of_lt hk) hcell hlive hcr
+
 /-- The cell of a handle a step of A uses is alive at the step as B reads life. -/
-theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem live_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap) :
-    (readX dom run).LiveAt k cap.loc cap.gen := by
+    (readX dom dR run).LiveAt k cap.loc cap.gen := by
   have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
   obtain ⟨a, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (k + 1) k (Nat.lt_succ_self k) r cap h hu
-  refine ⟨a, size, o, lb, kd, p, hcr, hb, fun f hf => ?_⟩
   obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR h hu
+  have hnc := noCrash_of_use hR h hu hcr
+  refine ⟨a, size, o, lb, kd, p, hcr, hb, hnc, fun f hf => ?_⟩
   rcases Nat.lt_trichotomy f k with hlt | heq | hgt
   · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hk) hcell hgen.symm hlive f hlt hf).elim
   · exact Or.inl heq

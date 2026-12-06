@@ -17,6 +17,8 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
+variable {dur0 : Option (Nat × Nat)}
+
 /-- Happens-before goes forward in the index when program order and synchronisation do. -/
 theorem hb_forward_of {x : Execution} (hpo : ∀ i j, x.po i j → i < j)
     (hsw : ∀ i j, Sw x i j → i < j) {i j : Nat} (h : Hb x i j) : i < j := by
@@ -29,12 +31,12 @@ theorem hb_forward_of {x : Execution} (hpo : ∀ i j, x.po i j → i < j)
 theorem ofList_po_mk (evs : List Ev) (dom0 : Ctx → Nat)
     (i j : Nat) (e1 e2 : Ev) (hlt : i < j)
     (e1eq : evs[i]? = some e1) (e2eq : evs[j]? = some e2) (hctx : e1.ctx = e2.ctx) (hf1 : e1.ofHw = false)
-    (hf2 : e2.ofHw = false) : (Execution.ofList evs dom0).po i j :=
+    (hf2 : e2.ofHw = false) : (Execution.ofList evs dom0 dur0).po i j :=
   ⟨hlt, e1, e2, e1eq, e2eq, hctx, hf1, hf2⟩
 
 /-- Program order of an event-list run goes forward in the index. -/
 theorem ofList_po_forward (evs : List Ev) (dom0 : Ctx → Nat)
-    (i j : Nat) (h : (Execution.ofList evs dom0).po i j) : i < j :=
+    (i j : Nat) (h : (Execution.ofList evs dom0 dur0).po i j) : i < j :=
   h.1
 
 /-- A grant hands its handle to the receiving context. -/
@@ -65,20 +67,20 @@ theorem sw_spawn_of {x : Execution} {i j c c' d : Nat} {e : Ev}
 
 /-- An event that occurs in an event-list run lies below the length of the list. -/
 theorem ofList_some_bound {evs : List Ev} {dom0 : Ctx → Nat}
-    {i : Nat} {v : Ev} (h : (Execution.ofList evs dom0).event i = some v) :
+    {i : Nat} {v : Ev} (h : (Execution.ofList evs dom0 dur0).event i = some v) :
     i < evs.length := by
   have he : evs[i]? = some v := h
   exact (List.getElem_of_getElem? he).1
 
 /-- An event-list run is well formed as soon as every synchronises-with edge goes forward. -/
 theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
-    (hsw : ∀ i j, Sw (Execution.ofList evs dom0) i j → i < j) :
-    (Execution.ofList evs dom0).WellFormed := by
+    (hsw : ∀ i j, Sw (Execution.ofList evs dom0 dur0) i j → i < j) :
+    (Execution.ofList evs dom0 dur0).WellFormed := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     constructor
     · intro h
-      match he : (Execution.ofList evs dom0).event i with
+      match he : (Execution.ofList evs dom0 dur0).event i with
       | some v => exact ofList_some_bound he
       | none =>
         rw [he] at h
@@ -87,7 +89,7 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
       have hlen : i < evs.length := h
       cases hev : evs[i]? with
       | some v =>
-        have e : (Execution.ofList evs dom0).event i = some v := hev
+        have e : (Execution.ofList evs dom0 dur0).event i = some v := hev
         rw [e]
         rfl
       | none =>
@@ -121,11 +123,11 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
     have hi : i < evs.length := (List.getElem_of_getElem? e1eq).1
     have hj : j < evs.length := (List.getElem_of_getElem? e2eq).1
     by_cases hlt : i < j
-    · have hpo : (Execution.ofList evs dom0).po i j :=
+    · have hpo : (Execution.ofList evs dom0 dur0).po i j :=
         ofList_po_mk _ _ _ _ _ _ hlt e1eq e2eq hctx hf1 hf2
       exact Or.inl hpo
     · have hgt : j < i := by omega
-      have hpo : (Execution.ofList evs dom0).po j i :=
+      have hpo : (Execution.ofList evs dom0 dur0).po j i :=
         ofList_po_mk _ _ _ _ _ _ hgt e2eq e1eq hctx.symm hf2 hf1
       exact Or.inr hpo
   · intro i j e1 e2 h h1 h2

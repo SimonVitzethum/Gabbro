@@ -33,7 +33,7 @@ def EndsRegion (f base : Nat) : Prop := ∃ r, tr.op img f = some (.finishRegion
 def Mapped (c : Nat) : Prop :=
   ∃ base size label m k s n args r ps mb ms, Allocates tr img c base size label ∧
     tr[m]? = some (s, SEv.call k n args r ps) ∧ img.io.maps n args r = some (mb, ms) ∧ SHb tr img m c ∧
-    mb ≤ base ∧ base + size ≤ mb + ms
+    ¬ CrashBetween tr m c ∧ mb ≤ base ∧ base + size ≤ mb + ms
 
 /-- The region the allocation at `c` created is live at the step `i`: the allocation happens before `i` in the
     same start, and every later end of it before another allocation at its base is `i` itself or happens
@@ -59,10 +59,16 @@ def HoldsAt (k base i : Nat) : Prop :=
   ∃ g, SHb tr img g i ∧ ¬ CrashBetween tr g i ∧ GivesTo tr img k base g ∧
     ∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l
 
-/-- Memory safety on S: every access lies inside a live, mapped region its thread holds; and the memory a
+/-- Memory safety on S: every access lies inside a live, mapped region its thread holds; the memory a
     system call reads (what an output sends) or the operating system stores into lies inside a live, mapped
-    region the calling thread holds that is no key region (kind `1`). -/
+    region the calling thread holds that is no key region (kind `1`); and every region and every mapping that
+    overlaps the durable region the text declares is that region (as A's and B's `CrashScoped`). -/
 def MemSafe : Prop :=
+  (∀ c base size label b n, Allocates tr img c base size label → img.decl.durable = some (b, n) →
+    base < 8 * b + 8 * n → 8 * b < base + size → base = 8 * b ∧ size = 8 * n) ∧
+  (∀ (i : Nat) (s : SState) k n args r ps a len b m, tr[i]? = some (s, SEv.call k n args r ps) →
+    img.io.maps n args r = some (a, len) →
+    img.decl.durable = some (b, m) → a < 8 * b + 8 * m → 8 * b < a + len → a = 8 * b ∧ len = 8 * m) ∧
   (∀ i a, tr.access img i = some a → ∃ c base size label, Allocates tr img c base size label ∧
     base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧
     HoldsAt tr img a.thread base i) ∧
@@ -136,17 +142,23 @@ def StoresSecret (w k a : Nat) : Prop :=
   ∃ s n args r ps p q, tr[w]? = some (s, SEv.call k n args r ps) ∧ img.io.input n args = some q ∧
     0 < img.decl.qlabel q ∧ p ∈ ps ∧ p.addr = a
 
+/-- The byte `a` lies in the durable region the text declares (words of eight bytes). -/
+def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 * b ≤ a ∧ a < 8 * b + 8 * n
+
 /-- Erasure on S: when a thread leaves a domain, its registers but the stack pointer hold zero, and every word
     of secret data that a thread of the domain stored before, in this start or an earlier one (a secret made
     durable survives a crash), by an instruction or through the operating system, has been overwritten with
-    zero after the store and before the leaving, in happens-before. -/
+    zero after the store and before the leaving, in happens-before; in the durable region the zero has also
+    reached durable memory before the leaving (a flush of its line while memory holds it), as A's `erase`
+    clears durable contents. -/
 def Erasure : Prop :=
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
     (∀ t, tr.threadAt i k = some t → ∀ r, r ≠ .rsp → t.reg r = 0) ∧
     ∀ d, DomainAt tr img k i d → ∀ w k' a, w < i → StoresSecret tr img w k' a →
       DomainAt tr img k' w d →
       ∃ z b, tr.access img z = some b ∧ b.writes = true ∧ b.value = 0 ∧ b.addr = a ∧ SHb tr img w z ∧
-        SHb tr img z i
+        SHb tr img z i ∧ ∀ x, a ≤ x → x < a + 8 → InDurable img x →
+          ∃ f s' k'' a', z < f ∧ f < i ∧ tr[f]? = some (s', SEv.flush k'' a') ∧ a' / 64 = x / 64 ∧ s'.mem x = 0
 
 /-- Memory limits on S: at every step, the distinct live regions allocated by threads of a domain with a
     limit add up to at most the limit. -/

@@ -15,9 +15,11 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- A context that has ended after a prefix of a run ended in one of its steps. -/
 theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
-    ∀ n, n ≤ run.length → ((State.empty dom).after (run.take n)).ended c = true →
+    ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ended c = true →
       ∃ k, k < n ∧ run[k]? = some (.endCtx c) := by
   intro n
   induction n with
@@ -34,7 +36,7 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
       · subst hcc
         exact ⟨n, by omega, by rw [List.getElem?_eq_getElem hnl, hr]⟩
       · rw [hr] at h
-        have h' : (if c = c' then true else ((State.empty dom).after (run.take n)).ended c) = true := h
+        have h' : (if c = c' then true else ((State.empty dom dR).after (run.take n)).ended c) = true := h
         rw [if_neg hcc] at h'
         obtain ⟨k, hk, hrk⟩ := ih (by omega) h'
         exact ⟨k, by omega, hrk⟩
@@ -48,20 +50,20 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
 
 /-- Every join of the reading of a code run has an end of the joined context. -/
 theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom) run (Origin decl hw)) :
-    ∀ j c c', (Execution.ofList (readRun (State.empty dom) [] run) dom).event j = some (.join c c') →
-      ∃ e, (Execution.ofList (readRun (State.empty dom) [] run) dom).event e = some (.endCtx c') := by
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    ∀ j c c', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.join c c') →
+      ∃ e, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.endCtx c') := by
   intro j c c' hj
-  obtain ⟨hjl, hep⟩ := reading_at (hj : (readRun (State.empty dom) [] run)[j]? = _)
+  obtain ⟨hjl, hep⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hr := readStep_join hep.symm
   have ho := allSteps_at horig hjl
   rw [hr] at ho
-  have hend : ((State.empty dom).after (run.take j)).ended c' = true := by
+  have hend : ((State.empty dom dR).after (run.take j)).ended c' = true := by
     rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
     · exact hp
     · exact (ho : False).elim
     · cases hTk
   obtain ⟨k, _, hrk⟩ := ended_origin dom run c' j (Nat.le_of_lt hjl) hend
-  exact ⟨k, reading_at_step (s₀ := State.empty dom) hrk⟩
+  exact ⟨k, reading_at_step (s₀ := State.empty dom dR) hrk⟩
 
 end Gabbro.Core.AB

@@ -98,7 +98,7 @@ theorem xErase_noEnds : ∀ f base gen, ¬ xErase.Ends f base gen := by
 theorem xErase_noLoses : ∀ c h l, ¬ xErase.Loses c h l := by
   intro c h l hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq <;>
+  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq <;>
     rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
 
 /-- The erasure run is spatially safe. -/
@@ -129,7 +129,7 @@ theorem xErase_temporal : Temporal xErase := by
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xErase_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl, rfl⟩,
           fun l _ _ => xErase_noLoses _ _ _⟩
-      · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xErase_po01,
+      · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xErase_po01, noCrashBetween_ofList rfl,
           fun f hf => (xErase_noEnds f 0 0 hf).elim⟩
     · exact (hu : False).elim
   · intro f g base gen hf hg
@@ -283,8 +283,10 @@ theorem xErase_viol : ¬ Erasure xErase := by
       · cases heq
       · omega), Or.inr ⟨fun s c0 d' hs _ => (by
       rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
-  obtain ⟨z, _, h1z, hz2⟩ := h 2 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
-    (by omega)
+  rcases h 2 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
+    (by omega) with ⟨z, _, h1z, hz2⟩ | ⟨hcr, _⟩
+  swap
+  · exact noCrashBetween_ofList rfl hcr
   have := xErase_hb _ _ h1z
   have := xErase_hb _ _ hz2
   omega
