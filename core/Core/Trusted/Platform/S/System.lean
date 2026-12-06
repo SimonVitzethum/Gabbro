@@ -6,11 +6,13 @@ public import Core.Trusted.Platform.S.Prob
   The statements about S that concern devices, faults and systems of programs. Devices are emulated behind
   system calls: every device site of a program is a marked system call, and every system call the code makes
   is one its rules classify (an input, an output, a mapping of memory, a spawn or an exit) or a device site.
-  Faults the program declares masked are masked: a run with at most the declared number of faults has a
-  fault-free run in which every context received and sent at least the same, up to the point at which it
-  detected a fault after one came. Programs linked by sessions they declare dually, each on its own S under
-  the operating system that carries the links in order, keep progress: when the links go up from lower to
-  higher programs, a thread that has not exited advances again in an extension of the system run.
+  Faults the program declares masked are masked: a run with faults in at most the declared number of words
+  (eight bytes, as A and B count a fault) has a fault-free run in which every context received and sent at
+  least the same, up to the point at which it detected a fault after one came. Programs linked by sessions
+  they declare dually, each on its own S under the operating system that carries the links in order, keep
+  their sessions (the messages over a link walk it, as each end sees them) and progress: when the links go
+  up from lower to higher programs, a thread that has not exited advances again in an extension of the
+  system run.
 -/
 
 @[expose] public section
@@ -28,11 +30,11 @@ def EffectsFaithful (img : SImage) (os : Os) (hw : SHw) : Prop :=
     (os.spawn n args).isSome ∨ os.exits n = true ∨
     ∃ t site, s.threads k = some t ∧ img.ann t.rip = some (.effect site) ∧ site < img.decl.sites
 
-/-- The fault events of a trace. -/
+/-- The words (eight bytes) the faults of a trace hit, each counted once: A and B count a fault per word. -/
 def faultsIn (tr : STrace) : Nat :=
-  (tr.filter fun p => match p.2 with
-    | .fault .. => true
-    | _ => false).length
+  (tr.filterMap fun p => match p.2 with
+    | .fault a _ => some (a / 8)
+    | _ => none).eraseDups.length
 
 /-- What context `c` sent and received, in order: outputs (channel, question, payload) and inputs
     (question, answer). -/
@@ -42,7 +44,7 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
       if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then
         match img.io.output n args, img.io.input n args with
         | some (ch, q, v), _ => some (true, ch, q, v)
-        | none, some (q, _) => some (false, 0, q, r)
+        | none, some q => some (false, 0, q, r)
         | none, none => none
       else none
     | _ => none
@@ -54,7 +56,7 @@ def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat 
     | some (s, SEv.call k n args r _) => match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
       | some c => match img.io.output n args, img.io.input n args with
         | some (ch, q, v), _ => some (c, true, ch, q, v)
-        | none, some (q, _) => some (c, false, 0, q, r)
+        | none, some q => some (c, false, 0, q, r)
         | none, none => none
       | none => none
     | _ => none
@@ -115,6 +117,32 @@ def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : N
     (∀ i i' j j', i < i' → dlv e.1 i = some j → dlv e.1 i' = some j' → j < j') ∧
     ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i e.2.1 v
 
+/-- The session steps `ss` (direction, question) walk the transitions `ts` (state, direction, question, next
+    state) from state `s`. -/
+def sessionWalk (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Bool × Nat) → Bool
+  | _, [] => true
+  | s, (d, q) :: rest =>
+    match ts.find? fun t => t.1 == s && t.2.1 == d && t.2.2.1 == q with
+    | some t => sessionWalk ts t.2.2.2 rest
+    | none => false
+
+open Classical in
+/-- The session steps of the end `e` (program, channel, peer program, peer channel) of a link, as that end sees
+    them in its own trace: its outputs on the channel, with its side as direction, and its inputs on the
+    channel, with the other direction and the question of the peer's send delivered there. -/
+noncomputable def endViewS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat)
+    (e : Nat × Nat × Nat × Nat) (side : Bool) : List (Bool × Nat) :=
+  (List.range (trs e.1).length).filterMap fun i => match (trs e.1)[i]? with
+    | some (_, SEv.call _ n args _ _) => match (imgs e.1).io.output n args with
+      | some (ch, q, _) => if ch = e.2.1 then some (side, q) else none
+      | none =>
+        if h : (imgs e.1).io.input n args = some e.2.1 ∧ ∃ i', dlv e.2.2.1 i' = some i then
+          match (trs e.2.2.1)[Classical.choose h.2]? with
+          | some (_, SEv.call _ n' args' _ _) => ((imgs e.2.2.1).io.output n' args').map fun o => (!side, o.2.1)
+          | _ => none
+        else none
+    | _ => none
+
 /-- Thread `t` advances at step `i` of a trace: a system call of it, or an instruction of it that realises a
     synchronising operation of the language. -/
 def AdvancesAt (img : SImage) (tr : STrace) (i t : Nat) : Prop :=
@@ -124,18 +152,20 @@ def AdvancesAt (img : SImage) (tr : STrace) (i t : Nat) : Prop :=
 /-- At the end of the traces, thread `t` of program `k` waits at an input on a linked channel whose peer program
     has no thread left that has not exited: its peer is done, so there is nothing to wait for and no cycle. -/
 def PeerDone (imgs : Nat → SImage) (w : List SLink) (trs : Nat → STrace) (k t : Nat) : Prop :=
-  ∃ th q l, ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) ∧
-    (imgs k).code th.rip = some .syscall ∧ (imgs k).io.input (th.reg .rax) th.args = some (q, l) ∧
+  ∃ th q, ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) ∧
+    (imgs k).code th.rip = some .syscall ∧ (imgs k).io.input (th.reg .rax) th.args = some q ∧
     ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = k ∧ e.2.1 = q ∧
       ∀ t' th', ((trs e.2.2.1).getLast?.map fun p => p.1.threads t') = some (some th') → th'.done = true
 
 /-- The system kept on S: when the links go up from lower to higher programs and every link is declared
-    dually, in every system run without a crash, a thread of a program that has not exited advances again in
-    an extension of the system run without a crash that keeps every delivery, unless it waits on a link whose
-    peer is done. -/
+    dually, in every system run without a crash, the messages over every link walk its session as each end
+    sees them, and a thread of a program that has not exited advances again in an extension of the system run
+    without a crash that keeps every delivery, unless it waits on a link whose peer is done. -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
   (∀ l ∈ w, l.a < l.b ∧ DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
     (∀ k (i : Nat) (s : SState), k < n → (trs k)[i]? ≠ some (s, SEv.crash)) →
+    (∀ l ∈ w, ∀ e ∈ l.ends, ∀ q side ts, (imgs e.1).decl.session e.2.1 = some (q, side, ts) →
+      sessionWalk ts 0 (endViewS imgs trs dlv e side) = true) ∧
     ∀ k t th, k < n → ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) → th.done = false →
       PeerDone imgs w trs k t ∨
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧

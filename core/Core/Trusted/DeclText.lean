@@ -13,16 +13,20 @@ public import Core.Trusted.Platform.Devices
     declare budget D N             domain D has the time budget N
     declare memlimit D N           the live cells of domain D take at most N words
     declare holdlimit L N          lock L is held at most N
-    declare outside C N            context C is an outside party with clearance N
+    declare outside C N            context C is an outside party with clearance N (the memory it provides
+                                   counts against its domain: give it a domain of its own)
     declare domain C D             context C starts in domain D
     declare row I                  the program selects row I of the catalogue
-    declare confined C             the program selects the row confining outside party C
+    declare confined C             the program selects the row confining outside party C (needed for every
+                                   outside party: an unconfined one breaks memory safety)
     declare isolated D             the program selects the row isolating the clock of domain D
     declare partitioned D          the program selects the row giving domain D its own timing cell
     declare reliable               the program selects the row for reliable memory
     declare bounded N              the program selects the row bounding every instruction by N
     declare dataindependent        the program selects the row for timing independent of values
     declare reliablecompute        the program selects the row for reliable registers and execution units
+                                   (needed by every program that accesses memory: a glitched register breaks
+                                   memory safety)
     declare nocrash                the program selects the row for a machine that never stops by itself
     declare multicopy              the program selects the row for multi-copy-atomic hardware
     declare specbarrier            the program selects the row for a speculation barrier with every fence
@@ -52,7 +56,13 @@ public import Core.Trusted.Platform.Devices
     declare session CH Q SIDE S D Q' T ...   a session with another program: sent on CH, answered on question Q,
                                    as side SIDE (0 or 1), transitions (S, D, Q', T) with direction D (0 or 1)
     declare recover A or A ...     the durable contents satisfy one of the atoms
-                                   (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold
+                                   (`eq L N`, `ne L N`, `le L L'`); all recover lines must hold; an atom
+                                   reads a word of the durable region, every other word reads as zero
+    declare durable B N            the durable region: the N words from word address B (on S, the bytes
+                                   from 8 * B); the program keeps it at that fixed address in every start
+    declare label Q N              answers to question Q carry the label N on S (undeclared: zero)
+    declare os N                   the program runs under host contract N of the catalogue (`S.osCatalogue`);
+                                   a number the catalogue does not hold is refused
 
   Labels, clearances, levels and channels are sets of compartments, one per bit (`Flows`): a party or
   domain of label `N` sees exactly the channels and data whose compartments are among those of `N`. A
@@ -60,7 +70,8 @@ public import Core.Trusted.Platform.Devices
   `2`, a log channel `4`), and parties with disjoint compartments see nothing of each other.
   A later declaration of the same item replaces an earlier one. What a program does not declare stays
   undeclared: no budget, no limit, no outside party, domain zero, no row, recovery always admitted, no
-  release, every domain at level zero, not deterministic.
+  release, every domain at level zero, not deterministic, no durable region (recovery atoms read zeros),
+  every answer of label zero, host contract zero.
   Declarations stand in the header: the first lines of the text, up to the first line that is neither
   empty nor a `declare` line. A later line that starts with `declare` makes the declarations ill formed.
   A `declare` line of no listed form makes the declarations ill formed (`DeclsWellFormed`), and the goal
@@ -112,6 +123,8 @@ inductive DeclLine where
   | asks (c : Ctx) (questions : List Nat)
   | faults (k : Nat) (point : Option Nat)
   | os (n : Nat)
+  | label (q n : Nat)
+  | durable (base size : Nat)
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -254,6 +267,8 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "level".toList then some (.level x y)
           else if k == "expected".toList then some (.expected x y)
           else if k == "share".toList then some (.share x y)
+          else if k == "label".toList then some (.label x y)
+          else if k == "durable".toList then some (.durable x y)
           else none
       | _, _ => none
   | [k] => if k == "deterministic".toList then some .deterministic
@@ -358,6 +373,21 @@ def DeclsWellFormed (text : String) : Prop :=
 /-- The declarations of a text. -/
 def declLines (text : String) : List DeclLine := (declsOf text).filterMap id
 
+/-- The durable region a program text declares (`declare durable B N`): the `N` words from word address `B`. -/
+def durableOfText (text : String) : Option (Nat × Nat) :=
+  (declLines text).foldl (fun o d => match d with | .durable b n => some (b, n) | _ => o) none
+
+/-- The durable contents `w` as a recovery condition reads them: the words of the durable region, every other
+    word zero, so a condition speaks only of memory whose address the text fixes. -/
+def durableView (r : Option (Nat × Nat)) (w : Nat → Nat) (l : Nat) : Nat :=
+  match r with
+  | some (b, n) => if b ≤ l ∧ l < b + n then w l else 0
+  | none => 0
+
+/-- The label a program text declares for the answers to question `q` (`declare label Q N`), or zero. -/
+def labelOfText (text : String) (q : Nat) : Nat :=
+  (declLines text).foldl (fun n d => match d with | .label q' m => if q' = q then m else n | _ => n) 0
+
 /-- The declarations a program text makes, as the guarantees read them. -/
 def Decl.ofText (text : String) : Decl where
   constDuration := (declLines text).foldl (fun n d => match d with | .constTime m => some m | _ => n) none
@@ -367,7 +397,9 @@ def Decl.ofText (text : String) : Decl where
     (fun o d => match d with | .memLimit d' m => if d' = dom then some m else o | _ => o) none
   holdLimit := fun l => (declLines text).foldl
     (fun o d => match d with | .holdLimit l' m => if l' = l then some m else o | _ => o) none
-  recover := fun w => (declLines text).all fun d => match d with | .recover as => as.any (·.eval w) | _ => true
+  recover := fun w => (declLines text).all fun d => match d with
+    | .recover as => as.any (·.eval (durableView (durableOfText text) w))
+    | _ => true
   outside := fun c => (declLines text).any fun d => match d with | .outside c' _ => c' == c | _ => false
   clearance := fun c => (declLines text).foldl
     (fun n d => match d with | .outside c' m => if c' = c then m else n | _ => n) 0

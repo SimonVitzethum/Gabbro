@@ -76,8 +76,8 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
     rcases himg 1 with ⟨u, r, hu, _, hv, hlt, _, hno⟩ | ⟨_, hno⟩
     · rcases u with _ | _ | _ | u
       · exfalso
-        exact hno 1 ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩ (stepHb_of_oneCtx hctx (by omega) rfl) (by omega)
-          (Or.inr ⟨2, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩, stepHb_of_oneCtx hctx (by omega) rfl,
+        exact hno 1 ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩ (stepHb_of_oneCtx hctx (by omega) rfl rfl rfl rfl) (by omega)
+          (Or.inr ⟨2, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩, stepHb_of_oneCtx hctx (by omega) rfl rfl rfl rfl,
             by omega, fun _ _ h1 h2 => by omega⟩)
       · cases hu
         exact hv.symm

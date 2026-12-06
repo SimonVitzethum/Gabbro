@@ -36,7 +36,7 @@ variable (img : SImage) (os : Os) (hw : SHw)
 def drawS (ch : SChoice) : Option (List Nat) :=
   match ch.1 with
   | some (.call _ n args _ _) => match img.io.input n args with
-    | some (q, _) => if img.decl.random q = [] then none else some (img.decl.random q)
+    | some q => if img.decl.random q = [] then none else some (img.decl.random q)
     | none => none
   | _ => none
 
@@ -86,14 +86,15 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     | some (.fault ..) => false
     | _ => true
 
-/-- What the adversary at `ℓ` sees of a step: which thread acts, every step of the hardware, the answers to
-    questions of labels within `ℓ` and the results of calls that are no input; never an address of code, an
-    answer to a question of another label, or the bytes of a store or of the memory. -/
+/-- What the adversary at `ℓ` sees of a step: which thread acts, every step of the hardware, which question
+    an input asks, the answers to questions whose declared label is within `ℓ` and the results of calls that
+    are no input; never an address of code, an answer to a question of another label, or the bytes of a store
+    or of the memory. -/
 def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.exec k _) => some (.exec k 0)
   | some (.call k n args r _) =>
-    some (.call k 0 [] (if (match img.io.input n args with
-      | some (_, l) => decide (l &&& ℓ = l)
+    some (.call k 0 ((img.io.input n args).toList) (if (match img.io.input n args with
+      | some q => decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q)
       | none => true) then r else 0) [])
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
@@ -129,20 +130,26 @@ def RunningS (c : Nat) (h : List SChoice) : Prop :=
 /-- The answers to question `q` in a history. -/
 def answersOfS (q : Nat) (h : List SChoice) : Nat :=
   (h.filter fun ch => match ch.1 with
-    | some (.call _ n args _ _) => (img.io.input n args).map Prod.fst == some q
+    | some (.call _ n args _ _) => img.io.input n args == some q
+    | _ => false).length
+
+/-- The answers to every question in a history: what the adversary gives (as A's `answersAll`). -/
+def answersAllS (h : List SChoice) : Nat :=
+  (h.filter fun ch => match ch.1 with
+    | some (.call _ n args _ _) => (img.io.input n args).isSome
     | _ => false).length
 
 /-- The first answer to question `q` in a history. -/
 def firstAnswerS (q : Nat) (h : List SChoice) : Option Nat :=
   h.findSome? fun ch => match ch.1 with
-    | some (.call _ n args r _) => if (img.io.input n args).map Prod.fst = some q then some r else none
+    | some (.call _ n args r _) => if img.io.input n args = some q then some r else none
     | _ => none
 
 /-- The adversaries differ in at most one answer to the private question `q`. -/
 def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
   ∃ j, ∀ h, A' h = A h ∨
     (answersOfS img q h = j ∧ ∃ k n args r r' ps, (A h).1 = some (.call k n args r ps) ∧
-      (img.io.input n args).map Prod.fst = some q ∧ (A' h).1 = some (.call k n args r' ps))
+      img.io.input n args = some q ∧ (A' h).1 = some (.call k n args r' ps))
 
 /-- The probabilistic guarantees on S, up to the first crash or fault: every declared bound on ending holds,
     every context declared to end ends almost surely, every declared bound on the expected steps holds, every
@@ -161,7 +168,7 @@ def ProbGuaranteesS : Prop :=
           (p : ℚ) / r * probS img os A' (fun h => T (observations img ℓ (traceOf (beforeHwS h)))) m) ∧
     (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os 0 A A →
       ∀ (G : List (Option SEv) → Nat) m,
-        probS img os A (fun h => answersOfS img q (beforeHwS h) ≤ b ∧
+        probS img os A (fun h => answersAllS img (beforeHwS h) ≤ b ∧
           firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS img 0 ch.1))) m ≤ (p : ℚ) / r)
 
 end

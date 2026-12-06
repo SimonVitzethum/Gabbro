@@ -17,10 +17,21 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- A question A finds asked by a context was asked by it in an earlier step. -/
+theorem noCrashIn_succ {run : Run} {j n : Nat} (h : NoCrashIn' run j n) (hn : run[n]? ≠ some .crash) :
+    NoCrashIn' run j (n + 1) := by
+  intro k h1 h2
+  rcases Nat.lt_or_ge k n with hk | hk
+  · exact h k h1 hk
+  · have : k = n := by omega
+    subst this
+    exact hn
+
+theorem noCrashIn_self (run : Run) (n : Nat) : NoCrashIn' run n (n + 1) := fun _ h1 h2 => absurd h2 (by omega)
+
+/-- A question A finds asked by a context was asked by it in an earlier step, with no crash since. -/
 theorem askedBy_from (dom : Ctx → Domain) (run : Run) :
     ∀ n, n ≤ run.length → ∀ c q, (c, q) ∈ ((State.empty dom).after (run.take n)).askedBy →
-      ∃ j, j < n ∧ run[j]? = some (.ask c q) := by
+      ∃ j, j < n ∧ run[j]? = some (.ask c q) ∧ NoCrashIn' run j n := by
   intro n
   induction n with
   | zero => intro _ c q hq; cases hq
@@ -34,20 +45,22 @@ theorem askedBy_from (dom : Ctx → Domain) (run : Run) :
     cases r with
     | ask c' q' =>
       rcases List.mem_append.mp hq with h | h
-      · obtain ⟨j, hj, hm⟩ := ih (by omega) c q h
-        exact ⟨j, by omega, hm⟩
+      · obtain ⟨j, hj, hm, hnc⟩ := ih (by omega) c q h
+        exact ⟨j, by omega, hm, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
       · have he : (c, q) = (c', q') := List.mem_singleton.mp h
         cases he
-        exact ⟨n, by omega, hget⟩
+        exact ⟨n, by omega, hget, noCrashIn_self run n⟩
     | crash => cases hq
     | _ =>
-      obtain ⟨j, hj, hm⟩ := ih (by omega) c q hq
-      exact ⟨j, by omega, hm⟩
+      obtain ⟨j, hj, hm, hnc⟩ := ih (by omega) c q hq
+      exact ⟨j, by omega, hm, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
 
-/-- An answer A finds prompted was received by an earlier step while its question was asked. -/
+/-- An answer A finds prompted was received by an earlier step while its question was asked, with no crash
+    since. -/
 theorem prompted_from (dom : Ctx → Domain) (run : Run) :
     ∀ n, n ≤ run.length → ∀ c m, (c, m) ∈ ((State.empty dom).after (run.take n)).prompted →
-      ∃ j, j < n ∧ run[j]? = some (.recv c m) ∧ (c, m.qid) ∈ ((State.empty dom).after (run.take j)).askedBy := by
+      ∃ j, j < n ∧ run[j]? = some (.recv c m) ∧ (c, m.qid) ∈ ((State.empty dom).after (run.take j)).askedBy ∧
+        NoCrashIn' run j n := by
   intro n
   induction n with
   | zero => intro _ c m hp; cases hp
@@ -64,17 +77,17 @@ theorem prompted_from (dom : Ctx → Domain) (run : Run) :
       split at hp
       · next hq =>
         rcases List.mem_append.mp hp with h | h
-        · obtain ⟨j, hj, hr, ha⟩ := ih (by omega) c m h
-          exact ⟨j, by omega, hr, ha⟩
+        · obtain ⟨j, hj, hr, ha, hnc⟩ := ih (by omega) c m h
+          exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
         · have he : (c, m) = (c', m') := List.mem_singleton.mp h
           cases he
-          exact ⟨n, by omega, hget, hq⟩
-      · obtain ⟨j, hj, hr, ha⟩ := ih (by omega) c m hp
-        exact ⟨j, by omega, hr, ha⟩
+          exact ⟨n, by omega, hget, hq, noCrashIn_self run n⟩
+      · obtain ⟨j, hj, hr, ha, hnc⟩ := ih (by omega) c m hp
+        exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
     | crash => cases hp
     | _ =>
-      obtain ⟨j, hj, hr, ha⟩ := ih (by omega) c m hp
-      exact ⟨j, by omega, hr, ha⟩
+      obtain ⟨j, hj, hr, ha, hnc⟩ := ih (by omega) c m hp
+      exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
 
 /-- The index the reading cites for an answer is a receipt of it by the context, among the events before. -/
 theorem answerIndex_spec {evs : List Ev} {c : Ctx} {m : Msg} {k : Nat} (h : answerIndex evs c m = some k) :
@@ -96,15 +109,15 @@ theorem answerIndex_spec {evs : List Ev} {c : Ctx} {m : Msg} {k : Nat} (h : answ
       rw [h1, h2]
     | _ => cases hp
 
-/-- An answer an effect of A cites, received to a question asked before, has its asking handed to the receipt
-    the reading cites. -/
+/-- An answer an effect of A cites, received to a question asked before, has its asking by the same context
+    handed to the receipt the reading cites, with no crash of the run between the asking and the citing step. -/
 theorem cite_asked {dom : Ctx → Domain} {run : Run} {i : Nat} (hi : i < run.length) {c : Ctx} {msg : Msg}
     (hp : (c, msg) ∈ ((State.empty dom).after (run.take i)).prompted) {a : Nat}
     (ha : answerIndex (readRun (State.empty dom) [] (run.take i)) c msg = some a) :
-    ∃ q c', (readX dom run).event q = some (.ask c' msg.qid) ∧ Hb (readX dom run) q a ∧
-      (readX dom run).event a = some (.recv c (toMessage msg)) := by
-  obtain ⟨j, hj, hrj, hq⟩ := prompted_from dom run i (Nat.le_of_lt hi) c msg hp
-  obtain ⟨q, hqj, hrq⟩ := askedBy_from dom run j (by omega) c msg.qid hq
+    ∃ q, (readX dom run).event q = some (.ask c msg.qid) ∧ Hb (readX dom run) q a ∧
+      (readX dom run).event a = some (.recv c (toMessage msg)) ∧ q < a ∧ a < i ∧ NoCrashIn' run q i := by
+  obtain ⟨j, hj, hrj, hq, hnj⟩ := prompted_from dom run i (Nat.le_of_lt hi) c msg hp
+  obtain ⟨q, hqj, hrq, hnq⟩ := askedBy_from dom run j (by omega) c msg.qid hq
   obtain ⟨hal, hae⟩ := answerIndex_spec ha
   rw [readRun_take_length _ run (Nat.le_of_lt hi)] at hal
   have hjl : j < run.length := by omega
@@ -132,43 +145,16 @@ theorem cite_asked {dom : Ctx → Domain} {run : Run} {i : Nat} (hi : i < run.le
     ⟨c, msg.qid, toMessage msg, hqe, hae', rfl⟩
   have hho : (readX dom run).handoff q a :=
     ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hask))))))⟩
-  exact ⟨q, c, hqe, Hb.sw (Or.inr (Or.inl hho)), hae'⟩
-
-/-- Every answer an event of the reading of a run of A cites answers a question asked before it arrived. -/
-theorem agree_askProvenance {dom : Ctx → Domain} {run : Run}
-    (h : Gabbro.Core.Ref.AskProvenance (State.empty dom) run) (hcr : CryptoHygienic (State.empty dom) run) :
-    Gabbro.Core.Axiomatic.AskProvenance (readX dom run) := by
-  intro i e a c m he hcite hrecv
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
-  have h' := allSteps_at h hk
-  have hc' := allSteps_at hcr hk
-  generalize run[i] = r at hstep h' hc'
-  subst hstep
-  have key : ∀ (c₀ : Ctx) (msg : Msg), (c₀, msg) ∈ ((State.empty dom).after (run.take i)).prompted →
-      answerIndex (readRun (State.empty dom) [] (run.take i)) c₀ msg = some a →
-      ∃ q c', (readX dom run).event q = some (.ask c' m.qid) ∧ Hb (readX dom run) q a := by
-    intro c₀ msg hp ha
-    obtain ⟨q, c', hq, hb, hae⟩ := cite_asked hk hp ha
-    rw [hrecv] at hae
-    cases hae
-    exact ⟨q, c', hq, hb⟩
-  cases r with
-  | access c₀ via ev auth d =>
-    cases auth with
-    | none => cases hcite
-    | some msg => exact key c₀ msg h' hcite
-  | send c₀ m₀ ch rel auth =>
-    cases auth with
-    | none => cases hcite
-    | some msg => exact key c₀ msg h' hcite
-  | grant c₀ d₀ cap auth =>
-    cases auth with
-    | none => cases hcite
-    | some msg => exact key c₀ msg h' hcite
-  | crypto c₀ key₀ nonce purpose algo d =>
-    obtain ⟨_, halgo, _⟩ := hc'
-    subst halgo
-    cases hcite
-  | _ => cases hcite
+  have hnc : NoCrashIn' run q i := by
+    intro k h1 h2
+    rcases Nat.lt_or_ge k j with hk | hk
+    · exact hnq k h1 hk
+    · rcases Nat.eq_or_lt_of_le hk with e | e
+      · subst e
+        rw [hrj]
+        intro h
+        cases h
+      · exact hnj k e h2
+  exact ⟨q, hqe, Hb.sw (Or.inr (Or.inl hho)), hae', by omega, hal, hnc⟩
 
 end Gabbro.Core.AB

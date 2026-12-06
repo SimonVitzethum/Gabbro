@@ -172,7 +172,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
     it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, inside
     the cell, to a slot of its layout and not into executable memory; an unconfined party (a bus master
-    without an IOMMU) writes any word of any cell. An outside party (the host, a device) may also provide
+    without an IOMMU) writes any word of any cell, which breaks memory safety (`MemorySafe`), so only programs
+    whose rows confine every outside party can be accepted. An outside party (the host, a device) may also provide
     memory: it allocates a fresh cell and grants it to a context of the program or shares it with one (a
     region the host maps, a window of device registers). Memory once provided stays: a host or device that
     takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host

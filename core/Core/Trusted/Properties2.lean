@@ -103,4 +103,12 @@ def releaseDeclaredAt (decl : Decl) (_ : State) : Step → Prop
 def ReleasesDeclared (decl : Decl) (init : State) (steps : Run) : Prop :=
   AllSteps init steps (releaseDeclaredAt decl)
 
+/-- A crash ends the memory of its start, as on S: after a crash a step of a program context uses no cell
+    created before it, unless the cell lies in the durable region the text declares (`dur`: word address and
+    number of words), which the program keeps at that fixed address in every start. -/
+def CrashScoped (dur : Option (Nat × Nat)) (outside : Ctx → Bool) (init : State) (steps : Run) : Prop :=
+  AllSteps init steps fun s st => outside st.ctx = false → ∀ cap, st.capUsed = some cap →
+    cap.loc ∈ s.sinceStart ∨ ∃ b n cell, dur = some (b, n) ∧ s.cells cap.loc = some cell ∧ b ≤ cap.loc ∧
+      cap.loc + cell.size ≤ b + n
+
 end Gabbro.Core.Ref

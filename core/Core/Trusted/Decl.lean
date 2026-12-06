@@ -75,7 +75,9 @@ structure Decl where
   faults : Option (Nat × Option Nat)
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
-    of bases of live cells owned by `d` has sizes summing to at most `lim`. -/
+    of bases of live cells owned by `d` has sizes summing to at most `lim`. A cell an outside party provides is
+    owned by the party's domain (`declare domain C D`, else domain `0`), so it counts against that domain's
+    limit; a program puts its outside parties in a domain of their own to keep their memory out of its limits. -/
 def LiveWithin (s : State) (d : Domain) (lim : Nat) : Prop :=
   ∀ bs : List Loc, bs.Nodup →
     (∀ b ∈ bs, b ∈ s.sinceStart ∧ ∃ cell, s.cells b = some cell ∧ cell.state = .live ∧ cell.owner = d) →

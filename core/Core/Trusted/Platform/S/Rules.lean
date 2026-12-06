@@ -58,9 +58,9 @@ def Rules.image {Form : Type} (R : Rules Form) (p : String) (d : SDecl) (io : Sy
     sites faithfully and masks its declared faults. -/
 def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
   ∀ os, OsOk c os →
-    (∀ tr s, SRun img os hw SState.start tr s → Guarantees tr img ∧ Guarantees2 tr img) ∧
+    (∀ tr s, SRun img os hw SState.start tr s → FreshMaps img.io tr → Guarantees tr img ∧ Guarantees2 tr img) ∧
     (∀ ℓ, Secure img os hw ℓ false ∧ Secure img os hw ℓ true ∧ ProbSecure img os hw ℓ) ∧
-    ProbGuaranteesS img os hw ∧ Deterministic img os hw ∧ SeqConsistent img os hw ∧ Portable img os ∧
+    ProbGuaranteesS img os hw ∧ Deterministic img os hw ∧ SeqConsistent img os hw ∧ Portable img os hw ∧
     Progresses img os hw ∧ SharesKept img os hw ∧ RefinesIdealS img os hw ∧ EffectsFaithful img os hw ∧
     FaultsMasked img os hw
 

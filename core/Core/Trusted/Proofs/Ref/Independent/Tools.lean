@@ -50,7 +50,7 @@ theorem not_stepHb_next {run : Run} {i : Nat} {a b : Step} (ha : run[i]? = some 
     (hc : a.ctx ≠ b.ctx) (hs : ¬ stepSync run i (i + 1)) : ¬ StepHb run i (i + 1) := by
   intro h
   match h with
-  | .po _ h1 h2 h3 =>
+  | .po _ h1 h2 h3 _ _ =>
     have e1 := ha.symm.trans h1
     have e2 := hb.symm.trans h2
     cases e1
@@ -67,8 +67,7 @@ theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : 
     (hi : run[i]? = some (Step.access c1 v1 e1 a1 d1)) (hrel : e1.order.releases = false)
     (hjc : run[j]? ≠ some Step.crash) : ¬ stepSync run i j := by
   rintro ⟨_, h⟩
-  rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, _, _, _, _, h1, _⟩ |
-    ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ | ⟨_, _, _, h1, _⟩ |
+  rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ | ⟨_, _, _, h1, _⟩ |
     ⟨_, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩
   all_goals first
     | (rw [hi] at h1; cases h1; done)

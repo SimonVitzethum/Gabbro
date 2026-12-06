@@ -23,6 +23,7 @@ public import Core.Trusted.Axiomatic.Sites
 public import Core.Trusted.Axiomatic.ComposeB
 public import Core.Trusted.Axiomatic.IdealB
 public import Core.Trusted.Platform.S.Rules
+public import Core.Trusted.Runs.OnS
 
 /-
   The goal over the trusted base. The model is the language: the code each program text elaborates to and
@@ -51,7 +52,7 @@ public import Core.Trusted.Platform.S.Rules
   of the same confinement, hash and kinds of faults (only durations differ), in A and in B (in B unless only the
   new choice is multi-copy atomic, which every run of A is anyway); and a program that declares itself deterministic
   takes the same course for the same answers, in A and in B (so the checker refuses the declaration where
-  the course depends on the schedule); and under every adversary, with the
+  the course depends on the schedule or on the value a clock shows); and under every adversary, with the
   answers to declared random questions drawn by their declared weights, every declared bound on ending, on
   almost-sure ending and on the expected number of steps holds, and every declared private source is
   differentially private with its declared factor, over A (`Prob`) and over B (`ProbB`); and every context of a
@@ -199,10 +200,12 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
     session := d.session, ctDuration := d.constDuration, recover := fun b => d.recover (fun l => S.read64 b (8 * l)),
     deterministic := d.deterministic, faults := d.faults, random := d.random, ends := d.ends,
     terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
-    sites := (sitesOf p).length }
+    sites := (sitesOf p).length, qlabel := labelOfText p, durable := durableOfText p }
 
-/-- The host contract program `p` selects. -/
-def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract := S.osCatalogue (osOfText p)
+/-- The host contract program `p` selects; a program that names no contract of the catalogue is refused
+    (`GabbroGoal`), so the default never applies to an accepted program. -/
+def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
+  (S.osCatalogue (osOfText p)).getD S.genericContract
 
 /-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
     classification of system calls of its host contract. -/
@@ -214,26 +217,29 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, M.rowsHold p h ∧ (hw.crashes = true → h.crashes = true) ∧ (hw.faults = true → h.faults = true) ∧
     (hw.cpuFaults = true → h.cpuFaults = true)
 
-/-- Everything the contexts sent and received in a run of A, in order, each with its context: sends (channel,
-    question, payload) and answers (question, payload), in the form machine S reads them. -/
-def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat) :=
-  run.filterMap fun st => match st with
-    | .send c m ch _ _ => some (c, true, ch, m.qid, m.payload)
-    | .recv c m => some (c, false, 0, m.qid, m.payload)
-    | _ => none
-
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
     its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by
-    context, what some run of A of the program does; and every run of A is done so by a run on S under such an
-    operating system, on every hardware of S with the same kinds of crash and fault. -/
+    context, what some run of A of the program does, and each context of the program realises the same
+    operations of the language, in order (so the marks of the code are the operations of the program, none left out and none
+    made up); every run of A whose outside answers only questions asked is done so by a run on S under such
+    an operating system, on every hardware of S with the same kinds of crash and fault; and when the code of A
+    has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw S.SState.start tr s →
+    S.FreshMaps (M.simage p).io tr →
     ∃ h es u, M.rowsHold p h ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-      S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es)) ∧
-  ∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → ∀ hw : S.SHw, hw.crashes = h.crashes →
-    hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
+      S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es) ∧
+      ∀ c, (M.decl p).outside c = false → sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
+  (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
+    ∀ hw : S.SHw, hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     ∃ os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os hw S.SState.start tr s ∧
-      S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es)
+      S.FreshMaps (M.simage p).io tr ∧
+      S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es) ∧
+      ∀ c, (M.decl p).outside c = false → sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
+  (Code.ScOnly (M.code p) → ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw →
+    S.SRun (M.simage p) os hw S.SState.start tr s → ∀ (i : Nat) (st : S.SState) k rip o r,
+      tr[i]? = some (st, S.SEv.exec k rip) →
+      (M.simage p).code rip = some (.store o r) → (M.simage p).ann rip ≠ some .atomic)
 
 /-- The legs of A for program `p` along the events `es`, one by one. -/
 def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List Prop :=
@@ -247,7 +253,8 @@ def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List
    Gabbro.Core.Ref.CrashConsistent d i r, CrashImages d i r, ClausesHold i r, BoundsMet d i r, Faithful i r,
    Gabbro.Core.Ref.OutsideCleared d i r, DisjointRun i r, LockExclusiveRun r, TypedRun i r, AskOnceRun i r,
    SpawnOnceRun i r, StoresWithinLabelRun i r, SharesConfinedRun i r, ReadsFromRealRun i r,
-   ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept d i r]
+   ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept d i r,
+   Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r]
 
 /-- The legs of A that hold on every run of A by the construction of the machine, so no program breaks them:
     constant time is the selected row `compare` (index 9), events are faithful and reads name real writes
@@ -271,7 +278,8 @@ def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
    Gabbro.Core.Axiomatic.CrashConsistent x d.recover, LockExclusive x, ReadsFromReal x, MemoryWithin x d.memLimit,
    StoresWithinLabel x, ClausesKept x, Gabbro.Core.Axiomatic.OutsideCleared x d.outside d.clearance,
    SharesConfined x, HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
-   x.ReachKept d.reach d.outside, AskOnce x, SpawnOnce x, LockRanked x, ErasesOrdered x]
+   x.ReachKept d.reach d.outside, AskOnce x, SpawnOnce x, LockRanked x, ErasesOrdered x,
+   Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p)]
 
 /-- The legs of a run of an image on S, one by one. -/
 def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=
@@ -285,7 +293,7 @@ def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=
 /-- The legs of the code of an image on S that compare runs or follow runs without end, one by one. -/
 def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
   [∀ ℓ, S.Secure img os hw ℓ false, ∀ ℓ, S.Secure img os hw ℓ true, ∀ ℓ, S.ProbSecure img os hw ℓ,
-   S.ProbGuaranteesS img os hw, S.Deterministic img os hw, S.SeqConsistent img os hw, S.Portable img os,
+   S.ProbGuaranteesS img os hw, S.Deterministic img os hw, S.SeqConsistent img os hw, S.Portable img os hw,
    S.Progresses img os hw, S.SharesKept img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful img os hw,
    S.FaultsMasked img os hw]
 
@@ -466,6 +474,6 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsA p h) k pt ∧ FaultsMasked (M.execsB p h) k pt) ∧
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
-  ∀ p, M.accepts p → M.SRealises p
+  ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ M.SRealises p
 
 end Gabbro.Core.Goal

@@ -220,10 +220,11 @@ theorem occursLockDiscipline : LockDiscipline occursX := by
       exact absurd hlt2 (Nat.lt_irrefl 33)
 
 theorem occursAskProvenance : AskProvenance occursX := by
-  intro _ _ i c m _ _ hev
-  obtain ⟨rfl, rfl, rfl⟩ := uniqRecv i c m hev
-  exact ⟨24, 0, rfl, Hb.sw (Or.inr (Or.inl ⟨by omega,
-    Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, 11, ⟨11, 0, 0⟩, rfl, rfl, rfl⟩))))))⟩))⟩
+  intro i e a c m hev hcite _
+  have hall : occursEvs.all (fun e => e.cites.isNone) = true := rfl
+  have h := List.all_eq_true.mp hall e (List.mem_of_getElem? (hev : occursEvs[i]? = some e))
+  rw [hcite] at h
+  cases h
 
 theorem occursConstTime : ConstTime occursX (some 0) := by
   intro i c a b dur n hev hn

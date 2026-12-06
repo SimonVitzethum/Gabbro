@@ -5,10 +5,15 @@ public import Core.Trusted.Platform.S.Trace
 /-
   The host contract: the named assumption about the operating system a program runs under on S. A program
   text selects one contract of the catalogue (`declare os N`), as it selects hardware rows; the model of the
-  language supplies none of it. A contract says which system calls are inputs, outputs, mappings of memory, the
-  start of a thread and the exit of a thread, and an operating system keeps it when it answers every call,
-  stores only into the memory the call names, starts a thread only for the start call and at the address the
-  program passes, and ends the calling thread exactly for the exit call.
+  language supplies none of it, and a number the catalogue does not hold selects none. A contract says which
+  system calls are inputs, outputs, mappings of memory (one of them at an address the program passes), the
+  start of a thread and the exit of a thread. An operating system keeps it when it answers every call; answers
+  an input with any value the outside chooses, whatever memory holds (the outside is free, as in A and B);
+  answers every other call from its arguments and the memory the call reads, nothing else; stores only into the
+  memory the call names; starts a thread exactly for the start call, at the address and with the stack the
+  program passes; ends the calling thread exactly for the exit call; maps at the address the program passes
+  for the fixed mapping; and, along a run, maps fresh memory: zero, and apart from every other mapping of the
+  same start.
 -/
 
 @[expose] public section
@@ -20,34 +25,65 @@ structure OsContract where
   io : SysIO
   spawnCall : Nat
   exitCall : Nat
+  /-- The call that maps memory at the address the program passes (its first argument), as the durable region
+      is mapped in every start. -/
+  mapFixedCall : Nat
+
+/-- The memory `v` and `v'` agree wherever the call `n` with `args` reads under the contract `c`. -/
+def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop :=
+  ∀ a, v a ≠ v' a → ∃ b len, c.io.reads n args = some (b, len) ∧ b ≤ a ∧ a < b + len
 
 /-- The operating system `os` keeps the contract `c`. -/
 structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- Every call is answered. -/
   total : ∀ n args view, ∃ r ps, os.answer n args view r ps
+  /-- An input may be answered with every value, without stores, whatever memory holds: the outside chooses the
+      answer, and the operating system passes it on. -/
+  inputsFree : ∀ n args view r, (c.io.input n args).isSome → os.answer n args view r []
+  /-- Every other answer depends on memory only where the call reads it. -/
+  readsOnly : ∀ n args v v' r ps, c.io.input n args = none → SameReads c n args v v' → os.answer n args v r ps →
+    os.answer n args v' r ps
   /-- The operating system stores only into the range of memory the call names. -/
   stores : ∀ n args view r ps, os.answer n args view r ps → ∀ p ∈ ps, ∃ a len,
     c.io.fills n args = some (a, len) ∧ a ≤ p.addr ∧ p.addr + p.bytes.length ≤ a + len
-  /-- A thread starts only for the start call, at the address the program passes as the first argument. -/
-  spawns : ∀ n args entry sp, os.spawn n args = some (entry, sp) → n = c.spawnCall ∧ args.head? = some entry
+  /-- Exactly the start call starts a thread, at the address and with the stack pointer the program passes as
+      its first two arguments. -/
+  spawns : ∀ n args, os.spawn n args = if n = c.spawnCall then some (args.getD 0 0, args.getD 1 0) else none
   /-- Exactly the exit call ends the calling thread. -/
   exits : ∀ n, os.exits n = true ↔ n = c.exitCall
+  /-- The fixed mapping maps at the address the program passes. -/
+  mapsFixed : ∀ args view r ps, os.answer c.mapFixedCall args view r ps → r = args.getD 0 0
 
-/-- The generic contract: call `0` asks the question `rdi` with the answer of label `rsi` in `rax`; call `1`
-    sends `rdx` on channel `rdi` as an answer to question `rsi`, with the memory `[r10, r10 + r8)`; call `2`
-    maps `rdi` bytes at the address it returns; call `3` starts a thread at `rdi` with the stack `rsi`; call
-    `4` ends the calling thread. Every other call is a device site of the program or no call of the contract. -/
+/-- Along the trace, the operating system keeps the part of the contract that spans calls: every mapping maps
+    memory that reads zero right after the call, and two mappings of one start do not overlap. -/
+def FreshMaps (io : SysIO) (tr : STrace) : Prop :=
+  (∀ i s k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) → io.maps n args r = some (a, len) →
+    ∀ s' e, tr[i + 1]? = some (s', e) → ∀ x, a ≤ x → x < a + len → s'.mem x = 0) ∧
+  ∀ i j s s' k k' n n' args args' r r' ps ps' a len a' len', i < j → ¬ CrashBetween tr i j →
+    tr[i]? = some (s, SEv.call k n args r ps) → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
+    io.maps n args r = some (a, len) → io.maps n' args' r' = some (a', len') → a + len ≤ a' ∨ a' + len' ≤ a
+
+/-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends
+    `rdx` on channel `rdi` as an answer to question `rsi`, with the memory `[r10, r10 + r8)`; call `2` maps
+    `rdi` bytes at the address it returns; call `3` starts a thread at `rdi` with the stack `rsi`; call `4`
+    ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`. Every other call is a device site
+    of the program or no call of the contract. -/
 def genericContract : OsContract where
   io :=
     { output := fun n args => if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none
-      input := fun n args => if n = 0 then some (args.getD 0 0, args.getD 1 0) else none
-      maps := fun n args r => if n = 2 then some (r, args.getD 0 0) else none
+      input := fun n args => if n = 0 then some (args.getD 0 0) else none
+      maps := fun n args r => if n = 2 then some (r, args.getD 0 0)
+        else if n = 5 then some (args.getD 0 0, args.getD 1 0) else none
       reads := fun n args => if n = 1 then some (args.getD 3 0, args.getD 4 0) else none
       fills := fun _ _ => none }
   spawnCall := 3
   exitCall := 4
+  mapFixedCall := 5
 
-/-- The catalogue of host contracts a program text may select. -/
-def osCatalogue : Nat → OsContract := fun _ => genericContract
+/-- The catalogue of host contracts a program text may select: number `0` is the generic contract, and no
+    other number selects one, so a program that names another is refused (`Goal.GabbroGoal`). -/
+def osCatalogue : Nat → Option OsContract
+  | 0 => some genericContract
+  | _ => none
 
 end Gabbro.Core.S

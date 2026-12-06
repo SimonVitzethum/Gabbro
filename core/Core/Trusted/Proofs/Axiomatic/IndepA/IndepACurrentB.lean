@@ -57,15 +57,22 @@ theorem runCurrent_lockdiscipline : LockDiscipline runCurrent := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_askprovenance : AskProvenance runCurrent := by
-  intro _ _ i c m _ _ hrecv
-  rcases runCurrent_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+  intro i e a c m hev _ hrecv
+  have hnc : ∀ a b, ¬ runCurrent.CrashBetween a b := by
+    rintro a b ⟨k, hk, _⟩
+    rcases runCurrent_event k _ hk with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  have hctx : e.ctx = 0 := by
+    rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rfl
+  rcases runCurrent_event a _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
   · cases heq
   · cases heq
-    exact ⟨1, 0, rfl, runCurrent_hb12⟩
+    exact ⟨hctx, 1, rfl, runCurrent_hb12, hnc _ _, hnc _ _⟩
   · cases heq
-    exact ⟨1, 0, rfl, runCurrent_hb13⟩
+    exact ⟨hctx, 1, rfl, runCurrent_hb13, hnc _ _, hnc _ _⟩
   · cases heq
 
 theorem runCurrent_consttime : ConstTime runCurrent (some 0) := by

@@ -89,8 +89,9 @@ noncomputable def Execution.startOf (x : Execution) (i : Nat) : Nat :=
 
 /-- Event `i` brings data into its context from outside its own start: an answer, a read of a word an
     outside party wrote or the memory changed by a fault, or a read of a word written before the last crash
-    (what an earlier start left in durable memory). A clock reading is no input: a deterministic program
-    sends the same whatever the clocks show. -/
+    (what an earlier start left in durable memory). A clock reading is no input, and its value stays in the
+    course (`Ev.untimed` keeps it): a program that declares itself deterministic takes the same course whatever
+    the clocks show, so it reads no clock whose value can differ between runs. -/
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   (∃ c m, x.event i = some (.recv c m)) ∨
     ∃ h e a d j, x.event i = some (.access h e a d) ∧ e.rf = some j ∧

@@ -108,8 +108,9 @@ def SOp.read (t : Thread) : SOp → SOpV
     hold limits per lock; the reach and releases of each context; the protocol of each channel and the
     session of each linked channel; the duration of a constant-time comparison; the recovery invariant over
     durable memory; whether the program is deterministic; the faults it masks; the weights of the random
-    questions; the bounds on ending, almost-sure ending, expected steps, privacy and guessing; and the number
-    of device sites. -/
+    questions; the bounds on ending, almost-sure ending, expected steps, privacy and guessing; the number
+    of device sites; the label of the answers to each question (`declare label Q N`); and the durable region
+    (`declare durable B N`: the words from word address `B`, so the bytes from `8 * B`). -/
 structure SDecl where
   ctxOf : Nat → Option Nat
   outside : Nat → Bool
@@ -135,14 +136,17 @@ structure SDecl where
   privacy : Nat → Option (Nat × Nat)
   guess : Nat → Option (Nat × Nat × Nat)
   sites : Nat
+  qlabel : Nat → Nat
+  durable : Option (Nat × Nat)
 
 /-- How system calls carry the language's input and output, as the host contract lays it down: which calls
     send `(channel, question, payload)` to the outside and which range of memory they send with it, which ask
-    the outside a question (and of which label the answer is), which map memory into the program (the range,
-    from the arguments and the result), and which range of memory the operating system may store into. -/
+    the outside a question, which map memory into the program (the range, from the arguments and the result),
+    and which range of memory the operating system may store into. The label of an answer is the one the
+    program text declares for its question (`SDecl.qlabel`), never a value the code passes. -/
 structure SysIO where
   output : Nat → List Nat → Option (Nat × Nat × Nat)
-  input : Nat → List Nat → Option (Nat × Nat)
+  input : Nat → List Nat → Option Nat
   maps : Nat → List Nat → Nat → Option (Nat × Nat)
   reads : Nat → List Nat → Option (Nat × Nat)
   fills : Nat → List Nat → Option (Nat × Nat)
@@ -208,9 +212,11 @@ def STrace.starts (tr : STrace) (i t : Nat) : Prop :=
 def STrace.output (tr : STrace) (img : SImage) (i k ch q v : Nat) : Prop :=
   ∃ s n args r ps, tr[i]? = some (s, SEv.call k n args r ps) ∧ img.io.output n args = some (ch, q, v)
 
-/-- The step at `i` is an input of thread `k`: the answer `r` to question `q`, of label `l`. -/
+/-- The step at `i` is an input of thread `k`: the answer `r` to question `q`, of the label `l` the text
+    declares for `q`. -/
 def STrace.input (tr : STrace) (img : SImage) (i k q l r : Nat) : Prop :=
-  ∃ s n args ps, tr[i]? = some (s, SEv.call k n args r ps) ∧ img.io.input n args = some (q, l)
+  ∃ s n args ps, tr[i]? = some (s, SEv.call k n args r ps) ∧ img.io.input n args = some q ∧
+    l = img.decl.qlabel q
 
 /-- A memory access of an instruction: its thread, the address of its eight bytes, whether it writes, the
     value it writes, whether it is a locked instruction, and whether it is atomic (locked, or marked atomic
@@ -340,9 +346,11 @@ def Taint.args (τ : Taint) (k : Nat) : Nat :=
 /-- The labels after one step. A value carries the labels of everything it was computed from and the
     control of its thread; a comparison or arithmetic gives the flags their label and a conditional jump
     adds it to the control; a store gives its label to the buffer and the bytes take it only when it reaches
-    memory; an input carries its declared label into the result and into what the operating system stores;
-    a flush or a write-back gives durable memory the labels of memory; a crash keeps the labels of durable
-    memory and clears all others. -/
+    memory; the result of a system call, and what the operating system stores with it, carries the arguments
+    and control of the call, the range of memory the call reads and, for an input, the label the text
+    declares for its question; a thread the call starts begins with the label of the call's arguments in its
+    registers and control; a flush or a write-back gives durable memory the labels of memory; a crash keeps
+    the labels of durable memory and clears all others. -/
 def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
   | (s, .exec k rip) =>
     match s.threads k, img.code rip with
@@ -374,9 +382,14 @@ def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
   | (_, .drain k p) =>
     { τ with mem := fun x => if p.addr ≤ x ∧ x < p.addr + p.bytes.length then (τ.buf k).headD 0 else τ.mem x,
              buf := fun k' => if k' = k then (τ.buf k).tail else τ.buf k' }
-  | (_, .call k n args _ ps) =>
-    let l := ((img.io.input n args).map Prod.snd).getD 0 ||| τ.pc k
-    { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else τ.reg k' q,
+  | (s, .call k n args _ ps) =>
+    let lr := match s.threads k, img.io.reads n args with
+      | some t, some (a, len) => τ.range t k a len
+      | _, _ => 0
+    let l := ((img.io.input n args).map img.decl.qlabel).getD 0 ||| τ.args k ||| lr
+    { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else if (s.threads k').isNone then τ.args k
+               else τ.reg k' q,
+             pc := fun k' => if (s.threads k').isNone then τ.args k else τ.pc k',
              buf := fun k' => if k' = k then τ.buf k ++ ps.map (fun _ => l) else τ.buf k' }
   | (s, .flush k a) =>
     { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.mem x else τ.dur x }

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.S.Trace
+public import Core.Trusted.Platform.S.Contract
 
 /-
   The guarantees of a run on S, stated on S's trace alone: memory safety and disjoint regions, race freedom,
@@ -8,7 +8,9 @@ public import Core.Trusted.Platform.S.Trace
   order obligations and answer provenance. Regions are the ranges marked allocations hand out inside memory
   the operating system mapped into the program; a thread holds a region it allocated or was given and has
   not given away or ended; a region is live at a step when its allocation happens before the step in the same
-  start and its end, if any, not before it. A crash ends every region, lock, holding and thread of the start.
+  start and its end, if any, not before it. A crash ends every region, lock, holding and thread of the start;
+  what durable memory keeps stays at its address, and the program maps the durable region the text declares
+  again at its fixed address (the fixed mapping of the host contract).
   Erasure is read from the bytes written, flow from the labels of the data, the end of a thread from its
   exit.
 -/
@@ -57,10 +59,17 @@ def HoldsAt (k base i : Nat) : Prop :=
   ∃ g, SHb tr img g i ∧ ¬ CrashBetween tr g i ∧ GivesTo tr img k base g ∧
     ∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l
 
-/-- Memory safety on S: every access lies inside a live, mapped region its thread holds. -/
+/-- Memory safety on S: every access lies inside a live, mapped region its thread holds; and the memory a
+    system call reads (what an output sends) or the operating system stores into lies inside a live, mapped
+    region the calling thread holds that is no key region (kind `1`). -/
 def MemSafe : Prop :=
-  ∀ i a, tr.access img i = some a → ∃ c base size label, Allocates tr img c base size label ∧
-    base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧ HoldsAt tr img a.thread base i
+  (∀ i a, tr.access img i = some a → ∃ c base size label, Allocates tr img c base size label ∧
+    base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧
+    HoldsAt tr img a.thread base i) ∧
+  ∀ i s k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) →
+    (img.io.reads n args = some (a, len) ∨ img.io.fills n args = some (a, len)) → 0 < len →
+    ∃ c base size label kind purpose, tr.op img c = some (.alloc base size label kind purpose) ∧ kind ≠ 1 ∧
+      base ≤ a ∧ a + len ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧ HoldsAt tr img k base i
 
 /-- Disjoint regions on S: two regions live at one step that overlap are one allocation. -/
 def Disjoint : Prop :=
@@ -124,17 +133,17 @@ def DomainAt (k i d : Nat) : Prop :=
 def StoresSecret (w k a : Nat) : Prop :=
   (∃ acc, tr.access img w = some acc ∧ acc.writes = true ∧ acc.thread = k ∧ acc.addr = a ∧
     0 < tr.writeLabel img w) ∨
-  ∃ s n args r ps p q l, tr[w]? = some (s, SEv.call k n args r ps) ∧ img.io.input n args = some (q, l) ∧
-    0 < l ∧ p ∈ ps ∧ p.addr = a
+  ∃ s n args r ps p q, tr[w]? = some (s, SEv.call k n args r ps) ∧ img.io.input n args = some q ∧
+    0 < img.decl.qlabel q ∧ p ∈ ps ∧ p.addr = a
 
 /-- Erasure on S: when a thread leaves a domain, its registers but the stack pointer hold zero, and every word
-    of secret data that a thread of the domain stored in the same start before, by an instruction or through
-    the operating system, has been overwritten with zero after the store and before the leaving, in
-    happens-before. -/
+    of secret data that a thread of the domain stored before, in this start or an earlier one (a secret made
+    durable survives a crash), by an instruction or through the operating system, has been overwritten with
+    zero after the store and before the leaving, in happens-before. -/
 def Erasure : Prop :=
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
     (∀ t, tr.threadAt i k = some t → ∀ r, r ≠ .rsp → t.reg r = 0) ∧
-    ∀ d, DomainAt tr img k i d → ∀ w k' a, w < i → ¬ CrashBetween tr w i → StoresSecret tr img w k' a →
+    ∀ d, DomainAt tr img k i d → ∀ w k' a, w < i → StoresSecret tr img w k' a →
       DomainAt tr img k' w d →
       ∃ z b, tr.access img z = some b ∧ b.writes = true ∧ b.value = 0 ∧ b.addr = a ∧ SHb tr img w z ∧
         SHb tr img z i

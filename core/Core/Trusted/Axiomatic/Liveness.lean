@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.Execution
+public import Core.Trusted.Axiomatic.Behaviour
 
 /-
   Progress over machine B. An execution of B is finite, so progress is stated as extension: once a context
@@ -8,7 +9,7 @@ public import Core.Trusted.Axiomatic.Execution
   the run went on, extends again, without a crash, to an execution of the same set in which that context
   advances: a synchronising event of it, as in A, so spinning on
   memory is no progress. An answer arriving for the context does not count as
-  its acting, and the extension may not crash the machine to restart it: a deadlock or a wait that no
+  its acting, nor does an event of the hardware filed under it (a transient run, noise, a write-back), and the extension may not crash the machine to restart it: a deadlock or a wait that no
   answer can end is a violation.
 -/
 
@@ -24,9 +25,18 @@ def Execution.Extends (x y : Execution) : Prop :=
   x.size ≤ y.size ∧ y.domain0 = x.domain0 ∧ (∀ i, i < x.size → y.event i = x.event i) ∧
     ∀ i j, i < x.size → j < x.size → (y.po i j ↔ x.po i j) ∧ (y.handoff i j ↔ x.handoff i j)
 
-/-- Context `c` acts in event `i`: an event of `c` that is neither an answer arriving nor a crash. -/
+/-- The event is an action of its context: an instruction it executes. Answers arriving, faults, crashes and
+    the timing events of the hardware (touches, transient runs, noise, write-backs) are not, though `Ev.ctx`
+    files the hardware's events under context 0. -/
+def Ev.acts : Ev → Bool
+  | .recv .. => false
+  | .fault .. => false
+  | .crash => false
+  | e => !e.timing
+
+/-- Context `c` acts in event `i`: an action of `c` (`Ev.acts`). -/
 def Execution.ActsIn (x : Execution) (c i : Nat) : Prop :=
-  ∃ e, x.event i = some e ∧ e.ctx = c ∧ (∀ m, e ≠ .recv c m) ∧ e ≠ .crash
+  ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.acts = true
 
 /-- An event that completes a synchronisation or reaches the outside, as A's `Step.synchronizes`: a lock is
     taken or waited for, a context is joined, started or ends, a message is sent, a question is asked, a
@@ -59,18 +69,19 @@ def ChainB (E : Execution → Prop) (xs : Nat → Execution) : Prop :=
 /-- The event the chain adds at step `n`. -/
 def chainEvent (xs : Nat → Execution) (n : Nat) : Option Ev := (xs (n + 1)).event (xs n).size
 
-/-- Context `c` can act after `x` in `E`: some execution of `E` extends `x` by one event of `c`. -/
+/-- Context `c` can act after `x` in `E`: some execution of `E` extends `x` by one action of `c`. -/
 def EnabledB (E : Execution → Prop) (x : Execution) (c : Ctx) : Prop :=
-  ∃ y e, E y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some e ∧ e.ctx = c
+  ∃ y e, E y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some e ∧ e.ctx = c ∧ e.acts = true
 
 /-- A strongly fair chain: a context that can act again and again does act again and again. -/
 def FairChainB (E : Execution → Prop) (xs : Nat → Execution) : Prop :=
-  ∀ c, (∀ n, ∃ m, n ≤ m ∧ EnabledB E (xs m) c) → ∀ n, ∃ m e, n ≤ m ∧ chainEvent xs m = some e ∧ e.ctx = c
+  ∀ c, (∀ n, ∃ m, n ≤ m ∧ EnabledB E (xs m) c) → ∀ n, ∃ m e, n ≤ m ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
+    e.acts = true
 
 /-- A chain fair with bound `b`: a context that can act at every step of a stretch of `b` steps acts in it. -/
 def BoundedFairChainB (E : Execution → Prop) (b : Nat) (xs : Nat → Execution) : Prop :=
   ∀ n c, (∀ m, n ≤ m → m < n + b → EnabledB E (xs m) c) →
-    ∃ m e, n ≤ m ∧ m < n + b ∧ chainEvent xs m = some e ∧ e.ctx = c
+    ∃ m e, n ≤ m ∧ m < n + b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧ e.acts = true
 
 /-- Progress over the set of executions `E` with outside parties `outside`. Once a context of the program
     has acted, every execution in `E` it reaches without a crash and without having ended since, however the

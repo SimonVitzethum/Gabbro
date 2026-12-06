@@ -100,4 +100,53 @@ theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         | injection hstep
     | _ => cases hstep
 
+/-- Every answer an event of the reading of a run of A cites was received by the event's own context to a
+    question that context asked before it arrived, with no crash between the asking, the answer and the
+    event. -/
+theorem agree_askProvenance {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hR : RunOk decl hw dom run) : Gabbro.Core.Axiomatic.AskProvenance (readX dom run) := by
+  intro i e a c m he hcite hrecv
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  have h' := allSteps_at hR.guar.askProvenance hk
+  have hc' := allSteps_at hR.guar.cryptoHygienic hk
+  have hf := allSteps_at hR.guar.faithful hk
+  have hce : e.ctx = run[i].ctx := by rw [hstep]; exact readStep_ctx hf
+  generalize run[i] = r at hstep h' hc' hf hce
+  subst hstep
+  have key : ∀ (c₀ : Ctx) (msg : Msg), (c₀, msg) ∈ ((State.empty dom).after (run.take i)).prompted →
+      answerIndex (readRun (State.empty dom) [] (run.take i)) c₀ msg = some a →
+      c₀ = c ∧ ∃ q, (readX dom run).event q = some (.ask c m.qid) ∧ Hb (readX dom run) q a ∧
+        ¬ (readX dom run).CrashBetween q a ∧ ¬ (readX dom run).CrashBetween a i := by
+    intro c₀ msg hp ha
+    obtain ⟨q, hq, hb, hae, hqa, hai, hnc⟩ := cite_asked hk hp ha
+    rw [hrecv] at hae
+    cases hae
+    refine ⟨rfl, q, hq, hb, ?_, ?_⟩
+    · rintro ⟨k, hkc, h1, h2⟩
+      have := hR.hb _ _ h1
+      have := hR.hb _ _ h2
+      exact hnc k (by omega) (by omega) (crash_reading.mpr hkc)
+    · rintro ⟨k, hkc, h1, h2⟩
+      have := hR.hb _ _ h1
+      have := hR.hb _ _ h2
+      exact hnc k (by omega) (by omega) (crash_reading.mpr hkc)
+  cases r with
+  | access c₀ via ev auth d =>
+    cases auth with
+    | none => cases hcite
+    | some msg => exact (key c₀ msg h' hcite).imp (fun h1 => hce.trans h1) id
+  | send c₀ m₀ ch rel auth =>
+    cases auth with
+    | none => cases hcite
+    | some msg => exact (key c₀ msg h' hcite).imp (fun h1 => hce.trans h1) id
+  | grant c₀ d₀ cap auth =>
+    cases auth with
+    | none => cases hcite
+    | some msg => exact (key c₀ msg h' hcite).imp (fun h1 => hce.trans h1) id
+  | crypto c₀ key₀ nonce purpose algo d =>
+    obtain ⟨_, halgo, _⟩ := hc'
+    subst halgo
+    cases hcite
+  | _ => cases hcite
+
 end Gabbro.Core.AB
