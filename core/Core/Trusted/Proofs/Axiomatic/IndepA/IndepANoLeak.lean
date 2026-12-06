@@ -95,7 +95,7 @@ theorem runNoLeak_fwd : ∀ i j, Hb runNoLeak i j → i < j := by
   exact hb_forward_of (fun a b (hh : runNoLeak.po a b) => hh.1) runNoLeak_sw h
 
 theorem runNoLeak_hb01 : Hb runNoLeak 0 1 := by
-  have hpo : runNoLeak.po 0 1 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runNoLeak.po 0 1 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl
   exact Hb.po hpo
 
 theorem runNoLeak_spatial : Spatial runNoLeak := by

@@ -84,7 +84,7 @@ theorem runAskProvenance_current : Current runAskProvenance := by
     rcases runAskProvenance_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
     · cases heq
-      refine ⟨0, ⟨0, 0, 0⟩, rfl, Hb.po ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl⟩, fun ⟨k, hk, _, _⟩ => ?_,
+      refine ⟨0, ⟨0, 0, 0⟩, rfl, Hb.po ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl, rfl, rfl⟩, fun ⟨k, hk, _, _⟩ => ?_,
         fun b m' hb _ hne _ => ?_⟩
       · rcases runAskProvenance_event k _ hk with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
       · rcases runAskProvenance_event b _ hb with ⟨rfl, heq⟩ | ⟨rfl, heq⟩

@@ -142,7 +142,7 @@ theorem seenValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
 /-- The answer index the reading gives the authority an effect of A takes at `τ` is the one B's effect takes. -/
 theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {l : Ctl} {t : TCtl}
     {e : Ev} (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB τ) (hτ : evs[τ]? = some e)
-    (hctx : e.ctx = c) (a : Option Reg) :
+    (hctx : e.ctx = c) (hhw : e.ofHw = false) (a : Option Reg) :
     AuthIdx (Execution.ofList evs domB) c τ t a
       ((a.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) := by
   cases a with
@@ -168,7 +168,7 @@ theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
         rcases Nat.eq_or_lt_of_le hjk with h | h
         · exact h.symm
         · exfalso
-          have hbk : Hb (Execution.ofList evs domB) k τ := Hb.po ⟨hkl, _, _, hke, hτ, hctx.symm⟩
+          have hbk : Hb (Execution.ofList evs domB) k τ := Hb.po ⟨hkl, _, _, hke, hτ, hctx.symm, rfl, hhw⟩
           have hnck : ¬ (Execution.ofList evs domB).CrashBetween k τ := by
             rintro ⟨m, hm, h1, h2⟩
             exact hnc m (by have := E.hb k m h1; omega) (E.hb m τ h2) hm

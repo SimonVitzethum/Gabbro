@@ -166,7 +166,7 @@ theorem mayReach_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     transient run of B there from an agreeing control. -/
 theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} (hτl : τ < run.length) {e₀ : Ev}
-    (he : (readRun (State.empty dom) [] run)[τ]? = some e₀) (hctx : e₀.ctx = c)
+    (he : (readRun (State.empty dom) [] run)[τ]? = some e₀) (hctx : e₀.ctx = c) (hhw : e₀.ofHw = false)
     (hst : ((State.empty dom).after (run.take τ)).started c = true) {tl : List (Ctx × Nat)}
     (htl : (readX dom run).timelineBefore τ = tl)
     (hF : ∀ k c' d, k < τ → (readX dom run).event k = some (.tick c' d) →
@@ -175,8 +175,8 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       ∀ t, CtlRel (readRun (State.empty dom) [] run) c τ l t → TransientB (readX dom run) code hw c τ n t w w' := by
   intro n l w w' htr
   have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl
-  have hev := evsFrom_mine (c := c) hτs he hctx
-  have E := emitCtx_of hR hτl he hctx hst
+  have hev := evsFrom_mine (c := c) hτs he hctx hhw
+  have E := emitCtx_of hR hτl he hctx hhw hst
   induction htr with
   | stop => exact fun _ _ => TransientB.done
   | @step n l l' w w' d i r hins htrans hx hconf hclk _ ih =>
@@ -198,7 +198,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
         have h1 := ih t hrel
         rw [touchOf_rel hrel hrel .stop] at h1
         exact h1
-      · obtain ⟨t', hem, hrel'⟩ := sim_emitT (fun _ => d) hx rfl hstop hrel E he hctx htl
+      · obtain ⟨t', hem, hrel'⟩ := sim_emitT (fun _ => d) hx rfl hstop hrel E he hctx hhw htl
           (fun v hv hiso => hclk v (by rw [hv]) hiso) hF (elapsed_read dom run τ (Nat.le_of_lt hτl) _)
         refine TransientB.emit (fun _ => d) l'.lab hins' htrans hem (fun hsc h ev a d' heq => ?_) ?_
         · cases st with

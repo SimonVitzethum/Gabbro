@@ -73,7 +73,7 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     · cases hT
   have hri : run[i]? = some (.lockAcquire c l rank) := run_acquire_of he
   have hdi := domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful
-    (he : (readRun (State.empty dom) [] run)[i]? = _) rfl hst
+    (he : (readRun (State.empty dom) [] run)[i]? = _) rfl rfl hst
   let dm0 := ((State.empty dom).after (run.take i)).dom c
   let g := chargeOf (readX dom run) (tickDom dom run) dm0
   have hmap : ∀ k ∈ ks, (readX dom run).durAt k = g k := by

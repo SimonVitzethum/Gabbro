@@ -259,8 +259,8 @@ theorem held_inv (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) (n : Na
 
 /-- An event that loses a handle of a context is an event of that context. -/
 theorem loses_ctx {x : Execution} {c : Ctx} {h : Handle} {l : Nat} (hl : x.Loses c h l) :
-    ∃ e, x.event l = some e ∧ e.ctx = c := by
-  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | ⟨rr, he⟩ | he <;> exact ⟨_, he, rfl⟩
+    ∃ e, x.event l = some e ∧ e.ctx = c ∧ e.ofHw = false := by
+  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | ⟨rr, he⟩ | he <;> exact ⟨_, he, rfl, rfl⟩
 
 /-- A handle given before `n` and not lost before `n` is held at an event `i` of the context or a crash from
     `n` on, if the context has no event in between. -/
@@ -282,16 +282,16 @@ theorem holds_of_given {evs : List Ev} {domB : Ctx → Nat}
       exact hb_to_crash hgi hg' hi
     rcases hgive with ⟨size, owner, label, kind, purpose, dur, _, hgv, _⟩ | ⟨d, a, hgv⟩ | ⟨d, hgv⟩ |
       ⟨h0, hgv, _, _, _⟩
-    · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.symm⟩
-    · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, e, hgv, hi, hctx⟩))⟩))
-    · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, e, hgv, hi, hctx⟩))))⟩))
-    · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.symm⟩
+    · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.1.symm, rfl, hctx.2⟩
+    · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, e, hgv, hi, hctx.1⟩))⟩))
+    · exact Hb.sw (Or.inr (Or.inl ⟨hgi, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, e, hgv, hi, hctx.1⟩))))⟩))
+    · exact Hb.po ⟨hgi, _, _, hgv, hi, hctx.1.symm, rfl, hctx.2⟩
   refine ⟨g, hb, hgive, fun l hgl hli hl => ?_⟩
   have h1 := hb_forward_of (ofList_po_forward _ domB) hsw hgl
   have h2 := hb_forward_of (ofList_po_forward _ domB) hsw hli
   by_cases hln : l < n
   · exact hnone l h1 hln hl
-  · obtain ⟨e', he', hc'⟩ := loses_ctx hl
-    exact hnoc l e' (by omega) h2 he' (Or.inl hc')
+  · obtain ⟨e', he', hc', hf'⟩ := loses_ctx hl
+    exact hnoc l e' (by omega) h2 he' (Or.inl ⟨hc', hf'⟩)
 
 end Gabbro.Core.AB

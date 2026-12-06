@@ -160,11 +160,11 @@ theorem runRaceFree_fwd : ∀ i j, Hb runRaceFree i j → i < j := by
   exact hb_forward_of (fun a b (hh : runRaceFree.po a b) => hh.1) runRaceFree_sw h
 
 theorem runRaceFree_hb01 : Hb runRaceFree 0 1 := by
-  have hpo : runRaceFree.po 0 1 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runRaceFree.po 0 1 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRaceFree_hb12 : Hb runRaceFree 1 2 := by
-  have hpo : runRaceFree.po 1 2 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runRaceFree.po 1 2 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRaceFree_hb23 : Hb runRaceFree 2 3 := by
@@ -179,7 +179,7 @@ theorem runRaceFree_hb03 : Hb runRaceFree 0 3 :=
   Hb.trans runRaceFree_hb01 (Hb.trans runRaceFree_hb12 runRaceFree_hb23)
 
 theorem runRaceFree_hb04 : Hb runRaceFree 0 4 := by
-  have hpo : runRaceFree.po 0 4 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runRaceFree.po 0 4 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRaceFree_hb13 : Hb runRaceFree 1 3 :=
@@ -194,7 +194,7 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
     | @po i j h =>
       intro hm
       subst hm
-      obtain ⟨hlt, a, b, ha, hb', hctx⟩ := h
+      obtain ⟨hlt, a, b, ha, hb', hctx, _, _⟩ := h
       have ea : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) = a :=
         Option.some.inj ha
       subst ea

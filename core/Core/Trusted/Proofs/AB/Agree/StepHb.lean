@@ -273,8 +273,9 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
     {i j : Nat} (h : StepHb run i j) : Hb (readX dom run) i j := by
   induction h with
-  | po hij ha hb hc _ _ =>
-    exact Hb.po ⟨hij, _, _, ev_of_run ha, ev_of_run hb, by rw [ctx_of_run hR ha, ctx_of_run hR hb]; exact hc⟩
+  | po hij ha hb hc haf hbf =>
+    exact Hb.po ⟨hij, _, _, ev_of_run ha, ev_of_run hb, by rw [ctx_of_run hR ha, ctx_of_run hR hb]; exact hc,
+      by rw [readStep_ofHw]; exact haf, by rw [readStep_ofHw]; exact hbf⟩
   | sync hs => exact stepSync_read hR hs
   | trans _ _ ih1 ih2 => exact Hb.trans ih1 ih2
 

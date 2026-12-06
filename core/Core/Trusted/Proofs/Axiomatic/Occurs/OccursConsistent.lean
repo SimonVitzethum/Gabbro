@@ -208,7 +208,7 @@ theorem occursLockDiscipline : LockDiscipline occursX := by
     obtain ⟨rfl, rfl, rfl⟩ := uniqLockRelease i c l hev
     unfold Execution.HoldsLock
     refine ⟨32, 5, ?_, ?_, ?_, ?_⟩
-    · exact ⟨by decide, _, _, rfl, rfl, rfl⟩
+    · exact ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
     · rfl
     · rintro ⟨k, hk, hb, _⟩
       have hk0 := uniqCrash k hk
@@ -302,7 +302,7 @@ theorem occursCrashConsistent : CrashConsistent occursX (fun _ => true) :=
 theorem occursRequired : Required occursX := by
   intro i c p hev
   obtain ⟨rfl, rfl, rfl⟩ := uniqRequire i c p hev
-  exact ⟨39, 0, rfl, Hb.po ⟨by decide, _, _, rfl, rfl, rfl⟩⟩
+  exact ⟨39, 0, rfl, Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
 
 theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
   intro d b hb is hnod hdom

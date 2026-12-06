@@ -24,7 +24,8 @@ open Gabbro.Core.Ref
 def Execution.ofList (evs : List Ev) (dom0 : Ctx → Nat) : Execution where
   size := evs.length
   event := fun i => evs[i]?
-  po := fun i j => i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx
+  po := fun i j => i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx ∧ a.ofHw = false ∧
+    b.ofHw = false
   handoff := fun i j => i < j ∧
     ((∃ c c' l rank, evs[i]? = some (.lockRelease c l) ∧ evs[j]? = some (.lockAcquire c' l rank) ∧
       ∀ k, i < k → k < j → ∀ c'' r, evs[k]? ≠ some (.lockRelease c'' l) ∧ evs[k]? ≠ some (.lockAcquire c'' l r)) ∨

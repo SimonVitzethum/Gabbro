@@ -129,7 +129,7 @@ theorem reading_waitBeforeAcquire {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
   obtain ⟨w, hwa, hrw, hbet⟩ := ticket_some_origin dom run c l a (Nat.le_of_lt hal) _ ht
   have hew := reading_at_step (s₀ := State.empty dom) hrw
   have hea : (readRun (State.empty dom) [] run)[a]? = some (Ev.lockAcquire c l r) := ha
-  refine ⟨w, hew, Hb.po ⟨hwa, _, _, hew, hea, rfl⟩, ?_, ?_⟩
+  refine ⟨w, hew, Hb.po ⟨hwa, _, _, hew, hea, rfl, rfl, rfl⟩, ?_, ?_⟩
   · rintro ⟨k, hk, hwk, hka⟩
     have h1 := hfwd w k hwk
     have h2 := hfwd k a hka
@@ -179,6 +179,6 @@ theorem reading_waitOnce {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       hb_from_crash hk2 hec (Option.isSome_iff_exists.mpr ⟨_, h2⟩)⟩
   · have hea := hek _ ha
     right
-    exact ⟨k, r, hea, Hb.po ⟨hk1, _, _, h1, hea, rfl⟩, Hb.po ⟨hk2, _, _, hea, h2, rfl⟩⟩
+    exact ⟨k, r, hea, Hb.po ⟨hk1, _, _, h1, hea, rfl, rfl, rfl⟩, Hb.po ⟨hk2, _, _, hea, h2, rfl, rfl, rfl⟩⟩
 
 end Gabbro.Core.AB

@@ -125,7 +125,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     cases st <;> cases hs
     rfl
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
-  obtain ⟨cap, hcap, hch⟩ := holds_to_held hR he rfl hh
+  obtain ⟨cap, hcap, hch⟩ := holds_to_held hR he rfl rfl hh
   obtain ⟨a, size, o, lb, kd, p, ⟨c', du, ly, hea⟩, hai⟩ := created_of_holds hR hh
   obtain ⟨kd', ex, hra, hgen, _⟩ := run_alloc_of hea
   have hloc : cap.loc = h.base := congrArg Handle.base hch

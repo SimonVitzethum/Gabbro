@@ -26,7 +26,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
     {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {t : TCtl} {e₀ : Ev} (dur : Instr → Nat)
     (hx : Exec hw s c l d i (some r) l') (hd : d = dur i) (hstop : i ≠ .stop)
     (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB τ)
-    (hτ : evs[τ]? = some e₀) (hctx₀ : e₀.ctx = c) {tl : List (Ctx × Nat)}
+    (hτ : evs[τ]? = some e₀) (hctx₀ : e₀.ctx = c) (hhw₀ : e₀.ofHw = false) {tl : List (Ctx × Nat)}
     (htl : (Execution.ofList evs domB).timelineBefore τ = tl)
     (hclock : ∀ v, r = .clockRead c v → hw.isolated (s.dom c) = false → v = hw.wall tl) {F : Nat → Nat}
     (hF : ∀ k c' d, k < τ → (Execution.ofList evs domB).event k = some (.tick c' d) →
@@ -71,7 +71,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
     refine ⟨t.next, ?_, hnext.lab'⟩
     have hE := Emits.store (x := Execution.ofList evs domB) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k off v order ty width auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c))
-      (authIdx_take hrel E hτ hctx₀ auth)
+      (authIdx_take hrel E hτ hctx₀ hhw₀ auth)
     rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab] at hE
     exact hE
   | swap r k off v order ty width =>
@@ -92,7 +92,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
     refine ⟨t.next, ?_, hnext.lab'⟩
     have hE := Emits.send (x := Execution.ofList evs domB) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) qid payload label channel released auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c))
-      (authIdx_take hrel E hτ hctx₀ auth)
+      (authIdx_take hrel E hτ hctx₀ hhw₀ auth)
     rw [← hrel.reg, ← hrel.lab, ← hrel.rel] at hE
     exact hE
   | ask qid =>
@@ -102,7 +102,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
   | grant k to auth =>
     refine ⟨t.next, ?_, hnext.lab'⟩
     have hE := Emits.grant (x := Execution.ofList evs domB) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) k to auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) (authIdx_take hrel E hτ hctx₀ auth)
+      (t := t) k to auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) (authIdx_take hrel E hτ hctx₀ hhw₀ auth)
     rw [← hrel.reg, ← hrel.cap k] at hE
     exact hE
   | quarantine k =>
@@ -155,13 +155,13 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
     | none =>
       have hE := Emits.crypto (x := Execution.ofList evs domB) (hw := hw) (dur := dur) (c := c)
         (i := τ) (t := t) key none purpose algo none ((algo.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c))
-        (authIdx_take hrel E hτ hctx₀ algo) True.intro
+        (authIdx_take hrel E hτ hctx₀ hhw₀ algo) True.intro
       rw [← hrel.cap key] at hE
       exact hE
     | some nr =>
       have hE := Emits.crypto (x := Execution.ofList evs domB) (hw := hw) (dur := dur) (c := c)
         (i := τ) (t := t) key (some nr) purpose algo (some (l.reg nr, s.word (l.reg nr)))
-        ((algo.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) (authIdx_take hrel E hτ hctx₀ algo)
+        ((algo.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) (authIdx_take hrel E hτ hctx₀ hhw₀ algo)
         ⟨by rw [hrel.reg], seenValue_of E _⟩
       rw [← hrel.cap key] at hE
       exact hE

@@ -79,7 +79,7 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     intro j msg hej hb
     apply Nat.lt_of_not_le
     intro hge
-    exact hfirst j _ hge (h.hb _ _ hb) hej (Or.inl rfl)
+    exact hfirst j _ hge (h.hb _ _ hb) hej (Or.inl ⟨rfl, rfl⟩)
   intro q
   have hrf := recv_facts dom run τ hτ c q
   constructor
@@ -88,7 +88,7 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     obtain ⟨hq, j, hj, hrj, hnoj, hmax⟩ := hrf
     have hevj := reading_at_step (s₀ := State.empty dom) hrj
     refine ⟨j, hj, hevj, hq, fun k h1 h2 hk => hnoj k h1 h2 (crash_reading.mpr hk),
-      hb_to_mine (by omega) hevj rfl hn0 hc0, fun hcb => hbetween j hj hcb hnoj,
+      hb_to_mine (by omega) hevj ⟨rfl, rfl⟩ hn0 hc0, fun hcb => hbetween j hj hcb hnoj,
       fun j' msg' hej' hq' hb' hnc' => ?_⟩
     have hj'τ := hbefore j' msg' hej' hb'
     have hnoj' : NoCrashIn' run j' τ := by
@@ -101,7 +101,7 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       (by rw [← hq', hmsg]; rfl) hnoj'
     rcases Nat.eq_or_lt_of_le hle with heq | hlt
     · exact Or.inl heq
-    · exact Or.inr (Hb.po ⟨hlt, _, _, hej', hevj, rfl⟩)
+    · exact Or.inr (Hb.po ⟨hlt, _, _, hej', hevj, rfl, rfl, rfl⟩)
   · intro hm j msg hej hq hb
     rw [hm] at hrf
     have hjτ := hbefore j msg hej hb
@@ -112,7 +112,7 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
 /-- The facts of an event-producing step of a started context `c` at `τ`. -/
 theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom run)
     {τ : Nat} (hτ : τ < run.length) {c : Ctx} {e : Ev}
-    (he : (readRun (State.empty dom) [] run)[τ]? = some e) (hctx : e.ctx = c)
+    (he : (readRun (State.empty dom) [] run)[τ]? = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hst : ((State.empty dom).after (run.take τ)).started c = true) :
     EmitCtx ((State.empty dom).after (run.take τ)) c (readRun (State.empty dom) [] run)
       (readRun (State.empty dom) [] (run.take τ)) dom τ where
@@ -120,7 +120,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   hlen := readRun_take_length (State.empty dom) run (Nat.le_of_lt hτ)
   vis := (vis_run dom run h.guar.memorySafe τ (Nat.le_of_lt hτ)).1
   cl := fun _ _ hc hg => cellLabel_agrees (Nat.le_of_lt hτ) dom hc hg
-  dom := domainAt_of h.origin h.guar.confinement h.guar.outsideCleared h.guar.faithful he hctx hst
+  dom := domainAt_of h.origin h.guar.confinement h.guar.outsideCleared h.guar.faithful he hctx hhw hst
   hb := h.hb
   fresh := reading_freshGen (State.empty dom) run dom
   cov := (vis_run dom run h.guar.memorySafe τ (Nat.le_of_lt hτ)).2
@@ -131,6 +131,6 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       rw [readRun_length]
       simp only [List.length_nil]
       omega
-    exact takeFacts_of h (Nat.le_of_lt hτ) (evsFrom_mine hτs he hctx)
+    exact takeFacts_of h (Nat.le_of_lt hτ) (evsFrom_mine hτs he hctx hhw)
 
 end Gabbro.Core.AB

@@ -282,7 +282,7 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
           have hea := reading_at_step (s₀ := State.empty dom) hacq
           have het' := reading_at_step (s₀ := State.empty dom) (by rw [List.getElem?_eq_getElem ht'l, hrr] :
             run[t']? = some (.lockRelease cr l))
-          exact Hb.po ⟨hat', _, _, hea, het', rfl⟩
+          exact Hb.po ⟨hat', _, _, hea, het', rfl, rfl, rfl⟩
         exact Hb.trans (Hb.trans hta' hpo) hhand
 
 /-- Of two acquisitions of one lock in the reading, the first holder releases it in between, or a crash lies
@@ -343,7 +343,7 @@ theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDisc
       cases hh
       have hrel : run[t1]? = some (.lockRelease c l) := by rw [List.getElem?_eq_getElem ht1l, hrr]
       have het1 := reading_at_step (s₀ := State.empty dom) hrel
-      refine Or.inl ⟨t1, het1, Hb.po ⟨hit1, _, _, hi, het1, rfl⟩, ?_⟩
+      refine Or.inl ⟨t1, het1, Hb.po ⟨hit1, _, _, hi, het1, rfl, rfl, rfl⟩, ?_⟩
       exact release_before_acquire hld l domB (j + 1) j (by omega) t1 c c' r' (by omega) hrel
         (by rw [List.getElem?_eq_getElem hjl, hrj])
     · have hec := reading_at_step (s₀ := State.empty dom) (by rw [List.getElem?_eq_getElem ht1l, hcr] :

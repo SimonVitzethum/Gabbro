@@ -28,9 +28,9 @@ theorem hb_forward_of {x : Execution} (hpo : ∀ i j, x.po i j → i < j)
 /-- Program order of an event-list run goes forward in the index. -/
 theorem ofList_po_mk (evs : List Ev) (dom0 : Ctx → Nat)
     (i j : Nat) (e1 e2 : Ev) (hlt : i < j)
-    (e1eq : evs[i]? = some e1) (e2eq : evs[j]? = some e2) (hctx : e1.ctx = e2.ctx) :
-    (Execution.ofList evs dom0).po i j :=
-  And.intro hlt (Exists.intro e1 (Exists.intro e2 (And.intro e1eq (And.intro e2eq hctx))))
+    (e1eq : evs[i]? = some e1) (e2eq : evs[j]? = some e2) (hctx : e1.ctx = e2.ctx) (hf1 : e1.ofHw = false)
+    (hf2 : e2.ofHw = false) : (Execution.ofList evs dom0).po i j :=
+  ⟨hlt, e1, e2, e1eq, e2eq, hctx, hf1, hf2⟩
 
 /-- Program order of an event-list run goes forward in the index. -/
 theorem ofList_po_forward (evs : List Ev) (dom0 : Ctx → Nat)
@@ -74,7 +74,7 @@ theorem ofList_some_bound {evs : List Ev} {dom0 : Ctx → Nat}
 theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
     (hsw : ∀ i j, Sw (Execution.ofList evs dom0) i j → i < j) :
     (Execution.ofList evs dom0).WellFormed := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     constructor
     · intro h
@@ -96,7 +96,7 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
         rw [hev] at hsome
         cases hsome
   · intro i j e1 e2 h h1 h2
-    obtain ⟨_, a, b, ha, hb, hctx⟩ := h
+    obtain ⟨_, a, b, ha, hb, hctx, _, _⟩ := h
     have e1eq : evs[i]? = some e1 := h1
     have e2eq : evs[j]? = some e2 := h2
     rw [ha] at e1eq
@@ -107,28 +107,36 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
   · intro i h
     exact absurd h.1 (by omega)
   · intro i j k h1 h2
-    obtain ⟨hlt1, a, b, ha, hb1, hc1⟩ := h1
-    obtain ⟨hlt2, b', c, hb2, hc2, hc3⟩ := h2
+    obtain ⟨hlt1, a, b, ha, hb1, hc1, hfa, _⟩ := h1
+    obtain ⟨hlt2, b', c, hb2, hc2, hc3, _, hfc⟩ := h2
     have bb : b = b' := by
       have e : evs[j]? = some b := hb1
       rw [hb2] at e
       exact (Option.some.inj e).symm
     subst bb
-    refine ⟨by omega, _, _, ha, hc2, ?_⟩
-    exact hc1.trans hc3
-  · intro i j e1 e2 hne h1 h2 hctx
+    exact ⟨by omega, _, _, ha, hc2, hc1.trans hc3, hfa, hfc⟩
+  · intro i j e1 e2 hne h1 h2 hctx hf1 hf2
     have e1eq : evs[i]? = some e1 := h1
     have e2eq : evs[j]? = some e2 := h2
     have hi : i < evs.length := (List.getElem_of_getElem? e1eq).1
     have hj : j < evs.length := (List.getElem_of_getElem? e2eq).1
     by_cases hlt : i < j
     · have hpo : (Execution.ofList evs dom0).po i j :=
-        ofList_po_mk _ _ _ _ _ _ hlt e1eq e2eq hctx
+        ofList_po_mk _ _ _ _ _ _ hlt e1eq e2eq hctx hf1 hf2
       exact Or.inl hpo
     · have hgt : j < i := by omega
       have hpo : (Execution.ofList evs dom0).po j i :=
-        ofList_po_mk _ _ _ _ _ _ hgt e2eq e1eq hctx.symm
+        ofList_po_mk _ _ _ _ _ _ hgt e2eq e1eq hctx.symm hf2 hf1
       exact Or.inr hpo
+  · intro i j e1 e2 h h1 h2
+    obtain ⟨_, a, b, ha, hb, _, hfa, hfb⟩ := h
+    have e1eq : evs[i]? = some e1 := h1
+    have e2eq : evs[j]? = some e2 := h2
+    rw [ha] at e1eq
+    rw [hb] at e2eq
+    cases e1eq
+    cases e2eq
+    exact ⟨hfa, hfb⟩
   · intro i j h
     rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, he⟩ | ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, h, e, hi, hj, he⟩ |
       ⟨c, h, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, hi, _, hj, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩

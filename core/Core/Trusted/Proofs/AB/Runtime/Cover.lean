@@ -32,9 +32,9 @@ theorem isCrashEv_iff {e : Ev} : isCrashEv e = true ↔ e = .crash := by
     rfl
 
 /-- The event belongs to the events context `c` follows: one of its own, or a crash. -/
-def Mine (c : Ctx) (e : Ev) : Prop := e.ctx = c ∨ isCrashEv e = true
+def Mine (c : Ctx) (e : Ev) : Prop := (e.ctx = c ∧ e.ofHw = false) ∨ isCrashEv e = true
 
-theorem mine_iff {c : Ctx} {e : Ev} : Mine c e ↔ e.ctx = c ∨ e = .crash := by
+theorem mine_iff {c : Ctx} {e : Ev} : Mine c e ↔ (e.ctx = c ∧ e.ofHw = false) ∨ e = .crash := by
   unfold Mine
   rw [isCrashEv_iff]
 
@@ -243,17 +243,25 @@ theorem updates_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Na
       exact Or.inr (Or.inl (zeroes_of_in hpre hu (by rw [he]; exact h)))
 
 /-- An event of context `c` happens before a later event `c` follows: one of its own or a crash. -/
-theorem hb_to_mine {c : Ctx} {j n : Nat} {e e' : Ev} (hjn : j < n) (hj : R[j]? = some e) (hc : e.ctx = c)
-    (hn : R[n]? = some e') (hm : Mine c e') : Hb (Execution.ofList R dom) j n := by
+theorem hb_to_mine {c : Ctx} {j n : Nat} {e e' : Ev} (hjn : j < n) (hj : R[j]? = some e)
+    (hc : e.ctx = c ∧ e.ofHw = false) (hn : R[n]? = some e') (hm : Mine c e') : Hb (Execution.ofList R dom) j n := by
   rcases mine_iff.mp hm with h | h
-  · exact Hb.po ⟨hjn, _, _, hj, hn, hc.trans h.symm⟩
+  · exact Hb.po ⟨hjn, _, _, hj, hn, hc.1.trans h.1.symm, hc.2, h.2⟩
   · subst h
     exact hb_to_crash hjn (by rw [hj]; rfl) hn
 
 /-- An event that is neither of context `c` nor a crash is not one `c` follows. -/
 theorem not_mine {c : Ctx} {e : Ev} (hc : e.ctx ≠ c) (hcr : isCrashEv e = false) : ¬ Mine c e := by
-  rintro (h | h)
+  rintro (⟨h, _⟩ | h)
   · exact hc h
+  · rw [hcr] at h
+    cases h
+
+/-- An event of the hardware other than a crash is one no context follows. -/
+theorem not_mine_hw {c : Ctx} {e : Ev} (hh : e.ofHw = true) (hcr : isCrashEv e = false) : ¬ Mine c e := by
+  rintro (⟨_, h⟩ | h)
+  · rw [hh] at h
+    cases h
   · rw [hcr] at h
     cases h
 

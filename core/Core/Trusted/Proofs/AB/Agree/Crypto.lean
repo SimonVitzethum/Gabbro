@@ -225,7 +225,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       -- the wrapping context holds a handle of the cell
       obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hil) c dcap hdU.1
         (notEnded_of_use hR hr (rfl : (Step.wrap c key' dest).capUsed = some key'))
-      have hholds := holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hr) (Or.inl rfl)
+      have hholds := holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hr) (Or.inl ⟨rfl, rfl⟩)
         (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
       obtain ⟨a, size, o, lb, kd, p, hcr, hb⟩ := created_hb_of_holds hR hholds
       obtain ⟨_, cell'', hc'', _, hg''⟩ := hdU

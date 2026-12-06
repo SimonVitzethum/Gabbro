@@ -82,10 +82,10 @@ theorem xErase_hb : ∀ a b, Hb xErase a b → a < b := fun _ _ h =>
 theorem xErase_wf : xErase.WellFormed := ofList_wf _ _ xErase_sw
 
 /-- Program order links allocation to the write and the write to the switch. -/
-theorem xErase_po01 : xErase.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
+theorem xErase_po01 : xErase.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Program order links the write to the switch. -/
-theorem xErase_po12 : xErase.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl⟩
+theorem xErase_po12 : xErase.po 1 2 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The erasure run ends no cell. -/
 theorem xErase_noEnds : ∀ f base gen, ¬ xErase.Ends f base gen := by

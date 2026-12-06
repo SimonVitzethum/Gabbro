@@ -29,7 +29,7 @@ theorem xMem_noEnds (f : Nat) : ¬ xMem.Ends f 0 0 := by
 
 /-- The cell is alive at the fence. -/
 theorem xMem_live : xMem.LiveAt 1 0 0 :=
-  ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl⟩,
+  ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po ⟨Nat.zero_lt_one, _, _, rfl, rfl, rfl, rfl, rfl⟩,
     fun f hf => (xMem_noEnds f hf).elim⟩
 
 /-- B's memory limit can be violated. -/

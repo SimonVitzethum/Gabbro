@@ -151,19 +151,15 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           exact not_mine hoc rfl
         | crash => exact simInv_crash (u := u) hR.wf.domain hτs he rfl rfl hinv
         | fault l v =>
-          by_cases hcc : (0 : Ctx) = c
-          · exact simInv_fault hτs he hcc rfl rfl hinv
-          · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
-            rw [he] at he'
-            rw [← Option.some.inj he']
-            exact not_mine hcc rfl
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
         | writeBack l =>
-          by_cases hcc : (0 : Ctx) = c
-          · exact simInv_writeBack hτs he hcc rfl rfl hinv
-          · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
-            rw [he] at he'
-            rw [← Option.some.inj he']
-            exact not_mine hcc rfl
+          refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine_hw rfl rfl
         | _ => exact (ho : False).elim
     | @spec c' pc n w _ hout hst' hend' htr =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w :: emitted CEv.emit es)
@@ -186,12 +182,10 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rfl
       · have he : (readX dom run).event τ = some (.noise cell w) := readX_at hτl hrun
         have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl
-        by_cases hcc : (0 : Ctx) = c
-        · exact simInv_noise hτs he hcc rfl rfl hinv
-        · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
-          rw [he] at he'
-          rw [← Option.some.inj he']
-          exact not_mine hcc rfl
+        refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+        rw [he] at he'
+        rw [← Option.some.inj he']
+        exact not_mine_hw rfl rfl
     | @glitch c' r v cap _ hcf _ _ _ =>
       refine ih τ hτ hdrop hu ?_ htime
       by_cases hcc : c' = c

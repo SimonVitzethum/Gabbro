@@ -137,11 +137,11 @@ theorem runRightsShrink_fwd : ∀ i j, Hb runRightsShrink i j → i < j := by
   exact hb_forward_of (fun a b (hh : runRightsShrink.po a b) => hh.1) runRightsShrink_sw h
 
 theorem runRightsShrink_hb01 : Hb runRightsShrink 0 1 := by
-  have hpo : runRightsShrink.po 0 1 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runRightsShrink.po 0 1 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRightsShrink_hb12 : Hb runRightsShrink 1 2 := by
-  have hpo : runRightsShrink.po 1 2 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runRightsShrink.po 1 2 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl
   exact Hb.po hpo
 
 theorem runRightsShrink_hb23 : Hb runRightsShrink 2 3 := by

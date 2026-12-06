@@ -38,8 +38,8 @@ theorem evsFrom_cons {x : Execution} {c : Ctx} {τ : Nat} {e : Ev} (hτ : τ < x
   rw [if_pos hc]
 
 theorem evsFrom_mine {x : Execution} {c : Ctx} {τ : Nat} {e : Ev} (hτ : τ < x.size) (he : x.event τ = some e)
-    (hc : e.ctx = c) : evsFrom x c τ = (τ, e) :: evsFrom x c (τ + 1) :=
-  evsFrom_cons hτ he (Or.inl hc)
+    (hc : e.ctx = c) (hhw : e.ofHw = false) : evsFrom x c τ = (τ, e) :: evsFrom x c (τ + 1) :=
+  evsFrom_cons hτ he (Or.inl ⟨hc, hhw⟩)
 
 theorem evsFrom_crash {x : Execution} {c : Ctx} {τ : Nat} (hτ : τ < x.size) (he : x.event τ = some .crash) :
     evsFrom x c τ = (τ, .crash) :: evsFrom x c (τ + 1) :=
@@ -170,17 +170,11 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       Upto x code hw c t₀ (τ + 1) t
   | crash {τ : Nat} {t : TCtl} : Upto x code hw c t₀ τ t → τ < x.size → x.event τ = some .crash →
       Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
-  | fault {τ : Nat} {t : TCtl} {l v : Nat} : Upto x code hw c t₀ τ t → τ < x.size →
-      x.event τ = some (.fault l v) → 0 = c → Upto x code hw c t₀ (τ + 1) t
-  | noise {τ : Nat} {t : TCtl} {cell w : Nat} : Upto x code hw c t₀ τ t → τ < x.size →
-      x.event τ = some (.noise cell w) → 0 = c → Upto x code hw c t₀ (τ + 1) t
-  | writeBack {τ : Nat} {t : TCtl} {l : Nat} : Upto x code hw c t₀ τ t → τ < x.size →
-      x.event τ = some (.writeBack l) → 0 = c → Upto x code hw c t₀ (τ + 1) t
   | glitch {τ : Nat} {t : TCtl} {r : Reg} {v : Nat} {h : Handle} : Upto x code hw c t₀ τ t →
       hw.cpuFaults = true →
       Upto x code hw c t₀ τ { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
-  /-- The context stopped at `τs`; after the tick and touch of its stop only answers, faults and touches of
-      the outside follow (`L`) up to a crash at `τ`, after which it starts again. -/
+  /-- The context stopped at `τs`; after the tick and touch of its stop only answers follow (`L`) up to a
+      crash at `τ`, after which it starts again. -/
   | restart {τs τ : Nat} {t : TCtl} {L : List (Nat × Ev)} (dm : Nat) : Upto x code hw c t₀ τs t →
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c τs dm → τs + 2 < x.size →
       x.event τs = some (.endCtx c) →
@@ -188,34 +182,32 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       x.event (τs + 1 + 1) =
         some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) →
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
-      (∀ p ∈ L, (∃ m, p.2 = .recv c m) ∨ (∃ l v, p.2 = .fault l v) ∨ (∃ cl w, p.2 = .noise cl w) ∨
-        ∃ l, p.2 = .writeBack l) →
+      (∀ p ∈ L, ∃ m, p.2 = .recv c m) →
       τ < x.size → x.event τ = some .crash → Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
 
-/-- The tail after a stop: its tick and touch, then answers, faults and touches of the outside. -/
+/-- The tail after a stop: its tick and touch, then answers. -/
 theorem stopTail_build {x : Execution} {hw : Hw} {c : Ctx} {dm τs : Nat} {t : TCtl} {L : List (Nat × Ev)}
-    (hL : ∀ p ∈ L, (∃ m, p.2 = .recv c m) ∨ (∃ l v, p.2 = .fault l v) ∨ (∃ cl w, p.2 = .noise cl w) ∨
-      ∃ l, p.2 = .writeBack l) :
+    (hL : ∀ p ∈ L, ∃ m, p.2 = .recv c m) :
     StopTail x hw c dm t
       ((τs + 1, .tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop))) ::
         (τs + 1 + 1, .touch c (hw.timingCell dm)
           (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) :: L) := by
   have hnt : ∀ p ∈ L, ¬ ∃ d, p.2 = .tick c d := by
     rintro p hp ⟨d, hd⟩
-    rcases hL p hp with ⟨m, hm⟩ | ⟨l, v, hm⟩ | ⟨l, v, hm⟩ | ⟨l, hm⟩ <;> rw [hm] at hd <;> cases hd
+    obtain ⟨m, hm⟩ := hL p hp
+    rw [hm] at hd
+    cases hd
   have hno : ∀ p ∈ L, ¬ ∃ a b, p.2 = .touch c a b := by
     rintro p hp ⟨a, b, hd⟩
-    rcases hL p hp with ⟨m, hm⟩ | ⟨l, v, hm⟩ | ⟨l, v, hm⟩ | ⟨l, hm⟩ <;> rw [hm] at hd <;> cases hd
+    obtain ⟨m, hm⟩ := hL p hp
+    rw [hm] at hd
+    cases hd
   refine ⟨fun p hp => ?_, fun p hp q hq hpt hqt => ?_, fun p hp q hq hpt hqt => ?_⟩
   · rcases List.mem_cons.mp hp with rfl | hp
-    · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+    · exact Or.inr (Or.inl rfl)
     · rcases List.mem_cons.mp hp with rfl | hp
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-      · rcases hL p hp with h1 | h1 | h1 | h1
-        · exact Or.inl h1
-        · exact Or.inr (Or.inl h1)
-        · exact Or.inr (Or.inr (Or.inl h1))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h1))))
+      · exact Or.inr (Or.inr rfl)
+      · exact Or.inl (hL p hp)
   · rcases List.mem_cons.mp hp with rfl | hp'
     · rcases List.mem_cons.mp hq with rfl | hq'
       · rfl
@@ -244,9 +236,11 @@ inductive Stopped (x : Execution) (c : Ctx) (τ₀ : Nat) : Nat → Prop where
   | refl : Stopped x c τ₀ τ₀
   | answer {τ : Nat} {m : Message} : Stopped x c τ₀ τ → x.event τ = some (.recv c m) → Stopped x c τ₀ (τ + 1)
   | other {τ : Nat} : Stopped x c τ₀ τ → (∀ e, x.event τ = some e → ¬ Mine c e) → Stopped x c τ₀ (τ + 1)
-  | fault {τ l v : Nat} : Stopped x c τ₀ τ → x.event τ = some (.fault l v) → Stopped x c τ₀ (τ + 1)
-  | noise {τ cell w : Nat} : Stopped x c τ₀ τ → x.event τ = some (.noise cell w) → Stopped x c τ₀ (τ + 1)
-  | writeBack {τ l : Nat} : Stopped x c τ₀ τ → x.event τ = some (.writeBack l) → Stopped x c τ₀ (τ + 1)
+
+/-- An event an instruction emits is no event of the hardware. -/
+theorem emits_ofHw {x : Execution} {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : Nat} {t t' : TCtl} {ins : Instr}
+    {e : Ev} (h : Emits x hw dur c i t ins e t') : e.ofHw = false := by
+  cases h <;> rfl
 
 /-- A forward derivation and a thread for the rest give a thread from the start. -/
 theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : TCtl} {τ : Nat}
@@ -258,27 +252,27 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
   | emit dm w _ hown hins hem hdm hτ he hc ih =>
     intro ht
     apply ih
-    rw [evsFrom_mine hτ he hc]
+    rw [evsFrom_mine hτ he hc (emits_ofHw hem)]
     exact Thread.emit dm w hown hins hem hdm ht
   | tick _ hown htk hw' hτ he ih =>
     intro ht
     apply ih
-    rw [evsFrom_mine (c := c) hτ he rfl]
+    rw [evsFrom_mine (c := c) hτ he rfl rfl]
     exact Thread.tick hown htk hw' ht
   | touch _ hown htk hτ he ih =>
     intro ht
     apply ih
-    rw [evsFrom_mine (c := c) hτ he rfl]
+    rw [evsFrom_mine (c := c) hτ he rfl rfl]
     exact Thread.touch hown htk ht
   | spec dm _ hown hdm htr hτ he ih =>
     intro ht
     apply ih
-    rw [evsFrom_mine (c := c) hτ he rfl]
+    rw [evsFrom_mine (c := c) hτ he rfl rfl]
     exact Thread.spec dm hown hdm htr ht
   | answer _ hτ he ih =>
     intro ht
     apply ih
-    rw [evsFrom_mine (c := c) hτ he rfl]
+    rw [evsFrom_mine (c := c) hτ he rfl rfl]
     exact Thread.answer ht
   | other _ hno ih =>
     intro ht
@@ -290,34 +284,18 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     apply ih
     rw [evsFrom_crash hτ he]
     exact Thread.crash ht
-  | fault _ hτ he hc ih =>
-    intro ht
-    apply ih
-    rw [evsFrom_mine hτ he hc]
-    exact Thread.fault ht
-  | noise _ hτ he hc ih =>
-    intro ht
-    apply ih
-    rw [evsFrom_mine hτ he hc]
-    exact Thread.noise ht
-  | writeBack _ hτ he hc ih =>
-    intro ht
-    apply ih
-    rw [evsFrom_mine hτ he hc]
-    exact Thread.writeBack ht
   | glitch _ hg ih => exact fun ht => ih (Thread.glitch hg ht)
   | restart dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev ih =>
     intro ht
     apply ih
-    rw [evsFrom_mine (c := c) (by omega) hend rfl, evsFrom_mine (c := c) (by omega) htick rfl,
-      evsFrom_mine (c := c) hsz htouch rfl, hsplit, evsFrom_crash hτ hev]
+    rw [evsFrom_mine (c := c) (by omega) hend rfl rfl, evsFrom_mine (c := c) (by omega) htick rfl rfl,
+      evsFrom_mine (c := c) hsz htouch rfl rfl, hsplit, evsFrom_crash hτ hev]
     exact Thread.stopCrash dm hown hins hdm (stopTail_build hL) ht
 
-/-- After a stop only answers of the context, faults and touches of the outside follow. -/
+/-- After a stop only answers of the context follow. -/
 theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size)
     {τ₀ τ : Nat} (h : Stopped x c τ₀ τ) :
-    ∀ p ∈ evsFrom x c τ₀, p.1 < τ → (∃ m, p.2 = .recv c m) ∨ (∃ l v, p.2 = .fault l v) ∨
-      (∃ cell w, p.2 = .noise cell w) ∨ ∃ l, p.2 = .writeBack l := by
+    ∀ p ∈ evsFrom x c τ₀, p.1 < τ → ∃ m, p.2 = .recv c m := by
   induction h with
   | refl =>
     intro p hp hlt
@@ -330,7 +308,7 @@ theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome
     · have hpe : p.1 = τ := by omega
       obtain ⟨_, h2, _⟩ := (mem_evsFrom hdom _ τ₀ rfl p).mp hp
       rw [hpe, he] at h2
-      exact Or.inl ⟨m, (Option.some.inj h2).symm⟩
+      exact ⟨m, (Option.some.inj h2).symm⟩
   | @other τ _ hno ih =>
     intro p hp hlt
     by_cases hpt : p.1 < τ
@@ -339,87 +317,26 @@ theorem stopped_recv {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome
       obtain ⟨_, h2, h3⟩ := (mem_evsFrom hdom _ τ₀ rfl p).mp hp
       rw [hpe] at h2
       exact absurd h3 (hno p.2 h2)
-  | @fault τ l v _ he ih =>
-    intro p hp hlt
-    by_cases hpt : p.1 < τ
-    · exact ih p hp hpt
-    · have hpe : p.1 = τ := by omega
-      obtain ⟨_, h2, _⟩ := (mem_evsFrom hdom _ τ₀ rfl p).mp hp
-      rw [hpe, he] at h2
-      exact Or.inr (Or.inl ⟨l, v, (Option.some.inj h2).symm⟩)
-  | @noise τ cell w _ he ih =>
-    intro p hp hlt
-    by_cases hpt : p.1 < τ
-    · exact ih p hp hpt
-    · have hpe : p.1 = τ := by omega
-      obtain ⟨_, h2, _⟩ := (mem_evsFrom hdom _ τ₀ rfl p).mp hp
-      rw [hpe, he] at h2
-      exact Or.inr (Or.inr (Or.inl ⟨cell, w, (Option.some.inj h2).symm⟩))
-  | @writeBack τ l _ he ih =>
-    intro p hp hlt
-    by_cases hpt : p.1 < τ
-    · exact ih p hp hpt
-    · have hpe : p.1 = τ := by omega
-      obtain ⟨_, h2, _⟩ := (mem_evsFrom hdom _ τ₀ rfl p).mp hp
-      rw [hpe, he] at h2
-      exact Or.inr (Or.inr (Or.inr ⟨l, (Option.some.inj h2).symm⟩))
 
 /-- The events after a stop, up to a later point of the stop, split off before it. -/
 theorem stopped_split {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size)
     {τ₀ τ : Nat} (h : Stopped x c τ₀ τ) :
     ∃ L, evsFrom x c τ₀ = L ++ evsFrom x c τ ∧
-      ∀ p ∈ L, (∃ m, p.2 = .recv c m) ∨ (∃ l v, p.2 = .fault l v) ∨ (∃ cl w, p.2 = .noise cl w) ∨
-        ∃ l, p.2 = .writeBack l := by
+      ∀ p ∈ L, ∃ m, p.2 = .recv c m := by
   induction h with
   | refl => exact ⟨[], rfl, fun p hp => absurd hp List.not_mem_nil⟩
   | @answer τ m _ he ih =>
     obtain ⟨L, hL, hp⟩ := ih
     have hτ : τ < x.size := (hdom τ).mp (by rw [he]; rfl)
     refine ⟨L ++ [(τ, .recv c m)], ?_, fun p hm => ?_⟩
-    · rw [hL, evsFrom_mine (c := c) hτ he rfl, List.append_assoc]
+    · rw [hL, evsFrom_mine (c := c) hτ he rfl rfl, List.append_assoc]
       rfl
     · rcases List.mem_append.mp hm with h1 | h1
       · exact hp p h1
       · rw [List.mem_singleton.mp h1]
-        exact Or.inl ⟨m, rfl⟩
+        exact ⟨m, rfl⟩
   | @other τ _ hno ih =>
     obtain ⟨L, hL, hp⟩ := ih
     exact ⟨L, by rw [hL, evsFrom_other hno], hp⟩
-  | @fault τ l v _ he ih =>
-    obtain ⟨L, hL, hp⟩ := ih
-    have hτ : τ < x.size := (hdom τ).mp (by rw [he]; rfl)
-    by_cases hm : Mine c (.fault l v)
-    · refine ⟨L ++ [(τ, .fault l v)], ?_, fun p hq => ?_⟩
-      · rw [hL, evsFrom_cons hτ he hm, List.append_assoc]
-        rfl
-      · rcases List.mem_append.mp hq with h1 | h1
-        · exact hp p h1
-        · rw [List.mem_singleton.mp h1]
-          exact Or.inr (Or.inl ⟨l, v, rfl⟩)
-    · exact ⟨L, by rw [hL, evsFrom_other (fun e he' => by rw [he] at he'; cases he'; exact hm)], hp⟩
-  | @noise τ cell w _ he ih =>
-    obtain ⟨L, hL, hp⟩ := ih
-    have hτ : τ < x.size := (hdom τ).mp (by rw [he]; rfl)
-    by_cases hm : Mine c (.noise cell w)
-    · refine ⟨L ++ [(τ, .noise cell w)], ?_, fun p hq => ?_⟩
-      · rw [hL, evsFrom_cons hτ he hm, List.append_assoc]
-        rfl
-      · rcases List.mem_append.mp hq with h1 | h1
-        · exact hp p h1
-        · rw [List.mem_singleton.mp h1]
-          exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
-    · exact ⟨L, by rw [hL, evsFrom_other (fun e he' => by rw [he] at he'; cases he'; exact hm)], hp⟩
-  | @writeBack τ l _ he ih =>
-    obtain ⟨L, hL, hp⟩ := ih
-    have hτ : τ < x.size := (hdom τ).mp (by rw [he]; rfl)
-    by_cases hm : Mine c (.writeBack l)
-    · refine ⟨L ++ [(τ, .writeBack l)], ?_, fun p hq => ?_⟩
-      · rw [hL, evsFrom_cons hτ he hm, List.append_assoc]
-        rfl
-      · rcases List.mem_append.mp hq with h1 | h1
-        · exact hp p h1
-        · rw [List.mem_singleton.mp h1]
-          exact Or.inr (Or.inr (Or.inr ⟨l, rfl⟩))
-    · exact ⟨L, by rw [hL, evsFrom_other (fun e he' => by rw [he] at he'; cases he'; exact hm)], hp⟩
 
 end Gabbro.Core.AB

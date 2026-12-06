@@ -151,7 +151,7 @@ theorem holds_to_locks {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline 
     {c l i : Nat} (h : (readX dom run).HoldsLock c l i) :
     ∃ (s rank : Nat), run[s]? = some (.lockAcquire c l rank) ∧
       ((State.empty dom).after (run.take i)).locks l = some (c, rank) := by
-  obtain ⟨s, rank, ⟨hsi, a, b, ha, hb, hab⟩, hs, hnc, hnr⟩ := h
+  obtain ⟨s, rank, ⟨hsi, a, b, ha, hb, hab, hfa, hfb⟩, hs, hnc, hnr⟩ := h
   have hrs := run_acquire_of hs
   have hil : i < run.length := by
     obtain ⟨hk, _⟩ := reading_at hb
@@ -166,16 +166,16 @@ theorem holds_to_locks {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline 
     have hiS : ((readRun (State.empty dom) [] run)[i]?).isSome = true := by rw [hb]; rfl
     exact hnc (crash_between_of hsi hsS hiS ⟨t, h1, h2, hc⟩)
   · have het := reading_at_step (s₀ := State.empty dom) hr
-    exact hnr t ⟨h1, _, _, ha, het, rfl⟩ ⟨h2, _, _, het, hb, hab⟩ het
+    exact hnr t ⟨h1, _, _, ha, het, rfl, hfa, rfl⟩ ⟨h2, _, _, het, hb, hab, rfl, hfb⟩ het
 
 /-- A lock A finds held by `c` at an event of `c` is held by `c` there as B reads holding. -/
 theorem locks_to_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
-    {c l i r : Nat} {e : Ev} (he : (readX dom run).event i = some e) (hctx : e.ctx = c)
+    {c l i r : Nat} {e : Ev} (he : (readX dom run).event i = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hl : ((State.empty dom).after (run.take i)).locks l = some (c, r)) : (readX dom run).HoldsLock c l i := by
   have hil : i < run.length := (reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)).1
   obtain ⟨a, hai, hacq, hnone⟩ := holder_origin dom run l i (Nat.le_of_lt hil) c r hl
   have hea := reading_at_step (s₀ := State.empty dom) hacq
-  refine ⟨a, r, ⟨hai, _, _, hea, he, hctx.symm⟩, hea, ?_, ?_⟩
+  refine ⟨a, r, ⟨hai, _, _, hea, he, hctx.symm, rfl, hhw⟩, hea, ?_, ?_⟩
   · rintro ⟨k, hk, h1, h2⟩
     have hak := hR.hb a k h1
     have hki := hR.hb k i h2
@@ -217,7 +217,7 @@ theorem agree_lockDiscipline {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     rw [List.getElem?_eq_getElem hil] at hri
     rw [Option.some.inj hri] at hd
     obtain ⟨r, hl⟩ := hd
-    exact locks_to_holds hR he rfl hl
+    exact locks_to_holds hR he rfl rfl hl
 
 /-- The reading of a run of A gives every acquisition of a lock its one rank. -/
 theorem agree_lockRanked {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :

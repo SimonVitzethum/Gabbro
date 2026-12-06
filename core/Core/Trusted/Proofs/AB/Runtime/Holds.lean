@@ -75,7 +75,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   have hXa₁ : (readRun (State.empty dom) [] run)[a₁]? = some (.lockAcquire c₁ l r₁) := by
     rw [reading_at_step ha₁]
     rfl
-  refine ⟨a₁, r₁, hXa₁, Hb.po ⟨h1, _, _, hw₁, hXa₁, rfl⟩, ?_⟩
+  refine ⟨a₁, r₁, hXa₁, Hb.po ⟨h1, _, _, hw₁, hXa₁, rfl, rfl, rfl⟩, ?_⟩
   have hl1 : a₁ < run.length := by omega
   have hheld : (stAt dom run (a₁ + 1)).locks l = some (c₁, r₁) := by
     rw [stAt_succ hl1, get_of_some ha₁ hl1]
@@ -120,7 +120,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hXt : (readRun (State.empty dom) [] run)[t]? = some (.lockRelease c₁ l) := by
       rw [reading_at_step hr]
       rfl
-    exact Hb.trans (Hb.po ⟨ht1, _, _, hXa₁, hXt, rfl⟩)
+    exact Hb.trans (Hb.po ⟨ht1, _, _, hXa₁, hXt, rfl, rfl, rfl⟩)
       (release_before_acquire hld l dom (a₂ + 1) a₂ (Nat.lt_succ_self _) t c₁ c₂ r₂ (by omega) hr ra₂)
   · rw [hrc] at hr
     exact absurd hr (hnc t (by omega) (by omega))
