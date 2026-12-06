@@ -76,6 +76,7 @@ def FreshMaps (io : SysIO) (dur : Option (Nat × Nat)) (tr : STrace) : Prop :=
 def genericContract : OsContract where
   io :=
     { output := fun n args => if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none
+      payloadArg := fun n => if n = 1 then some 2 else none
       input := fun n args => if n = 0 then some (args.getD 0 0) else none
       maps := fun n args r => if n = 2 then some (r, args.getD 0 0)
         else if n = 5 then some (args.getD 0 0, args.getD 1 0) else none
