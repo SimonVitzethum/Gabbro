@@ -79,20 +79,20 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
           · exact absurd (Prod.mk.inj e).1.symm hl
           · exact e
   | alloc c base size label kind purpose dur layout exec =>
-    by_cases hc : s.keeps base size label = false ∧ base ≤ l ∧ l < base + size
+    by_cases hc : s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size
     · refine WordEffect.set 0 ?_ ?_ (fun v hv => ?_) hc rfl (fun h => h) (fun h => by cases h)
-      · show (if s.keeps base size label = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = 0
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = 0
         exact if_pos hc
-      · show (if s.keeps base size label = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = 0
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = 0
         exact if_pos hc
       · have h2 := (List.mem_filter.mp hv).2
-        change (s.keeps base size label || !decide (base ≤ l ∧ l < base + size)) = true at h2
+        change (s.keeps c base size label kind exec || !decide (base ≤ l ∧ l < base + size)) = true at h2
         rw [hc.1, decide_eq_true hc.2, Bool.not_true, Bool.false_or] at h2
         cases h2
     · refine WordEffect.none ?_ ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) hc (fun h => h) (fun h => by cases h)
-      · show (if s.keeps base size label = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = s.word l
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l) = s.word l
         exact if_neg hc
-      · show (if s.keeps base size label = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
+      · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
         exact if_neg hc
   | erase c via =>
     obtain ⟨_, x, hx, _⟩ := hm

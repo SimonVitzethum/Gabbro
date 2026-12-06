@@ -117,7 +117,8 @@ inductive Step where
   /-- A crash: every cell falls back to its durable contents (the contents persisted, or written back by the
       cache with `writeBack`) and ends, every handle is lost (the durable cell is created again to be used),
       the writes outside the durable region are gone, every lock is free, every context is back in the
-      domain it started in, every question and answer is forgotten, and only context `0` counts as started:
+      domain it started in, every question and answer and every point reached is forgotten, and only context
+      `0` counts as started:
       every other context runs again once it is spawned again (it ran once per start). -/
   | crash
   /-- The context reaches a point where a declared clause must hold; `holds` is its value, which the
@@ -233,12 +234,20 @@ def State.inDurable (s : State) (l : Loc) : Bool :=
   | some (b, n) => decide (b ≤ l ∧ l < b + n)
   | none => false
 
-/-- Creating a cell at `base` with `size` words and label `label` keeps the contents there: the cell is the
-    declared durable region, and the cell created there before it had a label that flows into `label`, so the
-    data kept was stored at a label `label` may read. Every other creation zeroes its words. -/
-def State.keeps (s : State) (base size : Nat) (label : Label) : Bool :=
+/-- The contents of the earlier cell `cell` may pass to a new cell of the owner `owner`, label `label`, kind
+    `kind` and executability `exec`: the same owner, the same kind (and, for data, the same executability), and
+    a label of the earlier cell that flows into `label`. So a key never becomes data, data never a key or code,
+    and no other domain receives what one domain kept. -/
+def Cell.keepsFor (cell : Cell) (owner : Domain) (label : Label) (kind : Kind) (exec : Bool) : Bool :=
+  decide (Flows cell.label label) && decide (cell.owner = owner) && decide (cell.kind = kind) &&
+    decide (kind = .data → cell.exec = exec)
+
+/-- Context `c` creating a cell at `base` with `size` words, label `label`, kind `kind` and executability
+    `exec` keeps the contents there: the cell is the declared durable region, and the cell created there before
+    it may pass its contents to it (`Cell.keepsFor`). Every other creation zeroes its words. -/
+def State.keeps (s : State) (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool) : Bool :=
   match s.durRegion, s.cells base with
-  | some (b, n), some cell => decide (base = b) && decide (size = n) && decide (Flows cell.label label)
+  | some (b, n), some cell => decide (base = b) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec
   | _, _ => false
 
 /-- The duration a step charges to the domain of its context: only a tick charges, the duration of the
@@ -254,12 +263,14 @@ def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
 /-- The state after one step. A new allocation starts with all its words zero, in memory and in their
     durable contents, so no data of an earlier owner of the same addresses is visible through it, not even
     after a crash; only the durable cell created again keeps its contents (`State.keeps`), and a secret written
-    into the earlier cell is still owed its erasure through that cell. An erasure clears the durable contents
-    too. -/
+    into the earlier cell is then still owed its erasure. An erasure of a cell covering a word discharges every
+    secret written there, whichever cell it was written through (so the durable cell created again can erase
+    what was written into the earlier one, as in B and S); a new creation does not (the program erases its
+    secrets itself). An erasure clears the durable contents too. -/
 def Step.apply (s : State) : Step → State
   | .alloc c base size label kind purpose dur layout exec =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
-      let keep : Bool := s.keeps base size label
+      let keep : Bool := s.keeps c base size label kind exec
       ({ s with
         cells := upd s.cells base (some
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
@@ -333,7 +344,7 @@ def Step.apply (s : State) : Step → State
         durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.durable l
         dirty := s.dirty.filter fun p => !decide (via.loc ≤ p.1 ∧ p.1 < via.loc + size)
         written := s.written.filter fun p => !decide (via.loc ≤ p.2 ∧ p.2 < via.loc + size)
-        secretWrites := s.secretWrites.filter fun p => !decide (p.2.2.1 = via.loc ∧ p.2.2.2 = via.gen) }
+        secretWrites := s.secretWrites.filter fun p => !decide (via.loc ≤ p.2.1 ∧ p.2.1 < via.loc + size) }
   | .mark _ p => { s with marked := s.marked ++ [p] }
   | .require .. => s
   | .persist c via =>
@@ -360,6 +371,7 @@ def Step.apply (s : State) : Step → State
         received := []
         prompted := []
         askedBy := []
+        marked := []
         ended := fun _ => false
         sinceStart := [] }
   | .clause .. => s

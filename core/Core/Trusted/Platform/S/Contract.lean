@@ -25,9 +25,6 @@ structure OsContract where
   io : SysIO
   spawnCall : Nat
   exitCall : Nat
-  /-- The call that maps memory at the address the program passes (its first argument), as the durable region
-      is mapped in every start. -/
-  mapFixedCall : Nat
 
 /-- The memory `v` and `v'` agree wherever the call `n` with `args` reads under the contract `c`. -/
 def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop :=
@@ -51,22 +48,25 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   spawns : ∀ n args, os.spawn n args = if n = c.spawnCall then some (args.getD 0 0, args.getD 1 0) else none
   /-- Exactly the exit call ends the calling thread. -/
   exits : ∀ n, os.exits n = true ↔ n = c.exitCall
-  /-- The fixed mapping maps at the address the program passes. -/
-  mapsFixed : ∀ args view r ps, os.answer c.mapFixedCall args view r ps → r = args.getD 0 0
+  /-- A fixed mapping maps at the address the program passes. -/
+  mapsFixed : ∀ n args view r ps, c.io.fixed n = true → os.answer n args view r ps → r = args.getD 0 0
 
 /-- The range `[a, a + len)` is the durable region `dur` declares (in words of eight bytes). -/
 def IsDurable (dur : Option (Nat × Nat)) (a len : Nat) : Prop := ∃ b n, dur = some (b, n) ∧ a = 8 * b ∧ len = 8 * n
 
 /-- Along the trace, the operating system keeps the part of the contract that spans calls: every mapping maps
     memory that reads zero right after the call, but a mapping of the durable region `dur`, which keeps what
-    memory holds there (what durable memory kept over a crash); and two mappings of one start do not overlap. -/
+    memory holds there (what durable memory kept over a crash); and a mapping whose address it chooses overlaps
+    no earlier mapping of the same start. That a mapping at an address the program chooses overlaps none is
+    the program's duty, a leg (`MemSafe`), not part of this premise. -/
 def FreshMaps (io : SysIO) (dur : Option (Nat × Nat)) (tr : STrace) : Prop :=
   (∀ i s k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) → io.maps n args r = some (a, len) →
     ∀ s' e, tr[i + 1]? = some (s', e) → ∀ x, a ≤ x → x < a + len →
       (¬ IsDurable dur a len → s'.mem x = 0) ∧ (IsDurable dur a len → s'.mem x = s.mem x)) ∧
   ∀ i j s s' k k' n n' args args' r r' ps ps' a len a' len', i < j → ¬ CrashBetween tr i j →
     tr[i]? = some (s, SEv.call k n args r ps) → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
-    io.maps n args r = some (a, len) → io.maps n' args' r' = some (a', len') → a + len ≤ a' ∨ a' + len' ≤ a
+    io.maps n args r = some (a, len) → io.maps n' args' r' = some (a', len') → io.fixed n' = false →
+    a + len ≤ a' ∨ a' + len' ≤ a
 
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends
     `rdx` on channel `rdi` as an answer to question `rsi`, with the memory `[r10, r10 + r8)`; call `2` maps
@@ -81,10 +81,10 @@ def genericContract : OsContract where
       maps := fun n args r => if n = 2 then some (r, args.getD 0 0)
         else if n = 5 then some (args.getD 0 0, args.getD 1 0) else none
       reads := fun n args => if n = 1 then some (args.getD 3 0, args.getD 4 0) else none
-      fills := fun _ _ => none }
+      fills := fun _ _ => none
+      fixed := fun n => decide (n = 5) }
   spawnCall := 3
   exitCall := 4
-  mapFixedCall := 5
 
 /-- The catalogue of host contracts a program text may select: number `0` is the generic contract, and no
     other number selects one, so a program that names another is refused (`Goal.GabbroGoal`). -/

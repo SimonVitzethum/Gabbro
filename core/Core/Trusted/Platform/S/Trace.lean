@@ -29,8 +29,9 @@ inductive SOp where
   | alloc (base size : GReg) (label kind purpose : Nat)
   /-- The region at `base` ends: freed (`reuse`) or quarantined. -/
   | finishRegion (base : GReg) (reuse : Bool)
-  /-- The thread gives the region at `base` to context `to`, keeping it (`keep`, a share) or not (a grant). -/
-  | give (to : Nat) (base : GReg) (keep : Bool)
+  /-- The thread gives the region at `base` to context `to`, keeping it (`keep`, a share) or not (a grant),
+      with the right to write it or only to read it (`write`). -/
+  | give (to : Nat) (base : GReg) (keep write : Bool)
   /-- The thread takes or releases a lock of the given rank. -/
   | acquire (lock rank : Nat)
   | release (lock : Nat)
@@ -58,15 +59,12 @@ inductive SOp where
   | effect (site : Nat)
   /-- The output system call is a declared release. -/
   | released
-  /-- The register this instruction writes holds the result of a release function (a hash): what A's
-      `Ctl.rel` marks; the end of a comparison in constant time (`ctEnd`) marks one too. -/
-  | relResult
 
 /-- The operation with its operands read: register operands become words. -/
 inductive SOpV where
   | alloc (base size label kind purpose : Nat)
   | finishRegion (base : Nat) (reuse : Bool)
-  | give (to base : Nat) (keep : Bool)
+  | give (to base : Nat) (keep write : Bool)
   | acquire (lock rank : Nat)
   | release (lock : Nat)
   | switchDomain (d : Nat)
@@ -82,14 +80,13 @@ inductive SOpV where
   | ctEnd
   | effect (site : Nat)
   | released
-  | relResult
   deriving DecidableEq
 
 /-- Read the operands of an operation in a thread. -/
 def SOp.read (t : Thread) : SOp → SOpV
   | .alloc b s l k p => .alloc (t.reg b) (t.reg s) l k p
   | .finishRegion b r => .finishRegion (t.reg b) r
-  | .give to b keep => .give to (t.reg b) keep
+  | .give to b keep w => .give to (t.reg b) keep w
   | .acquire l r => .acquire l r
   | .release l => .release l
   | .switchDomain d => .switchDomain d
@@ -105,7 +102,6 @@ def SOp.read (t : Thread) : SOp → SOpV
   | .ctEnd => .ctEnd
   | .effect s => .effect s
   | .released => .released
-  | .relResult => .relResult
 
 /-- What the program declares, in S's terms, by context (a context is named by the address its threads start
     at): the context of each start address; the outside parties; the starting domain of each context and the
@@ -148,8 +144,8 @@ structure SDecl where
 /-- How system calls carry the language's input and output, as the host contract lays it down: which calls
     send `(channel, question, payload)` to the outside and which range of memory they send with it, which ask
     the outside a question, which map memory into the program (the range, from the arguments and the result),
-    and which range of memory the operating system may store into; and, of an output call, the argument that
-    carries its payload. The label of an answer is the one the program text declares for its question
+    and which of them at an address the program passes, and which range of memory the operating system may
+    store into; and, of an output call, the argument that carries its payload. The label of an answer is the one the program text declares for its question
     (`SDecl.qlabel`), never a value the code passes. -/
 structure SysIO where
   output : Nat → List Nat → Option (Nat × Nat × Nat)
@@ -158,6 +154,9 @@ structure SysIO where
   maps : Nat → List Nat → Nat → Option (Nat × Nat)
   reads : Nat → List Nat → Option (Nat × Nat)
   fills : Nat → List Nat → Option (Nat × Nat)
+  /-- The mappings at an address the program passes (its first argument), as the durable region is mapped in
+      every start; the operating system chooses the address of every other mapping. -/
+  fixed : Nat → Bool
 
 /-- Labels are sets of compartments, one per bit: data of label `a` may flow to a party of label `b` when every
     compartment of `a` is one of `b`; data computed from two values carries both their compartments (`|||`). -/
@@ -356,7 +355,10 @@ def Taint.args (τ : Taint) (k : Nat) : Nat :=
 /-- The labels after one step. A value carries the labels of everything it was computed from and the
     control of its thread, and a value loaded or stored at an address also the label of the address register
     (where a secret index points tells the secret); a register holds the result of a release function when
-    the instruction that wrote it is marked so (`relResult`, `ctEnd`), or it copies such a register; a comparison or arithmetic gives the flags their label and a conditional jump
+    the hardware's hash instruction wrote it, when the end of a comparison in constant time (`ctEnd`) sets it
+    to `0` or `1` (one bit, as A's `ctEq`), or when it copies such a register, and never by a mark alone; a
+    hash carries the labels of its operands; a comparison or arithmetic gives the flags their label and a
+    conditional jump
     adds it to the control; a store gives its label to the buffer and the bytes take it only when it reaches
     memory; the result of a system call, and what the operating system stores with it, carries the arguments
     and control of the call, the range of memory the call reads and, for an input, the label the text
@@ -371,10 +373,9 @@ def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
       let setR := fun (r : GReg) (l : Nat) => fun k' q => if k' = k ∧ q = r then l else τ.reg k' q
       let setF := fun (l : Nat) => fun k' => if k' = k then l else τ.flag k'
       let wr := fun (a l : Nat) => fun x => if a ≤ x ∧ x < a + 8 then l else τ.mem x
-      let rr : Bool := match img.ann rip with
-        | some .relResult => true
-        | some .ctEnd => true
-        | _ => false
+      let rr : Bool := match img.ann rip, i with
+        | some .ctEnd, .movRI _ imm => decide (imm ≤ 1)
+        | _, _ => false
       let setV := fun (r : GReg) (b : Bool) => fun k' q => if k' = k ∧ q = r then b else τ.rel k' q
       match i with
       | .movRI d _ => { τ with reg := setR d c, rel := setV d rr }
@@ -397,6 +398,7 @@ def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
       | .cmpxchg o r =>
         let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| τ.reg k o.base ||| c
         { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr }
+      | .hash d a b => { τ with reg := setR d (τ.reg k a ||| τ.reg k b ||| c), rel := setV d true }
       | _ => τ
     | _, _ => τ
   | (_, .drain k p) =>
@@ -433,6 +435,31 @@ def STrace.writeLabel (tr : STrace) (img : SImage) (i : Nat) : Nat :=
       (tr.taint img i).word t k (t.addr o) ||| (tr.taint img i).reg k r ||| (tr.taint img i).reg k .rax |||
         (tr.taint img i).reg k o.base ||| (tr.taint img i).pc k
     | _, _ => 0
+  | _ => 0
+
+/-- The bytes a system call `n` with `args` of thread `k` in the state `s` sends with it: the range of memory it
+    reads, as the thread reads it (its own pending stores first). -/
+def sentBytes (img : SImage) (s : SState) (k n : Nat) (args : List Nat) : List Nat :=
+  match s.threads k, img.io.reads n args with
+  | some t, some (a, len) => (List.range len).map fun x => t.view s.mem (a + x)
+  | _, _ => []
+
+/-- The label of the arguments of a system call of thread `k` but the argument `skip` (by its position), with
+    its control. -/
+def Taint.argsBut (τ : Taint) (k : Nat) (skip : Option Nat) : Nat :=
+  (([GReg.rdi, .rsi, .rdx, .r10, .r8, .r9].zip (List.range 6)).filter fun p => decide (some p.2 ≠ skip)).foldl
+    (fun l p => l ||| τ.reg k p.1) (τ.pc k)
+
+/-- The label of what an output system call at `i` of thread `k` sends besides its payload: its other
+    arguments, its control and the range of memory it sends. A declared release passes only its payload (the
+    result of a release function) down; everything else it sends keeps its label. -/
+def STrace.releaseLabel (tr : STrace) (img : SImage) (i k : Nat) : Nat :=
+  match tr[i]? with
+  | some (s, .call _ n args _ _) => match s.threads k with
+    | some t => (tr.taint img i).argsBut k (img.io.payloadArg n) ||| (match img.io.reads n args with
+      | some (a, len) => (tr.taint img i).range t k a len
+      | none => 0)
+    | none => 0
   | _ => 0
 
 /-- The label of the data an output system call at `i` of thread `k` sends: its arguments, its control, and

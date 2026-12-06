@@ -64,6 +64,9 @@ public import Core.Trusted.Platform.Devices
     declare label Q N              answers to question Q carry the label N (undeclared: zero)
     declare switch D E             a context may go from domain D to domain E, by a switch or by spawning a
                                    context there (undeclared: only within one domain)
+    declare entry C L              the code of context C begins with the text from line L (counted from 0);
+                                   on S its threads are the ones started at the code the rules produce
+                                   for that line (context 0 begins at the start of the code)
     declare os N                   the program runs under host contract N of the catalogue (`S.osCatalogue`);
                                    a number the catalogue does not hold is refused
 
@@ -129,6 +132,7 @@ inductive DeclLine where
   | label (q n : Nat)
   | durable (base size : Nat)
   | switch (d e : Nat)
+  | entry (c line : Nat)
 
 /-- The pieces of `cs` between separators, without empty pieces. -/
 def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
@@ -274,6 +278,7 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "label".toList then some (.label x y)
           else if k == "durable".toList then some (.durable x y)
           else if k == "switch".toList then some (.switch x y)
+          else if k == "entry".toList then some (.entry x y)
           else none
       | _, _ => none
   | [k] => if k == "deterministic".toList then some .deterministic
@@ -368,7 +373,8 @@ def declsOf (text : String) : List (Option DeclLine) :=
 
 /-- The declarations of the text are well formed: every `declare` line of the header has one of the listed
     forms, no device is declared for context `0` (the program's first context, which the device would
-    replace), every declared bound `p / r` has `r` above zero (else it is no probability), and no line after the
+    replace), every declared bound `p / r` has `r` above zero (else it is no probability), the weights of every
+    random question add up to more than zero (else no draw has a probability), and no line after the
     header starts with `declare` (so no line that the program's syntax reads as
     part of a literal, a comment or code can look like a declaration). -/
 def DeclsWellFormed (text : String) : Prop :=
@@ -377,6 +383,7 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < r) ∧
     (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r) ∧
     (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r) ∧
+    (∀ q ws, some (DeclLine.random q ws) ∈ declsOf text → 0 < ws.sum) ∧
     ∀ line ∈ (splitChars (· == '\n') text.toList).dropWhile headerLine, declareLine line = false
 
 /-- The declarations of a text. -/
@@ -392,6 +399,10 @@ def durableView (r : Option (Nat × Nat)) (w : Nat → Nat) (l : Nat) : Nat :=
   match r with
   | some (b, n) => if b ≤ l ∧ l < b + n then w l else 0
   | none => 0
+
+/-- The entries a program text declares (`declare entry C L`): each context with the line its code begins at. -/
+def entriesOfText (text : String) : List (Nat × Nat) :=
+  (declLines text).filterMap fun d => match d with | .entry c l => some (c, l) | _ => none
 
 /-- The label a program text declares for the answers to question `q` (`declare label Q N`), or zero. -/
 def labelOfText (text : String) (q : Nat) : Nat :=

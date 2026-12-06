@@ -55,7 +55,9 @@ inductive Hb (x : Execution) : Nat → Nat → Prop where
     on the events of each context and relates only events of one context; a hand-over goes from a
     release to an acquire of the same lock, from a question to an answer to it, from a mark to a requirement of the same point, from a grant to an event of
     the receiving context, from any event to a crash and from a crash to any event, or from a free to a later
-    allocation that reuses its memory; no event happens before itself. -/
+    allocation that reuses its memory; and the indices follow happens-before (an event happens only before
+    events of higher index, so no event happens before itself, and every order the guarantees read from
+    indices, "before" and "the last before", agrees with happens-before). -/
 structure Execution.WellFormed (x : Execution) : Prop where
   domain : ∀ i, (x.event i).isSome = true ↔ i < x.size
   poSameCtx : ∀ i j e1 e2, x.po i j → x.event i = some e1 → x.event j = some e2 → e1.ctx = e2.ctx
@@ -74,7 +76,7 @@ structure Execution.WellFormed (x : Execution) : Prop where
     (∃ c q m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c m) ∧ m.qid = q) ∨
     (x.event i = some .crash ∧ ∃ e, x.event j = some e) ∨
     (∃ c c' l, x.event i = some (.lockWait c l) ∧ x.event j = some (.lockWait c' l))
-  hbIrrefl : ∀ i, ¬ Hb x i i
+  hbForward : ∀ i j, Hb x i j → i < j
 
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/
 def Execution.Created (x : Execution) (a base size gen owner label : Nat) (kind : CellKind) (purpose : Nat) : Prop :=
@@ -148,12 +150,13 @@ def Execution.Covers (x : Execution) (h : Handle) (l : Nat) : Prop :=
 
 /-- The allocation `u` creates the durable cell again and keeps its contents, as in A (`State.keeps`): it
     creates the declared durable region, and the last cell created at its base before it (in the order of the
-    run, the order of the indices) has a label that flows into its label. -/
+    run, the order of the indices, which follows happens-before) has the same owner, the same kind and a label
+    that flows into its label. -/
 def Execution.KeepsAt (x : Execution) (u : Nat) : Prop :=
   ∃ c b n gen owner label kind purpose d ly, x.durRegion = some (b, n) ∧
     x.event u = some (.alloc c b n gen owner label kind purpose d ly) ∧
     ∃ a c' s' g' o' l' k' p' d' y', a < u ∧ x.event a = some (.alloc c' b s' g' o' l' k' p' d' y') ∧
-      Flows l' label ∧ ∀ a' c'' s'' g'' o'' l'' k'' p'' d'' y'', a < a' → a' < u →
+      Flows l' label ∧ o' = owner ∧ k' = kind ∧ ∀ a' c'' s'' g'' o'' l'' k'' p'' d'' y'', a < a' → a' < u →
         x.event a' ≠ some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'')
 
 /-- Event `u` sets the word `l` to zero, in memory and in its durable contents: an allocation of a cell

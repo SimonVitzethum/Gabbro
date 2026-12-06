@@ -61,7 +61,8 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
 /-- Memory safety: every access is inside the extent of a live allocation, through a held handle of its
     generation (with a write right for a write); a new allocation overlaps only freed cells (a live or quarantined cell is never reused). Persist and protect
     also need a usable handle, and a comparison needs two live cells. Handles come only from `alloc` and
-    `grant`, so no address is made from a number. Executable memory holds code only (it is of kind data). -/
+    `grant`, so no address is made from a number. Executable memory holds code only (it is of kind data) and is
+    never written; A runs only the instructions of its code, never memory, so no written data is executed. -/
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ kind _ _ layout exec =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
@@ -204,14 +205,21 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
     sequences, so it is stronger than race freedom in the C11 sense): locks, spawns, joins, questions, crashes,
     reuse of freed memory and release-acquire accesses; and every end
     of a cell happens after every earlier use of it, a context ends only after every end of a cell it still
-    holds, and a context leaves its domain only after every erasure of a secret its domain wrote. -/
+    holds, a context leaves its domain only after every erasure of a secret its domain wrote, and every erasure
+    of a cell happens after every earlier write of a word it covers in the same start (through whichever cell
+    the write went), so the erasure does not overtake the write it is to clear. -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ i j, ¬ StepRace steps i j) ∧
   (∀ i f c cap e, steps[i]? = some (.endCtx c) → cap ∈ (init.after (steps.take i)).held c →
     (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i) ∧
-  ∀ i c d' z cz e, steps[i]? = some (.switchDomain c d') → steps[z]? = some (.erase cz e) → z < i →
-    (∃ l, ((init.after (steps.take i)).dom c, l, e.loc, e.gen) ∈ (init.after (steps.take z)).secretWrites) →
-    StepHb steps z i
+  (∀ i c d' z cz e, steps[i]? = some (.switchDomain c d') → steps[z]? = some (.erase cz e) → z < i →
+    (∃ l b g, ((init.after (steps.take i)).dom c, l, b, g) ∈ (init.after (steps.take z)).secretWrites ∧ e.loc ≤ l ∧
+      l < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size) →
+    StepHb steps z i) ∧
+  ∀ w z c v ev a d cz e, steps[w]? = some (.access c v ev a d) → ev.kind.writes = true →
+    steps[z]? = some (.erase cz e) → w < z → e.loc ≤ ev.loc →
+    ev.loc < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size →
+    (∀ k, w < k → k < z → steps[k]? ≠ some .crash) → StepHb steps w z
 
 /-- No cell reaches an outside party above its clearance: a handle granted to an outside party names a
     cell whose label the party may receive; and no outside party is started as a context of the program. -/

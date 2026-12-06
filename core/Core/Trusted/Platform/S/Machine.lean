@@ -73,6 +73,9 @@ inductive SInstr where
   | syscall
   /-- `clflush [m]`: makes the 64-byte line of the address durable, as memory holds it. -/
   | clflush (m : Mem)
+  /-- The release function of the hardware (a hash, as the hash of A's rows): `d` gets the hash of `a` and `b`,
+      a word the hardware computes and the program cannot choose. -/
+  | hash (d a b : GReg)
 
 /-- Words of S are 64 bits wide. -/
 def wordMod : Nat := 2 ^ 64
@@ -232,6 +235,7 @@ inductive Exec (m : Bytes) (t : Thread) : SInstr → Thread → Bytes → Prop w
       Exec m t (.cmpxchg o r)
         { (t.set .rax (read64 m (t.addr o))).next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) } m
   | mfence : t.buf = [] → Exec m t .mfence t.next m
+  | hash (d a b : GReg) (v : Nat) : Exec m t (.hash d a b) (t.set d v).next m
 
 /-- The first thread of a start: at address `0`, every register zero. -/
 def Thread.start : Thread := ⟨0, fun _ => 0, ⟨false, false, false⟩, [], false, 0⟩

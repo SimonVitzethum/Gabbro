@@ -17,11 +17,12 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 
 /-- Everything the contexts sent and received in a run of A, in order, each with its context: sends (channel,
-    question, payload) and answers (question, payload), in the form machine S reads them. -/
-def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat) :=
+    question, payload) and answers (question, payload), in the form machine S reads them. A send of A carries
+    its payload only, so the matching output on S sends no memory with it. -/
+def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat × List Nat) :=
   run.filterMap fun st => match st with
-    | .send c m ch _ _ => some (c, true, ch, m.qid, m.payload)
-    | .recv c m => some (c, false, 0, m.qid, m.payload)
+    | .send c m ch _ _ => some (c, true, ch, m.qid, m.payload, [])
+    | .recv c m => some (c, false, 0, m.qid, m.payload, [])
     | _ => none
 
 /-- The number of a kind of cell, as S's allocation marks carry it (a key region is kind `1`). -/
@@ -36,7 +37,8 @@ def useMark : Option Msg → List (Nat × Nat)
   | none => []
 
 /-- The operations of the language a step of A realises, in order, as S marks them, without addresses: the
-    creation of a cell (with its label and kind), the end of one, a grant or share (with the receiver), a lock
+    creation of a cell (with its label and kind), the end of one, a grant or share (with the receiver and
+    whether it passes the right to write), a lock
     taken (with its rank) or released, a domain entered, a clause checked, a point marked or required, a
     cryptographic operation (with its purpose), a comparison in constant time (its begin and its end), a join
     (with the joined context), a wrap, an atomic access, a declared release, and before an effect the answer it
@@ -45,8 +47,8 @@ def aMarkList : Step → List (Nat × Nat)
   | .alloc _ _ _ label kind .. => [(0, Nat.pair label (kindNum kind))]
   | .free .. => [(1, 0)]
   | .quarantine .. => [(1, 0)]
-  | .grant _ d _ a => useMark a ++ [(2, d)]
-  | .share _ d _ => [(3, d)]
+  | .grant _ d cap a => useMark a ++ [(2, Nat.pair d (if cap.write then 1 else 0))]
+  | .share _ d cap => [(3, Nat.pair d (if cap.write then 1 else 0))]
   | .lockAcquire _ l rank => [(4, Nat.pair l rank)]
   | .lockRelease _ l => [(5, l)]
   | .switchDomain _ d => [(6, d)]
@@ -65,7 +67,7 @@ def aMarkList : Step → List (Nat × Nat)
 def sMarkOf : S.SOpV → Option (Nat × Nat)
   | .alloc _ _ label kind _ => some (0, Nat.pair label kind)
   | .finishRegion .. => some (1, 0)
-  | .give t _ keep => some (if keep then 3 else 2, t)
+  | .give t _ keep w => some (if keep then 3 else 2, Nat.pair t (if w then 1 else 0))
   | .acquire l rank => some (4, Nat.pair l rank)
   | .release l => some (5, l)
   | .switchDomain d => some (6, d)
@@ -81,7 +83,6 @@ def sMarkOf : S.SOpV → Option (Nat × Nat)
   | .wrap _ _ => some (16, 0)
   | .released => some (17, 0)
   | .effect _ => none
-  | .relResult => none
 
 /-- The marked operations of context `c` in a run of A, in order. -/
 def aMarksOf (run : Run) (c : Ctx) : List (Nat × Nat) :=

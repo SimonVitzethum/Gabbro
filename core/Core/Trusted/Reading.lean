@@ -100,27 +100,32 @@ def allocExtent : Option Ev → Option Nat
   | some (.alloc _ _ size ..) => some size
   | _ => none
 
-/-- The label of the cell the event creates, if it creates one. -/
-def allocLabel : Option Ev → Option Nat
-  | some (.alloc _ _ _ _ _ label ..) => some label
+/-- What the contents of the cell the event creates may pass on to: its label, its owner and its kind, if it
+    creates one. -/
+def allocKey : Option Ev → Option (Nat × Nat × CellKind)
+  | some (.alloc _ _ _ _ owner label kind ..) => some (label, owner, kind)
   | _ => none
 
-/-- The label of the last cell created at `b` among the first `u` events, if any. -/
-def lastLabelAt (evs : List Ev) (b u : Nat) : Option Nat :=
-  ((List.range u).reverse.find? fun a => allocAt b evs[a]?).bind fun a => allocLabel evs[a]?
+/-- The label, owner and kind A records for a cell, as B reads them. -/
+def cellKey (cell : Cell) : Nat × Nat × CellKind := (cell.label, cell.owner, toCellKind cell.kind cell.exec)
 
-/-- The first label flows into the second. -/
-def flowsInto : Option Nat → Option Nat → Bool
-  | some a, some b => decide (Flows a b)
+/-- The label, owner and kind of the last cell created at `b` among the first `u` events, if any. -/
+def lastKeyAt (evs : List Ev) (b u : Nat) : Option (Nat × Nat × CellKind) :=
+  ((List.range u).reverse.find? fun a => allocAt b evs[a]?).bind fun a => allocKey evs[a]?
+
+/-- The contents of a cell with the first label, owner and kind may pass to a cell with the second: the label
+    flows, and owner and kind are the same (as A's `Cell.keepsFor`). -/
+def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × CellKind) → Bool
+  | some a, some b => decide (Flows a.1 b.1) && decide (a.2 = b.2)
   | _, _ => false
 
 /-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
-    (`State.keeps`): it creates the region, and the last cell created at its base before it has a label that
-    flows into its label. -/
+    (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner
+    and kind and a label that flows into its label. -/
 def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
   match dur with
   | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-      flowsInto (lastLabelAt evs b u) (allocLabel evs[u]?)
+      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
   | none => false
 
 /-- The B index of the update a read of the word `l` reads from after the events read so far: the latest

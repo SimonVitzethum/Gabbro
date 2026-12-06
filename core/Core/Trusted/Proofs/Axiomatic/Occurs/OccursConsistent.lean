@@ -302,7 +302,11 @@ theorem occursCrashConsistent : CrashConsistent occursX (fun _ => true) :=
 theorem occursRequired : Required occursX := by
   intro i c p hev
   obtain ⟨rfl, rfl, rfl⟩ := uniqRequire i c p hev
-  exact ⟨39, 0, rfl, Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩⟩
+  refine ⟨39, 0, rfl, Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩, ?_⟩
+  rintro ⟨k, _, h1, h2⟩
+  have := occursHbForward _ _ h1
+  have := occursHbForward _ _ h2
+  omega
 
 theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
   intro d b hb is hnod hdom

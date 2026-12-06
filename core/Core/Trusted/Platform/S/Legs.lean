@@ -12,7 +12,11 @@ public import Core.Trusted.Platform.S.Contract
   what durable memory keeps stays at its address, and the program maps the durable region the text declares
   again at its fixed address (the fixed mapping of the host contract).
   Erasure is read from the bytes written, flow from the labels of the data, the end of a thread from its
-  exit.
+  exit. S fetches every instruction from the image, never from memory, so no data is ever executed (the
+  executing side of W^X holds by the machine; A and B likewise run only their code). Memory on S is untyped
+  bytes: the typed slots of A's and B's cells are the language's, which S realises as the bytes the rules lay
+  out, so S checks every access against the live regions its thread holds (with the right to write for a
+  write), not against types.
 -/
 
 @[expose] public section
@@ -43,39 +47,68 @@ def LiveAt (c i : Nat) : Prop :=
     ∀ f, c < f → EndsRegion tr img f base → (∀ m s l, c < m → m < f → ¬ Allocates tr img m base s l) →
       f = i ∨ SHb tr img i f
 
-/-- The step at `g` gives thread `k` the region at `base`: its allocation by `k`, or a give to the context of
-    `k`. -/
-def GivesTo (k base g : Nat) : Prop :=
-  (∃ s l, Allocates tr img g base s l ∧ tr.thread g = some k) ∨
-  ∃ keep c, tr.op img g = some (.give c base keep) ∧ tr.ctx img g k = some c
+/-- The step at `g` gives thread `k` the region at `base`, with the right to write it when `w`: its allocation by
+    `k` (which may write), or a give to the context of `k` (with the right the give passes). -/
+def GivesWith (k base g : Nat) (w : Bool) : Prop :=
+  (∃ s l, Allocates tr img g base s l ∧ tr.thread g = some k ∧ w = true) ∨
+  ∃ keep c, tr.op img g = some (.give c base keep w) ∧ tr.ctx img g k = some c
+
+/-- The step at `g` gives thread `k` the region at `base`, with or without the right to write. -/
+def GivesTo (k base g : Nat) : Prop := ∃ w, GivesWith tr img k base g w
 
 /-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it, or its exit. -/
 def LosesAt (k base l : Nat) : Prop :=
-  (tr.thread l = some k ∧ ((∃ to, tr.op img l = some (.give to base false)) ∨ EndsRegion tr img l base)) ∨
+  (tr.thread l = some k ∧ ((∃ to w, tr.op img l = some (.give to base false w)) ∨ EndsRegion tr img l base)) ∨
   tr.ends l k
 
-/-- Thread `k` holds the region at `base` at step `i`. -/
-def HoldsAt (k base i : Nat) : Prop :=
-  ∃ g, SHb tr img g i ∧ ¬ CrashBetween tr g i ∧ GivesTo tr img k base g ∧
+/-- Thread `k` holds the region at `base` at step `i`, with the right to write it when `w` (and possibly with
+    it otherwise). -/
+def HoldsWith (k base i : Nat) (w : Bool) : Prop :=
+  ∃ g w', SHb tr img g i ∧ ¬ CrashBetween tr g i ∧ GivesWith tr img k base g w' ∧ (w = true → w' = true) ∧
     ∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l
 
-/-- Memory safety on S: every access lies inside a live, mapped region its thread holds; the memory a
-    system call reads (what an output sends) or the operating system stores into lies inside a live, mapped
-    region the calling thread holds that is no key region (kind `1`); and every region and every mapping that
-    overlaps the durable region the text declares is that region (as A's and B's `CrashScoped`). -/
+/-- Thread `k` holds the region at `base` at step `i`. -/
+def HoldsAt (k base i : Nat) : Prop := HoldsWith tr img k base i false
+
+/-- The domain of thread `k` at step `i`: the last domain it entered before `i` in the same start, or the
+    starting domain of its context. -/
+def DomainAt (k i d : Nat) : Prop :=
+  (∃ s, s < i ∧ tr.thread s = some k ∧ tr.op img s = some (.switchDomain d) ∧ ¬ CrashBetween tr s i ∧
+    ∀ t d', s < t → t < i → tr.thread t = some k → tr.op img t ≠ some (.switchDomain d')) ∨
+  ((∀ s d', s < i → tr.thread s = some k → tr.op img s = some (.switchDomain d') → CrashBetween tr s i) ∧
+    ∃ c, tr.ctx img i k = some c ∧ img.decl.domain0 c = d)
+
+/-- Memory safety on S: every access lies inside a live, mapped region its thread holds, a write one it holds
+    with the right to write (as A's and B's write right); the memory a system call reads (what an output sends)
+    lies inside a live, mapped region the calling thread holds, and the memory the operating system stores
+    into one it holds with the right to write, neither a key region (kind `1`); and every region and every
+    mapping that overlaps the durable region the text declares is that region (as A's and B's
+    `CrashScoped`); every allocation of the durable region has the kind of every earlier one, is made by a
+    thread of the same domain, and has a label the earlier label flows into (what the region keeps over a
+    crash never becomes data of another kind, of another domain or of a lower label, as A and B keep the
+    contents only then); and a mapping at an address the program chooses (`SysIO.fixed`) overlaps no earlier
+    mapping of the same start (the operating system keeps the mappings it chooses apart, `FreshMaps`). -/
 def MemSafe : Prop :=
   (∀ c base size label b n, Allocates tr img c base size label → img.decl.durable = some (b, n) →
     base < 8 * b + 8 * n → 8 * b < base + size → base = 8 * b ∧ size = 8 * n) ∧
+  (∀ c c' b n size l k p size' l' k' p', img.decl.durable = some (b, n) → c < c' →
+    tr.op img c = some (.alloc (8 * b) size l k p) → tr.op img c' = some (.alloc (8 * b) size' l' k' p') →
+    k = k' ∧ LFlows l l' ∧ ∀ t t' d d', tr.thread c = some t → tr.thread c' = some t' → DomainAt tr img t c d →
+      DomainAt tr img t' c' d' → d = d') ∧
+  (∀ i j s s' k k' n n' args args' r r' ps ps' a len a' len', i < j → ¬ CrashBetween tr i j →
+    tr[i]? = some (s, SEv.call k n args r ps) → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
+    img.io.maps n args r = some (a, len) → img.io.maps n' args' r' = some (a', len') → img.io.fixed n' = true →
+    a + len ≤ a' ∨ a' + len' ≤ a) ∧
   (∀ (i : Nat) (s : SState) k n args r ps a len b m, tr[i]? = some (s, SEv.call k n args r ps) →
     img.io.maps n args r = some (a, len) →
     img.decl.durable = some (b, m) → a < 8 * b + 8 * m → 8 * b < a + len → a = 8 * b ∧ len = 8 * m) ∧
   (∀ i a, tr.access img i = some a → ∃ c base size label, Allocates tr img c base size label ∧
     base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧
-    HoldsAt tr img a.thread base i) ∧
+    HoldsWith tr img a.thread base i a.writes) ∧
   ∀ i s k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) →
-    (img.io.reads n args = some (a, len) ∨ img.io.fills n args = some (a, len)) → 0 < len →
-    ∃ c base size label kind purpose, tr.op img c = some (.alloc base size label kind purpose) ∧ kind ≠ 1 ∧
-      base ≤ a ∧ a + len ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧ HoldsAt tr img k base i
+    ∀ w, (img.io.reads n args = some (a, len) ∧ w = false ∨ img.io.fills n args = some (a, len) ∧ w = true) →
+    0 < len → ∃ c base size label kind purpose, tr.op img c = some (.alloc base size label kind purpose) ∧ kind ≠ 1 ∧
+      base ≤ a ∧ a + len ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧ HoldsWith tr img k base i w
 
 /-- Disjoint regions on S: two regions live at one step that overlap are one allocation. -/
 def Disjoint : Prop :=
@@ -110,11 +143,12 @@ def LockExclusive : Prop :=
     (∃ t, tr.thread t = some k ∧ tr.op img t = some (.release l) ∧ SHb tr img i t ∧ SHb tr img t j) ∨
       CrashBetween tr i j
 
-/-- Confinement on S: a give passes a live region the giving thread holds, and a region given to an outside
-    party carries a label within its clearance. -/
+/-- Confinement on S: a give passes a live region the giving thread holds, the right to write only when it holds
+    that right itself (rights only shrink, as A's `RightsOnlyShrink` and B's `RightsShrink`), and a region given
+    to an outside party carries a label within its clearance. -/
 def Confined : Prop :=
-  ∀ i k to base keep, tr.thread i = some k → tr.op img i = some (.give to base keep) →
-    HoldsAt tr img k base i ∧ (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
+  ∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
+    HoldsWith tr img k base i w ∧ (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
     (img.decl.outside to = true → ∀ c s l, Allocates tr img c base s l → LiveAt tr img c i →
       LFlows l (img.decl.clearance to))
 
@@ -124,14 +158,6 @@ def NoLeak : Prop :=
   ∀ i k base, tr.ends i k → HoldsAt tr img k base i →
     ∃ c s l f, Allocates tr img c base s l ∧ c < f ∧ (∀ m s' l', c < m → m < i → ¬ Allocates tr img m base s' l') ∧
       EndsRegion tr img f base ∧ SHb tr img f i
-
-/-- The domain of thread `k` at step `i`: the last domain it entered before `i` in the same start, or the
-    starting domain of its context. -/
-def DomainAt (k i d : Nat) : Prop :=
-  (∃ s, s < i ∧ tr.thread s = some k ∧ tr.op img s = some (.switchDomain d) ∧ ¬ CrashBetween tr s i ∧
-    ∀ t d', s < t → t < i → tr.thread t = some k → tr.op img t ≠ some (.switchDomain d')) ∨
-  ((∀ s d', s < i → tr.thread s = some k → tr.op img s = some (.switchDomain d') → CrashBetween tr s i) ∧
-    ∃ c, tr.ctx img i k = some c ∧ img.decl.domain0 c = d)
 
 /-- The step at `w` stores secret data (a label above zero) into the word at `a` for thread `k`: an
     instruction of `k` that writes it, or a system call of `k` whose operating system stores an answer of a
@@ -146,16 +172,18 @@ def StoresSecret (w k a : Nat) : Prop :=
 def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 * b ≤ a ∧ a < 8 * b + 8 * n
 
 /-- Erasure on S: when a thread leaves a domain, its registers but the stack pointer hold zero, and every word
-    of secret data that a thread of the domain stored before, in this start or an earlier one (a secret made
-    durable survives a crash), by an instruction or through the operating system, has been overwritten with
-    zero after the store and before the leaving, in happens-before; in the durable region the zero has also
-    reached durable memory before the leaving (a flush of its line while memory holds it), as A's `erase`
+    of secret data that a thread of the domain stored before, in this start, or in an earlier one when the
+    word lies in the durable region (a secret made durable survives a crash; every other memory of an earlier
+    start the operating system took back, and a fresh mapping reads zero, as A and B end every cell outside
+    the durable region at a crash), by an instruction or through the operating system, has been overwritten
+    with zero after the store and before the leaving, in happens-before; in the durable region the zero has
+    also reached durable memory before the leaving (a flush of its line while memory holds it), as A's `erase`
     clears durable contents. -/
 def Erasure : Prop :=
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
     (∀ t, tr.threadAt i k = some t → ∀ r, r ≠ .rsp → t.reg r = 0) ∧
     ∀ d, DomainAt tr img k i d → ∀ w k' a, w < i → StoresSecret tr img w k' a →
-      DomainAt tr img k' w d →
+      DomainAt tr img k' w d → (CrashBetween tr w i → ∃ x, a ≤ x ∧ x < a + 8 ∧ InDurable img x) →
       ∃ z b, tr.access img z = some b ∧ b.writes = true ∧ b.value = 0 ∧ b.addr = a ∧ SHb tr img w z ∧
         SHb tr img z i ∧ ∀ x, a ≤ x → x < a + 8 → InDurable img x →
           ∃ f s' k'' a', z < f ∧ f < i ∧ tr[f]? = some (s', SEv.flush k'' a') ∧ a' / 64 = x / 64 ∧ s'.mem x = 0
@@ -176,9 +204,11 @@ def DeclaredRelease (i k ch : Nat) : Prop :=
   tr.op img i = some .released ∧ ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true
 
 /-- No downward flow on S: every output that is not a declared release sends data, from its arguments, its
-    control and the memory it sends, whose label flows to its channel. -/
+    control and the memory it sends, whose label flows to its channel; a declared release too, but for its
+    payload (the memory it sends and its other arguments are no release). -/
 def NoDownFlow : Prop :=
-  ∀ i k ch q v, tr.output img i k ch q v → ¬ DeclaredRelease tr img i k ch → LFlows (tr.outLabel img i k) ch
+  ∀ i k ch q v, tr.output img i k ch q v → (¬ DeclaredRelease tr img i k ch → LFlows (tr.outLabel img i k) ch) ∧
+    LFlows (tr.releaseLabel img i k) ch
 
 /-- Every thread that runs belongs to a context: the address it started at names one. -/
 def CtxKnown : Prop :=
@@ -187,9 +217,11 @@ def CtxKnown : Prop :=
 /-- Clauses on S: every checked clause holds. -/
 def ClausesKept : Prop := ∀ i h, tr.op img i = some (.clause h) → h = true
 
-/-- Order obligations on S: every required point was marked before, in happens-before. -/
+/-- Order obligations on S: every required point was marked before, in happens-before, in the same start (a
+    crash forgets every point reached, as in A and B). -/
 def Required : Prop :=
-  ∀ i p, tr.op img i = some (.require p) → ∃ j, tr.op img j = some (.mark p) ∧ SHb tr img j i
+  ∀ i p, tr.op img i = some (.require p) → ∃ j, tr.op img j = some (.mark p) ∧ SHb tr img j i ∧
+    ¬ CrashBetween tr j i
 
 /-- Answer provenance on S: a thread acts only on an answer to a question it asked before, in the same start. -/
 def AskProvenance : Prop :=

@@ -97,13 +97,13 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
   have hx : ∀ i, i ≤ u → (Execution.ofList R dom dR).event i = evs[i]? := fun i hi => hpre i (by omega)
   constructor
   · rintro ⟨c, b, n, gen, owner, label, kind, purpose, d, ly, hd, hu', a, c', s', g', o', l', k', p', d', y', hau, ha,
-      hfl, hno⟩
+      hfl, hown, hkind, hno⟩
     have hd' : dR = some (b, n) := hd
     subst hd'
     rw [hx u (Nat.le_refl _)] at hu'
     rw [hx a (by omega)] at ha
-    have hlast : lastLabelAt evs b u = some l' := by
-      show (lastWhere u fun a => allocAt b evs[a]?).bind (fun a => allocLabel evs[a]?) = _
+    have hlast : lastKeyAt evs b u = some (l', o', k') := by
+      show (lastWhere u fun a => allocAt b evs[a]?).bind (fun a => allocKey evs[a]?) = _
       have hw : lastWhere u (fun a => allocAt b evs[a]?) = some a := by
         refine lastWhere_of hau (by rw [ha]; exact decide_eq_true rfl) fun v h1 h2 => ?_
         cases hv : evs[v]? with
@@ -117,35 +117,36 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
             exact hno v c'' s'' g'' o'' l'' k'' p'' d'' y'' h1 h2 (by rw [hx v (by omega)]; exact hv)
           | _ => rfl
       rw [hw]
-      show allocLabel evs[a]? = some l'
+      show allocKey evs[a]? = some (l', o', k')
       rw [ha]
       rfl
     show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-      flowsInto (lastLabelAt evs b u) (allocLabel evs[u]?)) = true
+      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) = true
     rw [hu', hlast]
-    show (decide (b = b) && decide (some n = some n) && decide (Flows l' label)) = true
-    rw [decide_eq_true rfl, decide_eq_true rfl, decide_eq_true hfl]
+    show (decide (b = b) && decide (some n = some n) &&
+      (decide (Flows l' label) && decide ((o', k') = (owner, kind)))) = true
+    rw [decide_eq_true rfl, decide_eq_true rfl, decide_eq_true hfl, decide_eq_true (by rw [hown, hkind])]
     rfl
   · intro h
     rcases dR with _ | ⟨b, n⟩
     · cases h
     · change (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-        flowsInto (lastLabelAt evs b u) (allocLabel evs[u]?)) = true at h
+        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) = true at h
       cases hu' : evs[u]? with
       | none => rw [hu'] at h; cases h
       | some e =>
         rw [hu'] at h
         cases e with
         | alloc c base size gen owner label kind purpose d ly =>
-          change (decide (base = b) && decide (some size = some n) && flowsInto (lastLabelAt evs b u) (some label)) =
-            true at h
+          change (decide (base = b) && decide (some size = some n) &&
+            keyFlowsInto (lastKeyAt evs b u) (some (label, owner, kind))) = true at h
           rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at h
           obtain ⟨⟨rfl, hsz⟩, hf⟩ := h
           cases hsz
           cases hl : lastWhere u (fun a => allocAt base evs[a]?) with
           | none =>
-            have hn : lastLabelAt evs base u = none := by
-              show (lastWhere u fun a => allocAt base evs[a]?).bind (fun a => allocLabel evs[a]?) = none
+            have hn : lastKeyAt evs base u = none := by
+              show (lastWhere u fun a => allocAt base evs[a]?).bind (fun a => allocKey evs[a]?) = none
               rw [hl]
               rfl
             rw [hn] at hf
@@ -161,15 +162,17 @@ theorem keepsAt_iff (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat}
                   rw [ha] at hpa
                   exact decide_eq_true_iff.mp hpa
                 subst hb'
-                have hlab : lastLabelAt evs b' u = some l' := by
-                  show (lastWhere u fun a => allocAt b' evs[a]?).bind (fun a => allocLabel evs[a]?) = _
+                have hlab : lastKeyAt evs b' u = some (l', o', k') := by
+                  show (lastWhere u fun a => allocAt b' evs[a]?).bind (fun a => allocKey evs[a]?) = _
                   rw [hl]
-                  show allocLabel evs[a]? = _
+                  show allocKey evs[a]? = _
                   rw [ha]
                   rfl
                 rw [hlab] at hf
+                change (decide (Flows l' label) && decide ((o', k') = (owner, kind))) = true at hf
+                rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq, Prod.mk.injEq] at hf
                 refine ⟨c, b', _, gen, owner, label, kind, purpose, d, ly, rfl, by rw [hx u (Nat.le_refl _), hu'],
-                  a, c', s', g', o', l', k', p', d', y', hau, by rw [hx a (by omega), ha], decide_eq_true_iff.mp hf,
+                  a, c', s', g', o', l', k', p', d', y', hau, by rw [hx a (by omega), ha], hf.1, hf.2.1, hf.2.2,
                   fun a' c'' s'' g'' o'' l'' k'' p'' d'' y'' h1 h2 hev => ?_⟩
                 rw [hx a' (by omega)] at hev
                 have hfa := hno a' h1 h2
@@ -354,7 +357,7 @@ theorem keepsIn_none_of {evs : List Ev} {u : Nat} (h : allocExtent evs[u]? = non
   rcases dR with _ | ⟨b, n⟩
   · rfl
   · show (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-        flowsInto (lastLabelAt evs b u) (allocLabel evs[u]?)) = false
+        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)) = false
     rw [h, decide_eq_false (fun (h : (none : Option Nat) = some n) => Option.some_ne_none n h.symm), Bool.and_false,
       Bool.false_and]
 

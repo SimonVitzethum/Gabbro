@@ -86,17 +86,17 @@ theorem isCrash_snoc {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) :
     isCrash (evs ++ [e])[u]? = isCrash evs[u]? := by
   rw [get_snoc_lt hu]
 
-theorem lastLabelAt_snoc {evs : List Ev} {e : Ev} {b u : Nat} (hu : u ≤ evs.length) :
-    lastLabelAt (evs ++ [e]) b u = lastLabelAt evs b u := by
+theorem lastKeyAt_snoc {evs : List Ev} {e : Ev} {b u : Nat} (hu : u ≤ evs.length) :
+    lastKeyAt (evs ++ [e]) b u = lastKeyAt evs b u := by
   have hf : lastWhere u (fun a => allocAt b (evs ++ [e])[a]?) = lastWhere u (fun a => allocAt b evs[a]?) :=
     lastWhere_congr fun v hv => by rw [get_snoc_lt (by omega)]
-  show (lastWhere u (fun a => allocAt b (evs ++ [e])[a]?)).bind (fun a => allocLabel (evs ++ [e])[a]?) =
-    (lastWhere u (fun a => allocAt b evs[a]?)).bind (fun a => allocLabel evs[a]?)
+  show (lastWhere u (fun a => allocAt b (evs ++ [e])[a]?)).bind (fun a => allocKey (evs ++ [e])[a]?) =
+    (lastWhere u (fun a => allocAt b evs[a]?)).bind (fun a => allocKey evs[a]?)
   rw [hf]
   cases h : lastWhere u (fun a => allocAt b evs[a]?) with
   | none => rfl
   | some a =>
-    show allocLabel (evs ++ [e])[a]? = allocLabel evs[a]?
+    show allocKey (evs ++ [e])[a]? = allocKey evs[a]?
     rw [get_snoc_lt (by have := (lastWhere_some h).1; omega)]
 
 theorem keepsIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} {u : Nat} (hu : u < evs.length) :
@@ -104,10 +104,10 @@ theorem keepsIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} {u : N
   rcases dur with _ | ⟨b, n⟩
   · rfl
   · show (allocAt b (evs ++ [e])[u]? && decide (allocExtent (evs ++ [e])[u]? = some n) &&
-        flowsInto (lastLabelAt (evs ++ [e]) b u) (allocLabel (evs ++ [e])[u]?)) =
+        keyFlowsInto (lastKeyAt (evs ++ [e]) b u) (allocKey (evs ++ [e])[u]?)) =
       (allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-        flowsInto (lastLabelAt evs b u) (allocLabel evs[u]?))
-    rw [get_snoc_lt hu, lastLabelAt_snoc (Nat.le_of_lt hu)]
+        keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?))
+    rw [get_snoc_lt hu, lastKeyAt_snoc (Nat.le_of_lt hu)]
 
 theorem effIn_snoc {dur : Option (Nat × Nat)} {evs : List Ev} {e : Ev} (hcov : CovInv evs) {u : Nat}
     (hu : u < evs.length) (l : Loc) : effIn dur (evs ++ [e]) l u = effIn dur evs l u := by

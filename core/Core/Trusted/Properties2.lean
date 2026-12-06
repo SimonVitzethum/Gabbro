@@ -56,7 +56,7 @@ def rightsOnlyShrinkAt (s : State) : Step → Prop
 /-- Rights only shrink in a run: every step satisfies `rightsOnlyShrinkAt` in the state before it. -/
 def RightsOnlyShrink (init : State) (steps : Run) : Prop := AllSteps init steps rightsOnlyShrinkAt
 
-/-- Order obligations: a required point was marked before. -/
+/-- Order obligations: a required point was marked before, in this start (a crash forgets every point). -/
 def requiredAt (s : State) : Step → Prop
   | .require _ p => p ∈ s.marked
   | _ => True

@@ -177,7 +177,10 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     or not) and the label the text declares for answers to its question (`Decl.qlabel`), a
     relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
     it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, inside
-    the cell, to a slot of its layout and not into executable memory; an unconfined party (a bus master
+    the cell of the handle's generation, to a slot of its layout and not into executable memory; it keeps its
+    handle when the program frees or quarantines the cell (a device keeps its mapping), so its write may come
+    after the end of the cell, which breaks memory safety: a program ends no cell an outside party may still
+    write (as in B); an unconfined party (a bus master
     without an IOMMU) writes any word of any cell, which breaks memory safety (`MemorySafe`), so only programs
     whose rows confine every outside party can be accepted. An outside party (the host, a device) may also provide
     memory: it allocates a fresh cell and grants it to a context of the program or shares it with one (a
@@ -187,7 +190,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
 def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid
   | .access c cap ev a dur => decl.outside c = true ∧
-      (conf c = true → Usable s c cap ∧ cap.write = true ∧ ∃ cell, s.cells cap.loc = some cell ∧
+      (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧ ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
         cap.loc ≤ ev.loc ∧ ev.loc < cap.loc + cell.size ∧ cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) ∧
         cell.exec = false) ∧
       ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0
