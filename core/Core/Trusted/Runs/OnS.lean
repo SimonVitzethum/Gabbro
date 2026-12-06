@@ -82,7 +82,6 @@ def sMarkOf : S.SOpV → Option (Nat × Nat)
   | .ctEnd => some (15, 0)
   | .wrap _ _ => some (16, 0)
   | .released => some (17, 0)
-  | .effect _ => none
 
 /-- The marked operations of context `c` in a run of A, in order. -/
 def aMarksOf (run : Run) (c : Ctx) : List (Nat × Nat) :=

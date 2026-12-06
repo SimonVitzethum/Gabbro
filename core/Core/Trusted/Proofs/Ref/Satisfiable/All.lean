@@ -26,10 +26,25 @@ def miscRun : Run :=
    .fence 0 .sc, .clockRead 0 0, .lockWait 0 1, .touch 0 0 0, .spec 0 0 0 0 0, .noise 0 0, .spawn 0 1 0,
    .join 0 1, .fault 9 0, .writeBack 1]
 
+/-- The one requirement of the run follows its mark in program order. -/
+theorem miscRun_requiredOrdered : RequiredOrdered miscRun := by
+  intro i c p hi
+  rcases i with _ | _ | _ | _ | _ | i
+  · cases hi
+  · cases hi
+  · cases hi
+  · cases hi
+  · cases hi
+    exact ⟨3, 0, rfl, StepHb.po (by omega) rfl rfl rfl rfl rfl, fun k h1 h2 => absurd h2 (by omega)⟩
+  · have hm : Step.require c p ∈ miscRun.drop 5 :=
+      List.mem_of_getElem? (by rw [List.getElem?_drop, show 5 + i = i + 1 + 1 + 1 + 1 + 1 by omega]; exact hi)
+    have := List.all_eq_true.mp (show (miscRun.drop 5).all (fun st => !st.isRequire) = true from rfl) _ hm
+    cases this
+
 /-- The run of the other kinds of step keeps every guarantee of A. -/
 theorem miscRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) miscRun := by
   have hctx : ∀ r ∈ miscRun, r.ctx = 0 := oneCtx_of_all rfl
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ?_, ?_,
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, miscRun_requiredOrdered⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩

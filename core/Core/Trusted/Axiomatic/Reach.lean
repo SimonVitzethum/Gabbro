@@ -72,8 +72,10 @@ def Execution.BeforeDetection (x : Execution) (f : Ev → Ev) (c : Ctx) (p : Opt
     execution in `E` in which every context received at least the answers and sent at least the messages it
     did, in the same order, up to the point `p` at which it detected a fault after one came (with `p` none,
     faults are corrected and never detected). After the detection a context follows its own fault logic, under
-    every other guarantee. -/
+    every other guarantee. The point `p` is a detection of faults only: no fault-free execution in `E` ever
+    marks it, so a program cannot mask nothing by marking it where no fault came. -/
 def FaultsMasked (E : Execution → Prop) (k : Nat) (p : Option Nat) : Prop :=
+  (∀ pt, p = some pt → ∀ y, E y → (∀ i l v, y.event i ≠ some (.fault l v)) → ∀ i c, y.event i ≠ some (.mark c pt)) ∧
   ∀ x, E x → x.FaultsAtMost k → ∃ y, E y ∧ (∀ i l v, y.event i ≠ some (.fault l v)) ∧
     ∀ c es es', x.BeforeDetection Ev.untimed c p es → y.ThreadIs Ev.untimed c es' →
       es.filter Ev.isSend <+: es'.filter Ev.isSend ∧ es.filter Ev.isRecv <+: es'.filter Ev.isRecv

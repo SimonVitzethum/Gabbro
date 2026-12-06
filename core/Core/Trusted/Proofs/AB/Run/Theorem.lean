@@ -128,9 +128,15 @@ theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     · cases hT
   | _ => rw [hr] at he; cases he
 
-/-- Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B. -/
-theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
-  intro code decl hw dom dR es u hreach hg
+/-- The reading of a run of A is an execution of B, given that B finds every grant and share of the reading on
+    a held handle of a live cell (`Agree.Temporal` proves both). -/
+theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
+    {es : List (Option CEv)} {u : CSys} (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
+    (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es))
+    (hconf : Gabbro.Core.Axiomatic.Confined (readX dom dR (emitted CEv.emit es)))
+    (hsh : SharesConfined (readX dom dR (emitted CEv.emit es))) :
+    ExecutionOf code hw decl.outside dom
+      (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR) := by
   have horig := (reaches_origin hreach).2
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
@@ -208,12 +214,12 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
           hg' hgive hnone, hwr, ?_⟩
-        obtain ⟨a, c', o', du, _, he⟩ :=
+        obtain ⟨a, c', du, _, he⟩ :=
           cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
-        refine ⟨a, c', cellU.size, o', cellU.label, toCellKind cellU.kind cellU.exec, cellU.purpose, du,
+        refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec, cellU.purpose, du,
           cellU.layout, ?_, hlo, hhi, hlay, ?_⟩
         · show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
-            some (.alloc c' cap.loc cellU.size cap.gen o' cellU.label (toCellKind cellU.kind cellU.exec)
+            some (.alloc c' cap.loc cellU.size cap.gen cellU.owner cellU.label (toCellKind cellU.kind cellU.exec)
               cellU.purpose du cellU.layout)
           rw [hgenU]
           exact he
@@ -229,11 +235,12 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         cases h2
       | alloc c' base size label kind purpose dur layout exec =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hdur, _⟩ := ho
+        obtain ⟨_, hdur, hdr, _⟩ := ho
         subst hdur
         have hcc : c' = c := hctx
         subst hcc
-        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hep⟩)))
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hep,
+          fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd)⟩)))
       | grant c' d cap a =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩, ha⟩ := ho
@@ -244,7 +251,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, hep, hd,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone⟩))))
+            hg' hgive hnone, (hconf _ _ _ _ _ (hep ▸ hpe)).2⟩))))
       | share c' d cap =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩⟩ := ho
@@ -254,7 +261,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, hep, hd,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone⟩))))
+            hg' hgive hnone, (hsh _ _ _ _ (hep ▸ hpe)).2⟩))))
       | writeBack l =>
         rw [hr] at hep
         have h2 := hpc.2

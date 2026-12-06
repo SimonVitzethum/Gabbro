@@ -163,7 +163,7 @@ theorem xTime_crypto : CryptoHygiene xTime := by
 
 /-- The time run satisfies every control, flow and secret guarantee but time. -/
 theorem xTime_rest :
-    LockDiscipline xTime ∧ AskProvenance xTime ∧ NoDownFlow xTime ∧ Erasure xTime ∧ BudgetsMet xTime (fun _ => some 8) := by
+    LockDiscipline xTime ∧ AskProvenance xTime ∧ NoDownFlow xTime ∧ Erasure xTime (fun _ => false) ∧ BudgetsMet xTime (fun _ => some 8) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
@@ -182,10 +182,11 @@ theorem xTime_rest :
     have hc := xTime_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      have hc := xTime_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · exact ofList_budgetsMet _ 1 8
       (by intro e he
           rcases xTime_mem_cases he with rfl
@@ -200,8 +201,8 @@ theorem xTime_viol : ¬ ConstTime xTime (some 0) := by
 
 /-- Constant time is independent: the time run satisfies every other guarantee. -/
 theorem constTime_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true))[11]! := by
+    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xTime (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[11]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
@@ -220,7 +221,7 @@ theorem constTime_independent_core :
     · exact (hne rfl).elim
     · show NoDownFlow xTime; exact xTime_rest.2.2.1
     · show CryptoHygiene xTime; exact xTime_crypto
-    · show Erasure xTime; exact xTime_rest.2.2.2.1
+    · show Erasure xTime (fun _ => false); exact xTime_rest.2.2.2.1
     · show BudgetsMet xTime (fun _ => some 8); exact xTime_rest.2.2.2.2
     · show Required xTime; exact required_ofList _ _ rfl
     · show CrashConsistent xTime (fun _ => true); exact crash_ofList _ _ rfl
@@ -228,9 +229,9 @@ theorem constTime_independent_core :
     · show ReadsFromReal xTime; exact readsFromReal_ofList _ _ rfl
   · show ¬ ConstTime xTime (some 0); exact xTime_viol
 
-theorem constTime_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[11]! :=
-  ⟨xTime, some 0, fun _ => some 8, fun _ => true, constTime_independent_core⟩
+theorem constTime_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[11]! :=
+  ⟨xTime, some 0, fun _ => some 8, fun _ => true, fun _ => false, constTime_independent_core⟩
 
 end Gabbro.Core.Axiomatic

@@ -57,8 +57,8 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       (readX dom dR run).Covers (toHandle via) l := by
   have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
   obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr hu
-  obtain ⟨n', c', o', du', _, he'⟩ := cells_created_kind dom run u (Nat.le_of_lt hul) via.loc cell hcell
-  have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen o' cell.label (toCellKind cell.kind cell.exec)
+  obtain ⟨n', c', du', _, he'⟩ := cells_created_kind dom run u (Nat.le_of_lt hul) via.loc cell hcell
+  have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
       cell.purpose du' cell.layout) := by
     show (readRun (State.empty dom dR) [] run)[n']? = _
     rw [he', hgen]
@@ -66,7 +66,7 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
   · rintro ⟨cell', hc', h1, h2⟩
     rw [hcell] at hc'
     cases hc'
-    exact ⟨n', cell.size, o', cell.label, toCellKind cell.kind cell.exec, cell.purpose, ⟨c', du', cell.layout, hn'⟩, h1, h2⟩
+    exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, ⟨c', du', cell.layout, hn'⟩, h1, h2⟩
   · rintro ⟨n, size, o, lb, kd, p, ⟨c'', du, ly, hn⟩, h1, h2⟩
     have hsz : size = cell.size := by
       by_cases hnn : n = n'
@@ -75,28 +75,6 @@ theorem cover_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
         exact (Ev.alloc.inj (Option.some.inj hn)).2.2.1.symm
       · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn hn hn').elim
     exact ⟨cell, hcell, h1, by rw [← hsz]; exact h2⟩
-
-/-- B reads an allocation of A as the durable cell created again exactly when A keeps its contents. -/
-theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {u : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
-    (hr : run[u]? = some (.alloc c base size lb kd p du ly ex)) :
-    (readX dom dR run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
-  have hu : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
-  have hru : run[u] = .alloc c base size lb kd p du ly ex := by
-    rw [List.getElem?_eq_getElem hu] at hr
-    exact Option.some.inj hr
-  have hlen := readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hu)
-  have hlen1 := readRun_take_length (State.empty dom dR) run (Nat.succ_le_of_lt hu)
-  have hpre : ∀ i, i < (readRun (State.empty dom dR) [] (run.take (u + 1))).length →
-      (readRun (State.empty dom dR) [] run)[i]? = (readRun (State.empty dom dR) [] (run.take (u + 1)))[i]? :=
-    fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
-  have hk := keepsAt_iff (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
-  rw [hk, take_succ_get hu, readRun_snoc, hru]
-  have hv := (vis_run dom run hR.guar.memorySafe u (Nat.le_of_lt hu)).1
-  have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _
-  have := keepsIn_alloc hv.labels c base size lb kd p du ly ex
-  rw [hd, hlen] at this
-  rw [this]
 
 /-- An update B reads is an update of the same step of A. -/
 theorem updates_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)

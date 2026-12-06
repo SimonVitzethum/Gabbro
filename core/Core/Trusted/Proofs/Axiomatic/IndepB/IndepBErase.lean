@@ -262,7 +262,7 @@ theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 
       (by show (0:ℕ) ≤ 8; omega)
 
 /-- The erasure run violates erasure: the secret cell was written after its creation and never erased. -/
-theorem xErase_viol : ¬ Erasure xErase := by
+theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
   intro h
   have hno : ∀ s d', xErase.po s 2 → xErase.event s ≠ some (.switchDomain 0 d') := by
     intro s d' hs heq
@@ -283,8 +283,8 @@ theorem xErase_viol : ¬ Erasure xErase := by
       · cases heq
       · omega), Or.inr ⟨fun s c0 d' hs _ => (by
       rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
-  rcases h 2 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
-    (by omega) with ⟨z, _, h1z, hz2⟩ | ⟨hcr, _⟩
+  rcases h.1 2 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
+    (by omega) with ⟨z, _, _, _, _, h1z, hz2⟩ | ⟨hcr, _⟩
   swap
   · exact noCrashBetween_ofList rfl hcr
   have := xErase_hb _ _ h1z
@@ -293,8 +293,8 @@ theorem xErase_viol : ¬ Erasure xErase := by
 
 /-- Erasure is independent: the erasure run satisfies every other guarantee. -/
 theorem erasure_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true))[14]! := by
+    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[14]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
@@ -319,11 +319,11 @@ theorem erasure_independent_core :
     · show CrashConsistent xErase (fun _ => true); exact crash_ofList _ _ rfl
     · show LockExclusive xErase; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xErase; exact readsFromReal_ofList _ _ rfl
-  · show ¬ Erasure xErase; exact xErase_viol
+  · show ¬ Erasure xErase (fun _ => false); exact xErase_viol
 
-theorem erasure_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[14]! :=
-  ⟨xErase, some 0, fun _ => some 8, fun _ => true, erasure_independent_core⟩
+theorem erasure_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[14]! :=
+  ⟨xErase, some 0, fun _ => some 8, fun _ => true, fun _ => false, erasure_independent_core⟩
 
 end Gabbro.Core.Axiomatic

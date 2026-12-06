@@ -63,9 +63,25 @@ def Execution.AdvancesIn (x : Execution) (c i : Nat) : Prop :=
 def Execution.ActedThisStart (x : Execution) (c : Ctx) : Prop :=
   ∃ i, x.ActsIn c i ∧ ∀ k, i < k → x.event k ≠ some .crash
 
+/-- Context `c` is started in `x` since the last crash, as A's `started`: it is context `0`, which every start
+    begins with, or a spawn of it comes after the last crash. A context started is owed progress whether or not
+    it has acted yet. -/
+def Execution.StartedThisStart (x : Execution) (c : Ctx) : Prop :=
+  c = 0 ∨ ∃ i c0 d, x.event i = some (.spawn c0 c d) ∧ ∀ k, i < k → x.event k ≠ some .crash
+
 /-- The domain of context `c` at its last action in `y`, which lies after the last crash, is `d`. -/
 def Execution.LastDomain (y : Execution) (c : Ctx) (d : Nat) : Prop :=
   ∃ i, y.ActsIn c i ∧ (∀ k, i < k → y.event k ≠ some .crash) ∧ (∀ j, i < j → ¬ y.ActsIn c j) ∧ y.DomainAt c i d
+
+/-- The domain of context `c` in `y` is `d`: its domain at its last action since the last crash, or, when it
+    has not acted since, the domain it was started in (by its last spawn since the crash, or its starting domain
+    for context `0` when no spawn of it came since). -/
+def Execution.CurrentDomain (y : Execution) (c : Ctx) (d : Nat) : Prop :=
+  y.LastDomain c d ∨ ((∀ i, y.ActsIn c i → ∃ k, i < k ∧ y.event k = some .crash) ∧
+    ((∃ i c0, y.event i = some (.spawn c0 c d) ∧ (∀ k, i < k → y.event k ≠ some .crash) ∧
+        ∀ j c1 d', i < j → y.event j ≠ some (.spawn c1 c d')) ∨
+      (c = 0 ∧ (∀ i c0 d', y.event i = some (.spawn c0 c d') → ∃ k, i < k ∧ y.event k = some .crash) ∧
+        y.domain0 c = d)))
 
 /-- The event ends a step of A: the tick of an instruction, or an event of the outside or of the hardware,
     each a step of its own; the effect and the touch of an instruction belong to the step its tick ends. -/
@@ -108,33 +124,33 @@ def BoundedFairChainB (E : Execution → Prop) (b : Nat) (xs : Nat → Execution
     ∃ m e, n ≤ m ∧ m < n + b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧ e.acts = true
 
 /-- Progress over the set of executions `E` with outside parties `outside`. Once a context of the program
-    has acted since the last crash, every execution in `E` it reaches without a crash and without having ended
+    is started since the last crash (as in A, whether or not it has acted yet), every execution in `E` it reaches without a crash and without having ended
     since, however the run went on, extends again, without a crash, to one in `E` in which the context advances
     with a synchronising event: no context is stuck for ever, so a deadlock is a violation. And on every infinite
-    fair chain of executions in `E`, a context that acted since the last crash and has not ended advances
+    fair chain of executions in `E`, a context started since the last crash that has not ended advances
     again, unless the machine crashes or the context can never act again (it waits for the outside). As in A,
     where a crash leaves only context `0` started, progress is owed per start. -/
 def ProgressesB (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
-  (∀ x, E x → ∀ c, outside c = false → x.ActedThisStart c → ∀ y, E y → x.Extends y →
+  (∀ x, E x → ∀ c, outside c = false → x.StartedThisStart c → ∀ y, E y → x.Extends y →
     (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c →
     ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
-  ∀ xs, ChainB E xs → FairChainB E xs → ∀ n c, outside c = false → (xs n).ActedThisStart c → (xs n).NotEnded c →
+  ∀ xs, ChainB E xs → FairChainB E xs → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
     ∃ m, n ≤ m ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨ chainEvent xs m = some .crash ∨
       ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
 
 /-- Availability in B, counted in steps of A (`Ev.endsStep`: an instruction is one step, as are the events of
-    the outside and the hardware). Once a context of the program acted since the last crash and is, at its last
-    action, in a domain with share `n`, every execution in `E` it reaches without a crash and without having
+    the outside and the hardware). Once a context of the program is started since the last crash and is in a
+    domain with share `n` (at its last action, or where it was started when it has not acted yet), every execution in `E` it reaches without a crash and without having
     ended since extends again, without a crash and by at most `n` steps, to one in `E` in which the context
     advances with a synchronising event. And on every infinite chain of executions in `E` fair with bound `b`,
     such a context advances within `n * b` steps, unless the machine crashes or the context cannot act. -/
 def SharesKeptB (E : Execution → Prop) (outside : Ctx → Bool) (share : Nat → Option Nat) : Prop :=
-  (∀ x, E x → ∀ c d n, outside c = false → share d = some n → x.ActedThisStart c →
-    ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.LastDomain c d →
+  (∀ x, E x → ∀ c d n, outside c = false → share d = some n → x.StartedThisStart c →
+    ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.CurrentDomain c d →
     ∃ z, E z ∧ y.Extends z ∧ z.stepsIn outside y.size z.size ≤ n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
   ∀ b xs, ChainB E xs → BoundedFairChainB E b xs → ∀ k c d n, outside c = false → share d = some n →
-    (xs k).LastDomain c d → (xs k).NotEnded c →
+    (xs k).CurrentDomain c d → (xs k).NotEnded c →
     ∃ m, k ≤ m ∧ chainSteps xs outside k m < n * b ∧
       ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨
       chainEvent xs m = some .crash ∨ ¬ EnabledB E (xs m) c)

@@ -188,7 +188,7 @@ theorem lockExclusive_of_noAcquire {run : Run} (h : ∀ (k : Nat) c l r, run[k]?
 
 /-- Without a declared protocol every run keeps its protocols. -/
 theorem protocolsKept_none {run : Run} : Gabbro.Core.Axiomatic.ProtocolsKept (fun _ => none) run := by
-  intro _ _ _ h
+  intro _ _ h
   cases h
 
 /-- The step is a crash. -/

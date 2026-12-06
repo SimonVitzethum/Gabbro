@@ -138,9 +138,10 @@ theorem runAskProvenance_cryptohygiene : CryptoHygiene runAskProvenance := by
   · intro i c key dest hwr
     rcases runAskProvenance_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runAskProvenance_erasure : Erasure runAskProvenance := by
-  intro i c d' hsw hdom n base size gen label kind purpose hcr hlab hhb
-  rcases runAskProvenance_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+theorem runAskProvenance_erasure : Erasure runAskProvenance (fun _ => false) := by
+  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  all_goals
+    rcases runAskProvenance_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_budgetsmet : BudgetsMet runAskProvenance (fun _ => none) := by
   intro d b hb
@@ -149,8 +150,8 @@ theorem runAskProvenance_budgetsmet : BudgetsMet runAskProvenance (fun _ => none
 
 /-- Answer provenance is independent: some run breaks it and satisfies all other guarantees. -/
 theorem askprovenance_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true))[10]! := by
+    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[10]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
@@ -182,7 +183,7 @@ theorem askprovenance_independent_core :
       exact runAskProvenance_nodownflow
     · show CryptoHygiene runAskProvenance
       exact runAskProvenance_cryptohygiene
-    · show Erasure runAskProvenance
+    · show Erasure runAskProvenance (fun _ => false)
       exact runAskProvenance_erasure
     · show BudgetsMet runAskProvenance (fun _ => none)
       exact runAskProvenance_budgetsmet
@@ -197,9 +198,10 @@ theorem askprovenance_independent_core :
     exact runAskProvenance_not_askprovenance
 
 theorem askprovenance_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[10]! :=
-  ⟨runAskProvenance, some 0, fun _ => none, fun _ => true, askprovenance_independent_core⟩
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+      (outside : Gabbro.Core.Ref.Ctx → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[10]! :=
+  ⟨runAskProvenance, some 0, fun _ => none, fun _ => true, fun _ => false, askprovenance_independent_core⟩
 
 end Gabbro.Core.Axiomatic

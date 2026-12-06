@@ -10,9 +10,7 @@ namespace Gabbro.Core.Ref
 /-- Order obligations are refuted by requiring a point nobody marked. -/
 theorem required_refutable : ∃ init run, ¬ Required init run := by
   refine ⟨State.empty (fun _ => 0), [.require 0 5], ?_⟩
-  apply notAllSteps_of_notAt
-  intro h
-  cases h
+  exact fun h => notAllSteps_of_notAt _ _ (fun h' => by cases h') h.1
 
 /-- The requirement counterexample violates exactly that guarantee: every other step property holds
     vacuously for a requirement. -/
@@ -25,9 +23,7 @@ theorem required_independent (d : Nat) :
   let step : Step := .require 0 5
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · apply notAllSteps_of_notAt
-    intro h
-    cases h
+  · exact fun h => notAllSteps_of_notAt _ _ (fun h' => by cases h') h.1
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)

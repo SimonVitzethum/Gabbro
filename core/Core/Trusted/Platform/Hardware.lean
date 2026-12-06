@@ -53,7 +53,8 @@ structure Hw where
   /-- The domains that are time-partitioned: their clock shows their own elapsed time, and no other domain
       delays them, so an observer sees their events at times that depend on their own durations only. -/
   isolated : Nat → Bool
-  /-- The hash function the hardware computes (`hash` instruction). -/
+  /-- The hash function the hardware computes (`hash` instruction). No row constrains it: that its value
+      reveals nothing further of its operands is the cryptographic hardness the goal assumes of it. -/
   hash : Nat → Nat → Nat
   /-- The outside parties the hardware confines to the cells they hold. -/
   confined : Ctx → Bool

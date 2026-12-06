@@ -46,7 +46,7 @@ theorem toCellKind_key {k : Kind} {e : Bool} (h : toCellKind k e = .key) : k = .
 theorem created_kind {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {base : Loc} {cell : Cell}
     (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) {n size o lb : Nat} {k : CellKind} {p : Nat}
     (hcr : (readX dom dR run).Created n base size cell.gen o lb k p) : k = toCellKind cell.kind cell.exec := by
-  obtain ⟨n', c', o', du', hn', he'⟩ := cells_created_kind dom run τ hτ base cell hc
+  obtain ⟨n', c', du', hn', he'⟩ := cells_created_kind dom run τ hτ base cell hc
   obtain ⟨c'', du'', ly'', he⟩ := hcr
   by_cases hnn : n = n'
   · subst hnn
@@ -128,13 +128,13 @@ theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   obtain ⟨_, cell', hcell', _, hgen⟩ := usable_of_use hR hr hu
   rw [hcell] at hcell'
   cases hcell'
-  obtain ⟨n', c', o', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) key.loc cell hcell
+  obtain ⟨n', c', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) key.loc cell hcell
   rw [hkind] at he'
-  refine ⟨n', cell.size, o', cell.label, c', du', cell.layout, ?_⟩
+  refine ⟨n', cell.size, cell.owner, cell.label, c', du', cell.layout, ?_⟩
   show (readRun (State.empty dom dR) [] run)[n']? = _
   rw [he']
-  show some (Ev.alloc c' key.loc cell.size cell.gen o' cell.label .key cell.purpose du' cell.layout) =
-    some (Ev.alloc c' key.loc cell.size key.gen o' cell.label .key cell.purpose du' cell.layout)
+  show some (Ev.alloc c' key.loc cell.size cell.gen cell.owner cell.label .key cell.purpose du' cell.layout) =
+    some (Ev.alloc c' key.loc cell.size key.gen cell.owner cell.label .key cell.purpose du' cell.layout)
   rw [hgen]
 
 /-- The reading of a run of A keeps cryptographic hygiene. -/
@@ -178,9 +178,9 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         subst hnl hv
         obtain ⟨⟨ncell, hnc, hnk, hpos⟩, hnotseen⟩ := hnon nl0 rfl
         refine ⟨?_, fun j c' key'' nonce'' purpose' algo'' d' hne hej hkb nl' hn'' => ?_⟩
-        · obtain ⟨n', c'', o', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
+        · obtain ⟨n', c'', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
           rw [hnk] at he'
-          exact ⟨n', ncell.size, o', ncell.label, ncell.purpose, nl0, ncell.gen, ⟨c'', du', ncell.layout, he'⟩,
+          exact ⟨n', ncell.size, ncell.owner, ncell.label, ncell.purpose, nl0, ncell.gen, ⟨c'', du', ncell.layout, he'⟩,
             Nat.le_refl _, Nat.lt_add_of_pos_right hpos⟩
         · obtain ⟨K, NJ, AJ, hrj, hK, hNJ, _⟩ := run_crypto_of hej
           have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hrj).1
@@ -221,8 +221,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     · obtain ⟨n, size, owner, label, hc⟩ := key_created hR hr rfl hcell hkind
       rw [← hkey]
       exact ⟨n, size, owner, label, cell.purpose, hc⟩
-    · obtain ⟨n', c'', o', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) dest dcell hdc
-      refine ⟨dest, dcell.size, dcell.gen, o', dcell.label, toCellKind dcell.kind dcell.exec, dcell.purpose, n',
+    · obtain ⟨n', c'', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) dest dcell hdc
+      refine ⟨dest, dcell.size, dcell.gen, dcell.owner, dcell.label, toCellKind dcell.kind dcell.exec, dcell.purpose, n',
         ⟨c'', du', dcell.layout, he'⟩, Nat.le_refl _, Nat.lt_add_of_pos_right hpos, ?_⟩
       -- the wrapping context holds a handle of the cell
       obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hil) c dcap hdU.1

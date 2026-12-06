@@ -19,16 +19,16 @@ public import Core.Trusted.Platform.S.Prob
 
 namespace Gabbro.Core.S
 
-/-- Device effects follow the sites of the program: every effect the program text declares (`sites`, read by
-    the trusted base from the text) has a system call in the code marked as its site, and every system call the
-    code makes is one the host contract classifies (an input, an output, a mapping of memory, the start or the
-    exit of a thread) or is marked as one of these sites. -/
+/-- Effects on S reach the outside only through the host contract: every system call the code makes is one the
+    contract classifies (an input, an output, a mapping of memory, the start or the exit of a thread), so the
+    code has no effect on a device or the host that the program text does not name through its channels,
+    questions and mappings. That every effect of the program comes from a site of its text, and every site
+    acts as it names, is stated over A (`EffectsFaithful`) and carried to S by `Goal.SRealises`, which makes
+    each context of S realise the operations of A in order. -/
 def EffectsFaithful (img : SImage) (os : Os) (hw : SHw) : Prop :=
-  (∀ site, site < img.decl.sites → ∃ rip, img.code rip = some .syscall ∧ img.ann rip = some (.effect site)) ∧
   ∀ tr, Runs img os hw tr → ∀ (i : Nat) (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) →
     (img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨ (img.io.maps n args r).isSome ∨
-    (os.spawn n args).isSome ∨ os.exits n = true ∨
-    ∃ t site, s.threads k = some t ∧ img.ann t.rip = some (.effect site) ∧ site < img.decl.sites
+    (os.spawn n args).isSome ∨ os.exits n = true
 
 /-- The words (eight bytes) the faults of a trace hit, each counted once: A and B count a fault per word. -/
 def faultsIn (tr : STrace) : Nat :=
@@ -74,8 +74,11 @@ def detection (img : SImage) (tr : STrace) (c p : Nat) : Option Nat :=
 
 /-- Faults are masked on S: with the declared bound `k` and detection point `p`, every run with at most `k`
     faults has a fault-free run in which every context sent and received at least what it did, in order, up
-    to the point at which it detected a fault after one came. -/
+    to the point at which it detected a fault after one came; and, as in A and B, no fault-free run marks the
+    detection point, so it detects faults only. -/
 def FaultsMasked (img : SImage) (os : Os) (hw : SHw) : Prop :=
+  (∀ k pt, img.decl.faults = some (k, some pt) → ∀ tr, Runs img os hw tr → faultsIn tr = 0 →
+    ∀ i, tr.op img i ≠ some (.mark pt)) ∧
   ∀ k p, img.decl.faults = some (k, p) → ∀ tr, Runs img os hw tr → faultsIn tr ≤ k →
     ∃ tr', Runs img os hw tr' ∧ faultsIn tr' = 0 ∧ ∀ c,
       (match p with
@@ -143,10 +146,11 @@ noncomputable def endViewS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv :
         else none
     | _ => none
 
-/-- Thread `t` advances at step `i` of a trace: a system call of it, or an instruction of it that realises a
-    synchronising operation of the language. -/
-def AdvancesAt (img : SImage) (tr : STrace) (i t : Nat) : Prop :=
-  (∃ s n args r ps, tr[i]? = some (s, SEv.call t n args r ps)) ∨
+/-- Thread `t` advances at step `i` of a trace: a system call of it that reaches the outside or starts or ends a
+    thread (as `Advances`), or an instruction of it that realises a synchronising operation of the language. -/
+def AdvancesAt (img : SImage) (os : Os) (tr : STrace) (i t : Nat) : Prop :=
+  (∃ s n args r ps, tr[i]? = some (s, SEv.call t n args r ps) ∧ ((img.io.output n args).isSome ∨
+    (img.io.input n args).isSome ∨ (os.spawn n args).isSome ∨ os.exits n = true)) ∨
   ∃ o, tr.thread i = some t ∧ tr.op img i = some o ∧ o.synchronizes = true
 
 /-- At the end of the traces, thread `t` of program `k` waits at an input on a linked channel whose peer program
@@ -172,6 +176,6 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
-        ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (trs' k) i t)
+        ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (oss k) (trs' k) i t)
 
 end Gabbro.Core.S

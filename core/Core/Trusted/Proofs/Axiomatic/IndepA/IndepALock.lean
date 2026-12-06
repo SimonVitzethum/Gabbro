@@ -157,10 +157,11 @@ theorem runLockDiscipline_cryptohygiene : CryptoHygiene runLockDiscipline := by
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hwr
     cases heq
 
-theorem runLockDiscipline_erasure : Erasure runLockDiscipline := by
-  intro i c d' hsw hdom n base size gen label kind purpose hcr hlab hhb
-  obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hsw
-  cases heq
+theorem runLockDiscipline_erasure : Erasure runLockDiscipline (fun _ => false) := by
+  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  all_goals
+    obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hsw
+    cases heq
 
 theorem runLockDiscipline_budgetsmet : BudgetsMet runLockDiscipline (fun _ => none) := by
   intro d b hb
@@ -169,8 +170,8 @@ theorem runLockDiscipline_budgetsmet : BudgetsMet runLockDiscipline (fun _ => no
 
 /-- Lock discipline is independent: some run breaks it and satisfies all other guarantees. -/
 theorem lockdiscipline_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true))[9]! := by
+    (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[9]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
@@ -202,7 +203,7 @@ theorem lockdiscipline_independent_core :
       exact runLockDiscipline_nodownflow
     · show CryptoHygiene runLockDiscipline
       exact runLockDiscipline_cryptohygiene
-    · show Erasure runLockDiscipline
+    · show Erasure runLockDiscipline (fun _ => false)
       exact runLockDiscipline_erasure
     · show BudgetsMet runLockDiscipline (fun _ => none)
       exact runLockDiscipline_budgetsmet
@@ -217,9 +218,10 @@ theorem lockdiscipline_independent_core :
     exact runLockDiscipline_not_lockdiscipline
 
 theorem lockdiscipline_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[9]! :=
-  ⟨runLockDiscipline, some 0, fun _ => none, fun _ => true, lockdiscipline_independent_core⟩
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+      (outside : Gabbro.Core.Ref.Ctx → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[9]! :=
+  ⟨runLockDiscipline, some 0, fun _ => none, fun _ => true, fun _ => false, lockdiscipline_independent_core⟩
 
 end Gabbro.Core.Axiomatic

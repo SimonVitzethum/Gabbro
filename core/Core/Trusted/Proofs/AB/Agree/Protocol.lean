@@ -3,9 +3,8 @@ module
 public import Core.Trusted.Proofs.AB.Agree.Hold
 
 /-
-  A and B agree on protocols: the events B lists for a context, in program order, are the events of the
-  reading of the context's steps, in the order of the run, so the questions it sends on a channel are the
-  questions A finds the context sending there.
+  Tools for the agreement of A and B on protocols: the sends on a channel and the crashes that B lists in
+  happens-before are the readings of the steps of A that send there or crash, in the order of the run.
 -/
 
 @[expose] public section
@@ -101,146 +100,38 @@ theorem filterMap_congr_mem {α β : Type} {f g : α → Option β} :
     rw [List.filterMap_cons, List.filterMap_cons, h a (List.mem_cons.mpr (Or.inl rfl)),
       ih fun x hx => h x (List.mem_cons.mpr (Or.inr hx))]
 
-def Ev.isCrash : Ev → Bool
-  | .crash => true
+/-- Whether the event at `i` is a send on channel `ch` or a crash. -/
+def chanMember (x : Execution) (ch : Nat) (i : Nat) : Bool :=
+  match x.event i with
+  | some (.send _ _ ch' _ _) => Nat.beq ch' ch
+  | some .crash => true
   | _ => false
 
-/-- Whether the event at `i` is one B lists for context `c`: of `c`, no crash and no timing event. -/
-def threadMember (x : Execution) (c : Ctx) (i : Nat) : Bool :=
-  match x.event i with
-  | some e => Nat.beq e.ctx c && !e.ofHw && !e.timing
-  | none => false
-
-theorem threadMember_iff {x : Execution} {c : Ctx} {i : Nat} :
-    threadMember x c i = true ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false := by
-  unfold threadMember
+theorem chanMember_iff {x : Execution} {ch i : Nat} :
+    chanMember x ch i = true ↔ ∃ e, x.event i = some e ∧ ((∃ c m r a, e = .send c m ch r a) ∨ e = .crash) := by
+  unfold chanMember
   cases h : x.event i with
-  | none =>
-    constructor
-    · intro h'
-      cases h'
-    · rintro ⟨e, he, _⟩
-      cases he
+  | none => exact ⟨fun h' => (by cases h'), fun ⟨_, he, _⟩ => (by cases he)⟩
   | some e =>
-    constructor
-    · intro h'
-      rw [Bool.and_eq_true, Bool.and_eq_true] at h'
-      obtain ⟨⟨h1, h2⟩, h3⟩ := h'
-      refine ⟨e, rfl, Nat.eq_of_beq_eq_true h1, ?_, ?_⟩
-      · cases hh : e.ofHw with
-        | false => rfl
-        | true => rw [hh] at h2; cases h2
-      · cases ht : e.timing with
-        | false => rfl
-        | true => rw [ht] at h3; cases h3
-    · rintro ⟨e', he', hctx, hnh, ht⟩
-      injection he' with he''
-      subst he''
-      show (Nat.beq e.ctx c && !e.ofHw && !e.timing) = true
-      rw [hctx, Nat.beq_refl, ht, hnh]
-      rfl
-
-/-- Whether the event at `i` is a crash. -/
-def isCrashAt (x : Execution) (i : Nat) : Bool :=
-  match x.event i with
-  | some e => e.isCrash
-  | none => false
-
-theorem isCrashAt_iff {x : Execution} {i : Nat} : isCrashAt x i = true ↔ x.event i = some .crash := by
-  unfold isCrashAt
-  cases h : x.event i with
-  | none => exact ⟨fun h' => (by cases h'), fun h' => (by cases h')⟩
-  | some e =>
-    constructor
-    · intro h'
-      cases e <;> first | rfl | cases h'
-    · intro h'
-      injection h' with h''
-      subst h''
-      rfl
-
-theorem threadMemberC_iff {x : Execution} {c : Ctx} {i : Nat} :
-    (threadMember x c i || isCrashAt x i) = true ↔
-      ∃ e, x.event i = some e ∧ ((e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) ∨ e = .crash) := by
-  rw [Bool.or_eq_true, threadMember_iff, isCrashAt_iff]
-  constructor
-  · rintro (⟨e, he, h⟩ | h)
-    · exact ⟨e, he, Or.inl h⟩
-    · exact ⟨_, h, Or.inr rfl⟩
-  · rintro ⟨e, he, h | h⟩
-    · exact Or.inl ⟨e, he, h⟩
-    · subst h
-      exact Or.inr he
-
-/-- The messages each context of the reading of a run of A sends on a channel with a declared protocol walk
-    it in every start, when they do in A. -/
-theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    {protocol : Nat → Option (List (Nat × Nat × Nat))} (hR : RunOk decl hw dom dR run)
-    (h : Gabbro.Core.Axiomatic.ProtocolsKept protocol run) : (readX dom dR run).ProtocolsKept protocol := by
-  intro c ch ts es hp ⟨is, hpw, hmem, hmap⟩
-  have hA := h c ch ts hp
-  suffices hs : sentOnEvs ch es = sentOn c ch run by
-    rw [hs]
-    exact hA
-  have his : is = (List.range run.length).filter
-      (fun i => threadMember (readX dom dR run) c i || isCrashAt (readX dom dR run) i) := by
-    refine sorted_eq _ _ (hpw.imp fun hb => hR.hb _ _ hb) (List.pairwise_lt_range.filter _) (fun x => ?_)
-    rw [hmem, List.mem_filter, List.mem_range]
-    constructor
-    · intro hx
-      obtain ⟨e, he, _⟩ := id hx
-      exact ⟨(reading_at (he : (readRun (State.empty dom dR) [] run)[x]? = _)).1, threadMemberC_iff.mpr hx⟩
-    · intro ⟨_, hq⟩
-      exact threadMemberC_iff.mp hq
-  unfold sentOnEvs sentOn
-  rw [filterMap_of_map_some is es hmap, his, List.filterMap_filter]
-  rw [filterMap_eq_range _ run]
-  refine filterMap_congr_mem _ fun i hi => ?_
-  have hil : i < run.length := List.mem_range.mp hi
-  rw [List.getElem?_eq_getElem hil]
-  cases hr' : run[i] with
-  | send c' m ch' rr a =>
-    have hev := readX_at (dR := dR) (dom := dom) hil hr'
-    have hnc : isCrashAt (readX dom dR run) i = false := by
-      cases hq : isCrashAt (readX dom dR run) i with
-      | false => rfl
-      | true =>
-        rw [isCrashAt_iff, hev] at hq
-        cases hq
-    by_cases hc : c' = c
-    · have hq : (threadMember (readX dom dR run) c i || isCrashAt (readX dom dR run) i) = true :=
-        threadMemberC_iff.mpr ⟨_, hev, Or.inl ⟨hc, rfl, rfl⟩⟩
-      rw [if_pos hq, hev]
-      show (if ch' = ch then some (some (toMessage m).qid) else none) =
-        (if c' = c ∧ ch' = ch then some (some m.qid) else none)
-      by_cases hch : ch' = ch
-      · rw [if_pos hch, if_pos ⟨hc, hch⟩]
-        rfl
-      · rw [if_neg hch, if_neg fun h' => hch h'.2]
-    · have hq : (threadMember (readX dom dR run) c i || isCrashAt (readX dom dR run) i) = false := by
-        cases hq' : (threadMember (readX dom dR run) c i || isCrashAt (readX dom dR run) i) with
-        | false => rfl
-        | true =>
-          obtain ⟨e, he, hor⟩ := threadMemberC_iff.mp hq'
-          rw [hev] at he
-          cases he
-          rcases hor with ⟨hctx, _⟩ | hcr
-          · exact absurd hctx hc
-          · cases hcr
-      rw [if_neg (by rw [hq]; exact Bool.false_ne_true)]
-      show none = (if c' = c ∧ ch' = ch then some (some m.qid) else none)
-      rw [if_neg fun h' => hc h'.1]
-  | crash =>
-    have hev := readX_at (dR := dR) (dom := dom) hil hr'
-    have hq : (threadMember (readX dom dR run) c i || isCrashAt (readX dom dR run) i) = true :=
-      threadMemberC_iff.mpr ⟨_, hev, Or.inr rfl⟩
-    rw [if_pos hq, hev]
-    rfl
-  | _ =>
-    have hev := readX_at (dR := dR) (dom := dom) hil hr'
-    split
-    · rw [hev]
-      rfl
-    · rfl
+    cases e with
+    | send c m ch' r a =>
+      constructor
+      · intro h'
+        exact ⟨_, rfl, Or.inl ⟨c, m, r, a, by rw [Nat.eq_of_beq_eq_true h']⟩⟩
+      · rintro ⟨e, he, ⟨c', m', r', a', he'⟩ | he'⟩
+        · injection he with he
+          subst he
+          injection he' with _ _ hch
+          rw [hch]
+          exact Nat.beq_refl ch
+        · injection he with he
+          subst he
+          cases he'
+    | crash => exact ⟨fun _ => ⟨_, rfl, Or.inr rfl⟩, fun _ => rfl⟩
+    | _ =>
+      constructor
+      · intro h'
+        cases h'
+      · rintro ⟨e, he, ⟨c', m', r', a', he'⟩ | he'⟩ <;> (injection he with he; subst he; cases he')
 
 end Gabbro.Core.AB

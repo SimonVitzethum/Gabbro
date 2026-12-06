@@ -51,7 +51,7 @@ theorem faultsMasked_refutable : ¬ FaultsMasked (fun x => x = faultOnly) 1 none
       change [Ev.fault 0 1][i + 1]? = some _ at hi
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
       cases hi
-  obtain ⟨y, hy, hnf, _⟩ := h faultOnly rfl hk
+  obtain ⟨y, hy, hnf, _⟩ := h.2 faultOnly rfl hk
   subst hy
   exact hnf 0 0 1 List.getElem?_cons_zero
 

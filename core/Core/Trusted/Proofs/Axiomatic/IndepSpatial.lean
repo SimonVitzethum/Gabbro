@@ -224,7 +224,7 @@ theorem xSpatial_controlFlow :
 
 /-- The spatial run keeps hygiene, erasure, take-back order and budgets. -/
 theorem xSpatial_rest :
-    CryptoHygiene xSpatial ∧ Erasure xSpatial ∧ BudgetsMet xSpatial (fun _ => some 8) := by
+    CryptoHygiene xSpatial ∧ Erasure xSpatial (fun _ => false) ∧ BudgetsMet xSpatial (fun _ => some 8) := by
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi n size owner label purpose hc
@@ -239,9 +239,10 @@ theorem xSpatial_rest :
     · intro i c key dest hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    have hc := xSpatial_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      have hc := xSpatial_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 8
       (by intro e he
           rcases xSpatial_mem_cases he with rfl | rfl <;> exact le_rfl)
@@ -268,8 +269,8 @@ theorem xSpatial_viol : ¬ Spatial xSpatial := by
 
 /-- Spatial safety is independent: the spatial run satisfies every other guarantee. -/
 theorem spatial_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true))[1]! := by
+    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[1]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
@@ -288,7 +289,7 @@ theorem spatial_independent_core :
     · show ConstTime xSpatial (some 0); exact xSpatial_controlFlow.2.2.1
     · show NoDownFlow xSpatial; exact xSpatial_controlFlow.2.2.2
     · show CryptoHygiene xSpatial; exact xSpatial_rest.1
-    · show Erasure xSpatial; exact xSpatial_rest.2.1
+    · show Erasure xSpatial (fun _ => false); exact xSpatial_rest.2.1
     · show BudgetsMet xSpatial (fun _ => some 8); exact xSpatial_rest.2.2
     · show Required xSpatial; exact required_ofList _ _ rfl
     · show CrashConsistent xSpatial (fun _ => true); exact crash_ofList _ _ rfl
@@ -296,9 +297,9 @@ theorem spatial_independent_core :
     · show ReadsFromReal xSpatial; exact readsFromReal_ofList _ _ rfl
   · show ¬ Spatial xSpatial; exact xSpatial_viol
 
-theorem spatial_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[1]! :=
-  ⟨xSpatial, some 0, fun _ => some 8, fun _ => true, spatial_independent_core⟩
+theorem spatial_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[1]! :=
+  ⟨xSpatial, some 0, fun _ => some 8, fun _ => true, fun _ => false, spatial_independent_core⟩
 
 end Gabbro.Core.Axiomatic

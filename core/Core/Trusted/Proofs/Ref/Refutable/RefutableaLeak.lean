@@ -69,7 +69,8 @@ theorem LeakFree_independent :
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
   · exact budgetsMet_none
-  · exact allSteps_double_of init allocStep endStep trivial trivial
+  · refine ⟨?_, requiredOrdered_of_all rfl⟩
+    exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact boundsMet_trivial

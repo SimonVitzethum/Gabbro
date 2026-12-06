@@ -170,7 +170,7 @@ theorem xShB_controlFlow :
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The unheld share run keeps cryptographic hygiene, secrets and budgets. -/
-theorem xShB_rest : CryptoHygiene xShB ∧ Erasure xShB ∧ BudgetsMet xShB (fun _ => some 0) := by
+theorem xShB_rest : CryptoHygiene xShB ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, Erasure xShB o) ∧ BudgetsMet xShB (fun _ => some 0) := by
   refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
   · intro i h e a d hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -178,15 +178,16 @@ theorem xShB_rest : CryptoHygiene xShB ∧ Erasure xShB ∧ BudgetsMet xShB (fun
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro o
+    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;>
+      rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xShB_mem_cases he with rfl | rfl <;> exact le_rfl)
       (by show (0:ℕ) ≤ 0; omega)
 
-theorem xShB_guarantees : ∀ j, j < guaranteeCount →
-    (GuaranteeList xShB (some 0) (fun _ => some 0) (fun _ => true))[j]! := by
+theorem xShB_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
+    (GuaranteeList xShB (some 0) (fun _ => some 0) (fun _ => true) o)[j]! := by
   intro j hj
   have hj' : j < 20 := hj
   interval_cases j
@@ -204,7 +205,7 @@ theorem xShB_guarantees : ∀ j, j < guaranteeCount →
   · exact xShB_controlFlow.2.2.1
   · exact xShB_controlFlow.2.2.2
   · exact xShB_rest.1
-  · exact xShB_rest.2.1
+  · exact xShB_rest.2.1 o
   · exact xShB_rest.2.2
   · exact required_ofList _ _ rfl
   · exact crash_ofList _ _ rfl
@@ -366,7 +367,7 @@ theorem xGr_controlFlow :
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The grant run keeps cryptographic hygiene, secrets and budgets. -/
-theorem xGr_rest : CryptoHygiene xGr ∧ Erasure xGr ∧ BudgetsMet xGr (fun _ => some 0) := by
+theorem xGr_rest : CryptoHygiene xGr ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, Erasure xGr o) ∧ BudgetsMet xGr (fun _ => some 0) := by
   refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
   · intro i h e a d hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -374,15 +375,16 @@ theorem xGr_rest : CryptoHygiene xGr ∧ Erasure xGr ∧ BudgetsMet xGr (fun _ =
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro o
+    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;>
+      rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xGr_mem_cases he with rfl | rfl <;> exact le_rfl)
       (by show (0:ℕ) ≤ 0; omega)
 
-theorem xGr_guarantees : ∀ j, j < guaranteeCount →
-    (GuaranteeList xGr (some 0) (fun _ => some 0) (fun _ => true))[j]! := by
+theorem xGr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
+    (GuaranteeList xGr (some 0) (fun _ => some 0) (fun _ => true) o)[j]! := by
   intro j hj
   have hj' : j < 20 := hj
   interval_cases j
@@ -400,7 +402,7 @@ theorem xGr_guarantees : ∀ j, j < guaranteeCount →
   · exact xGr_controlFlow.2.2.1
   · exact xGr_controlFlow.2.2.2
   · exact xGr_rest.1
-  · exact xGr_rest.2.1
+  · exact xGr_rest.2.1 o
   · exact xGr_rest.2.2
   · exact required_ofList _ _ rfl
   · exact crash_ofList _ _ rfl
@@ -445,7 +447,7 @@ theorem indepGrant : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xGr PGran
     ¬ (bFullList xGr PGrant).getD 23 True := by
   refine ⟨bFull_of (fun j hj _ => xGr_guarantees j hj) extraGrant, fun h => ?_⟩
   have h' : OutsideCleared xGr (fun c => decide (c = 3)) (fun _ => 0) := h
-  have := h' 1 0 3 hGr (Or.inl ⟨none, rfl⟩) rfl 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
+  have := (h' 1 0 3 hGr (Or.inl ⟨none, rfl⟩) rfl).1 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
   exact absurd this (by decide)
 
 end Gabbro.Core.Axiomatic

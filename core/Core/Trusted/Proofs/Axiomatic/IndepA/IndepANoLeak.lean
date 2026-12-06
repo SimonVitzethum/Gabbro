@@ -188,9 +188,10 @@ theorem runNoLeak_cryptohygiene : CryptoHygiene runNoLeak := by
   · intro i c key dest hwr
     rcases runNoLeak_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runNoLeak_erasure : Erasure runNoLeak := by
-  intro i c d' hsw hdom n base size gen label kind purpose hcr hlab hhb
-  rcases runNoLeak_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+theorem runNoLeak_erasure : Erasure runNoLeak (fun _ => false) := by
+  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  all_goals
+    rcases runNoLeak_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_budgetsmet : BudgetsMet runNoLeak (fun _ => none) := by
   intro d b hb
@@ -199,8 +200,8 @@ theorem runNoLeak_budgetsmet : BudgetsMet runNoLeak (fun _ => none) := by
 
 /-- No-leak is independent: some run breaks it and satisfies all other guarantees. -/
 theorem noleak_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList runNoLeak (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList runNoLeak (some 0) (fun _ => none) (fun _ => true))[6]! := by
+    (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList runNoLeak (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList runNoLeak (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[6]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
@@ -232,7 +233,7 @@ theorem noleak_independent_core :
       exact runNoLeak_nodownflow
     · show CryptoHygiene runNoLeak
       exact runNoLeak_cryptohygiene
-    · show Erasure runNoLeak
+    · show Erasure runNoLeak (fun _ => false)
       exact runNoLeak_erasure
     · show BudgetsMet runNoLeak (fun _ => none)
       exact runNoLeak_budgetsmet
@@ -247,9 +248,10 @@ theorem noleak_independent_core :
     exact runNoLeak_not_noleak
 
 theorem noleak_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[6]! :=
-  ⟨runNoLeak, some 0, fun _ => none, fun _ => true, noleak_independent_core⟩
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+      (outside : Gabbro.Core.Ref.Ctx → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[6]! :=
+  ⟨runNoLeak, some 0, fun _ => none, fun _ => true, fun _ => false, noleak_independent_core⟩
 
 end Gabbro.Core.Axiomatic

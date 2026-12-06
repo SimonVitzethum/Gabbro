@@ -133,8 +133,8 @@ theorem xEr_temporal : Temporal xEr := by
       all_goals cases heq
     all_goals cases heq
 
-theorem xEr_guarantees : ∀ j, j < guaranteeCount →
-    (GuaranteeList xEr (some 0) (fun _ => none) (fun _ => true))[j]! := by
+theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
+    (GuaranteeList xEr (some 0) (fun _ => none) (fun _ => true) o)[j]! := by
   intro j hj
   have hj' : j < 20 := hj
   interval_cases j
@@ -189,9 +189,9 @@ theorem xEr_guarantees : ∀ j, j < guaranteeCount →
       rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
         first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
     all_goals rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · show Erasure xEr
-    intro i c d' hi
-    rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · show Erasure xEr o
+    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;>
+      rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show BudgetsMet xEr (fun _ => none)
     intro d b hb
     cases hb

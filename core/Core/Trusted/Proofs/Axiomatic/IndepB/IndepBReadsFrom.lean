@@ -227,11 +227,12 @@ theorem xRf_controlFlow :
 
 /-- The reads-from run keeps secrets, take-back order and budgets. -/
 theorem xRf_rest :
-    Erasure xRf ∧ BudgetsMet xRf (fun _ => some 0) := by
+    Erasure xRf (fun _ => false) ∧ BudgetsMet xRf (fun _ => some 0) := by
   refine ⟨?_, ?_⟩
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    have hc := xRf_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      have hc := xRf_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 0
       (by intro e he
           rcases xRf_mem_cases he with rfl | rfl <;> exact le_rfl)
@@ -266,8 +267,8 @@ theorem xRf_viol : ¬ ReadsFromReal xRf := by
 
 /-- Real reads-from is independent: the reads-from run satisfies every other guarantee. -/
 theorem readsFrom_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 19 → (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true))[19]! := by
+    (∀ j, j < guaranteeCount → j ≠ 19 → (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[19]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
@@ -286,7 +287,7 @@ theorem readsFrom_independent_core :
     · show ConstTime xRf (some 0); exact xRf_controlFlow.2.2.1
     · show NoDownFlow xRf; exact xRf_controlFlow.2.2.2
     · show CryptoHygiene xRf; exact xRf_crypto
-    · show Erasure xRf; exact xRf_rest.1
+    · show Erasure xRf (fun _ => false); exact xRf_rest.1
     · show BudgetsMet xRf (fun _ => some 0); exact xRf_rest.2
     · show Required xRf; exact required_ofList _ _ rfl
     · show CrashConsistent xRf (fun _ => true); exact crash_ofList _ _ rfl
@@ -294,9 +295,9 @@ theorem readsFrom_independent_core :
     · exact (hne rfl).elim
   · show ¬ ReadsFromReal xRf; exact xRf_viol
 
-theorem readsFrom_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 19 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[19]! :=
-  ⟨xRf, some 0, fun _ => some 0, fun _ => true, readsFrom_independent_core⟩
+theorem readsFrom_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 19 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[19]! :=
+  ⟨xRf, some 0, fun _ => some 0, fun _ => true, fun _ => false, readsFrom_independent_core⟩
 
 end Gabbro.Core.Axiomatic

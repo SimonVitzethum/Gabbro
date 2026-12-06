@@ -349,10 +349,11 @@ theorem runRightsShrink_cryptohygiene : CryptoHygiene runRightsShrink := by
     rcases runRightsShrink_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runRightsShrink_erasure : Erasure runRightsShrink := by
-  intro i c d' hsw hdom n base size gen label kind purpose hcr hlab hhb
-  rcases runRightsShrink_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+theorem runRightsShrink_erasure : Erasure runRightsShrink (fun _ => false) := by
+  refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩
+  all_goals
+    rcases runRightsShrink_event i _ hsw with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRightsShrink_budgetsmet : BudgetsMet runRightsShrink (fun _ => none) := by
   intro d b hb
@@ -361,8 +362,8 @@ theorem runRightsShrink_budgetsmet : BudgetsMet runRightsShrink (fun _ => none) 
 
 /-- Rights shrinking is independent: some run breaks it and satisfies all other guarantees. -/
 theorem rightsshrink_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 8 → (GuaranteeList runRightsShrink (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList runRightsShrink (some 0) (fun _ => none) (fun _ => true))[8]! := by
+    (∀ j, j < guaranteeCount → j ≠ 8 → (GuaranteeList runRightsShrink (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList runRightsShrink (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[8]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
@@ -394,7 +395,7 @@ theorem rightsshrink_independent_core :
       exact runRightsShrink_nodownflow
     · show CryptoHygiene runRightsShrink
       exact runRightsShrink_cryptohygiene
-    · show Erasure runRightsShrink
+    · show Erasure runRightsShrink (fun _ => false)
       exact runRightsShrink_erasure
     · show BudgetsMet runRightsShrink (fun _ => none)
       exact runRightsShrink_budgetsmet
@@ -409,9 +410,10 @@ theorem rightsshrink_independent_core :
     exact runRightsShrink_not_rightsshrink
 
 theorem rightsshrink_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 8 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[8]! :=
-  ⟨runRightsShrink, some 0, fun _ => none, fun _ => true, rightsshrink_independent_core⟩
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+      (outside : Gabbro.Core.Ref.Ctx → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 8 → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[8]! :=
+  ⟨runRightsShrink, some 0, fun _ => none, fun _ => true, fun _ => false, rightsshrink_independent_core⟩
 
 end Gabbro.Core.Axiomatic

@@ -49,7 +49,7 @@ def bExtraList (x : Execution) (P : BParams) : List Prop :=
 
 /-- Every leg of B, as the goal lists them. -/
 def bFullList (x : Execution) (P : BParams) : List Prop :=
-  GuaranteeList x P.d P.budget P.recover ++ bExtraList x P
+  GuaranteeList x P.d P.budget P.recover P.outside ++ bExtraList x P
 
 /-- The number of legs of B. -/
 def bLegCount : Nat := 36
@@ -82,7 +82,7 @@ theorem releasesDeclared_all (x : Execution) : x.ReleasesDeclared (fun _ _ => tr
   rfl
 
 theorem protocolsKept_none (x : Execution) : x.ProtocolsKept (fun _ => none) := by
-  intro c ch ts es h
+  intro ch ts h
   cases h
 
 theorem reachKept_none (x : Execution) (outside : Ctx → Bool) : x.ReachKept (fun _ => none) outside := by

@@ -95,7 +95,7 @@ theorem secretRun_reads : ReadsFromRealRun (State.empty fun _ => 0) secretRun :=
 theorem secretRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) secretRun := by
   have hctx : ∀ r ∈ secretRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨⟨secretRun_memorySafe, ?_, secretRun_leakFree, secretRun_noDownFlow, secretRun_crypto, secretRun_erasure,
-      ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ?_, ?_, crashImages_of_noCrash (noCrash_of_all rfl),
+      ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl),
       ?_, boundsMet_trivial, secretRun_faithful, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       secretRun_typed, ?_, ?_, secretRun_stores, ?_, secretRun_reads⟩, ?_, protocolsKept_none, ?_⟩

@@ -98,7 +98,7 @@ theorem xBudget_temporal : Temporal xBudget := by
 
 /-- The budget run satisfies every guarantee but budgets. -/
 theorem xBudget_rest :
-    Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget ∧ Current xBudget ∧ NoLeak xBudget ∧ Confined xBudget ∧ RightsShrink xBudget ∧ LockDiscipline xBudget ∧ AskProvenance xBudget ∧ ConstTime xBudget (some 0) ∧ NoDownFlow xBudget ∧ CryptoHygiene xBudget ∧ Erasure xBudget := by
+    Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget ∧ Current xBudget ∧ NoLeak xBudget ∧ Confined xBudget ∧ RightsShrink xBudget ∧ LockDiscipline xBudget ∧ AskProvenance xBudget ∧ ConstTime xBudget (some 0) ∧ NoDownFlow xBudget ∧ CryptoHygiene xBudget ∧ Erasure xBudget (fun _ => false) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hi
     have hc := xBudget_cases i _ hi
@@ -180,10 +180,11 @@ theorem xBudget_rest :
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    have hc := xBudget_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      have hc := xBudget_cases i _ hi
+      rcases hc with ⟨_, heq⟩
+      cases heq
 
 /-- The budget run violates budgets: one charged unit exceeds the zero budget. -/
 theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
@@ -206,8 +207,8 @@ theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
 
 /-- Budgets are independent: the budget run satisfies every other guarantee. -/
 theorem budgetsMet_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true))[15]! := by
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[15]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
@@ -226,7 +227,7 @@ theorem budgetsMet_independent_core :
     · show ConstTime xBudget (some 0); exact xBudget_rest.2.2.2.2.2.2.2.2.2.1
     · show NoDownFlow xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.1
     · show CryptoHygiene xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.1
-    · show Erasure xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2
+    · show Erasure xBudget (fun _ => false); exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2.2
     · exact (hne rfl).elim
     · show Required xBudget; exact required_ofList _ _ rfl
     · show CrashConsistent xBudget (fun _ => true); exact crash_ofList _ _ rfl
@@ -234,10 +235,10 @@ theorem budgetsMet_independent_core :
     · show ReadsFromReal xBudget; exact readsFromReal_ofList _ _ rfl
   · show ¬ BudgetsMet xBudget (fun _ => some 0); exact xBudget_viol
 
-theorem budgetsMet_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[15]! :=
-  ⟨xBudget, some 0, fun _ => some 0, fun _ => true, budgetsMet_independent_core⟩
+theorem budgetsMet_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[15]! :=
+  ⟨xBudget, some 0, fun _ => some 0, fun _ => true, fun _ => false, budgetsMet_independent_core⟩
 
 /-- The ill-formed run: no events, but program order relates everything to everything. -/
 def xWfBad : Execution :=
@@ -251,7 +252,7 @@ theorem xWfBad_event (i : Nat) : xWfBad.event i = none := rfl
 theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧ RaceFree xWfBad ∧
     Current xWfBad ∧ NoLeak xWfBad ∧ Confined xWfBad ∧ RightsShrink xWfBad ∧
     LockDiscipline xWfBad ∧ AskProvenance xWfBad ∧ ConstTime xWfBad (some 0) ∧
-    NoDownFlow xWfBad ∧ CryptoHygiene xWfBad ∧ Erasure xWfBad ∧
+    NoDownFlow xWfBad ∧ CryptoHygiene xWfBad ∧ Erasure xWfBad (fun _ => false) ∧
     BudgetsMet xWfBad (fun _ => some 0) := by
   refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hi
@@ -321,9 +322,10 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     · intro i c key dest hi
       rw [xWfBad_event] at hi
       cases hi
-  · intro i c d' hi d hdom n base size gen label kind purpose hcr hlabel hlt
-    rw [xWfBad_event] at hi
-    cases hi
+  · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+    all_goals
+      rw [xWfBad_event] at hi
+      cases hi
   · intro d b hb is hnodup _ hall
     have hzero : (is.filterMap fun i => (xWfBad.event i).map Ev.duration).sum = 0 := by
       rw [List.sum_eq_zero_iff_forall_eq_nat]
@@ -342,8 +344,8 @@ theorem xWfBad_viol : ¬ xWfBad.WellFormed := by
 
 /-- Well-formedness is independent: the ill-formed run satisfies every other guarantee. -/
 theorem wellFormed_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true))[j]!) ∧
-    ¬ (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true))[0]! := by
+    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xWfBad (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[0]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
@@ -362,7 +364,7 @@ theorem wellFormed_independent_core :
     · show ConstTime xWfBad (some 0); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.1
     · show NoDownFlow xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.1
     · show CryptoHygiene xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.1
-    · show Erasure xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · show Erasure xWfBad (fun _ => false); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.1
     · show BudgetsMet xWfBad (fun _ => some 0); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2.2.2
     · show Required xWfBad
       intro i c p hi
@@ -380,9 +382,9 @@ theorem wellFormed_independent_core :
       exact readsFromReal_of_noRf fun _ _ hi => by rw [xWfBad_event] at hi; cases hi
   · show ¬ xWfBad.WellFormed; exact xWfBad_viol
 
-theorem wellFormed_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[0]! :=
-  ⟨xWfBad, some 0, fun _ => some 0, fun _ => true, wellFormed_independent_core⟩
+theorem wellFormed_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 0 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[0]! :=
+  ⟨xWfBad, some 0, fun _ => some 0, fun _ => true, fun _ => false, wellFormed_independent_core⟩
 
 end Gabbro.Core.Axiomatic
