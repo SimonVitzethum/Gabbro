@@ -107,17 +107,32 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       exact Or.inr (Or.inr ⟨v, ev_of_run hr⟩)
     | _ => exact hs.elim
 
+theorem run_writeBack_of {dom : Ctx → Domain} {run : Run} {k l : Nat}
+    (he : (readX dom run).event k = some (.writeBack l)) : run[k]? = some (.writeBack l) := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom) [] run)[k]? = _)
+  rw [List.getElem?_eq_getElem hk]
+  revert hs
+  generalize run[k] = st
+  intro hs
+  cases st <;> cases hs
+  rfl
+
 /-- A persist B reads is a persist of the same step of A, and back. -/
 theorem persists_iff {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
     (p l : Nat) : (readX dom run).Persists p l ↔ PersistsStep (State.empty dom) run p l := by
   constructor
-  · rintro ⟨c, h, he, hcov⟩
-    obtain ⟨via, hr, hv⟩ := run_persist_of he
-    subst hv
-    exact ⟨_, hr, (cover_iff hR hr rfl l).mpr hcov⟩
+  · rintro (⟨c, h, he, hcov⟩ | he)
+    · obtain ⟨via, hr, hv⟩ := run_persist_of he
+      subst hv
+      exact ⟨_, hr, (cover_iff hR hr rfl l).mpr hcov⟩
+    · exact ⟨_, run_writeBack_of he, rfl⟩
   · rintro ⟨r, hr, hp⟩
     cases r with
-    | persist c via => exact ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hp⟩
+    | persist c via => exact Or.inl ⟨c, toHandle via, ev_of_run hr, (cover_iff hR hr rfl l).mp hp⟩
+    | writeBack l' =>
+      have hl : l' = l := hp
+      subst hl
+      exact Or.inr (ev_of_run hr)
     | _ => exact hp.elim
 
 /-- A step of A sets a word exactly when B reads it as a zeroing or a fault of the word. -/

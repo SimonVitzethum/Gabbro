@@ -191,6 +191,26 @@ theorem visInv_point {s : State} {evs : List Ev} (r : Step) (hv : VisInv s evs) 
       · show (zeroesIn (evs ++ [Ev.fault l' v]) l (some (Ev.fault l' v)) || decide (l' = l)) = false
         rw [decide_eq_false hl]
         rfl
+  | writeBack l' =>
+    by_cases hl : l' = l
+    · subst hl
+      have hp : persistsIn (evs ++ [readStep s evs (.writeBack l')]) l' (some (readStep s evs (.writeBack l'))) =
+          true := by
+        show decide (l' = l') = true
+        exact decide_eq_true rfl
+      have hv' := snoc_visible_keep (e := readStep s evs (.writeBack l')) hcov (l := l') rfl rfl
+      rw [hv', snoc_persist hcov rfl hp rfl, valueIn_snoc (fun u h => visibleUpdate_lt h)]
+      refine ⟨hv.word l', ?_⟩
+      show (if l' = l' then s.word l' else s.durable l') = _
+      rw [if_pos rfl]
+      exact hv.word l'
+    · have hp : persistsIn (evs ++ [readStep s evs (.writeBack l')]) l (some (readStep s evs (.writeBack l'))) =
+          false := by
+        show decide (l' = l) = false
+        exact decide_eq_false hl
+      refine vis_keep hv hcov rfl ?_ rfl hp rfl
+      show (if l = l' then s.word l' else s.durable l) = s.durable l
+      rw [if_neg (fun h => hl h.symm)]
   | _ => exact vis_keep hv hcov rfl rfl rfl rfl rfl
 
 /-- A step of A keeps `VisInv`. -/

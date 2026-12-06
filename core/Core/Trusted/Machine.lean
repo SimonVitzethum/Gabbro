@@ -114,8 +114,8 @@ inductive Step where
   | require (c : Ctx) (p : Nat)
   /-- Make the current contents of the cell of `via` durable for the writes of the context. -/
   | persist (c : Ctx) (via : Cap)
-  /-- A crash: every cell falls back to its durable contents (machine A takes the persisted contents; the
-      write-back of dirty values a cache may do at any time is in the crash-consistency leg and in B), every lock is free, every context is back in the
+  /-- A crash: every cell falls back to its durable contents (the contents persisted, or written back by the
+      cache with `writeBack`), every lock is free, every context is back in the
       domain it started in, every question and answer is forgotten, and only context `0` counts as started:
       every other context runs again once it is spawned again (it ran once per start). -/
   | crash
@@ -142,6 +142,9 @@ inductive Step where
   /-- The outside sets the state of the timing cell `cell` it shares to `w`; the reference state does not
       change. -/
   | noise (cell w : Nat)
+  /-- The cache writes the word `l` back to durable memory by itself, at any time: its durable contents become
+      its current contents. -/
+  | writeBack (l : Loc)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
@@ -345,6 +348,8 @@ def Step.apply (s : State) : Step → State
   | .touch .. => s
   | .spec .. => s
   | .noise .. => s
+  | .writeBack l =>
+      { s with durable := upd s.durable l (s.word l), dirty := s.dirty.filter fun p => !decide (p.1 = l) }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

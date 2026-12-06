@@ -186,6 +186,7 @@ def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s :
       ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0
   | .crash => crashes = true
   | .fault _ _ => faults = true
+  | .writeBack _ => crashes = true
   | .alloc c base size _ _ _ dur layout _ => decl.outside c = true ∧ dur = 0 ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧

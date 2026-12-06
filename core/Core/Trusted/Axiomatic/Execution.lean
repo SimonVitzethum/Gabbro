@@ -153,9 +153,10 @@ def Execution.Faults (x : Execution) (u l v : Nat) : Prop := x.event u = some (.
 /-- Event `u` updates the word `l`: a write, a zeroing or a fault. -/
 def Execution.Updates (x : Execution) (u l : Nat) : Prop := x.WritesAt u l ∨ x.Zeroes u l ∨ ∃ v, x.Faults u l v
 
-/-- Event `p` makes the current contents of the word `l` durable: a persist of a cell that covers `l`. -/
+/-- Event `p` makes the current contents of the word `l` durable: a persist of a cell that covers `l`, or a
+    write-back of `l` by the cache. -/
 def Execution.Persists (x : Execution) (p l : Nat) : Prop :=
-  ∃ c h, x.event p = some (.persist c h) ∧ x.Covers h l
+  (∃ c h, x.event p = some (.persist c h) ∧ x.Covers h l) ∨ x.event p = some (.writeBack l)
 
 /-- No crash lies between the events `a` and `b`. -/
 def Execution.NoCrashBetween (x : Execution) (a b : Nat) : Prop :=

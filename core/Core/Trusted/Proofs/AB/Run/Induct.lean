@@ -157,6 +157,13 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             rw [he] at he'
             rw [← Option.some.inj he']
             exact not_mine hcc rfl
+        | writeBack l =>
+          by_cases hcc : (0 : Ctx) = c
+          · exact simInv_writeBack hτs he hcc rfl rfl hinv
+          · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
+            rw [he] at he'
+            rw [← Option.some.inj he']
+            exact not_mine hcc rfl
         | _ => exact (ho : False).elim
     | @spec c' pc n w _ hout hst' hend' htr =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w :: emitted CEv.emit es)

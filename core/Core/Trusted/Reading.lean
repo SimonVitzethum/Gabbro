@@ -74,6 +74,7 @@ def updatesIn (evs : List Ev) (l : Loc) : Option Ev → Bool
 /-- The event `e` makes the word `l` durable: a persist of a cell that covers it. -/
 def persistsIn (evs : List Ev) (l : Loc) : Option Ev → Bool
   | some (.persist _ h) => coversIn evs h l
+  | some (.writeBack l') => decide (l' = l)
   | _ => false
 
 /-- Whether the event `e` is a crash. -/
@@ -96,6 +97,7 @@ def visibleUpdate (evs : List Ev) (l : Loc) : Option Nat :=
 /-- One step of A, in the state `s` before it and after the events `evs`, as an event of B. -/
 def readStep (s : State) (evs : List Ev) : Step → Ev
   | .fault l v => .fault l v
+  | .writeBack l => .writeBack l
   | .lockWait c l => .lockWait c l
   | .alloc c base size label kind purpose dur layout _ =>
       .alloc c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind) purpose dur

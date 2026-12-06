@@ -12,21 +12,21 @@ namespace Gabbro.Core.Waechter
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid ++ pinTableMid2 ++ pinTableMid3 ++ 
 #[
-  (`Gabbro.Core.Ref.leakFree_cleanAussage, 3805671187406135200),
-  (`Gabbro.Core.Ref.memorySafe_spatialAussage, 1336775188812680409),
-  (`Gabbro.Core.Ref.memorySafe_temporalAussage, 10357200253385055642),
-  (`Gabbro.Core.Ref.ni_not_runPrefixTiniAussage, 1676666329212566709),
-  (`Gabbro.Core.Ref.ni_tiniAussage, 14747488663201888012),
+  (`Gabbro.Core.Ref.leakFree_cleanAussage, 2778673434714149230),
+  (`Gabbro.Core.Ref.memorySafe_spatialAussage, 3423408196589474105),
+  (`Gabbro.Core.Ref.memorySafe_temporalAussage, 16588392594706396950),
+  (`Gabbro.Core.Ref.ni_not_runPrefixTiniAussage, 942787435924732178),
+  (`Gabbro.Core.Ref.ni_tiniAussage, 1268563951641821487),
   (`Gabbro.Core.Ref.prefix_take_min_eqAussage, 3353565354019291563),
-  (`Gabbro.Core.Ref.raceFree_c11Aussage, 16969291988578260008),
-  (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 11599334894206731700),
+  (`Gabbro.Core.Ref.raceFree_c11Aussage, 10517923588208369111),
+  (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 2369265716393277836),
   (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 3432843849650193514),
-  (`Gabbro.Core.Goal.GabbroGoal, 6184072495249467551),
+  (`Gabbro.Core.Goal.GabbroGoal, 9926860456784013966),
   (`Gabbro.Core.IdealRun.IdealNonVacuous, 17874216004704607671),
-  (`Gabbro.Core.Axiomatic.NonVacuousB, 6856495064989785551),
-  (`Gabbro.Core.Ref.RefNonEmptyStatement, 14975148797469042930),
-  (`Gabbro.Core.Ref.RefNonEmptyStatement2, 8903223151744027971),
-  (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 7531594662544581637),
+  (`Gabbro.Core.Axiomatic.NonVacuousB, 13676331559234624021),
+  (`Gabbro.Core.Ref.RefNonEmptyStatement, 2933616702604199156),
+  (`Gabbro.Core.Ref.RefNonEmptyStatement2, 16323520405764978934),
+  (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 15026172508311212699),
 ]
 
 end Gabbro.Core.Waechter

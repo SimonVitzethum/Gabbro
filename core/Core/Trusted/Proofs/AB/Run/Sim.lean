@@ -159,6 +159,24 @@ theorem simInv_noise {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     cases hdone
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.noise hS.rest hev }⟩
 
+theorem simInv_writeBack {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
+    {u u' : CSys} {l : Nat} (hτ : τ < (readX dom run).size)
+    (hev : (readX dom run).event τ = some (.writeBack l)) (hc : 0 = c) (hctl : u'.ctl c = u.ctl c)
+    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
+    SimInv code hw dom run c (τ + 1) u' := by
+  rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
+  · refine Or.inl ⟨t, Upto.writeBack hup hτ hev hc, hown, Or.inl ⟨by rw [hend]; exact he, ?_⟩⟩
+    rw [hctl]
+    refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
+    have hkτ : k = τ := by omega
+    subst hkτ
+    have hev' : (readRun (State.empty dom) [] run)[k]? = some (.writeBack l) := hev
+    rw [hev'] at hk
+    cases hk
+  · rw [evsFrom_mine (c := c) hτ hev hc] at hdone
+    cases hdone
+  · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.writeBack hS.rest hev }⟩
+
 theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
     {u u' : CSys} (hdom : ∀ i, ((readX dom run).event i).isSome = true ↔ i < (readX dom run).size)
     (hτ : τ < (readX dom run).size) (hev : (readX dom run).event τ = some .crash)
