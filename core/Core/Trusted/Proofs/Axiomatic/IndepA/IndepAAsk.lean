@@ -148,11 +148,10 @@ theorem runAskProvenance_budgetsmet : BudgetsMet runAskProvenance (fun _ => none
   cases hb
 
 /-- Answer provenance is independent: some run breaks it and satisfies all other guarantees. -/
-theorem askprovenance_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[10]! := by
-  refine ⟨runAskProvenance, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
+theorem askprovenance_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList runAskProvenance (some 0) (fun _ => none) (fun _ => true))[10]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -196,5 +195,11 @@ theorem askprovenance_independent :
     · show ReadsFromReal runAskProvenance; exact readsFromReal_ofList _ _ rfl
   · show ¬ AskProvenance runAskProvenance
     exact runAskProvenance_not_askprovenance
+
+theorem askprovenance_independent :
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 10 → (GuaranteeList x d budget recover)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover)[10]! :=
+  ⟨runAskProvenance, some 0, fun _ => none, fun _ => true, askprovenance_independent_core⟩
 
 end Gabbro.Core.Axiomatic

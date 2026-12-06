@@ -198,11 +198,10 @@ theorem runNoLeak_budgetsmet : BudgetsMet runNoLeak (fun _ => none) := by
   cases hb
 
 /-- No-leak is independent: some run breaks it and satisfies all other guarantees. -/
-theorem noleak_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[6]! := by
-  refine ⟨runNoLeak, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
+theorem noleak_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList runNoLeak (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList runNoLeak (some 0) (fun _ => none) (fun _ => true))[6]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -247,5 +246,10 @@ theorem noleak_independent :
   · show ¬ NoLeak runNoLeak
     exact runNoLeak_not_noleak
 
+theorem noleak_independent :
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 6 → (GuaranteeList x d budget recover)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover)[6]! :=
+  ⟨runNoLeak, some 0, fun _ => none, fun _ => true, noleak_independent_core⟩
 
 end Gabbro.Core.Axiomatic

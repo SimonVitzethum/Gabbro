@@ -98,7 +98,7 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
       obtain ⟨c, dur, _, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runRaceFree.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
       rw [eA0] at hev
       cases hev
     · cases heq
@@ -106,7 +106,7 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
       obtain ⟨c, dur, _, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runRaceFree.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
       rw [eA0] at hev
       cases hev
   · intro i c key nonce purpose algo d hcr
@@ -127,11 +127,10 @@ theorem runRaceFree_budgetsmet : BudgetsMet runRaceFree (fun _ => none) := by
   cases hb
 
 /-- Race freedom is independent: some run breaks it and satisfies all other guarantees. -/
-theorem racefree_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[4]! := by
-  refine ⟨runRaceFree, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
+theorem racefree_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList runRaceFree (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList runRaceFree (some 0) (fun _ => none) (fun _ => true))[4]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -175,5 +174,11 @@ theorem racefree_independent :
     · show ReadsFromReal runRaceFree; exact readsFromReal_ofList _ _ rfl
   · show ¬ RaceFree runRaceFree
     exact runRaceFree_not_racefree
+
+theorem racefree_independent :
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 4 → (GuaranteeList x d budget recover)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover)[4]! :=
+  ⟨runRaceFree, some 0, fun _ => none, fun _ => true, racefree_independent_core⟩
 
 end Gabbro.Core.Axiomatic

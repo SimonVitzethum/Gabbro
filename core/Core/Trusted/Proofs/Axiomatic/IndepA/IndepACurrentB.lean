@@ -100,7 +100,7 @@ theorem runCurrent_cryptohygiene : CryptoHygiene runCurrent := by
       obtain ⟨c, dur, _, hev⟩ := hcr
       obtain ⟨rfl, hb0, hg0⟩ := ha0
       have eA0 : runCurrent.event 0 =
-          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
+          some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
       rw [eA0] at hev
       cases hev
   · intro i c key nonce purpose algo d hcr
@@ -121,11 +121,10 @@ theorem runCurrent_budgetsmet : BudgetsMet runCurrent (fun _ => none) := by
   cases hb
 
 /-- Currency is independent: some run breaks it and satisfies all other guarantees. -/
-theorem current_independent :
-    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList x d budget recover)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover)[5]! := by
-  refine ⟨runCurrent, some 0, fun _ => none, fun _ => true, ?_, ?_⟩
+theorem current_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList runCurrent (some 0) (fun _ => none) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList runCurrent (some 0) (fun _ => none) (fun _ => true))[5]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 20 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
@@ -169,5 +168,11 @@ theorem current_independent :
     · show ReadsFromReal runCurrent; exact readsFromReal_ofList _ _ rfl
   · show ¬ Current runCurrent
     exact runCurrent_not_current
+
+theorem current_independent :
+    ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool),
+      (∀ j, j < guaranteeCount → j ≠ 5 → (GuaranteeList x d budget recover)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover)[5]! :=
+  ⟨runCurrent, some 0, fun _ => none, fun _ => true, current_independent_core⟩
 
 end Gabbro.Core.Axiomatic

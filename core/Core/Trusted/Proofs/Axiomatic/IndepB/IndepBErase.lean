@@ -25,17 +25,17 @@ def hE : Handle := ⟨0, 0, true, 0⟩
 def eWrE : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 1⟩
 
 /-- The event list for erasure independence: secret allocation, write, domain switch. -/
-def evsE : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => none), .access hE eWrE none 0, .switchDomain 0 5]
+def evsE : List Ev := [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)), .access hE eWrE none 0, .switchDomain 0 5]
 
 /-- The run for erasure independence. -/
 def xErase : Execution := Execution.ofList evsE (fun _ => 0)
 
 /-- Every event of the erasure run is one of its three list entries. -/
 theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => none)) ∨
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1))) ∨
     (i = 1 ∧ e = .access hE eWrE none 0) ∨ (i = 2 ∧ e = .switchDomain 0 5) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => none), .access hE eWrE none 0, .switchDomain 0 5] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)), .access hE eWrE none 0, .switchDomain 0 5] : List Ev)[i]? = some e := h
   have hlt : i < 3 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -47,7 +47,7 @@ theorem xErase_cases : ∀ i (e : Ev), xErase.event i = some e →
 
 /-- Membership in the erasure list is one of the three entries. -/
 theorem xErase_mem_cases : ∀ {e : Ev}, e ∈ evsE →
-    e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => none) ∨ e = .access hE eWrE none 0 ∨ e = .switchDomain 0 5 := by
+    e = .alloc 0 0 1 0 0 1 .data 0 0 (fun _ => some (0, 1)) ∨ e = .access hE eWrE none 0 ∨ e = .switchDomain 0 5 := by
   intro e he
   simp only [evsE, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -290,10 +290,10 @@ theorem xErase_viol : ¬ Erasure xErase := by
   omega
 
 /-- Erasure is independent: the erasure run satisfies every other guarantee. -/
-theorem erasure_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[14]! := by
-  refine ⟨xErase, some 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
+theorem erasure_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true))[14]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -318,5 +318,10 @@ theorem erasure_independent : ∃ x d budget recover,
     · show LockExclusive xErase; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xErase; exact readsFromReal_ofList _ _ rfl
   · show ¬ Erasure xErase; exact xErase_viol
+
+theorem erasure_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[14]! :=
+  ⟨xErase, some 0, fun _ => some 8, fun _ => true, erasure_independent_core⟩
 
 end Gabbro.Core.Axiomatic

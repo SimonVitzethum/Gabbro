@@ -25,16 +25,16 @@ def hK : Handle := ⟨0, 0, true, 0⟩
 def eK : Event := ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
-def evsK : List Ev := [.alloc 0 0 1 0 0 0 .key 0 0 (fun _ => none), .access hK eK none 0]
+def evsK : List Ev := [.alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1)), .access hK eK none 0]
 
 /-- The run for hygiene independence. -/
 def xKey : Execution := Execution.ofList evsK (fun _ => 0)
 
 /-- Every event of the key run is one of its two list entries. -/
 theorem xKey_cases : ∀ i (e : Ev), xKey.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .key 0 0 (fun _ => none)) ∨ (i = 1 ∧ e = .access hK eK none 0) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .access hK eK none 0) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .key 0 0 (fun _ => none), .access hK eK none 0] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1)), .access hK eK none 0] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -44,7 +44,7 @@ theorem xKey_cases : ∀ i (e : Ev), xKey.event i = some e →
 
 /-- Membership in the key list is one of the two entries. -/
 theorem xKey_mem_cases : ∀ {e : Ev}, e ∈ evsK →
-    e = .alloc 0 0 1 0 0 0 .key 0 0 (fun _ => none) ∨ e = .access hK eK none 0 := by
+    e = .alloc 0 0 1 0 0 0 .key 0 0 (fun _ => some (0, 1)) ∨ e = .access hK eK none 0 := by
   intro e he
   simp only [evsK, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -243,10 +243,10 @@ theorem xKey_viol : ¬ CryptoHygiene xKey := by
   exact h.1 1 hK eK none 0 rfl 0 1 0 0 0 ⟨0, 0, _, rfl⟩
 
 /-- Cryptographic hygiene is independent: the key run satisfies every other guarantee. -/
-theorem cryptoHygiene_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[13]! := by
-  refine ⟨xKey, some 0, fun _ => some 0, fun _ => true, ?_, ?_⟩
+theorem cryptoHygiene_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true))[13]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -271,5 +271,10 @@ theorem cryptoHygiene_independent : ∃ x d budget recover,
     · show LockExclusive xKey; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xKey; exact readsFromReal_ofList _ _ rfl
   · show ¬ CryptoHygiene xKey; exact xKey_viol
+
+theorem cryptoHygiene_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[13]! :=
+  ⟨xKey, some 0, fun _ => some 0, fun _ => true, cryptoHygiene_independent_core⟩
 
 end Gabbro.Core.Axiomatic

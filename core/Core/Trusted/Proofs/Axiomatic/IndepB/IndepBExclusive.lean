@@ -194,10 +194,10 @@ theorem xEx_viol : ¬ LockExclusive xEx := by
   · exact noCrashBetween_ofList rfl hcb
 
 /-- Mutual exclusion is independent: the exclusion run satisfies every other guarantee. -/
-theorem lockExclusive_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[18]! := by
-  refine ⟨xEx, some 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
+theorem lockExclusive_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList xEx (some 0) (fun _ => some 8) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList xEx (some 0) (fun _ => some 8) (fun _ => true))[18]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -222,5 +222,10 @@ theorem lockExclusive_independent : ∃ x d budget recover,
     · exact (hne rfl).elim
     · show ReadsFromReal xEx; exact readsFromReal_ofList _ _ rfl
   · show ¬ LockExclusive xEx; exact xEx_viol
+
+theorem lockExclusive_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[18]! :=
+  ⟨xEx, some 0, fun _ => some 8, fun _ => true, lockExclusive_independent_core⟩
 
 end Gabbro.Core.Axiomatic

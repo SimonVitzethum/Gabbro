@@ -182,5 +182,17 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursLive
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Independence
+public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Axiomatic.Extra.Checks
+public import Core.Trusted.Proofs.Axiomatic.Extra.Old
+public import Core.Trusted.Proofs.Axiomatic.Extra.Simple
+public import Core.Trusted.Proofs.Axiomatic.Extra.Assemble
+public import Core.Trusted.Proofs.Axiomatic.Extra.WitSimple
+public import Core.Trusted.Proofs.Axiomatic.Extra.Cell
+public import Core.Trusted.Proofs.Axiomatic.Extra.WitCell
+public import Core.Trusted.Proofs.Axiomatic.Extra.Pass
+public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
+public import Core.Trusted.Proofs.Axiomatic.Extra.Erase
+public import Core.Trusted.Proofs.Axiomatic.Extra.All
 
 #check_core

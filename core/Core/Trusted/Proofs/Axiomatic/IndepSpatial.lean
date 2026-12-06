@@ -24,16 +24,16 @@ def hS : Handle := ⟨0, 0, true, 0⟩
 def eOut : Event := ⟨0, .write, 1, .na, 0, none, 1, 0, 0⟩
 
 /-- The event list for spatial independence: allocation, out-of-bounds write. -/
-def evsS : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none), .access hS eOut none 0]
+def evsS : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .access hS eOut none 0]
 
 /-- The run for spatial independence. -/
 def xSpatial : Execution := Execution.ofList evsS (fun _ => 0)
 
 /-- Every event of the spatial run is one of its two list entries. -/
 theorem xSpatial_cases : ∀ i (e : Ev), xSpatial.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none)) ∨ (i = 1 ∧ e = .access hS eOut none 0) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .access hS eOut none 0) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none), .access hS eOut none 0] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .access hS eOut none 0] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -43,7 +43,7 @@ theorem xSpatial_cases : ∀ i (e : Ev), xSpatial.event i = some e →
 
 /-- Membership in the spatial list is one of the two entries. -/
 theorem xSpatial_mem_cases : ∀ {e : Ev}, e ∈ evsS →
-    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) ∨ e = .access hS eOut none 0 := by
+    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) ∨ e = .access hS eOut none 0 := by
   intro e he
   simp only [evsS, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -259,7 +259,7 @@ theorem xSpatial_viol : ¬ Spatial xSpatial := by
     · exact h0
     · cases heq2
   subst hn
-  have heq2 : (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none) : Ev) =
+  have heq2 : (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) : Ev) =
       .alloc c 0 size 0 owner label kind purpose dur ly :=
     Option.some_inj.mp heq
   simp only [Ev.alloc.injEq] at heq2
@@ -267,10 +267,10 @@ theorem xSpatial_viol : ¬ Spatial xSpatial := by
   omega
 
 /-- Spatial safety is independent: the spatial run satisfies every other guarantee. -/
-theorem spatial_independent : ∃ x d budget recover,
-    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget recover)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover)[1]! := by
-  refine ⟨xSpatial, some 0, fun _ => some 8, fun _ => true, ?_, ?_⟩
+theorem spatial_independent_core :
+    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true))[j]!) ∧
+    ¬ (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true))[1]! := by
+  refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 20 := hj
     interval_cases j
@@ -295,5 +295,10 @@ theorem spatial_independent : ∃ x d budget recover,
     · show LockExclusive xSpatial; exact exclusive_ofList _ _ rfl
     · show ReadsFromReal xSpatial; exact readsFromReal_ofList _ _ rfl
   · show ¬ Spatial xSpatial; exact xSpatial_viol
+
+theorem spatial_independent : ∃ x d budget recover,
+    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget recover)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover)[1]! :=
+  ⟨xSpatial, some 0, fun _ => some 8, fun _ => true, spatial_independent_core⟩
 
 end Gabbro.Core.Axiomatic
