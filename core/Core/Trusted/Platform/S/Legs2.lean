@@ -126,11 +126,17 @@ def ReachKept : Prop :=
     (∀ t c', tr.starts i t → tr.ctx img (i + 1) t = some c' → ∃ chs' qs', img.decl.reach c' = some (chs', qs') ∧
       (∀ ch ∈ chs', ch ∈ chs) ∧ ∀ q ∈ qs', q ∈ qs)
 
+/-- The argument registers of a system call, in order. -/
+def argRegs : List GReg := [.rdi, .rsi, .rdx, .r10, .r8, .r9]
+
 /-- Releases on S: an output marked as a release is made by a thread of a context that may release on its
-    channel. -/
+    channel, and its payload is the result of a release function (a hash or a comparison in constant time), as
+    A's `Ctl.rel` requires. -/
 def ReleasesDeclared : Prop :=
-  ∀ i k ch q v, tr.output img i k ch q v → tr.op img i = some .released →
-    ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true
+  (∀ i k ch q v, tr.output img i k ch q v → tr.op img i = some .released →
+    ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true) ∧
+  ∀ (i : Nat) (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) → tr.op img i = some .released →
+    ∀ j g, img.io.payloadArg n = some j → argRegs[j]? = some g → (tr.taint img i).rel k g = true
 
 /-- Stored data stays within the label of its region on S, as A's and B's `StoresWithinLabel`: a write stores
     data whose label flows into the label of every live region it writes into. -/

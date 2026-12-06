@@ -58,6 +58,9 @@ inductive SOp where
   | effect (site : Nat)
   /-- The output system call is a declared release. -/
   | released
+  /-- The register this instruction writes holds the result of a release function (a hash): what A's
+      `Ctl.rel` marks; the end of a comparison in constant time (`ctEnd`) marks one too. -/
+  | relResult
 
 /-- The operation with its operands read: register operands become words. -/
 inductive SOpV where
@@ -79,6 +82,7 @@ inductive SOpV where
   | ctEnd
   | effect (site : Nat)
   | released
+  | relResult
   deriving DecidableEq
 
 /-- Read the operands of an operation in a thread. -/
@@ -101,6 +105,7 @@ def SOp.read (t : Thread) : SOp → SOpV
   | .ctEnd => .ctEnd
   | .effect s => .effect s
   | .released => .released
+  | .relResult => .relResult
 
 /-- What the program declares, in S's terms, by context (a context is named by the address its threads start
     at): the context of each start address; the outside parties; the starting domain of each context and the
@@ -143,10 +148,12 @@ structure SDecl where
 /-- How system calls carry the language's input and output, as the host contract lays it down: which calls
     send `(channel, question, payload)` to the outside and which range of memory they send with it, which ask
     the outside a question, which map memory into the program (the range, from the arguments and the result),
-    and which range of memory the operating system may store into. The label of an answer is the one the
-    program text declares for its question (`SDecl.qlabel`), never a value the code passes. -/
+    and which range of memory the operating system may store into; and, of an output call, the argument that
+    carries its payload. The label of an answer is the one the program text declares for its question
+    (`SDecl.qlabel`), never a value the code passes. -/
 structure SysIO where
   output : Nat → List Nat → Option (Nat × Nat × Nat)
+  payloadArg : Nat → Option Nat
   input : Nat → List Nat → Option Nat
   maps : Nat → List Nat → Nat → Option (Nat × Nat)
   reads : Nat → List Nat → Option (Nat × Nat)
@@ -322,9 +329,11 @@ structure Taint where
   buf : Nat → List Nat
   mem : Nat → Nat
   dur : Nat → Nat
+  /-- Whether each register holds the result of a release function. -/
+  rel : Nat → GReg → Bool
 
 /-- No label anywhere. -/
-def Taint.zero : Taint := ⟨fun _ _ => 0, fun _ => 0, fun _ => 0, fun _ => [], fun _ => 0, fun _ => 0⟩
+def Taint.zero : Taint := ⟨fun _ _ => 0, fun _ => 0, fun _ => 0, fun _ => [], fun _ => 0, fun _ => 0, fun _ _ => false⟩
 
 /-- The label of the byte at `x` as thread `t` (number `k`) reads it: of memory, and of every store in its
     buffer that covers it. -/
@@ -346,7 +355,8 @@ def Taint.args (τ : Taint) (k : Nat) : Nat :=
 
 /-- The labels after one step. A value carries the labels of everything it was computed from and the
     control of its thread, and a value loaded or stored at an address also the label of the address register
-    (where a secret index points tells the secret); a comparison or arithmetic gives the flags their label and a conditional jump
+    (where a secret index points tells the secret); a register holds the result of a release function when
+    the instruction that wrote it is marked so (`relResult`, `ctEnd`), or it copies such a register; a comparison or arithmetic gives the flags their label and a conditional jump
     adds it to the control; a store gives its label to the buffer and the bytes take it only when it reaches
     memory; the result of a system call, and what the operating system stores with it, carries the arguments
     and control of the call, the range of memory the call reads and, for an input, the label the text
@@ -361,26 +371,32 @@ def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
       let setR := fun (r : GReg) (l : Nat) => fun k' q => if k' = k ∧ q = r then l else τ.reg k' q
       let setF := fun (l : Nat) => fun k' => if k' = k then l else τ.flag k'
       let wr := fun (a l : Nat) => fun x => if a ≤ x ∧ x < a + 8 then l else τ.mem x
+      let rr : Bool := match img.ann rip with
+        | some .relResult => true
+        | some .ctEnd => true
+        | _ => false
+      let setV := fun (r : GReg) (b : Bool) => fun k' q => if k' = k ∧ q = r then b else τ.rel k' q
       match i with
-      | .movRI d _ => { τ with reg := setR d c }
-      | .movRR d r => { τ with reg := setR d (τ.reg k r ||| c) }
-      | .load d o => { τ with reg := setR d (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c) }
+      | .movRI d _ => { τ with reg := setR d c, rel := setV d rr }
+      | .movRR d r => { τ with reg := setR d (τ.reg k r ||| c), rel := setV d (τ.rel k r || rr) }
+      | .load d o => { τ with reg := setR d (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c), rel := setV d rr }
       | .store o r =>
         { τ with buf := fun k' => if k' = k then τ.buf k ++ [τ.reg k r ||| τ.reg k o.base ||| c] else τ.buf k' }
       | .alu _ d r =>
         let l := τ.reg k d ||| τ.reg k r ||| c
-        { τ with reg := setR d l, flag := setF l }
+        { τ with reg := setR d l, flag := setF l, rel := setV d rr }
       | .div r =>
         let l := τ.reg k r ||| τ.reg k .rax ||| τ.reg k .rdx ||| c
-        { τ with reg := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then l else τ.reg k' q, flag := setF l }
+        { τ with reg := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then l else τ.reg k' q, flag := setF l,
+                 rel := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then rr else τ.rel k' q }
       | .cmp a b => { τ with flag := setF (τ.reg k a ||| τ.reg k b ||| c) }
       | .jcc _ _ => { τ with pc := fun k' => if k' = k then c ||| τ.flag k else τ.pc k' }
       | .xchg o r =>
         { τ with reg := setR r (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c),
-                 mem := wr (t.addr o) (τ.reg k r ||| τ.reg k o.base ||| c) }
+                 mem := wr (t.addr o) (τ.reg k r ||| τ.reg k o.base ||| c), rel := setV r rr }
       | .cmpxchg o r =>
         let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| τ.reg k o.base ||| c
-        { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l }
+        { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr }
       | _ => τ
     | _, _ => τ
   | (_, .drain k p) =>
@@ -393,6 +409,7 @@ def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
     let l := ((img.io.input n args).map img.decl.qlabel).getD 0 ||| τ.args k ||| lr
     { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else if (s.threads k').isNone then τ.args k
                else τ.reg k' q,
+             rel := fun k' q => if (k' = k ∧ q = .rax) ∨ (s.threads k').isNone then false else τ.rel k' q,
              pc := fun k' => if (s.threads k').isNone then τ.args k else τ.pc k',
              buf := fun k' => if k' = k then τ.buf k ++ ps.map (fun _ => l) else τ.buf k' }
   | (s, .flush k a) =>
