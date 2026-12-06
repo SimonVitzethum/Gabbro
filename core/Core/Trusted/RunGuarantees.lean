@@ -27,9 +27,11 @@ def Step.setsWord (s : State) (l : Loc) : Step → Prop
   | .fault l' _ => l' = l
   | _ => False
 
-/-- In the state `s` before it, the step makes the word `l` durable: a persist of a cell covering it. -/
+/-- In the state `s` before it, the step makes the word `l` durable: a persist of a cell covering it, or a
+    write-back of the word by the cache. -/
 def Step.persistsWord (s : State) (l : Loc) : Step → Prop
   | .persist _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
+  | .writeBack l' => l' = l
   | _ => False
 
 /-- The value the step gives the word it updates. -/

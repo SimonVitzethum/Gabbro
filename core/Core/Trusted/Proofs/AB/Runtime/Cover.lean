@@ -112,7 +112,11 @@ theorem persists_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : N
   | some e =>
     rw [he] at h hx
     cases e with
-    | persist c hh => exact ⟨c, hh, hx, covers_of_in hpre h⟩
+    | persist c hh => exact Or.inl ⟨c, hh, hx, covers_of_in hpre h⟩
+    | writeBack l' =>
+      have hl : l' = l := decide_eq_true_iff.mp h
+      subst hl
+      exact Or.inr hx
     | _ => cases h
 
 /-- Two allocations of one base and generation in the reading are one event. -/
@@ -164,10 +168,13 @@ theorem persists_to_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) (hfres
     (hcov : CovInv evs) {u : Nat} {l : Loc} (hu : u < evs.length) (h : (Execution.ofList R dom).Persists u l) :
     persistsIn evs l evs[u]? = true := by
   have hx : (Execution.ofList R dom).event u = evs[u]? := hpre u hu
-  obtain ⟨c, hh, he, hc⟩ := h
-  rw [hx] at he
-  rw [he]
-  exact covers_to_in hpre hfresh (hcov u c hh (Or.inr he)) hc
+  rcases h with ⟨c, hh, he, hc⟩ | he
+  · rw [hx] at he
+    rw [he]
+    exact covers_to_in hpre hfresh (hcov u c hh (Or.inr he)) hc
+  · rw [hx] at he
+    rw [he]
+    exact decide_eq_true rfl
 
 theorem faults_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?) {u : Nat} {l : Loc} (hu : u < evs.length)
     (h : faultsIn l evs[u]? = true) : ∃ v, (Execution.ofList R dom).Faults u l v := by

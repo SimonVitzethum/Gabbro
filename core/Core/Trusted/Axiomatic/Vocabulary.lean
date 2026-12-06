@@ -119,6 +119,9 @@ inductive Ev where
   /-- The outside sets the state of the timing cell `cell` it shares to `w`; it is ordered in program order of
       context `0`, like a fault. -/
   | noise (cell w : Nat)
+  /-- The cache writes the word `l` back to durable memory by itself; it is ordered in program order of context
+      `0`, like a fault. -/
+  | writeBack (l : Nat)
 
 /-- The context that acts in an event. -/
 def Ev.ctx : Ev → Ctx
@@ -156,6 +159,7 @@ def Ev.ctx : Ev → Ctx
   | .touch c .. => c
   | .spec c .. => c
   | .noise .. => 0
+  | .writeBack .. => 0
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

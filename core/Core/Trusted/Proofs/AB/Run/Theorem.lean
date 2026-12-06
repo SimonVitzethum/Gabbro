@@ -110,6 +110,22 @@ theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     · exact hn cell' w' rfl
   | _ => rw [hr] at he; cases he
 
+/-- A write-back of the cache in the reading comes from hardware that may crash. -/
+theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (horig : AllSteps (State.empty dom) run (Origin decl hw)) :
+    ∀ i l, (readX dom run).event i = some (.writeBack l) → hw.crashes = true := by
+  intro i l hi
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom) [] run)[i]? = _)
+  have ho := allSteps_at horig hk
+  cases hr : run[i] with
+  | writeBack l' =>
+    rw [hr] at ho
+    rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hT, _⟩
+    · exact hp.elim
+    · exact ho
+    · cases hT
+  | _ => rw [hr] at he; cases he
+
 /-- Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B. -/
 theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
   intro code decl hw dom es u hreach hg
@@ -117,7 +133,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
   have hR : RunOk decl hw dom (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
   refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,
-    fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig,
+    fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig, reading_writeBack horig,
     fun c => ⟨evsFrom (readX dom (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩⟩
   · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
   · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩
@@ -230,9 +246,12 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, hep, hd,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, hep, hd,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone⟩))))))
+            hg' hgive hnone⟩)))))))
+      | writeBack l =>
+        rw [hr] at hep
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, hep⟩)))))))
       | _ =>
         rw [hr] at ho
         exact (ho : False).elim

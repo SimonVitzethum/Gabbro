@@ -19,11 +19,12 @@ namespace Gabbro.Core.Ref
 def miscMsg : Msg := { qid := 1, label := 0, payload := 4 }
 
 /-- A question asked and answered, a send resting on the answer, a point marked and required, a clause, a
-    fence, a clock reading, a wait for a lock, timing steps, a spawn and a join, and a fault of memory. -/
+    fence, a clock reading, a wait for a lock, timing steps, a spawn and a join, a fault of memory and a
+    write-back of the cache. -/
 def miscRun : Run :=
   [.ask 0 1, .recv 0 miscMsg, .send 0 miscMsg 0 false (some miscMsg), .mark 0 1, .require 0 1, .clause 0 true,
    .fence 0 .sc, .clockRead 0 0, .lockWait 0 1, .touch 0 0 0, .spec 0 0 0 0 0, .noise 0 0, .spawn 0 1 0,
-   .join 0 1, .fault 9 0]
+   .join 0 1, .fault 9 0, .writeBack 1]
 
 /-- The run of the other kinds of step keeps every guarantee of A. -/
 theorem miscRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) miscRun := by
@@ -87,5 +88,6 @@ theorem aBundle_erfuellbar (r : Step) :
   · exact covers miscRun_erfuellbar (i := 9) rfl rfl
   · exact covers miscRun_erfuellbar (i := 10) rfl rfl
   · exact covers miscRun_erfuellbar (i := 11) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 15) rfl rfl
 
 end Gabbro.Core.Ref

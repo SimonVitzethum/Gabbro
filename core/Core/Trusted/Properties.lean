@@ -52,6 +52,7 @@ def Step.ctx : Step → Ctx
   | .touch c .. => c
   | .spec c .. => c
   | .noise .. => 0
+  | .writeBack .. => 0
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=

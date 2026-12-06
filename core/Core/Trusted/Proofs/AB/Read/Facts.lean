@@ -96,6 +96,7 @@ def ProgStep (s : State) : Step → Prop
   | .lockAcquire c l _ => s.ticket c l = some (s.serving l)
   | .lockWait c l => s.ticket c l = none
   | .noise .. => False
+  | .writeBack .. => False
   | _ => True
 
 /-- The step only charges or changes timing: a tick, a touch, a transient run or a touch of the outside. -/

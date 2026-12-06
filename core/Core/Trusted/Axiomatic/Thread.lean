@@ -286,7 +286,8 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
 def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
   (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ l v, p.2 = .fault l v) ∨ (∃ cl v, p.2 = .noise cl v) ∨
     p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) ∨
-    p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop))) ∧
+    p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop)) ∨
+    ∃ l, p.2 = .writeBack l) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ d, p.2 = .tick c d) → (∃ d, q.2 = .tick c d) → p.1 = q.1) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1)
 
@@ -343,6 +344,9 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   /-- A touch of the outside, ordered among the events of context `0`; the context goes on. -/
   | noise {t : TCtl} {i cell w : Nat} {evs : List (Nat × Ev)} :
       Thread x code hw c t evs → Thread x code hw c t ((i, .noise cell w) :: evs)
+  /-- A write-back of the cache, ordered among the events of context `0`; the context goes on. -/
+  | writeBack {t : TCtl} {i l : Nat} {evs : List (Nat × Ev)} :
+      Thread x code hw c t evs → Thread x code hw c t ((i, .writeBack l) :: evs)
   /-- A crash: the context starts again from its entry. -/
   | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       Thread x code hw c (TCtl.init code c) evs → Thread x code hw c t ((i, .crash) :: evs)
@@ -443,6 +447,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx →
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
   (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
+  (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true) ∧
   ∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code hw c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
@@ -454,6 +459,6 @@ def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx →
       (∃ l v, p.2 = .fault l v) ∨ (∃ cell w, p.2 = .noise cell w) ∨
       (∃ base size gen owner label kind purpose ly, p.2 = .alloc c base size gen owner label kind purpose 0 ly) ∨
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ x.Holds c h p.1) ∨
-      (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ x.Holds c h p.1))
+      (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ x.Holds c h p.1) ∨ (∃ l, p.2 = .writeBack l))
 
 end Gabbro.Core.Axiomatic

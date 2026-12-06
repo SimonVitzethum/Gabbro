@@ -154,6 +154,16 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
       · show (if l = l' then v else s.durable l) = s.durable l
         exact if_neg fun e => hl e.symm
   | crash => exact WordEffect.crash rfl rfl rfl rfl
+  | writeBack l' =>
+    by_cases hl : l' = l
+    · refine WordEffect.persist rfl ?_ (fun v => not_mem_filter_of (c := fun p => p.1 = l') hl.symm) (fun h => h)
+        (fun h => h) hl (fun h => by cases h)
+      show (if l = l' then s.word l' else s.durable l) = s.word l
+      rw [if_pos hl.symm, hl]
+    · refine WordEffect.none rfl ?_ (fun v hv => mem_of_mem_filter' hv) (fun h => h) (fun h => h) hl
+        (fun h => by cases h)
+      show (if l = l' then s.word l' else s.durable l) = s.durable l
+      exact if_neg fun e => hl e.symm
   | _ => exact WordEffect.none rfl rfl (fun _ h => h) (fun h => h) (fun h => h) (fun h => h) (fun h => by cases h)
 
 end Gabbro.Core.Ref

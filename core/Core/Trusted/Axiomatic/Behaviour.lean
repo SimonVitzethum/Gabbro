@@ -36,6 +36,7 @@ def Ev.timing : Ev → Bool
   | .touch .. => true
   | .spec .. => true
   | .noise .. => true
+  | .writeBack .. => true
   | _ => false
 
 /-- `es` lists, in program order, the events of context `c` in `x` other than crashes and timing events,
