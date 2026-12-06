@@ -15,6 +15,8 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- Two increasing lists with the same members are equal. -/
 theorem sorted_eq : ∀ l1 l2 : List Nat, l1.Pairwise (· < ·) → l2.Pairwise (· < ·) → (∀ x, x ∈ l1 ↔ x ∈ l2) →
     l1 = l2 := by
@@ -173,21 +175,21 @@ theorem threadMemberC_iff {x : Execution} {c : Ctx} {i : Nat} :
 /-- The messages each context of the reading of a run of A sends on a channel with a declared protocol walk
     it in every start, when they do in A. -/
 theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    {protocol : Nat → Option (List (Nat × Nat × Nat))} (hR : RunOk decl hw dom run)
-    (h : Gabbro.Core.Axiomatic.ProtocolsKept protocol run) : (readX dom run).ProtocolsKept protocol := by
+    {protocol : Nat → Option (List (Nat × Nat × Nat))} (hR : RunOk decl hw dom dR run)
+    (h : Gabbro.Core.Axiomatic.ProtocolsKept protocol run) : (readX dom dR run).ProtocolsKept protocol := by
   intro c ch ts es hp ⟨is, hpw, hmem, hmap⟩
   have hA := h c ch ts hp
   suffices hs : sentOnEvs ch es = sentOn c ch run by
     rw [hs]
     exact hA
   have his : is = (List.range run.length).filter
-      (fun i => threadMember (readX dom run) c i || isCrashAt (readX dom run) i) := by
+      (fun i => threadMember (readX dom dR run) c i || isCrashAt (readX dom dR run) i) := by
     refine sorted_eq _ _ (hpw.imp fun hb => hR.hb _ _ hb) (List.pairwise_lt_range.filter _) (fun x => ?_)
     rw [hmem, List.mem_filter, List.mem_range]
     constructor
     · intro hx
       obtain ⟨e, he, _⟩ := id hx
-      exact ⟨(reading_at (he : (readRun (State.empty dom) [] run)[x]? = _)).1, threadMemberC_iff.mpr hx⟩
+      exact ⟨(reading_at (he : (readRun (State.empty dom dR) [] run)[x]? = _)).1, threadMemberC_iff.mpr hx⟩
     · intro ⟨_, hq⟩
       exact threadMemberC_iff.mp hq
   unfold sentOnEvs sentOn
@@ -198,15 +200,15 @@ theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   rw [List.getElem?_eq_getElem hil]
   cases hr' : run[i] with
   | send c' m ch' rr a =>
-    have hev := readX_at (dom := dom) hil hr'
-    have hnc : isCrashAt (readX dom run) i = false := by
-      cases hq : isCrashAt (readX dom run) i with
+    have hev := readX_at (dR := dR) (dom := dom) hil hr'
+    have hnc : isCrashAt (readX dom dR run) i = false := by
+      cases hq : isCrashAt (readX dom dR run) i with
       | false => rfl
       | true =>
         rw [isCrashAt_iff, hev] at hq
         cases hq
     by_cases hc : c' = c
-    · have hq : (threadMember (readX dom run) c i || isCrashAt (readX dom run) i) = true :=
+    · have hq : (threadMember (readX dom dR run) c i || isCrashAt (readX dom dR run) i) = true :=
         threadMemberC_iff.mpr ⟨_, hev, Or.inl ⟨hc, rfl, rfl⟩⟩
       rw [if_pos hq, hev]
       show (if ch' = ch then some (some (toMessage m).qid) else none) =
@@ -215,8 +217,8 @@ theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       · rw [if_pos hch, if_pos ⟨hc, hch⟩]
         rfl
       · rw [if_neg hch, if_neg fun h' => hch h'.2]
-    · have hq : (threadMember (readX dom run) c i || isCrashAt (readX dom run) i) = false := by
-        cases hq' : (threadMember (readX dom run) c i || isCrashAt (readX dom run) i) with
+    · have hq : (threadMember (readX dom dR run) c i || isCrashAt (readX dom dR run) i) = false := by
+        cases hq' : (threadMember (readX dom dR run) c i || isCrashAt (readX dom dR run) i) with
         | false => rfl
         | true =>
           obtain ⟨e, he, hor⟩ := threadMemberC_iff.mp hq'
@@ -229,13 +231,13 @@ theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       show none = (if c' = c ∧ ch' = ch then some (some m.qid) else none)
       rw [if_neg fun h' => hc h'.1]
   | crash =>
-    have hev := readX_at (dom := dom) hil hr'
-    have hq : (threadMember (readX dom run) c i || isCrashAt (readX dom run) i) = true :=
+    have hev := readX_at (dR := dR) (dom := dom) hil hr'
+    have hq : (threadMember (readX dom dR run) c i || isCrashAt (readX dom dR run) i) = true :=
       threadMemberC_iff.mpr ⟨_, hev, Or.inr rfl⟩
     rw [if_pos hq, hev]
     rfl
   | _ =>
-    have hev := readX_at (dom := dom) hil hr'
+    have hev := readX_at (dR := dR) (dom := dom) hil hr'
     split
     · rw [hev]
       rfl

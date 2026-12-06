@@ -26,11 +26,12 @@ def toHandle (cap : Cap) : Handle := ⟨cap.loc, cap.gen, cap.write, cap.rights�
 /-- A message of A as a message of B. -/
 def toMessage (m : Msg) : Message := ⟨m.qid, m.label, m.payload⟩
 
-/-- The kind of a cell of A as a kind of B. -/
-def toCellKind : Kind → CellKind
-  | .data => .data
+/-- The kind of a cell of A as a kind of B: an executable data cell is code. -/
+def toCellKind (k : Kind) (exec : Bool) : CellKind :=
+  (match k with
+  | .data => CellKind.data
   | .key => .key
-  | .nonce => .nonce
+  | .nonce => .nonce).withExec exec
 
 /-- The B index of the newest receipt of the message `m` by context `c` among the events read so far. -/
 def answerIndex (evs : List Ev) (c : Ctx) (m : Msg) : Option Nat :=
@@ -89,22 +90,57 @@ def survivesIn (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
     (List.range evs.length).all fun k => !(decide (u < k) && isCrash evs[k]?) ||
       (List.range k).any fun p => decide (u < p) && persistsIn evs l evs[p]?
 
+/-- The event creates a cell at `b`. -/
+def allocAt (b : Nat) : Option Ev → Bool
+  | some (.alloc _ base ..) => decide (base = b)
+  | _ => false
+
+/-- The extent of the cell the event creates, if it creates one. -/
+def allocExtent : Option Ev → Option Nat
+  | some (.alloc _ _ size ..) => some size
+  | _ => none
+
+/-- The label of the cell the event creates, if it creates one. -/
+def allocLabel : Option Ev → Option Nat
+  | some (.alloc _ _ _ _ _ label ..) => some label
+  | _ => none
+
+/-- The label of the last cell created at `b` among the first `u` events, if any. -/
+def lastLabelAt (evs : List Ev) (b u : Nat) : Option Nat :=
+  ((List.range u).reverse.find? fun a => allocAt b evs[a]?).bind fun a => allocLabel evs[a]?
+
+/-- The first label flows into the second. -/
+def flowsInto : Option Nat → Option Nat → Bool
+  | some a, some b => decide (Flows a b)
+  | _, _ => false
+
+/-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
+    (`State.keeps`): it creates the region, and the last cell created at its base before it has a label that
+    flows into its label. -/
+def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
+  match dur with
+  | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
+      flowsInto (lastLabelAt evs b u) (allocLabel evs[u]?)
+  | none => false
+
 /-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
-    update of `l` that still holds; none when there is none and the word holds zero. -/
-def visibleUpdate (evs : List Ev) (l : Loc) : Option Nat :=
-  (List.range evs.length).reverse.find? fun u => updatesIn evs l evs[u]? && survivesIn evs l u
+    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
+    durable region `dur`); none when there is none and the word holds zero. -/
+def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) : Option Nat :=
+  (List.range evs.length).reverse.find? fun u =>
+    updatesIn evs l evs[u]? && !keepsIn dur evs u && survivesIn evs l u
 
 /-- One step of A, in the state `s` before it and after the events `evs`, as an event of B. -/
 def readStep (s : State) (evs : List Ev) : Step → Ev
   | .fault l v => .fault l v
   | .writeBack l => .writeBack l
   | .lockWait c l => .lockWait c l
-  | .alloc c base size label kind purpose dur layout _ =>
-      .alloc c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind) purpose dur
+  | .alloc c base size label kind purpose dur layout exec =>
+      .alloc c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind exec) purpose dur
         layout
   | .free c via dur => .free c (toHandle via) dur
   | .access c via ev authBy dur =>
-      .access (toHandle via) { ev with rf := if ev.kind = .write then none else visibleUpdate evs ev.loc }
+      .access (toHandle via) { ev with rf := if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc }
         (authBy.bind (answerIndex evs c)) dur
   | .send c m channel released authBy =>
       .send c (toMessage m) channel released (authBy.bind (answerIndex evs c))
@@ -144,12 +180,13 @@ def readRun : State → List Ev → Run → List Ev
   | s, evs, r :: rs => readRun (r.apply s) (evs ++ [readStep s evs r]) rs
 
 /-- Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B of the
-    same code under the same hardware choice: B admits at least what A runs. -/
+    same code under the same hardware choice and the same durable region: B admits at least what A runs. -/
 def ARunsAreBExecutionsAussage : Prop :=
-  ∀ (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (es : List (Option CEv)) (u : CSys),
-    ReachesBy (CStep code decl hw) (codeInit code dom) es u →
-    RunGuarantees decl (State.empty dom) (emitted CEv.emit es) →
+  ∀ (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (dur : Option (Nat × Nat))
+    (es : List (Option CEv)) (u : CSys),
+    ReachesBy (CStep code decl hw) (codeInit code dom dur) es u →
+    RunGuarantees decl (State.empty dom dur) (emitted CEv.emit es) →
     ExecutionOf code hw decl.outside dom
-      (Execution.ofList (readRun (State.empty dom) [] (emitted CEv.emit es)) dom)
+      (Execution.ofList (readRun (State.empty dom dur) [] (emitted CEv.emit es)) dom dur)
 
 end Gabbro.Core.AB

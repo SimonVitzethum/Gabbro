@@ -158,7 +158,9 @@ def sentOnEvs (ch : Nat) (es : List Ev) : List (Option Nat) :=
     | _ => none
 
 /-- Protocols in a run of A, per start: the messages each context sends on a channel with a declared protocol
-    walk it, from its first state again after every crash (the peer sees the crash). -/
+    walk it, from its first state again after every crash (the peer sees the crash). A protocol binds what the
+    program sends; what arrives is the outside's choice, free as everywhere in the model, and the program reacts to
+    it within the protocol (a session between two programs binds both sides, `Compose`). -/
 def ProtocolsKept (protocol : Nat → Option (List (Nat × Nat × Nat))) (run : Run) : Prop :=
   ∀ c ch ts, protocol ch = some ts → walksStarts ts 0 (sentOn c ch run) = true
 
@@ -169,7 +171,8 @@ def Execution.ThreadCrashIs (x : Execution) (c : Ctx) (es : List Ev) : Prop :=
     is.map x.event = es.map some
 
 /-- Protocols in an execution of B, per start: the messages each context sends on a channel with a declared
-    protocol, in happens-before, walk it, from its first state again after every crash. -/
+    protocol, in happens-before, walk it, from its first state again after every crash; what arrives is the
+    outside's choice, as in A. -/
 def Execution.ProtocolsKept (x : Execution) (protocol : Nat → Option (List (Nat × Nat × Nat))) : Prop :=
   ∀ c ch ts es, protocol ch = some ts → x.ThreadCrashIs c es → walksStarts ts 0 (sentOnEvs ch es) = true
 

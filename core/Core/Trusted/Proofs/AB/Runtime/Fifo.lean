@@ -18,11 +18,13 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- The state after the first `n` steps of the run. -/
-abbrev stAt (dom : Ctx → Domain) (run : Run) (n : Nat) : State := (State.empty dom).after (run.take n)
+abbrev stAt (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (n : Nat) : State := (State.empty dom dR).after (run.take n)
 
 theorem stAt_succ {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n < run.length) :
-    stAt dom run (n + 1) = Step.apply (stAt dom run n) run[n] := after_succ _ run hn
+    stAt dom dR run (n + 1) = Step.apply (stAt dom dR run n) run[n] := after_succ _ run hn
 
 theorem get_of_some {run : Run} {k : Nat} {r : Step} (h : run[k]? = some r) (hk : k < run.length) : run[k] = r := by
   rw [List.getElem?_eq_getElem hk] at h
@@ -30,8 +32,8 @@ theorem get_of_some {run : Run} {k : Nat} {r : Step} (h : run[k]? = some r) (hk 
 
 /-- The tickets of every lock stay in order along a run of A. -/
 theorem ticketInv_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom) run (Origin decl hw)) (l : Lock) :
-    ∀ n, n ≤ run.length → TicketInv (stAt dom run n) l := by
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (l : Lock) :
+    ∀ n, n ≤ run.length → TicketInv (stAt dom dR run n) l := by
   intro n
   induction n with
   | zero => intro _; exact ⟨Nat.le_refl _, (fun c t h => by cases h), (fun c c' t h => by cases h)⟩
@@ -50,23 +52,23 @@ theorem ticketInv_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 /-- In a run of A, a context that started waiting for a lock before another acquires it before the other's
     next acquisition, unless a crash comes between. -/
 theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom) run (Origin decl hw)) {w₁ w₂ a₂ : Nat} {c₁ c₂ : Ctx} {l : Lock} {r₂ : Nat}
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) {w₁ w₂ a₂ : Nat} {c₁ c₂ : Ctx} {l : Lock} {r₂ : Nat}
     (hw₁ : run[w₁]? = some (.lockWait c₁ l)) (hw₂ : run[w₂]? = some (.lockWait c₂ l))
     (h12 : w₁ < w₂) (ha₂ : run[a₂]? = some (.lockAcquire c₂ l r₂)) (h2a : w₂ < a₂)
     (hnc : ∀ k, w₁ < k → k < a₂ → run[k]? ≠ some .crash) :
     ∃ a₁ r₁, w₁ < a₁ ∧ a₁ < a₂ ∧ run[a₁]? = some (.lockAcquire c₁ l r₁) := by
   have hlen : a₂ < run.length := (List.getElem?_eq_some_iff.mp ha₂).1
-  obtain ⟨t₁, ht₁⟩ : ∃ t, (stAt dom run w₁).nextTicket l = t := ⟨_, rfl⟩
-  obtain ⟨t₂, ht₂⟩ : ∃ t, (stAt dom run w₂).nextTicket l = t := ⟨_, rfl⟩
-  have hS1 : stAt dom run (w₁ + 1) = Step.apply (stAt dom run w₁) (.lockWait c₁ l) := by
+  obtain ⟨t₁, ht₁⟩ : ∃ t, (stAt dom dR run w₁).nextTicket l = t := ⟨_, rfl⟩
+  obtain ⟨t₂, ht₂⟩ : ∃ t, (stAt dom dR run w₂).nextTicket l = t := ⟨_, rfl⟩
+  have hS1 : stAt dom dR run (w₁ + 1) = Step.apply (stAt dom dR run w₁) (.lockWait c₁ l) := by
     rw [stAt_succ (by omega), get_of_some hw₁ (by omega)]
-  have hS2 : stAt dom run (w₂ + 1) = Step.apply (stAt dom run w₂) (.lockWait c₂ l) := by
+  have hS2 : stAt dom dR run (w₂ + 1) = Step.apply (stAt dom dR run w₂) (.lockWait c₂ l) := by
     rw [stAt_succ (by omega), get_of_some hw₂ (by omega)]
-  have hT1 : (stAt dom run (w₁ + 1)).ticket c₁ l = some t₁ := by rw [hS1, ← ht₁]; exact ticket_upd_hit _ _ _ _
-  have hN1 : (stAt dom run (w₁ + 1)).nextTicket l = t₁ + 1 := by rw [hS1, ← ht₁]; exact apply_wait_next _ _ _
-  have hT2 : (stAt dom run (w₂ + 1)).ticket c₂ l = some t₂ := by rw [hS2, ← ht₂]; exact ticket_upd_hit _ _ _ _
+  have hT1 : (stAt dom dR run (w₁ + 1)).ticket c₁ l = some t₁ := by rw [hS1, ← ht₁]; exact ticket_upd_hit _ _ _ _
+  have hN1 : (stAt dom dR run (w₁ + 1)).nextTicket l = t₁ + 1 := by rw [hS1, ← ht₁]; exact apply_wait_next _ _ _
+  have hT2 : (stAt dom dR run (w₂ + 1)).ticket c₂ l = some t₂ := by rw [hS2, ← ht₂]; exact ticket_upd_hit _ _ _ _
   have hmono : ∀ m d, m + d ≤ run.length →
-      (stAt dom run m).nextTicket l ≤ (stAt dom run (m + d)).nextTicket l := by
+      (stAt dom dR run m).nextTicket l ≤ (stAt dom dR run (m + d)).nextTicket l := by
     intro m d
     induction d with
     | zero => intro _; exact Nat.le_refl _
@@ -82,7 +84,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   -- `c₁` keeps its ticket until it acquires
   have hA : ∀ d, w₁ + 1 + d ≤ a₂ →
       (∃ a₁ r₁, w₁ < a₁ ∧ a₁ < w₁ + 1 + d ∧ run[a₁]? = some (.lockAcquire c₁ l r₁)) ∨
-        (stAt dom run (w₁ + 1 + d)).ticket c₁ l = some t₁ := by
+        (stAt dom dR run (w₁ + 1 + d)).ticket c₁ l = some t₁ := by
     intro d
     induction d with
     | zero => intro _; exact Or.inr hT1
@@ -92,20 +94,20 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       · exact Or.inl ⟨a, r, h1, by omega, h3⟩
       · have hk : w₁ + 1 + d < run.length := by omega
         rw [show w₁ + 1 + (d + 1) = (w₁ + 1 + d) + 1 by omega, stAt_succ hk]
-        rcases apply_ticket (stAt dom run (w₁ + 1 + d)) run[w₁ + 1 + d] c₁ l with
+        rcases apply_ticket (stAt dom dR run (w₁ + 1 + d)) run[w₁ + 1 + d] c₁ l with
           he | ⟨hr, _⟩ | ⟨rank, hr, _⟩ | hr
         · exact Or.inr (he.trans hcur)
         · have ho := allSteps_at horig hk
           rw [hr] at ho
           rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
-          · exact absurd ((hp : (stAt dom run (w₁ + 1 + d)).ticket c₁ l = none).symm.trans hcur)
+          · exact absurd ((hp : (stAt dom dR run (w₁ + 1 + d)).ticket c₁ l = none).symm.trans hcur)
               (fun h => by cases h)
           · exact ho.elim
           · cases hTk
         · exact Or.inl ⟨w₁ + 1 + d, rank, by omega, by omega, by rw [List.getElem?_eq_getElem hk, hr]⟩
         · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₁ + 1 + d) (by omega) (by omega))
   -- every ticket `c₂` holds after its wait is at least its first one
-  have hB : ∀ d, w₂ + 1 + d ≤ a₂ → ∀ t, (stAt dom run (w₂ + 1 + d)).ticket c₂ l = some t → t₂ ≤ t := by
+  have hB : ∀ d, w₂ + 1 + d ≤ a₂ → ∀ t, (stAt dom dR run (w₂ + 1 + d)).ticket c₂ l = some t → t₂ ≤ t := by
     intro d
     induction d with
     | zero =>
@@ -117,7 +119,7 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       intro hd t ht
       have hk : w₂ + 1 + d < run.length := by omega
       rw [show w₂ + 1 + (d + 1) = (w₂ + 1 + d) + 1 by omega, stAt_succ hk] at ht
-      rcases apply_ticket (stAt dom run (w₂ + 1 + d)) run[w₂ + 1 + d] c₂ l with
+      rcases apply_ticket (stAt dom dR run (w₂ + 1 + d)) run[w₂ + 1 + d] c₂ l with
         he | ⟨_, he⟩ | ⟨rank, _, he⟩ | hr
       · rw [he] at ht
         exact ih (by omega) t ht
@@ -130,31 +132,31 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         cases ht
       · exact absurd (by rw [List.getElem?_eq_getElem hk, hr]) (hnc (w₂ + 1 + d) (by omega) (by omega))
   -- the served ticket at the acquisition of `c₂` is above the ticket of `c₁`
-  have hσ : t₁ < (stAt dom run a₂).serving l := by
+  have hσ : t₁ < (stAt dom dR run a₂).serving l := by
     have ho := allSteps_at horig hlen
     rw [get_of_some ha₂ hlen] at ho
     rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
-    · have hp' : (stAt dom run a₂).ticket c₂ l = some ((stAt dom run a₂).serving l) := hp
+    · have hp' : (stAt dom dR run a₂).ticket c₂ l = some ((stAt dom dR run a₂).serving l) := hp
       have h1 := hB (a₂ - (w₂ + 1)) (by omega) _ (by rw [show w₂ + 1 + (a₂ - (w₂ + 1)) = a₂ by omega]; exact hp')
       omega
     · exact ho.elim
     · cases hTk
-  have hs1 : (stAt dom run (w₁ + 1)).serving l ≤ t₁ :=
+  have hs1 : (stAt dom dR run (w₁ + 1)).serving l ≤ t₁ :=
     ((ticketInv_run horig l (w₁ + 1) (by omega)).2.1 c₁ t₁ hT1).1
   -- the served ticket passes the ticket of `c₁` at an acquisition
-  have hC : ∀ d, w₁ + 1 + d ≤ a₂ → t₁ < (stAt dom run (w₁ + 1 + d)).serving l →
-      ∃ k c r, w₁ < k ∧ k < w₁ + 1 + d ∧ run[k]? = some (.lockAcquire c l r) ∧ (stAt dom run k).serving l = t₁ := by
+  have hC : ∀ d, w₁ + 1 + d ≤ a₂ → t₁ < (stAt dom dR run (w₁ + 1 + d)).serving l →
+      ∃ k c r, w₁ < k ∧ k < w₁ + 1 + d ∧ run[k]? = some (.lockAcquire c l r) ∧ (stAt dom dR run k).serving l = t₁ := by
     intro d
     induction d with
     | zero => intro _ h; rw [show w₁ + 1 + 0 = w₁ + 1 by omega] at h; omega
     | succ d ih =>
       intro hd hlt
-      by_cases hprev : t₁ < (stAt dom run (w₁ + 1 + d)).serving l
+      by_cases hprev : t₁ < (stAt dom dR run (w₁ + 1 + d)).serving l
       · obtain ⟨k, c, r, h1, h2, h3, h4⟩ := ih (by omega) hprev
         exact ⟨k, c, r, h1, by omega, h3, h4⟩
       · have hk : w₁ + 1 + d < run.length := by omega
         rw [show w₁ + 1 + (d + 1) = (w₁ + 1 + d) + 1 by omega, stAt_succ hk] at hlt
-        rcases apply_serving (stAt dom run (w₁ + 1 + d)) run[w₁ + 1 + d] l with he | ⟨c, rank, hr, he⟩ | hr
+        rcases apply_serving (stAt dom dR run (w₁ + 1 + d)) run[w₁ + 1 + d] l with he | ⟨c, rank, hr, he⟩ | hr
         · rw [he] at hlt
           omega
         · rw [he] at hlt
@@ -164,11 +166,11 @@ theorem fifo_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     hC (a₂ - (w₁ + 1)) (by omega) (by rw [show w₁ + 1 + (a₂ - (w₁ + 1)) = a₂ by omega]; exact hσ)
   have hka : k < a₂ := by omega
   have hkl : k < run.length := by omega
-  have hck : (stAt dom run k).ticket c l = some t₁ := by
+  have hck : (stAt dom dR run k).ticket c l = some t₁ := by
     have ho := allSteps_at horig hkl
     rw [get_of_some hkr hkl] at ho
     rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨hTk, _⟩
-    · have hp' : (stAt dom run k).ticket c l = some ((stAt dom run k).serving l) := hp
+    · have hp' : (stAt dom dR run k).ticket c l = some ((stAt dom dR run k).serving l) := hp
       rw [hp', hks]
     · exact ho.elim
     · cases hTk

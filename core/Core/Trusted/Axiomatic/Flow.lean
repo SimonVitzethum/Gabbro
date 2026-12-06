@@ -42,12 +42,14 @@ def CryptoHygiene (x : Execution) : Prop :=
 /-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any
     context of that domain made before the switch, whether or not it happens before the switch, has been
     overwritten with zero before the switch: an allocation or erasure of a cell covering the word happens
-    after the write and before the switch. Data an outside party writes carries no secret of the domain (its
-    label is zero). -/
+    after the write and before the switch, or a crash lies between and the word lies outside the declared
+    durable region (a crash ends every cell there, and every cell created there again starts zero). Data an
+    outside party writes carries no secret of the domain (its label is zero). -/
 def Erasure (x : Execution) : Prop :=
   ∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
-      x.DomainAt e.ctx w d → w < i → ∃ z, x.Zeroes z e.loc ∧ Hb x w z ∧ Hb x z i
+      x.DomainAt e.ctx w d → w < i → (∃ z, x.Zeroes z e.loc ∧ Hb x w z ∧ Hb x z i) ∨
+        (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))
 
 /-- Budgets: for every domain with a budget, the durations of any set of distinct events that contexts
     perform while in that domain, with no crash between them, add up to at most the budget (a crash

@@ -38,7 +38,7 @@ theorem BoundsMet_independent :
     have h1 : ((Step.apply init step).cells 1).elim 0 Cell.size = 1 := rfl
     simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1] at hw
     omega
-  · refine allSteps_singleton_of init step ⟨?_, ?_, ?_⟩
+  · refine allSteps_singleton_of init step ⟨?_, ?_, ?_, fun h => by cases h⟩
     · intro b cell hb
       cases hb
     · intro cell hb

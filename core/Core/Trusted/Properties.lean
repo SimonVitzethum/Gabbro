@@ -61,12 +61,12 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
 /-- Memory safety: every access is inside the extent of a live allocation, through a held handle of its
     generation (with a write right for a write); a new allocation overlaps only freed cells (a live or quarantined cell is never reused). Persist and protect
     also need a usable handle, and a comparison needs two live cells. Handles come only from `alloc` and
-    `grant`, so no address is made from a number. -/
+    `grant`, so no address is made from a number. Executable memory holds code only (it is of kind data). -/
 def memorySafeAt (s : State) : Step → Prop
-  | .alloc _ base size _ _ _ _ layout _ =>
+  | .alloc _ base size _ kind _ _ layout exec =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
         (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
-        ∀ off ty w, layout off = some (ty, w) → off + w ≤ size
+        (∀ off ty w, layout off = some (ty, w) → off + w ≤ size) ∧ (exec = true → kind = .data)
   | .access c via ev .. =>
       Usable s c via ∧ ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
         (ev.kind.writes = true → via.write = true) ∧

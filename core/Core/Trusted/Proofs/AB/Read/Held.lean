@@ -15,6 +15,8 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 theorem toHandle_inj {a b : Cap} (h : toHandle a = toHandle b) : a = b := by
   cases a
   cases b
@@ -122,19 +124,19 @@ theorem filterMap_range_get (evs : List Ev) : ∀ n, n ≤ evs.length →
     after the first `τ` steps, in A's order. -/
 theorem heldList_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) (c : Ctx) {τ : Nat}
     (hτ : τ ≤ run.length) :
-    (Execution.ofList (readRun (State.empty dom) [] run) domB).heldList c τ =
-      (((State.empty dom).after (run.take τ)).held c).map toHandle := by
-  have hlen : τ ≤ (readRun (State.empty dom) [] run).length := by
+    (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).heldList c τ =
+      (((State.empty dom dR).after (run.take τ)).held c).map toHandle := by
+  have hlen : τ ≤ (readRun (State.empty dom dR) [] run).length := by
     rw [readRun_length]
     simp only [List.length_nil]
     omega
-  show ((List.range τ).filterMap fun i => (readRun (State.empty dom) [] run)[i]?).foldl (heldStep c) [] = _
+  show ((List.range τ).filterMap fun i => (readRun (State.empty dom dR) [] run)[i]?).foldl (heldStep c) [] = _
   rw [filterMap_range_get _ τ hlen]
-  obtain ⟨l, hl⟩ := readRun_prefix ((State.empty dom).after (run.take τ)) (readRun (State.empty dom) [] (run.take τ))
+  obtain ⟨l, hl⟩ := readRun_prefix ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))
     (run.drop τ)
-  have h1 : readRun (State.empty dom) [] run = readRun (State.empty dom) [] (run.take τ) ++ l := by
+  have h1 : readRun (State.empty dom dR) [] run = readRun (State.empty dom dR) [] (run.take τ) ++ l := by
     rw [← hl, ← readRun_append, List.take_append_drop]
-  have h2 : (readRun (State.empty dom) [] (run.take τ)).length = τ := by
+  have h2 : (readRun (State.empty dom dR) [] (run.take τ)).length = τ := by
     rw [readRun_length, List.length_take]
     simp only [List.length_nil]
     omega

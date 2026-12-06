@@ -20,13 +20,15 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- A read of the reading names an event read before it. -/
 theorem readStep_rf_lt {s : State} {evs : List Ev} {r : Step} {h : Handle} {e : Event} {a : Option Nat}
     {d i : Nat} (hr : readStep s evs r = .access h e a d) (hi : e.rf = some i) : i < evs.length := by
   cases r with
   | access c via ev authBy dur =>
     cases hr
-    have hi' : (if ev.kind = .write then none else visibleUpdate evs ev.loc) = some i := hi
+    have hi' : (if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc) = some i := hi
     split at hi'
     · cases hi'
     · rw [visibleUpdate_eq] at hi'
@@ -167,7 +169,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
   · rw [hc]
     exact Or.inl hs
   · cases r with
-    | recv c m => exact Or.inl ho
+    | recv c m => exact Or.inl ho.1
     | access c cap ev a dur => exact Or.inr ho.1
     | crash => exact absurd rfl hr
     | fault l v => exact absurd rfl hf
@@ -188,7 +190,7 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
 theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (dom : Ctx → Nat)
     (horig : AllSteps s₀ run (Origin decl hw)) (h0 : s₀.started 0 = true)
     (hconf : Confinement s₀ run) (hout : OutsideCleared decl s₀ run) (hf : Faithful s₀ run) :
-    ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom) i j → i < j := by
+    ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom dR) i j → i < j := by
   intro i j hsw
   rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf⟩ | hh | ⟨c, c', d, e, hi, hj, hctx, hnocr⟩ |
     ⟨c, c', hi, hj, hnocrj⟩
@@ -288,7 +290,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
 theorem reading_wf {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (dom : Ctx → Nat)
     (horig : AllSteps s₀ run (Origin decl hw)) (h0 : s₀.started 0 = true)
     (hconf : Confinement s₀ run) (hout : OutsideCleared decl s₀ run) (hf : Faithful s₀ run) :
-    (Execution.ofList (readRun s₀ [] run) dom).WellFormed :=
-  ofList_wf _ _ (reading_sw_forward dom horig h0 hconf hout hf)
+    (Execution.ofList (readRun s₀ [] run) dom dR).WellFormed :=
+  ofList_wf _ _ (reading_sw_forward (dR := dR) dom horig h0 hconf hout hf)
 
 end Gabbro.Core.AB

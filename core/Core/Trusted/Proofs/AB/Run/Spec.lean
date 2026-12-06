@@ -20,6 +20,8 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 theorem touchAddr_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t)
     (i : Instr) : touchAddr l i = t.touchAddr i := by
   cases i <;> simp only [touchAddr, TCtl.touchAddr, Ctl.addr] <;> rw [← hrel.cap, ← hrel.reg] <;> rfl
@@ -78,6 +80,10 @@ theorem apply_dead {base g : Nat} (s : State) (r : Step) (h : Dead base g s) : D
         rw [hc]
         exact ⟨_, rfl, hg, fun _ h => by cases h⟩
       · exact ⟨cell, hc, hg, hl⟩
+    | crash =>
+      unfold Dead
+      rw [apply_crash_cells, hc]
+      exact ⟨_, rfl, hg, fun _ h => by cases h⟩
     | _ => cases ht
 
 theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g (s₀.after (run.take a))) :
@@ -91,12 +97,12 @@ theorem dead_stays (s₀ : State) (run : Run) {base g a : Nat} (h0 : Dead base g
     exact apply_dead _ _ (ih (by omega))
 
 /-- The step `r` ends the cell `(base, g)` in the reading. -/
-theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom run).Ends f base g) :
+theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX dom dR run).Ends f base g) :
     ∃ hf : f < run.length, ∃ c via, via.loc = base ∧ via.gen = g ∧
       ((∃ d, run[f] = .free c via d) ∨ run[f] = .quarantine c via ∨ run[f] = .revoke c via) := by
   rcases h with ⟨c, h, d, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩ | ⟨c, h, he, hb, hg⟩
   all_goals
-    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[f]? = _)
+    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[f]? = _)
     refine ⟨hk, ?_⟩
     cases hr : run[f] with
     | free c' via d' =>
@@ -114,14 +120,14 @@ theorem ends_step {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (read
     | _ => rw [hr] at hstep; cases hstep
 
 /-- A cell live in generation `g` at point `τ` of a memory-safe run did not end in that generation before. -/
-theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom) run) {τ : Nat}
+theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run) {τ : Nat}
     (hτ : τ ≤ run.length) {base g : Nat} {cell : Cell}
-    (hc : ((State.empty dom).after (run.take τ)).cells base = some cell) (hg : cell.gen = g)
-    (hl : cell.state = .live) : ∀ f, f < τ → ¬ (readX dom run).Ends f base g := by
+    (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) (hg : cell.gen = g)
+    (hl : cell.state = .live) : ∀ f, f < τ → ¬ (readX dom dR run).Ends f base g := by
   intro f hf hend
   obtain ⟨hk, c, via, hb, hgv, hr⟩ := ends_step hend
   have hsafe := allSteps_at hms hk
-  have hdead : Dead base g ((State.empty dom).after (run.take (f + 1))) := by
+  have hdead : Dead base g ((State.empty dom dR).after (run.take (f + 1))) := by
     rw [after_succ _ run hk]
     subst hb hgv
     rcases hr with ⟨d, hr⟩ | hr | hr <;> rw [hr] at hsafe ⊢
@@ -141,12 +147,12 @@ theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty
   exact hnl hg hl
 
 /-- An access A makes through a usable handle inside its cell reaches, in B, a cell the context may reach. -/
-theorem mayReach_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem mayReach_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {τ : Nat} (hτ : τ ≤ run.length) {c : Ctx} {via : Cap} {loc : Nat}
-    (hu : Usable ((State.empty dom).after (run.take τ)) c via)
-    (hb : ∃ cell, ((State.empty dom).after (run.take τ)).cells via.loc = some cell ∧ via.loc ≤ loc ∧
+    (hu : Usable ((State.empty dom dR).after (run.take τ)) c via)
+    (hb : ∃ cell, ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell ∧ via.loc ≤ loc ∧
       loc < via.loc + cell.size) :
-    (readX dom run).MayReach c τ (toHandle via) loc := by
+    (readX dom dR run).MayReach c τ (toHandle via) loc := by
   obtain ⟨hheld, cell, hcell, hlive, hgen⟩ := hu
   obtain ⟨cell', hcell', hlo, hhi⟩ := hb
   rw [hcell] at hcell'
@@ -156,7 +162,7 @@ theorem mayReach_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     noEnds dom run hR.guar.memorySafe hτ hcell hgen.symm hlive⟩
   · rw [heldList_read dom dom run c hτ]
     exact List.mem_map_of_mem hheld
-  · show (readRun (State.empty dom) [] run)[a]? = _
+  · show (readRun (State.empty dom dR) [] run)[a]? = _
     rw [hev]
     show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) =
       some (Ev.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout)
@@ -165,16 +171,16 @@ theorem mayReach_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 /-- A transient run of context `c` of A at step `τ`, whose transient step is the event `e₀` of `c`, is a
     transient run of B there from an agreeing control. -/
 theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom run) {c : Ctx} {τ : Nat} (hτl : τ < run.length) {e₀ : Ev}
-    (he : (readRun (State.empty dom) [] run)[τ]? = some e₀) (hctx : e₀.ctx = c) (hhw : e₀.ofHw = false)
-    (hst : ((State.empty dom).after (run.take τ)).started c = true) {tl : List (Ctx × Nat)}
-    (htl : (readX dom run).timelineBefore τ = tl)
-    (hF : ∀ k c' d, k < τ → (readX dom run).event k = some (.tick c' d) →
-      (readX dom run).DomainAt c' k (tickDom dom run k)) :
-    ∀ {n : Nat} {l : Ctl} {w w' : Nat}, Transient code hw ((State.empty dom).after (run.take τ)) c tl n l w w' →
-      ∀ t, CtlRel (readRun (State.empty dom) [] run) c τ l t → TransientB (readX dom run) code hw c τ n t w w' := by
+    (hR : RunOk decl hw dom dR run) {c : Ctx} {τ : Nat} (hτl : τ < run.length) {e₀ : Ev}
+    (he : (readRun (State.empty dom dR) [] run)[τ]? = some e₀) (hctx : e₀.ctx = c) (hhw : e₀.ofHw = false)
+    (hst : ((State.empty dom dR).after (run.take τ)).started c = true) {tl : List (Ctx × Nat)}
+    (htl : (readX dom dR run).timelineBefore τ = tl)
+    (hF : ∀ k c' d, k < τ → (readX dom dR run).event k = some (.tick c' d) →
+      (readX dom dR run).DomainAt c' k (tickDom dom dR run k)) :
+    ∀ {n : Nat} {l : Ctl} {w w' : Nat}, Transient code hw ((State.empty dom dR).after (run.take τ)) c tl n l w w' →
+      ∀ t, CtlRel (readRun (State.empty dom dR) [] run) c τ l t → TransientB (readX dom dR run) code hw c τ n t w w' := by
   intro n l w w' htr
-  have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl
+  have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
   have hev := evsFrom_mine (c := c) hτs he hctx hhw
   have E := emitCtx_of hR hτl he hctx hhw hst
   induction htr with

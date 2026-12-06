@@ -30,7 +30,9 @@ public import Core.Trusted.Runs.OnS
   the checker, both computable functions of the text (the guard refuses a goal theorem over a model that is
   not computed). The declarations, starting domains, releases and selected rows of the catalogue are read
   from the program text by the trusted base (`DeclText`), and every accepted program declares only in the
-  listed forms. The language runs on both base machines itself: machine A executes the code operationally,
+  listed forms. The text also fixes what the outside cannot choose: the label of every answer, the durable region
+  (a crash ends every cell and handle in A, B and S; the durable cell created again keeps its contents) and the
+  domain changes the program may make (a switch clears every register). The language runs on both base machines itself: machine A executes the code operationally,
   machine B executes the same code as a set of event graphs, without A. Every leg is stated twice, once
   over A and once over B, so that an error in either machine shows against the other. The goal says, for every accepted
   program and every hardware choice the selected rows of the one catalogue (`catalogue`) admit: every run of A
@@ -116,17 +118,24 @@ def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
 def CodeModel.step (M : CodeModel) (p : String) (h : Hw) : CSys → Option CEv → CSys → Prop :=
   CStep (M.code p) (M.decl p) h
 
-/-- The start of program `p` on machine A. -/
-def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p)
+/-- The reference state program `p` starts in: its starting domains and the durable region its text declares. -/
+def CodeModel.start (M : CodeModel) (p : String) : State := State.empty (M.initDom p) (durableOfText p)
 
-/-- The executions of B of program `p` under hardware choice `h`. -/
-def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop :=
-  ExecutionOf (M.code p) h (M.decl p).outside (M.initDom p)
+/-- The start of program `p` on machine A. -/
+def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p) (durableOfText p)
+
+/-- The executions of B of program `p` under hardware choice `h`: with the durable region its text declares, and
+    every answer with the label its text declares for the question (the outside chooses the payload, as in
+    A's `OutsideStep`). -/
+def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
+  ExecutionOf (M.code p) h (M.decl p).outside (M.initDom p) x ∧ x.durRegion = durableOfText p ∧
+    ∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid
 
 /-- The runs of A of program `p` under hardware choice `h`, each read event by event as an execution. -/
 def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
   ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
-    x = Execution.ofList (AB.readRun (State.empty (M.initDom p)) [] (emitted CEv.emit es)) (M.initDom p)
+    x = Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit es)) (M.initDom p)
+      (durableOfText p)
 
 /-- The set of executions `E` of program `p` is noninterferent at observer level `ℓ` under the declared
     outside parties, clearances, releases and domain levels and the confinement of the hardware choice `h`. -/
@@ -136,7 +145,8 @@ def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Exec
 
 /-- The run of A of program `p` along the trace `tr`, read event by event as an execution. -/
 def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys)) : Execution :=
-  Execution.ofList (AB.readRun (State.empty (M.initDom p)) [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p)
+  Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p)
+    (durableOfText p)
 
 /-- Noninterference over machine A at observer level `ℓ`: every run of A is matched by a run of A whose
     secrets at `ℓ` are zero, with the same timed inputs at `ℓ` and the same changes of the outside to the timing
@@ -168,26 +178,29 @@ noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ :
     (M.decl p).level h.isolated ℓ
 
 /-- The guarantees of the run of A of program `p` that takes the events `es`: every guarantee of A, its
-    explicit forms of the guarantees B states separately, and every release is declared, and the messages
-    sent on every channel follow its declared protocol. -/
+    explicit forms of the guarantees B states separately, and every release is declared, the messages sent on
+    every channel follow its declared protocol and reach, and a crash ends the memory of its start. -/
 def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) : Prop :=
-  RunGuarantees (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es) ∧
-    RunGuaranteesExtra (State.empty (M.initDom p)) (emitted CEv.emit es) ∧
-    ReleasesDeclared (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es) ∧
+  RunGuarantees (M.decl p) (M.start p) (emitted CEv.emit es) ∧
+    RunGuaranteesExtra (M.start p) (emitted CEv.emit es) ∧
+    ReleasesDeclared (M.decl p) (M.start p) (emitted CEv.emit es) ∧
     ProtocolsKept (M.decl p).protocol (emitted CEv.emit es) ∧
-    ReachKept (M.decl p) (State.empty (M.initDom p)) (emitted CEv.emit es)
+    ReachKept (M.decl p) (M.start p) (emitted CEv.emit es) ∧
+    CrashScoped (durableOfText p) (M.decl p).outside (M.start p) (emitted CEv.emit es) ∧
+    SwitchesDeclared (M.decl p) (M.start p) (emitted CEv.emit es)
 
 /-- The guarantees of the execution `x` in B of program `p`: every guarantee of B, the declared memory
     limits, the labels of stored data, the declared clauses, the clearance of outside parties, the
     confinement of shares, the hold limits, the declared releases, typed memory, the declared protocols of
-    channels and reach, every question asked and every context spawned once per start, one rank per lock, and
-    erasures ordered with every access to their cell. -/
+    channels and reach, every question asked and every context spawned once per start, one rank per lock,
+    erasures ordered with every access to their cell, and a crash ends the memory of its start. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
     SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
     x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (M.decl p).outside ∧ AskOnce x ∧ SpawnOnce x ∧
-    LockRanked x ∧ ErasesOrdered x
+    LockRanked x ∧ ErasesOrdered x ∧ CrashScoped x (M.decl p).outside (durableOfText p) ∧
+    x.SwitchesDeclared (M.decl p).switches
 
 /-- The declarations of program `p` in machine S's terms, as the trusted base reads them from its text: by
     context, with each start address named by the rules; the recovery invariant reads durable memory in
@@ -200,7 +213,7 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
     session := d.session, ctDuration := d.constDuration, recover := fun b => d.recover (fun l => S.read64 b (8 * l)),
     deterministic := d.deterministic, faults := d.faults, random := d.random, ends := d.ends,
     terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
-    sites := (sitesOf p).length, qlabel := labelOfText p, durable := durableOfText p }
+    sites := (sitesOf p).length, qlabel := labelOfText p, durable := durableOfText p, switches := d.switches }
 
 /-- The host contract program `p` selects; a program that names no contract of the catalogue is refused
     (`GabbroGoal`), so the default never applies to an accepted program. -/
@@ -226,14 +239,14 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw S.SState.start tr s →
-    S.FreshMaps (M.simage p).io tr →
+    S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr →
     ∃ h es u, M.rowsHold p h ∧ ReachesBy (M.step p h) (M.init p) es u ∧
       S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es) ∧
       ∀ c, (M.decl p).outside c = false → sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
   (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
     ∀ hw : S.SHw, hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     ∃ os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os hw S.SState.start tr s ∧
-      S.FreshMaps (M.simage p).io tr ∧
+      S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧
       S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es) ∧
       ∀ c, (M.decl p).outside c = false → sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
   (Code.ScOnly (M.code p) → ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw →
@@ -243,7 +256,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
 
 /-- The legs of A for program `p` along the events `es`, one by one. -/
 def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List Prop :=
-  let i := State.empty (M.initDom p)
+  let i := M.start p
   let r := emitted CEv.emit es
   let d := M.decl p
   [MemorySafe i r, ToctouFree i r, LeakFree i r, Gabbro.Core.Ref.NoDownFlow i r, CryptoHygienic i r,
@@ -254,7 +267,7 @@ def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List
    Gabbro.Core.Ref.OutsideCleared d i r, DisjointRun i r, LockExclusiveRun r, TypedRun i r, AskOnceRun i r,
    SpawnOnceRun i r, StoresWithinLabelRun i r, SharesConfinedRun i r, ReadsFromRealRun i r,
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept d i r,
-   Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r]
+   Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r]
 
 /-- The legs of A that hold on every run of A by the construction of the machine, so no program breaks them:
     constant time is the selected row `compare` (index 9), events are faithful and reads name real writes
@@ -279,7 +292,7 @@ def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
    StoresWithinLabel x, ClausesKept x, Gabbro.Core.Axiomatic.OutsideCleared x d.outside d.clearance,
    SharesConfined x, HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
    x.ReachKept d.reach d.outside, AskOnce x, SpawnOnce x, LockRanked x, ErasesOrdered x,
-   Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p)]
+   Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
 
 /-- The legs of a run of an image on S, one by one. -/
 def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=
@@ -288,7 +301,7 @@ def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=
    S.ClausesKept tr img, S.Required tr img, S.AskProvenance tr img, S.Current tr img, S.CryptoHygiene tr img,
    S.ConstTime tr img, S.BudgetsMet tr img, S.HoldWithin tr img, S.CrashConsistent tr img,
    S.ProtocolsKept tr img, S.ReachKept tr img, S.ReleasesDeclared tr img, S.OncePerStart tr img,
-   S.CtxKnown tr img]
+   S.CtxKnown tr img, S.SwitchesDeclared tr img, S.StoresWithinLabel tr img]
 
 /-- The legs of the code of an image on S that compare runs or follow runs without end, one by one. -/
 def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=

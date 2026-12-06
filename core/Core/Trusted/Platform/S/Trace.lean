@@ -138,6 +138,7 @@ structure SDecl where
   sites : Nat
   qlabel : Nat → Nat
   durable : Option (Nat × Nat)
+  switches : Nat → Nat → Bool := fun _ _ => true
 
 /-- How system calls carry the language's input and output, as the host contract lays it down: which calls
     send `(channel, question, payload)` to the outside and which range of memory they send with it, which ask
@@ -344,7 +345,8 @@ def Taint.args (τ : Taint) (k : Nat) : Nat :=
   [GReg.rdi, .rsi, .rdx, .r10, .r8, .r9].foldl (fun l r => l ||| τ.reg k r) (τ.pc k)
 
 /-- The labels after one step. A value carries the labels of everything it was computed from and the
-    control of its thread; a comparison or arithmetic gives the flags their label and a conditional jump
+    control of its thread, and a value loaded or stored at an address also the label of the address register
+    (where a secret index points tells the secret); a comparison or arithmetic gives the flags their label and a conditional jump
     adds it to the control; a store gives its label to the buffer and the bytes take it only when it reaches
     memory; the result of a system call, and what the operating system stores with it, carries the arguments
     and control of the call, the range of memory the call reads and, for an input, the label the text
@@ -362,8 +364,9 @@ def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
       match i with
       | .movRI d _ => { τ with reg := setR d c }
       | .movRR d r => { τ with reg := setR d (τ.reg k r ||| c) }
-      | .load d o => { τ with reg := setR d (τ.word t k (t.addr o) ||| c) }
-      | .store _ r => { τ with buf := fun k' => if k' = k then τ.buf k ++ [τ.reg k r ||| c] else τ.buf k' }
+      | .load d o => { τ with reg := setR d (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c) }
+      | .store o r =>
+        { τ with buf := fun k' => if k' = k then τ.buf k ++ [τ.reg k r ||| τ.reg k o.base ||| c] else τ.buf k' }
       | .alu _ d r =>
         let l := τ.reg k d ||| τ.reg k r ||| c
         { τ with reg := setR d l, flag := setF l }
@@ -373,9 +376,10 @@ def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
       | .cmp a b => { τ with flag := setF (τ.reg k a ||| τ.reg k b ||| c) }
       | .jcc _ _ => { τ with pc := fun k' => if k' = k then c ||| τ.flag k else τ.pc k' }
       | .xchg o r =>
-        { τ with reg := setR r (τ.word t k (t.addr o) ||| c), mem := wr (t.addr o) (τ.reg k r ||| c) }
+        { τ with reg := setR r (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c),
+                 mem := wr (t.addr o) (τ.reg k r ||| τ.reg k o.base ||| c) }
       | .cmpxchg o r =>
-        let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| c
+        let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| τ.reg k o.base ||| c
         { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l }
       | _ => τ
     | _, _ => τ
@@ -402,15 +406,15 @@ def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
 def STrace.taint (tr : STrace) (img : SImage) (n : Nat) : Taint := (tr.take n).foldl (Taint.step img) Taint.zero
 
 /-- The label of the value the step at `i` writes to memory: of the register a store or locked instruction
-    writes, with the control of its thread. -/
+    writes and of its address register, with the control of its thread. -/
 def STrace.writeLabel (tr : STrace) (img : SImage) (i : Nat) : Nat :=
   match tr[i]? with
   | some (s, .exec k rip) => match s.threads k, img.code rip with
-    | some _, some (.store _ r) => (tr.taint img i).reg k r ||| (tr.taint img i).pc k
-    | some _, some (.xchg _ r) => (tr.taint img i).reg k r ||| (tr.taint img i).pc k
+    | some _, some (.store o r) => (tr.taint img i).reg k r ||| (tr.taint img i).reg k o.base ||| (tr.taint img i).pc k
+    | some _, some (.xchg o r) => (tr.taint img i).reg k r ||| (tr.taint img i).reg k o.base ||| (tr.taint img i).pc k
     | some t, some (.cmpxchg o r) =>
       (tr.taint img i).word t k (t.addr o) ||| (tr.taint img i).reg k r ||| (tr.taint img i).reg k .rax |||
-        (tr.taint img i).pc k
+        (tr.taint img i).reg k o.base ||| (tr.taint img i).pc k
     | _, _ => 0
   | _ => 0
 

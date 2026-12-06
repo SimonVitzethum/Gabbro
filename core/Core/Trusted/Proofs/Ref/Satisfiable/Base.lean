@@ -144,6 +144,16 @@ theorem cells_small_step {s : State} {r : Step} (hr : r.smallCells = true)
         cases hb
         exact hs _ x h
     · exact hs b cell hb
+  | crash =>
+    simp only [Step.apply] at hb
+    cases h : s.cells b with
+    | none =>
+      rw [h] at hb
+      cases hb
+    | some x =>
+      rw [h] at hb
+      cases hb
+      exact hs _ x h
   | _ => exact hs b cell hb
 
 theorem cells_small_after {s : State} {run : Run} (hr : run.all Step.smallCells = true)

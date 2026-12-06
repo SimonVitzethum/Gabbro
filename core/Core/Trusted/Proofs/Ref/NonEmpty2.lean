@@ -80,7 +80,7 @@ theorem refSatisfyingRunAll :
     change [allocStep, accessStep] = [] at h
     cases h
   · apply allSteps_double_of
-    · refine ⟨?_, ?_, ?_⟩
+    · refine ⟨?_, ?_, ?_, fun h => by cases h⟩
       · intro b cell hmem hlive
         change none = some cell at hmem
         cases hmem

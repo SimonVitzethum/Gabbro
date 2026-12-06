@@ -41,7 +41,7 @@ theorem LeakFree_independent :
     have hne := h1 cap hcap cell rfl (by rfl)
     exact hne rfl
   · apply allSteps_double_of
-    · refine ⟨?_, ?_, ?_⟩
+    · refine ⟨?_, ?_, ?_, fun h => by cases h⟩
       · intro b x hm hl
         change none = some x at hm
         cases hm

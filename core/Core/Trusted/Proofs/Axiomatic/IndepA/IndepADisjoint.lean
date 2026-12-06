@@ -112,11 +112,13 @@ theorem runDisjoint_not_disjoint : ¬ Disjoint runDisjoint := by
   have ha1 : runDisjoint.Created 1 5 10 0 0 0 CellKind.data 0 := ⟨0, 0, _, rfl⟩
   have hdisj := h 0 1 0 10 0 0 0 CellKind.data 0 5 10 0 0 0 CellKind.data 0 ha0 ha1
     (by omega) (by omega) (by omega)
-  rcases hdisj with ⟨f, hends, _⟩ | ⟨f, hends, _⟩
+  rcases hdisj with ⟨f, hends, _⟩ | ⟨f, hends, _⟩ | hcr | hcr
   · obtain ⟨c, hh, d, hev, hb, hg⟩ := hends
     exact runDisjoint_noEnds f 0 0 (Or.inl ⟨c, hh, d, hev, hb, hg⟩)
   · obtain ⟨c, hh, d, hev, hb, hg⟩ := hends
     exact runDisjoint_noEnds f 5 0 (Or.inl ⟨c, hh, d, hev, hb, hg⟩)
+  · exact noCrashBetween_ofList rfl hcr
+  · exact noCrashBetween_ofList rfl hcr
 
 theorem runDisjoint_racefree : RaceFree runDisjoint := by
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj _ _ _ _

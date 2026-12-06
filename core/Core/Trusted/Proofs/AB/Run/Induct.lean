@@ -14,6 +14,8 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 theorem upd_self {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) : upd f a b a = b := by
   show (if a = a then b else f a) = b
   rw [if_pos rfl]
@@ -31,11 +33,11 @@ theorem readStep_noCrash {s s' : State} {evs : List Ev} {r : Step} (hp : ProgSte
 
 /-- Every context of the program follows its code in B through its events of the reading. -/
 theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom run) (c : Ctx) (hc : decl.outside c = false) :
+    (hR : RunOk decl hw dom dR run) (c : Ctx) (hc : decl.outside c = false) :
     ∀ (u : CSys) (es : List (Option CEv)) (u_end : CSys), ReachesBy (CStep code decl hw) u es u_end →
-      ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es → u.ref = (State.empty dom).after (run.take τ) →
-      SimInv code hw dom run c τ u → TimeInv dom run τ u →
-      Thread (readX dom run) code hw c (TCtl.init code c) (evsFrom (readX dom run) c 0) := by
+      ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es → u.ref = (State.empty dom dR).after (run.take τ) →
+      SimInv code hw dom dR run c τ u → TimeInv dom dR run τ u →
+      Thread (readX dom dR run) code hw c (TCtl.init code c) (evsFrom (readX dom dR run) c 0) := by
   intro u es u_end hreach
   induction hreach with
   | refl u =>
@@ -106,9 +108,9 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
       refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun hnt rfl rfl htime)
       · show Step.apply u.ref r = _
         rw [after_succ _ run hτl, hrun, hu]
-      · have he : (readX dom run).event τ = some (readStep ((State.empty dom).after (run.take τ))
-            (readRun (State.empty dom) [] (run.take τ)) r) := readX_at hτl hrun
-        have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl
+      · have he : (readX dom dR run).event τ = some (readStep ((State.empty dom dR).after (run.take τ))
+            (readRun (State.empty dom dR) [] (run.take τ)) r) := readX_at hτl hrun
+        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
         cases r with
         | recv c'' m =>
           by_cases hcc : c'' = c
@@ -180,8 +182,8 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
         rfl
-      · have he : (readX dom run).event τ = some (.noise cell w) := readX_at hτl hrun
-        have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl
+      · have he : (readX dom dR run).event τ = some (.noise cell w) := readX_at hτl hrun
+        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
         refine simInv_other (fun e' he' => ?_) rfl rfl hinv
         rw [he] at he'
         rw [← Option.some.inj he']

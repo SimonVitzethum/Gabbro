@@ -50,12 +50,19 @@ def Ev.cites : Ev → Option Nat
   | _ => none
 
 /-- Answer provenance: the outside may send any message at any time, so an event takes as its authority only
-    an answer its own context received to a question that context asked before the answer arrived, all in one
-    start: no crash between the asking and the answer, nor between the answer and the event (as A's
-    `prompted`, which a crash clears). -/
+    an answer its own context received, before the event, to a question that context asked before the answer
+    arrived, all in one start: no crash between the asking and the answer, nor between the answer and the event
+    (as A's `prompted`, which a crash clears). -/
 def AskProvenance (x : Execution) : Prop :=
   ∀ i e a c m, x.event i = some e → e.cites = some a → x.event a = some (.recv c m) →
-    e.ctx = c ∧ ∃ q, x.event q = some (.ask c m.qid) ∧ Hb x q a ∧ ¬ x.CrashBetween q a ∧ ¬ x.CrashBetween a i
+    e.ctx = c ∧ Hb x a i ∧ ∃ q, x.event q = some (.ask c m.qid) ∧ Hb x q a ∧ ¬ x.CrashBetween q a ∧
+      ¬ x.CrashBetween a i
+
+/-- Domain changes are declared, as A's `SwitchesDeclared`: a context switches to a domain, or spawns a context
+    into one, only where its current domain may go. -/
+def Execution.SwitchesDeclared (x : Execution) (sw : Nat → Nat → Bool) : Prop :=
+  (∀ i c d, x.event i = some (.switchDomain c d) → ∀ d0, x.DomainAt c i d0 → sw d0 d = true) ∧
+  ∀ i c c' d, x.event i = some (.spawn c c' d) → ∀ d0, x.DomainAt c i d0 → sw d0 d = true
 
 /-- Every question is asked once per start: two asks of one question have a crash between them (as A's
     `AskProvenance`, which asks every question once). -/

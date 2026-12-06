@@ -57,7 +57,11 @@ theorem runCurrent_lockdiscipline : LockDiscipline runCurrent := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_askprovenance : AskProvenance runCurrent := by
-  intro i e a c m hev _ hrecv
+  intro i e a c m hev hcite hrecv
+  have hai : Hb runCurrent a i := by
+    rcases runCurrent_event i _ hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> cases hcite
+    exact Hb.trans runCurrent_hb23 runCurrent_hb34
   have hnc : ∀ a b, ¬ runCurrent.CrashBetween a b := by
     rintro a b ⟨k, hk, _⟩
     rcases runCurrent_event k _ hk with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
@@ -70,9 +74,9 @@ theorem runCurrent_askprovenance : AskProvenance runCurrent := by
   · cases heq
   · cases heq
   · cases heq
-    exact ⟨hctx, 1, rfl, runCurrent_hb12, hnc _ _, hnc _ _⟩
+    exact ⟨hctx, hai, 1, rfl, runCurrent_hb12, hnc _ _, hnc _ _⟩
   · cases heq
-    exact ⟨hctx, 1, rfl, runCurrent_hb13, hnc _ _, hnc _ _⟩
+    exact ⟨hctx, hai, 1, rfl, runCurrent_hb13, hnc _ _, hnc _ _⟩
   · cases heq
 
 theorem runCurrent_consttime : ConstTime runCurrent (some 0) := by

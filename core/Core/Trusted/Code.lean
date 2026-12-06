@@ -51,6 +51,12 @@ def Ctl.init (code : Code) (c : Ctx) : Ctl :=
 /-- Continue at the next address. -/
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
 
+/-- The control after a domain switch: the next instruction, with every register empty (no value, label,
+    handle or message of the old domain stays in a register; data passes between domains only through memory). -/
+def Ctl.cleared (l : Ctl) : Ctl :=
+  { pc := l.pc + 1, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0,
+    rel := fun _ => false }
+
 /-- Set a register to a value of label `lb`; it is no result of a release function. -/
 def Ctl.set (l : Ctl) (r : Reg) (v lb : Nat) : Ctl :=
   { l with reg := upd l.reg r v, lab := upd l.lab r lb, rel := upd l.rel r false }
@@ -141,7 +147,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | spawn (r : Reg) (dom : Nat) : Exec hw s c l d (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
   | join (r : Reg) : s.ended (l.reg r) = true → Exec hw s c l d (.join r) (some (.join c (l.reg r))) l.next
   | stop : Exec hw s c l d .stop (some (.endCtx c)) l
-  | switchDomain (dom : Nat) : Exec hw s c l d (.switchDomain dom) (some (.switchDomain c dom)) l.next
+  | switchDomain (dom : Nat) : Exec hw s c l d (.switchDomain dom) (some (.switchDomain c dom)) l.cleared
   | clock (r : Reg) (v : Nat) : (hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c)) →
       Exec hw s c l d (.clock r) (some (.clockRead c v)) (l.set r v 0).next
   | hash (r : Reg) (a : Reg) (b : Reg) :
@@ -167,8 +173,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | msgPresent (r : Reg) (m : Reg) :
       Exec hw s c l d (.msgPresent r m) none (l.set r (if (l.msg m).isSome then 1 else 0) 0).next
 
-/-- The outside steps in state `s`: a message to any running context, with any question, label and payload
-    (asked or not), a
+/-- The outside steps in state `s`: a message to any running context, with any question and payload (asked
+    or not) and the label the text declares for answers to its question (`Decl.qlabel`), a
     relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
     it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, inside
     the cell, to a slot of its layout and not into executable memory; an unconfined party (a bus master
@@ -179,7 +185,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host
     (`Hw.crashes`), never a step the program sees. -/
 def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
-  | .recv c _ => s.started c = true
+  | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid
   | .access c cap ev a dur => decl.outside c = true ∧
       (conf c = true → Usable s c cap ∧ cap.write = true ∧ ∃ cell, s.cells cap.loc = some cell ∧
         cap.loc ≤ ev.loc ∧ ev.loc < cap.loc + cell.size ∧ cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) ∧
@@ -327,6 +333,7 @@ def CEv.emit : Option CEv → List Step
   | none => []
 
 /-- The start of a code run: the empty reference state and every context at its entry. -/
-def codeInit (code : Code) (dom : Ctx → Domain) : CSys := ⟨State.empty dom, Ctl.init code, fun _ => 0, []⟩
+def codeInit (code : Code) (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : CSys :=
+  ⟨State.empty dom dur, Ctl.init code, fun _ => 0, []⟩
 
 end Gabbro.Core.Ref

@@ -15,6 +15,8 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- The first event `c` follows from `τ` on: no event of `c` and no crash lies before it from `τ` on. -/
 theorem evsFrom_head {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome = true ↔ i < x.size) :
     ∀ d τ, x.size - τ = d → ∀ p rest, evsFrom x c τ = p :: rest →
@@ -54,7 +56,7 @@ theorem evsFrom_head {x : Execution} {c : Ctx} (hdom : ∀ i, (x.event i).isSome
 
 /-- A started context other than `0` was spawned by an earlier step, with no crash since. -/
 theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 0) :
-    ∀ n, n ≤ run.length → ((State.empty dom).after (run.take n)).started c = true →
+    ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).started c = true →
       ∃ k c0 d, k < n ∧ run[k]? = some (.spawn c0 c d) ∧ ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
   intro n
   induction n with
@@ -81,7 +83,7 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
       · subst hcc
         exact ⟨n, c0, d, by omega, by rw [List.getElem?_eq_getElem hnl, hr], fun m h1 h2 => absurd h2 (by omega)⟩
       · rw [hr] at h
-        have h' : (if c = c' then true else ((State.empty dom).after (run.take n)).started c) = true := h
+        have h' : (if c = c' then true else ((State.empty dom dR).after (run.take n)).started c) = true := h
         rw [if_neg hcc] at h'
         obtain ⟨k, c1, d1, hk, hrk, hnk⟩ := ih (by omega) h'
         exact ⟨k, c1, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h)⟩

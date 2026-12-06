@@ -93,7 +93,7 @@ theorem xSpatial_noEnds : ∀ f base gen, ¬ xSpatial.Ends f base gen := by
 theorem xSpatial_noLoses : ∀ c h l, ¬ xSpatial.Loses c h l := by
   intro c h l hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq <;>
+  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq <;>
     rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h <;> cases h
 
 /-- The spatial run gives the handle by allocation. -/
@@ -106,7 +106,7 @@ theorem xSpatial_holds : xSpatial.Holds 0 hS 1 :=
 
 /-- The spatial run keeps the cell live at the write. -/
 theorem xSpatial_live : xSpatial.LiveAt 1 0 0 :=
-  ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xSpatial_po01,
+  ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xSpatial_po01, noCrashBetween_ofList rfl,
     fun f hf => (xSpatial_noEnds f 0 0 hf).elim⟩
 
 /-- The spatial run is temporally safe. -/

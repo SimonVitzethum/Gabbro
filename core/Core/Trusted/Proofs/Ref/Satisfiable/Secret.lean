@@ -38,7 +38,7 @@ theorem secretLayout_fits : ∀ off ty w, secretLayout off = some (ty, w) → of
 
 theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := by
   unfold MemorySafe secretRun
-  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), secretLayout_fits⟩
+  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), secretLayout_fits, fun h => by cases h⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
       rfl, fun _ => rfl⟩
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩

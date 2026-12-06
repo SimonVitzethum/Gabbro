@@ -18,11 +18,13 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- An outside party never ends: only a context of the program stops. -/
-theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {c : Ctx} (hc : decl.outside c = true) (n : Nat) (hn : n ≤ run.length) :
-    ((State.empty dom).after (run.take n)).ended c = false := by
-  cases he : ((State.empty dom).after (run.take n)).ended c with
+    ((State.empty dom dR).after (run.take n)).ended c = false := by
+  cases he : ((State.empty dom dR).after (run.take n)).ended c with
   | false => rfl
   | true =>
     obtain ⟨k, hk, hrk⟩ := ended_origin dom run c n hn he
@@ -38,19 +40,19 @@ theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     · cases hTk
 
 /-- The step at an index of an event of the reading has the context of the event. -/
-theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {e : Ev} (hk : k < run.length)
-    (he : e = readStep ((State.empty dom).after (run.take k)) (readRun (State.empty dom) [] (run.take k)) run[k]) :
+    (he : e = readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) run[k]) :
     run[k].ctx = e.ctx := by
   rw [he, readStep_ctx (allSteps_at hR.guar.faithful hk)]
 
 /-- Two events a context follows, in index order, are ordered by happens-before. -/
-theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {c : Ctx} {p q : Nat × Ev} (hpq : p.1 < q.1)
-    (hp : (readX dom run).event p.1 = some p.2) (hpm : Mine c p.2)
-    (hq : (readX dom run).event q.1 = some q.2) (hqm : Mine c q.2) : Hb (readX dom run) p.1 q.1 := by
-  have hp' : (readRun (State.empty dom) [] run)[p.1]? = some p.2 := hp
-  have hq' : (readRun (State.empty dom) [] run)[q.1]? = some q.2 := hq
+    (hp : (readX dom dR run).event p.1 = some p.2) (hpm : Mine c p.2)
+    (hq : (readX dom dR run).event q.1 = some q.2) (hqm : Mine c q.2) : Hb (readX dom dR run) p.1 q.1 := by
+  have hp' : (readRun (State.empty dom dR) [] run)[p.1]? = some p.2 := hp
+  have hq' : (readRun (State.empty dom dR) [] run)[q.1]? = some q.2 := hq
   rcases mine_iff.mp hqm with hqc | hqc
   · rcases mine_iff.mp hpm with hpc | hpc
     · exact hb_to_mine hpq hp' hpc hq' hqm
@@ -61,10 +63,10 @@ theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
 
 /-- A fault in the reading comes from a fault of the memory, which only hardware with faults makes. -/
 theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom) run (Origin decl hw)) :
-    ∀ i l v, (readX dom run).event i = some (.fault l v) → hw.faults = true := by
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    ∀ i l v, (readX dom dR run).event i = some (.fault l v) → hw.faults = true := by
   intro i l v hi
-  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
   cases hr : run[i] with
   | fault l' v' =>
@@ -78,10 +80,10 @@ theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
 /-- A crash in the reading comes from a crash of the machine, which only hardware or a host that may stop
     it makes. -/
 theorem reading_crashes {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom) run (Origin decl hw)) :
-    ∀ i, (readX dom run).event i = some .crash → hw.crashes = true := by
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    ∀ i, (readX dom dR run).event i = some .crash → hw.crashes = true := by
   intro i hi
-  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
   cases hr : run[i] with
   | crash =>
@@ -94,10 +96,10 @@ theorem reading_crashes {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 
 /-- A touch of the outside in the reading touches a timing cell the outside shares. -/
 theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom) run (Origin decl hw)) :
-    ∀ i cell w, (readX dom run).event i = some (.noise cell w) → hw.outsideTouches cell = true := by
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    ∀ i cell w, (readX dom dR run).event i = some (.noise cell w) → hw.outsideTouches cell = true := by
   intro i cell w hi
-  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
   cases hr : run[i] with
   | noise cell' w' =>
@@ -112,10 +114,10 @@ theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 
 /-- A write-back of the cache in the reading comes from hardware that may crash. -/
 theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom) run (Origin decl hw)) :
-    ∀ i l, (readX dom run).event i = some (.writeBack l) → hw.crashes = true := by
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
+    ∀ i l, (readX dom dR run).event i = some (.writeBack l) → hw.crashes = true := by
   intro i l hi
-  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, he⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at horig hk
   cases hr : run[i] with
   | writeBack l' =>
@@ -128,13 +130,13 @@ theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
 
 /-- Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B. -/
 theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
-  intro code decl hw dom es u hreach hg
+  intro code decl hw dom dR es u hreach hg
   have horig := (reaches_origin hreach).2
-  have hR : RunOk decl hw dom (emitted CEv.emit es) := ⟨horig, hg⟩
+  have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
   refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,
     fun _ => reading_mca decl.outside (reading_hb_forward horig hg), reading_noise horig, reading_writeBack horig,
-    fun c => ⟨evsFrom (readX dom (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩⟩
+    fun c => ⟨evsFrom (readX dom dR (emitted CEv.emit es)) c 0, ⟨?_, ?_, ?_⟩, ?_, ?_⟩⟩
   · exact fun i e he hc => (mem_evsFrom hdom _ 0 rfl (i, e)).mpr ⟨Nat.zero_le _, he, mine_iff.mpr hc⟩
   · exact fun p hp => have h := (mem_evsFrom hdom _ 0 rfl p).mp hp; ⟨h.2.1, mine_iff.mp h.2.2⟩
   · refine (evsFrom_sorted _ c _ 0 rfl).1.imp_of_mem (fun {a b} ha hb hab => ?_)
@@ -158,12 +160,12 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
       exact hpnc hep
     have ho := origin_ctx (allSteps_at horig hpl) hnc (fun h => hc0 (by rw [← hctx]; exact h))
     rw [hctx, hc] at ho
-    have hstarted : ((State.empty dom).after ((emitted CEv.emit es).take p.1)).started c = true := by
+    have hstarted : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).started c = true := by
       rcases ho with h | h
       · exact h
       · cases h
     obtain ⟨k, c0, d, hkp, hrk, hnk⟩ := started_origin dom _ c hc0 p.1 (Nat.le_of_lt hpl) hstarted
-    have hek := reading_at_step (s₀ := State.empty dom) hrk
+    have hek := reading_at_step (s₀ := State.empty dom dR) hrk
     refine ⟨k, c0, d, hek, Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, d, p.2, hek, hpe, hpc,
       fun ⟨m, _, h1, h2⟩ => by have := h1.1; have := h2.1; omega⟩))), ?_⟩
     rintro ⟨m, hm, h1, h2⟩
@@ -201,20 +203,24 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         subst ha
         subst hdur
         refine ⟨_, _, hep, hkind, horder, hlab, fun hconfc => ?_⟩
-        obtain ⟨⟨hheld, cellU, hcellU, _, hgenU⟩, hwr, cell, hcell, hlo, hhi, hlay, _⟩ := hconf hconfc
+        obtain ⟨⟨hheld, cellU, hcellU, _, hgenU⟩, hwr, cell, hcell, hlo, hhi, hlay, hexec⟩ := hconf hconfc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) o cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
           hg' hgive hnone, hwr, ?_⟩
         rw [hcellU] at hcell
         cases hcell
-        obtain ⟨a, c', o', k, pu, du, _, he⟩ :=
-          cells_created dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
-        refine ⟨a, c', cellU.size, o', cellU.label, k, pu, du, cellU.layout, ?_, hlo, hhi, hlay⟩
-        show (readRun (State.empty dom) [] (emitted CEv.emit es))[a]? =
-          some (.alloc c' cap.loc cellU.size cap.gen o' cellU.label k pu du cellU.layout)
-        rw [hgenU]
-        exact he
+        obtain ⟨a, c', o', du, _, he⟩ :=
+          cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
+        refine ⟨a, c', cellU.size, o', cellU.label, toCellKind cellU.kind cellU.exec, cellU.purpose, du,
+          cellU.layout, ?_, hlo, hhi, hlay, ?_⟩
+        · show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
+            some (.alloc c' cap.loc cellU.size cap.gen o' cellU.label (toCellKind cellU.kind cellU.exec)
+              cellU.purpose du cellU.layout)
+          rw [hgenU]
+          exact he
+        · rw [hexec]
+          cases cellU.kind <;> exact fun h => CellKind.noConfusion h
       | crash =>
         rw [hr] at hep
         exact Or.inr (Or.inr (Or.inl hep))

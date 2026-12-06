@@ -16,32 +16,34 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- The receipt the reading cites for an answer A finds newest at `i` is current at the event `i` of its
     context. -/
-theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
+theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} (hi : i < run.length) {c : Ctx} {msg : Msg} {e : Ev}
-    (he : (readX dom run).event i = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
-    (hnew : NewestAnswer ((State.empty dom).after (run.take i)) c msg) {a : Nat}
-    (ha : answerIndex (readRun (State.empty dom) [] (run.take i)) c msg = some a) :
-    (readX dom run).Current a i := by
-  have hnr : newestReceived ((State.empty dom).after (run.take i)) c msg.qid = some msg := hnew
+    (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
+    (hnew : NewestAnswer ((State.empty dom dR).after (run.take i)) c msg) {a : Nat}
+    (ha : answerIndex (readRun (State.empty dom dR) [] (run.take i)) c msg = some a) :
+    (readX dom dR run).Current a i := by
+  have hnr : newestReceived ((State.empty dom dR).after (run.take i)) c msg.qid = some msg := hnew
   have hrf : RecvFacts run i c msg.qid (some msg) := by
     rw [← hnr]
-    exact recv_facts dom run i (Nat.le_of_lt hi) c msg.qid
+    exact recv_facts (dR := dR) dom run i (Nat.le_of_lt hi) c msg.qid
   obtain ⟨_, j, hj, hrj, hnoj, hmax⟩ := hrf
   obtain ⟨hal, hae⟩ := answerIndex_spec ha
   rw [readRun_take_length _ run (Nat.le_of_lt hi)] at hal
-  have hae' : (readX dom run).event a = some (.recv c (toMessage msg)) := by
-    show (readRun (State.empty dom) [] run)[a]? = _
+  have hae' : (readX dom dR run).event a = some (.recv c (toMessage msg)) := by
+    show (readRun (State.empty dom dR) [] run)[a]? = _
     rw [reading_get_prefix _ run hal (Nat.le_of_lt hi)]
     exact hae
-  have hjp : (readRun (State.empty dom) [] (run.take i))[j]? = some (.recv c (toMessage msg)) := by
+  have hjp : (readRun (State.empty dom dR) [] (run.take i))[j]? = some (.recv c (toMessage msg)) := by
     rw [← reading_get_prefix _ run hj (Nat.le_of_lt hi)]
     exact reading_at_step hrj
   obtain ⟨k, hk, _, hjk⟩ := answerIndex_some hjp
   rw [ha] at hk
   cases hk
-  obtain ⟨hal', hra⟩ := reading_at (hae' : (readRun (State.empty dom) [] run)[a]? = _)
+  obtain ⟨hal', hra⟩ := reading_at (hae' : (readRun (State.empty dom dR) [] run)[a]? = _)
   obtain ⟨m'', hr'', hmsg⟩ := readStep_recv_inv hra.symm
   have hnoa : NoCrashIn' run a i := fun k h1 h2 => hnoj k (by omega) h2
   have haj : a ≤ j := hmax a m'' hal (by rw [List.getElem?_eq_getElem hal', hr''])
@@ -54,7 +56,7 @@ theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   · rintro b m' hb hq hne ⟨h1, h2⟩
     have hab := hR.hb a b h1
     have hbi := hR.hb b i h2
-    obtain ⟨hbl, hrb⟩ := reading_at (hb : (readRun (State.empty dom) [] run)[b]? = _)
+    obtain ⟨hbl, hrb⟩ := reading_at (hb : (readRun (State.empty dom dR) [] run)[b]? = _)
     obtain ⟨m3, hr3, hm3⟩ := readStep_recv_inv hrb.symm
     have hle := hmax b m3 hbi (by rw [List.getElem?_eq_getElem hbl, hr3])
       ((congrArg Message.qid hm3).symm.trans hq)
@@ -62,11 +64,11 @@ theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     omega
 
 /-- No effect of the reading of a run of A rests on an answer a newer answer to its context has replaced. -/
-theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
-    Gabbro.Core.Axiomatic.Current (readX dom run) := by
+theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
+    Gabbro.Core.Axiomatic.Current (readX dom dR run) := by
   refine ⟨fun i h ev a d he => ?_, fun i c m ch r a he => ?_, fun i c d h a he => ?_⟩
   all_goals
-    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+    obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have ht := allSteps_at hR.guar.toctouFree hk
     have hf := allSteps_at hR.guar.faithful hk
     generalize run[i] = r at hstep ht hf
@@ -104,24 +106,24 @@ theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     question that context asked before it arrived, with no crash between the asking, the answer and the
     event. -/
 theorem agree_askProvenance {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom run) : Gabbro.Core.Axiomatic.AskProvenance (readX dom run) := by
+    (hR : RunOk decl hw dom dR run) : Gabbro.Core.Axiomatic.AskProvenance (readX dom dR run) := by
   intro i e a c m he hcite hrecv
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at hR.guar.askProvenance hk
   have hc' := allSteps_at hR.guar.cryptoHygienic hk
   have hf := allSteps_at hR.guar.faithful hk
   have hce : e.ctx = run[i].ctx := by rw [hstep]; exact readStep_ctx hf
   generalize run[i] = r at hstep h' hc' hf hce
   subst hstep
-  have key : ∀ (c₀ : Ctx) (msg : Msg), (c₀, msg) ∈ ((State.empty dom).after (run.take i)).prompted →
-      answerIndex (readRun (State.empty dom) [] (run.take i)) c₀ msg = some a →
-      c₀ = c ∧ ∃ q, (readX dom run).event q = some (.ask c m.qid) ∧ Hb (readX dom run) q a ∧
-        ¬ (readX dom run).CrashBetween q a ∧ ¬ (readX dom run).CrashBetween a i := by
+  have key : ∀ (c₀ : Ctx) (msg : Msg), (c₀, msg) ∈ ((State.empty dom dR).after (run.take i)).prompted →
+      answerIndex (readRun (State.empty dom dR) [] (run.take i)) c₀ msg = some a →
+      c₀ = c ∧ a < i ∧ ∃ q, (readX dom dR run).event q = some (.ask c m.qid) ∧ Hb (readX dom dR run) q a ∧
+        ¬ (readX dom dR run).CrashBetween q a ∧ ¬ (readX dom dR run).CrashBetween a i := by
     intro c₀ msg hp ha
     obtain ⟨q, hq, hb, hae, hqa, hai, hnc⟩ := cite_asked hk hp ha
     rw [hrecv] at hae
     cases hae
-    refine ⟨rfl, q, hq, hb, ?_, ?_⟩
+    refine ⟨rfl, hai, q, hq, hb, ?_, ?_⟩
     · rintro ⟨k, hkc, h1, h2⟩
       have := hR.hb _ _ h1
       have := hR.hb _ _ h2
@@ -134,15 +136,21 @@ theorem agree_askProvenance {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   | access c₀ via ev auth d =>
     cases auth with
     | none => cases hcite
-    | some msg => exact (key c₀ msg h' hcite).imp (fun h1 => hce.trans h1) id
+    | some msg =>
+      obtain ⟨h1, hlt, hrest⟩ := key c₀ msg h' hcite
+      exact ⟨hce.trans h1, Hb.po ⟨hlt, _, _, hrecv, he, (hce.trans h1).symm, rfl, rfl⟩, hrest⟩
   | send c₀ m₀ ch rel auth =>
     cases auth with
     | none => cases hcite
-    | some msg => exact (key c₀ msg h' hcite).imp (fun h1 => hce.trans h1) id
+    | some msg =>
+      obtain ⟨h1, hlt, hrest⟩ := key c₀ msg h' hcite
+      exact ⟨hce.trans h1, Hb.po ⟨hlt, _, _, hrecv, he, (hce.trans h1).symm, rfl, rfl⟩, hrest⟩
   | grant c₀ d₀ cap auth =>
     cases auth with
     | none => cases hcite
-    | some msg => exact (key c₀ msg h' hcite).imp (fun h1 => hce.trans h1) id
+    | some msg =>
+      obtain ⟨h1, hlt, hrest⟩ := key c₀ msg h' hcite
+      exact ⟨hce.trans h1, Hb.po ⟨hlt, _, _, hrecv, he, (hce.trans h1).symm, rfl, rfl⟩, hrest⟩
   | crypto c₀ key₀ nonce purpose algo d =>
     obtain ⟨_, halgo, _⟩ := hc'
     subst halgo

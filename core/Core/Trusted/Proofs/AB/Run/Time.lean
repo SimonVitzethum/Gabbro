@@ -15,26 +15,28 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- At point `τ` of the run, the reading has A's timing in `u`. -/
-def TimeInv (dom : Ctx → Domain) (run : Run) (τ : Nat) (u : CSys) : Prop :=
-  (∀ cell, (readX dom run).uarchAt τ cell = u.uarch cell) ∧ (readX dom run).timelineBefore τ = u.timeline
+variable {dR : Option (Nat × Nat)}
 
-theorem timeInv_init (code : Code) (dom : Ctx → Domain) (run : Run) : TimeInv dom run 0 (codeInit code dom) :=
+/-- At point `τ` of the run, the reading has A's timing in `u`. -/
+def TimeInv (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (τ : Nat) (u : CSys) : Prop :=
+  (∀ cell, (readX dom dR run).uarchAt τ cell = u.uarch cell) ∧ (readX dom dR run).timelineBefore τ = u.timeline
+
+theorem timeInv_init (code : Code) (dom : Ctx → Domain) (run : Run) : TimeInv dom dR run 0 (codeInit code dom dR) :=
   ⟨fun _ => rfl, rfl⟩
 
 /-- The event at `τ` of the reading is the reading of step `τ`. -/
 theorem readX_at {dom : Ctx → Domain} {run : Run} {τ : Nat} {r : Step} (hτl : τ < run.length) (hrun : run[τ] = r) :
-    (readX dom run).event τ = some (readStep ((State.empty dom).after (run.take τ))
-      (readRun (State.empty dom) [] (run.take τ)) r) := by
-  show (readRun (State.empty dom) [] run)[τ]? = _
+    (readX dom dR run).event τ = some (readStep ((State.empty dom dR).after (run.take τ))
+      (readRun (State.empty dom dR) [] (run.take τ)) r) := by
+  show (readRun (State.empty dom dR) [] run)[τ]? = _
   rw [readRun_get _ run τ hτl, hrun]
 
 theorem timeInv_untimed {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} {r : Step} (hτl : τ < run.length)
     (hrun : run[τ] = r) (hr : r.isTime = false) (hua : u'.uarch = u.uarch) (htl : u'.timeline = u.timeline)
-    (h : TimeInv dom run τ u) : TimeInv dom run (τ + 1) u' := by
-  have he := readX_at (dom := dom) hτl hrun
-  obtain ⟨hs, ht⟩ := readStep_untimed (s := (State.empty dom).after (run.take τ))
-    (evs := readRun (State.empty dom) [] (run.take τ)) hr
+    (h : TimeInv dom dR run τ u) : TimeInv dom dR run (τ + 1) u' := by
+  have he := readX_at (dR := dR) (dom := dom) hτl hrun
+  obtain ⟨hs, ht⟩ := readStep_untimed (s := (State.empty dom dR).after (run.take τ))
+    (evs := readRun (State.empty dom dR) [] (run.take τ)) hr
   refine ⟨fun cell => ?_, ?_⟩
   · rw [uarchAt_succ_none he hs, hua]
     exact h.1 cell
@@ -43,8 +45,8 @@ theorem timeInv_untimed {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CS
 
 theorem timeInv_tick {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} {c : Ctx} {d : Nat}
     (hτl : τ < run.length) (hrun : run[τ] = .tick c d) (hua : u'.uarch = u.uarch)
-    (htl : u'.timeline = u.timeline ++ [(c, d)]) (h : TimeInv dom run τ u) : TimeInv dom run (τ + 1) u' := by
-  have he : (readX dom run).event τ = some (.tick c d) := readX_at hτl hrun
+    (htl : u'.timeline = u.timeline ++ [(c, d)]) (h : TimeInv dom dR run τ u) : TimeInv dom dR run (τ + 1) u' := by
+  have he : (readX dom dR run).event τ = some (.tick c d) := readX_at hτl hrun
   refine ⟨fun cell => ?_, ?_⟩
   · rw [uarchAt_succ_none he rfl, hua]
     exact h.1 cell
@@ -52,12 +54,12 @@ theorem timeInv_tick {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys}
 
 theorem timeInv_set {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} {r : Step} {cl w : Nat}
     (hτl : τ < run.length) (hrun : run[τ] = r)
-    (hs : (readStep ((State.empty dom).after (run.take τ)) (readRun (State.empty dom) [] (run.take τ)) r).setsCell =
+    (hs : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ)) r).setsCell =
       some (cl, w))
-    (ht : (readStep ((State.empty dom).after (run.take τ)) (readRun (State.empty dom) [] (run.take τ)) r).tickOf = none)
+    (ht : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ)) r).tickOf = none)
     (hua : u'.uarch = upd u.uarch cl w) (htl : u'.timeline = u.timeline)
-    (h : TimeInv dom run τ u) : TimeInv dom run (τ + 1) u' := by
-  have he := readX_at (dom := dom) hτl hrun
+    (h : TimeInv dom dR run τ u) : TimeInv dom dR run (τ + 1) u' := by
+  have he := readX_at (dR := dR) (dom := dom) hτl hrun
   refine ⟨fun cell => ?_, ?_⟩
   · rw [uarchAt_succ_some he hs, hua]
     unfold upd
@@ -70,9 +72,9 @@ theorem timeInv_set {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} 
     exact h.2
 
 /-- The domain A charges the tick at step `k` of the run to: its context's domain there. -/
-def tickDom (dom : Ctx → Domain) (run : Run) (k : Nat) : Nat :=
+def tickDom (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (k : Nat) : Nat :=
   match run[k]? with
-  | some (.tick c _) => ((State.empty dom).after (run.take k)).dom c
+  | some (.tick c _) => ((State.empty dom dR).after (run.take k)).dom c
   | _ => 0
 
 theorem apply_elapsed_tick (s : State) (c : Ctx) (dur d : Nat) :
@@ -102,8 +104,8 @@ theorem elapsedWith_succ (x : Execution) (f : Nat → Nat) (dm j : Nat) :
 /-- The time B charges a domain in the reading, each tick to the domain A charges it to, is A's elapsed
     time of the domain. -/
 theorem elapsed_read (dom : Ctx → Domain) (run : Run) :
-    ∀ τ, τ ≤ run.length → ∀ d, (readX dom run).elapsedWith (tickDom dom run) d τ =
-      ((State.empty dom).after (run.take τ)).elapsed d := by
+    ∀ τ, τ ≤ run.length → ∀ d, (readX dom dR run).elapsedWith (tickDom dom dR run) d τ =
+      ((State.empty dom dR).after (run.take τ)).elapsed d := by
   intro τ
   induction τ with
   | zero => intro _ _; rfl
@@ -115,10 +117,10 @@ theorem elapsed_read (dom : Ctx → Domain) (run : Run) :
     cases hr : run[τ] with
     | tick c dur =>
       rw [readX_at hl hr, apply_elapsed_tick]
-      have htd : tickDom dom run τ = ((State.empty dom).after (run.take τ)).dom c := by
+      have htd : tickDom dom dR run τ = ((State.empty dom dR).after (run.take τ)).dom c := by
         unfold tickDom
         rw [hget, hr]
-      show _ + (if tickDom dom run τ = d then dur else 0) = _
+      show _ + (if tickDom dom dR run τ = d then dur else 0) = _
       rw [htd]
     | _ =>
       rw [readX_at hl hr, Option.bind_some, readStep_tickOf (fun _ _ h => by cases h),

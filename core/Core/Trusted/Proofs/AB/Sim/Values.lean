@@ -17,23 +17,27 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- The facts at point `τ` of an A run, in state `s` with the reading `pre` so far and the whole reading `evs`. -/
-structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat) (τ : Nat) : Prop where
+structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat) (dR : Option (Nat × Nat)) (τ : Nat) :
+    Prop where
+  durEq : s.durRegion = dR
   hpre : ∀ k, k < τ → pre[k]? = evs[k]?
   hlen : pre.length = τ
   vis : VisInv s pre
   cl : ∀ cap cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
-    (Execution.ofList evs domB).CellLabel (toHandle cap) (cellLabel s cap)
-  dom : (Execution.ofList evs domB).DomainAt c τ (s.dom c)
-  hb : ∀ i j, Hb (Execution.ofList evs domB) i j → i < j
-  fresh : FreshGen (Execution.ofList evs domB)
+    (Execution.ofList evs domB dR).CellLabel (toHandle cap) (cellLabel s cap)
+  dom : (Execution.ofList evs domB dR).DomainAt c τ (s.dom c)
+  hb : ∀ i j, Hb (Execution.ofList evs domB dR) i j → i < j
+  fresh : FreshGen (Execution.ofList evs domB dR)
   cov : CovInv pre
   here : (evs[τ]?).isSome = true
-  take : TakeFacts evs domB c τ τ (newestReceived s c)
+  take : TakeFacts evs domB dR c τ τ (newestReceived s c)
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (E : EmitCtx s c evs pre domB τ) {addr : Loc} {i : Nat} (hv : visibleUpdate pre addr = some i) :
+    (E : EmitCtx s c evs pre domB dR τ) {addr : Loc} {i : Nat} (hv : visibleUpdate s.durRegion pre addr = some i) :
     i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
         e.value = s.word addr) ∨
       (((∃ c base size gen owner label kind purpose dur ly,
@@ -45,6 +49,11 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
   rw [visibleUpdate_eq] at hv
   obtain ⟨hil, hP, _⟩ := lastWhere_some hv
   rw [Bool.and_eq_true] at hP
+  have hP : updatesIn pre addr pre[i]? = true ∧ survivesIn pre addr i = true := by
+    have h1 := hP.1
+    unfold effIn at h1
+    rw [Bool.and_eq_true] at h1
+    exact ⟨h1.1, hP.2⟩
   have hiτ : i < τ := by rw [← E.hlen]; exact hil
   refine ⟨hiτ, ?_⟩
   have hx := E.hpre i hiτ
@@ -81,9 +90,9 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
 
 /-- The value A reads is the value of the update the reading names, or zero when it names none. -/
 theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (E : EmitCtx s c evs pre domB τ) (addr : Loc) :
-    ReadValue (Execution.ofList evs domB) (visibleUpdate pre addr) (s.word addr) := by
-  cases hv : visibleUpdate pre addr with
+    (E : EmitCtx s c evs pre domB dR τ) (addr : Loc) :
+    ReadValue (Execution.ofList evs domB dR) (visibleUpdate s.durRegion pre addr) (s.word addr) := by
+  cases hv : visibleUpdate s.durRegion pre addr with
   | none =>
     have hword := E.vis.word addr
     rw [hv] at hword
@@ -97,16 +106,16 @@ theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
 /-- The value of a word A shows at `τ` is the value B's coherence allows there: the latest update of the word
     that survives, or zero when none does. -/
 theorem seenValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (E : EmitCtx s c evs pre domB τ) (addr : Loc) :
-    SeenValue (Execution.ofList evs domB) τ addr (s.word addr) := by
+    (E : EmitCtx s c evs pre domB dR τ) (addr : Loc) :
+    SeenValue (Execution.ofList evs domB dR) τ addr (s.word addr) := by
   have hpre' : ∀ i, i < pre.length → evs[i]? = pre[i]? := fun i hi => (E.hpre i (E.hlen ▸ hi)).symm
   have hjR : (evs[pre.length]?).isSome = true := by rw [E.hlen]; exact E.here
-  cases hv : visibleUpdate pre addr with
+  cases hv : visibleUpdate s.durRegion pre addr with
   | none =>
     have hword := E.vis.word addr
     rw [hv] at hword
     refine Or.inr ⟨hword, fun u hu huτ hsure => ?_⟩
-    rw [visibleUpdate_eq] at hv
+    rw [E.durEq, visibleUpdate_eq] at hv
     have hnone := lastWhere_none hv
     have hul : u < pre.length := by rw [E.hlen]; exact E.hb u τ huτ
     rw [← E.hlen] at hsure
@@ -118,16 +127,21 @@ theorem seenValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
   | some w =>
     obtain ⟨hwτ, hcase⟩ := shown_update E hv
     have hv' := hv
-    rw [visibleUpdate_eq] at hv'
+    rw [E.durEq, visibleUpdate_eq] at hv'
     obtain ⟨hwl, hP, hmax⟩ := lastWhere_some hv'
     rw [Bool.and_eq_true] at hP
-    have hval : (Execution.ofList evs domB).UpdateValue w (s.word addr) := by
+    have hkw : keepsIn dR pre w = false := by
+      have h1 := hP.1
+      unfold effIn at h1
+      rw [Bool.and_eq_true, Bool.not_eq_true'] at h1
+      exact h1.2
+    have hval : (Execution.ofList evs domB dR).UpdateValue w (s.word addr) := by
       rcases hcase with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ | hf
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
       · exact Or.inr (Or.inl ⟨hz, h0⟩)
       · exact Or.inr (Or.inr ⟨addr, hf⟩)
     refine Or.inl ⟨w, updates_of_in hpre' hwl hP.1, hval, fun hb => ?_,
-      survives_of_in hpre' E.hb E.hlen.symm hP.2, fun u hu hwu huτ hsure => ?_⟩
+      survives_of_in hpre' E.hb E.hlen.symm hP.2 hkw, fun u hu hwu huτ hsure => ?_⟩
     · have := E.hb _ _ hb
       omega
     · have hwu' := E.hb w u hwu
@@ -141,9 +155,9 @@ theorem seenValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
 
 /-- The answer index the reading gives the authority an effect of A takes at `τ` is the one B's effect takes. -/
 theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {l : Ctl} {t : TCtl}
-    {e : Ev} (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB τ) (hτ : evs[τ]? = some e)
+    {e : Ev} (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR τ) (hτ : evs[τ]? = some e)
     (hctx : e.ctx = c) (hhw : e.ofHw = false) (a : Option Reg) :
-    AuthIdx (Execution.ofList evs domB) c τ t a
+    AuthIdx (Execution.ofList evs domB dR) c τ t a
       ((a.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) := by
   cases a with
   | none => rfl
@@ -168,8 +182,8 @@ theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
         rcases Nat.eq_or_lt_of_le hjk with h | h
         · exact h.symm
         · exfalso
-          have hbk : Hb (Execution.ofList evs domB) k τ := Hb.po ⟨hkl, _, _, hke, hτ, hctx.symm, rfl, hhw⟩
-          have hnck : ¬ (Execution.ofList evs domB).CrashBetween k τ := by
+          have hbk : Hb (Execution.ofList evs domB dR) k τ := Hb.po ⟨hkl, _, _, hke, hτ, hctx.symm, rfl, hhw⟩
+          have hnck : ¬ (Execution.ofList evs domB dR).CrashBetween k τ := by
             rintro ⟨m, hm, h1, h2⟩
             exact hnc m (by have := E.hb k m h1; omega) (E.hb m τ h2) hm
           rcases hmax k (toMessage m0) hke hq hbk hnck with h' | h'

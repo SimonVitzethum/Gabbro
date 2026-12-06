@@ -15,6 +15,8 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- A marked point of A was marked by an earlier step. -/
 theorem marked_from (s₀ : State) (hs₀ : s₀.marked = []) (run : Run) :
     ∀ n, n ≤ run.length → ∀ p, p ∈ (s₀.after (run.take n)).marked → ∃ j c, j < n ∧ run[j]? = some (.mark c p) := by
@@ -46,9 +48,9 @@ theorem marked_from (s₀ : State) (hs₀ : s₀.marked = []) (run : Run) :
 
 /-- Every requirement of the reading of a run that requires only marked points has a mark handed to it. -/
 theorem agree_required {dom : Ctx → Domain} {run : Run}
-    (h : Gabbro.Core.Ref.Required (State.empty dom) run) : Gabbro.Core.Axiomatic.Required (readX dom run) := by
+    (h : Gabbro.Core.Ref.Required (State.empty dom dR) run) : Gabbro.Core.Axiomatic.Required (readX dom dR run) := by
   intro i c p he
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk
   generalize hr : run[i] = r at hstep h'
   cases r with
@@ -56,7 +58,7 @@ theorem agree_required {dom : Ctx → Domain} {run : Run}
     cases hstep
     obtain ⟨j, cm, hj, hm⟩ := marked_from _ rfl run i (Nat.le_of_lt hk) p h'
     obtain ⟨hjl, hmj⟩ := List.getElem?_eq_some_iff.mp hm
-    have hjm : (readRun (State.empty dom) [] run)[j]? = some (.mark cm p) := by
+    have hjm : (readRun (State.empty dom dR) [] run)[j]? = some (.mark cm p) := by
       rw [readRun_get _ run j hjl, hmj]
       rfl
     exact ⟨j, cm, hjm, Hb.sw (Or.inr (Or.inl ⟨hj, Or.inr (Or.inl ⟨cm, c, p, hjm, he⟩)⟩))⟩
@@ -64,10 +66,10 @@ theorem agree_required {dom : Ctx → Domain} {run : Run}
 
 /-- Every protect of the reading of a run of A protects a handle its context holds there, shrinking its
     rights. -/
-theorem agree_rightsShrink {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
-    RightsShrink (readX dom run) := by
+theorem agree_rightsShrink {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
+    RightsShrink (readX dom dR run) := by
   intro i c h r he
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)
+  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have hs := allSteps_at hR.guar.memorySafe hk
   have hrs := allSteps_at hR.guar.rightsOnlyShrink hk
   have ho := allSteps_at hR.origin hk
@@ -75,7 +77,7 @@ theorem agree_rightsShrink {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
   cases st with
   | protect c' via rights =>
     cases hstep
-    have hend : ((State.empty dom).after (run.take i)).ended c = false := by
+    have hend : ((State.empty dom dR).after (run.take i)).ended c = false := by
       rcases ho with ⟨c0, _, hend, _, hc, _⟩ | ho | ⟨hT, _⟩
       · have : c = c0 := hc
         rw [this]

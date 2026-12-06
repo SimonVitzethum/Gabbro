@@ -26,7 +26,7 @@ def crashDecl : Decl := { trivialDecl with recover := fun img => img 1 == 5 }
 
 theorem crashRun_memorySafe : MemorySafe (State.empty fun _ => 0) crashRun := by
   unfold MemorySafe crashRun
-  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), secretLayout_fits⟩
+  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), secretLayout_fits, fun h => by cases h⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
       rfl, fun _ => rfl⟩
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
@@ -85,8 +85,8 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
         exact False.elim hv
       · omega
     · exfalso
-      exact hno 0 ⟨_, rfl, Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _⟩⟩ (by omega)
-        (Or.inl ⟨_, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩)
+      exact hno 0 ⟨_, rfl, Or.inr ⟨rfl, Nat.le_refl _, Nat.lt_succ_self _⟩⟩ (by omega)
+        (Or.inl ⟨_, rfl, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩)
   show (img 1 == 5) = true
   rw [h5]
   rfl

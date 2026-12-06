@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Properties
 public import Core.Trusted.Platform.S.Rules
+public import Mathlib.Data.Nat.Pairing
 
 /-
   What a run of A and a trace of S have in common, read from each: what the contexts exchanged with the
@@ -23,33 +24,49 @@ def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat) :=
     | .recv c m => some (c, false, 0, m.qid, m.payload)
     | _ => none
 
-/-- The operation of the language a step of A realises, as S marks it, without addresses: the creation of a
-    cell (with its label), the end of one, a grant or share (with the receiver), a lock taken or released, a
-    domain entered, a clause checked, a point marked or required, a cryptographic operation (with its purpose),
-    a comparison in constant time, a join (with the joined context). -/
-def aMarkOf : Step → Option (Nat × Nat)
-  | .alloc _ _ _ label .. => some (0, label)
-  | .free .. => some (1, 0)
-  | .quarantine .. => some (1, 0)
-  | .grant _ d _ _ => some (2, d)
-  | .share _ d _ => some (3, d)
-  | .lockAcquire _ l _ => some (4, l)
-  | .lockRelease _ l => some (5, l)
-  | .switchDomain _ d => some (6, d)
-  | .clause _ b => some (7, if b then 1 else 0)
-  | .mark _ p => some (8, p)
-  | .require _ p => some (9, p)
-  | .crypto _ _ _ purpose _ _ => some (10, purpose)
-  | .ctEq .. => some (11, 0)
-  | .join _ c' => some (12, c')
-  | _ => none
+/-- The number of a kind of cell, as S's allocation marks carry it (a key region is kind `1`). -/
+def kindNum : Kind → Nat
+  | .data => 0
+  | .key => 1
+  | .nonce => 2
+
+/-- The mark of an effect that rests on an answer: the question it answers. -/
+def useMark : Option Msg → List (Nat × Nat)
+  | some m => [(14, m.qid)]
+  | none => []
+
+/-- The operations of the language a step of A realises, in order, as S marks them, without addresses: the
+    creation of a cell (with its label and kind), the end of one, a grant or share (with the receiver), a lock
+    taken (with its rank) or released, a domain entered, a clause checked, a point marked or required, a
+    cryptographic operation (with its purpose), a comparison in constant time (its begin and its end), a join
+    (with the joined context), a wrap, an atomic access, a declared release, and before an effect the answer it
+    rests on (with its question). -/
+def aMarkList : Step → List (Nat × Nat)
+  | .alloc _ _ _ label kind .. => [(0, Nat.pair label (kindNum kind))]
+  | .free .. => [(1, 0)]
+  | .quarantine .. => [(1, 0)]
+  | .grant _ d _ a => useMark a ++ [(2, d)]
+  | .share _ d _ => [(3, d)]
+  | .lockAcquire _ l rank => [(4, Nat.pair l rank)]
+  | .lockRelease _ l => [(5, l)]
+  | .switchDomain _ d => [(6, d)]
+  | .clause _ b => [(7, if b then 1 else 0)]
+  | .mark _ p => [(8, p)]
+  | .require _ p => [(9, p)]
+  | .crypto _ _ _ purpose a _ => useMark a ++ [(10, purpose)]
+  | .ctEq .. => [(11, 0), (15, 0)]
+  | .join _ c' => [(12, c')]
+  | .access _ _ ev a _ => useMark a ++ if ev.order.atomic then [(13, 0)] else []
+  | .send _ _ _ released a => useMark a ++ if released then [(17, 0)] else []
+  | .wrap .. => [(16, 0)]
+  | _ => []
 
 /-- The same operation as S marks it. -/
 def sMarkOf : S.SOpV → Option (Nat × Nat)
-  | .alloc _ _ label _ _ => some (0, label)
+  | .alloc _ _ label kind _ => some (0, Nat.pair label kind)
   | .finishRegion .. => some (1, 0)
   | .give t _ keep => some (if keep then 3 else 2, t)
-  | .acquire l _ => some (4, l)
+  | .acquire l rank => some (4, Nat.pair l rank)
   | .release l => some (5, l)
   | .switchDomain d => some (6, d)
   | .clause h => some (7, if h then 1 else 0)
@@ -58,11 +75,16 @@ def sMarkOf : S.SOpV → Option (Nat × Nat)
   | .crypto _ _ purpose => some (10, purpose)
   | .ctBegin => some (11, 0)
   | .join c => some (12, c)
-  | _ => none
+  | .atomic => some (13, 0)
+  | .use q _ => some (14, q)
+  | .ctEnd => some (15, 0)
+  | .wrap _ _ => some (16, 0)
+  | .released => some (17, 0)
+  | .effect _ => none
 
 /-- The marked operations of context `c` in a run of A, in order. -/
 def aMarksOf (run : Run) (c : Ctx) : List (Nat × Nat) :=
-  run.filterMap fun st => if st.ctx = c ∧ st.ofHw = false then aMarkOf st else none
+  run.flatMap fun st => if st.ctx = c ∧ st.ofHw = false then aMarkList st else []
 
 /-- The marked operations of context `c` in a trace of S, in order. -/
 def sMarksOf (img : S.SImage) (tr : S.STrace) (c : Nat) : List (Nat × Nat) :=
@@ -70,12 +92,23 @@ def sMarksOf (img : S.SImage) (tr : S.STrace) (c : Nat) : List (Nat × Nat) :=
     | some k => if tr.ctx img i k = some c then (tr.op img i).bind sMarkOf else none
     | none => none
 
-/-- In a run of A, the outside answers only questions asked: every answer arrives after its context asked its
-    question, with no crash and no other answer to that question for that context between. On S an answer
-    exists only as the result of an input call, so only such runs of A can be done on S. -/
+/-- A step of context `c` that is an instruction's own: no answer arriving for it, no tick, touch or transient
+    run of it, and no step of the hardware. -/
+def OwnStep (c : Ctx) (st : Step) : Prop :=
+  st.ctx = c ∧ st.ofHw = false ∧ (match st with
+    | .recv .. | .tick .. | .touch .. | .spec .. => False
+    | _ => True)
+
+/-- In a run of A, the outside answers only questions asked, and at once, as an input call of S does: every
+    answer arrives after its context asked its question, with no crash, no other answer to that question for
+    that context and no instruction of that context between; and after an ask, the asking context executes no
+    further instruction before the answer arrives. On S an answer exists only as the result of an input call,
+    which returns it to the asking thread before the thread goes on, so only such runs of A can be done on S. -/
 def AnswersAsked (run : Run) : Prop :=
-  ∀ (i : Nat) (c : Ctx) (m : Msg), run[i]? = some (Step.recv c m) → ∃ j : Nat, j < i ∧
+  (∀ (i : Nat) (c : Ctx) (m : Msg), run[i]? = some (Step.recv c m) → ∃ j : Nat, j < i ∧
     run[j]? = some (Step.ask c m.qid) ∧ ∀ k : Nat, j < k → k < i → run[k]? ≠ some Step.crash ∧
-      ∀ m' : Msg, run[k]? = some (Step.recv c m') → m'.qid ≠ m.qid
+      (∀ m' : Msg, run[k]? = some (Step.recv c m') → m'.qid ≠ m.qid) ∧ ∀ st, run[k]? = some st → ¬ OwnStep c st) ∧
+  ∀ (j : Nat) (c : Ctx) (q : Nat), run[j]? = some (Step.ask c q) → ∀ (k : Nat) st, j < k → run[k]? = some st →
+    OwnStep c st → ∃ i m, j < i ∧ i < k ∧ run[i]? = some (Step.recv c m) ∧ m.qid = q
 
 end Gabbro.Core.Goal

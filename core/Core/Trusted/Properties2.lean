@@ -103,12 +103,25 @@ def releaseDeclaredAt (decl : Decl) (_ : State) : Step → Prop
 def ReleasesDeclared (decl : Decl) (init : State) (steps : Run) : Prop :=
   AllSteps init steps (releaseDeclaredAt decl)
 
-/-- A crash ends the memory of its start, as on S: after a crash a step of a program context uses no cell
-    created before it, unless the cell lies in the durable region the text declares (`dur`: word address and
-    number of words), which the program keeps at that fixed address in every start. -/
+/-- Domain changes are declared: a context switches to a domain, or spawns a context into one, only where the
+    text lets its current domain go (`declare switch`), so a budget, share or limit of its domain is not escaped
+    by a change the text does not name. -/
+def switchDeclaredAt (decl : Decl) (s : State) : Step → Prop
+  | .switchDomain c d => decl.switches (s.dom c) d = true
+  | .spawn c _ d => decl.switches (s.dom c) d = true
+  | _ => True
+
+/-- Declared domain changes in a run. -/
+def SwitchesDeclared (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (switchDeclaredAt decl)
+
+/-- A crash ends the memory of its start, as on S: a step of a program context uses no cell created before the
+    last crash, only the cell of the handle's generation created in this start (the durable cell is created
+    again after a crash, and keeps its contents); and every cell that overlaps the durable region the text
+    declares (`dur`: word address and number of words) is that region. -/
 def CrashScoped (dur : Option (Nat × Nat)) (outside : Ctx → Bool) (init : State) (steps : Run) : Prop :=
-  AllSteps init steps fun s st => outside st.ctx = false → ∀ cap, st.capUsed = some cap →
-    cap.loc ∈ s.sinceStart ∨ ∃ b n cell, dur = some (b, n) ∧ s.cells cap.loc = some cell ∧ b ≤ cap.loc ∧
-      cap.loc + cell.size ≤ b + n
+  AllSteps init steps fun s st => (outside st.ctx = false → ∀ cap, st.capUsed = some cap →
+    cap.loc ∈ s.sinceStart ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.gen = cap.gen) ∧
+    ∀ c base size label kind purpose d ly ex b n, st = .alloc c base size label kind purpose d ly ex →
+      dur = some (b, n) → base < b + n → b < base + size → base = b ∧ size = n
 
 end Gabbro.Core.Ref

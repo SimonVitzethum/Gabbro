@@ -38,30 +38,32 @@ structure BParams where
   protocol : Nat → Option (List (Nat × Nat × Nat))
   reach : Ctx → Option (List Nat × List Nat)
   dur : Option (Nat × Nat)
+  switches : Nat → Nat → Bool
 
 /-- The legs of B beyond `GuaranteeList`, in the order of the goal. -/
 def bExtraList (x : Execution) (P : BParams) : List Prop :=
   [MemoryWithin x P.limit, StoresWithinLabel x, ClausesKept x, OutsideCleared x P.outside P.clearance,
    SharesConfined x, HoldWithin x P.holdLimit, x.ReleasesDeclared P.release, Typed x, x.ProtocolsKept P.protocol,
    x.ReachKept P.reach P.outside, AskOnce x, SpawnOnce x, LockRanked x, ErasesOrdered x,
-   CrashScoped x P.outside P.dur]
+   CrashScoped x P.outside P.dur, x.SwitchesDeclared P.switches]
 
 /-- Every leg of B, as the goal lists them. -/
 def bFullList (x : Execution) (P : BParams) : List Prop :=
   GuaranteeList x P.d P.budget P.recover ++ bExtraList x P
 
 /-- The number of legs of B. -/
-def bLegCount : Nat := 35
+def bLegCount : Nat := 36
 
 /-- The legs of B are independent: each is broken by some execution that keeps every other. -/
 def BLegsIndependent : Prop :=
   ∀ k, k < bLegCount → ∃ (x : Execution) (P : BParams),
     (∀ j, j < bLegCount → j ≠ k → (bFullList x P).getD j True) ∧ ¬ (bFullList x P).getD k True
 
-/-- No limit, no outside party, every release declared, no protocol, no reach, no durable region. -/
+/-- No limit, no outside party, every release declared, no protocol, no reach, no durable region, every domain
+    change declared. -/
 def BParams.neutral (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool) : BParams :=
   ⟨d, budget, recover, fun _ => none, fun _ => false, fun _ => 0, fun _ => none, fun _ _ => true, fun _ => none,
-   fun _ => none, none⟩
+   fun _ => none, none, fun _ _ => true⟩
 
 theorem memoryWithin_none (x : Execution) : MemoryWithin x (fun _ => none) := by
   intro i d lim h
@@ -87,15 +89,18 @@ theorem reachKept_none (x : Execution) (outside : Ctx → Bool) : x.ReachKept (f
   intro i e _
   cases e <;> first | exact True.intro | (intro r h; cases h)
 
+theorem switchesDeclared_all (x : Execution) : x.SwitchesDeclared (fun _ _ => true) :=
+  ⟨fun _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ => rfl⟩
+
 /-- The legs that read a declaration hold under the neutral parameters, and the others follow from the nine
     facts about the execution. -/
 theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Option Nat}
     {recover : (Nat → Nat) → Bool} (h1 : StoresWithinLabel x) (h2 : ClausesKept x) (h3 : SharesConfined x)
     (h4 : Typed x) (h5 : AskOnce x) (h6 : SpawnOnce x) (h7 : LockRanked x) (h8 : ErasesOrdered x)
     (h9 : CrashScoped x (fun _ => false) none) :
-    ∀ j, j < 15 → (bExtraList x (BParams.neutral d budget recover)).getD j True := by
+    ∀ j, j < 16 → (bExtraList x (BParams.neutral d budget recover)).getD j True := by
   intro j hj
-  rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
+  rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
   · exact memoryWithin_none x
   · exact h1
   · exact h2
@@ -111,6 +116,7 @@ theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Opti
   · exact h7
   · exact h8
   · exact h9
+  · exact switchesDeclared_all x
   · omega
 
 end Gabbro.Core.Axiomatic

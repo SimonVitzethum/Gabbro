@@ -68,11 +68,12 @@ def ClausesKept (x : Execution) : Prop :=
   ∀ i c holds, x.event i = some (.clause c holds) → holds = true
 
 /-- Typed memory: every access goes, at its offset in its cell, to a slot the layout of the cell declares with
-    exactly the type and width of the access. -/
+    exactly the type and width of the access, and no write goes to a cell of code (writable memory is never
+    executable, as A's memory safety says). -/
 def Typed (x : Execution) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) →
     ∃ n c size owner label kind purpose dur ly,
       x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly) ∧
-        ly (e.loc - h.base) = some (e.ty, e.width)
+        ly (e.loc - h.base) = some (e.ty, e.width) ∧ (e.kind.writes = true → kind ≠ .code)
 
 end Gabbro.Core.Axiomatic

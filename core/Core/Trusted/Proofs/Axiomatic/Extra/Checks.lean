@@ -86,10 +86,11 @@ theorem sharesConfined_of (h : noShare evs = true) : SharesConfined (Execution.o
   have := List.all_eq_true.mp h _ (mem_of_event he)
   cases this
 
-/-- The allocation `a` creates the cell of `h` with a slot at the offset of `ev` of its type and width. -/
+/-- The allocation `a` creates the cell of `h` with a slot at the offset of `ev` of its type and width, and is no
+    cell of code if `ev` writes. -/
 def allocFits (h : Handle) (ev : Event) : Ev → Bool
-  | .alloc _ b _ g _ _ _ _ _ ly => decide (b = h.base) && decide (g = h.gen) &&
-      decide (ly (ev.loc - h.base) = some (ev.ty, ev.width))
+  | .alloc _ b _ g _ _ k _ _ ly => decide (b = h.base) && decide (g = h.gen) &&
+      decide (ly (ev.loc - h.base) = some (ev.ty, ev.width)) && (!ev.kind.writes || !decide (k = .code))
   | _ => false
 
 /-- Every access goes to a slot an allocation of its cell declares with its type and width. -/
@@ -105,10 +106,12 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
   cases f with
   | alloc c b size g owner label kind purpose dur ly =>
     simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
-    obtain ⟨⟨hb, hg⟩, hly⟩ := hfit
+    obtain ⟨⟨⟨hb, hg⟩, hly⟩, hcode⟩ := hfit
     subst hb
     subst hg
-    exact ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hly⟩
+    refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hly, fun hw hk => ?_⟩
+    rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode
+    cases hcode
   | _ => cases hfit
 
 /-- Two events at `i` and `j` of the list clash under `p`. -/
@@ -202,8 +205,7 @@ def crashesFirst (evs : List Ev) : Bool := (evs.drop 1).all fun e => match e wit
 theorem crashScoped_of (h : crashesFirst evs = true)
     (hfwd : ∀ i j, Hb (Execution.ofList evs dom) i j → i < j) :
     CrashScoped (Execution.ofList evs dom) outside none := by
-  intro i e c hh _ _ _ a size owner label kind purpose _
-  refine Or.inl ?_
+  refine ⟨fun i e c hh _ _ _ a size owner label kind purpose _ => ?_, fun _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
   rintro ⟨k, hk, h1, _⟩
   have hak := hfwd a k h1
   have hk' : (evs.drop 1)[k - 1]? = some .crash := by
@@ -219,8 +221,7 @@ def noCrash (evs : List Ev) : Bool := evs.all fun e => match e with
 
 theorem crashScoped_noCrash (h : noCrash evs = true) :
     CrashScoped (Execution.ofList evs dom) outside none := by
-  intro i e c hh _ _ _ a size owner label kind purpose _
-  refine Or.inl ?_
+  refine ⟨fun i e c hh _ _ _ a size owner label kind purpose _ => ?_, fun _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
   rintro ⟨k, hk, _, _⟩
   have := List.all_eq_true.mp h _ (mem_of_event hk)
   cases this

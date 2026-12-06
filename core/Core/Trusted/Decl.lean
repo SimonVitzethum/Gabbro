@@ -73,6 +73,10 @@ structure Decl where
   /-- The faults of the memory the program masks: at most `k` per execution, detected at point `p` (or
       corrected when `p` is none). -/
   faults : Option (Nat × Option Nat)
+  /-- The label of the answers to each question: the outside chooses an answer's payload, never its label. -/
+  qlabel : Nat → Nat := fun _ => 0
+  /-- The domain changes the program may make: from a domain to another, by a switch or a spawn. -/
+  switches : Domain → Domain → Bool := fun _ _ => true
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. A cell an outside party provides is

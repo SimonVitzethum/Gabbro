@@ -20,9 +20,10 @@ def Step.writesWord (l : Loc) : Step → Prop
   | _ => False
 
 /-- In the state `s` before it, the step sets the word `l` in memory and durable contents at once: an
-    allocation or erasure of a cell covering it, or a fault of it. -/
+    allocation of a cell covering it that does not keep its contents (`State.keeps`), an erasure of a cell
+    covering it, or a fault of it. -/
 def Step.setsWord (s : State) (l : Loc) : Step → Prop
-  | .alloc _ base size .. => base ≤ l ∧ l < base + size
+  | .alloc _ base size label .. => s.keeps base size label = false ∧ base ≤ l ∧ l < base + size
   | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
   | .fault l' _ => l' = l
   | _ => False

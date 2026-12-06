@@ -58,6 +58,30 @@ def Ev.synchronizes : Ev → Bool
 def Execution.AdvancesIn (x : Execution) (c i : Nat) : Prop :=
   ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.synchronizes = true
 
+/-- Context `c` has acted in `x` since the last crash: an action of `c` with no crash after it (a crash
+    restarts the machine, and a context other than `0` acts again only once it is spawned again). -/
+def Execution.ActedThisStart (x : Execution) (c : Ctx) : Prop :=
+  ∃ i, x.ActsIn c i ∧ ∀ k, i < k → x.event k ≠ some .crash
+
+/-- The domain of context `c` at its last action in `y`, which lies after the last crash, is `d`. -/
+def Execution.LastDomain (y : Execution) (c : Ctx) (d : Nat) : Prop :=
+  ∃ i, y.ActsIn c i ∧ (∀ k, i < k → y.event k ≠ some .crash) ∧ (∀ j, i < j → ¬ y.ActsIn c j) ∧ y.DomainAt c i d
+
+/-- The event ends a step of A: the tick of an instruction, or an event of the outside or of the hardware,
+    each a step of its own; the effect and the touch of an instruction belong to the step its tick ends. -/
+def Ev.endsStep (outside : Ctx → Bool) : Ev → Bool
+  | .tick .. => true
+  | .touch .. => false
+  | e => !(e.acts && !outside e.ctx)
+
+/-- The number of steps of A the events of `z` from index `a` below index `b` make. -/
+def Execution.stepsIn (z : Execution) (outside : Ctx → Bool) (a b : Nat) : Nat :=
+  ((List.range (b - a)).filter fun j => (z.event (a + j)).any (Ev.endsStep outside)).length
+
+/-- The number of steps of A the events a chain adds from step `a` below step `b` make. -/
+def chainSteps (xs : Nat → Execution) (outside : Ctx → Bool) (a b : Nat) : Nat :=
+  ((List.range (b - a)).filter fun j => ((xs (a + j + 1)).event (xs (a + j)).size).any (Ev.endsStep outside)).length
+
 /-- Context `c` has not ended since the last crash in `y`: every end of it lies before a crash. -/
 def Execution.NotEnded (y : Execution) (c : Ctx) : Prop :=
   ∀ i, y.event i = some (.endCtx c) → ∃ k, i < k ∧ y.event k = some .crash
@@ -84,32 +108,35 @@ def BoundedFairChainB (E : Execution → Prop) (b : Nat) (xs : Nat → Execution
     ∃ m e, n ≤ m ∧ m < n + b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧ e.acts = true
 
 /-- Progress over the set of executions `E` with outside parties `outside`. Once a context of the program
-    has acted, every execution in `E` it reaches without a crash and without having ended since, however the
-    run went on, extends again, without a crash, to one in `E` in which the context advances with a
-    synchronising event: no context is stuck for ever, so a deadlock is a violation. And on every infinite
-    fair chain of executions in `E`, a context that acted and has not ended advances again, unless the machine
-    crashes or the context can never act again (it waits for the outside). -/
+    has acted since the last crash, every execution in `E` it reaches without a crash and without having ended
+    since, however the run went on, extends again, without a crash, to one in `E` in which the context advances
+    with a synchronising event: no context is stuck for ever, so a deadlock is a violation. And on every infinite
+    fair chain of executions in `E`, a context that acted since the last crash and has not ended advances
+    again, unless the machine crashes or the context can never act again (it waits for the outside). As in A,
+    where a crash leaves only context `0` started, progress is owed per start. -/
 def ProgressesB (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
-  (∀ x, E x → ∀ c, outside c = false → (∃ i, x.ActsIn c i) → ∀ y, E y → x.Extends y →
+  (∀ x, E x → ∀ c, outside c = false → x.ActedThisStart c → ∀ y, E y → x.Extends y →
     (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c →
     ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
-  ∀ xs, ChainB E xs → FairChainB E xs → ∀ n c, outside c = false → (∃ i, (xs n).ActsIn c i) → (xs n).NotEnded c →
+  ∀ xs, ChainB E xs → FairChainB E xs → ∀ n c, outside c = false → (xs n).ActedThisStart c → (xs n).NotEnded c →
     ∃ m, n ≤ m ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨ chainEvent xs m = some .crash ∨
       ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
 
-/-- Availability in B. Once a context of the program acted in a domain with share `n`, every execution in `E`
-    it reaches without a crash and without having ended since extends again, without a crash and by at most
-    `n` events, to one in `E` in which the context advances with a synchronising event. And on every infinite
-    chain of executions in `E` fair with bound `b`, such a context advances within `n * b` steps, unless the
-    machine crashes or the context cannot act. -/
+/-- Availability in B, counted in steps of A (`Ev.endsStep`: an instruction is one step, as are the events of
+    the outside and the hardware). Once a context of the program acted since the last crash and is, at its last
+    action, in a domain with share `n`, every execution in `E` it reaches without a crash and without having
+    ended since extends again, without a crash and by at most `n` steps, to one in `E` in which the context
+    advances with a synchronising event. And on every infinite chain of executions in `E` fair with bound `b`,
+    such a context advances within `n * b` steps, unless the machine crashes or the context cannot act. -/
 def SharesKeptB (E : Execution → Prop) (outside : Ctx → Bool) (share : Nat → Option Nat) : Prop :=
-  (∀ x, E x → ∀ c d n, outside c = false → share d = some n → (∃ i, x.ActsIn c i ∧ x.DomainAt c i d) →
-    ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c →
-    ∃ z, E z ∧ y.Extends z ∧ z.size ≤ y.size + n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧
+  (∀ x, E x → ∀ c d n, outside c = false → share d = some n → x.ActedThisStart c →
+    ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.LastDomain c d →
+    ∃ z, E z ∧ y.Extends z ∧ z.stepsIn outside y.size z.size ≤ n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
   ∀ b xs, ChainB E xs → BoundedFairChainB E b xs → ∀ k c d n, outside c = false → share d = some n →
-    (∃ i, (xs k).ActsIn c i ∧ (xs k).DomainAt c i d) → (xs k).NotEnded c →
-    ∃ m, k ≤ m ∧ m < k + n * b ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨
+    (xs k).LastDomain c d → (xs k).NotEnded c →
+    ∃ m, k ≤ m ∧ chainSteps xs outside k m < n * b ∧
+      ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨
       chainEvent xs m = some .crash ∨ ¬ EnabledB E (xs m) c)
 
 end Gabbro.Core.Axiomatic

@@ -93,7 +93,7 @@ theorem xRf_noEndsLoses : (∀ f base gen, ¬ xRf.Ends f base gen) ∧
       rcases xRf_mem_cases (xRf_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq <;>
+    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq <;>
       rcases xRf_mem_cases (xRf_mem_of heq) with h | h <;> cases h
 
 /-- The reads-from run is spatially safe. -/
@@ -123,7 +123,7 @@ theorem xRf_temporal : Temporal xRf := by
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xRf_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩,
           fun l _ _ => xRf_noEndsLoses.2 _ _ _⟩
-      · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xRf_po01,
+      · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xRf_po01, noCrashBetween_ofList rfl,
           fun f hf => (xRf_noEndsLoses.1 f 0 0 hf).elim⟩
   · intro f g base gen hf hg
     exact (xRf_noEndsLoses.1 f base gen hf).elim

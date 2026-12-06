@@ -17,6 +17,8 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 /-- The size of a cell from its one allocation among the events. -/
 theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
     ∀ (evs : List Ev) (a : Nat) (c o lb pu du : Nat) (k : CellKind) (ly : (Nat → Option (Nat × Nat))),
@@ -52,48 +54,48 @@ theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
 
 /-- The extent of the cell of a usable handle among the events read so far is the extent A uses. -/
 theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤ run.length) {c : Ctx} {via : Cap}
-    (hu : Usable ((State.empty dom).after (run.take n)) c via) :
-    cellSizeIn (readRun (State.empty dom) [] (run.take n)) (toHandle via) =
-      some (capSize ((State.empty dom).after (run.take n)) via) := by
+    (hu : Usable ((State.empty dom dR).after (run.take n)) c via) :
+    cellSizeIn (readRun (State.empty dom dR) [] (run.take n)) (toHandle via) =
+      some (capSize ((State.empty dom dR).after (run.take n)) via) := by
   obtain ⟨_, cell, hcell, _, hgen⟩ := hu
   obtain ⟨a, c', o, k, p, du, han, ha⟩ := cells_created dom run n hn via.loc cell hcell
-  have hcap : capSize ((State.empty dom).after (run.take n)) via = cell.size := by
+  have hcap : capSize ((State.empty dom dR).after (run.take n)) via = cell.size := by
     unfold capSize
     rw [hcell]
     rfl
   rw [hcap]
-  have ha' : (readRun (State.empty dom) [] (run.take n))[a]? =
+  have ha' : (readRun (State.empty dom dR) [] (run.take n))[a]? =
       some (.alloc c' (toHandle via).base cell.size (toHandle via).gen o cell.label k p du cell.layout) := by
-    rw [← reading_get_prefix (State.empty dom) run han hn, ha, ← hgen]
+    rw [← reading_get_prefix (State.empty dom dR) run han hn, ha, ← hgen]
     rfl
   refine cellSizeIn_of_unique _ a c' o cell.label p du k cell.layout ha' fun i c₂ sz' o' lb' k' pu' du' ly' hi => ?_
   have hil : i < n := by
     have := (List.getElem?_eq_some_iff.mp hi).1
-    rwa [readRun_take_length (State.empty dom) run hn] at this
-  rw [← reading_get_prefix (State.empty dom) run hil hn] at hi
+    rwa [readRun_take_length (State.empty dom dR) run hn] at this
+  rw [← reading_get_prefix (State.empty dom dR) run hil hn] at hi
   by_cases hia : i = a
   · exact hia
-  · exact (reading_freshGen (State.empty dom) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
-      k' k pu' p du' du ly' cell.layout hia hi (by show (readRun (State.empty dom) [] run)[a]? = _; rw [ha, hgen])).elim
+  · exact (reading_freshGen (dR := dR) (State.empty dom dR) run dom i a c₂ c' via.loc sz' cell.size via.gen o' o lb' cell.label
+      k' k pu' p du' du ly' cell.layout hia hi (by show (readRun (State.empty dom dR) [] run)[a]? = _; rw [ha, hgen])).elim
 
 /-- At every point of a memory-safe run of A the words and their durable contents follow the updates of the
     reading. -/
-theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom) run) :
-    ∀ n, n ≤ run.length → VisInv ((State.empty dom).after (run.take n)) (readRun (State.empty dom) [] (run.take n)) ∧
-      CovInv (readRun (State.empty dom) [] (run.take n)) := by
+theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty dom dR) run) :
+    ∀ n, n ≤ run.length → VisInv ((State.empty dom dR).after (run.take n)) (readRun (State.empty dom dR) [] (run.take n)) ∧
+      CovInv (readRun (State.empty dom dR) [] (run.take n)) := by
   intro n
   induction n with
   | zero =>
     intro _
-    refine ⟨⟨fun l => rfl, fun l => rfl⟩, fun u c h hu => ?_⟩
+    refine ⟨⟨fun l => rfl, fun l => rfl, fun b => rfl⟩, fun u c h hu => ?_⟩
     rcases hu with hu | hu <;> cases hu
   | succ n ih =>
     intro hn
     have hnl : n < run.length := by omega
     obtain ⟨hv, hcov⟩ := ih (by omega)
     have hcell : ∀ c via, (run[n] = .erase c via ∨ run[n] = .persist c via) →
-        cellSizeIn (readRun (State.empty dom) [] (run.take n)) (toHandle via) =
-          some (capSize ((State.empty dom).after (run.take n)) via) := by
+        cellSizeIn (readRun (State.empty dom dR) [] (run.take n)) (toHandle via) =
+          some (capSize ((State.empty dom dR).after (run.take n)) via) := by
       intro c via hr
       have hms' := allSteps_at hms hnl
       rcases hr with hr | hr <;> rw [hr] at hms' <;> exact cellSize_usable dom run (by omega) hms'

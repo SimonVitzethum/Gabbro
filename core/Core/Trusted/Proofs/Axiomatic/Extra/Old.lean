@@ -14,15 +14,15 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-theorem extra_xSpatial : ∀ j, j < 15 → (bExtraList xSpatial (BParams.neutral (some 0) (fun _ => some 8) (fun _ => true))).getD j True :=
+theorem extra_xSpatial : ∀ j, j < 16 → (bExtraList xSpatial (BParams.neutral (some 0) (fun _ => some 8) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_runTemporal : ∀ j, j < 15 → (bExtraList runTemporal (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
+theorem extra_runTemporal : ∀ j, j < 16 → (bExtraList runTemporal (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_runDisjoint : ∀ j, j < 15 → (bExtraList runDisjoint (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
+theorem extra_runDisjoint : ∀ j, j < 16 → (bExtraList runDisjoint (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
@@ -31,78 +31,78 @@ theorem runRaceFree_sharesConfined : SharesConfined runRaceFree := by
   rcases runRaceFree_event i _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;>
     cases heq
   refine ⟨⟨0, runRaceFree_hb01, Or.inl ⟨10, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
-    ⟨0, 10, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, runRaceFree_hb01, fun f hf => absurd hf (runRaceFree_noEnds f 0 0)⟩⟩
+    ⟨0, 10, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, runRaceFree_hb01, noCrashBetween_ofList rfl, fun f hf => absurd hf (runRaceFree_noEnds f 0 0)⟩⟩
   have := runRaceFree_fwd _ _ h1
   have := runRaceFree_fwd _ _ h2
   omega
 
-theorem extra_runRaceFree : ∀ j, j < 15 → (bExtraList runRaceFree (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
+theorem extra_runRaceFree : ∀ j, j < 16 → (bExtraList runRaceFree (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) runRaceFree_sharesConfined (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_runCurrent : ∀ j, j < 15 → (bExtraList runCurrent (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
+theorem extra_runCurrent : ∀ j, j < 16 → (bExtraList runCurrent (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_runNoLeak : ∀ j, j < 15 → (bExtraList runNoLeak (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
+theorem extra_runNoLeak : ∀ j, j < 16 → (bExtraList runNoLeak (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_runConfined : ∀ j, j < 15 → (bExtraList runConfined (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
+theorem extra_runConfined : ∀ j, j < 16 → (bExtraList runConfined (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_runRightsShrink : ∀ j, j < 15 → (bExtraList runRightsShrink (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
+theorem extra_runRightsShrink : ∀ j, j < 16 → (bExtraList runRightsShrink (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_runLockDiscipline : ∀ j, j < 15 → (bExtraList runLockDiscipline (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
+theorem extra_runLockDiscipline : ∀ j, j < 16 → (bExtraList runLockDiscipline (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_runAskProvenance : ∀ j, j < 15 → (bExtraList runAskProvenance (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
+theorem extra_runAskProvenance : ∀ j, j < 16 → (bExtraList runAskProvenance (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_xTime : ∀ j, j < 15 → (bExtraList xTime (BParams.neutral (some 0) (fun _ => some 8) (fun _ => true))).getD j True :=
+theorem extra_xTime : ∀ j, j < 16 → (bExtraList xTime (BParams.neutral (some 0) (fun _ => some 8) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_xFlow : ∀ j, j < 15 → (bExtraList xFlow (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True :=
+theorem extra_xFlow : ∀ j, j < 16 → (bExtraList xFlow (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_xKey : ∀ j, j < 15 → (bExtraList xKey (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True :=
+theorem extra_xKey : ∀ j, j < 16 → (bExtraList xKey (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_xErase : ∀ j, j < 15 → (bExtraList xErase (BParams.neutral (some 0) (fun _ => some 8) (fun _ => true))).getD j True :=
+theorem extra_xErase : ∀ j, j < 16 → (bExtraList xErase (BParams.neutral (some 0) (fun _ => some 8) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_xBudget : ∀ j, j < 15 → (bExtraList xBudget (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True :=
+theorem extra_xBudget : ∀ j, j < 16 → (bExtraList xBudget (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_xReq : ∀ j, j < 15 → (bExtraList xReq (BParams.neutral (some 0) (fun _ => some 8) (fun _ => true))).getD j True :=
+theorem extra_xReq : ∀ j, j < 16 → (bExtraList xReq (BParams.neutral (some 0) (fun _ => some 8) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_xEx : ∀ j, j < 15 → (bExtraList xEx (BParams.neutral (some 0) (fun _ => some 8) (fun _ => true))).getD j True :=
+theorem extra_xEx : ∀ j, j < 16 → (bExtraList xEx (BParams.neutral (some 0) (fun _ => some 8) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_xRf : ∀ j, j < 15 → (bExtraList xRf (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True :=
+theorem extra_xRf : ∀ j, j < 16 → (bExtraList xRf (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl) (crashScoped_noCrash rfl)
 
-theorem extra_occursX : ∀ j, j < 15 →
+theorem extra_occursX : ∀ j, j < 16 →
     (bExtraList occursX (BParams.neutral (some 0) (fun _ => none) (fun _ => false))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl)
     (crashScoped_of rfl occursHbForward)
 
-theorem extra_xWfBad : ∀ j, j < 15 →
+theorem extra_xWfBad : ∀ j, j < 16 →
     (bExtraList xWfBad (BParams.neutral (some 0) (fun _ => some 0) (fun _ => true))).getD j True := by
   have hn : ∀ i e, xWfBad.event i = some e → False := fun i e h => by cases h
   exact extra_of_neutral (fun i _ _ _ _ he => (hn i _ he).elim) (fun i _ _ he => (hn i _ he).elim)
@@ -110,6 +110,6 @@ theorem extra_xWfBad : ∀ j, j < 15 →
     (fun i _ _ _ _ he => (hn i _ he).elim)
     ⟨fun i _ _ he => hn i _ he, fun i _ _ _ _ _ _ he => (hn i _ he).elim⟩
     (fun i _ _ _ _ _ _ he => (hn i _ he).elim) (fun i _ _ _ _ _ _ _ he => (hn i _ he).elim)
-    (fun i _ _ _ he => (hn i _ he).elim)
+    ⟨fun i _ _ _ he => (hn i _ he).elim, fun _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
 
 end Gabbro.Core.Axiomatic

@@ -17,6 +17,8 @@ namespace Gabbro.Core.AB
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+variable {dR : Option (Nat × Nat)}
+
 theorem apply_lockRank_other {l : Lock} (s : State) (r : Step) (h : ∀ c rank, r ≠ .lockAcquire c l rank) :
     (Step.apply s r).lockRank l = s.lockRank l := by
   cases r with
@@ -27,9 +29,9 @@ theorem apply_lockRank_other {l : Lock} (s : State) (r : Step) (h : ∀ c rank, 
   | _ => rfl
 
 /-- After an acquisition of a lock in a run that keeps lock discipline, the lock keeps that rank. -/
-theorem acq_rank {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom) run) (l : Lock) :
+theorem acq_rank {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom dR) run) (l : Lock) :
     ∀ n, n ≤ run.length → ∀ a c r, a < n → run[a]? = some (.lockAcquire c l r) →
-      ((State.empty dom).after (run.take n)).lockRank l = some r := by
+      ((State.empty dom dR).after (run.take n)).lockRank l = some r := by
   intro n
   induction n with
   | zero => intro _ a _ _ h; omega
@@ -61,7 +63,7 @@ theorem acq_rank {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State
         exact absurd ⟨c, r, Option.some.inj ha⟩ hacq
 
 /-- Two acquisitions of one lock in a run that keeps lock discipline carry one rank. -/
-theorem rank_unique {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom) run) {l : Lock}
+theorem rank_unique {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom dR) run) {l : Lock}
     {a b : Nat} {c c' : Ctx} {r r' : Nat} (ha : run[a]? = some (.lockAcquire c l r))
     (hb : run[b]? = some (.lockAcquire c' l r')) : r = r' := by
   have key : ∀ (a b : Nat) (c c' : Ctx) (r r' : Nat), a < b → run[a]? = some (.lockAcquire c l r) →
@@ -82,13 +84,13 @@ theorem rank_unique {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (St
   · exact (key b a c' c r' r h hb ha).symm
 
 /-- A lock acquired by `c` and neither released by `c` nor freed by a crash since is held by `c`. -/
-theorem held_forward {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom) run) {l : Lock}
+theorem held_forward {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom dR) run) {l : Lock}
     {s n : Nat} {c : Ctx} {r : Nat} (hs : run[s]? = some (.lockAcquire c l r)) (hsn : s < n) (hn : n ≤ run.length)
     (hnc : ∀ t, s < t → t < n → run[t]? ≠ some .crash)
     (hnr : ∀ t, s < t → t < n → run[t]? ≠ some (.lockRelease c l)) :
-    ((State.empty dom).after (run.take n)).locks l = some (c, r) := by
+    ((State.empty dom dR).after (run.take n)).locks l = some (c, r) := by
   have hsl : s < run.length := by omega
-  have hat : ((State.empty dom).after (run.take (s + 1))).locks l = some (c, r) := by
+  have hat : ((State.empty dom dR).after (run.take (s + 1))).locks l = some (c, r) := by
     rw [after_succ _ run hsl]
     rw [List.getElem?_eq_getElem hsl] at hs
     rw [Option.some.inj hs]
@@ -97,8 +99,8 @@ theorem held_forward {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (S
   · exfalso
     obtain ⟨t1, h1, h2, ⟨ht1, hop1⟩, hfirst⟩ :=
       exists_first (fun k => ∃ hk : k < run.length, isLockOp l run[k] = true) s (n - 1) hop
-    have hst : ((State.empty dom).after (run.take t1)).locks l = some (c, r) := by
-      have := locks_stable (State.empty dom) run l (s + 1) (t1 - (s + 1)) (by omega)
+    have hst : ((State.empty dom dR).after (run.take t1)).locks l = some (c, r) := by
+      have := locks_stable (State.empty dom dR) run l (s + 1) (t1 - (s + 1)) (by omega)
         (fun k hk k1 k2 => by
           cases hb : isLockOp l run[k] with
           | false => rfl
@@ -117,7 +119,7 @@ theorem held_forward {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (S
       cases hh
       exact hnr t1 h1 (by omega) (by rw [hget, hrr])
     · exact hnc t1 h1 (by omega) (by rw [hget, hcr])
-  · have := locks_stable (State.empty dom) run l (s + 1) (n - (s + 1)) (by omega)
+  · have := locks_stable (State.empty dom dR) run l (s + 1) (n - (s + 1)) (by omega)
       (fun k hk k1 k2 => by
         cases hb : isLockOp l run[k] with
         | false => rfl
@@ -126,8 +128,8 @@ theorem held_forward {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (S
     rw [this, hat]
 
 theorem run_acquire_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {l : Lock} {r : Nat}
-    (h : (readX dom run).event k = some (.lockAcquire c l r)) : run[k]? = some (.lockAcquire c l r) := by
-  obtain ⟨hk, hs⟩ := reading_at (h : (readRun (State.empty dom) [] run)[k]? = _)
+    (h : (readX dom dR run).event k = some (.lockAcquire c l r)) : run[k]? = some (.lockAcquire c l r) := by
+  obtain ⟨hk, hs⟩ := reading_at (h : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
@@ -136,8 +138,8 @@ theorem run_acquire_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {l
   rfl
 
 theorem run_release_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {l : Lock}
-    (h : (readX dom run).event k = some (.lockRelease c l)) : run[k]? = some (.lockRelease c l) := by
-  obtain ⟨hk, hs⟩ := reading_at (h : (readRun (State.empty dom) [] run)[k]? = _)
+    (h : (readX dom dR run).event k = some (.lockRelease c l)) : run[k]? = some (.lockRelease c l) := by
+  obtain ⟨hk, hs⟩ := reading_at (h : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
@@ -147,34 +149,34 @@ theorem run_release_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {l
 
 /-- A lock B finds held by `c` at an event of the reading is held by `c` in A there, at the rank of an
     acquisition B finds. -/
-theorem holds_to_locks {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom) run)
-    {c l i : Nat} (h : (readX dom run).HoldsLock c l i) :
+theorem holds_to_locks {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom dR) run)
+    {c l i : Nat} (h : (readX dom dR run).HoldsLock c l i) :
     ∃ (s rank : Nat), run[s]? = some (.lockAcquire c l rank) ∧
-      ((State.empty dom).after (run.take i)).locks l = some (c, rank) := by
+      ((State.empty dom dR).after (run.take i)).locks l = some (c, rank) := by
   obtain ⟨s, rank, ⟨hsi, a, b, ha, hb, hab, hfa, hfb⟩, hs, hnc, hnr⟩ := h
   have hrs := run_acquire_of hs
   have hil : i < run.length := by
     obtain ⟨hk, _⟩ := reading_at hb
     exact hk
   have ha' : a = .lockAcquire c l rank := by
-    have : (readRun (State.empty dom) [] run)[s]? = some (.lockAcquire c l rank) := hs
+    have : (readRun (State.empty dom dR) [] run)[s]? = some (.lockAcquire c l rank) := hs
     rw [ha] at this
     exact Option.some.inj this
   subst ha'
   refine ⟨s, rank, hrs, held_forward hld hrs hsi (Nat.le_of_lt hil) (fun t h1 h2 hc => ?_) (fun t h1 h2 hr => ?_)⟩
-  · have hsS : ((readRun (State.empty dom) [] run)[s]?).isSome = true := by rw [ha]; rfl
-    have hiS : ((readRun (State.empty dom) [] run)[i]?).isSome = true := by rw [hb]; rfl
+  · have hsS : ((readRun (State.empty dom dR) [] run)[s]?).isSome = true := by rw [ha]; rfl
+    have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := by rw [hb]; rfl
     exact hnc (crash_between_of hsi hsS hiS ⟨t, h1, h2, hc⟩)
-  · have het := reading_at_step (s₀ := State.empty dom) hr
+  · have het := reading_at_step (s₀ := State.empty dom dR) hr
     exact hnr t ⟨h1, _, _, ha, het, rfl, hfa, rfl⟩ ⟨h2, _, _, het, hb, hab, rfl, hfb⟩ het
 
 /-- A lock A finds held by `c` at an event of `c` is held by `c` there as B reads holding. -/
-theorem locks_to_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
-    {c l i r : Nat} {e : Ev} (he : (readX dom run).event i = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
-    (hl : ((State.empty dom).after (run.take i)).locks l = some (c, r)) : (readX dom run).HoldsLock c l i := by
-  have hil : i < run.length := (reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)).1
+theorem locks_to_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {c l i r : Nat} {e : Ev} (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
+    (hl : ((State.empty dom dR).after (run.take i)).locks l = some (c, r)) : (readX dom dR run).HoldsLock c l i := by
+  have hil : i < run.length := (reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)).1
   obtain ⟨a, hai, hacq, hnone⟩ := holder_origin dom run l i (Nat.le_of_lt hil) c r hl
-  have hea := reading_at_step (s₀ := State.empty dom) hacq
+  have hea := reading_at_step (s₀ := State.empty dom dR) hacq
   refine ⟨a, r, ⟨hai, _, _, hea, he, hctx.symm, rfl, hhw⟩, hea, ?_, ?_⟩
   · rintro ⟨k, hk, h1, h2⟩
     have hak := hR.hb a k h1
@@ -194,8 +196,8 @@ theorem locks_to_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     cases this
 
 /-- The reading of a run of A keeps lock discipline. -/
-theorem agree_lockDiscipline {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
-    Gabbro.Core.Axiomatic.LockDiscipline (readX dom run) := by
+theorem agree_lockDiscipline {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
+    Gabbro.Core.Axiomatic.LockDiscipline (readX dom dR run) := by
   have hld := hR.guar.lockDiscipline
   refine ⟨fun i c l rank he => ?_, fun i c l he => ?_⟩
   · have hri := run_acquire_of he
@@ -220,8 +222,8 @@ theorem agree_lockDiscipline {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     exact locks_to_holds hR he rfl rfl hl
 
 /-- The reading of a run of A gives every acquisition of a lock its one rank. -/
-theorem agree_lockRanked {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run) :
-    Gabbro.Core.Axiomatic.LockRanked (readX dom run) :=
+theorem agree_lockRanked {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
+    Gabbro.Core.Axiomatic.LockRanked (readX dom dR run) :=
   fun _ _ _ _ _ _ _ hi hj => rank_unique hR.guar.lockDiscipline (run_acquire_of hi) (run_acquire_of hj)
 
 end Gabbro.Core.AB

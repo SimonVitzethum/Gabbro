@@ -63,6 +63,10 @@ structure TCtl where
 /-- The handle an empty handle register holds. -/
 def noHandle : Handle := ⟨0, 0, false, 0⟩
 
+/-- The control after a domain switch, as A's `Ctl.cleared`: the next instruction, with every register empty. -/
+def TCtl.cleared (t : TCtl) : TCtl :=
+  ⟨t.pc + 1, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => false, t.owed⟩
+
 /-- The control of context `c` at its entry. -/
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
   ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => false, none⟩
@@ -130,7 +134,7 @@ def SeenValue (x : Execution) (i l v : Nat) : Prop :=
 
 /-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
     handle of a cell it creates and a handle granted or shared to it come first, a handle it loses is dropped,
-    a handle it shrinks changes in place, and its end drops every handle. -/
+    a handle it shrinks changes in place, and its end or a crash drops every handle. -/
 def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true, 0⟩ :: hs else hs
   | .free c' h _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
@@ -140,6 +144,7 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .protect c' h r => if c' = c then hs.map fun h' => if h' = h then { h' with rights := r } else h' else hs
   | .share _ d h => if d = c then h :: hs else hs
   | .endCtx c' => if c' = c then [] else hs
+  | .crash => []
   | _ => hs
 
 /-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of
@@ -180,7 +185,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (base gen owner : Nat) :
       x.DomainAt c i owner →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
-        (.alloc c base (t.reg size) gen owner label (cellKindOf kind) purpose (dur (.alloc k size label kind purpose layout exec)) layout)
+        (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
+          (dur (.alloc k size label kind purpose layout exec)) layout)
         { t with cap := fun r => if r = k then ⟨base, gen, true, 0⟩ else t.cap r, pc := t.pc + 1 }
   | free (k : Reg) : Emits x hw dur c i t (.free k) (.free c (t.cap k) (dur (.free k))) t.next
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
@@ -218,7 +224,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | protect (k rights : Reg) : Emits x hw dur c i t (.protect k rights) (.protect c (t.cap k) (t.reg rights)) t.next
   | spawn (r : Reg) (d : Nat) : Emits x hw dur c i t (.spawn r d) (.spawn c (t.reg r) d) t.next
   | join (r : Reg) : Emits x hw dur c i t (.join r) (.join c (t.reg r)) t.next
-  | switchDomain (d : Nat) : Emits x hw dur c i t (.switchDomain d) (.switchDomain c d) t.next
+  | switchDomain (d : Nat) : Emits x hw dur c i t (.switchDomain d) (.switchDomain c d) t.cleared
   | clock (r : Reg) (v : Nat) :
       (∃ dm, x.DomainAt c i dm ∧ (hw.isolated dm = false → v = hw.wall (x.timelineBefore i)) ∧
         (hw.isolated dm = true → ∃ f : Nat → Nat,
@@ -445,7 +451,8 @@ def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx →
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
-          h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width))) ∨ p.2 = .crash ∨
+          h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width) ∧ k ≠ .code)) ∨
+        p.2 = .crash ∨
       (∃ base size gen owner label kind purpose ly, p.2 = .alloc c base size gen owner label kind purpose 0 ly) ∨
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ x.Holds c h p.1) ∨
       (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ x.Holds c h p.1))

@@ -20,13 +20,15 @@ open Gabbro.Core.Ref
     point that the mark `i` reached, that the receiver of the grant `i` acts in `j`, that the crash `j` comes after `i`
     or the event `j` after the crash `i`, or
     that the allocation `j` reuses memory the free `i` released. `domain0 c` is the domain
-    context `c` starts in. -/
+    context `c` starts in; `durRegion` is the durable region the text declares (word address and number of
+    words), whose cell created again after a crash keeps its contents. -/
 structure Execution where
   size : Nat
   event : Nat → Option Ev
   po : Nat → Nat → Prop
   handoff : Nat → Nat → Prop
   domain0 : Ctx → Nat
+  durRegion : Option (Nat × Nat) := none
 
 /-- Synchronises-with: a releasing write read by an acquiring read; a hand-over (`handoff`: a lock handed on,
     a question handed to its answer, every event before a crash and every event after it, freed memory handed
@@ -89,21 +91,27 @@ def Execution.Ends (x : Execution) (f base gen : Nat) : Prop :=
 def Execution.WritesAt (x : Execution) (i l : Nat) : Prop :=
   ∃ h e a d, x.event i = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = l
 
-/-- The cell `(base, gen)` is in use at event `i`: it was created before `i` in happens-before, and every
-    event that ends its life is `i` itself or comes after `i`. -/
+/-- A crash lies between the events `a` and `b`. -/
+def Execution.CrashBetween (x : Execution) (a b : Nat) : Prop :=
+  ∃ k, x.event k = some .crash ∧ Hb x a k ∧ Hb x k b
+
+/-- The cell `(base, gen)` is in use at event `i`: it was created before `i` in happens-before, no crash lies
+    between (a crash ends every cell, as in A), and every event that ends its life is `i` itself or comes after
+    `i`. -/
 def Execution.LiveAt (x : Execution) (i base gen : Nat) : Prop :=
   ∃ a size owner label kind purpose, x.Created a base size gen owner label kind purpose ∧ Hb x a i ∧
-    ∀ f, x.Ends f base gen → f = i ∨ Hb x i f
+    ¬ x.CrashBetween a i ∧ ∀ f, x.Ends f base gen → f = i ∨ Hb x i f
 
 /-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended,
-    revoked, shrunk, or the context ends. -/
+    revoked, shrunk, the context ends, or the machine crashes (a crash loses every handle, as in A). -/
 def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ d a, x.event l = some (.grant c d h a)) ∨
   (∃ d, x.event l = some (.free c h d)) ∨
   x.event l = some (.quarantine c h) ∨
   x.event l = some (.revoke c h) ∨
   (∃ r, x.event l = some (.protect c h r)) ∨
-  x.event l = some (.endCtx c)
+  x.event l = some (.endCtx c) ∨
+  x.event l = some .crash
 
 /-- Event `s` gives the context `c` the handle `h`: the creation of the cell (a writable handle without further
     rights, as A gives it), a grant or a share to `c`, or a shrinking of a handle `c` held. -/
@@ -125,10 +133,6 @@ def Execution.StartDomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
       ∀ t c1 d', x.event t = some (.spawn c1 c d') → Hb x s t → ¬ Hb x t i) ∨
   ((∀ s c0 d', x.event s = some (.spawn c0 c d') → ¬ Hb x s i) ∧ x.domain0 c = d)
 
-/-- A crash lies between the events `a` and `b`. -/
-def Execution.CrashBetween (x : Execution) (a b : Nat) : Prop :=
-  ∃ k, x.event k = some .crash ∧ Hb x a k ∧ Hb x k b
-
 /-- The domain of context `c` at event `i` is `d`: the last domain switch of `c` before `i` in program
     order since the last crash names `d`, or there is none and `c` started in `d` (a crash puts every context
     back into the domain it started in). -/
@@ -142,11 +146,22 @@ def Execution.Covers (x : Execution) (h : Handle) (l : Nat) : Prop :=
   ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
     h.base ≤ l ∧ l < h.base + size
 
+/-- The allocation `u` creates the durable cell again and keeps its contents, as in A (`State.keeps`): it
+    creates the declared durable region, and the last cell created at its base before it (in the order of the
+    run, the order of the indices) has a label that flows into its label. -/
+def Execution.KeepsAt (x : Execution) (u : Nat) : Prop :=
+  ∃ c b n gen owner label kind purpose d ly, x.durRegion = some (b, n) ∧
+    x.event u = some (.alloc c b n gen owner label kind purpose d ly) ∧
+    ∃ a c' s' g' o' l' k' p' d' y', a < u ∧ x.event a = some (.alloc c' b s' g' o' l' k' p' d' y') ∧
+      Flows l' label ∧ ∀ a' c'' s'' g'' o'' l'' k'' p'' d'' y'', a < a' → a' < u →
+        x.event a' ≠ some (.alloc c'' b s'' g'' o'' l'' k'' p'' d'' y'')
+
 /-- Event `u` sets the word `l` to zero, in memory and in its durable contents: an allocation of a cell
-    that covers `l`, or an erasure of one. -/
+    that covers `l` and does not keep its contents, or an erasure of one. -/
 def Execution.Zeroes (x : Execution) (u l : Nat) : Prop :=
   (∃ c base size gen owner label kind purpose d ly,
-      x.event u = some (.alloc c base size gen owner label kind purpose d ly) ∧ base ≤ l ∧ l < base + size) ∨
+      x.event u = some (.alloc c base size gen owner label kind purpose d ly) ∧ base ≤ l ∧ l < base + size ∧
+        ¬ x.KeepsAt u) ∨
   (∃ c h, x.event u = some (.erase c h) ∧ x.Covers h l)
 
 /-- Event `u` is a fault that sets the word `l` to `v`, in memory and in its durable contents. -/

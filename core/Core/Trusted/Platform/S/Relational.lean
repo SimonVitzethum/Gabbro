@@ -29,7 +29,7 @@ def SEv.thread : SEv → Option Nat
 /-- The runs of an image from its start under `os` and `hw`, along which the operating system maps fresh
     memory (`FreshMaps`). -/
 def Runs (img : SImage) (os : Os) (hw : SHw) (tr : STrace) : Prop :=
-  (∃ s, SRun img os hw SState.start tr s) ∧ FreshMaps img.io tr
+  (∃ s, SRun img os hw SState.start tr s) ∧ FreshMaps img.io img.decl.durable tr
 
 section
 variable (img : SImage)

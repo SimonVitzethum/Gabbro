@@ -111,7 +111,7 @@ def sentKinds (c ch a b : Nat) : List Nat :=
 def StartsAt (a : Nat) : Prop := a = 0 ∨ ∃ (s : SState), tr[a - 1]? = some (s, SEv.crash)
 
 /-- Protocols on S: in every start, the outputs of each context on a channel with a declared protocol walk it
-    from its first state. -/
+    from its first state; inputs are the outside's choice, as in A and B. -/
 def ProtocolsKept : Prop :=
   ∀ c ch ts a b, img.decl.protocol ch = some ts → StartsAt tr a → ¬ CrashBetween tr (a - 1) b →
     walks ts 0 (sentKinds tr img c ch a b) = true
@@ -131,6 +131,18 @@ def ReachKept : Prop :=
 def ReleasesDeclared : Prop :=
   ∀ i k ch q v, tr.output img i k ch q v → tr.op img i = some .released →
     ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true
+
+/-- Stored data stays within the label of its region on S, as A's and B's `StoresWithinLabel`: a write stores
+    data whose label flows into the label of every live region it writes into. -/
+def StoresWithinLabel : Prop :=
+  ∀ i a, tr.access img i = some a → a.writes = true → ∀ c base size label, Allocates tr img c base size label →
+    base ≤ a.addr → a.addr + 8 ≤ base + size → LiveAt tr img c i → LFlows (tr.writeLabel img i) label
+
+/-- Domain changes on S are declared, as A's and B's `SwitchesDeclared`: a thread enters a domain only where the
+    text lets its current domain go. -/
+def SwitchesDeclared : Prop :=
+  ∀ i k d, tr.thread i = some k → tr.op img i = some (.switchDomain d) → ∀ d0, DomainAt tr img k i d0 →
+    img.decl.switches d0 d = true
 
 /-- Every question is asked once per start, every context started once per start, and the context of the
     first thread never started by a system call. -/
@@ -152,6 +164,8 @@ structure Guarantees2 : Prop where
   reachKept : ReachKept tr img
   releasesDeclared : ReleasesDeclared tr img
   oncePerStart : OncePerStart tr img
+  switchesDeclared : SwitchesDeclared tr img
+  storesWithinLabel : StoresWithinLabel tr img
 
 end
 

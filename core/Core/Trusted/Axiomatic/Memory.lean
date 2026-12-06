@@ -48,12 +48,14 @@ def Execution.Frees (x : Execution) (f base gen : Nat) : Prop :=
   ∃ c h d, x.event f = some (.free c h d) ∧ h.base = base ∧ h.gen = gen
 
 /-- Allocations do not overlap: of two cells with overlapping extents, one is freed before the other is
-    created; a quarantined or revoked cell is never reused. -/
+    created, or a crash, which ends every cell, lies between them; a quarantined or revoked cell is never
+    reused in its start. -/
 def Disjoint (x : Execution) : Prop :=
   ∀ a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2,
     x.Created a b1 s1 g1 o1 l1 k1 p1 → x.Created b b2 s2 g2 o2 l2 k2 p2 → a ≠ b →
     b1 < b2 + s2 → b2 < b1 + s1 →
-    (∃ f, x.Frees f b1 g1 ∧ Hb x f b) ∨ (∃ f, x.Frees f b2 g2 ∧ Hb x f a)
+    (∃ f, x.Frees f b1 g1 ∧ Hb x f b) ∨ (∃ f, x.Frees f b2 g2 ∧ Hb x f a) ∨ x.CrashBetween a b ∨
+      x.CrashBetween b a
 
 /-- Race freedom: two conflicting accesses of different contexts, one of which writes
     and one of which is non-atomic, are ordered by happens-before. -/
@@ -81,7 +83,8 @@ def Current (x : Execution) : Prop :=
   (∀ i c m ch r a, x.event i = some (.send c m ch r (some a)) → x.Current a i) ∧
   (∀ i c d h a, x.event i = some (.grant c d h (some a)) → x.Current a i)
 
-/-- No leak: when a context ends, every cell whose handle it holds has been ended. -/
+/-- No leak: when a context ends, every cell whose handle it holds has been ended (a crash loses every handle,
+    so this is per start). -/
 def NoLeak (x : Execution) : Prop :=
   ∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i → ∃ f, x.Ends f h.base h.gen ∧ Hb x f i
 
@@ -105,12 +108,15 @@ def ReadsFromReal (x : Execution) : Prop :=
     (x.Zeroes i e.loc ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = 0)) ∨
     (∃ v, x.Faults i e.loc v ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = v))
 
-/-- A crash ends the memory of its start, as on S and in A: an event of a program context uses no handle to a
-    cell created before a crash that lies between the creation and the use, unless the cell lies in the
-    durable region the text declares (`dur`: word address and number of words). -/
+/-- A crash ends the memory of its start, as on S and in A: an event of a program context uses, grants or
+    shares no handle to a cell created before a crash that lies between the creation and the event (the
+    durable cell is created again after a crash, and keeps its contents); and every cell that overlaps the
+    durable region the text declares (`dur`: word address and number of words) is that region. -/
 def CrashScoped (x : Execution) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : Prop :=
-  ∀ i e c h, x.event i = some e → e.Uses c h → outside c = false →
-    ∀ a size owner label kind purpose, x.Created a h.base size h.gen owner label kind purpose →
-      ¬ x.CrashBetween a i ∨ ∃ b n, dur = some (b, n) ∧ b ≤ h.base ∧ h.base + size ≤ b + n
+  (∀ i e c h, x.event i = some e → (e.Uses c h ∨ (∃ d a, e = .grant c d h a) ∨ ∃ d, e = .share c d h) →
+    outside c = false → ∀ a size owner label kind purpose, x.Created a h.base size h.gen owner label kind purpose →
+      ¬ x.CrashBetween a i) ∧
+  ∀ a base size gen owner label kind purpose b n, x.Created a base size gen owner label kind purpose →
+    dur = some (b, n) → base < b + n → b < base + size → base = b ∧ size = n
 
 end Gabbro.Core.Axiomatic
