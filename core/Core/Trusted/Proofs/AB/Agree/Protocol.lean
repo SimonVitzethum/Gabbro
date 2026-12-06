@@ -106,11 +106,11 @@ def Ev.isCrash : Ev → Bool
 /-- Whether the event at `i` is one B lists for context `c`: of `c`, no crash and no timing event. -/
 def threadMember (x : Execution) (c : Ctx) (i : Nat) : Bool :=
   match x.event i with
-  | some e => Nat.beq e.ctx c && !e.isCrash && !e.timing
+  | some e => Nat.beq e.ctx c && !e.ofHw && !e.timing
   | none => false
 
 theorem threadMember_iff {x : Execution} {c : Ctx} {i : Nat} :
-    threadMember x c i = true ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ e.timing = false := by
+    threadMember x c i = true ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false := by
   unfold threadMember
   cases h : x.event i with
   | none =>
@@ -124,22 +124,19 @@ theorem threadMember_iff {x : Execution} {c : Ctx} {i : Nat} :
     · intro h'
       rw [Bool.and_eq_true, Bool.and_eq_true] at h'
       obtain ⟨⟨h1, h2⟩, h3⟩ := h'
-      refine ⟨e, rfl, Nat.eq_of_beq_eq_true h1, fun hc => ?_, ?_⟩
-      · subst hc
-        cases h2
+      refine ⟨e, rfl, Nat.eq_of_beq_eq_true h1, ?_, ?_⟩
+      · cases hh : e.ofHw with
+        | false => rfl
+        | true => rw [hh] at h2; cases h2
       · cases ht : e.timing with
         | false => rfl
         | true => rw [ht] at h3; cases h3
-    · rintro ⟨e', he', hctx, hnc, ht⟩
+    · rintro ⟨e', he', hctx, hnh, ht⟩
       injection he' with he''
       subst he''
-      show (Nat.beq e.ctx c && !e.isCrash && !e.timing) = true
-      rw [hctx, Nat.beq_refl, ht]
-      cases hcr : e.isCrash with
-      | false => rfl
-      | true =>
-        exfalso
-        cases e <;> first | exact hnc rfl | cases hcr
+      show (Nat.beq e.ctx c && !e.ofHw && !e.timing) = true
+      rw [hctx, Nat.beq_refl, ht, hnh]
+      rfl
 
 /-- Whether the event at `i` is a crash. -/
 def isCrashAt (x : Execution) (i : Nat) : Bool :=
@@ -162,7 +159,7 @@ theorem isCrashAt_iff {x : Execution} {i : Nat} : isCrashAt x i = true ↔ x.eve
 
 theorem threadMemberC_iff {x : Execution} {c : Ctx} {i : Nat} :
     (threadMember x c i || isCrashAt x i) = true ↔
-      ∃ e, x.event i = some e ∧ ((e.ctx = c ∧ e ≠ .crash ∧ e.timing = false) ∨ e = .crash) := by
+      ∃ e, x.event i = some e ∧ ((e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) ∨ e = .crash) := by
   rw [Bool.or_eq_true, threadMember_iff, isCrashAt_iff]
   constructor
   · rintro (⟨e, he, h⟩ | h)
@@ -210,7 +207,7 @@ theorem agree_protocolsKept {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         cases hq
     by_cases hc : c' = c
     · have hq : (threadMember (readX dom run) c i || isCrashAt (readX dom run) i) = true :=
-        threadMemberC_iff.mpr ⟨_, hev, Or.inl ⟨hc, (fun he => by cases he), rfl⟩⟩
+        threadMemberC_iff.mpr ⟨_, hev, Or.inl ⟨hc, rfl, rfl⟩⟩
       rw [if_pos hq, hev]
       show (if ch' = ch then some (some (toMessage m).qid) else none) =
         (if c' = c ∧ ch' = ch then some (some m.qid) else none)

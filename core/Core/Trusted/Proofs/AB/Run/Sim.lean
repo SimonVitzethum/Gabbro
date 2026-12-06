@@ -119,63 +119,9 @@ theorem simInv_answer {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     have hev' : (readRun (State.empty dom) [] run)[k]? = some (.recv c m) := hev
     rw [hev'] at hk
     cases hk
-  · rw [evsFrom_mine (c := c) hτ hev rfl] at hdone
+  · rw [evsFrom_mine (c := c) hτ hev rfl rfl] at hdone
     cases hdone
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.answer hS.rest hev }⟩
-
-theorem simInv_fault {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
-    {u u' : CSys} {l v : Nat} (hτ : τ < (readX dom run).size)
-    (hev : (readX dom run).event τ = some (.fault l v)) (hc : 0 = c) (hctl : u'.ctl c = u.ctl c)
-    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
-    SimInv code hw dom run c (τ + 1) u' := by
-  rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
-  · refine Or.inl ⟨t, Upto.fault hup hτ hev hc, hown, Or.inl ⟨by rw [hend]; exact he, ?_⟩⟩
-    rw [hctl]
-    refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
-    have hkτ : k = τ := by omega
-    subst hkτ
-    have hev' : (readRun (State.empty dom) [] run)[k]? = some (.fault l v) := hev
-    rw [hev'] at hk
-    cases hk
-  · rw [evsFrom_mine (c := c) hτ hev hc] at hdone
-    cases hdone
-  · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.fault hS.rest hev }⟩
-
-theorem simInv_noise {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
-    {u u' : CSys} {cell w : Nat} (hτ : τ < (readX dom run).size)
-    (hev : (readX dom run).event τ = some (.noise cell w)) (hc : 0 = c) (hctl : u'.ctl c = u.ctl c)
-    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
-    SimInv code hw dom run c (τ + 1) u' := by
-  rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
-  · refine Or.inl ⟨t, Upto.noise hup hτ hev hc, hown, Or.inl ⟨by rw [hend]; exact he, ?_⟩⟩
-    rw [hctl]
-    refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
-    have hkτ : k = τ := by omega
-    subst hkτ
-    have hev' : (readRun (State.empty dom) [] run)[k]? = some (.noise cell w) := hev
-    rw [hev'] at hk
-    cases hk
-  · rw [evsFrom_mine (c := c) hτ hev hc] at hdone
-    cases hdone
-  · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.noise hS.rest hev }⟩
-
-theorem simInv_writeBack {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
-    {u u' : CSys} {l : Nat} (hτ : τ < (readX dom run).size)
-    (hev : (readX dom run).event τ = some (.writeBack l)) (hc : 0 = c) (hctl : u'.ctl c = u.ctl c)
-    (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom run c τ u) :
-    SimInv code hw dom run c (τ + 1) u' := by
-  rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
-  · refine Or.inl ⟨t, Upto.writeBack hup hτ hev hc, hown, Or.inl ⟨by rw [hend]; exact he, ?_⟩⟩
-    rw [hctl]
-    refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
-    have hkτ : k = τ := by omega
-    subst hkτ
-    have hev' : (readRun (State.empty dom) [] run)[k]? = some (.writeBack l) := hev
-    rw [hev'] at hk
-    cases hk
-  · rw [evsFrom_mine (c := c) hτ hev hc] at hdone
-    cases hdone
-  · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.writeBack hS.rest hev }⟩
 
 theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
     {u u' : CSys} (hdom : ∀ i, ((readX dom run).event i).isSome = true ↔ i < (readX dom run).size)
@@ -214,8 +160,8 @@ theorem simInv_final {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain
     have hτs2 : τs + 1 + 1 < (readX dom run).size := (hdom (τs + 2)).mp (by rw [hS.touch]; rfl)
     have htouch : (readX dom run).event (τs + 1 + 1) = _ := hS.touch
     obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
-    rw [evsFrom_mine (c := c) hτs hS.endc rfl, evsFrom_mine (c := c) hτs1 hS.tick rfl,
-      evsFrom_mine (c := c) hτs2 htouch rfl, show τs + 1 + 1 + 1 = τs + 3 by omega, hL, evsFrom_ge hsz,
+    rw [evsFrom_mine (c := c) hτs hS.endc rfl rfl, evsFrom_mine (c := c) hτs1 hS.tick rfl rfl,
+      evsFrom_mine (c := c) hτs2 htouch rfl rfl, show τs + 1 + 1 + 1 = τs + 3 by omega, hL, evsFrom_ge hsz,
       List.append_nil]
     exact Thread.stop dm hS.own hS.ins hS.dom (stopTail_build hLp)
 

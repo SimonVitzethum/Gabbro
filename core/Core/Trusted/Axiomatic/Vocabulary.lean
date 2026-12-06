@@ -103,8 +103,7 @@ inductive Ev where
   | clause (c : Ctx) (holds : Bool)
   /-- `d` gets a copy of the handle; `c` keeps it. -/
   | share (c d : Ctx) (h : Handle)
-  /-- A fault of the memory: the word `l` and its durable contents become `v`; it is ordered in program
-      order of context `0`, like a crash belongs to every context. -/
+  /-- A fault of the memory: the word `l` and its durable contents become `v`; it is in no program order. -/
   | fault (l v : Nat)
   /-- Context `c` starts waiting for lock `l`. -/
   | lockWait (c : Ctx) (l : Nat)
@@ -116,12 +115,19 @@ inductive Ev where
   /-- The hardware runs `n` instructions of context `c` transiently from address `pc`; they leave the timing
       cell `cell` of its domain in state `w` and change nothing else. -/
   | spec (c : Ctx) (pc n cell w : Nat)
-  /-- The outside sets the state of the timing cell `cell` it shares to `w`; it is ordered in program order of
-      context `0`, like a fault. -/
+  /-- The outside sets the state of the timing cell `cell` it shares to `w`; it is in no program order. -/
   | noise (cell w : Nat)
-  /-- The cache writes the word `l` back to durable memory by itself; it is ordered in program order of context
-      `0`, like a fault. -/
+  /-- The cache writes the word `l` back to durable memory by itself; it is in no program order. -/
   | writeBack (l : Nat)
+
+/-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
+    it under context `0`, but it is in no context's program order. -/
+def Ev.ofHw : Ev → Bool
+  | .crash => true
+  | .fault .. => true
+  | .noise .. => true
+  | .writeBack .. => true
+  | _ => false
 
 /-- The context that acts in an event. -/
 def Ev.ctx : Ev → Ctx

@@ -138,23 +138,23 @@ theorem runCurrent_fwd : ∀ i j, Hb runCurrent i j → i < j := by
   exact hb_forward_of (fun a b (hh : runCurrent.po a b) => hh.1) runCurrent_sw h
 
 theorem runCurrent_hb12 : Hb runCurrent 1 2 := by
-  have hpo : runCurrent.po 1 2 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runCurrent.po 1 2 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb13 : Hb runCurrent 1 3 := by
-  have hpo : runCurrent.po 1 3 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runCurrent.po 1 3 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb23 : Hb runCurrent 2 3 := by
-  have hpo : runCurrent.po 2 3 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runCurrent.po 2 3 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb34 : Hb runCurrent 3 4 := by
-  have hpo : runCurrent.po 3 4 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runCurrent.po 3 4 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_hb04 : Hb runCurrent 0 4 := by
-  have hpo : runCurrent.po 0 4 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl
+  have hpo : runCurrent.po 0 4 := ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl
   exact Hb.po hpo
 
 theorem runCurrent_spatial : Spatial runCurrent := by

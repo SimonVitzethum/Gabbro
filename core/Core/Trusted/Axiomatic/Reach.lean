@@ -65,7 +65,7 @@ def Execution.detects (x : Execution) (p : Option Nat) (i : Nat) : Bool :=
     them when it detects none). -/
 def Execution.BeforeDetection (x : Execution) (f : Ev → Ev) (c : Ctx) (p : Option Nat) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise x.po ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ e.timing = false) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) ∧
     (is.takeWhile fun i => !x.detects p i).map (fun i => (x.event i).map f) = es.map some
 
 /-- Faults are masked: every execution in `E` with at most `k` faults of the memory has a fault-free

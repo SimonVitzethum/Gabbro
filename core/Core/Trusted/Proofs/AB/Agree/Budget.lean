@@ -48,7 +48,7 @@ theorem domainAt_unique {x : Execution} (wf : x.WellFormed) (hso : SpawnOnce x) 
         rw [hs] at hs'
         cases hs'
         rfl
-      · rcases wf.poTotal s s' _ _ hss hs hs' rfl with h | h
+      · rcases wf.poTotal s s' _ _ hss hs hs' rfl rfl rfl with h | h
         · exact (hlast s' d' h hs'i hs').elim
         · exact (hlast' s d h hsi hs).elim
     · exact (hnc (hall' s d hsi hs)).elim

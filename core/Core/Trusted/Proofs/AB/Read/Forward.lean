@@ -51,6 +51,10 @@ theorem readStep_join {s : State} {evs : List Ev} {r : Step} {c c' : Ctx}
   | join => cases hr; rfl
   | _ => cases hr
 
+/-- The reading of a step is the hardware's exactly when the step is. -/
+theorem readStep_ofHw {s : State} {evs : List Ev} {r : Step} : (readStep s evs r).ofHw = r.ofHw := by
+  cases r <;> rfl
+
 /-- A faithful step is read as an event of the same context. -/
 theorem readStep_ctx {s : State} {evs : List Ev} {r : Step} (hf : faithfulAt s r) :
     (readStep s evs r).ctx = r.ctx := by

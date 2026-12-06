@@ -83,7 +83,7 @@ theorem agree_rightsShrink {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
       · exact ho.elim
       · cases hT
     obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hk) c via hs.1 hend
-    exact ⟨toHandle via, holds_of_given hR.sw (Nat.le_refl i) he (Or.inl rfl)
+    exact ⟨toHandle via, holds_of_given hR.sw (Nat.le_refl i) he (Or.inl ⟨rfl, rfl⟩)
       (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone, rfl, rfl, hrs⟩
   | _ => cases hstep
 

@@ -80,7 +80,7 @@ theorem xSpatial_hb : ∀ a b, Hb xSpatial a b → a < b := ofList_hb_lt xSpatia
 theorem xSpatial_wf : xSpatial.WellFormed := ofList_wellFormed _ _ xSpatial_noSw
 
 /-- Program order links allocation to the write. -/
-theorem xSpatial_po01 : xSpatial.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
+theorem xSpatial_po01 : xSpatial.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The spatial run ends no cell. -/
 theorem xSpatial_noEnds : ∀ f base gen, ¬ xSpatial.Ends f base gen := by

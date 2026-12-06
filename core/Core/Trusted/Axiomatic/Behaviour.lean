@@ -43,7 +43,7 @@ def Ev.timing : Ev → Bool
     each read through `f`. -/
 def Execution.ThreadIs (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise x.po ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ e.timing = false) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) ∧
     is.map (fun i => (x.event i).map f) = es.map some
 
 /-- Every context does the same in `x` and in `y`, read through `f`. -/
@@ -74,7 +74,7 @@ def Code.ClockFree (code : Code) : Prop :=
 
 /-- Every context of the program that acted has ended. -/
 def Execution.Complete (x : Execution) (outside : Ctx → Bool) : Prop :=
-  ∀ c, outside c = false → (∃ i e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash) →
+  ∀ c, outside c = false → (∃ i e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false) →
     ∃ i, x.event i = some (.endCtx c)
 
 /-- A message sent. -/
@@ -102,7 +102,7 @@ def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop 
     timing events, in program order, each without the indices of other events and without its duration. -/
 def Execution.CourseIn (x : Execution) (c n : Nat) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise x.po ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ e.timing = false ∧ x.startOf i = n) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false ∧ x.startOf i = n) ∧
     is.map (fun i => (x.event i).map Ev.untimed) = es.map some
 
 open Classical in
@@ -111,7 +111,7 @@ open Classical in
 noncomputable def Execution.InputViewIn (x : Execution) (outside : Ctx → Bool) (c n : Nat)
     (vs : List (Option Ev)) : Prop :=
   ∃ is : List Nat, is.Pairwise x.po ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e ≠ .crash ∧ e.timing = false ∧ x.startOf i = n) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false ∧ x.startOf i = n) ∧
     is.map (fun i => if x.InputAt outside i then (x.event i).map Ev.untimed else none) = vs
 
 /-- An answer arriving. -/
@@ -165,7 +165,7 @@ def ProtocolsKept (protocol : Nat → Option (List (Nat × Nat × Nat))) (run : 
 /-- The events of context `c` and the crashes, in happens-before. -/
 def Execution.ThreadCrashIs (x : Execution) (c : Ctx) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise (Hb x) ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ ((e.ctx = c ∧ e ≠ .crash ∧ e.timing = false) ∨ e = .crash)) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ ((e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) ∨ e = .crash)) ∧
     is.map x.event = es.map some
 
 /-- Protocols in an execution of B, per start: the messages each context sends on a channel with a declared

@@ -282,12 +282,11 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       TransientB x code hw c i n t (hw.touch w .stop (t.touchOf t .stop)) w' → TransientB x code hw c i (n + 1) t w w'
 
 /-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
-    of its stop, once each, answers that still arrive, faults, and touches of the outside. -/
+    of its stop, once each, and answers that still arrive. -/
 def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
-  (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ l v, p.2 = .fault l v) ∨ (∃ cl v, p.2 = .noise cl v) ∨
+  (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨
     p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) ∨
-    p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop)) ∨
-    ∃ l, p.2 = .writeBack l) ∧
+    p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop))) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ d, p.2 = .tick c d) → (∃ d, q.2 = .tick c d) → p.1 = q.1) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1)
 
@@ -324,13 +323,13 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       t.owed = none → x.DomainAt c i dm →
       TransientB x code hw c i n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w →
       Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w) :: evs)
-  /-- The context ends; nothing of it follows but the tick and the touch of its stop, answers that still
-      arrive, faults and touches of the outside, and no crash. -/
+  /-- The context ends; nothing of it follows but the tick and the touch of its stop and answers that still
+      arrive, and no crash. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
       Thread x code hw c t ((i, .endCtx c) :: evs)
-  /-- The context ends, and after the tick and touch of its stop, answers, faults and touches of the outside a
-      crash comes: the context starts again from its entry. -/
+  /-- The context ends, and after the tick and touch of its stop and answers a crash comes: the context starts
+      again from its entry. -/
   | stopCrash {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
       Thread x code hw c (TCtl.init code c) rest →
@@ -338,15 +337,6 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   /-- An answer arrives. -/
   | answer {t : TCtl} {i : Nat} {m : Message} {evs : List (Nat × Ev)} :
       Thread x code hw c t evs → Thread x code hw c t ((i, .recv c m) :: evs)
-  /-- A fault of the memory, ordered among the events of context `0`; the context goes on. -/
-  | fault {t : TCtl} {i l v : Nat} {evs : List (Nat × Ev)} :
-      Thread x code hw c t evs → Thread x code hw c t ((i, .fault l v) :: evs)
-  /-- A touch of the outside, ordered among the events of context `0`; the context goes on. -/
-  | noise {t : TCtl} {i cell w : Nat} {evs : List (Nat × Ev)} :
-      Thread x code hw c t evs → Thread x code hw c t ((i, .noise cell w) :: evs)
-  /-- A write-back of the cache, ordered among the events of context `0`; the context goes on. -/
-  | writeBack {t : TCtl} {i l : Nat} {evs : List (Nat × Ev)} :
-      Thread x code hw c t evs → Thread x code hw c t ((i, .writeBack l) :: evs)
   /-- A crash: the context starts again from its entry. -/
   | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       Thread x code hw c (TCtl.init code c) evs → Thread x code hw c t ((i, .crash) :: evs)
@@ -360,8 +350,8 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
 
 /-- `evs` lists the events of context `c` and the crashes with their indices, in happens-before order. -/
 def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=
-  (∀ i e, x.event i = some e → (e.ctx = c ∨ e = .crash) → (i, e) ∈ evs) ∧
-  (∀ p ∈ evs, x.event p.1 = some p.2 ∧ (p.2.ctx = c ∨ p.2 = .crash)) ∧
+  (∀ i e, x.event i = some e → ((e.ctx = c ∧ e.ofHw = false) ∨ e = .crash) → (i, e) ∈ evs) ∧
+  (∀ p ∈ evs, x.event p.1 = some p.2 ∧ ((p.2.ctx = c ∧ p.2.ofHw = false) ∨ p.2 = .crash)) ∧
   evs.Pairwise fun p q => Hb x p.1 q.1
 
 /-- Event `i` is a sequentially consistent access. -/
@@ -456,9 +446,8 @@ def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx →
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
           h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width))) ∨ p.2 = .crash ∨
-      (∃ l v, p.2 = .fault l v) ∨ (∃ cell w, p.2 = .noise cell w) ∨
       (∃ base size gen owner label kind purpose ly, p.2 = .alloc c base size gen owner label kind purpose 0 ly) ∨
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ x.Holds c h p.1) ∨
-      (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ x.Holds c h p.1) ∨ (∃ l, p.2 = .writeBack l))
+      (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ x.Holds c h p.1))
 
 end Gabbro.Core.Axiomatic

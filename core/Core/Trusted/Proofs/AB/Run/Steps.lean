@@ -39,10 +39,10 @@ theorem touch_at {dom : Ctx → Domain} {run : Run} {τ : Nat} {c : Ctx} {cl w :
 /-- The domain of context `c` at an event of it is A's. -/
 theorem domainAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
     {c : Ctx} {τ : Nat} {e : Ev} {u : CSys} (hu : u.ref = (State.empty dom).after (run.take τ))
-    (he : (readX dom run).event τ = some e) (hctx : e.ctx = c) (hst : u.ref.started c = true) :
-    (readX dom run).DomainAt c τ (u.ref.dom c) := by
+    (he : (readX dom run).event τ = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
+    (hst : u.ref.started c = true) : (readX dom run).DomainAt c τ (u.ref.dom c) := by
   rw [hu] at hst ⊢
-  exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he hctx hst
+  exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he hctx hhw hst
 
 /-- Every tick of the reading lies in the domain A charges it to. -/
 theorem tickDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
@@ -66,7 +66,7 @@ theorem tickDom_domainAt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       unfold tickDom
       rw [hget, hr]
     rw [htd]
-    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he rfl hst
+    exact domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he rfl rfl hst
   | _ => rw [hr] at hstep; cases hstep
 
 theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
@@ -86,8 +86,8 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   have he1 := touch_at (dom := dom) hτl hrun1
   have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl0
   have hτs1 : τ + 1 < (readX dom run).size := by rw [readX_size]; exact hτl
-  have hev := evsFrom_mine (c := c) hτs he rfl
-  have hdm := domainAt_run hR hu he rfl hst
+  have hev := evsFrom_mine (c := c) hτs he rfl rfl
+  have hdm := domainAt_run hR hu he rfl rfl hst
   rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone⟩ | ⟨he', _⟩
   · have hx' := hx
     rw [hu] at hx'
@@ -151,12 +151,16 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     rw [hrun] at hf
     rw [readStep_ctx hf]
     exact (exec_ctx hx).1
+  have hhw : (readStep ((State.empty dom).after (run.take τ)) (readRun (State.empty dom) [] (run.take τ)) r).ofHw
+      = false := by
+    rw [readStep_ofHw]
+    cases hx <;> rfl
   have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl0
   have hτs1 : τ + 1 < (readX dom run).size := by rw [readX_size]; exact hτl1
   have hτs2 : τ + 1 + 1 < (readX dom run).size := by rw [readX_size]; exact hτl
   have htk := tick_at (dom := dom) hτl1 hrun1
   have htc := touch_at (dom := dom) hτl hrun2
-  have hdm := domainAt_run hR hu he hctx hst
+  have hdm := domainAt_run hR hu he hctx hhw hst
   have hnt : r.isTime = false := by cases hx <;> rfl
   obtain ⟨hns, _⟩ := readStep_untimed (s := (State.empty dom).after (run.take τ))
     (evs := readRun (State.empty dom) [] (run.take τ)) hnt
@@ -181,7 +185,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       rw [if_pos rfl]
     · have hms := allSteps_at hR.guar.memorySafe hτl0
       rw [hrun] at hms
-      obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop hrel (emitCtx_of hR hτl0 he hctx hst) he hms htime.2
+      obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop hrel (emitCtx_of hR hτl0 he hctx hhw hst) he hms htime.2
         (fun v hv hiso => hclock v hv (by rw [hu]; exact hiso)) (fun k c' d _ hk => tickDom_domainAt hR k c' d hk)
         (elapsed_read dom run τ (by omega) _)
       rw [← hu] at hem he hctx
@@ -217,7 +221,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
           subst hkτ
           rw [he3] at hk
           cases hk
-  · rw [evsFrom_mine (c := c) hτs he hctx] at hdone
+  · rw [evsFrom_mine (c := c) hτs he hctx hhw] at hdone
     cases hdone
   · rw [hend] at he'
     cases he'
@@ -236,7 +240,7 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     rw [readRun_get _ run τ hτl, hrun]
     rfl
   have hτs : τ < (readX dom run).size := by rw [readX_size]; exact hτl
-  have hdm := domainAt_run hR hu he rfl hst
+  have hdm := domainAt_run hR hu he rfl rfl hst
   rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone⟩ | ⟨he', _⟩
   · have htrB : TransientB (readX dom run) code hw c τ n { t with pc := pc }
         ((readX dom run).uarchAt τ (hw.timingCell (u.ref.dom c))) w := by
@@ -247,7 +251,7 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       revert htr
       rw [hu]
       intro htr
-      exact sim_transient hR hτl he' rfl hst' htime.2 (fun k c' d _ hk => tickDom_domainAt hR k c' d hk) htr _
+      exact sim_transient hR hτl he' rfl rfl hst' htime.2 (fun k c' d _ hk => tickDom_domainAt hR k c' d hk) htr _
         (hrel.jump pc)
     refine Or.inl ⟨t, Upto.spec (u.ref.dom c) hup hown hdm htrB hτs he, hown, Or.inl ⟨by rw [href]; exact hend, ?_⟩⟩
     rw [hctl]
@@ -257,7 +261,7 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     have he2 : (readRun (State.empty dom) [] run)[k]? = some (.spec c pc n _ w) := he
     rw [he2] at hk
     cases hk
-  · rw [evsFrom_mine (c := c) hτs he rfl] at hdone
+  · rw [evsFrom_mine (c := c) hτs he rfl rfl] at hdone
     cases hdone
   · rw [hend] at he'
     cases he'

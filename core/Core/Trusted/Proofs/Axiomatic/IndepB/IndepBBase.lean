@@ -34,7 +34,8 @@ theorem ofList_size (evs : List Ev) (dom0 : Ctx → Nat) :
 /-- Program order of an event-list run is the index order within one context. -/
 theorem ofList_po (evs : List Ev) (dom0 : Ctx → Nat) (i j : Nat) :
     (Execution.ofList evs dom0).po i j =
-      (i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx) := rfl
+      (i < j ∧ ∃ a b, evs[i]? = some a ∧ evs[j]? = some b ∧ a.ctx = b.ctx ∧ a.ofHw = false ∧ b.ofHw = false) :=
+  rfl
 
 /-- Every happens-before edge of an event-list run without synchronisation goes forward
     in the index order. -/
@@ -52,7 +53,7 @@ theorem ofList_hb_lt {evs : List Ev} {dom0 : Ctx → Nat}
 theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
     (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0) i j) :
     (Execution.ofList evs dom0).WellFormed := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     simp only [ofList_event, ofList_size]
     constructor
@@ -71,7 +72,7 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
       | some _ => rfl
   · intro i j e1 e2 h he1 he2
     simp only [ofList_po, ofList_event] at h he1 he2
-    obtain ⟨_, a, b, ha, hb2, hctx⟩ := h
+    obtain ⟨_, a, b, ha, hb2, hctx, _, _⟩ := h
     rw [he1] at ha
     rw [he2] at hb2
     have ha' : e1 = a := Option.some_inj.mp ha
@@ -83,18 +84,26 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
     exact absurd h.1 (Nat.lt_irrefl i)
   · intro i j k h1 h2
     simp only [ofList_po] at h1 h2 ⊢
-    obtain ⟨lt1, a, b, ha, hb, hctx⟩ := h1
-    obtain ⟨lt2, c, d, hc, hd, hctx2⟩ := h2
+    obtain ⟨lt1, a, b, ha, hb, hctx, hfa, _⟩ := h1
+    obtain ⟨lt2, c, d, hc, hd, hctx2, _, hfd⟩ := h2
     rw [hc] at hb
     have hbc : c = b := Option.some_inj.mp hb
     subst hbc
-    exact ⟨Nat.lt_trans lt1 lt2, a, d, ha, hd, hctx.trans hctx2⟩
-  · intro i j e1 e2 hne he1 he2 hctx
+    exact ⟨Nat.lt_trans lt1 lt2, a, d, ha, hd, hctx.trans hctx2, hfa, hfd⟩
+  · intro i j e1 e2 hne he1 he2 hctx hf1 hf2
     simp only [ofList_po, ofList_event] at he1 he2 ⊢
     by_cases h : i < j
-    · exact Or.inl ⟨h, e1, e2, he1, he2, hctx⟩
+    · exact Or.inl ⟨h, e1, e2, he1, he2, hctx, hf1, hf2⟩
     · have h' : j < i := lt_of_le_of_ne (not_lt.mp h) (Ne.symm hne)
-      exact Or.inr ⟨h', e2, e1, he2, he1, hctx.symm⟩
+      exact Or.inr ⟨h', e2, e1, he2, he1, hctx.symm, hf2, hf1⟩
+  · intro i j e1 e2 h he1 he2
+    simp only [ofList_po, ofList_event] at h he1 he2
+    obtain ⟨_, a, b, ha, hb, _, hfa, hfb⟩ := h
+    rw [he1] at ha
+    rw [he2] at hb
+    cases ha
+    cases hb
+    exact ⟨hfa, hfb⟩
   · intro i j h
     simp only [ofList_event] at h ⊢
     rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, he⟩ | ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, h, e, hi, hj, he⟩ |

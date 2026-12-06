@@ -130,26 +130,27 @@ theorem held_stays {dom : Ctx → Domain} {run : Run} {s i : Nat} {c : Ctx} {cap
 /-- A handle B finds held by `c` at an event of `c` is in A's list of `c`'s handles there. -/
 theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
     {i : Nat} {c : Ctx} {h : Handle} {e : Ev} (he : (readX dom run).event i = some e) (hctx : e.ctx = c)
-    (hh : (readX dom run).Holds c h i) :
+    (hhw : e.ofHw = false) (hh : (readX dom run).Holds c h i) :
     ∃ cap, cap ∈ ((State.empty dom).after (run.take i)).held c ∧ toHandle cap = h := by
   obtain ⟨s, hsi, hg, hnl⟩ := hh
   have hsi' := hR.hb _ _ hsi
   have hil : i < run.length := (reading_at (he : (readRun (State.empty dom) [] run)[i]? = _)).1
   -- every later event of `c` happens after the giving
-  have hafter : ∀ k e', s < k → (readX dom run).event k = some e' → e'.ctx = c → Hb (readX dom run) s k := by
-    intro k e' hsk hek hck
+  have hafter : ∀ k e', s < k → (readX dom run).event k = some e' → e'.ctx = c → e'.ofHw = false →
+      Hb (readX dom run) s k := by
+    intro k e' hsk hek hck hfk
     rcases hg with ⟨_, _, _, _, _, _, _, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, _⟩
-    · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm⟩
+    · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
     · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, e', hes, hek, hck⟩))⟩))
     · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, e', hes, hek, hck⟩))))⟩))
-    · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm⟩
+    · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
   have hnl' : ∀ cap, toHandle cap = h → ∀ k, s < k → k < i → ¬ (readX dom run).Loses c (toHandle cap) k := by
     intro cap hcap k h1 h2 hlos
     rw [hcap] at hlos
-    have hek : ∃ e', (readX dom run).event k = some e' ∧ e'.ctx = c := by
-      rcases hlos with ⟨d, a, hk⟩ | ⟨d, hk⟩ | hk | hk | ⟨r, hk⟩ | hk <;> exact ⟨_, hk, rfl⟩
-    obtain ⟨e', hek, hck⟩ := hek
-    exact hnl k (hafter k e' h1 hek hck) (Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm⟩) hlos
+    have hek : ∃ e', (readX dom run).event k = some e' ∧ e'.ctx = c ∧ e'.ofHw = false := by
+      rcases hlos with ⟨d, a, hk⟩ | ⟨d, hk⟩ | hk | hk | ⟨r, hk⟩ | hk <;> exact ⟨_, hk, rfl, rfl⟩
+    obtain ⟨e', hek, hck, hfk⟩ := hek
+    exact hnl k (hafter k e' h1 hek hck hfk) (Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hhw⟩) hlos
   have hsl : s < run.length := by omega
   have finish : ∀ cap, toHandle cap = h → cap ∈ ((State.empty dom).after (run.take (s + 1))).held c →
       ∃ cap, cap ∈ ((State.empty dom).after (run.take i)).held c ∧ toHandle cap = h := by

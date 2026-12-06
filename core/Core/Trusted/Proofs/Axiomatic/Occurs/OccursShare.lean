@@ -79,7 +79,7 @@ theorem xShare_hb : ∀ a b, Hb xShare a b → a < b := ofList_hb_lt xShare_noSw
 theorem xShare_wf : xShare.WellFormed := ofList_wellFormed _ _ xShare_noSw
 
 /-- Program order of the share run links allocation to the read. -/
-theorem xShare_po01 : xShare.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
+theorem xShare_po01 : xShare.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The share run ends no cell and loses no handle. -/
 theorem xShare_noEndsLoses : (∀ f base gen, ¬ xShare.Ends f base gen) ∧

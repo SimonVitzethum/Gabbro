@@ -20,7 +20,7 @@ open Gabbro.Core.Axiomatic
     context. -/
 theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
     {i : Nat} (hi : i < run.length) {c : Ctx} {msg : Msg} {e : Ev}
-    (he : (readX dom run).event i = some e) (hctx : e.ctx = c)
+    (he : (readX dom run).event i = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hnew : NewestAnswer ((State.empty dom).after (run.take i)) c msg) {a : Nat}
     (ha : answerIndex (readRun (State.empty dom) [] (run.take i)) c msg = some a) :
     (readX dom run).Current a i := by
@@ -48,7 +48,7 @@ theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (congrArg Message.qid hmsg).symm hnoa
   have heq : a = j := by omega
   subst heq
-  refine ⟨c, toMessage msg, hae', Hb.po ⟨hal, _, _, hae', he, hctx.symm⟩, ?_, ?_⟩
+  refine ⟨c, toMessage msg, hae', Hb.po ⟨hal, _, _, hae', he, hctx.symm, rfl, hhw⟩, ?_, ?_⟩
   · rintro ⟨k, hk, h1, h2⟩
     exact hnoj k (hR.hb a k h1) (hR.hb k i h2) (crash_reading.mpr hk)
   · rintro b m' hb hq hne ⟨h1, h2⟩
@@ -78,7 +78,7 @@ theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       | some msg =>
         first
         | (injection hstep with h1 h2 h3 h4
-           exact cite_current hR hk he (by rw [h2]; exact hf.1) ht.1 h3.symm)
+           exact cite_current hR hk he (by rw [h2]; exact hf.1) rfl ht.1 h3.symm)
         | injection hstep
     | send c' m' ch' rel auth =>
       dsimp only [readStep] at hstep
@@ -87,7 +87,7 @@ theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       | some msg =>
         first
         | (injection hstep with h1 h2 h3 h4 h5
-           exact cite_current hR hk he h1 ht.1 h5.symm)
+           exact cite_current hR hk he h1 rfl ht.1 h5.symm)
         | injection hstep
     | grant c' d' cap auth =>
       dsimp only [readStep] at hstep
@@ -96,7 +96,7 @@ theorem agree_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       | some msg =>
         first
         | (injection hstep with h1 h2 h3 h4
-           exact cite_current hR hk he h1 ht.1 h4.symm)
+           exact cite_current hR hk he h1 rfl ht.1 h4.symm)
         | injection hstep
     | _ => cases hstep
 

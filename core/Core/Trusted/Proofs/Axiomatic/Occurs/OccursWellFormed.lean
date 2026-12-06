@@ -66,7 +66,7 @@ theorem occursHbForward : ∀ i j, Hb occursX i j → i < j := by
 
 /-- The witness run is well formed. -/
 theorem occursWf : occursX.WellFormed := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     constructor
     · intro h
@@ -86,7 +86,7 @@ theorem occursWf : occursX.WellFormed := by
   · intro i j e1 e2 hpo he1 he2
     have he1' : occursEvs[i]? = some e1 := he1
     have he2' : occursEvs[j]? = some e2 := he2
-    obtain ⟨_, a, b, ha, hb, hctx⟩ := hpo
+    obtain ⟨_, a, b, ha, hb, hctx, _, _⟩ := hpo
     have ha1 : e1 = a := Option.some.inj (he1'.symm.trans ha)
     have hb1 : e2 = b := Option.some.inj (he2'.symm.trans hb)
     rw [ha1, hb1]
@@ -94,18 +94,24 @@ theorem occursWf : occursX.WellFormed := by
   · intro i h
     exact absurd h.1 (Nat.lt_irrefl i)
   · intro i j k hij hjk
-    obtain ⟨hlt1, a, b, ha, hb, hctx1⟩ := hij
-    obtain ⟨hlt2, b', c, hb', hc, hctx2⟩ := hjk
+    obtain ⟨hlt1, a, b, ha, hb, hctx1, hfa, _⟩ := hij
+    obtain ⟨hlt2, b', c, hb', hc, hctx2, _, hfc⟩ := hjk
     have hbb : b = b' := Option.some.inj (hb.symm.trans hb')
-    refine ⟨Nat.lt_trans hlt1 hlt2, a, c, ha, hc, ?_⟩
+    refine ⟨Nat.lt_trans hlt1 hlt2, a, c, ha, hc, ?_, hfa, hfc⟩
     rw [hbb] at hctx1
     exact hctx1.trans hctx2
-  · intro i j e1 e2 hne he1 he2 hctx
+  · intro i j e1 e2 hne he1 he2 hctx hf1 hf2
     have he1' : occursEvs[i]? = some e1 := he1
     have he2' : occursEvs[j]? = some e2 := he2
     rcases lt_or_gt_of_ne hne with hlt | hlt
-    · exact Or.inl ⟨hlt, e1, e2, he1', he2', hctx⟩
-    · exact Or.inr ⟨hlt, e2, e1, he2', he1', hctx.symm⟩
+    · exact Or.inl ⟨hlt, e1, e2, he1', he2', hctx, hf1, hf2⟩
+    · exact Or.inr ⟨hlt, e2, e1, he2', he1', hctx.symm, hf2, hf1⟩
+  · intro i j e1 e2 hpo he1 he2
+    obtain ⟨_, a, b, ha, hb, _, hfa, hfb⟩ := hpo
+    have ha1 : e1 = a := Option.some.inj ((he1 : occursEvs[i]? = some e1).symm.trans ha)
+    have hb1 : e2 = b := Option.some.inj ((he2 : occursEvs[j]? = some e2).symm.trans hb)
+    rw [ha1, hb1]
+    exact ⟨hfa, hfb⟩
   · intro i j h
     rcases h with ⟨_, ⟨c, c', l, rank, hrel, hacq, _⟩ | ⟨c, c', p, hrel, hacq⟩ | ⟨c, d, h, a, e, hrel, hacq, he⟩ | ⟨⟨e, hrel⟩, hacq⟩ | ⟨c, d, h, e, hrel, hacq, he⟩ |
       ⟨c, h, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, hrel, _, hacq, _⟩ | ⟨c, q, m, hrel, hacq, hq⟩ | ⟨hrel, e, hacq⟩ | ⟨c, c', lw, hrel, hacq⟩⟩

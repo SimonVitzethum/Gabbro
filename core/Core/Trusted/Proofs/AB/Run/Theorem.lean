@@ -148,7 +148,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     have hpc : p.2.ctx = c := by
       rcases mine_iff.mp hpm with h | h
-      · exact h
+      · exact h.1
       · exact absurd h hpnc
     obtain ⟨hpl, hep⟩ := reading_at hpe
     have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc
@@ -178,7 +178,7 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
     rotate_left
     · exact Or.inr (Or.inr (Or.inl hpcr))
     obtain ⟨hpl, hep⟩ := reading_at hpe
-    have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc
+    have hctx : (emitted CEv.emit es)[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc.1
     have ho := allSteps_at horig hpl
     rcases ho with ⟨c', _, _, hout, hc', _⟩ | ho | ⟨hTk, hTb⟩
     · rw [hctx] at hc'
@@ -220,14 +220,16 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         exact Or.inr (Or.inr (Or.inl hep))
       | fault l v =>
         rw [hr] at hep
-        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, hep⟩)))
+        have h2 := hpc.2
+        rw [hep] at h2
+        cases h2
       | alloc c' base size label kind purpose dur layout exec =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hdur, _⟩ := ho
         subst hdur
         have hcc : c' = c := hctx
         subst hcc
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hep⟩)))))
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hep⟩)))
       | grant c' d cap a =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩, ha⟩ := ho
@@ -236,9 +238,9 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, hep, hd,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, hep, hd,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone⟩))))))
+            hg' hgive hnone⟩))))
       | share c' d cap =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩⟩ := ho
@@ -246,19 +248,23 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, hep, hd,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, hep, hd,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-            hg' hgive hnone⟩)))))))
+            hg' hgive hnone⟩))))
       | writeBack l =>
         rw [hr] at hep
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨l, hep⟩)))))))
+        have h2 := hpc.2
+        rw [hep] at h2
+        cases h2
       | _ =>
         rw [hr] at ho
         exact (ho : False).elim
     · cases hr : (emitted CEv.emit es)[p.1] with
       | noise cl w =>
         rw [hr] at hep
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cl, w, hep⟩))))
+        have h2 := hpc.2
+        rw [hep] at h2
+        cases h2
       | tick c'' d =>
         rw [hr] at hctx hTb
         have hcc : c'' = c := hctx

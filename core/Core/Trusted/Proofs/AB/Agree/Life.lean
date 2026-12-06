@@ -66,7 +66,11 @@ theorem holds_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
   have hk : k < run.length := (List.getElem?_eq_some_iff.mp h).1
   obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom k (Nat.le_of_lt hk) r.ctx cap (usable_of_use hR h hu).1
     (notEnded_of_use hR h hu)
-  exact holds_of_given hR.sw (Nat.le_refl k) (ev_of_run h) (Or.inl (ctx_of_run hR h))
+  have hhw : (readStep ((State.empty dom).after (run.take k)) (readRun (State.empty dom) [] (run.take k)) r).ofHw =
+      false := by
+    rw [readStep_ofHw]
+    cases r <;> first | rfl | cases hu
+  exact holds_of_given hR.sw (Nat.le_refl k) (ev_of_run h) (Or.inl ⟨ctx_of_run hR h, hhw⟩)
     (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
 
 theorem run_grant_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h : Handle} {a : Option Nat}

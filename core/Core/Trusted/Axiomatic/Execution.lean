@@ -60,7 +60,8 @@ structure Execution.WellFormed (x : Execution) : Prop where
   poIrrefl : ∀ i, ¬ x.po i i
   poTrans : ∀ i j k, x.po i j → x.po j k → x.po i k
   poTotal : ∀ i j e1 e2, i ≠ j → x.event i = some e1 → x.event j = some e2 → e1.ctx = e2.ctx →
-    x.po i j ∨ x.po j i
+    e1.ofHw = false → e2.ofHw = false → x.po i j ∨ x.po j i
+  poProgram : ∀ i j e1 e2, x.po i j → x.event i = some e1 → x.event j = some e2 → e1.ofHw = false ∧ e2.ofHw = false
   handoffShape : ∀ i j, x.handoff i j →
     (∃ c c' l rank, x.event i = some (.lockRelease c l) ∧ x.event j = some (.lockAcquire c' l rank)) ∨
     (∃ c c' p, x.event i = some (.mark c p) ∧ x.event j = some (.require c' p)) ∨

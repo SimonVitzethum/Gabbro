@@ -81,7 +81,7 @@ theorem xKey_hb : ∀ a b, Hb xKey a b → a < b := ofList_hb_lt xKey_noSw
 theorem xKey_wf : xKey.WellFormed := ofList_wellFormed _ _ xKey_noSw
 
 /-- Program order of the key run links allocation to the read. -/
-theorem xKey_po01 : xKey.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
+theorem xKey_po01 : xKey.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The key run ends no cell and loses no handle. -/
 theorem xKey_noEndsLoses : (∀ f base gen, ¬ xKey.Ends f base gen) ∧

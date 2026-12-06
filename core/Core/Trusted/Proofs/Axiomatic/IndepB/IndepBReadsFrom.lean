@@ -81,7 +81,7 @@ theorem xRf_hb : ∀ a b, Hb xRf a b → a < b := ofList_hb_lt xRf_noSw
 theorem xRf_wf : xRf.WellFormed := ofList_wellFormed _ _ xRf_noSw
 
 /-- Program order of the reads-from run links allocation to the read. -/
-theorem xRf_po01 : xRf.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl⟩
+theorem xRf_po01 : xRf.po 0 1 := ⟨by omega, _, _, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The reads-from run ends no cell and loses no handle. -/
 theorem xRf_noEndsLoses : (∀ f base gen, ¬ xRf.Ends f base gen) ∧

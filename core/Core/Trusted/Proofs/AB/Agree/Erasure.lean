@@ -63,10 +63,10 @@ theorem run_switch_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {d 
 /-- The domain B finds for the context of a program step is A's. -/
 theorem dom_agree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom run)
     {k : Nat} {e : Ev} {c : Ctx} {d : Nat} (he : (readX dom run).event k = some e) (hctx : e.ctx = c)
-    (hst : ((State.empty dom).after (run.take k)).started c = true) (hd : (readX dom run).DomainAt c k d) :
+    (hhw : e.ofHw = false) (hst : ((State.empty dom).after (run.take k)).started c = true) (hd : (readX dom run).DomainAt c k d) :
     ((State.empty dom).after (run.take k)).dom c = d :=
   domainAt_unique hR.wf (agree_spawnOnce hR.guar.confinement)
-    (domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he hctx hst) hd
+    (domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful he hctx hhw hst) hd
 
 /-- When a context of the reading of a run of A leaves a domain, every secret its domain wrote before has
     been zeroed between the write and the switch. -/
@@ -87,7 +87,7 @@ theorem agree_erasure {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact hs
     · exact (ho : False).elim
     · cases hT
-  have hdc : ((State.empty dom).after (run.take i)).dom c = d := dom_agree hR he rfl hsti hdi
+  have hdc : ((State.empty dom).after (run.take i)).dom c = d := dom_agree hR he rfl rfl hsti hdi
   -- the write is a step of A
   obtain ⟨hwl, hs⟩ := reading_at (hew : (readRun (State.empty dom) [] run)[w]? = _)
   have hgetw : run[w]? = some run[w] := List.getElem?_eq_getElem hwl
@@ -112,7 +112,7 @@ theorem agree_erasure {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         exact absurd hl0 (Nat.ne_of_gt hlab)
       · cases hT
     have hdw2 : (readX dom run).DomainAt cw w d := by rw [← hctxw]; exact hdw
-    have hdw' := dom_agree hR hew hctxw hstw hdw2
+    have hdw' := dom_agree hR hew hctxw rfl hstw hdw2
     -- A records the write
     have hrec : (d, E.loc, v.loc, v.gen) ∈ ((State.empty dom).after (run.take (w + 1))).secretWrites := by
       rw [after_succ _ run hwl]

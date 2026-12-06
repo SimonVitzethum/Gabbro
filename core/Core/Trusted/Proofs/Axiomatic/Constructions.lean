@@ -38,7 +38,7 @@ theorem emptyEx_noHb (a b : Nat) : ¬ Hb emptyEx a b := by
   | trans _ _ ih1 _ => exact ih1
 
 theorem emptyEx_wf : emptyEx.WellFormed := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     rw [emptyEx_event]
     exact ⟨fun h => (by cases h), fun h => absurd h (Nat.not_lt_zero i)⟩
@@ -46,6 +46,7 @@ theorem emptyEx_wf : emptyEx.WellFormed := by
   · intro i h; exact h
   · intro i j k h; exact h.elim
   · intro i j e1 e2 hne h1; exact (emptyEx_event_none h1).elim
+  · intro i j e1 e2 h; exact h.elim
   · intro i j h; exact h.elim
   · intro i; exact emptyEx_noHb i i
 
@@ -88,7 +89,7 @@ theorem oneAccess_noHb (a b : Nat) : ¬ Hb oneAccess a b := by
 
 theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ Spatial x := by
   refine ⟨oneAccess, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i
       by_cases h : i = 0
       · subst h
@@ -100,6 +101,7 @@ theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ S
     · intro i j k h; exact h.elim
     · intro i j e1 e2 hne h1 h2 h3
       by_cases hi : i = 0 <;> by_cases hj : j = 0 <;> simp_all [oneAccess]
+    · intro i j e1 e2 h; exact h.elim
     · intro i j h; exact h.elim
     · intro i; exact oneAccess_noHb i i
   · intro h

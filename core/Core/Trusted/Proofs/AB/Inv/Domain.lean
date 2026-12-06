@@ -177,7 +177,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom) run (Origin decl hw)) (hconf : Confinement (State.empty dom) run)
     (hout : OutsideCleared decl (State.empty dom) run)
     (hf : Faithful (State.empty dom) run) {c : Ctx} {τ : Nat} {e : Ev}
-    (he : (readRun (State.empty dom) [] run)[τ]? = some e) (hctx : e.ctx = c)
+    (he : (readRun (State.empty dom) [] run)[τ]? = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hst : ((State.empty dom).after (run.take τ)).started c = true) :
     (Execution.ofList (readRun (State.empty dom) [] run) dom).DomainAt c τ
       (((State.empty dom).after (run.take τ)).dom c) := by
@@ -284,7 +284,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           exact ⟨k, hkR, hb_to_crash hk1 hs'R hkR, hb_from_crash (by omega) hkR heR⟩
     · -- the last setting step is a switch of `c`, and no crash came after it
       have hes := reading_at_step (s₀ := State.empty dom) hswd
-      refine Or.inl ⟨s, ⟨hs, _, _, hes, he, hctx.symm⟩, hes, ?_, fun t d' hpo1 hpo2 hev => ?_⟩
+      refine Or.inl ⟨s, ⟨hs, _, _, hes, he, hctx.symm, rfl, hhw⟩, hes, ?_, fun t d' hpo1 hpo2 hev => ?_⟩
       · rintro ⟨k, hk, h1, h2⟩
         have hsk := hfwd _ _ h1
         have hkτ := hfwd _ _ h2
