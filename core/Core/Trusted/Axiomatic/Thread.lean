@@ -458,7 +458,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx →
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
-          h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width) ∧ k ≠ .code)) ∨
+          h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width))) ∨
         p.2 = .crash ∨
       (∃ base size gen owner label purpose ly, p.2 = .alloc c base size gen owner label .data purpose 0 ly ∧
         ∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∨

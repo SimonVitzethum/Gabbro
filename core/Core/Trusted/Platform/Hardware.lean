@@ -107,8 +107,8 @@ structure Row where
     every constant-time comparison take exactly `arg`; kind 7 is reliable registers and execution units under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
-    is a speculation barrier with every fence; kind 11 confines transient accesses to the cells the context
-    can use; kinds 12 to 15 are rows that no hardware choice meets. -/
+    is a speculation barrier with every fence; kind 11 would confine transient accesses to the cells the
+    context can use, which no x86-64 processor does, so it holds of no hardware choice, as kinds 12 to 15. -/
 def catalogue (i : Nat) : Row :=
   match i % 16 with
   | 0 => ⟨"confined", fun h => h.confined (i / 16) = true⟩
@@ -127,7 +127,7 @@ def catalogue (i : Nat) : Row :=
   | 8 => ⟨"noCrash", fun h => h.crashes = false⟩
   | 9 => ⟨"multiCopyAtomic", fun h => h.mca = true⟩
   | 10 => ⟨"speculationBarrier", fun h => h.specBarrier = true⟩
-  | 11 => ⟨"speculationConfined", fun h => h.specConfined = true⟩
+  | 11 => ⟨"speculationConfined", fun _ => False⟩
   | _ => ⟨"none", fun _ => False⟩
 
 end Gabbro.Core.Ref

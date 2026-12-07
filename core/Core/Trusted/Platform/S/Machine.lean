@@ -259,6 +259,13 @@ structure Os where
   /-- The addresses the operating system backs with persistent memory: only their bytes survive a crash; every
       other byte of a new start reads zero, as a reboot loses volatile memory. -/
   persistent : Nat → Bool
+  /-- The registers and flags the first thread starts with (a real loader leaves a stack pointer and more;
+      nothing fixes them, so a program may not rely on any value). After a crash the environment chooses them
+      anew. -/
+  startRegs : GReg → Nat
+  startFlags : Flags
+  /-- The registers other than the stack pointer a thread a call starts begins with. -/
+  spawnRegs : Nat → List Nat → GReg → Nat
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
@@ -360,11 +367,13 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) :
   | skip {t : Thread} {m : Bytes} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some .mfence → Transient code hw t.next m ps rest → Transient code hw t m ps rest
 
-/-- The first thread of a start: at address `0`, every register zero. -/
-def Thread.start : Thread := ⟨0, fun _ => 0, ⟨false, false, false⟩, [], false, 0⟩
+/-- The first thread of a start: at address `0`, with the registers and flags `r`, `f` the environment chose. -/
+def Thread.start (r : GReg → Nat) (f : Flags) : Thread := ⟨0, fun q => word (r q), f, [], false, 0⟩
 
-/-- The state a program starts in: thread `0` at address `0`, memory and durable memory zero. -/
-def SState.start : SState := ⟨fun j => if j = 0 then some Thread.start else none, fun _ => 0, fun _ => 0⟩
+/-- The state a program starts in under `os`: thread `0` at address `0` with the registers the operating system
+    chose, memory and durable memory zero. -/
+def SState.start (os : Os) : SState :=
+  ⟨fun j => if j = 0 then some (Thread.start os.startRegs os.startFlags) else none, fun _ => 0, fun _ => 0⟩
 
 /-- The bytes `b` with the byte at `a` set to `v`. -/
 def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
@@ -378,7 +387,8 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
       buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
     else match os.spawn (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
-          some ⟨entry, fun q => if q = .rsp then word sp else 0, ⟨false, false, false⟩, [], false, entry⟩
+          some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args q),
+            ⟨false, false, false⟩, [], false, entry⟩
         else s.threads j
       | none => s.threads j, s.mem, s.durable⟩
 
@@ -414,9 +424,9 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.evict w)
         ⟨s.threads, s.mem, fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ os.persistent x = true then s.mem x
           else s.durable x⟩
-  | crash {s : SState} :
+  | crash {s : SState} {r : GReg → Nat} {f : Flags} :
       hw.crashes = true → SStep code os hw s .crash
-        ⟨fun j => if j = 0 then some Thread.start else none, fun x => if os.persistent x then s.durable x else 0,
+        ⟨fun j => if j = 0 then some (Thread.start r f) else none, fun x => if os.persistent x then s.durable x else 0,
           s.durable⟩
   | fault {s : SState} {a v : Nat} :
       hw.faults = true → SStep code os hw s (.fault a v)

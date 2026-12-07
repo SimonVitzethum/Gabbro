@@ -222,21 +222,27 @@ def rngProgram (qbase stride : Nat) : List Instr :=
     .arith .add 7 7 8,
     .jump 5 ]
 
-/-- A timer: once a deadline is set (word `0`, read with acquire order) and the clock reached it, it disarms
-    (clears the deadline) and then raises its line `bit` (a release store of one into word `bit` of the line
-    cell), as a deadline timer disarms when it fires, so a deadline the handler sets again is kept. -/
+/-- A timer: word `0` of its cell is a mailbox for a deadline, which the driver sets with an atomic store and the
+    timer takes atomically (`swap` with zero), so the timer never overwrites a deadline the driver set; the
+    newest deadline taken is the one in force (register `2`). Once the clock reached it, the timer disarms and
+    raises its line `bit` (a release store of one into word `bit` of the line cell), as a deadline comparator
+    fires once per deadline and keeps one set again. -/
 def timerProgram (bit : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 7 bit,
     .pick 0 0, .pick 1 1,
-    .load 2 0 0 .acq 0 1,
-    .branch 2 8,
-    .jump 5,
+    .const 2 0,
+    .swap 6 0 0 0 .acqRel 0 1,
+    .branch 6 9,
+    .jump 10,
+    .arith .add 2 6 0,
+    .branch 2 12,
+    .jump 6,
     .clock 3,
     .arith .lt 4 3 2,
-    .branch 4 5,
-    .store 0 0 0 .rel 0 1 none,
+    .branch 4 6,
+    .const 2 0,
     .store 1 7 1 .rel 0 1 none,
-    .jump 5 ]
+    .jump 6 ]
 
 /-- A power controller that starts cores (PSCI-like). -/
 def powerProgram (dom : Nat) : List Instr :=
