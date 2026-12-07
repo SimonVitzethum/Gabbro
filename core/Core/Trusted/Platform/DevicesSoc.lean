@@ -262,7 +262,9 @@ def powerProgram (dom : Nat) : List Instr :=
     .store 0 0 0 .rel 0 1 none,
     .jump 3 ]
 
-/-- A debug watchpoint unit: while enabled (word `0`, acquire) it reads the watched word (relaxed: the row names
+/-- A debug watchpoint unit, which polls: it sees a change only when it reads the word, so it misses a write of the
+    same value and a change undone between two reads, which a watchpoint of the processor traps. While enabled
+    (word `0`, acquire) it reads the watched word (relaxed: the row names
     that a watched word is accessed atomically) at the address the driver set (word `1`, acquire), and when it
     changed from the recorded value (word `2`, acquire) records the new value (release) and raises its line
     `bit` (a release store of one into word `bit` of the line cell). -/
