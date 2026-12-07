@@ -157,11 +157,12 @@ def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
     | _ => none
 
 /-- Context `c` has taken `n` steps and not stopped by itself. The bounds on ending count the context's own
-    steps and its own stop, as B's `StepsWithoutEndB`: a context forced out by another has not ended in their
-    sense (forcing it out does not meet a bound it declares); a context that stops taking steps without ending
+    steps and its own stop, as B's `StepsWithoutEndB`: a context forced out by another before its own stop counts
+    as one that did not end in time (forcing it out never meets a bound it declares); a context that stops taking steps without ending
     (a deadlock) breaks the progress legs instead. -/
 def StepsWithoutEnd (_ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
-  n ≤ actsCount c h ∧ ∀ ch ∈ h, ∀ v d cell w, ch.1 ≠ some (.act c (some (.endCtx c)) v d cell w)
+  (n ≤ actsCount c h ∨ ∃ ch ∈ h, ∃ c₀ v d cell w, ch.1 = some (.act c₀ (some (.preempt c₀ c)) v d cell w)) ∧
+    ∀ ch ∈ h, ∀ v d cell w, ch.1 ≠ some (.act c (some (.endCtx c)) v d cell w)
 
 /-- The probabilistic guarantees of the code `code` from `u₀`, each over the run up to the first crash or fault
     the hardware or the host takes by itself (a valid adversary takes them exactly when the hardware has

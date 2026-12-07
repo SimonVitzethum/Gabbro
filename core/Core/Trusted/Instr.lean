@@ -131,14 +131,18 @@ structure Code where
   entry : Ctx → Nat
 
 /-- An instruction the hardware may execute transiently: not an allocation, whose fresh address only the
-    runtime chooses, not a keyed hash, before which the target table puts a speculation barrier (else a
-    transient run would compute the keyed hash of any word and show it, an oracle under the key), and not a
-    fence when the hardware has a speculation barrier with every fence (`barrier`); without one, speculation
-    runs past a fence. -/
-def Instr.transient (barrier : Bool) : Instr → Bool
+    runtime chooses, not a keyed hash where the target table puts a speculation barrier before it and
+    speculation follows the code (`barrier`, `followsCode`: elsewhere a run is sent to the `mac` past any
+    barrier, and a program that computes one selects both rows, `Goal.CodeModel.rowsOf`), not a timing flush or
+    a forced exit, which serialise, and not a fence
+    when the hardware has a speculation barrier with every fence; without one, speculation runs past a
+    fence. -/
+def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | .fence .. => !barrier
   | .alloc .. => false
-  | .mac .. => false
+  | .mac .. => !(barrier && followsCode)
+  | .flushTiming => false
+  | .preempt _ => false
   | _ => true
 
 end Gabbro.Core.Ref

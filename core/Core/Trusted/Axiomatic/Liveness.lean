@@ -134,7 +134,7 @@ def BoundedFairChainB (E : Execution → Prop) (b : Nat) (xs : Nat → Execution
     line). A cycle of waits is no waiting for the outside: it is a deadlock. -/
 inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : Ctx → Bool) : Ctx → Prop where
   | answer {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {m q : Reg} :
-      x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
+      x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.take m q) →
       (∃ i, x.event i = some (.ask c (u.reg q)) ∧ ∀ k, i < k → x.event k ≠ some .crash) →
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ k, j < k ∧ x.event k = some .crash) ∨

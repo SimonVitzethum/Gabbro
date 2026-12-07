@@ -198,7 +198,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     memory: it allocates a fresh data cell of whole pages (a host maps and a device window covers whole pages; no
     key, never executable, of the label the party may receive) outside the durable region the text declares (the durable contents belong
     to the program alone) and grants it to a context of the program or shares it with one (a
-    region the host maps, a window of device registers). Memory once provided stays: a host or device that
+    region the host maps, a window of device registers), never to a context that runs a declared device: no
+    party outside can add a cell to what a device unit holds (a DMA device cannot add an IOMMU mapping). Memory once provided stays: a host or device that
     takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host
     (`Hw.crashes`), never a step the program sees. -/
 def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
@@ -219,8 +220,9 @@ def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s :
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
       (∀ off ty w, layout off = some (ty, w) → off + w ≤ size) ∧
       base % pageWords = 0 ∧ size % pageWords = 0
-  | .grant c d cap a => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ a = none
-  | .share c d cap => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap
+  | .grant c d cap a => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ a = none ∧
+      decl.device d = false
+  | .share c d cap => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ decl.device d = false
   | _ => False
 
 /-- The state of a code run: the reference state, the control of every context, and the state of every
@@ -283,7 +285,7 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
     List (Loc × Nat) → Nat → Ctl → Nat → Nat → Prop where
   | stop {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} : Transient code hw s c tl fw 0 l w w
   | step {fw : List (Loc × Nat)} {n : Nat} {l l' : Ctl} {w w' d : Nat} {i : Instr} {r : Option Step} :
-      code.instr l.pc = some i → i.transient hw.specBarrier = true → Exec hw s c l d i r l' →
+      code.instr l.pc = some i → i.transient hw.specBarrier hw.specFollowsCode = true → Exec hw s c l d i r l' →
       (hw.specConfined = true → ∀ st, r = some st → st.isAccess = true → memorySafeAt s st) →
       (∀ v, r = some (.clockRead c v) → hw.isolated (s.dom c) = false → v = hw.wall tl) →
       Transient code hw s c tl (Step.stores r ++ fw) n l' (hw.touch w i (touchOf l l' i)) w' →
