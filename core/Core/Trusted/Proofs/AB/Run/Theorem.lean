@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Runtime.Mca
-public import Core.Trusted.Proofs.AB.Run.Induct
+public import Core.Trusted.Proofs.AB.Run.Between
 
 /-
   Every run of A that keeps A's guarantees, crashes included, read as events, is an execution of B of the same
@@ -325,7 +325,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     exact hb_of_mine hR hab ha2 ha3 hb2 hb3
   · intro hc
     refine ⟨sim_run hR c hc _ es u hreach 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c)
-      (timeInv_init code dom _), ?_, reading_preempted hR hc⟩
+      (timeInv_init code dom _), ?_, reading_preempted hR hc, reading_between hreach hR hc⟩
     intro hc0 p hp hpnc
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     have hpc : p.2.ctx = c := by
