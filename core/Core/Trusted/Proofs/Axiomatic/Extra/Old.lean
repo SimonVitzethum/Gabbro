@@ -120,7 +120,7 @@ theorem extra_occursX : ∀ j, j < 16 →
     (askOnce_of rfl) ⟨(spawnOnce_base (dom := fun _ => 0) rfl rfl).1, (spawnOnce_base (dom := fun _ => 0) rfl rfl).2,
       fun j c c' hs he => by
         obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqPreempt j c c' hs he
-        exact ⟨25, 0, rfl, by decide, fun k h1 _ hk => by have := uniqCrash k hk; omega⟩⟩
+        exact ⟨rfl, 25, 0, rfl, by decide, fun k h1 _ hk => by have := uniqCrash k hk; omega⟩⟩
     (lockRanked_of rfl) (erasesOrdered_of rfl rfl rfl rfl)
     (crashScoped_of rfl occursHbForward) (switchesDeclared_of rfl)
     (fun _ => outsideCleared_of rfl _)

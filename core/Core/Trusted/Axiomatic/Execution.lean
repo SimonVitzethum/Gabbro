@@ -35,9 +35,8 @@ structure Execution where
     to its reuse, two waits for one lock, and, where the runtime orders them, a grant or share before events
     of the receiver and a marked point before a requirement of it); a spawn before every event of the new
     context in the same start (not before a crash that precedes the spawn); the end of a context before its
-    join in the same start; every event of a context, and every grant or share to it, before its forced exit in
-    the same start (the exit waits for what the context did and takes the handles the runtime handed it), and the
-    forced exit before a join of the context. -/
+    join in the same start; every event of a context before its forced exit in the same start (the exit waits
+    for what the context did), and the forced exit before a join of the context. -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i) ∨
@@ -47,7 +46,7 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c') ∧
       ¬ ∃ k, x.event k = some .crash ∧ ((x.handoff i k ∧ x.handoff k j) ∨ (x.handoff j k ∧ x.handoff k i))) ∨
   (i < j ∧ ((∃ c c' hs e, x.event j = some (.preempt c c' hs) ∧ x.event i = some e ∧
-      ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ d h a, e = .grant d c' h a) ∨ (∃ d h, e = .share d c' h)) ∧
+      (e.ctx = c' ∧ e.ofHw = false) ∧
       ¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j) ∨
     (∃ c c' hs c'', x.event i = some (.preempt c c' hs) ∧ x.event j = some (.join c'' c') ∧
       ¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j)))

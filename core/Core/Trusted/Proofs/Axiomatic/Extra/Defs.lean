@@ -39,12 +39,13 @@ structure BParams where
   reach : Ctx → Option (List Nat × List Nat)
   dur : Option (Nat × Nat)
   switches : Nat → Nat → Bool
+  device : Ctx → Bool := fun _ => false
 
 /-- The legs of B beyond `GuaranteeList`, in the order of the goal. -/
 def bExtraList (x : Execution) (P : BParams) : List Prop :=
   [MemoryWithin x P.limit, StoresWithinLabel x, ClausesKept x, OutsideCleared x P.outside P.clearance,
    SharesConfined x, HoldWithin x P.holdLimit, x.ReleasesDeclared P.release, Typed x, x.ProtocolsKept P.protocol,
-   x.ReachKept P.reach P.outside, AskOnce x, SpawnsConfined x, LockRanked x, ErasesOrdered x,
+   x.ReachKept P.reach P.outside, AskOnce x, SpawnsConfined x P.device, LockRanked x, ErasesOrdered x,
    CrashScoped x P.outside P.dur, x.SwitchesDeclared P.switches]
 
 /-- Every leg of B, as the goal lists them. -/
@@ -63,7 +64,7 @@ def BLegsIndependent : Prop :=
     change declared. -/
 def BParams.neutral (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool) : BParams :=
   ⟨d, budget, recover, fun _ => none, fun _ => false, fun _ => 0, fun _ => none, fun _ _ => true, fun _ => none,
-   fun _ => none, none, fun _ _ => true⟩
+   fun _ => none, none, fun _ _ => true, fun _ => false⟩
 
 theorem memoryWithin_none (x : Execution) : MemoryWithin x (fun _ => none) := by
   intro i d lim h
@@ -90,7 +91,7 @@ theorem reachKept_none (x : Execution) (outside : Ctx → Bool) : x.ReachKept (f
     facts about the execution. -/
 theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Option Nat}
     {recover : (Nat → Nat) → Bool} (h1 : StoresWithinLabel x) (h2 : ClausesKept x) (h3 : SharesConfined x)
-    (h4 : Typed x) (h5 : AskOnce x) (h6 : SpawnsConfined x) (h7 : LockRanked x) (h8 : ErasesOrdered x)
+    (h4 : Typed x) (h5 : AskOnce x) (h6 : SpawnsConfined x (fun _ => false)) (h7 : LockRanked x) (h8 : ErasesOrdered x)
     (h9 : CrashScoped x (fun _ => false) none) (h10 : x.SwitchesDeclared (fun _ _ => true))
     (h11 : ∀ cl, OutsideCleared x (fun _ => false) cl) :
     ∀ j, j < 16 → (bExtraList x (BParams.neutral d budget recover)).getD j True := by

@@ -461,6 +461,7 @@ def Decl.ofText (text : String) : Decl where
     | _ => false
   session := fun ch => (declLines text).foldl
     (fun o d => match d with | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none
+  device := fun c => (declLines text).any fun l => match l with | .device _ c' _ => c' == c | _ => false
 
 /-- The domain every context of a program text starts in. -/
 def domainsOfText (text : String) (c : Ctx) : Domain :=

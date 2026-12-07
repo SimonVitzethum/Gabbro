@@ -24,6 +24,7 @@ def Step.touchesCell (r : Step) : Bool :=
     | .endCtx _ => true
     | .switchDomain .. => true
     | .ctEq .. => true
+    | .preempt .. => true
     | _ => false
 
 theorem touch_touches {r : Step} {l : Loc} (h : r.ReadsMem l ∨ r.WritesMem l) : r.touchesCell = true := by
@@ -91,7 +92,14 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
     ⟨cw, key, dest, e, hw, he, _, hij, _⟩ | ⟨ca, va, eva, aa, da, ce, ee, hacc, here, _, _, _, _⟩ |
     ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, _, _⟩ | ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, _, _⟩ |
     ⟨c7, a7, b7, d7, e, hi7, he, _, hij, _⟩ | ⟨c8, key8, n8, p8, al8, d8, e, hi8, he, _, hij, _⟩ |
-    ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, _⟩)
+    ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, _⟩ | ⟨c10, d10, h10, a10, c010, hg10, hp10, hij10, _⟩)
+  rotate_left 9
+  · obtain ⟨r, hr, ht⟩ : ∃ r, run[i]? = some r ∧ r.touchesCell = true := by
+      rcases hg10 with h | h
+      · exact ⟨_, h, rfl⟩
+      · exact ⟨_, h, rfl⟩
+    have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij10) hr hp10 ht rfl
+    omega
   rotate_left 8
   · by_cases hij : i = j
     · subst hij

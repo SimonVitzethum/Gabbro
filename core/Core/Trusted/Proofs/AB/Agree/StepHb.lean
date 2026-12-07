@@ -250,7 +250,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
     ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ | ⟨c, cap, d, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
     ⟨c, c', l, hI, hJ⟩ | ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩ |
-    ⟨c, c', s, hJ, hI, hwho, hnoc⟩ | ⟨c, c', c'', hI, hJ, hnoc⟩
+    ⟨c, c', s, hJ, hI, hctx, hofhw, hnoc⟩ | ⟨c, c', c'', hI, hJ, hnoc⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
@@ -279,10 +279,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact hvis
     exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf⟩)
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_, ?_⟩⟩))))
-    · rcases hwho with ⟨hctx, hofhw⟩ | ⟨d, h, a, rfl⟩ | ⟨d, h, rfl⟩
-      · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
-      · exact Or.inr (Or.inl ⟨d, _, _, rfl⟩)
-      · exact Or.inr (Or.inr ⟨d, _, rfl⟩)
+    · exact ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
     rintro ⟨k, hk, h1, h2⟩
     exact hnoc k h1.1 h2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hk)
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inr ⟨c, c', _, c'', ev_of_run hI, ev_of_run hJ, ?_⟩⟩))))

@@ -93,7 +93,18 @@ theorem progressesB_refutable (hw : Hw) :
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hc
       cases hc
   obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := (h markOnly rfl 0 rfl (Or.inl rfl) markOnly rfl hext hnc
-    (fun i hi => absurd hi (hend i))).resolve_left waitingB_noCode
+    (fun i hi => by
+      rcases hi with hi | ⟨_, _, hi⟩
+      · exact absurd hi (hend i)
+      · cases i with
+        | zero =>
+          change [Ev.mark 0 0][0]? = some _ at hi
+          rw [List.getElem?_cons_zero] at hi
+          cases hi
+        | succ i =>
+          change [Ev.mark 0 0][i + 1]? = some _ at hi
+          rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
+          cases hi)).resolve_left waitingB_noCode
   subst hy
   have hsize : markOnly.size = 1 := rfl
   cases i with

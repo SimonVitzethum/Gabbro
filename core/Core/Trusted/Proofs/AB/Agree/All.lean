@@ -27,7 +27,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       SharesConfined (readX dom dR run) ∧ HoldWithin (readX dom dR run) decl.holdLimit ∧
       (readX dom dR run).ReleasesDeclared decl.release ∧ Typed (readX dom dR run) ∧
       (readX dom dR run).ProtocolsKept decl.protocol ∧ (readX dom dR run).ReachKept decl.reach decl.outside ∧
-      AskOnce (readX dom dR run) ∧ SpawnsConfined (readX dom dR run) ∧ LockRanked (readX dom dR run) ∧
+      AskOnce (readX dom dR run) ∧ SpawnsConfined (readX dom dR run) decl.device ∧ LockRanked (readX dom dR run) ∧
       ErasesOrdered (readX dom dR run) :=
   ⟨{ wellFormed := hR.wf
      spatial := agree_spatial hR.guar.memorySafe
@@ -53,7 +53,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     agree_clauses hR.guar.clausesHold, agree_outsideCleared hR.guar.confinement hR.guar.outsideCleared,
     agree_sharesConfined hR, agree_holdWithin hR, agree_releases hrel, agree_typed hR.guar.memorySafe,
     agree_protocolsKept hR hprot, agree_reach hreach, agree_askOnce hR.guar.askProvenance,
-    agree_spawnOnce hR.guar.confinement, agree_lockRanked hR, agree_erasesOrdered hR⟩
+    agree_spawnsConfined hR.guar.confinement hR.guar.outsideCleared, agree_lockRanked hR, agree_erasesOrdered hR⟩
 
 /-- Every run of A with its guarantees is, read as events, an execution of B. -/
 theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
