@@ -60,10 +60,15 @@ structure Hw where
   hash : Nat → Nat → Nat
   /-- The outside parties the hardware confines to the cells they hold. -/
   confined : Ctx → Bool
-  /-- The memory may change a word by itself (radiation, row hammering, wear). -/
+  /-- The memory may change a word by itself (radiation, row hammering, wear). It changes data: the code is
+      fetched from the image, never from memory the program addresses (on A, B and S alike), and the goal
+      assumes the platform keeps the image intact (read-only pages with error correction, or a verified load). -/
   faults : Bool
   /-- Registers and execution units may change a value by themselves (a flipped bit in a register or in
-      the result of an instruction). -/
+      the result of an instruction). A fault of the processor hits data only: the goal assumes of hardware
+      whose processor faults that the instruction pointer, the flags and the fetched code keep their values (a
+      skipped or redirected instruction is no fault it models, on A, B or S alike); a program that needs more
+      selects the row `reliableCompute`, under which the processor does not fault at all. -/
   cpuFaults : Bool
   /-- The hardware or the host may stop the machine (a power loss, a reset, the host ending the program);
       the scheduler and the outside never can. -/
