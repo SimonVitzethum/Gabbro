@@ -74,15 +74,13 @@ public import Core.Trusted.Platform.Devices
   domain of label `N` sees exactly the channels and data whose compartments are among those of `N`. A
   channel is named by its label, so two endpoints are told apart by a compartment each (a network channel
   `2`, a log channel `4`), and parties with disjoint compartments see nothing of each other.
-  A later declaration of the same item replaces an earlier one. What a program does not declare stays
-  undeclared: no budget, no limit, no outside party, domain zero, no row, recovery always admitted, no
-  release, every domain at level zero, not deterministic, no durable region (recovery atoms read zeros),
-  every answer of label zero, host contract zero.
+  A later declaration of the same item replaces an earlier one (of devices the first counts). Undeclared:
+  no budget, no limit, no outside party, domain zero, no row, recovery always admitted, no release, level
+  zero, not deterministic, no durable region (recovery atoms read zeros), answers of label zero, contract 0.
   Declarations stand in the header: the first lines of the text, up to the first line that is neither
-  empty nor a `declare` line. A later line that starts with `declare` makes the declarations ill formed.
-  A `declare` line of no listed form makes the declarations ill formed (`DeclsWellFormed`), and the goal
-  requires every accepted program to have well-formed declarations, so a mistyped declaration is refused
-  instead of silently ignored.
+  empty nor a `declare` line. A later line whose letters begin with `declare` in any case (a mistyped or
+  misencoded declaration), and a `declare` line of no listed form, make the declarations ill formed
+  (`DeclsWellFormed`); the goal requires well-formed declarations, so no declaration is silently ignored.
 -/
 
 @[expose] public section
@@ -247,6 +245,60 @@ def quadsOf : List Nat → List (Nat × Bool × Nat × Nat)
   | a :: d :: b :: c :: rest => (a, d == 1, b, c) :: quadsOf rest
   | _ => []
 
+/-- A declaration of a list-shaped key (any number of items) from its key and items. -/
+def declList (k : List Char) (rest : List (List Char)) : Option DeclLine :=
+  if k == "recover".toList then (atomsOf rest).map .recover
+  else if k == "random".toList then
+    match rest.map natOfChars with
+    | some q :: ws => if ws.all Option.isSome && !ws.isEmpty then some (.random q (ws.filterMap id)) else none
+    | _ => none
+  else if k == "device".toList then
+    match rest with
+    | name :: c :: ps =>
+      match deviceOfName name, natOfChars c with
+      | some d, some cn => if ps.all fun w => (natOfChars w).isSome then
+          some (.device d cn (ps.filterMap natOfChars)) else none
+      | _, _ => none
+    | _ => none
+  else if k == "privacy".toList then
+    match rest.map natOfChars with
+    | [some x, some y, some z] => some (.privacy x y z)
+    | _ => none
+  else if k == "protocol".toList then
+    match rest.map natOfChars with
+    | some ch :: ts =>
+      if ts.all Option.isSome && ts.length % 3 = 0 then some (.protocol ch (triplesOf (ts.filterMap id)))
+      else none
+    | _ => none
+  else if k == "sends".toList || k == "asks".toList then
+    match rest.map natOfChars with
+    | some c :: ns =>
+      if ns.all Option.isSome then
+        some (if k == "sends".toList then .sends c (ns.filterMap id) else .asks c (ns.filterMap id))
+      else none
+    | _ => none
+  else if k == "faults".toList then
+    match rest.map natOfChars with
+    | [some n] => some (.faults n none)
+    | [some n, some p] => some (.faults n (some p))
+    | _ => none
+  else if k == "session".toList then
+    match rest.map natOfChars with
+    | some ch :: some q :: some side :: ts =>
+      if side ≤ 1 && ts.all Option.isSome && ts.length % 4 = 0 then
+        some (.session ch q (side == 1) (quadsOf (ts.filterMap id)))
+      else none
+    | _ => none
+  else if k == "guess".toList then
+    match rest.map natOfChars with
+    | [some x, some y, some z, some w] => some (.guess x y z w)
+    | _ => none
+  else if k == "ends".toList then
+    match rest.map natOfChars with
+    | [some x, some y, some z, some w] => some (.ends x y z w)
+    | _ => none
+  else none
+
 /-- A declaration from the words after `declare`. -/
 def declOfWords : List (List Char) → Option DeclLine
   | [k, a] =>
@@ -261,8 +313,8 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "isolated".toList then some (.row (16 * n + 1))
           else if k == "partitioned".toList then some (.row (16 * n + 2))
           else if k == "bounded".toList then some (.row (16 * n + 4))
-          else none
-      | none => none
+          else declList k [a]
+      | none => declList k [a]
   | [k, a, b] =>
       match natOfChars a, natOfChars b with
       | some x, some y =>
@@ -279,8 +331,8 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "durable".toList then some (.durable x y)
           else if k == "switch".toList then some (.switch x y)
           else if k == "entry".toList then some (.entry x y)
-          else none
-      | _, _ => none
+          else declList k [a, b]
+      | _, _ => declList k [a, b]
   | [k] => if k == "deterministic".toList then some .deterministic
       else if k == "reliable".toList then some (.row 3)
       else if k == "dataindependent".toList then some (.row 5)
@@ -289,59 +341,8 @@ def declOfWords : List (List Char) → Option DeclLine
       else if k == "multicopy".toList then some (.row 9)
       else if k == "specbarrier".toList then some (.row 10)
       else if k == "specconfined".toList then some (.row 11)
-      else none
-  | k :: rest =>
-      if k == "recover".toList then (atomsOf rest).map .recover
-      else if k == "random".toList then
-        match rest.map natOfChars with
-        | some q :: ws => if ws.all Option.isSome && !ws.isEmpty then some (.random q (ws.filterMap id)) else none
-        | _ => none
-      else if k == "device".toList then
-        match rest with
-        | name :: c :: ps =>
-          match deviceOfName name, natOfChars c with
-          | some d, some cn => if ps.all fun w => (natOfChars w).isSome then
-              some (.device d cn (ps.filterMap natOfChars)) else none
-          | _, _ => none
-        | _ => none
-      else if k == "privacy".toList then
-        match rest.map natOfChars with
-        | [some x, some y, some z] => some (.privacy x y z)
-        | _ => none
-      else if k == "protocol".toList then
-        match rest.map natOfChars with
-        | some ch :: ts =>
-          if ts.all Option.isSome && ts.length % 3 = 0 then some (.protocol ch (triplesOf (ts.filterMap id)))
-          else none
-        | _ => none
-      else if k == "sends".toList || k == "asks".toList then
-        match rest.map natOfChars with
-        | some c :: ns =>
-          if ns.all Option.isSome then
-            some (if k == "sends".toList then .sends c (ns.filterMap id) else .asks c (ns.filterMap id))
-          else none
-        | _ => none
-      else if k == "faults".toList then
-        match rest.map natOfChars with
-        | [some n] => some (.faults n none)
-        | [some n, some p] => some (.faults n (some p))
-        | _ => none
-      else if k == "session".toList then
-        match rest.map natOfChars with
-        | some ch :: some q :: some side :: ts =>
-          if side ≤ 1 && ts.all Option.isSome && ts.length % 4 = 0 then
-            some (.session ch q (side == 1) (quadsOf (ts.filterMap id)))
-          else none
-        | _ => none
-      else if k == "guess".toList then
-        match rest.map natOfChars with
-        | [some x, some y, some z, some w] => some (.guess x y z w)
-        | _ => none
-      else if k == "ends".toList then
-        match rest.map natOfChars with
-        | [some x, some y, some z, some w] => some (.ends x y z w)
-        | _ => none
-      else none
+      else declList k []
+  | k :: rest => declList k rest
   | [] => none
 
 /-- The words of a line. -/
@@ -354,11 +355,9 @@ def headerLine (line : List Char) : Bool :=
   | w :: _ => w == "declare".toList
   | [] => true
 
-/-- The line starts with the word `declare`. -/
+/-- The letters of the line begin with `declare`, in any case and whatever stands between them. -/
 def declareLine (line : List Char) : Bool :=
-  match wordsOf line with
-  | w :: _ => w == "declare".toList
-  | [] => false
+  "declare".toList.isPrefixOf ((line.filter Char.isAlpha).map Char.toLower)
 
 /-- The header of a text: its first lines up to the first line that is neither empty nor a `declare` line. -/
 def headerOf (text : String) : List (List Char) := (splitChars (· == '\n') text.toList).takeWhile headerLine
@@ -374,8 +373,7 @@ def declsOf (text : String) : List (Option DeclLine) :=
 /-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
     device is declared for context `0` (which it would replace), every bound `p / r` has `r` above zero, the
     weights of every random question add up to more than zero, no entry names an outside party (whose code
-    runs outside the program), and no line after the header starts with `declare` (so no literal, comment or
-    code can look like a declaration). -/
+    runs outside the program), and no line after the header looks like a declaration (`declareLine`). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0) ∧
