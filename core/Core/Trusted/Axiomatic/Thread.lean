@@ -159,7 +159,8 @@ def Execution.MayReach (x : Execution) (c : Ctx) (i : Nat) (h : Handle) (l : Nat
     `TChoice.Fits`, with the bypass B reads off its events. -/
 def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) (fw : List (Nat × Nat)) (t : TCtl) :
     TChoice → Prop
-  | .step => ∃ ins, code.instr t.pc = some ins ∧ ins.transient hw.specBarrier hw.specFollowsCode = true
+  | .step => ∃ ins, code.instr t.pc = some ins ∧ ins.transient hw.specBarrier hw.specFollowsCode = true ∧
+      ins.passable = false
   | .stale idx => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
       ∃ c' l' j f, (x.bypassAt i)[idx]? = some (c', l', j, f) ∧
         ((c' = c ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true)
@@ -182,14 +183,15 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
   | done {fw : List (Nat × Nat)} {t : TCtl} {w : Nat} : TransientB x code hw c i fw 0 t w w []
   | silent {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {w w' : Nat} {sc : List TChoice}
       (lab : Reg → Nat) :
-      code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → Silent x hw.hash c i t ins t' →
+      code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → ins.passable = false →
+      Silent x hw.hash c i t ins t' →
       TransientB x code hw c i fw n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.step :: sc)
   | emit {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} {w w' : Nat} {sc : List TChoice}
       (dur : Instr → Nat) (lab : Reg → Nat) :
-      code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → Emits x hw dur c i t ins e t' →
+      code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → ins.passable = false →
+      Emits x hw dur c i t ins e t' →
       (∀ w, e.ReadsFrom w → w < i) → e.RfVisible x.durRegion (x.upTo i) →
-      (hw.specConfined = true → ∀ h ev a d, e = .access h ev a d → x.MayReach c i h ev.loc) →
       TransientB x code hw c i (e.stores ++ fw) n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.step :: sc)
   /-- A load that runs past newer stores sees the value a word held before an update of it by any context (a

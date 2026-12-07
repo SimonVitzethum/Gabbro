@@ -377,7 +377,7 @@ def declsOf (text : String) : List (Option DeclLine) :=
     runs outside the program), and no line after the header looks like a declaration (`declareLine`). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
-    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0) ∧
+    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ ∀ k, some (DeclLine.outside c k) ∉ declsOf text) ∧
     (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < r) ∧
     (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r) ∧
     (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r) ∧

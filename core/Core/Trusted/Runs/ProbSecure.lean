@@ -19,8 +19,8 @@ namespace Gabbro.Core.Ref
 
 /-- The choice an adversary makes in one step, as far as it may depend on what it decides from: which
     context acts and whether others see it (not how long it took nor what it left in the timing cells), the
-    address of a fresh allocation, the steps of the outside and the hardware (of a transient run its start
-    and length, not what it left), with the payload of an answer and the value of an outside write hidden when their label (for a
+    address of a fresh allocation, the steps of the outside and the hardware (of a transient run the script of
+    its choices, not its start, its length or what it left), with the payload of an answer and the value of an outside write hidden when their label (for a
     write, the label of its cell) does not flow to `ℓ`; never the program's data. -/
 def pickOf (ℓ : Nat) (ch : Choice) : Option CEv :=
   match ch.1 with

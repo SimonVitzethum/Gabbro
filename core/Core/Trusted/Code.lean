@@ -179,7 +179,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       Exec hw s c l d (.mac r key data purpose) (some (.crypto c (l.cap key) none purpose none d))
         (l.setRel r (hw.mac (hw.keyOf (l.cap key).loc (l.cap key).gen) (l.reg data)) (l.lab data)).next
   | flushTiming : Exec hw s c l d .flushTiming none l.next
-  | preempt (r : Reg) : l.reg r ≠ c → s.started (l.reg r) = true →
+  | preempt (r : Reg) : l.reg r ≠ c →
       Exec hw s c l d (.preempt r) (some (.preempt c (l.reg r))) (l.set r (s.held (l.reg r)).length 0).next
 
 /-- The outside steps in state `s`: a message to any running context, with any question and any payload that is
@@ -278,7 +278,8 @@ def Step.stores : Option Step → List (Loc × Nat)
     hardware lets it take; the run is sent where the hardware may send it; a load is fed an entry of the run's
     own stores the hardware forwards; an instruction that may be passed is passed. -/
 def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc × Nat)) (l : Ctl) : TChoice → Prop
-  | .step => ∃ i, code.instr l.pc = some i ∧ i.transient hw.specBarrier hw.specFollowsCode = true
+  | .step => ∃ i, code.instr l.pc = some i ∧ i.transient hw.specBarrier hw.specFollowsCode = true ∧
+      i.passable = false
   | .stale idx => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
       ∃ c' a' v f, s.bypass[idx]? = some (c', a', v, f) ∧
         ((c' = c ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true)
@@ -303,8 +304,8 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
   | stop {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} : Transient code hw s c tl fw 0 l w w []
   | step {fw : List (Loc × Nat)} {n : Nat} {l l' : Ctl} {w w' d : Nat} {i : Instr} {r : Option Step}
       {sc : List TChoice} :
-      code.instr l.pc = some i → i.transient hw.specBarrier hw.specFollowsCode = true → Exec hw s c l d i r l' →
-      (hw.specConfined = true → ∀ st, r = some st → st.isAccess = true → memorySafeAt s st) →
+      code.instr l.pc = some i → i.transient hw.specBarrier hw.specFollowsCode = true → i.passable = false →
+      Exec hw s c l d i r l' →
       (∀ v, r = some (.clockRead c v) → hw.isolated (s.dom c) = false → v = hw.wall tl) →
       Transient code hw s c tl (Step.stores r ++ fw) n l' (hw.touch w i (touchOf l l' i)) w' sc →
       Transient code hw s c tl fw (n + 1) l w w' (.step :: sc)

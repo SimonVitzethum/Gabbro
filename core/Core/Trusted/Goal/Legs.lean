@@ -50,8 +50,10 @@ public import Core.Trusted.Axiomatic.FlowB
   from what the observer sees; the program refines its ideal run, in which every private stretch of a
   context runs as one indivisible unit, over A and over B (`IdealB`); on every infinite run of A on which hardware
   and host are fair, every started context of the program that has not ended advances again (a synchronising
-  step, or waiting for the outside), unless the hardware or the host crashes the machine; every execution of B in which a
-  context has acted and not ended extends without a crash to one in which it acts again; a program whose
+  step, or waiting for the outside), unless the hardware or the host crashes the machine or it is forced out; every
+  execution of B in which a context of the program started in this start and has not ended extends without a
+  crash or a fault to one in which it takes a synchronising step, and on every fair chain of executions it
+  synchronises, waits for the outside or ends; a program whose
   atomics are sequentially consistent and that reads no clock behaves in B as in A when the outside writes no
   memory (sequential consistency); a program that reads no clock behaves the same on every hardware choice
   of the same confinement, hash and kinds of faults (only durations differ), in A and in B (in B unless only the
@@ -88,7 +90,8 @@ public import Core.Trusted.Axiomatic.FlowB
   call and keeps what the calls pass to it to itself, so it is no observer; its time and its footprint in the
   caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
   to, its arguments and the bytes it reads, which S shows a co-resident party; a stop call completes before it
-  returns; a fault of a division ends the program), that every party reaching the
+  returns; a fault of a division ends the program; a grant or share of an outside party is ordered after
+  everything that party did before, as a host's mapping with its shootdown is), that every party reaching the
   program's memory is one the text declares (an outside party or a device: the platform has no other bus
   master that reaches it), that a crash ends every window the host gave an outside party (the platform resets
   its memory protection and its devices with the program), that a fault of the processor hits data only (the
