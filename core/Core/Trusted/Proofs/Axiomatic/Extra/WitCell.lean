@@ -22,7 +22,7 @@ theorem extraMem : ∀ j, j < 16 → j + 20 ≠ 20 → (bExtraList (xCell 0 0 (f
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_none _ _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
@@ -54,7 +54,7 @@ theorem extraLabel : ∀ j, j < 16 → j + 20 ≠ 21 → (bExtraList (xCell 0 1 
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_none _ _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
@@ -74,7 +74,7 @@ theorem extraTyped : ∀ j, j < 16 → j + 20 ≠ 27 → (bExtraList (xCell 0 0 
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_none _ _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl

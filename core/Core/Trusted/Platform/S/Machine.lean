@@ -264,8 +264,11 @@ structure Os where
       anew. -/
   startRegs : GReg → Nat
   startFlags : Flags
-  /-- The registers other than the stack pointer a thread a call starts begins with. -/
-  spawnRegs : Nat → List Nat → GReg → Nat
+  /-- The registers other than the stack pointer and the flags a thread a call starts begins with, chosen from
+      the call, its arguments and the caller's registers and flags (a real kernel may copy the caller's
+      registers, as `clone` does, or set any others), so a program may rely on none of them. -/
+  spawnRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat
+  spawnFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
@@ -387,8 +390,8 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
       buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
     else match os.spawn (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
-          some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args q),
-            ⟨false, false, false⟩, [], false, entry⟩
+          some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
+            os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, entry⟩
         else s.threads j
       | none => s.threads j, s.mem, s.durable⟩
 

@@ -152,12 +152,12 @@ theorem cryptoRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) cryp
   all_goals exact True.intro
 
 /-- A cell whose rights are kept and which is then quarantined, a cell revoked, a cell shared with context `1`
-    and a cell granted to it. -/
+    and a cell granted to context `0`, which runs. -/
 def cellRun : Run :=
   [.alloc 0 1 1 0 .data 0 0 secretLayout false, .protect 0 (capAt 1) 0, .quarantine 0 { capAt 1 with write := false },
    .alloc 0 2 1 0 .data 0 0 secretLayout false, .revoke 0 (capAt 2),
    .alloc 0 3 1 0 .data 0 0 secretLayout false, .share 0 1 (capAt 3),
-   .alloc 0 4 1 0 .data 0 0 secretLayout false, .grant 0 1 (capAt 4) none]
+   .alloc 0 4 1 0 .data 0 0 secretLayout false, .grant 0 0 (capAt 4) none]
 
 theorem cellRun_memorySafe : MemorySafe (State.empty fun _ => 0) cellRun := by
   unfold MemorySafe
@@ -194,6 +194,7 @@ theorem cellRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) cellRu
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, cellRun_shares, ?_⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-  all_goals first | exact True.intro | rfl | (intro _ h; cases h; done) | (intro h; cases h; done)
+  all_goals first | exact True.intro | rfl | (intro _ h; cases h; done) | (intro h; cases h; done) |
+    exact ⟨fun h => (by cases h), fun _ => ⟨rfl, rfl⟩⟩
 
 end Gabbro.Core.Ref

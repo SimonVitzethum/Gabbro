@@ -104,11 +104,12 @@ structure Row where
     domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell that no other domain
     and not the outside uses; kind 3 is reliable memory under a named defence (error correction, refresh
     against row hammering): memory holds what was written; kind 4 bounds the duration of every instruction by
-    `arg` (a worst-case execution time); kind 5 is timing independent of values (data-independent timing
+    `arg` (a worst-case execution time; a bound of zero would describe only hardware whose instructions take no
+    time, which no processor is, so it holds of no hardware); kind 5 is timing independent of values (data-independent timing
     with store bypass, buffer sampling and value-following prefetch switched off): durations and the timing
     state depend on instruction and memory addresses and branch outcomes only, never on the values of
     registers, except for division and remainder, which no processor's mode makes data-independent; kind 6 makes
-    every constant-time comparison take exactly `arg`; kind 7 is reliable registers and execution units under
+    every constant-time comparison take exactly `arg`, never zero; kind 7 is reliable registers and execution units under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
     is a speculation barrier with every fence; kind 11 would confine transient accesses to the cells the
@@ -120,13 +121,13 @@ def catalogue (i : Nat) : Row :=
   | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 16 → h.timingCell d ≠ h.timingCell (i / 16)) ∧
       h.outsideTouches (h.timingCell (i / 16)) = false⟩
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
-  | 4 => ⟨"bounded", fun h => ∀ ins w v, h.dur ins w v ≤ i / 16⟩
+  | 4 => ⟨"bounded", fun h => 0 < i / 16 ∧ ∀ ins w v, h.dur ins w v ≤ i / 16⟩
   | 5 => ⟨"dataIndependent", fun h =>
       ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) → v.pc = v'.pc → v.addr = v'.addr →
         h.dur ins w v = h.dur ins w v') ∧
       ∀ ins w t t', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) → t.pc = t'.pc → t.next = t'.next →
         t.addr = t'.addr → h.touch w ins t = h.touch w ins t') ∧ h.storeBypass = false⟩
-  | 6 => ⟨"compare", fun h => ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 16⟩
+  | 6 => ⟨"compare", fun h => 0 < i / 16 ∧ ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 16⟩
   | 7 => ⟨"reliableCompute", fun h => h.cpuFaults = false⟩
   | 8 => ⟨"noCrash", fun h => h.crashes = false⟩
   | 9 => ⟨"multiCopyAtomic", fun h => h.mca = true⟩

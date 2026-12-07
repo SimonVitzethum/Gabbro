@@ -21,7 +21,7 @@ theorem occursAtAccess : occursX.event 11 = some (.access occursH0 occursRead no
 
 theorem occursAtErase : occursX.event 13 = some (.erase 0 occursHe) := rfl
 
-theorem occursAtGrant : occursX.event 14 = some (.grant 0 3 occursH1 none) := rfl
+theorem occursAtGrant : occursX.event 14 = some (.grant 0 0 occursH1 none) := rfl
 
 theorem occursAtWrap : occursX.event 15 = some (.wrap 0 occursHkey 100) := rfl
 

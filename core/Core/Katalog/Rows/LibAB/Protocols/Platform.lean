@@ -40,13 +40,13 @@ theorem interruptController_protocol (n : Nat) :
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The timer takes a deadline only atomically from its mailbox (swap with zero, acquire and release) and never
-    writes the mailbox otherwise; it reads the clock only with a deadline in force, and raises its line, with a
-    release store of one into the word of its line, only when the clock is not below that deadline, right after
-    disarming. -/
+    writes the mailbox otherwise; the deadline in force is the value taken minus one (a value of one disarms
+    it); it reads the clock only with a deadline in force, and raises its line, with a release store of one into
+    the word of its line, only when the clock is not below that deadline, right after disarming. -/
 theorem timer_protocol (bit : Nat) :
     (timerProgram bit)[6]? = some (.swap 6 0 0 0 .acqRel 0 1) ∧
     onlyAt (timerProgram bit) (sameKind (.store 0 0 0 .na 0 1 none)) [16] = true ∧
-    (timerProgram bit)[9]? = some (.arith .add 2 6 0) ∧ entersOnlyFrom (timerProgram bit) 9 9 [7] = true ∧
+    (timerProgram bit)[9]? = some (.arith .sub 2 6 1) ∧ entersOnlyFrom (timerProgram bit) 9 9 [7] = true ∧
     onlyAt (timerProgram bit) (sameKind (.clock 0)) [12] = true ∧
     (timerProgram bit)[13]? = some (.arith .lt 4 3 2) ∧ (timerProgram bit)[14]? = some (.branch 4 6) ∧
     entersOnlyFrom (timerProgram bit) 15 17 [14] = true ∧
@@ -112,8 +112,9 @@ theorem persistence_protocol :
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The performance counter reads the clock only while enabled (read with acquire order), publishes the count
-    with release order, reads the threshold with acquire order, raises its line (a release store into the word of
-    its line) only when the count reached the threshold, and disables itself only after raising the line. -/
+    with release order, reads the threshold with acquire order, and only when the count reached the threshold
+    disables itself (release) and right after raises its line (a release store into the word of its line), so a
+    re-enable written after the line is never overwritten. -/
 theorem perfCounter_protocol (bit : Nat) :
     (perfCounterProgram bit)[6]? = some (.load 3 0 0 .acq 0 1) ∧ (perfCounterProgram bit)[7]? = some (.branch 3 9) ∧
     entersOnlyFrom (perfCounterProgram bit) 7 7 [6] = true ∧ entersOnlyFrom (perfCounterProgram bit) 9 16 [7] = true ∧
@@ -122,9 +123,10 @@ theorem perfCounter_protocol (bit : Nat) :
     (perfCounterProgram bit)[12]? = some (.arith .lt 6 4 5) ∧ (perfCounterProgram bit)[13]? = some (.branch 6 6) ∧
     entersOnlyFrom (perfCounterProgram bit) 13 13 [12] = true ∧
     entersOnlyFrom (perfCounterProgram bit) 14 16 [13] = true ∧
-    (perfCounterProgram bit)[14]? = some (.store 1 7 1 .rel 0 1 none) ∧
+    (perfCounterProgram bit)[14]? = some (.store 0 0 0 .rel 0 1 none) ∧
+    (perfCounterProgram bit)[15]? = some (.store 1 7 1 .rel 0 1 none) ∧
     entersOnlyFrom (perfCounterProgram bit) 15 15 [14] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The watchpoint unit reads the watched word only while enabled (read with acquire order) and atomically
     (relaxed), reads its address and recorded value with acquire order, and raises its line (a release store into

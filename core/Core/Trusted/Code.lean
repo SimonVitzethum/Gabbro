@@ -182,7 +182,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     a word (asked or not) and the label the text declares for answers to its question (`Decl.qlabel`), a
     relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
     it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, inside
-    the cell of the handle's generation, to a slot of its layout and not into executable memory; it keeps its
+    the cell of the handle's generation, to a slot of its layout (into executable memory too, where it was given
+    a writable handle to it, which breaks memory safety); it keeps its
     handle when the program frees or quarantines the cell (a device keeps its mapping), so its write may come
     after the end of the cell, which breaks memory safety: a program ends no cell an outside party may still
     write (as in B); an unconfined party (a bus master

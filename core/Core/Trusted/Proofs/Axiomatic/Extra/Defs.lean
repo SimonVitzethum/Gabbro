@@ -69,9 +69,6 @@ theorem memoryWithin_none (x : Execution) : MemoryWithin x (fun _ => none) := by
   intro i d lim h
   cases h
 
-theorem outsideCleared_none (x : Execution) (cl : Ctx → Nat) : OutsideCleared x (fun _ => false) cl := by
-  intro i c d h _ ho
-  cases ho
 
 theorem holdWithin_none (x : Execution) : HoldWithin x (fun _ => none) := by
   intro i c l rank lim _ h
@@ -94,14 +91,15 @@ theorem reachKept_none (x : Execution) (outside : Ctx → Bool) : x.ReachKept (f
 theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Option Nat}
     {recover : (Nat → Nat) → Bool} (h1 : StoresWithinLabel x) (h2 : ClausesKept x) (h3 : SharesConfined x)
     (h4 : Typed x) (h5 : AskOnce x) (h6 : SpawnOnce x) (h7 : LockRanked x) (h8 : ErasesOrdered x)
-    (h9 : CrashScoped x (fun _ => false) none) (h10 : x.SwitchesDeclared (fun _ _ => true)) :
+    (h9 : CrashScoped x (fun _ => false) none) (h10 : x.SwitchesDeclared (fun _ _ => true))
+    (h11 : ∀ cl, OutsideCleared x (fun _ => false) cl) :
     ∀ j, j < 16 → (bExtraList x (BParams.neutral d budget recover)).getD j True := by
   intro j hj
   rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
   · exact memoryWithin_none x
   · exact h1
   · exact h2
-  · exact outsideCleared_none x _
+  · exact h11 _
   · exact h3
   · exact holdWithin_none x
   · exact releasesDeclared_all x

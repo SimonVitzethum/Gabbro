@@ -198,7 +198,8 @@ structure State where
   acquiredAt : Lock → Nat := fun _ => 0
   /-- The domain of its holder when each lock was last acquired: the hold time is measured there. -/
   acquiredDom : Lock → Domain := fun _ => 0
-  /-- The cells whose handle was ever shared: more than one context may access them. -/
+  /-- The cells whose handle was ever shared or granted: more than one context or an outside party may access
+      them (a host that granted a region it maps keeps reading it). -/
   sharedCells : List Loc := []
   /-- The domain each context starts in: its domain at the start, or the one its last spawn names. A crash
       puts every context back into it. -/
@@ -317,7 +318,8 @@ def Step.apply (s : State) : Step → State
       { s with answered := s.answered ++ [m], received := s.received ++ [(c, m)],
                prompted := if (c, m.qid) ∈ s.askedBy then s.prompted ++ [(c, m)] else s.prompted }
   | .grant c d cap _ =>
-      { s with held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d) }
+      { s with held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d),
+               sharedCells := cap.loc :: s.sharedCells }
   | .quarantine c via =>
       { s with
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined })

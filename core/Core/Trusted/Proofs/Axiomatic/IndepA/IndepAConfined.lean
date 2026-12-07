@@ -16,18 +16,18 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 /-- The run that breaks confinement alone: a grant of a handle nobody holds. -/
 def runConfined : Execution :=
-  Execution.ofList [Ev.grant 0 1 ⟨0, 0, true, 0⟩ none] (fun _ => 0)
+  Execution.ofList [Ev.grant 0 0 ⟨0, 0, true, 0⟩ none] (fun _ => 0)
 
 /-- Every event of the run is the single grant. -/
 theorem runConfined_event : ∀ i v, runConfined.event i = some v →
-    i = 0 ∧ v = Ev.grant 0 1 ⟨0, 0, true, 0⟩ none := by
+    i = 0 ∧ v = Ev.grant 0 0 ⟨0, 0, true, 0⟩ none := by
   intro i v h
-  have he : (([Ev.grant 0 1 ⟨0, 0, true, 0⟩ none] : List Ev)[i]? = some v) := h
+  have he : (([Ev.grant 0 0 ⟨0, 0, true, 0⟩ none] : List Ev)[i]? = some v) := h
   have hlen : i < 1 := (List.getElem_of_getElem? he).1
   by_cases h0 : i = 0
   · subst h0
     have e0 : runConfined.event 0 =
-        some (Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) := rfl
+        some (Ev.grant 0 0 ⟨0, 0, true, 0⟩ none) := rfl
     rw [e0] at h
     cases h
     exact (And.intro rfl rfl)
@@ -50,7 +50,7 @@ theorem runConfined_sw : ∀ i j, Sw runConfined i j → i < j := by
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
     cases heq
 theorem runConfined_wf : runConfined.WellFormed := by
-  have w := ofList_wf [Ev.grant 0 1 ⟨0, 0, true, 0⟩ none] (fun _ => 0)
+  have w := ofList_wf [Ev.grant 0 0 ⟨0, 0, true, 0⟩ none] (fun _ => 0)
     runConfined_sw
   exact w
 
@@ -113,7 +113,7 @@ theorem runConfined_noleak : NoLeak runConfined := by
 
 theorem runConfined_not_confined : ¬ Confined runConfined := by
   intro h
-  have hconf := h 0 0 1 ⟨0, 0, true, 0⟩ none rfl
+  have hconf := h 0 0 0 ⟨0, 0, true, 0⟩ none rfl
   obtain ⟨hholds, _⟩ := hconf
   obtain ⟨s, hbs, _, _⟩ := hholds
   have hlt := runConfined_fwd _ _ hbs
