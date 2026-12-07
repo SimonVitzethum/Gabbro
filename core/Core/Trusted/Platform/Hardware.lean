@@ -101,7 +101,7 @@ structure Row where
     `arg` (a worst-case execution time); kind 5 is timing independent of values (data-independent timing
     with store bypass, buffer sampling and value-following prefetch switched off): durations and the timing
     state depend on instruction and memory addresses and branch outcomes only, never on the values of
-    registers; kind 6 makes
+    registers, except for division and remainder, which no processor's mode makes data-independent; kind 6 makes
     every constant-time comparison take exactly `arg`; kind 7 is reliable registers and execution units under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
@@ -116,8 +116,10 @@ def catalogue (i : Nat) : Row :=
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
   | 4 => ⟨"bounded", fun h => ∀ ins w v, h.dur ins w v ≤ i / 16⟩
   | 5 => ⟨"dataIndependent", fun h =>
-      (∀ ins w v v', v.pc = v'.pc → v.addr = v'.addr → h.dur ins w v = h.dur ins w v') ∧
-      ∀ ins w t t', t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → h.touch w ins t = h.touch w ins t'⟩
+      (∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) → v.pc = v'.pc → v.addr = v'.addr →
+        h.dur ins w v = h.dur ins w v') ∧
+      ∀ ins w t t', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) → t.pc = t'.pc → t.next = t'.next →
+        t.addr = t'.addr → h.touch w ins t = h.touch w ins t'⟩
   | 6 => ⟨"compare", fun h => ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 16⟩
   | 7 => ⟨"reliableCompute", fun h => h.cpuFaults = false⟩
   | 8 => ⟨"noCrash", fun h => h.crashes = false⟩
