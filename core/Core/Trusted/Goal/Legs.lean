@@ -246,13 +246,13 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
 def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p (M.sdeclOf p) (M.scontract p).io
 
 /-- A hardware of S that the selected rows of program `p` admit: it computes the release function of a
-    hardware choice the rows admit, crashes, faults in memory or faults in the processor only where that
-    choice does, runs its arithmetic in time independent of the data exactly when the row `dataIndependent` is
+    hardware choice the rows admit, loads the image below `2 ^ 32` (the generic contract maps above), crashes,
+    faults in memory or faults in the processor only where that choice does, runs its arithmetic in time independent of the data exactly when the row `dataIndependent` is
     selected, and stops transient execution at `lfence` exactly when the row `speculationBarrier` is. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, M.rowsHold p h ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧ (hw.crashes = true → h.crashes = true) ∧
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
-    (hw.doit = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 5) ∧ (hw.specBarrier = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 10)
+    (∀ i, hw.retAddr i < 2 ^ 32) ∧ (hw.doit = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 5) ∧ (hw.specBarrier = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 10)
 
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
     its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by

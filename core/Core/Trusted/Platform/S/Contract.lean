@@ -36,22 +36,25 @@ def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop
 structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- Every call is answered. -/
   total : ∀ n args view, ∃ r ps, os.answer n args view r ps
-  /-- An input may be answered with every value, without stores, whatever memory holds: the outside chooses the
-      answer, and the operating system passes it on. -/
-  inputsFree : ∀ n args view r, (c.io.input n args).isSome → os.answer n args view r []
+  /-- An input may be answered with every value and every content of stores it may make, whatever memory
+      holds: the outside chooses the answer, and the operating system passes it on. -/
+  inputsFree : ∀ n args view r ps ps', (c.io.input n args).isSome → os.answer n args view r ps →
+    ps'.map (fun p => (p.addr, p.bytes.length)) = ps.map (fun p => (p.addr, p.bytes.length)) →
+    os.answer n args view r ps' ∧ os.answer n args view r []
   /-- Every other answer depends on memory only where the call reads it. -/
   readsOnly : ∀ n args v v' r ps, c.io.input n args = none → SameReads c n args v v' → os.answer n args v r ps →
     os.answer n args v' r ps
   /-- The operating system stores only into the range of memory the call names. -/
   stores : ∀ n args view r ps, os.answer n args view r ps → ∀ p ∈ ps, ∃ a len,
     c.io.fills n args = some (a, len) ∧ a ≤ p.addr ∧ p.addr + p.bytes.length ≤ a + len
-  /-- Exactly the start call starts a thread, at the address and with the stack pointer the program passes as
-      its first two arguments. -/
-  spawns : ∀ n args, os.spawn n args = if n = c.spawnCall then some (args.getD 0 0, args.getD 1 0) else none
+  /-- Only the start call starts a thread, at the address and with the stack pointer the program passes as
+      its first two arguments; it may fail and start none. -/
+  spawns : ∀ n args e sp, os.spawn n args = some (e, sp) → n = c.spawnCall ∧ e = args.getD 0 0 ∧ sp = args.getD 1 0
   /-- Exactly the exit call ends the calling thread. -/
   exits : ∀ n, os.exits n = true ↔ n = c.exitCall
-  /-- A fixed mapping maps at the address the program passes. -/
-  mapsFixed : ∀ n args view r ps, c.io.fixed n = true → os.answer n args view r ps → r = args.getD 0 0
+  /-- A fixed mapping maps at the address the program passes, or fails. -/
+  mapsFixed : ∀ n args view r ps, c.io.fixed n = true → os.answer n args view r ps →
+    r = args.getD 0 0 ∨ c.io.maps n args r = none
   /-- The operating system backs exactly the addresses the contract names with persistent memory. -/
   persists : ∀ x, os.persistent x = c.persistent x
 
@@ -75,18 +78,25 @@ def FreshMaps (io : SysIO) (dur : Option (Nat × Nat)) (tr : STrace) : Prop :=
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends
     `rdx` on channel `rdi` as an answer to question `rsi`, with the memory `[r10, r10 + r8)`; call `2` maps
     `rdi` bytes at the address it returns; call `3` starts a thread at `rdi` with the stack `rsi`; call `4`
-    ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`. Every other call is no call of the
-    contract (which `S.EffectsFaithful` refuses). -/
+    ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`; call `6` opens to party `rdi` a
+    window onto `rdx` bytes at `rsi`, writable when `r10` is not zero, and call `7` closes the window of party
+    `rdi` at `rsi`. A mapping succeeds only with a page-aligned result inside the user range
+    `[2 ^ 32, 2 ^ 47)` (the image lies below it); any other result is a failure, which maps nothing. Every
+    other call is no call of the contract (which `S.EffectsFaithful` refuses). -/
 def genericContract : OsContract where
   io :=
     { output := fun n args => if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none
       payloadArg := fun n => if n = 1 then some 2 else none
       input := fun n args => if n = 0 then some (args.getD 0 0) else none
-      maps := fun n args r => if n = 2 then some (r, args.getD 0 0)
-        else if n = 5 then some (args.getD 0 0, args.getD 1 0) else none
+      maps := fun n args r => if (n = 2 ∨ n = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
+          r + args.getD (if n = 2 then 0 else 1) 0 ≤ 2 ^ 47 then some (r, args.getD (if n = 2 then 0 else 1) 0)
+        else none
       reads := fun n args => if n = 1 then some (args.getD 3 0, args.getD 4 0) else none
       fills := fun _ _ => none
-      fixed := fun n => decide (n = 5) }
+      fixed := fun n => decide (n = 5)
+      grants := fun n args => if n = 6 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0, args.getD 3 0 != 0)
+        else none
+      revokes := fun n args => if n = 7 then some (args.getD 0 0, args.getD 1 0) else none }
   spawnCall := 3
   exitCall := 4
 

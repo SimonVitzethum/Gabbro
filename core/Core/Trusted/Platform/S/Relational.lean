@@ -14,7 +14,7 @@ public import Core.Trusted.Ideal
   counting alike, and what a co-resident party measures besides is observed at every level: the address
   every access, flush and transient run touches, the direction of every conditional jump, the operands of
   every division and, unless the hardware runs them in time independent of their data (`SHw.doit`), the
-  operands of every arithmetic instruction and comparison. A thread advances when it makes a system call or a
+  operands of every arithmetic instruction and comparison and the words memory accesses move. A thread advances when it makes a system call or a
   synchronising step of the language (a region given, a join; a lock is no progress, as in A).
 -/
 
@@ -37,18 +37,18 @@ def Runs (img : SImage) (os : Os) (hw : SHw) (tr : STrace) : Prop :=
 section
 variable (img : SImage)
 
-/-- The answers received whose declared label is within `ℓ` (low) or not (high): question and value, in
-    order. -/
-def inputs (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × Nat) :=
+/-- The answers received whose declared label is within `ℓ` (low) or not (high): question, value and the
+    stores the operating system made with it, in order. -/
+def inputs (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × Nat × List Pending) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
-    | some (_, SEv.call _ n args r _) => match img.io.input n args with
-      | some q => if decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) = low then some (q, r) else none
+    | some (_, SEv.call _ n args r ps) => match img.io.input n args with
+      | some q => if decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) = low then some (q, r, ps) else none
       | none => none
     | _ => none
 
 /-- The steps of the environment of a run that the observer at `ℓ` may know (`low`) or not: the writes of the
-    parties outside the image within `ℓ` (`low`) or not, and, as known, every crash, fault and glitch; each
-    with its position. -/
+    parties outside the image within `ℓ` (`low`) or not, and, as known, every crash, fault, glitch and the
+    predictions of every transient run (the environment trains the predictor); each with its position. -/
 def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (_, SEv.outside to a v) =>
@@ -56,6 +56,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.crash) => if low then some (i, .crash) else none
     | some (_, SEv.fault a v) => if low then some (i, .fault a v) else none
     | some (_, SEv.glitch k r v) => if low then some (i, .glitch k r v) else none
+    | some (_, SEv.spec k ps _) => if low then some (i, .spec k ps []) else none
     | _ => none
 
 /-- The value an environment step writes (zero for every other step). -/
@@ -95,14 +96,22 @@ inductive SObs where
   | give (to base size time : Nat)
   | store (a v time : Nat)
   | touch (addr time : Nat)
-  | aluOp (rip a b time : Nat)
+  | aluOp (a b time : Nat)
+  | valOp (a b time : Nat)
   | branch (rip : Nat) (taken : Bool) (time : Nat)
   | divOp (a b time : Nat)
   deriving DecidableEq
 
+/-- The observation of a record of `SInstr.micro`. -/
+def SObs.ofMicro (time : Nat) : Nat × Nat × Nat → SObs
+  | (0, a, _) => .touch a time
+  | (1, a, b) => .divOp a b time
+  | (2, a, b) => .aluOp a b time
+  | (_, a, b) => .valOp a b time
+
 /-- Whether an observation is one of the microarchitecture (a timing channel), seen only with time. -/
 def SObs.micro : SObs → Bool
-  | .touch .. | .branch .. | .divOp .. | .aluOp .. => true
+  | .touch .. | .branch .. | .divOp .. | .aluOp .. | .valOp .. => true
   | _ => false
 
 /-- An observation without its time. -/
@@ -113,7 +122,8 @@ def SObs.untimed : SObs → SObs
   | .give to b n _ => .give to b n 0
   | .store a v _ => .store a v 0
   | .touch l _ => .touch l 0
-  | .aluOp r a b _ => .aluOp r a b 0
+  | .aluOp a b _ => .aluOp a b 0
+  | .valOp a b _ => .valOp a b 0
   | .branch r b _ => .branch r b 0
   | .divOp a b _ => .divOp a b 0
 
@@ -160,31 +170,29 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | _ => []
     let micro : List SObs := match tr[i]? with
       | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
-        | some t, some ins => (ins.addrs t).map (SObs.touch · time) ++ match ins with
+        | some t, some ins => (ins.micro t s.mem).map (SObs.ofMicro time) ++ match ins with
           | .jcc cc _ => [.branch rip (cc.holds t.flags) time]
-          | .div r => [.divOp (t.reg .rdx * wordMod + t.reg .rax) (t.reg r) time]
-          | .alu _ d r => [.aluOp rip (t.reg d) (t.reg r) time]
-          | .cmp a b => [.aluOp rip (t.reg a) (t.reg b) time]
           | _ => []
         | _, _ => []
       | some (_, SEv.flush _ a) => [.touch a time]
-      | some (_, SEv.spec _ addrs) => addrs.map (SObs.touch · time)
+      | some (_, SEv.spec _ _ obs) => obs.map (SObs.ofMicro time)
       | _ => []
     seen ++ stored ++ given ++ micro
 
-/-- What the observer at `ℓ` sees on the hardware `hw`: the operands of arithmetic and comparisons only where
-    the hardware's time depends on them (`SHw.doit` false). -/
+/-- What the observer at `ℓ` sees on the hardware `hw`: the operands of arithmetic and comparisons and the words
+    memory accesses move only where the hardware's time depends on them (`SHw.doit` false). -/
 def observe (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
-  (observations img ℓ tr).filter fun o => !(hw.doit && match o with | .aluOp .. => true | _ => false)
+  (observations img ℓ tr).filter fun o => !(hw.doit && match o with | .aluOp .. | .valOp .. => true | _ => false)
 
 /-- Noninterference on S at `ℓ`: every run has a run with the same answers within `ℓ`, every other answer
-    zero, the same writes of parties within `ℓ`, crashes, faults and glitches (at the same steps with time),
+    zero (with the bytes stored with it), the same writes of parties within `ℓ`, crashes, faults and glitches (at the same steps with time),
     every other party's write zero (as A's and B's inputs and `SecretsZero`), and the same observations; with `timed`, also at the same times and under the same schedule (the
     same thread takes each step), so no other thread pads the time a secret path took, and the same touched
     addresses, jump directions and operands the hardware's time depends on; without, those are left out. So what the observer
     sees of a run it sees of a run without secrets. -/
 def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
-  ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ (∀ p ∈ inputs img false ℓ tr', p.2 = 0) ∧
+  ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ (∀ p ∈ inputs img false ℓ tr', p.2.1 = 0 ∧
+    ∀ w ∈ p.2.2, ∀ b ∈ w.bytes, b = 0) ∧
     inputs img true ℓ tr' = inputs img true ℓ tr ∧ (∀ p ∈ envIn img false ℓ tr', p.2.written = 0) ∧
     (if timed then envIn img true ℓ tr' = envIn img true ℓ tr
      else (envIn img true ℓ tr').map Prod.snd = (envIn img true ℓ tr).map Prod.snd) ∧

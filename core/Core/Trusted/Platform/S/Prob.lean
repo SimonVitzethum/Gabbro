@@ -104,6 +104,7 @@ def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
       | none => true) then r else 0) [])
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
+  | some (.spec k ps _) => some (.spec k ps [])
   | e => e
 
 /-- The observation is an output. -/
