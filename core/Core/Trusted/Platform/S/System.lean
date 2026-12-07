@@ -29,7 +29,8 @@ namespace Gabbro.Core.S
 def EffectsFaithful (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr, Runs img os hw tr → ∀ (i : Nat) (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) →
     (img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨ (∃ r', (img.io.maps n args r').isSome) ∨
-    (img.io.grants n args).isSome ∨ (img.io.revokes n args).isSome ∨ img.io.spawns n = true ∨ os.exits n = true
+    (img.io.grants n args).isSome ∨ (img.io.revokes n args).isSome ∨ img.io.spawns n = true ∨ os.exits n = true ∨
+    (os.stops n args).isSome
 
 /-- The words (eight bytes) the faults of a trace hit, each counted once, as A and B count them. -/
 def faultsIn (tr : STrace) : Nat :=

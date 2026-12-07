@@ -29,6 +29,7 @@ def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 el
 def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat) (ps : List Pending) : SState :=
   ⟨fun j => if j = k then some { (((t.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
       buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
+    else if os.stops (t.reg .rax) t.args = some j then (s.threads j).map fun u => { u with done := true }
     else match os.spawn (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),

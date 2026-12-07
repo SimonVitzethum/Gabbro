@@ -25,6 +25,8 @@ structure OsContract where
   io : SysIO
   spawnCall : Nat
   exitCall : Nat
+  /-- The call that forces out the thread its first argument names, if the contract has one. -/
+  stopCall : Option Nat := none
   /-- The addresses the operating system backs with persistent memory. -/
   persistent : Nat → Bool := fun _ => false
 
@@ -52,6 +54,8 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   spawns : ∀ n args e sp, os.spawn n args = some (e, sp) → n = c.spawnCall ∧ e = args.getD 0 0 ∧ sp = args.getD 1 0
   /-- Exactly the exit call ends the calling thread. -/
   exits : ∀ n, os.exits n = true ↔ n = c.exitCall
+  /-- Exactly the stop call forces out a thread, the one its first argument names. -/
+  stops : ∀ n args k, os.stops n args = some k ↔ c.stopCall = some n ∧ k = args.getD 0 0
   /-- A fixed mapping maps at the address the program passes, or fails. -/
   mapsFixed : ∀ n args view r ps, c.io.fixed n = true → os.answer n args view r ps →
     r = args.getD 0 0 ∨ c.io.maps n args r = none
@@ -80,7 +84,7 @@ def FreshMaps (io : SysIO) (dur : Option (Nat × Nat)) (tr : STrace) : Prop :=
     `rdi` bytes at the address it returns; call `3` starts a thread at `rdi` with the stack `rsi`; call `4`
     ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`; call `6` opens to party `rdi` a
     window onto `rdx` bytes at `rsi`, writable when `r10` is not zero, and call `7` closes the window of party
-    `rdi` at `rsi`. A mapping succeeds only with a page-aligned result inside the user range
+    `rdi` at `rsi`; call `8` forces out the thread `rdi`. A mapping succeeds only with a page-aligned result inside the user range
     `[2 ^ 32, 2 ^ 47)` (the image lies below it); any other result is a failure, which maps nothing. Every
     other call is no call of the contract (which `S.EffectsFaithful` refuses). -/
 def genericContract : OsContract where
@@ -100,6 +104,7 @@ def genericContract : OsContract where
       spawns := fun n => decide (n = 3) }
   spawnCall := 3
   exitCall := 4
+  stopCall := some 8
 
 /-- The catalogue of host contracts a program text may select: number `0` is the generic contract, and no
     other number selects one, so a program that names another is refused (`Goal.GabbroGoal`). -/
