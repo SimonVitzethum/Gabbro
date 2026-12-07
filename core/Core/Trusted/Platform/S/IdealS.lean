@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.S.Relational
+public import Core.Trusted.Platform.S.Live
 
 /-
   Machine S read as an implementation of the ideal run: which steps another thread or the outside can see,
@@ -35,7 +35,7 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
       | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
       | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
       | _ => false
-    | some (.fault ..) | some (.glitch ..) | some (.spec ..) => false
+    | some (.fault ..) | some (.glitch ..) | some (.spec ..) | some (.sampled ..) => false
     | some _ => true
     | none => false
   error l := match l with
