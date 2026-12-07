@@ -73,6 +73,15 @@ def Execution.ReadableLoc (x : Execution) (outside conf : Ctx → Bool) (clearan
     (conf d = false ∨ ∃ h' j a size owner label kind purpose, x.Holds d h' j ∧
       x.Created a h'.base size h'.gen owner label kind purpose ∧ h'.base ≤ l ∧ l < h'.base + size)
 
+/-- The observer at level `ℓ` can read the location `l` at event `i`: one of its parties is unconfined, or holds at
+    `i` a handle to a cell whose extent contains `l` (a mapping not taken back: a party keeps reading memory it
+    was given after another context freed the cell and the address was used again). -/
+def Execution.ReadableLocAt (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat)
+    (i l : Nat) : Prop :=
+  ∃ d, Observer outside clearance ℓ d ∧
+    (conf d = false ∨ ∃ h' a size owner label kind purpose, x.Holds d h' i ∧
+      x.Created a h'.base size h'.gen owner label kind purpose ∧ h'.base ≤ l ∧ l < h'.base + size)
+
 /-- The cell of the handle `h` has a label above `ℓ`. -/
 def Execution.CellAbove (x : Execution) (h : Handle) (ℓ : Nat) : Prop :=
   ∀ lb, x.CellLabel h lb → ¬ Flows lb ℓ
@@ -88,14 +97,15 @@ noncomputable def Execution.timeAt (x : Execution) (isolated : Nat → Bool) (i 
 open Classical in
 /-- What the observer at level `ℓ` sees of an event, under the declared releases `release`. -/
 noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
-    (release : Ctx → Nat → Bool) (ℓ : Nat) : Option Ev → Option Obs
+    (release : Ctx → Nat → Bool) (ℓ i : Nat) : Option Ev → Option Obs
   | some (.send c m ch rel _) =>
     if outside c = false ∧ Flows ch ℓ then
       some (.sent c ch m.qid (if rel = true ∧ release c ch = true then 0 else m.payload))
     else none
   | some (.ask c q) => if outside c = false then some (.asked c q) else none
   | some (.access h e _ _) =>
-    if outside e.ctx = false ∧ e.kind.writes = true ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then
+    if outside e.ctx = false ∧ e.kind.writes = true ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
+        x.ReadableLocAt outside conf clearance ℓ i e.loc) then
       some (.wrote e.ctx e.loc e.value)
     else none
   | some (.alloc c base size gen _ _ _ _ _ _) =>
@@ -154,7 +164,7 @@ noncomputable def Execution.viewOf (x : Execution) (outside : Ctx → Bool) (lev
 noncomputable def Execution.lowOutputs (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated : Nat → Bool) (ℓ : Nat) : List (Obs × Nat) :=
   (List.range x.size).filterMap fun i =>
-    ((x.obsOf outside conf clearance release ℓ (x.event i)).orElse fun _ => x.viewOf outside level ℓ i).map
+    ((x.obsOf outside conf clearance release ℓ i (x.event i)).orElse fun _ => x.viewOf outside level ℓ i).map
       fun o => (o, x.timeAt isolated i)
 
 /-- The inputs at level `ℓ` with their times, in the order of the events: a matching run must let them

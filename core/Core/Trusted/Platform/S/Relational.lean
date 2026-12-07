@@ -32,7 +32,7 @@ def SEv.thread : SEv → Option Nat
 /-- The runs of an image from its start under `os` and `hw`, along which the operating system maps fresh
     memory (`FreshMaps`) and the outside writes only what it was given (`OutsideKeeps`). -/
 def Runs (img : SImage) (os : Os) (hw : SHw) (tr : STrace) : Prop :=
-  (∃ s, SRun img os hw SState.start tr s) ∧ FreshMaps img.io img.decl.durable tr ∧ OutsideKeeps tr img
+  (∃ s, SRun img os hw (SState.start os) tr s) ∧ FreshMaps img.io img.decl.durable tr ∧ OutsideKeeps tr img
 
 section
 variable (img : SImage)
@@ -315,7 +315,7 @@ def prefixOf (st : Nat → SState) (lb : Nat → SEv) (n : Nat) : STrace := (Lis
 /-- An infinite run of the image from its start, along which the host keeps its contract (fresh mappings,
     outside writes only through open windows). -/
 def InfRun (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
-  st 0 = SState.start ∧ (∀ n, SStep img.code os hw (st n) (lb n) (st (n + 1))) ∧
+  st 0 = (SState.start os) ∧ (∀ n, SStep img.code os hw (st n) (lb n) (st (n + 1))) ∧
   ∀ n, FreshMaps img.io img.decl.durable (prefixOf st lb n) ∧ OutsideKeeps (prefixOf st lb n) img
 
 /-- Thread `k` can take a step in the state. -/
@@ -404,7 +404,7 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
     share of `sh` that has not exited advances, or waits for the outside, within `sh * b` steps, unless the
     machine crashes first. -/
 def SharesKept (os : Os) (hw : SHw) : Prop :=
-  (∀ tr s k t d sh, SRun img os hw SState.start tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
+  (∀ tr s k t d sh, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
     img.decl.share d = some sh → DomainAt tr img k tr.length d →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧ tr'.length ≤ sh ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
@@ -420,7 +420,7 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
     with the host keeping its contract, to a step that advances it, as A's and B's `Continues`: a thread that only spins,
     on a window or anything else, never continues. -/
 def Continues (os : Os) (hw : SHw) : Prop :=
-  ∀ tr s k t, SRun img os hw SState.start tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
+  ∀ tr s k t, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
@@ -464,9 +464,9 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     ends where no thread is inside a unit shows the visible steps of an ideal run built from S, which takes
     the same faults, each no later (one may strike inside a unit). -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
-  ∀ tr s, SRun img os hw SState.start tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →
+  ∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →
     (∀ c, IdealRun.Done (implS img os hw) c s) →
-    ∃ t' obs, IdealRun.IRun (implS img os hw) SState.start obs t' ∧
+    ∃ t' obs, IdealRun.IRun (implS img os hw) (SState.start os) obs t' ∧
       IdealRun.Hoist (implS img os hw) obs ((tr.map fun p => some p.2).filter (implS img os hw).shown)
 
 end Gabbro.Core.S

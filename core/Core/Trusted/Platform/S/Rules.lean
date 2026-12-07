@@ -79,7 +79,7 @@ def Rules.image (R : Rules) (p : String) (d : SDecl) (io : SysIO) : SImage where
     system calls the contract classifies and masks its declared faults. -/
 def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
   ∀ os, OsOk c os →
-    (∀ tr s, SRun img os hw SState.start tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →
+    (∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →
       Guarantees tr img ∧ Guarantees2 tr img) ∧
     (∀ ℓ, Secure img os hw ℓ false ∧ Secure img os hw ℓ true ∧ ProbSecure img os hw ℓ) ∧
     ProbGuaranteesS img os hw ∧ Deterministic img os hw ∧ SeqConsistent img os hw ∧ Portable img os hw ∧

@@ -188,7 +188,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     write (as in B); an unconfined party (a bus master
     without an IOMMU) writes any word of any cell, which breaks memory safety (`MemorySafe`), so only programs
     whose rows confine every outside party can be accepted. An outside party (the host, a device) may also provide
-    memory: it allocates a fresh data cell (no key, never executable) outside the durable region the text declares (the durable contents belong
+    memory: it allocates a fresh data cell (no key, never executable, of the label the party may receive) outside the durable region the text declares (the durable contents belong
     to the program alone) and grants it to a context of the program or shares it with one (a
     region the host maps, a window of device registers). Memory once provided stays: a host or device that
     takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host
@@ -197,14 +197,14 @@ def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s :
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
   | .access c cap ev a dur => decl.outside c = true ∧
       (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧ ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
-        cap.loc ≤ ev.loc ∧ ev.loc < cap.loc + cell.size ∧ cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) ∧
-        cell.exec = false) ∧
+        cap.loc ≤ ev.loc ∧ ev.loc < cap.loc + cell.size ∧ cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)) ∧
       ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64
   | .crash => crashes = true
-  | .fault _ _ => faults = true
+  | .fault _ v => faults = true ∧ v < 2 ^ 64
   | .writeBack _ => crashes = true
-  | .alloc c base size _ kind _ dur layout exec => decl.outside c = true ∧ dur = 0 ∧ kind = .data ∧ exec = false ∧
+  | .alloc c base size label kind _ dur layout exec => decl.outside c = true ∧ dur = 0 ∧ kind = .data ∧
+      exec = false ∧ label = decl.clearance c ∧
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧

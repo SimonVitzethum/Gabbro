@@ -183,6 +183,11 @@ def allocBaseB : Ev → Option Nat
   | .alloc _ base .. => some base
   | _ => none
 
+/-- The generation of the allocation an event makes. -/
+def allocGenB : Ev → Option Nat
+  | .alloc _ _ _ gen .. => some gen
+  | _ => none
+
 /-- The write a read event reads from, if it is a read. -/
 def readFromB : Ev → Option (Option Nat)
   | .access _ e _ _ => if e.kind = .write then none else some e.rf
@@ -197,12 +202,14 @@ def glitchOfB : Ev → Option (Ctx × Nat × Nat × Handle)
   | _ => none
 
 /-- Two events an adversary adds are the same at level `ℓ`, as A's `PickMatch`: an event of the program is the
-    choice of its context (of the base when both allocate, of the write read when both read), never of what
+    choice of its context (of the base and generation when both allocate, of the write read when both read),
+    never of what
     the program does there; a fault of a register the choice of the register and its contents, not of the
     address it strikes at; every other event as `pickB` shows it. -/
 def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : Prop :=
   a.bind (progCtx decl) = b.bind (progCtx decl) ∧
     (∀ p q, a.bind allocBaseB = some p → b.bind allocBaseB = some q → p = q) ∧
+    (∀ p q, a.bind allocGenB = some p → b.bind allocGenB = some q → p = q) ∧
     (∀ p q, a.bind readFromB = some p → b.bind readFromB = some q → p = q) ∧
     a.bind glitchOfB = b.bind glitchOfB ∧
     (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x'))

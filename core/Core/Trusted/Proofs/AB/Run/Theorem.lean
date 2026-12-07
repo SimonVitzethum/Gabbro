@@ -73,7 +73,7 @@ theorem reading_faults {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     rw [hr] at ho
     rcases ho with ⟨_, _, _, _, _, _, hnf⟩ | ho | ⟨hTk, _⟩
     · exact absurd rfl (hnf l' v')
-    · exact ho
+    · exact ho.1
     · cases hTk
   | _ => rw [hr] at he; cases he
 
@@ -209,7 +209,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst ha
         subst hdur
         refine ⟨_, _, hep, hkind, horder, hlab, fun hconfc => ?_⟩
-        obtain ⟨hheld, hwr, cellU, hcellU, hgenU, hlo, hhi, hlay, hexec⟩ := hconf hconfc
+        obtain ⟨hheld, hwr, cellU, hcellU, hgenU, hlo, hhi, hlay⟩ := hconf hconfc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) o cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
@@ -217,14 +217,12 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         obtain ⟨a, c', du, _, he⟩ :=
           cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
         refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec, cellU.purpose, du,
-          cellU.layout, ?_, hlo, hhi, hlay, ?_⟩
-        · show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
-            some (.alloc c' cap.loc cellU.size cap.gen cellU.owner cellU.label (toCellKind cellU.kind cellU.exec)
-              cellU.purpose du cellU.layout)
-          rw [hgenU]
-          exact he
-        · rw [hexec]
-          cases cellU.kind <;> exact fun h => CellKind.noConfusion h
+          cellU.layout, ?_, hlo, hhi, hlay⟩
+        show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
+          some (.alloc c' cap.loc cellU.size cap.gen cellU.owner cellU.label (toCellKind cellU.kind cellU.exec)
+            cellU.purpose du cellU.layout)
+        rw [hgenU]
+        exact he
       | crash =>
         rw [hr] at hep
         exact Or.inr (Or.inr (Or.inl hep))
@@ -235,7 +233,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         cases h2
       | alloc c' base size label kind purpose dur layout exec =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hdur, hkind, hexec, hdr, _⟩ := ho
+        obtain ⟨_, hdur, hkind, hexec, _, hdr, _⟩ := ho
         subst hdur hkind hexec
         have hcc : c' = c := hctx
         subst hcc

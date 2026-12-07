@@ -63,8 +63,8 @@ public import Core.Trusted.Platform.Devices
                                    from 8 * B); the program creates its one cell there again in every start,
                                    which keeps its contents
     declare label Q N              answers to question Q carry the label N (undeclared: zero)
-    declare switch D E             a context may go from domain D to domain E, by a switch or by spawning a
-                                   context there (undeclared: only within one domain)
+    declare switch D E             a context may switch from domain D to domain E (undeclared: only within
+                                   one domain); a spawned context starts in the domain declared for it
     declare entry C L              the code of context C begins with the text from line L (counted from 0);
                                    on S its threads are the ones started at the code the rules produce
                                    for that line (context 0 begins at the start of the code)

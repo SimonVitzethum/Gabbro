@@ -39,19 +39,19 @@ theorem interruptController_protocol (n : Nat) :
     (interruptControllerProgram n)[21]? = some (.store 1 0 3 .na 0 1 none) ∧ (interruptControllerProgram n)[22]? = some (.store 1 1 1 .rel 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The timer reads the clock only with a deadline set (read with acquire order), and only when the clock is not
-    below the deadline clears the deadline and then raises its line, with a release store of one into the
-    word of its line. -/
+/-- The timer takes a deadline only atomically from its mailbox (swap with zero, acquire and release) and never
+    writes the mailbox otherwise; it reads the clock only with a deadline in force, and raises its line, with a
+    release store of one into the word of its line, only when the clock is not below that deadline, right after
+    disarming. -/
 theorem timer_protocol (bit : Nat) :
-    (timerProgram bit)[5]? = some (.load 2 0 0 .acq 0 1) ∧ (timerProgram bit)[6]? = some (.branch 2 8) ∧
-    entersOnlyFrom (timerProgram bit) 6 6 [5] = true ∧ entersOnlyFrom (timerProgram bit) 8 13 [6] = true ∧
-    onlyAt (timerProgram bit) (sameKind (.clock 0)) [8] = true ∧
-    (timerProgram bit)[9]? = some (.arith .lt 4 3 2) ∧ (timerProgram bit)[10]? = some (.branch 4 5) ∧
-    entersOnlyFrom (timerProgram bit) 9 10 [8] = true ∧ entersOnlyFrom (timerProgram bit) 11 13 [10] = true ∧
-    (timerProgram bit)[11]? = some (.store 0 0 0 .rel 0 1 none) ∧
-    (timerProgram bit)[12]? = some (.store 1 7 1 .rel 0 1 none) ∧
-    entersOnlyFrom (timerProgram bit) 12 12 [11] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (timerProgram bit)[6]? = some (.swap 6 0 0 0 .acqRel 0 1) ∧
+    onlyAt (timerProgram bit) (sameKind (.store 0 0 0 .na 0 1 none)) [16] = true ∧
+    (timerProgram bit)[9]? = some (.arith .add 2 6 0) ∧ entersOnlyFrom (timerProgram bit) 9 9 [7] = true ∧
+    onlyAt (timerProgram bit) (sameKind (.clock 0)) [12] = true ∧
+    (timerProgram bit)[13]? = some (.arith .lt 4 3 2) ∧ (timerProgram bit)[14]? = some (.branch 4 6) ∧
+    entersOnlyFrom (timerProgram bit) 15 17 [14] = true ∧
+    (timerProgram bit)[16]? = some (.store 1 7 1 .rel 0 1 none) ∧ entersOnlyFrom (timerProgram bit) 16 16 [15] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The power controller starts a core only on a request it read nonzero with acquire order, and clears the
     request only after the start. -/

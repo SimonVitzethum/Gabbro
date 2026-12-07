@@ -96,8 +96,10 @@ theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedB (probDecl 
     (hr' : ReachedB (probDecl []) (fun _ => 0) (advB w) h') :
     PickMatchB (probDecl []) 0 (advB v h) (advB w h') (newEvent (fun _ => 0) h (advB v h))
       (newEvent (fun _ => 0) h' (advB w h')) := by
-  refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr']⟩
+  refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, fun p q hp => ?_, ?_,
+    fun _ _ => by rw [advB_pick v hr, advB_pick w hr']⟩
   · rw [advB_new v hr, advB_new w hr']; rfl
+  · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr, advB_new w hr']; rfl
