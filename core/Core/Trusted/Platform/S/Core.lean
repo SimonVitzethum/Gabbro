@@ -218,6 +218,8 @@ structure SHw where
   /-- With `some n`, a store buffer holds at most `n + 1` stores; every x86-64 processor holds at least one,
       and they differ in how many more. -/
   bufLimit : Option Nat
+  /-- A fault of the processor sets a general register (`SEv.glitch`); as on A and B, the instruction pointer,
+      the flags and the fetched code keep their values (the assumption `Ref.Hw.cpuFaults` names). -/
   cpuFaults : Bool
   /-- The function the `hash` instruction computes: one function of its two operands. -/
   hash : Nat → Nat → Nat
