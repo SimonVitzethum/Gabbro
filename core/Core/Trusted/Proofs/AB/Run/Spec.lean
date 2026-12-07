@@ -202,16 +202,17 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     (htl : (readX dom dR run).timelineBefore τ = tl)
     (hF : ∀ k c' d, k < τ → (readX dom dR run).event k = some (.tick c' d) →
       (readX dom dR run).DomainAt c' k (tickDom dom dR run k)) :
-    ∀ {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat},
-      Transient code hw ((State.empty dom dR).after (run.take τ)) c tl fw n l w w' →
+    ∀ {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {sc : List TChoice},
+      Transient code hw ((State.empty dom dR).after (run.take τ)) c tl fw n l w w' sc →
       ∀ t, CtlRel (readRun (State.empty dom dR) [] run) c τ l t → TransientB (readX dom dR run) code hw c τ fw n t w w' := by
-  intro fw n l w w' htr
+  intro fw n l w w' sc htr
   have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
   have hev := evsFrom_mine (c := c) hτs he hctx hhw
   have E := emitCtx_of hR hτl he hctx hhw hst
   induction htr with
   | stop => exact fun _ _ => TransientB.done
-  | @stale fw n l w w' r k off order ty width v lb f c' a' hins hsb hmem _ ih =>
+  | @stale fw n l w w' r k off order ty width v lb f c' a' sc i hins hsb hmem' _ ih =>
+    have hmem := List.mem_of_getElem? hmem'
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     obtain ⟨j, hj, hown, hval, hnc, hnf⟩ := bypass_since (dR := dR) dom run τ (Nat.le_of_lt hτl) _ hmem
@@ -238,13 +239,14 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       have h1 := ih _ hrel'
       rw [touchOf_rel hrel hrel' _] at h1
       exact h1
-  | @redirect fw n l w w' pc' hfc _ ih =>
+  | @redirect fw n l w w' sc pc' hfc _ ih =>
     intro t hrel
     refine TransientB.redirect pc' (fun h => ?_) (ih _ (hrel.jump pc'))
     rcases hfc h with ⟨r, tg, hins, htg⟩ | ⟨tg, hins, htg⟩
     · exact Or.inl ⟨r, tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
     · exact Or.inr ⟨tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
-  | @forward fw n l w w' r k off order ty width v lb a' hins hfw haddr _ ih =>
+  | @forward fw n l w w' r k off order ty width v lb a' sc i hins hfw' haddr _ ih =>
+    have hfw := List.mem_of_getElem? hfw'
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     have hloc : l.addr k off = (t.cap k).base + t.reg off := by
@@ -256,7 +258,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     have h1 := ih _ hrel'
     rw [touchOf_rel hrel hrel' _] at h1
     exact h1
-  | @step fw n l l' w w' d i r hins htrans hx hconf hclk _ ih =>
+  | @step fw n l l' w w' d i r sc hins htrans hx hconf hclk _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins
     cases r with

@@ -411,7 +411,7 @@ def Step.untimed : Step → Step
 /-- An event of a code run without durations and clock values. -/
 def CEv.untimed : CEv → CEv
   | .act c r v _ _ _ => .act c (r.map Step.untimed) v 0 0 0
-  | .spec c pc n _ _ => .spec c pc n 0 0
+  | .spec c pc n _ _ sc => .spec c pc n 0 0 sc
   | e => e
 
 /-- A step of a context in `u` reads what steps of others write, or others read what it writes: a take or a
