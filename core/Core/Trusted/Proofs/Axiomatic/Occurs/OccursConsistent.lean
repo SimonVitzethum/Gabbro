@@ -282,7 +282,8 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     have hD1 : occursX.Created 1 100 1 0 0 0 .data 0 := ⟨0, 0, _, rfl⟩
     refine ⟨?_, ?_⟩
     · exact ⟨9, 1, 0, 0, 5, hC9w⟩
-    · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15⟩
+    · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15, by decide, occursH0, holdsH0wrap,
+        rfl, rfl, rfl⟩
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
   refine ⟨fun i c d' _ d _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ d _ w h e a dur hw hwr _ _ _ _ => ?_⟩

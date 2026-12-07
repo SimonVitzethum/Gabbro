@@ -177,6 +177,13 @@ theorem holdsH0persist : occursX.Holds 0 occursH0 12 := by
   · intro l hsl _ hlos
     exact absurd hlos (noLosesH0 l (Nat.lt_of_le_of_lt (Nat.zero_le _) (occursHbForward _ _ hsl)))
 
+theorem holdsH0wrap : occursX.Holds 0 occursH0 15 := by
+  refine ⟨1, ?_, ?_, ?_⟩
+  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+  · exact Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩
+  · intro l hsl _ hlos
+    exact absurd hlos (noLosesH0 l (Nat.lt_of_le_of_lt (Nat.zero_le _) (occursHbForward _ _ hsl)))
+
 theorem holdsHeErase : occursX.Holds 0 occursHe 13 := by
   refine ⟨6, ?_, ?_, ?_⟩
   · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩

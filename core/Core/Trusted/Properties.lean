@@ -62,7 +62,7 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
 /-- Memory safety: every access is inside the extent of a live allocation, through a held handle of its
     generation (with a write right for a write); a new allocation overlaps only freed cells (a live or quarantined cell is never reused). Persist and protect
     also need a usable handle, a free and an erase one with the write right, a cryptographic operation a usable
-    handle of its key and of the cell its nonce lies in, a wrap a writable handle of a live cell that is not
+    handle of its key and of its nonce cell, a wrap a writable handle of a live cell that is not
     executable to wrap into, and a comparison needs two live cells. Handles come only from `alloc` and
     `grant`, so no address is made from a number. Executable memory holds code only (it is of kind data) and is
     never written; A runs only the instructions of its code, never memory, so no written data is executed. -/
@@ -78,8 +78,7 @@ def memorySafeAt (s : State) : Step → Prop
         (ev.kind.writes = true → cell.exec = false)
   | .free c via .. => Usable s c via ∧ via.write = true
   | .quarantine c via => Usable s c via
-  | .crypto c key nonce .. => Usable s c key ∧ ∀ n, nonce = some n → ∃ ncap, Usable s c ncap ∧ ∃ cell,
-      s.cells ncap.loc = some cell ∧ ncap.loc ≤ n ∧ n < ncap.loc + cell.size
+  | .crypto c key nonce .. => Usable s c key ∧ ∀ n, nonce = some n → ∃ ncap, Usable s c ncap ∧ ncap.loc = n
   | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ 0 < cell.size ∧
       cell.exec = false ∧ ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
   | .erase c via => Usable s c via ∧ via.write = true
