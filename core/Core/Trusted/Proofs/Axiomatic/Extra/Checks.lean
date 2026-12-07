@@ -152,9 +152,13 @@ def allocFits (h : Handle) (ev : Event) : Ev → Bool
 /-- Every access goes to a slot an allocation of its cell declares with its type and width. -/
 def typedOk (evs : List Ev) : Bool := evs.all fun e => match e with
   | .access h ev _ _ => evs.any (allocFits h ev)
+  | .free _ h _ => h.write
+  | .erase _ h => h.write
   | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
+  refine ⟨?_, fun i c hh d he => List.all_eq_true.mp h _ (mem_of_event he),
+    fun i c hh he => List.all_eq_true.mp h _ (mem_of_event he)⟩
   intro i hh e a d he
   have hc : evs.any (allocFits hh e) = true := List.all_eq_true.mp h _ (mem_of_event he)
   obtain ⟨f, hf, hfit⟩ := List.any_eq_true.mp hc
