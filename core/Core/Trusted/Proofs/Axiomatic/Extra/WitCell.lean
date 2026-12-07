@@ -25,7 +25,7 @@ theorem extraMem : ∀ j, j < 16 → j + 20 ≠ 20 → (bExtraList (xCell 0 0 (f
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
-    | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl | exact crashScoped_noCrash rfl
+    | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepMem : (∀ j, j < bLegCount → j ≠ 20 → (bFullList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD j True) ∧
@@ -57,7 +57,7 @@ theorem extraLabel : ∀ j, j < 16 → j + 20 ≠ 21 → (bExtraList (xCell 0 1 
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
-    | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl | exact crashScoped_noCrash rfl
+    | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepLabel : (∀ j, j < bLegCount → j ≠ 21 → (bFullList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD j True) ∧
@@ -77,7 +77,7 @@ theorem extraTyped : ∀ j, j < 16 → j + 20 ≠ 27 → (bExtraList (xCell 0 0 
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
-    | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl | exact crashScoped_noCrash rfl
+    | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepTyped : (∀ j, j < bLegCount → j ≠ 27 → (bFullList (xCell 0 0 (fun _ => none)) PTyped).getD j True) ∧

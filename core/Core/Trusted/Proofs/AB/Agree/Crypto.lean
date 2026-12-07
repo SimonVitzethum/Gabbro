@@ -291,8 +291,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
               rcases hr' with ⟨d', hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
             by_cases hkf : StepHb run i f
             · exact stepHb_read hR hkf
-            · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-                ⟨_, _, _, _, _, _, via, hr, hend, hb'.trans hncl, hgt, hkf⟩)))))))).elim
+            · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+                ⟨_, _, _, _, _, _, via, hr, hend, hb'.trans hncl, hgt, hkf⟩))))))))).elim
         refine ⟨?_, hHolds, fun j c' key'' nonce'' purpose' algo'' d' nf'' hne hej hkb hkg nl' hn'' => ?_⟩
         · obtain ⟨n', c'', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
           rw [hnk] at he'

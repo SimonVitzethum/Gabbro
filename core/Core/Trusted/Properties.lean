@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Decl
 
 /-
@@ -207,7 +208,8 @@ def Step.WritesMem : Step → Loc → Prop
     that happen-before does not order, so the access may see or leave half-erased data; or a word a comparison,
     a nonce or a wrap touches (`ReadsMem`, `WritesMem`) and an access or another such step that writes it,
     ordered by no happens-before; or a comparison of a cell, or the nonce of a cryptographic operation, and a
-    later end of that cell that does not happen after it. -/
+    later end of that cell that does not happen after it; or such a step and an erasure of the cell it touches,
+    ordered by no happens-before. -/
 def StepRace (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
@@ -226,7 +228,9 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
   (∃ c a b d e, run[i]? = some (.ctEq c a b d) ∧ (run[j]?).bind Step.capEnded = some e ∧
     ((e.loc = a.loc ∧ e.gen = a.gen) ∨ (e.loc = b.loc ∧ e.gen = b.gen)) ∧ i < j ∧ ¬ StepHb run i j) ∨
   (∃ c key n p al d e, run[i]? = some (.crypto c key (some n) p al d) ∧ (run[j]?).bind Step.capEnded = some e ∧
-    e.loc = n ∧ i < j ∧ ¬ StepHb run i j)
+    e.loc = n ∧ i < j ∧ ¬ StepHb run i j) ∨
+  (∃ ri l c' e, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧ run[j]? = some (.erase c' e) ∧ e.loc = l ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i)
 
 /-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release
     sequences, so it is stronger than race freedom in the C11 sense): locks, spawns, joins, questions, crashes,
@@ -249,16 +253,19 @@ def RaceFree (init : State) (steps : Run) : Prop :=
     (∀ k, w < k → k < z → steps[k]? ≠ some .crash) → StepHb steps w z
 
 /-- No cell reaches an outside party above its clearance: a handle granted or shared to an outside party names
-    a cell whose label the party may receive and that is no key (a key leaves only by `wrap`, whatever its
-    label); no outside party is started as a context of the program; and a handle granted to a context of the
-    program goes to one that runs (started and not ended), so no grant parks a cell with a context that never
+    a cell whose label the party may receive, that is no key (a key leaves only by `wrap`, whatever its
+    label) and that fills its pages (the party reaches whole pages, `OnPages`, so a cell beside it on a page
+    would be in its reach); no outside party is started as a context of the program; and a handle a context of
+    the program grants to a context of the program goes to one that runs (started and not ended), so no grant parks a cell with a context that never
     ends and thereby escapes leak freedom. -/
 def outsideClearAt (decl : Decl) (s : State) : Step → Prop
-  | .grant _ d cap _ => (decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
-      ∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
-      (decl.outside d = false → s.started d = true ∧ s.ended d = false)
+  | .grant c d cap _ => (decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
+      (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
+      ∀ cell, s.cells cap.loc = some cell → cap.loc % pageWords = 0 ∧ cell.size % pageWords = 0) ∧
+      (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
   | .share _ d cap => decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
-      ∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key
+      (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
+      ∀ cell, s.cells cap.loc = some cell → cap.loc % pageWords = 0 ∧ cell.size % pageWords = 0
   | .spawn _ c' _ => decl.outside c' = false
   | _ => True
 

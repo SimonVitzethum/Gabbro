@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Axiomatic.Execution
 
 /-
@@ -41,14 +42,16 @@ def Execution.CellLabel (x : Execution) (h : Handle) (lb : Nat) : Prop :=
 def StoresWithinLabel (x : Execution) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel h lb → Flows e.label lb
 
-/-- No cell reaches an outside party above its clearance through a grant or a share, and no key cell reaches
-    one at all (a key leaves only by wrap), as in A; and a grant to a context of the program goes to one that
-    runs: context `0` or one spawned before with no crash since, and not ended since its last crash. -/
+/-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches
+    one at all (a key leaves only by wrap), and every cell that reaches one fills its pages, as in A; and a
+    grant by a context of the program to a context of the program goes to one that runs: context `0` or one spawned before with no crash since, and not ended since its last crash. -/
 def OutsideCleared (x : Execution) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
   (∀ i c d h, ((∃ a, x.event i = some (.grant c d h a)) ∨ x.event i = some (.share c d h)) →
     outside d = true → (∀ lb, x.CellLabel h lb → Flows lb (clearance d)) ∧
-      ∀ a size owner l purpose, ¬ x.Created a h.base size h.gen owner l .key purpose) ∧
-  ∀ i c d h a, x.event i = some (.grant c d h a) → outside d = false →
+      (∀ a size owner l purpose, ¬ x.Created a h.base size h.gen owner l .key purpose) ∧
+      ∀ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose →
+        h.base % pageWords = 0 ∧ size % pageWords = 0) ∧
+  ∀ i c d h a, x.event i = some (.grant c d h a) → outside c = false → outside d = false →
     (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) ∧
     ∀ e, e < i → x.event e = some (.endCtx d) → ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash
 

@@ -18,15 +18,15 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ref.ni_not_runPrefixTiniAussage, 3259126151393176433),
   (`Gabbro.Core.Ref.ni_tiniAussage, 9824494726031187112),
   (`Gabbro.Core.Ref.prefix_take_min_eqAussage, 3353565354019291563),
-  (`Gabbro.Core.Ref.raceFree_c11Aussage, 1667256063635961325),
+  (`Gabbro.Core.Ref.raceFree_c11Aussage, 10787667223152021315),
   (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 2803125839893016611),
   (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 3432843849650193514),
-  (`Gabbro.Core.Goal.GabbroGoal, 12259346803810153237),
+  (`Gabbro.Core.Goal.GabbroGoal, 8390208862831017743),
   (`Gabbro.Core.IdealRun.IdealNonVacuous, 3537679169775311979),
   (`Gabbro.Core.Axiomatic.NonVacuousB, 2432130126327765940),
-  (`Gabbro.Core.Ref.RefNonEmptyStatement, 6499650556408846795),
-  (`Gabbro.Core.Ref.RefNonEmptyStatement2, 5383591516334644931),
-  (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 8868625755695286268),
+  (`Gabbro.Core.Ref.RefNonEmptyStatement, 16501425961785262357),
+  (`Gabbro.Core.Ref.RefNonEmptyStatement2, 1880354922647886421),
+  (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 6525818763274293745),
 ]
 
 end Gabbro.Core.Waechter

@@ -75,7 +75,8 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
       ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, hn1, hn2⟩ |
       ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, hn1, hn2⟩ |
       ⟨c', a, b, d, e, hi7, he, _, hij, hn⟩ |
-      ⟨c', key, n, p, al, d, e, hi8, he, _, hij, hn⟩
+      ⟨c', key, n, p, al, d, e, hi8, he, _, hij, hn⟩ |
+      ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, hn1, hn2⟩
     · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
       · exact hn1 (stepHb_of_oneCtx h hlt hi hj rfl rfl)
       · subst heq
@@ -114,6 +115,13 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
     · rcases some_of_bind_some he with ⟨b', hb'⟩
       rw [hb'] at he
       exact hn (stepHb_of_oneCtx h hij hi8 hb' rfl (ofHw_of_capEnded he))
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hri9 hj9 (ofHw_of_touchStep ht9) rfl)
+      · subst heq
+        rw [hri9] at hj9
+        cases hj9
+        rcases ht9 with ht | ht <;> cases ht
+      · exact hn2 (stepHb_of_oneCtx h hgt hj9 hri9 rfl (ofHw_of_touchStep ht9))
   · rcases some_of_bind_some he with ⟨b, hb⟩
     rw [hb] at he
     exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl

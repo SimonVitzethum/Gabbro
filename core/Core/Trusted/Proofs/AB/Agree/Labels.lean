@@ -58,6 +58,24 @@ theorem agree_storesWithinLabel {dom : Ctx → Domain} {run : Run} (hms : Memory
     exact hf
   | _ => cases hstep
 
+/-- A cell A records under a handle of its generation has the size B creates it with. -/
+theorem size_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
+    (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
+    {a size owner l : Nat} {k : CellKind} {purpose : Nat}
+    (hcr : (readX dom dR run).Created a via.loc size via.gen owner l k purpose) :
+    size = cell.size := by
+  obtain ⟨n, c', du, _, hev⟩ := cells_created_kind dom run τ hτ via.loc cell hcell
+  have hn : (readX dom dR run).event n = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
+      (toCellKind cell.kind cell.exec) cell.purpose du cell.layout) := by
+    rw [hgen]
+    exact hev
+  obtain ⟨c₁, d₁, y₁, ha⟩ := hcr
+  by_cases hna : a = n
+  · subst hna
+    rw [hn] at ha
+    exact (Ev.alloc.inj (Option.some.inj ha)).2.2.1.symm
+  · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
+
 /-- A cell A records under a handle of its generation is a key when B creates it as a key. -/
 theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {via : Cap} {cell : Cell}
     (hcell : ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell) (hgen : via.gen = cell.gen)
@@ -80,18 +98,19 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
     before with no crash since, and not ended since its last crash, as A requires. -/
 theorem agree_grantRuns {decl : Decl} {dom : Ctx → Domain} {run : Run}
     (hoc : Gabbro.Core.Ref.OutsideCleared decl (State.empty dom dR) run) :
-    ∀ i c d h a, (readX dom dR run).event i = some (.grant c d h a) → decl.outside d = false →
+    ∀ i c d h a, (readX dom dR run).event i = some (.grant c d h a) → decl.outside c = false →
+      decl.outside d = false →
       (d = 0 ∨ ∃ s c₀ dm, (readX dom dR run).event s = some (.spawn c₀ d dm) ∧ s < i ∧
         ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash) ∧
       ∀ e, e < i → (readX dom dR run).event e = some (.endCtx d) →
         ∃ k, e ≤ k ∧ k < i ∧ (readX dom dR run).event k = some .crash := by
-  intro i c d h a hev hout
+  intro i c d h a hev houtc hout
   obtain ⟨hk, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
   have ho := allSteps_at hoc hk
   generalize run[i] = r at hstep ho
   obtain ⟨cap, auth, hr, _⟩ := readStep_grant_inv hstep.symm
   subst hr
-  obtain ⟨hst, hend⟩ := ho.2 hout
+  obtain ⟨hst, hend⟩ := ho.2 houtc hout
   refine ⟨?_, fun e he hee => ?_⟩
   · by_cases hd0 : d = 0
     · exact Or.inl hd0
@@ -136,8 +155,11 @@ theorem agree_outsideCleared {decl : Decl} {dom : Ctx → Domain} {run : Run}
     rcases hform with ⟨a, ha⟩ | ha
     · cases ha
       obtain ⟨_, cell, hcell, _, hgen⟩ := hc
-      obtain ⟨hf, hkey⟩ := ho.1 hout
-      refine ⟨fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hcell hgen hcr)⟩
+      obtain ⟨hf, hkey, hpage⟩ := ho.1 hout
+      refine ⟨fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hcell hgen hcr),
+        fun a size owner l k purpose hcr => (by
+          rw [size_read (Nat.le_of_lt hk) hcell hgen hcr]
+          exact hpage cell hcell)⟩
       rw [hcell] at hf
       rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen lb hlb]
       exact hf
@@ -147,8 +169,11 @@ theorem agree_outsideCleared {decl : Decl} {dom : Ctx → Domain} {run : Run}
     · cases ha
     · cases ha
       obtain ⟨_, cell, hcell, _, hgen⟩ := hc
-      obtain ⟨hf, hkey⟩ := ho hout
-      refine ⟨fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hcell hgen hcr)⟩
+      obtain ⟨hf, hkey, hpage⟩ := ho hout
+      refine ⟨fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hcell hgen hcr),
+        fun a size owner l k purpose hcr => (by
+          rw [size_read (Nat.le_of_lt hk) hcell hgen hcr]
+          exact hpage cell hcell)⟩
       rw [hcell] at hf
       rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen lb hlb]
       exact hf
