@@ -118,8 +118,8 @@ def DomainAt (k i d : Nat) : Prop :=
     crash never becomes data of another kind, of another domain or of a lower label, as A and B keep the
     contents only then); and a mapping at an address the program chooses (`SysIO.fixed`) overlaps no earlier
     mapping of the same start (the operating system keeps the mappings it chooses apart, `FreshMaps`); a region
-    ends only by a thread that holds it with the right to write, while it is live (as A's free, quarantine and
-    revoke). -/
+    ends only by a thread that holds it, while it is live, and a free (which lets the memory be reused) needs the
+    right to write, as A's free, quarantine and revoke. -/
 def MemSafe : Prop :=
   (∀ c base size label s e k t, Allocates tr img c base size label → tr[c]? = some (s, e) → tr.thread c = some k →
     s.threads k = some t → ∀ x, base ≤ x → x < base + size →
@@ -147,7 +147,8 @@ def MemSafe : Prop :=
       base ≤ a ∧ a + len ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧ HoldsWith tr img k base i w) ∧
   (∀ i (s : SState) k a, tr[i]? = some (s, SEv.flush k a) → ∃ c base size label, Allocates tr img c base size label ∧
     base ≤ a ∧ a < base + size ∧ LiveAt tr img c i ∧ HoldsAt tr img k base i) ∧
-  ∀ f k b, tr.thread f = some k → EndsRegion tr img f b → HoldsWith tr img k b f true ∧
+  ∀ f k b, tr.thread f = some k → EndsRegion tr img f b → HoldsAt tr img k b f ∧
+    (tr.op img f = some (.finishRegion b true) → HoldsWith tr img k b f true) ∧
     ∃ c s l, Allocates tr img c b s l ∧ LiveAt tr img c f
 
 /-- Disjoint regions on S: every region has a size of whole words above zero (so its base names it alone), and two
@@ -188,15 +189,17 @@ def LockExclusive : Prop :=
 /-- Confinement on S: a give passes a live region the giving thread holds, the right to write only when it holds
     that right itself (rights only shrink, as A's `RightsOnlyShrink` and B's `RightsShrink`); a region given to
     an outside party or a device carries a label within the party's (`SDecl.partyLabel`), and the give is the
-    host's grant of exactly that region with that right; every grant the host sees is such a give; and no region
-    ends while a window onto it is open. -/
+    host's grant of exactly that region with that right, and the region fills whole pages of 4 KiB (the host maps
+    whole pages, `WindowOpen`, so no other data shares a page the party reaches, as in A and B); every grant the
+    host sees is such a give; and no region ends while a window onto it is open. -/
 def Confined : Prop :=
   (∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
     HoldsWith tr img k base i w ∧ (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
     (img.decl.outside to = true ∨ img.decl.device to = true → (∀ c s l, Allocates tr img c base s l →
       LiveAt tr img c i → LFlows l (img.decl.partyLabel to)) ∧
       ∃ s n args r ps c size l, tr[i]? = some (s, SEv.call k n args r ps) ∧
-        img.io.grants n args = some (to, base, size, w) ∧ Allocates tr img c base size l ∧ LiveAt tr img c i)) ∧
+        img.io.grants n args = some (to, base, size, w) ∧ Allocates tr img c base size l ∧ LiveAt tr img c i ∧
+        base % 4096 = 0 ∧ size % 4096 = 0)) ∧
   (∀ i s k n args r ps to base size w, tr[i]? = some (s, SEv.call k n args r ps) →
     img.io.grants n args = some (to, base, size, w) → ∃ keep, tr.op img i = some (.give to base keep w)) ∧
   ∀ f base party, EndsRegion tr img f base → ¬ WindowOpen tr img party base f false

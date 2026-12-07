@@ -264,7 +264,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         subst hnl hv
         obtain ⟨⟨ncell, hnc, hnk, hpos⟩, hnotseen⟩ := hnon nl0 rfl
         have hHolds : ∃ hn, (readX dom dR run).Holds c hn i ∧ hn.base = nl0 ∧
-            (readX dom dR run).LiveAt i hn.base hn.gen := by
+            (readX dom dR run).LiveAt i hn.base hn.gen ∧
+            ∃ n size owner label p, (readX dom dR run).Created n nl0 size hn.gen owner label .nonce p := by
           have hms := allSteps_at hR.guar.memorySafe hil
           rw [List.getElem?_eq_getElem hil] at hr
           rw [Option.some.inj hr] at hms
@@ -274,7 +275,16 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             (notEnded_of_use hR hr (rfl : (Step.crypto c key' (some nl0) _ _ _).capUsed = some key'))
           have hholds := holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hr) (Or.inl ⟨rfl, rfl⟩)
             (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
-          refine ⟨toHandle ncap, hholds, hncl, ?_⟩
+          have hcrN : ∃ n size owner label p,
+              (readX dom dR run).Created n nl0 size (toHandle ncap).gen owner label .nonce p := by
+            obtain ⟨_, cell, hcell, _, hgen⟩ := hncU
+            rw [hncl, hnc] at hcell
+            cases hcell
+            obtain ⟨n', c'', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
+            rw [hnk] at he'
+            exact ⟨n', ncell.size, ncell.owner, ncell.label, ncell.purpose,
+              ⟨c'', du', ncell.layout, by rw [show (toHandle ncap).gen = ncell.gen from hgen]; exact he'⟩⟩
+          refine ⟨toHandle ncap, hholds, hncl, ?_, hcrN⟩
           obtain ⟨a0, size, o, lb, kd, p0, hcr, hb0⟩ := created_hb_holds hR hholds
           obtain ⟨_, cell, hcell, hlive, hgen⟩ := hncU
           have hcr' := hcr
@@ -293,11 +303,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             · exact stepHb_read hR hkf
             · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                 ⟨_, _, _, _, _, _, via, hr, hend, hb'.trans hncl, hgt, hkf⟩))))))))).elim
-        refine ⟨?_, hHolds, fun j c' key'' nonce'' purpose' algo'' d' nf'' hne hej hkb hkg nl' hn'' => ?_⟩
-        · obtain ⟨n', c'', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
-          rw [hnk] at he'
-          exact ⟨n', ncell.size, ncell.owner, ncell.label, ncell.purpose, nl0, ncell.gen, ⟨c'', du', ncell.layout, he'⟩,
-            Nat.le_refl _, Nat.lt_add_of_pos_right hpos⟩
+        refine ⟨hHolds, fun j c' key'' nonce'' purpose' algo'' d' nf'' hne hej hkb hkg nl' hn'' => ?_⟩
         · obtain ⟨K, NJ, AJ, hrj, hK, hNJ, _⟩ := run_crypto_of hej
           have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hrj).1
           have hKl : K.loc = key'.loc := by

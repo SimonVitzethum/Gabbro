@@ -169,6 +169,26 @@ theorem mayReach_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
       some (Ev.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout)
     rw [hgen]
 
+/-- What a step's reading reads from lies among the events before it. -/
+theorem readStep_from_lt {s : State} {pre : List Ev} {r : Step} {w : Nat} (h : (readStep s pre r).ReadsFrom w) :
+    w < pre.length := by
+  cases r with
+  | access c via ev a d =>
+    have h' : (if ev.kind = .write then none else visibleUpdate s.durRegion pre ev.loc) = some w := h
+    split at h'
+    · cases h'
+    · exact visibleUpdate_lt h'
+  | ctEq c a b d =>
+    rcases (h : visibleUpdate s.durRegion pre a.loc = some w ∨ visibleUpdate s.durRegion pre b.loc = some w) with
+      h' | h'
+    · exact visibleUpdate_lt h'
+    · exact visibleUpdate_lt h'
+  | crypto c key nonce p al d =>
+    cases nonce with
+    | none => cases (h : (none : Option Nat) = some w)
+    | some n => exact visibleUpdate_lt (h : visibleUpdate s.durRegion pre n = some w)
+  | _ => cases h
+
 /-- A transient run of context `c` of A at step `τ`, whose transient step is the event `e₀` of `c`, is a
     transient run of B there from an agreeing control. -/
 theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
@@ -235,7 +255,9 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
         exact h1
       · obtain ⟨t', hem, hrel'⟩ := sim_emitT (fun _ => d) hx rfl hstop hrel E he hctx hhw htl
           (fun v hv hiso => hclk v (by rw [hv]) hiso) hF (elapsed_read dom run τ (Nat.le_of_lt hτl) _)
-        refine TransientB.emit (fun _ => d) l'.lab hins' htrans hem (fun hsc h ev a d' heq => ?_) ?_
+        refine TransientB.emit (fun _ => d) l'.lab hins' htrans hem
+          (fun w hw => by have hl := readStep_from_lt hw; rw [E.hlen] at hl; exact hl)
+          (fun hsc h ev a d' heq => ?_) ?_
         · cases st with
           | access c' via ev' a' d'' =>
             have hms := hconf hsc _ rfl rfl
