@@ -20,40 +20,47 @@ namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
 
-/-- The serial device sends only after it read the send flag (word 1) nonzero with acquire order, clears
-    the flag only after the send, and announces a received byte (word 3, release) only after it stored the
-    byte (word 2); it asks the line only on the receive path, and reads the byte only after the line answered. -/
+/-- The serial device sends only after it read the send flag (word 1) nonzero with acquire order and clears the
+    flag only after the send; it asks the line only when no question is outstanding, reads a received byte only
+    after the line answered and the driver cleared the receive flag (word 3, read with acquire order), and
+    announces the byte (word 3, release) only after it stored it (word 2). -/
 theorem uart_protocol (q st : Nat) :
-    (uartProgram q st)[7]? = some (.load 4 0 1 .acq 0 1) ∧ entersOnlyFrom (uartProgram q st) 8 8 [7] = true ∧
-    (uartProgram q st)[8]? = some (.branch 4 19) ∧ entersOnlyFrom (uartProgram q st) 19 22 [8] = true ∧
-    onlyAt (uartProgram q st) (sameKind (.send 0 0 0 0 false none)) [20] = true ∧
-    (uartProgram q st)[21]? = some (.store 0 1 0 .rel 0 1 none) ∧
-    entersOnlyFrom (uartProgram q st) 21 21 [20] = true ∧
-    onlyAt (uartProgram q st) (sameKind (.ask 0)) [9] = true ∧ entersOnlyFrom (uartProgram q st) 9 18 [8] = true ∧
-    (uartProgram q st)[11]? = some (.msgPresent 13 0) ∧ (uartProgram q st)[12]? = some (.branch 13 14) ∧
-    (uartProgram q st)[14]? = some (.msgPayload 5 0) ∧ entersOnlyFrom (uartProgram q st) 14 14 [12] = true ∧
-    (uartProgram q st)[15]? = some (.store 0 2 5 .na 0 1 none) ∧
-    (uartProgram q st)[16]? = some (.store 0 3 1 .rel 0 1 none) ∧
-    entersOnlyFrom (uartProgram q st) 16 16 [15] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (uartProgram q st)[8]? = some (.load 4 0 1 .acq 0 1) ∧ entersOnlyFrom (uartProgram q st) 9 9 [8] = true ∧
+    (uartProgram q st)[9]? = some (.branch 4 25) ∧ entersOnlyFrom (uartProgram q st) 25 28 [9] = true ∧
+    onlyAt (uartProgram q st) (sameKind (.send 0 0 0 0 false none)) [26] = true ∧
+    (uartProgram q st)[27]? = some (.store 0 1 0 .rel 0 1 none) ∧
+    entersOnlyFrom (uartProgram q st) 27 27 [26] = true ∧
+    (uartProgram q st)[10]? = some (.branch 14 13) ∧
+    onlyAt (uartProgram q st) (sameKind (.ask 0)) [11] = true ∧ entersOnlyFrom (uartProgram q st) 11 11 [10] = true ∧
+    (uartProgram q st)[14]? = some (.msgPresent 13 0) ∧ (uartProgram q st)[15]? = some (.branch 13 17) ∧
+    entersOnlyFrom (uartProgram q st) 17 19 [15] = true ∧
+    (uartProgram q st)[18]? = some (.load 9 0 3 .acq 0 1) ∧ (uartProgram q st)[19]? = some (.branch 9 23) ∧
+    (uartProgram q st)[20]? = some (.msgPayload 5 0) ∧ entersOnlyFrom (uartProgram q st) 20 22 [19] = true ∧
+    (uartProgram q st)[21]? = some (.store 0 2 5 .na 0 1 none) ∧
+    (uartProgram q st)[22]? = some (.store 0 3 1 .rel 0 1 none) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The network card sends only after it read the send request (word 1) nonzero with acquire order and
-    clears the request only after the send; it reads a frame only after the line delivered it, and publishes a
-    new receive count (word 0, release) only after it stored the received word into the receive buffer at the
-    old count. -/
+/-- The network card sends only after it read the send request (word 1) nonzero with acquire order and clears
+    the request only after the send; it asks the line only when no question is outstanding, reads a frame only
+    after the line delivered it, stores it into the ring only while fewer frames are unconsumed than the ring
+    holds (the head, word 3, read with acquire order), at the tail modulo the size, and publishes the new tail
+    (word 0, release) only after the store. -/
 theorem nic_protocol (q st sz : Nat) :
-    (nicProgram q st sz)[8]? = some (.load 3 0 1 .acq 0 1) ∧ entersOnlyFrom (nicProgram q st sz) 9 9 [8] = true ∧
-    (nicProgram q st sz)[9]? = some (.branch 3 26) ∧ entersOnlyFrom (nicProgram q st sz) 26 30 [9] = true ∧
-    onlyAt (nicProgram q st sz) (sameKind (.send 0 0 0 0 false none)) [27] = true ∧
-    (nicProgram q st sz)[29]? = some (.store 0 1 0 .rel 0 1 none) ∧
-    entersOnlyFrom (nicProgram q st sz) 28 29 [27] = true ∧
-    onlyAt (nicProgram q st sz) (sameKind (.ask 0)) [10] = true ∧ entersOnlyFrom (nicProgram q st sz) 10 25 [9] = true ∧
-    (nicProgram q st sz)[12]? = some (.msgPresent 13 0) ∧ (nicProgram q st sz)[13]? = some (.branch 13 15) ∧
-    (nicProgram q st sz)[15]? = some (.msgPayload 5 0) ∧ entersOnlyFrom (nicProgram q st sz) 15 15 [13] = true ∧
-    (nicProgram q st sz)[21]? = some (.store 1 4 5 .na 0 1 none) ∧
-    (nicProgram q st sz)[23]? = some (.store 0 0 4 .rel 0 1 none) ∧
-    entersOnlyFrom (nicProgram q st sz) 22 23 [21] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (nicProgram q st sz)[11]? = some (.load 3 0 1 .acq 0 1) ∧ entersOnlyFrom (nicProgram q st sz) 12 12 [11] = true ∧
+    (nicProgram q st sz)[12]? = some (.branch 3 35) ∧ entersOnlyFrom (nicProgram q st sz) 35 39 [12] = true ∧
+    onlyAt (nicProgram q st sz) (sameKind (.send 0 0 0 0 false none)) [36] = true ∧
+    (nicProgram q st sz)[38]? = some (.store 0 1 0 .rel 0 1 none) ∧
+    entersOnlyFrom (nicProgram q st sz) 37 38 [36] = true ∧
+    (nicProgram q st sz)[13]? = some (.branch 14 16) ∧
+    onlyAt (nicProgram q st sz) (sameKind (.ask 0)) [14] = true ∧ entersOnlyFrom (nicProgram q st sz) 14 14 [13] = true ∧
+    (nicProgram q st sz)[17]? = some (.msgPresent 13 0) ∧ (nicProgram q st sz)[18]? = some (.branch 13 20) ∧
+    (nicProgram q st sz)[21]? = some (.msgPayload 5 0) ∧ entersOnlyFrom (nicProgram q st sz) 20 21 [18] = true ∧
+    (nicProgram q st sz)[23]? = some (.load 11 0 15 .acq 0 1) ∧
+    (nicProgram q st sz)[26]? = some (.arith .lt 10 12 9) ∧ (nicProgram q st sz)[27]? = some (.branch 10 29) ∧
+    entersOnlyFrom (nicProgram q st sz) 29 32 [27] = true ∧
+    (nicProgram q st sz)[30]? = some (.store 1 12 5 .na 0 1 none) ∧
+    (nicProgram q st sz)[32]? = some (.store 0 0 4 .rel 0 1 none) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The block device works on an entry only while fewer entries are completed than submitted (the
     submitted count read with acquire order), transfers on the path the entry's operation selects, stores a

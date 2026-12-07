@@ -7,7 +7,7 @@ public import Core.Trusted.Axiomatic.Sites
 /-
   Progress over machine B. An execution of B is finite, so progress is stated as extension: once a context
   of the program has acted, every execution it reaches without a crash and without having ended, however
-  the run went on, extends again, without a crash, to an execution of the same set in which that context
+  the run went on, extends again, without a crash or a fault, to an execution of the same set in which that context
   advances: a synchronising event of it, as in A, so spinning on
   memory is no progress. An answer arriving for the context does not count as
   its acting, nor does an event of the hardware filed under it (a transient run, noise, a write-back), and the extension may not crash the machine to restart it: a deadlock or a wait that no
@@ -154,7 +154,7 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → P
 
 /-- Progress over the set of executions `E` with outside parties `outside`. Once a context of the program
     is started since the last crash (as in A, whether or not it has acted yet), every execution in `E` it reaches without a crash and without having ended
-    since, however the run went on, extends again, without a crash, to one in `E` in which the context advances
+    since, however the run went on, extends again, without a crash or a fault, to one in `E` in which the context advances
     with a synchronising event: no context is stuck for ever, so a deadlock is a violation. And on every infinite
     fair chain of executions in `E` with finitely many faults of memory and registers, a context started since the last crash that has not ended advances
     again, unless the machine crashes or the context can never act again; waiting for the outside counts as
@@ -163,7 +163,8 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → P
 def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) : Prop :=
   (∀ x, E x → ∀ c, outside c = false → x.StartedThisStart c → ∀ y, E y → x.Extends y →
     (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.WaitingB code hw c ∨
-    ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
+    ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧ (∀ l v, z.event i ≠ some (.fault l v)) ∧
+      ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
   ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
     ∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
     ∃ m, n ≤ m ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨ chainEvent xs m = some .crash ∨
@@ -172,7 +173,7 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx 
 /-- Availability in B, counted in steps of A (`Ev.endsStep`: an instruction is one step, as are the events of
     the outside and the hardware). Once a context of the program is started since the last crash and is in a
     domain with share `n` (at its last action, or where it was started when it has not acted yet), every execution in `E` it reaches without a crash and without having
-    ended since extends again, without a crash and by at most `n` steps, to one in `E` in which the context
+    ended since extends again, without a crash or a fault and by at most `n` steps, to one in `E` in which the context
     advances with a synchronising event. And on every infinite chain of executions in `E` fair with bound `b`,
     such a context advances or waits for the outside (`WaitingB`) within `n * b` steps, unless the machine
     crashes or the context can never act again. -/
@@ -181,7 +182,8 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx 
   (∀ x, E x → ∀ c d n, outside c = false → share d = some n → x.StartedThisStart c →
     ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.CurrentDomain c d →
     y.WaitingB code hw c ∨
-    ∃ z, E z ∧ y.Extends z ∧ z.stepsIn outside y.size z.size ≤ n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧
+    ∃ z, E z ∧ y.Extends z ∧ z.stepsIn outside y.size z.size ≤ n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧
+      (∀ l v, z.event i ≠ some (.fault l v)) ∧ ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
   ∀ b xs, ChainB E xs → BoundedFairChainB E b xs → ∀ k c d n, outside c = false → share d = some n →
     (xs k).CurrentDomain c d → (xs k).NotEnded c →

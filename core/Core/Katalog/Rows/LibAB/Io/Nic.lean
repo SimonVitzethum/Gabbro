@@ -4,11 +4,14 @@ public import Core.Katalog.Rows.LibAB.Profile
 public import Core.Trusted.Platform.DevicesIo
 
 /-
-  libAB: A network card, as code. The card holds three handles: a control cell (word 0 the number of received words, word 1 the send
-  request), a receive buffer and a send buffer. While a send is requested it sends word 0 of the send
-  buffer to the network and clears the request; otherwise it asks the network for the next word (a fresh
-  question number of the progression `qbase + n * stride`), writes the answer into the receive buffer at
-  the current count and publishes the new count with release order. Received words are outside values.
+  libAB: A network card, as code. The card holds three handles: a control cell (word 0 the tail, the number of
+  received words, written by the card; word 1 the send request; word 3 the head, the number of words the
+  driver consumed, written by the driver), a receive ring of `size` words and a send buffer. It is full duplex:
+  whenever a send is requested it sends word 0 of the send buffer and clears the request, also while it waits
+  for the network; it keeps one question to the network outstanding (a fresh question number of the
+  progression `qbase + n * stride`), and once the word is there it writes it into the ring at the tail modulo
+  the size, unless the ring is full (tail minus head reaches the size; then it drops the word), and publishes
+  the new tail with release order. Received words are outside values.
 -/
 
 @[expose] public section

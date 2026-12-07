@@ -361,12 +361,14 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
     (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) state label m c ∨ label m = some (.env .crash))
 
 /-- Every context of program `p` (no device) that a run reached started and not ended waits for the outside or
-    can go on, without a crash, to a synchronising step, as B's first progress conjunct: a context that only
-    spins on what it has taken never continues. -/
+    can go on, without a crash and without a fault of memory or of a register, to a synchronising step, as B's
+    first progress conjunct: a context that only spins on what it has taken never continues, and a fault is
+    never the way out of a loop. -/
 def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
   ∀ es u c, ReachesBy (M.step p h) (M.init p) es u → u.ref.started c = true → (M.decl p).outside c = false →
     deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) u c ∨ ∃ es' u' r v d cell w,
-      ReachesBy (M.step p h) u es' u' ∧ some (.env .crash) ∉ es' ∧ some (CEv.act c (some r) v d cell w) ∈ es' ∧
+      ReachesBy (M.step p h) u es' u' ∧ some (.env .crash) ∉ es' ∧ (∀ l v, some (.env (.fault l v)) ∉ es') ∧
+      (∀ c' pc r' v' cap, some (.glitch c' pc r' v' cap) ∉ es') ∧ some (CEv.act c (some r) v d cell w) ∈ es' ∧
       r.synchronizes = true
 
 /-- A reference step without its duration and the indices of other events it names: the ideal run takes the

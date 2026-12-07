@@ -118,11 +118,11 @@ def twoExecs (x : Execution) : Prop :=
   x = Execution.ofList [privA, sendV] (fun _ => 0) ∨ x = Execution.ofList [privA, privB] (fun _ => 0)
 
 /-- The machine of the two executions. -/
-def twoImpl : IdealRun.Impl := implB twoExecs fun _ => false
+def twoImpl : IdealRun.Impl := implB twoExecs (fun _ => false) none
 
 /-- The label of the event `e` after the events `evs`. -/
 def twoLabel (evs : List Ev) (e : Ev) : Option (Ev × Bool) :=
-  some (e.untimed, e.ofEnv (fun _ => false) || visibleAfter evs e)
+  some (e.untimed, e.ofEnv (fun _ => false) || visibleAfter none evs e)
 
 theorem two_step0 {l : Option twoImpl.Label} {u : twoImpl.State} (h : twoImpl.step [] l u) :
     u = [privA] ∧ l = twoLabel [] privA := by

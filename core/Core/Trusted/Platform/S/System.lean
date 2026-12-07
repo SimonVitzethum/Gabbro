@@ -197,8 +197,10 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
 /-- The system kept on S: when every link is declared dually, in every system run without a crash, the messages
     over every link walk its session as each end sees them (as in A and B, whatever the order of the links);
     and when moreover the links go up from lower to higher programs, a thread of a program that has not exited
-    (in the traces, its last step included) advances again in an extension of the system run without a crash that keeps every delivery, unless it
-    waits on a link whose peer is done; and, as in A and B, when the links go up, on every fair infinite chain
+    (in the traces, its last step included) advances again in an extension of the system run without a crash
+    that keeps every delivery, unless it waits on a link (`WaitsOnS`) or its peer is done; and every group of
+    threads that each wait on a link from another member's program (as A's and B's groups) has a member that
+    advances in such an extension; and, as in A and B, when the links go up, on every fair infinite chain
     of system runs in which nothing crashes and every linked send arrives in the end, no group of threads waits
     for ever, each for a linked message from another member's program that no longer comes. -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
@@ -208,11 +210,17 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
       sessionWalk ts 0 (endViewS imgs trs dlv e side) = true) ∧
     ((∀ l ∈ w, l.a < l.b) → ∀ k t th, k < n → ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) → th.done = false →
       (∀ (s : SState) n args r ps, (trs k).getLast? = some (s, SEv.call t n args r ps) → (oss k).exits n = false) →
-      PeerDone imgs w trs k t ∨
+      PeerDone imgs w trs k t ∨ (∃ k', WaitsOnS imgs w trs dlv k k' t) ∨
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
-        ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (oss k) (trs' k) i t)) ∧
+        ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (oss k) (trs' k) i t) ∧
+    ((∀ l ∈ w, l.a < l.b) → ∀ g : List (Nat × Nat), g ≠ [] →
+      (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnS imgs w trs dlv p.1 p'.1 p.2) →
+      ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
+        (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
+        (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
+        ∃ p ∈ g, ∃ i, (trs p.1).length ≤ i ∧ AdvancesAt (imgs p.1) (oss p.1) (trs' p.1) i p.2)) ∧
   ((∀ l ∈ w, l.a < l.b) → ∀ trs dlvs, SysChainS imgs oss hws n w trs dlvs → FairSysS imgs oss hws n w trs dlvs →
     (∀ t k (i : Nat) (s : SState), k < n → (trs t k)[i]? ≠ some (s, SEv.crash)) →
     (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, SendsOn (imgs e.1) (trs t e.1) i e.2.1 v → ∃ t', (dlvs t' e.1 i).isSome) →

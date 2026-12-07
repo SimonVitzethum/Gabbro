@@ -16,8 +16,9 @@ open Gabbro.Core.Ref
 
 /-- A measurement and attestation unit (TPM-like). A quote is the keyed hash, under the attestation key, of
     the hash of the measurement register and the caller's nonce (word `3`), as a TPM quote signs the register
-    together with the caller's qualifying data: a quote names the nonce it answers, so an old quote is never
-    fresh, and the key never leaves the unit. -/
+    together with the caller's qualifying data: the quote names the nonce it answers and the key never leaves
+    the unit; that an old quote cannot pass for a new one is the hardware's keyed hash being unforgeable
+    (`Hw.mac`, a named assumption of the rows that select it). -/
 def tpmProgram (purpose : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 5 4,
     .pick 0 0, .pick 1 1,
