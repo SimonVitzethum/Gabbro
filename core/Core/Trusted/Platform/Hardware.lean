@@ -84,6 +84,10 @@ structure Hw where
       them overwrote (speculative store bypass), until a crash or, where fences are speculation barriers, a
       fence of the context; hardware with the bypass switched off (row `dataIndependent`) does not. -/
   storeBypass : Bool := true
+  /-- A transient load may take a value the buffers of the core still hold from any context's update (buffer
+      sampling: MSBDS, MFBDS, MLPDS), until a crash or, where fences are speculation barriers that clear the
+      buffers, a fence of the updating context; hardware immune to it (row `bufferSamplingOff`) does not. -/
+  bufferSampling : Bool := true
   /-- The keyed hash the hardware computes (`mac` instruction) of a key word and a data word. No row
       constrains it: that its value reveals nothing of the data to one who lacks the key is the cryptographic
       hardness the goal assumes of it. -/
@@ -117,14 +121,15 @@ def OnPages (base size l : Nat) : Prop :=
     against row hammering): memory holds what was written; kind 4 bounds the duration of every instruction by
     `arg` (a worst-case execution time; a bound of zero would describe only hardware whose instructions take no
     time, which no processor is, so it holds of no hardware); kind 5 is timing independent of values (data-independent timing
-    with store bypass, buffer sampling and value-following prefetch switched off): durations and the timing
+    with store bypass and value-following prefetch switched off): durations and the timing
     state depend on instruction and memory addresses and branch outcomes only, never on the values of
     registers, except for division and remainder, which no processor's mode makes data-independent; kind 6 makes
     every constant-time comparison take exactly `arg`, never zero; kind 7 is reliable registers and execution units under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
     is a speculation barrier with every fence; kind 11 would confine transient accesses to the cells the
-    context can use, which no x86-64 processor does, so it holds of no hardware choice, as kinds 12 to 15. -/
+    context can use, which no x86-64 processor does, so it holds of no hardware choice, as kinds 12 to 14; kind
+    15 is hardware whose core buffers cannot be sampled transiently (immune to MDS). -/
 def catalogue (i : Nat) : Row :=
   match i % 16 with
   | 0 => ⟨"confined", fun h => h.confined (i / 16) = true⟩
@@ -144,6 +149,7 @@ def catalogue (i : Nat) : Row :=
   | 9 => ⟨"multiCopyAtomic", fun h => h.mca = true⟩
   | 10 => ⟨"speculationBarrier", fun h => h.specBarrier = true⟩
   | 11 => ⟨"speculationConfined", fun _ => False⟩
+  | 15 => ⟨"bufferSamplingOff", fun h => h.bufferSampling = false⟩
   | _ => ⟨"none", fun _ => False⟩
 
 end Gabbro.Core.Ref

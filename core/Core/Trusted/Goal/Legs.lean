@@ -260,7 +260,8 @@ def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, M.rowsHold p h ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧ (hw.crashes = true → h.crashes = true) ∧
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
-    (∀ i, hw.retAddr i < 2 ^ 32) ∧ (hw.doit = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 5) ∧ (hw.specBarrier = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 10)
+    (∀ i, hw.retAddr i < 2 ^ 32) ∧ (hw.doit = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 5) ∧ (hw.specBarrier = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 10) ∧
+    (hw.sampling = false ↔ ∃ i ∈ M.rowsOf p, i % 16 = 15)
 
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
     its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by

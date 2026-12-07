@@ -292,8 +292,8 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
       and fences are speculation barriers that clear the buffers. -/
   | stale {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {r k off : Reg} {order : Order}
       {ty width v lb : Nat} {f : Bool} {c' : Ctx} {a' : Loc} :
-      code.instr l.pc = some (.load r k off order ty width) → hw.storeBypass = true →
-      (c', a', v, f) ∈ s.bypass → (f = true → hw.specBarrier = false) →
+      code.instr l.pc = some (.load r k off order ty width) →
+      ((c' = c ∧ hw.storeBypass = true) ∨ hw.bufferSampling = true) → (c', a', v, f) ∈ s.bypass → (f = true → hw.specBarrier = false) →
       Transient code hw s c tl fw n (l.set r v lb).next
         (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' →
       Transient code hw s c tl fw (n + 1) l w w'

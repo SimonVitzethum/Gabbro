@@ -112,8 +112,9 @@ def nicProgram (qbase stride size : Nat) : List Instr :=
     .jump 11 ]
 
 /-- A block device with a submission queue (NVMe-like) that completes out of order: a ring of `size` entries of
-    three words (operation, block, done) after the submitted count (word `0`, written by the driver); entry `n`
-    lies at slot `n mod size`. The driver writes an entry's operation and block, clears its done word (release),
+    three words (operation, block, done) at word `3s + 2` for slot `s`, after the submitted count (word `0`,
+    written by the driver; word `1` is unused), in a cell of at least `3 * size + 2` words; entry `n` lies at
+    slot `n mod size`. The driver writes an entry's operation and block, clears its done word (release),
     then raises the submitted count (release), and reuses a slot only once its done word is set. The device
     completes submitted entries in any order the environment chooses (it asks question `qbase + 2k·stride`
     which entry, as a real controller completes in any order), skips one that is done, transfers on the path its

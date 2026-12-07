@@ -105,7 +105,7 @@ def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop 
   (∃ c m, x.event i = some (.recv c m)) ∨
   (∃ c base size gen o l k p d ly, x.event i = some (.alloc c base size gen o l k p d ly)) ∨
   (∃ e, x.event i = some e ∧ outside e.ctx = true ∧ ∃ c, e.GivesTo c) ∨
-    ∃ h e a d j, x.event i = some (.access h e a d) ∧ e.rf = some j ∧
+    ∃ e j, x.event i = some e ∧ e.ReadsFrom j ∧
       ((∃ h' e' a' d', x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true) ∨
         (∃ l v, x.event j = some (.fault l v)) ∨ x.startOf j < x.startOf i)
 

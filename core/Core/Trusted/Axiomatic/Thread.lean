@@ -174,7 +174,8 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       buffers, no fence of the updating context since. -/
   | stale {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb j : Nat} {c' : Ctx}
       {l' : Nat} :
-      code.instr t.pc = some (.load r k off order ty width) → hw.storeBypass = true → j < i →
+      code.instr t.pc = some (.load r k off order ty width) →
+      ((c' = c ∧ hw.storeBypass = true) ∨ hw.bufferSampling = true) → j < i →
       (x.WritesAt j l' ∨ x.Zeroes j l') → (∃ e, x.event j = some e ∧ e.ctx = c') → x.MayHoldBefore j l' v →
       (∀ m, j < m → m < i → x.event m ≠ some .crash) →
       (hw.specBarrier = true → ∀ m o, j < m → m < i → x.event m ≠ some (.fence c' o)) →

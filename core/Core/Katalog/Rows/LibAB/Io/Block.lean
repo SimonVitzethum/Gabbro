@@ -4,11 +4,13 @@ public import Core.Katalog.Rows.LibAB.Profile
 public import Core.Trusted.Platform.DevicesIo
 
 /-
-  libAB: A block device with a submission queue (NVMe-like), as code. The device holds two handles: the queue cell (word 0 the number of submitted entries, word 1 the number
-  of completed ones, then a ring of `size` entries of two words: the operation, `0` read and `1` write, and the
-  data slot; entry `n` at slot `n mod size`) and the data cell. For every submitted entry it reads the block from the outside store into the slot,
-  or writes the slot to the outside store, and publishes the completion count with release order. Every
-  transfer uses a fresh number of the progression `qbase + n * stride`. Blocks read are outside values.
+  libAB: A block device with a submission queue (NVMe-like) that completes out of order, as code. The device
+  holds two handles: the queue cell (word 0 the number of submitted entries, word 1 unused, then a ring of
+  `size` entries of three words at word `3s + 2` for slot `s`: the operation, `0` read and `1` write, the block,
+  and the done word; a cell of at least `3 * size + 2` words) and the data cell. It completes submitted entries
+  in the order the environment chooses, reads the block from the outside store or writes it there, and sets the
+  entry's done word with release order. Its questions are the progressions `qbase + 2k * stride` (which entry)
+  and `qbase + (2k + 1) * stride` (the medium). Blocks read are outside values.
 -/
 
 @[expose] public section
