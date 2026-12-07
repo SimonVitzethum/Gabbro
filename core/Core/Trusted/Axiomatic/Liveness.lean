@@ -151,12 +151,13 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → P
   | poll {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width : Nat} {h : Handle} :
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.load r k off order ty width) → d ≠ c → u.cap k ∈ x.heldList c x.size →
-      h ∈ x.heldList d x.size → h.base = (u.cap k).base → x.WaitingB code hw d → x.WaitingB code hw c
+      h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → x.WaitingB code hw d →
+      x.WaitingB code hw c
   | pollAsked {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width i q : Nat}
       {h : Handle} :
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.load r k off order ty width) → d ≠ c → u.cap k ∈ x.heldList c x.size →
-      h ∈ x.heldList d x.size → h.base = (u.cap k).base → x.event i = some (.ask d q) →
+      h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → x.event i = some (.ask d q) →
       (∀ k, i < k → x.event k ≠ some .crash) →
       (∀ j msg, x.event j = some (.recv d msg) → msg.qid = q → ∃ k, j < k ∧ x.event k = some .crash) →
       x.WaitingB code hw c

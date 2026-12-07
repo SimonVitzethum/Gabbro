@@ -128,7 +128,7 @@ inductive Device where
   deriving DecidableEq
 
 /-- The constants a device's hardware row fixes: question numbers (`qbase`, `stride`), its interrupt line
-    bit, the domain it starts contexts in, the purpose of its key, the point it marks, the size it walks,
+    (`bit`, the word of the line cell it raises), the domain it starts contexts in, the purpose of its key, the point it marks, the size it walks,
     the width of its texture, and the two domains of the monitor. -/
 structure DeviceParams where
   qbase : Nat := 0
@@ -151,7 +151,7 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .block => blockProgram p.qbase p.stride
   | .iommu => translationProgram
   | .mmu => translationProgram
-  | .interruptController => interruptControllerProgram
+  | .interruptController => interruptControllerProgram p.size
   | .timer => timerProgram p.bit
   | .power => powerProgram p.dom
   | .rng => rngProgram p.qbase p.stride
@@ -184,8 +184,8 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .display => scanoutProgram p.size
   | .sensor => rngProgram p.qbase p.stride
   | .smmu => translationProgram
-  | .gic => interruptControllerProgram
-  | .gicIts => interruptControllerProgram
+  | .gic => interruptControllerProgram p.size
+  | .gicIts => interruptControllerProgram p.size
   | .armTimer => timerProgram p.bit
   | .psci => powerProgram p.dom
   | .scmi => powerProgram p.dom
@@ -194,9 +194,9 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .armPmu => perfCounterProgram p.bit
   | .coresight => watchProgram p.bit
   | .riscvIommu => translationProgram
-  | .plic => interruptControllerProgram
-  | .aplic => interruptControllerProgram
-  | .imsic => interruptControllerProgram
+  | .plic => interruptControllerProgram p.size
+  | .aplic => interruptControllerProgram p.size
+  | .imsic => interruptControllerProgram p.size
   | .aclint => timerProgram p.bit
   | .sbi => powerProgram p.dom
   | .pmp => translationProgram
@@ -205,8 +205,8 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .riscvHpm => perfCounterProgram p.bit
   | .vtd => translationProgram
   | .amdIommu => translationProgram
-  | .ioapic => interruptControllerProgram
-  | .lapic => interruptControllerProgram
+  | .ioapic => interruptControllerProgram p.size
+  | .lapic => interruptControllerProgram p.size
   | .hpet => timerProgram p.bit
   | .acpiPm => powerProgram p.dom
   | .rdrand => rngProgram p.qbase p.stride

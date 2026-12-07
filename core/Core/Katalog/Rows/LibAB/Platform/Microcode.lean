@@ -4,9 +4,10 @@ public import Core.Katalog.Rows.LibAB.Profile
 public import Core.Trusted.Platform.DevicesSoc
 
 /-
-  libAB: A microcode update unit, as code. Handles: 0 the request cell (word 0 the request, word 1 the installed version), 1 the update image
-  (word 0 its version), 2 the vendor key. On a request the unit verifies the image with the key for the
-  purpose `purpose`, installs its version and clears the request.
+  libAB: A microcode update unit, as code. Handles: 0 the request cell (word 0 the request, word 1 the
+  installed version), 1 the image (word 0 the image, word 1 its signature), 2 the vendor key. On a request
+  the unit computes the keyed hash of the image under the vendor key (`mac`, the key never leaves the unit)
+  and installs the image only when the hash equals the signature; it clears the request either way.
 -/
 
 @[expose] public section

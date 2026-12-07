@@ -4,9 +4,10 @@ public import Core.Katalog.Rows.LibAB.Profile
 public import Core.Trusted.Platform.DevicesSoc
 
 /-
-  libAB: A performance counter, as code. Handles: 0 the counter cell (word 0 enabled, word 1 the count, word 2 the overflow threshold), 1 the
-  interrupt controller's cell. While enabled the counter publishes the cycle count read from the clock;
-  when it reaches the threshold it raises its line bit `bit` and disables itself.
+  libAB: A performance counter, as code. Handles: 0 the counter cell (word 0 the enable flag, word 1 the count,
+  published with release order, word 2 the threshold, read with acquire order), 1 the line cell of the
+  interrupt controller. While enabled it counts the clock and, once the count reaches the threshold, raises its
+  line `bit` (a release store of one into word `bit` of the line cell) and disables itself.
 -/
 
 @[expose] public section

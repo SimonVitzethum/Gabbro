@@ -4,10 +4,11 @@ public import Core.Katalog.Rows.LibAB.Profile
 public import Core.Trusted.Platform.DevicesSoc
 
 /-
-  libAB: A memory scrubber (ECC), as code. Handles: 0 the data cell, 1 its check cell (word `i` the check value of data word `i`), 2 the error log
-  (word 0 the error count, word 1 the last bad word). The scrubber walks the `size` words with relaxed
-  reads and logs every word whose check value differs. Corrections and the fault envelope belong to the
-  memory's hardware row; the scrubber only reports.
+  libAB: A memory scrubber (ECC), as code. Handles: 0 the data cell, 1 the check cell, 2 the log cell (word 0
+  the number of mismatches, published with release order, word 1 the index of the last one, word 2 the log
+  flag). It walks the data words below `size` (read relaxed: the scrubbed region is accessed atomically, a
+  named part of the row) and logs a word whose check word differs only when the driver cleared the log flag,
+  then counts it and sets the flag with release order; otherwise the word waits for the next pass.
 -/
 
 @[expose] public section

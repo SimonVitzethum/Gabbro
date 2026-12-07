@@ -58,10 +58,11 @@ inductive Waiting (code : Code) (u : CSys) : Ctx → Prop where
       Waiting code u ((u.ctl c).reg r) → Waiting code u c
   | poll {c d : Ctx} {r k off : Reg} {order : Order} {ty width : Nat} {cap : Cap} :
       code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → (u.ctl c).cap k ∈ u.ref.held c →
-      cap ∈ u.ref.held d → cap.loc = ((u.ctl c).cap k).loc → Waiting code u d → Waiting code u c
+      cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc → Waiting code u d →
+      Waiting code u c
   | pollAsked {c d : Ctx} {r k off : Reg} {order : Order} {ty width q : Nat} {cap : Cap} :
       code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → (u.ctl c).cap k ∈ u.ref.held c →
-      cap ∈ u.ref.held d → cap.loc = ((u.ctl c).cap k).loc → (d, q) ∈ u.ref.askedBy →
+      cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc → (d, q) ∈ u.ref.askedBy →
       newestReceived u.ref d q = none → Waiting code u c
 
 /-- A step that completes a synchronisation with another context or reaches the outside: a context is joined,

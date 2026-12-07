@@ -62,8 +62,8 @@ theorem waitingB_noCode {x : Execution} {hw : Hw} {c : Ctx} :
   | .answer _ _ _ hi _ _ => by cases hi
   | .lock _ _ _ hi _ _ => by cases hi
   | .join _ _ _ hi _ _ => by cases hi
-  | .poll _ _ _ hi _ _ _ _ _ => by cases hi
-  | .pollAsked _ _ _ hi _ _ _ _ _ _ _ => by cases hi
+  | .poll _ _ _ hi _ _ _ _ _ _ => by cases hi
+  | .pollAsked _ _ _ hi _ _ _ _ _ _ _ _ => by cases hi
 
 /-- Progress in B can fail: in the set whose only execution is `markOnly`, context `0` acted, has not ended
     and cannot act again. -/
