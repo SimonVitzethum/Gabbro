@@ -47,46 +47,51 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
     or it waits for the end of a context that waits for the outside; or its next instruction loads from a cell
     a declared device (`device`) holds a handle to and may write, while the device waits for the outside or has
     a question out that nothing answered yet (wherever in its loop it is) (a context polling a device that waits for its
-    line: the leg `Continues` still asks every other point of such a loop to go on). A cycle of waits is no
-    waiting for the outside: it is a deadlock. -/
+    line: the leg `Continues` still asks every other point of such a loop to go on). Every context of the chain runs
+    (has not ended). A cycle of waits is no waiting for the outside: it is a deadlock. -/
 inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Prop where
   | answer {c : Ctx} {m q : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.take m q) →
       (c, (u.ctl c).reg q) ∈ u.ref.askedBy → (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
         (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) → Waiting code device u c
-  | lock {c d : Ctx} {lk rank rank' : Nat} : code.instr (u.ctl c).pc = some (.lock lk rank) →
+  | lock {c d : Ctx} {lk rank rank' : Nat} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.lock lk rank) →
       u.ref.locks lk = some (d, rank') → Waiting code device u d → Waiting code device u c
-  | join {c : Ctx} {r : Reg} : code.instr (u.ctl c).pc = some (.join r) → u.ref.ended ((u.ctl c).reg r) = false →
+  | join {c : Ctx} {r : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.join r) →
+      u.ref.ended ((u.ctl c).reg r) = false →
       Waiting code device u ((u.ctl c).reg r) → Waiting code device u c
   | poll {c d : Ctx} {r k off : Reg} {order : Order} {ty width : Nat} {cap : Cap} :
-      code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → device d = true →
+      u.ref.ended c = false → code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → device d = true →
       (u.ctl c).cap k ∈ u.ref.held c →
       cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc → Waiting code device u d →
       Waiting code device u c
   | pollAsked {c d : Ctx} {r k off : Reg} {order : Order} {ty width q : Nat} {cap : Cap} :
-      code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → device d = true →
+      u.ref.ended c = false → code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → device d = true →
       (u.ctl c).cap k ∈ u.ref.held c →
       cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc → (d, q) ∈ u.ref.askedBy →
       newestReceived u.ref d q = none → Waiting code device u c
 
 /-- A step that completes a synchronisation with another context or reaches the outside: a context is joined,
-    started or ends, a message is sent, a question is asked, a handle is passed on; a forced exit is not among
-    them (a context that only forces others out does not advance by it). Memory accesses, atomic or
+    started or ends, a message is sent, a question is asked, a handle is passed on to an outside party
+    (`outside`); a forced exit is not among them (a context that only forces others out does not advance by it),
+    and neither is a handle passed to a context of the program (a context that hands a handle to itself or to a
+    running context in a loop advances nothing). Memory accesses, atomic or
     not, and locks taken and released are not among them, so spinning on a flag is no progress, with or
     without a lock taken and released in the loop (which the elaboration could add); a context waiting for a
     lock held by one that waits for the outside waits itself (`Waiting`). -/
-def Step.synchronizes : Step → Bool
+def Step.synchronizes (outside : Ctx → Bool) : Step → Bool
   | .join .. => true
   | .spawn .. => true
   | .endCtx .. => true
   | .send .. => true
   | .ask .. => true
-  | .grant .. => true
-  | .share .. => true
+  | .grant _ d _ _ => outside d
+  | .share _ d _ => outside d
   | _ => false
 
 /-- Context `c` advances in step `n`: it takes a synchronising step, or it waits for the outside. -/
-def AdvancesAt (code : Code) (device : Ctx → Bool) (state : Nat → CSys) (label : Nat → Option CEv) (n : Nat) (c : Ctx) : Prop :=
-  (∃ st v d cell w, label n = some (.act c (some st) v d cell w) ∧ st.synchronizes = true) ∨ Waiting code device (state n) c
+def AdvancesAt (code : Code) (device outside : Ctx → Bool) (state : Nat → CSys) (label : Nat → Option CEv) (n : Nat)
+    (c : Ctx) : Prop :=
+  (∃ st v d cell w, label n = some (.act c (some st) v d cell w) ∧ st.synchronizes outside = true) ∨
+    Waiting code device (state n) c
 
 /-- Hardware and host are fair with bound `k` on the run: a context that is enabled at every step of a stretch
     of `k` steps acts within it. -/
@@ -105,12 +110,12 @@ def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx
     Waiting code device u c ∨ ∃ es' u' st v d cell w, ReachesBy (CStep code decl hw) u es' u' ∧ es'.length ≤ n ∧
       (∀ e ∈ es', e ≠ some (.env .crash) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
         ∀ c' pc r v cap, e ≠ some (.glitch c' pc r v cap)) ∧
-      some (CEv.act c (some st) v d cell w) ∈ es' ∧ st.synchronizes = true) ∧
+      some (CEv.act c (some st) v d cell w) ∈ es' ∧ st.synchronizes decl.outside = true) ∧
   ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label →
     ∀ i c n, (state i).ref.started c = true → decl.outside c = false → device c = false →
       (state i).ref.ended c = false →
       decl.share ((state i).ref.dom c) = some n →
-      ∃ m, i ≤ m ∧ m < i + n * k ∧ (AdvancesAt code device state label m c ∨ label m = some (.env .crash) ∨
+      ∃ m, i ≤ m ∧ m < i + n * k ∧ (AdvancesAt code device decl.outside state label m c ∨ label m = some (.env .crash) ∨
         (state m).ref.ended c = true)
 
 end Gabbro.Core.Ref

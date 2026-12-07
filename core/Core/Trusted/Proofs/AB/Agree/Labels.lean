@@ -144,7 +144,16 @@ theorem agree_grantRuns {decl : Decl} {dom : Ctx → Domain} {run : Run}
 theorem agree_outsideCleared {decl : Decl} {dom : Ctx → Domain} {run : Run}
     (hcf : Confinement (State.empty dom dR) run) (hoc : Gabbro.Core.Ref.OutsideCleared decl (State.empty dom dR) run) :
     Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) decl.outside decl.clearance := by
-  refine ⟨?_, agree_grantRuns hoc⟩
+  refine ⟨?_, agree_grantRuns hoc, fun i c c' d he => ?_⟩
+  rotate_left
+  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have ho := allSteps_at hoc hk
+    generalize run[i] = r at hstep ho
+    cases r with
+    | spawn a b dd =>
+      cases hstep
+      exact ho
+    | _ => cases hstep
   intro i c d h hev hout
   have hev' : ∃ e, (readX dom dR run).event i = some e ∧
       ((∃ a, e = .grant c d h a) ∨ e = .share c d h) := by

@@ -10,7 +10,7 @@ public import Core.Trusted.Runs.Shared
   adversary: an arbitrary function of the history of the run so far that picks the next step (a step of a
   context, a step of the outside, a crash or a fault when the hardware has them, or waiting), so the
   scheduler, every answer of the outside and the hardware stay adversarial; the bounds are claimed up to the
-  first crash or fault, which no program logic controls. Only the answers to the declared random
+  first crash or fault of memory, which no program logic controls. Only the answers to the declared random
   questions are drawn: when the adversary lets such an answer arrive, its payload is drawn with the declared
   weights, independently of everything before. Probabilities and expectations are taken over these draws, for
   the first `n` steps, as finite sums over the rationals. The legs over them: every declared bound on ending,
@@ -59,13 +59,13 @@ def Adversary.Valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adv
   ∀ h d, Reached decl u₀ A h → CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
     (withDraw decl (lastState u₀ h) (A h) d).2
 
-/-- A step that the hardware or the host takes by itself: a crash, a fault of memory, a fault of a
-    register. -/
+/-- A step after which no program logic controls the run, as in B (`beforeHwB`): a crash or a fault of memory.
+    A fault of a register is not among them: the probabilistic legs hold past it, so a program that declares
+    bounds and runs on hardware whose processor faults masks the fault or selects `reliableCompute`. -/
 def Choice.byHardware (ch : Choice) : Bool :=
   match ch.1 with
   | some (.env .crash) => true
   | some (.env (.fault ..)) => true
-  | some (.glitch ..) => true
   | _ => false
 
 /-- The history up to the first step the hardware or the host takes by itself. -/
@@ -164,7 +164,7 @@ def StepsWithoutEnd (_ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
   (n ≤ actsCount c h ∨ ∃ ch ∈ h, ∃ c₀ v d cell w, ch.1 = some (.act c₀ (some (.preempt c₀ c)) v d cell w)) ∧
     ∀ ch ∈ h, ∀ v d cell w, ch.1 ≠ some (.act c (some (.endCtx c)) v d cell w)
 
-/-- The probabilistic guarantees of the code `code` from `u₀`, each over the run up to the first crash or fault
+/-- The probabilistic guarantees of the code `code` from `u₀`, each over the run up to the first crash or fault of memory
     the hardware or the host takes by itself (a valid adversary takes them exactly when the hardware has
     them): for every valid adversary, every declared bound on ending holds, every context declared to end ends almost surely, every declared bound on the expected
     number of steps holds, every private source is differentially private with its declared factor against

@@ -39,10 +39,11 @@ def Fair (img : SImage) (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat →
   (∀ k, (∀ n, ∃ m, n ≤ m ∧ Enabled img os hw (st m) k) → ∀ n, ∃ m, n ≤ m ∧ ((lb m).thread = some k ∨ lb m = .crash)) ∧
   ∀ n k t, (st n).threads k = some t → t.buf ≠ [] → ∃ m p, n ≤ m ∧ (lb m = .drain k p ∨ lb m = .crash)
 
-/-- The language operations that synchronise: a region given, a join (a lock taken and released is no
-    progress, as in A). -/
-def SOpV.synchronizes : SOpV → Bool
-  | .give .. => true
+/-- The language operations that synchronise: a region given to a party outside the image (`reach`; a region
+    handed to a context of the image is no progress, as in A), a join (a lock taken and released is no progress,
+    as in A). -/
+def SOpV.synchronizes (reach : Nat → Bool) : SOpV → Bool
+  | .give to .. => reach to
   | .join .. => true
   | _ => false
 
@@ -60,7 +61,8 @@ def BoundedFair (img : SImage) (os : Os) (hw : SHw) (b : Nat) (st : Nat → SSta
 def Advances (img : SImage) (os : Os) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   (∃ n args r ps, lb m = .call k n args r ps ∧ ((img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨
     (os.spawn n args).isSome ∨ os.exits n = true)) ∨
-  ∃ rip t o, lb m = .exec k rip ∧ (st m).threads k = some t ∧ img.ann rip = some o ∧ (o.read t).synchronizes = true ∧
+  ∃ rip t o, lb m = .exec k rip ∧ (st m).threads k = some t ∧ img.ann rip = some o ∧
+    (o.read t).synchronizes (fun p => img.decl.outside p || img.decl.device p) = true ∧
     ∀ c, o.read t = .join c → ∃ i t' th, i < m ∧ (prefixOf st lb (m + 1)).ends i t' ∧ (st i).threads t' = some th ∧
       img.decl.ctxOf th.entry = some c ∧ ¬ CrashBetween (prefixOf st lb (m + 1)) i m
 

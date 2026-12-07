@@ -8,7 +8,7 @@ public import Core.Trusted.Runs.Draws
   step of S (a thread's instruction, a drain, a system call with the operating system's answer, a write-back,
   a crash or fault when the hardware has them) or waits; only the answers to the questions declared random
   are drawn, with their declared weights. Probabilities and expectations are taken over these draws for the
-  first `n` steps, up to the first crash or fault. The statements: noninterference in probability for
+  first `n` steps, up to the first crash or fault of memory. The statements: noninterference in probability for
   adversaries that see only which thread acts, the steps of the hardware and the observations at `ℓ`;
   the declared bounds on ending, almost-sure ending and expected steps of contexts; differential privacy of
   the declared private questions; and the declared bounds on guessing a random answer.
@@ -81,12 +81,12 @@ def expS (A : SAdversary) (f : List SChoice → ℚ) (n : Nat) : ℚ :=
 
 end
 
-/-- The history up to the first crash or fault. -/
+/-- The history up to the first crash or fault of memory, as in A and B: the legs hold past a fault of a
+    register. -/
 def beforeHwS (h : List SChoice) : List SChoice :=
   h.takeWhile fun ch => match ch.1 with
     | some .crash => false
     | some (.fault ..) => false
-    | some (.glitch ..) => false
     | _ => true
 
 /-- What the adversary at `ℓ` sees of a step: every choice it makes and no secret. Which thread acts; of a
@@ -170,7 +170,7 @@ def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
     (answersOfS img q h = j ∧ ∃ k n args r r' ps, (A h).1 = some (.call k n args r ps) ∧
       img.io.input n args = some q ∧ (A' h).1 = some (.call k n args r' ps))
 
-/-- The probabilistic guarantees on S, up to the first crash or fault: every declared bound on ending holds,
+/-- The probabilistic guarantees on S, up to the first crash or fault of memory: every declared bound on ending holds,
     every context declared to end ends almost surely, every declared bound on the expected steps holds, every
     private question is differentially private with its factor in everything an observer at its level sees
     (outputs, the timing a co-resident party measures, transient observations), and no adversary that sees its
