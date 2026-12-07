@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Runs.Fair
 public import Core.Trusted.Runs.Draws
+public import Core.Trusted.Runs.Shared
 
 /-
   Probabilities over machine A. A probabilistic bound is a property of the program itself, decided by the
@@ -121,14 +122,17 @@ def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
     else ch.1
   | e => e
 
-/-- The adversary's view of a history: its steps as `viewOf` shows them, and every message sent. -/
-def advView (decl : Decl) (h : List Choice) : List (Option CEv) × List (Ctx × Nat × Nat × Nat) :=
-  (h.map (viewOf decl), sendsOf h)
+/-- The adversary's view of a history: its steps as `viewOf` shows them, every message sent, and the states of
+    the timing cells it shares with the wall-clock time at each change (`sharedSeen`), as a co-resident party
+    with a clock probes them: it may decide on timing too. -/
+noncomputable def advView (decl : Decl) (hw : Hw) (h : List Choice) :
+    List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) :=
+  (h.map (viewOf decl), sendsOf h, sharedSeen hw h)
 
 /-- The adversary decides from its view only: on histories it reaches and cannot tell apart it takes steps it
     cannot tell apart. -/
-def Adversary.Blind (decl : Decl) (u₀ : CSys) (A : Adversary) : Prop :=
-  ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → advView decl h = advView decl h' →
+def Adversary.Blind (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
+  ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → advView decl hw h = advView decl hw h' →
     viewOf decl (A h) = viewOf decl (A h')
 
 /-- The answers that arrived in the history. -/
@@ -161,13 +165,13 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probOf decl u₀ A (fun h => StepsWithoutEnd u₀ c n (beforeHw h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl u₀ → A'.Valid code decl hw u₀ → A'.Blind decl u₀ →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl hw u₀ → A'.Valid code decl hw u₀ → A'.Blind decl hw u₀ →
       Neighbour u₀ q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
         probOf decl u₀ A (fun h => T (sendsOf (beforeHw h))) k ≤
           (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf (beforeHw h))) k) ∧
-    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl u₀ →
-      ∀ (G : List (Option CEv) × List (Ctx × Nat × Nat × Nat) → Nat) k,
+    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl hw u₀ →
+      ∀ (G : List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) → Nat) k,
         probOf decl u₀ A (fun h => answersAll (beforeHw h) ≤ b ∧
-          firstAnswer q (beforeHw h) = some (G (advView decl (beforeHw h)))) k ≤ (p : ℚ) / r)
+          firstAnswer q (beforeHw h) = some (G (advView decl hw (beforeHw h)))) k ≤ (p : ℚ) / r)
 
 end Gabbro.Core.Ref

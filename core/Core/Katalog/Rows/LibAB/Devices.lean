@@ -120,9 +120,9 @@ def Device.startsOrSwitches : Device → Bool
   | _ => false
 
 /-- The devices that create cells of their own, which they never pass on: the measurement unit keeps its key
-    and its register in them, the microcode unit its vendor key. -/
+    and its register in them. -/
 def Device.createsOwn : Device → Bool
-  | .tpm | .microcode => true
+  | .tpm => true
   | _ => false
 
 /-- No device frees, grants, shares, revokes, widens or quarantines a handle: every device keeps authority,

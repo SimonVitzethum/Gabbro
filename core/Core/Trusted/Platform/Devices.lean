@@ -129,7 +129,8 @@ inductive Device where
 
 /-- The constants a device's hardware row fixes: question numbers (`qbase`, `stride`), its interrupt line
     (`bit`, the word of the line cell it raises), the domain it starts contexts in, the purpose of its key, the point it marks, the size it walks,
-    the width of its texture, and the two domains of the monitor. -/
+    the width of its texture, the two domains of the monitor, the period of its watchdog and the digest its
+    microcode must hash to. -/
 structure DeviceParams where
   qbase : Nat := 0
   stride : Nat := 1
@@ -142,6 +143,7 @@ structure DeviceParams where
   normalDom : Nat := 0
   secureDom : Nat := 1
   period : Nat := 1
+  digest : Nat := 0
 
 /-- The program of a device under the constants of its row. -/
 def Device.program (p : DeviceParams) : Device → List Instr
@@ -161,7 +163,7 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .watch => watchProgram p.bit
   | .eccScrubber => eccScrubberProgram p.size
   | .timingFlush => timingFlushProgram p.point
-  | .microcode => microcodeProgram p.purpose
+  | .microcode => microcodeProgram p.digest
   | .vcpu => vcpuProgram p.dom
   | .monitor => monitorProgram p.normalDom p.secureDom
   | .commandProcessor => commandProcessorProgram p.dom

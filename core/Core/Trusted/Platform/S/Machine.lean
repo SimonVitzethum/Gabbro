@@ -206,6 +206,8 @@ structure SState where
       came after it: what the buffers and caches of a core may still hand a transient load (store bypass,
       buffer sampling), as A's `State.bypass`. -/
   stale : List (Option Nat × Nat × Bool) := []
+  /-- The crashes since the machine first started: the start the machine is in. -/
+  starts : Nat := 0
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
     of a thread), how deep its store buffers are, and the functions it computes (`hash`, and the keyed hash
@@ -221,10 +223,11 @@ structure SHw where
   hash : Nat → Nat → Nat
   /-- The keyed hash the `mac` instruction computes, of a key word and a data word. -/
   mac : Nat → Nat → Nat
-  /-- The key store of the hardware: the key of the key region at each address, held outside memory; a key
-      region is created at most once at an address in a start (`CryptoHygiene`), so each creation has its own
-      key, and the durable key region of a program keeps its key across starts. -/
-  keyOf : Nat → Nat
+  /-- The key store of the hardware: the key of the key region at each address in each start, held outside
+      memory and lost at a crash (a volatile key store, as A's and B's, whose keys belong to one creation of a key
+      cell); a key region is created at most once at an address in a start (`CryptoHygiene`), so each creation
+      has its own key. -/
+  keyOf : Nat → Nat → Nat
   /-- The flags `imul` leaves undefined, and the flags of `div` (all undefined), as this processor sets them:
       a fixed function of the flags before and the operands, which processors of different vendors may choose
       differently. -/
@@ -307,39 +310,39 @@ def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) 
 
 /-- One instruction of thread `t` in memory `m`, giving the thread after it and the stores it buffers;
     locked instructions and `mfence` run only with an empty buffer and write memory directly. -/
-inductive Exec (hw : SHw) (m : Bytes) (t : Thread) : SInstr → Thread → Bytes → Prop where
-  | movRI (d : GReg) (imm : Nat) : Exec hw m t (.movRI d imm) (t.set d imm).next m
-  | movRR (d s : GReg) : Exec hw m t (.movRR d s) (t.set d (t.reg s)).next m
-  | load (d : GReg) (o : Mem) : Exec hw m t (.load d o) (t.set d (read64 (t.view m) (t.addr o))).next m
+inductive Exec (hw : SHw) (start : Nat) (m : Bytes) (t : Thread) : SInstr → Thread → Bytes → Prop where
+  | movRI (d : GReg) (imm : Nat) : Exec hw start m t (.movRI d imm) (t.set d imm).next m
+  | movRR (d s : GReg) : Exec hw start m t (.movRR d s) (t.set d (t.reg s)).next m
+  | load (d : GReg) (o : Mem) : Exec hw start m t (.load d o) (t.set d (read64 (t.view m) (t.addr o))).next m
   | store (o : Mem) (s : GReg) :
-      Exec hw m t (.store o s) { t.next with buf := t.buf ++ [⟨t.addr o, bytesOf (t.reg s)⟩] } m
+      Exec hw start m t (.store o s) { t.next with buf := t.buf ++ [⟨t.addr o, bytesOf (t.reg s)⟩] } m
   | alu (o : AluOp) (d s : GReg) :
-      Exec hw m t (.alu o d s)
+      Exec hw start m t (.alu o d s)
         { (t.set d (o.eval (t.reg d) (t.reg s))).next with flags := aluFlags (hw.imulFlags t.flags) o (t.reg d) (t.reg s) } m
   | div (s : GReg) : t.reg s ≠ 0 → (t.reg .rdx * wordMod + t.reg .rax) / t.reg s < wordMod →
-      Exec hw m t (.div s)
+      Exec hw start m t (.div s)
         { ((t.set .rax ((t.reg .rdx * wordMod + t.reg .rax) / t.reg s)).set .rdx
             ((t.reg .rdx * wordMod + t.reg .rax) % t.reg s)).next with flags := hw.divFlags t.flags (t.reg .rdx * wordMod + t.reg .rax) (t.reg s) } m
-  | cmp (a b : GReg) : Exec hw m t (.cmp a b) { t.next with flags := cmpFlags (t.reg a) (t.reg b) } m
-  | jmp (k : Nat) : Exec hw m t (.jmp k) { t with rip := k } m
-  | jccTaken (cc : Cond) (k : Nat) : cc.holds t.flags = true → Exec hw m t (.jcc cc k) { t with rip := k } m
-  | jccNext (cc : Cond) (k : Nat) : cc.holds t.flags = false → Exec hw m t (.jcc cc k) t.next m
+  | cmp (a b : GReg) : Exec hw start m t (.cmp a b) { t.next with flags := cmpFlags (t.reg a) (t.reg b) } m
+  | jmp (k : Nat) : Exec hw start m t (.jmp k) { t with rip := k } m
+  | jccTaken (cc : Cond) (k : Nat) : cc.holds t.flags = true → Exec hw start m t (.jcc cc k) { t with rip := k } m
+  | jccNext (cc : Cond) (k : Nat) : cc.holds t.flags = false → Exec hw start m t (.jcc cc k) t.next m
   | xchg (o : Mem) (r : GReg) : t.buf = [] →
-      Exec hw m t (.xchg o r) (t.set r (read64 m (t.addr o))).next (write64 m (t.addr o) (t.reg r))
+      Exec hw start m t (.xchg o r) (t.set r (read64 m (t.addr o))).next (write64 m (t.addr o) (t.reg r))
   | cmpxchgEq (o : Mem) (r : GReg) : t.buf = [] → word (read64 m (t.addr o)) = word (t.reg .rax) →
-      Exec hw m t (.cmpxchg o r) { t.next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) }
+      Exec hw start m t (.cmpxchg o r) { t.next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) }
         (write64 m (t.addr o) (t.reg r))
   | cmpxchgNe (o : Mem) (r : GReg) : t.buf = [] → word (read64 m (t.addr o)) ≠ word (t.reg .rax) →
-      Exec hw m t (.cmpxchg o r)
+      Exec hw start m t (.cmpxchg o r)
         { (t.set .rax (read64 m (t.addr o))).next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) } m
-  | mfence : t.buf = [] → Exec hw m t .mfence t.next m
+  | mfence : t.buf = [] → Exec hw start m t .mfence t.next m
   | hash (d a b : GReg) :
-      Exec hw m t (.hash d a b) (t.afterRow (hw.undef t.rip t.flags (t.reg a) (t.reg b)) d (hw.hash (t.reg a) (t.reg b))) m
+      Exec hw start m t (.hash d a b) (t.afterRow (hw.undef t.rip t.flags (t.reg a) (t.reg b)) d (hw.hash (t.reg a) (t.reg b))) m
   | setcc (d : GReg) (cc : Cond) :
-      Exec hw m t (.setcc d cc) (t.set d (word (t.reg d / 256 * 256 + if cc.holds t.flags then 1 else 0))).next m
+      Exec hw start m t (.setcc d cc) (t.set d (word (t.reg d / 256 * 256 + if cc.holds t.flags then 1 else 0))).next m
   | mac (d k a : GReg) :
-      Exec hw m t (.mac d k a) (t.afterRow (hw.undef t.rip t.flags 0 (t.reg a)) d (hw.mac (hw.keyOf (t.reg k)) (t.reg a))) m
-  | lfence : Exec hw m t .lfence t.next m
+      Exec hw start m t (.mac d k a) (t.afterRow (hw.undef t.rip t.flags 0 (t.reg a)) d (hw.mac (hw.keyOf (t.reg k) start) (t.reg a))) m
+  | lfence : Exec hw start m t .lfence t.next m
 
 /-- What an instruction of thread `t` over memory `m` shows a party sharing the core, as records `(kind, a, b)`:
     `0` the byte address it accesses (cache banks and 4K aliasing resolve below a line), `1` the operands of a
@@ -371,7 +374,7 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Nat → Pr
     Thread → Bytes → List Nat → List (Nat × Nat × Nat) → Prop where
   | stop (t : Thread) (m : Bytes) : Transient code hw samp t m [] []
   | exec {t t' : Thread} {m m' : Bytes} {i : SInstr} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some i → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → Exec hw m t i t' m' →
+      code t.rip = some i → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → (∃ st, Exec hw st m t i t' m') →
       Transient code hw samp t' m' ps rest → Transient code hw samp t m ps (i.micro t m ++ rest)
   | redirect {t : Thread} {m : Bytes} {target : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
       hw.specFollowsCode = false →
@@ -398,7 +401,7 @@ def Thread.start (r : GReg → Nat) (f : Flags) : Thread := ⟨0, fun q => word 
 /-- The state a program starts in under `os`: thread `0` at address `0` with the registers the operating system
     chose, memory and durable memory zero. -/
 def SState.start (os : Os) : SState :=
-  ⟨fun j => if j = 0 then some (Thread.start os.startRegs os.startFlags) else none, fun _ => 0, fun _ => 0, []⟩
+  ⟨fun j => if j = 0 then some (Thread.start os.startRegs os.startFlags) else none, fun _ => 0, fun _ => 0, [], 0⟩
 
 /-- The bytes `b` with the byte at `a` set to `v`. -/
 def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
@@ -415,7 +418,7 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
             os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, entry⟩
         else s.threads j
-      | none => s.threads j, s.mem, s.durable, s.stale⟩
+      | none => s.threads j, s.mem, s.durable, s.stale, s.starts⟩
 
 /-- One step of S with the code `code`, the operating system `os` and the hardware `hw`: a thread executes an
     instruction, the oldest buffered store of a thread reaches memory, a thread makes a system call, which the
@@ -428,18 +431,18 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
 
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
-      s.threads k = some t → t.done = false → code t.rip = some i → Exec hw s.mem t i t' m' →
+      s.threads k = some t → t.done = false → code t.rip = some i → Exec hw s.starts s.mem t i t' m' →
       (∀ n, hw.bufLimit = some n → t'.buf.length ≤ n + 1) →
       SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable,
-        match i with
+        (match i with
         | .xchg o _ | .cmpxchg o _ => (some k, read64 s.mem (t.addr o), false) :: s.stale
         | .lfence | .mfence => s.stale.map fun e => if e.1 = some k then (e.1, e.2.1, true) else e
-        | _ => s.stale⟩
+        | _ => s.stale), s.starts⟩
   | drain {s : SState} {k : Nat} {t : Thread} {p : Pending} {rest : List Pending} :
       s.threads k = some t → t.buf = p :: rest →
       SStep code os hw s (.drain k p)
         ⟨fun j => if j = k then some { t with buf := rest } else s.threads j, p.apply s.mem, s.durable,
-          (some k, read64 s.mem p.addr, false) :: s.stale⟩
+          (some k, read64 s.mem p.addr, false) :: s.stale, s.starts⟩
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
       ((os.spawn (t.reg .rax) t.args).isSome → t.buf = []) →
@@ -450,21 +453,21 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.flush k (t.addr o))
         ⟨fun j => if j = k then some t.next else s.threads j, s.mem,
           fun x => if t.addr o / 64 * 64 ≤ x ∧ x < t.addr o / 64 * 64 + 64 ∧ os.persistent x = true then s.mem x
-            else s.durable x, s.stale⟩
+            else s.durable x, s.stale, s.starts⟩
   | evict {s : SState} {w : Nat} :
       SStep code os hw s (.evict w)
         ⟨s.threads, s.mem, fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ os.persistent x = true then s.mem x
-          else s.durable x, s.stale⟩
+          else s.durable x, s.stale, s.starts⟩
   | crash {s : SState} {r : GReg → Nat} {f : Flags} :
       hw.crashes = true → SStep code os hw s .crash
         ⟨fun j => if j = 0 then some (Thread.start r f) else none, fun x => if os.persistent x then s.durable x else 0,
-          s.durable, []⟩
+          s.durable, [], s.starts + 1⟩
   | fault {s : SState} {a v : Nat} :
       hw.faults = true → SStep code os hw s (.fault a v)
-        ⟨s.threads, setByte s.mem a v, if os.persistent a then setByte s.durable a v else s.durable, s.stale⟩
+        ⟨s.threads, setByte s.mem a v, if os.persistent a then setByte s.durable a v else s.durable, s.stale, s.starts⟩
   | glitch {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
       hw.cpuFaults = true → s.threads k = some t →
-      SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable, s.stale⟩
+      SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable, s.stale, s.starts⟩
   | spec {s : SState} {k : Nat} {t : Thread} {ps : List Nat} {obs : List (Nat × Nat × Nat)} :
       s.threads k = some t → t.done = false →
       Transient code hw (fun v => (∃ e ∈ s.stale, e.2.1 = v ∧ (e.1 = some k ∨ hw.sampling = true) ∧
@@ -474,6 +477,6 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.spec k ps obs) s
   | outside {s : SState} {party a v : Nat} :
       SStep code os hw s (.outside party a v) ⟨s.threads, setByte s.mem a v, s.durable,
-        (none, read64 s.mem (a / 8 * 8), false) :: s.stale⟩
+        (none, read64 s.mem (a / 8 * 8), false) :: s.stale, s.starts⟩
 
 end Gabbro.Core.S

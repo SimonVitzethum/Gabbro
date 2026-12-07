@@ -5,10 +5,9 @@ public import Core.Trusted.Platform.DevicesSoc
 
 /-
   libAB: A microcode update unit, as code. Handles: 0 the request cell (word 0 the request, word 1 the
-  installed version), 1 the image (word 0 the image, word 1 its signature), 2 the vendor key, a key cell the
-  unit creates itself and never passes on (a key fused into the processor). On a request
-  the unit computes the keyed hash of the image under the vendor key (`mac`, the key never leaves the unit)
-  and installs the image only when the hash equals the signature; it clears the request either way.
+  installed version), 1 the image (word 0 the image). On a request the unit computes the hardware's hash of
+  the image and installs the image only when the hash equals the digest its row fixes (a public value fused
+  into the processor); it clears the request either way.
 -/
 
 @[expose] public section
@@ -18,16 +17,15 @@ namespace Gabbro.Core.LibAB
 open Gabbro.Core.Ref
 
 /-- A microcode update unit as code; every context running it starts at its first instruction. -/
-def microcodeCode (purpose : Nat) : Code := Code.ofList (microcodeProgram purpose) fun _ => 0
+def microcodeCode (digest : Nat) : Code := Code.ofList (microcodeProgram digest) fun _ => 0
 
-/-- Every instruction of the program has the device's profile and uses only its first 3
-    handle registers. -/
-theorem microcodeProgram_profile (purpose : Nat) :
-    (microcodeProgram purpose).all (fun i => Instr.keepsAuthorityButSetsUp i && Instr.handlesWithin 3 i) = true := rfl
+/-- Every instruction of the program keeps authority and uses only its first 2 handle registers. -/
+theorem microcodeProgram_profile (digest : Nat) :
+    (microcodeProgram digest).all (fun i => Instr.keepsAuthority i && Instr.handlesWithin 2 i) = true := rfl
 
 /-- The profile holds of every instruction the code fetches. -/
-theorem microcodeCode_profile (purpose : Nat) {a : Nat} {i : Instr} (h : (microcodeCode purpose).instr a = some i) :
-    (Instr.keepsAuthorityButSetsUp i && Instr.handlesWithin 3 i) = true :=
-  ofList_all (microcodeProgram_profile purpose) h
+theorem microcodeCode_profile (digest : Nat) {a : Nat} {i : Instr} (h : (microcodeCode digest).instr a = some i) :
+    (Instr.keepsAuthority i && Instr.handlesWithin 2 i) = true :=
+  ofList_all (microcodeProgram_profile digest) h
 
 end Gabbro.Core.LibAB
