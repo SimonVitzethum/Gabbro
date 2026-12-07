@@ -27,7 +27,7 @@ theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   cases he : ((State.empty dom dR).after (run.take n)).ended c with
   | false => rfl
   | true =>
-    obtain ⟨k, hk, hrk⟩ := ended_origin dom run c n hn he
+    obtain ⟨k, hk, hrk, _⟩ := ended_origin dom run c n hn he
     have hkl : k < run.length := by omega
     have ho := allSteps_at hR.origin hkl
     rw [List.getElem?_eq_getElem hkl] at hrk

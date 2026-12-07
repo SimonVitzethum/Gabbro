@@ -426,9 +426,10 @@ structure Runtime (x : Execution) : Prop where
     (∀ i j, x.IsSc i → x.IsSc j → i ≠ j → S i j ∨ S j i) ∧ (∀ i j, x.IsSc i → x.IsSc j → Hb x i j → S i j) ∧
     ∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
       x.LatestScWrite S e.loc j v → w = v ∨ ¬ Hb x w v
-  /-- A context is joined only once it has ended: every join has an end of the joined context, which comes
-      before it (`Sw`). -/
-  joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e, x.event e = some (.endCtx c')
+  /-- A context is joined only once it has ended in the same start: every join has an end of the joined
+      context before it with no crash between (so the end synchronises with it, `Sw`). -/
+  joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e, x.event e = some (.endCtx c') ∧ e < j ∧
+    ∀ k, e < k → k < j → x.event k ≠ some .crash
   /-- A context acquires a lock only after waiting for it since its last acquisition and the last crash. -/
   waitBeforeAcquire : ∀ a c l r, x.event a = some (.lockAcquire c l r) →
     ∃ w, x.event w = some (.lockWait c l) ∧ Hb x w a ∧ ¬ x.CrashBetween w a ∧
