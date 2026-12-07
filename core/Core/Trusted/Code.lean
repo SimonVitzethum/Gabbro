@@ -273,52 +273,64 @@ def Step.stores : Option Step → List (Loc × Nat)
   | some (.access _ _ ev _ _) => if ev.kind.writes then [(ev.loc, ev.value)] else []
   | _ => []
 
-/-- A transient execution of context `c` from the control `l`: instructions of the code run with the
-    context's registers and the current memory, without any architectural effect, and change only the state
-    `w` of the timing cell, in `n` instructions; it passes a fence unless the hardware has a speculation
-    barrier, and its accesses read any word unless the hardware confines them to the cells the context can
-    use. The hardware may start it at any address and send it anywhere, so it over-approximates every
-    predictor. A load of it may be fed by a store the run made before (`fw`, the words it stored and their
-    values), as the store buffer forwards it. A clock read in it shows what the clock shows (`tl` is the
-    program's timeline), so the start and the length fix it. -/
+/-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
+    instruction, let a load take the entry `i` of the words held before an update (`State.bypass`), send the
+    run to an address, or feed a load from the entry `i` of the run's own stores. -/
+inductive TChoice where
+  | step
+  | stale (i : Nat)
+  | redirect (pc : Nat)
+  | forward (i : Nat)
+
+/-- A transient execution of context `c` from the control `l` along the script `sc` of the hardware's
+    choices: instructions of the code run with the context's registers and the current memory, without any
+    architectural effect, and change only the state `w` of the timing cell, in `n` instructions; it passes a
+    fence unless the hardware has a speculation barrier, and its accesses read any word unless the hardware
+    confines them to the cells the context can use. The hardware may start it at any address and send it
+    anywhere, so it over-approximates every predictor. A load of it may be fed by a store the run made before
+    (`fw`, the words it stored and their values), as the store buffer forwards it. A clock read in it shows what
+    the clock shows (`tl` is the program's timeline), so the start and the length fix it. The script holds
+    every choice of the run and no value: the values follow from the state. -/
 inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ctx × Nat)) :
-    List (Loc × Nat) → Nat → Ctl → Nat → Nat → Prop where
-  | stop {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} : Transient code hw s c tl fw 0 l w w
-  | step {fw : List (Loc × Nat)} {n : Nat} {l l' : Ctl} {w w' d : Nat} {i : Instr} {r : Option Step} :
+    List (Loc × Nat) → Nat → Ctl → Nat → Nat → List TChoice → Prop where
+  | stop {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} : Transient code hw s c tl fw 0 l w w []
+  | step {fw : List (Loc × Nat)} {n : Nat} {l l' : Ctl} {w w' d : Nat} {i : Instr} {r : Option Step}
+      {sc : List TChoice} :
       code.instr l.pc = some i → i.transient hw.specBarrier hw.specFollowsCode = true → Exec hw s c l d i r l' →
       (hw.specConfined = true → ∀ st, r = some st → st.isAccess = true → memorySafeAt s st) →
       (∀ v, r = some (.clockRead c v) → hw.isolated (s.dom c) = false → v = hw.wall tl) →
-      Transient code hw s c tl (Step.stores r ++ fw) n l' (hw.touch w i (touchOf l l' i)) w' →
-      Transient code hw s c tl fw (n + 1) l w w'
+      Transient code hw s c tl (Step.stores r ++ fw) n l' (hw.touch w i (touchOf l l' i)) w' sc →
+      Transient code hw s c tl fw (n + 1) l w w' (.step :: sc)
   /-- A load that runs past newer stores sees a value a word held before an update of it by any context since
       the start: its own older value (speculative store bypass), the value forwarded from a store to another
       address (predictive store forwarding) or a value left in the buffers of the core (buffer sampling, which
       reaches other contexts on the same core); a fence of the context that is a speculation barrier ends only its
       own bypass, never what others sample. -/
   | stale {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {r k off : Reg} {order : Order}
-      {ty width v lb : Nat} {f : Bool} {c' : Ctx} {a' : Loc} :
+      {ty width v lb : Nat} {f : Bool} {c' : Ctx} {a' : Loc} {sc : List TChoice} (i : Nat) :
       code.instr l.pc = some (.load r k off order ty width) →
       ((c' = c ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true) →
-      (c', a', v, f) ∈ s.bypass →
+      s.bypass[i]? = some (c', a', v, f) →
       Transient code hw s c tl fw n (l.set r v lb).next
-        (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' →
-      Transient code hw s c tl fw (n + 1) l w w'
+        (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' sc →
+      Transient code hw s c tl fw (n + 1) l w w' (.stale i :: sc)
   /-- The predictor sends the run to any address at any point (a mispredicted branch inside the window, a
       non-branch taken for one), with the registers the run has; where speculation follows the code, only to
       either way of a conditional branch, or straight on past a jump (straight-line speculation). -/
-  | redirect {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} (pc' : Nat) :
+  | redirect {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {sc : List TChoice} (pc' : Nat) :
       (hw.specFollowsCode = true → (∃ r t, code.instr l.pc = some (.branch r t) ∧ (pc' = t ∨ pc' = l.pc + 1)) ∨
         ∃ t, code.instr l.pc = some (.jump t) ∧ pc' = l.pc + 1) →
-      Transient code hw s c tl fw n { l with pc := pc' } w w' → Transient code hw s c tl fw n l w w'
+      Transient code hw s c tl fw n { l with pc := pc' } w w' sc →
+      Transient code hw s c tl fw n l w w' (.redirect pc' :: sc)
   /-- A load is fed a value a store of the run wrote: to its own word (store forwarding), or to another word
       where the hardware forwards by prediction. -/
   | forward {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {r k off : Reg} {order : Order}
-      {ty width v lb : Nat} {a' : Loc} :
-      code.instr l.pc = some (.load r k off order ty width) → (a', v) ∈ fw →
+      {ty width v lb : Nat} {a' : Loc} {sc : List TChoice} (i : Nat) :
+      code.instr l.pc = some (.load r k off order ty width) → fw[i]? = some (a', v) →
       (a' = l.addr k off ∨ hw.storeBypass = true) →
       Transient code hw s c tl fw n (l.set r v lb).next
-        (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' →
-      Transient code hw s c tl fw (n + 1) l w w'
+        (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' sc →
+      Transient code hw s c tl fw (n + 1) l w w' (.forward i :: sc)
 
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible,
     or a step of the outside. -/
@@ -327,9 +339,9 @@ inductive CEv where
       timing cell `cell` of its domain in state `w`. -/
   | act (c : Ctx) (r : Option Step) (visible : Bool) (dur cell w : Nat)
   | env (r : Step)
-  /-- The hardware executes `n` instructions of context `c` transiently from address `pc`; nothing but the
-      timing cell `cell` of its domain changes, to the state `w`. -/
-  | spec (c : Ctx) (pc n cell w : Nat)
+  /-- The hardware executes `n` instructions of context `c` transiently from address `pc` along the script
+      `sc` of its choices; nothing but the timing cell `cell` of its domain changes, to the state `w`. -/
+  | spec (c : Ctx) (pc n cell w : Nat) (sc : List TChoice)
   /-- The outside sets the state of the timing cell `cell` it shares to `w`. -/
   | noise (cell w : Nat)
   /-- The hardware changes register `r` of context `c` by itself at its address `pc` (a fault of a register or
@@ -369,11 +381,11 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
   | env {u : CSys} {r : Step} :
       (¬ CodeFinal decl u ∨ r = .crash) → OutsideStep decl hw.confined hw.faults hw.crashes u.ref r →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
-  | spec {u : CSys} {c : Ctx} {pc n w : Nat} :
+  | spec {u : CSys} {c : Ctx} {pc n w : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       (hw.specFollowsCode = true → pc = (u.ctl c).pc) →
-      Transient code hw u.ref c u.timeline [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w →
-      CStep code decl hw u (some (.spec c pc n (hw.timingCell (u.ref.dom c)) w)) ⟨u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline⟩
+      Transient code hw u.ref c u.timeline [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w sc →
+      CStep code decl hw u (some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc)) ⟨u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline⟩
   | noise {u : CSys} {cell w : Nat} :
       ¬ CodeFinal decl u → hw.outsideTouches cell = true →
       CStep code decl hw u (some (.noise cell w)) ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩
@@ -390,7 +402,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
 def CEv.emit : Option CEv → List Step
   | some (.act c r _ d cell w) => r.toList ++ [.tick c d, .touch c cell w]
   | some (.env r) => [r]
-  | some (.spec c pc n cell w) => [.spec c pc n cell w]
+  | some (.spec c pc n cell w _) => [.spec c pc n cell w]
   | some (.noise cell w) => [.noise cell w]
   | some (.glitch c pc r v cap) => [.glitch c pc r v cap]
   | none => []

@@ -253,7 +253,7 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
               exact hnf', fun _ _ h => by cases h⟩), hall⟩⟩⟩⟩
     | @env r _ ho =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ho), hall⟩⟩
-    | @spec c _ _ _ _ hout hs hend _ _ =>
+    | @spec c _ _ _ _ _ hout hs hend _ _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by
         cases hc'
         exact ⟨hs, hout⟩, fun c' hc' => by

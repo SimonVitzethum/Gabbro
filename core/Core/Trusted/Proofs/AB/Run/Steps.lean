@@ -240,7 +240,8 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     (hu : u.ref = (State.empty dom dR).after (run.take τ)) (hst : u.ref.started c = true)
     (hend : u.ref.ended c = false) (href : u'.ref = u.ref) (hctl : u'.ctl c = u.ctl c)
     (hfc : hw.specFollowsCode = true → pc = (u.ctl c).pc)
-    (htr : Transient code hw u.ref c u.timeline [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w)
+    {sc : List TChoice}
+    (htr : Transient code hw u.ref c u.timeline [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w sc)
     (htime : TimeInv dom dR run τ u)
     (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c (τ + 1) u' := by
   have he : (readX dom dR run).event τ = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w) := by
