@@ -69,7 +69,7 @@ theorem linked_sysExec : SysExecB (fun k x => x = linkedExecs k) 2 [oneLink] lin
   refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi => ?_, fun k k' i i' j h h' _ => ?_,
     fun j idx c m hj he _ => ?_⟩
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
-    exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl, rfl⟩
+    exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl, _, rfl⟩
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
     obtain ⟨_, rfl, rfl⟩ := linkedDlv_eq h'
     exact absurd hi (Nat.lt_irrefl 0)
