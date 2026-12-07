@@ -21,7 +21,8 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- A share or a grant among the events `evs` passed on the cell at `loc`, as A's `sharedCells`. -/
+/-- A share or a grant among the events `evs` passed on the cell at `loc`, as A's `sharedCells`: by address,
+    through later cells there and through a crash, since a party keeps a mapping it was given. -/
 def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
   evs.any fun e => match e with
     | .share _ _ h => h.base == loc
