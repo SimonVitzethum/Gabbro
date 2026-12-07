@@ -209,6 +209,9 @@ structure State where
   serving : Lock → Nat := fun _ => 0
   /-- The ticket a context holds for a lock while it waits for it. -/
   ticket : Ctx → Lock → Option Nat := fun _ _ => none
+  /-- The words written since the machine last started, each with the value written, newest first: what a load
+      may see transiently when the hardware lets it pass the context's own newer stores. -/
+  writesThisStart : List (Loc × Nat) := []
   /-- The cells allocated since the machine last started: what the memory of this start holds. -/
   sinceStart : List Loc := []
   /-- The context that created the cell at each base and generation. -/
@@ -302,6 +305,7 @@ def Step.apply (s : State) : Step → State
   | .access c via ev _ dur =>
       ({ s with
         events := s.events ++ [ev]
+        writesThisStart := if ev.kind.writes then (ev.loc, ev.value) :: s.writesThisStart else s.writesThisStart
         secretWrites := if ev.kind.writes && decide (0 < ev.label) then
             (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
         word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
@@ -380,6 +384,7 @@ def Step.apply (s : State) : Step → State
         secretWrites := s.secretWrites.filter fun w => s.inDurable w.2.1
         word := s.durable
         dirty := []
+        writesThisStart := []
         locks := fun _ => none
         serving := s.nextTicket
         ticket := fun _ _ => none

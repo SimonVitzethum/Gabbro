@@ -79,6 +79,10 @@ structure Hw where
       a handle it holds (hardware that bounds speculative accesses by the handle). Without it a transient
       access reads any word. -/
   specConfined : Bool
+  /-- A load may run transiently past the context's own newer stores to the same word and see a value written
+      to it earlier in the start (speculative store bypass); hardware with the bypass switched off (row
+      `dataIndependent`) does not. -/
+  storeBypass : Bool := true
   /-- The keyed hash the hardware computes (`mac` instruction) of a key word and a data word. No row
       constrains it: that its value reveals nothing of the data to one who lacks the key is the cryptographic
       hardness the goal assumes of it. -/
@@ -118,10 +122,10 @@ def catalogue (i : Nat) : Row :=
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
   | 4 => ⟨"bounded", fun h => ∀ ins w v, h.dur ins w v ≤ i / 16⟩
   | 5 => ⟨"dataIndependent", fun h =>
-      (∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) → v.pc = v'.pc → v.addr = v'.addr →
+      ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) → v.pc = v'.pc → v.addr = v'.addr →
         h.dur ins w v = h.dur ins w v') ∧
       ∀ ins w t t', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) → t.pc = t'.pc → t.next = t'.next →
-        t.addr = t'.addr → h.touch w ins t = h.touch w ins t'⟩
+        t.addr = t'.addr → h.touch w ins t = h.touch w ins t') ∧ h.storeBypass = false⟩
   | 6 => ⟨"compare", fun h => ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 16⟩
   | 7 => ⟨"reliableCompute", fun h => h.cpuFaults = false⟩
   | 8 => ⟨"noCrash", fun h => h.crashes = false⟩

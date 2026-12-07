@@ -288,6 +288,15 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       (hw.specConfined = true → ∀ h ev a d, e = .access h ev a d → x.MayReach c i h ev.loc) →
       TransientB x code hw c i n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' →
       TransientB x code hw c i (n + 1) t w w'
+  /-- A load that runs past the context's own newer store (speculative store bypass) sees a value an access
+      wrote to its word earlier, with no crash since. -/
+  | stale {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb j : Nat} :
+      code.instr t.pc = some (.load r k off order ty width) → hw.storeBypass = true → j < i →
+      (∃ h e a d, x.event j = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = (t.cap k).base + t.reg off ∧
+        e.value = v) → (∀ m, j < m → m < i → x.event m ≠ some .crash) →
+      TransientB x code hw c i n (t.put r v lb).next
+        (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' →
+      TransientB x code hw c i (n + 1) t w w'
   | halt {n : Nat} {t : TCtl} {w w' : Nat} :
       code.instr t.pc = some .stop →
       TransientB x code hw c i n t (hw.touch w .stop (t.touchOf t .stop)) w' → TransientB x code hw c i (n + 1) t w w'

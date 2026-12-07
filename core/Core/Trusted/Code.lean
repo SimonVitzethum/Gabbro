@@ -269,6 +269,14 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
       (hw.specConfined = true → ∀ st, r = some st → st.isAccess = true → memorySafeAt s st) →
       (∀ v, r = some (.clockRead c v) → hw.isolated (s.dom c) = false → v = hw.wall tl) →
       Transient code hw s c tl n l' (hw.touch w i (touchOf l l' i)) w' → Transient code hw s c tl (n + 1) l w w'
+  /-- A load that runs past the context's own newer store (speculative store bypass) sees a value written to
+      its word earlier in the start. -/
+  | stale {n : Nat} {l : Ctl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb : Nat} :
+      code.instr l.pc = some (.load r k off order ty width) → hw.storeBypass = true →
+      (l.addr k off, v) ∈ s.writesThisStart →
+      Transient code hw s c tl n (l.set r v lb).next
+        (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' →
+      Transient code hw s c tl (n + 1) l w w'
 
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible,
     or a step of the outside. -/
