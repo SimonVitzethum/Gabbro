@@ -255,6 +255,34 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     have h1 := ih _ hrel'
     rw [touchOf_rel hrel hrel' i] at h1
     exact h1
+  | @squash fw l w ch sc hnf =>
+    intro t hrel
+    refine TransientB.squash fun hB => hnf ?_
+    cases ch with
+    | step =>
+      obtain ⟨ins, hins, htr⟩ := hB
+      exact ⟨ins, by rw [hrel.pc]; exact hins, htr⟩
+    | stale idx =>
+      obtain ⟨⟨r, k, off, order, ty, width, hins⟩, c', l', j, f, hp, hg⟩ := hB
+      refine ⟨⟨r, k, off, order, ty, width, by rw [hrel.pc]; exact hins⟩, c', l',
+        ((State.empty dom dR).after (run.take j)).word l', f, ?_, hg⟩
+      rw [bypass_read hR τ (Nat.le_of_lt hτl), List.getElem?_map, hp]
+      rfl
+    | redirect pc' =>
+      intro hf
+      rcases hB hf with ⟨r, tg, hins, htg⟩ | ⟨tg, hins, htg⟩
+      · exact Or.inl ⟨r, tg, by rw [hrel.pc]; exact hins, by rw [hrel.pc]; exact htg⟩
+      · exact Or.inr ⟨tg, by rw [hrel.pc]; exact hins, by rw [hrel.pc]; exact htg⟩
+    | forward idx =>
+      obtain ⟨r, k, off, order, ty, width, a', v, hins, hfw, haddr⟩ := hB
+      have hloc : l.addr k off = (t.cap k).base + t.reg off := by
+        show (l.cap k).loc + l.reg off = (t.cap k).base + t.reg off
+        rw [hrel.reg, ← hrel.cap k]
+        rfl
+      exact ⟨r, k, off, order, ty, width, a', v, by rw [hrel.pc]; exact hins, hfw, by rw [hloc]; exact haddr⟩
+    | pass =>
+      obtain ⟨ins, hins, hp⟩ := hB
+      exact ⟨ins, by rw [hrel.pc]; exact hins, hp⟩
   | @step fw n l l' w w' d i r sc hins htrans hx hconf hclk _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins

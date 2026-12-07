@@ -118,7 +118,7 @@ def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
   | some (.act c r v _ _ _) => some (.act c (r.map fun st => match st with
       | .access .. => .mark c 0
       | _ => .mark c (st.ctorIdx + 1)) v 0 0 0)
-  | some (.spec c _ n _ _ sc) => some (.spec c 0 n 0 0 sc)
+  | some (.spec c _ _ _ _ sc) => some (.spec c 0 0 0 0 sc)
   | some (.glitch c _ r v cap) => some (.glitch c 0 r v cap)
   | some (.env (.recv c m)) =>
     if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then some (.env (.recv c { m with payload := 0 }))

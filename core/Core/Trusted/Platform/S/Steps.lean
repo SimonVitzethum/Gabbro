@@ -126,6 +126,28 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .mac _ k a => [(0, t.reg k, 0), (2, 0, t.reg a)]
   | _ => []
 
+/-- The choice `ch` of a transient run of thread `t` over memory `m` fits where the run stands: the next
+    instruction runs transiently; the run is sent where the hardware may send it; a jump, a conditional jump, a
+    load, `mfence`, a locked instruction, `clflush`, a faulting division or a system call stands where the
+    choice names one, with a source that holds a word the core forwards. -/
+def SpecStep.Fits (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat → Src → Option Nat) (start : Nat)
+    (t : Thread) (m : Bytes) : SpecStep → Prop
+  | .exec => ∃ i t' m', code t.rip = some i ∧ (i = .lfence → hw.specBarrier = false) ∧ i ≠ .syscall ∧
+      (∀ d k a, i = .mac d k a → hw.specBarrier = false ∨ hw.specFollowsCode = false) ∧ Exec hw start m t i t' m'
+  | .redirect _ => hw.specFollowsCode = false
+  | .sls => ∃ k, code t.rip = some (.jmp k)
+  | .branch target => ∃ cc k, code t.rip = some (.jcc cc k) ∧ (target = k ∨ target = t.rip + 1)
+  | .bypass _ => hw.doit = false ∧ ∃ d o, code t.rip = some (.load d o)
+  | .skip => code t.rip = some .mfence
+  | .sample src => ∃ d o v, code t.rip = some (.load d o) ∧ samp (some (t.addr o)) src = some v
+  | .xchg => ∃ o r, code t.rip = some (.xchg o r)
+  | .cmpxchg => ∃ o r, code t.rip = some (.cmpxchg o r)
+  | .clflush => ∃ o, code t.rip = some (.clflush o)
+  | .divFault qs vs => ∃ r q v, code t.rip = some (.div r) ∧
+      ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) ∧ samp none qs = some q ∧
+      samp none vs = some v
+  | .pastCall => code t.rip = some .syscall
+
 /-- A transient run of thread `t` over memory `m` along the script `sc` of the hardware's choices, showing the
     records `obs`: on a private copy of its registers, buffer and memory, the thread executes instructions it
     later undoes. Where the predictor speaks (the environment trains it, so the script is the environment's), a
@@ -208,5 +230,10 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
   | pastCall {t : Thread} {m : Bytes} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some .syscall → Transient code hw samp start t.next m sc rest →
       Transient code hw samp start t m (.pastCall :: sc) rest
+
+  /-- A choice the run cannot take where it stands ends the run there, as the hardware squashes it: every script
+      runs as far as it fits. -/
+  | squash {t : Thread} {m : Bytes} {ch : SpecStep} {sc : List SpecStep} :
+      ¬ ch.Fits code hw samp start t m → Transient code hw samp start t m (ch :: sc) []
 
 end Gabbro.Core.S
