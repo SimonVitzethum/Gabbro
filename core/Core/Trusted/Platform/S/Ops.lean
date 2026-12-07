@@ -51,6 +51,8 @@ inductive SOp where
   | protect (base : GReg)
   /-- The region at `base` ends for every thread that holds it (as A's `revoke`, which quarantines it). -/
   | revoke (base : GReg)
+  /-- A plain access that other threads or parties outside the image also access: S's ideal run shows it. -/
+  | shared
 
 /-- The operation with its operands read: register operands become words. -/
 inductive SOpV where
@@ -73,6 +75,7 @@ inductive SOpV where
   | released
   | protect (base : Nat)
   | revoke (base : Nat)
+  | shared
   deriving DecidableEq
 
 /-- Read the operands of an operation in a thread. -/
@@ -96,6 +99,7 @@ def SOp.read (t : Thread) : SOp → SOpV
   | .released => .released
   | .protect b => .protect (t.reg b)
   | .revoke b => .revoke (t.reg b)
+  | .shared => .shared
 
 /-- The addresses the code may go on to after instruction `i` at address `rip`. -/
 def SInstr.succs (rip : Nat) : SInstr → List Nat

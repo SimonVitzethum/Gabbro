@@ -216,7 +216,9 @@ structure SHw where
   hash : Nat → Nat → Nat
   /-- The keyed hash the `mac` instruction computes, of a key word and a data word. -/
   mac : Nat → Nat → Nat
-  /-- The key store of the hardware: the key of the key region at each address, held outside memory. -/
+  /-- The key store of the hardware: the key of the key region at each address, held outside memory; a key
+      region is created at most once at an address in a start (`CryptoHygiene`), so each creation has its own
+      key, and the durable key region of a program keeps its key across starts. -/
   keyOf : Nat → Nat
   /-- The flags `imul` leaves undefined, and the flags of `div` (all undefined), as this processor sets them:
       a fixed function of the flags before and the operands, which processors of different vendors may choose

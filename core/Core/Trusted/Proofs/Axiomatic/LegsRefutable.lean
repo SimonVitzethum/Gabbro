@@ -56,19 +56,19 @@ theorem obsOf_undeclared_release (x : Execution) (outside conf : Ctx → Bool) (
 def markOnly : Execution := Execution.ofList [.mark 0 0] fun _ => 0
 
 /-- Without code no context waits for the outside. -/
-theorem waitingB_noCode {x : Execution} {hw : Hw} {c : Ctx} :
-    ¬ x.WaitingB { instr := fun _ => none, entry := fun _ => 0 } hw c := fun h =>
+theorem waitingB_noCode {x : Execution} {hw : Hw} {dev : Ctx → Bool} {c : Ctx} :
+    ¬ x.WaitingB { instr := fun _ => none, entry := fun _ => 0 } hw dev c := fun h =>
   match h with
   | .answer _ _ _ hi _ _ => by cases hi
   | .lock _ _ _ hi _ _ => by cases hi
   | .join _ _ _ hi _ _ => by cases hi
-  | .poll _ _ _ hi _ _ _ _ _ _ => by cases hi
-  | .pollAsked _ _ _ hi _ _ _ _ _ _ _ _ => by cases hi
+  | .poll _ _ _ hi _ _ _ _ _ _ _ => by cases hi
+  | .pollAsked _ _ _ hi _ _ _ _ _ _ _ _ _ => by cases hi
 
 /-- Progress in B can fail: in the set whose only execution is `markOnly`, context `0` acted, has not ended
     and cannot act again. -/
 theorem progressesB_refutable (hw : Hw) :
-    ¬ ProgressesB (fun x => x = markOnly) { instr := fun _ => none, entry := fun _ => 0 } hw fun _ => false := by
+    ¬ ProgressesB (fun x => x = markOnly) { instr := fun _ => none, entry := fun _ => 0 } hw (fun _ => false) (fun _ => false) := by
   intro h
   replace h := h.1
   have hend : ∀ i, markOnly.event i ≠ some (.endCtx 0) := by

@@ -14,8 +14,10 @@ namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
 
-/-- A measurement and attestation unit (TPM-like). Its measurement register lives in a cell the unit creates
-    itself and never passes on (handle `2`), so only an extend changes it, as a real register is extend-only.
+/-- A measurement and attestation unit (TPM-like). Its attestation key (handle `1`) and its measurement
+    register (handle `2`) live in cells the unit creates itself and never passes on: no program can use the key
+    or change the register, which only an extend changes, as a real register is extend-only; that a verifier
+    knows the unit's key is the row's named assumption.
     A quote is the keyed hash, under the attestation key, of the hash of the register and the caller's nonce
     (word `3`), as a TPM quote signs the register together with the caller's qualifying data: the quote names
     the nonce it answers and the key never leaves the unit; that an old quote cannot pass for a new one is the
@@ -24,7 +26,8 @@ open Gabbro.Core.Ref
     attestation key gives one quote, and a program that quotes again needs a unit with a fresh key. -/
 def tpmProgram (purpose : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 3 3, .const 5 4,
-    .pick 0 0, .pick 1 1,
+    .pick 0 0,
+    .alloc 1 1 0 1 purpose (fun _ => some (0, 1)) false,
     .alloc 2 1 0 0 0 (fun _ => some (0, 1)) false,
     .load 6 0 0 .acq 0 1,
     .branch 6 10,
@@ -122,33 +125,33 @@ def timingFlushProgram (point : Nat) : List Instr :=
     .store 0 0 0 .rel 0 1 none,
     .jump 4 ]
 
-/-- An interrupt controller over `lines` lines. Its line cell (handle `0`) holds one pending word per line
-    (words `0` to `lines - 1`; a source raises line `i` with a release store of one into word `i`) and one mask
-    word per line after them (set by the driver, read with acquire order). It takes a pending line atomically
-    (`swap` with zero), puts a masked one back, and delivers an unmasked one into the mailbox (handle `1`: word
-    `0` the line, word `1` the flag) only after the handler cleared the flag (read with acquire order), setting
-    the flag with release order, so no line is lost and no delivery races with the handler. -/
+/-- An interrupt controller over `lines` lines. Its line cell (handle `0`) holds one pending word per line (a
+    source raises line `i` with a release store of one into word `i`); its enable cell (handle `2`, which no
+    source holds) one enable word per line (set by the driver, read with acquire order). It takes a pending
+    line atomically (`swap` with zero), puts a line that is not enabled back, and delivers an enabled one into
+    the mailbox (handle `1`: word `0` the line, word `1` the flag) only after the handler cleared the flag (read
+    with acquire order), setting the flag with release order, so no line is lost and no delivery races with
+    the handler. -/
 def interruptControllerProgram (lines : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 9 lines,
-    .pick 0 0, .pick 1 1,
+  [ .const 0 0, .const 1 1, .const 2 2, .const 9 lines,
+    .pick 0 0, .pick 1 1, .pick 2 2,
     .const 3 0,
     .arith .lt 4 3 9,
-    .branch 4 9,
-    .jump 5,
+    .branch 4 11,
+    .jump 7,
     .swap 5 0 3 0 .acqRel 0 1,
-    .branch 5 13,
+    .branch 5 15,
     .arith .add 3 3 1,
-    .jump 6,
-    .arith .add 10 3 9,
-    .load 6 0 10 .acq 0 1,
-    .branch 6 18,
+    .jump 8,
+    .load 6 2 3 .acq 0 1,
+    .branch 6 19,
     .store 0 3 1 .rel 0 1 none,
-    .jump 11,
+    .jump 13,
     .load 7 1 1 .acq 0 1,
-    .branch 7 18,
+    .branch 7 19,
     .store 1 0 3 .na 0 1 none,
     .store 1 1 1 .rel 0 1 none,
-    .jump 11 ]
+    .jump 13 ]
 
 /-- A performance counter: while enabled (word `0`, read with acquire order) it publishes the count (word `1`,
     release) and raises its line `bit` (a release store of one into word `bit` of the line cell) once the count
@@ -169,12 +172,14 @@ def perfCounterProgram (bit : Nat) : List Instr :=
     .jump 6 ]
 
 /-- A microcode update unit: on a request it computes the keyed hash of the image (word `0` of handle `1`)
-    under the vendor key (handle `2`) and installs the image as the version (word `1` of handle `0`) only when
+    under the vendor key (handle `2`, a key cell the unit creates itself and never passes on, as a key fused into
+    the processor: that the vendor signs with it is the row's named assumption) and installs the image as the version (word `1` of handle `0`) only when
     it equals the signature (word `1` of handle `1`); it clears the request either way. Under cryptographic
     hygiene the vendor key, used without a nonce, checks one image. -/
 def microcodeProgram (purpose : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2,
-    .pick 0 0, .pick 1 1, .pick 2 2,
+    .pick 0 0, .pick 1 1,
+    .alloc 2 1 0 1 purpose (fun _ => some (0, 1)) false,
     .load 3 0 0 .acq 0 1,
     .branch 3 9,
     .jump 6,

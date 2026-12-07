@@ -26,16 +26,17 @@ namespace Gabbro.Core.LibAB
 open Gabbro.Core.Ref
 
 /-- The interrupt controller takes a pending line only atomically (swap with zero, acquire and release), delivers
-    only a line whose mask it read set with acquire order, and only after it read the mailbox flag clear with
-    acquire order; it writes the line into the mailbox before it sets the flag with release order. -/
+    only a line whose enable word (in a cell no source holds) it read set with acquire order, and only after it
+    read the mailbox flag clear with acquire order; it writes the line into the mailbox before it sets the flag
+    with release order. -/
 theorem interruptController_protocol (n : Nat) :
-    (interruptControllerProgram n)[9]? = some (.swap 5 0 3 0 .acqRel 0 1) ∧ (interruptControllerProgram n)[10]? = some (.branch 5 13) ∧
-    entersOnlyFrom (interruptControllerProgram n) 13 22 [10] = true ∧
-    (interruptControllerProgram n)[14]? = some (.load 6 0 10 .acq 0 1) ∧ (interruptControllerProgram n)[15]? = some (.branch 6 18) ∧
-    entersOnlyFrom (interruptControllerProgram n) 18 21 [15] = true ∧
-    (interruptControllerProgram n)[18]? = some (.load 7 1 1 .acq 0 1) ∧ (interruptControllerProgram n)[19]? = some (.branch 7 18) ∧
-    entersOnlyFrom (interruptControllerProgram n) 20 21 [19] = true ∧
-    (interruptControllerProgram n)[20]? = some (.store 1 0 3 .na 0 1 none) ∧ (interruptControllerProgram n)[21]? = some (.store 1 1 1 .rel 0 1 none) :=
+    (interruptControllerProgram n)[11]? = some (.swap 5 0 3 0 .acqRel 0 1) ∧ (interruptControllerProgram n)[12]? = some (.branch 5 15) ∧
+    entersOnlyFrom (interruptControllerProgram n) 15 23 [12] = true ∧
+    (interruptControllerProgram n)[15]? = some (.load 6 2 3 .acq 0 1) ∧ (interruptControllerProgram n)[16]? = some (.branch 6 19) ∧
+    entersOnlyFrom (interruptControllerProgram n) 19 22 [16] = true ∧
+    (interruptControllerProgram n)[19]? = some (.load 7 1 1 .acq 0 1) ∧ (interruptControllerProgram n)[20]? = some (.branch 7 19) ∧
+    entersOnlyFrom (interruptControllerProgram n) 21 22 [20] = true ∧
+    (interruptControllerProgram n)[21]? = some (.store 1 0 3 .na 0 1 none) ∧ (interruptControllerProgram n)[22]? = some (.store 1 1 1 .rel 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The timer reads the clock only with a deadline set (read with acquire order), raises its line only when the
@@ -74,14 +75,16 @@ theorem rng_protocol (q st : Nat) :
     entersOnlyFrom (rngProgram q st) 14 14 [13] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The measurement unit creates its register cell itself and writes it only on the extend path; it acts only
+/-- The measurement unit creates its key cell and its register cell itself, takes only its request cell from
+    outside, and writes the register only on the extend path; it acts only
     on a request it read nonzero with acquire order; it uses the attestation key only on the quote path, only as
     a keyed hash of the register and the caller's nonce (no other use of a key), and publishes a quote only
     right after it computed it. -/
 theorem tpm_protocol (purpose : Nat) :
+    (tpmProgram purpose)[5]? = some (.alloc 1 1 0 1 purpose (fun _ => some (0, 1)) false) ∧
     (tpmProgram purpose)[6]? = some (.alloc 2 1 0 0 0 (fun _ => some (0, 1)) false) ∧
-    onlyAt (tpmProgram purpose) (sameKind (.alloc 0 0 0 0 0 (fun _ => none) false)) [6] = true ∧
-    onlyAt (tpmProgram purpose) (sameKind (.pick 0 0)) [4, 5] = true ∧
+    onlyAt (tpmProgram purpose) (sameKind (.alloc 0 0 0 0 0 (fun _ => none) false)) [5, 6] = true ∧
+    onlyAt (tpmProgram purpose) (sameKind (.pick 0 0)) [4] = true ∧
     onlyAt (tpmProgram purpose) (fun i => match i with | .store k .. => k == 2 | _ => false) [22] = true ∧
     (tpmProgram purpose)[7]? = some (.load 6 0 0 .acq 0 1) ∧ (tpmProgram purpose)[8]? = some (.branch 6 10) ∧
     entersOnlyFrom (tpmProgram purpose) 8 8 [7] = true ∧ entersOnlyFrom (tpmProgram purpose) 10 24 [8] = true ∧
@@ -95,7 +98,7 @@ theorem tpm_protocol (purpose : Nat) :
     onlyAt (tpmProgram purpose) (sameKind (.hash 0 0 0)) [14, 21] = true ∧
     (tpmProgram purpose)[16]? = some (.store 0 5 8 .na 0 1 none) ∧
     entersOnlyFrom (tpmProgram purpose) 16 16 [15] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The persistence unit makes the region durable only on a request it read nonzero with acquire order, and
     clears the request (release) only after the region is durable. -/
@@ -173,7 +176,9 @@ theorem microcode_protocol (purpose : Nat) :
     onlyAt (microcodeProgram purpose) (sameKind (.crypto 0 none 0 none)) [] = true ∧
     (microcodeProgram purpose)[12]? = some (.arith .eq 7 5 6) ∧ (microcodeProgram purpose)[13]? = some (.branch 7 15) ∧
     (microcodeProgram purpose)[15]? = some (.store 0 1 4 .na 0 1 none) ∧
-    entersOnlyFrom (microcodeProgram purpose) 15 15 [13] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    entersOnlyFrom (microcodeProgram purpose) 15 15 [13] = true ∧
+    (microcodeProgram purpose)[5]? = some (.alloc 2 1 0 1 purpose (fun _ => some (0, 1)) false) ∧
+    onlyAt (microcodeProgram purpose) (sameKind (.pick 0 0)) [3, 4] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.LibAB

@@ -42,12 +42,14 @@ def NonceAt (i v : Nat) : Prop :=
 def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key nonce p)
 
 /-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live
-    key region; a cryptographic operation uses a live key region of its own purpose and a nonce from a live
+    key region; a cryptographic operation uses a live key region of its own purpose that its thread holds and a
+    nonce from a live
     nonce region, whose value no other operation with the same key region uses, or no nonce and then a key
     region no other operation uses (a keyed hash is deterministic, so two results under one key compare their
     inputs); a wrap takes a live key
     region and writes into a live region; every keyed hash is such an operation on its key register (as A's
     `mac` is a cryptographic step without a nonce). Nonces are unique per key region, across every start of the program.
+    A key region is created at most once at an address in a start, so each creation has its own key.
     A key leaves only by wrap, as in A and B: no window the host opens to a party outside the image covers a
     byte of a live key region, and no system call sends or reads a byte of one. -/
 def CryptoHygiene : Prop :=
@@ -58,13 +60,17 @@ def CryptoHygiene : Prop :=
     ∀ x c, a ≤ x → x < a + len → ¬ LiveKindAt tr img c i 1 x) ∧
   (∀ i key nonce p, tr.op img i = some (.crypto key nonce p) →
     (∃ c size label ly, tr.op img c = some (.alloc key size label 1 p ly) ∧ LiveAt tr img c i) ∧
+    (∃ k, tr.thread i = some k ∧ HoldsAt tr img k key i) ∧
     (∀ nv, nonce = some nv → ∃ c, LiveKindAt tr img c i 2 nv) ∧
     (nonce = none → ∀ j, j ≠ i → ¬ KeyOf tr img j key) ∧
     ∀ j v, j ≠ i → KeyOf tr img j key → NonceAt tr img i v → ¬ NonceAt tr img j v) ∧
   (∀ (i : Nat) (s : SState) k rip d kr a, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.mac d kr a) →
     ∃ p, img.ann rip = some (.crypto kr none p)) ∧
+  (∀ i j base size size' label label' p p' ly ly', j < i → tr.op img j = some (.alloc base size label 1 p ly) →
+    tr.op img i = some (.alloc base size' label' 1 p' ly') → CrashBetween tr j i) ∧
   (∀ i key dest, tr.op img i = some (.wrap key dest) →
     (∃ c size label p ly, tr.op img c = some (.alloc key size label 1 p ly) ∧ LiveAt tr img c i) ∧
+    (∃ k, tr.thread i = some k ∧ HoldsAt tr img k key i) ∧
     ∃ c kind, LiveKindAt tr img c i kind dest)
 
 /-- The instructions, system calls and flushes of thread `k` strictly between `i` and `j`. -/
@@ -210,6 +216,19 @@ def AnswersCurrent : Prop :=
           | none => [])
       | _ => []) → (tr.taint img i).taken k q = some j
 
+/-- Accesses others can see are marked: a plain load or store of a word that another thread also accesses in the
+    run, or that a party outside the image writes, carries the mark `shared` (or is atomic), so S's ideal run
+    shows it, as A shows an access to a shared cell; a thread that polls a window reaches the end of a unit at
+    each poll. -/
+def SharedMarked : Prop :=
+  ∀ (i : Nat) (acc : SAccess) (s : SState) (k rip : Nat), tr.access img i = some acc →
+    tr[i]? = some (s, SEv.exec k rip) → acc.locked = false →
+    ((∃ (j : Nat) (acc' : SAccess), tr.access img j = some acc' ∧ acc'.thread ≠ acc.thread ∧
+        overlap8 acc.addr acc'.addr) ∨
+      ∃ (j : Nat) (s' : SState) (party a v : Nat), tr[j]? = some (s', SEv.outside party a v) ∧ acc.addr ≤ a ∧
+        a < acc.addr + 8) →
+    img.ann rip = some .shared ∨ isAtomicMark (img.ann rip) = true
+
 /-- The further guarantees of a run of a compiled program on S. -/
 structure Guarantees2 : Prop where
   current : Current tr img
@@ -225,6 +244,7 @@ structure Guarantees2 : Prop where
   switchesDeclared : SwitchesDeclared tr img
   storesWithinLabel : StoresWithinLabel tr img
   answersCurrent : AnswersCurrent tr img
+  sharedMarked : SharedMarked tr img
 
 end
 

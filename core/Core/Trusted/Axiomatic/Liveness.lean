@@ -126,41 +126,43 @@ def BoundedFairChainB (E : Execution → Prop) (b : Nat) (xs : Nat → Execution
     events it has come to a take of a question it asked since the last crash, of which no answer has arrived
     since that it has not taken; or to a lock another context holds since the last crash and that context waits for the outside; or
     to a join of a context that has not ended since the last crash and waits for the outside; or to a load
-    from a cell another context holds a handle to that waits for the outside or has a question out since the
-    last crash that nothing answered yet (polling a device that waits for its
+    from a cell a declared device (`device`) holds a handle to and may write, while the device waits for the
+    outside or has a question out since the last crash that nothing answered yet (polling a device that waits for its
     line). A cycle of waits is no waiting for the outside: it is a deadlock. -/
-inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → Prop where
+inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : Ctx → Bool) : Ctx → Prop where
   | answer {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {m q : Reg} :
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.take m q) →
       (∃ i, x.event i = some (.ask c (u.reg q)) ∧ ∀ k, i < k → x.event k ≠ some .crash) →
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ k, j < k ∧ x.event k = some .crash) ∨
         ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')) →
-      x.WaitingB code hw c
+      x.WaitingB code hw device c
   | lock {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {lk rank : Nat} :
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.lock lk rank) →
       (∃ a r, x.event a = some (.lockAcquire d lk r) ∧ ∀ b, a < b → x.event b ≠ some (.lockRelease d lk) ∧
         x.event b ≠ some .crash) →
-      x.WaitingB code hw d → x.WaitingB code hw c
+      x.WaitingB code hw device d → x.WaitingB code hw device c
   | join {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r : Reg} :
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.join r) →
       (∀ e, x.event e = some (.endCtx (u.reg r)) → ∃ k, e < k ∧ x.event k = some .crash) →
-      x.WaitingB code hw (u.reg r) → x.WaitingB code hw c
+      x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c
   | poll {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width : Nat} {h : Handle} :
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
-      code.instr u.pc = some (.load r k off order ty width) → d ≠ c → u.cap k ∈ x.heldList c x.size →
-      h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → x.WaitingB code hw d →
-      x.WaitingB code hw c
+      code.instr u.pc = some (.load r k off order ty width) → d ≠ c → device d = true →
+      u.cap k ∈ x.heldList c x.size →
+      h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → x.WaitingB code hw device d →
+      x.WaitingB code hw device c
   | pollAsked {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width i q : Nat}
       {h : Handle} :
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
-      code.instr u.pc = some (.load r k off order ty width) → d ≠ c → u.cap k ∈ x.heldList c x.size →
+      code.instr u.pc = some (.load r k off order ty width) → d ≠ c → device d = true →
+      u.cap k ∈ x.heldList c x.size →
       h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → x.event i = some (.ask d q) →
       (∀ k, i < k → x.event k ≠ some .crash) →
       (∀ j msg, x.event j = some (.recv d msg) → msg.qid = q → ∃ k, j < k ∧ x.event k = some .crash) →
-      x.WaitingB code hw c
+      x.WaitingB code hw device c
 
 /-- Progress over the set of executions `E` with outside parties `outside`. Once a context of the program
     is started since the last crash (as in A, whether or not it has acted yet), every execution in `E` it reaches without a crash and without having ended
@@ -170,15 +172,15 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → P
     again, unless the machine crashes or the context can never act again; waiting for the outside counts as
     advancing (`WaitingB`, as A's `Waiting`). As in A, where a crash leaves only context `0` started, progress
     is owed per start. -/
-def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) : Prop :=
+def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) : Prop :=
   (∀ x, E x → ∀ c, outside c = false → x.StartedThisStart c → ∀ y, E y → x.Extends y →
-    (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.WaitingB code hw c ∨
+    (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.WaitingB code hw device c ∨
     ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧ (∀ l v, z.event i ≠ some (.fault l v)) ∧
       ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
   ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
     ∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
     ∃ m, n ≤ m ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨ chainEvent xs m = some .crash ∨
-      (xs m).WaitingB code hw c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
+      (xs m).WaitingB code hw device c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
 
 /-- Availability in B, counted in steps of A (`Ev.endsStep`: an instruction is one step, as are the events of
     the outside and the hardware). Once a context of the program is started since the last crash and is in a
@@ -187,11 +189,11 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx 
     advances with a synchronising event. And on every infinite chain of executions in `E` fair with bound `b`,
     such a context advances or waits for the outside (`WaitingB`) within `n * b` steps, unless the machine
     crashes or the context can never act again. -/
-def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) (share : Nat → Option Nat) :
+def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) (share : Nat → Option Nat) :
     Prop :=
   (∀ x, E x → ∀ c d n, outside c = false → share d = some n → x.StartedThisStart c →
     ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.CurrentDomain c d →
-    y.WaitingB code hw c ∨
+    y.WaitingB code hw device c ∨
     ∃ z, E z ∧ y.Extends z ∧ z.stepsIn outside y.size z.size ≤ n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧
       (∀ l v, z.event i ≠ some (.fault l v)) ∧ ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
@@ -199,6 +201,6 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx 
     (xs k).CurrentDomain c d → (xs k).NotEnded c →
     ∃ m, k ≤ m ∧ chainSteps xs outside k m < n * b ∧
       ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨
-      chainEvent xs m = some .crash ∨ (xs m).WaitingB code hw c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
+      chainEvent xs m = some .crash ∨ (xs m).WaitingB code hw device c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
 
 end Gabbro.Core.Axiomatic

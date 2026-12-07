@@ -468,7 +468,7 @@ def domainsOfText (text : String) (c : Ctx) : Domain :=
 
 /-- The constants of a declared device, in the order of the declaration. -/
 def paramsOf (ns : List Nat) : Gabbro.Core.LibAB.DeviceParams :=
-  { qbase := ns.getD 0 0, stride := ns.getD 1 1, bit := ns.getD 2 1, dom := ns.getD 3 0, purpose := ns.getD 4 0,
+  { qbase := ns.getD 0 0, stride := ns.getD 1 1, bit := ns.getD 2 0, dom := ns.getD 3 0, purpose := ns.getD 4 0,
     point := ns.getD 5 0, size := ns.getD 6 0, width := ns.getD 7 0, normalDom := ns.getD 8 0,
     secureDom := ns.getD 9 1, period := ns.getD 10 1 }
 

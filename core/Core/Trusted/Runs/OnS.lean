@@ -30,6 +30,27 @@ def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat × List N
     | .crash => some crashExchange
     | _ => none
 
+/-- The words party `party` writes in a run of A into cells it did not create itself, in order: what an outside
+    party or a device writes into memory the program gave it (a window on S). -/
+def aOutsideWrites (run : Run) (party : Ctx) : List Nat :=
+  let own := run.filterMap fun st => match st with
+    | .alloc c base size .. => if c = party then some (base, size) else none
+    | _ => none
+  run.filterMap fun st => match st with
+    | .access c _ ev _ _ =>
+      if c = party ∧ ev.kind.writes = true ∧ ¬ ∃ p ∈ own, p.1 ≤ ev.loc ∧ ev.loc < p.1 + p.2 then some ev.value
+      else none
+    | _ => none
+
+/-- The eight bytes of a word, lowest first, as a write of the word reaches the bytes of S. -/
+def wordBytes (v : Nat) : List Nat := (List.range 8).map fun i => v / 256 ^ i % 256
+
+/-- The bytes party `party` writes on S through windows, in order. -/
+def sOutsideBytes (tr : S.STrace) (party : Nat) : List Nat :=
+  tr.filterMap fun p => match p.2 with
+    | .outside q _ v => if q = party then some (v % 256) else none
+    | _ => none
+
 /-- The number of a kind of cell, as S's allocation marks carry it (a key region is kind `1`). -/
 def kindNum : Kind → Nat
   | .data => 0
@@ -97,6 +118,7 @@ def sMarkOf : S.SOpV → Option (Nat × Nat)
   | .released => some (17, 0)
   | .revoke _ => some (18, 0)
   | .protect _ => some (19, 0)
+  | .shared => none
 
 /-- The marked operations of context `c` in a run of A, in order. -/
 def aMarksOf (run : Run) (c : Ctx) : List (Nat × Nat) :=

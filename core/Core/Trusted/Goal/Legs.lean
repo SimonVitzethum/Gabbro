@@ -260,10 +260,11 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     operations of the language, in order (so the marks of the code are the operations of the program, none left out and none
     made up); a declared device is part of the host on S: no thread of the image runs it, and the program's
     exchanges with it are compared, never its own; every run of A whose outside answers only questions asked is done so by a run on S under such
-    an operating system (a run of A that explains a run of S crashes, faults and glitches only where the
+    an operating system in which the outside parties and devices write through windows exactly what they write
+    in the run of A, byte by byte and in order (so the code on S never waits for a write the program's outside
+    does not make) (a run of A that explains a run of S crashes, faults and glitches only where the
     hardware of S may and the run of S does, crashes included in the exchanges), on every hardware of S with
-    the same hash, keyed hash and kinds of crash and fault
-    (with a key store matching A's keys); and when the code of A
+    the same hash, keyed hash and kinds of crash and fault; and when the code of A
     has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw S.SState.start tr s →
@@ -285,6 +286,8 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
       S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
+      (∀ party, (M.decl p).outside party = true ∨ (M.sdeclOf p).device party = true →
+        sOutsideBytes tr party = (aOutsideWrites (emitted CEv.emit es) party).flatMap wordBytes) ∧
       ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
         sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
   (Code.ScOnly (M.code p) → ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw →
@@ -339,7 +342,8 @@ def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=
    S.ClausesKept tr img, S.Required tr img, S.AskProvenance tr img, S.Current tr img, S.CryptoHygiene tr img,
    S.ConstTime tr img, S.BudgetsMet tr img, S.HoldWithin tr img, S.CrashConsistent tr img,
    S.ProtocolsKept tr img, S.ReachKept tr img, S.ReleasesDeclared tr img, S.OncePerStart tr img,
-   S.CtxKnown tr img, S.SwitchesDeclared tr img, S.StoresWithinLabel tr img, S.AnswersCurrent tr img, S.Typed tr img]
+   S.CtxKnown tr img, S.SwitchesDeclared tr img, S.StoresWithinLabel tr img, S.AnswersCurrent tr img, S.Typed tr img,
+   S.SharedMarked tr img]
 
 /-- The legs of the code of an image on S that compare runs or follow runs without end, one by one. -/
 def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
@@ -358,7 +362,7 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
     Prop :=
   (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) →
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → deviceCtx p c = false →
-    (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) state label m c ∨ label m = some (.env .crash))
+    (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) (deviceCtx p) state label m c ∨ label m = some (.env .crash))
 
 /-- Every context of program `p` (no device) that a run reached started and not ended waits for the outside or
     can go on, without a crash and without a fault of memory or of a register, to a synchronising step, as B's
@@ -366,7 +370,7 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
     never the way out of a loop. -/
 def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
   ∀ es u c, ReachesBy (M.step p h) (M.init p) es u → u.ref.started c = true → (M.decl p).outside c = false →
-    deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) u c ∨ ∃ es' u' r v d cell w,
+    deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) (deviceCtx p) u c ∨ ∃ es' u' r v d cell w,
       ReachesBy (M.step p h) u es' u' ∧ some (.env .crash) ∉ es' ∧ (∀ l v, some (.env (.fault l v)) ∉ es') ∧
       (∀ c' pc r' v' cap, some (.glitch c' pc r' v' cap) ∉ es') ∧ some (CEv.act c (some r) v d cell w) ∈ es' ∧
       r.synchronizes = true
