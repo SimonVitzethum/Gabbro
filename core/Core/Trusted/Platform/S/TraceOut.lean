@@ -46,4 +46,26 @@ noncomputable def STrace.outLabel (tr : STrace) (img : SImage) (i k : Nat) : Nat
     | none => 0
   | _ => 0
 
+/-- A memory access of a step: by thread `who` (or, when `outside`, by the outside party `who`), of `len` bytes
+    at `addr`, writing or not, atomic or not. -/
+structure STouch where
+  who : Nat
+  outside : Bool
+  addr : Nat
+  len : Nat
+  writes : Bool
+  atomic : Bool
+
+/-- Every memory access a step makes: an instruction's access, what a system call reads from and fills into the
+    memory of its thread and the stores the operating system makes with it, and a write of an outside party. S
+    sees each of them. -/
+def STrace.touches (tr : STrace) (img : SImage) (i : Nat) : List STouch :=
+  match tr[i]? with
+  | some (_, .call k n args _ ps) =>
+      ((img.io.reads n args).toList.map fun r => ⟨k, false, r.1, r.2, false, false⟩) ++
+      ((img.io.fills n args).toList.map fun r => ⟨k, false, r.1, r.2, true, false⟩) ++
+      ps.map fun p => ⟨k, false, p.addr, p.bytes.length, true, false⟩
+  | some (_, .outside party a _) => [⟨party, true, a, 1, true, true⟩]
+  | _ => (tr.access img i).toList.map fun a => ⟨a.thread, false, a.addr, 8, a.writes, a.atomic⟩
+
 end Gabbro.Core.S

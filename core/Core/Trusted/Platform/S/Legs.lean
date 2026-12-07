@@ -158,12 +158,15 @@ def Disjoint : Prop :=
   ∀ i c c' b s l b' s' l', LiveAt tr img c i → LiveAt tr img c' i → Allocates tr img c b s l →
     Allocates tr img c' b' s' l' → b < b' + s' → b' < b + s → c = c'
 
-/-- Race freedom on S: two accesses of different threads to overlapping bytes, one of them writing, are
-    ordered by happens-before unless both are atomic accesses of the same word. -/
+/-- Race freedom on S over every memory access (`STrace.touches`: instructions, system calls, outside parties):
+    two accesses by different actors to overlapping bytes, one of them writing, are ordered by happens-before
+    unless both are atomic and either one is an outside party's (a device writes bytes of a word the program
+    accesses atomically) or both are atomic accesses of the same word. -/
 def RaceFree : Prop :=
-  ∀ i j a b, tr.access img i = some a → tr.access img j = some b → a.thread ≠ b.thread →
-    overlap8 a.addr b.addr → (a.writes = true ∨ b.writes = true) →
-    ¬ (a.atomic = true ∧ b.atomic = true ∧ a.addr = b.addr) → SHb tr img i j ∨ SHb tr img j i
+  ∀ i j x y, x ∈ tr.touches img i → y ∈ tr.touches img j → (x.who, x.outside) ≠ (y.who, y.outside) →
+    x.addr < y.addr + y.len → y.addr < x.addr + x.len → (x.writes = true ∨ y.writes = true) →
+    ¬ (x.atomic = true ∧ y.atomic = true ∧ (x.outside = true ∨ y.outside = true ∨ (x.addr = y.addr ∧ x.len = y.len))) →
+    SHb tr img i j ∨ SHb tr img j i
 
 /-- Thread `k` holds the lock `l` at step `i`, acquired at `s` with a rank in the same start. -/
 def HoldsLock (k l i s rank : Nat) : Prop :=
