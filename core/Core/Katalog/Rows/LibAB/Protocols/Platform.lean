@@ -1,6 +1,7 @@
 module
 
 public import Core.Katalog.Rows.LibAB.Protocol
+public import Core.Trusted.Runs.Flow
 public import Core.Katalog.Rows.LibAB.Platform.InterruptController
 public import Core.Katalog.Rows.LibAB.Platform.Timer
 public import Core.Katalog.Rows.LibAB.Platform.Power
@@ -171,20 +172,22 @@ theorem timingFlush_protocol (point : Nat) :
     entersOnlyFrom (timingFlushProgram point) 10 10 [9] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The microcode unit acts only on a request it read nonzero with acquire order, uses the vendor key only as a
-    keyed hash of the image (no other use of a key), and installs the image only when that hash equals the
-    signature. -/
-theorem microcode_protocol (purpose : Nat) :
-    (microcodeProgram purpose)[6]? = some (.load 3 0 0 .acq 0 1) ∧ (microcodeProgram purpose)[7]? = some (.branch 3 9) ∧
-    entersOnlyFrom (microcodeProgram purpose) 7 7 [6] = true ∧ entersOnlyFrom (microcodeProgram purpose) 9 17 [7] = true ∧
-    (microcodeProgram purpose)[10]? = some (.mac 5 2 4 purpose) ∧
-    onlyAt (microcodeProgram purpose) (sameKind (.mac 0 0 0 0)) [10] = true ∧
-    onlyAt (microcodeProgram purpose) (sameKind (.crypto 0 none 0 none)) [] = true ∧
-    (microcodeProgram purpose)[12]? = some (.arith .eq 7 5 6) ∧ (microcodeProgram purpose)[13]? = some (.branch 7 15) ∧
-    (microcodeProgram purpose)[15]? = some (.store 0 1 4 .na 0 1 none) ∧
-    entersOnlyFrom (microcodeProgram purpose) 15 15 [13] = true ∧
-    (microcodeProgram purpose)[5]? = some (.alloc 2 1 0 1 purpose (fun _ => some (0, 1)) false) ∧
-    onlyAt (microcodeProgram purpose) (sameKind (.pick 0 0)) [3, 4] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+/-- The microcode unit acts only on a request it read nonzero with acquire order, uses no key, and installs the
+    image only when the hardware's hash of it equals the digest its row fixes, which no step of the unit
+    changes. -/
+theorem microcode_protocol (digest : Nat) :
+    (microcodeProgram digest)[2]? = some (.const 2 digest) ∧
+    onlyAt (microcodeProgram digest) (fun i => (Instr.flow i).1.contains 2) [2] = true ∧
+    (microcodeProgram digest)[5]? = some (.load 3 0 0 .acq 0 1) ∧ (microcodeProgram digest)[6]? = some (.branch 3 8) ∧
+    entersOnlyFrom (microcodeProgram digest) 6 6 [5] = true ∧ entersOnlyFrom (microcodeProgram digest) 8 15 [6] = true ∧
+    (microcodeProgram digest)[9]? = some (.hash 5 4 0) ∧ (microcodeProgram digest)[8]? = some (.load 4 1 0 .na 0 1) ∧
+    onlyAt (microcodeProgram digest) (fun i => (Instr.flow i).1.contains 5) [9] = true ∧
+    onlyAt (microcodeProgram digest) (sameKind (.mac 0 0 0 0)) [] = true ∧
+    onlyAt (microcodeProgram digest) (sameKind (.crypto 0 none 0 none)) [] = true ∧
+    (microcodeProgram digest)[10]? = some (.arith .eq 7 5 2) ∧ (microcodeProgram digest)[11]? = some (.branch 7 13) ∧
+    (microcodeProgram digest)[13]? = some (.store 0 1 4 .na 0 1 none) ∧
+    entersOnlyFrom (microcodeProgram digest) 13 13 [11] = true ∧
+    onlyAt (microcodeProgram digest) (sameKind (.pick 0 0)) [3, 4] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.LibAB

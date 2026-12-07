@@ -77,9 +77,11 @@ def eccScrubberProgram (size : Nat) : List Instr :=
     words: a request names a page (word `1`), an offset (word `2`) and a kind (word `3`); a page outside the
     table, an unmapped page or an offset outside the page takes the fault path (the page is logged and counted),
     as a real walk reads only its fixed-width levels and a page bounds its offsets; the offset is read once and
-    checked before the page is touched. A table entry names a page by its position among the handles the engine
-    holds (`pick`), so mapping another page shifts what earlier entries name: a driver shares pages in the order
-    its entries count them and invalidates the cached entry (kind `2`) when it changes the table. -/
+    checked before the page is touched. A table entry is `2 · position + w`: it names a page by its position among
+    the handles the engine holds (`pick`), so mapping another page shifts what earlier entries name (a driver
+    shares pages in the order its entries count them and invalidates the cached entry, kind `2`, when it changes
+    the table), and `w` is the write right: a write request (a nonzero kind) to a page mapped without it takes the
+    fault path, as a write to a read-only mapping faults. -/
 def translationProgram (tableSize pageSize : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 4 4,
     .pick 0 0, .pick 1 1, .pick 2 2, .pick 4 3,
@@ -105,7 +107,7 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
     .store 2 0 12 .rel 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 9,
-    .pick 3 8,
+    .pick 3 21,
     .jump 33,
     .branch 10 37,
     .load 11 3 9 .na 0 1,
@@ -126,7 +128,14 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
     .load 9 0 2 .na 0 1,
     .const 18 pageSize,
     .arith .lt 19 9 18,
-    .branch 19 31,
+    .branch 19 54,
+    .jump 25,
+    .const 20 2,
+    .arith .div 21 8 20,
+    .arith .mod 22 8 20,
+    .branch 10 59,
+    .jump 31,
+    .branch 22 31,
     .jump 25 ]
 
 /-- A flush unit for shared timing state (time protection): on a request it erases the cell it was given,
@@ -192,27 +201,26 @@ def perfCounterProgram (bit : Nat) : List Instr :=
     .store 1 7 1 .rel 0 1 none,
     .jump 6 ]
 
-/-- A microcode update unit: on a request it computes the keyed hash of the image (word `0` of handle `1`)
-    under the vendor key (handle `2`, a key cell the unit creates itself and never passes on, as a key fused into
-    the processor: that the vendor signs with it is the row's named assumption) and installs the image as the version (word `1` of handle `0`) only when
-    it equals the signature (word `1` of handle `1`); it clears the request either way. Under cryptographic
-    hygiene the vendor key, used without a nonce, checks one image. -/
-def microcodeProgram (purpose : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2,
+/-- A microcode update unit: on a request it computes the hardware's hash of the image (word `0` of handle `1`)
+    and installs the image as the version (word `1` of handle `0`) only when the hash equals the digest its row
+    fixes (`digest`, a public value fused into the processor, as a vendor's key hash is); it clears the request
+    either way. No key of the program takes part, so nothing the program or an outside party holds can make
+    another image pass: an image passes only if its hash is the fused digest, which the hardness of the hash the
+    goal assumes ties to the one image the vendor released. -/
+def microcodeProgram (digest : Nat) : List Instr :=
+  [ .const 0 0, .const 1 1, .const 2 digest,
     .pick 0 0, .pick 1 1,
-    .alloc 2 1 0 1 purpose (fun _ => some (0, 1)) false,
     .load 3 0 0 .acq 0 1,
-    .branch 3 9,
-    .jump 6,
+    .branch 3 8,
+    .jump 5,
     .load 4 1 0 .na 0 1,
-    .mac 5 2 4 purpose,
-    .load 6 1 1 .na 0 1,
-    .arith .eq 7 5 6,
-    .branch 7 15,
-    .jump 16,
+    .hash 5 4 0,
+    .arith .eq 7 5 2,
+    .branch 7 13,
+    .jump 14,
     .store 0 1 4 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
-    .jump 6 ]
+    .jump 5 ]
 
 /-- A persistence unit. -/
 def persistenceProgram : List Instr :=

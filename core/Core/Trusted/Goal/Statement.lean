@@ -149,7 +149,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
     ¬ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) (M.initDom p)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ SharesKeptB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share) ∧
@@ -218,7 +218,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
-    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) (M.initDom p)) ∧
+    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) ∧
       SharesKeptB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)

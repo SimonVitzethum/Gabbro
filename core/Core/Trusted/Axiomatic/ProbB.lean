@@ -6,6 +6,7 @@ public import Core.Trusted.Runs.Draws
 public import Core.Trusted.Decl
 public import Core.Trusted.Axiomatic.OfEvents
 public import Core.Trusted.Axiomatic.Bounds
+public import Core.Trusted.Axiomatic.Timing
 
 /-
   Probabilities over machine B. A run of B is a chain of executions of the program, each one event longer
@@ -115,13 +116,18 @@ def shapeOf (decl : Decl) : Ev → Ev
   | .fault l v => .fault l v
   | e => .mark e.ctx (e.ctorIdx + 1)
 
-/-- The adversary's view of an execution: the shapes of its events and the messages sent. -/
-def viewB (decl : Decl) (x : Execution) : List (Option Ev) × List (Ctx × Nat × Nat × Nat) :=
-  ((List.range x.size).map fun i => (x.event i).map (shapeOf decl), x.sends)
+/-- The adversary's view of an execution: the shapes of its events, the messages sent, and the states of the
+    timing cells it shares (`shared`) with the wall-clock time at each change, as over A: it may decide on
+    timing too. -/
+noncomputable def viewB (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (x : Execution) :
+    List (Option Ev) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) :=
+  ((List.range x.size).map fun i => (x.event i).map (shapeOf decl), x.sends, x.sharedSeen shared wall)
 
 /-- The adversary decides from its view only. -/
-def AdversaryB.Blind (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
-  ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A h' → h.map (viewB decl) = h'.map (viewB decl) →
+def AdversaryB.Blind (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (dom0 : Ctx → Nat)
+    (A : AdversaryB) : Prop :=
+  ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A h' →
+    h.map (viewB decl shared wall) = h'.map (viewB decl shared wall) →
     (newEvent dom0 h (A h)).map (shapeOf decl) = (newEvent dom0 h' (A h')).map (shapeOf decl)
 
 /-- `A` and `A'` differ in at most one answer to the private question `q`. -/
@@ -133,7 +139,8 @@ def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
 
 /-- The probabilistic guarantees over the executions `E` of B, as over machine A: each up to the first crash
     or fault. -/
-def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) : Prop :=
+def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat)
+    (dom0 : Ctx → Nat) : Prop :=
   ∀ A : AdversaryB, A.Valid E decl dom0 →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
       probB decl dom0 A (fun h => StepsWithoutEndB dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
@@ -141,14 +148,14 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) 
       probB decl dom0 A (fun h => StepsWithoutEndB dom0 c n (beforeHwB h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k,
       expB decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl dom0 → A'.Valid E decl dom0 → A'.Blind decl dom0 →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl shared wall dom0 → A'.Valid E decl dom0 → A'.Blind decl shared wall dom0 →
       NeighbourB dom0 q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
         probB decl dom0 A (fun h => T (lastExec dom0 (beforeHwB h)).sends) k ≤
           (p : ℚ) / r * probB decl dom0 A' (fun h => T (lastExec dom0 (beforeHwB h)).sends) k) ∧
-    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl dom0 →
-      ∀ (G : List (List (Option Ev) × List (Ctx × Nat × Nat × Nat)) → Nat) k,
+    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl shared wall dom0 →
+      ∀ (G : List (List (Option Ev) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat)) → Nat) k,
         probB decl dom0 A (fun h => (lastExec dom0 (beforeHwB h)).answersAll ≤ b ∧
-          (lastExec dom0 (beforeHwB h)).firstAnswer q = some (G ((beforeHwB h).map (viewB decl)))) k ≤ (p : ℚ) / r)
+          (lastExec dom0 (beforeHwB h)).firstAnswer q = some (G ((beforeHwB h).map (viewB decl shared wall)))) k ≤ (p : ℚ) / r)
 
 open Classical in
 /-- What an adversary of B may decide from at level `ℓ` of the event it adds to `x`, as A's `pickOf`: of an
