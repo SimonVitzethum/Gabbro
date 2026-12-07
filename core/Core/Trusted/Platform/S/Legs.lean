@@ -107,7 +107,8 @@ def DomainAt (k i d : Nat) : Prop :=
     with the right to write (as A's and B's write right); the memory a system call reads (what an output sends)
     lies inside a live, mapped region the calling thread holds, and the memory the operating system stores
     into one it holds with the right to write, neither a key region (kind `1`); a flush flushes a line of a
-    live region its thread holds; and every region and every
+    live region its thread holds; a new region outside the durable region reads zero, as its thread sees memory
+    (as A's fresh cells, so no region shows what an earlier one held); and every region and every
     mapping that overlaps the durable region the text declares is that region (as A's and B's
     `CrashScoped`); every allocation of the durable region has the kind of every earlier one, is made by a
     thread of the same domain, and has a label the earlier label flows into (what the region keeps over a
@@ -115,6 +116,9 @@ def DomainAt (k i d : Nat) : Prop :=
     contents only then); and a mapping at an address the program chooses (`SysIO.fixed`) overlaps no earlier
     mapping of the same start (the operating system keeps the mappings it chooses apart, `FreshMaps`). -/
 def MemSafe : Prop :=
+  (∀ c base size label s e k t, Allocates tr img c base size label → tr[c]? = some (s, e) → tr.thread c = some k →
+    s.threads k = some t → ∀ x, base ≤ x → x < base + size →
+    (∀ b n, img.decl.durable = some (b, n) → x < 8 * b ∨ 8 * b + 8 * n ≤ x) → t.view s.mem x = 0) ∧
   (∀ c base size label b n, Allocates tr img c base size label → img.decl.durable = some (b, n) →
     base < 8 * b + 8 * n → 8 * b < base + size → base = 8 * b ∧ size = 8 * n) ∧
   (∀ c c' b n size l k p ly size' l' k' p' ly', img.decl.durable = some (b, n) → c < c' →
@@ -197,13 +201,13 @@ def NoLeak : Prop :=
       EndsRegion tr img f base ∧ SHb tr img f i
 
 /-- The step at `w` stores secret data (a label above zero) into the word at `a` for thread `k`: an
-    instruction of `k` that writes it, or a system call of `k` whose operating system stores an answer of a
-    secret label there. -/
+    instruction of `k` that writes it, or a system call of `k` whose operating system stores data of a secret
+    label there (an answer, or what it computed from secret arguments or memory). -/
 def StoresSecret (w k a : Nat) : Prop :=
   (∃ acc, tr.access img w = some acc ∧ acc.writes = true ∧ acc.thread = k ∧ acc.addr = a ∧
     0 < tr.writeLabel img w) ∨
-  ∃ s n args r ps p q, tr[w]? = some (s, SEv.call k n args r ps) ∧ img.io.input n args = some q ∧
-    0 < img.decl.qlabel q ∧ p ∈ ps ∧ p.addr ≤ a ∧ a < p.addr + p.bytes.length ∧ (a - p.addr) % 8 = 0
+  ∃ s n args r ps p, tr[w]? = some (s, SEv.call k n args r ps) ∧ 0 < ((tr.taint img (w + 1)).buf k).getLastD 0 ∧
+    p ∈ ps ∧ p.addr ≤ a ∧ a < p.addr + p.bytes.length ∧ (a - p.addr) % 8 = 0
 
 /-- The byte `a` lies in the durable region the text declares (words of eight bytes). -/
 def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 * b ≤ a ∧ a < 8 * b + 8 * n
