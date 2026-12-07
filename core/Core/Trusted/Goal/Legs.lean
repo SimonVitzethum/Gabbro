@@ -124,8 +124,12 @@ def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 /-- The domain every context of program `p` starts in, read from its text. -/
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
 
-/-- The rows of the catalogue program `p` selects, read from its text. -/
-def CodeModel.rowsOf (_ : CodeModel) (p : String) : List Nat := rowsOfText p
+open Classical in
+/-- The rows of the catalogue program `p` selects, read from its text; a program whose code computes a keyed
+    hash selects the speculation barrier and speculation that follows the code too (rows 10 and 12), since only
+    there no transient run reaches a `mac` and shows its result, an oracle under the key. -/
+noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
+  rowsOfText p ++ if ∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu) then [10, 12] else []
 
 /-- The selected rows of the one catalogue hold of the hardware choice `h`. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
@@ -145,7 +149,7 @@ def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M
     every answer with the label its text declares for the question (the outside chooses the payload, a word, as
     in A's `OutsideStep`), and every write of an outside party a word. -/
 def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
-  ExecutionOf (M.code p) h (M.decl p).outside (M.initDom p) x ∧ x.durRegion = durableOfText p ∧
+  ExecutionOf (M.code p) h (M.decl p).outside (M.decl p).device (M.initDom p) x ∧ x.durRegion = durableOfText p ∧
     (∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64) ∧
     (∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64) ∧
     (∀ i l v, x.event i = some (.fault l v) → v < 2 ^ 64) ∧

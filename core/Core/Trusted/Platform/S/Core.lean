@@ -378,13 +378,13 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
     word the core still holds (`samp`: a value memory held before an update, unless a barrier fence of its
     writer came since, or a store in any thread's buffer), `mfence` does not stop it, `lfence` only where
     the hardware makes it a barrier, a locked instruction, `clflush` and a faulting division do not stop it, and it
-    ends at any point, before a system call, at a keyed hash (the target table puts a speculation barrier before
-    `mac`), or at an instruction that cannot run. A run uses the keys of the start it is in (`start`). -/
+    ends at any point, before a system call, at a keyed hash where the hardware has a speculation barrier and
+    speculation follows the code, or at an instruction that cannot run. A run uses the keys of the start it is in (`start`). -/
 inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Nat → Prop) (start : Nat) :
     Thread → Bytes → List Nat → List (Nat × Nat × Nat) → Prop where
   | stop (t : Thread) (m : Bytes) : Transient code hw samp start t m [] []
   | exec {t t' : Thread} {m m' : Bytes} {i : SInstr} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some i → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → (∀ d k a, i ≠ .mac d k a) →
+      code t.rip = some i → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → (∀ d k a, i = .mac d k a → hw.specBarrier = false ∨ hw.specFollowsCode = false) →
       Exec hw start m t i t' m' →
       Transient code hw samp start t' m' ps rest → Transient code hw samp start t m ps (i.micro t m ++ rest)
   | redirect {t : Thread} {m : Bytes} {target : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :

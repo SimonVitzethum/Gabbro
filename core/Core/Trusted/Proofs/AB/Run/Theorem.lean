@@ -309,7 +309,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es))
     (hconf : Gabbro.Core.Axiomatic.Confined (readX dom dR (emitted CEv.emit es)))
     (hsh : SharesConfined (readX dom dR (emitted CEv.emit es))) :
-    ExecutionOf code hw decl.outside dom
+    ExecutionOf code hw decl.outside decl.device dom
       (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR) := by
   have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)).2
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
@@ -425,23 +425,23 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
           fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd), hpb, hps⟩)))
       | grant c' d cap a =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hd, ⟨hheld, _⟩, ha⟩ := ho
+        obtain ⟨_, hd, ⟨hheld, _⟩, ha, hdev⟩ := ho
         subst ha
         have hcc : c' = c := hctx
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, hep, hd,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, _, hep, hd, hdev,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
             hg' hgive hnone, (hconf _ _ _ _ _ (hep ▸ hpe)).2⟩))))
       | share c' d cap =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hd, ⟨hheld, _⟩⟩ := ho
+        obtain ⟨_, hd, ⟨hheld, _⟩, hdev⟩ := ho
         have hcc : c' = c := hctx
         subst hcc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) c' cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, hep, hd,
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, _, hep, hd, hdev,
           holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
             hg' hgive hnone, (hsh _ _ _ _ (hep ▸ hpe)).2⟩))))
       | writeBack l =>

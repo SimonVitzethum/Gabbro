@@ -78,9 +78,10 @@ open Classical in
 noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
   ((List.range x.size).filter fun i => decide (∃ d, x.event i = some (.tick c d))).length
 
-/-- Context `c` has `n` acts in the reached execution and has not ended. -/
+/-- Context `c` has `n` acts in the reached execution, or was forced out, and has not stopped by itself. -/
 def StepsWithoutEndB (dom0 : Ctx → Nat) (c : Ctx) (n : Nat) (h : List Execution) : Prop :=
-  n ≤ (lastExec dom0 h).actsOf c ∧ ∀ i, (lastExec dom0 h).event i ≠ some (.endCtx c)
+  (n ≤ (lastExec dom0 h).actsOf c ∨ ∃ i c₀ hs, (lastExec dom0 h).event i = some (.preempt c₀ c hs)) ∧
+    ∀ i, (lastExec dom0 h).event i ≠ some (.endCtx c)
 
 /-- The messages sent in an execution, in the order of its events. -/
 def Execution.sends (x : Execution) : List (Ctx × Nat × Nat × Nat) :=
@@ -106,7 +107,8 @@ def Execution.firstAnswer (x : Execution) (q : Nat) : Option Nat :=
     | some (.recv _ m) => if m.qid = q then some m.payload else none
     | _ => none
 
-/-- What the adversary sees of an event: an event of the program only as the context and the kind of event
+/-- What the adversary sees of an event: an event of the outside or the hardware as it is (as over A); an event
+    of the program only as the context and the kind of event
     (of a transient run its start and length, as over A);
     an answer to a random or private question without its payload; every other event of the outside as it
     is. -/
@@ -116,8 +118,11 @@ def shapeOf (decl : Decl) : Ev → Ev
   | .access h e a d => if decl.outside e.ctx = true then .access h e a d else .mark e.ctx 0
   | .crash => .crash
   | .fault l v => .fault l v
+  | .noise cell w => .noise cell w
+  | .writeBack l => .writeBack l
+  | .glitch c pc r v h => .glitch c pc r v h
   | .spec c pc n _ _ => .spec c pc n 0 0
-  | e => .mark e.ctx (e.ctorIdx + 1)
+  | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
 /-- The wall-clock time each message of an execution was sent at, in order. -/
 def Execution.sendTimes (x : Execution) (wall : List (Ctx × Nat) → Nat) : List Nat :=

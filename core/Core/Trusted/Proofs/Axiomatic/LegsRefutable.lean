@@ -59,7 +59,7 @@ def markOnly : Execution := Execution.ofList [.mark 0 0] fun _ => 0
 theorem waitingB_noCode {x : Execution} {hw : Hw} {dev : Ctx → Bool} {c : Ctx} :
     ¬ x.WaitingB { instr := fun _ => none, entry := fun _ => 0 } hw dev c := fun h =>
   match h with
-  | .answer _ _ _ hi _ _ => by cases hi
+  | .answer _ _ _ _ hi _ _ => by cases hi
   | .lock _ _ _ hi _ _ => by cases hi
   | .join _ _ _ hi _ _ => by cases hi
   | .poll _ _ _ hi _ _ _ _ _ _ _ => by cases hi

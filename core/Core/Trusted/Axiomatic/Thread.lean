@@ -164,11 +164,11 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
     List (Nat × Nat) → Nat → TCtl → Nat → Nat → Prop where
   | done {fw : List (Nat × Nat)} {t : TCtl} {w : Nat} : TransientB x code hw c i fw 0 t w w
   | silent {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {w w' : Nat} (lab : Reg → Nat) :
-      code.instr t.pc = some ins → ins.transient hw.specBarrier = true → Silent x hw.hash c i t ins t' →
+      code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → Silent x hw.hash c i t ins t' →
       TransientB x code hw c i fw n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' →
       TransientB x code hw c i fw (n + 1) t w w'
   | emit {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} {w w' : Nat} (dur : Instr → Nat) (lab : Reg → Nat) :
-      code.instr t.pc = some ins → ins.transient hw.specBarrier = true → Emits x hw dur c i t ins e t' →
+      code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → Emits x hw dur c i t ins e t' →
       (∀ w, e.ReadsFrom w → w < i) →
       (hw.specConfined = true → ∀ h ev a d, e = .access h ev a d → x.MayReach c i h ev.loc) →
       TransientB x code hw c i (e.stores ++ fw) n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' →
@@ -359,10 +359,11 @@ structure Runtime (x : Execution) : Prop where
     parties write,
     a confined one only through writable handles it holds, on the pages the cell touches and inside the cell
     to a slot of its layout, an
-    unconfined one any word, outside parties create cells outside the durable region and grant or share only
+    unconfined one any word, outside parties create cells outside the durable region and grant or share, never
+    to a context of a declared device (`device`), only
     handles they hold of cells in use (as A's `Usable`), the memory has faults, the machine crashes and the
     outside touches a timing cell only when the hardware lets it, and the runtime holds. -/
-def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
+def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
   (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
@@ -383,7 +384,9 @@ def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx →
       (∃ base size gen owner label purpose ly, p.2 = .alloc c base size gen owner label .data purpose 0 ly ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         base % pageWords = 0 ∧ size % pageWords = 0) ∨
-      (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
-      (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen))
+      (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
+        x.LiveAt p.1 h.base h.gen) ∨
+      (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
+        x.LiveAt p.1 h.base h.gen))
 
 end Gabbro.Core.Axiomatic

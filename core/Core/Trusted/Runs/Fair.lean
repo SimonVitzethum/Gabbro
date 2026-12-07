@@ -50,7 +50,7 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
     line: the leg `Continues` still asks every other point of such a loop to go on). A cycle of waits is no
     waiting for the outside: it is a deadlock. -/
 inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Prop where
-  | answer {c : Ctx} {m q : Reg} : code.instr (u.ctl c).pc = some (.take m q) →
+  | answer {c : Ctx} {m q : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.take m q) →
       (c, (u.ctl c).reg q) ∈ u.ref.askedBy → (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
         (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) → Waiting code device u c
   | lock {c d : Ctx} {lk rank rank' : Nat} : code.instr (u.ctl c).pc = some (.lock lk rank) →
