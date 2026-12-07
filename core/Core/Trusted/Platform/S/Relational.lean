@@ -372,7 +372,8 @@ end
     thread or, for drains, evictions, crashes and faults, by the environment; a step is visible when another
     thread or the outside can see it: a system call, a flush, a store reaching memory, a locked instruction, an
     access marked atomic (as A and B show atomic accesses), a write-back or a crash; a fault is an error step of
-    the environment, which may strike inside a unit. -/
+    the environment, which may strike inside a unit (the ideal run takes the same); a transient run is
+    invisible, as on A and B. -/
 def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   State := SState
   Label := SEv
@@ -385,19 +386,21 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
       | some (.load ..) => isAtomicMark (img.ann rip)
       | some (.store ..) => isAtomicMark (img.ann rip)
       | _ => false
-    | some (.fault ..) | some (.glitch ..) => false
+    | some (.fault ..) | some (.glitch ..) | some (.spec ..) => false
     | some _ => true
     | none => false
   error l := match l with
-    | some (.fault ..) | some (.glitch ..) => True
-    | _ => False
+    | some (.fault ..) | some (.glitch ..) => true
+    | _ => false
 
 /-- Refinement on S: every run of the code from its start along which the host keeps its contract and that
-    ends where no thread is inside a unit shows the visible steps of an ideal run built from S (faults may
-    strike inside a unit). -/
+    ends where no thread is inside a unit shows the visible steps of an ideal run built from S, which takes
+    the same faults (one may strike inside a unit). -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr s, SRun img os hw SState.start tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →
     (∀ c, IdealRun.Done (implS img os hw) c s) →
-    ∃ t', IdealRun.IRun (implS img os hw) SState.start ((tr.map fun p => some p.2).filter (implS img os hw).visible) t'
+    ∃ t' obs, IdealRun.IRun (implS img os hw) SState.start obs t' ∧
+      obs.filter (implS img os hw).visible = (tr.map fun p => some p.2).filter (implS img os hw).visible ∧
+      (obs.filter (implS img os hw).error).Perm ((tr.map fun p => some p.2).filter (implS img os hw).error)
 
 end Gabbro.Core.S

@@ -40,7 +40,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧
   (∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ h.faults = true) ∧
-  (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
+  (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
+    IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     FairRun (M.code p) (M.decl p) h state label ∧ (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧
     (state n).ref.ended c = false) ∧
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
@@ -84,12 +85,12 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (state i).ref.started c = true ∧
     (M.decl p).outside c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state i).ref.dom c) = some n) ∧
-  (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ ChainB (M.execsB p h) xs ∧ FairChainB (M.execsB p h) xs ∧
+  (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ ChainB (M.execsB p h) xs ∧ FairChainB (M.execsB p h) xs ∧
     (M.decl p).outside c = false ∧ (xs n).ActedThisStart c ∧ (xs n).NotEnded c) ∧
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ ChainB (M.execsB p h) xs ∧
     BoundedFairChainB (M.execsB p h) b xs ∧ (M.decl p).outside c = false ∧ (M.decl p).share d = some n ∧
     (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
-  (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+  (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p) os ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.Fair (M.simage p) os hw st lb ∧ (st n).threads k = some t ∧
     t.done = false) ∧
   (∃ p os hw b st lb n k t d sh, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
@@ -118,8 +119,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ IdealRun.RefinesIdeal (implB (M.execsB p h) (M.decl p).outside) []) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ h.faults = true ∧ ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ h.faults = true ∧
+    ¬ IdealRun.RefinesIdeal (implB (M.execsB p h) (M.decl p).outside) []) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
     ¬ M.Progresses p state label) ∧
