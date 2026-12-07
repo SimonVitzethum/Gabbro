@@ -203,7 +203,8 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | .ask _ => lb = 0
     | .alloc _ _ label .. => Flows lb label
     | .store h .. | .swap _ h .. | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
-    | .wrap h _ | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. => Flows lb (cellLabel u.ref (l.cap h))
+    | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. => Flows lb (cellLabel u.ref (l.cap h))
+    | .wrap h d => Flows lb (cellLabel u.ref (l.cap h)) ∧ Flows lb ((u.ref.cells (l.reg d)).elim 0 Cell.label)
     | .spawn _ dm | .switchDomain dm => Flows lb (level dm)
     | .stop => Flows lb (level (u.ref.dom c))
     | _ => True

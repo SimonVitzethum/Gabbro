@@ -115,13 +115,15 @@ def toctouFree_noStaleAussage : Prop :=
 /-! Clean context end: a context owns no live allocation of a generation it holds. -/
 
 def ctxEndsCleanAt (s : State) : Step → Prop
-  | .endCtx c => ¬ ∃ cap ∈ s.held c, ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ cell.state = .live
+  | .endCtx c => ¬ ∃ cap ∈ s.held c, ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
+      s.started (s.creator cap.loc cap.gen) = true ∧ cell.state = .live
   | _ => True
 
 /-- Contexts end clean in a run: every step satisfies `ctxEndsCleanAt` in the state before it. -/
 def CtxEndsClean (init : State) (steps : Run) : Prop := AllSteps init steps ctxEndsCleanAt
 
-/-- Leak freedom gives clean context ends: no context ends holding a live allocation. -/
+/-- Leak freedom gives clean context ends: no context ends holding a live allocation a context of the program
+    created. -/
 def leakFree_cleanAussage : Prop :=
   ∀ (init : State) (steps : Run), LeakFree init steps → CtxEndsClean init steps
 

@@ -305,7 +305,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     rw [Option.some.inj hr] at hcy hms
     rw [← List.getElem?_eq_getElem hil] at hr
     obtain ⟨cell, hcell, hkind⟩ := hcy
-    obtain ⟨_, dcell, hdc, hdl, hpos, dcap, hdU, hdloc⟩ := hms
+    obtain ⟨_, dcell, hdc, hdl, hpos, _, dcap, hdU, hdloc, _⟩ := hms
     refine ⟨?_, ?_⟩
     · obtain ⟨n, size, owner, label, hc⟩ := key_created hR hr rfl hcell hkind
       rw [← hkey]

@@ -137,12 +137,13 @@ def ProtocolsKept : Prop :=
       SHb tr img i j
 
 /-- Reach on S: a context with a declared reach outputs only on its channels, asks only its questions, gives
-    nothing to an outside party, and starts only contexts within its reach. -/
+    nothing to an outside party or a device, and starts only contexts within its reach. -/
 def ReachKept : Prop :=
   ∀ i k c chs qs, tr.thread i = some k → tr.ctx img i k = some c → img.decl.reach c = some (chs, qs) →
     (∀ ch q v, tr.output img i k ch q v → ch ∈ chs) ∧
     (∀ q l r, tr.input img i k q l r → q ∈ qs) ∧
-    (∀ to base keep w, tr.op img i = some (.give to base keep w) → img.decl.outside to = false) ∧
+    (∀ to base keep w, tr.op img i = some (.give to base keep w) → img.decl.outside to = false ∧
+      img.decl.device to = false) ∧
     (∀ t c', tr.starts i t → tr.ctx img (i + 1) t = some c' → ∃ chs' qs', img.decl.reach c' = some (chs', qs') ∧
       (∀ ch ∈ chs', ch ∈ chs) ∧ ∀ q ∈ qs', q ∈ qs)
 
@@ -159,10 +160,14 @@ def ReleasesDeclared : Prop :=
     ∀ j g, img.io.payloadArg n = some j → argRegs[j]? = some g → (tr.taint img i).rel k g = true
 
 /-- Stored data stays within the label of its region on S, as A's and B's `StoresWithinLabel`: a write stores
-    data whose label flows into the label of every live region it writes into. -/
+    data whose label flows into the label of every live region it writes into, and so do the stores the
+    operating system makes answering a call (of the label of the answer). -/
 def StoresWithinLabel : Prop :=
-  ∀ i a, tr.access img i = some a → a.writes = true → ∀ c base size label, Allocates tr img c base size label →
-    base ≤ a.addr → a.addr + 8 ≤ base + size → LiveAt tr img c i → LFlows (tr.writeLabel img i) label
+  (∀ i a, tr.access img i = some a → a.writes = true → ∀ c base size label, Allocates tr img c base size label →
+    base ≤ a.addr → a.addr + 8 ≤ base + size → LiveAt tr img c i → LFlows (tr.writeLabel img i) label) ∧
+  ∀ i (s : SState) k n args r ps p, tr[i]? = some (s, SEv.call k n args r ps) → p ∈ ps →
+    ∀ c base size label, Allocates tr img c base size label → base < p.addr + p.bytes.length → p.addr < base + size →
+      LiveAt tr img c i → LFlows (((tr.taint img (i + 1)).buf k).getLastD 0) label
 
 /-- Domain changes on S are declared, as A's and B's `SwitchesDeclared`: a thread enters a domain only where the
     text lets its current domain go; a started thread starts in the domain the text declares for its context. -/

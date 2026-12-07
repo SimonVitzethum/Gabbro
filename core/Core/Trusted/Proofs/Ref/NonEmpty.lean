@@ -194,7 +194,7 @@ theorem refLeakFreeViolated : ∃ init steps, ¬ LeakFree init steps := by
     simp only [List.mem_cons]
     left
     trivial
-  have hne := h1 cap hcap cell rfl (by rfl)
+  have hne := h1 cap hcap cell rfl (by rfl) rfl
   exact hne rfl
 
 theorem refNoDownFlowViolated : ∃ init steps, ¬ NoDownFlow init steps := by
