@@ -61,7 +61,7 @@ def Execution.StartsWith (x : Execution) (evs : List Ev) : Prop :=
 
 /-- The executions `E` with outside parties `outside` as an implementation machine of the ideal
     construction: a step adds the next event of an execution in `E` that starts with the events so far; a
-    fault is an error step. -/
+    fault is an error step of the environment, which may strike inside a unit and shows nothing itself. -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
@@ -71,6 +71,7 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) : IdealRun.Impl wher
     | some (e, _) => if e.ofEnv outside then none else some e.ctx
     | none => none
   visible l := match l with
+    | some (.fault .., _) => false
     | some (_, v) => v
     | none => false
   error l := match l with

@@ -23,7 +23,7 @@ abbrev oneStep : Impl where
   error _ := False
 
 theorem oneStep_unit : IsUnit oneStep 0 (0 : Nat) [some ()] (1 : Nat) := by
-  refine ⟨.cons ⟨rfl, rfl, rfl⟩ ⟨rfl, id⟩ (.nil _), List.cons_ne_nil _ _, Nat.le_refl _, ?_⟩
+  refine ⟨.cons ⟨rfl, rfl, rfl⟩ (Or.inl ⟨rfl, id⟩) (.nil _), List.cons_ne_nil _ _, Nat.le_refl _, ?_⟩
   intro l u hs _
   obtain ⟨h10, _, _⟩ := hs
   cases h10
@@ -78,6 +78,10 @@ theorem race_actor (l : Option RaceLabel) : raceActor l = some 0 ∨ raceActor l
       | a => exact Or.inl rfl
       | b v => exact Or.inr rfl
 
+/-- A step of a unit of the race machine is a step of its context (the race machine makes no error step). -/
+theorem race_pred {s l c} (h : race.actor s l = some c ∧ ¬ race.error l ∨ race.actor s l = none ∧ race.error l) :
+    raceActor l = some c := h.elim (·.1) (fun h => h.2.elim)
+
 /-- A unit of context 0 from its first pc is the step showing `a`, then the silent step. -/
 theorem race_unit0 {s : Nat × Nat × Nat} {ls t} (hs : s.2.1 = 0) (h : IsUnit race 0 s ls t) :
     ls = [some .a, none] ∧ t = (1, 2, s.2.2) := by
@@ -95,11 +99,11 @@ theorem race_unit0 {s : Nat × Nat × Nat} {ls t} (hs : s.2.1 = 0) (h : IsUnit r
           · rcases h3 with ⟨h3, _, _⟩ | ⟨h3, _, _⟩ | ⟨_, rfl, _⟩
             · cases h3
             · cases h3
-            · cases hp3.1
-        · cases hp2.1
+            · cases race_pred hp3
+        · cases race_pred hp2
     · rw [hs] at h1
       cases h1
-    · cases hp1.1
+    · cases race_pred hp1
 
 /-- A unit of context 1 is the single step showing `x`. -/
 theorem race_unit1 {s : Nat × Nat × Nat} {ls t} (h : IsUnit race 1 s ls t) :
@@ -108,13 +112,13 @@ theorem race_unit1 {s : Nat × Nat × Nat} {ls t} (h : IsUnit race 1 s ls t) :
   rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, h1, hp1, rest⟩
   · exact absurd rfl hne
   · rcases h1 with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ | ⟨_, rfl, rfl⟩
-    · cases hp1.1
-    · cases hp1.1
+    · cases race_pred hp1
+    · cases race_pred hp1
     · rcases Path.inv rest with ⟨rfl, rfl⟩ | ⟨l2, u2, ms2, rfl, h2, hp2, _⟩
       · exact ⟨rfl, rfl⟩
       · rcases h2 with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ | ⟨h2, _, _⟩
-        · cases hp2.1
-        · cases hp2.1
+        · cases race_pred hp2
+        · cases race_pred hp2
         · cases h2
 
 /-- The context of a unit of the race machine is 0 or 1. -/
@@ -122,7 +126,7 @@ theorem race_unit_ctx {c s ls t} (h : IsUnit race c s ls t) : c = 0 ∨ c = 1 :=
   obtain ⟨hp, hne, _, _⟩ := h
   rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, _, hp1, _⟩
   · exact absurd rfl hne
-  · have ha : raceActor l1 = some c := hp1.1
+  · have ha : raceActor l1 = some c := race_pred hp1
     rcases race_actor l1 with h | h
     · exact Or.inl (Option.some.inj (ha.symm.trans h))
     · exact Or.inr (Option.some.inj (ha.symm.trans h))
@@ -136,7 +140,7 @@ theorem race_no_env {s l} (ha : race.actor s l = none) : False := by
     `x`, or shows `x`. -/
 theorem race_istep {s : Nat × Nat × Nat} {o u} (hs : s.2.1 = 0) (h : IStep race s o u) :
     (o = [some .a] ∧ u = (1, 2, s.2.2)) ∨ (o = [some (.b s.1)] ∧ u = (s.1, s.2.1, 1)) := by
-  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha, _⟩
+  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha⟩
   · rcases race_unit_ctx hu with rfl | rfl
     · obtain ⟨rfl, rfl⟩ := race_unit0 hs hu
       exact Or.inl ⟨rfl, rfl⟩
@@ -146,7 +150,7 @@ theorem race_istep {s : Nat × Nat × Nat} {o u} (hs : s.2.1 = 0) (h : IStep rac
 
 /-- An ideal step of the race machine once context 0 is done shows `x`, now 1. -/
 theorem race_istep_done {o u} (h : IStep race ((1, 2, 0) : Nat × Nat × Nat) o u) : o = [some (.b 1)] := by
-  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha, _⟩
+  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha⟩
   · rcases race_unit_ctx hu with rfl | rfl
     · obtain ⟨hp, hne, _, _⟩ := hu
       rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, h1, hp1, _⟩
@@ -154,7 +158,7 @@ theorem race_istep_done {o u} (h : IStep race ((1, 2, 0) : Nat × Nat × Nat) o 
       · rcases h1 with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨_, rfl, _⟩
         · cases h1
         · cases h1
-        · cases hp1.1
+        · cases race_pred hp1
     · obtain ⟨rfl, _⟩ := race_unit1 hu
       rfl
   · exact (race_no_env ha).elim
@@ -181,10 +185,10 @@ theorem race_no_stale {t} : ¬ IRun race ((0, 0, 0) : Nat × Nat × Nat) [some .
 
 theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) := by
   intro h
-  have hp : Path race (fun _ l => ¬ race.error l) ((0, 0, 0) : Nat × Nat × Nat)
+  have hp : Path race (fun _ _ => True) ((0, 0, 0) : Nat × Nat × Nat)
       [some .a, some (.b 0), none] ((1, 2, 1) : Nat × Nat × Nat) :=
-    .cons (Or.inl ⟨rfl, rfl, rfl⟩) id (.cons (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)) id
-      (.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) id (.nil _)))
+    .cons (Or.inl ⟨rfl, rfl, rfl⟩) trivial (.cons (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)) trivial
+      (.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) trivial (.nil _)))
   have hdone : ∀ c, Done race c ((1, 2, 1) : Nat × Nat × Nat) := by
     intro c l u hs _
     rcases hs with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ <;> cases h1

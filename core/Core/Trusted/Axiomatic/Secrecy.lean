@@ -172,7 +172,7 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) :
 
 /-- The set of executions `E` is noninterferent at level `ℓ`: every execution in it is matched by one in it
     whose secrets at `ℓ` are zero, with the same timed inputs, the same touches of the outside to the timing
-    cells it shares (`shared`), the same timed observations at `ℓ`, and the same states of the shared timing
+    cells it shares (`shared`) and the same starts of transient runs, the same timed observations at `ℓ`, and the same states of the shared timing
     cells as a co-resident party with the wall clock `wall` probes them. -/
 def NoninterferentAt (E : Execution → Prop) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated shared : Nat → Bool)

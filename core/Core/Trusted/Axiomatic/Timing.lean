@@ -33,7 +33,7 @@ def Ev.tickOf : Ev → Option (Ctx × Nat)
 /-- A choice of the environment: a touch of the outside (cell and state), or where a transient run starts. -/
 def Ev.noiseOf : Ev → Option Ev
   | .noise cell w => some (.noise cell w)
-  | .spec c pc n _ _ => some (.spec c pc n 0 0)
+  | .spec c pc _ _ _ => some (.spec c pc 0 0 0)
   | _ => none
 
 /-- The state of the timing cell `cell` before event `j`: what the last touch, transient run or touch of the

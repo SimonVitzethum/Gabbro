@@ -367,9 +367,10 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | .alu _ d r =>
         let l := τ.reg k d ||| τ.reg k r ||| c
         let as := τ.ans k d ++ τ.ans k r ++ ca
-        { τ with reg := setR d l, flag := setF l, rel := setV d rr, ans := setA d as, flagAns := setFA as }
+        let lf := match i with | .alu .imul .. => l ||| τ.flag k | _ => l
+        { τ with reg := setR d l, flag := setF lf, rel := setV d rr, ans := setA d as, flagAns := setFA as }
       | .div r =>
-        let l := τ.reg k r ||| τ.reg k .rax ||| τ.reg k .rdx ||| c
+        let l := τ.reg k r ||| τ.reg k .rax ||| τ.reg k .rdx ||| c ||| τ.flag k
         let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k .rdx ++ ca
         { τ with reg := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then l else τ.reg k' q, flag := setF l,
                  rel := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then rr else τ.rel k' q,
@@ -390,7 +391,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr, ans := setA .rax as,
                  flagAns := setFA as }
       | .hash d a b =>
-        let l := τ.reg k a ||| τ.reg k b ||| c
+        let l := τ.reg k a ||| τ.reg k b ||| c ||| τ.flag k
         let as := τ.ans k a ++ τ.ans k b ++ ca
         { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q, flag := setF l,
                  rel := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then false else τ.rel k' q,
@@ -399,7 +400,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         let keyed : Bool := match img.ann rip with
           | some (.crypto key _ _) => key == kr
           | _ => false
-        let l := τ.reg k a ||| τ.reg k kr ||| c
+        let l := τ.reg k a ||| τ.reg k kr ||| c ||| τ.flag k
         let as := τ.ans k a ++ τ.ans k kr ++ ca
         { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q, flag := setF l,
                  rel := fun k' q => if k' = k ∧ q = d then keyed else if k' = k ∧ (q = .rcx ∨ q = .r11) then false

@@ -162,7 +162,7 @@ theorem two_irun2 {evs : List Ev} {os : List (Option twoImpl.Label)} {t : twoImp
   rcases IdealRun.IRun.inv h with ⟨rfl, _⟩ | ⟨u, o, os', _, hs, _⟩
   · rfl
   · exfalso
-    rcases IdealRun.IStep.inv hs with ⟨c, ls, _, hp, hne, _, _⟩ | ⟨l, _, hst, _, _⟩
+    rcases IdealRun.IStep.inv hs with ⟨c, ls, _, hp, hne, _, _⟩ | ⟨l, _, hst, _⟩
     · rcases IdealRun.Path.inv hp with ⟨rfl, _⟩ | ⟨l, u', ms, _, hst, _, _⟩
       · exact hne rfl
       · exact two_step2 hl hst
@@ -172,27 +172,27 @@ theorem two_irun2 {evs : List Ev} {os : List (Option twoImpl.Label)} {t : twoImp
     privately again, so its unit cannot stop for the visible step of context `1` that the run takes there. -/
 theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
   intro h
-  have hp : IdealRun.Path twoImpl (fun _ l => ¬ twoImpl.error l) [] [twoLabel [] privA, twoLabel [privA] sendV]
+  have hp : IdealRun.Path twoImpl (fun _ _ => True) [] [twoLabel [] privA, twoLabel [privA] sendV]
       [privA, sendV] :=
     .cons ⟨privA, _, Or.inl rfl, ⟨Nat.le_succ 1, fun i hi => by
         cases i with
         | zero => rfl
         | succ i =>
           change i + 1 < 1 at hi
-          omega⟩, rfl, rfl⟩ (fun h => h)
-      (.cons ⟨sendV, _, Or.inl rfl, ⟨Nat.le_refl 2, fun i hi => rfl⟩, rfl, rfl⟩ (fun h => h) (.nil _))
+          omega⟩, rfl, rfl⟩ trivial
+      (.cons ⟨sendV, _, Or.inl rfl, ⟨Nat.le_refl 2, fun i hi => rfl⟩, rfl, rfl⟩ trivial (.nil _))
   obtain ⟨t', hr⟩ := h _ _ hp fun c l u hs _ => (two_step2 rfl hs).elim
   have hfilt : List.filter twoImpl.visible [twoLabel [] privA, twoLabel [privA] sendV] =
       [twoLabel [privA] sendV] := rfl
   rw [hfilt] at hr
   rcases IdealRun.IRun.inv hr with ⟨hc, _⟩ | ⟨u, o, os, ho, hs, hr'⟩
   · cases hc
-  · rcases IdealRun.IStep.inv hs with ⟨c, ls, rfl, hp, hne, _, hdone⟩ | ⟨l, rfl, hst, hact, _⟩
+  · rcases IdealRun.IStep.inv hs with ⟨c, ls, rfl, hp, hne, _, hdone⟩ | ⟨l, rfl, hst, hact⟩
     · rcases IdealRun.Path.inv hp with ⟨rfl, _⟩ | ⟨l, u1, ms, rfl, hst, hP, hp'⟩
       · exact hne rfl
       · obtain ⟨rfl, rfl⟩ := two_step0 hst
         have hc : c = 0 := by
-          have := hP.1
+          have := hP.elim (·.1) (fun h => h.2.elim)
           change some 0 = some c at this
           exact (Option.some.inj this).symm
         subst hc
@@ -202,7 +202,7 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
           change false = true at this
           cases this
         · rcases two_step1 hst' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-          · have h1 := hP'.1
+          · have h1 := hP'.elim (·.1) (fun h => h.2.elim)
             change some 1 = some 0 at h1
             cases h1
           · rcases IdealRun.Path.inv hp'' with ⟨rfl, rfl⟩ | ⟨l3, u3, ms3, rfl, hst'', _, _⟩
