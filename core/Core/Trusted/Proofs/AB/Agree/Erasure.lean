@@ -98,7 +98,7 @@ theorem covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   have hmsz := allSteps_at hR.guar.memorySafe hzl'
   rw [List.getElem?_eq_getElem hzl'] at hrz
   rw [Option.some.inj hrz] at hmsz
-  obtain ⟨_, cell, hcell, _, hgen⟩ := hmsz
+  obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hmsz
   obtain ⟨n, cn, du, _, hen⟩ := cells_created_kind dom run k (Nat.le_of_lt hzl') e'.loc cell hcell
   have hsz : (((State.empty dom dR).after (run.take k)).cells e'.loc).elim 1 Cell.size = cell.size := by
     rw [hcell]

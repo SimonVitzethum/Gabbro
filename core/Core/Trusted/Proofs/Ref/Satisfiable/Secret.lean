@@ -41,7 +41,7 @@ theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := 
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), secretLayout_fits, fun h => by cases h⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
       rfl, fun _ => rfl⟩
-    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
+    (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
     (allSteps_step True.intro
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
     (allSteps_step True.intro (allSteps_done _))))))

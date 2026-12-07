@@ -65,6 +65,19 @@ theorem secretAdv_view (v : Nat) (h : List Choice) (hr : Reached (secDecl) empty
   rw [if_neg (by decide)]
   rfl
 
+theorem secretAdv_fst (v : Nat) (h : List Choice) (hr : Reached (secDecl) emptyStart (secretAdv v) h) :
+    (secretAdv v h).1 = some (.env (.recv 0 (secretMsg v))) := by
+  obtain ⟨h1, h2, _⟩ := secretAdv_reached v h hr
+  unfold secretAdv
+  rw [if_pos ⟨h1, h2⟩]
+
+theorem secretAdv_match (v w : Nat) {h h' : List Choice} (hr : Reached (secDecl) emptyStart (secretAdv v) h)
+    (hr' : Reached (secDecl) emptyStart (secretAdv w) h') : PickMatch 0 (secretAdv v h) (secretAdv w h') := by
+  refine ⟨?_, fun x y hx => ?_, ?_, fun _ _ => by rw [secretAdv_view v h hr, secretAdv_view w h' hr']⟩
+  · rw [secretAdv_fst v h hr, secretAdv_fst w h' hr']; rfl
+  · rw [secretAdv_fst v h hr] at hx; cases hx
+  · rw [secretAdv_fst v h hr, secretAdv_fst w h' hr']; rfl
+
 theorem secretAdv_valid (v : Nat) (hv : v < 2 ^ 64) : (secretAdv v).Valid emptyCode (secDecl) plainHw emptyStart := by
   intro h d _
   have hw : withDraw (secDecl) (lastState emptyStart h) (secretAdv v h) d = secretAdv v h := by
@@ -95,10 +108,10 @@ theorem secretAdv_prob (v : Nat) (P : List Choice → Prop) :
 theorem probNoninterferent_refutable :
     ¬ ProbNoninterferent emptyCode (secDecl) plainHw emptyStart 0 (firstAnswer 0) := by
   intro h
-  have hb : ∀ v, (secretAdv v).BlindAt (secDecl) emptyStart 0 (firstAnswer 0) := fun v h h' hr hr' _ => by
-    rw [secretAdv_view v h hr, secretAdv_view v h' hr']
-  have hs : (secretAdv 5).SameLow (secDecl) emptyStart 0 (firstAnswer 0) (secretAdv 0) := fun h h' hr hr' _ => by
-    rw [secretAdv_view 5 h hr, secretAdv_view 0 h' hr']
+  have hb : ∀ v, (secretAdv v).BlindAt (secDecl) emptyStart 0 (firstAnswer 0) := fun v _ _ hr hr' _ =>
+    secretAdv_match v v hr hr'
+  have hs : (secretAdv 5).SameLow (secDecl) emptyStart 0 (firstAnswer 0) (secretAdv 0) := fun _ _ hr hr' _ =>
+    secretAdv_match 5 0 hr hr'
   have he := h _ _ (secretAdv_valid 5
     (Nat.lt_of_lt_of_le (by decide : (5 : Nat) < 2 ^ 3) (Nat.pow_le_pow_right (by decide) (by decide))))
     (secretAdv_valid 0 (Nat.two_pow_pos 64)) (hb 5) (hb 0) hs 1 (fun o => o = some 5)

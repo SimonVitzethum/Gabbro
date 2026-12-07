@@ -222,8 +222,9 @@ def rngProgram (qbase stride : Nat) : List Instr :=
     .arith .add 7 7 8,
     .jump 5 ]
 
-/-- A timer: once a deadline is set (word `0`, read with acquire order) and the clock reached it, it raises its
-    line `bit` (a release store of one into word `bit` of the line cell) and clears the deadline. -/
+/-- A timer: once a deadline is set (word `0`, read with acquire order) and the clock reached it, it disarms
+    (clears the deadline) and then raises its line `bit` (a release store of one into word `bit` of the line
+    cell), as a deadline timer disarms when it fires, so a deadline the handler sets again is kept. -/
 def timerProgram (bit : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 7 bit,
     .pick 0 0, .pick 1 1,
@@ -233,8 +234,8 @@ def timerProgram (bit : Nat) : List Instr :=
     .clock 3,
     .arith .lt 4 3 2,
     .branch 4 5,
-    .store 1 7 1 .rel 0 1 none,
     .store 0 0 0 .rel 0 1 none,
+    .store 1 7 1 .rel 0 1 none,
     .jump 5 ]
 
 /-- A power controller that starts cores (PSCI-like). -/

@@ -25,7 +25,8 @@ def rtcProgram : List Instr :=
     .jump 3 ]
 
 /-- A watchdog with period `period`: within each period the program must set word `0` of its cell (the
-    kick); if a period ends without a kick, the watchdog tells the host, which may restart the machine.
+    kick); if a period ends without a kick, the watchdog tells the host, which may restart the machine. It
+    takes the kick atomically (`swap` with zero), so no kick the driver makes is lost.
     Registers: `0` zero, `1` one, `2` the kick, `3` the start of the period, `4` now, `5` elapsed, `6` a
     test, `7` the period. Handle register `0`: the control cell. -/
 def watchdogProgram (period : Nat) : List Instr :=
@@ -38,11 +39,9 @@ def watchdogProgram (period : Nat) : List Instr :=
     .arith .sub 5 4 3,
     .arith .lt 6 5 7,
     .branch 6 5,
-    .load 2 0 0 .acq 0 1,
-    .branch 2 13,
+    .swap 2 0 0 0 .acqRel 0 1,
+    .branch 2 4,
     .send 0 1 0 0 false none,
-    .jump 4,
-    .store 0 0 0 .rel 0 1 none,
     .jump 4 ]
 
 /-- A display that scans out a frame buffer of `size` words again and again: it sends word `i` of the

@@ -182,10 +182,6 @@ theorem indepSwitch : (∀ j, j < bLegCount → j ≠ 35 → (bFullList xSwitch 
     ¬ (bFullList xSwitch PSwitch).getD 35 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraSwitch, fun h => ?_⟩
   have h' : xSwitch.SwitchesDeclared (fun _ _ => false) := h
-  have hd : xSwitch.DomainAt 0 0 0 :=
-    Or.inr ⟨fun s d' hpo _ => absurd hpo.1 (Nat.not_lt_zero s),
-      Or.inr ⟨fun s c0 d' _ hb => absurd (ofList_hb_lt (simple_noSw (evs := evsSwitch) rfl) s 0 hb)
-        (Nat.not_lt_zero s), rfl⟩⟩
-  exact Bool.false_ne_true ((h'.2 0 0 1 5 rfl).1 0 hd)
+  exact absurd (h'.2 0 0 1 5 rfl : (5 : Nat) = 0) (by decide)
 
 end Gabbro.Core.Axiomatic

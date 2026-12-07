@@ -184,10 +184,10 @@ def spawnsHome (dom : Ctx → Nat) (evs : List Ev) : Bool := evs.all fun e => ma
 
 theorem switchesDeclared_of (h : spawnsHome dom evs = true) :
     (Execution.ofList evs dom).SwitchesDeclared (fun _ _ => true) :=
-  ⟨fun _ _ _ _ _ _ => rfl, fun _ _ _ _ he => ⟨fun _ _ => rfl, by
+  ⟨fun _ _ _ _ _ _ => rfl, fun _ _ _ _ he => by
     have := List.all_eq_true.mp h _ (mem_of_event he)
     simp only [decide_eq_true_eq] at this
-    exact this⟩⟩
+    exact this⟩
 
 /-- Two acquisitions of one lock at different ranks. -/
 def rankClash : Ev → Ev → Bool

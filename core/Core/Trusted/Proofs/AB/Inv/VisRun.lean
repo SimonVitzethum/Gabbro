@@ -98,7 +98,9 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
           some (capSize ((State.empty dom dR).after (run.take n)) via) := by
       intro c via hr
       have hms' := allSteps_at hms hnl
-      rcases hr with hr | hr <;> rw [hr] at hms' <;> exact cellSize_usable dom run (by omega) hms'
+      rcases hr with hr | hr <;> rw [hr] at hms'
+      · exact cellSize_usable dom run (by omega) hms'.1
+      · exact cellSize_usable dom run (by omega) hms'
     rw [after_succ _ run hnl, take_succ_get hnl, readRun_snoc]
     exact ⟨visInv_step run[n] hv hcov hcell, covInv_step run[n] hcov hcell⟩
 
