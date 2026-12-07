@@ -18,7 +18,9 @@ open Gabbro.Core.Ref
     `5` two, `6` the word in transit, `7` the completion flag. Handle registers: `0` descriptor (word `0` the
     length, word `1` the completion flag), `1` source, `2` destination. It serves one transfer after another:
     it waits until the driver clears the completion flag (read with acquire order), copies, and sets the flag
-    (release), as a real channel takes its next descriptor. -/
+    (release), as a real channel takes its next descriptor. Its source and destination are the cells it was
+    given at its start: a transfer between other cells takes a channel of its own, so this program does less
+    than a channel that reads buffer addresses from each descriptor. -/
 def dmaProgram : List Instr :=
   [ .const 0 0,
     .const 1 1,
