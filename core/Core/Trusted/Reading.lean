@@ -39,101 +39,8 @@ def answerIndex (evs : List Ev) (c : Ctx) (m : Msg) : Option Nat :=
     | some (.recv c' m') => decide (c' = c) && decide (m' = toMessage m)
     | _ => false
 
-/-- The size of the cell an event allocates, if it allocates the cell of the handle `h`. -/
-def allocSize (h : Handle) : Ev → Option Nat
-  | .alloc _ base size gen _ _ _ _ _ _ => if base = h.base ∧ gen = h.gen then some size else none
-  | _ => none
-
-/-- The size of the cell of the handle `h`, from the allocation among the events read so far that created it. -/
-def cellSizeIn (evs : List Ev) (h : Handle) : Option Nat := evs.findSome? (allocSize h)
-
-/-- The cell of the handle `h` covers the word `l`, as the events read so far created it. -/
-def coversIn (evs : List Ev) (h : Handle) (l : Loc) : Bool :=
-  match cellSizeIn evs h with
-  | some size => decide (h.base ≤ l) && decide (l < h.base + size)
-  | none => false
-
-/-- The event `e` sets the word `l` to zero: an allocation or an erasure of a cell that covers it. -/
-def zeroesIn (evs : List Ev) (l : Loc) : Option Ev → Bool
-  | some (.alloc _ base size _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
-  | some (.erase _ h) => coversIn evs h l
-  | _ => false
-
-/-- The event `e` is a fault of the word `l`. -/
-def faultsIn (l : Loc) : Option Ev → Bool
-  | some (.fault l' _) => decide (l' = l)
-  | _ => false
-
-/-- The event `e` sets the word `l` and its durable contents at once: a zeroing or a fault. -/
-def setsIn (evs : List Ev) (l : Loc) (e : Option Ev) : Bool := zeroesIn evs l e || faultsIn l e
-
-/-- The event `e` updates the word `l`: it writes `l`, or sets it with its durable contents. -/
-def updatesIn (evs : List Ev) (l : Loc) : Option Ev → Bool
-  | some (.access _ e _ _) => e.kind.writes && decide (e.loc = l)
-  | e => setsIn evs l e
-
-/-- The event `e` makes the word `l` durable: a persist of a cell that covers it. -/
-def persistsIn (evs : List Ev) (l : Loc) : Option Ev → Bool
-  | some (.persist _ h) => coversIn evs h l
-  | some (.writeBack l') => decide (l' = l)
-  | _ => false
-
-/-- Whether the event `e` is a crash. -/
-def isCrash : Option Ev → Bool
-  | some .crash => true
-  | _ => false
-
-/-- The update at `u` of the word `l` still holds after the events read so far: it set the word to zero,
-    or every crash after it comes after a persist of the word after it. -/
-def survivesIn (evs : List Ev) (l : Loc) (u : Nat) : Bool :=
-  setsIn evs l evs[u]? ||
-    (List.range evs.length).all fun k => !(decide (u < k) && isCrash evs[k]?) ||
-      (List.range k).any fun p => decide (u < p) && persistsIn evs l evs[p]?
-
-/-- The event creates a cell at `b`. -/
-def allocAt (b : Nat) : Option Ev → Bool
-  | some (.alloc _ base ..) => decide (base = b)
-  | _ => false
-
-/-- The extent of the cell the event creates, if it creates one. -/
-def allocExtent : Option Ev → Option Nat
-  | some (.alloc _ _ size ..) => some size
-  | _ => none
-
-/-- What the contents of the cell the event creates may pass on to: its label, its owner and its kind, if it
-    creates one. -/
-def allocKey : Option Ev → Option (Nat × Nat × CellKind)
-  | some (.alloc _ _ _ _ owner label kind ..) => some (label, owner, kind)
-  | _ => none
-
 /-- The label, owner and kind A records for a cell, as B reads them. -/
 def cellKey (cell : Cell) : Nat × Nat × CellKind := (cell.label, cell.owner, toCellKind cell.kind cell.exec)
-
-/-- The label, owner and kind of the last cell created at `b` among the first `u` events, if any. -/
-def lastKeyAt (evs : List Ev) (b u : Nat) : Option (Nat × Nat × CellKind) :=
-  ((List.range u).reverse.find? fun a => allocAt b evs[a]?).bind fun a => allocKey evs[a]?
-
-/-- The contents of a cell with the first label, owner and kind may pass to a cell with the second: the label
-    flows, and owner and kind are the same (as A's `Cell.keepsFor`). -/
-def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × CellKind) → Bool
-  | some a, some b => decide (Flows a.1 b.1) && decide (a.2 = b.2)
-  | _, _ => false
-
-/-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
-    (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner
-    and kind and a label that flows into its label. -/
-def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
-  match dur with
-  | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
-      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
-  | none => false
-
-/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
-    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
-    durable region `dur`); none when there is none and the word holds zero. -/
-def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Loc) : Option Nat :=
-  (List.range evs.length).reverse.find? fun u =>
-    updatesIn evs l evs[u]? && !keepsIn dur evs u && survivesIn evs l u
 
 /-- One step of A, in the state `s` before it and after the events `evs`, as an event of B. -/
 def readStep (s : State) (evs : List Ev) : Step → Ev
@@ -178,7 +85,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .share c d cap => .share c d (toHandle cap)
   | .tick c d => .tick c d
   | .touch c cell w => .touch c cell w
-  | .spec c pc n cell w => .spec c pc n cell w
+  | .spec c pc n cell w sc => .spec c pc n cell w sc
   | .noise cell w => .noise cell w
   | .glitch c pc r v cap => .glitch c pc r v (toHandle cap)
   | .preempt c c' => .preempt c c' ((s.held c').map toHandle)

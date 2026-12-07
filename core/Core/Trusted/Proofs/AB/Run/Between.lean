@@ -23,7 +23,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
     ∀ {u : CSys} {es : List (Option CEv)} {v : CSys}, ReachesBy (CStep code decl hw) u es v →
     ∀ i r, (emitted CEv.emit es)[i]? = some r →
       (∃ c d, r = .tick c d ∧ ∃ cl w, (emitted CEv.emit es)[i + 1]? = some (.touch c cl w)) ∨
-      (∃ c cl w, r = .touch c cl w) ∨ (∃ c pc n cl w, r = .spec c pc n cl w) ∨ (∃ cl w, r = .noise cl w) ∨
+      (∃ c cl w, r = .touch c cl w) ∨ (∃ c pc n cl w sc, r = .spec c pc n cl w sc) ∨ (∃ cl w, r = .noise cl w) ∨
       (∃ c pc rg v cap, r = .glitch c pc rg v cap) ∨ (∃ s, OutsideStep decl hw.confined hw.faults hw.crashes s r) ∨
       ∃ d, (emitted CEv.emit es)[i + 1]? = some (.tick r.ctx d) := by
   intro u es v h
@@ -85,7 +85,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
           omega
         simp only [CEv.emit, List.cons_append, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
         subst hr
-        exact Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, rfl⟩))
+        exact Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl⟩))
       | noise =>
         obtain rfl : i = 0 := by
           simp only [CEv.emit, List.length_cons, List.length_nil] at hi
@@ -118,7 +118,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
       ∀ p ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < j →
       (∀ q ∈ evsFrom (readX dom dR (emitted CEv.emit es)) c 0, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
-      (∃ pc n cell w, p.2 = .spec c pc n cell w) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h := by
+      (∃ pc n cell w sc, p.2 = .spec c pc n cell w sc) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h := by
   have hblk := emitted_block hreach
   generalize emitted CEv.emit es = run at hR hblk ⊢
   intro j c₀ hs hj p hp hpj hlast
@@ -154,7 +154,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   have hofHw := hpc.2
   rw [hep] at hofHw
   rcases hblk p.1 run[p.1] (List.getElem?_eq_getElem hpl) with
-    ⟨c', d, hr, cl, w, hn⟩ | ⟨c', cl, w, hr⟩ | ⟨c', pc, n, cl, w, hr⟩ | ⟨cl, w, hr⟩ |
+    ⟨c', d, hr, cl, w, hn⟩ | ⟨c', cl, w, hr⟩ | ⟨c', pc, n, cl, w, sc, hr⟩ | ⟨cl, w, hr⟩ |
     ⟨c', pc, rg, v, cap, hr⟩ | ⟨s, ho⟩ | ⟨d, hn⟩
   · exfalso
     have hc' : c' = c := by rw [hr] at hctx; exact hctx
@@ -169,7 +169,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
     rw [hr] at hep
-    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cl, w, hep⟩)))
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cl, w, sc, hep⟩)))
   · rw [hr] at hofHw
     cases hofHw
   · have hc' : c' = c := by rw [hr] at hctx; exact hctx

@@ -86,10 +86,6 @@ def endedCtx : Option Ev → Option Ctx
   | some (.preempt _ d _) => some d
   | _ => none
 
-def isCrash : Option Ev → Bool
-  | some .crash => true
-  | _ => false
-
 theorem spawnedCtx_some {o : Option Ev} {d : Ctx} (h : spawnedCtx o = some d) : ∃ c₀ dm, o = some (.spawn c₀ d dm) := by
   cases o with
   | none => cases h

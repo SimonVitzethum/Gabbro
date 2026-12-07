@@ -273,15 +273,6 @@ def Step.stores : Option Step → List (Loc × Nat)
   | some (.access _ _ ev _ _) => if ev.kind.writes then [(ev.loc, ev.value)] else []
   | _ => []
 
-/-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
-    instruction, let a load take the entry `i` of the words held before an update (`State.bypass`), send the
-    run to an address, or feed a load from the entry `i` of the run's own stores. -/
-inductive TChoice where
-  | step
-  | stale (i : Nat)
-  | redirect (pc : Nat)
-  | forward (i : Nat)
-
 /-- A transient execution of context `c` from the control `l` along the script `sc` of the hardware's
     choices: instructions of the code run with the context's registers and the current memory, without any
     architectural effect, and change only the state `w` of the timing cell, in `n` instructions; it passes a
@@ -402,7 +393,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
 def CEv.emit : Option CEv → List Step
   | some (.act c r _ d cell w) => r.toList ++ [.tick c d, .touch c cell w]
   | some (.env r) => [r]
-  | some (.spec c pc n cell w _) => [.spec c pc n cell w]
+  | some (.spec c pc n cell w sc) => [.spec c pc n cell w sc]
   | some (.noise cell w) => [.noise cell w]
   | some (.glitch c pc r v cap) => [.glitch c pc r v cap]
   | none => []

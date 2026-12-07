@@ -47,11 +47,12 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   | touch {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
       t.owed = some p → p.ticked = true → ShadowVisits x code hw c { t with owed := none } sh evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u sh' rest
-  | spec {t u : TCtl} {sh sh' : Shadow Nat} {i pc n w : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
+  | spec {t u : TCtl} {sh sh' : Shadow Nat} {i pc n w : Nat} {sc : List TChoice} {evs rest : List (Nat × Ev)}
+      (dm : Nat) :
       t.owed = none → x.DomainAt c i dm →
-      TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w →
+      TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w sc →
       ShadowVisits x code hw c t sh evs u sh' rest →
-      ShadowVisits x code hw c t sh ((i, .spec c pc n (hw.timingCell dm) w) :: evs) u sh' rest
+      ShadowVisits x code hw c t sh ((i, .spec c pc n (hw.timingCell dm) w sc) :: evs) u sh' rest
   | answer {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :
       ShadowVisits x code hw c t sh evs u sh' rest → ShadowVisits x code hw c t sh ((i, .recv c m) :: evs) u sh' rest
   | fault {t u : TCtl} {sh sh' : Shadow Nat} {i l v : Nat} {evs rest : List (Nat × Ev)} :

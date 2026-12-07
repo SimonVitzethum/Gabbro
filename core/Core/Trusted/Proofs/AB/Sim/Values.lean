@@ -37,16 +37,18 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   take : TakeFacts evs domB dR c τ τ (newestReceived s c)
   held : ∀ c', (Execution.ofList evs domB dR).heldList c' τ = (s.held c').map toHandle
 
-/-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
-theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (E : EmitCtx s c evs pre domB dR τ) {addr : Loc} {i : Nat} (hv : visibleUpdate s.durRegion pre addr = some i) :
+/-- The update a word shows after the events `pre` (the first `τ` of `evs`) is an update among them, and A's word
+    holds its value. -/
+theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisInv s pre)
+    (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ) {addr : Loc} {i : Nat}
+    (hv : visibleUpdate s.durRegion pre addr = some i) :
     i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
         e.value = s.word addr) ∨
       (((∃ c base size gen owner label kind purpose dur ly,
           evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly)) ∨
         (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0) ∨
       evs[i]? = some (.fault addr (s.word addr))) := by
-  have hword := E.vis.word addr
+  have hword := hvis.word addr
   rw [hv] at hword
   rw [visibleUpdate_eq] at hv
   obtain ⟨hil, hP, _⟩ := lastWhere_some hv
@@ -56,9 +58,9 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
     unfold effIn at h1
     rw [Bool.and_eq_true] at h1
     exact ⟨h1.1, hP.2⟩
-  have hiτ : i < τ := by rw [← E.hlen]; exact hil
+  have hiτ : i < τ := by rw [← hlen]; exact hil
   refine ⟨hiτ, ?_⟩
-  have hx := E.hpre i hiτ
+  have hx := hpre i hiτ
   cases hev : pre[i]? with
   | none =>
     rw [hev] at hP
@@ -90,20 +92,37 @@ theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
       have h1 := hP.1
       cases h1
 
-/-- The value A reads is the value of the update the reading names, or zero when it names none. -/
-theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
-    (E : EmitCtx s c evs pre domB dR τ) (addr : Loc) :
+/-- The value A holds in a word is the value of the update the events `pre` name, or zero when they name none. -/
+theorem readValue_vis {s : State} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} (hvis : VisInv s pre)
+    (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ) (addr : Loc) :
     ReadValue (Execution.ofList evs domB dR) (visibleUpdate s.durRegion pre addr) (s.word addr) := by
   cases hv : visibleUpdate s.durRegion pre addr with
   | none =>
-    have hword := E.vis.word addr
+    have hword := hvis.word addr
     rw [hv] at hword
     exact hword
   | some i =>
-    rcases (shown_update E hv).2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ | hf
+    rcases (shownUpdate_vis hvis hpre hlen hv).2 with ⟨h, e, a, d, he, _, _, hval⟩ | ⟨hz, h0⟩ | hf
     · exact Or.inl ⟨h, e, a, d, he, hval⟩
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
     · exact Or.inr (Or.inr ⟨addr, hf⟩)
+
+/-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
+theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
+    (E : EmitCtx s c evs pre domB dR τ) {addr : Loc} {i : Nat} (hv : visibleUpdate s.durRegion pre addr = some i) :
+    i < τ ∧ ((∃ h e a d, evs[i]? = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = addr ∧
+        e.value = s.word addr) ∨
+      (((∃ c base size gen owner label kind purpose dur ly,
+          evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly)) ∨
+        (∃ c h, evs[i]? = some (.erase c h))) ∧ s.word addr = 0) ∨
+      evs[i]? = some (.fault addr (s.word addr))) :=
+  shownUpdate_vis E.vis E.hpre E.hlen hv
+
+/-- The value A reads is the value of the update the reading names, or zero when it names none. -/
+theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
+    (E : EmitCtx s c evs pre domB dR τ) (addr : Loc) :
+    ReadValue (Execution.ofList evs domB dR) (visibleUpdate s.durRegion pre addr) (s.word addr) :=
+  readValue_vis E.vis E.hpre E.hlen addr
 
 /-- The value of a word A shows at `τ` is the value B's coherence allows there, read from the update the reading
     names: the latest update of the word that survives, or zero when none does. -/

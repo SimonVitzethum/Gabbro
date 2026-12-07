@@ -74,4 +74,15 @@ structure Event where
   ty : Nat
   label : Nat := 0
 
+/-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
+    instruction, let a load take the entry `i` of the words held before an update (A keeps them in
+    `State.bypass`, B reads them off its events in `Execution.bypassAt`, newest first), send the run to an
+    address, or feed a load from the entry `i` of the run's own stores. A script of these names every choice of a
+    run and no value. -/
+inductive TChoice where
+  | step
+  | stale (i : Nat)
+  | redirect (pc : Nat)
+  | forward (i : Nat)
+
 end Gabbro.Core.Ref

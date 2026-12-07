@@ -150,4 +150,134 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
 def Execution.heldList (x : Execution) (c : Ctx) (n : Nat) : List Handle :=
   ((List.range n).filterMap x.event).foldl (heldStep c) []
 
+/-! What a read sees in a list of events: the newest update of a word that still holds. -/
+
+/-- The size of the cell an event allocates, if it allocates the cell of the handle `h`. -/
+def allocSize (h : Handle) : Ev → Option Nat
+  | .alloc _ base size gen _ _ _ _ _ _ => if base = h.base ∧ gen = h.gen then some size else none
+  | _ => none
+
+/-- The size of the cell of the handle `h`, from the allocation among the events read so far that created it. -/
+def cellSizeIn (evs : List Ev) (h : Handle) : Option Nat := evs.findSome? (allocSize h)
+
+/-- The cell of the handle `h` covers the word `l`, as the events read so far created it. -/
+def coversIn (evs : List Ev) (h : Handle) (l : Nat) : Bool :=
+  match cellSizeIn evs h with
+  | some size => decide (h.base ≤ l) && decide (l < h.base + size)
+  | none => false
+
+/-- The event `e` sets the word `l` to zero: an allocation or an erasure of a cell that covers it. -/
+def zeroesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
+  | some (.alloc _ base size _ _ _ _ _ _ _) => decide (base ≤ l) && decide (l < base + size)
+  | some (.erase _ h) => coversIn evs h l
+  | _ => false
+
+/-- The event `e` is a fault of the word `l`. -/
+def faultsIn (l : Nat) : Option Ev → Bool
+  | some (.fault l' _) => decide (l' = l)
+  | _ => false
+
+/-- The event `e` sets the word `l` and its durable contents at once: a zeroing or a fault. -/
+def setsIn (evs : List Ev) (l : Nat) (e : Option Ev) : Bool := zeroesIn evs l e || faultsIn l e
+
+/-- The event `e` updates the word `l`: it writes `l`, or sets it with its durable contents. -/
+def updatesIn (evs : List Ev) (l : Nat) : Option Ev → Bool
+  | some (.access _ e _ _) => e.kind.writes && decide (e.loc = l)
+  | e => setsIn evs l e
+
+/-- The event `e` makes the word `l` durable: a persist of a cell that covers it. -/
+def persistsIn (evs : List Ev) (l : Nat) : Option Ev → Bool
+  | some (.persist _ h) => coversIn evs h l
+  | some (.writeBack l') => decide (l' = l)
+  | _ => false
+
+/-- Whether the event `e` is a crash. -/
+def isCrash : Option Ev → Bool
+  | some .crash => true
+  | _ => false
+
+/-- The update at `u` of the word `l` still holds after the events read so far: it set the word to zero,
+    or every crash after it comes after a persist of the word after it. -/
+def survivesIn (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
+  setsIn evs l evs[u]? ||
+    (List.range evs.length).all fun k => !(decide (u < k) && isCrash evs[k]?) ||
+      (List.range k).any fun p => decide (u < p) && persistsIn evs l evs[p]?
+
+/-- The event creates a cell at `b`. -/
+def allocAt (b : Nat) : Option Ev → Bool
+  | some (.alloc _ base ..) => decide (base = b)
+  | _ => false
+
+/-- The extent of the cell the event creates, if it creates one. -/
+def allocExtent : Option Ev → Option Nat
+  | some (.alloc _ _ size ..) => some size
+  | _ => none
+
+/-- What the contents of the cell the event creates may pass on to: its label, its owner and its kind, if it
+    creates one. -/
+def allocKey : Option Ev → Option (Nat × Nat × CellKind)
+  | some (.alloc _ _ _ _ owner label kind ..) => some (label, owner, kind)
+  | _ => none
+
+/-- The label, owner and kind of the last cell created at `b` among the first `u` events, if any. -/
+def lastKeyAt (evs : List Ev) (b u : Nat) : Option (Nat × Nat × CellKind) :=
+  ((List.range u).reverse.find? fun a => allocAt b evs[a]?).bind fun a => allocKey evs[a]?
+
+/-- The contents of a cell with the first label, owner and kind may pass to a cell with the second: the label
+    flows, and owner and kind are the same (as A's `Cell.keepsFor`). -/
+def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × CellKind) → Bool
+  | some a, some b => decide (Flows a.1 b.1) && decide (a.2 = b.2)
+  | _, _ => false
+
+/-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
+    (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner
+    and kind and a label that flows into its label. -/
+def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
+  match dur with
+  | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
+      keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
+  | none => false
+
+/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
+    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
+    durable region `dur`); none when there is none and the word holds zero. -/
+def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option Nat :=
+  (List.range evs.length).reverse.find? fun u =>
+    updatesIn evs l evs[u]? && !keepsIn dur evs u && survivesIn evs l u
+
+
+/-- The first `n` events of an execution, in order. -/
+def Execution.upTo (x : Execution) (n : Nat) : List Ev := (List.range n).filterMap x.event
+
+/-- The entries for the bypass after event `i`, from those before it (`L`): a write adds one for its word, an
+    allocation that zeroes its cell and an erasure add one for each word of the cell, each with the context that
+    made it, the word, the index of the update and whether a fence of that context came since; a fence marks the
+    entries of its context; a crash clears them. -/
+def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat × Bool)) :
+    List (Ctx × Nat × Nat × Bool) :=
+  match x.event i with
+  | some (.access _ e _ _) => if e.kind.writes then (e.ctx, e.loc, i, false) :: L else L
+  | some (.alloc c base size _ _ _ _ _ _ _) =>
+    if keepsIn x.durRegion (x.upTo (i + 1)) i then L else (List.range size).map (fun k => (c, base + k, i, false)) ++ L
+  | some (.erase c h) => ((List.range ((cellSizeIn (x.upTo i) h).getD 0)).map fun k => (c, h.base + k, i, false)) ++ L
+  | some (.fence c _) => L.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p
+  | some .crash => []
+  | _ => L
+
+/-- The words held before an update that a load running past newer stores may still see after the first `i`
+    events, newest first, as A keeps them (`State.bypass`): the context that updated the word, the word, the
+    index of the update and whether a fence of that context came since. -/
+def Execution.bypassAt (x : Execution) : Nat → List (Ctx × Nat × Nat × Bool)
+  | 0 => []
+  | i + 1 => x.bypassStep i (x.bypassAt i)
+
+/-- The event reads every word from the newest update of it that still holds after the events `pre` (as a
+    transient run of A reads memory as it is): the read of an access, both words of a comparison, the nonce of
+    a cryptographic operation. -/
+def Ev.RfVisible (dur : Option (Nat × Nat)) (pre : List Ev) : Ev → Prop
+  | .access _ ev _ _ => ev.kind ≠ .write → ev.rf = visibleUpdate dur pre ev.loc
+  | .ctEq _ a b _ fa fb => fa = visibleUpdate dur pre a.base ∧ fb = visibleUpdate dur pre b.base
+  | .crypto _ _ nonce _ _ _ nf => nf = nonce.bind fun p => visibleUpdate dur pre p.1
+  | _ => True
+
 end Gabbro.Core.Axiomatic

@@ -121,7 +121,7 @@ def shapeOf (decl : Decl) : Ev → Ev
   | .noise cell w => .noise cell w
   | .writeBack l => .writeBack l
   | .glitch c pc r v h => .glitch c pc r v h
-  | .spec c pc n _ _ => .spec c pc n 0 0
+  | .spec c pc n _ _ sc => .spec c pc n 0 0 sc
   | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
 /-- The wall-clock time each message of an execution was sent at, in order. -/
@@ -192,7 +192,7 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .alloc c base size gen owner label kind purpose dur ly =>
     if decl.outside c = true then .alloc c base size gen owner label kind purpose dur ly
     else .alloc c base 0 0 0 0 kind 0 0 (fun _ => none)
-  | .spec c pc n _ _ => .spec c pc n 0 0
+  | .spec c pc n _ _ sc => .spec c pc n 0 0 sc
   | .lockAcquire c l rank => .lockAcquire c l rank
   | .lockWait c l => .lockWait c l
   | .lockRelease c l => .lockRelease c l

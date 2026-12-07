@@ -4,7 +4,7 @@ public import Core.Trusted.Proofs.AB.Run.Time
 public import Core.Trusted.Proofs.AB.Sim.EmitT
 public import Core.Trusted.Proofs.AB.Sim.Silent
 public import Core.Trusted.Proofs.AB.Read.Held
-public import Core.Trusted.Proofs.AB.Run.Bypass
+public import Core.Trusted.Proofs.AB.Run.BypassRead
 
 /-
   A transient run of A is a transient run of B at the event of its transient step: every instruction it runs
@@ -204,56 +204,45 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       (readX dom dR run).DomainAt c' k (tickDom dom dR run k)) :
     ∀ {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {sc : List TChoice},
       Transient code hw ((State.empty dom dR).after (run.take τ)) c tl fw n l w w' sc →
-      ∀ t, CtlRel (readRun (State.empty dom dR) [] run) c τ l t → TransientB (readX dom dR run) code hw c τ fw n t w w' := by
+      ∀ t, CtlRel (readRun (State.empty dom dR) [] run) c τ l t → TransientB (readX dom dR run) code hw c τ fw n t w w' sc := by
   intro fw n l w w' sc htr
   have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
   have hev := evsFrom_mine (c := c) hτs he hctx hhw
   have E := emitCtx_of hR hτl he hctx hhw hst
   induction htr with
   | stop => exact fun _ _ => TransientB.done
-  | @stale fw n l w w' r k off order ty width v lb f c' a' sc i hins hsb hmem' _ ih =>
-    have hmem := List.mem_of_getElem? hmem'
+  | @stale fw n l w w' r k off order ty width v lb f c' a' sc i hins hsb hmem _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
-    obtain ⟨j, hj, hown, hval, hnc, hnf⟩ := bypass_since (dR := dR) dom run τ (Nat.le_of_lt hτl) _ hmem
-    have hjl : j < run.length := by omega
-    have hown' : OwnUpdate (dR := dR) dom run j c' a' := hown
-    have hval' : v = ((State.empty dom dR).after (run.take j)).word a' := hval
-    obtain ⟨hupd, hctxj⟩ := ownUpdate_read hR hjl hown'
-    have hmh := mayHold_word hR hjl a'
-    rw [← hval'] at hmh
-    have hsb' : (c' = c ∧ hw.storeBypass = true ∧ (hw.specBarrier = true → ∀ m o, j < m → m < τ →
-        (readX dom dR run).event m ≠ some (.fence c' o))) ∨ hw.bufferSampling = true := by
-      rcases hsb with ⟨hcc, hbp, hf⟩ | hs
-      · refine Or.inl ⟨hcc, hbp, fun hsbT m o h1 h2 hm => ?_⟩
-        have hf' : f = false := by
-          cases f with
-          | false => rfl
-          | true => have := hf rfl; rw [hsbT] at this; cases this
-        obtain ⟨hml, hme⟩ := reading_at hm
-        exact hnf hf' m o h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_fence hme.symm])
-      · exact Or.inr hs
-    refine TransientB.stale (lb := lb) (j := j) hins' hsb' hj hupd hctxj hmh
-      (fun m h1 h2 hm => hnc m h1 h2 ((crash_reading (dR := dR) (dom := dom)).mpr hm)) ?_
-    · have hrel' := (hrel.set r v lb).next
-      have h1 := ih _ hrel'
-      rw [touchOf_rel hrel hrel' _] at h1
-      exact h1
+    rw [bypass_read hR τ (Nat.le_of_lt hτl), List.getElem?_map] at hmem
+    obtain ⟨⟨c'', l'', j, f'⟩, hp, hg⟩ := Option.map_eq_some_iff.mp hmem
+    simp only [entryOf, Prod.mk.injEq] at hg
+    obtain ⟨rfl, rfl, hv, rfl⟩ := hg
+    have hjτ : j < τ := bypassAt_lt _ τ _ (List.mem_of_getElem? hp)
+    have hjl : j ≤ run.length := by omega
+    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe j hjl
+    have hrv := readValue_vis (dR := dR) (domB := dom) (evs := readRun (State.empty dom dR) [] run) hvis
+      (fun k hk => (reading_get_prefix _ run hk hjl).symm) (readRun_take_length _ run hjl) l''
+    rw [empty_after_durRegion, ← upTo_readX (dR := dR) dom run hjl, hv] at hrv
+    refine TransientB.stale (lb := lb) i hins' hsb hp hrv ?_
+    have hrel' := (hrel.set r v lb).next
+    have h1 := ih _ hrel'
+    rw [touchOf_rel hrel hrel' _] at h1
+    exact h1
   | @redirect fw n l w w' sc pc' hfc _ ih =>
     intro t hrel
     refine TransientB.redirect pc' (fun h => ?_) (ih _ (hrel.jump pc'))
     rcases hfc h with ⟨r, tg, hins, htg⟩ | ⟨tg, hins, htg⟩
     · exact Or.inl ⟨r, tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
     · exact Or.inr ⟨tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
-  | @forward fw n l w w' r k off order ty width v lb a' sc i hins hfw' haddr _ ih =>
-    have hfw := List.mem_of_getElem? hfw'
+  | @forward fw n l w w' r k off order ty width v lb a' sc i hins hfw haddr _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     have hloc : l.addr k off = (t.cap k).base + t.reg off := by
       show (l.cap k).loc + l.reg off = (t.cap k).base + t.reg off
       rw [hrel.reg, ← hrel.cap k]
       rfl
-    refine TransientB.forward (lb := lb) hins' hfw (by rw [← hloc]; exact haddr) ?_
+    refine TransientB.forward (lb := lb) i hins' hfw (by rw [← hloc]; exact haddr) ?_
     have hrel' := (hrel.set r v lb).next
     have h1 := ih _ hrel'
     rw [touchOf_rel hrel hrel' _] at h1
@@ -279,8 +268,15 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
         exact h1
       · obtain ⟨t', hem, hrel'⟩ := sim_emitT (fun _ => d) hx rfl hstop hrel E he hctx hhw htl
           (fun v hv hiso => hclk v (by rw [hv]) hiso) hF (elapsed_read dom run τ (Nat.le_of_lt hτl) _)
+        have hvis : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))
+            st).RfVisible (readX dom dR run).durRegion ((readX dom dR run).upTo τ) := by
+          have := rfVisible_readStep ((State.empty dom dR).after (run.take τ))
+            (readRun (State.empty dom dR) [] (run.take τ)) st
+          rw [empty_after_durRegion] at this
+          rw [upTo_readX dom run (Nat.le_of_lt hτl)]
+          exact this
         refine TransientB.emit (fun _ => d) l'.lab hins' htrans hem
-          (fun w hw => by have hl := readStep_from_lt hw; rw [E.hlen] at hl; exact hl)
+          (fun w hw => by have hl := readStep_from_lt hw; rw [E.hlen] at hl; exact hl) hvis
           (fun hsc h ev a d' heq => ?_) ?_
         · cases st with
           | access c' via ev' a' d'' =>

@@ -141,7 +141,7 @@ inductive Step where
   | touch (c : Ctx) (cell w : Nat)
   /-- The hardware runs `n` instructions of context `c` transiently from address `pc`; they leave the timing
       cell `cell` of its domain in state `w`; the reference state does not change. -/
-  | spec (c : Ctx) (pc n cell w : Nat)
+  | spec (c : Ctx) (pc n cell w : Nat) (sc : List TChoice)
   /-- The outside sets the state of the timing cell `cell` it shares to `w`; the reference state does not
       change. -/
   | noise (cell w : Nat)
