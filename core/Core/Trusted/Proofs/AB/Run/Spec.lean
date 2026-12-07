@@ -260,8 +260,8 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     refine TransientB.squash fun hB => hnf ?_
     cases ch with
     | step =>
-      obtain ⟨ins, hins, htr⟩ := hB
-      exact ⟨ins, by rw [hrel.pc]; exact hins, htr⟩
+      obtain ⟨ins, hins, htr, hp⟩ := hB
+      exact ⟨ins, by rw [hrel.pc]; exact hins, htr, hp⟩
     | stale idx =>
       obtain ⟨⟨r, k, off, order, ty, width, hins⟩, c', l', j, f, hp, hg⟩ := hB
       refine ⟨⟨r, k, off, order, ty, width, by rw [hrel.pc]; exact hins⟩, c', l',
@@ -283,14 +283,14 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     | pass =>
       obtain ⟨ins, hins, hp⟩ := hB
       exact ⟨ins, by rw [hrel.pc]; exact hins, hp⟩
-  | @step fw n l l' w w' d i r sc hins htrans hx hconf hclk _ ih =>
+  | @step fw n l l' w w' d i r sc hins htrans hpass hx hclk _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins
     cases r with
     | none =>
       obtain ⟨t', hs, hrel'⟩ := sim_silent hx hrel (takeFacts_of hR (Nat.le_of_lt hτl) hev)
         (heldList_read dom dom run c (Nat.le_of_lt hτl))
-      refine TransientB.silent l'.lab hins' htrans hs ?_
+      refine TransientB.silent l'.lab hins' htrans hpass hs ?_
       have h1 := ih _ hrel'.lab'
       rw [touchOf_rel hrel hrel' i] at h1
       exact h1
@@ -311,18 +311,8 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
           rw [empty_after_durRegion] at this
           rw [upTo_readX dom run (Nat.le_of_lt hτl)]
           exact this
-        refine TransientB.emit (fun _ => d) l'.lab hins' htrans hem
-          (fun w hw => by have hl := readStep_from_lt hw; rw [E.hlen] at hl; exact hl) hvis
-          (fun hsc h ev a d' heq => ?_) ?_
-        · cases st with
-          | access c' via ev' a' d'' =>
-            have hms := hconf hsc _ rfl rfl
-            have hc' : c' = c := (exec_ctx hx).1
-            subst hc'
-            cases heq
-            obtain ⟨hu, cell, hcell, hlo, hhi, _⟩ := hms
-            exact mayReach_of hR (Nat.le_of_lt hτl) hu ⟨cell, hcell, hlo, hhi⟩
-          | _ => cases heq
+        refine TransientB.emit (fun _ => d) l'.lab hins' htrans hpass hem
+          (fun w hw => by have hl := readStep_from_lt hw; rw [E.hlen] at hl; exact hl) hvis ?_
         · have h1 := ih _ hrel'
           rw [touchOf_rel hrel hrel' i, ← stores_read (s := (State.empty dom dR).after (run.take τ))
             (pre := readRun (State.empty dom dR) [] (run.take τ))] at h1

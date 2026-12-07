@@ -187,7 +187,7 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
   ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
     ∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
     ∃ m, n ≤ m ∧ ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨ chainEvent xs m = some .crash ∨
-      (xs m).WaitingB code hw device c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
+      (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c)
 
 /-- Availability in B, counted in steps of A (`Ev.endsStep`: an instruction is one step, as are the events of
     the outside and the hardware). Once a context of the program is started since the last crash and is in a
@@ -201,13 +201,13 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
   (∀ x, E x → ∀ c d n, outside c = false → share d = some n → x.StartedThisStart c →
     ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.CurrentDomain c d →
     y.WaitingB code hw device c ∨
-    ∃ z, E z ∧ y.Extends z ∧ z.stepsIn outside y.size z.size ≤ n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧
+    ∃ z, E z ∧ y.Extends z ∧ z.stepsIn (fun d => outside d && !device d) y.size z.size < n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧
       (∀ l v, z.event i ≠ some (.fault l v)) ∧ ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
   ∀ b xs, ChainB E xs → BoundedFairChainB E b xs → ∀ k c d n, outside c = false → share d = some n →
     (xs k).CurrentDomain c d → (xs k).NotEnded c →
-    ∃ m, k ≤ m ∧ chainSteps xs outside k m < n * b ∧
+    ∃ m, k ≤ m ∧ chainSteps xs (fun d => outside d && !device d) k m < n * b ∧
       ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨
-      chainEvent xs m = some .crash ∨ (xs m).WaitingB code hw device c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
+      chainEvent xs m = some .crash ∨ (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c)
 
 end Gabbro.Core.Axiomatic

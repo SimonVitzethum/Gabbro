@@ -85,16 +85,12 @@ structure Hw where
       buffers of the core no fence clears (`bufferSampling`): a buffer clear such as `verw` clears one core's
       buffers only, never the copies a sibling or another context holds. -/
   specBarrier : Bool
-  /-- Transient execution is confined: every access it makes stays inside a cell the context can use, with
-      a handle it holds (hardware that bounds speculative accesses by the handle). Without it a transient
-      access reads any word. -/
-  specConfined : Bool
   /-- A load may run transiently past the context's own newer stores to the same word and see the value one of
-      them overwrote (speculative store bypass), until a crash or, where fences are speculation barriers, a
+      them overwrote (speculative store bypass), across a crash, until, where fences are speculation barriers, a
       fence of the context; hardware with the bypass switched off (row `dataIndependent`) does not. -/
   storeBypass : Bool := true
   /-- A transient load may take a value the buffers of the core still hold from any context's update (buffer
-      sampling: MSBDS, MFBDS, MLPDS, TAA, GDS, RFDS, stale MMIO data), until a crash; no fence ends it; hardware
+      sampling: MSBDS, MFBDS, MLPDS, TAA, GDS, RFDS, stale MMIO data), across a crash; no fence ends it; hardware
       immune to every such class (row `bufferSamplingOff`) does not. -/
   bufferSampling : Bool := true
   /-- Speculation follows the code: a transient run starts where its context stands and is sent elsewhere only

@@ -184,7 +184,9 @@ def monitorProgram (normalDom secureDom : Nat) : List Instr :=
     a unit that never ends, and reports the exit (word `0` set to three). A guest that ended by itself is forced out as well, which
     changes nothing. A context starts at most once per start of the machine, so each entry starts a fresh
     context the driver names, which resumes from the guest state saved in memory, as an entry loads the guest
-    state a hypervisor saved. -/
+    state a hypervisor saved. The unit holds one handle of its own, its descriptor (index `0`): the row of the
+    unit is kept only by a driver that gives it nothing else, as a hypervisor programs a VMCS and nothing more,
+    and with a second cell the unit would hand that one to the driver and keep the last of the guest's. -/
 def vcpuProgram (dom : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3,
     .pick 0 0,
