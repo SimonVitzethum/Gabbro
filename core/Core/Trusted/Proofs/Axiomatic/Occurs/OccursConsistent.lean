@@ -235,7 +235,7 @@ theorem occursConstTime : ConstTime occursX (some 0) := by
 theorem occursNoDownFlow : NoDownFlow occursX := by
   intro i c m ch r a hev
   obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqSend i c m ch r a hev
-  exact Or.inr (by decide)
+  exact (by decide)
 
 theorem occursCryptoHygiene : CryptoHygiene occursX := by
   refine ⟨?_, ?_, ?_⟩

@@ -1,12 +1,12 @@
 module
 
-public import Core.Trusted.Axiomatic.Relational
+public import Core.Trusted.Axiomatic.Flow
 
 /-
   Consistency of one run of machine B: the run is well formed and satisfies every guarantee that is a
   property of a single event graph. `d` is the declared constant duration of comparisons, `budget` the
   budget of each domain and `recover` the declared recovery invariant and `outside`
-  the outside parties. The relational guarantees are stated for sets of runs in `Relational`.
+  the outside parties. The relational guarantees compare sets of runs (`Secrecy`).
 -/
 
 @[expose] public section

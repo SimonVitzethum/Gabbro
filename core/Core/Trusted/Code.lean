@@ -130,7 +130,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | fence (order : Order) : Exec hw s c l d (.fence order) (some (.fence c order)) l.next
   | send (qid : Reg) (payload : Reg) (label : Nat) (channel : Nat) (released : Bool) (auth : Option Reg) :
       Exec hw s c l d (.send qid payload label channel released auth)
-        (some (.send c ⟨l.reg qid, joinLabel (joinLabel label (l.lab qid)) (l.lab payload), l.reg payload⟩ channel
+        (some (.send c ⟨l.reg qid, joinLabel (joinLabel label (l.lab qid))
+            (if released && l.rel payload then 0 else l.lab payload), l.reg payload⟩ channel
           (released && l.rel payload)
           (auth.bind fun q => newestReceived s c (l.reg q)))) l.next
   | ask (qid : Reg) : Exec hw s c l d (.ask qid) (some (.ask c (l.reg qid))) l.next

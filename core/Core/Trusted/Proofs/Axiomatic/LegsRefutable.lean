@@ -55,9 +55,18 @@ theorem obsOf_undeclared_release (x : Execution) (outside conf : Ctx → Bool) (
 /-- The execution in which context `0` reaches a point and nothing else happens. -/
 def markOnly : Execution := Execution.ofList [.mark 0 0] fun _ => 0
 
+/-- Without code no context waits for the outside. -/
+theorem waitingB_noCode {x : Execution} {hw : Hw} {c : Ctx} :
+    ¬ x.WaitingB { instr := fun _ => none, entry := fun _ => 0 } hw c := fun h =>
+  match h with
+  | .answer _ _ _ hi _ _ => by cases hi
+  | .lock _ _ _ hi _ _ => by cases hi
+  | .join _ _ _ hi _ _ => by cases hi
+
 /-- Progress in B can fail: in the set whose only execution is `markOnly`, context `0` acted, has not ended
     and cannot act again. -/
-theorem progressesB_refutable : ¬ ProgressesB (fun x => x = markOnly) fun _ => false := by
+theorem progressesB_refutable (hw : Hw) :
+    ¬ ProgressesB (fun x => x = markOnly) { instr := fun _ => none, entry := fun _ => 0 } hw fun _ => false := by
   intro h
   replace h := h.1
   have hend : ∀ i, markOnly.event i ≠ some (.endCtx 0) := by
@@ -81,8 +90,8 @@ theorem progressesB_refutable : ¬ ProgressesB (fun x => x = markOnly) fun _ => 
       change [Ev.mark 0 0][i + 1]? = some _ at hc
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hc
       cases hc
-  obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := h markOnly rfl 0 rfl (Or.inl rfl) markOnly rfl hext hnc
-    (fun i hi => absurd hi (hend i))
+  obtain ⟨y, hy, _, _, i, hi, e, he, _⟩ := (h markOnly rfl 0 rfl (Or.inl rfl) markOnly rfl hext hnc
+    (fun i hi => absurd hi (hend i))).resolve_left waitingB_noCode
   subst hy
   have hsize : markOnly.size = 1 := rfl
   cases i with

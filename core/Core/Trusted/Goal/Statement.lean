@@ -103,7 +103,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
     ¬ M.Progresses p state label) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProgressesB (M.execsB p h) (M.decl p).outside) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProgressesB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧
     ∃ x, M.execsB p h x ∧ x.NoOutsideWrites (M.decl p).outside ∧ ∀ y, M.execsA p h y → ¬ SameThreads Ev.untimed x y) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
@@ -113,7 +113,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) (M.initDom p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ SharesKept (M.code p) (M.decl p) h (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ SharesKeptB (M.execsB p h) (M.decl p).outside (M.decl p).share) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ SharesKeptB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).share) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p)
       (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside
@@ -154,7 +154,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ProgressesB (M.execsB p h) (M.decl p).outside) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → ProgressesB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
       ∃ y, M.execsA p h y ∧ SameThreads Ev.untimed x y) ∧
@@ -168,7 +168,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ProbGuarantees (M.code p) (M.decl p) h (M.init p) ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) (M.initDom p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
     SharesKept (M.code p) (M.decl p) h (M.init p) ∧
-      SharesKeptB (M.execsB p h) (M.decl p).outside (M.decl p).share) ∧
+      SharesKeptB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).share) ∧
   (∀ (ps : List String) (hs : Nat → Hw) w, (∀ p ∈ ps, M.accepts p) →
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) →
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w →

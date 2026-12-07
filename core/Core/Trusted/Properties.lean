@@ -275,12 +275,13 @@ def leakFreeAt (s : State) : Step → Prop
 /-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
 def LeakFree (init : State) (steps : Run) : Prop := AllSteps init steps leakFreeAt
 
-/-- No data flows down explicitly: a send respects its channel label unless it is a declared release, and a
+/-- No data flows down explicitly: a send respects its channel label (the label of a declared release leaves
+    out its payload, the result of a release function, and keeps its question and declared label), and a
     write stores no data of a higher label than the label of its cell. The labels follow data, not control: what
     a branch on a secret decides is carried by noninterference (`Secure`), which compares whole runs. The leg on
     S (`S.NoDownFlow`) also counts the control of each thread, so it is stronger there. -/
 def noDownFlowAt (s : State) : Step → Prop
-  | .send _ m channel released .. => released = true ∨ Flows m.label channel
+  | .send _ m channel .. => Flows m.label channel
   | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label ((s.cells via.loc).elim 0 Cell.label)
   | _ => True
 
@@ -344,7 +345,8 @@ def durOf (d : Domain) : State → Run → List Nat
   | s, st :: rest => (if s.dom st.ctx = d then [st.dur] else []) ++ durOf d (st.apply s) rest
 
 /-- Time isolation, two-run form: in an isolated domain, the clock readings are a function of the
-    domain's own step durations; no other domain's timing is visible. -/
+    domain's own step durations; no other domain's timing is visible. A textbook form for the proofs, not a leg
+    of the goal (which states timing through `Secure` and the shared timing cells). -/
 def TimeIsolation (isolated : Domain → Prop) (runs : State × Run → Prop) : Prop :=
   ∀ a b, runs a → runs b → ∀ d, isolated d → durOf d a.1 a.2 = durOf d b.1 b.2 →
     obsOf d a.1 a.2 = obsOf d b.1 b.2
@@ -369,7 +371,8 @@ def lowOutputs (steps : Run) : List Nat :=
     | _ => none
 
 /-- Progress-insensitive noninterference over a set of runs of one program: runs with the same public
-    inputs have prefix-comparable public outputs. -/
+    inputs have prefix-comparable public outputs. A textbook form for the proofs, not a leg of the goal (which
+    states noninterference as `Secure`). -/
 def NI (runs : Run → Prop) : Prop :=
   ∀ r₁ r₂, runs r₁ → runs r₂ → lowInputs r₁ = lowInputs r₂ →
     lowOutputs r₁ <+: lowOutputs r₂ ∨ lowOutputs r₂ <+: lowOutputs r₁

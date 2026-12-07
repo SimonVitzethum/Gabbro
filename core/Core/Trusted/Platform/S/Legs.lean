@@ -171,8 +171,9 @@ def StoresSecret (w k a : Nat) : Prop :=
 /-- The byte `a` lies in the durable region the text declares (words of eight bytes). -/
 def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 * b ≤ a ∧ a < 8 * b + 8 * n
 
-/-- Erasure on S: when a thread leaves a domain, its registers but the stack pointer and its flags hold zero
-    and its store buffer is empty (as A clears the whole control of the context), and every word
+/-- Erasure on S: when a thread leaves a domain, its store buffer is empty, and after the instruction that
+    leaves, its registers but the stack pointer and its flags hold zero (as A clears the whole control of the
+    context), and every word
     of secret data that a thread of the domain stored before, in this start, or in an earlier one when the
     word lies in the durable region (a secret made durable survives a crash; every other memory of an earlier
     start the operating system took back, and a fresh mapping reads zero, as A and B end every cell outside
@@ -184,8 +185,8 @@ def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 
     clears durable contents. -/
 def Erasure : Prop :=
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
-    (∀ t, tr.threadAt i k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = ⟨false, false, false⟩ ∧
-      t.buf = []) ∧
+    (∀ t, tr.threadAt i k = some t → t.buf = []) ∧
+    (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = ⟨false, false, false⟩) ∧
     ∀ d, DomainAt tr img k i d → ∀ w k' a, w < i → StoresSecret tr img w k' a →
       DomainAt tr img k' w d → (CrashBetween tr w i → ∃ x, a ≤ x ∧ x < a + 8 ∧ InDurable img x) →
       ∃ z b, tr.access img z = some b ∧ b.writes = true ∧ b.value = 0 ∧ b.addr = a ∧ SHb tr img w z ∧

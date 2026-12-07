@@ -89,6 +89,12 @@ def WaitsOn (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx) : Prop 
   ∃ m q, code.instr (u.ctl c).pc = some (.take m q) ∧ newestReceived u.ref c ((u.ctl c).reg q) = none ∧
     w.Feeds k' k c ((u.ctl c).reg q)
 
+/-- From step `t₀` on, context `c` of program `k` waits for ever for a linked message from program `k'`: a
+    take never blocks, so a waiting context polls, and it comes again and again to a take of a question fed by
+    a link from `k'` while no message of it has arrived. -/
+def StuckOn (w : Wiring) (code : Code) (k k' : Nat) (state : Nat → Nat → CSys) (t₀ : Nat) (c : Ctx) : Prop :=
+  ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOn w code k k' (state t' k) c
+
 /-- Step `t` of a system run loses a linked message or crashes a program. -/
 def Broken (w : Wiring) (n : Nat) (label : Nat → Nat → Option CEv) (t : Nat) : Prop :=
   ∃ k, k < n ∧ (label t k = some (.env .crash) ∨
@@ -126,8 +132,9 @@ def Wiring.Ranked (w : Wiring) : Prop :=
     run from `u₀`, until a linked message is lost or a program crashes, the messages over every link walk
     its session; and, when the links go up a ranking of the programs, on every such run on which hardware
     and host are fair to every program and nothing is lost or crashes, there is no group of contexts that
-    from some step on all wait for ever, each for a linked message from the program of another member of the
-    group. -/
+    from some step on all wait for ever (`StuckOn`), each for a linked message from the program of another
+    member of the group; and, as in B and S, wherever such a group waits after an unbroken stretch of the run,
+    the run extends without a loss or crash to one in which a member takes a synchronising step. -/
 def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
     (u₀ : Nat → CSys) : Prop :=
   ∀ (state : Nat → Nat → CSys) (label : Nat → Nat → Option CEv),
@@ -136,8 +143,16 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
       walksSession ts 0 (linkTrace l label t) = true) ∧
     (w.Ranked → (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => state t k) (fun t => label t k)) →
       (∀ t, ¬ Broken w n label t) →
-      ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ ∀ t, t₀ ≤ t → ∀ p ∈ g,
-        ∃ p' ∈ g, WaitsOn w (codes p.1) p.1 p'.1 (state t p.1) p.2)
+      ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ ∀ p ∈ g,
+        ∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 state t₀ p.2) ∧
+    (w.Ranked → ∀ m, (∀ s, s < m → ¬ Broken w n label s) → ∀ g : List (Nat × Ctx), g ≠ [] →
+      (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOn w (codes p.1) p.1 p'.1 (state m p.1) p.2) →
+      ∃ (state' : Nat → Nat → CSys) (label' : Nat → Nat → Option CEv) (m' : Nat), m ≤ m' ∧
+        (∀ t, t ≤ m → state' t = state t) ∧ (∀ t, t < m → label' t = label t) ∧
+        (∀ t, t < m' → SysStep codes decls hws n w (state' t) (label' t) (state' (t + 1))) ∧
+        (∀ s, s < m' → ¬ Broken w n label' s) ∧
+        ∃ p ∈ g, ∃ t st v d cell w', m ≤ t ∧ t < m' ∧ label' t p.1 = some (.act p.2 (some st) v d cell w') ∧
+          st.synchronizes = true)
 
 /-- The links connect dual session declarations of distinct programs among the `n`. -/
 def DualSessions (decls : Nat → Decl) (n : Nat) (w : Wiring) : Prop :=

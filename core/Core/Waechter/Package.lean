@@ -59,7 +59,7 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
 public meta def trustedBaseModules : List Name :=
   [`Core.Trusted.Event, `Core.Trusted.Axiomatic.Vocabulary, `Core.Trusted.Axiomatic.Execution,
    `Core.Trusted.Axiomatic.Memory, `Core.Trusted.Axiomatic.Control, `Core.Trusted.Axiomatic.Flow,
-   `Core.Trusted.Axiomatic.Relational, `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.NonVacuous, `Core.Trusted.Axiomatic.OfEvents,
+   `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.NonVacuous, `Core.Trusted.Axiomatic.OfEvents,
    `Core.Trusted.Axiomatic,
    `Core.Trusted.Machine, `Core.Trusted.Decl, `Core.Trusted.Properties, `Core.Trusted.Properties2,
    `Core.Trusted.Textbook, `Core.Trusted.Reach, `Core.Trusted.RunGuarantees, `Core.Trusted.DeclText, `Core.Trusted.Reading,
@@ -75,7 +75,7 @@ public meta def trustedBaseModules : List Name :=
 public meta def trustedPureModules : List Name := trustedBaseModules
 
 /-- The size limit of tier 1, in lines of Lean. -/
-public meta def trustedBaseLimit : Nat := 10000
+public meta def trustedBaseLimit : Nat := 11000
 
 /-- The number of lines of a source text. -/
 private meta def lineCount (input : String) : Nat :=

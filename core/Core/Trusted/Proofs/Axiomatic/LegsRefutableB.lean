@@ -98,7 +98,7 @@ theorem systemKeptB_refutable :
     ¬ SystemKeptB (fun k x => x = linkedExecs k) (fun _ => constCode) (fun _ => sessionDecl) (fun _ => plainHw) 2
       [oneLink] := by
   intro h
-  have hw := ((h linkedExecs linkedDlv linked_sysExec).1 oneLink (List.mem_singleton_self _) 3 [(0, false, 0, 1)]
+  have hw := ((h.1 linkedExecs linkedDlv linked_sysExec).1 oneLink (List.mem_singleton_self _) 3 [(0, false, 0, 1)]
     rfl).1
   have hf : walksSession [(0, false, 0, 1)] 0 (endView oneLink linkedExecs linkedDlv oneLink.a) = false := rfl
   rw [hf] at hw

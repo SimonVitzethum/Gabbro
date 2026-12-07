@@ -38,7 +38,7 @@ public import Core.Trusted.Platform.Devices
     declare deterministic          the same answers give the same messages
     declare random Q W0 W1 ...     answers to question Q are drawn: payload d with weight Wd
     declare ends C N P R           context C takes N steps without ending with probability at most 1 - P/R
-    declare terminates C           context C ends almost surely
+    declare terminates C           context C ends almost surely within its own steps (a stall breaks progress)
     declare expected C B           context C takes at most B steps in expectation
     declare privacy Q P R          answers to Q are private; one changed answer changes the probability of any
                                    set of messages by at most the factor P/R

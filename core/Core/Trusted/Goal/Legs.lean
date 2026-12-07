@@ -74,9 +74,12 @@ public import Core.Trusted.Runs.OnS
   over S that a program can break, and each of the other legs, is broken by some refused program; every kind
   of step and event occurs in a run of an accepted program; and the premise bundles of the conditional legs
   hold for accepted programs. The assumptions are the selected rows of the hardware catalogue (for S also
-  that every instruction takes the same time and that no transient execution leaks), the selected host
-  contract of the operating system (which also carries the links between linked programs authentically),
-  and the fairness of hardware and host in the progress legs; the outside is free in both machines. The legs
+  that every instruction takes the same time and that no transient execution leaks; a device the text
+  declares acts as the program of its kind in the catalogue, `Platform.Devices`, which is part of its row),
+  the selected host contract of the operating system (which also carries the links between linked programs
+  authentically, and maps memory to outside parties only outside the durable region of the program: the
+  host gives a device or itself no window onto the program's persistent memory), and the fairness of hardware
+  and host in the progress legs; the outside is otherwise free in both machines. The legs
   treat the hardware's release function as a function and nothing more: a declared release sends its value, and
   that this value reveals nothing further of a secret operand is the one cryptographic assumption, the hardness
   of the hash the hardware computes (`Hw.hash`, the same function on A, B and S).
@@ -176,11 +179,11 @@ noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : 
       (M.decl p).level h.isolated ℓ, sharedSeen h tr)
 
 /-- What the observer at level `ℓ` sees of a chain of executions of B of program `p`: the timed observations
-    of the execution it has reached. -/
+    of the execution it has reached and, as over A, the timing cells it shares. -/
 noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (hs : List Execution) :
-    List (Obs × Nat) :=
-  (lastExec (M.initDom p) hs).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
-    (M.decl p).level h.isolated ℓ
+    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) :=
+  ((lastExec (M.initDom p) hs).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+    (M.decl p).level h.isolated ℓ, (lastExec (M.initDom p) hs).sharedSeen h.outsideTouches h.wall)
 
 /-- The guarantees of the run of A of program `p` that takes the events `es`: every guarantee of A, its
     explicit forms of the guarantees B states separately, and every release is declared, the messages sent on

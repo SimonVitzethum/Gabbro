@@ -127,7 +127,7 @@ theorem runAskProvenance_nodownflow : NoDownFlow runAskProvenance := by
   rcases runAskProvenance_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
   · cases heq
-    exact Or.inl rfl
+    exact Nat.zero_and _
 
 theorem runAskProvenance_cryptohygiene : CryptoHygiene runAskProvenance := by
   refine ⟨?_, ?_, ?_⟩
