@@ -15,7 +15,8 @@ namespace Gabbro.Core.S
 
 /-- Where a transient load takes a word the core may still hold: the stale entry `i` (a value memory held
     before an update), the word `o` of the buffered store `p` of thread `j`, the register `r` of thread `j`, the key of the
-    address `a` in start `st`, zero, or a value a co-resident party planted (load value injection). -/
+    address `a` in start `st`, zero, a value a co-resident party planted (load value injection), or the quotient
+    or remainder of the last division the core completed. -/
 inductive Src where
   | stale (i : Nat)
   | buf (j p o : Nat)
@@ -23,6 +24,8 @@ inductive Src where
   | key (a st : Nat)
   | zero
   | env (v : Nat)
+  | quot
+  | rem
 
 /-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
     instruction, redirect to an address, go straight on past a jump, take a conditional jump to a target,
@@ -196,20 +199,20 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       code t.rip = some (.load d o) → samp (some (t.addr o)) src = some v →
       Transient code hw samp start (t.set d (word v)).next m sc rest →
       Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, 0) :: rest)
-  /-- A locked instruction runs transiently on the thread's view of memory whatever its buffer holds: `lock` is
-      no speculation barrier. -/
+  /-- A locked instruction runs transiently on the thread's view of memory whatever its buffer holds, which it
+      takes in with its own write: `lock` is no speculation barrier. -/
   | xchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.xchg o r) →
-      Transient code hw samp start (t.set r (read64 (t.view m) (t.addr o))).next (write64 (t.view m) (t.addr o) (t.reg r))
-        sc rest →
+      Transient code hw samp start { (t.set r (read64 (t.view m) (t.addr o))).next with buf := [] }
+        (write64 (t.view m) (t.addr o) (t.reg r)) sc rest →
       Transient code hw samp start t m (.xchg :: sc) ((SInstr.xchg o r).micro t m ++ rest)
   | cmpxchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.cmpxchg o r) →
       Transient code hw samp start
         (if word (read64 (t.view m) (t.addr o)) = word (t.reg .rax) then
-          { t.next with flags := cmpFlags (t.reg .rax) (read64 (t.view m) (t.addr o)) }
+          { t.next with flags := cmpFlags (t.reg .rax) (read64 (t.view m) (t.addr o)), buf := [] }
         else { (t.set .rax (read64 (t.view m) (t.addr o))).next with
-          flags := cmpFlags (t.reg .rax) (read64 (t.view m) (t.addr o)) })
+          flags := cmpFlags (t.reg .rax) (read64 (t.view m) (t.addr o)), buf := [] })
         (if word (read64 (t.view m) (t.addr o)) = word (t.reg .rax) then write64 (t.view m) (t.addr o) (t.reg r)
           else t.view m) sc rest →
       Transient code hw samp start t m (.cmpxchg :: sc) ((SInstr.cmpxchg o r).micro t m ++ rest)

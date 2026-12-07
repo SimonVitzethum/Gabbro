@@ -91,7 +91,8 @@ inductive SInstr where
       the key region at the address in `k`; the key never enters memory or a register of the program. No x86-64
       instruction: a row of the target table (a key store of the processor where every processor of the
       architecture has one, otherwise the host's key service behind a call), leaving `rcx`, `r11` and the
-      flags undefined; that it computes `SHw.mac` in time independent of its data is the row's assumption. -/
+      flags undefined; that it computes `SHw.mac` in time independent of its data, and begins with a speculation
+      barrier (`lfence`), so no mispredicted path reaches it, is the row's assumption. -/
   | mac (d k a : GReg)
   /-- `lfence`: no later instruction of the thread runs, even transiently, before every earlier one is done. -/
   | lfence
@@ -209,6 +210,9 @@ structure SState where
   stale : List (Option Nat × Nat × Nat × List Nat) := []
   /-- The crashes since the machine first started: the start the machine is in. -/
   starts : Nat := 0
+  /-- The quotient and remainder of the last division the core completed: what a faulting division may still
+      be handed transiently (as on processors that forward a stale quotient on a division fault). -/
+  quot : Nat × Nat := (0, 0)
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
     of a thread), how deep its store buffers are, and the functions it computes (`hash`, and the keyed hash
