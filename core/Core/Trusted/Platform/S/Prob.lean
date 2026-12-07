@@ -165,8 +165,9 @@ def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
 
 /-- The probabilistic guarantees on S, up to the first crash or fault: every declared bound on ending holds,
     every context declared to end ends almost surely, every declared bound on the expected steps holds, every
-    private question is differentially private with its factor in what is sent (as in A and B), and no
-    adversary that sees its view and every output guesses a random answer better than declared. -/
+    private question is differentially private with its factor in everything an observer at its level sees
+    (outputs, the timing a co-resident party measures, transient observations), and no adversary that sees its
+    view, every output and everything the lowest observer sees guesses a random answer better than declared. -/
 def ProbGuaranteesS : Prop :=
   ∀ A, ValidS img os hw A →
     (∀ c n p r, (c, n, p, r) ∈ img.decl.ends → ∀ m,
@@ -176,15 +177,16 @@ def ProbGuaranteesS : Prop :=
     (∀ c b, img.decl.expected c = some b → ∀ m, expS img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ)) m ≤ b) ∧
     (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidS img os hw A' → NeighbourS img q A A' →
       BlindS img os hw ℓ A A' → ∀ m (T : List SObs → Prop),
-        probS img os hw A (fun h => T ((observe img hw ℓ (traceOf os (beforeHwS h))).filter SObs.isOut)) m ≤
-          (p : ℚ) / r * probS img os hw A' (fun h => T ((observe img hw ℓ (traceOf os (beforeHwS h))).filter SObs.isOut)) m) ∧
+        probS img os hw A (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)))) m ≤
+          (p : ℚ) / r * probS img os hw A' (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)))) m) ∧
     (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os hw 0 A A →
-      ∀ (G : List (Option SEv) → List ((Nat × Nat × Nat) × List Nat) → Nat) m,
+      ∀ (G : List (Option SEv) → List ((Nat × Nat × Nat) × List Nat) → List SObs → Nat) m,
         probS img os hw A (fun h => answersAllS img (beforeHwS h) ≤ b ∧
           firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS img 0 ch.1)
             ((traceOf os (beforeHwS h)).filterMap fun p => match p.2 with
               | .call k n args _ _ => (img.io.output n args).map fun o => (o, sentBytes img p.1 k n args)
-              | _ => none))) m ≤ (p : ℚ) / r)
+              | _ => none)
+            (observe img hw 0 (traceOf os (beforeHwS h))))) m ≤ (p : ℚ) / r)
 
 end
 

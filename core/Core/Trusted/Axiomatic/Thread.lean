@@ -179,10 +179,10 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
   | stale {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb j : Nat} {c' : Ctx}
       {l' : Nat} :
       code.instr t.pc = some (.load r k off order ty width) →
-      ((c' = c ∧ hw.storeBypass = true) ∨ hw.bufferSampling = true) → j < i →
+      ((c' = c ∧ hw.storeBypass = true ∧ (hw.specBarrier = true → ∀ m o, j < m → m < i → x.event m ≠ some (.fence c' o))) ∨
+        hw.bufferSampling = true) → j < i →
       (x.WritesAt j l' ∨ x.Zeroes j l') → (∃ e, x.event j = some e ∧ e.ctx = c') → x.MayHoldBefore j l' v →
       (∀ m, j < m → m < i → x.event m ≠ some .crash) →
-      (hw.specBarrier = true → ∀ m o, j < m → m < i → x.event m ≠ some (.fence c' o)) →
       TransientB x code hw c i fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' →
       TransientB x code hw c i fw (n + 1) t w w'
@@ -353,7 +353,8 @@ structure Runtime (x : Execution) : Prop where
 /-- `x` is an execution of the code `code` in B on the hardware `hw`, with outside parties `outside` and
     starting domains `dom0`: every context of the program follows the code from its entry, again after every
     crash (a context other than 0 acts only after a spawn of it since the last crash, and a context forced out
-    does nothing until the next crash but receive answers, its timing events aside), outside parties write,
+    does nothing until the next crash but receive answers: no instruction, no tick and no transient run), outside
+    parties write,
     a confined one only through writable handles it holds, on the pages the cell touches and inside the cell
     to a slot of its layout, an
     unconfined one any word, outside parties create cells outside the durable region and grant or share only
@@ -369,8 +370,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx →
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
         ¬ x.CrashBetween s p.1) ∧
       ∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, j < p.1 →
-        (∃ m, p.2 = .recv c m) ∨ (∃ d, p.2 = .tick c d) ∨ (∃ cl w, p.2 = .touch c cl w) ∨
-        (∃ pc n cl w, p.2 = .spec c pc n cl w) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧ x.event k = some .crash) ∧
+        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧ x.event k = some .crash) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         (∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∧

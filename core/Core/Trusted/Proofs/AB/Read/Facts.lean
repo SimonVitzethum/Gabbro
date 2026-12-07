@@ -117,13 +117,13 @@ def _root_.Gabbro.Core.Ref.Step.timedBy : Step → Option Ctx
 /-- Every step a code run emits is a step of a started, unended context of the program, of that context, a
     step of the outside, or a step of timing: the tick and the touch of an instruction of a started context of
     the program, which follow the instruction's step (after a stop, the context has ended), a transient run
-    of such a context, or a touch of the outside. -/
+    of such a context, or a touch of the outside; a context forced out has no timing step. -/
 def Origin (decl : Decl) (hw : Hw) (s : State) (r : Step) : Prop :=
   (∃ c, s.started c = true ∧ s.ended c = false ∧ decl.outside c = false ∧ r.ctx = c ∧ ProgStep s r ∧
     ∀ l v, r ≠ .fault l v) ∨
   OutsideStep decl hw.confined hw.faults hw.crashes s r ∨
   (r.isTime = true ∧ (∀ c, r.timedBy = some c → s.started c = true ∧ decl.outside c = false) ∧
-    ∀ cell w, r = .noise cell w → hw.outsideTouches cell = true)
+    (∀ c, r.timedBy = some c → c ∉ s.forced) ∧ ∀ cell w, r = .noise cell w → hw.outsideTouches cell = true)
 
 theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : s.started c = true) :
     (Step.apply s r).started c = true := by
@@ -155,41 +155,113 @@ theorem exec_not_fault {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : 
   subst hr
   cases h
 
+/-- Every context forced out has ended: a forced exit ends the context, and only a crash, which forgets every
+    forced exit, makes a context run again. -/
+def ForcedEnded (s : State) : Prop := ∀ c ∈ s.forced, s.ended c = true
+
+theorem apply_forcedEnded (s : State) (r : Step) (h : ForcedEnded s) : ForcedEnded (Step.apply s r) := by
+  intro c hc
+  cases r with
+  | preempt c₀ c' =>
+    show (if c = c' then true else s.ended c) = true
+    rcases List.mem_cons.mp (show c ∈ c' :: s.forced from hc) with he | hm
+    · rw [if_pos he]
+    · split
+      · rfl
+      · exact h c hm
+  | endCtx c' =>
+    show (if c = c' then true else s.ended c) = true
+    split
+    · rfl
+    · exact h c hc
+  | crash => exact absurd (show c ∈ ([] : List Ctx) from hc) List.not_mem_nil
+  | _ => exact h c hc
+
+theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .preempt c₀ c) (hc : c ∉ s.forced) :
+    c ∉ (Step.apply s r).forced := by
+  cases r with
+  | preempt c₀ c' =>
+    intro hm
+    rcases List.mem_cons.mp (show c ∈ c' :: s.forced from hm) with he | hm
+    · subst he
+      exact hr c₀ rfl
+    · exact hc hm
+  | crash => exact List.not_mem_nil
+  | _ => exact hc
+
+theorem exec_preempt_other {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
+    (hx : Exec hw s c l d i (some r) l') : ∀ c₀, r ≠ .preempt c₀ c := by
+  intro c₀ he
+  cases hx with
+  | preempt q hne =>
+    cases he
+    exact hne rfl
+  | _ => cases he
+
+theorem cstep_forcedEnded {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv}
+    (hst : CStep code decl hw u e t) (h : ForcedEnded u.ref) : ForcedEnded t.ref := by
+  cases hst with
+  | act =>
+    apply apply_forcedEnded
+    rename_i r _ _ _ _ _ _ _ _
+    cases r with
+    | none => exact h
+    | some r => exact apply_forcedEnded _ r h
+  | env => exact apply_forcedEnded _ _ h
+  | spec => exact h
+  | noise => exact h
+  | glitch => exact h
+
 /-- A code run reaches the reference state of the steps it emits, and each of them has its origin. -/
 theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es : List (Option CEv)}
-    (h : ReachesBy (CStep code decl hw) u₀ es u) :
+    (h : ReachesBy (CStep code decl hw) u₀ es u) (hinv : ForcedEnded u₀.ref) :
     u.ref = u₀.ref.after (emitted CEv.emit es) ∧ AllSteps u₀.ref (emitted CEv.emit es) (Origin decl hw) := by
   induction h with
   | refl s => exact ⟨rfl, fun k st hk => by cases hk⟩
   | @cons s t u e es hst _ ih =>
-    obtain ⟨hu, hall⟩ := ih
+    obtain ⟨hu, hall⟩ := ih (cstep_forcedEnded hst hinv)
+    have hnf : ∀ c, s.ref.ended c = false → c ∉ s.ref.forced := fun c hend hm => by
+      rw [hinv c hm] at hend
+      cases hend
     cases hst with
     | @act c i r l _ hout hs hend _ hx =>
       cases r with
       | none =>
         exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by
           cases hc'
-          exact ⟨hs, hout⟩, fun _ _ h => by cases h⟩), (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl,
+          exact ⟨hs, hout⟩, fun c' hc' => by
+          cases hc'
+          exact hnf c hend, fun _ _ h => by cases h⟩), (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl,
           fun c' hc' => by
             cases hc'
-            exact ⟨apply_started _ (fun h => by cases h) hs, hout⟩, fun _ _ h => by cases h⟩), hall⟩⟩⟩
+            exact ⟨apply_started _ (fun h => by cases h) hs, hout⟩, fun c' hc' => by
+            cases hc'
+            exact hnf c hend, fun _ _ h => by cases h⟩), hall⟩⟩⟩
       | some r =>
         have hs' := apply_started r (exec_ctx hx).2 hs
+        have hnf' : c ∉ (Step.apply s.ref r).forced := notForced_apply r (exec_preempt_other hx) (hnf c hend)
         refine ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inl ⟨c, hs, hend, hout, (exec_ctx hx).1, exec_progStep hx,
           exec_not_fault hx⟩, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by
             cases hc'
-            exact ⟨hs', hout⟩, fun _ _ h => by cases h⟩), (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl,
+            exact ⟨hs', hout⟩, fun c' hc' => by
+            cases hc'
+            exact hnf', fun _ _ h => by cases h⟩), (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl,
             fun c' hc' => by
               cases hc'
-              exact ⟨apply_started _ (fun h => by cases h) hs', hout⟩, fun _ _ h => by cases h⟩), hall⟩⟩⟩⟩
+              exact ⟨apply_started _ (fun h => by cases h) hs', hout⟩, fun c' hc' => by
+              cases hc'
+              exact hnf', fun _ _ h => by cases h⟩), hall⟩⟩⟩⟩
     | @env r _ ho =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ho), hall⟩⟩
-    | @spec c _ _ _ _ hout hs _ _ =>
+    | @spec c _ _ _ _ hout hs hend _ _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by
         cases hc'
-        exact ⟨hs, hout⟩, fun _ _ h => by cases h⟩), hall⟩⟩
+        exact ⟨hs, hout⟩, fun c' hc' => by
+        cases hc'
+        exact hnf c hend, fun _ _ h => by cases h⟩), hall⟩⟩
     | @noise _ _ _ hn =>
-      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, (fun c' hc' => by cases hc'), fun _ _ h => by
+      exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, (fun c' hc' => by cases hc'),
+        (fun c' hc' => by cases hc'), fun _ _ h => by
         cases h
         exact hn⟩), hall⟩⟩
     | @glitch c _ _ _ _ _ hout hs hend =>

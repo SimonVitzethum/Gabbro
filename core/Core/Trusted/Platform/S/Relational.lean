@@ -294,6 +294,14 @@ def Deterministic (os : Os) (hw : SHw) : Prop :=
     ∀ c n, toldIn img tr₁ c n = toldIn img tr₂ c n →
       behaviourIn img tr₁ c n <+: behaviourIn img tr₂ c n ∨ behaviourIn img tr₂ c n <+: behaviourIn img tr₁ c n
 
+/-- The steps of the environment and the hardware along a run, in order: writes of outside parties, crashes,
+    faults of memory and faults of the processor. A run that stands for another takes the same ones, so it
+    cannot invent a fault or a write to reach what it must show. -/
+def envSeq (tr : STrace) : List SEv :=
+  tr.filterMap fun p => match p.2 with
+    | .outside .. | .crash | .fault .. | .glitch .. => some p.2
+    | _ => none
+
 /-- A sequentially consistent run: every store reaches memory in the step right after it. -/
 def SCRun (tr : STrace) : Prop :=
   ∀ i (s : SState) k rip o r, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.store o r) →
@@ -301,20 +309,21 @@ def SCRun (tr : STrace) : Prop :=
 
 /-- Sequential consistency on S: every run of the code in which no plain store marked atomic executes (atomic
     stores are locked) has a sequentially consistent run in which every context behaves the same. Which
-    stores carry the atomic mark is tied to the atomic accesses of A (`Goal.SRealises`). -/
+    stores carry the atomic mark is tied to the atomic accesses of A (`Goal.SRealises`). The sequentially
+    consistent run takes the same steps of the environment and the hardware (`envSeq`). -/
 def SeqConsistent (os : Os) (hw : SHw) : Prop :=
   ∀ tr, Runs img os hw tr →
     (∀ (i : Nat) (s : SState) k rip o r, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.store o r) →
       img.ann rip ≠ some .atomic) →
-    ∃ tr', Runs img os hw tr' ∧ SCRun img tr' ∧ ∀ c, behaviour img tr' c = behaviour img tr c
+    ∃ tr', Runs img os hw tr' ∧ SCRun img tr' ∧ envSeq tr' = envSeq tr ∧ ∀ c, behaviour img tr' c = behaviour img tr c
 
 /-- Portability on S: the code behaves alike on every x86-64 processor whatever its store-buffer depth:
     every run on the hardware `hw` has a run on every hardware of other depth with the same hash and keyed hash,
-    crashes, faults of memory and faults of the processor (so one the selected rows admit as well) in which
-    every context behaves the same. -/
+    crashes, faults of memory and faults of the processor (so one the selected rows admit as well), taking the
+    same steps of the environment and the hardware (`envSeq`), in which every context behaves the same. -/
 def Portable (os : Os) (hw : SHw) : Prop :=
   ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.keyOf = hw.keyOf → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
-    Runs img os hw tr → ∃ tr', Runs img os hw' tr' ∧ ∀ c, behaviour img tr' c = behaviour img tr c
+    Runs img os hw tr → ∃ tr', Runs img os hw' tr' ∧ envSeq tr' = envSeq tr ∧ ∀ c, behaviour img tr' c = behaviour img tr c
 
 /-- The finite trace of the first `n` steps of an infinite run. -/
 def prefixOf (st : Nat → SState) (lb : Nat → SEv) (n : Nat) : STrace := (List.range n).map fun m => (st m, lb m)

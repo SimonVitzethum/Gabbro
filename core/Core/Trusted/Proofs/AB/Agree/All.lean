@@ -58,7 +58,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
 /-- Every run of A with its guarantees is, read as events, an execution of B. -/
 theorem aRunsAreBExecutions : ARunsAreBExecutionsAussage := by
   intro code decl hw dom dR es u hreach hg
-  have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨(reaches_origin hreach).2, hg⟩
+  have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨(reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)).2, hg⟩
   exact readX_executionOf hreach hg (agree_confined hR) (agree_sharesConfined hR)
 
 end Gabbro.Core.AB

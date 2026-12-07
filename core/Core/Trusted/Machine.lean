@@ -230,6 +230,8 @@ structure State where
   creator : Loc → Nat → Ctx := fun _ _ => 0
   /-- The context that spawned each context in this start. -/
   spawner : Ctx → Option Ctx := fun _ => none
+  /-- The contexts forced out in this start (`preempt`): they run nothing more until a crash. -/
+  forced : List Ctx := []
   /-- The durable region the text declares, if any: its word address and number of words. The cell created at
       its address with its extent is the durable cell; creating it again after a crash keeps its contents. -/
   durRegion : Option (Nat × Nat) := none
@@ -422,6 +424,7 @@ def Step.apply (s : State) : Step → State
         marked := []
         ended := fun _ => false
         spawner := fun _ => none
+        forced := []
         sinceStart := [] }
   | .clause .. => s
   | .share _ d cap => { s with held := upd s.held d (cap :: s.held d), sharedCells := cap.loc :: s.sharedCells }
@@ -441,7 +444,7 @@ def Step.apply (s : State) : Step → State
   | .glitch .. => s
   | .preempt c c' =>
       { s with ended := upd s.ended c' true, held := upd (upd s.held c (s.held c ++ s.held c')) c' [],
-               sharedCells := (s.held c').map Cap.loc ++ s.sharedCells }
+               sharedCells := (s.held c').map Cap.loc ++ s.sharedCells, forced := c' :: s.forced }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step
