@@ -41,12 +41,12 @@ def Execution.ActsIn (x : Execution) (c i : Nat) : Prop :=
   ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.acts = true
 
 /-- An event that completes a synchronisation or reaches the outside, as A's `Step.synchronizes`: a context is
-    joined, started or ends, a message is sent, a question is asked, a handle is passed on to an outside party
-    (never to a context of the program, so handing a handle around in a loop advances nothing). Memory accesses and
+    started or ends, a message is sent, a question is asked, a handle is passed on to an outside party (never to a
+    context of the program, so handing a handle around in a loop advances nothing); a join is none (joining a
+    context that ended may repeat for ever). Memory accesses and
     locks are not among them, so spinning on a flag, with or without a lock in the loop, is no progress; nor is
     a forced exit, so a context that only forces others out does not advance by it. -/
 def Ev.synchronizes (outside : Ctx → Bool) : Ev → Bool
-  | .join .. => true
   | .spawn .. => true
   | .endCtx .. => true
   | .send .. => true
@@ -57,7 +57,8 @@ def Ev.synchronizes (outside : Ctx → Bool) : Ev → Bool
 
 /-- Context `c` advances in event `i`: a synchronising event of `c`. -/
 def Execution.AdvancesIn (x : Execution) (outside : Ctx → Bool) (c i : Nat) : Prop :=
-  ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.synchronizes outside = true
+  ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.synchronizes outside = true ∧
+    ∀ d h, ((∃ a, e = .grant c d h a) ∨ e = .share c d h) → ¬ x.Holds d h i
 
 /-- Context `c` has acted in `x` since the last crash: an action of `c` with no crash after it (a crash
     restarts the machine, and a context other than `0` acts again only once it is spawned again). -/
@@ -185,7 +186,7 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
       ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
   ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
     ∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
-    ∃ m, n ≤ m ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes (fun d => outside d && !device d) = true) ∨ chainEvent xs m = some .crash ∨
+    ∃ m, n ≤ m ∧ ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨ chainEvent xs m = some .crash ∨
       (xs m).WaitingB code hw device c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
 
 /-- Availability in B, counted in steps of A (`Ev.endsStep`: an instruction is one step, as are the events of
@@ -206,7 +207,7 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
   ∀ b xs, ChainB E xs → BoundedFairChainB E b xs → ∀ k c d n, outside c = false → share d = some n →
     (xs k).CurrentDomain c d → (xs k).NotEnded c →
     ∃ m, k ≤ m ∧ chainSteps xs outside k m < n * b ∧
-      ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes (fun d => outside d && !device d) = true) ∨
+      ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨
       chainEvent xs m = some .crash ∨ (xs m).WaitingB code hw device c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
 
 end Gabbro.Core.Axiomatic

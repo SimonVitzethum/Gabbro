@@ -40,11 +40,10 @@ def Fair (img : SImage) (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat →
   ∀ n k t, (st n).threads k = some t → t.buf ≠ [] → ∃ m p, n ≤ m ∧ (lb m = .drain k p ∨ lb m = .crash)
 
 /-- The language operations that synchronise: a region given to a party outside the image (`reach`; a region
-    handed to a context of the image is no progress, as in A), a join (a lock taken and released is no progress,
-    as in A). -/
+    handed to a context of the image is no progress, as in A; a join and a lock taken and released are none
+    either, as in A). -/
 def SOpV.synchronizes (reach : Nat → Bool) : SOpV → Bool
   | .give to .. => reach to
-  | .join .. => true
   | _ => false
 
 /-- A strongly fair scheduler with bound `b`: a thread that can step at every step of a stretch of `b` steps
@@ -55,16 +54,15 @@ def BoundedFair (img : SImage) (os : Os) (hw : SHw) (b : Nat) (st : Nat → SSta
 
 /-- Thread `k` advances at step `m`: a system call of it that reaches the outside or starts or ends a thread
     (an output, an input, a spawn, an exit: as A's sends, questions, spawns and ends), or an instruction of it
-    that realises a synchronising operation of the language; a join only once a thread of the joined context has
-    ended before it in the same start (as `Sync` orders them). Spinning advances nothing, and neither does a
+    that realises a synchronising operation of the language, a give only of a region the party has no window onto
+    yet. Spinning advances nothing, and neither does a
     loop of other system calls (mapping memory again and again). -/
 def Advances (img : SImage) (os : Os) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   (∃ n args r ps, lb m = .call k n args r ps ∧ ((img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨
     (os.spawn n args).isSome ∨ os.exits n = true)) ∨
   ∃ rip t o, lb m = .exec k rip ∧ (st m).threads k = some t ∧ img.ann rip = some o ∧
     (o.read t).synchronizes (fun p => img.decl.outside p || img.decl.device p) = true ∧
-    ∀ c, o.read t = .join c → ∃ i t' th, i < m ∧ (prefixOf st lb (m + 1)).ends i t' ∧ (st i).threads t' = some th ∧
-      img.decl.ctxOf th.entry = some c ∧ ¬ CrashBetween (prefixOf st lb (m + 1)) i m
+    ∀ to base keep w, o.read t = .give to base keep w → ¬ WindowOpen (prefixOf st lb m) img to base m false
 
 section
 variable (img : SImage)

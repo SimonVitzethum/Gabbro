@@ -250,7 +250,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
     ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ | ⟨c, cap, d, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
     ⟨c, c', l, hI, hJ⟩ | ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩ |
-    ⟨c, c', s, hJ, hI, hctx, hofhw, hnoc⟩ | ⟨c, c', c'', hI, hJ, hnoc⟩
+    ⟨c, c', s, hJ, hI, hgive, hnoc⟩ | ⟨c, c', c'', hI, hJ, hnoc⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
@@ -279,7 +279,10 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       exact hvis
     exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf⟩)
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_, ?_⟩⟩))))
-    · exact ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
+    · rcases hgive with ⟨hctx, hofhw⟩ | ⟨c₁, h, a, rfl⟩ | ⟨c₁, h, rfl⟩
+      · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
+      · exact Or.inr (Or.inl ⟨c₁, toHandle h, _, rfl⟩)
+      · exact Or.inr (Or.inr ⟨c₁, toHandle h, rfl⟩)
     rintro ⟨k, hk, h1, h2⟩
     exact hnoc k h1.1 h2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hk)
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inr ⟨c, c', _, c'', ev_of_run hI, ev_of_run hJ, ?_⟩⟩))))
@@ -342,18 +345,6 @@ theorem run_preempt_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c₀ d : Ct
     cases hst
     rfl
   | _ => cases hst
-
-/-- In the reading of a race-free run of A every grant or share to a context happens before its later forced
-    exits. -/
-theorem agree_givesBeforeExit {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) : GivesBeforeExit (readX dom dR run) := by
-  intro i j c d h c₀ hs hi hj hij
-  by_cases hst : StepHb run i j
-  · exact stepHb_read hR hst
-  · exfalso
-    obtain ⟨cap, a', hri⟩ := run_give_of hi
-    exact hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨c, d, cap, a', c₀, hri, run_preempt_of hj, hij, hst⟩)))))))))
 
 /-- The reading of a race-free run of A is race-free. -/
 theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :

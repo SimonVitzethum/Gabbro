@@ -69,16 +69,16 @@ inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Pro
       cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc → (d, q) ∈ u.ref.askedBy →
       newestReceived u.ref d q = none → Waiting code device u c
 
-/-- A step that completes a synchronisation with another context or reaches the outside: a context is joined,
-    started or ends, a message is sent, a question is asked, a handle is passed on to an outside party
-    (`outside`); a forced exit is not among them (a context that only forces others out does not advance by it),
+/-- A step that completes a synchronisation with another context or reaches the outside: a context is started
+    or ends, a message is sent, a question is asked, a handle is passed on to an outside party (`outside`); a join
+    is not among them (joining a context that ended already may repeat for ever; what a context does after a join
+    is its progress), a forced exit is not either (a context that only forces others out does not advance by it),
     and neither is a handle passed to a context of the program (a context that hands a handle to itself or to a
     running context in a loop advances nothing). Memory accesses, atomic or
     not, and locks taken and released are not among them, so spinning on a flag is no progress, with or
     without a lock taken and released in the loop (which the elaboration could add); a context waiting for a
     lock held by one that waits for the outside waits itself (`Waiting`). -/
 def Step.synchronizes (outside : Ctx → Bool) : Step → Bool
-  | .join .. => true
   | .spawn .. => true
   | .endCtx .. => true
   | .send .. => true
@@ -87,10 +87,19 @@ def Step.synchronizes (outside : Ctx → Bool) : Step → Bool
   | .share _ d _ => outside d
   | _ => false
 
-/-- Context `c` advances in step `n`: it takes a synchronising step, or it waits for the outside. -/
+/-- A grant or share in state `s` passes a handle its receiver does not hold yet (passing one again is no
+    progress). -/
+def Step.givesFresh (s : State) : Step → Prop
+  | .grant _ d cap _ => cap ∉ s.held d
+  | .share _ d cap => cap ∉ s.held d
+  | _ => True
+
+/-- Context `c` advances in step `n`: it takes a synchronising step, a grant or share passing a handle its
+    receiver does not hold yet, or it waits for the outside. -/
 def AdvancesAt (code : Code) (device outside : Ctx → Bool) (state : Nat → CSys) (label : Nat → Option CEv) (n : Nat)
     (c : Ctx) : Prop :=
-  (∃ st v d cell w, label n = some (.act c (some st) v d cell w) ∧ st.synchronizes outside = true) ∨
+  (∃ st v d cell w, label n = some (.act c (some st) v d cell w) ∧ st.synchronizes outside = true ∧
+    st.givesFresh (state n).ref) ∨
     Waiting code device (state n) c
 
 /-- Hardware and host are fair with bound `k` on the run: a context that is enabled at every step of a stretch
@@ -107,10 +116,11 @@ def BoundedFairRun (code : Code) (decl : Decl) (hw : Hw) (k : Nat) (state : Nat 
 def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx → Bool) : Prop :=
   (∀ es u c n, ReachesBy (CStep code decl hw) u₀ es u → u.ref.started c = true → decl.outside c = false →
     device c = false → u.ref.ended c = false → decl.share (u.ref.dom c) = some n →
-    Waiting code device u c ∨ ∃ es' u' st v d cell w, ReachesBy (CStep code decl hw) u es' u' ∧ es'.length ≤ n ∧
+    Waiting code device u c ∨ ∃ es' u' st v d cell w t, ReachesBy (CStep code decl hw) u es' u' ∧ es'.length < n ∧
       (∀ e ∈ es', e ≠ some (.env .crash) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
         ∀ c' pc r v cap, e ≠ some (.glitch c' pc r v cap)) ∧
-      some (CEv.act c (some st) v d cell w) ∈ es' ∧ st.synchronizes decl.outside = true) ∧
+      CStep code decl hw u' (some (CEv.act c (some st) v d cell w)) t ∧ st.synchronizes decl.outside = true ∧
+      st.givesFresh u'.ref) ∧
   ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label →
     ∀ i c n, (state i).ref.started c = true → decl.outside c = false → device c = false →
       (state i).ref.ended c = false →
