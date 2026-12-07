@@ -308,6 +308,16 @@ def Taint.range (τ : Taint) (t : Thread) (k a n : Nat) : Nat :=
 def Taint.args (τ : Taint) (k : Nat) : Nat :=
   [GReg.rdi, .rsi, .rdx, .r10, .r8, .r9].foldl (fun l r => l ||| τ.reg k r) (τ.pc k ||| τ.reg k .rax)
 
+/-- The labels and the answers of the whole register file, the flags and the control of thread `k`: what a
+    thread a system call starts may begin with (the operating system copies or chooses from all of them). -/
+def Taint.whole (τ : Taint) (k : Nat) : Nat :=
+  [GReg.rax, .rcx, .rdx, .rbx, .rsp, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15].foldl
+    (fun l r => l ||| τ.reg k r) (τ.pc k ||| τ.flag k)
+
+def Taint.wholeAns (τ : Taint) (k : Nat) : List (Nat × Nat) :=
+  [GReg.rax, .rcx, .rdx, .rbx, .rsp, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15].flatMap
+    (τ.ans k) ++ τ.flagAns k ++ τ.pcAns k
+
 /-- The labels after one step. A value carries the labels of everything it was computed from and the
     control of its thread, and a value loaded or stored at an address also the label of the address register
     (where a secret index points tells the secret); a register holds the result of a release function when
@@ -423,16 +433,18 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
     let l := ((img.io.input n args).map img.decl.qlabel).getD 0 ||| τ.args k ||| lr
     let as := ((img.io.input n args).map fun q => (q, τ.now)).toList ++ τ.argsAns k
     { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else if k' = k ∧ q = .rcx then τ.pc k
-               else if k' = k ∧ q = .r11 then τ.flag k ||| τ.pc k else if (s.threads k').isNone then τ.args k
+               else if k' = k ∧ q = .r11 then τ.flag k ||| τ.pc k else if (s.threads k').isNone then τ.whole k
                else τ.reg k' q,
+             flag := fun k' => if (s.threads k').isNone then τ.whole k else τ.flag k',
+             flagAns := fun k' => if (s.threads k').isNone then τ.wholeAns k else τ.flagAns k',
              rel := fun k' q => if (k' = k ∧ (q = .rax ∨ q = .rcx ∨ q = .r11)) ∨ (s.threads k').isNone then false
                else τ.rel k' q,
              ans := fun k' q => if k' = k ∧ q = .rax then as else if k' = k ∧ q = .rcx then τ.pcAns k
-               else if k' = k ∧ q = .r11 then τ.flagAns k ++ τ.pcAns k else if (s.threads k').isNone then τ.argsAns k
+               else if k' = k ∧ q = .r11 then τ.flagAns k ++ τ.pcAns k else if (s.threads k').isNone then τ.wholeAns k
                else τ.ans k' q,
              taken := fun k' q => if k' = k ∧ img.io.input n args = some q then some τ.now
                else if (s.threads k').isNone then τ.taken k q else τ.taken k' q,
-             pcs := fun k' => if (s.threads k').isNone then [(τ.args k, τ.argsAns k, none, 0)] else τ.pcs k',
+             pcs := fun k' => if (s.threads k').isNone then [(τ.whole k, τ.wholeAns k, none, 0)] else τ.pcs k',
              buf := fun k' => if k' = k then τ.buf k ++ ps.map (fun _ => l) else τ.buf k' }
   | (s, .flush k a) =>
     { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.mem x else τ.dur x }
@@ -458,42 +470,6 @@ noncomputable def STrace.writeLabel (tr : STrace) (img : SImage) (i : Nat) : Nat
       (tr.taint img i).word t k (t.addr o) ||| (tr.taint img i).reg k r ||| (tr.taint img i).reg k .rax |||
         (tr.taint img i).reg k o.base ||| (tr.taint img i).pc k
     | _, _ => 0
-  | _ => 0
-
-/-- The bytes a system call `n` with `args` of thread `k` in the state `s` sends with it: the range of memory it
-    reads, as the thread reads it (its own pending stores first). -/
-def sentBytes (img : SImage) (s : SState) (k n : Nat) (args : List Nat) : List Nat :=
-  match s.threads k, img.io.reads n args with
-  | some t, some (a, len) => (List.range len).map fun x => t.view s.mem (a + x)
-  | _, _ => []
-
-/-- The label of the arguments of a system call of thread `k` but the argument `skip` (by its position), with
-    its control. -/
-def Taint.argsBut (τ : Taint) (k : Nat) (skip : Option Nat) : Nat :=
-  (([GReg.rdi, .rsi, .rdx, .r10, .r8, .r9].zip (List.range 6)).filter fun p => decide (some p.2 ≠ skip)).foldl
-    (fun l p => l ||| τ.reg k p.1) (τ.pc k ||| τ.reg k .rax)
-
-/-- The label of what an output system call at `i` of thread `k` sends besides its payload: its other
-    arguments, its control and the range of memory it sends. A declared release passes only its payload (the
-    result of a release function) down; everything else it sends keeps its label. -/
-noncomputable def STrace.releaseLabel (tr : STrace) (img : SImage) (i k : Nat) : Nat :=
-  match tr[i]? with
-  | some (s, .call _ n args _ _) => match s.threads k with
-    | some t => (tr.taint img i).argsBut k (img.io.payloadArg n) ||| (match img.io.reads n args with
-      | some (a, len) => (tr.taint img i).range t k a len
-      | none => 0)
-    | none => 0
-  | _ => 0
-
-/-- The label of the data an output system call at `i` of thread `k` sends: its arguments, its control, and
-    the range of memory the call sends, as the thread reads it. -/
-noncomputable def STrace.outLabel (tr : STrace) (img : SImage) (i k : Nat) : Nat :=
-  match tr[i]? with
-  | some (s, .call _ n args _ _) => match s.threads k with
-    | some t => (tr.taint img i).args k ||| (match img.io.reads n args with
-      | some (a, len) => (tr.taint img i).range t k a len
-      | none => 0)
-    | none => 0
   | _ => 0
 
 end Gabbro.Core.S
