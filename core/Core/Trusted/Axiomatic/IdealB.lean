@@ -21,16 +21,18 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- A share or a grant among the events `evs` passed on the cell at `loc`, as A's `sharedCells`: by address,
-    through later cells there and through a crash, since a party keeps a mapping it was given. -/
+/-- A share, a grant or a forced exit among the events `evs` passed on the cell at `loc`, as A's
+    `sharedCells`: by address, through later cells there and through a crash, since a party keeps a mapping it was
+    given. -/
 def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
   evs.any fun e => match e with
     | .share _ _ h => h.base == loc
     | .grant _ _ h _ => h.base == loc
+    | .preempt _ _ hs => hs.any fun h => h.base == loc
     | _ => false
 
-/-- Since the last tick of context `c` among the events `evs` an answer, a granted or a shared handle reached
-    `c`: what a `take` or a `pick` reads, which another party wrote. -/
+/-- Since the last tick of context `c` among the events `evs` an answer, a granted or a shared handle, or the
+    handles of a context it forced out reached `c`: what a `take` or a `pick` reads, which another party wrote. -/
 def arrivedSince (evs : List Ev) (c : Ctx) : Bool :=
   (evs.reverse.takeWhile fun e => match e with
     | .tick c' _ => c' != c
@@ -38,6 +40,7 @@ def arrivedSince (evs : List Ev) (c : Ctx) : Bool :=
     | .recv c' _ => c' == c
     | .grant _ d _ _ => d == c
     | .share _ d _ => d == c
+    | .preempt c₀ _ _ => c₀ == c
     | _ => false
 
 /-- The word `l` lies in the durable region `dur`, as A's `State.inDurable`. -/

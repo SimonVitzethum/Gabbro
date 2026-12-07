@@ -97,9 +97,11 @@ def Execution.stepsIn (z : Execution) (outside : Ctx → Bool) (a b : Nat) : Nat
 def chainSteps (xs : Nat → Execution) (outside : Ctx → Bool) (a b : Nat) : Nat :=
   ((List.range (b - a)).filter fun j => ((xs (a + j + 1)).event (xs (a + j)).size).any (Ev.endsStep outside)).length
 
-/-- Context `c` has not ended since the last crash in `y`: every end of it lies before a crash. -/
+/-- Context `c` has not ended since the last crash in `y`: every end of it, and every forced exit of it, lies
+    before a crash (as A's `ended`, which both set). -/
 def Execution.NotEnded (y : Execution) (c : Ctx) : Prop :=
-  ∀ i, y.event i = some (.endCtx c) → ∃ k, i < k ∧ y.event k = some .crash
+  ∀ i, (y.event i = some (.endCtx c) ∨ ∃ c₀ hs, y.event i = some (.preempt c₀ c hs)) →
+    ∃ k, i < k ∧ y.event k = some .crash
 
 /-- An infinite chain in `E`: each execution extends the one before by exactly one event. -/
 def ChainB (E : Execution → Prop) (xs : Nat → Execution) : Prop :=
@@ -146,7 +148,8 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
   | join {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r : Reg} :
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.join r) →
-      (∀ e, x.event e = some (.endCtx (u.reg r)) → ∃ k, e < k ∧ x.event k = some .crash) →
+      (∀ e, (x.event e = some (.endCtx (u.reg r)) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ (u.reg r) hs)) →
+        ∃ k, e < k ∧ x.event k = some .crash) →
       x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c
   | poll {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width : Nat} {h : Handle} :
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →

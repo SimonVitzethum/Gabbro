@@ -440,7 +440,8 @@ def Step.apply (s : State) : Step → State
       { s with durable := upd s.durable l (s.word l), dirty := s.dirty.filter fun p => !decide (p.1 = l) }
   | .glitch .. => s
   | .preempt c c' =>
-      { s with ended := upd s.ended c' true, held := upd (upd s.held c (s.held c ++ s.held c')) c' [] }
+      { s with ended := upd s.ended c' true, held := upd (upd s.held c (s.held c ++ s.held c')) c' [],
+               sharedCells := (s.held c').map Cap.loc ++ s.sharedCells }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

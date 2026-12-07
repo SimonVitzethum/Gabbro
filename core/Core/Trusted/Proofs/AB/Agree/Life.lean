@@ -140,29 +140,37 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
       (readX dom dR run).handoff k s := by
     rintro ⟨k, hk, h1, h2⟩
     exact hnone k h1.1 h2.1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hk)))))))
-  have hsw : ∀ e, (readX dom dR run).event g = some e →
-      ((e.ctx = c'' ∧ e.ofHw = false) ∨ (∃ d h a, e = .grant d c'' h a) ∨ (∃ d h, e = .share d c'' h)) →
+  have hsw : ∀ e, (readX dom dR run).event g = some e → (e.ctx = c'' ∧ e.ofHw = false) →
       Hb (readX dom dR run) g s := fun e he hc =>
     Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hgs, Or.inl ⟨c₀, c'', _, e, hes, he, hc, hnoc⟩⟩))))
+  -- a grant or share to the context is ordered before its forced exit by race freedom
+  have hord : ∀ r, run[g]? = some r → ((∃ d h a, r = .grant d c'' h a) ∨ (∃ d h, r = .share d c'' h)) →
+      Hb (readX dom dR run) g s := by
+    intro r hr hw
+    refine Classical.byContradiction fun hno => hR.guar.raceFree.1 g s ?_
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))))))
+    rcases hw with ⟨d, h, a, rfl⟩ | ⟨d, h, rfl⟩
+    · exact ⟨d, c'', h, a, c₀, Or.inl hr, hrs, hgs, fun hs => hno (stepHb_read hR hs)⟩
+    · exact ⟨d, c'', h, none, c₀, Or.inr hr, hrs, hgs, fun hs => hno (stepHb_read hR hs)⟩
   rcases hgive with ⟨size, o, lb, kd, p, du, ly, hge, _⟩ | ⟨d, a, hge⟩ | ⟨d, hge⟩ | ⟨h0, hge, hb0, hg0, _⟩ |
     ⟨c3, hs3, hge, _, hm3⟩
-  · exact ⟨g, size, o, lb, kd, p, ⟨c'', du, ly, hge⟩, hsw _ hge (Or.inl ⟨rfl, rfl⟩)⟩
+  · exact ⟨g, size, o, lb, kd, p, ⟨c'', du, ly, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩
   · obtain ⟨cap', a', hrg, hcap'⟩ := run_grant_of hge
     have hc' := toHandle_inj hcap'
     subst hc'
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ cap' hrg rfl
-    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hsw _ hge (Or.inr (Or.inl ⟨d, _, a, rfl⟩)))⟩
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hord _ hrg (Or.inl ⟨d, _, a', rfl⟩))⟩
   · obtain ⟨cap', hrg, hcap'⟩ := run_share_of hge
     have hc' := toHandle_inj hcap'
     subst hc'
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ cap' hrg rfl
-    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hsw _ hge (Or.inr (Or.inr ⟨d, _, rfl⟩)))⟩
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hord _ hrg (Or.inr ⟨d, _, rfl⟩))⟩
   · obtain ⟨via, hrg, hvia⟩ := run_protect_of hge
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ via hrg rfl
     have hl : via.loc = cap.loc := (congrArg Handle.base hvia).trans hb0
     have hg : via.gen = cap.gen := (congrArg Handle.gen hvia).trans hg0
     rw [hl, hg] at hcr
-    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hsw _ hge (Or.inl ⟨rfl, rfl⟩))⟩
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hsw _ hge ⟨rfl, rfl⟩)⟩
   · obtain ⟨hgl, hst⟩ := reading_at (hge : (readRun (State.empty dom dR) [] run)[g]? = _)
     obtain ⟨hrr, hhs⟩ := readStep_preempt_inv hst.symm
     rw [hhs] at hm3
@@ -171,7 +179,7 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     subst hc0
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih g hgs (by omega) c'' c3 cap0
       (by rw [List.getElem?_eq_getElem hgl, hrr]) hcap0
-    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hsw _ hge (Or.inl ⟨rfl, rfl⟩))⟩
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hsw _ hge ⟨rfl, rfl⟩)⟩
 
 /-- The cell of a handle a step of A uses was created before the step in B's happens-before. -/
 theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :

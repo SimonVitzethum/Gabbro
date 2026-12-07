@@ -392,8 +392,8 @@ theorem spawnOnce_base (h0 : noSpawnZero evs = true) (h : noClash spawnClash evs
   · have := noClash_spec h hi hj hne
     simp only [spawnClash, decide_true, Bool.true_eq_false] at this
 
-theorem spawnOnce_of (h0 : noSpawnZero evs = true) (h : noClash spawnClash evs = true) (hp : noPreemptEv evs = true) :
-    SpawnsConfined (Execution.ofList evs dom) := by
+theorem spawnOnce_of {dev : Ctx → Bool} (h0 : noSpawnZero evs = true) (h : noClash spawnClash evs = true)
+    (hp : noPreemptEv evs = true) : SpawnsConfined (Execution.ofList evs dom) dev := by
   refine ⟨(spawnOnce_base h0 h).1, (spawnOnce_base h0 h).2, fun j c c' hs he => ?_⟩
   have := List.all_eq_true.mp hp _ (mem_of_event he)
   cases this

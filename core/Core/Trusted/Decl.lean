@@ -77,6 +77,8 @@ structure Decl where
   qlabel : Nat → Nat := fun _ => 0
   /-- The domain changes the program may make: from a domain to another, by a switch or a spawn. -/
   switches : Domain → Domain → Bool := fun _ _ => true
+  /-- The contexts that run a device the text declares: its row, not the program, starts and governs it. -/
+  device : Ctx → Bool := fun _ => false
 
 /-- The live allocations of domain `d` in `s` together take at most `lim` words: every duplicate-free list
     of bases of live cells owned by `d` has sizes summing to at most `lim`. A cell an outside party provides is

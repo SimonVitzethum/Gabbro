@@ -22,7 +22,7 @@ variable {dR : Option (Nat × Nat)}
 
 /-- The domain a context starts in, as B sees it at an event, is unique when every context is spawned once
     per start. -/
-theorem startDomainAt_unique {x : Execution} (hso : SpawnsConfined x) {c : Ctx} {i d d' : Nat}
+theorem startDomainAt_unique {x : Execution} {dev : Ctx → Bool} (hso : SpawnsConfined x dev) {c : Ctx} {i d d' : Nat}
     (h1 : x.StartDomainAt c i d) (h2 : x.StartDomainAt c i d') : d = d' := by
   rcases h1 with ⟨s, c0, hs, hsi, hl⟩ | ⟨hn, h0⟩
   · rcases h2 with ⟨s', c0', hs', hs'i, hl'⟩ | ⟨hn', _⟩
@@ -41,7 +41,7 @@ theorem startDomainAt_unique {x : Execution} (hso : SpawnsConfined x) {c : Ctx} 
 
 /-- The domain of a context at an event, as B reads it, is unique when every context is spawned once per
     start. -/
-theorem domainAt_unique {x : Execution} (wf : x.WellFormed) (hso : SpawnsConfined x) {c : Ctx} {i d d' : Nat}
+theorem domainAt_unique {x : Execution} (wf : x.WellFormed) {dev : Ctx → Bool} (hso : SpawnsConfined x dev) {c : Ctx} {i d d' : Nat}
     (h1 : x.DomainAt c i d) (h2 : x.DomainAt c i d') : d = d' := by
   rcases h1 with ⟨s, hsi, hs, hnc, hlast⟩ | ⟨hall, hst⟩
   · rcases h2 with ⟨s', hs'i, hs', hnc', hlast'⟩ | ⟨hall', _⟩

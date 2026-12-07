@@ -136,9 +136,9 @@ def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).l
     cell (the cell its last allocation at that base created), two waits for one lock (taking a ticket is an
     atomic read-modify-write of the lock's ticket counter, so the later wait reads the earlier one's ticket),
     a releasing write read by an acquiring read that sees it (nothing between them can change what the read
-    sees), every step of a context, and every grant or share to it, and its forced exit after it (the exit waits
-    for what the context did and takes the handles the runtime handed it), and a forced exit and a join of the
-    context it forced out. These are edges of B's happens-before, read on the steps; there are no release sequences, so
+    sees), every step of a context and its forced exit after it (the exit waits for what the context did), and a
+    forced exit and a join of the context it forced out. A grant or share to a context does not synchronise
+    with its forced exit; race freedom requires them to be ordered otherwise (`StepRace`). These are edges of B's happens-before, read on the steps; there are no release sequences, so
     this order is narrower than C11's and race freedom over it stronger. A grant or share of a handle and a
     marked point do not synchronise: neither B nor S orders them, so a context that receives a handle or
     requires a point orders itself after the giver by a lock, a releasing write or a join. -/
@@ -161,8 +161,7 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       run[j]? = some (.access c2 v2 e2 a2 d2) ∧ e1.kind.writes = true ∧ e1.order.releases = true ∧
       e2.order.acquires = true ∧ e2.rf = some (evIndex run i) ∧ e2.kind ≠ .write ∧ e1.loc = e2.loc ∧
       ∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e2.loc = false) ∨
-    (∃ c c' s, run[j]? = some (.preempt c c') ∧ run[i]? = some s ∧
-      ((s.ctx = c' ∧ s.ofHw = false) ∨ (∃ d h a, s = .grant d c' h a) ∨ (∃ d h, s = .share d c' h)) ∧
+    (∃ c c' s, run[j]? = some (.preempt c c') ∧ run[i]? = some s ∧ s.ctx = c' ∧ s.ofHw = false ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
     (∃ c c' c'', run[i]? = some (.preempt c c') ∧ run[j]? = some (.join c'' c') ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash))
@@ -238,7 +237,9 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
   (∃ c key n p al d e, run[i]? = some (.crypto c key (some n) p al d) ∧ (run[j]?).bind Step.capEnded = some e ∧
     e.loc = n ∧ i < j ∧ ¬ StepHb run i j) ∨
   (∃ ri l c' e, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧ run[j]? = some (.erase c' e) ∧ e.loc = l ∧
-    ¬ StepHb run i j ∧ ¬ StepHb run j i)
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ c d h a c₀, (run[i]? = some (.grant c d h a) ∨ run[i]? = some (.share c d h)) ∧ run[j]? = some (.preempt c₀ d) ∧
+    i < j ∧ ¬ StepHb run i j)
 
 /-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release
     sequences, so it is stronger than race freedom in the C11 sense): locks, spawns, joins, questions, crashes,
@@ -265,7 +266,8 @@ def RaceFree (init : State) (steps : Run) : Prop :=
     label) and that fills its pages (the party reaches whole pages, `OnPages`, so a cell beside it on a page
     would be in its reach); no outside party is started as a context of the program; and a handle a context of
     the program grants to a context of the program goes to one that runs (started and not ended), so no grant parks a cell with a context that never
-    ends and thereby escapes leak freedom. -/
+    ends and thereby escapes leak freedom; and no context forces out a context that runs a declared device
+    (a program cannot stop its TPM or its IOMMU and take their keys and tables). -/
 def outsideClearAt (decl : Decl) (s : State) : Step → Prop
   | .grant c d cap _ => (decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
@@ -275,6 +277,7 @@ def outsideClearAt (decl : Decl) (s : State) : Step → Prop
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
       ∀ cell, s.cells cap.loc = some cell → cap.loc % pageWords = 0 ∧ cell.size % pageWords = 0
   | .spawn _ c' _ => decl.outside c' = false
+  | .preempt _ c' => decl.device c' = false
   | _ => True
 
 /-- Outside clearance in a run: every step satisfies `outsideClearAt` in the state before it. -/
