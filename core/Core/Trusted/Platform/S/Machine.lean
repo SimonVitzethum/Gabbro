@@ -1,10 +1,10 @@
 module
 
-public import Core.Trusted.Platform.S.Core
+public import Core.Trusted.Platform.S.Steps
 
 /-
   Machine S, its steps: the start of a program, system calls and the steps of the machine (`SStep`). The
-  instructions, the hardware and the transient runs are in `Core`.
+  instructions and the hardware are in `Core`, the events, one instruction and the transient runs in `Steps`.
 -/
 
 @[expose] public section
@@ -130,5 +130,9 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.outside party a v) ⟨s.threads, setByte s.mem a v, s.durable,
         (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts⟩
   | outsideRead {s : SState} {party a : Nat} : SStep code os hw s (.outsideRead party a) s
+  /-- Where the core samples its buffers, a party sharing it samples a word from any source at any time, with
+      no thread of the program at a load. -/
+  | sampled {s : SState} {src : Src} {v : Nat} :
+      hw.sampling = true → s.sampleOf hw 0 none src = some v → SStep code os hw s (.sampled src v) s
 
 end Gabbro.Core.S

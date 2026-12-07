@@ -129,6 +129,7 @@ public import Core.Trusted.Platform.S.TraceOut
 public import Core.Trusted.Platform.S.Legs
 public import Core.Trusted.Platform.S.Legs2
 public import Core.Trusted.Platform.S.Relational
+public import Core.Trusted.Platform.S.Live
 public import Core.Trusted.Platform.S.Prob
 public import Core.Trusted.Platform.S.System
 public import Core.Trusted.Platform.S.Contract

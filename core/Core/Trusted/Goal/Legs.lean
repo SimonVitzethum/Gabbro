@@ -79,11 +79,17 @@ public import Core.Trusted.Axiomatic.FlowB
   every access and of every transient one, every jump direction, every division's operands and, unless the row
   `dataIndependent` is selected, every arithmetic operand; a device
   the text declares acts as the program of its kind in the catalogue, `Platform.Devices`, which is part of its
-  row, and on S is part of the host, writing only regions given to it),
+  row, and on S is part of the host, confined to the windows given to it where the row `confined` names it;
+  on S the rows `isolated`, `partitioned` and `timingFlush` count for nothing, since S shows every
+  observation live to a party sharing the core),
   the selected host contract of the operating system (which also carries the links between linked programs
   authentically, and maps memory to outside parties only outside the durable region of the program: the
-  host gives a device or itself no window onto the program's persistent memory), and the fairness of hardware
-  and host in the progress legs; the outside is otherwise free in both machines. The legs
+  host gives a device or itself no window onto the program's persistent memory; the host sees every system
+  call and keeps what the calls pass to it to itself, so it is no observer), that every party reaching the
+  program's memory is one the text declares (an outside party or a device: the platform has no other bus
+  master that reaches it), that a crash ends every window the host gave an outside party (the platform resets
+  its memory protection and its devices with the program), and the fairness of hardware and host in the
+  progress legs; the outside is otherwise free in all three machines. The legs
   treat the hardware's release functions as functions and nothing more: a declared release sends their value,
   and the one cryptographic assumption is that a keyed hash the hardware computes (`Hw.mac`, the same on A, B
   and S, where it is a row of the target table: the processor's key store or the host's key service) reveals nothing of its data to the outside, whose keys the hardware generates and holds in its key
@@ -130,7 +136,7 @@ open Classical in
     (rows 10, 12 and 15), since only there no transient run reaches a `mac` and shows its result, an oracle under
     the key, and no co-resident party samples a key from the buffers of the core. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
-  rowsOfText p ++ if ∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu) then [10, 12, 15] else []
+  rowsOfText p ++ if ∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu) then [5, 10, 12, 15] else []
 
 /-- The selected rows of the one catalogue hold of the hardware choice `h`. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
@@ -284,8 +290,9 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     model) is done so by a run on S under such
     an operating system in which the outside parties and devices write through windows exactly what they write
     and erase in the run of A outside the cells they created and kept, byte by byte and in order (so the code on S never waits for a write the program's outside
-    does not make) (a run of A that explains a run of S crashes, faults and glitches only where the
-    hardware of S may and the run of S does, crashes included in the exchanges), on every hardware of S with
+    does not make) (a run of A that explains a run of S crashes only where the run of S does, crashes included
+    in the exchanges, takes no more faults of memory than it, and a fault of a register of the same context for
+    each fault of a register of S, in order), on every hardware of S with
     the same hash, keyed hash and kinds of crash and fault; and when the code of A
     has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
@@ -295,9 +302,12 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
       (M.simage p).decl.ctxOf t.entry = some c → (M.sdeclOf p).device c = false) ∧
     ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.crashes = hw.crashes ∧ h.faults = hw.faults ∧
       h.cpuFaults = hw.cpuFaults ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-      ((∃ l v, Step.fault l v ∈ emitted CEv.emit es) → ∃ (i : Nat) (st : S.SState) (a v : Nat), tr[i]? = some (st, S.SEv.fault a v)) ∧
-      ((∃ c pc r v cap, some (CEv.glitch c pc r v cap) ∈ es) → ∃ (i : Nat) (st : S.SState) (k : Nat) (r : S.GReg) (v : Nat),
-        tr[i]? = some (st, S.SEv.glitch k r v)) ∧
+      ((emitted CEv.emit es).filter (fun r => match r with | .fault .. => true | _ => false)).length ≤
+        (tr.filter fun q => match q.2 with | .fault .. => true | _ => false).length ∧
+      (es.filterMap fun e => match e with | some (.glitch c ..) => some c | _ => none) =
+        (tr.filterMap fun q => match q.2 with
+          | .glitch k _ _ => (q.1.threads k).bind fun t => (M.simage p).decl.ctxOf t.entry
+          | _ => none) ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
       ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
