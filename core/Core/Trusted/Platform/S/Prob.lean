@@ -87,18 +87,24 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     | _ => true
 
 /-- What the adversary at `ℓ` sees of a step: which thread acts, every step of the hardware, which question
-    an input asks, the answers to questions whose declared label is within `ℓ` and the results of calls that
-    are no input; never an address of code, an answer to a question of another label, or the bytes of a store
-    or of the memory. -/
+    an input asks, the answers to questions whose declared label is within `ℓ` and that are neither random nor
+    private (as A and B hide them), and the results of calls that are no input; never an address of code, any
+    other answer, or the bytes of a store or of the memory. -/
 def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.exec k _) => some (.exec k 0)
   | some (.call k n args r _) =>
     some (.call k 0 ((img.io.input n args).toList) (if (match img.io.input n args with
-      | some q => decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q)
+      | some q => decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) && img.decl.random q == [] &&
+          (img.decl.privacy q).isNone
       | none => true) then r else 0) [])
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
   | e => e
+
+/-- The observation is an output. -/
+def SObs.isOut : SObs → Bool
+  | .out .. => true
+  | _ => false
 
 section
 variable (img : SImage) (os : Os) (hw : SHw)
@@ -153,7 +159,7 @@ def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
 
 /-- The probabilistic guarantees on S, up to the first crash or fault: every declared bound on ending holds,
     every context declared to end ends almost surely, every declared bound on the expected steps holds, every
-    private question is differentially private with its factor, and no adversary that sees only its view
+    private question is differentially private with its factor in what is sent (as in A and B), and no adversary that sees only its view
     guesses a random answer better than declared. -/
 def ProbGuaranteesS : Prop :=
   ∀ A, ValidS img os hw A →
@@ -164,8 +170,8 @@ def ProbGuaranteesS : Prop :=
     (∀ c b, img.decl.expected c = some b → ∀ m, expS img os A (fun h => (stepsOfS img c (beforeHwS h) : ℚ)) m ≤ b) ∧
     (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidS img os hw A' → NeighbourS img q A A' →
       BlindS img os ℓ A A' → ∀ m (T : List SObs → Prop),
-        probS img os A (fun h => T (observations img ℓ (traceOf (beforeHwS h)))) m ≤
-          (p : ℚ) / r * probS img os A' (fun h => T (observations img ℓ (traceOf (beforeHwS h)))) m) ∧
+        probS img os A (fun h => T ((observations img ℓ (traceOf (beforeHwS h))).filter SObs.isOut)) m ≤
+          (p : ℚ) / r * probS img os A' (fun h => T ((observations img ℓ (traceOf (beforeHwS h))).filter SObs.isOut)) m) ∧
     (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os 0 A A →
       ∀ (G : List (Option SEv) → Nat) m,
         probS img os A (fun h => answersAllS img (beforeHwS h) ≤ b ∧

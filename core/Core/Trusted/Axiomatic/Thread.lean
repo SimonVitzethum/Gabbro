@@ -211,7 +211,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
       Emits x hw dur c i t (.send q p label channel released auth)
-        (.send c ⟨t.reg q, joinLabel (joinLabel label (t.lab q)) (t.lab p), t.reg p⟩ channel (released && t.rel p) ai)
+        (.send c ⟨t.reg q, joinLabel (joinLabel label (t.lab q)) (if released && t.rel p then 0 else t.lab p), t.reg p⟩
+          channel (released && t.rel p) ai)
           t.next
   | ask (q : Reg) : Emits x hw dur c i t (.ask q) (.ask c (t.reg q)) t.next
   | grant (k to : Reg) (auth : Option Reg) (ai : Option Nat) :

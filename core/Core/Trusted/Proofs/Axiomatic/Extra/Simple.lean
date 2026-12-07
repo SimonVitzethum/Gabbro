@@ -25,7 +25,7 @@ def simpleEv : Ev → Bool
   | .clause .. => true
   | .ask .. => true
   | .spawn .. => true
-  | .send _ m ch r none => r || decide (m.label &&& ch = m.label)
+  | .send _ m ch _ none => decide (m.label &&& ch = m.label)
   | .fence .. => true
   | _ => false
 
@@ -134,10 +134,8 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
     cases a with
     | some _ => cases this
     | none =>
-      change (r || decide (m.label &&& ch = m.label)) = true at this
-      rcases Bool.or_eq_true_iff.mp this with hr | hf
-      · exact Or.inl hr
-      · exact Or.inr (decide_eq_true_eq.mp hf)
+      change decide (m.label &&& ch = m.label) = true at this
+      exact decide_eq_true_eq.mp this
   · show CryptoHygiene (Execution.ofList evs dom)
     refine ⟨fun i hh e a du hi => ?_, fun i c key nonce purpose algo du hi => ?_, fun i c key dest hi => ?_⟩ <;>
       (have := hs hi; cases this)

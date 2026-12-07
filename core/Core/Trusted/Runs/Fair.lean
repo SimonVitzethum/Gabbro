@@ -55,7 +55,9 @@ inductive Waiting (code : Code) (u : CSys) : Ctx → Prop where
 
 /-- A step that completes a synchronisation or reaches the outside: a lock is taken, a context is joined,
     started or ends, a message is sent, a question is asked, a handle is passed on. Memory accesses, atomic
-    or not, are not among them, so spinning on a flag is not progress. -/
+    or not, are not among them, so spinning on a flag is not progress. Taking a lock is progress even in a loop
+    that only takes and releases locks: whether such a loop does useful work is the program's logic, as is
+    termination beyond the declared bounds. -/
 def Step.synchronizes : Step → Bool
   | .lockAcquire .. => true
   | .lockWait .. => true

@@ -105,20 +105,50 @@ def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (
 def SysIntactB (w : Wiring) (n : Nat) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) : Prop :=
   ∀ k i, k < n → (xs k).event i ≠ some .crash ∧ ((sendWire w xs k i).isSome → (dlv k i).isSome)
 
+/-- An infinite chain of system executions: each is a system execution, and from one to the next exactly one
+    program's execution grows by one event while the others stay and every delivery stays. -/
+def SysChainB (E : Nat → Execution → Prop) (n : Nat) (w : Wiring) (xs : Nat → Nat → Execution)
+    (dlvs : Nat → Nat → Nat → Option Nat) : Prop :=
+  ∀ t, SysExecB E n w (xs t) (dlvs t) ∧ (∀ k i j, dlvs t k i = some j → dlvs (t + 1) k i = some j) ∧
+    ∃ k, k < n ∧ (xs t k).Extends (xs (t + 1) k) ∧ (xs (t + 1) k).size = (xs t k).size + 1 ∧
+      ∀ k', k' ≠ k → xs (t + 1) k' = xs t k'
+
+/-- Context `c` of program `k` can act next in the system: some system execution extends `xs` by one action of
+    `c` in program `k` alone, keeping every delivery. -/
+def EnabledSysB (E : Nat → Execution → Prop) (n : Nat) (w : Wiring) (xs : Nat → Execution)
+    (dlv : Nat → Nat → Option Nat) (k : Nat) (c : Ctx) : Prop :=
+  ∃ ys dlv' e, SysExecB E n w ys dlv' ∧ (∀ k i j, dlv k i = some j → dlv' k i = some j) ∧
+    (xs k).Extends (ys k) ∧ (ys k).size = (xs k).size + 1 ∧ (∀ k', k' ≠ k → ys k' = xs k') ∧
+    (ys k).event (xs k).size = some e ∧ e.ctx = c ∧ e.acts = true
+
+/-- A strongly fair chain of system executions: a context that can act again and again does act again and
+    again. -/
+def FairSysChainB (E : Nat → Execution → Prop) (n : Nat) (w : Wiring) (xs : Nat → Nat → Execution)
+    (dlvs : Nat → Nat → Nat → Option Nat) : Prop :=
+  ∀ k c, k < n → (∀ t, ∃ t', t ≤ t' ∧ EnabledSysB E n w (xs t') (dlvs t') k c) →
+    ∀ t, ∃ t' e, t ≤ t' ∧ (xs (t' + 1) k).event (xs t' k).size = some e ∧ e.ctx = c ∧ e.acts = true
+
 /-- A system of `n` programs over links whose sessions they declare, in B: in every system execution, each
     end of every link sees the link walk its session; and, when the links go up a ranking of the programs, for
     every system execution in which nothing is broken and every member of a group of contexts waits for a
     linked message from the program of another member, the executions extend, each program's own, with every
-    earlier arrival kept, nothing crashing and every send arriving, until a member advances. -/
+    earlier arrival kept, nothing crashing and every send arriving, until a member advances; and, as in A, on
+    every fair infinite chain of system executions in which nothing crashes and every linked send arrives in
+    the end, no group of contexts waits for ever, each for a linked message from another member's program. -/
 def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw)
     (n : Nat) (w : Wiring) : Prop :=
-  ∀ xs dlv, SysExecB E n w xs dlv →
+  (∀ xs dlv, SysExecB E n w xs dlv →
     (∀ l ∈ w, ∀ q ts, (decls l.a).session l.ch₁ = some (q, false, ts) →
       walksSession ts 0 (endView l xs dlv l.a) = true ∧ walksSession ts 0 (endView l xs dlv l.b) = true) ∧
     (w.Ranked → SysIntactB w n xs dlv → ∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs p.1) p.2) →
       ∃ ys dlv', SysExecB E n w ys dlv' ∧ SysIntactB w n ys dlv' ∧ (∀ k, k < n → (xs k).Extends (ys k)) ∧
         (∀ k i j, dlv k i = some j → dlv' k i = some j) ∧
-        ∃ p ∈ g, ∃ i, (xs p.1).size ≤ i ∧ (ys p.1).AdvancesIn p.2 i)
+        ∃ p ∈ g, ∃ i, (xs p.1).size ≤ i ∧ (ys p.1).AdvancesIn p.2 i)) ∧
+  (w.Ranked → ∀ xs dlvs, SysChainB E n w xs dlvs → FairSysChainB E n w xs dlvs →
+    (∀ t k i, k < n → (xs t k).event i ≠ some .crash) →
+    (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t', (dlvs t' k i).isSome) →
+    ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ ∀ p ∈ g, p.1 < n ∧
+      ∃ p' ∈ g, ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs t' p.1) p.2)
 
 end Gabbro.Core.Axiomatic

@@ -63,10 +63,11 @@ def Execution.sharedViewAt (x : Execution) (shared : Nat → Bool) (j : Nat) : N
   fun cell => if shared cell then some (x.uarchAt j cell) else none
 
 /-- What the outside sees of the timing cells it shares along the execution, as over A: every change of their
-    states with the time the wall clock `wall` showed, as a co-resident party with a clock probes them. -/
+    states after an event, with the time the wall clock `wall` showed, as a co-resident party with a clock
+    probes them. -/
 noncomputable def Execution.sharedSeen (x : Execution) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) :
     List ((Nat → Option Nat) × Nat) :=
-  changesB ((List.range (x.size + 1)).map fun j => (x.sharedViewAt shared j, wall (x.timelineBefore j)))
+  changesB ((List.range x.size).map fun j => (x.sharedViewAt shared (j + 1), wall (x.timelineBefore (j + 1))))
 
 /-- The outside's own touches of the timing cells it shares, in order. -/
 def Execution.noiseList (x : Execution) : List (Nat × Nat) :=

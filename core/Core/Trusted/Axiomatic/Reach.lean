@@ -49,9 +49,9 @@ def Execution.ReachKept (x : Execution) (reach : Ctx → Option (List Nat × Lis
     Prop :=
   ∀ i e, x.event i = some e → reachOk reach outside e
 
-/-- The execution has at most `k` faults of the memory. -/
+/-- The faults of the memory in the execution hit at most `k` words, each counted once (as on S). -/
 def Execution.FaultsAtMost (x : Execution) (k : Nat) : Prop :=
-  ∃ is : List Nat, is.length ≤ k ∧ ∀ i l v, x.event i = some (.fault l v) → i ∈ is
+  ∃ ls : List Nat, ls.length ≤ k ∧ ∀ i l v, x.event i = some (.fault l v) → l ∈ ls
 
 /-- The event at `i` marks the point `p` after a fault of the memory came: the detection of a fault. -/
 def Execution.detects (x : Execution) (p : Option Nat) (i : Nat) : Bool :=
@@ -70,7 +70,7 @@ def Execution.BeforeDetection (x : Execution) (f : Ev → Ev) (c : Ctx) (p : Opt
 
 /-- Faults are masked: every execution in `E` with at most `k` faults of the memory has a fault-free
     execution in `E` in which every context received at least the answers and sent at least the messages it
-    did, in the same order, up to the point `p` at which it detected a fault after one came (with `p` none,
+    did, in the same interleaved order (as on S), up to the point `p` at which it detected a fault after one came (with `p` none,
     faults are corrected and never detected). After the detection a context follows its own fault logic, under
     every other guarantee. The point `p` is a detection of faults only: no fault-free execution in `E` ever
     marks it, so a program cannot mask nothing by marking it where no fault came. -/
@@ -78,6 +78,6 @@ def FaultsMasked (E : Execution → Prop) (k : Nat) (p : Option Nat) : Prop :=
   (∀ pt, p = some pt → ∀ y, E y → (∀ i l v, y.event i ≠ some (.fault l v)) → ∀ i c, y.event i ≠ some (.mark c pt)) ∧
   ∀ x, E x → x.FaultsAtMost k → ∃ y, E y ∧ (∀ i l v, y.event i ≠ some (.fault l v)) ∧
     ∀ c es es', x.BeforeDetection Ev.untimed c p es → y.ThreadIs Ev.untimed c es' →
-      es.filter Ev.isSend <+: es'.filter Ev.isSend ∧ es.filter Ev.isRecv <+: es'.filter Ev.isRecv
+      es.filter (fun e => e.isSend || e.isRecv) <+: es'.filter (fun e => e.isSend || e.isRecv)
 
 end Gabbro.Core.Axiomatic

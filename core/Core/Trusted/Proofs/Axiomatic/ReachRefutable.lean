@@ -46,7 +46,11 @@ theorem faultsMasked_refutable : ¬ FaultsMasked (fun x => x = faultOnly) 1 none
   have hk : faultOnly.FaultsAtMost 1 := by
     refine ⟨[0], Nat.le_refl _, fun i l v hi => ?_⟩
     cases i with
-    | zero => exact List.mem_singleton_self _
+    | zero =>
+      change [Ev.fault 0 1][0]? = some _ at hi
+      rw [List.getElem?_cons_zero] at hi
+      cases hi
+      exact List.mem_singleton_self _
     | succ i =>
       change [Ev.fault 0 1][i + 1]? = some _ at hi
       rw [List.getElem?_cons_succ, List.getElem?_nil] at hi

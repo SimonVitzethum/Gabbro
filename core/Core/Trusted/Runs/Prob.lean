@@ -143,7 +143,8 @@ def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
     | some (.env (.recv _ m)) => if m.qid = q then some m.payload else none
     | _ => none
 
-/-- Context `c` has taken `n` steps and not ended. -/
+/-- Context `c` has taken `n` steps and not ended. The bounds on ending count the context's own steps; a context
+    that stops taking steps without ending (a deadlock) breaks the progress legs instead. -/
 def StepsWithoutEnd (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
   n ≤ actsCount c h ∧ (lastState u₀ h).ref.ended c = false
 

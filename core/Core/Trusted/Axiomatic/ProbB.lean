@@ -152,9 +152,11 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) 
 
 open Classical in
 /-- What an adversary of B may decide from at level `ℓ` of the event it adds to `x`, as A's `pickOf`: of an
-    event of the program only its context, and of a fresh allocation its address and kind; every event of the
-    outside, with the payload of an answer and the value an outside party writes hidden unless its label (for
-    a write, the label of its cell) flows to `ℓ`; never the program's data. -/
+    event of the program its context and its kind, of a fresh allocation its address and kind, of a transient
+    run its start and length, of a read the write it reads from (the scheduler's choice under weak memory),
+    and of a lock event the lock; every event of the outside, with the payload of an answer and the value an
+    outside party writes hidden unless its label (for a write, the label of its cell) flows to `ℓ`; never the
+    program's data, a duration or what an event left in the timing cells. -/
 noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .recv c m => if Flows m.label ℓ then .recv c m else .recv c { m with payload := 0 }
   | .crash => .crash
@@ -162,11 +164,15 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .access h e a d =>
     if decl.outside e.ctx = true then
       (if ∃ lb, x.CellLabel h lb ∧ Flows lb ℓ then .access h e a d else .access h { e with value := 0 } a d)
-    else .mark e.ctx 0
+    else .access ⟨0, 0, false, 0⟩ ⟨e.ctx, e.kind, 0, e.order, 0, e.rf, 0, 0, 0⟩ none 0
   | .alloc c base size gen owner label kind purpose dur ly =>
     if decl.outside c = true then .alloc c base size gen owner label kind purpose dur ly
     else .alloc c base 0 0 0 0 kind 0 0 (fun _ => none)
-  | e => if decl.outside e.ctx = true then e else .mark e.ctx 0
+  | .spec c pc n _ _ => .spec c pc n 0 0
+  | .lockAcquire c l rank => .lockAcquire c l rank
+  | .lockWait c l => .lockWait c l
+  | .lockRelease c l => .lockRelease c l
+  | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
 /-- The adversary decides at level `ℓ` from what the observer sees (`obs`): on chains it reaches with the
     same observation, the events it adds look the same at `ℓ`. -/

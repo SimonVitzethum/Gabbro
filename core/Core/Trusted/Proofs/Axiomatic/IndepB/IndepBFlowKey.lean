@@ -188,11 +188,8 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fu
 /-- The flow run violates no downward flow: its label exceeds the channel without release. -/
 theorem xFlow_viol : ¬ NoDownFlow xFlow := by
   intro h
-  have hd := h 0 0 ⟨0, 5, 42⟩ 3 false none rfl
-  rcases hd with h | h
-  · cases h
-  · have h5 : Flows 5 3 := h
-    exact absurd h5 (by decide)
+  have h5 : Flows 5 3 := h 0 0 ⟨0, 5, 42⟩ 3 false none rfl
+  exact absurd h5 (by decide)
 
 /-- No downward flow is independent: the flow run satisfies every other guarantee. -/
 theorem noDownFlow_independent_core :

@@ -324,9 +324,15 @@ structure Taint where
   dur : Nat → Nat
   /-- Whether each register holds the result of a release function. -/
   rel : Nat → GReg → Bool
+  /-- Whether each thread is inside a comparison in constant time (`ctBegin` up to `ctEnd`). -/
+  inCt : Nat → Bool
+  /-- Whether the flags of each thread were set by a `cmp` of two registers inside such a comparison. -/
+  ctCmp : Nat → Bool
 
 /-- No label anywhere. -/
-def Taint.zero : Taint := ⟨fun _ _ => 0, fun _ => 0, fun _ => 0, fun _ => [], fun _ => 0, fun _ => 0, fun _ _ => false⟩
+def Taint.zero : Taint :=
+  ⟨fun _ _ => 0, fun _ => 0, fun _ => 0, fun _ => [], fun _ => 0, fun _ => 0, fun _ _ => false, fun _ => false,
+    fun _ => false⟩
 
 /-- The label of the byte at `x` as thread `t` (number `k`) reads it: of memory, and of every store in its
     buffer that covers it. -/
@@ -350,7 +356,8 @@ def Taint.args (τ : Taint) (k : Nat) : Nat :=
     control of its thread, and a value loaded or stored at an address also the label of the address register
     (where a secret index points tells the secret); a register holds the result of a release function when
     the hardware's hash instruction wrote it, when the end of a comparison in constant time (`ctEnd`) sets it
-    from the flags without a branch (`setcc`: one bit, as A's `ctEq`), or when it copies such a register, and
+    from the flags without a branch (`setcc` on equality of a `cmp` of two registers inside the comparison:
+    one bit of equality, as A's `ctEq`), or when it copies such a register, and
     never by a mark alone; a hash carries the labels of its operands; a comparison or arithmetic gives the flags
     their label, `setcc` gives it to its register, and a conditional jump adds it to the control of the thread
     for the rest of the thread's life (S keeps no join points, so a thread that branched on a secret sends
@@ -369,9 +376,22 @@ def Taint.step (img : SImage) (τ : Taint) : SState × SEv → Taint
       let setR := fun (r : GReg) (l : Nat) => fun k' q => if k' = k ∧ q = r then l else τ.reg k' q
       let setF := fun (l : Nat) => fun k' => if k' = k then l else τ.flag k'
       let wr := fun (a l : Nat) => fun x => if a ≤ x ∧ x < a + 8 then l else τ.mem x
+      let ct : Bool := match img.ann rip with
+        | some .ctBegin => true
+        | some .ctEnd => false
+        | _ => τ.inCt k
       let rr : Bool := match img.ann rip, i with
-        | some .ctEnd, .setcc _ _ => true
+        | some .ctEnd, .setcc _ .e => τ.ctCmp k
         | _, _ => false
+      let cc : Bool := match i with
+        | .cmp _ _ => ct
+        | .alu .. => false
+        | .div _ => false
+        | .cmpxchg .. => false
+        | _ => τ.ctCmp k
+      let inCt' : Nat → Bool := fun k' => if k' = k then ct else τ.inCt k'
+      let ctCmp' : Nat → Bool := fun k' => if k' = k then cc else τ.ctCmp k'
+      let τ := { τ with inCt := inCt', ctCmp := ctCmp' }
       let setV := fun (r : GReg) (b : Bool) => fun k' q => if k' = k ∧ q = r then b else τ.rel k' q
       match i with
       | .movRI d _ => { τ with reg := setR d c, rel := setV d rr }

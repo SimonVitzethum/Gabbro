@@ -75,10 +75,29 @@ def effectsOfWord (w : List Char) : List Effect :=
     ("retires", [.require])] : List (String × List Effect)).foldl
     (fun acc p => if p.1.toList == w then p.2 else acc) []
 
-/-- The sites of a program text: every word after the header that names effects, in order, with the effects
-    it names. -/
+/-- The text without its comments and the contents of its string literals, read in mode `m` (`0` code, `1` a
+    line comment `//` up to its newline, `2` a string literal with its `\"` escapes, `k + 3` a block comment
+    `/* … */` nested `k + 1` deep): each becomes a space, so no word in a comment or a string is a site. -/
+def stripText : Nat → List Char → List Char
+  | _, [] => []
+  | 0, '/' :: '/' :: r => ' ' :: stripText 1 r
+  | 0, '/' :: '*' :: r => ' ' :: stripText 3 r
+  | 0, '"' :: r => ' ' :: stripText 2 r
+  | 0, c :: r => c :: stripText 0 r
+  | 1, '\n' :: r => '\n' :: stripText 0 r
+  | 1, _ :: r => stripText 1 r
+  | 2, '\\' :: _ :: r => stripText 2 r
+  | 2, '"' :: r => ' ' :: stripText 0 r
+  | 2, _ :: r => stripText 2 r
+  | n + 3, '*' :: '/' :: r => ' ' :: stripText (if n = 0 then 0 else n + 2) r
+  | n + 3, '/' :: '*' :: r => stripText (n + 4) r
+  | n + 3, '\n' :: r => '\n' :: stripText (n + 3) r
+  | n + 3, _ :: r => stripText (n + 3) r
+
+/-- The sites of a program text: every word after the header, outside comments and string literals, that
+    names effects, in order, with the effects it names. -/
 def sitesOf (text : String) : List (List Effect) :=
-  (((splitChars (· == '\n') text.toList).dropWhile headerLine).flatMap fun line =>
+  (((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine).flatMap fun line =>
     (splitChars (fun ch => !(ch.isAlphanum || ch == '_')) line).map effectsOfWord).filter fun es => !es.isEmpty
 
 /-- The state before step `k` of a trace from `u₀`. -/
@@ -87,13 +106,16 @@ def preState (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) : CSys :=
   | 0 => u₀
   | k + 1 => ((tr[k]?).map Prod.snd).getD u₀
 
-/-- The effects of a run follow the sites of the text: every site is mapped to an address, and on every run
+/-- The effects of a run follow the sites of the text: every site is mapped to an address and acted on in
+    some run (no site is dead code), and on every run
     from `u₀`, every step of a context that runs no device (`isDevice`), wherever its code lies, that has an
     effect comes from an address mapped to a site naming that effect, and every step at a mapped address has
     an effect its site names. -/
 def EffectsFaithful (step : CSys → Option CEv → CSys → Prop) (u₀ : CSys) (sites : List (List Effect))
     (siteOf : Nat → Option Nat) (isDevice : Ctx → Bool) : Prop :=
-  (∀ s, s < sites.length → ∃ pc, siteOf pc = some s) ∧
+  (∀ s, s < sites.length → (∃ pc, siteOf pc = some s) ∧
+    ∃ tr k c r v d cell w, Trace step u₀ tr ∧ (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) ∧
+      siteOf ((preState u₀ tr k).ctl c).pc = some s) ∧
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
     isDevice c = false →
     (∀ ef, r.bind Step.effect = some ef → ∃ s es, siteOf ((preState u₀ tr k).ctl c).pc = some s ∧

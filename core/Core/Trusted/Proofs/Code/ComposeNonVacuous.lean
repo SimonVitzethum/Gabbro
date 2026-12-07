@@ -31,10 +31,14 @@ theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] =
 theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat)
     (u₀ : Nat → CSys) : SystemKept codes decls hws n [] u₀ := by
   intro state label _ _
-  refine ⟨fun l hl => (nomatch hl), fun _ _ _ hex => ?_⟩
-  obtain ⟨t₀, g, hg, h⟩ := hex
-  obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
-  obtain ⟨_, _, _, _, _, _, x, hx, _⟩ := h t₀ (Nat.le_refl _) p hp
-  cases hx
+  refine ⟨fun l hl => (nomatch hl), fun _ _ _ hex => ?_, fun _ m _ g hg hwait => ?_⟩
+  · obtain ⟨t₀, g, hg, h⟩ := hex
+    obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
+    obtain ⟨_, _, hst⟩ := h p hp
+    obtain ⟨_, _, _, _, _, _, x, hx, _⟩ := hst t₀ (Nat.le_refl _)
+    cases hx
+  · obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
+    obtain ⟨_, _, _, _, _, _, _, x, hx, _⟩ := hwait p hp
+    cases hx
 
 end Gabbro.Core.Ref
