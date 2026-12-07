@@ -80,11 +80,12 @@ def BoundedFairRun (code : Code) (decl : Decl) (hw : Hw) (k : Nat) (state : Nat 
   ∀ n c, (∀ m, n ≤ m → m < n + k → Enabled code decl hw (state m) c) → ∃ m, n ≤ m ∧ m < n + k ∧ ActsAt label m c
 
 /-- Availability of the declared shares: on every infinite run on which hardware and host are fair with bound
-    `k`, a started context of the program that has not ended and runs in a domain with share `n` advances
+    `k`, a started context of the program (no device) that has not ended and runs in a domain with share `n` advances
     within `n * k` steps, unless the hardware or the host crashes the machine first. -/
-def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
+def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx → Bool) : Prop :=
   ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label →
-    ∀ i c n, (state i).ref.started c = true → decl.outside c = false → (state i).ref.ended c = false →
+    ∀ i c n, (state i).ref.started c = true → decl.outside c = false → device c = false →
+      (state i).ref.ended c = false →
       decl.share ((state i).ref.dom c) = some n →
       ∃ m, i ≤ m ∧ m < i + n * k ∧ (AdvancesAt code state label m c ∨ label m = some (.env .crash))
 

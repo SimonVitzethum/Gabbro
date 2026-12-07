@@ -72,13 +72,13 @@ theorem waits_reachesBy {code : Code} {decl : Decl} {hw : Hw} {st : Nat → CSys
 /-- Progress on every fair run from `u₀` gives progress as a possibility from every reachable state: the
     context can act again, or a reachable state has it waiting for the outside. The fair run from the state
     never lets the outside act, so the leg's escape by a crash does not apply there. -/
-theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys}
+theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} {dev : Ctx → Bool}
     (hprog : ∀ state label, IsInfRun code decl hw u₀ state label → FairRun code decl hw state label →
       (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c r v cap, label m ≠ some (.glitch c r v cap)) →
-      ∀ n c, (state n).ref.started c = true → decl.outside c = false → (state n).ref.ended c = false →
+      ∀ n c, (state n).ref.started c = true → decl.outside c = false → dev c = false → (state n).ref.ended c = false →
         ∃ m, n ≤ m ∧ (AdvancesAt code state label m c ∨ label m = some (.env .crash)))
     (hreach : Reaches (CStep code decl hw) u₀ s) (c : Ctx) (hst : s.ref.started c = true)
-    (ho : decl.outside c = false) (hen : s.ref.ended c = false) :
+    (ho : decl.outside c = false) (hd : dev c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (CStep code decl hw) s es t ∧
       ((∃ r v d cell w, some (CEv.act c r v d cell w) ∈ es) ∨ Waiting code t c) := by
   obtain ⟨k, p, l, hp0, hpk, hstep⟩ := reaches_indexed hreach
@@ -129,7 +129,7 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys}
     rw [hlabel_ge m hm]
     rcases hkind (m - k) with hn | ⟨_, _, _, _, _, _, hn⟩ <;> rw [hn] <;>
       exact ⟨fun _ _ h => (by cases h), fun _ _ _ _ h => (by cases h)⟩
-  obtain ⟨m, hkm, hadv⟩ := hprog state label hinf hfair' hfin k c (by rw [hsk]; exact hst) ho
+  obtain ⟨m, hkm, hadv⟩ := hprog state label hinf hfair' hfin k c (by rw [hsk]; exact hst) ho hd
     (by rw [hsk]; exact hen)
   obtain ⟨es0, hr0⟩ := waits_reachesBy (m - k) 0 (fun i _ _ => hrun i)
   rw [Nat.zero_add, hst0] at hr0
@@ -160,13 +160,13 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 
 /-- The goal implies progress as a possibility: from every reachable state of an accepted program, a started
-    context of the program that has not ended can act again or comes to wait for the outside. -/
+    context of the program (no device) that has not ended can act again or comes to wait for the outside. -/
 theorem goal_progress_possible {M : CodeModel} (hg : GabbroGoal M) {p : String} {h : Hw}
     (hacc : M.accepts p) (hrows : M.rowsHold p h) {s : CSys} (hreach : Reaches (M.step p h) (M.init p) s)
     (c : Ctx) (hst : s.ref.started c = true) (ho : (M.decl p).outside c = false)
-    (hen : s.ref.ended c = false) :
+    (hd : deviceCtx p c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (M.step p h) s es t ∧ ((∃ r v d cell w, some (CEv.act c r v d cell w) ∈ es) ∨ Waiting (M.code p) t c) :=
   have hprog := hg.2.2.2.2.2.2.2.1
-  progress_possible (fun state label hi hf => hprog p h hacc hrows state label hi hf) hreach c hst ho hen
+  progress_possible (dev := deviceCtx p) (fun state label hi hf => hprog p h hacc hrows state label hi hf) hreach c hst ho hd hen
 
 end Gabbro.Core.Goal

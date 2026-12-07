@@ -18,16 +18,16 @@ namespace Gabbro.Core.LibAB
 open Gabbro.Core.Ref
 
 /-- A network card as code; every context running it starts at its first instruction. -/
-def nicCode (qbase stride : Nat) : Code := Code.ofList (nicProgram qbase stride) fun _ => 0
+def nicCode (qbase stride size : Nat) : Code := Code.ofList (nicProgram qbase stride size) fun _ => 0
 
 /-- Every instruction of the program has the device's profile and uses only its first 3
     handle registers. -/
-theorem nicProgram_profile (qbase stride : Nat) :
-    (nicProgram qbase stride).all (fun i => Instr.keepsAuthority i && Instr.handlesWithin 3 i) = true := rfl
+theorem nicProgram_profile (qbase stride size : Nat) :
+    (nicProgram qbase stride size).all (fun i => Instr.keepsAuthority i && Instr.handlesWithin 3 i) = true := rfl
 
 /-- The profile holds of every instruction the code fetches. -/
-theorem nicCode_profile (qbase stride : Nat) {a : Nat} {i : Instr} (h : (nicCode qbase stride).instr a = some i) :
+theorem nicCode_profile (qbase stride size : Nat) {a : Nat} {i : Instr} (h : (nicCode qbase stride size).instr a = some i) :
     (Instr.keepsAuthority i && Instr.handlesWithin 3 i) = true :=
-  ofList_all (nicProgram_profile qbase stride) h
+  ofList_all (nicProgram_profile qbase stride size) h
 
 end Gabbro.Core.LibAB

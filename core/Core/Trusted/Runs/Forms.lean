@@ -99,7 +99,7 @@ def stripText : Nat → List Char → List Char
     literals, in order (a scoped form such as `lock` names two effects, each one site at its own address). -/
 def sitesOf (text : String) : List (List Effect) :=
   ((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine).flatMap fun line =>
-    (splitChars (fun ch => !(ch.isAlphanum || ch == '_')) line).flatMap fun w => (effectsOfWord w).map fun e => [e]
+    (splitChars (fun ch => !(ch.isAlphanum || ch == '_' || 127 < ch.toNat)) line).flatMap fun w => (effectsOfWord w).map fun e => [e]
 
 /-- The state before step `k` of a trace from `u₀`. -/
 def preState (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) : CSys :=
