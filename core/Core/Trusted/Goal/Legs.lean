@@ -126,10 +126,11 @@ def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOf
 
 open Classical in
 /-- The rows of the catalogue program `p` selects, read from its text; a program whose code computes a keyed
-    hash selects the speculation barrier and speculation that follows the code too (rows 10 and 12), since only
-    there no transient run reaches a `mac` and shows its result, an oracle under the key. -/
+    hash selects the speculation barrier, speculation that follows the code and immunity to buffer sampling too
+    (rows 10, 12 and 15), since only there no transient run reaches a `mac` and shows its result, an oracle under
+    the key, and no co-resident party samples a key from the buffers of the core. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
-  rowsOfText p ++ if ∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu) then [10, 12] else []
+  rowsOfText p ++ if ∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu) then [10, 12, 15] else []
 
 /-- The selected rows of the one catalogue hold of the hardware choice `h`. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=

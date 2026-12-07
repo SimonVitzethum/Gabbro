@@ -75,9 +75,10 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.evict w)
         ⟨s.threads, s.mem, fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ os.persistent x = true then s.mem x
           else s.durable x, s.stale, s.starts⟩
-  | crash {s : SState} {r : GReg → Nat} {f : Flags} :
+  | crash {s : SState} :
       hw.crashes = true → SStep code os hw s .crash
-        ⟨fun j => if j = 0 then some (Thread.start r f) else none, fun x => if os.persistent x then s.durable x else 0,
+        ⟨fun j => if j = 0 then some (Thread.start (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1)))
+          else none, fun x => if os.persistent x then s.durable x else 0,
           s.durable, s.stale, s.starts + 1⟩
   | fault {s : SState} {a v : Nat} :
       hw.faults = true → SStep code os hw s (.fault a v)
@@ -89,7 +90,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | spec {s : SState} {k : Nat} {t : Thread} {ps : List Nat} {obs : List (Nat × Nat × Nat)} :
       s.threads k = some t → t.done = false →
       Transient code hw (fun v => (∃ e ∈ s.stale, e.2.1 = v ∧
-          ((e.1 = some k ∧ (e.2.2 = true → hw.specBarrier = false)) ∨ hw.sampling = true)) ∨
+          (e.1 = some k → e.2.2 = true → hw.specBarrier = false)) ∨
         (∃ j u p, s.threads j = some u ∧ (j = k ∨ hw.sampling = true) ∧ p ∈ u.buf ∧
           read64 (p.apply fun _ => 0) p.addr = v) ∨
         (hw.sampling = true ∧ ((∃ j u r, s.threads j = some u ∧ u.reg r = v) ∨ ∃ a st, hw.keyOf a st = v)))

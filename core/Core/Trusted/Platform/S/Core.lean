@@ -276,8 +276,8 @@ structure Os where
       other byte of a new start reads zero, as a reboot loses volatile memory. -/
   persistent : Nat → Bool
   /-- The registers and flags the first thread starts with (a real loader leaves a stack pointer and more;
-      nothing fixes them, so a program may not rely on any value). After a crash the environment chooses them
-      anew. -/
+      nothing fixes them, so a program may not rely on any value); after the crashes, those of each new start
+      (`restartRegs`), which the operating system, not a run, fixes. -/
   startRegs : GReg → Nat
   startFlags : Flags
   /-- The registers other than the stack pointer and the flags a thread a call starts begins with, chosen from
@@ -288,6 +288,9 @@ structure Os where
   /-- The thread the call forces out, if any (a hypervisor's forced guest exit): it ends between two of its
       instructions; its buffered stores still drain. -/
   stops : Nat → List Nat → Option Nat := fun _ _ => none
+  /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
+  restartRegs : Nat → GReg → Nat := fun _ _ => 0
+  restartFlags : Nat → Flags := fun _ => ⟨false, false, false⟩
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
@@ -396,7 +399,8 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Nat → Pr
       Transient code hw samp start t m ((t.rip + 1) :: ps) rest
   | branch {t : Thread} {m : Bytes} {cc : Cond} {k target : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.jcc cc k) → (target = k ∨ target = t.rip + 1) →
-      Transient code hw samp start { t with rip := target } m ps rest → Transient code hw samp start t m (target :: ps) rest
+      Transient code hw samp start { t with rip := target } m ps rest →
+      Transient code hw samp start t m (target :: ps) ((4, t.rip, if cc.holds t.flags then 1 else 0) :: rest)
   | bypass {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {ps : List Nat} {rest : List (Nat × Nat × Nat)} (nb : Nat) :
       code t.rip = some (.load d o) →
       Transient code hw samp start (t.set d (read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o))).next m ps rest →
@@ -434,7 +438,7 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Nat → Pr
       the core may still hold (`samp`), as a stale quotient is forwarded. -/
   | divFault {t : Thread} {m : Bytes} {r : GReg} {ps : List Nat} {rest : List (Nat × Nat × Nat)} (q v : Nat) :
       code t.rip = some (.div r) → ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) →
-      samp q → samp v → Transient code hw samp start ((t.set .rax q).set .rdx v).next m ps rest →
+      (q = 0 ∨ samp q) → (v = 0 ∨ samp v) → Transient code hw samp start ((t.set .rax q).set .rdx v).next m ps rest →
       Transient code hw samp start t m ps ((SInstr.div r).micro t m ++ rest)
 
 end Gabbro.Core.S

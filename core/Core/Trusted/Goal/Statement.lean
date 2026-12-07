@@ -48,6 +48,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h ℓ x, M.accepts p ∧ M.rowsHold p h ∧ M.execsB p h x ∧ ¬ x.SecretsZero (M.decl p).outside ℓ ∧
     ∃ c ch q v t, (Obs.sent c ch q v, t) ∈ x.lowOutputs (M.decl p).outside h.confined (M.decl p).clearance
       (M.decl p).release (M.decl p).level h.isolated ℓ) ∧
+  (∃ p os hw ℓ tr, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
+    (∃ y ∈ S.inputs (M.simage p) false ℓ tr, y.2.1 ≠ 0) ∧
+    ∃ ch q v b t, S.SObs.out ch q v b t ∈ S.observe (M.simage p) hw ℓ tr) ∧
   (∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ h.faults = true) ∧
   (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
@@ -122,7 +125,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
     ¬ (sRunList tr (M.simage p)).getD j True) ∧
   (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false, fun _ => 0,
-      ⟨false, false, false⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false⟩, fun _ _ => none⟩
+      ⟨false, false, false⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false⟩, fun _ _ => none,
+      fun _ _ => 0, fun _ => ⟨false, false, false⟩⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false⟩,
         fun _ _ _ => ⟨false, false, false⟩, fun _ => 0, fun _ => 0, false, false,
         fun _ _ _ _ => (0, 0, ⟨false, false, false⟩), false, false⟩).length →

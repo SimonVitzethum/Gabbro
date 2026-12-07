@@ -86,6 +86,7 @@ def beforeHwS (h : List SChoice) : List SChoice :=
   h.takeWhile fun ch => match ch.1 with
     | some .crash => false
     | some (.fault ..) => false
+    | some (.glitch ..) => false
     | _ => true
 
 /-- What the adversary at `ℓ` sees of a step: which thread acts (an instruction and a system call that is no

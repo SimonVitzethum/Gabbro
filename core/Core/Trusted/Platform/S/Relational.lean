@@ -100,6 +100,8 @@ inductive SObs where
   | valOp (a b time : Nat)
   | branch (rip : Nat) (taken : Bool) (time : Nat)
   | divOp (a b time : Nat)
+  /-- A system call was made (entering the kernel is measurable). -/
+  | call (n time : Nat)
   deriving DecidableEq
 
 /-- The observation of a record of `SInstr.micro`. -/
@@ -112,7 +114,7 @@ def SObs.ofMicro (time : Nat) : Nat × Nat × Nat → SObs
 
 /-- Whether an observation is one of the microarchitecture (a timing channel), seen only with time. -/
 def SObs.micro : SObs → Bool
-  | .touch .. | .branch .. | .divOp .. | .aluOp .. | .valOp .. => true
+  | .touch .. | .branch .. | .divOp .. | .aluOp .. | .valOp .. | .call .. => true
   | _ => false
 
 /-- An observation without its time. -/
@@ -127,6 +129,7 @@ def SObs.untimed : SObs → SObs
   | .valOp a b _ => .valOp a b 0
   | .branch r b _ => .branch r b 0
   | .divOp a b _ => .divOp a b 0
+  | .call n _ => .call n 0
 
 /-- What the observer at `ℓ` sees, each with its time (the number of thread steps before it): the outputs on
     channels within `ℓ` (channel, question, payload and the memory sent with it; of a declared release the
@@ -140,7 +143,9 @@ def SObs.untimed : SObs → SObs
     writes of cells the observer can read); and of every thread, whatever its domain, the addresses its instructions and its
     transient runs touch, the direction of its conditional jumps and the operands of its divisions, of its
     arithmetic and of its comparisons (the cache, the branch predictor and the execution units are shared, as
-    A's timing cells are unless partitioned). -/
+    A's timing cells are unless partitioned), every system call it makes with the bytes the call reads, fills
+    and stores (entering the kernel and its copies are measurable), and every byte a party within `ℓ` reads
+    from memory. -/
 def observations (ℓ : Nat) (tr : STrace) : List SObs :=
   (List.range tr.length).flatMap fun i =>
     let time := ((List.range i).filter fun m => (tr.thread m).isSome).length
@@ -193,20 +198,41 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
         | _, _ => []
       | some (_, SEv.flush _ a) => [.touch a time]
       | some (_, SEv.spec _ _ obs) => obs.map (SObs.ofMicro time)
+      | some (_, SEv.call _ n args _ ps) =>
+        .call n time ::
+          ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
+          ((img.io.fills n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
+          ps.map fun p => .touch p.addr time
       | _ => []
-    seen ++ stored ++ osStored ++ given ++ drained ++ micro
+    let outRead : List SObs := match tr[i]? with
+      | some (s, SEv.outsideRead party a) => if partyWithin img ℓ party then [.load party a (s.mem a) time] else []
+      | _ => []
+    seen ++ stored ++ osStored ++ given ++ drained ++ micro ++ outRead
 
 /-- What the observer at `ℓ` sees on the hardware `hw`: the operands of arithmetic and comparisons and the words
-    memory accesses move only where the hardware's time depends on them (`SHw.doit` false). -/
+    memory accesses move only where the hardware's time depends on them (`SHw.doit` false) or where a
+    co-resident party samples the buffers of the core (`SHw.sampling`): there it reads the values directly. -/
 def observe (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
-  (observations img ℓ tr).filter fun o => !(hw.doit && match o with | .aluOp .. | .valOp .. => true | _ => false)
+  (observations img ℓ tr).filter fun o =>
+    !(hw.doit && !hw.sampling && match o with | .aluOp .. | .valOp .. => true | _ => false)
 
-/-- The answers the host gives to calls that bring no input, in order: what the host chooses (an address it maps,
-    a count it returns, what it stores), which a run that stands for another must not choose anew. -/
-def hostAnswers (tr : STrace) : List (Nat × List Pending) :=
+/-- The answers the host gives to calls that bring no input, in order, each with what the host may answer
+    from: the call, its arguments and the bytes it reads. -/
+def hostAnswers (tr : STrace) : List ((Nat × List Nat × List Nat) × Nat × List Pending) :=
   tr.filterMap fun p => match p.2 with
-    | .call _ n args r ps => if (img.io.input n args).isNone then some (r, ps) else none
+    | .call k n args r ps => if (img.io.input n args).isNone then
+        some ((n, args, match img.io.reads n args, p.1.threads k with
+          | some (a, len), some t => (List.range len).map fun o => t.view p.1.mem (a + o)
+          | _, _ => []), r, ps) else none
     | _ => none
+
+/-- A run that stands for another takes the host's free choices as they were: where the two runs make the same
+    call with the same arguments reading the same bytes, at the same place among the calls that bring no input,
+    the host answers it the same (an address it maps, a count it returns, what it stores). A call that differs
+    may be answered differently, as the host may answer from what it reads. -/
+def SameHostChoices (tr tr' : STrace) : Prop :=
+  ∀ (i : Nat) (a b : (Nat × List Nat × List Nat) × Nat × List Pending), (hostAnswers img tr')[i]? = some a →
+    (hostAnswers img tr)[i]? = some b → a.1 = b.1 → a.2 = b.2
 
 /-- Noninterference on S at `ℓ`: every run has a run with the same answers within `ℓ`, every other answer
     zero (with the bytes stored with it), the same writes of parties within `ℓ`, crashes, faults and glitches (at the same steps with time),
@@ -214,9 +240,9 @@ def hostAnswers (tr : STrace) : List (Nat × List Pending) :=
     same thread takes each step), so no other thread pads the time a secret path took, and the same touched
     addresses, jump directions and operands the hardware's time depends on; without, those are left out. So what the observer
     sees of a run it sees of a run without secrets. The host answers every call that brings no input as it did
-    (`hostAnswers`), so its free choices cannot absorb a secret. -/
+    where the call is the same (`SameHostChoices`), so its free choices cannot absorb a secret. -/
 def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
-  ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ hostAnswers img tr' = hostAnswers img tr ∧
+  ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ SameHostChoices img tr tr' ∧
     (∀ p ∈ inputs img false ℓ tr', p.2.1 = 0 ∧
     ∀ w ∈ p.2.2, ∀ b ∈ w.bytes, b = 0) ∧
     inputs img true ℓ tr' = inputs img true ℓ tr ∧ (∀ p ∈ envIn img false ℓ tr', p.2.written = 0) ∧
