@@ -144,7 +144,11 @@ def OnPages (base size l : Nat) : Prop :=
     it only by a mispredicted conditional branch or straight on past a jump, on processors without phantom
     speculation, branch-type confusion or SRSO); kind 14 is a timing flush (`flushTiming` leaves the timing
     cell in one state, whatever it held and whatever the instruction shows, and takes one duration: a flush of
-    every cache, predictor and buffer of the core padded to its worst case); kind 15 is hardware whose core buffers cannot be sampled
+    every cache, predictor, TLB and buffer of the core padded to its worst case). It holds only of hardware whose
+    timing cells are state of one core: every state shared between cores (the last-level cache, DRAM row
+    buffers, frequency scaling) is partitioned between the domains or held still (row `partitioned`, cache
+    colouring, fixed frequency), since no flush of a core resets it; RISC-V, without a standard flush, has no
+    such row; kind 15 is hardware whose core buffers cannot be sampled
     transiently (immune to MDS). -/
 def catalogue (i : Nat) : Row :=
   match i % 16 with
