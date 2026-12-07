@@ -11,7 +11,7 @@ public import Mathlib.Data.Nat.Basic
   thread's buffer is empty. Instruction addresses are positions in the code; encoding the instructions into
   bytes is the assembler's part. S knows no devices and no capabilities. A thread may run ahead transiently
   (`Transient`): past a conditional jump the way the predictor says, to any address it predicts, past its own
-  buffered stores, until a system call, an `lfence` where the hardware makes it a barrier, or any point; what
+  buffered stores and past a system call, until an `lfence` where the hardware makes it a barrier, or any point; what
   its instructions touch and compute then stays measurable although the run is undone. A party outside the program may write any byte at any time (which
   bytes a confined party may write is the host contract's: the regions given to it, `OutsideKeeps`).
 
@@ -293,7 +293,8 @@ structure Os where
   spawnFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags
   /-- The thread the call forces out, if any (a hypervisor's forced guest exit): it ends between two of its
       instructions, and the exit drains its store buffer into memory (an exit serialises the processor it runs
-      on). -/
+      on), before the call returns: the host contract makes the stop synchronous (a host whose stop only signals
+      the thread keeps no contract with a stop call). -/
   stops : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
   restartRegs : Nat → GReg → Nat := fun _ _ => 0

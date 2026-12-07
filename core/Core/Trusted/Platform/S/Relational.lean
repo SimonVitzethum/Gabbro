@@ -27,6 +27,7 @@ def SEv.thread : SEv → Option Nat
   | .exec k _ => some k
   | .call k .. => some k
   | .flush k _ => some k
+  | .trap k => some k
   | _ => none
 
 /-- The runs of an image from its start under `os` and `hw`, along which the operating system maps fresh
@@ -208,14 +209,17 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | some (_, SEv.flush _ a) => [.touch a time]
       | some (_, SEv.spec _ _ obs) => obs.map (SObs.ofMicro time)
       | some (_, SEv.sampled _ v) => [.valOp 0 v time]
-      | some (_, SEv.call _ n args _ ps) =>
+      | some (s, SEv.call _ n args _ ps) =>
         .call n time ::
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
+          ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .valOp (r.1 + o) (s.mem (r.1 + o)) time) ++
           ((img.io.fills n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
           ps.map fun p => .touch p.addr time
       | _ => []
     let outRead : List SObs := match tr[i]? with
-      | some (s, SEv.outsideRead party a) => if partyWithin img ℓ party then [.load party a (s.mem a) time] else []
+      | some (s, SEv.outsideRead party a) =>
+        .touch a time :: if partyWithin img ℓ party then [.load party a (s.mem a) time] else []
+      | some (_, SEv.outside _ a _) => [.touch a time]
       | _ => []
     seen ++ stored ++ osStored ++ given ++ drained ++ micro ++ outRead
 

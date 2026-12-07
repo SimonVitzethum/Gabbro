@@ -139,9 +139,12 @@ def OnPages (base size l : Nat) : Prop :=
     against row hammering): memory holds what was written; kind 4 bounds the duration of every instruction by
     `arg` (a worst-case execution time; a bound of zero would describe only hardware whose instructions take no
     time, which no processor is, so it holds of no hardware); kind 5 is timing independent of values (data-independent timing
-    with store bypass and value-following prefetch switched off): durations and the timing
+    with store bypass, predictive store forwarding and value-following prefetch switched off, at a frequency
+    that does not follow the data: a fixed clock, so no power-dependent frequency scaling shows a Hamming
+    weight): durations and the timing
     state depend on instruction and memory addresses and branch outcomes only, never on the values of
-    registers, except for division and remainder, which no processor's mode makes data-independent; kind 6 makes
+    registers, except for division and remainder, which no processor's mode makes data-independent; where the
+    core samples its buffers the timing state may still show values; kind 6 makes
     every constant-time comparison take exactly `arg`, never zero; kind 7 is reliable registers and execution units under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10

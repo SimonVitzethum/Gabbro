@@ -69,6 +69,7 @@ def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat 
           else none
       | none => none
     | some (_, SEv.crash) => some (0, false, 1, 0, 0, [])
+    | some (_, SEv.trap _) => some (0, false, 3, 0, 0, [])
     | _ => none
 
 /-- The first step at which context `c` marks the point `p` after a fault came, if any. -/

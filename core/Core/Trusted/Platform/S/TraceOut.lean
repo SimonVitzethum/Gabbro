@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.S.Trace
+public import Core.Trusted.Platform.S.Taint
 
 /-
   What an output system call of S sends, and the labels of what it sends besides its payload and in all.
