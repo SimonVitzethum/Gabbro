@@ -37,6 +37,19 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
         else s.threads j
       | none => s.threads j, s.mem, s.durable, s.stale, s.starts⟩
 
+/-- The word a transient load of thread `k` takes from a source, if the core may forward one from there: a
+    stale entry (unless it is the thread's own and a barrier fence of it came since, where the hardware makes
+    `lfence` a barrier), a store in the thread's own buffer or, where the core samples its buffers, in any
+    thread's, a register of any thread or a key where the core samples those, or zero. -/
+def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) : Src → Option Nat
+  | .stale i => (s.stale[i]?).bind fun e =>
+      if e.1 = some k ∧ e.2.2 = true ∧ hw.specBarrier = true then none else some e.2.1
+  | .buf j p => if j = k ∨ hw.sampling = true then
+      ((s.threads j).bind fun u => u.buf[p]?).map fun q => read64 (q.apply fun _ => 0) q.addr else none
+  | .reg j r => if hw.sampling = true then (s.threads j).map fun u => u.reg r else none
+  | .key a st => if hw.sampling = true then some (hw.keyOf a st) else none
+  | .zero => some 0
+
 /-- One step of S with the code `code`, the operating system `os` and the hardware `hw`: a thread executes an
     instruction, the oldest buffered store of a thread reaches memory, a thread makes a system call, which the
     operating system answers within its contract, a thread flushes a line to durable memory, or the cache writes
@@ -89,15 +102,9 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | glitch {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
       hw.cpuFaults = true → s.threads k = some t →
       SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable, s.stale, s.starts⟩
-  | spec {s : SState} {k : Nat} {t : Thread} {ps : List Nat} {obs : List (Nat × Nat × Nat)} :
-      s.threads k = some t → t.done = false →
-      Transient code hw (fun v => (∃ e ∈ s.stale, e.2.1 = v ∧
-          (e.1 = some k → e.2.2 = true → hw.specBarrier = false)) ∨
-        (∃ j u p, s.threads j = some u ∧ (j = k ∨ hw.sampling = true) ∧ p ∈ u.buf ∧
-          read64 (p.apply fun _ => 0) p.addr = v) ∨
-        (hw.sampling = true ∧ ((∃ j u r, s.threads j = some u ∧ u.reg r = v) ∨ ∃ a st, hw.keyOf a st = v)))
-        s.starts t s.mem ps obs →
-      SStep code os hw s (.spec k ps obs) s
+  | spec {s : SState} {k : Nat} {t : Thread} {sc : List SpecStep} {obs : List (Nat × Nat × Nat)} :
+      s.threads k = some t → t.done = false → Transient code hw (s.sampleOf hw k) s.starts t s.mem sc obs →
+      SStep code os hw s (.spec k sc obs) s
   | outside {s : SState} {party a v : Nat} :
       SStep code os hw s (.outside party a v) ⟨s.threads, setByte s.mem a v, s.durable,
         (none, read64 s.mem (a / 8 * 8), false) :: s.stale, s.starts⟩

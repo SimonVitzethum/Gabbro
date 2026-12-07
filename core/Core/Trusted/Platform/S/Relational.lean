@@ -56,7 +56,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.crash) => if low then some (i, .crash) else none
     | some (_, SEv.fault a v) => if low then some (i, .fault a v) else none
     | some (_, SEv.glitch k r v) => if low then some (i, .glitch k r v) else none
-    | some (_, SEv.spec k ps _) => if low then some (i, .spec k ps []) else none
+    | some (_, SEv.spec k sc _) => if low then some (i, .spec k sc []) else none
     | _ => none
 
 /-- The value an environment step writes (zero for every other step). -/

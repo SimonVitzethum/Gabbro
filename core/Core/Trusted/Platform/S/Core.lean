@@ -299,10 +299,39 @@ structure Os where
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
 
+/-- Where a transient load takes a word the core may still hold: the stale entry `i` (a value memory held
+    before an update), the buffered store `p` of thread `j`, the register `r` of thread `j`, the key of the
+    address `a` in start `st`, or zero. -/
+inductive Src where
+  | stale (i : Nat)
+  | buf (j p : Nat)
+  | reg (j : Nat) (r : GReg)
+  | key (a st : Nat)
+  | zero
+
+/-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
+    instruction, redirect to an address, go straight on past a jump, take a conditional jump to a target,
+    let a load bypass all but the oldest `nb` buffered stores, run past `mfence`, let a load sample a word from
+    a source, run a locked instruction or `clflush`, or go on past a faulting division with a quotient and a
+    remainder from sources. The run ends where its script ends. -/
+inductive SpecStep where
+  | exec
+  | redirect (target : Nat)
+  | sls
+  | branch (target : Nat)
+  | bypass (nb : Nat)
+  | skip
+  | sample (src : Src)
+  | xchg
+  | cmpxchg
+  | clflush
+  | divFault (q v : Src)
+
 /-- What a step of S shows: thread `k` executed the instruction at `rip`, a buffered store of thread `k`
     reached memory, thread `k` made a system call with its number, arguments, result and stores, thread `k`
     flushed the line of an address, a cache line was written back to durable memory by itself, the machine
-    crashed, a fault set a byte, a fault of the processor set a register of a thread, a transient run, a party
+    crashed, a fault set a byte, a fault of the processor set a register of a thread, a transient run with its
+    script of choices and what it showed, a party
     outside the program wrote a byte, or a party outside the program read a byte (a device reading by DMA, the
     host reading a mapped page). -/
 inductive SEv where
@@ -314,7 +343,7 @@ inductive SEv where
   | crash
   | fault (addr v : Nat)
   | glitch (k : Nat) (r : GReg) (v : Nat)
-  | spec (k : Nat) (preds : List Nat) (obs : List (Nat × Nat × Nat))
+  | spec (k : Nat) (script : List SpecStep) (obs : List (Nat × Nat × Nat))
   | outside (party a v : Nat)
   | outsideRead (party a : Nat)
 
@@ -376,55 +405,61 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .mac _ _ a => [(2, 0, t.reg a)]
   | _ => []
 
-/-- A transient run of thread `t` over memory `m` along the predictions `ps`, showing the records `obs`: on a
-    private copy of its registers, buffer and memory, the thread executes instructions it later undoes. Where
-    the predictor speaks (the environment trains it, so `ps` is the environment's), a conditional jump goes the
-    predicted way and any instruction may be taken for a jump to the predicted address (straight-line
-    speculation, branch-type confusion); elsewhere a jump resolves with the real flags. A load may read memory
-    past the thread's own newer buffered stores (a bypassed store; older ones may still forward to it) or take any
-    word the core still holds (`samp`: a value memory held before an update, unless a barrier fence of its
-    writer came since, or a store in any thread's buffer), `mfence` does not stop it, `lfence` only where
-    the hardware makes it a barrier, a locked instruction, `clflush` and a faulting division do not stop it, and it
-    ends at any point, before a system call, at a keyed hash where the hardware has a speculation barrier and
-    speculation follows the code, or at an instruction that cannot run. A run uses the keys of the start it is in (`start`). -/
-inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Nat → Prop) (start : Nat) :
-    Thread → Bytes → List Nat → List (Nat × Nat × Nat) → Prop where
+/-- A transient run of thread `t` over memory `m` along the script `sc` of the hardware's choices, showing the
+    records `obs`: on a private copy of its registers, buffer and memory, the thread executes instructions it
+    later undoes. Where the predictor speaks (the environment trains it, so the script is the environment's), a
+    conditional jump goes the predicted way and any instruction may be taken for a jump to the predicted address
+    (straight-line speculation, branch-type confusion); elsewhere a jump resolves with the real flags. A load may
+    read memory past the thread's own newer buffered stores (a bypassed store; older ones may still forward to
+    it) or take a word the core still holds from a source the script names (`samp` gives its value, if the source
+    holds one the core may forward: a value memory held before an update, unless a barrier fence of its writer
+    came since, or a store in any thread's buffer), `mfence` does not stop it, `lfence` only where the hardware
+    makes it a barrier, a locked instruction, `clflush` and a faulting division do not stop it, and it ends at any
+    point, before a system call, at a keyed hash where the hardware has a speculation barrier and speculation
+    follows the code, or at an instruction that cannot run. A run uses the keys of the start it is in
+    (`start`). The script holds every choice of the run and no value: the values follow from the state. -/
+inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Src → Option Nat) (start : Nat) :
+    Thread → Bytes → List SpecStep → List (Nat × Nat × Nat) → Prop where
   | stop (t : Thread) (m : Bytes) : Transient code hw samp start t m [] []
-  | exec {t t' : Thread} {m m' : Bytes} {i : SInstr} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
+  | exec {t t' : Thread} {m m' : Bytes} {i : SInstr} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some i → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → (∀ d k a, i = .mac d k a → hw.specBarrier = false ∨ hw.specFollowsCode = false) →
       Exec hw start m t i t' m' →
-      Transient code hw samp start t' m' ps rest → Transient code hw samp start t m ps (i.micro t m ++ rest)
-  | redirect {t : Thread} {m : Bytes} {target : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
+      Transient code hw samp start t' m' sc rest → Transient code hw samp start t m (.exec :: sc) (i.micro t m ++ rest)
+  | redirect {t : Thread} {m : Bytes} {target : Nat} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       hw.specFollowsCode = false →
-      Transient code hw samp start { t with rip := target } m ps rest → Transient code hw samp start t m (target :: ps) rest
+      Transient code hw samp start { t with rip := target } m sc rest →
+      Transient code hw samp start t m (.redirect target :: sc) rest
   /-- Straight-line speculation: past a jump the run may go straight on, whatever the hardware's rows. -/
-  | sls {t : Thread} {m : Bytes} {k : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some (.jmp k) → Transient code hw samp start t.next m ps rest →
-      Transient code hw samp start t m ((t.rip + 1) :: ps) rest
-  | branch {t : Thread} {m : Bytes} {cc : Cond} {k target : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
+  | sls {t : Thread} {m : Bytes} {k : Nat} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
+      code t.rip = some (.jmp k) → Transient code hw samp start t.next m sc rest →
+      Transient code hw samp start t m (.sls :: sc) rest
+  | branch {t : Thread} {m : Bytes} {cc : Cond} {k target : Nat} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.jcc cc k) → (target = k ∨ target = t.rip + 1) →
-      Transient code hw samp start { t with rip := target } m ps rest →
-      Transient code hw samp start t m (target :: ps) ((4, t.rip, if cc.holds t.flags then 1 else 0) :: rest)
-  | bypass {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {ps : List Nat} {rest : List (Nat × Nat × Nat)} (nb : Nat) :
+      Transient code hw samp start { t with rip := target } m sc rest →
+      Transient code hw samp start t m (.branch target :: sc) ((4, t.rip, if cc.holds t.flags then 1 else 0) :: rest)
+  | bypass {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (nb : Nat) :
       code t.rip = some (.load d o) →
-      Transient code hw samp start (t.set d (read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o))).next m ps rest →
-      Transient code hw samp start t m ps ((0, t.addr o, 0) ::
+      Transient code hw samp start (t.set d (read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o))).next m sc rest →
+      Transient code hw samp start t m (.bypass nb :: sc) ((0, t.addr o, 0) ::
         (3, read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o), 0) :: rest)
-  | skip {t : Thread} {m : Bytes} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some .mfence → Transient code hw samp start t.next m ps rest → Transient code hw samp start t m ps rest
-  /-- A load takes a word the core may still hold (`samp`): a value memory held before an update, or a store in the
-      buffer of any thread, forwarded to another address or sampled from the buffers of the core. -/
-  | sample {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {ps : List Nat} {rest : List (Nat × Nat × Nat)} (v : Nat) :
-      code t.rip = some (.load d o) → samp v → Transient code hw samp start (t.set d (word v)).next m ps rest →
-      Transient code hw samp start t m ps ((0, t.addr o, 0) :: (3, v, 0) :: rest)
+  | skip {t : Thread} {m : Bytes} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
+      code t.rip = some .mfence → Transient code hw samp start t.next m sc rest →
+      Transient code hw samp start t m (.skip :: sc) rest
+  /-- A load takes a word the core may still hold, from the source the script names: a value memory held
+      before an update, or a store in the buffer of any thread, forwarded to another address or sampled from the
+      buffers of the core. -/
+  | sample {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (src : Src)
+      (v : Nat) :
+      code t.rip = some (.load d o) → samp src = some v → Transient code hw samp start (t.set d (word v)).next m sc rest →
+      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, 0) :: rest)
   /-- A locked instruction runs transiently on the thread's view of memory whatever its buffer holds: `lock` is
       no speculation barrier. -/
-  | xchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
+  | xchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.xchg o r) →
       Transient code hw samp start (t.set r (read64 (t.view m) (t.addr o))).next (write64 (t.view m) (t.addr o) (t.reg r))
-        ps rest →
-      Transient code hw samp start t m ps ((SInstr.xchg o r).micro t m ++ rest)
-  | cmpxchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
+        sc rest →
+      Transient code hw samp start t m (.xchg :: sc) ((SInstr.xchg o r).micro t m ++ rest)
+  | cmpxchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.cmpxchg o r) →
       Transient code hw samp start
         (if word (read64 (t.view m) (t.addr o)) = word (t.reg .rax) then
@@ -432,17 +467,18 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Nat → Pr
         else { (t.set .rax (read64 (t.view m) (t.addr o))).next with
           flags := cmpFlags (t.reg .rax) (read64 (t.view m) (t.addr o)) })
         (if word (read64 (t.view m) (t.addr o)) = word (t.reg .rax) then write64 (t.view m) (t.addr o) (t.reg r)
-          else t.view m) ps rest →
-      Transient code hw samp start t m ps ((SInstr.cmpxchg o r).micro t m ++ rest)
+          else t.view m) sc rest →
+      Transient code hw samp start t m (.cmpxchg :: sc) ((SInstr.cmpxchg o r).micro t m ++ rest)
   /-- `clflush` is no speculation barrier: it touches its line and the run goes on. -/
-  | clflush {t : Thread} {m : Bytes} {o : Mem} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some (.clflush o) → Transient code hw samp start t.next m ps rest →
-      Transient code hw samp start t m ps ((0, t.addr o, 0) :: rest)
-  /-- A division that faults (by zero, or a quotient too wide) goes on transiently with any quotient and remainder
-      the core may still hold (`samp`), as a stale quotient is forwarded. -/
-  | divFault {t : Thread} {m : Bytes} {r : GReg} {ps : List Nat} {rest : List (Nat × Nat × Nat)} (q v : Nat) :
+  | clflush {t : Thread} {m : Bytes} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
+      code t.rip = some (.clflush o) → Transient code hw samp start t.next m sc rest →
+      Transient code hw samp start t m (.clflush :: sc) ((0, t.addr o, 0) :: rest)
+  /-- A division that faults (by zero, or a quotient too wide) goes on transiently with a quotient and a remainder
+      from the sources the script names (a stale quotient is forwarded, or zero). -/
+  | divFault {t : Thread} {m : Bytes} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (qs vs : Src)
+      (q v : Nat) :
       code t.rip = some (.div r) → ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) →
-      (q = 0 ∨ samp q) → (v = 0 ∨ samp v) → Transient code hw samp start ((t.set .rax q).set .rdx v).next m ps rest →
-      Transient code hw samp start t m ps ((SInstr.div r).micro t m ++ rest)
+      samp qs = some q → samp vs = some v → Transient code hw samp start ((t.set .rax q).set .rdx v).next m sc rest →
+      Transient code hw samp start t m (.divFault qs vs :: sc) ((SInstr.div r).micro t m ++ rest)
 
 end Gabbro.Core.S

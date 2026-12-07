@@ -89,23 +89,23 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     | some (.glitch ..) => false
     | _ => true
 
-/-- What the adversary at `ℓ` sees of a step: which thread acts (an instruction and a system call that is no
-    input look alike, so an adversary can let a thread on whatever its next step is), every step of the
-    hardware, which question
-    an input asks, the answers to questions whose declared label is within `ℓ` and that are neither random nor
-    private (as A and B hide them); never an address of code, the result of another call, any other answer, or
-    the bytes of a store or of the memory. -/
+/-- What the adversary at `ℓ` sees of a step: every choice it makes and no secret. Which thread acts; of a
+    system call that is no input, the host's answer and stores (the host's choice); which question an input
+    asks, and the answers to questions whose declared label is within `ℓ` and that are neither random nor
+    private (as A and B hide them); every step of the hardware; and of a transient run its whole script (where
+    it goes, how far, which source each sampled word comes from), never the values it shows. Never an address
+    of code, the arguments of a call, any other answer, or the bytes of a store or of the memory. -/
 def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.exec k _) => some (.exec k 0)
-  | some (.call k n args r _) =>
-    if (img.io.input n args).isNone then some (.exec k 0) else
+  | some (.call k n args r ps) =>
+    if (img.io.input n args).isNone then some (.call k 0 [] r ps) else
     some (.call k 0 ((img.io.input n args).toList) (if (match img.io.input n args with
       | some q => decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) && img.decl.random q == [] &&
           (img.decl.privacy q).isNone
       | none => true) then r else 0) [])
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
-  | some (.spec k ps _) => some (.spec k ps [])
+  | some (.spec k sc _) => some (.spec k sc [])
   | e => e
 
 /-- The observation is an output. -/
