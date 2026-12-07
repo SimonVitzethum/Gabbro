@@ -110,7 +110,7 @@ theorem indep_toctou : IndependentLeg 1 := by
 theorem indep_leak : IndependentLeg 2 := by
   refine ⟨trivialDecl, fun _ => 0, runLeak, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact h 1 _ rfl (capAt 1) (List.Mem.head _) _ rfl rfl rfl
+    exact h 1 _ rfl (capAt 1) (List.Mem.head _) _ rfl rfl rfl rfl
   · have hctx : ∀ r ∈ runLeak, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip

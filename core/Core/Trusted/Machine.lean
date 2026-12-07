@@ -211,6 +211,8 @@ structure State where
   ticket : Ctx → Lock → Option Nat := fun _ _ => none
   /-- The cells allocated since the machine last started: what the memory of this start holds. -/
   sinceStart : List Loc := []
+  /-- The context that created the cell at each base and generation. -/
+  creator : Loc → Nat → Ctx := fun _ _ => 0
   /-- The durable region the text declares, if any: its word address and number of words. The cell created at
       its address with its extent is the durable cell; creating it again after a crash keeps its contents. -/
   durRegion : Option (Nat × Nat) := none
@@ -287,6 +289,7 @@ def Step.apply (s : State) : Step → State
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
             state := .live, layout := layout, exec := exec })
         sinceStart := base :: s.sinceStart
+        creator := fun l g => if l = base ∧ g = gen then c else s.creator l g
         word := fun l => if keep = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l
         durable := fun l => if keep = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l
         dirty := s.dirty.filter fun p => keep || !decide (base ≤ p.1 ∧ p.1 < base + size)

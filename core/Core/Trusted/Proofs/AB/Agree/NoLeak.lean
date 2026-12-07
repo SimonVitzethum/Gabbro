@@ -117,10 +117,60 @@ theorem created_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       show via.gen = h.gen from (congrArg Handle.gen hvia).trans hg0] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, by have := hR.hb _ _ hb; omega⟩
 
+/-- One step leaves the creator of a creation recorded, unless it creates the cell at that base and generation. -/
+theorem apply_creator (s : State) (r : Step) (base g : Nat) :
+    (Step.apply s r).creator base g = s.creator base g ∨ ∃ c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂,
+      r = .alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ ∧ (s.cells base).elim 0 (fun cell => cell.gen + 1) = g := by
+  cases r with
+  | alloc c₂ b₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂ =>
+    show (if base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1) then c₂ else s.creator base g) = _ ∨ _
+    by_cases h : base = b₂ ∧ g = (s.cells b₂).elim 0 (fun cell => cell.gen + 1)
+    · obtain ⟨rfl, rfl⟩ := h
+      exact Or.inr ⟨_, _, _, _, _, _, _, _, rfl, rfl⟩
+    · rw [if_neg h]
+      exact Or.inl rfl
+  | _ => exact Or.inl rfl
+
+/-- After a creation at step `a`, its creator stays recorded for its base and generation, unless a later step
+    creates a cell at that base with that generation. -/
+theorem creator_until {s₀ : State} {run : Run} {a : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat}
+    {ly : Nat → Option (Nat × Nat)} {ex : Bool} (ha : run[a]? = some (.alloc c base size lb kd p du ly ex)) :
+    ∀ d, a + 1 + d ≤ run.length →
+      (s₀.after (run.take (a + 1 + d))).creator base
+          (((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) = c ∨
+      ∃ k c₂ s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂, a < k ∧ k < a + 1 + d ∧
+        run[k]? = some (.alloc c₂ base s₂ lb₂ kd₂ p₂ du₂ ly₂ ex₂) ∧
+        ((s₀.after (run.take k)).cells base).elim 0 (fun cell => cell.gen + 1) =
+          ((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1) := by
+  have hal : a < run.length := (List.getElem?_eq_some_iff.mp ha).1
+  have hra : run[a] = .alloc c base size lb kd p du ly ex := by
+    rw [List.getElem?_eq_getElem hal] at ha
+    exact Option.some.inj ha
+  intro d
+  induction d with
+  | zero =>
+    intro _
+    left
+    rw [show a + 1 + 0 = a + 1 from rfl, after_succ s₀ run hal, hra]
+    show (if base = base ∧ _ = _ then c else _) = c
+    rw [if_pos ⟨rfl, rfl⟩]
+  | succ d ih =>
+    intro hd
+    have hkl : a + 1 + d < run.length := by omega
+    rcases ih (by omega) with h | ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, h1, h2, h3, h4⟩
+    · rw [show a + 1 + (d + 1) = a + 1 + d + 1 by omega, after_succ s₀ run hkl]
+      rcases apply_creator (s₀.after (run.take (a + 1 + d))) run[a + 1 + d] base
+          (((s₀.after (run.take a)).cells base).elim 0 (fun cell => cell.gen + 1)) with h' |
+          ⟨c₃, s₃, lb₃, kd₃, p₃, du₃, ly₃, ex₃, hr3, hg3⟩
+      · exact Or.inl (h'.trans h)
+      · exact Or.inr ⟨a + 1 + d, c₃, s₃, lb₃, kd₃, p₃, du₃, ly₃, ex₃, by omega, by omega,
+          by rw [List.getElem?_eq_getElem hkl, hr3], hg3⟩
+    · exact Or.inr ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, h1, by omega, h3, h4⟩
+
 /-- When a context of the reading of a run of A ends, every cell whose handle it holds has ended before. -/
 theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     NoLeak (readX dom dR run) := by
-  intro i c h he hh
+  intro i c h he hh hprog
   have hri : run[i]? = some (.endCtx c) := by
     obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     rw [List.getElem?_eq_getElem hk]
@@ -178,7 +228,37 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     have hlk := allSteps_at hR.guar.leakFree hil
     rw [List.getElem?_eq_getElem hil] at hri
     rw [Option.some.inj hri] at hlk
-    exact hlk cap hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) hlive
+    refine hlk cap hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) ?_ hlive
+    have hcr : ((State.empty dom dR).after (run.take i)).creator cap.loc cap.gen = c' := by
+      rw [hloc, hgn, hgen]
+      rcases creator_until (s₀ := State.empty dom dR) hra (i - (a + 1)) (by omega) with hc' |
+          ⟨k, c₂, s₂, lb₂, kd₂, p₂, du₂, ly₂, ex₂, h1, h2, h3, h4⟩
+      · rw [show a + 1 + (i - (a + 1)) = i by omega] at hc'
+        exact hc'
+      · exfalso
+        have hek : (readX dom dR run).event k = some (.alloc c₂ h.base s₂
+            ((((State.empty dom dR).after (run.take k)).cells h.base).elim 0 (fun cell => cell.gen + 1)) _ _ _ _ _ _) :=
+          reading_at_step (s₀ := State.empty dom dR) h3
+        rw [h4] at hek
+        rw [hgen] at hea
+        exact reading_freshGen _ run dom a k _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea hek
+    rw [hcr]
+    rcases hprog a c' size o lb kd p du ly hea with h0 | ⟨s, c₀, d, hs, hsi, hnc⟩
+    · rw [h0]
+      exact started_zero dom run i (by omega)
+    · obtain ⟨hsl, hsr⟩ := reading_at (hs : (readRun (State.empty dom dR) [] run)[s]? = _)
+      have hrs : run[s] = .spawn c₀ c' d := by
+        revert hsr
+        generalize run[s] = st
+        intro hsr
+        cases st <;> cases hsr
+        rfl
+      have hst : ((State.empty dom dR).after (run.take (s + 1))).started c' = true := by
+        rw [after_succ _ run hsl, hrs]
+        exact apply_spawn_started _ _ _ _
+      rcases started_until hst i (by omega) (by omega) with h' | ⟨k, h1, h2, h3⟩
+      · exact h'
+      · exact absurd ((crash_reading (dR := dR) (dom := dom)).mp h3) (hnc k (by omega) h2)
   · rw [show a + 1 + (i - (a + 1)) = i by omega] at h2
     rw [← hgen] at h5
     have hsh := hR.guar.raceFree.2.1 i f c cap e hri hcap h3 (h4.trans hloc.symm) (h5.trans hgn.symm) h2

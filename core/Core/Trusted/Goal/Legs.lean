@@ -193,6 +193,9 @@ noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ :
   ((lastExec (M.initDom p) hs).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
     (M.decl p).level h.isolated ℓ, (lastExec (M.initDom p) hs).sharedSeen h.outsideTouches h.wall)
 
+/-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
+def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
+
 /-- The guarantees of the run of A of program `p` that takes the events `es`: every guarantee of A, its
     explicit forms of the guarantees B states separately, and every release is declared, the messages sent on
     every channel follow its declared protocol and reach, and a crash ends the memory of its start. -/
@@ -201,7 +204,8 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) 
     RunGuaranteesExtra (M.start p) (emitted CEv.emit es) ∧
     ReleasesDeclared (M.decl p) (M.start p) (emitted CEv.emit es) ∧
     ProtocolsKept (M.decl p).protocol (emitted CEv.emit es) ∧
-    ReachKept (M.decl p) (M.start p) (emitted CEv.emit es) ∧
+    ReachKept { M.decl p with outside := fun c => (M.decl p).outside c || deviceCtx p c } (M.start p)
+      (emitted CEv.emit es) ∧
     CrashScoped (durableOfText p) (M.decl p).outside (M.start p) (emitted CEv.emit es) ∧
     SwitchesDeclared (M.decl p) (M.start p) (emitted CEv.emit es)
 
@@ -214,7 +218,7 @@ def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
     SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
-    x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (M.decl p).outside ∧ AskOnce x ∧ SpawnOnce x ∧
+    x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (fun c => (M.decl p).outside c || deviceCtx p c) ∧ AskOnce x ∧ SpawnOnce x ∧
     LockRanked x ∧ ErasesOrdered x ∧ CrashScoped x (M.decl p).outside (durableOfText p) ∧
     x.SwitchesDeclared (M.decl p).switches
 
@@ -258,8 +262,9 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
     its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by
     context, what some run of A of the program does, and each context of the program realises the same
-    operations of the language, in order (so the marks of the code are the operations of the program, none left out and none
-    made up); a declared device is part of the host on S: no thread of the image runs it, and the program's
+    operations of the language, in order (so the marked operations of the code are those of the program, none
+    left out and none made up; spawns, ends, erasures, persists, questions and fences carry no mark: S's own
+    legs and the exchanges cover them); a declared device is part of the host on S: no thread of the image runs it, and the program's
     exchanges with it are compared, never its own; every run of A whose outside answers only questions asked and
     passes the program no memory at all (the host of S maps memory only on a call, which A's outside does not
     model) is done so by a run on S under such
@@ -312,7 +317,7 @@ def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List
    Gabbro.Core.Ref.CrashConsistent d i r, CrashImages d i r, ClausesHold i r, BoundsMet d i r, Faithful i r,
    Gabbro.Core.Ref.OutsideCleared d i r, DisjointRun i r, LockExclusiveRun r, TypedRun i r, AskOnceRun i r,
    SpawnOnceRun i r, StoresWithinLabelRun i r, SharesConfinedRun i r, ReadsFromRealRun i r,
-   ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept d i r,
+   ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept { d with outside := fun c => d.outside c || deviceCtx p c } i r,
    Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r]
 
 /-- The legs of A that hold on every run of A by the construction of the machine, so no program breaks them:
@@ -337,7 +342,7 @@ def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
    Gabbro.Core.Axiomatic.CrashConsistent x d.recover, LockExclusive x, ReadsFromReal x, MemoryWithin x d.memLimit,
    StoresWithinLabel x, ClausesKept x, Gabbro.Core.Axiomatic.OutsideCleared x d.outside d.clearance,
    SharesConfined x, HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
-   x.ReachKept d.reach d.outside, AskOnce x, SpawnOnce x, LockRanked x, ErasesOrdered x,
+   x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnOnce x, LockRanked x, ErasesOrdered x,
    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
 
 /-- The legs of a run of an image on S, one by one. -/
@@ -356,9 +361,6 @@ def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
    S.ProbGuaranteesS img os hw, S.Deterministic img os hw, S.SeqConsistent img os hw, S.Portable img os hw,
    S.Progresses img os hw, S.SharesKept img os hw, S.Continues img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful img os hw,
    S.FaultsMasked img os hw]
-
-/-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
-def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
 
 /-- On the infinite run `state`, `label` of program `p` with finitely many faults (a fairness premise of the
     hardware), every started context of the program (no device) that has not ended advances again, unless the

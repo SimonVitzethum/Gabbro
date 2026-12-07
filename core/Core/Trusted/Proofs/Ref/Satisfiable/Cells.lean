@@ -118,10 +118,12 @@ theorem cryptoRun_memorySafe : MemorySafe (State.empty fun _ => 0) cryptoRun := 
   unfold MemorySafe
   exact allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl)
     (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cryptoRun.take 1) rfl)
-    (allSteps_step ⟨List.Mem.tail _ (List.Mem.head _), _, rfl, rfl, rfl⟩
+    (allSteps_step ⟨⟨List.Mem.tail _ (List.Mem.head _), _, rfl, rfl, rfl⟩, fun n hn => by
+      cases hn
+      exact ⟨capAt 2, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩⟩
     (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cryptoRun.take 3) rfl)
     (allSteps_step ⟨⟨List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), _, rfl, rfl, rfl⟩, _, rfl, rfl,
-      Nat.lt_succ_self 0, capAt 3, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
+      Nat.lt_succ_self 0, rfl, capAt 3, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl, rfl⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩ (allSteps_done _))))))
 
 theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := by

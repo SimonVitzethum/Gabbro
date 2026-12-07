@@ -151,8 +151,8 @@ theorem leakFree_clean : leakFree_cleanAussage := by
       simp only [leakFreeAt] at hl
       simp only [ctxEndsCleanAt]
       intro hcon
-      rcases hcon with ⟨cap, hcap, cell, hcell, hgen, hlive⟩
-      exact hl cap hcap cell hcell hgen hlive
+      rcases hcon with ⟨cap, hcap, cell, hcell, hgen, hst, hlive⟩
+      exact hl cap hcap cell hcell hgen hst hlive
   | _ => simp only [ctxEndsCleanAt]
 
 end Gabbro.Core.Ref

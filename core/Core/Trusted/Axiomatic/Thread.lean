@@ -460,7 +460,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx →
         ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
           h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width) ∧ k ≠ .code)) ∨
         p.2 = .crash ∨
-      (∃ base size gen owner label kind purpose ly, p.2 = .alloc c base size gen owner label kind purpose 0 ly ∧
+      (∃ base size gen owner label purpose ly, p.2 = .alloc c base size gen owner label .data purpose 0 ly ∧
         ∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∨
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ x.Holds c h p.1 ∧ x.LiveAt p.1 h.base h.gen))

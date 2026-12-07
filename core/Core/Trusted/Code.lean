@@ -188,7 +188,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     write (as in B); an unconfined party (a bus master
     without an IOMMU) writes any word of any cell, which breaks memory safety (`MemorySafe`), so only programs
     whose rows confine every outside party can be accepted. An outside party (the host, a device) may also provide
-    memory: it allocates a fresh cell outside the durable region the text declares (the durable contents belong
+    memory: it allocates a fresh data cell (no key, never executable) outside the durable region the text declares (the durable contents belong
     to the program alone) and grants it to a context of the program or shares it with one (a
     region the host maps, a window of device registers). Memory once provided stays: a host or device that
     takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host
@@ -204,7 +204,7 @@ def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s :
   | .crash => crashes = true
   | .fault _ _ => faults = true
   | .writeBack _ => crashes = true
-  | .alloc c base size _ _ _ dur layout _ => decl.outside c = true ∧ dur = 0 ∧
+  | .alloc c base size _ kind _ dur layout exec => decl.outside c = true ∧ dur = 0 ∧ kind = .data ∧ exec = false ∧
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧

@@ -83,10 +83,14 @@ def Current (x : Execution) : Prop :=
   (∀ i c m ch r a, x.event i = some (.send c m ch r (some a)) → x.Current a i) ∧
   (∀ i c d h a, x.event i = some (.grant c d h (some a)) → x.Current a i)
 
-/-- No leak: when a context ends, every cell whose handle it holds has been ended (a crash loses every handle,
-    so this is per start). -/
+/-- No leak: when a context ends, every cell whose handle it holds and that a context of the program created
+    (context `0`, or one spawned before the end with no crash since: an outside party is never spawned, and
+    memory it provided is its own to take back) has been ended (a crash loses every handle, so this is per start). -/
 def NoLeak (x : Execution) : Prop :=
-  ∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i → ∃ f, x.Ends f h.base h.gen ∧ Hb x f i
+  ∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i →
+    (∀ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) →
+      c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
+    ∃ f, x.Ends f h.base h.gen ∧ Hb x f i
 
 /-- Confinement: a grant passes only a handle that the granting context holds and whose cell is alive. -/
 def Confined (x : Execution) : Prop :=

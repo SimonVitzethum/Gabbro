@@ -5,9 +5,11 @@ public import Core.Trusted.Decl
 
 /-
   Confinement of components: a context with a declared reach sends only on the channels and asks only the
-  questions of its reach, passes no handle to an outside party, and starts only contexts whose declared reach
-  lies within its own. So a component (a library, a dependency) declared with a reach reaches nothing of the
-  outside beyond it, whatever its code does, and neither do the contexts it starts.
+  questions of its reach, passes no handle to an outside party or a declared device (the goal names devices
+  as outside here), and starts only contexts whose declared reach lies within its own. So a component (a
+  library, a dependency) declared with a reach reaches nothing of the outside beyond it, whatever its code
+  does, and neither do the contexts it starts; what the program itself hands it (a handle to a device's
+  mailbox) is authority the program grants it.
 -/
 
 @[expose] public section

@@ -61,7 +61,9 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
 
 /-- Memory safety: every access is inside the extent of a live allocation, through a held handle of its
     generation (with a write right for a write); a new allocation overlaps only freed cells (a live or quarantined cell is never reused). Persist and protect
-    also need a usable handle, and a comparison needs two live cells. Handles come only from `alloc` and
+    also need a usable handle, a free and an erase one with the write right, a cryptographic operation a usable
+    handle of its key and of the cell its nonce lies in, a wrap a writable handle of a live cell that is not
+    executable to wrap into, and a comparison needs two live cells. Handles come only from `alloc` and
     `grant`, so no address is made from a number. Executable memory holds code only (it is of kind data) and is
     never written; A runs only the instructions of its code, never memory, so no written data is executed. -/
 def memorySafeAt (s : State) : Step → Prop
@@ -76,9 +78,10 @@ def memorySafeAt (s : State) : Step → Prop
         (ev.kind.writes = true → cell.exec = false)
   | .free c via .. => Usable s c via ∧ via.write = true
   | .quarantine c via => Usable s c via
-  | .crypto c key .. => Usable s c key
+  | .crypto c key nonce .. => Usable s c key ∧ ∀ n, nonce = some n → ∃ ncap, Usable s c ncap ∧ ∃ cell,
+      s.cells ncap.loc = some cell ∧ ncap.loc ≤ n ∧ n < ncap.loc + cell.size
   | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ 0 < cell.size ∧
-      ∃ dcap, Usable s c dcap ∧ dcap.loc = dest
+      cell.exec = false ∧ ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
   | .erase c via => Usable s c via ∧ via.write = true
   | .persist c via => Usable s c via
   | .revoke c via => Usable s c via
@@ -266,11 +269,13 @@ def toctouFreeAt (s : State) : Step → Prop
 /-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/
 def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctouFreeAt
 
-/-- Leak freedom of linear resources: when a context ends it holds no handle to a live allocation, so
-    every allocation was freed, quarantined or granted away. -/
+/-- Leak freedom of linear resources: when a context ends it holds no handle to a live allocation a context of
+    the program created (one that is started: an outside party is never started; memory the outside provided
+    is the outside's to take back), so every such allocation was freed, quarantined or granted away. -/
 def leakFreeAt (s : State) : Step → Prop
   | .endCtx c =>
-      ∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen → cell.state ≠ .live
+      ∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
+        s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live
   | _ => True
 
 /-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
