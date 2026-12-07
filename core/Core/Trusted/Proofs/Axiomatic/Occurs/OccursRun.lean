@@ -91,7 +91,7 @@ def occursEvs : List Ev :=
     .fault 1000 0,
     .lockWait 0 7,
     .touch 0 0 0,
-    .spec 0 0 0 0 0,
+    .spec 0 0 0 0 0 [],
     .noise 0 0,
     .writeBack 1000,
     .glitch 0 0 0 0 ⟨0, 0, false, 0⟩,

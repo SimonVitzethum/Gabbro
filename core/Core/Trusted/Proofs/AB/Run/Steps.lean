@@ -235,16 +235,15 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
 
 /-- A transient run of context `c`: B's thread takes the transient run of the timing cell of its domain. -/
 theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) {c : Ctx} {τ : Nat} {u u' : CSys} {pc n w : Nat}
-    (hτl : τ < run.length) (hrun : run[τ] = .spec c pc n (hw.timingCell (u.ref.dom c)) w)
+    (hR : RunOk decl hw dom dR run) {c : Ctx} {τ : Nat} {u u' : CSys} {pc n w : Nat} {sc : List TChoice}
+    (hτl : τ < run.length) (hrun : run[τ] = .spec c pc n (hw.timingCell (u.ref.dom c)) w sc)
     (hu : u.ref = (State.empty dom dR).after (run.take τ)) (hst : u.ref.started c = true)
     (hend : u.ref.ended c = false) (href : u'.ref = u.ref) (hctl : u'.ctl c = u.ctl c)
     (hfc : hw.specFollowsCode = true → pc = (u.ctl c).pc)
-    {sc : List TChoice}
     (htr : Transient code hw u.ref c u.timeline [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w sc)
     (htime : TimeInv dom dR run τ u)
     (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c (τ + 1) u' := by
-  have he : (readX dom dR run).event τ = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w) := by
+  have he : (readX dom dR run).event τ = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc) := by
     show (readRun (State.empty dom dR) [] run)[τ]? = _
     rw [readRun_get _ run τ hτl, hrun]
     rfl
@@ -252,11 +251,11 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
   have hdm := domainAt_run hR hu he rfl rfl hst
   rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone | hpre⟩ | ⟨he', _⟩
   · have htrB : TransientB (readX dom dR run) code hw c τ [] n { t with pc := pc }
-        ((readX dom dR run).uarchAt τ (hw.timingCell (u.ref.dom c))) w := by
+        ((readX dom dR run).uarchAt τ (hw.timingCell (u.ref.dom c))) w sc := by
       rw [htime.1]
       have hst' := hst
       rw [hu] at hst'
-      have he' : (readRun (State.empty dom dR) [] run)[τ]? = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w) := he
+      have he' : (readRun (State.empty dom dR) [] run)[τ]? = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc) := he
       revert htr
       rw [hu]
       intro htr
@@ -267,7 +266,7 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
     have hkτ : k = τ := by omega
     subst hkτ
-    have he2 : (readRun (State.empty dom dR) [] run)[k]? = some (.spec c pc n _ w) := he
+    have he2 : (readRun (State.empty dom dR) [] run)[k]? = some (.spec c pc n _ w sc) := he
     rw [he2] at hk
     cases hk
   · rw [evsFrom_mine (c := c) hτs he rfl rfl] at hdone

@@ -50,11 +50,11 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = some p → p.ticked = true → Visits x code hw c { t with owed := none } evs u rest →
       Visits x code hw c t ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u rest
   /-- A transient run, then on. -/
-  | spec {t u : TCtl} {i pc n w : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
+  | spec {t u : TCtl} {i pc n w : Nat} {sc : List TChoice} {evs rest : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → x.DomainAt c i dm →
-      TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w →
+      TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w sc →
       Visits x code hw c t evs u rest →
-      Visits x code hw c t ((i, .spec c pc n (hw.timingCell dm) w) :: evs) u rest
+      Visits x code hw c t ((i, .spec c pc n (hw.timingCell dm) w sc) :: evs) u rest
   /-- An answer arrives, then on. -/
   | answer {t u : TCtl} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :
       Visits x code hw c t evs u rest → Visits x code hw c t ((i, .recv c m) :: evs) u rest

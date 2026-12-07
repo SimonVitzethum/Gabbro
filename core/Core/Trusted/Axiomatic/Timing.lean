@@ -21,7 +21,7 @@ open Gabbro.Core.Ref
     outside. -/
 def Ev.setsCell : Ev → Option (Nat × Nat)
   | .touch _ cell w => some (cell, w)
-  | .spec _ _ _ cell w => some (cell, w)
+  | .spec _ _ _ cell w _ => some (cell, w)
   | .noise cell w => some (cell, w)
   | _ => none
 
@@ -30,11 +30,11 @@ def Ev.tickOf : Ev → Option (Ctx × Nat)
   | .tick c d => some (c, d)
   | _ => none
 
-/-- A choice of the environment: a touch of the outside (cell and state), where a transient run starts, or a
-    fault of a register with the address it strikes at. -/
+/-- A choice of the environment: a touch of the outside (cell and state), where a transient run starts with
+    the script of its choices, or a fault of a register with the address it strikes at. -/
 def Ev.noiseOf : Ev → Option Ev
   | .noise cell w => some (.noise cell w)
-  | .spec c pc _ _ _ => some (.spec c pc 0 0 0)
+  | .spec c pc _ _ _ sc => some (.spec c pc 0 0 0 sc)
   | .glitch c pc r v h => some (.glitch c pc r v h)
   | _ => none
 
