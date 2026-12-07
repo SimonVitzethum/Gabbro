@@ -92,23 +92,19 @@ theorem vcpu_protocol (dom : Nat) :
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The secure monitor enters the secure domain only on a call it read nonzero with acquire order, leaves it
-    only after the secure world answered and only right after erasing its scratch, and publishes the result
-    only in the normal domain. -/
+    only after the secure world answered and only right after erasing its scratch, and reads and publishes the
+    result only in the normal domain. -/
 theorem monitor_protocol (normalDom secureDom : Nat) :
-    (monitorProgram normalDom secureDom)[6]? = some (.load 3 0 0 .acq 0 1) ∧
-    (monitorProgram normalDom secureDom)[7]? = some (.branch 3 9) ∧
-    entersOnlyFrom (monitorProgram normalDom secureDom) 7 7 [6] = true ∧
-    entersOnlyFrom (monitorProgram normalDom secureDom) 9 21 [7] = true ∧
-    onlyAt (monitorProgram normalDom secureDom) (sameKind (.switchDomain 0)) [9, 18] = true ∧
-    (monitorProgram normalDom secureDom)[15]? = some (.branch 5 14) ∧
-    entersOnlyFrom (monitorProgram normalDom secureDom) 16 21 [15] = true ∧
-    (monitorProgram normalDom secureDom)[17]? = some (.erase 2) ∧
-    entersOnlyFrom (monitorProgram normalDom secureDom) 17 17 [16] = true ∧
-    (monitorProgram normalDom secureDom)[18]? = some (.switchDomain normalDom) ∧
-    entersOnlyFrom (monitorProgram normalDom secureDom) 18 18 [17] = true ∧
-    entersOnlyFrom (monitorProgram normalDom secureDom) 19 20 [18] = true ∧
-    onlyAt (monitorProgram normalDom secureDom) (sameKind (.erase 0)) [17] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (monitorProgram normalDom secureDom)[6]? = some (.load 3 0 0 .acq 0 1) ∧ (monitorProgram normalDom secureDom)[7]? = some (.branch 3 9) ∧
+    entersOnlyFrom (monitorProgram normalDom secureDom) 7 7 [6] = true ∧ entersOnlyFrom (monitorProgram normalDom secureDom) 9 31 [7] = true ∧
+    onlyAt (monitorProgram normalDom secureDom) (sameKind (.switchDomain 0)) [9, 22] = true ∧
+    (monitorProgram normalDom secureDom)[20]? = some (.branch 5 19) ∧ entersOnlyFrom (monitorProgram normalDom secureDom) 21 31 [20] = true ∧
+    (monitorProgram normalDom secureDom)[21]? = some (.erase 2) ∧ entersOnlyFrom (monitorProgram normalDom secureDom) 21 21 [20] = true ∧
+    (monitorProgram normalDom secureDom)[22]? = some (.switchDomain normalDom) ∧ entersOnlyFrom (monitorProgram normalDom secureDom) 22 22 [21] = true ∧
+    entersOnlyFrom (monitorProgram normalDom secureDom) 23 31 [22] = true ∧
+    onlyAt (monitorProgram normalDom secureDom) (sameKind (.erase 0)) [21] = true ∧
+    (monitorProgram normalDom secureDom)[29]? = some (.store 0 2 6 .na 0 1 none) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The generic driver shares the register window only right after allocating it; it writes the command
     before it polls, reads the status only after the device signalled with acquire order, and reports

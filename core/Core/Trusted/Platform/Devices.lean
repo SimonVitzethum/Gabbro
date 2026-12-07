@@ -148,7 +148,7 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .dma => dmaProgram
   | .uart => uartProgram p.qbase p.stride
   | .nic => nicProgram p.qbase p.stride p.size
-  | .block => blockProgram p.qbase p.stride
+  | .block => blockProgram p.qbase p.stride p.size
   | .iommu => translationProgram
   | .mmu => translationProgram
   | .interruptController => interruptControllerProgram p.size
@@ -174,10 +174,10 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .gpio => uartProgram p.qbase p.stride
   | .i2c => uartProgram p.qbase p.stride
   | .spi => uartProgram p.qbase p.stride
-  | .usbHost => blockProgram p.qbase p.stride
-  | .sata => blockProgram p.qbase p.stride
-  | .sdmmc => blockProgram p.qbase p.stride
-  | .virtioBlock => blockProgram p.qbase p.stride
+  | .usbHost => blockProgram p.qbase p.stride p.size
+  | .sata => blockProgram p.qbase p.stride p.size
+  | .sdmmc => blockProgram p.qbase p.stride p.size
+  | .virtioBlock => blockProgram p.qbase p.stride p.size
   | .virtioNet => nicProgram p.qbase p.stride p.size
   | .can => nicProgram p.qbase p.stride p.size
   | .audio => nicProgram p.qbase p.stride p.size

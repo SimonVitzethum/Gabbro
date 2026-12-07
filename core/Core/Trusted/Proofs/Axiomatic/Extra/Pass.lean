@@ -420,7 +420,7 @@ theorem extraShareBad : ∀ j, j < 16 → j + 20 ≠ 24 → (bExtraList xShB PSh
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_all _ | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 24 → (bFullList xShB PShareBad).getD j True) ∧
     ¬ (bFullList xShB PShareBad).getD 24 True := by
@@ -441,7 +441,7 @@ theorem extraGrant : ∀ j, j < 16 → j + 20 ≠ 23 → (bExtraList xGr PGrant)
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_all _ | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepGrant : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xGr PGrant).getD j True) ∧
     ¬ (bFullList xGr PGrant).getD 23 True := by

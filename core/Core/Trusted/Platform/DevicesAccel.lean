@@ -146,25 +146,30 @@ def matrixProgram : List Instr :=
     .store 0 0 0 .rel 0 1 none,
     .jump 8 ]
 
-/-- The secure monitor that switches worlds. -/
+/-- The secure monitor that switches worlds. A change of domain clears every register (`switchDomain`), so after
+    each switch the monitor takes its constants and handles again (it keeps holding its cells); it reads the
+    secure world's result only after returning to the normal domain, where the flow legs check that the result
+    is one the normal world may read. -/
 def monitorProgram (normalDom secureDom : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1,
-    .pick 0 0, .pick 1 1,
-    .const 2 2,
-    .pick 2 2,
+  [ .const 0 0, .const 1 1, .const 2 2,
+    .pick 0 0, .pick 1 1, .pick 2 2,
     .load 3 0 0 .acq 0 1,
     .branch 3 9,
     .jump 6,
     .switchDomain secureDom,
+    .const 1 1, .const 2 2,
+    .pick 0 0, .pick 1 1, .pick 2 2,
     .load 4 0 1 .na 0 1,
     .store 2 0 4 .na 0 1 none,
     .store 1 1 4 .na 0 1 none,
     .store 1 0 1 .rel 0 1 none,
     .load 5 1 0 .acq 0 1,
-    .branch 5 14,
-    .load 6 1 2 .na 0 1,
+    .branch 5 19,
     .erase 2,
     .switchDomain normalDom,
+    .const 1 1, .const 2 2,
+    .pick 0 0, .pick 1 1, .pick 2 2,
+    .load 6 1 2 .na 0 1,
     .store 0 2 6 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 6 ]

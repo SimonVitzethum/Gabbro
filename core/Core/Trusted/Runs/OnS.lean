@@ -30,25 +30,33 @@ def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat × List N
     | .crash => some crashExchange
     | _ => none
 
+/-- The creations of cells in a run of A, in order, each as its base, generation, size and creator (the generation
+    counts the creations at the base, as the allocation step gives it). -/
+def creations (run : Run) : List (Loc × Nat × Nat × Ctx) :=
+  (run.foldl (fun (acc : (Loc → Option Nat) × List (Loc × Nat × Nat × Ctx)) st => match st with
+    | .alloc c base size .. =>
+      let g := (acc.1 base).elim 0 (· + 1)
+      (upd acc.1 base (some g), acc.2 ++ [(base, g, size, c)])
+    | _ => acc) (fun _ => none, [])).2
+
 /-- The words party `party` writes in a run of A into memory it did not keep to itself, in order: every write
-    and every erasure (the zero words of the whole cell) of a cell other than one it created and never passed
-    on. This is what an outside party or a device writes into memory the program gave it, a window on S. -/
+    and every erasure (the zero words of the whole cell) through a handle of a cell other than one it created
+    and never passed on (each creation, base and generation, on its own). This is what an outside party or a
+    device writes into memory the program gave it or it passed to the program, a window on S. -/
 def aOutsideWrites (run : Run) (party : Ctx) : List Nat :=
   let passed := run.filterMap fun st => match st with
-    | .grant c _ cap _ => if c = party then some cap.loc else none
-    | .share c _ cap => if c = party then some cap.loc else none
+    | .grant c _ cap _ => if c = party then some (cap.loc, cap.gen) else none
+    | .share c _ cap => if c = party then some (cap.loc, cap.gen) else none
     | _ => none
-  let own := run.filterMap fun st => match st with
-    | .alloc c base size .. => if c = party ∧ base ∉ passed then some (base, size) else none
-    | _ => none
-  (run.foldl (fun (acc : (Loc → Nat) × List Nat) st => match st with
-    | .alloc _ base size .. => (upd acc.1 base size, acc.2)
-    | .access c _ ev _ _ =>
-      if c = party ∧ ev.kind.writes = true ∧ ¬ ∃ p ∈ own, p.1 ≤ ev.loc ∧ ev.loc < p.1 + p.2 then
-        (acc.1, acc.2 ++ [ev.value]) else acc
-    | .erase c via =>
-      if c = party ∧ ¬ ∃ p ∈ own, p.1 = via.loc then (acc.1, acc.2 ++ List.replicate (acc.1 via.loc) 0) else acc
-    | _ => acc) (fun _ => 0, [])).2
+  let own := (creations run).filterMap fun cr =>
+    if cr.2.2.2 = party ∧ (cr.1, cr.2.1) ∉ passed then some (cr.1, cr.2.1) else none
+  let sizeOf (cap : Cap) : Nat :=
+    ((creations run).find? fun cr => cr.1 == cap.loc && cr.2.1 == cap.gen).elim 0 (·.2.2.1)
+  run.flatMap fun st => match st with
+    | .access c via ev _ _ =>
+      if c = party ∧ ev.kind.writes = true ∧ (via.loc, via.gen) ∉ own then [ev.value] else []
+    | .erase c via => if c = party ∧ (via.loc, via.gen) ∉ own then List.replicate (sizeOf via) 0 else []
+    | _ => []
 
 /-- The eight bytes of a word, lowest first, as a write of the word reaches the bytes of S. -/
 def wordBytes (v : Nat) : List Nat := (List.range 8).map fun i => v / 256 ^ i % 256
