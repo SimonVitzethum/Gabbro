@@ -122,6 +122,13 @@ def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
   | none => v = 0
   | some w => x.UpdateValue w v
 
+/-- The event `e` names the update `w` as a source of what it reads: a read access, a comparison or a nonce. -/
+def Ev.ReadsFrom : Ev → Nat → Prop
+  | .access _ ev _ _, w => ev.rf = some w
+  | .ctEq _ _ _ _ fa fb, w => fa = some w ∨ fb = some w
+  | .crypto _ _ _ _ _ _ nf, w => nf = some w
+  | _, _ => False
+
 /-- The value `v` of the word `l` read at event `i` from the update `w` the event records, by an instruction
     that reads it besides an access (a nonce, a comparison): the value of that update of `l`, which does not
     happen after `i`, may still hold at `i` and has no update that certainly holds between it and `i`; or, when
@@ -286,6 +293,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       TransientB x code hw c i (n + 1) t w w'
   | emit {n : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} {w w' : Nat} (dur : Instr → Nat) (lab : Reg → Nat) :
       code.instr t.pc = some ins → ins.transient hw.specBarrier = true → Emits x hw dur c i t ins e t' →
+      (∀ w, e.ReadsFrom w → w < i) →
       (hw.specConfined = true → ∀ h ev a d, e = .access h ev a d → x.MayReach c i h ev.loc) →
       TransientB x code hw c i n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' →
       TransientB x code hw c i (n + 1) t w w'
