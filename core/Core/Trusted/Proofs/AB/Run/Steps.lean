@@ -234,7 +234,7 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     (hτl : τ < run.length) (hrun : run[τ] = .spec c pc n (hw.timingCell (u.ref.dom c)) w)
     (hu : u.ref = (State.empty dom dR).after (run.take τ)) (hst : u.ref.started c = true)
     (hend : u.ref.ended c = false) (href : u'.ref = u.ref) (hctl : u'.ctl c = u.ctl c)
-    (htr : Transient code hw u.ref c u.timeline n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w)
+    (htr : Transient code hw u.ref c u.timeline [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w)
     (htime : TimeInv dom dR run τ u)
     (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c (τ + 1) u' := by
   have he : (readX dom dR run).event τ = some (.spec c pc n (hw.timingCell (u.ref.dom c)) w) := by
@@ -244,7 +244,7 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
   have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
   have hdm := domainAt_run hR hu he rfl rfl hst
   rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone⟩ | ⟨he', _⟩
-  · have htrB : TransientB (readX dom dR run) code hw c τ n { t with pc := pc }
+  · have htrB : TransientB (readX dom dR run) code hw c τ [] n { t with pc := pc }
         ((readX dom dR run).uarchAt τ (hw.timingCell (u.ref.dom c))) w := by
       rw [htime.1]
       have hst' := hst
