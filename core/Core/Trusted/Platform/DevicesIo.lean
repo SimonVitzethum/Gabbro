@@ -104,35 +104,39 @@ def nicProgram (qbase stride size : Nat) : List Instr :=
     .store 0 1 0 .rel 0 1 none,
     .jump 11 ]
 
-/-- A block device with a submission queue (NVMe-like). A read stores a block only once the medium has
-    answered (register `13` tests that an answer is present). -/
-def blockProgram (qbase stride : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 7 qbase, .const 8 stride,
+/-- A block device with a submission queue (NVMe-like): a ring of `size` entries of two words (operation and
+    block) after the two counters (word `0` submitted, written by the driver, word `1` completed, written by the
+    device); entry `n` lies at slot `n mod size`, and the driver submits only while fewer than `size` entries are
+    outstanding. A read stores a block only once the medium has answered (register `13` tests that an answer is
+    present). -/
+def blockProgram (qbase stride size : Nat) : List Instr :=
+  [ .const 0 0, .const 1 1, .const 2 2, .const 7 qbase, .const 8 stride, .const 15 size,
     .pick 0 0, .pick 1 1,
     .load 3 0 0 .acq 0 1,
     .load 4 0 1 .na 0 1,
     .arith .lt 5 4 3,
-    .branch 5 12,
-    .jump 7,
-    .arith .mul 6 4 2,
+    .branch 5 13,
+    .jump 8,
+    .arith .mod 14 4 15,
+    .arith .mul 6 14 2,
     .arith .add 6 6 2,
     .load 9 0 6 .na 0 1,
     .arith .add 10 6 1,
     .load 11 0 10 .na 0 1,
-    .branch 9 26,
+    .branch 9 28,
     .ask 7,
     .take 0 7,
     .msgPresent 13 0,
-    .branch 13 23,
-    .jump 19,
+    .branch 13 25,
+    .jump 21,
     .msgPayload 12 0,
     .store 1 11 12 .na 0 1 none,
-    .jump 28,
+    .jump 30,
     .load 12 1 11 .na 0 1,
     .send 7 12 0 0 false none,
     .arith .add 7 7 8,
     .arith .add 4 4 1,
     .store 0 1 4 .rel 0 1 none,
-    .jump 7 ]
+    .jump 8 ]
 
 end Gabbro.Core.LibAB

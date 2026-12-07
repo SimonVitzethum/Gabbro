@@ -8,7 +8,8 @@ public import Core.Trusted.Platform.DevicesAccel
   1 the secure world's mailbox (word 0 the request flag, word 1 the argument, word 2 the result), 2 the
   monitor's secure scratch. On a call the monitor enters the secure domain `secureDom`, passes the
   argument, waits for the secure world's answer, erases its scratch, returns to the normal domain
-  `normalDom` and publishes the result. Erasure of A checks that no secret of the secure domain is left
+  `normalDom` and there reads and publishes the result. A change of domain clears every register, so after
+  each switch the monitor takes its constants and handles again. Erasure of A checks that no secret of the secure domain is left
   when the monitor leaves it.
 -/
 

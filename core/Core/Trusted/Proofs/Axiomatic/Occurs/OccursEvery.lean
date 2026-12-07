@@ -39,7 +39,7 @@ theorem occursAtSend : occursX.event 23 = some (.send 0 ⟨0, 0, 0⟩ 0 false no
 
 theorem occursAtAsk : occursX.event 24 = some (.ask 0 11) := rfl
 
-theorem occursAtSpawn : occursX.event 25 = some (.spawn 0 1 7) := rfl
+theorem occursAtSpawn : occursX.event 25 = some (.spawn 0 1 0) := rfl
 
 theorem occursAtRecv : occursX.event 26 = some (.recv 0 ⟨11, 0, 0⟩) := rfl
 

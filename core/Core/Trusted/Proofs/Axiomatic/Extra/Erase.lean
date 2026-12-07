@@ -215,7 +215,7 @@ theorem extraEr : ∀ j, j < 16 → j + 20 ≠ 33 → (bExtraList xEr PEr).getD 
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_all _ | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepEr : (∀ j, j < bLegCount → j ≠ 33 → (bFullList xEr PEr).getD j True) ∧
     ¬ (bFullList xEr PEr).getD 33 True := by
@@ -239,7 +239,7 @@ theorem extraCr : ∀ j, j < 16 → j + 20 ≠ 34 → (bExtraList xCr PCr).getD 
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl
-    | exact switchesDeclared_all _ | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepCr : (∀ j, j < bLegCount → j ≠ 34 → (bFullList xCr PCr).getD j True) ∧
     ¬ (bFullList xCr PCr).getD 34 True := by

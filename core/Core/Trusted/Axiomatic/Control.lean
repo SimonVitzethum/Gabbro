@@ -59,10 +59,11 @@ def AskProvenance (x : Execution) : Prop :=
       ¬ x.CrashBetween a i
 
 /-- Domain changes are declared, as A's `SwitchesDeclared`: a context switches to a domain, or spawns a context
-    into one, only where its current domain may go. -/
+    into one, only where its current domain may go, and spawns a context only into the domain the text declares
+    for it. -/
 def Execution.SwitchesDeclared (x : Execution) (sw : Nat → Nat → Bool) : Prop :=
   (∀ i c d, x.event i = some (.switchDomain c d) → ∀ d0, x.DomainAt c i d0 → sw d0 d = true) ∧
-  ∀ i c c' d, x.event i = some (.spawn c c' d) → ∀ d0, x.DomainAt c i d0 → sw d0 d = true
+  ∀ i c c' d, x.event i = some (.spawn c c' d) → (∀ d0, x.DomainAt c i d0 → sw d0 d = true) ∧ d = x.domain0 c'
 
 /-- Every question is asked once per start: two asks of one question have a crash between them (as A's
     `AskProvenance`, which asks every question once). -/

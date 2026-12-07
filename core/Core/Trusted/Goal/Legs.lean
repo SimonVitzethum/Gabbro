@@ -261,9 +261,10 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     operations of the language, in order (so the marks of the code are the operations of the program, none left out and none
     made up); a declared device is part of the host on S: no thread of the image runs it, and the program's
     exchanges with it are compared, never its own; every run of A whose outside answers only questions asked and
-    passes the program no memory unasked (the host of S maps memory only on a call) is done so by a run on S under such
+    passes the program no memory at all (the host of S maps memory only on a call, which A's outside does not
+    model) is done so by a run on S under such
     an operating system in which the outside parties and devices write through windows exactly what they write
-    and erase in the run of A in memory the program gave them, byte by byte and in order (so the code on S never waits for a write the program's outside
+    and erase in the run of A outside the cells they created and kept, byte by byte and in order (so the code on S never waits for a write the program's outside
     does not make) (a run of A that explains a run of S crashes, faults and glitches only where the
     hardware of S may and the run of S does, crashes included in the exchanges), on every hardware of S with
     the same hash, keyed hash and kinds of crash and fault; and when the code of A

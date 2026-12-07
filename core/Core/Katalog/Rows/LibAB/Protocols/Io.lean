@@ -63,21 +63,23 @@ theorem nic_protocol (q st sz : Nat) :
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The block device works on an entry only while fewer entries are completed than submitted (the
-    submitted count read with acquire order), transfers on the path the entry's operation selects, stores a
-    read block only after the medium answered, and publishes the completion count (word 1, release) only
-    after the transfer of the entry. -/
-theorem block_protocol (q st : Nat) :
-    (blockProgram q st)[7]? = some (.load 3 0 0 .acq 0 1) ∧
-    (blockProgram q st)[9]? = some (.arith .lt 5 4 3) ∧ (blockProgram q st)[10]? = some (.branch 5 12) ∧
-    entersOnlyFrom (blockProgram q st) 8 10 [7] = true ∧ entersOnlyFrom (blockProgram q st) 12 30 [10] = true ∧
-    onlyAt (blockProgram q st) (sameKind (.ask 0)) [18] = true ∧
-    onlyAt (blockProgram q st) (sameKind (.send 0 0 0 0 false none)) [27] = true ∧
-    (blockProgram q st)[20]? = some (.msgPresent 13 0) ∧ (blockProgram q st)[21]? = some (.branch 13 23) ∧
-    (blockProgram q st)[23]? = some (.msgPayload 12 0) ∧ entersOnlyFrom (blockProgram q st) 23 23 [21] = true ∧
-    (blockProgram q st)[30]? = some (.store 0 1 4 .rel 0 1 none) ∧
-    entersOnlyFrom (blockProgram q st) 28 28 [25, 27] = true ∧
-    entersOnlyFrom (blockProgram q st) 29 30 [28] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    submitted count read with acquire order), takes the entry at its slot in the ring (the completed count
+    modulo the size), transfers on the path the entry's operation selects, stores a read block only after the
+    medium answered, and publishes the completion count (word 1, release) only after the transfer of the
+    entry. -/
+theorem block_protocol (q st sz : Nat) :
+    (blockProgram q st sz)[8]? = some (.load 3 0 0 .acq 0 1) ∧
+    (blockProgram q st sz)[10]? = some (.arith .lt 5 4 3) ∧ (blockProgram q st sz)[11]? = some (.branch 5 13) ∧
+    entersOnlyFrom (blockProgram q st sz) 9 11 [8] = true ∧ entersOnlyFrom (blockProgram q st sz) 13 32 [11] = true ∧
+    (blockProgram q st sz)[13]? = some (.arith .mod 14 4 15) ∧
+    onlyAt (blockProgram q st sz) (sameKind (.ask 0)) [20] = true ∧
+    onlyAt (blockProgram q st sz) (sameKind (.send 0 0 0 0 false none)) [29] = true ∧
+    (blockProgram q st sz)[22]? = some (.msgPresent 13 0) ∧ (blockProgram q st sz)[23]? = some (.branch 13 25) ∧
+    (blockProgram q st sz)[25]? = some (.msgPayload 12 0) ∧ entersOnlyFrom (blockProgram q st sz) 25 25 [23] = true ∧
+    (blockProgram q st sz)[32]? = some (.store 0 1 4 .rel 0 1 none) ∧
+    entersOnlyFrom (blockProgram q st sz) 30 30 [27, 29] = true ∧
+    entersOnlyFrom (blockProgram q st sz) 31 32 [30] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The DMA engine copies a word only while its index is below the length it read with acquire order, and
     sets the completion word (release) only when the copy loop is left. -/

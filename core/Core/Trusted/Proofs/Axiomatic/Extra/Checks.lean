@@ -177,6 +177,18 @@ theorem spawnOnce_of (h0 : noSpawnZero evs = true) (h : noClash spawnClash evs =
   · have := noClash_spec h hi hj hne
     simp only [spawnClash, decide_true, Bool.true_eq_false] at this
 
+/-- Every spawn goes into the domain the start map gives the spawned context. -/
+def spawnsHome (dom : Ctx → Nat) (evs : List Ev) : Bool := evs.all fun e => match e with
+  | .spawn _ c d => decide (d = dom c)
+  | _ => true
+
+theorem switchesDeclared_of (h : spawnsHome dom evs = true) :
+    (Execution.ofList evs dom).SwitchesDeclared (fun _ _ => true) :=
+  ⟨fun _ _ _ _ _ _ => rfl, fun _ _ _ _ he => ⟨fun _ _ => rfl, by
+    have := List.all_eq_true.mp h _ (mem_of_event he)
+    simp only [decide_eq_true_eq] at this
+    exact this⟩⟩
+
 /-- Two acquisitions of one lock at different ranks. -/
 def rankClash : Ev → Ev → Bool
   | .lockAcquire _ l r, .lockAcquire _ l' r' => decide (l = l') && !decide (r = r')

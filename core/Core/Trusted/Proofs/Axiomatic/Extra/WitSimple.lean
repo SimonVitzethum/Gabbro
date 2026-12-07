@@ -30,7 +30,7 @@ theorem extraClause : ∀ j, j < 16 → j + 20 ≠ 22 → (bExtraList xClause PC
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_all _ | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepClause : (∀ j, j < bLegCount → j ≠ 22 → (bFullList xClause PClause).getD j True) ∧
     ¬ (bFullList xClause PClause).getD 22 True := by
@@ -53,7 +53,7 @@ theorem extraRelease : ∀ j, j < 16 → j + 20 ≠ 26 → (bExtraList xRelease 
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_all _ | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepRelease : (∀ j, j < bLegCount → j ≠ 26 → (bFullList xRelease PRelease).getD j True) ∧
     ¬ (bFullList xRelease PRelease).getD 26 True := by
@@ -76,7 +76,7 @@ theorem extraProtocol : ∀ j, j < 16 → j + 20 ≠ 28 → (bExtraList xProtoco
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_all _ | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepProtocol : (∀ j, j < bLegCount → j ≠ 28 → (bFullList xProtocol PProtocol).getD j True) ∧
     ¬ (bFullList xProtocol PProtocol).getD 28 True := by
@@ -105,7 +105,7 @@ theorem extraReach : ∀ j, j < 16 → j + 20 ≠ 29 → (bExtraList xReach PRea
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_all _ | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepReach : (∀ j, j < bLegCount → j ≠ 29 → (bFullList xReach PReach).getD j True) ∧
     ¬ (bFullList xReach PReach).getD 29 True := by
@@ -129,7 +129,7 @@ theorem extraAsk : ∀ j, j < 16 → j + 20 ≠ 30 → (bExtraList xAsk PAsk).ge
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_all _ | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepAsk : (∀ j, j < bLegCount → j ≠ 30 → (bFullList xAsk PAsk).getD j True) ∧
     ¬ (bFullList xAsk PAsk).getD 30 True := by
@@ -153,7 +153,7 @@ theorem extraSpawn : ∀ j, j < 16 → j + 20 ≠ 31 → (bExtraList xSpawn PSpa
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
-    | exact switchesDeclared_all _ | exact (hne rfl).elim
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepSpawn : (∀ j, j < bLegCount → j ≠ 31 → (bFullList xSpawn PSpawn).getD j True) ∧
     ¬ (bFullList xSpawn PSpawn).getD 31 True := by
@@ -186,6 +186,6 @@ theorem indepSwitch : (∀ j, j < bLegCount → j ≠ 35 → (bFullList xSwitch 
     Or.inr ⟨fun s d' hpo _ => absurd hpo.1 (Nat.not_lt_zero s),
       Or.inr ⟨fun s c0 d' _ hb => absurd (ofList_hb_lt (simple_noSw (evs := evsSwitch) rfl) s 0 hb)
         (Nat.not_lt_zero s), rfl⟩⟩
-  exact Bool.false_ne_true (h'.2 0 0 1 5 rfl 0 hd)
+  exact Bool.false_ne_true ((h'.2 0 0 1 5 rfl).1 0 hd)
 
 end Gabbro.Core.Axiomatic

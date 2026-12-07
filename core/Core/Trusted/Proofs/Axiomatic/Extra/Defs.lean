@@ -89,15 +89,12 @@ theorem reachKept_none (x : Execution) (outside : Ctx → Bool) : x.ReachKept (f
   intro i e _
   cases e <;> first | exact True.intro | (intro r h; cases h)
 
-theorem switchesDeclared_all (x : Execution) : x.SwitchesDeclared (fun _ _ => true) :=
-  ⟨fun _ _ _ _ _ _ => rfl, fun _ _ _ _ _ _ _ => rfl⟩
-
 /-- The legs that read a declaration hold under the neutral parameters, and the others follow from the nine
     facts about the execution. -/
 theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Option Nat}
     {recover : (Nat → Nat) → Bool} (h1 : StoresWithinLabel x) (h2 : ClausesKept x) (h3 : SharesConfined x)
     (h4 : Typed x) (h5 : AskOnce x) (h6 : SpawnOnce x) (h7 : LockRanked x) (h8 : ErasesOrdered x)
-    (h9 : CrashScoped x (fun _ => false) none) :
+    (h9 : CrashScoped x (fun _ => false) none) (h10 : x.SwitchesDeclared (fun _ _ => true)) :
     ∀ j, j < 16 → (bExtraList x (BParams.neutral d budget recover)).getD j True := by
   intro j hj
   rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
@@ -116,7 +113,7 @@ theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Opti
   · exact h7
   · exact h8
   · exact h9
-  · exact switchesDeclared_all x
+  · exact h10
   · omega
 
 end Gabbro.Core.Axiomatic
