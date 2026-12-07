@@ -187,6 +187,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       TransientB x code hw c i fw n t (hw.touch w .stop (t.touchOf t .stop)) w' → TransientB x code hw c i fw (n + 1) t w w'
   /-- The predictor sends the run to any address at any point, with the registers the run has, as in A. -/
   | redirect {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} (pc' : Nat) :
+      (hw.specFollowsCode = true → ∃ r tg, code.instr t.pc = some (.branch r tg) ∧ (pc' = tg ∨ pc' = t.pc + 1)) →
       TransientB x code hw c i fw n { t with pc := pc' } w w' → TransientB x code hw c i fw n t w w'
   /-- A load is fed a value a store of the run wrote: to its own word, or to another word where the hardware
       forwards by prediction, as in A. -/
@@ -237,7 +238,7 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       Thread x code hw c t ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs)
   /-- A transient run from any address, between two instructions, of the timing cell of its domain. -/
   | spec {t : TCtl} {i pc n w : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → x.DomainAt c i dm →
+      t.owed = none → x.DomainAt c i dm → (hw.specFollowsCode = true → pc = t.pc) →
       TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w →
       Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w) :: evs)
   /-- The context ends; nothing of it follows but the tick and the touch of its stop and answers that still

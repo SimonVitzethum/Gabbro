@@ -163,7 +163,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
         | _ => exact (ho : False).elim
-    | @spec c' pc n w _ hout hst' hend' htr =>
+    | @spec c' pc n w _ hout hst' hend' hfc htr =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w :: emitted CEv.emit es)
       refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_set hτl hrun rfl rfl rfl rfl htime)
       · show u.ref = _
@@ -171,7 +171,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rfl
       · by_cases hcc : c' = c
         · subst hcc
-          exact simInv_spec hR hτl hrun hu hst' hend' rfl rfl htr htime hinv
+          exact simInv_spec hR hτl hrun hu hst' hend' rfl rfl hfc htr htime hinv
         · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
           rw [readX_at hτl hrun] at he'
           rw [← Option.some.inj he']

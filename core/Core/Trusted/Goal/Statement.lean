@@ -33,13 +33,21 @@ open Gabbro.Core.Axiomatic
     system maps fresh memory) and of the code on S (`sImageList`); noninterference over A and over B;
     refinement of the ideal run over A and over B; progress on a fair run of A and in B; sequential
     consistency; determinism over A and over B; the probabilistic guarantees, shares, effects, masked faults
-    and portability over A and B; the systems of linked programs, among them one whose links respect labels and
+    and portability over A and B; an accepted program with a secret above a level that sends at that level
+    with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked programs, among them one whose links respect labels and
     deliver a message, over A and over B; and running on S as meant. Every kind of
     reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
     program on A, and every kind of event occurs in some execution of an accepted program in B. -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧
+  (∃ p h ℓ tr, M.accepts p ∧ M.rowsHold p h ∧ Trace (M.step p h) (M.init p) tr ∧
+    ¬ (M.readOf p tr).SecretsZero (M.decl p).outside ℓ ∧ ∃ c ch q v t,
+      (Obs.sent c ch q v, t) ∈ (M.readOf p tr).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance
+        (M.decl p).release (M.decl p).level h.isolated ℓ) ∧
+  (∃ p h ℓ x, M.accepts p ∧ M.rowsHold p h ∧ M.execsB p h x ∧ ¬ x.SecretsZero (M.decl p).outside ℓ ∧
+    ∃ c ch q v t, (Obs.sent c ch q v, t) ∈ x.lowOutputs (M.decl p).outside h.confined (M.decl p).clearance
+      (M.decl p).release (M.decl p).level h.isolated ℓ) ∧
   (∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ h.faults = true) ∧
   (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
@@ -117,7 +125,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       ⟨false, false, false⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false⟩⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false⟩,
         fun _ _ _ => ⟨false, false, false⟩, fun _ => 0, fun _ => 0, false, false,
-        fun _ _ _ _ => (0, 0, ⟨false, false, false⟩), false⟩).length →
+        fun _ _ _ _ => (0, 0, ⟨false, false, false⟩), false, false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧

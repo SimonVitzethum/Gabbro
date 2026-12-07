@@ -88,6 +88,11 @@ structure Hw where
       sampling: MSBDS, MFBDS, MLPDS), until a crash or, where fences are speculation barriers that clear the
       buffers, a fence of the updating context; hardware immune to it (row `bufferSamplingOff`) does not. -/
   bufferSampling : Bool := true
+  /-- Speculation follows the code: a transient run starts where its context stands and is sent elsewhere only
+      by mispredicting the direction of a conditional branch (hardware with indirect-branch and return
+      speculation restricted: eIBRS or IBPB, retpoline or IBT, RSB filling; row `speculationFollowsCode`).
+      Without it a run starts and goes anywhere. -/
+  specFollowsCode : Bool := false
   /-- The keyed hash the hardware computes (`mac` instruction) of a key word and a data word. No row
       constrains it: that its value reveals nothing of the data to one who lacks the key is the cryptographic
       hardness the goal assumes of it. -/
@@ -128,8 +133,10 @@ def OnPages (base size l : Nat) : Prop :=
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
     is a speculation barrier with every fence; kind 11 would confine transient accesses to the cells the
-    context can use, which no x86-64 processor does, so it holds of no hardware choice, as kinds 12 to 14; kind
-    15 is hardware whose core buffers cannot be sampled transiently (immune to MDS). -/
+    context can use, which no x86-64 processor does, so it holds of no hardware choice, as kinds 13 and 14;
+    kind 12 is speculation that follows the code (transient runs start where their context stands and leave
+    it only by a mispredicted conditional branch); kind 15 is hardware whose core buffers cannot be sampled
+    transiently (immune to MDS). -/
 def catalogue (i : Nat) : Row :=
   match i % 16 with
   | 0 => ⟨"confined", fun h => h.confined (i / 16) = true⟩
@@ -149,6 +156,7 @@ def catalogue (i : Nat) : Row :=
   | 9 => ⟨"multiCopyAtomic", fun h => h.mca = true⟩
   | 10 => ⟨"speculationBarrier", fun h => h.specBarrier = true⟩
   | 11 => ⟨"speculationConfined", fun _ => False⟩
+  | 12 => ⟨"speculationFollowsCode", fun h => h.specFollowsCode = true⟩
   | 15 => ⟨"bufferSamplingOff", fun h => h.bufferSampling = false⟩
   | _ => ⟨"none", fun _ => False⟩
 
