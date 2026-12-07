@@ -39,11 +39,11 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
   subst hd
   have hnext := hrel.next
   cases hx with
-  | alloc k size label kind purpose layout exec base _ _ =>
+  | alloc k size label kind purpose layout exec base halign _ _ =>
     refine ⟨_, ?_, (hrel.withCap k _).lab'⟩
     have hE := Emits.alloc (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
-      E.dom
+      E.dom (by rw [← hrel.reg]; exact halign)
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg]
     exact hE

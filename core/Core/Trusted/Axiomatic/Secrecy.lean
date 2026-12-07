@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Axiomatic.Timing
+public import Core.Trusted.Platform.Hardware
 
 /-
   Noninterference over machine B, for every observer level `ℓ`. The observer at level `ℓ` is all outside
@@ -66,21 +67,21 @@ def Execution.ReadableCell (x : Execution) (outside conf : Ctx → Bool) (cleara
     (conf d = false ∨ ∃ h' j, x.Holds d h' j ∧ h'.base = base ∧ h'.gen = gen)
 
 /-- The observer at level `ℓ` can read the location `l`: one of its parties is unconfined, or holds a
-    handle at some event to a cell whose extent contains `l`. -/
+    handle at some event to a cell whose pages contain `l` (the protection maps whole pages). -/
 def Execution.ReadableLoc (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat)
     (l : Nat) : Prop :=
   ∃ d, Observer outside clearance ℓ d ∧
     (conf d = false ∨ ∃ h' j a size owner label kind purpose, x.Holds d h' j ∧
-      x.Created a h'.base size h'.gen owner label kind purpose ∧ h'.base ≤ l ∧ l < h'.base + size)
+      x.Created a h'.base size h'.gen owner label kind purpose ∧ OnPages h'.base size l)
 
 /-- The observer at level `ℓ` can read the location `l` at event `i`: one of its parties is unconfined, or holds at
-    `i` a handle to a cell whose extent contains `l` (a mapping not taken back: a party keeps reading memory it
+    `i` a handle to a cell whose pages contain `l` (a mapping not taken back: a party keeps reading memory it
     was given after another context freed the cell and the address was used again). -/
 def Execution.ReadableLocAt (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat)
     (i l : Nat) : Prop :=
   ∃ d, Observer outside clearance ℓ d ∧
     (conf d = false ∨ ∃ h' a size owner label kind purpose, x.Holds d h' i ∧
-      x.Created a h'.base size h'.gen owner label kind purpose ∧ h'.base ≤ l ∧ l < h'.base + size)
+      x.Created a h'.base size h'.gen owner label kind purpose ∧ OnPages h'.base size l)
 
 /-- The cell of the handle `h` has a label above `ℓ`. -/
 def Execution.CellAbove (x : Execution) (h : Handle) (ℓ : Nat) : Prop :=

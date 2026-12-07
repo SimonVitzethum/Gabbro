@@ -99,8 +99,17 @@ structure Row where
   name : String
   holds : Hw → Prop
 
+/-- The words of a page (4 KiB of 8-byte words): an IOMMU and a host's memory protection map whole pages, so a
+    party confined to a cell reaches every word of the pages the extent of the cell touches. -/
+def pageWords : Nat := 512
+
+/-- The word `l` lies on a page that the extent of `size` words at `base` touches. -/
+def OnPages (base size l : Nat) : Prop :=
+  base / pageWords * pageWords ≤ l ∧ l < (base + size + pageWords - 1) / pageWords * pageWords
+
 /-- The one catalogue of rows. Row `i` is read as `i = 16 * arg + kind`: kind 0 confines the outside
-    party `arg` to the cells it holds (an IOMMU or the host's memory protection); kind 1 makes the clock of
+    party `arg` to the pages of the cells it holds (an IOMMU or the host's memory protection, which map whole
+    pages, `OnPages`); kind 1 makes the clock of
     domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell that no other domain
     and not the outside uses; kind 3 is reliable memory under a named defence (error correction, refresh
     against row hammering): memory holds what was written; kind 4 bounds the duration of every instruction by

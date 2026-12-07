@@ -184,7 +184,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
     Instr → Ev → TCtl → Prop where
   | alloc (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (base gen owner : Nat) :
-      x.DomainAt c i owner →
+      x.DomainAt c i owner → (0 < t.reg size → t.reg size % pageWords = 0 → base % pageWords = 0) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout)
@@ -454,7 +454,8 @@ structure Runtime (x : Execution) : Prop where
 /-- `x` is an execution of the code `code` in B on the hardware `hw`, with outside parties `outside` and
     starting domains `dom0`: every context of the program follows the code from its entry, again after every
     crash (a context other than 0 acts only after a spawn of it since the last crash), outside parties write,
-    a confined one only through writable handles it holds, inside the cell and to a slot of its layout, an
+    a confined one only through writable handles it holds, on the pages the cell touches and inside the cell
+    to a slot of its layout, an
     unconfined one any word, outside parties create cells outside the durable region and grant or share only
     handles they hold of cells in use (as A's `Usable`), the memory has faults, the machine crashes and the
     outside touches a timing cell only when the hardware lets it, and the runtime holds. -/
@@ -470,7 +471,8 @@ def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx →
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
-          h.base ≤ e.loc ∧ e.loc < h.base + size ∧ ly (e.loc - h.base) = some (e.ty, e.width))) ∨
+          OnPages h.base size e.loc ∧
+          (h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
         p.2 = .crash ∨
       (∃ base size gen owner label purpose ly, p.2 = .alloc c base size gen owner label .data purpose 0 ly ∧
         ∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∨
