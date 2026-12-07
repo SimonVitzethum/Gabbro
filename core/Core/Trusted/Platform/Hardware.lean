@@ -133,9 +133,11 @@ def OnPages (base size l : Nat) : Prop :=
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
     is a speculation barrier with every fence; kind 11 would confine transient accesses to the cells the
-    context can use, which no x86-64 processor does, so it holds of no hardware choice, as kinds 13 and 14;
+    context can use, which no x86-64 processor does, so it holds of no hardware choice, as kind 13;
     kind 12 is speculation that follows the code (transient runs start where their context stands and leave
-    it only by a mispredicted conditional branch); kind 15 is hardware whose core buffers cannot be sampled
+    it only by a mispredicted conditional branch); kind 14 is a timing flush (`flushTiming` leaves the timing
+    cell in one state, whatever it held and whatever the instruction shows, and takes one duration: a flush of
+    every cache, predictor and buffer of the core padded to its worst case); kind 15 is hardware whose core buffers cannot be sampled
     transiently (immune to MDS). -/
 def catalogue (i : Nat) : Row :=
   match i % 16 with
@@ -157,6 +159,8 @@ def catalogue (i : Nat) : Row :=
   | 10 => ⟨"speculationBarrier", fun h => h.specBarrier = true⟩
   | 11 => ⟨"speculationConfined", fun _ => False⟩
   | 12 => ⟨"speculationFollowsCode", fun h => h.specFollowsCode = true⟩
+  | 14 => ⟨"timingFlush", fun h => (∀ w w' t t', h.touch w .flushTiming t = h.touch w' .flushTiming t') ∧
+      ∀ w w' v v', h.dur .flushTiming w v = h.dur .flushTiming w' v'⟩
   | 15 => ⟨"bufferSamplingOff", fun h => h.bufferSampling = false⟩
   | _ => ⟨"none", fun _ => False⟩
 
