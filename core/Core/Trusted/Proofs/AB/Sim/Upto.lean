@@ -162,7 +162,7 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       τ < x.size → x.event τ = some (.touch c p.cell (hw.touch (x.uarchAt τ p.cell) p.ins p.touch)) →
       Upto x code hw c t₀ (τ + 1) { t with owed := none }
   | spec {τ : Nat} {t : TCtl} {pc n w : Nat} (dm : Nat) : Upto x code hw c t₀ τ t → t.owed = none →
-      x.DomainAt c τ dm → TransientB x code hw c τ [] n { t with pc := pc } (x.uarchAt τ (hw.timingCell dm)) w →
+      x.DomainAt c τ dm → (hw.specFollowsCode = true → pc = t.pc) → TransientB x code hw c τ [] n { t with pc := pc } (x.uarchAt τ (hw.timingCell dm)) w →
       τ < x.size → x.event τ = some (.spec c pc n (hw.timingCell dm) w) → Upto x code hw c t₀ (τ + 1) t
   | answer {τ : Nat} {t : TCtl} {m : Message} : Upto x code hw c t₀ τ t → τ < x.size →
       x.event τ = some (.recv c m) → Upto x code hw c t₀ (τ + 1) t
@@ -264,11 +264,11 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     apply ih
     rw [evsFrom_mine (c := c) hτ he rfl rfl]
     exact Thread.touch hown htk ht
-  | spec dm _ hown hdm htr hτ he ih =>
+  | spec dm _ hown hdm hfc htr hτ he ih =>
     intro ht
     apply ih
     rw [evsFrom_mine (c := c) hτ he rfl rfl]
-    exact Thread.spec dm hown hdm htr ht
+    exact Thread.spec dm hown hdm hfc htr ht
   | answer _ hτ he ih =>
     intro ht
     apply ih

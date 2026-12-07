@@ -252,6 +252,9 @@ structure SHw where
   /-- Whether a transient load may sample the buffers of the core: values other threads' updates overwrote and
       stores in other threads' buffers (the row `bufferSamplingOff` clears it). -/
   sampling : Bool
+  /-- Whether speculation follows the code: a transient run is redirected only at a conditional branch (the row
+      `speculationFollowsCode` selects it). -/
+  specFollowsCode : Bool
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
@@ -371,6 +374,7 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Nat → Pr
       code t.rip = some i → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → Exec hw m t i t' m' →
       Transient code hw samp t' m' ps rest → Transient code hw samp t m ps (i.micro t m ++ rest)
   | redirect {t : Thread} {m : Bytes} {target : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
+      hw.specFollowsCode = false →
       Transient code hw samp { t with rip := target } m ps rest → Transient code hw samp t m (target :: ps) rest
   | branch {t : Thread} {m : Bytes} {cc : Cond} {k target : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.jcc cc k) → (target = k ∨ target = t.rip + 1) →

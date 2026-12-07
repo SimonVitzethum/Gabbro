@@ -234,6 +234,7 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     (hτl : τ < run.length) (hrun : run[τ] = .spec c pc n (hw.timingCell (u.ref.dom c)) w)
     (hu : u.ref = (State.empty dom dR).after (run.take τ)) (hst : u.ref.started c = true)
     (hend : u.ref.ended c = false) (href : u'.ref = u.ref) (hctl : u'.ctl c = u.ctl c)
+    (hfc : hw.specFollowsCode = true → pc = (u.ctl c).pc)
     (htr : Transient code hw u.ref c u.timeline [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w)
     (htime : TimeInv dom dR run τ u)
     (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c (τ + 1) u' := by
@@ -255,7 +256,7 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       intro htr
       exact sim_transient hR hτl he' rfl rfl hst' htime.2 (fun k c' d _ hk => tickDom_domainAt hR k c' d hk) htr _
         (hrel.jump pc)
-    refine Or.inl ⟨t, Upto.spec (u.ref.dom c) hup hown hdm htrB hτs he, hown, Or.inl ⟨by rw [href]; exact hend, ?_⟩⟩
+    refine Or.inl ⟨t, Upto.spec (u.ref.dom c) hup hown hdm (fun h => (hfc h).trans hrel.pc) htrB hτs he, hown, Or.inl ⟨by rw [href]; exact hend, ?_⟩⟩
     rw [hctl]
     refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
     have hkτ : k = τ := by omega

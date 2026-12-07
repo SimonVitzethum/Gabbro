@@ -300,6 +300,7 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
   /-- The predictor sends the run to any address at any point (a mispredicted branch inside the window, a
       non-branch taken for one), with the registers the run has. -/
   | redirect {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} (pc' : Nat) :
+      (hw.specFollowsCode = true → ∃ r t, code.instr l.pc = some (.branch r t) ∧ (pc' = t ∨ pc' = l.pc + 1)) →
       Transient code hw s c tl fw n { l with pc := pc' } w w' → Transient code hw s c tl fw n l w w'
   /-- A load is fed a value a store of the run wrote: to its own word (store forwarding), or to another word
       where the hardware forwards by prediction. -/
@@ -362,6 +363,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w : Nat} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
+      (hw.specFollowsCode = true → pc = (u.ctl c).pc) →
       Transient code hw u.ref c u.timeline [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w →
       CStep code decl hw u (some (.spec c pc n (hw.timingCell (u.ref.dom c)) w)) ⟨u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline⟩
   | noise {u : CSys} {cell w : Nat} :

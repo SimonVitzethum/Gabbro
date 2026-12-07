@@ -234,9 +234,11 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       have h1 := ih _ hrel'
       rw [touchOf_rel hrel hrel' _] at h1
       exact h1
-  | @redirect fw n l w w' pc' _ ih =>
+  | @redirect fw n l w w' pc' hfc _ ih =>
     intro t hrel
-    exact TransientB.redirect pc' (ih _ (hrel.jump pc'))
+    refine TransientB.redirect pc' (fun h => ?_) (ih _ (hrel.jump pc'))
+    obtain ⟨r, tg, hins, htg⟩ := hfc h
+    exact ⟨r, tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
   | @forward fw n l w w' r k off order ty width v lb a' hins hfw haddr _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
