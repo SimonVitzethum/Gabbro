@@ -35,14 +35,14 @@ def sendWire (w : Wiring) (xs : Nat → Execution) (k i : Nat) : Option Wire :=
 
 /-- The executions `xs` of `n` programs run together over the links `w`, the linked send at event `i` of
     program `k` arriving at event `dlv k i` of the program its wire leads to: each is an execution of its
-    program (`E k`); a send arrives as an answer of its wire's question at its wire's context with its label
-    and payload; two sends of one program over one wire arrive in the order sent; an arrival is the arrival
+    program (`E k`); a send arrives as an answer of its wire's question at its wire's context with its payload
+    and the label the receiver declares (as any answer); two sends of one program over one wire arrive in the order sent; an arrival is the arrival
     of one send; and every answer on a question that a link feeds is an arrival. -/
 def SysExecB (E : Nat → Execution → Prop) (n : Nat) (w : Wiring) (xs : Nat → Execution)
     (dlv : Nat → Nat → Option Nat) : Prop :=
   (∀ k, k < n → E k (xs k)) ∧
   (∀ k i j, dlv k i = some j → k < n ∧ ∃ c m ch r a x, (xs k).event i = some (.send c m ch r a) ∧
-    wireOf w k ch = some x ∧ (xs x.prog).event j = some (.recv x.to { m with qid := x.qid })) ∧
+    wireOf w k ch = some x ∧ ∃ lb, (xs x.prog).event j = some (.recv x.to { m with qid := x.qid, label := lb })) ∧
   (∀ k i i' j j', dlv k i = some j → dlv k i' = some j' → sendWire w xs k i = sendWire w xs k i' → i < i' →
     j < j') ∧
   (∀ k k' i i' j, dlv k i = some j → dlv k' i' = some j →
@@ -134,7 +134,8 @@ def FairSysChainB (E : Nat → Execution → Prop) (n : Nat) (w : Wiring) (xs : 
     end of every link sees the link walk its session; and, when the links go up a ranking of the programs, for
     every system execution in which nothing is broken and every member of a group of contexts waits for a
     linked message from the program of another member, the executions extend, each program's own, with every
-    earlier arrival kept, nothing crashing and every send arriving, until a member advances; and, as in A, on
+    earlier arrival kept, nothing crashing and every send arriving, until a member advances; when the links
+    respect labels, the label of every delivered message flows into the label it arrives with; and, as in A, on
     every fair infinite chain of system executions in which nothing crashes and every linked send arrives in
     the end, no group of contexts waits for ever, each for a linked message from another member's program
     that no longer comes. -/
@@ -148,6 +149,8 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
       ∃ ys dlv', SysExecB E n w ys dlv' ∧ SysIntactB w n ys dlv' ∧ (∀ k, k < n → (xs k).Extends (ys k)) ∧
         (∀ k i j, dlv k i = some j → dlv' k i = some j) ∧
         ∃ p ∈ g, ∃ i, (xs p.1).size ≤ i ∧ (ys p.1).AdvancesIn p.2 i)) ∧
+  (LinksFlow decls w → ∀ xs dlv, SysExecB E n w xs dlv → ∀ k i j c m ch r a x, dlv k i = some j →
+    (xs k).event i = some (.send c m ch r a) → wireOf w k ch = some x → Flows m.label ((decls x.prog).qlabel x.qid)) ∧
   (w.Ranked → ∀ xs dlvs, SysChainB E n w xs dlvs → FairSysChainB E n w xs dlvs →
     (∀ t k i, k < n → (xs t k).event i ≠ some .crash) →
     (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t', (dlvs t' k i).isSome) →

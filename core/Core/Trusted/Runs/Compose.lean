@@ -126,6 +126,11 @@ def walksSession (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Bool ×
     | some t => walksSession ts t.2.2.2 rest
     | none => false
 
+/-- The links respect labels: the label of each sending channel flows into the label the receiving program
+    declares for the question its messages arrive as, so a link never makes a message less secret. -/
+def LinksFlow (decls : Nat → Decl) (w : Wiring) : Prop :=
+  ∀ l ∈ w, Flows l.ch₁ ((decls l.b).qlabel l.q₂) ∧ Flows l.ch₂ ((decls l.a).qlabel l.q₁)
+
 /-- The links go up a ranking of the programs: side `false` of every link (the caller) ranks below side
     `true` (the callee), so no chain of calls across programs comes back to where it started. Each program
     is checked alone, so a cycle of callers (`a` calls `b` calls `c` calls `a`, each waiting on its callee
@@ -134,7 +139,8 @@ def Wiring.Ranked (w : Wiring) : Prop :=
   ∃ rank : Nat → Nat, ∀ l ∈ w, rank l.a < rank l.b
 
 /-- A system of `n` programs running together over links whose sessions they declare dually: on every
-    run from `u₀`, until a linked message is lost or a program crashes, the messages over every link walk
+    run from `u₀`, when the links respect labels, every message a link delivers has a label that flows into
+    the label it arrives with (a link launders no secret); until a linked message is lost or a program crashes, the messages over every link walk
     its session; and, when the links go up a ranking of the programs, on every such run on which hardware
     and host are fair to every program and nothing is lost or crashes, there is no group of contexts that
     from some step on all wait for ever (`StuckOn`), each for a linked message from the program of another
@@ -144,6 +150,8 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
     (u₀ : Nat → CSys) : Prop :=
   ∀ (state : Nat → Nat → CSys) (label : Nat → Nat → Option CEv),
     state 0 = u₀ → (∀ t, SysStep codes decls hws n w (state t) (label t) (state (t + 1))) →
+    (LinksFlow decls w → ∀ t k j c m, k < n → deliver (w.out k) (label t k) = some (j, c, m) →
+      Flows m.label ((decls j).qlabel m.qid)) ∧
     (∀ l ∈ w, ∀ q ts t, (decls l.a).session l.ch₁ = some (q, false, ts) → (∀ s, s < t → ¬ Broken w n label s) →
       walksSession ts 0 (linkTrace l label t) = true) ∧
     (w.Ranked → (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => state t k) (fun t => label t k)) →
