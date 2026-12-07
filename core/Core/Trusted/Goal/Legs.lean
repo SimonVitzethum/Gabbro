@@ -357,15 +357,15 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → (state n).ref.ended c = false →
     ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) state label m c ∨ label m = some (.env .crash))
 
-/-- A reference step without its duration, the value a clock showed and the indices of other events it names:
-    the ideal run takes the same steps in another order, so its timing and its indices may differ. -/
+/-- A reference step without its duration and the indices of other events it names: the ideal run takes the
+    same steps in another order, so its timing and its indices may differ (a clock is the environment's input
+    there, `impl`). -/
 def Step.untimed : Step → Step
   | .alloc c base size label kind purpose _ layout exec => .alloc c base size label kind purpose 0 layout exec
   | .free c via _ => .free c via 0
   | .access c via ev a _ => .access c via { ev with rf := none } a 0
   | .crypto c key nonce purpose algo _ => .crypto c key nonce purpose algo 0
   | .ctEq c a b _ => .ctEq c a b 0
-  | .clockRead c _ => .clockRead c 0
   | .tick c _ => .tick c 0
   | r => r
 
@@ -375,10 +375,12 @@ def CEv.untimed : CEv → CEv
   | .spec c pc n _ _ => .spec c pc n 0 0
   | e => e
 
-/-- A step of a context in `u` reads what steps of others write: a take or a pick (the messages and handles
-    that arrived), and an allocation or a release (which cells are free). -/
+/-- A step of a context in `u` reads what steps of others write, or others read what it writes: a take or a
+    pick (the messages and handles that arrived), an allocation or a release (which cells are free), and a
+    store to durable memory (which the cache and a crash read). -/
 def readsOthers (code : Code) (u : CSys) : CEv → Bool
   | .act _ (some (.alloc ..)) .. | .act _ (some (.free ..)) .. => true
+  | .act _ (some (.access _ _ ev _ _)) .. => ev.kind.writes && u.ref.inDurable ev.loc
   | .act c none .. => match code.instr (u.ctl c).pc with
     | some (.take ..) | some (.pick ..) => true
     | _ => false
@@ -387,12 +389,14 @@ def readsOthers (code : Code) (u : CSys) : CEv → Bool
 /-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
     is that context's step, the outside steps are the environment's, and a step is visible when another
     context or the outside can see it (`visibleTo`) or it reads what others write (`readsOthers`), so a unit
-    is a whole private stretch of one context; a fault is an error step of the environment, which may strike
-    inside a unit; the ideal run takes the same. -/
+    is a whole private stretch of one context; a clock shows what the environment chooses (the ideal run
+    reorders the steps a clock counts); a fault is an error step of the environment, which may strike inside a
+    unit; the ideal run takes the same. -/
 def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv × Bool
-  step u e v := ∃ e', M.step p h u e' v ∧ e = e'.map fun x => (CEv.untimed x, readsOthers (M.code p) u x)
+  step u e v := ∃ e' w, CStep (M.code p) (M.decl p) { h with isolated := fun _ => false, wall := w } u e' v ∧
+    e = e'.map fun x => (CEv.untimed x, readsOthers (M.code p) u x)
   actor := fun _ e => match e with
     | some (.act c .., _) => some c
     | _ => none
