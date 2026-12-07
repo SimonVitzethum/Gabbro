@@ -60,6 +60,9 @@ theorem ofHw_of_capUsed {r : Step} {u : Cap} (h : r.capUsed = some u) : r.ofHw =
 theorem ofHw_of_capEnded {r : Step} {e : Cap} (h : r.capEnded = some e) : r.ofHw = false := by
   cases r <;> first | rfl | cases h
 
+theorem ofHw_of_touchStep {r : Step} {l : Loc} (h : r.ReadsMem l ∨ r.WritesMem l) : r.ofHw = false := by
+  cases r <;> first | rfl | (rcases h with h | h <;> cases h)
+
 /-- A run of one context is race-free. -/
 theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ run, r.ctx = c) :
     RaceFree init run := by
@@ -68,7 +71,11 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
     stepHb_of_oneCtx h hwz hw hz rfl rfl⟩
   · rcases hr with ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, hc, _, hn1, hn2⟩ |
       ⟨u, e, hu, he, _, _, hij, hn⟩ | ⟨c', key, dest, e, hi', he, _, hij, hn⟩ |
-      ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, hn1, hn2⟩
+      ⟨c', v, ev, a, d, c'', e, hi4, hj, _, _, hn1, hn2⟩ |
+      ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, hn1, hn2⟩ |
+      ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, hn1, hn2⟩ |
+      ⟨c', a, b, d, e, hi7, he, _, hij, hn⟩ |
+      ⟨c', key, n, p, al, d, e, hi8, he, _, hij, hn⟩
     · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
       · exact hn1 (stepHb_of_oneCtx h hlt hi hj rfl rfl)
       · subst heq
@@ -90,6 +97,23 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
         rw [hi4] at hj
         cases hj
       · exact hn2 (stepHb_of_oneCtx h hgt hj hi4 rfl rfl)
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hri hj5 (ofHw_of_touchStep htouch) rfl)
+      · subst heq
+        rw [hri] at hj5
+        cases hj5
+        rcases htouch with ht | ht <;> cases ht
+      · exact hn2 (stepHb_of_oneCtx h hgt hj5 hri rfl (ofHw_of_touchStep htouch))
+    · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact hn1 (stepHb_of_oneCtx h hlt hri hrj (ofHw_of_touchStep (Or.inr hw6)) (ofHw_of_touchStep ht6))
+      · exact absurd heq hne6
+      · exact hn2 (stepHb_of_oneCtx h hgt hrj hri (ofHw_of_touchStep ht6) (ofHw_of_touchStep (Or.inr hw6)))
+    · rcases some_of_bind_some he with ⟨b', hb'⟩
+      rw [hb'] at he
+      exact hn (stepHb_of_oneCtx h hij hi7 hb' rfl (ofHw_of_capEnded he))
+    · rcases some_of_bind_some he with ⟨b', hb'⟩
+      rw [hb'] at he
+      exact hn (stepHb_of_oneCtx h hij hi8 hb' rfl (ofHw_of_capEnded he))
   · rcases some_of_bind_some he with ⟨b, hb⟩
     rw [hb] at he
     exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl

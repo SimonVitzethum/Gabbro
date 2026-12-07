@@ -89,7 +89,7 @@ inductive Ev where
   /-- A question is registered with the outside. -/
   | ask (c : Ctx) (qid : Nat)
     /-- A comparison of two cells at a fixed, value-independent duration. -/
-  | ctEq (c : Ctx) (a b : Loc) (dur : Nat)
+  | ctEq (c : Ctx) (a b : Handle) (dur : Nat)
   /-- The rights of a handle shrink to `rights`. -/
   | protect (c : Ctx) (h : Handle) (rights : Nat)
   /-- A memory fence. -/

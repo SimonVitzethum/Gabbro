@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.NoLeak
+public import Core.Trusted.Proofs.AB.Agree.Temporal
 
 /-
   A and B agree on cryptographic hygiene. The kind and purpose B finds for a cell are the ones A keeps for
@@ -262,7 +263,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         injection hnv' with hnl hv
         subst hnl hv
         obtain ⟨⟨ncell, hnc, hnk, hpos⟩, hnotseen⟩ := hnon nl0 rfl
-        have hHolds : ∃ hn, (readX dom dR run).Holds c hn i ∧ hn.base = nl0 := by
+        have hHolds : ∃ hn, (readX dom dR run).Holds c hn i ∧ hn.base = nl0 ∧
+            (readX dom dR run).LiveAt i hn.base hn.gen := by
           have hms := allSteps_at hR.guar.memorySafe hil
           rw [List.getElem?_eq_getElem hil] at hr
           rw [Option.some.inj hr] at hms
@@ -272,7 +274,25 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             (notEnded_of_use hR hr (rfl : (Step.crypto c key' (some nl0) _ _ _).capUsed = some key'))
           have hholds := holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hr) (Or.inl ⟨rfl, rfl⟩)
             (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
-          exact ⟨toHandle ncap, hholds, hncl⟩
+          refine ⟨toHandle ncap, hholds, hncl, ?_⟩
+          obtain ⟨a0, size, o, lb, kd, p0, hcr, hb0⟩ := created_hb_holds hR hholds
+          obtain ⟨_, cell, hcell, hlive, hgen⟩ := hncU
+          have hcr' := hcr
+          rw [show (toHandle ncap).gen = cell.gen from hgen] at hcr'
+          have hnc := noCrash_of_live hR (Nat.le_of_lt hil) hcell hlive hcr'
+          refine ⟨a0, size, o, lb, kd, p0, hcr, hb0, hnc, fun f hf => ?_⟩
+          rcases Nat.lt_trichotomy f i with hlt | heq | hgt
+          · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hil) hcell hgen.symm hlive f hlt hf).elim
+          · exact Or.inl heq
+          · right
+            obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
+            have hend : (run[f]?).bind Step.capEnded = some via := by
+              rw [List.getElem?_eq_getElem hfl]
+              rcases hr' with ⟨d', hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
+            by_cases hkf : StepHb run i f
+            · exact stepHb_read hR hkf
+            · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+                ⟨_, _, _, _, _, _, via, hr, hend, hb'.trans hncl, hgt, hkf⟩)))))))).elim
         refine ⟨?_, hHolds, fun j c' key'' nonce'' purpose' algo'' d' hne hej hkb hkg nl' hn'' => ?_⟩
         · obtain ⟨n', c'', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
           rw [hnk] at he'

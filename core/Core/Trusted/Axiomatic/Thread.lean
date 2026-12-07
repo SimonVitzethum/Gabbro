@@ -247,7 +247,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | ctEq (r a b : Reg) (va vb la lb : Nat) :
       x.CellLabel (t.cap a) la → x.CellLabel (t.cap b) lb →
       SeenValue x i (t.cap a).base va → SeenValue x i (t.cap b).base vb →
-      Emits x hw dur c i t (.ctEq r a b) (.ctEq c (t.cap a).base (t.cap b).base (dur (.ctEq r a b)))
+      Emits x hw dur c i t (.ctEq r a b) (.ctEq c (t.cap a) (t.cap b) (dur (.ctEq r a b)))
         (t.putRel r (if va = vb then 1 else 0) (joinLabel la lb)).next
   | mark (p : Nat) : Emits x hw dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x hw dur c i t (.require p) (.require c p) t.next

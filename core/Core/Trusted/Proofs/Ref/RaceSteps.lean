@@ -23,7 +23,11 @@ def Step.touchesCell (r : Step) : Bool :=
   r.capUsed.isSome || match r with
     | .endCtx _ => true
     | .switchDomain .. => true
+    | .ctEq .. => true
     | _ => false
+
+theorem touch_touches {r : Step} {l : Loc} (h : r.ReadsMem l ∨ r.WritesMem l) : r.touchesCell = true := by
+  cases r <;> first | rfl | (rcases h with h | h <;> cases h)
 
 theorem capEnded_touches {r : Step} {e : Cap} (h : r.capEnded = some e) : r.touchesCell = true := by
   cases r <;> first | rfl | cases h
@@ -84,7 +88,31 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
     have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hzi) hz hi rfl rfl
     omega
   rintro i j (⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, ha, hb, ⟨_, hctx, _⟩, _, _, _⟩ | ⟨u, e, hu, he, _, _, hij, _⟩ |
-    ⟨cw, key, dest, e, hw, he, _, hij, _⟩ | ⟨ca, va, eva, aa, da, ce, ee, hacc, here, _, _, _, _⟩)
+    ⟨cw, key, dest, e, hw, he, _, hij, _⟩ | ⟨ca, va, eva, aa, da, ce, ee, hacc, here, _, _, _, _⟩ |
+    ⟨ri, l, c2, v2, e2, a2, d2, hri, htouch, hj5, _, _, _, _⟩ | ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, _, _⟩ |
+    ⟨c7, a7, b7, d7, e, hi7, he, _, hij, _⟩ | ⟨c8, key8, n8, p8, al8, d8, e, hi8, he, _, hij, _⟩)
+  rotate_left 4
+  · by_cases hij : i = j
+    · subst hij
+      rw [hri] at hj5
+      cases hj5
+      rcases htouch with ht | ht <;> cases ht
+    · have := two_steps (p := Step.touchesCell) hij hri hj5 (touch_touches htouch) rfl
+      omega
+  · have := two_steps (p := Step.touchesCell) hne6 hri hrj (touch_touches (Or.inr hw6)) (touch_touches ht6)
+    omega
+  · cases hrj : run[j]? with
+    | none => rw [hrj] at he; cases he
+    | some rj =>
+      rw [hrj] at he
+      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hi7 hrj rfl (capEnded_touches he)
+      omega
+  · cases hrj : run[j]? with
+    | none => rw [hrj] at he; cases he
+    | some rj =>
+      rw [hrj] at he
+      have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) hi8 hrj rfl (capEnded_touches he)
+      omega
   rotate_right
   · by_cases hij : i = j
     · subst hij

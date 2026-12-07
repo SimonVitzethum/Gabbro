@@ -81,7 +81,7 @@ def occursEvs : List Ev :=
     .clockRead 0 0,
     .lockAcquire 0 0 5,
     .lockRelease 0 0,
-    .ctEq 0 100 100 0,
+    .ctEq 0 occursH0 occursH0 0,
     .fence 0 .na,
     .fence 0 .na,
     .clause 0 true,
@@ -243,7 +243,7 @@ theorem uniqLockRelease : ∀ i c l, occursEvs[i]? = some (.lockRelease c l) →
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
 theorem uniqCtEq : ∀ i c a b dur, occursEvs[i]? = some (.ctEq c a b dur) →
-    i = 34 ∧ c = 0 ∧ a = 100 ∧ b = 100 ∧ dur = 0 := by
+    i = 34 ∧ c = 0 ∧ a = occursH0 ∧ b = occursH0 ∧ dur = 0 := by
   intro i c a b dur h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩

@@ -119,7 +119,11 @@ theorem occursTemporal : Temporal occursX := by
     | lockAcquire _ _ _ => cases huses
     | lockRelease _ _ => cases huses
     | ask _ _ => cases huses
-    | ctEq _ _ _ _ => cases huses
+    | ctEq cc aa bb dd =>
+      obtain ⟨h1, h2⟩ := huses
+      obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd hev
+      subst h1
+      rcases h2 with rfl | rfl <;> exact ⟨holdsH0ctEq, liveH0at34⟩
     | protect cpr hpr rpr =>
       obtain ⟨h1, h2⟩ := huses
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqProtect i cpr hpr rpr hev

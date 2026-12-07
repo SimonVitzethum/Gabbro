@@ -211,7 +211,7 @@ theorem extraHold : ∀ j, j < 16 → j + 20 ≠ 25 → (bExtraList xHoldLong PH
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
-    | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
+    | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepHold : (∀ j, j < bLegCount → j ≠ 25 → (bFullList xHoldLong PHold).getD j True) ∧
@@ -300,7 +300,7 @@ theorem extraRank : ∀ j, j < 16 → j + 20 ≠ 32 → (bExtraList xRank PRank)
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
-    | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
+    | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepRank : (∀ j, j < bLegCount → j ≠ 32 → (bFullList xRank PRank).getD j True) ∧

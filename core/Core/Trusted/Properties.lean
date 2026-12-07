@@ -188,11 +188,26 @@ def Step.capEnded : Step → Option Cap
   | .revoke _ via => some via
   | _ => none
 
+/-- A word a step reads from memory besides an access: a word a comparison compares, the nonce of a
+    cryptographic operation. -/
+def Step.ReadsMem : Step → Loc → Prop
+  | .ctEq _ a b _, l => l = a.loc ∨ l = b.loc
+  | .crypto _ _ (some n) .., l => l = n
+  | _, _ => False
+
+/-- A word a step writes to memory besides an access: the destination of a wrap. -/
+def Step.WritesMem : Step → Loc → Prop
+  | .wrap _ _ dest, l => l = dest
+  | _, _ => False
+
 /-- A race between steps `i` and `j`: two accesses of different contexts to one address, one of them a write
     and one not atomic, ordered by no happens-before; or a use of a cell and a later end of the same cell that
     does not happen after the use, so the end could overtake it; or a wrap into a cell and a later end of a cell
     at that place that does not happen after the wrap; or an access through a handle and an erasure of its cell
-    that happen-before does not order, so the access may see or leave half-erased data. -/
+    that happen-before does not order, so the access may see or leave half-erased data; or a word a comparison,
+    a nonce or a wrap touches (`ReadsMem`, `WritesMem`) and an access or another such step that writes it,
+    ordered by no happens-before; or a comparison of a cell, or the nonce of a cryptographic operation, and a
+    later end of that cell that does not happen after it. -/
 def StepRace (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
@@ -202,7 +217,16 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
   (∃ c key dest e, run[i]? = some (.wrap c key dest) ∧ (run[j]?).bind Step.capEnded = some e ∧ e.loc = dest ∧
     i < j ∧ ¬ StepHb run i j) ∨
   (∃ c v ev a d c' e, run[i]? = some (.access c v ev a d) ∧ run[j]? = some (.erase c' e) ∧
-    e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i)
+    e.loc = v.loc ∧ e.gen = v.gen ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ ri l c2 v2 e2 a2 d2, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧
+    run[j]? = some (.access c2 v2 e2 a2 d2) ∧ e2.loc = l ∧ (e2.kind.writes = true ∨ ri.WritesMem l) ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ ri rj l, run[i]? = some ri ∧ run[j]? = some rj ∧ ri.WritesMem l ∧ (rj.ReadsMem l ∨ rj.WritesMem l) ∧ i ≠ j ∧
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ c a b d e, run[i]? = some (.ctEq c a b d) ∧ (run[j]?).bind Step.capEnded = some e ∧
+    ((e.loc = a.loc ∧ e.gen = a.gen) ∨ (e.loc = b.loc ∧ e.gen = b.gen)) ∧ i < j ∧ ¬ StepHb run i j) ∨
+  (∃ c key n p al d e, run[i]? = some (.crypto c key (some n) p al d) ∧ (run[j]?).bind Step.capEnded = some e ∧
+    e.loc = n ∧ i < j ∧ ¬ StepHb run i j)
 
 /-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release
     sequences, so it is stronger than race freedom in the C11 sense): locks, spawns, joins, questions, crashes,

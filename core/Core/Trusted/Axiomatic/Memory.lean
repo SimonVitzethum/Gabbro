@@ -14,7 +14,7 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- Event `i` uses the handle `h` of the context `c`: an access, a free, a quarantine, a shrinking, a cryptographic operation, a wrap, an erase, a persist or a revoke. -/
+/-- Event `i` uses the handle `h` of the context `c`: an access, a free, a quarantine, a shrinking, a cryptographic operation, a wrap, an erase, a persist, a revoke or a comparison. -/
 def Ev.Uses : Ev → Ctx → Handle → Prop
   | .access h e .., c, h' => h' = h ∧ e.ctx = c
   | .free c h .., c', h' => c' = c ∧ h' = h
@@ -25,7 +25,20 @@ def Ev.Uses : Ev → Ctx → Handle → Prop
   | .erase c h, c', h' => c' = c ∧ h' = h
   | .persist c h, c', h' => c' = c ∧ h' = h
   | .revoke c h, c', h' => c' = c ∧ h' = h
+  | .ctEq c a b _, c', h' => c' = c ∧ (h' = a ∨ h' = b)
   | _, _, _ => False
+
+/-- A word an event reads from memory besides an access: a word a comparison compares, the nonce of a
+    cryptographic operation, as A's `Step.ReadsMem`. -/
+def Ev.ReadsMem : Ev → Nat → Prop
+  | .ctEq _ a b _, l => l = a.base ∨ l = b.base
+  | .crypto _ _ (some (n, _)) .., l => l = n
+  | _, _ => False
+
+/-- A word an event writes to memory besides an access: the destination of a wrap, as A's `Step.WritesMem`. -/
+def Ev.WritesMem : Ev → Nat → Prop
+  | .wrap _ _ dest, l => l = dest
+  | _, _ => False
 
 /-- Spatial safety: an access lies inside the extent of the cell of its handle, and a write needs the
     write right. -/
@@ -65,11 +78,18 @@ def RaceFree (x : Execution) : Prop :=
     (e1.kind.writes = true ∨ e2.kind.writes = true) → (e1.order.atomic = false ∨ e2.order.atomic = false) →
     Hb x i j ∨ Hb x j i
 
-/-- Erasures are ordered: an access through a handle and an erasure of its cell are ordered by happens-before,
-    so no access sees or leaves half-erased data. -/
+/-- Erasures and the words of comparisons, nonces and wraps are ordered: an access through a handle and an
+    erasure of its cell are ordered by happens-before, so no access sees or leaves half-erased data; and a word a
+    comparison, a nonce or a wrap touches is ordered by happens-before with every access or other such event
+    that writes it, as A's race freedom orders them. -/
 def ErasesOrdered (x : Execution) : Prop :=
-  ∀ i j h e a d c h', x.event i = some (.access h e a d) → x.event j = some (.erase c h') → h'.base = h.base →
-    h'.gen = h.gen → Hb x i j ∨ Hb x j i
+  (∀ i j h e a d c h', x.event i = some (.access h e a d) → x.event j = some (.erase c h') → h'.base = h.base →
+    h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
+  (∀ i j e l h2 e2 a2 d2, x.event i = some e → (e.ReadsMem l ∨ e.WritesMem l) →
+    x.event j = some (.access h2 e2 a2 d2) → e2.loc = l → (e2.kind.writes = true ∨ e.WritesMem l) →
+    Hb x i j ∨ Hb x j i) ∧
+  ∀ i j e e' l, x.event i = some e → x.event j = some e' → e.WritesMem l → (e'.ReadsMem l ∨ e'.WritesMem l) →
+    i ≠ j → Hb x i j ∨ Hb x j i
 
 /-- The answer `a` is the current answer to its question at event `i`: it is an answer that
     happened before `i`, and no other answer to the same question for the same context lies between. -/

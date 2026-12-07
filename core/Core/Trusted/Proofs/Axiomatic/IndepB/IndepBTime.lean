@@ -2,13 +2,14 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.NoRf
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
+public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 
 /-
   Independence of guarantee 14 of machine B (`NonVacuous.GuaranteeList`): constant
-  time. The witness is a single mistimed comparison; with no memory event present,
-  every other guarantee holds vacuously.
+  time. The witness allocates a cell and compares it with itself at the wrong duration; the
+  comparison uses a held handle of a live cell, and every other guarantee holds.
 -/
 
 @[expose] public section
@@ -17,23 +18,28 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- The event list for constant-time independence: one mistimed comparison. -/
-def evsT : List Ev := [.ctEq 0 5 7 1]
+/-- The handle of the compared cell. -/
+def hT : Handle := ⟨5, 0, true, 0⟩
+
+/-- The event list for constant-time independence: a cell and one mistimed comparison of it. -/
+def evsT : List Ev := [.alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .ctEq 0 hT hT 1]
 
 /-- The run for constant-time independence. -/
 def xTime : Execution := Execution.ofList evsT (fun _ => 0)
 
-/-- The only event of the time run is its comparison. -/
-theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e → i = 0 ∧ e = .ctEq 0 5 7 1 := by
+/-- The events of the time run are its allocation and its comparison. -/
+theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e →
+    (i = 0 ∧ e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .ctEq 0 hT hT 1) := by
   intro i e h
-  have h' : ([.ctEq 0 5 7 1] : List Ev)[i]? = some e := h
-  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have h' : evsT[i]? = some e := h
+  have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
-  simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
-  exact ⟨rfl, h'.symm⟩
+  · exact Or.inl ⟨rfl, (Option.some.inj h').symm⟩
+  · exact Or.inr ⟨rfl, (Option.some.inj h').symm⟩
 
-/-- Membership in the time list is the comparison. -/
-theorem xTime_mem_cases : ∀ {e : Ev}, e ∈ evsT → e = .ctEq 0 5 7 1 := by
+/-- Membership in the time list is the allocation or the comparison. -/
+theorem xTime_mem_cases : ∀ {e : Ev}, e ∈ evsT →
+    e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) ∨ e = .ctEq 0 hT hT 1 := by
   intro e he
   simp only [evsT, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -47,119 +53,104 @@ theorem xTime_noSw : ∀ i j, ¬ Sw xTime i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
     ⟨c, c', hi, hj⟩
-  · have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+  · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
-      have hc := xTime_cases _ _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
-  · have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-  · have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+      rcases xTime_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The time run is well formed. -/
 theorem xTime_wf : xTime.WellFormed := ofList_wellFormed _ _ xTime_noSw
 
-/-- The time run gives away no handle. -/
-theorem xTime_noGives : ∀ c h s, ¬ xTime.Gives c h s := by
-  intro c h s hg
-  simp only [Execution.Gives] at hg
-  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
-    rcases xTime_mem_cases (xTime_mem_of heq) with h <;> cases h
+/-- Happens-before of the time run goes forward in the index. -/
+theorem xTime_fwd : ∀ i j, Hb xTime i j → i < j :=
+  fun _ _ h => hb_forward_of (fun a b (hh : xTime.po a b) => hh.1) (fun i j hs => (xTime_noSw i j hs).elim) h
 
-/-- No context holds a handle in the time run. -/
-theorem xTime_noHolds : ∀ c h i, ¬ xTime.Holds c h i := by
-  intro c h i hh
-  obtain ⟨s, _, hg, _⟩ := hh
-  exact xTime_noGives _ _ _ hg
+theorem xTime_hb01 : Hb xTime 0 1 := Hb.po (ofList_po_mk _ _ _ _ _ _ (by omega) rfl rfl rfl rfl rfl)
 
 /-- The time run ends no cell. -/
 theorem xTime_noEnds : ∀ f base gen, ¬ xTime.Ends f base gen := by
   intro f base gen hE
   simp only [Execution.Ends] at hE
   rcases hE with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
-    rcases xTime_mem_cases (xTime_mem_of heq) with h <;> cases h
+    rcases xTime_mem_cases (xTime_mem_of heq) with h | h <;> cases h
+
+/-- The comparison uses a held handle of a live cell. -/
+theorem xTime_holds : xTime.Holds 0 hT 1 := by
+  have hg : Execution.Gives xTime 0 hT 0 := gives_alloc_of (rfl : xTime.event 0 = _) rfl rfl
+  refine ⟨0, xTime_hb01, hg, ?_⟩
+  intro l h1l h2l
+  have l1 := xTime_fwd _ _ h1l
+  have l2 := xTime_fwd _ _ h2l
+  omega
+
+theorem xTime_live : xTime.LiveAt 1 hT.base hT.gen :=
+  ⟨0, 1, 0, 0, CellKind.data, 0, created_of (rfl : xTime.event 0 = _), xTime_hb01, noCrashBetween_ofList rfl,
+    fun f hf => (xTime_noEnds f _ _ hf).elim⟩
 
 /-- The time run is temporally safe. -/
 theorem xTime_temporal : Temporal xTime := by
   refine ⟨?_, ?_, ?_⟩
   · intro i ev c h hi hu
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨rfl, rfl⟩
-    exact (hu : False).elim
+    rcases xTime_cases i _ hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact (hu : False).elim
+    · obtain ⟨rfl, hh⟩ := hu
+      have hh' : h = hT := by rcases hh with hh | hh <;> exact hh
+      subst hh'
+      exact ⟨xTime_holds, xTime_live⟩
   · intro f g base gen hf hg
     exact (xTime_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
     obtain ⟨c, dur, _, heq⟩ := hca
-    have hc := xTime_cases a _ heq
-    rcases hc with ⟨_, heq2⟩
-    cases heq2
+    obtain ⟨c', dur', _, heq'⟩ := hcb
+    rcases xTime_cases a _ heq with ⟨rfl, _⟩ | ⟨_, heq2⟩
+    · rcases xTime_cases b _ heq' with ⟨rfl, _⟩ | ⟨_, heq3⟩
+      · rfl
+      · cases heq3
+    · cases heq2
 
 /-- The time run satisfies every guarantee that needs a memory event. -/
 theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
     Current xTime ∧ NoLeak xTime ∧ Confined xTime ∧ RightsShrink xTime := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hi
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     obtain ⟨c, dur, _, heq⟩ := ha
-    have hc := xTime_cases a _ heq
-    rcases hc with ⟨_, heq2⟩
-    cases heq2
+    obtain ⟨c', dur', _, heq'⟩ := hb
+    rcases xTime_cases a _ heq with ⟨rfl, _⟩ | ⟨_, heq2⟩
+    · rcases xTime_cases b _ heq' with ⟨rfl, _⟩ | ⟨_, heq3⟩
+      · exact absurd rfl hne
+      · cases heq3
+    · cases heq2
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
-      have hc := xTime_cases i _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
+      rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c m ch r a hi
-      have hc := xTime_cases i _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
+      rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c d h a hi
-      have hc := xTime_cases i _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
+      rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c h hi hh
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c d h a hi
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c h r hi
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The time run keeps cryptographic hygiene. -/
 theorem xTime_crypto : CryptoHygiene xTime := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, heq⟩ := hc
-    have hcases := xTime_cases n _ heq
-    rcases hcases with ⟨_, heq2⟩
-    cases heq2
+    rcases xTime_cases i _ hi with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   · intro i c key nonce purpose algo d hi
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The time run satisfies every control, flow and secret guarantee but time. -/
 theorem xTime_rest :
@@ -167,36 +158,25 @@ theorem xTime_rest :
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
-      have hc := xTime_cases i _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
+      rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c l hi
-      have hc := xTime_cases i _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
+      rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro _ _ i c m _ _ hi
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
-    have hc := xTime_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
-      have hc := xTime_cases i _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
+      rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 1 8
       (by intro e he
-          rcases xTime_mem_cases he with rfl
-          exact Nat.zero_le _)
-      (by show (1:ℕ) ≤ 8; omega)
+          rcases xTime_mem_cases he with rfl | rfl <;> first | exact Nat.zero_le _ | exact Nat.le_refl _)
+      (by show 2 * 1 ≤ 8; omega)
 
 /-- The time run violates constant time: its comparison does not take the declared duration. -/
 theorem xTime_viol : ¬ ConstTime xTime (some 0) := by
   intro h
-  have hdur := h 0 0 5 7 1 0 rfl rfl
+  have hdur := h 1 0 hT hT 1 0 rfl rfl
   cases hdur
 
 /-- Constant time is independent: the time run satisfies every other guarantee. -/

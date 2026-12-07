@@ -327,18 +327,59 @@ theorem run_access_cap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Hand
     exact ⟨c, v, E, a', d', rfl, hh.symm⟩
   | _ => cases hs
 
-/-- The reading of a run of A orders every access with every erasure of its cell. -/
+theorem readsMem_read {s : State} {evs : List Ev} {r : Step} {l : Loc} :
+    (readStep s evs r).ReadsMem l ↔ r.ReadsMem l := by
+  cases r with
+  | crypto c key nonce p al d => cases nonce <;> exact Iff.rfl
+  | _ => exact Iff.rfl
+
+theorem writesMem_read {s : State} {evs : List Ev} {r : Step} {l : Loc} :
+    (readStep s evs r).WritesMem l ↔ r.WritesMem l := by
+  cases r <;> exact Iff.rfl
+
+/-- The reading of a run of A orders every access with every erasure of its cell, and every word a comparison, a
+    nonce or a wrap touches with every access or such step that writes it. -/
 theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ErasesOrdered (readX dom dR run) := by
-  intro i j h e a d c h' hi hj hb hg
-  obtain ⟨c1, v, E, a', d', hri, hv⟩ := run_access_cap_of hi
-  obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
-  refine Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr
-    ⟨c1, v, E, a', d', c, via, hri, hrj, ?_, ?_, fun hs => hno (Or.inl (stepHb_read hR hs)),
-      fun hs => hno (Or.inr (stepHb_read hR hs))⟩)))
-  · rw [← hvia, ← hv] at hb
-    exact hb
-  · rw [← hvia, ← hv] at hg
-    exact hg
+  refine ⟨?_, ?_, ?_⟩
+  · intro i j h e a d c h' hi hj hb hg
+    obtain ⟨c1, v, E, a', d', hri, hv⟩ := run_access_cap_of hi
+    obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
+    refine Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨c1, v, E, a', d', c, via, hri, hrj, ?_, ?_, fun hs => hno (Or.inl (stepHb_read hR hs)),
+        fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))
+    · rw [← hvia, ← hv] at hb
+      exact hb
+    · rw [← hvia, ← hv] at hg
+      exact hg
+  · intro i j e l h2 e2 a2 d2 hi htouch hj hloc hcond
+    obtain ⟨hki, hsi⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
+    subst hsi
+    obtain ⟨c2, v2, E2, a2', d2', hrj, hl2, _, hk2, _⟩ := run_access_of hj
+    have htouch' : run[i].ReadsMem l ∨ run[i].WritesMem l := by
+      rcases htouch with ht | ht
+      · exact Or.inl (readsMem_read.mp ht)
+      · exact Or.inr (writesMem_read.mp ht)
+    have hcond' : E2.kind.writes = true ∨ run[i].WritesMem l := by
+      rcases hcond with hw | hw
+      · left
+        rw [← hk2]
+        exact hw
+      · exact Or.inr (writesMem_read.mp hw)
+    exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨run[i], l, c2, v2, E2, a2', d2', List.getElem?_eq_getElem hki, htouch', hrj, hl2 ▸ hloc, hcond',
+        fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩)))))
+  · intro i j e e' l hi hj hw ht hne
+    obtain ⟨hki, hsi⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
+    obtain ⟨hkj, hsj⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
+    subst hsi hsj
+    have ht' : run[j].ReadsMem l ∨ run[j].WritesMem l := by
+      rcases ht with ht | ht
+      · exact Or.inl (readsMem_read.mp ht)
+      · exact Or.inr (writesMem_read.mp ht)
+    exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inl ⟨run[i], run[j], l, List.getElem?_eq_getElem hki, List.getElem?_eq_getElem hkj,
+        writesMem_read.mp hw, ht', hne, fun hs => hno (Or.inl (stepHb_read hR hs)),
+        fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))))
 
 end Gabbro.Core.AB

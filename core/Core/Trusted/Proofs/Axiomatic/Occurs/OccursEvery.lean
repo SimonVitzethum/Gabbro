@@ -57,7 +57,7 @@ theorem occursAtLockAcquire : occursX.event 32 = some (.lockAcquire 0 0 5) := rf
 
 theorem occursAtLockRelease : occursX.event 33 = some (.lockRelease 0 0) := rfl
 
-theorem occursAtCtEq : occursX.event 34 = some (.ctEq 0 100 100 0) := rfl
+theorem occursAtCtEq : occursX.event 34 = some (.ctEq 0 occursH0 occursH0 0) := rfl
 theorem occursAtCrash : occursX.event 0 = some .crash := rfl
 theorem occursAtPersist : occursX.event 12 = some (.persist 0 occursH0) := rfl
 theorem occursAtMark : occursX.event 39 = some (.mark 0 9) := rfl
