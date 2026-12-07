@@ -252,7 +252,7 @@ def Execution.upTo (x : Execution) (n : Nat) : List Ev := (List.range n).filterM
 /-- The entries for the bypass after event `i`, from those before it (`L`): a write adds one for its word, an
     allocation that zeroes its cell and an erasure add one for each word of the cell, each with the context that
     made it, the word, the index of the update and whether a fence of that context came since; a fence marks the
-    entries of its context; a crash clears them. -/
+    entries of its context; a crash keeps them (a restart flushes no buffer of the core). -/
 def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat × Bool)) :
     List (Ctx × Nat × Nat × Bool) :=
   match x.event i with
@@ -261,7 +261,6 @@ def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat 
     if keepsIn x.durRegion (x.upTo (i + 1)) i then L else (List.range size).map (fun k => (c, base + k, i, false)) ++ L
   | some (.erase c h) => ((List.range ((cellSizeIn (x.upTo i) h).getD 0)).map fun k => (c, h.base + k, i, false)) ++ L
   | some (.fence c _) => L.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p
-  | some .crash => []
   | _ => L
 
 /-- The words held before an update that a load running past newer stores may still see after the first `i`

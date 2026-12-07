@@ -182,10 +182,10 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
   (∀ x, E x → ∀ c, outside c = false → x.StartedThisStart c → ∀ y, E y → x.Extends y →
     (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.WaitingB code hw device c ∨
     ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧ (∀ l v, z.event i ≠ some (.fault l v)) ∧
-      ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn outside c i) ∧
+      ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
   ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
     ∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
-    ∃ m, n ≤ m ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes outside = true) ∨ chainEvent xs m = some .crash ∨
+    ∃ m, n ≤ m ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes (fun d => outside d && !device d) = true) ∨ chainEvent xs m = some .crash ∨
       (xs m).WaitingB code hw device c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
 
 /-- Availability in B, counted in steps of A (`Ev.endsStep`: an instruction is one step, as are the events of
@@ -202,11 +202,11 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
     y.WaitingB code hw device c ∨
     ∃ z, E z ∧ y.Extends z ∧ z.stepsIn outside y.size z.size ≤ n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧
       (∀ l v, z.event i ≠ some (.fault l v)) ∧ ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧
-      ∃ i, y.size ≤ i ∧ z.AdvancesIn outside c i) ∧
+      ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
   ∀ b xs, ChainB E xs → BoundedFairChainB E b xs → ∀ k c d n, outside c = false → share d = some n →
     (xs k).CurrentDomain c d → (xs k).NotEnded c →
     ∃ m, k ≤ m ∧ chainSteps xs outside k m < n * b ∧
-      ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes outside = true) ∨
+      ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes (fun d => outside d && !device d) = true) ∨
       chainEvent xs m = some .crash ∨ (xs m).WaitingB code hw device c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
 
 end Gabbro.Core.Axiomatic
