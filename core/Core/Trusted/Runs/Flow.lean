@@ -9,8 +9,9 @@ public import Core.Trusted.Runs.Forms
   context until the branch joins, at the nearest address every way on from it comes to (`Code.joinAt`); a
   branch without one stays on the control for the rest of the start. Every value written under a control
   carries it, a handle chosen by an index carries the index, and a payload taken from an answer carries the
-  answer. A value a context keeps in memory carries the label of its cell (the flow legs bound what is
-  written there); its answers are followed through registers and control.
+  answer. A branch that runs again (a loop) keeps the labels it gathered and depends on its newest answers
+  only. A value a context keeps in memory carries the label of its cell (the flow legs bound what is written
+  there); its answers are followed through registers and control.
 -/
 
 @[expose] public section
@@ -87,23 +88,25 @@ def Instr.effect : Instr → Bool
 
 /-- What the legs follow of one context beyond the machine, with answers named by `α`: the label of each number
     and handle register with the control it was written under, the answers each depends on, the open branches
-    (label, answers, join), and the answer taken last to each question. -/
+    (label, answers, join, address of the branch), and the answer taken last to each question. -/
 structure Shadow (α : Type) where
   lab : Reg → Nat
   capLab : Reg → Nat
   ans : Reg → List α
   capAns : Reg → List α
-  ctl : List (Nat × List α × Option Nat)
+  ctl : List (Nat × List α × Option Nat × Nat)
   taken : Nat → Option α
+  /-- The label of the take that filled each message register: its question and its control. -/
+  msgLab : Reg → Nat
 
 variable {α : Type}
 
 /-- No label, no answer, no open branch. -/
-def Shadow.empty : Shadow α := ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none⟩
+def Shadow.empty : Shadow α := ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0⟩
 
 /-- The open branches at address `pc`: those that join there are closed. -/
 def Shadow.at (sh : Shadow α) (pc : Nat) : Shadow α :=
-  { sh with ctl := sh.ctl.filter fun e => e.2.2 != some pc }
+  { sh with ctl := sh.ctl.filter fun e => e.2.2.1 != some pc }
 
 /-- The label of the control. -/
 def Shadow.ctlLab (sh : Shadow α) : Nat := sh.ctl.foldl (fun l e => l ||| e.1) 0
@@ -113,7 +116,11 @@ def Shadow.ctlAns (sh : Shadow α) : List α := sh.ctl.flatMap fun e => e.2.1
 
 /-- The label of what instruction `ins` reads, with the control. -/
 def Shadow.inLab (sh : Shadow α) (ins : Instr) : Nat :=
-  (ins.flow.2.1.map sh.lab ++ ins.flow.2.2.2.map sh.capLab).foldl (· ||| ·) sh.ctlLab
+  (ins.flow.2.1.map sh.lab ++ ins.flow.2.2.2.map sh.capLab).foldl (· ||| ·) sh.ctlLab |||
+    match ins with
+    | .msgPayload _ m => sh.msgLab m
+    | .msgPresent _ m => sh.msgLab m
+    | _ => 0
 
 /-- The answers what instruction `ins` reads depends on, with the control and, for a payload or presence of
     a message, the answer in message register `m` (`msgAns`). -/
@@ -133,9 +140,12 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
   let lb := sh.inLab ins
   let as := sh.inAns ins msgAns
   match ins with
-  | .branch r _ => { sh with ctl := (sh.lab r, sh.ans r, join) :: sh.ctl }
+  | .branch r _ =>
+    let old := ((sh.ctl.find? fun e => e.2.2.2 == pc).map Prod.fst).getD 0
+    { sh with ctl := (sh.lab r ||| old, sh.ans r, join, pc) :: sh.ctl.filter fun e => e.2.2.2 != pc }
   | .switchDomain _ => { Shadow.empty with ctl := sh.ctl, taken := sh.taken }
-  | .take .. =>
+  | .take m _ =>
+    let sh := { sh with msgLab := fun x => if x = m then lb else sh.msgLab x }
     match took with
     | some (q, a) => { sh with taken := fun x => if x = q then a else sh.taken x }
     | none => sh
@@ -175,17 +185,26 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
     | some (some (.env .crash)) => Shadow.empty
     | _ => shadowOf code u₀ tr k c
 
-/-- Flows through control in A: on every run, what a context sends carries no label above its channel, even
-    through its control, and what it writes no label above its cell. -/
-def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys) : Prop :=
-  ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
+/-- Flows through control in A: on every run, every effect of a context, with what it reads and its control,
+    stays within the level of those who observe it: a send within its channel, a question asked within level
+    zero (every level sees it), a write, an end, an erasure, a narrowing, a wrap or a passing on of a handle
+    within its cell, a creation within the cell's label, a start or a change of domain within the level of
+    that domain, and the end of a context within the level of its domain (`level`). -/
+def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (level : Nat → Nat) (u₀ : CSys) : Prop :=
+  ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
+    code.instr ((preState u₀ tr k).ctl c).pc = some ins →
     let u := preState u₀ tr k
     let l := u.ctl c
     let sh := (shadowOf code u₀ tr k c).at l.pc
-    match code.instr l.pc with
-    | some (.send qid payload label ch released _) => Flows (sh.sendLab qid payload label released (l.rel payload)) ch
-    | some (.store h off v o ty wd a) => Flows (sh.inLab (.store h off v o ty wd a)) (cellLabel u.ref (l.cap h))
-    | some (.swap r h off v o ty wd) => Flows (sh.inLab (.swap r h off v o ty wd)) (cellLabel u.ref (l.cap h))
+    let lb := sh.inLab ins
+    match ins with
+    | .send qid payload label ch released _ => Flows (sh.sendLab qid payload label released (l.rel payload)) ch
+    | .ask _ => lb = 0
+    | .alloc _ _ label .. => Flows lb label
+    | .store h .. | .swap _ h .. | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
+    | .wrap h _ | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. => Flows lb (cellLabel u.ref (l.cap h))
+    | .spawn _ dm | .switchDomain dm => Flows lb (level dm)
+    | .stop => Flows lb (level (u.ref.dom c))
     | _ => True
 
 /-- Current answers in A: on every run, every answer an effect of a context depends on, through data or

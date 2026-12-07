@@ -68,17 +68,21 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
         sh' rest →
       ShadowVisits x code hw c t sh evs u sh' rest
 
-/-- Flows through control in B, as in A: wherever a context of the program executes a send or a write in an
-    execution in `E`, the send carries no label above its channel and the write none above its cell, its
-    control included. -/
-def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) : Prop :=
+/-- Flows through control in B, as in A: wherever a context of the program executes an effect in an execution
+    in `E`, the effect, with what it reads and its control, stays within the level of those who observe it. -/
+def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) (level : Nat → Nat) : Prop :=
   ∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
     code.instr u.pc = some ins → Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
     match ins with
     | .send qid payload label ch released _ => Flows ((sh.at u.pc).sendLab qid payload label released (u.rel payload)) ch
-    | .store h .. => ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
-    | .swap _ h .. => ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
+    | .ask _ => (sh.at u.pc).inLab ins = 0
+    | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
+    | .store h .. | .swap _ h .. | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
+    | .wrap h _ | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. =>
+      ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
+    | .spawn _ dm | .switchDomain dm => Flows ((sh.at u.pc).inLab ins) (level dm)
+    | .stop => ∀ dm, x.DomainAt c i dm → Flows ((sh.at u.pc).inLab ins) (level dm)
     | _ => True
 
 /-- Current answers in B, as in A: every arrival an effect of a context of the program depends on, through data

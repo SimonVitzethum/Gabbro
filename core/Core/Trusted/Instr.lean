@@ -105,9 +105,9 @@ inductive Instr where
   | share (k to : Reg)
   /-- The hardware's hash of registers `a` and `b`, into register `r`. -/
   | hash (r a b : Reg)
-  /-- The hardware's keyed hash (`Hw.mac`) of the first word of the key cell of handle register `key` (of
-      purpose `purpose`) and of register `data`, into register `r`: a release function, whose key never
-      leaves its cell. -/
+  /-- The hardware's keyed hash (`Hw.mac`) under the key the hardware's key store holds for the key cell of
+      handle register `key` (of purpose `purpose`, `Hw.keyOf`) of register `data`, into register `r`: a
+      release function whose key never enters memory. -/
   | mac (r key data : Reg) (purpose : Nat)
 
 /-- Code: an instruction at each address, and the entry address of every context. -/

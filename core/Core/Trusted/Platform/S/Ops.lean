@@ -14,8 +14,9 @@ namespace Gabbro.Core.S
 /-- What an instruction realises of the language, beyond what S shows itself; operands in registers are
     read when it runs. -/
 inductive SOp where
-  /-- The region `[base, base + size)` is handed to the thread, with a label, a kind and a purpose. -/
-  | alloc (base size : GReg) (label kind purpose : Nat)
+  /-- The region `[base, base + size)` is handed to the thread, with a label, a kind, a purpose and the slots of
+      its layout (offset in bytes, width in bytes), as A's cells have a layout. -/
+  | alloc (base size : GReg) (label kind purpose : Nat) (layout : List (Nat × Nat))
   /-- The region at `base` ends: freed (`reuse`) or quarantined. -/
   | finishRegion (base : GReg) (reuse : Bool)
   /-- The thread gives the region at `base` to context `to`, keeping it (`keep`, a share) or not (a grant),
@@ -37,9 +38,9 @@ inductive SOp where
   | atomic
   /-- The thread acts on the answer to `q` it holds in `val`. -/
   | use (q : Nat) (val : GReg)
-  /-- A cryptographic operation with the key region at `key` and a nonce from the word at `nonce`, for a
+  /-- A cryptographic operation with the key region at `key` and a nonce from the word at `nonce` (if any), for a
       purpose; a wrap of the key region into the word at `dest`. -/
-  | crypto (key nonce : GReg) (purpose : Nat)
+  | crypto (key : GReg) (nonce : Option GReg) (purpose : Nat)
   | wrap (key dest : GReg)
   /-- A comparison of constant duration begins or ends. -/
   | ctBegin
@@ -53,7 +54,7 @@ inductive SOp where
 
 /-- The operation with its operands read: register operands become words. -/
 inductive SOpV where
-  | alloc (base size label kind purpose : Nat)
+  | alloc (base size label kind purpose : Nat) (layout : List (Nat × Nat))
   | finishRegion (base : Nat) (reuse : Bool)
   | give (to base : Nat) (keep write : Bool)
   | acquire (lock rank : Nat)
@@ -65,7 +66,7 @@ inductive SOpV where
   | join (c : Nat)
   | atomic
   | use (q val : Nat)
-  | crypto (key nonce purpose : Nat)
+  | crypto (key : Nat) (nonce : Option Nat) (purpose : Nat)
   | wrap (key dest : Nat)
   | ctBegin
   | ctEnd
@@ -76,7 +77,7 @@ inductive SOpV where
 
 /-- Read the operands of an operation in a thread. -/
 def SOp.read (t : Thread) : SOp → SOpV
-  | .alloc b s l k p => .alloc (t.reg b) (t.reg s) l k p
+  | .alloc b s l k p ly => .alloc (t.reg b) (t.reg s) l k p ly
   | .finishRegion b r => .finishRegion (t.reg b) r
   | .give to b keep w => .give to (t.reg b) keep w
   | .acquire l r => .acquire l r
@@ -88,7 +89,7 @@ def SOp.read (t : Thread) : SOp → SOpV
   | .join c => .join c
   | .atomic => .atomic
   | .use q v => .use q (t.reg v)
-  | .crypto k n p => .crypto (t.reg k) (t.reg n) p
+  | .crypto k n p => .crypto (t.reg k) (n.map t.reg) p
   | .wrap k d => .wrap (t.reg k) (t.reg d)
   | .ctBegin => .ctBegin
   | .ctEnd => .ctEnd

@@ -27,7 +27,7 @@ section
 variable (tr : STrace) (img : SImage)
 
 /-- The step at `c` allocates the region at `base` of `size` with a label. -/
-def Allocates (c base size label : Nat) : Prop := ∃ k p, tr.op img c = some (.alloc base size label k p)
+def Allocates (c base size label : Nat) : Prop := ∃ k p ly, tr.op img c = some (.alloc base size label k p ly)
 
 /-- The step at `f` ends the region at `base`: it frees or quarantines it, or revokes it. -/
 def EndsRegion (f base : Nat) : Prop := (∃ r, tr.op img f = some (.finishRegion base r)) ∨ tr.op img f = some (.revoke base)
@@ -48,21 +48,24 @@ def LiveAt (c i : Nat) : Prop :=
       f = i ∨ SHb tr img i f
 
 /-- The step at `g` gives thread `k` the region at `base`, with the right to write it when `w`: its allocation by
-    `k` (which may write), a give to the context of `k` (with the right the give passes), or a protect of it by
-    `k` (read-only). -/
+    `k` (which may write), a give to the context of `k` (with the right the give passes), or a protect of it by a
+    thread of the context of `k` (read-only). -/
 def GivesWith (k base g : Nat) (w : Bool) : Prop :=
   (∃ s l, Allocates tr img g base s l ∧ tr.thread g = some k ∧ w = true) ∨
   (∃ keep c, tr.op img g = some (.give c base keep w) ∧ tr.ctx img g k = some c) ∨
-  (tr.op img g = some (.protect base) ∧ tr.thread g = some k ∧ w = false)
+  (∃ k' c, tr.op img g = some (.protect base) ∧ tr.thread g = some k' ∧ tr.ctx img g k' = some c ∧
+    tr.ctx img g k = some c ∧ w = false)
 
 /-- The step at `g` gives thread `k` the region at `base`, with or without the right to write. -/
 def GivesTo (k base g : Nat) : Prop := ∃ w, GivesWith tr img k base g w
 
-/-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it, a protect of it (after
-    which it holds it read-only), its revocation by any thread, or its exit. -/
+/-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it, a protect of it by a
+    thread of its context (after which the context holds it read-only, as A's handles belong to the context),
+    its revocation by any thread, or its exit. -/
 def LosesAt (k base l : Nat) : Prop :=
-  (tr.thread l = some k ∧ ((∃ to w, tr.op img l = some (.give to base false w)) ∨ EndsRegion tr img l base ∨
-    tr.op img l = some (.protect base))) ∨
+  (tr.thread l = some k ∧ ((∃ to w, tr.op img l = some (.give to base false w)) ∨ EndsRegion tr img l base)) ∨
+  (∃ k' c, tr.thread l = some k' ∧ tr.op img l = some (.protect base) ∧ tr.ctx img l k' = some c ∧
+    tr.ctx img l k = some c) ∨
   tr.op img l = some (.revoke base) ∨ tr.ends l k
 
 /-- Thread `k` holds the region at `base` at step `i`, with the right to write it when `w` (and possibly with
@@ -85,7 +88,8 @@ def DomainAt (k i d : Nat) : Prop :=
 /-- Memory safety on S: every access lies inside a live, mapped region its thread holds, a write one it holds
     with the right to write (as A's and B's write right); the memory a system call reads (what an output sends)
     lies inside a live, mapped region the calling thread holds, and the memory the operating system stores
-    into one it holds with the right to write, neither a key region (kind `1`); and every region and every
+    into one it holds with the right to write, neither a key region (kind `1`); a flush flushes a line of a
+    live region its thread holds; and every region and every
     mapping that overlaps the durable region the text declares is that region (as A's and B's
     `CrashScoped`); every allocation of the durable region has the kind of every earlier one, is made by a
     thread of the same domain, and has a label the earlier label flows into (what the region keeps over a
@@ -95,8 +99,8 @@ def DomainAt (k i d : Nat) : Prop :=
 def MemSafe : Prop :=
   (∀ c base size label b n, Allocates tr img c base size label → img.decl.durable = some (b, n) →
     base < 8 * b + 8 * n → 8 * b < base + size → base = 8 * b ∧ size = 8 * n) ∧
-  (∀ c c' b n size l k p size' l' k' p', img.decl.durable = some (b, n) → c < c' →
-    tr.op img c = some (.alloc (8 * b) size l k p) → tr.op img c' = some (.alloc (8 * b) size' l' k' p') →
+  (∀ c c' b n size l k p ly size' l' k' p' ly', img.decl.durable = some (b, n) → c < c' →
+    tr.op img c = some (.alloc (8 * b) size l k p ly) → tr.op img c' = some (.alloc (8 * b) size' l' k' p' ly') →
     k = k' ∧ LFlows l l' ∧ ∀ t t' d d', tr.thread c = some t → tr.thread c' = some t' → DomainAt tr img t c d →
       DomainAt tr img t' c' d' → d = d') ∧
   (∀ i j s s' k k' n n' args args' r r' ps ps' a len a' len', i < j → ¬ CrashBetween tr i j →
@@ -109,10 +113,12 @@ def MemSafe : Prop :=
   (∀ i a, tr.access img i = some a → ∃ c base size label, Allocates tr img c base size label ∧
     base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧
     HoldsWith tr img a.thread base i a.writes) ∧
-  ∀ i s k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) →
+  (∀ i s k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) →
     ∀ w, (img.io.reads n args = some (a, len) ∧ w = false ∨ img.io.fills n args = some (a, len) ∧ w = true) →
-    0 < len → ∃ c base size label kind purpose, tr.op img c = some (.alloc base size label kind purpose) ∧ kind ≠ 1 ∧
-      base ≤ a ∧ a + len ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧ HoldsWith tr img k base i w
+    0 < len → ∃ c base size label kind purpose ly, tr.op img c = some (.alloc base size label kind purpose ly) ∧ kind ≠ 1 ∧
+      base ≤ a ∧ a + len ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧ HoldsWith tr img k base i w) ∧
+  ∀ i (s : SState) k a, tr[i]? = some (s, SEv.flush k a) → ∃ c base size label, Allocates tr img c base size label ∧
+    base ≤ a ∧ a < base + size ∧ LiveAt tr img c i ∧ HoldsAt tr img k base i
 
 /-- Disjoint regions on S: two regions live at one step that overlap are one allocation. -/
 def Disjoint : Prop :=
@@ -216,10 +222,15 @@ def DeclaredRelease (i k ch : Nat) : Prop :=
 
 /-- No downward flow on S: every output that is not a declared release sends data, from its arguments, its
     control and the memory it sends, whose label flows to its channel; a declared release too, but for its
-    payload (the memory it sends and its other arguments are no release). -/
+    payload (the memory it sends and its other arguments are no release). Every other system call (an input, a
+    mapping, the start or the exit of a thread) shows the operating system, the outside, its number, its
+    arguments and that it happens at all: their label and the control of its thread are zero (as A's question
+    is seen at every level). -/
 def NoDownFlow : Prop :=
-  ∀ i k ch q v, tr.output img i k ch q v → (¬ DeclaredRelease tr img i k ch → LFlows (tr.outLabel img i k) ch) ∧
-    LFlows (tr.releaseLabel img i k) ch
+  (∀ i k ch q v, tr.output img i k ch q v → (¬ DeclaredRelease tr img i k ch → LFlows (tr.outLabel img i k) ch) ∧
+    LFlows (tr.releaseLabel img i k) ch) ∧
+  ∀ i (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) → (img.io.output n args).isNone →
+    LFlows ((tr.taint img i).args k) 0
 
 /-- Every thread that runs belongs to a context: the address it started at names one. -/
 def CtxKnown : Prop :=
@@ -239,6 +250,13 @@ def AskProvenance : Prop :=
   ∀ i k q v, tr.thread i = some k → tr.op img i = some (.use q v) →
     ∃ j l, j < i ∧ tr.input img j k q l v ∧ ¬ CrashBetween tr j i
 
+/-- Typed memory on S, as A's and B's: every access reads or writes a whole slot of the layout of the live region
+    it lies in (eight bytes at an offset the layout lists). -/
+def Typed : Prop :=
+  ∀ i a, tr.access img i = some a → ∃ c base size label kind purpose ly,
+    tr.op img c = some (.alloc base size label kind purpose ly) ∧ base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧
+    LiveAt tr img c i ∧ (a.addr - base, 8) ∈ ly
+
 /-- The guarantees of a run of a compiled program on S. -/
 structure Guarantees : Prop where
   memSafe : MemSafe tr img
@@ -255,6 +273,7 @@ structure Guarantees : Prop where
   required : Required tr img
   askProvenance : AskProvenance tr img
   ctxKnown : CtxKnown tr img
+  typed : Typed tr img
 
 end
 

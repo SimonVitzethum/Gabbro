@@ -63,6 +63,23 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
     (∀ l ∈ w, l.a < l.b ∧ S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
     S.SysRun (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlv) ∧
+  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → Nat → Nat → Option Nat),
+    w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
+    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
+    SysChainB (fun k => M.execsB (ps.getD k "") (hs k)) ps.length w xs dlvs ∧
+    FairSysChainB (fun k => M.execsB (ps.getD k "") (hs k)) ps.length w xs dlvs ∧
+    (∀ t k i, k < ps.length → (xs t k).event i ≠ some .crash) ∧
+    (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t', (dlvs t' k i).isSome)) ∧
+  (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → Nat → S.STrace)
+    (dlvs : Nat → Nat → Nat → Option Nat), w ≠ [] ∧
+    (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
+      S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
+    (∀ l ∈ w, l.a < l.b ∧ S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
+    S.SysChainS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
+    S.FairSysS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
+    (∀ t k (i : Nat) (s : S.SState), k < ps.length → (trs t k)[i]? ≠ some (s, S.SEv.crash)) ∧
+    (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, S.SendsOn (M.simage (ps.getD e.1 "")) (trs t e.1) i e.2.1 v →
+      ∃ t', (dlvs t' e.1 i).isSome)) ∧
   (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (state i).ref.started c = true ∧
     (M.decl p).outside c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state i).ref.dom c) = some n) ∧
@@ -92,7 +109,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
     ¬ (sRunList tr (M.simage p)).getD j True) ∧
   (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false⟩
-      ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0⟩).length →
+      ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧
@@ -118,8 +135,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside
       (sitesOf p) (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ FlowsKept (M.step p h) (M.code p) (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.init p)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
   (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsA p h) k pt) ∧
@@ -185,8 +202,12 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (fun c => (devicesOfText p).any fun dv => dv.2.1 == c) ∧
     EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside (sitesOf p)
       (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c) ∧
-    FlowsKept (M.step p h) (M.code p) (M.init p) ∧ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside ∧
+    FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.init p) ∧ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level ∧
     AnswersCurrent (M.step p h) (M.code p) (M.init p) ∧ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
+  (∀ p, M.accepts p → ∀ s, s < (sitesOf p).length → ∃ h, M.rowsHold p h ∧
+    SiteReached (M.step p h) (M.init p) (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c) s ∧
+    SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
+      (fun c => (devicesOfText p).any fun dv => dv.2.1 == c) s) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsA p h) k pt ∧ FaultsMasked (M.execsB p h) k pt) ∧
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧

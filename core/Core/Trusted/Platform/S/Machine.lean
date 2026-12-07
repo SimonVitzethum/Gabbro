@@ -79,8 +79,8 @@ inductive SInstr where
   /-- `setcc r`: `r` gets `1` when the condition holds on the flags and `0` otherwise, without a branch (the
       end of a comparison in constant time). -/
   | setcc (d : GReg) (cc : Cond)
-  /-- `mac r, [k], a`: `r` gets the hardware's keyed hash of the word at the address in `k` (a key region) and
-      of `a`; the key word stays in memory. -/
+  /-- `mac r, k, a`: `r` gets the hardware's keyed hash of `a` under the key the hardware's key store holds for
+      the key region at the address in `k`; the key never enters memory or a register. -/
   | mac (d k a : GReg)
 
 /-- Words of S are 64 bits wide. -/
@@ -188,6 +188,8 @@ structure SHw where
   hash : Nat → Nat → Nat
   /-- The keyed hash the `mac` instruction computes, of a key word and a data word. -/
   mac : Nat → Nat → Nat
+  /-- The key store of the hardware: the key of the key region at each address, held outside memory. -/
+  keyOf : Nat → Nat
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
@@ -221,34 +223,34 @@ inductive SEv where
 
 /-- One instruction of thread `t` in memory `m`, giving the thread after it and the stores it buffers;
     locked instructions and `mfence` run only with an empty buffer and write memory directly. -/
-inductive Exec (hf hm : Nat → Nat → Nat) (m : Bytes) (t : Thread) : SInstr → Thread → Bytes → Prop where
-  | movRI (d : GReg) (imm : Nat) : Exec hf hm m t (.movRI d imm) (t.set d imm).next m
-  | movRR (d s : GReg) : Exec hf hm m t (.movRR d s) (t.set d (t.reg s)).next m
-  | load (d : GReg) (o : Mem) : Exec hf hm m t (.load d o) (t.set d (read64 (t.view m) (t.addr o))).next m
+inductive Exec (hf hm : Nat → Nat → Nat) (hk : Nat → Nat) (m : Bytes) (t : Thread) : SInstr → Thread → Bytes → Prop where
+  | movRI (d : GReg) (imm : Nat) : Exec hf hm hk m t (.movRI d imm) (t.set d imm).next m
+  | movRR (d s : GReg) : Exec hf hm hk m t (.movRR d s) (t.set d (t.reg s)).next m
+  | load (d : GReg) (o : Mem) : Exec hf hm hk m t (.load d o) (t.set d (read64 (t.view m) (t.addr o))).next m
   | store (o : Mem) (s : GReg) :
-      Exec hf hm m t (.store o s) { t.next with buf := t.buf ++ [⟨t.addr o, bytesOf (t.reg s)⟩] } m
+      Exec hf hm hk m t (.store o s) { t.next with buf := t.buf ++ [⟨t.addr o, bytesOf (t.reg s)⟩] } m
   | alu (o : AluOp) (d s : GReg) (f : Flags) :
-      Exec hf hm m t (.alu o d s) { (t.set d (o.eval (t.reg d) (t.reg s))).next with flags := f } m
+      Exec hf hm hk m t (.alu o d s) { (t.set d (o.eval (t.reg d) (t.reg s))).next with flags := f } m
   | div (s : GReg) (f : Flags) : t.reg s ≠ 0 → (t.reg .rdx * wordMod + t.reg .rax) / t.reg s < wordMod →
-      Exec hf hm m t (.div s)
+      Exec hf hm hk m t (.div s)
         { ((t.set .rax ((t.reg .rdx * wordMod + t.reg .rax) / t.reg s)).set .rdx
             ((t.reg .rdx * wordMod + t.reg .rax) % t.reg s)).next with flags := f } m
-  | cmp (a b : GReg) : Exec hf hm m t (.cmp a b) { t.next with flags := cmpFlags (t.reg a) (t.reg b) } m
-  | jmp (k : Nat) : Exec hf hm m t (.jmp k) { t with rip := k } m
-  | jccTaken (cc : Cond) (k : Nat) : cc.holds t.flags = true → Exec hf hm m t (.jcc cc k) { t with rip := k } m
-  | jccNext (cc : Cond) (k : Nat) : cc.holds t.flags = false → Exec hf hm m t (.jcc cc k) t.next m
+  | cmp (a b : GReg) : Exec hf hm hk m t (.cmp a b) { t.next with flags := cmpFlags (t.reg a) (t.reg b) } m
+  | jmp (k : Nat) : Exec hf hm hk m t (.jmp k) { t with rip := k } m
+  | jccTaken (cc : Cond) (k : Nat) : cc.holds t.flags = true → Exec hf hm hk m t (.jcc cc k) { t with rip := k } m
+  | jccNext (cc : Cond) (k : Nat) : cc.holds t.flags = false → Exec hf hm hk m t (.jcc cc k) t.next m
   | xchg (o : Mem) (r : GReg) : t.buf = [] →
-      Exec hf hm m t (.xchg o r) (t.set r (read64 m (t.addr o))).next (write64 m (t.addr o) (t.reg r))
+      Exec hf hm hk m t (.xchg o r) (t.set r (read64 m (t.addr o))).next (write64 m (t.addr o) (t.reg r))
   | cmpxchgEq (o : Mem) (r : GReg) : t.buf = [] → word (read64 m (t.addr o)) = word (t.reg .rax) →
-      Exec hf hm m t (.cmpxchg o r) { t.next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) }
+      Exec hf hm hk m t (.cmpxchg o r) { t.next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) }
         (write64 m (t.addr o) (t.reg r))
   | cmpxchgNe (o : Mem) (r : GReg) : t.buf = [] → word (read64 m (t.addr o)) ≠ word (t.reg .rax) →
-      Exec hf hm m t (.cmpxchg o r)
+      Exec hf hm hk m t (.cmpxchg o r)
         { (t.set .rax (read64 m (t.addr o))).next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) } m
-  | mfence : t.buf = [] → Exec hf hm m t .mfence t.next m
-  | hash (d a b : GReg) : Exec hf hm m t (.hash d a b) (t.set d (hf (t.reg a) (t.reg b))).next m
-  | setcc (d : GReg) (cc : Cond) : Exec hf hm m t (.setcc d cc) (t.set d (if cc.holds t.flags then 1 else 0)).next m
-  | mac (d k a : GReg) : Exec hf hm m t (.mac d k a) (t.set d (hm (read64 (t.view m) (t.reg k)) (t.reg a))).next m
+  | mfence : t.buf = [] → Exec hf hm hk m t .mfence t.next m
+  | hash (d a b : GReg) : Exec hf hm hk m t (.hash d a b) (t.set d (hf (t.reg a) (t.reg b))).next m
+  | setcc (d : GReg) (cc : Cond) : Exec hf hm hk m t (.setcc d cc) (t.set d (if cc.holds t.flags then 1 else 0)).next m
+  | mac (d k a : GReg) : Exec hf hm hk m t (.mac d k a) (t.set d (hm (hk (t.reg k)) (t.reg a))).next m
 
 /-- The first thread of a start: at address `0`, every register zero. -/
 def Thread.start : Thread := ⟨0, fun _ => 0, ⟨false, false, false⟩, [], false, 0⟩
@@ -280,7 +282,7 @@ def callState (os : Os) (s : SState) (k : Nat) (t : Thread) (r : Nat) (ps : List
 
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
-      s.threads k = some t → t.done = false → code t.rip = some i → Exec hw.hash hw.mac s.mem t i t' m' →
+      s.threads k = some t → t.done = false → code t.rip = some i → Exec hw.hash hw.mac hw.keyOf s.mem t i t' m' →
       (∀ n, hw.bufLimit = some n → t'.buf.length ≤ n + 1) →
       SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable⟩
   | drain {s : SState} {k : Nat} {t : Thread} {p : Pending} {rest : List Pending} :
