@@ -289,14 +289,16 @@ def noDownFlowAt (s : State) : Step → Prop
 def NoDownFlow (init : State) (steps : Run) : Prop := AllSteps init steps noDownFlowAt
 
 /-- Cryptographic hygiene: a key cell is not read or written as data; a key serves only its purpose; the
-    algorithm is not chosen by an outside answer; a nonce value is never used twice with the same key; a
-    key leaves only by `wrap`. -/
+    algorithm is not chosen by an outside answer; a nonce value is never used twice with the same key; a key
+    used without a nonce (a keyed hash is deterministic) serves no other step, so no released result is
+    compared against another under that key; a key leaves only by `wrap`. -/
 def cryptoHygienicAt (s : State) : Step → Prop
   | .access _ via .. => ∀ cell, s.cells via.loc = some cell → cell.kind ≠ .key
   | .crypto _ key nonce purpose algoFrom _ =>
       (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.purpose = purpose) ∧ algoFrom = none ∧
-      ∀ n, nonce = some n →
-        (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce ∧ 0 < cell.size) ∧ (key.loc, s.word n) ∉ s.noncesSeen
+      (∀ n, nonce = some n →
+        (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce ∧ 0 < cell.size) ∧ (key.loc, s.word n) ∉ s.noncesSeen) ∧
+      key.loc ∉ s.keysOnce ∧ (nonce = none → key.loc ∉ s.keysUsed)
   | .wrap _ key _ => ∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key
   | _ => True
 

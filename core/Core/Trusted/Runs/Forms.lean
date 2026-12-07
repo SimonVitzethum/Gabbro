@@ -112,13 +112,15 @@ def SiteReached (step : CSys → Option CEv → CSys → Prop) (u₀ : CSys) (si
   ∃ tr k c r v d cell w, Trace step u₀ tr ∧ (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) ∧
     isDevice c = false ∧ siteOf ((preState u₀ tr k).ctl c).pc = some s
 
-/-- The effects of a run follow the sites of the text: every site is mapped to an address, and on every run
+/-- The effects of a run follow the sites of the text: every site is mapped to an address, and to one only (an
+    effect the text names once is one instruction of the code, never copied elsewhere), and on every run
     from `u₀`, every step of a context that runs no device (`isDevice`), wherever its code lies, that has an
     effect comes from an address mapped to a site naming that effect, and every step at a mapped address has
     an effect its site names. -/
 def EffectsFaithful (step : CSys → Option CEv → CSys → Prop) (u₀ : CSys) (sites : List (List Effect))
     (siteOf : Nat → Option Nat) (isDevice : Ctx → Bool) : Prop :=
   (∀ s, s < sites.length → ∃ pc, siteOf pc = some s) ∧
+  (∀ pc pc' s, siteOf pc = some s → siteOf pc' = some s → pc = pc') ∧
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
     isDevice c = false →
     (∀ ef, r.bind Step.effect = some ef → ∃ s es, siteOf ((preState u₀ tr k).ctl c).pc = some s ∧

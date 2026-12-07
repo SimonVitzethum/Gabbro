@@ -150,7 +150,8 @@ inductive Step where
   | writeBack (l : Loc)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
-    per domain, `noncesSeen` the (key, nonce value) pairs used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
+    per domain, `noncesSeen` the (key, nonce value) pairs used, `keysUsed` the keys any
+    cryptographic step used and `keysOnce` those a step without a nonce used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
     addresses each context wrote since it last persisted their cell, `received` which context received
     which answer, and `written` the addresses written since their cell was last zeroed, each with its writer. -/
 structure State where
@@ -163,6 +164,8 @@ structure State where
   answered : List Msg
   elapsed : Domain → Nat
   noncesSeen : List (Loc × Nat)
+  keysUsed : List Loc
+  keysOnce : List Loc
   locks : Lock → Option (Ctx × Nat)
   asked : List Nat
   marked : List Nat
@@ -219,6 +222,8 @@ def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : Sta
   answered := []
   elapsed := fun _ => 0
   noncesSeen := []
+  keysUsed := []
+  keysOnce := []
   locks := fun _ => none
   asked := []
   marked := []
@@ -314,7 +319,11 @@ def Step.apply (s : State) : Step → State
       ({ s with
         noncesSeen := match nonce with
           | none => s.noncesSeen
-          | some n => (key.loc, s.word n) :: s.noncesSeen })
+          | some n => (key.loc, s.word n) :: s.noncesSeen
+        keysUsed := key.loc :: s.keysUsed
+        keysOnce := match nonce with
+          | none => key.loc :: s.keysOnce
+          | some _ => s.keysOnce })
   | .wrap .. => s
   | .lockAcquire c l rank =>
       { s with

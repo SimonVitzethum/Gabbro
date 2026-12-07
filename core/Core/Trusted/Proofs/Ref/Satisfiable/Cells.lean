@@ -127,9 +127,9 @@ theorem cryptoRun_memorySafe : MemorySafe (State.empty fun _ => 0) cryptoRun := 
 theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := by
   unfold CryptoHygienic cryptoRun
   exact allSteps_step True.intro (allSteps_step True.intro
-    (allSteps_step ⟨⟨_, rfl, rfl, rfl⟩, rfl, fun n hn => by
+    (allSteps_step ⟨⟨_, rfl, rfl, rfl⟩, rfl, (fun n hn => by
         cases hn
-        exact ⟨⟨_, rfl, rfl, Nat.lt_succ_self 0⟩, fun h => by cases h⟩⟩
+        exact ⟨⟨_, rfl, rfl, Nat.lt_succ_self 0⟩, fun h => by cases h⟩), (fun h => by cases h), (fun h => by cases h)⟩
     (allSteps_step True.intro (allSteps_step ⟨_, rfl, rfl⟩ (allSteps_step True.intro (allSteps_done _))))))
 
 theorem cryptoRun_constTime : ConstTime trivialDecl.constDuration (State.empty fun _ => 0) cryptoRun := by

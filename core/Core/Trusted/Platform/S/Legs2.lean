@@ -43,9 +43,11 @@ def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key n
 
 /-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live
     key region; a cryptographic operation uses a live key region of its own purpose and a nonce from a live
-    nonce region, whose value no other operation with the same key region uses; a wrap takes a live key
+    nonce region, whose value no other operation with the same key region uses, or no nonce and then a key
+    region no other operation uses (a keyed hash is deterministic, so two results under one key compare their
+    inputs); a wrap takes a live key
     region and writes into a live region; every keyed hash is such an operation on its key register (as A's
-    `mac` is a cryptographic step). Nonces are unique per key region, across every start of the program.
+    `mac` is a cryptographic step without a nonce). Nonces are unique per key region, across every start of the program.
     A key leaves only by wrap, as in A and B: no live key region is given to an outside party, and no system
     call sends or reads a byte of one. -/
 def CryptoHygiene : Prop :=
@@ -57,9 +59,10 @@ def CryptoHygiene : Prop :=
   (∀ i key nonce p, tr.op img i = some (.crypto key nonce p) →
     (∃ c size label ly, tr.op img c = some (.alloc key size label 1 p ly) ∧ LiveAt tr img c i) ∧
     (∀ nv, nonce = some nv → ∃ c, LiveKindAt tr img c i 2 nv) ∧
+    (nonce = none → ∀ j, j ≠ i → ¬ KeyOf tr img j key) ∧
     ∀ j v, j ≠ i → KeyOf tr img j key → NonceAt tr img i v → ¬ NonceAt tr img j v) ∧
   (∀ (i : Nat) (s : SState) k rip d kr a, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.mac d kr a) →
-    ∃ n p, img.ann rip = some (.crypto kr n p)) ∧
+    ∃ p, img.ann rip = some (.crypto kr none p)) ∧
   (∀ i key dest, tr.op img i = some (.wrap key dest) →
     (∃ c size label p ly, tr.op img c = some (.alloc key size label 1 p ly) ∧ LiveAt tr img c i) ∧
     ∃ c kind, LiveKindAt tr img c i kind dest)

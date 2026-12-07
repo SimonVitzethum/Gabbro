@@ -25,7 +25,8 @@ open Gabbro.Core.Axiomatic
     different admitted hardware choices of the same kinds; accepted programs linked by dual sessions over a
     ranked wiring, with a fair system run of A that no link breaks, an intact system execution of B, and a
     system run on S over links that go up. Every kind of event of S and every marked operation occurs in a run
-    of an accepted program's code on S along which the operating system maps fresh memory (`S.Runs`), and so
+    of an accepted program's code on S along which the operating system maps fresh memory and the outside
+    writes only what it was given (`S.Runs`), and so
     does an output. Every single leg that a program can break is broken by some refused program: each
     guarantee of A (`AList`) and of B (`BList`) but those that hold by the construction of the machines
     (`aBuiltIn`, `bBuiltIn`), each guarantee of a run on S (`sRunList`, on a run along which the operating
@@ -44,7 +45,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (state n).ref.ended c = false) ∧
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
     x.NoOutsideWrites (M.decl p).outside) ∧
-  (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧
+  (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧ h.mac = h'.mac ∧ h.keyOf = h'.keyOf ∧
     h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ Code.ClockFree (M.code p)) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → Nat → CSys) (label : Nat → Nat → Option CEv),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
@@ -108,8 +109,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∀ j, j < (sRunList [] (M.simage "")).length → ∃ p os hw tr, ¬ M.accepts p ∧ M.hwOkS p hw ∧
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
     ¬ (sRunList tr (M.simage p)).getD j True) ∧
-  (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false⟩
-      ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0⟩).length →
+  (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false⟩
+      ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ => ⟨false, false, false⟩,
+        fun _ _ => ⟨false, false, false⟩⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧
@@ -141,7 +143,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
   (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsA p h) k pt) ∧
   (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsB p h) k pt) ∧
-  (∃ p h h', ¬ M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧
+  (∃ p h h', ¬ M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧ h.mac = h'.mac ∧ h.keyOf = h'.keyOf ∧
     h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ Code.ClockFree (M.code p) ∧
     ∃ x, M.execsA p h x ∧ ∀ y, M.execsA p h' y → ¬ SameThreads Ev.untimed x y) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧
@@ -179,7 +181,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
       ∃ y, M.execsA p h y ∧ SameThreads Ev.untimed x y) ∧
-  (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash →
+  (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash → h.mac = h'.mac → h.keyOf = h'.keyOf →
     h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → Code.ClockFree (M.code p) →
     (∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
     ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧

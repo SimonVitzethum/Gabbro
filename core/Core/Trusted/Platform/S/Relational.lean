@@ -11,8 +11,11 @@ public import Core.Trusted.Ideal
   contract classifies; the observer at level `ℓ` (a set of compartments) sees the outputs on channels within
   `ℓ` (of a declared release only that it happened), every question asked, and what the threads of
   domains within `ℓ` read; the time of a step is the number of thread steps before it, every instruction
-  counting alike (the named timing assumption of S). A thread advances when it makes a system call or a
-  synchronising step of the language (a lock taken or released, a region given, a join).
+  counting alike, and what a co-resident party measures besides is observed at every level: the cache lines
+  every access, flush and transient run addresses, the direction of every conditional jump and the operands of
+  every division (the named timing assumption of S is only that the other instructions take time
+  independent of their data). A thread advances when it makes a system call or a
+  synchronising step of the language (a region given, a join; a lock is no progress, as in A).
 -/
 
 @[expose] public section
@@ -27,9 +30,9 @@ def SEv.thread : SEv → Option Nat
   | _ => none
 
 /-- The runs of an image from its start under `os` and `hw`, along which the operating system maps fresh
-    memory (`FreshMaps`). -/
+    memory (`FreshMaps`) and the outside writes only what it was given (`OutsideKeeps`). -/
 def Runs (img : SImage) (os : Os) (hw : SHw) (tr : STrace) : Prop :=
-  (∃ s, SRun img os hw SState.start tr s) ∧ FreshMaps img.io img.decl.durable tr
+  (∃ s, SRun img os hw SState.start tr s) ∧ FreshMaps img.io img.decl.durable tr ∧ OutsideKeeps tr img
 
 section
 variable (img : SImage)
@@ -73,7 +76,15 @@ inductive SObs where
   | ask (q time : Nat)
   | give (to base size time : Nat)
   | store (a v time : Nat)
+  | touch (line time : Nat)
+  | branch (rip : Nat) (taken : Bool) (time : Nat)
+  | divOp (a b time : Nat)
   deriving DecidableEq
+
+/-- Whether an observation is one of the microarchitecture (a timing channel), seen only with time. -/
+def SObs.micro : SObs → Bool
+  | .touch .. | .branch .. | .divOp .. => true
+  | _ => false
 
 /-- An observation without its time. -/
 def SObs.untimed : SObs → SObs
@@ -82,6 +93,9 @@ def SObs.untimed : SObs → SObs
   | .ask q _ => .ask q 0
   | .give to b n _ => .give to b n 0
   | .store a v _ => .store a v 0
+  | .touch l _ => .touch l 0
+  | .branch r b _ => .branch r b 0
+  | .divOp a b _ => .divOp a b 0
 
 /-- What the observer at `ℓ` sees, each with its time (the number of thread steps before it): the outputs on
     channels within `ℓ` (channel, question, payload and the memory sent with it; of a declared release the
@@ -91,7 +105,9 @@ def SObs.untimed : SObs → SObs
     it), every region given to an outside party within `ℓ` (party, base and size: the party sees the region,
     as A and B show a handle handed to the observer), and every word stored into a region such a party was
     given and still has (address and value: the party reads shared memory, as A and B show writes of cells
-    the observer can read). -/
+    the observer can read); and of every thread, whatever its domain, the lines its instructions and its
+    transient runs address, the direction of its conditional jumps and the operands of its divisions (the
+    cache, the branch predictor and the divider are shared, as A's timing cells are unless partitioned). -/
 def observations (ℓ : Nat) (tr : STrace) : List SObs :=
   (List.range tr.length).flatMap fun i =>
     let time := ((List.range i).filter fun m => (tr.thread m).isSome).length
@@ -123,16 +139,30 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
           [.give to b ((((sharedView img ℓ tr (i + 1)).find? fun p => p.1 == b).map Prod.snd).getD 0) time]
         else []
       | _ => []
-    seen ++ stored ++ given
+    let micro : List SObs := match tr[i]? with
+      | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
+        | some t, some ins => (ins.lines t).map (SObs.touch · time) ++ match ins with
+          | .jcc cc _ => [.branch rip (cc.holds t.flags) time]
+          | .div r => [.divOp (t.reg .rdx * wordMod + t.reg .rax) (t.reg r) time]
+          | _ => []
+        | _, _ => []
+      | some (_, SEv.flush _ a) => [.touch (a / 64) time]
+      | some (_, SEv.spec _ lines) => lines.map (SObs.touch · time)
+      | _ => []
+    seen ++ stored ++ given ++ micro
 
 /-- Noninterference on S at `ℓ`: every run has a run with the same answers within `ℓ`, every other answer
-    zero, and the same observations; with `timed`, also at the same times. So what the observer sees of a run
-    it sees of a run without secrets. -/
+    zero, and the same observations; with `timed`, also at the same times and under the same schedule (the
+    same thread takes each step), so no other thread pads the time a secret path took, and the same cache
+    lines, jump directions and division operands; without, those are left out. So what the observer
+    sees of a run it sees of a run without secrets. -/
 def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
   ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ (∀ p ∈ inputs img false ℓ tr', p.2 = 0) ∧
     inputs img true ℓ tr' = inputs img true ℓ tr ∧
+    (timed = true → tr'.map (fun p => p.2.thread) = tr.map (fun p => p.2.thread)) ∧
     (if timed then observations img ℓ tr' = observations img ℓ tr
-     else (observations img ℓ tr').map SObs.untimed = (observations img ℓ tr).map SObs.untimed)
+     else ((observations img ℓ tr').filter (! ·.micro)).map SObs.untimed =
+       ((observations img ℓ tr).filter (! ·.micro)).map SObs.untimed)
 
 /-- The start the step `i` belongs to: the number of crashes before it. -/
 def STrace.startOf (tr : STrace) (i : Nat) : Nat :=
@@ -226,7 +256,7 @@ def SeqConsistent (os : Os) (hw : SHw) : Prop :=
     crashes, faults of memory and faults of the processor (so one the selected rows admit as well) in which
     every context behaves the same. -/
 def Portable (os : Os) (hw : SHw) : Prop :=
-  ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
+  ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.keyOf = hw.keyOf → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
     Runs img os hw tr → ∃ tr', Runs img os hw' tr' ∧ ∀ c, behaviour img tr' c = behaviour img tr c
 
 /-- An infinite run of the image from its start. -/
@@ -248,10 +278,9 @@ def Fair (img : SImage) (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat →
   (∀ k, (∀ n, ∃ m, n ≤ m ∧ Enabled img os hw (st m) k) → ∀ n, ∃ m, n ≤ m ∧ ((lb m).thread = some k ∨ lb m = .crash)) ∧
   ∀ n k t, (st n).threads k = some t → t.buf ≠ [] → ∃ m p, n ≤ m ∧ (lb m = .drain k p ∨ lb m = .crash)
 
-/-- The language operations that synchronise: a lock taken or released, a region given, a join. -/
+/-- The language operations that synchronise: a region given, a join (a lock taken and released is no
+    progress, as in A). -/
 def SOpV.synchronizes : SOpV → Bool
-  | .acquire .. => true
-  | .release .. => true
   | .give .. => true
   | .join .. => true
   | _ => false

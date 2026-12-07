@@ -39,7 +39,7 @@ theorem effectsFaithfulB_refutable :
   intro h
   have hv : Visits emptyExec constCode plainHw 0 (TCtl.init constCode 0) [] (TCtl.init constCode 0) [] :=
     .here (.done _)
-  have h2 := (h.2 emptyExec rfl 0 [] _ [] (.const 0 0) rfl rfl (Or.inl rfl) (emptyExec_eventsOf 0) hv rfl rfl).2
+  have h2 := (h.2.2 emptyExec rfl 0 [] _ [] (.const 0 0) rfl rfl (Or.inl rfl) (emptyExec_eventsOf 0) hv rfl rfl).2
   exact (h2 0 [.alloc] rfl rfl).2.1 _ (Silent.const 0 0)
 
 /-- One link from program `0`, sending on channel `7` to context `0` of program `1` as question `4`, and

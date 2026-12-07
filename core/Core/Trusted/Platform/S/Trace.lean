@@ -57,6 +57,8 @@ structure SDecl where
   qlabel : Nat → Nat
   durable : Option (Nat × Nat)
   switches : Nat → Nat → Bool := fun _ _ => true
+  /-- The contexts the text declares as devices: on S part of the host, never run by a thread of the image. -/
+  device : Nat → Bool := fun _ => false
 
 /-- How system calls carry the language's input and output, as the host contract lays it down: which calls
     send `(channel, question, payload)` to the outside and which range of memory they send with it, which ask
@@ -376,13 +378,21 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr, ans := setA .rax as,
                  flagAns := setFA as }
       | .hash d a b =>
-        { τ with reg := setR d (τ.reg k a ||| τ.reg k b ||| c), rel := setV d false, ans := setA d (τ.ans k a ++ τ.ans k b ++ ca) }
+        let l := τ.reg k a ||| τ.reg k b ||| c
+        let as := τ.ans k a ++ τ.ans k b ++ ca
+        { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q,
+                 rel := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then false else τ.rel k' q,
+                 ans := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then as else τ.ans k' q }
       | .mac d kr a =>
         let keyed : Bool := match img.ann rip with
           | some (.crypto key _ _) => key == kr
           | _ => false
-        { τ with reg := setR d (τ.reg k a ||| τ.reg k kr ||| c), rel := setV d keyed,
-                 ans := setA d (τ.ans k a ++ τ.ans k kr ++ ca) }
+        let l := τ.reg k a ||| τ.reg k kr ||| c
+        let as := τ.ans k a ++ τ.ans k kr ++ ca
+        { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q,
+                 rel := fun k' q => if k' = k ∧ q = d then keyed else if k' = k ∧ (q = .rcx ∨ q = .r11) then false
+                   else τ.rel k' q,
+                 ans := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then as else τ.ans k' q }
       | .setcc d _ => { τ with reg := setR d (τ.flag k ||| c), rel := setV d rr, ans := setA d (τ.flagAns k ++ ca) }
       | _ => τ
     | _, _ => τ
@@ -395,10 +405,13 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | _, _ => 0
     let l := ((img.io.input n args).map img.decl.qlabel).getD 0 ||| τ.args k ||| lr
     let as := ((img.io.input n args).map fun q => (q, τ.now)).toList ++ τ.argsAns k
-    { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else if (s.threads k').isNone then τ.args k
+    { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else if k' = k ∧ q = .rcx then τ.pc k
+               else if k' = k ∧ q = .r11 then τ.flag k ||| τ.pc k else if (s.threads k').isNone then τ.args k
                else τ.reg k' q,
-             rel := fun k' q => if (k' = k ∧ q = .rax) ∨ (s.threads k').isNone then false else τ.rel k' q,
-             ans := fun k' q => if k' = k ∧ q = .rax then as else if (s.threads k').isNone then τ.argsAns k
+             rel := fun k' q => if (k' = k ∧ (q = .rax ∨ q = .rcx ∨ q = .r11)) ∨ (s.threads k').isNone then false
+               else τ.rel k' q,
+             ans := fun k' q => if k' = k ∧ q = .rax then as else if k' = k ∧ q = .rcx then τ.pcAns k
+               else if k' = k ∧ q = .r11 then τ.flagAns k ++ τ.pcAns k else if (s.threads k').isNone then τ.argsAns k
                else τ.ans k' q,
              taken := fun k' q => if k' = k ∧ img.io.input n args = some q then some τ.now
                else if (s.threads k').isNone then τ.taken k q else τ.taken k' q,
@@ -409,6 +422,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
   | (_, .evict line) =>
     { τ with dur := fun x => if line * 64 ≤ x ∧ x < line * 64 + 64 then τ.mem x else τ.dur x }
   | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur }
+  | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.clearance party else τ.mem x }
   | (_, _) => τ
 
 /-- The labels after one step, which is counted. -/

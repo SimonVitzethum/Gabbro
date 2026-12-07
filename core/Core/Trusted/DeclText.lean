@@ -371,12 +371,11 @@ def declsOf (text : String) : List (Option DeclLine) :=
     | w :: rest => if w == "declare".toList then some (declOfWords rest) else none
     | [] => none
 
-/-- The declarations of the text are well formed: every `declare` line of the header has one of the listed
-    forms, no device is declared for context `0` (the program's first context, which the device would
-    replace), every declared bound `p / r` has `r` above zero (else it is no probability), the weights of every
-    random question add up to more than zero (else no draw has a probability), and no line after the
-    header starts with `declare` (so no line that the program's syntax reads as
-    part of a literal, a comment or code can look like a declaration). -/
+/-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
+    device is declared for context `0` (which it would replace), every bound `p / r` has `r` above zero, the
+    weights of every random question add up to more than zero, no entry names an outside party (whose code
+    runs outside the program), and no line after the header starts with `declare` (so no literal, comment or
+    code can look like a declaration). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0) ∧
@@ -384,6 +383,7 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r) ∧
     (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r) ∧
     (∀ q ws, some (DeclLine.random q ws) ∈ declsOf text → 0 < ws.sum) ∧
+    (∀ c l k, some (DeclLine.entry c l) ∈ declsOf text → some (DeclLine.outside c k) ∉ declsOf text) ∧
     ∀ line ∈ (splitChars (· == '\n') text.toList).dropWhile headerLine, declareLine line = false
 
 /-- The declarations of a text. -/

@@ -47,6 +47,16 @@ def LiveAt (c i : Nat) : Prop :=
     ∀ f, c < f → EndsRegion tr img f base → (∀ m s l, c < m → m < f → ¬ Allocates tr img m base s l) →
       f = i ∨ SHb tr img i f
 
+/-- The writes of the outside on S are those the host contract allows: a party writes only into a region the
+    program gave it with the right to write, while the region lives (a revoke ends it, `EndsRegion`); a
+    party is an outside party or a device the text declares (a device is part of the host on S, never a
+    thread of the image). -/
+def OutsideKeeps : Prop :=
+  ∀ i s party a v, tr[i]? = some (s, SEv.outside party a v) →
+    (img.decl.outside party = true ∨ img.decl.device party = true) ∧
+    ∃ c g base size label keep, Allocates tr img c base size label ∧ base ≤ a ∧ a < base + size ∧
+      LiveAt tr img c i ∧ c < g ∧ g < i ∧ tr.op img g = some (.give party base keep true) ∧ ¬ CrashBetween tr g i
+
 /-- The step at `g` gives thread `k` the region at `base`, with the right to write it when `w`: its allocation by
     `k` (which may write), a give to the context of `k` (with the right the give passes), or a protect of it by a
     thread of the context of `k` (read-only). -/
@@ -255,7 +265,7 @@ def AskProvenance : Prop :=
 def Typed : Prop :=
   ∀ i a, tr.access img i = some a → ∃ c base size label kind purpose ly,
     tr.op img c = some (.alloc base size label kind purpose ly) ∧ base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧
-    LiveAt tr img c i ∧ (a.addr - base, 8) ∈ ly
+    LiveAt tr img c i ∧ (a.addr - base, 8) ∈ ly ∧ a.addr % 8 = 0
 
 /-- The guarantees of a run of a compiled program on S. -/
 structure Guarantees : Prop where

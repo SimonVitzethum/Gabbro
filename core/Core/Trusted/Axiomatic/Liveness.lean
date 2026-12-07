@@ -39,13 +39,10 @@ def Ev.acts : Ev → Bool
 def Execution.ActsIn (x : Execution) (c i : Nat) : Prop :=
   ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.acts = true
 
-/-- An event that completes a synchronisation or reaches the outside, as A's `Step.synchronizes`: a lock is
-    taken or waited for, a context is joined, started or ends, a message is sent, a question is asked, a
-    handle is passed on. Memory accesses, atomic or not, are not among them, so spinning on a flag is not
-    progress. -/
+/-- An event that completes a synchronisation or reaches the outside, as A's `Step.synchronizes`: a context is
+    joined, started or ends, a message is sent, a question is asked, a handle is passed on. Memory accesses and
+    locks are not among them, so spinning on a flag, with or without a lock in the loop, is no progress. -/
 def Ev.synchronizes : Ev → Bool
-  | .lockAcquire .. => true
-  | .lockWait .. => true
   | .join .. => true
   | .spawn .. => true
   | .endCtx .. => true
