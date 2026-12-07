@@ -246,8 +246,12 @@ structure SHw where
   specBarrier : Bool
   /-- What the rows `hash` and `mac` leave in `rcx`, `r11` and the flags, as functions of the instruction's
       address, the flags before and their data words (a row reached by a system call leaves the return address
-      and the old flags; a row writes no memory and leaves no key material there). -/
+      and the old flags; a row writes no memory and leaves no key material there, and leaves every register
+      outside S, such as the vector registers AES-NI or SHA-NI use, cleared: part of the row's named assumption). -/
   undef : Nat → Flags → Nat → Nat → Nat × Nat × Flags
+  /-- Whether a transient load may sample the buffers of the core: values other threads' updates overwrote and
+      stores in other threads' buffers (the row `bufferSamplingOff` clears it). -/
+  sampling : Bool
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
@@ -434,6 +438,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
           (some k, read64 s.mem p.addr, false) :: s.stale⟩
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
+      ((os.spawn (t.reg .rax) t.args).isSome → t.buf = []) →
       os.answer (t.reg .rax) t.args (t.view s.mem) r ps →
       SStep code os hw s (.call k (t.reg .rax) t.args r ps) (callState os hw s k t r ps)
   | flush {s : SState} {k : Nat} {t : Thread} {o : Mem} :
@@ -458,8 +463,10 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable, s.stale⟩
   | spec {s : SState} {k : Nat} {t : Thread} {ps : List Nat} {obs : List (Nat × Nat × Nat)} :
       s.threads k = some t → t.done = false →
-      Transient code hw (fun v => (∃ e ∈ s.stale, e.2.1 = v ∧ (e.2.2 = true → hw.specBarrier = false)) ∨
-        ∃ j u p, s.threads j = some u ∧ p ∈ u.buf ∧ read64 (p.apply fun _ => 0) p.addr = v) t s.mem ps obs →
+      Transient code hw (fun v => (∃ e ∈ s.stale, e.2.1 = v ∧ (e.1 = some k ∨ hw.sampling = true) ∧
+          (e.2.2 = true → hw.specBarrier = false)) ∨
+        ∃ j u p, s.threads j = some u ∧ (j = k ∨ hw.sampling = true) ∧ p ∈ u.buf ∧
+          read64 (p.apply fun _ => 0) p.addr = v) t s.mem ps obs →
       SStep code os hw s (.spec k ps obs) s
   | outside {s : SState} {party a v : Nat} :
       SStep code os hw s (.outside party a v) ⟨s.threads, setByte s.mem a v, s.durable,
