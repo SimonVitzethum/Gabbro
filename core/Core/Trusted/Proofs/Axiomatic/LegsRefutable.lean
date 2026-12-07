@@ -112,7 +112,7 @@ def untypedAccess : Execution :=
 theorem typed_refutable : ¬ Typed untypedAccess := by
   intro h
   obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hly, _⟩ :=
-    h 1 ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 rfl
+    h.1 1 ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 rfl
   cases n with
   | zero =>
     have h0 : untypedAccess.event 0 = some (Ev.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none)) := rfl
