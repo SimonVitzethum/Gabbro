@@ -220,7 +220,8 @@ def AnswersCurrent : Prop :=
       | _ => []) → (tr.taint img i).taken k q = some j
 
 /-- Accesses others can see are marked: a plain load or store of a word that another thread also accesses in the
-    run, or that a party outside the image writes, carries the mark `shared` (or is atomic), so S's ideal run
+    run, that a party outside the image writes, or that lies in a window open to a party (which reads it),
+    carries the mark `shared` (or is atomic), so S's ideal run
     shows it, as A shows an access to a shared cell; a thread that polls a window reaches the end of a unit at
     each poll. -/
 def SharedMarked : Prop :=
@@ -228,8 +229,9 @@ def SharedMarked : Prop :=
     tr[i]? = some (s, SEv.exec k rip) → acc.locked = false →
     ((∃ (j : Nat) (acc' : SAccess), tr.access img j = some acc' ∧ acc'.thread ≠ acc.thread ∧
         overlap8 acc.addr acc'.addr) ∨
-      ∃ (j : Nat) (s' : SState) (party a v : Nat), tr[j]? = some (s', SEv.outside party a v) ∧ acc.addr ≤ a ∧
-        a < acc.addr + 8) →
+      (∃ (j : Nat) (s' : SState) (party a v : Nat), tr[j]? = some (s', SEv.outside party a v) ∧ acc.addr ≤ a ∧
+        a < acc.addr + 8) ∨
+      ∃ party a, acc.addr ≤ a ∧ a < acc.addr + 8 ∧ WindowOpen tr img party a i false) →
     img.ann rip = some .shared ∨ isAtomicMark (img.ann rip) = true
 
 /-- The further guarantees of a run of a compiled program on S. -/

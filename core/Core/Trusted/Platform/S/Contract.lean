@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.S.Trace
+public import Core.Trusted.Platform.S.TraceOut
 
 /-
   The host contract: the named assumption about the operating system a program runs under on S. A program
