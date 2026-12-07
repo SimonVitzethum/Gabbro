@@ -134,9 +134,10 @@ def SObs.untimed : SObs → SObs
     question asked (whether a question is asked is seen at every level, as in A and B), the words read by
     threads whose current domain is of a level within `ℓ` (thread, address and the word as the thread reads
     it), every window the host opens to a party within `ℓ` (party, base and size: the party sees the region,
-    as A and B show a handle handed to the observer), and every word stored into such an open window, by a
-    thread or by the operating system answering a call (address and value: the party reads shared memory, as A
-    and B show writes of cells the observer can read); and of every thread, whatever its domain, the addresses its instructions and its
+    as A and B show a handle handed to the observer, with the bytes the region holds when it opens), and every
+    word stored into such an open window, by a thread, by a store of its buffer reaching memory or by the
+    operating system answering a call (address and value: the party reads shared memory, as A and B show
+    writes of cells the observer can read); and of every thread, whatever its domain, the addresses its instructions and its
     transient runs touch, the direction of its conditional jumps and the operands of its divisions, of its
     arithmetic and of its comparisons (the cache, the branch predictor and the execution units are shared, as
     A's timing cells are unless partitioned). -/
@@ -176,9 +177,15 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
           some (.store p.addr (p.bytes.foldr (fun b acc => b + 256 * acc) 0) time) else none
       | _ => []
     let given : List SObs := match tr[i]? with
-      | some (_, SEv.call _ n args _ _) => match img.io.grants n args with
-        | some (to, b, sz, _) => if partyWithin img ℓ to then [.give to b sz time] else []
+      | some (s, SEv.call _ n args _ _) => match img.io.grants n args with
+        | some (to, b, sz, _) => if partyWithin img ℓ to then
+            .give to b sz time :: (List.range sz).map fun o => .store (b + o) (s.mem (b + o)) time else []
         | none => []
+      | _ => []
+    let drained : List SObs := match tr[i]? with
+      | some (_, SEv.drain _ p) =>
+        if ((sharedView img ℓ tr i).any fun q => decide (q.1 < p.addr + p.bytes.length ∧ p.addr < q.1 + q.2)) = true then
+          [.store p.addr (p.bytes.foldr (fun b acc => b + 256 * acc) 0) time] else []
       | _ => []
     let micro : List SObs := match tr[i]? with
       | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
@@ -187,7 +194,7 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | some (_, SEv.flush _ a) => [.touch a time]
       | some (_, SEv.spec _ _ obs) => obs.map (SObs.ofMicro time)
       | _ => []
-    seen ++ stored ++ osStored ++ given ++ micro
+    seen ++ stored ++ osStored ++ given ++ drained ++ micro
 
 /-- What the observer at `ℓ` sees on the hardware `hw`: the operands of arithmetic and comparisons and the words
     memory accesses move only where the hardware's time depends on them (`SHw.doit` false). -/
