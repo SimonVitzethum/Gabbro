@@ -137,8 +137,9 @@ def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).l
     atomic read-modify-write of the lock's ticket counter, so the later wait reads the earlier one's ticket),
     a releasing write read by an acquiring read that sees it (nothing between them can change what the read
     sees), every step of a context and its forced exit after it (the exit waits for what the context did), and a
-    forced exit and a join of the context it forced out. A grant or share to a context does not synchronise
-    with its forced exit; race freedom requires them to be ordered otherwise (`StepRace`). These are edges of B's happens-before, read on the steps; there are no release sequences, so
+    forced exit and a join of the context it forced out, and a grant or share to a context and its later forced
+    exit (the exit reads the handles the context holds, which the grant or share wrote; the giver may be an
+    outside party, which nothing else orders with the exit). These are edges of B's happens-before, read on the steps; there are no release sequences, so
     this order is narrower than C11's and race freedom over it stronger. A grant or share of a handle and a
     marked point do not synchronise: neither B nor S orders them, so a context that receives a handle or
     requires a point orders itself after the giver by a lock, a releasing write or a join. -/
@@ -161,7 +162,8 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
       run[j]? = some (.access c2 v2 e2 a2 d2) ∧ e1.kind.writes = true ∧ e1.order.releases = true ∧
       e2.order.acquires = true ∧ e2.rf = some (evIndex run i) ∧ e2.kind ≠ .write ∧ e1.loc = e2.loc ∧
       ∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e2.loc = false) ∨
-    (∃ c c' s, run[j]? = some (.preempt c c') ∧ run[i]? = some s ∧ s.ctx = c' ∧ s.ofHw = false ∧
+    (∃ c c' s, run[j]? = some (.preempt c c') ∧ run[i]? = some s ∧
+      ((s.ctx = c' ∧ s.ofHw = false) ∨ (∃ c₁ h a, s = .grant c₁ c' h a) ∨ ∃ c₁ h, s = .share c₁ c' h) ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
     (∃ c c' c'', run[i]? = some (.preempt c c') ∧ run[j]? = some (.join c'' c') ∧
       ∀ k, i < k → k < j → run[k]? ≠ some .crash))
@@ -237,9 +239,7 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
   (∃ c key n p al d e, run[i]? = some (.crypto c key (some n) p al d) ∧ (run[j]?).bind Step.capEnded = some e ∧
     e.loc = n ∧ i < j ∧ ¬ StepHb run i j) ∨
   (∃ ri l c' e, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧ run[j]? = some (.erase c' e) ∧ e.loc = l ∧
-    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
-  (∃ c d h a c₀, (run[i]? = some (.grant c d h a) ∨ run[i]? = some (.share c d h)) ∧ run[j]? = some (.preempt c₀ d) ∧
-    i < j ∧ ¬ StepHb run i j)
+    ¬ StepHb run i j ∧ ¬ StepHb run j i)
 
 /-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release
     sequences, so it is stronger than race freedom in the C11 sense): locks, spawns, joins, questions, crashes,

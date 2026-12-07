@@ -46,7 +46,7 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c') ∧
       ¬ ∃ k, x.event k = some .crash ∧ ((x.handoff i k ∧ x.handoff k j) ∨ (x.handoff j k ∧ x.handoff k i))) ∨
   (i < j ∧ ((∃ c c' hs e, x.event j = some (.preempt c c' hs) ∧ x.event i = some e ∧
-      (e.ctx = c' ∧ e.ofHw = false) ∧
+      ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ c₁ h a, e = .grant c₁ c' h a) ∨ ∃ c₁ h, e = .share c₁ c' h) ∧
       ¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j) ∨
     (∃ c c' hs c'', x.event i = some (.preempt c c' hs) ∧ x.event j = some (.join c'' c') ∧
       ¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j)))

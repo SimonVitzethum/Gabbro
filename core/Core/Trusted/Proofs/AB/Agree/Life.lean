@@ -142,16 +142,17 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     exact hnone k h1.1 h2.1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hk)))))))
   have hsw : ∀ e, (readX dom dR run).event g = some e → (e.ctx = c'' ∧ e.ofHw = false) →
       Hb (readX dom dR run) g s := fun e he hc =>
-    Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hgs, Or.inl ⟨c₀, c'', _, e, hes, he, hc, hnoc⟩⟩))))
-  -- a grant or share to the context is ordered before its forced exit by race freedom
+    Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hgs, Or.inl ⟨c₀, c'', _, e, hes, he, Or.inl hc, hnoc⟩⟩))))
+  -- a grant or share to the context synchronises with its forced exit
   have hord : ∀ r, run[g]? = some r → ((∃ d h a, r = .grant d c'' h a) ∨ (∃ d h, r = .share d c'' h)) →
       Hb (readX dom dR run) g s := by
     intro r hr hw
-    refine Classical.byContradiction fun hno => hR.guar.raceFree.1 g s ?_
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))))))
-    rcases hw with ⟨d, h, a, rfl⟩ | ⟨d, h, rfl⟩
-    · exact ⟨d, c'', h, a, c₀, Or.inl hr, hrs, hgs, fun hs => hno (stepHb_read hR hs)⟩
-    · exact ⟨d, c'', h, none, c₀, Or.inr hr, hrs, hgs, fun hs => hno (stepHb_read hR hs)⟩
+    have hw : (∃ c₁ h a, r = .grant c₁ c'' h a) ∨ ∃ c₁ h, r = .share c₁ c'' h := hw
+    refine stepHb_read hR (StepHb.sync ⟨hgs, ?_⟩)
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨c₀, c'', r, hrs, hr, Or.inr hw, fun k h1 h2 hk => ?_⟩)))))))))
+    exact hnone k h1 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ((crash_reading (dR := dR) (dom := dom)).mp hk))))))))
   rcases hgive with ⟨size, o, lb, kd, p, du, ly, hge, _⟩ | ⟨d, a, hge⟩ | ⟨d, hge⟩ | ⟨h0, hge, hb0, hg0, _⟩ |
     ⟨c3, hs3, hge, _, hm3⟩
   · exact ⟨g, size, o, lb, kd, p, ⟨c'', du, ly, hge⟩, hsw _ hge ⟨rfl, rfl⟩⟩

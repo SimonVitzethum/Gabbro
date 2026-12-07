@@ -113,10 +113,7 @@ theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe
   · rcases hr with ⟨_, _, e1, _, _, _, _, e2, _, _, hi, hj, _, ha, _, _⟩ | ⟨_, e, _, he, _⟩ |
       ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩ | ⟨ri, _, _, _, _, _, _, hri, ht, _⟩ |
       ⟨ri, _, _, hri, _, hw, _⟩ | ⟨_, _, _, _, _, hi7, _⟩ | ⟨_, _, _, _, _, _, _, hi8, _⟩ |
-      ⟨ri9, _, _, _, hri9, ht9, _⟩ | ⟨_, _, _, _, _, _, hp10, _⟩
-    rotate_left 9
-    · have hs := safe_of_get h hp10
-      cases hs
+      ⟨ri9, _, _, _, hri9, ht9, _⟩
     rotate_left 8
     · have hs := safe_of_get h hri9
       rw [touch_unsafe ht9] at hs

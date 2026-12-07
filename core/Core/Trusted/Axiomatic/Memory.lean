@@ -78,11 +78,6 @@ def RaceFree (x : Execution) : Prop :=
     (e1.kind.writes = true ∨ e2.kind.writes = true) → (e1.order.atomic = false ∨ e2.order.atomic = false) →
     Hb x i j ∨ Hb x j i
 
-/-- A grant or share to a context happens before every later forced exit of it, as A's race freedom orders them
-    (`StepRace`): the handles a forced exit passes on were given before it. -/
-def GivesBeforeExit (x : Execution) : Prop :=
-  ∀ i j c d h c₀ hs, ((∃ a, x.event i = some (.grant c d h a)) ∨ x.event i = some (.share c d h)) →
-    x.event j = some (.preempt c₀ d hs) → i < j → Hb x i j
 
 /-- Erasures and the words of comparisons, nonces and wraps are ordered: an access through a handle and an
     erasure of its cell are ordered by happens-before, so no access sees or leaves half-erased data; and a word a

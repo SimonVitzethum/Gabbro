@@ -242,8 +242,9 @@ def STrace.ReadsMemory (tr : STrace) (j k a : Nat) : Prop :=
     an atomic read of the same word that reads it from memory with no write of the word between; locked
     instructions on one word, and a locked write before an atomic read of the word from memory; a spawn made
     with an empty buffer before the new thread; an exit made with an empty buffer, or a stop, before a join of
-    the context of the thread that ends; every step of a thread before a stop of it (the forced exit drains the thread's buffer into
-    memory); and every step around a crash. -/
+    the context of the thread that ends; every step of a thread, and every give to its context, before a stop of
+    it (the forced exit drains the thread's buffer into memory and passes on what the thread holds); and every
+    step around a crash. -/
 def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
   i < j ∧
   (tr.DrainOf img i j ∨
@@ -258,7 +259,8 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
     (∃ t th c, tr.ends i t ∧ tr.threadAt i t = some th ∧ (th.buf = [] ∨ tr.stops img i t) ∧
       img.decl.ctxOf th.entry = some c ∧
       tr.op img j = some (.join c) ∧ ¬ CrashBetween tr i j) ∨
-    (∃ t, tr.stops img j t ∧ tr.thread i = some t ∧ ¬ CrashBetween tr i j) ∨
+    (∃ t, tr.stops img j t ∧ (tr.thread i = some t ∨
+      ∃ c base keep w, tr.op img i = some (.give c base keep w) ∧ tr.ctx img j t = some c) ∧ ¬ CrashBetween tr i j) ∨
     (∃ s, tr[j]? = some (s, SEv.crash)) ∨ (∃ s, tr[i]? = some (s, SEv.crash)))
 
 /-- Happens-before on S: program order of each thread's instructions and system calls within a start, and

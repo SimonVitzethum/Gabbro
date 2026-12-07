@@ -245,15 +245,14 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) 
     limits, the labels of stored data, the declared clauses, the clearance of outside parties, the
     confinement of shares, the hold limits, the declared releases, typed memory, the declared protocols of
     channels and reach, every question asked and every context spawned once per start (and forced out only by its spawner), one rank per lock,
-    erasures ordered with every access to their cell, a crash ends the memory of its start, and every handle a
-    forced exit passes on was given before it. -/
+    erasures ordered with every access to their cell, and a crash ends the memory of its start. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
     SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
     x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (fun c => (M.decl p).outside c || deviceCtx p c) ∧ AskOnce x ∧ SpawnsConfined x (M.decl p).device ∧
     LockRanked x ∧ ErasesOrdered x ∧ CrashScoped x (M.decl p).outside (durableOfText p) ∧
-    x.SwitchesDeclared (M.decl p).switches ∧ GivesBeforeExit x
+    x.SwitchesDeclared (M.decl p).switches
 
 /-- The declarations of program `p` in machine S's terms, as the trusted base reads them from its text: by
     context, the context of each start address read from the entries the text declares (`declare entry C L`,
@@ -384,8 +383,7 @@ def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
    StoresWithinLabel x, ClausesKept x, Gabbro.Core.Axiomatic.OutsideCleared x d.outside d.clearance,
    SharesConfined x, HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
    x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device, LockRanked x, ErasesOrdered x,
-   Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches,
-   GivesBeforeExit x]
+   Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
 
 /-- The legs of a run of an image on S, one by one. -/
 def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=
@@ -420,10 +418,10 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
     never the way out of a loop. -/
 def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
   ∀ es u c, ReachesBy (M.step p h) (M.init p) es u → u.ref.started c = true → (M.decl p).outside c = false →
-    deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) (deviceCtx p) u c ∨ ∃ es' u' r v d cell w,
+    deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) (deviceCtx p) u c ∨ ∃ es' u' r v d cell w t,
       ReachesBy (M.step p h) u es' u' ∧ some (.env .crash) ∉ es' ∧ (∀ l v, some (.env (.fault l v)) ∉ es') ∧
-      (∀ c' pc r' v' cap, some (.glitch c' pc r' v' cap) ∉ es') ∧ some (CEv.act c (some r) v d cell w) ∈ es' ∧
-      r.synchronizes (M.decl p).outside = true
+      (∀ c' pc r' v' cap, some (.glitch c' pc r' v' cap) ∉ es') ∧ M.step p h u' (some (CEv.act c (some r) v d cell w)) t ∧
+      r.synchronizes (M.decl p).outside = true ∧ r.givesFresh u'.ref
 
 /-- A reference step without its duration and the indices of other events it names: the ideal run takes the
     same steps in another order, so its timing and its indices may differ (a clock is the environment's input
