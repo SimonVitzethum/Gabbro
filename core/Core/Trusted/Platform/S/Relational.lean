@@ -110,8 +110,13 @@ inductive SObs where
   | valOp (a b time : Nat)
   | branch (rip : Nat) (taken : Bool) (time : Nat)
   | divOp (a b time : Nat)
-  /-- A system call was made (entering the kernel is measurable). -/
-  | call (n time : Nat)
+  /-- A system call was made with these arguments, its payload aside (entering the kernel is measurable, and the
+      host's work follows the call and its arguments). -/
+  | call (n : Nat) (args : List Nat) (time : Nat)
+  /-- The host read the byte `a` holding `v` for a call: its footprint may follow the bytes it reads. -/
+  | hostRead (a v time : Nat)
+  /-- The host ended the program on a fault of a division. -/
+  | trap (time : Nat)
   deriving DecidableEq
 
 /-- The observation of a record of `SInstr.micro`. -/
@@ -124,7 +129,7 @@ def SObs.ofMicro (time : Nat) : Nat × Nat × Nat → SObs
 
 /-- Whether an observation is one of the microarchitecture (a timing channel), seen only with time. -/
 def SObs.micro : SObs → Bool
-  | .touch .. | .branch .. | .divOp .. | .aluOp .. | .valOp .. | .call .. => true
+  | .touch .. | .branch .. | .divOp .. | .aluOp .. | .valOp .. | .call .. | .hostRead .. => true
   | _ => false
 
 /-- An observation without its time. -/
@@ -139,7 +144,9 @@ def SObs.untimed : SObs → SObs
   | .valOp a b _ => .valOp a b 0
   | .branch r b _ => .branch r b 0
   | .divOp a b _ => .divOp a b 0
-  | .call n _ => .call n 0
+  | .call n a _ => .call n a 0
+  | .hostRead a v _ => .hostRead a v 0
+  | .trap _ => .trap 0
 
 /-- What the observer at `ℓ` sees, each with its time (the number of thread steps before it): the outputs on
     channels within `ℓ` (channel, question, payload and the memory sent with it; of a declared release the
@@ -209,10 +216,12 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | some (_, SEv.flush _ a) => [.touch a time]
       | some (_, SEv.spec _ _ obs) => obs.map (SObs.ofMicro time)
       | some (_, SEv.sampled _ v) => [.valOp 0 v time]
-      | some (s, SEv.call _ n args _ ps) =>
-        .call n time ::
+      | some (s, SEv.call k n args _ ps) =>
+        .call n ((List.range args.length).filterMap fun j =>
+            if img.io.payloadArg n = some j then none else args[j]?) time ::
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
-          ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .valOp (r.1 + o) (s.mem (r.1 + o)) time) ++
+          ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o =>
+            .hostRead (r.1 + o) ((s.threads k).elim 0 fun t => t.view s.mem (r.1 + o)) time) ++
           ((img.io.fills n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
           ps.map fun p => .touch p.addr time
       | _ => []
@@ -220,12 +229,14 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | some (s, SEv.outsideRead party a) =>
         .touch a time :: if partyWithin img ℓ party then [.load party a (s.mem a) time] else []
       | some (_, SEv.outside _ a _) => [.touch a time]
+      | some (_, SEv.trap _) => [.trap time]
       | _ => []
     seen ++ stored ++ osStored ++ given ++ drained ++ micro ++ outRead
 
 /-- What the observer at `ℓ` sees on the hardware `hw`: the operands of arithmetic and comparisons and the words
     memory accesses move only where the hardware's time depends on them (`SHw.doit` false) or where a
-    co-resident party samples the buffers of the core (`SHw.sampling`): there it reads the values directly. -/
+    co-resident party samples the buffers of the core (`SHw.sampling`): there it reads the values directly. The
+    bytes the host reads for a call it always sees: the host's footprint may follow them on any processor. -/
 def observe (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
   (observations img ℓ tr).filter fun o =>
     !(hw.doit && !hw.sampling && match o with | .aluOp .. | .valOp .. => true | _ => false)
