@@ -49,7 +49,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       ShadowVisits x code hw c t sh ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u sh' rest
   | spec {t u : TCtl} {sh sh' : Shadow Nat} {i pc n w : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → x.DomainAt c i dm →
-      TransientB x code hw c i n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w →
+      TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w →
       ShadowVisits x code hw c t sh evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, .spec c pc n (hw.timingCell dm) w) :: evs) u sh' rest
   | answer {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :

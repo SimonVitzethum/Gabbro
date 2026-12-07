@@ -14,5 +14,4 @@ public import Core.Trusted.Axiomatic.Memory
 public import Core.Trusted.Axiomatic.Control
 public import Core.Trusted.Axiomatic.Flow
 public import Core.Trusted.Axiomatic.Consistent
-public import Core.Trusted.Axiomatic.NonVacuous
 public import Core.Trusted.Axiomatic.OfEvents

@@ -72,8 +72,9 @@ structure Hw where
   /-- The timing cells the outside shares (other software on the same core or cache): it may change their
       state at any time. -/
   outsideTouches : Nat → Bool
-  /-- A fence stops transient execution: the target table emits a speculation barrier with every fence
-      (`lfence` on x86, `sb` on Arm, ...). Without it a fence orders memory, and speculation runs past it. -/
+  /-- A fence stops transient execution and clears the buffers of the core: the target table emits a
+      speculation barrier and a buffer clear with every fence (`lfence` and `verw` on x86, `sb` on Arm, ...).
+      Without it a fence orders memory, and speculation runs past it. -/
   specBarrier : Bool
   /-- Transient execution is confined: every access it makes stays inside a cell the context can use, with
       a handle it holds (hardware that bounds speculative accesses by the handle). Without it a transient

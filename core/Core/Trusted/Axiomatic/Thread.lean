@@ -1,10 +1,6 @@
 module
 
-public import Core.Trusted.Instr
-public import Core.Trusted.Platform.Hardware
-public import Core.Trusted.Axiomatic.Consistent
-public import Core.Trusted.Axiomatic.Bounds
-public import Core.Trusted.Axiomatic.Timing
+public import Core.Trusted.Axiomatic.ThreadBase
 
 /-
   Machine B executes code too, without machine A. An execution of a program is an event graph whose every
@@ -34,131 +30,6 @@ public import Core.Trusted.Axiomatic.Timing
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
-
-/-- What an executed instruction still owes: its tick, which charges the duration the instruction takes from
-    the state `w` of the timing cell `cell` of its context's domain (the state the cell has when the tick
-    comes), and then its touch, which changes that state; `ticked` once the tick has come. -/
-structure Pending where
-  ins : Instr
-  view : View
-  touch : Touch
-  cell : Nat
-  w : Nat
-  ticked : Bool
-
-/-- The control of one context in B: its address and registers; a message register holds the event
-    index of an answer together with the answer. -/
-structure TCtl where
-  pc : Nat
-  reg : Reg → Nat
-  cap : Reg → Handle
-  msg : Reg → Option (Nat × Message)
-  /-- The label of the value in each number register. -/
-  lab : Reg → Nat
-  /-- The number register holds the direct result of a release function. -/
-  rel : Reg → Bool
-  /-- What the last instruction owes while its tick or its touch has not come yet. -/
-  owed : Option Pending
-
-/-- The handle an empty handle register holds. -/
-def noHandle : Handle := ⟨0, 0, false, 0⟩
-
-/-- The control after a domain switch, as A's `Ctl.cleared`: the next instruction, with every register empty. -/
-def TCtl.cleared (t : TCtl) : TCtl :=
-  ⟨t.pc + 1, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => false, t.owed⟩
-
-/-- The control of context `c` at its entry. -/
-def TCtl.init (code : Code) (c : Ctx) : TCtl :=
-  ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => false, none⟩
-
-/-- The memory address an instruction accesses from the control `t`, or zero. -/
-def TCtl.touchAddr (t : TCtl) : Instr → Nat
-  | .load _ k off .. => (t.cap k).base + t.reg off
-  | .store k off .. => (t.cap k).base + t.reg off
-  | .swap _ k off .. => (t.cap k).base + t.reg off
-  | _ => 0
-
-/-- What an instruction shows the hardware before it executes from the control `t`. -/
-def TCtl.view (t : TCtl) (ins : Instr) : View := ⟨t.pc, t.reg, t.touchAddr ins⟩
-
-/-- What an instruction executed from `t` to `t'` shows the timing state. -/
-def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch := ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg⟩
-
-/-- The next address. -/
-def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
-
-/-- Set a number register to a value of label `lb`, a word: it keeps the low 64 bits, as A's `Ctl.set`. -/
-def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
-  { t with reg := fun q => if q = r then v % 2 ^ 64 else t.reg q, lab := fun q => if q = r then lb else t.lab q,
-           rel := fun q => if q = r then false else t.rel q }
-
-/-- Put the result `v` of a release function into a number register. -/
-def TCtl.putRel (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
-  { t.put r v lb with rel := fun q => if q = r then true else t.rel q }
-
-/-- The cell kind of an allocation from its number. -/
-def cellKindOf : Nat → CellKind
-  | 0 => .data
-  | 1 => .key
-  | _ => .nonce
-
-/-- The answer index an event at `i` of context `c` names for the authorising question register `a`: none when
-    no register is named; otherwise the newest answer to the question in `a` that `c` received before `i`
-    since the last crash, taken by the event itself, or none when there is no such answer. An answer is used
-    where it is read, never kept for a later decision. -/
-def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j : Option Nat) : Prop :=
-  match a with
-  | none => j = none
-  | some q =>
-    (∃ k msg, j = some k ∧ x.event k = some (.recv c msg) ∧ msg.qid = t.reg q ∧ Hb x k i ∧ ¬ x.CrashBetween k i ∧
-      ∀ k' msg', x.event k' = some (.recv c msg') → msg'.qid = t.reg q → Hb x k' i → ¬ x.CrashBetween k' i →
-        k' = k ∨ Hb x k' k) ∨
-    (j = none ∧ ∀ k msg, x.event k = some (.recv c msg) → msg.qid = t.reg q → Hb x k i → x.CrashBetween k i)
-
-/-- The value a read event returns: the value of the update it reads from (zero for an allocation or
-    erasure), or zero when it names none. -/
-def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
-  match rf with
-  | none => v = 0
-  | some w => x.UpdateValue w v
-
-/-- The event `e` names the update `w` as a source of what it reads: a read access, a comparison or a nonce. -/
-def Ev.ReadsFrom : Ev → Nat → Prop
-  | .access _ ev _ _, w => ev.rf = some w
-  | .ctEq _ _ _ _ fa fb, w => fa = some w ∨ fb = some w
-  | .crypto _ _ _ _ _ _ nf, w => nf = some w
-  | _, _ => False
-
-/-- The value `v` of the word `l` read at event `i` from the update `w` the event records, by an instruction
-    that reads it besides an access (a nonce, a comparison): the value of that update of `l`, which does not
-    happen after `i`, may still hold at `i` and has no update that certainly holds between it and `i`; or, when
-    it records none, zero, and no update of `l` that certainly holds happens before `i`. This is the coherence
-    a read of B has (`Runtime.coherent`, `Runtime.fresh`). -/
-def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
-  | some w, v => x.Updates w l ∧ x.UpdateValue w v ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
-      ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i
-  | none, v => v = 0 ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i
-
-/-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
-    handle of a cell it creates and a handle granted or shared to it come first, a handle it loses is dropped,
-    a handle it shrinks changes in place, and its end or a crash drops every handle. -/
-def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
-  | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true, 0⟩ :: hs else hs
-  | .free c' h _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .grant c' d h _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .quarantine c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .revoke c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .protect c' h r => if c' = c then hs.map fun h' => if h' = h then { h' with rights := r, write := false } else h'
-      else hs
-  | .share _ d h => if d = c then h :: hs else hs
-  | .endCtx c' => if c' = c then [] else hs
-  | .crash => []
-  | _ => hs
-
-/-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of
-    their indices, the order in which the run takes them. A `pick` reads its handle from this list. -/
-def Execution.heldList (x : Execution) (c : Ctx) (n : Nat) : List Handle :=
-  ((List.range n).filterMap x.event).foldl (heldStep c) []
 
 /-- An instruction step of context `c` that produces no event but its tick; `n` is the index of the
     context's next event, which is that tick in a run of A (or the size of the run). -/
@@ -285,33 +156,46 @@ def Execution.MayReach (x : Execution) (c : Ctx) (i : Nat) (h : Handle) (l : Nat
     unless the hardware has a speculation barrier, and its accesses reach any word unless the hardware confines
     them to the cells the context may reach. -/
 inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) :
-    Nat → TCtl → Nat → Nat → Prop where
-  | done {t : TCtl} {w : Nat} : TransientB x code hw c i 0 t w w
-  | silent {n : Nat} {t t' : TCtl} {ins : Instr} {w w' : Nat} (lab : Reg → Nat) :
+    List (Nat × Nat) → Nat → TCtl → Nat → Nat → Prop where
+  | done {fw : List (Nat × Nat)} {t : TCtl} {w : Nat} : TransientB x code hw c i fw 0 t w w
+  | silent {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {w w' : Nat} (lab : Reg → Nat) :
       code.instr t.pc = some ins → ins.transient hw.specBarrier = true → Silent x hw.hash c i t ins t' →
-      TransientB x code hw c i n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' →
-      TransientB x code hw c i (n + 1) t w w'
-  | emit {n : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} {w w' : Nat} (dur : Instr → Nat) (lab : Reg → Nat) :
+      TransientB x code hw c i fw n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' →
+      TransientB x code hw c i fw (n + 1) t w w'
+  | emit {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} {w w' : Nat} (dur : Instr → Nat) (lab : Reg → Nat) :
       code.instr t.pc = some ins → ins.transient hw.specBarrier = true → Emits x hw dur c i t ins e t' →
       (∀ w, e.ReadsFrom w → w < i) →
       (hw.specConfined = true → ∀ h ev a d, e = .access h ev a d → x.MayReach c i h ev.loc) →
-      TransientB x code hw c i n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' →
-      TransientB x code hw c i (n + 1) t w w'
-  /-- A load that runs past the context's own newer stores (speculative store bypass) sees the value its word
-      held before an update of it by the context (a write, or a zeroing by an allocation or an erasure), with no
-      crash since, and, where fences are speculation barriers, no fence of the context since. -/
-  | stale {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb j : Nat} :
+      TransientB x code hw c i (e.stores ++ fw) n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' →
+      TransientB x code hw c i fw (n + 1) t w w'
+  /-- A load that runs past newer stores sees the value a word held before an update of it by any context (a
+      write, or a zeroing by an allocation or an erasure): store bypass, forwarding to another address and
+      buffer sampling, as in A; with no crash since and, where fences are speculation barriers that clear the
+      buffers, no fence of the updating context since. -/
+  | stale {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb j : Nat} {c' : Ctx}
+      {l' : Nat} :
       code.instr t.pc = some (.load r k off order ty width) → hw.storeBypass = true → j < i →
-      (x.WritesAt j ((t.cap k).base + t.reg off) ∨ x.Zeroes j ((t.cap k).base + t.reg off)) →
-      (∃ e, x.event j = some e ∧ e.ctx = c) → x.MayHoldBefore j ((t.cap k).base + t.reg off) v →
+      (x.WritesAt j l' ∨ x.Zeroes j l') → (∃ e, x.event j = some e ∧ e.ctx = c') → x.MayHoldBefore j l' v →
       (∀ m, j < m → m < i → x.event m ≠ some .crash) →
-      (hw.specBarrier = true → ∀ m o, j < m → m < i → x.event m ≠ some (.fence c o)) →
-      TransientB x code hw c i n (t.put r v lb).next
+      (hw.specBarrier = true → ∀ m o, j < m → m < i → x.event m ≠ some (.fence c' o)) →
+      TransientB x code hw c i fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' →
-      TransientB x code hw c i (n + 1) t w w'
-  | halt {n : Nat} {t : TCtl} {w w' : Nat} :
+      TransientB x code hw c i fw (n + 1) t w w'
+  | halt {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} :
       code.instr t.pc = some .stop →
-      TransientB x code hw c i n t (hw.touch w .stop (t.touchOf t .stop)) w' → TransientB x code hw c i (n + 1) t w w'
+      TransientB x code hw c i fw n t (hw.touch w .stop (t.touchOf t .stop)) w' → TransientB x code hw c i fw (n + 1) t w w'
+  /-- The predictor sends the run to any address at any point, with the registers the run has, as in A. -/
+  | redirect {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} (pc' : Nat) :
+      TransientB x code hw c i fw n { t with pc := pc' } w w' → TransientB x code hw c i fw n t w w'
+  /-- A load is fed a value a store of the run wrote: to its own word, or to another word where the hardware
+      forwards by prediction, as in A. -/
+  | forward {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order}
+      {ty width v lb a' : Nat} :
+      code.instr t.pc = some (.load r k off order ty width) → (a', v) ∈ fw →
+      (a' = (t.cap k).base + t.reg off ∨ hw.storeBypass = true) →
+      TransientB x code hw c i fw n (t.put r v lb).next
+        (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' →
+      TransientB x code hw c i fw (n + 1) t w w'
 
 /-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
     of its stop, once each, and answers that still arrive. -/
@@ -353,7 +237,7 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   /-- A transient run from any address, between two instructions, of the timing cell of its domain. -/
   | spec {t : TCtl} {i pc n w : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → x.DomainAt c i dm →
-      TransientB x code hw c i n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w →
+      TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w →
       Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w) :: evs)
   /-- The context ends; nothing of it follows but the tick and the touch of its stop and answers that still
       arrive, and no crash. -/
