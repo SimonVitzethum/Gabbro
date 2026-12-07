@@ -80,7 +80,7 @@ theorem runCurrent_askprovenance : AskProvenance runCurrent := by
   · cases heq
 
 theorem runCurrent_consttime : ConstTime runCurrent (some 0) := by
-  intro i c a b dur n hct hn
+  intro i c a b dur fa fb n hct hn
   cases hn
   rcases runCurrent_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -107,7 +107,7 @@ theorem runCurrent_cryptohygiene : CryptoHygiene runCurrent := by
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
       rw [eA0] at hev
       cases hev
-  · intro i c key nonce purpose algo d hcr
+  · intro i c key nonce purpose algo d nf hcr
     rcases runCurrent_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hwr

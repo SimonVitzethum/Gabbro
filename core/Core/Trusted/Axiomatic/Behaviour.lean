@@ -26,8 +26,8 @@ def Ev.untimed : Ev → Ev
   | .access h e _ _ => .access h { e with rf := none } none 0
   | .send c m ch r _ => .send c m ch r none
   | .grant c d h _ => .grant c d h none
-  | .crypto c k n p _ _ => .crypto c k n p none 0
-  | .ctEq c a b _ => .ctEq c a b 0
+  | .crypto c k n p _ _ _ => .crypto c k n p none 0 none
+  | .ctEq c a b _ _ _ => .ctEq c a b 0 none none
   | .tick c _ => .tick c 0
   | e => e
 

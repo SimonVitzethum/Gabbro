@@ -193,6 +193,16 @@ def readFromB : Ev → Option (Option Nat)
   | .access _ e _ _ => if e.kind = .write then none else some e.rf
   | _ => none
 
+/-- The writes a comparison reads its two words from. -/
+def ctEqFromB : Ev → Option (Option Nat × Option Nat)
+  | .ctEq _ _ _ _ fa fb => some (fa, fb)
+  | _ => none
+
+/-- The write a cryptographic operation reads its nonce from, if it has one. -/
+def nonceFromB : Ev → Option (Option Nat)
+  | .crypto _ _ (some _) _ _ _ nf => some nf
+  | _ => none
+
 /-- The context an event of the program is of, if it is one. -/
 def progCtx (decl : Decl) (e : Ev) : Option Ctx := if programEv decl e then some e.ctx else none
 
@@ -211,6 +221,8 @@ def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : 
     (∀ p q, a.bind allocBaseB = some p → b.bind allocBaseB = some q → p = q) ∧
     (∀ p q, a.bind allocGenB = some p → b.bind allocGenB = some q → p = q) ∧
     (∀ p q, a.bind readFromB = some p → b.bind readFromB = some q → p = q) ∧
+    (∀ p q, a.bind ctEqFromB = some p → b.bind ctEqFromB = some q → p = q) ∧
+    (∀ p q, a.bind nonceFromB = some p → b.bind nonceFromB = some q → p = q) ∧
     a.bind glitchOfB = b.bind glitchOfB ∧
     (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x'))
 

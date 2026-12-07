@@ -218,7 +218,7 @@ theorem xRf_controlFlow :
   · intro _ _ i c m _ _ hi
     have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur _ hi
+  · intro i c a b dur _ _ _ hi
     have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -245,7 +245,7 @@ theorem xRf_crypto : CryptoHygiene xRf := by
     obtain ⟨c, dur, _, hn⟩ := hc
     rcases xRf_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
       first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
-  · intro i c key nonce purpose algo d hi
+  · intro i c key nonce purpose algo d nf hi
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xRf_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

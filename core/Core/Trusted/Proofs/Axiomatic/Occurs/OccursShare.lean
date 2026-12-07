@@ -167,7 +167,7 @@ theorem xShare_controlFlow :
       rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro _ _ i c m _ _ hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur _ hi
+  · intro i c a b dur _ _ _ hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -177,7 +177,7 @@ theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare (fun _ => false) �
   refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
   · intro i h e a d hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c key nonce purpose algo d hi
+  · intro i c key nonce purpose algo d nf hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

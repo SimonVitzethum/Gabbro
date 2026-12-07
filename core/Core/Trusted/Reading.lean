@@ -159,11 +159,13 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .clockRead c o => .clockRead c o
   | .crypto c key nonce purpose algoFrom dur =>
       .crypto c (toHandle key) (nonce.map fun n => (n, s.word n)) purpose (algoFrom.bind (answerIndex evs c)) dur
+        (nonce.bind fun n => visibleUpdate s.durRegion evs n)
   | .wrap c key dest => .wrap c (toHandle key) dest
   | .lockAcquire c l rank => .lockAcquire c l rank
   | .lockRelease c l => .lockRelease c l
   | .ask c q => .ask c q
-  | .ctEq c a b dur => .ctEq c (toHandle a) (toHandle b) dur
+  | .ctEq c a b dur => .ctEq c (toHandle a) (toHandle b) dur (visibleUpdate s.durRegion evs a.loc)
+      (visibleUpdate s.durRegion evs b.loc)
   | .protect c via rights => .protect c (toHandle via) rights
   | .fence c o => .fence c o
   | .revoke c via => .revoke c (toHandle via)

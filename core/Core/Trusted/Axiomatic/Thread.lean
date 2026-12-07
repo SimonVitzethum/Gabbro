@@ -122,15 +122,15 @@ def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
   | none => v = 0
   | some w => x.UpdateValue w v
 
-/-- The value `v` of the word `l` seen at event `i` by an instruction that reads it without naming an
-    update (a nonce, a comparison): the value of an update of `l` that does not happen after `i`, may still
-    hold at `i` and has no update that certainly holds between it and `i`; or zero when no update of `l`
-    that certainly holds happens before `i`. This is the coherence a read of B has (`Runtime.coherent`,
-    `Runtime.fresh`). -/
-def SeenValue (x : Execution) (i l v : Nat) : Prop :=
-  (∃ w, x.Updates w l ∧ x.UpdateValue w v ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
-      ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i) ∨
-    (v = 0 ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i)
+/-- The value `v` of the word `l` read at event `i` from the update `w` the event records, by an instruction
+    that reads it besides an access (a nonce, a comparison): the value of that update of `l`, which does not
+    happen after `i`, may still hold at `i` and has no update that certainly holds between it and `i`; or, when
+    it records none, zero, and no update of `l` that certainly holds happens before `i`. This is the coherence
+    a read of B has (`Runtime.coherent`, `Runtime.fresh`). -/
+def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
+  | some w, v => x.Updates w l ∧ x.UpdateValue w v ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
+      ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i
+  | none, v => v = 0 ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i
 
 /-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
     handle of a cell it creates and a handle granted or shared to it come first, a handle it loses is dropped,
@@ -233,28 +233,29 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           (∀ k c' d, k < i → x.event k = some (.tick c' d) → x.DomainAt c' k (f k)) ∧ v = x.elapsedWith f dm i)) →
       Emits x hw dur c i t (.clock r) (.clockRead c v) (t.put r v 0).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) (nv : Option (Loc × Nat))
-      (ai : Option Nat) : AuthIdx x c i t algo ai →
+      (ai : Option Nat) (nf : Option Nat) : AuthIdx x c i t algo ai →
       (match nonce, nv with
-        | none, none => True
-        | some r, some (l, v) => l = t.reg r ∧ SeenValue x i l v
+        | none, none => nf = none
+        | some r, some (l, v) => l = t.reg r ∧ ReadsAt x i l nf v
         | _, _ => False) →
       Emits x hw dur c i t (.crypto key nonce purpose algo)
-        (.crypto c (t.cap key) nv purpose ai (dur (.crypto key nonce purpose algo))) t.next
+        (.crypto c (t.cap key) nv purpose ai (dur (.crypto key nonce purpose algo)) nf) t.next
   | wrap (key dest : Reg) : Emits x hw dur c i t (.wrap key dest) (.wrap c (t.cap key) (t.reg dest)) t.next
   | lock (l rank : Nat) : Emits x hw dur c i t (.lock l rank) (.lockAcquire c l rank) t.next
   | lockWait (l rank : Nat) : Emits x hw dur c i t (.lock l rank) (.lockWait c l) t
   | unlock (l : Nat) : Emits x hw dur c i t (.unlock l) (.lockRelease c l) t.next
-  | ctEq (r a b : Reg) (va vb la lb : Nat) :
+  | ctEq (r a b : Reg) (va vb la lb : Nat) (fa fb : Option Nat) :
       x.CellLabel (t.cap a) la → x.CellLabel (t.cap b) lb →
-      SeenValue x i (t.cap a).base va → SeenValue x i (t.cap b).base vb →
-      Emits x hw dur c i t (.ctEq r a b) (.ctEq c (t.cap a) (t.cap b) (dur (.ctEq r a b)))
+      ReadsAt x i (t.cap a).base fa va → ReadsAt x i (t.cap b).base fb vb →
+      Emits x hw dur c i t (.ctEq r a b) (.ctEq c (t.cap a) (t.cap b) (dur (.ctEq r a b)) fa fb)
         (t.putRel r (if va = vb then 1 else 0) (joinLabel la lb)).next
   | mark (p : Nat) : Emits x hw dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x hw dur c i t (.require p) (.require c p) t.next
   | assert (r : Reg) : Emits x hw dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next
   | share (k to : Reg) : Emits x hw dur c i t (.share k to) (.share c (t.reg to) (t.cap k)) t.next
   | mac (r key data : Reg) (purpose : Nat) :
-      Emits x hw dur c i t (.mac r key data purpose) (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)))
+      Emits x hw dur c i t (.mac r key data purpose)
+        (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)) none)
         (t.putRel r (hw.mac (hw.keyOf (t.cap key).base (t.cap key).gen) (t.reg data)) (t.lab data)).next
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/

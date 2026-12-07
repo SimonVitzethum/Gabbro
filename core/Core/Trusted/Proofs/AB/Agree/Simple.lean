@@ -128,7 +128,7 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
 /-- Every comparison of the reading of a run whose comparisons take the declared duration takes it. -/
 theorem agree_constTime {d : Option Nat} {dom : Ctx → Domain} {run : Run}
     (h : Gabbro.Core.Ref.ConstTime d (State.empty dom dR) run) : Gabbro.Core.Axiomatic.ConstTime (readX dom dR run) d := by
-  intro i c a b dur n he hn
+  intro i c a b dur fa fb n he hn
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at h hk
   generalize run[i] = r at hstep h'

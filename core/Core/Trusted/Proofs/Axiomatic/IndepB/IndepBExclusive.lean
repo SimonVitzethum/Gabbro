@@ -147,7 +147,7 @@ theorem xEx_crypto : CryptoHygiene xEx := by
     obtain ⟨c, dur, _, heq⟩ := hc
     have hcases := xEx_cases n _ heq
     rcases hcases with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
-  · intro i c key nonce purpose algo d hi
+  · intro i c key nonce purpose algo d nf hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
@@ -180,7 +180,7 @@ theorem xEx_rest :
 
 /-- The exclusion run keeps constant time: it has no comparison. -/
 theorem xEx_const : ConstTime xEx (some 0) := by
-  intro i c a b dur n hi hn
+  intro i c a b dur fa fb n hi hn
   cases hn
   have hc := xEx_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

@@ -30,15 +30,15 @@ def NoDownFlow (x : Execution) : Prop :=
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∀ n size owner label purpose, x.Created n h.base size h.gen owner label .key purpose → False) ∧
-  (∀ i c key nonce purpose algo d, x.event i = some (.crypto c key nonce purpose algo d) →
+  (∀ i c key nonce purpose algo d nf, x.event i = some (.crypto c key nonce purpose algo d nf) →
     (∃ n size owner label, x.Created n key.base size key.gen owner label .key purpose) ∧ algo = none ∧
-    (nonce = none → ∀ j c' key' nonce' purpose' algo' d', j ≠ i →
-      x.event j = some (.crypto c' key' nonce' purpose' algo' d') → key'.base ≠ key.base ∨ key'.gen ≠ key.gen) ∧
+    (nonce = none → ∀ j c' key' nonce' purpose' algo' d' nf', j ≠ i →
+      x.event j = some (.crypto c' key' nonce' purpose' algo' d' nf') → key'.base ≠ key.base ∨ key'.gen ≠ key.gen) ∧
     ∀ nl v, nonce = some (nl, v) →
       (∃ n size owner label p b g, x.Created n b size g owner label .nonce p ∧ b ≤ nl ∧ nl < b + size) ∧
       (∃ hn, x.Holds c hn i ∧ hn.base = nl ∧ x.LiveAt i hn.base hn.gen) ∧
-      ∀ j c' key' nonce' purpose' algo' d', j ≠ i →
-        x.event j = some (.crypto c' key' nonce' purpose' algo' d') → key'.base = key.base → key'.gen = key.gen →
+      ∀ j c' key' nonce' purpose' algo' d' nf', j ≠ i →
+        x.event j = some (.crypto c' key' nonce' purpose' algo' d' nf') → key'.base = key.base → key'.gen = key.gen →
         ∀ nl', nonce' ≠ some (nl', v)) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
     (∃ n size owner label purpose, x.Created n key.base size key.gen owner label .key purpose) ∧

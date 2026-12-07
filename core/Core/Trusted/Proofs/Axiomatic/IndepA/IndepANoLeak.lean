@@ -172,7 +172,7 @@ theorem runNoLeak_askprovenance : AskProvenance runNoLeak := by
   rcases runNoLeak_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_consttime : ConstTime runNoLeak (some 0) := by
-  intro i c a b dur n hct hn
+  intro i c a b dur fa fb n hct hn
   cases hn
   rcases runNoLeak_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -184,7 +184,7 @@ theorem runNoLeak_cryptohygiene : CryptoHygiene runNoLeak := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runNoLeak_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c key nonce purpose algo d hcr
+  · intro i c key nonce purpose algo d nf hcr
     rcases runNoLeak_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hwr
     rcases runNoLeak_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

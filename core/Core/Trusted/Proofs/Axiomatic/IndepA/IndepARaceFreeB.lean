@@ -75,7 +75,7 @@ theorem runRaceFree_askprovenance : AskProvenance runRaceFree := by
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_consttime : ConstTime runRaceFree (some 0) := by
-  intro i c a b dur n hct hn
+  intro i c a b dur fa fb n hct hn
   cases hn
   rcases runRaceFree_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -109,7 +109,7 @@ theorem runRaceFree_cryptohygiene : CryptoHygiene runRaceFree := by
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
       rw [eA0] at hev
       cases hev
-  · intro i c key nonce purpose algo d hcr
+  · intro i c key nonce purpose algo d nf hcr
     rcases runRaceFree_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hwr

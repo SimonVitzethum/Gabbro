@@ -157,7 +157,7 @@ theorem runDisjoint_askprovenance : AskProvenance runDisjoint := by
   rcases runDisjoint_event i _ hrecv with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_consttime : ConstTime runDisjoint (some 0) := by
-  intro i c a b dur n hct hn
+  intro i c a b dur fa fb n hct hn
   cases hn
   rcases runDisjoint_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -169,7 +169,7 @@ theorem runDisjoint_cryptohygiene : CryptoHygiene runDisjoint := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runDisjoint_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c key nonce purpose algo d hcr
+  · intro i c key nonce purpose algo d nf hcr
     rcases runDisjoint_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hwr
     rcases runDisjoint_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

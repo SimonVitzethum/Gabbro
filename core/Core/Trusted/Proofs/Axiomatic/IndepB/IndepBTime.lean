@@ -22,14 +22,14 @@ open Gabbro.Core.Ref
 def hT : Handle := ⟨5, 0, true, 0⟩
 
 /-- The event list for constant-time independence: a cell and one mistimed comparison of it. -/
-def evsT : List Ev := [.alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .ctEq 0 hT hT 1]
+def evsT : List Ev := [.alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .ctEq 0 hT hT 1 none none]
 
 /-- The run for constant-time independence. -/
 def xTime : Execution := Execution.ofList evsT (fun _ => 0)
 
 /-- The events of the time run are its allocation and its comparison. -/
 theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e →
-    (i = 0 ∧ e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .ctEq 0 hT hT 1) := by
+    (i = 0 ∧ e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .ctEq 0 hT hT 1 none none) := by
   intro i e h
   have h' : evsT[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
@@ -39,7 +39,7 @@ theorem xTime_cases : ∀ i (e : Ev), xTime.event i = some e →
 
 /-- Membership in the time list is the allocation or the comparison. -/
 theorem xTime_mem_cases : ∀ {e : Ev}, e ∈ evsT →
-    e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) ∨ e = .ctEq 0 hT hT 1 := by
+    e = .alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) ∨ e = .ctEq 0 hT hT 1 none none := by
   intro e he
   simp only [evsT, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -147,7 +147,7 @@ theorem xTime_crypto : CryptoHygiene xTime := by
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, heq⟩ := hc
     rcases xTime_cases i _ hi with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
-  · intro i c key nonce purpose algo d hi
+  · intro i c key nonce purpose algo d nf hi
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -176,7 +176,7 @@ theorem xTime_rest :
 /-- The time run violates constant time: its comparison does not take the declared duration. -/
 theorem xTime_viol : ¬ ConstTime xTime (some 0) := by
   intro h
-  have hdur := h 1 0 hT hT 1 0 rfl rfl
+  have hdur := h 1 0 hT hT 1 none none 0 rfl rfl
   cases hdur
 
 /-- Constant time is independent: the time run satisfies every other guarantee. -/
