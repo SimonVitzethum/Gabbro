@@ -247,6 +247,14 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     have h1 := ih _ hrel'
     rw [touchOf_rel hrel hrel' _] at h1
     exact h1
+  | @pass fw n l w w' i sc hins hkind _ ih =>
+    intro t hrel
+    have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins
+    refine TransientB.pass hins' hkind ?_
+    have hrel' := hrel.next
+    have h1 := ih _ hrel'
+    rw [touchOf_rel hrel hrel' i] at h1
+    exact h1
   | @step fw n l l' w w' d i r sc hins htrans hx hconf hclk _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins

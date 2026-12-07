@@ -322,6 +322,12 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
       Transient code hw s c tl fw n (l.set r v lb).next
         (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' sc →
       Transient code hw s c tl fw (n + 1) l w w' (.forward i :: sc)
+  /-- A lock or a join is passed as if it had succeeded, whatever its holder or the joined context does
+      (speculative concurrent use: a critical section runs transiently while another context holds the lock). -/
+  | pass {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {i : Instr} {sc : List TChoice} :
+      code.instr l.pc = some i → ((∃ lk rank, i = .lock lk rank) ∨ ∃ r, i = .join r) →
+      Transient code hw s c tl fw n l.next (hw.touch w i (touchOf l l.next i)) w' sc →
+      Transient code hw s c tl fw (n + 1) l w w' (.pass :: sc)
 
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible,
     or a step of the outside. -/
@@ -374,7 +380,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
-      (hw.specFollowsCode = true → pc = (u.ctl c).pc) →
+      pc = (u.ctl c).pc →
       Transient code hw u.ref c u.timeline [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w sc →
       CStep code decl hw u (some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc)) ⟨u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline⟩
   | noise {u : CSys} {cell w : Nat} :
