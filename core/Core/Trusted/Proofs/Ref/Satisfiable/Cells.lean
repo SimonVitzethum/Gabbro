@@ -195,6 +195,6 @@ theorem cellRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) cellRu
       ?_, ?_, ?_, ?_, cellRun_shares, ?_⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first | exact True.intro | rfl | (intro _ h; cases h; done) | (intro h; cases h; done) |
-    exact ⟨fun h => (by cases h), fun _ => ⟨rfl, rfl⟩⟩
+    exact ⟨fun h => (by cases h), fun _ _ => ⟨rfl, rfl⟩⟩
 
 end Gabbro.Core.Ref

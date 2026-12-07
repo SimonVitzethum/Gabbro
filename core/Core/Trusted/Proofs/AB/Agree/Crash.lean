@@ -341,7 +341,7 @@ theorem writesMem_read {s : State} {evs : List Ev} {r : Step} {l : Loc} :
     nonce or a wrap touches with every access or such step that writes it. -/
 theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ErasesOrdered (readX dom dR run) := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i j h e a d c h' hi hj hb hg
     obtain ⟨c1, v, E, a', d', hri, hv⟩ := run_access_cap_of hi
     obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
@@ -381,5 +381,17 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       (Or.inl ⟨run[i], run[j], l, List.getElem?_eq_getElem hki, List.getElem?_eq_getElem hkj,
         writesMem_read.mp hw, ht', hne, fun hs => hno (Or.inl (stepHb_read hR hs)),
         fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))))
+  · intro i j e l c h hi htouch hj hl
+    obtain ⟨hki, hsi⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
+    subst hsi
+    obtain ⟨via, hrj, hvia⟩ := run_erase_of hj
+    have htouch' : run[i].ReadsMem l ∨ run[i].WritesMem l := by
+      rcases htouch with ht | ht
+      · exact Or.inl (readsMem_read.mp ht)
+      · exact Or.inr (writesMem_read.mp ht)
+    have hvl : via.loc = l := by rw [← hl, ← hvia]; rfl
+    exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inr ⟨run[i], l, c, via, List.getElem?_eq_getElem hki, htouch', hrj, hvl,
+        fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))))))
 
 end Gabbro.Core.AB

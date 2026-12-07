@@ -109,7 +109,7 @@ def grantsRun (evs : List Ev) : Bool :=
 
 theorem outsideCleared_of (h : grantsRun evs = true) (cl : Ctx → Nat) :
     OutsideCleared (Execution.ofList evs dom) (fun _ => false) cl := by
-  refine ⟨fun i c d hh _ ho => (by cases ho), fun i c d hh a he _ => ?_⟩
+  refine ⟨fun i c d hh _ ho => (by cases ho), fun i c d hh a he _ _ => ?_⟩
   have he' : evs[i]? = some (.grant c d hh a) := he
   have hi : i < evs.length := lt_of_event he
   have hg : grantRunsAt evs i d = true := by
@@ -247,9 +247,43 @@ def wrapClash : Ev → Ev → Bool
   | .wrap c _ d, b => !decide (c = b.ctx) && (readsB b d || writesB b d)
   | _, _ => false
 
+/-- An event of another context that touches a word at the base of a cell an erasure erases. -/
+def eraseTouchClash : Ev → Ev → Bool
+  | a, .erase c h => !decide (a.ctx = c) && (readsB a h.base || writesB a h.base)
+  | _, _ => false
+
 theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touchClash evs = true)
-    (h3 : noClash wrapClash evs = true) : ErasesOrdered (Execution.ofList evs dom) := by
-  refine ⟨?_, ?_, ?_⟩
+    (h3 : noClash wrapClash evs = true) (h4 : noClash eraseTouchClash evs = true) :
+    ErasesOrdered (Execution.ofList evs dom) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  rotate_left 3
+  · intro i j e l c h' hi htouch hj hl
+    by_cases hne : i = j
+    · subst hne
+      rw [hi] at hj
+      cases hj
+      rcases htouch with ht | ht <;> cases ht
+    · have hc := noClash_spec h4 hi hj hne
+      have hctx : e.ctx = c := by
+        by_cases hcx : e.ctx = c
+        · exact hcx
+        · exfalso
+          have ht : (readsB e h'.base || writesB e h'.base) = true := by
+            rcases htouch with ht | ht
+            · rw [← hl] at ht
+              rw [readsB_of ht, Bool.true_or]
+            · rw [← hl] at ht
+              rw [writesB_of ht, Bool.or_true]
+          have hcl : eraseTouchClash e (.erase c h') = true := by
+            show (!decide (e.ctx = c) && (readsB e h'.base || writesB e h'.base)) = true
+            rw [decide_eq_false hcx, ht]
+            rfl
+          rw [hc] at hcl
+          cases hcl
+      have hofe : e.ofHw = false := ofHw_of_touch htouch
+      rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
+      · exact Or.inl (Hb.po ⟨hlt, e, _, hi, hj, hctx, hofe, rfl⟩)
+      · exact Or.inr (Hb.po ⟨hgt, _, e, hj, hi, hctx.symm, rfl, hofe⟩)
   · intro i j hh e a d c h' hi hj hb hg
     by_cases hne : i = j
     · subst hne

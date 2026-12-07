@@ -233,12 +233,12 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         cases h2
       | alloc c' base size label kind purpose dur layout exec =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hdur, hkind, hexec, _, hdr, _⟩ := ho
+        obtain ⟨_, hdur, hkind, hexec, _, hdr, _, _, _, hpb, hps⟩ := ho
         subst hdur hkind hexec
         have hcc : c' = c := hctx
         subst hcc
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, hep,
-          fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd)⟩)))
+          fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd), hpb, hps⟩)))
       | grant c' d cap a =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩, ha⟩ := ho

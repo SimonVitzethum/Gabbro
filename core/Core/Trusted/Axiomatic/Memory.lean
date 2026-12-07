@@ -81,15 +81,17 @@ def RaceFree (x : Execution) : Prop :=
 /-- Erasures and the words of comparisons, nonces and wraps are ordered: an access through a handle and an
     erasure of its cell are ordered by happens-before, so no access sees or leaves half-erased data; and a word a
     comparison, a nonce or a wrap touches is ordered by happens-before with every access or other such event
-    that writes it, as A's race freedom orders them. -/
+    that writes it and with every erasure of its cell, as A's race freedom orders them. -/
 def ErasesOrdered (x : Execution) : Prop :=
   (∀ i j h e a d c h', x.event i = some (.access h e a d) → x.event j = some (.erase c h') → h'.base = h.base →
     h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
   (∀ i j e l h2 e2 a2 d2, x.event i = some e → (e.ReadsMem l ∨ e.WritesMem l) →
     x.event j = some (.access h2 e2 a2 d2) → e2.loc = l → (e2.kind.writes = true ∨ e.WritesMem l) →
     Hb x i j ∨ Hb x j i) ∧
-  ∀ i j e e' l, x.event i = some e → x.event j = some e' → e.WritesMem l → (e'.ReadsMem l ∨ e'.WritesMem l) →
-    i ≠ j → Hb x i j ∨ Hb x j i
+  (∀ i j e e' l, x.event i = some e → x.event j = some e' → e.WritesMem l → (e'.ReadsMem l ∨ e'.WritesMem l) →
+    i ≠ j → Hb x i j ∨ Hb x j i) ∧
+  ∀ i j e l c h, x.event i = some e → (e.ReadsMem l ∨ e.WritesMem l) → x.event j = some (.erase c h) →
+    h.base = l → Hb x i j ∨ Hb x j i
 
 /-- The answer `a` is the current answer to its question at event `i`: it is an answer that
     happened before `i`, and no other answer to the same question for the same context lies between. -/
