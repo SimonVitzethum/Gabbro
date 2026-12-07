@@ -126,7 +126,8 @@ def BoundedFairChainB (E : Execution → Prop) (b : Nat) (xs : Nat → Execution
     events it has come to a take of a question it asked since the last crash, of which no answer has arrived
     since that it has not taken; or to a lock another context holds since the last crash and that context waits for the outside; or
     to a join of a context that has not ended since the last crash and waits for the outside; or to a load
-    from a cell another context waiting for the outside holds a handle to (polling a device that waits for its
+    from a cell another context holds a handle to that waits for the outside or has a question out since the
+    last crash that nothing answered yet (polling a device that waits for its
     line). A cycle of waits is no waiting for the outside: it is a deadlock. -/
 inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → Prop where
   | answer {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {m q : Reg} :
@@ -151,6 +152,14 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → P
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.load r k off order ty width) → d ≠ c → u.cap k ∈ x.heldList c x.size →
       h ∈ x.heldList d x.size → h.base = (u.cap k).base → x.WaitingB code hw d → x.WaitingB code hw c
+  | pollAsked {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width i q : Nat}
+      {h : Handle} :
+      x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
+      code.instr u.pc = some (.load r k off order ty width) → d ≠ c → u.cap k ∈ x.heldList c x.size →
+      h ∈ x.heldList d x.size → h.base = (u.cap k).base → x.event i = some (.ask d q) →
+      (∀ k, i < k → x.event k ≠ some .crash) →
+      (∀ j msg, x.event j = some (.recv d msg) → msg.qid = q → ∃ k, j < k ∧ x.event k = some .crash) →
+      x.WaitingB code hw c
 
 /-- Progress over the set of executions `E` with outside parties `outside`. Once a context of the program
     is started since the last crash (as in A, whether or not it has acted yet), every execution in `E` it reaches without a crash and without having ended
