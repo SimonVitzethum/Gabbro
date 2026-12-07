@@ -19,17 +19,119 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
+theorem readStep_ctEq_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {a b : Handle} {d : Nat}
+    (hr : readStep s evs r = .ctEq c a b d) : ∃ a' b', r = .ctEq c a' b' d ∧ toHandle a' = a ∧ toHandle b' = b := by
+  cases r with
+  | ctEq c' a' b' d' => cases hr; exact ⟨a', b', rfl, rfl, rfl⟩
+  | _ => cases hr
+
+/-- A comparison of A is made by a context that has not ended. -/
+theorem notEnded_ctEq {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {k : Nat} {c : Ctx} {a b : Cap} {d : Nat} (h : run[k]? = some (.ctEq c a b d)) :
+    ((State.empty dom dR).after (run.take k)).ended c = false := by
+  obtain ⟨hk, hr⟩ := List.getElem?_eq_some_iff.mp h
+  have ho := allSteps_at hR.origin hk
+  rw [hr] at ho
+  rcases ho with ⟨c0, _, hend, _, hc, _⟩ | ho | ⟨hT, _⟩
+  · have hc' : c = c0 := hc
+    rw [hc']
+    exact hend
+  · exact (ho : False).elim
+  · cases hT
+
+/-- The cell of a handle a context holds was created before, in happens-before. -/
+theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {k : Nat} {c : Ctx} {h : Handle} (hh : (readX dom dR run).Holds c h k) :
+    ∃ a size o lb kd p, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧ Hb (readX dom dR run) a k := by
+  obtain ⟨s, hsk, hgives, _⟩ := hh
+  rcases hgives with ⟨size, o, lb, kd, p, du, ly, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩
+  · exact ⟨s, size, o, lb, kd, p, ⟨c, du, ly, hes⟩, hsk⟩
+  · obtain ⟨cap', a', hrs, hcap⟩ := run_grant_of hes
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap' hrs rfl
+    have hl : cap'.loc = h.base := congrArg Handle.base hcap
+    have hg : cap'.gen = h.gen := congrArg Handle.gen hcap
+    rw [hl, hg] at hcr
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
+  · obtain ⟨cap', hrs, hcap⟩ := run_share_of hes
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap' hrs rfl
+    have hl : cap'.loc = h.base := congrArg Handle.base hcap
+    have hg : cap'.gen = h.gen := congrArg Handle.gen hcap
+    rw [hl, hg] at hcr
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
+  · obtain ⟨via, hrs, hvia⟩ := run_protect_of hes
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ via hrs rfl
+    have hl : via.loc = h.base := (congrArg Handle.base hvia).trans hb0
+    have hg : via.gen = h.gen := (congrArg Handle.gen hvia).trans hg0
+    rw [hl, hg] at hcr
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
+
+/-- A comparison of the reading uses held handles of live cells. -/
+theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {i : Nat} {c : Ctx} {a b h : Handle} {d : Nat} (he : (readX dom dR run).event i = some (.ctEq c a b d))
+    (hh : h = a ∨ h = b) :
+    (readX dom dR run).Holds c h i ∧ (readX dom dR run).LiveAt i h.base h.gen := by
+  obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+  obtain ⟨a', b', hr, ha, hb⟩ := readStep_ctEq_inv hs.symm
+  have hri : run[i]? = some (.ctEq c a' b' d) := by rw [List.getElem?_eq_getElem hk, hr]
+  have hms := allSteps_at hR.guar.memorySafe hk
+  rw [hr] at hms
+  obtain ⟨cap, hcapU, rfl⟩ : ∃ cap, Usable ((State.empty dom dR).after (run.take i)) c cap ∧ toHandle cap = h := by
+    rcases hh with rfl | rfl
+    · exact ⟨a', hms.1, ha⟩
+    · exact ⟨b', hms.2, hb⟩
+  have hcap : cap = a' ∨ cap = b' := by
+    rcases hh with hh | hh
+    · left
+      rw [← ha] at hh
+      cases cap
+      cases a'
+      cases hh
+      rfl
+    · right
+      rw [← hb] at hh
+      cases cap
+      cases b'
+      cases hh
+      rfl
+  obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hk) c cap hcapU.1 (notEnded_ctEq hR hri)
+  have hholds : (readX dom dR run).Holds c (toHandle cap) i :=
+    holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hri) (Or.inl ⟨ctx_of_run hR hri, rfl⟩)
+      (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
+  refine ⟨hholds, ?_⟩
+  obtain ⟨a0, size, o, lb, kd, p, hcr, hb0⟩ := created_hb_holds hR hholds
+  obtain ⟨_, cell, hcell, hlive, hgen⟩ := hcapU
+  have hcr' := hcr
+  rw [show (toHandle cap).gen = cell.gen from hgen] at hcr'
+  have hnc := noCrash_of_live hR (Nat.le_of_lt hk) hcell hlive hcr'
+  refine ⟨a0, size, o, lb, kd, p, hcr, hb0, hnc, fun f hf => ?_⟩
+  rcases Nat.lt_trichotomy f i with hlt | heq | hgt
+  · exact (noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hk) hcell hgen.symm hlive f hlt hf).elim
+  · exact Or.inl heq
+  · right
+    obtain ⟨hfl, c', via, hb', hg', hr'⟩ := ends_step hf
+    have hend : (run[f]?).bind Step.capEnded = some via := by
+      rw [List.getElem?_eq_getElem hfl]
+      rcases hr' with ⟨d', hr'⟩ | hr' | hr' <;> rw [hr'] <;> rfl
+    by_cases hkf : StepHb run i f
+    · exact stepHb_read hR hkf
+    · refine (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨c, a', b', d, via, hri, hend, ?_, hgt, hkf⟩)))))))).elim
+      rcases hcap with rfl | rfl
+      · exact Or.inl ⟨hb', hg'⟩
+      · exact Or.inr ⟨hb', hg'⟩
+
 /-- An event of the reading that uses a handle is the reading of a step of A that uses it. -/
 theorem use_of_ev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i : Nat} {ev : Ev} {c : Ctx} {h : Handle} (he : (readX dom dR run).event i = some ev) (hu : ev.Uses c h) :
+    {i : Nat} {ev : Ev} {c : Ctx} {h : Handle} (he : (readX dom dR run).event i = some ev) (hu : ev.Uses c h)
+    (hne : ∀ c a b d, ev ≠ .ctEq c a b d) :
     ∃ r cap, run[i]? = some r ∧ r.capUsed = some cap ∧ toHandle cap = h ∧ r.ctx = c := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have hr : run[i]? = some run[i] := List.getElem?_eq_getElem hk
   have hctx := ctx_of_run hR hr
   subst hs
-  revert hr hctx hu
+  revert hr hctx hu hne
   generalize run[i] = st
-  intro hr hctx hu
+  intro hr hctx hu hne
   cases st with
   | access c0 v E a d =>
     obtain ⟨h1, h2⟩ := hu
@@ -58,6 +160,7 @@ theorem use_of_ev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
   | revoke c0 v =>
     obtain ⟨h1, h2⟩ := hu
     exact ⟨_, v, hr, rfl, h2.symm, h1.symm⟩
+  | ctEq c0 a b d => exact (hne _ _ _ _ rfl).elim
   | _ => exact hu.elim
 
 /-- A step that ends a cell uses its handle. -/
@@ -71,9 +174,14 @@ theorem end_used {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX
 theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     Gabbro.Core.Axiomatic.Temporal (readX dom dR run) := by
   refine ⟨fun i ev c h he hu => ?_, fun f g base gen hf hg => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb => ?_⟩
-  · obtain ⟨r, cap, hr, hcu, hcap, hc⟩ := use_of_ev hR he hu
-    subst hcap hc
-    exact ⟨holds_of_use hR hr hcu, live_of_use hR hr hcu⟩
+  · by_cases hct : ∃ c' a b d, ev = .ctEq c' a b d
+    · obtain ⟨c', a, b, d, rfl⟩ := hct
+      obtain ⟨rfl, hh⟩ := hu
+      exact ctEq_use hR he hh
+    · have hne : ∀ c' a b d, ev ≠ .ctEq c' a b d := fun c' a b d h => hct ⟨c', a, b, d, h⟩
+      obtain ⟨r, cap, hr, hcu, hcap, hc⟩ := use_of_ev hR he hu hne
+      subst hcap hc
+      exact ⟨holds_of_use hR hr hcu, live_of_use hR hr hcu⟩
   · have once : ∀ f g, f < g → (readX dom dR run).Ends f base gen → (readX dom dR run).Ends g base gen → False := by
       intro f g hfg hf hg
       obtain ⟨r, cap, hr, hcu, hl, hgn⟩ := end_used hg

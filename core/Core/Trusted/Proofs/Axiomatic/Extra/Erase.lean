@@ -221,7 +221,7 @@ theorem indepEr : (∀ j, j < bLegCount → j ≠ 33 → (bFullList xEr PEr).get
     ¬ (bFullList xEr PEr).getD 33 True := by
   refine ⟨bFull_of (fun j hj _ => xEr_guarantees j hj) extraEr, fun h => ?_⟩
   have h' : ErasesOrdered xEr := h
-  rcases h' 2 3 hC eR1 none 0 0 hC rfl rfl rfl rfl with hb | hb
+  rcases h'.1 2 3 hC eR1 none 0 0 hC rfl rfl rfl rfl with hb | hb
   · exact xEr_noHb2 2 3 hb rfl
   · exact absurd (xEr_hb _ _ hb) (by omega)
 
@@ -238,7 +238,7 @@ theorem extraCr : ∀ j, j < 16 → j + 20 ≠ 34 → (bExtraList xCr PCr).getD 
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
-    | exact lockRanked_of rfl | exact erasesOrdered_of rfl
+    | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepCr : (∀ j, j < bLegCount → j ≠ 34 → (bFullList xCr PCr).getD j True) ∧

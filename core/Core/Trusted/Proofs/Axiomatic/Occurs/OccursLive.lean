@@ -65,6 +65,23 @@ theorem liveH0at15 : occursX.LiveAt 15 100 0 := by
       obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
       cases hb1
 
+theorem liveH0at34 : occursX.LiveAt 34 100 0 := by
+  refine ⟨1, 1, 0, 0, .data, 0, ?_, ?_,
+    fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩
+  · exact ⟨0, 0, _, rfl⟩
+  · exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
+  · intro f hf
+    rcases hf with hf | hf | hf
+    · obtain ⟨c, h, d, hev, hb1, _⟩ := hf
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree f c h d hev
+      cases hb1
+    · obtain ⟨c, h, hev, hb1, _⟩ := hf
+      obtain ⟨rfl, rfl, rfl⟩ := uniqQuarantine f c h hev
+      cases hb1
+    · obtain ⟨c, h, hev, hb1, _⟩ := hf
+      obtain ⟨rfl, rfl, rfl⟩ := uniqRevoke f c h hev
+      cases hb1
+
 theorem liveHeAt13 : occursX.LiveAt 13 180 0 := by
   refine ⟨6, 1, 0, 0, .data, 0, ?_, ?_,
     fun ⟨k, hk, hak, _⟩ => by have := uniqCrash k hk; subst this; exact absurd (occursHbForward _ _ hak) (by omega), ?_⟩

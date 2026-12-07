@@ -196,14 +196,121 @@ def eraseClash : Ev → Ev → Bool
   | .access h _ _ _, .erase _ h' => decide (h'.base = h.base) && decide (h'.gen = h.gen)
   | _, _ => false
 
-theorem erasesOrdered_of (h : noClash eraseClash evs = true) : ErasesOrdered (Execution.ofList evs dom) := by
-  intro i j hh e a d c h' hi hj hb hg
-  by_cases hne : i = j
-  · subst hne
-    rw [hi] at hj
-    cases hj
-  · have := noClash_spec h hi hj hne
-    simp only [eraseClash, hb, hg, decide_true, Bool.and_self, Bool.true_eq_false] at this
+/-- The event reads the word `l` besides an access (`Ev.ReadsMem`), as a test. -/
+def readsB : Ev → Nat → Bool
+  | .ctEq _ a b _, l => decide (l = a.base) || decide (l = b.base)
+  | .crypto _ _ (some (n, _)) .., l => decide (l = n)
+  | _, _ => false
+
+/-- The event writes the word `l` besides an access (`Ev.WritesMem`), as a test. -/
+def writesB : Ev → Nat → Bool
+  | .wrap _ _ d, l => decide (l = d)
+  | _, _ => false
+
+theorem readsB_of {e : Ev} {l : Nat} (h : e.ReadsMem l) : readsB e l = true := by
+  cases e with
+  | ctEq c a b d =>
+    rcases h with h | h
+    · show (decide (l = a.base) || decide (l = b.base)) = true
+      rw [decide_eq_true h, Bool.true_or]
+    · show (decide (l = a.base) || decide (l = b.base)) = true
+      rw [decide_eq_true h, Bool.or_true]
+  | crypto c k n p al d =>
+    rcases n with _ | ⟨n, v⟩
+    · cases h
+    · show decide (l = n) = true
+      exact decide_eq_true h
+  | _ => cases h
+
+theorem writesB_of {e : Ev} {l : Nat} (h : e.WritesMem l) : writesB e l = true := by
+  cases e with
+  | wrap c k d =>
+    show decide (l = d) = true
+    exact decide_eq_true h
+  | _ => cases h
+
+theorem ofHw_of_touch {e : Ev} {l : Nat} (h : e.ReadsMem l ∨ e.WritesMem l) : e.ofHw = false := by
+  cases e <;> first | rfl | (rcases h with h | h <;> cases h)
+
+/-- An event of another context that touches the word an access writes, or writes the word it accesses. -/
+def touchClash : Ev → Ev → Bool
+  | a, .access _ e2 _ _ => !decide (a.ctx = e2.ctx) && (readsB a e2.loc || writesB a e2.loc) &&
+      (e2.kind.writes || writesB a e2.loc)
+  | _, _ => false
+
+/-- A wrap and an event of another context that touches its destination. -/
+def wrapClash : Ev → Ev → Bool
+  | .wrap c _ d, b => !decide (c = b.ctx) && (readsB b d || writesB b d)
+  | _, _ => false
+
+theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touchClash evs = true)
+    (h3 : noClash wrapClash evs = true) : ErasesOrdered (Execution.ofList evs dom) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i j hh e a d c h' hi hj hb hg
+    by_cases hne : i = j
+    · subst hne
+      rw [hi] at hj
+      cases hj
+    · have := noClash_spec h hi hj hne
+      simp only [eraseClash, hb, hg, decide_true, Bool.and_self, Bool.true_eq_false] at this
+  · intro i j e l h2' e2 a2 d2 hi htouch hj hloc hcond
+    by_cases hne : i = j
+    · subst hne
+      rw [hi] at hj
+      cases hj
+      rcases htouch with ht | ht <;> cases ht
+    · have hc := noClash_spec h2 hi hj hne
+      have hctx : e.ctx = e2.ctx := by
+        by_cases hcx : e.ctx = e2.ctx
+        · exact hcx
+        · exfalso
+          have ht : (readsB e e2.loc || writesB e e2.loc) = true := by
+            rcases htouch with ht | ht
+            · rw [← hloc] at ht
+              rw [readsB_of ht, Bool.true_or]
+            · rw [← hloc] at ht
+              rw [writesB_of ht, Bool.or_true]
+          have hw : (e2.kind.writes || writesB e e2.loc) = true := by
+            rcases hcond with hw | hw
+            · rw [hw, Bool.true_or]
+            · rw [← hloc] at hw
+              rw [writesB_of hw, Bool.or_true]
+          have hcl : touchClash e (.access h2' e2 a2 d2) = true := by
+            show (!decide (e.ctx = e2.ctx) && (readsB e e2.loc || writesB e e2.loc) &&
+              (e2.kind.writes || writesB e e2.loc)) = true
+            rw [decide_eq_false hcx, ht, hw]
+            rfl
+          rw [hc] at hcl
+          cases hcl
+      have hofe : e.ofHw = false := ofHw_of_touch htouch
+      rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
+      · exact Or.inl (Hb.po ⟨hlt, e, _, hi, hj, hctx, hofe, rfl⟩)
+      · exact Or.inr (Hb.po ⟨hgt, _, e, hj, hi, hctx.symm, rfl, hofe⟩)
+  · intro i j e e' l hi hj hw ht hne
+    have hc := noClash_spec h3 hi hj hne
+    cases e with
+    | wrap c k d =>
+      have hl : l = d := hw
+      subst hl
+      have hctx : c = e'.ctx := by
+        by_cases hcx : c = e'.ctx
+        · exact hcx
+        · exfalso
+          have htb : (readsB e' l || writesB e' l) = true := by
+            rcases ht with ht | ht
+            · rw [readsB_of ht, Bool.true_or]
+            · rw [writesB_of ht, Bool.or_true]
+          have hcl : wrapClash (.wrap c k l) e' = true := by
+            show (!decide (c = e'.ctx) && (readsB e' l || writesB e' l)) = true
+            rw [decide_eq_false hcx, htb]
+            rfl
+          rw [hc] at hcl
+          cases hcl
+      have hofe' : e'.ofHw = false := ofHw_of_touch ht
+      rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
+      · exact Or.inl (Hb.po ⟨hlt, _, e', hi, hj, hctx, rfl, hofe'⟩)
+      · exact Or.inr (Hb.po ⟨hgt, e', _, hj, hi, hctx.symm, hofe', rfl⟩)
+    | _ => cases hw
 
 /-- Two asks of one question. -/
 def askClash : Ev → Ev → Bool

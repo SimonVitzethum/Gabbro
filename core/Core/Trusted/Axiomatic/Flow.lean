@@ -36,7 +36,7 @@ def CryptoHygiene (x : Execution) : Prop :=
       x.event j = some (.crypto c' key' nonce' purpose' algo' d') → key'.base ≠ key.base ∨ key'.gen ≠ key.gen) ∧
     ∀ nl v, nonce = some (nl, v) →
       (∃ n size owner label p b g, x.Created n b size g owner label .nonce p ∧ b ≤ nl ∧ nl < b + size) ∧
-      (∃ hn, x.Holds c hn i ∧ hn.base = nl) ∧
+      (∃ hn, x.Holds c hn i ∧ hn.base = nl ∧ x.LiveAt i hn.base hn.gen) ∧
       ∀ j c' key' nonce' purpose' algo' d', j ≠ i →
         x.event j = some (.crypto c' key' nonce' purpose' algo' d') → key'.base = key.base → key'.gen = key.gen →
         ∀ nl', nonce' ≠ some (nl', v)) ∧

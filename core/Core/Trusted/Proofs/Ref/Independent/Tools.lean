@@ -84,7 +84,19 @@ def Step.raceSafe : Step → Bool
   | .erase .. => false
   | .endCtx .. => false
   | .switchDomain .. => false
+  | .ctEq .. => false
+  | .crypto _ _ (some _) .. => false
   | _ => true
+
+theorem touch_unsafe {r : Step} {l : Loc} (h : r.ReadsMem l ∨ r.WritesMem l) : r.raceSafe = false := by
+  cases r with
+  | crypto c k n p al d =>
+    cases n with
+    | none => rcases h with h | h <;> cases h
+    | some n => rfl
+  | ctEq => rfl
+  | wrap => rfl
+  | _ => rcases h with h | h <;> cases h
 
 theorem safe_of_get {run : Run} (h : run.all Step.raceSafe = true) {k : Nat} {st : Step} (hk : run[k]? = some st) :
     st.raceSafe = true :=
@@ -96,7 +108,19 @@ theorem raceFree_of_atomic {init : State} {run : Run} (h : run.all Step.raceSafe
   refine ⟨fun i j hr => ?_, fun i _ c _ _ hi _ _ _ _ _ => ?_, fun i c _ _ _ _ hi _ _ _ => ?_,
     fun _ z _ _ _ _ _ _ _ _ _ hz _ _ _ _ => ?_⟩
   · rcases hr with ⟨_, _, e1, _, _, _, _, e2, _, _, hi, hj, _, ha, _, _⟩ | ⟨_, e, _, he, _⟩ |
-      ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩
+      ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, _, _, hj, _⟩ | ⟨ri, _, _, _, _, _, _, hri, ht, _⟩ |
+      ⟨ri, _, _, hri, _, hw, _⟩ | ⟨_, _, _, _, _, hi7, _⟩ | ⟨_, _, _, _, _, _, _, hi8, _⟩
+    rotate_left 4
+    · have hs := safe_of_get h hri
+      rw [touch_unsafe ht] at hs
+      cases hs
+    · have hs := safe_of_get h hri
+      rw [touch_unsafe (Or.inr hw)] at hs
+      cases hs
+    · have hs := safe_of_get h hi7
+      cases hs
+    · have hs := safe_of_get h hi8
+      cases hs
     · have h1 : e1.order.atomic = true := safe_of_get h hi
       have h2 : e2.order.atomic = true := safe_of_get h hj
       rcases ha with ha | ha
