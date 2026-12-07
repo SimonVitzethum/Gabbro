@@ -52,8 +52,8 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
     | _ => none
 
 /-- Everything the contexts sent and received, in order, each with its context: what the system calls of the
-    trace exchanged with the outside, the memory sent with an output included, every forced exit of a running
-    thread of another context (as `Goal.aExchangesAll`: an input on channel `2` naming the context forced out),
+    trace exchanged with the outside, the memory sent with an output included, every forced exit of a started
+    thread of another context (of one that ended by itself as well: forcing it out changes nothing) (as `Goal.aExchangesAll`: an input on channel `2` naming the context forced out),
     and every crash (as `Ref.crashExchange`: context `0`, an input on channel `1`, which no input uses). -/
 def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
@@ -64,8 +64,7 @@ def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat 
         | none, none =>
           if img.io.stops n = true ∧ args.getD 0 0 ≠ k then
             match s.threads (args.getD 0 0) with
-            | some u => if u.done = false then (img.decl.ctxOf u.entry).map fun c' => (c, false, 2, c', 0, [])
-              else none
+            | some u => (img.decl.ctxOf u.entry).map fun c' => (c, false, 2, c', 0, [])
             | none => none
           else none
       | none => none

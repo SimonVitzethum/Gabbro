@@ -73,7 +73,6 @@ theorem bypassAt_lt (x : Execution) : ∀ n, ∀ p ∈ x.bypassAt n, p.2.2.1 < n
       split
       · exact Nat.lt_succ_of_lt (ih q hq)
       · exact Nat.lt_succ_of_lt (ih q hq)
-    · cases hp
     · exact Nat.lt_succ_of_lt (ih p hp)
 
 /-- A's entry for an update made at step `j`, as B reads it: the value is the word at `j`. -/
@@ -151,7 +150,6 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
       funext p
       show (if p.1 = c then _ else _) = entryOf dom dR run (if p.1 = c then _ else _)
       split <;> rfl
-    | crash => rfl
     | _ => exact hih
 
 /-- A read of the reading sees the newest update of each word it reads that still holds. -/

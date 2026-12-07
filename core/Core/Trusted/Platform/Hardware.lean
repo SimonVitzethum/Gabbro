@@ -101,7 +101,9 @@ structure Hw where
       by mispredicting the direction of a conditional branch, or straight on past a jump (straight-line
       speculation stays): processors without phantom speculation, branch-type confusion or return-address
       injection (SRSO), with indirect-branch and return speculation restricted (eIBRS or IBPB, retpoline or IBT,
-      RSB filling; row `speculationFollowsCode`). Without it a run starts and goes anywhere. -/
+      RSB filling) and branch-history injection mitigated (BHI_DIS_S or a clearing sequence), for code with no
+      indirect branch and no return, as the code of the language has none (row `speculationFollowsCode`; it does
+      not hold of a processor with phantom speculation). Without it a run starts and goes anywhere. -/
   specFollowsCode : Bool := false
   /-- The keyed hash the hardware computes (`mac` instruction) of a key word and a data word. No row
       constrains it: that its value reveals nothing of the data to one who lacks the key is the cryptographic
@@ -165,9 +167,10 @@ def catalogue (i : Nat) : Row :=
   | 4 => ⟨"bounded", fun h => 0 < i / 16 ∧ ∀ ins w v, h.dur ins w v ≤ i / 16⟩
   | 5 => ⟨"dataIndependent", fun h =>
       ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) → v.pc = v'.pc → v.addr = v'.addr →
-        h.dur ins w v = h.dur ins w v') ∧
-      ∀ ins w t t', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) → t.pc = t'.pc → t.next = t'.next →
-        t.addr = t'.addr → h.touch w ins t = h.touch w ins t') ∧ h.storeBypass = false⟩
+        h.dur ins w v = h.dur ins w v')) ∧
+      (h.bufferSampling = false → ∀ ins w t t', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
+        t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → h.touch w ins t = h.touch w ins t') ∧
+      h.storeBypass = false⟩
   | 6 => ⟨"compare", fun h => 0 < i / 16 ∧ ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 16⟩
   | 7 => ⟨"reliableCompute", fun h => h.cpuFaults = false⟩
   | 8 => ⟨"noCrash", fun h => h.crashes = false⟩

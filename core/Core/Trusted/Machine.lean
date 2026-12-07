@@ -217,7 +217,8 @@ structure State where
   ticket : Ctx → Lock → Option Nat := fun _ _ => none
   /-- What a load of a context may see transiently when the hardware lets it pass the context's own newer stores
       (speculative store bypass): for every update of a word by a context (a write, or the zeroing of an
-      allocation or an erasure) since the machine last started, the context, the word and the value the update
+      allocation or an erasure) since the machine first started (a crash or a restart by the host flushes no
+      buffer of the core), the context, the word and the value the update
       overwrote (still in the cache, or an older store still in the buffer), and whether a fence of the context
       came after it (it ends the bypass where fences are speculation barriers). -/
   bypass : List (Ctx × Loc × Nat × Bool) := []
@@ -410,7 +411,6 @@ def Step.apply (s : State) : Step → State
         secretWrites := s.secretWrites.filter fun w => s.inDurable w.2.1
         word := s.durable
         dirty := []
-        bypass := []
         locks := fun _ => none
         serving := s.nextTicket
         ticket := fun _ _ => none

@@ -120,7 +120,7 @@ def shapeOf (decl : Decl) : Ev → Ev
   | .fault l v => .fault l v
   | .noise cell w => .noise cell w
   | .writeBack l => .writeBack l
-  | .glitch c pc r v h => .glitch c pc r v h
+  | .glitch c _ r v h => .glitch c 0 r v h
   | .spec c _ n _ _ sc => .spec c 0 n 0 0 sc
   | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
@@ -196,7 +196,7 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .lockAcquire c l rank => .lockAcquire c l rank
   | .lockWait c l => .lockWait c l
   | .lockRelease c l => .lockRelease c l
-  | .glitch c pc r v h => .glitch c pc r v h
+  | .glitch c _ r v h => .glitch c 0 r v h
   | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
 /-- An event of the program: a context of the program acts (not the outside, the hardware or an answer). -/
