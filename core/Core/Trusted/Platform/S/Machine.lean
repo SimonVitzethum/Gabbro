@@ -230,6 +230,9 @@ structure SHw where
   doit : Bool
   /-- Whether `lfence` stops transient execution (the row `speculationBarrier` selects it). -/
   specBarrier : Bool
+  /-- What the rows `hash` and `mac` leave in `rcx`, `r11` and the flags, as functions of their data words (the
+      row leaves no key material there). -/
+  undef : Nat → Nat → Nat × Nat × Flags
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
@@ -294,19 +297,21 @@ inductive Exec (hw : SHw) (m : Bytes) (t : Thread) : SInstr → Thread → Bytes
       Exec hw m t (.cmpxchg o r)
         { (t.set .rax (read64 m (t.addr o))).next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) } m
   | mfence : t.buf = [] → Exec hw m t .mfence t.next m
-  | hash (d a b : GReg) (v w : Nat) (f : Flags) :
-      Exec hw m t (.hash d a b) { (((t.set .rcx v).set .r11 w).set d (hw.hash (t.reg a) (t.reg b))).next with flags := f } m
+  | hash (d a b : GReg) :
+      Exec hw m t (.hash d a b) { (((t.set .rcx (hw.undef (t.reg a) (t.reg b)).1).set .r11 (hw.undef (t.reg a)
+        (t.reg b)).2.1).set d (hw.hash (t.reg a) (t.reg b))).next with flags := (hw.undef (t.reg a) (t.reg b)).2.2 } m
   | setcc (d : GReg) (cc : Cond) :
       Exec hw m t (.setcc d cc) (t.set d (word (t.reg d / 256 * 256 + if cc.holds t.flags then 1 else 0))).next m
-  | mac (d k a : GReg) (v w : Nat) (f : Flags) :
-      Exec hw m t (.mac d k a)
-        { (((t.set .rcx v).set .r11 w).set d (hw.mac (hw.keyOf (t.reg k)) (t.reg a))).next with flags := f } m
+  | mac (d k a : GReg) :
+      Exec hw m t (.mac d k a) { (((t.set .rcx (hw.undef 0 (t.reg a)).1).set .r11 (hw.undef 0 (t.reg a)).2.1).set d
+        (hw.mac (hw.keyOf (t.reg k)) (t.reg a))).next with flags := (hw.undef 0 (t.reg a)).2.2 } m
   | lfence : Exec hw m t .lfence t.next m
 
 /-- What an instruction of thread `t` over memory `m` shows a party sharing the core, as records `(kind, a, b)`:
     `0` the byte address it accesses (cache banks and 4K aliasing resolve below a line), `1` the operands of a
     division, `2` the operands of arithmetic or a comparison, `3` the words a memory access loads or stores
-    (prefetchers follow values; kinds `2` and `3` count where the hardware's time depends on data). -/
+    (prefetchers follow values; kinds `2` and `3` count where the hardware's time depends on data), `4` the
+    direction of a conditional jump (the predictor and the caches of code keep it). -/
 def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .load _ o => [(0, t.addr o, 0), (3, read64 (t.view m) (t.addr o), 0)]
   | .store o r => [(0, t.addr o, 0), (3, t.reg r, 0)]
@@ -315,6 +320,7 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .div r => [(1, t.reg .rdx * wordMod + t.reg .rax, t.reg r)]
   | .alu _ d r => [(2, t.reg d, t.reg r)]
   | .cmp a b => [(2, t.reg a, t.reg b)]
+  | .jcc cc _ => [(4, t.rip, if cc.holds t.flags then 1 else 0)]
   | _ => []
 
 /-- A transient run of thread `t` over memory `m` along the predictions `ps`, showing the records `obs`: on a

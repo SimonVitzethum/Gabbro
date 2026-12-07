@@ -74,6 +74,7 @@ theorem waits_reachesBy {code : Code} {decl : Decl} {hw : Hw} {st : Nat → CSys
     never lets the outside act, so the leg's escape by a crash does not apply there. -/
 theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys}
     (hprog : ∀ state label, IsInfRun code decl hw u₀ state label → FairRun code decl hw state label →
+      (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c r v cap, label m ≠ some (.glitch c r v cap)) →
       ∀ n c, (state n).ref.started c = true → decl.outside c = false → (state n).ref.ended c = false →
         ∃ m, n ≤ m ∧ (AdvancesAt code state label m c ∨ label m = some (.env .crash)))
     (hreach : Reaches (CStep code decl hw) u₀ s) (c : Ctx) (hst : s.ref.started c = true)
@@ -122,7 +123,13 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys}
     rw [hlabel_ge (m + k) (by omega), Nat.add_sub_cancel]
     exact hl
   have hsk : state k = s := by rw [hstate_ge k (Nat.le_refl k), Nat.sub_self]; exact hst0
-  obtain ⟨m, hkm, hadv⟩ := hprog state label hinf hfair' k c (by rw [hsk]; exact hst) ho
+  have hfin : ∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
+      ∀ c r v cap, label m ≠ some (.glitch c r v cap) := by
+    refine ⟨k, fun m hm => ?_⟩
+    rw [hlabel_ge m hm]
+    rcases hkind (m - k) with hn | ⟨_, _, _, _, _, _, hn⟩ <;> rw [hn] <;>
+      exact ⟨fun _ _ h => (by cases h), fun _ _ _ _ h => (by cases h)⟩
+  obtain ⟨m, hkm, hadv⟩ := hprog state label hinf hfair' hfin k c (by rw [hsk]; exact hst) ho
     (by rw [hsk]; exact hen)
   obtain ⟨es0, hr0⟩ := waits_reachesBy (m - k) 0 (fun i _ _ => hrun i)
   rw [Nat.zero_add, hst0] at hr0

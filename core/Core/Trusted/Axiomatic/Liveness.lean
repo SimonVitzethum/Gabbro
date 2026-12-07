@@ -149,7 +149,7 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → P
     is started since the last crash (as in A, whether or not it has acted yet), every execution in `E` it reaches without a crash and without having ended
     since, however the run went on, extends again, without a crash, to one in `E` in which the context advances
     with a synchronising event: no context is stuck for ever, so a deadlock is a violation. And on every infinite
-    fair chain of executions in `E`, a context started since the last crash that has not ended advances
+    fair chain of executions in `E` with finitely many faults, a context started since the last crash that has not ended advances
     again, unless the machine crashes or the context can never act again; waiting for the outside counts as
     advancing (`WaitingB`, as A's `Waiting`). As in A, where a crash leaves only context `0` started, progress
     is owed per start. -/
@@ -157,7 +157,7 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx 
   (∀ x, E x → ∀ c, outside c = false → x.StartedThisStart c → ∀ y, E y → x.Extends y →
     (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.WaitingB code hw c ∨
     ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
-  ∀ xs, ChainB E xs → FairChainB E xs → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
+  ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → ∀ l v, chainEvent xs m ≠ some (.fault l v)) → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
     ∃ m, n ≤ m ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨ chainEvent xs m = some .crash ∨
       (xs m).WaitingB code hw c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
 

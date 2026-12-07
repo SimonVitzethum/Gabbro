@@ -60,7 +60,8 @@ def Execution.StartsWith (x : Execution) (evs : List Ev) : Prop :=
   evs.length ≤ x.size ∧ ∀ i, i < evs.length → x.event i = evs[i]?
 
 /-- The executions `E` with outside parties `outside` as an implementation machine of the ideal
-    construction: a step adds the next event of an execution in `E` that starts with the events so far. -/
+    construction: a step adds the next event of an execution in `E` that starts with the events so far; a
+    fault is an error step. -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
@@ -72,6 +73,8 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) : IdealRun.Impl wher
   visible l := match l with
     | some (_, v) => v
     | none => false
-  error _ := False
+  error l := match l with
+    | some (.fault .., _) => True
+    | _ => False
 
 end Gabbro.Core.Axiomatic

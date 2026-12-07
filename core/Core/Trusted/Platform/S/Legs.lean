@@ -107,8 +107,9 @@ def DomainAt (k i d : Nat) : Prop :=
     with the right to write (as A's and B's write right); the memory a system call reads (what an output sends)
     lies inside a live, mapped region the calling thread holds, and the memory the operating system stores
     into one it holds with the right to write, neither a key region (kind `1`); a flush flushes a line of a
-    live region its thread holds; a new region outside the durable region reads zero, as its thread sees memory
-    (as A's fresh cells, so no region shows what an earlier one held); and every region and every
+    live region its thread holds; a new region outside the durable region reads zero, as its thread sees memory,
+    where no fault of memory hit it in this start (as A's fresh cells, so no region shows what an earlier one
+    held); and every region and every
     mapping that overlaps the durable region the text declares is that region (as A's and B's
     `CrashScoped`); every allocation of the durable region has the kind of every earlier one, is made by a
     thread of the same domain, and has a label the earlier label flows into (what the region keeps over a
@@ -118,7 +119,8 @@ def DomainAt (k i d : Nat) : Prop :=
 def MemSafe : Prop :=
   (∀ c base size label s e k t, Allocates tr img c base size label → tr[c]? = some (s, e) → tr.thread c = some k →
     s.threads k = some t → ∀ x, base ≤ x → x < base + size →
-    (∀ b n, img.decl.durable = some (b, n) → x < 8 * b ∨ 8 * b + 8 * n ≤ x) → t.view s.mem x = 0) ∧
+    (∀ b n, img.decl.durable = some (b, n) → x < 8 * b ∨ 8 * b + 8 * n ≤ x) →
+    (∀ m s' v, m < c → ¬ CrashBetween tr m c → tr[m]? ≠ some (s', SEv.fault x v)) → t.view s.mem x = 0) ∧
   (∀ c base size label b n, Allocates tr img c base size label → img.decl.durable = some (b, n) →
     base < 8 * b + 8 * n → 8 * b < base + size → base = 8 * b ∧ size = 8 * n) ∧
   (∀ c c' b n size l k p ly size' l' k' p' ly', img.decl.durable = some (b, n) → c < c' →
