@@ -148,7 +148,7 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs p.1) p.2) →
       ∃ ys dlv', SysExecB E n w ys dlv' ∧ SysIntactB w n ys dlv' ∧ (∀ k, k < n → (xs k).Extends (ys k)) ∧
         (∀ k i j, dlv k i = some j → dlv' k i = some j) ∧
-        ∃ p ∈ g, ∃ i, (xs p.1).size ≤ i ∧ (ys p.1).AdvancesIn p.2 i)) ∧
+        ∃ p ∈ g, ∃ i, (xs p.1).size ≤ i ∧ (ys p.1).AdvancesIn (decls p.1).outside p.2 i)) ∧
   (LinksFlow decls w → ∀ xs dlv, SysExecB E n w xs dlv → ∀ k i j c m ch r a x, dlv k i = some j →
     (xs k).event i = some (.send c m ch r a) → wireOf w k ch = some x → Flows m.label ((decls x.prog).qlabel x.qid)) ∧
   (w.Ranked → ∀ xs dlvs, SysChainB E n w xs dlvs → FairSysChainB E n w xs dlvs →

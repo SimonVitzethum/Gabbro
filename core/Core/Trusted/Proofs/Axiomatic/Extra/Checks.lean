@@ -106,7 +106,7 @@ def grantsRun (evs : List Ev) : Bool :=
 
 theorem outsideCleared_of (h : grantsRun evs = true) (cl : Ctx → Nat) :
     OutsideCleared (Execution.ofList evs dom) (fun _ => false) cl := by
-  refine ⟨fun i c d hh _ ho => (by cases ho), fun i c d hh a he _ _ => ?_⟩
+  refine ⟨fun i c d hh _ ho => (by cases ho), fun i c d hh a he _ _ => ?_, fun _ _ _ _ _ => rfl⟩
   have he' : evs[i]? = some (.grant c d hh a) := he
   have hi : i < evs.length := lt_of_event he
   have hg : grantRunsAt evs i d = true := by

@@ -165,7 +165,7 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
         (∀ t, t < m' → SysStep codes decls hws n w (state' t) (label' t) (state' (t + 1))) ∧
         (∀ s, s < m' → ¬ Broken w n label' s) ∧
         ∃ p ∈ g, ∃ t st v d cell w', m ≤ t ∧ t < m' ∧ label' t p.1 = some (.act p.2 (some st) v d cell w') ∧
-          st.synchronizes = true)
+          st.synchronizes (decls p.1).outside = true)
 
 /-- The links connect dual session declarations of distinct programs among the `n`. -/
 def DualSessions (decls : Nat → Decl) (n : Nat) (w : Wiring) : Prop :=

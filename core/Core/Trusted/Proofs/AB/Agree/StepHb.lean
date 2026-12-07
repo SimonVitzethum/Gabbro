@@ -313,6 +313,48 @@ theorem run_access_of {dom : Ctx → Domain} {run : Run} {k : Nat} {h : Handle} 
     exact ⟨c, v, E, a', d', rfl, rfl, rfl, rfl, rfl⟩
   | _ => cases hs
 
+/-- A grant or share of the reading is one of the run, to the same context. -/
+theorem run_give_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c d : Ctx} {h : Handle}
+    (he : (∃ a, (readX dom dR run).event k = some (.grant c d h a)) ∨ (readX dom dR run).event k = some (.share c d h)) :
+    ∃ cap a', run[k]? = some (.grant c d cap a') ∨ run[k]? = some (.share c d cap) := by
+  rcases he with ⟨a, he⟩ | he
+  all_goals
+    obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
+    rw [List.getElem?_eq_getElem hk]
+    revert hs
+    generalize run[k] = st
+    intro hs
+    cases st with
+    | grant c' d' cap a' => cases hs <;> exact ⟨cap, a', Or.inl rfl⟩
+    | share c' d' cap => cases hs <;> exact ⟨cap, none, Or.inr rfl⟩
+    | _ => cases hs
+
+/-- A forced exit of the reading is one of the run, of the same context. -/
+theorem run_preempt_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c₀ d : Ctx} {hs : List Handle}
+    (he : (readX dom dR run).event k = some (.preempt c₀ d hs)) : run[k]? = some (.preempt c₀ d) := by
+  obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
+  rw [List.getElem?_eq_getElem hk]
+  revert hst
+  generalize run[k] = st
+  intro hst
+  cases st with
+  | preempt a b =>
+    cases hst
+    rfl
+  | _ => cases hst
+
+/-- In the reading of a race-free run of A every grant or share to a context happens before its later forced
+    exits. -/
+theorem agree_givesBeforeExit {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hR : RunOk decl hw dom dR run) : GivesBeforeExit (readX dom dR run) := by
+  intro i j c d h c₀ hs hi hj hij
+  by_cases hst : StepHb run i j
+  · exact stepHb_read hR hst
+  · exfalso
+    obtain ⟨cap, a', hri⟩ := run_give_of hi
+    exact hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨c, d, cap, a', c₀, hri, run_preempt_of hj, hij, hst⟩)))))))))
+
 /-- The reading of a race-free run of A is race-free. -/
 theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     Gabbro.Core.Axiomatic.RaceFree (readX dom dR run) := by
