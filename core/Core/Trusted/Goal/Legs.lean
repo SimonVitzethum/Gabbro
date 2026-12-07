@@ -448,5 +448,8 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   error e := match e with
     | some (.env (.fault ..), _) | some (.glitch .., _) => true
     | _ => false
+  forces := fun _ e => match e with
+    | some (.act _ (some (.preempt _ c')) .., _) => some c'
+    | _ => none
 
 end Gabbro.Core.Goal

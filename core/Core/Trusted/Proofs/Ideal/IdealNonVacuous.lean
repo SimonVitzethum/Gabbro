@@ -141,17 +141,18 @@ theorem race_no_env {s l} (ha : race.actor s l = none) : False := by
     `x`, or shows `x`. -/
 theorem race_istep {s : Nat × Nat × Nat} {o u} (hs : s.2.1 = 0) (h : IStep race s o u) :
     (o = [some .a] ∧ u = (1, 2, s.2.2)) ∨ (o = [some (.b s.1)] ∧ u = (s.1, s.2.1, 1)) := by
-  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha⟩
+  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha⟩ | ⟨_, _, _, _, _, _, hf⟩
   · rcases race_unit_ctx hu with rfl | rfl
     · obtain ⟨rfl, rfl⟩ := race_unit0 hs hu
       exact Or.inl ⟨rfl, rfl⟩
     · obtain ⟨rfl, rfl⟩ := race_unit1 hu
       exact Or.inr ⟨rfl, rfl⟩
   · exact (race_no_env ha).elim
+  · cases hf
 
 /-- An ideal step of the race machine once context 0 is done shows `x`, now 1. -/
 theorem race_istep_done {o u} (h : IStep race ((1, 2, 0) : Nat × Nat × Nat) o u) : o = [some (.b 1)] := by
-  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha⟩
+  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha⟩ | ⟨_, _, _, _, _, _, hf⟩
   · rcases race_unit_ctx hu with rfl | rfl
     · obtain ⟨hp, hne, _, _⟩ := hu
       rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, h1, hp1, _⟩
@@ -163,6 +164,7 @@ theorem race_istep_done {o u} (h : IStep race ((1, 2, 0) : Nat × Nat × Nat) o 
     · obtain ⟨rfl, _⟩ := race_unit1 hu
       rfl
   · exact (race_no_env ha).elim
+  · cases hf
 
 /-- No ideal run of the race machine shows `a` followed by the old value of `x`. -/
 theorem race_no_stale {t obs} (h : IRun race ((0, 0, 0) : Nat × Nat × Nat) obs t)

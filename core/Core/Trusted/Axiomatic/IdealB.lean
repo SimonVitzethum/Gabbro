@@ -107,5 +107,8 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
     | some (.fault .., _) => true
     | some (.glitch .., _) => true
     | _ => false
+  forces _ l := match l with
+    | some (.preempt _ c' _, _) => some c'
+    | _ => none
 
 end Gabbro.Core.Axiomatic

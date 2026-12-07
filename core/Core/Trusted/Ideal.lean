@@ -7,8 +7,9 @@ module
   which are error steps. The units are not chosen by the machine: a unit of a context is a stretch of its
   steps with at most one visible step that runs until the next step of the context would be visible (or the
   context cannot step); error steps are steps of the environment (a fault of the hardware), which may strike
-  inside a unit. An ideal step is either one whole unit, taken indivisibly, or one step of the environment,
-  unchanged. The ideal run therefore never lets another context see the inside of a unit; that the implementation refines it at every cut where no
+  inside a unit. An ideal step is either one whole unit, taken indivisibly, one step of the environment,
+  unchanged, or the beginning of a unit that another context's step cuts short by forcing the context out,
+  with that step. The ideal run therefore never lets another context see the inside of a unit; that the implementation refines it at every cut where no
   context is inside a unit is a theorem the model proves, stated here as `RefinesIdeal`. Nothing here is
   specific to a machine.
 -/
@@ -31,6 +32,9 @@ structure Impl where
   visible : Option Label → Bool
   /-- The step is an error step (a fault of the hardware, made by the environment). -/
   error : Option Label → Bool
+  /-- The context a step forces out, if it forces one out (a forced guest exit): that context stops between two
+      of its steps, inside a unit. -/
+  forces : State → Option Label → Option Nat := fun _ _ => none
 
 /-- What a step shows in an ideal run: a visible step, and an error step, which the ideal run must take as
     the implementation took it. -/
@@ -66,6 +70,13 @@ inductive IStep (M : Impl) : M.State → List (Option M.Label) → M.State → P
   /-- One step of the environment, unchanged. -/
   | env {s t : M.State} {l : Option M.Label} :
       M.step s l t → M.actor s l = none → IStep M s ([l].filter M.shown) t
+  /-- The beginning of a unit of context `c`, cut short by a step of another context that forces `c` out, with
+      that step: a forced exit lands between two steps of `c`, so the ideal run takes exactly the cut the
+      implementation makes, and nothing of `c` after it. -/
+  | cut {c : Nat} {s u t : M.State} {ls : List (Option M.Label)} {l : Option M.Label} :
+      Path M (fun s l => M.actor s l = some c ∧ M.error l = false ∨ M.actor s l = none ∧ M.error l = true) s ls u →
+      (ls.filter M.visible).length ≤ 1 → M.step u l t → M.actor u l ≠ some c → M.forces u l = some c →
+      IStep M s ((ls ++ [l]).filter M.shown) t
 
 /-- An ideal run from `s` to `t` showing the labels `obs` (visible and error steps). -/
 inductive IRun (M : Impl) : M.State → List (Option M.Label) → M.State → Prop
