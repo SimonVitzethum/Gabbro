@@ -20,14 +20,14 @@ open Gabbro.Core.Ref
 /-- The entry and exit of a virtual CPU as code; every context running it starts at its first instruction. -/
 def vcpuCode (dom : Nat) : Code := Code.ofList (vcpuProgram dom) fun _ => 0
 
-/-- Every instruction of the program has the device's profile and uses only its first 1
+/-- Every instruction of the program has the device's profile and uses only its first 10
     handle registers. -/
 theorem vcpuProgram_profile (dom : Nat) :
-    (vcpuProgram dom).all (fun i => Instr.keepsAuthorityButStarts i && Instr.handlesWithin 1 i) = true := rfl
+    (vcpuProgram dom).all (fun i => Instr.keepsAuthorityButHandsBack i && Instr.handlesWithin 10 i) = true := rfl
 
 /-- The profile holds of every instruction the code fetches. -/
 theorem vcpuCode_profile (dom : Nat) {a : Nat} {i : Instr} (h : (vcpuCode dom).instr a = some i) :
-    (Instr.keepsAuthorityButStarts i && Instr.handlesWithin 1 i) = true :=
+    (Instr.keepsAuthorityButHandsBack i && Instr.handlesWithin 10 i) = true :=
   ofList_all (vcpuProgram_profile dom) h
 
 end Gabbro.Core.LibAB

@@ -180,7 +180,8 @@ def monitorProgram (normalDom secureDom : Nat) : List Instr :=
     driver names (word `2`), waits for an exit request (word `3` nonzero, set by a preemption timer or an external
     interrupt, read with acquire order), clears it, forces the guest out (`preempt`: the guest ends between two
     of its instructions, whatever it runs, and its handles pass to this unit), waits for the exit to complete,
-    and reports the exit (word `0` set to three). A guest that ended by itself is forced out as well, which
+    grants every handle it took back to the driver's context (word `1`), so no cell of the guest is parked in
+    a unit that never ends, and reports the exit (word `0` set to three). A guest that ended by itself is forced out as well, which
     changes nothing. A context starts at most once per start of the machine, so each entry starts a fresh
     context the driver names, which resumes from the guest state saved in memory, as an entry loads the guest
     state a hypervisor saved. -/
@@ -198,8 +199,17 @@ def vcpuProgram (dom : Nat) : List Instr :=
     .branch 7 15,
     .jump 12,
     .store 0 3 0 .rel 0 1 none,
+    .arith .add 8 6 0,
     .preempt 6,
-    .join 6,
+    .join 8,
+    .load 10 0 1 .na 0 1,
+    .arith .lt 11 0 6,
+    .branch 11 23,
+    .jump 27,
+    .pick 9 1,
+    .grant 9 10 none,
+    .arith .sub 6 6 1,
+    .jump 20,
     .store 0 0 3 .rel 0 1 none,
     .jump 5 ]
 

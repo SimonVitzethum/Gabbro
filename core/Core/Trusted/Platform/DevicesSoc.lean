@@ -81,7 +81,8 @@ def eccScrubberProgram (size : Nat) : List Instr :=
     the handles the engine holds (`pick`), so mapping another page shifts what earlier entries name (a driver
     shares pages in the order its entries count them and invalidates the cached entry, kind `2`, when it changes
     the table), and `w` is the write right: a write request (a nonzero kind) to a page mapped without it takes the
-    fault path, as a write to a read-only mapping faults. -/
+    fault path, as a write to a read-only mapping faults. The positions below `4` are the engine's own cells
+    (request, table, log, cache): an entry naming one takes the fault path. -/
 def translationProgram (tableSize pageSize : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 4 4,
     .pick 0 0, .pick 1 1, .pick 2 2, .pick 4 3,
@@ -133,7 +134,10 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
     .const 20 2,
     .arith .div 21 8 20,
     .arith .mod 22 8 20,
-    .branch 10 59,
+    .const 23 4,
+    .arith .lt 24 21 23,
+    .branch 24 25,
+    .branch 10 62,
     .jump 31,
     .branch 22 31,
     .jump 25 ]

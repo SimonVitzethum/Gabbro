@@ -138,7 +138,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (t.putRel r (hw.mac (hw.keyOf (t.cap key).base (t.cap key).gen) (t.reg data)) (t.lab data)).next
   /-- The handles that pass are those the context forced out holds there. -/
   | preempt (r : Reg) : t.reg r ≠ c →
-      Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i)) t.next
+      Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
+        (t.put r (x.heldList (t.reg r) i).length 0).next
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.S.Relational
+public import Core.Trusted.Platform.S.IdealS
 public import Core.Trusted.Runs.Draws
 
 /-

@@ -396,9 +396,9 @@ def OutsideAct : Option (SState × SEv) → Prop
 
 /-- At step `m` thread `k` waits for the outside: it spins (a nonempty run of its own instructions and the
     drains of its own stores alone, without advancing, brings it and memory back to where they are), and in every run of the host from there that keeps the
-    contract and has no crash and no fault, every advance of `k` comes after an action of the outside (a write
-    through a window or an input call): a driver polling a device, or a thread joining a worker that polls
-    its input. Work that does not repeat is no spinning, and a spin that sees the outside's action and spins
+    contract and has no crash and no fault, every advance of `k` comes after an action of the outside (an input
+    call, or a write through a window to a byte `k` then reads before it advances): a driver polling a device,
+    or a thread joining a worker that polls its input. A write of the outside elsewhere does not count. Work that does not repeat is no spinning, and a spin that sees the outside's action and spins
     on is caught by `Continues`. -/
 def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   (∃ tr' s', SRun img os hw (st m) tr' s' ∧ tr' ≠ [] ∧ (∀ e ∈ tr', (∃ rip, e.2 = .exec k rip) ∨ ∃ p, e.2 = .drain k p) ∧
@@ -412,7 +412,10 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
     i < m + tr'.length →
     Advances img os (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
       (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k →
-    ∃ j, m ≤ j ∧ j < i ∧ OutsideAct img tr'[j - m]?
+    ∃ j, m ≤ j ∧ j < i ∧ OutsideAct img tr'[j - m]? ∧
+      ∀ s₀ party a v, tr'[j - m]? = some (s₀, .outside party a v) →
+        ∃ l x, j < l ∧ l < i ∧ x ∈ (prefixOf st lb m ++ tr').touches img l ∧ x.who = k ∧ x.outside = false ∧
+          x.writes = false ∧ x.addr ≤ a ∧ a < x.addr + x.len
 
 /-- Progress on S: on a fair infinite run with finitely many faults (a fairness premise of the hardware), a
     thread that has not exited advances again, or waits for the outside, unless the machine crashes first;
@@ -453,45 +456,5 @@ def Continues (os : Os) (hw : SHw) : Prop :=
         m k
 
 end
-
-/-- Whether a mark makes a plain access shared. -/
-def isSharedMark : Option SOp → Bool
-  | some .shared => true
-  | _ => false
-
-/-- The implementation machine S of an image for the ideal run: its steps are the steps of S, made by their
-    thread or, for drains, evictions, crashes and faults, by the environment; a step is visible when another
-    thread or the outside can see it: a system call, a flush, a store reaching memory, a locked instruction, an
-    access marked atomic (as A and B show atomic accesses) or shared (as A shows an access to a shared cell;
-    `SharedMarked` asks every access others also make to carry the mark), a write-back or a crash; a fault is an error step of
-    the environment, which may strike inside a unit (the ideal run takes the same); a transient run is
-    invisible, as on A and B. -/
-def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
-  State := SState
-  Label := SEv
-  step u l v := ∃ e, l = some e ∧ SStep img.code os hw u e v
-  actor _ l := l.bind SEv.thread
-  visible l := match l with
-    | some (.exec _ rip) => match img.code rip with
-      | some (.xchg ..) => true
-      | some (.cmpxchg ..) => true
-      | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
-      | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
-      | _ => false
-    | some (.fault ..) | some (.glitch ..) | some (.spec ..) => false
-    | some _ => true
-    | none => false
-  error l := match l with
-    | some (.fault ..) | some (.glitch ..) => true
-    | _ => false
-
-/-- Refinement on S: every run of the code from its start along which the host keeps its contract and that
-    ends where no thread is inside a unit shows the visible steps of an ideal run built from S, which takes
-    the same faults, each no later (one may strike inside a unit). -/
-def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
-  ∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →
-    (∀ c, IdealRun.Done (implS img os hw) c s) →
-    ∃ t' obs, IdealRun.IRun (implS img os hw) (SState.start os) obs t' ∧
-      IdealRun.Hoist (implS img os hw) obs ((tr.map fun p => some p.2).filter (implS img os hw).shown)
 
 end Gabbro.Core.S

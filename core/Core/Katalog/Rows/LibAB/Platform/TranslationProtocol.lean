@@ -6,8 +6,10 @@ public import Core.Katalog.Rows.LibAB.Protocol
 /-
   libAB: the protocol of the translation engine, proved from its code. The handle of a mapped region is put
   into handle register 3 at exactly one address (31), it is used at no address outside the region block
-  31–38, and control enters that block only from the decoding of the entry (addresses 54–60): by the jump at
-  58 for a read and by the branch at 59 for a write, taken only when the write bit of the entry is set. The
+  31–38, and control enters that block only from the decoding of the entry (addresses 54–63): by the jump at
+  61 for a read and by the branch at 62 for a write, taken only when the write bit of the entry is set, and
+  only past the branch at 59, which sends an entry naming one of the engine's own cells (positions below 4) to
+  the fault path. The
   decoding is entered only by the branch at address 52, which only the branch at address 24 reaches, taken
   when the table entry (or its cached copy) is not zero, and which is taken only when the offset is below the
   page size; the instruction before the block jumps back to the loop. The table is read only after the page
@@ -28,7 +30,7 @@ def translationGuardCheck (ts ps : Nat) : Bool :=
     (!(Instr.handles i).contains 3 || (decide (31 ≤ a) && decide (a ≤ 38))) &&
     (!Instr.setsHandle 3 i || decide (a = 31)) &&
     (match Instr.target i with
-      | some t => !(decide (31 ≤ t) && decide (t ≤ 38)) || decide (a = 58) || decide (a = 59) ||
+      | some t => !(decide (31 ≤ t) && decide (t ≤ 38)) || decide (a = 61) || decide (a = 62) ||
           (decide (31 ≤ a) && decide (a ≤ 38))
       | none => true)
 
@@ -39,18 +41,19 @@ theorem translation_region_guarded (ts ps : Nat) :
     (∀ a i, (translationProgram ts ps)[a]? = some i → (Instr.handles i).contains 3 = true → 31 ≤ a ∧ a ≤ 38) ∧
     (∀ a i, (translationProgram ts ps)[a]? = some i → Instr.setsHandle 3 i = true → a = 31) ∧
     (∀ a i t, (translationProgram ts ps)[a]? = some i → Instr.target i = some t → 31 ≤ t → t ≤ 38 →
-      a = 58 ∨ a = 59 ∨ (31 ≤ a ∧ a ≤ 38)) ∧
+      a = 61 ∨ a = 62 ∨ (31 ≤ a ∧ a ≤ 38)) ∧
     (translationProgram ts ps)[24]? = some (.branch 8 49) ∧ (translationProgram ts ps)[30]? = some (.jump 9) ∧
     (translationProgram ts ps)[49]? = some (.load 9 0 2 .na 0 1) ∧
     (translationProgram ts ps)[50]? = some (.const 18 ps) ∧
     (translationProgram ts ps)[51]? = some (.arith .lt 19 9 18) ∧
     (translationProgram ts ps)[52]? = some (.branch 19 54) ∧
     entersOnlyFrom (translationProgram ts ps) 49 52 [24] = true ∧
-    entersOnlyFrom (translationProgram ts ps) 54 60 [52] = true ∧
+    entersOnlyFrom (translationProgram ts ps) 54 63 [52] = true ∧
     (translationProgram ts ps)[55]? = some (.arith .div 21 8 20) ∧
     (translationProgram ts ps)[56]? = some (.arith .mod 22 8 20) ∧
-    (translationProgram ts ps)[57]? = some (.branch 10 59) ∧ (translationProgram ts ps)[58]? = some (.jump 31) ∧
-    (translationProgram ts ps)[59]? = some (.branch 22 31) ∧ (translationProgram ts ps)[60]? = some (.jump 25) ∧
+    (translationProgram ts ps)[58]? = some (.arith .lt 24 21 23) ∧ (translationProgram ts ps)[59]? = some (.branch 24 25) ∧
+    (translationProgram ts ps)[60]? = some (.branch 10 62) ∧ (translationProgram ts ps)[61]? = some (.jump 31) ∧
+    (translationProgram ts ps)[62]? = some (.branch 22 31) ∧ (translationProgram ts ps)[63]? = some (.jump 25) ∧
     (translationProgram ts ps)[33]? = some (.branch 10 37) ∧
     entersOnlyFrom (translationProgram ts ps) 37 38 [33] = true ∧
     (translationProgram ts ps)[15]? = some (.jump 44) ∧ (translationProgram ts ps)[44]? = some (.load 7 0 1 .na 0 1) ∧
@@ -59,7 +62,7 @@ theorem translation_region_guarded (ts ps : Nat) :
     (translationProgram ts ps)[47]? = some (.branch 17 16) ∧
     entersOnlyFrom (translationProgram ts ps) 44 47 [15] = true := by
   refine ⟨fun a i hi hh => ?_, fun a i hi hs => ?_, fun a i t hi ht h1 h2 => ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · have hc := allAt_spec (translationGuardCheck_true ts ps) hi
     simp only [hh, Bool.not_true, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at hc
     exact hc.1.1

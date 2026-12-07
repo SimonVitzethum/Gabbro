@@ -29,6 +29,12 @@ def Instr.keepsAuthorityButStarts : Instr → Bool
   | .spawn .. | .join _ | .preempt _ => true
   | i => Instr.keepsAuthority i
 
+/-- The instruction keeps authority except that it may start, force out or wait for contexts and grant a
+    handle on (a unit that gives back what it took). -/
+def Instr.keepsAuthorityButHandsBack : Instr → Bool
+  | .grant .. => true
+  | i => Instr.keepsAuthorityButStarts i
+
 /-- The instruction keeps authority except that it may change its domain. -/
 def Instr.keepsAuthorityButSwitches : Instr → Bool
   | .switchDomain _ => true

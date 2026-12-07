@@ -7,6 +7,7 @@ public import Core.Trusted.Decl
 public import Core.Trusted.Axiomatic.OfEvents
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Axiomatic.Timing
+public import Core.Trusted.Axiomatic.IdealB
 
 /-
   Probabilities over machine B. A run of B is a chain of executions of the program, each one event longer
@@ -105,7 +106,8 @@ def Execution.firstAnswer (x : Execution) (q : Nat) : Option Nat :=
     | some (.recv _ m) => if m.qid = q then some m.payload else none
     | _ => none
 
-/-- What the adversary sees of an event: an event of the program only as the context and the kind of event;
+/-- What the adversary sees of an event: an event of the program only as the context and the kind of event
+    (of a transient run its start and length, as over A);
     an answer to a random or private question without its payload; every other event of the outside as it
     is. -/
 def shapeOf (decl : Decl) : Ev → Ev
@@ -114,6 +116,7 @@ def shapeOf (decl : Decl) : Ev → Ev
   | .access h e a d => if decl.outside e.ctx = true then .access h e a d else .mark e.ctx 0
   | .crash => .crash
   | .fault l v => .fault l v
+  | .spec c pc n _ _ => .spec c pc n 0 0
   | e => .mark e.ctx (e.ctorIdx + 1)
 
 /-- The wall-clock time each message of an execution was sent at, in order. -/
@@ -122,13 +125,14 @@ def Execution.sendTimes (x : Execution) (wall : List (Ctx × Nat) → Nat) : Lis
     | some (.send ..) => some (wall (x.timelineBefore i))
     | _ => none
 
-/-- The adversary's view of an execution: the shapes of its events, the messages sent, the states of the timing
-    cells it shares (`shared`) with the wall-clock time at each change, and the time each message was sent at,
-    as over A: it may decide on timing too. -/
+/-- The adversary's view of an execution: the shapes of its events with whether others can see each (as A's
+    view shows it), the messages sent, the states of the timing cells it shares (`shared`) with the wall-clock
+    time at each change, and the time each message was sent at, as over A: it may decide on timing too. -/
 noncomputable def viewB (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (x : Execution) :
-    List (Option Ev) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat :=
-  ((List.range x.size).map fun i => (x.event i).map (shapeOf decl), x.sends, x.sharedSeen shared wall,
-    x.sendTimes wall)
+    List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat :=
+  ((List.range x.size).map fun i => (x.event i).map fun e =>
+      (shapeOf decl e, visibleAfter x.durRegion ((List.range i).filterMap x.event) e),
+    x.sends, x.sharedSeen shared wall, x.sendTimes wall)
 
 /-- The adversary decides from its view only. -/
 def AdversaryB.Blind (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (dom0 : Ctx → Nat)
@@ -160,7 +164,8 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
         probB decl dom0 A (fun h => T (lastExec dom0 (beforeHwB h)).sends) k ≤
           (p : ℚ) / r * probB decl dom0 A' (fun h => T (lastExec dom0 (beforeHwB h)).sends) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl shared wall dom0 →
-      ∀ (G : List (List (Option Ev) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) → Nat) k,
+      ∀ (G : List (List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) ×
+          List Nat) → Nat) k,
         probB decl dom0 A (fun h => (lastExec dom0 (beforeHwB h)).answersAll ≤ b ∧
           (lastExec dom0 (beforeHwB h)).firstAnswer q = some (G ((beforeHwB h).map (viewB decl shared wall)))) k ≤ (p : ℚ) / r)
 
