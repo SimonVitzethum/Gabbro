@@ -358,15 +358,16 @@ def OutsideAct : Option (SState × SEv) → Prop
   | some (_, .call _ n args _ _) => (img.io.input n args).isSome
   | _ => False
 
-/-- At step `m` thread `k` waits for the outside: it spins (a nonempty run of its own instructions alone,
-    without advancing, brings it back to where it is), and in every run of the host from there that keeps the
+/-- At step `m` thread `k` waits for the outside: it spins (a nonempty run of its own instructions and the
+    drains of its own stores alone, without advancing, brings it and memory back to where they are), and in every run of the host from there that keeps the
     contract and has no crash and no fault, every advance of `k` comes after an action of the outside (a write
     through a window or an input call): a driver polling a device, or a thread joining a worker that polls
     its input. Work that does not repeat is no spinning, and a spin that sees the outside's action and spins
     on is caught by `Continues`. -/
 def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
-  (∃ tr' s', SRun img os hw (st m) tr' s' ∧ tr' ≠ [] ∧ (∀ e ∈ tr', ∃ rip, e.2 = .exec k rip) ∧
-    s'.threads k = (st m).threads k ∧ ∀ i, m ≤ i → i < m + tr'.length →
+  (∃ tr' s', SRun img os hw (st m) tr' s' ∧ tr' ≠ [] ∧ (∀ e ∈ tr', (∃ rip, e.2 = .exec k rip) ∨ ∃ p, e.2 = .drain k p) ∧
+    s'.threads k = (st m).threads k ∧ s'.mem = (st m).mem ∧ s'.durable = (st m).durable ∧
+    ∀ i, m ≤ i → i < m + tr'.length →
       ¬ Advances img os (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
         (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k) ∧
   ∀ tr' s' i, SRun img os hw (st m) tr' s' → FreshMaps img.io img.decl.durable (prefixOf st lb m ++ tr') →
@@ -386,10 +387,19 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
     ∃ m, n ≤ m ∧ (Advances img os st lb m k ∨ WaitsOutside img (st m) k ∨ SpinsOnOutside img os hw st lb m k ∨
       lb m = .crash)
 
-/-- Availability on S: on an infinite run under a scheduler fair with bound `b`, a thread of a domain with a
+/-- Availability on S, as B's `SharesKeptB`: from every reached state a thread of a domain with a share of `sh`
+    that has not exited waits at an input or can go on, within `sh` steps and without a crash or a fault, to an
+    advancing step; and on an infinite run under a scheduler fair with bound `b`, a thread of a domain with a
     share of `sh` that has not exited advances, or waits for the outside, within `sh * b` steps, unless the
     machine crashes first. -/
 def SharesKept (os : Os) (hw : SHw) : Prop :=
+  (∀ tr s k t d sh, SRun img os hw SState.start tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
+    img.decl.share d = some sh → DomainAt tr img k tr.length d →
+    WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧ tr'.length ≤ sh ∧
+      (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
+      tr.length ≤ m ∧ m < tr.length + tr'.length ∧
+      Advances img os (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
+        m k) ∧
   ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → ∀ n k t d sh, (st n).threads k = some t →
     t.done = false → img.decl.share d = some sh → DomainAt (prefixOf st lb (n + 1)) img k n d →
     ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img os st lb m k ∨ WaitsOutside img (st m) k ∨
@@ -408,10 +418,16 @@ def Continues (os : Os) (hw : SHw) : Prop :=
 
 end
 
+/-- Whether a mark makes a plain access shared. -/
+def isSharedMark : Option SOp → Bool
+  | some .shared => true
+  | _ => false
+
 /-- The implementation machine S of an image for the ideal run: its steps are the steps of S, made by their
     thread or, for drains, evictions, crashes and faults, by the environment; a step is visible when another
     thread or the outside can see it: a system call, a flush, a store reaching memory, a locked instruction, an
-    access marked atomic (as A and B show atomic accesses), a write-back or a crash; a fault is an error step of
+    access marked atomic (as A and B show atomic accesses) or shared (as A shows an access to a shared cell;
+    `SharedMarked` asks every access others also make to carry the mark), a write-back or a crash; a fault is an error step of
     the environment, which may strike inside a unit (the ideal run takes the same); a transient run is
     invisible, as on A and B. -/
 def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
@@ -423,8 +439,8 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.exec _ rip) => match img.code rip with
       | some (.xchg ..) => true
       | some (.cmpxchg ..) => true
-      | some (.load ..) => isAtomicMark (img.ann rip)
-      | some (.store ..) => isAtomicMark (img.ann rip)
+      | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
+      | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
       | _ => false
     | some (.fault ..) | some (.glitch ..) | some (.spec ..) => false
     | some _ => true

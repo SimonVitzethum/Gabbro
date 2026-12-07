@@ -76,11 +76,11 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
     (hprog : ∀ state label, IsInfRun code decl hw u₀ state label → FairRun code decl hw state label →
       (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) →
       ∀ n c, (state n).ref.started c = true → decl.outside c = false → dev c = false → (state n).ref.ended c = false →
-        ∃ m, n ≤ m ∧ (AdvancesAt code state label m c ∨ label m = some (.env .crash)))
+        ∃ m, n ≤ m ∧ (AdvancesAt code dev state label m c ∨ label m = some (.env .crash)))
     (hreach : Reaches (CStep code decl hw) u₀ s) (c : Ctx) (hst : s.ref.started c = true)
     (ho : decl.outside c = false) (hd : dev c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (CStep code decl hw) s es t ∧
-      ((∃ r v d cell w, some (CEv.act c r v d cell w) ∈ es) ∨ Waiting code t c) := by
+      ((∃ r v d cell w, some (CEv.act c r v d cell w) ∈ es) ∨ Waiting code dev t c) := by
   obtain ⟨k, p, l, hp0, hpk, hstep⟩ := reaches_indexed hreach
   obtain ⟨st, lb, ⟨hst0, hrun⟩, hfair, hkind⟩ := fairRun_exists code decl hw s
   let state : Nat → CSys := fun n => if n < k then p n else st (n - k)
@@ -165,7 +165,7 @@ theorem goal_progress_possible {M : CodeModel} (hg : GabbroGoal M) {p : String} 
     (hacc : M.accepts p) (hrows : M.rowsHold p h) {s : CSys} (hreach : Reaches (M.step p h) (M.init p) s)
     (c : Ctx) (hst : s.ref.started c = true) (ho : (M.decl p).outside c = false)
     (hd : deviceCtx p c = false) (hen : s.ref.ended c = false) :
-    ∃ es t, ReachesBy (M.step p h) s es t ∧ ((∃ r v d cell w, some (CEv.act c r v d cell w) ∈ es) ∨ Waiting (M.code p) t c) :=
+    ∃ es t, ReachesBy (M.step p h) s es t ∧ ((∃ r v d cell w, some (CEv.act c r v d cell w) ∈ es) ∨ Waiting (M.code p) (deviceCtx p) t c) :=
   have hprog := hg.2.2.2.2.2.2.2.1
   progress_possible (dev := deviceCtx p) (fun state label hi hf => hprog p h hacc hrows state label hi hf) hreach c hst ho hd hen
 

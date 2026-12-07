@@ -6,8 +6,8 @@ public import Core.Trusted.Platform.DevicesSoc
 /-
   libAB: A measurement and attestation unit (TPM-like), as code. Handles: 0 the unit's request cell (word 0
   the request, `1` extend and `2` quote; word 1 the operand; word 3 the caller's nonce; word 4 the quote), 1 the
-  attestation key, 2 the measurement register, a cell the unit creates itself and never passes on, so only an
-  extend changes it. Extending folds the operand into the register with the hardware's hash (`register := hash
+  attestation key and 2 the measurement register, cells the unit creates itself and never passes on, so no
+  program uses the key and only an extend changes the register. Extending folds the operand into the register with the hardware's hash (`register := hash
   register operand`); quoting publishes the keyed hash (`mac`, purpose `purpose`) of `hash register nonce`.
 -/
 

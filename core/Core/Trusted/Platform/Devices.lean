@@ -213,11 +213,12 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .tdx => monitorProgram p.normalDom p.secureDom
 
 /-- The constants of a device row with every misconfiguration of a standard device corrected: a stride of
-    zero (every request would reuse one question and take a stale answer) becomes one; an interrupt bit, a
-    size, a width and a period of zero (a device that never signals, scrubs, draws or expires) become one;
+    zero (every request would reuse one question and take a stale answer) becomes one; a size (a controller
+    with no line, a scrubber of nothing), a width and a period of zero become one; an interrupt line is a
+    word index, so line zero stays;
     a secure domain equal to the normal domain (no separation) becomes the domain after it. -/
 def DeviceParams.normalize (p : DeviceParams) : DeviceParams :=
-  { p with stride := max 1 p.stride, bit := max 1 p.bit, size := max 1 p.size, width := max 1 p.width,
+  { p with stride := max 1 p.stride, size := max 1 p.size, width := max 1 p.width,
            period := max 1 p.period,
            secureDom := if p.secureDom = p.normalDom then p.normalDom + 1 else p.secureDom }
 
