@@ -48,7 +48,8 @@ public import Core.Trusted.Platform.Devices
     declare share D N              a context of domain D advances within N rounds of a bounded-fair scheduler
     declare device KIND C P ...    context C runs the device KIND (a name of `LibAB.Device`) with the
                                    constants P (queue base, stride, bit, domain, purpose, point, size, width,
-                                   normal domain, secure domain, in this order; missing ones take defaults)
+                                   normal domain, secure domain, period, in this order; missing ones take
+                                   defaults, more than eleven are ill formed)
     declare devicebase B           the code of the declared devices starts at address B
     declare sends C CH ...         context C sends only on these channels (its reach)
     declare asks C Q ...           context C asks only these questions (its reach)
@@ -78,8 +79,8 @@ public import Core.Trusted.Platform.Devices
   no budget, no limit, no outside party, domain zero, no row, recovery always admitted, no release, level
   zero, not deterministic, no durable region (recovery atoms read zeros), answers of label zero, contract 0.
   Declarations stand in the header: the first lines of the text, up to the first line that is neither
-  empty nor a `declare` line. A later line whose letters begin with `declare` in any case (a mistyped or
-  misencoded declaration), and a `declare` line of no listed form, make the declarations ill formed
+  empty nor a `declare` line. A later line whose first word is `declare` in any case and with any other
+  characters in it (a mistyped or misencoded declaration), and a `declare` line of no listed form, make the declarations ill formed
   (`DeclsWellFormed`); the goal requires well-formed declarations, so no declaration is silently ignored.
 -/
 
@@ -256,7 +257,7 @@ def declList (k : List Char) (rest : List (List Char)) : Option DeclLine :=
     match rest with
     | name :: c :: ps =>
       match deviceOfName name, natOfChars c with
-      | some d, some cn => if ps.all fun w => (natOfChars w).isSome then
+      | some d, some cn => if ps.length ≤ 11 && ps.all fun w => (natOfChars w).isSome then
           some (.device d cn (ps.filterMap natOfChars)) else none
       | _, _ => none
     | _ => none
@@ -355,9 +356,9 @@ def headerLine (line : List Char) : Bool :=
   | w :: _ => w == "declare".toList
   | [] => true
 
-/-- The letters of the line begin with `declare`, in any case and whatever stands between them. -/
-def declareLine (line : List Char) : Bool :=
-  "declare".toList.isPrefixOf ((line.filter Char.isAlpha).map Char.toLower)
+/-- The first word of the line is `declare` in any case, whatever else it holds (a mistyped declaration). -/
+def declareLine (line : List Char) : Bool := match wordsOf line with
+  | w :: _ => (w.filter Char.isAlpha).map Char.toLower == "declare".toList | [] => false
 
 /-- The header of a text: its first lines up to the first line that is neither empty nor a `declare` line. -/
 def headerOf (text : String) : List (List Char) := (splitChars (· == '\n') text.toList).takeWhile headerLine

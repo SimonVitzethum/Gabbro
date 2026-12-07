@@ -158,10 +158,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (fun k => M.init (ps.getD k "")) ∧
     ¬ SystemKeptB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k ""))
         (fun k => M.decl (ps.getD k "")) hs ps.length w) ∧
-  (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink), (∃ p ∈ ps, ¬ M.accepts p) ∧
+  (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink), (∃ p ∈ ps, ¬ M.accepts p) ∧ w ≠ [] ∧
     (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧ S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
     ¬ S.SystemKept (fun k => M.simage (ps.getD k "")) oss hws ps.length w) ∧
-  (∃ p s, ¬ M.accepts p ∧ s < (sitesOf p).length ∧ ∀ h, M.rowsHold p h →
+  (∃ p s, ¬ M.accepts p ∧ s < (sitesOf p).length ∧ (∃ h, M.rowsHold p h) ∧ ∀ h, M.rowsHold p h →
     ¬ SiteReached (M.step p h) (M.init p) (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c) s ∧
     ¬ SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
       (fun c => (devicesOfText p).any fun dv => dv.2.1 == c) s) ∧

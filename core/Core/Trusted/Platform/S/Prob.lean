@@ -92,8 +92,8 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     input look alike, so an adversary can let a thread on whatever its next step is), every step of the
     hardware, which question
     an input asks, the answers to questions whose declared label is within `ℓ` and that are neither random nor
-    private (as A and B hide them), and the results of calls that are no input; never an address of code, any
-    other answer, or the bytes of a store or of the memory. -/
+    private (as A and B hide them); never an address of code, the result of another call, any other answer, or
+    the bytes of a store or of the memory. -/
 def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.exec k _) => some (.exec k 0)
   | some (.call k n args r _) =>
@@ -165,8 +165,8 @@ def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
 
 /-- The probabilistic guarantees on S, up to the first crash or fault: every declared bound on ending holds,
     every context declared to end ends almost surely, every declared bound on the expected steps holds, every
-    private question is differentially private with its factor in what is sent (as in A and B), and no adversary that sees only its view
-    guesses a random answer better than declared. -/
+    private question is differentially private with its factor in what is sent (as in A and B), and no
+    adversary that sees its view and every output guesses a random answer better than declared. -/
 def ProbGuaranteesS : Prop :=
   ∀ A, ValidS img os hw A →
     (∀ c n p r, (c, n, p, r) ∈ img.decl.ends → ∀ m,
@@ -179,9 +179,12 @@ def ProbGuaranteesS : Prop :=
         probS img os hw A (fun h => T ((observe img hw ℓ (traceOf (beforeHwS h))).filter SObs.isOut)) m ≤
           (p : ℚ) / r * probS img os hw A' (fun h => T ((observe img hw ℓ (traceOf (beforeHwS h))).filter SObs.isOut)) m) ∧
     (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os hw 0 A A →
-      ∀ (G : List (Option SEv) → Nat) m,
+      ∀ (G : List (Option SEv) → List (Nat × Nat × Nat) → Nat) m,
         probS img os hw A (fun h => answersAllS img (beforeHwS h) ≤ b ∧
-          firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS img 0 ch.1))) m ≤ (p : ℚ) / r)
+          firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS img 0 ch.1)
+            ((traceOf (beforeHwS h)).filterMap fun p => match p.2 with
+              | .call _ n args _ _ => img.io.output n args
+              | _ => none))) m ≤ (p : ℚ) / r)
 
 end
 

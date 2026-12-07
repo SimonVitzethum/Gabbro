@@ -93,11 +93,11 @@ def stripText : Nat → List Char → List Char
   | n + 3, '\n' :: r => '\n' :: stripText (n + 3) r
   | n + 3, _ :: r => stripText (n + 3) r
 
-/-- The sites of a program text: every word after the header, outside comments and string literals, that
-    names effects, in order, with the effects it names. -/
+/-- The sites of a program text: one per effect each word after the header names, outside comments and string
+    literals, in order (a scoped form such as `lock` names two effects, each one site at its own address). -/
 def sitesOf (text : String) : List (List Effect) :=
-  (((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine).flatMap fun line =>
-    (splitChars (fun ch => !(ch.isAlphanum || ch == '_')) line).map effectsOfWord).filter fun es => !es.isEmpty
+  ((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine).flatMap fun line =>
+    (splitChars (fun ch => !(ch.isAlphanum || ch == '_')) line).flatMap fun w => (effectsOfWord w).map fun e => [e]
 
 /-- The state before step `k` of a trace from `u₀`. -/
 def preState (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) : CSys :=

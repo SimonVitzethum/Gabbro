@@ -38,9 +38,9 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   total : ∀ n args view, ∃ r ps, os.answer n args view r ps
   /-- An input may be answered with every value and every content of stores it may make, whatever memory
       holds: the outside chooses the answer, and the operating system passes it on. -/
-  inputsFree : ∀ n args view r ps ps', (c.io.input n args).isSome → os.answer n args view r ps →
-    ps'.map (fun p => (p.addr, p.bytes.length)) = ps.map (fun p => (p.addr, p.bytes.length)) →
-    os.answer n args view r ps' ∧ os.answer n args view r []
+  inputsFree : ∀ n args view view' r r' ps ps', (c.io.input n args).isSome → os.answer n args view r ps →
+    (ps'.map (fun p => (p.addr, p.bytes.length)) = ps.map (fun p => (p.addr, p.bytes.length)) ∨ ps' = []) →
+    os.answer n args view' r' ps'
   /-- Every other answer depends on memory only where the call reads it. -/
   readsOnly : ∀ n args v v' r ps, c.io.input n args = none → SameReads c n args v v' → os.answer n args v r ps →
     os.answer n args v' r ps
