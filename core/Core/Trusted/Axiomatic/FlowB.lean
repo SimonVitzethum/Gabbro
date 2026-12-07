@@ -70,7 +70,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       ShadowVisits x code hw c t sh ((i, .glitch c t.pc r v h) :: evs) u sh' rest
 
 /-- Flows through control in B, as in A: wherever a context of the program executes an effect in an execution
-    in `E`, the effect, with what it reads and its control, stays within the level of those who observe it. -/
+    in `E`, the effect, with what it reads and its control, stays within the level of those who observe it
+    (locks taken and released are timing, which the timed noninterference legs cover). -/
 def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) (level : Nat → Nat) : Prop :=
   ∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →

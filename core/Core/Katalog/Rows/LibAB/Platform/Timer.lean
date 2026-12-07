@@ -4,9 +4,10 @@ public import Core.Katalog.Rows.LibAB.Profile
 public import Core.Trusted.Platform.DevicesSoc
 
 /-
-  libAB: A timer, as code. Handles: 0 the timer cell (word 0 the deadline, `0` for none), 1 the interrupt controller's cell.
-  When the clock reaches the deadline the timer sets its line bit `bit` among the pending lines and
-  clears the deadline. Time is read from the clock, so its readings are the hardware's.
+  libAB: A timer, as code. Handles: 0 the timer cell (word 0 the deadline, set by the driver with release
+  order), 1 the line cell of the interrupt controller. Once a deadline is set and the clock reached it, the
+  timer raises its line `bit` with a release store of one into word `bit` of the line cell (one word per line,
+  so no two sources overwrite each other) and clears the deadline.
 -/
 
 @[expose] public section

@@ -189,7 +189,8 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
     stays within the level of those who observe it: a send within its channel, a question asked within level
     zero (every level sees it), a write, an end, an erasure, a narrowing, a wrap or a passing on of a handle
     within its cell, a creation within the cell's label, a start or a change of domain within the level of
-    that domain, and the end of a context within the level of its domain (`level`). -/
+    that domain, and the end of a context within the level of its domain (`level`). Taking and releasing a lock
+    is no effect here: when they happen is timing, which the timed noninterference legs cover. -/
 def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (level : Nat → Nat) (u₀ : CSys) : Prop :=
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →

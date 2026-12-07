@@ -14,52 +14,61 @@ namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
 
-/-- A measurement and attestation unit (TPM-like). A quote is the keyed hash, under the attestation key, of
-    the hash of the measurement register and the caller's nonce (word `3`), as a TPM quote signs the register
-    together with the caller's qualifying data: the quote names the nonce it answers and the key never leaves
-    the unit; that an old quote cannot pass for a new one is the hardware's keyed hash being unforgeable
-    (`Hw.mac`, a named assumption of the rows that select it). -/
+/-- A measurement and attestation unit (TPM-like). Its measurement register lives in a cell the unit creates
+    itself and never passes on (handle `2`), so only an extend changes it, as a real register is extend-only.
+    A quote is the keyed hash, under the attestation key, of the hash of the register and the caller's nonce
+    (word `3`), as a TPM quote signs the register together with the caller's qualifying data: the quote names
+    the nonce it answers and the key never leaves the unit; that an old quote cannot pass for a new one is the
+    hardware's keyed hash being unforgeable (`Hw.mac`, a named assumption of the rows that select it). A keyed
+    hash is deterministic, so under cryptographic hygiene a key without a nonce serves one operation: an
+    attestation key gives one quote, and a program that quotes again needs a unit with a fresh key. -/
 def tpmProgram (purpose : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 5 4,
+  [ .const 0 0, .const 1 1, .const 3 3, .const 5 4,
     .pick 0 0, .pick 1 1,
+    .alloc 2 1 0 0 0 (fun _ => some (0, 1)) false,
     .load 6 0 0 .acq 0 1,
     .branch 6 10,
     .jump 7,
     .arith .eq 7 6 1,
     .branch 7 19,
-    .load 8 0 2 .na 0 1,
+    .load 8 2 0 .na 0 1,
     .load 9 0 3 .na 0 1,
     .hash 8 8 9,
     .mac 8 1 8 purpose,
     .store 0 5 8 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 7,
-    .load 8 0 2 .na 0 1,
+    .load 8 2 0 .na 0 1,
     .load 9 0 1 .na 0 1,
     .hash 8 8 9,
-    .store 0 2 8 .na 0 1 none,
+    .store 2 0 8 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 7 ]
 
-/-- A memory scrubber (ECC). -/
+/-- A memory scrubber (ECC): it compares each data word with its check word (read relaxed: the row names that
+    the scrubbed region is accessed atomically) and logs a mismatching index (word `1` of its log cell) only
+    when the driver cleared the log flag (word `2`, read with acquire order), then counts it (word `0`) and sets
+    the flag (release); otherwise it leaves the word for the next pass. -/
 def eccScrubberProgram (size : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 9 size,
+  [ .const 0 0, .const 1 1, .const 2 2, .const 9 size,
     .pick 0 0, .pick 1 1, .pick 2 2,
     .const 3 0,
     .arith .lt 4 3 9,
-    .branch 4 10,
-    .jump 6,
+    .branch 4 11,
+    .jump 7,
     .load 5 0 3 .rlx 0 1,
     .load 6 1 3 .rlx 0 1,
     .arith .eq 7 5 6,
-    .branch 7 19,
+    .branch 7 22,
+    .load 10 2 2 .acq 0 1,
+    .branch 10 22,
     .store 2 1 3 .na 0 1 none,
     .load 8 2 0 .na 0 1,
     .arith .add 8 8 1,
     .store 2 0 8 .rel 0 1 none,
-    .jump 19,
+    .store 2 2 1 .rel 0 1 none,
     .arith .add 3 3 1,
-    .jump 7 ]
+    .jump 8 ]
 
 /-- The translation engine of the IOMMU and the MMU. -/
 def translationProgram : List Instr :=
@@ -113,22 +122,37 @@ def timingFlushProgram (point : Nat) : List Instr :=
     .store 0 0 0 .rel 0 1 none,
     .jump 4 ]
 
-/-- An interrupt controller. -/
-def interruptControllerProgram : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2,
+/-- An interrupt controller over `lines` lines. Its line cell (handle `0`) holds one pending word per line
+    (words `0` to `lines - 1`; a source raises line `i` with a release store of one into word `i`) and one mask
+    word per line after them (set by the driver, read with acquire order). It takes a pending line atomically
+    (`swap` with zero), puts a masked one back, and delivers an unmasked one into the mailbox (handle `1`: word
+    `0` the line, word `1` the flag) only after the handler cleared the flag (read with acquire order), setting
+    the flag with release order, so no line is lost and no delivery races with the handler. -/
+def interruptControllerProgram (lines : Nat) : List Instr :=
+  [ .const 0 0, .const 1 1, .const 9 lines,
     .pick 0 0, .pick 1 1,
-    .load 3 0 0 .acq 0 1,
-    .load 4 0 1 .na 0 1,
-    .arith .land 5 3 4,
-    .branch 5 10,
+    .const 3 0,
+    .arith .lt 4 3 9,
+    .branch 4 9,
     .jump 5,
-    .arith .sub 6 3 5,
-    .store 0 0 6 .rel 0 1 none,
-    .store 1 0 5 .na 0 1 none,
+    .swap 5 0 3 0 .acqRel 0 1,
+    .branch 5 13,
+    .arith .add 3 3 1,
+    .jump 6,
+    .arith .add 10 3 9,
+    .load 6 0 10 .acq 0 1,
+    .branch 6 18,
+    .store 0 3 1 .rel 0 1 none,
+    .jump 11,
+    .load 7 1 1 .acq 0 1,
+    .branch 7 18,
+    .store 1 0 3 .na 0 1 none,
     .store 1 1 1 .rel 0 1 none,
-    .jump 5 ]
+    .jump 11 ]
 
-/-- A performance counter. -/
+/-- A performance counter: while enabled (word `0`, read with acquire order) it publishes the count (word `1`,
+    release) and raises its line `bit` (a release store of one into word `bit` of the line cell) once the count
+    reaches the threshold (word `2`, read with acquire order), then disables itself. -/
 def perfCounterProgram (bit : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 7 bit,
     .pick 0 0, .pick 1 1,
@@ -136,25 +160,30 @@ def perfCounterProgram (bit : Nat) : List Instr :=
     .branch 3 9,
     .jump 6,
     .clock 4,
-    .store 0 1 4 .na 0 1 none,
-    .load 5 0 2 .na 0 1,
+    .store 0 1 4 .rel 0 1 none,
+    .load 5 0 2 .acq 0 1,
     .arith .lt 6 4 5,
     .branch 6 6,
-    .load 8 1 0 .na 0 1,
-    .arith .lor 8 8 7,
-    .store 1 0 8 .rel 0 1 none,
+    .store 1 7 1 .rel 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 6 ]
 
-/-- A microcode update unit. -/
+/-- A microcode update unit: on a request it computes the keyed hash of the image (word `0` of handle `1`)
+    under the vendor key (handle `2`) and installs the image as the version (word `1` of handle `0`) only when
+    it equals the signature (word `1` of handle `1`); it clears the request either way. Under cryptographic
+    hygiene the vendor key, used without a nonce, checks one image. -/
 def microcodeProgram (purpose : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2,
     .pick 0 0, .pick 1 1, .pick 2 2,
     .load 3 0 0 .acq 0 1,
     .branch 3 9,
     .jump 6,
-    .crypto 2 none purpose none,
     .load 4 1 0 .na 0 1,
+    .mac 5 2 4 purpose,
+    .load 6 1 1 .na 0 1,
+    .arith .eq 7 5 6,
+    .branch 7 15,
+    .jump 16,
     .store 0 1 4 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 6 ]
@@ -188,7 +217,8 @@ def rngProgram (qbase stride : Nat) : List Instr :=
     .arith .add 7 7 8,
     .jump 5 ]
 
-/-- A timer. -/
+/-- A timer: once a deadline is set (word `0`, read with acquire order) and the clock reached it, it raises its
+    line `bit` (a release store of one into word `bit` of the line cell) and clears the deadline. -/
 def timerProgram (bit : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 7 bit,
     .pick 0 0, .pick 1 1,
@@ -198,9 +228,7 @@ def timerProgram (bit : Nat) : List Instr :=
     .clock 3,
     .arith .lt 4 3 2,
     .branch 4 5,
-    .load 5 1 0 .na 0 1,
-    .arith .lor 5 5 7,
-    .store 1 0 5 .rel 0 1 none,
+    .store 1 7 1 .rel 0 1 none,
     .store 0 0 0 .rel 0 1 none,
     .jump 5 ]
 
@@ -216,22 +244,23 @@ def powerProgram (dom : Nat) : List Instr :=
     .store 0 0 0 .rel 0 1 none,
     .jump 3 ]
 
-/-- A debug watchpoint unit. -/
+/-- A debug watchpoint unit: while enabled (word `0`, acquire) it reads the watched word (relaxed: the row names
+    that a watched word is accessed atomically) at the address the driver set (word `1`, acquire), and when it
+    changed from the recorded value (word `2`, acquire) records the new value (release) and raises its line
+    `bit` (a release store of one into word `bit` of the line cell). -/
 def watchProgram (bit : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 7 bit,
     .pick 0 0, .pick 1 1, .pick 2 2,
     .load 3 0 0 .acq 0 1,
     .branch 3 10,
     .jump 7,
-    .load 4 0 1 .na 0 1,
+    .load 4 0 1 .acq 0 1,
     .load 5 1 4 .rlx 0 1,
-    .load 6 0 2 .na 0 1,
+    .load 6 0 2 .acq 0 1,
     .arith .eq 8 5 6,
     .branch 8 7,
-    .store 0 2 5 .na 0 1 none,
-    .load 9 2 0 .na 0 1,
-    .arith .lor 9 9 7,
-    .store 2 0 9 .rel 0 1 none,
+    .store 0 2 5 .rel 0 1 none,
+    .store 2 7 1 .rel 0 1 none,
     .jump 7 ]
 
 end Gabbro.Core.LibAB

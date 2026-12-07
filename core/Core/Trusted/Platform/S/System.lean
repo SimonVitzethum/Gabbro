@@ -45,7 +45,7 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
       if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then
         match img.io.output n args, img.io.input n args with
         | some (ch, q, v), _ => some (true, ch, q, v, sentBytes img s k n args)
-        | none, some q => some (false, 0, q, r, [])
+        | none, some q => some (false, 0, q, word r, [])
         | none, none => none
       else none
     | _ => none
@@ -58,7 +58,7 @@ def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat 
     | some (s, SEv.call k n args r _) => match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
       | some c => match img.io.output n args, img.io.input n args with
         | some (ch, q, v), _ => some (c, true, ch, q, v, sentBytes img s k n args)
-        | none, some q => some (c, false, 0, q, r, [])
+        | none, some q => some (c, false, 0, q, word r, [])
         | none, none => none
       | none => none
     | some (_, SEv.crash) => some (0, false, 1, 0, 0, [])

@@ -231,7 +231,11 @@ structure SHw where
   /-- Whether the processor runs the instructions of S other than memory accesses, conditional jumps and
       divisions in time independent of their operands (the row `dataIndependent` selects it). -/
   doit : Bool
-  /-- Whether `lfence` stops transient execution (the row `speculationBarrier` selects it). -/
+  /-- Whether `lfence` stops transient execution along the path it lies on (the row `speculationBarrier`
+      selects it); a transient run redirected to another address (`Transient.redirect`) does not pass the
+      fence, so the barrier stops only what reaches it. Leaks through the buffers of the core that S does not
+      model (fill buffers, load ports: MDS, LVI) are excluded by the rows of the hardware choice, a named
+      assumption. -/
   specBarrier : Bool
   /-- What the rows `hash` and `mac` leave in `rcx`, `r11` and the flags, as functions of the instruction's
       address, the flags before and their data words (a row reached by a system call leaves the return address

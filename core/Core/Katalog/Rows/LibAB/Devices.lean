@@ -119,11 +119,19 @@ def Device.startsOrSwitches : Device → Bool
   | .power | .vcpu | .monitor | .commandProcessor | .psci | .scmi | .rme | .sbi | .worldGuard | .acpiPm | .tdx => true
   | _ => false
 
-/-- No device creates, frees, grants, revokes, widens or quarantines a handle: every device keeps
-    authority, except that the four devices of `startsOrSwitches` start contexts or change their domain. -/
+/-- The devices that create a cell of their own, which they never pass on: the measurement unit keeps its
+    register in one. -/
+def Device.createsOwn : Device → Bool
+  | .tpm => true
+  | _ => false
+
+/-- No device frees, grants, shares, revokes, widens or quarantines a handle: every device keeps authority,
+    except that the devices of `startsOrSwitches` start contexts or change their domain and the devices of
+    `createsOwn` create a cell of their own. -/
 theorem Device.authority (p : DeviceParams) (d : Device) :
     (d.program p).all (fun i => Instr.keepsAuthority i || (d.startsOrSwitches &&
-      (Instr.keepsAuthorityButStarts i || Instr.keepsAuthorityButSwitches i))) = true := by
+      (Instr.keepsAuthorityButStarts i || Instr.keepsAuthorityButSwitches i)) ||
+      (d.createsOwn && match i with | .alloc .. => true | _ => false)) = true := by
   cases d <;> rfl
 
 end Gabbro.Core.LibAB

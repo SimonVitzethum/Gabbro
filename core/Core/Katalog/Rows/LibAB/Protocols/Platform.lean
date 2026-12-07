@@ -25,30 +25,30 @@ namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
 
-/-- The interrupt controller delivers only when an enabled line is pending (pending lines read with acquire
-    order), clears the delivered lines before it delivers, and sets the mailbox flag (release) only after it
-    wrote the delivered lines. -/
-theorem interruptController_protocol :
-    interruptControllerProgram[5]? = some (.load 3 0 0 .acq 0 1) ∧
-    interruptControllerProgram[7]? = some (.arith .land 5 3 4) ∧ interruptControllerProgram[8]? = some (.branch 5 10) ∧
-    entersOnlyFrom interruptControllerProgram 6 8 [5] = true ∧
-    entersOnlyFrom interruptControllerProgram 10 14 [8] = true ∧
-    entersOnlyFrom interruptControllerProgram 11 13 [10] = true ∧
-    interruptControllerProgram[12]? = some (.store 1 0 5 .na 0 1 none) ∧
-    interruptControllerProgram[13]? = some (.store 1 1 1 .rel 0 1 none) ∧
-    entersOnlyFrom interruptControllerProgram 13 13 [12] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+/-- The interrupt controller takes a pending line only atomically (swap with zero, acquire and release), delivers
+    only a line whose mask it read set with acquire order, and only after it read the mailbox flag clear with
+    acquire order; it writes the line into the mailbox before it sets the flag with release order. -/
+theorem interruptController_protocol (n : Nat) :
+    (interruptControllerProgram n)[9]? = some (.swap 5 0 3 0 .acqRel 0 1) ∧ (interruptControllerProgram n)[10]? = some (.branch 5 13) ∧
+    entersOnlyFrom (interruptControllerProgram n) 13 22 [10] = true ∧
+    (interruptControllerProgram n)[14]? = some (.load 6 0 10 .acq 0 1) ∧ (interruptControllerProgram n)[15]? = some (.branch 6 18) ∧
+    entersOnlyFrom (interruptControllerProgram n) 18 21 [15] = true ∧
+    (interruptControllerProgram n)[18]? = some (.load 7 1 1 .acq 0 1) ∧ (interruptControllerProgram n)[19]? = some (.branch 7 18) ∧
+    entersOnlyFrom (interruptControllerProgram n) 20 21 [19] = true ∧
+    (interruptControllerProgram n)[20]? = some (.store 1 0 3 .na 0 1 none) ∧ (interruptControllerProgram n)[21]? = some (.store 1 1 1 .rel 0 1 none) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The timer reads the clock only with a deadline set (read with acquire order), raises its line only when
-    the clock is not below the deadline, and clears the deadline only after raising the line. -/
+/-- The timer reads the clock only with a deadline set (read with acquire order), raises its line only when the
+    clock is not below the deadline, with a release store of one into the word of its line, and clears the
+    deadline only after raising the line. -/
 theorem timer_protocol (bit : Nat) :
     (timerProgram bit)[5]? = some (.load 2 0 0 .acq 0 1) ∧ (timerProgram bit)[6]? = some (.branch 2 8) ∧
-    entersOnlyFrom (timerProgram bit) 6 6 [5] = true ∧ entersOnlyFrom (timerProgram bit) 8 15 [6] = true ∧
+    entersOnlyFrom (timerProgram bit) 6 6 [5] = true ∧ entersOnlyFrom (timerProgram bit) 8 13 [6] = true ∧
     onlyAt (timerProgram bit) (sameKind (.clock 0)) [8] = true ∧
     (timerProgram bit)[9]? = some (.arith .lt 4 3 2) ∧ (timerProgram bit)[10]? = some (.branch 4 5) ∧
-    entersOnlyFrom (timerProgram bit) 9 10 [8] = true ∧ entersOnlyFrom (timerProgram bit) 11 15 [10] = true ∧
-    (timerProgram bit)[13]? = some (.store 1 0 5 .rel 0 1 none) ∧
-    entersOnlyFrom (timerProgram bit) 14 14 [13] = true :=
+    entersOnlyFrom (timerProgram bit) 9 10 [8] = true ∧ entersOnlyFrom (timerProgram bit) 11 13 [10] = true ∧
+    (timerProgram bit)[11]? = some (.store 1 7 1 .rel 0 1 none) ∧
+    entersOnlyFrom (timerProgram bit) 12 12 [11] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The power controller starts a core only on a request it read nonzero with acquire order, and clears the
@@ -74,10 +74,15 @@ theorem rng_protocol (q st : Nat) :
     entersOnlyFrom (rngProgram q st) 14 14 [13] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The measurement unit acts only on a request it read nonzero with acquire order; it uses the attestation
-    key only on the quote path, only as a keyed hash of the register and the caller's nonce, and never
-    otherwise (no other use of a key), and publishes a quote only right after it computed it. -/
+/-- The measurement unit creates its register cell itself and writes it only on the extend path; it acts only
+    on a request it read nonzero with acquire order; it uses the attestation key only on the quote path, only as
+    a keyed hash of the register and the caller's nonce (no other use of a key), and publishes a quote only
+    right after it computed it. -/
 theorem tpm_protocol (purpose : Nat) :
+    (tpmProgram purpose)[6]? = some (.alloc 2 1 0 0 0 (fun _ => some (0, 1)) false) ∧
+    onlyAt (tpmProgram purpose) (sameKind (.alloc 0 0 0 0 0 (fun _ => none) false)) [6] = true ∧
+    onlyAt (tpmProgram purpose) (sameKind (.pick 0 0)) [4, 5] = true ∧
+    onlyAt (tpmProgram purpose) (fun i => match i with | .store k .. => k == 2 | _ => false) [22] = true ∧
     (tpmProgram purpose)[7]? = some (.load 6 0 0 .acq 0 1) ∧ (tpmProgram purpose)[8]? = some (.branch 6 10) ∧
     entersOnlyFrom (tpmProgram purpose) 8 8 [7] = true ∧ entersOnlyFrom (tpmProgram purpose) 10 24 [8] = true ∧
     (tpmProgram purpose)[10]? = some (.arith .eq 7 6 1) ∧ (tpmProgram purpose)[11]? = some (.branch 7 19) ∧
@@ -90,7 +95,7 @@ theorem tpm_protocol (purpose : Nat) :
     onlyAt (tpmProgram purpose) (sameKind (.hash 0 0 0)) [14, 21] = true ∧
     (tpmProgram purpose)[16]? = some (.store 0 5 8 .na 0 1 none) ∧
     entersOnlyFrom (tpmProgram purpose) 16 16 [15] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The persistence unit makes the region durable only on a request it read nonzero with acquire order, and
     clears the request (release) only after the region is durable. -/
@@ -102,44 +107,47 @@ theorem persistence_protocol :
     entersOnlyFrom persistenceProgram 8 8 [7] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The performance counter reads the clock only while enabled (read with acquire order), raises its line
-    only when the count reached the threshold, and disables itself only after raising the line. -/
+/-- The performance counter reads the clock only while enabled (read with acquire order), publishes the count
+    with release order, reads the threshold with acquire order, raises its line (a release store into the word of
+    its line) only when the count reached the threshold, and disables itself only after raising the line. -/
 theorem perfCounter_protocol (bit : Nat) :
     (perfCounterProgram bit)[6]? = some (.load 3 0 0 .acq 0 1) ∧ (perfCounterProgram bit)[7]? = some (.branch 3 9) ∧
-    entersOnlyFrom (perfCounterProgram bit) 7 7 [6] = true ∧ entersOnlyFrom (perfCounterProgram bit) 9 18 [7] = true ∧
+    entersOnlyFrom (perfCounterProgram bit) 7 7 [6] = true ∧ entersOnlyFrom (perfCounterProgram bit) 9 16 [7] = true ∧
     onlyAt (perfCounterProgram bit) (sameKind (.clock 0)) [9] = true ∧
+    (perfCounterProgram bit)[10]? = some (.store 0 1 4 .rel 0 1 none) ∧ (perfCounterProgram bit)[11]? = some (.load 5 0 2 .acq 0 1) ∧
     (perfCounterProgram bit)[12]? = some (.arith .lt 6 4 5) ∧ (perfCounterProgram bit)[13]? = some (.branch 6 6) ∧
     entersOnlyFrom (perfCounterProgram bit) 13 13 [12] = true ∧
-    entersOnlyFrom (perfCounterProgram bit) 14 18 [13] = true ∧
-    (perfCounterProgram bit)[16]? = some (.store 1 0 8 .rel 0 1 none) ∧
-    entersOnlyFrom (perfCounterProgram bit) 17 17 [16] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    entersOnlyFrom (perfCounterProgram bit) 14 16 [13] = true ∧
+    (perfCounterProgram bit)[14]? = some (.store 1 7 1 .rel 0 1 none) ∧
+    entersOnlyFrom (perfCounterProgram bit) 15 15 [14] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The watchpoint unit reads the watched word only while enabled (read with acquire order) and atomically
-    (relaxed), and raises its line only when the value changed, after recording the new value. -/
+    (relaxed), reads its address and recorded value with acquire order, and raises its line (a release store into
+    the word of its line) only when the value changed, right after recording the new value with release order. -/
 theorem watch_protocol (bit : Nat) :
     (watchProgram bit)[7]? = some (.load 3 0 0 .acq 0 1) ∧ (watchProgram bit)[8]? = some (.branch 3 10) ∧
-    entersOnlyFrom (watchProgram bit) 8 8 [7] = true ∧ entersOnlyFrom (watchProgram bit) 10 19 [8] = true ∧
-    (watchProgram bit)[11]? = some (.load 5 1 4 .rlx 0 1) ∧
+    entersOnlyFrom (watchProgram bit) 8 8 [7] = true ∧ entersOnlyFrom (watchProgram bit) 10 17 [8] = true ∧
+    (watchProgram bit)[10]? = some (.load 4 0 1 .acq 0 1) ∧ (watchProgram bit)[11]? = some (.load 5 1 4 .rlx 0 1) ∧
+    (watchProgram bit)[12]? = some (.load 6 0 2 .acq 0 1) ∧
     (watchProgram bit)[13]? = some (.arith .eq 8 5 6) ∧ (watchProgram bit)[14]? = some (.branch 8 7) ∧
-    entersOnlyFrom (watchProgram bit) 14 14 [13] = true ∧ entersOnlyFrom (watchProgram bit) 15 19 [14] = true ∧
-    (watchProgram bit)[18]? = some (.store 2 0 9 .rel 0 1 none) ∧
-    entersOnlyFrom (watchProgram bit) 16 18 [15] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    entersOnlyFrom (watchProgram bit) 14 14 [13] = true ∧ entersOnlyFrom (watchProgram bit) 15 17 [14] = true ∧
+    (watchProgram bit)[15]? = some (.store 0 2 5 .rel 0 1 none) ∧ (watchProgram bit)[16]? = some (.store 2 7 1 .rel 0 1 none) ∧
+    entersOnlyFrom (watchProgram bit) 16 16 [15] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The scrubber reads a data word and its check value (relaxed) only below the size, and logs only a word
-    whose check value differs, publishing the count (release) after recording the word. -/
+    whose check value differs and only after it read the log flag clear with acquire order, publishing the count
+    and then the flag with release order after recording the word. -/
 theorem eccScrubber_protocol (size : Nat) :
-    (eccScrubberProgram size)[7]? = some (.arith .lt 4 3 9) ∧ (eccScrubberProgram size)[8]? = some (.branch 4 10) ∧
-    entersOnlyFrom (eccScrubberProgram size) 8 8 [7] = true ∧
-    entersOnlyFrom (eccScrubberProgram size) 10 20 [8] = true ∧
-    (eccScrubberProgram size)[10]? = some (.load 5 0 3 .rlx 0 1) ∧
-    (eccScrubberProgram size)[11]? = some (.load 6 1 3 .rlx 0 1) ∧
-    (eccScrubberProgram size)[13]? = some (.branch 7 19) ∧
-    entersOnlyFrom (eccScrubberProgram size) 14 18 [13] = true ∧
-    (eccScrubberProgram size)[17]? = some (.store 2 0 8 .rel 0 1 none) ∧
-    entersOnlyFrom (eccScrubberProgram size) 15 17 [14] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (eccScrubberProgram size)[8]? = some (.arith .lt 4 3 9) ∧ (eccScrubberProgram size)[9]? = some (.branch 4 11) ∧
+    entersOnlyFrom (eccScrubberProgram size) 9 9 [8] = true ∧ entersOnlyFrom (eccScrubberProgram size) 11 23 [9] = true ∧
+    (eccScrubberProgram size)[11]? = some (.load 5 0 3 .rlx 0 1) ∧ (eccScrubberProgram size)[12]? = some (.load 6 1 3 .rlx 0 1) ∧
+    (eccScrubberProgram size)[14]? = some (.branch 7 22) ∧ entersOnlyFrom (eccScrubberProgram size) 15 21 [14] = true ∧
+    (eccScrubberProgram size)[15]? = some (.load 10 2 2 .acq 0 1) ∧ (eccScrubberProgram size)[16]? = some (.branch 10 22) ∧
+    entersOnlyFrom (eccScrubberProgram size) 17 21 [16] = true ∧
+    (eccScrubberProgram size)[20]? = some (.store 2 0 8 .rel 0 1 none) ∧ (eccScrubberProgram size)[21]? = some (.store 2 2 1 .rel 0 1 none) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The flush unit acts only on a request it read nonzero with acquire order; it marks the point the domain
     switch requires only right after erasing the shared timing state, and clears the request after both. -/
@@ -154,16 +162,18 @@ theorem timingFlush_protocol (point : Nat) :
     entersOnlyFrom (timingFlushProgram point) 9 9 [8] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The microcode unit acts only on a request it read nonzero with acquire order, and installs a version
-    only right after using the vendor key on the image. -/
+/-- The microcode unit acts only on a request it read nonzero with acquire order, uses the vendor key only as a
+    keyed hash of the image (no other use of a key), and installs the image only when that hash equals the
+    signature. -/
 theorem microcode_protocol (purpose : Nat) :
-    (microcodeProgram purpose)[6]? = some (.load 3 0 0 .acq 0 1) ∧
-    (microcodeProgram purpose)[7]? = some (.branch 3 9) ∧
-    entersOnlyFrom (microcodeProgram purpose) 7 7 [6] = true ∧
-    entersOnlyFrom (microcodeProgram purpose) 9 13 [7] = true ∧
-    onlyAt (microcodeProgram purpose) (sameKind (.crypto 0 none 0 none)) [9] = true ∧
-    (microcodeProgram purpose)[11]? = some (.store 0 1 4 .na 0 1 none) ∧
-    entersOnlyFrom (microcodeProgram purpose) 10 13 [9] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (microcodeProgram purpose)[6]? = some (.load 3 0 0 .acq 0 1) ∧ (microcodeProgram purpose)[7]? = some (.branch 3 9) ∧
+    entersOnlyFrom (microcodeProgram purpose) 7 7 [6] = true ∧ entersOnlyFrom (microcodeProgram purpose) 9 17 [7] = true ∧
+    (microcodeProgram purpose)[10]? = some (.mac 5 2 4 purpose) ∧
+    onlyAt (microcodeProgram purpose) (sameKind (.mac 0 0 0 0)) [10] = true ∧
+    onlyAt (microcodeProgram purpose) (sameKind (.crypto 0 none 0 none)) [] = true ∧
+    (microcodeProgram purpose)[12]? = some (.arith .eq 7 5 6) ∧ (microcodeProgram purpose)[13]? = some (.branch 7 15) ∧
+    (microcodeProgram purpose)[15]? = some (.store 0 1 4 .na 0 1 none) ∧
+    entersOnlyFrom (microcodeProgram purpose) 15 15 [13] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.LibAB
