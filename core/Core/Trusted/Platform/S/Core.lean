@@ -285,6 +285,9 @@ structure Os where
       registers, as `clone` does, or set any others), so a program may rely on none of them. -/
   spawnRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat
   spawnFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags
+  /-- The thread the call forces out, if any (a hypervisor's forced guest exit): it ends between two of its
+      instructions; its buffered stores still drain. -/
+  stops : Nat → List Nat → Option Nat := fun _ _ => none
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
