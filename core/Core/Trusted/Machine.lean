@@ -210,9 +210,12 @@ structure State where
   serving : Lock → Nat := fun _ => 0
   /-- The ticket a context holds for a lock while it waits for it. -/
   ticket : Ctx → Lock → Option Nat := fun _ _ => none
-  /-- The words written since the machine last started, each with the value written, newest first: what a load
-      may see transiently when the hardware lets it pass the context's own newer stores. -/
-  writesThisStart : List (Loc × Nat) := []
+  /-- What a load of a context may see transiently when the hardware lets it pass the context's own newer stores
+      (speculative store bypass): for every update of a word by a context (a write, or the zeroing of an
+      allocation or an erasure) since the machine last started, the context, the word and the value the update
+      overwrote (still in the cache, or an older store still in the buffer), and whether a fence of the context
+      came after it (it ends the bypass where fences are speculation barriers). -/
+  bypass : List (Ctx × Loc × Nat × Bool) := []
   /-- The cells allocated since the machine last started: what the memory of this start holds. -/
   sinceStart : List Loc := []
   /-- The context that created the cell at each base and generation. -/
@@ -294,6 +297,8 @@ def Step.apply (s : State) : Step → State
             state := .live, layout := layout, exec := exec })
         sinceStart := base :: s.sinceStart
         creator := fun l g => if l = base ∧ g = gen then c else s.creator l g
+        bypass := if keep then s.bypass else
+          (List.range size).map (fun k => (c, base + k, s.word (base + k), false)) ++ s.bypass
         word := fun l => if keep = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l
         durable := fun l => if keep = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l
         dirty := s.dirty.filter fun p => keep || !decide (base ≤ p.1 ∧ p.1 < base + size)
@@ -306,7 +311,7 @@ def Step.apply (s : State) : Step → State
   | .access c via ev _ dur =>
       ({ s with
         events := s.events ++ [ev]
-        writesThisStart := if ev.kind.writes then (ev.loc, ev.value) :: s.writesThisStart else s.writesThisStart
+        bypass := if ev.kind.writes then (c, ev.loc, s.word ev.loc, false) :: s.bypass else s.bypass
         secretWrites := if ev.kind.writes && decide (0 < ev.label) then
             (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
         word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
@@ -357,14 +362,15 @@ def Step.apply (s : State) : Step → State
   | .protect c via rights =>
       { s with held := upd s.held c ((s.held c).map fun cap =>
           if cap = via then { cap with rights := rights, write := false } else cap) }
-  | .fence .. => s
+  | .fence c _ => { s with bypass := s.bypass.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p }
   | .revoke c via =>
       { s with
         held := upd s.held c ((s.held c).filter fun x => x ≠ via)
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
-  | .erase _ via =>
+  | .erase c via =>
       let size : Nat := (s.cells via.loc).elim 1 fun cell => cell.size
       { s with
+        bypass := (List.range size).map (fun k => (c, via.loc + k, s.word (via.loc + k), false)) ++ s.bypass
         word := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.word l
         durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then 0 else s.durable l
         dirty := s.dirty.filter fun p => !decide (via.loc ≤ p.1 ∧ p.1 < via.loc + size)
@@ -386,7 +392,7 @@ def Step.apply (s : State) : Step → State
         secretWrites := s.secretWrites.filter fun w => s.inDurable w.2.1
         word := s.durable
         dirty := []
-        writesThisStart := []
+        bypass := []
         locks := fun _ => none
         serving := s.nextTicket
         ticket := fun _ _ => none

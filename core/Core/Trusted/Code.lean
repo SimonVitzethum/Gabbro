@@ -270,11 +270,12 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
       (hw.specConfined = true → ∀ st, r = some st → st.isAccess = true → memorySafeAt s st) →
       (∀ v, r = some (.clockRead c v) → hw.isolated (s.dom c) = false → v = hw.wall tl) →
       Transient code hw s c tl n l' (hw.touch w i (touchOf l l' i)) w' → Transient code hw s c tl (n + 1) l w w'
-  /-- A load that runs past the context's own newer store (speculative store bypass) sees a value written to
-      its word earlier in the start. -/
-  | stale {n : Nat} {l : Ctl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb : Nat} :
+  /-- A load that runs past the context's own newer stores (speculative store bypass) sees the value its word
+      held before one of the context's own updates of it since the start, unless a fence of the context came
+      after that update and fences are speculation barriers. -/
+  | stale {n : Nat} {l : Ctl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb : Nat} {f : Bool} :
       code.instr l.pc = some (.load r k off order ty width) → hw.storeBypass = true →
-      (l.addr k off, v) ∈ s.writesThisStart →
+      (c, l.addr k off, v, f) ∈ s.bypass → (f = true → hw.specBarrier = false) →
       Transient code hw s c tl n (l.set r v lb).next
         (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' →
       Transient code hw s c tl (n + 1) l w w'

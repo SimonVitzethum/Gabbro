@@ -33,7 +33,8 @@ open Gabbro.Core.Axiomatic
     system maps fresh memory) and of the code on S (`sImageList`); noninterference over A and over B;
     refinement of the ideal run over A and over B; progress on a fair run of A and in B; sequential
     consistency; determinism over A and over B; the probabilistic guarantees, shares, effects, masked faults
-    and portability over A and B; the systems of linked programs; and running on S as meant. Every kind of
+    and portability over A and B; the systems of linked programs, among them one whose links respect labels and
+    deliver a message, over A and over B; and running on S as meant. Every kind of
     reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
     program on A, and every kind of event occurs in some execution of an accepted program in B. -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
@@ -54,11 +55,13 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (∀ t, SysStep (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w (state t) (label t)
       (state (t + 1))) ∧
     (∀ k, k < ps.length → FairRun (M.code (ps.getD k "")) (M.decl (ps.getD k "")) (hs k) (fun t => state t k)
-      (fun t => label t k)) ∧ ∀ t, ¬ Broken w ps.length label t) ∧
+      (fun t => label t k)) ∧ (∀ t, ¬ Broken w ps.length label t) ∧ LinksFlow (fun k => M.decl (ps.getD k "")) w ∧
+    ∃ t k, (deliver (w.out k) (label t k)).isSome) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧ DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
-    SysExecB (fun k => M.execsB (ps.getD k "") (hs k)) ps.length w xs dlv ∧ SysIntactB w ps.length xs dlv) ∧
+    SysExecB (fun k => M.execsB (ps.getD k "") (hs k)) ps.length w xs dlv ∧ SysIntactB w ps.length xs dlv ∧
+    LinksFlow (fun k => M.decl (ps.getD k "")) w ∧ ∃ k i j, dlv k i = some j) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → S.STrace)
     (dlv : Nat → Nat → Option Nat), w ≠ [] ∧
     (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧

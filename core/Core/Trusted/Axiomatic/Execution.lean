@@ -214,4 +214,12 @@ def Execution.UpdateValue (x : Execution) (u v : Nat) : Prop :=
     (∃ c h, x.event u = some (.erase c h))) ∧ v = 0 ∨
   ∃ l, x.Faults u l v
 
+/-- The word `l` may hold `v` just before event `j`, as a read there may see it: `v` is the value of an update
+    of `l` before `j` that may still hold at `j`, with no update that certainly holds between them, or `v` is
+    zero and no update before `j` certainly holds. -/
+def Execution.MayHoldBefore (x : Execution) (j l v : Nat) : Prop :=
+  (∃ u, x.Updates u l ∧ u < j ∧ x.UpdateValue u v ∧ x.Survives u l j ∧
+    ∀ u', x.Updates u' l → Hb x u u' → Hb x u' j → ¬ x.SurelySurvives u' l j) ∨
+  (v = 0 ∧ ∀ u, x.Updates u l → Hb x u j → ¬ x.SurelySurvives u l j)
+
 end Gabbro.Core.Axiomatic
