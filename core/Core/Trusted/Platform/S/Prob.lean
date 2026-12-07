@@ -179,11 +179,11 @@ def ProbGuaranteesS : Prop :=
         probS img os hw A (fun h => T ((observe img hw ℓ (traceOf (beforeHwS h))).filter SObs.isOut)) m ≤
           (p : ℚ) / r * probS img os hw A' (fun h => T ((observe img hw ℓ (traceOf (beforeHwS h))).filter SObs.isOut)) m) ∧
     (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os hw 0 A A →
-      ∀ (G : List (Option SEv) → List (Nat × Nat × Nat) → Nat) m,
+      ∀ (G : List (Option SEv) → List ((Nat × Nat × Nat) × List Nat) → Nat) m,
         probS img os hw A (fun h => answersAllS img (beforeHwS h) ≤ b ∧
           firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS img 0 ch.1)
             ((traceOf (beforeHwS h)).filterMap fun p => match p.2 with
-              | .call _ n args _ _ => img.io.output n args
+              | .call k n args _ _ => (img.io.output n args).map fun o => (o, sentBytes img p.1 k n args)
               | _ => none))) m ≤ (p : ℚ) / r)
 
 end

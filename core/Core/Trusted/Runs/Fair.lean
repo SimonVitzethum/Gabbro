@@ -47,7 +47,8 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
     outside: it is a deadlock. -/
 inductive Waiting (code : Code) (u : CSys) : Ctx → Prop where
   | answer {c : Ctx} {m q : Reg} : code.instr (u.ctl c).pc = some (.take m q) →
-      (c, (u.ctl c).reg q) ∈ u.ref.askedBy → newestReceived u.ref c ((u.ctl c).reg q) = none → Waiting code u c
+      (c, (u.ctl c).reg q) ∈ u.ref.askedBy → (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
+        (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) → Waiting code u c
   | lock {c d : Ctx} {lk rank rank' : Nat} : code.instr (u.ctl c).pc = some (.lock lk rank) →
       u.ref.locks lk = some (d, rank') → Waiting code u d → Waiting code u c
   | join {c : Ctx} {r : Reg} : code.instr (u.ctl c).pc = some (.join r) → u.ref.ended ((u.ctl c).reg r) = false →

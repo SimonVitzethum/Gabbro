@@ -123,7 +123,7 @@ def BoundedFairChainB (E : Execution → Prop) (b : Nat) (xs : Nat → Execution
 
 /-- Context `c` waits for the outside at the end of `x`, as A's `Waiting`: following the code through its
     events it has come to a take of a question it asked since the last crash, of which no answer has arrived
-    since; or to a lock another context holds since the last crash and that context waits for the outside; or
+    since that it has not taken; or to a lock another context holds since the last crash and that context waits for the outside; or
     to a join of a context that has not ended since the last crash and waits for the outside. A cycle of
     waits is no waiting for the outside: it is a deadlock. -/
 inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → Prop where
@@ -131,7 +131,8 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → P
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.take m q) →
       (∃ i, x.event i = some (.ask c (u.reg q)) ∧ ∀ k, i < k → x.event k ≠ some .crash) →
-      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → ∃ k, j < k ∧ x.event k = some .crash) →
+      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ k, j < k ∧ x.event k = some .crash) ∨
+        ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')) →
       x.WaitingB code hw c
   | lock {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {lk rank : Nat} :
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
