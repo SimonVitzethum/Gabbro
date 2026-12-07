@@ -87,6 +87,8 @@ structure SysIO where
   revokes : Nat → List Nat → Option (Nat × Nat) := fun _ _ => none
   /-- The calls that start a thread (whether or not the start succeeds). -/
   spawns : Nat → Bool := fun _ => false
+  /-- The calls that force out the thread their first argument names. -/
+  stops : Nat → Bool := fun _ => false
 
 /-- Labels are sets of compartments, one per bit: data of label `a` may flow to a party of label `b` when every
     compartment of `a` is one of `b`; data computed from two values carries both their compartments (`|||`). -/
@@ -135,10 +137,16 @@ def STrace.op (tr : STrace) (img : SImage) (i : Nat) : Option SOpV :=
 def CrashBetween (tr : STrace) (a b : Nat) : Prop :=
   ∃ k s, a < k ∧ k < b ∧ tr[k]? = some (s, SEv.crash)
 
-/-- The step at `i` ends thread `k`: a system call after which the thread has exited. -/
+/-- The step at `i` ends thread `k`: a system call after which the thread, running before, has exited (its own
+    exit, or a stop of it by another thread). -/
 def STrace.ends (tr : STrace) (i k : Nat) : Prop :=
-  ∃ s n args r ps, tr[i]? = some (s, SEv.call k n args r ps) ∧
+  ∃ s k' n args r ps, tr[i]? = some (s, SEv.call k' n args r ps) ∧ (s.threads k).map Thread.done = some false ∧
     ((tr[i + 1]?).bind fun p => p.1.threads k).map Thread.done = some true
+
+/-- The step at `i` forces out thread `j`: a stop call of another thread that names it while it runs. -/
+def STrace.stops (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
+  ∃ s k n args r ps t, tr[i]? = some (s, SEv.call k n args r ps) ∧ img.io.stops n = true ∧ args.getD 0 0 = j ∧
+    k ≠ j ∧ s.threads j = some t ∧ t.done = false
 
 /-- The step at `i` starts thread `t`: a system call after which the slot `t` holds a thread. -/
 def STrace.starts (tr : STrace) (i t : Nat) : Prop :=
@@ -225,7 +233,8 @@ def STrace.ReadsMemory (tr : STrace) (j k a : Nat) : Prop :=
     an atomic read of the same word that reads it from memory with no write of the word between; locked
     instructions on one word, and a locked write before an atomic read of the word from memory; a spawn made
     with an empty buffer before the new thread; an exit made with an empty buffer before a join of its
-    context; and every step around a crash. -/
+    context; every step of a thread before a stop of it (the operating system answers a stop only once the
+    forced exit has drained the thread's buffer); and every step around a crash. -/
 def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
   i < j ∧
   (tr.DrainOf img i j ∨
@@ -239,6 +248,7 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
       tr.thread j = some t ∧ ¬ CrashBetween tr i j) ∨
     (∃ t th c, tr.ends i t ∧ tr.threadAt i t = some th ∧ th.buf = [] ∧ img.decl.ctxOf th.entry = some c ∧
       tr.op img j = some (.join c) ∧ ¬ CrashBetween tr i j) ∨
+    (∃ t, tr.stops img j t ∧ tr.thread i = some t ∧ ¬ CrashBetween tr i j) ∨
     (∃ s, tr[j]? = some (s, SEv.crash)) ∨ (∃ s, tr[i]? = some (s, SEv.crash)))
 
 /-- Happens-before on S: program order of each thread's instructions and system calls within a start, and

@@ -286,7 +286,8 @@ structure Os where
   spawnRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat
   spawnFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags
   /-- The thread the call forces out, if any (a hypervisor's forced guest exit): it ends between two of its
-      instructions; its buffered stores still drain. -/
+      instructions, and the call returns only once the exit has drained its store buffer (an exit serialises
+      the processor it runs on). -/
   stops : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
   restartRegs : Nat → GReg → Nat := fun _ _ => 0
