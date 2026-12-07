@@ -22,8 +22,9 @@ def NoDownFlow (x : Execution) : Prop :=
 
 /-- Cryptographic hygiene: no access touches a cell of kind key; a cryptographic operation uses a cell of
     kind key for its own purpose, with an algorithm no outside answer chose, and a nonce from a cell of
-    kind nonce whose value no other operation with a key at the same base uses, and without a nonce only as the
-    one operation with a key at that base (a keyed hash is deterministic); a wrap takes a key cell and
+    kind nonce whose value no other operation with the same key (base and generation: each creation of a key
+    cell is its own key) uses, and without a nonce only as the one operation with that key (a keyed hash is
+    deterministic); a wrap takes a key cell and
     writes into a live cell; the key leaves only by wrap. -/
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
@@ -31,11 +32,11 @@ def CryptoHygiene (x : Execution) : Prop :=
   (∀ i c key nonce purpose algo d, x.event i = some (.crypto c key nonce purpose algo d) →
     (∃ n size owner label, x.Created n key.base size key.gen owner label .key purpose) ∧ algo = none ∧
     (nonce = none → ∀ j c' key' nonce' purpose' algo' d', j ≠ i →
-      x.event j = some (.crypto c' key' nonce' purpose' algo' d') → key'.base ≠ key.base) ∧
+      x.event j = some (.crypto c' key' nonce' purpose' algo' d') → key'.base ≠ key.base ∨ key'.gen ≠ key.gen) ∧
     ∀ nl v, nonce = some (nl, v) →
       (∃ n size owner label p b g, x.Created n b size g owner label .nonce p ∧ b ≤ nl ∧ nl < b + size) ∧
       ∀ j c' key' nonce' purpose' algo' d', j ≠ i →
-        x.event j = some (.crypto c' key' nonce' purpose' algo' d') → key'.base = key.base →
+        x.event j = some (.crypto c' key' nonce' purpose' algo' d') → key'.base = key.base → key'.gen = key.gen →
         ∀ nl', nonce' ≠ some (nl', v)) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
     (∃ n size owner label purpose, x.Created n key.base size key.gen owner label .key purpose) ∧

@@ -57,9 +57,10 @@ def Ctl.cleared (l : Ctl) : Ctl :=
   { pc := l.pc + 1, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0,
     rel := fun _ => false }
 
-/-- Set a register to a value of label `lb`; it is no result of a release function. -/
+/-- Set a register to a value of label `lb`, a word: the register keeps its low 64 bits, as the hardware does;
+    it is no result of a release function. -/
 def Ctl.set (l : Ctl) (r : Reg) (v lb : Nat) : Ctl :=
-  { l with reg := upd l.reg r v, lab := upd l.lab r lb, rel := upd l.rel r false }
+  { l with reg := upd l.reg r (v % 2 ^ 64), lab := upd l.lab r lb, rel := upd l.rel r false }
 
 /-- Set a register to the result `v` of a release function, of label `lb`. -/
 def Ctl.setRel (l : Ctl) (r : Reg) (v lb : Nat) : Ctl := { l.set r v lb with rel := upd l.rel r true }
@@ -177,8 +178,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       Exec hw s c l d (.mac r key data purpose) (some (.crypto c (l.cap key) none purpose none d))
         (l.setRel r (hw.mac (hw.keyOf (l.cap key).loc (l.cap key).gen) (l.reg data)) (l.lab data)).next
 
-/-- The outside steps in state `s`: a message to any running context, with any question and payload (asked
-    or not) and the label the text declares for answers to its question (`Decl.qlabel`), a
+/-- The outside steps in state `s`: a message to any running context, with any question and any payload that is
+    a word (asked or not) and the label the text declares for answers to its question (`Decl.qlabel`), a
     relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
     it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, inside
     the cell of the handle's generation, to a slot of its layout and not into executable memory; it keeps its
@@ -193,12 +194,13 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host
     (`Hw.crashes`), never a step the program sees. -/
 def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
-  | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid
+  | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
   | .access c cap ev a dur => decl.outside c = true ∧
       (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧ ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
         cap.loc ≤ ev.loc ∧ ev.loc < cap.loc + cell.size ∧ cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width) ∧
         cell.exec = false) ∧
-      ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0
+      ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0 ∧
+      ev.value < 2 ^ 64
   | .crash => crashes = true
   | .fault _ _ => faults = true
   | .writeBack _ => crashes = true

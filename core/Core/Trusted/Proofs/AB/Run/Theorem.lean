@@ -203,7 +203,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         right
         left
         rw [hr] at ho hctx hep
-        obtain ⟨_, hconf, _, hkind, horder, hrf, hlab, ha, hdur⟩ := ho
+        obtain ⟨_, hconf, _, hkind, horder, hrf, hlab, ha, hdur, _⟩ := ho
         have hoc : o = c := hctx
         subst hoc
         subst ha

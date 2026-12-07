@@ -104,7 +104,7 @@ theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       rw [hev'] at hk
       cases hk
     rw [hctl]
-    exact ⟨hrel'.pc, by funext q; show (if q = r then v else (u.ctl c).reg q) = _; rw [hrel'.reg]; rfl,
+    exact ⟨hrel'.pc, by funext q; show (if q = r then v % 2 ^ 64 else (u.ctl c).reg q) = _; rw [hrel'.reg]; rfl,
       by funext q; show (if q = r then (u.ctl c).lab r else (u.ctl c).lab q) = (if q = r then t.lab r else t.lab q)
          rw [hrel'.lab],
       fun k => by

@@ -272,8 +272,8 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     refine ⟨?_, ?_, ?_, ?_⟩
     · exact ⟨9, 1, 0, 0, hC9⟩
     · rfl
-    · intro _ j c' key' nonce' purpose' algo' d' hne hej _
-      exact hne (uniqCrypto j c' key' nonce' purpose' algo' d' hej).1
+    · intro _ j c' key' nonce' purpose' algo' d' hne hej
+      exact Or.inl fun _ => hne (uniqCrypto j c' key' nonce' purpose' algo' d' hej).1
     · intro nl v hn
       cases hn
   · intro i c key dest hev

@@ -30,10 +30,12 @@ inductive ArithOp where
   | lor
   deriving DecidableEq
 
-/-- The value of an arithmetic operation on two numbers. -/
+/-- The value of an arithmetic operation on two words, as the hardware computes it: a register holds a word
+    (`Ctl.set` keeps the low 64 bits), so addition and multiplication wrap and subtraction is in two's
+    complement. -/
 def ArithOp.eval : ArithOp → Nat → Nat → Nat
   | .add, a, b => a + b
-  | .sub, a, b => a - b
+  | .sub, a, b => a + 2 ^ 64 - b % 2 ^ 64
   | .mul, a, b => a * b
   | .div, a, b => a / b
   | .mod, a, b => a % b
