@@ -85,6 +85,59 @@ theorem nonce_seen {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key :
     rw [show k + 1 + (m + 1) = k + 1 + m + 1 from rfl, after_succ _ run (by omega)]
     exact apply_nonces_mono _ _ (ih (by omega))
 
+theorem apply_keysUsed_mono {x : Loc} (s : State) (r : Step) (h : x ∈ s.keysUsed) :
+    x ∈ (Step.apply s r).keysUsed := by
+  cases r with
+  | crypto c key nonce p a d => exact List.mem_cons_of_mem _ h
+  | _ => exact h
+
+theorem apply_keysOnce_mono {x : Loc} (s : State) (r : Step) (h : x ∈ s.keysOnce) :
+    x ∈ (Step.apply s r).keysOnce := by
+  cases r with
+  | crypto c key nonce p a d =>
+    cases nonce with
+    | none => exact List.mem_cons_of_mem _ h
+    | some n => exact h
+  | _ => exact h
+
+/-- A key an operation of A used stays used. -/
+theorem key_used {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Cap} {nonce : Option Loc} {p : Nat}
+    {a : Option Msg} {d : Nat} (hk : run[k]? = some (.crypto c key nonce p a d)) :
+    ∀ m, k + 1 + m ≤ run.length →
+      key.loc ∈ ((State.empty dom dR).after (run.take (k + 1 + m))).keysUsed := by
+  have hkl : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
+  intro m
+  induction m with
+  | zero =>
+    intro _
+    rw [show k + 1 + 0 = k + 1 from rfl, after_succ _ run hkl]
+    rw [List.getElem?_eq_getElem hkl] at hk
+    rw [Option.some.inj hk]
+    exact List.mem_cons_self ..
+  | succ m ih =>
+    intro hm
+    rw [show k + 1 + (m + 1) = k + 1 + m + 1 from rfl, after_succ _ run (by omega)]
+    exact apply_keysUsed_mono _ _ (ih (by omega))
+
+/-- A key an operation of A used without a nonce stays marked as such. -/
+theorem key_once {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Cap} {p : Nat}
+    {a : Option Msg} {d : Nat} (hk : run[k]? = some (.crypto c key none p a d)) :
+    ∀ m, k + 1 + m ≤ run.length →
+      key.loc ∈ ((State.empty dom dR).after (run.take (k + 1 + m))).keysOnce := by
+  have hkl : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
+  intro m
+  induction m with
+  | zero =>
+    intro _
+    rw [show k + 1 + 0 = k + 1 from rfl, after_succ _ run hkl]
+    rw [List.getElem?_eq_getElem hkl] at hk
+    rw [Option.some.inj hk]
+    exact List.mem_cons_self ..
+  | succ m ih =>
+    intro hm
+    rw [show k + 1 + (m + 1) = k + 1 + m + 1 from rfl, after_succ _ run (by omega)]
+    exact apply_keysOnce_mono _ _ (ih (by omega))
+
 theorem run_crypto_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Handle}
     {nonce : Option (Nat × Nat)} {p : Nat} {algo : Option Nat} {d : Nat}
     (he : (readX dom dR run).event k = some (.crypto c key nonce p algo d)) :
@@ -165,10 +218,33 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     rw [List.getElem?_eq_getElem hil] at hr
     rw [Option.some.inj hr] at hcy
     rw [← List.getElem?_eq_getElem hil] at hr
-    obtain ⟨⟨cell, hcell, hkind, hpurp⟩, halgo, hnon⟩ := hcy
-    refine ⟨?_, by rw [ha, halgo]; rfl, fun nl v hnv => ?_⟩
+    obtain ⟨⟨cell, hcell, hkind, hpurp⟩, halgo, hnon, _, hused⟩ := hcy
+    refine ⟨?_, by rw [ha, halgo]; rfl, ?_, fun nl v hnv => ?_⟩
     · rw [← hkey, ← hpurp]
       exact key_created hR hr rfl hcell hkind
+    · intro hnone j c' key'' nonce'' purpose' algo'' d' hne hej hkb
+      have hn0 : nonce' = none := by
+        cases nonce' with
+        | none => rfl
+        | some _ => rw [hn] at hnone; cases hnone
+      subst hn0
+      obtain ⟨K, NJ, AJ, hrj, hK, _, _⟩ := run_crypto_of hej
+      have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hrj).1
+      have hKl : K.loc = key'.loc := by
+        have := hkb
+        rw [← hK, ← hkey] at this
+        exact this
+      rcases Nat.lt_or_gt_of_ne hne with hji | hij
+      · have hs := key_used (dR := dR) (dom := dom) hrj (i - (j + 1)) (by omega)
+        rw [show j + 1 + (i - (j + 1)) = i by omega, hKl] at hs
+        exact hused rfl hs
+      · have hcyj := allSteps_at hR.guar.cryptoHygienic hjl
+        rw [List.getElem?_eq_getElem hjl] at hrj
+        rw [Option.some.inj hrj] at hcyj
+        obtain ⟨_, _, _, honcej, _⟩ := hcyj
+        have hs := key_once (dR := dR) (dom := dom) hr (j - (i + 1)) (by omega)
+        rw [show i + 1 + (j - (i + 1)) = j by omega, ← hKl] at hs
+        exact honcej hs
     · rw [hn] at hnv
       cases nonce' with
       | none => cases hnv
@@ -202,7 +278,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             · have hcyj := allSteps_at hR.guar.cryptoHygienic hjl
               rw [List.getElem?_eq_getElem hjl] at hrj
               rw [Option.some.inj hrj] at hcyj
-              obtain ⟨_, _, hnj⟩ := hcyj
+              obtain ⟨_, _, hnj, _⟩ := hcyj
               obtain ⟨_, hnotj⟩ := hnj nlj rfl
               have hs := nonce_seen (dR := dR) (dom := dom) hr (j - (i + 1)) (by omega)
               rw [show i + 1 + (j - (i + 1)) = j by omega] at hs

@@ -86,13 +86,16 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     | some (.fault ..) => false
     | _ => true
 
-/-- What the adversary at `ℓ` sees of a step: which thread acts, every step of the hardware, which question
+/-- What the adversary at `ℓ` sees of a step: which thread acts (an instruction and a system call that is no
+    input look alike, so an adversary can let a thread on whatever its next step is), every step of the
+    hardware, which question
     an input asks, the answers to questions whose declared label is within `ℓ` and that are neither random nor
     private (as A and B hide them), and the results of calls that are no input; never an address of code, any
     other answer, or the bytes of a store or of the memory. -/
 def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.exec k _) => some (.exec k 0)
   | some (.call k n args r _) =>
+    if (img.io.input n args).isNone then some (.exec k 0) else
     some (.call k 0 ((img.io.input n args).toList) (if (match img.io.input n args with
       | some q => decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) && img.decl.random q == [] &&
           (img.decl.privacy q).isNone

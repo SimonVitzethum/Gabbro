@@ -268,9 +268,11 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
   · intro i c key nonce purpose algo d hev
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCrypto i c key nonce purpose algo d hev
     have hC9 : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, _, rfl⟩
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
     · exact ⟨9, 1, 0, 0, hC9⟩
     · rfl
+    · intro _ j c' key' nonce' purpose' algo' d' hne hej _
+      exact hne (uniqCrypto j c' key' nonce' purpose' algo' d' hej).1
     · intro nl v hn
       cases hn
   · intro i c key dest hev

@@ -10,7 +10,9 @@ public import Core.Trusted.Platform.S.Contract
   its offset. Every statement about S is a statement about the code these rules produce from a program, with
   the declarations and the host contract the trusted base reads from the program text, never about an image
   given otherwise, under every operating system that keeps that contract. The forms and their templates are
-  the rules of M0.
+  the rules of M0. The split into forms is M0's choice and may be coarse (a whole program can be one form),
+  so it constrains nothing by itself: the image is tied to the program by `SRealises` (the exchanges and the
+  marked operations of every run) and by the legs over S, never by the shape of the forms.
 -/
 
 @[expose] public section
@@ -27,8 +29,8 @@ def SInstr.reloc (off : Nat) : SInstr → SInstr
 structure Rules where
   /-- The forms of a program text, in order: pieces of the text, which together make it up (`Rules.Splits`). -/
   forms : String → List String
-  /-- The template of a form: its instructions with their marks, jump targets counted from its start. A form
-      is translated by its own text alone, the same in every program. -/
+  /-- The template of a form: its instructions with their marks, jump targets counted from its start, a
+      function of the form's text. -/
   template : String → List (SInstr × Option SOp)
 
 /-- The forms of the rules make up the program text `p`, one after the other: every piece of code comes from a
@@ -77,7 +79,8 @@ def Rules.image (R : Rules) (p : String) (d : SDecl) (io : SysIO) : SImage where
     sites faithfully and masks its declared faults. -/
 def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
   ∀ os, OsOk c os →
-    (∀ tr s, SRun img os hw SState.start tr s → FreshMaps img.io img.decl.durable tr → Guarantees tr img ∧ Guarantees2 tr img) ∧
+    (∀ tr s, SRun img os hw SState.start tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →
+      Guarantees tr img ∧ Guarantees2 tr img) ∧
     (∀ ℓ, Secure img os hw ℓ false ∧ Secure img os hw ℓ true ∧ ProbSecure img os hw ℓ) ∧
     ProbGuaranteesS img os hw ∧ Deterministic img os hw ∧ SeqConsistent img os hw ∧ Portable img os hw ∧
     Progresses img os hw ∧ SharesKept img os hw ∧ RefinesIdealS img os hw ∧ EffectsFaithful img os hw ∧

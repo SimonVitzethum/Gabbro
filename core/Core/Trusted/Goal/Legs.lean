@@ -75,17 +75,20 @@ public import Core.Trusted.Axiomatic.FlowB
   over S that a program can break, and each of the other legs, is broken by some refused program; every kind
   of step and event occurs in a run of an accepted program; and the premise bundles of the conditional legs
   hold for accepted programs. The assumptions are the selected rows of the hardware catalogue (for S also
-  that every instruction takes the same time and that no transient execution leaks; a device the text
-  declares acts as the program of its kind in the catalogue, `Platform.Devices`, which is part of its row),
+  that every instruction other than a memory access, a conditional jump and a division takes time independent
+  of its data, while S observes the lines, directions and operands of those, transient runs included; a device
+  the text declares acts as the program of its kind in the catalogue, `Platform.Devices`, which is part of its
+  row, and on S is part of the host, writing only regions given to it),
   the selected host contract of the operating system (which also carries the links between linked programs
   authentically, and maps memory to outside parties only outside the durable region of the program: the
   host gives a device or itself no window onto the program's persistent memory), and the fairness of hardware
   and host in the progress legs; the outside is otherwise free in both machines. The legs
   treat the hardware's release functions as functions and nothing more: a declared release sends their value,
   and the one cryptographic assumption is that a keyed hash the hardware computes (`Hw.mac`, the same on A, B
-  and S) reveals nothing of its data to the outside, whose keys the hardware generates and holds in its key
-  store (`Hw.keyOf`) out of reach of every program, access and system call. An unkeyed hash releases nothing
-  (a dictionary would invert it).
+  and S, where it is a row of the target table: the processor's key store or the host's key service) reveals nothing of its data to the outside, whose keys the hardware generates and holds in its key
+  store (`Hw.keyOf`) out of reach of every program, access and system call, and each of which hashes one data
+  only (`CryptoHygiene`: an operation without a nonce is the one use of its key, so no released result is
+  compared against another). An unkeyed hash releases nothing (a dictionary would invert it).
 -/
 @[expose] public section
 
@@ -225,12 +228,17 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
     session := d.session, ctDuration := d.constDuration, recover := fun b => d.recover (fun l => S.read64 b (8 * l)),
     deterministic := d.deterministic, faults := d.faults, random := d.random, ends := d.ends,
     terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
-    qlabel := labelOfText p, durable := durableOfText p, switches := d.switches }
+    qlabel := labelOfText p, durable := durableOfText p, switches := d.switches,
+    device := fun c => (devicesOfText p).any fun dv => dv.2.1 == c }
 
-/-- The host contract program `p` selects; a program that names no contract of the catalogue is refused
-    (`GabbroGoal`), so the default never applies to an accepted program. -/
+/-- The host contract program `p` selects, with the durable region the text declares as the memory the host
+    backs persistently (every other byte is lost at a crash); a program that names no contract of the catalogue
+    is refused (`GabbroGoal`), so the default never applies to an accepted program. -/
 def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
-  (S.osCatalogue (osOfText p)).getD S.genericContract
+  { (S.osCatalogue (osOfText p)).getD S.genericContract with
+    persistent := fun x => match durableOfText p with
+      | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
+      | none => false }
 
 /-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
     classification of system calls of its host contract. -/
@@ -247,22 +255,29 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by
     context, what some run of A of the program does, and each context of the program realises the same
     operations of the language, in order (so the marks of the code are the operations of the program, none left out and none
-    made up); every run of A whose outside answers only questions asked is done so by a run on S under such
+    made up); a declared device is part of the host on S: no thread of the image runs it, and the program's
+    exchanges with it are compared, never its own; every run of A whose outside answers only questions asked is done so by a run on S under such
     an operating system, on every hardware of S with the same hash, keyed hash and kinds of crash and fault
     (with a key store matching A's keys); and when the code of A
     has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw S.SState.start tr s →
-    S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr →
+    S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr → S.OutsideKeeps tr (M.simage p) →
+    (∀ (i : Nat) st k rip t c, tr[i]? = some (st, S.SEv.exec k rip) → st.threads k = some t →
+      (M.simage p).decl.ctxOf t.entry = some c → (M.sdeclOf p).device c = false) ∧
     ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-      S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es) ∧
-      ∀ c, (M.decl p).outside c = false → sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
+      S.exchangesAll (M.simage p) tr =
+        (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
+      ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
+        sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
   (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
     ∀ hw : S.SHw, hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     ∃ keyOf os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os { hw with keyOf := keyOf } S.SState.start tr s ∧
-      S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧
-      S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es) ∧
-      ∀ c, (M.decl p).outside c = false → sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
+      S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) ∧
+      S.exchangesAll (M.simage p) tr =
+        (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
+      ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
+        sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
   (Code.ScOnly (M.code p) → ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw →
     S.SRun (M.simage p) os hw S.SState.start tr s → ∀ (i : Nat) (st : S.SState) k rip o r,
       tr[i]? = some (st, S.SEv.exec k rip) →

@@ -53,14 +53,12 @@ inductive Waiting (code : Code) (u : CSys) : Ctx → Prop where
   | join {c : Ctx} {r : Reg} : code.instr (u.ctl c).pc = some (.join r) → u.ref.ended ((u.ctl c).reg r) = false →
       Waiting code u ((u.ctl c).reg r) → Waiting code u c
 
-/-- A step that completes a synchronisation or reaches the outside: a lock is taken, a context is joined,
-    started or ends, a message is sent, a question is asked, a handle is passed on. Memory accesses, atomic
-    or not, are not among them, so spinning on a flag is not progress. Taking a lock is progress even in a loop
-    that only takes and releases locks: whether such a loop does useful work is the program's logic, as is
-    termination beyond the declared bounds. -/
+/-- A step that completes a synchronisation with another context or reaches the outside: a context is joined,
+    started or ends, a message is sent, a question is asked, a handle is passed on. Memory accesses, atomic or
+    not, and locks taken and released are not among them, so spinning on a flag is no progress, with or
+    without a lock taken and released in the loop (which the elaboration could add); a context waiting for a
+    lock held by one that waits for the outside waits itself (`Waiting`). -/
 def Step.synchronizes : Step → Bool
-  | .lockAcquire .. => true
-  | .lockWait .. => true
   | .join .. => true
   | .spawn .. => true
   | .endCtx .. => true

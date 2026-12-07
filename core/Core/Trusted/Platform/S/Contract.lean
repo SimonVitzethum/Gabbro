@@ -25,6 +25,8 @@ structure OsContract where
   io : SysIO
   spawnCall : Nat
   exitCall : Nat
+  /-- The addresses the operating system backs with persistent memory. -/
+  persistent : Nat → Bool := fun _ => false
 
 /-- The memory `v` and `v'` agree wherever the call `n` with `args` reads under the contract `c`. -/
 def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop :=
@@ -50,6 +52,8 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   exits : ∀ n, os.exits n = true ↔ n = c.exitCall
   /-- A fixed mapping maps at the address the program passes. -/
   mapsFixed : ∀ n args view r ps, c.io.fixed n = true → os.answer n args view r ps → r = args.getD 0 0
+  /-- The operating system backs exactly the addresses the contract names with persistent memory. -/
+  persists : ∀ x, os.persistent x = c.persistent x
 
 /-- The range `[a, a + len)` is the durable region `dur` declares (in words of eight bytes). -/
 def IsDurable (dur : Option (Nat × Nat)) (a len : Nat) : Prop := ∃ b n, dur = some (b, n) ∧ a = 8 * b ∧ len = 8 * n
