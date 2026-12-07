@@ -119,7 +119,10 @@ inductive Instr where
   | flushTiming
   /-- Force the context named by register `r` out (a guest exit a preemption timer or an external interrupt
       forces on a virtual CPU): it ends at once, between two of its instructions, and the handles it held pass to
-      this context. Only the context that spawned it in this start may do so (`confinementAt`). -/
+      this context. Only the context that spawned it in this start may do so (`confinementAt`), and never a
+      context of a declared device. The exit lands between two instructions of this language: an instruction
+      that covers several words (an erasure, an allocation that zeroes, a keyed hash) is never left half done,
+      which the generated exit path guarantees by completing or rolling back the instruction in flight. -/
   | preempt (r : Reg)
 
 /-- Code: an instruction at each address, and the entry address of every context. -/
@@ -128,11 +131,14 @@ structure Code where
   entry : Ctx → Nat
 
 /-- An instruction the hardware may execute transiently: not an allocation, whose fresh address only the
-    runtime chooses, and not a fence when the hardware has a speculation barrier with every fence
-    (`barrier`); without one, speculation runs past a fence. -/
+    runtime chooses, not a keyed hash, before which the target table puts a speculation barrier (else a
+    transient run would compute the keyed hash of any word and show it, an oracle under the key), and not a
+    fence when the hardware has a speculation barrier with every fence (`barrier`); without one, speculation
+    runs past a fence. -/
 def Instr.transient (barrier : Bool) : Instr → Bool
   | .fence .. => !barrier
   | .alloc .. => false
+  | .mac .. => false
   | _ => true
 
 end Gabbro.Core.Ref

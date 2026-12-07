@@ -292,7 +292,9 @@ def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, 
 /-- What a step of S shows: thread `k` executed the instruction at `rip`, a buffered store of thread `k`
     reached memory, thread `k` made a system call with its number, arguments, result and stores, thread `k`
     flushed the line of an address, a cache line was written back to durable memory by itself, the machine
-    crashed, a fault set a byte, or a fault of the processor set a register of a thread. -/
+    crashed, a fault set a byte, a fault of the processor set a register of a thread, a transient run, a party
+    outside the program wrote a byte, or a party outside the program read a byte (a device reading by DMA, the
+    host reading a mapped page). -/
 inductive SEv where
   | exec (k rip : Nat)
   | drain (k : Nat) (p : Pending)
@@ -304,6 +306,7 @@ inductive SEv where
   | glitch (k : Nat) (r : GReg) (v : Nat)
   | spec (k : Nat) (preds : List Nat) (obs : List (Nat × Nat × Nat))
   | outside (party a v : Nat)
+  | outsideRead (party a : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=
@@ -372,17 +375,22 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
     word the core still holds (`samp`: a value memory held before an update, unless a barrier fence of its
     writer came since, or a store in any thread's buffer), `mfence` does not stop it, `lfence` only where
     the hardware makes it a barrier, a locked instruction, `clflush` and a faulting division do not stop it, and it
-    ends at any point, before a system call, or at an instruction that cannot run. A run uses the keys of the
-    start it is in (`start`). -/
+    ends at any point, before a system call, at a keyed hash (the target table puts a speculation barrier before
+    `mac`), or at an instruction that cannot run. A run uses the keys of the start it is in (`start`). -/
 inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Nat → Prop) (start : Nat) :
     Thread → Bytes → List Nat → List (Nat × Nat × Nat) → Prop where
   | stop (t : Thread) (m : Bytes) : Transient code hw samp start t m [] []
   | exec {t t' : Thread} {m m' : Bytes} {i : SInstr} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some i → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → Exec hw start m t i t' m' →
+      code t.rip = some i → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → (∀ d k a, i ≠ .mac d k a) →
+      Exec hw start m t i t' m' →
       Transient code hw samp start t' m' ps rest → Transient code hw samp start t m ps (i.micro t m ++ rest)
   | redirect {t : Thread} {m : Bytes} {target : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
       hw.specFollowsCode = false →
       Transient code hw samp start { t with rip := target } m ps rest → Transient code hw samp start t m (target :: ps) rest
+  /-- Straight-line speculation: past a jump the run may go straight on, whatever the hardware's rows. -/
+  | sls {t : Thread} {m : Bytes} {k : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
+      code t.rip = some (.jmp k) → Transient code hw samp start t.next m ps rest →
+      Transient code hw samp start t m ((t.rip + 1) :: ps) rest
   | branch {t : Thread} {m : Bytes} {cc : Cond} {k target : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.jcc cc k) → (target = k ∨ target = t.rip + 1) →
       Transient code hw samp start { t with rip := target } m ps rest → Transient code hw samp start t m (target :: ps) rest

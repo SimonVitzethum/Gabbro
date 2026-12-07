@@ -241,8 +241,9 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   | @redirect fw n l w w' pc' hfc _ ih =>
     intro t hrel
     refine TransientB.redirect pc' (fun h => ?_) (ih _ (hrel.jump pc'))
-    obtain ⟨r, tg, hins, htg⟩ := hfc h
-    exact ⟨r, tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
+    rcases hfc h with ⟨r, tg, hins, htg⟩ | ⟨tg, hins, htg⟩
+    · exact Or.inl ⟨r, tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
+    · exact Or.inr ⟨tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
   | @forward fw n l w w' r k off order ty width v lb a' hins hfw haddr _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins

@@ -201,14 +201,23 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
 def observe (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
   (observations img ℓ tr).filter fun o => !(hw.doit && match o with | .aluOp .. | .valOp .. => true | _ => false)
 
+/-- The answers the host gives to calls that bring no input, in order: what the host chooses (an address it maps,
+    a count it returns, what it stores), which a run that stands for another must not choose anew. -/
+def hostAnswers (tr : STrace) : List (Nat × List Pending) :=
+  tr.filterMap fun p => match p.2 with
+    | .call _ n args r ps => if (img.io.input n args).isNone then some (r, ps) else none
+    | _ => none
+
 /-- Noninterference on S at `ℓ`: every run has a run with the same answers within `ℓ`, every other answer
     zero (with the bytes stored with it), the same writes of parties within `ℓ`, crashes, faults and glitches (at the same steps with time),
     every other party's write zero (as A's and B's inputs and `SecretsZero`), and the same observations; with `timed`, also at the same times and under the same schedule (the
     same thread takes each step), so no other thread pads the time a secret path took, and the same touched
     addresses, jump directions and operands the hardware's time depends on; without, those are left out. So what the observer
-    sees of a run it sees of a run without secrets. -/
+    sees of a run it sees of a run without secrets. The host answers every call that brings no input as it did
+    (`hostAnswers`), so its free choices cannot absorb a secret. -/
 def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
-  ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ (∀ p ∈ inputs img false ℓ tr', p.2.1 = 0 ∧
+  ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ hostAnswers img tr' = hostAnswers img tr ∧
+    (∀ p ∈ inputs img false ℓ tr', p.2.1 = 0 ∧
     ∀ w ∈ p.2.2, ∀ b ∈ w.bytes, b = 0) ∧
     inputs img true ℓ tr' = inputs img true ℓ tr ∧ (∀ p ∈ envIn img false ℓ tr', p.2.written = 0) ∧
     (if timed then envIn img true ℓ tr' = envIn img true ℓ tr

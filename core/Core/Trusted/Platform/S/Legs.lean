@@ -61,10 +61,13 @@ def WindowOpen (party a i : Nat) (w : Bool) : Prop :=
 
 /-- The writes of the outside on S are those the host contract allows: a party (an outside party or a device the
     text declares, which is part of the host on S, never a thread of the image) writes only through a window the
-    program opened to it with the right to write and has not closed. -/
+    program opened to it with the right to write and has not closed, and reads only through a window the program
+    opened to it and has not closed. -/
 def OutsideKeeps : Prop :=
-  ∀ i s party a v, tr[i]? = some (s, SEv.outside party a v) →
-    (img.decl.outside party = true ∨ img.decl.device party = true) ∧ WindowOpen tr img party a i true
+  (∀ i s party a v, tr[i]? = some (s, SEv.outside party a v) →
+    (img.decl.outside party = true ∨ img.decl.device party = true) ∧ WindowOpen tr img party a i true) ∧
+  ∀ i s party a, tr[i]? = some (s, SEv.outsideRead party a) →
+    (img.decl.outside party = true ∨ img.decl.device party = true) ∧ WindowOpen tr img party a i false
 
 /-- The step at `g` gives thread `k` the region at `base`, with the right to write it when `w`: its allocation by
     `k` (which may write), a give to the context of `k` (with the right the give passes), or a protect of it by a

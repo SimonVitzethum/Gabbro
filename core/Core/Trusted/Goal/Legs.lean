@@ -89,7 +89,9 @@ public import Core.Trusted.Axiomatic.FlowB
   and S, where it is a row of the target table: the processor's key store or the host's key service) reveals nothing of its data to the outside, whose keys the hardware generates and holds in its key
   store (`Hw.keyOf`) out of reach of every program, access and system call, and each of which hashes one data
   only (`CryptoHygiene`: an operation without a nonce is the one use of its key, so no released result is
-  compared against another). An unkeyed hash releases nothing (a dictionary would invert it).
+  compared against another). An unkeyed hash releases nothing (a dictionary would invert it); that no one
+  finds a second word with the hash of a given one (`Hw.hash`, second-preimage resistance) is assumed as well:
+  a unit that installs only what hashes to a fused digest (the microcode unit) relies on it.
 -/
 @[expose] public section
 
