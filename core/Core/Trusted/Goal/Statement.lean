@@ -118,6 +118,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside
       (sitesOf p) (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ FlowsKept (M.step p h) (M.code p) (M.init p)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
   (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsA p h) k pt) ∧
   (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsB p h) k pt) ∧
   (∃ p h h', ¬ M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧
@@ -180,7 +184,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
     EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p)
       (fun c => (devicesOfText p).any fun dv => dv.2.1 == c) ∧
     EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside (sitesOf p)
-      (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c)) ∧
+      (M.siteOf p) (fun c => (devicesOfText p).any fun dv => dv.2.1 == c) ∧
+    FlowsKept (M.step p h) (M.code p) (M.init p) ∧ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside ∧
+    AnswersCurrent (M.step p h) (M.code p) (M.init p) ∧ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsA p h) k pt ∧ FaultsMasked (M.execsB p h) k pt) ∧
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧

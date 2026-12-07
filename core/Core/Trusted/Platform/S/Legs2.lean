@@ -169,6 +169,18 @@ def OncePerStart : Prop :=
     tr.ctx img (j + 1) t' = some c → CrashBetween tr i j) ∧
   ∀ i t, tr.starts i t → tr.ctx img (i + 1) t ≠ img.decl.ctxOf 0
 
+/-- Current answers on S, as in A and B: every input an output, a give or a store of a thread depends on, through
+    data or control, is the thread's last input to its question. -/
+def AnswersCurrent : Prop :=
+  ∀ i k, tr.thread i = some k →
+    ∀ q j, (q, j) ∈ (match tr[i]? with
+      | some (_, SEv.call _ n args _ _) => if (img.io.output n args).isSome then (tr.taint img i).argsAns k else []
+      | some (_, SEv.exec _ rip) => match img.code rip, img.ann rip with
+        | some (.store o r), _ => (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
+        | _, some (.give _ b _ _) => (tr.taint img i).ans k b ++ (tr.taint img i).pcAns k
+        | _, _ => []
+      | _ => []) → (tr.taint img i).taken k q = some j
+
 /-- The further guarantees of a run of a compiled program on S. -/
 structure Guarantees2 : Prop where
   current : Current tr img
@@ -183,6 +195,7 @@ structure Guarantees2 : Prop where
   oncePerStart : OncePerStart tr img
   switchesDeclared : SwitchesDeclared tr img
   storesWithinLabel : StoresWithinLabel tr img
+  answersCurrent : AnswersCurrent tr img
 
 end
 
