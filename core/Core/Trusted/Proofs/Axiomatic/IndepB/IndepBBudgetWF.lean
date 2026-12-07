@@ -158,7 +158,7 @@ theorem xBudget_rest :
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c a b dur _ hi
+  · intro i c a b dur _ _ _ hi
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -172,7 +172,7 @@ theorem xBudget_rest :
       have hcases := xBudget_cases n _ heq
       rcases hcases with ⟨_, heq2⟩
       simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
-    · intro i c key nonce purpose algo d hi
+    · intro i c key nonce purpose algo d nf hi
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
@@ -305,7 +305,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · intro _ _ i c m _ _ hi
     rw [xWfBad_event] at hi
     cases hi
-  · intro i c a b dur _ hi
+  · intro i c a b dur _ _ _ hi
     rw [xWfBad_event] at hi
     cases hi
   · intro i c m ch r a hi
@@ -316,7 +316,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
       obtain ⟨c, dur, _, heq⟩ := hc
       rw [xWfBad_event] at heq
       cases heq
-    · intro i c key nonce purpose algo d hi
+    · intro i c key nonce purpose algo d nf hi
       rw [xWfBad_event] at hi
       cases hi
     · intro i c key dest hi

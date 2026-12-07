@@ -140,8 +140,8 @@ theorem key_once {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : C
     exact apply_keysOnce_mono _ _ (ih (by omega))
 
 theorem run_crypto_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Handle}
-    {nonce : Option (Nat × Nat)} {p : Nat} {algo : Option Nat} {d : Nat}
-    (he : (readX dom dR run).event k = some (.crypto c key nonce p algo d)) :
+    {nonce : Option (Nat × Nat)} {p : Nat} {algo : Option Nat} {d : Nat} {nf : Option Nat}
+    (he : (readX dom dR run).event k = some (.crypto c key nonce p algo d nf)) :
     ∃ key' nonce' algo', run[k]? = some (.crypto c key' nonce' p algo' d) ∧ toHandle key' = key ∧
       nonce = nonce'.map (fun n => (n, ((State.empty dom dR).after (run.take k)).word n)) ∧
       algo = algo'.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c) := by
@@ -152,7 +152,7 @@ theorem run_crypto_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {ke
   intro hs
   cases st with
   | crypto c' key' nonce' p' algo' d' =>
-    injection hs with h1 h2 h3 h4 h5 h6
+    injection hs with h1 h2 h3 h4 h5 h6 h7
     subst h1 h4 h6
     exact ⟨key', nonce', algo', rfl, h2.symm, h3, h5⟩
   | _ => cases hs
@@ -194,7 +194,7 @@ theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 /-- The reading of a run of A keeps cryptographic hygiene. -/
 theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     CryptoHygiene (readX dom dR run) := by
-  refine ⟨fun i h e a d he n size owner label purpose hcr => ?_, fun i c key nonce purpose algo d he => ?_,
+  refine ⟨fun i h e a d he n size owner label purpose hcr => ?_, fun i c key nonce purpose algo d nf he => ?_,
     fun i c key dest he => ?_⟩
   · -- no access touches a key cell
     obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -223,7 +223,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     refine ⟨?_, by rw [ha, halgo]; rfl, ?_, fun nl v hnv => ?_⟩
     · rw [← hkey, ← hpurp]
       exact key_created hR hr rfl hcell hkind
-    · intro hnone j c' key'' nonce'' purpose' algo'' d' hne hej
+    · intro hnone j c' key'' nonce'' purpose' algo'' d' nf'' hne hej
       rcases Classical.em (key''.base = key.base) with hkb | hkb
       · rcases Classical.em (key''.gen = key.gen) with hkg | hkg
         · exfalso
@@ -293,7 +293,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             · exact stepHb_read hR hkf
             · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
                 ⟨_, _, _, _, _, _, via, hr, hend, hb'.trans hncl, hgt, hkf⟩)))))))).elim
-        refine ⟨?_, hHolds, fun j c' key'' nonce'' purpose' algo'' d' hne hej hkb hkg nl' hn'' => ?_⟩
+        refine ⟨?_, hHolds, fun j c' key'' nonce'' purpose' algo'' d' nf'' hne hej hkb hkg nl' hn'' => ?_⟩
         · obtain ⟨n', c'', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
           rw [hnk] at he'
           exact ⟨n', ncell.size, ncell.owner, ncell.label, ncell.purpose, nl0, ncell.gen, ⟨c'', du', ncell.layout, he'⟩,

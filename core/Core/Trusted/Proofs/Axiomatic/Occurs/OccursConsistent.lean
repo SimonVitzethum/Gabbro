@@ -104,9 +104,9 @@ theorem occursTemporal : Temporal occursX := by
     | join _ _ => cases huses
     | switchDomain _ _ => cases huses
     | clockRead _ _ => cases huses
-    | crypto cc kk nn pp aa dd =>
+    | crypto cc kk nn pp aa dd ff =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCrypto i cc kk nn pp aa dd hev
+      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCrypto i cc kk nn pp aa dd ff hev
       subst h1
       subst h2
       exact ⟨holdsHkeyCrypto, liveHkeyAt16⟩
@@ -119,9 +119,9 @@ theorem occursTemporal : Temporal occursX := by
     | lockAcquire _ _ _ => cases huses
     | lockRelease _ _ => cases huses
     | ask _ _ => cases huses
-    | ctEq cc aa bb dd =>
+    | ctEq cc aa bb dd fa fb =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd hev
+      obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
       subst h1
       rcases h2 with rfl | rfl <;> exact ⟨holdsH0ctEq, liveH0at34⟩
     | protect cpr hpr rpr =>
@@ -232,9 +232,9 @@ theorem occursAskProvenance : AskProvenance occursX := by
   cases h
 
 theorem occursConstTime : ConstTime occursX (some 0) := by
-  intro i c a b dur n hev hn
+  intro i c a b dur fa fb n hev hn
   cases hn
-  obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur hev
+  obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur fa fb hev
   rfl
 
 theorem occursNoDownFlow : NoDownFlow occursX := by
@@ -270,14 +270,14 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
       cases hbb
     · obtain ⟨_, hbb, _, _⟩ := h'
       cases hbb
-  · intro i c key nonce purpose algo d hev
-    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCrypto i c key nonce purpose algo d hev
+  · intro i c key nonce purpose algo d nf hev
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCrypto i c key nonce purpose algo d nf hev
     have hC9 : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, _, rfl⟩
     refine ⟨?_, ?_, ?_, ?_⟩
     · exact ⟨9, 1, 0, 0, hC9⟩
     · rfl
-    · intro _ j c' key' nonce' purpose' algo' d' hne hej
-      exact Or.inl fun _ => hne (uniqCrypto j c' key' nonce' purpose' algo' d' hej).1
+    · intro _ j c' key' nonce' purpose' algo' d' nf' hne hej
+      exact Or.inl fun _ => hne (uniqCrypto j c' key' nonce' purpose' algo' d' nf' hej).1
     · intro nl v hn
       cases hn
   · intro i c key dest hev

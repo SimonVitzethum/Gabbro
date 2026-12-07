@@ -63,7 +63,7 @@ def occursEvs : List Ev :=
     .erase 0 occursHe,
     .grant 0 0 occursH1 none,
     .wrap 0 occursHkey 100,
-    .crypto 0 occursHkey none 5 none 0,
+    .crypto 0 occursHkey none 5 none 0 none,
     .fence 0 .na,
     .protect 0 occursHp 0,
     .quarantine 0 occursHq,
@@ -81,7 +81,7 @@ def occursEvs : List Ev :=
     .clockRead 0 0,
     .lockAcquire 0 0 5,
     .lockRelease 0 0,
-    .ctEq 0 occursH0 occursH0 0,
+    .ctEq 0 occursH0 occursH0 0 none none,
     .fence 0 .na,
     .fence 0 .na,
     .clause 0 true,
@@ -158,12 +158,12 @@ theorem uniqWrap : ∀ i c key dest, occursEvs[i]? = some (.wrap c key dest) →
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
-theorem uniqCrypto : ∀ i c key nonce purpose algo d,
-    occursEvs[i]? = some (.crypto c key nonce purpose algo d) →
-    i = 16 ∧ c = 0 ∧ key = occursHkey ∧ nonce = none ∧ purpose = 5 ∧ algo = none ∧ d = 0 := by
-  intro i c key nonce purpose algo d h
+theorem uniqCrypto : ∀ i c key nonce purpose algo d nf,
+    occursEvs[i]? = some (.crypto c key nonce purpose algo d nf) →
+    i = 16 ∧ c = 0 ∧ key = occursHkey ∧ nonce = none ∧ purpose = 5 ∧ algo = none ∧ d = 0 ∧ nf = none := by
+  intro i c key nonce purpose algo d nf h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem uniqProtect : ∀ i c h r, occursEvs[i]? = some (.protect c h r) →
     i = 18 ∧ c = 0 ∧ h = occursHp ∧ r = 0 := by
@@ -242,11 +242,11 @@ theorem uniqLockRelease : ∀ i c l, occursEvs[i]? = some (.lockRelease c l) →
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem uniqCtEq : ∀ i c a b dur, occursEvs[i]? = some (.ctEq c a b dur) →
-    i = 34 ∧ c = 0 ∧ a = occursH0 ∧ b = occursH0 ∧ dur = 0 := by
-  intro i c a b dur h
+theorem uniqCtEq : ∀ i c a b dur fa fb, occursEvs[i]? = some (.ctEq c a b dur fa fb) →
+    i = 34 ∧ c = 0 ∧ a = occursH0 ∧ b = occursH0 ∧ dur = 0 ∧ fa = none ∧ fb = none := by
+  intro i c a b dur fa fb h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem uniqCrash : ∀ i, occursEvs[i]? = some .crash → i = 0 := by
   intro i h

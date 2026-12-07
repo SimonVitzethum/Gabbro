@@ -25,7 +25,7 @@ theorem occursAtGrant : occursX.event 14 = some (.grant 0 0 occursH1 none) := rf
 
 theorem occursAtWrap : occursX.event 15 = some (.wrap 0 occursHkey 100) := rfl
 
-theorem occursAtCrypto : occursX.event 16 = some (.crypto 0 occursHkey none 5 none 0) := rfl
+theorem occursAtCrypto : occursX.event 16 = some (.crypto 0 occursHkey none 5 none 0 none) := rfl
 
 theorem occursAtProtect : occursX.event 18 = some (.protect 0 occursHp 0) := rfl
 
@@ -57,7 +57,7 @@ theorem occursAtLockAcquire : occursX.event 32 = some (.lockAcquire 0 0 5) := rf
 
 theorem occursAtLockRelease : occursX.event 33 = some (.lockRelease 0 0) := rfl
 
-theorem occursAtCtEq : occursX.event 34 = some (.ctEq 0 occursH0 occursH0 0) := rfl
+theorem occursAtCtEq : occursX.event 34 = some (.ctEq 0 occursH0 occursH0 0 none none) := rfl
 theorem occursAtCrash : occursX.event 0 = some .crash := rfl
 theorem occursAtPersist : occursX.event 12 = some (.persist 0 occursH0) := rfl
 theorem occursAtMark : occursX.event 39 = some (.mark 0 9) := rfl
@@ -98,12 +98,12 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | join _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 28, _, occursAtJoin, rfl⟩
   | switchDomain _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 30, _, occursAtSwitchDomain, rfl⟩
   | clockRead _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 31, _, occursAtClockRead, rfl⟩
-  | crypto _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 16, _, occursAtCrypto, rfl⟩
+  | crypto _ _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 16, _, occursAtCrypto, rfl⟩
   | wrap _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 15, _, occursAtWrap, rfl⟩
   | lockAcquire _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 32, _, occursAtLockAcquire, rfl⟩
   | lockRelease _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 33, _, occursAtLockRelease, rfl⟩
   | ask _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 24, _, occursAtAsk, rfl⟩
-  | ctEq _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 34, _, occursAtCtEq, rfl⟩
+  | ctEq _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 34, _, occursAtCtEq, rfl⟩
   | crash => exact ⟨occursX, 0, _, _, _, occursConsistent, 0, _, occursAtCrash, rfl⟩
   | persist _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 12, _, occursAtPersist, rfl⟩
   | mark _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 39, _, occursAtMark, rfl⟩

@@ -215,7 +215,7 @@ theorem xSpatial_controlFlow :
   · intro _ _ i c m _ _ hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c a b dur _ hi
+  · intro i c a b dur _ _ _ hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c m ch r a hi
@@ -233,7 +233,7 @@ theorem xSpatial_rest :
       rcases hcases with ⟨rfl, heq2⟩ | ⟨_, heq2⟩
       · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
       · cases heq2
-    · intro i c key nonce purpose algo d hi
+    · intro i c key nonce purpose algo d nf hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · intro i c key dest hi

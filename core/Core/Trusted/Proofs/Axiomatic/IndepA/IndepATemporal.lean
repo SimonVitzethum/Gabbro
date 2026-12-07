@@ -121,7 +121,7 @@ theorem runTemporal_askprovenance : AskProvenance runTemporal := by
   cases heq
 
 theorem runTemporal_consttime : ConstTime runTemporal (some 0) := by
-  intro i c a b dur n hct hn
+  intro i c a b dur fa fb n hct hn
   cases hn
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hct
   cases heq
@@ -136,7 +136,7 @@ theorem runTemporal_cryptohygiene : CryptoHygiene runTemporal := by
   · intro i h e a d hacc n size owner label purpose hcr
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hacc
     cases heq
-  · intro i c key nonce purpose algo d hcr
+  · intro i c key nonce purpose algo d nf hcr
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hcr
     cases heq
   · intro i c key dest hwr

@@ -156,15 +156,16 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
     cases nonce with
     | none =>
       have hE := Emits.crypto (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c)
-        (i := τ) (t := t) key none purpose algo none ((algo.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c))
-        (authIdx_take hrel E hτ hctx₀ hhw₀ algo) True.intro
+        (i := τ) (t := t) key none purpose algo none ((algo.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) none
+        (authIdx_take hrel E hτ hctx₀ hhw₀ algo) rfl
       rw [← hrel.cap key] at hE
       exact hE
     | some nr =>
       have hE := Emits.crypto (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c)
         (i := τ) (t := t) key (some nr) purpose algo (some (l.reg nr, s.word (l.reg nr)))
-        ((algo.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) (authIdx_take hrel E hτ hctx₀ hhw₀ algo)
-        ⟨by rw [hrel.reg], seenValue_of E _⟩
+        ((algo.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c))
+        (visibleUpdate s.durRegion pre (l.reg nr)) (authIdx_take hrel E hτ hctx₀ hhw₀ algo)
+        ⟨by rw [hrel.reg], readsAt_of E _⟩
       rw [← hrel.cap key] at hE
       exact hE
   | mac r key data purpose =>
@@ -189,7 +190,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
       (hrel.setRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
         (joinLabel (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next.relabel rfl rfl rfl rfl rfl⟩
     have hE := Emits.ctEq (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
-      (t := t) r a b (s.word (l.cap a).loc) (s.word (l.cap b).loc) la lb hla hlb (by rw [← hrel.cap a]; exact seenValue_of E _) (by rw [← hrel.cap b]; exact seenValue_of E _)
+      (t := t) r a b (s.word (l.cap a).loc) (s.word (l.cap b).loc) la lb _ _ hla hlb (by rw [← hrel.cap a]; exact readsAt_of E _) (by rw [← hrel.cap b]; exact readsAt_of E _)
     simp only [← hrel.cap a, ← hrel.cap b] at hE
     exact hE
   | mark p => exact ⟨_, Emits.mark p, hnext.lab'⟩

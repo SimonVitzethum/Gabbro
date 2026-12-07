@@ -7,7 +7,8 @@ public import Core.Trusted.Proofs.AB.Runtime.Seen
   The facts at a point of an A run that the simulation of an event-producing step uses (`EmitCtx`), and the
   two value facts B demands: the value A reads is the value of the update the reading names, or zero
   (`ReadValue`), and a word A reads
-  without naming an update shows the latest surviving update or zero, as B's coherence demands (`SeenValue`).
+  besides an access shows the update the reading names, the latest surviving one, or zero, as B's coherence
+  demands (`ReadsAt`).
 -/
 
 @[expose] public section
@@ -103,18 +104,18 @@ theorem readValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
     · exact Or.inr (Or.inl ⟨hz, h0⟩)
     · exact Or.inr (Or.inr ⟨addr, hf⟩)
 
-/-- The value of a word A shows at `τ` is the value B's coherence allows there: the latest update of the word
-    that survives, or zero when none does. -/
-theorem seenValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
+/-- The value of a word A shows at `τ` is the value B's coherence allows there, read from the update the reading
+    names: the latest update of the word that survives, or zero when none does. -/
+theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
     (E : EmitCtx s c evs pre domB dR τ) (addr : Loc) :
-    SeenValue (Execution.ofList evs domB dR) τ addr (s.word addr) := by
+    ReadsAt (Execution.ofList evs domB dR) τ addr (visibleUpdate s.durRegion pre addr) (s.word addr) := by
   have hpre' : ∀ i, i < pre.length → evs[i]? = pre[i]? := fun i hi => (E.hpre i (E.hlen ▸ hi)).symm
   have hjR : (evs[pre.length]?).isSome = true := by rw [E.hlen]; exact E.here
   cases hv : visibleUpdate s.durRegion pre addr with
   | none =>
     have hword := E.vis.word addr
     rw [hv] at hword
-    refine Or.inr ⟨hword, fun u hu huτ hsure => ?_⟩
+    refine ⟨hword, fun u hu huτ hsure => ?_⟩
     rw [E.durEq, visibleUpdate_eq] at hv
     have hnone := lastWhere_none hv
     have hul : u < pre.length := by rw [E.hlen]; exact E.hb u τ huτ
@@ -140,7 +141,7 @@ theorem seenValue_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
       · exact Or.inr (Or.inl ⟨hz, h0⟩)
       · exact Or.inr (Or.inr ⟨addr, hf⟩)
-    refine Or.inl ⟨w, updates_of_in hpre' hwl hP.1, hval, fun hb => ?_,
+    refine ⟨updates_of_in hpre' hwl hP.1, hval, fun hb => ?_,
       survives_of_in hpre' E.hb E.hlen.symm hP.2 hkw, fun u hu hwu huτ hsure => ?_⟩
     · have := E.hb _ _ hb
       omega

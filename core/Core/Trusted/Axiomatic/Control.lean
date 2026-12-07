@@ -46,7 +46,7 @@ def Ev.cites : Ev → Option Nat
   | .access _ _ a _ => a
   | .send _ _ _ _ a => a
   | .grant _ _ _ a => a
-  | .crypto _ _ _ _ a _ => a
+  | .crypto _ _ _ _ a _ _ => a
   | _ => none
 
 /-- Answer provenance: the outside may send any message at any time, so an event takes as its authority only
@@ -80,7 +80,7 @@ def SpawnOnce (x : Execution) : Prop :=
 /-- Constant time: when a fixed duration `d` is declared, every comparison carries it. It carries the selected
     row `compare` into the execution; timing secrecy is the timed noninterference of the goal. -/
 def ConstTime (x : Execution) (d : Option Nat) : Prop :=
-  ∀ i c a b dur n, x.event i = some (.ctEq c a b dur) → d = some n → dur = n
+  ∀ i c a b dur fa fb n, x.event i = some (.ctEq c a b dur fa fb) → d = some n → dur = n
 
 
 /-- `img` may be the durable contents at the crash `k`: every word holds the value of an update before `k`

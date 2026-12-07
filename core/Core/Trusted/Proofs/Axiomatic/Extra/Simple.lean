@@ -125,7 +125,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
     rw [cites_of_simple (hs he)] at hcite
     cases hcite
   · show ConstTime (Execution.ofList evs dom) d
-    intro i c a b dur n hi
+    intro i c a b dur fa fb n hi
     have := hs hi
     cases this
   · show NoDownFlow (Execution.ofList evs dom)
@@ -137,7 +137,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
       change decide (m.label &&& ch = m.label) = true at this
       exact decide_eq_true_eq.mp this
   · show CryptoHygiene (Execution.ofList evs dom)
-    refine ⟨fun i hh e a du hi => ?_, fun i c key nonce purpose algo du hi => ?_, fun i c key dest hi => ?_⟩ <;>
+    refine ⟨fun i hh e a du hi => ?_, fun i c key nonce purpose algo du _ hi => ?_, fun i c key dest hi => ?_⟩ <;>
       (have := hs hi; cases this)
   · show Erasure (Execution.ofList evs dom) o
     refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;> (have := hs hi; cases this)

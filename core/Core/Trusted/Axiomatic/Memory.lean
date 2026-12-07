@@ -25,13 +25,13 @@ def Ev.Uses : Ev → Ctx → Handle → Prop
   | .erase c h, c', h' => c' = c ∧ h' = h
   | .persist c h, c', h' => c' = c ∧ h' = h
   | .revoke c h, c', h' => c' = c ∧ h' = h
-  | .ctEq c a b _, c', h' => c' = c ∧ (h' = a ∨ h' = b)
+  | .ctEq c a b _ _ _, c', h' => c' = c ∧ (h' = a ∨ h' = b)
   | _, _, _ => False
 
 /-- A word an event reads from memory besides an access: a word a comparison compares, the nonce of a
     cryptographic operation, as A's `Step.ReadsMem`. -/
 def Ev.ReadsMem : Ev → Nat → Prop
-  | .ctEq _ a b _, l => l = a.base ∨ l = b.base
+  | .ctEq _ a b _ _ _, l => l = a.base ∨ l = b.base
   | .crypto _ _ (some (n, _)) .., l => l = n
   | _, _ => False
 

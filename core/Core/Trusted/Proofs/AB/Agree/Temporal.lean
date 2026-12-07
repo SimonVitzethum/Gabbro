@@ -20,7 +20,8 @@ open Gabbro.Core.Axiomatic
 variable {dR : Option (Nat × Nat)}
 
 theorem readStep_ctEq_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {a b : Handle} {d : Nat}
-    (hr : readStep s evs r = .ctEq c a b d) : ∃ a' b', r = .ctEq c a' b' d ∧ toHandle a' = a ∧ toHandle b' = b := by
+    {fa fb : Option Nat} (hr : readStep s evs r = .ctEq c a b d fa fb) :
+    ∃ a' b', r = .ctEq c a' b' d ∧ toHandle a' = a ∧ toHandle b' = b := by
   cases r with
   | ctEq c' a' b' d' => cases hr; exact ⟨a', b', rfl, rfl, rfl⟩
   | _ => cases hr
@@ -67,7 +68,8 @@ theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
 
 /-- A comparison of the reading uses held handles of live cells. -/
 theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i : Nat} {c : Ctx} {a b h : Handle} {d : Nat} (he : (readX dom dR run).event i = some (.ctEq c a b d))
+    {i : Nat} {c : Ctx} {a b h : Handle} {d : Nat} {fa fb : Option Nat}
+    (he : (readX dom dR run).event i = some (.ctEq c a b d fa fb))
     (hh : h = a ∨ h = b) :
     (readX dom dR run).Holds c h i ∧ (readX dom dR run).LiveAt i h.base h.gen := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -123,7 +125,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
 /-- An event of the reading that uses a handle is the reading of a step of A that uses it. -/
 theorem use_of_ev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} {ev : Ev} {c : Ctx} {h : Handle} (he : (readX dom dR run).event i = some ev) (hu : ev.Uses c h)
-    (hne : ∀ c a b d, ev ≠ .ctEq c a b d) :
+    (hne : ∀ c a b d fa fb, ev ≠ .ctEq c a b d fa fb) :
     ∃ r cap, run[i]? = some r ∧ r.capUsed = some cap ∧ toHandle cap = h ∧ r.ctx = c := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have hr : run[i]? = some run[i] := List.getElem?_eq_getElem hk
@@ -160,7 +162,7 @@ theorem use_of_ev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
   | revoke c0 v =>
     obtain ⟨h1, h2⟩ := hu
     exact ⟨_, v, hr, rfl, h2.symm, h1.symm⟩
-  | ctEq c0 a b d => exact (hne _ _ _ _ rfl).elim
+  | ctEq c0 a b d => exact (hne _ _ _ _ _ _ rfl).elim
   | _ => exact hu.elim
 
 /-- A step that ends a cell uses its handle. -/
@@ -174,11 +176,12 @@ theorem end_used {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX
 theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     Gabbro.Core.Axiomatic.Temporal (readX dom dR run) := by
   refine ⟨fun i ev c h he hu => ?_, fun f g base gen hf hg => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb => ?_⟩
-  · by_cases hct : ∃ c' a b d, ev = .ctEq c' a b d
-    · obtain ⟨c', a, b, d, rfl⟩ := hct
+  · by_cases hct : ∃ c' a b d fa fb, ev = .ctEq c' a b d fa fb
+    · obtain ⟨c', a, b, d, fa, fb, rfl⟩ := hct
       obtain ⟨rfl, hh⟩ := hu
       exact ctEq_use hR he hh
-    · have hne : ∀ c' a b d, ev ≠ .ctEq c' a b d := fun c' a b d h => hct ⟨c', a, b, d, h⟩
+    · have hne : ∀ c' a b d fa fb, ev ≠ .ctEq c' a b d fa fb :=
+        fun c' a b d fa fb h => hct ⟨c', a, b, d, fa, fb, h⟩
       obtain ⟨r, cap, hr, hcu, hcap, hc⟩ := use_of_ev hR he hu hne
       subst hcap hc
       exact ⟨holds_of_use hR hr hcu, live_of_use hR hr hcu⟩

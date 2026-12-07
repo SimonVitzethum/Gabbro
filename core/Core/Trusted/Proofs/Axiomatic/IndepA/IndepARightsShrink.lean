@@ -320,7 +320,7 @@ theorem runRightsShrink_askprovenance : AskProvenance runRightsShrink := by
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRightsShrink_consttime : ConstTime runRightsShrink (some 0) := by
-  intro i c a b dur n hct hn
+  intro i c a b dur fa fb n hct hn
   cases hn
   rcases runRightsShrink_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -335,7 +335,7 @@ theorem runRightsShrink_cryptohygiene : CryptoHygiene runRightsShrink := by
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runRightsShrink_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c key nonce purpose algo d hcr
+  · intro i c key nonce purpose algo d nf hcr
     rcases runRightsShrink_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hwr

@@ -118,7 +118,7 @@ theorem runAskProvenance_not_askprovenance : ¬ AskProvenance runAskProvenance :
   rcases runAskProvenance_event q _ hq with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_consttime : ConstTime runAskProvenance (some 0) := by
-  intro i c a b dur n hct hn
+  intro i c a b dur fa fb n hct hn
   cases hn
   rcases runAskProvenance_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
@@ -133,7 +133,7 @@ theorem runAskProvenance_cryptohygiene : CryptoHygiene runAskProvenance := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runAskProvenance_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-  · intro i c key nonce purpose algo d hcr
+  · intro i c key nonce purpose algo d nf hcr
     rcases runAskProvenance_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hwr
     rcases runAskProvenance_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

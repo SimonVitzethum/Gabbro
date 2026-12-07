@@ -152,7 +152,7 @@ theorem xReq_crypto : CryptoHygiene xReq := by
     have hcases := xReq_cases n _ heq
     rcases hcases with ⟨_, heq2⟩
     cases heq2
-  · intro i c key nonce purpose algo d hi
+  · intro i c key nonce purpose algo d nf hi
     have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -195,7 +195,7 @@ theorem xReq_rest :
 
 /-- The requirement run violates constant time: its requirement does not take the declared duration. -/
 theorem xReq_const : ConstTime xReq (some 0) := by
-  intro i c a b dur n hi hn
+  intro i c a b dur fa fb n hi hn
   cases hn
   have hc := xReq_cases i _ hi
   rcases hc with ⟨_, heq⟩

@@ -78,8 +78,10 @@ inductive Ev where
   /-- A clock reading. -/
   | clockRead (c : Ctx) (observed : Nat)
   /-- A cryptographic operation with a key handle, an optional nonce (its cell and the value read from it),
-      a purpose, and the answer that chose its algorithm, if any. -/
+      a purpose, the answer that chose its algorithm, if any, and the update the nonce was read from (none: no
+      update, the word was zero). -/
   | crypto (c : Ctx) (key : Handle) (nonce : Option (Loc × Nat)) (purpose : Nat) (algoFrom : Option Nat) (dur : Nat)
+      (nonceFrom : Option Nat)
   /-- A key is wrapped into the cell at `dest`. -/
   | wrap (c : Ctx) (key : Handle) (dest : Loc)
   /-- A lock is acquired at a declared rank. -/
@@ -88,8 +90,9 @@ inductive Ev where
   | lockRelease (c : Ctx) (l : Nat)
   /-- A question is registered with the outside. -/
   | ask (c : Ctx) (qid : Nat)
-    /-- A comparison of two cells at a fixed, value-independent duration. -/
-  | ctEq (c : Ctx) (a b : Handle) (dur : Nat)
+  /-- A comparison of two cells at a fixed, value-independent duration, with the updates its two words were
+      read from (none: no update, the word was zero). -/
+  | ctEq (c : Ctx) (a b : Handle) (dur : Nat) (aFrom bFrom : Option Nat)
   /-- The rights of a handle shrink to `rights`. -/
   | protect (c : Ctx) (h : Handle) (rights : Nat)
   /-- A memory fence. -/
