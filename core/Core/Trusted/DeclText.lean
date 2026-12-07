@@ -32,8 +32,8 @@ public import Core.Trusted.Platform.Devices
     declare specbarrier            the program selects the row for a speculation barrier with every fence
     declare specconfined           the program selects the row confining transient accesses to usable cells
     declare release C CH           context C may release on channel CH the result of a release function
-                                   (a hash, a comparison in constant time); only that value, hiding as
-                                   much as the hash is hard, may depend on secrets, not when or whether it is sent
+                                   (a keyed hash `mac`, a comparison in constant time); only that value,
+                                   hiding as much as the keyed hash is hard, may depend on secrets
     declare level D N              domain D has level N (its contexts observe at level N)
     declare deterministic          the same answers give the same messages
     declare random Q W0 W1 ...     answers to question Q are drawn: payload d with weight Wd

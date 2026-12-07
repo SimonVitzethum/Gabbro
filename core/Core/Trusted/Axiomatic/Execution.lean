@@ -121,7 +121,7 @@ def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
   (∃ size owner label kind purpose dur ly, x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly) ∧
       h.write = true ∧ h.rights = 0) ∨
   (∃ d a, x.event s = some (.grant d c h a)) ∨ (∃ d, x.event s = some (.share d c h)) ∨
-  (∃ h0, x.event s = some (.protect c h0 h.rights) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h0.write = h.write)
+  (∃ h0, x.event s = some (.protect c h0 h.rights) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h.write = false)
 
 /-- The context `c` holds the handle `h` at event `i`: some earlier event gave it, and no event between
     took it away. -/

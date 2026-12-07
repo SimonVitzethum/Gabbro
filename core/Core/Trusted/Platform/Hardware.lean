@@ -79,6 +79,10 @@ structure Hw where
       a handle it holds (hardware that bounds speculative accesses by the handle). Without it a transient
       access reads any word. -/
   specConfined : Bool
+  /-- The keyed hash the hardware computes (`mac` instruction) of a key word and a data word. No row
+      constrains it: that its value reveals nothing of the data to one who lacks the key is the cryptographic
+      hardness the goal assumes of it. -/
+  mac : Nat → Nat → Nat := fun _ _ => 0
 
 /-- A row of the catalogue: a named property of hardware choices. -/
 structure Row where

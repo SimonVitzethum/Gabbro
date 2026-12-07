@@ -100,7 +100,8 @@ inductive Step where
   | ask (c : Ctx) (qid : Nat)
     /-- Compare two cell values at a fixed, value-independent duration. -/
   | ctEq (c : Ctx) (a b : Cap) (dur : Nat)
-  /-- Shrink the rights of the handle `via`. -/
+  /-- Shrink the rights of the handle `via` and make it read-only: a handle to pass on that its receiver (a
+      device, another context) can read and not write. -/
   | protect (c : Ctx) (via : Cap) (rights : Nat)
   /-- A memory-ordering fence; an event without a location. -/
   | fence (c : Ctx) (order : Order)
@@ -331,7 +332,8 @@ def Step.apply (s : State) : Step → State
   | .ask c qid => { s with asked := s.asked ++ [qid], askedBy := s.askedBy ++ [(c, qid)] }
   | .ctEq .. => s
   | .protect c via rights =>
-      { s with held := upd s.held c ((s.held c).map fun cap => if cap = via then { cap with rights := rights } else cap) }
+      { s with held := upd s.held c ((s.held c).map fun cap =>
+          if cap = via then { cap with rights := rights, write := false } else cap) }
   | .fence .. => s
   | .revoke c via =>
       { s with
