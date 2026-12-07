@@ -247,7 +247,10 @@ def timerProgram (bit : Nat) : List Instr :=
     .store 1 7 1 .rel 0 1 none,
     .jump 6 ]
 
-/-- A power controller that starts cores (PSCI-like). -/
+/-- A power controller that starts cores (PSCI-like): it starts the context the request names (word `1`). A
+    context starts at most once per start of the machine, so turning a core on again starts a fresh context the
+    driver names, which resumes from the state the core's software saved, as a core powered up again begins at
+    its entry. -/
 def powerProgram (dom : Nat) : List Instr :=
   [ .const 0 0, .const 1 1,
     .pick 0 0,

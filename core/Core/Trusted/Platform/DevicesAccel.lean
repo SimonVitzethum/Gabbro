@@ -76,7 +76,9 @@ def textureProgram (width : Nat) : List Instr :=
     .store 0 0 0 .rel 0 1 none,
     .jump 6 ]
 
-/-- The command processor of an accelerator. -/
+/-- The command processor of an accelerator: on a request it starts the number of work contexts word `1` names,
+    the contexts from word `2` on, as a dispatch launches its work groups; a context starts at most once per start
+    of the machine, so each dispatch names fresh contexts. -/
 def commandProcessorProgram (dom : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3,
     .pick 0 0,
@@ -174,7 +176,10 @@ def monitorProgram (normalDom secureDom : Nat) : List Instr :=
     .store 0 0 0 .rel 0 1 none,
     .jump 6 ]
 
-/-- The entry and exit of a virtual CPU. -/
+/-- The entry and exit of a virtual CPU: on a request (word `0` set to one) it starts the guest context the
+    driver names (word `2`) and waits for it to end, then reports the exit (word `0` set to three). A context
+    starts at most once per start of the machine, so each entry starts a fresh context the driver names, which
+    resumes from the guest state saved in memory, as an entry loads the guest state a hypervisor saved. -/
 def vcpuProgram (dom : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3,
     .pick 0 0,
